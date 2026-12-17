@@ -12,7 +12,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/fcmsettings"
@@ -93,7 +92,7 @@ func TestTenantsSaveAndSendWithTheirOwnCredentials(t *testing.T) {
 		keyJSON := testutil.ServiceAccountJSON(t, tenant.projectID, "push@"+tenant.projectID+".iam.gserviceaccount.com")
 		keys[tenant.id] = keyJSON
 		withAdminTenant(t, pg, tenant.id, func(ctx context.Context, conn *sql.Conn) {
-			store := fcmsettings.New(dbmodels.New(conn), encryptor, auditlog.New(dbmodels.New(conn), nil))
+			store := fcmsettings.New(dbmodels.New(conn), encryptor, dbmodels.New(conn))
 			if _, err := store.Save(ctx, tenant.id, tenant.projectID, keyJSON, fcmsettings.AuditMeta{
 				ActorUserID: tenant.actor,
 				ActorRole:   auth.RoleTenantAdmin,

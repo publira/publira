@@ -711,10 +711,11 @@ type staffRefund struct {
 	reason     string
 }
 
-// recordStaffRefundOutcome follows the request entry of a refund with what the provider
-// did about it: the refund made, with staff's reason, or no refund and why.
-func (s *adminServer) recordStaffRefundOutcome(ctx context.Context, refund staffRefund, outcome, why string) {
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
+// staffRefundOutcome is the entry that follows the request entry of a refund
+// with what the provider did about it: the refund made, with staff's reason,
+// or no refund and why.
+func staffRefundOutcome(ctx context.Context, refund staffRefund, outcome, why string) auditlog.TenantEntry {
+	return auditlog.TenantEntry{
 		TenantID:    refund.tenantID,
 		ActorUserID: refund.sessionCtx.User.ID,
 		ActorRole:   refund.sessionCtx.Role,
@@ -724,7 +725,43 @@ func (s *adminServer) recordStaffRefundOutcome(ctx context.Context, refund staff
 		Outcome:     outcome,
 		Reason:      why,
 		ClientIP:    clientip.FromContext(ctx),
-	})
+	}
+}
+
+// recordStaffRefundNotMade records a refund the provider did not make. It
+// accompanies no change, since the mark the request made is taken back, so it
+// goes to the recorder.
+func (s *adminServer) recordStaffRefundNotMade(ctx context.Context, refund staffRefund, why string) {
+	s.recorderFor(ctx).RecordTenant(ctx, staffRefundOutcome(ctx, refund, auditlog.OutcomeFailure, why))
+}
+
+// writeStaffRefundMade writes down a refund the provider made, in one
+// transaction: the follow-up that reads it back from a provider that sends no
+// notification of its refunds, and, when recordHere, the entry of the refund
+// with staff's reason. The money has moved by now, and that entry is the
+// only record that staff moved it, so it is written here rather than left to
+// the recorder, which may drop it. Nothing here can take the refund back, so
+// a request that cannot write it answers internal, and its retry, sent under
+// the same key, refunds nothing twice and queues the follow-up again.
+func (s *adminServer) writeStaffRefundMade(ctx context.Context, refund staffRefund, recordHere bool, why string) error {
+	tx, err := s.beginTenantTx(ctx)
+	if err != nil {
+		return s.internalDBError(ctx, "failed to begin writing down a staff refund", err, "tenant_id", refund.tenantID.String(), "purchase_id", refund.row.ID.String())
+	}
+	defer tx.Rollback() //nolint:errcheck
+	queries := dbmodels.New(tx)
+	if err := s.followStaffRefund(ctx, queries, refund, nil); err != nil {
+		return err
+	}
+	if recordHere {
+		if err := s.writeChangeAudit(ctx, queries, staffRefundOutcome(ctx, refund, auditlog.OutcomeSuccess, why)); err != nil {
+			return err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return s.internalDBError(ctx, "failed to commit a staff refund", err, "tenant_id", refund.tenantID.String(), "purchase_id", refund.row.ID.String())
+	}
+	return nil
 }
 
 // sendStaffRefund asks the provider for req while no other refund of the
@@ -762,8 +799,8 @@ func (s *adminServer) staffRefundError(ctx context.Context, refund staffRefund, 
 	return false, connect.NewError(connect.CodeUnavailable, "the payment provider did not complete the refund").WithCause(err)
 }
 
-// followStaffRefund queues the reading back of the refund staff asked for
-// from a provider that sends no notification of its refunds, given
+// followStaffRefund queues, on queries, the reading back of the refund staff
+// asked for from a provider that sends no notification of its refunds, given
 // refundErr, what the provider answered the request with: the follow-up
 // records what the provider made of it, as another provider's notification
 // does. A refund the provider refused made nothing to follow. One that failed
@@ -771,11 +808,11 @@ func (s *adminServer) staffRefundError(ctx context.Context, refund staffRefund, 
 // nothing left to refund was made in its own dashboard, so both are followed.
 // A follow-up that cannot be queued fails the request, whose retry sends the
 // refund under the same key and queues one again.
-func (s *adminServer) followStaffRefund(ctx context.Context, refund staffRefund, refundErr error) error {
+func (s *adminServer) followStaffRefund(ctx context.Context, queries dbmodels.Querier, refund staffRefund, refundErr error) error {
 	if _, ok := refund.provider.(paymentprovider.RefundFollower); !ok || errors.Is(refundErr, paymentprovider.ErrRefundRefused) {
 		return nil
 	}
-	if err := outbox.QueuePaymentRefundFollow(ctx, s.queriesFor(ctx), refund.tenantID, refund.row.Provider.String, refund.row.ProviderPaymentID.String); err != nil {
+	if err := outbox.QueuePaymentRefundFollow(ctx, queries, refund.tenantID, refund.row.Provider.String, refund.row.ProviderPaymentID.String); err != nil {
 		return s.internalDBError(ctx, "failed to queue the follow-up of a refund", err, "tenant_id", refund.tenantID.String(), "purchase_id", refund.row.ID.String())
 	}
 	return nil
@@ -820,9 +857,9 @@ func (s *adminServer) refundPurchaseWhole(ctx context.Context, refund staffRefun
 		}
 		attempt = current.StaffRefundAttempt
 	}
-	recordOutcome := func(outcome, why string) {
+	recordNotMade := func(why string) {
 		if revokedHere {
-			s.recordStaffRefundOutcome(ctx, refund, outcome, why)
+			s.recordStaffRefundNotMade(ctx, refund, why)
 		}
 	}
 	// liftRevocation takes this request's revocation back for a refund that
@@ -853,8 +890,10 @@ func (s *adminServer) refundPurchaseWhole(ctx context.Context, refund staffRefun
 		}
 		return s.staffRefundNotSent(ctx, refund, err)
 	}
-	if err := s.followStaffRefund(ctx, refund, err); err != nil {
-		return err
+	if err != nil || !refunded {
+		if err := s.followStaffRefund(ctx, s.queriesFor(ctx), refund, err); err != nil {
+			return err
+		}
 	}
 	if err != nil {
 		refused, answer := s.staffRefundError(ctx, refund, err)
@@ -866,7 +905,7 @@ func (s *adminServer) refundPurchaseWhole(ctx context.Context, refund staffRefun
 			return liftErr
 		}
 		if refused {
-			recordOutcome(auditlog.OutcomeFailure, "the payment provider refused the refund")
+			recordNotMade("the payment provider refused the refund")
 		}
 		return answer
 	}
@@ -878,7 +917,7 @@ func (s *adminServer) refundPurchaseWhole(ctx context.Context, refund staffRefun
 		if err := liftRevocation(false); err != nil {
 			return err
 		}
-		recordOutcome(auditlog.OutcomeFailure, "the payment provider reports the payment refunded in full already")
+		recordNotMade("the payment provider reports the payment refunded in full already")
 		s.logger.InfoContext(ctx, "the payment provider reports a purchase refunded in full already",
 			"tenant_id", tenantID,
 			"purchase_id", row.ID,
@@ -886,8 +925,7 @@ func (s *adminServer) refundPurchaseWhole(ctx context.Context, refund staffRefun
 		)
 		return nil
 	}
-	recordOutcome(auditlog.OutcomeSuccess, refund.reason)
-	return nil
+	return s.writeStaffRefundMade(ctx, refund, revokedHere, refund.reason)
 }
 
 // refundPurchaseInPart refunds amount of the purchase, which keeps opening its
@@ -924,9 +962,9 @@ func (s *adminServer) refundPurchaseInPart(ctx context.Context, refund staffRefu
 			return connect.NewError(connect.CodeFailedPrecondition, "the purchase changed while the refund was asked for")
 		}
 	}
-	recordOutcome := func(outcome, why string) {
+	recordNotMade := func(why string) {
 		if requestedHere {
-			s.recordStaffRefundOutcome(ctx, refund, outcome, why)
+			s.recordStaffRefundNotMade(ctx, refund, why)
 		}
 	}
 	// clearRequest takes the mark back for a refund that did not happen,
@@ -956,8 +994,10 @@ func (s *adminServer) refundPurchaseInPart(ctx context.Context, refund staffRefu
 		// send the refund under the same key.
 		return s.staffRefundNotSent(ctx, refund, err)
 	}
-	if err := s.followStaffRefund(ctx, refund, err); err != nil {
-		return err
+	if err != nil || !refunded {
+		if err := s.followStaffRefund(ctx, s.queriesFor(ctx), refund, err); err != nil {
+			return err
+		}
 	}
 	if err != nil {
 		refused, answer := s.staffRefundError(ctx, refund, err)
@@ -967,7 +1007,7 @@ func (s *adminServer) refundPurchaseInPart(ctx context.Context, refund staffRefu
 			if err := clearRequest(true); err != nil {
 				return err
 			}
-			recordOutcome(auditlog.OutcomeFailure, "the payment provider refused the refund")
+			recordNotMade("the payment provider refused the refund")
 		}
 		return answer
 	}
@@ -975,7 +1015,7 @@ func (s *adminServer) refundPurchaseInPart(ctx context.Context, refund staffRefu
 		if err := clearRequest(false); err != nil {
 			return err
 		}
-		recordOutcome(auditlog.OutcomeFailure, "the payment provider reports the payment refunded in full already")
+		recordNotMade("the payment provider reports the payment refunded in full already")
 		s.logger.InfoContext(ctx, "the payment provider reports a purchase refunded in full already",
 			"tenant_id", tenantID,
 			"purchase_id", row.ID,
@@ -983,8 +1023,7 @@ func (s *adminServer) refundPurchaseInPart(ctx context.Context, refund staffRefu
 		)
 		return nil
 	}
-	recordOutcome(auditlog.OutcomeSuccess, auditReason)
-	return nil
+	return s.writeStaffRefundMade(ctx, refund, requestedHere, auditReason)
 }
 
 // markPurchaseForStaffRefund marks a purchase staff are about to refund with

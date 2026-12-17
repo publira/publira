@@ -129,17 +129,28 @@ func (s *adminServer) UpdateRoyaltyConfig(
 		return nil, connect.NewError(connect.CodeInvalidArgument, "auto_close_day must be between 1 and 28")
 	}
 
-	config, err := s.queriesFor(ctx).UpsertTenantRoyaltyConfig(ctx, dbmodels.UpsertTenantRoyaltyConfigParams{
+	tx, err := s.beginTenantTx(ctx)
+	if err != nil {
+		return nil, s.internalDBError(ctx, "failed to begin the royalty config transaction", err, "tenant_id", tenant.ID.String())
+	}
+	defer tx.Rollback() //nolint:errcheck
+	txq := dbmodels.New(tx)
+	config, err := txq.UpsertTenantRoyaltyConfig(ctx, dbmodels.UpsertTenantRoyaltyConfigParams{
 		TenantID: tenant.ID, CloseMode: closeMode, AutoCloseDay: day,
 	})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to update royalty config", err, "tenant_id", tenant.ID.String())
 	}
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
+	if err := s.writeChangeAudit(ctx, txq, auditlog.TenantEntry{
 		TenantID: tenant.ID, ActorUserID: sessionCtx.User.ID, ActorRole: sessionCtx.Role,
 		Action: "royalty_config_updated", TargetType: "royalty_config", TargetID: tenant.PublicID,
 		Outcome: auditlog.OutcomeSuccess, ClientIP: clientip.FromContext(ctx),
-	})
+	}); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, s.internalDBError(ctx, "failed to commit the royalty config", err, "tenant_id", tenant.ID.String())
+	}
 	return &publiraadminv1.UpdateRoyaltyConfigResponse{Config: royaltyConfigToProto(config)}, nil
 }
 
@@ -599,11 +610,16 @@ func (s *adminServer) ExportRoyaltyStatement(
 	}
 
 	body := royaltyStatementCSV(periodKey, header.Currency, header.WithholdingRateBps.Valid, lines, subtotals)
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
+	// The file takes the tenant's payouts out of the console, and the entry is
+	// the only record that it did, so the file is answered only once the entry
+	// has landed.
+	if err := s.writeChangeAudit(ctx, s.queriesFor(ctx), auditlog.TenantEntry{
 		TenantID: tenant.ID, ActorUserID: sessionCtx.User.ID, ActorRole: sessionCtx.Role,
 		Action: "royalty_statement_exported", TargetType: "royalty_statement", TargetID: periodKey,
 		Outcome: auditlog.OutcomeSuccess, ClientIP: clientip.FromContext(ctx),
-	})
+	}); err != nil {
+		return nil, err
+	}
 	return &publiraadminv1.ExportRoyaltyStatementResponse{Csv: body}, nil
 }
 

@@ -90,13 +90,15 @@ type Store struct {
 	queries   PaymentQuerier
 	encryptor SecretManager
 	providers *paymentprovider.Registry
-	recorder  auditlog.Recorder
+	audit     auditlog.Querier
 	logger    *slog.Logger
 }
 
 // New answers a Store that validates settings against the providers in
-// registry.
-func New(queries PaymentQuerier, encryptor SecretManager, registry *paymentprovider.Registry, recorder auditlog.Recorder, logger *slog.Logger) *Store {
+// registry, and writes the entry of each save on audit, which is the querier
+// of the transaction queries saves on, so that the save and the entry saying
+// who made it commit together or not at all. A nil audit writes no entry.
+func New(queries PaymentQuerier, encryptor SecretManager, registry *paymentprovider.Registry, audit auditlog.Querier, logger *slog.Logger) *Store {
 	if logger == nil {
 		logger = slog.Default()
 	}
@@ -104,7 +106,7 @@ func New(queries PaymentQuerier, encryptor SecretManager, registry *paymentprovi
 		queries:   queries,
 		encryptor: encryptor,
 		providers: registry,
-		recorder:  recorder,
+		audit:     audit,
 		logger:    logger,
 	}
 }
@@ -251,7 +253,9 @@ func (s *Store) Upsert(ctx context.Context, tenantID uuid.UUID, input UpdateInpu
 	if retiring != "" {
 		reason = strings.TrimSuffix("retired: "+retiring+"; "+reason, "; ")
 	}
-	s.recordUpdate(ctx, tenantID, audit, auditlog.OutcomeSuccess, reason)
+	if err := s.writeUpdate(ctx, tenantID, audit, reason); err != nil {
+		return PublicConfig{}, err
+	}
 	config := s.publicConfig(row, stored)
 	config.CurrencyLocked = locked
 	return config, nil
@@ -379,32 +383,39 @@ func (s *Store) loadRow(ctx context.Context, tenantID uuid.UUID) (dbmodels.Tenan
 	return row, true, nil
 }
 
-func (s *Store) recordUpdate(ctx context.Context, tenantID uuid.UUID, audit AuditMeta, outcome, reason string) {
-	RecordUpdate(ctx, s.recorder, tenantID, audit, outcome, reason)
+func (s *Store) writeUpdate(ctx context.Context, tenantID uuid.UUID, audit AuditMeta, reason string) error {
+	if s.audit == nil {
+		return nil
+	}
+	return WriteUpdate(ctx, s.audit, s.logger, tenantID, audit, reason)
 }
 
-// RecordUpdate records a change to a tenant's payment settings, a web
-// provider's or the stores'. A caller that wrote in a transaction calls it
-// once that commits.
-func RecordUpdate(ctx context.Context, recorder auditlog.Recorder, tenantID uuid.UUID, audit AuditMeta, outcome, reason string) {
-	if recorder == nil || audit.ActorUserID == uuid.Nil {
-		return
+// WriteUpdate writes the entry of a save of a tenant's payment settings, a
+// web provider's or the stores', on queries, which is the querier of the
+// transaction that saves them, and answers the error that has to roll the
+// save back when it cannot. A save with no actor writes none.
+func WriteUpdate(ctx context.Context, queries auditlog.Querier, logger *slog.Logger, tenantID uuid.UUID, audit AuditMeta, reason string) error {
+	if audit.ActorUserID == uuid.Nil {
+		return nil
 	}
 	targetID := strings.TrimSpace(audit.TargetID)
 	if targetID == "" {
 		targetID = tenantID.String()
 	}
-	recorder.RecordTenant(ctx, auditlog.TenantEntry{
+	if err := auditlog.WriteTenant(ctx, queries, logger, auditlog.TenantEntry{
 		TenantID:    tenantID,
 		ActorUserID: audit.ActorUserID,
 		ActorRole:   audit.ActorRole,
 		Action:      ActionUpdated,
 		TargetType:  TargetType,
 		TargetID:    targetID,
-		Outcome:     outcome,
+		Outcome:     auditlog.OutcomeSuccess,
 		Reason:      reason,
 		ClientIP:    audit.ClientIP,
-	})
+	}); err != nil {
+		return fmt.Errorf("write the audit entry of the payment settings: %w", err)
+	}
+	return nil
 }
 
 // touchedReason names the fields an update replaced or cleared, as

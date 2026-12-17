@@ -70,14 +70,23 @@ func (f *fakeStore) DeleteTenantFcmConfig(_ context.Context, tenantID uuid.UUID)
 	return 1, nil
 }
 
-type fakeRecorder struct {
-	entries []auditlog.TenantEntry
+// fakeAudit keeps the entries a store writes, and refuses every one of them
+// once refuse is set, as a database that cannot take the entry would.
+type fakeAudit struct {
+	entries []dbmodels.InsertAuditLogParams
+	refuse  bool
 }
 
-func (r *fakeRecorder) RecordPlatform(context.Context, auditlog.PlatformEntry) {}
+func (a *fakeAudit) InsertPlatformAuditLog(context.Context, dbmodels.InsertPlatformAuditLogParams) error {
+	return errors.New("a tenant's push settings write no platform entry")
+}
 
-func (r *fakeRecorder) RecordTenant(_ context.Context, entry auditlog.TenantEntry) {
-	r.entries = append(r.entries, entry)
+func (a *fakeAudit) InsertAuditLog(_ context.Context, entry dbmodels.InsertAuditLogParams) error {
+	if a.refuse {
+		return errors.New("audit_logs refuses the entry")
+	}
+	a.entries = append(a.entries, entry)
+	return nil
 }
 
 func testAudit() AuditMeta {
@@ -140,7 +149,7 @@ func TestStoreSaveSealsTheKeyAndAnswersOnlyItsDescription(t *testing.T) {
 	t.Parallel()
 
 	store := newFakeStore()
-	recorder := &fakeRecorder{}
+	recorder := &fakeAudit{}
 	encryptor := testEncryptor(t)
 	tenantID := uuid.New()
 	keyJSON := testutil.ServiceAccountJSON(t, "tenant-a", "push@tenant-a.iam.gserviceaccount.com")
@@ -167,7 +176,7 @@ func TestStoreSaveSealsTheKeyAndAnswersOnlyItsDescription(t *testing.T) {
 		t.Fatalf("audit entries = %d, want 1", len(recorder.entries))
 	}
 	entry := recorder.entries[0]
-	if entry.Action != ActionSaved || entry.TargetType != TargetType || entry.TargetID != "TENANT000001" || entry.Outcome != auditlog.OutcomeSuccess {
+	if entry.Action != ActionSaved || entry.TargetType.String != TargetType || entry.TargetID.String != "TENANT000001" || entry.Outcome != auditlog.OutcomeSuccess {
 		t.Fatalf("audit entry = %+v", entry)
 	}
 	if strings.Contains(fmt.Sprintf("%+v", entry), "PRIVATE KEY") {
@@ -179,7 +188,7 @@ func TestStoreSaveRefusesAnInvalidKeyWithoutStoringOrAuditing(t *testing.T) {
 	t.Parallel()
 
 	store := newFakeStore()
-	recorder := &fakeRecorder{}
+	recorder := &fakeAudit{}
 	tenantID := uuid.New()
 	keyJSON := testutil.ServiceAccountJSON(t, "tenant-a", "push@tenant-a.iam.gserviceaccount.com")
 
@@ -210,7 +219,7 @@ func TestStoreDeleteRemovesTheCredentials(t *testing.T) {
 	t.Parallel()
 
 	store := newFakeStore()
-	recorder := &fakeRecorder{}
+	recorder := &fakeAudit{}
 	s := New(store, testEncryptor(t), recorder)
 	tenantID := uuid.New()
 	keyJSON := testutil.ServiceAccountJSON(t, "tenant-a", "push@tenant-a.iam.gserviceaccount.com")
@@ -238,6 +247,29 @@ func TestStoreDeleteRemovesTheCredentials(t *testing.T) {
 	}
 	if len(recorder.entries) != 2 {
 		t.Fatalf("audit entries = %d after deleting nothing, want 2", len(recorder.entries))
+	}
+}
+
+// A save or a removal whose entry cannot be written answers the error, which
+// is what rolls the change back in the caller's transaction.
+func TestStoreAnswersTheErrorOfAnEntryItCannotWrite(t *testing.T) {
+	t.Parallel()
+
+	store := newFakeStore()
+	audit := &fakeAudit{}
+	s := New(store, testEncryptor(t), audit)
+	tenantID := uuid.New()
+	keyJSON := testutil.ServiceAccountJSON(t, "tenant-a", "push@tenant-a.iam.gserviceaccount.com")
+	if _, err := s.Save(context.Background(), tenantID, "tenant-a", keyJSON, testAudit()); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+
+	audit.refuse = true
+	if _, err := s.Save(context.Background(), tenantID, "tenant-a", keyJSON, testAudit()); err == nil {
+		t.Fatal("Save answered no error for an entry it could not write")
+	}
+	if err := s.Delete(context.Background(), tenantID, testAudit()); err == nil {
+		t.Fatal("Delete answered no error for an entry it could not write")
 	}
 }
 

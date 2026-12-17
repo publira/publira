@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"slices"
@@ -15,7 +16,6 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/publira/publira/server/internal/auditlog"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentprovider/stripe"
@@ -300,9 +300,12 @@ func (m *memoryPaymentQueries) TenantPaymentProviderHasOpenPayments(_ context.Co
 	return m.open[arg.TenantID.String()+"/"+arg.Provider], nil
 }
 
+// memoryAuditQueries keeps the entries a store writes, and refuses every one
+// of them once refuse is set, as a database that cannot take the entry would.
 type memoryAuditQueries struct {
 	mu      sync.Mutex
 	entries []dbmodels.InsertAuditLogParams
+	refuse  bool
 }
 
 func (m *memoryAuditQueries) InsertPlatformAuditLog(context.Context, dbmodels.InsertPlatformAuditLogParams) error {
@@ -312,6 +315,9 @@ func (m *memoryAuditQueries) InsertPlatformAuditLog(context.Context, dbmodels.In
 func (m *memoryAuditQueries) InsertAuditLog(_ context.Context, arg dbmodels.InsertAuditLogParams) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.refuse {
+		return errors.New("audit_logs refuses the entry")
+	}
 	m.entries = append(m.entries, arg)
 	return nil
 }
@@ -327,8 +333,7 @@ func (m *memoryAuditQueries) snapshot() []dbmodels.InsertAuditLogParams {
 func newTestStore(t *testing.T, queries PaymentQuerier, audit *memoryAuditQueries, logs *bytes.Buffer) *Store {
 	t.Helper()
 	logger := slog.New(slog.NewTextHandler(logs, nil))
-	recorder := auditlog.New(audit, logger)
-	return New(queries, testEncryptor(t), testRegistry(), recorder, logger)
+	return New(queries, testEncryptor(t), testRegistry(), audit, logger)
 }
 
 // cardProviderID names a provider that takes the card on the storefront, with

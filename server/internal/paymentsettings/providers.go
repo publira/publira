@@ -12,7 +12,6 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/publira/publira/server/internal/auditlog"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/paymentprovider"
 )
@@ -223,7 +222,9 @@ func (s *Store) UpsertProvider(ctx context.Context, tenantID uuid.UUID, input Pr
 	if currencyChanged {
 		touched = append(touched, "currency")
 	}
-	s.recordUpdate(ctx, tenantID, audit, auditlog.OutcomeSuccess, touchedReason(touched))
+	if err := s.writeUpdate(ctx, tenantID, audit, touchedReason(touched)); err != nil {
+		return Providers{}, err
+	}
 	return s.Providers(ctx, tenantID)
 }
 
@@ -273,12 +274,16 @@ func (s *Store) RemoveProvider(ctx context.Context, tenantID uuid.UUID, provider
 		if _, err := s.queries.DeleteTenantPaymentProvider(ctx, dbmodels.DeleteTenantPaymentProviderParams{TenantID: tenantID, Provider: provider}); err != nil {
 			return Providers{}, false, err
 		}
-		s.recordUpdate(ctx, tenantID, audit, auditlog.OutcomeSuccess, "removed: "+provider)
+		if err := s.writeUpdate(ctx, tenantID, audit, "removed: "+provider); err != nil {
+			return Providers{}, false, err
+		}
 	case !row.RetiredAt.Valid:
 		if _, err := s.queries.RetireTenantPaymentProvider(ctx, dbmodels.RetireTenantPaymentProviderParams{TenantID: tenantID, Provider: provider}); err != nil {
 			return Providers{}, false, err
 		}
-		s.recordUpdate(ctx, tenantID, audit, auditlog.OutcomeSuccess, "retired: "+provider)
+		if err := s.writeUpdate(ctx, tenantID, audit, "retired: "+provider); err != nil {
+			return Providers{}, false, err
+		}
 	}
 	providers, err := s.Providers(ctx, tenantID)
 	return providers, !removed, err

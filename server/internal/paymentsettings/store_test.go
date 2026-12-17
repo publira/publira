@@ -130,6 +130,22 @@ func TestStoreUpsertEncryptsAndMasks(t *testing.T) {
 	}
 }
 
+// A save whose entry cannot be written answers the error, which is what rolls
+// the save back in the caller's transaction.
+func TestStoreUpsertAnswersTheErrorOfAnEntryItCannotWrite(t *testing.T) {
+	queries := newMemoryPaymentQueries()
+	audit := &memoryAuditQueries{refuse: true}
+	store := newTestStore(t, queries, audit, &bytes.Buffer{})
+
+	if _, err := store.Upsert(context.Background(), uuid.Must(uuid.NewV7()), stripeInput(true), AuditMeta{
+		ActorUserID: uuid.Must(uuid.NewV7()),
+		ActorRole:   auth.RoleTenantAdmin,
+		TargetID:    "TENANTPUBLIC",
+	}); err == nil {
+		t.Fatal("Upsert answered no error for an entry it could not write")
+	}
+}
+
 func TestStoreUpdatesEachFieldOnItsOwn(t *testing.T) {
 	queries := newMemoryPaymentQueries()
 	audit := &memoryAuditQueries{}

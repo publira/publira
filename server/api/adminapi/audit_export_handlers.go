@@ -81,10 +81,15 @@ func (s *adminServer) ExportAuditLogs(
 		}.Fields(zone)...)
 	}
 
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
+	// The file takes the log out of the console, and the entry is the only
+	// record that it did, so the file is answered only once the entry has
+	// landed.
+	if err := s.writeChangeAudit(ctx, s.queriesFor(ctx), auditlog.TenantEntry{
 		TenantID: tenant.ID, ActorUserID: sessionCtx.User.ID, ActorRole: sessionCtx.Role,
 		Action: auditexport.Action, TargetType: auditexport.TargetType, TargetID: period.ID(),
 		Outcome: auditlog.OutcomeSuccess, ClientIP: clientip.FromContext(ctx),
-	})
+	}); err != nil {
+		return nil, err
+	}
 	return &publiraadminv1.ExportAuditLogsResponse{Csv: w.Bytes()}, nil
 }

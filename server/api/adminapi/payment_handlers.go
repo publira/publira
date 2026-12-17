@@ -10,7 +10,6 @@ import (
 	"connectrpc.com/connect/v2"
 
 	"github.com/publira/publira/server/api/protomapper"
-	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/paymentprovider"
@@ -29,7 +28,7 @@ func tenantPaymentRevalidateTags(tenantID string) []string {
 }
 
 func (s *adminServer) paymentStore(ctx context.Context) *paymentsettings.Store {
-	return paymentsettings.New(s.queriesFor(ctx), s.encryptor, s.paymentProviders, s.recorderFor(ctx), s.logger)
+	return paymentsettings.New(s.queriesFor(ctx), s.encryptor, s.paymentProviders, nil, s.logger)
 }
 
 func tenantPaymentSettingsToProto(cfg paymentsettings.PublicConfig) *publiraadminv1.TenantPaymentSettings {
@@ -181,7 +180,7 @@ func (s *adminServer) UpdateTenantPaymentSettings(
 		// The audit row is written on the transaction so it commits with the
 		// save; the process's recorder writes on a connection of its own.
 		txQueries := s.queriesFor(txCtx)
-		store := paymentsettings.New(txQueries, s.encryptor, s.paymentProviders, auditlog.New(txQueries, s.logger), s.logger)
+		store := paymentsettings.New(txQueries, s.encryptor, s.paymentProviders, txQueries, s.logger)
 		saved, err := store.Upsert(txCtx, tenant.ID, paymentsettings.UpdateInput{
 			Provider: req.Provider,
 			Enabled:  req.Enabled,
@@ -257,7 +256,7 @@ func (s *adminServer) UpsertTenantPaymentProvider(
 	var providers paymentsettings.Providers
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		txQueries := s.queriesFor(txCtx)
-		store := paymentsettings.New(txQueries, s.encryptor, s.paymentProviders, auditlog.New(txQueries, s.logger), s.logger)
+		store := paymentsettings.New(txQueries, s.encryptor, s.paymentProviders, txQueries, s.logger)
 		saved, err := store.UpsertProvider(txCtx, tenant.ID, paymentsettings.ProviderInput{
 			Provider: req.Provider,
 			Enabled:  req.Enabled,
@@ -307,7 +306,7 @@ func (s *adminServer) RemoveTenantPaymentProvider(
 	)
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		txQueries := s.queriesFor(txCtx)
-		store := paymentsettings.New(txQueries, s.encryptor, s.paymentProviders, auditlog.New(txQueries, s.logger), s.logger)
+		store := paymentsettings.New(txQueries, s.encryptor, s.paymentProviders, txQueries, s.logger)
 		remaining, kept, err := store.RemoveProvider(txCtx, tenant.ID, req.Provider, paymentsettings.AuditMeta{
 			ActorUserID: sessionCtx.User.ID,
 			ActorRole:   sessionCtx.Role,
@@ -481,6 +480,14 @@ func (s *adminServer) UpdateTenantStorePaymentSettings(
 		}
 		return nil, s.internalDBError(ctx, "failed to update tenant store payment settings", err, "tenant_id", tenant.ID.String())
 	}
+	if err := paymentsettings.WriteUpdate(ctx, txq, s.logger, tenant.ID, paymentsettings.AuditMeta{
+		ActorUserID: sessionCtx.User.ID,
+		ActorRole:   sessionCtx.Role,
+		ClientIP:    clientip.FromContext(ctx),
+		TargetID:    tenant.PublicID,
+	}, ""); err != nil {
+		return nil, s.internalDBError(ctx, "failed to write the audit entry of the tenant store payment settings", err, "tenant_id", tenant.ID.String())
+	}
 	owed, err := s.reval.Record(ctx, txq, tenant.ID, tenantPaymentRevalidateTags(tenant.ID.String()))
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to record the cache invalidation for the tenant store payment settings", err, "tenant_id", tenant.ID.String())
@@ -489,13 +496,6 @@ func (s *adminServer) UpdateTenantStorePaymentSettings(
 		return nil, s.internalDBError(ctx, "failed to commit tenant store payment settings", err, "tenant_id", tenant.ID.String())
 	}
 	s.reval.Send(ctx, owed)
-
-	paymentsettings.RecordUpdate(ctx, s.recorderFor(ctx), tenant.ID, paymentsettings.AuditMeta{
-		ActorUserID: sessionCtx.User.ID,
-		ActorRole:   sessionCtx.Role,
-		ClientIP:    clientip.FromContext(ctx),
-		TargetID:    tenant.PublicID,
-	}, auditlog.OutcomeSuccess, "")
 
 	settings, err := tenantStorePaymentSettingsToProto(cfg)
 	if err != nil {
