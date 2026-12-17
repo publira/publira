@@ -301,6 +301,26 @@ void main() {
     );
   });
 
+  test('signInWithProvider tells a suspended account apart by its reason, '
+      'and reads a refusal without one as providerRefused', () async {
+    server.memberSignInRefusal = 'ACCOUNT_SUSPENDED';
+    final credential = issueGoogleToken(
+      email: ConnectFixtureServer.memberEmail,
+    );
+
+    await expectLater(
+      auth.signInWithProvider(credential),
+      failsWith(AuthFailureKind.accountSuspended),
+    );
+
+    server.memberSignInRefusal = '';
+
+    await expectLater(
+      auth.signInWithProvider(credential),
+      failsWith(AuthFailureKind.providerRefused),
+    );
+  });
+
   test('readLinkedIdentities reads the links and whether there is a '
       'password', () async {
     server

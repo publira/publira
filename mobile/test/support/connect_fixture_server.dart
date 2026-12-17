@@ -915,6 +915,9 @@ class ConnectFixtureServer {
   /// and an unconfirmed one (`ACCOUNT_UNCONFIRMED`). An empty reason refuses
   /// without one, as the previous release's API refuses both. `null` signs
   /// the member in.
+  ///
+  /// `LoginWithIdToken` refuses a token of the member with it too, before
+  /// spending the nonce, as the API refuses a suspended account.
   String? memberSignInRefusal;
 
   /// The member's name as `GetMe` reports it, which `UpdateMe` replaces.
@@ -4468,6 +4471,10 @@ class ConnectFixtureServer {
         (linked?.subject == token.subject ||
             (linked == null && token.email == memberEmail));
     if (isMember) {
+      if (memberSignInRefusal case final reason?) {
+        await _writeSignInRefusal(request, reason);
+        return;
+      }
       memberIdentities[provider] = token;
       spentNonces.add(nonce);
       if (memberMfaEnabled) {
