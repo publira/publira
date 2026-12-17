@@ -16,25 +16,31 @@ import {
   getMyCreatorStats,
   listMyCreatorComments,
   listMyCreators,
+  listMyCreatorStatements,
 } from "./creator-pages";
 
 const {
+  mockCacheLife,
   mockCacheTag,
   mockGetMyCreatorStatement,
   mockGetMyCreatorStats,
   mockListMyCreatorEpisodeComments,
   mockListMyCreators,
+  mockListMyCreatorStatements,
   mockResolveAccessToken,
 } = vi.hoisted(() => ({
+  mockCacheLife: vi.fn(),
   mockCacheTag: vi.fn(),
   mockGetMyCreatorStatement: vi.fn(),
   mockGetMyCreatorStats: vi.fn(),
   mockListMyCreatorEpisodeComments: vi.fn(),
   mockListMyCreators: vi.fn(),
+  mockListMyCreatorStatements: vi.fn(),
   mockResolveAccessToken: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({
+  cacheLife: mockCacheLife,
   cacheTag: mockCacheTag,
 }));
 
@@ -45,6 +51,7 @@ vi.mock("./api-client", () => ({
       getMyCreatorStats: mockGetMyCreatorStats,
       listMyCreatorEpisodeComments: mockListMyCreatorEpisodeComments,
       listMyCreators: mockListMyCreators,
+      listMyCreatorStatements: mockListMyCreatorStatements,
     },
   },
   buildSessionHeaders: (accessToken: string) => ({
@@ -116,6 +123,9 @@ describe("listMyCreators", () => {
       SESSION
     );
     expect(mockCacheTag).toHaveBeenCalledWith(tenantCreatorPagesTag(TENANT_ID));
+    // The tenant console links an account to an Author without this
+    // storefront, so a browser asks again once its copy is a minute old.
+    expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
     expect(result).toEqual({
       ok: true,
       value: {
@@ -241,6 +251,9 @@ describe("getMyCreatorStats", () => {
         totalMemberViewCount: 4n,
       },
     });
+    // A job aggregates the figures without this storefront, so a browser asks
+    // again once its copy is a minute old.
+    expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
   });
 
   it("answers missing for an Author the account is not linked to", async () => {
@@ -336,6 +349,9 @@ describe("listMyCreatorComments", () => {
         previousToken: "",
       },
     });
+    // Readers comment from their own browsers and the mobile app, so a
+    // browser asks again once its copy is a minute old.
+    expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
   });
 
   it("answers missing while the tenant shows no Author pages", async () => {
@@ -382,6 +398,41 @@ describe("listMyCreatorComments", () => {
       ok: false,
       requiresSignIn: false,
     });
+  });
+});
+
+describe("listMyCreatorStatements", () => {
+  it("reads one page of the Author's closed months", async () => {
+    mockListMyCreatorStatements.mockResolvedValue({
+      nextToken: "NEXT",
+      previousToken: "",
+      statements: [statement],
+    });
+
+    const result = await listMyCreatorStatements(TENANT_ID, {
+      creatorId: CREATOR_ID,
+      locale: "en",
+      token: "",
+    });
+
+    expect(mockListMyCreatorStatements).toHaveBeenCalledWith(
+      {
+        creatorId: CREATOR_ID,
+        limit: 20,
+        surface: ClientSurface.WEB,
+        tenant: { tenantId: TENANT_ID },
+        token: "",
+      },
+      SESSION
+    );
+    expect(result).toEqual({
+      ok: true,
+      value: { nextToken: "NEXT", previousToken: "", statements: [statement] },
+    });
+    expect(mockCacheTag).toHaveBeenCalledWith(tenantCreatorPagesTag(TENANT_ID));
+    // A job closes each month without this storefront, so a browser asks
+    // again once its copy is a minute old.
+    expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
   });
 });
 
@@ -435,6 +486,9 @@ describe("getMyCreatorStatement", () => {
       { adjustedPeriod: "", payoutAmount: 1200n, source: "subscription" },
       { adjustedPeriod: "2025-11", payoutAmount: -150n, source: "sale" },
     ]);
+    // A job closes the month without this storefront, so a browser asks again
+    // once its copy is a minute old.
+    expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
   });
 
   it("answers missing while the tenant hides its Authors' sales", async () => {

@@ -6,11 +6,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { FollowListEntry } from "./follow-list";
 
 const {
+  mockCacheLife,
   mockGetPublishedCreatorDetail,
   mockGetSeriesDetail,
   mockListMyFollows,
   mockResolveAccessToken,
 } = vi.hoisted(() => ({
+  mockCacheLife: vi.fn(),
   mockGetPublishedCreatorDetail: vi.fn(),
   mockGetSeriesDetail: vi.fn(),
   mockListMyFollows: vi.fn(),
@@ -27,6 +29,11 @@ vi.mock("./api-client", () => ({
     headers: { Authorization: `Bearer ${sessionId}` },
   }),
   resolveAccessToken: mockResolveAccessToken,
+}));
+
+vi.mock("next/cache", () => ({
+  cacheLife: mockCacheLife,
+  cacheTag: vi.fn(),
 }));
 
 vi.mock("./creators", () => ({
@@ -90,6 +97,9 @@ describe("listMyFollows", () => {
       ok: true,
       previousToken: "previous-page",
     });
+    // The mobile app follows without this storefront, so a browser asks again
+    // once its copy is a minute old.
+    expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
   });
 
   it("Get the first page with an empty token and default limit", async () => {

@@ -15,12 +15,22 @@ import {
   toEpisodeReactionMode,
 } from "./episode-rating";
 
-const { mockGetMyEpisodeRating, mockRateEpisode, mockResolveAccessToken } =
-  vi.hoisted(() => ({
-    mockGetMyEpisodeRating: vi.fn(),
-    mockRateEpisode: vi.fn(),
-    mockResolveAccessToken: vi.fn(),
-  }));
+const {
+  mockCacheLife,
+  mockGetMyEpisodeRating,
+  mockRateEpisode,
+  mockResolveAccessToken,
+} = vi.hoisted(() => ({
+  mockCacheLife: vi.fn(),
+  mockGetMyEpisodeRating: vi.fn(),
+  mockRateEpisode: vi.fn(),
+  mockResolveAccessToken: vi.fn(),
+}));
+
+vi.mock("next/cache", () => ({
+  cacheLife: mockCacheLife,
+  cacheTag: vi.fn(),
+}));
 
 vi.mock("./api-client", () => ({
   apiClient: {
@@ -159,6 +169,9 @@ describe("getMyEpisodeRating", () => {
       score: 3,
       signedIn: true,
     });
+    // The mobile app rates without this storefront, so a browser asks again
+    // once its copy is a minute old.
+    expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
   });
 
   it("reports a reader credited on the episode so the control is withheld", async () => {

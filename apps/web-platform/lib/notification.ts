@@ -6,7 +6,7 @@ import {
 import type { PlatformNotification } from "@publira/api-client/platform/types";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
-import { cacheTag } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 
 import type {
   CountUnreadNotificationsResult,
@@ -22,6 +22,7 @@ import {
   isUnauthenticatedError,
   rethrowUnauthenticatedRpcError,
 } from "./auth-shared";
+import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import { getMessagesFor } from "./messages";
 import {
   notificationDisplay,
@@ -33,7 +34,8 @@ const defaultPageSize = 20;
 /**
  * Tag the cached inbox read carries, so `updateTag` in the Server Action makes
  * a mark-read visible in the same session — both on the list and on the header
- * bell.
+ * bell. The server adds a notification without this console, so both reads
+ * also declare `OUTSIDE_CHANGE_CACHE_LIFE`.
  */
 export const notificationsCacheTag = "platform:notifications";
 
@@ -106,6 +108,7 @@ const readNotificationList = async (
 ): Promise<CachedListNotificationsResult> => {
   "use cache: private";
   cacheTag(notificationsCacheTag);
+  cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 
   const t = await getMessagesFor(locale);
 
@@ -170,6 +173,7 @@ const readUnreadNotificationCount = async (
 ): Promise<CachedUnreadCountResult> => {
   "use cache: private";
   cacheTag(notificationsCacheTag);
+  cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 
   const t = await getMessagesFor(locale);
 

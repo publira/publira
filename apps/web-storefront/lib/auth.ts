@@ -30,6 +30,7 @@ import {
   resolveAccessToken,
 } from "./api-client";
 import { applyCacheTag, tenantAccountTag } from "./cache-tags";
+import { applyOutsideChangeCacheLife } from "./cached-read";
 import { mfaCodeRefusalOf, toPublicMfaChallenge } from "./mfa-shared";
 import type { MfaCodeRefusal, PublicMfaChallenge } from "./mfa-shared";
 import type { SignInProvider } from "./sign-in-provider";
@@ -1495,7 +1496,9 @@ export const getMe = async (
 
 /**
  * Tag the private account read carries, so `updateTag` in the Server Actions
- * that change the name or the icon refreshes the site header with them.
+ * that change the name or the icon refreshes the site header with them. The
+ * mobile app changes both without this storefront, so the read also declares
+ * `OUTSIDE_CHANGE_CACHE_LIFE`.
  */
 export const accountCacheTag = tenantAccountTag;
 
@@ -1505,6 +1508,7 @@ const readMyAccount = async (
 ): Promise<{ me: MeInfo | null; unexpected: boolean }> => {
   "use cache: private";
   applyCacheTag(accountCacheTag(tenantId));
+  applyOutsideChangeCacheLife();
 
   if (!sessionId) {
     return { me: null, unexpected: false };

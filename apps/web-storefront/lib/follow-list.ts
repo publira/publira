@@ -15,6 +15,7 @@ import {
   resolveAccessToken,
 } from "./api-client";
 import { applyCacheTag } from "./cache-tags";
+import { applyOutsideChangeCacheLife } from "./cached-read";
 import { getSeriesDetail } from "./catalog";
 import { getPublishedCreatorDetail } from "./creators";
 import { followsCacheTag, toFollowTargetKind } from "./follow";
@@ -145,6 +146,7 @@ const readFollowList = async (
 ): Promise<CachedListMyFollowsResult> => {
   "use cache: private";
   applyCacheTag(followsCacheTag(tenantId));
+  applyOutsideChangeCacheLife();
 
   const { locale } = input;
   const t = await getMessagesFor(locale);

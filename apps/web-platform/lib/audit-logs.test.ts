@@ -319,6 +319,9 @@ describe("audit log cache tag", () => {
 
     expect(platformAuditLogsCacheTag).toBe("platform:audit-logs");
     expect(mockCacheTag).toHaveBeenCalledWith(platformAuditLogsCacheTag);
+    // publiractl records its changes without this console, so a browser asks
+    // again once its copy is a minute old; nothing drops the entry.
+    expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
   });
 });
 

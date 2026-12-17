@@ -21,6 +21,7 @@ import {
   resolveAccessToken,
 } from "./api-client";
 import { applyCacheTag, tenantNotificationsTag } from "./cache-tags";
+import { applyOutsideChangeCacheLife } from "./cached-read";
 import { getMessagesFor } from "./messages";
 import {
   notificationDisplay,
@@ -33,7 +34,8 @@ const defaultPageSize = 20;
 /**
  * Tag the cached inbox read carries, so `updateTag` in the Server Action makes
  * a mark-read visible in the same session — both on the list and on the header
- * bell.
+ * bell. The server adds a notification without this storefront, so both reads
+ * also declare `OUTSIDE_CHANGE_CACHE_LIFE`.
  */
 export const notificationsCacheTag = tenantNotificationsTag;
 
@@ -125,6 +127,7 @@ const readNotificationList = async (
 ): Promise<CachedListNotificationsResult> => {
   "use cache: private";
   applyCacheTag(notificationsCacheTag(tenantId));
+  applyOutsideChangeCacheLife();
 
   const { locale } = input;
   const t = await getMessagesFor(locale);
@@ -188,6 +191,7 @@ const readUnreadNotificationCount = async (
 ): Promise<CachedUnreadCountResult> => {
   "use cache: private";
   applyCacheTag(notificationsCacheTag(tenantId));
+  applyOutsideChangeCacheLife();
 
   const t = await getMessagesFor(locale);
 

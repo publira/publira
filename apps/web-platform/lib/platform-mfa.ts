@@ -17,7 +17,7 @@ import {
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
-import { cacheTag } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 
 import {
   apiClient,
@@ -27,6 +27,7 @@ import {
 } from "./api-client";
 import { rethrowUnauthenticatedRpcError } from "./auth-shared";
 import type { CachedRead } from "./cached-read";
+import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import { getMessagesFor } from "./messages";
 import type { PlatformMessageAccessor } from "./messages";
 import { toPlatformSession } from "./platform-session-cookie";
@@ -193,7 +194,9 @@ const challengeMfaFailure = async (
 /**
  * Tag the account screen's cached status read carries, so `updateTag` in a
  * Server Action shows the factor being turned on or off in the same session
- * instead of leaving the previous state in the private cache.
+ * instead of leaving the previous state in the private cache. `publiractl`
+ * resets an operator's factor without this console, so the read also declares
+ * `OUTSIDE_CHANGE_CACHE_LIFE`.
  */
 export const PLATFORM_MFA_STATUS_CACHE_TAG = "platform-mfa-status";
 
@@ -203,6 +206,7 @@ const getPlatformMfaStatusForSession = async (
   "use cache: private";
 
   cacheTag(PLATFORM_MFA_STATUS_CACHE_TAG);
+  cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 
   if (!token) {
     dropFailedCacheEntry();

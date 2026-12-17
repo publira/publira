@@ -31,6 +31,7 @@ import {
   tenantCreatorCommentsTag,
   tenantCreatorPagesTag,
 } from "./cache-tags";
+import { applyOutsideChangeCacheLife } from "./cached-read";
 import { toPublicComment } from "./comments";
 import type { EpisodeCommentItem } from "./comments";
 import { getMessagesFor } from "./messages";
@@ -386,6 +387,7 @@ const readMyCreators = async (
   "use cache: private";
 
   applyCacheTag(tenantCreatorPagesTag(tenantId));
+  applyOutsideChangeCacheLife();
 
   if (!sessionId) {
     return signInRequired(locale);
@@ -429,6 +431,7 @@ const readMyCreatorStats = async (
   "use cache: private";
 
   applyCacheTag(tenantCreatorPagesTag(tenantId));
+  applyOutsideChangeCacheLife();
 
   const { creatorId, locale, token } = input;
 
@@ -485,6 +488,7 @@ const readMyCreatorStatements = async (
   "use cache: private";
 
   applyCacheTag(tenantCreatorPagesTag(tenantId));
+  applyOutsideChangeCacheLife();
 
   const { creatorId, locale, token } = input;
 
@@ -540,6 +544,7 @@ const readMyCreatorStatement = async (
   "use cache: private";
 
   applyCacheTag(tenantCreatorPagesTag(tenantId));
+  applyOutsideChangeCacheLife();
 
   const { creatorId, locale, period, token } = input;
 
@@ -602,6 +607,7 @@ const readMyCreatorComments = async (
 
   applyCacheTag(tenantCreatorPagesTag(tenantId));
   applyCacheTag(tenantCreatorCommentsTag(tenantId));
+  applyOutsideChangeCacheLife();
 
   const { creatorId, locale, token } = input;
 

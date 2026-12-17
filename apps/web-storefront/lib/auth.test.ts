@@ -1479,6 +1479,9 @@ describe("web-storefront auth", () => {
       name: "Alice",
     });
     expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:account");
+    // The mobile app changes the name and the icon without this storefront,
+    // so a browser asks again once its copy is a minute old.
+    expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
   });
 
   it("getMyAccount: null without asking when the browser holds no session", async () => {

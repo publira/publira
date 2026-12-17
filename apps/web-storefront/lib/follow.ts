@@ -15,6 +15,7 @@ import {
   resolveAccessToken,
 } from "./api-client";
 import { applyCacheTag, tenantFollowsTag } from "./cache-tags";
+import { applyOutsideChangeCacheLife } from "./cached-read";
 import { getMessagesFor } from "./messages";
 
 /** Public catalog follow targets this app exposes on detail pages. */
@@ -45,7 +46,9 @@ export const toFollowTargetKind = (
 /**
  * Tag the private follow-status and follow-list reads carry, so `updateTag`
  * in the Server Action refreshes only this member's follow island and list —
- * not the public series or creator catalog cache.
+ * not the public series or creator catalog cache. The mobile app follows
+ * without this storefront, so both reads also declare
+ * `OUTSIDE_CHANGE_CACHE_LIFE`.
  */
 export const followsCacheTag = tenantFollowsTag;
 
@@ -85,6 +88,7 @@ const readFollowStatus = async (
 ): Promise<CachedFollowStatusResult> => {
   "use cache: private";
   applyCacheTag(followsCacheTag(tenantId));
+  applyOutsideChangeCacheLife();
 
   if (!sessionId) {
     return {

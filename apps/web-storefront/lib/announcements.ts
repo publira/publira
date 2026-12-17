@@ -25,6 +25,7 @@ import {
   tenantAnnouncementsTag,
   tenantPinnedAnnouncementTag,
 } from "./cache-tags";
+import { applyOutsideChangeCacheLife } from "./cached-read";
 import { getMessagesFor } from "./messages";
 import { toSafeOperatorLinkUrl } from "./operator-link";
 import { localizedReadFailure } from "./read-failure";
@@ -52,7 +53,9 @@ export interface MemberAnnouncementItem {
 
 /**
  * Tag the cached inbox read carries, so `updateTag` in the Server Action
- * makes a mark-read visible on the next list render.
+ * makes a mark-read visible on the next list render. The tenant console
+ * publishes announcements without this storefront, so both reads also declare
+ * `OUTSIDE_CHANGE_CACHE_LIFE`.
  */
 export const announcementsCacheTag = tenantAnnouncementsTag;
 
@@ -161,6 +164,7 @@ const readAnnouncementList = async (
 ): Promise<CachedListMyAnnouncementsResult> => {
   "use cache: private";
   applyCacheTag(announcementsCacheTag(tenantId));
+  applyOutsideChangeCacheLife();
 
   try {
     const response = await listAnnouncementsRpc(tenantId, sid, options);
@@ -273,6 +277,7 @@ const readMyAnnouncement = async (
 ): Promise<CachedGetMyAnnouncementResult> => {
   "use cache: private";
   applyCacheTag(announcementsCacheTag(tenantId));
+  applyOutsideChangeCacheLife();
 
   if (!sid) {
     return { value: null };
