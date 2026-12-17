@@ -2,22 +2,17 @@ import { describe, expect, it } from "vitest";
 
 import { parseAuditLogFilters } from "./search-params";
 
-const allowedActions = new Set(["series_created"]);
-
 describe("parseAuditLogFilters", () => {
   it("normalizes the page token and the filters", () => {
     expect(
-      parseAuditLogFilters(
-        {
-          action: " series_created ",
-          actor: " 018f0e6d-1000-7000-8000-000000000001 ",
-          actor_public_id: " USER001 ",
-          from: "2026-08-01",
-          to: "2026-08-10",
-          token: " page-token ",
-        },
-        allowedActions
-      )
+      parseAuditLogFilters({
+        action: " series_created ",
+        actor: " 018f0e6d-1000-7000-8000-000000000001 ",
+        actor_public_id: " USER001 ",
+        from: "2026-08-01",
+        to: "2026-08-10",
+        token: " page-token ",
+      })
     ).toEqual({
       action: "series_created",
       actor: "018f0e6d-1000-7000-8000-000000000001",
@@ -47,31 +42,38 @@ describe("parseAuditLogFilters", () => {
 
     expect(token.length).toBeGreaterThan(255);
     expect(
-      parseAuditLogFilters(
-        {
-          action: "series_created",
-          from: "2026-08-01",
-          to: "2026-08-10",
-          token,
-        },
-        allowedActions
-      ).token
+      parseAuditLogFilters({
+        action: "series_created",
+        from: "2026-08-01",
+        to: "2026-08-10",
+        token,
+      }).token
     ).toBe(token);
   });
 
+  it("keeps a well-formed action the console has no option for", () => {
+    expect(
+      parseAuditLogFilters({ action: " tenant_newer_setting_updated " }).action
+    ).toBe("tenant_newer_setting_updated");
+  });
+
+  it.each(["series created", "Series_created", "series__created", "_series"])(
+    "empties an action that is not of the shape the server records: %s",
+    (action) => {
+      expect(parseAuditLogFilters({ action }).action).toBe("");
+    }
+  );
+
   it("empties repeated and invalid filter values", () => {
     expect(
-      parseAuditLogFilters(
-        {
-          action: "unknown",
-          actor: ["USER001", "USER002"],
-          actor_public_id: ["USER001", "USER002"],
-          from: "2026/08/01",
-          to: "",
-          token: ["first", "second"],
-        },
-        allowedActions
-      )
+      parseAuditLogFilters({
+        action: "Series Created",
+        actor: ["USER001", "USER002"],
+        actor_public_id: ["USER001", "USER002"],
+        from: "2026/08/01",
+        to: "",
+        token: ["first", "second"],
+      })
     ).toEqual({
       action: "",
       actor: "",

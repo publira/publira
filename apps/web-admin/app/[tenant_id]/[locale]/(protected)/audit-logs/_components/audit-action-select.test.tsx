@@ -64,6 +64,28 @@ describe("AuditActionSelect", () => {
     }
   );
 
+  it("submits an applied action it has no option for and shows it as recorded", async () => {
+    const { container } = render(
+      <AdminLocaleTestProvider locale="en">
+        <form>
+          <AuditActionSelect defaultValue="tenant_newer_setting_updated" />
+        </form>
+      </AdminLocaleTestProvider>
+    );
+
+    const form = container.querySelector("form");
+    expect(form ? new FormData(form).get("action") : null).toBe(
+      "tenant_newer_setting_updated"
+    );
+    expect(screen.getByRole("combobox", { name: "Action" }).textContent).toBe(
+      "tenant_newer_setting_updated"
+    );
+    expect(await openOptionLabels()).toEqual([
+      sharedMessage("admin.audit.actions.all", "en"),
+      ...auditActions.map(actionLabel),
+    ]);
+  });
+
   it.each(getLocales())("names every action in %s", async (locale) => {
     render(
       <AdminLocaleTestProvider locale={locale}>

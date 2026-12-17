@@ -1470,9 +1470,8 @@ export const AuditLogActionCell = async ({
     <Table.Cell>
       <div className="font-medium">
         <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-          {actionName(action) ?? (
-            <Message message="admin.audit.actions.other" />
-          )}
+          {actionName(action) ??
+            (action || <Message message="admin.audit.actions.other" />)}
         </Suspense>
       </div>
       {(targetType || targetId || reasonLabel) && (

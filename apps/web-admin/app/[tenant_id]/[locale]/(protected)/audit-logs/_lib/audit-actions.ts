@@ -1,4 +1,4 @@
-/** The actions the action filter accepts. */
+/** The actions the action filter offers by name. */
 export const auditActions = [
   "series_created",
   "series_updated",

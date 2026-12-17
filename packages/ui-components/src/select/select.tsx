@@ -59,7 +59,10 @@ export const Select = ({
     >
       {/* A label that wraps grows the trigger past 40px. `h-fit` rather than
           `h-auto` keeps a one-line trigger at 40px in a grid or flex row that
-          stretches its items to a taller neighbour. */}
+          stretches its items to a taller neighbour. A value with nowhere to
+          wrap, such as an identifier, is broken inside the trigger rather than
+          pushed past its edge: `anywhere`, unlike `break-word`, also lowers the
+          width a grid column gives the trigger. */}
       <BaseSelect.Trigger
         className={cn(
           "flex h-fit min-h-10 w-full items-center justify-between gap-2 rounded-control border border-input bg-card px-3 py-2 text-left text-sm text-foreground transition-colors duration-state ease-state focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-muted-foreground",
@@ -68,7 +71,10 @@ export const Select = ({
         id={id}
         render={<FieldPopupTrigger />}
       >
-        <BaseSelect.Value placeholder={placeholder} />
+        <BaseSelect.Value
+          className="min-w-0 wrap-anywhere"
+          placeholder={placeholder}
+        />
         <BaseSelect.Icon className="text-muted-foreground">
           <ChevronDownIcon className="size-4" />
         </BaseSelect.Icon>

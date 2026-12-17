@@ -52,7 +52,6 @@ import {
   AuditLogDateCell,
   AuditLogOutcomeCell,
 } from "./_components/audit-log-cells";
-import { auditActions } from "./_lib/audit-actions";
 import { parseAuditLogFilters } from "./_lib/search-params";
 
 const pageSize = 20;
@@ -76,8 +75,6 @@ export const generateMetadata = async (): Promise<Metadata> => {
 
 export const generateStaticParams = () =>
   createPlaceholderStaticParams("tenant_id");
-
-const allowedActionValues: ReadonlySet<string> = new Set(auditActions);
 
 const AuditLogsSkeleton = () => (
   <ConsoleSection.Stack>
@@ -146,7 +143,7 @@ const AuditLogsContent = async ({
   searchParams,
 }: Pick<AuditLogsPageProps, "searchParams">) => {
   const [sp, tenantId] = await Promise.all([searchParams, getTenantId()]);
-  const filters = parseAuditLogFilters(sp, allowedActionValues);
+  const filters = parseAuditLogFilters(sp);
   const locale = await getLocale();
 
   // A key goes with the `public_id` the filter wrote beside it; an older
