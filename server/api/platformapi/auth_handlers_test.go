@@ -202,8 +202,8 @@ func TestPlatformAuthConfirmPasswordResetInvalidToken(t *testing.T) {
 		Token:       "invalid-token",
 		NewPassword: "new-password",
 	})
-	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
-		t.Fatalf("ConfirmPasswordReset code = %v, want failed_precondition", connect.CodeOf(err))
+	if connect.CodeOf(err) != connect.CodeNotFound {
+		t.Fatalf("ConfirmPasswordReset code = %v, want not_found", connect.CodeOf(err))
 	}
 	assertOperatorHandlerExpectations(t, mock)
 }
@@ -298,22 +298,26 @@ func TestPlatformAuthConfirmEmailChangeSuccess(t *testing.T) {
 		WithArgs(userID).
 		WillReturnRows(sqlmock.NewRows(operatorTestUserColumns()).
 			AddRow(userID, "PLATUSER001", "platform@example.com", "hashed", "Platform User", "active", now, int32(1)))
-	mock.ExpectExec(regexp.QuoteMeta(dbmodels.MarkPlatformUserEmailChangeNewEmailConfirmed)).
-		WithArgs(tokenID).
-		WillReturnResult(sqlmock.NewResult(0, 1))
-	// The stored address, the completion, and the notice announcing both go in
-	// together: the previous address is never told about a change that failed.
-	// The request is held and checked again first, so the purge cannot delete
-	// it between the checks above and the notice.
+	// The confirmation of this side, the stored address, the completion, and
+	// the notice announcing both go in together: the previous address is
+	// never told about a change that failed. The request is held and checked
+	// again first, so the purge cannot delete it between the checks above and
+	// the notice, and so is the new address.
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformUserByIDForUpdate)).
 		WithArgs(userID).
 		WillReturnRows(sqlmock.NewRows(operatorTestUserColumns()).
 			AddRow(userID, "PLATUSER001", "platform@example.com", "hashed", "Platform User", "active", now, int32(1)))
+	mock.ExpectExec(regexp.QuoteMeta(dbmodels.MarkPlatformUserEmailChangeNewEmailConfirmed)).
+		WithArgs(tokenID).
+		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockPlatformUserEmailChangeToken)).
 		WithArgs(tokenID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "expires_at", "completed_at"}).
 			AddRow(tokenID, now.Add(time.Hour), nil))
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformUserByEmail)).
+		WithArgs("next@example.com").
+		WillReturnError(sql.ErrNoRows)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpdatePlatformUserEmailByID)).
 		WithArgs(userID, "next@example.com").
 		WillReturnRows(sqlmock.NewRows(operatorTestUserColumns()).
@@ -353,9 +357,11 @@ func TestPlatformAuthConfirmEmailChangePendingAfterFirstConfirmation(t *testing.
 		WithArgs(userID).
 		WillReturnRows(sqlmock.NewRows(operatorTestUserColumns()).
 			AddRow(userID, "PLATUSER001", "platform@example.com", "hashed", "Platform User", "active", now, int32(1)))
+	mock.ExpectBegin()
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.MarkPlatformUserEmailChangeCurrentEmailConfirmed)).
 		WithArgs(tokenID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectCommit()
 
 	resp, err := server.ConfirmEmailChange(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{Token: "first-token"})
 	if err != nil {

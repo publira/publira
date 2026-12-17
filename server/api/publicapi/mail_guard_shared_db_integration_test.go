@@ -54,7 +54,7 @@ func startConsolesWith(t *testing.T, env *publicDBEnv, login *loginguard.Guard, 
 	adminDB := env.PG.OpenAdminDB(t)
 	adminRecorder := auditlog.NewAsync(dbmodels.New(adminDB), adminDB, slog.Default())
 	t.Cleanup(adminRecorder.Close)
-	adminAPI, err := adminapi.NewWithAsyncRecorder(adminDB, dbmodels.New(adminDB), &testStorageProvider{}, slog.Default(), nil, nil, testutil.TokenManager(), nil, adminRecorder, nil, nil, login, mail)
+	adminAPI, err := adminapi.NewWithAsyncRecorder(adminDB, dbmodels.New(adminDB), &testStorageProvider{}, slog.Default(), nil, nil, testutil.TokenManager(), nil, adminRecorder, nil, nil, login, mail, nil)
 	if err != nil {
 		t.Fatalf("new admin handler: %v", err)
 	}

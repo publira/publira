@@ -2,7 +2,7 @@
 title: Settings
 description: Set the site's copy, time zone, languages, reader comments, review before publishing, author pages, age verification, legal pages, reader sign-up, refused email addresses, crawler exclusions, search engine verification codes, and the tax and invoice details, tighten the platform's limits for the tenant, and choose what readers can show as their icon.
 published: 2026-10-07
-updated: 2026-12-15
+updated: 2026-12-17
 ---
 
 **Settings**, under **Administration**, has three tabs. **General** holds what the tenant decides about its own site. **Limits and retention** holds the values the operator sets for every tenant, which a tenant may change within bounds. **Reader icons** holds what readers can show as their icon, and the icons the tenant offers them to pick from.
@@ -129,12 +129,12 @@ Saves are recorded in the [audit log](./8-audit-log.md) as **Reader sign-up upda
 
 ### Refused email addresses
 
-Addresses that readers cannot sign up with or change their email address to. A reader who tries one is told "This site does not accept this email address. Use another email address."
+Addresses that readers cannot sign up with or change their email address to, and that staff cannot change their console address to under [Your account](./9-your-account.md#changing-your-email-address). A reader who tries one is told "This site does not accept this email address. Use another email address."
 
 - **Refuse disposable email domains** refuses the domains of throwaway mail services, from a list the platform keeps. If the operator has set no list, the switch says it has no effect.
 - **Addresses and domains to refuse** takes one entry per field, up to 1000. An entry with `@` is one address, and also refuses that address with a `+tag` added. Any other entry is a domain, such as `example.net`, and also refuses its subdomains. Pasting several lines into a field adds a field for each line. There are no wildcards.
 
-Choose **Save the refused email addresses** to save. The list applies to the next sign-up or address change. Readers already signed up with a refused address keep their accounts.
+Choose **Save the refused email addresses** to save. The list applies to the next sign-up or address change. Readers and staff whose accounts already have a refused address keep their accounts.
 
 ![The Refused email addresses card: Refuse disposable email domains, a field for an address or a domain with Add an address or domain, and Save the refused email addresses.](./settings-refused-email-addresses.png)
 

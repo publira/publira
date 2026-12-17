@@ -65,8 +65,10 @@ var sessionWritesSpendingNoAllowance = map[string]string{
 
 // allowanceCharges are the functions whose call spends an allowance: the one
 // every reader and client action is charged through, and the step-up check of
-// the RPCs that ask for the account's password on top of the session.
-var allowanceCharges = []string{"chargeAction", "ChargeStepUp"}
+// the RPCs that ask for the account's password on top of the session, which
+// the email change charges through the password proof of the flow it shares
+// with the consoles, credentialflow.Password.
+var allowanceCharges = []string{"chargeAction", "ChargeStepUp", "credentialflow.Password"}
 
 // packageReferences maps every function and method of this package to the
 // names its body refers to. A method is keyed by its name alone, without its
@@ -106,6 +108,12 @@ func packageReferences(t *testing.T) map[string]map[string]bool {
 					names[node.Name] = true
 				case *ast.SelectorExpr:
 					names[node.Sel.Name] = true
+					// A function of another package is also recorded with
+					// its package's name, so a charge made there can be
+					// named without matching every name it shares.
+					if pkg, ok := node.X.(*ast.Ident); ok {
+						names[pkg.Name+"."+node.Sel.Name] = true
+					}
 				}
 				return true
 			})

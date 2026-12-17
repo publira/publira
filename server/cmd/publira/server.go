@@ -164,7 +164,8 @@ type serverConfig struct {
 	// served.
 	smtpAllowed []netip.Prefix
 	// disposableAllowed is where the disposable-domain list may be read from
-	// besides a public address, read where the public API is served.
+	// besides a public address, read where the public API or the admin API is
+	// served.
 	disposableAllowed []netip.Prefix
 	// imageCacheTTL is how long a converted image is kept, read where either
 	// site's images are served.
@@ -207,9 +208,10 @@ func loadServerConfig(roles serverRoles) (serverConfig, error) {
 		}
 		cfg.stores = stores
 	}
-	// The disposable-domain list is read by the public API alone, at reader
-	// sign-up and email change.
-	if roles.storefront {
+	// The disposable-domain list is read by the public API, at reader sign-up
+	// and email change, and by the admin API, at a member of staff's email
+	// change.
+	if roles.storefront || roles.admin {
 		allowed, err := publicaddr.ParseAllowed(os.Getenv("PUBLIRA_DISPOSABLE_EMAIL_DOMAINS_ALLOWED_ADDRESSES"))
 		if err != nil {
 			return serverConfig{}, failed("PUBLIRA_DISPOSABLE_EMAIL_DOMAINS_ALLOWED_ADDRESSES is invalid", err)
@@ -345,7 +347,7 @@ func assembleServer(deps shared, cfg serverConfig, pools serverPools) (assembled
 			Logger:  logger,
 		}, platformstorage.NewStorage)}
 		adminRecorder := auditlog.NewAsync(dbmodels.New(pools.admin), pools.admin, logger)
-		adminAPI, err := adminapi.NewWithAsyncRecorder(pools.admin, dbmodels.New(pools.admin), storageProvider, logger, encryptor, smtpTester, tokens, deps.revalidate, adminRecorder, serviceTokens.web, cfg.payments, login, mail)
+		adminAPI, err := adminapi.NewWithAsyncRecorder(pools.admin, dbmodels.New(pools.admin), storageProvider, logger, encryptor, smtpTester, tokens, deps.revalidate, adminRecorder, serviceTokens.web, cfg.payments, login, mail, cfg.disposableAllowed)
 		if err != nil {
 			return assembledServer{}, failed("failed to initialize admin api handler", err)
 		}

@@ -1,7 +1,7 @@
 // Package emailrejection holds the email addresses a tenant refuses at reader
-// sign-up and at a reader's email change: the disposable-domain list the
-// platform policy names, which the tenant switches on, and the addresses and
-// domains the tenant lists itself.
+// sign-up and at an email change, a reader's or a member of staff's alike: the
+// disposable-domain list the platform policy names, which the tenant switches
+// on, and the addresses and domains the tenant lists itself.
 //
 // An entry with an @ is an address and any other is a domain. A domain entry
 // refuses the domain and every subdomain of it. An address entry is compared
@@ -21,6 +21,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 	"golang.org/x/net/idna"
 
@@ -28,6 +29,7 @@ import (
 	"github.com/publira/publira/server/internal/dberr"
 	"github.com/publira/publira/server/internal/disposabledomains"
 	"github.com/publira/publira/server/internal/emailaddress"
+	"github.com/publira/publira/server/internal/rpcerrors"
 )
 
 const (
@@ -202,6 +204,25 @@ func Check(ctx context.Context, q Querier, list DisposableList, tenantID uuid.UU
 		return Disposable, nil
 	}
 	return Accepted, nil
+}
+
+// ReasonCheckFailed is the audit reason of an address the settings could not
+// be read for.
+const ReasonCheckFailed = "email_rejection_check_failed"
+
+// Refusal is the answer to an address of the verdict, in the request field
+// field, and the reason the audit trail records for it. An accepted address
+// answers an empty reason and nil.
+func Refusal(verdict Verdict, field string) (reason string, err error) {
+	switch verdict {
+	case Listed:
+		return "email_refused", rpcerrors.NewFieldViolationErrorWithReason(
+			connect.CodeInvalidArgument, errors.New("this email address is not accepted"), field, rpcerrors.FieldReasonEmailRefused)
+	case Disposable:
+		return "email_disposable_domain", rpcerrors.NewFieldViolationErrorWithReason(
+			connect.CodeInvalidArgument, errors.New("addresses from disposable email services are not accepted"), field, rpcerrors.FieldReasonEmailDisposableDomain)
+	}
+	return "", nil
 }
 
 // Matches reports whether address matches one of entries, which are

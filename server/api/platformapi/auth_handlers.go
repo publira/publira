@@ -2,9 +2,7 @@ package platformapi
 
 import (
 	"context"
-	"crypto/rand"
 	"database/sql"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -16,23 +14,20 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/auth"
+	"github.com/publira/publira/server/internal/credentialflow"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	"github.com/publira/publira/server/internal/dberr"
-	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/loginguard"
 	"github.com/publira/publira/server/internal/mailguard"
 	"github.com/publira/publira/server/internal/outbox"
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
-	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/tracing"
 )
 
 const (
-	rolePlatformOperator        = auth.RolePlatformOperator
-	rolePlatformSuperAdmin      = auth.RolePlatformSuperAdmin
-	platformEmailChangeTokenTTL = 24 * time.Hour
+	rolePlatformOperator   = auth.RolePlatformOperator
+	rolePlatformSuperAdmin = auth.RolePlatformSuperAdmin
 )
 
 func invalidSessionError() error {
@@ -141,7 +136,7 @@ func queuePlatformPasswordResetRequest(ctx context.Context, queries dbmodels.Que
 
 func enqueuePlatformEmailChangeConfirmationEmail(
 	ctx context.Context,
-	queries *dbmodels.Queries,
+	queries dbmodels.Querier,
 	tokenID uuid.UUID,
 	recipientKind string,
 	token string,
@@ -159,7 +154,7 @@ func enqueuePlatformEmailChangeConfirmationEmail(
 		"platform_email_change_confirmation_email:"+tokenID.String()+":"+recipientKind)
 }
 
-func enqueuePlatformEmailChangedNoticeEmail(ctx context.Context, queries *dbmodels.Queries, tokenID uuid.UUID) error {
+func enqueuePlatformEmailChangedNoticeEmail(ctx context.Context, queries dbmodels.Querier, tokenID uuid.UUID) error {
 	payload, err := json.Marshal(outbox.PlatformEmailChangedNoticeEmailPayload{TokenID: tokenID.String()})
 	if err != nil {
 		return fmt.Errorf("marshal platform email changed notice email event: %w", err)
@@ -373,111 +368,9 @@ func (s *platformServer) ConfirmPasswordReset(
 	ctx context.Context,
 	req *publirasplatformv1.PlatformAuthServiceConfirmPasswordResetRequest,
 ) (*publirasplatformv1.PlatformAuthServiceConfirmPasswordResetResponse, error) {
-	token := strings.TrimSpace(req.Token)
-	newPassword := req.NewPassword
-	if token == "" || strings.TrimSpace(newPassword) == "" {
-		auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", "", "invalid_input")
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token and new_password are required")
+	if err := credentialflow.ConfirmPasswordReset(ctx, s.operatorCredentials(), req.Token, req.NewPassword); err != nil {
+		return nil, err
 	}
-	if err := auth.CheckNewPassword(newPassword); err != nil {
-		auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", "", "password_policy")
-		return nil, rpcerrors.NewPasswordError(err, "new_password")
-	}
-
-	resetToken, err := s.queriesFor(ctx).GetPlatformUserPasswordResetTokenByHash(ctx, auth.HashToken(token))
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", "", "invalid_token")
-			return nil, connect.NewError(connect.CodeFailedPrecondition, "password reset token is invalid or expired")
-		}
-		auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", "", "token_lookup_failed")
-		return nil, s.internalDBError(ctx, "failed to get password reset token", err)
-	}
-
-	if resetToken.CompletedAt.Valid {
-		return &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetResponse{Confirmed: true}, nil
-	}
-	if !resetToken.ExpiresAt.After(time.Now()) {
-		auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", "", "expired_token")
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "password reset token is invalid or expired")
-	}
-
-	platformUser, err := s.queriesFor(ctx).GetPlatformUserByID(ctx, resetToken.PlatformUserID)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", "", "user_not_found")
-			return nil, connect.NewError(connect.CodeFailedPrecondition, "password reset token is invalid or expired")
-		}
-		auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", "", "user_lookup_failed")
-		return nil, s.internalDBError(ctx, "failed to get platform user for password reset confirm", err, "platform_user_id", resetToken.PlatformUserID.String())
-	}
-
-	passwordHash, err := auth.HashPassword(newPassword)
-	if err != nil {
-		auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", platformUser.PublicID, "password_hash_failed")
-		return nil, s.internalError(ctx, "failed to hash the new password for platform password reset confirm", err, "platform_user_id", platformUser.ID.String())
-	}
-
-	// The link is spent in the same transaction as the password it sets, so of
-	// two requests carrying the same link the second waits for the first and then
-	// finds nothing left to claim, and a failure after the claim leaves both the
-	// password and the link as they were.
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", platformUser.PublicID, "transaction_begin_failed")
-		return nil, s.internalDBError(ctx, "failed to begin password reset confirm transaction", err, "platform_user_id", platformUser.ID.String())
-	}
-	defer tx.Rollback() //nolint:errcheck
-	txq := dbmodels.New(tx)
-
-	// The operator row is locked before the link, in the order a deletion takes
-	// them when it cascades: claiming the link first would leave this
-	// transaction holding it while it waits for the operator, and the deletion
-	// waiting for the link.
-	if _, err := txq.GetPlatformUserByIDForUpdate(ctx, platformUser.ID); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", platformUser.PublicID, "user_not_found")
-			return nil, connect.NewError(connect.CodeFailedPrecondition, "password reset token is invalid or expired")
-		}
-		auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", platformUser.PublicID, "user_lock_failed")
-		return nil, s.internalDBError(ctx, "failed to lock the operator for a password reset", err, "platform_user_id", platformUser.ID.String())
-	}
-	claimed, err := txq.ClaimPlatformUserPasswordResetToken(ctx, resetToken.ID)
-	if err != nil {
-		auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", platformUser.PublicID, "token_complete_failed")
-		return nil, s.internalDBError(ctx, "failed to claim password reset token", err, "platform_user_id", platformUser.ID.String(), "token_id", resetToken.ID.String())
-	}
-	if claimed == 0 {
-		// The link was spent or withdrawn since it was read. Read again to tell
-		// which: a spent link is answered as a replay is, confirmed with this
-		// request's password never applied, and a withdrawn one as invalid.
-		if _, err := txq.GetPlatformUserPasswordResetTokenByHash(ctx, auth.HashToken(token)); err != nil {
-			if errors.Is(err, sql.ErrNoRows) {
-				auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", platformUser.PublicID, "invalid_token")
-				return nil, connect.NewError(connect.CodeFailedPrecondition, "password reset token is invalid or expired")
-			}
-			auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", platformUser.PublicID, "token_lookup_failed")
-			return nil, s.internalDBError(ctx, "failed to get password reset token", err)
-		}
-		return &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetResponse{Confirmed: true}, nil
-	}
-	if _, err := txq.UpdatePlatformUserPasswordHashByID(ctx, dbmodels.UpdatePlatformUserPasswordHashByIDParams{
-		ID:           platformUser.ID,
-		PasswordHash: passwordHash,
-	}); err != nil {
-		auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", platformUser.PublicID, "password_update_failed")
-		return nil, s.internalDBError(ctx, "failed to update password", err, "platform_user_id", platformUser.ID.String())
-	}
-	if _, err := txq.BumpPlatformUserCredentialsVersion(ctx, platformUser.ID); err != nil {
-		auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", platformUser.PublicID, "session_terminate_failed")
-		return nil, s.internalDBError(ctx, "failed to bump credentials version", err, "platform_user_id", platformUser.ID.String())
-	}
-	if err := tx.Commit(); err != nil {
-		auth.AuditEvent(ctx, "platform_password_reset_confirm", "failure", "", platformUser.PublicID, "transaction_commit_failed")
-		return nil, s.internalDBError(ctx, "failed to commit password reset confirm transaction", err, "platform_user_id", platformUser.ID.String())
-	}
-
-	auth.AuditEvent(ctx, "platform_password_reset_confirm", "success", "", platformUser.PublicID, "confirmed")
 	return &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetResponse{Confirmed: true}, nil
 }
 
@@ -491,148 +384,18 @@ func (s *platformServer) RequestEmailChange(
 		return nil, err
 	}
 
-	newEmail := emailaddress.Normalize(req.NewEmail)
-	currentEmail := strings.TrimSpace(req.CurrentEmail)
-	currentPassword := req.CurrentPassword
-	if currentEmail == "" || newEmail == "" || strings.TrimSpace(currentPassword) == "" {
-		auth.AuditEvent(ctx, "platform_email_change_request", "failure", "", platformUser.PublicID, "invalid_input")
-		return nil, connect.NewError(connect.CodeInvalidArgument, "current_email, new_email and current_password are required")
+	var proof credentialflow.Proof
+	if strings.TrimSpace(req.CurrentPassword) != "" {
+		proof = credentialflow.Password(req.CurrentPassword)
 	}
-	if _, err := mail.ParseAddress(currentEmail); err != nil {
-		auth.AuditEvent(ctx, "platform_email_change_request", "failure", "", platformUser.PublicID, "invalid_current_email")
-		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid current email address")
-	}
-	if _, err := mail.ParseAddress(newEmail); err != nil {
-		auth.AuditEvent(ctx, "platform_email_change_request", "failure", "", platformUser.PublicID, "invalid_email")
-		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid email address")
-	}
-	if !strings.EqualFold(currentEmail, platformUser.Email) {
-		auth.AuditEvent(ctx, "platform_email_change_request", "failure", "", platformUser.PublicID, "current_email_mismatch")
-		return nil, connect.NewError(connect.CodeInvalidArgument, "current email does not match")
-	}
-	if strings.EqualFold(newEmail, platformUser.Email) {
-		auth.AuditEvent(ctx, "platform_email_change_request", "failure", "", platformUser.PublicID, "same_email")
-		return nil, connect.NewError(connect.CodeInvalidArgument, "new email must be different from current email")
-	}
-	// Charged here rather than at the top: every check above refuses on what the
-	// caller typed instead of on the account's password, so none of them is a
-	// guess and none of them should cost an allowance.
-	if err := s.login.ChargeStepUp(ctx, loginguard.PlatformScope, platformUser.ID.String()); err != nil {
-		auth.AuditEvent(ctx, "platform_email_change_request", "failure", "", platformUser.PublicID, "password_rate_limited")
-		return nil, err
-	}
-	if !auth.VerifyPassword(currentPassword, platformUser.PasswordHash) {
-		auth.AuditEvent(ctx, "platform_email_change_request", "failure", "", platformUser.PublicID, "invalid_password")
-		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("invalid current password"), "current_password")
-	}
-	s.login.ClearStepUp(ctx, loginguard.PlatformScope, platformUser.ID.String())
-
-	_, err = s.queriesFor(ctx).GetPlatformUserByEmail(ctx, newEmail)
-	if err == nil {
-		auth.AuditEvent(ctx, "platform_email_change_request", "failure", "", platformUser.PublicID, "email_already_exists")
-		return nil, connect.NewError(connect.CodeAlreadyExists, "email already exists")
-	}
-	if !errors.Is(err, sql.ErrNoRows) {
-		auth.AuditEvent(ctx, "platform_email_change_request", "failure", "", platformUser.PublicID, "user_lookup_failed")
-		return nil, s.internalDBError(ctx, "failed to check email uniqueness", err, "platform_user_id", platformUser.ID.String())
-	}
-
-	// The session says who is asking, not that the address they named is
-	// theirs, so the mail this queues for it is bounded like any other mail to
-	// an address nobody has confirmed.
-	//
-	// Charged here rather than before the lookup above, which is the order the
-	// forms that must not disclose an account use. This one discloses on
-	// purpose and mails nothing when it does, so charging first would let any
-	// signed-in caller spend the allowance of every address they can name by
-	// naming ones that already have accounts.
-	if err := s.mail.Allow(ctx, mailguard.PlatformScope, newEmail); err != nil {
-		auth.AuditEvent(ctx, "platform_email_change_request", "failure", "", platformUser.PublicID, "rate_limited")
-		return nil, err
-	}
-
-	rawToken := make([]byte, 32)
-	if _, err := rand.Read(rawToken); err != nil {
-		auth.AuditEvent(ctx, "platform_email_change_request", "failure", "", platformUser.PublicID, "token_generation_failed")
-		return nil, s.internalError(ctx, "failed to generate the current address token for a platform email change", err, "platform_user_id", platformUser.ID.String())
-	}
-	currentEmailToken := hex.EncodeToString(rawToken)
-	rawToken = make([]byte, 32)
-	if _, err := rand.Read(rawToken); err != nil {
-		auth.AuditEvent(ctx, "platform_email_change_request", "failure", "", platformUser.PublicID, "token_generation_failed")
-		return nil, s.internalError(ctx, "failed to generate the new address token for a platform email change", err, "platform_user_id", platformUser.ID.String())
-	}
-	newEmailToken := hex.EncodeToString(rawToken)
-	tokenID, err := uuid.NewV7()
-	if err != nil {
-		auth.AuditEvent(ctx, "platform_email_change_request", "failure", "", platformUser.PublicID, "token_id_generation_failed")
-		return nil, s.internalError(ctx, "failed to generate a platform email change token ID", err, "platform_user_id", platformUser.ID.String())
-	}
-
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		auth.AuditEvent(ctx, "platform_email_change_request", "failure", "", platformUser.PublicID, "transaction_begin_failed")
-		return nil, s.internalDBError(ctx, "failed to begin email change transaction", err, "platform_user_id", platformUser.ID.String())
-	}
-	defer tx.Rollback() //nolint:errcheck
-	txq := dbmodels.New(tx)
-
-	// The delete below locks only the rows it finds, so two requests arriving at
-	// once each insert a token and leave two live links behind. Locking the
-	// account row orders them: the second one's statements then run on a
-	// snapshot that already holds the first one's token.
-	locked, err := txq.GetPlatformUserByIDForUpdate(ctx, platformUser.ID)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			auth.AuditEvent(ctx, "platform_email_change_request", "failure", "", platformUser.PublicID, "account_gone")
-			return nil, invalidSessionError()
-		}
-		auth.AuditEvent(ctx, "platform_email_change_request", "failure", "", platformUser.PublicID, "user_lock_failed")
-		return nil, s.internalDBError(ctx, "failed to lock the account for an email change request", err, "platform_user_id", platformUser.ID.String())
-	}
-	// The password and the address above were checked against the row this
-	// request read before the transaction, and the lock is what makes those
-	// checks current. A password set while this request waited ends the session
-	// it came with, since every path that writes one bumps credentials_version.
-	if locked.CredentialsVersion != platformUser.CredentialsVersion {
-		auth.AuditEvent(ctx, "platform_email_change_request", "failure", "", platformUser.PublicID, "stale_session")
-		return nil, invalidSessionError()
-	}
-	if !strings.EqualFold(currentEmail, locked.Email) {
-		auth.AuditEvent(ctx, "platform_email_change_request", "failure", "", platformUser.PublicID, "current_email_mismatch")
-		return nil, connect.NewError(connect.CodeInvalidArgument, "current email does not match")
-	}
-
-	if err := txq.DeletePlatformUserEmailChangeTokensByUserID(ctx, platformUser.ID); err != nil {
-		auth.AuditEvent(ctx, "platform_email_change_request", "failure", "", platformUser.PublicID, "token_delete_failed")
-		return nil, s.internalDBError(ctx, "failed to delete email change tokens", err, "platform_user_id", platformUser.ID.String())
-	}
-	if _, err := txq.CreatePlatformUserEmailChangeToken(ctx, dbmodels.CreatePlatformUserEmailChangeTokenParams{
-		ID:                    tokenID,
-		PlatformUserID:        platformUser.ID,
-		CurrentEmail:          locked.Email,
-		NewEmail:              newEmail,
-		CurrentEmailTokenHash: auth.HashToken(currentEmailToken),
-		NewEmailTokenHash:     auth.HashToken(newEmailToken),
-		ExpiresAt:             time.Now().Add(platformEmailChangeTokenTTL),
+	if err := credentialflow.RequestEmailChange(ctx, s.operatorCredentials(), credentialflow.PlatformAccount(platformUser), credentialflow.EmailChangeRequest{
+		CurrentEmail: req.CurrentEmail,
+		NewEmail:     req.NewEmail,
+		Proof:        proof,
+		ProofFields:  "current_password",
 	}); err != nil {
-		auth.AuditEvent(ctx, "platform_email_change_request", "failure", "", platformUser.PublicID, "token_create_failed")
-		return nil, s.internalDBError(ctx, "failed to create email change token", err, "platform_user_id", platformUser.ID.String())
+		return nil, err
 	}
-	if err := enqueuePlatformEmailChangeConfirmationEmail(ctx, txq, tokenID, "current_email", currentEmailToken); err != nil {
-		auth.AuditEvent(ctx, "platform_email_change_request", "failure", "", platformUser.PublicID, "current_email_enqueue_failed")
-		return nil, s.internalDBError(ctx, "failed to enqueue platform email change confirmation email", err, "platform_user_id", platformUser.ID.String())
-	}
-	if err := enqueuePlatformEmailChangeConfirmationEmail(ctx, txq, tokenID, "new_email", newEmailToken); err != nil {
-		auth.AuditEvent(ctx, "platform_email_change_request", "failure", "", platformUser.PublicID, "new_email_enqueue_failed")
-		return nil, s.internalDBError(ctx, "failed to enqueue platform email change confirmation email", err, "platform_user_id", platformUser.ID.String())
-	}
-	if err := tx.Commit(); err != nil {
-		auth.AuditEvent(ctx, "platform_email_change_request", "failure", "", platformUser.PublicID, "transaction_commit_failed")
-		return nil, s.internalDBError(ctx, "failed to commit email change transaction", err, "platform_user_id", platformUser.ID.String())
-	}
-
-	auth.AuditEvent(ctx, "platform_email_change_request", "success", "", platformUser.PublicID, "confirmation_emails_queued")
 	return &publirasplatformv1.PlatformAuthServiceRequestEmailChangeResponse{Requested: true}, nil
 }
 
@@ -661,146 +424,15 @@ func (s *platformServer) ConfirmEmailChange(
 	ctx context.Context,
 	req *publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest,
 ) (*publirasplatformv1.PlatformAuthServiceConfirmEmailChangeResponse, error) {
-	token := strings.TrimSpace(req.Token)
-	if token == "" {
-		auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", "", "invalid_token")
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is required")
-	}
-
-	changeToken, err := s.queriesFor(ctx).GetPlatformUserEmailChangeTokenByHash(ctx, auth.HashToken(token))
+	confirmation, err := credentialflow.ConfirmEmailChange(ctx, s.operatorCredentials(), req.Token)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", "", "token_not_found")
-			return nil, connect.NewError(connect.CodeFailedPrecondition, "email change token is invalid or expired")
-		}
-		auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", "", "token_lookup_failed")
-		return nil, s.internalDBError(ctx, "failed to get email change token", err)
+		return nil, err
 	}
-
-	if changeToken.CompletedAt.Valid {
-		return &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeResponse{Confirmed: true, Changed: true}, nil
-	}
-	if !changeToken.ExpiresAt.After(time.Now()) {
-		auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", "", "expired_token")
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "email change token is invalid or expired")
-	}
-
-	platformUser, err := s.queriesFor(ctx).GetPlatformUserByID(ctx, changeToken.PlatformUserID)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", "", "user_not_found")
-			return nil, connect.NewError(connect.CodeFailedPrecondition, "email change token is invalid or expired")
-		}
-		auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", "", "user_lookup_failed")
-		return nil, s.internalDBError(ctx, "failed to get platform user for email change confirm", err, "platform_user_id", changeToken.PlatformUserID.String())
-	}
-	if !strings.EqualFold(platformUser.Email, changeToken.CurrentEmail) {
-		auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", platformUser.PublicID, "stale_request")
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "email change request is no longer valid")
-	}
-
-	matchedTarget := changeToken.MatchedTarget
-	if matchedTarget == "current_email" {
-		if err := s.queriesFor(ctx).MarkPlatformUserEmailChangeCurrentEmailConfirmed(ctx, changeToken.ID); err != nil {
-			auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", platformUser.PublicID, "current_email_confirm_failed")
-			return nil, s.internalDBError(ctx, "failed to confirm current email", err, "platform_user_id", platformUser.ID.String(), "token_id", changeToken.ID.String())
-		}
-	} else {
-		if err := s.queriesFor(ctx).MarkPlatformUserEmailChangeNewEmailConfirmed(ctx, changeToken.ID); err != nil {
-			auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", platformUser.PublicID, "new_email_confirm_failed")
-			return nil, s.internalDBError(ctx, "failed to confirm new email", err, "platform_user_id", platformUser.ID.String(), "token_id", changeToken.ID.String())
-		}
-	}
-
-	currentEmailConfirmed := changeToken.CurrentEmailConfirmedAt.Valid || matchedTarget == "current_email"
-	newEmailConfirmed := changeToken.NewEmailConfirmedAt.Valid || matchedTarget == "new_email"
-	if !currentEmailConfirmed || !newEmailConfirmed {
-		pendingTarget := "current_email"
-		if !newEmailConfirmed {
-			pendingTarget = "new_email"
-		}
-		auth.AuditEvent(ctx, "platform_email_change_confirm", "success", "", platformUser.PublicID, "waiting_for_"+pendingTarget)
-		return &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeResponse{
-			Confirmed:              true,
-			Changed:                false,
-			PendingConfirmationFor: pendingTarget,
-		}, nil
-	}
-
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", platformUser.PublicID, "transaction_begin_failed")
-		return nil, s.internalDBError(ctx, "failed to begin email change confirmation transaction", err, "platform_user_id", platformUser.ID.String())
-	}
-	defer tx.Rollback() //nolint:errcheck
-	txq := dbmodels.New(tx)
-
-	// The checks above ran before the transaction, and the request can expire
-	// while this one waits, which is when the MFA challenge purge may delete it.
-	// The completion therefore holds the request and checks it again: deleted
-	// or expired, the change does not go through, and held, the purge skips it
-	// until the notice written below keeps it. The account is locked first, the
-	// order RequestEmailChange takes the two in.
-	if _, err := txq.GetPlatformUserByIDForUpdate(ctx, platformUser.ID); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", platformUser.PublicID, "user_not_found")
-			return nil, connect.NewError(connect.CodeFailedPrecondition, "email change token is invalid or expired")
-		}
-		auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", platformUser.PublicID, "user_lock_failed")
-		return nil, s.internalDBError(ctx, "failed to lock the account for an email change confirmation", err, "platform_user_id", platformUser.ID.String())
-	}
-	held, err := txq.LockPlatformUserEmailChangeToken(ctx, changeToken.ID)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", platformUser.PublicID, "token_not_found")
-			return nil, connect.NewError(connect.CodeFailedPrecondition, "email change token is invalid or expired")
-		}
-		auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", platformUser.PublicID, "token_lock_failed")
-		return nil, s.internalDBError(ctx, "failed to lock email change token", err, "platform_user_id", platformUser.ID.String(), "token_id", changeToken.ID.String())
-	}
-	if held.CompletedAt.Valid {
-		return &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeResponse{Confirmed: true, Changed: true}, nil
-	}
-	if !held.ExpiresAt.After(time.Now()) {
-		auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", platformUser.PublicID, "expired_token")
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "email change token is invalid or expired")
-	}
-
-	// Normalized again, since a request recorded by a release that stored
-	// addresses as typed keeps the address that way, which the database
-	// refuses.
-	if _, err := txq.UpdatePlatformUserEmailByID(ctx, dbmodels.UpdatePlatformUserEmailByIDParams{
-		ID:    platformUser.ID,
-		Email: emailaddress.Normalize(changeToken.NewEmail),
-	}); err != nil {
-		if dberr.IsUniqueViolation(err) {
-			auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", platformUser.PublicID, "email_already_exists")
-			return nil, connect.NewError(connect.CodeAlreadyExists, "email already exists")
-		}
-		auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", platformUser.PublicID, "email_update_failed")
-		return nil, s.internalDBError(ctx, "failed to update platform user email", err, "platform_user_id", platformUser.ID.String())
-	}
-	// A reset link already mailed went to the address being replaced, and
-	// whoever can still read that mailbox is who the operator is moving away from.
-	if err := txq.DeletePlatformUserPasswordResetTokensByUserID(ctx, platformUser.ID); err != nil {
-		auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", platformUser.PublicID, "password_reset_revoke_failed")
-		return nil, s.internalDBError(ctx, "failed to revoke password reset links", err, "platform_user_id", platformUser.ID.String())
-	}
-	if err := txq.MarkPlatformUserEmailChangeCompleted(ctx, changeToken.ID); err != nil {
-		auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", platformUser.PublicID, "request_complete_failed")
-		return nil, s.internalDBError(ctx, "failed to complete email change token", err, "platform_user_id", platformUser.ID.String(), "token_id", changeToken.ID.String())
-	}
-	if err := enqueuePlatformEmailChangedNoticeEmail(ctx, txq, changeToken.ID); err != nil {
-		auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", platformUser.PublicID, "old_email_notice_enqueue_failed")
-		return nil, s.internalDBError(ctx, "failed to enqueue platform email changed notice email", err, "platform_user_id", platformUser.ID.String(), "token_id", changeToken.ID.String())
-	}
-	if err := tx.Commit(); err != nil {
-		auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", platformUser.PublicID, "transaction_commit_failed")
-		return nil, s.internalDBError(ctx, "failed to commit email change confirmation transaction", err, "platform_user_id", platformUser.ID.String())
-	}
-
-	auth.AuditEvent(ctx, "platform_email_change_confirm", "success", "", platformUser.PublicID, "email_changed")
-	return &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeResponse{Confirmed: true, Changed: true}, nil
+	return &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeResponse{
+		Confirmed:              true,
+		Changed:                confirmation.Changed,
+		PendingConfirmationFor: string(confirmation.PendingConfirmationFor),
+	}, nil
 }
 
 func (s *platformServer) GetMe(
