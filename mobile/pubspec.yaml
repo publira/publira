@@ -33,7 +33,7 @@ dependencies:
   in_app_purchase_platform_interface: 1.4.1
   in_app_purchase_storekit: 0.4.17
   intl: 0.20.3
-  path_provider: 2.1.6
+  path_provider: 2.1.7
   # The runtime of the API messages buf generates into lib/api/gen/ from
   # proto/; buf.gen.yaml pins the plugin that writes them.
   protobuf: 6.1.0
