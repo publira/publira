@@ -371,6 +371,61 @@ func TestDBConfirmEmailChangeRevokesTheResetLinksMailedBefore(t *testing.T) {
 	}
 }
 
+// The confirmation that completes a change takes the account before it writes
+// the request, the order a new request that replaces it takes them in, so the
+// two wait on each other rather than deadlock: while the account is held, the
+// request is free for the new one to delete.
+func TestDBConfirmEmailChangeHoldsTheAccountBeforeTheRequest(t *testing.T) {
+	t.Parallel()
+
+	ts, pg := newDBIntegrationEnv(t)
+	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
+	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	ctx := context.Background()
+
+	if _, err := authClient.RequestEmailChange(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.PlatformAuthServiceRequestEmailChangeRequest{
+		CurrentEmail:    operator.Email,
+		NewEmail:        "moved@example.com",
+		CurrentPassword: testutil.SeededPassword,
+	}); err != nil {
+		t.Fatalf("RequestEmailChange: %v", err)
+	}
+	if _, err := authClient.ConfirmEmailChange(ctx, &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
+		Token: platformOutboxToken(t, pg, outbox.EventTypePlatformEmailChangeConfirmationEmail, ":current_email"),
+	}); err != nil {
+		t.Fatalf("ConfirmEmailChange (current email): %v", err)
+	}
+
+	holder, err := pg.DB.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatalf("begin the holding transaction: %v", err)
+	}
+	defer holder.Rollback() //nolint:errcheck
+	if _, err := holder.ExecContext(ctx, "SELECT 1 FROM platform_users WHERE public_id = $1 FOR UPDATE", operator.PublicID); err != nil {
+		t.Fatalf("lock the account: %v", err)
+	}
+	confirmed := make(chan error, 1)
+	newToken := platformOutboxToken(t, pg, outbox.EventTypePlatformEmailChangeConfirmationEmail, ":new_email")
+	go func() {
+		_, err := authClient.ConfirmEmailChange(ctx, &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{Token: newToken})
+		confirmed <- err
+	}()
+	testutil.WaitForBlockedBackend(t, pg.DB)
+
+	if _, err := holder.ExecContext(ctx, "SELECT 1 FROM platform_user_email_change_tokens FOR UPDATE NOWAIT"); err != nil {
+		t.Fatalf("the request is held while the confirmation waits on the account: %v", err)
+	}
+	if err := holder.Rollback(); err != nil {
+		t.Fatalf("release the account: %v", err)
+	}
+	if err := <-confirmed; err != nil {
+		t.Fatalf("ConfirmEmailChange (new email): %v", err)
+	}
+	if got := platformUserByPublicID(t, pg, operator.PublicID); got.Email != "moved@example.com" {
+		t.Fatalf("email = %q, want the confirmed address", got.Email)
+	}
+}
+
 // A confirmation checked just before its request expired can wait on the
 // account long enough for the request to expire and the purge to run. The
 // change then does not go through: going through, it would complete a request

@@ -304,13 +304,13 @@ func TestPlatformAuthConfirmEmailChangeSuccess(t *testing.T) {
 	// again first, so the purge cannot delete it between the checks above and
 	// the notice, and so is the new address.
 	mock.ExpectBegin()
-	mock.ExpectExec(regexp.QuoteMeta(dbmodels.MarkPlatformUserEmailChangeNewEmailConfirmed)).
-		WithArgs(tokenID).
-		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformUserByIDForUpdate)).
 		WithArgs(userID).
 		WillReturnRows(sqlmock.NewRows(operatorTestUserColumns()).
 			AddRow(userID, "PLATUSER001", "platform@example.com", "hashed", "Platform User", "active", now, int32(1)))
+	mock.ExpectExec(regexp.QuoteMeta(dbmodels.MarkPlatformUserEmailChangeNewEmailConfirmed)).
+		WithArgs(tokenID).
+		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockPlatformUserEmailChangeToken)).
 		WithArgs(tokenID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "expires_at", "completed_at"}).

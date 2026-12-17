@@ -271,12 +271,12 @@ func ConfirmEmailChange(ctx context.Context, store Store, token string) (EmailCh
 	defer tx.Rollback() //nolint:errcheck
 	txq := dbmodels.New(tx)
 
-	if err := store.MarkEmailChangeConfirmed(ctx, txq, change.ID, side); err != nil {
-		return EmailChangeConfirmation{}, internal(string(side)+"_confirm_failed", "failed to confirm one side of an email change", err, changeKey...)
-	}
 	currentEmailConfirmed := change.CurrentEmailConfirmed || side == SideCurrentEmail
 	newEmailConfirmed := change.NewEmailConfirmed || side == SideNewEmail
 	if !currentEmailConfirmed || !newEmailConfirmed {
+		if err := store.MarkEmailChangeConfirmed(ctx, txq, change.ID, side); err != nil {
+			return EmailChangeConfirmation{}, internal(string(side)+"_confirm_failed", "failed to confirm one side of an email change", err, changeKey...)
+		}
 		pending := SideCurrentEmail
 		if !newEmailConfirmed {
 			pending = SideNewEmail
@@ -300,16 +300,26 @@ func ConfirmEmailChange(ctx context.Context, store Store, token string) (EmailCh
 	// held and the request checked again: deleted or expired, the change does
 	// not go through, and held, the purge skips it until the notice written
 	// below keeps it. The inbox comes before the account, the order a
-	// provider sign-in that links the account takes them in.
+	// provider sign-in that links the account takes them in, and the account
+	// before the request, the order a new request that replaces this one
+	// takes them in: the confirmation is marked only once the account is held.
 	if _, err := store.LockAccount(ctx, txq, account.ID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return EmailChangeConfirmation{}, fail("user_not_found", accountNotFoundError())
 		}
 		return EmailChangeConfirmation{}, internal("user_lock_failed", "failed to lock the account for an email change confirmation", err, accountKey...)
 	}
+	if err := store.MarkEmailChangeConfirmed(ctx, txq, change.ID, side); err != nil {
+		return EmailChangeConfirmation{}, internal(string(side)+"_confirm_failed", "failed to confirm one side of an email change", err, changeKey...)
+	}
 	held, err := store.LockEmailChange(ctx, txq, change.ID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
+			// Gone while this waited: the purge took it once it expired, or
+			// a new request replaced it before then.
+			if change.ExpiresAt.Before(time.Now()) {
+				return EmailChangeConfirmation{}, fail("token_expired", emailChangeExpiredError())
+			}
 			return EmailChangeConfirmation{}, fail("token_not_found", emailChangeNotFoundError())
 		}
 		return EmailChangeConfirmation{}, internal("token_lock_failed", "failed to lock email change token", err, changeKey...)
