@@ -403,6 +403,23 @@ func runInboundScenarios(t *testing.T, h *inboundHarness, fixture inboundprovide
 		h.assertNothingStored(t, seeded)
 	})
 
+	// Every tenant receives on the same domain here, so only the tenant scope of
+	// both lookups keeps this mail from matching another tenant's message.
+	t.Run("a mail naming another tenant's message is not matched by it", func(t *testing.T) {
+		named := h.newTenant(t, fixture, true)
+		receiving := h.newTenant(t, fixture, true)
+		payload, headers := fixture.Received(t, credentials, reply(named))
+		if err := h.deliver(t, receiving.tenant, providerID, payload, headers); err != nil {
+			t.Fatalf("ProcessInboundEmailWebhook: %v", err)
+		}
+		for _, seeded := range []inboundTenant{named, receiving} {
+			h.assertNothingStored(t, seeded)
+			if deliveries := contactMessageDeliveries(t, h.pg.DB, seeded.tenant.ID); len(deliveries) != 0 {
+				t.Errorf("owed %d contact_message.received deliveries, want none", len(deliveries))
+			}
+		}
+	})
+
 	t.Run("a mail on a tenant whose inbound email is not ready is acknowledged and dropped", func(t *testing.T) {
 		seeded := h.newTenant(t, fixture, false)
 		payload, headers := fixture.Received(t, credentials, reply(seeded))
