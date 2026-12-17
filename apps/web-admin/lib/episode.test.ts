@@ -646,6 +646,64 @@ describe("listEpisodeImages", () => {
   });
 });
 
+describe("renewEpisodeImageUrls", () => {
+  it("answers the images' fresh URLs by image id", async () => {
+    mockListEpisodeImages.mockResolvedValue({
+      images: [
+        { id: "IMAGE001", imageUrl: "https://cdn.example.com/image-001.webp" },
+        { id: "IMAGE002", imageUrl: "https://cdn.example.com/image-002.webp" },
+      ],
+    });
+
+    const { renewEpisodeImageUrls } = await import("./episode");
+
+    await expect(
+      renewEpisodeImageUrls({
+        episodeId: "EPISODE001-ID",
+        tenantId: "TENANT001",
+      })
+    ).resolves.toEqual({
+      IMAGE001: "https://cdn.example.com/image-001.webp",
+      IMAGE002: "https://cdn.example.com/image-002.webp",
+    });
+  });
+
+  it("answers no URLs when the episode is gone", async () => {
+    mockListEpisodeImages.mockRejectedValue(
+      new ConnectError("episode not found", Code.NotFound)
+    );
+
+    const { renewEpisodeImageUrls } = await import("./episode");
+
+    await expect(
+      renewEpisodeImageUrls({
+        episodeId: "EPISODE001-ID",
+        tenantId: "TENANT001",
+      })
+    ).resolves.toBeUndefined();
+  });
+
+  it.each([
+    ["an internal error", new ConnectError("boom", Code.Internal)],
+    ["an unimplemented method", new ConnectError("no", Code.Unimplemented)],
+    ["an error that is not an RPC error", new TypeError("bad response")],
+  ])(
+    "throws %s instead of answering that no URL needed renewing",
+    async (_, error) => {
+      mockListEpisodeImages.mockRejectedValue(error);
+
+      const { renewEpisodeImageUrls } = await import("./episode");
+
+      await expect(
+        renewEpisodeImageUrls({
+          episodeId: "EPISODE001-ID",
+          tenantId: "TENANT001",
+        })
+      ).rejects.toBe(error);
+    }
+  );
+});
+
 describe("the surfaces an episode is shown on", () => {
   it("reads the episode's own value, and the empty value where it follows its series", async () => {
     mockListEpisodes.mockResolvedValue({
