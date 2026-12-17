@@ -55,8 +55,10 @@ const ThemeSettingsContext = createContext<ThemeSettingsContextValue | null>(
 interface DarkThemeContextValue {
   darkTheme: TenantThemeColors;
   setDarkTheme: (darkTheme: TenantThemeColors) => void;
-  /** The light palette the form holds, which the dark one is derived from. */
+  /** The light palette the form holds, half-typed codes included. */
   lightTheme: TenantTheme;
+  /** The light palette the server last returned: on opening the screen, or from a save on it. */
+  savedLightTheme: TenantTheme;
 }
 
 const DarkThemeContext = createContext<DarkThemeContextValue | null>(null);
@@ -175,15 +177,15 @@ const restoreDocumentPaint = (paint: [string, string][]) => {
 /**
  * `next`, with each value the console cannot be painted in yet — a color short
  * of a whole `#RRGGBB`, a typeface stack the stylesheet would refuse — kept at
- * what `painted` holds. `toPubliraThemeCssVariables` replaces such a value with
+ * what `fallback` holds. `toPubliraThemeCssVariables` replaces such a value with
  * the brand default, so painting it as typed would flash the console in the
  * default while a code is half typed.
  */
 const paintableTheme = (
-  painted: TenantTheme,
+  fallback: TenantTheme,
   next: TenantTheme
 ): TenantTheme => {
-  const theme = { ...painted };
+  const theme = { ...fallback };
 
   for (const key of THEME_COLOR_KEYS) {
     if (isTenantThemeColor(next[key].trim())) {
@@ -284,9 +286,11 @@ const ThemeSettingsScope = ({
     paintDocument(stored);
   }, []);
 
+  const savedLightTheme = storedTheme ?? initialTheme;
+
   const darkContext = useMemo(
-    () => ({ darkTheme, setDarkTheme, lightTheme: theme }),
-    [darkTheme, theme]
+    () => ({ darkTheme, savedLightTheme, setDarkTheme, lightTheme: theme }),
+    [darkTheme, savedLightTheme, theme]
   );
 
   return (
@@ -344,27 +348,34 @@ const ThemeSettingsSaved = () => {
 
 /**
  * Adopts the dark palette a save stored, or, once a delete leaves none, the one
- * derived from the light palette that a tenant without one starts from.
+ * a tenant without one starts from: derived from the light palette the server
+ * holds, not from light edits the delete did not save.
  */
 const DarkThemeSettingsSaved = () => {
-  const { lightTheme, setDarkTheme } = useDarkTheme();
+  const { savedLightTheme, setDarkTheme } = useDarkTheme();
   ActionForm.useSettled<NonNullable<DarkThemeSettingsActionState>>((state) => {
     if (state?.ok) {
-      setDarkTheme(state.darkTheme ?? deriveDarkPalette(lightTheme));
+      setDarkTheme(state.darkTheme ?? deriveDarkPalette(savedLightTheme));
     }
   });
 
   return null;
 };
 
-/** Replaces every dark color with the one derived from the light palette the form holds. */
+/**
+ * Replaces every dark color with the one derived from the light palette the
+ * form holds, a light color whose code is not whole yet taken as the server
+ * last returned it.
+ */
 const DeriveDarkThemeFromLight = ({ children }: { children: ReactNode }) => {
-  const { lightTheme, setDarkTheme } = useDarkTheme();
+  const { lightTheme, savedLightTheme, setDarkTheme } = useDarkTheme();
 
   return (
     <Button
       onClick={() => {
-        setDarkTheme(deriveDarkPalette(lightTheme));
+        setDarkTheme(
+          deriveDarkPalette(paintableTheme(savedLightTheme, lightTheme))
+        );
       }}
       type="button"
       variant="outline"

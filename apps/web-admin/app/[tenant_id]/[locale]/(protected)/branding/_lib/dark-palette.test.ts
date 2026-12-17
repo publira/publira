@@ -90,4 +90,23 @@ describe("deriveDarkPalette", () => {
     expect(dark.primaryColor).not.toBe("#ffffff");
     expect(hueOf(dark.primaryColor)).toBeCloseTo(hueOf(light.primaryColor), 0);
   });
+
+  it("derives a light color that is not a whole code as the brand default", () => {
+    const dark = deriveDarkPalette({
+      ...DEFAULT_TENANT_THEME_COLORS,
+      backgroundColor: "#12",
+      primaryColor: " #C0D0F0 ",
+    });
+
+    expect(dark).toEqual(
+      deriveDarkPalette({
+        ...DEFAULT_TENANT_THEME_COLORS,
+        primaryColor: "#c0d0f0",
+      })
+    );
+
+    for (const color of Object.values(dark)) {
+      expect(color).toMatch(HEX_COLOR);
+    }
+  });
 });
