@@ -223,3 +223,91 @@ func TestDBAcceptingAnInvitationForANewAccountRequiresANameAndAPassword(t *testi
 		t.Fatalf("accept response = %+v, want an accepted invitation with a new account", accepted)
 	}
 }
+
+// invitationRow reads every column of an invitation, so a refused request can
+// be shown to have changed none of them: a resend that got through would have
+// replaced token_hash and expires_at, and a cancel would have set canceled_at.
+func (e *adminDBEnv) invitationRow(t *testing.T, invitationID string) string {
+	t.Helper()
+
+	var row string
+	if err := e.PG.DB.QueryRowContext(context.Background(),
+		`SELECT row_to_json(i)::text FROM tenant_admin_invitations i WHERE id = $1`, invitationID,
+	).Scan(&row); err != nil {
+		t.Fatalf("read invitation %s: %v", invitationID, err)
+	}
+	return row
+}
+
+// An invitation that was accepted or canceled is settled: resending it would
+// mail a fresh link that admits the invitee again, and canceling an accepted
+// one would withdraw an invitation whose role was already granted. Both are
+// refused, the canceled one with a reason the console can name, and the row
+// and the outbox are left as they were.
+func TestDBResendingOrCancelingASettledInvitationIsRefused(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	client := env.tenantMemberClient()
+	ctx := context.Background()
+
+	acceptedID, token := env.inviteThroughConsole(t, tenant, "accepted@tenant-a.example.com")
+	if _, err := env.acceptInvitation(tenant, token, "Invitee", testutil.SeededPassword); err != nil {
+		t.Fatalf("AcceptTenantAdminInvitation: %v", err)
+	}
+	canceledID, _ := env.inviteThroughConsole(t, tenant, "canceled@tenant-a.example.com")
+	if _, err := client.CancelTenantAdminInvitation(testutil.WithBearer(ctx, tenant.token()), &publiraadminv1.CancelTenantAdminInvitationRequest{
+		Tenant: tenant.tenantContext(), InvitationId: canceledID,
+	}); err != nil {
+		t.Fatalf("CancelTenantAdminInvitation: %v", err)
+	}
+	countMails := func() int {
+		return env.countRows(t, `SELECT count(*) FROM outbox_events WHERE event_type = $1`, outbox.EventTypeTenantAdminInvitationEmail)
+	}
+
+	resend := func(id string) error {
+		_, err := client.ResendTenantAdminInvitation(testutil.WithBearer(ctx, tenant.token()), &publiraadminv1.ResendTenantAdminInvitationRequest{
+			Tenant: tenant.tenantContext(), InvitationId: id,
+		})
+		return err
+	}
+	cancel := func(id string) error {
+		_, err := client.CancelTenantAdminInvitation(testutil.WithBearer(ctx, tenant.token()), &publiraadminv1.CancelTenantAdminInvitationRequest{
+			Tenant: tenant.tenantContext(), InvitationId: id,
+		})
+		return err
+	}
+
+	for _, tc := range []struct {
+		name         string
+		invitationID string
+		call         func(invitationID string) error
+		reason       string
+	}{
+		{name: "resend an accepted invitation", invitationID: acceptedID, call: resend},
+		{name: "resend a canceled invitation", invitationID: canceledID, call: resend, reason: rpcerrors.ReasonInvitationCanceled},
+		{name: "cancel an accepted invitation", invitationID: acceptedID, call: cancel},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			before := env.invitationRow(t, tc.invitationID)
+			mailsBefore := countMails()
+
+			err := tc.call(tc.invitationID)
+			if code := connect.CodeOf(err); code != connect.CodeFailedPrecondition {
+				t.Fatalf("code = %v, want failed_precondition (err = %v)", code, err)
+			}
+			if tc.reason != "" {
+				if reason := errorInfoReason(t, err); reason != tc.reason {
+					t.Fatalf("reason = %q, want %q", reason, tc.reason)
+				}
+			}
+			if after := env.invitationRow(t, tc.invitationID); after != before {
+				t.Fatalf("invitation row = %s, want it unchanged from %s", after, before)
+			}
+			if got := countMails(); got != mailsBefore {
+				t.Fatalf("queued invitation mails = %d, want the %d there were before", got, mailsBefore)
+			}
+		})
+	}
+}
