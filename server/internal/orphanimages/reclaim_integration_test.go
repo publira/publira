@@ -158,13 +158,19 @@ func TestReclaimerRunIntegration(t *testing.T) {
 	}
 
 	// A cutoff ahead of everything: the same run now sees every object and
-	// every image row as settled.
+	// every image row as settled. Two objects to a page put most of them past
+	// the first page, where only following its cursor reaches them.
+	const pageSize = 2
 	result, err := reclaimer.Run(ctx, orphanimages.Options{
-		Prefix: sweepPrefix,
-		Cutoff: time.Now().UTC().Add(time.Hour),
+		Prefix:   sweepPrefix,
+		Cutoff:   time.Now().UTC().Add(time.Hour),
+		PageSize: pageSize,
 	})
 	if err != nil {
 		t.Fatalf("Run with a cutoff ahead of every object: %v", err)
+	}
+	if want := (len(stored) + pageSize - 1) / pageSize; result.PageCount != want {
+		t.Fatalf("page count = %d, want %d pages of %d objects", result.PageCount, want, pageSize)
 	}
 
 	if result.RowCount != 6 {

@@ -402,6 +402,112 @@ func TestDBRunPendingLeavesOtherTenantsRowsInAPartitionedTable(t *testing.T) {
 	}
 }
 
+// A pass that finds another holding the erasure's lock, as the worker's pass
+// does while publiractl runs one, erases nothing and reports that it skipped,
+// and the first pass after the lock is let go erases the tenant.
+func TestDBRunPendingSkipsWhileAnotherPassHoldsTheLock(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+
+	tenant := pg.SeedTenant(t, "LOCKTNNTAAA1", "lock.example.com", "Lock")
+	markForDeletion(ctx, t, pg.DB, tenant.ID, time.Hour)
+
+	holder, err := pg.DB.Conn(ctx)
+	if err != nil {
+		t.Fatalf("connect for the other pass: %v", err)
+	}
+	defer holder.Close() //nolint:errcheck
+	var locked bool
+	if err := holder.QueryRowContext(ctx, `SELECT pg_try_advisory_lock(hashtextextended('tenant_erasure', 0))`).Scan(&locked); err != nil || !locked {
+		t.Fatalf("take the erasure lock for the other pass = (%v, %v), want it taken", locked, err)
+	}
+
+	db := pg.OpenContentStatsDB(t)
+	search := &recordingSearch{}
+	cache := &recordingCache{}
+	summary, err := tenanterasure.RunPending(ctx, tenanterasure.Deps{DB: db, Search: search, Cache: cache, Logger: discard()})
+	if err != nil || summary != (tenanterasure.Summary{Skipped: true}) {
+		t.Fatalf("RunPending while another pass holds the lock = (%+v, %v), want it skipped", summary, err)
+	}
+	if len(search.tenants) != 0 || len(cache.tenants) != 0 {
+		t.Errorf("the skipped pass asked the index to erase %v and the cache %v, want neither asked", search.tenants, cache.tenants)
+	}
+	if !tenantExists(ctx, t, pg.DB, tenant.ID) {
+		t.Fatal("the skipped pass deleted the tenant row")
+	}
+
+	if _, err := holder.ExecContext(ctx, `SELECT pg_advisory_unlock(hashtextextended('tenant_erasure', 0))`); err != nil {
+		t.Fatalf("let go of the erasure lock: %v", err)
+	}
+	summary, err = tenanterasure.RunPending(ctx, tenanterasure.Deps{DB: db, Search: search, Cache: cache, Logger: discard()})
+	if err != nil || summary != (tenanterasure.Summary{Erased: 1}) {
+		t.Fatalf("RunPending once the lock is free = (%+v, %v), want the tenant erased", summary, err)
+	}
+	if tenantExists(ctx, t, pg.DB, tenant.ID) {
+		t.Error("the tenant row is left after the pass that took the lock")
+	}
+}
+
+// A tenant whose erasure fails leaves the pass going: the tenant marked after
+// it is erased in the same pass, and only the one that failed is left marked
+// and reported.
+func TestDBRunPendingErasesTheOtherTenantsWhenOneFails(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+
+	failing := pg.SeedTenant(t, "FAILTNNTAAA1", "failing.example.com", "Failing")
+	erased := pg.SeedTenant(t, "OKAYTNNTAAA1", "erased.example.com", "Erased")
+	// The failing tenant has waited longest, so the pass meets it first.
+	markForDeletion(ctx, t, pg.DB, failing.ID, 2*time.Hour)
+	markForDeletion(ctx, t, pg.DB, erased.ID, time.Hour)
+
+	search := &recordingSearch{refuse: failing.ID}
+	summary, err := tenanterasure.RunPending(ctx, tenanterasure.Deps{DB: pg.OpenContentStatsDB(t), Search: search, Logger: discard()})
+	if err == nil || !strings.Contains(err.Error(), failing.PublicID) || strings.Contains(err.Error(), erased.PublicID) {
+		t.Fatalf("RunPending error = %v, want the failing tenant's failure alone", err)
+	}
+	if summary != (tenanterasure.Summary{Erased: 1, Failed: 1}) {
+		t.Fatalf("summary = %+v, want one erased and one failed", summary)
+	}
+	if !sameIDs(search.tenants, []uuid.UUID{erased.ID}) {
+		t.Errorf("search erased %v, want the other tenant %s", search.tenants, erased.ID)
+	}
+	if tenantExists(ctx, t, pg.DB, erased.ID) {
+		t.Error("the tenant marked after the failing one is left")
+	}
+	var marked bool
+	if err := pg.DB.QueryRowContext(ctx, `SELECT deletion_requested_at IS NOT NULL FROM tenants WHERE id = $1`, failing.ID).Scan(&marked); err != nil {
+		t.Fatalf("read the failing tenant: %v", err)
+	}
+	if !marked {
+		t.Error("the failing tenant is no longer marked for the next pass")
+	}
+}
+
+// markForDeletion suspends a tenant and marks it as asked to be deleted waited
+// ago, which orders it among the others marked.
+func markForDeletion(ctx context.Context, t *testing.T, db *sql.DB, id uuid.UUID, waited time.Duration) {
+	t.Helper()
+	if _, err := db.ExecContext(ctx, `
+		UPDATE tenants SET status = 'suspended', deletion_requested_at = now() - make_interval(secs => $2) WHERE id = $1
+	`, id, waited.Seconds()); err != nil {
+		t.Fatalf("mark tenant %s for deletion: %v", id, err)
+	}
+}
+
+func tenantExists(ctx context.Context, t *testing.T, db *sql.DB, id uuid.UUID) bool {
+	t.Helper()
+	var exists bool
+	if err := db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM tenants WHERE id = $1)`, id).Scan(&exists); err != nil {
+		t.Fatalf("read tenant %s: %v", id, err)
+	}
+	return exists
+}
+
 // applySeeds loads the development seed and every scenario, as the E2E stack
 // does, but for the role definitions and their passwords, which the cluster's
 // other databases share and the template has already applied.
@@ -570,14 +676,20 @@ func sameIDs(got, want []uuid.UUID) bool {
 	return slices.Equal(a, b)
 }
 
+// recordingSearch records the tenants it erased. It refuses every one when err
+// is set, and the one refuse names otherwise.
 type recordingSearch struct {
 	err     error
+	refuse  uuid.UUID
 	tenants []uuid.UUID
 }
 
 func (s *recordingSearch) EraseTenant(_ context.Context, tenantID uuid.UUID) error {
 	if s.err != nil {
 		return s.err
+	}
+	if s.refuse != uuid.Nil && tenantID == s.refuse {
+		return errors.New("engine refused the tenant")
 	}
 	s.tenants = append(s.tenants, tenantID)
 	return nil
