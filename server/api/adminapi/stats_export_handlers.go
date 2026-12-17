@@ -68,14 +68,16 @@ func (s *adminServer) ExportStats(
 	}
 	dropOff := req.Kind == publiraadminv1.StatsExportKind_STATS_EXPORT_KIND_EPISODE_DROP_OFF
 	audience := !revenue && !dropOff
-	if req.SeriesPublicId != "" && !audience {
-		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errStatsExportSeriesNotNeeded, "series_public_id")
+	seriesNamed := req.SeriesId != "" || req.SeriesPublicId != ""    //nolint:staticcheck // read the deprecated field for requests from the previous release
+	episodeNamed := req.EpisodeId != "" || req.EpisodePublicId != "" //nolint:staticcheck // read the deprecated field for requests from the previous release
+	if seriesNamed && !audience {
+		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errStatsExportSeriesNotNeeded, "series_id")
 	}
-	if dropOff && req.EpisodePublicId == "" {
-		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errStatsExportEpisodeRequired, "episode_public_id")
+	if dropOff && !episodeNamed {
+		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errStatsExportEpisodeRequired, "episode_id")
 	}
-	if !dropOff && req.EpisodePublicId != "" {
-		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errStatsExportEpisodeNotUsed, "episode_public_id")
+	if !dropOff && episodeNamed {
+		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errStatsExportEpisodeNotUsed, "episode_id")
 	}
 
 	var export statsExport
@@ -83,9 +85,9 @@ func (s *adminServer) ExportStats(
 	case revenue:
 		export, err = s.revenueExport(ctx, tenant, period, req.Kind)
 	case audience:
-		export, err = s.audienceExport(ctx, tenant, period, req.Kind, req.SeriesPublicId)
+		export, err = s.audienceExport(ctx, tenant, period, req.Kind, req.SeriesId, req.SeriesPublicId) //nolint:staticcheck // read the deprecated field for requests from the previous release
 	default:
-		export, err = s.dropOffExport(ctx, tenant, period, req.EpisodePublicId)
+		export, err = s.dropOffExport(ctx, tenant, period, req.EpisodeId, req.EpisodePublicId) //nolint:staticcheck // read the deprecated field for requests from the previous release
 	}
 	if err != nil {
 		return nil, err
@@ -185,15 +187,15 @@ func (s *adminServer) audienceExport(
 	tenant dbmodels.Tenant,
 	period statsPeriod,
 	kind publiraadminv1.StatsExportKind,
-	seriesPublicID string,
+	rawSeriesID, rawSeriesPublicID string,
 ) (statsExport, error) {
-	report, err := s.audienceReportFor(ctx, tenant, period, seriesPublicID)
+	report, err := s.audienceReportFor(ctx, tenant, period, rawSeriesID, rawSeriesPublicID)
 	if err != nil {
 		return statsExport{}, err
 	}
 	export := statsExport{targetType: "audience_stats", targetID: statsPeriodID(period)}
-	if seriesPublicID != "" {
-		export = statsExport{targetType: "series", targetID: seriesPublicID}
+	if report.seriesPublicID != "" {
+		export = statsExport{targetType: "series", targetID: report.seriesPublicID}
 	}
 	figures := func(row *publiraadminv1.AudienceStatsRow) []string {
 		return []string{
@@ -250,19 +252,23 @@ func (s *adminServer) dropOffExport(
 	ctx context.Context,
 	tenant dbmodels.Tenant,
 	period statsPeriod,
-	episodePublicID string,
+	rawEpisodeID, rawEpisodePublicID string,
 ) (statsExport, error) {
-	res, err := s.episodeDropOff(ctx, tenant, episodePublicID, period)
+	episode, err := s.dropOffEpisodeFor(ctx, tenant, rawEpisodeID, rawEpisodePublicID)
+	if err != nil {
+		return statsExport{}, err
+	}
+	res, err := s.episodeDropOff(ctx, tenant, episode, period)
 	if err != nil {
 		return statsExport{}, err
 	}
 	w := csvexport.New("start_date", "end_date", "episode_id", "page_index", "reader_count")
 	for _, page := range res.Pages {
 		w.Row(
-			res.StartDate, res.EndDate, episodePublicID,
+			res.StartDate, res.EndDate, episode.publicID,
 			strconv.Itoa(int(page.PageIndex)),
 			strconv.FormatInt(page.ReaderCount, 10),
 		)
 	}
-	return statsExport{csv: w.Bytes(), targetType: "episode", targetID: episodePublicID}, nil
+	return statsExport{csv: w.Bytes(), targetType: "episode", targetID: episode.publicID}, nil
 }

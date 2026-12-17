@@ -134,6 +134,7 @@ SELECT u.id,
     u.email,
     u.status,
     u.created_at,
+    u.tenant_id,
     COALESCE(t.public_id, ''::text) AS tenant_public_id,
     COALESCE(t.name, ''::text) AS tenant_name
 FROM users u
@@ -182,6 +183,7 @@ SELECT u.id,
     u.email,
     u.status,
     u.created_at,
+    u.tenant_id,
     COALESCE(t.public_id, ''::text) AS tenant_public_id,
     COALESCE(t.name, ''::text) AS tenant_name
 FROM users u

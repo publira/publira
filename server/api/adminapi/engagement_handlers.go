@@ -25,6 +25,7 @@ const (
 // direction the page was scanned in.
 type episodeReadThroughRow struct {
 	episodeID       uuid.UUID
+	seriesID        uuid.UUID
 	completeCount   int64
 	memberViewCount int64
 	episodePublicID string
@@ -38,6 +39,7 @@ func mapEpisodeReadThroughDescRows(rows []dbmodels.ListEpisodeReadThroughDescRow
 	for _, row := range rows {
 		mapped = append(mapped, episodeReadThroughRow{
 			episodeID:       row.EpisodeID,
+			seriesID:        row.SeriesID,
 			completeCount:   row.CompleteCount,
 			memberViewCount: row.MemberViewCount,
 			episodePublicID: row.EpisodePublicID,
@@ -54,6 +56,7 @@ func mapEpisodeReadThroughAscRows(rows []dbmodels.ListEpisodeReadThroughAscRow) 
 	for _, row := range rows {
 		mapped = append(mapped, episodeReadThroughRow{
 			episodeID:       row.EpisodeID,
+			seriesID:        row.SeriesID,
 			completeCount:   row.CompleteCount,
 			memberViewCount: row.MemberViewCount,
 			episodePublicID: row.EpisodePublicID,
@@ -167,8 +170,10 @@ func (s *adminServer) ListEpisodeReadThrough(
 	episodes := make([]*publiraadminv1.EpisodeReadThrough, 0, len(rows))
 	for _, row := range rows {
 		episodes = append(episodes, &publiraadminv1.EpisodeReadThrough{
+			SeriesId:        row.seriesID.String(),
 			SeriesPublicId:  row.seriesPublicID,
 			SeriesTitle:     row.seriesTitle,
+			EpisodeId:       row.episodeID.String(),
 			EpisodePublicId: row.episodePublicID,
 			EpisodeTitle:    row.episodeTitle,
 			CompleteCount:   row.completeCount,

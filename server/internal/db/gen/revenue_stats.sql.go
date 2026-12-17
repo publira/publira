@@ -184,6 +184,7 @@ SELECT
     r.episode_id,
     e.public_id AS episode_public_id,
     et.title AS episode_title,
+    s.id AS series_id,
     s.public_id AS series_public_id,
     str.title AS series_title,
     r.purchase_count,
@@ -234,6 +235,7 @@ type ListEpisodeRevenueAscRow struct {
 	EpisodeID       uuid.UUID `json:"episode_id"`
 	EpisodePublicID string    `json:"episode_public_id"`
 	EpisodeTitle    string    `json:"episode_title"`
+	SeriesID        uuid.UUID `json:"series_id"`
 	SeriesPublicID  string    `json:"series_public_id"`
 	SeriesTitle     string    `json:"series_title"`
 	PurchaseCount   int64     `json:"purchase_count"`
@@ -269,6 +271,7 @@ func (q *Queries) ListEpisodeRevenueAsc(ctx context.Context, arg ListEpisodeReve
 			&i.EpisodeID,
 			&i.EpisodePublicID,
 			&i.EpisodeTitle,
+			&i.SeriesID,
 			&i.SeriesPublicID,
 			&i.SeriesTitle,
 			&i.PurchaseCount,
@@ -328,6 +331,7 @@ SELECT
     r.episode_id,
     e.public_id AS episode_public_id,
     et.title AS episode_title,
+    s.id AS series_id,
     s.public_id AS series_public_id,
     str.title AS series_title,
     r.purchase_count,
@@ -378,6 +382,7 @@ type ListEpisodeRevenueDescRow struct {
 	EpisodeID       uuid.UUID `json:"episode_id"`
 	EpisodePublicID string    `json:"episode_public_id"`
 	EpisodeTitle    string    `json:"episode_title"`
+	SeriesID        uuid.UUID `json:"series_id"`
 	SeriesPublicID  string    `json:"series_public_id"`
 	SeriesTitle     string    `json:"series_title"`
 	PurchaseCount   int64     `json:"purchase_count"`
@@ -415,6 +420,7 @@ func (q *Queries) ListEpisodeRevenueDesc(ctx context.Context, arg ListEpisodeRev
 			&i.EpisodeID,
 			&i.EpisodePublicID,
 			&i.EpisodeTitle,
+			&i.SeriesID,
 			&i.SeriesPublicID,
 			&i.SeriesTitle,
 			&i.PurchaseCount,

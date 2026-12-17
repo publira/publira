@@ -1022,7 +1022,7 @@ func TestDBAdminDeleteReaderKeepsTheRecordOfAStaffAccount(t *testing.T) {
 
 	res, err := env.auditClient().ListAuditLogs(testutil.WithBearer(ctx, admin.token()), &publiraadminv1.ListAuditLogsRequest{
 		Tenant:            admin.tenantContext(),
-		ActorUserPublicId: second.User.PublicID,
+		ActorUserPublicId: second.User.PublicID, //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
 	})
 	if err != nil {
 		t.Fatalf("ListAuditLogs by the deleted actor: %v", err)

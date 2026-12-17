@@ -11,6 +11,9 @@ message AdminTenantUser {
   string name = 2;
   // One of the roles TenantMember.role lists.
   string role = 3;
+  // The member's primary key, which the audit log's actor filter names them
+  // by.
+  string id = 4;
 }
 
 message ListTenantUsersRequest {

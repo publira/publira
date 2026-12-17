@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"connectrpc.com/connect/v2"
+	"github.com/google/uuid"
 
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/testutil"
@@ -67,9 +68,9 @@ func TestDBAdminEpisodeDropOffSumsThePeriodPageByPage(t *testing.T) {
 	}
 
 	res := env.getEpisodeDropOff(t, f.admin, &publiraadminv1.GetEpisodeDropOffRequest{
-		EpisodePublicId: f.episode.PublicID,
-		StartDate:       "2026-01-10",
-		EndDate:         "2026-01-12",
+		EpisodeId: f.episode.ID.String(),
+		StartDate: "2026-01-10",
+		EndDate:   "2026-01-12",
 	})
 	if got, want := readerCounts(t, res.Pages), []int64{8, 7, 5, 2, 1, 1}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("readers per page = %v, want %v", got, want)
@@ -80,7 +81,7 @@ func TestDBAdminEpisodeDropOffSumsThePeriodPageByPage(t *testing.T) {
 	}
 
 	day := env.getEpisodeDropOff(t, f.admin, &publiraadminv1.GetEpisodeDropOffRequest{
-		EpisodePublicId: f.episode.PublicID,
+		EpisodePublicId: f.episode.PublicID, //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
 		StartDate:       "2026-01-10",
 		EndDate:         "2026-01-10",
 	})
@@ -89,7 +90,7 @@ func TestDBAdminEpisodeDropOffSumsThePeriodPageByPage(t *testing.T) {
 	}
 
 	quiet := env.getEpisodeDropOff(t, f.admin, &publiraadminv1.GetEpisodeDropOffRequest{
-		EpisodePublicId: f.episode.PublicID,
+		EpisodePublicId: f.episode.PublicID, //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
 		StartDate:       "2026-02-01",
 		EndDate:         "2026-02-28",
 	})
@@ -99,7 +100,7 @@ func TestDBAdminEpisodeDropOffSumsThePeriodPageByPage(t *testing.T) {
 
 	blank := env.PG.SeedEpisode(t, tenantID, f.series.ID, testutil.EpisodeSeed{PublicID: "DRPEPISODE2", Title: "Episode 2"})
 	empty := env.getEpisodeDropOff(t, f.admin, &publiraadminv1.GetEpisodeDropOffRequest{
-		EpisodePublicId: blank.PublicID,
+		EpisodePublicId: blank.PublicID, //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
 		StartDate:       "2026-01-10",
 		EndDate:         "2026-01-12",
 	})
@@ -117,15 +118,26 @@ func TestDBAdminEpisodeDropOffRefusesAnEpisodeTheTenantDoesNotHave(t *testing.T)
 	f := env.seedRoyaltyFixture(t, "DRQ")
 	other := env.seedRoyaltyFixture(t, "DRR")
 
-	for name, publicID := range map[string]string{"unknown": "NOSUCHEPISODE", "another tenant's": other.episode.PublicID} {
+	for name, refusal := range map[string]struct {
+		id, publicID string
+		code         connect.Code
+	}{
+		"unknown":                 {publicID: "NOSUCHEPISODE", code: connect.CodeNotFound},
+		"another tenant's":        {publicID: other.episode.PublicID, code: connect.CodeNotFound},
+		"none":                    {code: connect.CodeNotFound},
+		"unknown by key":          {id: uuid.Must(uuid.NewV7()).String(), code: connect.CodeNotFound},
+		"another tenant's by key": {id: other.episode.ID.String(), publicID: f.episode.PublicID, code: connect.CodeNotFound},
+		"a key that is not one":   {id: "not-a-key", code: connect.CodeInvalidArgument},
+	} {
 		_, err := env.engagementClient().GetEpisodeDropOff(testutil.WithBearer(context.Background(), f.admin.token()), &publiraadminv1.GetEpisodeDropOffRequest{
 			Tenant:          f.admin.tenantContext(),
-			EpisodePublicId: publicID,
+			EpisodeId:       refusal.id,
+			EpisodePublicId: refusal.publicID, //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
 			StartDate:       "2026-01-10",
 			EndDate:         "2026-01-12",
 		})
-		if connect.CodeOf(err) != connect.CodeNotFound {
-			t.Fatalf("%s episode: error = %v, want not_found", name, err)
+		if connect.CodeOf(err) != refusal.code {
+			t.Fatalf("%s episode: error = %v, want %s", name, err, refusal.code)
 		}
 	}
 }

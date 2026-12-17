@@ -12,11 +12,11 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file publira/admin/v1/audit.proto.
  */
 export const file_publira_admin_v1_audit: GenFile = /*@__PURE__*/
-  fileDesc("ChxwdWJsaXJhL2FkbWluL3YxL2F1ZGl0LnByb3RvEhBwdWJsaXJhLmFkbWluLnYxIo0CCg1BZG1pbkF1ZGl0TG9nEhwKFGFjdG9yX3VzZXJfcHVibGljX2lkGAEgASgJEhIKCmFjdG9yX25hbWUYAiABKAkSEgoKYWN0b3Jfcm9sZRgDIAEoCRIOCgZhY3Rpb24YBCABKAkSEwoLdGFyZ2V0X3R5cGUYBSABKAkSEQoJdGFyZ2V0X2lkGAYgASgJEg8KB291dGNvbWUYByABKAkSDgoGcmVhc29uGAggASgJEhEKCWNsaWVudF9pcBgJIAEoCRISCgpjcmVhdGVkX2F0GAogASgJEhgKEGFjdG9yX2FwaV9rZXlfaWQYCyABKAkSHAoUYWN0b3JfYXBpX2tleV9wcmVmaXgYDCABKAkiywEKFExpc3RBdWRpdExvZ3NSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBINCgVsaW1pdBgCIAEoBRIcChRhY3Rvcl91c2VyX3B1YmxpY19pZBgEIAEoCRIOCgZhY3Rpb24YBSABKAkSFAoMY3JlYXRlZF9mcm9tGAYgASgJEhIKCmNyZWF0ZWRfdG8YByABKAkSDQoFdG9rZW4YCCABKAlKBAgDEARSBmN1cnNvciKLAQoVTGlzdEF1ZGl0TG9nc1Jlc3BvbnNlEjMKCmF1ZGl0X2xvZ3MYASADKAsyHy5wdWJsaXJhLmFkbWluLnYxLkFkbWluQXVkaXRMb2cSFgoOcHJldmlvdXNfdG9rZW4YAyABKAkSEgoKbmV4dF90b2tlbhgEIAEoCUoECAIQA1ILbmV4dF9jdXJzb3IinQEKFkV4cG9ydEF1ZGl0TG9nc1JlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EhIKCnN0YXJ0X2RhdGUYAiABKAkSEAoIZW5kX2RhdGUYAyABKAkSHAoUYWN0b3JfdXNlcl9wdWJsaWNfaWQYBCABKAkSDgoGYWN0aW9uGAUgASgJIiYKF0V4cG9ydEF1ZGl0TG9nc1Jlc3BvbnNlEgsKA2NzdhgBIAEoDDLkAQoUQWRtaW5BdWRpdExvZ1NlcnZpY2USYgoNTGlzdEF1ZGl0TG9ncxImLnB1YmxpcmEuYWRtaW4udjEuTGlzdEF1ZGl0TG9nc1JlcXVlc3QaJy5wdWJsaXJhLmFkbWluLnYxLkxpc3RBdWRpdExvZ3NSZXNwb25zZSIAEmgKD0V4cG9ydEF1ZGl0TG9ncxIoLnB1YmxpcmEuYWRtaW4udjEuRXhwb3J0QXVkaXRMb2dzUmVxdWVzdBopLnB1YmxpcmEuYWRtaW4udjEuRXhwb3J0QXVkaXRMb2dzUmVzcG9uc2UiAEJWWlRnaXRodWIuY29tL3B1YmxpcmEvcHVibGlyYS9zZXJ2ZXIvaW50ZXJuYWwvcHJvdG8vZ2VuL3B1YmxpcmEvYWRtaW4vdjE7cHVibGlyYWFkbWludjFiBnByb3RvMw", [file_publira_types_v1_types]);
+  fileDesc("ChxwdWJsaXJhL2FkbWluL3YxL2F1ZGl0LnByb3RvEhBwdWJsaXJhLmFkbWluLnYxIqQCCg1BZG1pbkF1ZGl0TG9nEhwKFGFjdG9yX3VzZXJfcHVibGljX2lkGAEgASgJEhIKCmFjdG9yX25hbWUYAiABKAkSEgoKYWN0b3Jfcm9sZRgDIAEoCRIOCgZhY3Rpb24YBCABKAkSEwoLdGFyZ2V0X3R5cGUYBSABKAkSEQoJdGFyZ2V0X2lkGAYgASgJEg8KB291dGNvbWUYByABKAkSDgoGcmVhc29uGAggASgJEhEKCWNsaWVudF9pcBgJIAEoCRISCgpjcmVhdGVkX2F0GAogASgJEhgKEGFjdG9yX2FwaV9rZXlfaWQYCyABKAkSHAoUYWN0b3JfYXBpX2tleV9wcmVmaXgYDCABKAkSFQoNYWN0b3JfdXNlcl9pZBgNIAEoCSLmAQoUTGlzdEF1ZGl0TG9nc1JlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0Eg0KBWxpbWl0GAIgASgFEiAKFGFjdG9yX3VzZXJfcHVibGljX2lkGAQgASgJQgIYARIOCgZhY3Rpb24YBSABKAkSFAoMY3JlYXRlZF9mcm9tGAYgASgJEhIKCmNyZWF0ZWRfdG8YByABKAkSDQoFdG9rZW4YCCABKAkSFQoNYWN0b3JfdXNlcl9pZBgJIAEoCUoECAMQBFIGY3Vyc29yIosBChVMaXN0QXVkaXRMb2dzUmVzcG9uc2USMwoKYXVkaXRfbG9ncxgBIAMoCzIfLnB1YmxpcmEuYWRtaW4udjEuQWRtaW5BdWRpdExvZxIWCg5wcmV2aW91c190b2tlbhgDIAEoCRISCgpuZXh0X3Rva2VuGAQgASgJSgQIAhADUgtuZXh0X2N1cnNvciK4AQoWRXhwb3J0QXVkaXRMb2dzUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSEgoKc3RhcnRfZGF0ZRgCIAEoCRIQCghlbmRfZGF0ZRgDIAEoCRIgChRhY3Rvcl91c2VyX3B1YmxpY19pZBgEIAEoCUICGAESDgoGYWN0aW9uGAUgASgJEhUKDWFjdG9yX3VzZXJfaWQYBiABKAkiJgoXRXhwb3J0QXVkaXRMb2dzUmVzcG9uc2USCwoDY3N2GAEgASgMMuQBChRBZG1pbkF1ZGl0TG9nU2VydmljZRJiCg1MaXN0QXVkaXRMb2dzEiYucHVibGlyYS5hZG1pbi52MS5MaXN0QXVkaXRMb2dzUmVxdWVzdBonLnB1YmxpcmEuYWRtaW4udjEuTGlzdEF1ZGl0TG9nc1Jlc3BvbnNlIgASaAoPRXhwb3J0QXVkaXRMb2dzEigucHVibGlyYS5hZG1pbi52MS5FeHBvcnRBdWRpdExvZ3NSZXF1ZXN0GikucHVibGlyYS5hZG1pbi52MS5FeHBvcnRBdWRpdExvZ3NSZXNwb25zZSIAQlZaVGdpdGh1Yi5jb20vcHVibGlyYS9wdWJsaXJhL3NlcnZlci9pbnRlcm5hbC9wcm90by9nZW4vcHVibGlyYS9hZG1pbi92MTtwdWJsaXJhYWRtaW52MWIGcHJvdG8z", [file_publira_types_v1_types]);
 
 /**
- * An entry's actor is a member, named by actor_user_public_id and actor_name
- * under the role they held; one of the tenant's API keys, under the role
+ * An entry's actor is a member, named by actor_user_id, actor_user_public_id,
+ * and actor_name under the role they held; one of the tenant's API keys, under the role
  * "api_key", named by actor_api_key_id, actor_api_key_prefix, and actor_name,
  * the key's name; or the platform itself, under "system", named by none.
  *
@@ -96,6 +96,15 @@ export type AdminAuditLog = Message<"publira.admin.v1.AdminAuditLog"> & {
    * @generated from field: string actor_api_key_prefix = 12;
    */
   actorApiKeyPrefix: string;
+
+  /**
+   * The member's primary key, which ListAuditLogsRequest.actor_user_id narrows
+   * the list by. Empty for any other actor, and for a member whose account has
+   * since been deleted: the entry keeps only its public ID and name.
+   *
+   * @generated from field: string actor_user_id = 13;
+   */
+  actorUserId: string;
 };
 
 /**
@@ -120,7 +129,10 @@ export type ListAuditLogsRequest = Message<"publira.admin.v1.ListAuditLogsReques
   limit: number;
 
   /**
-   * @generated from field: string actor_user_public_id = 4;
+   * Replaced by actor_user_id, which wins over it when set.
+   *
+   * @generated from field: string actor_user_public_id = 4 [deprecated = true];
+   * @deprecated
    */
   actorUserPublicId: string;
 
@@ -145,6 +157,16 @@ export type ListAuditLogsRequest = Message<"publira.admin.v1.ListAuditLogsReques
    * @generated from field: string token = 8;
    */
   token: string;
+
+  /**
+   * Only the entries this member filed, by primary key (AdminTenantUser.id).
+   * Empty is no filter, and one naming nobody of the tenant is an empty list.
+   * A deleted member's entries no longer carry the key, so it reaches none of
+   * them.
+   *
+   * @generated from field: string actor_user_id = 9;
+   */
+  actorUserId: string;
 };
 
 /**
@@ -212,7 +234,8 @@ export type ExportAuditLogsRequest = Message<"publira.admin.v1.ExportAuditLogsRe
    * Narrow the file the way ListAuditLogsRequest's fields of the same names
    * narrow the list. Empty leaves the file unnarrowed.
    *
-   * @generated from field: string actor_user_public_id = 4;
+   * @generated from field: string actor_user_public_id = 4 [deprecated = true];
+   * @deprecated
    */
   actorUserPublicId: string;
 
@@ -220,6 +243,11 @@ export type ExportAuditLogsRequest = Message<"publira.admin.v1.ExportAuditLogsRe
    * @generated from field: string action = 5;
    */
   action: string;
+
+  /**
+   * @generated from field: string actor_user_id = 6;
+   */
+  actorUserId: string;
 };
 
 /**

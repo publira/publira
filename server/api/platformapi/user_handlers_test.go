@@ -27,7 +27,7 @@ func endUserGetByPublicIDColumns() []string {
 // The columns ListEndUsers returns; the tenant a user belongs to comes along
 // through a JOIN.
 func listEndUsersResultColumns() []string {
-	return []string{"id", "public_id", "name", "email", "status", "created_at", "tenant_public_id", "tenant_name"}
+	return []string{"id", "public_id", "name", "email", "status", "created_at", "tenant_id", "tenant_public_id", "tenant_name"}
 }
 
 func getTenantByUserIDColumns() []string {
@@ -45,12 +45,13 @@ func TestListEndUsers(t *testing.T) {
 	now := time.Now()
 	userID := uuid.Must(uuid.NewV7())
 	endUserID := uuid.Must(uuid.NewV7())
+	tenantID := uuid.Must(uuid.NewV7())
 
 	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEndUsersDescAcrossTenants)).
 		WillReturnRows(sqlmock.NewRows(listEndUsersResultColumns()).
-			AddRow(endUserID, "EUSER00001", "End User", "enduser@example.com", "active", now, "TENANT000001", "Readers"))
+			AddRow(endUserID, "EUSER00001", "End User", "enduser@example.com", "active", now, tenantID, "TENANT000001", "Readers"))
 
 	resp, err := server.ListEndUsers(bearerHandlerContext(t, token), &publirasplatformv1.ListEndUsersRequest{})
 	if err != nil {
@@ -62,8 +63,11 @@ func TestListEndUsers(t *testing.T) {
 	if resp.Users[0].PublicId != "EUSER00001" {
 		t.Fatalf("public_id = %v, want EUSER00001", resp.Users[0].PublicId)
 	}
-	if got := resp.Users[0].TenantIds; len(got) != 1 || got[0] != "TENANT000001" {
+	if got := resp.Users[0].TenantIds; len(got) != 1 || got[0] != "TENANT000001" { //nolint:staticcheck // the previous release's console reads only this field
 		t.Fatalf("tenant_ids = %v, want [TENANT000001]", got)
+	}
+	if resp.Users[0].TenantId != tenantID.String() || resp.Users[0].TenantPublicId != "TENANT000001" {
+		t.Fatalf("tenant = %q / %q, want %s / TENANT000001", resp.Users[0].TenantId, resp.Users[0].TenantPublicId, tenantID)
 	}
 	if resp.Users[0].TenantName != "Readers" {
 		t.Fatalf("tenant_name = %q, want Readers", resp.Users[0].TenantName)
@@ -413,7 +417,7 @@ func TestDeleteEndUserWithPlatformRole(t *testing.T) {
 }
 
 func addEndUserRow(rows *sqlmock.Rows, id uuid.UUID, publicID, name string, createdAt time.Time) *sqlmock.Rows {
-	return rows.AddRow(id, publicID, name, publicID+"@example.com", userStatusActive, createdAt, "TENANT000001", "Readers")
+	return rows.AddRow(id, publicID, name, publicID+"@example.com", userStatusActive, createdAt, nil, "TENANT000001", "Readers")
 }
 
 func endUserNames(users []*publirasplatformv1.EndUser) []string {

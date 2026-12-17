@@ -978,6 +978,7 @@ SELECT t.entity_id AS episode_id,
     t.member_view_count,
     e.public_id AS episode_public_id,
     et.title AS episode_title,
+    sr.id AS series_id,
     sr.public_id AS series_public_id,
     srtr.title AS series_title
 FROM totals t
@@ -1022,6 +1023,7 @@ type ListEpisodeReadThroughAscRow struct {
 	MemberViewCount int64     `json:"member_view_count"`
 	EpisodePublicID string    `json:"episode_public_id"`
 	EpisodeTitle    string    `json:"episode_title"`
+	SeriesID        uuid.UUID `json:"series_id"`
 	SeriesPublicID  string    `json:"series_public_id"`
 	SeriesTitle     string    `json:"series_title"`
 }
@@ -1051,6 +1053,7 @@ func (q *Queries) ListEpisodeReadThroughAsc(ctx context.Context, arg ListEpisode
 			&i.MemberViewCount,
 			&i.EpisodePublicID,
 			&i.EpisodeTitle,
+			&i.SeriesID,
 			&i.SeriesPublicID,
 			&i.SeriesTitle,
 		); err != nil {
@@ -1085,6 +1088,7 @@ SELECT t.entity_id AS episode_id,
     t.member_view_count,
     e.public_id AS episode_public_id,
     et.title AS episode_title,
+    sr.id AS series_id,
     sr.public_id AS series_public_id,
     srtr.title AS series_title
 FROM totals t
@@ -1129,6 +1133,7 @@ type ListEpisodeReadThroughDescRow struct {
 	MemberViewCount int64     `json:"member_view_count"`
 	EpisodePublicID string    `json:"episode_public_id"`
 	EpisodeTitle    string    `json:"episode_title"`
+	SeriesID        uuid.UUID `json:"series_id"`
 	SeriesPublicID  string    `json:"series_public_id"`
 	SeriesTitle     string    `json:"series_title"`
 }
@@ -1170,6 +1175,7 @@ func (q *Queries) ListEpisodeReadThroughDesc(ctx context.Context, arg ListEpisod
 			&i.MemberViewCount,
 			&i.EpisodePublicID,
 			&i.EpisodeTitle,
+			&i.SeriesID,
 			&i.SeriesPublicID,
 			&i.SeriesTitle,
 		); err != nil {

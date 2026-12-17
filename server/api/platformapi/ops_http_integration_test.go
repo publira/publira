@@ -59,7 +59,7 @@ func TestListAuditLogs(t *testing.T) {
 	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPlatformAuditLogsDescAcrossTenants)).
-		WithArgs(sql.NullString{}, uuid.NullUUID{}, sql.NullString{}, sql.NullTime{}, sql.NullTime{}, uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
+		WithArgs(sql.NullString{}, uuid.NullUUID{}, uuid.NullUUID{}, sql.NullString{}, sql.NullTime{}, sql.NullTime{}, uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "actor_platform_user_id", "actor_role", "action", "target_type", "target_id", "outcome", "reason", "client_ip", "created_at", "actor_name", "actor_public_id", "tenant_name", "tenant_public_id", "tenant_domain", "tenant_admin_domain", "target_public_id", "target_name"}).
 			AddRow(uuid.Must(uuid.NewV7()), actorID1, "platform_operator", "tenant_created", "tenant", tenantID.String(), "success", nil, "203.0.113.10", now, "Operator One", "PLATUSER001", "Tenant One", "TENANT001", nil, nil, "TENANT001", "Tenant One").
 			AddRow(uuid.Must(uuid.NewV7()), actorID2, "platform_super_admin", "operator_updated", "operator", targetOperatorID.String(), "success", nil, nil, now.Add(-time.Minute), "Operator Two", "PLATUSER002", "", "", nil, nil, "PLATUSER003", "Operator Three"))
@@ -90,12 +90,12 @@ func TestListAuditLogsWithFilters(t *testing.T) {
 	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPlatformAuditLogsDescAcrossTenants)).
-		WithArgs(sql.NullString{String: "PLATUSER001", Valid: true}, uuid.NullUUID{UUID: tenantID, Valid: true}, sql.NullString{String: "tenant_created", Valid: true}, sql.NullTime{}, sql.NullTime{}, uuid.NullUUID{}, false, sql.NullTime{}, int32(11)).
+		WithArgs(sql.NullString{String: "PLATUSER001", Valid: true}, uuid.NullUUID{}, uuid.NullUUID{UUID: tenantID, Valid: true}, sql.NullString{String: "tenant_created", Valid: true}, sql.NullTime{}, sql.NullTime{}, uuid.NullUUID{}, false, sql.NullTime{}, int32(11)).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "actor_platform_user_id", "actor_role", "action", "target_type", "target_id", "outcome", "reason", "client_ip", "created_at", "actor_name", "actor_public_id", "tenant_name", "tenant_public_id", "tenant_domain", "tenant_admin_domain", "target_public_id", "target_name"}).
 			AddRow(uuid.Must(uuid.NewV7()), actorID, "platform_operator", "tenant_created", "tenant", tenantID.String(), "success", nil, nil, now, "Operator One", "PLATUSER001", "Tenant One", "TENANT001", nil, nil, "TENANT001", "Tenant One"))
 
 	client := publirasplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	resp, err := client.ListAuditLogs(testutil.WithBearer(context.Background(), token), &publirasplatformv1.ListAuditLogsRequest{Limit: 10, TenantId: tenantID.String(), ActorUserPublicId: "PLATUSER001", Action: "tenant_created"})
+	resp, err := client.ListAuditLogs(testutil.WithBearer(context.Background(), token), &publirasplatformv1.ListAuditLogsRequest{Limit: 10, TenantId: tenantID.String(), ActorUserPublicId: "PLATUSER001", Action: "tenant_created"}) //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
 	if err != nil {
 		t.Fatalf("ListAuditLogs: %v", err)
 	}
@@ -104,6 +104,46 @@ func TestListAuditLogsWithFilters(t *testing.T) {
 	}
 	if resp.AuditLogs[0].Action != "tenant_created" {
 		t.Fatalf("audit_logs[0].action = %q, want tenant_created", resp.AuditLogs[0].Action)
+	}
+	assertIntegrationExpectations(t, mock)
+}
+
+// The actor is named by the operator's primary key, which wins over the public
+// ID twin the previous release's console sends, and every entry carries the
+// key to name its actor by.
+func TestListAuditLogsNarrowsToAnActorByKey(t *testing.T) {
+	ts, mock := newIntegrationTestServer(t)
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	userID := uuid.Must(uuid.NewV7())
+	actorID := uuid.Must(uuid.NewV7())
+	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
+
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPlatformAuditLogsDescAcrossTenants)).
+		WithArgs(sql.NullString{}, uuid.NullUUID{UUID: actorID, Valid: true}, uuid.NullUUID{}, sql.NullString{}, sql.NullTime{}, sql.NullTime{}, uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
+		WillReturnRows(platformAuditLogColumns().AddRow(
+			uuid.Must(uuid.NewV7()), actorID, "platform_operator", "tenant_created", "tenant", uuid.Must(uuid.NewV7()).String(),
+			"success", nil, nil, now, "Operator One", "PLATUSER001",
+			"Tenant One", "TENANT001", nil, nil, "TENANT001", "Tenant One",
+		))
+
+	client := publirasplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	resp, err := client.ListAuditLogs(testutil.WithBearer(context.Background(), token), &publirasplatformv1.ListAuditLogsRequest{
+		ActorUserId:       actorID.String(),
+		ActorUserPublicId: "PLATUSER002", //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
+	})
+	if err != nil {
+		t.Fatalf("ListAuditLogs: %v", err)
+	}
+	if len(resp.AuditLogs) != 1 || resp.AuditLogs[0].ActorUserId != actorID.String() {
+		t.Fatalf("audit_logs = %v, want the one entry naming its actor %s", resp.AuditLogs, actorID)
+	}
+	assertIntegrationExpectations(t, mock)
+
+	_, err = client.ListAuditLogs(testutil.WithBearer(context.Background(), expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)), &publirasplatformv1.ListAuditLogsRequest{
+		ActorUserId: "not-a-key",
+	})
+	if connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("a key that is not one: error = %v, want invalid_argument", err)
 	}
 	assertIntegrationExpectations(t, mock)
 }
@@ -117,7 +157,7 @@ func TestListAuditLogsOutOfRangeLimitFallsBackToDefault(t *testing.T) {
 	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPlatformAuditLogsDescAcrossTenants)).
-		WithArgs(sql.NullString{}, uuid.NullUUID{}, sql.NullString{}, sql.NullTime{}, sql.NullTime{}, uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
+		WithArgs(sql.NullString{}, uuid.NullUUID{}, uuid.NullUUID{}, sql.NullString{}, sql.NullTime{}, sql.NullTime{}, uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "actor_platform_user_id", "actor_role", "action", "target_type", "target_id", "outcome", "reason", "client_ip", "created_at", "actor_name", "actor_public_id", "tenant_name", "tenant_public_id", "tenant_domain", "tenant_admin_domain", "target_public_id", "target_name"}))
 
 	client := publirasplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
@@ -154,7 +194,7 @@ func TestListAuditLogsFirstPageReportsNextToken(t *testing.T) {
 		)
 	}
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPlatformAuditLogsDescAcrossTenants)).
-		WithArgs(sql.NullString{}, uuid.NullUUID{}, sql.NullString{}, sql.NullTime{}, sql.NullTime{}, uuid.NullUUID{}, false, sql.NullTime{}, int32(3)).
+		WithArgs(sql.NullString{}, uuid.NullUUID{}, uuid.NullUUID{}, sql.NullString{}, sql.NullTime{}, sql.NullTime{}, uuid.NullUUID{}, false, sql.NullTime{}, int32(3)).
 		WillReturnRows(rows)
 
 	client := publirasplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
@@ -192,7 +232,7 @@ func TestListAuditLogsFollowsNextToken(t *testing.T) {
 	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPlatformAuditLogsDescAcrossTenants)).
-		WithArgs(sql.NullString{}, uuid.NullUUID{}, sql.NullString{}, sql.NullTime{}, sql.NullTime{}, uuid.NullUUID{UUID: boundaryID, Valid: true}, false, sqlmock.AnyArg(), int32(3)).
+		WithArgs(sql.NullString{}, uuid.NullUUID{}, uuid.NullUUID{}, sql.NullString{}, sql.NullTime{}, sql.NullTime{}, uuid.NullUUID{UUID: boundaryID, Valid: true}, false, sqlmock.AnyArg(), int32(3)).
 		WillReturnRows(platformAuditLogColumns().AddRow(
 			resultID, actorID, "platform_operator", "tenant_created", "tenant", tenantID.String(),
 			"success", nil, nil, resultAt, "Operator One", "PLATUSER001",
@@ -261,7 +301,7 @@ func TestListAuditLogsRejectsAnotherFiltersToken(t *testing.T) {
 			client := publirasplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 			_, err := client.ListAuditLogs(testutil.WithBearer(context.Background(), token), &publirasplatformv1.ListAuditLogsRequest{
 				TenantId:          tt.tenant,
-				ActorUserPublicId: tt.actor,
+				ActorUserPublicId: tt.actor, //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
 				Action:            tt.action,
 				Token:             tt.token,
 			})
@@ -385,7 +425,7 @@ func TestListAuditLogsDatabaseErrorIsHidden(t *testing.T) {
 	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPlatformAuditLogsDescAcrossTenants)).
-		WithArgs(sql.NullString{}, uuid.NullUUID{}, sql.NullString{}, sql.NullTime{}, sql.NullTime{}, uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
+		WithArgs(sql.NullString{}, uuid.NullUUID{}, uuid.NullUUID{}, sql.NullString{}, sql.NullTime{}, sql.NullTime{}, uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
 		WillReturnError(errors.New(`pq: relation "platform_audit_logs" does not exist`))
 
 	client := publirasplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))

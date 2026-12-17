@@ -27,7 +27,10 @@ type AdminTenantUser struct {
 	PublicId string                 `protobuf:"bytes,1,opt,name=public_id,json=publicId,proto3" json:"public_id,omitempty"`
 	Name     string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// One of the roles TenantMember.role lists.
-	Role          string `protobuf:"bytes,3,opt,name=role,proto3" json:"role,omitempty"`
+	Role string `protobuf:"bytes,3,opt,name=role,proto3" json:"role,omitempty"`
+	// The member's primary key, which the audit log's actor filter names them
+	// by.
+	Id            string `protobuf:"bytes,4,opt,name=id,proto3" json:"id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -79,6 +82,13 @@ func (x *AdminTenantUser) GetName() string {
 func (x *AdminTenantUser) GetRole() string {
 	if x != nil {
 		return x.Role
+	}
+	return ""
+}
+
+func (x *AdminTenantUser) GetId() string {
+	if x != nil {
+		return x.Id
 	}
 	return ""
 }
@@ -1208,11 +1218,12 @@ var File_publira_admin_v1_user_proto protoreflect.FileDescriptor
 
 const file_publira_admin_v1_user_proto_rawDesc = "" +
 	"\n" +
-	"\x1bpublira/admin/v1/user.proto\x12\x10publira.admin.v1\x1a\x1cpublira/types/v1/types.proto\"V\n" +
+	"\x1bpublira/admin/v1/user.proto\x12\x10publira.admin.v1\x1a\x1cpublira/types/v1/types.proto\"f\n" +
 	"\x0fAdminTenantUser\x12\x1b\n" +
 	"\tpublic_id\x18\x01 \x01(\tR\bpublicId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
-	"\x04role\x18\x03 \x01(\tR\x04role\"\x93\x01\n" +
+	"\x04role\x18\x03 \x01(\tR\x04role\x12\x0e\n" +
+	"\x02id\x18\x04 \x01(\tR\x02id\"\x93\x01\n" +
 	"\x16ListTenantUsersRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x14\n" +
 	"\x05query\x18\x02 \x01(\tR\x05query\x12\x14\n" +

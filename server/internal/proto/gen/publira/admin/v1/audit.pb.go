@@ -22,8 +22,8 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// An entry's actor is a member, named by actor_user_public_id and actor_name
-// under the role they held; one of the tenant's API keys, under the role
+// An entry's actor is a member, named by actor_user_id, actor_user_public_id,
+// and actor_name under the role they held; one of the tenant's API keys, under the role
 // "api_key", named by actor_api_key_id, actor_api_key_prefix, and actor_name,
 // the key's name; or the platform itself, under "system", named by none.
 type AdminAuditLog struct {
@@ -50,8 +50,12 @@ type AdminAuditLog struct {
 	// That key's ApiKey.prefix, "pbk_" and twelve characters; empty for any
 	// other actor.
 	ActorApiKeyPrefix string `protobuf:"bytes,12,opt,name=actor_api_key_prefix,json=actorApiKeyPrefix,proto3" json:"actor_api_key_prefix,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// The member's primary key, which ListAuditLogsRequest.actor_user_id narrows
+	// the list by. Empty for any other actor, and for a member whose account has
+	// since been deleted: the entry keeps only its public ID and name.
+	ActorUserId   string `protobuf:"bytes,13,opt,name=actor_user_id,json=actorUserId,proto3" json:"actor_user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AdminAuditLog) Reset() {
@@ -168,16 +172,31 @@ func (x *AdminAuditLog) GetActorApiKeyPrefix() string {
 	return ""
 }
 
+func (x *AdminAuditLog) GetActorUserId() string {
+	if x != nil {
+		return x.ActorUserId
+	}
+	return ""
+}
+
 type ListAuditLogsRequest struct {
-	state             protoimpl.MessageState `protogen:"open.v1"`
-	Tenant            *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
-	Limit             int32                  `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
-	ActorUserPublicId string                 `protobuf:"bytes,4,opt,name=actor_user_public_id,json=actorUserPublicId,proto3" json:"actor_user_public_id,omitempty"`
-	Action            string                 `protobuf:"bytes,5,opt,name=action,proto3" json:"action,omitempty"`
-	CreatedFrom       string                 `protobuf:"bytes,6,opt,name=created_from,json=createdFrom,proto3" json:"created_from,omitempty"`
-	CreatedTo         string                 `protobuf:"bytes,7,opt,name=created_to,json=createdTo,proto3" json:"created_to,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	Limit  int32                  `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
+	// Replaced by actor_user_id, which wins over it when set.
+	//
+	// Deprecated: Marked as deprecated in publira/admin/v1/audit.proto.
+	ActorUserPublicId string `protobuf:"bytes,4,opt,name=actor_user_public_id,json=actorUserPublicId,proto3" json:"actor_user_public_id,omitempty"`
+	Action            string `protobuf:"bytes,5,opt,name=action,proto3" json:"action,omitempty"`
+	CreatedFrom       string `protobuf:"bytes,6,opt,name=created_from,json=createdFrom,proto3" json:"created_from,omitempty"`
+	CreatedTo         string `protobuf:"bytes,7,opt,name=created_to,json=createdTo,proto3" json:"created_to,omitempty"`
 	// Opaque token from a previous response. Empty for the first page.
-	Token         string `protobuf:"bytes,8,opt,name=token,proto3" json:"token,omitempty"`
+	Token string `protobuf:"bytes,8,opt,name=token,proto3" json:"token,omitempty"`
+	// Only the entries this member filed, by primary key (AdminTenantUser.id).
+	// Empty is no filter, and one naming nobody of the tenant is an empty list.
+	// A deleted member's entries no longer carry the key, so it reaches none of
+	// them.
+	ActorUserId   string `protobuf:"bytes,9,opt,name=actor_user_id,json=actorUserId,proto3" json:"actor_user_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -226,6 +245,7 @@ func (x *ListAuditLogsRequest) GetLimit() int32 {
 	return 0
 }
 
+// Deprecated: Marked as deprecated in publira/admin/v1/audit.proto.
 func (x *ListAuditLogsRequest) GetActorUserPublicId() string {
 	if x != nil {
 		return x.ActorUserPublicId
@@ -257,6 +277,13 @@ func (x *ListAuditLogsRequest) GetCreatedTo() string {
 func (x *ListAuditLogsRequest) GetToken() string {
 	if x != nil {
 		return x.Token
+	}
+	return ""
+}
+
+func (x *ListAuditLogsRequest) GetActorUserId() string {
+	if x != nil {
+		return x.ActorUserId
 	}
 	return ""
 }
@@ -333,8 +360,11 @@ type ExportAuditLogsRequest struct {
 	EndDate   string `protobuf:"bytes,3,opt,name=end_date,json=endDate,proto3" json:"end_date,omitempty"`
 	// Narrow the file the way ListAuditLogsRequest's fields of the same names
 	// narrow the list. Empty leaves the file unnarrowed.
+	//
+	// Deprecated: Marked as deprecated in publira/admin/v1/audit.proto.
 	ActorUserPublicId string `protobuf:"bytes,4,opt,name=actor_user_public_id,json=actorUserPublicId,proto3" json:"actor_user_public_id,omitempty"`
 	Action            string `protobuf:"bytes,5,opt,name=action,proto3" json:"action,omitempty"`
+	ActorUserId       string `protobuf:"bytes,6,opt,name=actor_user_id,json=actorUserId,proto3" json:"actor_user_id,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -390,6 +420,7 @@ func (x *ExportAuditLogsRequest) GetEndDate() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in publira/admin/v1/audit.proto.
 func (x *ExportAuditLogsRequest) GetActorUserPublicId() string {
 	if x != nil {
 		return x.ActorUserPublicId
@@ -400,6 +431,13 @@ func (x *ExportAuditLogsRequest) GetActorUserPublicId() string {
 func (x *ExportAuditLogsRequest) GetAction() string {
 	if x != nil {
 		return x.Action
+	}
+	return ""
+}
+
+func (x *ExportAuditLogsRequest) GetActorUserId() string {
+	if x != nil {
+		return x.ActorUserId
 	}
 	return ""
 }
@@ -463,7 +501,7 @@ var File_publira_admin_v1_audit_proto protoreflect.FileDescriptor
 
 const file_publira_admin_v1_audit_proto_rawDesc = "" +
 	"\n" +
-	"\x1cpublira/admin/v1/audit.proto\x12\x10publira.admin.v1\x1a\x1cpublira/types/v1/types.proto\"\x9c\x03\n" +
+	"\x1cpublira/admin/v1/audit.proto\x12\x10publira.admin.v1\x1a\x1cpublira/types/v1/types.proto\"\xc0\x03\n" +
 	"\rAdminAuditLog\x12/\n" +
 	"\x14actor_user_public_id\x18\x01 \x01(\tR\x11actorUserPublicId\x12\x1d\n" +
 	"\n" +
@@ -481,29 +519,32 @@ const file_publira_admin_v1_audit_proto_rawDesc = "" +
 	"created_at\x18\n" +
 	" \x01(\tR\tcreatedAt\x12'\n" +
 	"\x10actor_api_key_id\x18\v \x01(\tR\ractorApiKeyId\x12/\n" +
-	"\x14actor_api_key_prefix\x18\f \x01(\tR\x11actorApiKeyPrefix\"\x94\x02\n" +
+	"\x14actor_api_key_prefix\x18\f \x01(\tR\x11actorApiKeyPrefix\x12\"\n" +
+	"\ractor_user_id\x18\r \x01(\tR\vactorUserId\"\xbc\x02\n" +
 	"\x14ListAuditLogsRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x14\n" +
-	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12/\n" +
-	"\x14actor_user_public_id\x18\x04 \x01(\tR\x11actorUserPublicId\x12\x16\n" +
+	"\x05limit\x18\x02 \x01(\x05R\x05limit\x123\n" +
+	"\x14actor_user_public_id\x18\x04 \x01(\tB\x02\x18\x01R\x11actorUserPublicId\x12\x16\n" +
 	"\x06action\x18\x05 \x01(\tR\x06action\x12!\n" +
 	"\fcreated_from\x18\x06 \x01(\tR\vcreatedFrom\x12\x1d\n" +
 	"\n" +
 	"created_to\x18\a \x01(\tR\tcreatedTo\x12\x14\n" +
-	"\x05token\x18\b \x01(\tR\x05tokenJ\x04\b\x03\x10\x04R\x06cursor\"\xb0\x01\n" +
+	"\x05token\x18\b \x01(\tR\x05token\x12\"\n" +
+	"\ractor_user_id\x18\t \x01(\tR\vactorUserIdJ\x04\b\x03\x10\x04R\x06cursor\"\xb0\x01\n" +
 	"\x15ListAuditLogsResponse\x12>\n" +
 	"\n" +
 	"audit_logs\x18\x01 \x03(\v2\x1f.publira.admin.v1.AdminAuditLogR\tauditLogs\x12%\n" +
 	"\x0eprevious_token\x18\x03 \x01(\tR\rpreviousToken\x12\x1d\n" +
 	"\n" +
-	"next_token\x18\x04 \x01(\tR\tnextTokenJ\x04\b\x02\x10\x03R\vnext_cursor\"\xd4\x01\n" +
+	"next_token\x18\x04 \x01(\tR\tnextTokenJ\x04\b\x02\x10\x03R\vnext_cursor\"\xfc\x01\n" +
 	"\x16ExportAuditLogsRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x1d\n" +
 	"\n" +
 	"start_date\x18\x02 \x01(\tR\tstartDate\x12\x19\n" +
-	"\bend_date\x18\x03 \x01(\tR\aendDate\x12/\n" +
-	"\x14actor_user_public_id\x18\x04 \x01(\tR\x11actorUserPublicId\x12\x16\n" +
-	"\x06action\x18\x05 \x01(\tR\x06action\"+\n" +
+	"\bend_date\x18\x03 \x01(\tR\aendDate\x123\n" +
+	"\x14actor_user_public_id\x18\x04 \x01(\tB\x02\x18\x01R\x11actorUserPublicId\x12\x16\n" +
+	"\x06action\x18\x05 \x01(\tR\x06action\x12\"\n" +
+	"\ractor_user_id\x18\x06 \x01(\tR\vactorUserId\"+\n" +
 	"\x17ExportAuditLogsResponse\x12\x10\n" +
 	"\x03csv\x18\x01 \x01(\fR\x03csv2\xe4\x01\n" +
 	"\x14AdminAuditLogService\x12b\n" +

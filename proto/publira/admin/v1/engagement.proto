@@ -21,6 +21,10 @@ message EpisodeReadThrough {
   int64 complete_count = 5;
   // Views of this episode by signed-in members during the period.
   int64 member_view_count = 6;
+  // The series and the episode by primary key, which GetEpisodeDropOffRequest
+  // and ExportStatsRequest name the episode by.
+  string series_id = 7;
+  string episode_id = 8;
 }
 
 // Cursor pagination. Field shape and token rules: proto/README.md.
@@ -130,6 +134,10 @@ message RevenueStatsRow {
   int64 subscription_tax_amount = 13;
   // Of gross_amount, what was given as tips.
   int64 tip_amount = 14;
+  // series_public_id and episode_public_id by primary key, empty where they
+  // are.
+  string series_id = 15;
+  string episode_id = 16;
 }
 
 // The same figures over the whole period, each purchase counted once
@@ -246,6 +254,9 @@ message AudienceStatsRow {
   // day.
   double rating_average = 11;
   int64 rating_count = 12;
+  // series_public_id by primary key, which GetAudienceStatsRequest narrows the
+  // report by. Empty for a day.
+  string series_id = 13;
 }
 
 // The same figures over the whole period.
@@ -269,9 +280,8 @@ message GetAudienceStatsRequest {
   string end_date = 3;
   // AUDIENCE_GROUP_BY_UNSPECIFIED is refused.
   AudienceGroupBy group_by = 4;
-  // Narrows every row and the totals to one series. Empty reports the whole
-  // tenant. A series the tenant does not have is not_found.
-  string series_public_id = 5;
+  // Replaced by series_id, which wins over it when set.
+  string series_public_id = 5 [deprecated = true];
   // Cursor pagination of an AUDIENCE_GROUP_BY_SERIES report. Field shape and
   // token rules: proto/README.md. An AUDIENCE_GROUP_BY_DAY report holds one
   // row per day of a period no longer than 366 days, answers all of them at
@@ -282,6 +292,9 @@ message GetAudienceStatsRequest {
   // Opaque token from a previous response. Empty for the first page. A token
   // is bound to the period and the series it was issued for.
   string token = 7;
+  // Narrows every row and the totals to one series, by primary key. Empty
+  // reports the whole tenant. A series the tenant does not have is not_found.
+  string series_id = 8;
 }
 
 message GetAudienceStatsResponse {
@@ -315,13 +328,16 @@ message EpisodePageReach {
 
 message GetEpisodeDropOffRequest {
   publira.types.v1.TenantContext tenant = 1;
-  // The episode to report. One the tenant does not have is not_found.
-  string episode_public_id = 2;
+  // Replaced by episode_id, which wins over it when set.
+  string episode_public_id = 2 [deprecated = true];
   // The period, as inclusive calendar dates (YYYY-MM-DD) in the tenant's time
   // zone: the first no later than the last, and covering at most 366 days.
   // Both are required.
   string start_date = 3;
   string end_date = 4;
+  // The episode to report, by primary key. One the tenant does not have is
+  // not_found.
+  string episode_id = 5;
 }
 
 message GetEpisodeDropOffResponse {
@@ -380,11 +396,13 @@ message GetRetentionCohortsRequest {
   // after end_date.
   string start_date = 2;
   string end_date = 3;
-  // Narrows the activity to one series: a reader is active in a week when they
-  // viewed, finished, or bought an episode of it. The cohorts stay every
-  // reader who signed up. Empty counts activity anywhere in the tenant. A
-  // series the tenant does not have is not_found.
-  string series_public_id = 4;
+  // Replaced by series_id, which wins over it when set.
+  string series_public_id = 4 [deprecated = true];
+  // Narrows the activity to one series, by primary key: a reader is active in
+  // a week when they viewed, finished, or bought an episode of it. The cohorts
+  // stay every reader who signed up. Empty counts activity anywhere in the
+  // tenant. A series the tenant does not have is not_found.
+  string series_id = 5;
 }
 
 message GetRetentionCohortsResponse {
@@ -464,13 +482,17 @@ message ExportStatsRequest {
   // zone, on the same terms as the report's own RPC.
   string start_date = 3;
   string end_date = 4;
-  // Narrows an audience report to one series, as GetAudienceStatsRequest's
-  // field of the same name does. Any other kind refuses it, since the file
-  // would not be narrowed the way the request says.
-  string series_public_id = 5;
-  // The episode of STATS_EXPORT_KIND_EPISODE_DROP_OFF, which requires it. Any
-  // other kind refuses it.
-  string episode_public_id = 6;
+  // Replaced by series_id and episode_id, each of which wins over its twin
+  // when set.
+  string series_public_id = 5 [deprecated = true];
+  string episode_public_id = 6 [deprecated = true];
+  // Narrows an audience report to one series, by primary key, as
+  // GetAudienceStatsRequest's field of the same name does. Any other kind
+  // refuses it, since the file would not be narrowed the way the request says.
+  string series_id = 7;
+  // The episode of STATS_EXPORT_KIND_EPISODE_DROP_OFF, by primary key, which
+  // that kind requires and any other kind refuses.
+  string episode_id = 8;
 }
 
 message ExportStatsResponse {

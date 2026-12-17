@@ -144,7 +144,7 @@ func TestDBAdminRetentionCohortsFollowEachWeeksSignUps(t *testing.T) {
 	// Narrowed to the other series, the cohorts stay whole and only their
 	// activity there counts.
 	narrowed := env.getRetentionCohorts(t, f.admin, &publiraadminv1.GetRetentionCohortsRequest{
-		StartDate: "2026-01-07", EndDate: "2026-01-12", SeriesPublicId: otherSeries.PublicID,
+		StartDate: "2026-01-07", EndDate: "2026-01-12", SeriesId: otherSeries.ID.String(),
 	})
 	if got, want := cohortCounts(narrowed.Cohorts), (map[string][]int64{
 		"2026-01-05": withWeeks(3, 0, 1),
@@ -207,14 +207,16 @@ func TestDBAdminRetentionCohortsRefuseASeriesTheTenantDoesNotHave(t *testing.T) 
 	f := env.seedRoyaltyFixture(t, "CHV")
 	other := env.seedRoyaltyFixture(t, "CHW")
 
-	_, err := env.engagementClient().GetRetentionCohorts(testutil.WithBearer(context.Background(), f.admin.token()), &publiraadminv1.GetRetentionCohortsRequest{
-		Tenant:         f.admin.tenantContext(),
-		StartDate:      "2026-01-05",
-		EndDate:        "2026-01-11",
-		SeriesPublicId: other.series.PublicID,
-	})
-	if connect.CodeOf(err) != connect.CodeNotFound {
-		t.Fatalf("another tenant's series: error = %v, want not_found", err)
+	for name, req := range map[string]*publiraadminv1.GetRetentionCohortsRequest{
+		"by public ID": {SeriesPublicId: other.series.PublicID},
+		"by key":       {SeriesId: other.series.ID.String()},
+	} {
+		req.Tenant = f.admin.tenantContext()
+		req.StartDate, req.EndDate = "2026-01-05", "2026-01-11"
+		_, err := env.engagementClient().GetRetentionCohorts(testutil.WithBearer(context.Background(), f.admin.token()), req)
+		if connect.CodeOf(err) != connect.CodeNotFound {
+			t.Fatalf("another tenant's series %s: error = %v, want not_found", name, err)
+		}
 	}
 }
 

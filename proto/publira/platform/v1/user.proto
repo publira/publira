@@ -13,7 +13,9 @@ message EndUser {
   // an account stands points here.
   string status = 4;
   string created_at = 5;
-  repeated string tenant_ids = 6;
+  // The public ID of the user's tenant, alone in a list, or empty when the
+  // user has no tenant. Replaced by tenant_id and tenant_public_id.
+  repeated string tenant_ids = 6 [deprecated = true];
   // Display name of the user's tenant. Empty when the user has no tenant.
   string tenant_name = 7;
   // The user's primary key, which every request that changes a user addresses
@@ -24,6 +26,10 @@ message EndUser {
   // refuse it with permission_denied. ListEndUsers leaves these accounts out,
   // so it is false on every account the list returns.
   bool tenant_member = 9;
+  // The user's tenant, by primary key and by the public ID its page address
+  // carries. Both are empty when the user has no tenant.
+  string tenant_id = 10;
+  string tenant_public_id = 11;
 }
 
 // Cursor pagination. Field shape and token rules: proto/README.md.

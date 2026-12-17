@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file publira/platform/v1/audit.proto.
  */
 export const file_publira_platform_v1_audit: GenFile = /*@__PURE__*/
-  fileDesc("Ch9wdWJsaXJhL3BsYXRmb3JtL3YxL2F1ZGl0LnByb3RvEhNwdWJsaXJhLnBsYXRmb3JtLnYxIuoCChBQbGF0Zm9ybUF1ZGl0TG9nEhwKFGFjdG9yX3VzZXJfcHVibGljX2lkGAEgASgJEhIKCmFjdG9yX3JvbGUYAiABKAkSGAoQdGVuYW50X3B1YmxpY19pZBgDIAEoCRIOCgZhY3Rpb24YBCABKAkSEwoLdGFyZ2V0X3R5cGUYBSABKAkSEQoJdGFyZ2V0X2lkGAYgASgJEhgKEHRhcmdldF9wdWJsaWNfaWQYDiABKAkSDwoHb3V0Y29tZRgHIAEoCRIOCgZyZWFzb24YCCABKAkSEQoJY2xpZW50X2lwGAkgASgJEhIKCmNyZWF0ZWRfYXQYCiABKAkSEgoKYWN0b3JfbmFtZRgLIAEoCRITCgt0ZW5hbnRfbmFtZRgMIAEoCRITCgt0YXJnZXRfbmFtZRgNIAEoCRIVCg10ZW5hbnRfZG9tYWluGA8gASgJEhsKE3RlbmFudF9hZG1pbl9kb21haW4YECABKAkixQEKFExpc3RBdWRpdExvZ3NSZXF1ZXN0Eg0KBWxpbWl0GAEgASgFEhwKFGFjdG9yX3VzZXJfcHVibGljX2lkGAQgASgJEg4KBmFjdGlvbhgFIAEoCRINCgV0b2tlbhgGIAEoCRIRCgl0ZW5hbnRfaWQYByABKAkSFAoMY3JlYXRlZF9mcm9tGAggASgJEhIKCmNyZWF0ZWRfdG8YCSABKAlKBAgCEANKBAgDEARSBm9mZnNldFIQdGVuYW50X3B1YmxpY19pZCJ+ChVMaXN0QXVkaXRMb2dzUmVzcG9uc2USOQoKYXVkaXRfbG9ncxgBIAMoCzIlLnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdWRpdExvZxIWCg5wcmV2aW91c190b2tlbhgCIAEoCRISCgpuZXh0X3Rva2VuGAMgASgJIn8KFkV4cG9ydEF1ZGl0TG9nc1JlcXVlc3QSEgoKc3RhcnRfZGF0ZRgBIAEoCRIQCghlbmRfZGF0ZRgCIAEoCRIcChRhY3Rvcl91c2VyX3B1YmxpY19pZBgDIAEoCRIOCgZhY3Rpb24YBCABKAkSEQoJdGVuYW50X2lkGAUgASgJIiYKF0V4cG9ydEF1ZGl0TG9nc1Jlc3BvbnNlEgsKA2NzdhgBIAEoDDLzAQoXUGxhdGZvcm1BdWRpdExvZ1NlcnZpY2USaAoNTGlzdEF1ZGl0TG9ncxIpLnB1YmxpcmEucGxhdGZvcm0udjEuTGlzdEF1ZGl0TG9nc1JlcXVlc3QaKi5wdWJsaXJhLnBsYXRmb3JtLnYxLkxpc3RBdWRpdExvZ3NSZXNwb25zZSIAEm4KD0V4cG9ydEF1ZGl0TG9ncxIrLnB1YmxpcmEucGxhdGZvcm0udjEuRXhwb3J0QXVkaXRMb2dzUmVxdWVzdBosLnB1YmxpcmEucGxhdGZvcm0udjEuRXhwb3J0QXVkaXRMb2dzUmVzcG9uc2UiAEJdWltnaXRodWIuY29tL3B1YmxpcmEvcHVibGlyYS9zZXJ2ZXIvaW50ZXJuYWwvcHJvdG8vZ2VuL3B1YmxpcmEvcGxhdGZvcm0vdjE7cHVibGlyYXNwbGF0Zm9ybXYxYgZwcm90bzM");
+  fileDesc("Ch9wdWJsaXJhL3BsYXRmb3JtL3YxL2F1ZGl0LnByb3RvEhNwdWJsaXJhLnBsYXRmb3JtLnYxIoEDChBQbGF0Zm9ybUF1ZGl0TG9nEhwKFGFjdG9yX3VzZXJfcHVibGljX2lkGAEgASgJEhIKCmFjdG9yX3JvbGUYAiABKAkSGAoQdGVuYW50X3B1YmxpY19pZBgDIAEoCRIOCgZhY3Rpb24YBCABKAkSEwoLdGFyZ2V0X3R5cGUYBSABKAkSEQoJdGFyZ2V0X2lkGAYgASgJEhgKEHRhcmdldF9wdWJsaWNfaWQYDiABKAkSDwoHb3V0Y29tZRgHIAEoCRIOCgZyZWFzb24YCCABKAkSEQoJY2xpZW50X2lwGAkgASgJEhIKCmNyZWF0ZWRfYXQYCiABKAkSEgoKYWN0b3JfbmFtZRgLIAEoCRITCgt0ZW5hbnRfbmFtZRgMIAEoCRITCgt0YXJnZXRfbmFtZRgNIAEoCRIVCg10ZW5hbnRfZG9tYWluGA8gASgJEhsKE3RlbmFudF9hZG1pbl9kb21haW4YECABKAkSFQoNYWN0b3JfdXNlcl9pZBgRIAEoCSLgAQoUTGlzdEF1ZGl0TG9nc1JlcXVlc3QSDQoFbGltaXQYASABKAUSIAoUYWN0b3JfdXNlcl9wdWJsaWNfaWQYBCABKAlCAhgBEg4KBmFjdGlvbhgFIAEoCRINCgV0b2tlbhgGIAEoCRIRCgl0ZW5hbnRfaWQYByABKAkSFAoMY3JlYXRlZF9mcm9tGAggASgJEhIKCmNyZWF0ZWRfdG8YCSABKAkSFQoNYWN0b3JfdXNlcl9pZBgKIAEoCUoECAIQA0oECAMQBFIGb2Zmc2V0UhB0ZW5hbnRfcHVibGljX2lkIn4KFUxpc3RBdWRpdExvZ3NSZXNwb25zZRI5CgphdWRpdF9sb2dzGAEgAygLMiUucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUF1ZGl0TG9nEhYKDnByZXZpb3VzX3Rva2VuGAIgASgJEhIKCm5leHRfdG9rZW4YAyABKAkimgEKFkV4cG9ydEF1ZGl0TG9nc1JlcXVlc3QSEgoKc3RhcnRfZGF0ZRgBIAEoCRIQCghlbmRfZGF0ZRgCIAEoCRIgChRhY3Rvcl91c2VyX3B1YmxpY19pZBgDIAEoCUICGAESDgoGYWN0aW9uGAQgASgJEhEKCXRlbmFudF9pZBgFIAEoCRIVCg1hY3Rvcl91c2VyX2lkGAYgASgJIiYKF0V4cG9ydEF1ZGl0TG9nc1Jlc3BvbnNlEgsKA2NzdhgBIAEoDDLzAQoXUGxhdGZvcm1BdWRpdExvZ1NlcnZpY2USaAoNTGlzdEF1ZGl0TG9ncxIpLnB1YmxpcmEucGxhdGZvcm0udjEuTGlzdEF1ZGl0TG9nc1JlcXVlc3QaKi5wdWJsaXJhLnBsYXRmb3JtLnYxLkxpc3RBdWRpdExvZ3NSZXNwb25zZSIAEm4KD0V4cG9ydEF1ZGl0TG9ncxIrLnB1YmxpcmEucGxhdGZvcm0udjEuRXhwb3J0QXVkaXRMb2dzUmVxdWVzdBosLnB1YmxpcmEucGxhdGZvcm0udjEuRXhwb3J0QXVkaXRMb2dzUmVzcG9uc2UiAEJdWltnaXRodWIuY29tL3B1YmxpcmEvcHVibGlyYS9zZXJ2ZXIvaW50ZXJuYWwvcHJvdG8vZ2VuL3B1YmxpcmEvcGxhdGZvcm0vdjE7cHVibGlyYXNwbGF0Zm9ybXYxYgZwcm90bzM");
 
 /**
  * @generated from message publira.platform.v1.PlatformAuditLog
@@ -104,6 +104,15 @@ export type PlatformAuditLog = Message<"publira.platform.v1.PlatformAuditLog"> &
    * @generated from field: string tenant_admin_domain = 16;
    */
   tenantAdminDomain: string;
+
+  /**
+   * The operator's primary key (PlatformOperator.id), which
+   * ListAuditLogsRequest.actor_user_id narrows the list by. Empty for an entry
+   * publiractl filed.
+   *
+   * @generated from field: string actor_user_id = 17;
+   */
+  actorUserId: string;
 };
 
 /**
@@ -127,7 +136,10 @@ export type ListAuditLogsRequest = Message<"publira.platform.v1.ListAuditLogsReq
   limit: number;
 
   /**
-   * @generated from field: string actor_user_public_id = 4;
+   * Replaced by actor_user_id, which wins over it when set.
+   *
+   * @generated from field: string actor_user_public_id = 4 [deprecated = true];
+   * @deprecated
    */
   actorUserPublicId: string;
 
@@ -163,6 +175,14 @@ export type ListAuditLogsRequest = Message<"publira.platform.v1.ListAuditLogsReq
    * @generated from field: string created_to = 9;
    */
   createdTo: string;
+
+  /**
+   * Restricts the list to entries this operator filed, by primary key
+   * (PlatformOperator.id). Empty is no filter.
+   *
+   * @generated from field: string actor_user_id = 10;
+   */
+  actorUserId: string;
 };
 
 /**
@@ -225,7 +245,8 @@ export type ExportAuditLogsRequest = Message<"publira.platform.v1.ExportAuditLog
    * Narrow the file the way ListAuditLogsRequest's fields of the same names
    * narrow the list. Empty leaves the file unnarrowed.
    *
-   * @generated from field: string actor_user_public_id = 3;
+   * @generated from field: string actor_user_public_id = 3 [deprecated = true];
+   * @deprecated
    */
   actorUserPublicId: string;
 
@@ -238,6 +259,11 @@ export type ExportAuditLogsRequest = Message<"publira.platform.v1.ExportAuditLog
    * @generated from field: string tenant_id = 5;
    */
   tenantId: string;
+
+  /**
+   * @generated from field: string actor_user_id = 6;
+   */
+  actorUserId: string;
 };
 
 /**

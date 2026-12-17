@@ -90,6 +90,9 @@ func TestListTenantUsersAppliesRequestedLimit(t *testing.T) {
 	if len(resp.Users) != 2 {
 		t.Fatalf("users count = %d, want the over-fetched row dropped", len(resp.Users))
 	}
+	if resp.Users[0].Id != ids[0].String() {
+		t.Fatalf("users[0].id = %q, want %s", resp.Users[0].Id, ids[0])
+	}
 	if resp.PreviousToken != "" {
 		t.Fatalf("previous_token = %q, want empty on the first page", resp.PreviousToken)
 	}

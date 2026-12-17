@@ -116,6 +116,7 @@ func (s *adminServer) seriesRevenuePage(
 	add := func(row dbmodels.ListSeriesRevenueDescRow) {
 		stats := revenueStatsRow(row.PurchaseCount, row.GrossAmount, row.RefundedAmount)
 		stats.TaxAmount = row.TaxAmount
+		stats.SeriesId = row.SeriesID.String()
 		stats.SeriesPublicId = row.SeriesPublicID
 		stats.SeriesTitle = row.SeriesTitle
 		stats.TipAmount = row.TipAmount
@@ -177,8 +178,10 @@ func (s *adminServer) episodeRevenuePage(
 	add := func(row dbmodels.ListEpisodeRevenueDescRow) {
 		stats := revenueStatsRow(row.PurchaseCount, row.GrossAmount, row.RefundedAmount)
 		stats.TaxAmount = row.TaxAmount
+		stats.SeriesId = row.SeriesID.String()
 		stats.SeriesPublicId = row.SeriesPublicID
 		stats.SeriesTitle = row.SeriesTitle
+		stats.EpisodeId = row.EpisodeID.String()
 		stats.EpisodePublicId = row.EpisodePublicID
 		stats.EpisodeTitle = row.EpisodeTitle
 		stats.TipAmount = row.TipAmount

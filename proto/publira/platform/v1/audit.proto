@@ -27,6 +27,10 @@ message PlatformAuditLog {
   // other entry.
   string tenant_domain = 15;
   string tenant_admin_domain = 16;
+  // The operator's primary key (PlatformOperator.id), which
+  // ListAuditLogsRequest.actor_user_id narrows the list by. Empty for an entry
+  // publiractl filed.
+  string actor_user_id = 17;
 }
 
 // Cursor pagination. Field shape and token rules: proto/README.md.
@@ -40,7 +44,8 @@ message ListAuditLogsRequest {
 
   // Max items in one page. <= 0 or > 100 falls back to 20.
   int32 limit = 1;
-  string actor_user_public_id = 4;
+  // Replaced by actor_user_id, which wins over it when set.
+  string actor_user_public_id = 4 [deprecated = true];
   string action = 5;
   // Opaque token from a previous response. Empty for the first page.
   string token = 6;
@@ -51,6 +56,9 @@ message ListAuditLogsRequest {
   // open.
   string created_from = 8;
   string created_to = 9;
+  // Restricts the list to entries this operator filed, by primary key
+  // (PlatformOperator.id). Empty is no filter.
+  string actor_user_id = 10;
 }
 
 message ListAuditLogsResponse {
@@ -69,9 +77,10 @@ message ExportAuditLogsRequest {
   string end_date = 2;
   // Narrow the file the way ListAuditLogsRequest's fields of the same names
   // narrow the list. Empty leaves the file unnarrowed.
-  string actor_user_public_id = 3;
+  string actor_user_public_id = 3 [deprecated = true];
   string action = 4;
   string tenant_id = 5;
+  string actor_user_id = 6;
 }
 
 message ExportAuditLogsResponse {
