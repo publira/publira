@@ -2,6 +2,7 @@ package pagination_test
 
 import (
 	"errors"
+	"math"
 	"slices"
 	"testing"
 	"time"
@@ -298,5 +299,42 @@ func TestDecodeCountUUIDRejectsInvalidKeys(t *testing.T) {
 				t.Fatalf("DecodeCountUUID(%+v) error = %v, want ErrInvalidToken", cursor, err)
 			}
 		})
+	}
+}
+
+func TestDecodeInt32CountUUIDAcceptsTheInt32Range(t *testing.T) {
+	id := uuid.MustParse("019d008d-184d-7d31-a78a-89728a746e38")
+
+	for _, count := range []int64{math.MinInt32, 0, math.MaxInt32} {
+		cursor, err := pagination.Decode(pagination.EncodeCountUUIDRecovery(pagination.Forward, count, id))
+		if err != nil {
+			t.Fatalf("Decode: %v", err)
+		}
+		keys, err := pagination.DecodeInt32CountUUID(cursor)
+		if err != nil {
+			t.Fatalf("DecodeInt32CountUUID(count %d): %v", count, err)
+		}
+		if !keys.Valid || keys.Count != count || keys.ID != id || !keys.Inclusive {
+			t.Fatalf("keys = %+v, want count %d, ID %v, inclusive, valid", keys, count, id)
+		}
+	}
+}
+
+// A count outside the int32 range would wrap on its way into an int4
+// comparison, so the int32 decode refuses it while the int64 one accepts it.
+func TestDecodeInt32CountUUIDRejectsACountOutsideTheInt32Range(t *testing.T) {
+	id := uuid.MustParse("019d008d-184d-7d31-a78a-89728a746e38")
+
+	for _, count := range []int64{math.MaxInt32 + 1, math.MinInt32 - 1, math.MaxInt64} {
+		cursor, err := pagination.Decode(pagination.EncodeCountUUID(pagination.Forward, count, id))
+		if err != nil {
+			t.Fatalf("Decode: %v", err)
+		}
+		if _, err := pagination.DecodeCountUUID(cursor); err != nil {
+			t.Fatalf("DecodeCountUUID(count %d): %v", count, err)
+		}
+		if _, err := pagination.DecodeInt32CountUUID(cursor); !errors.Is(err, pagination.ErrInvalidToken) {
+			t.Fatalf("DecodeInt32CountUUID(count %d) error = %v, want ErrInvalidToken", count, err)
+		}
 	}
 }
