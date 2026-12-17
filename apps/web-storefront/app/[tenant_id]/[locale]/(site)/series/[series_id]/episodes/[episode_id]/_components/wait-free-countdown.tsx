@@ -38,7 +38,11 @@ export const WaitFreeCountdown = ({
   children,
   nextAvailableAt,
 }: {
-  /** The instant the ticket is ready, worded as a date in the tenant's zone. */
+  /**
+   * The instant the ticket is ready, worded as a date in the tenant's zone, or
+   * empty when `nextAvailableAt` is not an instant: the gate then says the
+   * ticket is not ready without naming a time.
+   */
   absolute: string;
   /** Rendered once the ticket is ready. */
   children: ReactNode;
@@ -58,6 +62,14 @@ export const WaitFreeCountdown = ({
   }
 
   if (minutesLeft === null) {
+    if (absolute === "") {
+      return (
+        <p className="text-sm">
+          <ClientMessage message="storefront.episode.gate.wait_free_recharging" />
+        </p>
+      );
+    }
+
     return (
       <p className="text-sm">
         <ClientMessage

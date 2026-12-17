@@ -6323,6 +6323,7 @@
         "signed_in_unpayable_description": "This site cannot take purchases at the moment. Check whether your ticket has expired or has not been granted yet.",
         "wait_free_ready": "Your free ticket for this series is ready. It opens this episode for {$access}.",
         "wait_free_use": "Read free with a ticket",
+        "wait_free_recharging": "Your next free ticket is not ready yet.",
         "wait_free_recharging_at": "Your next free ticket is ready on {$date}.",
         "wait_free_recharging_in": "Your next free ticket is ready in {$duration}.",
         "wait_free_excluded": "This is one of the newest episodes, which a free ticket cannot open.",

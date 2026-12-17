@@ -70,13 +70,29 @@ describe("WaitFreeCountdown", () => {
 
   it("states the instant when there is nothing to count down to", async () => {
     await renderWithClientMessages(
+      <WaitFreeCountdown
+        absolute="Mon, Oct 5, 5:12 PM"
+        nextAvailableAt="not an instant"
+      >
+        <button type="submit">Use</button>
+      </WaitFreeCountdown>
+    );
+
+    expect(
+      screen.getByText("Your next free ticket is ready on Mon, Oct 5, 5:12 PM.")
+    ).toBeDefined();
+  });
+
+  it("names no time when the instant is unknown", async () => {
+    await renderWithClientMessages(
       <WaitFreeCountdown absolute="" nextAvailableAt="not an instant">
         <button type="submit">Use</button>
       </WaitFreeCountdown>
     );
 
     expect(
-      screen.getByText("Your next free ticket is ready on .")
+      screen.getByText("Your next free ticket is not ready yet.")
     ).toBeDefined();
+    expect(screen.queryByText(/ready on/u)).toBeNull();
   });
 });

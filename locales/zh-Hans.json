@@ -6323,6 +6323,7 @@
         "signed_in_unpayable_description": "本站点目前无法受理购买。请确认您的阅读券是否已过期或尚未发放。",
         "wait_free_ready": "您可以使用本系列的免费券。使用后可在{$access}内阅读本章。",
         "wait_free_use": "使用免费券免费阅读",
+        "wait_free_recharging": "下一张免费券暂不可用。",
         "wait_free_recharging_at": "下一张免费券将于{$date}可用。",
         "wait_free_recharging_in": "下一张免费券将在{$duration}后可用。",
         "wait_free_excluded": "这是最新的章节之一，无法使用免费券阅读。",
