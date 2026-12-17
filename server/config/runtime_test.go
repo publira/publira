@@ -1,6 +1,8 @@
 package config
 
 import (
+	"bytes"
+	"encoding/hex"
 	"os"
 	"strings"
 	"testing"
@@ -112,7 +114,7 @@ func TestNew_MalformedEncryptionKeysNeverQuoteAKey(t *testing.T) {
 		{
 			name:    "key that is not base64",
 			keys:    "k1:" + notBase64,
-			want:    `invalid base64 key for "k1" in entry 1 of PUBLIRA_SECRET_ENCRYPTION_KEYS`,
+			want:    `invalid base64 key for "k1" in entry 1 of PUBLIRA_SECRET_ENCRYPTION_KEYS: want standard or URL-safe Base64, with or without padding`,
 			secrets: []string{notBase64},
 		},
 		{
@@ -166,5 +168,37 @@ func TestNew_EncryptionKeysSkipEmptyEntries(t *testing.T) {
 	}
 	if cfg.Encryption.PrimaryKeyID != "k2" {
 		t.Fatalf("PrimaryKeyID = %q, want %q", cfg.Encryption.PrimaryKeyID, "k2")
+	}
+}
+
+func TestNew_EncryptionKeyInEveryBase64Form(t *testing.T) {
+	// The key's bytes spell out every character the standard and URL-safe
+	// alphabets disagree on, and its length leaves one padding character.
+	want, err := hex.DecodeString("fbefbefffffffbefbefffffffbefbefffffffbefbefffffffbefbefffffffbef")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		name string
+		key  string
+	}{
+		{name: "standard with padding", key: "++++////++++////++++////++++////++++////++8="},
+		{name: "standard without padding", key: "++++////++++////++++////++++////++++////++8"},
+		{name: "URL-safe with padding", key: "----____----____----____----____----____--8="},
+		{name: "URL-safe without padding", key: "----____----____----____----____----____--8"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			setenv(t, "PUBLIRA_SECRET_ENCRYPTION_KEYS", "k1:"+tt.key)
+			setenv(t, "PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID", "k1")
+
+			cfg, err := New()
+			if err != nil {
+				t.Fatalf("New: %v", err)
+			}
+			if got := cfg.Encryption.Keys["k1"]; !bytes.Equal(got, want) {
+				t.Fatalf("Keys[k1] = %x, want %x", got, want)
+			}
+		})
 	}
 }
