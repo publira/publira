@@ -175,3 +175,75 @@ func TestDBDataExportIsChargedAgainstThePlatformPolicy(t *testing.T) {
 		t.Fatalf("data exports = %d, want the first alone", n)
 	}
 }
+
+// readyDataExport has the reader ask for an archive and the worker build it,
+// and answers the key it is stored under.
+func readyDataExport(t *testing.T, env *publicDBEnv, bucket *storagetest.Memory, ctx context.Context, tenant testutil.Tenant) string {
+	t.Helper()
+	if _, err := env.authClient().RequestMyDataExport(ctx, &publirav1.RequestMyDataExportRequest{Tenant: tenantContext(tenant)}); err != nil {
+		t.Fatalf("RequestMyDataExport: %v", err)
+	}
+	buildDataExports(t, env, bucket)
+	keys := bucket.Keys()
+	if len(keys) != 1 {
+		t.Fatalf("bucket = %v, want the one archive", keys)
+	}
+	if _, err := download(ctx, env, tenant); err != nil {
+		t.Fatalf("DownloadMyDataExport once built: %v", err)
+	}
+	return keys[0]
+}
+
+// An archive stops being downloadable the moment it expires, not when the
+// purge gets round to removing it: the row and the object are both still
+// there, and the reader is answered as if there were none.
+func TestDBDataExportPastItsExpiryCannotBeDownloaded(t *testing.T) {
+	t.Parallel()
+	bucket := storagetest.NewMemory()
+	env := newDataExportDBEnv(t, openReaderGuards(), bucket)
+	tenant := env.seedTenant(t, "TENANTDEX4", "data-export-4.example.com", "Data Export 4")
+	reader := env.PG.SeedEndUser(t, tenant.ID, "READERDEX5", "reader@data-export-4.example.com", "Reader")
+	ctx := testutil.WithBearer(context.Background(), tokenFor(t, tenant, reader))
+	key := readyDataExport(t, env, bucket, ctx, tenant)
+
+	if _, err := env.PG.DB.ExecContext(context.Background(),
+		"UPDATE user_data_exports SET expires_at = now() - interval '1 minute' WHERE user_id = $1", reader.ID); err != nil {
+		t.Fatalf("expire the data export: %v", err)
+	}
+
+	if _, err := download(ctx, env, tenant); connect.CodeOf(err) != connect.CodeNotFound {
+		t.Fatalf("DownloadMyDataExport past its expiry = %v, want not_found", err)
+	}
+	if got, err := env.authClient().GetMyDataExport(ctx, &publirav1.GetMyDataExportRequest{Tenant: tenantContext(tenant)}); err != nil || got.GetDataExport() != nil {
+		t.Fatalf("GetMyDataExport past its expiry = %v, %v, want none", got, err)
+	}
+	if n := env.countRows(t, "SELECT count(*) FROM user_data_exports WHERE user_id = $1 AND ready_at IS NOT NULL", reader.ID); n != 1 {
+		t.Fatalf("ready data exports = %d, want the expired one still recorded", n)
+	}
+	if _, ok := bucket.Object(key); !ok {
+		t.Fatalf("bucket lost %s, want the archive still stored", key)
+	}
+}
+
+// A row that outlives its archive, as one does when the bucket is swapped for
+// another, hands the reader nothing rather than an error of the store's.
+func TestDBDataExportWhoseArchiveIsGoneCannotBeDownloaded(t *testing.T) {
+	t.Parallel()
+	bucket := storagetest.NewMemory()
+	env := newDataExportDBEnv(t, openReaderGuards(), bucket)
+	tenant := env.seedTenant(t, "TENANTDEX5", "data-export-5.example.com", "Data Export 5")
+	reader := env.PG.SeedEndUser(t, tenant.ID, "READERDEX6", "reader@data-export-5.example.com", "Reader")
+	ctx := testutil.WithBearer(context.Background(), tokenFor(t, tenant, reader))
+	key := readyDataExport(t, env, bucket, ctx, tenant)
+
+	if err := bucket.Delete(context.Background(), []string{key}); err != nil {
+		t.Fatalf("delete the archive: %v", err)
+	}
+
+	if _, err := download(ctx, env, tenant); connect.CodeOf(err) != connect.CodeNotFound {
+		t.Fatalf("DownloadMyDataExport with the archive gone = %v, want not_found", err)
+	}
+	if n := env.countRows(t, "SELECT count(*) FROM user_data_exports WHERE user_id = $1 AND ready_at IS NOT NULL AND expires_at > now()", reader.ID); n != 1 {
+		t.Fatalf("ready data exports = %d, want the row still unexpired", n)
+	}
+}
