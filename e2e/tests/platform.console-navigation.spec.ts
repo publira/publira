@@ -23,6 +23,11 @@ const SETTINGS_PAGES = [
   },
   { heading: "Security policy", label: "Security", path: "/policies/security" },
   {
+    heading: "Rate limits",
+    label: "Rate limits",
+    path: "/policies/rate-limits",
+  },
+  {
     heading: "Community limits",
     label: "Community",
     path: "/policies/community",
@@ -64,6 +69,7 @@ test.describe("web-platform console navigation", () => {
       "Search",
       "Web Push",
       "Security",
+      "Rate limits",
       "Community",
       "Retention",
       "Operators",

@@ -12,11 +12,13 @@ import {
   platformPolicyCacheTag,
   platformRetentionDefaultsCacheTag,
   updatePlatformCommunityLimits,
-  updatePlatformSecurityPolicy,
+  updatePlatformRateLimits,
+  updatePlatformSecuritySettings,
 } from "./platform-policy";
 import type {
   PlatformCommunityLimits,
-  PlatformSecurityPolicy,
+  PlatformRateLimits,
+  PlatformSecuritySettings,
 } from "./platform-policy";
 
 // The RPCs that ask for a re-authentication carry the session alone here: the
@@ -221,13 +223,20 @@ describe("getPlatformPolicy", () => {
 const listUrl = "https://lists.example.com/disposable.conf";
 
 /** What the security screen submits, requiring two-step verification of operators. */
-const securityValues: PlatformSecurityPolicy = {
+const securitySettings: PlatformSecuritySettings = {
+  disposableEmailDomainsUrl: "",
+  mfaRequiredForPlatformOperator: true,
+  mfaRequiredForTenantAdmin: false,
+  tenantCoinsAllowed: false,
+};
+
+/** What the rate limit screen submits. */
+const rateLimits: PlatformRateLimits = {
   anonymousReadLimits: { images: 2400, publicApi: 640, search: 80 },
   apiKeyRequest: { perDay: 100_000, perMinute: 600 },
   coinPayment: { perDay: 500, perMinute: 20 },
   contentViewPerClient: { perDay: 3000, perMinute: 60 },
   dataExport: { perDay: 1, perHour: 1 },
-  disposableEmailDomainsUrl: "",
   iconChange: { perDay: 20, perMinute: 5 },
   identityLink: { perDay: 20, perMinute: 5 },
   inboundEmailRepliesPerMessage: { perDay: 30, perHour: 10 },
@@ -237,8 +246,6 @@ const securityValues: PlatformSecurityPolicy = {
   loginAttemptsPerSource: { perDay: 300, perHour: 30 },
   mailRequestsPerAddress: { perDay: 20, perHour: 5 },
   mailRequestsPerSource: { perDay: 150, perHour: 30 },
-  mfaRequiredForPlatformOperator: true,
-  mfaRequiredForTenantAdmin: false,
   passkey: { perDay: 50, perMinute: 10 },
   passwordVerification: { perDay: 50, perMinute: 5 },
   paymentWebhookPerClient: { perDay: 10_000, perMinute: 120 },
@@ -253,7 +260,6 @@ const securityValues: PlatformSecurityPolicy = {
   seriesRemainderCheckout: { perDay: 50, perMinute: 10 },
   storePurchaseConfirmation: { perDay: 100, perMinute: 10 },
   subscriptionCheckout: { perDay: 50, perMinute: 10 },
-  tenantCoinsAllowed: false,
   waitFreeTicketUse: { perDay: 100, perMinute: 10 },
 };
 
@@ -397,7 +403,7 @@ describe("savePlatformPolicy", () => {
     const t = await getMessagesFor("en");
 
     await expect(
-      updatePlatformSecurityPolicy(securityValues, 4n, "en")
+      updatePlatformSecuritySettings(securitySettings, 4n, "en")
     ).resolves.toEqual({
       message: t(
         "platform.policy.security.mfa_required_for_platform_operator_unavailable"
@@ -409,7 +415,7 @@ describe("savePlatformPolicy", () => {
       new ConnectError("revision moved", Code.FailedPrecondition)
     );
     await expect(
-      updatePlatformSecurityPolicy(securityValues, 4n, "en")
+      updatePlatformSecuritySettings(securitySettings, 4n, "en")
     ).resolves.toEqual({
       message: t("platform.policy.save_conflict"),
       ok: false,
@@ -438,7 +444,7 @@ describe("savePlatformPolicy", () => {
     );
 
     await expect(
-      updatePlatformSecurityPolicy(securityValues, 4n, "en")
+      updatePlatformRateLimits(rateLimits, 4n, "en")
     ).resolves.toEqual({
       message:
         "The limit for Catalog searches is below what the edge admits from one client in 10 seconds, so nothing was saved. Enter a larger value.",
@@ -450,7 +456,7 @@ describe("savePlatformPolicy", () => {
   // the screen sends `false` rather than omitting it, or it could never turn
   // the allowance off.
   it("sends the coin allowance the security screen saves, off as well as on", async () => {
-    await updatePlatformSecurityPolicy(securityValues, 4n, "en");
+    await updatePlatformSecuritySettings(securitySettings, 4n, "en");
     expect(mockUpdatePlatformPolicy).toHaveBeenLastCalledWith(
       expect.objectContaining({
         policy: expect.objectContaining({ tenantCoinsAllowed: false }),
@@ -458,8 +464,8 @@ describe("savePlatformPolicy", () => {
       expect.anything()
     );
 
-    await updatePlatformSecurityPolicy(
-      { ...securityValues, tenantCoinsAllowed: true },
+    await updatePlatformSecuritySettings(
+      { ...securitySettings, tenantCoinsAllowed: true },
       4n,
       "en"
     );
@@ -472,51 +478,57 @@ describe("savePlatformPolicy", () => {
   });
 
   it("sends the list URL and the operator MFA requirement the security screen saves", async () => {
-    await updatePlatformSecurityPolicy(
-      {
-        anonymousReadLimits: { images: 2400, publicApi: 640, search: 80 },
-        apiKeyRequest: { perDay: 100_000, perMinute: 600 },
-        coinPayment: { perDay: 500, perMinute: 20 },
-        contentViewPerClient: { perDay: 3000, perMinute: 60 },
-        dataExport: { perDay: 1, perHour: 1 },
-        disposableEmailDomainsUrl: "",
-        iconChange: { perDay: 20, perMinute: 5 },
-        identityLink: { perDay: 20, perMinute: 5 },
-        inboundEmailRepliesPerMessage: { perDay: 30, perHour: 10 },
-        inboundEmailRepliesPerTenant: { perDay: 3000, perHour: 300 },
-        legalPageAgreement: { perDay: 50, perMinute: 10 },
-        loginAttemptsPerAccount: { perDay: 50, perMinute: 5 },
-        loginAttemptsPerSource: { perDay: 300, perHour: 30 },
-        mailRequestsPerAddress: { perDay: 20, perHour: 5 },
-        mailRequestsPerSource: { perDay: 150, perHour: 30 },
-        mfaRequiredForPlatformOperator: true,
-        mfaRequiredForTenantAdmin: false,
-        passkey: { perDay: 50, perMinute: 10 },
-        passwordVerification: { perDay: 50, perMinute: 5 },
-        paymentWebhookPerClient: { perDay: 10_000, perMinute: 120 },
-        promotionCodeAttempt: { perDay: 30, perMinute: 5 },
-        purchaseCheckout: { perDay: 100, perMinute: 10 },
-        pushDevice: { perDay: 50, perMinute: 10 },
-        follow: { perDay: 300, perMinute: 30 },
-        profileUpdate: { perDay: 50, perMinute: 10 },
-        markAsRead: { perDay: 1000, perMinute: 60 },
-        readingProgress: { perDay: 3000, perMinute: 60 },
-        commentWithdrawal: { perDay: 100, perMinute: 10 },
-        seriesRemainderCheckout: { perDay: 50, perMinute: 10 },
-        storePurchaseConfirmation: { perDay: 100, perMinute: 10 },
-        subscriptionCheckout: { perDay: 50, perMinute: 10 },
-        tenantCoinsAllowed: false,
-        waitFreeTicketUse: { perDay: 100, perMinute: 10 },
-      },
-      4n,
-      "en"
-    );
+    await updatePlatformSecuritySettings(securitySettings, 4n, "en");
 
     expect(mockUpdatePlatformPolicy).toHaveBeenCalledWith(
       expect.objectContaining({
         policy: expect.objectContaining({
           disposableEmailDomainsUrl: "",
           mfaRequiredForPlatformOperator: true,
+        }),
+      }),
+      expect.anything()
+    );
+  });
+
+  // Each page saves only what it shows, so the other's values go back as read.
+  it("keeps the stored limits and community limits when the security screen saves", async () => {
+    await updatePlatformSecuritySettings(securitySettings, 4n, "en");
+
+    expect(mockUpdatePlatformPolicy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        policy: expect.objectContaining({
+          anonymousReadLimits: storedPolicy.anonymousReadLimits,
+          apiKeyRequest: storedPolicy.apiKeyRequest,
+          communityLimitDefaults: expect.objectContaining({
+            commentPost: storedPolicy.communityLimitDefaults.commentPost,
+          }),
+          follow: storedPolicy.follow,
+          loginAttemptsPerSource: storedPolicy.loginAttemptsPerSource,
+        }),
+      }),
+      expect.anything()
+    );
+  });
+
+  it("keeps the stored list URL, MFA requirements, and coin allowance when the rate limits are saved", async () => {
+    await expect(
+      updatePlatformRateLimits(rateLimits, 4n, "en")
+    ).resolves.toEqual({ ok: true });
+
+    expect(mockUpdatePlatformPolicy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        expectedRevision: 4n,
+        policy: expect.objectContaining({
+          anonymousReadLimits: rateLimits.anonymousReadLimits,
+          communityLimitDefaults: expect.objectContaining({
+            commentPost: storedPolicy.communityLimitDefaults.commentPost,
+          }),
+          disposableEmailDomainsUrl: listUrl,
+          follow: rateLimits.follow,
+          mfaRequiredForPlatformOperator: true,
+          mfaRequiredForTenantAdmin: true,
+          tenantCoinsAllowed: true,
         }),
       }),
       expect.anything()

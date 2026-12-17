@@ -324,58 +324,77 @@ for (const locale of DOCS_LOCALES) {
         });
       });
 
-      test("the rate limits on Security", async ({ consoleSessions, page }) => {
-        await openScreen(page, consoleSessions, locale, "/policies/security");
+      test("Rate limits", async ({ consoleSessions, page }) => {
+        await openScreen(
+          page,
+          consoleSessions,
+          locale,
+          "/policies/rate-limits"
+        );
 
         await expectDocsScreenshot(page, {
           locale,
+          // Down to the save bar, which stays at the foot of the window over
+          // the rows below it, so the image shows the page as it opens.
           element: [
-            docsField(
-              page.getByLabel(t("platform.policy.security.password_per_minute"))
-            ),
-            docsField(
-              page.getByLabel(
-                t("platform.policy.security.api_key_request_per_day")
-              )
-            ),
+            docsScreenHeader(page),
+            page.getByRole("button", {
+              name: t("platform.policy.rate_limits.save"),
+            }),
           ],
           page: "operations/platform-policies",
           subject: "rate-limits",
         });
       });
 
-      test("the sign-in attempt limits on Security", async ({
+      test("the sign-in attempt limits on Rate limits", async ({
         consoleSessions,
         page,
       }) => {
-        await openScreen(page, consoleSessions, locale, "/policies/security");
+        await openScreen(
+          page,
+          consoleSessions,
+          locale,
+          "/policies/rate-limits"
+        );
 
         await expectDocsScreenshot(page, {
           locale,
-          element: docsField(
-            page.getByLabel(
-              t(
-                "platform.policy.security.login_attempts_per_account_per_minute"
-              )
-            )
-          ),
+          element: [
+            page.getByRole("group", {
+              exact: true,
+              name: t(
+                "platform.policy.rate_limits.limit.login_attempts_per_account"
+              ),
+            }),
+            page.getByRole("group", {
+              exact: true,
+              name: t(
+                "platform.policy.rate_limits.limit.login_attempts_per_source"
+              ),
+            }),
+          ],
           page: "operations/platform-policies",
           subject: "sign-in-attempts",
         });
       });
 
-      test("the anonymous read limits on Security", async ({
+      test("the anonymous read limits on Rate limits", async ({
         consoleSessions,
         page,
       }) => {
-        await openScreen(page, consoleSessions, locale, "/policies/security");
+        await openScreen(
+          page,
+          consoleSessions,
+          locale,
+          "/policies/rate-limits"
+        );
 
         await expectDocsScreenshot(page, {
           locale,
-          element: docsField(
-            page.getByRole("group", {
-              name: t("platform.policy.security.anonymous_read_legend"),
-            })
+          element: docsSection(
+            page,
+            t("platform.policy.rate_limits.group.anonymous.title")
           ),
           page: "operations/platform-policies",
           subject: "anonymous-reads",

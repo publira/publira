@@ -1,6 +1,6 @@
 ---
 title: Platform defaults and policies
-description: Choose the defaults, security limits, community limits, and retention periods every tenant inherits, and what a tenant can change for itself.
+description: Choose the defaults, security settings, rate limits, community limits, and retention periods every tenant inherits, and what a tenant can change for itself.
 published: 2026-10-06
 updated: 2026-12-17
 ---
@@ -16,13 +16,14 @@ Each group can be set from the Platform Console or from `publiractl`, run the wa
 | Group | Platform Console | `publiractl` |
 | --- | --- | --- |
 | The default language, time zone, and currency | **General**, under **Platform** | `platform set`, `platform show` |
-| Two-step verification, whether tenants may issue coins, the sign-in, password, purchase, ticket, mail, reader action, page view, API key, and anonymous read limits, and the disposable email domain list | **Security**, under **Policies** | `policy set`, `policy show` |
+| Two-step verification, whether tenants may issue coins, and the disposable email domain list | **Security**, under **Policies** | `policy set`, `policy show` |
+| The sign-in, password, purchase, ticket, mail, reader action, page view, API key, and anonymous read limits | **Rate limits**, under **Policies** | `policy set`, `policy show` |
 | The comment, report, rating, contact, viewer, and notification settings limits | **Community**, under **Policies** | `policy set`, `policy show` |
 | How long expiring records are kept | **Retention**, under **Policies** | `retention set`, `retention show` |
 
-![The Platform Console's sidebar: General under Platform, Email, Storage, Search, and Web Push under Services, and Security, Community, and Retention under Policies.](./platform-policies-sidebar.png)
+![The Platform Console's sidebar: General under Platform, Email, Storage, Search, and Web Push under Services, and Security, Rate limits, Community, and Retention under Policies.](./platform-policies-sidebar.png)
 
-Both write through the same code. A `set` command changes only the values its flags name and keeps the rest, and a page in the Platform Console saves every value on it at once. A save that changes nothing is not recorded; any other save is recorded in **Audit logs** as **Updated platform settings**, **Updated the platform policy**, or **Updated the retention defaults**. The **Security**, **Community**, and **Retention** pages do not overwrite a save they have not seen: if someone saved that page after you opened it, the Platform Console refuses with "Another operator changed these settings, so nothing was saved. Reload and try again." **Security** and **Community** are saved as one policy, so a save of either one refuses a stale copy of the other too. The three forms on **General settings** do not check this: each saves its own value over whatever is stored, and keeps the other values as stored. `publiractl` reads the stored values just before it writes them, and if another save lands between the two, it exits `1`, after which running the same command again applies its flags over that save.
+Both write through the same code. A `set` command changes only the values its flags name and keeps the rest, and a page in the Platform Console saves every value on it at once. A save that changes nothing is not recorded; any other save is recorded in **Audit logs** as **Updated platform settings**, **Updated the platform policy**, or **Updated the retention defaults**. The **Security**, **Rate limits**, **Community**, and **Retention** pages do not overwrite a save they have not seen: if someone saved that page after you opened it, the Platform Console refuses with "Another operator changed these settings, so nothing was saved. Reload and try again." **Security**, **Rate limits**, and **Community** are saved as one policy, so a save of any one of them refuses a stale copy of the others too, and keeps the values the other two show as they are stored. The three forms on **General settings** do not check this: each saves its own value over whatever is stored, and keeps the other values as stored. `publiractl` reads the stored values just before it writes them, and if another save lands between the two, it exits `1`, after which running the same command again applies its flags over that save.
 
 An Operator or a Super admin can save these pages. An Auditor sees the same forms and has the save refused.
 
@@ -48,7 +49,7 @@ publiractl platform set --default-locale en --default-timezone America/New_York 
 
 ## Security
 
-**Security policy** holds the values that apply to every tenant alike, and that no tenant can change. Each one guards an account, an operation that sends mail, one that touches money, the counts a tenant's rankings are built from, or the tenant console's API.
+**Security policy** holds the settings that apply to every tenant alike, and that no tenant can change: who has to use two-step verification, whether tenants may issue coins, and the list of disposable email domains. How often an action may be repeated is on its own page, [Rate limits](#rate-limits).
 
 ### Two-step verification for tenant administrators
 
@@ -78,40 +79,56 @@ Coins are a stored-value instrument, so laws on prepaid payment instruments, ele
 
 Turning it on changes nothing a reader sees: a tenant still has to turn coins on for itself, under **Payments** › **Coins** in its console, as [Coins](../4-console/9-coins.md) describes. Turning it off, by clearing the checkbox or with `--tenant-coins-allowed=false`, stops every tenant at once, whatever its own setting: no tenant sells coins and no reader spends them, and every reader keeps their balance. Turning it on again gives each tenant back the setting it had saved.
 
-### Rate limits
+### The disposable email domain list
+
+**Disposable email domain list URL** (`--disposable-email-domains-url`) is where `publira server` reads a list of domains made for throwaway mail. No list ships with Publira, so until you give a URL there is none.
+
+![Disposable email domain list URL on Security, with the line under it.](./platform-policies-disposable-email-domains.png)
+
+The list is a plain-text file of one domain per line; blank lines and lines starting with `#` are ignored, which is the format of the [disposable-email-domains](https://github.com/disposable-email-domains/disposable-email-domains) project's blocklist. A listed domain also covers its subdomains. Each instance reads the list when it is first needed and again an hour later. If a read fails, or the file has a line that is not a domain, the instance keeps using the last list it read and logs a warning; with no earlier list, it refuses nothing and tries again an hour later. A new URL is read on the next lookup after it is saved.
+
+The list is read only from a host that resolves to a public address, and a redirect is not followed, so name the URL the file is at rather than one that redirects to it. To read a copy kept on your own network, see [A disposable email domain list on your own network](./12-security/index.md#a-disposable-email-domain-list-on-your-own-network).
+
+Saving a list refuses nothing on its own. A tenant that wants disposable addresses refused turns on **Refuse disposable email domains** under **Refused email addresses** in its console's **Settings**, and from then on a reader cannot sign up with, or change their address to, an address on a listed domain, and a first sign-in with Apple or Google cannot create an account with one. When the platform has no list, that switch says it has no effect.
+
+## Rate limits
+
+**Rate limits** holds the limits that keep one reader, one client address, one email address, or one API key from overwhelming the platform. They apply to every tenant alike, and no tenant can change them. Each one guards an account, an operation that sends mail, one that touches money, the counts a tenant's rankings are built from, or the tenant console's API.
+
+The page groups the limits by what they protect, and links each group from its top: **Sign-in and accounts**, **Reader activity**, **Purchases and payments**, **Email**, **API keys and page views**, and **Anonymous reads**. Each limit is one row: its name, what it is counted per under the name, and a field for each window beside it. **Save rate limits** stays at the foot of the window wherever the page is scrolled, and saves every limit on the page at once.
+
+![The top of Rate limits as it opens: the links to each group, the first rows of Sign-in and accounts, each with a field for each of its windows, and Save rate limits at the foot of the window.](./platform-policies-rate-limits.png)
 
 Each limit is a count per minute or per hour, with a second count per day, and the daily count is never lower than the shorter one. A request over a limit is refused until its window has passed. The windows are fixed on the clock, not started by a reader's first request, so a count starts again at the turn of each minute or hour, and a daily count at midnight UTC.
 
-| On the Security page | What it guards |
+| On the Rate limits page | What it guards |
 | --- | --- |
-| **Password verifications per minute** and **per day** | A reader typing their current password to change it, to change their email address, to delete their account, to add or remove a passkey, or to unlink an Apple or Google account, and a member of staff or an operator typing theirs to change their email address in the tenant console or the Platform Console. Each counts per account, where the tenant's site and its tenant console share one count, and a correct password clears the count, so it slows someone guessing the password of a session they hold, not a person who mistyped once |
-| **Email requests per address per hour** and **per day** | Mail sent to one address by the forms that send it: reader sign-up and email verification, password resets and email changes in all three apps, staff invitations, administrator invitations and added operators from the Platform Console, and replies to contact messages. An address counts within its own tenant, or within the Platform Console, and an address with a `+tag` counts as the address without it |
-| **Email requests per source per hour** and **per day** | The same mail counted by the client address that asked for it, across every address and every tenant, so one client cannot mail a long list of strangers |
-| **In-app purchase confirmations per reader per minute** and **per day** | Store transactions one reader hands the server to verify with Apple or Google |
-| **Wait-for-free ticket uses per reader per minute** and **per day** | One reader's requests to spend a wait-for-free ticket. A spent ticket is already limited by its series' recharge time; this bounds the refused attempts |
-| **Terms agreements per reader per minute** and **per day** | The agreements one reader sends to their tenant's terms of service and privacy policy when asked to agree to a revised version |
-| **Account link requests per reader per minute** and **per day** | One reader's requests to link an Apple or Google account to their account |
-| **Icon changes per reader per minute** and **per day** | The times one reader uploads, picks, or removes their icon |
-| **Passkey actions per reader per minute** and **per day** | The times one reader begins registering a passkey or confirming a request with one, or renames or removes one |
-| **Push notification registrations and removals per reader per minute** and **per day** | The times one reader turns notifications on or off in a browser or in the tenant's app, opens the **Notifications** tab of their settings in a browser that has them on, which registers that browser to them again, or signs out, counted together. A reader keeps at most 20 browsers and devices registered, and one more replaces the one registered longest ago, so this bounds how fast one account can replace them |
-| **Follows and unfollows per reader per minute** and **per day** | The times one reader follows or unfollows an episode, an Author, or a series, counted together |
-| **Profile changes per reader per minute** and **per day** | The times one reader changes their name or birth date |
-| **Marks as read per reader per minute** and **per day** | The times one reader marks an announcement or a notification as read, one at a time or all at once, counted together. A reader opening their notifications one after another marks each one, so the limit leaves room for a reader working through their inbox |
-| **Reading progress saves per reader per minute** and **per day** | The times one reader records an episode as read or has the page they rest on saved, counted together. The tenant's site saves the page a reader rests on as they read, and the app sends what it recorded offline in one go once it is back online, so this is the widest of the per-reader limits |
-| **Comment withdrawals per reader per minute** and **per day** | The comments one reader deletes |
-| **Checkouts of the rest of a series per reader per minute** and **per day** | The checkouts of the rest of a series one reader starts |
-| **Subscriptions started per reader per minute** and **per day** | The subscriptions one reader starts, through a checkout on the site or through the store in the tenant's app, counted together with the times the reader's subscription is read again from Stripe or the store because the period it was paid for has passed |
-| **Coin payments per reader per minute** and **per day** | The episodes one reader pays for with coins |
-| **Purchases started per reader per minute** and **per day** | The purchases of an episode, a volume, or a coin pack one reader starts, on the web or through the app's store, counted together |
-| **Promotion code lookups per reader per minute** and **per day** | The promotion codes one reader has looked up, by a quote or by a purchase started with one, counted together. Each lookup counts before the code is read, so this bounds how fast one account can guess at a tenant's codes |
-| **Data download requests per reader per hour** and **per day** | The copies of their data one reader asks for, as [Reader accounts](../4-console/2-readers/1-accounts.md#a-readers-download-of-their-data) describes. Each one reads every record the install keeps about the reader |
-| **Page views recorded per client per minute** and **per day** | The series and episode pages one client address has opened and had counted, signed in or not. Each view counts toward a tenant's rankings, so this bounds how far one client can move them; a view past the limit is not counted, and the page itself opens as usual |
-| **Unsigned payment notifications per client per minute** and **per day** | The notifications one client address sends one tenant's webhook for a payment provider that does not sign its notifications, as PayPay and Paidy do not, counted for each tenant apart. The install reads each one back from the provider with the tenant's credentials, so this bounds how much of the tenant's allowance at the provider someone else can spend. A notification past the limit is answered 429, which the provider can send again later, and the payment it names is not lost: the install reads every PayPay checkout back by itself, and Paidy's payment page hands its payment over. A notification that names no checkout or payment of the tenant's is refused without asking the provider, whatever the limit |
-| **Mailed replies stored per contact message per hour** and **per day** | The replies readers mail back to one contact message that are recorded under it, once the tenant receives replies in the console as [When the reader writes back](../4-console/2-readers/3-contact-messages.md#when-the-reader-writes-back) describes. Each recorded reply is also an event for the tenant's webhook endpoints, so this bounds what one sender who knows a message's reply address can queue there. A reply past the limit is not recorded, and neither the reader nor the tenant's staff is told |
-| **Mailed replies stored per tenant per hour** and **per day** | The same replies counted across all of one tenant's contact messages together. A reply past this limit is dropped the same way |
-| **API key requests per key per minute** and **per day** | The requests one of a tenant's [API keys](../4-console/10-api-keys-and-webhooks.md#making-a-request) makes to the tenant console's API, counted per key. A key belongs to a system rather than a person, so the limit leaves room for a job reading a catalog page by page, and what it bounds is what one leaked key can cost the database |
-
-![The rate limits on Security: password verifications, email requests per address and per source, in-app purchase confirmations, wait-for-free ticket uses, and what one reader does, from agreeing to the terms to asking for a copy of their data, the page views one client has recorded, the unsigned payment notifications one client sends, the mailed replies stored per contact message and per tenant, and the requests one API key makes, each per minute or per hour and per day.](./platform-policies-rate-limits.png)
+| **Sign-in and accounts** › **Password verification**, per minute and per day | A reader typing their current password to change it, to change their email address, to delete their account, to add or remove a passkey, or to unlink an Apple or Google account, and a member of staff or an operator typing theirs to change their email address in the tenant console or the Platform Console. Each counts per account, where the tenant's site and its tenant console share one count, and a correct password clears the count, so it slows someone guessing the password of a session they hold, not a person who mistyped once |
+| **Sign-in and accounts** › **Passkey actions**, per minute and per day | The times one reader begins registering a passkey or confirming a request with one, or renames or removes one |
+| **Sign-in and accounts** › **Account link requests**, per minute and per day | One reader's requests to link an Apple or Google account to their account |
+| **Sign-in and accounts** › **Data download requests**, per hour and per day | The copies of their data one reader asks for, as [Reader accounts](../4-console/2-readers/1-accounts.md#a-readers-download-of-their-data) describes. Each one reads every record the install keeps about the reader |
+| **Reader activity** › **Follows and unfollows**, per minute and per day | The times one reader follows or unfollows an episode, an Author, or a series, counted together |
+| **Reader activity** › **Profile changes**, per minute and per day | The times one reader changes their name or birth date |
+| **Reader activity** › **Icon changes**, per minute and per day | The times one reader uploads, picks, or removes their icon |
+| **Reader activity** › **Marks as read**, per minute and per day | The times one reader marks an announcement or a notification as read, one at a time or all at once, counted together. A reader opening their notifications one after another marks each one, so the limit leaves room for a reader working through their inbox |
+| **Reader activity** › **Reading progress saves**, per minute and per day | The times one reader records an episode as read or has the page they rest on saved, counted together. The tenant's site saves the page a reader rests on as they read, and the app sends what it recorded offline in one go once it is back online, so this is the widest of the per-reader limits |
+| **Reader activity** › **Comment withdrawals**, per minute and per day | The comments one reader deletes |
+| **Reader activity** › **Terms agreements**, per minute and per day | The agreements one reader sends to their tenant's terms of service and privacy policy when asked to agree to a revised version |
+| **Reader activity** › **Push notification registrations and removals**, per minute and per day | The times one reader turns notifications on or off in a browser or in the tenant's app, opens the **Notifications** tab of their settings in a browser that has them on, which registers that browser to them again, or signs out, counted together. A reader keeps at most 20 browsers and devices registered, and one more replaces the one registered longest ago, so this bounds how fast one account can replace them |
+| **Reader activity** › **Wait-for-free ticket uses**, per minute and per day | One reader's requests to spend a wait-for-free ticket. A spent ticket is already limited by its series' recharge time; this bounds the refused attempts |
+| **Purchases and payments** › **Purchases started**, per minute and per day | The purchases of an episode, a volume, or a coin pack one reader starts, on the web or through the app's store, counted together |
+| **Purchases and payments** › **Checkouts of the rest of a series**, per minute and per day | The checkouts of the rest of a series one reader starts |
+| **Purchases and payments** › **Subscriptions started**, per minute and per day | The subscriptions one reader starts, through a checkout on the site or through the store in the tenant's app, counted together with the times the reader's subscription is read again from Stripe or the store because the period it was paid for has passed |
+| **Purchases and payments** › **Coin payments**, per minute and per day | The episodes one reader pays for with coins |
+| **Purchases and payments** › **Promotion code lookups**, per minute and per day | The promotion codes one reader has looked up, by a quote or by a purchase started with one, counted together. Each lookup counts before the code is read, so this bounds how fast one account can guess at a tenant's codes |
+| **Purchases and payments** › **In-app purchase confirmations**, per minute and per day | Store transactions one reader hands the server to verify with Apple or Google |
+| **Purchases and payments** › **Unsigned payment notifications**, per minute and per day | The notifications one client address sends one tenant's webhook for a payment provider that does not sign its notifications, as PayPay and Paidy do not, counted for each tenant apart. The install reads each one back from the provider with the tenant's credentials, so this bounds how much of the tenant's allowance at the provider someone else can spend. A notification past the limit is answered 429, which the provider can send again later, and the payment it names is not lost: the install reads every PayPay checkout back by itself, and Paidy's payment page hands its payment over. A notification that names no checkout or payment of the tenant's is refused without asking the provider, whatever the limit |
+| **Email** › **Email requests per address**, per hour and per day | Mail sent to one address by the forms that send it: reader sign-up and email verification, password resets and email changes in all three apps, staff invitations, administrator invitations and added operators from the Platform Console, and replies to contact messages. An address counts within its own tenant, or within the Platform Console, and an address with a `+tag` counts as the address without it |
+| **Email** › **Email requests per source**, per hour and per day | The same mail counted by the client address that asked for it, across every address and every tenant, so one client cannot mail a long list of strangers |
+| **Email** › **Mailed replies stored per contact message**, per hour and per day | The replies readers mail back to one contact message that are recorded under it, once the tenant receives replies in the console as [When the reader writes back](../4-console/2-readers/3-contact-messages.md#when-the-reader-writes-back) describes. Each recorded reply is also an event for the tenant's webhook endpoints, so this bounds what one sender who knows a message's reply address can queue there. A reply past the limit is not recorded, and neither the reader nor the tenant's staff is told |
+| **Email** › **Mailed replies stored per tenant**, per hour and per day | The same replies counted across all of one tenant's contact messages together. A reply past this limit is dropped the same way |
+| **API keys and page views** › **API key requests**, per minute and per day | The requests one of a tenant's [API keys](../4-console/10-api-keys-and-webhooks.md#making-a-request) makes to the tenant console's API, counted per key. A key belongs to a system rather than a person, so the limit leaves room for a job reading a catalog page by page, and what it bounds is what one leaked key can cost the database |
+| **API keys and page views** › **Page views recorded**, per minute and per day | The series and episode pages one client address has opened and had counted, signed in or not. Each view counts toward a tenant's rankings, so this bounds how far one client can move them; a view past the limit is not counted, and the page itself opens as usual |
 
 Each invitation counts as one request, including every **Initial admin emails** address on **Create tenant**, which are all counted before the tenant is created: if one is over a limit, no tenant is created and no mail is sent. `publiractl` sends through no form and counts against none of these limits.
 
@@ -119,14 +136,14 @@ The client address is the one `publira server` finds in `Forwarded` or `X-Forwar
 
 ### Sign-in attempts
 
-Two more limits guard signing in itself, with a password, to a tenant's site, its tenant console, or the Platform Console. They follow the rate limits on the **Security** page, and are counted the same way:
+Two more limits guard signing in itself, with a password, to a tenant's site, its tenant console, or the Platform Console. They are the first two rows of **Sign-in and accounts** on the **Rate limits** page, and are counted the same way:
 
-| On the Security page | Flags | What it guards |
+| On the Rate limits page | Flags | What it guards |
 | --- | --- | --- |
-| **Sign-in attempts per address per minute** and **per day** | `--login-attempts-per-account-per-minute` and `--login-attempts-per-account-per-day` | Passwords tried for one address from one client address, or from one browser or app that has signed in to it before. An address counts within its own tenant, where the tenant's site and its tenant console share one count, or within the Platform Console. A sign-in with the right password clears the count where it was made, so it slows someone guessing one account's password, not a person who mistyped |
-| **Failed sign-ins per source per hour** and **per day** | `--login-attempts-per-source-per-hour` and `--login-attempts-per-source-per-day` | Failed sign-ins from one client address, across every address, every tenant, and the Platform Console, so one client cannot try a password against a long list of addresses. A sign-in with the right password does not count against it |
+| **Sign-in attempts per address**, per minute and per day | `--login-attempts-per-account-per-minute` and `--login-attempts-per-account-per-day` | Passwords tried for one address from one client address, or from one browser or app that has signed in to it before. An address counts within its own tenant, where the tenant's site and its tenant console share one count, or within the Platform Console. A sign-in with the right password clears the count where it was made, so it slows someone guessing one account's password, not a person who mistyped |
+| **Failed sign-ins per source**, per hour and per day | `--login-attempts-per-source-per-hour` and `--login-attempts-per-source-per-day` | Failed sign-ins from one client address, across every address, every tenant, and the Platform Console, so one client cannot try a password against a long list of addresses. A sign-in with the right password does not count against it |
 
-![The sign-in attempt limits on Security: sign-in attempts per address per minute and per day, and failed sign-ins per source per hour and per day.](./platform-policies-sign-in-attempts.png)
+![The sign-in attempt limits on Rate limits: sign-in attempts per address, per minute and per day, and failed sign-ins per source, per hour and per day, each counted per email address or per client address.](./platform-policies-sign-in-attempts.png)
 
 An attempt over either limit is refused before the password is checked, and refused the same way whether or not the address has an account, so the refusal tells a guesser nothing about which addresses are registered. The sign-in screen then says "Too many requests in a short time. Please wait a moment and try again." rather than that the email address or password is incorrect, since the password may well have been right. Two-step verification is a separate check after the password, and these limits do not count its codes.
 
@@ -142,15 +159,15 @@ An operator can clear every count of one address at once, with `publiractl opera
 
 Three more limits bound how fast one client address may read a tenant's site without being signed in: calls of the public API that the mobile app makes, calls of its catalog search, and the images of a tenant's domain and image host. The images limit also bounds the images of a tenant's console host, counted apart from those of its site, since an editing screen there loads every page of an episode at once, as a reader opening one does. Each is a count over a window of 10 seconds, with no daily count, and is kept behind the limits the edge in front of the install keeps on the same requests, for an edge that limits nothing. A call a web app makes as itself, on behalf of all of its readers at once, is not counted.
 
-They follow the sign-in attempt limits on the **Security** page, under **Anonymous reads**:
+They are the last group on the **Rate limits** page, **Anonymous reads**:
 
-| On the Security page | Flag |
+| On the Rate limits page | Flag |
 | --- | --- |
-| **Public API calls per client per 10 seconds** | `--anonymous-read-public-api-per-10-seconds` |
-| **Catalog searches per client per 10 seconds** | `--anonymous-read-search-per-10-seconds` |
-| **Images per client per 10 seconds** | `--anonymous-read-images-per-10-seconds` |
+| **Public API calls**, per 10 seconds | `--anonymous-read-public-api-per-10-seconds` |
+| **Catalog searches**, per 10 seconds | `--anonymous-read-search-per-10-seconds` |
+| **Images**, per 10 seconds | `--anonymous-read-images-per-10-seconds` |
 
-![Anonymous reads on Security: public API calls, catalog searches, and images per client per 10 seconds, under the line that explains them.](./platform-policies-anonymous-reads.png)
+![Anonymous reads on Rate limits: public API calls, catalog searches, and images, each per 10 seconds and counted per client address, under the line that explains them.](./platform-policies-anonymous-reads.png)
 
 Each is refused below what the sample edge configurations admit from one client in 10 seconds, so that the edge stays the first to refuse a reader: the page names the least value in its message and saves nothing. When readers share one address, such as a mobile carrier's gateway, raise them along with the edge's allowances, since an edge allowance raised past the server's admits requests the server then refuses. [What publira server limits itself](./12-security/5-rate-limits.md#what-publira-server-limits-itself) gives the built-in values, the least each may be, and what the edge admits.
 
@@ -161,18 +178,6 @@ The limits are counted by `publira server`, in the Valkey or Redis server named 
 Without that variable, each instance counts in its own memory, with nothing in its log to say so. A reader whose requests are spread across three instances then gets three times the limit, and a restart starts every count from zero. The same happens while the instances cannot reach Redis: a server that cannot connect at startup logs an error and counts on its own, and one that loses the connection later logs a warning, counts on its own until the connection comes back, and logs again when it does. If you run more than one instance of `publira server`, set `PUBLIRA_REDIS_URL` on every one.
 
 A saved change reaches every running instance within ten seconds, without a restart.
-
-### The disposable email domain list
-
-**Disposable email domain list URL** (`--disposable-email-domains-url`) is where `publira server` reads a list of domains made for throwaway mail. No list ships with Publira, so until you give a URL there is none.
-
-![Disposable email domain list URL on Security, with the line under it.](./platform-policies-disposable-email-domains.png)
-
-The list is a plain-text file of one domain per line; blank lines and lines starting with `#` are ignored, which is the format of the [disposable-email-domains](https://github.com/disposable-email-domains/disposable-email-domains) project's blocklist. A listed domain also covers its subdomains. Each instance reads the list when it is first needed and again an hour later. If a read fails, or the file has a line that is not a domain, the instance keeps using the last list it read and logs a warning; with no earlier list, it refuses nothing and tries again an hour later. A new URL is read on the next lookup after it is saved.
-
-The list is read only from a host that resolves to a public address, and a redirect is not followed, so name the URL the file is at rather than one that redirects to it. To read a copy kept on your own network, see [A disposable email domain list on your own network](./12-security/index.md#a-disposable-email-domain-list-on-your-own-network).
-
-Saving a list refuses nothing on its own. A tenant that wants disposable addresses refused turns on **Refuse disposable email domains** under **Refused email addresses** in its console's **Settings**, and from then on a reader cannot sign up with, or change their address to, an address on a listed domain, and a first sign-in with Apple or Google cannot create an account with one. When the platform has no list, that switch says it has no effect.
 
 ## Community
 
@@ -191,7 +196,7 @@ Saving a list refuses nothing on its own. A tenant that wants disposable address
 | **Notification settings updates per minute** and **per day** | Times one reader saves their notification settings |
 | **Duplicate comment window (minutes)** | How long a reader is refused when posting the same comment on the same episode again, from 1 minute to one week. The comparison is exact after trimming surrounding spaces |
 
-These are counted in the same place as the security limits, so [Where the counts are kept](#where-the-counts-are-kept) applies to them too.
+These are counted in the same place as the rate limits, so [Where the counts are kept](#where-the-counts-are-kept) applies to them too.
 
 ## Retention
 
@@ -238,7 +243,7 @@ A tenant's administrators change some of these for their own tenant from **Setti
 | --- | --- |
 | **General**: default language and time zone | Nothing here; each tenant has its own language and time zone from the moment it is created, and changes them from **Settings** in its console |
 | **General**: default currency | Choose a currency of its own in **Payment settings**, after which the default no longer reaches it |
-| **Security**: every value | Nothing. The one related choice a tenant makes is whether to refuse disposable email domains, and the list it refuses with is the platform's |
+| **Security** and **Rate limits**: every value | Nothing. The one related choice a tenant makes is whether to refuse disposable email domains, and the list it refuses with is the platform's |
 | **Community**: every value | Make any of them stricter: lower limits, or a longer duplicate comment window. A value looser than the platform's is refused |
 | **Retention**: every period | Set any of them longer or shorter than the platform's default, from 1 to 36500 days, and from 30 days for **Content events** |
 

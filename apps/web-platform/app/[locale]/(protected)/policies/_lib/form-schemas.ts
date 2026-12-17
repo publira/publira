@@ -73,7 +73,7 @@ const limitSchema = (t: Translate, setting: string) =>
 
 const anonymousReadSchema = (t: Translate, setting: string, min: number) =>
   boundedIntFormSchema(
-    t("platform.policy.security.anonymous_read_invalid", { min, setting }),
+    t("platform.policy.rate_limits.anonymous_read_invalid", { min, setting }),
     {
       max: MAX_LIMIT,
       maxMessage: t("platform.policy.limit_too_large", { setting }),
@@ -102,7 +102,54 @@ const refineWindowPairs =
     }
   };
 
-export const securityPolicyFormFields = {
+export const securitySettingsFormFields = {
+  disposableEmailDomainsUrl: {
+    kind: "value",
+    name: "disposable_email_domains_url",
+  },
+  mfaRequiredForPlatformOperator: {
+    kind: "value",
+    name: "mfa_required_for_platform_operator",
+  },
+  mfaRequiredForTenantAdmin: {
+    kind: "value",
+    name: "mfa_required_for_tenant_admin",
+  },
+  revision: { kind: "value", name: "revision" },
+  tenantCoinsAllowed: {
+    kind: "value",
+    name: "tenant_coins_allowed",
+  },
+} as const;
+
+export const securitySettingsFormSchema = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
+  const listUrlInvalid = t(
+    "platform.policy.security.disposable_email_domains_url_invalid"
+  );
+
+  return z.object({
+    disposableEmailDomainsUrl: optionalTrimmedString(
+      MAX_LIST_URL_BYTES,
+      listUrlInvalid
+    )
+      .refine(fitsListUrlBytes, listUrlInvalid)
+      .refine(isListUrl, listUrlInvalid),
+    mfaRequiredForPlatformOperator: z.preprocess(
+      (value) => value === "on",
+      z.boolean()
+    ),
+    mfaRequiredForTenantAdmin: z.preprocess(
+      (value) => value === "on",
+      z.boolean()
+    ),
+    revision: revisionFormSchema(t("platform.policy.revision_invalid")),
+    tenantCoinsAllowed: z.preprocess((value) => value === "on", z.boolean()),
+  });
+};
+
+export const rateLimitsFormFields = {
   anonymousReadImages: {
     kind: "value",
     name: "anonymous_read_images_per_10_seconds",
@@ -154,10 +201,6 @@ export const securityPolicyFormFields = {
   dataExportPerHour: {
     kind: "value",
     name: "data_export_per_hour",
-  },
-  disposableEmailDomainsUrl: {
-    kind: "value",
-    name: "disposable_email_domains_url",
   },
   followPerDay: {
     kind: "value",
@@ -246,14 +289,6 @@ export const securityPolicyFormFields = {
   markAsReadPerMinute: {
     kind: "value",
     name: "mark_as_read_per_minute",
-  },
-  mfaRequiredForPlatformOperator: {
-    kind: "value",
-    name: "mfa_required_for_platform_operator",
-  },
-  mfaRequiredForTenantAdmin: {
-    kind: "value",
-    name: "mfa_required_for_tenant_admin",
   },
   passkeyPerDay: {
     kind: "value",
@@ -344,10 +379,6 @@ export const securityPolicyFormFields = {
     kind: "value",
     name: "subscription_checkout_per_minute",
   },
-  tenantCoinsAllowed: {
-    kind: "value",
-    name: "tenant_coins_allowed",
-  },
   waitFreeTicketUsePerDay: {
     kind: "value",
     name: "wait_free_ticket_use_per_day",
@@ -358,106 +389,113 @@ export const securityPolicyFormFields = {
   },
 } as const;
 
-export const securityPolicyFormSchema = async (locale: Locale) => {
+export const rateLimitsFormSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
-  const password = t("platform.policy.security.password_title");
-  const perAddress = t("platform.policy.security.mail_per_address_legend");
-  const perSource = t("platform.policy.security.mail_per_source_legend");
-  const storePurchase = t("platform.policy.security.store_purchase_title");
+  const password = t("platform.policy.rate_limits.limit.password_verification");
+
+  const perAddress = t(
+    "platform.policy.rate_limits.limit.mail_requests_per_address"
+  );
+
+  const perSource = t(
+    "platform.policy.rate_limits.limit.mail_requests_per_source"
+  );
+
+  const storePurchase = t(
+    "platform.policy.rate_limits.limit.store_purchase_confirmation"
+  );
 
   const waitFreeTicketUse = t(
-    "platform.policy.security.wait_free_ticket_use_title"
+    "platform.policy.rate_limits.limit.wait_free_ticket_use"
   );
 
   const loginPerAccount = t(
-    "platform.policy.security.login_attempts_per_account_title"
+    "platform.policy.rate_limits.limit.login_attempts_per_account"
   );
 
   const loginPerSource = t(
-    "platform.policy.security.login_attempts_per_source_title"
+    "platform.policy.rate_limits.limit.login_attempts_per_source"
   );
 
   const legalPageAgreement = t(
-    "platform.policy.security.legal_page_agreement_title"
+    "platform.policy.rate_limits.limit.legal_page_agreement"
   );
 
-  const identityLink = t("platform.policy.security.identity_link_title");
+  const identityLink = t("platform.policy.rate_limits.limit.identity_link");
 
-  const iconChange = t("platform.policy.security.icon_change_title");
+  const iconChange = t("platform.policy.rate_limits.limit.icon_change");
 
-  const passkey = t("platform.policy.security.passkey_title");
+  const passkey = t("platform.policy.rate_limits.limit.passkey");
 
-  const pushDevice = t("platform.policy.security.push_device_title");
+  const pushDevice = t("platform.policy.rate_limits.limit.push_device");
 
-  const follow = t("platform.policy.security.follow_title");
+  const follow = t("platform.policy.rate_limits.limit.follow");
 
-  const profileUpdate = t("platform.policy.security.profile_update_title");
+  const profileUpdate = t("platform.policy.rate_limits.limit.profile_update");
 
-  const markAsRead = t("platform.policy.security.mark_as_read_title");
+  const markAsRead = t("platform.policy.rate_limits.limit.mark_as_read");
 
-  const readingProgress = t("platform.policy.security.reading_progress_title");
+  const readingProgress = t(
+    "platform.policy.rate_limits.limit.reading_progress"
+  );
 
   const commentWithdrawal = t(
-    "platform.policy.security.comment_withdrawal_title"
+    "platform.policy.rate_limits.limit.comment_withdrawal"
   );
 
   const seriesRemainderCheckout = t(
-    "platform.policy.security.series_remainder_checkout_title"
+    "platform.policy.rate_limits.limit.series_remainder_checkout"
   );
 
   const subscriptionCheckout = t(
-    "platform.policy.security.subscription_checkout_title"
+    "platform.policy.rate_limits.limit.subscription_checkout"
   );
 
-  const coinPayment = t("platform.policy.security.coin_payment_title");
+  const coinPayment = t("platform.policy.rate_limits.limit.coin_payment");
 
   const purchaseCheckout = t(
-    "platform.policy.security.purchase_checkout_title"
+    "platform.policy.rate_limits.limit.purchase_checkout"
   );
 
   const promotionCodeAttempt = t(
-    "platform.policy.security.promotion_code_attempt_title"
+    "platform.policy.rate_limits.limit.promotion_code_attempt"
   );
 
-  const dataExport = t("platform.policy.security.data_export_title");
+  const dataExport = t("platform.policy.rate_limits.limit.data_export");
 
   const contentViewPerClient = t(
-    "platform.policy.security.content_view_per_client_title"
+    "platform.policy.rate_limits.limit.content_view_per_client"
   );
 
   const paymentWebhookPerClient = t(
-    "platform.policy.security.payment_webhook_per_client_title"
+    "platform.policy.rate_limits.limit.payment_webhook_per_client"
   );
 
   const inboundEmailRepliesPerMessage = t(
-    "platform.policy.security.inbound_email_replies_per_message_title"
+    "platform.policy.rate_limits.limit.inbound_email_replies_per_message"
   );
 
   const inboundEmailRepliesPerTenant = t(
-    "platform.policy.security.inbound_email_replies_per_tenant_title"
+    "platform.policy.rate_limits.limit.inbound_email_replies_per_tenant"
   );
 
-  const apiKeyRequest = t("platform.policy.security.api_key_request_title");
-
-  const listUrlInvalid = t(
-    "platform.policy.security.disposable_email_domains_url_invalid"
-  );
+  const apiKeyRequest = t("platform.policy.rate_limits.limit.api_key_request");
 
   return z
     .object({
       anonymousReadImages: anonymousReadSchema(
         t,
-        t("platform.policy.security.anonymous_read_images_title"),
+        t("platform.policy.rate_limits.limit.anonymous_read_images"),
         MIN_ANONYMOUS_READS.images
       ),
       anonymousReadPublicApi: anonymousReadSchema(
         t,
-        t("platform.policy.security.anonymous_read_public_api_title"),
+        t("platform.policy.rate_limits.limit.anonymous_read_public_api"),
         MIN_ANONYMOUS_READS.publicApi
       ),
       anonymousReadSearch: anonymousReadSchema(
         t,
-        t("platform.policy.security.anonymous_read_search_title"),
+        t("platform.policy.rate_limits.limit.anonymous_read_search"),
         MIN_ANONYMOUS_READS.search
       ),
       apiKeyRequestPerDay: limitSchema(t, apiKeyRequest),
@@ -470,12 +508,6 @@ export const securityPolicyFormSchema = async (locale: Locale) => {
       contentViewPerClientPerMinute: limitSchema(t, contentViewPerClient),
       dataExportPerDay: limitSchema(t, dataExport),
       dataExportPerHour: limitSchema(t, dataExport),
-      disposableEmailDomainsUrl: optionalTrimmedString(
-        MAX_LIST_URL_BYTES,
-        listUrlInvalid
-      )
-        .refine(fitsListUrlBytes, listUrlInvalid)
-        .refine(isListUrl, listUrlInvalid),
       followPerDay: limitSchema(t, follow),
       followPerMinute: limitSchema(t, follow),
       iconChangePerDay: limitSchema(t, iconChange),
@@ -510,14 +542,6 @@ export const securityPolicyFormSchema = async (locale: Locale) => {
       mailPerSourcePerHour: limitSchema(t, perSource),
       markAsReadPerDay: limitSchema(t, markAsRead),
       markAsReadPerMinute: limitSchema(t, markAsRead),
-      mfaRequiredForPlatformOperator: z.preprocess(
-        (value) => value === "on",
-        z.boolean()
-      ),
-      mfaRequiredForTenantAdmin: z.preprocess(
-        (value) => value === "on",
-        z.boolean()
-      ),
       passkeyPerDay: limitSchema(t, passkey),
       passkeyPerMinute: limitSchema(t, passkey),
       passwordVerificationPerDay: limitSchema(t, password),
@@ -541,7 +565,6 @@ export const securityPolicyFormSchema = async (locale: Locale) => {
       storePurchaseConfirmationPerMinute: limitSchema(t, storePurchase),
       subscriptionCheckoutPerDay: limitSchema(t, subscriptionCheckout),
       subscriptionCheckoutPerMinute: limitSchema(t, subscriptionCheckout),
-      tenantCoinsAllowed: z.preprocess((value) => value === "on", z.boolean()),
       waitFreeTicketUsePerDay: limitSchema(t, waitFreeTicketUse),
       waitFreeTicketUsePerMinute: limitSchema(t, waitFreeTicketUse),
     })

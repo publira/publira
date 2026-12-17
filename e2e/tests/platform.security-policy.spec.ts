@@ -12,13 +12,15 @@ import {
 import { SEED_PLATFORM_SUPER_ADMIN } from "../src/scenarios/platform-tenants";
 
 /**
- * Saves of the Platform Console's **Security** page. The page saves the whole
- * policy row against the revision it was rendered at, so its suites run one
- * after another here rather than beside one another, where each would refuse
- * the other's save as stale.
+ * Saves of the Platform Console's **Security** and **Rate limits** pages. Each
+ * saves its part of one policy row against the revision it was rendered at,
+ * so their suites run one after another here rather than beside one another,
+ * where each would refuse the other's save as stale.
  */
 
 const SECURITY_POLICY_PATH = "/policies/security";
+
+const RATE_LIMITS_PATH = "/policies/rate-limits";
 
 const ALLOW_TENANT_COINS = "Allow tenants to issue coins";
 
@@ -47,10 +49,17 @@ const policySavesByOperator = (): number =>
     `)
   );
 
-const PUBLIC_API_READS = "Public API calls per client per 10 seconds";
+/**
+ * One count of a limit on **Rate limits**: the row is named by the limit, and
+ * the count's own label by its window alone.
+ */
+const limitField = (page: Page, title: string, window: string) =>
+  page
+    .getByRole("group", { exact: true, name: title })
+    .getByRole("spinbutton", { name: `Per ${window}` });
 
 const publicApiReadsField = (page: Page) =>
-  page.getByRole("spinbutton", { name: PUBLIC_API_READS });
+  limitField(page, "Public API calls", "10 seconds");
 
 /** The limit `publira server` charges a client's public API calls against. */
 const storedPublicApiReads = (): string =>
@@ -59,116 +68,115 @@ const storedPublicApiReads = (): string =>
   );
 
 /**
- * Each limit's two labels with the columns they save to, in the order the
- * page shows them. The values raise every built-in one, so that a save moves
- * every column.
+ * Each limit's title with the columns its two counts save to. The values
+ * raise every built-in one, so that a save moves every column.
  */
 const SAVED_LIMITS = [
   {
     column: "legal_page_agreement_limit",
-    label: "Terms agreements per reader",
+    label: "Terms agreements",
     shorter: 11,
     window: "minute",
   },
   {
     column: "identity_link_limit",
-    label: "Account link requests per reader",
+    label: "Account link requests",
     shorter: 6,
     window: "minute",
   },
   {
     column: "icon_change_limit",
-    label: "Icon changes per reader",
+    label: "Icon changes",
     shorter: 7,
     window: "minute",
   },
   {
     column: "passkey_limit",
-    label: "Passkey actions per reader",
+    label: "Passkey actions",
     shorter: 12,
     window: "minute",
   },
   {
     column: "push_device_limit",
-    label: "Push notification registrations and removals per reader",
+    label: "Push notification registrations and removals",
     shorter: 9,
     window: "minute",
   },
   {
     column: "follow_limit",
-    label: "Follows and unfollows per reader",
+    label: "Follows and unfollows",
     shorter: 31,
     window: "minute",
   },
   {
     column: "profile_update_limit",
-    label: "Profile changes per reader",
+    label: "Profile changes",
     shorter: 11,
     window: "minute",
   },
   {
     column: "mark_as_read_limit",
-    label: "Marks as read per reader",
+    label: "Marks as read",
     shorter: 61,
     window: "minute",
   },
   {
     column: "reading_progress_limit",
-    label: "Reading progress saves per reader",
+    label: "Reading progress saves",
     shorter: 61,
     window: "minute",
   },
   {
     column: "comment_withdrawal_limit",
-    label: "Comment withdrawals per reader",
+    label: "Comment withdrawals",
     shorter: 11,
     window: "minute",
   },
   {
     column: "series_remainder_checkout_limit",
-    label: "Checkouts of the rest of a series per reader",
+    label: "Checkouts of the rest of a series",
     shorter: 13,
     window: "minute",
   },
   {
     column: "subscription_checkout_limit",
-    label: "Subscriptions started per reader",
+    label: "Subscriptions started",
     shorter: 14,
     window: "minute",
   },
   {
     column: "coin_payment_limit",
-    label: "Coin payments per reader",
+    label: "Coin payments",
     shorter: 21,
     window: "minute",
   },
   {
     column: "purchase_checkout_limit",
-    label: "Purchases started per reader",
+    label: "Purchases started",
     shorter: 15,
     window: "minute",
   },
   {
     column: "promotion_code_attempt_limit",
-    label: "Promotion code lookups per reader",
+    label: "Promotion code lookups",
     shorter: 8,
     window: "minute",
   },
   {
     column: "data_export_limit",
-    label: "Data download requests per reader",
+    label: "Data download requests",
     shorter: 2,
     window: "hour",
   },
   {
     column: "content_view_limit_per_client",
-    label: "Page views recorded per client",
+    label: "Page views recorded",
     shorter: 45,
     window: "minute",
   },
   {
     column: "payment_webhook_limit_per_client",
-    label: "Unsigned payment notifications per client",
+    label: "Unsigned payment notifications",
     shorter: 90,
     window: "minute",
   },
@@ -186,7 +194,7 @@ const SAVED_LIMITS = [
   },
   {
     column: "api_key_request_limit",
-    label: "API key requests per key",
+    label: "API key requests",
     shorter: 1001,
     window: "minute",
   },
@@ -197,9 +205,6 @@ const LIMIT_COLUMNS = SAVED_LIMITS.flatMap(({ column, window }) => [
   `${column}_per_day`,
 ]);
 
-const limitField = (page: Page, label: string, window: string) =>
-  page.getByRole("spinbutton", { name: `${label} per ${window}` });
-
 /** The stored values, in the order of `LIMIT_COLUMNS`. */
 const storedLimits = (): string[] =>
   querySql(
@@ -209,6 +214,16 @@ const storedLimits = (): string[] =>
 const saveSecurityPolicy = async (page: Page): Promise<void> => {
   await page.getByRole("button", { name: "Save security policy" }).click();
 };
+
+const saveRateLimits = async (page: Page): Promise<void> => {
+  await page.getByRole("button", { name: "Save rate limits" }).click();
+};
+
+/** What the **Security** page saves, which a save of the limits keeps. */
+const storedSecuritySettings = (): string =>
+  querySql(
+    "SELECT concat_ws(',', disposable_email_domains_url, mfa_required_for_platform_operator, mfa_required_for_tenant_admin, tenant_coins_allowed) FROM platform_policy_config WHERE singleton;"
+  );
 
 test.describe.configure({ mode: "serial" });
 
@@ -252,6 +267,7 @@ test.describe("tenant coin allowance on Security", () => {
     );
     await expect(allowanceCheckbox(page)).not.toBeChecked();
     const savesBefore = policySavesByOperator();
+    const limits = storedLimits();
 
     await allowanceCheckbox(page).setChecked(true);
     await saveSecurityPolicy(page);
@@ -270,6 +286,8 @@ test.describe("tenant coin allowance on Security", () => {
     await expect(allowanceCheckbox(page)).not.toBeChecked();
     expect(storedAllowance()).toBe("false");
     expect(policySavesByOperator()).toBe(savesBefore + 2);
+    // The page saves its switches alone; the limits stay as they were stored.
+    expect(storedLimits()).toEqual(limits);
   });
 
   test("an Auditor sees the allowance and has the save refused", async ({
@@ -292,20 +310,20 @@ test.describe("tenant coin allowance on Security", () => {
   });
 });
 
-test.describe("anonymous read limits on Security", () => {
+test.describe("anonymous read limits on Rate limits", () => {
   test("an operator raises a read limit, and the server stores what was saved", async ({
     page,
   }) => {
     await signInAsPlatformOperator(
       page,
       SEED_PLATFORM_SUPER_ADMIN,
-      SECURITY_POLICY_PATH
+      RATE_LIMITS_PATH
     );
     await expect(publicApiReadsField(page)).toHaveValue(storedPublicApiReads());
 
     await fillField(publicApiReadsField(page), "700");
-    await saveSecurityPolicy(page);
-    await expect(formMessage(page)).toContainText("Security policy saved.");
+    await saveRateLimits(page);
+    await expect(formMessage(page)).toContainText("Rate limits saved.");
 
     await page.reload();
     await expect(publicApiReadsField(page)).toHaveValue("700");
@@ -320,12 +338,12 @@ test.describe("anonymous read limits on Security", () => {
     await signInAsPlatformOperator(
       page,
       SEED_PLATFORM_SUPER_ADMIN,
-      SECURITY_POLICY_PATH
+      RATE_LIMITS_PATH
     );
     const stored = storedPublicApiReads();
 
     await fillField(publicApiReadsField(page), "319");
-    await saveSecurityPolicy(page);
+    await saveRateLimits(page);
 
     expect(
       await publicApiReadsField(page).evaluate(
@@ -336,17 +354,18 @@ test.describe("anonymous read limits on Security", () => {
   });
 });
 
-test.describe("reader, inbound email, and API key limits on Security", () => {
+test.describe("reader, inbound email, and API key limits on Rate limits", () => {
   test("an operator sees what is stored and saves all of them", async ({
     page,
   }) => {
     await signInAsPlatformOperator(
       page,
       SEED_PLATFORM_SUPER_ADMIN,
-      SECURITY_POLICY_PATH
+      RATE_LIMITS_PATH
     );
 
     const stored = storedLimits();
+    const securitySettings = storedSecuritySettings();
 
     await Promise.all(
       SAVED_LIMITS.flatMap(({ label, window }, index) => [
@@ -366,8 +385,8 @@ test.describe("reader, inbound email, and API key limits on Security", () => {
       await fillField(limitField(page, label, "day"), String(shorter * 100));
     }
 
-    await saveSecurityPolicy(page);
-    await expect(formMessage(page)).toContainText("Security policy saved.");
+    await saveRateLimits(page);
+    await expect(formMessage(page)).toContainText("Rate limits saved.");
 
     expect(storedLimits()).toEqual(
       SAVED_LIMITS.flatMap(({ shorter }) => [
@@ -375,6 +394,9 @@ test.describe("reader, inbound email, and API key limits on Security", () => {
         String(shorter * 100),
       ])
     );
+    // The page saves the limits alone; the Security page's switches and list
+    // stay as they were stored.
+    expect(storedSecuritySettings()).toBe(securitySettings);
 
     await page.reload();
 
@@ -388,14 +410,14 @@ test.describe("reader, inbound email, and API key limits on Security", () => {
     await signInAsPlatformOperator(
       page,
       SEED_PLATFORM_SUPER_ADMIN,
-      SECURITY_POLICY_PATH
+      RATE_LIMITS_PATH
     );
     const stored = storedLimits();
     const label = "Mailed replies stored per contact message";
 
     await fillField(limitField(page, label, "hour"), "10");
     await fillField(limitField(page, label, "day"), "9");
-    await saveSecurityPolicy(page);
+    await saveRateLimits(page);
 
     await expect(limitField(page, label, "day")).toHaveAccessibleDescription(
       `The daily limit for ${label} must be at least its per-hour limit.`
@@ -405,5 +427,79 @@ test.describe("reader, inbound email, and API key limits on Security", () => {
       "true"
     );
     expect(storedLimits()).toEqual(stored);
+  });
+});
+
+test.describe("finding a limit on Rate limits", () => {
+  test("a group's link scrolls its limits into view", async ({ page }) => {
+    await signInAsPlatformOperator(
+      page,
+      SEED_PLATFORM_SUPER_ADMIN,
+      RATE_LIMITS_PATH
+    );
+
+    await page
+      .getByRole("navigation", { name: "Groups of rate limits" })
+      .getByRole("link", { name: "Email" })
+      .click();
+
+    await expect(page).toHaveURL(/#email$/u);
+    await expect(
+      limitField(page, "Mailed replies stored per tenant", "day")
+    ).toBeInViewport();
+  });
+});
+
+test.describe("Rate limits on a phone", () => {
+  test.use({ viewport: { height: 844, width: 390 } });
+
+  test("limits from two groups are changed and saved without scrolling sideways", async ({
+    page,
+  }) => {
+    await signInAsPlatformOperator(
+      page,
+      SEED_PLATFORM_SUPER_ADMIN,
+      RATE_LIMITS_PATH
+    );
+    const stored = storedLimits();
+    const follows = limitField(page, "Follows and unfollows", "minute");
+    const apiKeys = limitField(page, "API key requests", "day");
+
+    // The save button stays at the foot of the window from the top down.
+    await expect(
+      page.getByRole("button", { name: "Save rate limits" })
+    ).toBeInViewport();
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth
+      )
+    ).toBe(true);
+
+    await fillField(follows, "32");
+    await fillField(apiKeys, "100200");
+    await expect(
+      page.getByRole("button", { name: "Save rate limits" })
+    ).toBeInViewport();
+    await saveRateLimits(page);
+    await expect(formMessage(page)).toContainText("Rate limits saved.");
+    await expect(formMessage(page)).toBeInViewport();
+
+    await page.reload();
+    await expect(follows).toHaveValue("32");
+    await expect(apiKeys).toHaveValue("100200");
+
+    const followIndex = LIMIT_COLUMNS.indexOf("follow_limit_per_minute");
+    const apiKeyIndex = LIMIT_COLUMNS.indexOf("api_key_request_limit_per_day");
+    expect(storedLimits()).toEqual(
+      stored.map((value, index) => {
+        if (index === followIndex) {
+          return "32";
+        }
+
+        return index === apiKeyIndex ? "100200" : value;
+      })
+    );
   });
 });
