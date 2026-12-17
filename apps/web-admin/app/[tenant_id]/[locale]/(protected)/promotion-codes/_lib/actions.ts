@@ -14,12 +14,13 @@ import { verifyAdminSession, withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import { listAllEpisodesForTenant } from "#lib/episode";
 import {
+  boundedIntFormSchema,
   isFormText,
+  nonNegativeIntFormSchema,
   optionalRecordId,
   requiredRecordId,
   requiredTrimmedString,
 } from "#lib/form-schemas";
-import { MAX_INT32 } from "#lib/int32";
 import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
 import { parseTenantPrice, rawPriceFormSchema } from "#lib/price-action";
@@ -44,30 +45,6 @@ import { promotionCodeListQuery } from "./search-params";
 /** A code the API takes: 1 to 32 ASCII letters and digits. */
 const CODE_RE = /^[A-Za-z0-9]{1,32}$/u;
 
-const INTEGER_RE = /^\d+$/u;
-
-/**
- * A limit as the form posts it: blank is no limit, sent as `0`, and anything
- * else a whole number of at least one.
- */
-const limitFormSchema = (message: string): z.ZodType<number, unknown> =>
-  z.preprocess(
-    (value) => {
-      const raw = isFormText(value) ? value.trim() : "";
-
-      if (raw === "") {
-        return 0;
-      }
-
-      return INTEGER_RE.test(raw) ? Number(raw) : undefined;
-    },
-    z
-      .number({ error: message })
-      .int(message)
-      .max(MAX_INT32, message)
-      .refine((value) => value === 0 || value >= 1, message)
-  );
-
 /** An instant the form posted, or a blank for no bound. */
 const instantFormSchema = z.preprocess(
   (value) => (isFormText(value) ? value : ""),
@@ -77,13 +54,14 @@ const instantFormSchema = z.preprocess(
 const tenantIdSchema = (t: AdminMessageAccessor) =>
   requiredTrimmedString(t("admin.promotion_codes.validation.tenant_missing"));
 
+/** A blank limit is no limit, which the API takes as `0`. */
 const limitsSchema = (t: AdminMessageAccessor) =>
   z.object({
     endsAt: instantFormSchema,
-    maxRedemptions: limitFormSchema(
+    maxRedemptions: nonNegativeIntFormSchema(
       t("admin.promotion_codes.validation.limit_invalid")
     ),
-    maxRedemptionsPerReader: limitFormSchema(
+    maxRedemptionsPerReader: nonNegativeIntFormSchema(
       t("admin.promotion_codes.validation.limit_invalid")
     ),
     startsAt: instantFormSchema,
@@ -232,11 +210,13 @@ const toDiscountValue = async (
   | { fieldErrors: ActionForm.FieldErrors; message: string; ok: false }
 > => {
   if (input.discountKind === "percent") {
-    const raw = input.discountValue.trim();
-    const value = INTEGER_RE.test(raw) ? Number(raw) : Number.NaN;
+    const percent = boundedIntFormSchema(
+      t("admin.promotion_codes.validation.percent_invalid"),
+      { max: 100, min: 1 }
+    ).safeParse(input.discountValue);
 
-    return Number.isInteger(value) && value >= 1 && value <= 100
-      ? { currency: "", ok: true, value }
+    return percent.success
+      ? { currency: "", ok: true, value: percent.data }
       : invalidDiscount(t("admin.promotion_codes.validation.percent_invalid"));
   }
 
