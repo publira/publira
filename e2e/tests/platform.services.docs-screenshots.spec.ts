@@ -119,6 +119,29 @@ test.describe("web-platform object storage documentation screenshots", () => {
         });
       });
 
+      test("a Cloud Storage bucket", async ({ consoleSessions, page }) => {
+        await openScreen(page, consoleSessions, locale, "/services/storage");
+
+        await page.getByRole("radio", { name: "Google Cloud Storage" }).check();
+        await page
+          .getByRole("radio", {
+            name: t("platform.storage.credentials.service_account_key"),
+          })
+          .check();
+
+        await expectDocsScreenshot(page, {
+          locale,
+          element: [
+            page.getByRole("group", {
+              name: t("platform.storage.form.backend_legend"),
+            }),
+            credentials(page),
+          ],
+          page: "operations/object-storage",
+          subject: "cloud-storage",
+        });
+      });
+
       test("a connection test that fails", async ({
         consoleSessions,
         page,

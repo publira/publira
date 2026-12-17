@@ -25,13 +25,17 @@ import type { PlatformMessageKey } from "./locale";
 import { getMessagesFor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
 import { stepUpCallOptions } from "./step-up";
-import type { PlatformStorageSettings } from "./storage-settings-shared";
+import type {
+  PlatformStorageSettings,
+  StorageBackend,
+} from "./storage-settings-shared";
 
 export type { PlatformStorageSettings } from "./storage-settings-shared";
 
 /** What a save and a test both state: the values the form holds. */
 export interface PlatformStorageInput {
   accessKeyId: string;
+  backend: StorageBackend;
   bucket: string;
   endpoint: string;
   forcePathStyle: boolean;
@@ -39,6 +43,8 @@ export interface PlatformStorageInput {
   region: string;
   secretAccessKey: string;
   secretAccessKeyUpdateMode: number;
+  serviceAccountKey: string;
+  serviceAccountKeyUpdateMode: number;
 }
 
 export type GetPlatformStorageSettingsResult =
@@ -67,54 +73,91 @@ export const platformStorageSettingsCacheTag = "platform:storage-settings";
 type RawPlatformStorageSettings = Pick<
   RawPlatformStorageSettingsMessage,
   | "accessKeyId"
+  | "backend"
   | "bucket"
   | "endpoint"
   | "forcePathStyle"
   | "hasSecretAccessKey"
+  | "hasServiceAccountKey"
   | "publicBaseUrl"
   | "region"
   | "revision"
 >;
 
+/**
+ * The generated enum numbers `PlatformStorageBackend`. Zero is what a server
+ * answers with no configuration saved, and what a client that predates the
+ * choice sends; both read as S3.
+ */
+const backendNumbers = {
+  gcs: 2,
+  s3: 1,
+} as const satisfies Record<StorageBackend, number>;
+
+const toBackend = (value: number | undefined): StorageBackend =>
+  value === backendNumbers.gcs ? "gcs" : "s3";
+
 export const toPlatformStorageSettings = (
   settings?: RawPlatformStorageSettings
 ): PlatformStorageSettings => ({
   accessKeyId: settings?.accessKeyId ?? "",
+  backend: toBackend(settings?.backend),
   bucket: settings?.bucket ?? "",
   endpoint: settings?.endpoint ?? "",
   forcePathStyle: settings?.forcePathStyle ?? false,
   hasSecretAccessKey: settings?.hasSecretAccessKey ?? false,
+  hasServiceAccountKey: settings?.hasServiceAccountKey ?? false,
   publicBaseUrl: settings?.publicBaseUrl ?? "",
   region: settings?.region ?? "",
   revision: settings?.revision ?? 0n,
+});
+
+const toRequest = (input: PlatformStorageInput) => ({
+  ...input,
+  backend: backendNumbers[input.backend],
 });
 
 /**
  * The message for a `STORAGE_TEST_*` reason, which the connection test answers
  * with and the audit log records. Anything else is not a reason this console
  * knows, and answers `undefined`.
+ *
+ * A test names the backend it ran against, so the reasons that tell the
+ * operator what to check name what that backend has: an access key, a region,
+ * and an endpoint on S3, a service account on Cloud Storage. The audit log
+ * records no backend, and reads the S3 copy.
  */
 export const storageTestFailureMessage = async (
   reason: string,
-  locale: Locale
+  locale: Locale,
+  backend: StorageBackend = "s3"
 ): Promise<string | undefined> => {
   const t = await getMessagesFor(locale);
+  const gcs = backend === "gcs";
 
   switch (reason) {
     case "STORAGE_TEST_BUCKET_NOT_FOUND": {
-      return t("platform.storage.test.reasons.bucket_not_found");
+      return gcs
+        ? t("platform.storage.test.reasons.bucket_not_found_gcs")
+        : t("platform.storage.test.reasons.bucket_not_found");
     }
 
     case "STORAGE_TEST_CONNECTION": {
-      return t("platform.storage.test.reasons.connection");
+      return gcs
+        ? t("platform.storage.test.reasons.connection_gcs")
+        : t("platform.storage.test.reasons.connection");
     }
 
     case "STORAGE_TEST_CREDENTIALS": {
-      return t("platform.storage.test.reasons.credentials");
+      return gcs
+        ? t("platform.storage.test.reasons.credentials_gcs")
+        : t("platform.storage.test.reasons.credentials");
     }
 
     case "STORAGE_TEST_OBJECT_ALTERED": {
-      return t("platform.storage.test.reasons.object_altered");
+      return gcs
+        ? t("platform.storage.test.reasons.object_altered_gcs")
+        : t("platform.storage.test.reasons.object_altered");
     }
 
     case "STORAGE_TEST_OBJECT_MISSING": {
@@ -122,11 +165,15 @@ export const storageTestFailureMessage = async (
     }
 
     case "STORAGE_TEST_PERMISSION": {
-      return t("platform.storage.test.reasons.permission");
+      return gcs
+        ? t("platform.storage.test.reasons.permission_gcs")
+        : t("platform.storage.test.reasons.permission");
     }
 
     case "STORAGE_TEST_TIMEOUT": {
-      return t("platform.storage.test.reasons.timeout");
+      return gcs
+        ? t("platform.storage.test.reasons.timeout_gcs")
+        : t("platform.storage.test.reasons.timeout");
     }
 
     case "STORAGE_TEST_UNKNOWN": {
@@ -147,6 +194,7 @@ const storageOperations = [1, 2, 3, 4] as const;
 
 const toCheckResults = async (
   checks: Pick<PlatformStorageCheck, "operation" | "reason" | "succeeded">[],
+  backend: StorageBackend,
   locale: Locale
 ): Promise<PlatformStorageCheckResult[]> => {
   const t = await getMessagesFor(locale);
@@ -198,7 +246,7 @@ const toCheckResults = async (
       return {
         label,
         detail:
-          (await storageTestFailureMessage(check.reason, locale)) ??
+          (await storageTestFailureMessage(check.reason, locale, backend)) ??
           t("platform.storage.test.reasons.unknown"),
         status: "failed" as const,
       };
@@ -266,7 +314,8 @@ const getPlatformStorageSettingsForLocale = async (
 
 /**
  * The storage settings, for their screen and the setup checklist. The secret
- * access key never leaves the API: the answer says only whether one is set.
+ * access key and the service account key never leave the API: the answer says
+ * only whether one is set.
  *
  * Read with the service credential: the settings are the same for every
  * operator, so one entry serves all of them.
@@ -299,7 +348,7 @@ export const updatePlatformStorageSettings = async (
   try {
     const response =
       await apiClient.storageSettings.updatePlatformStorageSettings(
-        { ...input, expectedRevision },
+        { ...toRequest(input), expectedRevision },
         await stepUpCallOptions(sessionId)
       );
 
@@ -324,12 +373,12 @@ export const testPlatformStorageConnection = async (
   try {
     const response =
       await apiClient.storageSettings.testPlatformStorageConnection(
-        input,
+        toRequest(input),
         buildSessionHeaders(sessionId)
       );
 
     return {
-      checks: await toCheckResults(response.checks, locale),
+      checks: await toCheckResults(response.checks, input.backend, locale),
       ok: true,
       succeeded:
         response.checks.length === storageOperations.length &&

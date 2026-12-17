@@ -9238,7 +9238,7 @@
       "heading": "圖片儲存",
       "page_description": "管理上傳圖片的儲存位置。",
       "title": "物件儲存",
-      "description": "所有租戶上傳的圖片都儲存在這一個相容S3的儲存貯體中。儲存的變更無須重新啟動，會在一分鐘內套用到所有伺服器。",
+      "description": "所有租戶上傳的圖片都儲存在這一個儲存貯體中，它位於相容S3的儲存空間或Google Cloud Storage上。儲存的變更無須重新啟動，會在一分鐘內套用到所有伺服器。",
       "unconfigured": "尚未設定物件儲存。在此儲存之前，圖片上傳會失敗，圖片也無法顯示。請輸入服務商提供的儲存貯體，測試連線後再儲存。",
       "load_failed": "無法載入儲存設定。請重新載入頁面後再試一次。",
       "save": "儲存儲存設定",
@@ -9246,10 +9246,15 @@
       "save_failed": "無法儲存儲存設定。請稍後再試。",
       "save_conflict": "其他營運人員已變更儲存設定，因此未儲存。請重新載入頁面後再試一次。",
       "form": {
+        "backend_legend": "儲存服務",
+        "backend_s3": "相容S3的儲存空間",
+        "backend_s3_description": "Amazon S3，或支援其API的儲存空間，例如Cloudflare R2或MinIO。",
+        "backend_gcs_description": "透過Cloud Storage本身的API、使用Google服務帳戶存取的Cloud Storage儲存貯體。",
         "bucket": "儲存貯體",
         "bucket_help": "與服務商畫面上顯示完全相同的儲存貯體名稱。",
         "bucket_required": "請輸入儲存貯體名稱。",
         "bucket_invalid": "儲存貯體名稱須為3到63個小寫英文字母、數字、點與連字號，並以小寫英文字母或數字開頭及結尾。",
+        "bucket_invalid_gcs": "Cloud Storage儲存貯體名稱須為3到63個小寫英文字母、數字、連字號、底線與點，並以小寫英文字母或數字開頭及結尾。以點分隔時，每一部分不超過63個字元，整體最多可達222個字元。",
         "region": "區域",
         "region_help": "儲存貯體所在的區域，例如ap-northeast-1。若服務商不使用區域，請輸入其建議的值；通常us-east-1即可運作。",
         "region_required": "請輸入區域。",
@@ -9265,7 +9270,11 @@
         "force_path_style": "使用路徑樣式存取",
         "force_path_style_help": "服務商要求時請開啟。大多數自行架設的儲存空間需要開啟，Amazon S3則不需要。",
         "access_key_id_required": "請輸入存取金鑰ID。",
-        "secret_access_key_required": "請輸入秘密存取金鑰。"
+        "secret_access_key_required": "請輸入秘密存取金鑰。",
+        "service_account_key_required": "請選擇服務帳戶的JSON金鑰檔案。",
+        "service_account_key_too_large": "檔案太大，不是服務帳戶金鑰。請選擇為該服務帳戶下載的JSON金鑰檔案。",
+        "service_account_key_not_json": "檔案不是JSON。請選擇為該服務帳戶下載的JSON金鑰檔案。",
+        "service_account_key_not_service_account": "檔案不是服務帳戶金鑰。請選擇為該服務帳戶下載的JSON金鑰檔案。"
       },
       "credentials": {
         "legend": "認證資訊",
@@ -9280,7 +9289,16 @@
         "secret_help": "請輸入與此存取金鑰ID對應的秘密。",
         "secret_replace_help": "已儲存的秘密只能與已儲存的存取金鑰ID一起使用，因此替換存取金鑰會同時替換兩者，秘密不能留空。要繼續使用已儲存的存取金鑰，請選擇「保留已儲存的存取金鑰」。",
         "replace": "替換存取金鑰",
-        "keep": "保留已儲存的存取金鑰"
+        "keep": "保留已儲存的存取金鑰",
+        "gcs_ambient": "使用各伺服器本身的Google認證資訊",
+        "gcs_ambient_description": "各伺服器以其執行環境提供的服務帳戶身分存取，例如附加到Cloud Run、GKE或Compute Engine的服務帳戶，或GOOGLE_APPLICATION_CREDENTIALS指向的金鑰檔案。此處不儲存任何金鑰。",
+        "service_account_key": "使用服務帳戶金鑰",
+        "service_account_key_description": "儲存Google Cloud為服務帳戶核發的JSON金鑰檔案。金鑰會加密儲存，且不會再次顯示。",
+        "service_account_key_file": "服務帳戶金鑰",
+        "service_account_key_help": "請選擇為該服務帳戶下載的JSON金鑰檔案。",
+        "service_account_key_stored_help": "儲存其他變更時，已儲存的金鑰會維持不變。",
+        "replace_service_account_key": "替換金鑰",
+        "keep_service_account_key": "保留已儲存的金鑰"
       },
       "test": {
         "title": "連線測試",
@@ -9304,12 +9322,18 @@
         },
         "reasons": {
           "credentials": "驗證失敗：儲存空間拒絕了認證資訊。請檢查存取金鑰ID與秘密存取金鑰。",
+          "credentials_gcs": "驗證失敗：Google拒絕了認證資訊。請檢查服務帳戶金鑰，或各伺服器用於存取的服務帳戶。",
           "permission": "權限不足：認證資訊已被接受，但不允許執行此操作。請授予此金鑰對儲存貯體執行此操作的權限。",
+          "permission_gcs": "權限不足：服務帳戶已被接受，但不允許執行此操作。請授予此服務帳戶儲存貯體上的Storage Object User角色。",
           "bucket_not_found": "設定問題：找不到儲存貯體。請檢查儲存貯體名稱、區域與端點。",
+          "bucket_not_found_gcs": "設定問題：找不到儲存貯體。請檢查儲存貯體名稱。",
           "connection": "連線失敗：無法連線到儲存空間。請檢查端點，以及此伺服器能否連線到它。",
+          "connection_gcs": "連線失敗：無法連線到Cloud Storage。請檢查此伺服器能否連線到storage.googleapis.com。",
           "timeout": "連線逾時：儲存空間未及時回應。請檢查端點，以及此伺服器與儲存空間之間的網路。",
+          "timeout_gcs": "連線逾時：Cloud Storage未及時回應。請檢查此伺服器與storage.googleapis.com之間的網路。",
           "object_missing": "上傳後找不到測試物件。此儲存空間無法依Publira所需的方式儲存或列出物件。",
           "object_altered": "讀回的測試物件與上傳的內容不同。請確認端點指向儲存空間本身，而非代理或網頁。",
+          "object_altered_gcs": "讀回的測試物件與上傳的內容不同。請確認此伺服器與Cloud Storage之間沒有代理等改寫了回應。",
           "unknown": "儲存空間因Publira無法辨識的原因拒絕了操作。請檢查儲存服務商的記錄。"
         },
         "steps": "連線測試步驟"

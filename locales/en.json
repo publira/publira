@@ -9238,7 +9238,7 @@
       "heading": "Image storage",
       "page_description": "Manage where Publira stores uploaded images.",
       "title": "Object storage",
-      "description": "Every tenant's uploaded images are stored in this one S3-compatible bucket. A saved change reaches every server within a minute, without a restart.",
+      "description": "Every tenant's uploaded images are stored in this one bucket, on an S3-compatible store or on Google Cloud Storage. A saved change reaches every server within a minute, without a restart.",
       "unconfigured": "Object storage isn't configured yet. Until it is saved here, image uploads fail and images can't be shown. Enter the bucket your provider gave you, test the connection, and save.",
       "load_failed": "Could not load the storage settings. Reload the screen and try again.",
       "save": "Save storage settings",
@@ -9246,10 +9246,15 @@
       "save_failed": "Could not save the storage settings. Please try again later.",
       "save_conflict": "Another operator changed the storage settings, so nothing was saved. Reload the screen and try again.",
       "form": {
+        "backend_legend": "Storage service",
+        "backend_s3": "S3-compatible storage",
+        "backend_s3_description": "Amazon S3, or any storage that speaks its API, such as Cloudflare R2 or MinIO.",
+        "backend_gcs_description": "A Cloud Storage bucket, reached through Cloud Storage's own API with a Google service account.",
         "bucket": "Bucket",
         "bucket_help": "The name of the bucket, exactly as your provider shows it.",
         "bucket_required": "Enter the bucket name.",
         "bucket_invalid": "A bucket name is 3 to 63 lowercase letters, digits, dots, and hyphens, and starts and ends with a letter or a digit.",
+        "bucket_invalid_gcs": "A Cloud Storage bucket name is 3 to 63 lowercase letters, digits, hyphens, underscores, and dots, or up to 222 when dots split it into parts of at most 63, and starts and ends with a letter or a digit.",
         "region": "Region",
         "region_help": "The region the bucket is in, such as us-east-1. If your provider doesn't use regions, enter the value it recommends; us-east-1 usually works.",
         "region_required": "Enter the region.",
@@ -9265,7 +9270,11 @@
         "force_path_style": "Use path-style addressing",
         "force_path_style_help": "Turn this on when your provider asks for it. Most self-hosted storage does; Amazon S3 does not.",
         "access_key_id_required": "Enter the access key ID.",
-        "secret_access_key_required": "Enter the secret access key."
+        "secret_access_key_required": "Enter the secret access key.",
+        "service_account_key_required": "Choose the service account's JSON key file.",
+        "service_account_key_too_large": "That file is too large to be a service account key. Choose the JSON key file downloaded for the service account.",
+        "service_account_key_not_json": "That file is not JSON. Choose the JSON key file downloaded for the service account.",
+        "service_account_key_not_service_account": "That file is not a service account key. Choose the JSON key file downloaded for the service account."
       },
       "credentials": {
         "legend": "Credentials",
@@ -9280,7 +9289,16 @@
         "secret_help": "Enter the secret that belongs to this access key ID.",
         "secret_replace_help": "The saved secret works only with the saved access key ID, so replacing the access key replaces both, and the secret cannot be left empty. To keep the saved one, choose Keep saved access key.",
         "replace": "Replace access key",
-        "keep": "Keep saved access key"
+        "keep": "Keep saved access key",
+        "gcs_ambient": "Use each server's own Google credential",
+        "gcs_ambient_description": "Each server signs in as the service account its environment provides, such as the one attached to Cloud Run, GKE, or Compute Engine, or the key file GOOGLE_APPLICATION_CREDENTIALS names. No key is saved here.",
+        "service_account_key": "Use a service account key",
+        "service_account_key_description": "Save the JSON key file Google Cloud issued for a service account. The key is stored encrypted and is never shown again.",
+        "service_account_key_file": "Service account key",
+        "service_account_key_help": "Choose the JSON key file downloaded for the service account.",
+        "service_account_key_stored_help": "The saved key is kept when you save other changes.",
+        "replace_service_account_key": "Replace key",
+        "keep_service_account_key": "Keep saved key"
       },
       "test": {
         "title": "Connection test",
@@ -9304,12 +9322,18 @@
         },
         "reasons": {
           "credentials": "Authentication failed: the storage rejected the credentials. Check the access key ID and the secret access key.",
+          "credentials_gcs": "Authentication failed: Google rejected the credential. Check the service account key, or the service account each server signs in as.",
           "permission": "Permission denied: the credentials were accepted but aren't allowed to do this. Allow this operation on the bucket for this key.",
+          "permission_gcs": "Permission denied: the service account was accepted but isn't allowed to do this. Grant it the Storage Object User role on the bucket.",
           "bucket_not_found": "Configuration problem: the bucket wasn't found. Check the bucket name, the region, and the endpoint.",
+          "bucket_not_found_gcs": "Configuration problem: the bucket wasn't found. Check the bucket name.",
           "connection": "Connection failed: the storage couldn't be reached. Check the endpoint, and that this server can connect to it.",
+          "connection_gcs": "Connection failed: Cloud Storage couldn't be reached. Check that this server can connect to storage.googleapis.com.",
           "timeout": "Connection timed out: the storage didn't answer in time. Check the endpoint and the network between this server and the storage.",
+          "timeout_gcs": "Connection timed out: Cloud Storage didn't answer in time. Check the network between this server and storage.googleapis.com.",
           "object_missing": "The test object wasn't found after it was uploaded. This storage doesn't keep or list objects the way Publira needs.",
           "object_altered": "The test object came back different from what was uploaded. Check that the endpoint points at the storage itself rather than at a proxy or a web page.",
+          "object_altered_gcs": "The test object came back different from what was uploaded. Check that nothing between this server and Cloud Storage, such as a proxy, changes what it returns.",
           "unknown": "The storage refused for a reason Publira doesn't recognize. Check the storage provider's logs."
         },
         "steps": "Connection test steps"

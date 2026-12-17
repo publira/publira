@@ -1,3 +1,5 @@
+import { generateKeyPairSync } from "node:crypto";
+
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
@@ -44,8 +46,43 @@ const storedSecretCiphertext = (): string =>
     FROM platform_storage_config;
   `);
 
-const storedColumn = (column: "access_key_id" | "public_base_url"): string =>
+const storedColumn = (
+  column:
+    | "access_key_id"
+    | "backend"
+    | "public_base_url"
+    | "region"
+    | "service_account_key_encrypted"
+): string =>
   querySql(`SELECT COALESCE(${column}, '') FROM platform_storage_config;`);
+
+/** A Cloud Storage bucket name S3 would refuse, for its underscore. */
+const GCS_BUCKET = "publira_e2e_media";
+
+/**
+ * A service account key in the shape Google Cloud downloads, around a private
+ * key made for the run. Saving one asks nothing of Google; only a connection
+ * test would.
+ */
+const serviceAccountKeyFile = () => {
+  const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const pem = privateKey.export({ format: "pem", type: "pkcs8" }).toString();
+
+  return {
+    buffer: Buffer.from(
+      JSON.stringify({
+        client_email: "publira-e2e@publira-e2e.iam.gserviceaccount.com",
+        private_key: pem,
+        project_id: "publira-e2e",
+        token_uri: "https://oauth2.googleapis.com/token",
+        type: "service_account",
+      })
+    ),
+    mimeType: "application/json",
+    name: "publira-e2e.json",
+    pem,
+  };
+};
 
 const openStorageSettings = async (page: Page): Promise<void> => {
   await signInAsSeedPlatformSuperAdmin(page, STORAGE_PATH);
@@ -94,7 +131,7 @@ const checkList = (page: Page) =>
   page.getByRole("list", { name: "Connection test steps" });
 
 /**
- * The Platform Console's storage settings: the single S3-compatible store every
+ * The Platform Console's storage settings: the single object store every
  * upload and every image read goes to.
  *
  * It snapshots the row `task e2e:db` saved and puts it back afterwards, and
@@ -261,5 +298,70 @@ test.describe("web-platform storage settings", () => {
     await save(page);
 
     expect(storedSecretCiphertext()).toBe(ciphertext);
+  });
+
+  test("a Cloud Storage bucket is saved with its key, shown back without it, and switched back to S3", async ({
+    page,
+  }) => {
+    const key = serviceAccountKeyFile();
+
+    await openStorageSettings(page);
+    await page.getByRole("radio", { name: "Google Cloud Storage" }).check();
+    await expect(page.getByRole("textbox", { name: /^Region/u })).toHaveCount(
+      0
+    );
+    await fillField(
+      page.getByRole("textbox", { name: /^Bucket/u }),
+      GCS_BUCKET
+    );
+    await page
+      .getByRole("radio", { name: /^Use a service account key/u })
+      .check();
+    await page.getByLabel(/^Service account key/u).setInputFiles(key);
+    await save(page);
+
+    expect(storedColumn("backend")).toBe("gcs");
+    expect(storedColumn("region")).toBe("");
+    expect(storedColumn("access_key_id")).toBe("");
+    const ciphertext = storedColumn("service_account_key_encrypted");
+    expect(ciphertext).not.toBe("");
+    expect(ciphertext).not.toContain("PRIVATE KEY");
+
+    await page.reload();
+    await expect(
+      page.getByRole("radio", { name: "Google Cloud Storage" })
+    ).toBeChecked();
+    await expect(page.getByRole("textbox", { name: /^Bucket/u })).toHaveValue(
+      GCS_BUCKET
+    );
+    await expect(
+      page.getByRole("radio", { name: /^Use a service account key/u })
+    ).toBeChecked();
+    await expect(page.getByText(SECRET_STORED)).toBeVisible();
+    await expect(page.getByLabel(/^Service account key/u)).toHaveCount(0);
+    expect(await page.content()).not.toContain(key.pem.split("\n")[1]);
+
+    await page.getByRole("radio", { name: /^S3-compatible storage/u }).check();
+    await fillField(page.getByRole("textbox", { name: /^Bucket/u }), BUCKET);
+    await fillField(page.getByRole("textbox", { name: /^Region/u }), REGION);
+    await fillField(
+      page.getByRole("textbox", { name: /^Endpoint/u }),
+      ENDPOINT
+    );
+    await page
+      .getByRole("checkbox", { name: "Use path-style addressing" })
+      .check();
+    await page.getByRole("radio", { name: /^Use an access key/u }).check();
+    await fillField(
+      page.getByRole("textbox", { name: /^Access key ID/u }),
+      ACCESS_KEY_ID
+    );
+    await fillField(page.getByLabel(/^Secret access key/u), SECRET_ACCESS_KEY);
+    await save(page);
+
+    expect(storedColumn("backend")).toBe("s3");
+    expect(storedColumn("service_account_key_encrypted")).toBe("");
+    await testConnection(page);
+    await expect(page.getByText(TEST_SUCCEEDED_MESSAGE)).toBeVisible();
   });
 });

@@ -9238,7 +9238,7 @@
       "heading": "图片存储",
       "page_description": "管理上传图片的存储位置。",
       "title": "对象存储",
-      "description": "所有租户上传的图片都存储在这一个兼容S3的存储桶中。保存的更改无需重启，会在一分钟内生效于所有服务器。",
+      "description": "所有租户上传的图片都存储在这一个存储桶中，它位于兼容S3的存储或Google Cloud Storage上。保存的更改无需重启，会在一分钟内生效于所有服务器。",
       "unconfigured": "尚未配置对象存储。在此保存之前，图片上传会失败，图片也无法显示。请输入服务商提供的存储桶，测试连接后保存。",
       "load_failed": "无法加载存储设置。请重新加载页面后重试。",
       "save": "保存存储设置",
@@ -9246,10 +9246,15 @@
       "save_failed": "无法保存存储设置。请稍后重试。",
       "save_conflict": "其他运营人员已更改存储设置，因此未保存。请重新加载页面后重试。",
       "form": {
+        "backend_legend": "存储服务",
+        "backend_s3": "兼容S3的存储",
+        "backend_s3_description": "Amazon S3，或支持其API的存储，例如Cloudflare R2或MinIO。",
+        "backend_gcs_description": "通过Cloud Storage自身的API、使用Google服务账户访问的Cloud Storage存储桶。",
         "bucket": "存储桶",
         "bucket_help": "与服务商页面上显示的完全一致的存储桶名称。",
         "bucket_required": "请输入存储桶名称。",
         "bucket_invalid": "存储桶名称应为3到63个小写字母、数字、点和连字符，并以小写字母或数字开头和结尾。",
+        "bucket_invalid_gcs": "Cloud Storage存储桶名称应为3到63个小写字母、数字、连字符、下划线和点，并以小写字母或数字开头和结尾。用点分隔时，每一部分不超过63个字符，整体最多可达222个字符。",
         "region": "区域",
         "region_help": "存储桶所在的区域，例如us-east-1。如果服务商不使用区域，请输入其推荐的值；通常us-east-1即可。",
         "region_required": "请输入区域。",
@@ -9265,7 +9270,11 @@
         "force_path_style": "使用路径样式访问",
         "force_path_style_help": "服务商要求时请开启。大多数自托管存储需要开启，Amazon S3则不需要。",
         "access_key_id_required": "请输入访问密钥ID。",
-        "secret_access_key_required": "请输入秘密访问密钥。"
+        "secret_access_key_required": "请输入秘密访问密钥。",
+        "service_account_key_required": "请选择服务账户的JSON密钥文件。",
+        "service_account_key_too_large": "文件太大，不是服务账户密钥。请选择为该服务账户下载的JSON密钥文件。",
+        "service_account_key_not_json": "文件不是JSON。请选择为该服务账户下载的JSON密钥文件。",
+        "service_account_key_not_service_account": "文件不是服务账户密钥。请选择为该服务账户下载的JSON密钥文件。"
       },
       "credentials": {
         "legend": "凭证",
@@ -9280,7 +9289,16 @@
         "secret_help": "请输入与此访问密钥ID对应的秘密。",
         "secret_replace_help": "已保存的秘密只能与已保存的访问密钥ID一起使用，因此替换访问密钥会同时替换两者，秘密不能留空。要继续使用已保存的访问密钥，请选择“保留已保存的访问密钥”。",
         "replace": "替换访问密钥",
-        "keep": "保留已保存的访问密钥"
+        "keep": "保留已保存的访问密钥",
+        "gcs_ambient": "使用各服务器自身的Google凭证",
+        "gcs_ambient_description": "各服务器以其运行环境提供的服务账户身份访问，例如附加到Cloud Run、GKE或Compute Engine的服务账户，或GOOGLE_APPLICATION_CREDENTIALS指向的密钥文件。此处不保存任何密钥。",
+        "service_account_key": "使用服务账户密钥",
+        "service_account_key_description": "保存Google Cloud为服务账户签发的JSON密钥文件。密钥会加密保存，且不会再次显示。",
+        "service_account_key_file": "服务账户密钥",
+        "service_account_key_help": "请选择为该服务账户下载的JSON密钥文件。",
+        "service_account_key_stored_help": "保存其他更改时，已保存的密钥会保持不变。",
+        "replace_service_account_key": "替换密钥",
+        "keep_service_account_key": "保留已保存的密钥"
       },
       "test": {
         "title": "连接测试",
@@ -9304,12 +9322,18 @@
         },
         "reasons": {
           "credentials": "认证失败：存储拒绝了凭证。请检查访问密钥ID和秘密访问密钥。",
+          "credentials_gcs": "认证失败：Google拒绝了凭证。请检查服务账户密钥，或各服务器用于访问的服务账户。",
           "permission": "权限不足：凭证已被接受，但不允许执行此操作。请为此密钥授予对存储桶执行此操作的权限。",
+          "permission_gcs": "权限不足：服务账户已被接受，但不允许执行此操作。请为该服务账户授予存储桶上的Storage Object User角色。",
           "bucket_not_found": "配置问题：找不到存储桶。请检查存储桶名称、区域和端点。",
+          "bucket_not_found_gcs": "配置问题：找不到存储桶。请检查存储桶名称。",
           "connection": "连接失败：无法连接到存储。请检查端点，以及此服务器能否连接到它。",
+          "connection_gcs": "连接失败：无法连接到Cloud Storage。请检查此服务器能否连接到storage.googleapis.com。",
           "timeout": "连接超时：存储未及时响应。请检查端点，以及此服务器与存储之间的网络。",
+          "timeout_gcs": "连接超时：Cloud Storage未及时响应。请检查此服务器与storage.googleapis.com之间的网络。",
           "object_missing": "上传后找不到测试对象。此存储无法按Publira所需的方式保存或列出对象。",
           "object_altered": "读回的测试对象与上传的内容不同。请确认端点指向存储本身，而不是代理或网页。",
+          "object_altered_gcs": "读回的测试对象与上传的内容不同。请确认此服务器与Cloud Storage之间没有代理等改写了响应。",
           "unknown": "存储因Publira无法识别的原因拒绝了操作。请检查存储服务商的日志。"
         },
         "steps": "连接测试步骤"

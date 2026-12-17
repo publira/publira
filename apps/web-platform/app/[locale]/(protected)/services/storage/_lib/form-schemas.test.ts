@@ -7,9 +7,14 @@ import {
   STORAGE_SECRET_UNCHANGED,
 } from "#lib/storage-settings-shared";
 
-import { storageFormFields, storageFormSchema } from "./form-schemas";
+import {
+  MAX_SERVICE_ACCOUNT_KEY_BYTES,
+  readServiceAccountKey,
+  storageFormFields,
+  storageFormSchema,
+} from "./form-schemas";
 
-const formData = (fields: Record<string, string>): FormData => {
+const formData = (fields: Record<string, File | string>): FormData => {
   const data = new FormData();
 
   for (const [name, value] of Object.entries({
@@ -24,7 +29,16 @@ const formData = (fields: Record<string, string>): FormData => {
   return data;
 };
 
-const parse = async (fields: Record<string, string>) => {
+const keyFile = (contents: string) =>
+  new File([contents], "publira-storage.json", { type: "application/json" });
+
+const serviceAccountKey = JSON.stringify({
+  client_email: "publira@example.iam.gserviceaccount.com",
+  private_key: "-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n",
+  type: "service_account",
+});
+
+const parse = async (fields: Record<string, File | string>) => {
   const schema = await storageFormSchema("en");
 
   return schema.safeParse(toFormDataInput(formData(fields), storageFormFields));
@@ -147,5 +161,180 @@ describe("storageFormSchema", () => {
       endpoint: "http://127.0.0.1:9000",
       forcePathStyle: true,
     });
+  });
+
+  it("drops a saved service account key on an S3 save", async () => {
+    const result = await parse({ credential_mode: "ambient" });
+
+    expect(result.data).toMatchObject({
+      backend: "s3",
+      serviceAccountKeyFile: undefined,
+      serviceAccountKeyUpdateMode: STORAGE_SECRET_CLEAR,
+    });
+  });
+
+  it("refuses an underscore in an S3 bucket name", async () => {
+    const result = await parse({
+      bucket: "publira_media",
+      credential_mode: "ambient",
+    });
+
+    expect(result.error?.issues.map((issue) => issue.message)).toEqual([
+      "A bucket name is 3 to 63 lowercase letters, digits, dots, and hyphens, and starts and ends with a letter or a digit.",
+    ]);
+  });
+});
+
+describe("storageFormSchema on Cloud Storage", () => {
+  it("sends none of the S3-only values, whatever the form still holds", async () => {
+    const result = await parse({
+      access_key_id: "AKIAEXAMPLE",
+      backend: "gcs",
+      bucket: "publira_media",
+      credential_mode: "ambient",
+      endpoint: "https://s3.example.com",
+      force_path_style: "on",
+      secret_access_key: "left-in-the-field",
+      secret_access_key_update_mode: String(STORAGE_SECRET_REPLACE),
+    });
+
+    expect(result.data).toMatchObject({
+      accessKeyId: "",
+      backend: "gcs",
+      bucket: "publira_media",
+      endpoint: "",
+      forcePathStyle: false,
+      region: "",
+      secretAccessKey: "",
+      secretAccessKeyUpdateMode: STORAGE_SECRET_CLEAR,
+      serviceAccountKeyFile: undefined,
+      serviceAccountKeyUpdateMode: STORAGE_SECRET_CLEAR,
+    });
+  });
+
+  it("needs no region", async () => {
+    const result = await parse({
+      backend: "gcs",
+      credential_mode: "ambient",
+      region: "",
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it("keeps the stored key without sending one", async () => {
+    const result = await parse({
+      backend: "gcs",
+      credential_mode: "service_account_key",
+      service_account_key_update_mode: String(STORAGE_SECRET_UNCHANGED),
+    });
+
+    expect(result.data).toMatchObject({
+      serviceAccountKeyFile: undefined,
+      serviceAccountKeyUpdateMode: STORAGE_SECRET_UNCHANGED,
+    });
+  });
+
+  it("sends a replacement key file", async () => {
+    const file = keyFile(serviceAccountKey);
+
+    const result = await parse({
+      backend: "gcs",
+      credential_mode: "service_account_key",
+      service_account_key: file,
+      service_account_key_update_mode: String(STORAGE_SECRET_REPLACE),
+    });
+
+    expect(result.data).toMatchObject({
+      serviceAccountKeyFile: file,
+      serviceAccountKeyUpdateMode: STORAGE_SECRET_REPLACE,
+    });
+  });
+
+  it("refuses a replacement without its key file", async () => {
+    const result = await parse({
+      backend: "gcs",
+      credential_mode: "service_account_key",
+      service_account_key_update_mode: String(STORAGE_SECRET_REPLACE),
+    });
+
+    expect(result.error?.issues.map((issue) => issue.message)).toEqual([
+      "Choose the service account's JSON key file.",
+    ]);
+  });
+
+  it("refuses a file too large to be a key", async () => {
+    const result = await parse({
+      backend: "gcs",
+      credential_mode: "service_account_key",
+      service_account_key: keyFile(
+        "x".repeat(MAX_SERVICE_ACCOUNT_KEY_BYTES + 1)
+      ),
+      service_account_key_update_mode: String(STORAGE_SECRET_REPLACE),
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it.each([
+    ["an underscore", "publira_media"],
+    ["a dotted name past 63 characters", `${"a".repeat(63)}.${"b".repeat(63)}`],
+  ])("takes a bucket name with %s", async (_case, bucket) => {
+    const result = await parse({
+      bucket,
+      backend: "gcs",
+      credential_mode: "ambient",
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it.each([
+    ["uppercase letters", "Publira"],
+    ["more than 63 characters and no dot", "a".repeat(64)],
+    ["a dotted part past 63 characters", `${"a".repeat(64)}.media`],
+    ["consecutive dots", "publira..media"],
+    ["the shape of an IP address", [10, 0, 0, 1].join(".")],
+    ["a trailing underscore", "publira_"],
+  ])("refuses a bucket name with %s", async (_case, bucket) => {
+    const result = await parse({
+      bucket,
+      backend: "gcs",
+      credential_mode: "ambient",
+    });
+
+    expect(result.error?.issues.map((issue) => issue.message)).toEqual([
+      "A Cloud Storage bucket name is 3 to 63 lowercase letters, digits, hyphens, underscores, and dots, or up to 222 when dots split it into parts of at most 63, and starts and ends with a letter or a digit.",
+    ]);
+  });
+});
+
+describe("readServiceAccountKey", () => {
+  it("reads the key a service account key file holds", async () => {
+    await expect(
+      readServiceAccountKey(keyFile(serviceAccountKey), "en")
+    ).resolves.toEqual({ key: serviceAccountKey, ok: true });
+  });
+
+  it.each([
+    [
+      "a file that is not JSON",
+      "not json",
+      "That file is not JSON. Choose the JSON key file downloaded for the service account.",
+    ],
+    [
+      "another kind of Google credential",
+      JSON.stringify({ type: "external_account" }),
+      "That file is not a service account key. Choose the JSON key file downloaded for the service account.",
+    ],
+    [
+      "a JSON array",
+      "[]",
+      "That file is not a service account key. Choose the JSON key file downloaded for the service account.",
+    ],
+  ])("refuses %s", async (_case, contents, message) => {
+    await expect(
+      readServiceAccountKey(keyFile(contents), "en")
+    ).resolves.toEqual({ message, ok: false });
   });
 });

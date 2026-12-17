@@ -17,6 +17,7 @@ The settings name the bucket and how to reach it:
 
 | Setting | `publiractl storage set` | Platform Console |
 | --- | --- | --- |
+| An S3-compatible store | `--backend s3`, or no `--backend` | **S3-compatible storage** under **Storage service** |
 | The bucket's name | `--bucket` | **Bucket** |
 | Its region | `--region` | **Region** |
 | The address of a store other than Amazon S3 | `--endpoint` | **Endpoint** |
@@ -47,19 +48,25 @@ In the Platform Console, **Credentials** offers the two as **Use an access key**
 
 An install on Google Cloud — Cloud Run, GKE, or Compute Engine — can keep its images in a Cloud Storage bucket reached through Cloud Storage's own API, signing as a service account instead of with an HMAC key. Create the bucket in the location you want it kept, and grant the service account Publira signs as the Storage Object User role (`roles/storage.objectUser`) on it, which allows uploading, reading, listing, and deleting objects.
 
-| Setting                                  | `publiractl storage set` |
-| ---------------------------------------- | ------------------------ |
-| Cloud Storage as the store               | `--backend gcs`          |
-| The bucket's name                        | `--bucket`               |
-| The URL stored objects are readable from | `--public-base-url`      |
+| Setting | `publiractl storage set` | Platform Console |
+| --- | --- | --- |
+| Cloud Storage as the store | `--backend gcs` | **Google Cloud Storage** under **Storage service** |
+| The bucket's name | `--bucket` | **Bucket** |
+| The URL stored objects are readable from | `--public-base-url` | **Public base URL (optional)** |
 
-A Cloud Storage bucket has no region, endpoint, or path style to set, and no access key: `--region`, `--endpoint`, `--force-path-style`, and the access key flags are refused alongside `--backend gcs`. Leave the public base URL empty, as for any other bucket.
+A Cloud Storage bucket has no region, endpoint, or path style to set, and no access key: `--region`, `--endpoint`, `--force-path-style`, and the access key flags are refused alongside `--backend gcs`, and choosing **Google Cloud Storage** in the Platform Console takes those fields off the form. Leave the public base URL empty, as for any other bucket.
 
 Publira signs every request to the bucket as a service account, in one of two ways.
 
 **The credential each process finds for itself**, with no key saved. Each process signs as Google's client libraries do on their own, through Application Default Credentials: the service account attached to the Cloud Run service, the GKE workload's service account through Workload Identity Federation, the Compute Engine instance's service account, or the key file `GOOGLE_APPLICATION_CREDENTIALS` names. No long-lived key is stored anywhere, which makes this the usual choice on Google Cloud. As with an S3 store, `publira server`, `publira worker`, and the `publiractl` you run all need that credential.
 
 **A service account key** saved with the settings: the JSON key file Google Cloud issues for the service account. It is read from a file with `--service-account-key-file`, from stdin with `--service-account-key-stdin`, or, where the platform sets secrets only as environment variables, from one with `--service-account-key-env`, and never asked for at a prompt. It is stored encrypted with the install's encryption keys, like a secret access key, and never shown again once saved. Only a key of the `service_account` type is accepted.
+
+In the Platform Console, **Credentials** offers the two as **Use each server's own Google credential** and **Use a service account key**. A key is chosen as the JSON key file under **Service account key**; once saved, it shows as **Saved (hidden)**, and **Replace key** takes a new file in its place.
+
+![The Object storage form with Google Cloud Storage chosen under Storage service: Bucket, Public base URL (optional), and Credentials with Use a service account key chosen and a Service account key file to choose.](./object-storage-cloud-storage.png)
+
+With `publiractl`:
 
 ```bash
 publiractl storage set --backend gcs --bucket publira-images
@@ -83,9 +90,11 @@ A failure names the step and why: a credential the store refused, a permission t
 
 ### From the Platform Console
 
-Choose **Storage** under **Services** in the sidebar. The screen shows the saved settings, with a saved secret as **Saved (hidden)**. Change the values, choose **Test connection**, and save with **Save storage settings**. To use a different access key, choose **Replace access key** and enter the access key ID and the secret together; the saved secret only goes with the ID it was saved with.
+Choose **Storage** under **Services** in the sidebar. The screen shows the saved settings, with a saved secret or service account key as **Saved (hidden)**. Change the values, choose **Test connection**, and save with **Save storage settings**. To use a different access key, choose **Replace access key** and enter the access key ID and the secret together; the saved secret only goes with the ID it was saved with. To use a different service account key, choose **Replace key** and choose the new key file.
 
 ![Credentials with an access key saved: Use an access key, the Access key ID, the secret shown as Saved (hidden) with Replace access key, the connection test, and Save storage settings.](./object-storage-saved-access-key.png)
+
+Choosing the other store under **Storage service** and saving replaces the whole configuration: a save keeps only the values the chosen store uses, and drops the other store's saved key or secret.
 
 An Operator or a Super admin can save. An Auditor sees the screen and cannot.
 
@@ -123,7 +132,7 @@ Nothing in the install touches the old bucket after the save. Keep it until the 
 
 ### Rotating the access key
 
-Issue a new key with your provider, save it with `storage set` or **Replace access key**, test it, and only then revoke the old key. The processes move onto the new one within a minute, so revoking the old key sooner leaves a window in which uploads and image reads fail. A saved service account key is rotated the same way: create a new key for the service account, save it with `storage set --service-account-key-file`, test it, and then delete the old one.
+Issue a new key with your provider, save it with `storage set` or **Replace access key**, test it, and only then revoke the old key. The processes move onto the new one within a minute, so revoking the old key sooner leaves a window in which uploads and image reads fail. A saved service account key is rotated the same way: create a new key for the service account, save it with `storage set --service-account-key-file` or **Replace key**, test it, and then delete the old one.
 
 ## How images reach readers
 
