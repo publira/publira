@@ -65,6 +65,38 @@ func TestFindNamesATenantByPublicIDOrDomain(t *testing.T) {
 	}
 }
 
+// A domain is found as it is given before it is found in its normalized form,
+// which another tenant can hold beside a row stored before hosts were
+// normalized.
+func TestFindPrefersTheDomainAsItIsGiven(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+	normalized := pg.SeedTenant(t, "TENANTLOWER", "taken.example.com", "Lower")
+	legacy := pg.SeedTenant(t, "TENANTUPPER", "upper.example.com", "Upper")
+	if _, err := pg.DB.ExecContext(context.Background(),
+		`UPDATE tenants SET domain = 'Taken.example.com' WHERE id = $1`, legacy.ID); err != nil {
+		t.Fatalf("store the legacy domain: %v", err)
+	}
+	q := dbmodels.New(pg.DB)
+
+	for _, tc := range []struct {
+		ref  string
+		want testutil.Tenant
+	}{
+		{ref: "Taken.example.com", want: legacy},
+		{ref: "taken.example.com", want: normalized},
+		{ref: "TAKEN.example.com.", want: normalized},
+	} {
+		tenant, err := Find(context.Background(), q, tc.ref)
+		if err != nil {
+			t.Fatalf("Find(%q): %v", tc.ref, err)
+		}
+		if tenant.ID != tc.want.ID {
+			t.Fatalf("Find(%q) = %s, want %s", tc.ref, tenant.PublicID, tc.want.PublicID)
+		}
+	}
+}
+
 func TestUpdateChangesOnlyTheFieldsItIsGiven(t *testing.T) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
@@ -150,6 +182,53 @@ func TestUpdateChangesOnlyTheFieldsItIsGiven(t *testing.T) {
 	}
 }
 
+// The console sends every host back when one of them changes, so a host given
+// exactly as a row stored before hosts were normalized holds it keeps that
+// form: requests for a name with a trailing dot reach it only with the dot.
+func TestUpdateKeepsAHostGivenAsItIsStored(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+	created, err := create(t, pg, auditlog.SystemPlatformActor, CreateParams{
+		Name: "Dotted", Domain: "dotted.example.com", AdminDomain: "console.dotted.example.com", DefaultLocale: "en",
+	})
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	id := created.Tenant.ID
+	if _, err := pg.DB.ExecContext(context.Background(),
+		`UPDATE tenants SET domain = 'dotted.example.com.' WHERE id = $1`, id); err != nil {
+		t.Fatalf("store the legacy domain: %v", err)
+	}
+	update := func(p UpdateParams) dbmodels.Tenant {
+		t.Helper()
+		p.ID = id
+		c, err := p.Validate()
+		if err != nil {
+			t.Fatalf("Validate: %v", err)
+		}
+		var tenant dbmodels.Tenant
+		if err := inPlatformTx(t, pg, func(tx *sql.Tx) error {
+			tenant, err = Update(context.Background(), tx, nil, auditlog.SystemPlatformActor, c)
+			return err
+		}); err != nil {
+			t.Fatalf("Update: %v", err)
+		}
+		return tenant
+	}
+
+	tenant := update(UpdateParams{Domain: ptr("dotted.example.com."), AdminDomain: ptr("Other.Dotted.example.com"), ImageDomain: ptr("")})
+	if tenant.Domain != "dotted.example.com." {
+		t.Fatalf("domain = %q, want it kept as stored", tenant.Domain)
+	}
+	if want := (sql.NullString{String: "other.dotted.example.com", Valid: true}); tenant.AdminDomain != want {
+		t.Fatalf("admin domain = %+v, want %+v", tenant.AdminDomain, want)
+	}
+
+	if tenant := update(UpdateParams{Domain: ptr("Dotted.example.com.")}); tenant.Domain != "dotted.example.com" {
+		t.Fatalf("domain = %q, want a changed one normalized", tenant.Domain)
+	}
+}
+
 func TestUpdateRefusesAHostAnotherTenantServes(t *testing.T) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
@@ -205,6 +284,9 @@ func TestUpdateRefusesAHostAnotherTenantServes(t *testing.T) {
 		{name: "image domain equal to its own domain", params: UpdateParams{ImageDomain: ptr("target.example.com")}, field: FieldImageDomain},
 		{name: "image domain equal to its own console host", params: UpdateParams{ImageDomain: ptr("console.target.example.com")}, field: FieldImageDomain},
 		{name: "a domain moved onto its own image host", params: UpdateParams{Domain: ptr("images.target.example.com"), ImageDomain: ptr("images.target.example.com")}, field: FieldImageDomain},
+		{name: "domain equal to a domain in another case and with a trailing dot", params: UpdateParams{Domain: ptr("Implied.Example.com.")}, field: FieldDomain},
+		{name: "admin domain equal to an implied console host in another case", params: UpdateParams{AdminDomain: ptr("ADMIN.implied.example.com")}, field: FieldAdminDomain},
+		{name: "image domain equal to an image host in another case", params: UpdateParams{ImageDomain: ptr("Images.Stored.Example.com")}, field: FieldImageDomain},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			err := update(tc.params)

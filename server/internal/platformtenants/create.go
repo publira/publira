@@ -89,21 +89,20 @@ type Creation struct {
 // Validate normalizes p, or refuses it with a [*fielderr.Invalid]. It reads
 // nothing, so an adapter can refuse a request before it opens a transaction.
 func (p CreateParams) Validate() (Creation, error) {
-	c := Creation{
-		name:   strings.TrimSpace(p.Name),
-		domain: strings.TrimSpace(p.Domain),
-	}
+	c := Creation{name: strings.TrimSpace(p.Name)}
 	if c.name == "" {
 		return Creation{}, &fielderr.Invalid{Field: FieldName, Err: ErrNameRequired}
 	}
-	if c.domain == "" {
-		return Creation{}, &fielderr.Invalid{Field: FieldDomain, Err: ErrDomainRequired}
+	domain, err := requiredHost(p.Domain)
+	if err != nil {
+		return Creation{}, err
 	}
-	if adminDomain := strings.TrimSpace(p.AdminDomain); adminDomain != "" {
-		c.adminDomain = sql.NullString{String: adminDomain, Valid: true}
+	c.domain = domain
+	if c.adminDomain, err = optionalHost(FieldAdminDomain, p.AdminDomain); err != nil {
+		return Creation{}, err
 	}
-	if imageDomain := strings.TrimSpace(p.ImageDomain); imageDomain != "" {
-		c.imageDomain = sql.NullString{String: imageDomain, Valid: true}
+	if c.imageDomain, err = optionalHost(FieldImageDomain, p.ImageDomain); err != nil {
+		return Creation{}, err
 	}
 	defaultLocale, err := locale.Normalize(p.DefaultLocale)
 	if err != nil {

@@ -451,23 +451,28 @@ func (q *Queries) GetTenantCreatorPages(ctx context.Context, tenantID uuid.UUID)
 const GetTenantHostsTaken = `-- name: GetTenantHostsTaken :one
 SELECT COALESCE(
         bool_or(
-            $1::text IN (t.domain, COALESCE(t.admin_domain, CONCAT('admin.', t.domain)), t.image_domain)
+            $1::text IN (h.domain, h.console_host, h.image_host)
         ),
         false
     )::boolean AS domain_taken,
     COALESCE(
         bool_or(
-            $2::text IN (t.domain, COALESCE(t.admin_domain, CONCAT('admin.', t.domain)), t.image_domain)
+            $2::text IN (h.domain, h.console_host, h.image_host)
         ),
         false
     )::boolean AS console_host_taken,
     COALESCE(
         bool_or(
-            $3::text IN (t.domain, COALESCE(t.admin_domain, CONCAT('admin.', t.domain)), t.image_domain)
+            $3::text IN (h.domain, h.console_host, h.image_host)
         ),
         false
     )::boolean AS image_host_taken
 FROM tenants t
+CROSS JOIN LATERAL (
+    SELECT lower(rtrim(t.domain, '.')) AS domain,
+        lower(rtrim(COALESCE(t.admin_domain, CONCAT('admin.', t.domain)), '.')) AS console_host,
+        lower(rtrim(t.image_domain, '.')) AS image_host
+) h
 WHERE t.id <> $4
 `
 
@@ -489,6 +494,11 @@ type GetTenantHostsTakenRow struct {
 // its admin_domain or else admin.{domain}, or its image_domain. A NULL
 // image_host is taken by no one. Take LockTenantHosts first, in a statement of
 // its own, so this sees every write that held it before.
+//
+// The arguments are normalized hosts, and a stored host is compared in that
+// form too, without letter case or a trailing dot: a row written before hosts
+// were normalized, or by the previous release during an upgrade, names the
+// same host in another form.
 func (q *Queries) GetTenantHostsTaken(ctx context.Context, arg GetTenantHostsTakenParams) (GetTenantHostsTakenRow, error) {
 	row := q.db.QueryRowContext(ctx, GetTenantHostsTaken,
 		arg.Domain,

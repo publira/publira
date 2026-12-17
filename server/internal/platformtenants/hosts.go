@@ -3,13 +3,92 @@ package platformtenants
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
+	"strconv"
+	"strings"
 
 	"github.com/google/uuid"
+	"golang.org/x/net/idna"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/fielderr"
 )
+
+// ErrInvalidHost refuses a domain, admin domain, or image domain that is not
+// a host name, with an optional port.
+var ErrInvalidHost = errors.New("must be a host name with an optional port, without a scheme, a path, or credentials")
+
+// maxHostLength is the width of the tenants columns a host is stored in.
+const maxHostLength = 255
+
+// normalizeHost answers a tenant's host in the one form a request names it in,
+// or refuses it with [ErrInvalidHost]. The web apps lower-case the host of a
+// request before looking a tenant up, and browsers send it in its ASCII form
+// and without the trailing dot of a fully qualified name, so a host stored in
+// any other form is one no request reaches. A port is kept, without leading
+// zeros: a host is matched with the port the request was sent to, which is how
+// a local install serves on localhost:3080.
+func normalizeHost(raw string) (string, error) {
+	name, port := strings.TrimSpace(raw), ""
+	if i := strings.LastIndexByte(name, ':'); i >= 0 {
+		name, port = name[:i], name[i+1:]
+		if port == "" || len(port) > 5 || strings.Trim(port, "0123456789") != "" {
+			return "", ErrInvalidHost
+		}
+		n, err := strconv.Atoi(port)
+		if err != nil || n < 1 || n > 65535 {
+			return "", ErrInvalidHost
+		}
+		port = ":" + strconv.Itoa(n)
+	}
+	ascii, err := idna.Lookup.ToASCII(strings.TrimSuffix(name, "."))
+	if err != nil {
+		return "", ErrInvalidHost
+	}
+	ascii = strings.ToLower(ascii)
+	for label := range strings.SplitSeq(ascii, ".") {
+		if len(label) == 0 || len(label) > 63 || label[0] == '-' || label[len(label)-1] == '-' {
+			return "", ErrInvalidHost
+		}
+		for _, r := range label {
+			if (r < 'a' || r > 'z') && (r < '0' || r > '9') && r != '-' {
+				return "", ErrInvalidHost
+			}
+		}
+	}
+	host := ascii + port
+	if len(ascii) > 253 || len(host) > maxHostLength {
+		return "", ErrInvalidHost
+	}
+	return host, nil
+}
+
+// requiredHost normalizes the domain a tenant is served on, refusing a blank
+// one.
+func requiredHost(raw string) (string, error) {
+	if strings.TrimSpace(raw) == "" {
+		return "", &fielderr.Invalid{Field: FieldDomain, Err: ErrDomainRequired}
+	}
+	host, err := normalizeHost(raw)
+	if err != nil {
+		return "", &fielderr.Invalid{Field: FieldDomain, Err: err}
+	}
+	return host, nil
+}
+
+// optionalHost normalizes the admin domain or the image domain field names,
+// answering NULL for a blank one.
+func optionalHost(field, raw string) (sql.NullString, error) {
+	if strings.TrimSpace(raw) == "" {
+		return sql.NullString{}, nil
+	}
+	host, err := normalizeHost(raw)
+	if err != nil {
+		return sql.NullString{}, &fielderr.Invalid{Field: field, Err: err}
+	}
+	return sql.NullString{String: host, Valid: true}, nil
+}
 
 // consoleHost is the host a tenant's console is served on: its admin domain,
 // or admin.{domain} when it stores none.
@@ -44,7 +123,14 @@ func lockHosts(ctx context.Context, q *dbmodels.Queries) error {
 // is only implied is reported on [FieldAdminDomain] all the same, because
 // giving the tenant an admin domain of its own is what resolves it.
 func checkHosts(ctx context.Context, q *dbmodels.Queries, id uuid.UUID, domain string, adminDomain, imageDomain sql.NullString) error {
-	console := consoleHost(domain, adminDomain)
+	// A host a row stored before hosts were normalized keeps, which Update
+	// writes back as it is, is compared in the form GetTenantHostsTaken
+	// compares the stored ones in.
+	console := hostKey(consoleHost(domain, adminDomain))
+	domain = hostKey(domain)
+	if imageDomain.Valid {
+		imageDomain.String = hostKey(imageDomain.String)
+	}
 	if console == domain {
 		return &fielderr.Conflict{Field: FieldAdminDomain}
 	}
@@ -70,6 +156,12 @@ func checkHosts(ctx context.Context, q *dbmodels.Queries, id uuid.UUID, domain s
 	default:
 		return nil
 	}
+}
+
+// hostKey is host as the hosts of two tenants are compared: without letter
+// case or a trailing dot.
+func hostKey(host string) string {
+	return strings.TrimSuffix(strings.ToLower(host), ".")
 }
 
 // hostsMoved reports whether before and after differ in any of the tenant's
