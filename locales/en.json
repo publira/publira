@@ -2672,6 +2672,7 @@
           "selection_no_match": "No matching episodes found.",
           "selection_count": ".input {$count :integer}\n.match $count\none {{{$count} episode selected.}}\n* {{{$count} episodes selected.}}",
           "selection_too_many": "A selection can cover at most {$count} episodes.",
+          "episodes_changed": "One of the chosen episodes is no longer in this series. Reload the page and try again.",
           "selection_select_visible": "Select all listed",
           "selection_clear": "Clear selection",
           "episode_option": "{$title} ({$id})",

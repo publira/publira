@@ -34,12 +34,18 @@ interface EpisodeFreeWindowsDialogProps {
 const isFreeWindowTarget = (value: unknown): value is FreeWindowTarget =>
   FREE_WINDOW_TARGETS.some((target) => target === value);
 
-/** Raises the success as a toast and closes the dialog it sits in. */
+/**
+ * Raises the success as a toast, clears the list's checks, and closes the
+ * dialog it sits in. The checks were made for the save that just landed, so
+ * every bulk action on the list lets go of them once it succeeds.
+ */
 const FreeWindowsSettled = ({ onSucceeded }: { onSucceeded: () => void }) => {
   const { add } = Toast.useManager();
+  const { clear } = useEpisodeSelection();
   ActionForm.useSettled((state) => {
     if (state?.ok) {
       add({ title: state.message, type: "success" });
+      clear();
       onSucceeded();
     }
   });

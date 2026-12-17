@@ -2672,6 +2672,7 @@
           "selection_no_match": "一致するエピソードがありません。",
           "selection_count": "{$count :integer}話を選択しています。",
           "selection_too_many": "一度に対象にできるのは{$count}話までです。",
+          "episodes_changed": "選んだ話のうち、このシリーズにないものがあります。ページを再読み込みしてもう一度お試しください。",
           "selection_select_visible": "表示中をすべて選択",
           "selection_clear": "選択を解除",
           "episode_option": "{$title} ({$id})",

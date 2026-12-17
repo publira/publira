@@ -1,12 +1,22 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type * as ActionForm from "@publira/ui-components/action-form";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
 
 import { EpisodeFreeWindowsDialog } from "./episode-free-windows-dialog";
-import { EpisodeSelectionProvider } from "./episode-selection";
+import {
+  EpisodeSelectionProvider,
+  useEpisodeSelection,
+} from "./episode-selection";
 
 vi.mock("#lib/use-tenant-id", () => ({
   useTenantId: () => "TENANT001",
@@ -16,12 +26,26 @@ vi.mock("@publira/ui-components/toast", () => ({
   useManager: () => ({ add: vi.fn() }),
 }));
 
-const openDialog = (selectedIds: readonly string[]) => {
+/** How many episodes the list holds checked, read outside the dialog. */
+const CheckedCount = () => {
+  const { selectedIds } = useEpisodeSelection();
+
+  return <output aria-label="Checked episodes">{selectedIds.size}</output>;
+};
+
+const openDialog = (
+  selectedIds: readonly string[],
+  action: (
+    prevState: ActionForm.State,
+    formData: FormData
+  ) => Promise<ActionForm.State> = vi.fn()
+) => {
   render(
     <AdminLocaleTestProvider locale="en">
       <EpisodeSelectionProvider initialSelectedIds={selectedIds}>
+        <CheckedCount />
         <EpisodeFreeWindowsDialog
-          action={vi.fn()}
+          action={action}
           seriesId="SERIES001-ID"
           timeZone="UTC"
         />
@@ -29,6 +53,20 @@ const openDialog = (selectedIds: readonly string[]) => {
     </AdminLocaleTestProvider>
   );
   fireEvent.click(screen.getByRole("button", { name: "Free reading period" }));
+};
+
+const checkedCount = (): string | null =>
+  screen.getByRole("status", { hidden: true, name: "Checked episodes" })
+    .textContent;
+
+const submitDialog = () => {
+  const form = document.querySelector("form");
+
+  if (!form) {
+    throw new Error("the dialog holds no form");
+  }
+
+  fireEvent.submit(form);
 };
 
 const hiddenValue = (name: string): string | undefined =>
@@ -78,5 +116,33 @@ describe("EpisodeFreeWindowsDialog", () => {
     expect(
       screen.queryByRole("spinbutton", { name: "Number of episodes" })
     ).toBeNull();
+  });
+
+  it("clears the list's checks once the save succeeds", async () => {
+    const action = vi.fn().mockResolvedValue({ message: "Added.", ok: true });
+    openDialog(["EP1-ID", "EP2-ID"], action);
+
+    expect(checkedCount()).toBe("2");
+    submitDialog();
+
+    await waitFor(() => {
+      expect(checkedCount()).toBe("0");
+    });
+    expect(action).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the list's checks when the save is refused", async () => {
+    const action = vi
+      .fn()
+      .mockResolvedValue({ message: "Could not add.", ok: false });
+
+    openDialog(["EP1-ID", "EP2-ID"], action);
+
+    submitDialog();
+
+    await waitFor(() => {
+      expect(screen.getByText("Could not add.")).toBeDefined();
+    });
+    expect(checkedCount()).toBe("2");
   });
 });

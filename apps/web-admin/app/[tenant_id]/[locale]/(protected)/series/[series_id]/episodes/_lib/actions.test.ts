@@ -522,7 +522,7 @@ describe("bulkEditEpisodeCreditsAction", () => {
     ).toBe(false);
   });
 
-  it("sends a sparse selection in reading order and drops ids that are not on the series", async () => {
+  it("sends a sparse selection in reading order", async () => {
     mockBulkEditEpisodeCredits.mockResolvedValueOnce({
       changedEpisodeIds: [
         "018f0e6a-4000-7000-8000-000000000001",
@@ -538,7 +538,6 @@ describe("bulkEditEpisodeCreditsAction", () => {
       "episode_ids",
       JSON.stringify([
         "018f0e6a-4000-7000-8000-000000000011",
-        "018f0e6a-4000-7000-8000-0000000000ff",
         "018f0e6a-4000-7000-8000-000000000001",
         "018f0e6a-4000-7000-8000-000000000007",
       ])
@@ -560,12 +559,30 @@ describe("bulkEditEpisodeCreditsAction", () => {
     expect(result).toMatchObject({ ok: true });
   });
 
-  it("refuses when nothing checked is on the series", async () => {
+  it("refuses the selection when a checked episode has left the series", async () => {
     const formData = bulkCreditFormData();
     formData.set(
       "episode_ids",
-      JSON.stringify(["018f0e6a-4000-7000-8000-0000000000ff"])
+      JSON.stringify([
+        "018f0e6a-4000-7000-8000-000000000001",
+        "018f0e6a-4000-7000-8000-0000000000ff",
+      ])
     );
+
+    const { bulkEditEpisodeCreditsAction } = await import("./actions");
+    const result = await bulkEditEpisodeCreditsAction(null, formData);
+
+    expect(result).toEqual({
+      message:
+        "One of the chosen episodes is no longer in this series. Reload the page and try again.",
+      ok: false,
+    });
+    expect(mockBulkEditEpisodeCredits).not.toHaveBeenCalled();
+  });
+
+  it("asks for a check when no episode is checked", async () => {
+    const formData = bulkCreditFormData();
+    formData.set("episode_ids", "[]");
 
     const { bulkEditEpisodeCreditsAction } = await import("./actions");
     const result = await bulkEditEpisodeCreditsAction(null, formData);
@@ -827,7 +844,7 @@ describe("createSeriesFreeWindowsAction", () => {
     );
   });
 
-  it("asks for a check when none of the checked episodes is in the series", async () => {
+  it("asks for a check when no episode is checked", async () => {
     const { createSeriesFreeWindowsAction } = await import("./actions");
 
     const result = await createSeriesFreeWindowsAction(
@@ -837,6 +854,28 @@ describe("createSeriesFreeWindowsAction", () => {
 
     expect(result).toEqual({
       message: "Select at least one episode on the list.",
+      ok: false,
+    });
+    expect(mockCreateSeriesFreeWindows).not.toHaveBeenCalled();
+  });
+
+  it("refuses the selection when a checked episode has left the series", async () => {
+    const { createSeriesFreeWindowsAction } = await import("./actions");
+
+    const result = await createSeriesFreeWindowsAction(
+      null,
+      bulkFormData({
+        episode_ids: JSON.stringify([
+          campaignEpisodeId(1),
+          "018f0e6a-3000-7000-8000-0000000000ff",
+        ]),
+        target: "selected",
+      })
+    );
+
+    expect(result).toEqual({
+      message:
+        "One of the chosen episodes is no longer in this series. Reload the page and try again.",
       ok: false,
     });
     expect(mockCreateSeriesFreeWindows).not.toHaveBeenCalled();

@@ -19,13 +19,13 @@ describe("freeWindowEpisodes", () => {
     ).toEqual({ count: 2, episodeIds: ["EP02", "EP04"], ok: true });
   });
 
-  it("drops a checked episode the series no longer has", () => {
+  it("refuses a selection with an episode the series no longer has", () => {
     expect(
       freeWindowEpisodes(episodes, {
         episodeIds: ["EP01", "GONE"],
         target: "selected",
       })
-    ).toEqual({ count: 1, episodeIds: ["EP01"], ok: true });
+    ).toEqual({ ok: false, reason: "changed" });
   });
 
   it("names the first episodes of the series", () => {

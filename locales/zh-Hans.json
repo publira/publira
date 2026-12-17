@@ -2672,6 +2672,7 @@
           "selection_no_match": "没有匹配的章节。",
           "selection_count": "已选择{$count :integer}章。",
           "selection_too_many": "一次最多只能覆盖{$count}章。",
+          "episodes_changed": "所选的某一章已不在本系列中。请刷新页面后重试。",
           "selection_select_visible": "全选列出的章节",
           "selection_clear": "清除选择",
           "episode_option": "{$title} ({$id})",
