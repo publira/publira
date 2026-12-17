@@ -12,13 +12,10 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-// The migration versions this test steps between: the last one before the
-// serving configuration recorded the version of the default analysis its
-// indices were built with, and the one that started recording it.
-const (
-	beforeDefaultAnalysisVersion = 20261017124715
-	defaultAnalysisVersion       = 20261017135523
-)
+// The last migration before the serving configuration recorded the version of
+// the default analysis its indices were built with, which this test steps
+// back to.
+const beforeDefaultAnalysisVersion = 20261017124715
 
 // Indices built from the default before its version was recorded were built
 // from the earlier default, built for Japanese on plugins, so once the
@@ -35,8 +32,8 @@ func TestDefaultAnalysisVersionMigrationRebuildsWhatTheDefaultBuilt(t *testing.T
 	defer cancel()
 
 	// The row is written by hand, serving the revision it was saved at with an
-	// index for every language: the generated queries read back every column
-	// on the newest schema.
+	// index for every language, and read once every migration has run: the
+	// generated queries write and read back every column of the newest schema.
 	serve := func(analysis any) {
 		t.Helper()
 		if _, err := pg.DB.ExecContext(ctx, `DELETE FROM platform_search_config`); err != nil {
@@ -63,14 +60,14 @@ func TestDefaultAnalysisVersionMigrationRebuildsWhatTheDefaultBuilt(t *testing.T
 	}
 
 	serve(nil)
-	pg.MigrateTo(t, defaultAnalysisVersion)
+	pg.MigrateUp(t)
 	if got := state(); got != platformsearch.Building {
 		t.Fatalf("state of indices built from the default = %v, want a build due", got)
 	}
 
 	pg.MigrateTo(t, beforeDefaultAnalysisVersion)
 	serve(`{"analyzer":{"written_form":{"type":"standard"},"alternate_form":{"type":"standard"}},"normalizer":{"exact_match":{"type":"custom"}}}`)
-	pg.MigrateTo(t, defaultAnalysisVersion)
+	pg.MigrateUp(t)
 	if got := state(); got != platformsearch.Serving {
 		t.Fatalf("state of indices built from a saved analysis = %v, want them served", got)
 	}
