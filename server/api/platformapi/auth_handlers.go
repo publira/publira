@@ -165,7 +165,7 @@ func enqueuePlatformEmailChangedNoticeEmail(ctx context.Context, queries *dbmode
 		return fmt.Errorf("marshal platform email changed notice email event: %w", err)
 	}
 	return insertPlatformOutboxEvent(ctx, queries, outbox.EventTypePlatformEmailChangedNoticeEmail, payload,
-		"platform_email_changed_notice_email:"+tokenID.String())
+		outbox.PlatformEmailChangedNoticeEmailIdempotencyKey(tokenID))
 }
 
 func enqueuePlatformOperatorRoleGrantedEmail(ctx context.Context, queries *dbmodels.Queries, platformUserID, roleID uuid.UUID) error {

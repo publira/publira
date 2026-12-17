@@ -103,8 +103,11 @@ func assertWritePrivileges(t *testing.T, ctx context.Context, conn *sql.DB, role
 // store each site's images and the tenant console's uploads are read from and
 // the orphan image sweep resolves, the search engine the storefront's search
 // answers from and the maintenance role builds the catalog index on, and the
-// spent operator MFA challenges and signed-out operator sessions it purges. The object store and the search
-// engine hold their secret encrypted under keys the database does not have.
+// spent operator MFA challenges, signed-out operator sessions, and operator
+// password reset and email change links it purges, the links by the columns
+// TestMaintenanceRoleReadsNoOperatorLinkSecretWhileItPurges holds it to. The
+// object store and the search engine hold their secret encrypted under keys the
+// database does not have.
 // The storefront also reads the Web Push settings, but only the columns that
 // publish the public key, which TestPublicRoleReadsOnlyThePublishedWebPushColumns holds it to,
 // the tenant console the platform relay's from address and nothing else of
@@ -118,7 +121,7 @@ func assertWritePrivileges(t *testing.T, ctx context.Context, conn *sql.DB, role
 var readablePlatformTables = map[string][]string{
 	"publira_public":        {"platform_config", "platform_policy_config", "platform_search_config", "platform_storage_config", "platform_webpush_config"},
 	"publira_admin":         {"platform_config", "platform_policy_config", "platform_retention_config", "platform_smtp_config", "platform_storage_config"},
-	"publira_content_stats": {"platform_audit_logs", "platform_config", "platform_notifications", "platform_retention_config", "platform_search_config", "platform_storage_config", "platform_user_mfa_used_challenges", "platform_user_roles", "platform_user_signed_out_sessions", "platform_users"},
+	"publira_content_stats": {"platform_audit_logs", "platform_config", "platform_notifications", "platform_retention_config", "platform_search_config", "platform_storage_config", "platform_user_email_change_tokens", "platform_user_mfa_used_challenges", "platform_user_password_reset_tokens", "platform_user_roles", "platform_user_signed_out_sessions", "platform_users"},
 }
 
 // insertablePlatformTables are, per role, the platform tables it adds rows to:
@@ -129,21 +132,22 @@ var insertablePlatformTables = map[string][]string{
 }
 
 // purgeablePlatformTables are, per role, the platform tables it deletes from:
-// the spent MFA challenge purge drains the platform console's spent challenges
-// and signed-out sessions on the maintenance pool. A row of either names a
-// token identifier and an operator's internal id and nothing an attacker could
-// sign in with.
+// the spent MFA challenge purge drains the platform console's spent challenges,
+// signed-out sessions, and expired password reset and email change links on the
+// maintenance pool. Deleting a link only ends one that has already refused
+// itself, and the role reads nothing of it an attacker could sign in with.
 var purgeablePlatformTables = map[string][]string{
-	"publira_content_stats": {"platform_user_mfa_used_challenges", "platform_user_signed_out_sessions"},
+	"publira_content_stats": {"platform_user_email_change_tokens", "platform_user_mfa_used_challenges", "platform_user_password_reset_tokens", "platform_user_signed_out_sessions"},
 }
 
 // updatablePlatformTables are, per role, the platform tables it updates a
 // column of: the build of the catalog search index moves the serving search
 // engine and records a failed build, and the purges mark an MFA challenge
-// spent and a session signed out. TestOnlyTheBuildMovesTheServingSearchEngine
-// holds the first to its columns.
+// spent and a session signed out, and lock a link by a column nothing decides
+// by. TestOnlyTheBuildMovesTheServingSearchEngine holds the first to its
+// columns, TestMaintenanceRoleReadsNoOperatorLinkSecretWhileItPurges the links.
 var updatablePlatformTables = map[string][]string{
-	"publira_content_stats": {"platform_search_config", "platform_user_mfa_used_challenges", "platform_user_signed_out_sessions"},
+	"publira_content_stats": {"platform_search_config", "platform_user_email_change_tokens", "platform_user_mfa_used_challenges", "platform_user_password_reset_tokens", "platform_user_signed_out_sessions"},
 }
 
 // The storefront and the tenant console reach the database as publira_public and
@@ -255,6 +259,52 @@ func TestMaintenanceRoleReadsNoOperatorSecretWhileItRecordsAnErasure(t *testing.
 		VALUES (gen_random_uuid(), 'system', 'tenant_deleted', 'success')
 	`); err != nil {
 		t.Fatalf("file a platform audit entry as publira_content_stats: %v", err)
+	}
+}
+
+// The MFA challenge purge drains the operators' expired password reset and
+// email change links on the maintenance pool. Those rows hold the hashes of the
+// tokens a link carries and, for a change request, both of the operator's
+// addresses, so its grants name the id it deletes by and the expiry it picks
+// rows by, and the one column it may update to lock a row is created_at: moving
+// expires_at would keep a link alive, and setting completed_at would spend it.
+func TestMaintenanceRoleReadsNoOperatorLinkSecretWhileItPurges(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	maintenance := pg.OpenContentStatsDB(t)
+	for _, table := range []string{"platform_user_password_reset_tokens", "platform_user_email_change_tokens"} {
+		for _, statement := range []string{
+			fmt.Sprintf("SELECT id, expires_at FROM %s FOR UPDATE SKIP LOCKED", table),
+			fmt.Sprintf("UPDATE %s SET created_at = now()", table),
+			fmt.Sprintf("DELETE FROM %s WHERE expires_at < now()", table),
+		} {
+			if _, err := maintenance.ExecContext(ctx, statement); err != nil {
+				t.Fatalf("%q as publira_content_stats: %v", statement, err)
+			}
+		}
+		for _, statement := range []string{
+			fmt.Sprintf("SELECT * FROM %s", table),
+			fmt.Sprintf("SELECT platform_user_id FROM %s", table),
+			fmt.Sprintf("SELECT completed_at FROM %s", table),
+			fmt.Sprintf("UPDATE %s SET expires_at = now()", table),
+			fmt.Sprintf("UPDATE %s SET completed_at = now()", table),
+		} {
+			assertRefused(t, ctx, maintenance, "publira_content_stats", statement)
+		}
+	}
+	for _, statement := range []string{
+		"SELECT token_hash FROM platform_user_password_reset_tokens",
+		"SELECT current_email FROM platform_user_email_change_tokens",
+		"SELECT new_email FROM platform_user_email_change_tokens",
+		"SELECT current_email_token_hash FROM platform_user_email_change_tokens",
+		"SELECT new_email_token_hash FROM platform_user_email_change_tokens",
+		"UPDATE platform_user_email_change_tokens SET new_email = 'attacker@example.com'",
+	} {
+		assertRefused(t, ctx, maintenance, "publira_content_stats", statement)
 	}
 }
 

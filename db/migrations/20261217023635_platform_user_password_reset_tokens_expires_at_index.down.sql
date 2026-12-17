@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY IF EXISTS idx_platform_user_password_reset_tokens_expires_at;

@@ -281,7 +281,7 @@ The rebuild, purge, royalty close, and search index work runs here as well, on t
 | `maintenance.build_recommend_features` | Rebuilds the user and item recommend feature snapshots |
 | `maintenance.purge_content_events` | Deletes `content_events` rows past their retention window |
 | `maintenance.purge_ranking_snapshots` | Deletes `content_ranking_snapshots` rows past their retention window |
-| `maintenance.purge_mfa_challenges` | Deletes the spent MFA challenges and the signed-out sessions whose tokens have expired, the passkey ceremonies left unfinished past their expiry, and the email verification, password reset, and email change links that have expired, but an email change whose notice is still owed |
+| `maintenance.purge_mfa_challenges` | Deletes the spent MFA challenges and the signed-out sessions whose tokens have expired, the passkey ceremonies left unfinished past their expiry, and the email verification, password reset, and email change links of a tenant's accounts and the password reset and email change links of platform operators that have expired, but an email change whose notice is still owed |
 | `maintenance.purge_withdrawn_comments` | Deletes the comments their authors withdrew past the retention window |
 | `maintenance.purge_orphan_images` | Deletes the image rows and storage objects nothing references |
 | `maintenance.purge_webhook_deliveries` | Deletes the webhook deliveries delivered or given up more than 30 days ago |
