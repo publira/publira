@@ -27,10 +27,27 @@ func newAdminEmailEnv(t *testing.T) (*testutil.PostgresEnv, testutil.Tenant, ema
 
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
+	tenant, encryptor := adminEmailEnvOn(t, pg)
+	return pg, tenant, encryptor
+}
+
+// newIsolatedAdminEmailEnv is [newAdminEmailEnv] on a database of the test's
+// own, for a test that calls t.Parallel and asserts no link, so the scheme the
+// shell exports does not matter to it.
+func newIsolatedAdminEmailEnv(t *testing.T) (*testutil.PostgresEnv, testutil.Tenant, emailsettings.SecretManager) {
+	t.Helper()
+
+	pg := testutil.StartIsolatedPostgres(t)
+	tenant, encryptor := adminEmailEnvOn(t, pg)
+	return pg, tenant, encryptor
+}
+
+func adminEmailEnvOn(t *testing.T, pg *testutil.PostgresEnv) (testutil.Tenant, emailsettings.SecretManager) {
+	t.Helper()
+
 	encryptor := newInvitationEncryptor(t)
 	seedPlatformSMTPConfig(t, pg, encryptor)
-	tenant := pg.SeedTenant(t, "ADMINOUT0001", "admin-outbox.example.com", "Admin Outbox Tenant")
-	return pg, tenant, encryptor
+	return pg.SeedTenant(t, "ADMINOUT0001", "admin-outbox.example.com", "Admin Outbox Tenant"), encryptor
 }
 
 func TestAdminPasswordResetEmailRendersTheStoredRequest(t *testing.T) {
@@ -113,11 +130,12 @@ func TestAdminPasswordResetEmailSkipsASupersededRequest(t *testing.T) {
 // row, an expired one, or one of another tenant would each mail a link that is
 // stale or not the administrator's.
 func TestAdminAuthEmailsDropAStaleRequest(t *testing.T) {
+	t.Parallel()
 	seedAdmin := func(t *testing.T, pg *testutil.PostgresEnv, tenantID uuid.UUID, publicID, email string) uuid.UUID {
 		t.Helper()
 		return pg.SeedTenantAdmin(t, tenantID, publicID, email, "Admin").ID
 	}
-	assertTenantAuthLinkEmailsDropStaleRows(t, newAdminEmailEnv, []tenantAuthLinkEmail{
+	assertTenantAuthLinkEmailsDropStaleRows(t, newIsolatedAdminEmailEnv, []tenantAuthLinkEmail{
 		{
 			name:        "password reset",
 			newHandler:  outbox.NewAdminPasswordResetEmailHandler,

@@ -58,10 +58,27 @@ func newReaderEmailEnv(t *testing.T) (*testutil.PostgresEnv, testutil.Tenant, em
 
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
+	tenant, encryptor := readerEmailEnvOn(t, pg)
+	return pg, tenant, encryptor
+}
+
+// newIsolatedReaderEmailEnv is [newReaderEmailEnv] on a database of the test's
+// own, for a test that calls t.Parallel and asserts no link, so the scheme the
+// shell exports does not matter to it.
+func newIsolatedReaderEmailEnv(t *testing.T) (*testutil.PostgresEnv, testutil.Tenant, emailsettings.SecretManager) {
+	t.Helper()
+
+	pg := testutil.StartIsolatedPostgres(t)
+	tenant, encryptor := readerEmailEnvOn(t, pg)
+	return pg, tenant, encryptor
+}
+
+func readerEmailEnvOn(t *testing.T, pg *testutil.PostgresEnv) (testutil.Tenant, emailsettings.SecretManager) {
+	t.Helper()
+
 	encryptor := newInvitationEncryptor(t)
 	seedPlatformSMTPConfig(t, pg, encryptor)
-	tenant := pg.SeedTenant(t, "READEROUT001", "reader-outbox.example.com", "Reader Outbox Tenant")
-	return pg, tenant, encryptor
+	return pg.SeedTenant(t, "READEROUT001", "reader-outbox.example.com", "Reader Outbox Tenant"), encryptor
 }
 
 func newReaderOutboxEvent(t *testing.T, tenantID uuid.UUID, eventType string, payload any, idempotencyKey string) dbmodels.OutboxEvent {
@@ -1127,8 +1144,10 @@ func assertTenantAuthLinkEmailsDropStaleRows(
 	}
 	for _, email := range emails {
 		t.Run(email.name, func(t *testing.T) {
+			t.Parallel()
 			for _, tc := range cases {
 				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
 					pg, tenant, encryptor := newEnv(t)
 					event, tokenID := tc.arrange(t, pg, tenant.ID, email)
 
@@ -1160,11 +1179,12 @@ func assertTenantAuthLinkEmailsDropStaleRows(
 // already used or completed, an expired one, or one of another tenant would
 // each mail a link that is stale or not the reader's.
 func TestReaderAuthEmailsDropAStaleRequest(t *testing.T) {
+	t.Parallel()
 	seedReader := func(t *testing.T, pg *testutil.PostgresEnv, tenantID uuid.UUID, publicID, email string) uuid.UUID {
 		t.Helper()
 		return pg.SeedEndUser(t, tenantID, publicID, email, "Reader").ID
 	}
-	assertTenantAuthLinkEmailsDropStaleRows(t, newReaderEmailEnv, []tenantAuthLinkEmail{
+	assertTenantAuthLinkEmailsDropStaleRows(t, newIsolatedReaderEmailEnv, []tenantAuthLinkEmail{
 		{
 			name:       "email verification",
 			newHandler: outbox.NewReaderEmailVerificationEmailHandler,
