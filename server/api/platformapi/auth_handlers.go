@@ -165,7 +165,7 @@ func enqueuePlatformEmailChangedNoticeEmail(ctx context.Context, queries *dbmode
 		return fmt.Errorf("marshal platform email changed notice email event: %w", err)
 	}
 	return insertPlatformOutboxEvent(ctx, queries, outbox.EventTypePlatformEmailChangedNoticeEmail, payload,
-		"platform_email_changed_notice_email:"+tokenID.String())
+		outbox.PlatformEmailChangedNoticeEmailIdempotencyKey(tokenID))
 }
 
 func enqueuePlatformOperatorRoleGrantedEmail(ctx context.Context, queries *dbmodels.Queries, platformUserID, roleID uuid.UUID) error {
@@ -734,6 +734,37 @@ func (s *platformServer) ConfirmEmailChange(
 	}
 	defer tx.Rollback() //nolint:errcheck
 	txq := dbmodels.New(tx)
+
+	// The checks above ran before the transaction, and the request can expire
+	// while this one waits, which is when the MFA challenge purge may delete it.
+	// The completion therefore holds the request and checks it again: deleted
+	// or expired, the change does not go through, and held, the purge skips it
+	// until the notice written below keeps it. The account is locked first, the
+	// order RequestEmailChange takes the two in.
+	if _, err := txq.GetPlatformUserByIDForUpdate(ctx, platformUser.ID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", platformUser.PublicID, "user_not_found")
+			return nil, connect.NewError(connect.CodeFailedPrecondition, "email change token is invalid or expired")
+		}
+		auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", platformUser.PublicID, "user_lock_failed")
+		return nil, s.internalDBError(ctx, "failed to lock the account for an email change confirmation", err, "platform_user_id", platformUser.ID.String())
+	}
+	held, err := txq.LockPlatformUserEmailChangeToken(ctx, changeToken.ID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", platformUser.PublicID, "token_not_found")
+			return nil, connect.NewError(connect.CodeFailedPrecondition, "email change token is invalid or expired")
+		}
+		auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", platformUser.PublicID, "token_lock_failed")
+		return nil, s.internalDBError(ctx, "failed to lock email change token", err, "platform_user_id", platformUser.ID.String(), "token_id", changeToken.ID.String())
+	}
+	if held.CompletedAt.Valid {
+		return &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeResponse{Confirmed: true, Changed: true}, nil
+	}
+	if !held.ExpiresAt.After(time.Now()) {
+		auth.AuditEvent(ctx, "platform_email_change_confirm", "failure", "", platformUser.PublicID, "expired_token")
+		return nil, connect.NewError(connect.CodeFailedPrecondition, "email change token is invalid or expired")
+	}
 
 	// Normalized again, since a request recorded by a release that stored
 	// addresses as typed keeps the address that way, which the database

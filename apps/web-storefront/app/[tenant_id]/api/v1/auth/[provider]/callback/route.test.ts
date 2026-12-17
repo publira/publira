@@ -1,4 +1,9 @@
-import { Code, ConnectError } from "@publira/api-client/errors";
+import {
+  Code,
+  ConnectError,
+  ErrorInfoSchema,
+  RPC_ERROR_REASON,
+} from "@publira/api-client/errors";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { buildLoginPath } from "#lib/auth-shared";
@@ -479,6 +484,40 @@ describe("Apple and Google sign-in round trip", () => {
     );
 
     expect(location.searchParams.get("notice")).toBe("social_refused");
+  });
+
+  it("says a suspended account is suspended rather than pointing to another sign-in", async () => {
+    const authorization = await startSignIn();
+    mockLoginWithIdToken.mockResolvedValueOnce({
+      error: new ConnectError(
+        "the account is suspended",
+        Code.FailedPrecondition,
+        undefined,
+        [
+          {
+            desc: ErrorInfoSchema,
+            value: {
+              domain: "publira",
+              reason: RPC_ERROR_REASON.accountSuspended,
+            },
+          },
+        ]
+      ),
+      kind: "refused",
+    });
+
+    const response = await postAnswer("google", {
+      id_token: "header.payload.signature",
+      state: authorization.searchParams.get("state") ?? "",
+    });
+
+    const location = new URL(
+      response.headers.get("Location") ?? "",
+      "https://reader.example"
+    );
+
+    expect(location.pathname).toBe("/en/login");
+    expect(location.searchParams.get("notice")).toBe("account_suspended");
   });
 
   it("says the sign-in failed, not that a session ended, for a token the API cannot verify", async () => {

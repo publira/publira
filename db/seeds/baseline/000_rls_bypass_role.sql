@@ -484,14 +484,25 @@ GRANT SELECT ON platform_retention_config TO publira_admin, publira_content_stat
 GRANT SELECT ON platform_storage_config TO publira_public, publira_admin, publira_content_stats;
 
 -- The spent MFA challenge purge runs on the maintenance pool and drains the
--- platform console's spent challenges and signed-out sessions along with the
--- tenant consoles'. A row of either names only a token identifier, an
--- operator's internal id, and two times, so they are the operator tables that
--- role may purge. The FOR UPDATE SKIP LOCKED that keeps two runs off each
--- other's rows needs UPDATE on at least one column, so each grant names one
--- and no more.
+-- platform console's spent challenges, signed-out sessions, and one-time links
+-- along with the tenant consoles'. A spent challenge or a signed-out session
+-- names only a token identifier, an operator's internal id, and two times, so
+-- the role may read the whole row. The FOR UPDATE SKIP LOCKED that keeps two
+-- runs off each other's rows needs UPDATE on at least one column, so each
+-- grant names one and no more.
 GRANT SELECT, DELETE, UPDATE (used_at) ON platform_user_mfa_used_challenges TO publira_content_stats;
 GRANT SELECT, DELETE, UPDATE (signed_out_at) ON platform_user_signed_out_sessions TO publira_content_stats;
+
+-- A password reset or email change link also holds its token hashes, and a
+-- change request both of an operator's addresses, so on those two tables the
+-- role reads only the columns the delete does: the id it deletes by and the
+-- expiry it picks rows by. The column it may update for the row lock is
+-- created_at, which nothing decides by: a role that could move expires_at
+-- could keep a link alive, and one that could set completed_at could spend it.
+GRANT SELECT (id, expires_at), DELETE, UPDATE (created_at) ON
+    platform_user_password_reset_tokens,
+    platform_user_email_change_tokens
+TO publira_content_stats;
 
 -- The erasure of a tenant an operator asked to delete runs on the maintenance
 -- pool, and records its end where the request was recorded: an entry in the

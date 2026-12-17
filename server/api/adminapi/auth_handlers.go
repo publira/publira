@@ -919,6 +919,36 @@ func (s *adminServer) ConfirmEmailChange(
 		}, nil
 	}
 
+	// The request was checked before the transaction, and it can expire while
+	// this one waits on the account, which is when the MFA challenge purge may
+	// delete it. So the account and then the request are held and the request
+	// checked again: deleted or expired, the change does not go through, and
+	// held, the purge skips it until the notice written below keeps it.
+	if _, err := txq.GetUserByIDForUpdate(ctx, dbmodels.GetUserByIDForUpdateParams{TenantID: tenant.ID, ID: user.ID}); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			auth.AuditEvent(ctx, "admin_email_change_confirm", "failure", tenant.PublicID, user.PublicID, "user_not_found")
+			return nil, connect.NewError(connect.CodeNotFound, "user not found")
+		}
+		auth.AuditEvent(ctx, "admin_email_change_confirm", "failure", tenant.PublicID, user.PublicID, "user_lock_failed")
+		return nil, s.internalDBError(ctx, "failed to lock the account for an email change confirmation", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
+	}
+	request, err := txq.LockUserEmailChangeToken(ctx, dbmodels.LockUserEmailChangeTokenParams{TenantID: tenant.ID, ID: changeToken.ID})
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			auth.AuditEvent(ctx, "admin_email_change_confirm", "failure", tenant.PublicID, user.PublicID, "token_not_found")
+			return nil, connect.NewError(connect.CodeNotFound, "email change token not found")
+		}
+		auth.AuditEvent(ctx, "admin_email_change_confirm", "failure", tenant.PublicID, user.PublicID, "token_lock_failed")
+		return nil, s.internalDBError(ctx, "failed to lock email change token", err, "tenant_id", tenant.ID.String(), "token_id", changeToken.ID.String())
+	}
+	if request.CompletedAt.Valid {
+		return &publiraadminv1.AdminAuthServiceConfirmEmailChangeResponse{Confirmed: true, Changed: true}, nil
+	}
+	if request.ExpiresAt.Before(time.Now()) {
+		auth.AuditEvent(ctx, "admin_email_change_confirm", "failure", tenant.PublicID, user.PublicID, "token_expired")
+		return nil, connect.NewError(connect.CodeFailedPrecondition, "email change token expired")
+	}
+
 	// Normalized again, since a request recorded by a release that stored
 	// addresses as typed keeps the address that way, which the database
 	// refuses.

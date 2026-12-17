@@ -13,9 +13,12 @@
 // password reset, and email change, in user_email_verification_tokens,
 // user_password_reset_tokens, and user_email_change_tokens — are rows of the
 // same kind: each refuses itself once it expires, a day after it was sent, and
-// a spent one is past its expiry within that day. An email change request is
-// the one kept longer, for as long as the notice that it completed is still
-// owed, as usedChallengeTables explains.
+// a spent one is past its expiry within that day. So are the platform
+// console's password reset and email change links, in
+// platform_user_password_reset_tokens and platform_user_email_change_tokens.
+// An email change request, on either side, is the one kept longer, for as long
+// as the notice that it completed is still owed, as usedChallengeTables
+// explains.
 package mfachallenges
 
 import (
@@ -43,11 +46,13 @@ const DefaultChunkSize = 10000
 // addresses from the change request's row, and drops itself when the row is
 // gone. Its event is written when the change completes, at most a day before
 // the row expires, and can stay owed far longer: pending while the tenant's
-// SMTP settings are missing, or dead until an operator requeues it. So a
+// or the platform's SMTP settings are missing, or dead until an operator
+// requeues it. So a
 // change request is kept while an event of noticeEvents that names it is in
 // any state but done, which outbox_events_idempotency_key_key finds by the
-// key [outbox.ReaderEmailChangedNoticeEmailIdempotencyKey] and
-// [outbox.AdminEmailChangedNoticeEmailIdempotencyKey] give it.
+// key [outbox.ReaderEmailChangedNoticeEmailIdempotencyKey],
+// [outbox.AdminEmailChangedNoticeEmailIdempotencyKey], and
+// [outbox.PlatformEmailChangedNoticeEmailIdempotencyKey] give it.
 var usedChallengeTables = []struct {
 	name         string
 	key          string
@@ -64,6 +69,10 @@ var usedChallengeTables = []struct {
 	{"user_email_change_tokens", "id", "idx_user_email_change_tokens_expires_at", []string{
 		outbox.EventTypeReaderEmailChangedNoticeEmail,
 		outbox.EventTypeAdminEmailChangedNoticeEmail,
+	}},
+	{"platform_user_password_reset_tokens", "id", "idx_platform_user_password_reset_tokens_expires_at", nil},
+	{"platform_user_email_change_tokens", "id", "idx_platform_user_email_change_tokens_expires_at", []string{
+		outbox.EventTypePlatformEmailChangedNoticeEmail,
 	}},
 }
 

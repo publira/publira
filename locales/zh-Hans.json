@@ -5977,6 +5977,8 @@
         "email_disposable_domain": "本站不接受一次性邮箱服务的地址。请使用其他电子邮件地址。",
         "email_refused": "本站不接受此电子邮件地址。请使用其他电子邮件地址。",
         "login_failed": "邮箱地址或密码不正确。",
+        "account_suspended": "此账户已被暂停，无法登录。",
+        "account_suspended_contact": "详情请联系本站点的运营者。",
         "passkey_cancelled": "通行密钥请求已取消或超时。请重试，或使用邮箱地址和密码登录。",
         "passkey_failed": "无法使用此通行密钥登录。请重试，或使用邮箱地址和密码登录。",
         "name_required": "请输入显示名称。",

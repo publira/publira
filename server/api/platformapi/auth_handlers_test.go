@@ -303,7 +303,17 @@ func TestPlatformAuthConfirmEmailChangeSuccess(t *testing.T) {
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	// The stored address, the completion, and the notice announcing both go in
 	// together: the previous address is never told about a change that failed.
+	// The request is held and checked again first, so the purge cannot delete
+	// it between the checks above and the notice.
 	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformUserByIDForUpdate)).
+		WithArgs(userID).
+		WillReturnRows(sqlmock.NewRows(operatorTestUserColumns()).
+			AddRow(userID, "PLATUSER001", "platform@example.com", "hashed", "Platform User", "active", now, int32(1)))
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockPlatformUserEmailChangeToken)).
+		WithArgs(tokenID).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "expires_at", "completed_at"}).
+			AddRow(tokenID, now.Add(time.Hour), nil))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpdatePlatformUserEmailByID)).
 		WithArgs(userID, "next@example.com").
 		WillReturnRows(sqlmock.NewRows(operatorTestUserColumns()).

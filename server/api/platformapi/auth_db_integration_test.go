@@ -11,6 +11,7 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 
 	"github.com/publira/publira/server/internal/auth"
+	"github.com/publira/publira/server/internal/mfachallenges"
 	"github.com/publira/publira/server/internal/outbox"
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
@@ -367,6 +368,98 @@ func TestDBConfirmEmailChangeRevokesTheResetLinksMailedBefore(t *testing.T) {
 		Password: testutil.SeededPassword,
 	}); err != nil {
 		t.Fatalf("Login with the password the link did not replace: %v", err)
+	}
+}
+
+// A confirmation checked just before its request expired can wait on the
+// account long enough for the purge to delete the request. The change then
+// does not go through: going through, it would queue a notice that finds no
+// request to read the addresses from, and the previous address would never
+// hear of it.
+func TestDBConfirmEmailChangeRefusesARequestPurgedWhileItWaited(t *testing.T) {
+	t.Parallel()
+
+	ts, pg := newDBIntegrationEnv(t)
+	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
+	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	ctx := context.Background()
+
+	if _, err := authClient.RequestEmailChange(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.PlatformAuthServiceRequestEmailChangeRequest{
+		CurrentEmail:    operator.Email,
+		NewEmail:        "moved@example.com",
+		CurrentPassword: testutil.SeededPassword,
+	}); err != nil {
+		t.Fatalf("RequestEmailChange: %v", err)
+	}
+	if _, err := authClient.ConfirmEmailChange(ctx, &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
+		Token: platformOutboxToken(t, pg, outbox.EventTypePlatformEmailChangeConfirmationEmail, ":current_email"),
+	}); err != nil {
+		t.Fatalf("ConfirmEmailChange (current email): %v", err)
+	}
+
+	// Another transaction holds the account, so the confirmation of the other
+	// side passes its checks and then waits.
+	holder, err := pg.DB.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatalf("begin the holding transaction: %v", err)
+	}
+	defer holder.Rollback() //nolint:errcheck
+	if _, err := holder.ExecContext(ctx, "SELECT 1 FROM platform_users WHERE public_id = $1 FOR UPDATE", operator.PublicID); err != nil {
+		t.Fatalf("lock the account: %v", err)
+	}
+	confirmed := make(chan error, 1)
+	newToken := platformOutboxToken(t, pg, outbox.EventTypePlatformEmailChangeConfirmationEmail, ":new_email")
+	go func() {
+		_, err := authClient.ConfirmEmailChange(ctx, &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{Token: newToken})
+		confirmed <- err
+	}()
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		var waiting bool
+		if err := pg.DB.QueryRowContext(ctx, `
+			SELECT EXISTS (
+				SELECT 1 FROM pg_stat_activity
+				WHERE wait_event_type = 'Lock' AND query LIKE '%platform_users%' AND datname = current_database()
+			)
+		`).Scan(&waiting); err != nil {
+			t.Fatalf("read pg_stat_activity: %v", err)
+		}
+		if waiting {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the confirmation never waited on the account")
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+
+	// Meanwhile the request expires and the purge deletes it.
+	if _, err := pg.DB.ExecContext(ctx, "UPDATE platform_user_email_change_tokens SET expires_at = now() - interval '1 second'"); err != nil {
+		t.Fatalf("expire the request: %v", err)
+	}
+	purged, err := mfachallenges.New(pg.OpenContentStatsDB(t)).Run(ctx, mfachallenges.Options{Cutoff: time.Now().UTC()})
+	if err != nil {
+		t.Fatalf("purge: %v", err)
+	}
+	if purged.RowCount != 1 {
+		t.Fatalf("purged %d rows, want the change request alone", purged.RowCount)
+	}
+	if err := holder.Rollback(); err != nil {
+		t.Fatalf("release the account: %v", err)
+	}
+
+	if err := <-confirmed; connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("ConfirmEmailChange code = %v, want failed_precondition (err=%v)", connect.CodeOf(err), err)
+	}
+	if got := platformUserByPublicID(t, pg, operator.PublicID); got.Email != operator.Email {
+		t.Fatalf("email = %q, want the refused change to leave %q", got.Email, operator.Email)
+	}
+	var notices int
+	if err := pg.DB.QueryRowContext(ctx, "SELECT count(*) FROM outbox_events WHERE event_type = $1", outbox.EventTypePlatformEmailChangedNoticeEmail).Scan(&notices); err != nil {
+		t.Fatalf("count the notices: %v", err)
+	}
+	if notices != 0 {
+		t.Fatalf("queued %d notices of a change that did not go through", notices)
 	}
 }
 

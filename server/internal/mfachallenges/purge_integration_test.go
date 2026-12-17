@@ -74,12 +74,12 @@ func TestRunDeletesOnlyExpiredChallenges(t *testing.T) {
 	// chunks drain the tenant table's three rows, two more the operator
 	// table's two, the second of which finds the end, one each the single
 	// rows of the ceremonies and of the two signed-out session tables, and one
-	// each probes the three empty one-time link tables.
+	// each probes the five empty one-time link tables.
 	result, err := purger.Run(context.Background(), Options{Cutoff: cutoff, ChunkSize: 2})
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
-	if want := (Result{RowCount: 8, ChunkCount: 10}); result != want {
+	if want := (Result{RowCount: 8, ChunkCount: 12}); result != want {
 		t.Fatalf("result = %+v, want %+v", result, want)
 	}
 	if webauthnCeremonyExists(t, pg.DB, expiredCeremony) {
@@ -115,7 +115,7 @@ func TestRunDeletesOnlyExpiredChallenges(t *testing.T) {
 	if err != nil {
 		t.Fatalf("second Run: %v", err)
 	}
-	if want := (Result{ChunkCount: 8}); again != want {
+	if want := (Result{ChunkCount: 10}); again != want {
 		t.Fatalf("second result = %+v, want %+v", again, want)
 	}
 }
@@ -167,6 +167,79 @@ func TestRunDeletesExpiredOneTimeLinksButAnEmailChangeItsNoticeStillNeeds(t *tes
 	insertNoticeEvent(t, pg.DB, tenant.ID, outbox.ReaderEmailChangedNoticeEmailIdempotencyKey(sent), "done")
 	purged = append(purged, link{"user_email_change_tokens", sent})
 
+	purger := New(pg.OpenContentStatsDB(t))
+
+	dry, err := purger.Run(context.Background(), Options{Cutoff: cutoff, DryRun: true})
+	if err != nil {
+		t.Fatalf("dry run: %v", err)
+	}
+	if want := (Result{RowCount: int64(len(purged)), DryRun: true}); dry != want {
+		t.Fatalf("dry run result = %+v, want %+v", dry, want)
+	}
+	for _, l := range purged {
+		if !oneTimeLinkExists(t, pg.DB, l.table, l.id) {
+			t.Fatalf("the dry run deleted %s %s", l.table, l.id)
+		}
+	}
+
+	result, err := purger.Run(context.Background(), Options{Cutoff: cutoff})
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if result.RowCount != int64(len(purged)) {
+		t.Fatalf("deleted %d rows, want %d", result.RowCount, len(purged))
+	}
+	for _, l := range purged {
+		if oneTimeLinkExists(t, pg.DB, l.table, l.id) {
+			t.Fatalf("%s %s survived the purge", l.table, l.id)
+		}
+	}
+	for _, l := range kept {
+		if !oneTimeLinkExists(t, pg.DB, l.table, l.id) {
+			t.Fatalf("%s %s was purged", l.table, l.id)
+		}
+	}
+}
+
+func TestRunDeletesExpiredOperatorLinksButAnEmailChangeItsNoticeStillNeeds(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+
+	cutoff := time.Date(2026, time.December, 17, 12, 0, 0, 0, time.UTC)
+	operator := pg.SeedPlatformOperator(t, "LINKPURGEOP1", "operator@link-purge.example.com", "Link Purge Operator")
+	otherOperator := pg.SeedPlatformOperator(t, "LINKPURGEOP2", "other-operator@link-purge.example.com", "Other Link Purge Operator")
+
+	type link struct {
+		table string
+		id    uuid.UUID
+	}
+	var purged, kept []link
+	for _, table := range []string{"platform_user_password_reset_tokens", "platform_user_email_change_tokens"} {
+		// A spent link and an unspent one, both expired, of two operators.
+		purged = append(purged,
+			link{table, insertOperatorLink(t, pg.DB, table, operator.ID, cutoff.Add(-time.Second), true)},
+			link{table, insertOperatorLink(t, pg.DB, table, otherOperator.ID, cutoff.Add(-30*24*time.Hour), false)},
+		)
+		// One expiring exactly at the cutoff (the window is exclusive), and an
+		// unspent one still open.
+		kept = append(kept,
+			link{table, insertOperatorLink(t, pg.DB, table, otherOperator.ID, cutoff, true)},
+			link{table, insertOperatorLink(t, pg.DB, table, operator.ID, cutoff.Add(time.Hour), false)},
+		)
+	}
+	// An expired change request whose notice the outbox still owes stays, in
+	// every state the notice can be owed in. One whose notice was sent goes.
+	for _, status := range []string{"pending", "processing", "dead"} {
+		id := insertOperatorLink(t, pg.DB, "platform_user_email_change_tokens", operator.ID, cutoff.Add(-60*24*time.Hour), true)
+		insertOperatorNoticeEvent(t, pg.DB, outbox.PlatformEmailChangedNoticeEmailIdempotencyKey(id), status)
+		kept = append(kept, link{"platform_user_email_change_tokens", id})
+	}
+	sent := insertOperatorLink(t, pg.DB, "platform_user_email_change_tokens", operator.ID, cutoff.Add(-time.Hour), true)
+	insertOperatorNoticeEvent(t, pg.DB, outbox.PlatformEmailChangedNoticeEmailIdempotencyKey(sent), "done")
+	purged = append(purged, link{"platform_user_email_change_tokens", sent})
+
+	// The worker runs the purge as publira_content_stats, which reads no more
+	// of these rows than their ids and expiries.
 	purger := New(pg.OpenContentStatsDB(t))
 
 	dry, err := purger.Run(context.Background(), Options{Cutoff: cutoff, DryRun: true})
@@ -463,6 +536,59 @@ func insertNoticeEvent(t *testing.T, db *sql.DB, tenantID uuid.UUID, key, status
 		INSERT INTO outbox_events (id, tenant_id, event_type, payload, idempotency_key, status)
 		VALUES ($1, $2, $3, jsonb_build_object('tenant_id', $6::text), $4, $5)
 	`, uuid.Must(uuid.NewV7()), tenantID, eventType, key, status, tenantID.String()); err != nil {
+		t.Fatalf("insert notice event: %v", err)
+	}
+}
+
+// insertOperatorLink writes a row of one of the operators' one-time link
+// tables, spent or not, deriving its unique token hashes from its id as
+// insertOneTimeLink does.
+func insertOperatorLink(t *testing.T, db *sql.DB, table string, platformUserID uuid.UUID, expiresAt time.Time, spent bool) uuid.UUID {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	id := uuid.Must(uuid.NewV7())
+	var completedAt sql.NullTime
+	if spent {
+		completedAt = sql.NullTime{Time: expiresAt.Add(-time.Minute), Valid: true}
+	}
+	var query string
+	switch table {
+	case "platform_user_password_reset_tokens":
+		query = `
+			INSERT INTO platform_user_password_reset_tokens (id, platform_user_id, token_hash, expires_at, completed_at)
+			VALUES ($1, $2, $3, $4, $5)`
+	case "platform_user_email_change_tokens":
+		query = `
+			INSERT INTO platform_user_email_change_tokens (
+				id, platform_user_id, current_email, new_email,
+				current_email_token_hash, new_email_token_hash, expires_at, completed_at
+			)
+			VALUES ($1, $2, 'old@link-purge.example.com', 'new@link-purge.example.com',
+				'current-' || $3, 'new-' || $3, $4, $5)`
+	default:
+		t.Fatalf("no operator link table %s", table)
+	}
+	if _, err := db.ExecContext(ctx, query, id, platformUserID, id.String(), expiresAt, completedAt); err != nil {
+		t.Fatalf("insert into %s: %v", table, err)
+	}
+	return id
+}
+
+// insertOperatorNoticeEvent writes an outbox event of the operator's email
+// change notice under key, in status. The platform console's mail belongs to
+// no tenant.
+func insertOperatorNoticeEvent(t *testing.T, db *sql.DB, key, status string) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	eventType, tokenID, _ := strings.Cut(key, ":")
+	if _, err := db.ExecContext(ctx, `
+		INSERT INTO outbox_events (id, event_type, payload, idempotency_key, status)
+		VALUES ($1, $2, jsonb_build_object('token_id', $5::text), $3, $4)
+	`, uuid.Must(uuid.NewV7()), eventType, key, status, tokenID); err != nil {
 		t.Fatalf("insert notice event: %v", err)
 	}
 }

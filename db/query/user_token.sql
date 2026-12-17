@@ -80,6 +80,18 @@ WHERE tenant_id = $1
     AND id = $2
 LIMIT 1;
 
+-- name: LockUserEmailChangeToken :one
+-- Holds the change request for the rest of the transaction that completes it.
+-- The purge of expired requests then either deleted it first, which this finds,
+-- or skips it until the notice the completion writes keeps it.
+SELECT id,
+    expires_at,
+    completed_at
+FROM user_email_change_tokens
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id')
+FOR UPDATE;
+
 -- name: GetUserPasswordResetTokenByHashForTenant :one
 SELECT *
 FROM user_password_reset_tokens

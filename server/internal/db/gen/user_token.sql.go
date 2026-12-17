@@ -391,6 +391,37 @@ func (q *Queries) GetUserPasswordResetTokenByHashForTenant(ctx context.Context, 
 	return i, err
 }
 
+const LockUserEmailChangeToken = `-- name: LockUserEmailChangeToken :one
+SELECT id,
+    expires_at,
+    completed_at
+FROM user_email_change_tokens
+WHERE tenant_id = $1
+    AND id = $2
+FOR UPDATE
+`
+
+type LockUserEmailChangeTokenParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+type LockUserEmailChangeTokenRow struct {
+	ID          uuid.UUID    `json:"id"`
+	ExpiresAt   time.Time    `json:"expires_at"`
+	CompletedAt sql.NullTime `json:"completed_at"`
+}
+
+// Holds the change request for the rest of the transaction that completes it.
+// The purge of expired requests then either deleted it first, which this finds,
+// or skips it until the notice the completion writes keeps it.
+func (q *Queries) LockUserEmailChangeToken(ctx context.Context, arg LockUserEmailChangeTokenParams) (LockUserEmailChangeTokenRow, error) {
+	row := q.db.QueryRowContext(ctx, LockUserEmailChangeToken, arg.TenantID, arg.ID)
+	var i LockUserEmailChangeTokenRow
+	err := row.Scan(&i.ID, &i.ExpiresAt, &i.CompletedAt)
+	return i, err
+}
+
 const MarkUserEmailChangeCompleted = `-- name: MarkUserEmailChangeCompleted :exec
 UPDATE user_email_change_tokens
 SET completed_at = COALESCE(completed_at, NOW())
