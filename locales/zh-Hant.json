@@ -5977,6 +5977,8 @@
         "email_disposable_domain": "本站不接受拋棄式信箱服務的地址。請使用其他電子郵件地址。",
         "email_refused": "本站不接受此電子郵件地址。請使用其他電子郵件地址。",
         "login_failed": "電子郵件地址或密碼不正確。",
+        "account_suspended": "此帳戶已被暫停，無法登入。",
+        "account_suspended_contact": "詳情請聯絡本網站的營運者。",
         "passkey_cancelled": "通行金鑰要求已取消或逾時。請重試，或使用電子郵件地址和密碼登入。",
         "passkey_failed": "無法使用此通行金鑰登入。請重試，或使用電子郵件地址和密碼登入。",
         "name_required": "請輸入顯示名稱。",

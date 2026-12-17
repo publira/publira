@@ -5,6 +5,7 @@ import type { Locale, MessageKey } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LOGIN_NOTICES } from "#lib/login-notice";
@@ -19,6 +20,13 @@ let mockLocale: Locale = "en";
 vi.mock("#components/message", () => ({
   Message: ({ message }: { message: MessageKey<SharedMessages> }) =>
     bindMessages(sharedCatalog(mockLocale), mockLocale)(message),
+}));
+
+// The locale prefix comes from the route tree, which a unit render has none of.
+vi.mock("#components/locale-link", () => ({
+  LocaleLink: ({ children, href }: { children: ReactNode; href: string }) => (
+    <a href={href}>{children}</a>
+  ),
 }));
 
 afterEach(cleanup);
@@ -55,5 +63,24 @@ describe("LoginNoticeMessage", () => {
         )("storefront.auth.errors.login_failed")
       )
     ).toBeTruthy();
+  });
+
+  it("points a suspended account to the contact form", () => {
+    mockLocale = "en";
+
+    render(<LoginNoticeMessage notice="account_suspended" />);
+
+    const t = bindMessages(sharedCatalog("en"), "en");
+
+    expect(
+      screen.getByText(t("storefront.auth.errors.account_suspended"))
+    ).toBeTruthy();
+    expect(
+      screen
+        .getByRole("link", {
+          name: t("storefront.auth.errors.account_suspended_contact"),
+        })
+        .getAttribute("href")
+    ).toBe("/contact");
   });
 });
