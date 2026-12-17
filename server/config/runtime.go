@@ -76,12 +76,9 @@ func parseEncryption() (Encryption, error) {
 			return Encryption{}, fmt.Errorf("key id %q appears in both entry %d and entry %d of PUBLIRA_SECRET_ENCRYPTION_KEYS", keyID, previous, position)
 		}
 
-		decodedKey, err := base64.RawURLEncoding.DecodeString(encodedKey)
-		if err != nil {
-			decodedKey, err = base64.StdEncoding.DecodeString(encodedKey)
-			if err != nil {
-				return Encryption{}, fmt.Errorf("invalid base64 key for %q in entry %d of PUBLIRA_SECRET_ENCRYPTION_KEYS", keyID, position)
-			}
+		decodedKey, ok := decodeKey(encodedKey)
+		if !ok {
+			return Encryption{}, fmt.Errorf("invalid base64 key for %q in entry %d of PUBLIRA_SECRET_ENCRYPTION_KEYS: want standard or URL-safe Base64, with or without padding", keyID, position)
 		}
 
 		keyLen := len(decodedKey)
@@ -103,4 +100,25 @@ func parseEncryption() (Encryption, error) {
 		PrimaryKeyID: primaryKeyID,
 		Keys:         keys,
 	}, nil
+}
+
+// keyEncodings are the forms a key is accepted in. Their order does not
+// matter: no string decodes to different bytes in two of them, since the
+// alphabets differ only in their last two characters and padding only ends a
+// string.
+var keyEncodings = []*base64.Encoding{
+	base64.RawURLEncoding,
+	base64.URLEncoding,
+	base64.RawStdEncoding,
+	base64.StdEncoding,
+}
+
+// decodeKey decodes a key in any of keyEncodings.
+func decodeKey(encodedKey string) ([]byte, bool) {
+	for _, encoding := range keyEncodings {
+		if decoded, err := encoding.DecodeString(encodedKey); err == nil {
+			return decoded, true
+		}
+	}
+	return nil, false
 }
