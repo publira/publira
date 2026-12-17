@@ -2,10 +2,11 @@
 title: 오브젝트 스토리지
 description: 업로드된 모든 이미지를 보관하는 버킷, Publira가 그 버킷에 인증하는 방식, 이미지가 전달되고 캐시되는 방식을 정합니다.
 published: 2026-11-03
-source_updated: 2026-10-16
+updated: 2026-12-17
+source_updated: 2026-12-17
 ---
 
-설치 환경이 보관하는 모든 이미지(표지, 에피소드 페이지, 작가 사진, 각 테넌트의 로고)는 모든 테넌트가 함께 쓰는 S3 호환 버킷 하나에 저장됩니다. 이 버킷은 `publiractl setup`이 저장해 두었습니다. 이 페이지에서는 버킷의 각 설정과 그 테스트 방법, 나중에 변경하는 방법, 그리고 저장된 이미지가 독자에게 전달되는 방식을 설명합니다.
+설치 환경이 보관하는 모든 이미지(표지, 에피소드 페이지, 작가 사진, 각 테넌트의 로고)는 모든 테넌트가 함께 쓰는 버킷 하나에 저장됩니다. 이 버킷은 S3 호환 버킷이거나, Cloud Storage 자체 API로 접근하는 Google Cloud Storage 버킷입니다. 이 버킷은 `publiractl setup`이 저장해 두었습니다. 이 페이지에서는 버킷의 각 설정과 그 테스트 방법, 나중에 변경하는 방법, 그리고 저장된 이미지가 독자에게 전달되는 방식을 설명합니다.
 
 여기 나오는 `publiractl` 명령은 모두 명령만 적어 보여 줍니다. [플랫폼 콘솔과 publiractl](./1-platform-console.md#둘-중-고르기)에서 설명하는 방법으로, `PUBLIRA_PLATFORM_DB_URL`을 `publira_platform` 연결로 설정하고 프로세스가 실행될 때와 같은 `PUBLIRA_SECRET_ENCRYPTION_KEYS`와 `PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID`를 지정해 실행하세요. 모든 플래그는 [`publiractl` 레퍼런스](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md#storage)에 있습니다.
 
@@ -43,6 +44,31 @@ Publira는 버킷에 보내는 모든 요청에 다음 두 가지 방법 중 하
 
 ![자격 증명: 각 서버 자체의 자격 증명 사용과 액세스 키 사용, 그리고 각각의 의미.](./object-storage-credentials.png)
 
+## Google Cloud Storage
+
+Google Cloud(Cloud Run, GKE, Compute Engine)에서 운영하는 설치 환경은 이미지를 Cloud Storage 버킷에 보관하고 Cloud Storage 자체 API로 접근할 수 있습니다. 이때 HMAC 키 대신 서비스 계정으로 서명합니다. 이미지를 보관할 위치에 버킷을 만들고, Publira가 서명에 사용할 서비스 계정에 그 버킷에 대한 스토리지 객체 사용자 역할(`roles/storage.objectUser`)을 부여하세요. 이 역할로 객체를 업로드, 읽기, 나열, 삭제할 수 있습니다.
+
+| 설정                           | `publiractl storage set` |
+| ------------------------------ | ------------------------ |
+| 스토리지로 Cloud Storage 사용  | `--backend gcs`          |
+| 버킷 이름                      | `--bucket`               |
+| 저장된 객체를 읽을 수 있는 URL | `--public-base-url`      |
+
+Cloud Storage 버킷에는 설정할 리전, 엔드포인트, 경로 방식이 없고 액세스 키도 없습니다. `--backend gcs`와 함께 `--region`, `--endpoint`, `--force-path-style`, 액세스 키 플래그를 지정하면 거부됩니다. 공개 기본 URL은 다른 버킷과 마찬가지로 비워 두세요.
+
+Publira는 버킷에 보내는 모든 요청에 서비스 계정으로 서명하며, 그 방법은 두 가지입니다.
+
+**각 프로세스가 스스로 찾은 자격 증명**을 사용하며 키는 저장하지 않습니다. 각 프로세스는 Google 클라이언트 라이브러리가 그 자체로 하듯 애플리케이션 기본 사용자 인증 정보(ADC)로 서명합니다. Cloud Run 서비스에 연결된 서비스 계정, 워크로드 아이덴티티 제휴를 통한 GKE 워크로드의 서비스 계정, Compute Engine 인스턴스의 서비스 계정, 또는 `GOOGLE_APPLICATION_CREDENTIALS`가 가리키는 키 파일이 사용됩니다. 오래 유지되는 키를 어디에도 저장하지 않으므로 Google Cloud에서는 보통 이 방법을 씁니다. S3 스토리지와 마찬가지로 `publira server`, `publira worker`, 그리고 직접 실행하는 `publiractl` 모두에 그 자격 증명이 필요합니다.
+
+**저장된 서비스 계정 키**는 Google Cloud가 서비스 계정에 발급하는 JSON 키 파일을 설정과 함께 저장하는 방법입니다. 키는 `--service-account-key-file`로 파일에서, `--service-account-key-stdin`으로 표준 입력에서, 플랫폼이 시크릿을 환경 변수로만 설정하는 경우에는 `--service-account-key-env`로 환경 변수에서 읽으며, 프롬프트로 묻지 않습니다. 시크릿 액세스 키와 마찬가지로 설치 환경의 암호화 키로 암호화되어 저장되고, 저장된 후에는 다시 표시되지 않습니다. `service_account` 유형의 키만 받습니다.
+
+```bash
+publiractl storage set --backend gcs --bucket publira-images
+publiractl storage test
+```
+
+키 플래그를 생략하면 각 프로세스가 자신의 자격 증명으로 서명하고, 저장된 키는 삭제됩니다. `publiractl setup`도 같은 플래그를 받으며, 여기서는 키를 생략하면 이미 저장된 키가 유지됩니다. `--create-bucket`은 S3 버킷만 만듭니다. Cloud Storage 버킷은 Google이 보관할 위치를 정해 직접 만드세요.
+
 ## 연결 테스트
 
 테스트는 작은 오브젝트를 업로드하고, 다시 읽고, 목록에서 확인하고, 삭제합니다. 이는 Publira가 버킷에서 하는 작업 전부이며, 네 단계 각각의 결과를 보고합니다.
@@ -76,7 +102,7 @@ publiractl storage test
 publiractl storage show
 ```
 
-`storage set`은 저장된 모든 설정을 주어진 플래그로 대체하므로, 매번 모든 플래그를 지정하세요. 생략한 플래그의 설정은 지워집니다. 같은 `--access-key-id`를 시크릿 없이 지정해 실행하면 저장된 시크릿이 유지됩니다.
+`storage set`은 저장된 모든 설정을 주어진 플래그로 대체하므로, 매번 모든 플래그를 지정하세요. 생략한 플래그의 설정은 지워집니다. 같은 `--access-key-id`를 시크릿 없이 지정해 실행하면 저장된 시크릿이 유지됩니다. 단, Cloud Storage 버킷의 서비스 계정 키는 예외로, 다시 지정했을 때만 유지되고 생략하면 삭제됩니다.
 
 ### 변경이 반영되는 시점
 
@@ -92,11 +118,13 @@ publiractl storage set --bucket publira-images-new --region ap-northeast-1 ...
 aws s3 sync s3://publira-images s3://publira-images-new
 ```
 
+Cloud Storage 버킷에서는 `aws s3 sync` 대신 `gcloud storage rsync --recursive gs://publira-images gs://publira-images-new`를 사용합니다. S3 호환 스토리지와 Cloud Storage 사이의 이전도 다른 이전과 같습니다. 객체를 키를 유지한 채 복사하고, 새 스토리지를 해당 `--backend`로 저장하세요.
+
 저장한 후에는 설치 환경의 어떤 부분도 이전 버킷을 건드리지 않습니다. 설치 환경이 새 버킷에서 한동안 문제없이 서비스할 때까지 이전 버킷을 남겨 두었다가 직접 삭제하세요.
 
 ### 액세스 키 교체
 
-제공업체에서 새 키를 발급하고, `storage set`이나 **액세스 키 교체**로 저장하고, 테스트한 다음, 그 후에야 이전 키를 폐기하세요. 프로세스가 새 키로 옮겨 가는 데 최대 1분이 걸리므로, 이전 키를 그보다 먼저 폐기하면 업로드와 이미지 읽기가 실패하는 시간이 생깁니다.
+제공업체에서 새 키를 발급하고, `storage set`이나 **액세스 키 교체**로 저장하고, 테스트한 다음, 그 후에야 이전 키를 폐기하세요. 프로세스가 새 키로 옮겨 가는 데 최대 1분이 걸리므로, 이전 키를 그보다 먼저 폐기하면 업로드와 이미지 읽기가 실패하는 시간이 생깁니다. 저장된 서비스 계정 키도 같은 방식으로 교체합니다. 서비스 계정의 새 키를 만들고, `storage set --service-account-key-file`로 저장하고, 테스트한 다음 이전 키를 삭제하세요.
 
 ## 이미지가 독자에게 전달되는 방식
 

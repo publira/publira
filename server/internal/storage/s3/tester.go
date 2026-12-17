@@ -3,8 +3,6 @@ package s3
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -28,14 +26,7 @@ const (
 	// waiting on the answer, so a store that never replies has to give up
 	// sooner than an upload behind a request would.
 	connectionTestTimeout = 10 * time.Second
-	// probeKeyPrefix puts the probe where the orphan sweep reclaims it, so a
-	// probe a refused or timed-out delete leaves behind is gone a day later
-	// rather than kept forever. No row ever names it, and the segment cannot
-	// be a tenant's public ID, whose Base58 alphabet has no "_" or "-".
-	probeKeyPrefix = orphanimages.DefaultPrefix + "_connection-test/"
 )
-
-var probeBody = []byte("publira storage connection test\n")
 
 // ConnectionTester exercises a configuration against the store it addresses,
 // as [storagesettings.Tester].
@@ -67,7 +58,7 @@ func (t *ConnectionTester) TestConnection(
 	if err != nil {
 		return nil, err
 	}
-	key, err := probeKey()
+	key, err := storagesettings.NewProbeKey()
 	if err != nil {
 		return nil, err
 	}
@@ -151,7 +142,7 @@ func (t *ConnectionTester) putProbe(ctx context.Context, client *s3.Client, buck
 	_, err := client.PutObject(opCtx, &s3.PutObjectInput{
 		Bucket:      aws.String(bucket),
 		Key:         aws.String(key),
-		Body:        bytes.NewReader(probeBody),
+		Body:        bytes.NewReader(storagesettings.ProbeBody),
 		ContentType: aws.String("text/plain"),
 	})
 	return err
@@ -172,12 +163,12 @@ func (t *ConnectionTester) getProbe(ctx context.Context, client *s3.Client, buck
 	// The bytes are compared rather than only read: a proxy that answers 200
 	// with a page of its own would otherwise pass for a store serving images.
 	// One byte past the probe is enough to tell a longer body apart.
-	body, err := io.ReadAll(io.LimitReader(out.Body, int64(len(probeBody))+1))
+	body, err := io.ReadAll(io.LimitReader(out.Body, int64(len(storagesettings.ProbeBody))+1))
 	if err != nil {
 		return err
 	}
-	if !bytes.Equal(body, probeBody) {
-		return errProbeAltered
+	if !bytes.Equal(body, storagesettings.ProbeBody) {
+		return storagesettings.ErrProbeAltered
 	}
 	return nil
 }
@@ -208,10 +199,7 @@ func (t *ConnectionTester) listProbe(ctx context.Context, client *s3.Client, buc
 			return nil
 		}
 	}
-	// The listing worked and does not hold the object that was just written.
-	// The orphan sweep decides what to delete from exactly this listing, so a
-	// bucket that answers this way is one it cannot be pointed at.
-	return errProbeUnlisted
+	return storagesettings.ErrProbeUnlisted
 }
 
 func (t *ConnectionTester) deleteProbe(ctx context.Context, client *s3.Client, bucket, key string) error {
@@ -232,15 +220,6 @@ func (t *ConnectionTester) deleteProbe(ctx context.Context, client *s3.Client, b
 	}
 	return nil
 }
-
-var (
-	// errProbeUnlisted is what a listing that does not hold the object just
-	// written reports.
-	errProbeUnlisted = errors.New("the object just written is not in the listing")
-	// errProbeAltered is what a read that answers with other bytes than the
-	// ones just written reports.
-	errProbeAltered = errors.New("the object read back differs from the one written")
-)
 
 // deleteRefusedError carries the code a batch delete refused one key with, so
 // the same classification applies to it as to a failed request.
@@ -263,10 +242,10 @@ func TestFailureReason(err error) string {
 	if err == nil {
 		return ""
 	}
-	if errors.Is(err, errProbeUnlisted) {
+	if errors.Is(err, storagesettings.ErrProbeUnlisted) {
 		return rpcerrors.ReasonStorageTestObjectMissing
 	}
-	if errors.Is(err, errProbeAltered) {
+	if errors.Is(err, storagesettings.ErrProbeAltered) {
 		return rpcerrors.ReasonStorageTestObjectAltered
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
@@ -319,12 +298,4 @@ func reasonForAPICode(code string) string {
 	default:
 		return rpcerrors.ReasonStorageTestUnknown
 	}
-}
-
-func probeKey() (string, error) {
-	suffix := make([]byte, 16)
-	if _, err := rand.Read(suffix); err != nil {
-		return "", fmt.Errorf("name connection test object: %w", err)
-	}
-	return probeKeyPrefix + hex.EncodeToString(suffix) + ".txt", nil
 }

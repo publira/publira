@@ -81,6 +81,7 @@ var bindings = map[string]binding{
 	"platform_search_config.serving_password_encrypted":       {purpose: secretcrypto.PurposePlatformSearchPassword},
 	"platform_smtp_config.password_encrypted":                 {purpose: secretcrypto.PurposePlatformSMTPPassword},
 	"platform_storage_config.secret_access_key_encrypted":     {purpose: secretcrypto.PurposePlatformStorageSecretKey},
+	"platform_storage_config.service_account_key_encrypted":   {purpose: secretcrypto.PurposePlatformStorageServiceAccountKey},
 	"platform_user_mfa_totp.secret_encrypted":                 {purpose: secretcrypto.PurposePlatformOperatorTOTP},
 	"platform_webpush_config.vapid_private_key_encrypted":     {purpose: secretcrypto.PurposePlatformWebPushPrivateKey},
 	"tenant_app_store_config.private_key_encrypted":           {tenant: "tenant_id", purpose: secretcrypto.PurposeAppStorePrivateKey},

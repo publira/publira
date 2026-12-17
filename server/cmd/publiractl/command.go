@@ -265,8 +265,11 @@ func commandUsage(name string, c *command, f *commandFlags) string {
 		b.WriteString("\nA secret is read from a file with its --*-file flag, from stdin with its\n--*-stdin flag, one per invocation, or from a masked prompt. Where a\nplatform sets secrets only as environment variables, its --*-env flag reads\nthe variable it names. It is never taken as an argument.\n")
 	}
 	for _, s := range f.secrets {
-		if s.keepable {
+		switch {
+		case s.keepable:
 			fmt.Fprintf(&b, "The saved %[1]s is kept when it is left blank at the prompt,\nor when stdin is not a terminal and none of --%[2]s-file,\n--%[2]s-stdin, and --%[2]s-env is given.\n", s.label, s.name)
+		case s.absent != "":
+			fmt.Fprintf(&b, "The %s is never asked for at the prompt. Left out,\n%s.\n", s.label, s.absent)
 		}
 	}
 	return b.String()

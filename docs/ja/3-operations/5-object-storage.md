@@ -2,11 +2,11 @@
 title: オブジェクトストレージ
 description: アップロードされた画像を保存するバケットと、Publiraがバケットに接続するときの認証情報の設定方法、画像の配信とキャッシュのしくみを説明します。
 published: 2026-10-29
-updated: 2026-11-03
-source_updated: 2026-10-16
+updated: 2026-12-17
+source_updated: 2026-12-17
 ---
 
-インストールが保存する画像は、表紙、エピソードのページ、著者の写真、各テナントのロゴのどれも、すべてのテナントが共有する1つのS3互換バケットに置かれます。このバケットは`publiractl setup`で保存済みです。このページでは、バケットの各設定の意味とテストの方法、あとから変更する方法、保存した画像が読者に届くしくみを説明します。
+インストールが保存する画像は、表紙、エピソードのページ、著者の写真、各テナントのロゴのどれも、すべてのテナントが共有する1つのバケットに置かれます。バケットはS3互換のものか、Cloud Storage独自のAPIで接続するGoogle Cloud Storageのバケットです。このバケットは`publiractl setup`で保存済みです。このページでは、バケットの各設定の意味とテストの方法、あとから変更する方法、保存した画像が読者に届くしくみを説明します。
 
 このページの`publiractl`コマンドは、コマンドの部分だけを示しています。[プラットフォーム管理画面とpubliractl](./1-platform-console.md#どちらを使うか)の説明に従い、`PUBLIRA_PLATFORM_DB_URL`に`publira_platform`の接続先を設定して実行してください。`PUBLIRA_SECRET_ENCRYPTION_KEYS`と`PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID`には、各プロセスと同じ値を設定します。フラグの一覧は[`publiractl`のリファレンス](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md#storage)にあります。
 
@@ -48,6 +48,35 @@ Publiraは、バケットへのリクエストにすべて署名します。署�
 
 キーは保存せず、各プロセスがAWS SDK単体と同じ方法で認証情報を見つけて署名します。使われるのは、環境変数の`AWS_ACCESS_KEY_ID`と`AWS_SECRET_ACCESS_KEY`、Web IDトークン、プロセスが動いているマシンのインスタンスロールのいずれかです。AWS上なら、長期間有効なシークレットを1つもデータベースに置かずに済みます。その代わり、`publira server`、`publira worker`、手元で実行する`publiractl`のすべてに、その認証情報が必要です。サーバーは画像をアップロードして読み取り、ワーカーは使われなくなった画像を削除し、`publiractl storage test`も署名するからです。
 
+## Google Cloud Storage
+
+Google Cloud上のインストール (Cloud Run、GKE、Compute Engine) では、画像をCloud Storageのバケットに置き、Cloud Storage独自のAPIで接続できます。署名には、HMACキーではなくサービスアカウントを使います。画像を保管したいロケーションにバケットを作成し、Publiraが署名に使うサービスアカウントに、そのバケットに対するStorage オブジェクト ユーザーのロール (`roles/storage.objectUser`) を付与してください。このロールで、オブジェクトのアップロード、読み取り、一覧取得、削除ができます。
+
+| 設定                                | `publiractl storage set` |
+| ----------------------------------- | ------------------------ |
+| ストレージとしてCloud Storageを使う | `--backend gcs`          |
+| バケットの名前                      | `--bucket`               |
+| 保存したオブジェクトを読み取れるURL | `--public-base-url`      |
+
+Cloud Storageのバケットには、設定するリージョン、エンドポイント、パス形式がなく、アクセスキーもありません。`--backend gcs`と一緒に`--region`、`--endpoint`、`--force-path-style`、アクセスキーのフラグを指定すると拒否されます。公開ベースURLは、ほかのバケットと同じく空のままにしてください。
+
+Publiraは、バケットへのリクエストにすべてサービスアカウントとして署名します。署名の方法は2つあります。
+
+### 各プロセス自身の認証情報
+
+キーは保存せず、各プロセスがGoogleのクライアントライブラリ単体と同じく、アプリケーションのデフォルト認証情報 (ADC) で署名します。使われるのは、Cloud Runのサービスに接続したサービスアカウント、Workload Identity Federationを通したGKEのワークロードのサービスアカウント、Compute Engineのインスタンスのサービスアカウント、`GOOGLE_APPLICATION_CREDENTIALS`が指すキーファイルのいずれかです。長期間有効なキーをどこにも保存しないので、Google Cloudではふつうこの方法を使います。S3互換のストレージと同じく、`publira server`、`publira worker`、手元で実行する`publiractl`のすべてに、その認証情報が必要です。
+
+### 保存したサービスアカウントキー
+
+Google Cloudがサービスアカウントに発行するJSONのキーファイルを、設定と一緒に保存します。キーは、`--service-account-key-file`を指定すればファイルから、`--service-account-key-stdin`を指定すれば標準入力から読み込みます。プラットフォームがシークレットを環境変数でしか渡せない場合は、`--service-account-key-env`で環境変数から読み込みます。プロンプトで尋ねることはありません。シークレットアクセスキーと同じくインストールの暗号化キーで暗号化して保存され、保存したキーが再び表示されることはありません。受け付けるのは`service_account`タイプのキーだけです。
+
+```bash
+publiractl storage set --backend gcs --bucket publira-images
+publiractl storage test
+```
+
+キーのフラグを省略すると、各プロセス自身の認証情報で署名するようになり、保存済みのキーは削除されます。`publiractl setup`も同じフラグを受け付けますが、こちらではキーを省略すると保存済みのキーがそのまま残ります。`--create-bucket`が作成するのはS3のバケットだけです。Cloud Storageのバケットは、Googleに保管させたい場所に自分で作成してください。
+
 ## 接続をテストする
 
 テストでは、小さなオブジェクトをアップロードし、読み戻し、一覧で確かめてから削除します。これでPubliraがバケットに対して行う操作がすべて試され、結果は4つの手順ごとに表示されます。
@@ -81,7 +110,7 @@ publiractl storage test
 publiractl storage show
 ```
 
-`storage set`は、保存済みの設定を、指定したフラグの値ですべて置き換えます。指定しなかったフラグの設定は消えるので、毎回すべてを指定してください。保存済みと同じ`--access-key-id`をシークレットなしで指定すると、保存済みのシークレットはそのまま残ります。
+`storage set`は、保存済みの設定を、指定したフラグの値ですべて置き換えます。指定しなかったフラグの設定は消えるので、毎回すべてを指定してください。保存済みと同じ`--access-key-id`をシークレットなしで指定すると、保存済みのシークレットはそのまま残ります。ただし、Cloud Storageのバケットのサービスアカウントキーは例外で、もう一度指定したときだけ残り、省略すると削除されます。
 
 ### 変更が反映されるまで
 
@@ -97,11 +126,13 @@ publiractl storage set --bucket publira-images-new --region ap-northeast-1 ...
 aws s3 sync s3://publira-images s3://publira-images-new
 ```
 
+Cloud Storageのバケットでは、`aws s3 sync`の代わりに`gcloud storage rsync --recursive gs://publira-images gs://publira-images-new`を使います。S3互換のストレージとCloud Storageのあいだの移行も、ほかの移行と変わりません。オブジェクトをキーを変えずにコピーし、新しいストレージをその`--backend`を指定して保存します。
+
 保存したあと、インストールが古いバケットに触れることはありません。古いバケットは、新しいバケットからの配信がしばらく続くまで残しておき、そのあとで自分で削除してください。
 
 ### アクセスキーをローテーションする
 
-プロバイダーで新しいキーを発行し、`storage set`か**アクセスキーを置き換える**で保存してテストします。古いキーを無効にするのは、そのあとです。プロセスが新しいキーに切り替わるまでに最大1分かかるので、それより早く古いキーを無効にすると、アップロードや画像の読み取りが失敗する時間ができてしまいます。
+プロバイダーで新しいキーを発行し、`storage set`か**アクセスキーを置き換える**で保存してテストします。古いキーを無効にするのは、そのあとです。プロセスが新しいキーに切り替わるまでに最大1分かかるので、それより早く古いキーを無効にすると、アップロードや画像の読み取りが失敗する時間ができてしまいます。保存したサービスアカウントキーも同じ手順でローテーションします。サービスアカウントの新しいキーを作成し、`storage set --service-account-key-file`で保存してテストしてから、古いキーを削除してください。
 
 ## 画像が読者に届くまで
 

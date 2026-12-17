@@ -123,6 +123,9 @@ type secret struct {
 	// keepable is a secret a command already has a saved value for, which
 	// reads as "" when none is given.
 	keepable bool
+	// absent is what an optional secret left out means, and empty for a
+	// secret that is asked for when it is left out.
+	absent string
 }
 
 var (
@@ -165,6 +168,15 @@ func (f *commandFlags) Secret(name, label string) *secret {
 func (f *commandFlags) KeepableSecret(name, label string) *secret {
 	s := f.Secret(name, label)
 	s.keepable = true
+	return s
+}
+
+// OptionalSecret is [commandFlags.Secret] for a secret whose absence is a
+// choice of its own, which absent describes: it is never asked for at a
+// prompt, and left out it reads as "".
+func (f *commandFlags) OptionalSecret(name, label, absent string) *secret {
+	s := f.Secret(name, label)
+	s.absent = absent
 	return s
 }
 
@@ -266,6 +278,8 @@ func (s *secret) read(ctx context.Context, con console) (string, error) {
 			return "", fmt.Errorf("read the %s from stdin: %w", s.label, err)
 		}
 		value = dropLineBreak(raw)
+	case s.absent != "":
+		return "", nil
 	case con.isTerminal():
 		prompt := s.label
 		if s.keepable {

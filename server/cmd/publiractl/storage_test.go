@@ -5,6 +5,8 @@ import (
 	"context"
 	"errors"
 	"io"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -293,9 +295,115 @@ func TestStorageSetHelpSaysWhenTheSecretIsAskedFor(t *testing.T) {
 	for _, want := range []string{
 		"left out, every process signs with its own AWS credential",
 		"The saved secret access key is kept when it is left blank at the prompt",
+		"The service account key is never asked for at the prompt",
 	} {
 		if !strings.Contains(errOut.String(), want) {
 			t.Fatalf("help = \n%s\nwant %q", errOut.String(), want)
 		}
+	}
+}
+
+func storedServiceAccountKey(t *testing.T, pg *testutil.PostgresEnv) string {
+	t.Helper()
+	var encrypted string
+	if err := pg.DB.QueryRowContext(context.Background(),
+		`SELECT COALESCE(service_account_key_encrypted, '') FROM platform_storage_config`,
+	).Scan(&encrypted); err != nil {
+		t.Fatalf("read platform_storage_config: %v", err)
+	}
+	return encrypted
+}
+
+func TestStorageSetSavesACloudStorageBucketAndShowNeverPrintsItsKey(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+	t.Setenv("PUBLIRA_PLATFORM_DB_URL", pg.PlatformURL)
+	setEncryptionKeys(t)
+	key := testutil.ServiceAccountJSON(t, "publira-test", "storage@publira-test.iam.gserviceaccount.com")
+	keyFile := filepath.Join(t.TempDir(), "key.json")
+	if err := os.WriteFile(keyFile, []byte(key), 0o600); err != nil {
+		t.Fatalf("write key: %v", err)
+	}
+	settings := []string{"set", "--backend", "gcs", "--bucket", "publira_objects"}
+
+	if got := mustStorageCommand(t, "", append(settings, "--service-account-key-file", keyFile)...); got != "Saved the object store publira_objects, revision 1\n" {
+		t.Fatalf("set = %q", got)
+	}
+	if storedServiceAccountKey(t, pg) == "" {
+		t.Fatal("set with --service-account-key-file saved no key")
+	}
+	show := mustStorageCommand(t, "", "show")
+	if strings.Contains(show, "PRIVATE KEY") || strings.Contains(show, storedServiceAccountKey(t, pg)) {
+		t.Fatalf("show printed the service account key:\n%s", show)
+	}
+	for _, want := range []string{
+		"Backend:              gcs\n",
+		"Bucket:               publira_objects\n",
+		"Service account key:  saved\n",
+	} {
+		if !strings.Contains(show, want) {
+			t.Fatalf("show = \n%s\nwant a line %q", show, want)
+		}
+	}
+	if strings.Contains(show, "Region:") || strings.Contains(show, "Access key ID:") {
+		t.Fatalf("show = \n%s\nwant none of the S3 values", show)
+	}
+
+	// Leaving the key out signs with each process's own Google credential,
+	// and the saved one goes.
+	mustStorageCommand(t, "", settings...)
+	if storedServiceAccountKey(t, pg) != "" {
+		t.Fatal("a set without a key kept the saved one")
+	}
+	if show := mustStorageCommand(t, "", "show"); !strings.Contains(show, "Service account key:  none, each process's Application Default Credentials\n") {
+		t.Fatalf("show after Application Default Credentials = \n%s", show)
+	}
+}
+
+func TestStorageSetRefusesTheOtherBackendsFlags(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+	t.Setenv("PUBLIRA_PLATFORM_DB_URL", pg.PlatformURL)
+	setEncryptionKeys(t)
+	notAKey := filepath.Join(t.TempDir(), "key.json")
+	if err := os.WriteFile(notAKey, []byte(`{"type":"authorized_user"}`), 0o600); err != nil {
+		t.Fatalf("write key: %v", err)
+	}
+
+	for _, tc := range []struct {
+		name  string
+		stdin string
+		args  []string
+		want  string
+	}{
+		{name: "an unknown backend", args: []string{"--backend", "azure", "--bucket", "publira-objects"}, want: "--backend: backend must be one of s3, gcs"},
+		{name: "a region on gcs", args: []string{"--backend", "gcs", "--bucket", "publira-objects", "--region", "us-east1"}, want: "--region: region is not used by this backend"},
+		{name: "an access key on gcs", args: []string{"--backend", "gcs", "--bucket", "publira-objects", "--access-key-id", "AKIAEXAMPLE"}, want: "--access-key-id: access_key_id is not used by this backend"},
+		{
+			name:  "a secret access key on gcs",
+			stdin: testSecretValue,
+			args:  []string{"--backend", "gcs", "--bucket", "publira-objects", "--secret-access-key-stdin"},
+			want:  "--secret-access-key-stdin: secret_access_key is not used by this backend",
+		},
+		{
+			name: "a service account key on s3",
+			args: []string{"--bucket", "publira-objects", "--region", "us-east-1", "--service-account-key-file", notAKey},
+			want: "--service-account-key-file: service_account_key is not used by this backend",
+		},
+		{
+			name: "a key that is not a service account key",
+			args: []string{"--backend", "gcs", "--bucket", "publira-objects", "--service-account-key-file", notAKey},
+			want: `--service-account-key-file: service_account_key is not a Google service account key: type is not "service_account"`,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			code, _, stderr := storageCommand(t, tc.stdin, append([]string{"set"}, tc.args...)...)
+			if code != 1 || !strings.Contains(stderr, tc.want) {
+				t.Fatalf("exit code = %d, stderr = %q; want 1 and %q", code, stderr, tc.want)
+			}
+		})
+	}
+	if got := platformActions(t, pg); got != "" {
+		t.Fatalf("audit actions = %s, want nothing saved", got)
 	}
 }

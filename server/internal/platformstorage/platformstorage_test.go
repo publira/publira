@@ -10,6 +10,10 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/storage"
+	"github.com/publira/publira/server/internal/storage/gcs"
+	s3storage "github.com/publira/publira/server/internal/storage/s3"
+	"github.com/publira/publira/server/internal/storagesettings"
+	"github.com/publira/publira/server/internal/testutil"
 )
 
 type fakeQuerier struct {
@@ -34,8 +38,9 @@ func (q *fakeQuerier) save(bucket string, revision int64) {
 	q.found = true
 	q.row = dbmodels.PlatformStorageConfig{
 		Singleton: true,
+		Backend:   string(storagesettings.BackendS3),
 		Bucket:    bucket,
-		Region:    "us-east-1",
+		Region:    sql.NullString{String: "us-east-1", Valid: true},
 		Revision:  revision,
 		UpdatedAt: time.Date(2026, 9, 21, 0, 0, 0, 0, time.UTC).Add(time.Duration(revision) * time.Second),
 	}
@@ -43,8 +48,10 @@ func (q *fakeQuerier) save(bucket string, revision int64) {
 
 type fakeSecrets struct{}
 
+// DecryptString opens a value only for the binding of the column it is
+// stored in, as the real manager does.
 func (fakeSecrets) DecryptString(b secretcrypto.Binding, value string) (string, error) {
-	return "decrypted:" + value, nil
+	return "decrypted:" + string(b.Purpose) + ":" + value, nil
 }
 
 // recorder is a Build that answers the snapshot it was given, so a test can
@@ -205,11 +212,92 @@ func TestResolveHandsTheDecryptedCredentialToBuild(t *testing.T) {
 		t.Fatalf("Resolve: %v", err)
 	}
 	got := resolved.Value
-	if got.Credentials.AccessKeyID != "AKIAEXAMPLE" || got.Credentials.SecretAccessKey != "decrypted:ciphertext" {
+	want := "decrypted:" + string(secretcrypto.PurposePlatformStorageSecretKey) + ":ciphertext"
+	if got.Credentials.AccessKeyID != "AKIAEXAMPLE" || got.Credentials.SecretAccessKey != want {
 		t.Fatalf("built with %q / %q, want the decrypted credential", got.Credentials.AccessKeyID, got.Credentials.SecretAccessKey)
 	}
-	if cfg := got.S3Config(); cfg.AccessKeyID != "AKIAEXAMPLE" || cfg.SecretAccessKey != "decrypted:ciphertext" || cfg.Bucket != "publira-first" {
+	if cfg := got.S3Config(); cfg.AccessKeyID != "AKIAEXAMPLE" || cfg.SecretAccessKey != want || cfg.Bucket != "publira-first" {
 		t.Fatalf("S3Config = %+v, want the snapshot's bucket and credential", cfg)
+	}
+}
+
+func TestResolveHandsTheDecryptedServiceAccountKeyToBuild(t *testing.T) {
+	q := &fakeQuerier{found: true, row: dbmodels.PlatformStorageConfig{
+		Singleton:                  true,
+		Backend:                    string(storagesettings.BackendGCS),
+		Bucket:                     "publira_objects",
+		PublicBaseUrl:              sql.NullString{String: "https://cdn.example.com", Valid: true},
+		ServiceAccountKeyEncrypted: sql.NullString{String: "sealed-key", Valid: true},
+		Revision:                   1,
+	}}
+	rec := &recorder{}
+	r, _ := newTestResolver(q, fakeSecrets{}, rec)
+
+	resolved, err := r.Resolve(context.Background())
+	if err != nil {
+		t.Fatalf("Resolve: %v", err)
+	}
+	want := "decrypted:" + string(secretcrypto.PurposePlatformStorageServiceAccountKey) + ":sealed-key"
+	cfg := resolved.Value.GCSConfig()
+	if cfg.ServiceAccountKey != want || cfg.Bucket != "publira_objects" || cfg.PublicBaseURL != "https://cdn.example.com" {
+		t.Fatalf("GCSConfig = %+v, want the bucket, base URL, and key decrypted for its own column", cfg)
+	}
+
+	// A process without the encryption keys refuses the row, as it refuses a
+	// saved access key.
+	r, _ = newTestResolver(q, nil, rec)
+	if _, err := r.Resolve(context.Background()); !errors.Is(err, ErrSecretManagerUnavailable) {
+		t.Fatalf("Resolve without keys error = %v, want %v", err, ErrSecretManagerUnavailable)
+	}
+}
+
+func TestNewStorageBuildsTheBackendTheSnapshotNames(t *testing.T) {
+	ctx := context.Background()
+	key := testutil.ServiceAccountJSON(t, "publira-test", "storage@publira-test.iam.gserviceaccount.com")
+
+	built, err := NewStorage(ctx, Snapshot{
+		Settings:    storagesettings.Settings{Backend: storagesettings.BackendGCS, Bucket: "publira_objects"},
+		Credentials: storagesettings.Credentials{ServiceAccountKey: key},
+	})
+	if err != nil {
+		t.Fatalf("NewStorage(gcs): %v", err)
+	}
+	if _, ok := built.(*gcs.Storage); !ok {
+		t.Fatalf("NewStorage(gcs) = %T, want *gcs.Storage", built)
+	}
+
+	built, err = NewStorage(ctx, Snapshot{
+		Settings:    storagesettings.Settings{Backend: storagesettings.BackendS3, Bucket: "publira-objects", Region: "us-east-1"},
+		Credentials: storagesettings.Credentials{AccessKeyID: "AKIAEXAMPLE", SecretAccessKey: "secret"},
+	})
+	if err != nil {
+		t.Fatalf("NewStorage(s3): %v", err)
+	}
+	if _, ok := built.(*s3storage.Storage); !ok {
+		t.Fatalf("NewStorage(s3) = %T, want *s3.Storage", built)
+	}
+}
+
+type namedTester string
+
+func (n namedTester) TestConnection(context.Context, storagesettings.Settings, storagesettings.Credentials) ([]storagesettings.Check, error) {
+	return []storagesettings.Check{{Reason: string(n)}}, nil
+}
+
+func TestConnectionTesterTestsWithTheBackendTheSettingsName(t *testing.T) {
+	tester := ConnectionTester{S3: namedTester("s3"), GCS: namedTester("gcs")}
+	for backend, want := range map[storagesettings.Backend]string{
+		"":                         "s3",
+		storagesettings.BackendS3:  "s3",
+		storagesettings.BackendGCS: "gcs",
+	} {
+		checks, err := tester.TestConnection(context.Background(), storagesettings.Settings{Backend: backend}, storagesettings.Credentials{})
+		if err != nil {
+			t.Fatalf("TestConnection(%q): %v", backend, err)
+		}
+		if checks[0].Reason != want {
+			t.Fatalf("TestConnection(%q) ran the %s tester, want %s", backend, checks[0].Reason, want)
+		}
 	}
 }
 

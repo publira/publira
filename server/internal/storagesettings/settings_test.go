@@ -3,16 +3,20 @@ package storagesettings_test
 import (
 	"bytes"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"strings"
 	"testing"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/fielderr"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
 	"github.com/publira/publira/server/internal/storagesettings"
+	"github.com/publira/publira/server/internal/testutil"
 )
 
 func testEncryptor(t *testing.T) *secretcrypto.Manager {
@@ -45,6 +49,7 @@ func TestNormalizeTrimsAndDropsTrailingSlashes(t *testing.T) {
 	})
 
 	want := storagesettings.Settings{
+		Backend:       storagesettings.BackendS3,
 		Bucket:        "publira-objects",
 		Region:        "ap-northeast-1",
 		Endpoint:      "https://s3.example.com",
@@ -253,8 +258,9 @@ func TestFromConfigReadsASavedRowWithoutItsSecret(t *testing.T) {
 	t.Parallel()
 
 	stored := storagesettings.FromConfig(dbmodels.PlatformStorageConfig{
+		Backend:                  "s3",
 		Bucket:                   "publira-objects",
-		Region:                   "ap-northeast-1",
+		Region:                   sql.NullString{String: "ap-northeast-1", Valid: true},
 		Endpoint:                 sql.NullString{String: "https://s3.example.com", Valid: true},
 		ForcePathStyle:           true,
 		PublicBaseUrl:            sql.NullString{},
@@ -265,6 +271,7 @@ func TestFromConfigReadsASavedRowWithoutItsSecret(t *testing.T) {
 
 	want := storagesettings.Stored{
 		Settings: storagesettings.Settings{
+			Backend:        storagesettings.BackendS3,
 			Bucket:         "publira-objects",
 			Region:         "ap-northeast-1",
 			Endpoint:       "https://s3.example.com",
@@ -285,13 +292,57 @@ func TestConfigParamsLeavesAnAbsentValueNull(t *testing.T) {
 	params := storagesettings.ConfigParams(storagesettings.Settings{
 		Bucket: "publira-objects",
 		Region: "ap-northeast-1",
-	}, "", "")
+	}, "", "", "")
 
-	if params.Endpoint.Valid || params.PublicBaseUrl.Valid || params.AccessKeyID.Valid || params.SecretAccessKeyEncrypted.Valid {
+	if params.Endpoint.Valid || params.PublicBaseUrl.Valid || params.AccessKeyID.Valid || params.SecretAccessKeyEncrypted.Valid ||
+		params.ServiceAccountKeyEncrypted.Valid {
 		t.Fatalf("ConfigParams() = %+v, want every absent value null", params)
 	}
-	if params.Bucket != "publira-objects" || params.Region != "ap-northeast-1" {
-		t.Fatalf("ConfigParams() = %+v, want the bucket and region it was given", params)
+	if params.Backend != "s3" || params.Bucket != "publira-objects" || params.Region.String != "ap-northeast-1" {
+		t.Fatalf("ConfigParams() = %+v, want an S3 row with the bucket and region it was given", params)
+	}
+}
+
+// A Cloud Storage bucket has no region, and the NULL in its place is what
+// keeps the release before from reading the row as an S3 configuration.
+func TestConfigParamsLeavesTheRegionOfACloudStorageBucketNull(t *testing.T) {
+	t.Parallel()
+
+	params := storagesettings.ConfigParams(storagesettings.Settings{
+		Backend: storagesettings.BackendGCS,
+		Bucket:  "publira-objects",
+	}, "", "", "enc:v2:k1:sealed")
+
+	if params.Backend != "gcs" || params.Region.Valid {
+		t.Fatalf("ConfigParams() = %+v, want a gcs row with no region", params)
+	}
+	if params.ServiceAccountKeyEncrypted.String != "enc:v2:k1:sealed" {
+		t.Fatalf("ConfigParams() = %+v, want the sealed service account key", params)
+	}
+}
+
+func TestFromConfigReadsACloudStorageRowWithoutItsKey(t *testing.T) {
+	t.Parallel()
+
+	stored := storagesettings.FromConfig(dbmodels.PlatformStorageConfig{
+		Backend:                    "gcs",
+		Bucket:                     "publira_objects",
+		PublicBaseUrl:              sql.NullString{String: "https://cdn.example.com", Valid: true},
+		ServiceAccountKeyEncrypted: sql.NullString{String: "enc:v2:k1:sealed", Valid: true},
+		Revision:                   2,
+	})
+
+	want := storagesettings.Stored{
+		Settings: storagesettings.Settings{
+			Backend:       storagesettings.BackendGCS,
+			Bucket:        "publira_objects",
+			PublicBaseURL: "https://cdn.example.com",
+		},
+		HasServiceAccountKey: true,
+		Revision:             2,
+	}
+	if stored != want {
+		t.Fatalf("FromConfig() = %+v, want %+v", stored, want)
 	}
 }
 
@@ -344,5 +395,189 @@ func TestValidateKeptSecretRefusesTheStoredSecretUnderAnotherAccessKeyID(t *test
 				t.Fatalf("ValidateKeptSecret(): %v", err)
 			}
 		})
+	}
+}
+
+func validGCSSettings() storagesettings.Settings {
+	return storagesettings.Settings{
+		Backend:       storagesettings.BackendGCS,
+		Bucket:        "publira_objects.example.com",
+		PublicBaseURL: "https://cdn.example.com/objects",
+	}
+}
+
+func TestValidateAcceptsACloudStorageBucket(t *testing.T) {
+	t.Parallel()
+
+	if err := storagesettings.Validate(validGCSSettings()); err != nil {
+		t.Fatalf("Validate(): %v", err)
+	}
+	// A name with dots may run past 63 characters, as long as no part does.
+	long := validGCSSettings()
+	long.Bucket = strings.Repeat("a", 63) + "." + strings.Repeat("b", 63)
+	if err := storagesettings.Validate(long); err != nil {
+		t.Fatalf("Validate(long dotted name): %v", err)
+	}
+}
+
+func TestValidateRefusesACloudStorageBucketWithS3Values(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name  string
+		apply func(*storagesettings.Settings)
+		field string
+	}{
+		{name: "a region", apply: func(s *storagesettings.Settings) { s.Region = "asia-northeast1" }, field: storagesettings.FieldRegion},
+		{name: "an endpoint", apply: func(s *storagesettings.Settings) { s.Endpoint = "https://storage.googleapis.com" }, field: storagesettings.FieldEndpoint},
+		{name: "path style", apply: func(s *storagesettings.Settings) { s.ForcePathStyle = true }, field: storagesettings.FieldForcePathStyle},
+		{name: "an upper-case bucket", apply: func(s *storagesettings.Settings) { s.Bucket = "Publira" }, field: storagesettings.FieldBucket},
+		{name: "a part past 63 characters", apply: func(s *storagesettings.Settings) { s.Bucket = strings.Repeat("a", 64) + ".b" }, field: storagesettings.FieldBucket},
+		{name: "an undotted name past 63 characters", apply: func(s *storagesettings.Settings) { s.Bucket = strings.Repeat("a", 64) }, field: storagesettings.FieldBucket},
+		{name: "a bucket ending in an underscore", apply: func(s *storagesettings.Settings) { s.Bucket = "publira_" }, field: storagesettings.FieldBucket},
+		{name: "an unknown backend", apply: func(s *storagesettings.Settings) { s.Backend = "azure" }, field: storagesettings.FieldBackend},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			settings := validGCSSettings()
+			tc.apply(&settings)
+			var invalid *fielderr.Invalid
+			if err := storagesettings.Validate(settings); !errors.As(err, &invalid) || invalid.Field != tc.field {
+				t.Fatalf("Validate(%+v) = %v, want a refusal of %s", settings, err, tc.field)
+			}
+		})
+	}
+}
+
+// An underscore is a Cloud Storage name, and the S3 rules still refuse it.
+func TestValidateHoldsAnS3BucketToS3Names(t *testing.T) {
+	t.Parallel()
+
+	settings := validSettings()
+	settings.Bucket = "publira_objects"
+	if err := storagesettings.Validate(settings); err == nil {
+		t.Fatal("Validate(S3 bucket with an underscore) = nil, want a refusal")
+	}
+}
+
+func TestValidateCredentialsForRefusesTheOtherBackendsCredential(t *testing.T) {
+	t.Parallel()
+
+	key := testutil.ServiceAccountJSON(t, "publira-test", "storage@publira-test.iam.gserviceaccount.com")
+	for _, tc := range []struct {
+		name        string
+		backend     storagesettings.Backend
+		accessKeyID string
+		secretMode  secretupdate.Mode
+		keyMode     secretupdate.Mode
+		key         string
+		field       string
+	}{
+		{name: "an access key on gcs", backend: storagesettings.BackendGCS, accessKeyID: "AKIAEXAMPLE", field: storagesettings.FieldAccessKeyID},
+		{name: "a secret access key on gcs", backend: storagesettings.BackendGCS, secretMode: secretupdate.Replace, field: storagesettings.FieldSecretAccessKey},
+		{name: "a service account key on s3", backend: storagesettings.BackendS3, keyMode: secretupdate.Replace, key: key, field: storagesettings.FieldServiceAccountKey},
+		{name: "a service account key with no backend", keyMode: secretupdate.Replace, key: key, field: storagesettings.FieldServiceAccountKey},
+		{name: "a key that is not one", backend: storagesettings.BackendGCS, keyMode: secretupdate.Replace, key: `{"type":"authorized_user"}`, field: storagesettings.FieldServiceAccountKey},
+		{name: "a stored s3 secret kept on gcs", backend: storagesettings.BackendGCS, secretMode: secretupdate.Unchanged},
+		{name: "a stored service account key kept on s3", backend: storagesettings.BackendS3, keyMode: secretupdate.Unchanged},
+		{name: "a service account key on gcs", backend: storagesettings.BackendGCS, keyMode: secretupdate.Replace, key: key},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			err := storagesettings.ValidateCredentialsFor(tc.backend, tc.accessKeyID, tc.secretMode, tc.keyMode, tc.key)
+			if tc.field == "" {
+				if err != nil {
+					t.Fatalf("ValidateCredentialsFor(): %v", err)
+				}
+				return
+			}
+			var invalid *fielderr.Invalid
+			if !errors.As(err, &invalid) || invalid.Field != tc.field {
+				t.Fatalf("ValidateCredentialsFor() = %v, want a refusal of %s", err, tc.field)
+			}
+		})
+	}
+}
+
+func TestValidateServiceAccountKeyRefusesAnythingButAServiceAccountKey(t *testing.T) {
+	t.Parallel()
+
+	key := testutil.ServiceAccountJSON(t, "publira-test", "storage@publira-test.iam.gserviceaccount.com")
+	if err := storagesettings.ValidateServiceAccountKey(key); err != nil {
+		t.Fatalf("ValidateServiceAccountKey(service account key): %v", err)
+	}
+
+	var fields map[string]string
+	if err := json.Unmarshal([]byte(key), &fields); err != nil {
+		t.Fatalf("decode key: %v", err)
+	}
+	with := func(name, value string) string {
+		changed := maps.Clone(fields)
+		changed[name] = value
+		encoded, err := json.Marshal(changed)
+		if err != nil {
+			t.Fatalf("encode key: %v", err)
+		}
+		return string(encoded)
+	}
+	for name, invalid := range map[string]string{
+		"not JSON":                "service-account-key",
+		"an external account":     with("type", "external_account"),
+		"no client email":         with("client_email", " "),
+		"another token endpoint":  with("token_uri", "https://attacker.example.com/token"),
+		"no private key":          with("private_key", ""),
+		"a private key not PEM":   with("private_key", "MIIEvQIBADANBgkqhkiG9w0BAQEFAASC"),
+		"a key past the size cap": with("client_id", strings.Repeat("1", storagesettings.MaxServiceAccountKeyBytes)),
+	} {
+		err := storagesettings.ValidateServiceAccountKey(invalid)
+		if !errors.Is(err, storagesettings.ErrInvalidServiceAccountKey) {
+			t.Fatalf("ValidateServiceAccountKey(%s) = %v, want ErrInvalidServiceAccountKey", name, err)
+		}
+		if strings.Contains(err.Error(), "attacker") {
+			t.Fatalf("ValidateServiceAccountKey(%s) = %q, which repeats a value from the key", name, err)
+		}
+	}
+}
+
+func TestServiceAccountKeyIsSealedForItsOwnColumn(t *testing.T) {
+	t.Parallel()
+
+	encryptor := testEncryptor(t)
+	encrypted, err := storagesettings.EncryptUpdatedServiceAccountKey("", secretupdate.Replace, " {\"type\":\"service_account\"} ", encryptor)
+	if err != nil {
+		t.Fatalf("EncryptUpdatedServiceAccountKey(replace): %v", err)
+	}
+	if _, err := encryptor.DecryptString(storagesettings.SecretBinding, encrypted); err == nil {
+		t.Fatal("the service account key opened as a secret access key")
+	}
+	key, err := storagesettings.ResolveServiceAccountKeyForTest(encrypted, secretupdate.Unchanged, "", encryptor)
+	if err != nil {
+		t.Fatalf("ResolveServiceAccountKeyForTest(unchanged): %v", err)
+	}
+	if key != `{"type":"service_account"}` {
+		t.Fatalf("ResolveServiceAccountKeyForTest(unchanged) = %q, want the trimmed key", key)
+	}
+	if _, err := storagesettings.EncryptUpdatedServiceAccountKey(encrypted, secretupdate.Replace, " ", encryptor); !errors.Is(err, storagesettings.ErrServiceAccountKeyRequired) {
+		t.Fatalf("EncryptUpdatedServiceAccountKey(blank) = %v, want ErrServiceAccountKeyRequired", err)
+	}
+	cleared, err := storagesettings.EncryptUpdatedServiceAccountKey(encrypted, secretupdate.Clear, "", encryptor)
+	if err != nil || cleared != "" {
+		t.Fatalf("EncryptUpdatedServiceAccountKey(clear) = %q, %v, want nothing stored", cleared, err)
+	}
+}
+
+func TestCredentialsKeepTheServiceAccountKeyOutOfFormatting(t *testing.T) {
+	t.Parallel()
+
+	credentials := storagesettings.Credentials{ServiceAccountKey: "private-key-material"}
+	if credentials.Ambient() {
+		t.Fatal("Ambient() = true for a credential holding a service account key")
+	}
+	for _, formatted := range []string{fmt.Sprintf("%v", credentials), fmt.Sprintf("%+v", credentials), fmt.Sprintf("%#v", credentials)} {
+		if strings.Contains(formatted, "private-key-material") {
+			t.Fatalf("formatting Credentials = %q, which carries the key", formatted)
+		}
 	}
 }

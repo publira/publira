@@ -24,6 +24,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/storage"
+	"github.com/publira/publira/server/internal/storage/gcs"
 	s3storage "github.com/publira/publira/server/internal/storage/s3"
 	"github.com/publira/publira/server/internal/storagesettings"
 )
@@ -33,17 +34,17 @@ import (
 // every process.
 const RefreshInterval = 30 * time.Second
 
-// ErrSecretManagerUnavailable is what a configuration with an explicit access
-// key resolves to in a process started without the encryption keys that
-// decrypt it.
-var ErrSecretManagerUnavailable = errors.New("platform storage names an access key, but this process has no secret encryption keys to decrypt it")
+// ErrSecretManagerUnavailable is what a configuration with a saved access key
+// or service account key resolves to in a process started without the
+// encryption keys that decrypt it.
+var ErrSecretManagerUnavailable = errors.New("platform storage names a saved key, but this process has no secret encryption keys to decrypt it")
 
 // Querier reads the saved configuration.
 type Querier interface {
 	GetPlatformStorageConfig(ctx context.Context) (dbmodels.PlatformStorageConfig, error)
 }
 
-// SecretManager decrypts the stored secret access key.
+// SecretManager decrypts the stored secret access key or service account key.
 type SecretManager interface {
 	DecryptString(b secretcrypto.Binding, value string) (string, error)
 }
@@ -55,7 +56,7 @@ type Snapshot struct {
 	Revision    int64
 }
 
-// S3Config is the client configuration the snapshot addresses.
+// S3Config is the client configuration an S3 snapshot addresses.
 func (s Snapshot) S3Config() s3storage.Config {
 	return s3storage.Config{
 		Bucket:          s.Settings.Bucket,
@@ -68,14 +69,24 @@ func (s Snapshot) S3Config() s3storage.Config {
 	}
 }
 
+// GCSConfig is the client configuration a Cloud Storage snapshot addresses.
+func (s Snapshot) GCSConfig() gcs.Config {
+	return gcs.Config{
+		Bucket:            s.Settings.Bucket,
+		PublicBaseURL:     s.Settings.PublicBaseURL,
+		ServiceAccountKey: s.Credentials.ServiceAccountKey,
+	}
+}
+
 // Build turns a snapshot into whatever the process stores or reads with.
 type Build[T any] func(ctx context.Context, snapshot Snapshot) (T, error)
 
 // Config is what a Resolver reads with.
 type Config struct {
 	Queries Querier
-	// Secrets decrypts an explicit access key. Nil is a process started without
-	// encryption keys, which can still use a configuration that names none.
+	// Secrets decrypts a saved access key or service account key. Nil is a
+	// process started without encryption keys, which can still use a
+	// configuration that saves none.
 	Secrets SecretManager
 	// Interval overrides RefreshInterval. Zero keeps the default; a negative
 	// value rereads the row on every call.
@@ -212,6 +223,7 @@ func (r *Resolver[T]) rebuild(ctx context.Context, row dbmodels.PlatformStorageC
 	}
 	r.read, r.configured, r.key, r.value, r.bucket = true, true, key, value, snapshot.Settings.Bucket
 	r.logger.InfoContext(ctx, "platform storage configuration loaded",
+		"backend", snapshot.Settings.Backend,
 		"bucket", snapshot.Settings.Bucket,
 		"revision", snapshot.Revision,
 		"ambient_credentials", snapshot.Credentials.Ambient(),
@@ -222,11 +234,19 @@ func (r *Resolver[T]) rebuild(ctx context.Context, row dbmodels.PlatformStorageC
 func (r *Resolver[T]) snapshot(row dbmodels.PlatformStorageConfig) (Snapshot, error) {
 	stored := storagesettings.FromConfig(row)
 	snapshot := Snapshot{Settings: stored.Settings, Revision: stored.Revision}
-	if !stored.HasSecretAccessKey {
+	if !stored.HasSecretAccessKey && !stored.HasServiceAccountKey {
 		return snapshot, nil
 	}
 	if r.secrets == nil {
 		return Snapshot{}, ErrSecretManagerUnavailable
+	}
+	if stored.HasServiceAccountKey {
+		key, err := r.secrets.DecryptString(storagesettings.ServiceAccountKeyBinding, strings.TrimSpace(row.ServiceAccountKeyEncrypted.String))
+		if err != nil {
+			return Snapshot{}, fmt.Errorf("decrypt platform storage service account key: %w", err)
+		}
+		snapshot.Credentials = storagesettings.Credentials{ServiceAccountKey: key}
+		return snapshot, nil
 	}
 	secret, err := r.secrets.DecryptString(storagesettings.SecretBinding, strings.TrimSpace(row.SecretAccessKeyEncrypted.String))
 	if err != nil {
@@ -236,15 +256,27 @@ func (r *Resolver[T]) snapshot(row dbmodels.PlatformStorageConfig) (Snapshot, er
 	return snapshot, nil
 }
 
-// NewStorage is the Build that makes the uploader and reclaimer.
-func NewStorage(ctx context.Context, snapshot Snapshot) (*s3storage.Storage, error) {
+// Store is the bucket a saved configuration addresses, whichever backend
+// reaches it.
+type Store interface {
+	storage.Provider
+	storage.Opener
+	storage.Reclaimer
+}
+
+// NewStorage is the Build that makes the uploader and reclaimer for the
+// backend the snapshot names.
+func NewStorage(ctx context.Context, snapshot Snapshot) (Store, error) {
+	if snapshot.Settings.Backend == storagesettings.BackendGCS {
+		return gcs.New(ctx, snapshot.GCSConfig())
+	}
 	return s3storage.New(ctx, snapshot.S3Config())
 }
 
 // Provider is a [storage.Provider] that uploads to the bucket resolved for
 // each call.
 type Provider struct {
-	Resolver *Resolver[*s3storage.Storage]
+	Resolver *Resolver[Store]
 }
 
 // Upload implements storage.Provider.
@@ -276,7 +308,7 @@ func (p Provider) Open(ctx context.Context, objectKey string) (io.ReadCloser, er
 
 // Reclaimers is a [storage.ReclaimerSource] over the resolved bucket.
 type Reclaimers struct {
-	Resolver *Resolver[*s3storage.Storage]
+	Resolver *Resolver[Store]
 }
 
 // Reclaimer implements storage.ReclaimerSource.
@@ -286,4 +318,28 @@ func (r Reclaimers) Reclaimer(ctx context.Context) (storage.Reclaimer, string, e
 		return nil, "", err
 	}
 	return resolved.Value, resolved.Bucket, nil
+}
+
+// ConnectionTester tests a configuration with the tester of the backend it
+// names, as [storagesettings.Tester].
+type ConnectionTester struct {
+	S3  storagesettings.Tester
+	GCS storagesettings.Tester
+}
+
+// NewConnectionTester tests every backend against the store it names.
+func NewConnectionTester() ConnectionTester {
+	return ConnectionTester{S3: s3storage.NewConnectionTester(), GCS: gcs.NewConnectionTester()}
+}
+
+// TestConnection implements storagesettings.Tester.
+func (t ConnectionTester) TestConnection(
+	ctx context.Context,
+	settings storagesettings.Settings,
+	credentials storagesettings.Credentials,
+) ([]storagesettings.Check, error) {
+	if storagesettings.Normalize(settings).Backend == storagesettings.BackendGCS {
+		return t.GCS.TestConnection(ctx, settings, credentials)
+	}
+	return t.S3.TestConnection(ctx, settings, credentials)
 }

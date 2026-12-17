@@ -340,12 +340,12 @@ The **Email** page lists the provider under its `DisplayName` and labels each fi
 
 ## Image storage configuration
 
-The installation has one S3-compatible object store, saved in `platform_storage_config` through `PlatformStorageSettingsService` or `publiractl storage set`: bucket, region, endpoint, path-style mode, public base URL, and an optional access key. No process reads it from its environment. `publira server` (the tenant console's uploads and images on the admin pool, the storefront's images and the readers' icon uploads on the public pool), the worker's `maintenance.purge_orphan_images`, `maintenance.build_data_exports`, and `maintenance.purge_data_exports`, and the `publiractl job` commands of the same names each resolve it from that row and read the row again every 30 seconds (`platformstorage.RefreshInterval`), so a saved change reaches every process without a restart.
+The installation has one object store, saved in `platform_storage_config` through `PlatformStorageSettingsService` or `publiractl storage set`: its backend, then the bucket and public base URL, with, for an S3-compatible store (`s3`), the region, endpoint, path-style mode, and an optional access key, and for Google Cloud Storage through its JSON API (`gcs`, `internal/storage/gcs`), an optional service account key. No process reads it from its environment. `publira server` (the tenant console's uploads and images on the admin pool, the storefront's images and the readers' icon uploads on the public pool), the worker's `maintenance.purge_orphan_images`, `maintenance.build_data_exports`, and `maintenance.purge_data_exports`, and the `publiractl job` commands of the same names each resolve it from that row and read the row again every 30 seconds (`platformstorage.RefreshInterval`), so a saved change reaches every process without a restart.
 
 Every process starts with nothing saved. Until something is, an upload fails with `FailedPrecondition` and the `STORAGE_NOT_CONFIGURED` reason, an image answers `503`, and the orphan sweep fails (the worker cancels the job).
 
-- An access key saved with the configuration is stored encrypted, so each of those processes needs `PUBLIRA_SECRET_ENCRYPTION_KEYS` / `PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID` to use it.
-- Without one, each process signs with the credential the AWS SDK finds for itself: `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_SESSION_TOKEN`, a web identity token, or an instance role.
+- An access key or a service account key saved with the configuration is stored encrypted, so each of those processes needs `PUBLIRA_SECRET_ENCRYPTION_KEYS` / `PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID` to use it.
+- Without one, each process signs with the credential it finds for itself: on `s3`, what the AWS SDK finds (`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_SESSION_TOKEN`, a web identity token, or an instance role); on `gcs`, Application Default Credentials (`GOOGLE_APPLICATION_CREDENTIALS`, the attached service account, or Workload Identity Federation).
 
 ### Initializing the bucket
 
@@ -361,7 +361,7 @@ It creates `PUBLIRA_S3_BUCKET` with the aws CLI, succeeds as-is when the bucket 
 
 The Dev Container starts the S3-compatible RustFS and connects to it path-style (endpoint `http://rustfs:9000`, bucket `publira`, with the local-only credentials `publira` / `publirapass`). The console URL is under [Dependency services](../CONTRIBUTING.md#dependency-services) in `CONTRIBUTING.md`, and the values to export on the host under [Environment variables on the host](../CONTRIBUTING.md#environment-variables-on-the-host).
 
-The Go integration tests against RustFS use the Testcontainers helper `StartRustFS` in `internal/testutil` to verify uploads in `internal/storage/s3` and fetches in `internal/imageserver` (skipped under `-short` or without Docker).
+The Go integration tests against RustFS use the Testcontainers helper `StartRustFS` in `internal/testutil` to verify uploads in `internal/storage/s3` and fetches in `internal/imageserver`, and those of `internal/storage/gcs` run against [fake-gcs-server](https://github.com/fsouza/fake-gcs-server) through `StartFakeGCS` (both skipped under `-short` or without Docker).
 
 ## Image delivery (Manael)
 

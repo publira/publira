@@ -2,11 +2,11 @@
 title: 对象存储
 description: 选择保存所有上传图片的存储桶、Publira登录该存储桶的方式，以及图片的分发与缓存方式。
 published: 2026-11-03
-updated: 2026-11-03
-source_updated: 2026-10-16
+updated: 2026-12-17
+source_updated: 2026-12-17
 ---
 
-安装实例保存的每一张图片——封面、章节页面、作者照片、各租户的徽标——都存放在一个兼容S3的存储桶中，由所有租户共用。`publiractl setup`已经保存了这个存储桶的设置。本页说明其中每一项设置、如何测试、以后如何更改，以及已保存的图片如何送达读者。
+安装实例保存的每一张图片——封面、章节页面、作者照片、各租户的徽标——都存放在一个由所有租户共用的存储桶中：兼容S3的存储桶，或者通过Cloud Storage自身API访问的Google Cloud Storage存储桶。`publiractl setup`已经保存了这个存储桶的设置。本页说明其中每一项设置、如何测试、以后如何更改，以及已保存的图片如何送达读者。
 
 本页中的`publiractl`命令都只写出命令本身。请按照[平台控制台与publiractl](./1-platform-console.md#在两者之间进行选择)中的说明运行：将`PUBLIRA_PLATFORM_DB_URL`设置为`publira_platform`的连接，并使用与各进程相同的`PUBLIRA_SECRET_ENCRYPTION_KEYS`和`PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID`。所有选项都列在[`publiractl`参考](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md#storage)中。
 
@@ -44,6 +44,31 @@ Publira以下面两种方式之一为发往存储桶的每个请求签名。
 
 ![凭证：使用各服务器自身的凭证和使用访问密钥，以及各自的含义。](./object-storage-credentials.png)
 
+## Google Cloud Storage
+
+在Google Cloud（Cloud Run、GKE或Compute Engine）上的安装实例，可以把图片存放在Cloud Storage存储桶中，并通过Cloud Storage自身的API访问，以服务账号而不是HMAC密钥签名。请在希望存放图片的位置创建存储桶，并为Publira签名所用的服务账号授予该存储桶上的Storage Object User角色（`roles/storage.objectUser`），该角色允许上传、读取、列出和删除对象。
+
+| 设置                      | `publiractl storage set` |
+| ------------------------- | ------------------------ |
+| 使用Cloud Storage作为存储 | `--backend gcs`          |
+| 存储桶名称                | `--bucket`               |
+| 可读取已存对象的URL       | `--public-base-url`      |
+
+Cloud Storage存储桶没有需要设置的区域、端点或路径样式，也没有访问密钥：与`--backend gcs`一起指定`--region`、`--endpoint`、`--force-path-style`和访问密钥相关选项都会被拒绝。与其他存储桶一样，公共基础URL请留空。
+
+Publira对发往存储桶的每个请求都以服务账号签名，方式有两种。
+
+**各进程自行找到的凭据**，不保存密钥。各进程像Google客户端库单独使用时那样，通过应用默认凭据（ADC）签名：附加到Cloud Run服务的服务账号、通过工作负载身份联合使用的GKE工作负载服务账号、Compute Engine实例的服务账号，或`GOOGLE_APPLICATION_CREDENTIALS`指向的密钥文件。这样任何地方都不保存长期有效的密钥，因此在Google Cloud上通常选择这种方式。与S3存储一样，`publira server`、`publira worker`以及你运行的`publiractl`都需要该凭据。
+
+**随设置保存的服务账号密钥**：Google Cloud为服务账号签发的JSON密钥文件。通过`--service-account-key-file`从文件读取，通过`--service-account-key-stdin`从标准输入读取；在只能通过环境变量设置秘密的平台上，通过`--service-account-key-env`从环境变量读取。它不会在提示中询问。与秘密访问密钥一样，它使用安装实例的加密密钥加密存储，保存后不会再显示。只接受`service_account`类型的密钥。
+
+```bash
+publiractl storage set --backend gcs --bucket publira-images
+publiractl storage test
+```
+
+省略密钥相关选项时，各进程使用自己的凭据签名，并删除已保存的密钥。`publiractl setup`接受相同的选项，在那里省略密钥会保留已保存的密钥。`--create-bucket`只创建S3存储桶：Cloud Storage存储桶请自行创建在希望Google存放它的位置。
+
 ## 测试连接
 
 测试会上传一个小对象，将其读回、列出，再删除，这涵盖了Publira对存储桶执行的所有操作，并分别报告这四个步骤的结果。
@@ -77,7 +102,7 @@ publiractl storage test
 publiractl storage show
 ```
 
-`storage set`会用所给的选项替换所有已保存的设置，因此每次都要写全所有选项：省略的选项会清除对应的设置。使用相同的`--access-key-id`且不提供秘密访问密钥运行时，会保留已保存的秘密访问密钥。
+`storage set`会用所给的选项替换所有已保存的设置，因此每次都要写全所有选项：省略的选项会清除对应的设置。使用相同的`--access-key-id`且不提供秘密访问密钥运行时，会保留已保存的秘密访问密钥。Cloud Storage存储桶的服务账号密钥是例外：只有再次提供时才会保留，省略则会删除。
 
 ### 更改何时生效
 
@@ -93,11 +118,13 @@ publiractl storage set --bucket publira-images-new --region ap-northeast-1 ...
 aws s3 sync s3://publira-images s3://publira-images-new
 ```
 
+对于Cloud Storage存储桶，`gcloud storage rsync --recursive gs://publira-images gs://publira-images-new`的作用与`aws s3 sync`相同。在兼容S3的存储和Cloud Storage之间迁移，与其他迁移无异：保持键不变复制对象，再用对应的`--backend`保存新存储。
+
 保存之后，安装实例中没有任何部分会再访问旧存储桶。请保留它，直到安装实例从新存储桶提供服务一段时间后，再自行删除。
 
 ### 轮换访问密钥
 
-在服务商处签发新密钥，通过`storage set`或**替换访问密钥**保存并测试，确认无误后再吊销旧密钥。各进程会在一分钟内切换到新密钥，过早吊销旧密钥会在这段时间内导致上传和图片读取失败。
+在服务商处签发新密钥，通过`storage set`或**替换访问密钥**保存并测试，确认无误后再吊销旧密钥。各进程会在一分钟内切换到新密钥，过早吊销旧密钥会在这段时间内导致上传和图片读取失败。已保存的服务账号密钥也按同样方式轮换：为服务账号创建新密钥，用`storage set --service-account-key-file`保存并测试，然后删除旧密钥。
 
 ## 图片如何送达读者
 

@@ -347,6 +347,12 @@ func testRunResealsEveryStoredSecret(t *testing.T, previousRelease bool) {
 		t.Fatalf("SealedColumns: %v", err)
 	}
 	for _, c := range columns {
+		// The one storage row holds a secret access key or a service account
+		// key, never both; TestRunResealsTheStorageServiceAccountKey seeds
+		// the other.
+		if c.String() == "platform_storage_config.service_account_key_encrypted" {
+			continue
+		}
 		if countByKey(sealedValues(t, pg.DB, c))["k1"] == 0 {
 			t.Fatalf("%s holds no value sealed with k1: seed one in seedEveryColumn, or the run is not shown to reach it", c)
 		}
@@ -555,6 +561,29 @@ func outboxPayload(t *testing.T, db *sql.DB, idempotencyKey string) string {
 		t.Fatalf("read the outbox event %s: %v", idempotencyKey, err)
 	}
 	return payload
+}
+
+func TestRunResealsTheStorageServiceAccountKey(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+	binding := secretcrypto.ForPlatform(secretcrypto.PurposePlatformStorageServiceAccountKey)
+	exec(t, pg.DB, `INSERT INTO platform_storage_config (backend, bucket, service_account_key_encrypted) VALUES ('gcs', 'publira', $1)`,
+		seal(t, manager(t, "k1", "k1"), binding, "service-account-key"))
+
+	report, err := secretreseal.Run(context.Background(), pg.DB, manager(t, "k2", "k1", "k2"), secretreseal.Options{})
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if want := map[string]secretreseal.Counts{"k1": {Resealed: 1}}; !maps.Equal(report.Keys, want) {
+		t.Fatalf("report = %+v, want %+v", report.Keys, want)
+	}
+	var sealed string
+	if err := pg.DB.QueryRowContext(context.Background(), `SELECT service_account_key_encrypted FROM platform_storage_config`).Scan(&sealed); err != nil {
+		t.Fatalf("read the key: %v", err)
+	}
+	if key, err := manager(t, "k2", "k2").DecryptString(binding, sealed); err != nil || key != "service-account-key" {
+		t.Fatalf("the key after the run = %q, %v; want it sealed with k2 for its own column", key, err)
+	}
 }
 
 // A sealed member of an outbox event this release knows no binding for, such

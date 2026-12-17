@@ -61,10 +61,12 @@ type setupFlags struct {
 
 	defaultLocale, defaultTimezone, defaultCurrency string
 
-	storage         storagesettings.Settings
-	accessKeyID     string
-	secretAccessKey *secret
-	createBucket    bool
+	storage           storagesettings.Settings
+	storageBackend    string
+	accessKeyID       string
+	secretAccessKey   *secret
+	serviceAccountKey *secret
+	createBucket      bool
 
 	search         platformsearch.Settings
 	searchEngine   string
@@ -96,14 +98,16 @@ func setupSetup(f *commandFlags) func(context.Context, *commandEnv) error {
 	f.StringVar(&fl.defaultTimezone, "default-timezone", "", "the IANA time zone new tenants start on (default \""+tenanttz.Default+"\")")
 	f.StringVar(&fl.defaultCurrency, "default-currency", "", "the ISO 4217 code of the currency a tenant with no payment settings sells in (default \""+platformconfig.DefaultCurrency+"\")")
 
+	f.StringVar(&fl.storageBackend, "backend", "", "the API the bucket is reached through, one of "+backendUsage()+" (default \""+string(storagesettings.BackendS3)+"\")")
 	f.StringVar(&fl.storage.Bucket, "bucket", "", "the bucket images are stored in")
-	f.StringVar(&fl.storage.Region, "region", "", "the bucket's region")
-	f.StringVar(&fl.storage.Endpoint, "endpoint", "", "the store's URL, for a store other than Amazon S3")
-	f.BoolVar(&fl.storage.ForcePathStyle, "force-path-style", false, "address the bucket in the URL path rather than the host name")
+	f.StringVar(&fl.storage.Region, "region", "", "the bucket's region, on s3")
+	f.StringVar(&fl.storage.Endpoint, "endpoint", "", "the store's URL, for an s3 store other than Amazon S3")
+	f.BoolVar(&fl.storage.ForcePathStyle, "force-path-style", false, "address an s3 bucket in the URL path rather than the host name")
 	f.StringVar(&fl.storage.PublicBaseURL, "public-base-url", "", "the URL stored objects are readable from, when something serves them directly")
-	f.StringVar(&fl.accessKeyID, "access-key-id", "", "the access key requests are signed with; left out, every process signs with its own AWS credential")
+	f.StringVar(&fl.accessKeyID, "access-key-id", "", "the access key requests to s3 are signed with; left out, every process signs with its own AWS credential")
 	fl.secretAccessKey = f.Secret("secret-access-key", "secret access key")
-	f.BoolVar(&fl.createBucket, "create-bucket", false, "create the bucket when the object store answers that it does not exist")
+	fl.serviceAccountKey = f.OptionalSecret("service-account-key", "service account key", "the saved one is kept, or, when none is saved, every process signs\nwith its own Google credential, found through Application Default\nCredentials")
+	f.BoolVar(&fl.createBucket, "create-bucket", false, "create an s3 bucket when the object store answers that it does not exist")
 
 	f.StringVar(&fl.searchEngine, "engine", "", "the engine the catalog search runs on, one of "+engineNames()+" (default \""+string(platformsearch.EngineSQL)+"\")")
 	f.StringVar(&fl.search.URL, "url", "", "the search engine's http:// or https:// URL, on every engine but sql")
@@ -462,17 +466,33 @@ func (r *setupRun) storageStep(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	secret := r.flags.secretAccessKey
-	if found && !r.anyGiven("bucket", "region", "endpoint", "force-path-style", "public-base-url", "access-key-id") && !secret.given() {
+	secret, key := r.flags.secretAccessKey, r.flags.serviceAccountKey
+	if found && !r.anyGiven("backend", "bucket", "region", "endpoint", "force-path-style", "public-base-url", "access-key-id") && !secret.given() && !key.given() {
 		r.done("Object store", outcomeKept, stored.Bucket)
 		return nil
 	}
 
-	var base storagesettings.Stored
+	base := storagesettings.Stored{Settings: storagesettings.Settings{Backend: storagesettings.BackendS3}}
 	if found {
 		base = storagesettings.FromConfig(stored)
 	}
 	flags, settings := r.flags, base.Settings
+	backend, err := r.value(ctx, "backend", "Backend ("+backendUsage()+")", flags.storageBackend, string(base.Settings.Backend), true)
+	if err != nil {
+		return err
+	}
+	settings.Backend = storagesettings.Backend(strings.TrimSpace(backend))
+	if !settings.Backend.Known() {
+		return named(storagesettings.Validate(settings), storageFlags)
+	}
+	if settings.Backend != base.Settings.Backend {
+		// Another backend's values are not this one's to keep.
+		settings = storagesettings.Settings{Backend: settings.Backend}
+		base = storagesettings.Stored{Settings: settings}
+	}
+	if settings.Backend == storagesettings.BackendGCS {
+		return r.gcsStorageStep(ctx, q, stored, found, base, settings)
+	}
 	if settings.Bucket, err = r.value(ctx, "bucket", "Bucket", flags.storage.Bucket, base.Settings.Bucket, true); err != nil {
 		return err
 	}
@@ -497,6 +517,9 @@ func (r *setupRun) storageStep(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	if key.given() {
+		return named(storagesettings.ValidateCredentialsFor(settings.Backend, accessKeyID, secretupdate.Unchanged, secretupdate.Replace, ""), storageFlags)
+	}
 
 	params := platformstorage.SaveParams{Settings: settings, AccessKeyID: strings.TrimSpace(accessKeyID), SecretMode: secretupdate.Clear}
 	nameStorage := func(err error) error {
@@ -515,36 +538,123 @@ func (r *setupRun) storageStep(ctx context.Context) error {
 		params.SecretMode = secretupdate.Replace
 	}
 
-	// The store is tested before it is saved, and only when it changes, so a
-	// refused store is never saved and a finished install files no test.
-	changes, err := platformstorage.Changes(ctx, q, r.secrets, params)
-	if err != nil {
+	if kept, err := r.storageKept(ctx, q, stored, params); kept || err != nil {
 		return nameStorage(err)
-	}
-	if !changes {
-		r.done("Object store", outcomeKept, stored.Bucket)
-		return nil
-	}
-	store := s3storage.NewConnectionTester()
-	tester := platformstorage.Tester{Encryptor: r.secrets, Store: store, Recorder: auditlog.New(q, r.env.logger)}
-	testParams := platformstorage.TestParams{
-		Settings:        params.Settings,
-		AccessKeyID:     params.AccessKeyID,
-		SecretMode:      params.SecretMode,
-		SecretAccessKey: params.SecretAccessKey,
 	}
 	created := false
 	if r.flags.createBucket {
-		if created, err = tester.CreateBucket(ctx, q, store, testParams); err != nil {
+		tester := platformstorage.Tester{Encryptor: r.secrets}
+		if created, err = tester.CreateBucket(ctx, q, s3storage.NewConnectionTester(), testParams(params)); err != nil {
 			return nameStorage(err)
 		}
 	}
-	checks, err := tester.Test(ctx, q, auditlog.SystemPlatformActor, testParams)
+	return r.testAndSaveStorage(ctx, q, stored, found, params, created, nameStorage)
+}
+
+// gcsStorageStep is the storage step for a Cloud Storage bucket. A key given
+// through --service-account-key-file replaces the saved one; none given keeps
+// the saved key, or signs with Application Default Credentials when none is
+// saved.
+func (r *setupRun) gcsStorageStep(
+	ctx context.Context,
+	q *dbmodels.Queries,
+	stored dbmodels.PlatformStorageConfig,
+	found bool,
+	base storagesettings.Stored,
+	settings storagesettings.Settings,
+) error {
+	flags, key := r.flags, r.flags.serviceAccountKey
+	nameStorage := func(err error) error {
+		return key.refusal(err, storagesettings.FieldServiceAccountKey, storageError)
+	}
+	// A flag only an S3-compatible store reads is refused rather than dropped.
+	for name, field := range map[string]string{
+		"region":           storagesettings.FieldRegion,
+		"endpoint":         storagesettings.FieldEndpoint,
+		"force-path-style": storagesettings.FieldForcePathStyle,
+		"access-key-id":    storagesettings.FieldAccessKeyID,
+	} {
+		if r.given[name] {
+			return named(&fielderr.Invalid{Field: field, Err: fmt.Errorf("%s %w", field, storagesettings.ErrNotUsedByBackend)}, storageFlags)
+		}
+	}
+	if r.flags.secretAccessKey.given() {
+		return named(storagesettings.ValidateCredentialsFor(storagesettings.BackendGCS, "", secretupdate.Replace, secretupdate.Unchanged, ""), storageFlags)
+	}
+	if r.flags.createBucket {
+		return errors.New("--create-bucket creates s3 buckets only; create the Cloud Storage bucket in the location it is to be kept in, then run setup again")
+	}
+
+	var err error
+	if settings.Bucket, err = r.value(ctx, "bucket", "Bucket", flags.storage.Bucket, base.Settings.Bucket, true); err != nil {
+		return err
+	}
+	if settings.PublicBaseURL, err = r.value(ctx, "public-base-url", "Public base URL (blank when nothing serves stored objects directly)", flags.storage.PublicBaseURL, base.Settings.PublicBaseURL, false); err != nil {
+		return err
+	}
+	params := platformstorage.SaveParams{Settings: settings, ServiceAccountKeyMode: secretupdate.Clear}
+	switch {
+	case key.given():
+		if params.ServiceAccountKey, err = key.read(ctx, r.env.console); err != nil {
+			return err
+		}
+		params.ServiceAccountKeyMode = secretupdate.Replace
+	case base.HasServiceAccountKey:
+		params.ServiceAccountKeyMode = secretupdate.Unchanged
+	}
+	if err := params.Validate(); err != nil {
+		return nameStorage(err)
+	}
+	if kept, err := r.storageKept(ctx, q, stored, params); kept || err != nil {
+		return nameStorage(err)
+	}
+	return r.testAndSaveStorage(ctx, q, stored, found, params, false, nameStorage)
+}
+
+// testParams is the test of what params would save.
+func testParams(params platformstorage.SaveParams) platformstorage.TestParams {
+	return platformstorage.TestParams{
+		Settings:              params.Settings,
+		AccessKeyID:           params.AccessKeyID,
+		SecretMode:            params.SecretMode,
+		SecretAccessKey:       params.SecretAccessKey,
+		ServiceAccountKeyMode: params.ServiceAccountKeyMode,
+		ServiceAccountKey:     params.ServiceAccountKey,
+	}
+}
+
+// storageKept reports, as done, a store params would not change. The store is
+// tested before it is saved, and only when it changes, so a refused store is
+// never saved and a finished install files no test.
+func (r *setupRun) storageKept(ctx context.Context, q *dbmodels.Queries, stored dbmodels.PlatformStorageConfig, params platformstorage.SaveParams) (bool, error) {
+	changes, err := platformstorage.Changes(ctx, q, r.secrets, params)
+	if err != nil || changes {
+		return false, err
+	}
+	r.done("Object store", outcomeKept, stored.Bucket)
+	return true, nil
+}
+
+// testAndSaveStorage tests the store params address and saves it.
+func (r *setupRun) testAndSaveStorage(
+	ctx context.Context,
+	q *dbmodels.Queries,
+	stored dbmodels.PlatformStorageConfig,
+	found bool,
+	params platformstorage.SaveParams,
+	created bool,
+	nameStorage func(error) error,
+) error {
+	tester := platformstorage.Tester{Encryptor: r.secrets, Store: platformstorage.NewConnectionTester(), Recorder: auditlog.New(q, r.env.logger)}
+	checks, err := tester.Test(ctx, q, auditlog.SystemPlatformActor, testParams(params))
 	if err != nil {
 		return nameStorage(err)
 	}
 	if err := printStorageChecks(r.env.console.stderr, checks); err != nil {
 		if failed, _ := storagesettings.Failed(checks); failed.Reason == rpcerrors.ReasonStorageTestBucketNotFound && !r.flags.createBucket {
+			if params.Settings.Backend == storagesettings.BackendGCS {
+				return fmt.Errorf("%w; nothing was saved. Create the bucket, then run setup again", err)
+			}
 			return fmt.Errorf("%w; nothing was saved. Create the bucket, or run setup again with --create-bucket", err)
 		}
 		return fmt.Errorf("%w; nothing was saved", err)

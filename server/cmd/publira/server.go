@@ -38,7 +38,9 @@ import (
 	"github.com/publira/publira/server/internal/signin"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 	"github.com/publira/publira/server/internal/sqldb"
+	"github.com/publira/publira/server/internal/storage/gcs"
 	s3storage "github.com/publira/publira/server/internal/storage/s3"
+	"github.com/publira/publira/server/internal/storagesettings"
 	"github.com/publira/publira/server/internal/storeclients"
 	"github.com/publira/publira/server/internal/tenantorigin"
 )
@@ -556,6 +558,13 @@ func newImageObjectStore(secrets platformstorage.SecretManager, pool *sql.DB, lo
 		Secrets: secrets,
 		Logger:  logger,
 	}, func(ctx context.Context, snapshot platformstorage.Snapshot) (imageserver.ObjectStore, error) {
+		if snapshot.Settings.Backend == storagesettings.BackendGCS {
+			store, err := gcs.New(ctx, snapshot.GCSConfig())
+			if err != nil {
+				return nil, err
+			}
+			return imageserver.NewGCSStore(store), nil
+		}
 		client, err := s3storage.NewClient(ctx, snapshot.S3Config())
 		if err != nil {
 			return nil, fmt.Errorf("initialize s3 client: %w", err)

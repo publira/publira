@@ -2,10 +2,10 @@
 title: Object storage
 description: Choose the bucket every uploaded image is kept in, how Publira signs in to it, and how images are delivered and cached.
 published: 2026-10-06
-updated: 2026-10-16
+updated: 2026-12-17
 ---
 
-Every image the install keeps — covers, episode pages, author photos, each tenant's logo — is stored in one S3-compatible bucket shared by every tenant. `publiractl setup` saved that bucket. This page explains each of its settings, how to test them, and how to change them later, and how the stored images reach readers.
+Every image the install keeps — covers, episode pages, author photos, each tenant's logo — is stored in one bucket shared by every tenant: an S3-compatible one, or a Google Cloud Storage bucket reached through Cloud Storage's own API. `publiractl setup` saved that bucket. This page explains each of its settings, how to test them, and how to change them later, and how the stored images reach readers.
 
 Every `publiractl` command here is shown bare; run it the way [The Platform Console and publiractl](./1-platform-console.md#choosing-between-them) describes, with `PUBLIRA_PLATFORM_DB_URL` set to the `publira_platform` connection and the same `PUBLIRA_SECRET_ENCRYPTION_KEYS` and `PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID` the processes run with. Every flag is in the [`publiractl` reference](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md#storage).
 
@@ -43,6 +43,31 @@ In the Platform Console, **Credentials** offers the two as **Use an access key**
 
 ![Credentials: Use each server's own credentials, and Use an access key, each with what it means.](./object-storage-credentials.png)
 
+## Google Cloud Storage
+
+An install on Google Cloud — Cloud Run, GKE, or Compute Engine — can keep its images in a Cloud Storage bucket reached through Cloud Storage's own API, signing as a service account instead of with an HMAC key. Create the bucket in the location you want it kept, and grant the service account Publira signs as the Storage Object User role (`roles/storage.objectUser`) on it, which allows uploading, reading, listing, and deleting objects.
+
+| Setting                                  | `publiractl storage set` |
+| ---------------------------------------- | ------------------------ |
+| Cloud Storage as the store               | `--backend gcs`          |
+| The bucket's name                        | `--bucket`               |
+| The URL stored objects are readable from | `--public-base-url`      |
+
+A Cloud Storage bucket has no region, endpoint, or path style to set, and no access key: `--region`, `--endpoint`, `--force-path-style`, and the access key flags are refused alongside `--backend gcs`. Leave the public base URL empty, as for any other bucket.
+
+Publira signs every request to the bucket as a service account, in one of two ways.
+
+**The credential each process finds for itself**, with no key saved. Each process signs as Google's client libraries do on their own, through Application Default Credentials: the service account attached to the Cloud Run service, the GKE workload's service account through Workload Identity Federation, the Compute Engine instance's service account, or the key file `GOOGLE_APPLICATION_CREDENTIALS` names. No long-lived key is stored anywhere, which makes this the usual choice on Google Cloud. As with an S3 store, `publira server`, `publira worker`, and the `publiractl` you run all need that credential.
+
+**A service account key** saved with the settings: the JSON key file Google Cloud issues for the service account. It is read from a file with `--service-account-key-file`, from stdin with `--service-account-key-stdin`, or, where the platform sets secrets only as environment variables, from one with `--service-account-key-env`, and never asked for at a prompt. It is stored encrypted with the install's encryption keys, like a secret access key, and never shown again once saved. Only a key of the `service_account` type is accepted.
+
+```bash
+publiractl storage set --backend gcs --bucket publira-images
+publiractl storage test
+```
+
+Leaving the key flags out signs with each process's own credential and removes a saved key. `publiractl setup` takes the same flags, and there a key left out keeps the one already saved. `--create-bucket` creates S3 buckets only: create a Cloud Storage bucket yourself, where Google is to keep it.
+
 ## Testing the connection
 
 The test uploads a small object, reads it back, lists it, and deletes it, which is everything Publira does with the bucket, and reports each of the four steps.
@@ -76,7 +101,7 @@ publiractl storage test
 publiractl storage show
 ```
 
-`storage set` replaces every saved setting with the flags it is given, so name all of them each time: a flag left out clears its setting. Run with the same `--access-key-id` and no secret, it keeps the saved secret.
+`storage set` replaces every saved setting with the flags it is given, so name all of them each time: a flag left out clears its setting. Run with the same `--access-key-id` and no secret, it keeps the saved secret. A Cloud Storage bucket's service account key is the exception: it is kept only when it is given again, and left out it is removed.
 
 ### When a change takes effect
 
@@ -92,11 +117,13 @@ publiractl storage set --bucket publira-images-new --region ap-northeast-1 ...
 aws s3 sync s3://publira-images s3://publira-images-new
 ```
 
+For a Cloud Storage bucket, `gcloud storage rsync --recursive gs://publira-images gs://publira-images-new` does the same as `aws s3 sync`. Moving between an S3-compatible store and Cloud Storage is a move like any other: copy the objects with their keys, and save the new store with its `--backend`.
+
 Nothing in the install touches the old bucket after the save. Keep it until the install has been serving from the new one for a while, then delete it yourself.
 
 ### Rotating the access key
 
-Issue a new key with your provider, save it with `storage set` or **Replace access key**, test it, and only then revoke the old key. The processes move onto the new one within a minute, so revoking the old key sooner leaves a window in which uploads and image reads fail.
+Issue a new key with your provider, save it with `storage set` or **Replace access key**, test it, and only then revoke the old key. The processes move onto the new one within a minute, so revoking the old key sooner leaves a window in which uploads and image reads fail. A saved service account key is rotated the same way: create a new key for the service account, save it with `storage set --service-account-key-file`, test it, and then delete the old one.
 
 ## How images reach readers
 

@@ -52,9 +52,9 @@ func (f *fakeStore) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.mu.Unlock()
 		w.Header().Set("Content-Type", "application/xml")
 		_, _ = fmt.Fprintf(w, `<?xml version="1.0" encoding="UTF-8"?><ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Name>%s</Name><Prefix>%s</Prefix><KeyCount>1</KeyCount><MaxKeys>1</MaxKeys><IsTruncated>false</IsTruncated><Contents><Key>%s</Key><Size>%d</Size></Contents></ListBucketResult>`,
-			fakeBucket, prefix, written, len(probeBody))
+			fakeBucket, prefix, written, len(storagesettings.ProbeBody))
 	case r.Method == http.MethodGet:
-		body := string(probeBody)
+		body := string(storagesettings.ProbeBody)
 		if f.alteredBody != "" {
 			body = f.alteredBody
 		}
