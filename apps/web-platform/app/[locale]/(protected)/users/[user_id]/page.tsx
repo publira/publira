@@ -131,7 +131,11 @@ const UserDetailContent = async ({
     notFound();
   }
 
-  const canManage = canManageEndUsers(currentOperator.role);
+  // The platform API refuses every moderation action on a tenant member, so
+  // the page offers none and says where the account is managed instead.
+  const canManage =
+    canManageEndUsers(currentOperator.role) && !user.tenantMember;
+
   const canSuspend = canManage && user.status === "active";
   const canUnsuspend = canManage && user.status === "suspended";
   const canDelete = canManage;
@@ -153,7 +157,11 @@ const UserDetailContent = async ({
           </ConsolePage.Title>
           <ConsolePage.Description>
             <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-              <Message message="platform.users.detail_description" />
+              {user.tenantMember ? (
+                <Message message="platform.users.detail_description_tenant_member" />
+              ) : (
+                <Message message="platform.users.detail_description" />
+              )}
             </Suspense>
           </ConsolePage.Description>
         </ConsolePage.Heading>

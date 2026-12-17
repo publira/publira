@@ -33,6 +33,12 @@ export interface PlatformEndUserSummary {
   publicId: string;
   status: string;
   tenantIds: string[];
+  /**
+   * Whether the account holds a role on its tenant. Only the tenant manages
+   * such an account, so the platform API refuses to suspend, unsuspend, or
+   * delete it.
+   */
+  tenantMember: boolean;
 }
 
 export interface PlatformTenantFilterOption {
@@ -92,12 +98,14 @@ type RawEndUser = Pick<
   | "publicId"
   | "status"
   | "tenantIds"
+  | "tenantMember"
   | "tenantName"
 >;
 
 const mapEndUser = (user: RawEndUser): PlatformEndUserSummary => {
   const tenantIds = user.tenantIds ?? [];
   const tenantName = user.tenantName?.trim() ?? "";
+  const { tenantMember } = user;
 
   return {
     createdAt: user.createdAt,
@@ -109,6 +117,7 @@ const mapEndUser = (user: RawEndUser): PlatformEndUserSummary => {
     publicId: user.publicId,
     status: user.status,
     tenantIds,
+    tenantMember,
   };
 };
 

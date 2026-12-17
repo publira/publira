@@ -9171,6 +9171,7 @@
       "delete_description": "此操作無法復原。該使用者帳戶將被永久刪除。",
       "delete_title": "要刪除此帳戶嗎？",
       "detail_description": "查看該使用者的基本資料與所屬租戶，並管理帳戶狀態。",
+      "detail_description_tenant_member": "查看該使用者的基本資料與所屬租戶。此帳戶是租戶成員，由其租戶的主控台管理，無法在此暫停或刪除。",
       "detail_metadata": "使用者",
       "detail_title": "使用者：{$name}",
       "empty": "尚未註冊任何使用者。",
