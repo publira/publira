@@ -954,8 +954,8 @@ WHERE $4::timestamptz IS NULL
         )
     )
 ORDER BY created_at ASC,
-    target_type DESC,
-    target_id DESC
+    target_type ASC,
+    target_id ASC
 LIMIT $8
 `
 
@@ -1092,8 +1092,8 @@ WHERE $4::timestamptz IS NULL
         )
     )
 ORDER BY created_at DESC,
-    target_type ASC,
-    target_id ASC
+    target_type DESC,
+    target_id DESC
 LIMIT $8
 `
 
@@ -1118,6 +1118,9 @@ type ListUserFollowsByCreatedAtDescRow struct {
 // and future aggregates independent. Public joins make a target that is no
 // longer visible, or that the calling surface may not show, disappear from
 // this member's list without revealing why.
+// Every sort key runs in the same direction, because the keyset condition is a
+// row comparison: with mixed directions it would keep the rows on the wrong
+// side of the cursor among follows that share a created_at.
 func (q *Queries) ListUserFollowsByCreatedAtDesc(ctx context.Context, arg ListUserFollowsByCreatedAtDescParams) ([]ListUserFollowsByCreatedAtDescRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListUserFollowsByCreatedAtDesc,
 		arg.TenantID,

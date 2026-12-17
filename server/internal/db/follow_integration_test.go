@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -265,6 +266,111 @@ func TestUserFollowsTimelineAndPublishedPredicates(t *testing.T) {
 	}
 	if affected, err := q.DeleteEpisodeFollow(ctx, dbmodels.DeleteEpisodeFollowParams{TenantID: targets.tenantID, UserID: targets.userID, EpisodeID: targets.episodeID}); err != nil || affected != 0 {
 		t.Fatalf("repeat delete episode follow = %d, %v; want 0, nil", affected, err)
+	}
+}
+
+func TestUserFollowsTimelinePagesThroughTiedTimestamps(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	targets := seedFollowTargets(t, ctx, pg.DB, "FOLC0004")
+	q := dbmodels.New(pg.DB)
+	publishFollowTargets(t, ctx, pg.DB, targets)
+	secondCreatorID := mustInsertFollowCreator(t, ctx, pg.DB, targets.tenantID, "CFOLC0004B")
+	if _, err := pg.DB.ExecContext(ctx, `
+		INSERT INTO series_creators (series_id, creator_id, role_id, tenant_id)
+		SELECT $1, $2, cr.id, $3
+		FROM creator_roles cr
+		WHERE cr.tenant_id = $3
+		ORDER BY cr.display_priority ASC, cr.id ASC
+		LIMIT 1
+	`, targets.seriesID, secondCreatorID, targets.tenantID); err != nil {
+		t.Fatalf("associate second creator: %v", err)
+	}
+
+	if _, err := q.CreateEpisodeFollow(ctx, dbmodels.CreateEpisodeFollowParams{TenantID: targets.tenantID, UserID: targets.userID, EpisodeID: targets.episodeID}); err != nil {
+		t.Fatalf("create episode follow: %v", err)
+	}
+	for _, creatorID := range []uuid.UUID{targets.creatorID, secondCreatorID} {
+		if _, err := q.CreateCreatorFollow(ctx, dbmodels.CreateCreatorFollowParams{TenantID: targets.tenantID, UserID: targets.userID, CreatorID: creatorID}); err != nil {
+			t.Fatalf("create creator follow: %v", err)
+		}
+	}
+	if _, err := q.CreateSeriesFollow(ctx, dbmodels.CreateSeriesFollowParams{TenantID: targets.tenantID, UserID: targets.userID, SeriesID: targets.seriesID}); err != nil {
+		t.Fatalf("create series follow: %v", err)
+	}
+	// Rows written in one transaction, such as a seed or an import, share a
+	// timestamp, which leaves the target type and ID to order them.
+	followedAt := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	for _, table := range []string{"episode_follows", "creator_follows", "series_follows"} {
+		if _, err := pg.DB.ExecContext(ctx, "UPDATE "+table+" SET created_at = $1 WHERE user_id = $2", followedAt, targets.userID); err != nil {
+			t.Fatalf("tie %s: %v", table, err)
+		}
+	}
+
+	type follow struct {
+		targetType string
+		targetID   uuid.UUID
+	}
+	higherCreator, lowerCreator := targets.creatorID, secondCreatorID
+	if strings.Compare(higherCreator.String(), lowerCreator.String()) < 0 {
+		higherCreator, lowerCreator = lowerCreator, higherCreator
+	}
+	want := []follow{
+		{"series", targets.seriesID},
+		{"episode", targets.episodeID},
+		{"creator", higherCreator},
+		{"creator", lowerCreator},
+	}
+
+	var forward []follow
+	params := dbmodels.ListUserFollowsByCreatedAtDescParams{TenantID: targets.tenantID, UserID: targets.userID, Surface: "web", Limit: 1}
+	for range len(want) + 1 {
+		rows, err := q.ListUserFollowsByCreatedAtDesc(ctx, params)
+		if err != nil {
+			t.Fatalf("list follows forward: %v", err)
+		}
+		if len(rows) == 0 {
+			break
+		}
+		row := rows[0]
+		forward = append(forward, follow{row.TargetType, row.TargetID})
+		params.CursorCreatedAt = sql.NullTime{Time: row.CreatedAt, Valid: true}
+		params.CursorTargetType = sql.NullString{String: row.TargetType, Valid: true}
+		params.CursorTargetID = uuid.NullUUID{UUID: row.TargetID, Valid: true}
+	}
+	if !slices.Equal(forward, want) {
+		t.Fatalf("forward pages = %v, want %v", forward, want)
+	}
+
+	var backward []follow
+	last := want[len(want)-1]
+	back := dbmodels.ListUserFollowsByCreatedAtAscParams{
+		TenantID:         targets.tenantID,
+		UserID:           targets.userID,
+		Surface:          "web",
+		CursorCreatedAt:  sql.NullTime{Time: followedAt, Valid: true},
+		CursorTargetType: sql.NullString{String: last.targetType, Valid: true},
+		CursorTargetID:   uuid.NullUUID{UUID: last.targetID, Valid: true},
+		Limit:            1,
+	}
+	for range len(want) {
+		rows, err := q.ListUserFollowsByCreatedAtAsc(ctx, back)
+		if err != nil {
+			t.Fatalf("list follows backward: %v", err)
+		}
+		if len(rows) == 0 {
+			break
+		}
+		row := rows[0]
+		backward = append([]follow{{row.TargetType, row.TargetID}}, backward...)
+		back.CursorTargetType = sql.NullString{String: row.TargetType, Valid: true}
+		back.CursorTargetID = uuid.NullUUID{UUID: row.TargetID, Valid: true}
+	}
+	if !slices.Equal(backward, want[:len(want)-1]) {
+		t.Fatalf("backward pages = %v, want %v", backward, want[:len(want)-1])
 	}
 }
 
