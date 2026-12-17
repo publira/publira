@@ -13,11 +13,17 @@ import { getMessages } from "#lib/get-messages";
 import { getPlatformPolicy } from "#lib/platform-policy";
 import type { PlatformRateLimits } from "#lib/platform-policy";
 
-import { PolicyLimitField } from "../_components/policy-limit-field";
 import { MIN_ANONYMOUS_READS } from "../_lib/form-schemas";
-import * as RateLimit from "./_components/rate-limit";
+import {
+  AnonymousReadLimits,
+  ApiLimits,
+  EmailLimits,
+  PurchaseLimits,
+  RATE_LIMIT_GROUP_IDS,
+  ReaderActivityLimits,
+  SignInLimits,
+} from "./_components/rate-limit-sections";
 import * as RateLimitsForm from "./_components/rate-limits-form";
-import { RATE_LIMIT_GROUPS } from "./_lib/rate-limit-groups";
 
 const NO_REVISION = 0n;
 
@@ -78,22 +84,79 @@ const GroupLinks = () => (
       </Suspense>
     </span>
     <ul className="flex flex-wrap gap-2">
-      {RATE_LIMIT_GROUPS.map((group) => (
-        <li key={group.id}>
-          <LinkButton href={`#${group.id}`} size="sm" variant="outline">
-            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-              <Message message={group.title} />
-            </Suspense>
-          </LinkButton>
-        </li>
-      ))}
+      <li>
+        <LinkButton
+          href={`#${RATE_LIMIT_GROUP_IDS.signIn}`}
+          size="sm"
+          variant="outline"
+        >
+          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+            <Message message="platform.policy.rate_limits.group.sign_in.title" />
+          </Suspense>
+        </LinkButton>
+      </li>
+      <li>
+        <LinkButton
+          href={`#${RATE_LIMIT_GROUP_IDS.readerActivity}`}
+          size="sm"
+          variant="outline"
+        >
+          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+            <Message message="platform.policy.rate_limits.group.reader_activity.title" />
+          </Suspense>
+        </LinkButton>
+      </li>
+      <li>
+        <LinkButton
+          href={`#${RATE_LIMIT_GROUP_IDS.purchases}`}
+          size="sm"
+          variant="outline"
+        >
+          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+            <Message message="platform.policy.rate_limits.group.purchases.title" />
+          </Suspense>
+        </LinkButton>
+      </li>
+      <li>
+        <LinkButton
+          href={`#${RATE_LIMIT_GROUP_IDS.email}`}
+          size="sm"
+          variant="outline"
+        >
+          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+            <Message message="platform.policy.rate_limits.group.email.title" />
+          </Suspense>
+        </LinkButton>
+      </li>
+      <li>
+        <LinkButton
+          href={`#${RATE_LIMIT_GROUP_IDS.api}`}
+          size="sm"
+          variant="outline"
+        >
+          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+            <Message message="platform.policy.rate_limits.group.api.title" />
+          </Suspense>
+        </LinkButton>
+      </li>
+      <li>
+        <LinkButton
+          href={`#${RATE_LIMIT_GROUP_IDS.anonymousReads}`}
+          size="sm"
+          variant="outline"
+        >
+          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+            <Message message="platform.policy.rate_limits.group.anonymous.title" />
+          </Suspense>
+        </LinkButton>
+      </li>
     </ul>
   </nav>
 );
 
 const Content = async () => {
   const result = await getPlatformPolicy();
-  const values = result.ok ? result.values.security : emptyValues;
+  const limits = result.ok ? result.values.security : emptyValues;
   const revision = result.ok ? result.revision : NO_REVISION;
   const disabled = !result.ok;
 
@@ -105,63 +168,12 @@ const Content = async () => {
       {/* A save refreshes the policy; the new revision remounts the fields
           instead of changing a mounted field's default. */}
       <Fragment key={revision}>
-        {RATE_LIMIT_GROUPS.map((group) => (
-          <div className="scroll-mt-20" id={group.id} key={group.id}>
-            <ConsoleSection.Root>
-              <ConsoleSection.Header>
-                <ConsoleSection.Heading>
-                  <ConsoleSection.Title>
-                    <Suspense fallback={<SkeletonLine className="h-5 w-40" />}>
-                      <Message message={group.title} />
-                    </Suspense>
-                  </ConsoleSection.Title>
-                  <ConsoleSection.Description>
-                    <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
-                      <Message message={group.description} />
-                    </Suspense>
-                  </ConsoleSection.Description>
-                </ConsoleSection.Heading>
-              </ConsoleSection.Header>
-              <RateLimit.List>
-                {group.rows.map((row) => (
-                  <RateLimit.Root key={row.title}>
-                    <RateLimit.Heading>
-                      <RateLimit.Title>
-                        <Suspense
-                          fallback={<SkeletonLine className="h-4 w-40" />}
-                        >
-                          <Message message={row.title} />
-                        </Suspense>
-                      </RateLimit.Title>
-                      <RateLimit.Scope>
-                        <Suspense
-                          fallback={<SkeletonLine className="h-3 w-28" />}
-                        >
-                          <Message message={row.scope} />
-                        </Suspense>
-                      </RateLimit.Scope>
-                    </RateLimit.Heading>
-                    {row.inputs.map((input) => (
-                      <PolicyLimitField
-                        defaultValue={input.value(values)}
-                        disabled={disabled}
-                        key={input.name}
-                        min={input.min}
-                        name={input.name}
-                      >
-                        <Suspense
-                          fallback={<SkeletonLine className="h-4 w-16" />}
-                        >
-                          <Message message={input.window} />
-                        </Suspense>
-                      </PolicyLimitField>
-                    ))}
-                  </RateLimit.Root>
-                ))}
-              </RateLimit.List>
-            </ConsoleSection.Root>
-          </div>
-        ))}
+        <SignInLimits disabled={disabled} limits={limits} />
+        <ReaderActivityLimits disabled={disabled} limits={limits} />
+        <PurchaseLimits disabled={disabled} limits={limits} />
+        <EmailLimits disabled={disabled} limits={limits} />
+        <ApiLimits disabled={disabled} limits={limits} />
+        <AnonymousReadLimits disabled={disabled} limits={limits} />
       </Fragment>
       {result.ok ? null : (
         <FormMessage variant="destructive">{result.message}</FormMessage>
