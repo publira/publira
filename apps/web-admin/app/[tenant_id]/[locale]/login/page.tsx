@@ -9,6 +9,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { AuthScreenTenantName } from "#components/auth-screen-tenant-name";
 import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
 import { getTenantId } from "#lib/tenant-id";
@@ -143,7 +144,11 @@ const LoginPage = ({ searchParams }: LoginPageProps) => (
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthScreen.Header>
-        <AuthScreen.Title>Publira</AuthScreen.Title>
+        <AuthScreen.Title>
+          <Suspense fallback={<SkeletonLine className="h-7 w-40" />}>
+            <AuthScreenTenantName />
+          </Suspense>
+        </AuthScreen.Title>
         <AuthScreen.Tagline>
           <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
             <Message message="admin.auth.login.eyebrow" />

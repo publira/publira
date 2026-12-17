@@ -25,6 +25,7 @@ import { SEED_ADMIN } from "../src/scenarios/admin-publish";
 import { ANNOUNCEMENT_BANNER_ADMIN } from "../src/scenarios/announcement-banner";
 import { COMMENT_MODERATION_ADMIN } from "../src/scenarios/comment-moderation";
 import { CONTACT_WORKFLOW_EDITOR } from "../src/scenarios/contact-workflow";
+import { SEED_TENANT } from "../src/scenarios/multi-tenant";
 import { totpCode } from "../src/totp";
 import {
   WEB_ADMIN_ANNOUNCEMENT_BANNER_BASE_URL,
@@ -121,7 +122,7 @@ for (const locale of DOCS_LOCALES) {
       await page.goto("/login");
 
       await expect(
-        page.getByRole("heading", { level: 1, name: "Publira" })
+        page.getByRole("heading", { level: 1, name: SEED_TENANT.name })
       ).toBeVisible();
 
       await expectDocsScreenshot(page, {

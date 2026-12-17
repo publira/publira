@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { AuthScreenTenantName } from "#components/auth-screen-tenant-name";
 import { Message } from "#components/message";
 import { buildLoginPath } from "#lib/admin-auth-shared";
 import { getMessages } from "#lib/get-messages";
@@ -68,7 +69,11 @@ const MfaPage = () => (
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthScreen.Header>
-        <AuthScreen.Title>Publira</AuthScreen.Title>
+        <AuthScreen.Title>
+          <Suspense fallback={<SkeletonLine className="h-7 w-40" />}>
+            <AuthScreenTenantName />
+          </Suspense>
+        </AuthScreen.Title>
         <AuthScreen.Tagline>
           <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
             <Message message="admin.auth.mfa.title" />
