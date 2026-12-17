@@ -2,10 +2,13 @@ package signin_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -175,6 +178,182 @@ func TestVerifyBoundsTheRefetchesAnUnknownKeyCauses(t *testing.T) {
 	}
 	if got := fetches.Load(); got != 1 {
 		t.Fatalf("key set fetches = %d, want 1", got)
+	}
+}
+
+// testClock is a Now a test moves forward by hand.
+type testClock struct {
+	mu  sync.Mutex
+	now time.Time
+}
+
+func (c *testClock) Now() time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.now
+}
+
+func (c *testClock) Advance(d time.Duration) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.now = c.now.Add(d)
+}
+
+// A key endpoint that keeps failing is asked once a minute however many
+// tokens arrive, rather than once per token.
+func TestVerifyAsksAFailingKeyEndpointOncePerInterval(t *testing.T) {
+	google := signintest.NewProvider(t)
+	var fetches atomic.Int32
+	down := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		fetches.Add(1)
+		time.Sleep(50 * time.Millisecond)
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	t.Cleanup(down.Close)
+	clock := &testClock{now: time.Now()}
+	verifier := signin.NewVerifier(signin.VerifierConfig{GoogleKeysURL: down.URL, Now: clock.Now})
+	raw := google.Sign(t, signintest.Token{Issuer: signin.GoogleIssuer, Subject: "s", Audience: webClientID, Nonce: nonce})
+	verify := func() error {
+		_, err := verifier.Verify(context.Background(), signin.ProviderGoogle, raw, []string{webClientID}, nonce)
+		return err
+	}
+
+	var wg sync.WaitGroup
+	errs := make(chan error, 20)
+	for range 20 {
+		wg.Go(func() { errs <- verify() })
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		if !errors.Is(err, signin.ErrKeysUnavailable) {
+			t.Fatalf("Verify error = %v, want ErrKeysUnavailable", err)
+		}
+	}
+	for range 5 {
+		if err := verify(); !errors.Is(err, signin.ErrKeysUnavailable) {
+			t.Fatalf("Verify error = %v, want ErrKeysUnavailable", err)
+		}
+	}
+	if got := fetches.Load(); got != 1 {
+		t.Fatalf("key set fetches within the interval = %d, want 1", got)
+	}
+
+	clock.Advance(time.Minute + time.Second)
+	if err := verify(); !errors.Is(err, signin.ErrKeysUnavailable) {
+		t.Fatalf("Verify error = %v, want ErrKeysUnavailable", err)
+	}
+	if got := fetches.Load(); got != 2 {
+		t.Fatalf("key set fetches after the interval = %d, want 2", got)
+	}
+}
+
+// A fetch that a token naming an unknown key started does not hold up a token
+// whose key the set already holds.
+func TestVerifyDoesNotHoldAKnownKeyBehindAFetch(t *testing.T) {
+	google := signintest.NewProvider(t)
+	var fetches atomic.Int32
+	started := make(chan struct{})
+	release := make(chan struct{})
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if fetches.Add(1) > 1 {
+			close(started)
+			select {
+			case <-release:
+			case <-r.Context().Done():
+				return
+			}
+		}
+		resp, err := http.Get(google.KeysURL())
+		if err != nil {
+			w.WriteHeader(http.StatusBadGateway)
+			return
+		}
+		defer resp.Body.Close() //nolint:errcheck
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.Copy(w, resp.Body)
+	}))
+	t.Cleanup(proxy.Close)
+	var releaseOnce sync.Once
+	releaseFetch := func() { releaseOnce.Do(func() { close(release) }) }
+	// Registered after proxy.Close, so it runs first and lets Close return.
+	t.Cleanup(releaseFetch)
+	clock := &testClock{now: time.Now()}
+	verifier := signin.NewVerifier(signin.VerifierConfig{GoogleKeysURL: proxy.URL, Now: clock.Now})
+	token := signintest.Token{Issuer: signin.GoogleIssuer, Subject: "s", Audience: webClientID, Nonce: nonce}
+	known := google.Sign(t, token)
+	if _, err := verifier.Verify(context.Background(), signin.ProviderGoogle, known, []string{webClientID}, nonce); err != nil {
+		t.Fatalf("Verify: %v", err)
+	}
+
+	clock.Advance(time.Minute + time.Second)
+	token.KeyID = "unpublished-key"
+	forged := google.Sign(t, token)
+	forgedErr := make(chan error, 1)
+	go func() {
+		_, err := verifier.Verify(context.Background(), signin.ProviderGoogle, forged, []string{webClientID}, nonce)
+		forgedErr <- err
+	}()
+	select {
+	case <-started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the unknown key did not make the set be fetched")
+	}
+
+	knownErr := make(chan error, 1)
+	go func() {
+		_, err := verifier.Verify(context.Background(), signin.ProviderGoogle, known, []string{webClientID}, nonce)
+		knownErr <- err
+	}()
+	select {
+	case err := <-knownErr:
+		if err != nil {
+			t.Fatalf("Verify known key during the fetch: %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("a token with a known key waited for the fetch")
+	}
+
+	releaseFetch()
+	if err := <-forgedErr; !errors.Is(err, signin.ErrInvalidToken) {
+		t.Fatalf("Verify forged error = %v, want ErrInvalidToken", err)
+	}
+	if got := fetches.Load(); got != 2 {
+		t.Fatalf("key set fetches = %d, want 2", got)
+	}
+}
+
+func TestVerifyRefusesAKeySetOverTheSizeLimit(t *testing.T) {
+	google := signintest.NewProvider(t)
+	resp, err := http.Get(google.KeysURL())
+	if err != nil {
+		t.Fatalf("read the provider's key set: %v", err)
+	}
+	var set map[string]any
+	err = json.NewDecoder(resp.Body).Decode(&set)
+	_ = resp.Body.Close()
+	if err != nil {
+		t.Fatalf("decode the provider's key set: %v", err)
+	}
+	// The padding comes first in the object, so the keys are past the limit.
+	padded, err := json.Marshal(struct {
+		Padding string `json:"padding"`
+		Keys    any    `json:"keys"`
+	}{Padding: strings.Repeat("x", 1<<20), Keys: set["keys"]})
+	if err != nil {
+		t.Fatalf("encode the padded key set: %v", err)
+	}
+	large := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write(padded)
+	}))
+	t.Cleanup(large.Close)
+	verifier := signin.NewVerifier(signin.VerifierConfig{GoogleKeysURL: large.URL})
+	raw := google.Sign(t, signintest.Token{Issuer: signin.GoogleIssuer, Subject: "s", Audience: webClientID, Nonce: nonce})
+
+	_, err = verifier.Verify(context.Background(), signin.ProviderGoogle, raw, []string{webClientID}, nonce)
+	if !errors.Is(err, signin.ErrKeysUnavailable) {
+		t.Fatalf("Verify error = %v, want ErrKeysUnavailable", err)
 	}
 }
 

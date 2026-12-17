@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"math/big"
 	"net/http"
 	"net/url"
@@ -34,12 +35,16 @@ const (
 	// again. Both providers rotate keys over days and publish the next one
 	// ahead of using it.
 	keysLifetime = time.Hour
-	// keysRefetchInterval bounds how often a token naming a key the set does
-	// not hold makes the set be fetched again, so a stream of forged key IDs
-	// cannot turn into a stream of requests to the provider.
+	// keysRefetchInterval bounds how often the set is fetched, counted from
+	// the last attempt whether or not it succeeded, so neither a stream of
+	// forged key IDs nor a failing endpoint turns into a stream of requests
+	// to the provider.
 	keysRefetchInterval = time.Minute
 	clockLeeway         = time.Minute
 	fetchTimeout        = 10 * time.Second
+	// keysMaxBytes bounds the key set read, as Apple's token responses are.
+	// Each provider publishes a handful of keys of a few hundred bytes.
+	keysMaxBytes = 1 << 20
 )
 
 var googleIssuers = []string{GoogleIssuer, "accounts.google.com"}
@@ -251,30 +256,85 @@ type keySet struct {
 	mu        sync.Mutex
 	keys      map[string]*rsa.PublicKey
 	fetchedAt time.Time
+	// attemptedAt is when the last fetch started, whether or not it
+	// succeeded, so that an endpoint that keeps failing is still asked at
+	// most once per keysRefetchInterval.
+	attemptedAt time.Time
+	// lastErr is why the last fetch failed, nil once one succeeds.
+	lastErr  error
+	inFlight *keyFetch
+}
+
+// keyFetch is a fetch of the key set that every caller needing its result
+// waits for, instead of each making a request of its own.
+type keyFetch struct {
+	done chan struct{}
+	err  error
 }
 
 func (s *keySet) key(ctx context.Context, kid string) (*rsa.PublicKey, error) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	now := s.now()
-	stale := s.keys == nil || now.Sub(s.fetchedAt) > keysLifetime
 	key, known := s.keys[kid]
-	if stale || (!known && now.Sub(s.fetchedAt) > keysRefetchInterval) {
-		keys, err := s.fetch(ctx)
-		if err != nil {
-			// Keys that have only grown old still verify what they signed.
-			if known {
-				return key, nil
-			}
-			return nil, err
+	fresh := s.keys != nil && now.Sub(s.fetchedAt) <= keysLifetime
+	if known && fresh {
+		s.mu.Unlock()
+		return key, nil
+	}
+	flight := s.inFlight
+	if flight == nil {
+		if now.Sub(s.attemptedAt) <= keysRefetchInterval {
+			lastErr := s.lastErr
+			s.mu.Unlock()
+			return keyOrError(kid, key, known, lastErr)
 		}
-		s.keys, s.fetchedAt = keys, now
-		key, known = keys[kid]
+		flight = &keyFetch{done: make(chan struct{})}
+		s.inFlight, s.attemptedAt = flight, now
+		// The fetch outlives the caller that started it, since others wait
+		// for it too; the timeout bounds it instead.
+		fetchCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), fetchTimeout)
+		go func() {
+			defer cancel()
+			s.refresh(fetchCtx, flight)
+		}()
 	}
-	if !known {
-		return nil, fmt.Errorf("no signing key %q", kid)
+	s.mu.Unlock()
+
+	// Keys that have only grown old still verify what they signed, so the
+	// tokens they signed do not wait for their replacement.
+	if known {
+		return key, nil
 	}
-	return key, nil
+	select {
+	case <-flight.done:
+	case <-ctx.Done():
+		return nil, fmt.Errorf("%w: %w", ErrKeysUnavailable, ctx.Err())
+	}
+	s.mu.Lock()
+	key, known = s.keys[kid]
+	s.mu.Unlock()
+	return keyOrError(kid, key, known, flight.err)
+}
+
+func keyOrError(kid string, key *rsa.PublicKey, known bool, fetchErr error) (*rsa.PublicKey, error) {
+	if known {
+		return key, nil
+	}
+	if fetchErr != nil {
+		return nil, fetchErr
+	}
+	return nil, fmt.Errorf("no signing key %q", kid)
+}
+
+func (s *keySet) refresh(ctx context.Context, flight *keyFetch) {
+	keys, err := s.fetch(ctx)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err == nil {
+		s.keys, s.fetchedAt = keys, s.now()
+	}
+	s.lastErr, flight.err, s.inFlight = err, err, nil
+	close(flight.done)
 }
 
 func (s *keySet) fetch(ctx context.Context) (map[string]*rsa.PublicKey, error) {
@@ -298,7 +358,7 @@ func (s *keySet) fetch(ctx context.Context) (map[string]*rsa.PublicKey, error) {
 			E   string `json:"e"`
 		} `json:"keys"`
 	}
-	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+	if err := json.NewDecoder(io.LimitReader(resp.Body, keysMaxBytes)).Decode(&body); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrKeysUnavailable, err)
 	}
 	keys := make(map[string]*rsa.PublicKey, len(body.Keys))
