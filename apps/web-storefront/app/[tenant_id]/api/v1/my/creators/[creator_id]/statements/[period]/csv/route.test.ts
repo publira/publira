@@ -1,4 +1,8 @@
-import { Code, ConnectError } from "@publira/api-client/errors";
+import {
+  Code,
+  ConnectError,
+  ErrorInfoSchema,
+} from "@publira/api-client/errors";
 import { CreatorStatementLineSource } from "@publira/api-client/public/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -74,6 +78,11 @@ const download = ({
       }),
     }
   );
+
+const refusedWith = (reason: string) =>
+  new ConnectError("refused", Code.FailedPrecondition, undefined, [
+    { desc: ErrorInfoSchema, value: { domain: "publira", reason } },
+  ]);
 
 const closedMonth = {
   lines: [
@@ -169,6 +178,28 @@ describe("GET /api/v1/my/creators/[creator_id]/statements/[period]/csv", () => {
     const response = await download();
 
     expect(response.status).toBe(404);
+  });
+
+  it.each(["CREATOR_SALES_HIDDEN", "CREATOR_PAGES_DISABLED"])(
+    "is not found on a tenant that refuses the statement with %s",
+    async (reason) => {
+      mockGetMyCreatorStatement.mockRejectedValue(refusedWith(reason));
+
+      const response = await download();
+
+      expect(response.status).toBe(404);
+    }
+  );
+
+  it("sends a signed-out reader to sign in, back to the statement", async () => {
+    mockResolveAccessToken.mockResolvedValue("");
+    const statementPath = `/my/creators/${CREATOR_ID}/statements/2025-12`;
+
+    await expect(download()).rejects.toThrow(
+      `NEXT_REDIRECT /login?returnTo=${encodeURIComponent(statementPath)}&reason=session_revoked`
+    );
+    expect(mockListMyCreators).not.toHaveBeenCalled();
+    expect(mockGetMyCreatorStatement).not.toHaveBeenCalled();
   });
 
   it("sends a reader whose session was rejected to sign in, back to the statement", async () => {

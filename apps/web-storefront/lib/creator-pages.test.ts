@@ -591,6 +591,41 @@ describe("getMyCreatorStatementExport", () => {
     ).resolves.toBeNull();
   });
 
+  it.each(["CREATOR_SALES_HIDDEN", "CREATOR_PAGES_DISABLED"])(
+    "answers null on a tenant that refuses the statement with %s",
+    async (reason) => {
+      mockListMyCreators.mockResolvedValue({
+        creators: [creator],
+        salesVisible: true,
+      });
+      mockGetMyCreatorStatement.mockRejectedValue(refusedWith(reason));
+
+      await expect(
+        getMyCreatorStatementExport(TENANT_ID, "session-token", {
+          creatorId: CREATOR_ID,
+          period: "2025-12",
+        })
+      ).resolves.toBeNull();
+    }
+  );
+
+  it("throws a failure nothing classifies", async () => {
+    mockListMyCreators.mockResolvedValue({
+      creators: [creator],
+      salesVisible: true,
+    });
+    mockGetMyCreatorStatement.mockRejectedValue(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    await expect(
+      getMyCreatorStatementExport(TENANT_ID, "session-token", {
+        creatorId: CREATOR_ID,
+        period: "2025-12",
+      })
+    ).rejects.toMatchObject({ code: Code.Internal });
+  });
+
   it("throws a rejected session for the caller to send the reader to sign in", async () => {
     mockListMyCreators.mockRejectedValue(
       new ConnectError("expired", Code.Unauthenticated)
