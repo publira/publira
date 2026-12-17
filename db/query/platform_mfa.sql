@@ -140,6 +140,16 @@ INSERT INTO platform_user_mfa_used_challenges (jti, platform_user_id, expires_at
 VALUES ($1, $2, $3)
 ON CONFLICT (jti) DO NOTHING;
 
+-- name: PlatformUserMfaChallengeUsed :one
+-- Only a look before a code is spent on the challenge, as
+-- UserMfaChallengeUsed is for tenant staff and readers.
+SELECT EXISTS (
+    SELECT 1
+    FROM platform_user_mfa_used_challenges
+    WHERE jti = sqlc.arg('jti')
+        AND platform_user_id = sqlc.arg('platform_user_id')
+);
+
 -- name: LockPlatformUserMfaFactors :exec
 -- Serialises, for the rest of the transaction, every change to an operator's
 -- authenticator and to the recovery codes that stand in for it, as

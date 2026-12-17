@@ -4857,6 +4857,9 @@ type Querier interface {
 	// prices and the amounts it recorded are amounts in that currency, so the
 	// default cannot change under it.
 	PlatformCurrencyHasSalesAcrossTenants(ctx context.Context) (bool, error)
+	// Only a look before a code is spent on the challenge, as
+	// UserMfaChallengeUsed is for tenant staff and readers.
+	PlatformUserMfaChallengeUsed(ctx context.Context, arg PlatformUserMfaChallengeUsedParams) (bool, error)
 	PlatformUserSessionSignedOut(ctx context.Context, jti uuid.UUID) (bool, error)
 	// Projects one comment's publication as the analytics event for that comment.
 	// episode_comments stays the source of truth: the author, the episode and the
@@ -5893,6 +5896,10 @@ type Querier interface {
 	// billing, which a second one would run beside. A reader whose first payment
 	// failed starts again.
 	UserHoldsLiveSubscription(ctx context.Context, arg UserHoldsLiveSubscriptionParams) (bool, error)
+	// Only a look before a code is spent on the challenge, so that a code is not
+	// used up on a sign-in that can no longer finish. It decides nothing:
+	// MarkUserMfaChallengeUsed is still the claim.
+	UserMfaChallengeUsed(ctx context.Context, arg UserMfaChallengeUsedParams) (bool, error)
 	UserSessionSignedOut(ctx context.Context, arg UserSessionSignedOutParams) (bool, error)
 	// The author's own deletion. It applies to a comment staff had removed too,
 	// since the author still sees that comment unchanged. The removal columns

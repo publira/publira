@@ -483,18 +483,29 @@ func TestAdminMfaVerifyRefusesAReusedChallenge(t *testing.T) {
 	if connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("VerifyMfa reusing a challenge = %v, want unauthenticated (err=%v)", connect.CodeOf(err), err)
 	}
+	// A recovery code presented on the spent challenge is refused before it
+	// is checked, so the account keeps it.
+	_, err = env.authClient().VerifyMfa(context.Background(), &publiraadminv1.AdminAuthServiceVerifyMfaRequest{
+		Tenant:         tenant.tenantContext(),
+		ChallengeToken: login.MfaChallenge.Token,
+		Code:           codes[1],
+	})
+	if connect.CodeOf(err) != connect.CodeUnauthenticated {
+		t.Fatalf("VerifyMfa reusing a challenge with a recovery code = %v, want unauthenticated (err=%v)", connect.CodeOf(err), err)
+	}
 
 	// The audit trail says a spent challenge, not a database that could not
 	// answer — the two reach the client as the same error and are told apart
 	// only here.
 	if got := env.countRows(t,
 		"SELECT count(*) FROM audit_logs WHERE tenant_id = $1 AND actor_user_id = $2 AND action = $3 AND outcome = $4 AND reason = $5",
-		tenant.Tenant.ID, tenant.User.ID, mfaAuditActions.Verified, auditlog.OutcomeFailure, "challenge_spent"); got != 1 {
-		t.Fatalf("audit rows for a spent challenge = %d, want 1", got)
+		tenant.Tenant.ID, tenant.User.ID, mfaAuditActions.Verified, auditlog.OutcomeFailure, "challenge_spent"); got != 2 {
+		t.Fatalf("audit rows for a spent challenge = %d, want 2", got)
 	}
 
 	// The refusal is about the challenge, not the account: the session the
-	// first exchange handed out keeps working.
+	// first exchange handed out keeps working, and only the code it spent is
+	// gone.
 	status, err := env.authClient().GetMfaStatus(testutil.WithBearer(context.Background(), verified.AccessToken.Token), &publiraadminv1.AdminAuthServiceGetMfaStatusRequest{
 		Tenant: tenant.tenantContext(),
 	})

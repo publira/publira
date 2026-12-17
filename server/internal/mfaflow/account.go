@@ -90,6 +90,9 @@ type Account interface {
 	// ClaimChallenge records the challenge as spent, and reports false when
 	// it already was.
 	ClaimChallenge(ctx context.Context, q dbmodels.Querier) (claimed bool, err error)
+	// ChallengeSpent reports whether the challenge has already been claimed,
+	// without claiming it.
+	ChallengeSpent(ctx context.Context, q dbmodels.Querier) (spent bool, err error)
 	// CanIssueSession reports whether IssueSession has what it needs, so an
 	// enrollment can refuse before it commits rather than after.
 	CanIssueSession() bool
