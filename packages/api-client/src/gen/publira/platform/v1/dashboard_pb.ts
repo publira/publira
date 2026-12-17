@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file publira/platform/v1/dashboard.proto.
  */
 export const file_publira_platform_v1_dashboard: GenFile = /*@__PURE__*/
-  fileDesc("CiNwdWJsaXJhL3BsYXRmb3JtL3YxL2Rhc2hib2FyZC5wcm90bxITcHVibGlyYS5wbGF0Zm9ybS52MSI5ChpHZXREYXNoYm9hcmRTdW1tYXJ5UmVxdWVzdBIbChNyZWNlbnRfZXZlbnRzX2xpbWl0GAEgASgFImUKFERhc2hib2FyZFJlY2VudEV2ZW50EhIKCmV2ZW50X3R5cGUYASABKAkSDgoGYWN0aW9uGAIgASgJEg4KBnRhcmdldBgDIAEoCRINCgVhY3RvchgEIAEoCRIKCgJhdBgFIAEoCSLEAQobR2V0RGFzaGJvYXJkU3VtbWFyeVJlc3BvbnNlEhUKDXRvdGFsX3RlbmFudHMYASABKAUSFgoOYWN0aXZlX3RlbmFudHMYAiABKAUSGQoRc3VzcGVuZGVkX3RlbmFudHMYAyABKAUSGQoRcGVuZGluZ19lbmRfdXNlcnMYBCABKAUSQAoNcmVjZW50X2V2ZW50cxgFIAMoCzIpLnB1YmxpcmEucGxhdGZvcm0udjEuRGFzaGJvYXJkUmVjZW50RXZlbnQylgEKGFBsYXRmb3JtRGFzaGJvYXJkU2VydmljZRJ6ChNHZXREYXNoYm9hcmRTdW1tYXJ5Ei8ucHVibGlyYS5wbGF0Zm9ybS52MS5HZXREYXNoYm9hcmRTdW1tYXJ5UmVxdWVzdBowLnB1YmxpcmEucGxhdGZvcm0udjEuR2V0RGFzaGJvYXJkU3VtbWFyeVJlc3BvbnNlIgBCXVpbZ2l0aHViLmNvbS9wdWJsaXJhL3B1YmxpcmEvc2VydmVyL2ludGVybmFsL3Byb3RvL2dlbi9wdWJsaXJhL3BsYXRmb3JtL3YxO3B1YmxpcmFzcGxhdGZvcm12MWIGcHJvdG8z");
+  fileDesc("CiNwdWJsaXJhL3BsYXRmb3JtL3YxL2Rhc2hib2FyZC5wcm90bxITcHVibGlyYS5wbGF0Zm9ybS52MSI5ChpHZXREYXNoYm9hcmRTdW1tYXJ5UmVxdWVzdBIbChNyZWNlbnRfZXZlbnRzX2xpbWl0GAEgASgFInoKFERhc2hib2FyZFJlY2VudEV2ZW50EhIKCmV2ZW50X3R5cGUYASABKAkSDgoGYWN0aW9uGAIgASgJEg4KBnRhcmdldBgDIAEoCRINCgVhY3RvchgEIAEoCRIKCgJhdBgFIAEoCRITCgt0YXJnZXRfbmFtZRgGIAEoCSLEAQobR2V0RGFzaGJvYXJkU3VtbWFyeVJlc3BvbnNlEhUKDXRvdGFsX3RlbmFudHMYASABKAUSFgoOYWN0aXZlX3RlbmFudHMYAiABKAUSGQoRc3VzcGVuZGVkX3RlbmFudHMYAyABKAUSGQoRcGVuZGluZ19lbmRfdXNlcnMYBCABKAUSQAoNcmVjZW50X2V2ZW50cxgFIAMoCzIpLnB1YmxpcmEucGxhdGZvcm0udjEuRGFzaGJvYXJkUmVjZW50RXZlbnQylgEKGFBsYXRmb3JtRGFzaGJvYXJkU2VydmljZRJ6ChNHZXREYXNoYm9hcmRTdW1tYXJ5Ei8ucHVibGlyYS5wbGF0Zm9ybS52MS5HZXREYXNoYm9hcmRTdW1tYXJ5UmVxdWVzdBowLnB1YmxpcmEucGxhdGZvcm0udjEuR2V0RGFzaGJvYXJkU3VtbWFyeVJlc3BvbnNlIgBCXVpbZ2l0aHViLmNvbS9wdWJsaXJhL3B1YmxpcmEvc2VydmVyL2ludGVybmFsL3Byb3RvL2dlbi9wdWJsaXJhL3BsYXRmb3JtL3YxO3B1YmxpcmFzcGxhdGZvcm12MWIGcHJvdG8z");
 
 /**
  * @generated from message publira.platform.v1.GetDashboardSummaryRequest
@@ -47,6 +47,8 @@ export type DashboardRecentEvent = Message<"publira.platform.v1.DashboardRecentE
   action: string;
 
   /**
+   * The public id of the tenant, operator, or reader the event is about.
+   *
    * @generated from field: string target = 3;
    */
   target: string;
@@ -60,6 +62,13 @@ export type DashboardRecentEvent = Message<"publira.platform.v1.DashboardRecentE
    * @generated from field: string at = 5;
    */
   at: string;
+
+  /**
+   * The name of the tenant, operator, or reader that target identifies.
+   *
+   * @generated from field: string target_name = 6;
+   */
+  targetName: string;
 };
 
 /**

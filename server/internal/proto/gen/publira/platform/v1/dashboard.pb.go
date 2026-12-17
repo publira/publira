@@ -68,12 +68,15 @@ func (x *GetDashboardSummaryRequest) GetRecentEventsLimit() int32 {
 }
 
 type DashboardRecentEvent struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	EventType     string                 `protobuf:"bytes,1,opt,name=event_type,json=eventType,proto3" json:"event_type,omitempty"`
-	Action        string                 `protobuf:"bytes,2,opt,name=action,proto3" json:"action,omitempty"`
-	Target        string                 `protobuf:"bytes,3,opt,name=target,proto3" json:"target,omitempty"`
-	Actor         string                 `protobuf:"bytes,4,opt,name=actor,proto3" json:"actor,omitempty"`
-	At            string                 `protobuf:"bytes,5,opt,name=at,proto3" json:"at,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	EventType string                 `protobuf:"bytes,1,opt,name=event_type,json=eventType,proto3" json:"event_type,omitempty"`
+	Action    string                 `protobuf:"bytes,2,opt,name=action,proto3" json:"action,omitempty"`
+	// The public id of the tenant, operator, or reader the event is about.
+	Target string `protobuf:"bytes,3,opt,name=target,proto3" json:"target,omitempty"`
+	Actor  string `protobuf:"bytes,4,opt,name=actor,proto3" json:"actor,omitempty"`
+	At     string `protobuf:"bytes,5,opt,name=at,proto3" json:"at,omitempty"`
+	// The name of the tenant, operator, or reader that target identifies.
+	TargetName    string `protobuf:"bytes,6,opt,name=target_name,json=targetName,proto3" json:"target_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -139,6 +142,13 @@ func (x *DashboardRecentEvent) GetActor() string {
 func (x *DashboardRecentEvent) GetAt() string {
 	if x != nil {
 		return x.At
+	}
+	return ""
+}
+
+func (x *DashboardRecentEvent) GetTargetName() string {
+	if x != nil {
+		return x.TargetName
 	}
 	return ""
 }
@@ -226,14 +236,16 @@ const file_publira_platform_v1_dashboard_proto_rawDesc = "" +
 	"\n" +
 	"#publira/platform/v1/dashboard.proto\x12\x13publira.platform.v1\"L\n" +
 	"\x1aGetDashboardSummaryRequest\x12.\n" +
-	"\x13recent_events_limit\x18\x01 \x01(\x05R\x11recentEventsLimit\"\x8b\x01\n" +
+	"\x13recent_events_limit\x18\x01 \x01(\x05R\x11recentEventsLimit\"\xac\x01\n" +
 	"\x14DashboardRecentEvent\x12\x1d\n" +
 	"\n" +
 	"event_type\x18\x01 \x01(\tR\teventType\x12\x16\n" +
 	"\x06action\x18\x02 \x01(\tR\x06action\x12\x16\n" +
 	"\x06target\x18\x03 \x01(\tR\x06target\x12\x14\n" +
 	"\x05actor\x18\x04 \x01(\tR\x05actor\x12\x0e\n" +
-	"\x02at\x18\x05 \x01(\tR\x02at\"\x92\x02\n" +
+	"\x02at\x18\x05 \x01(\tR\x02at\x12\x1f\n" +
+	"\vtarget_name\x18\x06 \x01(\tR\n" +
+	"targetName\"\x92\x02\n" +
 	"\x1bGetDashboardSummaryResponse\x12#\n" +
 	"\rtotal_tenants\x18\x01 \x01(\x05R\ftotalTenants\x12%\n" +
 	"\x0eactive_tenants\x18\x02 \x01(\x05R\ractiveTenants\x12+\n" +
