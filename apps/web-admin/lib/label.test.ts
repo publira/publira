@@ -1,4 +1,5 @@
 import {
+  BadRequestSchema,
   Code,
   ConnectError,
   ErrorInfoSchema,
@@ -704,6 +705,30 @@ describe("a label's eye-catch saved on its own", () => {
       { headers: { Authorization: "Bearer session-token" } }
     );
     expect(result.ok).toBe(true);
+  });
+
+  it("words an image the API refuses as the image's requirements", async () => {
+    mockUploadLabelEyeCatchImage.mockRejectedValue(
+      new ConnectError("unsupported image", Code.InvalidArgument, undefined, [
+        {
+          desc: BadRequestSchema,
+          value: { fieldViolations: [{ field: "image_content_type" }] },
+        },
+      ])
+    );
+
+    const { saveLabelEyeCatchImage } = await import("./label");
+
+    const result = await saveLabelEyeCatchImage(
+      { image, id: "LABEL001-ID", publicId: "LABEL001", tenantId: "TENANT001" },
+      "en"
+    );
+
+    expect(result).toEqual({
+      message:
+        "Check the image settings. Choose a JPEG, PNG, or WebP image no larger than 10MB and at least 2400x3200px, then try again.",
+      ok: false,
+    });
   });
 
   // The previous release's server has neither RPC, and its UpdateLabel writes

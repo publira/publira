@@ -11,13 +11,17 @@ import {
  * request, and the server answers either kind of problem with
  * `invalid_argument`. The server identifies image failures with a
  * `google.rpc.BadRequest` field violation, so the form can choose the right
- * wording without reading its message.
+ * wording without reading its message. The RPCs that save a whole eye-catch
+ * on its own carry the image in `image_data` instead, and are answered the
+ * same way.
  *
  * The message itself stays per-form: the size requirements differ.
  */
 export const mentionsImageRejection = (cause: unknown): boolean =>
   rpcErrorHasFieldViolation(cause, "eye_catch_image_data") ||
-  rpcErrorHasFieldViolation(cause, "eye_catch_image_content_type");
+  rpcErrorHasFieldViolation(cause, "eye_catch_image_content_type") ||
+  rpcErrorHasFieldViolation(cause, "image_data") ||
+  rpcErrorHasFieldViolation(cause, "image_content_type");
 
 /** Whether an `invalid_argument` rejection is about the uploaded icon. */
 export const mentionsIconRejection = (cause: unknown): boolean =>

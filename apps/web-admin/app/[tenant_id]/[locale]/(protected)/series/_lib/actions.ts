@@ -493,6 +493,16 @@ export const updateSeriesAction = async (
   );
 
   if (!result.ok) {
+    if (result.changed) {
+      // The API drops the series' reads for a save made without this console
+      // only while the series is on the site, so the screen would otherwise be
+      // read back at the revision just refused, and the reload the refusal
+      // asks for would refuse the next save too. The form names the series by
+      // its id alone, so the reads are reached through the tag every one of
+      // them carries.
+      updateTag(seriesListCacheTag(parsed.data.tenantId));
+    }
+
     return toFailure(result.message, "update");
   }
 

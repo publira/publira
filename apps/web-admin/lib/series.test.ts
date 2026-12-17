@@ -1694,6 +1694,35 @@ describe("a series' cover image saved on its own", () => {
     expect(result.ok).toBe(true);
   });
 
+  it("words an image the API refuses as the image's requirements", async () => {
+    mockUploadSeriesEyeCatchImage.mockRejectedValue(
+      new ConnectError("image is too small", Code.InvalidArgument, undefined, [
+        {
+          desc: BadRequestSchema,
+          value: { fieldViolations: [{ field: "image_data" }] },
+        },
+      ])
+    );
+
+    const { saveSeriesEyeCatchImage } = await import("./series");
+
+    const result = await saveSeriesEyeCatchImage(
+      {
+        image,
+        id: "SERIES001-ID",
+        publicId: "SERIES001",
+        tenantId: "TENANT001",
+      },
+      "en"
+    );
+
+    expect(result).toEqual({
+      message:
+        "Check the image settings. Choose a JPEG, PNG, or WebP image no larger than 10MB and at least 2400x3200px, then try again.",
+      ok: false,
+    });
+  });
+
   it("says the series is gone when the API cannot find it", async () => {
     mockUploadSeriesEyeCatchImage.mockRejectedValue(
       new ConnectError("series not found", Code.NotFound)

@@ -301,7 +301,10 @@ describe("series actions", () => {
       mode: "update",
       ok: false,
     });
-    expect(mockUpdateTag).not.toHaveBeenCalled();
+    // A save made without this console, through an API key, leaves the
+    // console's reads of a series that is not on the site as they were, and
+    // the reload would read the refused revision back.
+    expect(mockUpdateTag.mock.calls).toEqual([["series-list-TENANT001"]]);
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 
