@@ -329,15 +329,16 @@ func (s *adminServer) subscriptionPlanWriteError(ctx context.Context, message st
 	return s.internalDBError(ctx, message, err, "tenant_id", tenantID.String())
 }
 
-// recordSubscriptionPlanChange files the audit entry for one plan write. A
-// plan is what readers are billed for every period, so every write is
-// recorded, not only the destructive one.
-func (s *adminServer) recordSubscriptionPlanChange(ctx context.Context, tenantID uuid.UUID, action, targetID string) {
-	sessionCtx, ok := rpcmiddleware.SessionContextFromContext(ctx)
+// writeSubscriptionPlanChange writes the audit entry for one plan write on the
+// querier txCtx carries, so it commits with the write or not at all. A plan is
+// what readers are billed for every period, so every write is recorded, not
+// only the destructive one.
+func (s *adminServer) writeSubscriptionPlanChange(txCtx context.Context, tenantID uuid.UUID, action, targetID string) error {
+	sessionCtx, ok := rpcmiddleware.SessionContextFromContext(txCtx)
 	if !ok {
-		return
+		return nil
 	}
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
+	return s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
 		TenantID:    tenantID,
 		ActorUserID: sessionCtx.User.ID,
 		ActorRole:   sessionCtx.Role,
@@ -345,7 +346,7 @@ func (s *adminServer) recordSubscriptionPlanChange(ctx context.Context, tenantID
 		TargetType:  "subscription_plan",
 		TargetID:    targetID,
 		Outcome:     auditlog.OutcomeSuccess,
-		ClientIP:    clientip.FromContext(ctx),
+		ClientIP:    clientip.FromContext(txCtx),
 	})
 }
 
@@ -491,11 +492,12 @@ func (s *adminServer) CreateSubscriptionPlan(
 	if err := s.replaceSubscriptionPlanTargets(txCtx, tenant.ID, created.ID, input); err != nil {
 		return nil, err
 	}
+	if err := s.writeSubscriptionPlanChange(txCtx, tenant.ID, "subscription_plan_created", created.PublicID); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit create subscription plan", err, "tenant_id", tenant.ID.String())
 	}
-
-	s.recordSubscriptionPlanChange(ctx, tenant.ID, "subscription_plan_created", created.PublicID)
 
 	plan, err := s.subscriptionPlanMessageByID(ctx, tenant.ID, created.ID)
 	if err != nil {
@@ -582,11 +584,12 @@ func (s *adminServer) UpdateSubscriptionPlan(
 	if err := s.replaceSubscriptionPlanTargets(txCtx, tenant.ID, current.ID, input); err != nil {
 		return nil, err
 	}
+	if err := s.writeSubscriptionPlanChange(txCtx, tenant.ID, "subscription_plan_updated", current.PublicID); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit update subscription plan", err, "tenant_id", tenant.ID.String())
 	}
-
-	s.recordSubscriptionPlanChange(ctx, tenant.ID, "subscription_plan_updated", current.PublicID)
 
 	plan, err := s.subscriptionPlanMessageByID(ctx, tenant.ID, current.ID)
 	if err != nil {
@@ -614,15 +617,22 @@ func (s *adminServer) DeleteSubscriptionPlan(
 	if err != nil {
 		return nil, err
 	}
-	queries := s.queriesFor(ctx)
-	subscribed, err := queries.CountSubscriptionsAndCheckoutsForPlan(ctx, dbmodels.CountSubscriptionsAndCheckoutsForPlanParams{TenantID: tenant.ID, PlanID: current.ID})
+	subscribed, err := s.queriesFor(ctx).CountSubscriptionsAndCheckoutsForPlan(ctx, dbmodels.CountSubscriptionsAndCheckoutsForPlanParams{TenantID: tenant.ID, PlanID: current.ID})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to count the subscriptions of a plan", err, "tenant_id", tenant.ID.String(), "subscription_plan_id", current.ID.String())
 	}
 	if subscribed > 0 {
 		return nil, subscriptionPlanInUseError()
 	}
-	if _, err := queries.DeleteSubscriptionPlan(ctx, dbmodels.DeleteSubscriptionPlanParams{TenantID: tenant.ID, ID: current.ID}); err != nil {
+
+	tx, err := s.beginTenantTx(ctx)
+	if err != nil {
+		return nil, s.internalDBError(ctx, "failed to begin delete subscription plan transaction", err, "tenant_id", tenant.ID.String())
+	}
+	defer tx.Rollback() //nolint:errcheck
+	txCtx := rpcmiddleware.WithTenantQueries(ctx, dbmodels.New(tx))
+
+	if _, err := s.queriesFor(txCtx).DeleteSubscriptionPlan(txCtx, dbmodels.DeleteSubscriptionPlanParams{TenantID: tenant.ID, ID: current.ID}); err != nil {
 		// A subscription or a checkout can be recorded between the count and
 		// the delete.
 		// The foreign key is what actually holds the line, so its refusal is
@@ -632,8 +642,12 @@ func (s *adminServer) DeleteSubscriptionPlan(
 		}
 		return nil, s.internalDBError(ctx, "failed to delete subscription plan", err, "tenant_id", tenant.ID.String(), "subscription_plan_id", current.ID.String())
 	}
-
-	s.recordSubscriptionPlanChange(ctx, tenant.ID, "subscription_plan_deleted", current.PublicID)
+	if err := s.writeSubscriptionPlanChange(txCtx, tenant.ID, "subscription_plan_deleted", current.PublicID); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, s.internalDBError(ctx, "failed to commit delete subscription plan", err, "tenant_id", tenant.ID.String(), "subscription_plan_id", current.ID.String())
+	}
 
 	return &publiraadminv1.DeleteSubscriptionPlanResponse{}, nil
 }

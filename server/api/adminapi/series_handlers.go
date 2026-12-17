@@ -671,12 +671,8 @@ func (s *adminServer) CreateSeries(
 			return nil, s.internalDBError(ctx, "failed to record the cache invalidation for the created series", err, "tenant_id", tenant.ID.String(), "series_id", base.ID.String())
 		}
 	}
-	if err := tx.Commit(); err != nil {
-		return nil, s.internalDBError(ctx, "failed to commit create series", err, "tenant_id", tenant.ID.String(), "series_id", base.ID.String())
-	}
-	s.reval.Send(ctx, owed)
 	if sessionCtx, ok := rpcmiddleware.SessionContextFromContext(ctx); ok {
-		s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
+		if err := s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
 			TenantID:    tenant.ID,
 			ActorUserID: sessionCtx.User.ID,
 			ActorRole:   sessionCtx.Role,
@@ -684,9 +680,15 @@ func (s *adminServer) CreateSeries(
 			TargetType:  "series",
 			TargetID:    base.PublicID,
 			Outcome:     auditlog.OutcomeSuccess,
-			ClientIP:    clientip.FromContext(ctx),
-		})
+			ClientIP:    clientip.FromContext(txCtx),
+		}); err != nil {
+			return nil, err
+		}
 	}
+	if err := tx.Commit(); err != nil {
+		return nil, s.internalDBError(ctx, "failed to commit create series", err, "tenant_id", tenant.ID.String(), "series_id", base.ID.String())
+	}
+	s.reval.Send(ctx, owed)
 	created, err := s.queriesFor(ctx).GetSeriesByIDForTenant(ctx, dbmodels.GetSeriesByIDForTenantParams{TenantID: tenant.ID, ID: base.ID})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to get created series", err, "tenant_id", tenant.ID.String(), "series_id", base.ID.String())
@@ -1059,6 +1061,20 @@ func (s *adminServer) UpdateSeries(
 			return nil, s.internalDBError(ctx, "failed to record the cache invalidation for the updated series", err, "tenant_id", tenant.ID.String(), "series_id", current.ID.String())
 		}
 	}
+	if sessionCtx, ok := rpcmiddleware.SessionContextFromContext(ctx); ok {
+		if err := s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
+			TenantID:    tenant.ID,
+			ActorUserID: sessionCtx.User.ID,
+			ActorRole:   sessionCtx.Role,
+			Action:      "series_updated",
+			TargetType:  "series",
+			TargetID:    current.PublicID,
+			Outcome:     auditlog.OutcomeSuccess,
+			ClientIP:    clientip.FromContext(txCtx),
+		}); err != nil {
+			return nil, err
+		}
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit update series", err, "tenant_id", tenant.ID.String(), "series_id", current.ID.String())
 	}
@@ -1067,7 +1083,6 @@ func (s *adminServer) UpdateSeries(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to get updated series", err, "tenant_id", tenant.ID.String(), "series_id", current.ID.String())
 	}
-	s.recordSeriesUpdated(ctx, tenant.ID, current.PublicID)
 	series, err := protomapper.SeriesFromGetSeriesByIDForTenantRow(updated)
 	if err != nil {
 		return nil, s.internalError(ctx, "series listing holds a value this build does not know", err, "tenant_id", tenant.ID.String(), "series_public_id", updated.PublicID)

@@ -339,7 +339,10 @@ func TestDBRefundPurchaseInPartFinishesARefundAnEarlierRequestLeftUnasked(t *tes
 	if refunds := f.stripe.Refunds(); len(refunds) != 1 || refunds[0].Amount != 200 {
 		t.Fatalf("refunds = %+v, want one of 200", refunds)
 	}
-	f.assertRefundEntries(t, purchaseID, 0, 0, 0)
+	// The request was recorded with the mark, by the request that made it,
+	// and the refund the provider made is recorded once, by the request that
+	// finished it.
+	f.assertRefundEntries(t, purchaseID, 0, 1, 0)
 }
 
 // A refund in part the provider accepted and then failed, as its notification

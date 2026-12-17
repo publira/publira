@@ -696,6 +696,7 @@
         "webhook_endpoint_deleted": "Webhookエンドポイント削除",
         "webhook_secret_rotated": "Webhook署名シークレット再発行",
         "webhook_delivery_resent": "Webhook配信の再送",
+        "webhook_test_sent": "Webhookテストイベントの送信",
         "tenant_community_limits_updated": "コミュニティの上限更新",
         "tenant_retention_updated": "保持期間更新",
         "tenant_email_rejection_settings_updated": "受け付けないメールアドレスの更新",

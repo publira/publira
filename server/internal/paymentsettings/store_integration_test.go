@@ -407,7 +407,7 @@ func newIntegrationStore(t *testing.T, db dbmodels.DBTX, logs *bytes.Buffer) *pa
 	t.Helper()
 	logger := slog.New(slog.NewTextHandler(logs, nil))
 	queries := dbmodels.New(db)
-	return paymentsettings.New(queries, integrationEncryptor(t), providers.Registry(), auditlog.New(queries, logger), logger)
+	return paymentsettings.New(queries, integrationEncryptor(t), providers.Registry(), queries, logger)
 }
 
 func withAdminTenant(t *testing.T, pg *testutil.PostgresEnv, tenantID uuid.UUID, fn func(ctx context.Context, conn *sql.Conn)) {

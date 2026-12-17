@@ -199,6 +199,9 @@ func TestDBSendTestWebhookIsListedAndOnlyADeadDeliveryIsResent(t *testing.T) {
 	if got := env.countRows(t, `SELECT count(*) FROM outbox_events WHERE event_type = $1 AND tenant_id = $2`, tenantwebhooks.OutboxEventType, admin.Tenant.ID); got != 3 {
 		t.Fatalf("outbox events = %d, want one per test", got)
 	}
+	if got := env.countRows(t, `SELECT count(*) FROM audit_logs WHERE tenant_id = $1 AND action = 'webhook_test_sent' AND target_type = 'webhook_endpoint' AND target_id = $2`, admin.Tenant.ID, created.Endpoint.Id); got != 3 {
+		t.Fatalf("webhook_test_sent entries = %d, want one per test", got)
+	}
 	if _, err := env.PG.DB.ExecContext(context.Background(), `UPDATE webhook_deliveries SET status = 'dead', attempts = 20 WHERE id = $1`, sent[0].Id); err != nil {
 		t.Fatalf("give a delivery up: %v", err)
 	}

@@ -15,15 +15,12 @@ import (
 
 	"github.com/publira/publira/server/api/protomapper"
 	"github.com/publira/publira/server/internal/archiveimages"
-	"github.com/publira/publira/server/internal/auditlog"
-	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/epubimages"
 	"github.com/publira/publira/server/internal/imageproc"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
-	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/storage"
 )
 
@@ -69,9 +66,8 @@ type Querier interface {
 // store saved — comes back as a *connect.Error. Any other comes back uncoded,
 // for the handler to log and answer without its text.
 type Service struct {
-	Queries  Querier
-	Storage  storage.Provider
-	Recorder auditlog.Recorder
+	Queries Querier
+	Storage storage.Provider
 }
 
 type UploadRequest struct {
@@ -84,11 +80,24 @@ type UploadRequest struct {
 	ArchiveData     []byte
 	ArchiveFilename string
 	ArchiveType     string
-	// BeforeFirstPage, when set, runs once, right before the first page row
-	// is written, and an error it returns ends the upload with nothing
-	// written. It is for what has to change before the new pages can be seen,
-	// such as taking back the approval of an episode waiting to be published.
-	BeforeFirstPage func(ctx context.Context, episodeID uuid.UUID) error
+	// WritePage, when set, writes each page: it runs insert in a transaction,
+	// on that transaction's context and querier, and commits it with whatever
+	// else it writes there, such as the audit entry saying who stored the
+	// page, so the page and that entry commit together or not at all. The
+	// first page's transaction is also where whatever has to change before
+	// the new pages can be seen changes, such as taking back the approval of
+	// an episode waiting to be published, so an upload that stores no page
+	// leaves it as it was. An error it returns ends the upload. Without it
+	// the rows are written on Service.Queries.
+	WritePage func(ctx context.Context, page PageTarget, insert func(txCtx context.Context, q PageWriter) error) error
+}
+
+// PageTarget is what WritePage is told of the page it writes: the episode the
+// page is added to, and whether it is the first page the upload writes.
+type PageTarget struct {
+	EpisodeID       uuid.UUID
+	EpisodePublicID string
+	First           bool
 }
 
 // storageUploadError answers a platform with no object store saved as a
@@ -104,8 +113,9 @@ func storageUploadError(err error) error {
 // Upload stores the pages after the episode's last one and answers with them
 // and the episode they were added to.
 //
-// The pages are written one at a time, each with its own statements and
-// objects, so a failure part way leaves the pages before it stored. The episode
+// The pages are written one at a time, each page's rows in a write of their
+// own once its objects are stored, so a failure part way leaves the pages
+// before it stored. The episode
 // is therefore answered beside the error too whenever a page row was written,
 // and is uuid.Nil only when the upload failed before writing anything: a caller
 // that owes something for every stored page — a cache answering with the
@@ -125,7 +135,7 @@ func (s Service) Upload(ctx context.Context, req UploadRequest) ([]*publirattype
 	if s.Storage, err = storage.Pin(ctx, s.Storage); err != nil {
 		return nil, uuid.Nil, storageUploadError(err)
 	}
-	items, wrote, err := s.storeImages(ctx, req.Tenant, episodeID, episodePublicID, imageInputs, req.BeforeFirstPage)
+	items, wrote, err := s.storeImages(ctx, req.Tenant, episodeID, episodePublicID, imageInputs, req.WritePage)
 	if err != nil {
 		if wrote {
 			return nil, episodeID, err
@@ -227,8 +237,13 @@ func (s Service) storeImages(
 	episodeID uuid.UUID,
 	episodePublicID string,
 	imageInputs []archiveimages.Input,
-	beforeFirstPage func(ctx context.Context, episodeID uuid.UUID) error,
+	writePage func(ctx context.Context, page PageTarget, insert func(txCtx context.Context, q PageWriter) error) error,
 ) (items []*publirattypesv1.EpisodeImage, wrote bool, err error) {
+	if writePage == nil {
+		writePage = func(ctx context.Context, _ PageTarget, insert func(context.Context, PageWriter) error) error {
+			return insert(ctx, s.Queries)
+		}
+	}
 	maxDisplayOrder, err := s.Queries.GetMaxEpisodeImageDisplayOrderByEpisodeID(ctx, dbmodels.GetMaxEpisodeImageDisplayOrderByEpisodeIDParams{TenantID: tenant.ID, EpisodeID: episodeID})
 	if err != nil {
 		return nil, false, fmt.Errorf("get max episode image display order: %w", err)
@@ -236,8 +251,6 @@ func (s Service) storeImages(
 
 	items = make([]*publirattypesv1.EpisodeImage, 0, len(imageInputs))
 	displayOrder := maxDisplayOrder
-	sessionCtx, hasSession := rpcmiddleware.SessionContextFromContext(ctx)
-	clientIP := clientip.FromContext(ctx)
 
 	for index, imageInput := range imageInputs {
 		if len(imageInput.Data) == 0 {
@@ -250,81 +263,29 @@ func (s Service) storeImages(
 			return nil, wrote, connect.NewError(connect.CodeInvalidArgument, err.Error()).WithCause(err)
 		}
 
-		if !wrote && beforeFirstPage != nil {
-			if hookErr := beforeFirstPage(ctx, episodeID); hookErr != nil {
-				return nil, false, hookErr
-			}
+		// The renditions are stored before the page's rows, outside its
+		// transaction, so the transaction holds nothing while the bucket is
+		// written to. Objects of a page whose rows never commit are named by no
+		// row, and the orphan image sweep deletes them.
+		staged, stageErr := s.stageVariants(ctx, newObjectKeys(tenant.PublicID, episodePublicID, imageInput.Filename), variants)
+		if stageErr != nil {
+			return nil, wrote, stageErr
 		}
-
 		displayOrder++
-		episodeImageID, idErr := uuid.NewV7()
-		if idErr != nil {
-			return nil, wrote, fmt.Errorf("generate episode image id: %w", idErr)
-		}
-		createdImage, createErr := s.Queries.CreateEpisodeImage(ctx, dbmodels.CreateEpisodeImageParams{
-			ID:           episodeImageID,
-			TenantID:     tenant.ID,
-			EpisodeID:    episodeID,
-			DisplayOrder: displayOrder,
-		})
-		if createErr != nil {
-			return nil, wrote, fmt.Errorf("create episode image: %w", createErr)
+		var (
+			createdImage dbmodels.EpisodeImage
+			lastVariant  dbmodels.EpisodeImageVariant
+		)
+		if writeErr := writePage(ctx, PageTarget{EpisodeID: episodeID, EpisodePublicID: episodePublicID, First: !wrote}, func(txCtx context.Context, q PageWriter) error {
+			var insertErr error
+			createdImage, lastVariant, insertErr = staged.insert(txCtx, q, tenant.ID, episodeID, displayOrder)
+			return insertErr
+		}); writeErr != nil {
+			return nil, wrote, writeErr
 		}
 		wrote = true
 
-		keys := newObjectKeys(tenant.PublicID, episodePublicID, imageInput.Filename)
-		var lastVariant dbmodels.EpisodeImageVariant
-		for _, variant := range variants {
-			objectKey := keys.of(variant)
-
-			variantCtx, cancel := context.WithTimeout(ctx, imageProcessingTimeout)
-			createdVariant, persistErr := backoff.Retry(
-				variantCtx,
-				func() (dbmodels.EpisodeImageVariant, error) {
-					uploaded, uploadErr := s.uploadVariant(variantCtx, objectKey, variant)
-					if uploadErr != nil {
-						return dbmodels.EpisodeImageVariant{}, uploadErr
-					}
-					variantID, variantIDErr := uuid.NewV7()
-					if variantIDErr != nil {
-						return dbmodels.EpisodeImageVariant{}, backoff.Permanent(variantIDErr)
-					}
-					return s.Queries.CreateEpisodeImageVariant(variantCtx, dbmodels.CreateEpisodeImageVariantParams{
-						ID:              variantID,
-						TenantID:        tenant.ID,
-						EpisodeImageID:  createdImage.ID,
-						Label:           variant.Label,
-						StorageProvider: uploaded.Provider,
-						ObjectKey:       uploaded.ObjectKey,
-						ContentType:     variant.ContentType,
-						FileSizeBytes:   uploaded.SizeBytes,
-						Width:           int32(variant.Width),
-						Height:          int32(variant.Height),
-					})
-				},
-				backoff.WithBackOff(newVariantPersistenceBackOff()),
-				backoff.WithMaxTries(imagePersistenceRetryMax),
-			)
-			cancel()
-			if persistErr != nil {
-				return nil, wrote, storageUploadError(fmt.Errorf("variant persistence failed: %w", persistErr))
-			}
-			lastVariant = createdVariant
-		}
-
 		items = append(items, protomapper.EpisodeImageFromImageAndVariant(protomapper.HostRelative, createdImage, lastVariant))
-		if hasSession && s.Recorder != nil {
-			s.Recorder.RecordTenant(ctx, auditlog.TenantEntry{
-				TenantID:    tenant.ID,
-				ActorUserID: sessionCtx.User.ID,
-				ActorRole:   sessionCtx.Role,
-				Action:      "episode_image_uploaded",
-				TargetType:  "episode",
-				TargetID:    episodePublicID,
-				Outcome:     auditlog.OutcomeSuccess,
-				ClientIP:    clientIP,
-			})
-		}
 	}
 
 	return items, wrote, nil

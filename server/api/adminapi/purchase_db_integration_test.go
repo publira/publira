@@ -46,12 +46,16 @@ func newPurchaseFixture(t *testing.T) *purchaseFixture {
 }
 
 // newPurchaseFixtureWith is newPurchaseFixture with the Stripe provider the
-// server registers replaced by what wrap makes of it.
-func newPurchaseFixtureWith(t *testing.T, wrap func(paymentprovider.Provider) paymentprovider.Provider) *purchaseFixture {
+// server registers replaced by what wrap makes of it. Each of configure
+// changes the server before it starts serving.
+func newPurchaseFixtureWith(t *testing.T, wrap func(paymentprovider.Provider) paymentprovider.Provider, configure ...func(*adminServer)) *purchaseFixture {
 	t.Helper()
 
 	api := stripetest.NewAPI(t)
-	env := newAdminDBEnvWithPaymentProviders(t, paymentprovider.NewRegistry(wrap(stripe.New(stripe.WithAPIURL(api.URL())))))
+	registry := paymentprovider.NewRegistry(wrap(stripe.New(stripe.WithAPIURL(api.URL()))))
+	env := newAdminDBEnvWith(t, &testStorageProvider{}, openMailGuard(), nil, nil, append([]func(*adminServer){func(server *adminServer) {
+		server.paymentProviders = registry
+	}}, configure...)...)
 	admin := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAADMIN01", "admin@tenant-a.example.com")
 	f := &purchaseFixture{env: env, stripe: api, admin: admin}
 	f.seriesA = env.PG.SeedSeries(t, admin.Tenant.ID, testutil.SeriesSeed{PublicID: "SERIESA1", Title: "Series A", Published: true})
@@ -822,8 +826,10 @@ func TestDBRefundPurchaseFinishesARefundAnEarlierRequestLeftUnasked(t *testing.T
 		t.Fatalf("refunds = %+v, want one", refunds)
 	}
 	// Staff's decision was recorded with the revocation, by the request that
-	// made it, so finishing the refund records nothing more.
-	f.assertRefundEntries(t, purchaseID, 0, 0, 0)
+	// made it, and the refund the provider made is recorded once, by the
+	// request that finished it: the second request sent the same key and
+	// heard the same refund.
+	f.assertRefundEntries(t, purchaseID, 0, 1, 0)
 }
 
 // A refund with no reason is refused before anything is revoked or asked of

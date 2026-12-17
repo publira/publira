@@ -964,6 +964,10 @@ const apiAccessActionName = (action: string) => {
       return <Message message="admin.audit.actions.webhook_delivery_resent" />;
     }
 
+    case "webhook_test_sent": {
+      return <Message message="admin.audit.actions.webhook_test_sent" />;
+    }
+
     default: {
       return null;
     }

@@ -91,10 +91,13 @@ func TestIssueAccessTicketSuccess(t *testing.T) {
 		WithArgs(tenantID, memberID, episodeID).
 		WillReturnError(sql.ErrNoRows)
 
+	mock.ExpectBegin()
+	expectPublicIDAttempt(mock)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CreateAccessTicket)).
 		WithArgs(sqlmock.AnyArg(), tenantID, sqlmock.AnyArg(), episodeID, memberID, sql.NullTime{}, sql.NullString{}, uuid.NullUUID{UUID: actorID, Valid: true}).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "tenant_id", "public_id", "episode_id", "user_id", "expires_at", "revoked_at", "note", "created_by_user_id", "created_at", "source"}).
 			AddRow(ticketID, tenantID, "TICKET000001", episodeID, memberID, nil, nil, nil, actorID, now, "staff"))
+	expectPublicIDAttemptReleased(mock)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetAccessTicketForTenant)).
 		WithArgs(tenantID, ticketID).
@@ -105,6 +108,7 @@ func TestIssueAccessTicketSuccess(t *testing.T) {
 		))
 
 	expectAdminAuditLogInsert(mock)
+	mock.ExpectCommit()
 
 	client := publiraadminv1connect.NewAdminAccessTicketServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.IssueAccessTicketRequest{
@@ -261,9 +265,12 @@ func TestIssueAccessTicketReturnsConcurrentWinnerAsExisting(t *testing.T) {
 		WithArgs(tenantID, memberID, episodeID).
 		WillReturnError(sql.ErrNoRows)
 
+	mock.ExpectBegin()
+	expectPublicIDAttempt(mock)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CreateAccessTicket)).
 		WithArgs(sqlmock.AnyArg(), tenantID, sqlmock.AnyArg(), episodeID, memberID, sql.NullTime{}, sql.NullString{}, uuid.NullUUID{UUID: actorID, Valid: true}).
 		WillReturnError(&pgconn.PgError{Code: "23505", ConstraintName: "idx_access_tickets_active_staff_user_episode"})
+	mock.ExpectRollback()
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetNonRevokedAccessTicketForUserEpisode)).
 		WithArgs(tenantID, memberID, episodeID).
@@ -391,6 +398,7 @@ func TestRevokeAccessTicketSuccess(t *testing.T) {
 			nil, nil, nil, actorID, now,
 		))
 
+	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.RevokeAccessTicketForTenant)).
 		WithArgs(tenantID, ticketID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "tenant_id", "public_id", "episode_id", "user_id", "expires_at", "revoked_at", "note", "created_by_user_id", "created_at", "source"}).
@@ -405,6 +413,7 @@ func TestRevokeAccessTicketSuccess(t *testing.T) {
 		))
 
 	expectAdminAuditLogInsert(mock)
+	mock.ExpectCommit()
 
 	client := publiraadminv1connect.NewAdminAccessTicketServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.RevokeAccessTicketRequest{
@@ -524,9 +533,11 @@ func newRevokeRaceClient(
 			"SERIES001", "Series 1", uuid.Must(uuid.NewV7()), "MEMBER001", "Sample Member", "member@example.com",
 			nil, nil, nil, actorID, now,
 		))
+	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.RevokeAccessTicketForTenant)).
 		WithArgs(tenantID, ticketID).
 		WillReturnError(sql.ErrNoRows)
+	mock.ExpectRollback()
 
 	client := publiraadminv1connect.NewAdminAccessTicketServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	return client, mock, sessionToken, recorded

@@ -1179,6 +1179,19 @@ WHERE tenant_id = sqlc.arg('tenant_id')
     AND staff_refund_requested_amount = sqlc.arg('requested_amount')::integer
 RETURNING id;
 
+-- name: RecordStaffRefundAttempt :one
+-- Adds attempt to the attempts whose refund the audit log holds, for the
+-- request that writes that refund's entry in the same transaction. It answers
+-- no row when the attempt is there already: another request that heard the
+-- same refund wrote its entry, which a request racing that one finds once it
+-- commits.
+UPDATE purchases
+SET staff_refund_recorded_attempts = array_append(staff_refund_recorded_attempts, sqlc.arg('attempt')::integer)
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id')
+    AND NOT sqlc.arg('attempt')::integer = ANY(staff_refund_recorded_attempts)
+RETURNING id;
+
 -- name: SettleStaffRefundInPart :one
 -- Ends the wait of the refund in part staff asked for under attempt, once the
 -- provider has answered that the refund that attempt's key made is on the

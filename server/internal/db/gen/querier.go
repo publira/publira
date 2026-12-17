@@ -5114,6 +5114,12 @@ type Querier interface {
 	// refund of all of it. Nothing matches a PaymentIntent no payment here was
 	// paid through.
 	RecordRefundOnSubscriptionPayment(ctx context.Context, arg RecordRefundOnSubscriptionPaymentParams) (SubscriptionPayment, error)
+	// Adds attempt to the attempts whose refund the audit log holds, for the
+	// request that writes that refund's entry in the same transaction. It answers
+	// no row when the attempt is there already: another request that heard the
+	// same refund wrote its entry, which a request racing that one finds once it
+	// commits.
+	RecordStaffRefundAttempt(ctx context.Context, arg RecordStaffRefundAttemptParams) (uuid.UUID, error)
 	// Records a store's refund on the purchase of the transaction it names. A
 	// store refunds a consumable in full, so the purchase is refunded its whole
 	// price and revoked, unless something revoked it first; a

@@ -145,13 +145,8 @@ func (s *adminServer) BulkEditEpisodeCredits(
 			return nil, s.internalDBError(ctx, "failed to record the cache invalidation for the bulk edited episode credits", err, "tenant_id", tenant.ID.String(), "series_id", series.ID.String())
 		}
 	}
-	if err := tx.Commit(); err != nil {
-		return nil, s.internalDBError(ctx, "failed to commit bulk edit episode credits", err, "tenant_id", tenant.ID.String(), "series_id", series.ID.String())
-	}
-	s.reval.Send(ctx, owed)
-
 	if sessionCtx, ok := rpcmiddleware.SessionContextFromContext(ctx); ok {
-		s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
+		if err := s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
 			TenantID:    tenant.ID,
 			ActorUserID: sessionCtx.User.ID,
 			ActorRole:   sessionCtx.Role,
@@ -159,9 +154,15 @@ func (s *adminServer) BulkEditEpisodeCredits(
 			TargetType:  "series",
 			TargetID:    series.PublicID,
 			Outcome:     auditlog.OutcomeSuccess,
-			ClientIP:    clientip.FromContext(ctx),
-		})
+			ClientIP:    clientip.FromContext(txCtx),
+		}); err != nil {
+			return nil, err
+		}
 	}
+	if err := tx.Commit(); err != nil {
+		return nil, s.internalDBError(ctx, "failed to commit bulk edit episode credits", err, "tenant_id", tenant.ID.String(), "series_id", series.ID.String())
+	}
+	s.reval.Send(ctx, owed)
 
 	// Reported in the order the request listed the episodes, which is the
 	// order the console's range picker composed and the order it shows the

@@ -146,6 +146,8 @@ func TestSaveTenantFcmCredentialsRefusesAnInvalidKey(t *testing.T) {
 			expectTenantScope(mock, tenantID, now)
 			expectTenantLookup(mock, tenantID, "TENANT001", now)
 			expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
+			mock.ExpectBegin()
+			mock.ExpectRollback()
 
 			_, err := client.SaveTenantFcmCredentials(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.SaveTenantFcmCredentialsRequest{
 				Tenant:             &publirattypesv1.TenantContext{TenantId: tenantID.String()},
@@ -174,11 +176,13 @@ func TestSaveTenantFcmCredentialsSealsTheKeyAndAudits(t *testing.T) {
 	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT001", now)
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
+	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpsertTenantFcmConfig)).
 		WithArgs(tenantID, "tenant-a", "push@tenant-a.iam.gserviceaccount.com", sealedArg{}).
 		WillReturnRows(sqlmock.NewRows(tenantFcmColumns()).
 			AddRow(tenantID, "tenant-a", "push@tenant-a.iam.gserviceaccount.com", "enc:v1:k1:sealed-key", now, now))
 	expectAdminAuditLogInsert(mock)
+	mock.ExpectCommit()
 
 	resp, err := client.SaveTenantFcmCredentials(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.SaveTenantFcmCredentialsRequest{
 		Tenant:             &publirattypesv1.TenantContext{TenantId: tenantID.String()},
@@ -206,10 +210,12 @@ func TestDeleteTenantFcmCredentialsAnswersUnconfigured(t *testing.T) {
 	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT001", now)
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
+	mock.ExpectBegin()
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.DeleteTenantFcmConfig)).
 		WithArgs(tenantID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	expectAdminAuditLogInsert(mock)
+	mock.ExpectCommit()
 
 	resp, err := client.DeleteTenantFcmCredentials(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.DeleteTenantFcmCredentialsRequest{
 		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},

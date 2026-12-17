@@ -152,7 +152,6 @@ func (s *adminServer) DeleteSeriesTranslation(
 		return nil, err
 	}
 
-	var publicID string
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		queries := s.queriesFor(txCtx)
 		// The lock keeps two deletions from each seeing the other's translation
@@ -164,7 +163,6 @@ func (s *adminServer) DeleteSeriesTranslation(
 			}
 			return nil, s.internalDBError(ctx, "failed to lock series for translation deletion", err, "tenant_id", tenant.ID.String(), "series_id", seriesID.String())
 		}
-		publicID = locked.PublicID
 		count, err := queries.CountSeriesTranslations(txCtx, dbmodels.CountSeriesTranslationsParams{TenantID: tenant.ID, SeriesID: seriesID})
 		if err != nil {
 			return nil, s.internalDBError(ctx, "failed to count series translations", err, "tenant_id", tenant.ID.String(), "series_id", seriesID.String())
@@ -187,20 +185,22 @@ func (s *adminServer) DeleteSeriesTranslation(
 		if err := catalogindex.Queue(txCtx, queries, tenant.ID, catalogindex.SeriesRef(seriesID)); err != nil {
 			return nil, s.internalDBError(ctx, "failed to queue the search index sync for the series translation deletion", err, "tenant_id", tenant.ID.String(), "series_id", seriesID.String())
 		}
+		if err := s.writeChangeAudit(txCtx, queries, auditlog.TenantEntry{
+			TenantID:    tenant.ID,
+			ActorUserID: sessionCtx.User.ID,
+			ActorRole:   sessionCtx.Role,
+			Action:      "series_translation_deleted",
+			TargetType:  "series",
+			TargetID:    locked.PublicID,
+			Outcome:     auditlog.OutcomeSuccess,
+			ClientIP:    clientip.FromContext(txCtx),
+		}); err != nil {
+			return nil, err
+		}
 		return seriesRevalidateTags(tenant.ID.String(), locked.PublicID), nil
 	}); err != nil {
 		return nil, err
 	}
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
-		TenantID:    tenant.ID,
-		ActorUserID: sessionCtx.User.ID,
-		ActorRole:   sessionCtx.Role,
-		Action:      "series_translation_deleted",
-		TargetType:  "series",
-		TargetID:    publicID,
-		Outcome:     auditlog.OutcomeSuccess,
-		ClientIP:    clientip.FromContext(ctx),
-	})
 	translations, err := s.seriesTranslations(ctx, tenant.ID, seriesID)
 	if err != nil {
 		return nil, err
@@ -229,7 +229,6 @@ func (s *adminServer) DeleteEpisodeTranslation(
 		return nil, err
 	}
 
-	var publicID string
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		queries := s.queriesFor(txCtx)
 		// Locked for the reason DeleteSeriesTranslation locks the series.
@@ -240,7 +239,6 @@ func (s *adminServer) DeleteEpisodeTranslation(
 			}
 			return nil, s.internalDBError(ctx, "failed to lock episode for translation deletion", err, "tenant_id", tenant.ID.String(), "episode_id", episodeID.String())
 		}
-		publicID = locked.PublicID
 		count, err := queries.CountEpisodeTranslations(txCtx, dbmodels.CountEpisodeTranslationsParams{TenantID: tenant.ID, EpisodeID: episodeID})
 		if err != nil {
 			return nil, s.internalDBError(ctx, "failed to count episode translations", err, "tenant_id", tenant.ID.String(), "episode_id", episodeID.String())
@@ -261,20 +259,22 @@ func (s *adminServer) DeleteEpisodeTranslation(
 		if err := s.reopenEpisodeReview(txCtx, tenant.ID, episodeID); err != nil {
 			return nil, err
 		}
+		if err := s.writeChangeAudit(txCtx, queries, auditlog.TenantEntry{
+			TenantID:    tenant.ID,
+			ActorUserID: sessionCtx.User.ID,
+			ActorRole:   sessionCtx.Role,
+			Action:      "episode_translation_deleted",
+			TargetType:  "episode",
+			TargetID:    locked.PublicID,
+			Outcome:     auditlog.OutcomeSuccess,
+			ClientIP:    clientip.FromContext(txCtx),
+		}); err != nil {
+			return nil, err
+		}
 		return episodeRevalidateTags(tenant.ID.String()), nil
 	}); err != nil {
 		return nil, err
 	}
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
-		TenantID:    tenant.ID,
-		ActorUserID: sessionCtx.User.ID,
-		ActorRole:   sessionCtx.Role,
-		Action:      "episode_translation_deleted",
-		TargetType:  "episode",
-		TargetID:    publicID,
-		Outcome:     auditlog.OutcomeSuccess,
-		ClientIP:    clientip.FromContext(ctx),
-	})
 	translations, err := s.episodeTranslations(ctx, tenant.ID, episodeID)
 	if err != nil {
 		return nil, err

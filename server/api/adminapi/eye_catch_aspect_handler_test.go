@@ -146,8 +146,8 @@ func TestUploadSeriesEyeCatchAspectImageReplacesOnlyThatRatio(t *testing.T) {
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.TouchSeriesImage)).
 		WithArgs(tenantID, imageID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
-	mock.ExpectCommit()
 	expectAdminAuditLogInsert(mock)
+	mock.ExpectCommit()
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesByIDForTenant)).
 		WithArgs(tenantID, testSeriesID).
@@ -320,8 +320,8 @@ func TestUploadSeriesEyeCatchAspectImageStoresTheRatioCutFromTheCrop(t *testing.
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.TouchSeriesImage)).
 		WithArgs(tenantID, imageID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
-	mock.ExpectCommit()
 	expectAdminAuditLogInsert(mock)
+	mock.ExpectCommit()
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesByIDForTenant)).
 		WithArgs(tenantID, testSeriesID).
@@ -488,8 +488,8 @@ func TestUploadLabelEyeCatchAspectImageReplacesOnlyThatRatio(t *testing.T) {
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.TouchLabelImage)).
 		WithArgs(tenantID, imageID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
-	mock.ExpectCommit()
 	expectAdminAuditLogInsert(mock)
+	mock.ExpectCommit()
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetLabelByIDForTenant)).
 		WithArgs(tenantID, labelID).
@@ -597,8 +597,8 @@ func TestUploadGenreEyeCatchAspectImageReplacesOnlyThatRatio(t *testing.T) {
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.TouchGenreImage)).
 		WithArgs(tenantID, imageID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
-	mock.ExpectCommit()
 	expectAdminAuditLogInsert(mock)
+	mock.ExpectCommit()
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetGenreByIDForTenant)).
 		WithArgs(tenantID, genreID).

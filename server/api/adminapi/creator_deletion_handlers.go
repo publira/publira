@@ -42,13 +42,24 @@ func (s *adminServer) DeleteCreator(
 		return nil, err
 	}
 
-	var deleted dbmodels.LockCreatorForDeletionRow
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		row, err := s.deleteCreator(txCtx, tenant.ID, creatorID)
 		if err != nil {
 			return nil, err
 		}
-		deleted = row
+		if err := s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
+			TenantID:    tenant.ID,
+			ActorUserID: sessionCtx.User.ID,
+			ActorRole:   sessionCtx.Role,
+			Action:      "creator_deleted",
+			TargetType:  "creator",
+			TargetID:    row.PublicID,
+			Outcome:     auditlog.OutcomeSuccess,
+			Reason:      row.Name,
+			ClientIP:    clientip.FromContext(txCtx),
+		}); err != nil {
+			return nil, err
+		}
 		// No series or episode credits the creator, so only the creator list,
 		// their page, and the sitemap, all cached under `:creators`, still
 		// show them.
@@ -57,17 +68,6 @@ func (s *adminServer) DeleteCreator(
 		return nil, err
 	}
 
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
-		TenantID:    tenant.ID,
-		ActorUserID: sessionCtx.User.ID,
-		ActorRole:   sessionCtx.Role,
-		Action:      "creator_deleted",
-		TargetType:  "creator",
-		TargetID:    deleted.PublicID,
-		Outcome:     auditlog.OutcomeSuccess,
-		Reason:      deleted.Name,
-		ClientIP:    clientip.FromContext(ctx),
-	})
 	return &publiraadminv1.DeleteCreatorResponse{}, nil
 }
 

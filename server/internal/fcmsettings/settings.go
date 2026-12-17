@@ -123,11 +123,15 @@ type AuditMeta struct {
 type Store struct {
 	queries   Querier
 	encryptor SecretManager
-	recorder  auditlog.Recorder
+	audit     auditlog.Querier
 }
 
-func New(queries Querier, encryptor SecretManager, recorder auditlog.Recorder) *Store {
-	return &Store{queries: queries, encryptor: encryptor, recorder: recorder}
+// New answers a Store that writes the entry of each change on audit, which
+// is the querier of the transaction queries writes the change on, so that the
+// change and the entry saying who made it commit together or not at all. A
+// nil audit writes no entry.
+func New(queries Querier, encryptor SecretManager, audit auditlog.Querier) *Store {
+	return &Store{queries: queries, encryptor: encryptor, audit: audit}
 }
 
 // Get answers the stored credentials' description. A tenant without a row is
@@ -166,7 +170,9 @@ func (s *Store) Save(ctx context.Context, tenantID uuid.UUID, projectID, service
 	if err != nil {
 		return Settings{}, fmt.Errorf("store fcm settings: %w", err)
 	}
-	s.record(ctx, tenantID, ActionSaved, audit)
+	if err := s.write(ctx, tenantID, ActionSaved, audit); err != nil {
+		return Settings{}, err
+	}
 	return settingsFromRow(row), nil
 }
 
@@ -178,20 +184,22 @@ func (s *Store) Delete(ctx context.Context, tenantID uuid.UUID, audit AuditMeta)
 		return fmt.Errorf("delete fcm settings: %w", err)
 	}
 	if deleted > 0 {
-		s.record(ctx, tenantID, ActionDeleted, audit)
+		return s.write(ctx, tenantID, ActionDeleted, audit)
 	}
 	return nil
 }
 
-func (s *Store) record(ctx context.Context, tenantID uuid.UUID, action string, audit AuditMeta) {
-	if s.recorder == nil || audit.ActorUserID == uuid.Nil {
-		return
+// write writes the entry of a change, and answers the error that has to roll
+// the change back when it cannot.
+func (s *Store) write(ctx context.Context, tenantID uuid.UUID, action string, audit AuditMeta) error {
+	if s.audit == nil || audit.ActorUserID == uuid.Nil {
+		return nil
 	}
 	targetID := strings.TrimSpace(audit.TargetID)
 	if targetID == "" {
 		targetID = tenantID.String()
 	}
-	s.recorder.RecordTenant(ctx, auditlog.TenantEntry{
+	if err := auditlog.WriteTenant(ctx, s.audit, nil, auditlog.TenantEntry{
 		TenantID:    tenantID,
 		ActorUserID: audit.ActorUserID,
 		ActorRole:   audit.ActorRole,
@@ -200,7 +208,10 @@ func (s *Store) record(ctx context.Context, tenantID uuid.UUID, action string, a
 		TargetID:    targetID,
 		Outcome:     auditlog.OutcomeSuccess,
 		ClientIP:    audit.ClientIP,
-	})
+	}); err != nil {
+		return fmt.Errorf("write the audit entry of %s: %w", action, err)
+	}
+	return nil
 }
 
 // open unseals a stored row's key.

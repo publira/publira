@@ -158,6 +158,7 @@ export const auditActions = [
   "webhook_endpoint_deleted",
   "webhook_secret_rotated",
   "webhook_delivery_resent",
+  "webhook_test_sent",
   "tenant_community_limits_updated",
   "tenant_retention_updated",
   "tenant_email_rejection_settings_updated",

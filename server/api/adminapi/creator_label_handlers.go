@@ -443,7 +443,8 @@ func (s *adminServer) CreateCreator(
 	ctx context.Context,
 	req *publiraadminv1.CreateCreatorRequest,
 ) (*publiraadminv1.CreateCreatorResponse, error) {
-	if _, err := s.requireTenantEditor(ctx); err != nil {
+	sessionCtx, err := s.requireTenantEditor(ctx)
+	if err != nil {
 		return nil, err
 	}
 	tenant, err := s.tenantByContext(ctx, req.Tenant)
@@ -505,6 +506,18 @@ func (s *adminServer) CreateCreator(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to record the cache invalidation for the created creator", err, "tenant_id", tenant.ID.String(), "creator_id", createdBase.ID.String())
 	}
+	if err := s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
+		TenantID:    tenant.ID,
+		ActorUserID: sessionCtx.User.ID,
+		ActorRole:   sessionCtx.Role,
+		Action:      "creator_created",
+		TargetType:  "creator",
+		TargetID:    createdBase.PublicID,
+		Outcome:     auditlog.OutcomeSuccess,
+		ClientIP:    clientip.FromContext(txCtx),
+	}); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit create creator", err, "tenant_id", tenant.ID.String(), "creator_id", createdBase.ID.String())
 	}
@@ -512,18 +525,6 @@ func (s *adminServer) CreateCreator(
 	created, err := s.queriesFor(ctx).GetCreatorByPublicIDForTenant(ctx, dbmodels.GetCreatorByPublicIDForTenantParams{TenantID: tenant.ID, PublicID: createdBase.PublicID})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to get created creator", err, "tenant_id", tenant.ID.String(), "creator_public_id", createdBase.PublicID)
-	}
-	if sessionCtx, ok := rpcmiddleware.SessionContextFromContext(ctx); ok {
-		s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
-			TenantID:    tenant.ID,
-			ActorUserID: sessionCtx.User.ID,
-			ActorRole:   sessionCtx.Role,
-			Action:      "creator_created",
-			TargetType:  "creator",
-			TargetID:    createdBase.PublicID,
-			Outcome:     auditlog.OutcomeSuccess,
-			ClientIP:    clientip.FromContext(ctx),
-		})
 	}
 	s.reval.Send(ctx, owed)
 	return &publiraadminv1.CreateCreatorResponse{Creator: adminCreator(created.ID, protomapper.CreatorFromRow(
@@ -541,7 +542,8 @@ func (s *adminServer) UpdateCreator(
 	ctx context.Context,
 	req *publiraadminv1.UpdateCreatorRequest,
 ) (*publiraadminv1.UpdateCreatorResponse, error) {
-	if _, err := s.requireTenantEditor(ctx); err != nil {
+	sessionCtx, err := s.requireTenantEditor(ctx)
+	if err != nil {
 		return nil, err
 	}
 	tenant, err := s.tenantByContext(ctx, req.Tenant)
@@ -611,6 +613,18 @@ func (s *adminServer) UpdateCreator(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to record the cache invalidation for the updated creator", err, "tenant_id", tenant.ID.String(), "creator_id", current.ID.String())
 	}
+	if err := s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
+		TenantID:    tenant.ID,
+		ActorUserID: sessionCtx.User.ID,
+		ActorRole:   sessionCtx.Role,
+		Action:      "creator_updated",
+		TargetType:  "creator",
+		TargetID:    current.PublicID,
+		Outcome:     auditlog.OutcomeSuccess,
+		ClientIP:    clientip.FromContext(txCtx),
+	}); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit update creator", err, "tenant_id", tenant.ID.String(), "creator_id", current.ID.String())
 	}
@@ -618,18 +632,6 @@ func (s *adminServer) UpdateCreator(
 	updated, err := s.creatorByID(ctx, tenant.ID, id)
 	if err != nil {
 		return nil, err
-	}
-	if sessionCtx, ok := rpcmiddleware.SessionContextFromContext(ctx); ok {
-		s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
-			TenantID:    tenant.ID,
-			ActorUserID: sessionCtx.User.ID,
-			ActorRole:   sessionCtx.Role,
-			Action:      "creator_updated",
-			TargetType:  "creator",
-			TargetID:    updated.PublicID,
-			Outcome:     auditlog.OutcomeSuccess,
-			ClientIP:    clientip.FromContext(ctx),
-		})
 	}
 	s.reval.Send(ctx, owed)
 	return &publiraadminv1.UpdateCreatorResponse{Creator: adminCreator(updated.ID, protomapper.CreatorFromRow(
@@ -661,7 +663,8 @@ func (s *adminServer) CreateLabel(
 	ctx context.Context,
 	req *publiraadminv1.CreateLabelRequest,
 ) (*publiraadminv1.CreateLabelResponse, error) {
-	if _, err := s.requireTenantEditor(ctx); err != nil {
+	sessionCtx, err := s.requireTenantEditor(ctx)
+	if err != nil {
 		return nil, err
 	}
 	tenant, err := s.tenantByContext(ctx, req.Tenant)
@@ -718,6 +721,18 @@ func (s *adminServer) CreateLabel(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to record the cache invalidation for the created label", err, "tenant_id", tenant.ID.String(), "label_id", createdBase.ID.String())
 	}
+	if err := s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
+		TenantID:    tenant.ID,
+		ActorUserID: sessionCtx.User.ID,
+		ActorRole:   sessionCtx.Role,
+		Action:      "label_created",
+		TargetType:  "label",
+		TargetID:    createdBase.PublicID,
+		Outcome:     auditlog.OutcomeSuccess,
+		ClientIP:    clientip.FromContext(txCtx),
+	}); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit create label", err, "tenant_id", tenant.ID.String(), "label_id", createdBase.ID.String())
 	}
@@ -734,18 +749,6 @@ func (s *adminServer) CreateLabel(
 		}
 		variants = variantsByImageID[created.EyeCatchImageID.UUID]
 	}
-	if sessionCtx, ok := rpcmiddleware.SessionContextFromContext(ctx); ok {
-		s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
-			TenantID:    tenant.ID,
-			ActorUserID: sessionCtx.User.ID,
-			ActorRole:   sessionCtx.Role,
-			Action:      "label_created",
-			TargetType:  "label",
-			TargetID:    created.PublicID,
-			Outcome:     auditlog.OutcomeSuccess,
-			ClientIP:    clientip.FromContext(ctx),
-		})
-	}
 	s.reval.Send(ctx, owed)
 	return &publiraadminv1.CreateLabelResponse{Label: adminLabel(created.ID, protomapper.LabelWithImage(created.PublicID, created.Name, created.EyeCatchImageUpdatedAt, variants))}, nil
 }
@@ -754,7 +757,8 @@ func (s *adminServer) UpdateLabel(
 	ctx context.Context,
 	req *publiraadminv1.UpdateLabelRequest,
 ) (*publiraadminv1.UpdateLabelResponse, error) {
-	if _, err := s.requireTenantEditor(ctx); err != nil {
+	sessionCtx, err := s.requireTenantEditor(ctx)
+	if err != nil {
 		return nil, err
 	}
 	tenant, err := s.tenantByContext(ctx, req.Tenant)
@@ -816,6 +820,18 @@ func (s *adminServer) UpdateLabel(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to record the cache invalidation for the updated label", err, "tenant_id", tenant.ID.String(), "label_id", current.ID.String())
 	}
+	if err := s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
+		TenantID:    tenant.ID,
+		ActorUserID: sessionCtx.User.ID,
+		ActorRole:   sessionCtx.Role,
+		Action:      "label_updated",
+		TargetType:  "label",
+		TargetID:    current.PublicID,
+		Outcome:     auditlog.OutcomeSuccess,
+		ClientIP:    clientip.FromContext(txCtx),
+	}); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit update label", err, "tenant_id", tenant.ID.String(), "label_id", current.ID.String())
 	}
@@ -832,7 +848,6 @@ func (s *adminServer) UpdateLabel(
 		}
 		variants = variantsByImageID[updated.EyeCatchImageID.UUID]
 	}
-	s.recordLabelUpdated(ctx, tenant.ID, updated.PublicID)
 	s.reval.Send(ctx, owed)
 	return &publiraadminv1.UpdateLabelResponse{Label: adminLabel(updated.ID, protomapper.LabelWithImage(updated.PublicID, updated.Name, updated.EyeCatchImageUpdatedAt, variants))}, nil
 }

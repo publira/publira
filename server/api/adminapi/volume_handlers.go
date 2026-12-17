@@ -268,15 +268,16 @@ func volumeRevalidateTags(tenantID uuid.UUID, wasPublished, isPublished bool) []
 	return publishepisodes.RevalidateTags(tenantID)
 }
 
-// recordVolumeChange files the audit entry for one volume write. A volume is
-// something readers pay for, so every write is recorded, not only the ones
-// that put it on sale.
-func (s *adminServer) recordVolumeChange(ctx context.Context, tenantID uuid.UUID, action, targetType, targetID string) {
-	sessionCtx, ok := rpcmiddleware.SessionContextFromContext(ctx)
+// writeVolumeChange writes the audit entry for one volume write on the
+// querier txCtx carries, so it commits with the write. A volume is something
+// readers pay for, so every write is recorded, not only the ones that put it
+// on sale.
+func (s *adminServer) writeVolumeChange(txCtx context.Context, tenantID uuid.UUID, action, targetType, targetID string) error {
+	sessionCtx, ok := rpcmiddleware.SessionContextFromContext(txCtx)
 	if !ok {
-		return
+		return nil
 	}
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
+	return s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
 		TenantID:    tenantID,
 		ActorUserID: sessionCtx.User.ID,
 		ActorRole:   sessionCtx.Role,
@@ -284,7 +285,7 @@ func (s *adminServer) recordVolumeChange(ctx context.Context, tenantID uuid.UUID
 		TargetType:  targetType,
 		TargetID:    targetID,
 		Outcome:     auditlog.OutcomeSuccess,
-		ClientIP:    clientip.FromContext(ctx),
+		ClientIP:    clientip.FromContext(txCtx),
 	})
 }
 
@@ -378,11 +379,12 @@ func (s *adminServer) CreateVolume(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to create volume", err, "tenant_id", tenant.ID.String(), "series_id", seriesID.String())
 	}
+	if err := s.writeVolumeChange(txCtx, tenant.ID, "volume_created", "volume", created.PublicID); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit create volume", err, "tenant_id", tenant.ID.String())
 	}
-
-	s.recordVolumeChange(ctx, tenant.ID, "volume_created", "volume", created.PublicID)
 
 	volume, err := s.volumeMessageByID(ctx, tenant.ID, created.ID)
 	if err != nil {
@@ -414,7 +416,6 @@ func (s *adminServer) UpdateVolume(
 		return nil, err
 	}
 
-	var publicID string
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		queries := s.queriesFor(txCtx)
 		if err := s.checkPriceCurrency(txCtx, queries, tenant.ID, req.Price, req.Currency); err != nil {
@@ -424,7 +425,6 @@ func (s *adminServer) UpdateVolume(
 		if err != nil {
 			return nil, err
 		}
-		publicID = current.PublicID
 		if err := queries.UpdateVolume(txCtx, dbmodels.UpdateVolumeParams{
 			TenantID: tenant.ID,
 			ID:       current.ID,
@@ -433,12 +433,13 @@ func (s *adminServer) UpdateVolume(
 		}); err != nil {
 			return nil, s.internalDBError(ctx, "failed to update volume", err, "tenant_id", tenant.ID.String(), "volume_id", current.ID.String())
 		}
+		if err := s.writeVolumeChange(txCtx, tenant.ID, "volume_updated", "volume", current.PublicID); err != nil {
+			return nil, err
+		}
 		return volumeRevalidateTags(tenant.ID, current.IsPublished, current.IsPublished), nil
 	}); err != nil {
 		return nil, err
 	}
-
-	s.recordVolumeChange(ctx, tenant.ID, "volume_updated", "volume", publicID)
 
 	volume, err := s.volumeMessageByID(ctx, tenant.ID, id)
 	if err != nil {
@@ -463,10 +464,6 @@ func (s *adminServer) PublishVolume(
 		return nil, err
 	}
 
-	var (
-		publicID string
-		changed  bool
-	)
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		queries := s.queriesFor(txCtx)
 		// The volume lock also holds off SetVolumeEpisodes, so a volume cannot
@@ -475,7 +472,6 @@ func (s *adminServer) PublishVolume(
 		if err != nil {
 			return nil, err
 		}
-		publicID = current.PublicID
 		if req.Published {
 			episodes, err := queries.ListVolumeEpisodesByVolumeIDs(txCtx, dbmodels.ListVolumeEpisodesByVolumeIDsParams{
 				TenantID:  tenant.ID,
@@ -488,7 +484,7 @@ func (s *adminServer) PublishVolume(
 				return nil, connect.NewError(connect.CodeFailedPrecondition, "a volume with no episodes cannot be put on sale")
 			}
 		}
-		changed = current.IsPublished != req.Published
+		changed := current.IsPublished != req.Published
 		if err := queries.SetVolumePublished(txCtx, dbmodels.SetVolumePublishedParams{
 			TenantID:    tenant.ID,
 			ID:          current.ID,
@@ -499,17 +495,16 @@ func (s *adminServer) PublishVolume(
 		if !changed {
 			return nil, nil
 		}
-		return volumeRevalidateTags(tenant.ID, current.IsPublished, req.Published), nil
-	}); err != nil {
-		return nil, err
-	}
-
-	if changed {
 		action := "volume_unpublished"
 		if req.Published {
 			action = "volume_published"
 		}
-		s.recordVolumeChange(ctx, tenant.ID, action, "volume", publicID)
+		if err := s.writeVolumeChange(txCtx, tenant.ID, action, "volume", current.PublicID); err != nil {
+			return nil, err
+		}
+		return volumeRevalidateTags(tenant.ID, current.IsPublished, req.Published), nil
+	}); err != nil {
+		return nil, err
 	}
 
 	volume, err := s.volumeMessageByID(ctx, tenant.ID, id)
@@ -564,7 +559,6 @@ func (s *adminServer) SetVolumeEpisodes(
 		return nil, err
 	}
 
-	var publicID string
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		queries := s.queriesFor(txCtx)
 		if _, err := s.lockSeriesForVolumes(txCtx, tenant.ID, unlocked.SeriesID); err != nil {
@@ -574,7 +568,6 @@ func (s *adminServer) SetVolumeEpisodes(
 		if err != nil {
 			return nil, err
 		}
-		publicID = current.PublicID
 
 		if len(episodeIDs) > 0 {
 			inSeries, err := queries.CountSeriesEpisodesByIDs(txCtx, dbmodels.CountSeriesEpisodesByIDsParams{
@@ -637,12 +630,13 @@ func (s *adminServer) SetVolumeEpisodes(
 				return nil, s.internalDBError(ctx, "failed to write volume episodes", err, "tenant_id", tenant.ID.String(), "volume_id", current.ID.String())
 			}
 		}
+		if err := s.writeVolumeChange(txCtx, tenant.ID, "volume_updated", "volume", current.PublicID); err != nil {
+			return nil, err
+		}
 		return volumeRevalidateTags(tenant.ID, current.IsPublished, current.IsPublished), nil
 	}); err != nil {
 		return nil, err
 	}
-
-	s.recordVolumeChange(ctx, tenant.ID, "volume_updated", "volume", publicID)
 
 	volume, err := s.volumeMessageByID(ctx, tenant.ID, id)
 	if err != nil {
@@ -707,14 +701,12 @@ func (s *adminServer) SetVolumeBookstoreLinks(
 		return nil, err
 	}
 
-	var publicID string
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		queries := s.queriesFor(txCtx)
 		current, err := s.lockVolume(txCtx, tenant.ID, id)
 		if err != nil {
 			return nil, err
 		}
-		publicID = current.PublicID
 		if err := queries.DeleteVolumeBookstoreLinks(txCtx, dbmodels.DeleteVolumeBookstoreLinksParams{
 			TenantID: tenant.ID,
 			VolumeID: current.ID,
@@ -731,12 +723,13 @@ func (s *adminServer) SetVolumeBookstoreLinks(
 				return nil, s.internalDBError(ctx, "failed to write volume bookstore links", err, "tenant_id", tenant.ID.String(), "volume_id", current.ID.String())
 			}
 		}
+		if err := s.writeVolumeChange(txCtx, tenant.ID, "volume_bookstore_links_updated", "volume", current.PublicID); err != nil {
+			return nil, err
+		}
 		return volumeRevalidateTags(tenant.ID, current.IsPublished, current.IsPublished), nil
 	}); err != nil {
 		return nil, err
 	}
-
-	s.recordVolumeChange(ctx, tenant.ID, "volume_bookstore_links_updated", "volume", publicID)
 
 	volume, err := s.volumeMessageByID(ctx, tenant.ID, id)
 	if err != nil {
@@ -769,14 +762,12 @@ func (s *adminServer) ReorderVolumes(
 		return nil, err
 	}
 
-	var seriesPublicID string
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		queries := s.queriesFor(txCtx)
 		series, err := s.lockSeriesForVolumes(txCtx, tenant.ID, seriesID)
 		if err != nil {
 			return nil, err
 		}
-		seriesPublicID = series.PublicID
 		// Locking every volume of the series is what makes the comparison
 		// below mean something: no concurrent write can move one between the
 		// check and the write.
@@ -800,14 +791,15 @@ func (s *adminServer) ReorderVolumes(
 				return nil, s.internalDBError(ctx, "failed to update volume order", err, "tenant_id", tenant.ID.String(), "volume_id", key)
 			}
 		}
+		if err := s.writeVolumeChange(txCtx, tenant.ID, "volumes_reordered", "series", series.PublicID); err != nil {
+			return nil, err
+		}
 		// The order is what the series page lists its volumes in, so the drop
 		// is owed whichever of them are on sale.
 		return publishepisodes.RevalidateTags(tenant.ID), nil
 	}); err != nil {
 		return nil, err
 	}
-
-	s.recordVolumeChange(ctx, tenant.ID, "volumes_reordered", "series", seriesPublicID)
 
 	volumes, err := s.volumesOfSeries(ctx, tenant.ID, seriesID)
 	if err != nil {
@@ -848,13 +840,11 @@ func (s *adminServer) UploadVolumeCoverImage(
 		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "image_data")
 	}
 
-	var publicID string
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		current, err := s.lockVolume(txCtx, tenant.ID, id)
 		if err != nil {
 			return nil, err
 		}
-		publicID = current.PublicID
 		imageID, err := s.storeOwnerImage(txCtx, volumeCoverImages, ownerImageRef(tenant, current.ID, current.PublicID), variants)
 		if err != nil {
 			return nil, err
@@ -866,12 +856,13 @@ func (s *adminServer) UploadVolumeCoverImage(
 		}); err != nil {
 			return nil, s.internalDBError(ctx, "failed to point the volume at its cover", err, "tenant_id", tenant.ID.String(), "volume_id", current.ID.String())
 		}
+		if err := s.writeVolumeChange(txCtx, tenant.ID, "volume_updated", "volume", current.PublicID); err != nil {
+			return nil, err
+		}
 		return volumeRevalidateTags(tenant.ID, current.IsPublished, current.IsPublished), nil
 	}); err != nil {
 		return nil, err
 	}
-
-	s.recordVolumeChange(ctx, tenant.ID, "volume_updated", "volume", publicID)
 
 	volume, err := s.volumeMessageByID(ctx, tenant.ID, id)
 	if err != nil {
@@ -896,16 +887,11 @@ func (s *adminServer) DeleteVolumeCoverImage(
 		return nil, err
 	}
 
-	var (
-		publicID string
-		removed  bool
-	)
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		current, err := s.lockVolume(txCtx, tenant.ID, id)
 		if err != nil {
 			return nil, err
 		}
-		publicID = current.PublicID
 		if !current.CoverImageID.Valid {
 			return nil, nil
 		}
@@ -917,13 +903,12 @@ func (s *adminServer) DeleteVolumeCoverImage(
 		}); err != nil {
 			return nil, s.internalDBError(ctx, "failed to clear the volume's cover", err, "tenant_id", tenant.ID.String(), "volume_id", current.ID.String())
 		}
-		removed = true
+		if err := s.writeVolumeChange(txCtx, tenant.ID, "volume_updated", "volume", current.PublicID); err != nil {
+			return nil, err
+		}
 		return volumeRevalidateTags(tenant.ID, current.IsPublished, current.IsPublished), nil
 	}); err != nil {
 		return nil, err
-	}
-	if removed {
-		s.recordVolumeChange(ctx, tenant.ID, "volume_updated", "volume", publicID)
 	}
 
 	volume, err := s.volumeMessageByID(ctx, tenant.ID, id)

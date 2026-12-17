@@ -43,13 +43,24 @@ func (s *adminServer) DeleteSeries(
 		return nil, err
 	}
 
-	var deleted dbmodels.LockSeriesForDeletionRow
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		row, err := s.deleteSeries(txCtx, tenant.ID, seriesID)
 		if err != nil {
 			return nil, err
 		}
-		deleted = row
+		if err := s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
+			TenantID:    tenant.ID,
+			ActorUserID: sessionCtx.User.ID,
+			ActorRole:   sessionCtx.Role,
+			Action:      "series_deleted",
+			TargetType:  "series",
+			TargetID:    row.PublicID,
+			Outcome:     auditlog.OutcomeSuccess,
+			Reason:      row.Title,
+			ClientIP:    clientip.FromContext(txCtx),
+		}); err != nil {
+			return nil, err
+		}
 		// The series leaves every list, page, and sitemap that showed it, and
 		// so may the label it was the last published series of.
 		return append(seriesRevalidateTags(tenant.ID.String(), row.PublicID), fmt.Sprintf("tenant:%s:labels", tenant.ID.String())), nil
@@ -57,17 +68,6 @@ func (s *adminServer) DeleteSeries(
 		return nil, err
 	}
 
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
-		TenantID:    tenant.ID,
-		ActorUserID: sessionCtx.User.ID,
-		ActorRole:   sessionCtx.Role,
-		Action:      "series_deleted",
-		TargetType:  "series",
-		TargetID:    deleted.PublicID,
-		Outcome:     auditlog.OutcomeSuccess,
-		Reason:      deleted.Title,
-		ClientIP:    clientip.FromContext(ctx),
-	})
 	return &publiraadminv1.DeleteSeriesResponse{}, nil
 }
 

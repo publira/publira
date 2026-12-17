@@ -23,6 +23,7 @@ import (
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/rpcerrors"
+	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
 
 const (
@@ -374,23 +375,11 @@ func (s *adminServer) CreateAnnouncement(
 		return nil, err
 	}
 
-	created, owed, err := s.storeAnnouncement(ctx, tenant, content)
+	created, owed, err := s.storeAnnouncement(ctx, tenant, sessionCtx, content)
 	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to create announcement", err, "tenant_id", tenant.ID.String())
+		return nil, err
 	}
 	s.reval.Send(ctx, owed)
-
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
-		TenantID:    tenant.ID,
-		ActorUserID: sessionCtx.User.ID,
-		ActorRole:   sessionCtx.Role,
-		Action:      "announcement_created",
-		TargetType:  "announcement",
-		TargetID:    created.Id,
-		Outcome:     auditlog.OutcomeSuccess,
-		Reason:      announcementCreatedReason(content.delivery, content.audience != nil),
-		ClientIP:    clientip.FromContext(ctx),
-	})
 
 	return &publiraadminv1.CreateAnnouncementResponse{
 		Announcement: created,
@@ -619,36 +608,54 @@ func (c announcementContent) encodedAudience() (*json.RawMessage, error) {
 // storeAnnouncement writes the announcement row and its translations and, in
 // the same transaction, the event that puts it in its readers' notification
 // inboxes, so a delivery nobody is ever told about cannot outlive the request
-// that made it. A scheduled one is written without the event, which the
-// deliver-announcements job queues once its time has passed. A pinned one that
-// goes out now also owes the banner's cache drop, which the caller sends.
+// that made it, and the entry saying who made it. A scheduled one is written
+// without the event, which the deliver-announcements job queues once its time
+// has passed. A pinned one that goes out now also owes the banner's cache
+// drop, which the caller sends.
 func (s *adminServer) storeAnnouncement(
 	ctx context.Context,
 	tenant dbmodels.Tenant,
+	session rpcmiddleware.SessionContext,
 	content announcementContent,
 ) (*publiraadminv1.AdminAnnouncement, revalidate.Owed, error) {
+	internal := func(err error) error {
+		return s.internalDBError(ctx, "failed to create announcement", err, "tenant_id", tenant.ID.String())
+	}
 	tx, err := s.beginTenantTx(ctx)
 	if err != nil {
-		return nil, revalidate.Owed{}, err
+		return nil, revalidate.Owed{}, internal(err)
 	}
 	defer tx.Rollback() //nolint:errcheck
 	txq := dbmodels.New(tx)
 
 	row, translations, err := createAnnouncementRow(ctx, txq, tenant.ID, content)
 	if err != nil {
-		return nil, revalidate.Owed{}, err
+		return nil, revalidate.Owed{}, internal(err)
 	}
 	owed, err := s.deliverAnnouncementNow(ctx, txq, tenant.ID, row, content)
 	if err != nil {
+		return nil, revalidate.Owed{}, internal(err)
+	}
+	if err := s.writeChangeAudit(ctx, txq, auditlog.TenantEntry{
+		TenantID:    tenant.ID,
+		ActorUserID: session.User.ID,
+		ActorRole:   session.Role,
+		Action:      "announcement_created",
+		TargetType:  "announcement",
+		TargetID:    row.ID.String(),
+		Outcome:     auditlog.OutcomeSuccess,
+		Reason:      announcementCreatedReason(content.delivery, content.audience != nil),
+		ClientIP:    clientip.FromContext(ctx),
+	}); err != nil {
 		return nil, revalidate.Owed{}, err
 	}
 	if err := tx.Commit(); err != nil {
-		return nil, revalidate.Owed{}, err
+		return nil, revalidate.Owed{}, internal(err)
 	}
 
 	answer, err := s.announcementAnswer(ctx, tenant, row, translations, content.audience)
 	if err != nil {
-		return nil, revalidate.Owed{}, err
+		return nil, revalidate.Owed{}, internal(err)
 	}
 	return answer, owed, nil
 }
@@ -851,32 +858,22 @@ func (s *adminServer) UpdateAnnouncement(
 		return nil, err
 	}
 
-	updated, owed, err := s.replaceAnnouncement(ctx, tenant, announcementID, content)
+	updated, owed, err := s.replaceAnnouncement(ctx, tenant, sessionCtx, announcementID, content)
 	if err != nil {
 		return nil, err
 	}
 	s.reval.Send(ctx, owed)
 
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
-		TenantID:    tenant.ID,
-		ActorUserID: sessionCtx.User.ID,
-		ActorRole:   sessionCtx.Role,
-		Action:      "announcement_updated",
-		TargetType:  "announcement",
-		TargetID:    announcementID.String(),
-		Outcome:     auditlog.OutcomeSuccess,
-		Reason:      announcementCreatedReason(content.delivery, content.audience != nil),
-		ClientIP:    clientip.FromContext(ctx),
-	})
-
 	return &publiraadminv1.UpdateAnnouncementResponse{Announcement: updated}, nil
 }
 
 // replaceAnnouncement writes content over a scheduled announcement and its
-// translations, and delivers it when content asks for now.
+// translations, and delivers it when content asks for now, with the entry
+// saying who changed it.
 func (s *adminServer) replaceAnnouncement(
 	ctx context.Context,
 	tenant dbmodels.Tenant,
+	session rpcmiddleware.SessionContext,
 	announcementID uuid.UUID,
 	content announcementContent,
 ) (*publiraadminv1.AdminAnnouncement, revalidate.Owed, error) {
@@ -924,6 +921,19 @@ func (s *adminServer) replaceAnnouncement(
 	owed, err := s.deliverAnnouncementNow(ctx, txq, tenant.ID, row, content)
 	if err != nil {
 		return nil, revalidate.Owed{}, internal(err)
+	}
+	if err := s.writeChangeAudit(ctx, txq, auditlog.TenantEntry{
+		TenantID:    tenant.ID,
+		ActorUserID: session.User.ID,
+		ActorRole:   session.Role,
+		Action:      "announcement_updated",
+		TargetType:  "announcement",
+		TargetID:    announcementID.String(),
+		Outcome:     auditlog.OutcomeSuccess,
+		Reason:      announcementCreatedReason(content.delivery, content.audience != nil),
+		ClientIP:    clientip.FromContext(ctx),
+	}); err != nil {
+		return nil, revalidate.Owed{}, err
 	}
 	if err := tx.Commit(); err != nil {
 		return nil, revalidate.Owed{}, internal(err)
@@ -976,11 +986,7 @@ func (s *adminServer) DeleteAnnouncement(
 	}); err != nil {
 		return nil, internal(err)
 	}
-	if err := tx.Commit(); err != nil {
-		return nil, internal(err)
-	}
-
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
+	if err := s.writeChangeAudit(ctx, txq, auditlog.TenantEntry{
 		TenantID:    tenant.ID,
 		ActorUserID: sessionCtx.User.ID,
 		ActorRole:   sessionCtx.Role,
@@ -989,7 +995,12 @@ func (s *adminServer) DeleteAnnouncement(
 		TargetID:    announcementID.String(),
 		Outcome:     auditlog.OutcomeSuccess,
 		ClientIP:    clientip.FromContext(ctx),
-	})
+	}); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, internal(err)
+	}
 
 	return &publiraadminv1.DeleteAnnouncementResponse{}, nil
 }
@@ -1025,21 +1036,22 @@ func (s *adminServer) UnpinAnnouncement(
 			}
 			return nil, s.internalDBError(ctx, "failed to unpin announcement", err, "tenant_id", tenant.ID.String(), "announcement_id", announcementID.String())
 		}
+		if err := s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
+			TenantID:    tenant.ID,
+			ActorUserID: sessionCtx.User.ID,
+			ActorRole:   sessionCtx.Role,
+			Action:      "announcement_unpinned",
+			TargetType:  "announcement",
+			TargetID:    announcementID.String(),
+			Outcome:     auditlog.OutcomeSuccess,
+			ClientIP:    clientip.FromContext(txCtx),
+		}); err != nil {
+			return nil, err
+		}
 		return pinnedannouncements.RevalidateTags(tenant.ID), nil
 	}); err != nil {
 		return nil, err
 	}
-
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
-		TenantID:    tenant.ID,
-		ActorUserID: sessionCtx.User.ID,
-		ActorRole:   sessionCtx.Role,
-		Action:      "announcement_unpinned",
-		TargetType:  "announcement",
-		TargetID:    announcementID.String(),
-		Outcome:     auditlog.OutcomeSuccess,
-		ClientIP:    clientip.FromContext(ctx),
-	})
 
 	return &publiraadminv1.UnpinAnnouncementResponse{}, nil
 }

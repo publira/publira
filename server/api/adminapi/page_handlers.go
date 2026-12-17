@@ -340,10 +340,7 @@ func (s *adminServer) CreatePage(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to create page translation", err, "tenant_id", tenant.ID.String(), "page_id", page.ID.String())
 	}
-	if err := tx.Commit(); err != nil {
-		return nil, s.internalDBError(ctx, "failed to commit create page", err, "tenant_id", tenant.ID.String(), "page_id", page.ID.String())
-	}
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
+	if err := s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
 		TenantID:    tenant.ID,
 		ActorUserID: sessionCtx.User.ID,
 		ActorRole:   sessionCtx.Role,
@@ -351,8 +348,13 @@ func (s *adminServer) CreatePage(
 		TargetType:  "page",
 		TargetID:    page.ID.String(),
 		Outcome:     auditlog.OutcomeSuccess,
-		ClientIP:    clientip.FromContext(ctx),
-	})
+		ClientIP:    clientip.FromContext(txCtx),
+	}); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, s.internalDBError(ctx, "failed to commit create page", err, "tenant_id", tenant.ID.String(), "page_id", page.ID.String())
+	}
 	return &publiraadminv1.CreatePageResponse{
 		Page: pageFromModel(page, translation),
 	}, nil
@@ -423,6 +425,18 @@ func (s *adminServer) UpdatePage(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to update page", err, "tenant_id", tenant.ID.String(), "page_id", pageID.String())
 	}
+	if err := s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
+		TenantID:    tenant.ID,
+		ActorUserID: sessionCtx.User.ID,
+		ActorRole:   sessionCtx.Role,
+		Action:      "page_updated",
+		TargetType:  "page",
+		TargetID:    page.ID.String(),
+		Outcome:     auditlog.OutcomeSuccess,
+		ClientIP:    clientip.FromContext(txCtx),
+	}); err != nil {
+		return nil, err
+	}
 	// Title / display_in_footer can change the public footer link list.
 	owed, err := s.recordRevalidation(txCtx, tenant.ID, pageRevalidateTags(tenant.ID, page.ID))
 	if err != nil {
@@ -432,16 +446,6 @@ func (s *adminServer) UpdatePage(
 		return nil, s.internalDBError(ctx, "failed to commit update page", err, "tenant_id", tenant.ID.String(), "page_id", pageID.String())
 	}
 	s.reval.Send(ctx, owed)
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
-		TenantID:    tenant.ID,
-		ActorUserID: sessionCtx.User.ID,
-		ActorRole:   sessionCtx.Role,
-		Action:      "page_updated",
-		TargetType:  "page",
-		TargetID:    page.ID.String(),
-		Outcome:     auditlog.OutcomeSuccess,
-		ClientIP:    clientip.FromContext(ctx),
-	})
 	return &publiraadminv1.UpdatePageResponse{
 		Page: pageFromModel(page, translation),
 	}, nil
@@ -544,22 +548,12 @@ func (s *adminServer) CreateVersion(
 	if err != nil {
 		return nil, err
 	}
-	version, err := s.createNextPageVersion(ctx, tenant, pageID, req.Locale, sessionCtx.User.ID, "create version", func(context.Context, pageRow) (string, error) {
+	version, err := s.createNextPageVersion(ctx, tenant, pageID, req.Locale, sessionCtx, "page_version_created", "create version", func(context.Context, pageRow) (string, error) {
 		return req.ContentMarkdown, nil
 	})
 	if err != nil {
 		return nil, err
 	}
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
-		TenantID:    tenant.ID,
-		ActorUserID: sessionCtx.User.ID,
-		ActorRole:   sessionCtx.Role,
-		Action:      "page_version_created",
-		TargetType:  "page_version",
-		TargetID:    version.ID.String(),
-		Outcome:     auditlog.OutcomeSuccess,
-		ClientIP:    clientip.FromContext(ctx),
-	})
 	return &publiraadminv1.CreateVersionResponse{
 		Version: pageVersionFromModel(version),
 	}, nil
@@ -567,15 +561,17 @@ func (s *adminServer) CreateVersion(
 
 // createNextPageVersion stores a version of the translation a request carrying
 // rawLocale works on, with the body content answers, numbered after the latest
-// one. The page's lock is held from reading that number until the version is
-// committed: version numbers are unique per translation, so two saves that
-// both read the same latest number would have the second refused.
+// one, and the entry of action on it by session. The page's lock is held from
+// reading that number until the version is committed: version numbers are
+// unique per translation, so two saves that both read the same latest number
+// would have the second refused.
 func (s *adminServer) createNextPageVersion(
 	ctx context.Context,
 	tenant dbmodels.Tenant,
 	pageID uuid.UUID,
 	rawLocale string,
-	authorID uuid.UUID,
+	session rpcmiddleware.SessionContext,
+	action string,
 	operation string,
 	content func(txCtx context.Context, page pageRow) (string, error),
 ) (dbmodels.PageVersion, error) {
@@ -616,10 +612,22 @@ func (s *adminServer) createNextPageVersion(
 		TenantID:        tenant.ID,
 		VersionNumber:   maxVersion + 1,
 		ContentMarkdown: body,
-		AuthorUserID:    uuid.NullUUID{UUID: authorID, Valid: true},
+		AuthorUserID:    uuid.NullUUID{UUID: session.User.ID, Valid: true},
 	})
 	if err != nil {
 		return dbmodels.PageVersion{}, s.internalDBError(ctx, "failed to create page version for "+operation, err, "tenant_id", tenant.ID.String(), "page_id", pageID.String())
+	}
+	if err := s.writeChangeAudit(txCtx, queries, auditlog.TenantEntry{
+		TenantID:    tenant.ID,
+		ActorUserID: session.User.ID,
+		ActorRole:   session.Role,
+		Action:      action,
+		TargetType:  "page_version",
+		TargetID:    version.ID.String(),
+		Outcome:     auditlog.OutcomeSuccess,
+		ClientIP:    clientip.FromContext(txCtx),
+	}); err != nil {
+		return dbmodels.PageVersion{}, err
 	}
 	if err := tx.Commit(); err != nil {
 		return dbmodels.PageVersion{}, s.internalDBError(ctx, "failed to commit "+operation, err, "tenant_id", tenant.ID.String(), "page_id", pageID.String())
@@ -835,30 +843,32 @@ func (s *adminServer) PublishVersion(
 		}); err != nil {
 			return nil, s.internalDBError(ctx, "failed to set published page version", err, "tenant_id", tenant.ID.String(), "page_id", pageID.String(), "version_id", published.ID.String())
 		}
+		// The reason marks the publications that asked every reader to agree
+		// again, which is what an administrator reading the log afterwards
+		// needs to tell apart from a correction.
+		reason := ""
+		if req.RequireAgreement {
+			reason = "agreement_required"
+		}
+		if err := s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
+			TenantID:    tenant.ID,
+			ActorUserID: sessionCtx.User.ID,
+			ActorRole:   sessionCtx.Role,
+			Action:      "page_version_published",
+			TargetType:  "page_version",
+			TargetID:    published.ID.String(),
+			Outcome:     auditlog.OutcomeSuccess,
+			Reason:      reason,
+			ClientIP:    clientip.FromContext(txCtx),
+		}); err != nil {
+			return nil, err
+		}
 		version = published
 		// Tags must use tenant.ID (path / cache key), same as series revalidate.
 		return pageRevalidateTags(tenant.ID, published.PageID), nil
 	}); err != nil {
 		return nil, err
 	}
-	// The reason marks the publications that asked every reader to agree
-	// again, which is what an administrator reading the log afterwards needs
-	// to tell apart from a correction.
-	reason := ""
-	if req.RequireAgreement {
-		reason = "agreement_required"
-	}
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
-		TenantID:    tenant.ID,
-		ActorUserID: sessionCtx.User.ID,
-		ActorRole:   sessionCtx.Role,
-		Action:      "page_version_published",
-		TargetType:  "page_version",
-		TargetID:    version.ID.String(),
-		Outcome:     auditlog.OutcomeSuccess,
-		Reason:      reason,
-		ClientIP:    clientip.FromContext(ctx),
-	})
 	return &publiraadminv1.PublishVersionResponse{
 		Version: pageVersionFromModel(version),
 	}, nil
@@ -923,22 +933,24 @@ func (s *adminServer) UnpublishPage(
 			}
 			return nil, s.internalDBError(ctx, "failed to unpublish page", err, "tenant_id", tenant.ID.String(), "page_id", pageID.String())
 		}
+		if err := s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
+			TenantID:    tenant.ID,
+			ActorUserID: sessionCtx.User.ID,
+			ActorRole:   sessionCtx.Role,
+			Action:      "page_unpublished",
+			TargetType:  "page",
+			TargetID:    page.Page.ID.String(),
+			Outcome:     auditlog.OutcomeSuccess,
+			ClientIP:    clientip.FromContext(txCtx),
+		}); err != nil {
+			return nil, err
+		}
 		translation = row
 		// Both the page's own URL and the footer link list have to stop serving it.
 		return pageRevalidateTags(tenant.ID, page.Page.ID), nil
 	}); err != nil {
 		return nil, err
 	}
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
-		TenantID:    tenant.ID,
-		ActorUserID: sessionCtx.User.ID,
-		ActorRole:   sessionCtx.Role,
-		Action:      "page_unpublished",
-		TargetType:  "page",
-		TargetID:    page.Page.ID.String(),
-		Outcome:     auditlog.OutcomeSuccess,
-		ClientIP:    clientip.FromContext(ctx),
-	})
 	return &publiraadminv1.UnpublishPageResponse{
 		Page: pageFromModel(page.Page, translation),
 	}, nil
@@ -964,7 +976,7 @@ func (s *adminServer) RollbackToVersion(
 	if err != nil {
 		return nil, err
 	}
-	newVersion, err := s.createNextPageVersion(ctx, tenant, pageID, req.Locale, sessionCtx.User.ID, "rollback", func(txCtx context.Context, page pageRow) (string, error) {
+	newVersion, err := s.createNextPageVersion(ctx, tenant, pageID, req.Locale, sessionCtx, "page_version_rolled_back", "rollback", func(txCtx context.Context, page pageRow) (string, error) {
 		target, err := s.queriesFor(txCtx).GetPageVersionByIDForTranslation(txCtx, dbmodels.GetPageVersionByIDForTranslationParams{
 			TenantID:      tenant.ID,
 			ID:            versionID,
@@ -981,16 +993,6 @@ func (s *adminServer) RollbackToVersion(
 	if err != nil {
 		return nil, err
 	}
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
-		TenantID:    tenant.ID,
-		ActorUserID: sessionCtx.User.ID,
-		ActorRole:   sessionCtx.Role,
-		Action:      "page_version_rolled_back",
-		TargetType:  "page_version",
-		TargetID:    newVersion.ID.String(),
-		Outcome:     auditlog.OutcomeSuccess,
-		ClientIP:    clientip.FromContext(ctx),
-	})
 	return &publiraadminv1.RollbackToVersionResponse{
 		Version: pageVersionFromModel(newVersion),
 	}, nil
@@ -1027,7 +1029,15 @@ func (s *adminServer) CreatePageTranslation(
 	if err != nil {
 		return nil, s.internalError(ctx, "failed to generate a page translation ID", err, "tenant_id", tenant.ID.String(), "page_id", pageID.String())
 	}
-	translation, err := s.queriesFor(ctx).CreatePageTranslation(ctx, dbmodels.CreatePageTranslationParams{
+
+	tx, err := s.beginTenantTx(ctx)
+	if err != nil {
+		return nil, s.internalDBError(ctx, "failed to begin create page translation transaction", err, "tenant_id", tenant.ID.String(), "page_id", pageID.String())
+	}
+	defer tx.Rollback() //nolint:errcheck
+	txCtx := rpcmiddleware.WithTenantQueries(ctx, dbmodels.New(tx))
+
+	translation, err := s.queriesFor(txCtx).CreatePageTranslation(txCtx, dbmodels.CreatePageTranslationParams{
 		ID:       translationID,
 		PageID:   pageID,
 		TenantID: tenant.ID,
@@ -1040,7 +1050,7 @@ func (s *adminServer) CreatePageTranslation(
 		}
 		return nil, s.internalDBError(ctx, "failed to create page translation", err, "tenant_id", tenant.ID.String(), "page_id", pageID.String(), "locale", code)
 	}
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
+	if err := s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
 		TenantID:    tenant.ID,
 		ActorUserID: sessionCtx.User.ID,
 		ActorRole:   sessionCtx.Role,
@@ -1048,8 +1058,13 @@ func (s *adminServer) CreatePageTranslation(
 		TargetType:  "page_translation",
 		TargetID:    translation.ID.String(),
 		Outcome:     auditlog.OutcomeSuccess,
-		ClientIP:    clientip.FromContext(ctx),
-	})
+		ClientIP:    clientip.FromContext(txCtx),
+	}); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, s.internalDBError(ctx, "failed to commit create page translation", err, "tenant_id", tenant.ID.String(), "page_id", pageID.String(), "locale", code)
+	}
 	return &publiraadminv1.CreatePageTranslationResponse{
 		Translation: pageTranslationFromModel(translation),
 	}, nil
@@ -1143,6 +1158,18 @@ func (s *adminServer) DeletePageTranslation(
 	}); err != nil {
 		return nil, s.internalDBError(ctx, "failed to delete page translation", err, "tenant_id", tenant.ID.String(), "page_id", pageID.String(), "locale", code)
 	}
+	if err := s.writeChangeAudit(txCtx, queries, auditlog.TenantEntry{
+		TenantID:    tenant.ID,
+		ActorUserID: sessionCtx.User.ID,
+		ActorRole:   sessionCtx.Role,
+		Action:      "page_translation_deleted",
+		TargetType:  "page_translation",
+		TargetID:    target.PageTranslation.ID.String(),
+		Outcome:     auditlog.OutcomeSuccess,
+		ClientIP:    clientip.FromContext(txCtx),
+	}); err != nil {
+		return nil, err
+	}
 	// The translation may have been the one a locale was served.
 	owed, err := s.recordRevalidation(txCtx, tenant.ID, pageRevalidateTags(tenant.ID, pageID))
 	if err != nil {
@@ -1152,15 +1179,5 @@ func (s *adminServer) DeletePageTranslation(
 		return nil, s.internalDBError(ctx, "failed to commit delete page translation", err, "tenant_id", tenant.ID.String(), "page_id", pageID.String())
 	}
 	s.reval.Send(ctx, owed)
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
-		TenantID:    tenant.ID,
-		ActorUserID: sessionCtx.User.ID,
-		ActorRole:   sessionCtx.Role,
-		Action:      "page_translation_deleted",
-		TargetType:  "page_translation",
-		TargetID:    target.PageTranslation.ID.String(),
-		Outcome:     auditlog.OutcomeSuccess,
-		ClientIP:    clientip.FromContext(ctx),
-	})
 	return &publiraadminv1.DeletePageTranslationResponse{}, nil
 }

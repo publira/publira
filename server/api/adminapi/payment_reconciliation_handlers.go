@@ -156,15 +156,16 @@ func (s *adminServer) StartPaymentReconciliation(
 		}
 		runs = append(runs, run)
 	}
-	if err := tx.Commit(); err != nil {
-		return nil, s.internalDBError(ctx, "failed to commit a payment reconciliation", err, "tenant_id", tenant.ID.String())
-	}
-
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
+	if err := s.writeChangeAudit(ctx, txq, auditlog.TenantEntry{
 		TenantID: tenant.ID, ActorUserID: sessionCtx.User.ID, ActorRole: sessionCtx.Role,
 		Action: "payment_reconciliation_started", TargetType: "payment_reconciliation", TargetID: statsPeriodID(period.dates),
 		Outcome: auditlog.OutcomeSuccess, ClientIP: clientip.FromContext(ctx),
-	})
+	}); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, s.internalDBError(ctx, "failed to commit a payment reconciliation", err, "tenant_id", tenant.ID.String())
+	}
 
 	res := &publiraadminv1.StartPaymentReconciliationResponse{}
 	for _, run := range runs {
@@ -467,11 +468,16 @@ func (s *adminServer) ExportPurchases(
 		}
 	}
 
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
+	// The file takes the tenant's sales out of the console, and the entry is
+	// the only record that it did, so the file is answered only once the entry
+	// has landed.
+	if err := s.writeChangeAudit(ctx, s.queriesFor(ctx), auditlog.TenantEntry{
 		TenantID: tenant.ID, ActorUserID: sessionCtx.User.ID, ActorRole: sessionCtx.Role,
 		Action: "purchases_exported", TargetType: "purchases", TargetID: statsPeriodID(period.dates),
 		Outcome: auditlog.OutcomeSuccess, ClientIP: clientip.FromContext(ctx),
-	})
+	}); err != nil {
+		return nil, err
+	}
 	return &publiraadminv1.ExportPurchasesResponse{Csv: w.Bytes()}, nil
 }
 

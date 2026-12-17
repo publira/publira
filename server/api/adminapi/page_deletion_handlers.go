@@ -41,13 +41,24 @@ func (s *adminServer) DeletePage(
 		return nil, err
 	}
 
-	var deleted dbmodels.LockPageForDeletionRow
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		row, err := s.deletePage(txCtx, tenant.ID, pageID)
 		if err != nil {
 			return nil, err
 		}
-		deleted = row
+		if err := s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
+			TenantID:    tenant.ID,
+			ActorUserID: sessionCtx.User.ID,
+			ActorRole:   sessionCtx.Role,
+			Action:      "page_deleted",
+			TargetType:  "page",
+			TargetID:    row.ID.String(),
+			Outcome:     auditlog.OutcomeSuccess,
+			Reason:      fmt.Sprintf("%s (%s)", row.Title, row.Slug),
+			ClientIP:    clientip.FromContext(txCtx),
+		}); err != nil {
+			return nil, err
+		}
 		// No translation of the page is published, so the storefront serves
 		// nothing of it any more. The drop is the one unpublishing makes, so
 		// nothing it cached of the page, at its id or at its slug, outlives it.
@@ -56,17 +67,6 @@ func (s *adminServer) DeletePage(
 		return nil, err
 	}
 
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
-		TenantID:    tenant.ID,
-		ActorUserID: sessionCtx.User.ID,
-		ActorRole:   sessionCtx.Role,
-		Action:      "page_deleted",
-		TargetType:  "page",
-		TargetID:    deleted.ID.String(),
-		Outcome:     auditlog.OutcomeSuccess,
-		Reason:      fmt.Sprintf("%s (%s)", deleted.Title, deleted.Slug),
-		ClientIP:    clientip.FromContext(ctx),
-	})
 	return &publiraadminv1.DeletePageResponse{}, nil
 }
 

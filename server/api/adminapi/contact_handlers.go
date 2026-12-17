@@ -287,6 +287,37 @@ func contactMessageAuditEntry(
 	}
 }
 
+// updateContactMessage runs update on a transaction and writes the entry of
+// action on the message it changed before committing, so the change and the
+// entry saying who made it commit together or not at all. what names the
+// update in its error.
+func (s *adminServer) updateContactMessage(
+	ctx context.Context,
+	sessionCtx rpcmiddleware.SessionContext,
+	tenantID, messageID uuid.UUID,
+	action, what string,
+	update func(txq *dbmodels.Queries) (dbmodels.ContactMessage, error),
+) error {
+	tx, err := s.beginTenantTx(ctx)
+	if err != nil {
+		return s.internalDBError(ctx, "failed to begin a write transaction", err, "tenant_id", tenantID.String())
+	}
+	defer tx.Rollback() //nolint:errcheck
+	txq := dbmodels.New(tx)
+
+	updated, err := update(txq)
+	if err != nil {
+		return s.contactMessageUpdateError(ctx, tenantID, messageID, err, what)
+	}
+	if err := s.writeChangeAudit(ctx, txq, contactMessageAuditEntry(ctx, sessionCtx, action, updated.PublicID)); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return s.internalDBError(ctx, "failed to commit a write transaction", err, "tenant_id", tenantID.String())
+	}
+	return nil
+}
+
 // ListContactMessages returns the messages readers sent the tenant, newest
 // first.
 func (s *adminServer) ListContactMessages(
@@ -402,13 +433,19 @@ func (s *adminServer) MarkContactMessageHandled(
 		return nil, err
 	}
 
-	if _, err := s.queriesFor(ctx).SetContactMessageHandledByIDForTenant(ctx, dbmodels.SetContactMessageHandledByIDForTenantParams{
-		TenantID:  tenant.ID,
-		ID:        messageID,
-		Handled:   req.Handled,
-		HandledBy: uuid.NullUUID{UUID: sessionCtx.User.ID, Valid: true},
+	action := "contact_message_reopened"
+	if req.Handled {
+		action = "contact_message_handled"
+	}
+	if err := s.updateContactMessage(ctx, sessionCtx, tenant.ID, messageID, action, "mark the contact message", func(txq *dbmodels.Queries) (dbmodels.ContactMessage, error) {
+		return txq.SetContactMessageHandledByIDForTenant(ctx, dbmodels.SetContactMessageHandledByIDForTenantParams{
+			TenantID:  tenant.ID,
+			ID:        messageID,
+			Handled:   req.Handled,
+			HandledBy: uuid.NullUUID{UUID: sessionCtx.User.ID, Valid: true},
+		})
 	}); err != nil {
-		return nil, s.contactMessageUpdateError(ctx, tenant.ID, messageID, err, "mark the contact message")
+		return nil, err
 	}
 
 	// Read back rather than project the update's own row: the answer describes
@@ -417,12 +454,6 @@ func (s *adminServer) MarkContactMessageHandled(
 	if err != nil {
 		return nil, err
 	}
-
-	action := "contact_message_reopened"
-	if req.Handled {
-		action = "contact_message_handled"
-	}
-	s.recorderFor(ctx).RecordTenant(ctx, contactMessageAuditEntry(ctx, sessionCtx, action, updated.PublicID))
 
 	message, err := s.contactMessageDetail(ctx, updated)
 	if err != nil {
@@ -485,12 +516,18 @@ func (s *adminServer) AssignContactMessage(
 		return nil, err
 	}
 
-	if _, err := s.queriesFor(ctx).SetContactMessageAssigneeByIDForTenant(ctx, dbmodels.SetContactMessageAssigneeByIDForTenantParams{
-		TenantID:   tenant.ID,
-		ID:         messageID,
-		AssignedTo: assignee,
+	action := "contact_message_unassigned"
+	if assignee.Valid {
+		action = "contact_message_assigned"
+	}
+	if err := s.updateContactMessage(ctx, sessionCtx, tenant.ID, messageID, action, "assign the contact message", func(txq *dbmodels.Queries) (dbmodels.ContactMessage, error) {
+		return txq.SetContactMessageAssigneeByIDForTenant(ctx, dbmodels.SetContactMessageAssigneeByIDForTenantParams{
+			TenantID:   tenant.ID,
+			ID:         messageID,
+			AssignedTo: assignee,
+		})
 	}); err != nil {
-		return nil, s.contactMessageUpdateError(ctx, tenant.ID, messageID, err, "assign the contact message")
+		return nil, err
 	}
 
 	// Read back for the assignee's name, which the update does not return.
@@ -498,12 +535,6 @@ func (s *adminServer) AssignContactMessage(
 	if err != nil {
 		return nil, err
 	}
-
-	action := "contact_message_unassigned"
-	if assignee.Valid {
-		action = "contact_message_assigned"
-	}
-	s.recorderFor(ctx).RecordTenant(ctx, contactMessageAuditEntry(ctx, sessionCtx, action, updated.PublicID))
 
 	message, err := s.contactMessageDetail(ctx, updated)
 	if err != nil {
@@ -539,19 +570,20 @@ func (s *adminServer) UpdateContactMessageStaffNote(
 		)
 	}
 
-	if _, err := s.queriesFor(ctx).SetContactMessageStaffNoteByIDForTenant(ctx, dbmodels.SetContactMessageStaffNoteByIDForTenantParams{
-		TenantID:  tenant.ID,
-		ID:        messageID,
-		StaffNote: sql.NullString{String: note, Valid: note != ""},
+	if err := s.updateContactMessage(ctx, sessionCtx, tenant.ID, messageID, "contact_message_staff_note_updated", "update the contact message staff note", func(txq *dbmodels.Queries) (dbmodels.ContactMessage, error) {
+		return txq.SetContactMessageStaffNoteByIDForTenant(ctx, dbmodels.SetContactMessageStaffNoteByIDForTenantParams{
+			TenantID:  tenant.ID,
+			ID:        messageID,
+			StaffNote: sql.NullString{String: note, Valid: note != ""},
+		})
 	}); err != nil {
-		return nil, s.contactMessageUpdateError(ctx, tenant.ID, messageID, err, "update the contact message staff note")
+		return nil, err
 	}
 
 	updated, err := s.loadContactMessageByID(ctx, tenant.ID, messageID)
 	if err != nil {
 		return nil, err
 	}
-	s.recorderFor(ctx).RecordTenant(ctx, contactMessageAuditEntry(ctx, sessionCtx, "contact_message_staff_note_updated", updated.PublicID))
 
 	message, err := s.contactMessageDetail(ctx, updated)
 	if err != nil {
@@ -578,18 +610,21 @@ func validateContactMessageReply(raw string) (string, error) {
 }
 
 // storeContactMessageReply writes the answer, marks the message handled by its
-// author, and queues the mail that sends it, all in one transaction: an answer
-// nobody will send cannot be stored, and no mail can go out for an answer that
-// was never written.
+// author, queues the mail that sends it, and writes the entry of the answer,
+// all in one transaction: an answer nobody will send cannot be stored, no mail
+// can go out for an answer that was never written, and neither stands without
+// the entry saying who answered.
 //
 // The Message-ID is chosen here and stored with the entry, so the mail carries
 // the same one however often the worker has to try it.
 func (s *adminServer) storeContactMessageReply(
 	ctx context.Context,
 	tenant dbmodels.Tenant,
-	messageID, authorID uuid.UUID,
+	sessionCtx rpcmiddleware.SessionContext,
+	messageID uuid.UUID,
 	body string,
 ) error {
+	authorID := sessionCtx.User.ID
 	entryID, err := uuid.NewV7()
 	if err != nil {
 		return s.internalError(ctx, "failed to generate the contact message entry id", err)
@@ -609,12 +644,13 @@ func (s *adminServer) storeContactMessageReply(
 	// The update goes first: it is what finds no row for a message of another
 	// tenant or one that never existed, which the insert would report as a
 	// foreign key violation instead.
-	if _, err := txq.SetContactMessageHandledByIDForTenant(ctx, dbmodels.SetContactMessageHandledByIDForTenantParams{
+	answered, err := txq.SetContactMessageHandledByIDForTenant(ctx, dbmodels.SetContactMessageHandledByIDForTenantParams{
 		TenantID:  tenant.ID,
 		ID:        messageID,
 		Handled:   true,
 		HandledBy: uuid.NullUUID{UUID: authorID, Valid: true},
-	}); err != nil {
+	})
+	if err != nil {
 		return s.contactMessageUpdateError(ctx, tenant.ID, messageID, err, "mark the answered contact message")
 	}
 	if _, err := txq.CreateContactMessageEntry(ctx, dbmodels.CreateContactMessageEntryParams{
@@ -638,6 +674,11 @@ func (s *adminServer) storeContactMessageReply(
 	if err := insertAdminOutboxEvent(ctx, txq, tenant.ID, outbox.EventTypeContactMessageReplyEmail, payload,
 		outbox.ContactMessageReplyEmailIdempotencyKey(entryID)); err != nil {
 		return s.internalDBError(ctx, "failed to queue the contact message reply email", err, "tenant_id", tenant.ID.String(), "contact_message_id", messageID.String())
+	}
+	// The entry names the message and not what was said: the answer is kept
+	// under the message, where only the inbox's own staff can read it.
+	if err := s.writeChangeAudit(ctx, txq, contactMessageAuditEntry(ctx, sessionCtx, "contact_message_replied", answered.PublicID)); err != nil {
+		return err
 	}
 	if err := tx.Commit(); err != nil {
 		return s.internalDBError(ctx, "failed to commit a write transaction", err, "tenant_id", tenant.ID.String())
@@ -681,7 +722,7 @@ func (s *adminServer) ReplyToContactMessage(
 		return nil, err
 	}
 
-	if err := s.storeContactMessageReply(ctx, tenant, messageID, sessionCtx.User.ID, body); err != nil {
+	if err := s.storeContactMessageReply(ctx, tenant, sessionCtx, messageID, body); err != nil {
 		return nil, err
 	}
 
@@ -689,9 +730,6 @@ func (s *adminServer) ReplyToContactMessage(
 	if err != nil {
 		return nil, err
 	}
-	// The audit record names the message and not what was said: the answer is
-	// kept under the message, where only the inbox's own staff can read it.
-	s.recorderFor(ctx).RecordTenant(ctx, contactMessageAuditEntry(ctx, sessionCtx, "contact_message_replied", updated.PublicID))
 
 	message, err := s.contactMessageDetail(ctx, updated)
 	if err != nil {

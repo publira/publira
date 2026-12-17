@@ -355,7 +355,8 @@ func (s *adminServer) SendTestWebhook(
 	ctx context.Context,
 	req *publiraadminv1.SendTestWebhookRequest,
 ) (*publiraadminv1.SendTestWebhookResponse, error) {
-	if _, err := s.requireTenantAdmin(ctx); err != nil {
+	session, err := s.requireTenantAdmin(ctx)
+	if err != nil {
 		return nil, err
 	}
 	tenant, err := s.tenantByContext(ctx, req.Tenant)
@@ -384,6 +385,11 @@ func (s *adminServer) SendTestWebhook(
 	deliveryID, err := tenantwebhooks.QueueTest(txCtx, queries, tenant.ID, endpointID)
 	if err != nil {
 		return nil, s.internalError(ctx, "failed to queue a test webhook", err, "tenant_id", tenant.ID.String(), "endpoint_id", endpointID.String())
+	}
+	// A test delivery goes out signed with the endpoint's secret like any
+	// other, so who sent one is recorded with it, as a resend is.
+	if err := s.writeTenantSettingAuditOn(txCtx, tenant, session, "webhook_test_sent", auditTargetWebhookEndpoint, endpointID.String()); err != nil {
+		return nil, err
 	}
 	delivery, err := s.webhookDelivery(txCtx, queries, tenant.ID, deliveryID)
 	if err != nil {

@@ -28,7 +28,7 @@ WHERE d.tenant_id = p.tenant_id
     AND p.tenant_id = $1
     AND p.provider = $2::text
     AND p.provider_payment_id = $3::text
-RETURNING p.id, p.user_id, p.episode_id, p.price_at_purchase, p.expires_at, p.purchased_at, p.tenant_id, p.provider_checkout_id, p.provider_payment_id, p.refunded_amount, p.refunded_at, p.store, p.store_transaction_id, p.is_test, p.provider, p.currency, p.revoked_at, p.revocation_reason, p.staff_refund_attempt, p.dispute_lost_at, p.kind, p.volume_id, p.series_bundle_id, p.provider_promotion_code_id, p.coin_pack_id, p.staff_refund_requested_amount, p.tax_rate_bps, p.tax_amount, p.list_price, p.promotion_code_id, p.disputed_at
+RETURNING p.id, p.user_id, p.episode_id, p.price_at_purchase, p.expires_at, p.purchased_at, p.tenant_id, p.provider_checkout_id, p.provider_payment_id, p.refunded_amount, p.refunded_at, p.store, p.store_transaction_id, p.is_test, p.provider, p.currency, p.revoked_at, p.revocation_reason, p.staff_refund_attempt, p.dispute_lost_at, p.kind, p.volume_id, p.series_bundle_id, p.provider_promotion_code_id, p.coin_pack_id, p.staff_refund_requested_amount, p.tax_rate_bps, p.tax_amount, p.list_price, p.promotion_code_id, p.disputed_at, p.staff_refund_recorded_attempts
 `
 
 type ApplyUnappliedDisputeToPurchaseParams struct {
@@ -77,6 +77,7 @@ func (q *Queries) ApplyUnappliedDisputeToPurchase(ctx context.Context, arg Apply
 		&i.ListPrice,
 		&i.PromotionCodeID,
 		&i.DisputedAt,
+		pq.Array(&i.StaffRefundRecordedAttempts),
 	)
 	return i, err
 }
@@ -129,7 +130,7 @@ SET refunded_amount = refund.amount,
     END
 FROM refund
 WHERE p.id = refund.id
-RETURNING p.id, p.user_id, p.episode_id, p.price_at_purchase, p.expires_at, p.purchased_at, p.tenant_id, p.provider_checkout_id, p.provider_payment_id, p.refunded_amount, p.refunded_at, p.store, p.store_transaction_id, p.is_test, p.provider, p.currency, p.revoked_at, p.revocation_reason, p.staff_refund_attempt, p.dispute_lost_at, p.kind, p.volume_id, p.series_bundle_id, p.provider_promotion_code_id, p.coin_pack_id, p.staff_refund_requested_amount, p.tax_rate_bps, p.tax_amount, p.list_price, p.promotion_code_id, p.disputed_at, refund.previous_amount
+RETURNING p.id, p.user_id, p.episode_id, p.price_at_purchase, p.expires_at, p.purchased_at, p.tenant_id, p.provider_checkout_id, p.provider_payment_id, p.refunded_amount, p.refunded_at, p.store, p.store_transaction_id, p.is_test, p.provider, p.currency, p.revoked_at, p.revocation_reason, p.staff_refund_attempt, p.dispute_lost_at, p.kind, p.volume_id, p.series_bundle_id, p.provider_promotion_code_id, p.coin_pack_id, p.staff_refund_requested_amount, p.tax_rate_bps, p.tax_amount, p.list_price, p.promotion_code_id, p.disputed_at, p.staff_refund_recorded_attempts, refund.previous_amount
 `
 
 type ApplyUnappliedRefundToPurchaseParams struct {
@@ -188,6 +189,7 @@ func (q *Queries) ApplyUnappliedRefundToPurchase(ctx context.Context, arg ApplyU
 		&i.Purchase.ListPrice,
 		&i.Purchase.PromotionCodeID,
 		&i.Purchase.DisputedAt,
+		pq.Array(&i.Purchase.StaffRefundRecordedAttempts),
 		&i.PreviousAmount,
 	)
 	return i, err
@@ -269,7 +271,7 @@ VALUES (
     $15::uuid
 )
 ON CONFLICT (tenant_id, provider, provider_checkout_id) DO NOTHING
-RETURNING id, user_id, episode_id, price_at_purchase, expires_at, purchased_at, tenant_id, provider_checkout_id, provider_payment_id, refunded_amount, refunded_at, store, store_transaction_id, is_test, provider, currency, revoked_at, revocation_reason, staff_refund_attempt, dispute_lost_at, kind, volume_id, series_bundle_id, provider_promotion_code_id, coin_pack_id, staff_refund_requested_amount, tax_rate_bps, tax_amount, list_price, promotion_code_id, disputed_at
+RETURNING id, user_id, episode_id, price_at_purchase, expires_at, purchased_at, tenant_id, provider_checkout_id, provider_payment_id, refunded_amount, refunded_at, store, store_transaction_id, is_test, provider, currency, revoked_at, revocation_reason, staff_refund_attempt, dispute_lost_at, kind, volume_id, series_bundle_id, provider_promotion_code_id, coin_pack_id, staff_refund_requested_amount, tax_rate_bps, tax_amount, list_price, promotion_code_id, disputed_at, staff_refund_recorded_attempts
 `
 
 type CreatePurchaseFromProviderCheckoutParams struct {
@@ -348,6 +350,7 @@ func (q *Queries) CreatePurchaseFromProviderCheckout(ctx context.Context, arg Cr
 		&i.ListPrice,
 		&i.PromotionCodeID,
 		&i.DisputedAt,
+		pq.Array(&i.StaffRefundRecordedAttempts),
 	)
 	return i, err
 }
@@ -1814,7 +1817,7 @@ SET disputed_at = COALESCE(disputed_at, NOW()),
 WHERE tenant_id = $1
     AND provider = $2::text
     AND provider_payment_id = $3::text
-RETURNING id, user_id, episode_id, price_at_purchase, expires_at, purchased_at, tenant_id, provider_checkout_id, provider_payment_id, refunded_amount, refunded_at, store, store_transaction_id, is_test, provider, currency, revoked_at, revocation_reason, staff_refund_attempt, dispute_lost_at, kind, volume_id, series_bundle_id, provider_promotion_code_id, coin_pack_id, staff_refund_requested_amount, tax_rate_bps, tax_amount, list_price, promotion_code_id, disputed_at
+RETURNING id, user_id, episode_id, price_at_purchase, expires_at, purchased_at, tenant_id, provider_checkout_id, provider_payment_id, refunded_amount, refunded_at, store, store_transaction_id, is_test, provider, currency, revoked_at, revocation_reason, staff_refund_attempt, dispute_lost_at, kind, volume_id, series_bundle_id, provider_promotion_code_id, coin_pack_id, staff_refund_requested_amount, tax_rate_bps, tax_amount, list_price, promotion_code_id, disputed_at, staff_refund_recorded_attempts
 `
 
 type RecordDisputeOnPurchaseParams struct {
@@ -1865,6 +1868,7 @@ func (q *Queries) RecordDisputeOnPurchase(ctx context.Context, arg RecordDispute
 		&i.ListPrice,
 		&i.PromotionCodeID,
 		&i.DisputedAt,
+		pq.Array(&i.StaffRefundRecordedAttempts),
 	)
 	return i, err
 }
@@ -1954,7 +1958,7 @@ WHERE p.tenant_id = $3
     AND p.provider = $4::text
     AND p.provider_payment_id = $5::text
     AND p.currency = $6::text
-RETURNING p.id, p.user_id, p.episode_id, p.price_at_purchase, p.expires_at, p.purchased_at, p.tenant_id, p.provider_checkout_id, p.provider_payment_id, p.refunded_amount, p.refunded_at, p.store, p.store_transaction_id, p.is_test, p.provider, p.currency, p.revoked_at, p.revocation_reason, p.staff_refund_attempt, p.dispute_lost_at, p.kind, p.volume_id, p.series_bundle_id, p.provider_promotion_code_id, p.coin_pack_id, p.staff_refund_requested_amount, p.tax_rate_bps, p.tax_amount, p.list_price, p.promotion_code_id, p.disputed_at
+RETURNING p.id, p.user_id, p.episode_id, p.price_at_purchase, p.expires_at, p.purchased_at, p.tenant_id, p.provider_checkout_id, p.provider_payment_id, p.refunded_amount, p.refunded_at, p.store, p.store_transaction_id, p.is_test, p.provider, p.currency, p.revoked_at, p.revocation_reason, p.staff_refund_attempt, p.dispute_lost_at, p.kind, p.volume_id, p.series_bundle_id, p.provider_promotion_code_id, p.coin_pack_id, p.staff_refund_requested_amount, p.tax_rate_bps, p.tax_amount, p.list_price, p.promotion_code_id, p.disputed_at, p.staff_refund_recorded_attempts
 `
 
 type RecordFailedRefundOnPurchaseParams struct {
@@ -2032,6 +2036,7 @@ func (q *Queries) RecordFailedRefundOnPurchase(ctx context.Context, arg RecordFa
 		&i.ListPrice,
 		&i.PromotionCodeID,
 		&i.DisputedAt,
+		pq.Array(&i.StaffRefundRecordedAttempts),
 	)
 	return i, err
 }
@@ -2045,7 +2050,7 @@ SET dispute_lost_at = COALESCE(dispute_lost_at, NOW()),
 WHERE tenant_id = $1
     AND provider = $2::text
     AND provider_payment_id = $3::text
-RETURNING id, user_id, episode_id, price_at_purchase, expires_at, purchased_at, tenant_id, provider_checkout_id, provider_payment_id, refunded_amount, refunded_at, store, store_transaction_id, is_test, provider, currency, revoked_at, revocation_reason, staff_refund_attempt, dispute_lost_at, kind, volume_id, series_bundle_id, provider_promotion_code_id, coin_pack_id, staff_refund_requested_amount, tax_rate_bps, tax_amount, list_price, promotion_code_id, disputed_at
+RETURNING id, user_id, episode_id, price_at_purchase, expires_at, purchased_at, tenant_id, provider_checkout_id, provider_payment_id, refunded_amount, refunded_at, store, store_transaction_id, is_test, provider, currency, revoked_at, revocation_reason, staff_refund_attempt, dispute_lost_at, kind, volume_id, series_bundle_id, provider_promotion_code_id, coin_pack_id, staff_refund_requested_amount, tax_rate_bps, tax_amount, list_price, promotion_code_id, disputed_at, staff_refund_recorded_attempts
 `
 
 type RecordLostDisputeOnPurchaseParams struct {
@@ -2096,6 +2101,7 @@ func (q *Queries) RecordLostDisputeOnPurchase(ctx context.Context, arg RecordLos
 		&i.ListPrice,
 		&i.PromotionCodeID,
 		&i.DisputedAt,
+		pq.Array(&i.StaffRefundRecordedAttempts),
 	)
 	return i, err
 }
@@ -2137,7 +2143,7 @@ SET refunded_amount = refund.amount,
     END
 FROM refund
 WHERE p.id = refund.id
-RETURNING p.id, p.user_id, p.episode_id, p.price_at_purchase, p.expires_at, p.purchased_at, p.tenant_id, p.provider_checkout_id, p.provider_payment_id, p.refunded_amount, p.refunded_at, p.store, p.store_transaction_id, p.is_test, p.provider, p.currency, p.revoked_at, p.revocation_reason, p.staff_refund_attempt, p.dispute_lost_at, p.kind, p.volume_id, p.series_bundle_id, p.provider_promotion_code_id, p.coin_pack_id, p.staff_refund_requested_amount, p.tax_rate_bps, p.tax_amount, p.list_price, p.promotion_code_id, p.disputed_at, refund.previous_amount
+RETURNING p.id, p.user_id, p.episode_id, p.price_at_purchase, p.expires_at, p.purchased_at, p.tenant_id, p.provider_checkout_id, p.provider_payment_id, p.refunded_amount, p.refunded_at, p.store, p.store_transaction_id, p.is_test, p.provider, p.currency, p.revoked_at, p.revocation_reason, p.staff_refund_attempt, p.dispute_lost_at, p.kind, p.volume_id, p.series_bundle_id, p.provider_promotion_code_id, p.coin_pack_id, p.staff_refund_requested_amount, p.tax_rate_bps, p.tax_amount, p.list_price, p.promotion_code_id, p.disputed_at, p.staff_refund_recorded_attempts, refund.previous_amount
 `
 
 type RecordRefundOnPurchaseParams struct {
@@ -2217,9 +2223,37 @@ func (q *Queries) RecordRefundOnPurchase(ctx context.Context, arg RecordRefundOn
 		&i.Purchase.ListPrice,
 		&i.Purchase.PromotionCodeID,
 		&i.Purchase.DisputedAt,
+		pq.Array(&i.Purchase.StaffRefundRecordedAttempts),
 		&i.PreviousAmount,
 	)
 	return i, err
+}
+
+const RecordStaffRefundAttempt = `-- name: RecordStaffRefundAttempt :one
+UPDATE purchases
+SET staff_refund_recorded_attempts = array_append(staff_refund_recorded_attempts, $1::integer)
+WHERE tenant_id = $2
+    AND id = $3
+    AND NOT $1::integer = ANY(staff_refund_recorded_attempts)
+RETURNING id
+`
+
+type RecordStaffRefundAttemptParams struct {
+	Attempt  int32     `json:"attempt"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+// Adds attempt to the attempts whose refund the audit log holds, for the
+// request that writes that refund's entry in the same transaction. It answers
+// no row when the attempt is there already: another request that heard the
+// same refund wrote its entry, which a request racing that one finds once it
+// commits.
+func (q *Queries) RecordStaffRefundAttempt(ctx context.Context, arg RecordStaffRefundAttemptParams) (uuid.UUID, error) {
+	row := q.db.QueryRowContext(ctx, RecordStaffRefundAttempt, arg.Attempt, arg.TenantID, arg.ID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const ReleaseUnappliedDispute = `-- name: ReleaseUnappliedDispute :exec

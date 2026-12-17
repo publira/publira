@@ -41,7 +41,7 @@ func (s *adminServer) writeTenantSettingAuditOn(
 	targetType string,
 	targetID string,
 ) error {
-	if err := auditlog.WriteTenant(txCtx, s.queriesFor(txCtx), s.logger, auditlog.TenantEntry{
+	return s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
 		TenantID:    tenant.ID,
 		ActorUserID: session.User.ID,
 		ActorRole:   session.Role,
@@ -50,10 +50,7 @@ func (s *adminServer) writeTenantSettingAuditOn(
 		TargetID:    targetID,
 		Outcome:     auditlog.OutcomeSuccess,
 		ClientIP:    clientip.FromContext(txCtx),
-	}); err != nil {
-		return s.internalDBError(txCtx, "failed to record the audit entry of a tenant setting change", err, "tenant_id", tenant.ID.String(), "action", action)
-	}
-	return nil
+	})
 }
 
 // tenantConfigColumnDefaults is the config row a tenant without one is treated

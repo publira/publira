@@ -18,6 +18,7 @@ import (
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/publicid"
 	"github.com/publira/publira/server/internal/rpcerrors"
+	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
 
 const (
@@ -423,8 +424,14 @@ func (s *adminServer) IssueAccessTicket(
 	if err != nil {
 		return nil, s.internalError(ctx, "failed to generate an access ticket ID", err, "tenant_id", tenant.ID.String())
 	}
-	created, err := publicid.Insert(func(publicID string) (dbmodels.AccessTicket, error) {
-		return s.queriesFor(ctx).CreateAccessTicket(ctx, dbmodels.CreateAccessTicketParams{
+	tx, err := s.beginTenantTx(ctx)
+	if err != nil {
+		return nil, s.internalDBError(ctx, "failed to begin the access ticket transaction", err, "tenant_id", tenant.ID.String())
+	}
+	defer tx.Rollback() //nolint:errcheck
+	txCtx := rpcmiddleware.WithTenantQueries(ctx, dbmodels.New(tx))
+	created, err := publicid.InsertTx(txCtx, tx, func(publicID string) (dbmodels.AccessTicket, error) {
+		return s.queriesFor(txCtx).CreateAccessTicket(txCtx, dbmodels.CreateAccessTicketParams{
 			ID:              ticketID,
 			TenantID:        tenant.ID,
 			PublicID:        publicID,
@@ -437,8 +444,10 @@ func (s *adminServer) IssueAccessTicket(
 	})
 	if err != nil {
 		// Concurrent issue: the unique partial index may reject the insert after
-		// both requests observed no non-revoked ticket. Return the winner's row.
+		// both requests observed no non-revoked ticket. Return the winner's row,
+		// read once the transaction the violation aborted has been let go.
 		if dberr.IsUniqueViolation(err) {
+			_ = tx.Rollback()
 			winner, getWinnerErr := s.queriesFor(ctx).GetNonRevokedAccessTicketForUserEpisode(ctx, dbmodels.GetNonRevokedAccessTicketForUserEpisodeParams{
 				TenantID:  tenant.ID,
 				UserID:    userID,
@@ -458,12 +467,11 @@ func (s *adminServer) IssueAccessTicket(
 		return nil, s.internalDBError(ctx, "failed to create access ticket", err, "tenant_id", tenant.ID.String(), "user_id", userID.String(), "episode_id", episodeID.String())
 	}
 
-	ticketRow, err := s.loadAccessTicket(ctx, tenant.ID, created.ID)
+	ticketRow, err := s.loadAccessTicket(txCtx, tenant.ID, created.ID)
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to load created access ticket", err, "tenant_id", tenant.ID.String(), "access_ticket_id", created.ID.String())
 	}
-
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
+	if err := s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
 		TenantID:    tenant.ID,
 		ActorUserID: sessionCtx.User.ID,
 		ActorRole:   sessionCtx.Role,
@@ -471,8 +479,13 @@ func (s *adminServer) IssueAccessTicket(
 		TargetType:  "access_ticket",
 		TargetID:    created.PublicID,
 		Outcome:     auditlog.OutcomeSuccess,
-		ClientIP:    clientip.FromContext(ctx),
-	})
+		ClientIP:    clientip.FromContext(txCtx),
+	}); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, s.internalDBError(ctx, "failed to commit the access ticket", err, "tenant_id", tenant.ID.String(), "access_ticket_id", created.ID.String())
+	}
 
 	return &publiraadminv1.IssueAccessTicketResponse{
 		Ticket:  mapAccessTicketFromGetRow(ticketRow, time.Now()),
@@ -512,7 +525,13 @@ func (s *adminServer) RevokeAccessTicket(
 		}, nil
 	}
 
-	if _, err := s.queriesFor(ctx).RevokeAccessTicketForTenant(ctx, dbmodels.RevokeAccessTicketForTenantParams{
+	tx, err := s.beginTenantTx(ctx)
+	if err != nil {
+		return nil, s.internalDBError(ctx, "failed to begin the access ticket transaction", err, "tenant_id", tenant.ID.String(), "access_ticket_id", ticketID.String())
+	}
+	defer tx.Rollback() //nolint:errcheck
+	txCtx := rpcmiddleware.WithTenantQueries(ctx, dbmodels.New(tx))
+	if _, err := s.queriesFor(txCtx).RevokeAccessTicketForTenant(txCtx, dbmodels.RevokeAccessTicketForTenantParams{
 		TenantID: tenant.ID,
 		ID:       ticketID,
 	}); err != nil {
@@ -520,6 +539,7 @@ func (s *adminServer) RevokeAccessTicket(
 			// Concurrent revoke: another request may have revoked between the
 			// existence check and the conditional update. Re-read and return
 			// the revoked ticket instead of NotFound.
+			_ = tx.Rollback()
 			ticketRow, getErr := s.loadAccessTicket(ctx, tenant.ID, ticketID)
 			if getErr != nil {
 				if errors.Is(getErr, sql.ErrNoRows) {
@@ -534,12 +554,11 @@ func (s *adminServer) RevokeAccessTicket(
 		return nil, s.internalDBError(ctx, "failed to revoke access ticket", err, "tenant_id", tenant.ID.String(), "access_ticket_id", ticketID.String())
 	}
 
-	ticketRow, err := s.loadAccessTicket(ctx, tenant.ID, ticketID)
+	ticketRow, err := s.loadAccessTicket(txCtx, tenant.ID, ticketID)
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to load revoked access ticket", err, "tenant_id", tenant.ID.String(), "access_ticket_id", ticketID.String())
 	}
-
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
+	if err := s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
 		TenantID:    tenant.ID,
 		ActorUserID: sessionCtx.User.ID,
 		ActorRole:   sessionCtx.Role,
@@ -547,8 +566,13 @@ func (s *adminServer) RevokeAccessTicket(
 		TargetType:  "access_ticket",
 		TargetID:    current.PublicID,
 		Outcome:     auditlog.OutcomeSuccess,
-		ClientIP:    clientip.FromContext(ctx),
-	})
+		ClientIP:    clientip.FromContext(txCtx),
+	}); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, s.internalDBError(ctx, "failed to commit the access ticket revocation", err, "tenant_id", tenant.ID.String(), "access_ticket_id", ticketID.String())
+	}
 
 	return &publiraadminv1.RevokeAccessTicketResponse{
 		Ticket: mapAccessTicketFromGetRow(ticketRow, time.Now()),
