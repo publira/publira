@@ -1,4 +1,5 @@
 import {
+  isAccountSuspendedRpcError,
   isExpectedNullableRpcError,
   isRejectedRequestRpcError,
   isSignUpClosedRpcError,
@@ -184,12 +185,16 @@ const toNotificationPreferenceCells = (
   return cells;
 };
 
+/** Why the API turned a password sign-in away; {@link PublicLoginResult}. */
+export type PublicLoginRefusal = "credentials" | "rate-limited" | "suspended";
+
 /**
  * What a password sign-in came to. A right password for an account that holds
  * an authenticator earns a challenge instead of a session, which the code step
- * settles. A refused one says whether the credentials were wrong or too many
- * attempts had been made for the password to be checked at all: the second is
- * no reason to tell the reader their password is wrong.
+ * settles. A refused one says whether the credentials were wrong, too many
+ * attempts had been made for the password to be checked at all, or the right
+ * password belongs to a suspended account: neither of the last two is a reason
+ * to tell the reader their password is wrong.
  *
  * A session and a challenge both carry the login device the right password was
  * issued, for the next password sign-in from this browser to present, or
@@ -202,7 +207,7 @@ export type PublicLoginResult =
       mfaChallenge: PublicMfaChallenge;
       ok: true;
     }
-  | { ok: false; refusal: "credentials" | "rate-limited" };
+  | { ok: false; refusal: PublicLoginRefusal };
 
 /**
  * Sign in with a password. `deviceToken` is the login device token this
@@ -244,6 +249,10 @@ export const loginPublic = async (
       session: { accessToken, expiresAt: new Date(expiresAt) },
     };
   } catch (error) {
+    if (isAccountSuspendedRpcError(error)) {
+      return { ok: false, refusal: "suspended" };
+    }
+
     if (isRejectedRequestRpcError(error)) {
       return {
         ok: false,
@@ -323,9 +332,14 @@ export type PasskeyLoginStartResult =
   | { ok: true; optionsJson: string }
   | { ok: false; refusal: PasskeyLoginRefusal };
 
+/**
+ * A finished passkey sign-in can also be refused because the passkey it
+ * verified belongs to a suspended account, which no other way of signing in
+ * gets past either.
+ */
 export type PasskeyLoginResult =
   | { ok: true; session: PublicSession }
-  | { ok: false; refusal: PasskeyLoginRefusal };
+  | { ok: false; refusal: PasskeyLoginRefusal | "suspended" };
 
 const passkeyLoginRefusal = (cause: unknown): PasskeyLoginRefusal => {
   if (!isRejectedRequestRpcError(cause)) {
@@ -361,8 +375,10 @@ export const beginPasskeyLoginPublic = async (
 /**
  * Exchange the assertion the browser made over a challenge
  * {@link beginPasskeyLoginPublic} issued for a session. A passkey the site
- * does not know, a spent or expired challenge, and an account that cannot sign
- * in are all one refusal: the reader's way forward is the same for each.
+ * does not know, a spent or expired challenge, and an account waiting for its
+ * address to be confirmed are all one refusal: the reader's way forward is the
+ * same for each. A suspended account is told apart, because trying again or
+ * signing in with a password is refused too.
  */
 export const finishPasskeyLoginPublic = async (
   tenantId: string,
@@ -385,6 +401,10 @@ export const finishPasskeyLoginPublic = async (
       session: { accessToken, expiresAt: new Date(expiresAt) },
     };
   } catch (error) {
+    if (isAccountSuspendedRpcError(error)) {
+      return { ok: false, refusal: "suspended" };
+    }
+
     return { ok: false, refusal: passkeyLoginRefusal(error) };
   }
 };

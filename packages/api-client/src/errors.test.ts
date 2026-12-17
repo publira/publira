@@ -6,6 +6,7 @@ import {
   Code,
   ErrorInfoSchema,
   exportTooLargeMaxRows,
+  isAccountSuspendedRpcError,
   isExpectedNullableRpcError,
   isMissingResourceRpcError,
   isRpcError,
@@ -293,6 +294,20 @@ describe("Connect error details", () => {
     expect(isMissingResourceRpcError(tenantRefusal("TENANT_SUSPENDED"))).toBe(
       false
     );
+  });
+
+  it("tells a suspended account from any other failed precondition", () => {
+    expect(isAccountSuspendedRpcError(tenantRefusal("ACCOUNT_SUSPENDED"))).toBe(
+      true
+    );
+    expect(isAccountSuspendedRpcError(tenantRefusal("TENANT_SUSPENDED"))).toBe(
+      false
+    );
+    expect(
+      isAccountSuspendedRpcError(
+        tenantRefusal("ACCOUNT_SUSPENDED", Code.PermissionDenied)
+      )
+    ).toBe(false);
   });
 
   it("tells closed sign-up from any other failed precondition", () => {

@@ -350,6 +350,15 @@ export const isTenantSuspendedRpcError = (cause: unknown): boolean =>
   rpcErrorHasReason(cause, RPC_ERROR_REASON.tenantSuspended);
 
 /**
+ * The account a sign-in proved is suspended. The public API says so only after
+ * the password, passkey, or provider token has verified, so a caller tells the
+ * reader their account is suspended rather than that the sign-in was wrong.
+ */
+export const isAccountSuspendedRpcError = (cause: unknown): boolean =>
+  isRpcError(cause, Code.FailedPrecondition) &&
+  rpcErrorHasReason(cause, RPC_ERROR_REASON.accountSuspended);
+
+/**
  * The tenant has closed reader sign-up, so the public API refuses to open a new
  * reader account: a password sign-up, and an Apple or Google sign-in that
  * matches no account yet. A reader who already has an account is unaffected,

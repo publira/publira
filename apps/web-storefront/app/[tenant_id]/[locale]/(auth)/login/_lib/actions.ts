@@ -10,7 +10,7 @@ import {
   finishPasskeyLoginPublic,
   loginPublic,
 } from "#lib/auth";
-import type { PasskeyLoginRefusal } from "#lib/auth";
+import type { PasskeyLoginRefusal, PublicLoginRefusal } from "#lib/auth";
 import {
   emailFormSchema,
   passkeyCredentialFormSchema,
@@ -70,6 +70,18 @@ const buildLoginErrorPath = async (
   return `${path}?${params.toString()}`;
 };
 
+/**
+ * The notice each refused password sign-in sends the reader back with. A
+ * refusal for too many attempts came before the password was checked, and a
+ * suspended account's came after it was right, so neither says the password
+ * was wrong.
+ */
+const LOGIN_REFUSAL_NOTICES = {
+  credentials: "login_failed",
+  "rate-limited": "rate_limited",
+  suspended: "account_suspended",
+} as const satisfies Record<PublicLoginRefusal, LoginNotice>;
+
 export const loginAction = async (formData: FormData): Promise<void> => {
   await assertSameOrigin();
   // The locale field falls back rather than failing, so the rejection below can
@@ -119,12 +131,10 @@ export const loginAction = async (formData: FormData): Promise<void> => {
   );
 
   if (!result.ok) {
-    // A refusal for too many attempts came before the password was checked,
-    // so it says nothing about whether the password was right.
     const errorPath = await buildLoginErrorPath(
       locale,
       tenantId,
-      result.refusal === "rate-limited" ? "rate_limited" : "login_failed",
+      LOGIN_REFUSAL_NOTICES[result.refusal],
       returnToPath
     );
 
@@ -227,6 +237,19 @@ export const finishPasskeyLoginAction = async (
   const result = await finishPasskeyLoginPublic(tenantId, credential);
 
   if (!result.ok) {
+    // A suspended account gets the sign-in page's notice, which links to the
+    // tenant's contact form, as a password sign-in of the account does.
+    if (result.refusal === "suspended") {
+      redirect(
+        await buildLoginErrorPath(
+          locale,
+          tenantId,
+          "account_suspended",
+          returnToPath
+        )
+      );
+    }
+
     return { message: passkeyRefusalMessage(t, result.refusal), ok: false };
   }
 

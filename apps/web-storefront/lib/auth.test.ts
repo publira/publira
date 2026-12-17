@@ -3,6 +3,7 @@ import {
   Code,
   ConnectError,
   ErrorInfoSchema,
+  RPC_ERROR_REASON,
 } from "@publira/api-client/errors";
 import { IdentityProvider } from "@publira/api-client/public/auth";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -173,6 +174,20 @@ const ICON_USER = {
   role: "reader",
 };
 
+/** The API's refusal of a sign-in whose account is suspended. */
+const accountSuspendedError = (): ConnectError =>
+  new ConnectError(
+    "the account is suspended",
+    Code.FailedPrecondition,
+    undefined,
+    [
+      {
+        desc: ErrorInfoSchema,
+        value: { domain: "publira", reason: RPC_ERROR_REASON.accountSuspended },
+      },
+    ]
+  );
+
 /** The API's refusal of the new password in `field`, for `reason`. */
 const passwordLengthError = (field: string, reason: string): ConnectError =>
   new ConnectError("refused", Code.InvalidArgument, undefined, [
@@ -206,6 +221,32 @@ describe("web-storefront auth", () => {
     const { loginPublic } = await importAuth();
     mockLogin.mockRejectedValueOnce(
       new ConnectError("invalid credentials", Code.Unauthenticated)
+    );
+
+    await expect(
+      loginPublic("a@b.com", "pw", "TENANT001", "")
+    ).resolves.toEqual({
+      ok: false,
+      refusal: "credentials",
+    });
+  });
+
+  it("loginPublic: Reports a suspended account apart from wrong credentials", async () => {
+    const { loginPublic } = await importAuth();
+    mockLogin.mockRejectedValueOnce(accountSuspendedError());
+
+    await expect(
+      loginPublic("a@b.com", "pw", "TENANT001", "")
+    ).resolves.toEqual({
+      ok: false,
+      refusal: "suspended",
+    });
+  });
+
+  it("loginPublic: Refuses the credentials on another failed precondition", async () => {
+    const { loginPublic } = await importAuth();
+    mockLogin.mockRejectedValueOnce(
+      new ConnectError("email is not verified", Code.FailedPrecondition)
     );
 
     await expect(
@@ -469,6 +510,15 @@ describe("web-storefront auth", () => {
     await expect(
       finishPasskeyLoginPublic("TENANT001", '{"id":"cred"}')
     ).resolves.toEqual({ ok: false, refusal: "refused" });
+  });
+
+  it("finishPasskeyLoginPublic: reports a suspended account apart from other refusals", async () => {
+    const { finishPasskeyLoginPublic } = await importAuth();
+    mockFinishPasskeyLogin.mockRejectedValueOnce(accountSuspendedError());
+
+    await expect(
+      finishPasskeyLoginPublic("TENANT001", '{"id":"cred"}')
+    ).resolves.toEqual({ ok: false, refusal: "suspended" });
   });
 
   it("finishPasskeyLoginPublic: refuses an answer without a session", async () => {
