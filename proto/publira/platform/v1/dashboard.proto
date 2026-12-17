@@ -13,9 +13,12 @@ message GetDashboardSummaryRequest {
 message DashboardRecentEvent {
   string event_type = 1;
   string action = 2;
+  // The public id of the tenant, operator, or reader the event is about.
   string target = 3;
   string actor = 4;
   string at = 5;
+  // The name of the tenant, operator, or reader that target identifies.
+  string target_name = 6;
 }
 
 message GetDashboardSummaryResponse {

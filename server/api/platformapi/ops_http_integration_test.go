@@ -294,9 +294,9 @@ func TestGetDashboardSummary(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CountPendingEndUsersAcrossTenants)).WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int32(3)))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRecentPlatformEventsAcrossTenants)).
 		WithArgs(int32(10)).
-		WillReturnRows(sqlmock.NewRows([]string{"event_type", "action", "target", "actor", "occurred_at"}).
-			AddRow("tenant_created", "Tenant Created", "TENANT001", "", now).
-			AddRow("operator_role_granted", "Operator Role Granted", "PLATUSER001", "operator.yamada", now.Add(-time.Minute)))
+		WillReturnRows(sqlmock.NewRows([]string{"event_type", "action", "target", "target_name", "actor", "occurred_at"}).
+			AddRow("tenant_created", "Tenant Created", "TENANT001", "Tenant One", "", now).
+			AddRow("operator_role_granted", "Operator Role Granted", "PLATUSER001", "Platform Operator", "operator.yamada", now.Add(-time.Minute)))
 
 	client := publirasplatformv1connect.NewPlatformDashboardServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	resp, err := client.GetDashboardSummary(testutil.WithBearer(context.Background(), token), &publirasplatformv1.GetDashboardSummaryRequest{})
@@ -318,6 +318,9 @@ func TestGetDashboardSummary(t *testing.T) {
 	if resp.RecentEvents[0].Actor != "system" {
 		t.Fatalf("recent_events[0].actor = %q, want system", resp.RecentEvents[0].Actor)
 	}
+	if resp.RecentEvents[0].TargetName != "Tenant One" {
+		t.Fatalf("recent_events[0].target_name = %q, want Tenant One", resp.RecentEvents[0].TargetName)
+	}
 	assertIntegrationExpectations(t, mock)
 }
 
@@ -331,7 +334,7 @@ func TestGetDashboardSummaryClampLimit(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CountActiveTenants)).WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int32(1)))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CountSuspendedTenants)).WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int32(0)))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CountPendingEndUsersAcrossTenants)).WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int32(0)))
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRecentPlatformEventsAcrossTenants)).WithArgs(int32(50)).WillReturnRows(sqlmock.NewRows([]string{"event_type", "action", "target", "actor", "occurred_at"}))
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRecentPlatformEventsAcrossTenants)).WithArgs(int32(50)).WillReturnRows(sqlmock.NewRows([]string{"event_type", "action", "target", "target_name", "actor", "occurred_at"}))
 
 	client := publirasplatformv1connect.NewPlatformDashboardServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	_, err := client.GetDashboardSummary(testutil.WithBearer(context.Background(), token), &publirasplatformv1.GetDashboardSummaryRequest{RecentEventsLimit: 999})

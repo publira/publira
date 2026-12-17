@@ -248,12 +248,14 @@ WHERE pu.id <> sqlc.arg('platform_user_id')::uuid
 SELECT event_type,
     action,
     target,
+    target_name,
     actor,
     occurred_at
 FROM (
         SELECT 'tenant_created'::text AS event_type,
             'Tenant Created'::text AS action,
             t.public_id::text AS target,
+            t.name AS target_name,
             ''::text AS actor,
             t.created_at AS occurred_at
         FROM tenants t
@@ -261,6 +263,7 @@ FROM (
         SELECT 'operator_role_granted'::text AS event_type,
             'Operator Role Granted'::text AS action,
             pu.public_id::text AS target,
+            pu.name AS target_name,
             ''::text AS actor,
             pur.created_at AS occurred_at
         FROM platform_user_roles pur
@@ -269,6 +272,7 @@ FROM (
         SELECT 'end_user_created'::text AS event_type,
             'End User Created'::text AS action,
             u.public_id::text AS target,
+            u.name AS target_name,
             ''::text AS actor,
             u.created_at AS occurred_at
         FROM users u

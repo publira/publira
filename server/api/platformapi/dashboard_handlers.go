@@ -21,11 +21,12 @@ func toDashboardRecentEvent(row dbmodels.ListRecentPlatformEventsAcrossTenantsRo
 	}
 
 	return &publirasplatformv1.DashboardRecentEvent{
-		EventType: row.EventType,
-		Action:    row.Action,
-		Target:    row.Target,
-		Actor:     actor,
-		At:        row.OccurredAt.UTC().Format(time.RFC3339),
+		EventType:  row.EventType,
+		Action:     row.Action,
+		Target:     row.Target,
+		TargetName: row.TargetName,
+		Actor:      actor,
+		At:         row.OccurredAt.UTC().Format(time.RFC3339),
 	}
 }
 
