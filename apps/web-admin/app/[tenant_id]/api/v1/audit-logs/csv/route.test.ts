@@ -82,12 +82,13 @@ describe("GET /api/v1/audit-logs/csv", () => {
 
   it("forwards the session and the filters, and saves the file under the tenant and period", async () => {
     const response = await download(
-      "?from=2026-01-01&to=2026-01-31&action=label_created&actor=SeedADMNAAA1"
+      "?from=2026-01-01&to=2026-01-31&action=label_created&actor=018f0e6d-1000-7000-8000-000000000001&actor_public_id=SeedADMNAAA1"
     );
 
     expect(mockApi.audit.exportAuditLogs).toHaveBeenCalledWith(
       {
         action: "label_created",
+        actorUserId: "018f0e6d-1000-7000-8000-000000000001",
         actorUserPublicId: "SeedADMNAAA1",
         endDate: "2026-01-31",
         startDate: "2026-01-01",
@@ -110,7 +111,11 @@ describe("GET /api/v1/audit-logs/csv", () => {
     await download("?from=2026-01-01&to=2026-01-31");
 
     expect(mockApi.audit.exportAuditLogs).toHaveBeenCalledWith(
-      expect.objectContaining({ action: "", actorUserPublicId: "" }),
+      expect.objectContaining({
+        action: "",
+        actorUserId: "",
+        actorUserPublicId: "",
+      }),
       SESSION
     );
   });

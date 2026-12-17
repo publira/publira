@@ -10,7 +10,8 @@ describe("parseAuditLogFilters", () => {
       parseAuditLogFilters(
         {
           action: " series_created ",
-          actor: " USER001 ",
+          actor: " 018f0e6d-1000-7000-8000-000000000001 ",
+          actor_public_id: " USER001 ",
           from: "2026-08-01",
           to: "2026-08-10",
           token: " page-token ",
@@ -19,7 +20,8 @@ describe("parseAuditLogFilters", () => {
       )
     ).toEqual({
       action: "series_created",
-      actor: "USER001",
+      actor: "018f0e6d-1000-7000-8000-000000000001",
+      actorPublicId: "USER001",
       from: "2026-08-01",
       to: "2026-08-10",
       token: "page-token",
@@ -63,6 +65,7 @@ describe("parseAuditLogFilters", () => {
         {
           action: "unknown",
           actor: ["USER001", "USER002"],
+          actor_public_id: ["USER001", "USER002"],
           from: "2026/08/01",
           to: "",
           token: ["first", "second"],
@@ -72,6 +75,7 @@ describe("parseAuditLogFilters", () => {
     ).toEqual({
       action: "",
       actor: "",
+      actorPublicId: "",
       from: "",
       to: "",
       token: "",

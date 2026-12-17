@@ -24,6 +24,8 @@ export interface PlatformAuditLogSummary {
   action: string;
   actorName: string;
   actorRole: string;
+  /** The operator's primary key, empty for an entry `publiractl` filed. */
+  actorUserId: string;
   actorUserPublicId: string;
   createdAt: string;
   outcome: string;
@@ -38,6 +40,13 @@ export interface PlatformAuditLogSummary {
 
 export interface ListPlatformAuditLogsInput {
   action?: string;
+  /** The operator to narrow to, by primary key. */
+  actorUserId?: string;
+  /**
+   * The same operator by `public_id`, sent beside {@link actorUserId} while
+   * the previous release's server, which reads only this, may answer: a filter
+   * it ignores answers every operator's entries.
+   */
   actorUserPublicId?: string;
   /** RFC 3339 instants, `createdTo` exclusive, as the API takes them. */
   createdFrom?: string;
@@ -61,6 +70,8 @@ export type ListPlatformAuditLogsResult =
       message: string;
       nextToken: string;
       previousToken: string;
+      /** The API refused the page token the request carried. */
+      rejectedToken?: boolean;
       /** The API rejected the session — the page raises the login redirect. */
       requiresSignIn: boolean;
     };
@@ -104,6 +115,7 @@ const listPlatformAuditLogsForSession = async (
       {
         limit,
         action: input.action?.trim() ?? "",
+        actorUserId: input.actorUserId?.trim() ?? "",
         actorUserPublicId: input.actorUserPublicId?.trim() ?? "",
         createdFrom: input.createdFrom ?? "",
         createdTo: input.createdTo ?? "",
@@ -118,6 +130,7 @@ const listPlatformAuditLogsForSession = async (
         action: log.action,
         actorName: log.actorName,
         actorRole: log.actorRole,
+        actorUserId: log.actorUserId,
         actorUserPublicId: log.actorUserPublicId,
         createdAt: log.createdAt,
         outcome: log.outcome,
@@ -148,18 +161,42 @@ const listPlatformAuditLogsForSession = async (
       nextToken: "",
       ok: false,
       previousToken: "",
+      rejectedToken:
+        Boolean(input.token) && isRpcError(error, Code.InvalidArgument),
       requiresSignIn: isUnauthenticatedError(error),
       unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
 
+/**
+ * Reads one page of the audit log. A page token the previous release's server
+ * issued is keyed by the operator's public ID alone, as that server reads the
+ * actor, so a page the server refuses the token for is read again naming the
+ * operator that way.
+ */
 export const listPlatformAuditLogs = async (
   input: ListPlatformAuditLogsInput
-): Promise<ListPlatformAuditLogsResult> =>
-  settleCachedRead(
-    await listPlatformAuditLogsForSession(input, await resolveAccessToken())
+): Promise<ListPlatformAuditLogsResult> => {
+  const sid = await resolveAccessToken();
+
+  const result = settleCachedRead(
+    await listPlatformAuditLogsForSession(input, sid)
   );
+
+  if (
+    result.ok ||
+    !result.rejectedToken ||
+    !input.actorUserId ||
+    !input.actorUserPublicId
+  ) {
+    return result;
+  }
+
+  return settleCachedRead(
+    await listPlatformAuditLogsForSession({ ...input, actorUserId: "" }, sid)
+  );
+};
 
 /**
  * The filters the audit log's URLs carry, by the names its query string uses.
@@ -168,6 +205,13 @@ export const listPlatformAuditLogs = async (
  */
 export interface AuditLogsPathInput {
   action: string;
+  /** The operator by primary key, as the actor filter writes it. */
+  actorUserId: string;
+  /**
+   * The operator's `public_id`: beside {@link actorUserId}, the twin the actor
+   * filter writes for the previous release's server, which reads only this;
+   * alone, the actor a link made before the filter named.
+   */
   actorUserPublicId: string;
   createdFrom: string;
   createdTo: string;
@@ -178,6 +222,7 @@ export interface AuditLogsPathInput {
 const auditLogsQuery = (
   {
     action,
+    actorUserId,
     actorUserPublicId,
     createdFrom,
     createdTo,
@@ -189,6 +234,10 @@ const auditLogsQuery = (
 
   if (tenantPublicId) {
     search.set("tenant_id", tenantPublicId);
+  }
+
+  if (actorUserId) {
+    search.set("actor_user_id", actorUserId);
   }
 
   if (actorUserPublicId) {
@@ -233,6 +282,8 @@ export const buildAuditLogCsvPath = (filters: AuditLogsPathInput): string =>
 /** What one download covers: inclusive days and the list's own filters. */
 export interface ExportPlatformAuditLogsInput {
   action: string;
+  /** The operator by primary key, with its `public_id` beside it. */
+  actorUserId: string;
   actorUserPublicId: string;
   end: string;
   start: string;
@@ -264,6 +315,7 @@ export const exportPlatformAuditLogs = async (
     const response = await apiClient.auditLogs.exportAuditLogs(
       {
         action: input.action,
+        actorUserId: input.actorUserId,
         actorUserPublicId: input.actorUserPublicId,
         endDate: input.end,
         startDate: input.start,

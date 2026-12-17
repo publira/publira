@@ -144,7 +144,8 @@ test.describe("web-platform audit log action filter", () => {
         ]);
         await page.goto(`${WEB_PLATFORM_BASE_URL}/audit-logs`);
 
-        const trigger = page.getByRole("main").getByRole("combobox");
+        // The action filter is the last select of the form, after the actor's.
+        const trigger = page.getByRole("main").getByRole("combobox").last();
         await openActions(trigger, page.getByRole("option").first());
         const count = await page.getByRole("option").count();
         await page.keyboard.press("Escape");
@@ -195,12 +196,27 @@ test.describe("web-platform audit log download", () => {
     page,
   }) => {
     const week = PLATFORM_AUDIT_LOG_EXPORT_WEEK;
+    const operator = PLATFORM_AUDIT_LOG_EXPORT_OPERATOR;
     await signInAsPlatformOperator(
       page,
       PLATFORM_AUDIT_LOG_EXPORT_AUDITOR,
-      `/audit-logs?${new URLSearchParams({
-        actor_user_public_id: PLATFORM_AUDIT_LOG_EXPORT_OPERATOR.publicId,
-      })}`
+      "/audit-logs"
+    );
+
+    // The actor is chosen from the operators, and the address names them by
+    // key with their public ID beside it.
+    await page.getByRole("main").getByRole("combobox").first().click();
+    await page
+      .getByRole("option", {
+        exact: true,
+        name: `${operator.name} (${operator.email})`,
+      })
+      .click();
+    await page.getByRole("button", { exact: true, name: "Filter" }).click();
+    await page.waitForURL(
+      (url) =>
+        url.searchParams.get("actor_user_id") === operator.id &&
+        url.searchParams.get("actor_user_public_id") === operator.publicId
     );
     await expect(auditRows(page)).toHaveCount(week.actions.length + 2);
 

@@ -15,6 +15,8 @@ export const PLATFORM_AUDIT_LOG_EXPORT_AUDITOR = {
 
 /** The Operator whose entries the downloaded week holds. */
 export const PLATFORM_AUDIT_LOG_EXPORT_OPERATOR = {
+  email: "audit-export-operator@example.com",
+  id: "018f1730-0001-7000-8000-000000000002",
   name: "Export E2E Operator",
   publicId: "AxptPFUSAAA2",
 } as const;

@@ -21,6 +21,13 @@ import { searchAuditActorsAction } from "../_lib/actor-candidates-action";
 /** How long typing pauses before the members are searched. */
 const ACTOR_SEARCH_DELAY_MS = 300;
 
+/**
+ * What the filter names an actor by: the primary key, or the `public_id` when
+ * the previous release's server, which sends no key, listed the members.
+ */
+const actorValue = (actor: AuditActorCandidate): string =>
+  actor.id || actor.publicId;
+
 interface ActorFilterComboboxProps {
   /** The newest members, offered before anything is typed. */
   candidates: AuditActorCandidate[];
@@ -35,6 +42,10 @@ interface ActorFilterComboboxProps {
  * it offers the newest members; typing searches every member of the tenant by
  * public ID, name, or email address, so a tenant with more members than one
  * read returns can still reach each of them.
+ *
+ * The chosen actor is submitted as `actor` by primary key, and as
+ * `actor_public_id` by `public_id` beside it, for the previous release's
+ * server, which reads the filter by the `public_id` alone.
  */
 export const ActorFilterCombobox = ({
   candidates,
@@ -59,7 +70,7 @@ export const ActorFilterCombobox = ({
 
     const options =
       selectedActor &&
-      !found.some((actor) => actor.publicId === selectedActor.publicId)
+      !found.some((actor) => actorValue(actor) === actorValue(selectedActor))
         ? [selectedActor, ...found]
         : found;
 
@@ -70,7 +81,7 @@ export const ActorFilterCombobox = ({
             name: actor.name,
           })
         : actor.publicId,
-      value: actor.publicId,
+      value: actorValue(actor),
     }));
   }, [candidates, searchResults, selectedActor, t]);
 
@@ -118,16 +129,19 @@ export const ActorFilterCombobox = ({
   // than adding a second one.
   const handleValueChange = useCallback(
     (nextValues: string[]) => {
-      const nextPublicId =
-        nextValues.find((value) => value !== selectedActor?.publicId) ??
-        nextValues.at(0);
+      const selectedValue = selectedActor
+        ? actorValue(selectedActor)
+        : undefined;
+
+      const nextValue =
+        nextValues.find((value) => value !== selectedValue) ?? nextValues.at(0);
 
       setSelectedActor(
         [
           ...(searchResults ?? []),
           ...candidates,
           ...(selectedActor ? [selectedActor] : []),
-        ].find((actor) => actor.publicId === nextPublicId)
+        ].find((actor) => actorValue(actor) === nextValue)
       );
       cancelSearch();
     },
@@ -143,7 +157,7 @@ export const ActorFilterCombobox = ({
         items={items}
         onSearch={handleSearch}
         onValueChange={handleValueChange}
-        value={selectedActor ? [selectedActor.publicId] : []}
+        value={selectedActor ? [actorValue(selectedActor)] : []}
       >
         <MultiCombobox.InputGroup>
           <MultiCombobox.Chips>
@@ -184,7 +198,18 @@ export const ActorFilterCombobox = ({
           <MultiCombobox.Items />
         </MultiCombobox.Popup>
       </MultiCombobox.Root>
-      <input name="actor" type="hidden" value={selectedActor?.publicId ?? ""} />
+      <input
+        name="actor"
+        type="hidden"
+        value={selectedActor ? actorValue(selectedActor) : ""}
+      />
+      {selectedActor?.id && selectedActor.publicId ? (
+        <input
+          name="actor_public_id"
+          type="hidden"
+          value={selectedActor.publicId}
+        />
+      ) : null}
       {errorMessage ? (
         <FormMessage variant="destructive">{errorMessage}</FormMessage>
       ) : null}

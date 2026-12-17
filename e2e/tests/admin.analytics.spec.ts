@@ -420,7 +420,7 @@ test.describe("admin analytics", () => {
     );
     await page.getByRole("button", { exact: true, name: "Apply" }).click();
     await expect(page).toHaveURL(
-      new RegExp(`[?&]series=${ANALYTICS_SERIES.first.publicId}`, "u")
+      new RegExp(`[?&]series=${ANALYTICS_SERIES.first.id}`, "u")
     );
     await expect
       .poll(() => sectionRowTexts(page, "Retention by sign-up week"))

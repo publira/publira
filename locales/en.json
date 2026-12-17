@@ -8483,9 +8483,10 @@
         "user_suspended": "Suspended a user",
         "user_unsuspended": "Lifted a user's suspension"
       },
-      "actor_filter_placeholder": "Filter by actor public ID",
+      "actor_option": "{$name} ({$email})",
       "actor_platform": "Platform admin",
       "actor_system": "Command line",
+      "all_actors": "All actors",
       "all_events": "All events",
       "columns": {
         "action": "Action",

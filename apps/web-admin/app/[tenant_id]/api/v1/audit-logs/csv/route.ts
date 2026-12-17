@@ -21,6 +21,7 @@ import { isTenantIdFormat } from "#lib/tenant-id-format";
 const exportQuerySchema = z.object({
   action: searchParamString().optional(),
   actor: searchParamString().optional(),
+  actor_public_id: searchParamString().optional(),
   from: searchParamDate(),
   to: searchParamDate(),
 });
@@ -53,6 +54,7 @@ export const GET = async (
   const exported = {
     action: query.data.action ?? "",
     actor: query.data.actor ?? "",
+    actorPublicId: query.data.actor_public_id ?? "",
     end: query.data.to,
     start: query.data.from,
   };

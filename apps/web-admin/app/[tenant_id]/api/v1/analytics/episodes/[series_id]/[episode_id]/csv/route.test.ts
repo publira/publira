@@ -42,6 +42,7 @@ vi.mock("next/navigation", () => ({
 const { GET } = await import("./route");
 
 const TENANT_ID = "11111111-1111-4111-8111-111111111111";
+const EPISODE_ID = "018f0e6d-2000-7000-8000-000000000001";
 
 const exportTooLarge = () =>
   new ConnectError(
@@ -89,11 +90,14 @@ describe("GET /api/v1/analytics/episodes/[series_id]/[episode_id]/csv", () => {
   });
 
   it("saves the episode's drop-off under the tenant, the episode, and the period", async () => {
-    const response = await download();
+    const response = await download(
+      `?from=2025-03-03&to=2025-03-09&episode_id=${EPISODE_ID}`
+    );
 
     expect(mockApi.engagement.exportStats).toHaveBeenCalledWith(
       {
         endDate: "2025-03-09",
+        episodeId: EPISODE_ID,
         episodePublicId: "EP001",
         kind: StatsExportKind.EPISODE_DROP_OFF,
         startDate: "2025-03-03",
@@ -103,6 +107,15 @@ describe("GET /api/v1/analytics/episodes/[series_id]/[episode_id]/csv", () => {
     );
     expect(response.headers.get("content-disposition")).toBe(
       'attachment; filename="drop-off-AnlyTNNTAAA1-EP001-2025-03-03--2025-03-09.csv"'
+    );
+  });
+
+  it("names the episode by its public ID alone for a link without its key", async () => {
+    await download();
+
+    expect(mockApi.engagement.exportStats).toHaveBeenCalledWith(
+      expect.objectContaining({ episodeId: "", episodePublicId: "EP001" }),
+      SESSION
     );
   });
 

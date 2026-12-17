@@ -338,27 +338,23 @@ const UserDetailContent = async ({
                 </ConsoleSection.Description>
               </ConsoleSection.Heading>
             </ConsoleSection.Header>
-            {user.tenantIds.length === 0 ? (
+            {user.tenantPublicId ? (
+              <ul className="grid gap-2">
+                <li>
+                  <Link
+                    className="text-sm text-primary underline-offset-4 hover:underline"
+                    href={`/tenants/${user.tenantPublicId}`}
+                  >
+                    {user.tenantName || user.tenantPublicId}
+                  </Link>
+                </li>
+              </ul>
+            ) : (
               <p className="text-sm text-muted-foreground">
                 <Suspense fallback={<SkeletonLine className="h-4 w-56" />}>
                   <Message message="platform.users.affiliated_empty" />
                 </Suspense>
               </p>
-            ) : (
-              <ul className="grid gap-2">
-                {user.tenantIds.map((tenantId) => (
-                  <li key={tenantId}>
-                    <Link
-                      className="text-sm text-primary underline-offset-4 hover:underline"
-                      href={`/tenants/${tenantId}`}
-                    >
-                      {tenantId === user.primaryTenantPublicId
-                        ? user.primaryTenantName || tenantId
-                        : tenantId}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
             )}
           </ConsoleSection.Root>
         </div>

@@ -462,6 +462,9 @@ describe("getAudienceStats", () => {
   });
 });
 
+const EPISODE_ID = "018f0e6d-2000-7000-8000-000000000001";
+const SERIES_ID = "018f0e6d-3000-7000-8000-000000000001";
+
 describe("getEpisodeDropOff", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -484,6 +487,7 @@ describe("getEpisodeDropOff", () => {
 
     const result = await getEpisodeDropOff("TENANT001", "en", {
       end: "2026-10-24",
+      episodeId: EPISODE_ID,
       episodePublicId: "EP001",
       start: "2026-09-27",
     });
@@ -500,6 +504,7 @@ describe("getEpisodeDropOff", () => {
     expect(mockGetEpisodeDropOffApi).toHaveBeenCalledWith(
       {
         endDate: "2026-10-24",
+        episodeId: EPISODE_ID,
         episodePublicId: "EP001",
         startDate: "2026-09-27",
         tenant: { tenantId: "TENANT001" },
@@ -517,6 +522,7 @@ describe("getEpisodeDropOff", () => {
 
     const result = await getEpisodeDropOff("TENANT001", "en", {
       end: "2026-10-24",
+      episodeId: "",
       episodePublicId: "EP404",
       start: "2026-09-27",
     });
@@ -546,6 +552,7 @@ describe("getRetentionCohorts", () => {
 
     const result = await getRetentionCohorts("TENANT001", "en", {
       end: "2026-10-24",
+      seriesId: SERIES_ID,
       seriesPublicId: "SER001",
       start: "2026-09-27",
     });
@@ -565,6 +572,7 @@ describe("getRetentionCohorts", () => {
     expect(mockGetRetentionCohortsApi).toHaveBeenCalledWith(
       {
         endDate: "2026-10-24",
+        seriesId: SERIES_ID,
         seriesPublicId: "SER001",
         startDate: "2026-09-27",
         tenant: { tenantId: "TENANT001" },
@@ -580,6 +588,7 @@ describe("getRetentionCohorts", () => {
 
     const result = await getRetentionCohorts("TENANT001", "en", {
       end: "2026-10-24",
+      seriesId: "",
       seriesPublicId: "",
       start: "2026-09-27",
     });
@@ -670,6 +679,7 @@ describe("getSignUpFunnel", () => {
 const week = { end: "2025-03-09", start: "2025-03-03" };
 
 const dropOff = {
+  episodeId: EPISODE_ID,
   episodePublicId: "EP001",
   kind: "drop_off",
   seriesPublicId: "SER001",
@@ -719,6 +729,7 @@ describe("exportStats", () => {
     expect(mockExportStatsApi).toHaveBeenCalledWith(
       {
         endDate: "2025-03-09",
+        episodeId: EPISODE_ID,
         episodePublicId: "EP001",
         kind: StatsExportKind.EPISODE_DROP_OFF,
         startDate: "2025-03-03",
@@ -790,6 +801,9 @@ describe("statsCsvPath", () => {
       "/api/v1/analytics/audience/csv?from=2025-03-03&to=2025-03-09"
     );
     expect(statsCsvPath(dropOff, week)).toBe(
+      `/api/v1/analytics/episodes/SER001/EP001/csv?from=2025-03-03&to=2025-03-09&episode_id=${EPISODE_ID}`
+    );
+    expect(statsCsvPath({ ...dropOff, episodeId: "" }, week)).toBe(
       "/api/v1/analytics/episodes/SER001/EP001/csv?from=2025-03-03&to=2025-03-09"
     );
   });

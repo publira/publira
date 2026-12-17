@@ -457,12 +457,12 @@ const UsersTableSection = async ({
                   {user.name || t("platform.common.unset")}
                 </Table.Cell>
                 <Table.Cell>
-                  {user.primaryTenantPublicId ? (
+                  {user.tenantPublicId ? (
                     <Link
                       className="underline-offset-4 hover:underline"
-                      href={`/tenants/${user.primaryTenantPublicId}`}
+                      href={`/tenants/${user.tenantPublicId}`}
                     >
-                      {user.primaryTenantName || user.primaryTenantPublicId}
+                      {user.tenantName || user.tenantPublicId}
                     </Link>
                   ) : (
                     t("platform.users.no_tenant")

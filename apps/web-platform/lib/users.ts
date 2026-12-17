@@ -28,11 +28,11 @@ export interface PlatformEndUserSummary {
   email: string;
   id: string;
   name: string;
-  primaryTenantName?: string;
-  primaryTenantPublicId?: string;
   publicId: string;
   status: string;
-  tenantIds: string[];
+  /** The user's tenant, by the public ID its page address carries. */
+  tenantPublicId?: string;
+  tenantName?: string;
   /**
    * Whether the account holds a role on its tenant. Only the tenant manages
    * such an account, so the platform API refuses to suspend, unsuspend, or
@@ -100,24 +100,25 @@ type RawEndUser = Pick<
   | "tenantIds"
   | "tenantMember"
   | "tenantName"
+  | "tenantPublicId"
 >;
 
 const mapEndUser = (user: RawEndUser): PlatformEndUserSummary => {
-  const tenantIds = user.tenantIds ?? [];
+  // The previous release's server names the tenant in `tenant_ids` alone.
+  const tenantPublicId = user.tenantPublicId || user.tenantIds?.[0] || "";
   const tenantName = user.tenantName?.trim() ?? "";
   const { tenantMember } = user;
 
   return {
+    tenantMember,
     createdAt: user.createdAt,
     email: user.email,
     id: user.id,
     name: user.name,
-    primaryTenantName: tenantName || undefined,
-    primaryTenantPublicId: tenantIds[0],
     publicId: user.publicId,
     status: user.status,
-    tenantIds,
-    tenantMember,
+    tenantName: tenantName || undefined,
+    tenantPublicId: tenantPublicId || undefined,
   };
 };
 

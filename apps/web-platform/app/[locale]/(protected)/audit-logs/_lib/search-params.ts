@@ -9,6 +9,7 @@ import { z } from "zod";
 
 interface ParseAuditLogFiltersInput {
   action?: SearchParamValue;
+  actor_user_id?: SearchParamValue;
   actor_user_public_id?: SearchParamValue;
   created_from?: SearchParamValue;
   created_to?: SearchParamValue;
@@ -18,6 +19,12 @@ interface ParseAuditLogFiltersInput {
 
 export interface AuditLogFilters {
   action: string;
+  /** The operator by the primary key the actor filter writes. */
+  actorUserId: string;
+  /**
+   * The operator's `public_id`: the twin the actor filter writes beside the
+   * key, or, alone, the actor a link made before the filter names.
+   */
   actorUserPublicId: string;
   /**
    * The first and last day of the period, inclusive, as calendar days of the
@@ -58,6 +65,9 @@ const createAuditLogFiltersSchema = (
 ) =>
   z.object({
     action: searchParamEnum(allowedActionValues, { fallback: "" }),
+    actor_user_id: searchParamString({ fallback: "" }).pipe(
+      z.union([z.guid(), z.literal("")]).catch("")
+    ),
     actor_user_public_id: searchParamString({ fallback: "" }),
     created_from: searchParamDate({ fallback: "" }),
     created_to: searchParamDate({ fallback: "" }),
@@ -73,6 +83,7 @@ export const parseAuditLogFilters = (
 
   return {
     action: parsed.action,
+    actorUserId: parsed.actor_user_id,
     actorUserPublicId: parsed.actor_user_public_id,
     createdFrom: parsed.created_from,
     createdTo: parsed.created_to,

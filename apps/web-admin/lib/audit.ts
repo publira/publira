@@ -15,6 +15,8 @@ import { endOfDayIsoString, startOfDayIsoString } from "@publira/utils";
 
 import { isUnauthenticatedError } from "./admin-auth-shared";
 import { apiClient, withSessionHeaders } from "./api";
+import type { ListFilterIdentifiers } from "./list-filter-target";
+import { listFilterIdentifiers } from "./list-filter-target";
 import { getMessagesFor } from "./messages";
 import { buildQueryString } from "./query-string";
 import { getAccessToken } from "./session";
@@ -26,6 +28,8 @@ export interface AuditLogItem {
   actorApiKeyPrefix: string;
   actorName: string;
   actorRole: string;
+  /** The member's primary key, which the actor filter names them by. */
+  actorUserId: string;
   actorUserPublicId: string;
   clientIp: string;
   createdAt: string;
@@ -37,6 +41,13 @@ export interface AuditLogItem {
 
 export interface AuditLogFilters {
   action?: string;
+  /** The actor by primary key. */
+  actorUserId?: string;
+  /**
+   * The same actor by `public_id`, sent beside {@link actorUserId} while the
+   * previous release's server, which reads only this, may answer: a filter it
+   * ignores answers every member's entries.
+   */
   actorUserPublicId?: string;
   createdFrom?: string;
   createdTo?: string;
@@ -45,6 +56,11 @@ export interface AuditLogFilters {
 }
 
 export interface AuditActorCandidate {
+  /**
+   * The member's primary key. Empty when the previous release's server, which
+   * does not send it, answered.
+   */
+  id: string;
   name: string;
   publicId: string;
   role: string;
@@ -76,6 +92,8 @@ export type ListAuditLogsResult =
       message: string;
       nextToken: string;
       previousToken: string;
+      /** The API refused the page token the request carried. */
+      rejectedToken?: boolean;
       /** The API rejected the session — the page raises the login redirect. */
       requiresSignIn: boolean;
     };
@@ -118,6 +136,7 @@ type RawAuditLog = Pick<
   | "actorApiKeyPrefix"
   | "actorName"
   | "actorRole"
+  | "actorUserId"
   | "actorUserPublicId"
   | "clientIp"
   | "createdAt"
@@ -132,6 +151,7 @@ const mapAuditLog = (item: RawAuditLog): AuditLogItem => ({
   actorApiKeyPrefix: item.actorApiKeyPrefix,
   actorName: item.actorName,
   actorRole: item.actorRole,
+  actorUserId: item.actorUserId,
   actorUserPublicId: item.actorUserPublicId,
   clientIp: item.clientIp,
   createdAt: item.createdAt,
@@ -147,12 +167,13 @@ const mapAuditLog = (item: RawAuditLog): AuditLogItem => ({
 /** The generated `AdminTenantUser` fields {@link mapAuditActorCandidate} reads. */
 type RawAuditActorCandidate = Pick<
   AdminTenantUser,
-  "name" | "publicId" | "role"
+  "id" | "name" | "publicId" | "role"
 >;
 
 const mapAuditActorCandidate = (
   item: RawAuditActorCandidate
 ): AuditActorCandidate => ({
+  id: item.id,
   name: item.name,
   publicId: item.publicId,
   role: item.role,
@@ -233,20 +254,26 @@ export type FindAuditActorResult =
     };
 
 /**
- * The member whose public ID is `publicId`, or `undefined` when nobody of the
- * tenant's current members holds it — a former member, or a deleted account,
- * whose entries the log still keeps.
+ * The member the actor filter names, or `undefined` when nobody of the
+ * tenant's current members is that one — a former member, or a deleted
+ * account, whose entries the log still keeps.
  *
- * The search also matches names and email addresses that merely contain the
- * ID, so the one member it names is picked out by an exact match.
+ * The members are searched by `public_id`, the only identifier the search
+ * matches, and the one the filter names is picked out by its key, or by an
+ * exact `public_id` when the filter names it by that alone: the search also
+ * matches names and email addresses that merely contain the ID.
  */
 export const findAuditActor = async (
   tenantId: string,
   locale: Locale,
-  publicId: string
+  actor: ListFilterIdentifiers
 ): Promise<FindAuditActorResult> => {
+  if (!actor.publicId) {
+    return { actor: undefined, ok: true };
+  }
+
   const result = await listAuditActorCandidates(tenantId, locale, {
-    query: publicId,
+    query: actor.publicId,
   });
 
   if (!result.ok) {
@@ -259,7 +286,11 @@ export const findAuditActor = async (
   }
 
   return {
-    actor: result.actors.find((actor) => actor.publicId === publicId),
+    actor: result.actors.find((candidate) =>
+      actor.id
+        ? candidate.id === actor.id
+        : candidate.publicId === actor.publicId
+    ),
     ok: true,
   };
 };
@@ -290,6 +321,7 @@ export const listAuditLogs = async (
     const response = await apiClient.audit.listAuditLogs(
       {
         action: filters.action?.trim() ?? "",
+        actorUserId: filters.actorUserId?.trim() ?? "",
         actorUserPublicId: filters.actorUserPublicId?.trim() ?? "",
         createdFrom: normalizeDateStart(filters.createdFrom, timeZone),
         createdTo: normalizeDateEnd(filters.createdTo, timeZone),
@@ -315,6 +347,9 @@ export const listAuditLogs = async (
       nextToken: "",
       ok: false,
       previousToken: "",
+      rejectedToken:
+        Boolean(filters.token?.trim()) &&
+        isRpcError(error, Code.InvalidArgument),
       requiresSignIn: isUnauthenticatedError(error),
     };
   }
@@ -323,11 +358,13 @@ export const listAuditLogs = async (
 /**
  * What one download of the audit log covers: inclusive calendar days of the
  * tenant, narrowed by the list's own filters, an empty one leaving the file
- * unnarrowed.
+ * unnarrowed. `actor` and `actorPublicId` are the list's `actor` and
+ * `actor_public_id` as its address carries them.
  */
 export interface AuditLogExport {
   action: string;
   actor: string;
+  actorPublicId: string;
   end: string;
   start: string;
 }
@@ -341,6 +378,7 @@ const auditLogExportQuery = (request: AuditLogExport): string =>
   buildQueryString({
     action: request.action,
     actor: request.actor,
+    actor_public_id: request.actorPublicId,
     from: request.start,
     to: request.end,
   });
@@ -372,11 +410,18 @@ export const exportAuditLogs = async (
     return { ok: false, reason: "signedOut" };
   }
 
+  const actor = listFilterIdentifiers(
+    request.actor,
+    undefined,
+    request.actorPublicId
+  );
+
   try {
     const response = await apiClient.audit.exportAuditLogs(
       {
         action: request.action,
-        actorUserPublicId: request.actor,
+        actorUserId: actor.id,
+        actorUserPublicId: actor.publicId,
         endDate: request.end,
         startDate: request.start,
         tenant: { tenantId },

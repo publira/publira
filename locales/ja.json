@@ -8483,9 +8483,10 @@
         "user_suspended": "ユーザーを停止",
         "user_unsuspended": "ユーザーの停止を解除"
       },
-      "actor_filter_placeholder": "操作者公開IDで絞り込み",
+      "actor_option": "{$name} ({$email})",
       "actor_platform": "プラットフォーム管理者",
       "actor_system": "コマンドライン",
+      "all_actors": "すべての実行者",
       "all_events": "すべてのイベント",
       "columns": {
         "action": "操作",

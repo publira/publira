@@ -45,6 +45,7 @@ const renderTarget = async (
         action: "tenant_admin_invited",
         actorName: "",
         actorRole: "",
+        actorUserId: "",
         actorUserPublicId: "",
         createdAt: "",
         outcome: "success",

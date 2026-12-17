@@ -8483,9 +8483,10 @@
         "user_suspended": "사용자 정지",
         "user_unsuspended": "사용자 정지 해제"
       },
-      "actor_filter_placeholder": "실행자 공개 ID로 필터",
+      "actor_option": "{$name} ({$email})",
       "actor_platform": "플랫폼 관리자",
       "actor_system": "명령줄",
+      "all_actors": "모든 실행자",
       "all_events": "모든 이벤트",
       "columns": {
         "action": "작업",
