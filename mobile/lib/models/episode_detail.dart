@@ -180,6 +180,7 @@ class EpisodeDetail {
     this.previewImages = const [],
     this.previewPages = const [],
     this.entitlementSource = EpisodeEntitlementSource.unspecified,
+    this.entitlementEndsAt,
     this.previousEpisode,
     this.nextEpisode,
     this.nextFreeEpisode,
@@ -237,6 +238,14 @@ class EpisodeDetail {
   /// Why the reader may open the body, set only while [access] is
   /// [EpisodeAccess.entitled].
   final EpisodeEntitlementSource entitlementSource;
+
+  /// When the reader stops being entitled to the body: the end of a rental,
+  /// of a purchase's reading period, of a ticket, or of the period a
+  /// subscription set to cancel was paid for. Set only while [access] is
+  /// [EpisodeAccess.entitled], and `null` while any grant the reader holds has
+  /// no end, from a server that does not say, and on a copy read off the
+  /// device, whose end is saved beside it rather than in it.
+  final DateTime? entitlementEndsAt;
 
   /// The published episodes either side of this one in the same series, or
   /// `null` at the ends of it. A draft or scheduled episode is never one of

@@ -35,9 +35,10 @@ class OfflineCatalogRepository implements CatalogRepository {
 
   final CatalogRepository _origin;
 
-  /// Where the reader's wait-for-free tickets are read, which is the one place
-  /// the API says when a ticket closes the body it opened again. `null` in a
-  /// build without the rule, where a ticketed body keeps the grace window.
+  /// Where the reader's wait-for-free tickets are read, which is where a
+  /// server that does not say when an entitlement ends still says when a
+  /// ticket closes the body it opened again. `null` in a build without the
+  /// rule, where such a ticketed body keeps the grace window.
   final WaitFreeRepository? _waitFree;
 
   /// What the device holds. Public so the screens can ask it which episodes
@@ -704,11 +705,13 @@ class OfflineCatalogRepository implements CatalogRepository {
   /// [_GrantEnd.lapsed] when it ended while that was being asked, and `null`
   /// when nothing names an end.
   ///
-  /// A priced episode free to everyone is free until its window closes, which
-  /// the read itself says. A body a ticket opened says nothing of the ticket,
-  /// so the reader's wait-for-free tickets on the series are asked. A ticket
-  /// they do not list is either one staff granted, whose end the app is never
-  /// told, or a wait-free ticket that closed between the two reads; the
+  /// A priced episode free to everyone is free until its window closes, and an
+  /// entitled body until the last of the reader's grants on it ends, both of
+  /// which the read itself says. A server that does not say when a grant ends
+  /// leaves a rental to the grace window, and for a body a ticket opened the
+  /// reader's wait-for-free tickets on the series are asked. A ticket they do
+  /// not list is either one staff granted, whose end such a server never
+  /// tells, or a wait-free ticket that closed between the two reads; the
   /// episode is read again to tell them apart, since only the first still
   /// opens it after the tickets were listed. A staff ticket is bounded by the
   /// grace window alone, as a purchase is, and so is a ticket whose end could
@@ -718,6 +721,8 @@ class OfflineCatalogRepository implements CatalogRepository {
       case EpisodeAccess.free:
         final freeUntil = detail.episode.freeUntil;
         return freeUntil == null ? null : _GrantEnd(freeUntil);
+      case EpisodeAccess.entitled when detail.entitlementEndsAt != null:
+        return _GrantEnd(detail.entitlementEndsAt);
       case EpisodeAccess.entitled
           when detail.entitlementSource ==
               EpisodeEntitlementSource.accessTicket:
