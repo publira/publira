@@ -34,6 +34,9 @@ func (s *apiServer) SaveReadingPosition(
 	if err != nil {
 		return nil, err
 	}
+	if err := s.chargePlatformReaderAction(ctx, actionRecordReadingProgress, tenant.ID, user.ID); err != nil {
+		return nil, err
+	}
 	episodeID, err := requestRecordID("episode_id", req.EpisodeId)
 	if err != nil {
 		return nil, err

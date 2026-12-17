@@ -10,7 +10,7 @@ import (
 )
 
 const GetPlatformPolicyConfig = `-- name: GetPlatformPolicyConfig :one
-SELECT singleton, mfa_required_for_tenant_admin, password_verify_limit_per_minute, password_verify_limit_per_day, mail_request_limit_per_address_per_hour, mail_request_limit_per_address_per_day, mail_request_limit_per_source_per_hour, mail_request_limit_per_source_per_day, comment_post_limit_per_minute, comment_post_limit_per_day, comment_report_limit_per_minute, comment_report_limit_per_day, comment_duplicate_window_minutes, episode_rating_limit_per_minute, episode_rating_limit_per_day, contact_message_limit_per_account_per_hour, contact_message_limit_per_account_per_day, contact_message_limit_per_client_per_hour, contact_message_limit_per_client_per_day, viewer_preferences_limit_per_minute, viewer_preferences_limit_per_day, revision, created_at, updated_at, store_purchase_confirm_limit_per_minute, store_purchase_confirm_limit_per_day, disposable_email_domains_url, wait_free_ticket_use_limit_per_minute, wait_free_ticket_use_limit_per_day, login_account_limit_per_minute, login_account_limit_per_day, login_source_limit_per_hour, login_source_limit_per_day, mfa_required_for_platform_operator, legal_page_agreement_limit_per_minute, legal_page_agreement_limit_per_day, identity_link_limit_per_minute, identity_link_limit_per_day, icon_change_limit_per_minute, icon_change_limit_per_day, passkey_limit_per_minute, passkey_limit_per_day, series_remainder_checkout_limit_per_minute, series_remainder_checkout_limit_per_day, notification_settings_limit_per_minute, notification_settings_limit_per_day, subscription_checkout_limit_per_minute, subscription_checkout_limit_per_day, tenant_coins_allowed, coin_payment_limit_per_minute, coin_payment_limit_per_day, purchase_checkout_limit_per_minute, purchase_checkout_limit_per_day, anonymous_read_public_api_limit_per_10_seconds, anonymous_read_search_limit_per_10_seconds, anonymous_read_images_limit_per_10_seconds, data_export_limit_per_hour, data_export_limit_per_day, promotion_code_attempt_limit_per_minute, promotion_code_attempt_limit_per_day, api_key_request_limit_per_minute, api_key_request_limit_per_day, content_view_limit_per_client_per_minute, content_view_limit_per_client_per_day, push_device_limit_per_minute, push_device_limit_per_day, payment_webhook_limit_per_client_per_minute, payment_webhook_limit_per_client_per_day, inbound_email_reply_limit_per_message_per_hour, inbound_email_reply_limit_per_message_per_day, inbound_email_reply_limit_per_tenant_per_hour, inbound_email_reply_limit_per_tenant_per_day
+SELECT singleton, mfa_required_for_tenant_admin, password_verify_limit_per_minute, password_verify_limit_per_day, mail_request_limit_per_address_per_hour, mail_request_limit_per_address_per_day, mail_request_limit_per_source_per_hour, mail_request_limit_per_source_per_day, comment_post_limit_per_minute, comment_post_limit_per_day, comment_report_limit_per_minute, comment_report_limit_per_day, comment_duplicate_window_minutes, episode_rating_limit_per_minute, episode_rating_limit_per_day, contact_message_limit_per_account_per_hour, contact_message_limit_per_account_per_day, contact_message_limit_per_client_per_hour, contact_message_limit_per_client_per_day, viewer_preferences_limit_per_minute, viewer_preferences_limit_per_day, revision, created_at, updated_at, store_purchase_confirm_limit_per_minute, store_purchase_confirm_limit_per_day, disposable_email_domains_url, wait_free_ticket_use_limit_per_minute, wait_free_ticket_use_limit_per_day, login_account_limit_per_minute, login_account_limit_per_day, login_source_limit_per_hour, login_source_limit_per_day, mfa_required_for_platform_operator, legal_page_agreement_limit_per_minute, legal_page_agreement_limit_per_day, identity_link_limit_per_minute, identity_link_limit_per_day, icon_change_limit_per_minute, icon_change_limit_per_day, passkey_limit_per_minute, passkey_limit_per_day, series_remainder_checkout_limit_per_minute, series_remainder_checkout_limit_per_day, notification_settings_limit_per_minute, notification_settings_limit_per_day, subscription_checkout_limit_per_minute, subscription_checkout_limit_per_day, tenant_coins_allowed, coin_payment_limit_per_minute, coin_payment_limit_per_day, purchase_checkout_limit_per_minute, purchase_checkout_limit_per_day, anonymous_read_public_api_limit_per_10_seconds, anonymous_read_search_limit_per_10_seconds, anonymous_read_images_limit_per_10_seconds, data_export_limit_per_hour, data_export_limit_per_day, promotion_code_attempt_limit_per_minute, promotion_code_attempt_limit_per_day, api_key_request_limit_per_minute, api_key_request_limit_per_day, content_view_limit_per_client_per_minute, content_view_limit_per_client_per_day, push_device_limit_per_minute, push_device_limit_per_day, payment_webhook_limit_per_client_per_minute, payment_webhook_limit_per_client_per_day, inbound_email_reply_limit_per_message_per_hour, inbound_email_reply_limit_per_message_per_day, inbound_email_reply_limit_per_tenant_per_hour, inbound_email_reply_limit_per_tenant_per_day, follow_limit_per_minute, follow_limit_per_day, profile_update_limit_per_minute, profile_update_limit_per_day, mark_as_read_limit_per_minute, mark_as_read_limit_per_day, reading_progress_limit_per_minute, reading_progress_limit_per_day, comment_withdrawal_limit_per_minute, comment_withdrawal_limit_per_day
 FROM platform_policy_config
 WHERE singleton = TRUE
 `
@@ -93,6 +93,16 @@ func (q *Queries) GetPlatformPolicyConfig(ctx context.Context) (PlatformPolicyCo
 		&i.InboundEmailReplyLimitPerMessagePerDay,
 		&i.InboundEmailReplyLimitPerTenantPerHour,
 		&i.InboundEmailReplyLimitPerTenantPerDay,
+		&i.FollowLimitPerMinute,
+		&i.FollowLimitPerDay,
+		&i.ProfileUpdateLimitPerMinute,
+		&i.ProfileUpdateLimitPerDay,
+		&i.MarkAsReadLimitPerMinute,
+		&i.MarkAsReadLimitPerDay,
+		&i.ReadingProgressLimitPerMinute,
+		&i.ReadingProgressLimitPerDay,
+		&i.CommentWithdrawalLimitPerMinute,
+		&i.CommentWithdrawalLimitPerDay,
 	)
 	return i, err
 }
@@ -150,6 +160,16 @@ INSERT INTO platform_policy_config (
         content_view_limit_per_client_per_day,
         push_device_limit_per_minute,
         push_device_limit_per_day,
+        follow_limit_per_minute,
+        follow_limit_per_day,
+        profile_update_limit_per_minute,
+        profile_update_limit_per_day,
+        mark_as_read_limit_per_minute,
+        mark_as_read_limit_per_day,
+        reading_progress_limit_per_minute,
+        reading_progress_limit_per_day,
+        comment_withdrawal_limit_per_minute,
+        comment_withdrawal_limit_per_day,
         payment_webhook_limit_per_client_per_minute,
         payment_webhook_limit_per_client_per_day,
         inbound_email_reply_limit_per_message_per_hour,
@@ -240,9 +260,19 @@ VALUES (
         $66,
         $67,
         $68,
+        $69,
+        $70,
+        $71,
+        $72,
+        $73,
+        $74,
+        $75,
+        $76,
+        $77,
+        $78,
         NOW()
     )
-RETURNING singleton, mfa_required_for_tenant_admin, password_verify_limit_per_minute, password_verify_limit_per_day, mail_request_limit_per_address_per_hour, mail_request_limit_per_address_per_day, mail_request_limit_per_source_per_hour, mail_request_limit_per_source_per_day, comment_post_limit_per_minute, comment_post_limit_per_day, comment_report_limit_per_minute, comment_report_limit_per_day, comment_duplicate_window_minutes, episode_rating_limit_per_minute, episode_rating_limit_per_day, contact_message_limit_per_account_per_hour, contact_message_limit_per_account_per_day, contact_message_limit_per_client_per_hour, contact_message_limit_per_client_per_day, viewer_preferences_limit_per_minute, viewer_preferences_limit_per_day, revision, created_at, updated_at, store_purchase_confirm_limit_per_minute, store_purchase_confirm_limit_per_day, disposable_email_domains_url, wait_free_ticket_use_limit_per_minute, wait_free_ticket_use_limit_per_day, login_account_limit_per_minute, login_account_limit_per_day, login_source_limit_per_hour, login_source_limit_per_day, mfa_required_for_platform_operator, legal_page_agreement_limit_per_minute, legal_page_agreement_limit_per_day, identity_link_limit_per_minute, identity_link_limit_per_day, icon_change_limit_per_minute, icon_change_limit_per_day, passkey_limit_per_minute, passkey_limit_per_day, series_remainder_checkout_limit_per_minute, series_remainder_checkout_limit_per_day, notification_settings_limit_per_minute, notification_settings_limit_per_day, subscription_checkout_limit_per_minute, subscription_checkout_limit_per_day, tenant_coins_allowed, coin_payment_limit_per_minute, coin_payment_limit_per_day, purchase_checkout_limit_per_minute, purchase_checkout_limit_per_day, anonymous_read_public_api_limit_per_10_seconds, anonymous_read_search_limit_per_10_seconds, anonymous_read_images_limit_per_10_seconds, data_export_limit_per_hour, data_export_limit_per_day, promotion_code_attempt_limit_per_minute, promotion_code_attempt_limit_per_day, api_key_request_limit_per_minute, api_key_request_limit_per_day, content_view_limit_per_client_per_minute, content_view_limit_per_client_per_day, push_device_limit_per_minute, push_device_limit_per_day, payment_webhook_limit_per_client_per_minute, payment_webhook_limit_per_client_per_day, inbound_email_reply_limit_per_message_per_hour, inbound_email_reply_limit_per_message_per_day, inbound_email_reply_limit_per_tenant_per_hour, inbound_email_reply_limit_per_tenant_per_day
+RETURNING singleton, mfa_required_for_tenant_admin, password_verify_limit_per_minute, password_verify_limit_per_day, mail_request_limit_per_address_per_hour, mail_request_limit_per_address_per_day, mail_request_limit_per_source_per_hour, mail_request_limit_per_source_per_day, comment_post_limit_per_minute, comment_post_limit_per_day, comment_report_limit_per_minute, comment_report_limit_per_day, comment_duplicate_window_minutes, episode_rating_limit_per_minute, episode_rating_limit_per_day, contact_message_limit_per_account_per_hour, contact_message_limit_per_account_per_day, contact_message_limit_per_client_per_hour, contact_message_limit_per_client_per_day, viewer_preferences_limit_per_minute, viewer_preferences_limit_per_day, revision, created_at, updated_at, store_purchase_confirm_limit_per_minute, store_purchase_confirm_limit_per_day, disposable_email_domains_url, wait_free_ticket_use_limit_per_minute, wait_free_ticket_use_limit_per_day, login_account_limit_per_minute, login_account_limit_per_day, login_source_limit_per_hour, login_source_limit_per_day, mfa_required_for_platform_operator, legal_page_agreement_limit_per_minute, legal_page_agreement_limit_per_day, identity_link_limit_per_minute, identity_link_limit_per_day, icon_change_limit_per_minute, icon_change_limit_per_day, passkey_limit_per_minute, passkey_limit_per_day, series_remainder_checkout_limit_per_minute, series_remainder_checkout_limit_per_day, notification_settings_limit_per_minute, notification_settings_limit_per_day, subscription_checkout_limit_per_minute, subscription_checkout_limit_per_day, tenant_coins_allowed, coin_payment_limit_per_minute, coin_payment_limit_per_day, purchase_checkout_limit_per_minute, purchase_checkout_limit_per_day, anonymous_read_public_api_limit_per_10_seconds, anonymous_read_search_limit_per_10_seconds, anonymous_read_images_limit_per_10_seconds, data_export_limit_per_hour, data_export_limit_per_day, promotion_code_attempt_limit_per_minute, promotion_code_attempt_limit_per_day, api_key_request_limit_per_minute, api_key_request_limit_per_day, content_view_limit_per_client_per_minute, content_view_limit_per_client_per_day, push_device_limit_per_minute, push_device_limit_per_day, payment_webhook_limit_per_client_per_minute, payment_webhook_limit_per_client_per_day, inbound_email_reply_limit_per_message_per_hour, inbound_email_reply_limit_per_message_per_day, inbound_email_reply_limit_per_tenant_per_hour, inbound_email_reply_limit_per_tenant_per_day, follow_limit_per_minute, follow_limit_per_day, profile_update_limit_per_minute, profile_update_limit_per_day, mark_as_read_limit_per_minute, mark_as_read_limit_per_day, reading_progress_limit_per_minute, reading_progress_limit_per_day, comment_withdrawal_limit_per_minute, comment_withdrawal_limit_per_day
 `
 
 type InsertPlatformPolicyConfigParams struct {
@@ -296,6 +326,16 @@ type InsertPlatformPolicyConfigParams struct {
 	ContentViewLimitPerClientPerDay         int32  `json:"content_view_limit_per_client_per_day"`
 	PushDeviceLimitPerMinute                int32  `json:"push_device_limit_per_minute"`
 	PushDeviceLimitPerDay                   int32  `json:"push_device_limit_per_day"`
+	FollowLimitPerMinute                    int32  `json:"follow_limit_per_minute"`
+	FollowLimitPerDay                       int32  `json:"follow_limit_per_day"`
+	ProfileUpdateLimitPerMinute             int32  `json:"profile_update_limit_per_minute"`
+	ProfileUpdateLimitPerDay                int32  `json:"profile_update_limit_per_day"`
+	MarkAsReadLimitPerMinute                int32  `json:"mark_as_read_limit_per_minute"`
+	MarkAsReadLimitPerDay                   int32  `json:"mark_as_read_limit_per_day"`
+	ReadingProgressLimitPerMinute           int32  `json:"reading_progress_limit_per_minute"`
+	ReadingProgressLimitPerDay              int32  `json:"reading_progress_limit_per_day"`
+	CommentWithdrawalLimitPerMinute         int32  `json:"comment_withdrawal_limit_per_minute"`
+	CommentWithdrawalLimitPerDay            int32  `json:"comment_withdrawal_limit_per_day"`
 	PaymentWebhookLimitPerClientPerMinute   int32  `json:"payment_webhook_limit_per_client_per_minute"`
 	PaymentWebhookLimitPerClientPerDay      int32  `json:"payment_webhook_limit_per_client_per_day"`
 	InboundEmailReplyLimitPerMessagePerHour int32  `json:"inbound_email_reply_limit_per_message_per_hour"`
@@ -371,6 +411,16 @@ func (q *Queries) InsertPlatformPolicyConfig(ctx context.Context, arg InsertPlat
 		arg.ContentViewLimitPerClientPerDay,
 		arg.PushDeviceLimitPerMinute,
 		arg.PushDeviceLimitPerDay,
+		arg.FollowLimitPerMinute,
+		arg.FollowLimitPerDay,
+		arg.ProfileUpdateLimitPerMinute,
+		arg.ProfileUpdateLimitPerDay,
+		arg.MarkAsReadLimitPerMinute,
+		arg.MarkAsReadLimitPerDay,
+		arg.ReadingProgressLimitPerMinute,
+		arg.ReadingProgressLimitPerDay,
+		arg.CommentWithdrawalLimitPerMinute,
+		arg.CommentWithdrawalLimitPerDay,
 		arg.PaymentWebhookLimitPerClientPerMinute,
 		arg.PaymentWebhookLimitPerClientPerDay,
 		arg.InboundEmailReplyLimitPerMessagePerHour,
@@ -464,12 +514,22 @@ func (q *Queries) InsertPlatformPolicyConfig(ctx context.Context, arg InsertPlat
 		&i.InboundEmailReplyLimitPerMessagePerDay,
 		&i.InboundEmailReplyLimitPerTenantPerHour,
 		&i.InboundEmailReplyLimitPerTenantPerDay,
+		&i.FollowLimitPerMinute,
+		&i.FollowLimitPerDay,
+		&i.ProfileUpdateLimitPerMinute,
+		&i.ProfileUpdateLimitPerDay,
+		&i.MarkAsReadLimitPerMinute,
+		&i.MarkAsReadLimitPerDay,
+		&i.ReadingProgressLimitPerMinute,
+		&i.ReadingProgressLimitPerDay,
+		&i.CommentWithdrawalLimitPerMinute,
+		&i.CommentWithdrawalLimitPerDay,
 	)
 	return i, err
 }
 
 const LockPlatformPolicyConfig = `-- name: LockPlatformPolicyConfig :one
-SELECT singleton, mfa_required_for_tenant_admin, password_verify_limit_per_minute, password_verify_limit_per_day, mail_request_limit_per_address_per_hour, mail_request_limit_per_address_per_day, mail_request_limit_per_source_per_hour, mail_request_limit_per_source_per_day, comment_post_limit_per_minute, comment_post_limit_per_day, comment_report_limit_per_minute, comment_report_limit_per_day, comment_duplicate_window_minutes, episode_rating_limit_per_minute, episode_rating_limit_per_day, contact_message_limit_per_account_per_hour, contact_message_limit_per_account_per_day, contact_message_limit_per_client_per_hour, contact_message_limit_per_client_per_day, viewer_preferences_limit_per_minute, viewer_preferences_limit_per_day, revision, created_at, updated_at, store_purchase_confirm_limit_per_minute, store_purchase_confirm_limit_per_day, disposable_email_domains_url, wait_free_ticket_use_limit_per_minute, wait_free_ticket_use_limit_per_day, login_account_limit_per_minute, login_account_limit_per_day, login_source_limit_per_hour, login_source_limit_per_day, mfa_required_for_platform_operator, legal_page_agreement_limit_per_minute, legal_page_agreement_limit_per_day, identity_link_limit_per_minute, identity_link_limit_per_day, icon_change_limit_per_minute, icon_change_limit_per_day, passkey_limit_per_minute, passkey_limit_per_day, series_remainder_checkout_limit_per_minute, series_remainder_checkout_limit_per_day, notification_settings_limit_per_minute, notification_settings_limit_per_day, subscription_checkout_limit_per_minute, subscription_checkout_limit_per_day, tenant_coins_allowed, coin_payment_limit_per_minute, coin_payment_limit_per_day, purchase_checkout_limit_per_minute, purchase_checkout_limit_per_day, anonymous_read_public_api_limit_per_10_seconds, anonymous_read_search_limit_per_10_seconds, anonymous_read_images_limit_per_10_seconds, data_export_limit_per_hour, data_export_limit_per_day, promotion_code_attempt_limit_per_minute, promotion_code_attempt_limit_per_day, api_key_request_limit_per_minute, api_key_request_limit_per_day, content_view_limit_per_client_per_minute, content_view_limit_per_client_per_day, push_device_limit_per_minute, push_device_limit_per_day, payment_webhook_limit_per_client_per_minute, payment_webhook_limit_per_client_per_day, inbound_email_reply_limit_per_message_per_hour, inbound_email_reply_limit_per_message_per_day, inbound_email_reply_limit_per_tenant_per_hour, inbound_email_reply_limit_per_tenant_per_day
+SELECT singleton, mfa_required_for_tenant_admin, password_verify_limit_per_minute, password_verify_limit_per_day, mail_request_limit_per_address_per_hour, mail_request_limit_per_address_per_day, mail_request_limit_per_source_per_hour, mail_request_limit_per_source_per_day, comment_post_limit_per_minute, comment_post_limit_per_day, comment_report_limit_per_minute, comment_report_limit_per_day, comment_duplicate_window_minutes, episode_rating_limit_per_minute, episode_rating_limit_per_day, contact_message_limit_per_account_per_hour, contact_message_limit_per_account_per_day, contact_message_limit_per_client_per_hour, contact_message_limit_per_client_per_day, viewer_preferences_limit_per_minute, viewer_preferences_limit_per_day, revision, created_at, updated_at, store_purchase_confirm_limit_per_minute, store_purchase_confirm_limit_per_day, disposable_email_domains_url, wait_free_ticket_use_limit_per_minute, wait_free_ticket_use_limit_per_day, login_account_limit_per_minute, login_account_limit_per_day, login_source_limit_per_hour, login_source_limit_per_day, mfa_required_for_platform_operator, legal_page_agreement_limit_per_minute, legal_page_agreement_limit_per_day, identity_link_limit_per_minute, identity_link_limit_per_day, icon_change_limit_per_minute, icon_change_limit_per_day, passkey_limit_per_minute, passkey_limit_per_day, series_remainder_checkout_limit_per_minute, series_remainder_checkout_limit_per_day, notification_settings_limit_per_minute, notification_settings_limit_per_day, subscription_checkout_limit_per_minute, subscription_checkout_limit_per_day, tenant_coins_allowed, coin_payment_limit_per_minute, coin_payment_limit_per_day, purchase_checkout_limit_per_minute, purchase_checkout_limit_per_day, anonymous_read_public_api_limit_per_10_seconds, anonymous_read_search_limit_per_10_seconds, anonymous_read_images_limit_per_10_seconds, data_export_limit_per_hour, data_export_limit_per_day, promotion_code_attempt_limit_per_minute, promotion_code_attempt_limit_per_day, api_key_request_limit_per_minute, api_key_request_limit_per_day, content_view_limit_per_client_per_minute, content_view_limit_per_client_per_day, push_device_limit_per_minute, push_device_limit_per_day, payment_webhook_limit_per_client_per_minute, payment_webhook_limit_per_client_per_day, inbound_email_reply_limit_per_message_per_hour, inbound_email_reply_limit_per_message_per_day, inbound_email_reply_limit_per_tenant_per_hour, inbound_email_reply_limit_per_tenant_per_day, follow_limit_per_minute, follow_limit_per_day, profile_update_limit_per_minute, profile_update_limit_per_day, mark_as_read_limit_per_minute, mark_as_read_limit_per_day, reading_progress_limit_per_minute, reading_progress_limit_per_day, comment_withdrawal_limit_per_minute, comment_withdrawal_limit_per_day
 FROM platform_policy_config
 WHERE singleton = TRUE
 FOR UPDATE
@@ -553,6 +613,16 @@ func (q *Queries) LockPlatformPolicyConfig(ctx context.Context) (PlatformPolicyC
 		&i.InboundEmailReplyLimitPerMessagePerDay,
 		&i.InboundEmailReplyLimitPerTenantPerHour,
 		&i.InboundEmailReplyLimitPerTenantPerDay,
+		&i.FollowLimitPerMinute,
+		&i.FollowLimitPerDay,
+		&i.ProfileUpdateLimitPerMinute,
+		&i.ProfileUpdateLimitPerDay,
+		&i.MarkAsReadLimitPerMinute,
+		&i.MarkAsReadLimitPerDay,
+		&i.ReadingProgressLimitPerMinute,
+		&i.ReadingProgressLimitPerDay,
+		&i.CommentWithdrawalLimitPerMinute,
+		&i.CommentWithdrawalLimitPerDay,
 	)
 	return i, err
 }
@@ -609,28 +679,38 @@ SET mfa_required_for_tenant_admin = $1,
     content_view_limit_per_client_per_day = $48,
     push_device_limit_per_minute = $49,
     push_device_limit_per_day = $50,
-    payment_webhook_limit_per_client_per_minute = $51,
-    payment_webhook_limit_per_client_per_day = $52,
-    inbound_email_reply_limit_per_message_per_hour = $53,
-    inbound_email_reply_limit_per_message_per_day = $54,
-    inbound_email_reply_limit_per_tenant_per_hour = $55,
-    inbound_email_reply_limit_per_tenant_per_day = $56,
-    purchase_checkout_limit_per_minute = $57,
-    purchase_checkout_limit_per_day = $58,
-    data_export_limit_per_hour = $59,
-    data_export_limit_per_day = $60,
-    anonymous_read_public_api_limit_per_10_seconds = $61,
-    anonymous_read_search_limit_per_10_seconds = $62,
-    anonymous_read_images_limit_per_10_seconds = $63,
-    login_account_limit_per_minute = $64,
-    login_account_limit_per_day = $65,
-    login_source_limit_per_hour = $66,
-    login_source_limit_per_day = $67,
-    disposable_email_domains_url = $68,
+    follow_limit_per_minute = $51,
+    follow_limit_per_day = $52,
+    profile_update_limit_per_minute = $53,
+    profile_update_limit_per_day = $54,
+    mark_as_read_limit_per_minute = $55,
+    mark_as_read_limit_per_day = $56,
+    reading_progress_limit_per_minute = $57,
+    reading_progress_limit_per_day = $58,
+    comment_withdrawal_limit_per_minute = $59,
+    comment_withdrawal_limit_per_day = $60,
+    payment_webhook_limit_per_client_per_minute = $61,
+    payment_webhook_limit_per_client_per_day = $62,
+    inbound_email_reply_limit_per_message_per_hour = $63,
+    inbound_email_reply_limit_per_message_per_day = $64,
+    inbound_email_reply_limit_per_tenant_per_hour = $65,
+    inbound_email_reply_limit_per_tenant_per_day = $66,
+    purchase_checkout_limit_per_minute = $67,
+    purchase_checkout_limit_per_day = $68,
+    data_export_limit_per_hour = $69,
+    data_export_limit_per_day = $70,
+    anonymous_read_public_api_limit_per_10_seconds = $71,
+    anonymous_read_search_limit_per_10_seconds = $72,
+    anonymous_read_images_limit_per_10_seconds = $73,
+    login_account_limit_per_minute = $74,
+    login_account_limit_per_day = $75,
+    login_source_limit_per_hour = $76,
+    login_source_limit_per_day = $77,
+    disposable_email_domains_url = $78,
     revision = revision + 1,
     updated_at = NOW()
 WHERE singleton = TRUE
-RETURNING singleton, mfa_required_for_tenant_admin, password_verify_limit_per_minute, password_verify_limit_per_day, mail_request_limit_per_address_per_hour, mail_request_limit_per_address_per_day, mail_request_limit_per_source_per_hour, mail_request_limit_per_source_per_day, comment_post_limit_per_minute, comment_post_limit_per_day, comment_report_limit_per_minute, comment_report_limit_per_day, comment_duplicate_window_minutes, episode_rating_limit_per_minute, episode_rating_limit_per_day, contact_message_limit_per_account_per_hour, contact_message_limit_per_account_per_day, contact_message_limit_per_client_per_hour, contact_message_limit_per_client_per_day, viewer_preferences_limit_per_minute, viewer_preferences_limit_per_day, revision, created_at, updated_at, store_purchase_confirm_limit_per_minute, store_purchase_confirm_limit_per_day, disposable_email_domains_url, wait_free_ticket_use_limit_per_minute, wait_free_ticket_use_limit_per_day, login_account_limit_per_minute, login_account_limit_per_day, login_source_limit_per_hour, login_source_limit_per_day, mfa_required_for_platform_operator, legal_page_agreement_limit_per_minute, legal_page_agreement_limit_per_day, identity_link_limit_per_minute, identity_link_limit_per_day, icon_change_limit_per_minute, icon_change_limit_per_day, passkey_limit_per_minute, passkey_limit_per_day, series_remainder_checkout_limit_per_minute, series_remainder_checkout_limit_per_day, notification_settings_limit_per_minute, notification_settings_limit_per_day, subscription_checkout_limit_per_minute, subscription_checkout_limit_per_day, tenant_coins_allowed, coin_payment_limit_per_minute, coin_payment_limit_per_day, purchase_checkout_limit_per_minute, purchase_checkout_limit_per_day, anonymous_read_public_api_limit_per_10_seconds, anonymous_read_search_limit_per_10_seconds, anonymous_read_images_limit_per_10_seconds, data_export_limit_per_hour, data_export_limit_per_day, promotion_code_attempt_limit_per_minute, promotion_code_attempt_limit_per_day, api_key_request_limit_per_minute, api_key_request_limit_per_day, content_view_limit_per_client_per_minute, content_view_limit_per_client_per_day, push_device_limit_per_minute, push_device_limit_per_day, payment_webhook_limit_per_client_per_minute, payment_webhook_limit_per_client_per_day, inbound_email_reply_limit_per_message_per_hour, inbound_email_reply_limit_per_message_per_day, inbound_email_reply_limit_per_tenant_per_hour, inbound_email_reply_limit_per_tenant_per_day
+RETURNING singleton, mfa_required_for_tenant_admin, password_verify_limit_per_minute, password_verify_limit_per_day, mail_request_limit_per_address_per_hour, mail_request_limit_per_address_per_day, mail_request_limit_per_source_per_hour, mail_request_limit_per_source_per_day, comment_post_limit_per_minute, comment_post_limit_per_day, comment_report_limit_per_minute, comment_report_limit_per_day, comment_duplicate_window_minutes, episode_rating_limit_per_minute, episode_rating_limit_per_day, contact_message_limit_per_account_per_hour, contact_message_limit_per_account_per_day, contact_message_limit_per_client_per_hour, contact_message_limit_per_client_per_day, viewer_preferences_limit_per_minute, viewer_preferences_limit_per_day, revision, created_at, updated_at, store_purchase_confirm_limit_per_minute, store_purchase_confirm_limit_per_day, disposable_email_domains_url, wait_free_ticket_use_limit_per_minute, wait_free_ticket_use_limit_per_day, login_account_limit_per_minute, login_account_limit_per_day, login_source_limit_per_hour, login_source_limit_per_day, mfa_required_for_platform_operator, legal_page_agreement_limit_per_minute, legal_page_agreement_limit_per_day, identity_link_limit_per_minute, identity_link_limit_per_day, icon_change_limit_per_minute, icon_change_limit_per_day, passkey_limit_per_minute, passkey_limit_per_day, series_remainder_checkout_limit_per_minute, series_remainder_checkout_limit_per_day, notification_settings_limit_per_minute, notification_settings_limit_per_day, subscription_checkout_limit_per_minute, subscription_checkout_limit_per_day, tenant_coins_allowed, coin_payment_limit_per_minute, coin_payment_limit_per_day, purchase_checkout_limit_per_minute, purchase_checkout_limit_per_day, anonymous_read_public_api_limit_per_10_seconds, anonymous_read_search_limit_per_10_seconds, anonymous_read_images_limit_per_10_seconds, data_export_limit_per_hour, data_export_limit_per_day, promotion_code_attempt_limit_per_minute, promotion_code_attempt_limit_per_day, api_key_request_limit_per_minute, api_key_request_limit_per_day, content_view_limit_per_client_per_minute, content_view_limit_per_client_per_day, push_device_limit_per_minute, push_device_limit_per_day, payment_webhook_limit_per_client_per_minute, payment_webhook_limit_per_client_per_day, inbound_email_reply_limit_per_message_per_hour, inbound_email_reply_limit_per_message_per_day, inbound_email_reply_limit_per_tenant_per_hour, inbound_email_reply_limit_per_tenant_per_day, follow_limit_per_minute, follow_limit_per_day, profile_update_limit_per_minute, profile_update_limit_per_day, mark_as_read_limit_per_minute, mark_as_read_limit_per_day, reading_progress_limit_per_minute, reading_progress_limit_per_day, comment_withdrawal_limit_per_minute, comment_withdrawal_limit_per_day
 `
 
 type UpdatePlatformPolicyConfigParams struct {
@@ -684,6 +764,16 @@ type UpdatePlatformPolicyConfigParams struct {
 	ContentViewLimitPerClientPerDay         int32  `json:"content_view_limit_per_client_per_day"`
 	PushDeviceLimitPerMinute                int32  `json:"push_device_limit_per_minute"`
 	PushDeviceLimitPerDay                   int32  `json:"push_device_limit_per_day"`
+	FollowLimitPerMinute                    int32  `json:"follow_limit_per_minute"`
+	FollowLimitPerDay                       int32  `json:"follow_limit_per_day"`
+	ProfileUpdateLimitPerMinute             int32  `json:"profile_update_limit_per_minute"`
+	ProfileUpdateLimitPerDay                int32  `json:"profile_update_limit_per_day"`
+	MarkAsReadLimitPerMinute                int32  `json:"mark_as_read_limit_per_minute"`
+	MarkAsReadLimitPerDay                   int32  `json:"mark_as_read_limit_per_day"`
+	ReadingProgressLimitPerMinute           int32  `json:"reading_progress_limit_per_minute"`
+	ReadingProgressLimitPerDay              int32  `json:"reading_progress_limit_per_day"`
+	CommentWithdrawalLimitPerMinute         int32  `json:"comment_withdrawal_limit_per_minute"`
+	CommentWithdrawalLimitPerDay            int32  `json:"comment_withdrawal_limit_per_day"`
 	PaymentWebhookLimitPerClientPerMinute   int32  `json:"payment_webhook_limit_per_client_per_minute"`
 	PaymentWebhookLimitPerClientPerDay      int32  `json:"payment_webhook_limit_per_client_per_day"`
 	InboundEmailReplyLimitPerMessagePerHour int32  `json:"inbound_email_reply_limit_per_message_per_hour"`
@@ -758,6 +848,16 @@ func (q *Queries) UpdatePlatformPolicyConfig(ctx context.Context, arg UpdatePlat
 		arg.ContentViewLimitPerClientPerDay,
 		arg.PushDeviceLimitPerMinute,
 		arg.PushDeviceLimitPerDay,
+		arg.FollowLimitPerMinute,
+		arg.FollowLimitPerDay,
+		arg.ProfileUpdateLimitPerMinute,
+		arg.ProfileUpdateLimitPerDay,
+		arg.MarkAsReadLimitPerMinute,
+		arg.MarkAsReadLimitPerDay,
+		arg.ReadingProgressLimitPerMinute,
+		arg.ReadingProgressLimitPerDay,
+		arg.CommentWithdrawalLimitPerMinute,
+		arg.CommentWithdrawalLimitPerDay,
 		arg.PaymentWebhookLimitPerClientPerMinute,
 		arg.PaymentWebhookLimitPerClientPerDay,
 		arg.InboundEmailReplyLimitPerMessagePerHour,
@@ -851,6 +951,16 @@ func (q *Queries) UpdatePlatformPolicyConfig(ctx context.Context, arg UpdatePlat
 		&i.InboundEmailReplyLimitPerMessagePerDay,
 		&i.InboundEmailReplyLimitPerTenantPerHour,
 		&i.InboundEmailReplyLimitPerTenantPerDay,
+		&i.FollowLimitPerMinute,
+		&i.FollowLimitPerDay,
+		&i.ProfileUpdateLimitPerMinute,
+		&i.ProfileUpdateLimitPerDay,
+		&i.MarkAsReadLimitPerMinute,
+		&i.MarkAsReadLimitPerDay,
+		&i.ReadingProgressLimitPerMinute,
+		&i.ReadingProgressLimitPerDay,
+		&i.CommentWithdrawalLimitPerMinute,
+		&i.CommentWithdrawalLimitPerDay,
 	)
 	return i, err
 }

@@ -3182,6 +3182,9 @@ export const AuthService: GenService<{
     output: typeof ListMyIdentitiesResponseSchema;
   },
   /**
+   * resource_exhausted once the reader has spent the allowance
+   * PlatformPolicy.identity_link sets, which LinkIdentity spends as well.
+   *
    * @generated from rpc publira.v1.AuthService.UnlinkIdentity
    */
   unlinkIdentity: {
@@ -3419,6 +3422,9 @@ export const AuthService: GenService<{
     output: typeof GetMeResponseSchema;
   },
   /**
+   * resource_exhausted once the reader has spent the allowance
+   * PlatformPolicy.profile_update sets.
+   *
    * @generated from rpc publira.v1.AuthService.UpdateMe
    */
   updateMe: {
@@ -3530,6 +3536,11 @@ export const AuthService: GenService<{
     output: typeof ListAnnouncementsResponseSchema;
   },
   /**
+   * resource_exhausted once the reader has spent the allowance
+   * PlatformPolicy.mark_as_read sets, which MarkAllAnnouncementsAsRead and
+   * NotificationService's MarkNotificationAsRead and
+   * MarkAllNotificationsAsRead spend as well.
+   *
    * @generated from rpc publira.v1.AuthService.MarkAnnouncementAsRead
    */
   markAnnouncementAsRead: {
@@ -3538,6 +3549,9 @@ export const AuthService: GenService<{
     output: typeof MarkAnnouncementAsReadResponseSchema;
   },
   /**
+   * resource_exhausted once the reader has spent the allowance
+   * MarkAnnouncementAsRead spends.
+   *
    * @generated from rpc publira.v1.AuthService.MarkAllAnnouncementsAsRead
    */
   markAllAnnouncementsAsRead: {

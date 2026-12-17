@@ -595,6 +595,10 @@ export const SubscriptionService: GenService<{
     output: typeof GetMySubscriptionResponseSchema;
   },
   /**
+   * Each call that reaches the payment provider spends the reader's allowance
+   * for subscription checkouts, the one StartSubscriptionCheckout spends, and a
+   * reader past it is resource_exhausted before the provider is asked.
+   *
    * @generated from rpc publira.v1.SubscriptionService.CreateBillingPortalSession
    */
   createBillingPortalSession: {

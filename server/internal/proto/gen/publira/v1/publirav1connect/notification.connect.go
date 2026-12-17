@@ -103,7 +103,12 @@ var (
 type NotificationServiceClient interface {
 	ListNotifications(context.Context, *v1.ListNotificationsRequest) (*v1.ListNotificationsResponse, error)
 	CountUnreadNotifications(context.Context, *v1.CountUnreadNotificationsRequest) (*v1.CountUnreadNotificationsResponse, error)
+	// resource_exhausted once the reader has spent the allowance
+	// AuthService.MarkAnnouncementAsRead spends, which this and
+	// MarkAllNotificationsAsRead share.
 	MarkNotificationAsRead(context.Context, *v1.MarkNotificationAsReadRequest) (*v1.MarkNotificationAsReadResponse, error)
+	// resource_exhausted once the reader has spent the allowance
+	// MarkNotificationAsRead spends.
 	MarkAllNotificationsAsRead(context.Context, *v1.MarkAllNotificationsAsReadRequest) (*v1.MarkAllNotificationsAsReadResponse, error)
 	RegisterPushDevice(context.Context, *v1.RegisterPushDeviceRequest) (*v1.RegisterPushDeviceResponse, error)
 	UnregisterPushDevice(context.Context, *v1.UnregisterPushDeviceRequest) (*v1.UnregisterPushDeviceResponse, error)
@@ -130,7 +135,12 @@ func NewNotificationServiceClient(client *connect.Client) NotificationServiceCli
 type NotificationServiceHandler interface {
 	ListNotifications(context.Context, *v1.ListNotificationsRequest) (*v1.ListNotificationsResponse, error)
 	CountUnreadNotifications(context.Context, *v1.CountUnreadNotificationsRequest) (*v1.CountUnreadNotificationsResponse, error)
+	// resource_exhausted once the reader has spent the allowance
+	// AuthService.MarkAnnouncementAsRead spends, which this and
+	// MarkAllNotificationsAsRead share.
 	MarkNotificationAsRead(context.Context, *v1.MarkNotificationAsReadRequest) (*v1.MarkNotificationAsReadResponse, error)
+	// resource_exhausted once the reader has spent the allowance
+	// MarkNotificationAsRead spends.
 	MarkAllNotificationsAsRead(context.Context, *v1.MarkAllNotificationsAsReadRequest) (*v1.MarkAllNotificationsAsReadResponse, error)
 	RegisterPushDevice(context.Context, *v1.RegisterPushDeviceRequest) (*v1.RegisterPushDeviceResponse, error)
 	UnregisterPushDevice(context.Context, *v1.UnregisterPushDeviceRequest) (*v1.UnregisterPushDeviceResponse, error)

@@ -80,7 +80,7 @@ var policyFlags = slices.Concat(
 		func(p *policySettings) *platformpolicy.MinuteDay { return &p.WaitFreeTicketUse }),
 	minuteDayFlags("legal_page_agreement", "legal-page-agreement", "agreements to the terms and privacy policy by one reader", false,
 		func(p *policySettings) *platformpolicy.MinuteDay { return &p.LegalPageAgreement }),
-	minuteDayFlags("identity_link", "identity-link", "provider accounts one reader asks to link", false,
+	minuteDayFlags("identity_link", "identity-link", "provider accounts one reader asks to link or unlink", false,
 		func(p *policySettings) *platformpolicy.MinuteDay { return &p.IdentityLink }),
 	minuteDayFlags("icon_change", "icon-change", "icon uploads and removals by one reader", false,
 		func(p *policySettings) *platformpolicy.MinuteDay { return &p.IconChange }),
@@ -88,7 +88,7 @@ var policyFlags = slices.Concat(
 		func(p *policySettings) *platformpolicy.MinuteDay { return &p.Passkey }),
 	minuteDayFlags("series_remainder_checkout", "series-remainder-checkout", "checkouts of the rest of a series one reader starts", false,
 		func(p *policySettings) *platformpolicy.MinuteDay { return &p.SeriesRemainderCheckout }),
-	minuteDayFlags("subscription_checkout", "subscription-checkout", "subscription checkouts one reader starts", false,
+	minuteDayFlags("subscription_checkout", "subscription-checkout", "subscription checkouts and billing portals one reader starts", false,
 		func(p *policySettings) *platformpolicy.MinuteDay { return &p.SubscriptionCheckout }),
 	minuteDayFlags("coin_payment", "coin-payment", "episodes one reader pays for with coins", false,
 		func(p *policySettings) *platformpolicy.MinuteDay { return &p.CoinPayment }),
@@ -102,6 +102,16 @@ var policyFlags = slices.Concat(
 		func(p *policySettings) *platformpolicy.MinuteDay { return &p.ContentViewPerClient }),
 	minuteDayFlags("push_device", "push-device", "push device registrations and removals by one reader", false,
 		func(p *policySettings) *platformpolicy.MinuteDay { return &p.PushDevice }),
+	minuteDayFlags("follow", "follow", "follows and unfollows by one reader", false,
+		func(p *policySettings) *platformpolicy.MinuteDay { return &p.Follow }),
+	minuteDayFlags("profile_update", "profile-update", "name and birth date changes by one reader", false,
+		func(p *policySettings) *platformpolicy.MinuteDay { return &p.ProfileUpdate }),
+	minuteDayFlags("mark_as_read", "mark-as-read", "announcements and notifications one reader marks as read", false,
+		func(p *policySettings) *platformpolicy.MinuteDay { return &p.MarkAsRead }),
+	minuteDayFlags("reading_progress", "reading-progress", "finished episodes and saved pages recorded by one reader", false,
+		func(p *policySettings) *platformpolicy.MinuteDay { return &p.ReadingProgress }),
+	minuteDayFlags("comment_withdrawal", "comment-withdrawal", "comments one reader withdraws", false,
+		func(p *policySettings) *platformpolicy.MinuteDay { return &p.CommentWithdrawal }),
 	minuteDayFlags("payment_webhook_per_client", "payment-webhook-per-client", "unsigned payment notifications from one client to one tenant", false,
 		func(p *policySettings) *platformpolicy.MinuteDay { return &p.PaymentWebhookPerClient }),
 	hourDayFlags("inbound_email_replies_per_message", "inbound-email-replies-per-message", "mailed replies stored under one contact message", false,
@@ -233,17 +243,22 @@ func setupPolicyShow(_ *commandFlags) func(context.Context, *commandEnv) error {
 		fmt.Fprintf(&b, "In-app purchase confirmations per reader:\t%s\n", perMinute(p.StorePurchaseConfirmation))
 		fmt.Fprintf(&b, "Wait-for-free ticket uses per reader:\t%s\n", perMinute(p.WaitFreeTicketUse))
 		fmt.Fprintf(&b, "Terms and privacy policy agreements per reader:\t%s\n", perMinute(p.LegalPageAgreement))
-		fmt.Fprintf(&b, "Provider account links per reader:\t%s\n", perMinute(p.IdentityLink))
+		fmt.Fprintf(&b, "Provider account links and unlinks per reader:\t%s\n", perMinute(p.IdentityLink))
 		fmt.Fprintf(&b, "Icon changes per reader:\t%s\n", perMinute(p.IconChange))
 		fmt.Fprintf(&b, "Passkey changes per reader:\t%s\n", perMinute(p.Passkey))
 		fmt.Fprintf(&b, "Remainder checkouts per reader:\t%s\n", perMinute(p.SeriesRemainderCheckout))
-		fmt.Fprintf(&b, "Subscription checkouts per reader:\t%s\n", perMinute(p.SubscriptionCheckout))
+		fmt.Fprintf(&b, "Subscription checkouts and billing portals per reader:\t%s\n", perMinute(p.SubscriptionCheckout))
 		fmt.Fprintf(&b, "Coin payments per reader:\t%s\n", perMinute(p.CoinPayment))
 		fmt.Fprintf(&b, "Purchase checkouts per reader:\t%s\n", perMinute(p.PurchaseCheckout))
 		fmt.Fprintf(&b, "Promotion code attempts per reader:\t%s\n", perMinute(p.PromotionCodeAttempt))
 		fmt.Fprintf(&b, "API key requests per key:\t%s\n", perMinute(p.APIKeyRequest))
 		fmt.Fprintf(&b, "Page views recorded per client:\t%s\n", perMinute(p.ContentViewPerClient))
 		fmt.Fprintf(&b, "Push device changes per reader:\t%s\n", perMinute(p.PushDevice))
+		fmt.Fprintf(&b, "Follows and unfollows per reader:\t%s\n", perMinute(p.Follow))
+		fmt.Fprintf(&b, "Profile changes per reader:\t%s\n", perMinute(p.ProfileUpdate))
+		fmt.Fprintf(&b, "Announcements and notifications marked read per reader:\t%s\n", perMinute(p.MarkAsRead))
+		fmt.Fprintf(&b, "Reading progress saves per reader:\t%s\n", perMinute(p.ReadingProgress))
+		fmt.Fprintf(&b, "Comment withdrawals per reader:\t%s\n", perMinute(p.CommentWithdrawal))
 		fmt.Fprintf(&b, "Unsigned payment notifications per client:\t%s\n", perMinute(p.PaymentWebhookPerClient))
 		fmt.Fprintf(&b, "Mailed replies stored per contact message:\t%s\n", perHour(p.InboundEmailRepliesPerMessage))
 		fmt.Fprintf(&b, "Mailed replies stored per tenant:\t%s\n", perHour(p.InboundEmailRepliesPerTenant))

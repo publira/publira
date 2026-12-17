@@ -1324,6 +1324,9 @@ class CommentServiceApi {
   /// survives for staff until the retention purge removes it, so a report or a
   /// dispute about a comment can still be investigated after its author took it
   /// down.
+  ///
+  /// resource_exhausted once the reader has spent the allowance
+  /// PlatformPolicy.comment_withdrawal sets.
   $async.Future<WithdrawEpisodeCommentResponse> withdrawEpisodeComment(
           $pb.ClientContext? ctx, WithdrawEpisodeCommentRequest request) =>
       _client.invoke<WithdrawEpisodeCommentResponse>(ctx, 'CommentService',

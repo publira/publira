@@ -557,6 +557,9 @@ func (s *apiServer) UnlinkIdentity(
 	if !confirmation.single() {
 		return fail("invalid_input", accountConfirmationRequiredError())
 	}
+	if err := s.chargeReaderAction(ctx, actionLinkIdentity, tenant.ID, user.ID); err != nil {
+		return fail("rate_limited", err)
+	}
 
 	tx, err := s.beginTenantTx(ctx)
 	if err != nil {

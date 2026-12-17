@@ -1294,10 +1294,17 @@ class NotificationServiceApi {
           'CountUnreadNotifications',
           request,
           CountUnreadNotificationsResponse());
+
+  /// resource_exhausted once the reader has spent the allowance
+  /// AuthService.MarkAnnouncementAsRead spends, which this and
+  /// MarkAllNotificationsAsRead share.
   $async.Future<MarkNotificationAsReadResponse> markNotificationAsRead(
           $pb.ClientContext? ctx, MarkNotificationAsReadRequest request) =>
       _client.invoke<MarkNotificationAsReadResponse>(ctx, 'NotificationService',
           'MarkNotificationAsRead', request, MarkNotificationAsReadResponse());
+
+  /// resource_exhausted once the reader has spent the allowance
+  /// MarkNotificationAsRead spends.
   $async.Future<MarkAllNotificationsAsReadResponse> markAllNotificationsAsRead(
           $pb.ClientContext? ctx, MarkAllNotificationsAsReadRequest request) =>
       _client.invoke<MarkAllNotificationsAsReadResponse>(

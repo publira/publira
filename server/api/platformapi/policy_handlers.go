@@ -46,6 +46,11 @@ func platformPolicyToProto(policy platformpolicy.Policy) *publirasplatformv1.Pla
 		ApiKeyRequest:                  minuteDayToProto(policy.APIKeyRequest),
 		ContentViewPerClient:           minuteDayToProto(policy.ContentViewPerClient),
 		PushDevice:                     minuteDayToProto(policy.PushDevice),
+		Follow:                         minuteDayToProto(policy.Follow),
+		ProfileUpdate:                  minuteDayToProto(policy.ProfileUpdate),
+		MarkAsRead:                     minuteDayToProto(policy.MarkAsRead),
+		ReadingProgress:                minuteDayToProto(policy.ReadingProgress),
+		CommentWithdrawal:              minuteDayToProto(policy.CommentWithdrawal),
 		PaymentWebhookPerClient:        minuteDayToProto(policy.PaymentWebhookPerClient),
 		InboundEmailRepliesPerMessage:  hourDayToProto(policy.InboundEmailRepliesPerMessage),
 		InboundEmailRepliesPerTenant:   hourDayToProto(policy.InboundEmailRepliesPerTenant),
@@ -104,6 +109,11 @@ func platformPolicyFromProto(policy *publirasplatformv1.PlatformPolicy) platform
 		APIKeyRequest:                  minuteDayFromProto(policy.GetApiKeyRequest()),
 		ContentViewPerClient:           minuteDayFromProto(policy.GetContentViewPerClient()),
 		PushDevice:                     minuteDayFromProto(policy.GetPushDevice()),
+		Follow:                         minuteDayFromProto(policy.GetFollow()),
+		ProfileUpdate:                  minuteDayFromProto(policy.GetProfileUpdate()),
+		MarkAsRead:                     minuteDayFromProto(policy.GetMarkAsRead()),
+		ReadingProgress:                minuteDayFromProto(policy.GetReadingProgress()),
+		CommentWithdrawal:              minuteDayFromProto(policy.GetCommentWithdrawal()),
 		PaymentWebhookPerClient:        minuteDayFromProto(policy.GetPaymentWebhookPerClient()),
 		InboundEmailRepliesPerMessage:  hourDayFromProto(policy.GetInboundEmailRepliesPerMessage()),
 		InboundEmailRepliesPerTenant:   hourDayFromProto(policy.GetInboundEmailRepliesPerTenant()),
@@ -181,7 +191,7 @@ func (s *platformServer) UpdatePlatformPolicy(
 	// be saved while it is being switched off.
 	requested := req.GetPolicy()
 	enablesOperatorMfaWithoutSecrets := requested.GetMfaRequiredForPlatformOperator() && s.encryptor == nil
-	if requested.GetWaitFreeTicketUse() == nil || requested.GetLegalPageAgreement() == nil || requested.GetIdentityLink() == nil || requested.GetIconChange() == nil || requested.GetPasskey() == nil || requested.GetSeriesRemainderCheckout() == nil || requested.GetSubscriptionCheckout() == nil || requested.GetCoinPayment() == nil || requested.GetPurchaseCheckout() == nil || requested.GetPromotionCodeAttempt() == nil || requested.GetApiKeyRequest() == nil || requested.GetContentViewPerClient() == nil || requested.GetPushDevice() == nil || requested.GetPaymentWebhookPerClient() == nil || requested.GetInboundEmailRepliesPerMessage() == nil || requested.GetInboundEmailRepliesPerTenant() == nil || requested.GetLoginAttemptsPerAccount() == nil || requested.GetLoginAttemptsPerSource() == nil || requested.GetCommunityLimitDefaults().GetNotificationSettings() == nil || requested.GetAnonymousReadLimits() == nil || requested.GetDataExport() == nil || requested.MfaRequiredForPlatformOperator == nil || requested.TenantCoinsAllowed == nil || enablesOperatorMfaWithoutSecrets {
+	if requested.GetWaitFreeTicketUse() == nil || requested.GetLegalPageAgreement() == nil || requested.GetIdentityLink() == nil || requested.GetIconChange() == nil || requested.GetPasskey() == nil || requested.GetSeriesRemainderCheckout() == nil || requested.GetSubscriptionCheckout() == nil || requested.GetCoinPayment() == nil || requested.GetPurchaseCheckout() == nil || requested.GetPromotionCodeAttempt() == nil || requested.GetApiKeyRequest() == nil || requested.GetContentViewPerClient() == nil || requested.GetPushDevice() == nil || requested.GetFollow() == nil || requested.GetProfileUpdate() == nil || requested.GetMarkAsRead() == nil || requested.GetReadingProgress() == nil || requested.GetCommentWithdrawal() == nil || requested.GetPaymentWebhookPerClient() == nil || requested.GetInboundEmailRepliesPerMessage() == nil || requested.GetInboundEmailRepliesPerTenant() == nil || requested.GetLoginAttemptsPerAccount() == nil || requested.GetLoginAttemptsPerSource() == nil || requested.GetCommunityLimitDefaults().GetNotificationSettings() == nil || requested.GetAnonymousReadLimits() == nil || requested.GetDataExport() == nil || requested.MfaRequiredForPlatformOperator == nil || requested.TenantCoinsAllowed == nil || enablesOperatorMfaWithoutSecrets {
 		stored, _, err := platformpolicy.Read(ctx, s.queriesFor(ctx))
 		if err != nil {
 			return nil, s.internalDBError(ctx, "failed to read platform policy", err)
@@ -231,6 +241,21 @@ func (s *platformServer) UpdatePlatformPolicy(
 		}
 		if requested.GetPushDevice() == nil {
 			params.Policy.PushDevice = stored.PushDevice
+		}
+		if requested.GetFollow() == nil {
+			params.Policy.Follow = stored.Follow
+		}
+		if requested.GetProfileUpdate() == nil {
+			params.Policy.ProfileUpdate = stored.ProfileUpdate
+		}
+		if requested.GetMarkAsRead() == nil {
+			params.Policy.MarkAsRead = stored.MarkAsRead
+		}
+		if requested.GetReadingProgress() == nil {
+			params.Policy.ReadingProgress = stored.ReadingProgress
+		}
+		if requested.GetCommentWithdrawal() == nil {
+			params.Policy.CommentWithdrawal = stored.CommentWithdrawal
 		}
 		if requested.GetPaymentWebhookPerClient() == nil {
 			params.Policy.PaymentWebhookPerClient = stored.PaymentWebhookPerClient

@@ -41,6 +41,11 @@ func TestReaderRulesFollowThePlatformPolicy(t *testing.T) {
 	policy.PaymentWebhookPerClient = platformpolicy.MinuteDay{PerMinute: 45, PerDay: 46}
 	policy.InboundEmailRepliesPerMessage = platformpolicy.HourDay{PerHour: 47, PerDay: 48}
 	policy.InboundEmailRepliesPerTenant = platformpolicy.HourDay{PerHour: 49, PerDay: 50}
+	policy.Follow = platformpolicy.MinuteDay{PerMinute: 51, PerDay: 52}
+	policy.ProfileUpdate = platformpolicy.MinuteDay{PerMinute: 53, PerDay: 54}
+	policy.MarkAsRead = platformpolicy.MinuteDay{PerMinute: 55, PerDay: 56}
+	policy.ReadingProgress = platformpolicy.MinuteDay{PerMinute: 57, PerDay: 58}
+	policy.CommentWithdrawal = platformpolicy.MinuteDay{PerMinute: 59, PerDay: 60}
 
 	want := map[readerAction][]ratelimit.Rule{
 		actionPostComment:                    {{Limit: 3, Window: time.Minute}, {Limit: 7, Window: 24 * time.Hour}},
@@ -67,6 +72,11 @@ func TestReaderRulesFollowThePlatformPolicy(t *testing.T) {
 		actionPaymentWebhookFromClient:       {{Limit: 45, Window: time.Minute}, {Limit: 46, Window: 24 * time.Hour}},
 		actionInboundEmailReplyPerMessage:    {{Limit: 47, Window: time.Hour}, {Limit: 48, Window: 24 * time.Hour}},
 		actionInboundEmailReplyPerTenant:     {{Limit: 49, Window: time.Hour}, {Limit: 50, Window: 24 * time.Hour}},
+		actionFollow:                         {{Limit: 51, Window: time.Minute}, {Limit: 52, Window: 24 * time.Hour}},
+		actionUpdateProfile:                  {{Limit: 53, Window: time.Minute}, {Limit: 54, Window: 24 * time.Hour}},
+		actionMarkAsRead:                     {{Limit: 55, Window: time.Minute}, {Limit: 56, Window: 24 * time.Hour}},
+		actionRecordReadingProgress:          {{Limit: 57, Window: time.Minute}, {Limit: 58, Window: 24 * time.Hour}},
+		actionWithdrawComment:                {{Limit: 59, Window: time.Minute}, {Limit: 60, Window: 24 * time.Hour}},
 	}
 	got := readerRules(policy)
 	if len(got) != len(want) {

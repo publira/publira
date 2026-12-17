@@ -136,9 +136,10 @@ type Policy struct {
 	// privacy policy one reader may send. Sending one twice writes nothing, so
 	// what this bounds is the reads every request makes.
 	LegalPageAgreement MinuteDay
-	// IdentityLink bounds the provider accounts one reader may ask to link. A
-	// reader keeps one per provider, so what this bounds is the refused ones,
-	// each of which verifies a token and reads the reader's links.
+	// IdentityLink bounds the provider accounts one reader may ask to link or
+	// unlink. A reader keeps one per provider, so what this bounds is the
+	// refused links, each of which verifies a token and reads the reader's
+	// links, and how fast one account can unlink and link again.
 	IdentityLink MinuteDay
 	// IconChange bounds the icon uploads, preset picks, and removals one reader
 	// may make.
@@ -162,7 +163,8 @@ type Policy struct {
 	// start writes an intent, so what this bounds is the writes and the
 	// provider requests one account can make the storefront repeat. Reading
 	// the reader's subscription again from its provider or store once its
-	// period has passed is such a request too, and counts with them.
+	// period has passed is such a request too, and counts with them, and so is
+	// asking the provider for a billing portal.
 	SubscriptionCheckout MinuteDay
 	// CoinPayment bounds the episodes one reader may pay for with coins. Each
 	// payment writes a purchase and the coins it spent, so what this bounds is
@@ -198,6 +200,28 @@ type Policy struct {
 	// for that reader to, and one past the account's cap replaces the oldest,
 	// so what this bounds is how fast one account can churn those rows.
 	PushDevice MinuteDay
+	// Follow bounds the follows and unfollows one reader may make, counted
+	// together. Each one writes or deletes a row the follow updates are read
+	// from, so what this bounds is how fast one account can churn them.
+	Follow MinuteDay
+	// ProfileUpdate bounds the times one reader may change their name or
+	// birth date. Each one rewrites the account row.
+	ProfileUpdate MinuteDay
+	// MarkAsRead bounds the times one reader may mark an announcement or a
+	// notification as read, one at a time or all at once, counted together.
+	// A reader opening their notifications one after another marks each, so
+	// it is as wide as a reader reading their inbox needs.
+	MarkAsRead MinuteDay
+	// ReadingProgress bounds the times one reader may record an episode as
+	// finished or save the page they rest on, counted together. The storefront
+	// saves a page once the reader has rested on it for a moment, and the app
+	// sends what it recorded offline in one go once it is back online, so it
+	// is the widest of the per-reader limits.
+	ReadingProgress MinuteDay
+	// CommentWithdrawal bounds the comments one reader may withdraw. Each
+	// withdrawal rewrites the comment and may drop the episode's cached
+	// comment list.
+	CommentWithdrawal MinuteDay
 	// PaymentWebhookPerClient bounds the notifications one client may hand
 	// the webhook of one tenant through a payment provider that signs none.
 	// The server reads each one back from the provider's API on the tenant's
@@ -303,6 +327,11 @@ func Defaults() Policy {
 		APIKeyRequest:             MinuteDay{PerMinute: 600, PerDay: 100000},
 		ContentViewPerClient:      MinuteDay{PerMinute: 60, PerDay: 3000},
 		PushDevice:                MinuteDay{PerMinute: 10, PerDay: 50},
+		Follow:                    MinuteDay{PerMinute: 30, PerDay: 300},
+		ProfileUpdate:             MinuteDay{PerMinute: 10, PerDay: 50},
+		MarkAsRead:                MinuteDay{PerMinute: 60, PerDay: 1000},
+		ReadingProgress:           MinuteDay{PerMinute: 60, PerDay: 3000},
+		CommentWithdrawal:         MinuteDay{PerMinute: 10, PerDay: 100},
 		PaymentWebhookPerClient:   MinuteDay{PerMinute: 120, PerDay: 10000},
 		// A reader answering an answer writes a few replies an hour at most,
 		// and a tenant's whole inbox rarely gets more than a few a minute.
@@ -355,6 +384,11 @@ func (p Policy) Validate() error {
 		{"api_key_request", "per_minute", p.APIKeyRequest.PerMinute, p.APIKeyRequest.PerDay},
 		{"content_view_per_client", "per_minute", p.ContentViewPerClient.PerMinute, p.ContentViewPerClient.PerDay},
 		{"push_device", "per_minute", p.PushDevice.PerMinute, p.PushDevice.PerDay},
+		{"follow", "per_minute", p.Follow.PerMinute, p.Follow.PerDay},
+		{"profile_update", "per_minute", p.ProfileUpdate.PerMinute, p.ProfileUpdate.PerDay},
+		{"mark_as_read", "per_minute", p.MarkAsRead.PerMinute, p.MarkAsRead.PerDay},
+		{"reading_progress", "per_minute", p.ReadingProgress.PerMinute, p.ReadingProgress.PerDay},
+		{"comment_withdrawal", "per_minute", p.CommentWithdrawal.PerMinute, p.CommentWithdrawal.PerDay},
 		{"payment_webhook_per_client", "per_minute", p.PaymentWebhookPerClient.PerMinute, p.PaymentWebhookPerClient.PerDay},
 		{"inbound_email_replies_per_message", "per_hour", p.InboundEmailRepliesPerMessage.PerHour, p.InboundEmailRepliesPerMessage.PerDay},
 		{"inbound_email_replies_per_tenant", "per_hour", p.InboundEmailRepliesPerTenant.PerHour, p.InboundEmailRepliesPerTenant.PerDay},
@@ -457,6 +491,11 @@ func FromConfig(config dbmodels.PlatformPolicyConfig) Policy {
 		APIKeyRequest:                 MinuteDay{PerMinute: int(config.ApiKeyRequestLimitPerMinute), PerDay: int(config.ApiKeyRequestLimitPerDay)},
 		ContentViewPerClient:          MinuteDay{PerMinute: int(config.ContentViewLimitPerClientPerMinute), PerDay: int(config.ContentViewLimitPerClientPerDay)},
 		PushDevice:                    MinuteDay{PerMinute: int(config.PushDeviceLimitPerMinute), PerDay: int(config.PushDeviceLimitPerDay)},
+		Follow:                        MinuteDay{PerMinute: int(config.FollowLimitPerMinute), PerDay: int(config.FollowLimitPerDay)},
+		ProfileUpdate:                 MinuteDay{PerMinute: int(config.ProfileUpdateLimitPerMinute), PerDay: int(config.ProfileUpdateLimitPerDay)},
+		MarkAsRead:                    MinuteDay{PerMinute: int(config.MarkAsReadLimitPerMinute), PerDay: int(config.MarkAsReadLimitPerDay)},
+		ReadingProgress:               MinuteDay{PerMinute: int(config.ReadingProgressLimitPerMinute), PerDay: int(config.ReadingProgressLimitPerDay)},
+		CommentWithdrawal:             MinuteDay{PerMinute: int(config.CommentWithdrawalLimitPerMinute), PerDay: int(config.CommentWithdrawalLimitPerDay)},
 		PaymentWebhookPerClient:       MinuteDay{PerMinute: int(config.PaymentWebhookLimitPerClientPerMinute), PerDay: int(config.PaymentWebhookLimitPerClientPerDay)},
 		InboundEmailRepliesPerMessage: HourDay{PerHour: int(config.InboundEmailReplyLimitPerMessagePerHour), PerDay: int(config.InboundEmailReplyLimitPerMessagePerDay)},
 		InboundEmailRepliesPerTenant:  HourDay{PerHour: int(config.InboundEmailReplyLimitPerTenantPerHour), PerDay: int(config.InboundEmailReplyLimitPerTenantPerDay)},
@@ -530,6 +569,16 @@ func (p Policy) ConfigParams() dbmodels.UpdatePlatformPolicyConfigParams {
 		ContentViewLimitPerClientPerDay:         int32(policy.ContentViewPerClient.PerDay),
 		PushDeviceLimitPerMinute:                int32(policy.PushDevice.PerMinute),
 		PushDeviceLimitPerDay:                   int32(policy.PushDevice.PerDay),
+		FollowLimitPerMinute:                    int32(policy.Follow.PerMinute),
+		FollowLimitPerDay:                       int32(policy.Follow.PerDay),
+		ProfileUpdateLimitPerMinute:             int32(policy.ProfileUpdate.PerMinute),
+		ProfileUpdateLimitPerDay:                int32(policy.ProfileUpdate.PerDay),
+		MarkAsReadLimitPerMinute:                int32(policy.MarkAsRead.PerMinute),
+		MarkAsReadLimitPerDay:                   int32(policy.MarkAsRead.PerDay),
+		ReadingProgressLimitPerMinute:           int32(policy.ReadingProgress.PerMinute),
+		ReadingProgressLimitPerDay:              int32(policy.ReadingProgress.PerDay),
+		CommentWithdrawalLimitPerMinute:         int32(policy.CommentWithdrawal.PerMinute),
+		CommentWithdrawalLimitPerDay:            int32(policy.CommentWithdrawal.PerDay),
 		PaymentWebhookLimitPerClientPerMinute:   int32(policy.PaymentWebhookPerClient.PerMinute),
 		PaymentWebhookLimitPerClientPerDay:      int32(policy.PaymentWebhookPerClient.PerDay),
 		InboundEmailReplyLimitPerMessagePerHour: int32(policy.InboundEmailRepliesPerMessage.PerHour),

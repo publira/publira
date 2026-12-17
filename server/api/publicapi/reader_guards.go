@@ -56,9 +56,11 @@ const (
 	// the versions it names, and a reader can name every version the pages
 	// have ever published.
 	actionAgreeToLegalPages readerAction = "legal_pages.agree"
-	// A provider account linked to the reader's account. A reader keeps one per
-	// provider, but a refused link spends no nonce, so the same sign-in can be
-	// sent again, and each one verifies the token and reads the reader's links.
+	// A provider account linked to the reader's account, or unlinked from it.
+	// A reader keeps one per provider, but a refused link spends no nonce, so
+	// the same sign-in can be sent again, and each one verifies the token and
+	// reads the reader's links. An unlink shares it, so alternating the two is
+	// no way around it.
 	actionLinkIdentity readerAction = "identity.link"
 	// An upload or a removal of the reader's icon. An upload is decoded,
 	// scaled, and stored as an object that stays in the bucket until the
@@ -83,7 +85,8 @@ const (
 	// for a checkout; a store start writes an intent. Reading the reader's
 	// subscription again from its provider or store, when GetMySubscription
 	// finds one recorded past its period, spends the same allowance, since it
-	// is a request on the tenant's credentials too.
+	// is a request on the tenant's credentials too, and so does asking the
+	// provider for a billing portal.
 	actionStartSubscriptionCheckout readerAction = "subscription_checkout.start"
 	// An episode paid for with coins. Each payment writes a purchase and the
 	// coins it spent.
@@ -121,6 +124,24 @@ const (
 	// and this bounds how fast an account can replace them. A removal shares
 	// it, so alternating the two is no way around it.
 	actionPushDevice readerAction = "push_device"
+	// A follow or an unfollow of an episode, an Author, or a series. Each one
+	// writes or deletes a row, and the two share the allowance, so alternating
+	// them is no way around it.
+	actionFollow readerAction = "follow"
+	// A change of the reader's name or birth date, each of which rewrites the
+	// account row.
+	actionUpdateProfile readerAction = "profile.update"
+	// An announcement or a notification marked as read, one at a time or all
+	// at once. They share the allowance, so moving between them buys a reader
+	// no more writes.
+	actionMarkAsRead readerAction = "mark_as_read"
+	// An episode recorded as finished, or the page the reader rests on saved.
+	// The storefront saves a page once the reader has rested on it, and the
+	// app sends what it recorded offline in one go, so the budget is wider
+	// than a rating's.
+	actionRecordReadingProgress readerAction = "reading_progress"
+	// A comment of the reader's withdrawn.
+	actionWithdrawComment readerAction = "comment.withdraw"
 	// A notification handed to ProcessPaymentWebhook for a payment provider
 	// that signs none. The server reads each one back from the provider's API
 	// on the tenant's credentials, so the client that sends it holds the
@@ -183,6 +204,11 @@ func readerRules(policy platformpolicy.Policy) map[readerAction][]ratelimit.Rule
 		actionRequestDataExport:              hourDayRules(policy.DataExport),
 		actionRecordContentViewFromClient:    minuteDayRules(policy.ContentViewPerClient),
 		actionPushDevice:                     minuteDayRules(policy.PushDevice),
+		actionFollow:                         minuteDayRules(policy.Follow),
+		actionUpdateProfile:                  minuteDayRules(policy.ProfileUpdate),
+		actionMarkAsRead:                     minuteDayRules(policy.MarkAsRead),
+		actionRecordReadingProgress:          minuteDayRules(policy.ReadingProgress),
+		actionWithdrawComment:                minuteDayRules(policy.CommentWithdrawal),
 		actionPaymentWebhookFromClient:       minuteDayRules(policy.PaymentWebhookPerClient),
 		actionInboundEmailReplyPerMessage:    hourDayRules(policy.InboundEmailRepliesPerMessage),
 		actionInboundEmailReplyPerTenant:     hourDayRules(policy.InboundEmailRepliesPerTenant),
@@ -306,6 +332,17 @@ func clientActionSubject(action readerAction, client string) string {
 // answers resource_exhausted once they are out of them.
 func (s *apiServer) chargeReaderAction(ctx context.Context, action readerAction, tenantID, userID uuid.UUID) error {
 	return s.chargeTenantAction(ctx, action, tenantID, readerActionSubject(action, tenantID, userID), "tenant_id", tenantID.String())
+}
+
+// chargePlatformReaderAction is chargeReaderAction for an action whose limit
+// only the platform sets. It reads no tenant override, so an RPC a reader calls
+// on every page they rest on pays no query of its own for the charge.
+func (s *apiServer) chargePlatformReaderAction(ctx context.Context, action readerAction, tenantID, userID uuid.UUID) error {
+	policy, err := s.readerPolicy(ctx)
+	if err != nil {
+		return err
+	}
+	return s.chargeAction(ctx, policy, action, readerActionSubject(action, tenantID, userID), "tenant_id", tenantID.String())
 }
 
 // chargeClientAction spends one of the calling client's allowances for action.

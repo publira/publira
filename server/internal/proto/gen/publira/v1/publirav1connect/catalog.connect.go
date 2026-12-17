@@ -1150,12 +1150,15 @@ var (
 type EpisodeReadServiceClient interface {
 	// Idempotently records that the authenticated member finished a currently
 	// published episode they may read. Unpublished, foreign, missing, and
-	// inaccessible episodes are all surfaced as NotFound.
+	// inaccessible episodes are all surfaced as NotFound. resource_exhausted once
+	// the reader has spent the allowance PlatformPolicy.reading_progress sets,
+	// which SaveReadingPosition spends as well.
 	MarkEpisodeAsRead(context.Context, *v1.MarkEpisodeAsReadRequest) (*v1.MarkEpisodeAsReadResponse, error)
 	// Stores where the authenticated member stopped in an episode they may read.
 	// Saving the same page again changes nothing, and a page they went back to
 	// is accepted like any other. Unpublished, foreign, missing, and
-	// inaccessible episodes are all surfaced as NotFound.
+	// inaccessible episodes are all surfaced as NotFound. resource_exhausted once
+	// the reader has spent the allowance MarkEpisodeAsRead spends.
 	SaveReadingPosition(context.Context, *v1.SaveReadingPositionRequest) (*v1.SaveReadingPositionResponse, error)
 	// Returns where the authenticated member stopped in an episode. An episode
 	// they may no longer read has no position, the same answer as one they never
@@ -1190,12 +1193,15 @@ func NewEpisodeReadServiceClient(client *connect.Client) EpisodeReadServiceClien
 type EpisodeReadServiceHandler interface {
 	// Idempotently records that the authenticated member finished a currently
 	// published episode they may read. Unpublished, foreign, missing, and
-	// inaccessible episodes are all surfaced as NotFound.
+	// inaccessible episodes are all surfaced as NotFound. resource_exhausted once
+	// the reader has spent the allowance PlatformPolicy.reading_progress sets,
+	// which SaveReadingPosition spends as well.
 	MarkEpisodeAsRead(context.Context, *v1.MarkEpisodeAsReadRequest) (*v1.MarkEpisodeAsReadResponse, error)
 	// Stores where the authenticated member stopped in an episode they may read.
 	// Saving the same page again changes nothing, and a page they went back to
 	// is accepted like any other. Unpublished, foreign, missing, and
-	// inaccessible episodes are all surfaced as NotFound.
+	// inaccessible episodes are all surfaced as NotFound. resource_exhausted once
+	// the reader has spent the allowance MarkEpisodeAsRead spends.
 	SaveReadingPosition(context.Context, *v1.SaveReadingPositionRequest) (*v1.SaveReadingPositionResponse, error)
 	// Returns where the authenticated member stopped in an episode. An episode
 	// they may no longer read has no position, the same answer as one they never
@@ -1429,9 +1435,12 @@ var (
 type FollowServiceClient interface {
 	// Returns the authenticated member's relation to a currently public target.
 	GetMyFollowStatus(context.Context, *v1.GetMyFollowStatusRequest) (*v1.GetMyFollowStatusResponse, error)
-	// Idempotently follows a currently public target.
+	// Idempotently follows a currently public target. resource_exhausted once
+	// the reader has spent the allowance PlatformPolicy.follow sets, which
+	// Unfollow spends as well.
 	Follow(context.Context, *v1.FollowRequest) (*v1.FollowResponse, error)
 	// Idempotently removes the follow for a currently public target.
+	// resource_exhausted once the reader has spent the allowance Follow spends.
 	Unfollow(context.Context, *v1.UnfollowRequest) (*v1.UnfollowResponse, error)
 	// Lists only the authenticated member's follows whose targets remain public,
 	// newest follow first.
@@ -1461,9 +1470,12 @@ func NewFollowServiceClient(client *connect.Client) FollowServiceClient {
 type FollowServiceHandler interface {
 	// Returns the authenticated member's relation to a currently public target.
 	GetMyFollowStatus(context.Context, *v1.GetMyFollowStatusRequest) (*v1.GetMyFollowStatusResponse, error)
-	// Idempotently follows a currently public target.
+	// Idempotently follows a currently public target. resource_exhausted once
+	// the reader has spent the allowance PlatformPolicy.follow sets, which
+	// Unfollow spends as well.
 	Follow(context.Context, *v1.FollowRequest) (*v1.FollowResponse, error)
 	// Idempotently removes the follow for a currently public target.
+	// resource_exhausted once the reader has spent the allowance Follow spends.
 	Unfollow(context.Context, *v1.UnfollowRequest) (*v1.UnfollowResponse, error)
 	// Lists only the authenticated member's follows whose targets remain public,
 	// newest follow first.

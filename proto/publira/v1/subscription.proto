@@ -229,6 +229,9 @@ service SubscriptionService {
   rpc ListSubscriptionPlans(ListSubscriptionPlansRequest) returns (ListSubscriptionPlansResponse) {}
   rpc StartSubscriptionCheckout(StartSubscriptionCheckoutRequest) returns (StartSubscriptionCheckoutResponse) {}
   rpc GetMySubscription(GetMySubscriptionRequest) returns (GetMySubscriptionResponse) {}
+  // Each call that reaches the payment provider spends the reader's allowance
+  // for subscription checkouts, the one StartSubscriptionCheckout spends, and a
+  // reader past it is resource_exhausted before the provider is asked.
   rpc CreateBillingPortalSession(CreateBillingPortalSessionRequest) returns (CreateBillingPortalSessionResponse) {}
   rpc StartStoreSubscription(StartStoreSubscriptionRequest) returns (StartStoreSubscriptionResponse) {}
   rpc ConfirmStoreSubscription(ConfirmStoreSubscriptionRequest) returns (ConfirmStoreSubscriptionResponse) {}

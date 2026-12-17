@@ -1564,6 +1564,10 @@ func (s *apiServer) UpdateMe(
 		auth.AuditEvent(ctx, "update_me", "failure", "", "", "invalid_session")
 		return nil, err
 	}
+	if err := s.chargePlatformReaderAction(ctx, actionUpdateProfile, tenant.ID, user.ID); err != nil {
+		auth.AuditEvent(ctx, "update_me", "failure", tenant.PublicID, user.PublicID, "rate_limited")
+		return nil, err
+	}
 	name := strings.TrimSpace(req.Name)
 	if name == "" {
 		auth.AuditEvent(ctx, "update_me", "failure", tenant.PublicID, user.PublicID, "invalid_name")
@@ -2294,6 +2298,9 @@ func (s *apiServer) MarkAnnouncementAsRead(
 	if err != nil {
 		return nil, err
 	}
+	if err := s.chargePlatformReaderAction(ctx, actionMarkAsRead, tenant.ID, user.ID); err != nil {
+		return nil, err
+	}
 
 	announcementID, parseErr := uuid.Parse(strings.TrimSpace(req.AnnouncementId))
 	if parseErr != nil {
@@ -2325,6 +2332,9 @@ func (s *apiServer) MarkAllAnnouncementsAsRead(
 ) (*publirav1.MarkAllAnnouncementsAsReadResponse, error) {
 	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
+		return nil, err
+	}
+	if err := s.chargePlatformReaderAction(ctx, actionMarkAsRead, tenant.ID, user.ID); err != nil {
 		return nil, err
 	}
 

@@ -169,6 +169,11 @@ func openPolicy() platformpolicy.Policy {
 	policy.PromotionCodeAttempt = open
 	policy.ContentViewPerClient = open
 	policy.PushDevice = open
+	policy.Follow = open
+	policy.ProfileUpdate = open
+	policy.MarkAsRead = open
+	policy.ReadingProgress = open
+	policy.CommentWithdrawal = open
 	policy.PaymentWebhookPerClient = open
 	policy.InboundEmailRepliesPerMessage = openHourly
 	policy.InboundEmailRepliesPerTenant = openHourly

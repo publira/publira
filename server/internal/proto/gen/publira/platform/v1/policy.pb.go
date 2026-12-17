@@ -317,8 +317,9 @@ type PlatformPolicy struct {
 	// Like wait_free_ticket_use, UpdatePlatformPolicy keeps the saved value
 	// when a request leaves it unset.
 	LegalPageAgreement *MinuteDayLimit `protobuf:"bytes,12,opt,name=legal_page_agreement,json=legalPageAgreement,proto3" json:"legal_page_agreement,omitempty"`
-	// How often one reader may ask AuthService.LinkIdentity to link a provider
-	// account to their account.
+	// How often one reader may ask AuthService.LinkIdentity or UnlinkIdentity
+	// to link a provider account to their account or unlink one, counted
+	// together.
 	//
 	// Like wait_free_ticket_use, UpdatePlatformPolicy keeps the saved value
 	// when a request leaves it unset.
@@ -347,7 +348,8 @@ type PlatformPolicy struct {
 	// to start a subscription checkout, or StartStoreSubscription to start one
 	// through the app's store, counted together with each GetMySubscription
 	// that reads the reader's subscription again from its provider or store
-	// because the period it was paid for has passed.
+	// because the period it was paid for has passed, and each
+	// CreateBillingPortalSession that asks the provider for a billing portal.
 	//
 	// Like wait_free_ticket_use, UpdatePlatformPolicy keeps the saved value
 	// when a request leaves it unset.
@@ -445,8 +447,43 @@ type PlatformPolicy struct {
 	// Like wait_free_ticket_use, UpdatePlatformPolicy keeps the saved value
 	// when a request leaves it unset.
 	InboundEmailRepliesPerTenant *HourDayLimit `protobuf:"bytes,29,opt,name=inbound_email_replies_per_tenant,json=inboundEmailRepliesPerTenant,proto3" json:"inbound_email_replies_per_tenant,omitempty"`
-	unknownFields                protoimpl.UnknownFields
-	sizeCache                    protoimpl.SizeCache
+	// How often one reader may ask FollowService.Follow or Unfollow to follow
+	// or unfollow an episode, an Author, or a series, counted together.
+	//
+	// Like wait_free_ticket_use, UpdatePlatformPolicy keeps the saved value
+	// when a request leaves it unset.
+	Follow *MinuteDayLimit `protobuf:"bytes,30,opt,name=follow,proto3" json:"follow,omitempty"`
+	// How often one reader may ask AuthService.UpdateMe to change their name or
+	// birth date.
+	//
+	// Like wait_free_ticket_use, UpdatePlatformPolicy keeps the saved value
+	// when a request leaves it unset.
+	ProfileUpdate *MinuteDayLimit `protobuf:"bytes,31,opt,name=profile_update,json=profileUpdate,proto3" json:"profile_update,omitempty"`
+	// How often one reader may ask AuthService.MarkAnnouncementAsRead,
+	// MarkAllAnnouncementsAsRead, NotificationService.MarkNotificationAsRead or
+	// MarkAllNotificationsAsRead to mark what they have seen as read, counted
+	// together.
+	//
+	// Like wait_free_ticket_use, UpdatePlatformPolicy keeps the saved value
+	// when a request leaves it unset.
+	MarkAsRead *MinuteDayLimit `protobuf:"bytes,32,opt,name=mark_as_read,json=markAsRead,proto3" json:"mark_as_read,omitempty"`
+	// How often one reader may ask EpisodeReadService.MarkEpisodeAsRead or
+	// SaveReadingPosition to record how far they have read, counted together.
+	// The storefront saves the page a reader rests on as they read, and the app
+	// sends what it recorded offline once it is back online, so this is wider
+	// than the other per-reader limits.
+	//
+	// Like wait_free_ticket_use, UpdatePlatformPolicy keeps the saved value
+	// when a request leaves it unset.
+	ReadingProgress *MinuteDayLimit `protobuf:"bytes,33,opt,name=reading_progress,json=readingProgress,proto3" json:"reading_progress,omitempty"`
+	// How often one reader may ask CommentService.WithdrawEpisodeComment to
+	// withdraw a comment of theirs.
+	//
+	// Like wait_free_ticket_use, UpdatePlatformPolicy keeps the saved value
+	// when a request leaves it unset.
+	CommentWithdrawal *MinuteDayLimit `protobuf:"bytes,34,opt,name=comment_withdrawal,json=commentWithdrawal,proto3" json:"comment_withdrawal,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *PlatformPolicy) Reset() {
@@ -678,6 +715,41 @@ func (x *PlatformPolicy) GetInboundEmailRepliesPerMessage() *HourDayLimit {
 func (x *PlatformPolicy) GetInboundEmailRepliesPerTenant() *HourDayLimit {
 	if x != nil {
 		return x.InboundEmailRepliesPerTenant
+	}
+	return nil
+}
+
+func (x *PlatformPolicy) GetFollow() *MinuteDayLimit {
+	if x != nil {
+		return x.Follow
+	}
+	return nil
+}
+
+func (x *PlatformPolicy) GetProfileUpdate() *MinuteDayLimit {
+	if x != nil {
+		return x.ProfileUpdate
+	}
+	return nil
+}
+
+func (x *PlatformPolicy) GetMarkAsRead() *MinuteDayLimit {
+	if x != nil {
+		return x.MarkAsRead
+	}
+	return nil
+}
+
+func (x *PlatformPolicy) GetReadingProgress() *MinuteDayLimit {
+	if x != nil {
+		return x.ReadingProgress
+	}
+	return nil
+}
+
+func (x *PlatformPolicy) GetCommentWithdrawal() *MinuteDayLimit {
+	if x != nil {
+		return x.CommentWithdrawal
 	}
 	return nil
 }
@@ -1179,7 +1251,7 @@ const file_publira_platform_v1_policy_proto_rawDesc = "" +
 	"\x1bcontact_message_per_account\x18\x05 \x01(\v2!.publira.platform.v1.HourDayLimitR\x18contactMessagePerAccount\x12^\n" +
 	"\x1acontact_message_per_client\x18\x06 \x01(\v2!.publira.platform.v1.HourDayLimitR\x17contactMessagePerClient\x12R\n" +
 	"\x12viewer_preferences\x18\a \x01(\v2#.publira.platform.v1.MinuteDayLimitR\x11viewerPreferences\x12X\n" +
-	"\x15notification_settings\x18\b \x01(\v2#.publira.platform.v1.MinuteDayLimitR\x14notificationSettings\"\xf2\x13\n" +
+	"\x15notification_settings\x18\b \x01(\v2#.publira.platform.v1.MinuteDayLimitR\x14notificationSettings\"\xe6\x16\n" +
 	"\x0ePlatformPolicy\x12@\n" +
 	"\x1dmfa_required_for_tenant_admin\x18\x01 \x01(\bR\x19mfaRequiredForTenantAdmin\x12X\n" +
 	"\x15password_verification\x18\x02 \x01(\v2#.publira.platform.v1.MinuteDayLimitR\x14passwordVerification\x12\\\n" +
@@ -1213,7 +1285,13 @@ const file_publira_platform_v1_policy_proto_rawDesc = "" +
 	"pushDevice\x12`\n" +
 	"\x1apayment_webhook_per_client\x18\x1b \x01(\v2#.publira.platform.v1.MinuteDayLimitR\x17paymentWebhookPerClient\x12k\n" +
 	"!inbound_email_replies_per_message\x18\x1c \x01(\v2!.publira.platform.v1.HourDayLimitR\x1dinboundEmailRepliesPerMessage\x12i\n" +
-	" inbound_email_replies_per_tenant\x18\x1d \x01(\v2!.publira.platform.v1.HourDayLimitR\x1cinboundEmailRepliesPerTenantB%\n" +
+	" inbound_email_replies_per_tenant\x18\x1d \x01(\v2!.publira.platform.v1.HourDayLimitR\x1cinboundEmailRepliesPerTenant\x12;\n" +
+	"\x06follow\x18\x1e \x01(\v2#.publira.platform.v1.MinuteDayLimitR\x06follow\x12J\n" +
+	"\x0eprofile_update\x18\x1f \x01(\v2#.publira.platform.v1.MinuteDayLimitR\rprofileUpdate\x12E\n" +
+	"\fmark_as_read\x18  \x01(\v2#.publira.platform.v1.MinuteDayLimitR\n" +
+	"markAsRead\x12N\n" +
+	"\x10reading_progress\x18! \x01(\v2#.publira.platform.v1.MinuteDayLimitR\x0freadingProgress\x12R\n" +
+	"\x12comment_withdrawal\x18\" \x01(\v2#.publira.platform.v1.MinuteDayLimitR\x11commentWithdrawalB%\n" +
 	"#_mfa_required_for_platform_operatorB\x17\n" +
 	"\x15_tenant_coins_allowed\"d\n" +
 	"\x13AnonymousReadLimits\x12\x1d\n" +
@@ -1309,25 +1387,30 @@ var file_publira_platform_v1_policy_proto_depIdxs = []int32{
 	0,  // 29: publira.platform.v1.PlatformPolicy.payment_webhook_per_client:type_name -> publira.platform.v1.MinuteDayLimit
 	1,  // 30: publira.platform.v1.PlatformPolicy.inbound_email_replies_per_message:type_name -> publira.platform.v1.HourDayLimit
 	1,  // 31: publira.platform.v1.PlatformPolicy.inbound_email_replies_per_tenant:type_name -> publira.platform.v1.HourDayLimit
-	3,  // 32: publira.platform.v1.GetPlatformPolicyResponse.policy:type_name -> publira.platform.v1.PlatformPolicy
-	3,  // 33: publira.platform.v1.UpdatePlatformPolicyRequest.policy:type_name -> publira.platform.v1.PlatformPolicy
-	3,  // 34: publira.platform.v1.UpdatePlatformPolicyResponse.policy:type_name -> publira.platform.v1.PlatformPolicy
-	13, // 35: publira.platform.v1.GetPlatformRetentionDefaultsResponse.defaults:type_name -> publira.types.v1.RetentionPeriods
-	13, // 36: publira.platform.v1.UpdatePlatformRetentionDefaultsRequest.defaults:type_name -> publira.types.v1.RetentionPeriods
-	13, // 37: publira.platform.v1.UpdatePlatformRetentionDefaultsResponse.defaults:type_name -> publira.types.v1.RetentionPeriods
-	5,  // 38: publira.platform.v1.PlatformPolicyService.GetPlatformPolicy:input_type -> publira.platform.v1.GetPlatformPolicyRequest
-	7,  // 39: publira.platform.v1.PlatformPolicyService.UpdatePlatformPolicy:input_type -> publira.platform.v1.UpdatePlatformPolicyRequest
-	9,  // 40: publira.platform.v1.PlatformPolicyService.GetPlatformRetentionDefaults:input_type -> publira.platform.v1.GetPlatformRetentionDefaultsRequest
-	11, // 41: publira.platform.v1.PlatformPolicyService.UpdatePlatformRetentionDefaults:input_type -> publira.platform.v1.UpdatePlatformRetentionDefaultsRequest
-	6,  // 42: publira.platform.v1.PlatformPolicyService.GetPlatformPolicy:output_type -> publira.platform.v1.GetPlatformPolicyResponse
-	8,  // 43: publira.platform.v1.PlatformPolicyService.UpdatePlatformPolicy:output_type -> publira.platform.v1.UpdatePlatformPolicyResponse
-	10, // 44: publira.platform.v1.PlatformPolicyService.GetPlatformRetentionDefaults:output_type -> publira.platform.v1.GetPlatformRetentionDefaultsResponse
-	12, // 45: publira.platform.v1.PlatformPolicyService.UpdatePlatformRetentionDefaults:output_type -> publira.platform.v1.UpdatePlatformRetentionDefaultsResponse
-	42, // [42:46] is the sub-list for method output_type
-	38, // [38:42] is the sub-list for method input_type
-	38, // [38:38] is the sub-list for extension type_name
-	38, // [38:38] is the sub-list for extension extendee
-	0,  // [0:38] is the sub-list for field type_name
+	0,  // 32: publira.platform.v1.PlatformPolicy.follow:type_name -> publira.platform.v1.MinuteDayLimit
+	0,  // 33: publira.platform.v1.PlatformPolicy.profile_update:type_name -> publira.platform.v1.MinuteDayLimit
+	0,  // 34: publira.platform.v1.PlatformPolicy.mark_as_read:type_name -> publira.platform.v1.MinuteDayLimit
+	0,  // 35: publira.platform.v1.PlatformPolicy.reading_progress:type_name -> publira.platform.v1.MinuteDayLimit
+	0,  // 36: publira.platform.v1.PlatformPolicy.comment_withdrawal:type_name -> publira.platform.v1.MinuteDayLimit
+	3,  // 37: publira.platform.v1.GetPlatformPolicyResponse.policy:type_name -> publira.platform.v1.PlatformPolicy
+	3,  // 38: publira.platform.v1.UpdatePlatformPolicyRequest.policy:type_name -> publira.platform.v1.PlatformPolicy
+	3,  // 39: publira.platform.v1.UpdatePlatformPolicyResponse.policy:type_name -> publira.platform.v1.PlatformPolicy
+	13, // 40: publira.platform.v1.GetPlatformRetentionDefaultsResponse.defaults:type_name -> publira.types.v1.RetentionPeriods
+	13, // 41: publira.platform.v1.UpdatePlatformRetentionDefaultsRequest.defaults:type_name -> publira.types.v1.RetentionPeriods
+	13, // 42: publira.platform.v1.UpdatePlatformRetentionDefaultsResponse.defaults:type_name -> publira.types.v1.RetentionPeriods
+	5,  // 43: publira.platform.v1.PlatformPolicyService.GetPlatformPolicy:input_type -> publira.platform.v1.GetPlatformPolicyRequest
+	7,  // 44: publira.platform.v1.PlatformPolicyService.UpdatePlatformPolicy:input_type -> publira.platform.v1.UpdatePlatformPolicyRequest
+	9,  // 45: publira.platform.v1.PlatformPolicyService.GetPlatformRetentionDefaults:input_type -> publira.platform.v1.GetPlatformRetentionDefaultsRequest
+	11, // 46: publira.platform.v1.PlatformPolicyService.UpdatePlatformRetentionDefaults:input_type -> publira.platform.v1.UpdatePlatformRetentionDefaultsRequest
+	6,  // 47: publira.platform.v1.PlatformPolicyService.GetPlatformPolicy:output_type -> publira.platform.v1.GetPlatformPolicyResponse
+	8,  // 48: publira.platform.v1.PlatformPolicyService.UpdatePlatformPolicy:output_type -> publira.platform.v1.UpdatePlatformPolicyResponse
+	10, // 49: publira.platform.v1.PlatformPolicyService.GetPlatformRetentionDefaults:output_type -> publira.platform.v1.GetPlatformRetentionDefaultsResponse
+	12, // 50: publira.platform.v1.PlatformPolicyService.UpdatePlatformRetentionDefaults:output_type -> publira.platform.v1.UpdatePlatformRetentionDefaultsResponse
+	47, // [47:51] is the sub-list for method output_type
+	43, // [43:47] is the sub-list for method input_type
+	43, // [43:43] is the sub-list for extension type_name
+	43, // [43:43] is the sub-list for extension extendee
+	0,  // [0:43] is the sub-list for field type_name
 }
 
 func init() { file_publira_platform_v1_policy_proto_init() }

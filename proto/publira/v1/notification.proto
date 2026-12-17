@@ -156,7 +156,12 @@ message UnsubscribeNotificationEmailResponse {
 service NotificationService {
   rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse) {}
   rpc CountUnreadNotifications(CountUnreadNotificationsRequest) returns (CountUnreadNotificationsResponse) {}
+  // resource_exhausted once the reader has spent the allowance
+  // AuthService.MarkAnnouncementAsRead spends, which this and
+  // MarkAllNotificationsAsRead share.
   rpc MarkNotificationAsRead(MarkNotificationAsReadRequest) returns (MarkNotificationAsReadResponse) {}
+  // resource_exhausted once the reader has spent the allowance
+  // MarkNotificationAsRead spends.
   rpc MarkAllNotificationsAsRead(MarkAllNotificationsAsReadRequest) returns (MarkAllNotificationsAsReadResponse) {}
   rpc RegisterPushDevice(RegisterPushDeviceRequest) returns (RegisterPushDeviceResponse) {}
   rpc UnregisterPushDevice(UnregisterPushDeviceRequest) returns (UnregisterPushDeviceResponse) {}

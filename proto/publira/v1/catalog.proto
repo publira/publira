@@ -1377,12 +1377,15 @@ message ListMyEpisodeReadsResponse {
 service EpisodeReadService {
   // Idempotently records that the authenticated member finished a currently
   // published episode they may read. Unpublished, foreign, missing, and
-  // inaccessible episodes are all surfaced as NotFound.
+  // inaccessible episodes are all surfaced as NotFound. resource_exhausted once
+  // the reader has spent the allowance PlatformPolicy.reading_progress sets,
+  // which SaveReadingPosition spends as well.
   rpc MarkEpisodeAsRead(MarkEpisodeAsReadRequest) returns (MarkEpisodeAsReadResponse) {}
   // Stores where the authenticated member stopped in an episode they may read.
   // Saving the same page again changes nothing, and a page they went back to
   // is accepted like any other. Unpublished, foreign, missing, and
-  // inaccessible episodes are all surfaced as NotFound.
+  // inaccessible episodes are all surfaced as NotFound. resource_exhausted once
+  // the reader has spent the allowance MarkEpisodeAsRead spends.
   rpc SaveReadingPosition(SaveReadingPositionRequest) returns (SaveReadingPositionResponse) {}
   // Returns where the authenticated member stopped in an episode. An episode
   // they may no longer read has no position, the same answer as one they never
@@ -1523,9 +1526,12 @@ message ListMyFollowUpdatesResponse {
 service FollowService {
   // Returns the authenticated member's relation to a currently public target.
   rpc GetMyFollowStatus(GetMyFollowStatusRequest) returns (GetMyFollowStatusResponse) {}
-  // Idempotently follows a currently public target.
+  // Idempotently follows a currently public target. resource_exhausted once
+  // the reader has spent the allowance PlatformPolicy.follow sets, which
+  // Unfollow spends as well.
   rpc Follow(FollowRequest) returns (FollowResponse) {}
   // Idempotently removes the follow for a currently public target.
+  // resource_exhausted once the reader has spent the allowance Follow spends.
   rpc Unfollow(UnfollowRequest) returns (UnfollowResponse) {}
   // Lists only the authenticated member's follows whose targets remain public,
   // newest follow first.

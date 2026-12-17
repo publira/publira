@@ -94,6 +94,9 @@ type SubscriptionServiceClient interface {
 	ListSubscriptionPlans(context.Context, *v1.ListSubscriptionPlansRequest) (*v1.ListSubscriptionPlansResponse, error)
 	StartSubscriptionCheckout(context.Context, *v1.StartSubscriptionCheckoutRequest) (*v1.StartSubscriptionCheckoutResponse, error)
 	GetMySubscription(context.Context, *v1.GetMySubscriptionRequest) (*v1.GetMySubscriptionResponse, error)
+	// Each call that reaches the payment provider spends the reader's allowance
+	// for subscription checkouts, the one StartSubscriptionCheckout spends, and a
+	// reader past it is resource_exhausted before the provider is asked.
 	CreateBillingPortalSession(context.Context, *v1.CreateBillingPortalSessionRequest) (*v1.CreateBillingPortalSessionResponse, error)
 	StartStoreSubscription(context.Context, *v1.StartStoreSubscriptionRequest) (*v1.StartStoreSubscriptionResponse, error)
 	ConfirmStoreSubscription(context.Context, *v1.ConfirmStoreSubscriptionRequest) (*v1.ConfirmStoreSubscriptionResponse, error)
@@ -110,6 +113,9 @@ type SubscriptionServiceHandler interface {
 	ListSubscriptionPlans(context.Context, *v1.ListSubscriptionPlansRequest) (*v1.ListSubscriptionPlansResponse, error)
 	StartSubscriptionCheckout(context.Context, *v1.StartSubscriptionCheckoutRequest) (*v1.StartSubscriptionCheckoutResponse, error)
 	GetMySubscription(context.Context, *v1.GetMySubscriptionRequest) (*v1.GetMySubscriptionResponse, error)
+	// Each call that reaches the payment provider spends the reader's allowance
+	// for subscription checkouts, the one StartSubscriptionCheckout spends, and a
+	// reader past it is resource_exhausted before the provider is asked.
 	CreateBillingPortalSession(context.Context, *v1.CreateBillingPortalSessionRequest) (*v1.CreateBillingPortalSessionResponse, error)
 	StartStoreSubscription(context.Context, *v1.StartStoreSubscriptionRequest) (*v1.StartStoreSubscriptionResponse, error)
 	ConfirmStoreSubscription(context.Context, *v1.ConfirmStoreSubscriptionRequest) (*v1.ConfirmStoreSubscriptionResponse, error)

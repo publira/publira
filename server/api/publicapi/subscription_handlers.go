@@ -556,6 +556,12 @@ func (s *apiServer) CreateBillingPortalSession(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to read the reader's Stripe customer", err, "tenant_id", tenant.ID.String())
 	}
+	// Charged once the reader is known to have a customer to open a portal
+	// for, and before the provider is asked for one on the tenant's
+	// credentials.
+	if err := s.chargeReaderAction(ctx, actionStartSubscriptionCheckout, tenant.ID, user.ID); err != nil {
+		return nil, err
+	}
 	// The portal is the provider's that bills the customer, which the tenant
 	// may have retired since and which still bills what it sold.
 	provider, credentials, err := s.loadPaymentProvider(ctx, tenant.ID, customer.Provider)

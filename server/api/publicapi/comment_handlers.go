@@ -681,6 +681,9 @@ func (s *apiServer) WithdrawEpisodeComment(
 	if err != nil {
 		return nil, err
 	}
+	if err := s.chargePlatformReaderAction(ctx, actionWithdrawComment, tenant.ID, user.ID); err != nil {
+		return nil, err
+	}
 	commentID, err := requestRecordID("comment_id", req.CommentId)
 	if err != nil {
 		return nil, err

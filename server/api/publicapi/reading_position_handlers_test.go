@@ -113,6 +113,7 @@ func (f *readingPositionFixture) expectSave(episodeID uuid.UUID, pageIndex, epis
 
 func TestSaveReadingPositionStoresThePageAndReturnsPrivateResponse(t *testing.T) {
 	fixture := newReadingPositionFixture(t)
+	expectNoSavedPlatformPolicy(fixture.mock)
 	expectMemberScope(fixture.mock, fixture.userID)
 	fixture.expectSave(episode001ID, 11, 40, int32(11))
 
@@ -138,6 +139,7 @@ func TestSaveReadingPositionStoresThePageAndReturnsPrivateResponse(t *testing.T)
 
 func TestSaveReadingPositionRejectsAPageOutsideTheEpisode(t *testing.T) {
 	fixture := newReadingPositionFixture(t)
+	expectNoSavedPlatformPolicy(fixture.mock)
 	expectMemberScope(fixture.mock, fixture.userID)
 	fixture.expectSave(episode001ID, 40, 40, nil)
 
@@ -150,6 +152,7 @@ func TestSaveReadingPositionRejectsAPageOutsideTheEpisode(t *testing.T) {
 
 func TestSaveReadingPositionRejectsAnEpisodeWithNoPages(t *testing.T) {
 	fixture := newReadingPositionFixture(t)
+	expectNoSavedPlatformPolicy(fixture.mock)
 	expectMemberScope(fixture.mock, fixture.userID)
 	fixture.expectSave(episode001ID, 0, 0, nil)
 
@@ -162,6 +165,7 @@ func TestSaveReadingPositionRejectsAnEpisodeWithNoPages(t *testing.T) {
 
 func TestSaveReadingPositionHidesUnavailableEpisodes(t *testing.T) {
 	fixture := newReadingPositionFixture(t)
+	expectNoSavedPlatformPolicy(fixture.mock)
 	expectMemberScope(fixture.mock, fixture.userID)
 	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.SaveEpisodeReadingPosition)).
 		WithArgs(fixture.tenantID, unavailableEpisodeID, "web", fixture.userID, int32(3)).
@@ -176,6 +180,7 @@ func TestSaveReadingPositionHidesUnavailableEpisodes(t *testing.T) {
 
 func TestSaveReadingPositionRejectsABlankEpisodeID(t *testing.T) {
 	fixture := newReadingPositionFixture(t)
+	expectNoSavedPlatformPolicy(fixture.mock)
 
 	_, err := fixture.save("   ", 1)
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {

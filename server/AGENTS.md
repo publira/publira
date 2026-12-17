@@ -192,6 +192,8 @@ A public RPC that writes nothing but sends a request on the tenant's credentials
 
 An RPC that stores something a reader can repeat verbatim also claims that text for the window, so the same body arriving twice is refused rather than stored twice.
 
+`FinishPasskeyRegistration` is the one public RPC that writes on a session and spends nothing, because it spends the ceremony `BeginPasskeyRegistration` stored, and that begin spent the passkey allowance. `TestEverySessionWriteSpendsAnAllowance` in `api/publicapi` holds every other one to it: each public RPC that takes the reader's session has to reach a charge, or be listed there as a read or as an exception named here, so a write added without one fails the test.
+
 The counters live in Redis when `PUBLIRA_REDIS_URL` names one and in this process when it does not, and a Redis that stops answering falls back to the in-process counters rather than to no limit: a rate limiter that fails open is one an outage turns into the flood it was there to stop.
 
 The step-up password check is charged differently, and not as one of those actions. `ChangePassword`, `DeleteMe`, `RequestEmailChange`, `BeginPasskeyRegistration`, `DeletePasskey` and `UnlinkIdentity` ask for the account's password on top of the session, in the tenant console's and the Platform Console's `RequestEmailChange` as on the storefront, and so does each console's `Reauthenticate`. Every RPC that does spends the account's step-up allowance through `loginguard.Guard.ChargeStepUp` — one budget for all of them, because a budget per RPC would hand a guesser one of each to rotate between. The two-step verification RPCs of the public API spend the same one for every code they check, `VerifyMfa` at sign-in included, since a code is a secret of the account as its password is. The charge goes **after the checks that refuse on what the caller typed and before the verification**, so a request those refuse costs nothing and an attempt past the limit costs no bcrypt and reaches no row, and a verification that succeeds clears the count through `ClearStepUp`: the limit is there for the caller who does not know the password, and that caller never gets that far.
@@ -204,7 +206,7 @@ A notification of a payment provider that signs none — `ProcessPaymentWebhook`
 
 A reply mailed back to a contact message is written by nobody signed in and posted by the mail provider's servers on every sender's behalf, so neither an account nor a client can hold its allowance. `ProcessInboundEmailWebhook` charges the message it stores the reply under and the tenant, through `chargeInboundReply`, once the reply is known to be storable and before the write, and gives both back when the write stores nothing. A reply past either is acknowledged and dropped rather than refused, because the provider would deliver a refused one again.
 
-No lint covers this — nothing can tell an RPC that writes on a reader's behalf from one that does not, or one that asks for a password from one that does not.
+Beyond that test's lists, no lint covers this — nothing can tell an RPC that writes on a reader's behalf from one that does not, or one that asks for a password from one that does not.
 
 ## A cache invalidation is recorded before anything sends it
 

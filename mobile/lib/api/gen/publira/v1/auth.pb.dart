@@ -8782,6 +8782,9 @@ class AuthServiceApi {
           $pb.ClientContext? ctx, ListMyIdentitiesRequest request) =>
       _client.invoke<ListMyIdentitiesResponse>(ctx, 'AuthService',
           'ListMyIdentities', request, ListMyIdentitiesResponse());
+
+  /// resource_exhausted once the reader has spent the allowance
+  /// PlatformPolicy.identity_link sets, which LinkIdentity spends as well.
   $async.Future<UnlinkIdentityResponse> unlinkIdentity(
           $pb.ClientContext? ctx, UnlinkIdentityRequest request) =>
       _client.invoke<UnlinkIdentityResponse>(ctx, 'AuthService',
@@ -8935,6 +8938,9 @@ class AuthServiceApi {
           $pb.ClientContext? ctx, GetMeRequest request) =>
       _client.invoke<GetMeResponse>(
           ctx, 'AuthService', 'GetMe', request, GetMeResponse());
+
+  /// resource_exhausted once the reader has spent the allowance
+  /// PlatformPolicy.profile_update sets.
   $async.Future<UpdateMeResponse> updateMe(
           $pb.ClientContext? ctx, UpdateMeRequest request) =>
       _client.invoke<UpdateMeResponse>(
@@ -9010,10 +9016,18 @@ class AuthServiceApi {
           $pb.ClientContext? ctx, ListAnnouncementsRequest request) =>
       _client.invoke<ListAnnouncementsResponse>(ctx, 'AuthService',
           'ListAnnouncements', request, ListAnnouncementsResponse());
+
+  /// resource_exhausted once the reader has spent the allowance
+  /// PlatformPolicy.mark_as_read sets, which MarkAllAnnouncementsAsRead and
+  /// NotificationService's MarkNotificationAsRead and
+  /// MarkAllNotificationsAsRead spend as well.
   $async.Future<MarkAnnouncementAsReadResponse> markAnnouncementAsRead(
           $pb.ClientContext? ctx, MarkAnnouncementAsReadRequest request) =>
       _client.invoke<MarkAnnouncementAsReadResponse>(ctx, 'AuthService',
           'MarkAnnouncementAsRead', request, MarkAnnouncementAsReadResponse());
+
+  /// resource_exhausted once the reader has spent the allowance
+  /// MarkAnnouncementAsRead spends.
   $async.Future<MarkAllAnnouncementsAsReadResponse> markAllAnnouncementsAsRead(
           $pb.ClientContext? ctx, MarkAllAnnouncementsAsReadRequest request) =>
       _client.invoke<MarkAllAnnouncementsAsReadResponse>(
