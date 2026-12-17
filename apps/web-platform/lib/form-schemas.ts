@@ -54,7 +54,9 @@ export const optionalTrimmedString = (
 
 /**
  * Empty / missing becomes `fallback` (default 0). Existing number inputs
- * treat a blank field as that default rather than as an error.
+ * treat a blank field as that default rather than as an error. A value outside
+ * `[min, max]` is an error rather than a clamp, so the operator is told instead
+ * of having a different value saved.
  */
 export const intFormSchema = (
   message: string,
@@ -84,22 +86,14 @@ export const intFormSchema = (
       return;
     }
 
-    const parsed = Number(raw);
-
-    if (!Number.isFinite(parsed)) {
-      return;
-    }
-
-    const lowerBounded = min === undefined ? parsed : Math.max(min, parsed);
-
-    return max === undefined ? lowerBounded : Math.min(max, lowerBounded);
+    return Number(raw);
   }, checked);
 };
 
 /**
  * A required whole number within `[min, max]`. Unlike {@link intFormSchema}, a
- * blank or out-of-range value is an error rather than a default or a clamp, so
- * the operator is told instead of having a different value saved.
+ * blank value is an error rather than a default, and so is an out-of-range one,
+ * so the operator is told instead of having a different value saved.
  * `maxMessage` words a value above `max`; `message` covers everything else.
  */
 export const boundedIntFormSchema = (

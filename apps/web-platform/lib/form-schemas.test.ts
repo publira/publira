@@ -80,9 +80,17 @@ describe("intFormSchema", () => {
     expect(schema.parse(null)).toBe(587);
   });
 
-  it("clamps an out-of-range value", () => {
-    expect(schema.parse("0")).toBe(1);
-    expect(schema.parse("70000")).toBe(65_535);
+  it("accepts the ends of the range", () => {
+    expect(schema.parse("1")).toBe(1);
+    expect(schema.parse(" 65535 ")).toBe(65_535);
+  });
+
+  it("rejects an out-of-range value instead of clamping it", () => {
+    for (const value of ["0", "-1", "65536", "70000"]) {
+      expect(schema.safeParse(value).error?.issues[0]?.message).toBe(
+        "Enter the port as an integer between 1 and 65535."
+      );
+    }
   });
 
   it("rejects a non-number", () => {
