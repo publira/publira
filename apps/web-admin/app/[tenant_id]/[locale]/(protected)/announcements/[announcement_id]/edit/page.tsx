@@ -1,42 +1,24 @@
 import * as ConsolePage from "@publira/layouts/admin/console-page";
 import { LinkButton } from "@publira/ui-components/button";
-import * as SectionError from "@publira/ui-components/section-error";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
-import {
-  parseRouteParams,
-  routeParamString,
-} from "@publira/utils/route-params";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { z } from "zod";
 
 import { Message } from "#components/message";
 import {
   TenantEditorRoute,
   TenantRoleRouteSkeleton,
 } from "#components/tenant-role-gate";
-import { getAnnouncement } from "#lib/announcement";
-import {
-  isSignedInTenantEditor,
-  redirectToLoginIfSessionRejected,
-} from "#lib/auth-session";
+import { isSignedInTenantEditor } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
-import { getLocale } from "#lib/locale";
 import { getTenantId } from "#lib/tenant-id";
 
-import { AnnouncementDeleteButton } from "../../_components/announcement-delete-button";
-import { AnnouncementFormData } from "../../_components/announcement-form-data";
-import { updateAnnouncementAction } from "../../_lib/actions";
+import { EditAnnouncementFormData } from "./_components/edit-announcement-form-data";
 
 type EditAnnouncementPageProps =
   PageProps<"/[tenant_id]/[locale]/announcements/[announcement_id]/edit">;
-
-const editAnnouncementParamsSchema = z.object({
-  announcement_id: routeParamString().pipe(z.uuid()),
-});
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const tenantId = await getTenantId();
@@ -64,67 +46,6 @@ const EditAnnouncementFormSkeleton = () => (
     <Skeleton className="ml-auto h-10 w-32" />
   </div>
 );
-
-const EditAnnouncementFormData = async ({
-  params,
-}: Pick<EditAnnouncementPageProps, "params">) => {
-  const [rawParams, tenantId, locale] = await Promise.all([
-    params,
-    getTenantId(),
-    getLocale(),
-  ]);
-
-  const parsedParams = parseRouteParams(
-    editAnnouncementParamsSchema,
-    rawParams
-  );
-
-  if (!parsedParams) {
-    notFound();
-  }
-
-  const result = await getAnnouncement(
-    { announcementId: parsedParams.announcement_id, tenantId },
-    locale
-  );
-
-  if (!result.ok) {
-    await redirectToLoginIfSessionRejected(result);
-
-    return (
-      <SectionError.Root>
-        <SectionError.Heading>
-          <SectionError.Title>
-            <Message message="admin.announcements.list_error" />
-          </SectionError.Title>
-          <SectionError.Description>{result.message}</SectionError.Description>
-        </SectionError.Heading>
-      </SectionError.Root>
-    );
-  }
-
-  // One that has gone out is what its readers were pointed at, and is edited
-  // no more: it has no screen of its own, as one that does not exist has none.
-  if (!result.announcement || result.announcement.deliveredAt) {
-    notFound();
-  }
-
-  return (
-    <div className="grid gap-8" key={result.announcement.id}>
-      <AnnouncementFormData
-        action={updateAnnouncementAction}
-        announcement={result.announcement}
-        tenantId={tenantId}
-      />
-      <div className="border-t border-border pt-5">
-        <AnnouncementDeleteButton
-          announcement={result.announcement}
-          tenantId={tenantId}
-        />
-      </div>
-    </div>
-  );
-};
 
 const EditAnnouncementPage = ({ params }: EditAnnouncementPageProps) => (
   <ConsolePage.Root>

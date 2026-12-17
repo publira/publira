@@ -736,6 +736,7 @@
       "new_description": "撰写公告，选择接收对象和投放时间，然后投放或预约。",
       "back_to_list": "返回列表",
       "list_error": "无法显示公告",
+      "detail_error": "无法显示该公告",
       "empty_title": "暂无公告。",
       "empty_description": "创建公告即可投放给您的读者。",
       "new_action": "创建公告",

@@ -736,6 +736,7 @@
       "new_description": "공지사항을 작성하고 받을 사람과 발송 시각을 정한 뒤 발송하거나 예약합니다.",
       "back_to_list": "목록으로 돌아가기",
       "list_error": "공지사항 목록을 표시할 수 없습니다",
+      "detail_error": "공지사항을 표시할 수 없습니다",
       "empty_title": "아직 공지사항이 없습니다.",
       "empty_description": "공지사항을 작성해 대상에게 발송해 보세요.",
       "new_action": "공지사항 작성",
