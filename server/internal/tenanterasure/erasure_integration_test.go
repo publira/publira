@@ -406,8 +406,8 @@ func TestDBRunPendingLeavesOtherTenantsRowsInAPartitionedTable(t *testing.T) {
 // does while publiractl runs one, erases nothing and reports that it skipped,
 // and the first pass after the lock is let go erases the tenant.
 func TestDBRunPendingSkipsWhileAnotherPassHoldsTheLock(t *testing.T) {
-	pg := testutil.StartIsolatedPostgres(t)
 	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 
@@ -454,8 +454,8 @@ func TestDBRunPendingSkipsWhileAnotherPassHoldsTheLock(t *testing.T) {
 // it is erased in the same pass, and only the one that failed is left marked
 // and reported.
 func TestDBRunPendingErasesTheOtherTenantsWhenOneFails(t *testing.T) {
-	pg := testutil.StartIsolatedPostgres(t)
 	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 
