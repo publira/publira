@@ -150,7 +150,7 @@ Environment variables:
 
 - `PUBLIRA_DB_URL`: the connection that owns the database, which [The database steps](#the-database-steps) run on. Optional: unset, `setup` starts on a database something else migrated.
 - `PUBLIRA_PLATFORM_DB_URL`: the `publira_platform` connection the Platform Console's API writes with. Falls back to that role's development URL, never to `PUBLIRA_DB_URL`.
-- `PUBLIRA_SECRET_ENCRYPTION_KEYS` / `PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID`: encrypt the SMTP password, the secret access key, and the search engine's password. Required: set the values the servers run with.
+- `PUBLIRA_SECRET_ENCRYPTION_KEYS` / `PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID`: encrypt the SMTP password, the secret access key or the service account key, and the search engine's password. Required: set the values the servers run with.
 - `PUBLIRA_TENANT_URL_SCHEME`: the scheme of the tenant site and console URLs the summary prints. A value no URL can be built on stops the run before anything is saved. Set the value the servers run with.
 
 ### The database steps
@@ -161,7 +161,7 @@ Without `PUBLIRA_DB_URL` both steps are left to the install, which runs `db migr
 
 ### Creating the bucket
 
-`--create-bucket` creates the bucket the Object store step names when the store answers that it does not exist, with the same credential the connection test signs with and in the `--region` given, and only then runs the test. A bucket that exists, or one the store will not say exists, is left to the test to judge, so a run on a finished install creates nothing. A store that refuses to create it stops the run with the store's error code, such as `BucketAlreadyExists` for a name another account holds, and nothing saved. Without the flag a missing bucket fails the test, as `storage test` does.
+`--create-bucket` creates the S3 bucket the Object store step names when the store answers that it does not exist, with the same credential the connection test signs with and in the `--region` given, and only then runs the test. A bucket that exists, or one the store will not say exists, is left to the test to judge, so a run on a finished install creates nothing. A store that refuses to create it stops the run with the store's error code, such as `BucketAlreadyExists` for a name another account holds, and nothing saved. Without the flag a missing bucket fails the test, as `storage test` does. With `--backend gcs` the flag is refused: where Google keeps a bucket is chosen when it is created, and that choice is left to the operator.
 
 ## operator
 
@@ -427,7 +427,7 @@ Environment variables:
 
 ## storage
 
-Saves and tests the S3-compatible object store `publira server` uploads to and reads images from, and the orphan sweep lists and deletes in. It does what `PlatformStorageSettingsService` does from the Platform Console, through the same implementation, `internal/platformstorage`. Creating the bucket stays with whoever provisions it, or with [`setup --create-bucket`](#setup).
+Saves and tests the object store, S3-compatible or Google Cloud Storage, `publira server` uploads to and reads images from, and the orphan sweep lists and deletes in. It does what `PlatformStorageSettingsService` does from the Platform Console, through the same implementation, `internal/platformstorage`. Creating the bucket stays with whoever provisions it, or, for an S3 bucket, with [`setup --create-bucket`](#setup).
 
 ```bash
 eval "$(task --silent dev-env:env)"
@@ -437,33 +437,40 @@ printf '%s' "$AWS_SECRET_ACCESS_KEY" | go -C server run ./cmd/publiractl storage
   --access-key-id "$AWS_ACCESS_KEY_ID" \
   --secret-access-key-stdin
 go -C server run ./cmd/publiractl storage test
+go -C server run ./cmd/publiractl storage set --backend gcs --bucket publira-images \
+  --service-account-key-file /run/secrets/gcs-service-account-key.json
 ```
 
 | Command | RPC | What it does |
 | --- | --- | --- |
 | `storage set` | `UpdatePlatformStorageSettings` | Replaces every saved setting with the flags given, so a `--public-base-url` left out clears the saved one. Saving what is already saved, the secret access key included, changes nothing and files nothing, unless the key is sealed with a key other than the primary one: that save re-encrypts it, which is how a key rotation reaches it |
-| `storage show` | `GetPlatformStorageSettings` | Prints the saved settings and whether a secret access key is saved, never the key |
+| `storage show` | `GetPlatformStorageSettings` | Prints the saved settings and whether a secret access key or a service account key is saved, never the key |
 | `storage test` | `TestPlatformStorageConnection` | Puts, gets, lists, and deletes a probe object in the saved store, printing one line per check, and exits `1` when any fails |
 
 `storage set` takes these flags:
 
 | Flag | What it sets |
 | --- | --- |
-| `--bucket`, `--region` | The bucket. Required |
-| `--endpoint` | The store's URL, for a store other than Amazon S3 |
-| `--force-path-style` | Addresses the bucket in the URL path, which most self-hosted stores need |
+| `--backend` | `s3` (the default) for an S3-compatible store, or `gcs` for Google Cloud Storage. A flag the backend has no use for is refused |
+| `--bucket` | The bucket. Required |
+| `--region` | The bucket's region. Required on `s3` |
+| `--endpoint` | The store's URL, for an `s3` store other than Amazon S3 |
+| `--force-path-style` | Addresses an `s3` bucket in the URL path, which most self-hosted stores need |
 | `--public-base-url` | The URL stored objects are readable from, when something serves them directly |
-| `--access-key-id` | The access key requests are signed with. Left out, every process signs with the credential the AWS SDK finds for itself, and a saved key is removed |
+| `--access-key-id` | The access key `s3` requests are signed with. Left out, every process signs with the credential the AWS SDK finds for itself, and a saved key is removed |
 
 With `--access-key-id`, the secret access key comes from a file with `--secret-access-key-file`, from stdin with `--secret-access-key-stdin`, from a masked prompt, or, where the platform sets secrets only as environment variables, from one with `--secret-access-key-env`, and is stored encrypted with the keys the servers decrypt it with. Left blank at the prompt, or not given where stdin is not a terminal, it keeps the saved one, which only goes with the access key id it was saved with. Every process rereads the settings within `platformstorage.RefreshInterval`, so a save reaches them without a restart.
+
+On `gcs`, a service account key comes from a file with `--service-account-key-file`, from stdin with `--service-account-key-stdin`, or from an environment variable with `--service-account-key-env`, never from a prompt, and is stored encrypted the same way. Only a key of the `service_account` type is accepted. Left out, every process signs with Application Default Credentials and a saved key is removed: unlike the secret access key, a saved service account key is kept only by giving it again. `setup` takes the same flags as `--service-account-key-file`, `--service-account-key-stdin`, and `--service-account-key-env`, and there a key left out keeps the saved one.
 
 `storage set` files `platform_storage_settings_updated` and every `storage test` files `platform_storage_connection_tested` with its outcome, in `platform_audit_logs` under the `system` actor. A refused value names its flag on stderr and exits `1` with nothing written.
 
 Environment variables:
 
 - `PUBLIRA_PLATFORM_DB_URL`: the `publira_platform` connection the Platform Console's API writes with. Falls back to that role's development URL, never to `PUBLIRA_DB_URL`.
-- `PUBLIRA_SECRET_ENCRYPTION_KEYS` / `PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID`: encrypt the secret access key `storage set` stores, and decrypt the one `storage test` signs with. Required only when an access key is saved: set the values the servers run with.
-- `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` and the rest of the AWS SDK's credential chain: what `storage test` signs with when no access key is saved, as every process does.
+- `PUBLIRA_SECRET_ENCRYPTION_KEYS` / `PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID`: encrypt the secret access key or the service account key `storage set` stores, and decrypt the one `storage test` signs with. Required only when a key is saved: set the values the servers run with.
+- `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` and the rest of the AWS SDK's credential chain: what `storage test` signs with on `s3` when no access key is saved, as every process does.
+- `GOOGLE_APPLICATION_CREDENTIALS` and the rest of Application Default Credentials: what `storage test` signs with on `gcs` when no service account key is saved, as every process does.
 
 ## tenant
 

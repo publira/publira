@@ -6,30 +6,15 @@ import (
 	"fmt"
 	"net"
 	"net/http"
-	"strings"
 	"testing"
 
 	awshttp "github.com/aws/aws-sdk-go-v2/aws/transport/http"
 	"github.com/aws/smithy-go"
 	smithyhttp "github.com/aws/smithy-go/transport/http"
 
-	"github.com/publira/publira/server/internal/orphanimages"
 	"github.com/publira/publira/server/internal/rpcerrors"
+	"github.com/publira/publira/server/internal/storagesettings"
 )
-
-// A probe whose delete was refused is reclaimed by the orphan sweep, which
-// walks nothing outside its own prefix.
-func TestProbeKeysAreWhereTheOrphanSweepReclaimsThem(t *testing.T) {
-	t.Parallel()
-
-	key, err := probeKey()
-	if err != nil {
-		t.Fatalf("probeKey: %v", err)
-	}
-	if !strings.HasPrefix(key, orphanimages.DefaultPrefix) {
-		t.Fatalf("probe key %q is outside %q, which the orphan sweep walks", key, orphanimages.DefaultPrefix)
-	}
-}
 
 // forbiddenResponseError is the shape a store's 403 with no error code in its
 // body arrives in.
@@ -78,12 +63,12 @@ func TestTestFailureReasonClassifiesWhatAStoreRefusedWith(t *testing.T) {
 		},
 		{
 			name: "an object the listing does not hold",
-			err:  errProbeUnlisted,
+			err:  storagesettings.ErrProbeUnlisted,
 			want: rpcerrors.ReasonStorageTestObjectMissing,
 		},
 		{
 			name: "an object read back with other bytes",
-			err:  errProbeAltered,
+			err:  storagesettings.ErrProbeAltered,
 			want: rpcerrors.ReasonStorageTestObjectAltered,
 		},
 		{

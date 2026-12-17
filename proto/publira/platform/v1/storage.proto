@@ -6,28 +6,43 @@ option go_package = "github.com/publira/publira/server/internal/proto/gen/publir
 
 import "publira/platform/v1/email.proto";
 
-// The one S3-compatible object store the installation writes to. Everything
-// here is platform-wide: a tenant has no bucket, no credential, and no prefix
-// of its own.
+// The API an object store is reached through.
+enum PlatformStorageBackend {
+  // What a client that predates the choice sends, and read as S3.
+  PLATFORM_STORAGE_BACKEND_UNSPECIFIED = 0;
+  // An S3-compatible store: Amazon S3, or any store that speaks its API.
+  PLATFORM_STORAGE_BACKEND_S3 = 1;
+  // Google Cloud Storage, through its own JSON API. It signs with a Google
+  // credential and takes none of the S3-only values: region, endpoint,
+  // force_path_style, and the access key.
+  PLATFORM_STORAGE_BACKEND_GCS = 2;
+}
+
+// The one object store the installation writes to. Everything here is
+// platform-wide: a tenant has no bucket, no credential, and no prefix of its
+// own.
 message PlatformStorageSettings {
   string bucket = 1;
-  // The region requests are signed for. Never empty in a saved configuration,
-  // including against a provider that ignores the value, because SigV4 has no
-  // signature without one.
+  // The region requests are signed for. Never empty in a saved S3
+  // configuration, including against a provider that ignores the value,
+  // because SigV4 has no signature without one, and always empty on GCS.
   string region = 2;
   // The address an S3-compatible store is reached on. Empty leaves the
   // endpoint to the SDK's own resolver, which is what a bucket on AWS wants.
+  // Always empty on GCS.
   string endpoint = 3;
   // Whether the bucket is addressed as a path of the endpoint
   // (endpoint/bucket/key) rather than as a host of its own. What most
-  // S3-compatible stores want, and what a bucket on AWS does not.
+  // S3-compatible stores want, and what a bucket on AWS does not. Always false
+  // on GCS.
   bool force_path_style = 4;
   // Where a stored object is readable from, for whatever serves one directly.
-  // Empty leaves an object addressed as s3://bucket/key.
+  // Empty leaves an object addressed as s3://bucket/key, or gs://bucket/key on
+  // GCS.
   string public_base_url = 5;
   // The access key requests are signed with, empty when the installation signs
   // with the credentials each process finds for itself — an instance role, a
-  // web identity token, the environment.
+  // web identity token, the environment. Always empty on GCS.
   string access_key_id = 6;
   // Whether a secret access key is stored. The key itself is never returned.
   bool has_secret_access_key = 7;
@@ -36,6 +51,16 @@ message PlatformStorageSettings {
   // no configuration is saved at all, which is the state a fresh installation
   // is in; every other field is empty alongside it.
   int64 revision = 8;
+  // The API the bucket is reached through. UNSPECIFIED only alongside a zero
+  // revision.
+  PlatformStorageBackend backend = 9;
+  // Whether a service account key is stored for GCS, which requests are then
+  // signed as. False signs with the credential each process finds for itself
+  // through Application Default Credentials: the attached service account on
+  // Cloud Run, GKE, or Compute Engine, or the file
+  // GOOGLE_APPLICATION_CREDENTIALS names. The key itself is never returned.
+  // Always false on S3.
+  bool has_service_account_key = 10;
 }
 
 message GetPlatformStorageSettingsRequest {}
@@ -46,6 +71,8 @@ message GetPlatformStorageSettingsResponse {
 
 message UpdatePlatformStorageSettingsRequest {
   string bucket = 1;
+  // Required on S3, and refused on GCS along with endpoint, force_path_style,
+  // access_key_id, and a replaced secret access key.
   string region = 2;
   string endpoint = 3;
   bool force_path_style = 4;
@@ -62,6 +89,18 @@ message UpdatePlatformStorageSettingsRequest {
   // FAILED_PRECONDITION when the stored row moved on, so a save that read one
   // field before another session changed it cannot roll that change back.
   int64 expected_revision = 9;
+  // UNSPECIFIED saves an S3 configuration, which is what a client that
+  // predates the choice means.
+  PlatformStorageBackend backend = 10;
+  // What the save does to the stored service account key on GCS. A save of
+  // an S3 configuration drops the key whatever this says, and refuses a
+  // replacement. SECRET_UPDATE_MODE_UNCHANGED keeps the stored key, or signs
+  // with Application Default Credentials when none is stored, as
+  // SECRET_UPDATE_MODE_CLEAR does.
+  SecretUpdateMode service_account_key_update_mode = 11;
+  // The service account's JSON key, as Google Cloud downloads it. Only a key
+  // of type service_account is accepted.
+  string service_account_key = 12;
 }
 
 message UpdatePlatformStorageSettingsResponse {
@@ -102,6 +141,10 @@ message TestPlatformStorageConnectionRequest {
   // can test a saved configuration without handling its credential again.
   SecretUpdateMode secret_access_key_update_mode = 7;
   string secret_access_key = 8;
+  // As UpdatePlatformStorageSettingsRequest states them.
+  PlatformStorageBackend backend = 9;
+  SecretUpdateMode service_account_key_update_mode = 10;
+  string service_account_key = 11;
 }
 
 // The checks in the order they were performed. A failed operation the

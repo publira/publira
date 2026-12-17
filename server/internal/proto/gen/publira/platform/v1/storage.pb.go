@@ -21,6 +21,61 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// The API an object store is reached through.
+type PlatformStorageBackend int32
+
+const (
+	// What a client that predates the choice sends, and read as S3.
+	PlatformStorageBackend_PLATFORM_STORAGE_BACKEND_UNSPECIFIED PlatformStorageBackend = 0
+	// An S3-compatible store: Amazon S3, or any store that speaks its API.
+	PlatformStorageBackend_PLATFORM_STORAGE_BACKEND_S3 PlatformStorageBackend = 1
+	// Google Cloud Storage, through its own JSON API. It signs with a Google
+	// credential and takes none of the S3-only values: region, endpoint,
+	// force_path_style, and the access key.
+	PlatformStorageBackend_PLATFORM_STORAGE_BACKEND_GCS PlatformStorageBackend = 2
+)
+
+// Enum value maps for PlatformStorageBackend.
+var (
+	PlatformStorageBackend_name = map[int32]string{
+		0: "PLATFORM_STORAGE_BACKEND_UNSPECIFIED",
+		1: "PLATFORM_STORAGE_BACKEND_S3",
+		2: "PLATFORM_STORAGE_BACKEND_GCS",
+	}
+	PlatformStorageBackend_value = map[string]int32{
+		"PLATFORM_STORAGE_BACKEND_UNSPECIFIED": 0,
+		"PLATFORM_STORAGE_BACKEND_S3":          1,
+		"PLATFORM_STORAGE_BACKEND_GCS":         2,
+	}
+)
+
+func (x PlatformStorageBackend) Enum() *PlatformStorageBackend {
+	p := new(PlatformStorageBackend)
+	*p = x
+	return p
+}
+
+func (x PlatformStorageBackend) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (PlatformStorageBackend) Descriptor() protoreflect.EnumDescriptor {
+	return file_publira_platform_v1_storage_proto_enumTypes[0].Descriptor()
+}
+
+func (PlatformStorageBackend) Type() protoreflect.EnumType {
+	return &file_publira_platform_v1_storage_proto_enumTypes[0]
+}
+
+func (x PlatformStorageBackend) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use PlatformStorageBackend.Descriptor instead.
+func (PlatformStorageBackend) EnumDescriptor() ([]byte, []int) {
+	return file_publira_platform_v1_storage_proto_rawDescGZIP(), []int{0}
+}
+
 // One operation Publira performs on the bucket. The four together are
 // everything it does: an upload writes, the image server reads, and the orphan
 // sweep lists and deletes.
@@ -63,11 +118,11 @@ func (x PlatformStorageOperation) String() string {
 }
 
 func (PlatformStorageOperation) Descriptor() protoreflect.EnumDescriptor {
-	return file_publira_platform_v1_storage_proto_enumTypes[0].Descriptor()
+	return file_publira_platform_v1_storage_proto_enumTypes[1].Descriptor()
 }
 
 func (PlatformStorageOperation) Type() protoreflect.EnumType {
-	return &file_publira_platform_v1_storage_proto_enumTypes[0]
+	return &file_publira_platform_v1_storage_proto_enumTypes[1]
 }
 
 func (x PlatformStorageOperation) Number() protoreflect.EnumNumber {
@@ -76,32 +131,35 @@ func (x PlatformStorageOperation) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use PlatformStorageOperation.Descriptor instead.
 func (PlatformStorageOperation) EnumDescriptor() ([]byte, []int) {
-	return file_publira_platform_v1_storage_proto_rawDescGZIP(), []int{0}
+	return file_publira_platform_v1_storage_proto_rawDescGZIP(), []int{1}
 }
 
-// The one S3-compatible object store the installation writes to. Everything
-// here is platform-wide: a tenant has no bucket, no credential, and no prefix
-// of its own.
+// The one object store the installation writes to. Everything here is
+// platform-wide: a tenant has no bucket, no credential, and no prefix of its
+// own.
 type PlatformStorageSettings struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Bucket string                 `protobuf:"bytes,1,opt,name=bucket,proto3" json:"bucket,omitempty"`
-	// The region requests are signed for. Never empty in a saved configuration,
-	// including against a provider that ignores the value, because SigV4 has no
-	// signature without one.
+	// The region requests are signed for. Never empty in a saved S3
+	// configuration, including against a provider that ignores the value,
+	// because SigV4 has no signature without one, and always empty on GCS.
 	Region string `protobuf:"bytes,2,opt,name=region,proto3" json:"region,omitempty"`
 	// The address an S3-compatible store is reached on. Empty leaves the
 	// endpoint to the SDK's own resolver, which is what a bucket on AWS wants.
+	// Always empty on GCS.
 	Endpoint string `protobuf:"bytes,3,opt,name=endpoint,proto3" json:"endpoint,omitempty"`
 	// Whether the bucket is addressed as a path of the endpoint
 	// (endpoint/bucket/key) rather than as a host of its own. What most
-	// S3-compatible stores want, and what a bucket on AWS does not.
+	// S3-compatible stores want, and what a bucket on AWS does not. Always false
+	// on GCS.
 	ForcePathStyle bool `protobuf:"varint,4,opt,name=force_path_style,json=forcePathStyle,proto3" json:"force_path_style,omitempty"`
 	// Where a stored object is readable from, for whatever serves one directly.
-	// Empty leaves an object addressed as s3://bucket/key.
+	// Empty leaves an object addressed as s3://bucket/key, or gs://bucket/key on
+	// GCS.
 	PublicBaseUrl string `protobuf:"bytes,5,opt,name=public_base_url,json=publicBaseUrl,proto3" json:"public_base_url,omitempty"`
 	// The access key requests are signed with, empty when the installation signs
 	// with the credentials each process finds for itself — an instance role, a
-	// web identity token, the environment.
+	// web identity token, the environment. Always empty on GCS.
 	AccessKeyId string `protobuf:"bytes,6,opt,name=access_key_id,json=accessKeyId,proto3" json:"access_key_id,omitempty"`
 	// Whether a secret access key is stored. The key itself is never returned.
 	HasSecretAccessKey bool `protobuf:"varint,7,opt,name=has_secret_access_key,json=hasSecretAccessKey,proto3" json:"has_secret_access_key,omitempty"`
@@ -109,9 +167,19 @@ type PlatformStorageSettings struct {
 	// write, so a caller can state which version its save is based on. Zero says
 	// no configuration is saved at all, which is the state a fresh installation
 	// is in; every other field is empty alongside it.
-	Revision      int64 `protobuf:"varint,8,opt,name=revision,proto3" json:"revision,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Revision int64 `protobuf:"varint,8,opt,name=revision,proto3" json:"revision,omitempty"`
+	// The API the bucket is reached through. UNSPECIFIED only alongside a zero
+	// revision.
+	Backend PlatformStorageBackend `protobuf:"varint,9,opt,name=backend,proto3,enum=publira.platform.v1.PlatformStorageBackend" json:"backend,omitempty"`
+	// Whether a service account key is stored for GCS, which requests are then
+	// signed as. False signs with the credential each process finds for itself
+	// through Application Default Credentials: the attached service account on
+	// Cloud Run, GKE, or Compute Engine, or the file
+	// GOOGLE_APPLICATION_CREDENTIALS names. The key itself is never returned.
+	// Always false on S3.
+	HasServiceAccountKey bool `protobuf:"varint,10,opt,name=has_service_account_key,json=hasServiceAccountKey,proto3" json:"has_service_account_key,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *PlatformStorageSettings) Reset() {
@@ -200,6 +268,20 @@ func (x *PlatformStorageSettings) GetRevision() int64 {
 	return 0
 }
 
+func (x *PlatformStorageSettings) GetBackend() PlatformStorageBackend {
+	if x != nil {
+		return x.Backend
+	}
+	return PlatformStorageBackend_PLATFORM_STORAGE_BACKEND_UNSPECIFIED
+}
+
+func (x *PlatformStorageSettings) GetHasServiceAccountKey() bool {
+	if x != nil {
+		return x.HasServiceAccountKey
+	}
+	return false
+}
+
 type GetPlatformStorageSettingsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -281,12 +363,14 @@ func (x *GetPlatformStorageSettingsResponse) GetSettings() *PlatformStorageSetti
 }
 
 type UpdatePlatformStorageSettingsRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Bucket         string                 `protobuf:"bytes,1,opt,name=bucket,proto3" json:"bucket,omitempty"`
-	Region         string                 `protobuf:"bytes,2,opt,name=region,proto3" json:"region,omitempty"`
-	Endpoint       string                 `protobuf:"bytes,3,opt,name=endpoint,proto3" json:"endpoint,omitempty"`
-	ForcePathStyle bool                   `protobuf:"varint,4,opt,name=force_path_style,json=forcePathStyle,proto3" json:"force_path_style,omitempty"`
-	PublicBaseUrl  string                 `protobuf:"bytes,5,opt,name=public_base_url,json=publicBaseUrl,proto3" json:"public_base_url,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Bucket string                 `protobuf:"bytes,1,opt,name=bucket,proto3" json:"bucket,omitempty"`
+	// Required on S3, and refused on GCS along with endpoint, force_path_style,
+	// access_key_id, and a replaced secret access key.
+	Region         string `protobuf:"bytes,2,opt,name=region,proto3" json:"region,omitempty"`
+	Endpoint       string `protobuf:"bytes,3,opt,name=endpoint,proto3" json:"endpoint,omitempty"`
+	ForcePathStyle bool   `protobuf:"varint,4,opt,name=force_path_style,json=forcePathStyle,proto3" json:"force_path_style,omitempty"`
+	PublicBaseUrl  string `protobuf:"bytes,5,opt,name=public_base_url,json=publicBaseUrl,proto3" json:"public_base_url,omitempty"`
 	// Sent together with secret_access_key_update_mode: an access key id and its
 	// secret are one credential, so a save leaves both or states both. Clearing
 	// them is what selects the ambient credentials of each process.
@@ -299,8 +383,20 @@ type UpdatePlatformStorageSettingsRequest struct {
 	// FAILED_PRECONDITION when the stored row moved on, so a save that read one
 	// field before another session changed it cannot roll that change back.
 	ExpectedRevision int64 `protobuf:"varint,9,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// UNSPECIFIED saves an S3 configuration, which is what a client that
+	// predates the choice means.
+	Backend PlatformStorageBackend `protobuf:"varint,10,opt,name=backend,proto3,enum=publira.platform.v1.PlatformStorageBackend" json:"backend,omitempty"`
+	// What the save does to the stored service account key on GCS. A save of
+	// an S3 configuration drops the key whatever this says, and refuses a
+	// replacement. SECRET_UPDATE_MODE_UNCHANGED keeps the stored key, or signs
+	// with Application Default Credentials when none is stored, as
+	// SECRET_UPDATE_MODE_CLEAR does.
+	ServiceAccountKeyUpdateMode SecretUpdateMode `protobuf:"varint,11,opt,name=service_account_key_update_mode,json=serviceAccountKeyUpdateMode,proto3,enum=publira.platform.v1.SecretUpdateMode" json:"service_account_key_update_mode,omitempty"`
+	// The service account's JSON key, as Google Cloud downloads it. Only a key
+	// of type service_account is accepted.
+	ServiceAccountKey string `protobuf:"bytes,12,opt,name=service_account_key,json=serviceAccountKey,proto3" json:"service_account_key,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *UpdatePlatformStorageSettingsRequest) Reset() {
@@ -394,6 +490,27 @@ func (x *UpdatePlatformStorageSettingsRequest) GetExpectedRevision() int64 {
 		return x.ExpectedRevision
 	}
 	return 0
+}
+
+func (x *UpdatePlatformStorageSettingsRequest) GetBackend() PlatformStorageBackend {
+	if x != nil {
+		return x.Backend
+	}
+	return PlatformStorageBackend_PLATFORM_STORAGE_BACKEND_UNSPECIFIED
+}
+
+func (x *UpdatePlatformStorageSettingsRequest) GetServiceAccountKeyUpdateMode() SecretUpdateMode {
+	if x != nil {
+		return x.ServiceAccountKeyUpdateMode
+	}
+	return SecretUpdateMode_SECRET_UPDATE_MODE_UNSPECIFIED
+}
+
+func (x *UpdatePlatformStorageSettingsRequest) GetServiceAccountKey() string {
+	if x != nil {
+		return x.ServiceAccountKey
+	}
+	return ""
 }
 
 type UpdatePlatformStorageSettingsResponse struct {
@@ -518,8 +635,12 @@ type TestPlatformStorageConnectionRequest struct {
 	// can test a saved configuration without handling its credential again.
 	SecretAccessKeyUpdateMode SecretUpdateMode `protobuf:"varint,7,opt,name=secret_access_key_update_mode,json=secretAccessKeyUpdateMode,proto3,enum=publira.platform.v1.SecretUpdateMode" json:"secret_access_key_update_mode,omitempty"`
 	SecretAccessKey           string           `protobuf:"bytes,8,opt,name=secret_access_key,json=secretAccessKey,proto3" json:"secret_access_key,omitempty"`
-	unknownFields             protoimpl.UnknownFields
-	sizeCache                 protoimpl.SizeCache
+	// As UpdatePlatformStorageSettingsRequest states them.
+	Backend                     PlatformStorageBackend `protobuf:"varint,9,opt,name=backend,proto3,enum=publira.platform.v1.PlatformStorageBackend" json:"backend,omitempty"`
+	ServiceAccountKeyUpdateMode SecretUpdateMode       `protobuf:"varint,10,opt,name=service_account_key_update_mode,json=serviceAccountKeyUpdateMode,proto3,enum=publira.platform.v1.SecretUpdateMode" json:"service_account_key_update_mode,omitempty"`
+	ServiceAccountKey           string                 `protobuf:"bytes,11,opt,name=service_account_key,json=serviceAccountKey,proto3" json:"service_account_key,omitempty"`
+	unknownFields               protoimpl.UnknownFields
+	sizeCache                   protoimpl.SizeCache
 }
 
 func (x *TestPlatformStorageConnectionRequest) Reset() {
@@ -608,6 +729,27 @@ func (x *TestPlatformStorageConnectionRequest) GetSecretAccessKey() string {
 	return ""
 }
 
+func (x *TestPlatformStorageConnectionRequest) GetBackend() PlatformStorageBackend {
+	if x != nil {
+		return x.Backend
+	}
+	return PlatformStorageBackend_PLATFORM_STORAGE_BACKEND_UNSPECIFIED
+}
+
+func (x *TestPlatformStorageConnectionRequest) GetServiceAccountKeyUpdateMode() SecretUpdateMode {
+	if x != nil {
+		return x.ServiceAccountKeyUpdateMode
+	}
+	return SecretUpdateMode_SECRET_UPDATE_MODE_UNSPECIFIED
+}
+
+func (x *TestPlatformStorageConnectionRequest) GetServiceAccountKey() string {
+	if x != nil {
+		return x.ServiceAccountKey
+	}
+	return ""
+}
+
 // The checks in the order they were performed. A failed operation the
 // following ones depend on ends the run, so a caller reads the list rather
 // than assuming four entries.
@@ -664,7 +806,7 @@ var File_publira_platform_v1_storage_proto protoreflect.FileDescriptor
 
 const file_publira_platform_v1_storage_proto_rawDesc = "" +
 	"\n" +
-	"!publira/platform/v1/storage.proto\x12\x13publira.platform.v1\x1a\x1fpublira/platform/v1/email.proto\"\xaa\x02\n" +
+	"!publira/platform/v1/storage.proto\x12\x13publira.platform.v1\x1a\x1fpublira/platform/v1/email.proto\"\xa8\x03\n" +
 	"\x17PlatformStorageSettings\x12\x16\n" +
 	"\x06bucket\x18\x01 \x01(\tR\x06bucket\x12\x16\n" +
 	"\x06region\x18\x02 \x01(\tR\x06region\x12\x1a\n" +
@@ -673,10 +815,13 @@ const file_publira_platform_v1_storage_proto_rawDesc = "" +
 	"\x0fpublic_base_url\x18\x05 \x01(\tR\rpublicBaseUrl\x12\"\n" +
 	"\raccess_key_id\x18\x06 \x01(\tR\vaccessKeyId\x121\n" +
 	"\x15has_secret_access_key\x18\a \x01(\bR\x12hasSecretAccessKey\x12\x1a\n" +
-	"\brevision\x18\b \x01(\x03R\brevision\"#\n" +
+	"\brevision\x18\b \x01(\x03R\brevision\x12E\n" +
+	"\abackend\x18\t \x01(\x0e2+.publira.platform.v1.PlatformStorageBackendR\abackend\x125\n" +
+	"\x17has_service_account_key\x18\n" +
+	" \x01(\bR\x14hasServiceAccountKey\"#\n" +
 	"!GetPlatformStorageSettingsRequest\"n\n" +
 	"\"GetPlatformStorageSettingsResponse\x12H\n" +
-	"\bsettings\x18\x01 \x01(\v2,.publira.platform.v1.PlatformStorageSettingsR\bsettings\"\xaa\x03\n" +
+	"\bsettings\x18\x01 \x01(\v2,.publira.platform.v1.PlatformStorageSettingsR\bsettings\"\x8e\x05\n" +
 	"$UpdatePlatformStorageSettingsRequest\x12\x16\n" +
 	"\x06bucket\x18\x01 \x01(\tR\x06bucket\x12\x16\n" +
 	"\x06region\x18\x02 \x01(\tR\x06region\x12\x1a\n" +
@@ -686,13 +831,17 @@ const file_publira_platform_v1_storage_proto_rawDesc = "" +
 	"\raccess_key_id\x18\x06 \x01(\tR\vaccessKeyId\x12g\n" +
 	"\x1dsecret_access_key_update_mode\x18\a \x01(\x0e2%.publira.platform.v1.SecretUpdateModeR\x19secretAccessKeyUpdateMode\x12*\n" +
 	"\x11secret_access_key\x18\b \x01(\tR\x0fsecretAccessKey\x12+\n" +
-	"\x11expected_revision\x18\t \x01(\x03R\x10expectedRevision\"q\n" +
+	"\x11expected_revision\x18\t \x01(\x03R\x10expectedRevision\x12E\n" +
+	"\abackend\x18\n" +
+	" \x01(\x0e2+.publira.platform.v1.PlatformStorageBackendR\abackend\x12k\n" +
+	"\x1fservice_account_key_update_mode\x18\v \x01(\x0e2%.publira.platform.v1.SecretUpdateModeR\x1bserviceAccountKeyUpdateMode\x12.\n" +
+	"\x13service_account_key\x18\f \x01(\tR\x11serviceAccountKey\"q\n" +
 	"%UpdatePlatformStorageSettingsResponse\x12H\n" +
 	"\bsettings\x18\x01 \x01(\v2,.publira.platform.v1.PlatformStorageSettingsR\bsettings\"\x99\x01\n" +
 	"\x14PlatformStorageCheck\x12K\n" +
 	"\toperation\x18\x01 \x01(\x0e2-.publira.platform.v1.PlatformStorageOperationR\toperation\x12\x1c\n" +
 	"\tsucceeded\x18\x02 \x01(\bR\tsucceeded\x12\x16\n" +
-	"\x06reason\x18\x03 \x01(\tR\x06reason\"\xfd\x02\n" +
+	"\x06reason\x18\x03 \x01(\tR\x06reason\"\xe1\x04\n" +
 	"$TestPlatformStorageConnectionRequest\x12\x16\n" +
 	"\x06bucket\x18\x01 \x01(\tR\x06bucket\x12\x16\n" +
 	"\x06region\x18\x02 \x01(\tR\x06region\x12\x1a\n" +
@@ -701,9 +850,17 @@ const file_publira_platform_v1_storage_proto_rawDesc = "" +
 	"\x0fpublic_base_url\x18\x05 \x01(\tR\rpublicBaseUrl\x12\"\n" +
 	"\raccess_key_id\x18\x06 \x01(\tR\vaccessKeyId\x12g\n" +
 	"\x1dsecret_access_key_update_mode\x18\a \x01(\x0e2%.publira.platform.v1.SecretUpdateModeR\x19secretAccessKeyUpdateMode\x12*\n" +
-	"\x11secret_access_key\x18\b \x01(\tR\x0fsecretAccessKey\"j\n" +
+	"\x11secret_access_key\x18\b \x01(\tR\x0fsecretAccessKey\x12E\n" +
+	"\abackend\x18\t \x01(\x0e2+.publira.platform.v1.PlatformStorageBackendR\abackend\x12k\n" +
+	"\x1fservice_account_key_update_mode\x18\n" +
+	" \x01(\x0e2%.publira.platform.v1.SecretUpdateModeR\x1bserviceAccountKeyUpdateMode\x12.\n" +
+	"\x13service_account_key\x18\v \x01(\tR\x11serviceAccountKey\"j\n" +
 	"%TestPlatformStorageConnectionResponse\x12A\n" +
-	"\x06checks\x18\x01 \x03(\v2).publira.platform.v1.PlatformStorageCheckR\x06checks*\xf7\x01\n" +
+	"\x06checks\x18\x01 \x03(\v2).publira.platform.v1.PlatformStorageCheckR\x06checks*\x85\x01\n" +
+	"\x16PlatformStorageBackend\x12(\n" +
+	"$PLATFORM_STORAGE_BACKEND_UNSPECIFIED\x10\x00\x12\x1f\n" +
+	"\x1bPLATFORM_STORAGE_BACKEND_S3\x10\x01\x12 \n" +
+	"\x1cPLATFORM_STORAGE_BACKEND_GCS\x10\x02*\xf7\x01\n" +
 	"\x18PlatformStorageOperation\x12*\n" +
 	"&PLATFORM_STORAGE_OPERATION_UNSPECIFIED\x10\x00\x12)\n" +
 	"%PLATFORM_STORAGE_OPERATION_PUT_OBJECT\x10\x01\x12)\n" +
@@ -727,38 +884,44 @@ func file_publira_platform_v1_storage_proto_rawDescGZIP() []byte {
 	return file_publira_platform_v1_storage_proto_rawDescData
 }
 
-var file_publira_platform_v1_storage_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_publira_platform_v1_storage_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_publira_platform_v1_storage_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_publira_platform_v1_storage_proto_goTypes = []any{
-	(PlatformStorageOperation)(0),                 // 0: publira.platform.v1.PlatformStorageOperation
-	(*PlatformStorageSettings)(nil),               // 1: publira.platform.v1.PlatformStorageSettings
-	(*GetPlatformStorageSettingsRequest)(nil),     // 2: publira.platform.v1.GetPlatformStorageSettingsRequest
-	(*GetPlatformStorageSettingsResponse)(nil),    // 3: publira.platform.v1.GetPlatformStorageSettingsResponse
-	(*UpdatePlatformStorageSettingsRequest)(nil),  // 4: publira.platform.v1.UpdatePlatformStorageSettingsRequest
-	(*UpdatePlatformStorageSettingsResponse)(nil), // 5: publira.platform.v1.UpdatePlatformStorageSettingsResponse
-	(*PlatformStorageCheck)(nil),                  // 6: publira.platform.v1.PlatformStorageCheck
-	(*TestPlatformStorageConnectionRequest)(nil),  // 7: publira.platform.v1.TestPlatformStorageConnectionRequest
-	(*TestPlatformStorageConnectionResponse)(nil), // 8: publira.platform.v1.TestPlatformStorageConnectionResponse
-	(SecretUpdateMode)(0),                         // 9: publira.platform.v1.SecretUpdateMode
+	(PlatformStorageBackend)(0),                   // 0: publira.platform.v1.PlatformStorageBackend
+	(PlatformStorageOperation)(0),                 // 1: publira.platform.v1.PlatformStorageOperation
+	(*PlatformStorageSettings)(nil),               // 2: publira.platform.v1.PlatformStorageSettings
+	(*GetPlatformStorageSettingsRequest)(nil),     // 3: publira.platform.v1.GetPlatformStorageSettingsRequest
+	(*GetPlatformStorageSettingsResponse)(nil),    // 4: publira.platform.v1.GetPlatformStorageSettingsResponse
+	(*UpdatePlatformStorageSettingsRequest)(nil),  // 5: publira.platform.v1.UpdatePlatformStorageSettingsRequest
+	(*UpdatePlatformStorageSettingsResponse)(nil), // 6: publira.platform.v1.UpdatePlatformStorageSettingsResponse
+	(*PlatformStorageCheck)(nil),                  // 7: publira.platform.v1.PlatformStorageCheck
+	(*TestPlatformStorageConnectionRequest)(nil),  // 8: publira.platform.v1.TestPlatformStorageConnectionRequest
+	(*TestPlatformStorageConnectionResponse)(nil), // 9: publira.platform.v1.TestPlatformStorageConnectionResponse
+	(SecretUpdateMode)(0),                         // 10: publira.platform.v1.SecretUpdateMode
 }
 var file_publira_platform_v1_storage_proto_depIdxs = []int32{
-	1, // 0: publira.platform.v1.GetPlatformStorageSettingsResponse.settings:type_name -> publira.platform.v1.PlatformStorageSettings
-	9, // 1: publira.platform.v1.UpdatePlatformStorageSettingsRequest.secret_access_key_update_mode:type_name -> publira.platform.v1.SecretUpdateMode
-	1, // 2: publira.platform.v1.UpdatePlatformStorageSettingsResponse.settings:type_name -> publira.platform.v1.PlatformStorageSettings
-	0, // 3: publira.platform.v1.PlatformStorageCheck.operation:type_name -> publira.platform.v1.PlatformStorageOperation
-	9, // 4: publira.platform.v1.TestPlatformStorageConnectionRequest.secret_access_key_update_mode:type_name -> publira.platform.v1.SecretUpdateMode
-	6, // 5: publira.platform.v1.TestPlatformStorageConnectionResponse.checks:type_name -> publira.platform.v1.PlatformStorageCheck
-	2, // 6: publira.platform.v1.PlatformStorageSettingsService.GetPlatformStorageSettings:input_type -> publira.platform.v1.GetPlatformStorageSettingsRequest
-	4, // 7: publira.platform.v1.PlatformStorageSettingsService.UpdatePlatformStorageSettings:input_type -> publira.platform.v1.UpdatePlatformStorageSettingsRequest
-	7, // 8: publira.platform.v1.PlatformStorageSettingsService.TestPlatformStorageConnection:input_type -> publira.platform.v1.TestPlatformStorageConnectionRequest
-	3, // 9: publira.platform.v1.PlatformStorageSettingsService.GetPlatformStorageSettings:output_type -> publira.platform.v1.GetPlatformStorageSettingsResponse
-	5, // 10: publira.platform.v1.PlatformStorageSettingsService.UpdatePlatformStorageSettings:output_type -> publira.platform.v1.UpdatePlatformStorageSettingsResponse
-	8, // 11: publira.platform.v1.PlatformStorageSettingsService.TestPlatformStorageConnection:output_type -> publira.platform.v1.TestPlatformStorageConnectionResponse
-	9, // [9:12] is the sub-list for method output_type
-	6, // [6:9] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	0,  // 0: publira.platform.v1.PlatformStorageSettings.backend:type_name -> publira.platform.v1.PlatformStorageBackend
+	2,  // 1: publira.platform.v1.GetPlatformStorageSettingsResponse.settings:type_name -> publira.platform.v1.PlatformStorageSettings
+	10, // 2: publira.platform.v1.UpdatePlatformStorageSettingsRequest.secret_access_key_update_mode:type_name -> publira.platform.v1.SecretUpdateMode
+	0,  // 3: publira.platform.v1.UpdatePlatformStorageSettingsRequest.backend:type_name -> publira.platform.v1.PlatformStorageBackend
+	10, // 4: publira.platform.v1.UpdatePlatformStorageSettingsRequest.service_account_key_update_mode:type_name -> publira.platform.v1.SecretUpdateMode
+	2,  // 5: publira.platform.v1.UpdatePlatformStorageSettingsResponse.settings:type_name -> publira.platform.v1.PlatformStorageSettings
+	1,  // 6: publira.platform.v1.PlatformStorageCheck.operation:type_name -> publira.platform.v1.PlatformStorageOperation
+	10, // 7: publira.platform.v1.TestPlatformStorageConnectionRequest.secret_access_key_update_mode:type_name -> publira.platform.v1.SecretUpdateMode
+	0,  // 8: publira.platform.v1.TestPlatformStorageConnectionRequest.backend:type_name -> publira.platform.v1.PlatformStorageBackend
+	10, // 9: publira.platform.v1.TestPlatformStorageConnectionRequest.service_account_key_update_mode:type_name -> publira.platform.v1.SecretUpdateMode
+	7,  // 10: publira.platform.v1.TestPlatformStorageConnectionResponse.checks:type_name -> publira.platform.v1.PlatformStorageCheck
+	3,  // 11: publira.platform.v1.PlatformStorageSettingsService.GetPlatformStorageSettings:input_type -> publira.platform.v1.GetPlatformStorageSettingsRequest
+	5,  // 12: publira.platform.v1.PlatformStorageSettingsService.UpdatePlatformStorageSettings:input_type -> publira.platform.v1.UpdatePlatformStorageSettingsRequest
+	8,  // 13: publira.platform.v1.PlatformStorageSettingsService.TestPlatformStorageConnection:input_type -> publira.platform.v1.TestPlatformStorageConnectionRequest
+	4,  // 14: publira.platform.v1.PlatformStorageSettingsService.GetPlatformStorageSettings:output_type -> publira.platform.v1.GetPlatformStorageSettingsResponse
+	6,  // 15: publira.platform.v1.PlatformStorageSettingsService.UpdatePlatformStorageSettings:output_type -> publira.platform.v1.UpdatePlatformStorageSettingsResponse
+	9,  // 16: publira.platform.v1.PlatformStorageSettingsService.TestPlatformStorageConnection:output_type -> publira.platform.v1.TestPlatformStorageConnectionResponse
+	14, // [14:17] is the sub-list for method output_type
+	11, // [11:14] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_publira_platform_v1_storage_proto_init() }
@@ -772,7 +935,7 @@ func file_publira_platform_v1_storage_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_publira_platform_v1_storage_proto_rawDesc), len(file_publira_platform_v1_storage_proto_rawDesc)),
-			NumEnums:      1,
+			NumEnums:      2,
 			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,

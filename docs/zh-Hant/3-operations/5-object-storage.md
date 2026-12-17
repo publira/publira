@@ -2,10 +2,11 @@
 title: 物件儲存
 description: 選擇保存所有上傳圖片的儲存貯體、Publira登入它的方式，以及圖片的傳送與快取方式。
 published: 2026-11-03
-source_updated: 2026-10-16
+updated: 2026-12-17
+source_updated: 2026-12-17
 ---
 
-安裝實例保存的每一張圖片——封面、章節頁面、作者照片、各租戶的標誌——都存放在所有租戶共用的同一個相容S3的儲存貯體中。這個儲存貯體是由`publiractl setup`儲存的。本頁說明它的每一項設定、如何測試、日後如何變更，以及儲存的圖片如何送達讀者。
+安裝實例保存的每一張圖片——封面、章節頁面、作者照片、各租戶的標誌——都存放在所有租戶共用的同一個儲存貯體中：相容S3的儲存貯體，或透過Cloud Storage本身API存取的Google Cloud Storage儲存貯體。這個儲存貯體是由`publiractl setup`儲存的。本頁說明它的每一項設定、如何測試、日後如何變更，以及儲存的圖片如何送達讀者。
 
 本頁的`publiractl`指令都只寫出指令本身；請依照[平台主控台與publiractl](./1-platform-console.md#在兩者之間選擇)所述的方式執行，將`PUBLIRA_PLATFORM_DB_URL`設為`publira_platform`的連線，並使用與各處理程序相同的`PUBLIRA_SECRET_ENCRYPTION_KEYS`和`PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID`。所有旗標都列在[`publiractl`參考文件](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md#storage)中。
 
@@ -43,6 +44,31 @@ Publira對儲存貯體的每個請求都會以下列兩種方式之一簽署。
 
 ![「認證資訊」：「使用各伺服器本身的認證資訊」和「使用存取金鑰」，各自附有說明。](./object-storage-credentials.png)
 
+## Google Cloud Storage
+
+在Google Cloud（Cloud Run、GKE或Compute Engine）上的安裝實例，可以將圖片存放在Cloud Storage儲存貯體中，並透過Cloud Storage本身的API存取，以服務帳戶而非HMAC金鑰簽署。請在想要存放圖片的位置建立儲存貯體，並將該儲存貯體上的Storage Object User角色（`roles/storage.objectUser`）授予Publira簽署所用的服務帳戶，這個角色允許上傳、讀取、列出和刪除物件。
+
+| 設定                        | `publiractl storage set` |
+| --------------------------- | ------------------------ |
+| 以Cloud Storage作為儲存空間 | `--backend gcs`          |
+| 儲存貯體的名稱              | `--bucket`               |
+| 可讀取已儲存物件的URL       | `--public-base-url`      |
+
+Cloud Storage儲存貯體沒有需要設定的區域、端點或路徑樣式，也沒有存取金鑰：與`--backend gcs`一起指定`--region`、`--endpoint`、`--force-path-style`和存取金鑰的旗標都會被拒絕。和其他儲存貯體一樣，公開基礎URL請留空。
+
+Publira對送往儲存貯體的每個請求都以服務帳戶簽署，方式有兩種。
+
+**各處理程序自行找到的認證資訊**，不儲存金鑰。各處理程序像Google用戶端程式庫單獨使用時一樣，透過應用程式預設憑證（ADC）簽署：附加到Cloud Run服務的服務帳戶、透過工作負載身分聯盟使用的GKE工作負載服務帳戶、Compute Engine執行個體的服務帳戶，或`GOOGLE_APPLICATION_CREDENTIALS`指向的金鑰檔案。這樣任何地方都不會儲存長期有效的金鑰，因此在Google Cloud上通常選擇這個方式。和S3儲存空間一樣，`publira server`、`publira worker`以及你執行的`publiractl`都需要該認證資訊。
+
+**隨設定儲存的服務帳戶金鑰**：Google Cloud為服務帳戶核發的JSON金鑰檔案。以`--service-account-key-file`從檔案讀取，以`--service-account-key-stdin`從標準輸入讀取；在只能以環境變數設定機密的平台上，以`--service-account-key-env`從環境變數讀取。它不會在提示中詢問。和私密存取金鑰一樣，它以安裝實例的加密金鑰加密儲存，儲存後不會再顯示。只接受`service_account`類型的金鑰。
+
+```bash
+publiractl storage set --backend gcs --bucket publira-images
+publiractl storage test
+```
+
+省略金鑰的旗標時，各處理程序會以自己的認證資訊簽署，並刪除已儲存的金鑰。`publiractl setup`接受相同的旗標，在那裡省略金鑰則會保留已儲存的金鑰。`--create-bucket`只建立S3儲存貯體：Cloud Storage儲存貯體請自行建立在想讓Google存放的位置。
+
 ## 測試連線
 
 測試會上傳一個小物件、讀回、列出，然後刪除它，這涵蓋了Publira對儲存貯體所做的一切操作，並回報這四個步驟各自的結果。
@@ -76,7 +102,7 @@ publiractl storage test
 publiractl storage show
 ```
 
-`storage set`會以所給的旗標取代所有已儲存的設定，因此每次都要指定全部旗標：省略的旗標會清除其設定。以相同的`--access-key-id`且不提供私密金鑰執行時，會保留已儲存的私密金鑰。
+`storage set`會以所給的旗標取代所有已儲存的設定，因此每次都要指定全部旗標：省略的旗標會清除其設定。以相同的`--access-key-id`且不提供私密金鑰執行時，會保留已儲存的私密金鑰。Cloud Storage儲存貯體的服務帳戶金鑰是例外：只有再次提供時才會保留，省略則會刪除。
 
 ### 變更何時生效
 
@@ -92,11 +118,13 @@ publiractl storage set --bucket publira-images-new --region ap-northeast-1 ...
 aws s3 sync s3://publira-images s3://publira-images-new
 ```
 
+對於Cloud Storage儲存貯體，`gcloud storage rsync --recursive gs://publira-images gs://publira-images-new`的作用和`aws s3 sync`相同。在相容S3的儲存空間和Cloud Storage之間遷移，和其他遷移沒有不同：保持鍵不變複製物件，再以對應的`--backend`儲存新的儲存空間。
+
 儲存之後，安裝實例不會再碰觸舊的儲存貯體。請保留它，直到安裝實例已從新的儲存貯體提供服務一段時間，再自行刪除。
 
 ### 輪替存取金鑰
 
-請向服務商核發新的金鑰，以`storage set`或**替換存取金鑰**儲存並測試，然後才撤銷舊金鑰。處理程序會在一分鐘內改用新金鑰，因此太早撤銷舊金鑰，會留下一段上傳和讀取圖片失敗的空窗期。
+請向服務商核發新的金鑰，以`storage set`或**替換存取金鑰**儲存並測試，然後才撤銷舊金鑰。處理程序會在一分鐘內改用新金鑰，因此太早撤銷舊金鑰，會留下一段上傳和讀取圖片失敗的空窗期。已儲存的服務帳戶金鑰也以同樣方式輪替：為服務帳戶建立新金鑰，以`storage set --service-account-key-file`儲存並測試，然後刪除舊金鑰。
 
 ## 圖片如何送達讀者
 

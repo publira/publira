@@ -82,6 +82,7 @@ func (e *setupEnv) everyFlag(t *testing.T) []string {
 		"--default-locale", "en",
 		"--default-timezone", "Asia/Tokyo",
 		"--default-currency", "EUR",
+		"--backend", "s3",
 		"--bucket", "publiractl-setup",
 		"--region", e.s3.Region,
 		"--endpoint", e.s3.Endpoint,
@@ -254,8 +255,8 @@ func TestSetupOffersTheStoredPlatformDefaults(t *testing.T) {
 		"", // default currency, the stored EUR
 	}, "\n") + "\n"
 	code, _ := runSetup(t, terminalConsole(&stderr, answers), "--default-timezone", "Europe/Berlin")
-	// The run stops at the object store, whose bucket nothing answers.
-	if code != 1 || !strings.Contains(stderr.String(), `stdin closed before "Bucket" was answered`) {
+	// The run stops at the object store, whose backend nothing answers.
+	if code != 1 || !strings.Contains(stderr.String(), `stdin closed before "Backend (s3, gcs)" was answered`) {
 		t.Fatalf("exit code = %d, stderr = \n%s", code, stderr.String())
 	}
 	for _, want := range []string{"Default locale (" + strings.Join(locale.Supported, ", ") + ") [en]: ", "Default currency (ISO 4217) [EUR]: ", "Platform defaults: updated en, Europe/Berlin, EUR\n"} {
@@ -279,6 +280,30 @@ func TestSetupDoesNotSaveAStoreThatFailsTheTest(t *testing.T) {
 	)
 	if code != 1 || !strings.Contains(stderr.String(), "the object store refused the connection test (STORAGE_TEST_BUCKET_NOT_FOUND); nothing was saved") {
 		t.Fatalf("exit code = %d, stderr = %q", code, stderr.String())
+	}
+	if got := countPlatformRows(t, env.pg, `SELECT count(*) FROM platform_storage_config`); got != 0 {
+		t.Fatalf("platform_storage_config rows = %d, want 0", got)
+	}
+}
+
+// A Cloud Storage bucket takes none of the S3-only flags, and is not created
+// by setup, which would have to choose where Google keeps it.
+func TestSetupRefusesS3FlagsOnACloudStorageBucket(t *testing.T) {
+	env := startSetupEnv(t)
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{args: []string{"--region", "us-east1"}, want: "--region: region is not used by this backend"},
+		{args: []string{"--force-path-style"}, want: "--force-path-style: force_path_style is not used by this backend"},
+		{args: []string{"--create-bucket"}, want: "--create-bucket creates s3 buckets only"},
+	} {
+		var stderr bytes.Buffer
+		args := append([]string{"--non-interactive", "--default-locale", "en", "--backend", "gcs", "--bucket", "publira_objects"}, tc.args...)
+		code, _ := runSetup(t, pipedConsole("", &stderr), args...)
+		if code != 1 || !strings.Contains(stderr.String(), tc.want) {
+			t.Fatalf("setup %s: exit code = %d, stderr = %q; want 1 and %q", strings.Join(tc.args, " "), code, stderr.String(), tc.want)
+		}
 	}
 	if got := countPlatformRows(t, env.pg, `SELECT count(*) FROM platform_storage_config`); got != 0 {
 		t.Fatalf("platform_storage_config rows = %d, want 0", got)
@@ -309,6 +334,7 @@ func TestSetupResumesAnInterruptedRun(t *testing.T) {
 		"en",               // default locale
 		"",                 // default time zone, UTC
 		"",                 // default currency, USD
+		"",                 // backend, s3
 		"publiractl-setup", // bucket
 		env.s3.Region,      // region
 		env.s3.Endpoint,    // endpoint

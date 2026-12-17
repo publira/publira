@@ -23,10 +23,10 @@ import (
 	"github.com/publira/publira/server/internal/mailguard"
 	"github.com/publira/publira/server/internal/platformpolicy"
 	"github.com/publira/publira/server/internal/platformsearch"
+	"github.com/publira/publira/server/internal/platformstorage"
 	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
-	"github.com/publira/publira/server/internal/storage/s3"
 	"github.com/publira/publira/server/internal/storagesettings"
 	"github.com/publira/publira/server/internal/tracing"
 )
@@ -175,7 +175,7 @@ func newAPI(db *sql.DB, queries Querier, logger *slog.Logger, encryptor emailset
 	// A nil tester is the production one: it builds its client from the
 	// settings each test states rather than from anything wired here.
 	if storageTester == nil {
-		storageTester = s3.NewConnectionTester()
+		storageTester = platformstorage.NewConnectionTester()
 	}
 	server := &platformServer{
 		queries:       queries,

@@ -12,12 +12,12 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file publira/platform/v1/storage.proto.
  */
 export const file_publira_platform_v1_storage: GenFile = /*@__PURE__*/
-  fileDesc("CiFwdWJsaXJhL3BsYXRmb3JtL3YxL3N0b3JhZ2UucHJvdG8SE3B1YmxpcmEucGxhdGZvcm0udjEixgEKF1BsYXRmb3JtU3RvcmFnZVNldHRpbmdzEg4KBmJ1Y2tldBgBIAEoCRIOCgZyZWdpb24YAiABKAkSEAoIZW5kcG9pbnQYAyABKAkSGAoQZm9yY2VfcGF0aF9zdHlsZRgEIAEoCBIXCg9wdWJsaWNfYmFzZV91cmwYBSABKAkSFQoNYWNjZXNzX2tleV9pZBgGIAEoCRIdChVoYXNfc2VjcmV0X2FjY2Vzc19rZXkYByABKAgSEAoIcmV2aXNpb24YCCABKAMiIwohR2V0UGxhdGZvcm1TdG9yYWdlU2V0dGluZ3NSZXF1ZXN0ImQKIkdldFBsYXRmb3JtU3RvcmFnZVNldHRpbmdzUmVzcG9uc2USPgoIc2V0dGluZ3MYASABKAsyLC5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtU3RvcmFnZVNldHRpbmdzIqYCCiRVcGRhdGVQbGF0Zm9ybVN0b3JhZ2VTZXR0aW5nc1JlcXVlc3QSDgoGYnVja2V0GAEgASgJEg4KBnJlZ2lvbhgCIAEoCRIQCghlbmRwb2ludBgDIAEoCRIYChBmb3JjZV9wYXRoX3N0eWxlGAQgASgIEhcKD3B1YmxpY19iYXNlX3VybBgFIAEoCRIVCg1hY2Nlc3Nfa2V5X2lkGAYgASgJEkwKHXNlY3JldF9hY2Nlc3Nfa2V5X3VwZGF0ZV9tb2RlGAcgASgOMiUucHVibGlyYS5wbGF0Zm9ybS52MS5TZWNyZXRVcGRhdGVNb2RlEhkKEXNlY3JldF9hY2Nlc3Nfa2V5GAggASgJEhkKEWV4cGVjdGVkX3JldmlzaW9uGAkgASgDImcKJVVwZGF0ZVBsYXRmb3JtU3RvcmFnZVNldHRpbmdzUmVzcG9uc2USPgoIc2V0dGluZ3MYASABKAsyLC5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtU3RvcmFnZVNldHRpbmdzInsKFFBsYXRmb3JtU3RvcmFnZUNoZWNrEkAKCW9wZXJhdGlvbhgBIAEoDjItLnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1TdG9yYWdlT3BlcmF0aW9uEhEKCXN1Y2NlZWRlZBgCIAEoCBIOCgZyZWFzb24YAyABKAkiiwIKJFRlc3RQbGF0Zm9ybVN0b3JhZ2VDb25uZWN0aW9uUmVxdWVzdBIOCgZidWNrZXQYASABKAkSDgoGcmVnaW9uGAIgASgJEhAKCGVuZHBvaW50GAMgASgJEhgKEGZvcmNlX3BhdGhfc3R5bGUYBCABKAgSFwoPcHVibGljX2Jhc2VfdXJsGAUgASgJEhUKDWFjY2Vzc19rZXlfaWQYBiABKAkSTAodc2VjcmV0X2FjY2Vzc19rZXlfdXBkYXRlX21vZGUYByABKA4yJS5wdWJsaXJhLnBsYXRmb3JtLnYxLlNlY3JldFVwZGF0ZU1vZGUSGQoRc2VjcmV0X2FjY2Vzc19rZXkYCCABKAkiYgolVGVzdFBsYXRmb3JtU3RvcmFnZUNvbm5lY3Rpb25SZXNwb25zZRI5CgZjaGVja3MYASADKAsyKS5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtU3RvcmFnZUNoZWNrKvcBChhQbGF0Zm9ybVN0b3JhZ2VPcGVyYXRpb24SKgomUExBVEZPUk1fU1RPUkFHRV9PUEVSQVRJT05fVU5TUEVDSUZJRUQQABIpCiVQTEFURk9STV9TVE9SQUdFX09QRVJBVElPTl9QVVRfT0JKRUNUEAESKQolUExBVEZPUk1fU1RPUkFHRV9PUEVSQVRJT05fR0VUX09CSkVDVBACEisKJ1BMQVRGT1JNX1NUT1JBR0VfT1BFUkFUSU9OX0xJU1RfT0JKRUNUUxADEiwKKFBMQVRGT1JNX1NUT1JBR0VfT1BFUkFUSU9OX0RFTEVURV9PQkpFQ1QQBDLoAwoeUGxhdGZvcm1TdG9yYWdlU2V0dGluZ3NTZXJ2aWNlEo8BChpHZXRQbGF0Zm9ybVN0b3JhZ2VTZXR0aW5ncxI2LnB1YmxpcmEucGxhdGZvcm0udjEuR2V0UGxhdGZvcm1TdG9yYWdlU2V0dGluZ3NSZXF1ZXN0GjcucHVibGlyYS5wbGF0Zm9ybS52MS5HZXRQbGF0Zm9ybVN0b3JhZ2VTZXR0aW5nc1Jlc3BvbnNlIgASmAEKHVVwZGF0ZVBsYXRmb3JtU3RvcmFnZVNldHRpbmdzEjkucHVibGlyYS5wbGF0Zm9ybS52MS5VcGRhdGVQbGF0Zm9ybVN0b3JhZ2VTZXR0aW5nc1JlcXVlc3QaOi5wdWJsaXJhLnBsYXRmb3JtLnYxLlVwZGF0ZVBsYXRmb3JtU3RvcmFnZVNldHRpbmdzUmVzcG9uc2UiABKYAQodVGVzdFBsYXRmb3JtU3RvcmFnZUNvbm5lY3Rpb24SOS5wdWJsaXJhLnBsYXRmb3JtLnYxLlRlc3RQbGF0Zm9ybVN0b3JhZ2VDb25uZWN0aW9uUmVxdWVzdBo6LnB1YmxpcmEucGxhdGZvcm0udjEuVGVzdFBsYXRmb3JtU3RvcmFnZUNvbm5lY3Rpb25SZXNwb25zZSIAQl1aW2dpdGh1Yi5jb20vcHVibGlyYS9wdWJsaXJhL3NlcnZlci9pbnRlcm5hbC9wcm90by9nZW4vcHVibGlyYS9wbGF0Zm9ybS92MTtwdWJsaXJhc3BsYXRmb3JtdjFiBnByb3RvMw", [file_publira_platform_v1_email]);
+  fileDesc("CiFwdWJsaXJhL3BsYXRmb3JtL3YxL3N0b3JhZ2UucHJvdG8SE3B1YmxpcmEucGxhdGZvcm0udjEipQIKF1BsYXRmb3JtU3RvcmFnZVNldHRpbmdzEg4KBmJ1Y2tldBgBIAEoCRIOCgZyZWdpb24YAiABKAkSEAoIZW5kcG9pbnQYAyABKAkSGAoQZm9yY2VfcGF0aF9zdHlsZRgEIAEoCBIXCg9wdWJsaWNfYmFzZV91cmwYBSABKAkSFQoNYWNjZXNzX2tleV9pZBgGIAEoCRIdChVoYXNfc2VjcmV0X2FjY2Vzc19rZXkYByABKAgSEAoIcmV2aXNpb24YCCABKAMSPAoHYmFja2VuZBgJIAEoDjIrLnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1TdG9yYWdlQmFja2VuZBIfChdoYXNfc2VydmljZV9hY2NvdW50X2tleRgKIAEoCCIjCiFHZXRQbGF0Zm9ybVN0b3JhZ2VTZXR0aW5nc1JlcXVlc3QiZAoiR2V0UGxhdGZvcm1TdG9yYWdlU2V0dGluZ3NSZXNwb25zZRI+CghzZXR0aW5ncxgBIAEoCzIsLnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1TdG9yYWdlU2V0dGluZ3Mi0QMKJFVwZGF0ZVBsYXRmb3JtU3RvcmFnZVNldHRpbmdzUmVxdWVzdBIOCgZidWNrZXQYASABKAkSDgoGcmVnaW9uGAIgASgJEhAKCGVuZHBvaW50GAMgASgJEhgKEGZvcmNlX3BhdGhfc3R5bGUYBCABKAgSFwoPcHVibGljX2Jhc2VfdXJsGAUgASgJEhUKDWFjY2Vzc19rZXlfaWQYBiABKAkSTAodc2VjcmV0X2FjY2Vzc19rZXlfdXBkYXRlX21vZGUYByABKA4yJS5wdWJsaXJhLnBsYXRmb3JtLnYxLlNlY3JldFVwZGF0ZU1vZGUSGQoRc2VjcmV0X2FjY2Vzc19rZXkYCCABKAkSGQoRZXhwZWN0ZWRfcmV2aXNpb24YCSABKAMSPAoHYmFja2VuZBgKIAEoDjIrLnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1TdG9yYWdlQmFja2VuZBJOCh9zZXJ2aWNlX2FjY291bnRfa2V5X3VwZGF0ZV9tb2RlGAsgASgOMiUucHVibGlyYS5wbGF0Zm9ybS52MS5TZWNyZXRVcGRhdGVNb2RlEhsKE3NlcnZpY2VfYWNjb3VudF9rZXkYDCABKAkiZwolVXBkYXRlUGxhdGZvcm1TdG9yYWdlU2V0dGluZ3NSZXNwb25zZRI+CghzZXR0aW5ncxgBIAEoCzIsLnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1TdG9yYWdlU2V0dGluZ3MiewoUUGxhdGZvcm1TdG9yYWdlQ2hlY2sSQAoJb3BlcmF0aW9uGAEgASgOMi0ucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybVN0b3JhZ2VPcGVyYXRpb24SEQoJc3VjY2VlZGVkGAIgASgIEg4KBnJlYXNvbhgDIAEoCSK2AwokVGVzdFBsYXRmb3JtU3RvcmFnZUNvbm5lY3Rpb25SZXF1ZXN0Eg4KBmJ1Y2tldBgBIAEoCRIOCgZyZWdpb24YAiABKAkSEAoIZW5kcG9pbnQYAyABKAkSGAoQZm9yY2VfcGF0aF9zdHlsZRgEIAEoCBIXCg9wdWJsaWNfYmFzZV91cmwYBSABKAkSFQoNYWNjZXNzX2tleV9pZBgGIAEoCRJMCh1zZWNyZXRfYWNjZXNzX2tleV91cGRhdGVfbW9kZRgHIAEoDjIlLnB1YmxpcmEucGxhdGZvcm0udjEuU2VjcmV0VXBkYXRlTW9kZRIZChFzZWNyZXRfYWNjZXNzX2tleRgIIAEoCRI8CgdiYWNrZW5kGAkgASgOMisucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybVN0b3JhZ2VCYWNrZW5kEk4KH3NlcnZpY2VfYWNjb3VudF9rZXlfdXBkYXRlX21vZGUYCiABKA4yJS5wdWJsaXJhLnBsYXRmb3JtLnYxLlNlY3JldFVwZGF0ZU1vZGUSGwoTc2VydmljZV9hY2NvdW50X2tleRgLIAEoCSJiCiVUZXN0UGxhdGZvcm1TdG9yYWdlQ29ubmVjdGlvblJlc3BvbnNlEjkKBmNoZWNrcxgBIAMoCzIpLnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1TdG9yYWdlQ2hlY2sqhQEKFlBsYXRmb3JtU3RvcmFnZUJhY2tlbmQSKAokUExBVEZPUk1fU1RPUkFHRV9CQUNLRU5EX1VOU1BFQ0lGSUVEEAASHwobUExBVEZPUk1fU1RPUkFHRV9CQUNLRU5EX1MzEAESIAocUExBVEZPUk1fU1RPUkFHRV9CQUNLRU5EX0dDUxACKvcBChhQbGF0Zm9ybVN0b3JhZ2VPcGVyYXRpb24SKgomUExBVEZPUk1fU1RPUkFHRV9PUEVSQVRJT05fVU5TUEVDSUZJRUQQABIpCiVQTEFURk9STV9TVE9SQUdFX09QRVJBVElPTl9QVVRfT0JKRUNUEAESKQolUExBVEZPUk1fU1RPUkFHRV9PUEVSQVRJT05fR0VUX09CSkVDVBACEisKJ1BMQVRGT1JNX1NUT1JBR0VfT1BFUkFUSU9OX0xJU1RfT0JKRUNUUxADEiwKKFBMQVRGT1JNX1NUT1JBR0VfT1BFUkFUSU9OX0RFTEVURV9PQkpFQ1QQBDLoAwoeUGxhdGZvcm1TdG9yYWdlU2V0dGluZ3NTZXJ2aWNlEo8BChpHZXRQbGF0Zm9ybVN0b3JhZ2VTZXR0aW5ncxI2LnB1YmxpcmEucGxhdGZvcm0udjEuR2V0UGxhdGZvcm1TdG9yYWdlU2V0dGluZ3NSZXF1ZXN0GjcucHVibGlyYS5wbGF0Zm9ybS52MS5HZXRQbGF0Zm9ybVN0b3JhZ2VTZXR0aW5nc1Jlc3BvbnNlIgASmAEKHVVwZGF0ZVBsYXRmb3JtU3RvcmFnZVNldHRpbmdzEjkucHVibGlyYS5wbGF0Zm9ybS52MS5VcGRhdGVQbGF0Zm9ybVN0b3JhZ2VTZXR0aW5nc1JlcXVlc3QaOi5wdWJsaXJhLnBsYXRmb3JtLnYxLlVwZGF0ZVBsYXRmb3JtU3RvcmFnZVNldHRpbmdzUmVzcG9uc2UiABKYAQodVGVzdFBsYXRmb3JtU3RvcmFnZUNvbm5lY3Rpb24SOS5wdWJsaXJhLnBsYXRmb3JtLnYxLlRlc3RQbGF0Zm9ybVN0b3JhZ2VDb25uZWN0aW9uUmVxdWVzdBo6LnB1YmxpcmEucGxhdGZvcm0udjEuVGVzdFBsYXRmb3JtU3RvcmFnZUNvbm5lY3Rpb25SZXNwb25zZSIAQl1aW2dpdGh1Yi5jb20vcHVibGlyYS9wdWJsaXJhL3NlcnZlci9pbnRlcm5hbC9wcm90by9nZW4vcHVibGlyYS9wbGF0Zm9ybS92MTtwdWJsaXJhc3BsYXRmb3JtdjFiBnByb3RvMw", [file_publira_platform_v1_email]);
 
 /**
- * The one S3-compatible object store the installation writes to. Everything
- * here is platform-wide: a tenant has no bucket, no credential, and no prefix
- * of its own.
+ * The one object store the installation writes to. Everything here is
+ * platform-wide: a tenant has no bucket, no credential, and no prefix of its
+ * own.
  *
  * @generated from message publira.platform.v1.PlatformStorageSettings
  */
@@ -28,9 +28,9 @@ export type PlatformStorageSettings = Message<"publira.platform.v1.PlatformStora
   bucket: string;
 
   /**
-   * The region requests are signed for. Never empty in a saved configuration,
-   * including against a provider that ignores the value, because SigV4 has no
-   * signature without one.
+   * The region requests are signed for. Never empty in a saved S3
+   * configuration, including against a provider that ignores the value,
+   * because SigV4 has no signature without one, and always empty on GCS.
    *
    * @generated from field: string region = 2;
    */
@@ -39,6 +39,7 @@ export type PlatformStorageSettings = Message<"publira.platform.v1.PlatformStora
   /**
    * The address an S3-compatible store is reached on. Empty leaves the
    * endpoint to the SDK's own resolver, which is what a bucket on AWS wants.
+   * Always empty on GCS.
    *
    * @generated from field: string endpoint = 3;
    */
@@ -47,7 +48,8 @@ export type PlatformStorageSettings = Message<"publira.platform.v1.PlatformStora
   /**
    * Whether the bucket is addressed as a path of the endpoint
    * (endpoint/bucket/key) rather than as a host of its own. What most
-   * S3-compatible stores want, and what a bucket on AWS does not.
+   * S3-compatible stores want, and what a bucket on AWS does not. Always false
+   * on GCS.
    *
    * @generated from field: bool force_path_style = 4;
    */
@@ -55,7 +57,8 @@ export type PlatformStorageSettings = Message<"publira.platform.v1.PlatformStora
 
   /**
    * Where a stored object is readable from, for whatever serves one directly.
-   * Empty leaves an object addressed as s3://bucket/key.
+   * Empty leaves an object addressed as s3://bucket/key, or gs://bucket/key on
+   * GCS.
    *
    * @generated from field: string public_base_url = 5;
    */
@@ -64,7 +67,7 @@ export type PlatformStorageSettings = Message<"publira.platform.v1.PlatformStora
   /**
    * The access key requests are signed with, empty when the installation signs
    * with the credentials each process finds for itself — an instance role, a
-   * web identity token, the environment.
+   * web identity token, the environment. Always empty on GCS.
    *
    * @generated from field: string access_key_id = 6;
    */
@@ -86,6 +89,26 @@ export type PlatformStorageSettings = Message<"publira.platform.v1.PlatformStora
    * @generated from field: int64 revision = 8;
    */
   revision: bigint;
+
+  /**
+   * The API the bucket is reached through. UNSPECIFIED only alongside a zero
+   * revision.
+   *
+   * @generated from field: publira.platform.v1.PlatformStorageBackend backend = 9;
+   */
+  backend: PlatformStorageBackend;
+
+  /**
+   * Whether a service account key is stored for GCS, which requests are then
+   * signed as. False signs with the credential each process finds for itself
+   * through Application Default Credentials: the attached service account on
+   * Cloud Run, GKE, or Compute Engine, or the file
+   * GOOGLE_APPLICATION_CREDENTIALS names. The key itself is never returned.
+   * Always false on S3.
+   *
+   * @generated from field: bool has_service_account_key = 10;
+   */
+  hasServiceAccountKey: boolean;
 };
 
 /**
@@ -135,6 +158,9 @@ export type UpdatePlatformStorageSettingsRequest = Message<"publira.platform.v1.
   bucket: string;
 
   /**
+   * Required on S3, and refused on GCS along with endpoint, force_path_style,
+   * access_key_id, and a replaced secret access key.
+   *
    * @generated from field: string region = 2;
    */
   region: string;
@@ -183,6 +209,33 @@ export type UpdatePlatformStorageSettingsRequest = Message<"publira.platform.v1.
    * @generated from field: int64 expected_revision = 9;
    */
   expectedRevision: bigint;
+
+  /**
+   * UNSPECIFIED saves an S3 configuration, which is what a client that
+   * predates the choice means.
+   *
+   * @generated from field: publira.platform.v1.PlatformStorageBackend backend = 10;
+   */
+  backend: PlatformStorageBackend;
+
+  /**
+   * What the save does to the stored service account key on GCS. A save of
+   * an S3 configuration drops the key whatever this says, and refuses a
+   * replacement. SECRET_UPDATE_MODE_UNCHANGED keeps the stored key, or signs
+   * with Application Default Credentials when none is stored, as
+   * SECRET_UPDATE_MODE_CLEAR does.
+   *
+   * @generated from field: publira.platform.v1.SecretUpdateMode service_account_key_update_mode = 11;
+   */
+  serviceAccountKeyUpdateMode: SecretUpdateMode;
+
+  /**
+   * The service account's JSON key, as Google Cloud downloads it. Only a key
+   * of type service_account is accepted.
+   *
+   * @generated from field: string service_account_key = 12;
+   */
+  serviceAccountKey: string;
 };
 
 /**
@@ -290,6 +343,23 @@ export type TestPlatformStorageConnectionRequest = Message<"publira.platform.v1.
    * @generated from field: string secret_access_key = 8;
    */
   secretAccessKey: string;
+
+  /**
+   * As UpdatePlatformStorageSettingsRequest states them.
+   *
+   * @generated from field: publira.platform.v1.PlatformStorageBackend backend = 9;
+   */
+  backend: PlatformStorageBackend;
+
+  /**
+   * @generated from field: publira.platform.v1.SecretUpdateMode service_account_key_update_mode = 10;
+   */
+  serviceAccountKeyUpdateMode: SecretUpdateMode;
+
+  /**
+   * @generated from field: string service_account_key = 11;
+   */
+  serviceAccountKey: string;
 };
 
 /**
@@ -324,6 +394,42 @@ export type TestPlatformStorageConnectionResponse = Message<"publira.platform.v1
  */
 export const TestPlatformStorageConnectionResponseSchema: GenMessage<TestPlatformStorageConnectionResponse> = /*@__PURE__*/
   messageDesc(file_publira_platform_v1_storage, 7);
+
+/**
+ * The API an object store is reached through.
+ *
+ * @generated from enum publira.platform.v1.PlatformStorageBackend
+ */
+export enum PlatformStorageBackend {
+  /**
+   * What a client that predates the choice sends, and read as S3.
+   *
+   * @generated from enum value: PLATFORM_STORAGE_BACKEND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * An S3-compatible store: Amazon S3, or any store that speaks its API.
+   *
+   * @generated from enum value: PLATFORM_STORAGE_BACKEND_S3 = 1;
+   */
+  S3 = 1,
+
+  /**
+   * Google Cloud Storage, through its own JSON API. It signs with a Google
+   * credential and takes none of the S3-only values: region, endpoint,
+   * force_path_style, and the access key.
+   *
+   * @generated from enum value: PLATFORM_STORAGE_BACKEND_GCS = 2;
+   */
+  GCS = 2,
+}
+
+/**
+ * Describes the enum publira.platform.v1.PlatformStorageBackend.
+ */
+export const PlatformStorageBackendSchema: GenEnum<PlatformStorageBackend> = /*@__PURE__*/
+  enumDesc(file_publira_platform_v1_storage, 0);
 
 /**
  * One operation Publira performs on the bucket. The four together are
@@ -363,7 +469,7 @@ export enum PlatformStorageOperation {
  * Describes the enum publira.platform.v1.PlatformStorageOperation.
  */
 export const PlatformStorageOperationSchema: GenEnum<PlatformStorageOperation> = /*@__PURE__*/
-  enumDesc(file_publira_platform_v1_storage, 0);
+  enumDesc(file_publira_platform_v1_storage, 1);
 
 /**
  * @generated from service publira.platform.v1.PlatformStorageSettingsService

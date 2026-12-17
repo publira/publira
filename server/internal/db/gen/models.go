@@ -992,17 +992,19 @@ type PlatformSmtpConfig struct {
 }
 
 type PlatformStorageConfig struct {
-	Singleton                bool           `json:"singleton"`
-	Bucket                   string         `json:"bucket"`
-	Region                   string         `json:"region"`
-	Endpoint                 sql.NullString `json:"endpoint"`
-	ForcePathStyle           bool           `json:"force_path_style"`
-	PublicBaseUrl            sql.NullString `json:"public_base_url"`
-	AccessKeyID              sql.NullString `json:"access_key_id"`
-	SecretAccessKeyEncrypted sql.NullString `json:"secret_access_key_encrypted"`
-	Revision                 int64          `json:"revision"`
-	CreatedAt                time.Time      `json:"created_at"`
-	UpdatedAt                time.Time      `json:"updated_at"`
+	Singleton                  bool           `json:"singleton"`
+	Bucket                     string         `json:"bucket"`
+	Region                     sql.NullString `json:"region"`
+	Endpoint                   sql.NullString `json:"endpoint"`
+	ForcePathStyle             bool           `json:"force_path_style"`
+	PublicBaseUrl              sql.NullString `json:"public_base_url"`
+	AccessKeyID                sql.NullString `json:"access_key_id"`
+	SecretAccessKeyEncrypted   sql.NullString `json:"secret_access_key_encrypted"`
+	Revision                   int64          `json:"revision"`
+	CreatedAt                  time.Time      `json:"created_at"`
+	UpdatedAt                  time.Time      `json:"updated_at"`
+	Backend                    string         `json:"backend"`
+	ServiceAccountKeyEncrypted sql.NullString `json:"service_account_key_encrypted"`
 }
 
 type PlatformUser struct {

@@ -21,17 +21,39 @@ var storageOperationProto = map[storagesettings.Operation]publirasplatformv1.Pla
 	storagesettings.OperationDeleteObject: publirasplatformv1.PlatformStorageOperation_PLATFORM_STORAGE_OPERATION_DELETE_OBJECT,
 }
 
+var storageBackendProto = map[storagesettings.Backend]publirasplatformv1.PlatformStorageBackend{
+	storagesettings.BackendS3:  publirasplatformv1.PlatformStorageBackend_PLATFORM_STORAGE_BACKEND_S3,
+	storagesettings.BackendGCS: publirasplatformv1.PlatformStorageBackend_PLATFORM_STORAGE_BACKEND_GCS,
+}
+
+// storageBackendFromProto reads UNSPECIFIED as S3, which is what a client that
+// predates the choice means, and a value it has no name for as itself, which
+// storagesettings.Validate refuses.
+func storageBackendFromProto(backend publirasplatformv1.PlatformStorageBackend) storagesettings.Backend {
+	switch backend {
+	case publirasplatformv1.PlatformStorageBackend_PLATFORM_STORAGE_BACKEND_UNSPECIFIED,
+		publirasplatformv1.PlatformStorageBackend_PLATFORM_STORAGE_BACKEND_S3:
+		return storagesettings.BackendS3
+	case publirasplatformv1.PlatformStorageBackend_PLATFORM_STORAGE_BACKEND_GCS:
+		return storagesettings.BackendGCS
+	default:
+		return storagesettings.Backend(backend.String())
+	}
+}
+
 func platformStorageSettingsToProto(config dbmodels.PlatformStorageConfig) *publirasplatformv1.PlatformStorageSettings {
 	stored := storagesettings.FromConfig(config)
 	return &publirasplatformv1.PlatformStorageSettings{
-		Bucket:             stored.Settings.Bucket,
-		Region:             stored.Settings.Region,
-		Endpoint:           stored.Settings.Endpoint,
-		ForcePathStyle:     stored.Settings.ForcePathStyle,
-		PublicBaseUrl:      stored.Settings.PublicBaseURL,
-		AccessKeyId:        stored.AccessKeyID,
-		HasSecretAccessKey: stored.HasSecretAccessKey,
-		Revision:           stored.Revision,
+		Backend:              storageBackendProto[stored.Settings.Backend],
+		Bucket:               stored.Settings.Bucket,
+		Region:               stored.Settings.Region,
+		Endpoint:             stored.Settings.Endpoint,
+		ForcePathStyle:       stored.Settings.ForcePathStyle,
+		PublicBaseUrl:        stored.Settings.PublicBaseURL,
+		AccessKeyId:          stored.AccessKeyID,
+		HasSecretAccessKey:   stored.HasSecretAccessKey,
+		HasServiceAccountKey: stored.HasServiceAccountKey,
+		Revision:             stored.Revision,
 	}
 }
 
@@ -50,6 +72,7 @@ func platformStorageChecksToProto(checks []storagesettings.Check) []*publiraspla
 // storageRequest is what a save and a test state alike. The two carry the same
 // fields, which is what lets an operator test exactly what the form would save.
 type storageRequest interface {
+	GetBackend() publirasplatformv1.PlatformStorageBackend
 	GetBucket() string
 	GetRegion() string
 	GetEndpoint() string
@@ -58,10 +81,13 @@ type storageRequest interface {
 	GetAccessKeyId() string
 	GetSecretAccessKeyUpdateMode() publirasplatformv1.SecretUpdateMode
 	GetSecretAccessKey() string
+	GetServiceAccountKeyUpdateMode() publirasplatformv1.SecretUpdateMode
+	GetServiceAccountKey() string
 }
 
 func storageSettingsFromRequest(req storageRequest) storagesettings.Settings {
 	return storagesettings.Normalize(storagesettings.Settings{
+		Backend:        storageBackendFromProto(req.GetBackend()),
 		Bucket:         req.GetBucket(),
 		Region:         req.GetRegion(),
 		Endpoint:       req.GetEndpoint(),
@@ -105,11 +131,13 @@ func (s *platformServer) UpdatePlatformStorageSettings(
 ) (*publirasplatformv1.UpdatePlatformStorageSettingsResponse, error) {
 	expectedRevision := req.GetExpectedRevision()
 	params := platformstorage.SaveParams{
-		Settings:         storageSettingsFromRequest(req),
-		AccessKeyID:      req.GetAccessKeyId(),
-		SecretMode:       secretupdate.Mode(req.GetSecretAccessKeyUpdateMode()),
-		SecretAccessKey:  req.GetSecretAccessKey(),
-		ExpectedRevision: &expectedRevision,
+		Settings:              storageSettingsFromRequest(req),
+		AccessKeyID:           req.GetAccessKeyId(),
+		SecretMode:            secretupdate.Mode(req.GetSecretAccessKeyUpdateMode()),
+		SecretAccessKey:       req.GetSecretAccessKey(),
+		ServiceAccountKeyMode: secretupdate.Mode(req.GetServiceAccountKeyUpdateMode()),
+		ServiceAccountKey:     req.GetServiceAccountKey(),
+		ExpectedRevision:      &expectedRevision,
 	}
 	if err := params.Validate(); err != nil {
 		return nil, s.storageSettingsError(ctx, err)
@@ -142,10 +170,12 @@ func (s *platformServer) TestPlatformStorageConnection(
 
 	tester := platformstorage.Tester{Encryptor: s.encryptor, Store: s.storageTester, Recorder: s.recorder}
 	checks, err := tester.Test(ctx, s.queriesFor(ctx), actor, platformstorage.TestParams{
-		Settings:        storageSettingsFromRequest(req),
-		AccessKeyID:     req.GetAccessKeyId(),
-		SecretMode:      secretupdate.Mode(req.GetSecretAccessKeyUpdateMode()),
-		SecretAccessKey: req.GetSecretAccessKey(),
+		Settings:              storageSettingsFromRequest(req),
+		AccessKeyID:           req.GetAccessKeyId(),
+		SecretMode:            secretupdate.Mode(req.GetSecretAccessKeyUpdateMode()),
+		SecretAccessKey:       req.GetSecretAccessKey(),
+		ServiceAccountKeyMode: secretupdate.Mode(req.GetServiceAccountKeyUpdateMode()),
+		ServiceAccountKey:     req.GetServiceAccountKey(),
 	})
 	if err != nil {
 		return nil, s.storageSettingsError(ctx, err)

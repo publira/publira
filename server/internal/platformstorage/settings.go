@@ -18,8 +18,9 @@ import (
 
 // The fields refused here beside those of [storagesettings.Validate].
 const (
-	FieldSecretAccessKeyUpdateMode = "secret_access_key_update_mode"
-	FieldExpectedRevision          = "expected_revision"
+	FieldSecretAccessKeyUpdateMode   = "secret_access_key_update_mode"
+	FieldServiceAccountKeyUpdateMode = "service_account_key_update_mode"
+	FieldExpectedRevision            = "expected_revision"
 )
 
 var (
@@ -50,14 +51,19 @@ func Get(ctx context.Context, q Querier) (dbmodels.PlatformStorageConfig, bool, 
 	return config, true, nil
 }
 
-// SaveParams replaces the saved settings. The secret access key is SecretMode
-// applied to SecretAccessKey; no access key id and no secret is the ambient
-// credential.
+// SaveParams replaces the saved settings. On an S3-compatible store the secret
+// access key is SecretMode applied to SecretAccessKey, and no access key id
+// and no secret is the ambient credential. On Cloud Storage the service
+// account key is ServiceAccountKeyMode applied to ServiceAccountKey, and no
+// key is Application Default Credentials. Each backend's credential is
+// dropped by a save of the other.
 type SaveParams struct {
-	Settings        storagesettings.Settings
-	AccessKeyID     string
-	SecretMode      secretupdate.Mode
-	SecretAccessKey string
+	Settings              storagesettings.Settings
+	AccessKeyID           string
+	SecretMode            secretupdate.Mode
+	SecretAccessKey       string
+	ServiceAccountKeyMode secretupdate.Mode
+	ServiceAccountKey     string
 	// ExpectedRevision is the revision Settings were read at, 0 when none were
 	// saved. Nil saves over whatever is stored, for a caller that read nothing.
 	ExpectedRevision *int64
@@ -66,6 +72,9 @@ type SaveParams struct {
 // Validate refuses p without reading anything.
 func (p SaveParams) Validate() error {
 	if err := storagesettings.Validate(p.Settings); err != nil {
+		return err
+	}
+	if err := storagesettings.ValidateCredentialsFor(storagesettings.Normalize(p.Settings).Backend, p.AccessKeyID, p.SecretMode, p.ServiceAccountKeyMode, p.ServiceAccountKey); err != nil {
 		return err
 	}
 	if p.ExpectedRevision != nil && *p.ExpectedRevision < 0 {
@@ -181,6 +190,9 @@ func Changes(ctx context.Context, q Querier, encryptor storagesettings.SecretMan
 // credential that is only half stated, or whose halves no longer belong
 // together. current is the zero row when nothing is saved yet.
 func configParams(p SaveParams, current dbmodels.PlatformStorageConfig, encryptor storagesettings.SecretManager) (dbmodels.UpdatePlatformStorageConfigParams, error) {
+	if storagesettings.Normalize(p.Settings).Backend == storagesettings.BackendGCS {
+		return gcsConfigParams(p, current, encryptor)
+	}
 	accessKeyID := storagesettings.NormalizeCredentials(storagesettings.Credentials{AccessKeyID: p.AccessKeyID}).AccessKeyID
 	existingEncrypted := current.SecretAccessKeyEncrypted.String
 	if err := storagesettings.ValidateKeptSecret(current.AccessKeyID.String, accessKeyID, p.SecretMode, existingEncrypted != ""); err != nil {
@@ -197,18 +209,33 @@ func configParams(p SaveParams, current dbmodels.PlatformStorageConfig, encrypto
 	if err := storagesettings.ValidateCredentialPair(accessKeyID, encrypted != ""); err != nil {
 		return dbmodels.UpdatePlatformStorageConfigParams{}, err
 	}
-	return storagesettings.ConfigParams(p.Settings, accessKeyID, encrypted), nil
+	return storagesettings.ConfigParams(p.Settings, accessKeyID, encrypted, ""), nil
+}
+
+// gcsConfigParams is [configParams] for a Cloud Storage bucket, whose one
+// credential is the service account key.
+func gcsConfigParams(p SaveParams, current dbmodels.PlatformStorageConfig, encryptor storagesettings.SecretManager) (dbmodels.UpdatePlatformStorageConfigParams, error) {
+	existingEncrypted := current.ServiceAccountKeyEncrypted.String
+	decrypter, _ := encryptor.(secretupdate.Decrypter)
+	mode := secretupdate.KeepIfSame(p.ServiceAccountKeyMode, strings.TrimSpace(p.ServiceAccountKey), existingEncrypted, decrypter, storagesettings.ServiceAccountKeyBinding)
+	encrypted, err := storagesettings.EncryptUpdatedServiceAccountKey(existingEncrypted, mode, p.ServiceAccountKey, encryptor)
+	if err != nil {
+		return dbmodels.UpdatePlatformStorageConfigParams{}, serviceAccountKeyError(err)
+	}
+	return storagesettings.ConfigParams(p.Settings, "", "", encrypted), nil
 }
 
 func storedParams(config dbmodels.PlatformStorageConfig) dbmodels.UpdatePlatformStorageConfigParams {
 	return dbmodels.UpdatePlatformStorageConfigParams{
-		Bucket:                   config.Bucket,
-		Region:                   config.Region,
-		Endpoint:                 config.Endpoint,
-		ForcePathStyle:           config.ForcePathStyle,
-		PublicBaseUrl:            config.PublicBaseUrl,
-		AccessKeyID:              config.AccessKeyID,
-		SecretAccessKeyEncrypted: config.SecretAccessKeyEncrypted,
+		Backend:                    config.Backend,
+		Bucket:                     config.Bucket,
+		Region:                     config.Region,
+		Endpoint:                   config.Endpoint,
+		ForcePathStyle:             config.ForcePathStyle,
+		PublicBaseUrl:              config.PublicBaseUrl,
+		AccessKeyID:                config.AccessKeyID,
+		SecretAccessKeyEncrypted:   config.SecretAccessKeyEncrypted,
+		ServiceAccountKeyEncrypted: config.ServiceAccountKeyEncrypted,
 	}
 }
 
@@ -221,13 +248,25 @@ func secretError(err error) error {
 	return &fielderr.Invalid{Field: storagesettings.FieldSecretAccessKey, Err: err}
 }
 
-// TestParams tests settings that may not be saved. The secret access key is
-// SecretMode applied to SecretAccessKey, over the saved one.
+// serviceAccountKeyError names the field behind a service account key that
+// could not be resolved.
+func serviceAccountKeyError(err error) error {
+	if errors.Is(err, secretupdate.ErrInvalidMode) {
+		return &fielderr.Invalid{Field: FieldServiceAccountKeyUpdateMode, Err: err}
+	}
+	return &fielderr.Invalid{Field: storagesettings.FieldServiceAccountKey, Err: err}
+}
+
+// TestParams tests settings that may not be saved. Each secret is its mode
+// applied to the value given, over the saved one, as [SaveParams] states
+// them.
 type TestParams struct {
-	Settings        storagesettings.Settings
-	AccessKeyID     string
-	SecretMode      secretupdate.Mode
-	SecretAccessKey string
+	Settings              storagesettings.Settings
+	AccessKeyID           string
+	SecretMode            secretupdate.Mode
+	SecretAccessKey       string
+	ServiceAccountKeyMode secretupdate.Mode
+	ServiceAccountKey     string
 }
 
 // Tester runs the connection test and files an entry for every run.
@@ -262,9 +301,20 @@ func (t Tester) resolve(ctx context.Context, q Querier, p TestParams) (storagese
 	if err := storagesettings.Validate(p.Settings); err != nil {
 		return storagesettings.Settings{}, storagesettings.Credentials{}, err
 	}
+	settings := storagesettings.Normalize(p.Settings)
+	if err := storagesettings.ValidateCredentialsFor(settings.Backend, p.AccessKeyID, p.SecretMode, p.ServiceAccountKeyMode, p.ServiceAccountKey); err != nil {
+		return storagesettings.Settings{}, storagesettings.Credentials{}, err
+	}
 	saved, _, err := Get(ctx, q)
 	if err != nil {
 		return storagesettings.Settings{}, storagesettings.Credentials{}, err
+	}
+	if settings.Backend == storagesettings.BackendGCS {
+		key, err := storagesettings.ResolveServiceAccountKeyForTest(saved.ServiceAccountKeyEncrypted.String, p.ServiceAccountKeyMode, p.ServiceAccountKey, t.Encryptor)
+		if err != nil {
+			return storagesettings.Settings{}, storagesettings.Credentials{}, serviceAccountKeyError(err)
+		}
+		return settings, storagesettings.NormalizeCredentials(storagesettings.Credentials{ServiceAccountKey: key}), nil
 	}
 	existingEncrypted := saved.SecretAccessKeyEncrypted.String
 	if err := storagesettings.ValidateKeptSecret(saved.AccessKeyID.String, p.AccessKeyID, p.SecretMode, existingEncrypted != ""); err != nil {
@@ -278,7 +328,7 @@ func (t Tester) resolve(ctx context.Context, q Querier, p TestParams) (storagese
 	if err := storagesettings.ValidateCredentialPair(credentials.AccessKeyID, credentials.SecretAccessKey != ""); err != nil {
 		return storagesettings.Settings{}, storagesettings.Credentials{}, err
 	}
-	return storagesettings.Normalize(p.Settings), credentials, nil
+	return settings, credentials, nil
 }
 
 // TestSaved runs the connection test against the saved settings, signing as
@@ -296,9 +346,14 @@ func (t Tester) TestSaved(ctx context.Context, q Querier, actor auditlog.Platfor
 	if err != nil {
 		return nil, secretError(err)
 	}
+	key, err := storagesettings.ResolveServiceAccountKeyForTest(saved.ServiceAccountKeyEncrypted.String, secretupdate.Unchanged, "", t.Encryptor)
+	if err != nil {
+		return nil, serviceAccountKeyError(err)
+	}
 	return t.run(ctx, actor, stored.Settings, storagesettings.NormalizeCredentials(storagesettings.Credentials{
-		AccessKeyID:     stored.AccessKeyID,
-		SecretAccessKey: secret,
+		AccessKeyID:       stored.AccessKeyID,
+		SecretAccessKey:   secret,
+		ServiceAccountKey: key,
 	}))
 }
 

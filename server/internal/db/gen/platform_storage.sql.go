@@ -11,7 +11,7 @@ import (
 )
 
 const GetPlatformStorageConfig = `-- name: GetPlatformStorageConfig :one
-SELECT singleton, bucket, region, endpoint, force_path_style, public_base_url, access_key_id, secret_access_key_encrypted, revision, created_at, updated_at
+SELECT singleton, bucket, region, endpoint, force_path_style, public_base_url, access_key_id, secret_access_key_encrypted, revision, created_at, updated_at, backend, service_account_key_encrypted
 FROM platform_storage_config
 WHERE singleton = TRUE
 `
@@ -33,6 +33,8 @@ func (q *Queries) GetPlatformStorageConfig(ctx context.Context) (PlatformStorage
 		&i.Revision,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Backend,
+		&i.ServiceAccountKeyEncrypted,
 	)
 	return i, err
 }
@@ -40,6 +42,7 @@ func (q *Queries) GetPlatformStorageConfig(ctx context.Context) (PlatformStorage
 const InsertPlatformStorageConfig = `-- name: InsertPlatformStorageConfig :one
 INSERT INTO platform_storage_config (
         singleton,
+        backend,
         bucket,
         region,
         endpoint,
@@ -47,6 +50,7 @@ INSERT INTO platform_storage_config (
         public_base_url,
         access_key_id,
         secret_access_key_encrypted,
+        service_account_key_encrypted,
         updated_at
     )
 VALUES (
@@ -58,19 +62,23 @@ VALUES (
         $5,
         $6,
         $7,
+        $8,
+        $9,
         NOW()
     )
-RETURNING singleton, bucket, region, endpoint, force_path_style, public_base_url, access_key_id, secret_access_key_encrypted, revision, created_at, updated_at
+RETURNING singleton, bucket, region, endpoint, force_path_style, public_base_url, access_key_id, secret_access_key_encrypted, revision, created_at, updated_at, backend, service_account_key_encrypted
 `
 
 type InsertPlatformStorageConfigParams struct {
-	Bucket                   string         `json:"bucket"`
-	Region                   string         `json:"region"`
-	Endpoint                 sql.NullString `json:"endpoint"`
-	ForcePathStyle           bool           `json:"force_path_style"`
-	PublicBaseUrl            sql.NullString `json:"public_base_url"`
-	AccessKeyID              sql.NullString `json:"access_key_id"`
-	SecretAccessKeyEncrypted sql.NullString `json:"secret_access_key_encrypted"`
+	Backend                    string         `json:"backend"`
+	Bucket                     string         `json:"bucket"`
+	Region                     sql.NullString `json:"region"`
+	Endpoint                   sql.NullString `json:"endpoint"`
+	ForcePathStyle             bool           `json:"force_path_style"`
+	PublicBaseUrl              sql.NullString `json:"public_base_url"`
+	AccessKeyID                sql.NullString `json:"access_key_id"`
+	SecretAccessKeyEncrypted   sql.NullString `json:"secret_access_key_encrypted"`
+	ServiceAccountKeyEncrypted sql.NullString `json:"service_account_key_encrypted"`
 }
 
 // No ON CONFLICT clause: an absent row leaves LockPlatformStorageConfig
@@ -78,6 +86,7 @@ type InsertPlatformStorageConfigParams struct {
 // overwrite the row the winner just created.
 func (q *Queries) InsertPlatformStorageConfig(ctx context.Context, arg InsertPlatformStorageConfigParams) (PlatformStorageConfig, error) {
 	row := q.db.QueryRowContext(ctx, InsertPlatformStorageConfig,
+		arg.Backend,
 		arg.Bucket,
 		arg.Region,
 		arg.Endpoint,
@@ -85,6 +94,7 @@ func (q *Queries) InsertPlatformStorageConfig(ctx context.Context, arg InsertPla
 		arg.PublicBaseUrl,
 		arg.AccessKeyID,
 		arg.SecretAccessKeyEncrypted,
+		arg.ServiceAccountKeyEncrypted,
 	)
 	var i PlatformStorageConfig
 	err := row.Scan(
@@ -99,12 +109,14 @@ func (q *Queries) InsertPlatformStorageConfig(ctx context.Context, arg InsertPla
 		&i.Revision,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Backend,
+		&i.ServiceAccountKeyEncrypted,
 	)
 	return i, err
 }
 
 const LockPlatformStorageConfig = `-- name: LockPlatformStorageConfig :one
-SELECT singleton, bucket, region, endpoint, force_path_style, public_base_url, access_key_id, secret_access_key_encrypted, revision, created_at, updated_at
+SELECT singleton, bucket, region, endpoint, force_path_style, public_base_url, access_key_id, secret_access_key_encrypted, revision, created_at, updated_at, backend, service_account_key_encrypted
 FROM platform_storage_config
 WHERE singleton = TRUE
 FOR UPDATE
@@ -127,39 +139,46 @@ func (q *Queries) LockPlatformStorageConfig(ctx context.Context) (PlatformStorag
 		&i.Revision,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Backend,
+		&i.ServiceAccountKeyEncrypted,
 	)
 	return i, err
 }
 
 const UpdatePlatformStorageConfig = `-- name: UpdatePlatformStorageConfig :one
 UPDATE platform_storage_config
-SET bucket = $1,
-    region = $2,
-    endpoint = $3,
-    force_path_style = $4,
-    public_base_url = $5,
-    access_key_id = $6,
-    secret_access_key_encrypted = $7,
+SET backend = $1,
+    bucket = $2,
+    region = $3,
+    endpoint = $4,
+    force_path_style = $5,
+    public_base_url = $6,
+    access_key_id = $7,
+    secret_access_key_encrypted = $8,
+    service_account_key_encrypted = $9,
     revision = revision + 1,
     updated_at = NOW()
 WHERE singleton = TRUE
-RETURNING singleton, bucket, region, endpoint, force_path_style, public_base_url, access_key_id, secret_access_key_encrypted, revision, created_at, updated_at
+RETURNING singleton, bucket, region, endpoint, force_path_style, public_base_url, access_key_id, secret_access_key_encrypted, revision, created_at, updated_at, backend, service_account_key_encrypted
 `
 
 type UpdatePlatformStorageConfigParams struct {
-	Bucket                   string         `json:"bucket"`
-	Region                   string         `json:"region"`
-	Endpoint                 sql.NullString `json:"endpoint"`
-	ForcePathStyle           bool           `json:"force_path_style"`
-	PublicBaseUrl            sql.NullString `json:"public_base_url"`
-	AccessKeyID              sql.NullString `json:"access_key_id"`
-	SecretAccessKeyEncrypted sql.NullString `json:"secret_access_key_encrypted"`
+	Backend                    string         `json:"backend"`
+	Bucket                     string         `json:"bucket"`
+	Region                     sql.NullString `json:"region"`
+	Endpoint                   sql.NullString `json:"endpoint"`
+	ForcePathStyle             bool           `json:"force_path_style"`
+	PublicBaseUrl              sql.NullString `json:"public_base_url"`
+	AccessKeyID                sql.NullString `json:"access_key_id"`
+	SecretAccessKeyEncrypted   sql.NullString `json:"secret_access_key_encrypted"`
+	ServiceAccountKeyEncrypted sql.NullString `json:"service_account_key_encrypted"`
 }
 
 // Writes every value over the existing row. The revision moves with every
 // write, which is what makes a save based on an earlier read detectable.
 func (q *Queries) UpdatePlatformStorageConfig(ctx context.Context, arg UpdatePlatformStorageConfigParams) (PlatformStorageConfig, error) {
 	row := q.db.QueryRowContext(ctx, UpdatePlatformStorageConfig,
+		arg.Backend,
 		arg.Bucket,
 		arg.Region,
 		arg.Endpoint,
@@ -167,6 +186,7 @@ func (q *Queries) UpdatePlatformStorageConfig(ctx context.Context, arg UpdatePla
 		arg.PublicBaseUrl,
 		arg.AccessKeyID,
 		arg.SecretAccessKeyEncrypted,
+		arg.ServiceAccountKeyEncrypted,
 	)
 	var i PlatformStorageConfig
 	err := row.Scan(
@@ -181,6 +201,8 @@ func (q *Queries) UpdatePlatformStorageConfig(ctx context.Context, arg UpdatePla
 		&i.Revision,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Backend,
+		&i.ServiceAccountKeyEncrypted,
 	)
 	return i, err
 }

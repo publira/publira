@@ -523,3 +523,114 @@ func TestDBPlatformAuditorCannotSaveOrTestTheStorageSettings(t *testing.T) {
 		t.Fatalf("audit rows other than the operator's save = %d, want 0", got)
 	}
 }
+
+func storedServiceAccountKeyCiphertext(t *testing.T, pg *testutil.PostgresEnv) string {
+	t.Helper()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	var ciphertext string
+	if err := pg.DB.QueryRowContext(ctx, `SELECT COALESCE(service_account_key_encrypted, '') FROM platform_storage_config`).Scan(&ciphertext); err != nil {
+		t.Fatalf("read the stored service account key: %v", err)
+	}
+	return ciphertext
+}
+
+func cloudStorageUpdateRequest(t *testing.T, revision int64) (*publirasplatformv1.UpdatePlatformStorageSettingsRequest, string) {
+	t.Helper()
+	key := testutil.ServiceAccountJSON(t, "publira-test", "storage@publira-test.iam.gserviceaccount.com")
+	return &publirasplatformv1.UpdatePlatformStorageSettingsRequest{
+		Backend:                     publirasplatformv1.PlatformStorageBackend_PLATFORM_STORAGE_BACKEND_GCS,
+		Bucket:                      "publira_objects",
+		ServiceAccountKeyUpdateMode: publirasplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+		ServiceAccountKey:           key,
+		ExpectedRevision:            revision,
+	}, key
+}
+
+// A Cloud Storage bucket is saved with its service account key sealed, read
+// back naming its backend and that a key is saved, and tested with the key
+// that was saved.
+func TestDBCloudStorageIsSavedWithItsKeySealedAndTestedWithIt(t *testing.T) {
+	t.Parallel()
+
+	tester := &recordingTester{checks: passingChecks()}
+	client, pg, operator := newStorageClient(t, tester)
+
+	req, key := cloudStorageUpdateRequest(t, 0)
+	saved, err := updateStorageSettings(t, client, operator, req)
+	if err != nil {
+		t.Fatalf("UpdatePlatformStorageSettings: %v", err)
+	}
+	if saved.GetBackend() != publirasplatformv1.PlatformStorageBackend_PLATFORM_STORAGE_BACKEND_GCS || saved.GetBucket() != "publira_objects" || !saved.GetHasServiceAccountKey() {
+		t.Fatalf("saved = %+v, want the Cloud Storage bucket with a key", saved)
+	}
+	if saved.GetRegion() != "" || saved.GetAccessKeyId() != "" || saved.GetHasSecretAccessKey() {
+		t.Fatalf("saved = %+v, want none of the S3 values", saved)
+	}
+	ciphertext := storedServiceAccountKeyCiphertext(t, pg)
+	if !secretcrypto.IsEncryptedEnvelope(ciphertext) {
+		t.Fatalf("the stored service account key is %q, want an encrypted envelope", ciphertext)
+	}
+	if got := getStorageSettings(t, client, operator); got.GetBackend() != publirasplatformv1.PlatformStorageBackend_PLATFORM_STORAGE_BACKEND_GCS || !got.GetHasServiceAccountKey() {
+		t.Fatalf("the read answered %+v, want the saved Cloud Storage bucket", got)
+	}
+
+	if _, err := client.TestPlatformStorageConnection(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.TestPlatformStorageConnectionRequest{
+		Backend:                     publirasplatformv1.PlatformStorageBackend_PLATFORM_STORAGE_BACKEND_GCS,
+		Bucket:                      "publira_objects",
+		ServiceAccountKeyUpdateMode: publirasplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
+	}); err != nil {
+		t.Fatalf("TestPlatformStorageConnection: %v", err)
+	}
+	settings, credentials, _ := tester.snapshot()
+	if settings.Backend != storagesettings.BackendGCS || credentials.ServiceAccountKey != key {
+		t.Fatalf("the tester was given backend %q and a key that is not the saved one", settings.Backend)
+	}
+
+	// Moving back to S3 leaves no Cloud Storage key behind.
+	if _, err := updateStorageSettings(t, client, operator, storageUpdateRequest(1)); err != nil {
+		t.Fatalf("UpdatePlatformStorageSettings(s3): %v", err)
+	}
+	if got := storedServiceAccountKeyCiphertext(t, pg); got != "" {
+		t.Fatalf("the service account key outlived the move to S3: %q", got)
+	}
+	if got := getStorageSettings(t, client, operator); got.GetBackend() != publirasplatformv1.PlatformStorageBackend_PLATFORM_STORAGE_BACKEND_S3 || got.GetHasServiceAccountKey() {
+		t.Fatalf("the read answered %+v, want the S3 store", got)
+	}
+}
+
+// A field the backend has no use for is refused, naming the field, rather than
+// saved where nothing reads it.
+func TestDBCloudStorageRefusesTheS3Values(t *testing.T) {
+	t.Parallel()
+
+	client, pg, operator := newStorageClient(t, &recordingTester{checks: passingChecks()})
+
+	for name, edit := range map[string]func(*publirasplatformv1.UpdatePlatformStorageSettingsRequest){
+		"region": func(r *publirasplatformv1.UpdatePlatformStorageSettingsRequest) { r.Region = "us-east1" },
+		"access_key_id": func(r *publirasplatformv1.UpdatePlatformStorageSettingsRequest) {
+			r.AccessKeyId = "AKIAEXAMPLE"
+		},
+		"secret_access_key": func(r *publirasplatformv1.UpdatePlatformStorageSettingsRequest) {
+			r.SecretAccessKeyUpdateMode = publirasplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
+			r.SecretAccessKey = "the-secret-access-key"
+		},
+		"unknown backend": func(r *publirasplatformv1.UpdatePlatformStorageSettingsRequest) { r.Backend = 99 },
+	} {
+		req, _ := cloudStorageUpdateRequest(t, 0)
+		edit(req)
+		if _, err := updateStorageSettings(t, client, operator, req); connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Fatalf("a Cloud Storage save with %s = %v, want InvalidArgument", name, err)
+		}
+	}
+	s3, _ := cloudStorageUpdateRequest(t, 0)
+	s3.Backend = publirasplatformv1.PlatformStorageBackend_PLATFORM_STORAGE_BACKEND_S3
+	s3.Region = "ap-northeast-1"
+	if _, err := updateStorageSettings(t, client, operator, s3); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("an S3 save with a service account key = %v, want InvalidArgument", err)
+	}
+	if got := countRows(t, pg, `SELECT COUNT(*) FROM platform_storage_config`); got != 0 {
+		t.Fatalf("platform_storage_config rows = %d, want nothing saved", got)
+	}
+}

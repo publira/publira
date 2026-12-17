@@ -14,18 +14,19 @@ type Purpose string
 
 // The purposes of every column a value is sealed for.
 const (
-	PurposePlatformSMTPPassword        Purpose = "platform_smtp_config.password_encrypted"
-	PurposePlatformStorageSecretKey    Purpose = "platform_storage_config.secret_access_key_encrypted"
-	PurposePlatformWebPushPrivateKey   Purpose = "platform_webpush_config.vapid_private_key_encrypted"
-	PurposePlatformOperatorTOTP        Purpose = "platform_user_mfa_totp.secret_encrypted"
-	PurposeTenantSMTPPassword          Purpose = "tenant_smtp_config.password_encrypted"
-	PurposeAppStorePrivateKey          Purpose = "tenant_app_store_config.private_key_encrypted"
-	PurposeAppleSignInPrivateKey       Purpose = "tenant_apple_sign_in_config.private_key_encrypted"
-	PurposeFCMServiceAccount           Purpose = "tenant_fcm_config.service_account_json_encrypted"
-	PurposeGooglePlayServiceAccountKey Purpose = "tenant_google_play_config.service_account_key_encrypted"
-	PurposeWebhookSecret               Purpose = "tenant_webhook_endpoints.secret_encrypted"
-	PurposeAppleRefreshToken           Purpose = "user_identities.refresh_token_encrypted"
-	PurposeTOTP                        Purpose = "user_mfa_totp.secret_encrypted"
+	PurposePlatformSMTPPassword             Purpose = "platform_smtp_config.password_encrypted"
+	PurposePlatformStorageSecretKey         Purpose = "platform_storage_config.secret_access_key_encrypted"
+	PurposePlatformStorageServiceAccountKey Purpose = "platform_storage_config.service_account_key_encrypted"
+	PurposePlatformWebPushPrivateKey        Purpose = "platform_webpush_config.vapid_private_key_encrypted"
+	PurposePlatformOperatorTOTP             Purpose = "platform_user_mfa_totp.secret_encrypted"
+	PurposeTenantSMTPPassword               Purpose = "tenant_smtp_config.password_encrypted"
+	PurposeAppStorePrivateKey               Purpose = "tenant_app_store_config.private_key_encrypted"
+	PurposeAppleSignInPrivateKey            Purpose = "tenant_apple_sign_in_config.private_key_encrypted"
+	PurposeFCMServiceAccount                Purpose = "tenant_fcm_config.service_account_json_encrypted"
+	PurposeGooglePlayServiceAccountKey      Purpose = "tenant_google_play_config.service_account_key_encrypted"
+	PurposeWebhookSecret                    Purpose = "tenant_webhook_endpoints.secret_encrypted"
+	PurposeAppleRefreshToken                Purpose = "user_identities.refresh_token_encrypted"
+	PurposeTOTP                             Purpose = "user_mfa_totp.secret_encrypted"
 
 	// PurposePlatformSearchPassword is sealed for password_encrypted, and
 	// serving_password_encrypted holds a copy of it.
