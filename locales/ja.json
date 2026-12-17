@@ -6654,6 +6654,7 @@
       "empty_description": "エピソードが公開されると、ここに自分宛の通知が届きます。",
       "empty_title": "通知はまだありません。",
       "episode_published_description": "{$subject}が公開されました。",
+      "episode_published_description_series": "「{$series_title}」の新しいエピソードが公開されました。",
       "episode_published_subject_unknown": "新しいエピソード",
       "episode_published_title": "新しいエピソードが公開されました",
       "episode_subject": "「{$episode_title}」",

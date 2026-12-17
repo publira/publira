@@ -188,6 +188,32 @@ const commentHiddenDescription = (
 };
 
 /**
+ * The sentence announcing a new episode. A series title alone has a sentence
+ * of its own: the series-only subject is a phrase written to sit mid-sentence
+ * in the comment copy, and starting this sentence with it would start it in
+ * lower case.
+ */
+const episodePublishedDescription = async (
+  t: StorefrontMessageAccessor,
+  locale: Locale,
+  payload: NotificationPayload
+): Promise<string> => {
+  if (payload.series_title && !payload.episode_title) {
+    return t("storefront.notifications.episode_published_description_series", {
+      series_title: payload.series_title,
+    });
+  }
+
+  const subject =
+    (await episodeSubject(locale, payload)) ??
+    t("storefront.notifications.episode_published_subject_unknown");
+
+  return t("storefront.notifications.episode_published_description", {
+    subject,
+  });
+};
+
+/**
  * Inbox copy is assembled here from `notification_type` + payload. The API
  * does not store title/body. Unknown types stay in the list as a generic row.
  * `timeZone` is the tenant's display zone, which names the day a date in the
@@ -237,15 +263,9 @@ export const notificationDisplay = async (
   }
 
   if (type === NOTIFICATION_TYPE_EPISODE_PUBLISHED) {
-    const subject =
-      (await episodeSubject(locale, payload)) ??
-      t("storefront.notifications.episode_published_subject_unknown");
-
     return {
       href,
-      description: t("storefront.notifications.episode_published_description", {
-        subject,
-      }),
+      description: await episodePublishedDescription(t, locale, payload),
       title: t("storefront.notifications.episode_published_title"),
     };
   }

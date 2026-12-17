@@ -6654,6 +6654,7 @@
       "empty_description": "When an episode is published, your notifications appear here.",
       "empty_title": "You have no notifications yet.",
       "episode_published_description": "{$subject} is now available.",
+      "episode_published_description_series": "A new episode of “{$series_title}” is now available.",
       "episode_published_subject_unknown": "A new episode",
       "episode_published_title": "A new episode has been published",
       "episode_subject": "“{$episode_title}”",
