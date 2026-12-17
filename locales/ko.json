@@ -2382,7 +2382,8 @@
         "reading_direction_invalid": "읽는 방향을 선택하세요.",
         "spread_start_invalid": "펼침면을 시작할 페이지는 1 이상의 정수로 입력하세요.",
         "availability_invalid": "표시 위치를 선택하세요.",
-        "purchase_availability_invalid": "작품의 판매 위치를 선택하거나 테넌트 설정을 따르세요."
+        "purchase_availability_invalid": "작품의 판매 위치를 선택하거나 테넌트 설정을 따르세요.",
+        "revision_invalid": "페이지를 새로 고친 뒤 다시 변경해 주세요."
       },
       "created": "시리즈를 만들었습니다.",
       "updated": "시리즈를 변경했습니다.",
@@ -2392,6 +2393,7 @@
       "eye_catch_upload_not_reflected": "업로드가 반영되지 않았습니다. 이미지를 다시 선택해 시도해 주세요.",
       "list_failed": "시리즈 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
       "save_failed": "시리즈를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+      "changed": "이 페이지를 연 사이에 시리즈가 다른 곳에서 변경되어 변경 사항이 저장되지 않았습니다. 페이지를 새로 고친 뒤 다시 변경해 주세요.",
       "image_invalid": "이미지 설정을 확인해 주세요. JPEG, PNG, WebP 형식으로 10MB 이하, 2400x3200px 이상인 이미지를 선택한 뒤 다시 시도해 주세요.",
       "input_invalid": "입력한 내용을 확인해 주세요. 제목, 레이블, 작가 같은 필수 항목을 다시 살펴본 뒤 시도해 주세요.",
       "not_found": "해당 시리즈를 찾을 수 없습니다. 페이지를 새로 고친 뒤 다시 시도해 주세요.",

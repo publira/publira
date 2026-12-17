@@ -147,9 +147,10 @@ describe("SeriesEyeCatchForm", () => {
     expect(screen.getAllByText(message)).toHaveLength(1);
   });
 
-  // The tab edits the image alone, so it states none of the listing fields
-  // and the save keeps whatever the series holds for them.
-  it("posts none of the listing fields", async () => {
+  // The tab edits the image alone, so it posts nothing else about the series:
+  // a title, a credit, or a publication saved from another tab since this one
+  // was opened is not written back.
+  it("posts the image and the ids alone", async () => {
     const submitted = Promise.withResolvers<FormData>();
 
     await act(() => {
@@ -170,19 +171,18 @@ describe("SeriesEyeCatchForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Update cover image" }));
 
     const formData = await submitted.promise;
-    expect(formData.get("title")).toBe("Existing Series");
 
-    for (const name of [
-      "synopsis",
-      "reading_period_hours",
-      "status",
-      "schedule_weekdays",
-      "age_rating",
-      "comment_mode",
-      "reading_direction",
-      "spread_start_page",
-    ]) {
-      expect(formData.has(name)).toBe(false);
-    }
+    expect(formData.get("series_id")).toBe("SERIES001-ID");
+    expect(formData.get("series_public_id")).toBe("SERIES001");
+    expect(new Set(formData.keys())).toEqual(
+      new Set([
+        "clear_eye_catch_image",
+        "current_eye_catch_image_updated_at",
+        "eye_catch_image",
+        "series_id",
+        "series_public_id",
+        "tenant_id",
+      ])
+    );
   });
 });

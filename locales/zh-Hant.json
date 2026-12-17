@@ -2382,7 +2382,8 @@
         "reading_direction_invalid": "請選擇閱讀方向。",
         "spread_start_invalid": "跨頁起始頁請填寫1或以上的整數。",
         "availability_invalid": "請選擇顯示位置。",
-        "purchase_availability_invalid": "請選擇作品的販售位置，或沿用租戶設定。"
+        "purchase_availability_invalid": "請選擇作品的販售位置，或沿用租戶設定。",
+        "revision_invalid": "請重新載入頁面後再次變更。"
       },
       "created": "系列已建立。",
       "updated": "系列已更新。",
@@ -2392,6 +2393,7 @@
       "eye_catch_upload_not_reflected": "上傳尚未生效。請重新選擇圖片後再試。",
       "list_failed": "無法載入系列。請稍後再試。",
       "save_failed": "無法儲存該系列。請稍後再試。",
+      "changed": "此頁面開啟期間，該系列已在其他地方變更，因此您的變更未儲存。請重新載入頁面後再次變更。",
       "image_invalid": "請檢查圖片設定。請選擇不超過10MB、尺寸至少為2400x3200px的JPEG、PNG或WebP圖片，然後重試。",
       "input_invalid": "請檢查您輸入的內容。確認標題、書系、作者等必填項目後重試。",
       "not_found": "找不到該系列。請重新載入頁面後再試。",

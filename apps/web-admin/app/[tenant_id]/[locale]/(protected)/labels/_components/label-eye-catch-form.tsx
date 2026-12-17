@@ -24,7 +24,7 @@ export const LabelEyeCatchForm = ({
   <ActionForm.Root action={action} className="grid gap-4">
     <input name="tenant_id" type="hidden" value={tenantId} />
     <input name="label_id" type="hidden" value={initialLabel.id} />
-    <input name="name" type="hidden" value={initialLabel.name} />
+    <input name="label_public_id" type="hidden" value={initialLabel.publicId} />
 
     {/* A save refreshes the page with the eye-catch it stored, and the new
         timestamp remounts the field so the picked file and the delete toggle

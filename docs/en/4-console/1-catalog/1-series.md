@@ -2,7 +2,7 @@
 title: Series
 description: Create a series, give it a title and synopsis in each of the site's languages, decide when and where it is shown, set its age rating, reading direction, comments, cover image, Free if you wait, and Free after publication, and sell its episodes in volumes with links to where their printed books are sold, and delete a series that holds nothing.
 published: 2026-10-07
-updated: 2026-12-08
+updated: 2026-12-17
 ---
 
 A series is the work a reader follows: it has a title, a synopsis, a cover, a label, and its Authors, and it holds the episodes readers open. **Series**, in the sidebar's **Catalog** group, lists the tenant's series, newest first, twenty to a page. **Serialization status**, **Age rating**, and **Label** above the list narrow it.
@@ -14,6 +14,8 @@ Each row opens the series with **Edit**, or **View** for an Auditor, and its epi
 ## Creating a series
 
 Choose **Create series**. The form is the same one the series is edited with later, and every field on it can be changed afterwards. Choose **Create series** at the bottom to save it, which opens its edit page.
+
+Once the series exists, its edit page saves it with **Update series**. When the series is saved elsewhere after that page was opened — by another member, in another browser tab, or by a system through an API key — **Update series** saves nothing and says that the series changed while the page was open, so the other save is not undone. Reload the page to see the series as it is now, and make the change again.
 
 The title and synopsis are written in the site's default language. A title and synopsis in the site's other languages are added once the series exists, as [Titles in other languages](#titles-in-other-languages) describes.
 
@@ -115,7 +117,7 @@ The **Series** list, and the console's other screens that name a series, show it
 
 ## The cover image
 
-The **Cover image** tab of a series replaces or removes the image chosen when the series was created. Under **Cover image**, select a new image and choose **Update cover image**, or choose **Delete the current cover image** to leave the series without one. A new image must be a JPEG, PNG, or WebP image of at most 10 MB and at least 2400 × 3200 pixels.
+The **Cover image** tab of a series replaces or removes the image chosen when the series was created. Under **Cover image**, select a new image and choose **Update cover image**, or choose **Delete the current cover image** to leave the series without one. A new image must be a JPEG, PNG, or WebP image of at most 10 MB and at least 2400 × 3200 pixels. Saving the image changes nothing else about the series: a title, an Author, or a publication time saved on the **Basic information** tab after this tab was opened stays as it was saved.
 
 The site does not show the image as uploaded. Saving it cuts four images of fixed shapes out of it, which **Aspect ratio images** below shows. Each slot is headed by the shape's name, with a line under it saying where that shape is used:
 

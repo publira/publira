@@ -7,7 +7,7 @@ import { Input } from "@publira/ui-components/input";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Textarea } from "@publira/ui-components/textarea";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 
 import { InstantInput } from "#components/instant-input";
 import { Message } from "#components/message";
@@ -103,6 +103,12 @@ interface SeriesFormProps {
    * layout a series nobody has set is read in.
    */
   initialReadingLayout?: ReadingLayout;
+  /**
+   * The revision the series was read at, which the save states so the API
+   * refuses it once another save has moved the series on. It comes in beside
+   * the series for the reason the comment mode does. Absent on create.
+   */
+  initialRevision?: bigint;
   synopsisPlaceholder: string;
   tenantId: string;
   timeZone: string | null;
@@ -216,6 +222,22 @@ const LabelField = ({
   </Field.Root>
 );
 
+/** The series an update saves, and the revision the form read it at. */
+const UpdateTargetFields = ({
+  id,
+  revision,
+}: {
+  id: string;
+  revision: bigint | undefined;
+}) => (
+  <>
+    <input name="series_id" type="hidden" value={id} />
+    {revision === undefined ? null : (
+      <input name="expected_revision" type="hidden" value={String(revision)} />
+    )}
+  </>
+);
+
 /**
  * The language the form writes the title and synopsis in, and, until the
  * series has them in it, what saving the form does.
@@ -302,6 +324,7 @@ export const SeriesForm = ({
   initialCommentMode,
   initialPurchaseAvailability,
   initialReadingLayout,
+  initialRevision,
   synopsisPlaceholder,
   tenantCommentMode,
   tenantId,
@@ -315,478 +338,505 @@ export const SeriesForm = ({
 
   return (
     <ActionForm.Root action={action} className="grid gap-4">
-      <input name="tenant_id" type="hidden" value={tenantId} />
-      {initialSeries ? (
-        <input name="series_id" type="hidden" value={initialSeries.id} />
-      ) : null}
-      {translationLocale ? (
-        <TranslationFields
-          translated={translated}
-          translationLocale={translationLocale}
-        />
-      ) : null}
+      {/*
+       * The fields are what the save states it was read at, so they are
+       * rebuilt from the series whenever the screen reads it at another
+       * revision, as it does after a save is refused for being stale: keeping
+       * what was typed would send it with a revision it was never read at,
+       * and the save would undo the one that moved the series on. The form
+       * itself stays, so the refusal stays on screen.
+       */}
+      <Fragment key={String(initialRevision)}>
+        <input name="tenant_id" type="hidden" value={tenantId} />
+        {initialSeries ? (
+          <UpdateTargetFields
+            id={initialSeries.id}
+            revision={initialRevision}
+          />
+        ) : null}
+        {translationLocale ? (
+          <TranslationFields
+            translated={translated}
+            translationLocale={translationLocale}
+          />
+        ) : null}
 
-      {/* The stored shares already passed the server's cap, so the form opens
+        {/* The stored shares already passed the server's cap, so the form opens
           submittable — unless the role list could not be read, when the
           credits are on screen without the roles they hold and the form waits
           for a reload rather than saving around them. */}
-      <SubmitGate.Root initialSubmittable={!creatorRolesErrorMessage}>
-        <ActionForm.Fieldset className="grid gap-4">
-          <Field.Root>
-            <Field.Label required>
-              <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-                <Message message="admin.series.form.title" />
-              </Suspense>
-            </Field.Label>
-            <Field.Content>
-              <Input
-                defaultValue={values.title}
-                name="title"
-                placeholder={titlePlaceholder}
-                required
-                type="text"
-              />
-              {translationLocale ? (
-                <Field.Description>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-                    <Message
-                      message="admin.series.translations.title_language"
-                      values={{ language: getLocaleLabel(translationLocale) }}
-                    />
-                  </Suspense>
-                </Field.Description>
-              ) : null}
-            </Field.Content>
-          </Field.Root>
-
-          <Field.Root>
-            <Field.Label required>
-              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                <Message message="admin.series.form.reading_period" />
-              </Suspense>
-            </Field.Label>
-            <Field.Content>
-              <Input
-                defaultValue={values.readingPeriodHours}
-                max={MAX_INT32}
-                min={0}
-                name="reading_period_hours"
-                required
-                type="number"
-              />
-              <Field.Description>
-                <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-                  <Message message="admin.series.form.reading_period_description" />
-                </Suspense>
-              </Field.Description>
-            </Field.Content>
-          </Field.Root>
-
-          <Field.Root>
-            <Field.Label required>
-              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                <Message message="admin.series.form.rental_period" />
-              </Suspense>
-            </Field.Label>
-            <Field.Content>
-              <Input
-                defaultValue={values.rentalPeriodHours}
-                max={MAX_INT32}
-                min={0}
-                name="rental_period_hours"
-                required
-                type="number"
-              />
-              <Field.Description>
-                <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-                  <Message message="admin.series.form.rental_period_description" />
-                </Suspense>
-              </Field.Description>
-            </Field.Content>
-          </Field.Root>
-
-          <Field.Root>
-            <Field.Label required>
-              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                <Message message="admin.series.form.bundle_discount" />
-              </Suspense>
-            </Field.Label>
-            <Field.Content>
-              <Input
-                defaultValue={values.bundleDiscountPercent}
-                max={MAX_SERIES_BUNDLE_DISCOUNT_PERCENT}
-                min={0}
-                name="bundle_discount_percent"
-                required
-                type="number"
-              />
-              <Field.Description>
-                <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-                  <Message message="admin.series.form.bundle_discount_description" />
-                </Suspense>
-              </Field.Description>
-            </Field.Content>
-          </Field.Root>
-
-          <Field.Root>
-            <Field.Label required>
-              <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
-                <Message message="admin.series.form.synopsis" />
-              </Suspense>
-            </Field.Label>
-            <Field.Content>
-              <Textarea
-                defaultValue={values.synopsis}
-                name="synopsis"
-                placeholder={synopsisPlaceholder}
-                required
-                rows={5}
-              />
-            </Field.Content>
-          </Field.Root>
-
-          <SeriesCreatorCredits.Root>
-            <SeriesCreatorCredits.Legend>
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-                <Message message="admin.series.form.creators" />
-              </Suspense>
-            </SeriesCreatorCredits.Legend>
-            {creatorsErrorMessage ? (
-              <FormMessage variant="destructive">
-                {creatorsErrorMessage}
-              </FormMessage>
-            ) : null}
-            {creatorRolesErrorMessage ? (
-              <FormMessage variant="destructive">
-                {creatorRolesErrorMessage}
-              </FormMessage>
-            ) : null}
-            <SeriesCreatorCredits.Editor
-              creatorRoles={creatorRoles}
-              creatorRolesUnavailable={Boolean(creatorRolesErrorMessage)}
-              creators={creators}
-              creatorsUnavailable={Boolean(creatorsErrorMessage)}
-              initialCredits={values.creatorCredits}
-              sharesLocked={creditSharesLocked}
-            />
-            <p className="text-xs text-muted-foreground">
-              <Suspense fallback={<SkeletonLine className="h-3 w-full" />}>
-                <Message message="admin.series.form.creators_description" />
-              </Suspense>
-            </p>
-            <p className="text-xs text-muted-foreground">
-              <Suspense fallback={<SkeletonLine className="h-3 w-full" />}>
-                <Message message="admin.series.form.creators_share_description" />
-              </Suspense>
-            </p>
-            <p className="text-xs text-muted-foreground">
-              <Suspense fallback={<SkeletonLine className="h-3 w-full" />}>
-                <Message message="admin.series.form.creators_template_note" />
-              </Suspense>
-            </p>
-          </SeriesCreatorCredits.Root>
-
-          <LabelField
-            canCreateLabel={canCreateLabel}
-            initialValue={values.labelId}
-            labels={labels}
-            labelsErrorMessage={labelsErrorMessage}
-          />
-
-          <PublishedAtField
-            initialValue={values.publishedAt}
-            timeZone={timeZone}
-          />
-
-          <Field.Root>
-            <Field.Label>
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-                <Message message="admin.series.form.availability" />
-              </Suspense>
-            </Field.Label>
-            <Field.Content>
-              <SeriesAvailabilitySelect initialValue={values.availability} />
-              <Field.Description>
-                <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-                  <Message message="admin.series.form.availability_description" />
-                </Suspense>
-              </Field.Description>
-            </Field.Content>
-          </Field.Root>
-
-          <Field.Root>
-            <Field.Label>
-              <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
-                <Message message="admin.series.form.purchase_availability" />
-              </Suspense>
-            </Field.Label>
-            <Field.Content>
-              <SeriesPurchaseAvailabilitySelect
-                initialValue={initialPurchaseAvailability ?? ""}
-                tenantPurchaseAvailability={tenantPurchaseAvailability}
-              />
-              <Field.Description>
-                <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-                  <Message message="admin.series.form.purchase_availability_description" />
-                </Suspense>
-              </Field.Description>
-            </Field.Content>
-          </Field.Root>
-
-          <Field.Root>
-            <Field.Label>
-              <Suspense fallback={<SkeletonLine className="h-4 w-36" />}>
-                <Message message="admin.series.form.status" />
-              </Suspense>
-            </Field.Label>
-            <Field.Content>
-              <SeriesStatusSelect initialValue={values.status} />
-              <Field.Description>
-                <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-                  <Message message="admin.series.form.status_description" />
-                </Suspense>
-              </Field.Description>
-            </Field.Content>
-          </Field.Root>
-
-          <SeriesSchedule.Root initialValue={values.scheduleWeekdays}>
-            <SeriesSchedule.Legend>
-              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                <Message message="admin.series.form.schedule" />
-              </Suspense>
-            </SeriesSchedule.Legend>
-            <SeriesSchedule.Weekdays />
-            <p className="text-xs text-muted-foreground">
-              <Suspense fallback={<SkeletonLine className="h-3 w-full" />}>
-                <Message message="admin.series.form.schedule_description" />
-              </Suspense>
-            </p>
-            <SeriesSchedule.Empty>
-              <p className="text-xs text-muted-foreground">
-                <Suspense fallback={<SkeletonLine className="h-3 w-full" />}>
-                  <Message message="admin.series.form.schedule_empty" />
-                </Suspense>
-              </p>
-            </SeriesSchedule.Empty>
-          </SeriesSchedule.Root>
-
-          <Field.Root>
-            <Field.Label>
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-                <Message message="admin.series.form.age_rating" />
-              </Suspense>
-            </Field.Label>
-            <Field.Content>
-              <SeriesAgeRatingSelect initialValue={values.ageRating} />
-              {/* What each rating means, so the choice is made from the form
-                  rather than from the guide. */}
-              <ul className="grid gap-1 text-xs text-muted-foreground">
-                <li>
-                  <Suspense fallback={<SkeletonLine className="h-3 w-full" />}>
-                    <Message message="admin.series.form.age_rating_all_hint" />
-                  </Suspense>
-                </li>
-                <li>
-                  <Suspense fallback={<SkeletonLine className="h-3 w-full" />}>
-                    <Message message="admin.series.form.age_rating_r15_hint" />
-                  </Suspense>
-                </li>
-                <li>
-                  <Suspense fallback={<SkeletonLine className="h-3 w-full" />}>
-                    <Message message="admin.series.form.age_rating_r18_hint" />
-                  </Suspense>
-                </li>
-              </ul>
-            </Field.Content>
-          </Field.Root>
-
-          <Field.Root>
-            <Field.Label>
-              <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-                <Message message="admin.series.form.genres" />
-              </Suspense>
-            </Field.Label>
-            <Field.Content>
-              {genresErrorMessage ? (
-                <FormMessage variant="destructive">
-                  {genresErrorMessage}
-                </FormMessage>
-              ) : null}
-
-              {/* Stands in for the picker, which a tenant with no genre to
-                  offer is not shown. */}
-              {genres.length === 0 ? (
-                <Field.Description>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-                    <Message message="admin.series.form.genres_empty" />
-                  </Suspense>
-                </Field.Description>
-              ) : null}
-              <SeriesGenreCombobox
-                genres={genres}
-                initialValue={values.genreIds}
-              />
-
-              <Field.Description>
-                <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-                  <Message message="admin.series.form.genres_description" />
-                </Suspense>
-              </Field.Description>
-            </Field.Content>
-          </Field.Root>
-
-          <Field.Root>
-            <Field.Label>
-              <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
-                <Message message="admin.series.form.tags" />
-              </Suspense>
-            </Field.Label>
-            <Field.Content>
-              {tagSuggestionsErrorMessage ? (
-                <FormMessage variant="destructive">
-                  {tagSuggestionsErrorMessage}
-                </FormMessage>
-              ) : null}
-
-              <SeriesTagInput
-                initialValue={values.tagNames}
-                suggestions={tagSuggestions}
-              />
-
-              <Field.Description>
-                <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-                  <Message
-                    message="admin.series.form.tags_description"
-                    values={{ count: String(MAX_SERIES_TAGS) }}
-                  />
-                </Suspense>
-              </Field.Description>
-            </Field.Content>
-          </Field.Root>
-
-          <Field.Root>
-            <Field.Label>
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-                <Message message="admin.series.form.comment_mode" />
-              </Suspense>
-            </Field.Label>
-            <Field.Content>
-              <SeriesCommentModeSelect
-                initialValue={initialCommentMode ?? ""}
-                tenantCommentMode={tenantCommentMode}
-              />
-              <Field.Description>
-                <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-                  <Message message="admin.series.form.comment_mode_description" />
-                </Suspense>
-              </Field.Description>
-            </Field.Content>
-          </Field.Root>
-
-          <Field.Root>
-            <Field.Label>
-              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                <Message message="admin.series.form.reading_direction" />
-              </Suspense>
-            </Field.Label>
-            <Field.Content>
-              <SeriesReadingDirectionSelect
-                initialValue={
-                  initialReadingLayout?.readingDirection ??
-                  DEFAULT_READING_DIRECTION
-                }
-              />
-              <Field.Description>
-                <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-                  <Message message="admin.series.form.reading_direction_description" />
-                </Suspense>
-              </Field.Description>
-            </Field.Content>
-          </Field.Root>
-
-          {/* No upper bound: a series states it for episodes of every length,
-            and one shorter than the page named here is shown without
-            spreads. */}
-          <Field.Root>
-            <Field.Label required>
-              <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-                <Message message="admin.series.form.spread_start" />
-              </Suspense>
-            </Field.Label>
-            <Field.Content>
-              <Input
-                defaultValue={spreadStartPageOf(
-                  initialReadingLayout?.spreadStartIndex ??
-                    DEFAULT_SPREAD_START_INDEX
-                )}
-                min={1}
-                name="spread_start_page"
-                required
-                step={1}
-                type="number"
-              />
-              <Field.Description>
-                <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-                  <Message message="admin.series.form.spread_start_description" />
-                </Suspense>
-              </Field.Description>
-            </Field.Content>
-          </Field.Root>
-
-          {mode === "create" ? (
+        <SubmitGate.Root initialSubmittable={!creatorRolesErrorMessage}>
+          <ActionForm.Fieldset className="grid gap-4">
             <Field.Root>
-              <Field.Label>
-                <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-                  <Message message="admin.series.form.eye_catch" />
+              <Field.Label required>
+                <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+                  <Message message="admin.series.form.title" />
                 </Suspense>
               </Field.Label>
               <Field.Content>
-                <SeriesEyeCatch.Root>
-                  <SeriesEyeCatch.PreviewTitle>
-                    <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
-                      <Message message="admin.series.form.eye_catch_preview" />
+                <Input
+                  defaultValue={values.title}
+                  name="title"
+                  placeholder={titlePlaceholder}
+                  required
+                  type="text"
+                />
+                {translationLocale ? (
+                  <Field.Description>
+                    <Suspense
+                      fallback={<SkeletonLine className="h-4 w-full" />}
+                    >
+                      <Message
+                        message="admin.series.translations.title_language"
+                        values={{ language: getLocaleLabel(translationLocale) }}
+                      />
                     </Suspense>
-                  </SeriesEyeCatch.PreviewTitle>
-                  <SeriesEyeCatch.Preview>
-                    <SeriesEyeCatch.PreviewEmpty>
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-32" />}
-                      >
-                        <Message message="admin.series.form.eye_catch_preview_empty" />
-                      </Suspense>
-                    </SeriesEyeCatch.PreviewEmpty>
-                  </SeriesEyeCatch.Preview>
-                </SeriesEyeCatch.Root>
-                <input name="clear_eye_catch_image" type="hidden" value="0" />
+                  </Field.Description>
+                ) : null}
+              </Field.Content>
+            </Field.Root>
+
+            <Field.Root>
+              <Field.Label required>
+                <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                  <Message message="admin.series.form.reading_period" />
+                </Suspense>
+              </Field.Label>
+              <Field.Content>
+                <Input
+                  defaultValue={values.readingPeriodHours}
+                  max={MAX_INT32}
+                  min={0}
+                  name="reading_period_hours"
+                  required
+                  type="number"
+                />
                 <Field.Description>
                   <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-                    <Message message="admin.series.form.eye_catch_description" />
+                    <Message message="admin.series.form.reading_period_description" />
                   </Suspense>
                 </Field.Description>
               </Field.Content>
             </Field.Root>
-          ) : null}
-        </ActionForm.Fieldset>
 
-        <div className="flex justify-end">
-          <SubmitGate.Submit>
-            <ActionForm.Idle>
-              <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
-                {mode === "update" ? (
-                  <Message message="admin.series.form.update" />
-                ) : (
-                  <Message message="admin.series.form.create" />
-                )}
-              </Suspense>
-            </ActionForm.Idle>
-            <ActionForm.Pending>
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-                <Message message="admin.series.form.submitting" />
-              </Suspense>
-            </ActionForm.Pending>
-          </SubmitGate.Submit>
-        </div>
-      </SubmitGate.Root>
+            <Field.Root>
+              <Field.Label required>
+                <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                  <Message message="admin.series.form.rental_period" />
+                </Suspense>
+              </Field.Label>
+              <Field.Content>
+                <Input
+                  defaultValue={values.rentalPeriodHours}
+                  max={MAX_INT32}
+                  min={0}
+                  name="rental_period_hours"
+                  required
+                  type="number"
+                />
+                <Field.Description>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+                    <Message message="admin.series.form.rental_period_description" />
+                  </Suspense>
+                </Field.Description>
+              </Field.Content>
+            </Field.Root>
+
+            <Field.Root>
+              <Field.Label required>
+                <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                  <Message message="admin.series.form.bundle_discount" />
+                </Suspense>
+              </Field.Label>
+              <Field.Content>
+                <Input
+                  defaultValue={values.bundleDiscountPercent}
+                  max={MAX_SERIES_BUNDLE_DISCOUNT_PERCENT}
+                  min={0}
+                  name="bundle_discount_percent"
+                  required
+                  type="number"
+                />
+                <Field.Description>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+                    <Message message="admin.series.form.bundle_discount_description" />
+                  </Suspense>
+                </Field.Description>
+              </Field.Content>
+            </Field.Root>
+
+            <Field.Root>
+              <Field.Label required>
+                <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                  <Message message="admin.series.form.synopsis" />
+                </Suspense>
+              </Field.Label>
+              <Field.Content>
+                <Textarea
+                  defaultValue={values.synopsis}
+                  name="synopsis"
+                  placeholder={synopsisPlaceholder}
+                  required
+                  rows={5}
+                />
+              </Field.Content>
+            </Field.Root>
+
+            <SeriesCreatorCredits.Root>
+              <SeriesCreatorCredits.Legend>
+                <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                  <Message message="admin.series.form.creators" />
+                </Suspense>
+              </SeriesCreatorCredits.Legend>
+              {creatorsErrorMessage ? (
+                <FormMessage variant="destructive">
+                  {creatorsErrorMessage}
+                </FormMessage>
+              ) : null}
+              {creatorRolesErrorMessage ? (
+                <FormMessage variant="destructive">
+                  {creatorRolesErrorMessage}
+                </FormMessage>
+              ) : null}
+              <SeriesCreatorCredits.Editor
+                creatorRoles={creatorRoles}
+                creatorRolesUnavailable={Boolean(creatorRolesErrorMessage)}
+                creators={creators}
+                creatorsUnavailable={Boolean(creatorsErrorMessage)}
+                initialCredits={values.creatorCredits}
+                sharesLocked={creditSharesLocked}
+              />
+              <p className="text-xs text-muted-foreground">
+                <Suspense fallback={<SkeletonLine className="h-3 w-full" />}>
+                  <Message message="admin.series.form.creators_description" />
+                </Suspense>
+              </p>
+              <p className="text-xs text-muted-foreground">
+                <Suspense fallback={<SkeletonLine className="h-3 w-full" />}>
+                  <Message message="admin.series.form.creators_share_description" />
+                </Suspense>
+              </p>
+              <p className="text-xs text-muted-foreground">
+                <Suspense fallback={<SkeletonLine className="h-3 w-full" />}>
+                  <Message message="admin.series.form.creators_template_note" />
+                </Suspense>
+              </p>
+            </SeriesCreatorCredits.Root>
+
+            <LabelField
+              canCreateLabel={canCreateLabel}
+              initialValue={values.labelId}
+              labels={labels}
+              labelsErrorMessage={labelsErrorMessage}
+            />
+
+            <PublishedAtField
+              initialValue={values.publishedAt}
+              timeZone={timeZone}
+            />
+
+            <Field.Root>
+              <Field.Label>
+                <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                  <Message message="admin.series.form.availability" />
+                </Suspense>
+              </Field.Label>
+              <Field.Content>
+                <SeriesAvailabilitySelect initialValue={values.availability} />
+                <Field.Description>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+                    <Message message="admin.series.form.availability_description" />
+                  </Suspense>
+                </Field.Description>
+              </Field.Content>
+            </Field.Root>
+
+            <Field.Root>
+              <Field.Label>
+                <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                  <Message message="admin.series.form.purchase_availability" />
+                </Suspense>
+              </Field.Label>
+              <Field.Content>
+                <SeriesPurchaseAvailabilitySelect
+                  initialValue={initialPurchaseAvailability ?? ""}
+                  tenantPurchaseAvailability={tenantPurchaseAvailability}
+                />
+                <Field.Description>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+                    <Message message="admin.series.form.purchase_availability_description" />
+                  </Suspense>
+                </Field.Description>
+              </Field.Content>
+            </Field.Root>
+
+            <Field.Root>
+              <Field.Label>
+                <Suspense fallback={<SkeletonLine className="h-4 w-36" />}>
+                  <Message message="admin.series.form.status" />
+                </Suspense>
+              </Field.Label>
+              <Field.Content>
+                <SeriesStatusSelect initialValue={values.status} />
+                <Field.Description>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+                    <Message message="admin.series.form.status_description" />
+                  </Suspense>
+                </Field.Description>
+              </Field.Content>
+            </Field.Root>
+
+            <SeriesSchedule.Root initialValue={values.scheduleWeekdays}>
+              <SeriesSchedule.Legend>
+                <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                  <Message message="admin.series.form.schedule" />
+                </Suspense>
+              </SeriesSchedule.Legend>
+              <SeriesSchedule.Weekdays />
+              <p className="text-xs text-muted-foreground">
+                <Suspense fallback={<SkeletonLine className="h-3 w-full" />}>
+                  <Message message="admin.series.form.schedule_description" />
+                </Suspense>
+              </p>
+              <SeriesSchedule.Empty>
+                <p className="text-xs text-muted-foreground">
+                  <Suspense fallback={<SkeletonLine className="h-3 w-full" />}>
+                    <Message message="admin.series.form.schedule_empty" />
+                  </Suspense>
+                </p>
+              </SeriesSchedule.Empty>
+            </SeriesSchedule.Root>
+
+            <Field.Root>
+              <Field.Label>
+                <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                  <Message message="admin.series.form.age_rating" />
+                </Suspense>
+              </Field.Label>
+              <Field.Content>
+                <SeriesAgeRatingSelect initialValue={values.ageRating} />
+                {/* What each rating means, so the choice is made from the form
+                  rather than from the guide. */}
+                <ul className="grid gap-1 text-xs text-muted-foreground">
+                  <li>
+                    <Suspense
+                      fallback={<SkeletonLine className="h-3 w-full" />}
+                    >
+                      <Message message="admin.series.form.age_rating_all_hint" />
+                    </Suspense>
+                  </li>
+                  <li>
+                    <Suspense
+                      fallback={<SkeletonLine className="h-3 w-full" />}
+                    >
+                      <Message message="admin.series.form.age_rating_r15_hint" />
+                    </Suspense>
+                  </li>
+                  <li>
+                    <Suspense
+                      fallback={<SkeletonLine className="h-3 w-full" />}
+                    >
+                      <Message message="admin.series.form.age_rating_r18_hint" />
+                    </Suspense>
+                  </li>
+                </ul>
+              </Field.Content>
+            </Field.Root>
+
+            <Field.Root>
+              <Field.Label>
+                <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+                  <Message message="admin.series.form.genres" />
+                </Suspense>
+              </Field.Label>
+              <Field.Content>
+                {genresErrorMessage ? (
+                  <FormMessage variant="destructive">
+                    {genresErrorMessage}
+                  </FormMessage>
+                ) : null}
+
+                {/* Stands in for the picker, which a tenant with no genre to
+                  offer is not shown. */}
+                {genres.length === 0 ? (
+                  <Field.Description>
+                    <Suspense
+                      fallback={<SkeletonLine className="h-4 w-full" />}
+                    >
+                      <Message message="admin.series.form.genres_empty" />
+                    </Suspense>
+                  </Field.Description>
+                ) : null}
+                <SeriesGenreCombobox
+                  genres={genres}
+                  initialValue={values.genreIds}
+                />
+
+                <Field.Description>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+                    <Message message="admin.series.form.genres_description" />
+                  </Suspense>
+                </Field.Description>
+              </Field.Content>
+            </Field.Root>
+
+            <Field.Root>
+              <Field.Label>
+                <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                  <Message message="admin.series.form.tags" />
+                </Suspense>
+              </Field.Label>
+              <Field.Content>
+                {tagSuggestionsErrorMessage ? (
+                  <FormMessage variant="destructive">
+                    {tagSuggestionsErrorMessage}
+                  </FormMessage>
+                ) : null}
+
+                <SeriesTagInput
+                  initialValue={values.tagNames}
+                  suggestions={tagSuggestions}
+                />
+
+                <Field.Description>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+                    <Message
+                      message="admin.series.form.tags_description"
+                      values={{ count: String(MAX_SERIES_TAGS) }}
+                    />
+                  </Suspense>
+                </Field.Description>
+              </Field.Content>
+            </Field.Root>
+
+            <Field.Root>
+              <Field.Label>
+                <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                  <Message message="admin.series.form.comment_mode" />
+                </Suspense>
+              </Field.Label>
+              <Field.Content>
+                <SeriesCommentModeSelect
+                  initialValue={initialCommentMode ?? ""}
+                  tenantCommentMode={tenantCommentMode}
+                />
+                <Field.Description>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+                    <Message message="admin.series.form.comment_mode_description" />
+                  </Suspense>
+                </Field.Description>
+              </Field.Content>
+            </Field.Root>
+
+            <Field.Root>
+              <Field.Label>
+                <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                  <Message message="admin.series.form.reading_direction" />
+                </Suspense>
+              </Field.Label>
+              <Field.Content>
+                <SeriesReadingDirectionSelect
+                  initialValue={
+                    initialReadingLayout?.readingDirection ??
+                    DEFAULT_READING_DIRECTION
+                  }
+                />
+                <Field.Description>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+                    <Message message="admin.series.form.reading_direction_description" />
+                  </Suspense>
+                </Field.Description>
+              </Field.Content>
+            </Field.Root>
+
+            {/* No upper bound: a series states it for episodes of every length,
+            and one shorter than the page named here is shown without
+            spreads. */}
+            <Field.Root>
+              <Field.Label required>
+                <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+                  <Message message="admin.series.form.spread_start" />
+                </Suspense>
+              </Field.Label>
+              <Field.Content>
+                <Input
+                  defaultValue={spreadStartPageOf(
+                    initialReadingLayout?.spreadStartIndex ??
+                      DEFAULT_SPREAD_START_INDEX
+                  )}
+                  min={1}
+                  name="spread_start_page"
+                  required
+                  step={1}
+                  type="number"
+                />
+                <Field.Description>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+                    <Message message="admin.series.form.spread_start_description" />
+                  </Suspense>
+                </Field.Description>
+              </Field.Content>
+            </Field.Root>
+
+            {mode === "create" ? (
+              <Field.Root>
+                <Field.Label>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                    <Message message="admin.series.form.eye_catch" />
+                  </Suspense>
+                </Field.Label>
+                <Field.Content>
+                  <SeriesEyeCatch.Root>
+                    <SeriesEyeCatch.PreviewTitle>
+                      <Suspense
+                        fallback={<SkeletonLine className="h-4 w-28" />}
+                      >
+                        <Message message="admin.series.form.eye_catch_preview" />
+                      </Suspense>
+                    </SeriesEyeCatch.PreviewTitle>
+                    <SeriesEyeCatch.Preview>
+                      <SeriesEyeCatch.PreviewEmpty>
+                        <Suspense
+                          fallback={<SkeletonLine className="h-4 w-32" />}
+                        >
+                          <Message message="admin.series.form.eye_catch_preview_empty" />
+                        </Suspense>
+                      </SeriesEyeCatch.PreviewEmpty>
+                    </SeriesEyeCatch.Preview>
+                  </SeriesEyeCatch.Root>
+                  <input name="clear_eye_catch_image" type="hidden" value="0" />
+                  <Field.Description>
+                    <Suspense
+                      fallback={<SkeletonLine className="h-4 w-full" />}
+                    >
+                      <Message message="admin.series.form.eye_catch_description" />
+                    </Suspense>
+                  </Field.Description>
+                </Field.Content>
+              </Field.Root>
+            ) : null}
+          </ActionForm.Fieldset>
+
+          <div className="flex justify-end">
+            <SubmitGate.Submit>
+              <ActionForm.Idle>
+                <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+                  {mode === "update" ? (
+                    <Message message="admin.series.form.update" />
+                  ) : (
+                    <Message message="admin.series.form.create" />
+                  )}
+                </Suspense>
+              </ActionForm.Idle>
+              <ActionForm.Pending>
+                <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                  <Message message="admin.series.form.submitting" />
+                </Suspense>
+              </ActionForm.Pending>
+            </SubmitGate.Submit>
+          </div>
+        </SubmitGate.Root>
+      </Fragment>
     </ActionForm.Root>
   );
 };

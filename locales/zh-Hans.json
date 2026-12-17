@@ -2382,7 +2382,8 @@
         "reading_direction_invalid": "请选择阅读方向。",
         "spread_start_invalid": "跨页起始页请填写1或以上的整数。",
         "availability_invalid": "请选择显示位置。",
-        "purchase_availability_invalid": "请选择系列的销售位置，或沿用租户设置。"
+        "purchase_availability_invalid": "请选择系列的销售位置，或沿用租户设置。",
+        "revision_invalid": "请重新加载页面后再次更改。"
       },
       "created": "系列已创建。",
       "updated": "系列已更新。",
@@ -2392,6 +2393,7 @@
       "eye_catch_upload_not_reflected": "上传尚未生效。请重新选择图片后再试。",
       "list_failed": "无法加载系列。请稍后再试。",
       "save_failed": "无法保存该系列。请稍后再试。",
+      "changed": "此页面打开期间，该系列已在其他地方更改，因此您的更改未保存。请重新加载页面后再次更改。",
       "image_invalid": "请检查图片设置。请选择不超过10MB、尺寸至少为2400x3200px的JPEG、PNG或WebP图片，然后重试。",
       "input_invalid": "请检查您输入的内容。确认标题、书系、作者等必填项后重试。",
       "not_found": "找不到该系列。请重新加载页面后再试。",

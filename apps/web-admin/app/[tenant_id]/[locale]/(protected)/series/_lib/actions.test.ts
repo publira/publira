@@ -11,6 +11,7 @@ const {
   mockGetSeriesForTenant,
   mockReadTenantTimeZone,
   mockRedirect,
+  mockSaveSeriesEyeCatchImage,
   mockUpdateSeries,
   mockUpdateSeriesFreeAfterSettings,
   mockUpdateSeriesWaitFreeSettings,
@@ -25,6 +26,7 @@ const {
   mockGetSeriesForTenant: vi.fn(),
   mockReadTenantTimeZone: vi.fn(),
   mockRedirect: vi.fn(),
+  mockSaveSeriesEyeCatchImage: vi.fn(),
   mockUpdateSeries: vi.fn(),
   mockUpdateSeriesFreeAfterSettings: vi.fn(),
   mockUpdateSeriesWaitFreeSettings: vi.fn(),
@@ -83,6 +85,7 @@ vi.mock("#lib/series", () => ({
   deleteSeries: mockDeleteSeries,
   deleteSeriesTranslation: mockDeleteSeriesTranslation,
   getSeriesForTenant: mockGetSeriesForTenant,
+  saveSeriesEyeCatchImage: mockSaveSeriesEyeCatchImage,
   seriesCacheTag: (tenantId: string, publicId: string) =>
     `series-${tenantId}-${publicId}`,
   seriesListCacheTag: (tenantId: string) => `series-list-${tenantId}`,
@@ -110,17 +113,38 @@ vi.mock("#lib/tenant-timezone", () => ({
   readTenantTimeZone: mockReadTenantTimeZone,
 }));
 
+/** What the cover image tab posts: the ids, and the image or its removal. */
 const eyeCatchFormData = (fields: Record<string, string | File> = {}) => {
   const formData = new FormData();
   formData.set("tenant_id", "TENANT001");
   formData.set("series_id", "018f0e6a-2000-7000-8000-000000000001");
-  formData.set("title", "Series title");
-  formData.set("label_id", "018f0e6a-5000-7000-8000-000000000001");
+  formData.set("series_public_id", "SERIES001");
   formData.set("clear_eye_catch_image", "0");
 
   for (const [name, value] of Object.entries(fields)) {
     formData.set(name, value);
   }
+
+  return formData;
+};
+
+/** The basic tab's form as it posts a series read at `revision`. */
+const basicsFormAt = (revision: string): FormData => {
+  const formData = new FormData();
+  formData.set("tenant_id", "TENANT001");
+  formData.set("series_id", "018f0e6a-2000-7000-8000-000000000001");
+  formData.set("expected_revision", revision);
+  formData.set("title", "Series title");
+  formData.set("synopsis", "A synopsis");
+  formData.set("reading_period_hours", "24");
+  formData.set("label_id", "018f0e6a-5000-7000-8000-000000000001");
+  formData.set("status", "ongoing");
+  formData.set("age_rating", "all");
+  formData.set("availability", "all");
+  formData.set("comment_mode", "");
+  formData.set("purchase_availability", "");
+  formData.set("reading_direction", "rtl");
+  formData.set("spread_start_page", "1");
 
   return formData;
 };
@@ -180,6 +204,7 @@ describe("series actions", () => {
     formData.set("clear_eye_catch_image", "0");
     formData.set("rental_period_hours", "48");
     formData.set("bundle_discount_percent", "15");
+    formData.set("expected_revision", "7");
 
     await updateSeriesAction(null, formData);
 
@@ -190,6 +215,7 @@ describe("series actions", () => {
         bundleDiscountPercent: 15,
         commentMode: "",
         creatorCredits: [],
+        expectedRevision: 7n,
         eyeCatchImageContentType: undefined,
         eyeCatchImageData: undefined,
         genreIds: [],
@@ -252,6 +278,63 @@ describe("series actions", () => {
       ["promotion-codes-TENANT001"],
     ]);
     expect(mockRedirect).toHaveBeenCalledWith("/series/SERIES001?updated=1");
+  });
+
+  it("a basics save from a screen another save has moved past keeps the form with the refusal", async () => {
+    mockUpdateSeries.mockResolvedValueOnce({
+      changed: true,
+      message:
+        "This series changed elsewhere while this page was open, so your changes were not saved. Reload the page and make them again.",
+      ok: false,
+    });
+
+    const { updateSeriesAction } = await import("./actions");
+    const result = await updateSeriesAction(null, basicsFormAt("3"));
+
+    expect(mockUpdateSeries).toHaveBeenCalledWith(
+      expect.objectContaining({ expectedRevision: 3n }),
+      "en"
+    );
+    expect(result).toEqual({
+      message:
+        "This series changed elsewhere while this page was open, so your changes were not saved. Reload the page and make them again.",
+      mode: "update",
+      ok: false,
+    });
+    // A save made without this console, through an API key, leaves the
+    // console's reads of a series that is not on the site as they were, and
+    // the reload would read the refused revision back.
+    expect(mockUpdateTag.mock.calls).toEqual([["series-list-TENANT001"]]);
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  // A form rendered from a series the previous release's server answered
+  // holds no revision, and a save from it states none.
+  it("a basics save without a revision states none", async () => {
+    mockUpdateSeries.mockResolvedValueOnce({
+      ok: true,
+      series: { publicId: "SERIES001" },
+    });
+
+    const { updateSeriesAction } = await import("./actions");
+    await updateSeriesAction(null, basicsFormAt(""));
+
+    expect(mockUpdateSeries).toHaveBeenCalledWith(
+      expect.objectContaining({ expectedRevision: 0n }),
+      "en"
+    );
+  });
+
+  it("refuses a revision that is not one the form could have been read at", async () => {
+    const { updateSeriesAction } = await import("./actions");
+    const result = await updateSeriesAction(null, basicsFormAt("-1"));
+
+    expect(result).toEqual({
+      message: "Reload the page and make the change again.",
+      mode: "update",
+      ok: false,
+    });
+    expect(mockUpdateSeries).not.toHaveBeenCalled();
   });
 
   it("updating the basics sends an offset-bearing published_at as the same instant", async () => {
@@ -412,29 +495,15 @@ describe("series actions", () => {
 
   it("updating the cover image returns an error when neither an image nor a removal is given", async () => {
     const { updateSeriesEyeCatchAction } = await import("./actions");
-    const formData = new FormData();
-    formData.set("tenant_id", "TENANT001");
-    formData.set("series_id", "018f0e6a-2000-7000-8000-000000000001");
-    formData.set("title", "Series title");
-    formData.set("synopsis", "A synopsis");
-    formData.set("reading_period_hours", "24");
-    formData.set("label_id", "018f0e6a-5000-7000-8000-000000000001");
-    formData.set("status", "ongoing");
-    formData.set("age_rating", "all");
-    formData.set("comment_mode", "");
-    formData.set("purchase_availability", "");
-    formData.set("reading_direction", "rtl");
-    formData.set("spread_start_page", "2");
-    formData.set("clear_eye_catch_image", "0");
 
-    const result = await updateSeriesEyeCatchAction(null, formData);
+    const result = await updateSeriesEyeCatchAction(null, eyeCatchFormData());
 
     expect(result).toEqual({
       message: "Select an image or choose to remove it.",
       mode: "update",
       ok: false,
     });
-    expect(mockUpdateSeries).not.toHaveBeenCalled();
+    expect(mockSaveSeriesEyeCatchImage).not.toHaveBeenCalled();
   });
 
   it("creating a series clears the list tag so the new row is on /series at once", async () => {
@@ -700,7 +769,7 @@ describe("series actions", () => {
   });
 
   it("updating the cover image clears the series' reads when the upload came back without generated images", async () => {
-    mockUpdateSeries.mockResolvedValueOnce({
+    mockSaveSeriesEyeCatchImage.mockResolvedValueOnce({
       ok: true,
       series: {
         eyeCatchImageUpdatedAt: "2026-09-24T00:00:00Z",
@@ -727,7 +796,7 @@ describe("series actions", () => {
   });
 
   it("updating the cover image clears the series' reads when the upload left the saved timestamp where it was", async () => {
-    mockUpdateSeries.mockResolvedValueOnce({
+    mockSaveSeriesEyeCatchImage.mockResolvedValueOnce({
       ok: true,
       series: {
         eyeCatchImageUpdatedAt: "2026-09-23T00:00:00Z",
@@ -756,42 +825,69 @@ describe("series actions", () => {
     expect(mockUpdateTag).toHaveBeenCalledWith("series-list-TENANT001");
   });
 
-  // The cover image tab offers neither the listing fields nor the surfaces, so
-  // its save states none of them and the series keeps what it has stored.
-  it("keeps the stored listing fields and surfaces when the cover image is removed", async () => {
-    mockUpdateSeries.mockResolvedValueOnce({
+  // A title, a credit, or a publication saved from another tab after the cover
+  // image tab was opened would be undone by a save that sent them back as the
+  // tab rendered them.
+  it("updating the cover image sends the image and the ids, and nothing else about the series", async () => {
+    mockSaveSeriesEyeCatchImage.mockResolvedValueOnce({
+      ok: true,
+      series: {
+        eyeCatchImageUpdatedAt: "2026-09-24T00:00:00Z",
+        eyeCatchImageVariants: [{ url: "https://cdn.example.com/square.webp" }],
+        publicId: "SERIES001",
+      },
+    });
+
+    const { updateSeriesEyeCatchAction } = await import("./actions");
+    const formData = eyeCatchFormData({ eye_catch_image: imageFile() });
+    // What the tab posted before it sent the image alone.
+    formData.set("title", "Title as the tab rendered it");
+    formData.set("label_id", "018f0e6a-5000-7000-8000-000000000001");
+    formData.set("is_published", "on");
+    formData.set("creator_credits", "[]");
+
+    const result = await updateSeriesEyeCatchAction(null, formData);
+
+    expect(result).toEqual({
+      message: "Cover image updated.",
+      mode: "update",
+      ok: true,
+    });
+    expect(mockSaveSeriesEyeCatchImage).toHaveBeenCalledWith(
+      {
+        id: "018f0e6a-2000-7000-8000-000000000001",
+        image: { contentType: "image/png", data: new Uint8Array([1, 2, 3]) },
+        publicId: "SERIES001",
+        tenantId: "TENANT001",
+      },
+      "en"
+    );
+    expect(mockUpdateSeries).not.toHaveBeenCalled();
+  });
+
+  it("removing the cover image sends the ids and no image", async () => {
+    mockSaveSeriesEyeCatchImage.mockResolvedValueOnce({
       ok: true,
       series: { eyeCatchImageVariants: [], publicId: "SERIES001" },
     });
 
     const { updateSeriesEyeCatchAction } = await import("./actions");
-    const formData = new FormData();
-    formData.set("tenant_id", "TENANT001");
-    formData.set("series_id", "018f0e6a-2000-7000-8000-000000000001");
-    formData.set("title", "Series title");
-    formData.set("label_id", "018f0e6a-5000-7000-8000-000000000001");
-    formData.set("clear_eye_catch_image", "1");
 
-    await updateSeriesEyeCatchAction(null, formData);
+    const result = await updateSeriesEyeCatchAction(
+      null,
+      eyeCatchFormData({ clear_eye_catch_image: "1" })
+    );
 
-    expect(mockUpdateSeries).toHaveBeenCalledOnce();
-    const input = mockUpdateSeries.mock.calls[0]?.[0];
-
-    for (const field of [
-      "ageRating",
-      "availability",
-      "bundleDiscountPercent",
-      "commentMode",
-      "purchaseAvailability",
-      "readingDirection",
-      "readingPeriodHours",
-      "scheduleWeekdays",
-      "spreadStartIndex",
-      "status",
-      "synopsis",
-    ]) {
-      expect(input).not.toHaveProperty(field);
-    }
+    expect(result?.ok).toBe(true);
+    expect(mockSaveSeriesEyeCatchImage).toHaveBeenCalledWith(
+      {
+        id: "018f0e6a-2000-7000-8000-000000000001",
+        image: null,
+        publicId: "SERIES001",
+        tenantId: "TENANT001",
+      },
+      "en"
+    );
   });
 
   it("sends where the series' episodes are sold", async () => {
@@ -1557,32 +1653,6 @@ describe("a series' title and synopsis per language", () => {
       ok: false,
     });
     expect(mockUpdateSeries).not.toHaveBeenCalled();
-  });
-
-  it("sends the cover image tab's title back in the language it was read in", async () => {
-    mockUpdateSeries.mockResolvedValueOnce({
-      ok: true,
-      series: { eyeCatchImageVariants: [], publicId: "SERIES001" },
-    });
-
-    const { updateSeriesEyeCatchAction } = await import("./actions");
-    const formData = new FormData();
-    formData.set("tenant_id", "TENANT001");
-    formData.set("series_id", SERIES_ID);
-    formData.set("translation_locale", "ja");
-    formData.set("title", "The title in the default language");
-    formData.set("label_id", "018f0e6a-5000-7000-8000-000000000001");
-    formData.set("clear_eye_catch_image", "1");
-
-    await updateSeriesEyeCatchAction(null, formData);
-
-    expect(mockUpdateSeries).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: "The title in the default language",
-        translationLocale: "ja",
-      }),
-      "en"
-    );
   });
 
   it("deletes one language's translation and opens the series on another", async () => {

@@ -2382,7 +2382,8 @@
         "reading_direction_invalid": "Select a reading direction.",
         "spread_start_invalid": "Enter the page spreads start at as a whole number of 1 or more.",
         "availability_invalid": "Choose where the series is shown.",
-        "purchase_availability_invalid": "Choose where the series is sold, or follow the tenant setting."
+        "purchase_availability_invalid": "Choose where the series is sold, or follow the tenant setting.",
+        "revision_invalid": "Reload the page and make the change again."
       },
       "created": "Series created.",
       "updated": "Series updated.",
@@ -2392,6 +2393,7 @@
       "eye_catch_upload_not_reflected": "The upload has not been applied. Select the image again and try again.",
       "list_failed": "Could not load the series. Please try again later.",
       "save_failed": "Could not save the series. Please try again later.",
+      "changed": "This series changed elsewhere while this page was open, so your changes were not saved. Reload the page and make them again.",
       "image_invalid": "Check the image settings. Choose a JPEG, PNG, or WebP image no larger than 10MB and at least 2400x3200px, then try again.",
       "input_invalid": "Check the information you entered. Review required fields such as the title, label, and authors, then try again.",
       "not_found": "The series could not be found. Reload the page and try again.",

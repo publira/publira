@@ -9,6 +9,7 @@ const {
   mockGetAccessToken,
   mockGetLabelForTenant,
   mockRedirect,
+  mockSaveLabelEyeCatchImage,
   mockUpdateLabel,
   mockUpdateTag,
   mockUploadLabelEyeCatchAspectImage,
@@ -20,6 +21,7 @@ const {
   mockGetAccessToken: vi.fn(),
   mockGetLabelForTenant: vi.fn(),
   mockRedirect: vi.fn(),
+  mockSaveLabelEyeCatchImage: vi.fn(),
   mockUpdateLabel: vi.fn(),
   mockUpdateTag: vi.fn(),
   mockUploadLabelEyeCatchAspectImage: vi.fn(),
@@ -53,6 +55,7 @@ vi.mock("#lib/label", () => ({
   createLabel: mockCreateLabel,
   deleteLabel: mockDeleteLabel,
   getLabelForTenant: mockGetLabelForTenant,
+  saveLabelEyeCatchImage: mockSaveLabelEyeCatchImage,
   updateLabel: mockUpdateLabel,
   uploadLabelEyeCatchAspectImage: mockUploadLabelEyeCatchAspectImage,
 }));
@@ -71,6 +74,21 @@ const renameFormData = (): FormData => {
   formData.set("label_id", "018f0e6a-5000-7000-8000-000000000001");
   formData.set("name", "Renamed label");
   formData.set("clear_eye_catch_image", "0");
+
+  return formData;
+};
+
+/** What the eye-catch tab posts: the ids, and the image or its removal. */
+const eyeCatchFormData = (fields: Record<string, string | File> = {}) => {
+  const formData = new FormData();
+  formData.set("tenant_id", "TENANT001");
+  formData.set("label_id", "018f0e6a-5000-7000-8000-000000000001");
+  formData.set("label_public_id", "LABEL001");
+  formData.set("clear_eye_catch_image", "0");
+
+  for (const [name, value] of Object.entries(fields)) {
+    formData.set(name, value);
+  }
 
   return formData;
 };
@@ -147,10 +165,10 @@ describe("label actions", () => {
     expect(result?.message).toBe("Label updated.");
   });
 
-  it("a saved eye-catch confirms the cover image was updated", async () => {
+  it("a rename sends the name and the ids alone", async () => {
     mockUpdateLabel.mockResolvedValueOnce({
       label: {
-        eyeCatchImageUpdatedAt: "2026-09-23T00:00:00Z",
+        eyeCatchImageUpdatedAt: "",
         eyeCatchImageVariants: [],
         id: "018f0e6a-5000-7000-8000-000000000001",
         name: "Renamed label",
@@ -159,28 +177,109 @@ describe("label actions", () => {
       ok: true,
     });
 
-    const { updateLabelEyeCatchAction } = await import("./actions");
-    const result = await updateLabelEyeCatchAction(null, renameFormData());
+    const { updateLabelAction } = await import("./actions");
+    await updateLabelAction(null, renameFormData());
 
-    expect(result?.message).toBe("Cover image updated.");
+    expect(mockUpdateLabel).toHaveBeenCalledWith(
+      {
+        id: "018f0e6a-5000-7000-8000-000000000001",
+        name: "Renamed label",
+        tenantId: "TENANT001",
+      },
+      "en"
+    );
   });
 
-  it("a rename saved with an image that came back without generated images reaches every list that shows the label", async () => {
-    mockUpdateLabel.mockResolvedValueOnce({
+  // A rename saved from another tab after this one was opened would be undone
+  // by an eye-catch save that sent the name it rendered with.
+  it("an eye-catch save sends the image and the ids, and not the name", async () => {
+    mockSaveLabelEyeCatchImage.mockResolvedValueOnce({
+      label: {
+        eyeCatchImageUpdatedAt: "2026-09-24T00:00:00Z",
+        eyeCatchImageVariants: [variant],
+        id: "018f0e6a-5000-7000-8000-000000000001",
+        name: "Renamed elsewhere",
+        publicId: "LABEL001",
+      },
+      ok: true,
+    });
+
+    const { updateLabelEyeCatchAction } = await import("./actions");
+    const formData = eyeCatchFormData({ eye_catch_image: imageFile() });
+    formData.set("name", "Name as the tab rendered it");
+    const result = await updateLabelEyeCatchAction(null, formData);
+
+    expect(result?.message).toBe("Cover image updated.");
+    expect(mockSaveLabelEyeCatchImage).toHaveBeenCalledWith(
+      {
+        id: "018f0e6a-5000-7000-8000-000000000001",
+        image: { contentType: "image/png", data: new Uint8Array([1, 2, 3]) },
+        publicId: "LABEL001",
+        tenantId: "TENANT001",
+      },
+      "en"
+    );
+    expect(mockUpdateLabel).not.toHaveBeenCalled();
+  });
+
+  it("an eye-catch removal sends the ids and no image", async () => {
+    mockSaveLabelEyeCatchImage.mockResolvedValueOnce({
+      label: {
+        eyeCatchImageUpdatedAt: "",
+        eyeCatchImageVariants: [],
+        id: "018f0e6a-5000-7000-8000-000000000001",
+        name: "Monthly Novels",
+        publicId: "LABEL001",
+      },
+      ok: true,
+    });
+
+    const { updateLabelEyeCatchAction } = await import("./actions");
+
+    const result = await updateLabelEyeCatchAction(
+      null,
+      eyeCatchFormData({ clear_eye_catch_image: "1" })
+    );
+
+    expect(result?.message).toBe("Cover image updated.");
+    expect(mockSaveLabelEyeCatchImage).toHaveBeenCalledWith(
+      {
+        id: "018f0e6a-5000-7000-8000-000000000001",
+        image: null,
+        publicId: "LABEL001",
+        tenantId: "TENANT001",
+      },
+      "en"
+    );
+  });
+
+  it("an eye-catch save with neither an image nor the removal saves nothing", async () => {
+    const { updateLabelEyeCatchAction } = await import("./actions");
+    const result = await updateLabelEyeCatchAction(null, eyeCatchFormData());
+
+    expect(result?.ok).toBe(true);
+    expect(mockSaveLabelEyeCatchImage).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("an eye-catch that came back without generated images reaches every list that shows the label", async () => {
+    mockSaveLabelEyeCatchImage.mockResolvedValueOnce({
       label: {
         eyeCatchImageUpdatedAt: "2026-09-24T00:00:00Z",
         eyeCatchImageVariants: [],
         id: "018f0e6a-5000-7000-8000-000000000001",
-        name: "Renamed label",
+        name: "Monthly Novels",
         publicId: "LABEL001",
       },
       ok: true,
     });
 
     const { updateLabelEyeCatchAction } = await import("./actions");
-    const formData = renameFormData();
-    formData.set("eye_catch_image", imageFile());
-    const result = await updateLabelEyeCatchAction(null, formData);
+
+    const result = await updateLabelEyeCatchAction(
+      null,
+      eyeCatchFormData({ eye_catch_image: imageFile() })
+    );
 
     expect(result).toEqual({
       message:
@@ -190,26 +289,29 @@ describe("label actions", () => {
     });
     expect(mockUpdateTag).toHaveBeenCalledWith("labels-TENANT001");
     expect(mockUpdateTag).toHaveBeenCalledWith("label-TENANT001-LABEL001");
-    expect(mockUpdateTag).toHaveBeenCalledWith("series-list-TENANT001");
   });
 
-  it("a rename saved with an image that left the saved timestamp where it was reaches every list that shows the label", async () => {
-    mockUpdateLabel.mockResolvedValueOnce({
+  it("an eye-catch that left the saved timestamp where it was reaches every list that shows the label", async () => {
+    mockSaveLabelEyeCatchImage.mockResolvedValueOnce({
       label: {
         eyeCatchImageUpdatedAt: "2026-09-23T00:00:00Z",
         eyeCatchImageVariants: [variant],
         id: "018f0e6a-5000-7000-8000-000000000001",
-        name: "Renamed label",
+        name: "Monthly Novels",
         publicId: "LABEL001",
       },
       ok: true,
     });
 
     const { updateLabelEyeCatchAction } = await import("./actions");
-    const formData = renameFormData();
-    formData.set("current_eye_catch_image_updated_at", "2026-09-23T00:00:00Z");
-    formData.set("eye_catch_image", imageFile());
-    const result = await updateLabelEyeCatchAction(null, formData);
+
+    const result = await updateLabelEyeCatchAction(
+      null,
+      eyeCatchFormData({
+        current_eye_catch_image_updated_at: "2026-09-23T00:00:00Z",
+        eye_catch_image: imageFile(),
+      })
+    );
 
     expect(result).toEqual({
       message:
@@ -219,7 +321,6 @@ describe("label actions", () => {
     });
     expect(mockUpdateTag).toHaveBeenCalledWith("labels-TENANT001");
     expect(mockUpdateTag).toHaveBeenCalledWith("label-TENANT001-LABEL001");
-    expect(mockUpdateTag).toHaveBeenCalledWith("series-list-TENANT001");
   });
 
   it("a rejected rename clears no cache", async () => {
@@ -409,7 +510,7 @@ describe("a request from another origin", () => {
     [
       "updateLabelEyeCatchAction",
       async (actions: typeof import("./actions")) =>
-        await actions.updateLabelEyeCatchAction(null, renameFormData()),
+        await actions.updateLabelEyeCatchAction(null, eyeCatchFormData()),
     ],
     [
       "deleteLabelAction",

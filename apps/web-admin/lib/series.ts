@@ -10,9 +10,11 @@ import {
 import type { Series } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  Code,
   isMissingResourceRpcError,
   RPC_ERROR_REASON,
   rethrowUnclassifiedRpcError,
+  rpcErrorCode,
   rpcErrorHasFieldViolation,
   rpcErrorHasReason,
 } from "@publira/api-client/errors";
@@ -35,6 +37,7 @@ import {
   cursorPageTokens,
   emptyCursorPageTokens,
 } from "./cursor-page";
+import type { EyeCatchImageChange } from "./eye-catch-image";
 import {
   mentionsAspectImageRejection,
   mentionsImageRejection,
@@ -200,7 +203,15 @@ export type CreateSeriesResult =
 
 export type UpdateSeriesResult =
   | { ok: true; series: SeriesItem }
-  | { ok: false; message: string };
+  | {
+      ok: false;
+      message: string;
+      /**
+       * Another save moved the series on after the screen read the revision
+       * the save stated, and nothing was written.
+       */
+      changed?: true;
+    };
 
 /**
  * `notFound: true` is the "there is nothing to show here" failure the edit
@@ -241,6 +252,12 @@ export type GetSeriesResult =
        * language, else the oldest.
        */
       translations: SeriesTranslationItem[];
+      /**
+       * What a save states as the revision it was made from, so the API refuses
+       * it once another save has moved the series on. `0n` from a server that
+       * keeps none, which a save states as no revision at all.
+       */
+      revision: bigint;
     }
   | { notFound: true; ok: false }
   | {
@@ -750,6 +767,7 @@ export const getSeriesForTenant = async (
       purchaseAvailability,
       readingLayout,
       ok: true,
+      revision: response.revision,
       series: mapSeries(response.series, response.creatorCredits),
       translations: toSeriesTranslations(response.translations),
     };
@@ -929,6 +947,12 @@ export const updateSeries = async (
      * default language.
      */
     translationLocale?: Locale;
+    /**
+     * The revision the screen read the series at, which the API refuses the
+     * save under once another save has moved the series past it. Absent or
+     * `0n` states none, and the save is written over whatever is stored.
+     */
+    expectedRevision?: bigint;
   } & Partial<SeriesListingInput> &
     SeriesTaxonomyInput,
   locale: Locale
@@ -965,6 +989,7 @@ export const updateSeries = async (
         creatorCredits: input.creatorCredits,
         eyeCatchImageContentType: input.eyeCatchImageContentType,
         eyeCatchImageData: input.eyeCatchImageData,
+        expectedRevision: input.expectedRevision,
         genreIds: input.genreIds,
         isPublished: input.isPublished,
         labelId: input.labelId,
@@ -1014,6 +1039,149 @@ export const updateSeries = async (
     };
   } catch (error) {
     rethrowUnauthenticatedRpcError(error);
+    rethrowUnclassifiedRpcError(error);
+
+    if (rpcErrorHasReason(error, RPC_ERROR_REASON.seriesChanged)) {
+      return { changed: true, message: t("admin.series.changed"), ok: false };
+    }
+
+    return {
+      message: await mapErrorToMessage(
+        error,
+        t("admin.series.save_failed"),
+        locale
+      ),
+      ok: false,
+    };
+  }
+};
+
+/**
+ * The eye-catch save of a server of the release before, which has no eye-catch
+ * RPCs of a series' own. `UpdateSeries` writes the fields its mask names, and
+ * a mask has to name one, so it names the label and is sent the label read
+ * just now: only a label change saved between the read and the write is lost.
+ */
+const saveSeriesEyeCatchImageThroughUpdate = async (
+  input: {
+    tenantId: string;
+    id: string;
+    publicId: string;
+    image: EyeCatchImageChange;
+  },
+  sessionId: string,
+  locale: Locale
+): Promise<UpdateSeriesResult> => {
+  const t = await getMessagesFor(locale);
+  const tenant = { tenantId: input.tenantId };
+
+  try {
+    const current = await apiClient.series.getSeries(
+      { publicId: input.publicId, tenant },
+      withSessionHeaders(sessionId)
+    );
+
+    if (!current.series?.id?.trim()) {
+      return { message: t("admin.series.save_failed"), ok: false };
+    }
+
+    const response = await apiClient.series.updateSeries(
+      {
+        tenant,
+        clearEyeCatchImage: input.image === null,
+        eyeCatchImageContentType: input.image?.contentType,
+        eyeCatchImageData: input.image?.data,
+        labelId: current.series.label?.id ?? "",
+        seriesId: input.id,
+        updateMask: { paths: ["label_id"] },
+      },
+      withSessionHeaders(sessionId)
+    );
+
+    if (!response.series?.publicId?.trim()) {
+      return { message: t("admin.series.save_failed"), ok: false };
+    }
+
+    return {
+      ok: true,
+      series: mapSeries(response.series, response.creatorCredits),
+    };
+  } catch (error) {
+    rethrowUnauthenticatedRpcError(error);
+    rethrowUnclassifiedRpcError(error);
+
+    return {
+      message: await mapErrorToMessage(
+        error,
+        t("admin.series.save_failed"),
+        locale
+      ),
+      ok: false,
+    };
+  }
+};
+
+/**
+ * Gives the series an eye-catch, all four ratios cut from the one image, or
+ * takes its eye-catch away, and changes nothing else about it.
+ */
+export const saveSeriesEyeCatchImage = async (
+  input: {
+    tenantId: string;
+    id: string;
+    /** Read by a server of the release before, which is sent the label. */
+    publicId: string;
+    image: EyeCatchImageChange;
+  },
+  locale: Locale
+): Promise<UpdateSeriesResult> => {
+  const [t, sessionId] = await Promise.all([
+    getMessagesFor(locale),
+    getAccessToken(),
+  ]);
+
+  if (!sessionId) {
+    return {
+      message: t("errors.rpc.unauthenticated"),
+      ok: false,
+    };
+  }
+
+  const tenant = { tenantId: input.tenantId };
+
+  try {
+    const response = input.image
+      ? await apiClient.series.uploadSeriesEyeCatchImage(
+          {
+            imageContentType: input.image.contentType,
+            imageData: input.image.data,
+            seriesId: input.id,
+            tenant,
+          },
+          withSessionHeaders(sessionId)
+        )
+      : await apiClient.series.deleteSeriesEyeCatchImage(
+          { seriesId: input.id, tenant },
+          withSessionHeaders(sessionId)
+        );
+
+    if (!response.series?.publicId?.trim()) {
+      return {
+        message: t("admin.series.save_failed"),
+        ok: false,
+      };
+    }
+
+    return { ok: true, series: mapSeries(response.series) };
+  } catch (error) {
+    rethrowUnauthenticatedRpcError(error);
+
+    // The previous release's server has no such RPC, and an install may run
+    // it beside this console while it upgrades.
+    if (rpcErrorCode(error) === Code.Unimplemented) {
+      return saveSeriesEyeCatchImageThroughUpdate(input, sessionId, locale);
+    }
+
     rethrowUnclassifiedRpcError(error);
 
     return {
