@@ -29,7 +29,7 @@ test.describe("web-admin signed-out screenshots", () => {
         await page.goto("/login");
 
         await expect(
-          page.getByRole("heading", { level: 1, name: "Publira" })
+          page.getByRole("heading", { level: 1, name: SEED_TENANT.name })
         ).toBeVisible();
         await expect(
           page.getByRole("button", { name: "Sign in" })
