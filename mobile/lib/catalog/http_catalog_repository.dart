@@ -1540,6 +1540,9 @@ class HttpCatalogRepository implements CatalogRepository {
       entitlementSource: EpisodeEntitlementSource.fromWire(
         body.entitlementSource,
       ),
+      entitlementEndsAt: DateTime.tryParse(
+        body.entitlementEndsAt.trim(),
+      )?.toLocal(),
       previousEpisode: _neighbor(
         body.hasPreviousEpisode(),
         body.previousEpisode,

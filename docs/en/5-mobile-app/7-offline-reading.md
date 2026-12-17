@@ -2,7 +2,7 @@
 title: Offline reading
 description: What the app keeps on the device for reading without a network, how it protects and limits it, and what it sends once the network returns.
 published: 2026-10-28
-updated: 2026-12-14
+updated: 2026-12-17
 ---
 
 The app keeps the episodes a reader opens so that they can be read again without a network, and lets the reader save a whole episode ahead of time. Nothing about it is set in the tenant console or the manifest: every tenant's app behaves the same way. This page is for the publisher's staff deciding whether that meets their expectations for protecting their content, and for staff answering a reader who asks why a saved episode stopped opening. What each part means for the stores' review is at the end.
@@ -34,12 +34,14 @@ The encryption keeps the saved pages unreadable to anyone who copies the app's f
 
 A paid episode the reader saved opens offline for seven days after the app last opened it online. Opening it online again starts the seven days again; reading it offline does not. Once they have passed, opening it offline says **The saved copy of this episode has expired. Open it again while connected.**, and the episode is deleted from the device.
 
-The seven days are how long the device trusts a grant it cannot check. Offline, the app cannot see a purchase refunded, a rental or a purchase's reading period run out, a plan lapse, or a ticket revoked. It ends a paid episode sooner only where it was told when the grant ends:
+The seven days are how long the device trusts a grant it cannot check. Offline, the app cannot see a purchase refunded or revoked, or a plan lapse on a failed payment. Where the install says when a grant ends, the app closes the episode then, even inside the seven days:
 
-- An episode opened by a **Free if you wait** ticket closes when the ticket does.
+- An episode a reader rented, or bought with a **Reading period**, closes when the rental or the reading period runs out.
+- An episode opened by a ticket that has an end, a **Free if you wait** ticket or one issued by staff, closes when the ticket does.
+- An episode opened by a plan the reader has set to cancel closes at the end of the period they paid for.
 - An episode open to everyone during a **Free reading period** closes when the period ends, for every reader.
 
-Every other paid episode — a purchase, a rental, a plan, an access ticket issued by staff — keeps opening offline until its seven days are up, even when its grant ended sooner. A refund therefore closes a saved episode within seven days of the app last opening it online, and the next time the app opens it online it is locked and deleted from the device.
+A reader who holds several grants on one episode keeps it until the last of them ends. A grant with no end — a purchase with no reading period, a plan that renews, a ticket issued with no end — keeps the episode opening offline until its seven days are up. A refund therefore closes a saved episode within seven days of the app last opening it online, and the next time the app opens it online it is locked and deleted from the device.
 
 A paid episode opens only to the account it was saved for. Signing out closes it, and so does another account signing in on the same device; signing back in with the account it was saved for opens it again, within its seven days.
 

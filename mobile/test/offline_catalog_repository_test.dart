@@ -51,6 +51,7 @@ EpisodeDetail _detail({
   int spreadStartIndex = 1,
   int price = 0,
   DateTime? freeUntil,
+  DateTime? entitlementEndsAt,
   SeriesAgeRating? ageRating,
 }) {
   return EpisodeDetail(
@@ -67,6 +68,7 @@ EpisodeDetail _detail({
     seriesTitle: 'Seed Series 001',
     access: access,
     entitlementSource: entitlementSource,
+    entitlementEndsAt: entitlementEndsAt,
     nextEpisode: const EpisodeNeighbor(
       id: 'SeedEPSDAAA2',
       title: 'Seed Episode 001-02',
@@ -991,6 +993,64 @@ void main() {
 
     expect(waitFree.stateReads, isEmpty);
     expect(library.episodes.values.single.expiresAt, isNull);
+  });
+
+  test('a rented body closes offline when the rental ends', () async {
+    readerId = _reader;
+    final rentalEndsAt = _checkedAt.add(const Duration(days: 2));
+    origin.episodes = {
+      episodeKey(_seriesId, _episodeId): _detail(
+        access: EpisodeAccess.entitled,
+        entitlementSource: EpisodeEntitlementSource.purchase,
+        entitlementEndsAt: rentalEndsAt,
+        price: 500,
+      ),
+    };
+    await build().getEpisode(_seriesId, _episodeId, locale: 'en');
+
+    expect(waitFree.stateReads, isEmpty);
+    final saved = library.episodes.values.single;
+    expect(saved.ownerId, _reader);
+    expect(saved.expiresAt, rentalEndsAt);
+    expect(offlineReadableUntil(saved), rentalEndsAt);
+
+    origin.episodeError = _network;
+    now = rentalEndsAt.subtract(const Duration(seconds: 1));
+    expect(
+      (await build().getEpisode(
+        _seriesId,
+        _episodeId,
+        locale: 'en',
+      ))?.episode.id,
+      _episodeId,
+    );
+
+    // Well inside the grace window, which the rental was never going to last.
+    now = rentalEndsAt.add(const Duration(seconds: 1));
+    expect(
+      await failureOf(
+        () => build().getEpisode(_seriesId, _episodeId, locale: 'en'),
+      ),
+      CatalogFailureKind.saveExpired,
+    );
+    expect(library.episodes, isEmpty);
+  });
+
+  test('a ticket whose end the read names is not looked up', () async {
+    readerId = _reader;
+    final expiresAt = _checkedAt.add(const Duration(days: 3));
+    origin.episodes = {
+      episodeKey(_seriesId, _episodeId): _detail(
+        access: EpisodeAccess.entitled,
+        entitlementSource: EpisodeEntitlementSource.accessTicket,
+        entitlementEndsAt: expiresAt,
+        price: 500,
+      ),
+    };
+    await build().getEpisode(_seriesId, _episodeId, locale: 'en');
+
+    expect(waitFree.stateReads, isEmpty);
+    expect(library.episodes.values.single.expiresAt, expiresAt);
   });
 
   test(

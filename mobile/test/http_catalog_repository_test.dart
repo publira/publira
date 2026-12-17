@@ -1939,6 +1939,36 @@ void main() {
     expect(unknown.entitlementSource, EpisodeEntitlementSource.unspecified);
   });
 
+  test('getEpisode reads when the reader stops being entitled', () async {
+    pb.GetEpisodeDetailResponse entitled([String endsAt = '']) =>
+        pb.GetEpisodeDetailResponse(
+          episode: pb.Episode(publicId: 'EP', title: 'Rented', price: 500),
+          series: pb.Series(
+            publicId: ConnectFixtureServer.seedSeriesId,
+            title: ConnectFixtureServer.seedSeriesTitle,
+          ),
+          access: pb.EpisodeAccess.EPISODE_ACCESS_ENTITLED,
+          entitlementSource:
+              pb.EpisodeEntitlementSource.EPISODE_ENTITLEMENT_SOURCE_PURCHASE,
+          entitlementEndsAt: endsAt,
+        );
+    Future<EpisodeDetail?> read(Object response) {
+      server.episodeResponse = response;
+      return catalog.getEpisode(
+        ConnectFixtureServer.seedSeriesId,
+        ConnectFixtureServer.seedEpisodeId,
+        locale: 'en',
+      );
+    }
+
+    expect(
+      (await read(entitled('2026-09-03T12:00:00Z')))!.entitlementEndsAt,
+      DateTime.utc(2026, 9, 3, 12).toLocal(),
+    );
+    // A grant with no end, and a server that does not say, both omit it.
+    expect((await read(entitled()))!.entitlementEndsAt, isNull);
+  });
+
   test('getEpisode orders pages by displayOrder', () async {
     server.episodeResponse = pb.GetEpisodeDetailResponse(
       episode: pb.Episode(publicId: 'EP', title: 'Shuffled'),
