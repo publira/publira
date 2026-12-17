@@ -136,7 +136,9 @@ func SaveInitial(ctx context.Context, q *dbmodels.Queries, p InitialParams, reva
 // normalizeCurrency answers the ISO 4217 code value names, upper-cased, or
 // empty for a blank. Three letters are not enough: a code no currency has is
 // one no price can be charged in, and once a tenant that inherits it has sold,
-// [ErrDefaultCurrencyLocked] keeps the typo from being corrected.
+// [ErrDefaultCurrencyLocked] keeps the typo from being corrected. The same
+// holds for an ISO 4217 code that is not a currency, so
+// [codesThatAreNotCurrencies] are refused too.
 func normalizeCurrency(value string) (string, error) {
 	value = strings.TrimSpace(value)
 	if value == "" {
@@ -145,7 +147,11 @@ func normalizeCurrency(value string) (string, error) {
 	if len(value) != 3 {
 		return "", errInvalidCurrency
 	}
-	if code := strings.ToUpper(value); codesMissingFromParseISO[code] {
+	code := strings.ToUpper(value)
+	if codesThatAreNotCurrencies[code] {
+		return "", errInvalidCurrency
+	}
+	if codesMissingFromParseISO[code] {
 		return code, nil
 	}
 	unit, err := currency.ParseISO(value)
@@ -153,6 +159,36 @@ func normalizeCurrency(value string) (string, error) {
 		return "", errInvalidCurrency
 	}
 	return unit.String(), nil
+}
+
+// codesThatAreNotCurrencies are the ISO 4217 codes that name no currency a
+// price can be charged in: ISO 4217's own placeholders, the precious metals,
+// the units of account, and the funds. [currency.ParseISO] accepts them, and
+// the Platform Console lists XDR and XSU among the runtime's currencies.
+var codesThatAreNotCurrencies = map[string]bool{
+	"XXX": true, // no currency
+	"XTS": true, // reserved for testing
+	"XAG": true, // silver
+	"XAU": true, // gold
+	"XPD": true, // palladium
+	"XPT": true, // platinum
+	"XBA": true, // European Composite Unit
+	"XBB": true, // European Monetary Unit
+	"XBC": true, // European Unit of Account 9
+	"XBD": true, // European Unit of Account 17
+	"XAD": true, // Arab Accounting Dinar
+	"XDR": true, // IMF Special Drawing Right
+	"XSU": true, // Sucre
+	"XUA": true, // ADB Unit of Account
+	"BOV": true, // Bolivian Mvdol
+	"CHE": true, // WIR Euro
+	"CHW": true, // WIR Franc
+	"CLF": true, // Unidad de Fomento
+	"COU": true, // Unidad de Valor Real
+	"MXV": true, // Mexican Unidad de Inversión
+	"USN": true, // US Dollar (next day)
+	"UYI": true, // Uruguay Peso en Unidades Indexadas
+	"UYW": true, // Unidad Previsional
 }
 
 // codesMissingFromParseISO are the current ISO 4217 codes [currency.ParseISO]
@@ -163,10 +199,8 @@ func normalizeCurrency(value string) (string, error) {
 var codesMissingFromParseISO = map[string]bool{
 	"MRU": true, // Mauritanian ouguiya
 	"SLE": true, // Sierra Leonean leone
-	"UYW": true, // Uruguayan unidad previsional
 	"VED": true, // Venezuelan bolívar digital
 	"VES": true, // Venezuelan bolívar soberano
-	"XAD": true, // Arab Accounting Dinar
 	"XCG": true, // Caribbean guilder
 	"ZWG": true, // Zimbabwe Gold
 }

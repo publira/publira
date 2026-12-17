@@ -2,6 +2,7 @@ package platformconfig
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -45,11 +46,15 @@ var currentISO4217Codes = strings.Fields(`
 	XTS XUA XXX YER ZAR ZMW ZWG
 `)
 
-// Every current code is saved, the ones newer than golang.org/x/text's table
-// among them: the Platform Console offers MRU, SLE, VES, XCG, and ZWG, so a
-// refusal would turn away a currency the operator was given to choose.
-func TestValidateAcceptsEveryCurrentISOCode(t *testing.T) {
+// Every current code that names a currency is saved, the ones newer than
+// golang.org/x/text's table among them: the Platform Console offers MRU, SLE,
+// VES, XCG, and ZWG, so a refusal would turn away a currency the operator was
+// given to choose.
+func TestValidateAcceptsEveryCurrentISOCurrency(t *testing.T) {
 	for _, code := range currentISO4217Codes {
+		if codesThatAreNotCurrencies[code] {
+			continue
+		}
 		t.Run(code, func(t *testing.T) {
 			got, err := SaveParams{DefaultTimezone: "UTC", DefaultLocale: "en", DefaultCurrency: code}.Validate()
 			if err != nil {
@@ -79,6 +84,32 @@ func TestValidateRefusesACodeNoCurrencyHas(t *testing.T) {
 			var invalid *fielderr.Invalid
 			if !errors.As(err, &invalid) || invalid.Field != FieldDefaultCurrency {
 				t.Fatalf("Validate(%q) error = %v, want an invalid %s", given, err, FieldDefaultCurrency)
+			}
+		})
+	}
+}
+
+// An ISO 4217 code that is not a currency is refused, in either case: no
+// price can be charged in it, and a tenant that sells in it would lock it in
+// place as a typo would be.
+func TestValidateRefusesACodeThatIsNotACurrency(t *testing.T) {
+	for _, code := range []string{
+		"XXX", "XTS", "XAG", "XAU", "XPD", "XPT", "XBA", "XBB", "XBC", "XBD",
+		"XAD", "XDR", "XSU", "XUA", "BOV", "CHE", "CHW", "CLF", "COU", "MXV",
+		"USN", "UYI", "UYW",
+	} {
+		t.Run(code, func(t *testing.T) {
+			if !slices.Contains(currentISO4217Codes, code) {
+				t.Fatalf("%s is not a current ISO 4217 code", code)
+			}
+			_, err := SaveParams{DefaultTimezone: "UTC", DefaultLocale: "en", DefaultCurrency: code}.Validate()
+			var invalid *fielderr.Invalid
+			if !errors.As(err, &invalid) || invalid.Field != FieldDefaultCurrency {
+				t.Fatalf("SaveParams.Validate(%q) error = %v, want an invalid %s", code, err, FieldDefaultCurrency)
+			}
+			_, err = InitialParams{DefaultLocale: "en", DefaultCurrency: strings.ToLower(code)}.Validate()
+			if !errors.As(err, &invalid) || invalid.Field != FieldDefaultCurrency {
+				t.Fatalf("InitialParams.Validate(%q) error = %v, want an invalid %s", strings.ToLower(code), err, FieldDefaultCurrency)
 			}
 		})
 	}
