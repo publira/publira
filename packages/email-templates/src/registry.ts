@@ -598,7 +598,12 @@ export const resolveEmail = (input: ResolveEmailInput): ResolveEmailResult => {
     };
   }
 
-  if (!isValidTimeZone(input.timeZone)) {
+  // `isValidTimeZone` checks the trimmed value, as `tenanttz` on the server
+  // stores it, so the template has to be given that same value: a padded zone
+  // that passed the check would otherwise throw from `Intl.DateTimeFormat`.
+  const timeZone = input.timeZone.trim();
+
+  if (!isValidTimeZone(timeZone)) {
     return {
       message: "time_zone must be an IANA time zone",
       ok: false,
@@ -616,7 +621,7 @@ export const resolveEmail = (input: ResolveEmailInput): ResolveEmailResult => {
     };
   }
 
-  const { messages, template, timeZone } = input;
+  const { messages, template } = input;
 
   const resolved = TEMPLATES[template]({
     data: input.data,

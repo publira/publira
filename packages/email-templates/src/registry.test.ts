@@ -109,6 +109,25 @@ describe("resolveEmail", () => {
     });
   });
 
+  it("hands the template the trimmed timeZone it checked", () => {
+    const result = resolveEmail({
+      messages,
+      data: passwordResetData,
+      locale: "en",
+      template: "reader_password_reset",
+      timeZone: " Asia/Tokyo ",
+    });
+
+    expect(result.ok).toBe(true);
+
+    if (!result.ok) {
+      return;
+    }
+
+    expect(result.timeZone).toBe("Asia/Tokyo");
+    expect(result.element.props).toMatchObject({ timeZone: "Asia/Tokyo" });
+  });
+
   it("refuses a locale this build serves no catalog for", () => {
     const result = resolveEmail({
       messages,
@@ -143,6 +162,21 @@ describe("renderEmail", () => {
       ok: false,
       reason: "unknown_template",
     });
+  });
+
+  it("renders a padded timeZone as the zone it names", async () => {
+    const input = {
+      data: passwordResetData,
+      locale: "en",
+      messages: await loadEmailMessages("en"),
+      template: "reader_password_reset",
+    };
+
+    const padded = await renderEmail({ ...input, timeZone: " Asia/Tokyo" });
+    const exact = await renderEmail({ ...input, timeZone: "Asia/Tokyo" });
+
+    expect(padded).toEqual(exact);
+    expect(padded).toMatchObject({ ok: true, timeZone: "Asia/Tokyo" });
   });
 
   it.each(["ja", "ko", "zh-Hans", "zh-Hant"] as const)(
