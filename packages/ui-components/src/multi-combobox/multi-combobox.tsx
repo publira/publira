@@ -17,6 +17,11 @@ export interface MultiComboboxProps {
   children: ReactNode;
   disabled?: boolean;
   id?: string;
+  /**
+   * The options offered. A selected value missing from them stays selected,
+   * as a chip labelled by the value itself, so a caller that wants it named
+   * keeps its item here.
+   */
   items: readonly MultiComboboxItem[];
   /**
    * Called with the text the user types, for a caller that fetches `items`
@@ -82,13 +87,16 @@ export const MultiCombobox = ({
     [items]
   );
 
+  // A value missing from `items` — one a search did not return, or one whose
+  // list could not be read in full — is kept as a chip named by the value
+  // itself. Base UI reports only the items it holds, so dropping it here
+  // would remove it from the selection on the next change the user makes.
   const selectedItems = useMemo(
     () =>
-      value.flatMap((valueItem) => {
-        const item = itemMap.get(valueItem);
-
-        return item ? [item] : [];
-      }),
+      value.map(
+        (valueItem) =>
+          itemMap.get(valueItem) ?? { label: valueItem, value: valueItem }
+      ),
     [itemMap, value]
   );
 

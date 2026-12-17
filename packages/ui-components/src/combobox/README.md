@@ -46,7 +46,7 @@ import * as Combobox from "@publira/ui-components/combobox";
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `items` | `{ label: string; value: string }[]` | Required | The available options |
+| `items` | `{ label: string; value: string }[]` | Required | The available options. A `value` missing from them is shown as no selection, so keep the selected item among them |
 | `value` | `string` | Required | The selected value |
 | `onValueChange` | `(next) => void` | Required | Called when the selection changes |
 | `id` | `string` | Generated | The id of the input. When omitted, it is associated with `Field.Label` automatically |
