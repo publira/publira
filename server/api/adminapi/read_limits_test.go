@@ -94,6 +94,9 @@ func TestReadLimitsAdmitTheLargestDocumentedUpload(t *testing.T) {
 		publiraadminv1connect.AdminSeriesServiceUpdateSeriesProcedure: &publiraadminv1.UpdateSeriesRequest{
 			Tenant: tenant, EyeCatchImageData: image(imageproc.EyeCatchMaxBytes),
 		},
+		publiraadminv1connect.AdminSeriesServiceUploadSeriesEyeCatchImageProcedure: &publiraadminv1.UploadSeriesEyeCatchImageRequest{
+			Tenant: tenant, ImageData: image(imageproc.EyeCatchMaxBytes),
+		},
 		publiraadminv1connect.AdminSeriesServiceUploadSeriesEyeCatchAspectImageProcedure: &publiraadminv1.UploadSeriesEyeCatchAspectImageRequest{
 			Tenant: tenant, ImageData: image(imageproc.EyeCatchMaxBytes),
 		},
@@ -111,6 +114,9 @@ func TestReadLimitsAdmitTheLargestDocumentedUpload(t *testing.T) {
 		},
 		publiraadminv1connect.AdminLabelServiceUpdateLabelProcedure: &publiraadminv1.UpdateLabelRequest{
 			Tenant: tenant, EyeCatchImageData: image(imageproc.EyeCatchMaxBytes),
+		},
+		publiraadminv1connect.AdminLabelServiceUploadLabelEyeCatchImageProcedure: &publiraadminv1.UploadLabelEyeCatchImageRequest{
+			Tenant: tenant, ImageData: image(imageproc.EyeCatchMaxBytes),
 		},
 		publiraadminv1connect.AdminLabelServiceUploadLabelEyeCatchAspectImageProcedure: &publiraadminv1.UploadLabelEyeCatchAspectImageRequest{
 			Tenant: tenant, ImageData: image(imageproc.EyeCatchMaxBytes),

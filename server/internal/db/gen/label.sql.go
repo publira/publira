@@ -1195,3 +1195,21 @@ func (q *Queries) UpdateLabel(ctx context.Context, arg UpdateLabelParams) error 
 	)
 	return err
 }
+
+const UpdateLabelEyeCatchImageID = `-- name: UpdateLabelEyeCatchImageID :exec
+UPDATE labels
+SET eye_catch_image_id = $1
+WHERE tenant_id = $2
+    AND id = $3
+`
+
+type UpdateLabelEyeCatchImageIDParams struct {
+	EyeCatchImageID uuid.NullUUID `json:"eye_catch_image_id"`
+	TenantID        uuid.UUID     `json:"tenant_id"`
+	ID              uuid.UUID     `json:"id"`
+}
+
+func (q *Queries) UpdateLabelEyeCatchImageID(ctx context.Context, arg UpdateLabelEyeCatchImageIDParams) error {
+	_, err := q.db.ExecContext(ctx, UpdateLabelEyeCatchImageID, arg.EyeCatchImageID, arg.TenantID, arg.ID)
+	return err
+}

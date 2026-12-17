@@ -102,7 +102,8 @@ func TestDBACatalogWriteKeyPutsAnEpisodeInUnderItsName(t *testing.T) {
 	}
 
 	// The rest of what the scope admits, each answered rather than refused.
-	// In order: an episode takes its aspect variants only once it has an eye-catch.
+	// In order: a series and an episode take their aspect variants only once
+	// they have an eye-catch.
 	for _, w := range []struct {
 		name  string
 		write func(context.Context) error
@@ -127,8 +128,16 @@ func TestDBACatalogWriteKeyPutsAnEpisodeInUnderItsName(t *testing.T) {
 			_, err := series.ReplaceEpisodeCredits(ctx, &publiraadminv1.ReplaceEpisodeCreditsRequest{Tenant: tenant, EpisodeId: episodeID})
 			return err
 		}},
+		{"UploadSeriesEyeCatchImage", func(ctx context.Context) error {
+			_, err := series.UploadSeriesEyeCatchImage(ctx, &publiraadminv1.UploadSeriesEyeCatchImageRequest{Tenant: tenant, SeriesId: createdSeries.Series.Id, ImageData: aspectJPEG(t, 2400, 3200), ImageContentType: "image/jpeg"})
+			return err
+		}},
 		{"UploadSeriesEyeCatchAspectImage", func(ctx context.Context) error {
 			_, err := series.UploadSeriesEyeCatchAspectImage(ctx, &publiraadminv1.UploadSeriesEyeCatchAspectImageRequest{Tenant: tenant, SeriesId: createdSeries.Series.Id, VariantType: "landscape", ImageData: aspectJPEG(t, 1600, 900), ImageContentType: "image/jpeg"})
+			return err
+		}},
+		{"DeleteSeriesEyeCatchImage", func(ctx context.Context) error {
+			_, err := series.DeleteSeriesEyeCatchImage(ctx, &publiraadminv1.DeleteSeriesEyeCatchImageRequest{Tenant: tenant, SeriesId: createdSeries.Series.Id})
 			return err
 		}},
 		{"UploadEpisodeEyeCatchImage", func(ctx context.Context) error {

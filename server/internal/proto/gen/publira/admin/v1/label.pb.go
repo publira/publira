@@ -726,6 +726,224 @@ func (x *UploadLabelEyeCatchAspectImageResponse) GetLabel() *v1.Label {
 	return nil
 }
 
+// Gives the label an eye-catch, replacing the one it has, and leaves its name
+// as it is, which UpdateLabel writes back with every image. All four ratios
+// are cut out of the one image, from its centre, as
+// UpdateLabelRequest.eye_catch_image_data is.
+type UploadLabelEyeCatchImageRequest struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	// The label's primary key (Label.id).
+	LabelId string `protobuf:"bytes,2,opt,name=label_id,json=labelId,proto3" json:"label_id,omitempty"`
+	// image/jpeg, image/png, or image/webp, at most 10 MB.
+	ImageData []byte `protobuf:"bytes,3,opt,name=image_data,json=imageData,proto3" json:"image_data,omitempty"`
+	// Empty is detected from image_data.
+	ImageContentType string `protobuf:"bytes,4,opt,name=image_content_type,json=imageContentType,proto3" json:"image_content_type,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *UploadLabelEyeCatchImageRequest) Reset() {
+	*x = UploadLabelEyeCatchImageRequest{}
+	mi := &file_publira_admin_v1_label_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UploadLabelEyeCatchImageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UploadLabelEyeCatchImageRequest) ProtoMessage() {}
+
+func (x *UploadLabelEyeCatchImageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_admin_v1_label_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UploadLabelEyeCatchImageRequest.ProtoReflect.Descriptor instead.
+func (*UploadLabelEyeCatchImageRequest) Descriptor() ([]byte, []int) {
+	return file_publira_admin_v1_label_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *UploadLabelEyeCatchImageRequest) GetTenant() *v1.TenantContext {
+	if x != nil {
+		return x.Tenant
+	}
+	return nil
+}
+
+func (x *UploadLabelEyeCatchImageRequest) GetLabelId() string {
+	if x != nil {
+		return x.LabelId
+	}
+	return ""
+}
+
+func (x *UploadLabelEyeCatchImageRequest) GetImageData() []byte {
+	if x != nil {
+		return x.ImageData
+	}
+	return nil
+}
+
+func (x *UploadLabelEyeCatchImageRequest) GetImageContentType() string {
+	if x != nil {
+		return x.ImageContentType
+	}
+	return ""
+}
+
+type UploadLabelEyeCatchImageResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Label         *v1.Label              `protobuf:"bytes,1,opt,name=label,proto3" json:"label,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UploadLabelEyeCatchImageResponse) Reset() {
+	*x = UploadLabelEyeCatchImageResponse{}
+	mi := &file_publira_admin_v1_label_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UploadLabelEyeCatchImageResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UploadLabelEyeCatchImageResponse) ProtoMessage() {}
+
+func (x *UploadLabelEyeCatchImageResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_admin_v1_label_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UploadLabelEyeCatchImageResponse.ProtoReflect.Descriptor instead.
+func (*UploadLabelEyeCatchImageResponse) Descriptor() ([]byte, []int) {
+	return file_publira_admin_v1_label_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *UploadLabelEyeCatchImageResponse) GetLabel() *v1.Label {
+	if x != nil {
+		return x.Label
+	}
+	return nil
+}
+
+// Takes the label's eye-catch away and leaves its name as it is. A label with
+// none is left as it is.
+type DeleteLabelEyeCatchImageRequest struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	// The label's primary key (Label.id).
+	LabelId       string `protobuf:"bytes,2,opt,name=label_id,json=labelId,proto3" json:"label_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteLabelEyeCatchImageRequest) Reset() {
+	*x = DeleteLabelEyeCatchImageRequest{}
+	mi := &file_publira_admin_v1_label_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteLabelEyeCatchImageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteLabelEyeCatchImageRequest) ProtoMessage() {}
+
+func (x *DeleteLabelEyeCatchImageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_admin_v1_label_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteLabelEyeCatchImageRequest.ProtoReflect.Descriptor instead.
+func (*DeleteLabelEyeCatchImageRequest) Descriptor() ([]byte, []int) {
+	return file_publira_admin_v1_label_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *DeleteLabelEyeCatchImageRequest) GetTenant() *v1.TenantContext {
+	if x != nil {
+		return x.Tenant
+	}
+	return nil
+}
+
+func (x *DeleteLabelEyeCatchImageRequest) GetLabelId() string {
+	if x != nil {
+		return x.LabelId
+	}
+	return ""
+}
+
+type DeleteLabelEyeCatchImageResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Label         *v1.Label              `protobuf:"bytes,1,opt,name=label,proto3" json:"label,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteLabelEyeCatchImageResponse) Reset() {
+	*x = DeleteLabelEyeCatchImageResponse{}
+	mi := &file_publira_admin_v1_label_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteLabelEyeCatchImageResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteLabelEyeCatchImageResponse) ProtoMessage() {}
+
+func (x *DeleteLabelEyeCatchImageResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_admin_v1_label_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteLabelEyeCatchImageResponse.ProtoReflect.Descriptor instead.
+func (*DeleteLabelEyeCatchImageResponse) Descriptor() ([]byte, []int) {
+	return file_publira_admin_v1_label_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *DeleteLabelEyeCatchImageResponse) GetLabel() *v1.Label {
+	if x != nil {
+		return x.Label
+	}
+	return nil
+}
+
 var File_publira_admin_v1_label_proto protoreflect.FileDescriptor
 
 const file_publira_admin_v1_label_proto_rawDesc = "" +
@@ -774,7 +992,20 @@ const file_publira_admin_v1_label_proto_rawDesc = "" +
 	"\x04crop\x18\x06 \x01(\v2\x1f.publira.types.v1.ImageCropRectR\x04crop\x12\x19\n" +
 	"\blabel_id\x18\a \x01(\tR\alabelIdJ\x04\b\x02\x10\x03R\tpublic_id\"W\n" +
 	"&UploadLabelEyeCatchAspectImageResponse\x12-\n" +
-	"\x05label\x18\x01 \x01(\v2\x17.publira.types.v1.LabelR\x05label2\xf5\x04\n" +
+	"\x05label\x18\x01 \x01(\v2\x17.publira.types.v1.LabelR\x05label\"\xc2\x01\n" +
+	"\x1fUploadLabelEyeCatchImageRequest\x127\n" +
+	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x19\n" +
+	"\blabel_id\x18\x02 \x01(\tR\alabelId\x12\x1d\n" +
+	"\n" +
+	"image_data\x18\x03 \x01(\fR\timageData\x12,\n" +
+	"\x12image_content_type\x18\x04 \x01(\tR\x10imageContentType\"Q\n" +
+	" UploadLabelEyeCatchImageResponse\x12-\n" +
+	"\x05label\x18\x01 \x01(\v2\x17.publira.types.v1.LabelR\x05label\"u\n" +
+	"\x1fDeleteLabelEyeCatchImageRequest\x127\n" +
+	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x19\n" +
+	"\blabel_id\x18\x02 \x01(\tR\alabelId\"Q\n" +
+	" DeleteLabelEyeCatchImageResponse\x12-\n" +
+	"\x05label\x18\x01 \x01(\v2\x17.publira.types.v1.LabelR\x05label2\x81\a\n" +
 	"\x11AdminLabelService\x12Y\n" +
 	"\n" +
 	"ListLabels\x12#.publira.admin.v1.ListLabelsRequest\x1a$.publira.admin.v1.ListLabelsResponse\"\x00\x12S\n" +
@@ -782,7 +1013,9 @@ const file_publira_admin_v1_label_proto_rawDesc = "" +
 	"\vCreateLabel\x12$.publira.admin.v1.CreateLabelRequest\x1a%.publira.admin.v1.CreateLabelResponse\"\x00\x12\\\n" +
 	"\vUpdateLabel\x12$.publira.admin.v1.UpdateLabelRequest\x1a%.publira.admin.v1.UpdateLabelResponse\"\x00\x12\\\n" +
 	"\vDeleteLabel\x12$.publira.admin.v1.DeleteLabelRequest\x1a%.publira.admin.v1.DeleteLabelResponse\"\x00\x12\x95\x01\n" +
-	"\x1eUploadLabelEyeCatchAspectImage\x127.publira.admin.v1.UploadLabelEyeCatchAspectImageRequest\x1a8.publira.admin.v1.UploadLabelEyeCatchAspectImageResponse\"\x00BVZTgithub.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1b\x06proto3"
+	"\x1eUploadLabelEyeCatchAspectImage\x127.publira.admin.v1.UploadLabelEyeCatchAspectImageRequest\x1a8.publira.admin.v1.UploadLabelEyeCatchAspectImageResponse\"\x00\x12\x83\x01\n" +
+	"\x18UploadLabelEyeCatchImage\x121.publira.admin.v1.UploadLabelEyeCatchImageRequest\x1a2.publira.admin.v1.UploadLabelEyeCatchImageResponse\"\x00\x12\x83\x01\n" +
+	"\x18DeleteLabelEyeCatchImage\x121.publira.admin.v1.DeleteLabelEyeCatchImageRequest\x1a2.publira.admin.v1.DeleteLabelEyeCatchImageResponse\"\x00BVZTgithub.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1b\x06proto3"
 
 var (
 	file_publira_admin_v1_label_proto_rawDescOnce sync.Once
@@ -796,7 +1029,7 @@ func file_publira_admin_v1_label_proto_rawDescGZIP() []byte {
 	return file_publira_admin_v1_label_proto_rawDescData
 }
 
-var file_publira_admin_v1_label_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_publira_admin_v1_label_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_publira_admin_v1_label_proto_goTypes = []any{
 	(*ListLabelsRequest)(nil),                      // 0: publira.admin.v1.ListLabelsRequest
 	(*ListLabelsResponse)(nil),                     // 1: publira.admin.v1.ListLabelsResponse
@@ -810,40 +1043,52 @@ var file_publira_admin_v1_label_proto_goTypes = []any{
 	(*DeleteLabelResponse)(nil),                    // 9: publira.admin.v1.DeleteLabelResponse
 	(*UploadLabelEyeCatchAspectImageRequest)(nil),  // 10: publira.admin.v1.UploadLabelEyeCatchAspectImageRequest
 	(*UploadLabelEyeCatchAspectImageResponse)(nil), // 11: publira.admin.v1.UploadLabelEyeCatchAspectImageResponse
-	(*v1.TenantContext)(nil),                       // 12: publira.types.v1.TenantContext
-	(*v1.Label)(nil),                               // 13: publira.types.v1.Label
-	(*v1.ImageCropRect)(nil),                       // 14: publira.types.v1.ImageCropRect
+	(*UploadLabelEyeCatchImageRequest)(nil),        // 12: publira.admin.v1.UploadLabelEyeCatchImageRequest
+	(*UploadLabelEyeCatchImageResponse)(nil),       // 13: publira.admin.v1.UploadLabelEyeCatchImageResponse
+	(*DeleteLabelEyeCatchImageRequest)(nil),        // 14: publira.admin.v1.DeleteLabelEyeCatchImageRequest
+	(*DeleteLabelEyeCatchImageResponse)(nil),       // 15: publira.admin.v1.DeleteLabelEyeCatchImageResponse
+	(*v1.TenantContext)(nil),                       // 16: publira.types.v1.TenantContext
+	(*v1.Label)(nil),                               // 17: publira.types.v1.Label
+	(*v1.ImageCropRect)(nil),                       // 18: publira.types.v1.ImageCropRect
 }
 var file_publira_admin_v1_label_proto_depIdxs = []int32{
-	12, // 0: publira.admin.v1.ListLabelsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	13, // 1: publira.admin.v1.ListLabelsResponse.labels:type_name -> publira.types.v1.Label
-	12, // 2: publira.admin.v1.GetLabelRequest.tenant:type_name -> publira.types.v1.TenantContext
-	13, // 3: publira.admin.v1.GetLabelResponse.label:type_name -> publira.types.v1.Label
-	12, // 4: publira.admin.v1.CreateLabelRequest.tenant:type_name -> publira.types.v1.TenantContext
-	13, // 5: publira.admin.v1.CreateLabelResponse.label:type_name -> publira.types.v1.Label
-	12, // 6: publira.admin.v1.UpdateLabelRequest.tenant:type_name -> publira.types.v1.TenantContext
-	13, // 7: publira.admin.v1.UpdateLabelResponse.label:type_name -> publira.types.v1.Label
-	12, // 8: publira.admin.v1.DeleteLabelRequest.tenant:type_name -> publira.types.v1.TenantContext
-	12, // 9: publira.admin.v1.UploadLabelEyeCatchAspectImageRequest.tenant:type_name -> publira.types.v1.TenantContext
-	14, // 10: publira.admin.v1.UploadLabelEyeCatchAspectImageRequest.crop:type_name -> publira.types.v1.ImageCropRect
-	13, // 11: publira.admin.v1.UploadLabelEyeCatchAspectImageResponse.label:type_name -> publira.types.v1.Label
-	0,  // 12: publira.admin.v1.AdminLabelService.ListLabels:input_type -> publira.admin.v1.ListLabelsRequest
-	2,  // 13: publira.admin.v1.AdminLabelService.GetLabel:input_type -> publira.admin.v1.GetLabelRequest
-	4,  // 14: publira.admin.v1.AdminLabelService.CreateLabel:input_type -> publira.admin.v1.CreateLabelRequest
-	6,  // 15: publira.admin.v1.AdminLabelService.UpdateLabel:input_type -> publira.admin.v1.UpdateLabelRequest
-	8,  // 16: publira.admin.v1.AdminLabelService.DeleteLabel:input_type -> publira.admin.v1.DeleteLabelRequest
-	10, // 17: publira.admin.v1.AdminLabelService.UploadLabelEyeCatchAspectImage:input_type -> publira.admin.v1.UploadLabelEyeCatchAspectImageRequest
-	1,  // 18: publira.admin.v1.AdminLabelService.ListLabels:output_type -> publira.admin.v1.ListLabelsResponse
-	3,  // 19: publira.admin.v1.AdminLabelService.GetLabel:output_type -> publira.admin.v1.GetLabelResponse
-	5,  // 20: publira.admin.v1.AdminLabelService.CreateLabel:output_type -> publira.admin.v1.CreateLabelResponse
-	7,  // 21: publira.admin.v1.AdminLabelService.UpdateLabel:output_type -> publira.admin.v1.UpdateLabelResponse
-	9,  // 22: publira.admin.v1.AdminLabelService.DeleteLabel:output_type -> publira.admin.v1.DeleteLabelResponse
-	11, // 23: publira.admin.v1.AdminLabelService.UploadLabelEyeCatchAspectImage:output_type -> publira.admin.v1.UploadLabelEyeCatchAspectImageResponse
-	18, // [18:24] is the sub-list for method output_type
-	12, // [12:18] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	16, // 0: publira.admin.v1.ListLabelsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	17, // 1: publira.admin.v1.ListLabelsResponse.labels:type_name -> publira.types.v1.Label
+	16, // 2: publira.admin.v1.GetLabelRequest.tenant:type_name -> publira.types.v1.TenantContext
+	17, // 3: publira.admin.v1.GetLabelResponse.label:type_name -> publira.types.v1.Label
+	16, // 4: publira.admin.v1.CreateLabelRequest.tenant:type_name -> publira.types.v1.TenantContext
+	17, // 5: publira.admin.v1.CreateLabelResponse.label:type_name -> publira.types.v1.Label
+	16, // 6: publira.admin.v1.UpdateLabelRequest.tenant:type_name -> publira.types.v1.TenantContext
+	17, // 7: publira.admin.v1.UpdateLabelResponse.label:type_name -> publira.types.v1.Label
+	16, // 8: publira.admin.v1.DeleteLabelRequest.tenant:type_name -> publira.types.v1.TenantContext
+	16, // 9: publira.admin.v1.UploadLabelEyeCatchAspectImageRequest.tenant:type_name -> publira.types.v1.TenantContext
+	18, // 10: publira.admin.v1.UploadLabelEyeCatchAspectImageRequest.crop:type_name -> publira.types.v1.ImageCropRect
+	17, // 11: publira.admin.v1.UploadLabelEyeCatchAspectImageResponse.label:type_name -> publira.types.v1.Label
+	16, // 12: publira.admin.v1.UploadLabelEyeCatchImageRequest.tenant:type_name -> publira.types.v1.TenantContext
+	17, // 13: publira.admin.v1.UploadLabelEyeCatchImageResponse.label:type_name -> publira.types.v1.Label
+	16, // 14: publira.admin.v1.DeleteLabelEyeCatchImageRequest.tenant:type_name -> publira.types.v1.TenantContext
+	17, // 15: publira.admin.v1.DeleteLabelEyeCatchImageResponse.label:type_name -> publira.types.v1.Label
+	0,  // 16: publira.admin.v1.AdminLabelService.ListLabels:input_type -> publira.admin.v1.ListLabelsRequest
+	2,  // 17: publira.admin.v1.AdminLabelService.GetLabel:input_type -> publira.admin.v1.GetLabelRequest
+	4,  // 18: publira.admin.v1.AdminLabelService.CreateLabel:input_type -> publira.admin.v1.CreateLabelRequest
+	6,  // 19: publira.admin.v1.AdminLabelService.UpdateLabel:input_type -> publira.admin.v1.UpdateLabelRequest
+	8,  // 20: publira.admin.v1.AdminLabelService.DeleteLabel:input_type -> publira.admin.v1.DeleteLabelRequest
+	10, // 21: publira.admin.v1.AdminLabelService.UploadLabelEyeCatchAspectImage:input_type -> publira.admin.v1.UploadLabelEyeCatchAspectImageRequest
+	12, // 22: publira.admin.v1.AdminLabelService.UploadLabelEyeCatchImage:input_type -> publira.admin.v1.UploadLabelEyeCatchImageRequest
+	14, // 23: publira.admin.v1.AdminLabelService.DeleteLabelEyeCatchImage:input_type -> publira.admin.v1.DeleteLabelEyeCatchImageRequest
+	1,  // 24: publira.admin.v1.AdminLabelService.ListLabels:output_type -> publira.admin.v1.ListLabelsResponse
+	3,  // 25: publira.admin.v1.AdminLabelService.GetLabel:output_type -> publira.admin.v1.GetLabelResponse
+	5,  // 26: publira.admin.v1.AdminLabelService.CreateLabel:output_type -> publira.admin.v1.CreateLabelResponse
+	7,  // 27: publira.admin.v1.AdminLabelService.UpdateLabel:output_type -> publira.admin.v1.UpdateLabelResponse
+	9,  // 28: publira.admin.v1.AdminLabelService.DeleteLabel:output_type -> publira.admin.v1.DeleteLabelResponse
+	11, // 29: publira.admin.v1.AdminLabelService.UploadLabelEyeCatchAspectImage:output_type -> publira.admin.v1.UploadLabelEyeCatchAspectImageResponse
+	13, // 30: publira.admin.v1.AdminLabelService.UploadLabelEyeCatchImage:output_type -> publira.admin.v1.UploadLabelEyeCatchImageResponse
+	15, // 31: publira.admin.v1.AdminLabelService.DeleteLabelEyeCatchImage:output_type -> publira.admin.v1.DeleteLabelEyeCatchImageResponse
+	24, // [24:32] is the sub-list for method output_type
+	16, // [16:24] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_publira_admin_v1_label_proto_init() }
@@ -857,7 +1102,7 @@ func file_publira_admin_v1_label_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_publira_admin_v1_label_proto_rawDesc), len(file_publira_admin_v1_label_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   12,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

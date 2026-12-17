@@ -82,7 +82,7 @@ func seriesRowColumns() []string {
 		"reading_period_hours", "rental_period_hours", "bundle_discount_percent", "status", "schedule_weekdays", "age_rating",
 		"comment_mode", "reading_direction", "spread_start_index", "is_published", "published_at",
 		"eye_catch_image_id", "eye_catch_image_updated_at", "eye_catch_image_file_size_bytes", "availability",
-		"purchase_availability",
+		"purchase_availability", "revision",
 	}
 }
 
@@ -122,7 +122,7 @@ func TestUploadSeriesEyeCatchAspectImageReplacesOnlyThatRatio(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesByIDForTenant)).
 		WithArgs(tenantID, testSeriesID).
 		WillReturnRows(sqlmock.NewRows(seriesRowColumns()).
-			AddRow(seriesID, "SERIES001", "Title", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, imageID, now, int64(0), "all", nil))
+			AddRow(seriesID, "SERIES001", "Title", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, imageID, now, int64(0), "all", nil, int64(1)))
 
 	mock.ExpectBegin()
 	// The row is locked and the eye-catch re-read behind it before anything
@@ -133,7 +133,7 @@ func TestUploadSeriesEyeCatchAspectImageReplacesOnlyThatRatio(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesByIDForTenant)).
 		WithArgs(tenantID, testSeriesID).
 		WillReturnRows(sqlmock.NewRows(seriesRowColumns()).
-			AddRow(seriesID, "SERIES001", "Title", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, imageID, now, int64(0), "all", nil))
+			AddRow(seriesID, "SERIES001", "Title", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, imageID, now, int64(0), "all", nil, int64(1)))
 	// Only the requested ratio is cleared; the other three keep their rows.
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.DeleteSeriesImageVariantsByType)).
 		WithArgs(tenantID, imageID, "landscape").
@@ -152,7 +152,7 @@ func TestUploadSeriesEyeCatchAspectImageReplacesOnlyThatRatio(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesByIDForTenant)).
 		WithArgs(tenantID, testSeriesID).
 		WillReturnRows(sqlmock.NewRows(seriesRowColumns()).
-			AddRow(seriesID, "SERIES001", "Title", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, imageID, now, int64(0), "all", nil))
+			AddRow(seriesID, "SERIES001", "Title", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, imageID, now, int64(0), "all", nil, int64(1)))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListSeriesCreatorsBySeriesIDs)).
 		WithArgs(tenantID, sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows([]string{"series_id", "public_id", "name", "role_public_id", "role_name", "display_order"}))
@@ -203,7 +203,7 @@ func TestUploadSeriesEyeCatchAspectImageRequiresAnExistingEyeCatch(t *testing.T)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesByIDForTenant)).
 		WithArgs(tenantID, testSeriesID).
 		WillReturnRows(sqlmock.NewRows(seriesRowColumns()).
-			AddRow(seriesID, "SERIES001", "Title", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, nil, nil, int64(0), "all", nil))
+			AddRow(seriesID, "SERIES001", "Title", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, nil, nil, int64(0), "all", nil, int64(1)))
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UploadSeriesEyeCatchAspectImageRequest{
@@ -265,7 +265,7 @@ func TestUploadSeriesEyeCatchAspectImageRejectsASourceBelowTheRatioMinimum(t *te
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesByIDForTenant)).
 		WithArgs(tenantID, testSeriesID).
 		WillReturnRows(sqlmock.NewRows(seriesRowColumns()).
-			AddRow(seriesID, "SERIES001", "Title", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, imageID, now, int64(0), "all", nil))
+			AddRow(seriesID, "SERIES001", "Title", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, imageID, now, int64(0), "all", nil, int64(1)))
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UploadSeriesEyeCatchAspectImageRequest{
@@ -300,7 +300,7 @@ func TestUploadSeriesEyeCatchAspectImageStoresTheRatioCutFromTheCrop(t *testing.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesByIDForTenant)).
 		WithArgs(tenantID, testSeriesID).
 		WillReturnRows(sqlmock.NewRows(seriesRowColumns()).
-			AddRow(seriesID, "SERIES001", "Title", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, imageID, now, int64(0), "all", nil))
+			AddRow(seriesID, "SERIES001", "Title", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, imageID, now, int64(0), "all", nil, int64(1)))
 
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockSeriesByIDForTenant)).
@@ -309,7 +309,7 @@ func TestUploadSeriesEyeCatchAspectImageStoresTheRatioCutFromTheCrop(t *testing.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesByIDForTenant)).
 		WithArgs(tenantID, testSeriesID).
 		WillReturnRows(sqlmock.NewRows(seriesRowColumns()).
-			AddRow(seriesID, "SERIES001", "Title", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, imageID, now, int64(0), "all", nil))
+			AddRow(seriesID, "SERIES001", "Title", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, imageID, now, int64(0), "all", nil, int64(1)))
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.DeleteSeriesImageVariantsByType)).
 		WithArgs(tenantID, imageID, "landscape").
 		WillReturnResult(sqlmock.NewResult(0, 3))
@@ -326,7 +326,7 @@ func TestUploadSeriesEyeCatchAspectImageStoresTheRatioCutFromTheCrop(t *testing.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesByIDForTenant)).
 		WithArgs(tenantID, testSeriesID).
 		WillReturnRows(sqlmock.NewRows(seriesRowColumns()).
-			AddRow(seriesID, "SERIES001", "Title", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, imageID, now, int64(0), "all", nil))
+			AddRow(seriesID, "SERIES001", "Title", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, imageID, now, int64(0), "all", nil, int64(1)))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListSeriesCreatorsBySeriesIDs)).
 		WithArgs(tenantID, sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows([]string{"series_id", "public_id", "name", "role_public_id", "role_name", "display_order"}))
@@ -394,7 +394,7 @@ func TestUploadSeriesEyeCatchAspectImageRejectsACropOutsideTheImage(t *testing.T
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesByIDForTenant)).
 		WithArgs(tenantID, testSeriesID).
 		WillReturnRows(sqlmock.NewRows(seriesRowColumns()).
-			AddRow(seriesID, "SERIES001", "Title", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, imageID, now, int64(0), "all", nil))
+			AddRow(seriesID, "SERIES001", "Title", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, imageID, now, int64(0), "all", nil, int64(1)))
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UploadSeriesEyeCatchAspectImageRequest{

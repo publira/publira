@@ -76,6 +76,7 @@ export const RPC_ERROR_REASON = {
   readerIconPresetLimit: "READER_ICON_PRESET_LIMIT",
   readerIsTenantStaff: "READER_IS_TENANT_STAFF",
   reauthenticationRequired: "REAUTHENTICATION_REQUIRED",
+  seriesChanged: "SERIES_CHANGED",
   seriesHasEpisodes: "SERIES_HAS_EPISODES",
   seriesHasVolumes: "SERIES_HAS_VOLUMES",
   seriesInPromotionCode: "SERIES_IN_PROMOTION_CODE",

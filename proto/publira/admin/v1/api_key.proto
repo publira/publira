@@ -20,7 +20,8 @@ enum ApiKeyScope {
   // UpdateSeries, CreateEpisode, UpdateEpisodeTitle, UpdateEpisodePricing,
   // UpdateEpisodeLayout, UpdateEpisodePublishSchedule, UploadEpisodeImages,
   // ReplaceEpisodeImage, ReorderEpisodeImages, DeleteEpisodeImage,
-  // ReplaceEpisodeCredits, UploadSeriesEyeCatchAspectImage,
+  // ReplaceEpisodeCredits, UploadSeriesEyeCatchImage,
+  // UploadSeriesEyeCatchAspectImage, DeleteSeriesEyeCatchImage,
   // UploadEpisodeEyeCatchImage, and UploadEpisodeEyeCatchAspectImage. Each is
   // recorded in the audit log under the key, and a schedule set while the
   // tenant requires review submits the episode for review as a member's does.

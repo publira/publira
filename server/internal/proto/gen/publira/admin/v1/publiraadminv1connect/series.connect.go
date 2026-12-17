@@ -114,6 +114,12 @@ const (
 	// AdminSeriesServiceUploadSeriesEyeCatchAspectImageProcedure is the procedure name of the
 	// AdminSeriesService's UploadSeriesEyeCatchAspectImage RPC.
 	AdminSeriesServiceUploadSeriesEyeCatchAspectImageProcedure = "/publira.admin.v1.AdminSeriesService/UploadSeriesEyeCatchAspectImage"
+	// AdminSeriesServiceUploadSeriesEyeCatchImageProcedure is the procedure name of the
+	// AdminSeriesService's UploadSeriesEyeCatchImage RPC.
+	AdminSeriesServiceUploadSeriesEyeCatchImageProcedure = "/publira.admin.v1.AdminSeriesService/UploadSeriesEyeCatchImage"
+	// AdminSeriesServiceDeleteSeriesEyeCatchImageProcedure is the procedure name of the
+	// AdminSeriesService's DeleteSeriesEyeCatchImage RPC.
+	AdminSeriesServiceDeleteSeriesEyeCatchImageProcedure = "/publira.admin.v1.AdminSeriesService/DeleteSeriesEyeCatchImage"
 	// AdminSeriesServiceUploadEpisodeEyeCatchImageProcedure is the procedure name of the
 	// AdminSeriesService's UploadEpisodeEyeCatchImage RPC.
 	AdminSeriesServiceUploadEpisodeEyeCatchImageProcedure = "/publira.admin.v1.AdminSeriesService/UploadEpisodeEyeCatchImage"
@@ -405,6 +411,20 @@ var (
 			Procedure:  AdminSeriesServiceUploadSeriesEyeCatchAspectImageProcedure,
 		}
 	})
+	adminSeriesServiceUploadSeriesEyeCatchImageSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_admin_v1_series_proto.Services().ByName("AdminSeriesService").Methods().ByName("UploadSeriesEyeCatchImage"),
+			Procedure:  AdminSeriesServiceUploadSeriesEyeCatchImageProcedure,
+		}
+	})
+	adminSeriesServiceDeleteSeriesEyeCatchImageSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_admin_v1_series_proto.Services().ByName("AdminSeriesService").Methods().ByName("DeleteSeriesEyeCatchImage"),
+			Procedure:  AdminSeriesServiceDeleteSeriesEyeCatchImageProcedure,
+		}
+	})
 	adminSeriesServiceUploadEpisodeEyeCatchImageSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -681,6 +701,10 @@ type AdminSeriesServiceClient interface {
 	// Minimum role: tenant_editor.
 	UploadSeriesEyeCatchAspectImage(context.Context, *v1.UploadSeriesEyeCatchAspectImageRequest) (*v1.UploadSeriesEyeCatchAspectImageResponse, error)
 	// Minimum role: tenant_editor.
+	UploadSeriesEyeCatchImage(context.Context, *v1.UploadSeriesEyeCatchImageRequest) (*v1.UploadSeriesEyeCatchImageResponse, error)
+	// Minimum role: tenant_editor.
+	DeleteSeriesEyeCatchImage(context.Context, *v1.DeleteSeriesEyeCatchImageRequest) (*v1.DeleteSeriesEyeCatchImageResponse, error)
+	// Minimum role: tenant_editor.
 	UploadEpisodeEyeCatchImage(context.Context, *v1.UploadEpisodeEyeCatchImageRequest) (*v1.UploadEpisodeEyeCatchImageResponse, error)
 	// Minimum role: tenant_editor.
 	UploadEpisodeEyeCatchAspectImage(context.Context, *v1.UploadEpisodeEyeCatchAspectImageRequest) (*v1.UploadEpisodeEyeCatchAspectImageResponse, error)
@@ -833,6 +857,10 @@ type AdminSeriesServiceHandler interface {
 	// Minimum role: tenant_editor.
 	UploadSeriesEyeCatchAspectImage(context.Context, *v1.UploadSeriesEyeCatchAspectImageRequest) (*v1.UploadSeriesEyeCatchAspectImageResponse, error)
 	// Minimum role: tenant_editor.
+	UploadSeriesEyeCatchImage(context.Context, *v1.UploadSeriesEyeCatchImageRequest) (*v1.UploadSeriesEyeCatchImageResponse, error)
+	// Minimum role: tenant_editor.
+	DeleteSeriesEyeCatchImage(context.Context, *v1.DeleteSeriesEyeCatchImageRequest) (*v1.DeleteSeriesEyeCatchImageResponse, error)
+	// Minimum role: tenant_editor.
 	UploadEpisodeEyeCatchImage(context.Context, *v1.UploadEpisodeEyeCatchImageRequest) (*v1.UploadEpisodeEyeCatchImageResponse, error)
 	// Minimum role: tenant_editor.
 	UploadEpisodeEyeCatchAspectImage(context.Context, *v1.UploadEpisodeEyeCatchAspectImageRequest) (*v1.UploadEpisodeEyeCatchAspectImageResponse, error)
@@ -921,6 +949,8 @@ func RegisterAdminSeriesServiceHandler(server *connect.Server, svc AdminSeriesSe
 		connect.Method{Spec: adminSeriesServiceReplaceEpisodeCreditsSpec(), Handler: adapter.replaceEpisodeCredits},
 		connect.Method{Spec: adminSeriesServiceBulkEditEpisodeCreditsSpec(), Handler: adapter.bulkEditEpisodeCredits},
 		connect.Method{Spec: adminSeriesServiceUploadSeriesEyeCatchAspectImageSpec(), Handler: adapter.uploadSeriesEyeCatchAspectImage},
+		connect.Method{Spec: adminSeriesServiceUploadSeriesEyeCatchImageSpec(), Handler: adapter.uploadSeriesEyeCatchImage},
+		connect.Method{Spec: adminSeriesServiceDeleteSeriesEyeCatchImageSpec(), Handler: adapter.deleteSeriesEyeCatchImage},
 		connect.Method{Spec: adminSeriesServiceUploadEpisodeEyeCatchImageSpec(), Handler: adapter.uploadEpisodeEyeCatchImage},
 		connect.Method{Spec: adminSeriesServiceUploadEpisodeEyeCatchAspectImageSpec(), Handler: adapter.uploadEpisodeEyeCatchAspectImage},
 		connect.Method{Spec: adminSeriesServiceDeleteEpisodeEyeCatchImageSpec(), Handler: adapter.deleteEpisodeEyeCatchImage},
@@ -1071,6 +1101,14 @@ func (UnimplementedAdminSeriesServiceHandler) BulkEditEpisodeCredits(context.Con
 
 func (UnimplementedAdminSeriesServiceHandler) UploadSeriesEyeCatchAspectImage(context.Context, *v1.UploadSeriesEyeCatchAspectImageRequest) (*v1.UploadSeriesEyeCatchAspectImageResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminSeriesService.UploadSeriesEyeCatchAspectImage is not implemented")
+}
+
+func (UnimplementedAdminSeriesServiceHandler) UploadSeriesEyeCatchImage(context.Context, *v1.UploadSeriesEyeCatchImageRequest) (*v1.UploadSeriesEyeCatchImageResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminSeriesService.UploadSeriesEyeCatchImage is not implemented")
+}
+
+func (UnimplementedAdminSeriesServiceHandler) DeleteSeriesEyeCatchImage(context.Context, *v1.DeleteSeriesEyeCatchImageRequest) (*v1.DeleteSeriesEyeCatchImageResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminSeriesService.DeleteSeriesEyeCatchImage is not implemented")
 }
 
 func (UnimplementedAdminSeriesServiceHandler) UploadEpisodeEyeCatchImage(context.Context, *v1.UploadEpisodeEyeCatchImageRequest) (*v1.UploadEpisodeEyeCatchImageResponse, error) {
@@ -1416,6 +1454,22 @@ func (c *adminSeriesServiceClient) BulkEditEpisodeCredits(ctx context.Context, r
 func (c *adminSeriesServiceClient) UploadSeriesEyeCatchAspectImage(ctx context.Context, req *v1.UploadSeriesEyeCatchAspectImageRequest) (*v1.UploadSeriesEyeCatchAspectImageResponse, error) {
 	var res v1.UploadSeriesEyeCatchAspectImageResponse
 	if err := c.client.CallUnary(ctx, adminSeriesServiceUploadSeriesEyeCatchAspectImageSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminSeriesServiceClient) UploadSeriesEyeCatchImage(ctx context.Context, req *v1.UploadSeriesEyeCatchImageRequest) (*v1.UploadSeriesEyeCatchImageResponse, error) {
+	var res v1.UploadSeriesEyeCatchImageResponse
+	if err := c.client.CallUnary(ctx, adminSeriesServiceUploadSeriesEyeCatchImageSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminSeriesServiceClient) DeleteSeriesEyeCatchImage(ctx context.Context, req *v1.DeleteSeriesEyeCatchImageRequest) (*v1.DeleteSeriesEyeCatchImageResponse, error) {
+	var res v1.DeleteSeriesEyeCatchImageResponse
+	if err := c.client.CallUnary(ctx, adminSeriesServiceDeleteSeriesEyeCatchImageSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -1985,6 +2039,30 @@ func (h adminSeriesServiceHandler) uploadSeriesEyeCatchAspectImage(ctx context.C
 		return err
 	}
 	res, err := h.svc.UploadSeriesEyeCatchAspectImage(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminSeriesServiceHandler) uploadSeriesEyeCatchImage(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.UploadSeriesEyeCatchImageRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.UploadSeriesEyeCatchImage(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminSeriesServiceHandler) deleteSeriesEyeCatchImage(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.DeleteSeriesEyeCatchImageRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.DeleteSeriesEyeCatchImage(ctx, &req)
 	if err != nil {
 		return err
 	}

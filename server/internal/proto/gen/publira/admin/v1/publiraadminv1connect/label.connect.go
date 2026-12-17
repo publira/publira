@@ -41,6 +41,12 @@ const (
 	// AdminLabelServiceUploadLabelEyeCatchAspectImageProcedure is the procedure name of the
 	// AdminLabelService's UploadLabelEyeCatchAspectImage RPC.
 	AdminLabelServiceUploadLabelEyeCatchAspectImageProcedure = "/publira.admin.v1.AdminLabelService/UploadLabelEyeCatchAspectImage"
+	// AdminLabelServiceUploadLabelEyeCatchImageProcedure is the procedure name of the
+	// AdminLabelService's UploadLabelEyeCatchImage RPC.
+	AdminLabelServiceUploadLabelEyeCatchImageProcedure = "/publira.admin.v1.AdminLabelService/UploadLabelEyeCatchImage"
+	// AdminLabelServiceDeleteLabelEyeCatchImageProcedure is the procedure name of the
+	// AdminLabelService's DeleteLabelEyeCatchImage RPC.
+	AdminLabelServiceDeleteLabelEyeCatchImageProcedure = "/publira.admin.v1.AdminLabelService/DeleteLabelEyeCatchImage"
 )
 
 var (
@@ -86,6 +92,20 @@ var (
 			Procedure:  AdminLabelServiceUploadLabelEyeCatchAspectImageProcedure,
 		}
 	})
+	adminLabelServiceUploadLabelEyeCatchImageSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_admin_v1_label_proto.Services().ByName("AdminLabelService").Methods().ByName("UploadLabelEyeCatchImage"),
+			Procedure:  AdminLabelServiceUploadLabelEyeCatchImageProcedure,
+		}
+	})
+	adminLabelServiceDeleteLabelEyeCatchImageSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_admin_v1_label_proto.Services().ByName("AdminLabelService").Methods().ByName("DeleteLabelEyeCatchImage"),
+			Procedure:  AdminLabelServiceDeleteLabelEyeCatchImageProcedure,
+		}
+	})
 )
 
 // AdminLabelServiceClient is a client for the publira.admin.v1.AdminLabelService service.
@@ -102,6 +122,10 @@ type AdminLabelServiceClient interface {
 	DeleteLabel(context.Context, *v1.DeleteLabelRequest) (*v1.DeleteLabelResponse, error)
 	// Minimum role: tenant_editor.
 	UploadLabelEyeCatchAspectImage(context.Context, *v1.UploadLabelEyeCatchAspectImageRequest) (*v1.UploadLabelEyeCatchAspectImageResponse, error)
+	// Minimum role: tenant_editor.
+	UploadLabelEyeCatchImage(context.Context, *v1.UploadLabelEyeCatchImageRequest) (*v1.UploadLabelEyeCatchImageResponse, error)
+	// Minimum role: tenant_editor.
+	DeleteLabelEyeCatchImage(context.Context, *v1.DeleteLabelEyeCatchImageRequest) (*v1.DeleteLabelEyeCatchImageResponse, error)
 }
 
 // NewAdminLabelServiceClient constructs a client for the publira.admin.v1.AdminLabelService
@@ -124,6 +148,10 @@ type AdminLabelServiceHandler interface {
 	DeleteLabel(context.Context, *v1.DeleteLabelRequest) (*v1.DeleteLabelResponse, error)
 	// Minimum role: tenant_editor.
 	UploadLabelEyeCatchAspectImage(context.Context, *v1.UploadLabelEyeCatchAspectImageRequest) (*v1.UploadLabelEyeCatchAspectImageResponse, error)
+	// Minimum role: tenant_editor.
+	UploadLabelEyeCatchImage(context.Context, *v1.UploadLabelEyeCatchImageRequest) (*v1.UploadLabelEyeCatchImageResponse, error)
+	// Minimum role: tenant_editor.
+	DeleteLabelEyeCatchImage(context.Context, *v1.DeleteLabelEyeCatchImageRequest) (*v1.DeleteLabelEyeCatchImageResponse, error)
 }
 
 // RegisterAdminLabelServiceHandler registers svc as the publira.admin.v1.AdminLabelService
@@ -137,6 +165,8 @@ func RegisterAdminLabelServiceHandler(server *connect.Server, svc AdminLabelServ
 		connect.Method{Spec: adminLabelServiceUpdateLabelSpec(), Handler: adapter.updateLabel},
 		connect.Method{Spec: adminLabelServiceDeleteLabelSpec(), Handler: adapter.deleteLabel},
 		connect.Method{Spec: adminLabelServiceUploadLabelEyeCatchAspectImageSpec(), Handler: adapter.uploadLabelEyeCatchAspectImage},
+		connect.Method{Spec: adminLabelServiceUploadLabelEyeCatchImageSpec(), Handler: adapter.uploadLabelEyeCatchImage},
+		connect.Method{Spec: adminLabelServiceDeleteLabelEyeCatchImageSpec(), Handler: adapter.deleteLabelEyeCatchImage},
 	)
 }
 
@@ -165,6 +195,14 @@ func (UnimplementedAdminLabelServiceHandler) DeleteLabel(context.Context, *v1.De
 
 func (UnimplementedAdminLabelServiceHandler) UploadLabelEyeCatchAspectImage(context.Context, *v1.UploadLabelEyeCatchAspectImageRequest) (*v1.UploadLabelEyeCatchAspectImageResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminLabelService.UploadLabelEyeCatchAspectImage is not implemented")
+}
+
+func (UnimplementedAdminLabelServiceHandler) UploadLabelEyeCatchImage(context.Context, *v1.UploadLabelEyeCatchImageRequest) (*v1.UploadLabelEyeCatchImageResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminLabelService.UploadLabelEyeCatchImage is not implemented")
+}
+
+func (UnimplementedAdminLabelServiceHandler) DeleteLabelEyeCatchImage(context.Context, *v1.DeleteLabelEyeCatchImageRequest) (*v1.DeleteLabelEyeCatchImageResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminLabelService.DeleteLabelEyeCatchImage is not implemented")
 }
 
 type adminLabelServiceClient struct {
@@ -214,6 +252,22 @@ func (c *adminLabelServiceClient) DeleteLabel(ctx context.Context, req *v1.Delet
 func (c *adminLabelServiceClient) UploadLabelEyeCatchAspectImage(ctx context.Context, req *v1.UploadLabelEyeCatchAspectImageRequest) (*v1.UploadLabelEyeCatchAspectImageResponse, error) {
 	var res v1.UploadLabelEyeCatchAspectImageResponse
 	if err := c.client.CallUnary(ctx, adminLabelServiceUploadLabelEyeCatchAspectImageSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminLabelServiceClient) UploadLabelEyeCatchImage(ctx context.Context, req *v1.UploadLabelEyeCatchImageRequest) (*v1.UploadLabelEyeCatchImageResponse, error) {
+	var res v1.UploadLabelEyeCatchImageResponse
+	if err := c.client.CallUnary(ctx, adminLabelServiceUploadLabelEyeCatchImageSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminLabelServiceClient) DeleteLabelEyeCatchImage(ctx context.Context, req *v1.DeleteLabelEyeCatchImageRequest) (*v1.DeleteLabelEyeCatchImageResponse, error) {
+	var res v1.DeleteLabelEyeCatchImageResponse
+	if err := c.client.CallUnary(ctx, adminLabelServiceDeleteLabelEyeCatchImageSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -287,6 +341,30 @@ func (h adminLabelServiceHandler) uploadLabelEyeCatchAspectImage(ctx context.Con
 		return err
 	}
 	res, err := h.svc.UploadLabelEyeCatchAspectImage(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminLabelServiceHandler) uploadLabelEyeCatchImage(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.UploadLabelEyeCatchImageRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.UploadLabelEyeCatchImage(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminLabelServiceHandler) deleteLabelEyeCatchImage(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.DeleteLabelEyeCatchImageRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.DeleteLabelEyeCatchImage(ctx, &req)
 	if err != nil {
 		return err
 	}
