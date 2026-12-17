@@ -203,9 +203,11 @@ describe("createPromotionCodeAction", () => {
   it.each([
     ["code", { code: "WELCOME 10" }],
     ["discount_value", { discount_value: "101" }],
+    ["discount_value", { discount_value: "12.5" }],
     ["discount_value", { discount_kind: "amount", discount_value: "0" }],
     ["target_id", { target_kind: "label" }],
     ["max_redemptions", { max_redemptions: "-1" }],
+    ["max_redemptions", { max_redemptions: "1.5" }],
     [
       "ends_at",
       {

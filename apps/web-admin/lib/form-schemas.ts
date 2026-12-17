@@ -12,10 +12,10 @@ import { isCropRectField, parseCropRect } from "./crop-rect";
 import { MAX_INT32 } from "./int32";
 
 /**
- * Decimal integers and fractions only. `Number()` alone would also accept
- * `0x10`, `1e3`, and `Infinity`.
+ * Signed decimal integers only. `Number()` alone would also accept `0x10`,
+ * `1e3`, and `Infinity`.
  */
-const NUMBER_RE = /^[+-]?\d+(?:\.\d+)?$/u;
+const INTEGER_RE = /^[+-]?\d+$/u;
 
 /**
  * Whether a posted field is text. A field the form did not post reads as
@@ -70,9 +70,11 @@ export const optionalTrimmedString = (
 
 /**
  * Empty / missing becomes `0`. Existing number inputs treat a blank field
- * as zero rather than as an error. Every value read this way is sent in an
- * `int32` field, so one past {@link MAX_INT32} is refused here: the client
- * cannot encode it, and the Action would fail instead of saying why.
+ * as zero rather than as an error. A fraction is refused rather than
+ * truncated, since a truncated value is one nobody typed. Every value read
+ * this way is sent in an `int32` field, so one past {@link MAX_INT32} is
+ * refused here: the client cannot encode it, and the Action would fail
+ * instead of saying why.
  */
 export const nonNegativeIntFormSchema = (
   message: string
@@ -85,13 +87,7 @@ export const nonNegativeIntFormSchema = (
         return 0;
       }
 
-      if (!NUMBER_RE.test(raw)) {
-        return;
-      }
-
-      const parsed = Math.trunc(Number(raw));
-
-      return Number.isFinite(parsed) ? parsed : undefined;
+      return INTEGER_RE.test(raw) ? Number(raw) : undefined;
     },
     z
       .number({ error: message })
@@ -99,9 +95,6 @@ export const nonNegativeIntFormSchema = (
       .min(0, message)
       .max(MAX_INT32, message)
   );
-
-/** Signed decimal integers only, for the bounded schemas below. */
-const INTEGER_RE = /^[+-]?\d+$/u;
 
 /**
  * A required whole number within `[min, max]`. Unlike

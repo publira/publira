@@ -198,8 +198,10 @@ describe("nonNegativeIntFormSchema", () => {
     expect(schema.parse(null)).toBe(0);
   });
 
-  it("truncates a decimal toward zero", () => {
-    expect(schema.parse("24.9")).toBe(24);
+  it("refuses a fraction rather than truncating it", () => {
+    expect(schema.safeParse("24.9").success).toBe(false);
+    expect(schema.safeParse("12.9").success).toBe(false);
+    expect(schema.safeParse("-0.5").success).toBe(false);
   });
 
   it("rejects a non-number or a negative value", () => {
