@@ -875,6 +875,7 @@
       "image_description": "替換橫幅的整張圖片或某一比例的圖片。",
       "basic_tab": "基本資訊",
       "image_tab": "圖片",
+      "tabs_aria": "活動橫幅編輯頁面",
       "detail_error": "無法顯示活動橫幅",
       "list_title": "活動橫幅",
       "list_error": "無法顯示活動橫幅",
@@ -1647,6 +1648,7 @@
       "back_to_list": "返回列表",
       "basic_tab": "基本資料",
       "eye_catch_tab": "封面圖",
+      "tabs_aria": "類型編輯頁面",
       "create_card_title": "新增類型",
       "create_description": "新建的類型會加到列表末尾。",
       "create_action": "建立類型",
@@ -1715,6 +1717,7 @@
       "back_to_list": "返回列表",
       "basic_tab": "基本資料",
       "eye_catch_tab": "封面圖",
+      "tabs_aria": "書系編輯頁面",
       "edit_action": "編輯",
       "pagination_aria": "書系列表分頁",
       "pagination_description": "由新到舊排列，每頁最多{$count}筆。",
@@ -2242,6 +2245,7 @@
       "basic_tab": "基本資料",
       "eye_catch_tab": "封面圖",
       "volumes_tab": "卷",
+      "tabs_aria": "系列編輯頁面",
       "pagination_aria": "系列列表分頁",
       "pagination_description": "由新到舊排列，每頁最多{$count}筆。",
       "filter": {
@@ -2404,6 +2408,7 @@
         "edit_description": "編輯該章節的標題、價格、發布設定與頁面圖片。",
         "basic_tab": "基本資料",
         "eye_catch_tab": "封面圖",
+        "tabs_aria": "章節編輯頁面",
         "eye_catch_title": "編輯章節封面圖",
         "eye_catch_description": "為該章節設定專屬封面圖，或將其刪除。未設定封面圖的章節會顯示所屬系列的封面圖。",
         "eye_catch": {
@@ -3406,6 +3411,7 @@
         "policy": "限制與保留",
         "reader_icons": "讀者頭像"
       },
+      "tabs_aria": "設定頁面",
       "image": {
         "file_required": "請選擇圖片檔案。",
         "too_large": "圖片大小不得超過10MB。",

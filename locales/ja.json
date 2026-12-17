@@ -875,6 +875,7 @@
       "image_description": "バナーの画像全体、または比率ごとの画像を差し替えます。",
       "basic_tab": "基本情報",
       "image_tab": "画像",
+      "tabs_aria": "キャンペーンバナーの編集画面",
       "detail_error": "キャンペーンバナーを表示できませんでした",
       "list_title": "キャンペーンバナー",
       "list_error": "キャンペーンバナーを表示できませんでした",
@@ -1647,6 +1648,7 @@
       "back_to_list": "一覧へ戻る",
       "basic_tab": "基本情報",
       "eye_catch_tab": "アイキャッチ",
+      "tabs_aria": "ジャンルの編集画面",
       "create_card_title": "ジャンルの追加",
       "create_description": "追加したジャンルは一覧の末尾に並びます。",
       "create_action": "ジャンルを追加",
@@ -1715,6 +1717,7 @@
       "back_to_list": "一覧へ戻る",
       "basic_tab": "基本情報",
       "eye_catch_tab": "アイキャッチ",
+      "tabs_aria": "レーベルの編集画面",
       "edit_action": "編集",
       "pagination_aria": "レーベル一覧のページ送り",
       "pagination_description": "新しい順に、1ページあたり{$count}件まで表示します。",
@@ -2242,6 +2245,7 @@
       "basic_tab": "基本情報",
       "eye_catch_tab": "アイキャッチ",
       "volumes_tab": "巻",
+      "tabs_aria": "シリーズの編集画面",
       "pagination_aria": "シリーズ一覧のページ送り",
       "pagination_description": "新しい順に、1ページあたり{$count}件まで表示します。",
       "filter": {
@@ -2404,6 +2408,7 @@
         "edit_description": "エピソードのタイトル、価格、公開設定、ページ画像を編集します。",
         "basic_tab": "基本情報",
         "eye_catch_tab": "アイキャッチ",
+        "tabs_aria": "エピソードの編集画面",
         "eye_catch_title": "エピソードのアイキャッチを編集",
         "eye_catch_description": "エピソード独自のアイキャッチを設定または削除します。設定していないエピソードには、シリーズのアイキャッチが表示されます。",
         "eye_catch": {
@@ -3406,6 +3411,7 @@
         "policy": "制限と保持",
         "reader_icons": "読者のアイコン"
       },
+      "tabs_aria": "設定画面",
       "image": {
         "file_required": "画像ファイルを選択してください。",
         "too_large": "画像は10MB以下にしてください。",
