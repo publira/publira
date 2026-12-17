@@ -18,8 +18,8 @@ import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getPlatformDisplayTimeZone } from "#lib/platform-settings";
 
+import { RecentEventTarget } from "./_components/recent-event-target";
 import { SetupStatusSection } from "./_components/setup-status";
-import { buildRecentEventHref } from "./_lib/recent-event-href";
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getMessages();
@@ -210,43 +210,28 @@ const DashboardContent = async () => {
                 </Suspense>
               </Table.EmptyRow>
             ) : (
-              summary.recentEvents.map((event) => {
-                const href = buildRecentEventHref(event);
-
-                return (
-                  <Table.Row
-                    key={`${event.at}-${event.eventType}-${event.target}`}
-                  >
-                    <Table.Cell className="font-medium">
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-32" />}
-                      >
-                        <RecentEventMessage event={event} />
-                      </Suspense>
-                    </Table.Cell>
-                    <Table.Cell>
-                      {href ? (
-                        <Link
-                          className="text-primary underline-offset-4 hover:underline"
-                          href={href}
-                        >
-                          {event.target}
-                        </Link>
-                      ) : (
-                        <span>{event.target || "-"}</span>
-                      )}
-                    </Table.Cell>
-                    <Table.Cell>{event.actor || "system"}</Table.Cell>
-                    <Table.Cell>
-                      {formatDateTime(event.at, {
-                        fallback: "-",
-                        locale,
-                        timeZone,
-                      })}
-                    </Table.Cell>
-                  </Table.Row>
-                );
-              })
+              summary.recentEvents.map((event) => (
+                <Table.Row
+                  key={`${event.at}-${event.eventType}-${event.target}`}
+                >
+                  <Table.Cell className="font-medium">
+                    <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                      <RecentEventMessage event={event} />
+                    </Suspense>
+                  </Table.Cell>
+                  <Table.Cell>
+                    <RecentEventTarget event={event} />
+                  </Table.Cell>
+                  <Table.Cell>{event.actor || "system"}</Table.Cell>
+                  <Table.Cell>
+                    {formatDateTime(event.at, {
+                      fallback: "-",
+                      locale,
+                      timeZone,
+                    })}
+                  </Table.Cell>
+                </Table.Row>
+              ))
             )}
           </Table.Body>
         </Table.Root>

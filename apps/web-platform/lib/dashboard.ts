@@ -17,7 +17,13 @@ export interface PlatformDashboardRecentEvent {
   actor: string;
   at: string;
   eventType: string;
+  /** The public id of the tenant, operator, or reader the event is about. */
   target: string;
+  /**
+   * The name of what `target` identifies, empty from a server of the release
+   * before `target_name`.
+   */
+  targetName: string;
 }
 
 export interface PlatformDashboardSummary {
@@ -71,6 +77,7 @@ const getPlatformDashboardSummaryForLocale = async (
           at: event.at,
           eventType: event.eventType,
           target: event.target,
+          targetName: event.targetName,
         })),
         suspendedTenants: response.suspendedTenants,
         totalTenants: response.totalTenants,
