@@ -1875,6 +1875,12 @@ class HttpAuthRepository implements AuthRepository {
         AuthFailureKind.birthDateInvalid,
         message: error.message,
       ),
+      // Only the reason tells a suspension apart. A refusal without one, as
+      // the previous release's API sends for a suspension too, is read as the
+      // refusal of the provider account it was until then.
+      'failed_precondition'
+          when error.reasons.contains(accountSuspendedReason) =>
+        AuthFailure(AuthFailureKind.accountSuspended, message: error.message),
       'failed_precondition' => AuthFailure(
         AuthFailureKind.providerRefused,
         message: error.message,
