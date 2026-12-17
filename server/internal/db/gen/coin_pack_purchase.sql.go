@@ -10,6 +10,7 @@ import (
 	"database/sql"
 
 	"github.com/google/uuid"
+	"github.com/lib/pq"
 )
 
 const CreateCoinPackPurchase = `-- name: CreateCoinPackPurchase :exec
@@ -69,7 +70,7 @@ VALUES (
     'purchase'
 )
 ON CONFLICT (tenant_id, provider, provider_checkout_id) DO NOTHING
-RETURNING id, user_id, episode_id, price_at_purchase, expires_at, purchased_at, tenant_id, provider_checkout_id, provider_payment_id, refunded_amount, refunded_at, store, store_transaction_id, is_test, provider, currency, revoked_at, revocation_reason, staff_refund_attempt, dispute_lost_at, kind, volume_id, series_bundle_id, provider_promotion_code_id, coin_pack_id, staff_refund_requested_amount, tax_rate_bps, tax_amount, list_price, promotion_code_id, disputed_at
+RETURNING id, user_id, episode_id, price_at_purchase, expires_at, purchased_at, tenant_id, provider_checkout_id, provider_payment_id, refunded_amount, refunded_at, store, store_transaction_id, is_test, provider, currency, revoked_at, revocation_reason, staff_refund_attempt, dispute_lost_at, kind, volume_id, series_bundle_id, provider_promotion_code_id, coin_pack_id, staff_refund_requested_amount, tax_rate_bps, tax_amount, list_price, promotion_code_id, disputed_at, staff_refund_recorded_attempts
 `
 
 type CreatePurchaseFromProviderCoinPackCheckoutParams struct {
@@ -135,6 +136,7 @@ func (q *Queries) CreatePurchaseFromProviderCoinPackCheckout(ctx context.Context
 		&i.ListPrice,
 		&i.PromotionCodeID,
 		&i.DisputedAt,
+		pq.Array(&i.StaffRefundRecordedAttempts),
 	)
 	return i, err
 }
@@ -165,7 +167,7 @@ VALUES (
     'purchase'
 )
 ON CONFLICT (tenant_id, store, store_transaction_id) DO NOTHING
-RETURNING id, user_id, episode_id, price_at_purchase, expires_at, purchased_at, tenant_id, provider_checkout_id, provider_payment_id, refunded_amount, refunded_at, store, store_transaction_id, is_test, provider, currency, revoked_at, revocation_reason, staff_refund_attempt, dispute_lost_at, kind, volume_id, series_bundle_id, provider_promotion_code_id, coin_pack_id, staff_refund_requested_amount, tax_rate_bps, tax_amount, list_price, promotion_code_id, disputed_at
+RETURNING id, user_id, episode_id, price_at_purchase, expires_at, purchased_at, tenant_id, provider_checkout_id, provider_payment_id, refunded_amount, refunded_at, store, store_transaction_id, is_test, provider, currency, revoked_at, revocation_reason, staff_refund_attempt, dispute_lost_at, kind, volume_id, series_bundle_id, provider_promotion_code_id, coin_pack_id, staff_refund_requested_amount, tax_rate_bps, tax_amount, list_price, promotion_code_id, disputed_at, staff_refund_recorded_attempts
 `
 
 type CreateStoreCoinPackPurchaseParams struct {
@@ -228,6 +230,7 @@ func (q *Queries) CreateStoreCoinPackPurchase(ctx context.Context, arg CreateSto
 		&i.ListPrice,
 		&i.PromotionCodeID,
 		&i.DisputedAt,
+		pq.Array(&i.StaffRefundRecordedAttempts),
 	)
 	return i, err
 }

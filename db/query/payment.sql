@@ -1171,45 +1171,18 @@ WHERE tenant_id = sqlc.arg('tenant_id')
     AND staff_refund_requested_amount = sqlc.arg('requested_amount')::integer
 RETURNING id;
 
--- name: LockPurchaseForStaffRefundOutcome :one
--- Locks a purchase staff refunded while a request writes down what the
--- provider made of the refund, so that two requests that both heard it was
--- made do not both find its entry owed.
-SELECT id
-FROM purchases
+-- name: RecordStaffRefundAttempt :one
+-- Adds attempt to the attempts whose refund the audit log holds, for the
+-- request that writes that refund's entry in the same transaction. It answers
+-- no row when the attempt is there already: another request that heard the
+-- same refund wrote its entry, which a request racing that one finds once it
+-- commits.
+UPDATE purchases
+SET staff_refund_recorded_attempts = array_append(staff_refund_recorded_attempts, sqlc.arg('attempt')::integer)
 WHERE tenant_id = sqlc.arg('tenant_id')
     AND id = sqlc.arg('id')
-FOR UPDATE;
-
--- name: StaffRefundOutcomeOwed :one
--- Whether the latest refund staff asked of a purchase still has no entry
--- saying what the provider did about it. The request entry commits with the
--- purchase's mark before the provider is asked, and the outcome entry after,
--- so a request that finds it owed is the one to write it, whichever request
--- made the mark. Both are searched from the tenant's newest entries, which is
--- where the request a refund follows was written.
-WITH requested AS (
-    SELECT r.created_at, r.id
-    FROM audit_logs r
-    WHERE r.tenant_id = sqlc.arg('tenant_id')
-        AND r.target_type = 'purchase'
-        AND r.target_id = sqlc.arg('purchase_id')::uuid::text
-        AND r.action = 'purchase_refund_requested'
-    ORDER BY r.created_at DESC, r.id DESC
-    LIMIT 1
-)
-SELECT (
-    EXISTS (SELECT 1 FROM requested)
-    AND NOT EXISTS (
-        SELECT 1
-        FROM audit_logs o, requested
-        WHERE o.tenant_id = sqlc.arg('tenant_id')
-            AND o.target_type = 'purchase'
-            AND o.target_id = sqlc.arg('purchase_id')::uuid::text
-            AND o.action = 'purchase_refunded'
-            AND (o.created_at, o.id) > (requested.created_at, requested.id)
-    )
-)::boolean AS owed;
+    AND NOT sqlc.arg('attempt')::integer = ANY(staff_refund_recorded_attempts)
+RETURNING id;
 
 -- name: SettleStaffRefundInPart :one
 -- Ends the wait of the refund in part staff asked for under attempt, once the

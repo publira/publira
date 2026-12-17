@@ -735,36 +735,33 @@ func (s *adminServer) recordStaffRefundNotMade(ctx context.Context, refund staff
 	s.recorderFor(ctx).RecordTenant(ctx, staffRefundOutcome(ctx, refund, auditlog.OutcomeFailure, why))
 }
 
-// writeStaffRefundMade writes down a refund the provider made, in one
-// transaction: the follow-up that reads it back from a provider that sends no
-// notification of its refunds, and the entry of the refund with staff's
-// reason while the refund staff last asked for has none. The money has moved
-// by now, and that entry is the only record that staff moved it, so it is
-// written here rather than left to the recorder, which may drop it. Nothing
-// here can take the refund back, so a request that cannot write it answers
-// internal, and its retry, sent under the same key, refunds nothing twice,
-// queues the follow-up again, and writes the entry that is still owed.
-func (s *adminServer) writeStaffRefundMade(ctx context.Context, refund staffRefund, why string) error {
+// writeStaffRefundMade writes down a refund the provider made under attempt,
+// in one transaction: the follow-up that reads it back from a provider that
+// sends no notification of its refunds, and the entry of the refund with
+// staff's reason unless another request that heard the same refund wrote it.
+// The money has moved by now, and that entry is the only record that staff
+// moved it, so it is written here rather than left to the recorder, which may
+// drop it. Nothing here can take the refund back, so a request that cannot
+// write it answers internal, and its retry, sent under the same key, refunds
+// nothing twice, queues the follow-up again, and writes the entry.
+func (s *adminServer) writeStaffRefundMade(ctx context.Context, refund staffRefund, attempt int32, why string) error {
 	tx, err := s.beginTenantTx(ctx)
 	if err != nil {
 		return s.internalDBError(ctx, "failed to begin writing down a staff refund", err, "tenant_id", refund.tenantID.String(), "purchase_id", refund.row.ID.String())
 	}
 	defer tx.Rollback() //nolint:errcheck
 	queries := dbmodels.New(tx)
-	if _, err := queries.LockPurchaseForStaffRefundOutcome(ctx, dbmodels.LockPurchaseForStaffRefundOutcomeParams{TenantID: refund.tenantID, ID: refund.row.ID}); err != nil {
-		return s.internalDBError(ctx, "failed to lock a purchase staff refunded", err, "tenant_id", refund.tenantID.String(), "purchase_id", refund.row.ID.String())
-	}
 	if err := s.followStaffRefund(ctx, queries, refund, nil); err != nil {
 		return err
 	}
-	owed, err := queries.StaffRefundOutcomeOwed(ctx, dbmodels.StaffRefundOutcomeOwedParams{TenantID: refund.tenantID, PurchaseID: refund.row.ID})
-	if err != nil {
-		return s.internalDBError(ctx, "failed to read whether a staff refund is written down", err, "tenant_id", refund.tenantID.String(), "purchase_id", refund.row.ID.String())
-	}
-	if owed {
+	_, err = queries.RecordStaffRefundAttempt(ctx, dbmodels.RecordStaffRefundAttemptParams{TenantID: refund.tenantID, ID: refund.row.ID, Attempt: attempt})
+	switch {
+	case err == nil:
 		if err := s.writeChangeAudit(ctx, queries, staffRefundOutcome(ctx, refund, auditlog.OutcomeSuccess, why)); err != nil {
 			return err
 		}
+	case !errors.Is(err, sql.ErrNoRows):
+		return s.internalDBError(ctx, "failed to note the attempt of a staff refund", err, "tenant_id", refund.tenantID.String(), "purchase_id", refund.row.ID.String())
 	}
 	if err := tx.Commit(); err != nil {
 		return s.internalDBError(ctx, "failed to commit a staff refund", err, "tenant_id", refund.tenantID.String(), "purchase_id", refund.row.ID.String())
@@ -933,7 +930,7 @@ func (s *adminServer) refundPurchaseWhole(ctx context.Context, refund staffRefun
 		)
 		return nil
 	}
-	return s.writeStaffRefundMade(ctx, refund, refund.reason)
+	return s.writeStaffRefundMade(ctx, refund, attempt, refund.reason)
 }
 
 // refundPurchaseInPart refunds amount of the purchase, which keeps opening its
@@ -1031,7 +1028,7 @@ func (s *adminServer) refundPurchaseInPart(ctx context.Context, refund staffRefu
 		)
 		return nil
 	}
-	return s.writeStaffRefundMade(ctx, refund, auditReason)
+	return s.writeStaffRefundMade(ctx, refund, attempt, auditReason)
 }
 
 // markPurchaseForStaffRefund marks a purchase staff are about to refund with

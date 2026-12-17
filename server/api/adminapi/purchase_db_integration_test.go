@@ -826,8 +826,10 @@ func TestDBRefundPurchaseFinishesARefundAnEarlierRequestLeftUnasked(t *testing.T
 		t.Fatalf("refunds = %+v, want one", refunds)
 	}
 	// Staff's decision was recorded with the revocation, by the request that
-	// made it, so finishing the refund records nothing more.
-	f.assertRefundEntries(t, purchaseID, 0, 0, 0)
+	// made it, and the refund the provider made is recorded once, by the
+	// request that finished it: the second request sent the same key and
+	// heard the same refund.
+	f.assertRefundEntries(t, purchaseID, 0, 1, 0)
 }
 
 // A refund with no reason is refused before anything is revoked or asked of

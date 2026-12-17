@@ -2,12 +2,15 @@ package adminapi
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"testing"
 	"time"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/paymentprovider"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/testutil"
@@ -169,5 +172,30 @@ func TestDBRefundPurchaseQueuesNoFollowUpWithoutTheEntryOfTheRefund(t *testing.T
 	}
 	if got := f.env.changeAuditEntries(t, f.admin, "purchase_refunded", f.purchaseID.String()); got != 1 {
 		t.Fatalf("refund entries after a third request = %d, want still 1", got)
+	}
+}
+
+// Each attempt of a staff refund takes its entry once, whichever order the
+// attempts finish in: a later attempt noted first leaves an earlier one owed,
+// and an attempt noted already is not noted again.
+func TestDBRecordStaffRefundAttemptNotesEachAttemptOnce(t *testing.T) {
+	t.Parallel()
+
+	f := newRefundFollowFixture(t)
+	queries := dbmodels.New(f.env.PG.DB)
+	ctx := context.Background()
+	for _, step := range []struct {
+		attempt int32
+		noted   bool
+	}{
+		{attempt: 1, noted: true},
+		{attempt: 0, noted: true},
+		{attempt: 1, noted: false},
+		{attempt: 0, noted: false},
+	} {
+		_, err := queries.RecordStaffRefundAttempt(ctx, dbmodels.RecordStaffRefundAttemptParams{TenantID: f.admin.Tenant.ID, ID: f.purchaseID, Attempt: step.attempt})
+		if noted := err == nil; noted != step.noted || (err != nil && !errors.Is(err, sql.ErrNoRows)) {
+			t.Fatalf("RecordStaffRefundAttempt(%d): err = %v, want noted %v", step.attempt, err, step.noted)
+		}
 	}
 }
