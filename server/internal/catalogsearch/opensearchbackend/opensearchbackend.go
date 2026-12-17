@@ -19,6 +19,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"math"
 	"math/big"
 	"net/http"
 	"slices"
@@ -391,7 +392,16 @@ func decodeBoundary(cursor pagination.Cursor, identity []string, order ordering)
 func parseValue(typ valueType, text string) (any, error) {
 	switch typ {
 	case scoreValue:
-		return strconv.ParseFloat(text, 64)
+		score, err := strconv.ParseFloat(text, 64)
+		if err != nil {
+			return nil, err
+		}
+		// The score goes into search_after, and a request body holding a
+		// value JSON cannot encode would fail as a server error.
+		if math.IsNaN(score) || math.IsInf(score, 0) {
+			return nil, catalogsearch.ErrInvalidToken
+		}
+		return score, nil
 	case dateValue:
 		return strconv.ParseInt(text, 10, 64)
 	default:
