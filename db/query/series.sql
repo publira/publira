@@ -241,11 +241,12 @@ INSERT INTO series (
 VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING *;
 
--- name: UpdateSeriesBase :execrows
+-- name: UpdateSeriesBase :one
 -- Every save moves the series to its next revision. With expected_revision,
 -- the save matches no row once another one has moved the series past it, and
 -- the row lock the update waits on makes that comparison against what the
--- other save committed.
+-- other save committed. The revision it returns is the one this save wrote,
+-- which a read after the commit may already have moved past.
 UPDATE series
 SET label_id = sqlc.arg('label_id'),
     availability = sqlc.arg('availability'),
@@ -257,7 +258,8 @@ WHERE tenant_id = sqlc.arg('tenant_id')
     AND (
         sqlc.narg('expected_revision')::bigint IS NULL
         OR revision = sqlc.narg('expected_revision')::bigint
-    );
+    )
+RETURNING revision;
 
 -- name: CreateSeriesListing :one
 INSERT INTO series_listings (

@@ -1164,7 +1164,7 @@ func (q *Queries) MarkSeriesPublicationRevalidated(ctx context.Context, arg Mark
 	return err
 }
 
-const UpdateSeriesBase = `-- name: UpdateSeriesBase :execrows
+const UpdateSeriesBase = `-- name: UpdateSeriesBase :one
 UPDATE series
 SET label_id = $1,
     availability = $2,
@@ -1177,6 +1177,7 @@ WHERE tenant_id = $4
         $6::bigint IS NULL
         OR revision = $6::bigint
     )
+RETURNING revision
 `
 
 type UpdateSeriesBaseParams struct {
@@ -1191,9 +1192,10 @@ type UpdateSeriesBaseParams struct {
 // Every save moves the series to its next revision. With expected_revision,
 // the save matches no row once another one has moved the series past it, and
 // the row lock the update waits on makes that comparison against what the
-// other save committed.
+// other save committed. The revision it returns is the one this save wrote,
+// which a read after the commit may already have moved past.
 func (q *Queries) UpdateSeriesBase(ctx context.Context, arg UpdateSeriesBaseParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, UpdateSeriesBase,
+	row := q.db.QueryRowContext(ctx, UpdateSeriesBase,
 		arg.LabelID,
 		arg.Availability,
 		arg.PurchaseAvailability,
@@ -1201,10 +1203,9 @@ func (q *Queries) UpdateSeriesBase(ctx context.Context, arg UpdateSeriesBasePara
 		arg.ID,
 		arg.ExpectedRevision,
 	)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected()
+	var revision int64
+	err := row.Scan(&revision)
+	return revision, err
 }
 
 const UpdateSeriesListing = `-- name: UpdateSeriesListing :one

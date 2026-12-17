@@ -816,9 +816,9 @@ func TestUpdateSeriesSuccess(t *testing.T) {
 			AddRow(seriesID, "SERIES001", "Before", nil, nil, nil, "Old synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, nil, nil, int64(0), "all", nil, int64(1)))
 
 	mock.ExpectBegin()
-	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateSeriesBase)).
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpdateSeriesBase)).
 		WithArgs(uuid.NullUUID{}, "all", nil, tenantID, seriesID, nil).
-		WillReturnResult(sqlmock.NewResult(0, 1))
+		WillReturnRows(sqlmock.NewRows([]string{"revision"}).AddRow(int64(2)))
 	expectStoredSeriesCreditShares(mock, seriesID)
 	expectSeriesTranslationUpsert(mock, tenantID, seriesID, "ja", "After", "New synopsis", true)
 
@@ -864,6 +864,11 @@ func TestUpdateSeriesSuccess(t *testing.T) {
 	if !resp.Series.IsPublished {
 		t.Fatalf("series is_published = %v, want true", resp.Series.IsPublished)
 	}
+	// The reread after the commit answers revision 1, as a save committed
+	// in between could; the response carries the one this save wrote.
+	if resp.Revision != 2 {
+		t.Fatalf("revision = %d, want 2, the one UpdateSeriesBase returned", resp.Revision)
+	}
 	assertExpectations(t, mock)
 }
 
@@ -891,9 +896,9 @@ func TestUpdateSeriesPublishingTheSeriesQueuesTheAnnouncementsItOwes(t *testing.
 			AddRow(seriesID, "SERIES001", "Series", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, false, nil, nil, nil, int64(0), "all", nil, int64(1)))
 
 	mock.ExpectBegin()
-	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateSeriesBase)).
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpdateSeriesBase)).
 		WithArgs(uuid.NullUUID{}, "all", nil, tenantID, seriesID, nil).
-		WillReturnResult(sqlmock.NewResult(0, 1))
+		WillReturnRows(sqlmock.NewRows([]string{"revision"}).AddRow(int64(2)))
 	expectStoredSeriesCreditShares(mock, seriesID)
 	expectSeriesTranslationUpsert(mock, tenantID, seriesID, "ja", "Series", "", false)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpdateSeriesListing)).
@@ -966,9 +971,9 @@ func TestUpdateSeriesStoresTheListingMetadataItWasGiven(t *testing.T) {
 			AddRow(seriesID, "SERIES001", "Before", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, nil, nil, int64(0), "all", nil, int64(1)))
 
 	mock.ExpectBegin()
-	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateSeriesBase)).
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpdateSeriesBase)).
 		WithArgs(uuid.NullUUID{}, "all", nil, tenantID, seriesID, nil).
-		WillReturnResult(sqlmock.NewResult(0, 1))
+		WillReturnRows(sqlmock.NewRows([]string{"revision"}).AddRow(int64(2)))
 	expectStoredSeriesCreditShares(mock, seriesID)
 	expectSeriesTranslationUpsert(mock, tenantID, seriesID, "ja", "After", "Synopsis", true)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpdateSeriesListing)).
@@ -1205,9 +1210,9 @@ func TestUpdateSeriesWithCreatorsSuccess(t *testing.T) {
 	expectCreatorRoleLookup(mock, tenantID, roleID)
 
 	mock.ExpectBegin()
-	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateSeriesBase)).
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpdateSeriesBase)).
 		WithArgs(uuid.NullUUID{}, "all", nil, tenantID, seriesID, nil).
-		WillReturnResult(sqlmock.NewResult(0, 1))
+		WillReturnRows(sqlmock.NewRows([]string{"revision"}).AddRow(int64(2)))
 	expectStoredSeriesCreditShares(mock, seriesID)
 	expectSeriesTranslationUpsert(mock, tenantID, seriesID, "ja", "After", "New synopsis", true)
 

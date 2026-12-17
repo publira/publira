@@ -862,7 +862,7 @@ func (s *adminServer) UpdateSeries(
 	// Every value read from current above is the one the expected revision
 	// stands for: a save committed since that read moved the revision, and
 	// this one then matches no row.
-	written, err := s.queriesFor(txCtx).UpdateSeriesBase(txCtx, dbmodels.UpdateSeriesBaseParams{
+	revision, err := s.queriesFor(txCtx).UpdateSeriesBase(txCtx, dbmodels.UpdateSeriesBaseParams{
 		TenantID:             tenant.ID,
 		ID:                   current.ID,
 		LabelID:              labelID,
@@ -870,14 +870,14 @@ func (s *adminServer) UpdateSeries(
 		PurchaseAvailability: purchaseAvailability,
 		ExpectedRevision:     sql.NullInt64{Int64: req.ExpectedRevision, Valid: req.ExpectedRevision > 0},
 	})
-	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to update series", err, "tenant_id", tenant.ID.String(), "series_id", current.ID.String())
-	}
-	if written == 0 {
+	if errors.Is(err, sql.ErrNoRows) {
 		if req.ExpectedRevision > 0 {
 			return nil, rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, errors.New("the series was saved since this request read it"), rpcerrors.ReasonSeriesChanged)
 		}
 		return nil, connect.NewError(connect.CodeNotFound, "series not found")
+	}
+	if err != nil {
+		return nil, s.internalDBError(ctx, "failed to update series", err, "tenant_id", tenant.ID.String(), "series_id", current.ID.String())
 	}
 	if writes.credits && !mayChangeCreditShares(ctx) {
 		// Read after UpdateSeriesBase, whose row lock on the series keeps
@@ -1106,7 +1106,11 @@ func (s *adminServer) UpdateSeries(
 		CreatorCredits:       creatorCredits,
 		PurchaseAvailability: savedPurchaseAvailability,
 		Translations:         translations,
-		Revision:             updated.Revision,
+		// The revision this save wrote, not the reread's: a save committed
+		// since would pair its revision with the credits, genres, and tags
+		// read inside this one, and a client saving those back over it
+		// would not be refused.
+		Revision: revision,
 	}, nil
 }
 
