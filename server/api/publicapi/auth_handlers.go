@@ -1102,6 +1102,37 @@ func (s *apiServer) ConfirmEmailChange(
 		auth.AuditEvent(ctx, "email_change_confirm", "failure", tenant.PublicID, user.PublicID, "email_lock_failed")
 		return nil, s.internalDBError(ctx, "failed to lock the inbox of an email change", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
+	// The request was checked before the transaction, and it can expire while
+	// this one waits on the inbox or the account, which is when the MFA challenge
+	// purge may delete it. So the account and then the request are held and the
+	// request checked again: deleted or expired, the change does not go through,
+	// and held, the purge skips it until the notice written below keeps it. The
+	// inbox comes before the account, the order a provider sign-in that links
+	// the account takes them in.
+	if _, err := txq.GetUserByIDForUpdate(ctx, dbmodels.GetUserByIDForUpdateParams{TenantID: tenant.ID, ID: user.ID}); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			auth.AuditEvent(ctx, "email_change_confirm", "failure", tenant.PublicID, user.PublicID, "user_not_found")
+			return nil, connect.NewError(connect.CodeNotFound, "user not found")
+		}
+		auth.AuditEvent(ctx, "email_change_confirm", "failure", tenant.PublicID, user.PublicID, "user_lock_failed")
+		return nil, s.internalDBError(ctx, "failed to lock the account for an email change confirmation", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
+	}
+	request, err := txq.LockUserEmailChangeToken(ctx, dbmodels.LockUserEmailChangeTokenParams{TenantID: tenant.ID, ID: changeToken.ID})
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			auth.AuditEvent(ctx, "email_change_confirm", "failure", tenant.PublicID, user.PublicID, "token_not_found")
+			return nil, connect.NewError(connect.CodeNotFound, "email change token not found")
+		}
+		auth.AuditEvent(ctx, "email_change_confirm", "failure", tenant.PublicID, user.PublicID, "token_lock_failed")
+		return nil, s.internalDBError(ctx, "failed to lock email change token", err, "tenant_id", tenant.ID.String(), "token_id", changeToken.ID.String())
+	}
+	if request.CompletedAt.Valid {
+		return &publirav1.ConfirmEmailChangeResponse{Confirmed: true, Changed: true}, nil
+	}
+	if request.ExpiresAt.Before(time.Now()) {
+		auth.AuditEvent(ctx, "email_change_confirm", "failure", tenant.PublicID, user.PublicID, "token_expired")
+		return nil, connect.NewError(connect.CodeFailedPrecondition, "email change token expired")
+	}
 	held, err := txq.CanonicalEmailHeldByAnotherUserForTenant(ctx, dbmodels.CanonicalEmailHeldByAnotherUserForTenantParams{
 		TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true},
 		Email:    changeToken.NewEmail,
