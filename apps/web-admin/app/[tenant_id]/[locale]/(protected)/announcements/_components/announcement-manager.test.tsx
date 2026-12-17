@@ -166,6 +166,27 @@ describe("AnnouncementManager", () => {
     ]);
   });
 
+  it("shows the body whole, leaving the cut to the line clamp, so a character is never split", async () => {
+    // The emoji is one character in two UTF-16 code units, at the 72nd and
+    // 73rd: a cut by code units leaves half of it, drawn as U+FFFD.
+    const body = `${"a".repeat(71)}\u{1F4D6} continues on the next line`;
+    render(
+      await AnnouncementManager({
+        announcements: [{ ...announcement("n1"), body }],
+        canEdit: true,
+        locale: "en",
+        pageSize: 20,
+        tenantId: "TENANT001",
+        timeZone: "UTC",
+      })
+    );
+
+    const [, row] = screen.getAllByRole("row");
+    const cells = cellsOf(row);
+    expect(cells[3]).toBe(body);
+    expect(cells[3]).not.toContain("\uFFFD");
+  });
+
   it("shows only the error and does not call the list empty when the fetch fails", async () => {
     render(
       await AnnouncementManager({

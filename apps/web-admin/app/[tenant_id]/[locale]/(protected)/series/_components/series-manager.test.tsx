@@ -302,6 +302,28 @@ describe("SeriesManager", () => {
     ).toBe("LABEL002-ID");
   });
 
+  it("shows the synopsis whole, leaving the cut to the line clamp, so a character is never split", async () => {
+    // The emoji is one character in two UTF-16 code units, at the 56th and
+    // 57th: a cut by code units leaves half of it, drawn as U+FFFD.
+    const synopsis = `${"a".repeat(55)}\u{1F4D6} continues on the next line`;
+    await renderServerComponent(
+      await SeriesManager({
+        now,
+        canEdit: true,
+        filters: { ageRating: "", labelId: "", status: "", token: "" },
+        labels: [],
+        locale: "en",
+        pageSize: 20,
+        series: [{ ...series, synopsis }],
+        timeZone: "UTC",
+      })
+    );
+
+    const row = screen.getByRole("row", { name: /Existing Series/u });
+    const cell = within(row).getByText(synopsis);
+    expect(cell.textContent).not.toContain("\uFFFD");
+  });
+
   it.each([
     { expected: "Draft", isPublished: false, publishedAt: "" },
     {

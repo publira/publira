@@ -304,16 +304,6 @@ const SeriesAgeRatingMessage = ({
   return <Message message="admin.series.age_rating.all" />;
 };
 
-const excerpt = (text: string, max = 56) => {
-  const normalized = text.replaceAll(/\s+/gu, " ").trim();
-
-  if (normalized.length <= max) {
-    return normalized || "-";
-  }
-
-  return `${normalized.slice(0, max)}...`;
-};
-
 const SeriesListBody = ({
   canEdit,
   hasPageLinks,
@@ -444,7 +434,15 @@ const SeriesListBody = ({
               })}
             </Table.Cell>
             <Table.Cell>{item.readingPeriodHours}</Table.Cell>
-            <Table.Cell>{excerpt(item.synopsis)}</Table.Cell>
+            <Table.Cell className="min-w-64">
+              {item.synopsis.trim() ? (
+                <span className="line-clamp-2 wrap-anywhere">
+                  {item.synopsis}
+                </span>
+              ) : (
+                "-"
+              )}
+            </Table.Cell>
             <Table.Cell>
               <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
                 <SeriesSerializationMessage status={item.status} />
