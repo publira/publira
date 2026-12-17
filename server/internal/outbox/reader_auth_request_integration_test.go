@@ -371,6 +371,24 @@ func (e readerRequestEnv) addressEvent(t *testing.T, eventType, email string) db
 	}, "test:"+eventType)
 }
 
+// queuedEvent reads back the one event of a type a handler queued, so the
+// handler for it can take it the way the worker would.
+func (e readerRequestEnv) queuedEvent(t *testing.T, eventType string) dbmodels.OutboxEvent {
+	t.Helper()
+
+	var event dbmodels.OutboxEvent
+	if err := e.pg.DB.QueryRow(`
+		SELECT id, tenant_id, event_type, payload, idempotency_key
+		FROM outbox_events
+		WHERE event_type = $1
+	`, eventType).Scan(&event.ID, &event.TenantID, &event.EventType, &event.Payload, &event.IdempotencyKey); err != nil {
+		t.Fatalf("read the queued %s: %v", eventType, err)
+	}
+	event.Status = outbox.StatusPending
+	event.AvailableAt = time.Now()
+	return event
+}
+
 func TestReaderPasswordResetRequestIssuesALinkOnlyForARegisteredAddress(t *testing.T) {
 	env := newReaderRequestEnv(t)
 	member := env.pg.SeedEndUser(t, env.tenant.ID, "READERREQU01", "member@reader-request.example.com", "Member")
@@ -419,6 +437,85 @@ func TestReaderEmailVerificationRequestIssuesALinkOnlyForAnUnconfirmedAccount(t 
 	}
 	if all := env.count(t, `SELECT count(*) FROM outbox_events`); all != 1 {
 		t.Fatalf("queued events = %d, want only the one for the unconfirmed account", all)
+	}
+}
+
+// The sign-up attempt notice is mailed to the address the sign-up typed, tag
+// and all, and sends the reader to these forms with it. Typed there, it reaches
+// the account the notice was about, and the link goes to the address that
+// account holds rather than to the one typed.
+func TestReaderAddressRequestsForATaggedVariantReachTheAccountOfTheInbox(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name        string
+		requestType string
+		request     func(outbox.EmailHandlerConfig) outbox.Handler
+		mailType    string
+		mail        func(outbox.EmailHandlerConfig) outbox.Handler
+		seed        func(*testing.T, *testutil.PostgresEnv, uuid.UUID) testutil.TenantUser
+	}{
+		{
+			name:        "password reset",
+			requestType: outbox.EventTypeReaderPasswordResetRequest,
+			request:     outbox.NewReaderPasswordResetRequestHandler,
+			mailType:    outbox.EventTypeReaderPasswordResetEmail,
+			mail:        outbox.NewReaderPasswordResetEmailHandler,
+			seed: func(t *testing.T, pg *testutil.PostgresEnv, tenantID uuid.UUID) testutil.TenantUser {
+				return pg.SeedEndUser(t, tenantID, "READERREQU01", "reader@reader-request.example.com", "Reader")
+			},
+		},
+		{
+			name:        "email verification",
+			requestType: outbox.EventTypeReaderEmailVerificationRequest,
+			request:     outbox.NewReaderEmailVerificationRequestHandler,
+			mailType:    outbox.EventTypeReaderEmailVerificationEmail,
+			mail:        outbox.NewReaderEmailVerificationEmailHandler,
+			seed: func(t *testing.T, pg *testutil.PostgresEnv, tenantID uuid.UUID) testutil.TenantUser {
+				return pg.SeedUnverifiedEndUser(t, tenantID, "READERREQU01", "reader@reader-request.example.com", "Reader")
+			},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			env := newIsolatedReaderRequestEnv(t)
+			encryptor := newInvitationEncryptor(t)
+			seedPlatformSMTPConfig(t, env.pg, encryptor)
+			reader := tc.seed(t, env.pg, env.tenant.ID)
+
+			env.process(t, tc.request(env.cfg), env.addressEvent(t, tc.requestType, "Reader+Books@reader-request.example.com"))
+
+			mailer := &recordingReaderMailer{}
+			mail := tc.mail(outbox.EmailHandlerConfig{
+				DB: env.cfg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: &recordingReaderRenderer{},
+			})
+			env.process(t, mail, env.queuedEvent(t, tc.mailType))
+			if len(mailer.recipients) != 1 || mailer.recipients[0] != reader.Email {
+				t.Fatalf("recipients = %v, want [%s]", mailer.recipients, reader.Email)
+			}
+		})
+	}
+}
+
+// An inbox a tenant already holds under several tags is reached through the
+// account holding the address exactly as typed, not through the oldest one.
+func TestReaderPasswordResetRequestPrefersTheAccountHoldingTheTypedAddress(t *testing.T) {
+	t.Parallel()
+
+	env := newIsolatedReaderRequestEnv(t)
+	plain := env.pg.SeedEndUser(t, env.tenant.ID, "READERREQU01", "john@reader-request.example.com", "John")
+	tagged := env.pg.SeedEndUser(t, env.tenant.ID, "READERREQU02", "john+a@reader-request.example.com", "John A")
+
+	env.process(t, outbox.NewReaderPasswordResetRequestHandler(env.cfg),
+		env.addressEvent(t, outbox.EventTypeReaderPasswordResetRequest, "John+A@reader-request.example.com"))
+
+	if tokens := env.count(t, `SELECT count(*) FROM user_password_reset_tokens WHERE user_id = $1`, tagged.ID); tokens != 1 {
+		t.Fatalf("reset tokens for %s = %d, want 1", tagged.Email, tokens)
+	}
+	if tokens := env.count(t, `SELECT count(*) FROM user_password_reset_tokens WHERE user_id = $1`, plain.ID); tokens != 0 {
+		t.Fatalf("reset tokens for %s = %d, want none", plain.Email, tokens)
 	}
 }
 
