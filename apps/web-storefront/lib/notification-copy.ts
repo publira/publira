@@ -194,10 +194,11 @@ const commentHiddenDescription = (
  * lower case.
  */
 const episodePublishedDescription = async (
-  t: StorefrontMessageAccessor,
   locale: Locale,
   payload: NotificationPayload
 ): Promise<string> => {
+  const t = await getMessagesFor(locale);
+
   if (payload.series_title && !payload.episode_title) {
     return t("storefront.notifications.episode_published_description_series", {
       series_title: payload.series_title,
@@ -265,7 +266,7 @@ export const notificationDisplay = async (
   if (type === NOTIFICATION_TYPE_EPISODE_PUBLISHED) {
     return {
       href,
-      description: await episodePublishedDescription(t, locale, payload),
+      description: await episodePublishedDescription(locale, payload),
       title: t("storefront.notifications.episode_published_title"),
     };
   }
