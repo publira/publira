@@ -613,7 +613,7 @@ func TestTenantAdminInvitationEmailGoesThroughTheTenantsOwnRelay(t *testing.T) {
 
 	tenant := pg.SeedTenant(t, "OUTBOXINV011", "outbox-tenant-relay.example.com", "Outbox Tenant Relay")
 	relay := testutil.StartSMTPRelay(t)
-	if _, err := dbmodels.New(pg.DB).UpsertTenantSMTPConfig(ctx, dbmodels.UpsertTenantSMTPConfigParams{
+	if _, err := dbmodels.New(pg.DB).InsertTenantSMTPConfig(ctx, dbmodels.InsertTenantSMTPConfigParams{
 		TenantID:            tenant.ID,
 		SmtpOverrideEnabled: true,
 		Host:                sql.NullString{String: relay.Host, Valid: true},
@@ -621,7 +621,7 @@ func TestTenantAdminInvitationEmailGoesThroughTheTenantsOwnRelay(t *testing.T) {
 		Encryption:          sql.NullString{String: "none", Valid: true},
 		FromAddress:         sql.NullString{String: "tenant-mail@example.com", Valid: true},
 	}); err != nil {
-		t.Fatalf("UpsertTenantSMTPConfig: %v", err)
+		t.Fatalf("InsertTenantSMTPConfig: %v", err)
 	}
 	event := seedInvitationEvent(t, pg, tenant, "tenant-admin-invitation-tenant-relay")
 
@@ -683,7 +683,7 @@ func TestTenantAdminInvitationEmailNamesTheTenantsOwnSender(t *testing.T) {
 			if err != nil {
 				t.Fatalf("EncryptString: %v", err)
 			}
-			if _, err := dbmodels.New(pg.DB).UpsertTenantSMTPConfig(ctx, dbmodels.UpsertTenantSMTPConfigParams{
+			if _, err := dbmodels.New(pg.DB).InsertTenantSMTPConfig(ctx, dbmodels.InsertTenantSMTPConfigParams{
 				TenantID:            tenant.ID,
 				SmtpOverrideEnabled: true,
 				Host:                sql.NullString{String: server.Host, Valid: true},
@@ -694,7 +694,7 @@ func TestTenantAdminInvitationEmailNamesTheTenantsOwnSender(t *testing.T) {
 				FromName:            tc.fromName,
 				FromAddress:         sql.NullString{String: "tenant-mail@example.com", Valid: true},
 			}); err != nil {
-				t.Fatalf("UpsertTenantSMTPConfig: %v", err)
+				t.Fatalf("InsertTenantSMTPConfig: %v", err)
 			}
 			event := seedInvitationEvent(t, pg, tenant, "tenant-admin-invitation-sender-"+tc.publicID)
 

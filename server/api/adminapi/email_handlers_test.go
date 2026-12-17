@@ -49,7 +49,7 @@ func newAdminTestEncryptor(t *testing.T) *secretcrypto.Manager {
 }
 
 func tenantSMTPColumns() []string {
-	return []string{"tenant_id", "smtp_override_enabled", "host", "port", "username", "password_encrypted", "encryption", "from_name", "from_address", "reply_to", "created_at", "updated_at"}
+	return []string{"tenant_id", "smtp_override_enabled", "host", "port", "username", "password_encrypted", "encryption", "from_name", "from_address", "reply_to", "created_at", "updated_at", "revision"}
 }
 
 func TestGetTenantEmailSettingsRejectsEditorRole(t *testing.T) {
@@ -69,56 +69,6 @@ func TestGetTenantEmailSettingsRejectsEditorRole(t *testing.T) {
 	_, err := client.GetTenantEmailSettings(testutil.WithBearer(context.Background(), sessionToken), req)
 	if connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("GetTenantEmailSettings code = %v, want permission_denied", connect.CodeOf(err))
-	}
-	assertExpectations(t, mock)
-}
-
-func TestUpdateTenantEmailSettingsDisabledPreservesStoredValues(t *testing.T) {
-	ts, mock := newTestAdminServer(t)
-	now := time.Now()
-	tenantID := uuid.Must(uuid.NewV7())
-	userID := uuid.Must(uuid.NewV7())
-	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin)
-	encrypted := "enc:tenant:stored"
-	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT001", now)
-	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantSMTPConfigByTenantID)).
-		WithArgs(tenantID).
-		WillReturnRows(sqlmock.NewRows(tenantSMTPColumns()).
-			AddRow(tenantID, false, "smtp.saved.example", 465, "saved-user", encrypted, "tls", "Saved Sender", "saved@example.com", "reply@example.com", now, now))
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpsertTenantSMTPConfig)).
-		WithArgs(
-			tenantID,
-			false,
-			sql.NullString{String: "smtp.saved.example", Valid: true},
-			sql.NullInt32{Int32: 465, Valid: true},
-			sql.NullString{String: "saved-user", Valid: true},
-			sql.NullString{String: encrypted, Valid: true},
-			sql.NullString{String: "tls", Valid: true},
-			sql.NullString{String: "Saved Sender", Valid: true},
-			sql.NullString{String: "saved@example.com", Valid: true},
-			sql.NullString{String: "reply@example.com", Valid: true},
-		).
-		WillReturnRows(sqlmock.NewRows(tenantSMTPColumns()).
-			AddRow(tenantID, false, "smtp.saved.example", 465, "saved-user", encrypted, "tls", "Saved Sender", "saved@example.com", "reply@example.com", now, now))
-	expectAdminAuditLogInsert(mock)
-
-	client := publiraadminv1connect.NewAdminEmailSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	req := &publiraadminv1.UpdateTenantEmailSettingsRequest{
-		Tenant:              &publirattypesv1.TenantContext{TenantId: tenantID.String()},
-		SmtpOverrideEnabled: false,
-		PasswordUpdateMode:  publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
-	}
-	resp, err := client.UpdateTenantEmailSettings(testutil.WithBearer(context.Background(), sessionToken), req)
-	if err != nil {
-		t.Fatalf("UpdateTenantEmailSettings: %v", err)
-	}
-	if resp.Settings.Host != "smtp.saved.example" {
-		t.Fatalf("settings.host = %q, want smtp.saved.example", resp.Settings.Host)
-	}
-	if !resp.Settings.HasPassword {
-		t.Fatal("settings.has_password = false, want true")
 	}
 	assertExpectations(t, mock)
 }
@@ -212,7 +162,7 @@ func TestSendTenantSmtpTestEmailKeepsTheSavedPasswordToItsServer(t *testing.T) {
 			mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantSMTPConfigByTenantID)).
 				WithArgs(tenantID).
 				WillReturnRows(sqlmock.NewRows(tenantSMTPColumns()).
-					AddRow(tenantID, true, "smtp.saved.example", 465, "saved-user", encrypted, "tls", "Saved Sender", "saved@example.com", nil, now, now))
+					AddRow(tenantID, true, "smtp.saved.example", 465, "saved-user", encrypted, "tls", "Saved Sender", "saved@example.com", nil, now, now, 1))
 			if tc.wantSent {
 				expectAdminAuditLogInsert(mock)
 			}

@@ -13,18 +13,19 @@ import (
 	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailsettings"
-	"github.com/publira/publira/server/internal/fielderr"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
+	"github.com/publira/publira/server/internal/tenantsmtp"
 )
 
 func tenantEmailSettingsToProto(config dbmodels.TenantSmtpConfig) *publiraadminv1.TenantEmailSettings {
 	settings := &publiraadminv1.TenantEmailSettings{
 		SmtpOverrideEnabled: config.SmtpOverrideEnabled,
 		HasPassword:         config.PasswordEncrypted.Valid && strings.TrimSpace(config.PasswordEncrypted.String) != "",
+		Revision:            config.Revision,
 	}
 	if config.Host.Valid {
 		settings.Host = config.Host.String
@@ -50,18 +51,6 @@ func tenantEmailSettingsToProto(config dbmodels.TenantSmtpConfig) *publiraadminv
 	return settings
 }
 
-func tenantEmailSettingsFromUpdateRequest(req *publiraadminv1.UpdateTenantEmailSettingsRequest) emailsettings.SMTPSettings {
-	return emailsettings.SMTPSettings{
-		Host:        req.Host,
-		Port:        req.Port,
-		Username:    req.Username,
-		Encryption:  req.Encryption,
-		FromName:    req.FromName,
-		FromAddress: req.FromAddress,
-		ReplyTo:     req.ReplyTo,
-	}
-}
-
 func tenantEmailSettingsFromTestRequest(req *publiraadminv1.SendTenantSmtpTestEmailRequest, password string) emailsettings.SMTPSettings {
 	return emailsettings.SMTPSettings{
 		Host:        req.Host,
@@ -73,34 +62,6 @@ func tenantEmailSettingsFromTestRequest(req *publiraadminv1.SendTenantSmtpTestEm
 		FromAddress: req.FromAddress,
 		ReplyTo:     req.ReplyTo,
 	}
-}
-
-func mergeTenantSettingsWithExisting(settings emailsettings.SMTPSettings, config dbmodels.TenantSmtpConfig, found bool) emailsettings.SMTPSettings {
-	if !found {
-		return settings
-	}
-	if strings.TrimSpace(settings.Host) == "" && config.Host.Valid {
-		settings.Host = config.Host.String
-	}
-	if settings.Port == 0 && config.Port.Valid {
-		settings.Port = config.Port.Int32
-	}
-	if strings.TrimSpace(settings.Username) == "" && config.Username.Valid {
-		settings.Username = config.Username.String
-	}
-	if strings.TrimSpace(settings.Encryption) == "" && config.Encryption.Valid {
-		settings.Encryption = config.Encryption.String
-	}
-	if strings.TrimSpace(settings.FromName) == "" && config.FromName.Valid {
-		settings.FromName = config.FromName.String
-	}
-	if strings.TrimSpace(settings.FromAddress) == "" && config.FromAddress.Valid {
-		settings.FromAddress = config.FromAddress.String
-	}
-	if strings.TrimSpace(settings.ReplyTo) == "" && config.ReplyTo.Valid {
-		settings.ReplyTo = config.ReplyTo.String
-	}
-	return settings
 }
 
 func (s *adminServer) GetTenantEmailSettings(
@@ -140,70 +101,76 @@ func (s *adminServer) UpdateTenantEmailSettings(
 	if err != nil {
 		return nil, err
 	}
-
-	existing, found, err := s.loadTenantSMTPConfigByID(ctx, tenant.ID)
-	if err != nil {
-		return nil, err
+	params := tenantsmtp.SaveParams{
+		TenantID:        tenant.ID,
+		OverrideEnabled: req.SmtpOverrideEnabled,
+		Settings: emailsettings.SMTPSettings{
+			Host:        req.Host,
+			Port:        req.Port,
+			Username:    req.Username,
+			Encryption:  req.Encryption,
+			FromName:    req.FromName,
+			FromAddress: req.FromAddress,
+			ReplyTo:     req.ReplyTo,
+		},
+		PasswordMode:     secretupdate.Mode(req.PasswordUpdateMode),
+		Password:         req.Password,
+		ExpectedRevision: req.ExpectedRevision,
 	}
-	settings := tenantEmailSettingsFromUpdateRequest(req)
-	if req.SmtpOverrideEnabled {
-		if err := emailsettings.Validate(settings, false); err != nil {
-			return nil, tenantEmailSettingsError(err)
-		}
-	} else {
-		settings = mergeTenantSettingsWithExisting(settings, existing, found)
-	}
-	// The stored password is kept beside the settings the row ends up holding,
-	// so it stays with the server it was saved for whether or not the override
-	// is on: one kept beside another host while the override is off would be
-	// sent there once it is turned on.
-	encryptedPassword, hasPassword, err := emailsettings.EncryptUpdatedPassword(settings, savedTenantSMTPSettings(existing), existing.PasswordEncrypted.String, secretupdate.Mode(req.PasswordUpdateMode), req.Password, s.encryptor, secretcrypto.ForTenant(tenant.ID, secretcrypto.PurposeTenantSMTPPassword))
-	if err != nil {
-		return nil, tenantEmailSettingsError(err)
-	}
-	if req.SmtpOverrideEnabled {
-		if err := requireCredentialsTogether(settings, hasPassword); err != nil {
-			return nil, tenantEmailSettingsError(err)
-		}
-	} else {
-		if emailsettings.HasAnyValue(settings, hasPassword) {
-			if err := emailsettings.ValidateOptional(settings, hasPassword); err != nil {
-				return nil, tenantEmailSettingsError(err)
-			}
-		}
+	// Validated before the transaction, so a form with a typo costs no write.
+	if err := params.Validate(); err != nil {
+		return nil, s.tenantEmailSettingsSaveError(ctx, tenant.ID, err)
 	}
 
-	normalized := emailsettings.Normalize(settings)
-	updated, err := s.queriesFor(ctx).UpsertTenantSMTPConfig(ctx, dbmodels.UpsertTenantSMTPConfigParams{
-		TenantID:            tenant.ID,
-		SmtpOverrideEnabled: req.SmtpOverrideEnabled,
-		Host:                nullableString(normalized.Host),
-		Port:                nullableInt32(normalized.Port),
-		Username:            nullableString(normalized.Username),
-		PasswordEncrypted:   nullableString(encryptedPassword),
-		Encryption:          nullableString(normalized.Encryption),
-		FromName:            nullableString(normalized.FromName),
-		FromAddress:         nullableString(normalized.FromAddress),
-		ReplyTo:             nullableString(normalized.ReplyTo),
-	})
+	tx, err := s.beginTenantTx(ctx)
 	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to upsert tenant email settings", err, "tenant_id", tenant.ID.String())
+		return nil, s.internalDBError(ctx, "failed to begin tenant email settings transaction", err, "tenant_id", tenant.ID.String())
 	}
+	defer tx.Rollback() //nolint:errcheck
+	txq := dbmodels.New(tx)
 
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
-		TenantID:    tenant.ID,
-		ActorUserID: sessionCtx.User.ID,
-		ActorRole:   sessionCtx.Role,
-		Action:      "tenant_email_settings_updated",
-		TargetType:  "smtp_config",
-		TargetID:    tenant.PublicID,
-		Outcome:     auditlog.OutcomeSuccess,
-		ClientIP:    clientip.FromContext(ctx),
-	})
+	saved, changed, err := tenantsmtp.Save(ctx, txq, s.encryptor, params)
+	if err != nil {
+		return nil, s.tenantEmailSettingsSaveError(ctx, tenant.ID, err)
+	}
+	if changed {
+		if err := auditlog.WriteTenant(ctx, txq, s.logger, auditlog.TenantEntry{
+			TenantID:    tenant.ID,
+			ActorUserID: sessionCtx.User.ID,
+			ActorRole:   sessionCtx.Role,
+			Action:      "tenant_email_settings_updated",
+			TargetType:  "smtp_config",
+			TargetID:    tenant.PublicID,
+			Outcome:     auditlog.OutcomeSuccess,
+			ClientIP:    clientip.FromContext(ctx),
+		}); err != nil {
+			return nil, s.internalDBError(ctx, "failed to audit tenant email settings", err, "tenant_id", tenant.ID.String())
+		}
+		if err := tx.Commit(); err != nil {
+			return nil, s.internalDBError(ctx, "failed to commit tenant email settings", err, "tenant_id", tenant.ID.String())
+		}
+	}
 
 	return &publiraadminv1.UpdateTenantEmailSettingsResponse{
-		Settings: tenantEmailSettingsToProto(updated),
+		Settings: tenantEmailSettingsToProto(saved),
 	}, nil
+}
+
+// tenantEmailSettingsSaveError maps what tenantsmtp refuses to this API's
+// codes: the caller's mistake as invalid_argument naming its field, a save
+// over a newer one and a server without the encryption keys as
+// failed_precondition, and anything else as internal.
+func (s *adminServer) tenantEmailSettingsSaveError(ctx context.Context, tenantID uuid.UUID, err error) error {
+	if fieldErr := rpcerrors.FromFieldError(err); fieldErr != nil {
+		return fieldErr
+	}
+	switch {
+	case errors.Is(err, tenantsmtp.ErrConflict):
+		return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, err, rpcerrors.ReasonTenantSettingsChanged)
+	case errors.Is(err, emailsettings.ErrSecretManagerUnavailable):
+		return connect.NewError(connect.CodeFailedPrecondition, "smtp password encryption is not configured")
+	}
+	return s.internalError(ctx, "failed to save tenant email settings", err, "tenant_id", tenantID.String())
 }
 
 // GetTenantEmailSender answers the from address resolveSMTPSettings in
@@ -342,7 +309,7 @@ func (s *adminServer) resolveTenantSMTPSettingsForTest(ctx context.Context, tena
 		return emailsettings.SMTPSettings{}, err
 	}
 	stated := tenantEmailSettingsFromTestRequest(req, "")
-	password, err := emailsettings.ResolvePasswordForTest(stated, savedTenantSMTPSettings(existing), existing.PasswordEncrypted.String, secretupdate.Mode(req.PasswordUpdateMode), req.Password, s.encryptor, secretcrypto.ForTenant(tenant.ID, secretcrypto.PurposeTenantSMTPPassword))
+	password, err := emailsettings.ResolvePasswordForTest(stated, tenantsmtp.SavedServer(existing), existing.PasswordEncrypted.String, secretupdate.Mode(req.PasswordUpdateMode), req.Password, s.encryptor, secretcrypto.ForTenant(tenant.ID, secretcrypto.PurposeTenantSMTPPassword))
 	if err != nil {
 		return emailsettings.SMTPSettings{}, tenantEmailSettingsError(err)
 	}
@@ -354,32 +321,6 @@ func (s *adminServer) resolveTenantSMTPSettingsForTest(ctx context.Context, tena
 	return settings, nil
 }
 
-// savedTenantSMTPSettings names the server the password stored in config was
-// saved for, and none when nothing is saved.
-func savedTenantSMTPSettings(config dbmodels.TenantSmtpConfig) emailsettings.SMTPSettings {
-	return emailsettings.SMTPSettings{
-		Host:       config.Host.String,
-		Port:       config.Port.Int32,
-		Username:   config.Username.String,
-		Encryption: config.Encryption.String,
-	}
-}
-
-// requireCredentialsTogether refuses an override whose username and the
-// password the row ends up holding, given or kept, do not come as a pair: an
-// empty username is a relay that takes no credentials, and the sender
-// authenticates exactly when one is saved.
-func requireCredentialsTogether(settings emailsettings.SMTPSettings, hasPassword bool) error {
-	username := emailsettings.Normalize(settings).Username
-	switch {
-	case username == "" && hasPassword:
-		return &fielderr.Invalid{Field: emailsettings.FieldUsername, Err: emailsettings.ErrPasswordWithoutUsername}
-	case username != "" && !hasPassword:
-		return &fielderr.Invalid{Field: emailsettings.FieldPassword, Err: emailsettings.ErrPasswordRequired}
-	}
-	return nil
-}
-
 // tenantEmailSettingsError reports a refusal of the settings as
 // invalid_argument, naming the field at fault when err names one.
 func tenantEmailSettingsError(err error) error {
@@ -387,13 +328,6 @@ func tenantEmailSettingsError(err error) error {
 		return fieldErr
 	}
 	return connect.NewError(connect.CodeInvalidArgument, err.Error()).WithCause(err)
-}
-
-func nullableInt32(value int32) sql.NullInt32 {
-	if value == 0 {
-		return sql.NullInt32{}
-	}
-	return sql.NullInt32{Int32: value, Valid: true}
 }
 
 func nullableString(value string) sql.NullString {

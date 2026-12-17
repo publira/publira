@@ -131,11 +131,15 @@ type TenantEmailSettings struct {
 	Username            string                 `protobuf:"bytes,4,opt,name=username,proto3" json:"username,omitempty"`
 	// One of tls, starttls, none. Every other field that names how a
 	// connection to an SMTP relay is encrypted points here.
-	Encryption    string `protobuf:"bytes,5,opt,name=encryption,proto3" json:"encryption,omitempty"`
-	FromName      string `protobuf:"bytes,6,opt,name=from_name,json=fromName,proto3" json:"from_name,omitempty"`
-	FromAddress   string `protobuf:"bytes,7,opt,name=from_address,json=fromAddress,proto3" json:"from_address,omitempty"`
-	ReplyTo       string `protobuf:"bytes,8,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
-	HasPassword   bool   `protobuf:"varint,9,opt,name=has_password,json=hasPassword,proto3" json:"has_password,omitempty"`
+	Encryption  string `protobuf:"bytes,5,opt,name=encryption,proto3" json:"encryption,omitempty"`
+	FromName    string `protobuf:"bytes,6,opt,name=from_name,json=fromName,proto3" json:"from_name,omitempty"`
+	FromAddress string `protobuf:"bytes,7,opt,name=from_address,json=fromAddress,proto3" json:"from_address,omitempty"`
+	ReplyTo     string `protobuf:"bytes,8,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
+	HasPassword bool   `protobuf:"varint,9,opt,name=has_password,json=hasPassword,proto3" json:"has_password,omitempty"`
+	// Version of the saved row the settings were read at, for
+	// UpdateTenantEmailSettingsRequest.expected_revision. Zero when the tenant
+	// has never saved these settings.
+	Revision      int64 `protobuf:"varint,10,opt,name=revision,proto3" json:"revision,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -233,6 +237,13 @@ func (x *TenantEmailSettings) GetHasPassword() bool {
 	return false
 }
 
+func (x *TenantEmailSettings) GetRevision() int64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
 type GetTenantEmailSettingsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Tenant        *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
@@ -321,6 +332,11 @@ func (x *GetTenantEmailSettingsResponse) GetSettings() *TenantEmailSettings {
 	return nil
 }
 
+// While smtp_override_enabled is set, every server and sender field is stored
+// as sent, an empty one as empty. While it is off, a field left empty keeps its
+// stored value instead: the console posts none of the fields when the override
+// is turned off, and the settings are kept for when it is turned back on. A
+// field is cleared by a save with the override on.
 type UpdateTenantEmailSettingsRequest struct {
 	state               protoimpl.MessageState `protogen:"open.v1"`
 	Tenant              *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
@@ -337,17 +353,26 @@ type UpdateTenantEmailSettingsRequest struct {
 	// was saved with; a save naming another one is refused with a violation of
 	// password until it states the password again or clears it.
 	PasswordUpdateMode SecretUpdateMode `protobuf:"varint,6,opt,name=password_update_mode,json=passwordUpdateMode,proto3,enum=publira.admin.v1.SecretUpdateMode" json:"password_update_mode,omitempty"`
-	Password           string           `protobuf:"bytes,7,opt,name=password,proto3" json:"password,omitempty"`
+	// Stored encrypted. A replacement is refused with FAILED_PRECONDITION by a
+	// server started without the secret encryption keys.
+	Password string `protobuf:"bytes,7,opt,name=password,proto3" json:"password,omitempty"`
 	// One of the values TenantEmailSettings.encryption lists. none is refused
 	// beside a username with INVALID_ARGUMENT naming this field, since the
 	// password would cross the network in clear; a relay that takes no
 	// credentials may use it.
-	Encryption    string `protobuf:"bytes,8,opt,name=encryption,proto3" json:"encryption,omitempty"`
-	FromName      string `protobuf:"bytes,9,opt,name=from_name,json=fromName,proto3" json:"from_name,omitempty"`
-	FromAddress   string `protobuf:"bytes,10,opt,name=from_address,json=fromAddress,proto3" json:"from_address,omitempty"`
-	ReplyTo       string `protobuf:"bytes,11,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Encryption  string `protobuf:"bytes,8,opt,name=encryption,proto3" json:"encryption,omitempty"`
+	FromName    string `protobuf:"bytes,9,opt,name=from_name,json=fromName,proto3" json:"from_name,omitempty"`
+	FromAddress string `protobuf:"bytes,10,opt,name=from_address,json=fromAddress,proto3" json:"from_address,omitempty"`
+	ReplyTo     string `protobuf:"bytes,11,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
+	// Optional for compatibility with the previous release's console. When
+	// present, the revision the values in this request were derived from, as
+	// read from TenantEmailSettings.revision. Zero states that no settings are
+	// expected to be saved yet. The write is refused with FAILED_PRECONDITION
+	// when the stored row moved on, so a save that read the row before another
+	// session changed it cannot roll that change back, the password included.
+	ExpectedRevision *int64 `protobuf:"varint,12,opt,name=expected_revision,json=expectedRevision,proto3,oneof" json:"expected_revision,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *UpdateTenantEmailSettingsRequest) Reset() {
@@ -455,6 +480,13 @@ func (x *UpdateTenantEmailSettingsRequest) GetReplyTo() string {
 		return x.ReplyTo
 	}
 	return ""
+}
+
+func (x *UpdateTenantEmailSettingsRequest) GetExpectedRevision() int64 {
+	if x != nil && x.ExpectedRevision != nil {
+		return *x.ExpectedRevision
+	}
+	return 0
 }
 
 type UpdateTenantEmailSettingsResponse struct {
@@ -788,7 +820,7 @@ var File_publira_admin_v1_email_proto protoreflect.FileDescriptor
 
 const file_publira_admin_v1_email_proto_rawDesc = "" +
 	"\n" +
-	"\x1cpublira/admin/v1/email.proto\x12\x10publira.admin.v1\x1a\x1cpublira/types/v1/types.proto\"\xab\x02\n" +
+	"\x1cpublira/admin/v1/email.proto\x12\x10publira.admin.v1\x1a\x1cpublira/types/v1/types.proto\"\xc7\x02\n" +
 	"\x13TenantEmailSettings\x122\n" +
 	"\x15smtp_override_enabled\x18\x01 \x01(\bR\x13smtpOverrideEnabled\x12\x12\n" +
 	"\x04host\x18\x02 \x01(\tR\x04host\x12\x12\n" +
@@ -800,11 +832,13 @@ const file_publira_admin_v1_email_proto_rawDesc = "" +
 	"\tfrom_name\x18\x06 \x01(\tR\bfromName\x12!\n" +
 	"\ffrom_address\x18\a \x01(\tR\vfromAddress\x12\x19\n" +
 	"\breply_to\x18\b \x01(\tR\areplyTo\x12!\n" +
-	"\fhas_password\x18\t \x01(\bR\vhasPassword\"X\n" +
+	"\fhas_password\x18\t \x01(\bR\vhasPassword\x12\x1a\n" +
+	"\brevision\x18\n" +
+	" \x01(\x03R\brevision\"X\n" +
 	"\x1dGetTenantEmailSettingsRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\"c\n" +
 	"\x1eGetTenantEmailSettingsResponse\x12A\n" +
-	"\bsettings\x18\x01 \x01(\v2%.publira.admin.v1.TenantEmailSettingsR\bsettings\"\xc0\x03\n" +
+	"\bsettings\x18\x01 \x01(\v2%.publira.admin.v1.TenantEmailSettingsR\bsettings\"\x88\x04\n" +
 	" UpdateTenantEmailSettingsRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x122\n" +
 	"\x15smtp_override_enabled\x18\x02 \x01(\bR\x13smtpOverrideEnabled\x12\x12\n" +
@@ -819,7 +853,9 @@ const file_publira_admin_v1_email_proto_rawDesc = "" +
 	"\tfrom_name\x18\t \x01(\tR\bfromName\x12!\n" +
 	"\ffrom_address\x18\n" +
 	" \x01(\tR\vfromAddress\x12\x19\n" +
-	"\breply_to\x18\v \x01(\tR\areplyTo\"f\n" +
+	"\breply_to\x18\v \x01(\tR\areplyTo\x120\n" +
+	"\x11expected_revision\x18\f \x01(\x03H\x00R\x10expectedRevision\x88\x01\x01B\x14\n" +
+	"\x12_expected_revision\"f\n" +
 	"!UpdateTenantEmailSettingsResponse\x12A\n" +
 	"\bsettings\x18\x01 \x01(\v2%.publira.admin.v1.TenantEmailSettingsR\bsettings\"V\n" +
 	"\x1bGetTenantEmailSenderRequest\x127\n" +
@@ -918,6 +954,7 @@ func file_publira_admin_v1_email_proto_init() {
 	if File_publira_admin_v1_email_proto != nil {
 		return
 	}
+	file_publira_admin_v1_email_proto_msgTypes[3].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

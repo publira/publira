@@ -31,6 +31,10 @@ message TenantEmailSettings {
   string from_address = 7;
   string reply_to = 8;
   bool has_password = 9;
+  // Version of the saved row the settings were read at, for
+  // UpdateTenantEmailSettingsRequest.expected_revision. Zero when the tenant
+  // has never saved these settings.
+  int64 revision = 10;
 }
 
 message GetTenantEmailSettingsRequest {
@@ -41,6 +45,11 @@ message GetTenantEmailSettingsResponse {
   TenantEmailSettings settings = 1;
 }
 
+// While smtp_override_enabled is set, every server and sender field is stored
+// as sent, an empty one as empty. While it is off, a field left empty keeps its
+// stored value instead: the console posts none of the fields when the override
+// is turned off, and the settings are kept for when it is turned back on. A
+// field is cleared by a save with the override on.
 message UpdateTenantEmailSettingsRequest {
   publira.types.v1.TenantContext tenant = 1;
   bool smtp_override_enabled = 2;
@@ -56,6 +65,8 @@ message UpdateTenantEmailSettingsRequest {
   // was saved with; a save naming another one is refused with a violation of
   // password until it states the password again or clears it.
   SecretUpdateMode password_update_mode = 6;
+  // Stored encrypted. A replacement is refused with FAILED_PRECONDITION by a
+  // server started without the secret encryption keys.
   string password = 7;
   // One of the values TenantEmailSettings.encryption lists. none is refused
   // beside a username with INVALID_ARGUMENT naming this field, since the
@@ -65,6 +76,13 @@ message UpdateTenantEmailSettingsRequest {
   string from_name = 9;
   string from_address = 10;
   string reply_to = 11;
+  // Optional for compatibility with the previous release's console. When
+  // present, the revision the values in this request were derived from, as
+  // read from TenantEmailSettings.revision. Zero states that no settings are
+  // expected to be saved yet. The write is refused with FAILED_PRECONDITION
+  // when the stored row moved on, so a save that read the row before another
+  // session changed it cannot roll that change back, the password included.
+  optional int64 expected_revision = 12;
 }
 
 message UpdateTenantEmailSettingsResponse {

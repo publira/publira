@@ -2217,6 +2217,10 @@ type Querier interface {
 	InsertTenantEmailRejectionSettings(ctx context.Context, arg InsertTenantEmailRejectionSettingsParams) (TenantEmailRejectionSetting, error)
 	// No ON CONFLICT clause, for the same reason as InsertPlatformRetentionConfig.
 	InsertTenantRetentionSettings(ctx context.Context, arg InsertTenantRetentionSettingsParams) (TenantRetentionSetting, error)
+	// No ON CONFLICT clause: an absent row leaves LockTenantSMTPConfig nothing to
+	// lock, so a losing racer must fail on the primary key rather than overwrite
+	// the row the winner just created.
+	InsertTenantSMTPConfig(ctx context.Context, arg InsertTenantSMTPConfigParams) (TenantSmtpConfig, error)
 	// A change of rate applying from now. A second change saved in the same
 	// transaction replaces the first.
 	InsertTenantTaxRate(ctx context.Context, arg InsertTenantTaxRateParams) (InsertTenantTaxRateRow, error)
@@ -4561,6 +4565,9 @@ type Querier interface {
 	// GetTenantHostsTaken would otherwise both commit.
 	LockTenantHosts(ctx context.Context) error
 	LockTenantRetentionSettings(ctx context.Context, tenantID uuid.UUID) (TenantRetentionSetting, error)
+	// Reads the row for update, so the revision a save compares against, and the
+	// stored password it carries forward, cannot change before the write.
+	LockTenantSMTPConfig(ctx context.Context, tenantID uuid.UUID) (TenantSmtpConfig, error)
 	// Serializes the writes that count a tenant's endpoints, so two creates cannot
 	// each find four and each add a fifth.
 	LockTenantWebhookEndpoints(ctx context.Context, tenantID uuid.UUID) error
@@ -5651,6 +5658,9 @@ type Querier interface {
 	// Update the tenant name and its domains.
 	UpdateTenantInfo(ctx context.Context, arg UpdateTenantInfoParams) (Tenant, error)
 	UpdateTenantRetentionSettings(ctx context.Context, arg UpdateTenantRetentionSettingsParams) (TenantRetentionSetting, error)
+	// Writes every value over the existing row. The revision moves with every
+	// write, which is what makes a save based on an earlier read detectable.
+	UpdateTenantSMTPConfig(ctx context.Context, arg UpdateTenantSMTPConfigParams) (TenantSmtpConfig, error)
 	// Update the tenant status (active / suspended).
 	UpdateTenantStatus(ctx context.Context, arg UpdateTenantStatusParams) (Tenant, error)
 	// Update the tenant display time zone (an IANA name). No row when the tenant
@@ -5776,7 +5786,6 @@ type Querier interface {
 	// An upsert for the reason UpsertTenantCommentSettings gives.
 	UpsertTenantReaderIconPolicy(ctx context.Context, arg UpsertTenantReaderIconPolicyParams) (TenantConfig, error)
 	UpsertTenantRoyaltyConfig(ctx context.Context, arg UpsertTenantRoyaltyConfigParams) (TenantRoyaltyConfig, error)
-	UpsertTenantSMTPConfig(ctx context.Context, arg UpsertTenantSMTPConfigParams) (TenantSmtpConfig, error)
 	// The message arrives trimmed and within the column's length.
 	UpsertTenantSignUpSettings(ctx context.Context, arg UpsertTenantSignUpSettingsParams) (TenantSignUpSetting, error)
 	UpsertTenantSiteVerification(ctx context.Context, arg UpsertTenantSiteVerificationParams) (TenantSiteVerification, error)
