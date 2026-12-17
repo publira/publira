@@ -297,8 +297,55 @@ describe("listPlatformAuditLogs", () => {
       nextToken: "",
       ok: false,
       previousToken: "",
+      rejectedToken: false,
       requiresSignIn: false,
     });
+  });
+
+  it("reads a page again by the operator's public ID alone when the server refuses its token", async () => {
+    mockListAuditLogs
+      .mockRejectedValueOnce(new ConnectError("token", Code.InvalidArgument))
+      .mockResolvedValueOnce({ auditLogs: [], nextToken: "page-3" });
+
+    await expect(
+      listPlatformAuditLogs({
+        actorUserId: "018f0e6d-1000-7000-8000-000000000001",
+        actorUserPublicId: "op_123",
+        locale: "en",
+        token: "page-2",
+      })
+    ).resolves.toEqual({
+      auditLogs: [],
+      nextToken: "page-3",
+      ok: true,
+      previousToken: "",
+    });
+
+    expect(mockListAuditLogs).toHaveBeenCalledTimes(2);
+    expect(mockListAuditLogs).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        actorUserId: "",
+        actorUserPublicId: "op_123",
+        token: "page-2",
+      }),
+      { headers: { Authorization: "Bearer sess_abc" } }
+    );
+  });
+
+  it("does not read again when the operator is named one way only", async () => {
+    mockListAuditLogs.mockRejectedValueOnce(
+      new ConnectError("token", Code.InvalidArgument)
+    );
+
+    await expect(
+      listPlatformAuditLogs({
+        actorUserPublicId: "op_123",
+        locale: "en",
+        token: "page-2",
+      })
+    ).resolves.toMatchObject({ ok: false, rejectedToken: true });
+
+    expect(mockListAuditLogs).toHaveBeenCalledTimes(1);
   });
 
   // The cache fill itself must not throw, or the request fails before any

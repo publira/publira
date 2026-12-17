@@ -33,7 +33,10 @@ import {
   EXPORT_TOO_LARGE_PARAM,
   parseExportTooLarge,
 } from "#lib/export-too-large";
-import { listFilterIdentifiers } from "#lib/list-filter-target";
+import {
+  listFilterIdentifiers,
+  readListPageByIssuedIdentity,
+} from "#lib/list-filter-target";
 import type { ListFilterIdentifiers } from "#lib/list-filter-target";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
@@ -157,15 +160,17 @@ const AuditLogsContent = async ({
 
   const [result, actorCandidatesResult, appliedActorResult, timeZone] =
     await Promise.all([
-      listAuditLogs(tenantId, locale, {
-        action: filters.action,
-        actorUserId: actor.id,
-        actorUserPublicId: actor.publicId,
-        createdFrom: filters.from,
-        createdTo: filters.to,
-        limit: pageSize,
-        token: filters.token,
-      }),
+      readListPageByIssuedIdentity(actor, ({ id, publicId }) =>
+        listAuditLogs(tenantId, locale, {
+          action: filters.action,
+          actorUserId: id,
+          actorUserPublicId: publicId,
+          createdFrom: filters.from,
+          createdTo: filters.to,
+          limit: pageSize,
+          token: filters.token,
+        })
+      ),
       listAuditActorCandidates(tenantId, locale, { limit: 100 }),
       filters.actor ? findAuditActor(tenantId, locale, actor) : undefined,
       getTenantDisplayTimeZone(tenantId),

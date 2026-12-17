@@ -160,6 +160,22 @@ describe("audit lib", () => {
     });
   });
 
+  it("reports a page token the API refuses", async () => {
+    mockListAuditLogs.mockRejectedValue(
+      new ConnectError("token is invalid", Code.InvalidArgument)
+    );
+
+    const { listAuditLogs } = await import("./audit");
+
+    await expect(
+      listAuditLogs("TENANT001", "en", { token: "page-2" })
+    ).resolves.toMatchObject({ ok: false, rejectedToken: true });
+    await expect(listAuditLogs("TENANT001", "en")).resolves.toMatchObject({
+      ok: false,
+      rejectedToken: false,
+    });
+  });
+
   it("reads the day boundary of the date filter in the tenant time zone", async () => {
     mockGetTenantDisplayTimeZone.mockResolvedValue("America/Los_Angeles");
     mockListAuditLogs.mockResolvedValue({

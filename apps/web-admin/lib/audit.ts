@@ -92,6 +92,8 @@ export type ListAuditLogsResult =
       message: string;
       nextToken: string;
       previousToken: string;
+      /** The API refused the page token the request carried. */
+      rejectedToken?: boolean;
       /** The API rejected the session — the page raises the login redirect. */
       requiresSignIn: boolean;
     };
@@ -345,6 +347,9 @@ export const listAuditLogs = async (
       nextToken: "",
       ok: false,
       previousToken: "",
+      rejectedToken:
+        Boolean(filters.token?.trim()) &&
+        isRpcError(error, Code.InvalidArgument),
       requiresSignIn: isUnauthenticatedError(error),
     };
   }

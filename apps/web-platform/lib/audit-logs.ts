@@ -70,6 +70,8 @@ export type ListPlatformAuditLogsResult =
       message: string;
       nextToken: string;
       previousToken: string;
+      /** The API refused the page token the request carried. */
+      rejectedToken?: boolean;
       /** The API rejected the session — the page raises the login redirect. */
       requiresSignIn: boolean;
     };
@@ -159,18 +161,42 @@ const listPlatformAuditLogsForSession = async (
       nextToken: "",
       ok: false,
       previousToken: "",
+      rejectedToken:
+        Boolean(input.token) && isRpcError(error, Code.InvalidArgument),
       requiresSignIn: isUnauthenticatedError(error),
       unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
 
+/**
+ * Reads one page of the audit log. A page token the previous release's server
+ * issued is keyed by the operator's public ID alone, as that server reads the
+ * actor, so a page the server refuses the token for is read again naming the
+ * operator that way.
+ */
 export const listPlatformAuditLogs = async (
   input: ListPlatformAuditLogsInput
-): Promise<ListPlatformAuditLogsResult> =>
-  settleCachedRead(
-    await listPlatformAuditLogsForSession(input, await resolveAccessToken())
+): Promise<ListPlatformAuditLogsResult> => {
+  const sid = await resolveAccessToken();
+
+  const result = settleCachedRead(
+    await listPlatformAuditLogsForSession(input, sid)
   );
+
+  if (
+    result.ok ||
+    !result.rejectedToken ||
+    !input.actorUserId ||
+    !input.actorUserPublicId
+  ) {
+    return result;
+  }
+
+  return settleCachedRead(
+    await listPlatformAuditLogsForSession({ ...input, actorUserId: "" }, sid)
+  );
+};
 
 /**
  * The filters the audit log's URLs carry, by the names its query string uses.
