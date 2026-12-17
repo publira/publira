@@ -4330,6 +4330,10 @@ type Querier interface {
 	// Reads the row for update, so the revision a save compares against cannot
 	// change between the comparison and the write.
 	LockPlatformStorageConfig(ctx context.Context) (PlatformStorageConfig, error)
+	// Holds the change request for the rest of the transaction that completes it.
+	// The purge of expired requests then either deleted it first, which this finds,
+	// or skips it until the notice the completion writes keeps it.
+	LockPlatformUserEmailChangeToken(ctx context.Context, id uuid.UUID) (LockPlatformUserEmailChangeTokenRow, error)
 	// Serialises, for the rest of the transaction, every change to an operator's
 	// authenticator and to the recovery codes that stand in for it, as
 	// LockUserMfaFactors does for tenant staff: a regeneration that checked the

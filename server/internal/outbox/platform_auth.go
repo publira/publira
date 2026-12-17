@@ -78,6 +78,13 @@ type PlatformEmailChangedNoticeEmailPayload struct {
 	TokenID string `json:"token_id"`
 }
 
+// PlatformEmailChangedNoticeEmailIdempotencyKey is the outbox key of the notice
+// that an operator's email change completed, keyed like
+// [ReaderEmailChangedNoticeEmailIdempotencyKey] and for the same reason.
+func PlatformEmailChangedNoticeEmailIdempotencyKey(tokenID uuid.UUID) string {
+	return EventTypePlatformEmailChangedNoticeEmail + ":" + tokenID.String()
+}
+
 // PlatformOperatorRoleGrantedEmailPayload names the platform user a Super admin
 // gave a role to when the address already had an account. That account has a
 // password of its own, so the mail carries no link that sets one.

@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY IF EXISTS idx_platform_user_email_change_tokens_expires_at;
