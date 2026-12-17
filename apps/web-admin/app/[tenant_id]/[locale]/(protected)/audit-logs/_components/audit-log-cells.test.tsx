@@ -366,7 +366,7 @@ describe("AuditLogActionCell", () => {
     );
   });
 
-  it("falls back to the raw target type it has no name for", async () => {
+  it("falls back to the raw action and target type it has no name for", async () => {
     const cell = await renderActionCell(
       "en",
       "unrecorded_action",
@@ -375,9 +375,20 @@ describe("AuditLogActionCell", () => {
     );
 
     expect(cell.textContent).toBe(
-      `${sharedMessage("admin.audit.actions.other", "en")}unrecorded_target / ${targetId}`
+      `unrecorded_actionunrecorded_target / ${targetId}`
     );
   });
+
+  it.each(getLocales())(
+    "calls an entry with no recorded action another action in %s",
+    async (locale) => {
+      const cell = await renderActionCell(locale, "", "", "");
+
+      expect(cell.textContent).toBe(
+        sharedMessage("admin.audit.actions.other", locale)
+      );
+    }
+  );
 
   it.each(
     getLocales().flatMap((locale) =>
