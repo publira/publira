@@ -170,7 +170,7 @@ func (s *adminServer) ListCreatorRoles(
 	}
 	var keys pagination.CountUUIDKeys
 	if !cursor.IsZero() {
-		keys, err = pagination.DecodeCountUUID(cursor)
+		keys, err = pagination.DecodeInt32CountUUID(cursor)
 		if err != nil {
 			return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
 		}

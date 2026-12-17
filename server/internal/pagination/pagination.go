@@ -170,6 +170,18 @@ func EncodeCountUUIDRecovery(direction Direction, count int64, id uuid.UUID) str
 // DecodeCountUUID parses the keys of an (int64, uuid.UUID) cursor. Both regular
 // boundary tokens and inclusive recovery tokens are accepted.
 func DecodeCountUUID(cursor Cursor) (CountUUIDKeys, error) {
+	return decodeCountUUID(cursor, 64)
+}
+
+// DecodeInt32CountUUID parses the keys of a count/UUID cursor whose count is an
+// int4 column, such as a display order. A client-supplied count outside the
+// int32 range would silently wrap on its way into the query and compare against
+// a position no row holds, so it is refused with ErrInvalidToken instead.
+func DecodeInt32CountUUID(cursor Cursor) (CountUUIDKeys, error) {
+	return decodeCountUUID(cursor, 32)
+}
+
+func decodeCountUUID(cursor Cursor, bitSize int) (CountUUIDKeys, error) {
 	if len(cursor.Keys) != 2 && len(cursor.Keys) != 3 {
 		return CountUUIDKeys{}, ErrInvalidToken
 	}
@@ -179,7 +191,7 @@ func DecodeCountUUID(cursor Cursor) (CountUUIDKeys, error) {
 		return CountUUIDKeys{}, ErrInvalidToken
 	}
 
-	count, err := strconv.ParseInt(cursor.Keys[0], 10, 64)
+	count, err := strconv.ParseInt(cursor.Keys[0], 10, bitSize)
 	if err != nil {
 		return CountUUIDKeys{}, ErrInvalidToken
 	}

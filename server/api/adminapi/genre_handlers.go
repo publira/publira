@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"math"
 	"slices"
 	"strings"
 	"time"
@@ -293,15 +292,8 @@ func (s *adminServer) ListGenres(
 	}
 	var keys pagination.CountUUIDKeys
 	if !cursor.IsZero() {
-		keys, err = pagination.DecodeCountUUID(cursor)
+		keys, err = pagination.DecodeInt32CountUUID(cursor)
 		if err != nil {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-		}
-		// The count a token carries is the display_order it was built from, and
-		// display_order is an int4. A client-supplied value outside that range
-		// would silently wrap on the way into the query and compare against a
-		// position no genre holds, so it is refused instead.
-		if keys.Count < math.MinInt32 || keys.Count > math.MaxInt32 {
 			return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
 		}
 	}
