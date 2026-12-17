@@ -5977,6 +5977,8 @@
         "email_disposable_domain": "This site does not accept addresses from disposable email services. Use another email address.",
         "email_refused": "This site does not accept this email address. Use another email address.",
         "login_failed": "That email address or password is incorrect. Check them and try again.",
+        "account_suspended": "This account has been suspended and cannot sign in.",
+        "account_suspended_contact": "Contact the people who run this site for details.",
         "passkey_cancelled": "The passkey request was cancelled or timed out. Try again, or sign in with your email address and password.",
         "passkey_failed": "Could not sign in with this passkey. Try again, or sign in with your email address and password.",
         "name_required": "Enter a display name.",

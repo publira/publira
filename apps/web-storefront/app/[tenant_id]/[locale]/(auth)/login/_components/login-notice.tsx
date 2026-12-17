@@ -2,6 +2,7 @@ import { FormMessage } from "@publira/ui-components/form-message";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
+import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import { RpcNoticeMessage } from "#components/rpc-notice-message";
 import { loginNoticeTone } from "#lib/login-notice";
@@ -12,6 +13,17 @@ export const LoginNoticeText = ({ notice }: { notice: LoginNotice }) => {
   switch (notice) {
     case "account_deleted": {
       return <Message message="storefront.settings.deleted" />;
+    }
+
+    case "account_suspended": {
+      return (
+        <>
+          <Message message="storefront.auth.errors.account_suspended" />{" "}
+          <LocaleLink className="underline underline-offset-4" href="/contact">
+            <Message message="storefront.auth.errors.account_suspended_contact" />
+          </LocaleLink>
+        </>
+      );
     }
 
     case "login_failed": {

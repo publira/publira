@@ -1,3 +1,8 @@
+import {
+  RPC_ERROR_REASON,
+  rpcErrorDisposition,
+  rpcErrorHasReason,
+} from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 
 import { SESSION_REVOKED_PARAM_NAME } from "./auth-shared";
@@ -65,12 +70,19 @@ export const signInFailurePath = async (
  * What the sign-in screen is told about a sign-in `LoginWithIdToken` refused.
  * Its `unauthenticated` is a token the API could not verify, not a session:
  * the reader has none yet, so it is the sign-in that failed.
+ *
+ * A suspended account is told so, because signing in another way is refused
+ * too. A server that predates the reason refuses it without one, which still
+ * reads as `social_refused`.
  */
 export const signInRefusalNotice = (cause: unknown) =>
-  rpcNotice(cause, "social_failed", {
-    precondition: "social_refused",
-    unauthenticated: "social_failed",
-  });
+  rpcErrorDisposition(cause) === "precondition" &&
+  rpcErrorHasReason(cause, RPC_ERROR_REASON.accountSuspended)
+    ? "account_suspended"
+    : rpcNotice(cause, "social_failed", {
+        precondition: "social_refused",
+        unauthenticated: "social_failed",
+      });
 
 /**
  * The `reason` a first sign-in refused because the tenant has closed sign-up

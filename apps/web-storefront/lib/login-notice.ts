@@ -11,6 +11,7 @@ export const NOTICE_PARAM_NAME = "notice";
 /** What a redirect to the sign-in screen can say happened. */
 export const LOGIN_NOTICES = [
   "account_deleted",
+  "account_suspended",
   "login_failed",
   "social_expired",
   "social_failed",
