@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
@@ -69,285 +70,132 @@ func TestDBPublicRoleSeesOnlyTheScopedTenant(t *testing.T) {
 	})
 }
 
-// publicDataTables are the tables a storefront request reads that hold tenant
-// data. Each query is a literal so the count cannot be assembled from a name at
-// runtime, and so a table added here without a policy is a failing test rather
-// than a silent zero.
-var publicDataTables = []struct {
-	name  string
-	count string
-}{
-	{name: "series", count: "SELECT count(*) FROM series"},
-	{name: "episodes", count: "SELECT count(*) FROM episodes"},
-	// The title and the synopsis every catalog read shows, picked by locale.
-	{name: "series_translations", count: "SELECT count(*) FROM series_translations"},
-	{name: "episode_translations", count: "SELECT count(*) FROM episode_translations"},
-	{name: "episode_listings", count: "SELECT count(*) FROM episode_listings"},
-	// A view answers with its owner's rights unless it is declared
-	// security_invoker, and this one's owner applies the migrations and
-	// bypasses row-level security. It is in this list because that is the
-	// difference between the catalog counting the tenant's free episodes and
-	// counting everyone's.
-	{name: "published_free_episodes", count: "SELECT count(*) FROM published_free_episodes"},
-	// The surface views the catalog reads filter through. Like the one above,
-	// they are views, and answer with their owner's rights unless declared
-	// security_invoker.
-	{name: "series_surfaces", count: "SELECT count(*) FROM series_surfaces"},
-	{name: "episode_surfaces", count: "SELECT count(*) FROM episode_surfaces"},
-	{name: "label_surfaces", count: "SELECT count(*) FROM label_surfaces"},
-	// The surfaces on which a reader can open an episode now, which every
-	// storefront read of an episode filters through.
-	{name: "published_episode_surfaces", count: "SELECT count(*) FROM published_episode_surfaces"},
-	// Every page the sitemap lists, a view over the catalogue and the pages.
-	{name: "sitemap_entries", count: "SELECT count(*) FROM sitemap_entries"},
-	// Where an episode may be bought, which the episode reads and the checkout
-	// take from the tenant, the series, and the episode together.
-	{name: "episode_purchase_availability", count: "SELECT count(*) FROM episode_purchase_availability"},
-	// The purchases, access tickets, credits, subscriptions, and staff roles
-	// that open a priced episode, which the viewer and image-server read before
-	// they hand over a page.
-	{name: "episode_grants", count: "SELECT count(*) FROM episode_grants"},
-	// Every series row the catalog returns carries its credits, joined from
-	// the creator, the credit, and the credit's role.
-	{name: "creators", count: "SELECT count(*) FROM creators"},
-	{name: "series_creators", count: "SELECT count(*) FROM series_creators"},
-	{name: "creator_roles", count: "SELECT count(*) FROM creator_roles"},
-	// Every episode carries its own credits, which the episode detail reads.
-	{name: "episode_creators", count: "SELECT count(*) FROM episode_creators"},
-	{name: "labels", count: "SELECT count(*) FROM labels"},
-	// The rows behind every picture the storefront shows, each of which names
-	// the object key a tenant's image is stored under.
-	{name: "series_images", count: "SELECT count(*) FROM series_images"},
-	{name: "series_image_variants", count: "SELECT count(*) FROM series_image_variants"},
-	{name: "creator_images", count: "SELECT count(*) FROM creator_images"},
-	{name: "creator_image_variants", count: "SELECT count(*) FROM creator_image_variants"},
-	{name: "label_images", count: "SELECT count(*) FROM label_images"},
-	{name: "label_image_variants", count: "SELECT count(*) FROM label_image_variants"},
-	{name: "genre_images", count: "SELECT count(*) FROM genre_images"},
-	{name: "genre_image_variants", count: "SELECT count(*) FROM genre_image_variants"},
-	{name: "campaign_banner_images", count: "SELECT count(*) FROM campaign_banner_images"},
-	{name: "campaign_banner_image_variants", count: "SELECT count(*) FROM campaign_banner_image_variants"},
-	{name: "tenant_images", count: "SELECT count(*) FROM tenant_images"},
-	{name: "tenant_image_variants", count: "SELECT count(*) FROM tenant_image_variants"},
-	{name: "episode_images", count: "SELECT count(*) FROM episode_images"},
-	{name: "episode_eye_catch_images", count: "SELECT count(*) FROM episode_eye_catch_images"},
-	{name: "episode_eye_catch_image_variants", count: "SELECT count(*) FROM episode_eye_catch_image_variants"},
-	{name: "volume_cover_images", count: "SELECT count(*) FROM volume_cover_images"},
-	{name: "volume_cover_image_variants", count: "SELECT count(*) FROM volume_cover_image_variants"},
-	// The tenant's own settings, which every storefront page reads to decide
-	// how it looks and what it allows.
-	// The plans the storefront lists, and the subscriptions a reader's own
-	// reads, Stripe's webhook, and the app's store confirmations write.
-	{name: "subscription_plans", count: "SELECT count(*) FROM subscription_plans"},
-	{name: "subscription_plan_targets", count: "SELECT count(*) FROM subscription_plan_targets"},
-	{name: "subscriptions", count: "SELECT count(*) FROM subscriptions"},
-	{name: "billed_subscriptions", count: "SELECT count(*) FROM billed_subscriptions"},
-	{name: "subscription_checkouts", count: "SELECT count(*) FROM subscription_checkouts"},
-	{name: "store_subscription_intents", count: "SELECT count(*) FROM store_subscription_intents"},
-	// The tenant's coins: whether they are on, what they are called, and the
-	// packs they are sold in.
-	{name: "tenant_coin_config", count: "SELECT count(*) FROM tenant_coin_config"},
-	{name: "tenant_coin_name_translations", count: "SELECT count(*) FROM tenant_coin_name_translations"},
-	{name: "tenant_coin_packs", count: "SELECT count(*) FROM tenant_coin_packs"},
-	// A reader's coins: what they were granted, the history of their balance,
-	// and the grants each spend drew on.
-	{name: "coin_grants", count: "SELECT count(*) FROM coin_grants"},
-	{name: "coin_transactions", count: "SELECT count(*) FROM coin_transactions"},
-	{name: "coin_spend_allocations", count: "SELECT count(*) FROM coin_spend_allocations"},
-	{name: "tenant_config", count: "SELECT count(*) FROM tenant_config"},
-	{name: "tenant_config_translations", count: "SELECT count(*) FROM tenant_config_translations"},
-	{name: "tenant_themes", count: "SELECT count(*) FROM tenant_themes"},
-	{name: "tenant_theme_dark", count: "SELECT count(*) FROM tenant_theme_dark"},
-	{name: "tenant_brand_marks", count: "SELECT count(*) FROM tenant_brand_marks"},
-	{name: "tenant_community_limit_overrides", count: "SELECT count(*) FROM tenant_community_limit_overrides"},
-	{name: "series_listings", count: "SELECT count(*) FROM series_listings"},
-	{name: "episode_free_windows", count: "SELECT count(*) FROM episode_free_windows"},
-	{name: "episode_campaign_prices", count: "SELECT count(*) FROM episode_campaign_prices"},
-	// The checkout and the catalog read a campaign's price through this view.
-	{name: "open_episode_campaign_prices", count: "SELECT count(*) FROM open_episode_campaign_prices"},
-	// The banners above the top page's catalog sections.
-	{name: "campaign_banners", count: "SELECT count(*) FROM campaign_banners"},
-	// The volumes a series page sells, and the episodes each of them opens,
-	// which the content grant reads for a purchase of a volume.
-	{name: "volumes", count: "SELECT count(*) FROM volumes"},
-	{name: "volume_episodes", count: "SELECT count(*) FROM volume_episodes"},
-	// Where each volume may be bought, which the series page and the checkout
-	// read.
-	{name: "volume_purchase_surfaces", count: "SELECT count(*) FROM volume_purchase_surfaces"},
-	// The rest of a series a checkout sells, written when it starts, and the
-	// episodes each one opens, which the content grant reads for a purchase of
-	// one.
-	{name: "series_bundles", count: "SELECT count(*) FROM series_bundles"},
-	{name: "series_bundle_episodes", count: "SELECT count(*) FROM series_bundle_episodes"},
-	{name: "access_tickets", count: "SELECT count(*) FROM access_tickets"},
-	// A series' wait-for-free rule, which the series page reads, and one
-	// reader's wait for their next ticket, which spending one writes on this
-	// connection.
-	{name: "series_wait_free_settings", count: "SELECT count(*) FROM series_wait_free_settings"},
-	{name: "wait_free_ticket_states", count: "SELECT count(*) FROM wait_free_ticket_states"},
-	{name: "content_ranking_snapshots", count: "SELECT count(*) FROM content_ranking_snapshots"},
-	{name: "content_events", count: "SELECT count(*) FROM content_events"},
-	// The features the daily batch builds per reader and per series, which a
-	// signed-in reader's own recommendation list is ordered from.
-	{name: "user_recommend_features", count: "SELECT count(*) FROM user_recommend_features"},
-	{name: "item_recommend_features", count: "SELECT count(*) FROM item_recommend_features"},
-	{name: "genres", count: "SELECT count(*) FROM genres"},
-	{name: "genre_translations", count: "SELECT count(*) FROM genre_translations"},
-	{name: "tags", count: "SELECT count(*) FROM tags"},
-	{name: "series_genres", count: "SELECT count(*) FROM series_genres"},
-	{name: "series_tags", count: "SELECT count(*) FROM series_tags"},
-	{name: "episode_reads", count: "SELECT count(*) FROM episode_reads"},
-	{name: "episode_reading_positions", count: "SELECT count(*) FROM episode_reading_positions"},
-	// How the reader wants the viewer laid out, which the viewer reads on the
-	// same connection as the position it opens at.
-	{name: "user_viewer_preferences", count: "SELECT count(*) FROM user_viewer_preferences"},
-	{name: "episode_ratings", count: "SELECT count(*) FROM episode_ratings"},
-	// The public tally beside the reader's own ratings. It is the one of the
-	// pair a storefront shows to everybody, so a missing policy here would hand
-	// every tenant's rating counts to every other one.
-	{name: "episode_rating_counts", count: "SELECT count(*) FROM episode_rating_counts"},
-	// The series page reads all three of these to say what a series is rated:
-	// the headcount behind the figure, the daily aggregates the figure itself
-	// is derived from, and the tenant mean a series with few finished reads is
-	// rated against.
-	{name: "series_rating_counts", count: "SELECT count(*) FROM series_rating_counts"},
-	{name: "content_daily_stats", count: "SELECT count(*) FROM content_daily_stats"},
-	{name: "tenant_rating_totals", count: "SELECT count(*) FROM tenant_rating_totals"},
-	{name: "users", count: "SELECT count(*) FROM users"},
-	// The icon every reader shows beside what they write, which image-server
-	// reads on this connection to serve it.
-	{name: "user_images", count: "SELECT count(*) FROM user_images"},
-	{name: "user_image_variants", count: "SELECT count(*) FROM user_image_variants"},
-	// The presets a reader picks an icon from, which image-server also serves
-	// on this connection.
-	{name: "reader_icon_presets", count: "SELECT count(*) FROM reader_icon_presets"},
-	{name: "reader_icon_preset_variants", count: "SELECT count(*) FROM reader_icon_preset_variants"},
-	{name: "tenant_user_roles", count: "SELECT count(*) FROM tenant_user_roles"},
-	// A sign-in link, a reset link, and an address change are each answered
-	// by looking one of these up on the storefront's connection.
-	{name: "user_email_verification_tokens", count: "SELECT count(*) FROM user_email_verification_tokens"},
-	{name: "user_password_reset_tokens", count: "SELECT count(*) FROM user_password_reset_tokens"},
-	{name: "user_email_change_tokens", count: "SELECT count(*) FROM user_email_change_tokens"},
-	{name: "user_push_devices", count: "SELECT count(*) FROM user_push_devices"},
-	{name: "series_follows", count: "SELECT count(*) FROM series_follows"},
-	{name: "episode_follows", count: "SELECT count(*) FROM episode_follows"},
-	{name: "creator_follows", count: "SELECT count(*) FROM creator_follows"},
-	{name: "episode_comments", count: "SELECT count(*) FROM episode_comments"},
-	// Which reader accounts belong to a credited creator. The comment lists
-	// read it to mark a creator's comment, and the content grant to open a
-	// creator's own episode, so it names a tenant's creators' accounts on
-	// this connection.
-	{name: "creator_accounts", count: "SELECT count(*) FROM creator_accounts"},
-	// What a linked reader's Author page reads of their creator: its
-	// followers, and its lines of the tenant's closed royalty statements.
-	{name: "creator_follower_counts", count: "SELECT count(*) FROM creator_follower_counts"},
-	{name: "royalty_statements", count: "SELECT count(*) FROM royalty_statements"},
-	{name: "royalty_statement_lines", count: "SELECT count(*) FROM royalty_statement_lines"},
-	{name: "episode_comment_reports", count: "SELECT count(*) FROM episode_comment_reports"},
-	{name: "purchases", count: "SELECT count(*) FROM purchases"},
-	// Written by the Stripe webhook rather than read by a page, and on the same
-	// connection: a row names one tenant's payment intent and the money behind
-	// it, so it needs the isolation purchases has.
-	{name: "unapplied_refunds", count: "SELECT count(*) FROM unapplied_refunds"},
-	// Written by the same webhook for a dispute, naming the same payment.
-	{name: "unapplied_disputes", count: "SELECT count(*) FROM unapplied_disputes"},
-	// Written by the same webhook for an expired checkout, and read when the
-	// reader starts the next one.
-	{name: "expired_checkouts", count: "SELECT count(*) FROM expired_checkouts"},
-	// Written when a checkout starts through a provider that carries no
-	// purchase, and read by the webhook that reports it paid or expired.
-	{name: "payment_checkouts", count: "SELECT count(*) FROM payment_checkouts"},
-	// The same for a checkout of a volume.
-	{name: "expired_volume_checkouts", count: "SELECT count(*) FROM expired_volume_checkouts"},
-	// Written by the same webhook with the purchase of a volume: what each of
-	// its episodes accounts for of the money paid.
-	{name: "volume_purchase_episodes", count: "SELECT count(*) FROM volume_purchase_episodes"},
-	// Opened by the app before the store's payment sheet, and naming the reader
-	// and the price they agreed to.
-	{name: "store_purchase_intents", count: "SELECT count(*) FROM store_purchase_intents"},
-	// Written by the App Store notification on the same connection, naming one
-	// tenant's store transaction.
-	{name: "unapplied_store_refunds", count: "SELECT count(*) FROM unapplied_store_refunds"},
-	// The tenant's promotion codes, which a checkout and a store purchase look
-	// a reader's code up in, and the purchases each discounted, which the
-	// webhook and the store confirmations write.
-	{name: "promotion_codes", count: "SELECT count(*) FROM promotion_codes"},
-	{name: "promotion_code_redemptions", count: "SELECT count(*) FROM promotion_code_redemptions"},
-	// The tenant's webhook endpoints, which a purchase, a refund, a sign-up, or
-	// a subscription recorded here looks up to owe each an event, and the
-	// deliveries it writes for them.
-	{name: "tenant_webhook_endpoints", count: "SELECT count(*) FROM tenant_webhook_endpoints"},
-	{name: "webhook_deliveries", count: "SELECT count(*) FROM webhook_deliveries"},
-	{name: "pages", count: "SELECT count(*) FROM pages"},
-	{name: "page_translations", count: "SELECT count(*) FROM page_translations"},
-	{name: "page_versions", count: "SELECT count(*) FROM page_versions"},
-	// The page versions a reader agreed to at sign-up, which the storefront's
-	// connection is what records.
-	{name: "user_page_consents", count: "SELECT count(*) FROM user_page_consents"},
-	// How a tenant's readers sign in with Apple and Google, the provider
-	// accounts linked to them, and the nonces their sign-ins spent, which the
-	// storefront's connection reads and writes. The Apple row carries the
-	// tenant's key and a link carries the reader's refresh token.
-	{name: "tenant_apple_sign_in_config", count: "SELECT count(*) FROM tenant_apple_sign_in_config"},
-	{name: "tenant_google_sign_in_config", count: "SELECT count(*) FROM tenant_google_sign_in_config"},
-	{name: "user_identities", count: "SELECT count(*) FROM user_identities"},
-	{name: "sign_in_nonces", count: "SELECT count(*) FROM sign_in_nonces"},
-	// The sessions a tenant's readers have signed out of, which the
-	// storefront's connection records on sign-out and reads on every
-	// signed-in request.
-	{name: "user_signed_out_sessions", count: "SELECT count(*) FROM user_signed_out_sessions"},
-	// What a tenant refuses at sign-up, which the storefront's connection reads
-	// on every sign-up and email change. An entry may be a reader's address.
-	{name: "tenant_email_rejection_settings", count: "SELECT count(*) FROM tenant_email_rejection_settings"},
-	{name: "tenant_email_rejection_entries", count: "SELECT count(*) FROM tenant_email_rejection_entries"},
-	// The Google tag the storefront renders into every page, which its
-	// connection reads to build the tag.
-	{name: "tenant_analytics_settings", count: "SELECT count(*) FROM tenant_analytics_settings"},
-	// The search engine verification codes the storefront writes into every
-	// page beside the tag.
-	{name: "tenant_site_verification", count: "SELECT count(*) FROM tenant_site_verification"},
-	// The crawlers and paths a tenant's robots.txt excludes, which the
-	// storefront's connection reads to write the file.
-	{name: "tenant_crawler_settings", count: "SELECT count(*) FROM tenant_crawler_settings"},
-	// Whether a tenant accepts new readers, which the storefront's connection
-	// reads to render its sign-up form and to refuse a sign-up.
-	{name: "tenant_sign_up_settings", count: "SELECT count(*) FROM tenant_sign_up_settings"},
-	// The tenant's own notices and one reader's state over them. The inbox is
-	// answered on the storefront's connection, so a missing policy here would
-	// put one tenant's notices — and one reader's read state — in another's.
-	{name: "announcements", count: "SELECT count(*) FROM announcements"},
-	{name: "announcement_translations", count: "SELECT count(*) FROM announcement_translations"},
-	{name: "announcement_reads", count: "SELECT count(*) FROM announcement_reads"},
-	// Whether one reader takes mail. Nobody but that reader may read it, and
-	// the settings screen writes it on this connection.
-	{name: "user_notification_settings", count: "SELECT count(*) FROM user_notification_settings"},
-	// One reader's bell and which of it they have seen, which the storefront
-	// reads and marks on this connection.
-	{name: "notifications", count: "SELECT count(*) FROM notifications"},
-	{name: "notification_reads", count: "SELECT count(*) FROM notification_reads"},
-	// The stored object keys of a tenant's episode pages. The viewer resolves a
-	// page through these rows, so they are as much the tenant's as the episode
-	// they decorate.
-	{name: "episode_image_variants", count: "SELECT count(*) FROM episode_image_variants"},
-	// What a reader wrote to the tenant through the contact form, which the
-	// storefront's connection is what stores. A missing policy here would put
-	// one tenant's messages, and the addresses on them, in another's inbox.
-	{name: "contact_messages", count: "SELECT count(*) FROM contact_messages"},
-	// The exchange after a message: staff answers, and the replies a reader
-	// mails back, which the public site's inbound mail webhook stores on this
-	// connection.
-	{name: "contact_message_entries", count: "SELECT count(*) FROM contact_message_entries"},
-	// The inbound mail provider and its credentials, which that webhook reads
-	// on this connection to verify a request.
-	{name: "tenant_inbound_email_config", count: "SELECT count(*) FROM tenant_inbound_email_config"},
-	// The auth mails and the staff alerts a reader's comment raises are queued
-	// here on the storefront's connection.
-	{name: "outbox_events", count: "SELECT count(*) FROM outbox_events"},
+// tenantRelation is a relation of the public schema that holds tenants' rows:
+// a table with a tenant_id column, or a view that has one or reads from a
+// relation that does.
+type tenantRelation struct {
+	name string
+	// kind is pg_class.relkind: r and p for a table, v for a view, m for a
+	// materialized view.
+	kind            string
+	rowSecurity     bool
+	hasPolicy       bool
+	securityInvoker bool
+	// publicReadable is whether publira_public may SELECT any column of it,
+	// which is all a count(*) needs.
+	publicReadable bool
+}
+
+// tenantRelations reads the tenant relations out of the catalog rather than a
+// list, so a table or a view a later migration adds is covered the day it is
+// created.
+func tenantRelations(t *testing.T, ctx context.Context, db *sql.DB) []tenantRelation {
+	t.Helper()
+
+	rows, err := db.QueryContext(ctx, `
+		WITH RECURSIVE tenant_relations(oid) AS (
+			SELECT c.oid
+			FROM pg_class c
+			JOIN pg_namespace n ON n.oid = c.relnamespace
+			JOIN pg_attribute a ON a.attrelid = c.oid
+			WHERE n.nspname = 'public'
+				AND c.relkind IN ('r', 'p', 'v', 'm')
+				AND a.attname = 'tenant_id'
+				AND NOT a.attisdropped
+		UNION
+			-- A view's query is stored as a rewrite rule, which depends on
+			-- every relation the query reads.
+			SELECT r.ev_class
+			FROM pg_rewrite r
+			JOIN pg_depend d ON d.classid = 'pg_rewrite'::regclass AND d.objid = r.oid AND d.refclassid = 'pg_class'::regclass
+			JOIN tenant_relations tr ON tr.oid = d.refobjid
+			WHERE r.ev_class <> d.refobjid
+		)
+		SELECT c.relname, c.relkind::text, c.relrowsecurity,
+			EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid),
+			EXISTS (SELECT 1 FROM unnest(c.reloptions) o WHERE lower(o) IN ('security_invoker=true', 'security_invoker=on')),
+			has_any_column_privilege('publira_public', c.oid, 'SELECT')
+		FROM tenant_relations tr
+		JOIN pg_class c ON c.oid = tr.oid
+		ORDER BY c.relname
+	`)
+	if err != nil {
+		t.Fatalf("list the tenant relations: %v", err)
+	}
+	defer rows.Close() //nolint:errcheck
+
+	var relations []tenantRelation
+	for rows.Next() {
+		var r tenantRelation
+		if err := rows.Scan(&r.name, &r.kind, &r.rowSecurity, &r.hasPolicy, &r.securityInvoker, &r.publicReadable); err != nil {
+			t.Fatalf("scan a tenant relation: %v", err)
+		}
+		relations = append(relations, r)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("read the tenant relations: %v", err)
+	}
+	if len(relations) == 0 {
+		t.Fatal("found no tenant relations, so this test would assert nothing")
+	}
+	return relations
+}
+
+// tenantRelationsWithoutRowLevelSecurity are the relations with a tenant_id
+// column that deliberately carry no policy.
+var tenantRelationsWithoutRowLevelSecurity = map[string]bool{
+	// The platform audit log names the tenant an operator acted on, so it spans
+	// tenants by design. Its grant is what keeps it from the tenant roles, which
+	// TestPlatformTablesAreOutOfReachOfTheTenantRoles holds.
+	"platform_audit_logs": true,
+}
+
+// Every relation that holds tenants' rows refuses them to a connection that has
+// not named its tenant: a table by enabling row-level security with a policy,
+// a view by running as its caller, so that the policies of the tables beneath
+// it apply. A view otherwise answers with its owner's rights, and its owner
+// applies the migrations and bypasses row-level security. A materialized view
+// can carry neither, so none may be built over tenants' rows.
+func TestDBEveryTenantRelationIsIsolatedByRowLevelSecurity(t *testing.T) {
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	found := map[string]bool{}
+	for _, relation := range tenantRelations(t, ctx, pg.DB) {
+		found[relation.name] = true
+		if tenantRelationsWithoutRowLevelSecurity[relation.name] {
+			continue
+		}
+		switch relation.kind {
+		case "r", "p":
+			if !relation.rowSecurity {
+				t.Errorf("table %s holds tenants' rows without row-level security enabled", relation.name)
+			} else if !relation.hasPolicy {
+				t.Errorf("table %s enables row-level security with no policy", relation.name)
+			}
+		case "v":
+			if !relation.securityInvoker {
+				t.Errorf("view %s reads tenants' rows without security_invoker, so it answers with its owner's rights", relation.name)
+			}
+		default:
+			t.Errorf("%s (relkind %s) holds tenants' rows and can carry no row-level security", relation.name, relation.kind)
+		}
+	}
+	for name := range tenantRelationsWithoutRowLevelSecurity {
+		if !found[name] {
+			t.Errorf("%s is exempt from row-level security but is no tenant relation, so the exemption is stale", name)
+		}
+	}
 }
 
 // The fail-closed direction: a connection that never set app.current_tenant_id
 // sees nothing, so a public code path that skips the tenant-scoping interceptor
-// cannot leak one storefront's catalog into another's. Every table is seeded
+// cannot leak one storefront's catalog into another's. It counts every tenant
+// relation the role can read, as the catalog lists them, so a table a later
+// migration grants it is counted without anyone adding it here. Each is seeded
 // first — a count of zero over an empty table would hold whether or not the
 // policy is there.
 func TestDBPublicRoleSeesNothingWithoutTenantSetting(t *testing.T) {
@@ -489,7 +337,9 @@ func TestDBPublicRoleSeesNothingWithoutTenantSetting(t *testing.T) {
 		uuid.Must(uuid.NewV7()), first.ID, volumeCoverImageID)
 	seed("expired volume checkout", "INSERT INTO expired_volume_checkouts (tenant_id, user_id, volume_id, provider, provider_checkout_id) VALUES ($1, $2, $3, 'stripe', $4)", first.ID, member.ID, volume.ID, "cs_rls_volume_expired")
 	volumePurchaseID := uuid.Must(uuid.NewV7())
-	seed("volume purchase", "INSERT INTO purchases (id, tenant_id, user_id, volume_id, price_at_purchase, currency) VALUES ($1, $2, $3, $4, 900, 'JPY')", volumePurchaseID, first.ID, member.ID, volume.ID)
+	// Partly refunded after the royalty statement below counted it, so the
+	// refunds the statements have yet to carry have a row of it.
+	seed("volume purchase", "INSERT INTO purchases (id, tenant_id, user_id, volume_id, price_at_purchase, refunded_amount, currency) VALUES ($1, $2, $3, $4, 900, 100, 'JPY')", volumePurchaseID, first.ID, member.ID, volume.ID)
 	seed("volume purchase episode", `INSERT INTO volume_purchase_episodes (tenant_id, purchase_id, episode_id, "position", list_price, price) VALUES ($1, $2, $3, 0, 0, 900)`, first.ID, volumePurchaseID, freeEpisode.ID)
 	promotionCodeID := uuid.Must(uuid.NewV7())
 	seed("promotion code", "INSERT INTO promotion_codes (id, tenant_id, code, discount_kind, discount_value, target_kind) VALUES ($1, $2, 'RLSCODE', 'percent', 10, 'catalog')", promotionCodeID, first.ID)
@@ -500,13 +350,16 @@ func TestDBPublicRoleSeesNothingWithoutTenantSetting(t *testing.T) {
 	seriesBundleID := uuid.Must(uuid.NewV7())
 	seed("series bundle", "INSERT INTO series_bundles (id, tenant_id, series_id, user_id, idempotency_key, price) VALUES ($1, $2, $3, $4, 'series-remainder-checkout:rls', 500)", seriesBundleID, first.ID, series.ID, member.ID)
 	seed("series bundle episode", `INSERT INTO series_bundle_episodes (tenant_id, series_bundle_id, episode_id, "position", list_price, price) VALUES ($1, $2, $3, 0, 500, 500)`, first.ID, seriesBundleID, episode.ID)
-	plan := env.PG.SeedSubscriptionPlan(t, first.ID, testutil.SubscriptionPlanSeed{Scope: "label", LabelIDs: []uuid.UUID{label.ID}, Published: true})
-	env.PG.SeedSubscription(t, first.ID, member.ID, plan.ID, testutil.SubscriptionSeed{})
+	// A plan over the series, so the episode the reader reads below is one the
+	// plan pays a share of its payment to.
+	plan := env.PG.SeedSubscriptionPlan(t, first.ID, testutil.SubscriptionPlanSeed{Scope: "series", SeriesIDs: []uuid.UUID{series.ID}, Published: true})
+	subscriptionID := env.PG.SeedSubscription(t, first.ID, member.ID, plan.ID, testutil.SubscriptionSeed{})
 	seed("subscription checkout", "INSERT INTO subscription_checkouts (tenant_id, user_id, plan_id, stripe_checkout_session_id) VALUES ($1, $2, $3, 'cs_rls_open')", first.ID, member.ID, plan.ID)
 	seed("store subscription intent", "INSERT INTO store_subscription_intents (id, tenant_id, user_id, plan_id, product_id) VALUES ($1, $2, $3, $4, 'plan_monthly')", uuid.Must(uuid.NewV7()), first.ID, member.ID, plan.ID)
 	seed("coin settings", "INSERT INTO tenant_coin_config (tenant_id, selling) VALUES ($1, true)", first.ID)
 	seed("coin name", "INSERT INTO tenant_coin_name_translations (id, tenant_id, locale, name) VALUES ($1, $2, 'en', 'Points')", uuid.Must(uuid.NewV7()), first.ID)
-	seed("coin pack", "INSERT INTO tenant_coin_packs (id, tenant_id, public_id, coins, price, on_sale) VALUES ($1, $2, 'COINPACKA001', 100, 100, true)", uuid.Must(uuid.NewV7()), first.ID)
+	coinPackID := uuid.Must(uuid.NewV7())
+	seed("coin pack", "INSERT INTO tenant_coin_packs (id, tenant_id, public_id, coins, price, on_sale) VALUES ($1, $2, 'COINPACKA001', 100, 100, true)", coinPackID, first.ID)
 	coinGrantID := uuid.Must(uuid.NewV7())
 	coinTransactionID := uuid.Must(uuid.NewV7())
 	seed("coin grant", "INSERT INTO coin_grants (id, tenant_id, user_id, source, coins, remaining_coins, expires_at) VALUES ($1, $2, $3, 'staff', 100, 100, NOW() + interval '30 days')", coinGrantID, first.ID, member.ID)
@@ -537,8 +390,10 @@ func TestDBPublicRoleSeesNothingWithoutTenantSetting(t *testing.T) {
 	// creator_follower_counts.
 	seed("creator follow", "INSERT INTO creator_follows (tenant_id, user_id, creator_id) VALUES ($1, $2, $3)", first.ID, member.ID, creator.ID)
 	statementID := uuid.Must(uuid.NewV7())
-	seed("royalty statement", `INSERT INTO royalty_statements (id, tenant_id, period, time_zone, total_gross, total_refunded, total_adjustment, total_payout, starts_at, ends_at, currency)
-		VALUES ($1, $2, '2026-01-01', 'UTC', 500, 0, 0, 50, '2026-01-01T00:00:00Z', '2026-02-01T00:00:00Z', 'JPY')`, statementID, first.ID)
+	// Closed before its month ended, so a payment recorded in that month after
+	// the close is late and one recorded before it is left unshared.
+	seed("royalty statement", `INSERT INTO royalty_statements (id, tenant_id, period, time_zone, total_gross, total_refunded, total_adjustment, total_payout, starts_at, ends_at, currency, closed_at)
+		VALUES ($1, $2, '2026-01-01', 'UTC', 500, 0, 0, 50, '2026-01-01T00:00:00Z', '2026-02-01T00:00:00Z', 'JPY', '2026-01-20T00:00:00Z')`, statementID, first.ID)
 	seed("royalty statement line", `INSERT INTO royalty_statement_lines (tenant_id, statement_id, line_number, creator_id, creator_name, series_title, episode_title, sale_count, gross_amount, refunded_amount, share_bps, payout_amount)
 		VALUES ($1, $2, 1, $3, 'Creator', 'Series', 'Episode', 1, 500, 0, 1000, 50)`, first.ID, statementID, creator.ID)
 	commentID := uuid.Must(uuid.NewV7())
@@ -568,26 +423,94 @@ func TestDBPublicRoleSeesNothingWithoutTenantSetting(t *testing.T) {
 	seed("contact message entry", "INSERT INTO contact_message_entries (id, tenant_id, contact_message_id, direction, body, from_email) VALUES ($1, $2, $3, 'reader', $4, $5)", uuid.Must(uuid.NewV7()), first.ID, contactMessageID, "A follow-up for Tenant A.", "reader@example.test")
 	seed("inbound email settings", "INSERT INTO tenant_inbound_email_config (tenant_id, provider, enabled, domain, credentials_encrypted) VALUES ($1, 'sendgrid', true, 'reply.tenant-a.example.com', '{\"webhook_token\":\"enc:probe\"}')", first.ID)
 	seed("outbox event", "INSERT INTO outbox_events (id, tenant_id, event_type, payload, idempotency_key) VALUES ($1, $2, 'rls_probe', $3, 'rls:probe')", uuid.Must(uuid.NewV7()), first.ID, `{"tenant_id":"`+first.ID.String()+`"}`)
+	// What the tenant console and the worker keep beside the storefront's data:
+	// the audit log, the staff's invitations and API keys, the integrations and
+	// their sealed credentials, the payment reconciliations, and the review of
+	// an episode before it is published.
+	seed("audit log entry", "INSERT INTO audit_logs (id, tenant_id, actor_role, action, outcome) VALUES ($1, $2, 'system', 'rls.probe', 'success')", uuid.Must(uuid.NewV7()), first.ID)
+	seed("staff invitation", "INSERT INTO tenant_admin_invitations (id, tenant_id, email, token_hash, expires_at) VALUES ($1, $2, 'invitee@tenant-a.example.com', 'invitation-hash', NOW() + INTERVAL '1 hour')", uuid.Must(uuid.NewV7()), first.ID)
+	seed("API key", "INSERT INTO tenant_api_keys (id, tenant_id, name, prefix, key_hash, scopes) VALUES ($1, $2, 'Tenant A key', 'abcdefghijkl', $3, ARRAY['catalog:read'])", uuid.Must(uuid.NewV7()), first.ID, make([]byte, 32))
+	seed("App Store settings", "INSERT INTO tenant_app_store_config (tenant_id) VALUES ($1)", first.ID)
+	seed("Google Play settings", "INSERT INTO tenant_google_play_config (tenant_id) VALUES ($1)", first.ID)
+	seed("payment settings", "INSERT INTO tenant_payment_config (tenant_id, provider, currency) VALUES ($1, 'stripe', 'JPY')", first.ID)
+	seed("retention settings", "INSERT INTO tenant_retention_settings (tenant_id) VALUES ($1)", first.ID)
+	seed("royalty settings", "INSERT INTO tenant_royalty_config (tenant_id) VALUES ($1)", first.ID)
+	seed("SMTP settings", "INSERT INTO tenant_smtp_config (tenant_id) VALUES ($1)", first.ID)
+	seed("tax rate", "INSERT INTO tenant_tax_rates (tenant_id, applies_from) VALUES ($1, NOW())", first.ID)
+	reconciliationID := uuid.Must(uuid.NewV7())
+	seed("payment reconciliation", `INSERT INTO payment_reconciliations (id, tenant_id, provider, start_date, end_date, time_zone, starts_at, ends_at)
+		VALUES ($1, $2, 'stripe', '2026-01-01', '2026-01-31', 'UTC', '2026-01-01T00:00:00Z', '2026-02-01T00:00:00Z')`, reconciliationID, first.ID)
+	seed("payment reconciliation finding", "INSERT INTO payment_reconciliation_findings (id, tenant_id, reconciliation_id, kind, provider_payment_id, is_test, occurred_at) VALUES ($1, $2, $3, 'record_unmatched', 'pi_rls_unmatched', false, NOW())", uuid.Must(uuid.NewV7()), first.ID, reconciliationID)
+	seed("episode review", "INSERT INTO episode_reviews (id, tenant_id, episode_id) VALUES ($1, $2, $3)", uuid.Must(uuid.NewV7()), first.ID, episode.ID)
+	// What a reader's account carries for signing in: a second factor, its
+	// recovery codes and lockout, a passkey and the ceremony that registers
+	// one, and the export of their data.
+	seed("TOTP secret", "INSERT INTO user_mfa_totp (user_id, tenant_id, secret_encrypted) VALUES ($1, $2, 'enc:probe')", member.ID, first.ID)
+	seed("recovery code", "INSERT INTO user_mfa_recovery_codes (id, tenant_id, user_id, code_hash) VALUES ($1, $2, $3, 'recovery-hash')", uuid.Must(uuid.NewV7()), first.ID, member.ID)
+	seed("MFA lockout", "INSERT INTO user_mfa_lockouts (user_id, tenant_id) VALUES ($1, $2)", member.ID, first.ID)
+	seed("spent MFA challenge", "INSERT INTO user_mfa_used_challenges (jti, tenant_id, user_id, expires_at) VALUES ($1, $2, $3, NOW() + INTERVAL '1 hour')", uuid.Must(uuid.NewV7()), first.ID, member.ID)
+	seed("passkey", `INSERT INTO user_webauthn_credentials (id, public_id, tenant_id, user_id, relying_party, rp_id, credential_id, public_key, aaguid, backup_eligible, backed_up)
+		VALUES ($1, 'PASSKEYA0001', $2, $3, 'site', 'tenant-a.example.com', '\x01', '\x00', '00000000-0000-0000-0000-000000000000', false, false)`, uuid.Must(uuid.NewV7()), first.ID, member.ID)
+	seed("passkey ceremony", "INSERT INTO user_webauthn_ceremonies (challenge, tenant_id, user_id, ceremony, relying_party, rp_id, expires_at) VALUES ('rls-challenge', $1, $2, 'registration', 'site', 'tenant-a.example.com', NOW() + INTERVAL '1 hour')", first.ID, member.ID)
+	seed("data export", "INSERT INTO user_data_exports (id, tenant_id, user_id) VALUES ($1, $2, $3)", uuid.Must(uuid.NewV7()), first.ID, member.ID)
+	// A purchase of coins, and a checkout of a pack that expired.
+	coinPurchaseID := uuid.Must(uuid.NewV7())
+	seed("coin pack purchase", "INSERT INTO purchases (id, tenant_id, user_id, coin_pack_id, price_at_purchase, currency) VALUES ($1, $2, $3, $4, 100, 'JPY')", coinPurchaseID, first.ID, member.ID, coinPackID)
+	seed("coins of a pack purchase", "INSERT INTO coin_pack_purchases (tenant_id, purchase_id, coins, bonus_coins) VALUES ($1, $2, 100, 0)", first.ID, coinPurchaseID)
+	seed("expired coin pack checkout", "INSERT INTO expired_coin_pack_checkouts (tenant_id, user_id, coin_pack_id, provider, provider_checkout_id) VALUES ($1, $2, $3, 'stripe', 'cs_rls_coin_expired')", first.ID, member.ID, coinPackID)
+	// A subscription's payment, and what a royalty statement took into account
+	// of it and of a purchase.
+	subscriptionPaymentID := uuid.Must(uuid.NewV7())
+	// The current period's payment, which the episode read above completes, and
+	// which is partly refunded after the statement counted it.
+	seed("subscription payment", `INSERT INTO subscription_payments (id, tenant_id, subscription_id, plan_id, stripe_invoice_id, stripe_payment_intent_id, amount, refunded_amount, currency, period_start, period_end, paid_at)
+		VALUES ($1, $2, $3, $4, 'in_rls', 'pi_rls_subscription', 980, 100, 'JPY', NOW() - INTERVAL '1 day', NOW() + INTERVAL '29 days', NOW() - INTERVAL '1 day')`,
+		subscriptionPaymentID, first.ID, subscriptionID, plan.ID)
+	// Two payments of the statement's month that it never counted: one recorded
+	// before it closed, and one after.
+	seed("unshared subscription payment", `INSERT INTO subscription_payments (id, tenant_id, subscription_id, plan_id, stripe_invoice_id, stripe_payment_intent_id, amount, currency, period_start, period_end, paid_at, created_at)
+		VALUES ($1, $2, $3, $4, 'in_rls_unshared', 'pi_rls_unshared', 980, 'JPY', '2025-12-10T00:00:00Z', '2026-01-10T00:00:00Z', '2026-01-10T00:00:00Z', '2026-01-10T00:00:00Z')`,
+		uuid.Must(uuid.NewV7()), first.ID, subscriptionID, plan.ID)
+	seed("late subscription payment", `INSERT INTO subscription_payments (id, tenant_id, subscription_id, plan_id, stripe_invoice_id, stripe_payment_intent_id, amount, currency, period_start, period_end, paid_at, created_at)
+		VALUES ($1, $2, $3, $4, 'in_rls_late', 'pi_rls_late', 980, 'JPY', '2025-12-25T00:00:00Z', '2026-01-25T00:00:00Z', '2026-01-25T00:00:00Z', '2026-01-25T00:00:00Z')`,
+		uuid.Must(uuid.NewV7()), first.ID, subscriptionID, plan.ID)
+	// A purchase of the statement's month that it never counted.
+	seed("late purchase", "INSERT INTO purchases (id, tenant_id, user_id, episode_id, price_at_purchase, currency, purchased_at) VALUES ($1, $2, $3, $4, 300, 'JPY', '2026-01-15T00:00:00Z')", uuid.Must(uuid.NewV7()), first.ID, member.ID, freeEpisode.ID)
+	seed("royalty statement purchase", "INSERT INTO royalty_statement_purchases (tenant_id, purchase_id, statement_id, sale_count, gross_amount, refunded_amount) VALUES ($1, $2, $3, 1, 900, 0)", first.ID, volumePurchaseID, statementID)
+	seed("royalty statement subscription payment", "INSERT INTO royalty_statement_subscription_payments (tenant_id, subscription_payment_id, statement_id, sale_count, gross_amount, refunded_amount) VALUES ($1, $2, $3, 1, 980, 0)", first.ID, subscriptionPaymentID, statementID)
+	seed("royalty statement subscription part", "INSERT INTO royalty_statement_subscription_parts (tenant_id, statement_id, subscription_payment_id, episode_id, price) VALUES ($1, $2, $3, $4, 980)", first.ID, statementID, subscriptionPaymentID, episode.ID)
+	seed("royalty statement creator subtotal", `INSERT INTO royalty_statement_creator_subtotals (tenant_id, statement_id, "position", creator_name, payout_amount) VALUES ($1, $2, 1, 'Creator', 50)`, first.ID, statementID)
+	// What the daily batch derives from reading, and the settings and links a
+	// series page and a volume page read.
+	seed("page reach", "INSERT INTO episode_page_reach_stats (tenant_id, stat_date, episode_id, page_index, reader_count) VALUES ($1, CURRENT_DATE, $2, 0, 1)", first.ID, episode.ID)
+	seed("reader daily activity", "INSERT INTO reader_daily_activity (tenant_id, stat_date, user_id, series_id) VALUES ($1, CURRENT_DATE, $2, $3)", first.ID, member.ID, series.ID)
+	seed("free-after settings", "INSERT INTO series_free_after_settings (tenant_id, series_id, enabled) VALUES ($1, $2, true)", first.ID, series.ID)
+	seed("bookstore link", `INSERT INTO volume_bookstore_links (tenant_id, volume_id, "position", label, url) VALUES ($1, $2, 0, 'Bookstore', 'https://books.example.com/volume-a')`, first.ID, volume.ID)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
 	db := env.PG.OpenPublicDB(t)
-	for _, table := range publicDataTables {
+	for _, relation := range tenantRelations(t, ctx, env.PG.DB) {
+		if !relation.publicReadable {
+			continue
+		}
+		count := "SELECT count(*) FROM " + pgx.Identifier{relation.name}.Sanitize()
+
 		// The seed has to have landed, otherwise the assertion below is vacuous.
-		if seeded := env.countRows(t, table.count); seeded == 0 {
-			t.Fatalf("seeded %s rows = 0, want the fail-closed check to run against real rows", table.name)
+		if seeded := env.countRows(t, count); seeded == 0 {
+			t.Errorf("seeded %s rows = 0, want the fail-closed check to run against real rows", relation.name)
+			continue
 		}
 
 		var visible int
-		if err := db.QueryRowContext(ctx, table.count).Scan(&visible); err != nil {
-			t.Fatalf("count %s: %v", table.name, err)
+		if err := db.QueryRowContext(ctx, count).Scan(&visible); err != nil {
+			t.Fatalf("count %s: %v", relation.name, err)
 		}
 		if visible != 0 {
-			t.Fatalf("%s rows visible without a tenant setting = %d, want 0", table.name, visible)
+			t.Errorf("%s rows visible without a tenant setting = %d, want 0", relation.name, visible)
 		}
 	}
-
 	// reader_may_open_episode is a function rather than a relation, so it is
 	// asked about one episode of each half of the rule: a guest on the free one
 	// and the buyer on the purchased one.
