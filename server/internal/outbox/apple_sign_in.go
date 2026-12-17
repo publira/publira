@@ -195,6 +195,8 @@ func NewAppleSignInCodeExchangeHandler(cfg AppleSignInHandlerConfig) Handler {
 			if err := revokeUnkept(); err != nil {
 				return Permanent(errors.Join(errors.New("the link keeps no new refresh token"), err))
 			}
+			logDroppedEvent(ctx, cfg.Logger, event, identityID.String(), "link_not_found_or_keeps_a_token")
+			return nil
 		}
 		cfg.log(ctx, "exchanged an apple authorization code", event, tenantID)
 		return nil

@@ -111,7 +111,8 @@ func (f *appleSignInFixture) event(t *testing.T, eventType string, payload any) 
 }
 
 // A link that went while its code was exchanged leaves nothing to keep the
-// token on, so the token the exchange granted is revoked there and then.
+// token on, so the token the exchange granted is revoked there and then, and
+// the log says the event was dropped rather than that the exchange succeeded.
 func TestAppleCodeExchangeRevokesWhatItGotForALinkThatIsGone(t *testing.T) {
 	t.Parallel()
 	f := newAppleSignInFixture(t)
@@ -119,16 +120,21 @@ func TestAppleCodeExchangeRevokesWhatItGotForALinkThatIsGone(t *testing.T) {
 	if err != nil {
 		t.Fatalf("seal the code: %v", err)
 	}
+	identityID := uuid.NewString()
 	event := f.event(t, outbox.EventTypeAppleSignInCodeExchange, outbox.AppleSignInCodeExchangePayload{
 		TenantID:      f.tenantID.String(),
-		IdentityID:    uuid.NewString(),
+		IdentityID:    identityID,
 		ClientID:      appleClientID,
 		CodeEncrypted: sealed,
 	})
+	logger, logs := newDropLogger(t)
+	cfg := f.handlerConfig(t)
+	cfg.Logger = logger
 
-	if err := outbox.NewAppleSignInCodeExchangeHandler(f.handlerConfig(t))(context.Background(), event); err != nil {
+	if err := outbox.NewAppleSignInCodeExchangeHandler(cfg)(context.Background(), event); err != nil {
 		t.Fatalf("handle: %v", err)
 	}
+	assertDropLog(t, logs, event, identityID, "link_not_found_or_keeps_a_token")
 	if got := f.tokens.Exchanges(); len(got) != 1 || got[0].Code != "apple-code" {
 		t.Fatalf("exchanges = %+v", got)
 	}
