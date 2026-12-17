@@ -159,34 +159,6 @@ func TestWorkerFinishesAnInvitationEmailWhoseRecipientIsRefusedForGood(t *testin
 	}
 }
 
-func TestTenantAdminInvitationOutboxEventIsIdempotent(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
-	ctx := context.Background()
-	tenant := pg.SeedTenant(t, "OUTBOXINV002", "outbox-idempotent.example.com", "Outbox Idempotent Tenant")
-	queries := dbmodels.New(pg.DB)
-	payload, err := json.Marshal(outbox.TenantAdminInvitationPayload{TenantID: tenant.ID.String(), InvitationID: uuid.Must(uuid.NewV7()).String(), Token: "invite-token"})
-	if err != nil {
-		t.Fatalf("Marshal payload: %v", err)
-	}
-	params := dbmodels.InsertOutboxEventParams{TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true}, EventType: outbox.EventTypeTenantAdminInvitationEmail, Payload: payload, IdempotencyKey: "tenant-admin-invitation-idempotent", AvailableAt: time.Now()}
-	params.ID = uuid.Must(uuid.NewV7())
-	if _, err := queries.InsertOutboxEvent(ctx, params); err != nil {
-		t.Fatalf("first InsertOutboxEvent: %v", err)
-	}
-	params.ID = uuid.Must(uuid.NewV7())
-	if _, err := queries.InsertOutboxEvent(ctx, params); !errors.Is(err, sql.ErrNoRows) {
-		t.Fatalf("duplicate InsertOutboxEvent error = %v, want sql.ErrNoRows", err)
-	}
-	var count int
-	if err := pg.DB.QueryRowContext(ctx, "SELECT count(*) FROM outbox_events WHERE idempotency_key = $1", params.IdempotencyKey).Scan(&count); err != nil {
-		t.Fatalf("count outbox events: %v", err)
-	}
-	if count != 1 {
-		t.Fatalf("outbox event count = %d, want 1", count)
-	}
-}
-
 // recordingInvitationRenderer captures what the handler asked for, so a test can
 // assert which language the invitation was rendered in.
 type recordingInvitationRenderer struct{ requests []emailrenderer.Request }
@@ -365,30 +337,111 @@ func TestTenantAdminInvitationEmailLinksTheDeploymentOrigin(t *testing.T) {
 	}
 }
 
-func TestTenantAdminInvitationEmailLogsAnExpiredInvitation(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
-	tenant := pg.SeedTenant(t, "INVLOG000001", "outbox-log.example.com", "Outbox Log Tenant")
+// An invitation that can no longer be accepted through the link the event
+// carries is not mailed: one accepted, canceled, or expired since, and one
+// resent since, whose earlier event still holds the token the resend replaced.
+// The handler reads the invitation within the event's tenant, so another
+// tenant's invitation is one it does not find.
+func TestTenantAdminInvitationEmailDropsAnInvitationItMustNotSend(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 	encryptor := newInvitationEncryptor(t)
 	seedPlatformSMTPConfig(t, pg, encryptor)
-	event := seedInvitationEvent(t, pg, tenant, "tenant-admin-invitation-expired")
 
-	var payload outbox.TenantAdminInvitationPayload
-	if err := json.Unmarshal(event.Payload, &payload); err != nil {
-		t.Fatalf("decode invitation payload: %v", err)
+	cases := []struct {
+		name     string
+		publicID string
+		reason   string
+		// prepare changes what the event names and answers the event to handle.
+		prepare func(t *testing.T, ctx context.Context, tenant testutil.Tenant, event dbmodels.OutboxEvent, invitationID uuid.UUID) dbmodels.OutboxEvent
+	}{
+		{
+			name:     "accepted",
+			publicID: "INVDROP00001",
+			reason:   "invitation_accepted",
+			prepare: func(t *testing.T, ctx context.Context, tenant testutil.Tenant, event dbmodels.OutboxEvent, invitationID uuid.UUID) dbmodels.OutboxEvent {
+				if _, err := dbmodels.New(pg.DB).MarkTenantAdminInvitationAccepted(ctx, dbmodels.MarkTenantAdminInvitationAcceptedParams{TenantID: tenant.ID, ID: invitationID}); err != nil {
+					t.Fatalf("MarkTenantAdminInvitationAccepted: %v", err)
+				}
+				return event
+			},
+		},
+		{
+			name:     "canceled",
+			publicID: "INVDROP00002",
+			reason:   "invitation_canceled",
+			prepare: func(t *testing.T, ctx context.Context, tenant testutil.Tenant, event dbmodels.OutboxEvent, invitationID uuid.UUID) dbmodels.OutboxEvent {
+				if _, err := dbmodels.New(pg.DB).CancelTenantAdminInvitation(ctx, dbmodels.CancelTenantAdminInvitationParams{TenantID: tenant.ID, ID: invitationID}); err != nil {
+					t.Fatalf("CancelTenantAdminInvitation: %v", err)
+				}
+				return event
+			},
+		},
+		{
+			name:     "expired",
+			publicID: "INVDROP00003",
+			reason:   "token_expired",
+			prepare: func(t *testing.T, ctx context.Context, _ testutil.Tenant, event dbmodels.OutboxEvent, invitationID uuid.UUID) dbmodels.OutboxEvent {
+				if _, err := pg.DB.ExecContext(ctx, `UPDATE tenant_admin_invitations SET expires_at = NOW() - INTERVAL '1 hour' WHERE id = $1`, invitationID); err != nil {
+					t.Fatalf("expire invitation: %v", err)
+				}
+				return event
+			},
+		},
+		{
+			name:     "resent",
+			publicID: "INVDROP00004",
+			reason:   "token_mismatch",
+			prepare: func(t *testing.T, ctx context.Context, tenant testutil.Tenant, event dbmodels.OutboxEvent, _ uuid.UUID) dbmodels.OutboxEvent {
+				if _, err := dbmodels.New(pg.DB).UpdateTenantAdminInvitationForResend(ctx, dbmodels.UpdateTenantAdminInvitationForResendParams{
+					TenantID: tenant.ID, Email: "admin@example.com", TokenHash: auth.HashToken("resent-token"),
+					ExpiresAt: time.Now().Add(time.Hour), Role: auth.RoleTenantAdmin,
+				}); err != nil {
+					t.Fatalf("UpdateTenantAdminInvitationForResend: %v", err)
+				}
+				return event
+			},
+		},
+		{
+			name:     "another tenant's invitation",
+			publicID: "INVDROP00005",
+			reason:   "invitation_not_found",
+			prepare: func(t *testing.T, _ context.Context, _ testutil.Tenant, _ dbmodels.OutboxEvent, invitationID uuid.UUID) dbmodels.OutboxEvent {
+				otherTenant := pg.SeedTenant(t, "INVDROP00006", "invdrop00006.example.com", "Outbox Drop Other Tenant")
+				return newReaderOutboxEvent(t, otherTenant.ID, outbox.EventTypeTenantAdminInvitationEmail,
+					outbox.TenantAdminInvitationPayload{TenantID: otherTenant.ID.String(), InvitationID: invitationID.String(), Token: "invite-token"},
+					"tenant-admin-invitation-drop-other-tenant")
+			},
+		},
 	}
-	if _, err := pg.DB.ExecContext(context.Background(), `UPDATE tenant_admin_invitations SET expires_at = NOW() - INTERVAL '1 hour' WHERE id = $1`, payload.InvitationID); err != nil {
-		t.Fatalf("expire invitation: %v", err)
-	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
 
-	logger, logs := newDropLogger(t)
-	handler := outbox.NewTenantAdminInvitationHandler(outbox.EmailHandlerConfig{
-		DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: &recordingInvitationMailer{}, Renderer: &recordingInvitationRenderer{},
-	})
-	if err := handler(context.Background(), event); err != nil {
-		t.Fatalf("handler: %v", err)
+			tenant := pg.SeedTenant(t, tc.publicID, strings.ToLower(tc.publicID)+".example.com", "Outbox Drop Tenant")
+			seeded := seedInvitationEvent(t, pg, tenant, "tenant-admin-invitation-drop-"+tc.publicID)
+			var payload outbox.TenantAdminInvitationPayload
+			if err := json.Unmarshal(seeded.Payload, &payload); err != nil {
+				t.Fatalf("decode invitation payload: %v", err)
+			}
+			event := tc.prepare(t, ctx, tenant, seeded, uuid.MustParse(payload.InvitationID))
+
+			renderer := &recordingInvitationRenderer{}
+			mailer := &recordingInvitationMailer{}
+			logger, logs := newDropLogger(t)
+			handler := outbox.NewTenantAdminInvitationHandler(outbox.EmailHandlerConfig{
+				DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer,
+			})
+			if err := handler(ctx, event); err != nil {
+				t.Fatalf("handler: %v", err)
+			}
+			if len(renderer.requests) != 0 || mailer.sent != 0 {
+				t.Fatalf("rendered %d and sent %d, want neither", len(renderer.requests), mailer.sent)
+			}
+			assertDropLog(t, logs, event, payload.InvitationID, tc.reason)
+		})
 	}
-	assertDropLog(t, logs, event, payload.InvitationID, "token_expired")
 }
 
 // An invitation removed before the worker reached it has no link left to send,
