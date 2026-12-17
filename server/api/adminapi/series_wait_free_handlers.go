@@ -146,12 +146,7 @@ func (s *adminServer) UpdateSeriesWaitFreeSettings(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to record the cache invalidation for series wait-free settings", err, "tenant_id", tenant.ID.String(), "series_id", series.ID.String())
 	}
-	if err := tx.Commit(); err != nil {
-		return nil, s.internalDBError(ctx, "failed to commit series wait-free settings", err, "tenant_id", tenant.ID.String(), "series_id", series.ID.String())
-	}
-	s.reval.Send(ctx, owed)
-
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
+	if err := s.writeChangeAudit(ctx, q, auditlog.TenantEntry{
 		TenantID:    tenant.ID,
 		ActorUserID: sessionCtx.User.ID,
 		ActorRole:   sessionCtx.Role,
@@ -160,7 +155,13 @@ func (s *adminServer) UpdateSeriesWaitFreeSettings(
 		TargetID:    series.PublicID,
 		Outcome:     auditlog.OutcomeSuccess,
 		ClientIP:    clientip.FromContext(ctx),
-	})
+	}); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, s.internalDBError(ctx, "failed to commit series wait-free settings", err, "tenant_id", tenant.ID.String(), "series_id", series.ID.String())
+	}
+	s.reval.Send(ctx, owed)
 
 	return &publiraadminv1.UpdateSeriesWaitFreeSettingsResponse{
 		Settings: &publiraadminv1.SeriesWaitFreeSettings{

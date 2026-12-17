@@ -52,9 +52,8 @@ func TestCreateAnnouncementPinnedStoresTheWindow(t *testing.T) {
 		))
 	expectAnnouncementTranslationInsert(mock, tenantID, announcementID, "ja", "Maintenance", "Body", now)
 	expectAnnouncementNotificationEvent(mock, tenantID, announcementID)
-	mock.ExpectCommit()
-
 	expectAdminAuditLogInsert(mock)
+	mock.ExpectCommit()
 
 	client := publiraadminv1connect.NewAdminAnnouncementServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.CreateAnnouncementRequest{
@@ -128,8 +127,8 @@ func TestUnpinAnnouncementClearsTheFlag(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UnpinAnnouncement)).
 		WithArgs(announcementID, tenantID).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(announcementID))
-	mock.ExpectCommit()
 	expectAdminAuditLogInsert(mock)
+	mock.ExpectCommit()
 
 	req := &publiraadminv1.UnpinAnnouncementRequest{
 		Tenant:         &publirattypesv1.TenantContext{TenantId: tenantID.String()},

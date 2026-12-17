@@ -411,8 +411,8 @@ func TestUpdatePageTitleOnlyPreservesDisplayInFooter(t *testing.T) {
 		WithArgs(nil, pageID, tenantID).
 		WillReturnRows(sqlmock.NewRows(pageOnlyColumns()).
 			AddRow(pageID, tenantID, "/privacy", true, now, now))
-	mock.ExpectCommit()
 	expectAdminAuditLogInsert(mock)
+	mock.ExpectCommit()
 
 	client := publiraadminv1connect.NewAdminPagesServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := &publiraadminv1.UpdatePageRequest{
@@ -467,8 +467,8 @@ func TestUpdatePageSetsDisplayInFooterWhenPresent(t *testing.T) {
 		WithArgs(sql.NullBool{Bool: false, Valid: true}, pageID, tenantID).
 		WillReturnRows(sqlmock.NewRows(pageOnlyColumns()).
 			AddRow(pageID, tenantID, "/privacy", false, now, now))
-	mock.ExpectCommit()
 	expectAdminAuditLogInsert(mock)
+	mock.ExpectCommit()
 
 	displayInFooter := false
 	client := publiraadminv1connect.NewAdminPagesServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
@@ -515,8 +515,8 @@ func TestUpdatePageFooterOnlyLeavesTitle(t *testing.T) {
 		WithArgs(sql.NullBool{Bool: true, Valid: true}, pageID, tenantID).
 		WillReturnRows(sqlmock.NewRows(pageOnlyColumns()).
 			AddRow(pageID, tenantID, "/privacy", true, now, now))
-	mock.ExpectCommit()
 	expectAdminAuditLogInsert(mock)
+	mock.ExpectCommit()
 
 	resp, err := client.UpdatePage(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdatePageRequest{
 		Tenant:          &publirattypesv1.TenantContext{TenantId: tenantID.String()},

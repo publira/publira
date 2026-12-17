@@ -508,15 +508,16 @@ func commentListRevalidateTag(tenantID uuid.UUID, episodePublicID string) string
 	return fmt.Sprintf("tenant:%s:episode:%s:comments", tenantID.String(), episodePublicID)
 }
 
-// recordCommentAction writes that row the ordinary way: best-effort, so a
-// failing audit write never fails a reversible action whose own effect is still
-// readable in the comment row afterwards.
-func (s *adminServer) recordCommentAction(
+// writeCommentAction writes that row on q, the querier of the moderation
+// action's own transaction, so the action and the row saying who took it and
+// why commit together.
+func (s *adminServer) writeCommentAction(
 	ctx context.Context,
+	q *dbmodels.Queries,
 	sessionCtx rpcmiddleware.SessionContext,
 	action, commentPublicID, reason string,
-) {
-	s.recorderFor(ctx).RecordTenant(ctx, commentAuditEntry(ctx, sessionCtx, action, commentPublicID, reason))
+) error {
+	return s.writeChangeAudit(ctx, q, commentAuditEntry(ctx, sessionCtx, action, commentPublicID, reason))
 }
 
 // ListComments returns the tenant's comments for moderation, newest first.
@@ -763,6 +764,9 @@ func (s *adminServer) ApproveComment(
 	if err := outbox.QueueCommentApprovedNotification(ctx, qtx, commentApprovedNotification(current)); err != nil {
 		return nil, s.internalDBError(ctx, "failed to queue the notification of an approved comment", err, "tenant_id", tenant.ID.String(), "comment_id", current.ID.String())
 	}
+	if err := s.writeCommentAction(ctx, qtx, sessionCtx, "comment_approved", current.PublicID, strings.TrimSpace(req.Reason)); err != nil {
+		return nil, err
+	}
 	owed, err := s.recordCommentListRevalidation(ctx, qtx, tenant.ID, current.EpisodePublicID)
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to record the cache invalidation for an approved comment", err, "tenant_id", tenant.ID.String(), "comment_id", current.ID.String())
@@ -776,7 +780,6 @@ func (s *adminServer) ApproveComment(
 	if err != nil {
 		return nil, err
 	}
-	s.recordCommentAction(ctx, sessionCtx, "comment_approved", current.PublicID, strings.TrimSpace(req.Reason))
 
 	return &publiraadminv1.ApproveCommentResponse{Comment: adminComment(commentProjectionOf(updated), periods, icons)}, nil
 }
@@ -830,6 +833,9 @@ func (s *adminServer) HideComment(
 	}); err != nil {
 		return nil, s.commentTransitionError(ctx, "hide", "removed", tenant.ID, current.ID, err)
 	}
+	if err := s.writeCommentAction(ctx, qtx, sessionCtx, "comment_hidden", current.PublicID, strings.TrimSpace(req.Reason)); err != nil {
+		return nil, err
+	}
 	owed, err := s.recordCommentListRevalidation(ctx, qtx, tenant.ID, current.EpisodePublicID)
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to record the cache invalidation for a hidden comment", err, "tenant_id", tenant.ID.String(), "comment_id", current.ID.String())
@@ -843,7 +849,6 @@ func (s *adminServer) HideComment(
 	if err != nil {
 		return nil, err
 	}
-	s.recordCommentAction(ctx, sessionCtx, "comment_hidden", current.PublicID, strings.TrimSpace(req.Reason))
 
 	return &publiraadminv1.HideCommentResponse{Comment: adminComment(commentProjectionOf(updated), periods, icons)}, nil
 }
@@ -924,6 +929,9 @@ func (s *adminServer) RestoreComment(
 	}); err != nil {
 		return nil, s.internalDBError(ctx, "failed to refresh the report count of a restored comment", err, "tenant_id", tenant.ID.String(), "comment_id", current.ID.String())
 	}
+	if err := s.writeCommentAction(ctx, qtx, sessionCtx, "comment_restored", current.PublicID, strings.TrimSpace(req.Reason)); err != nil {
+		return nil, err
+	}
 	owed, err := s.recordCommentListRevalidation(ctx, qtx, tenant.ID, current.EpisodePublicID)
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to record the cache invalidation for a restored comment", err, "tenant_id", tenant.ID.String(), "comment_id", current.ID.String())
@@ -937,7 +945,6 @@ func (s *adminServer) RestoreComment(
 	if err != nil {
 		return nil, err
 	}
-	s.recordCommentAction(ctx, sessionCtx, "comment_restored", current.PublicID, strings.TrimSpace(req.Reason))
 
 	return &publiraadminv1.RestoreCommentResponse{Comment: adminComment(commentProjectionOf(updated), periods, icons)}, nil
 }
@@ -971,10 +978,9 @@ func (s *adminServer) PurgeComment(
 		return nil, err
 	}
 
-	// The delete and its audit row are one transaction, unlike every other
-	// action here. Those leave the comment behind, so a dropped audit write
-	// loses only the note; this one leaves nothing, and a purge whose entry
-	// failed to land would be a deletion nobody can account for.
+	// The delete and its audit row are one transaction, as every action here
+	// is: this one leaves nothing behind, so a purge whose entry failed to land
+	// would be a deletion nobody can account for.
 	tx, err := s.beginTenantTx(ctx)
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to begin comment purge transaction", err, "tenant_id", tenant.ID.String(), "comment_id", current.ID.String())
@@ -990,9 +996,8 @@ func (s *adminServer) PurgeComment(
 	}); err != nil {
 		return nil, s.internalDBError(ctx, "failed to purge comment", err, "tenant_id", tenant.ID.String(), "comment_id", current.ID.String())
 	}
-	entry := commentAuditEntry(ctx, sessionCtx, "comment_purged", current.PublicID, reason)
-	if err := auditlog.WriteTenant(ctx, qtx, s.logger, entry); err != nil {
-		return nil, s.internalDBError(ctx, "failed to record the comment purge", err, "tenant_id", tenant.ID.String(), "comment_id", current.ID.String())
+	if err := s.writeCommentAction(ctx, qtx, sessionCtx, "comment_purged", current.PublicID, reason); err != nil {
+		return nil, err
 	}
 	owed, err := s.recordCommentListRevalidation(ctx, qtx, tenant.ID, current.EpisodePublicID)
 	if err != nil {
@@ -1172,6 +1177,13 @@ func (s *adminServer) ResolveCommentReport(
 	}); err != nil {
 		return nil, s.internalDBError(ctx, "failed to refresh comment open report count", err, "tenant_id", tenant.ID.String(), "report_id", reportID.String())
 	}
+	// The audit row names the comment rather than the report: what a tenant has
+	// to be able to account for afterwards is what was decided about a piece of
+	// content, and every other entry about that comment is filed under the same
+	// target. The action says which way this decision went.
+	if err := s.writeCommentAction(ctx, qtx, sessionCtx, commentReportAuditAction(resolution), current.PublicID, strings.TrimSpace(req.Reason)); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit the comment report decision", err, "tenant_id", tenant.ID.String(), "report_id", reportID.String())
 	}
@@ -1180,11 +1192,6 @@ func (s *adminServer) ResolveCommentReport(
 	if err != nil {
 		return nil, err
 	}
-	// The audit row names the comment rather than the report: what a tenant has
-	// to be able to account for afterwards is what was decided about a piece of
-	// content, and every other entry about that comment is filed under the same
-	// target. The action says which way this decision went.
-	s.recordCommentAction(ctx, sessionCtx, commentReportAuditAction(resolution), updated.PublicID, strings.TrimSpace(req.Reason))
 
 	return &publiraadminv1.ResolveCommentReportResponse{Report: adminCommentReport(updated, periods, icons)}, nil
 }

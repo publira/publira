@@ -11,7 +11,6 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/campaignprices"
-	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/dberr"
 	"github.com/publira/publira/server/internal/pagination"
@@ -165,6 +164,9 @@ func (s *adminServer) CreateEpisodeCampaignPrice(
 		}
 		return nil, s.internalDBError(ctx, "failed to create episode campaign price", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
 	}
+	if err := s.writeScheduleAudit(ctx, q, tenant.ID, "episode_campaign_price_created", "episode_campaign_price", created.PublicID); err != nil {
+		return nil, err
+	}
 	var owed revalidate.Owed
 	if period.openAt(time.Now()) {
 		if owed, err = s.recordOpenCampaignPrices(ctx, q, tenant.ID, []uuid.UUID{created.ID}); err != nil {
@@ -183,15 +185,6 @@ func (s *adminServer) CreateEpisodeCampaignPrice(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to load created episode campaign price", err, "tenant_id", tenant.ID.String(), "campaign_price_id", created.ID.String())
 	}
-
-	s.recordScheduleAudit(
-		ctx,
-		tenant.ID,
-		"episode_campaign_price_created",
-		"episode_campaign_price",
-		created.PublicID,
-		clientip.FromContext(ctx),
-	)
 
 	return &publiraadminv1.CreateEpisodeCampaignPriceResponse{
 		CampaignPrice: campaignPriceFromRow(campaignPriceRow(row)),
@@ -306,6 +299,9 @@ func (s *adminServer) CreateSeriesCampaignPrices(
 		}))
 	}
 
+	if err := s.writeScheduleAudit(ctx, q, tenant.ID, "series_campaign_prices_created", "series", series.PublicID); err != nil {
+		return nil, err
+	}
 	var owed revalidate.Owed
 	if period.openAt(time.Now()) {
 		if owed, err = s.recordOpenCampaignPrices(ctx, q, tenant.ID, campaignIDs); err != nil {
@@ -316,15 +312,6 @@ func (s *adminServer) CreateSeriesCampaignPrices(
 		return nil, s.internalDBError(ctx, "failed to commit create series campaign prices", err, "tenant_id", tenant.ID.String(), "series_id", series.ID.String())
 	}
 	s.reval.Send(ctx, owed)
-
-	s.recordScheduleAudit(
-		ctx,
-		tenant.ID,
-		"series_campaign_prices_created",
-		"series",
-		series.PublicID,
-		clientip.FromContext(ctx),
-	)
 
 	return &publiraadminv1.CreateSeriesCampaignPricesResponse{CampaignPrices: campaigns}, nil
 }
@@ -527,7 +514,6 @@ func (s *adminServer) DeleteEpisodeCampaignPrice(
 		return nil, err
 	}
 
-	var deleted dbmodels.DeleteEpisodeCampaignPriceByIDForTenantRow
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		row, err := s.queriesFor(txCtx).DeleteEpisodeCampaignPriceByIDForTenant(txCtx, dbmodels.DeleteEpisodeCampaignPriceByIDForTenantParams{
 			TenantID: tenant.ID,
@@ -539,7 +525,9 @@ func (s *adminServer) DeleteEpisodeCampaignPrice(
 			}
 			return nil, s.internalDBError(ctx, "failed to delete episode campaign price", err, "tenant_id", tenant.ID.String(), "campaign_price_id", campaignID.String())
 		}
-		deleted = row
+		if err := s.writeScheduleAudit(txCtx, s.queriesFor(txCtx), tenant.ID, "episode_campaign_price_deleted", "episode_campaign_price", row.PublicID); err != nil {
+			return nil, err
+		}
 		// Only a campaign that has started and that apply-campaign-prices has
 		// not ended yet can be quoted by a cached page, for the reason
 		// DeleteEpisodeFreeWindow gives for a window.
@@ -550,15 +538,6 @@ func (s *adminServer) DeleteEpisodeCampaignPrice(
 	}); err != nil {
 		return nil, err
 	}
-
-	s.recordScheduleAudit(
-		ctx,
-		tenant.ID,
-		"episode_campaign_price_deleted",
-		"episode_campaign_price",
-		deleted.PublicID,
-		clientip.FromContext(ctx),
-	)
 
 	return &publiraadminv1.DeleteEpisodeCampaignPriceResponse{}, nil
 }

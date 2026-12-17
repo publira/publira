@@ -168,13 +168,8 @@ func (s *adminServer) ReplaceEpisodeCredits(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to record the cache invalidation for the replaced episode credits", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
 	}
-	if err := tx.Commit(); err != nil {
-		return nil, s.internalDBError(ctx, "failed to commit replace episode credits", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
-	}
-	s.reval.Send(ctx, owed)
-
 	if sessionCtx, ok := rpcmiddleware.SessionContextFromContext(ctx); ok {
-		s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
+		if err := s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
 			TenantID:    tenant.ID,
 			ActorUserID: sessionCtx.User.ID,
 			ActorRole:   sessionCtx.Role,
@@ -182,9 +177,15 @@ func (s *adminServer) ReplaceEpisodeCredits(
 			TargetType:  "episode",
 			TargetID:    episode.PublicID,
 			Outcome:     auditlog.OutcomeSuccess,
-			ClientIP:    clientip.FromContext(ctx),
-		})
+			ClientIP:    clientip.FromContext(txCtx),
+		}); err != nil {
+			return nil, err
+		}
 	}
+	if err := tx.Commit(); err != nil {
+		return nil, s.internalDBError(ctx, "failed to commit replace episode credits", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
+	}
+	s.reval.Send(ctx, owed)
 
 	return &publiraadminv1.ReplaceEpisodeCreditsResponse{
 		Creators: protomapper.EpisodeCreditsByEpisodeID(protomapper.HostRelative, written)[episode.ID],

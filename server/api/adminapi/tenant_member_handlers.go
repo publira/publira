@@ -96,8 +96,10 @@ func (s *adminServer) tenantMembersError(ctx context.Context, msg string, err er
 	}
 }
 
-func (s *adminServer) recordTenantMemberChange(ctx context.Context, tenant dbmodels.Tenant, session rpcmiddleware.SessionContext, action, targetType, targetID, reason string) {
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
+// writeTenantMemberChange writes the entry of a change to the staff or their
+// invitations on queries, the querier of the transaction that makes it.
+func (s *adminServer) writeTenantMemberChange(ctx context.Context, queries auditlog.Querier, tenant dbmodels.Tenant, session rpcmiddleware.SessionContext, action, targetType, targetID, reason string) error {
+	return s.writeChangeAudit(ctx, queries, auditlog.TenantEntry{
 		TenantID:    tenant.ID,
 		ActorUserID: session.User.ID,
 		ActorRole:   session.Role,
@@ -208,11 +210,12 @@ func (s *adminServer) UpdateTenantMemberRole(
 	if err != nil {
 		return nil, s.tenantMembersError(ctx, "failed to update tenant member role", err, "tenant_id", tenant.ID.String())
 	}
+	if err := s.writeTenantMemberChange(ctx, dbmodels.New(tx), tenant, session, "tenant_member_role_updated", "user", member.PublicID, roleGrantedReason(member.Role)); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit update tenant member role", err, "tenant_id", tenant.ID.String(), "user_id", member.UserID.String())
 	}
-
-	s.recordTenantMemberChange(ctx, tenant, session, "tenant_member_role_updated", "user", member.PublicID, roleGrantedReason(member.Role))
 
 	return &publiraadminv1.UpdateTenantMemberRoleResponse{Member: tenantMemberToProto(member)}, nil
 }
@@ -250,11 +253,12 @@ func (s *adminServer) AddTenantMember(
 	if err != nil {
 		return nil, s.tenantMembersError(ctx, "failed to add tenant member", err, "tenant_id", tenant.ID.String())
 	}
+	if err := s.writeTenantMemberChange(ctx, dbmodels.New(tx), tenant, session, "tenant_member_added", "user", member.PublicID, roleGrantedReason(member.Role)); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit add tenant member", err, "tenant_id", tenant.ID.String(), "user_id", member.UserID.String())
 	}
-
-	s.recordTenantMemberChange(ctx, tenant, session, "tenant_member_added", "user", member.PublicID, roleGrantedReason(member.Role))
 
 	return &publiraadminv1.AddTenantMemberResponse{Member: tenantMemberToProto(member)}, nil
 }
@@ -291,11 +295,12 @@ func (s *adminServer) RemoveTenantMember(
 	if err != nil {
 		return nil, s.tenantMembersError(ctx, "failed to remove tenant member", err, "tenant_id", tenant.ID.String())
 	}
+	if err := s.writeTenantMemberChange(ctx, dbmodels.New(tx), tenant, session, "tenant_member_removed", "user", member.PublicID, ""); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit remove tenant member", err, "tenant_id", tenant.ID.String(), "user_id", member.UserID.String())
 	}
-
-	s.recordTenantMemberChange(ctx, tenant, session, "tenant_member_removed", "user", member.PublicID, "")
 
 	return &publiraadminv1.RemoveTenantMemberResponse{UserPublicId: member.PublicID, UserId: member.UserID.String()}, nil
 }
@@ -391,11 +396,12 @@ func (s *adminServer) CreateTenantAdminInvitation(
 	if err != nil {
 		return nil, s.tenantMembersError(ctx, "failed to invite tenant admin", err, "tenant_id", tenant.ID.String())
 	}
+	if err := s.writeTenantMemberChange(ctx, dbmodels.New(tx), tenant, session, "tenant_admin_invited", "tenant_admin_invitation", invited.Email, roleGrantedReason(invited.Role)); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit tenant admin invitation transaction", err, "tenant_id", tenant.ID.String())
 	}
-
-	s.recordTenantMemberChange(ctx, tenant, session, "tenant_admin_invited", "tenant_admin_invitation", invited.Email, roleGrantedReason(invited.Role))
 
 	if invited.RoleGrantedImmediately {
 		return &publiraadminv1.CreateTenantAdminInvitationResponse{RoleGrantedImmediately: true}, nil
@@ -436,11 +442,12 @@ func (s *adminServer) ResendTenantAdminInvitation(
 	if err != nil {
 		return nil, s.tenantMembersError(ctx, "failed to resend tenant admin invitation", err, "tenant_id", tenant.ID.String(), "invitation_id", invitationID.String())
 	}
+	if err := s.writeTenantMemberChange(ctx, dbmodels.New(tx), tenant, session, "tenant_admin_invite_resent", "tenant_admin_invitation", updated.Email, roleGrantedReason(updated.Role)); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit resend tenant admin invitation transaction", err, "tenant_id", tenant.ID.String(), "invitation_id", invitationID.String())
 	}
-
-	s.recordTenantMemberChange(ctx, tenant, session, "tenant_admin_invite_resent", "tenant_admin_invitation", updated.Email, roleGrantedReason(updated.Role))
 
 	return &publiraadminv1.ResendTenantAdminInvitationResponse{
 		Invitation: tenantAdminInvitationToProto(updated, time.Now()),
@@ -464,12 +471,23 @@ func (s *adminServer) CancelTenantAdminInvitation(
 		return nil, err
 	}
 
-	updated, err := tenantmembers.Cancel(ctx, s.queriesFor(ctx), tenantmembers.InvitationParams{TenantID: tenant.ID, InvitationID: invitationID})
+	tx, err := s.beginTenantTx(ctx)
+	if err != nil {
+		return nil, s.internalDBError(ctx, "failed to begin cancel tenant admin invitation transaction", err, "tenant_id", tenant.ID.String(), "invitation_id", invitationID.String())
+	}
+	defer tx.Rollback() //nolint:errcheck
+	txq := dbmodels.New(tx)
+
+	updated, err := tenantmembers.Cancel(ctx, txq, tenantmembers.InvitationParams{TenantID: tenant.ID, InvitationID: invitationID})
 	if err != nil {
 		return nil, s.tenantMembersError(ctx, "failed to cancel tenant admin invitation", err, "tenant_id", tenant.ID.String(), "invitation_id", invitationID.String())
 	}
-
-	s.recordTenantMemberChange(ctx, tenant, session, "tenant_admin_invite_canceled", "tenant_admin_invitation", updated.Email, "")
+	if err := s.writeTenantMemberChange(ctx, txq, tenant, session, "tenant_admin_invite_canceled", "tenant_admin_invitation", updated.Email, ""); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, s.internalDBError(ctx, "failed to commit cancel tenant admin invitation transaction", err, "tenant_id", tenant.ID.String(), "invitation_id", invitationID.String())
+	}
 
 	return &publiraadminv1.CancelTenantAdminInvitationResponse{
 		Invitation: tenantAdminInvitationToProto(updated, time.Now()),

@@ -53,13 +53,11 @@ func (s *adminServer) UploadEpisodeEyeCatchImage(
 		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "image_data")
 	}
 
-	var publicID string
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		current, err := s.lockEpisodeEyeCatch(txCtx, tenant.ID, episodeID)
 		if err != nil {
 			return nil, err
 		}
-		publicID = current.PublicID
 		imageID, err := s.storeOwnerImage(txCtx, episodeEyeCatchImages, ownerImageRef(tenant, current.ID, current.PublicID), variants)
 		if err != nil {
 			return nil, err
@@ -74,11 +72,13 @@ func (s *adminServer) UploadEpisodeEyeCatchImage(
 		if err := s.reopenEpisodeReview(txCtx, tenant.ID, episodeID); err != nil {
 			return nil, err
 		}
+		if err := s.writeEpisodeUpdated(txCtx, tenant.ID, current.PublicID); err != nil {
+			return nil, err
+		}
 		return episodeRevalidateTags(tenant.ID.String()), nil
 	}); err != nil {
 		return nil, err
 	}
-	s.recordEpisodeUpdated(ctx, tenant.ID, publicID)
 
 	episode, err := s.episodeAfterEyeCatchWrite(ctx, tenant.ID, episodeID)
 	if err != nil {
@@ -181,14 +181,11 @@ func (s *adminServer) DeleteEpisodeEyeCatchImage(
 		return nil, err
 	}
 
-	var publicID string
-	var removed bool
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		current, err := s.lockEpisodeEyeCatch(txCtx, tenant.ID, episodeID)
 		if err != nil {
 			return nil, err
 		}
-		publicID = current.PublicID
 		if !current.EyeCatchImageID.Valid {
 			return nil, nil
 		}
@@ -200,16 +197,15 @@ func (s *adminServer) DeleteEpisodeEyeCatchImage(
 		}); err != nil {
 			return nil, s.internalDBError(ctx, "failed to clear the episode eye catch image", err, "tenant_id", tenant.ID.String(), "episode_id", current.ID.String())
 		}
-		removed = true
 		if err := s.reopenEpisodeReview(txCtx, tenant.ID, episodeID); err != nil {
+			return nil, err
+		}
+		if err := s.writeEpisodeUpdated(txCtx, tenant.ID, current.PublicID); err != nil {
 			return nil, err
 		}
 		return episodeRevalidateTags(tenant.ID.String()), nil
 	}); err != nil {
 		return nil, err
-	}
-	if removed {
-		s.recordEpisodeUpdated(ctx, tenant.ID, publicID)
 	}
 
 	episode, err := s.episodeAfterEyeCatchWrite(ctx, tenant.ID, episodeID)

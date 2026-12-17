@@ -76,9 +76,9 @@ func TestBulkEditEpisodeCreditsWritesTheWholeRangeInOneStatement(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEpisodesCreditedOnTheEpisodeItself)).
 		WillReturnRows(sqlmock.NewRows([]string{"episode_id"}))
 	expectNoEpisodeReviewReopened(mock, tenantID)
-	mock.ExpectCommit()
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.InsertAuditLog)).
 		WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectCommit()
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.BulkEditEpisodeCreditsRequest{

@@ -128,6 +128,7 @@ func TestUploadEpisodeImagesRevalidatesTheSeriesDetail(t *testing.T) {
 		WithArgs(tenantID, episodeID).
 		WillReturnRows(sqlmock.NewRows([]string{"max_display_order"}).AddRow(int32(0)))
 	expectNoEpisodeReviewReopenedBeforeTheFirstPage(mock, tenantID)
+	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CreateEpisodeImage)).
 		WithArgs(sqlmock.AnyArg(), tenantID, episodeID, int32(1)).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "tenant_id", "episode_id", "display_order", "created_at"}).
@@ -137,6 +138,7 @@ func TestUploadEpisodeImagesRevalidatesTheSeriesDetail(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"id", "episode_image_id", "label", "storage_provider", "object_key", "content_type", "file_size_bytes", "width", "height", "created_at", "tenant_id"}).
 			AddRow(uuid.Must(uuid.NewV7()), imageID, "w1", "s3", "obj-1", "image/png", storedPageSize(t, oneByOnePNG), int32(1), int32(1), now, tenantID))
 	expectAdminAuditLogInsert(mock)
+	mock.ExpectCommit()
 	expectRevalidationRecord(mock, tenantID)
 
 	req := &publiraadminv1.UploadEpisodeImagesRequest{
@@ -171,6 +173,7 @@ func TestUploadEpisodeImagesRevalidatesThePagesStoredBeforeAFailure(t *testing.T
 		WithArgs(tenantID, episodeID).
 		WillReturnRows(sqlmock.NewRows([]string{"max_display_order"}).AddRow(int32(0)))
 	expectNoEpisodeReviewReopenedBeforeTheFirstPage(mock, tenantID)
+	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CreateEpisodeImage)).
 		WithArgs(sqlmock.AnyArg(), tenantID, episodeID, int32(1)).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "tenant_id", "episode_id", "display_order", "created_at"}).
@@ -180,6 +183,7 @@ func TestUploadEpisodeImagesRevalidatesThePagesStoredBeforeAFailure(t *testing.T
 		WillReturnRows(sqlmock.NewRows([]string{"id", "episode_image_id", "label", "storage_provider", "object_key", "content_type", "file_size_bytes", "width", "height", "created_at", "tenant_id"}).
 			AddRow(uuid.Must(uuid.NewV7()), imageID, "w1", "s3", "obj-1", "image/png", storedPageSize(t, oneByOnePNG), int32(1), int32(1), now, tenantID))
 	expectAdminAuditLogInsert(mock)
+	mock.ExpectCommit()
 	expectRevalidationRecord(mock, tenantID)
 
 	req := &publiraadminv1.UploadEpisodeImagesRequest{
@@ -225,6 +229,7 @@ func TestReorderEpisodeImagesRevalidatesTheSeriesDetail(t *testing.T) {
 		WithArgs(int32(2), tenantID, image1ID, episodeID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	expectNoEpisodeReviewReopened(mock, tenantID)
+	expectAdminAuditLogInsert(mock)
 	expectRevalidationRecord(mock, tenantID)
 	mock.ExpectCommit()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEpisodeImagesByEpisodeID)).
@@ -263,11 +268,11 @@ func TestUpdateEpisodePublishScheduleRevalidatesTheSeriesDetailAndLists(t *testi
 		WithArgs(tenantID, testEpisodeID).
 		WillReturnRows(sqlmock.NewRows(getEpisodeByIDColumns).
 			AddRow(testEpisodeID, "EPISODE001", "Episode", int32(1), int32(100), int32(24), nil, nil, int32(0), "scheduled", scheduledAt, nil, nil, nil, nil, nil, nil, nil, "all", testSeriesID))
+	expectAdminAuditLogInsert(mock)
 	expectCatalogIndexSync(mock, tenantID, "series", testSeriesID)
 	expectNoEpisodeUnpublishedWebhooks(mock, tenantID)
 	expectRevalidationRecord(mock, tenantID)
 	mock.ExpectCommit()
-	expectAdminAuditLogInsert(mock)
 
 	req := &publiraadminv1.UpdateEpisodePublishScheduleRequest{
 		Tenant:      &publirattypesv1.TenantContext{TenantId: tenantID.String()},
@@ -299,10 +304,10 @@ func TestUpdateEpisodeAvailabilityRevalidatesTheSeriesDetailAndLists(t *testing.
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	expectCatalogIndexSync(mock, tenantID, "series", testSeriesID)
 	expectNoEpisodeReviewReopened(mock, tenantID)
+	expectAdminAuditLogInsert(mock)
 	expectRevalidationRecord(mock, tenantID)
 	mock.ExpectCommit()
 	expectPublishedEpisodeLookup(mock, tenantID, "app")
-	expectAdminAuditLogInsert(mock)
 
 	req := &publiraadminv1.UpdateEpisodeAvailabilityRequest{
 		Tenant:       &publirattypesv1.TenantContext{TenantId: tenantID.String()},
@@ -331,10 +336,10 @@ func TestUpdateEpisodeTitleRevalidatesTheSeriesDetail(t *testing.T) {
 	expectEpisodeLock(mock, tenantID)
 	expectEpisodeTranslationUpsert(mock, tenantID, "ja", "Episode")
 	expectNoEpisodeReviewReopened(mock, tenantID)
+	expectAdminAuditLogInsert(mock)
 	expectRevalidationRecord(mock, tenantID)
 	mock.ExpectCommit()
 	expectPublishedEpisodeLookup(mock, tenantID, nil)
-	expectAdminAuditLogInsert(mock)
 	expectEpisodeTranslationsList(mock, tenantID, testEpisodeID, "ja", "Episode")
 
 	req := &publiraadminv1.UpdateEpisodeTitleRequest{
@@ -394,9 +399,9 @@ func TestUpdateEpisodePricingRevalidatesTheSeriesDetailAndLists(t *testing.T) {
 	expectPublishedEpisodeLookup(mock, tenantID, nil)
 	expectCatalogIndexSync(mock, tenantID, "series", testSeriesID)
 	expectNoEpisodeReviewReopened(mock, tenantID)
+	expectAdminAuditLogInsert(mock)
 	expectRevalidationRecord(mock, tenantID)
 	mock.ExpectCommit()
-	expectAdminAuditLogInsert(mock)
 
 	req := &publiraadminv1.UpdateEpisodePricingRequest{
 		Tenant:             &publirattypesv1.TenantContext{TenantId: tenantID.String()},
@@ -432,9 +437,9 @@ func TestUpdateEpisodePricingWritesTheRental(t *testing.T) {
 			AddRow(testEpisodeID, "EPISODE001", "Episode", int32(1), int32(500), nil, int32(200), int32(48), int32(0), "published", nil, now, nil, nil, nil, nil, nil, nil, "all", testSeriesID))
 	expectCatalogIndexSync(mock, tenantID, "series", testSeriesID)
 	expectNoEpisodeReviewReopened(mock, tenantID)
+	expectAdminAuditLogInsert(mock)
 	expectRevalidationRecord(mock, tenantID)
 	mock.ExpectCommit()
-	expectAdminAuditLogInsert(mock)
 
 	expectNoEpisodeDetails(mock, tenantID)
 	resp, err := client.UpdateEpisodePricing(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdateEpisodePricingRequest{
@@ -537,9 +542,9 @@ func TestDeleteEpisodeImageRevalidatesTheSeriesDetail(t *testing.T) {
 		WithArgs(tenantID, deletedID, testEpisodeID).
 		WillReturnRows(sqlmock.NewRows([]string{"display_order"}).AddRow(int32(1)))
 	expectNoEpisodeReviewReopened(mock, tenantID)
+	expectAdminAuditLogInsert(mock)
 	expectRevalidationRecord(mock, tenantID)
 	mock.ExpectCommit()
-	expectAdminAuditLogInsert(mock)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEpisodeImagesByEpisodeID)).
 		WithArgs(tenantID, testEpisodeID).
 		WillReturnRows(sqlmock.NewRows(imageColumns).

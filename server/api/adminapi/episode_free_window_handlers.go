@@ -149,16 +149,20 @@ func createdByUserID(ctx context.Context) uuid.NullUUID {
 	return uuid.NullUUID{UUID: sessionCtx.User.ID, Valid: true}
 }
 
-func (s *adminServer) recordScheduleAudit(
+// writeScheduleAudit writes the success entry of a schedule written in the
+// caller's session on queries, the querier of the transaction that writes it,
+// so the schedule and its entry commit together.
+func (s *adminServer) writeScheduleAudit(
 	ctx context.Context,
+	queries auditlog.Querier,
 	tenantID uuid.UUID,
-	action, targetType, targetID, clientIP string,
-) {
+	action, targetType, targetID string,
+) error {
 	sessionCtx, ok := rpcmiddleware.SessionContextFromContext(ctx)
 	if !ok {
-		return
+		return nil
 	}
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
+	return s.writeChangeAudit(ctx, queries, auditlog.TenantEntry{
 		TenantID:    tenantID,
 		ActorUserID: sessionCtx.User.ID,
 		ActorRole:   sessionCtx.Role,
@@ -166,7 +170,7 @@ func (s *adminServer) recordScheduleAudit(
 		TargetType:  targetType,
 		TargetID:    targetID,
 		Outcome:     auditlog.OutcomeSuccess,
-		ClientIP:    clientIP,
+		ClientIP:    clientip.FromContext(ctx),
 	})
 }
 
@@ -259,6 +263,9 @@ func (s *adminServer) CreateEpisodeFreeWindow(
 			return nil, s.internalDBError(ctx, "failed to record the cache invalidation for an open free window", err, "tenant_id", tenant.ID.String(), "free_window_id", created.ID.String())
 		}
 	}
+	if err := s.writeScheduleAudit(ctx, q, tenant.ID, "episode_free_window_created", "episode_free_window", created.PublicID); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit create episode free window", err, "tenant_id", tenant.ID.String(), "free_window_id", created.ID.String())
 	}
@@ -271,15 +278,6 @@ func (s *adminServer) CreateEpisodeFreeWindow(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to load created episode free window", err, "tenant_id", tenant.ID.String(), "free_window_id", created.ID.String())
 	}
-
-	s.recordScheduleAudit(
-		ctx,
-		tenant.ID,
-		"episode_free_window_created",
-		"episode_free_window",
-		created.PublicID,
-		clientip.FromContext(ctx),
-	)
 
 	return &publiraadminv1.CreateEpisodeFreeWindowResponse{
 		FreeWindow: freeWindowFromGetRow(row),
@@ -392,19 +390,13 @@ func (s *adminServer) CreateSeriesFreeWindows(
 			return nil, s.internalDBError(ctx, "failed to record the cache invalidation for open free windows", err, "tenant_id", tenant.ID.String(), "series_id", series.ID.String())
 		}
 	}
+	if err := s.writeScheduleAudit(ctx, q, tenant.ID, "series_free_windows_created", "series", series.PublicID); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit create series free windows", err, "tenant_id", tenant.ID.String(), "series_id", series.ID.String())
 	}
 	s.reval.Send(ctx, owed)
-
-	s.recordScheduleAudit(
-		ctx,
-		tenant.ID,
-		"series_free_windows_created",
-		"series",
-		series.PublicID,
-		clientip.FromContext(ctx),
-	)
 
 	return &publiraadminv1.CreateSeriesFreeWindowsResponse{FreeWindows: windows}, nil
 }
@@ -606,7 +598,6 @@ func (s *adminServer) DeleteEpisodeFreeWindow(
 		return nil, err
 	}
 
-	var deleted dbmodels.DeleteEpisodeFreeWindowByIDForTenantRow
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		row, err := s.queriesFor(txCtx).DeleteEpisodeFreeWindowByIDForTenant(txCtx, dbmodels.DeleteEpisodeFreeWindowByIDForTenantParams{
 			TenantID: tenant.ID,
@@ -618,7 +609,9 @@ func (s *adminServer) DeleteEpisodeFreeWindow(
 		if err != nil {
 			return nil, s.internalDBError(ctx, "failed to delete episode free window", err, "tenant_id", tenant.ID.String(), "free_window_id", windowID.String())
 		}
-		deleted = row
+		if err := s.writeScheduleAudit(txCtx, s.queriesFor(txCtx), tenant.ID, "episode_free_window_deleted", "episode_free_window", row.PublicID); err != nil {
+			return nil, err
+		}
 		// Only a window that has started and that apply-free-windows has not
 		// closed yet is holding a cached page open, or a search document saying
 		// a free episode is. One still ahead of its start never reached either.
@@ -636,15 +629,6 @@ func (s *adminServer) DeleteEpisodeFreeWindow(
 	}); err != nil {
 		return nil, err
 	}
-
-	s.recordScheduleAudit(
-		ctx,
-		tenant.ID,
-		"episode_free_window_deleted",
-		"episode_free_window",
-		deleted.PublicID,
-		clientip.FromContext(ctx),
-	)
 
 	return &publiraadminv1.DeleteEpisodeFreeWindowResponse{}, nil
 }

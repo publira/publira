@@ -147,9 +147,8 @@ func TestCreateAnnouncementWritesEveryTranslationAndQueuesOneNotificationEvent(t
 	// One event for the announcement, however many languages it is written in:
 	// each reader is told once, in their own.
 	expectAnnouncementNotificationEvent(mock, tenantID, announcementID)
-	mock.ExpectCommit()
-
 	expectAdminAuditLogInsert(mock)
+	mock.ExpectCommit()
 
 	client := publiraadminv1connect.NewAdminAnnouncementServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.CreateAnnouncementRequest{
@@ -227,8 +226,6 @@ func TestCreateAnnouncementStoresAndRecordsItsDelivery(t *testing.T) {
 					AddRow(announcementID, tenantID, "announcement", nil, json.RawMessage("{}"), now, false, sql.NullTime{}, tc.stored, nil, now, now))
 			expectAnnouncementTranslationInsert(mock, tenantID, announcementID, "ja", "Terms of use updated", "Body", now)
 			expectAnnouncementNotificationEvent(mock, tenantID, announcementID)
-			mock.ExpectCommit()
-
 			mock.ExpectExec(regexp.QuoteMeta(dbmodels.InsertAuditLog)).
 				WithArgs(
 					sqlmock.AnyArg(), tenantID, sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(),
@@ -236,6 +233,7 @@ func TestCreateAnnouncementStoresAndRecordsItsDelivery(t *testing.T) {
 					sql.NullString{String: "delivery=" + tc.stored, Valid: true}, sqlmock.AnyArg(),
 				).
 				WillReturnResult(sqlmock.NewResult(0, 1))
+			mock.ExpectCommit()
 
 			client := publiraadminv1connect.NewAdminAnnouncementServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 			resp, err := client.CreateAnnouncement(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.CreateAnnouncementRequest{

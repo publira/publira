@@ -944,7 +944,7 @@ func TestDBAdminDeleteReaderKeepsAnEntryStillQueuedForTheAccount(t *testing.T) {
 		}
 	}
 	t.Cleanup(release)
-	api, err := newAPI(db, dbmodels.New(db), &testStorageProvider{}, slog.Default(), newAdminTestEncryptor(t), nil, testutil.TokenManager(), nil, recorder, openMailGuard())
+	api, err := newAPI(db, dbmodels.New(db), &testStorageProvider{}, slog.Default(), newAdminTestEncryptor(t), &adminSMTPTesterStub{}, testutil.TokenManager(), nil, recorder, openMailGuard())
 	if err != nil {
 		t.Fatalf("new admin handler: %v", err)
 	}
@@ -955,18 +955,26 @@ func TestDBAdminDeleteReaderKeepsAnEntryStillQueuedForTheAccount(t *testing.T) {
 	second := admin.as(env.PG.SeedTenantAdmin(t, admin.Tenant.ID, "RAQADMIN0002", "second@reader-queued.example.com", "Second"))
 	ctx := context.Background()
 
-	page, err := env.pagesClient().CreatePage(testutil.WithBearer(ctx, second.token()), &publiraadminv1.CreatePageRequest{
-		Tenant: second.tenantContext(),
-		Slug:   "queued",
-		Title:  "Queued",
-	})
-	if err != nil {
-		t.Fatalf("CreatePage by the second administrator: %v", err)
+	// A connection test changes nothing, so its entry goes through the
+	// recorder rather than a transaction of its own.
+	if _, err := env.emailSettingsClient().SendTenantSmtpTestEmail(testutil.WithBearer(ctx, second.token()), &publiraadminv1.SendTenantSmtpTestEmailRequest{
+		Tenant:              second.tenantContext(),
+		RecipientType:       publiraadminv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
+		SmtpOverrideEnabled: true,
+		Host:                "smtp.tenant.example",
+		Port:                587,
+		Username:            "tenant-mailer",
+		Password:            "smtp-password",
+		PasswordUpdateMode:  publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+		Encryption:          "starttls",
+		FromAddress:         "tenant-mail@example.com",
+	}); err != nil {
+		t.Fatalf("SendTenantSmtpTestEmail by the second administrator: %v", err)
 	}
 	select {
 	case <-queries.held:
 	case <-time.After(10 * time.Second):
-		t.Fatal("the page's audit entry never reached the recorder")
+		t.Fatal("the connection test's audit entry never reached the recorder")
 	}
 	if _, err := env.userClient().DeleteReader(testutil.WithBearer(ctx, admin.token()), &publiraadminv1.DeleteReaderRequest{
 		Tenant:   admin.tenantContext(),
@@ -981,9 +989,9 @@ func TestDBAdminDeleteReaderKeepsAnEntryStillQueuedForTheAccount(t *testing.T) {
 
 	if count := env.countRows(t, `
 		SELECT count(*) FROM audit_logs
-		WHERE tenant_id = $1 AND action = 'page_created' AND target_id = $2
-			AND actor_user_id IS NULL AND actor_public_id = $3 AND actor_name = $4
-	`, admin.Tenant.ID, page.Page.Id, second.User.PublicID, "Second"); count != 1 {
+		WHERE tenant_id = $1 AND action = 'tenant_smtp_test_email_sent'
+			AND actor_user_id IS NULL AND actor_public_id = $2 AND actor_name = $3
+	`, admin.Tenant.ID, second.User.PublicID, "Second"); count != 1 {
 		t.Fatalf("queued entries kept under the deleted administrator = %d, want 1", count)
 	}
 }

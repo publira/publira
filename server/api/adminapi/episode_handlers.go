@@ -782,6 +782,20 @@ func (s *adminServer) CreateEpisode(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to resolve created episode purchase availability", err, "tenant_id", tenant.ID.String(), "episode_id", base.ID.String())
 	}
+	if sessionCtx, ok := rpcmiddleware.SessionContextFromContext(ctx); ok {
+		if err := s.writeChangeAudit(ctx, q, auditlog.TenantEntry{
+			TenantID:    tenant.ID,
+			ActorUserID: sessionCtx.User.ID,
+			ActorRole:   sessionCtx.Role,
+			Action:      "episode_created",
+			TargetType:  "episode",
+			TargetID:    base.PublicID,
+			Outcome:     auditlog.OutcomeSuccess,
+			ClientIP:    clientip.FromContext(ctx),
+		}); err != nil {
+			return nil, err
+		}
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit create episode", err, "tenant_id", tenant.ID.String(), "episode_id", base.ID.String())
 	}
@@ -802,18 +816,6 @@ func (s *adminServer) CreateEpisode(
 	savedPurchaseAvailability, err := episodePurchaseAvailability(episode, base.PurchaseAvailability, resolvedPurchaseAvailability)
 	if err != nil {
 		return nil, s.internalError(ctx, "episode holds a purchase availability this build does not know", err, "tenant_id", tenant.ID.String(), "episode_public_id", base.PublicID)
-	}
-	if sessionCtx, ok := rpcmiddleware.SessionContextFromContext(ctx); ok {
-		s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
-			TenantID:    tenant.ID,
-			ActorUserID: sessionCtx.User.ID,
-			ActorRole:   sessionCtx.Role,
-			Action:      "episode_created",
-			TargetType:  "episode",
-			TargetID:    base.PublicID,
-			Outcome:     auditlog.OutcomeSuccess,
-			ClientIP:    clientip.FromContext(ctx),
-		})
 	}
 	translations, err := s.episodeTranslations(ctx, tenant.ID, base.ID)
 	if err != nil {
@@ -878,7 +880,7 @@ func (s *adminServer) UploadEpisodeImages(
 	if err != nil {
 		return nil, err
 	}
-	items, episodeID, err := episodeimages.Service{Queries: s.queriesFor(ctx), Storage: s.storage, Recorder: s.recorderFor(ctx)}.Upload(ctx, episodeimages.UploadRequest{
+	items, episodeID, err := episodeimages.Service{Queries: s.queriesFor(ctx), Storage: s.storage}.Upload(ctx, episodeimages.UploadRequest{
 		Tenant:          tenant,
 		SeriesID:        seriesID,
 		EpisodeID:       requestEpisodeID,
@@ -897,9 +899,31 @@ func (s *adminServer) UploadEpisodeImages(
 				return nil, s.reopenEpisodeReview(txCtx, tenant.ID, episodeID)
 			})
 		},
+		// Each page's rows commit with the entry saying who stored the page.
+		WritePage: func(ctx context.Context, episodePublicID string, insert func(context.Context, episodeimages.PageWriter) error) error {
+			return s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
+				if err := insert(txCtx, s.queriesFor(txCtx)); err != nil {
+					return nil, err
+				}
+				sessionCtx, ok := rpcmiddleware.SessionContextFromContext(txCtx)
+				if !ok {
+					return nil, nil
+				}
+				return nil, s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
+					TenantID:    tenant.ID,
+					ActorUserID: sessionCtx.User.ID,
+					ActorRole:   sessionCtx.Role,
+					Action:      "episode_image_uploaded",
+					TargetType:  "episode",
+					TargetID:    episodePublicID,
+					Outcome:     auditlog.OutcomeSuccess,
+					ClientIP:    clientip.FromContext(txCtx),
+				})
+			})
+		},
 	})
-	// The pages are stored one by one, each with its own statements and objects,
-	// so there is no transaction for the drop to ride: it is recorded once the
+	// The pages are stored one by one, each in a transaction of its own, so no
+	// transaction covers the upload for the drop to ride: it is recorded once the
 	// upload is over, and a record that fails then has nothing left to undo. An
 	// upload that failed part way still stored the pages before the failure,
 	// which Upload says by naming the episode beside the error.
@@ -1041,11 +1065,13 @@ func (s *adminServer) ReorderEpisodeImages(
 		if err := s.reopenEpisodeReview(txCtx, tenant.ID, episodeID); err != nil {
 			return nil, err
 		}
+		if err := s.writeEpisodeUpdated(txCtx, tenant.ID, episode.PublicID); err != nil {
+			return nil, err
+		}
 		return episodeRevalidateTags(tenant.ID.String()), nil
 	}); err != nil {
 		return nil, err
 	}
-	s.recordEpisodeUpdated(ctx, tenant.ID, episode.PublicID)
 
 	updatedRows, err := s.queriesFor(ctx).ListEpisodeImagesByEpisodeID(ctx, dbmodels.ListEpisodeImagesByEpisodeIDParams{TenantID: tenant.ID, EpisodeID: episode.ID})
 	if err != nil {
@@ -1112,11 +1138,13 @@ func (s *adminServer) DeleteEpisodeImage(
 		if err := s.reopenEpisodeReview(txCtx, tenant.ID, episodeID); err != nil {
 			return nil, err
 		}
+		if err := s.writeEpisodeUpdated(txCtx, tenant.ID, episode.PublicID); err != nil {
+			return nil, err
+		}
 		return episodeRevalidateTags(tenant.ID.String()), nil
 	}); err != nil {
 		return nil, err
 	}
-	s.recordEpisodeUpdated(ctx, tenant.ID, episode.PublicID)
 
 	images, err := s.episodeImages(ctx, tenant.ID, episode.ID)
 	if err != nil {
@@ -1199,11 +1227,13 @@ func (s *adminServer) ReplaceEpisodeImage(
 		if err := s.reopenEpisodeReview(txCtx, tenant.ID, episodeID); err != nil {
 			return nil, err
 		}
+		if err := s.writeEpisodeUpdated(txCtx, tenant.ID, episode.PublicID); err != nil {
+			return nil, err
+		}
 		return episodeRevalidateTags(tenant.ID.String()), nil
 	}); err != nil {
 		return nil, err
 	}
-	s.recordEpisodeUpdated(ctx, tenant.ID, episode.PublicID)
 
 	images, err := s.episodeImages(ctx, tenant.ID, episode.ID)
 	if err != nil {
@@ -1229,14 +1259,15 @@ func (s *adminServer) episodeImages(ctx context.Context, tenantID, episodeID uui
 	return images, nil
 }
 
-// recordEpisodeUpdated writes the episode_updated audit entry for a write the
-// caller's session made.
-func (s *adminServer) recordEpisodeUpdated(ctx context.Context, tenantID uuid.UUID, episodePublicID string) {
-	sessionCtx, ok := rpcmiddleware.SessionContextFromContext(ctx)
+// writeEpisodeUpdated writes the episode_updated audit entry for a write the
+// caller's session made, on the querier txCtx carries, so it commits with the
+// write.
+func (s *adminServer) writeEpisodeUpdated(txCtx context.Context, tenantID uuid.UUID, episodePublicID string) error {
+	sessionCtx, ok := rpcmiddleware.SessionContextFromContext(txCtx)
 	if !ok {
-		return
+		return nil
 	}
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
+	return s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
 		TenantID:    tenantID,
 		ActorUserID: sessionCtx.User.ID,
 		ActorRole:   sessionCtx.Role,
@@ -1244,7 +1275,7 @@ func (s *adminServer) recordEpisodeUpdated(ctx context.Context, tenantID uuid.UU
 		TargetType:  "episode",
 		TargetID:    episodePublicID,
 		Outcome:     auditlog.OutcomeSuccess,
-		ClientIP:    clientip.FromContext(ctx),
+		ClientIP:    clientip.FromContext(txCtx),
 	})
 }
 
@@ -1370,6 +1401,9 @@ func (s *adminServer) UpdateEpisodePublishSchedule(
 			return nil, s.internalDBError(ctx, "failed to get episode after schedule update", err, "tenant_id", tenant.ID.String(), "episode_id", episodeID.String())
 		}
 		ep = row
+		if err := s.writeEpisodeUpdated(txCtx, tenant.ID, row.PublicID); err != nil {
+			return nil, err
+		}
 		switch {
 		case published:
 			if err := recordEpisodePublication(txCtx, q, tenant.ID, row.SeriesID, episodeID); err != nil {
@@ -1394,18 +1428,6 @@ func (s *adminServer) UpdateEpisodePublishSchedule(
 		return publishepisodes.RevalidateTags(tenant.ID), nil
 	}); err != nil {
 		return nil, err
-	}
-	if sessionCtx, ok := rpcmiddleware.SessionContextFromContext(ctx); ok {
-		s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
-			TenantID:    tenant.ID,
-			ActorUserID: sessionCtx.User.ID,
-			ActorRole:   sessionCtx.Role,
-			Action:      "episode_updated",
-			TargetType:  "episode",
-			TargetID:    ep.PublicID,
-			Outcome:     auditlog.OutcomeSuccess,
-			ClientIP:    clientip.FromContext(ctx),
-		})
 	}
 	mapped := protomapper.EpisodeFromGetEpisodeByIDForTenantRow(ep)
 	if err := setEpisodeAvailability(mapped, ep.Availability); err != nil {
@@ -1511,7 +1533,8 @@ func (s *adminServer) UpdateEpisodeTitle(
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		// The episode is looked up first, because a translation of an episode
 		// that does not exist is a foreign key violation rather than a not_found.
-		if _, err := s.queriesFor(txCtx).LockEpisodeByIDForTenant(txCtx, dbmodels.LockEpisodeByIDForTenantParams{TenantID: tenant.ID, ID: episodeID}); err != nil {
+		locked, err := s.queriesFor(txCtx).LockEpisodeByIDForTenant(txCtx, dbmodels.LockEpisodeByIDForTenantParams{TenantID: tenant.ID, ID: episodeID})
+		if err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				return nil, connect.NewError(connect.CodeNotFound, "episode not found")
 			}
@@ -1521,6 +1544,9 @@ func (s *adminServer) UpdateEpisodeTitle(
 			return nil, err
 		}
 		if err := s.reopenEpisodeReview(txCtx, tenant.ID, episodeID); err != nil {
+			return nil, err
+		}
+		if err := s.writeEpisodeUpdated(txCtx, tenant.ID, locked.PublicID); err != nil {
 			return nil, err
 		}
 		return episodeRevalidateTags(tenant.ID.String()), nil
@@ -1538,7 +1564,6 @@ func (s *adminServer) UpdateEpisodeTitle(
 	if _, err := episodePurchaseAvailability(mapped, updated.PurchaseAvailability, updated.ResolvedPurchaseAvailability); err != nil {
 		return nil, s.internalError(ctx, "episode holds a purchase availability this build does not know", err, "tenant_id", tenant.ID.String(), "episode_public_id", updated.PublicID)
 	}
-	s.recordEpisodeUpdated(ctx, tenant.ID, updated.PublicID)
 	translations, err := s.episodeTranslations(ctx, tenant.ID, episodeID)
 	if err != nil {
 		return nil, err
@@ -1620,6 +1645,9 @@ func (s *adminServer) UpdateEpisodePricing(
 		if err := s.reopenEpisodeReview(txCtx, tenant.ID, episodeID); err != nil {
 			return nil, err
 		}
+		if err := s.writeEpisodeUpdated(txCtx, tenant.ID, row.PublicID); err != nil {
+			return nil, err
+		}
 		return publishepisodes.RevalidateTags(tenant.ID), nil
 	}); err != nil {
 		return nil, err
@@ -1631,7 +1659,6 @@ func (s *adminServer) UpdateEpisodePricing(
 	if _, err := episodePurchaseAvailability(mapped, updated.PurchaseAvailability, updated.ResolvedPurchaseAvailability); err != nil {
 		return nil, s.internalError(ctx, "episode holds a purchase availability this build does not know", err, "tenant_id", tenant.ID.String(), "episode_public_id", updated.PublicID)
 	}
-	s.recordEpisodeUpdated(ctx, tenant.ID, updated.PublicID)
 	if err := s.fillEpisodeDetails(ctx, tenant.ID, mapped); err != nil {
 		return nil, err
 	}
@@ -1722,6 +1749,9 @@ func (s *adminServer) UpdateEpisodeLayout(
 		if err := s.reopenEpisodeReview(txCtx, tenant.ID, episodeID); err != nil {
 			return nil, err
 		}
+		if err := s.writeEpisodeUpdated(txCtx, tenant.ID, episode.PublicID); err != nil {
+			return nil, err
+		}
 		return episodeRevalidateTags(tenant.ID.String()), nil
 	}); err != nil {
 		return nil, err
@@ -1745,19 +1775,6 @@ func (s *adminServer) UpdateEpisodeLayout(
 	}
 	if _, err := episodePurchaseAvailability(mapped, updated.PurchaseAvailability, updated.ResolvedPurchaseAvailability); err != nil {
 		return nil, s.internalError(ctx, "episode holds a purchase availability this build does not know", err, "tenant_id", tenant.ID.String(), "episode_public_id", updated.PublicID)
-	}
-
-	if sessionCtx, ok := rpcmiddleware.SessionContextFromContext(ctx); ok {
-		s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
-			TenantID:    tenant.ID,
-			ActorUserID: sessionCtx.User.ID,
-			ActorRole:   sessionCtx.Role,
-			Action:      "episode_updated",
-			TargetType:  "episode",
-			TargetID:    updated.PublicID,
-			Outcome:     auditlog.OutcomeSuccess,
-			ClientIP:    clientip.FromContext(ctx),
-		})
 	}
 	if err := s.fillEpisodeDetails(ctx, tenant.ID, mapped); err != nil {
 		return nil, err
@@ -1812,6 +1829,9 @@ func (s *adminServer) UpdateEpisodeAvailability(
 		if err := s.reopenEpisodeReview(txCtx, tenant.ID, episodeID); err != nil {
 			return nil, err
 		}
+		if err := s.writeEpisodeUpdated(txCtx, tenant.ID, episode.PublicID); err != nil {
+			return nil, err
+		}
 		return publishepisodes.RevalidateTags(tenant.ID), nil
 	}); err != nil {
 		return nil, err
@@ -1826,19 +1846,6 @@ func (s *adminServer) UpdateEpisodeAvailability(
 	}
 	if _, err := episodePurchaseAvailability(mapped, updated.PurchaseAvailability, updated.ResolvedPurchaseAvailability); err != nil {
 		return nil, s.internalError(ctx, "episode holds a purchase availability this build does not know", err, "tenant_id", tenant.ID.String(), "episode_public_id", updated.PublicID)
-	}
-
-	if sessionCtx, ok := rpcmiddleware.SessionContextFromContext(ctx); ok {
-		s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
-			TenantID:    tenant.ID,
-			ActorUserID: sessionCtx.User.ID,
-			ActorRole:   sessionCtx.Role,
-			Action:      "episode_updated",
-			TargetType:  "episode",
-			TargetID:    updated.PublicID,
-			Outcome:     auditlog.OutcomeSuccess,
-			ClientIP:    clientip.FromContext(ctx),
-		})
 	}
 	if err := s.fillEpisodeDetails(ctx, tenant.ID, mapped); err != nil {
 		return nil, err
@@ -1884,6 +1891,9 @@ func (s *adminServer) UpdateEpisodePurchaseAvailability(
 		if err := s.reopenEpisodeReview(txCtx, tenant.ID, episodeID); err != nil {
 			return nil, err
 		}
+		if err := s.writeEpisodeUpdated(txCtx, tenant.ID, episode.PublicID); err != nil {
+			return nil, err
+		}
 		return episodeRevalidateTags(tenant.ID.String()), nil
 	}); err != nil {
 		return nil, err
@@ -1899,19 +1909,6 @@ func (s *adminServer) UpdateEpisodePurchaseAvailability(
 	savedPurchaseAvailability, err := episodePurchaseAvailability(mapped, updated.PurchaseAvailability, updated.ResolvedPurchaseAvailability)
 	if err != nil {
 		return nil, s.internalError(ctx, "episode holds a purchase availability this build does not know", err, "tenant_id", tenant.ID.String(), "episode_public_id", updated.PublicID)
-	}
-
-	if sessionCtx, ok := rpcmiddleware.SessionContextFromContext(ctx); ok {
-		s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
-			TenantID:    tenant.ID,
-			ActorUserID: sessionCtx.User.ID,
-			ActorRole:   sessionCtx.Role,
-			Action:      "episode_updated",
-			TargetType:  "episode",
-			TargetID:    updated.PublicID,
-			Outcome:     auditlog.OutcomeSuccess,
-			ClientIP:    clientip.FromContext(ctx),
-		})
 	}
 	if err := s.fillEpisodeDetails(ctx, tenant.ID, mapped); err != nil {
 		return nil, err

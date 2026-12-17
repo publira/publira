@@ -185,11 +185,7 @@ func (s *adminServer) AcceptTenantAdminInvitation(
 	}); err != nil {
 		return nil, s.internalDBError(ctx, "failed to mark tenant admin invitation accepted", err, "tenant_id", tenant.ID.String(), "invitation_id", invitation.ID.String())
 	}
-	if err := tx.Commit(); err != nil {
-		return nil, s.internalDBError(ctx, "failed to commit tenant admin invitation acceptance", err, "tenant_id", tenant.ID.String(), "invitation_id", invitation.ID.String())
-	}
-
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
+	if err := s.writeChangeAudit(ctx, txq, auditlog.TenantEntry{
 		TenantID:    tenant.ID,
 		ActorUserID: userID,
 		ActorRole:   role,
@@ -199,7 +195,12 @@ func (s *adminServer) AcceptTenantAdminInvitation(
 		Outcome:     auditlog.OutcomeSuccess,
 		Reason:      roleGrantedReason(role),
 		ClientIP:    clientip.FromContext(ctx),
-	})
+	}); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, s.internalDBError(ctx, "failed to commit tenant admin invitation acceptance", err, "tenant_id", tenant.ID.String(), "invitation_id", invitation.ID.String())
+	}
 
 	return &publiraadminv1.AdminAuthServiceAcceptTenantAdminInvitationResponse{
 		Accepted:       true,
