@@ -8,6 +8,7 @@ import {
   isUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
   RPC_ERROR_REASON,
+  RPC_FIELD_VIOLATION_REASON,
   rpcErrorDisposition,
   rpcErrorHasFieldViolation,
   rpcErrorHasReason,
@@ -26,6 +27,7 @@ import {
 import { apiClient, withClientAddressHeaders, withSessionHeaders } from "./api";
 import type { CachedRead } from "./cached-read";
 import { getMessagesFor } from "./messages";
+import type { AdminMessageAccessor } from "./messages";
 import type { MfaChallengeKindName, MfaMethodName } from "./mfa-challenge";
 import { passwordRefusalMessage } from "./password-refusal";
 import { getAccessToken } from "./session";
@@ -710,6 +712,43 @@ export const confirmAdminPasswordReset = async (
   }
 };
 
+/**
+ * What the email change form says about an `invalid_argument` answer. A wrong
+ * password and a new address the tenant refuses each get their own sentence,
+ * so the operator knows whether to retype the password or pick another
+ * address; anything else keeps the shared wording.
+ */
+const emailChangeInvalidArgumentMessage = (
+  t: AdminMessageAccessor,
+  cause: unknown
+): string => {
+  if (rpcErrorHasFieldViolation(cause, "current_password")) {
+    return t("admin.settings.email_change.password_incorrect");
+  }
+
+  if (
+    rpcErrorHasFieldViolation(
+      cause,
+      "new_email",
+      RPC_FIELD_VIOLATION_REASON.emailDisposableDomain
+    )
+  ) {
+    return t("admin.settings.email_change.email_disposable_domain");
+  }
+
+  if (
+    rpcErrorHasFieldViolation(
+      cause,
+      "new_email",
+      RPC_FIELD_VIOLATION_REASON.emailRefused
+    )
+  ) {
+    return t("admin.settings.email_change.email_refused");
+  }
+
+  return t("errors.validation");
+};
+
 export const requestAdminEmailChange = async (
   tenantId: string,
   currentEmail: string,
@@ -763,12 +802,7 @@ export const requestAdminEmailChange = async (
           locale,
           overrides: {
             conflict: t("admin.settings.email_change.email_taken"),
-            "invalid-argument": rpcErrorHasFieldViolation(
-              error,
-              "current_password"
-            )
-              ? t("admin.settings.email_change.password_incorrect")
-              : t("errors.validation"),
+            "invalid-argument": emailChangeInvalidArgumentMessage(t, error),
           },
         }
       ),

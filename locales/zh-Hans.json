@@ -3946,6 +3946,8 @@
         "requested": "确认邮件已发送至当前邮箱地址和新邮箱地址。请打开两个链接完成变更。",
         "all_fields_required": "请填写所有字段。",
         "email_taken": "该邮箱地址已被使用。",
+        "email_disposable_domain": "该租户不接受一次性邮箱服务的地址。请使用其他邮箱地址。",
+        "email_refused": "该租户不接受此邮箱地址。请使用其他邮箱地址。",
         "password_incorrect": "密码不正确。",
         "failed": "无法申请邮箱地址变更。请稍后再试。"
       },

@@ -3946,6 +3946,8 @@
         "requested": "確認郵件已寄送至目前的電子郵件地址與新的電子郵件地址。請開啟兩個連結完成變更。",
         "all_fields_required": "請填寫所有欄位。",
         "email_taken": "該電子郵件地址已被使用。",
+        "email_disposable_domain": "該租戶不接受拋棄式信箱服務的地址。請使用其他電子郵件地址。",
+        "email_refused": "該租戶不接受此電子郵件地址。請使用其他電子郵件地址。",
         "password_incorrect": "密碼不正確。",
         "failed": "無法申請電子郵件地址變更。請稍後再試。"
       },

@@ -15,6 +15,7 @@ import {
   isTenantAdminRole,
   isTenantEditorRole,
   loginAdmin,
+  requestAdminEmailChange,
   requestAdminPasswordReset,
   tenantAdminInvitationCacheTag,
 } from "./admin-auth";
@@ -30,6 +31,7 @@ const {
   mockGetAccessToken,
   mockGetTenantAdminInvitationState,
   mockLogin,
+  mockRequestEmailChange,
   mockRequestPasswordReset,
 } = vi.hoisted(() => ({
   mockAcceptTenantAdminInvitation: vi.fn(),
@@ -40,6 +42,7 @@ const {
   mockGetMe: vi.fn(),
   mockGetTenantAdminInvitationState: vi.fn(),
   mockLogin: vi.fn(),
+  mockRequestEmailChange: vi.fn(),
   mockRequestPasswordReset: vi.fn(),
 }));
 
@@ -67,6 +70,7 @@ vi.mock("@publira/api-client/admin/client", () => ({
       getMe: mockGetMe,
       getTenantAdminInvitationState: mockGetTenantAdminInvitationState,
       login: mockLogin,
+      requestEmailChange: mockRequestEmailChange,
       requestPasswordReset: mockRequestPasswordReset,
     },
   }),
@@ -519,7 +523,7 @@ describe("isTenantEditorRole", () => {
 });
 
 /** The API's refusal of the new password in `field`, for `reason`. */
-const passwordLengthError = (field: string, reason: string): ConnectError =>
+const fieldViolationError = (field: string, reason: string): ConnectError =>
   new ConnectError("refused", Code.InvalidArgument, undefined, [
     {
       desc: BadRequestSchema,
@@ -644,7 +648,7 @@ describe("tenant admin invitation", () => {
     ["PASSWORD_TOO_LONG", "This password is too long. Enter a shorter one."],
   ])("says why the API refused the password (%s)", async (reason, message) => {
     mockAcceptTenantAdminInvitation.mockRejectedValueOnce(
-      passwordLengthError("password", reason)
+      fieldViolationError("password", reason)
     );
 
     await expect(
@@ -660,7 +664,7 @@ describe("tenant admin invitation", () => {
 
   it("keeps the shared wording for another field the API refused", async () => {
     mockAcceptTenantAdminInvitation.mockRejectedValueOnce(
-      passwordLengthError("name", "")
+      fieldViolationError("name", "")
     );
 
     await expect(
@@ -766,7 +770,7 @@ describe("admin password reset", () => {
     "keeps the form open saying why the API refused the password (%s)",
     async (reason, message) => {
       mockConfirmPasswordReset.mockRejectedValueOnce(
-        passwordLengthError("new_password", reason)
+        fieldViolationError("new_password", reason)
       );
 
       await expect(
@@ -786,6 +790,88 @@ describe("admin password reset", () => {
       message: "This reset link is invalid. Request the reset email again.",
       ok: false,
       reason: "invalid",
+    });
+  });
+});
+
+const requestEmailChange = () =>
+  requestAdminEmailChange(
+    "tenant_001",
+    "admin@example.com",
+    "new@example.net",
+    "hunter2",
+    "en"
+  );
+
+describe("requestAdminEmailChange", () => {
+  it("reports the change requested", async () => {
+    mockRequestEmailChange.mockResolvedValueOnce({ requested: true });
+
+    await expect(requestEmailChange()).resolves.toEqual({
+      ok: true,
+      requested: true,
+    });
+  });
+
+  it.each([
+    [
+      "EMAIL_REFUSED",
+      "This tenant does not accept this email address. Use another email address.",
+    ],
+    [
+      "EMAIL_DISPOSABLE_DOMAIN",
+      "This tenant does not accept addresses from disposable email services. Use another email address.",
+    ],
+  ])(
+    "says the tenant does not accept the new address (%s)",
+    async (reason, message) => {
+      mockRequestEmailChange.mockRejectedValueOnce(
+        fieldViolationError("new_email", reason)
+      );
+
+      await expect(requestEmailChange()).resolves.toEqual({
+        message,
+        ok: false,
+      });
+    }
+  );
+
+  it("says the password is not correct when the API refuses it", async () => {
+    mockRequestEmailChange.mockRejectedValueOnce(
+      fieldViolationError("current_password", "")
+    );
+
+    await expect(requestEmailChange()).resolves.toEqual({
+      message: "That password is not correct.",
+      ok: false,
+    });
+  });
+
+  it.each([
+    ["new_email", ""],
+    ["current_email", "EMAIL_REFUSED"],
+  ])(
+    "keeps the shared wording for another invalid argument (%s %s)",
+    async (field, reason) => {
+      mockRequestEmailChange.mockRejectedValueOnce(
+        fieldViolationError(field, reason)
+      );
+
+      await expect(requestEmailChange()).resolves.toEqual({
+        message: "Please check the information you entered.",
+        ok: false,
+      });
+    }
+  );
+
+  it("says the address is in use when the API answers a conflict", async () => {
+    mockRequestEmailChange.mockRejectedValueOnce(
+      new ConnectError("email taken", Code.AlreadyExists)
+    );
+
+    await expect(requestEmailChange()).resolves.toEqual({
+      message: "That email address is already in use.",
+      ok: false,
     });
   });
 });
