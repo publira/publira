@@ -2169,6 +2169,46 @@ func (q *Queries) SuspendTenantReader(ctx context.Context, arg SuspendTenantRead
 	return i, err
 }
 
+const SuspendUserByID = `-- name: SuspendUserByID :one
+UPDATE users
+SET status = 'suspended'
+WHERE tenant_id = $1::uuid
+    AND id = $2
+    AND status <> 'suspended'
+RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
+`
+
+type SuspendUserByIDParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+// Matches no row for an account that is already suspended, so a suspension
+// that would change nothing is refused rather than recorded.
+func (q *Queries) SuspendUserByID(ctx context.Context, arg SuspendUserByIDParams) (User, error) {
+	row := q.db.QueryRowContext(ctx, SuspendUserByID, arg.TenantID, arg.ID)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.PublicID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.Name,
+		&i.CreatedAt,
+		&i.Status,
+		&i.TenantID,
+		&i.EmailVerifiedAt,
+		&i.CredentialsVersion,
+		&i.BirthDate,
+		&i.IconImageID,
+		&i.IconPresetID,
+		&i.LastLocale,
+		&i.PasswordProvenAt,
+		&i.EmailUndeliverableAt,
+	)
+	return i, err
+}
+
 const TakeOverUnverifiedUserByID = `-- name: TakeOverUnverifiedUserByID :one
 UPDATE users
 SET name = $1,
@@ -2303,6 +2343,7 @@ UPDATE users
 SET status = CASE WHEN email_verified_at IS NULL THEN 'inactive' ELSE 'active' END
 WHERE tenant_id = $1::uuid
     AND id = $2
+    AND status = 'suspended'
 RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at
 `
 
@@ -2312,7 +2353,9 @@ type UnsuspendUserByIDParams struct {
 }
 
 // A user who never confirmed their address goes back to inactive, the state
-// VerifyUserEmail activates.
+// VerifyUserEmail activates. Matches no row for an account that is not
+// suspended, so an unsuspension that would change nothing is refused rather
+// than recorded.
 func (q *Queries) UnsuspendUserByID(ctx context.Context, arg UnsuspendUserByIDParams) (User, error) {
 	row := q.db.QueryRowContext(ctx, UnsuspendUserByID, arg.TenantID, arg.ID)
 	var i User

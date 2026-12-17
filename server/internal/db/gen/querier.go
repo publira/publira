@@ -5495,6 +5495,9 @@ type Querier interface {
 	// is already suspended is no rows, like another tenant's. Keeping the tenant an
 	// active tenant_admin is the handler's, which checks before this runs.
 	SuspendTenantReader(ctx context.Context, arg SuspendTenantReaderParams) (SuspendTenantReaderRow, error)
+	// Matches no row for an account that is already suspended, so a suspension
+	// that would change nothing is refused rather than recorded.
+	SuspendUserByID(ctx context.Context, arg SuspendUserByIDParams) (User, error)
 	// Confirms an address nobody had confirmed on the strength of a provider's
 	// verified claim to it. The password goes: whoever set it never proved the
 	// address was theirs, and could otherwise sign in beside its owner. So do the
@@ -5562,7 +5565,9 @@ type Querier interface {
 	// VerifyUserEmail activates. A reader who is not suspended is no rows.
 	UnsuspendTenantReader(ctx context.Context, arg UnsuspendTenantReaderParams) (UnsuspendTenantReaderRow, error)
 	// A user who never confirmed their address goes back to inactive, the state
-	// VerifyUserEmail activates.
+	// VerifyUserEmail activates. Matches no row for an account that is not
+	// suspended, so an unsuspension that would change nothing is refused rather
+	// than recorded.
 	UnsuspendUserByID(ctx context.Context, arg UnsuspendUserByIDParams) (User, error)
 	// Replaces everything the console writes of an announcement not delivered yet.
 	// The translations are replaced beside it, through

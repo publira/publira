@@ -26,6 +26,19 @@ const (
 	userStatusInactive  = "inactive"
 )
 
+// endUserAlreadySuspendedError and endUserNotSuspendedError refuse a
+// moderation action that would change nothing, as SuspendOperator and
+// UnsuspendOperator do, so the audit log records only changes that happened.
+// Each call builds its own error because interceptors may write to its
+// metadata.
+func endUserAlreadySuspendedError() *connect.Error {
+	return connect.NewError(connect.CodeFailedPrecondition, "user is already suspended")
+}
+
+func endUserNotSuspendedError() *connect.Error {
+	return connect.NewError(connect.CodeFailedPrecondition, "user is not suspended")
+}
+
 // endUserTenant is the tenant an end user belongs to, all zero for a user
 // with none.
 type endUserTenant struct {
@@ -426,6 +439,9 @@ func (s *platformServer) SuspendEndUser(
 	if err != nil {
 		return nil, err
 	}
+	if user.Status == userStatusSuspended {
+		return nil, endUserAlreadySuspendedError()
+	}
 
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -434,12 +450,13 @@ func (s *platformServer) SuspendEndUser(
 	defer tx.Rollback() //nolint:errcheck
 	txq := dbmodels.New(tx)
 
-	updated, err := txq.UpdateUserStatusByID(ctx, dbmodels.UpdateUserStatusByIDParams{
-		TenantID: user.TenantID.UUID,
-		ID:       user.ID,
-		Status:   userStatusSuspended,
-	})
+	// The query matches no row once the account is suspended, which covers a
+	// suspension committed after the check above.
+	updated, err := txq.SuspendUserByID(ctx, dbmodels.SuspendUserByIDParams{TenantID: user.TenantID.UUID, ID: user.ID})
 	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, endUserAlreadySuspendedError()
+		}
 		return nil, s.internalDBError(ctx, "failed to suspend end user", err, "user_id", user.ID.String())
 	}
 
@@ -484,6 +501,9 @@ func (s *platformServer) UnsuspendEndUser(
 	if err != nil {
 		return nil, err
 	}
+	if user.Status != userStatusSuspended {
+		return nil, endUserNotSuspendedError()
+	}
 
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -492,10 +512,12 @@ func (s *platformServer) UnsuspendEndUser(
 	defer tx.Rollback() //nolint:errcheck
 	txq := dbmodels.New(tx)
 
+	// The query matches no row unless the account is suspended, which covers
+	// an unsuspension committed after the check above.
 	updated, err := txq.UnsuspendUserByID(ctx, dbmodels.UnsuspendUserByIDParams{TenantID: user.TenantID.UUID, ID: user.ID})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, connect.NewError(connect.CodeNotFound, "user not found")
+			return nil, endUserNotSuspendedError()
 		}
 		return nil, s.internalDBError(ctx, "failed to unsuspend end user", err, "user_id", user.ID.String())
 	}
