@@ -42,13 +42,24 @@ func (s *adminServer) DeleteLabel(
 		return nil, err
 	}
 
-	var deleted dbmodels.LockLabelForDeletionRow
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		row, err := s.deleteLabel(txCtx, tenant.ID, labelID)
 		if err != nil {
 			return nil, err
 		}
-		deleted = row
+		if err := s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
+			TenantID:    tenant.ID,
+			ActorUserID: sessionCtx.User.ID,
+			ActorRole:   sessionCtx.Role,
+			Action:      "label_deleted",
+			TargetType:  "label",
+			TargetID:    row.PublicID,
+			Outcome:     auditlog.OutcomeSuccess,
+			Reason:      row.Name,
+			ClientIP:    clientip.FromContext(txCtx),
+		}); err != nil {
+			return nil, err
+		}
 		// No series names the label, so only the label list, its page, and
 		// the sitemap, all cached under `:labels`, still show it.
 		return []string{fmt.Sprintf("tenant:%s:labels", tenant.ID.String())}, nil
@@ -56,17 +67,6 @@ func (s *adminServer) DeleteLabel(
 		return nil, err
 	}
 
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
-		TenantID:    tenant.ID,
-		ActorUserID: sessionCtx.User.ID,
-		ActorRole:   sessionCtx.Role,
-		Action:      "label_deleted",
-		TargetType:  "label",
-		TargetID:    deleted.PublicID,
-		Outcome:     auditlog.OutcomeSuccess,
-		Reason:      deleted.Name,
-		ClientIP:    clientip.FromContext(ctx),
-	})
 	return &publiraadminv1.DeleteLabelResponse{}, nil
 }
 

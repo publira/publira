@@ -50,13 +50,24 @@ func (s *adminServer) DeleteEpisode(
 		return nil, err
 	}
 
-	var deleted dbmodels.LockEpisodeForDeletionRow
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		row, err := s.deleteEpisode(txCtx, tenant.ID, episodeID)
 		if err != nil {
 			return nil, err
 		}
-		deleted = row
+		if err := s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
+			TenantID:    tenant.ID,
+			ActorUserID: sessionCtx.User.ID,
+			ActorRole:   sessionCtx.Role,
+			Action:      "episode_deleted",
+			TargetType:  "episode",
+			TargetID:    row.PublicID,
+			Outcome:     auditlog.OutcomeSuccess,
+			Reason:      row.Title,
+			ClientIP:    clientip.FromContext(txCtx),
+		}); err != nil {
+			return nil, err
+		}
 		// The episode leaves every list and page that showed it, as one taken
 		// back to a draft does, and its series' search document is rebuilt
 		// without it.
@@ -65,17 +76,6 @@ func (s *adminServer) DeleteEpisode(
 		return nil, err
 	}
 
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
-		TenantID:    tenant.ID,
-		ActorUserID: sessionCtx.User.ID,
-		ActorRole:   sessionCtx.Role,
-		Action:      "episode_deleted",
-		TargetType:  "episode",
-		TargetID:    deleted.PublicID,
-		Outcome:     auditlog.OutcomeSuccess,
-		Reason:      deleted.Title,
-		ClientIP:    clientip.FromContext(ctx),
-	})
 	return &publiraadminv1.DeleteEpisodeResponse{}, nil
 }
 
