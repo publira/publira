@@ -442,13 +442,13 @@ test.describe("admin reporting screens", () => {
   }) => {
     await signInAsSeedAdmin(page, "/audit-logs");
 
-    // An action the select never offers, a day February does not have, and a
-    // string that is not a date at all. `search-params.ts` maps each to the
-    // "no filter" value, so the screen renders its first page instead of an
-    // error.
+    // An action not of the shape the server records, a day February does not
+    // have, and a string that is not a date at all. `search-params.ts` maps
+    // each to the "no filter" value, so the screen renders its first page
+    // instead of an error.
     await page.goto(
       auditLogsUrl({
-        action: "drop_everything",
+        action: "Drop everything",
         from: "2026-02-30",
         to: "yesterday",
       })
