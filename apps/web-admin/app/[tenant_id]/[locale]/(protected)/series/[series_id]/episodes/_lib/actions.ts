@@ -59,14 +59,12 @@ import type {
   EpisodeActionState,
   ListEpisodeCreditRangeCatalogResult,
 } from "../episode-types";
-import {
-  MAX_BULK_EPISODE_CREDIT_EPISODES,
-  episodesSelectedInReadingOrder,
-} from "./credit-range";
+import { MAX_BULK_EPISODE_CREDIT_EPISODES } from "./credit-range";
 import {
   MAX_SERIES_FREE_WINDOW_EPISODES,
   freeWindowEpisodes,
 } from "./free-window-target";
+import { selectedEpisodesInSeries } from "./selected-episodes";
 
 const createEpisodeSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
@@ -631,17 +629,22 @@ export const bulkEditEpisodeCreditsAction = async (
     };
   }
 
-  const selected = episodesSelectedInReadingOrder(
+  const resolved = selectedEpisodesInSeries(
     listed.episodes,
     parsed.data.episodeIds
   );
 
-  if (selected.length === 0) {
+  if (!resolved.ok) {
     return {
-      message: t("admin.series.episodes.credits.validation.selection_required"),
+      message:
+        resolved.reason === "changed"
+          ? t("admin.series.episodes.credits.episodes_changed")
+          : t("admin.series.episodes.credits.validation.selection_required"),
       ok: false,
     };
   }
+
+  const selected = resolved.episodes;
 
   if (selected.length > MAX_BULK_EPISODE_CREDIT_EPISODES) {
     return {
@@ -778,6 +781,13 @@ export const createSeriesFreeWindowsAction = async (
       };
     }
 
+    if (covered.reason === "changed") {
+      return {
+        message: t("admin.series.episodes.free_windows.episodes_changed"),
+        ok: false,
+      };
+    }
+
     return {
       message:
         parsed.data.target === "selected"
@@ -899,33 +909,24 @@ export const createSeriesCampaignPricesAction = async (
     return { message: listed.message, ok: false };
   }
 
-  const checkedIds = new Set(parsed.data.episodeIds);
-
-  if (checkedIds.size === 0) {
-    return {
-      message: t(
-        "admin.series.episodes.campaign_prices.validation.selection_empty"
-      ),
-      ok: false,
-    };
-  }
-
-  // Named in reading order, as the free reading period action names them, so
-  // a reorder between checking and saving cannot change which ones are meant.
-  const selected = episodesSelectedInReadingOrder(
+  const resolved = selectedEpisodesInSeries(
     listed.episodes,
     parsed.data.episodeIds
   );
 
-  // A checked episode that has left the series since the list was rendered is
-  // refused rather than dropped, as the API refuses one: the editor confirmed
-  // a sale on the episodes they checked, not on whichever of them remain.
-  if (selected.length < checkedIds.size) {
+  if (!resolved.ok) {
     return {
-      message: t("admin.series.episodes.campaign_prices.episodes_changed"),
+      message:
+        resolved.reason === "changed"
+          ? t("admin.series.episodes.campaign_prices.episodes_changed")
+          : t(
+              "admin.series.episodes.campaign_prices.validation.selection_empty"
+            ),
       ok: false,
     };
   }
+
+  const selected = resolved.episodes;
 
   if (selected.length > MAX_SERIES_CAMPAIGN_PRICE_EPISODES) {
     return {

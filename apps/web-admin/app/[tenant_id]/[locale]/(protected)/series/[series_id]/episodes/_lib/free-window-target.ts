@@ -1,4 +1,4 @@
-import { episodesSelectedInReadingOrder } from "./credit-range";
+import { selectedEpisodesInSeries } from "./selected-episodes";
 
 /** Which episodes of the series the bulk action makes free. */
 export const FREE_WINDOW_TARGETS = ["selected", "first", "all"] as const;
@@ -19,7 +19,7 @@ export type FreeWindowEpisodes =
       episodeIds: string[] | undefined;
       count: number;
     }
-  | { ok: false; reason: "empty" | "too-many" };
+  | { ok: false; reason: "empty" | "changed" | "too-many" };
 
 /**
  * The episodes a bulk free window covers, resolved against the series' own
@@ -43,10 +43,19 @@ export const freeWindowEpisodes = <T extends { id: string }>(
       : { count: episodes.length, episodeIds: undefined, ok: true };
   }
 
-  const covered =
-    target.target === "first"
-      ? episodes.slice(0, target.firstCount)
-      : episodesSelectedInReadingOrder(episodes, target.episodeIds);
+  let covered: T[];
+
+  if (target.target === "first") {
+    covered = episodes.slice(0, target.firstCount);
+  } else {
+    const selected = selectedEpisodesInSeries(episodes, target.episodeIds);
+
+    if (!selected.ok) {
+      return selected;
+    }
+
+    covered = selected.episodes;
+  }
 
   if (covered.length === 0) {
     return { ok: false, reason: "empty" };

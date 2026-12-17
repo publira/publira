@@ -12,10 +12,8 @@ import { formatShareBps, sharePercentToBps } from "#lib/credit-share";
 import type { AdminClientMessageAccessor } from "#lib/messages";
 import { useTenantId } from "#lib/use-tenant-id";
 
-import {
-  MAX_BULK_EPISODE_CREDIT_EPISODES,
-  episodesSelectedInReadingOrder,
-} from "../_lib/credit-range";
+import { MAX_BULK_EPISODE_CREDIT_EPISODES } from "../_lib/credit-range";
+import { episodesSelectedInReadingOrder } from "../_lib/selected-episodes";
 import type {
   BulkEditEpisodeCreditsActionState,
   CreditPickerOption,
