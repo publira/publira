@@ -50,11 +50,15 @@ export interface PlatformSecurityPolicy {
   anonymousReadLimits: ReadLimits;
   apiKeyRequest: MinuteDay;
   coinPayment: MinuteDay;
+  /** Comments one reader may withdraw. */
+  commentWithdrawal: MinuteDay;
   /** Page views one client may have recorded, signed in or not. */
   contentViewPerClient: MinuteDay;
   dataExport: HourDay;
   /** Where the disposable email domain list is read from; empty for none. */
   disposableEmailDomainsUrl: string;
+  /** Follows and unfollows one reader may make, counted together. */
+  follow: MinuteDay;
   iconChange: MinuteDay;
   identityLink: MinuteDay;
   /**
@@ -72,6 +76,11 @@ export interface PlatformSecurityPolicy {
   loginAttemptsPerSource: HourDay;
   mailRequestsPerAddress: HourDay;
   mailRequestsPerSource: HourDay;
+  /**
+   * Announcements and notifications one reader may mark as read, one at a
+   * time or all at once, counted together.
+   */
+  markAsRead: MinuteDay;
   mfaRequiredForPlatformOperator: boolean;
   mfaRequiredForTenantAdmin: boolean;
   passkey: MinuteDay;
@@ -81,10 +90,17 @@ export interface PlatformSecurityPolicy {
    * provider that signs none, each of which is read back from the provider.
    */
   paymentWebhookPerClient: MinuteDay;
+  /** Changes one reader may make to their name or birth date. */
+  profileUpdate: MinuteDay;
   promotionCodeAttempt: MinuteDay;
   purchaseCheckout: MinuteDay;
   /** Push devices one reader may register or remove, counted together. */
   pushDevice: MinuteDay;
+  /**
+   * Episodes one reader may record as read and pages they may save as where
+   * they rest, counted together.
+   */
+  readingProgress: MinuteDay;
   seriesRemainderCheckout: MinuteDay;
   storePurchaseConfirmation: MinuteDay;
   subscriptionCheckout: MinuteDay;
@@ -162,10 +178,12 @@ type RawPlatformPolicy = Pick<
   | "anonymousReadLimits"
   | "apiKeyRequest"
   | "coinPayment"
+  | "commentWithdrawal"
   | "communityLimitDefaults"
   | "contentViewPerClient"
   | "dataExport"
   | "disposableEmailDomainsUrl"
+  | "follow"
   | "iconChange"
   | "identityLink"
   | "inboundEmailRepliesPerMessage"
@@ -175,14 +193,17 @@ type RawPlatformPolicy = Pick<
   | "loginAttemptsPerSource"
   | "mailRequestsPerAddress"
   | "mailRequestsPerSource"
+  | "markAsRead"
   | "mfaRequiredForPlatformOperator"
   | "mfaRequiredForTenantAdmin"
   | "passkey"
   | "passwordVerification"
   | "paymentWebhookPerClient"
+  | "profileUpdate"
   | "promotionCodeAttempt"
   | "purchaseCheckout"
   | "pushDevice"
+  | "readingProgress"
   | "seriesRemainderCheckout"
   | "storePurchaseConfirmation"
   | "subscriptionCheckout"
@@ -229,14 +250,19 @@ const toCommunityLimits = (
 
 const toReaderLimits = (policy: RawPlatformPolicy | undefined) => ({
   coinPayment: toMinuteDay(policy?.coinPayment),
+  commentWithdrawal: toMinuteDay(policy?.commentWithdrawal),
   dataExport: toHourDay(policy?.dataExport),
+  follow: toMinuteDay(policy?.follow),
   iconChange: toMinuteDay(policy?.iconChange),
   identityLink: toMinuteDay(policy?.identityLink),
   legalPageAgreement: toMinuteDay(policy?.legalPageAgreement),
+  markAsRead: toMinuteDay(policy?.markAsRead),
   passkey: toMinuteDay(policy?.passkey),
+  profileUpdate: toMinuteDay(policy?.profileUpdate),
   promotionCodeAttempt: toMinuteDay(policy?.promotionCodeAttempt),
   purchaseCheckout: toMinuteDay(policy?.purchaseCheckout),
   pushDevice: toMinuteDay(policy?.pushDevice),
+  readingProgress: toMinuteDay(policy?.readingProgress),
   seriesRemainderCheckout: toMinuteDay(policy?.seriesRemainderCheckout),
   subscriptionCheckout: toMinuteDay(policy?.subscriptionCheckout),
 });
