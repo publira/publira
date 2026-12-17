@@ -6,6 +6,8 @@ import {
 } from "@publira/utils/search-params";
 import { z } from "zod";
 
+import { buildQueryString } from "#lib/query-string";
+
 import { COMMENT_REPORT_STATUSES, COMMENT_STATUSES } from "../comment-types";
 
 interface ParseCommentFiltersInput {
@@ -69,4 +71,42 @@ export const parseCommentFilters = (
     ...input,
     reportStatus: input.report_status,
     reportToken: input.report_token,
+  });
+
+/**
+ * Query-only href that keeps every filter on the screen while the operator
+ * walks the pages of one of its two lists.
+ *
+ * Both lists live on this URL, so each link carries the other one's state as
+ * well: paging the comments would otherwise send the report queue back to its
+ * first page, and switching the report state would drop the comment filters.
+ */
+export const commentScreenQuery = (
+  filters: CommentFilters,
+  overrides: Partial<
+    Pick<CommentFilters, "reportStatus" | "reportToken" | "token">
+  > = {}
+) =>
+  buildQueryString({
+    episode: filters.episode,
+    report_status: overrides.reportStatus ?? filters.reportStatus,
+    report_token: overrides.reportToken ?? filters.reportToken,
+    series: filters.series,
+    status: filters.status,
+    token: overrides.token ?? filters.token,
+  });
+
+/**
+ * Query-only href for the comment filter form's Reset: it clears the comment
+ * list's filters and its cursor, and keeps the report queue's state and page,
+ * which that form leaves alone.
+ */
+export const commentFiltersResetQuery = (filters: CommentFilters) =>
+  commentScreenQuery({
+    episode: "",
+    reportStatus: filters.reportStatus,
+    reportToken: filters.reportToken,
+    series: "",
+    status: "",
+    token: "",
   });

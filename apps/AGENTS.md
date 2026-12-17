@@ -411,7 +411,9 @@ oxlint's `jsx-a11y/prefer-tag-over-role` asks for the opposite — `<output>` fo
 
 A screen that keeps its filters in the query string renders a `method="GET"` form, and such a form replaces the query of the URL it submits to with its own serialized fields. A Reset written as `<Button formAction="?" type="submit">` therefore navigates straight back to the filters it was meant to drop: `?` strips the query that was there, and the browser appends the current fields again — the empty ones included, which is how the URL grows an `actor=` nobody typed.
 
-Reset is a `LinkButton` pointing at the screen's own path (`/audit-logs`, `/access-tickets`, `/comments`). A link carries no form data, so the operator lands on the default view whatever the fields hold, and there is no `formAction` left for the mistake to return through.
+Reset is a `LinkButton` pointing at the screen's own path (`/audit-logs`, `/access-tickets`). A link carries no form data, so the operator lands on the default view whatever the fields hold, and there is no `formAction` left for the mistake to return through.
+
+A screen that keeps a second list in the same query, as `/comments` keeps its report queue beside the comment list, points Reset at its path with that list's parameters still on it: the form clears its own filters, not the state of a list it does not show.
 
 No lint covers this: `formAction` is an ordinary React prop, and only the surrounding form's method makes it wrong. `e2e/tests/admin.reporting.spec.ts` asserts the behaviour on `/audit-logs`.
 
