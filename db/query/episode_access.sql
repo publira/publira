@@ -57,7 +57,22 @@ ORDER BY e.order_index ASC,
 -- member of staff made to try the checkout.
 -- ListPublishedEpisodeAccessInSeries reports in the same order. No row means
 -- no grant.
-SELECT g.kind
+--
+-- ends_at is when the reader's hold on the episode ends: the latest ends_at
+-- among every grant that opens it, or NULL when any of them has none, since
+-- that one keeps the episode open after the others are over. It is read in the
+-- same statement as the kind, so a grant that runs out between two reads
+-- cannot leave a kind beside no end.
+SELECT g.kind,
+    (
+        SELECT o.ends_at
+        FROM episode_grants o
+        WHERE o.tenant_id = sqlc.arg('tenant_id')
+            AND o.user_id = sqlc.arg('user_id')::uuid
+            AND o.episode_id = sqlc.arg('episode_id')
+        ORDER BY o.ends_at DESC NULLS FIRST
+        LIMIT 1
+    ) AS ends_at
 FROM episode_grants g
 WHERE g.tenant_id = sqlc.arg('tenant_id')
     AND g.user_id = sqlc.arg('user_id')::uuid
@@ -83,15 +98,3 @@ SELECT EXISTS (
         AND g.episode_id = sqlc.arg('episode_id')
         AND g.kind = 'staff'
 ) AS is_staff;
-
--- name: GetEpisodeGrantEnd :one
--- When the reader's hold on the episode ends: the latest ends_at among the
--- grants that open it, or NULL when any of them has none, since that one keeps
--- the episode open after the others are over. No row means no grant.
-SELECT g.ends_at
-FROM episode_grants g
-WHERE g.tenant_id = sqlc.arg('tenant_id')
-    AND g.user_id = sqlc.arg('user_id')::uuid
-    AND g.episode_id = sqlc.arg('episode_id')
-ORDER BY g.ends_at DESC NULLS FIRST
-LIMIT 1;

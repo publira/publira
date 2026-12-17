@@ -1161,16 +1161,18 @@ type Querier interface {
 	// member of staff made to try the checkout.
 	// ListPublishedEpisodeAccessInSeries reports in the same order. No row means
 	// no grant.
-	GetEpisodeEntitlementSource(ctx context.Context, arg GetEpisodeEntitlementSourceParams) (string, error)
+	//
+	// ends_at is when the reader's hold on the episode ends: the latest ends_at
+	// among every grant that opens it, or NULL when any of them has none, since
+	// that one keeps the episode open after the others are over. It is read in the
+	// same statement as the kind, so a grant that runs out between two reads
+	// cannot leave a kind beside no end.
+	GetEpisodeEntitlementSource(ctx context.Context, arg GetEpisodeEntitlementSourceParams) (GetEpisodeEntitlementSourceRow, error)
 	// The eye-catch an episode shows, read behind LockEpisodeByIDForTenant by the
 	// RPCs that change it.
 	GetEpisodeEyeCatchImageIDForTenant(ctx context.Context, arg GetEpisodeEyeCatchImageIDForTenantParams) (GetEpisodeEyeCatchImageIDForTenantRow, error)
 	GetEpisodeEyeCatchImageVariantByTypeAndWidthForTenant(ctx context.Context, arg GetEpisodeEyeCatchImageVariantByTypeAndWidthForTenantParams) (GetEpisodeEyeCatchImageVariantByTypeAndWidthForTenantRow, error)
 	GetEpisodeFreeWindowByIDForTenant(ctx context.Context, arg GetEpisodeFreeWindowByIDForTenantParams) (GetEpisodeFreeWindowByIDForTenantRow, error)
-	// When the reader's hold on the episode ends: the latest ends_at among the
-	// grants that open it, or NULL when any of them has none, since that one keeps
-	// the episode open after the others are over. No row means no grant.
-	GetEpisodeGrantEnd(ctx context.Context, arg GetEpisodeGrantEndParams) (sql.NullTime, error)
 	GetEpisodeImageAccessByIDForUser(ctx context.Context, arg GetEpisodeImageAccessByIDForUserParams) (GetEpisodeImageAccessByIDForUserRow, error)
 	// Tenant-staff preview: membership and role are evaluated in the handler.
 	// This query only answers whether the image belongs to the tenant, with no

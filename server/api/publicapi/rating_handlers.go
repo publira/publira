@@ -91,10 +91,11 @@ func (s *apiServer) requireReaderMayRateEpisode(
 	if err != nil {
 		return err
 	}
-	access, kind, err := s.readerEpisodeAccess(ctx, tenant, bodyRule, &user)
+	access, grant, err := s.readerEpisodeAccess(ctx, tenant, bodyRule, &user)
 	if err != nil {
 		return err
 	}
+	kind := grant.kind
 	switch access {
 	case publirav1.EpisodeAccess_EPISODE_ACCESS_AGE_RESTRICTED:
 		return ageRestrictedError()

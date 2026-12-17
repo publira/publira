@@ -1138,7 +1138,7 @@ func (s *apiServer) GetEpisodeDetail(
 		}
 	}
 
-	access, grantKind, err := s.readerEpisodeAccess(ctx, tenant, bodyRule, signedIn)
+	access, grant, err := s.readerEpisodeAccess(ctx, tenant, bodyRule, signedIn)
 	if err != nil {
 		return nil, err
 	}
@@ -1156,17 +1156,13 @@ func (s *apiServer) GetEpisodeDetail(
 		}
 		mediaToken = token
 	case publirav1.EpisodeAccess_EPISODE_ACCESS_ENTITLED:
-		source, sourceErr := episodeEntitlementSourceFromGrantKind(grantKind)
+		source, sourceErr := episodeEntitlementSourceFromGrantKind(grant.kind)
 		if sourceErr != nil {
 			return nil, s.internalError(ctx, "episode grant holds a kind this build does not know", sourceErr, "tenant_id", tenant.ID.String(), "episode_public_id", req.PublicId)
 		}
 		entitlementSource = source
-		endsAt, endErr := s.episodeGrantEnd(ctx, tenant.ID, reader.ID, row.ID)
-		if endErr != nil {
-			return nil, endErr
-		}
-		if endsAt.Valid {
-			entitlementEndsAt = endsAt.Time.UTC().Format(time.RFC3339)
+		if grant.endsAt.Valid {
+			entitlementEndsAt = grant.endsAt.Time.UTC().Format(time.RFC3339)
 		}
 		includeImages = true
 		// The reader fetches these images from image-server with an <img>,

@@ -102,7 +102,7 @@ func TestEpisodeEntitlementSourcePrefersTheCreatorGrant(t *testing.T) {
 
 	source := func(t *testing.T) string {
 		t.Helper()
-		kind, err := q.GetEpisodeEntitlementSource(ctx, dbmodels.GetEpisodeEntitlementSourceParams{
+		row, err := q.GetEpisodeEntitlementSource(ctx, dbmodels.GetEpisodeEntitlementSourceParams{
 			TenantID:  tenant.ID,
 			UserID:    reader.ID,
 			EpisodeID: episode.ID,
@@ -113,7 +113,7 @@ func TestEpisodeEntitlementSourcePrefersTheCreatorGrant(t *testing.T) {
 		if err != nil {
 			t.Fatalf("GetEpisodeEntitlementSource: %v", err)
 		}
-		return kind
+		return row.Kind
 	}
 
 	if got := source(t); got != "" {

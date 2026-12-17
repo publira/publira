@@ -13,7 +13,16 @@ import (
 )
 
 const GetEpisodeEntitlementSource = `-- name: GetEpisodeEntitlementSource :one
-SELECT g.kind
+SELECT g.kind,
+    (
+        SELECT o.ends_at
+        FROM episode_grants o
+        WHERE o.tenant_id = $1
+            AND o.user_id = $2::uuid
+            AND o.episode_id = $3
+        ORDER BY o.ends_at DESC NULLS FIRST
+        LIMIT 1
+    ) AS ends_at
 FROM episode_grants g
 WHERE g.tenant_id = $1
     AND g.user_id = $2::uuid
@@ -34,6 +43,11 @@ type GetEpisodeEntitlementSourceParams struct {
 	EpisodeID uuid.UUID `json:"episode_id"`
 }
 
+type GetEpisodeEntitlementSourceRow struct {
+	Kind   string       `json:"kind"`
+	EndsAt sql.NullTime `json:"ends_at"`
+}
+
 // Which grant opens the episode to the reader, when one does. A reader can
 // hold several, and the creator grant is reported first because it is the
 // standing one: it is what the credit line says, where a purchase or a ticket
@@ -44,37 +58,17 @@ type GetEpisodeEntitlementSourceParams struct {
 // member of staff made to try the checkout.
 // ListPublishedEpisodeAccessInSeries reports in the same order. No row means
 // no grant.
-func (q *Queries) GetEpisodeEntitlementSource(ctx context.Context, arg GetEpisodeEntitlementSourceParams) (string, error) {
+//
+// ends_at is when the reader's hold on the episode ends: the latest ends_at
+// among every grant that opens it, or NULL when any of them has none, since
+// that one keeps the episode open after the others are over. It is read in the
+// same statement as the kind, so a grant that runs out between two reads
+// cannot leave a kind beside no end.
+func (q *Queries) GetEpisodeEntitlementSource(ctx context.Context, arg GetEpisodeEntitlementSourceParams) (GetEpisodeEntitlementSourceRow, error) {
 	row := q.db.QueryRowContext(ctx, GetEpisodeEntitlementSource, arg.TenantID, arg.UserID, arg.EpisodeID)
-	var kind string
-	err := row.Scan(&kind)
-	return kind, err
-}
-
-const GetEpisodeGrantEnd = `-- name: GetEpisodeGrantEnd :one
-SELECT g.ends_at
-FROM episode_grants g
-WHERE g.tenant_id = $1
-    AND g.user_id = $2::uuid
-    AND g.episode_id = $3
-ORDER BY g.ends_at DESC NULLS FIRST
-LIMIT 1
-`
-
-type GetEpisodeGrantEndParams struct {
-	TenantID  uuid.UUID `json:"tenant_id"`
-	UserID    uuid.UUID `json:"user_id"`
-	EpisodeID uuid.UUID `json:"episode_id"`
-}
-
-// When the reader's hold on the episode ends: the latest ends_at among the
-// grants that open it, or NULL when any of them has none, since that one keeps
-// the episode open after the others are over. No row means no grant.
-func (q *Queries) GetEpisodeGrantEnd(ctx context.Context, arg GetEpisodeGrantEndParams) (sql.NullTime, error) {
-	row := q.db.QueryRowContext(ctx, GetEpisodeGrantEnd, arg.TenantID, arg.UserID, arg.EpisodeID)
-	var ends_at sql.NullTime
-	err := row.Scan(&ends_at)
-	return ends_at, err
+	var i GetEpisodeEntitlementSourceRow
+	err := row.Scan(&i.Kind, &i.EndsAt)
+	return i, err
 }
 
 const ListPublishedEpisodeAccessInSeries = `-- name: ListPublishedEpisodeAccessInSeries :many

@@ -114,11 +114,12 @@ func TestEpisodeEntitlementSourceReportsTheStaffGrantLast(t *testing.T) {
 
 	assertSource := func(t *testing.T, want string) {
 		t.Helper()
-		kind, err := q.GetEpisodeEntitlementSource(ctx, dbmodels.GetEpisodeEntitlementSourceParams{
+		row, err := q.GetEpisodeEntitlementSource(ctx, dbmodels.GetEpisodeEntitlementSourceParams{
 			TenantID:  tenant.ID,
 			UserID:    staff.ID,
 			EpisodeID: episode.ID,
 		})
+		kind := row.Kind
 		if errors.Is(err, sql.ErrNoRows) {
 			kind = ""
 		} else if err != nil {

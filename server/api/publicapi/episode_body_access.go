@@ -37,25 +37,25 @@ func (s *apiServer) episodeBodyRuleFor(ctx context.Context, tenantID, episodeID 
 // comment on it, rate it, spend a ticket on it — asks here, so none of them
 // can open to a reader the episode itself would not. A nil reader is a guest.
 //
-// The reader's grant is looked up only when it decides the answer, so the
-// kind is "" for a body the age rule stops or that is free to everyone.
-func (s *apiServer) readerEpisodeAccess(ctx context.Context, tenant dbmodels.Tenant, body episodeBodyRule, reader *dbmodels.User) (publirav1.EpisodeAccess, string, error) {
+// The reader's grant is looked up only when it decides the answer, so it is
+// the zero grant for a body the age rule stops or that is free to everyone.
+func (s *apiServer) readerEpisodeAccess(ctx context.Context, tenant dbmodels.Tenant, body episodeBodyRule, reader *dbmodels.User) (publirav1.EpisodeAccess, episodeGrant, error) {
 	var birthDate sql.NullTime
 	if reader != nil {
 		birthDate = reader.BirthDate
 	}
 	clearsAgeGate, err := s.readerClearsMinimumAge(ctx, tenant, body.minimumAge, birthDate)
 	if err != nil {
-		return publirav1.EpisodeAccess_EPISODE_ACCESS_UNSPECIFIED, "", s.internalError(ctx, "failed to check the reader against the tenant age rule", err, "tenant_id", tenant.ID.String(), "episode_id", body.id.String())
+		return publirav1.EpisodeAccess_EPISODE_ACCESS_UNSPECIFIED, episodeGrant{}, s.internalError(ctx, "failed to check the reader against the tenant age rule", err, "tenant_id", tenant.ID.String(), "episode_id", body.id.String())
 	}
-	grantKind := ""
+	var grant episodeGrant
 	if clearsAgeGate && !body.freeToEveryone && reader != nil {
-		grantKind, err = s.episodeGrantKind(ctx, tenant.ID, reader.ID, body.id)
+		grant, err = s.readerEpisodeGrant(ctx, tenant.ID, reader.ID, body.id)
 		if err != nil {
-			return publirav1.EpisodeAccess_EPISODE_ACCESS_UNSPECIFIED, "", err
+			return publirav1.EpisodeAccess_EPISODE_ACCESS_UNSPECIFIED, episodeGrant{}, err
 		}
 	}
-	return episodeAccessFor(clearsAgeGate, body.freeToEveryone, grantKind != ""), grantKind, nil
+	return episodeAccessFor(clearsAgeGate, body.freeToEveryone, grant.kind != ""), grant, nil
 }
 
 // episodeAccessFor is the order an episode's body opens in: the age rule
