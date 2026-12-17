@@ -604,3 +604,30 @@ func TestSealedColumnsRefusesAColumnWhoseBindingIsNotKnown(t *testing.T) {
 		t.Fatalf("SealedColumns error = %v, want one naming the column", err)
 	}
 }
+
+// A column whose type is neither text nor jsonb fails the run rather than
+// being skipped, which would leave its values on the old key while the run
+// reported every value as moved. The column's binding is known, so the type
+// alone refuses it.
+func TestSealedColumnsRefusesAColumnThatIsNeitherTextNorJSONB(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+	exec(t, pg.DB, `ALTER TABLE platform_smtp_config ALTER COLUMN password_encrypted TYPE bytea USING convert_to(password_encrypted, 'UTF8')`)
+	_, err := secretreseal.SealedColumns(context.Background(), pg.DB)
+	if err == nil || !strings.Contains(err.Error(), "platform_smtp_config.password_encrypted is bytea") {
+		t.Fatalf("SealedColumns error = %v, want one naming the column and its type", err)
+	}
+}
+
+// A table whose primary key is not a single column fails the run rather than
+// being skipped, since a run has no key to update one of its rows by. The
+// column's binding is known, so the key alone refuses it.
+func TestSealedColumnsRefusesATableWithoutASingleColumnPrimaryKey(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+	exec(t, pg.DB, `ALTER TABLE user_mfa_totp DROP CONSTRAINT user_mfa_totp_pkey CASCADE, ADD PRIMARY KEY (tenant_id, user_id)`)
+	_, err := secretreseal.SealedColumns(context.Background(), pg.DB)
+	if err == nil || !strings.Contains(err.Error(), "user_mfa_totp has no single-column primary key") {
+		t.Fatalf("SealedColumns error = %v, want one naming the table", err)
+	}
+}
