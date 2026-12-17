@@ -224,6 +224,10 @@ const getPlatformCurrentOperatorForSession = async (
     }
 
     if (isExpectedNullableRpcError(error)) {
+      // `GetMe` refuses an account that holds no platform role. Not kept, so
+      // an operator whose role is given back is let in on the next request.
+      dropFailedCacheEntry();
+
       return { ok: false, requiresSignIn: false };
     }
 
