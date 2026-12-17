@@ -71,6 +71,7 @@ func (f *episodeReadFixture) expectMark(episodeID uuid.UUID, readAt time.Time) {
 
 func TestMarkEpisodeAsReadStoresTheFirstReadAndReturnsPrivateResponse(t *testing.T) {
 	fixture := newEpisodeReadFixture(t)
+	expectNoSavedPlatformPolicy(fixture.mock)
 	expectMemberScope(fixture.mock, fixture.userID)
 	episodeID := uuid.Must(uuid.NewV7())
 	fixture.expectMark(episodeID, fixture.now)
@@ -90,6 +91,7 @@ func TestMarkEpisodeAsReadStoresTheFirstReadAndReturnsPrivateResponse(t *testing
 
 func TestMarkEpisodeAsReadHidesUnavailableEpisodes(t *testing.T) {
 	fixture := newEpisodeReadFixture(t)
+	expectNoSavedPlatformPolicy(fixture.mock)
 	expectMemberScope(fixture.mock, fixture.userID)
 	unavailable := uuid.Must(uuid.NewV7())
 	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.MarkPublishedEpisodeAsRead)).
@@ -105,6 +107,7 @@ func TestMarkEpisodeAsReadHidesUnavailableEpisodes(t *testing.T) {
 
 func TestMarkEpisodeAsReadRejectsABlankEpisodeID(t *testing.T) {
 	fixture := newEpisodeReadFixture(t)
+	expectNoSavedPlatformPolicy(fixture.mock)
 
 	_, err := fixture.mark("   ")
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {

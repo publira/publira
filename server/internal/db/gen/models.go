@@ -924,6 +924,16 @@ type PlatformPolicyConfig struct {
 	InboundEmailReplyLimitPerMessagePerDay  int32     `json:"inbound_email_reply_limit_per_message_per_day"`
 	InboundEmailReplyLimitPerTenantPerHour  int32     `json:"inbound_email_reply_limit_per_tenant_per_hour"`
 	InboundEmailReplyLimitPerTenantPerDay   int32     `json:"inbound_email_reply_limit_per_tenant_per_day"`
+	FollowLimitPerMinute                    int32     `json:"follow_limit_per_minute"`
+	FollowLimitPerDay                       int32     `json:"follow_limit_per_day"`
+	ProfileUpdateLimitPerMinute             int32     `json:"profile_update_limit_per_minute"`
+	ProfileUpdateLimitPerDay                int32     `json:"profile_update_limit_per_day"`
+	MarkAsReadLimitPerMinute                int32     `json:"mark_as_read_limit_per_minute"`
+	MarkAsReadLimitPerDay                   int32     `json:"mark_as_read_limit_per_day"`
+	ReadingProgressLimitPerMinute           int32     `json:"reading_progress_limit_per_minute"`
+	ReadingProgressLimitPerDay              int32     `json:"reading_progress_limit_per_day"`
+	CommentWithdrawalLimitPerMinute         int32     `json:"comment_withdrawal_limit_per_minute"`
+	CommentWithdrawalLimitPerDay            int32     `json:"comment_withdrawal_limit_per_day"`
 }
 
 type PlatformRetentionConfig struct {

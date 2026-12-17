@@ -6249,7 +6249,9 @@ export const EpisodeReadService: GenService<{
   /**
    * Idempotently records that the authenticated member finished a currently
    * published episode they may read. Unpublished, foreign, missing, and
-   * inaccessible episodes are all surfaced as NotFound.
+   * inaccessible episodes are all surfaced as NotFound. resource_exhausted once
+   * the reader has spent the allowance PlatformPolicy.reading_progress sets,
+   * which SaveReadingPosition spends as well.
    *
    * @generated from rpc publira.v1.EpisodeReadService.MarkEpisodeAsRead
    */
@@ -6262,7 +6264,8 @@ export const EpisodeReadService: GenService<{
    * Stores where the authenticated member stopped in an episode they may read.
    * Saving the same page again changes nothing, and a page they went back to
    * is accepted like any other. Unpublished, foreign, missing, and
-   * inaccessible episodes are all surfaced as NotFound.
+   * inaccessible episodes are all surfaced as NotFound. resource_exhausted once
+   * the reader has spent the allowance MarkEpisodeAsRead spends.
    *
    * @generated from rpc publira.v1.EpisodeReadService.SaveReadingPosition
    */
@@ -6342,7 +6345,9 @@ export const FollowService: GenService<{
     output: typeof GetMyFollowStatusResponseSchema;
   },
   /**
-   * Idempotently follows a currently public target.
+   * Idempotently follows a currently public target. resource_exhausted once
+   * the reader has spent the allowance PlatformPolicy.follow sets, which
+   * Unfollow spends as well.
    *
    * @generated from rpc publira.v1.FollowService.Follow
    */
@@ -6353,6 +6358,7 @@ export const FollowService: GenService<{
   },
   /**
    * Idempotently removes the follow for a currently public target.
+   * resource_exhausted once the reader has spent the allowance Follow spends.
    *
    * @generated from rpc publira.v1.FollowService.Unfollow
    */

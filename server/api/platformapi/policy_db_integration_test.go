@@ -70,6 +70,11 @@ func tightenedPolicy() platformpolicy.Policy {
 	policy.APIKeyRequest = platformpolicy.MinuteDay{PerMinute: 300, PerDay: 50000}
 	policy.ContentViewPerClient = platformpolicy.MinuteDay{PerMinute: 30, PerDay: 1500}
 	policy.PushDevice = platformpolicy.MinuteDay{PerMinute: 6, PerDay: 40}
+	policy.Follow = platformpolicy.MinuteDay{PerMinute: 8, PerDay: 60}
+	policy.ProfileUpdate = platformpolicy.MinuteDay{PerMinute: 2, PerDay: 10}
+	policy.MarkAsRead = platformpolicy.MinuteDay{PerMinute: 20, PerDay: 200}
+	policy.ReadingProgress = platformpolicy.MinuteDay{PerMinute: 30, PerDay: 900}
+	policy.CommentWithdrawal = platformpolicy.MinuteDay{PerMinute: 3, PerDay: 30}
 	policy.PaymentWebhookPerClient = platformpolicy.MinuteDay{PerMinute: 30, PerDay: 900}
 	policy.InboundEmailRepliesPerMessage = platformpolicy.HourDay{PerHour: 5, PerDay: 15}
 	policy.InboundEmailRepliesPerTenant = platformpolicy.HourDay{PerHour: 100, PerDay: 1000}
@@ -1606,5 +1611,91 @@ func TestDBPlatformPolicyRowWrittenWithoutTheInboundEmailReplyLimitsReadsTheDefa
 	want.InboundEmailRepliesPerTenant = platformpolicy.Defaults().InboundEmailRepliesPerTenant
 	if got, _ := getPolicy(t, client, operator); got != want {
 		t.Fatalf("policy = %+v, want %+v with the default inbound email reply limits", got, want)
+	}
+}
+
+// withoutReaderWriteLimits is policy as a console built before the follow,
+// profile update, mark-as-read, reading progress, and comment withdrawal limits
+// existed sends it.
+func withoutReaderWriteLimits(policy platformpolicy.Policy) *publirasplatformv1.PlatformPolicy {
+	message := platformPolicyToProto(policy)
+	message.Follow = nil
+	message.ProfileUpdate = nil
+	message.MarkAsRead = nil
+	message.ReadingProgress = nil
+	message.CommentWithdrawal = nil
+	return message
+}
+
+// withDefaultReaderWriteLimits is policy with the limits
+// withoutReaderWriteLimits leaves out set to their defaults.
+func withDefaultReaderWriteLimits(policy platformpolicy.Policy) platformpolicy.Policy {
+	defaults := platformpolicy.Defaults()
+	policy.Follow = defaults.Follow
+	policy.ProfileUpdate = defaults.ProfileUpdate
+	policy.MarkAsRead = defaults.MarkAsRead
+	policy.ReadingProgress = defaults.ReadingProgress
+	policy.CommentWithdrawal = defaults.CommentWithdrawal
+	return policy
+}
+
+// The limits of the reader writes that spent none reached the policy after the
+// console screens that save it, so a save that omits them keeps what is
+// stored.
+func TestDBUpdatePlatformPolicyKeepsOmittedReaderWriteLimits(t *testing.T) {
+	t.Parallel()
+
+	client, _, operator := newPolicyClient(t)
+	saveWithout := func(t *testing.T, policy platformpolicy.Policy, revision int64) *publirasplatformv1.UpdatePlatformPolicyResponse {
+		t.Helper()
+		resp, err := client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformPolicyRequest{
+			Policy:           withoutReaderWriteLimits(policy),
+			ExpectedRevision: revision,
+		})
+		if err != nil {
+			t.Fatalf("UpdatePlatformPolicy without the reader write limits: %v", err)
+		}
+		return resp
+	}
+
+	first := saveWithout(t, tightenedPolicy(), 0)
+	want := withDefaultReaderWriteLimits(tightenedPolicy())
+	if got := platformPolicyFromProto(first.Policy); got != want {
+		t.Fatalf("first save = %+v, want %+v with the default reader write limits", got, want)
+	}
+
+	want = tightenedPolicy()
+	second, err := updatePolicy(t, client, operator, want, first.Revision)
+	if err != nil {
+		t.Fatalf("UpdatePlatformPolicy with the reader write limits: %v", err)
+	}
+
+	want.MFARequiredForTenantAdmin = false
+	third := saveWithout(t, want, second.Revision)
+	if got := platformPolicyFromProto(third.Policy); got != want {
+		t.Fatalf("save without the limits = %+v, want %+v keeping the stored reader write limits", got, want)
+	}
+}
+
+// The previous release's insert does not name the reader write limits either.
+func TestDBPlatformPolicyRowWrittenWithoutTheReaderWriteLimitsReadsTheDefaults(t *testing.T) {
+	t.Parallel()
+
+	client, pg, operator := newPolicyClient(t)
+	if _, err := updatePolicy(t, client, operator, tightenedPolicy(), 0); err != nil {
+		t.Fatalf("UpdatePlatformPolicy: %v", err)
+	}
+
+	rewritePolicyRowWithout(t, pg,
+		"follow_limit_per_minute", "follow_limit_per_day",
+		"profile_update_limit_per_minute", "profile_update_limit_per_day",
+		"mark_as_read_limit_per_minute", "mark_as_read_limit_per_day",
+		"reading_progress_limit_per_minute", "reading_progress_limit_per_day",
+		"comment_withdrawal_limit_per_minute", "comment_withdrawal_limit_per_day",
+	)
+
+	want := withDefaultReaderWriteLimits(tightenedPolicy())
+	if got, _ := getPolicy(t, client, operator); got != want {
+		t.Fatalf("policy = %+v, want %+v with the default reader write limits", got, want)
 	}
 }

@@ -592,6 +592,9 @@ export const CommentService: GenService<{
    * dispute about a comment can still be investigated after its author took it
    * down.
    *
+   * resource_exhausted once the reader has spent the allowance
+   * PlatformPolicy.comment_withdrawal sets.
+   *
    * @generated from rpc publira.v1.CommentService.WithdrawEpisodeComment
    */
   withdrawEpisodeComment: {

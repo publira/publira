@@ -571,6 +571,7 @@ func TestAuthMarkAnnouncementAsRead(t *testing.T) {
 		expectTenantLookup(mock, tenantID, "TENANT", now)
 		expectAuthSession(mock, tenantID, userID, now)
 		expectLegalPagesAgreed(mock, tenantID, userID)
+		expectNoSavedPlatformPolicy(mock)
 		expectMemberScope(mock, userID)
 		mock.ExpectQuery(regexp.QuoteMeta(dbmodels.MarkAnnouncementAsRead)).
 			WithArgs(announcementID, tenantID, userID).
@@ -603,6 +604,7 @@ func TestAuthMarkAnnouncementAsRead(t *testing.T) {
 		expectTenantLookup(mock, tenantID, "TENANT", now)
 		expectAuthSession(mock, tenantID, userID, now)
 		expectLegalPagesAgreed(mock, tenantID, userID)
+		expectNoSavedPlatformPolicy(mock)
 
 		client := publirav1connect.NewAuthServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 		_, err := client.MarkAnnouncementAsRead(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.MarkAnnouncementAsReadRequest{
@@ -628,6 +630,7 @@ func TestAuthMarkAnnouncementAsRead(t *testing.T) {
 		expectTenantLookup(mock, tenantID, "TENANT", now)
 		expectAuthSession(mock, tenantID, userID, now)
 		expectLegalPagesAgreed(mock, tenantID, userID)
+		expectNoSavedPlatformPolicy(mock)
 		expectMemberScope(mock, userID)
 		mock.ExpectQuery(regexp.QuoteMeta(dbmodels.MarkAnnouncementAsRead)).
 			WithArgs(announcementID, tenantID, userID).
@@ -657,6 +660,7 @@ func TestAuthMarkAllAnnouncementsAsRead(t *testing.T) {
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
 	expectLegalPagesAgreed(mock, tenantID, userID)
+	expectNoSavedPlatformPolicy(mock)
 	expectMemberScope(mock, userID)
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.MarkAllAnnouncementsAsRead)).
 		WithArgs(tenantID, userID).

@@ -504,6 +504,8 @@ type AuthServiceClient interface {
 	// ACCOUNT_SUSPENDED, as Login refuses it.
 	LoginWithIdToken(context.Context, *v1.LoginWithIdTokenRequest) (*v1.LoginWithIdTokenResponse, error)
 	ListMyIdentities(context.Context, *v1.ListMyIdentitiesRequest) (*v1.ListMyIdentitiesResponse, error)
+	// resource_exhausted once the reader has spent the allowance
+	// PlatformPolicy.identity_link sets, which LinkIdentity spends as well.
 	UnlinkIdentity(context.Context, *v1.UnlinkIdentityRequest) (*v1.UnlinkIdentityResponse, error)
 	LinkIdentity(context.Context, *v1.LinkIdentityRequest) (*v1.LinkIdentityResponse, error)
 	BeginPasskeyLogin(context.Context, *v1.BeginPasskeyLoginRequest) (*v1.BeginPasskeyLoginResponse, error)
@@ -552,6 +554,8 @@ type AuthServiceClient interface {
 	// session any more, succeeds and ends nothing.
 	Logout(context.Context, *v1.LogoutRequest) (*v1.LogoutResponse, error)
 	GetMe(context.Context, *v1.GetMeRequest) (*v1.GetMeResponse, error)
+	// resource_exhausted once the reader has spent the allowance
+	// PlatformPolicy.profile_update sets.
 	UpdateMe(context.Context, *v1.UpdateMeRequest) (*v1.UpdateMeResponse, error)
 	// Sets the caller's icon, replacing the one it showed. failed_precondition,
 	// with the STORAGE_NOT_CONFIGURED reason, while the platform has no object
@@ -575,7 +579,13 @@ type AuthServiceClient interface {
 	GetAnnouncement(context.Context, *v1.GetAnnouncementRequest) (*v1.GetAnnouncementResponse, error)
 	GetPinnedAnnouncement(context.Context, *v1.GetPinnedAnnouncementRequest) (*v1.GetPinnedAnnouncementResponse, error)
 	ListAnnouncements(context.Context, *v1.ListAnnouncementsRequest) (*v1.ListAnnouncementsResponse, error)
+	// resource_exhausted once the reader has spent the allowance
+	// PlatformPolicy.mark_as_read sets, which MarkAllAnnouncementsAsRead and
+	// NotificationService's MarkNotificationAsRead and
+	// MarkAllNotificationsAsRead spend as well.
 	MarkAnnouncementAsRead(context.Context, *v1.MarkAnnouncementAsReadRequest) (*v1.MarkAnnouncementAsReadResponse, error)
+	// resource_exhausted once the reader has spent the allowance
+	// MarkAnnouncementAsRead spends.
 	MarkAllAnnouncementsAsRead(context.Context, *v1.MarkAllAnnouncementsAsReadRequest) (*v1.MarkAllAnnouncementsAsReadResponse, error)
 	// Which of the tenant's terms of service and privacy policy the signed-in
 	// reader has still to agree to.
@@ -647,6 +657,8 @@ type AuthServiceHandler interface {
 	// ACCOUNT_SUSPENDED, as Login refuses it.
 	LoginWithIdToken(context.Context, *v1.LoginWithIdTokenRequest) (*v1.LoginWithIdTokenResponse, error)
 	ListMyIdentities(context.Context, *v1.ListMyIdentitiesRequest) (*v1.ListMyIdentitiesResponse, error)
+	// resource_exhausted once the reader has spent the allowance
+	// PlatformPolicy.identity_link sets, which LinkIdentity spends as well.
 	UnlinkIdentity(context.Context, *v1.UnlinkIdentityRequest) (*v1.UnlinkIdentityResponse, error)
 	LinkIdentity(context.Context, *v1.LinkIdentityRequest) (*v1.LinkIdentityResponse, error)
 	BeginPasskeyLogin(context.Context, *v1.BeginPasskeyLoginRequest) (*v1.BeginPasskeyLoginResponse, error)
@@ -695,6 +707,8 @@ type AuthServiceHandler interface {
 	// session any more, succeeds and ends nothing.
 	Logout(context.Context, *v1.LogoutRequest) (*v1.LogoutResponse, error)
 	GetMe(context.Context, *v1.GetMeRequest) (*v1.GetMeResponse, error)
+	// resource_exhausted once the reader has spent the allowance
+	// PlatformPolicy.profile_update sets.
 	UpdateMe(context.Context, *v1.UpdateMeRequest) (*v1.UpdateMeResponse, error)
 	// Sets the caller's icon, replacing the one it showed. failed_precondition,
 	// with the STORAGE_NOT_CONFIGURED reason, while the platform has no object
@@ -718,7 +732,13 @@ type AuthServiceHandler interface {
 	GetAnnouncement(context.Context, *v1.GetAnnouncementRequest) (*v1.GetAnnouncementResponse, error)
 	GetPinnedAnnouncement(context.Context, *v1.GetPinnedAnnouncementRequest) (*v1.GetPinnedAnnouncementResponse, error)
 	ListAnnouncements(context.Context, *v1.ListAnnouncementsRequest) (*v1.ListAnnouncementsResponse, error)
+	// resource_exhausted once the reader has spent the allowance
+	// PlatformPolicy.mark_as_read sets, which MarkAllAnnouncementsAsRead and
+	// NotificationService's MarkNotificationAsRead and
+	// MarkAllNotificationsAsRead spend as well.
 	MarkAnnouncementAsRead(context.Context, *v1.MarkAnnouncementAsReadRequest) (*v1.MarkAnnouncementAsReadResponse, error)
+	// resource_exhausted once the reader has spent the allowance
+	// MarkAnnouncementAsRead spends.
 	MarkAllAnnouncementsAsRead(context.Context, *v1.MarkAllAnnouncementsAsReadRequest) (*v1.MarkAllAnnouncementsAsReadResponse, error)
 	// Which of the tenant's terms of service and privacy policy the signed-in
 	// reader has still to agree to.

@@ -173,6 +173,7 @@ func TestNotificationMarkAsReadNotFound(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	client, mock := newNotificationClient(t, tenantID, userID, now)
 	expectLegalPagesAgreed(mock, tenantID, userID)
+	expectNoSavedPlatformPolicy(mock)
 	expectMemberScope(mock, userID)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.MarkNotificationAsRead)).
@@ -196,6 +197,7 @@ func TestNotificationMarkAsReadInvalidID(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	client, mock := newNotificationClient(t, tenantID, userID, now)
 	expectLegalPagesAgreed(mock, tenantID, userID)
+	expectNoSavedPlatformPolicy(mock)
 	expectMemberScope(mock, userID)
 
 	_, err := client.MarkNotificationAsRead(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.MarkNotificationAsReadRequest{
@@ -215,6 +217,7 @@ func TestNotificationMarkAllAsRead(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	client, mock := newNotificationClient(t, tenantID, userID, now)
 	expectLegalPagesAgreed(mock, tenantID, userID)
+	expectNoSavedPlatformPolicy(mock)
 	expectMemberScope(mock, userID)
 
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.MarkAllNotificationsAsRead)).
@@ -240,6 +243,7 @@ func TestNotificationMarkAllAsReadRejectsOverflow(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	client, mock := newNotificationClient(t, tenantID, userID, now)
 	expectLegalPagesAgreed(mock, tenantID, userID)
+	expectNoSavedPlatformPolicy(mock)
 	expectMemberScope(mock, userID)
 
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.MarkAllNotificationsAsRead)).

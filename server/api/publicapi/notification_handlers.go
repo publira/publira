@@ -224,6 +224,9 @@ func (s *apiServer) MarkNotificationAsRead(
 	if err != nil {
 		return nil, err
 	}
+	if err := s.chargePlatformReaderAction(ctx, actionMarkAsRead, tenant.ID, user.ID); err != nil {
+		return nil, err
+	}
 	if err := s.scopeReaderStateUser(ctx, user.ID); err != nil {
 		return nil, err
 	}
@@ -254,6 +257,9 @@ func (s *apiServer) MarkAllNotificationsAsRead(
 ) (*publirav1.MarkAllNotificationsAsReadResponse, error) {
 	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
+		return nil, err
+	}
+	if err := s.chargePlatformReaderAction(ctx, actionMarkAsRead, tenant.ID, user.ID); err != nil {
 		return nil, err
 	}
 	surface, err := callingSurface(req.Surface)

@@ -1003,6 +1003,8 @@ service AuthService {
   // ACCOUNT_SUSPENDED, as Login refuses it.
   rpc LoginWithIdToken(LoginWithIdTokenRequest) returns (LoginWithIdTokenResponse) {}
   rpc ListMyIdentities(ListMyIdentitiesRequest) returns (ListMyIdentitiesResponse) {}
+  // resource_exhausted once the reader has spent the allowance
+  // PlatformPolicy.identity_link sets, which LinkIdentity spends as well.
   rpc UnlinkIdentity(UnlinkIdentityRequest) returns (UnlinkIdentityResponse) {}
   rpc LinkIdentity(LinkIdentityRequest) returns (LinkIdentityResponse) {}
   rpc BeginPasskeyLogin(BeginPasskeyLoginRequest) returns (BeginPasskeyLoginResponse) {}
@@ -1051,6 +1053,8 @@ service AuthService {
   // session any more, succeeds and ends nothing.
   rpc Logout(LogoutRequest) returns (LogoutResponse) {}
   rpc GetMe(GetMeRequest) returns (GetMeResponse) {}
+  // resource_exhausted once the reader has spent the allowance
+  // PlatformPolicy.profile_update sets.
   rpc UpdateMe(UpdateMeRequest) returns (UpdateMeResponse) {}
   // Sets the caller's icon, replacing the one it showed. failed_precondition,
   // with the STORAGE_NOT_CONFIGURED reason, while the platform has no object
@@ -1074,7 +1078,13 @@ service AuthService {
   rpc GetAnnouncement(GetAnnouncementRequest) returns (GetAnnouncementResponse) {}
   rpc GetPinnedAnnouncement(GetPinnedAnnouncementRequest) returns (GetPinnedAnnouncementResponse) {}
   rpc ListAnnouncements(ListAnnouncementsRequest) returns (ListAnnouncementsResponse) {}
+  // resource_exhausted once the reader has spent the allowance
+  // PlatformPolicy.mark_as_read sets, which MarkAllAnnouncementsAsRead and
+  // NotificationService's MarkNotificationAsRead and
+  // MarkAllNotificationsAsRead spend as well.
   rpc MarkAnnouncementAsRead(MarkAnnouncementAsReadRequest) returns (MarkAnnouncementAsReadResponse) {}
+  // resource_exhausted once the reader has spent the allowance
+  // MarkAnnouncementAsRead spends.
   rpc MarkAllAnnouncementsAsRead(MarkAllAnnouncementsAsReadRequest) returns (MarkAllAnnouncementsAsReadResponse) {}
   // Which of the tenant's terms of service and privacy policy the signed-in
   // reader has still to agree to.

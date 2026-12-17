@@ -111,6 +111,9 @@ type CommentServiceClient interface {
 	// survives for staff until the retention purge removes it, so a report or a
 	// dispute about a comment can still be investigated after its author took it
 	// down.
+	//
+	// resource_exhausted once the reader has spent the allowance
+	// PlatformPolicy.comment_withdrawal sets.
 	WithdrawEpisodeComment(context.Context, *v1.WithdrawEpisodeCommentRequest) (*v1.WithdrawEpisodeCommentResponse, error)
 	// Flags one published comment as breaking the rules, as the authenticated
 	// reader.
@@ -163,6 +166,9 @@ type CommentServiceHandler interface {
 	// survives for staff until the retention purge removes it, so a report or a
 	// dispute about a comment can still be investigated after its author took it
 	// down.
+	//
+	// resource_exhausted once the reader has spent the allowance
+	// PlatformPolicy.comment_withdrawal sets.
 	WithdrawEpisodeComment(context.Context, *v1.WithdrawEpisodeCommentRequest) (*v1.WithdrawEpisodeCommentResponse, error)
 	// Flags one published comment as breaking the rules, as the authenticated
 	// reader.

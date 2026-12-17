@@ -13457,7 +13457,9 @@ class EpisodeReadServiceApi {
 
   /// Idempotently records that the authenticated member finished a currently
   /// published episode they may read. Unpublished, foreign, missing, and
-  /// inaccessible episodes are all surfaced as NotFound.
+  /// inaccessible episodes are all surfaced as NotFound. resource_exhausted once
+  /// the reader has spent the allowance PlatformPolicy.reading_progress sets,
+  /// which SaveReadingPosition spends as well.
   $async.Future<MarkEpisodeAsReadResponse> markEpisodeAsRead(
           $pb.ClientContext? ctx, MarkEpisodeAsReadRequest request) =>
       _client.invoke<MarkEpisodeAsReadResponse>(ctx, 'EpisodeReadService',
@@ -13466,7 +13468,8 @@ class EpisodeReadServiceApi {
   /// Stores where the authenticated member stopped in an episode they may read.
   /// Saving the same page again changes nothing, and a page they went back to
   /// is accepted like any other. Unpublished, foreign, missing, and
-  /// inaccessible episodes are all surfaced as NotFound.
+  /// inaccessible episodes are all surfaced as NotFound. resource_exhausted once
+  /// the reader has spent the allowance MarkEpisodeAsRead spends.
   $async.Future<SaveReadingPositionResponse> saveReadingPosition(
           $pb.ClientContext? ctx, SaveReadingPositionRequest request) =>
       _client.invoke<SaveReadingPositionResponse>(ctx, 'EpisodeReadService',
@@ -13521,13 +13524,16 @@ class FollowServiceApi {
       _client.invoke<GetMyFollowStatusResponse>(ctx, 'FollowService',
           'GetMyFollowStatus', request, GetMyFollowStatusResponse());
 
-  /// Idempotently follows a currently public target.
+  /// Idempotently follows a currently public target. resource_exhausted once
+  /// the reader has spent the allowance PlatformPolicy.follow sets, which
+  /// Unfollow spends as well.
   $async.Future<FollowResponse> follow(
           $pb.ClientContext? ctx, FollowRequest request) =>
       _client.invoke<FollowResponse>(
           ctx, 'FollowService', 'Follow', request, FollowResponse());
 
   /// Idempotently removes the follow for a currently public target.
+  /// resource_exhausted once the reader has spent the allowance Follow spends.
   $async.Future<UnfollowResponse> unfollow(
           $pb.ClientContext? ctx, UnfollowRequest request) =>
       _client.invoke<UnfollowResponse>(

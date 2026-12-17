@@ -176,6 +176,9 @@ func (s *apiServer) Follow(
 	if err != nil {
 		return nil, err
 	}
+	if err := s.chargePlatformReaderAction(ctx, actionFollow, tenant.ID, user.ID); err != nil {
+		return nil, err
+	}
 	surface, err := callingSurface(req.Surface)
 	if err != nil {
 		return nil, err
@@ -211,6 +214,9 @@ func (s *apiServer) Unfollow(
 ) (*publirav1.UnfollowResponse, error) {
 	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
+		return nil, err
+	}
+	if err := s.chargePlatformReaderAction(ctx, actionFollow, tenant.ID, user.ID); err != nil {
 		return nil, err
 	}
 	surface, err := callingSurface(req.Surface)

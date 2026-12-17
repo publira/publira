@@ -268,17 +268,22 @@ go -C server run ./cmd/publiractl policy show
 | `--store-purchase-confirmation-per-minute`, `--store-purchase-confirmation-per-day` | How many store transactions one reader may hand the server to verify | 10, 100 |
 | `--wait-free-ticket-use-per-minute`, `--wait-free-ticket-use-per-day` | How many times one reader may ask to spend a wait-for-free ticket | 10, 100 |
 | `--legal-page-agreement-per-minute`, `--legal-page-agreement-per-day` | How many times one reader may send an agreement to the tenant's terms and privacy policy | 10, 50 |
-| `--identity-link-per-minute`, `--identity-link-per-day` | How many times one reader may ask to link an Apple or Google account to their account | 5, 20 |
+| `--identity-link-per-minute`, `--identity-link-per-day` | How many times one reader may ask to link an Apple or Google account to their account or unlink one, both counted together | 5, 20 |
 | `--icon-change-per-minute`, `--icon-change-per-day` | How many times one reader may upload, pick, or remove their icon | 5, 20 |
 | `--passkey-per-minute`, `--passkey-per-day` | How many times one reader may begin registering a passkey or confirming a request with one, or rename or remove one | 10, 50 |
 | `--series-remainder-checkout-per-minute`, `--series-remainder-checkout-per-day` | How many checkouts of the rest of a series one reader may start | 10, 50 |
-| `--subscription-checkout-per-minute`, `--subscription-checkout-per-day` | How many subscription checkouts one reader may start | 10, 50 |
+| `--subscription-checkout-per-minute`, `--subscription-checkout-per-day` | How many subscription checkouts one reader may start, counted together with the billing portals they open | 10, 50 |
 | `--coin-payment-per-minute`, `--coin-payment-per-day` | How many episodes one reader may pay for with coins | 20, 500 |
 | `--purchase-checkout-per-minute`, `--purchase-checkout-per-day` | How many purchases of an episode, a volume, or a coin pack one reader may start, on the web or through the app's store, all counted together | 10, 100 |
 | `--promotion-code-attempt-per-minute`, `--promotion-code-attempt-per-day` | How many promotion codes one reader may have looked up, by a quote or by a purchase started with one, all counted together | 5, 30 |
 | `--api-key-request-per-minute`, `--api-key-request-per-day` | How many requests one of a tenant's API keys may make to the tenant console's API | 600, 100000 |
 | `--content-view-per-client-per-minute`, `--content-view-per-client-per-day` | How many page views one client address may have recorded, signed in or not | 60, 3000 |
 | `--push-device-per-minute`, `--push-device-per-day` | How many times one reader may register or remove a device notifications are pushed to, both counted together | 10, 50 |
+| `--follow-per-minute`, `--follow-per-day` | How many times one reader may follow or unfollow an episode, an Author, or a series, both counted together | 30, 300 |
+| `--profile-update-per-minute`, `--profile-update-per-day` | How many times one reader may change their name or birth date | 10, 50 |
+| `--mark-as-read-per-minute`, `--mark-as-read-per-day` | How many times one reader may mark an announcement or a notification as read, one at a time or all at once, all counted together | 60, 1000 |
+| `--reading-progress-per-minute`, `--reading-progress-per-day` | How many times one reader may record an episode as finished or save the page they rest on, both counted together. The app sends what it recorded offline in one go once it is back online, and stops to try again later once this is spent | 60, 3000 |
+| `--comment-withdrawal-per-minute`, `--comment-withdrawal-per-day` | How many comments one reader may withdraw | 10, 100 |
 | `--payment-webhook-per-client-per-minute`, `--payment-webhook-per-client-per-day` | How many notifications one client address may send one tenant's webhook for a payment provider that signs none, PayPay and Paidy among them, each of which the server reads back from the provider on the tenant's credentials | 120, 10000 |
 | `--inbound-email-replies-per-message-per-hour`, `--inbound-email-replies-per-message-per-day` | How many replies mailed back to one contact message are stored under it once a tenant receives readers' replies by email. A reply past it is dropped, with a warning in the server log | 10, 30 |
 | `--inbound-email-replies-per-tenant-per-hour`, `--inbound-email-replies-per-tenant-per-day` | How many mailed replies are stored under all of one tenant's contact messages together, dropped the same way | 300, 3000 |

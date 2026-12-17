@@ -1411,6 +1411,10 @@ class SubscriptionServiceApi {
           $pb.ClientContext? ctx, GetMySubscriptionRequest request) =>
       _client.invoke<GetMySubscriptionResponse>(ctx, 'SubscriptionService',
           'GetMySubscription', request, GetMySubscriptionResponse());
+
+  /// Each call that reaches the payment provider spends the reader's allowance
+  /// for subscription checkouts, the one StartSubscriptionCheckout spends, and a
+  /// reader past it is resource_exhausted before the provider is asked.
   $async.Future<CreateBillingPortalSessionResponse> createBillingPortalSession(
           $pb.ClientContext? ctx, CreateBillingPortalSessionRequest request) =>
       _client.invoke<CreateBillingPortalSessionResponse>(

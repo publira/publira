@@ -562,6 +562,10 @@ export const NotificationService: GenService<{
     output: typeof CountUnreadNotificationsResponseSchema;
   },
   /**
+   * resource_exhausted once the reader has spent the allowance
+   * AuthService.MarkAnnouncementAsRead spends, which this and
+   * MarkAllNotificationsAsRead share.
+   *
    * @generated from rpc publira.v1.NotificationService.MarkNotificationAsRead
    */
   markNotificationAsRead: {
@@ -570,6 +574,9 @@ export const NotificationService: GenService<{
     output: typeof MarkNotificationAsReadResponseSchema;
   },
   /**
+   * resource_exhausted once the reader has spent the allowance
+   * MarkNotificationAsRead spends.
+   *
    * @generated from rpc publira.v1.NotificationService.MarkAllNotificationsAsRead
    */
   markAllNotificationsAsRead: {
