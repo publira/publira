@@ -97,7 +97,7 @@ Saving a list refuses nothing on its own. A tenant that wants disposable address
 
 The page groups the limits by what they protect, and links each group from its top: **Sign-in and accounts**, **Reader activity**, **Purchases and payments**, **Email**, **API keys and page views**, and **Anonymous reads**. Each limit is one row: its name, what it is counted per under the name, and a field for each window beside it. **Save rate limits** stays at the foot of the window wherever the page is scrolled, and saves every limit on the page at once.
 
-![The top of Rate limits: the links to each group, and Sign-in and accounts, whose rows are sign-in attempts per address, failed sign-ins per source, password verification, passkey actions, account link requests, and data download requests, each with a field for each of its windows.](./platform-policies-rate-limits.png)
+![The top of Rate limits as it opens: the links to each group, the first rows of Sign-in and accounts, each with a field for each of its windows, and Save rate limits at the foot of the window.](./platform-policies-rate-limits.png)
 
 Each limit is a count per minute or per hour, with a second count per day, and the daily count is never lower than the shorter one. A request over a limit is refused until its window has passed. The windows are fixed on the clock, not started by a reader's first request, so a count starts again at the turn of each minute or hour, and a daily count at midnight UTC.
 

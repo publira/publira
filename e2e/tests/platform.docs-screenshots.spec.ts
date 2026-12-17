@@ -334,12 +334,13 @@ for (const locale of DOCS_LOCALES) {
 
         await expectDocsScreenshot(page, {
           locale,
+          // Down to the save bar, which stays at the foot of the window over
+          // the rows below it, so the image shows the page as it opens.
           element: [
             docsScreenHeader(page),
-            docsSection(
-              page,
-              t("platform.policy.rate_limits.group.sign_in.title")
-            ),
+            page.getByRole("button", {
+              name: t("platform.policy.rate_limits.save"),
+            }),
           ],
           page: "operations/platform-policies",
           subject: "rate-limits",
