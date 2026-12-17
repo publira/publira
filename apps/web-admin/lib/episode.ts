@@ -1444,6 +1444,7 @@ export const renewEpisodeImageUrls = async (input: {
     );
   } catch (error) {
     rethrowUnauthenticatedRpcError(error);
+    rethrowUnclassifiedRpcError(error);
   }
 };
 
