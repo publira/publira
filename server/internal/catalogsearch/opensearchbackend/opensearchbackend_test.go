@@ -255,3 +255,40 @@ func TestSearchesOnlyTheLanguagesItKeepsAnIndexFor(t *testing.T) {
 		t.Errorf("searchIndex(en) of the shared index = (%q, %v), want catalog", index, err)
 	}
 }
+
+func TestCreatedBehindAliasNamesOnlyWhatThisPackageCreates(t *testing.T) {
+	t.Parallel()
+
+	backend := &Backend{index: "catalog", locales: []string{"ja", "zh-Hans"}}
+	for index, want := range map[string]bool{
+		"catalog-ja-20260101000000000":               true,
+		"catalog-zh-hans-20260101000000000":          true,
+		"catalog-ja-initial":                         true,
+		"catalog-analysis-check-0123456789abcdef":    true,
+		"catalog-ko-20260101000000000":               false,
+		"catalog-20260101000000000":                  false,
+		"catalog-ja-2026010100000000":                false,
+		"catalog-ja-2026010100000000x":               false,
+		"catalog-ja-jp-20260101000000000":            false,
+		"catalog-ja-initial-copy":                    false,
+		"catalog-analysis-check-0123456789ABCDEF":    false,
+		"catalog-analysis-check-0123456789abcdef0":   false,
+		"catalog-ja-analysis-check-0123456789abcdef": false,
+		"catalogue-ja-20260101000000000":             false,
+	} {
+		if got := backend.createdBehindAlias(index); got != want {
+			t.Errorf("createdBehindAlias(%q) = %t, want %t", index, got, want)
+		}
+	}
+
+	legacy := &Backend{index: "catalog"}
+	for index, want := range map[string]bool{
+		"catalog-20260101000000000":    true,
+		"catalog-initial":              true,
+		"catalog-ja-20260101000000000": false,
+	} {
+		if got := legacy.createdBehindAlias(index); got != want {
+			t.Errorf("legacy createdBehindAlias(%q) = %t, want %t", index, got, want)
+		}
+	}
+}

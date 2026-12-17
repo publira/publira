@@ -314,6 +314,18 @@ func TestCheckAnalysisReportsTheReasonInAnEngineError(t *testing.T) {
 	}
 }
 
+// A rebuild starting between the create and the delete takes the scratch
+// index for one a failed check left behind and deletes it first, which is no
+// failure of the check.
+func TestCheckAnalysisAcceptsAScratchIndexAlreadyDeleted(t *testing.T) {
+	t.Parallel()
+
+	url := answeringServer(t, http.StatusOK, `{"acknowledged":true}`, http.StatusNotFound, `{"error":{"type":"index_not_found_exception","reason":"no such index [catalog-analysis-check-0123456789abcdef]"},"status":404}`)
+	if err := CheckAnalysis(context.Background(), Config{URL: url, Index: "catalog"}); err != nil {
+		t.Fatalf("CheckAnalysis: %v", err)
+	}
+}
+
 // An answer that is not an engine's error says nothing about the definition,
 // so it is no refusal, and nothing of it is passed on.
 func TestCheckAnalysisLeavesOutAnAnswerThatIsNotAnEngineError(t *testing.T) {

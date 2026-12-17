@@ -1110,6 +1110,89 @@ func TestRebuildMovesEveryLanguagesAlias(t *testing.T) {
 	})
 }
 
+// A rebuild starts by deleting what earlier builds and analysis checks left
+// behind: an index no alias names under a rebuilt index's name, and a scratch
+// index. The indices the aliases name, and an index whose name only starts
+// like one of a language's, stay.
+func TestARebuildDeletesTheIndicesEarlierBuildsLeftBehind(t *testing.T) {
+	t.Parallel()
+	testutil.EachSearchEngine(t, func(t *testing.T, engine testutil.SearchEngine) {
+		backend := newLocaleBackend(t, engine, "ja", "en")
+		ctx := context.Background()
+		body, err := indexDefinition("", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		killed := LocaleAlias(backend.index, "ja") + "-20260101000000000"
+		scratch := backend.index + scratchIndexInfix + "0123456789abcdef"
+		another := LocaleAlias(backend.index, "ja") + "-jp-20260101000000000"
+		for _, index := range []string{killed, scratch, another} {
+			if err := backend.createIndex(ctx, index, body); err != nil {
+				t.Fatalf("create %s: %v", index, err)
+			}
+		}
+		serving := map[string][]string{}
+		for _, locale := range []string{"ja", "en"} {
+			alias := LocaleAlias(backend.index, locale)
+			indices, err := backend.aliasIndices(ctx, alias)
+			if err != nil {
+				t.Fatalf("aliasIndices: %v", err)
+			}
+			serving[alias] = indices
+		}
+
+		rebuild, err := backend.StartRebuild(ctx)
+		if err != nil {
+			t.Fatalf("StartRebuild: %v", err)
+		}
+		t.Cleanup(func() { _ = rebuild.Abort(context.Background()) })
+
+		for _, index := range []string{killed, scratch} {
+			if exists, err := backend.nameExists(ctx, index); err != nil || exists {
+				t.Fatalf("%s exists = %v (%v), want it deleted", index, exists, err)
+			}
+		}
+		if exists, err := backend.nameExists(ctx, another); err != nil || !exists {
+			t.Fatalf("%s exists = %v (%v), want it kept", another, exists, err)
+		}
+		for alias, want := range serving {
+			indices, err := backend.aliasIndices(ctx, alias)
+			if err != nil {
+				t.Fatalf("aliasIndices: %v", err)
+			}
+			if !slices.Equal(indices, want) {
+				t.Fatalf("%s names %v after the rebuild started, want %v", alias, indices, want)
+			}
+		}
+	})
+}
+
+// An analysis check deletes its scratch index whenever it is done, which can
+// be between the rebuild listing it and deleting it.
+func TestDeletingLeftoversPassesOverOneAlreadyGone(t *testing.T) {
+	t.Parallel()
+	testutil.EachSearchEngine(t, func(t *testing.T, engine testutil.SearchEngine) {
+		backend := newLocaleBackend(t, engine, "ja")
+		ctx := context.Background()
+		body, err := indexDefinition("", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		killed := LocaleAlias(backend.index, "ja") + "-20260101000000000"
+		if err := backend.createIndex(ctx, killed, body); err != nil {
+			t.Fatalf("create %s: %v", killed, err)
+		}
+		gone := backend.index + scratchIndexInfix + "0123456789abcdef"
+
+		if err := backend.deleteIfPresent(ctx, []string{gone, killed}); err != nil {
+			t.Fatalf("deleteIfPresent: %v", err)
+		}
+		if exists, err := backend.nameExists(ctx, killed); err != nil || exists {
+			t.Fatalf("%s exists = %v (%v), want it deleted", killed, exists, err)
+		}
+	})
+}
+
 // A language given an analysis of its own has its index created and rebuilt
 // with it, and every other language's with the shared one. The default
 // definition keeps 「별을」 one token, so the noun alone finds the title only in
