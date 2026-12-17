@@ -743,9 +743,10 @@ func FindByEmail(ctx context.Context, q dbmodels.Querier, tenantID uuid.UUID, ra
 	return Member{UserID: user.ID, PublicID: user.PublicID, Name: user.Name, Email: user.Email, Role: auth.ResolveTenantRole(roles), Status: user.Status, CreatedAt: user.CreatedAt}, true, nil
 }
 
-// FirstAdmin reads the tenant's oldest member holding the admin role,
-// reporting whether it has one.
-func FirstAdmin(ctx context.Context, q dbmodels.Querier, tenantID uuid.UUID) (Member, bool, error) {
+// FirstActiveAdmin reads the tenant's oldest active member holding the admin
+// role, reporting whether it has one. A suspended administrator is passed
+// over, since it cannot sign in to manage the tenant.
+func FirstActiveAdmin(ctx context.Context, q dbmodels.Querier, tenantID uuid.UUID) (Member, bool, error) {
 	var keys pagination.TimeUUIDKeys
 	const pageSize = 100
 	for {
@@ -754,7 +755,7 @@ func FirstAdmin(ctx context.Context, q dbmodels.Querier, tenantID uuid.UUID) (Me
 			return Member{}, false, err
 		}
 		for _, member := range page {
-			if member.Role == auth.RoleTenantAdmin {
+			if member.Role == auth.RoleTenantAdmin && member.Status == "active" {
 				return member, true, nil
 			}
 		}

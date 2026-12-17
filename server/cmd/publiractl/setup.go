@@ -1004,7 +1004,7 @@ var setupAdminFlags = map[string]string{
 func (r *setupRun) adminStep(ctx context.Context) error {
 	q := dbmodels.New(r.db)
 	if !r.given["admin-email"] {
-		admin, found, err := tenantmembers.FirstAdmin(ctx, q, r.tenant.ID)
+		admin, found, err := tenantmembers.FirstActiveAdmin(ctx, q, r.tenant.ID)
 		if err != nil {
 			return err
 		}
@@ -1015,6 +1015,10 @@ func (r *setupRun) adminStep(ctx context.Context) error {
 	}
 	email, err := r.value(ctx, "admin-email", "Administrator email", r.flags.adminEmail, "", true)
 	if err != nil {
+		var missing *missingValueError
+		if errors.As(err, &missing) {
+			return fmt.Errorf("the tenant has no active %s to keep: %w", auth.RoleTenantAdmin, err)
+		}
 		return err
 	}
 	existing, found, err := tenantmembers.FindByEmail(ctx, q, r.tenant.ID, email)
@@ -1032,6 +1036,10 @@ func (r *setupRun) adminStep(ctx context.Context) error {
 			}
 			return fmt.Errorf("--admin-email: %s is a user of the tenant with %s, not %s; give it the role with publiractl tenant member, or name another address",
 				existing.Email, role, auth.RoleTenantAdmin)
+		}
+		if existing.Status != "active" {
+			return fmt.Errorf("--admin-email: %s is a %s of the tenant whose account is %s, not active; name another address",
+				existing.Email, auth.RoleTenantAdmin, existing.Status)
 		}
 		r.done("First administrator", outcomeKept, existing.Email)
 		return r.printSummary()
