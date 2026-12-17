@@ -1,15 +1,12 @@
-import { smtpTestFailureMessage } from "@publira/api-client/error-messages";
 import type { Locale } from "@publira/i18n";
 import { CloseIcon } from "@publira/icons";
 import * as ConsolePage from "@publira/layouts/admin/console-page";
-import { Badge } from "@publira/ui-components/badge";
 import { Button, LinkButton } from "@publira/ui-components/button";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
 import * as SectionError from "@publira/ui-components/section-error";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatDateTime } from "@publira/utils";
 import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
@@ -18,7 +15,6 @@ import { Suspense } from "react";
 import { Message } from "#components/message";
 import { PaginationControls } from "#components/pagination-controls";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
-import { getActorRoleLabel } from "#lib/audit-log-labels";
 import {
   buildAuditLogCsvPath,
   buildAuditLogsPath,
@@ -28,7 +24,6 @@ import type {
   AuditLogsPathInput,
   ListPlatformAuditLogsInput,
   ListPlatformAuditLogsResult,
-  PlatformAuditLogSummary,
 } from "#lib/audit-logs";
 import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
 import {
@@ -41,14 +36,11 @@ import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { listAllPlatformOperators } from "#lib/operators";
 import { getPlatformDisplayTimeZone } from "#lib/platform-settings";
-import { searchTestFailureMessage } from "#lib/search-settings";
-import { storageTestFailureMessage } from "#lib/storage-settings";
 import { getPlatformTenant } from "#lib/tenants";
 
 import { ActorFilterSelect } from "./_components/actor-filter-select";
-import { AuditActionName } from "./_components/audit-action-name";
 import { AuditActionSelect } from "./_components/audit-action-select";
-import { AuditLogTarget } from "./_components/audit-log-target";
+import { AuditLogRows } from "./_components/audit-log-rows";
 import {
   resolveAuditLogExportPeriod,
   resolveAuditLogListPeriod,
@@ -85,33 +77,6 @@ const AuditLogsFiltersSkeleton = () => (
     <SkeletonLine className="h-10 w-24" />
   </div>
 );
-
-const getOutcomeTone = (
-  outcome: string
-): "destructive" | "info" | "muted" | "success" | "warning" => {
-  switch (outcome) {
-    case "success": {
-      return "success";
-    }
-
-    case "failure":
-    case "failed": {
-      return "destructive";
-    }
-
-    case "pending": {
-      return "warning";
-    }
-
-    case "": {
-      return "muted";
-    }
-
-    default: {
-      return "info";
-    }
-  }
-};
 
 const buildEmptyMessage = async (
   hasFilter: boolean,
@@ -295,44 +260,6 @@ const AuditLogsPagination = async ({
   );
 };
 
-const auditLogReason = async (
-  log: PlatformAuditLogSummary,
-  locale: Locale
-): Promise<string> => {
-  if (log.action === "platform_smtp_test_email_sent") {
-    return smtpTestFailureMessage(log.reason, locale) ?? log.reason;
-  }
-
-  if (log.action === "platform_search_connection_tested") {
-    return (await searchTestFailureMessage(log.reason, locale)) ?? log.reason;
-  }
-
-  if (log.action === "platform_storage_connection_tested") {
-    return (await storageTestFailureMessage(log.reason, locale)) ?? log.reason;
-  }
-
-  return log.reason;
-};
-
-/**
- * The recorded reason, worded where the console knows it. An async component
- * for the same reason as the cells below: a row rendered inside `.map()`
- * cannot await.
- */
-const AuditLogReason = async ({
-  locale,
-  log,
-}: {
-  locale: Locale;
-  log: PlatformAuditLogSummary;
-}) => {
-  const reason = await auditLogReason(log, locale);
-
-  return reason ? (
-    <p className="text-xs text-muted-foreground">{reason}</p>
-  ) : null;
-};
-
 /**
  * The page of entries the filters allow. Only a tenant filter that resolved
  * reaches the API; why the others list nothing is on `AuditLogTenantFilter`.
@@ -362,19 +289,6 @@ const readAuditLogs = async (
       tenantFilter.kind === "resolved" ? tenantFilter.tenantId : undefined,
   });
 };
-
-/**
- * The actor's role and the action name, each as its own async component: both
- * are strings the catalog resolves, and a row rendered inside `.map()` cannot
- * await.
- */
-const ActorRoleCell = async ({
-  locale,
-  role,
-}: {
-  locale: Locale;
-  role: string;
-}) => await getActorRoleLabel(role, locale);
 
 const AuditLogsTableBody = async ({
   hasFilter,
@@ -407,58 +321,11 @@ const AuditLogsTableBody = async ({
 
   return (
     <Table.Body>
-      {result.auditLogs.map((log) => (
-        <Table.Row
-          key={`${log.createdAt}-${log.actorUserPublicId}-${log.action}-${log.targetType}-${log.targetId}`}
-        >
-          <Table.Cell>
-            {formatDateTime(log.createdAt, {
-              fallback: "-",
-              locale,
-              timeZone,
-            })}
-          </Table.Cell>
-          <Table.Cell>
-            <div className="grid gap-1">
-              {log.actorUserPublicId ? (
-                <Link
-                  className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-                  href={`/operators/${log.actorUserPublicId}`}
-                >
-                  {log.actorName || log.actorUserPublicId}
-                </Link>
-              ) : (
-                <p className="text-sm">-</p>
-              )}
-              <p>
-                <Badge tone="info">
-                  <ActorRoleCell locale={locale} role={log.actorRole} />
-                </Badge>
-              </p>
-            </div>
-          </Table.Cell>
-          <Table.Cell>
-            <div className="grid gap-1">
-              <p className="font-medium">
-                <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
-                  <AuditActionName action={log.action} />
-                </Suspense>
-              </p>
-              <p>
-                <Badge tone={getOutcomeTone(log.outcome)}>
-                  {log.outcome || "unknown"}
-                </Badge>
-              </p>
-            </div>
-          </Table.Cell>
-          <Table.Cell>
-            <div className="grid gap-1">
-              <AuditLogTarget log={log} />
-              <AuditLogReason locale={locale} log={log} />
-            </div>
-          </Table.Cell>
-        </Table.Row>
-      ))}
+      <AuditLogRows
+        auditLogs={result.auditLogs}
+        locale={locale}
+        timeZone={timeZone}
+      />
     </Table.Body>
   );
 };
