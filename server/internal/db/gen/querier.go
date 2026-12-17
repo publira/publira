@@ -4043,6 +4043,9 @@ type Querier interface {
 	// and future aggregates independent. Public joins make a target that is no
 	// longer visible, or that the calling surface may not show, disappear from
 	// this member's list without revealing why.
+	// Every sort key runs in the same direction, because the keyset condition is a
+	// row comparison: with mixed directions it would keep the rows on the wrong
+	// side of the cursor among follows that share a created_at.
 	ListUserFollowsByCreatedAtDesc(ctx context.Context, arg ListUserFollowsByCreatedAtDescParams) ([]ListUserFollowsByCreatedAtDescRow, error)
 	// The stored variants of the icon each of the given accounts elects now, with
 	// the time it was stored. An account's icon is either an image it uploaded or

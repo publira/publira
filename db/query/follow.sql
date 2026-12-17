@@ -54,6 +54,9 @@ WHERE tenant_id = sqlc.arg('tenant_id')
 -- and future aggregates independent. Public joins make a target that is no
 -- longer visible, or that the calling surface may not show, disappear from
 -- this member's list without revealing why.
+-- Every sort key runs in the same direction, because the keyset condition is a
+-- row comparison: with mixed directions it would keep the rows on the wrong
+-- side of the cursor among follows that share a created_at.
 SELECT target_type,
     target_id,
     created_at
@@ -135,8 +138,8 @@ WHERE sqlc.narg('cursor_created_at')::timestamptz IS NULL
         )
     )
 ORDER BY created_at DESC,
-    target_type ASC,
-    target_id ASC
+    target_type DESC,
+    target_id DESC
 LIMIT sqlc.arg('limit');
 
 -- name: ListUserFollowsByCreatedAtAsc :many
@@ -223,8 +226,8 @@ WHERE sqlc.narg('cursor_created_at')::timestamptz IS NULL
         )
     )
 ORDER BY created_at ASC,
-    target_type DESC,
-    target_id DESC
+    target_type ASC,
+    target_id ASC
 LIMIT sqlc.arg('limit');
 
 -- These projections are used only while constructing the public Follow API
