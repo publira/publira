@@ -17,13 +17,14 @@ export interface AuditActorOption {
  * previous release's server, which reads the filter by the public ID alone.
  */
 export const ActorFilterSelect = ({
+  allActorsLabel,
   defaultActorId,
   operators,
-  placeholder,
 }: {
+  /** The choice that drops the actor filter alone. */
+  allActorsLabel: string;
   defaultActorId: string;
   operators: readonly AuditActorOption[];
-  placeholder: string;
 }) => {
   const [actorId, setActorId] = useState(defaultActorId);
   const publicId = operators.find(({ id }) => id === actorId)?.publicId ?? "";
@@ -32,14 +33,16 @@ export const ActorFilterSelect = ({
     <>
       <Select
         className="w-56"
-        defaultValue={defaultActorId || undefined}
-        items={operators.map((operator) => ({
-          label: operator.label,
-          value: operator.id,
-        }))}
+        defaultValue={defaultActorId}
+        items={[
+          { label: allActorsLabel, value: "" },
+          ...operators.map((operator) => ({
+            label: operator.label,
+            value: operator.id,
+          })),
+        ]}
         name="actor_user_id"
         onValueChange={setActorId}
-        placeholder={placeholder}
       />
       {publicId ? (
         <input name="actor_user_public_id" type="hidden" value={publicId} />

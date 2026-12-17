@@ -26,7 +26,6 @@ vi.mock("@publira/ui-components/select", () => ({
       name={name}
       onChange={(event) => onValueChange(event.target.value)}
     >
-      <option value="">All actors</option>
       {items.map((item) => (
         <option key={item.value} value={item.value}>
           {item.label}
@@ -59,9 +58,9 @@ describe("ActorFilterSelect", () => {
     const { container, getByLabelText } = render(
       <form>
         <ActorFilterSelect
+          allActorsLabel="All actors"
           defaultActorId={OPERATOR_A}
           operators={operators}
-          placeholder="All actors"
         />
       </form>
     );
@@ -81,13 +80,29 @@ describe("ActorFilterSelect", () => {
     });
   });
 
+  it("drops the actor filter alone when All actors is chosen", () => {
+    const { container, getByLabelText } = render(
+      <form>
+        <ActorFilterSelect
+          allActorsLabel="All actors"
+          defaultActorId={OPERATOR_A}
+          operators={operators}
+        />
+      </form>
+    );
+
+    fireEvent.change(getByLabelText("Actor"), { target: { value: "" } });
+
+    expect(submitted(container)).toEqual({ actor_user_id: "" });
+  });
+
   it("submits no public ID while no operator is chosen", () => {
     const { container } = render(
       <form>
         <ActorFilterSelect
+          allActorsLabel="All actors"
           defaultActorId=""
           operators={operators}
-          placeholder="All actors"
         />
       </form>
     );

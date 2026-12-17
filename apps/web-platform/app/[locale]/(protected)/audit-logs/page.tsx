@@ -242,6 +242,7 @@ const AuditLogsFilters = async ({
         />
       </label>
       <ActorFilterSelect
+        allActorsLabel={t("platform.audit.all_actors")}
         defaultActorId={defaultActorId}
         operators={operators.operators.map((operator) => ({
           id: operator.id,
@@ -251,7 +252,6 @@ const AuditLogsFilters = async ({
           }),
           publicId: operator.publicId,
         }))}
-        placeholder={t("platform.audit.all_actors")}
       />
       {/* An action's name runs from two words to a sentence, so the trigger
           takes the width of the one chosen rather than wrapping it. */}
