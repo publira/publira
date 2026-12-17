@@ -80,18 +80,24 @@ type UploadRequest struct {
 	ArchiveData     []byte
 	ArchiveFilename string
 	ArchiveType     string
-	// BeforeFirstPage, when set, runs once, right before the first page row
-	// is written, and an error it returns ends the upload with nothing
-	// written. It is for what has to change before the new pages can be seen,
-	// such as taking back the approval of an episode waiting to be published.
-	BeforeFirstPage func(ctx context.Context, episodeID uuid.UUID) error
 	// WritePage, when set, writes each page: it runs insert in a transaction,
 	// on that transaction's context and querier, and commits it with whatever
 	// else it writes there, such as the audit entry saying who stored the
-	// page, so the page and that entry commit together or not at all. An
-	// error it returns ends the upload. Without it the rows are written on
-	// Service.Queries.
-	WritePage func(ctx context.Context, episodePublicID string, insert func(txCtx context.Context, q PageWriter) error) error
+	// page, so the page and that entry commit together or not at all. The
+	// first page's transaction is also where whatever has to change before
+	// the new pages can be seen changes, such as taking back the approval of
+	// an episode waiting to be published, so an upload that stores no page
+	// leaves it as it was. An error it returns ends the upload. Without it
+	// the rows are written on Service.Queries.
+	WritePage func(ctx context.Context, page PageTarget, insert func(txCtx context.Context, q PageWriter) error) error
+}
+
+// PageTarget is what WritePage is told of the page it writes: the episode the
+// page is added to, and whether it is the first page the upload writes.
+type PageTarget struct {
+	EpisodeID       uuid.UUID
+	EpisodePublicID string
+	First           bool
 }
 
 // storageUploadError answers a platform with no object store saved as a
@@ -129,7 +135,7 @@ func (s Service) Upload(ctx context.Context, req UploadRequest) ([]*publirattype
 	if s.Storage, err = storage.Pin(ctx, s.Storage); err != nil {
 		return nil, uuid.Nil, storageUploadError(err)
 	}
-	items, wrote, err := s.storeImages(ctx, req.Tenant, episodeID, episodePublicID, imageInputs, req.BeforeFirstPage, req.WritePage)
+	items, wrote, err := s.storeImages(ctx, req.Tenant, episodeID, episodePublicID, imageInputs, req.WritePage)
 	if err != nil {
 		if wrote {
 			return nil, episodeID, err
@@ -231,11 +237,10 @@ func (s Service) storeImages(
 	episodeID uuid.UUID,
 	episodePublicID string,
 	imageInputs []archiveimages.Input,
-	beforeFirstPage func(ctx context.Context, episodeID uuid.UUID) error,
-	writePage func(ctx context.Context, episodePublicID string, insert func(txCtx context.Context, q PageWriter) error) error,
+	writePage func(ctx context.Context, page PageTarget, insert func(txCtx context.Context, q PageWriter) error) error,
 ) (items []*publirattypesv1.EpisodeImage, wrote bool, err error) {
 	if writePage == nil {
-		writePage = func(ctx context.Context, _ string, insert func(context.Context, PageWriter) error) error {
+		writePage = func(ctx context.Context, _ PageTarget, insert func(context.Context, PageWriter) error) error {
 			return insert(ctx, s.Queries)
 		}
 	}
@@ -258,12 +263,6 @@ func (s Service) storeImages(
 			return nil, wrote, connect.NewError(connect.CodeInvalidArgument, err.Error()).WithCause(err)
 		}
 
-		if !wrote && beforeFirstPage != nil {
-			if hookErr := beforeFirstPage(ctx, episodeID); hookErr != nil {
-				return nil, false, hookErr
-			}
-		}
-
 		// The renditions are stored before the page's rows, outside its
 		// transaction, so the transaction holds nothing while the bucket is
 		// written to. Objects of a page whose rows never commit are named by no
@@ -277,7 +276,7 @@ func (s Service) storeImages(
 			createdImage dbmodels.EpisodeImage
 			lastVariant  dbmodels.EpisodeImageVariant
 		)
-		if writeErr := writePage(ctx, episodePublicID, func(txCtx context.Context, q PageWriter) error {
+		if writeErr := writePage(ctx, PageTarget{EpisodeID: episodeID, EpisodePublicID: episodePublicID, First: !wrote}, func(txCtx context.Context, q PageWriter) error {
 			var insertErr error
 			createdImage, lastVariant, insertErr = staged.insert(txCtx, q, tenant.ID, episodeID, displayOrder)
 			return insertErr

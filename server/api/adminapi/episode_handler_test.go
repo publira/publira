@@ -647,12 +647,11 @@ func TestUploadEpisodeImagesSuccess(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetMaxEpisodeImageDisplayOrderByEpisodeID)).
 		WithArgs(tenantID, episodeID).
 		WillReturnRows(sqlmock.NewRows([]string{"max_display_order"}).AddRow(int32(0)))
-	expectNoEpisodeReviewReopenedBeforeTheFirstPage(mock, tenantID)
 
 	// First image (1x1 PNG)
 	image1ID := uuid.Must(uuid.NewV7())
 
-	mock.ExpectBegin()
+	expectFirstPageBegin(mock, tenantID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CreateEpisodeImage)).
 		WithArgs(sqlmock.AnyArg(), tenantID, episodeID, int32(1)).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "tenant_id", "episode_id", "display_order", "created_at"}).
@@ -1002,7 +1001,6 @@ func TestUploadEpisodeImagesGeneratesDerivatives(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetMaxEpisodeImageDisplayOrderByEpisodeID)).
 		WithArgs(tenantID, episodeID).
 		WillReturnRows(sqlmock.NewRows([]string{"max_display_order"}).AddRow(int32(0)))
-	expectNoEpisodeReviewReopenedBeforeTheFirstPage(mock, tenantID)
 
 	variantSizes := []struct {
 		label  string
@@ -1016,7 +1014,7 @@ func TestUploadEpisodeImagesGeneratesDerivatives(t *testing.T) {
 	}
 
 	createdImageID := uuid.Must(uuid.NewV7())
-	mock.ExpectBegin()
+	expectFirstPageBegin(mock, tenantID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CreateEpisodeImage)).
 		WithArgs(sqlmock.AnyArg(), tenantID, episodeID, int32(1)).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "tenant_id", "episode_id", "display_order", "created_at"}).
@@ -1070,10 +1068,9 @@ func TestUploadEpisodeImagesArchiveSuccess(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetMaxEpisodeImageDisplayOrderByEpisodeID)).
 		WithArgs(tenantID, episodeID).
 		WillReturnRows(sqlmock.NewRows([]string{"max_display_order"}).AddRow(int32(0)))
-	expectNoEpisodeReviewReopenedBeforeTheFirstPage(mock, tenantID)
 
 	image1ID := uuid.Must(uuid.NewV7())
-	mock.ExpectBegin()
+	expectFirstPageBegin(mock, tenantID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CreateEpisodeImage)).
 		WithArgs(sqlmock.AnyArg(), tenantID, episodeID, int32(1)).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "tenant_id", "episode_id", "display_order", "created_at"}).
@@ -2156,10 +2153,9 @@ func TestUploadEpisodeImagesWithoutPlatformStorage(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetMaxEpisodeImageDisplayOrderByEpisodeID)).
 		WithArgs(tenantID, episodeID).
 		WillReturnRows(sqlmock.NewRows([]string{"max_display_order"}).AddRow(int32(0)))
-	// The page's objects are stored before its rows, so a store that refuses
-	// them leaves no row behind.
-	expectNoEpisodeReviewReopenedBeforeTheFirstPage(mock, tenantID)
-
+	// The page's objects are stored before its rows, and the approval is
+	// taken back with the first of them, so a store that refuses the objects
+	// begins no transaction.
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UploadEpisodeImagesRequest{
 		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
@@ -2213,10 +2209,9 @@ func TestUploadEpisodeImagesWritesEveryVariantToOnePinnedStore(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetMaxEpisodeImageDisplayOrderByEpisodeID)).
 		WithArgs(tenantID, episodeID).
 		WillReturnRows(sqlmock.NewRows([]string{"max_display_order"}).AddRow(int32(0)))
-	expectNoEpisodeReviewReopenedBeforeTheFirstPage(mock, tenantID)
 
 	createdImageID := uuid.Must(uuid.NewV7())
-	mock.ExpectBegin()
+	expectFirstPageBegin(mock, tenantID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CreateEpisodeImage)).
 		WithArgs(sqlmock.AnyArg(), tenantID, episodeID, int32(1)).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "tenant_id", "episode_id", "display_order", "created_at"}).

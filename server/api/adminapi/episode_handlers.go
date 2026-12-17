@@ -888,20 +888,19 @@ func (s *adminServer) UploadEpisodeImages(
 		ArchiveData:     req.ArchiveData,
 		ArchiveFilename: req.ArchiveFilename,
 		ArchiveType:     req.ArchiveContentType,
-		// The new pages are no longer what was approved, so the approval is
-		// taken back before the first of them is stored: the scheduled
-		// publication job must not find the episode approved with pages
-		// nobody reviewed. The pages are stored outside any transaction, so
-		// this step has one of its own, which holds the listing while it reads
-		// whether the episode is published.
-		BeforeFirstPage: func(ctx context.Context, episodeID uuid.UUID) error {
-			return s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
-				return nil, s.reopenEpisodeReview(txCtx, tenant.ID, episodeID)
-			})
-		},
 		// Each page's rows commit with the entry saying who stored the page.
-		WritePage: func(ctx context.Context, episodePublicID string, insert func(context.Context, episodeimages.PageWriter) error) error {
+		// The new pages are no longer what was approved, so the first page's
+		// transaction also takes the approval back, holding the listing while
+		// it reads whether the episode is published: the scheduled publication
+		// job must not find the episode approved with pages nobody reviewed,
+		// and an upload that stores no page leaves the approval standing.
+		WritePage: func(ctx context.Context, page episodeimages.PageTarget, insert func(context.Context, episodeimages.PageWriter) error) error {
 			return s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
+				if page.First {
+					if err := s.reopenEpisodeReview(txCtx, tenant.ID, page.EpisodeID); err != nil {
+						return nil, err
+					}
+				}
 				if err := insert(txCtx, s.queriesFor(txCtx)); err != nil {
 					return nil, err
 				}
@@ -915,7 +914,7 @@ func (s *adminServer) UploadEpisodeImages(
 					ActorRole:   sessionCtx.Role,
 					Action:      "episode_image_uploaded",
 					TargetType:  "episode",
-					TargetID:    episodePublicID,
+					TargetID:    page.EpisodePublicID,
 					Outcome:     auditlog.OutcomeSuccess,
 					ClientIP:    clientip.FromContext(txCtx),
 				})

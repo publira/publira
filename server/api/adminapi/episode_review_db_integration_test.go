@@ -438,20 +438,29 @@ func (e *adminDBEnv) storedReviewState(t *testing.T, episodeID string) string {
 }
 
 // Pages added to an approved episode send it back to review, and the approval
-// is taken back before the first of them is stored: an upload that fails part
-// way leaves the pages it stored waiting for review, never approved.
-func TestDBUploadingPagesTakesBackTheApprovalBeforeTheFirstPage(t *testing.T) {
+// is taken back with the first of them: an upload that fails part way leaves
+// the pages it stored waiting for review, never approved, and one that stores
+// no page, because the store or the audit log refused it, leaves the approval
+// standing.
+func TestDBUploadingPagesTakesBackTheApprovalWithTheFirstPage(t *testing.T) {
 	t.Parallel()
 
+	secondPageRefused := []*publiraadminv1.EpisodeImageUpload{
+		{Filename: "001.png", ContentType: "image/png", Data: oneByOnePNG},
+		{Filename: "002.png", ContentType: "image/png", Data: []byte("not an image")},
+	}
 	for _, tc := range []struct {
-		name     string
-		store    storage.Provider
-		wantCode connect.Code
+		name         string
+		store        storage.Provider
+		images       []*publiraadminv1.EpisodeImageUpload
+		refuseAudit  bool
+		wantCode     connect.Code
+		wantReviewOf string
 	}{
-		{name: "an upload that completes", store: &recordingStorageProvider{}},
-		// A store that refuses every object fails the upload once it has
-		// written the first page's row and comes to store its renditions.
-		{name: "an upload that fails after its first page row", store: refusingStore(), wantCode: connect.CodeInternal},
+		{name: "an upload that completes", store: &recordingStorageProvider{}, wantReviewOf: "in_review"},
+		{name: "an upload that fails after its first page", store: &recordingStorageProvider{}, images: secondPageRefused, wantCode: connect.CodeInvalidArgument, wantReviewOf: "in_review"},
+		{name: "an upload whose store refuses the first page", store: refusingStore(), wantCode: connect.CodeInternal, wantReviewOf: "approved"},
+		{name: "an upload whose first page's entry is refused", store: &recordingStorageProvider{}, refuseAudit: true, wantCode: connect.CodeInternal, wantReviewOf: "approved"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -460,11 +469,18 @@ func TestDBUploadingPagesTakesBackTheApprovalBeforeTheFirstPage(t *testing.T) {
 			f := env.seedEpisodeReviewFixture(t, "REVUPL")
 			env.setEpisodeReviewRequired(t, f.admin, true)
 			env.approveScheduledEpisode(t, f)
+			if tc.refuseAudit {
+				env.refuseAuditEntries(t)
+			}
+			images := tc.images
+			if images == nil {
+				images = []*publiraadminv1.EpisodeImageUpload{{Filename: "001.png", ContentType: "image/png", Data: oneByOnePNG}}
+			}
 
 			_, err := env.seriesClient().UploadEpisodeImages(testutil.WithBearer(context.Background(), f.editor.token()), &publiraadminv1.UploadEpisodeImagesRequest{
 				Tenant:    f.editor.tenantContext(),
 				EpisodeId: f.episodeID,
-				Images:    []*publiraadminv1.EpisodeImageUpload{{Filename: "001.png", ContentType: "image/png", Data: oneByOnePNG}},
+				Images:    images,
 			})
 			switch {
 			case tc.wantCode == 0 && err != nil:
@@ -472,8 +488,8 @@ func TestDBUploadingPagesTakesBackTheApprovalBeforeTheFirstPage(t *testing.T) {
 			case tc.wantCode != 0 && connect.CodeOf(err) != tc.wantCode:
 				t.Fatalf("UploadEpisodeImages error = %v, want code %v", err, tc.wantCode)
 			}
-			if got := env.storedReviewState(t, f.episodeID); got != "in_review" {
-				t.Fatalf("review state = %q, want in_review", got)
+			if got := env.storedReviewState(t, f.episodeID); got != tc.wantReviewOf {
+				t.Fatalf("review state = %q, want %s", got, tc.wantReviewOf)
 			}
 		})
 	}

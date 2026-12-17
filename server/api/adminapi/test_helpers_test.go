@@ -709,12 +709,12 @@ func expectNoEpisodeReviewReopened(mock sqlmock.Sqlmock, tenantID uuid.UUID) {
 		WillReturnRows(sqlmock.NewRows([]string{"public_id"}))
 }
 
-// expectNoEpisodeReviewReopenedBeforeTheFirstPage is expectNoEpisodeReviewReopened
-// for an upload, which takes the approval back in a transaction of its own.
-func expectNoEpisodeReviewReopenedBeforeTheFirstPage(mock sqlmock.Sqlmock, tenantID uuid.UUID) {
+// expectFirstPageBegin begins the transaction of an upload's first page,
+// which takes the approval back before the page's rows: here there is none to
+// take back.
+func expectFirstPageBegin(mock sqlmock.Sqlmock, tenantID uuid.UUID) {
 	mock.ExpectBegin()
 	expectNoEpisodeReviewReopened(mock, tenantID)
-	mock.ExpectCommit()
 }
 
 // expectEpisodeOrderIndexTaken answers CreateEpisode's check whether another
