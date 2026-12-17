@@ -963,6 +963,7 @@ type PlatformSearchConfig struct {
 	LocaleAnalyses                sql.NullString `json:"locale_analyses"`
 	ServingLocaleAnalyses         sql.NullString `json:"serving_locale_analyses"`
 	ServingDefaultAnalysisVersion sql.NullInt32  `json:"serving_default_analysis_version"`
+	ServingResyncDue              bool           `json:"serving_resync_due"`
 }
 
 type PlatformSmtpConfig struct {

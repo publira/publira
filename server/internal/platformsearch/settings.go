@@ -258,6 +258,10 @@ type ServingSettings struct {
 	// indices were built with, zero on the SQL engine and for indices built
 	// before the version was recorded.
 	DefaultAnalysisVersion int32
+	// ResyncDue reports that every tenant is still to be written again into
+	// its indices since the search moved onto them, which the next build
+	// pass does.
+	ResyncDue bool
 }
 
 // IndexLocales are the languages a build makes a catalog index for: every
@@ -332,6 +336,7 @@ func FromConfig(row dbmodels.PlatformSearchConfig) Stored {
 			Since:                  row.ServingSince.Time,
 			Locales:                row.ServingLocales,
 			DefaultAnalysisVersion: row.ServingDefaultAnalysisVersion.Int32,
+			ResyncDue:              row.ServingResyncDue,
 		},
 		State: Serving,
 	}

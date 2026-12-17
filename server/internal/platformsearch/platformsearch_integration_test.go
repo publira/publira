@@ -9,6 +9,8 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/http/httputil"
+	"net/url"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -277,6 +279,79 @@ func TestAFailedBuildLeavesTheSearchWhereItWas(t *testing.T) {
 	// revision any more.
 	if stored := platformsearch.FromConfig(e.save(t, openSearch(unreachable, "publira-other"))); stored.State != platformsearch.Building || stored.Failure != nil {
 		t.Fatalf("saved = %+v, want a build due and no failure", stored)
+	}
+}
+
+// A build whose writing of every tenant fails once the search has moved onto
+// its indices leaves that writing due, and the next pass does it, so a write
+// made during the build reaches the search without an operator rebuilding the
+// index, and the pass after that finds nothing due.
+func TestAResyncThatFailedAfterTheMoveIsRetriedByTheNextBuild(t *testing.T) {
+	e := newEnv(t)
+	e.pg.SeedSeries(t, e.tenantID, testutil.SeriesSeed{PublicID: "SEARCHSET004", Title: "Seed Garden", Published: true})
+	alias := e.alias(t)
+
+	// The engine refuses every bulk write while refusing is on and the row
+	// says the search answers from the saved revision, which is from the move
+	// on: the build fills its indices, and the writing after the move fails.
+	var refusing atomic.Bool
+	target, err := url.Parse(e.engine.URL)
+	if err != nil {
+		t.Fatalf("parse %s: %v", e.engine.URL, err)
+	}
+	upstream := httputil.NewSingleHostReverseProxy(target)
+	engine := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if refusing.Load() && strings.Contains(r.URL.Path, "_bulk") {
+			row, err := e.platform.GetPlatformSearchConfig(r.Context())
+			if err != nil || row.ServingRevision == row.Revision {
+				http.Error(w, "refused", http.StatusServiceUnavailable)
+				return
+			}
+		}
+		upstream.ServeHTTP(w, r)
+	}))
+	t.Cleanup(engine.Close)
+
+	e.save(t, openSearch(engine.URL, alias))
+	refusing.Store(true)
+	result, err := e.build(t)
+	if err == nil {
+		t.Fatal("Build whose writing after the move was refused succeeded")
+	}
+	if !result.Serving || result.Resynced {
+		t.Fatalf("Build = %+v, want the search moved and the writing not done", result)
+	}
+	if stored := e.stored(t); stored.State != platformsearch.Serving || !stored.Serving.ResyncDue {
+		t.Fatalf("stored = %+v, want the search on the build with the writing due", stored)
+	}
+
+	// A series written while the writing was refused, as one drained to the
+	// previous engine during the build would be, is not in the index yet.
+	late := e.pg.SeedSeries(t, e.tenantID, testutil.SeriesSeed{PublicID: "SEARCHSET005", Title: "Late Orchard", Published: true})
+	if got := e.searchSeries(t, "Orchard"); len(got) != 0 {
+		t.Fatalf("search before the next pass = %v, want nothing", got)
+	}
+
+	refusing.Store(false)
+	result, err = e.build(t)
+	if err != nil {
+		t.Fatalf("Build with the writing due: %v", err)
+	}
+	if result.Built || !result.Resynced {
+		t.Fatalf("Build with the writing due = %+v, want every tenant written again and nothing built", result)
+	}
+	if stored := e.stored(t); stored.State != platformsearch.Serving || stored.Serving.ResyncDue {
+		t.Fatalf("stored = %+v, want nothing due", stored)
+	}
+	if _, err := e.client(t).Indices.Refresh(context.Background(), &opensearchapi.IndicesRefreshReq{Indices: []string{alias + "-*"}}); err != nil {
+		t.Fatalf("refresh: %v", err)
+	}
+	if got := e.searchSeries(t, "Orchard"); !slices.Equal(got, []uuid.UUID{late.ID}) {
+		t.Fatalf("search after the next pass = %v, want %v", got, late.ID)
+	}
+
+	if result, err := e.build(t); err != nil || result.Built || result.Resynced {
+		t.Fatalf("Build with nothing due = (%+v, %v), want nothing done", result, err)
 	}
 }
 

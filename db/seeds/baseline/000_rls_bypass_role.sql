@@ -524,8 +524,9 @@ GRANT SELECT (platform_user_id) ON platform_user_roles TO publira_content_stats;
 -- moves the search onto it, and by publira server as the storefront's login,
 -- which the public API's search is answered as. The password is stored
 -- encrypted under keys the database never holds. Only the build may move the
--- serving configuration or record a failure, and no role here may write what an
--- operator saved.
+-- serving configuration, record a failure, or record that every tenant has been
+-- written again into the indices it moved onto, and no role here may write
+-- what an operator saved.
 GRANT SELECT ON platform_search_config TO publira_public, publira_outbox, publira_content_stats;
 GRANT UPDATE (
     serving_revision,
@@ -539,6 +540,7 @@ GRANT UPDATE (
     serving_locales,
     serving_default_analysis_version,
     serving_since,
+    serving_resync_due,
     build_failed_revision,
     build_error,
     build_failed_at

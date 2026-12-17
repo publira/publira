@@ -12,8 +12,26 @@ import (
 	"github.com/lib/pq"
 )
 
+const CompletePlatformSearchResync = `-- name: CompletePlatformSearchResync :execrows
+UPDATE platform_search_config
+SET serving_resync_due = FALSE
+WHERE singleton = TRUE
+    AND serving_revision = $1
+`
+
+// Records that every tenant has been written again into the indices the
+// search answers from, unless a save has moved the search since, which leaves
+// the writing due on what it moved onto.
+func (q *Queries) CompletePlatformSearchResync(ctx context.Context, servingRevision int64) (int64, error) {
+	result, err := q.db.ExecContext(ctx, CompletePlatformSearchResync, servingRevision)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const GetPlatformSearchConfig = `-- name: GetPlatformSearchConfig :one
-SELECT singleton, engine, url, index_alias, username, password_encrypted, revision, serving_revision, serving_engine, serving_url, serving_index_alias, serving_username, serving_password_encrypted, serving_since, build_failed_revision, build_error, build_failed_at, created_at, updated_at, analysis, serving_analysis, serving_locales, locale_analyses, serving_locale_analyses, serving_default_analysis_version
+SELECT singleton, engine, url, index_alias, username, password_encrypted, revision, serving_revision, serving_engine, serving_url, serving_index_alias, serving_username, serving_password_encrypted, serving_since, build_failed_revision, build_error, build_failed_at, created_at, updated_at, analysis, serving_analysis, serving_locales, locale_analyses, serving_locale_analyses, serving_default_analysis_version, serving_resync_due
 FROM platform_search_config
 WHERE singleton = TRUE
 `
@@ -49,6 +67,7 @@ func (q *Queries) GetPlatformSearchConfig(ctx context.Context) (PlatformSearchCo
 		&i.LocaleAnalyses,
 		&i.ServingLocaleAnalyses,
 		&i.ServingDefaultAnalysisVersion,
+		&i.ServingResyncDue,
 	)
 	return i, err
 }
@@ -94,7 +113,7 @@ VALUES (
         CASE WHEN $8::boolean THEN NOW() END,
         NOW()
     )
-RETURNING singleton, engine, url, index_alias, username, password_encrypted, revision, serving_revision, serving_engine, serving_url, serving_index_alias, serving_username, serving_password_encrypted, serving_since, build_failed_revision, build_error, build_failed_at, created_at, updated_at, analysis, serving_analysis, serving_locales, locale_analyses, serving_locale_analyses, serving_default_analysis_version
+RETURNING singleton, engine, url, index_alias, username, password_encrypted, revision, serving_revision, serving_engine, serving_url, serving_index_alias, serving_username, serving_password_encrypted, serving_since, build_failed_revision, build_error, build_failed_at, created_at, updated_at, analysis, serving_analysis, serving_locales, locale_analyses, serving_locale_analyses, serving_default_analysis_version, serving_resync_due
 `
 
 type InsertPlatformSearchConfigParams struct {
@@ -152,12 +171,13 @@ func (q *Queries) InsertPlatformSearchConfig(ctx context.Context, arg InsertPlat
 		&i.LocaleAnalyses,
 		&i.ServingLocaleAnalyses,
 		&i.ServingDefaultAnalysisVersion,
+		&i.ServingResyncDue,
 	)
 	return i, err
 }
 
 const LockPlatformSearchConfig = `-- name: LockPlatformSearchConfig :one
-SELECT singleton, engine, url, index_alias, username, password_encrypted, revision, serving_revision, serving_engine, serving_url, serving_index_alias, serving_username, serving_password_encrypted, serving_since, build_failed_revision, build_error, build_failed_at, created_at, updated_at, analysis, serving_analysis, serving_locales, locale_analyses, serving_locale_analyses, serving_default_analysis_version
+SELECT singleton, engine, url, index_alias, username, password_encrypted, revision, serving_revision, serving_engine, serving_url, serving_index_alias, serving_username, serving_password_encrypted, serving_since, build_failed_revision, build_error, build_failed_at, created_at, updated_at, analysis, serving_analysis, serving_locales, locale_analyses, serving_locale_analyses, serving_default_analysis_version, serving_resync_due
 FROM platform_search_config
 WHERE singleton = TRUE
 FOR UPDATE
@@ -194,6 +214,7 @@ func (q *Queries) LockPlatformSearchConfig(ctx context.Context) (PlatformSearchC
 		&i.LocaleAnalyses,
 		&i.ServingLocaleAnalyses,
 		&i.ServingDefaultAnalysisVersion,
+		&i.ServingResyncDue,
 	)
 	return i, err
 }
@@ -235,12 +256,13 @@ SET serving_revision = revision,
     serving_locales = $1::text [],
     serving_default_analysis_version = $2::integer,
     serving_since = NOW(),
+    serving_resync_due = TRUE,
     build_failed_revision = NULL,
     build_error = NULL,
     build_failed_at = NULL
 WHERE singleton = TRUE
     AND revision = $3
-RETURNING singleton, engine, url, index_alias, username, password_encrypted, revision, serving_revision, serving_engine, serving_url, serving_index_alias, serving_username, serving_password_encrypted, serving_since, build_failed_revision, build_error, build_failed_at, created_at, updated_at, analysis, serving_analysis, serving_locales, locale_analyses, serving_locale_analyses, serving_default_analysis_version
+RETURNING singleton, engine, url, index_alias, username, password_encrypted, revision, serving_revision, serving_engine, serving_url, serving_index_alias, serving_username, serving_password_encrypted, serving_since, build_failed_revision, build_error, build_failed_at, created_at, updated_at, analysis, serving_analysis, serving_locales, locale_analyses, serving_locale_analyses, serving_default_analysis_version, serving_resync_due
 `
 
 type ServePlatformSearchConfigParams struct {
@@ -253,7 +275,8 @@ type ServePlatformSearchConfigParams struct {
 // have been built, one for each of locales, with the version of the default
 // analysis the build had, provided it is still the one built: no rows when a
 // save has moved the revision on since the build read it, whose own build
-// comes next.
+// comes next. Every tenant is then due to be written into them again, which
+// CompletePlatformSearchResync records once done.
 func (q *Queries) ServePlatformSearchConfig(ctx context.Context, arg ServePlatformSearchConfigParams) (PlatformSearchConfig, error) {
 	row := q.db.QueryRowContext(ctx, ServePlatformSearchConfig, pq.Array(arg.Locales), arg.DefaultAnalysisVersion, arg.Revision)
 	var i PlatformSearchConfig
@@ -283,6 +306,7 @@ func (q *Queries) ServePlatformSearchConfig(ctx context.Context, arg ServePlatfo
 		&i.LocaleAnalyses,
 		&i.ServingLocaleAnalyses,
 		&i.ServingDefaultAnalysisVersion,
+		&i.ServingResyncDue,
 	)
 	return i, err
 }
@@ -310,12 +334,14 @@ SET engine = $1,
     serving_locales = CASE WHEN $8::boolean AND $1 = 'sql' THEN NULL ELSE serving_locales END,
     serving_default_analysis_version = CASE WHEN $8::boolean AND $1 = 'sql' THEN NULL ELSE serving_default_analysis_version END,
     serving_since = CASE WHEN $8::boolean THEN NOW() ELSE serving_since END,
+    -- SQL keeps no index to write every tenant into again.
+    serving_resync_due = CASE WHEN $8::boolean AND $1 = 'sql' THEN FALSE ELSE serving_resync_due END,
     build_failed_revision = NULL,
     build_error = NULL,
     build_failed_at = NULL,
     updated_at = NOW()
 WHERE singleton = TRUE
-RETURNING singleton, engine, url, index_alias, username, password_encrypted, revision, serving_revision, serving_engine, serving_url, serving_index_alias, serving_username, serving_password_encrypted, serving_since, build_failed_revision, build_error, build_failed_at, created_at, updated_at, analysis, serving_analysis, serving_locales, locale_analyses, serving_locale_analyses, serving_default_analysis_version
+RETURNING singleton, engine, url, index_alias, username, password_encrypted, revision, serving_revision, serving_engine, serving_url, serving_index_alias, serving_username, serving_password_encrypted, serving_since, build_failed_revision, build_error, build_failed_at, created_at, updated_at, analysis, serving_analysis, serving_locales, locale_analyses, serving_locale_analyses, serving_default_analysis_version, serving_resync_due
 `
 
 type UpdatePlatformSearchConfigParams struct {
@@ -373,6 +399,7 @@ func (q *Queries) UpdatePlatformSearchConfig(ctx context.Context, arg UpdatePlat
 		&i.LocaleAnalyses,
 		&i.ServingLocaleAnalyses,
 		&i.ServingDefaultAnalysisVersion,
+		&i.ServingResyncDue,
 	)
 	return i, err
 }
