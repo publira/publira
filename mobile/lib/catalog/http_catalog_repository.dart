@@ -580,6 +580,11 @@ class HttpCatalogRepository implements CatalogRepository {
   /// largest, since a whole list is walked to answer one read.
   static const classificationPageLimit = 100;
 
+  /// How many pages one walk of the genres or the tags reads before it gives
+  /// up, the bound the storefront's walks share: past it, a list that keeps
+  /// answering another page is spending the reader's data on a loop.
+  static const classificationMaxPages = 100;
+
   @override
   Future<List<PublishedGenre>> listGenres({required String locale}) async {
     try {
@@ -715,6 +720,10 @@ class HttpCatalogRepository implements CatalogRepository {
 
   /// Reads every page [readPage] answers, handing each row to [visit] until
   /// it answers `true`.
+  ///
+  /// A `nextToken` the walk has already asked with, or a list longer than
+  /// [classificationMaxPages], ends it as an unexpected failure instead of a
+  /// screen that never stops loading.
   Future<void> _walkClassification<T>(
     Future<(List<T> rows, String nextToken)> Function(
       String tenantId,
@@ -724,8 +733,10 @@ class HttpCatalogRepository implements CatalogRepository {
     bool Function(T row) visit,
   ) async {
     final tenantId = await _tenants.resolve();
+    final asked = <String>{};
     var token = '';
-    do {
+    while (true) {
+      asked.add(token);
       final (rows, nextToken) = await readPage(tenantId, token);
       for (final row in rows) {
         if (visit(row)) {
@@ -733,7 +744,18 @@ class HttpCatalogRepository implements CatalogRepository {
         }
       }
       token = nextToken.trim();
-    } while (token.isNotEmpty);
+      if (token.isEmpty) {
+        return;
+      }
+      if (asked.contains(token)) {
+        _invalidPayload('nextToken repeats a page already read');
+      }
+      if (asked.length == classificationMaxPages) {
+        _invalidPayload(
+          'the list ran past $classificationMaxPages pages without ending',
+        );
+      }
+    }
   }
 
   @override
