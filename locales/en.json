@@ -736,6 +736,7 @@
       "new_description": "Write the announcement, choose who receives it and when, then deliver it or schedule it.",
       "back_to_list": "Back to the list",
       "list_error": "Could not display the announcements",
+      "detail_error": "Could not display the announcement",
       "empty_title": "There are no announcements yet.",
       "empty_description": "Create an announcement to deliver it to your audience.",
       "new_action": "Create an announcement",

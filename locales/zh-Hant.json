@@ -736,6 +736,7 @@
       "new_description": "撰寫公告，選擇接收對象與發送時間，然後發送或預約。",
       "back_to_list": "返回列表",
       "list_error": "無法顯示公告",
+      "detail_error": "無法顯示該公告",
       "empty_title": "目前沒有公告。",
       "empty_description": "建立公告即可發送給您的讀者。",
       "new_action": "建立公告",
