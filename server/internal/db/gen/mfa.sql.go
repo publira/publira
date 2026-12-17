@@ -502,3 +502,29 @@ func (q *Queries) UpsertUserMfaTotpSecret(ctx context.Context, arg UpsertUserMfa
 	)
 	return i, err
 }
+
+const UserMfaChallengeUsed = `-- name: UserMfaChallengeUsed :one
+SELECT EXISTS (
+    SELECT 1
+    FROM user_mfa_used_challenges
+    WHERE jti = $1
+        AND tenant_id = $2
+        AND user_id = $3
+)
+`
+
+type UserMfaChallengeUsedParams struct {
+	Jti      uuid.UUID `json:"jti"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
+
+// Only a look before a code is spent on the challenge, so that a code is not
+// used up on a sign-in that can no longer finish. It decides nothing:
+// MarkUserMfaChallengeUsed is still the claim.
+func (q *Queries) UserMfaChallengeUsed(ctx context.Context, arg UserMfaChallengeUsedParams) (bool, error) {
+	row := q.db.QueryRowContext(ctx, UserMfaChallengeUsed, arg.Jti, arg.TenantID, arg.UserID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}

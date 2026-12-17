@@ -243,6 +243,29 @@ func (q *Queries) MarkPlatformUserMfaTotpVerified(ctx context.Context, arg MarkP
 	return result.RowsAffected()
 }
 
+const PlatformUserMfaChallengeUsed = `-- name: PlatformUserMfaChallengeUsed :one
+SELECT EXISTS (
+    SELECT 1
+    FROM platform_user_mfa_used_challenges
+    WHERE jti = $1
+        AND platform_user_id = $2
+)
+`
+
+type PlatformUserMfaChallengeUsedParams struct {
+	Jti            uuid.UUID `json:"jti"`
+	PlatformUserID uuid.UUID `json:"platform_user_id"`
+}
+
+// Only a look before a code is spent on the challenge, as
+// UserMfaChallengeUsed is for tenant staff and readers.
+func (q *Queries) PlatformUserMfaChallengeUsed(ctx context.Context, arg PlatformUserMfaChallengeUsedParams) (bool, error) {
+	row := q.db.QueryRowContext(ctx, PlatformUserMfaChallengeUsed, arg.Jti, arg.PlatformUserID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const RecordPlatformUserMfaTotpFailure = `-- name: RecordPlatformUserMfaTotpFailure :one
 UPDATE platform_user_mfa_totp
 SET failed_attempts = CASE

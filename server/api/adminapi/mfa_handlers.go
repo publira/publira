@@ -253,6 +253,14 @@ func (a mfaAccount) ClaimChallenge(ctx context.Context, q dbmodels.Querier) (boo
 	return claimed == 1, err
 }
 
+func (a mfaAccount) ChallengeSpent(ctx context.Context, q dbmodels.Querier) (bool, error) {
+	return q.UserMfaChallengeUsed(ctx, dbmodels.UserMfaChallengeUsedParams{
+		Jti:      a.actor.ChallengeID,
+		TenantID: a.actor.Tenant.ID,
+		UserID:   a.actor.User.ID,
+	})
+}
+
 func (a mfaAccount) CanIssueSession() bool {
 	return a.s.tokens != nil
 }

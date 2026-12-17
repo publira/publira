@@ -244,6 +244,13 @@ func (a operatorMfaAccount) ClaimChallenge(ctx context.Context, q dbmodels.Queri
 	return claimed == 1, err
 }
 
+func (a operatorMfaAccount) ChallengeSpent(ctx context.Context, q dbmodels.Querier) (bool, error) {
+	return q.PlatformUserMfaChallengeUsed(ctx, dbmodels.PlatformUserMfaChallengeUsedParams{
+		Jti:            a.actor.ChallengeID,
+		PlatformUserID: a.actor.User.ID,
+	})
+}
+
 func (a operatorMfaAccount) CanIssueSession() bool {
 	return a.s.tokens != nil
 }

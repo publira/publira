@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -35,7 +36,13 @@ type fakeAccount struct {
 	// passkeysRemovedInTx is how many passkeys InTx finds removed by the
 	// time it holds the account, as if another request took them meanwhile.
 	passkeysRemovedInTx int64
-	audits              []string
+	// countErr and issueSessionErr are what counting the recovery codes and
+	// issuing the session fail with, when they are set.
+	countErr        error
+	issueSessionErr error
+	sessionsIssued  int
+	audits          []string
+	logs            []string
 }
 
 func newFakeAccount(t *testing.T) (*fakeAccount, string) {
@@ -125,6 +132,9 @@ func (a *fakeAccount) MarkRecoveryCodeUsed(_ context.Context, _ dbmodels.Querier
 	return true, nil
 }
 func (a *fakeAccount) CountUnusedRecoveryCodes(ctx context.Context, q dbmodels.Querier) (int64, error) {
+	if a.countErr != nil {
+		return 0, a.countErr
+	}
 	codes, err := a.UnusedRecoveryCodes(ctx, q)
 	return int64(len(codes)), err
 }
@@ -147,8 +157,15 @@ func (a *fakeAccount) ClaimChallenge(context.Context, dbmodels.Querier) (bool, e
 	a.challengeUsed = true
 	return true, nil
 }
+func (a *fakeAccount) ChallengeSpent(context.Context, dbmodels.Querier) (bool, error) {
+	return a.challengeUsed, nil
+}
 func (a *fakeAccount) CanIssueSession() bool { return true }
 func (a *fakeAccount) IssueSession(context.Context) (*publirattypesv1.User, *publirattypesv1.AccessToken, error) {
+	if a.issueSessionErr != nil {
+		return nil, nil, a.issueSessionErr
+	}
+	a.sessionsIssued++
 	return &publirattypesv1.User{}, &publirattypesv1.AccessToken{Token: "session"}, nil
 }
 func (a *fakeAccount) Encryptor() Encryptor { return plainEncryptor{} }
@@ -168,7 +185,9 @@ func (a *fakeAccount) AuditChange(_ context.Context, _ dbmodels.Querier, action,
 	a.audits = append(a.audits, action+"/success/"+reason)
 	return nil
 }
-func (a *fakeAccount) LogVerification(context.Context, string, string)              {}
+func (a *fakeAccount) LogVerification(_ context.Context, outcome, reason string) {
+	a.logs = append(a.logs, outcome+"/"+reason)
+}
 func (a *fakeAccount) NotifyChange(context.Context, dbmodels.Querier, Change) error { return nil }
 func (a *fakeAccount) InternalError(_ context.Context, msg string, err error) error {
 	return connect.NewError(connect.CodeInternal, msg).WithCause(err)
@@ -287,6 +306,75 @@ func TestCompleteVerificationBuysOneSessionPerChallenge(t *testing.T) {
 	want := []string{"verified/success/totp", "verified/failure/challenge_spent"}
 	if len(acct.audits) != len(want) || acct.audits[0] != want[0] || acct.audits[1] != want[1] {
 		t.Fatalf("audit entries = %v, want %v", acct.audits, want)
+	}
+}
+
+func TestCompleteVerificationRecordsASessionItCouldNotIssue(t *testing.T) {
+	acct, _ := newFakeAccount(t)
+	acct.issueSessionErr = connect.NewError(connect.CodeInternal, "token manager is not configured")
+
+	if _, err := CompleteVerification(context.Background(), acct, FactorTotp); connect.CodeOf(err) != connect.CodeInternal {
+		t.Fatalf("CompleteVerification with no session to issue = %v, want internal", err)
+	}
+	if want := []string{"verified/failure/session_issue_failed"}; !slices.Equal(acct.audits, want) {
+		t.Fatalf("audit entries = %v, want %v", acct.audits, want)
+	}
+	if want := []string{"failure/session_issue_failed"}; !slices.Equal(acct.logs, want) {
+		t.Fatalf("security log = %v, want %v", acct.logs, want)
+	}
+}
+
+// A count that cannot be read answers before anything is issued or spent, so
+// the error leaves no session behind and the challenge can still be used.
+func TestCompleteVerificationIssuesNoSessionWhenTheRecoveryCodesCannotBeCounted(t *testing.T) {
+	acct, _ := newFakeAccount(t)
+	acct.countErr = errors.New("connection reset")
+
+	if _, err := CompleteVerification(context.Background(), acct, FactorRecoveryCode); connect.CodeOf(err) != connect.CodeInternal {
+		t.Fatalf("CompleteVerification with an unreadable count = %v, want internal", err)
+	}
+	if acct.sessionsIssued != 0 || acct.challengeUsed {
+		t.Fatalf("after the refusal: %d sessions issued, challenge spent %v; want neither", acct.sessionsIssued, acct.challengeUsed)
+	}
+	if want := []string{"verified/failure/recovery_codes_count_failed"}; !slices.Equal(acct.audits, want) {
+		t.Fatalf("audit entries = %v, want %v", acct.audits, want)
+	}
+	if want := []string{"failure/recovery_codes_count_failed"}; !slices.Equal(acct.logs, want) {
+		t.Fatalf("security log = %v, want %v", acct.logs, want)
+	}
+
+	acct.countErr = nil
+	verification, err := CompleteVerification(context.Background(), acct, FactorRecoveryCode)
+	if err != nil || verification.AccessToken == nil {
+		t.Fatalf("CompleteVerification once the count reads = %v, %v; want a session", verification.AccessToken, err)
+	}
+}
+
+func TestVerifyKeepsTheCodeWhenTheChallengeIsSpent(t *testing.T) {
+	acct, secret := newFakeAccount(t)
+	codes, err := ReplaceRecoveryCodes(context.Background(), acct, nil)
+	if err != nil {
+		t.Fatalf("ReplaceRecoveryCodes: %v", err)
+	}
+	acct.challengeUsed = true
+
+	for _, code := range []string{codes[0], currentCode(t, secret)} {
+		if _, err := Verify(context.Background(), acct, code); connect.CodeOf(err) != connect.CodeUnauthenticated {
+			t.Fatalf("Verify with a spent challenge = %v, want unauthenticated", err)
+		}
+	}
+	if remaining, _ := RemainingRecoveryCodes(context.Background(), acct); remaining != mfa.RecoveryCodeCount {
+		t.Fatalf("remaining recovery codes = %d, want %d", remaining, mfa.RecoveryCodeCount)
+	}
+	if acct.lastStep != 0 || acct.failures != 0 {
+		t.Fatalf("after the refusals: last step %d, %d failures; want neither", acct.lastStep, acct.failures)
+	}
+	want := []string{"verified/failure/challenge_spent", "verified/failure/challenge_spent"}
+	if !slices.Equal(acct.audits, want) {
+		t.Fatalf("audit entries = %v, want %v", acct.audits, want)
+	}
+	if want := []string{"failure/challenge_spent", "failure/challenge_spent"}; !slices.Equal(acct.logs, want) {
+		t.Fatalf("security log = %v, want %v", acct.logs, want)
 	}
 }
 

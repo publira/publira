@@ -104,6 +104,18 @@ INSERT INTO user_mfa_used_challenges (jti, tenant_id, user_id, expires_at)
 VALUES ($1, $2, $3, $4)
 ON CONFLICT (jti) DO NOTHING;
 
+-- name: UserMfaChallengeUsed :one
+-- Only a look before a code is spent on the challenge, so that a code is not
+-- used up on a sign-in that can no longer finish. It decides nothing:
+-- MarkUserMfaChallengeUsed is still the claim.
+SELECT EXISTS (
+    SELECT 1
+    FROM user_mfa_used_challenges
+    WHERE jti = sqlc.arg('jti')
+        AND tenant_id = sqlc.arg('tenant_id')
+        AND user_id = sqlc.arg('user_id')
+);
+
 -- name: GetUserMfaLockout :one
 SELECT *
 FROM user_mfa_lockouts

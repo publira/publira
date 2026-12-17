@@ -254,11 +254,22 @@ func Verify(ctx context.Context, acct Account, code string) (Verification, error
 		totp = &factors.Totp
 	}
 
+	// Checking the code spends it, and a recovery code is one of a few, so a
+	// challenge that has already bought a session is refused before the code
+	// is checked rather than after. This is only a look: two requests can both
+	// find the challenge unspent here, and the claim in CompleteVerification
+	// still decides which of them signs in.
+	spent, err := acct.ChallengeSpent(ctx, acct.Queries(ctx))
+	if err != nil {
+		return refuseVerification(ctx, acct, "challenge_check_failed", acct.InternalError(ctx, "failed to read mfa challenge", err))
+	}
+	if spent {
+		return refuseVerification(ctx, acct, "challenge_spent", invalidSessionError())
+	}
+
 	outcome, err := CheckCode(ctx, acct, totp, code, true)
 	if err != nil {
-		acct.Audit(ctx, acct.Actions().Verified, auditlog.OutcomeFailure, outcome.Reason)
-		acct.LogVerification(ctx, auditlog.OutcomeFailure, outcome.Reason)
-		return Verification{}, err
+		return refuseVerification(ctx, acct, outcome.Reason, err)
 	}
 	factor := FactorTotp
 	if outcome.RecoveryUsed {
@@ -267,35 +278,44 @@ func Verify(ctx context.Context, acct Account, code string) (Verification, error
 	return CompleteVerification(ctx, acct, factor)
 }
 
+// refuseVerification records a sign-in's second step that did not finish, on
+// the audit trail and in the security log, and answers err.
+func refuseVerification(ctx context.Context, acct Account, reason string, err error) (Verification, error) {
+	acct.Audit(ctx, acct.Actions().Verified, auditlog.OutcomeFailure, reason)
+	acct.LogVerification(ctx, auditlog.OutcomeFailure, reason)
+	return Verification{}, err
+}
+
 // CompleteVerification finishes a sign-in whose second step factor has just
-// settled: it spends the challenge, issues the session, and records both.
+// settled: it spends the challenge, issues the session, and records how the
+// step ended, whichever way that was.
 //
 // The challenge is spent after the factor is accepted, not before: burning
 // it on a mistyped code would send the account back through the password for
 // a typo, and it is the failure counter, not the challenge, that bounds
 // guessing.
+//
+// Nothing that can fail comes after the session is issued, so an error never
+// leaves behind a session that was handed to no one. The recovery codes left
+// are counted first for that reason, before the challenge is spent too, so a
+// count that cannot be read does not also cost the account its password step.
 func CompleteVerification(ctx context.Context, acct Account, factor string) (Verification, error) {
 	actions := acct.Actions()
-	refuse := func(reason string, err error) (Verification, error) {
-		acct.Audit(ctx, actions.Verified, auditlog.OutcomeFailure, reason)
-		acct.LogVerification(ctx, auditlog.OutcomeFailure, reason)
-		return Verification{}, err
+	remaining, err := RemainingRecoveryCodes(ctx, acct)
+	if err != nil {
+		return refuseVerification(ctx, acct, "recovery_codes_count_failed", err)
 	}
 	claimed, err := SpendChallenge(ctx, acct, acct.Queries(ctx))
 	if err != nil {
-		return refuse("challenge_claim_failed", err)
+		return refuseVerification(ctx, acct, "challenge_claim_failed", err)
 	}
 	if !claimed {
-		return refuse("challenge_spent", invalidSessionError())
+		return refuseVerification(ctx, acct, "challenge_spent", invalidSessionError())
 	}
 
 	user, accessToken, err := acct.IssueSession(ctx)
 	if err != nil {
-		return Verification{}, err
-	}
-	remaining, err := RemainingRecoveryCodes(ctx, acct)
-	if err != nil {
-		return Verification{}, err
+		return refuseVerification(ctx, acct, "session_issue_failed", err)
 	}
 
 	recoveryUsed := factor == FactorRecoveryCode
