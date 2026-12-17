@@ -1593,6 +1593,7 @@ class GetEpisodeDetailResponse extends $pb.GeneratedMessage {
     $core.Iterable<$core.String>? publishedLocales,
     $core.Iterable<$0.EpisodeImage>? previewPages,
     $core.Iterable<$core.int>? tipAmounts,
+    $core.String? entitlementEndsAt,
   }) {
     final result = GetEpisodeDetailResponse._();
     if (episode != null) result.episode = episode;
@@ -1609,6 +1610,7 @@ class GetEpisodeDetailResponse extends $pb.GeneratedMessage {
       result.publishedLocales.addAll(publishedLocales);
     if (previewPages != null) result.previewPages.addAll(previewPages);
     if (tipAmounts != null) result.tipAmounts.addAll(tipAmounts);
+    if (entitlementEndsAt != null) result.entitlementEndsAt = entitlementEndsAt;
     return result;
   }
 
@@ -1649,6 +1651,7 @@ class GetEpisodeDetailResponse extends $pb.GeneratedMessage {
     ..pPM<$0.EpisodeImage>(12, _omitFieldNames ? '' : 'previewPages',
         subBuilder: $0.EpisodeImage.$_createMessage)
     ..p<$core.int>(13, _omitFieldNames ? '' : 'tipAmounts', $pb.PbFieldType.K3)
+    ..aOS(14, _omitFieldNames ? '' : 'entitlementEndsAt')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1828,6 +1831,24 @@ class GetEpisodeDetailResponse extends $pb.GeneratedMessage {
   /// as the product `tip_` followed by the amount, through StartStoreTip.
   @$pb.TagNumber(13)
   $pb.PbList<$core.int> get tipAmounts => $_getList(12);
+
+  /// RFC3339 instant at which the reader stops being entitled to the episode,
+  /// so a client that keeps the body for reading offline knows when to stop
+  /// opening it: the end of a rental (MyPurchase.expires_at), of a wait-for-free
+  /// or other access ticket, of a bundle's reading period, or of the period a
+  /// subscription set to cancel was paid for. A reader holding several grants
+  /// is entitled until the last of them ends, so it is empty when any of them
+  /// has no end: a permanent purchase, a creator's credit, the staff grant, or a
+  /// subscription that renews. Set only when access is EPISODE_ACCESS_ENTITLED,
+  /// and empty otherwise; a free body's window is free_until.
+  @$pb.TagNumber(14)
+  $core.String get entitlementEndsAt => $_getSZ(13);
+  @$pb.TagNumber(14)
+  set entitlementEndsAt($core.String value) => $_setString(13, value);
+  @$pb.TagNumber(14)
+  $core.bool hasEntitlementEndsAt() => $_has(13);
+  @$pb.TagNumber(14)
+  void clearEntitlementEndsAt() => $_clearField(14);
 }
 
 /// A creator that currently has at least one published series.

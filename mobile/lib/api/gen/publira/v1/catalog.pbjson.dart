@@ -779,6 +779,13 @@ const GetEpisodeDetailResponse$json = {
       '10': 'previewPages'
     },
     {'1': 'tip_amounts', '3': 13, '4': 3, '5': 5, '10': 'tipAmounts'},
+    {
+      '1': 'entitlement_ends_at',
+      '3': 14,
+      '4': 1,
+      '5': 9,
+      '10': 'entitlementEndsAt'
+    },
   ],
 };
 
@@ -798,7 +805,7 @@ final $typed_data.Uint8List getEpisodeDetailResponseDescriptor = $convert.base64
     'doYm9yUg9uZXh0RnJlZUVwaXNvZGUSKwoRcHVibGlzaGVkX2xvY2FsZXMYCyADKAlSEHB1Ymxp'
     'c2hlZExvY2FsZXMSQwoNcHJldmlld19wYWdlcxgMIAMoCzIeLnB1YmxpcmEudHlwZXMudjEuRX'
     'Bpc29kZUltYWdlUgxwcmV2aWV3UGFnZXMSHwoLdGlwX2Ftb3VudHMYDSADKAVSCnRpcEFtb3Vu'
-    'dHM=');
+    'dHMSLgoTZW50aXRsZW1lbnRfZW5kc19hdBgOIAEoCVIRZW50aXRsZW1lbnRFbmRzQXQ=');
 
 @$core.Deprecated('Use publishedCreatorDescriptor instead')
 const PublishedCreator$json = {

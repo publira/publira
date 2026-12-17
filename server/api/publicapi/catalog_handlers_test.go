@@ -1305,9 +1305,9 @@ func TestCatalogGetEpisodeDetailAccessEvaluation(t *testing.T) {
 				// authenticateAccessToken looks up tenant again via tenantByContext
 				expectTenantLookup(mock, tenantID, "TENANT", now)
 				expectAuthSession(mock, tenantID, userID, now)
-				grantRows := sqlmock.NewRows([]string{"kind"})
+				grantRows := sqlmock.NewRows([]string{"kind", "ends_at"})
 				if tc.grantKind != "" {
-					grantRows.AddRow(tc.grantKind)
+					grantRows.AddRow(tc.grantKind, nil)
 				}
 				mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetEpisodeEntitlementSource)).
 					WithArgs(tenantID, userID, episodeID).
