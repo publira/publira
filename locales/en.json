@@ -3947,6 +3947,8 @@
         "requested": "A confirmation email was sent to both the current and the new address. Open both links to complete the change.",
         "all_fields_required": "Fill in every field.",
         "email_taken": "That email address is already in use.",
+        "email_disposable_domain": "This tenant does not accept addresses from disposable email services. Use another email address.",
+        "email_refused": "This tenant does not accept this email address. Use another email address.",
         "password_incorrect": "That password is not correct.",
         "failed": "Could not request the email address change. Please try again later."
       },
