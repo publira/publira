@@ -2,7 +2,7 @@
 title: Reader accounts
 description: Find a reader's account, correct their date of birth, remove their icon, suspend or delete the account, remove the two-step verification of a reader who lost it, and know how a reader's two-step verification works and what a reader's download of their data holds.
 published: 2026-10-21
-updated: 2026-12-08
+updated: 2026-12-16
 ---
 
 **Readers** lists every account on the tenant's site, newest sign-up first, twenty to a page. That includes the staff, since a console account is also an account on the site: **Role** shows the highest role a member of the staff holds, and is empty for a reader. Only a Tenant admin sees it.
@@ -91,7 +91,7 @@ The copy is a ZIP file with one JSON file for each kind of record, the purchase 
 | --- | --- |
 | `account.json`, `icon.png` or `icon.jpg` | Their name, email address, status, date of birth, when they signed up and confirmed their address, and the icon they uploaded, if they show one |
 | `sign_in_methods.json` | Whether the account has a password and a second factor, the Apple and Google accounts linked to it, and its passkeys |
-| `email_changes.json` | Each change of email address they asked for, with the address they changed from |
+| `email_changes.json` | Each change of email address they asked for in the last day, with the address they changed from. A request is deleted when the links that confirm it expire, a day after it was asked for, or later, once the site has finished with the mail telling them the address changed |
 | `follows.json` | The series, episodes, and Authors they follow |
 | `reading_positions.json`, `reading_history.json` | Where they stopped in each episode, and every episode they read |
 | `wait_free_tickets.json` | When their next ticket is ready on each series they read under **Free if you wait** |

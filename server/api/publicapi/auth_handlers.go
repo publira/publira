@@ -339,7 +339,7 @@ func enqueueReaderEmailChangedNoticeEmail(
 		return fmt.Errorf("marshal reader email changed notice email event: %w", err)
 	}
 	return insertPublicOutboxEvent(ctx, queries, tenantID, outbox.EventTypeReaderEmailChangedNoticeEmail, payload,
-		"reader_email_changed_notice_email:"+tokenID.String())
+		outbox.ReaderEmailChangedNoticeEmailIdempotencyKey(tokenID))
 }
 
 func enqueueReaderPasswordChangedNoticeEmail(

@@ -117,7 +117,8 @@ func LoadRankingSnapshotPurge() (RankingSnapshotPurge, error) {
 }
 
 // MfaChallengePurge deletes the spent MFA challenges, the unfinished passkey
-// ceremonies, and the signed-out sessions whose tokens have expired.
+// ceremonies, the signed-out sessions whose tokens have expired, and the email
+// verification, password reset, and email change links that have.
 type MfaChallengePurge struct {
 	ChunkSize int
 	DryRun    bool

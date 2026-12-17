@@ -109,12 +109,15 @@ func (s RankingSnapshotPurge) Run(ctx context.Context, deps Deps) error {
 }
 
 // Run deletes the spent MFA challenges whose tokens have expired, the passkey
-// ceremonies left unfinished past their expiry, and the signed-out sessions
-// whose access tokens have expired.
+// ceremonies left unfinished past their expiry, the signed-out sessions whose
+// access tokens have expired, and the email verification, password reset, and
+// email change links that have.
 //
-// The purge has no retention window of its own: a spent challenge or a
-// signed-out session is kept only to refuse the token it names, and that token
-// refuses itself once it expires. The cutoff is therefore the current time.
+// The purge has no retention window of its own: a spent challenge, a
+// signed-out session, or a link is kept only to refuse the token it names, and
+// that token refuses itself once it expires. The cutoff is therefore the
+// current time; mfachallenges keeps the one row past it that a mail still
+// owed needs.
 func (s MfaChallengePurge) Run(ctx context.Context, deps Deps) error {
 	if deps.DB == nil {
 		return errNoDB

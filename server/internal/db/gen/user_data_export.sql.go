@@ -947,8 +947,9 @@ type ListEmailChangesForDataExportRow struct {
 }
 
 // Each change of email address the reader asked for, completed or not, which
-// is where the addresses they used before are kept. The hashes of the links
-// the two emails carried are left out as the means to complete it.
+// is where the addresses they used before are kept until the MFA challenge
+// purge deletes the request once its links have expired. The hashes of the
+// links the two emails carried are left out as the means to complete it.
 func (q *Queries) ListEmailChangesForDataExport(ctx context.Context, arg ListEmailChangesForDataExportParams) ([]ListEmailChangesForDataExportRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListEmailChangesForDataExport, arg.TenantID, arg.UserID)
 	if err != nil {
