@@ -71,17 +71,18 @@ export interface NotificationDisplay {
 /**
  * How an episode is named in a description.
  *
- * `unnamed` is the last resort, and it differs by event: a publication
- * notice is about an episode that was scheduled, while a comment alert is
- * about one readers are already reading. A payload that names neither the
- * episode nor its series is a malformed one, so this is copy nobody should
- * see — but it is the sentence the row falls back to, and naming the wrong
- * thing there is worse than naming nothing.
+ * The names it falls back to differ by event. A publication notice opens its
+ * sentence with the episode, so they are written to start one, and its last
+ * resort is the episode that was scheduled; a comment alert names the episode
+ * mid-sentence, and the one readers are already reading. A payload that names
+ * neither the episode nor its series is a malformed one, so the last resort is
+ * copy nobody should see — but it is the sentence the row falls back to, and
+ * naming the wrong thing there is worse than naming nothing.
  */
 const episodeSubject = async (
   locale: Locale,
   payload: NotificationPayload,
-  unnamed: string
+  event: "comment" | "publication"
 ): Promise<string> => {
   const t = await getMessagesFor(locale);
 
@@ -99,12 +100,18 @@ const episodeSubject = async (
   }
 
   if (payload.series_title) {
-    return t("admin.notifications.events.subject_series", {
-      series: payload.series_title,
-    });
+    return event === "publication"
+      ? t("admin.notifications.events.subject_series", {
+          series: payload.series_title,
+        })
+      : t("admin.notifications.events.comment_subject_series", {
+          series: payload.series_title,
+        });
   }
 
-  return unnamed;
+  return event === "publication"
+    ? t("admin.notifications.events.subject_unnamed")
+    : t("admin.notifications.events.comment_subject_unknown");
 };
 
 export const notificationHref = (
@@ -168,11 +175,7 @@ export const notificationDisplay = async (
   }
 
   if (type === NOTIFICATION_TYPE_EPISODE_PUBLISHED) {
-    const subject = await episodeSubject(
-      locale,
-      payload,
-      t("admin.notifications.events.subject_unnamed")
-    );
+    const subject = await episodeSubject(locale, payload, "publication");
 
     return {
       href,
@@ -184,11 +187,7 @@ export const notificationDisplay = async (
   }
 
   if (type === NOTIFICATION_TYPE_EPISODE_PUBLISH_FAILED) {
-    const subject = await episodeSubject(
-      locale,
-      payload,
-      t("admin.notifications.events.subject_unnamed")
-    );
+    const subject = await episodeSubject(locale, payload, "publication");
 
     return {
       href,
@@ -200,11 +199,7 @@ export const notificationDisplay = async (
   }
 
   if (type === NOTIFICATION_TYPE_EPISODE_REVIEW_RETURNED) {
-    const subject = await episodeSubject(
-      locale,
-      payload,
-      t("admin.notifications.events.subject_unnamed")
-    );
+    const subject = await episodeSubject(locale, payload, "publication");
 
     return {
       href,
@@ -216,11 +211,7 @@ export const notificationDisplay = async (
   }
 
   if (type === NOTIFICATION_TYPE_COMMENT_AWAITING_APPROVAL) {
-    const subject = await episodeSubject(
-      locale,
-      payload,
-      t("admin.notifications.events.subject_unknown")
-    );
+    const subject = await episodeSubject(locale, payload, "comment");
 
     return {
       description: t(
@@ -239,11 +230,7 @@ export const notificationDisplay = async (
   }
 
   if (type === NOTIFICATION_TYPE_COMMENT_REPORTED) {
-    const subject = await episodeSubject(
-      locale,
-      payload,
-      t("admin.notifications.events.subject_unknown")
-    );
+    const subject = await episodeSubject(locale, payload, "comment");
 
     return {
       description: t(

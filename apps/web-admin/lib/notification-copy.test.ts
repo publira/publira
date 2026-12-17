@@ -83,7 +83,7 @@ describe("notificationDisplay", () => {
       )
     ).resolves.toEqual({
       description:
-        "the scheduled episode could not be published. Open the episode and try publishing again.",
+        "The scheduled episode could not be published. Open the episode and try publishing again.",
       href: "/series/SR01/episodes/EP01",
       title: "An episode could not be published",
     });
@@ -106,6 +106,78 @@ describe("notificationDisplay", () => {
       title: "An episode was returned for changes",
     });
   });
+
+  // These descriptions open with the subject, so every name the payload can
+  // leave them with has to start a sentence, the ones that are not a title too.
+  it.each([
+    {
+      description: "“Episode 1” was published.",
+      payload: { episode_title: "Episode 1" },
+      subject: "a titled episode",
+      type: "episode_published",
+    },
+    {
+      description: "An episode of “Series A” was published.",
+      payload: { series_title: "Series A" },
+      subject: "a series title alone",
+      type: "episode_published",
+    },
+    {
+      description: "The scheduled episode was published.",
+      payload: {},
+      subject: "neither title",
+      type: "episode_published",
+    },
+    {
+      description:
+        "“Episode 1” could not be published. Open the episode and try publishing again.",
+      payload: { episode_title: "Episode 1" },
+      subject: "a titled episode",
+      type: "episode_publish_failed",
+    },
+    {
+      description:
+        "An episode of “Series A” could not be published. Open the episode and try publishing again.",
+      payload: { series_title: "Series A" },
+      subject: "a series title alone",
+      type: "episode_publish_failed",
+    },
+    {
+      description:
+        "The scheduled episode could not be published. Open the episode and try publishing again.",
+      payload: {},
+      subject: "neither title",
+      type: "episode_publish_failed",
+    },
+    {
+      description:
+        "“Episode 1” was returned. Open the episode to read the comment and submit it again.",
+      payload: { episode_title: "Episode 1" },
+      subject: "a titled episode",
+      type: "episode_review_returned",
+    },
+    {
+      description:
+        "An episode of “Series A” was returned. Open the episode to read the comment and submit it again.",
+      payload: { series_title: "Series A" },
+      subject: "a series title alone",
+      type: "episode_review_returned",
+    },
+    {
+      description:
+        "The scheduled episode was returned. Open the episode to read the comment and submit it again.",
+      payload: {},
+      subject: "neither title",
+      type: "episode_review_returned",
+    },
+  ])(
+    "starts the $type copy for $subject with a capital letter",
+    async ({ description, payload, type }) => {
+      const display = await notificationDisplay(type, payload, en);
+
+      expect(display.description).toBe(description);
+    }
+  );
 
   // The `ja` mirror of the case above. Without it a builder that ignored the
   // catalog it was handed and returned English unconditionally would still pass
@@ -165,7 +237,7 @@ describe("notificationDisplay", () => {
   });
 
   // A payload that names neither the episode nor its series falls back to a
-  // subject of its own: the publication notices say "the scheduled episode",
+  // subject of its own: the publication notices say "The scheduled episode",
   // which a comment alert must not borrow.
   it("names an unnamed comment subject without calling it scheduled", async () => {
     const display = await notificationDisplay(
@@ -176,6 +248,20 @@ describe("notificationDisplay", () => {
 
     expect(display.description).toBe(
       "New comments on an episode are waiting for approval."
+    );
+  });
+
+  // A comment alert names the episode mid-sentence, so the name it gives an
+  // untitled episode of a series stays lower case, unlike a publication's.
+  it("names an untitled comment subject by its series mid-sentence", async () => {
+    const display = await notificationDisplay(
+      "comment_reported",
+      { series_title: "Series A" },
+      en
+    );
+
+    expect(display.description).toBe(
+      "Readers reported comments on an episode of “Series A”."
     );
   });
 
