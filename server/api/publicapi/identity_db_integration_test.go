@@ -296,8 +296,52 @@ func TestDBLoginWithIdTokenRefusesASuspendedAccountForTheSuspension(t *testing.T
 		t.Fatalf("suspend the account: %v", err)
 	}
 
-	_, err := env.signIn(google, env.googleToken(t, "google-subject", "reader@example.com", "nonce-2"), "nonce-2")
+	token := env.googleToken(t, "google-subject", "reader@example.com", "nonce-2")
+	resp, err := env.signIn(google, token, "nonce-2")
 	assertFailedPreconditionReason(t, "LoginWithIdToken", err, rpcerrors.ReasonAccountSuspended)
+	if resp.GetAccessToken() != nil {
+		t.Fatalf("refused sign-in returned an access token: %+v", resp)
+	}
+
+	// The refusal leaves the nonce unspent, so once the tenant lifts the
+	// suspension the same token signs the reader in.
+	if _, err := env.PG.DB.ExecContext(context.Background(), `UPDATE users SET status = 'active' WHERE id = $1`, reader.ID); err != nil {
+		t.Fatalf("lift the suspension: %v", err)
+	}
+	if again := env.mustSignIn(t, google, token, "nonce-2"); again.User.PublicId != reader.PublicID {
+		t.Fatalf("sign-in after the suspension = %+v, want the account %s", again, reader.PublicID)
+	}
+}
+
+// A provider account linked in another tenant is that tenant's reader, not
+// this one's: neither the link nor the address it was made under opens it.
+func TestDBLoginWithIdTokenDoesNotMatchALinkOfAnotherTenant(t *testing.T) {
+	t.Parallel()
+
+	env := newIdentityDBEnv(t)
+	env.enableProviders(t)
+	tenantB := env.seedTenant(t, "TENANTB", "tenant-b.example.com", "Tenant B")
+	other := env.PG.SeedEndUser(t, tenantB.ID, "ENDUSERB0001", "reader@example.com", "Tenant B Reader")
+	if _, err := env.PG.DB.ExecContext(context.Background(), `INSERT INTO user_identities (id, tenant_id, user_id, provider, subject, email_at_link)
+		VALUES ($1, $2, $3, 'google', 'google-subject', $4)`, uuid.Must(uuid.NewV7()), tenantB.ID, other.ID, other.Email); err != nil {
+		t.Fatalf("link the provider account in tenant B: %v", err)
+	}
+
+	resp := env.mustSignIn(t, publirav1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE,
+		env.googleToken(t, "google-subject", other.Email, "nonce-1"), "nonce-1")
+	if !resp.AccountCreated || resp.User.PublicId == other.PublicID {
+		t.Fatalf("sign-in to tenant A = %+v, want a new account rather than tenant B's %s", resp, other.PublicID)
+	}
+	if created := env.userByEmail(t, other.Email); created.PublicID != resp.User.PublicId {
+		t.Fatalf("tenant A's account of %s = %s, want the one the sign-in created, %s", other.Email, created.PublicID, resp.User.PublicId)
+	}
+	var linkedInB int
+	if err := env.PG.DB.QueryRowContext(context.Background(), `SELECT count(*) FROM user_identities WHERE tenant_id = $1 AND user_id = $2`, tenantB.ID, other.ID).Scan(&linkedInB); err != nil {
+		t.Fatalf("count tenant B's links: %v", err)
+	}
+	if linkedInB != 1 {
+		t.Fatalf("tenant B's account has %d links, want the one it had", linkedInB)
+	}
 }
 
 func TestDBLoginWithIdTokenLinksTheAccountHoldingTheVouchedAddress(t *testing.T) {
