@@ -5,7 +5,6 @@ import * as FigureLine from "@publira/ui-components/figure-line";
 import * as SectionError from "@publira/ui-components/section-error";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatDateTime } from "@publira/utils";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -13,12 +12,11 @@ import { Suspense } from "react";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { getPlatformDashboardSummary } from "#lib/dashboard";
-import type { PlatformDashboardRecentEvent } from "#lib/dashboard";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getPlatformDisplayTimeZone } from "#lib/platform-settings";
 
-import { RecentEventTarget } from "./_components/recent-event-target";
+import { RecentEventRows } from "./_components/recent-event-rows";
 import { SetupStatusSection } from "./_components/setup-status";
 
 export const generateMetadata = async (): Promise<Metadata> => {
@@ -31,39 +29,6 @@ const recentEventsLimit = 6;
 
 /** As many rows as the events read asks for, so nothing moves when it lands. */
 const EVENTS_SKELETON_ROWS = recentEventsLimit;
-
-/**
- * What happened, in the operator's own language.
- * `ListRecentPlatformEventsAcrossTenants` produces exactly these three kinds,
- * each with a key written out here so it stays a literal at the point it is
- * rendered; anything the query grows later falls back to the wording the row
- * itself carries.
- */
-const RecentEventMessage = ({
-  event,
-}: {
-  event: PlatformDashboardRecentEvent;
-}) => {
-  switch (event.eventType) {
-    case "tenant_created": {
-      return <Message message="platform.dashboard.events.tenant_created" />;
-    }
-
-    case "operator_role_granted": {
-      return (
-        <Message message="platform.dashboard.events.operator_role_granted" />
-      );
-    }
-
-    case "end_user_created": {
-      return <Message message="platform.dashboard.events.end_user_created" />;
-    }
-
-    default: {
-      return event.action;
-    }
-  }
-};
 
 /** The heading of the events section, whether or not the events arrived. */
 const EventsHeading = () => (
@@ -210,28 +175,11 @@ const DashboardContent = async () => {
                 </Suspense>
               </Table.EmptyRow>
             ) : (
-              summary.recentEvents.map((event) => (
-                <Table.Row
-                  key={`${event.at}-${event.eventType}-${event.target}`}
-                >
-                  <Table.Cell className="font-medium">
-                    <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                      <RecentEventMessage event={event} />
-                    </Suspense>
-                  </Table.Cell>
-                  <Table.Cell>
-                    <RecentEventTarget event={event} />
-                  </Table.Cell>
-                  <Table.Cell>{event.actor || "system"}</Table.Cell>
-                  <Table.Cell>
-                    {formatDateTime(event.at, {
-                      fallback: "-",
-                      locale,
-                      timeZone,
-                    })}
-                  </Table.Cell>
-                </Table.Row>
-              ))
+              <RecentEventRows
+                events={summary.recentEvents}
+                locale={locale}
+                timeZone={timeZone}
+              />
             )}
           </Table.Body>
         </Table.Root>

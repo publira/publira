@@ -46,12 +46,7 @@ import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
 
 import { ActorFilterCombobox } from "./_components/actor-filter-combobox";
 import { AuditActionSelect } from "./_components/audit-action-select";
-import {
-  AuditLogActionCell,
-  AuditLogActorCell,
-  AuditLogDateCell,
-  AuditLogOutcomeCell,
-} from "./_components/audit-log-cells";
+import { AuditLogRows } from "./_components/audit-log-rows";
 import { parseAuditLogFilters } from "./_lib/search-params";
 
 const pageSize = 20;
@@ -361,35 +356,11 @@ const AuditLogsContent = async ({
                     </Suspense>
                   </Table.EmptyRow>
                 ) : (
-                  result.auditLogs.map((item) => (
-                    <Table.Row
-                      key={`${item.createdAt}-${item.actorUserPublicId}-${item.action}-${item.targetId}`}
-                    >
-                      <AuditLogDateCell
-                        createdAt={item.createdAt}
-                        locale={locale}
-                        timeZone={timeZone}
-                      />
-                      <AuditLogActorCell
-                        actorApiKeyPrefix={item.actorApiKeyPrefix}
-                        actorName={item.actorName}
-                        actorRole={item.actorRole}
-                        actorUserPublicId={item.actorUserPublicId}
-                        locale={locale}
-                      />
-                      <AuditLogActionCell
-                        action={item.action}
-                        locale={locale}
-                        reason={item.reason}
-                        targetId={item.targetId}
-                        targetType={item.targetType}
-                      />
-                      <AuditLogOutcomeCell
-                        locale={locale}
-                        outcome={item.outcome}
-                      />
-                    </Table.Row>
-                  ))
+                  <AuditLogRows
+                    auditLogs={result.auditLogs}
+                    locale={locale}
+                    timeZone={timeZone}
+                  />
                 )}
               </Table.Body>
             </Table.Root>
