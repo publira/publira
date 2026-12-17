@@ -174,7 +174,7 @@ func (s *apiServer) LoginWithIdToken(
 	}
 	user := signedIn.user
 	if user.Status != "active" {
-		return fail(user.PublicID, "account_not_active", connect.NewError(connect.CodeFailedPrecondition, "the account is suspended"))
+		return fail(user.PublicID, "account_not_active", rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, errors.New("the account is suspended"), rpcerrors.ReasonAccountSuspended))
 	}
 
 	// Spent after every refusal above, so a reader asked for a consent they had

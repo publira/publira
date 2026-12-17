@@ -3162,6 +3162,10 @@ export const AuthService: GenService<{
     output: typeof LoginResponseSchema;
   },
   /**
+   * Signs in with an Apple or Google ID token. An account an administrator
+   * suspended is refused with failed_precondition and the ErrorInfo reason
+   * ACCOUNT_SUSPENDED, as Login refuses it.
+   *
    * @generated from rpc publira.v1.AuthService.LoginWithIdToken
    */
   loginWithIdToken: {
