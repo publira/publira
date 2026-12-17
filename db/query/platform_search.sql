@@ -91,6 +91,8 @@ SET engine = sqlc.arg('engine'),
     serving_locales = CASE WHEN sqlc.arg('serve')::boolean AND sqlc.arg('engine') = 'sql' THEN NULL ELSE serving_locales END,
     serving_default_analysis_version = CASE WHEN sqlc.arg('serve')::boolean AND sqlc.arg('engine') = 'sql' THEN NULL ELSE serving_default_analysis_version END,
     serving_since = CASE WHEN sqlc.arg('serve')::boolean THEN NOW() ELSE serving_since END,
+    -- SQL keeps no index to write every tenant into again.
+    serving_resync_due = CASE WHEN sqlc.arg('serve')::boolean AND sqlc.arg('engine') = 'sql' THEN FALSE ELSE serving_resync_due END,
     build_failed_revision = NULL,
     build_error = NULL,
     build_failed_at = NULL,
@@ -103,7 +105,8 @@ RETURNING *;
 -- have been built, one for each of locales, with the version of the default
 -- analysis the build had, provided it is still the one built: no rows when a
 -- save has moved the revision on since the build read it, whose own build
--- comes next.
+-- comes next. Every tenant is then due to be written into them again, which
+-- CompletePlatformSearchResync records once done.
 UPDATE platform_search_config
 SET serving_revision = revision,
     serving_engine = engine,
@@ -116,12 +119,22 @@ SET serving_revision = revision,
     serving_locales = sqlc.arg('locales')::text [],
     serving_default_analysis_version = sqlc.arg('default_analysis_version')::integer,
     serving_since = NOW(),
+    serving_resync_due = TRUE,
     build_failed_revision = NULL,
     build_error = NULL,
     build_failed_at = NULL
 WHERE singleton = TRUE
     AND revision = sqlc.arg('revision')
 RETURNING *;
+
+-- name: CompletePlatformSearchResync :execrows
+-- Records that every tenant has been written again into the indices the
+-- search answers from, unless a save has moved the search since, which leaves
+-- the writing due on what it moved onto.
+UPDATE platform_search_config
+SET serving_resync_due = FALSE
+WHERE singleton = TRUE
+    AND serving_revision = sqlc.arg('serving_revision');
 
 -- name: RecordPlatformSearchBuildFailure :execrows
 -- Records why the build of a revision failed, unless a save has moved the

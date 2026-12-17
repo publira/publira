@@ -14,7 +14,9 @@ import (
 //
 // A build that fails is recorded on the platform's search settings and tried
 // again on the next pass, so an engine an operator fixes — a plugin installed,
-// a credential corrected — is picked up without saving the settings again.
+// a credential corrected — is picked up without saving the settings again. So
+// is the writing of every tenant into the indices a build moved the search
+// onto, which the next pass does when it failed after the move.
 type SearchIndexBuild struct{}
 
 // Run builds the index if one is due.
@@ -35,6 +37,9 @@ func (SearchIndexBuild) Run(ctx context.Context, deps Deps) error {
 	case err != nil:
 		logger.ErrorContext(ctx, "search index build failed", "error", err)
 		return err
+	case result.Resynced && !result.Built:
+		logger.InfoContext(ctx, "search index resync completed", "alias", result.Alias)
+		return nil
 	case !result.Built:
 		return nil
 	}

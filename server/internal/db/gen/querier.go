@@ -196,6 +196,10 @@ type Querier interface {
 	ClearUploadedReaderIcons(ctx context.Context, tenantID uuid.NullUUID) ([]uuid.UUID, error)
 	// Takes back what a grant has left and records it closed.
 	CloseCoinGrant(ctx context.Context, arg CloseCoinGrantParams) error
+	// Records that every tenant has been written again into the indices the
+	// search answers from, unless a save has moved the search since, which leaves
+	// the writing due on what it moved onto.
+	CompletePlatformSearchResync(ctx context.Context, servingRevision int64) (int64, error)
 	// A superseded intent is consumed too, by a transaction the store charged on
 	// it while it lived, which clears superseded_at.
 	ConsumeStorePurchaseIntent(ctx context.Context, arg ConsumeStorePurchaseIntentParams) error
@@ -5332,7 +5336,8 @@ type Querier interface {
 	// have been built, one for each of locales, with the version of the default
 	// analysis the build had, provided it is still the one built: no rows when a
 	// save has moved the revision on since the build read it, whose own build
-	// comes next.
+	// comes next. Every tenant is then due to be written into them again, which
+	// CompletePlatformSearchResync records once done.
 	ServePlatformSearchConfig(ctx context.Context, arg ServePlatformSearchConfigParams) (PlatformSearchConfig, error)
 	// Points a banner at the upload it shows.
 	SetCampaignBannerImage(ctx context.Context, arg SetCampaignBannerImageParams) error
