@@ -696,6 +696,7 @@
         "webhook_endpoint_deleted": "웹훅 엔드포인트 삭제",
         "webhook_secret_rotated": "웹훅 서명 시크릿 재발급",
         "webhook_delivery_resent": "웹훅 전송 재시도",
+        "webhook_test_sent": "웹훅 테스트 이벤트 전송",
         "tenant_community_limits_updated": "커뮤니티 제한 변경",
         "tenant_retention_updated": "보존 기간 변경",
         "tenant_email_rejection_settings_updated": "받지 않는 이메일 주소 변경",

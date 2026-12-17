@@ -696,6 +696,7 @@
         "webhook_endpoint_deleted": "Webhook endpoint deleted",
         "webhook_secret_rotated": "Webhook signing secret rotated",
         "webhook_delivery_resent": "Webhook delivery resent",
+        "webhook_test_sent": "Webhook test event sent",
         "tenant_community_limits_updated": "Community limits updated",
         "tenant_retention_updated": "Retention periods updated",
         "tenant_email_rejection_settings_updated": "Refused email addresses updated",

@@ -220,6 +220,16 @@ A write that `publiractl` can make as well records through `revalidate.RecordDef
 
 No lint covers this. `revalidate.Client` has to stay exported for the worker's handler, so nothing can tell a handler that took one from the worker that owns it.
 
+## A change writes its audit entry with the change
+
+A console RPC that changes state writes the success entry of the change with `auditlog.WriteTenant` or `auditlog.WritePlatform` on the querier of the transaction that makes it — in `adminapi` through `writeChangeAudit` or `writeTenantSettingAudit`, inside the `writeAndRevalidate` closure or before the handler's own `Commit` — and an entry that cannot be written fails the RPC and rolls the change back. A handler whose write runs outside a transaction opens one for the write and its entry. An export changes nothing but hands data out, so it writes its entry the same way before answering, and answers no file without it.
+
+The `auditlog.Recorder` that `recorderFor` answers is for the entries that accompany no change: a refusal, a failure, a connection test. In production it is `auditlog.AsyncRecorder`, which writes after the request has answered and drops an entry when its queue is full, its retries run out, or the process stops; a change recorded through it can stand with no entry saying who made it.
+
+A save that leaves every value as it was writes no entry: it is not a change anyone has to answer for, and an entry for it would bury the ones that are.
+
+`TestAdminRecorderCallersRecordNoChange` lists every `adminapi` function that reaches the recorder with the reason it changes nothing, and fails on one it does not list. Whether a listed function still records only refusals and failures is a review judgement.
+
 ## A form that mails an address charges the mail guard
 
 An RPC that queues mail for an address the request has not authenticated spends two allowances first, through `internal/mailguard`: one held by the mailbox, one held by the request's origin. `CreateUser`, `RequestEmailVerification`, `RequestPasswordReset` and `RequestEmailChange` all do, on every API surface that has them, and a new form of the same shape is a `Guard.Allow` call with the tenant's id as its scope — `mailguard.PlatformScope` for the console that has no tenant.

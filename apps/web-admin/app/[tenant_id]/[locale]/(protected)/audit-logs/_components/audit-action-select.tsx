@@ -677,6 +677,10 @@ export const AuditActionSelect = ({ defaultValue }: AuditActionSelectProps) => {
               value: "webhook_delivery_resent",
             },
             {
+              label: t("admin.audit.actions.webhook_test_sent"),
+              value: "webhook_test_sent",
+            },
+            {
               label: t("admin.audit.actions.tenant_community_limits_updated"),
               value: "tenant_community_limits_updated",
             },

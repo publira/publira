@@ -696,6 +696,7 @@
         "webhook_endpoint_deleted": "刪除了Webhook端點",
         "webhook_secret_rotated": "重新產生了Webhook簽章密鑰",
         "webhook_delivery_resent": "重新傳送了Webhook",
+        "webhook_test_sent": "傳送了Webhook測試事件",
         "tenant_community_limits_updated": "更新了社群限制",
         "tenant_retention_updated": "更新了保留期限",
         "tenant_email_rejection_settings_updated": "更新了不接受的電子郵件地址",
