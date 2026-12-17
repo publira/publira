@@ -7,7 +7,6 @@ import { Button, LinkButton } from "@publira/ui-components/button";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
 import * as SectionError from "@publira/ui-components/section-error";
-import { Select } from "@publira/ui-components/select";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import { formatDateTime } from "@publira/utils";
@@ -19,10 +18,7 @@ import { Suspense } from "react";
 import { Message } from "#components/message";
 import { PaginationControls } from "#components/pagination-controls";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
-import {
-  getActorRoleLabel,
-  getAuditActionOptions,
-} from "#lib/audit-log-labels";
+import { getActorRoleLabel } from "#lib/audit-log-labels";
 import {
   buildAuditLogCsvPath,
   buildAuditLogsPath,
@@ -51,15 +47,13 @@ import { getPlatformTenant } from "#lib/tenants";
 
 import { ActorFilterSelect } from "./_components/actor-filter-select";
 import { AuditActionName } from "./_components/audit-action-name";
+import { AuditActionSelect } from "./_components/audit-action-select";
 import { AuditLogTarget } from "./_components/audit-log-target";
 import {
   resolveAuditLogExportPeriod,
   resolveAuditLogListPeriod,
 } from "./_lib/period";
-import {
-  parseAuditLogFilters,
-  toAllowedActionValues,
-} from "./_lib/search-params";
+import { parseAuditLogFilters } from "./_lib/search-params";
 import { resolveAuditLogTenantFilter } from "./_lib/tenant-filter";
 import type { AuditLogTenantFilter } from "./_lib/tenant-filter";
 
@@ -186,9 +180,8 @@ const AuditLogsFilters = async ({
 }) => {
   const locale = await getLocale();
 
-  const [t, actionItems, operators] = await Promise.all([
+  const [t, operators] = await Promise.all([
     getMessagesFor(locale),
-    getAuditActionOptions(locale),
     listAllPlatformOperators(),
   ]);
 
@@ -253,15 +246,7 @@ const AuditLogsFilters = async ({
           publicId: operator.publicId,
         }))}
       />
-      {/* An action's name runs from two words to a sentence, so the trigger
-          takes the width of the one chosen rather than wrapping it. */}
-      <Select
-        className="w-auto max-w-full min-w-56"
-        defaultValue={filters.action || undefined}
-        items={actionItems}
-        name="action"
-        placeholder={t("platform.audit.all_events")}
-      />
+      <AuditActionSelect defaultValue={filters.action} />
       <Button type="submit">
         <Message message="platform.common.filter" />
       </Button>
@@ -483,12 +468,7 @@ const AuditLogsContent = async ({
 }: Pick<AuditLogsPageProps, "searchParams">) => {
   const [search, locale] = await Promise.all([searchParams, getLocale()]);
 
-  const actionItems = await getAuditActionOptions(locale);
-
-  const { token, ...filters } = parseAuditLogFilters(
-    search,
-    toAllowedActionValues(actionItems)
-  );
+  const { token, ...filters } = parseAuditLogFilters(search);
 
   const hasFilter = Boolean(
     filters.actorUserId ||

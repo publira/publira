@@ -2,7 +2,6 @@ import type { SearchParamValue } from "@publira/utils/search-params";
 import {
   searchParamCursorToken,
   searchParamDate,
-  searchParamEnum,
   searchParamString,
 } from "@publira/utils/search-params";
 import { z } from "zod";
@@ -41,45 +40,37 @@ export interface AuditLogFilters {
   token: string;
 }
 
-export const toAllowedActionValues = (
-  options: readonly { value: string }[]
-): ReadonlySet<string> => {
-  const allowedActionValues = new Set<string>();
-
-  for (const option of options) {
-    if (option.value) {
-      allowedActionValues.add(option.value);
-    }
-  }
-
-  return allowedActionValues;
-};
+/**
+ * The shape of every action the server records: lower-case words joined by
+ * underscores. The filter keeps an action of this shape that the console has
+ * no option for, such as one a newer server records, so a link that names it
+ * still narrows the log.
+ */
+const AUDIT_ACTION_RE = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/u;
 
 /**
  * Every filter falls back to the default list view: an unusable query string
  * still renders `/audit-logs` instead of 404ing an operator out of the log.
  * Cursor tokens stay opaque — they are not trimmed or length-capped here.
  */
-const createAuditLogFiltersSchema = (
-  allowedActionValues: ReadonlySet<string>
-) =>
-  z.object({
-    action: searchParamEnum(allowedActionValues, { fallback: "" }),
-    actor_user_id: searchParamString({ fallback: "" }).pipe(
-      z.union([z.guid(), z.literal("")]).catch("")
-    ),
-    actor_user_public_id: searchParamString({ fallback: "" }),
-    created_from: searchParamDate({ fallback: "" }),
-    created_to: searchParamDate({ fallback: "" }),
-    tenant_id: searchParamString({ fallback: "" }),
-    token: searchParamCursorToken(),
-  });
+const auditLogFiltersSchema = z.object({
+  action: searchParamString({ fallback: "" }).transform((action) =>
+    AUDIT_ACTION_RE.test(action) ? action : ""
+  ),
+  actor_user_id: searchParamString({ fallback: "" }).pipe(
+    z.union([z.guid(), z.literal("")]).catch("")
+  ),
+  actor_user_public_id: searchParamString({ fallback: "" }),
+  created_from: searchParamDate({ fallback: "" }),
+  created_to: searchParamDate({ fallback: "" }),
+  tenant_id: searchParamString({ fallback: "" }),
+  token: searchParamCursorToken(),
+});
 
 export const parseAuditLogFilters = (
-  input: ParseAuditLogFiltersInput,
-  allowedActionValues: ReadonlySet<string>
+  input: ParseAuditLogFiltersInput
 ): AuditLogFilters => {
-  const parsed = createAuditLogFiltersSchema(allowedActionValues).parse(input);
+  const parsed = auditLogFiltersSchema.parse(input);
 
   return {
     action: parsed.action,
