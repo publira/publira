@@ -474,7 +474,9 @@ const SettingsPage = ({ searchParams }: SettingsPageProps) => (
     </ConsolePage.Header>
     <ConsolePage.Content>
       <div className="grid gap-6">
-        <SettingsTabNav current="basic" />
+        <Suspense fallback={<SkeletonLine className="h-9 w-96" />}>
+          <SettingsTabNav current="basic" />
+        </Suspense>
         <SectionErrorBoundary
           title={
             <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>

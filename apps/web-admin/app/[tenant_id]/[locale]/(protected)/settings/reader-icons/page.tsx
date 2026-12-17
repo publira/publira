@@ -102,7 +102,9 @@ const ReaderIconSettingsPage = () => (
     </ConsolePage.Header>
     <ConsolePage.Content>
       <div className="grid gap-6">
-        <SettingsTabNav current="reader-icons" />
+        <Suspense fallback={<SkeletonLine className="h-9 w-96" />}>
+          <SettingsTabNav current="reader-icons" />
+        </Suspense>
         <SectionErrorBoundary
           title={
             <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>

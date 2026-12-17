@@ -875,6 +875,7 @@
       "image_description": "替换横幅的整张图片或某一比例的图片。",
       "basic_tab": "基本信息",
       "image_tab": "图片",
+      "tabs_aria": "活动横幅编辑页面",
       "detail_error": "无法显示活动横幅",
       "list_title": "活动横幅",
       "list_error": "无法显示活动横幅",
@@ -1647,6 +1648,7 @@
       "back_to_list": "返回列表",
       "basic_tab": "基本信息",
       "eye_catch_tab": "封面图",
+      "tabs_aria": "题材编辑页面",
       "create_card_title": "新建题材",
       "create_description": "新建的题材会添加到列表末尾。",
       "create_action": "创建题材",
@@ -1715,6 +1717,7 @@
       "back_to_list": "返回列表",
       "basic_tab": "基本信息",
       "eye_catch_tab": "封面图",
+      "tabs_aria": "书系编辑页面",
       "edit_action": "编辑",
       "pagination_aria": "书系列表分页",
       "pagination_description": "按时间从新到旧排列，每页最多{$count}条。",
@@ -2242,6 +2245,7 @@
       "basic_tab": "基本信息",
       "eye_catch_tab": "封面图",
       "volumes_tab": "卷",
+      "tabs_aria": "系列编辑页面",
       "pagination_aria": "系列列表分页",
       "pagination_description": "按时间从新到旧排列，每页最多{$count}条。",
       "filter": {
@@ -2406,6 +2410,7 @@
         "edit_description": "编辑该章节的标题、价格、发布设置和页面图片。",
         "basic_tab": "基本信息",
         "eye_catch_tab": "封面图",
+        "tabs_aria": "章节编辑页面",
         "eye_catch_title": "编辑章节封面图",
         "eye_catch_description": "为该章节设置专属封面图，或将其删除。未设置封面图的章节会显示所属系列的封面图。",
         "eye_catch": {
@@ -3408,6 +3413,7 @@
         "policy": "限制与保留",
         "reader_icons": "读者头像"
       },
+      "tabs_aria": "设置页面",
       "image": {
         "file_required": "请选择图片文件。",
         "too_large": "图片大小不得超过10MB。",

@@ -143,7 +143,9 @@ const PolicySettingsPage = () => (
     </ConsolePage.Header>
     <ConsolePage.Content>
       <div className="grid gap-6">
-        <SettingsTabNav current="policy" />
+        <Suspense fallback={<SkeletonLine className="h-9 w-96" />}>
+          <SettingsTabNav current="policy" />
+        </Suspense>
         <SectionErrorBoundary
           title={
             <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>

@@ -875,6 +875,7 @@
       "image_description": "배너 이미지 전체 또는 비율별 이미지를 교체합니다.",
       "basic_tab": "기본 정보",
       "image_tab": "이미지",
+      "tabs_aria": "캠페인 배너 편집 화면",
       "detail_error": "캠페인 배너를 표시할 수 없습니다",
       "list_title": "캠페인 배너",
       "list_error": "캠페인 배너를 표시할 수 없습니다",
@@ -1647,6 +1648,7 @@
       "back_to_list": "목록으로 돌아가기",
       "basic_tab": "기본 정보",
       "eye_catch_tab": "커버 이미지",
+      "tabs_aria": "장르 편집 화면",
       "create_card_title": "장르 추가",
       "create_description": "추가한 장르는 목록 맨 뒤에 배치됩니다.",
       "create_action": "장르 추가",
@@ -1715,6 +1717,7 @@
       "back_to_list": "목록으로 돌아가기",
       "basic_tab": "기본 정보",
       "eye_catch_tab": "커버 이미지",
+      "tabs_aria": "레이블 편집 화면",
       "edit_action": "편집",
       "pagination_aria": "레이블 목록 페이지 이동",
       "pagination_description": "최신순으로 한 페이지에 최대 {$count}건까지 표시합니다.",
@@ -2242,6 +2245,7 @@
       "basic_tab": "기본 정보",
       "eye_catch_tab": "커버 이미지",
       "volumes_tab": "권",
+      "tabs_aria": "시리즈 편집 화면",
       "pagination_aria": "시리즈 목록 페이지 이동",
       "pagination_description": "최신순으로 한 페이지에 최대 {$count}건까지 표시합니다.",
       "filter": {
@@ -2406,6 +2410,7 @@
         "edit_description": "에피소드의 제목, 가격, 공개 설정, 페이지 이미지를 편집합니다.",
         "basic_tab": "기본 정보",
         "eye_catch_tab": "커버 이미지",
+        "tabs_aria": "에피소드 편집 화면",
         "eye_catch_title": "에피소드 커버 이미지 편집",
         "eye_catch_description": "에피소드만의 커버 이미지를 설정하거나 삭제합니다. 커버 이미지가 없는 에피소드에는 시리즈의 커버 이미지가 표시됩니다.",
         "eye_catch": {
@@ -3408,6 +3413,7 @@
         "policy": "제한 및 보존",
         "reader_icons": "독자 아이콘"
       },
+      "tabs_aria": "설정 화면",
       "image": {
         "file_required": "이미지 파일을 선택해 주세요.",
         "too_large": "이미지는 10MB 이하여야 합니다.",
