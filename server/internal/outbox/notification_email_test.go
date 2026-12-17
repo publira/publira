@@ -38,6 +38,9 @@ type stubNotificationEmailQuerier struct {
 	listedTenants []uuid.UUID
 	// undeliverable is the address recorded as refused, by user.
 	undeliverable map[uuid.UUID]string
+	// claimLost answers that the event is no longer claimed by the run, so
+	// recording its progress updates no row.
+	claimLost bool
 }
 
 func (s *stubNotificationEmailQuerier) ListNotificationEmailRecipients(
@@ -76,6 +79,9 @@ func (s *stubNotificationEmailQuerier) MarkUserEmailUndeliverable(_ context.Cont
 }
 
 func (s *stubNotificationEmailQuerier) RecordOutboxEventProgress(_ context.Context, arg dbmodels.RecordOutboxEventProgressParams) (int64, error) {
+	if s.claimLost {
+		return 0, nil
+	}
 	s.recorded = append(s.recorded, arg.ProgressCursor)
 	return 1, nil
 }
@@ -566,5 +572,57 @@ func TestNotificationEmailRefusesATypeThatIsNotMailed(t *testing.T) {
 	}
 	if queries.listCalls != 0 {
 		t.Fatalf("recipient pages read = %d, want none", queries.listCalls)
+	}
+}
+
+func TestNotificationEmailRejectsAPayloadNamingAnotherTenant(t *testing.T) {
+	queries := &stubNotificationEmailQuerier{recipients: notificationEmailRecipients(t, "a@example.test")}
+	mailer := &failingRecipientMailer{}
+	handler := notificationEmailTestHandler(mailer, queries, defaultNotificationEmailPaging)
+
+	event := notificationEmailEvent(t, uuid.New(), NotificationTypeEpisodePublished, nil)
+	event.TenantID = uuid.NullUUID{UUID: uuid.New(), Valid: true}
+	if err := handler(context.Background(), event); !IsPermanent(err) {
+		t.Fatalf("handler err = %v, want a permanent failure", err)
+	}
+	if queries.listCalls != 0 || len(mailer.attempted) != 0 {
+		t.Fatalf("recipient pages read = %d, mailed %v, want neither", queries.listCalls, mailer.attempted)
+	}
+}
+
+func TestNotificationEmailRejectsAnUnreadableCursor(t *testing.T) {
+	queries := &stubNotificationEmailQuerier{recipients: notificationEmailRecipients(t, "a@example.test")}
+	mailer := &failingRecipientMailer{}
+	handler := notificationEmailTestHandler(mailer, queries, defaultNotificationEmailPaging)
+
+	event := notificationEmailEvent(t, uuid.New(), NotificationTypeEpisodePublished, nil)
+	event.ProgressCursor = sql.NullString{String: "a@example.test", Valid: true}
+	if err := handler(context.Background(), event); !IsPermanent(err) {
+		t.Fatalf("handler err = %v, want a permanent failure", err)
+	}
+	if queries.listCalls != 0 || len(mailer.attempted) != 0 {
+		t.Fatalf("recipient pages read = %d, mailed %v, want neither", queries.listCalls, mailer.attempted)
+	}
+}
+
+// A run whose progress no longer lands has lost the event to another run, so
+// it fails rather than handing back an event it no longer holds, and mails
+// nobody past the point it reached.
+func TestNotificationEmailStopsWhenAnotherRunTookTheClaim(t *testing.T) {
+	queries := &stubNotificationEmailQuerier{
+		recipients: notificationEmailRecipients(t, "a@example.test", "b@example.test"),
+		claimLost:  true,
+	}
+	mailer := &failingRecipientMailer{}
+	handler := notificationEmailTestHandler(mailer, queries, notificationEmailPaging{pageSize: 10, sendTimeout: time.Hour})
+
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	err := handler(ctx, notificationEmailEvent(t, uuid.New(), NotificationTypeEpisodePublished, nil))
+	if err == nil || IsPermanent(err) || errors.Is(err, ErrResume) {
+		t.Fatalf("handler err = %v, want a retriable failure that is not ErrResume", err)
+	}
+	if want := []string{"a@example.test"}; !slices.Equal(mailer.attempted, want) {
+		t.Fatalf("mailed %v, want %v", mailer.attempted, want)
 	}
 }

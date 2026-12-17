@@ -202,6 +202,45 @@ func TestStaffCommentNotificationRejectsAPayloadWithoutASubject(t *testing.T) {
 	}
 }
 
+// A payload that does not decode is refused before any staff are looked up,
+// including one whose other fields would have named a tenant and a subject.
+func TestStaffCommentNotificationRejectsAPayloadThatDoesNotDecode(t *testing.T) {
+	tenantID := uuid.New()
+	for name, payload := range map[string]string{
+		"not JSON": "not json",
+		"a field of the wrong type": `{"tenant_id": "` + tenantID.String() +
+			`", "subject_key": "episode:EPISODE00001:2026-09-08T14", "episode_id": 1}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			queries := &stubStaffNotificationQuerier{staff: []uuid.UUID{uuid.New()}}
+			handler := staffCommentNotificationHandler(
+				StaffNotificationHandlerConfig{}, NotificationTypeCommentAwaitingApproval, queries.hold())
+			event := staffCommentEvent(t, tenantID, EventTypeCommentAwaitingApprovalNotification)
+			event.Payload = []byte(payload)
+
+			if err := handler(context.Background(), event); !IsPermanent(err) {
+				t.Fatalf("handler error = %v, want a permanent error", err)
+			}
+			if queries.listed != uuid.Nil || len(queries.created) != 0 {
+				t.Fatalf("staff looked up for %s, notifications written = %d, want neither", queries.listed, len(queries.created))
+			}
+		})
+	}
+}
+
+// A row that fails to write fails the event for a retry, which writes the
+// rows still missing and passes over the ones already there.
+func TestStaffCommentNotificationRetriesAFailedWrite(t *testing.T) {
+	queries := &stubStaffNotificationQuerier{staff: []uuid.UUID{uuid.New()}, createErr: errors.New("connection reset")}
+
+	handler := staffCommentNotificationHandler(
+		StaffNotificationHandlerConfig{}, NotificationTypeCommentReported, queries.hold())
+	err := handler(context.Background(), staffCommentEvent(t, uuid.New(), EventTypeCommentReportedNotification))
+	if err == nil || IsPermanent(err) {
+		t.Fatalf("handler error = %v, want a retriable error", err)
+	}
+}
+
 func staffCommentEvent(t *testing.T, tenantID uuid.UUID, eventType string) dbmodels.OutboxEvent {
 	t.Helper()
 

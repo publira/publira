@@ -306,6 +306,24 @@ func TestAnnouncementNotificationRetriesAFailedLookup(t *testing.T) {
 	}
 }
 
+// A page that fails to write fails the event before the push and the mail are
+// queued, since both read the rows the fan-out wrote.
+func TestAnnouncementNotificationRetriesAFailedWrite(t *testing.T) {
+	queries := &stubAnnouncementQuerier{
+		users:     []dbmodels.ListAnnouncementRecipientsRow{{UserID: uuid.New(), Title: "Scheduled maintenance"}},
+		createErr: errors.New("connection reset"),
+	}
+
+	handler := announcementNotificationHandler(AnnouncementNotificationHandlerConfig{}, queries, defaultFanOutPaging)
+	err := handler(context.Background(), announcementEvent(t, uuid.New(), uuid.New()))
+	if err == nil || IsPermanent(err) {
+		t.Fatalf("handler error = %v, want a retriable error", err)
+	}
+	if len(queries.queued) != 0 {
+		t.Fatalf("outbox events = %v, want none", queries.queued)
+	}
+}
+
 func TestAnnouncementNotificationRejectsAPayloadNamingAnotherTenant(t *testing.T) {
 	queries := &stubAnnouncementQuerier{users: []dbmodels.ListAnnouncementRecipientsRow{{UserID: uuid.New(), Title: "Scheduled maintenance"}}}
 

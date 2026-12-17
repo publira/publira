@@ -480,6 +480,25 @@ func TestMemberPushNotificationRejectsAPayloadNamingAnotherTenant(t *testing.T) 
 	}
 }
 
+// A run whose progress no longer lands has lost the event to another run, so
+// it stops after the page it recorded and sends the next page to nobody.
+func TestMemberPushNotificationStopsWhenAnotherRunTookTheClaim(t *testing.T) {
+	queries := &stubPushDeviceQuerier{devices: androidDevices("token-1", "token-2", "token-3"), claimLost: true}
+	sender := &stubPushSender{}
+	handler := newMemberPushNotificationHandler(PushHandlerConfig{Sender: sender}, queries, testMemberPushPaging(2))
+
+	err := handler(context.Background(), memberPushEvent(t, uuid.New(), "episode_published"))
+	if err == nil || IsPermanent(err) || errors.Is(err, ErrResume) {
+		t.Fatalf("handler error = %v, want a retriable error that is not ErrResume", err)
+	}
+	if queries.listCalls != 1 {
+		t.Fatalf("pages listed = %d, want 1", queries.listCalls)
+	}
+	if len(sender.sent) != 2 {
+		t.Fatalf("messages sent = %d, want the first page's 2", len(sender.sent))
+	}
+}
+
 func memberPushEvent(t *testing.T, tenantID uuid.UUID, notificationType string) dbmodels.OutboxEvent {
 	t.Helper()
 	payload, err := json.Marshal(MemberPushNotificationPayload{
@@ -513,6 +532,9 @@ type stubPushDeviceQuerier struct {
 	listCalls     int
 	deleted       []string
 	progress      []string
+	// claimLost answers that the event is no longer claimed by the run, so
+	// recording its progress updates no row.
+	claimLost bool
 }
 
 // ListPushDevicesForNotification pages the way the statement does: by recipient
@@ -572,6 +594,9 @@ func (s *stubPushDeviceQuerier) DeleteUserPushDeviceByToken(_ context.Context, a
 func (s *stubPushDeviceQuerier) RecordOutboxEventProgress(_ context.Context, arg dbmodels.RecordOutboxEventProgressParams) (int64, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.claimLost {
+		return 0, nil
+	}
 	s.progress = append(s.progress, arg.ProgressCursor.String)
 	return 1, nil
 }
