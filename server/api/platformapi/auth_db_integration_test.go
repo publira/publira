@@ -391,6 +391,175 @@ func TestDBRequestEmailChangeRejectsExistingAddress(t *testing.T) {
 	}
 }
 
+// The request is refused on what the caller typed, before a token or a mail is
+// written, so a session alone cannot move an address its holder does not name.
+func TestDBRequestEmailChangeRejectsMismatchedAndUnchangedAddresses(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name         string
+		currentEmail string
+		newEmail     string
+	}{
+		{"current_email_of_another_account", "someone-else@example.com", "moved@example.com"},
+		{"new_email_equal_to_current", "operator@example.com", "operator@example.com"},
+		{"new_email_equal_to_current_in_another_case", "operator@example.com", "Operator@Example.com"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			ts, pg := newDBIntegrationEnv(t)
+			operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
+			authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+
+			_, err := authClient.RequestEmailChange(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.PlatformAuthServiceRequestEmailChangeRequest{
+				CurrentEmail:    tc.currentEmail,
+				NewEmail:        tc.newEmail,
+				CurrentPassword: testutil.SeededPassword,
+			})
+			if connect.CodeOf(err) != connect.CodeInvalidArgument {
+				t.Fatalf("RequestEmailChange code = %v, want invalid_argument (err=%v)", connect.CodeOf(err), err)
+			}
+			if got := countRows(t, pg, "SELECT COUNT(*) FROM platform_user_email_change_tokens"); got != 0 {
+				t.Fatalf("email change token rows = %d, want the rejected request to store none", got)
+			}
+			if got := countOutboxEvents(t, pg, outbox.EventTypePlatformEmailChangeConfirmationEmail); got != 0 {
+				t.Fatalf("queued confirmation emails = %d, want none", got)
+			}
+			if got := platformUserByPublicID(t, pg, operator.PublicID); got.Email != operator.Email {
+				t.Fatalf("email = %q, want %q", got.Email, operator.Email)
+			}
+		})
+	}
+}
+
+// A request records the address it was made from, and its links stop working
+// once the account no longer has that address: otherwise a link from before
+// the move would rewrite the address of an account that has since left it.
+func TestDBConfirmEmailChangeRejectsARequestMadeFromAnAddressTheAccountLeft(t *testing.T) {
+	t.Parallel()
+
+	ts, pg := newDBIntegrationEnv(t)
+	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
+	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	requestOperatorEmailChange(t, authClient, operator, "moved@example.com")
+
+	if _, err := authClient.ConfirmEmailChange(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
+		Token: platformOutboxToken(t, pg, outbox.EventTypePlatformEmailChangeConfirmationEmail, ":current_email"),
+	}); err != nil {
+		t.Fatalf("ConfirmEmailChange (current email): %v", err)
+	}
+
+	const elsewhere = "elsewhere@example.com"
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if _, err := pg.DB.ExecContext(ctx, `UPDATE platform_users SET email = $1 WHERE public_id = $2`, elsewhere, operator.PublicID); err != nil {
+		t.Fatalf("move the operator's address: %v", err)
+	}
+
+	_, err := authClient.ConfirmEmailChange(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
+		Token: platformOutboxToken(t, pg, outbox.EventTypePlatformEmailChangeConfirmationEmail, ":new_email"),
+	})
+	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("ConfirmEmailChange code = %v, want failed_precondition (err=%v)", connect.CodeOf(err), err)
+	}
+	if got := platformUserByPublicID(t, pg, operator.PublicID); got.Email != elsewhere {
+		t.Fatalf("email = %q, want the refused confirmation to leave %q", got.Email, elsewhere)
+	}
+	if got := countRows(t, pg, "SELECT COUNT(*) FROM platform_user_email_change_tokens WHERE new_email_confirmed_at IS NOT NULL OR completed_at IS NOT NULL"); got != 0 {
+		t.Fatalf("email change requests confirmed for the new address = %d, want none", got)
+	}
+	if got := countOutboxEvents(t, pg, outbox.EventTypePlatformEmailChangedNoticeEmail); got != 0 {
+		t.Fatalf("queued change notices = %d, want none", got)
+	}
+}
+
+func TestDBConfirmEmailChangeRejectsExpiredToken(t *testing.T) {
+	t.Parallel()
+
+	ts, pg := newDBIntegrationEnv(t)
+	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
+	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	requestOperatorEmailChange(t, authClient, operator, "moved@example.com")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if _, err := pg.DB.ExecContext(ctx, `
+		UPDATE platform_user_email_change_tokens
+		SET expires_at = NOW() - INTERVAL '1 minute'
+	`); err != nil {
+		t.Fatalf("expire email change tokens: %v", err)
+	}
+
+	for _, side := range []string{":current_email", ":new_email"} {
+		_, err := authClient.ConfirmEmailChange(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
+			Token: platformOutboxToken(t, pg, outbox.EventTypePlatformEmailChangeConfirmationEmail, side),
+		})
+		if connect.CodeOf(err) != connect.CodeFailedPrecondition {
+			t.Fatalf("ConfirmEmailChange (%s) code = %v, want failed_precondition (err=%v)", side, connect.CodeOf(err), err)
+		}
+	}
+	if got := countRows(t, pg, "SELECT COUNT(*) FROM platform_user_email_change_tokens WHERE current_email_confirmed_at IS NOT NULL OR new_email_confirmed_at IS NOT NULL"); got != 0 {
+		t.Fatalf("expired email change requests confirmed = %d, want none", got)
+	}
+	if got := platformUserByPublicID(t, pg, operator.PublicID); got.Email != operator.Email {
+		t.Fatalf("email = %q, want the expired request to leave %q", got.Email, operator.Email)
+	}
+}
+
+// A link followed again after the change completed reports the change, as the
+// first visit did, and changes nothing a second time.
+func TestDBConfirmEmailChangeAnswersACompletedRequestAgainWithoutRepeatingIt(t *testing.T) {
+	t.Parallel()
+
+	ts, pg := newDBIntegrationEnv(t)
+	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
+	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	const moved = "moved@example.com"
+	requestOperatorEmailChange(t, authClient, operator, moved)
+
+	newToken := platformOutboxToken(t, pg, outbox.EventTypePlatformEmailChangeConfirmationEmail, ":new_email")
+	for _, token := range []string{
+		platformOutboxToken(t, pg, outbox.EventTypePlatformEmailChangeConfirmationEmail, ":current_email"),
+		newToken,
+	} {
+		if _, err := authClient.ConfirmEmailChange(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
+			Token: token,
+		}); err != nil {
+			t.Fatalf("ConfirmEmailChange: %v", err)
+		}
+	}
+
+	replay, err := authClient.ConfirmEmailChange(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
+		Token: newToken,
+	})
+	if err != nil {
+		t.Fatalf("replayed ConfirmEmailChange: %v", err)
+	}
+	if !replay.Confirmed || !replay.Changed {
+		t.Fatalf("replayed response = %+v, want confirmed=true changed=true", replay)
+	}
+	if got := platformUserByPublicID(t, pg, operator.PublicID); got.Email != moved {
+		t.Fatalf("email = %q, want %q", got.Email, moved)
+	}
+	if got := countOutboxEvents(t, pg, outbox.EventTypePlatformEmailChangedNoticeEmail); got != 1 {
+		t.Fatalf("queued change notices = %d, want the one the first completion queued", got)
+	}
+}
+
+func requestOperatorEmailChange(t *testing.T, authClient publirasplatformv1connect.PlatformAuthServiceClient, operator testutil.PlatformOperator, newEmail string) {
+	t.Helper()
+
+	if _, err := authClient.RequestEmailChange(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.PlatformAuthServiceRequestEmailChangeRequest{
+		CurrentEmail:    operator.Email,
+		NewEmail:        newEmail,
+		CurrentPassword: testutil.SeededPassword,
+	}); err != nil {
+		t.Fatalf("RequestEmailChange: %v", err)
+	}
+}
+
 // The form records the request with no tenant of its own and answers, so no
 // SMTP configuration is needed to answer it. The worker then writes the token
 // and the mail that carries it, and the mail belongs to no tenant either.
