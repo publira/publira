@@ -46,6 +46,9 @@ vi.mock("./api-client", () => ({
   resolveAccessToken: mockResolveSessionId,
 }));
 
+// The cache life `dropFailedCacheEntry` sets on an entry that must not be kept.
+const UNSTORABLE = { expire: 0, revalidate: 0, stale: 0 };
+
 beforeEach(() => {
   vi.clearAllMocks();
   mockResolveSessionId.mockResolvedValue("tok_abc");
@@ -305,6 +308,7 @@ describe("getPlatformCurrentOperator", () => {
     const result = await getPlatformCurrentOperator();
     expect(result).toEqual({ ok: false, requiresSignIn: true });
     expect(mockGetMe).not.toHaveBeenCalled();
+    expect(mockCacheLife).toHaveBeenLastCalledWith(UNSTORABLE);
   });
 
   it("does not require reauthentication when the API returns no user", async () => {
@@ -316,11 +320,22 @@ describe("getPlatformCurrentOperator", () => {
     });
     // Not kept, so an operator the API comes to know again is not sent back
     // to the login screen for the rest of the entry's life.
-    expect(mockCacheLife).toHaveBeenLastCalledWith({
-      expire: 0,
-      revalidate: 0,
-      stale: 0,
+    expect(mockCacheLife).toHaveBeenLastCalledWith(UNSTORABLE);
+  });
+
+  it.each([
+    ["permission_denied", Code.PermissionDenied],
+    ["not_found", Code.NotFound],
+  ])("does not keep a %s answer", async (_name, code) => {
+    mockGetMe.mockRejectedValueOnce(new ConnectError("refused", code));
+
+    await expect(getPlatformCurrentOperator()).resolves.toEqual({
+      ok: false,
+      requiresSignIn: false,
     });
+    // An operator whose platform role is given back is let in on the next
+    // request rather than when the entry expires.
+    expect(mockCacheLife).toHaveBeenLastCalledWith(UNSTORABLE);
   });
 
   it("requires reauthentication for an invalid session", async () => {
@@ -332,6 +347,7 @@ describe("getPlatformCurrentOperator", () => {
       ok: false,
       requiresSignIn: true,
     });
+    expect(mockCacheLife).toHaveBeenLastCalledWith(UNSTORABLE);
   });
 
   // The cache fill itself must not throw, or the request fails before any
@@ -347,11 +363,7 @@ describe("getPlatformCurrentOperator", () => {
     await expect(getPlatformCurrentOperator()).rejects.toThrow(
       "The signed-in operator could not be read."
     );
-    expect(mockCacheLife).toHaveBeenLastCalledWith({
-      expire: 0,
-      revalidate: 0,
-      stale: 0,
-    });
+    expect(mockCacheLife).toHaveBeenLastCalledWith(UNSTORABLE);
     expect(warn).toHaveBeenCalledWith(
       "[web-platform] getPlatformCurrentOperator failed",
       error
