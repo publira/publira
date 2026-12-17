@@ -1777,6 +1777,29 @@ func (q *Queries) ListPurchasesForTenantByIDs(ctx context.Context, arg ListPurch
 	return items, nil
 }
 
+const LockPurchaseForStaffRefundOutcome = `-- name: LockPurchaseForStaffRefundOutcome :one
+SELECT id
+FROM purchases
+WHERE tenant_id = $1
+    AND id = $2
+FOR UPDATE
+`
+
+type LockPurchaseForStaffRefundOutcomeParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+// Locks a purchase staff refunded while a request writes down what the
+// provider made of the refund, so that two requests that both heard it was
+// made do not both find its entry owed.
+func (q *Queries) LockPurchaseForStaffRefundOutcome(ctx context.Context, arg LockPurchaseForStaffRefundOutcomeParams) (uuid.UUID, error) {
+	row := q.db.QueryRowContext(ctx, LockPurchaseForStaffRefundOutcome, arg.TenantID, arg.ID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const LockTenantCurrency = `-- name: LockTenantCurrency :exec
 SELECT pg_advisory_xact_lock(hashtextextended('tenant-currency:' || $1::uuid::text, 0))
 `
@@ -2412,6 +2435,49 @@ func (q *Queries) SettleStaffRefundInPart(ctx context.Context, arg SettleStaffRe
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const StaffRefundOutcomeOwed = `-- name: StaffRefundOutcomeOwed :one
+WITH requested AS (
+    SELECT r.created_at, r.id
+    FROM audit_logs r
+    WHERE r.tenant_id = $1
+        AND r.target_type = 'purchase'
+        AND r.target_id = $2::uuid::text
+        AND r.action = 'purchase_refund_requested'
+    ORDER BY r.created_at DESC, r.id DESC
+    LIMIT 1
+)
+SELECT (
+    EXISTS (SELECT 1 FROM requested)
+    AND NOT EXISTS (
+        SELECT 1
+        FROM audit_logs o, requested
+        WHERE o.tenant_id = $1
+            AND o.target_type = 'purchase'
+            AND o.target_id = $2::uuid::text
+            AND o.action = 'purchase_refunded'
+            AND (o.created_at, o.id) > (requested.created_at, requested.id)
+    )
+)::boolean AS owed
+`
+
+type StaffRefundOutcomeOwedParams struct {
+	TenantID   uuid.UUID `json:"tenant_id"`
+	PurchaseID uuid.UUID `json:"purchase_id"`
+}
+
+// Whether the latest refund staff asked of a purchase still has no entry
+// saying what the provider did about it. The request entry commits with the
+// purchase's mark before the provider is asked, and the outcome entry after,
+// so a request that finds it owed is the one to write it, whichever request
+// made the mark. Both are searched from the tenant's newest entries, which is
+// where the request a refund follows was written.
+func (q *Queries) StaffRefundOutcomeOwed(ctx context.Context, arg StaffRefundOutcomeOwedParams) (bool, error) {
+	row := q.db.QueryRowContext(ctx, StaffRefundOutcomeOwed, arg.TenantID, arg.PurchaseID)
+	var owed bool
+	err := row.Scan(&owed)
+	return owed, err
 }
 
 const TenantHasPurchases = `-- name: TenantHasPurchases :one

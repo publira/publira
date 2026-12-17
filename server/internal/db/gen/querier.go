@@ -4389,6 +4389,10 @@ type Querier interface {
 	// nothing and is held, and the insert finds nothing held, so it is never
 	// applied.
 	LockProviderPayment(ctx context.Context, arg LockProviderPaymentParams) error
+	// Locks a purchase staff refunded while a request writes down what the
+	// provider made of the refund, so that two requests that both heard it was
+	// made do not both find its entry owed.
+	LockPurchaseForStaffRefundOutcome(ctx context.Context, arg LockPurchaseForStaffRefundOutcomeParams) (uuid.UUID, error)
 	// Locks a preset before it is deleted. An account electing it takes a key
 	// share on the row through its foreign key, so the lock waits for an election
 	// in flight to commit, and the clear that follows sees it; an election that
@@ -5438,6 +5442,13 @@ type Querier interface {
 	// may verify against it. A ceremony is spent whatever the verification then
 	// answers, so a refused response cannot be retried against the same challenge.
 	SpendUserWebauthnCeremony(ctx context.Context, arg SpendUserWebauthnCeremonyParams) (UserWebauthnCeremony, error)
+	// Whether the latest refund staff asked of a purchase still has no entry
+	// saying what the provider did about it. The request entry commits with the
+	// purchase's mark before the provider is asked, and the outcome entry after,
+	// so a request that finds it owed is the one to write it, whichever request
+	// made the mark. Both are searched from the tenant's newest entries, which is
+	// where the request a refund follows was written.
+	StaffRefundOutcomeOwed(ctx context.Context, arg StaffRefundOutcomeOwedParams) (bool, error)
 	// A storefront sign-in names no account when it begins: the authenticator
 	// picks a discoverable credential, and the credential names the account. The
 	// row is therefore the tenant's rather than an account's, and what bounds the

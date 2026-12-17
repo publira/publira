@@ -128,8 +128,8 @@ func (e *adminDBEnv) refuseAuditEntriesOf(t *testing.T, action string) func() {
 
 // A refund the provider made whose entry cannot be written answers internal
 // without the follow-up that reads it back, which commits with the entry. The
-// provider's refund cannot be taken back, and the retry refunds nothing twice
-// and queues the follow-up.
+// provider's refund cannot be taken back, and the retry refunds nothing twice,
+// queues the follow-up, and writes the entry the first request owed.
 func TestDBRefundPurchaseQueuesNoFollowUpWithoutTheEntryOfTheRefund(t *testing.T) {
 	t.Parallel()
 
@@ -157,5 +157,17 @@ func TestDBRefundPurchaseQueuesNoFollowUpWithoutTheEntryOfTheRefund(t *testing.T
 	}
 	if got := f.fake.RefundedTotal(t, f.fake.Credentials(), f.paymentID); got != 500 {
 		t.Fatalf("refunded total = %d, want 500", got)
+	}
+	if got := f.env.changeAuditEntries(t, f.admin, "purchase_refunded", f.purchaseID.String()); got != 1 {
+		t.Fatalf("refund entries after the retry = %d, want the one the first request owed", got)
+	}
+
+	// A request that finds the refund written down already does not write it
+	// again.
+	if _, err := f.client().RefundPurchase(ctx, request); err != nil {
+		t.Fatalf("RefundPurchase a third time: %v", err)
+	}
+	if got := f.env.changeAuditEntries(t, f.admin, "purchase_refunded", f.purchaseID.String()); got != 1 {
+		t.Fatalf("refund entries after a third request = %d, want still 1", got)
 	}
 }
