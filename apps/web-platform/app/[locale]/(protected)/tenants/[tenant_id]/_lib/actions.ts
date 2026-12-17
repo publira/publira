@@ -304,6 +304,7 @@ export const updateTenantNameAction = async (
 
   updateTag(platformTenantsCacheTag);
   updateTag(platformEndUsersCacheTag);
+  updateTag(platformDashboardCacheTag);
   updateTag(platformAuditLogsCacheTag);
 
   if (!result.ok) {

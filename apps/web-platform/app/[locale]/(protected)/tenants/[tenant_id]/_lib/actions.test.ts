@@ -231,7 +231,7 @@ describe("tenant detail actions", () => {
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 
-  it("renaming a tenant also clears the end users, whose rows name their tenant", async () => {
+  it("renaming a tenant also clears the end users and the dashboard, whose rows name the tenant", async () => {
     mockUpdatePlatformTenant.mockResolvedValueOnce({ ok: true });
 
     const { updateTenantNameAction } = await import("./actions");
@@ -247,6 +247,7 @@ describe("tenant detail actions", () => {
     expect(clearedTags()).toEqual([
       "platform:tenants",
       "platform:users",
+      "platform:dashboard",
       "platform:audit-logs",
     ]);
   });
