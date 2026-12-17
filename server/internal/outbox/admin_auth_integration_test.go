@@ -77,69 +77,74 @@ func TestAdminPasswordResetEmailRendersTheStoredRequest(t *testing.T) {
 	}
 }
 
-// A second request deletes the pending rows, and a completed or expired one has
-// nothing left to announce, so the mail for it must not go out.
-func TestAdminPasswordResetEmailSkipsASpentRequest(t *testing.T) {
-	cases := []struct {
-		name      string
-		expiresAt time.Time
-		spend     func(context.Context, *dbmodels.Queries, uuid.UUID, uuid.UUID, uuid.UUID) error
-		reason    string
-	}{
+// A second request deletes the pending rows, so the mail for the first one has
+// nothing left to announce and must not go out.
+func TestAdminPasswordResetEmailSkipsASupersededRequest(t *testing.T) {
+	pg, tenant, encryptor := newAdminEmailEnv(t)
+	admin := pg.SeedTenantAdmin(t, tenant.ID, "ADMINOUTB002", "admin@example.com", "Admin")
+	tokenID := seedReaderPasswordResetToken(t, pg, tenant.ID, admin.ID, "stale-token", time.Now().Add(time.Hour))
+
+	ctx := context.Background()
+	if err := dbmodels.New(pg.DB).DeleteUserPasswordResetTokensByUserID(ctx, dbmodels.DeleteUserPasswordResetTokensByUserIDParams{TenantID: tenant.ID, UserID: admin.ID}); err != nil {
+		t.Fatalf("DeleteUserPasswordResetTokensByUserID: %v", err)
+	}
+
+	renderer := &recordingReaderRenderer{}
+	mailer := &recordingReaderMailer{}
+	logger, logs := newDropLogger(t)
+	handler := outbox.NewAdminPasswordResetEmailHandler(outbox.EmailHandlerConfig{
+		DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer,
+	})
+	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeAdminPasswordResetEmail,
+		outbox.AdminPasswordResetEmailPayload{TenantID: tenant.ID.String(), TokenID: tokenID.String(), Token: "stale-token"},
+		"admin_password_reset_email:"+tokenID.String())
+
+	if err := handler(ctx, event); err != nil {
+		t.Fatalf("handler: %v", err)
+	}
+	if len(renderer.requests) != 0 || len(mailer.recipients) != 0 {
+		t.Fatalf("rendered %d and sent %d, want neither", len(renderer.requests), len(mailer.recipients))
+	}
+	assertDropLog(t, logs, event, tokenID.String(), "token_not_found")
+}
+
+// A link goes out only for the row the event was written for, while that row
+// still waits for it: a payload whose token belongs to another row, a completed
+// row, an expired one, or one of another tenant would each mail a link that is
+// stale or not the administrator's.
+func TestAdminAuthEmailsDropAStaleRequest(t *testing.T) {
+	seedAdmin := func(t *testing.T, pg *testutil.PostgresEnv, tenantID uuid.UUID, publicID, email string) uuid.UUID {
+		t.Helper()
+		return pg.SeedTenantAdmin(t, tenantID, publicID, email, "Admin").ID
+	}
+	assertTenantAuthLinkEmailsDropStaleRows(t, newAdminEmailEnv, []tenantAuthLinkEmail{
 		{
-			name:      "superseded",
-			reason:    "token_not_found",
-			expiresAt: time.Now().Add(time.Hour),
-			spend: func(ctx context.Context, q *dbmodels.Queries, tenantID, userID, _ uuid.UUID) error {
-				return q.DeleteUserPasswordResetTokensByUserID(ctx, dbmodels.DeleteUserPasswordResetTokensByUserIDParams{TenantID: tenantID, UserID: userID})
+			name:        "password reset",
+			newHandler:  outbox.NewAdminPasswordResetEmailHandler,
+			seedUser:    seedAdmin,
+			seedToken:   seedReaderPasswordResetToken,
+			spend:       claimPasswordResetToken,
+			spentReason: "token_completed",
+			event: func(t *testing.T, tenantID, tokenID uuid.UUID, token string) dbmodels.OutboxEvent {
+				return newReaderOutboxEvent(t, tenantID, outbox.EventTypeAdminPasswordResetEmail,
+					outbox.AdminPasswordResetEmailPayload{TenantID: tenantID.String(), TokenID: tokenID.String(), Token: token},
+					"admin_password_reset_email:"+tokenID.String())
 			},
 		},
 		{
-			name:      "completed",
-			reason:    "token_completed",
-			expiresAt: time.Now().Add(time.Hour),
-			spend: func(ctx context.Context, q *dbmodels.Queries, tenantID, _, tokenID uuid.UUID) error {
-				_, err := q.ClaimUserPasswordResetToken(ctx, dbmodels.ClaimUserPasswordResetTokenParams{TenantID: tenantID, ID: tokenID})
-				return err
+			name:        "email change confirmation",
+			newHandler:  outbox.NewAdminEmailChangeConfirmationEmailHandler,
+			seedUser:    seedAdmin,
+			seedToken:   seedEmailChangeTokenAsLink,
+			spend:       completeEmailChangeToken,
+			spentReason: "token_completed",
+			event: func(t *testing.T, tenantID, tokenID uuid.UUID, token string) dbmodels.OutboxEvent {
+				return newReaderOutboxEvent(t, tenantID, outbox.EventTypeAdminEmailChangeConfirmationEmail,
+					outbox.AdminEmailChangeConfirmationEmailPayload{TenantID: tenantID.String(), TokenID: tokenID.String(), Token: token},
+					"admin_email_change_confirmation_email:"+tokenID.String()+":current_email")
 			},
 		},
-		{
-			name:      "expired",
-			reason:    "token_expired",
-			expiresAt: time.Now().Add(-time.Hour),
-			spend:     func(context.Context, *dbmodels.Queries, uuid.UUID, uuid.UUID, uuid.UUID) error { return nil },
-		},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			pg, tenant, encryptor := newAdminEmailEnv(t)
-			admin := pg.SeedTenantAdmin(t, tenant.ID, "ADMINOUTB002", "admin@example.com", "Admin")
-			tokenID := seedReaderPasswordResetToken(t, pg, tenant.ID, admin.ID, "stale-token", tc.expiresAt)
-
-			ctx := context.Background()
-			if err := tc.spend(ctx, dbmodels.New(pg.DB), tenant.ID, admin.ID, tokenID); err != nil {
-				t.Fatalf("spend the request: %v", err)
-			}
-
-			renderer := &recordingReaderRenderer{}
-			mailer := &recordingReaderMailer{}
-			logger, logs := newDropLogger(t)
-			handler := outbox.NewAdminPasswordResetEmailHandler(outbox.EmailHandlerConfig{
-				DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer,
-			})
-			event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeAdminPasswordResetEmail,
-				outbox.AdminPasswordResetEmailPayload{TenantID: tenant.ID.String(), TokenID: tokenID.String(), Token: "stale-token"},
-				"admin_password_reset_email:"+tokenID.String())
-
-			if err := handler(ctx, event); err != nil {
-				t.Fatalf("handler: %v", err)
-			}
-			if len(renderer.requests) != 0 || len(mailer.recipients) != 0 {
-				t.Fatalf("rendered %d and sent %d, want neither", len(renderer.requests), len(mailer.recipients))
-			}
-			assertDropLog(t, logs, event, tokenID.String(), tc.reason)
-		})
-	}
+	})
 }
 
 // A tenant locale no catalog covers will not start rendering after a retry, so
