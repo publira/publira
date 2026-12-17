@@ -491,6 +491,72 @@ func TestSetupRefusesAnExistingUserWithoutTheAdminRole(t *testing.T) {
 	}
 }
 
+// A suspended administrator cannot sign in to manage the tenant, so a run
+// without --admin-email does not keep it: it creates the administrator it is
+// given, and keeps that one from then on.
+func TestSetupKeepsOnlyAnActiveAdministrator(t *testing.T) {
+	env := startSetupEnv(t)
+	args := append(env.everyFlag(t), "--non-interactive", "--generate-admin-password")
+	var stderr bytes.Buffer
+	if code, _ := runSetup(t, pipedConsole("", &stderr), args...); code != 0 {
+		t.Fatalf("first run: exit code = %d\n%s", code, stderr.String())
+	}
+	if _, err := env.pg.DB.ExecContext(context.Background(), `UPDATE users SET status = 'suspended'`); err != nil {
+		t.Fatalf("suspend the administrator: %v", err)
+	}
+
+	withoutEmail := withoutFlags(args, "--admin-email")
+	stderr.Reset()
+	code, stdout := runSetup(t, pipedConsole("", &stderr), withoutEmail...)
+	want := "publiractl: the tenant has no active tenant_admin to keep: --admin-email is required"
+	if code != 2 || !strings.Contains(stderr.String(), want) {
+		t.Fatalf("exit code = %d, stderr = %q; want 2 and %q", code, stderr.String(), want)
+	}
+	if strings.Contains(stdout, "First administrator") {
+		t.Fatalf("summary reports the administrator:\n%s", stdout)
+	}
+
+	stderr.Reset()
+	if code, stdout = runSetup(t, pipedConsole("", &stderr), append(withoutEmail, "--admin-email", "second@comics.example.com")...); code != 0 {
+		t.Fatalf("run with another address: exit code = %d\n%s", code, stderr.String())
+	}
+	if want := "First administrator  created  second@comics.example.com\n"; !summaryHas(stdout, want) {
+		t.Fatalf("summary = \n%s\nwant a line %q", stdout, want)
+	}
+
+	stderr.Reset()
+	if code, stdout = runSetup(t, pipedConsole("", &stderr), withoutEmail...); code != 0 {
+		t.Fatalf("run without an address: exit code = %d\n%s", code, stderr.String())
+	}
+	if want := "First administrator  kept  second@comics.example.com\n"; !summaryHas(stdout, want) {
+		t.Fatalf("summary = \n%s\nwant a line %q", stdout, want)
+	}
+}
+
+// An --admin-email naming a suspended administrator is refused rather than
+// reported as the administrator kept.
+func TestSetupRefusesASuspendedAdministrator(t *testing.T) {
+	env := startSetupEnv(t)
+	args := append(env.everyFlag(t), "--non-interactive", "--generate-admin-password")
+	var stderr bytes.Buffer
+	if code, _ := runSetup(t, pipedConsole("", &stderr), args...); code != 0 {
+		t.Fatalf("first run: exit code = %d\n%s", code, stderr.String())
+	}
+	if _, err := env.pg.DB.ExecContext(context.Background(), `UPDATE users SET status = 'suspended'`); err != nil {
+		t.Fatalf("suspend the administrator: %v", err)
+	}
+
+	stderr.Reset()
+	code, stdout := runSetup(t, pipedConsole("", &stderr), args...)
+	want := "publiractl: --admin-email: owner@comics.example.com is a tenant_admin of the tenant whose account is suspended, not active"
+	if code != 1 || !strings.Contains(stderr.String(), want) {
+		t.Fatalf("exit code = %d, stderr = %q; want 1 and %q", code, stderr.String(), want)
+	}
+	if strings.Contains(stdout, "First administrator") {
+		t.Fatalf("summary reports the administrator:\n%s", stdout)
+	}
+}
+
 // Without --username the SMTP step reads no password, so an install whose
 // relay takes no credentials is set up without one and mails through it
 // without signing in.
