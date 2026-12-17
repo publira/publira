@@ -4132,6 +4132,9 @@ type Querier interface {
 	// reader, so a request sent twice and two payments of the same episode each
 	// see what the other committed before they check what the reader holds.
 	LockCoinSpendsOfUser(ctx context.Context, arg LockCoinSpendsOfUserParams) error
+	// Serializes icon writes on one creator, as LockLabelByIDForTenant does for a
+	// label; the caller re-reads icon_image_id behind it.
+	LockCreatorByIDForTenant(ctx context.Context, arg LockCreatorByIDForTenantParams) (uuid.UUID, error)
 	// Deleting a creator, which the console allows only while nothing that has to
 	// be kept refers to them: no credit on a series or an episode, no line of a
 	// royalty statement, and no reader account linked to them. What is the

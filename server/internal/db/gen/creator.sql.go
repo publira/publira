@@ -1137,6 +1137,28 @@ func (q *Queries) ListPublishedCreatorsBySearchNameDesc(ctx context.Context, arg
 	return items, nil
 }
 
+const LockCreatorByIDForTenant = `-- name: LockCreatorByIDForTenant :one
+SELECT id
+FROM creators
+WHERE tenant_id = $1
+    AND id = $2
+FOR UPDATE
+`
+
+type LockCreatorByIDForTenantParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+// Serializes icon writes on one creator, as LockLabelByIDForTenant does for a
+// label; the caller re-reads icon_image_id behind it.
+func (q *Queries) LockCreatorByIDForTenant(ctx context.Context, arg LockCreatorByIDForTenantParams) (uuid.UUID, error) {
+	row := q.db.QueryRowContext(ctx, LockCreatorByIDForTenant, arg.TenantID, arg.ID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const UpdateCreator = `-- name: UpdateCreator :exec
 UPDATE creators
 SET name = $1,

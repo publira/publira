@@ -477,6 +477,15 @@ WHERE c.tenant_id = $1
     AND c.id = $2
 LIMIT 1;
 
+-- name: LockCreatorByIDForTenant :one
+-- Serializes icon writes on one creator, as LockLabelByIDForTenant does for a
+-- label; the caller re-reads icon_image_id behind it.
+SELECT id
+FROM creators
+WHERE tenant_id = $1
+    AND id = $2
+FOR UPDATE;
+
 -- name: UpdateCreator :exec
 UPDATE creators
 SET name = sqlc.arg('name'),
