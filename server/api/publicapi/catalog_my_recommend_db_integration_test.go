@@ -156,8 +156,8 @@ func TestDBListMyRecommendedSeriesGivesEachReaderTheirOwnFirstPage(t *testing.T)
 
 	env := newPublicDBEnv(t)
 	tenant, other := env.seedTwoTenants(t)
-	first := env.PG.SeedTenantUser(t, tenant.ID, "READERA00001", "reader-a@example.com", "Reader A", "tenant_member")
-	second := env.PG.SeedTenantUser(t, tenant.ID, "READERB00001", "reader-b@example.com", "Reader B", "tenant_member")
+	first := env.PG.SeedProvenEndUser(t, tenant.ID, "READERA00001", "reader-a@example.com", "Reader A")
+	second := env.PG.SeedProvenEndUser(t, tenant.ID, "READERB00001", "reader-b@example.com", "Reader B")
 
 	mystery := env.PG.SeedCreator(t, tenant.ID, testutil.CreatorSeed{PublicID: "CREATORMYS01", Name: "Mystery Writer"})
 	romance := env.PG.SeedCreator(t, tenant.ID, testutil.CreatorSeed{PublicID: "CREATORROM01", Name: "Romance Writer"})
@@ -217,7 +217,7 @@ func TestDBListMyRecommendedSeriesWeighsWhatTheReaderDid(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
-	reader := env.PG.SeedTenantUser(t, tenant.ID, "READERA00001", "reader-a@example.com", "Reader A", "tenant_member")
+	reader := env.PG.SeedProvenEndUser(t, tenant.ID, "READERA00001", "reader-a@example.com", "Reader A")
 
 	label := env.PG.SeedLabel(t, tenant.ID, testutil.LabelSeed{PublicID: "LABELA000001", Name: "Label A"})
 	creator := env.PG.SeedCreator(t, tenant.ID, testutil.CreatorSeed{PublicID: "CREATORA0001", Name: "Creator A"})
@@ -274,7 +274,7 @@ func TestDBListMyRecommendedSeriesPutsEverythingTheReaderOpenedBehindTheRest(t *
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
-	reader := env.PG.SeedTenantUser(t, tenant.ID, "READERA00001", "reader-a@example.com", "Reader A", "tenant_member")
+	reader := env.PG.SeedProvenEndUser(t, tenant.ID, "READERA00001", "reader-a@example.com", "Reader A")
 
 	creator := env.PG.SeedCreator(t, tenant.ID, testutil.CreatorSeed{PublicID: "CREATORA0001", Name: "Creator A"})
 	seed := func(publicID, title string, age time.Duration) testutil.Series {
@@ -312,7 +312,7 @@ func TestDBListMyRecommendedSeriesPagesBackOverTheEngagedBoundary(t *testing.T) 
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
-	reader := env.PG.SeedTenantUser(t, tenant.ID, "READERA00001", "reader-a@example.com", "Reader A", "tenant_member")
+	reader := env.PG.SeedProvenEndUser(t, tenant.ID, "READERA00001", "reader-a@example.com", "Reader A")
 
 	creator := env.PG.SeedCreator(t, tenant.ID, testutil.CreatorSeed{PublicID: "CREATORA0001", Name: "Creator A"})
 	read := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{
@@ -373,7 +373,7 @@ func TestDBListMyRecommendedSeriesMatchesTheTenantOrderWithoutCurrentFeatures(t 
 		t.Run(name, func(t *testing.T) {
 			env := newPublicDBEnv(t)
 			tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
-			reader := env.PG.SeedTenantUser(t, tenant.ID, "READERA00001", "reader-a@example.com", "Reader A", "tenant_member")
+			reader := env.PG.SeedProvenEndUser(t, tenant.ID, "READERA00001", "reader-a@example.com", "Reader A")
 
 			creator := env.PG.SeedCreator(t, tenant.ID, testutil.CreatorSeed{PublicID: "CREATORA0001", Name: "Creator A"})
 			oldest := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{

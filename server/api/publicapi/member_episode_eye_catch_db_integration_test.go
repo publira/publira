@@ -64,7 +64,7 @@ func TestDBListMyEpisodeReadsCarriesBothEyeCatches(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERART01", "member-art@example.com", "Member", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERART01", "member-art@example.com", "Member")
 	illustrated := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESART001", Title: "Illustrated", Published: true})
 	withEyeCatch := env.PG.SeedEpisode(t, tenant.ID, illustrated.ID, testutil.EpisodeSeed{PublicID: "EPISODEART01", Title: "Chapter One", Status: testutil.EpisodeStatusPublished})
 	withoutEyeCatch := env.PG.SeedEpisode(t, tenant.ID, illustrated.ID, testutil.EpisodeSeed{PublicID: "EPISODEART02", Title: "Chapter Two", Status: testutil.EpisodeStatusPublished})
@@ -115,7 +115,7 @@ func TestDBListMyRecentSeriesCarriesTheEpisodesEyeCatch(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERART01", "member-art@example.com", "Member", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERART01", "member-art@example.com", "Member")
 	illustrated := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESART001", Title: "Illustrated", Published: true})
 	withEyeCatch := seedEpisodeWithPages(t, env, tenant.ID, illustrated.ID, testutil.EpisodeSeed{PublicID: "EPISODEART01", Title: "Chapter One", Status: testutil.EpisodeStatusPublished}, 10)
 	bare := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESBARE01", Title: "Bare", Published: true})
@@ -154,7 +154,7 @@ func TestDBListMyFollowUpdatesCarriesTheEpisodesEyeCatch(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERART01", "member-art@example.com", "Member", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERART01", "member-art@example.com", "Member")
 	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESART001", Title: "Followed", Published: true})
 	withEyeCatch := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODEART01", Title: "Chapter One", Status: testutil.EpisodeStatusPublished})
 	withoutEyeCatch := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODEART02", Title: "Chapter Two", Status: testutil.EpisodeStatusPublished})

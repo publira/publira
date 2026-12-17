@@ -39,8 +39,8 @@ func TestDBUnsubscribeNotificationEmailTurnsOffTheCellTheTokenNames(t *testing.T
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTUNA", "unsubscribe-a.example.com", "Unsubscribe A")
-	reader := env.PG.SeedTenantUser(t, tenant.ID, "READERUNA", "reader-unsubscribe-a@example.com", "Reader A", "tenant_member")
-	other := env.PG.SeedTenantUser(t, tenant.ID, "OTHERUNA1", "other-unsubscribe-a@example.com", "Other A", "tenant_member")
+	reader := env.PG.SeedProvenEndUser(t, tenant.ID, "READERUNA", "reader-unsubscribe-a@example.com", "Reader A")
+	other := env.PG.SeedProvenEndUser(t, tenant.ID, "OTHERUNA1", "other-unsubscribe-a@example.com", "Other A")
 	client := env.notificationClient()
 
 	// The reader turned the announcement mail off on their own before, which
@@ -96,7 +96,7 @@ func TestDBUnsubscribeNotificationEmailTurnsOffEachCategorysOwnCell(t *testing.T
 	} {
 		t.Run(string(tc.category), func(t *testing.T) {
 			suffix := string(rune('A' + index))
-			reader := env.PG.SeedTenantUser(t, tenant.ID, "READERUNB"+suffix, "reader-unsubscribe-b-"+strings.ToLower(suffix)+"@example.com", "Reader B", "tenant_member")
+			reader := env.PG.SeedProvenEndUser(t, tenant.ID, "READERUNB"+suffix, "reader-unsubscribe-b-"+strings.ToLower(suffix)+"@example.com", "Reader B")
 			if _, err := client.UnsubscribeNotificationEmail(context.Background(), unsubscribeRequest(tenant, unsubscribeTokenFor(t, tenant, reader.PublicID, tc.category))); err != nil {
 				t.Fatalf("UnsubscribeNotificationEmail: %v", err)
 			}
@@ -121,7 +121,7 @@ func TestDBUnsubscribeNotificationEmailRefusesATokenItCannotTrust(t *testing.T) 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTUNC", "unsubscribe-c.example.com", "Unsubscribe C")
 	another := env.seedTenant(t, "TENANTUND", "unsubscribe-d.example.com", "Unsubscribe D")
-	reader := env.PG.SeedTenantUser(t, tenant.ID, "READERUNC", "reader-unsubscribe-c@example.com", "Reader C", "tenant_member")
+	reader := env.PG.SeedProvenEndUser(t, tenant.ID, "READERUNC", "reader-unsubscribe-c@example.com", "Reader C")
 	client := env.notificationClient()
 
 	valid := unsubscribeTokenFor(t, tenant, reader.PublicID, outbox.NotificationCategoryFollowedEpisodes)
@@ -197,7 +197,7 @@ func TestDBUnsubscribeNotificationEmailChargesTheReaderAllowance(t *testing.T) {
 		policy.Community.NotificationSettingsUpdate = platformpolicy.MinuteDay{PerMinute: 1, PerDay: 1}
 	}))
 	tenant := env.seedTenant(t, "TENANTUNE", "unsubscribe-e.example.com", "Unsubscribe E")
-	reader := env.PG.SeedTenantUser(t, tenant.ID, "READERUNE", "reader-unsubscribe-e@example.com", "Reader E", "tenant_member")
+	reader := env.PG.SeedProvenEndUser(t, tenant.ID, "READERUNE", "reader-unsubscribe-e@example.com", "Reader E")
 	client := env.notificationClient()
 
 	if _, err := client.UnsubscribeNotificationEmail(context.Background(), unsubscribeRequest(tenant, unsubscribeTokenFor(t, tenant, reader.PublicID, outbox.NotificationCategoryComments))); err != nil {

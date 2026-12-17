@@ -52,7 +52,7 @@ func TestDBGetSeriesDetailCarriesTheDerivedRating(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTSRTA", "series-rating-a.example.com", "Series Rating A")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERSRTA", "member-srt-a@example.com", "Member A", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERSRTA", "member-srt-a@example.com", "Member A")
 	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESSRTA", Title: "Public series", Published: true})
 	episode := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{
 		PublicID: "EPISODESRTA",
@@ -119,8 +119,8 @@ func TestDBGetMySeriesRatingAnswersTheReadersOwnReactions(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTSRTB", "series-rating-b.example.com", "Series Rating B")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERSRTB", "member-srt-b@example.com", "Member B", "tenant_member")
-	other := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERSRTC", "member-srt-c@example.com", "Member C", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERSRTB", "member-srt-b@example.com", "Member B")
+	other := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERSRTC", "member-srt-c@example.com", "Member C")
 	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESSRTB", Title: "Public series", Published: true})
 	first := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODESRTB", Title: "One", Status: testutil.EpisodeStatusPublished})
 	second := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODESRTC", Title: "Two", Status: testutil.EpisodeStatusPublished})
@@ -181,7 +181,7 @@ func TestDBGetMySeriesRatingHidesSeriesTheReaderCannotSee(t *testing.T) {
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTSRTC", "series-rating-c.example.com", "Series Rating C")
 	otherTenant := env.seedTenant(t, "TENANTSRTD", "series-rating-d.example.com", "Series Rating D")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERSRTD", "member-srt-d@example.com", "Member D", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERSRTD", "member-srt-d@example.com", "Member D")
 	unpublished := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESSRTC", Title: "Draft series"})
 	foreign := env.PG.SeedSeries(t, otherTenant.ID, testutil.SeriesSeed{PublicID: "SERIESSRTD", Title: "Foreign series", Published: true})
 	published := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESSRTE", Title: "Public series", Published: true})

@@ -12,7 +12,7 @@ import (
 
 // The media token GetEpisodeDetail hands a member of staff opens the pages of
 // a paid episode here too, because both read the grant from the same view. A
-// reader with no role, or with a role string outside the three, is refused.
+// reader with no role is refused.
 func TestDBEpisodeImageServesTenantStaff(t *testing.T) {
 	env := newPreviewDBEnv(t)
 	series := env.pg.SeedSeries(t, env.tenant.ID, testutil.SeriesSeed{PublicID: "SERIESA00001", Title: "Paid Series", Published: true})
@@ -33,7 +33,6 @@ func TestDBEpisodeImageServesTenantStaff(t *testing.T) {
 		{publicID: "STAFFEDITR01", role: auth.RoleTenantEditor, want: http.StatusOK},
 		{publicID: "STAFFAUDIT01", role: auth.RoleTenantAuditor, want: http.StatusOK},
 		{publicID: "ENDUSERREA01", want: http.StatusForbidden},
-		{publicID: "ENDUSERUNK01", role: "tenant_owner", want: http.StatusForbidden},
 	} {
 		t.Run(tt.publicID, func(t *testing.T) {
 			user := env.pg.SeedEndUser(t, env.tenant.ID, tt.publicID, tt.publicID+"@tenant-a.example.com", tt.publicID)

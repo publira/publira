@@ -45,8 +45,8 @@ func newMemberSurfaceFixture(t *testing.T) memberSurfaceFixture {
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTMSURF", "member-surface.example.com", "Member Surface")
 	env.setCommentMode(t, tenant.ID, "immediate")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERMSURF", "member-surface@example.com", "Reader", "tenant_member")
-	commenter := env.PG.SeedTenantUser(t, tenant.ID, "COMMENTMSURF", "commenter-surface@example.com", "Commenter", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERMSURF", "member-surface@example.com", "Reader")
+	commenter := env.PG.SeedProvenEndUser(t, tenant.ID, "COMMENTMSURF", "commenter-surface@example.com", "Commenter")
 	fixture := memberSurfaceFixture{env: env, tenant: tenant, member: member}
 
 	seed := func(prefix, availability string, surface publirattypesv1.ClientSurface) surfaceShelf {

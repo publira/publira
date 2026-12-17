@@ -292,9 +292,8 @@ func (e *PostgresEnv) SeedTenantUser(t *testing.T, tenantID uuid.UUID, publicID,
 	return user
 }
 
-// SeedTenantUserRole grants an existing account a row in tenant_user_roles.
-// The role is stored as given, so a test can also seed a string that is none
-// of the three staff roles.
+// SeedTenantUserRole grants an existing account one of the three staff roles
+// in tenant_user_roles, the only strings the table accepts.
 func (e *PostgresEnv) SeedTenantUserRole(t *testing.T, tenantID, userID uuid.UUID, role string) {
 	t.Helper()
 

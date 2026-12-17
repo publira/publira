@@ -34,7 +34,7 @@ func TestDBFollowServiceListsNewEpisodesOfFollowedSeriesAndCreators(t *testing.T
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTFOLU", "follow-u.example.com", "Follow U")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERFOLU", "member-follow-u@example.com", "Member U", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERFOLU", "member-follow-u@example.com", "Member U")
 	now := time.Now()
 
 	followedSeries := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESFOLU1", Title: "Followed series", Published: true})
@@ -105,7 +105,7 @@ func TestDBFollowServiceListsNewEpisodesOfFollowedSeriesAndCreators(t *testing.T
 		t.Fatalf("anonymous ListMyFollowUpdates code = %v, want unauthenticated (err=%v)", connect.CodeOf(err), err)
 	}
 
-	otherMember := env.PG.SeedTenantUser(t, tenant.ID, "OTHERFOLU", "other-follow-u@example.com", "Other Member", "tenant_member")
+	otherMember := env.PG.SeedProvenEndUser(t, tenant.ID, "OTHERFOLU", "other-follow-u@example.com", "Other Member")
 	empty, err := client.ListMyFollowUpdates(testutil.WithBearer(ctx, tokenFor(t, tenant, otherMember)), followUpdateRequest(tenant, 0, ""))
 	if err != nil {
 		t.Fatalf("ListMyFollowUpdates for a member who follows nothing: %v", err)
@@ -120,7 +120,7 @@ func TestDBFollowServicePagesThroughFollowUpdates(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTFOLV", "follow-v.example.com", "Follow V")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERFOLV", "member-follow-v@example.com", "Member V", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERFOLV", "member-follow-v@example.com", "Member V")
 	now := time.Now()
 
 	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESFOLV1", Title: "Followed series", Published: true})

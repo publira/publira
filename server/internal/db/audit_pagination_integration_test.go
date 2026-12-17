@@ -107,7 +107,7 @@ func mustInsertAuditLog(
 	_, err := db.ExecContext(ctx, `
 		INSERT INTO audit_logs (
 			id, tenant_id, actor_user_id, actor_role, action, outcome, created_at
-		) VALUES ($1, $2, $3, 'editor', 'series_updated', 'success', $4)
+		) VALUES ($1, $2, $3, 'tenant_editor', 'series_updated', 'success', $4)
 	`, id, tenantID, userID, createdAt)
 	if err != nil {
 		t.Fatalf("insert audit log: %v", err)

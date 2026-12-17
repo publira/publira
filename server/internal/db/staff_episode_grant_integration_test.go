@@ -16,9 +16,7 @@ import (
 
 // An account holding one of the three staff roles opens every episode of the
 // tenant. The API reads the grant through UserHasEpisodeContentAccess and
-// image-server through GetEpisodeImageAccessByIDForUser, so both are asked. A
-// role string outside the three is no grant: tenant_user_roles.role carries no
-// CHECK constraint, so the view is what keeps it from opening the catalogue.
+// image-server through GetEpisodeImageAccessByIDForUser, so both are asked.
 func TestStaffGrantFollowsTheThreeStaffRoles(t *testing.T) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
@@ -58,7 +56,6 @@ func TestStaffGrantFollowsTheThreeStaffRoles(t *testing.T) {
 		{name: "tenant_editor", userID: account("STAFFEDITR01", auth.RoleTenantEditor), want: true},
 		{name: "tenant_auditor", userID: account("STAFFAUDIT01", auth.RoleTenantAuditor), want: true},
 		{name: "no role", userID: account("ENDUSERREA01", ""), want: false},
-		{name: "a role string outside the three", userID: account("ENDUSERUNK01", "tenant_owner"), want: false},
 		{name: "another tenant's staff", userID: otherStaff.ID, want: false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

@@ -29,7 +29,7 @@ func TestDBViewerPreferencesFollowTheReaderToTheirNextDevice(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTVPA", "viewer-pref-a.example.com", "Viewer Pref A")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERVPA", "member-viewer-pref-a@example.com", "Member A", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERVPA", "member-viewer-pref-a@example.com", "Member A")
 	client := env.authClient()
 
 	saved, err := client.UpdateViewerPreferences(testutil.WithBearer(context.Background(), tokenFor(t, tenant, member)), updateViewerPreferencesRequest(tenant, proto.Bool(true)))
@@ -60,7 +60,7 @@ func TestDBViewerPreferencesAnswerTheDefaultsWhenNothingWasSaved(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTVPB", "viewer-pref-b.example.com", "Viewer Pref B")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERVPB", "member-viewer-pref-b@example.com", "Member B", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERVPB", "member-viewer-pref-b@example.com", "Member B")
 
 	read, err := env.authClient().GetViewerPreferences(testutil.WithBearer(context.Background(), tokenFor(t, tenant, member)), getViewerPreferencesRequest(tenant))
 	if err != nil {
@@ -87,8 +87,8 @@ func TestDBViewerPreferenceDefaultsAgreeAcrossPaths(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTVPC", "viewer-pref-c.example.com", "Viewer Pref C")
-	unsaved := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERVPC", "member-viewer-pref-c@example.com", "Member C", "tenant_member")
-	inserted := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERVPD", "member-viewer-pref-d@example.com", "Member D", "tenant_member")
+	unsaved := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERVPC", "member-viewer-pref-c@example.com", "Member C")
+	inserted := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERVPD", "member-viewer-pref-d@example.com", "Member D")
 	client := env.authClient()
 
 	fromDefaults, err := client.GetViewerPreferences(testutil.WithBearer(context.Background(), tokenFor(t, tenant, unsaved)), getViewerPreferencesRequest(tenant))
@@ -113,7 +113,7 @@ func TestDBViewerPreferencesKeepThePreferencesAnUpdateOmits(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTVPE", "viewer-pref-e.example.com", "Viewer Pref E")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERVPE", "member-viewer-pref-e@example.com", "Member E", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERVPE", "member-viewer-pref-e@example.com", "Member E")
 	client := env.authClient()
 	token := tokenFor(t, tenant, member)
 
@@ -143,12 +143,12 @@ func TestDBViewerPreferencesAreMemberScopedByRLS(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTVPF", "viewer-pref-f.example.com", "Viewer Pref F")
-	first := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERVPF", "member-viewer-pref-f@example.com", "Member F", "tenant_member")
-	second := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERVPG", "member-viewer-pref-g@example.com", "Member G", "tenant_member")
+	first := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERVPF", "member-viewer-pref-f@example.com", "Member F")
+	second := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERVPG", "member-viewer-pref-g@example.com", "Member G")
 	// The insert below is aimed at a reader who has saved nothing, so the row it
 	// writes collides with no primary key: a policy that stopped refusing the
 	// write would be the only thing left that could refuse it.
-	unsaved := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERVPJ", "member-viewer-pref-j@example.com", "Member J", "tenant_member")
+	unsaved := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERVPJ", "member-viewer-pref-j@example.com", "Member J")
 	client := env.authClient()
 
 	if _, err := client.UpdateViewerPreferences(testutil.WithBearer(context.Background(), tokenFor(t, tenant, first)), updateViewerPreferencesRequest(tenant, proto.Bool(true))); err != nil {
@@ -204,7 +204,7 @@ func TestDBViewerPreferencesAreTenantScopedByRLS(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant, otherTenant := env.seedTwoTenants(t)
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERVPH", "member-viewer-pref-h@example.com", "Member H", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERVPH", "member-viewer-pref-h@example.com", "Member H")
 
 	if _, err := env.authClient().UpdateViewerPreferences(testutil.WithBearer(context.Background(), tokenFor(t, tenant, member)), updateViewerPreferencesRequest(tenant, proto.Bool(true))); err != nil {
 		t.Fatalf("UpdateViewerPreferences: %v", err)
@@ -254,7 +254,7 @@ func TestDBUpdateViewerPreferencesChargesTheReaderAllowance(t *testing.T) {
 		policy.Community.ViewerPreferencesUpdate = platformpolicy.MinuteDay{PerMinute: 2, PerDay: 2}
 	}))
 	tenant := env.seedTenant(t, "TENANTVPJ", "viewer-pref-j.example.com", "Viewer Pref J")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERVPI", "member-viewer-pref-i@example.com", "Member I", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERVPI", "member-viewer-pref-i@example.com", "Member I")
 	client := env.authClient()
 	token := tokenFor(t, tenant, member)
 

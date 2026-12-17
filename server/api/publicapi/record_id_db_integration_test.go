@@ -73,7 +73,7 @@ func TestDBReaderStateRPCsAddressTheEpisodeAndTheSeriesByID(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTIDSB", "ids-b.example.com", "IDs B")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERIDSB", "member-ids-b@example.com", "Member B", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERIDSB", "member-ids-b@example.com", "Member B")
 	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESIDSB", Title: "Series", Published: true})
 	episode := seedEpisodeWithPages(t, env, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODEIDSB", Title: "Episode", Status: testutil.EpisodeStatusPublished}, 10)
 	token := tokenFor(t, tenant, member)
@@ -224,7 +224,7 @@ func TestDBFollowAndViewTargetsAreAddressedByID(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTIDSD", "ids-d.example.com", "IDs D")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERIDSD", "member-ids-d@example.com", "Member D", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERIDSD", "member-ids-d@example.com", "Member D")
 	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESIDSD", Title: "Series", Published: true})
 	episode := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODEIDSD", Title: "Episode", Status: testutil.EpisodeStatusPublished})
 	creator := env.PG.SeedCreator(t, tenant.ID, testutil.CreatorSeed{PublicID: "CREATORIDSD", Name: "Creator"})

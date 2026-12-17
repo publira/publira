@@ -43,7 +43,7 @@ func IsPlatformRole(role string) bool {
 
 // IsTenantStaff reports whether any of the roles is a tenant-admin, editor,
 // or auditor. Image preview and the admin API both treat these three as
-// staff: having any other string in tenant_user_roles is not enough.
+// staff, and they are the only roles tenant_user_roles accepts.
 func IsTenantStaff(roles []string) bool {
 	switch ResolveTenantRole(roles) {
 	case RoleTenantAdmin, RoleTenantEditor, RoleTenantAuditor:
