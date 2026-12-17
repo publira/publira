@@ -31,7 +31,6 @@ import {
   isSignedInTenantEditor,
   isSignedInTenantEditorButNotAdmin,
 } from "#lib/auth-session";
-import type { SeriesTranslationItem } from "#lib/catalog-translation";
 import { listAllCreators } from "#lib/creator";
 import { listCreatorRoles } from "#lib/creator-roles";
 import { parseEditTab } from "#lib/edit-tab-search-params";
@@ -47,7 +46,6 @@ import { listTagSuggestions } from "#lib/tag";
 import { getTenantCommentSettings } from "#lib/tenant-comment-settings";
 import { getTenantId } from "#lib/tenant-id";
 import { findTenantLocales } from "#lib/tenant-locales";
-import type { TenantLocales } from "#lib/tenant-locales";
 import { getTenantPurchaseSettings } from "#lib/tenant-purchase-settings";
 import { readTenantTimeZone } from "#lib/tenant-timezone";
 import {
@@ -118,19 +116,6 @@ const requestedTranslationLocale = (
   searchParams: Awaited<EditSeriesPageProps["searchParams"]>
 ): Locale | undefined =>
   editSeriesSearchParamsSchema.parse(searchParams).locale || undefined;
-
-/**
- * The translation the cover image tab sends the title back in: the one
- * `Series.title` was read from, which is the default language's, else the
- * oldest.
- */
-const titleTranslation = (
-  translations: readonly SeriesTranslationItem[],
-  tenantLocales: TenantLocales | null
-): SeriesTranslationItem | undefined =>
-  translations.find(
-    (translation) => translation.locale === tenantLocales?.defaultLocale
-  ) ?? translations[0];
 
 const resolveActiveTab = async (
   searchParams: EditSeriesPageProps["searchParams"]
@@ -328,10 +313,7 @@ const SeriesEyeCatchTabData = async ({
   seriesId: string;
   tenantId: string;
 }) => {
-  const [result, tenantLocales] = await Promise.all([
-    getSeries({ publicId: seriesId }),
-    findTenantLocales(tenantId),
-  ]);
+  const result = await getSeries({ publicId: seriesId });
 
   if (!result.ok) {
     if (result.notFound) {
@@ -343,8 +325,6 @@ const SeriesEyeCatchTabData = async ({
     return <SeriesLoadError message={result.message} />;
   }
 
-  const translation = titleTranslation(result.translations, tenantLocales);
-
   return (
     // Both cards hold the picked file and the chosen ratio in local state,
     // so the tab is keyed by the series it belongs to: moving to another
@@ -352,12 +332,8 @@ const SeriesEyeCatchTabData = async ({
     <div className="grid gap-6" key={result.series.publicId}>
       <SeriesEyeCatchForm
         action={updateSeriesEyeCatchAction}
-        series={{
-          ...result.series,
-          title: translation?.title ?? result.series.title,
-        }}
+        series={result.series}
         tenantId={tenantId}
-        translationLocale={translation?.locale}
       />
       <EyeCatchAspectImages
         id={result.series.id}
@@ -487,6 +463,7 @@ const EditSeriesFormData = async ({
         initialCommentMode={result.commentMode}
         initialPurchaseAvailability={result.purchaseAvailability}
         initialReadingLayout={result.readingLayout}
+        initialRevision={result.revision}
         initialSeries={{
           ...result.series,
           synopsis: translation?.synopsis ?? "",

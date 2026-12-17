@@ -25,18 +25,17 @@ import {
   createLabel,
   deleteLabel,
   getLabelForTenant,
+  saveLabelEyeCatchImage,
   updateLabel,
   uploadLabelEyeCatchAspectImage,
 } from "#lib/label";
 import { getMessagesFor } from "#lib/messages";
-import type { AdminMessageAccessor } from "#lib/messages";
 import { promotionCodesCacheTag } from "#lib/promotion-code";
 import { seriesListCacheTag } from "#lib/series";
 
 import type {
   LabelActionState,
   LabelDeleteActionState,
-  LabelListItem,
   LabelMutationMode,
 } from "../label-types";
 
@@ -58,10 +57,27 @@ const labelUpdateSchema = async (locale: Locale) => {
     labelCommonSchema(locale),
   ]);
 
-  return base.extend({
+  return base.omit({ eyeCatchImage: true }).extend({
+    id: requiredRecordId(t("admin.labels.validation.id_missing")),
+  });
+};
+
+/**
+ * The eye-catch tab's save: the image and the ids, and not the name, which the
+ * eye-catch RPCs leave as it is stored.
+ */
+const labelEyeCatchSchema = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
+  return z.object({
     clearEyeCatchImage: flagOneFormSchema,
     currentEyeCatchImageUpdatedAt: optionalTrimmedString(),
+    eyeCatchImage: optionalFileFormSchema,
     id: requiredRecordId(t("admin.labels.validation.id_missing")),
+    publicId: requiredTrimmedString(t("admin.labels.validation.id_missing")),
+    tenantId: requiredTrimmedString(
+      t("admin.labels.validation.tenant_missing")
+    ),
   });
 };
 
@@ -135,17 +151,18 @@ export const createLabelAction = async (
   redirect(`/labels/${result.label.publicId}?created=1`);
 };
 
-/**
- * Saves the label the edit screen submitted. The name form and the eye-catch
- * form both post every field, so they share this and differ only in the
- * confirmation each gives.
- */
-const saveLabel = async (
+/** Drops every read that shows the label, its name included. */
+const updateLabelTags = (tenantId: string, publicId: string) => {
+  updateTag(`labels-${tenantId}`);
+  updateTag(`label-${tenantId}-${publicId}`);
+  // `/series` names each row's label, so a rename has to reach that list too.
+  updateTag(seriesListCacheTag(tenantId));
+};
+
+export const updateLabelAction = async (
+  _prevState: LabelActionState,
   formData: FormData
-): Promise<
-  | LabelActionFailure
-  | { label: LabelListItem; ok: true; t: AdminMessageAccessor }
-> => {
+): Promise<LabelActionState> => {
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
 
@@ -156,13 +173,58 @@ const saveLabel = async (
 
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
-      ...labelFormFields,
+      id: { kind: "value", name: "label_id" },
+      name: "value",
+      tenantId: { kind: "value", name: "tenant_id" },
+    })
+  );
+
+  if (!parsed.success) {
+    return toFailure(toFormErrorMessage(parsed.error, { locale }), "update");
+  }
+
+  const { id, name, tenantId } = parsed.data;
+
+  const result = await withAdminSessionReauth(() =>
+    updateLabel({ id, name, tenantId }, locale)
+  );
+
+  if (!result.ok) {
+    return toFailure(result.message, "update");
+  }
+
+  updateLabelTags(tenantId, result.label.publicId);
+
+  return {
+    message: t("admin.labels.updated"),
+    mode: "update",
+    ok: true,
+  };
+};
+
+export const updateLabelEyeCatchAction = async (
+  _prevState: LabelActionState,
+  formData: FormData
+): Promise<LabelActionState> => {
+  await assertSameOrigin();
+  const locale = await getActionLocale(formData);
+
+  const [t, schema] = await Promise.all([
+    getMessagesFor(locale),
+    labelEyeCatchSchema(locale),
+  ]);
+
+  const parsed = schema.safeParse(
+    toFormDataInput(formData, {
       clearEyeCatchImage: { kind: "value", name: "clear_eye_catch_image" },
       currentEyeCatchImageUpdatedAt: {
         kind: "value",
         name: "current_eye_catch_image_updated_at",
       },
+      eyeCatchImage: { kind: "file", name: "eye_catch_image" },
       id: { kind: "value", name: "label_id" },
+      publicId: { kind: "value", name: "label_public_id" },
+      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -174,51 +236,47 @@ const saveLabel = async (
     clearEyeCatchImage,
     currentEyeCatchImageUpdatedAt,
     eyeCatchImage,
-    name,
     id,
+    publicId,
     tenantId,
   } = parsed.data;
 
   const { eyeCatchImageContentType, eyeCatchImageData } =
     await toEyeCatchImage(eyeCatchImage);
 
+  // A form submitted with neither an image nor the removal has nothing to
+  // save, as the genre eye-catch tab answers it.
+  if (!(eyeCatchImageData || clearEyeCatchImage)) {
+    return {
+      message: t("admin.labels.eye_catch_updated"),
+      mode: "update",
+      ok: true,
+    };
+  }
+
+  const image =
+    clearEyeCatchImage || !eyeCatchImageData
+      ? null
+      : { contentType: eyeCatchImageContentType, data: eyeCatchImageData };
+
   const result = await withAdminSessionReauth(() =>
-    updateLabel(
-      {
-        clearEyeCatchImage,
-        eyeCatchImageContentType,
-        eyeCatchImageData,
-        id,
-        name,
-        tenantId,
-      },
-      locale
-    )
+    saveLabelEyeCatchImage({ id, image, publicId, tenantId }, locale)
   );
 
   if (!result.ok) {
     return toFailure(result.message, "update");
   }
 
-  // The label, its name included, is saved whatever the checks below say about
-  // its image, so every read that shows it drops what it holds before either of
-  // them can return.
-  updateTag(`labels-${tenantId}`);
-  updateTag(`label-${tenantId}-${result.label.publicId}`);
-  // `/series` names each row's label, so a rename has to reach that list too.
-  updateTag(seriesListCacheTag(tenantId));
+  // The label is saved whatever the checks below say about its image, so every
+  // read that shows it drops what it holds before either of them can return.
+  updateLabelTags(tenantId, result.label.publicId);
 
-  if (
-    eyeCatchImageData &&
-    !clearEyeCatchImage &&
-    (result.label.eyeCatchImageVariants?.length ?? 0) === 0
-  ) {
+  if (image && (result.label.eyeCatchImageVariants?.length ?? 0) === 0) {
     return toFailure(t("admin.labels.eye_catch_variants_missing"), "update");
   }
 
   if (
-    eyeCatchImageData &&
-    !clearEyeCatchImage &&
+    image &&
     currentEyeCatchImageUpdatedAt.length > 0 &&
     result.label.eyeCatchImageUpdatedAt === currentEyeCatchImageUpdatedAt
   ) {
@@ -228,38 +286,8 @@ const saveLabel = async (
     );
   }
 
-  return { label: result.label, ok: true, t };
-};
-
-export const updateLabelAction = async (
-  _prevState: LabelActionState,
-  formData: FormData
-): Promise<LabelActionState> => {
-  const saved = await saveLabel(formData);
-
-  if (!saved.ok) {
-    return saved;
-  }
-
   return {
-    message: saved.t("admin.labels.updated"),
-    mode: "update",
-    ok: true,
-  };
-};
-
-export const updateLabelEyeCatchAction = async (
-  _prevState: LabelActionState,
-  formData: FormData
-): Promise<LabelActionState> => {
-  const saved = await saveLabel(formData);
-
-  if (!saved.ok) {
-    return saved;
-  }
-
-  return {
-    message: saved.t("admin.labels.eye_catch_updated"),
+    message: t("admin.labels.eye_catch_updated"),
     mode: "update",
     ok: true,
   };

@@ -45,6 +45,7 @@ import {
   deleteSeries,
   deleteSeriesTranslation,
   getSeriesForTenant,
+  saveSeriesEyeCatchImage,
   seriesCacheTag,
   seriesListCacheTag,
   updateSeries,
@@ -220,6 +221,20 @@ const translationLocaleFormSchema = (message: string) =>
     z.enum(getLocales(), { error: message }).optional()
   );
 
+/**
+ * The revision the form was rendered at, so the API can refuse a save made
+ * from a screen another save has since moved past. Blank is `0n`, which states
+ * none: what a series read from the previous release's server holds.
+ */
+const expectedRevisionFormSchema = (message: string) =>
+  z.preprocess(
+    (value) => (isFormText(value) && value.trim() !== "" ? value.trim() : "0"),
+    z
+      .string()
+      .regex(/^\d{1,19}$/u, message)
+      .transform(BigInt)
+  );
+
 const seriesUpdateSchema = async (locale: Locale) => {
   const [t, base] = await Promise.all([
     getMessagesFor(locale),
@@ -227,6 +242,9 @@ const seriesUpdateSchema = async (locale: Locale) => {
   ]);
 
   return base.extend({
+    expectedRevision: expectedRevisionFormSchema(
+      t("admin.series.validation.revision_invalid")
+    ),
     id: requiredRecordId(t("admin.series.validation.id_missing")),
     translationLocale: translationLocaleFormSchema(
       t("admin.series.translations.locale_invalid")
@@ -234,31 +252,23 @@ const seriesUpdateSchema = async (locale: Locale) => {
   });
 };
 
+/**
+ * The cover image tab's save: the image and the ids, and nothing else about
+ * the series, which the image RPCs leave as it is stored.
+ */
 const seriesEyeCatchSchema = async (locale: Locale) => {
-  const base = await seriesUpdateSchema(locale);
+  const t = await getMessagesFor(locale);
 
-  // The cover image tab offers none of the listing fields, nor where the
-  // series is shown or sold, and a save that names none of them keeps the
-  // values stored.
-  return base
-    .omit({
-      ageRating: true,
-      availability: true,
-      bundleDiscountPercent: true,
-      commentMode: true,
-      purchaseAvailability: true,
-      readingDirection: true,
-      readingPeriodHours: true,
-      rentalPeriodHours: true,
-      scheduleWeekdays: true,
-      spreadStartIndex: true,
-      status: true,
-      synopsis: true,
-    })
-    .extend({
-      clearEyeCatchImage: flagOneFormSchema,
-      currentEyeCatchImageUpdatedAt: optionalTrimmedString(),
-    });
+  return z.object({
+    clearEyeCatchImage: flagOneFormSchema,
+    currentEyeCatchImageUpdatedAt: optionalTrimmedString(),
+    eyeCatchImage: optionalFileFormSchema,
+    id: requiredRecordId(t("admin.series.validation.id_missing")),
+    publicId: requiredTrimmedString(t("admin.series.validation.id_missing")),
+    tenantId: requiredTrimmedString(
+      t("admin.series.validation.tenant_missing")
+    ),
+  });
 };
 
 const seriesFormFields = {
@@ -424,6 +434,7 @@ export const updateSeriesAction = async (
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
       ...seriesFormFields,
+      expectedRevision: { kind: "value", name: "expected_revision" },
       id: { kind: "value", name: "series_id" },
       translationLocale: { kind: "value", name: "translation_locale" },
     })
@@ -458,6 +469,7 @@ export const updateSeriesAction = async (
         bundleDiscountPercent: parsed.data.bundleDiscountPercent,
         commentMode: parsed.data.commentMode,
         creatorCredits: parsed.data.creatorCredits,
+        expectedRevision: parsed.data.expectedRevision,
         genreIds: parsed.data.genreIds,
         id: parsed.data.id,
         isPublished: parsed.data.isPublished || schedule.publishedAt.length > 0,
@@ -516,14 +528,15 @@ export const updateSeriesEyeCatchAction = async (
 
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
-      ...seriesFormFields,
       clearEyeCatchImage: { kind: "value", name: "clear_eye_catch_image" },
       currentEyeCatchImageUpdatedAt: {
         kind: "value",
         name: "current_eye_catch_image_updated_at",
       },
+      eyeCatchImage: { kind: "file", name: "eye_catch_image" },
       id: { kind: "value", name: "series_id" },
-      translationLocale: { kind: "value", name: "translation_locale" },
+      publicId: { kind: "value", name: "series_public_id" },
+      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -531,44 +544,29 @@ export const updateSeriesEyeCatchAction = async (
     return toFailure(toFormErrorMessage(parsed.error, { locale }), "update");
   }
 
-  const schedule = await resolvePublishedAt(
-    parsed.data.publishedAt,
-    parsed.data.tenantId,
-    "update",
-    locale
-  );
+  const {
+    clearEyeCatchImage,
+    currentEyeCatchImageUpdatedAt,
+    eyeCatchImage,
+    id,
+    publicId,
+    tenantId,
+  } = parsed.data;
 
-  if (!schedule.ok) {
-    return schedule;
-  }
+  const { eyeCatchImageContentType, eyeCatchImageData } =
+    await toEyeCatchImage(eyeCatchImage);
 
-  const { eyeCatchImageContentType, eyeCatchImageData } = await toEyeCatchImage(
-    parsed.data.eyeCatchImage
-  );
-
-  if (!parsed.data.clearEyeCatchImage && !eyeCatchImageData) {
+  if (!clearEyeCatchImage && !eyeCatchImageData) {
     return toFailure(t("admin.series.eye_catch_choice_required"), "update");
   }
 
+  const image =
+    clearEyeCatchImage || !eyeCatchImageData
+      ? null
+      : { contentType: eyeCatchImageContentType, data: eyeCatchImageData };
+
   const result = await withAdminSessionReauth(() =>
-    updateSeries(
-      {
-        eyeCatchImageContentType,
-        eyeCatchImageData,
-        clearEyeCatchImage: parsed.data.clearEyeCatchImage,
-        creatorCredits: parsed.data.creatorCredits,
-        genreIds: parsed.data.genreIds,
-        id: parsed.data.id,
-        isPublished: parsed.data.isPublished || schedule.publishedAt.length > 0,
-        labelId: parsed.data.labelId,
-        publishedAt: schedule.publishedAt,
-        tagNames: parsed.data.tagNames,
-        tenantId: parsed.data.tenantId,
-        title: parsed.data.title,
-        translationLocale: parsed.data.translationLocale,
-      },
-      locale
-    )
+    saveSeriesEyeCatchImage({ id, image, publicId, tenantId }, locale)
   );
 
   if (!result.ok) {
@@ -577,23 +575,17 @@ export const updateSeriesEyeCatchAction = async (
 
   // The series is saved whatever the checks below say about its image, so its
   // reads drop what they hold before either of them can return.
-  updateTag(seriesCacheTag(parsed.data.tenantId, result.series.publicId));
-  updateTag(seriesListCacheTag(parsed.data.tenantId));
+  updateTag(seriesCacheTag(tenantId, result.series.publicId));
+  updateTag(seriesListCacheTag(tenantId));
 
-  if (
-    eyeCatchImageData &&
-    !parsed.data.clearEyeCatchImage &&
-    (result.series.eyeCatchImageVariants?.length ?? 0) === 0
-  ) {
+  if (image && (result.series.eyeCatchImageVariants?.length ?? 0) === 0) {
     return toFailure(t("admin.series.eye_catch_variants_missing"), "update");
   }
 
   if (
-    eyeCatchImageData &&
-    !parsed.data.clearEyeCatchImage &&
-    parsed.data.currentEyeCatchImageUpdatedAt.length > 0 &&
-    result.series.eyeCatchImageUpdatedAt ===
-      parsed.data.currentEyeCatchImageUpdatedAt
+    image &&
+    currentEyeCatchImageUpdatedAt.length > 0 &&
+    result.series.eyeCatchImageUpdatedAt === currentEyeCatchImageUpdatedAt
   ) {
     return toFailure(
       t("admin.series.eye_catch_upload_not_reflected"),

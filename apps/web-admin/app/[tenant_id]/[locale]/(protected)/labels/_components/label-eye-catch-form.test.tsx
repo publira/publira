@@ -105,7 +105,10 @@ describe("LabelEyeCatchForm", () => {
     const [[, formData]] = pendingAction.mock.calls;
 
     expect(formData.get("label_id")).toBe("label-1");
-    expect(formData.get("name")).toBe("Monthly Novels");
+    expect(formData.get("label_public_id")).toBe("LABEL001");
+    // The tab edits the image alone, so a rename saved since it was opened is
+    // not written back.
+    expect(formData.has("name")).toBe(false);
     expect(formData.get("current_eye_catch_image_updated_at")).toBe(
       "2026-01-01T00:00:00Z"
     );

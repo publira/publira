@@ -26,18 +26,24 @@ const {
   mockCacheLife,
   mockCacheTag,
   mockDeleteLabel,
+  mockDeleteLabelEyeCatchImage,
   mockGetAccessToken,
   mockGetLabel,
   mockListLabels,
+  mockUpdateLabel,
   mockUploadAspectImage,
+  mockUploadLabelEyeCatchImage,
 } = vi.hoisted(() => ({
   mockCacheLife: vi.fn(),
   mockCacheTag: vi.fn(),
   mockDeleteLabel: vi.fn(),
+  mockDeleteLabelEyeCatchImage: vi.fn(),
   mockGetAccessToken: vi.fn(),
   mockGetLabel: vi.fn(),
   mockListLabels: vi.fn(),
+  mockUpdateLabel: vi.fn(),
   mockUploadAspectImage: vi.fn(),
+  mockUploadLabelEyeCatchImage: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({
@@ -53,9 +59,12 @@ vi.mock("./api", () => ({
   apiClient: {
     label: {
       deleteLabel: mockDeleteLabel,
+      deleteLabelEyeCatchImage: mockDeleteLabelEyeCatchImage,
       getLabel: mockGetLabel,
       listLabels: mockListLabels,
+      updateLabel: mockUpdateLabel,
       uploadLabelEyeCatchAspectImage: mockUploadAspectImage,
+      uploadLabelEyeCatchImage: mockUploadLabelEyeCatchImage,
     },
   },
   withServiceHeaders: () => ({
@@ -628,5 +637,118 @@ describe("deleteLabel", () => {
         "This label has already been deleted. Go back to the label list.",
       ok: false,
     });
+  });
+});
+
+describe("a label's eye-catch saved on its own", () => {
+  const image = { contentType: "image/png", data: new Uint8Array([1, 2, 3]) };
+
+  const saved = {
+    label: {
+      eyeCatchImageUpdatedAt: "2026-09-24T00:00:00Z",
+      id: "LABEL001-ID",
+      name: "Monthly Novels",
+      publicId: "LABEL001",
+    },
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it("sends the image and the ids, and not the name, to UploadLabelEyeCatchImage", async () => {
+    mockUploadLabelEyeCatchImage.mockResolvedValue(saved);
+
+    const { saveLabelEyeCatchImage } = await import("./label");
+
+    const result = await saveLabelEyeCatchImage(
+      { image, id: "LABEL001-ID", publicId: "LABEL001", tenantId: "TENANT001" },
+      "en"
+    );
+
+    expect(mockUploadLabelEyeCatchImage).toHaveBeenCalledWith(
+      {
+        imageContentType: "image/png",
+        imageData: new Uint8Array([1, 2, 3]),
+        labelId: "LABEL001-ID",
+        tenant: { tenantId: "TENANT001" },
+      },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+    expect(mockUpdateLabel).not.toHaveBeenCalled();
+    expect(result).toMatchObject({
+      label: { eyeCatchImageUpdatedAt: "2026-09-24T00:00:00Z" },
+      ok: true,
+    });
+  });
+
+  it("takes the eye-catch away through DeleteLabelEyeCatchImage", async () => {
+    mockDeleteLabelEyeCatchImage.mockResolvedValue(saved);
+
+    const { saveLabelEyeCatchImage } = await import("./label");
+
+    const result = await saveLabelEyeCatchImage(
+      {
+        id: "LABEL001-ID",
+        image: null,
+        publicId: "LABEL001",
+        tenantId: "TENANT001",
+      },
+      "en"
+    );
+
+    expect(mockDeleteLabelEyeCatchImage).toHaveBeenCalledWith(
+      { labelId: "LABEL001-ID", tenant: { tenantId: "TENANT001" } },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+    expect(result.ok).toBe(true);
+  });
+
+  // The previous release's server has neither RPC, and its UpdateLabel writes
+  // the name it is sent, so it is sent the name read a moment before rather
+  // than the one the tab rendered.
+  it("saves through UpdateLabel with the name read just now on a server that has no such RPC", async () => {
+    mockDeleteLabelEyeCatchImage.mockRejectedValue(
+      new ConnectError("not implemented", Code.Unimplemented)
+    );
+    mockGetLabel.mockResolvedValue({
+      label: {
+        id: "LABEL001-ID",
+        name: "Renamed elsewhere",
+        publicId: "LABEL001",
+      },
+    });
+    mockUpdateLabel.mockResolvedValue(saved);
+
+    const { saveLabelEyeCatchImage } = await import("./label");
+
+    const result = await saveLabelEyeCatchImage(
+      {
+        id: "LABEL001-ID",
+        image: null,
+        publicId: "LABEL001",
+        tenantId: "TENANT001",
+      },
+      "en"
+    );
+
+    expect(mockGetLabel).toHaveBeenCalledWith(
+      { publicId: "LABEL001", tenant: { tenantId: "TENANT001" } },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+    expect(mockUpdateLabel).toHaveBeenCalledWith(
+      {
+        clearEyeCatchImage: true,
+        eyeCatchImageContentType: undefined,
+        eyeCatchImageData: undefined,
+        labelId: "LABEL001-ID",
+        name: "Renamed elsewhere",
+        tenant: { tenantId: "TENANT001" },
+      },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+    expect(result.ok).toBe(true);
   });
 });

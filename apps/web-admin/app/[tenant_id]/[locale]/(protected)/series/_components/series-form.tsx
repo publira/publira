@@ -103,6 +103,12 @@ interface SeriesFormProps {
    * layout a series nobody has set is read in.
    */
   initialReadingLayout?: ReadingLayout;
+  /**
+   * The revision the series was read at, which the save states so the API
+   * refuses it once another save has moved the series on. It comes in beside
+   * the series for the reason the comment mode does. Absent on create.
+   */
+  initialRevision?: bigint;
   synopsisPlaceholder: string;
   tenantId: string;
   timeZone: string | null;
@@ -216,6 +222,22 @@ const LabelField = ({
   </Field.Root>
 );
 
+/** The series an update saves, and the revision the form read it at. */
+const UpdateTargetFields = ({
+  id,
+  revision,
+}: {
+  id: string;
+  revision: bigint | undefined;
+}) => (
+  <>
+    <input name="series_id" type="hidden" value={id} />
+    {revision === undefined ? null : (
+      <input name="expected_revision" type="hidden" value={String(revision)} />
+    )}
+  </>
+);
+
 /**
  * The language the form writes the title and synopsis in, and, until the
  * series has them in it, what saving the form does.
@@ -302,6 +324,7 @@ export const SeriesForm = ({
   initialCommentMode,
   initialPurchaseAvailability,
   initialReadingLayout,
+  initialRevision,
   synopsisPlaceholder,
   tenantCommentMode,
   tenantId,
@@ -317,7 +340,7 @@ export const SeriesForm = ({
     <ActionForm.Root action={action} className="grid gap-4">
       <input name="tenant_id" type="hidden" value={tenantId} />
       {initialSeries ? (
-        <input name="series_id" type="hidden" value={initialSeries.id} />
+        <UpdateTargetFields id={initialSeries.id} revision={initialRevision} />
       ) : null}
       {translationLocale ? (
         <TranslationFields

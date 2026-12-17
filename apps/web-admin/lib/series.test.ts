@@ -36,20 +36,24 @@ const {
   mockCacheLife,
   mockCacheTag,
   mockDeleteSeries,
+  mockDeleteSeriesEyeCatchImage,
   mockDeleteSeriesTranslation,
   mockGetAccessToken,
   mockGetSeries,
   mockListSeries,
   mockUpdateSeries,
+  mockUploadSeriesEyeCatchImage,
 } = vi.hoisted(() => ({
   mockCacheLife: vi.fn(),
   mockCacheTag: vi.fn(),
   mockDeleteSeries: vi.fn(),
+  mockDeleteSeriesEyeCatchImage: vi.fn(),
   mockDeleteSeriesTranslation: vi.fn(),
   mockGetAccessToken: vi.fn(),
   mockGetSeries: vi.fn(),
   mockListSeries: vi.fn(),
   mockUpdateSeries: vi.fn(),
+  mockUploadSeriesEyeCatchImage: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({
@@ -65,10 +69,12 @@ vi.mock("./api", () => ({
   apiClient: {
     series: {
       deleteSeries: mockDeleteSeries,
+      deleteSeriesEyeCatchImage: mockDeleteSeriesEyeCatchImage,
       deleteSeriesTranslation: mockDeleteSeriesTranslation,
       getSeries: mockGetSeries,
       listSeries: mockListSeries,
       updateSeries: mockUpdateSeries,
+      uploadSeriesEyeCatchImage: mockUploadSeriesEyeCatchImage,
     },
   },
   withServiceHeaders: () => ({
@@ -1480,5 +1486,235 @@ describe("deleteSeries", () => {
         "This series has already been deleted. Go back to the series list.",
       ok: false,
     });
+  });
+});
+
+describe("a save from a screen another save has moved past", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it("reads the revision a save states beside the series", async () => {
+    mockGetSeries.mockResolvedValue({
+      revision: 5n,
+      series: { publicId: "SERIES001", synopsis: "", title: "Series title" },
+    });
+
+    const { getSeries } = await import("./series");
+    const result = await getSeries({ publicId: "SERIES001" });
+
+    expect(result).toMatchObject({ ok: true, revision: 5n });
+  });
+
+  it("sends the revision the screen read the series at", async () => {
+    mockUpdateSeries.mockResolvedValue({
+      series: { publicId: "SERIES001", synopsis: "", title: "Series title" },
+    });
+
+    const { updateSeries } = await import("./series");
+    await updateSeries(
+      {
+        creatorCredits: [],
+        expectedRevision: 5n,
+        genreIds: [],
+        id: "SERIES001-ID",
+        isPublished: false,
+        labelId: "LABEL001",
+        tagNames: [],
+        tenantId: "TENANT001",
+        title: "Series title",
+      },
+      "en"
+    );
+
+    expect(mockUpdateSeries).toHaveBeenCalledWith(
+      expect.objectContaining({ expectedRevision: 5n }),
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+  });
+
+  it("says the series changed when the API refuses the revision as stale", async () => {
+    mockUpdateSeries.mockRejectedValue(
+      new ConnectError("series changed", Code.FailedPrecondition, undefined, [
+        {
+          desc: ErrorInfoSchema,
+          value: { domain: "publira", reason: "SERIES_CHANGED" },
+        },
+      ])
+    );
+
+    const { updateSeries } = await import("./series");
+
+    const result = await updateSeries(
+      {
+        creatorCredits: [],
+        expectedRevision: 5n,
+        genreIds: [],
+        id: "SERIES001-ID",
+        isPublished: false,
+        labelId: "LABEL001",
+        tagNames: [],
+        tenantId: "TENANT001",
+        title: "Series title",
+      },
+      "en"
+    );
+
+    expect(result).toEqual({
+      changed: true,
+      message:
+        "This series changed elsewhere while this page was open, so your changes were not saved. Reload the page and make them again.",
+      ok: false,
+    });
+  });
+});
+
+describe("a series' cover image saved on its own", () => {
+  const image = { contentType: "image/png", data: new Uint8Array([1, 2, 3]) };
+
+  const saved = {
+    series: {
+      eyeCatchImageUpdatedAt: "2026-09-24T00:00:00Z",
+      id: "SERIES001-ID",
+      publicId: "SERIES001",
+      synopsis: "",
+      title: "Series title",
+    },
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it("sends the image and the ids alone to UploadSeriesEyeCatchImage", async () => {
+    mockUploadSeriesEyeCatchImage.mockResolvedValue(saved);
+
+    const { saveSeriesEyeCatchImage } = await import("./series");
+
+    const result = await saveSeriesEyeCatchImage(
+      {
+        image,
+        id: "SERIES001-ID",
+        publicId: "SERIES001",
+        tenantId: "TENANT001",
+      },
+      "en"
+    );
+
+    expect(mockUploadSeriesEyeCatchImage).toHaveBeenCalledWith(
+      {
+        imageContentType: "image/png",
+        imageData: new Uint8Array([1, 2, 3]),
+        seriesId: "SERIES001-ID",
+        tenant: { tenantId: "TENANT001" },
+      },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+    expect(mockUpdateSeries).not.toHaveBeenCalled();
+    expect(result).toMatchObject({
+      ok: true,
+      series: {
+        eyeCatchImageUpdatedAt: "2026-09-24T00:00:00Z",
+        publicId: "SERIES001",
+      },
+    });
+  });
+
+  it("takes the image away through DeleteSeriesEyeCatchImage", async () => {
+    mockDeleteSeriesEyeCatchImage.mockResolvedValue(saved);
+
+    const { saveSeriesEyeCatchImage } = await import("./series");
+
+    const result = await saveSeriesEyeCatchImage(
+      {
+        id: "SERIES001-ID",
+        image: null,
+        publicId: "SERIES001",
+        tenantId: "TENANT001",
+      },
+      "en"
+    );
+
+    expect(mockDeleteSeriesEyeCatchImage).toHaveBeenCalledWith(
+      { seriesId: "SERIES001-ID", tenant: { tenantId: "TENANT001" } },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+    expect(result.ok).toBe(true);
+  });
+
+  // The previous release's server has neither RPC. Its UpdateSeries writes
+  // only what a mask names, so the save names the label, read a moment
+  // before, and nothing the operator could have changed since the tab opened.
+  it("saves through UpdateSeries with the label read just now on a server that has no such RPC", async () => {
+    mockUploadSeriesEyeCatchImage.mockRejectedValue(
+      new ConnectError("not implemented", Code.Unimplemented)
+    );
+    mockGetSeries.mockResolvedValue({
+      series: {
+        id: "SERIES001-ID",
+        label: { id: "LABEL002" },
+        publicId: "SERIES001",
+        title: "Renamed elsewhere",
+      },
+    });
+    mockUpdateSeries.mockResolvedValue(saved);
+
+    const { saveSeriesEyeCatchImage } = await import("./series");
+
+    const result = await saveSeriesEyeCatchImage(
+      {
+        image,
+        id: "SERIES001-ID",
+        publicId: "SERIES001",
+        tenantId: "TENANT001",
+      },
+      "en"
+    );
+
+    expect(mockGetSeries).toHaveBeenCalledWith(
+      { publicId: "SERIES001", tenant: { tenantId: "TENANT001" } },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+    expect(mockUpdateSeries).toHaveBeenCalledWith(
+      {
+        clearEyeCatchImage: false,
+        eyeCatchImageContentType: "image/png",
+        eyeCatchImageData: new Uint8Array([1, 2, 3]),
+        labelId: "LABEL002",
+        seriesId: "SERIES001-ID",
+        tenant: { tenantId: "TENANT001" },
+        updateMask: { paths: ["label_id"] },
+      },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+    expect(result.ok).toBe(true);
+  });
+
+  it("says the series is gone when the API cannot find it", async () => {
+    mockUploadSeriesEyeCatchImage.mockRejectedValue(
+      new ConnectError("series not found", Code.NotFound)
+    );
+
+    const { saveSeriesEyeCatchImage } = await import("./series");
+
+    const result = await saveSeriesEyeCatchImage(
+      {
+        image,
+        id: "SERIES001-ID",
+        publicId: "SERIES001",
+        tenantId: "TENANT001",
+      },
+      "en"
+    );
+
+    expect(result).toEqual({
+      message: "The series could not be found. Reload the page and try again.",
+      ok: false,
+    });
+    expect(mockUpdateSeries).not.toHaveBeenCalled();
   });
 });

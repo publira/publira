@@ -1,9 +1,11 @@
 import type { Label } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  Code,
   isMissingResourceRpcError,
   RPC_ERROR_REASON,
   rethrowUnclassifiedRpcError,
+  rpcErrorCode,
   rpcErrorHasReason,
 } from "@publira/api-client/errors";
 import type { RpcErrorReason } from "@publira/api-client/errors";
@@ -24,6 +26,7 @@ import {
   cursorPageTokens,
   emptyCursorPageTokens,
 } from "./cursor-page";
+import type { EyeCatchImageChange } from "./eye-catch-image";
 import {
   mentionsAspectImageRejection,
   mentionsImageRejection,
@@ -419,6 +422,140 @@ export const updateLabel = async (
     };
   } catch (error) {
     rethrowUnauthenticatedRpcError(error);
+    rethrowUnclassifiedRpcError(error);
+
+    return {
+      message: await mapErrorToMessage(
+        error,
+        t("admin.labels.save_failed"),
+        locale
+      ),
+      ok: false,
+    };
+  }
+};
+
+/**
+ * The eye-catch save of a server of the release before, which has no eye-catch
+ * RPCs of a label's own: `UpdateLabel` writes the name it is sent, so it is
+ * sent the name read just now, and only a rename saved between the read and
+ * the write is lost.
+ */
+const saveLabelEyeCatchImageThroughUpdate = async (
+  input: {
+    tenantId: string;
+    id: string;
+    publicId: string;
+    image: EyeCatchImageChange;
+  },
+  sessionId: string,
+  locale: Locale
+): Promise<UpdateLabelResult> => {
+  const t = await getMessagesFor(locale);
+  let currentName: string;
+
+  try {
+    const response = await apiClient.label.getLabel(
+      { publicId: input.publicId, tenant: { tenantId: input.tenantId } },
+      withSessionHeaders(sessionId)
+    );
+
+    currentName = response.label?.name ?? "";
+  } catch (error) {
+    rethrowUnauthenticatedRpcError(error);
+    rethrowUnclassifiedRpcError(error);
+
+    return {
+      message: await mapErrorToMessage(
+        error,
+        t("admin.labels.save_failed"),
+        locale
+      ),
+      ok: false,
+    };
+  }
+
+  if (!currentName) {
+    return { message: t("admin.labels.save_failed"), ok: false };
+  }
+
+  return updateLabel(
+    {
+      clearEyeCatchImage: input.image === null,
+      eyeCatchImageContentType: input.image?.contentType,
+      eyeCatchImageData: input.image?.data,
+      id: input.id,
+      name: currentName,
+      tenantId: input.tenantId,
+    },
+    locale
+  );
+};
+
+/**
+ * Gives the label an eye-catch, all four ratios cut from the one image, or
+ * takes its eye-catch away, and leaves its name as it is.
+ */
+export const saveLabelEyeCatchImage = async (
+  input: {
+    tenantId: string;
+    id: string;
+    /** Read by a server of the release before, which is sent the name. */
+    publicId: string;
+    image: EyeCatchImageChange;
+  },
+  locale: Locale
+): Promise<UpdateLabelResult> => {
+  const [t, sessionId] = await Promise.all([
+    getMessagesFor(locale),
+    getAccessToken(),
+  ]);
+
+  if (!sessionId) {
+    return {
+      message: t("errors.rpc.unauthenticated"),
+      ok: false,
+    };
+  }
+
+  const tenant = { tenantId: input.tenantId };
+
+  try {
+    const response = input.image
+      ? await apiClient.label.uploadLabelEyeCatchImage(
+          {
+            imageContentType: input.image.contentType,
+            imageData: input.image.data,
+            labelId: input.id,
+            tenant,
+          },
+          withSessionHeaders(sessionId)
+        )
+      : await apiClient.label.deleteLabelEyeCatchImage(
+          { labelId: input.id, tenant },
+          withSessionHeaders(sessionId)
+        );
+
+    if (!response.label?.id?.trim()) {
+      return {
+        message: t("admin.labels.save_failed"),
+        ok: false,
+      };
+    }
+
+    return {
+      label: mapLabel(response.label),
+      ok: true,
+    };
+  } catch (error) {
+    rethrowUnauthenticatedRpcError(error);
+
+    // The previous release's server has no such RPC, and an install may run
+    // it beside this console while it upgrades.
+    if (rpcErrorCode(error) === Code.Unimplemented) {
+      return saveLabelEyeCatchImageThroughUpdate(input, sessionId, locale);
+    }
+
     rethrowUnclassifiedRpcError(error);
 
     return {

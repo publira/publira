@@ -281,6 +281,30 @@ it("opens on the bundle discount the series takes, and a new series on none", ()
   ]);
 });
 
+// The API refuses a save stating a revision another save has since moved the
+// series past, so the form posts the one it was read at.
+it("posts the revision the series was read at", () => {
+  render(
+    <SeriesForm
+      action={action}
+      creatorRoles={creatorRoles}
+      creators={creators}
+      genres={genres}
+      initialRevision={42n}
+      initialSeries={series}
+      labels={labels}
+      mode="update"
+      synopsisPlaceholder="Synopsis"
+      tagSuggestions={tagSuggestions}
+      tenantId="TENANT001"
+      timeZone="UTC"
+      titlePlaceholder="Title"
+    />
+  );
+
+  expect(posted("expected_revision")).toEqual(["42"]);
+});
+
 // The mode the series states is what the form opens on, for the reason the
 // classification is: the form states the mode on every save, so a save that
 // carried the default back would reopen commenting on a title that had it
