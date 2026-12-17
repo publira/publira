@@ -488,3 +488,9 @@ SET name = sqlc.arg('name'),
     eye_catch_image_id = sqlc.arg('eye_catch_image_id')
 WHERE tenant_id = sqlc.arg('tenant_id')
     AND id = sqlc.arg('id');
+
+-- name: UpdateLabelEyeCatchImageID :exec
+UPDATE labels
+SET eye_catch_image_id = sqlc.arg('eye_catch_image_id')
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id');

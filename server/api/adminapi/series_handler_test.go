@@ -58,7 +58,7 @@ func seriesDetailColumns() []string {
 		"reading_period_hours", "rental_period_hours", "bundle_discount_percent", "status", "schedule_weekdays", "age_rating",
 		"comment_mode", "reading_direction", "spread_start_index", "is_published", "published_at", "eye_catch_image_id",
 		"eye_catch_image_updated_at", "eye_catch_image_file_size_bytes", "availability",
-		"purchase_availability",
+		"purchase_availability", "revision",
 	}
 }
 
@@ -662,7 +662,7 @@ func TestCreateSeriesSuccess(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesByIDForTenant)).
 		WithArgs(tenantID, seriesID).
 		WillReturnRows(sqlmock.NewRows(seriesDetailColumns()).
-			AddRow(seriesID, "SERIESNEW001", "New Series", testSeriesLabelID, "LABEL001", "Weekly", "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, nil, nil, int64(0), "all", nil))
+			AddRow(seriesID, "SERIESNEW001", "New Series", testSeriesLabelID, "LABEL001", "Weekly", "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, nil, nil, int64(0), "all", nil, int64(1)))
 
 	expectSeriesTranslationsList(mock, tenantID, seriesID, "Title", "")
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -712,7 +712,7 @@ func TestCreateSeriesRetriesDuplicatePublicID(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CreateSeriesBase)).
 		WithArgs(sqlmock.AnyArg(), tenantID, sqlmock.AnyArg(), attempted, "all", nil).
 		WillReturnRows(sqlmock.NewRows(seriesBaseColumns).
-			AddRow(seriesID, tenantID, nil, "4ERDqTx5YB8m", now, false, nil, now, nil, "all", nil, nil))
+			AddRow(seriesID, tenantID, nil, "4ERDqTx5YB8m", now, false, nil, now, nil, "all", nil, nil, int64(1)))
 	expectPublicIDAttemptReleased(mock)
 	expectSeriesTranslationUpsert(mock, tenantID, seriesID, "ja", "New Series", "", true)
 
@@ -727,7 +727,7 @@ func TestCreateSeriesRetriesDuplicatePublicID(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesByIDForTenant)).
 		WithArgs(tenantID, seriesID).
 		WillReturnRows(sqlmock.NewRows(seriesDetailColumns()).
-			AddRow(seriesID, "4ERDqTx5YB8m", "New Series", nil, nil, nil, "", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, false, nil, nil, nil, int64(0), "all", nil))
+			AddRow(seriesID, "4ERDqTx5YB8m", "New Series", nil, nil, nil, "", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, false, nil, nil, nil, int64(0), "all", nil, int64(1)))
 
 	expectSeriesTranslationsList(mock, tenantID, seriesID, "Title", "")
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -813,11 +813,11 @@ func TestUpdateSeriesSuccess(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesByIDForTenant)).
 		WithArgs(tenantID, seriesID).
 		WillReturnRows(sqlmock.NewRows(seriesDetailColumns()).
-			AddRow(seriesID, "SERIES001", "Before", nil, nil, nil, "Old synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, nil, nil, int64(0), "all", nil))
+			AddRow(seriesID, "SERIES001", "Before", nil, nil, nil, "Old synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, nil, nil, int64(0), "all", nil, int64(1)))
 
 	mock.ExpectBegin()
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateSeriesBase)).
-		WithArgs(uuid.NullUUID{}, "all", nil, tenantID, seriesID).
+		WithArgs(uuid.NullUUID{}, "all", nil, tenantID, seriesID, nil).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	expectStoredSeriesCreditShares(mock, seriesID)
 	expectSeriesTranslationUpsert(mock, tenantID, seriesID, "ja", "After", "New synopsis", true)
@@ -838,7 +838,7 @@ func TestUpdateSeriesSuccess(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesByIDForTenant)).
 		WithArgs(tenantID, seriesID).
 		WillReturnRows(sqlmock.NewRows(seriesDetailColumns()).
-			AddRow(seriesID, "SERIES001", "After", nil, nil, nil, "New synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, nil, nil, int64(0), "all", nil))
+			AddRow(seriesID, "SERIES001", "After", nil, nil, nil, "New synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, nil, nil, int64(0), "all", nil, int64(1)))
 	expectAdminAuditLogInsert(mock)
 
 	expectSeriesTranslationsList(mock, tenantID, seriesID, "Title", "")
@@ -888,11 +888,11 @@ func TestUpdateSeriesPublishingTheSeriesQueuesTheAnnouncementsItOwes(t *testing.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesByIDForTenant)).
 		WithArgs(tenantID, seriesID).
 		WillReturnRows(sqlmock.NewRows(seriesDetailColumns()).
-			AddRow(seriesID, "SERIES001", "Series", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, false, nil, nil, nil, int64(0), "all", nil))
+			AddRow(seriesID, "SERIES001", "Series", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, false, nil, nil, nil, int64(0), "all", nil, int64(1)))
 
 	mock.ExpectBegin()
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateSeriesBase)).
-		WithArgs(uuid.NullUUID{}, "all", nil, tenantID, seriesID).
+		WithArgs(uuid.NullUUID{}, "all", nil, tenantID, seriesID, nil).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	expectStoredSeriesCreditShares(mock, seriesID)
 	expectSeriesTranslationUpsert(mock, tenantID, seriesID, "ja", "Series", "", false)
@@ -928,7 +928,7 @@ func TestUpdateSeriesPublishingTheSeriesQueuesTheAnnouncementsItOwes(t *testing.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesByIDForTenant)).
 		WithArgs(tenantID, seriesID).
 		WillReturnRows(sqlmock.NewRows(seriesDetailColumns()).
-			AddRow(seriesID, "SERIES001", "Series", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, nil, nil, int64(0), "all", nil))
+			AddRow(seriesID, "SERIES001", "Series", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, nil, nil, int64(0), "all", nil, int64(1)))
 	expectAdminAuditLogInsert(mock)
 
 	expectSeriesTranslationsList(mock, tenantID, seriesID, "Title", "")
@@ -963,11 +963,11 @@ func TestUpdateSeriesStoresTheListingMetadataItWasGiven(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesByIDForTenant)).
 		WithArgs(tenantID, seriesID).
 		WillReturnRows(sqlmock.NewRows(seriesDetailColumns()).
-			AddRow(seriesID, "SERIES001", "Before", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, nil, nil, int64(0), "all", nil))
+			AddRow(seriesID, "SERIES001", "Before", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, nil, nil, int64(0), "all", nil, int64(1)))
 
 	mock.ExpectBegin()
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateSeriesBase)).
-		WithArgs(uuid.NullUUID{}, "all", nil, tenantID, seriesID).
+		WithArgs(uuid.NullUUID{}, "all", nil, tenantID, seriesID, nil).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	expectStoredSeriesCreditShares(mock, seriesID)
 	expectSeriesTranslationUpsert(mock, tenantID, seriesID, "ja", "After", "Synopsis", true)
@@ -986,7 +986,7 @@ func TestUpdateSeriesStoresTheListingMetadataItWasGiven(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesByIDForTenant)).
 		WithArgs(tenantID, seriesID).
 		WillReturnRows(sqlmock.NewRows(seriesDetailColumns()).
-			AddRow(seriesID, "SERIES001", "After", nil, nil, nil, "Synopsis", nil, nil, nil, "hiatus", []byte("{1,4}"), "r18", nil, nil, nil, true, now, nil, nil, int64(0), "all", nil))
+			AddRow(seriesID, "SERIES001", "After", nil, nil, nil, "Synopsis", nil, nil, nil, "hiatus", []byte("{1,4}"), "r18", nil, nil, nil, true, now, nil, nil, int64(0), "all", nil, int64(1)))
 	expectAdminAuditLogInsert(mock)
 
 	expectSeriesTranslationsList(mock, tenantID, seriesID, "Title", "")
@@ -1062,7 +1062,7 @@ func TestGetSeriesFailsOnAStoredStatusItDoesNotKnow(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesByPublicIDForTenant)).
 		WithArgs(tenantID, "SERIES001").
 		WillReturnRows(sqlmock.NewRows(seriesDetailColumns()).
-			AddRow(seriesID, "SERIES001", "Title", nil, nil, nil, "Synopsis", nil, nil, nil, "cancelled", []byte("{}"), "all", nil, nil, nil, true, now, nil, nil, int64(0), "all", nil))
+			AddRow(seriesID, "SERIES001", "Title", nil, nil, nil, "Synopsis", nil, nil, nil, "cancelled", []byte("{}"), "all", nil, nil, nil, true, now, nil, nil, int64(0), "all", nil, int64(1)))
 	expectSeriesRelationLookups(mock)
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -1151,7 +1151,7 @@ func TestCreateSeriesWithCreatorsSuccess(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesByIDForTenant)).
 		WithArgs(tenantID, seriesID).
 		WillReturnRows(sqlmock.NewRows(seriesDetailColumns()).
-			AddRow(seriesID, "SERIESNEW001", "New Series", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, nil, nil, int64(0), "all", nil))
+			AddRow(seriesID, "SERIESNEW001", "New Series", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, nil, nil, int64(0), "all", nil, int64(1)))
 
 	expectSeriesTranslationsList(mock, tenantID, seriesID, "Title", "")
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -1195,7 +1195,7 @@ func TestUpdateSeriesWithCreatorsSuccess(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesByIDForTenant)).
 		WithArgs(tenantID, seriesID).
 		WillReturnRows(sqlmock.NewRows(seriesDetailColumns()).
-			AddRow(seriesID, "SERIES001", "Before", nil, nil, nil, "Old synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, nil, nil, int64(0), "all", nil))
+			AddRow(seriesID, "SERIES001", "Before", nil, nil, nil, "Old synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, nil, nil, int64(0), "all", nil, int64(1)))
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListCreatorsByIDsForTenant)).
 		WithArgs(tenantID, sqlmock.AnyArg()).
@@ -1206,7 +1206,7 @@ func TestUpdateSeriesWithCreatorsSuccess(t *testing.T) {
 
 	mock.ExpectBegin()
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateSeriesBase)).
-		WithArgs(uuid.NullUUID{}, "all", nil, tenantID, seriesID).
+		WithArgs(uuid.NullUUID{}, "all", nil, tenantID, seriesID, nil).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	expectStoredSeriesCreditShares(mock, seriesID)
 	expectSeriesTranslationUpsert(mock, tenantID, seriesID, "ja", "After", "New synopsis", true)
@@ -1239,7 +1239,7 @@ func TestUpdateSeriesWithCreatorsSuccess(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesByIDForTenant)).
 		WithArgs(tenantID, seriesID).
 		WillReturnRows(sqlmock.NewRows(seriesDetailColumns()).
-			AddRow(seriesID, "SERIES001", "After", nil, nil, nil, "New synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, nil, nil, int64(0), "all", nil))
+			AddRow(seriesID, "SERIES001", "After", nil, nil, nil, "New synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, nil, nil, int64(0), "all", nil, int64(1)))
 	expectAdminAuditLogInsert(mock)
 
 	expectSeriesTranslationsList(mock, tenantID, seriesID, "Title", "")
@@ -1342,7 +1342,7 @@ func TestUpdateSeriesUnknownCreatorDoesNotBeginTransaction(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesByIDForTenant)).
 		WithArgs(tenantID, seriesID).
 		WillReturnRows(sqlmock.NewRows(seriesDetailColumns()).
-			AddRow(seriesID, "SERIES001", "Before", nil, nil, nil, "Old synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, nil, nil, int64(0), "all", nil))
+			AddRow(seriesID, "SERIES001", "Before", nil, nil, nil, "Old synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, now, nil, nil, int64(0), "all", nil, int64(1)))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListCreatorsByIDsForTenant)).
 		WithArgs(tenantID, sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "tenant_id", "public_id", "name", "profile_text", "created_at"}))
@@ -1412,7 +1412,7 @@ func TestAdminGetSeriesTenantBoundary(t *testing.T) {
 			name:     "normal",
 			publicID: "SERIES001",
 			rows: sqlmock.NewRows(seriesDetailColumns()).
-				AddRow(uuid.Must(uuid.NewV7()), "SERIES001", "Series Title", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, time.Now(), nil, nil, int64(0), "all", nil),
+				AddRow(uuid.Must(uuid.NewV7()), "SERIES001", "Series Title", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, time.Now(), nil, nil, int64(0), "all", nil, int64(1)),
 			wantSeriesID: "SERIES001",
 		},
 		{

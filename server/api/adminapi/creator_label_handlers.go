@@ -818,18 +818,7 @@ func (s *adminServer) UpdateLabel(
 		}
 		variants = variantsByImageID[updated.EyeCatchImageID.UUID]
 	}
-	if sessionCtx, ok := rpcmiddleware.SessionContextFromContext(ctx); ok {
-		s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
-			TenantID:    tenant.ID,
-			ActorUserID: sessionCtx.User.ID,
-			ActorRole:   sessionCtx.Role,
-			Action:      "label_updated",
-			TargetType:  "label",
-			TargetID:    updated.PublicID,
-			Outcome:     auditlog.OutcomeSuccess,
-			ClientIP:    clientip.FromContext(ctx),
-		})
-	}
+	s.recordLabelUpdated(ctx, tenant.ID, updated.PublicID)
 	s.reval.Send(ctx, owed)
 	return &publiraadminv1.UpdateLabelResponse{Label: adminLabel(updated.ID, protomapper.LabelWithImage(updated.PublicID, updated.Name, updated.EyeCatchImageUpdatedAt, variants))}, nil
 }

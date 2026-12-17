@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file publira/admin/v1/label.proto.
  */
 export const file_publira_admin_v1_label: GenFile = /*@__PURE__*/
-  fileDesc("ChxwdWJsaXJhL2FkbWluL3YxL2xhYmVsLnByb3RvEhBwdWJsaXJhLmFkbWluLnYxInAKEUxpc3RMYWJlbHNSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBINCgVsaW1pdBgCIAEoBRINCgV0b2tlbhgEIAEoCUoECAMQBFIGb2Zmc2V0ImkKEkxpc3RMYWJlbHNSZXNwb25zZRInCgZsYWJlbHMYASADKAsyFy5wdWJsaXJhLnR5cGVzLnYxLkxhYmVsEhYKDnByZXZpb3VzX3Rva2VuGAIgASgJEhIKCm5leHRfdG9rZW4YAyABKAkiVQoPR2V0TGFiZWxSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBIRCglwdWJsaWNfaWQYAiABKAkiOgoQR2V0TGFiZWxSZXNwb25zZRImCgVsYWJlbBgBIAEoCzIXLnB1YmxpcmEudHlwZXMudjEuTGFiZWwilwEKEkNyZWF0ZUxhYmVsUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSDAoEbmFtZRgCIAEoCRIcChRleWVfY2F0Y2hfaW1hZ2VfZGF0YRgDIAEoDBIkChxleWVfY2F0Y2hfaW1hZ2VfY29udGVudF90eXBlGAQgASgJIj0KE0NyZWF0ZUxhYmVsUmVzcG9uc2USJgoFbGFiZWwYASABKAsyFy5wdWJsaXJhLnR5cGVzLnYxLkxhYmVsItkBChJVcGRhdGVMYWJlbFJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EgwKBG5hbWUYAyABKAkSHAoUZXllX2NhdGNoX2ltYWdlX2RhdGEYBCABKAwSJAocZXllX2NhdGNoX2ltYWdlX2NvbnRlbnRfdHlwZRgFIAEoCRIdChVjbGVhcl9leWVfY2F0Y2hfaW1hZ2UYBiABKAgSEAoIbGFiZWxfaWQYByABKAlKBAgCEANSCXB1YmxpY19pZCI9ChNVcGRhdGVMYWJlbFJlc3BvbnNlEiYKBWxhYmVsGAEgASgLMhcucHVibGlyYS50eXBlcy52MS5MYWJlbCJXChJEZWxldGVMYWJlbFJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EhAKCGxhYmVsX2lkGAIgASgJIhUKE0RlbGV0ZUxhYmVsUmVzcG9uc2Ui8AEKJVVwbG9hZExhYmVsRXllQ2F0Y2hBc3BlY3RJbWFnZVJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EhQKDHZhcmlhbnRfdHlwZRgDIAEoCRISCgppbWFnZV9kYXRhGAQgASgMEhoKEmltYWdlX2NvbnRlbnRfdHlwZRgFIAEoCRItCgRjcm9wGAYgASgLMh8ucHVibGlyYS50eXBlcy52MS5JbWFnZUNyb3BSZWN0EhAKCGxhYmVsX2lkGAcgASgJSgQIAhADUglwdWJsaWNfaWQiUAomVXBsb2FkTGFiZWxFeWVDYXRjaEFzcGVjdEltYWdlUmVzcG9uc2USJgoFbGFiZWwYASABKAsyFy5wdWJsaXJhLnR5cGVzLnYxLkxhYmVsMvUEChFBZG1pbkxhYmVsU2VydmljZRJZCgpMaXN0TGFiZWxzEiMucHVibGlyYS5hZG1pbi52MS5MaXN0TGFiZWxzUmVxdWVzdBokLnB1YmxpcmEuYWRtaW4udjEuTGlzdExhYmVsc1Jlc3BvbnNlIgASUwoIR2V0TGFiZWwSIS5wdWJsaXJhLmFkbWluLnYxLkdldExhYmVsUmVxdWVzdBoiLnB1YmxpcmEuYWRtaW4udjEuR2V0TGFiZWxSZXNwb25zZSIAElwKC0NyZWF0ZUxhYmVsEiQucHVibGlyYS5hZG1pbi52MS5DcmVhdGVMYWJlbFJlcXVlc3QaJS5wdWJsaXJhLmFkbWluLnYxLkNyZWF0ZUxhYmVsUmVzcG9uc2UiABJcCgtVcGRhdGVMYWJlbBIkLnB1YmxpcmEuYWRtaW4udjEuVXBkYXRlTGFiZWxSZXF1ZXN0GiUucHVibGlyYS5hZG1pbi52MS5VcGRhdGVMYWJlbFJlc3BvbnNlIgASXAoLRGVsZXRlTGFiZWwSJC5wdWJsaXJhLmFkbWluLnYxLkRlbGV0ZUxhYmVsUmVxdWVzdBolLnB1YmxpcmEuYWRtaW4udjEuRGVsZXRlTGFiZWxSZXNwb25zZSIAEpUBCh5VcGxvYWRMYWJlbEV5ZUNhdGNoQXNwZWN0SW1hZ2USNy5wdWJsaXJhLmFkbWluLnYxLlVwbG9hZExhYmVsRXllQ2F0Y2hBc3BlY3RJbWFnZVJlcXVlc3QaOC5wdWJsaXJhLmFkbWluLnYxLlVwbG9hZExhYmVsRXllQ2F0Y2hBc3BlY3RJbWFnZVJlc3BvbnNlIgBCVlpUZ2l0aHViLmNvbS9wdWJsaXJhL3B1YmxpcmEvc2VydmVyL2ludGVybmFsL3Byb3RvL2dlbi9wdWJsaXJhL2FkbWluL3YxO3B1YmxpcmFhZG1pbnYxYgZwcm90bzM", [file_publira_types_v1_types]);
+  fileDesc("ChxwdWJsaXJhL2FkbWluL3YxL2xhYmVsLnByb3RvEhBwdWJsaXJhLmFkbWluLnYxInAKEUxpc3RMYWJlbHNSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBINCgVsaW1pdBgCIAEoBRINCgV0b2tlbhgEIAEoCUoECAMQBFIGb2Zmc2V0ImkKEkxpc3RMYWJlbHNSZXNwb25zZRInCgZsYWJlbHMYASADKAsyFy5wdWJsaXJhLnR5cGVzLnYxLkxhYmVsEhYKDnByZXZpb3VzX3Rva2VuGAIgASgJEhIKCm5leHRfdG9rZW4YAyABKAkiVQoPR2V0TGFiZWxSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBIRCglwdWJsaWNfaWQYAiABKAkiOgoQR2V0TGFiZWxSZXNwb25zZRImCgVsYWJlbBgBIAEoCzIXLnB1YmxpcmEudHlwZXMudjEuTGFiZWwilwEKEkNyZWF0ZUxhYmVsUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSDAoEbmFtZRgCIAEoCRIcChRleWVfY2F0Y2hfaW1hZ2VfZGF0YRgDIAEoDBIkChxleWVfY2F0Y2hfaW1hZ2VfY29udGVudF90eXBlGAQgASgJIj0KE0NyZWF0ZUxhYmVsUmVzcG9uc2USJgoFbGFiZWwYASABKAsyFy5wdWJsaXJhLnR5cGVzLnYxLkxhYmVsItkBChJVcGRhdGVMYWJlbFJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EgwKBG5hbWUYAyABKAkSHAoUZXllX2NhdGNoX2ltYWdlX2RhdGEYBCABKAwSJAocZXllX2NhdGNoX2ltYWdlX2NvbnRlbnRfdHlwZRgFIAEoCRIdChVjbGVhcl9leWVfY2F0Y2hfaW1hZ2UYBiABKAgSEAoIbGFiZWxfaWQYByABKAlKBAgCEANSCXB1YmxpY19pZCI9ChNVcGRhdGVMYWJlbFJlc3BvbnNlEiYKBWxhYmVsGAEgASgLMhcucHVibGlyYS50eXBlcy52MS5MYWJlbCJXChJEZWxldGVMYWJlbFJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EhAKCGxhYmVsX2lkGAIgASgJIhUKE0RlbGV0ZUxhYmVsUmVzcG9uc2Ui8AEKJVVwbG9hZExhYmVsRXllQ2F0Y2hBc3BlY3RJbWFnZVJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EhQKDHZhcmlhbnRfdHlwZRgDIAEoCRISCgppbWFnZV9kYXRhGAQgASgMEhoKEmltYWdlX2NvbnRlbnRfdHlwZRgFIAEoCRItCgRjcm9wGAYgASgLMh8ucHVibGlyYS50eXBlcy52MS5JbWFnZUNyb3BSZWN0EhAKCGxhYmVsX2lkGAcgASgJSgQIAhADUglwdWJsaWNfaWQiUAomVXBsb2FkTGFiZWxFeWVDYXRjaEFzcGVjdEltYWdlUmVzcG9uc2USJgoFbGFiZWwYASABKAsyFy5wdWJsaXJhLnR5cGVzLnYxLkxhYmVsIpQBCh9VcGxvYWRMYWJlbEV5ZUNhdGNoSW1hZ2VSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBIQCghsYWJlbF9pZBgCIAEoCRISCgppbWFnZV9kYXRhGAMgASgMEhoKEmltYWdlX2NvbnRlbnRfdHlwZRgEIAEoCSJKCiBVcGxvYWRMYWJlbEV5ZUNhdGNoSW1hZ2VSZXNwb25zZRImCgVsYWJlbBgBIAEoCzIXLnB1YmxpcmEudHlwZXMudjEuTGFiZWwiZAofRGVsZXRlTGFiZWxFeWVDYXRjaEltYWdlUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSEAoIbGFiZWxfaWQYAiABKAkiSgogRGVsZXRlTGFiZWxFeWVDYXRjaEltYWdlUmVzcG9uc2USJgoFbGFiZWwYASABKAsyFy5wdWJsaXJhLnR5cGVzLnYxLkxhYmVsMoEHChFBZG1pbkxhYmVsU2VydmljZRJZCgpMaXN0TGFiZWxzEiMucHVibGlyYS5hZG1pbi52MS5MaXN0TGFiZWxzUmVxdWVzdBokLnB1YmxpcmEuYWRtaW4udjEuTGlzdExhYmVsc1Jlc3BvbnNlIgASUwoIR2V0TGFiZWwSIS5wdWJsaXJhLmFkbWluLnYxLkdldExhYmVsUmVxdWVzdBoiLnB1YmxpcmEuYWRtaW4udjEuR2V0TGFiZWxSZXNwb25zZSIAElwKC0NyZWF0ZUxhYmVsEiQucHVibGlyYS5hZG1pbi52MS5DcmVhdGVMYWJlbFJlcXVlc3QaJS5wdWJsaXJhLmFkbWluLnYxLkNyZWF0ZUxhYmVsUmVzcG9uc2UiABJcCgtVcGRhdGVMYWJlbBIkLnB1YmxpcmEuYWRtaW4udjEuVXBkYXRlTGFiZWxSZXF1ZXN0GiUucHVibGlyYS5hZG1pbi52MS5VcGRhdGVMYWJlbFJlc3BvbnNlIgASXAoLRGVsZXRlTGFiZWwSJC5wdWJsaXJhLmFkbWluLnYxLkRlbGV0ZUxhYmVsUmVxdWVzdBolLnB1YmxpcmEuYWRtaW4udjEuRGVsZXRlTGFiZWxSZXNwb25zZSIAEpUBCh5VcGxvYWRMYWJlbEV5ZUNhdGNoQXNwZWN0SW1hZ2USNy5wdWJsaXJhLmFkbWluLnYxLlVwbG9hZExhYmVsRXllQ2F0Y2hBc3BlY3RJbWFnZVJlcXVlc3QaOC5wdWJsaXJhLmFkbWluLnYxLlVwbG9hZExhYmVsRXllQ2F0Y2hBc3BlY3RJbWFnZVJlc3BvbnNlIgASgwEKGFVwbG9hZExhYmVsRXllQ2F0Y2hJbWFnZRIxLnB1YmxpcmEuYWRtaW4udjEuVXBsb2FkTGFiZWxFeWVDYXRjaEltYWdlUmVxdWVzdBoyLnB1YmxpcmEuYWRtaW4udjEuVXBsb2FkTGFiZWxFeWVDYXRjaEltYWdlUmVzcG9uc2UiABKDAQoYRGVsZXRlTGFiZWxFeWVDYXRjaEltYWdlEjEucHVibGlyYS5hZG1pbi52MS5EZWxldGVMYWJlbEV5ZUNhdGNoSW1hZ2VSZXF1ZXN0GjIucHVibGlyYS5hZG1pbi52MS5EZWxldGVMYWJlbEV5ZUNhdGNoSW1hZ2VSZXNwb25zZSIAQlZaVGdpdGh1Yi5jb20vcHVibGlyYS9wdWJsaXJhL3NlcnZlci9pbnRlcm5hbC9wcm90by9nZW4vcHVibGlyYS9hZG1pbi92MTtwdWJsaXJhYWRtaW52MWIGcHJvdG8z", [file_publira_types_v1_types]);
 
 /**
  * Cursor pagination. Field shape and token rules: proto/README.md.
@@ -354,6 +354,110 @@ export const UploadLabelEyeCatchAspectImageResponseSchema: GenMessage<UploadLabe
   messageDesc(file_publira_admin_v1_label, 11);
 
 /**
+ * Gives the label an eye-catch, replacing the one it has, and leaves its name
+ * as it is, which UpdateLabel writes back with every image. All four ratios
+ * are cut out of the one image, from its centre, as
+ * UpdateLabelRequest.eye_catch_image_data is.
+ *
+ * @generated from message publira.admin.v1.UploadLabelEyeCatchImageRequest
+ */
+export type UploadLabelEyeCatchImageRequest = Message<"publira.admin.v1.UploadLabelEyeCatchImageRequest"> & {
+  /**
+   * @generated from field: publira.types.v1.TenantContext tenant = 1;
+   */
+  tenant?: TenantContext | undefined;
+
+  /**
+   * The label's primary key (Label.id).
+   *
+   * @generated from field: string label_id = 2;
+   */
+  labelId: string;
+
+  /**
+   * image/jpeg, image/png, or image/webp, at most 10 MB.
+   *
+   * @generated from field: bytes image_data = 3;
+   */
+  imageData: Uint8Array;
+
+  /**
+   * Empty is detected from image_data.
+   *
+   * @generated from field: string image_content_type = 4;
+   */
+  imageContentType: string;
+};
+
+/**
+ * Describes the message publira.admin.v1.UploadLabelEyeCatchImageRequest.
+ * Use `create(UploadLabelEyeCatchImageRequestSchema)` to create a new message.
+ */
+export const UploadLabelEyeCatchImageRequestSchema: GenMessage<UploadLabelEyeCatchImageRequest> = /*@__PURE__*/
+  messageDesc(file_publira_admin_v1_label, 12);
+
+/**
+ * @generated from message publira.admin.v1.UploadLabelEyeCatchImageResponse
+ */
+export type UploadLabelEyeCatchImageResponse = Message<"publira.admin.v1.UploadLabelEyeCatchImageResponse"> & {
+  /**
+   * @generated from field: publira.types.v1.Label label = 1;
+   */
+  label?: Label | undefined;
+};
+
+/**
+ * Describes the message publira.admin.v1.UploadLabelEyeCatchImageResponse.
+ * Use `create(UploadLabelEyeCatchImageResponseSchema)` to create a new message.
+ */
+export const UploadLabelEyeCatchImageResponseSchema: GenMessage<UploadLabelEyeCatchImageResponse> = /*@__PURE__*/
+  messageDesc(file_publira_admin_v1_label, 13);
+
+/**
+ * Takes the label's eye-catch away and leaves its name as it is. A label with
+ * none is left as it is.
+ *
+ * @generated from message publira.admin.v1.DeleteLabelEyeCatchImageRequest
+ */
+export type DeleteLabelEyeCatchImageRequest = Message<"publira.admin.v1.DeleteLabelEyeCatchImageRequest"> & {
+  /**
+   * @generated from field: publira.types.v1.TenantContext tenant = 1;
+   */
+  tenant?: TenantContext | undefined;
+
+  /**
+   * The label's primary key (Label.id).
+   *
+   * @generated from field: string label_id = 2;
+   */
+  labelId: string;
+};
+
+/**
+ * Describes the message publira.admin.v1.DeleteLabelEyeCatchImageRequest.
+ * Use `create(DeleteLabelEyeCatchImageRequestSchema)` to create a new message.
+ */
+export const DeleteLabelEyeCatchImageRequestSchema: GenMessage<DeleteLabelEyeCatchImageRequest> = /*@__PURE__*/
+  messageDesc(file_publira_admin_v1_label, 14);
+
+/**
+ * @generated from message publira.admin.v1.DeleteLabelEyeCatchImageResponse
+ */
+export type DeleteLabelEyeCatchImageResponse = Message<"publira.admin.v1.DeleteLabelEyeCatchImageResponse"> & {
+  /**
+   * @generated from field: publira.types.v1.Label label = 1;
+   */
+  label?: Label | undefined;
+};
+
+/**
+ * Describes the message publira.admin.v1.DeleteLabelEyeCatchImageResponse.
+ * Use `create(DeleteLabelEyeCatchImageResponseSchema)` to create a new message.
+ */
+export const DeleteLabelEyeCatchImageResponseSchema: GenMessage<DeleteLabelEyeCatchImageResponse> = /*@__PURE__*/
+  messageDesc(file_publira_admin_v1_label, 15);
+
+/**
  * @generated from service publira.admin.v1.AdminLabelService
  */
 export const AdminLabelService: GenService<{
@@ -416,6 +520,26 @@ export const AdminLabelService: GenService<{
     methodKind: "unary";
     input: typeof UploadLabelEyeCatchAspectImageRequestSchema;
     output: typeof UploadLabelEyeCatchAspectImageResponseSchema;
+  },
+  /**
+   * Minimum role: tenant_editor.
+   *
+   * @generated from rpc publira.admin.v1.AdminLabelService.UploadLabelEyeCatchImage
+   */
+  uploadLabelEyeCatchImage: {
+    methodKind: "unary";
+    input: typeof UploadLabelEyeCatchImageRequestSchema;
+    output: typeof UploadLabelEyeCatchImageResponseSchema;
+  },
+  /**
+   * Minimum role: tenant_editor.
+   *
+   * @generated from rpc publira.admin.v1.AdminLabelService.DeleteLabelEyeCatchImage
+   */
+  deleteLabelEyeCatchImage: {
+    methodKind: "unary";
+    input: typeof DeleteLabelEyeCatchImageRequestSchema;
+    output: typeof DeleteLabelEyeCatchImageResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_publira_admin_v1_label, 0);

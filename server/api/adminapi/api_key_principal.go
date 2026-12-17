@@ -61,7 +61,9 @@ var apiKeyProcedures = map[string]string{
 	publiraadminv1connect.AdminSeriesServiceReorderEpisodeImagesProcedure:             tenantapikeys.ScopeCatalogWrite,
 	publiraadminv1connect.AdminSeriesServiceDeleteEpisodeImageProcedure:               tenantapikeys.ScopeCatalogWrite,
 	publiraadminv1connect.AdminSeriesServiceReplaceEpisodeCreditsProcedure:            tenantapikeys.ScopeCatalogWrite,
+	publiraadminv1connect.AdminSeriesServiceUploadSeriesEyeCatchImageProcedure:        tenantapikeys.ScopeCatalogWrite,
 	publiraadminv1connect.AdminSeriesServiceUploadSeriesEyeCatchAspectImageProcedure:  tenantapikeys.ScopeCatalogWrite,
+	publiraadminv1connect.AdminSeriesServiceDeleteSeriesEyeCatchImageProcedure:        tenantapikeys.ScopeCatalogWrite,
 	publiraadminv1connect.AdminSeriesServiceUploadEpisodeEyeCatchImageProcedure:       tenantapikeys.ScopeCatalogWrite,
 	publiraadminv1connect.AdminSeriesServiceUploadEpisodeEyeCatchAspectImageProcedure: tenantapikeys.ScopeCatalogWrite,
 }

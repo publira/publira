@@ -5585,6 +5585,7 @@ type Querier interface {
 	UpdateGenre(ctx context.Context, arg UpdateGenreParams) error
 	UpdateGenreDisplayOrder(ctx context.Context, arg UpdateGenreDisplayOrderParams) error
 	UpdateLabel(ctx context.Context, arg UpdateLabelParams) error
+	UpdateLabelEyeCatchImageID(ctx context.Context, arg UpdateLabelEyeCatchImageIDParams) error
 	// display_in_footer keeps the stored value when the argument is omitted (NULL),
 	// so a title-only edit does not have to restate the footer flag.
 	UpdatePage(ctx context.Context, arg UpdatePageParams) (Page, error)
@@ -5618,7 +5619,11 @@ type Querier interface {
 	// Changes what a code's tenant may change once it exists: when it works and
 	// how often it may be redeemed.
 	UpdatePromotionCodeLimits(ctx context.Context, arg UpdatePromotionCodeLimitsParams) error
-	UpdateSeriesBase(ctx context.Context, arg UpdateSeriesBaseParams) error
+	// Every save moves the series to its next revision. With expected_revision,
+	// the save matches no row once another one has moved the series past it, and
+	// the row lock the update waits on makes that comparison against what the
+	// other save committed.
+	UpdateSeriesBase(ctx context.Context, arg UpdateSeriesBaseParams) (int64, error)
 	UpdateSeriesEyeCatchImageID(ctx context.Context, arg UpdateSeriesEyeCatchImageIDParams) error
 	// Each write_* flag says whether the admin save stated that field. A column it
 	// did not state keeps the value the row holds, and the INSERT only runs for a

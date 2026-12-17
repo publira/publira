@@ -40,7 +40,7 @@ INSERT INTO series (
         purchase_availability
     )
 VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, tenant_id, label_id, public_id, created_at, is_published, published_at, updated_at, eye_catch_image_id, availability, purchase_availability, publication_revalidated_at
+RETURNING id, tenant_id, label_id, public_id, created_at, is_published, published_at, updated_at, eye_catch_image_id, availability, purchase_availability, publication_revalidated_at, revision
 `
 
 type CreateSeriesBaseParams struct {
@@ -75,6 +75,7 @@ func (q *Queries) CreateSeriesBase(ctx context.Context, arg CreateSeriesBasePara
 		&i.Availability,
 		&i.PurchaseAvailability,
 		&i.PublicationRevalidatedAt,
+		&i.Revision,
 	)
 	return i, err
 }
@@ -253,7 +254,8 @@ SELECT s.id,
     COALESCE(siv.file_size_bytes, 0)::bigint AS eye_catch_image_file_size_bytes,
     s.availability,
     -- The series' own purchase availability, NULL where it follows the tenant.
-    s.purchase_availability
+    s.purchase_availability,
+    s.revision
 FROM series s
     CROSS JOIN LATERAL series_translation_for(s.id, '') tr
     LEFT JOIN labels l ON l.id = s.label_id
@@ -300,6 +302,7 @@ type GetSeriesByIDForTenantRow struct {
 	EyeCatchImageFileSizeBytes int64          `json:"eye_catch_image_file_size_bytes"`
 	Availability               string         `json:"availability"`
 	PurchaseAvailability       sql.NullString `json:"purchase_availability"`
+	Revision                   int64          `json:"revision"`
 }
 
 func (q *Queries) GetSeriesByIDForTenant(ctx context.Context, arg GetSeriesByIDForTenantParams) (GetSeriesByIDForTenantRow, error) {
@@ -329,6 +332,7 @@ func (q *Queries) GetSeriesByIDForTenant(ctx context.Context, arg GetSeriesByIDF
 		&i.EyeCatchImageFileSizeBytes,
 		&i.Availability,
 		&i.PurchaseAvailability,
+		&i.Revision,
 	)
 	return i, err
 }
@@ -357,7 +361,8 @@ SELECT s.id,
     COALESCE(siv.file_size_bytes, 0)::bigint AS eye_catch_image_file_size_bytes,
     s.availability,
     -- The series' own purchase availability, NULL where it follows the tenant.
-    s.purchase_availability
+    s.purchase_availability,
+    s.revision
 FROM series s
     CROSS JOIN LATERAL series_translation_for(s.id, '') tr
     LEFT JOIN labels l ON l.id = s.label_id
@@ -404,6 +409,7 @@ type GetSeriesByPublicIDForTenantRow struct {
 	EyeCatchImageFileSizeBytes int64          `json:"eye_catch_image_file_size_bytes"`
 	Availability               string         `json:"availability"`
 	PurchaseAvailability       sql.NullString `json:"purchase_availability"`
+	Revision                   int64          `json:"revision"`
 }
 
 func (q *Queries) GetSeriesByPublicIDForTenant(ctx context.Context, arg GetSeriesByPublicIDForTenantParams) (GetSeriesByPublicIDForTenantRow, error) {
@@ -433,6 +439,7 @@ func (q *Queries) GetSeriesByPublicIDForTenant(ctx context.Context, arg GetSerie
 		&i.EyeCatchImageFileSizeBytes,
 		&i.Availability,
 		&i.PurchaseAvailability,
+		&i.Revision,
 	)
 	return i, err
 }
@@ -1157,14 +1164,19 @@ func (q *Queries) MarkSeriesPublicationRevalidated(ctx context.Context, arg Mark
 	return err
 }
 
-const UpdateSeriesBase = `-- name: UpdateSeriesBase :exec
+const UpdateSeriesBase = `-- name: UpdateSeriesBase :execrows
 UPDATE series
 SET label_id = $1,
     availability = $2,
     purchase_availability = $3,
+    revision = revision + 1,
     updated_at = NOW()
 WHERE tenant_id = $4
     AND id = $5
+    AND (
+        $6::bigint IS NULL
+        OR revision = $6::bigint
+    )
 `
 
 type UpdateSeriesBaseParams struct {
@@ -1173,17 +1185,26 @@ type UpdateSeriesBaseParams struct {
 	PurchaseAvailability sql.NullString `json:"purchase_availability"`
 	TenantID             uuid.UUID      `json:"tenant_id"`
 	ID                   uuid.UUID      `json:"id"`
+	ExpectedRevision     sql.NullInt64  `json:"expected_revision"`
 }
 
-func (q *Queries) UpdateSeriesBase(ctx context.Context, arg UpdateSeriesBaseParams) error {
-	_, err := q.db.ExecContext(ctx, UpdateSeriesBase,
+// Every save moves the series to its next revision. With expected_revision,
+// the save matches no row once another one has moved the series past it, and
+// the row lock the update waits on makes that comparison against what the
+// other save committed.
+func (q *Queries) UpdateSeriesBase(ctx context.Context, arg UpdateSeriesBaseParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, UpdateSeriesBase,
 		arg.LabelID,
 		arg.Availability,
 		arg.PurchaseAvailability,
 		arg.TenantID,
 		arg.ID,
+		arg.ExpectedRevision,
 	)
-	return err
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const UpdateSeriesListing = `-- name: UpdateSeriesListing :one

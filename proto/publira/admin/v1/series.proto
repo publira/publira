@@ -135,6 +135,8 @@ message CreateSeriesResponse {
   // Series.synopsis are those of the one in the tenant's default locale, else the
   // oldest.
   repeated SeriesTranslation translations = 7;
+  // What UpdateSeriesRequest.expected_revision names to save over this answer.
+  int64 revision = 8;
 }
 
 // The weekdays a series expects a new episode on. It wraps the list so an
@@ -252,6 +254,14 @@ message UpdateSeriesRequest {
   // a repeated one, or a mask that names nothing is invalid_argument. Absent,
   // the request writes what the comment on this message lists.
   google.protobuf.FieldMask update_mask = 31;
+  // The revision of the series this request was made from, as GetSeries,
+  // CreateSeries, or UpdateSeries answered it. When another save has moved the
+  // series on since, the request is refused with failed_precondition and the
+  // ErrorInfo reason SERIES_CHANGED, and writes nothing. Zero, the answer of a
+  // server that keeps no revision, states none, and the request is saved over
+  // whatever the series holds; negative is invalid_argument. The eye-catch
+  // RPCs, and every write other than this one, leave the revision as it is.
+  int64 expected_revision = 32;
 }
 
 message UpdateSeriesResponse {
@@ -271,6 +281,8 @@ message UpdateSeriesResponse {
   // Series.synopsis are those of the one in the tenant's default locale, else the
   // oldest.
   repeated SeriesTranslation translations = 7;
+  // The revision this save left the series at.
+  int64 revision = 8;
 }
 
 // Deletes a series that holds nothing and that nothing refers to: one made by
@@ -368,6 +380,8 @@ message GetSeriesResponse {
   // Series.synopsis are those of the one in the tenant's default locale, else the
   // oldest.
   repeated SeriesTranslation translations = 7;
+  // What UpdateSeriesRequest.expected_revision names to save over this answer.
+  int64 revision = 8;
 }
 
 // Cursor pagination. Field shape and token rules: proto/README.md.
@@ -1025,6 +1039,34 @@ message UploadSeriesEyeCatchAspectImageResponse {
   publira.types.v1.Series series = 1;
 }
 
+// Gives the series an eye-catch, replacing the one it has, and changes nothing
+// else about it. All four ratios are cut out of the one image, from its
+// centre, as UpdateSeriesRequest.eye_catch_image_data is;
+// UploadSeriesEyeCatchAspectImage then replaces a ratio on its own.
+message UploadSeriesEyeCatchImageRequest {
+  publira.types.v1.TenantContext tenant = 1;
+  string series_id = 2;
+  // image/jpeg, image/png, or image/webp, at most 10 MB.
+  bytes image_data = 3;
+  // Empty is detected from image_data.
+  string image_content_type = 4;
+}
+
+message UploadSeriesEyeCatchImageResponse {
+  publira.types.v1.Series series = 1;
+}
+
+// Takes the series' eye-catch away and changes nothing else about it. A series
+// with none is left as it is.
+message DeleteSeriesEyeCatchImageRequest {
+  publira.types.v1.TenantContext tenant = 1;
+  string series_id = 2;
+}
+
+message DeleteSeriesEyeCatchImageResponse {
+  publira.types.v1.Series series = 1;
+}
+
 // Gives one episode an eye-catch of its own, replacing the one it has. All
 // four ratios are cut out of the one image, from its centre, the way a series
 // eye-catch uploaded with the series is; UploadEpisodeEyeCatchAspectImage then
@@ -1646,6 +1688,10 @@ service AdminSeriesService {
   rpc BulkEditEpisodeCredits(BulkEditEpisodeCreditsRequest) returns (BulkEditEpisodeCreditsResponse) {}
   // Minimum role: tenant_editor.
   rpc UploadSeriesEyeCatchAspectImage(UploadSeriesEyeCatchAspectImageRequest) returns (UploadSeriesEyeCatchAspectImageResponse) {}
+  // Minimum role: tenant_editor.
+  rpc UploadSeriesEyeCatchImage(UploadSeriesEyeCatchImageRequest) returns (UploadSeriesEyeCatchImageResponse) {}
+  // Minimum role: tenant_editor.
+  rpc DeleteSeriesEyeCatchImage(DeleteSeriesEyeCatchImageRequest) returns (DeleteSeriesEyeCatchImageResponse) {}
   // Minimum role: tenant_editor.
   rpc UploadEpisodeEyeCatchImage(UploadEpisodeEyeCatchImageRequest) returns (UploadEpisodeEyeCatchImageResponse) {}
   // Minimum role: tenant_editor.

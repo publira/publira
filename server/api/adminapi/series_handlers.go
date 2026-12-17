@@ -729,6 +729,7 @@ func (s *adminServer) CreateSeries(
 		CreatorCredits:       creatorCredits,
 		PurchaseAvailability: savedPurchaseAvailability,
 		Translations:         translations,
+		Revision:             created.Revision,
 	}, nil
 }
 
@@ -765,6 +766,9 @@ func (s *adminServer) UpdateSeries(
 	}
 	if req.ClearEyeCatchImage && len(req.EyeCatchImageData) > 0 {
 		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("clear_eye_catch_image and eye_catch_image_data cannot be used together"), "eye_catch_image_data")
+	}
+	if req.ExpectedRevision < 0 {
+		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("expected_revision must not be negative"), "expected_revision")
 	}
 	// An absent field normalizes to its default, which UpdateSeriesListing only
 	// writes into a series that has no listing row yet.
@@ -855,9 +859,25 @@ func (s *adminServer) UpdateSeries(
 	defer tx.Rollback() //nolint:errcheck
 
 	txCtx := rpcmiddleware.WithTenantQueries(ctx, dbmodels.New(tx))
-	err = s.queriesFor(txCtx).UpdateSeriesBase(txCtx, dbmodels.UpdateSeriesBaseParams{TenantID: tenant.ID, ID: current.ID, LabelID: labelID, Availability: availability, PurchaseAvailability: purchaseAvailability})
+	// Every value read from current above is the one the expected revision
+	// stands for: a save committed since that read moved the revision, and
+	// this one then matches no row.
+	written, err := s.queriesFor(txCtx).UpdateSeriesBase(txCtx, dbmodels.UpdateSeriesBaseParams{
+		TenantID:             tenant.ID,
+		ID:                   current.ID,
+		LabelID:              labelID,
+		Availability:         availability,
+		PurchaseAvailability: purchaseAvailability,
+		ExpectedRevision:     sql.NullInt64{Int64: req.ExpectedRevision, Valid: req.ExpectedRevision > 0},
+	})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to update series", err, "tenant_id", tenant.ID.String(), "series_id", current.ID.String())
+	}
+	if written == 0 {
+		if req.ExpectedRevision > 0 {
+			return nil, rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, errors.New("the series was saved since this request read it"), rpcerrors.ReasonSeriesChanged)
+		}
+		return nil, connect.NewError(connect.CodeNotFound, "series not found")
 	}
 	if writes.credits && !mayChangeCreditShares(ctx) {
 		// Read after UpdateSeriesBase, whose row lock on the series keeps
@@ -1047,18 +1067,7 @@ func (s *adminServer) UpdateSeries(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to get updated series", err, "tenant_id", tenant.ID.String(), "series_id", current.ID.String())
 	}
-	if sessionCtx, ok := rpcmiddleware.SessionContextFromContext(ctx); ok {
-		s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
-			TenantID:    tenant.ID,
-			ActorUserID: sessionCtx.User.ID,
-			ActorRole:   sessionCtx.Role,
-			Action:      "series_updated",
-			TargetType:  "series",
-			TargetID:    current.PublicID,
-			Outcome:     auditlog.OutcomeSuccess,
-			ClientIP:    clientip.FromContext(ctx),
-		})
-	}
+	s.recordSeriesUpdated(ctx, tenant.ID, current.PublicID)
 	series, err := protomapper.SeriesFromGetSeriesByIDForTenantRow(updated)
 	if err != nil {
 		return nil, s.internalError(ctx, "series listing holds a value this build does not know", err, "tenant_id", tenant.ID.String(), "series_public_id", updated.PublicID)
@@ -1097,6 +1106,7 @@ func (s *adminServer) UpdateSeries(
 		CreatorCredits:       creatorCredits,
 		PurchaseAvailability: savedPurchaseAvailability,
 		Translations:         translations,
+		Revision:             updated.Revision,
 	}, nil
 }
 
@@ -1501,6 +1511,7 @@ func (s *adminServer) GetSeries(
 		CreatorCredits:       seriesCreatorCreditsFromRows(creatorRows),
 		PurchaseAvailability: purchaseAvailability,
 		Translations:         translations,
+		Revision:             row.Revision,
 	}, nil
 }
 

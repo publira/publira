@@ -573,7 +573,7 @@ func expectPublicIDAttemptRolledBack(mock sqlmock.Sqlmock) {
 }
 
 // seriesBaseColumns are the columns CreateSeriesBase returns.
-var seriesBaseColumns = []string{"id", "tenant_id", "label_id", "public_id", "created_at", "is_published", "published_at", "updated_at", "eye_catch_image_id", "availability", "purchase_availability", "publication_revalidated_at"}
+var seriesBaseColumns = []string{"id", "tenant_id", "label_id", "public_id", "created_at", "is_published", "published_at", "updated_at", "eye_catch_image_id", "availability", "purchase_availability", "publication_revalidated_at", "revision"}
 
 // expectCreateSeriesBaseInsert expects the insert of the series row and then
 // the write of its title, in the tenant's default locale, which every test
@@ -583,7 +583,7 @@ func expectCreateSeriesBaseInsert(mock sqlmock.Sqlmock, seriesID, tenantID uuid.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CreateSeriesBase)).
 		WithArgs(sqlmock.AnyArg(), tenantID, labelID, sqlmock.AnyArg(), "all", nil).
 		WillReturnRows(sqlmock.NewRows(seriesBaseColumns).
-			AddRow(seriesID, tenantID, labelID, publicID, now, false, nil, now, nil, "all", nil, nil))
+			AddRow(seriesID, tenantID, labelID, publicID, now, false, nil, now, nil, "all", nil, nil, int64(1)))
 	expectPublicIDAttemptReleased(mock)
 	expectSeriesTranslationUpsert(mock, tenantID, seriesID, "ja", title, synopsis, true)
 }

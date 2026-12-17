@@ -1353,6 +1353,7 @@ type Series struct {
 	Availability             string         `json:"availability"`
 	PurchaseAvailability     sql.NullString `json:"purchase_availability"`
 	PublicationRevalidatedAt sql.NullTime   `json:"publication_revalidated_at"`
+	Revision                 int64          `json:"revision"`
 }
 
 type SeriesBundle struct {

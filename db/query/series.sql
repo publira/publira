@@ -241,14 +241,23 @@ INSERT INTO series (
 VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING *;
 
--- name: UpdateSeriesBase :exec
+-- name: UpdateSeriesBase :execrows
+-- Every save moves the series to its next revision. With expected_revision,
+-- the save matches no row once another one has moved the series past it, and
+-- the row lock the update waits on makes that comparison against what the
+-- other save committed.
 UPDATE series
 SET label_id = sqlc.arg('label_id'),
     availability = sqlc.arg('availability'),
     purchase_availability = sqlc.arg('purchase_availability'),
+    revision = revision + 1,
     updated_at = NOW()
 WHERE tenant_id = sqlc.arg('tenant_id')
-    AND id = sqlc.arg('id');
+    AND id = sqlc.arg('id')
+    AND (
+        sqlc.narg('expected_revision')::bigint IS NULL
+        OR revision = sqlc.narg('expected_revision')::bigint
+    );
 
 -- name: CreateSeriesListing :one
 INSERT INTO series_listings (
@@ -646,7 +655,8 @@ SELECT s.id,
     COALESCE(siv.file_size_bytes, 0)::bigint AS eye_catch_image_file_size_bytes,
     s.availability,
     -- The series' own purchase availability, NULL where it follows the tenant.
-    s.purchase_availability
+    s.purchase_availability,
+    s.revision
 FROM series s
     CROSS JOIN LATERAL series_translation_for(s.id, '') tr
     LEFT JOIN labels l ON l.id = s.label_id
@@ -687,7 +697,8 @@ SELECT s.id,
     COALESCE(siv.file_size_bytes, 0)::bigint AS eye_catch_image_file_size_bytes,
     s.availability,
     -- The series' own purchase availability, NULL where it follows the tenant.
-    s.purchase_availability
+    s.purchase_availability,
+    s.revision
 FROM series s
     CROSS JOIN LATERAL series_translation_for(s.id, '') tr
     LEFT JOIN labels l ON l.id = s.label_id

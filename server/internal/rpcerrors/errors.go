@@ -190,6 +190,9 @@ const (
 	// ReasonReaderIsTenantStaff refuses rating an episode to a reader whose
 	// account holds a staff role in the tenant.
 	ReasonReaderIsTenantStaff = "READER_IS_TENANT_STAFF"
+	// ReasonSeriesChanged refuses an UpdateSeries made from a revision of the
+	// series that another save has since moved on from.
+	ReasonSeriesChanged = "SERIES_CHANGED"
 	// The refusals of deleting a series something refers to, one per kind of
 	// reference: an episode, a volume, a subscription plan whose scope names
 	// it, and a promotion code for it that is live or that someone used.

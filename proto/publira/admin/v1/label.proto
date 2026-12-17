@@ -111,6 +111,36 @@ message UploadLabelEyeCatchAspectImageResponse {
   publira.types.v1.Label label = 1;
 }
 
+// Gives the label an eye-catch, replacing the one it has, and leaves its name
+// as it is, which UpdateLabel writes back with every image. All four ratios
+// are cut out of the one image, from its centre, as
+// UpdateLabelRequest.eye_catch_image_data is.
+message UploadLabelEyeCatchImageRequest {
+  publira.types.v1.TenantContext tenant = 1;
+  // The label's primary key (Label.id).
+  string label_id = 2;
+  // image/jpeg, image/png, or image/webp, at most 10 MB.
+  bytes image_data = 3;
+  // Empty is detected from image_data.
+  string image_content_type = 4;
+}
+
+message UploadLabelEyeCatchImageResponse {
+  publira.types.v1.Label label = 1;
+}
+
+// Takes the label's eye-catch away and leaves its name as it is. A label with
+// none is left as it is.
+message DeleteLabelEyeCatchImageRequest {
+  publira.types.v1.TenantContext tenant = 1;
+  // The label's primary key (Label.id).
+  string label_id = 2;
+}
+
+message DeleteLabelEyeCatchImageResponse {
+  publira.types.v1.Label label = 1;
+}
+
 service AdminLabelService {
   // Minimum role: tenant_auditor.
   rpc ListLabels(ListLabelsRequest) returns (ListLabelsResponse) {}
@@ -124,4 +154,8 @@ service AdminLabelService {
   rpc DeleteLabel(DeleteLabelRequest) returns (DeleteLabelResponse) {}
   // Minimum role: tenant_editor.
   rpc UploadLabelEyeCatchAspectImage(UploadLabelEyeCatchAspectImageRequest) returns (UploadLabelEyeCatchAspectImageResponse) {}
+  // Minimum role: tenant_editor.
+  rpc UploadLabelEyeCatchImage(UploadLabelEyeCatchImageRequest) returns (UploadLabelEyeCatchImageResponse) {}
+  // Minimum role: tenant_editor.
+  rpc DeleteLabelEyeCatchImage(DeleteLabelEyeCatchImageRequest) returns (DeleteLabelEyeCatchImageResponse) {}
 }
