@@ -325,6 +325,101 @@ func TestTenantCommandsNameTheRefusedFlag(t *testing.T) {
 	}
 }
 
+// A change whose commit fails prints no success line, and the account that
+// admin create printed first is reported as not created.
+func TestTenantCommandsPrintNothingForAFailedCommit(t *testing.T) {
+	pg := testutil.StartIsolatedPostgres(t)
+	t.Setenv("PUBLIRA_PLATFORM_DB_URL", pg.PlatformURL)
+	ctx := context.Background()
+	tenant := pg.SeedTenant(t, "TENANTAAAAAA", "tenant-a.example.com", "Tenant A")
+	pg.SeedTenant(t, "TENANTBBBBBB", "tenant-b.example.com", "Tenant B")
+	admin := pg.SeedTenantAdmin(t, tenant.ID, "ADMIN0000001", "admin@tenant-a.example.com", "Admin")
+	pg.SeedProvenEndUser(t, tenant.ID, "READER000001", "reader@tenant-a.example.com", "Reader")
+	pg.SeedProvenEndUser(t, tenant.ID, "READER000002", "other@tenant-a.example.com", "Other")
+	if _, err := pg.DB.ExecContext(ctx, `
+		INSERT INTO user_mfa_totp (user_id, tenant_id, secret_encrypted, enabled_at)
+		VALUES ($1, $2, 'enc:v1:k1:nonce:ciphertext', now())
+	`, admin.ID, tenant.ID); err != nil {
+		t.Fatalf("insert user_mfa_totp: %v", err)
+	}
+	tenantCommand(t, "", "member", "add", "--tenant", "TENANTAAAAAA", "--user", "READER000001", "--role", auth.RoleTenantEditor)
+	tenantCommand(t, "", "suspend", "--tenant", "TENANTBBBBBB")
+	invited := regexp.MustCompile(`^Queued an invitation ([0-9a-f-]{36}) `).FindStringSubmatch(
+		tenantCommand(t, "", "invite", "create", "--tenant", "TENANTAAAAAA", "--email", "invited@tenant-a.example.com"))
+	if invited == nil {
+		t.Fatal("invite create printed no invitation")
+	}
+	before := platformActions(t, pg)
+
+	// Every change files a platform audit entry, so a deferred trigger on
+	// the audit log fails the commit of each one after it has written
+	// everything else.
+	if _, err := pg.DB.ExecContext(ctx, `
+		CREATE FUNCTION fail_the_commit() RETURNS trigger LANGUAGE plpgsql AS $$
+		BEGIN
+			RAISE EXCEPTION 'the commit fails';
+		END
+		$$;
+		CREATE CONSTRAINT TRIGGER fail_the_commit AFTER INSERT ON platform_audit_logs
+			DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION fail_the_commit();
+	`); err != nil {
+		t.Fatalf("create the trigger: %v", err)
+	}
+
+	tenantA := []string{"--tenant", "TENANTAAAAAA"}
+	for _, args := range [][]string{
+		append([]string{"update", "--name", "Renamed"}, tenantA...),
+		append([]string{"suspend"}, tenantA...),
+		{"resume", "--tenant", "TENANTBBBBBB"},
+		{"delete", "--tenant", "TENANTBBBBBB", "--name", "Tenant B"},
+		append([]string{"member", "add", "--user", "READER000002", "--role", auth.RoleTenantEditor}, tenantA...),
+		append([]string{"member", "update-role", "--user", "READER000001", "--role", auth.RoleTenantAuditor}, tenantA...),
+		append([]string{"member", "remove", "--user", "READER000001"}, tenantA...),
+		append([]string{"member", "reset-mfa", "--user", "ADMIN0000001"}, tenantA...),
+		append([]string{"invite", "create", "--email", "another@tenant-a.example.com"}, tenantA...),
+		append([]string{"invite", "resend", "--id", invited[1]}, tenantA...),
+		append([]string{"invite", "cancel", "--id", invited[1]}, tenantA...),
+	} {
+		command, _, _ := strings.Cut(strings.Join(args, " "), " --")
+		t.Run(command, func(t *testing.T) {
+			var stdout, stderr bytes.Buffer
+			if code := runGroup(t.Context(), &tenantGroup, args, pipedConsole("", &stderr), &stdout); code != 1 {
+				t.Fatalf("exit code = %d, want 1\n%s", code, stderr.String())
+			}
+			if stdout.Len() != 0 {
+				t.Fatalf("stdout = %q, want nothing for a change that was not committed", stdout.String())
+			}
+			if !strings.HasPrefix(lastLine(stderr.String()), "publiractl: commit: ") {
+				t.Fatalf("stderr = %q, want the failed commit", stderr.String())
+			}
+		})
+	}
+
+	var stdout, stderr bytes.Buffer
+	code := runGroup(t.Context(), &tenantGroup, append([]string{
+		"admin", "create", "--email", "owner@tenant-a.example.com", "--name", "Owner", "--generate-password",
+	}, tenantA...), pipedConsole("", &stderr), &stdout)
+	if code != 1 {
+		t.Fatalf("admin create: exit code = %d, want 1\n%s", code, stderr.String())
+	}
+	if !strings.HasPrefix(stdout.String(), "Created tenant_admin ") {
+		t.Fatalf("admin create: stdout = %q, want the account and its password printed before the commit", stdout.String())
+	}
+	if got := lastLine(stderr.String()); !strings.HasPrefix(got, "publiractl: commit: ") || !strings.HasSuffix(got, "; the account was not created") {
+		t.Fatalf("admin create: stderr = %q, want the failed commit and that the account was not created", stderr.String())
+	}
+
+	if got := platformActions(t, pg); got != before {
+		t.Fatalf("audit actions = %s, want only the ones before the trigger, %s", got, before)
+	}
+}
+
+// lastLine is the error a command ended on, after the log lines before it.
+func lastLine(stderr string) string {
+	lines := strings.Split(strings.TrimSuffix(stderr, "\n"), "\n")
+	return lines[len(lines)-1]
+}
+
 func TestTenantUsageListsItsGroups(t *testing.T) {
 	var stderr bytes.Buffer
 	if code := run(t.Context(), []string{"tenant"}, &stderr); code != 2 {
