@@ -41,13 +41,11 @@ func (s *adminServer) UploadSeriesEyeCatchImage(
 		return nil, err
 	}
 
-	var publicID string
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		current, err := s.lockSeriesEyeCatch(txCtx, tenant.ID, seriesID)
 		if err != nil {
 			return nil, err
 		}
-		publicID = current.PublicID
 		imageID, err := s.storeOwnerImage(txCtx, seriesImages, ownerImageRef(tenant, current.ID, current.PublicID), variants)
 		if err != nil {
 			return nil, err
@@ -59,11 +57,13 @@ func (s *adminServer) UploadSeriesEyeCatchImage(
 		}); err != nil {
 			return nil, s.internalDBError(ctx, "failed to point the series at its eye catch image", err, "tenant_id", tenant.ID.String(), "series_id", current.ID.String())
 		}
+		if err := s.writeSeriesUpdated(txCtx, tenant.ID, current.PublicID); err != nil {
+			return nil, err
+		}
 		return seriesEyeCatchRevalidateTags(tenant.ID, current), nil
 	}); err != nil {
 		return nil, err
 	}
-	s.recordSeriesUpdated(ctx, tenant.ID, publicID)
 
 	series, err := s.seriesWithEyeCatchVariants(ctx, tenant.ID, seriesID)
 	if err != nil {
@@ -88,14 +88,11 @@ func (s *adminServer) DeleteSeriesEyeCatchImage(
 		return nil, err
 	}
 
-	var publicID string
-	var removed bool
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		current, err := s.lockSeriesEyeCatch(txCtx, tenant.ID, seriesID)
 		if err != nil {
 			return nil, err
 		}
-		publicID = current.PublicID
 		if !current.EyeCatchImageID.Valid {
 			return nil, nil
 		}
@@ -107,13 +104,12 @@ func (s *adminServer) DeleteSeriesEyeCatchImage(
 		}); err != nil {
 			return nil, s.internalDBError(ctx, "failed to clear the series eye catch image", err, "tenant_id", tenant.ID.String(), "series_id", current.ID.String())
 		}
-		removed = true
+		if err := s.writeSeriesUpdated(txCtx, tenant.ID, current.PublicID); err != nil {
+			return nil, err
+		}
 		return seriesEyeCatchRevalidateTags(tenant.ID, current), nil
 	}); err != nil {
 		return nil, err
-	}
-	if removed {
-		s.recordSeriesUpdated(ctx, tenant.ID, publicID)
 	}
 
 	series, err := s.seriesWithEyeCatchVariants(ctx, tenant.ID, seriesID)
@@ -149,14 +145,15 @@ func seriesEyeCatchRevalidateTags(tenantID uuid.UUID, series dbmodels.GetSeriesB
 	return seriesRevalidateTags(tenantID.String(), series.PublicID)
 }
 
-// recordSeriesUpdated files a change to a series under the action every write
-// to the series' own fields is filed under.
-func (s *adminServer) recordSeriesUpdated(ctx context.Context, tenantID uuid.UUID, seriesPublicID string) {
-	sessionCtx, ok := rpcmiddleware.SessionContextFromContext(ctx)
+// writeSeriesUpdated writes the entry of a change to a series, on the querier
+// txCtx carries, under the action every write to the series' own fields is
+// filed under.
+func (s *adminServer) writeSeriesUpdated(txCtx context.Context, tenantID uuid.UUID, seriesPublicID string) error {
+	sessionCtx, ok := rpcmiddleware.SessionContextFromContext(txCtx)
 	if !ok {
-		return
+		return nil
 	}
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
+	return s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
 		TenantID:    tenantID,
 		ActorUserID: sessionCtx.User.ID,
 		ActorRole:   sessionCtx.Role,
@@ -164,7 +161,7 @@ func (s *adminServer) recordSeriesUpdated(ctx context.Context, tenantID uuid.UUI
 		TargetType:  "series",
 		TargetID:    seriesPublicID,
 		Outcome:     auditlog.OutcomeSuccess,
-		ClientIP:    clientip.FromContext(ctx),
+		ClientIP:    clientip.FromContext(txCtx),
 	})
 }
 
@@ -209,7 +206,6 @@ func (s *adminServer) UploadLabelEyeCatchImage(
 		return nil, err
 	}
 
-	var publicID string
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		if err := s.lockLabelByID(txCtx, tenant.ID, id); err != nil {
 			return nil, err
@@ -218,7 +214,6 @@ func (s *adminServer) UploadLabelEyeCatchImage(
 		if err != nil {
 			return nil, err
 		}
-		publicID = current.PublicID
 		imageID, err := s.storeOwnerImage(txCtx, labelImages, ownerImageRef(tenant, current.ID, current.PublicID), variants)
 		if err != nil {
 			return nil, err
@@ -230,11 +225,13 @@ func (s *adminServer) UploadLabelEyeCatchImage(
 		}); err != nil {
 			return nil, s.internalDBError(ctx, "failed to point the label at its eye catch image", err, "tenant_id", tenant.ID.String(), "label_id", current.ID.String())
 		}
+		if err := s.writeLabelUpdated(txCtx, tenant.ID, current.PublicID); err != nil {
+			return nil, err
+		}
 		return labelRevalidateTags(tenant.ID.String()), nil
 	}); err != nil {
 		return nil, err
 	}
-	s.recordLabelUpdated(ctx, tenant.ID, publicID)
 
 	label, err := s.labelWithEyeCatchVariants(ctx, tenant.ID, id)
 	if err != nil {
@@ -259,8 +256,6 @@ func (s *adminServer) DeleteLabelEyeCatchImage(
 		return nil, err
 	}
 
-	var publicID string
-	var removed bool
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		if err := s.lockLabelByID(txCtx, tenant.ID, id); err != nil {
 			return nil, err
@@ -269,7 +264,6 @@ func (s *adminServer) DeleteLabelEyeCatchImage(
 		if err != nil {
 			return nil, err
 		}
-		publicID = current.PublicID
 		if !current.EyeCatchImageID.Valid {
 			return nil, nil
 		}
@@ -281,13 +275,12 @@ func (s *adminServer) DeleteLabelEyeCatchImage(
 		}); err != nil {
 			return nil, s.internalDBError(ctx, "failed to clear the label eye catch image", err, "tenant_id", tenant.ID.String(), "label_id", current.ID.String())
 		}
-		removed = true
+		if err := s.writeLabelUpdated(txCtx, tenant.ID, current.PublicID); err != nil {
+			return nil, err
+		}
 		return labelRevalidateTags(tenant.ID.String()), nil
 	}); err != nil {
 		return nil, err
-	}
-	if removed {
-		s.recordLabelUpdated(ctx, tenant.ID, publicID)
 	}
 
 	label, err := s.labelWithEyeCatchVariants(ctx, tenant.ID, id)
@@ -297,14 +290,14 @@ func (s *adminServer) DeleteLabelEyeCatchImage(
 	return &publiraadminv1.DeleteLabelEyeCatchImageResponse{Label: label}, nil
 }
 
-// recordLabelUpdated files a change to a label under the action UpdateLabel
-// files every save under.
-func (s *adminServer) recordLabelUpdated(ctx context.Context, tenantID uuid.UUID, labelPublicID string) {
-	sessionCtx, ok := rpcmiddleware.SessionContextFromContext(ctx)
+// writeLabelUpdated writes the entry of a change to a label, on the querier
+// txCtx carries, under the action UpdateLabel files every save under.
+func (s *adminServer) writeLabelUpdated(txCtx context.Context, tenantID uuid.UUID, labelPublicID string) error {
+	sessionCtx, ok := rpcmiddleware.SessionContextFromContext(txCtx)
 	if !ok {
-		return
+		return nil
 	}
-	s.recorderFor(ctx).RecordTenant(ctx, auditlog.TenantEntry{
+	return s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
 		TenantID:    tenantID,
 		ActorUserID: sessionCtx.User.ID,
 		ActorRole:   sessionCtx.Role,
@@ -312,6 +305,6 @@ func (s *adminServer) recordLabelUpdated(ctx context.Context, tenantID uuid.UUID
 		TargetType:  "label",
 		TargetID:    labelPublicID,
 		Outcome:     auditlog.OutcomeSuccess,
-		ClientIP:    clientip.FromContext(ctx),
+		ClientIP:    clientip.FromContext(txCtx),
 	})
 }
