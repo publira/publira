@@ -1,5 +1,5 @@
 -- A validated constraint cannot be marked NOT VALID again, so each is recreated
--- as 20261217072719_initial_schema_checks left it.
+-- as 20261217110705_initial_schema_checks left it.
 ALTER TABLE ONLY platform_audit_logs
     DROP CONSTRAINT platform_audit_logs_outcome_check,
     ADD CONSTRAINT platform_audit_logs_outcome_check CHECK (((outcome)::text = ANY (ARRAY['success'::text, 'failure'::text]))) NOT VALID,

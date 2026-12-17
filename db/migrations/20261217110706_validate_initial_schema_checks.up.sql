@@ -1,4 +1,4 @@
--- Validates the CHECK constraints 20261217072719_initial_schema_checks added
+-- Validates the CHECK constraints 20261217110705_initial_schema_checks added
 -- NOT VALID. It is a file of its own because golang-migrate runs one file as
 -- one transaction: on its own, VALIDATE CONSTRAINT takes SHARE UPDATE
 -- EXCLUSIVE, which lets reads and writes go on while it scans each table.
