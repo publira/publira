@@ -46,15 +46,22 @@ interface DarkThemeSave {
   action: DarkThemeSettingsAction;
 }
 
-const { save, saveDark } = vi.hoisted(() => {
+const { deleteDark, save, saveDark } = vi.hoisted(() => {
   const theme: ThemeSave = { action: () => Promise.resolve(null) };
   const darkTheme: DarkThemeSave = { action: () => Promise.resolve(null) };
 
-  return { save: theme, saveDark: darkTheme };
+  const darkThemeDelete: DarkThemeSave = {
+    action: () => Promise.resolve(null),
+  };
+
+  return { deleteDark: darkThemeDelete, save: theme, saveDark: darkTheme };
 });
 
 vi.mock("../_lib/actions", () => ({
-  deleteTenantDarkThemeAction: () => Promise.resolve(null),
+  deleteTenantDarkThemeAction: (
+    state: DarkThemeSettingsActionState,
+    data: FormData
+  ) => deleteDark.action(state, data),
   updateTenantDarkThemeAction: (
     state: DarkThemeSettingsActionState,
     data: FormData
@@ -99,14 +106,17 @@ const renderForm = async (
   action: typeof save.action = () => Promise.resolve(null),
   {
     darkAction = () => Promise.resolve(null),
+    darkDeleteAction = () => Promise.resolve(null),
     darkTheme = { darkTheme: null, ok: true },
   }: {
     darkAction?: typeof saveDark.action;
+    darkDeleteAction?: typeof deleteDark.action;
     darkTheme?: ComponentProps<typeof ThemeSettingsForm>["darkTheme"];
   } = {}
 ): Promise<HTMLElement> => {
   save.action = action;
   saveDark.action = darkAction;
+  deleteDark.action = darkDeleteAction;
   let container: HTMLElement | undefined;
 
   await act(() => {
@@ -596,6 +606,74 @@ describe("ThemeSettingsForm", { timeout: caseTimeout }, () => {
     expect(colorField(/^Background color/u).value).toBe("#000000");
     expect(colorField(/^Primary color/u).value).toBe(
       DERIVED_DARK_THEME.primaryColor
+    );
+  });
+
+  it("derives the dark palette from the saved light color of a field whose code is half typed", async () => {
+    await renderForm(undefined, {
+      darkTheme: { darkTheme: SAVED_DARK_THEME, ok: true },
+    });
+
+    await act(() => {
+      fireEvent.change(colorField(/^Background color/u), {
+        target: { value: "#12" },
+      });
+      fireEvent.change(colorField(/^Primary color/u), {
+        target: { value: "#c0d0f0" },
+      });
+    });
+    await openTab("Dark");
+    await act(() => {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Derive from light" })
+      );
+    });
+
+    const expected = deriveDarkPalette({
+      ...DEFAULT_TENANT_THEME,
+      primaryColor: "#c0d0f0",
+    });
+
+    expect(colorField(/^Background color/u).value).toBe(
+      expected.backgroundColor
+    );
+    expect(colorField(/^Primary color/u).value).toBe(expected.primaryColor);
+  });
+
+  it("derives the dark palette a delete leaves from the saved light palette, not the unsaved edits", async () => {
+    await renderForm(undefined, {
+      darkDeleteAction: () =>
+        Promise.resolve({
+          darkTheme: null,
+          message: "The dark palette was deleted.",
+          ok: true,
+        }),
+      darkTheme: { darkTheme: SAVED_DARK_THEME, ok: true },
+    });
+
+    await act(() => {
+      fireEvent.change(colorField(/^Background color/u), {
+        target: { value: "#12" },
+      });
+      fireEvent.change(colorField(/^Primary color/u), {
+        target: { value: "#c0d0f0" },
+      });
+    });
+    await openTab("Dark");
+    await act(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    });
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Delete" }, onScreen)
+    );
+
+    await waitFor(() => {
+      expect(colorField(/^Primary color/u).value).toBe(
+        DERIVED_DARK_THEME.primaryColor
+      );
+    }, onScreen);
+    expect(colorField(/^Background color/u).value).toBe(
+      DERIVED_DARK_THEME.backgroundColor
     );
   });
 

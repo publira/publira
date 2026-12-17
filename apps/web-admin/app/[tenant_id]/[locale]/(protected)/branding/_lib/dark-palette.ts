@@ -3,7 +3,10 @@ import {
   THEME_TEXT_CONTRAST_PAIRS,
   THEME_TEXT_CONTRAST_MIN_RATIO,
 } from "@publira/utils/theme-contrast";
-import { DEFAULT_TENANT_THEME_COLORS } from "@publira/utils/theme-css-variables";
+import {
+  DEFAULT_TENANT_THEME_COLORS,
+  resolveTenantThemeColors,
+} from "@publira/utils/theme-css-variables";
 import type { TenantThemeColors } from "@publira/utils/theme-css-variables";
 
 type Hsl = readonly [hue: number, saturation: number, lightness: number];
@@ -144,10 +147,16 @@ const readableShade = (color: string, grounds: readonly string[]): string => {
  * nearest shade of its hue that reads on all of them, and the text drawn on it
  * is checked after it; any other text takes white or black, whichever reads
  * better.
+ *
+ * A light color that is not a whole `#RRGGBB`, such as a code half typed into
+ * its field, counts as the brand default the storefront would paint in its
+ * place: the arithmetic below reads six hex digits, and on anything else it
+ * writes `#NaNNaNNaN`.
  */
 export const deriveDarkPalette = (
-  light: TenantThemeColors
+  input: TenantThemeColors
 ): TenantThemeColors => {
+  const light = resolveTenantThemeColors(input);
   const dark = { ...DEFAULT_TENANT_THEME_COLORS };
 
   // SAFETY: `DEFAULT_TENANT_THEME_COLORS` is a `TenantThemeColors`, so its
