@@ -322,6 +322,98 @@ func TestContactMessageReplyEmailDropsAnAnswerThatIsGone(t *testing.T) {
 	assertDropLog(t, logs, event, entry.ID.String(), "contact_message_entry_not_found")
 }
 
+// An event naming a reader's entry is a row written around the RPC that
+// stores answers, and no retry turns the entry into one, so the event fails
+// for good and the reader is not mailed their own words.
+func TestContactMessageReplyEmailRefusesAnEntryThatIsNotAStaffAnswer(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	env := newContactMessageEnvOn(t, ctx, testutil.StartIsolatedPostgres(t), "OUTBOXRP009", "aoto.example.test", dbmodels.CreateContactMessageParams{
+		PublicID:     "CONTACTRPL09",
+		ReplyToEmail: "reader@example.test",
+		Body:         "A question.",
+	})
+	entry := env.storeEntry(t, ctx, dbmodels.CreateContactMessageEntryParams{
+		Direction: "reader",
+		Body:      "Thank you.",
+		FromEmail: sql.NullString{String: "reader@example.test", Valid: true},
+		MessageID: sql.NullString{String: "reply-1@reader.example.test", Valid: true},
+	})
+
+	mailer := &recordingMailer{}
+	err := env.replyHandler(mailer)(ctx, env.replyEvent(t, entry.ID))
+	if !outbox.IsPermanent(err) {
+		t.Fatalf("handler error for a reader entry = %v, want a permanent one", err)
+	}
+	if got := mailer.recipients(); len(got) != 0 {
+		t.Fatalf("mailed %v, want nobody", got)
+	}
+}
+
+// A tenant deleted before the send leaves nobody to send the answer as, and no
+// retry brings it back, so the event fails for good.
+func TestContactMessageReplyEmailFailsPermanentlyForATenantThatIsGone(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	env := newContactMessageEnvOn(t, ctx, testutil.StartIsolatedPostgres(t), "OUTBOXRP010", "aoto.example.test", dbmodels.CreateContactMessageParams{
+		PublicID:     "CONTACTRPL10",
+		ReplyToEmail: "reader@example.test",
+		Body:         "A question.",
+	})
+	author := env.pg.SeedTenantAdmin(t, env.tenantID, "OUTBOXRPS10", "kei@aoto.example.test", "Kei Arata")
+	entry := env.storeStaffAnswer(t, ctx, author, "An answer.")
+	event := env.replyEvent(t, entry.ID)
+	if _, err := env.pg.DB.ExecContext(ctx, `DELETE FROM tenants WHERE id = $1`, env.tenantID); err != nil {
+		t.Fatalf("delete the tenant: %v", err)
+	}
+
+	mailer := &recordingMailer{}
+	err := env.replyHandler(mailer)(ctx, event)
+	if !outbox.IsPermanent(err) {
+		t.Fatalf("handler error for a deleted tenant = %v, want a permanent one", err)
+	}
+	if got := mailer.recipients(); len(got) != 0 {
+		t.Fatalf("mailed %v, want nobody", got)
+	}
+}
+
+// A tenant locale no catalog covers will not start rendering after a retry.
+// It is refused before the SMTP settings are read, so a platform with none,
+// which fails retriably, does not disguise it as an error a retry could clear.
+func TestContactMessageReplyEmailFailsPermanentlyOnAnUnusableLocale(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	env := newContactMessageEnvOn(t, ctx, testutil.StartIsolatedPostgres(t), "OUTBOXRP011", "aoto.example.test", dbmodels.CreateContactMessageParams{
+		PublicID:     "CONTACTRPL11",
+		ReplyToEmail: "reader@example.test",
+		Body:         "A question.",
+	})
+	author := env.pg.SeedTenantAdmin(t, env.tenantID, "OUTBOXRPS11", "kei@aoto.example.test", "Kei Arata")
+	entry := env.storeStaffAnswer(t, ctx, author, "An answer.")
+	setTenantDefaultLocale(t, env.pg, env.tenantID, "fr")
+	if _, err := env.pg.DB.ExecContext(ctx, `DELETE FROM platform_smtp_config`); err != nil {
+		t.Fatalf("delete the platform smtp settings: %v", err)
+	}
+
+	mailer := &recordingMailer{}
+	err := env.replyHandler(mailer)(ctx, env.replyEvent(t, entry.ID))
+	if !outbox.IsPermanent(err) {
+		t.Fatalf("handler error = %v, want a permanent failure rather than a retriable SMTP one", err)
+	}
+	if got := mailer.recipients(); len(got) != 0 {
+		t.Fatalf("mailed %v, want nobody", got)
+	}
+}
+
 // flakyMailer refuses its first mail and takes every one after it, which is a
 // mail server that was down for one attempt.
 type flakyMailer struct {

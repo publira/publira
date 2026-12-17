@@ -68,11 +68,12 @@ func (m *recordingMailer) recipients() []string {
 // tenant with an active tenant admin, whom every test's list of recipients
 // leaves out: the tenant is the one thing that keeps their inbox apart.
 type contactMessageEnv struct {
-	pg        *testutil.PostgresEnv
-	queries   *dbmodels.Queries
-	encryptor emailsettings.SecretManager
-	tenantID  uuid.UUID
-	messageID uuid.UUID
+	pg            *testutil.PostgresEnv
+	queries       *dbmodels.Queries
+	encryptor     emailsettings.SecretManager
+	tenantID      uuid.UUID
+	otherTenantID uuid.UUID
+	messageID     uuid.UUID
 }
 
 func newContactMessageEnv(t *testing.T, ctx context.Context, tenantPublicID, domain string, message dbmodels.CreateContactMessageParams) contactMessageEnv {
@@ -114,7 +115,7 @@ func newContactMessageEnvOn(t *testing.T, ctx context.Context, pg *testutil.Post
 	if err != nil {
 		t.Fatalf("CreateContactMessage: %v", err)
 	}
-	return contactMessageEnv{pg: pg, queries: queries, encryptor: encryptor, tenantID: tenant.ID, messageID: stored.ID}
+	return contactMessageEnv{pg: pg, queries: queries, encryptor: encryptor, tenantID: tenant.ID, otherTenantID: other.ID, messageID: stored.ID}
 }
 
 // enqueue stores the message's staff mail as a pending event, for a worker to
@@ -304,6 +305,59 @@ func TestContactMessageStaffEmailRetriesAFailedSend(t *testing.T) {
 	}
 	if outbox.IsPermanent(err) {
 		t.Fatalf("a failed send is permanent: %v", err)
+	}
+}
+
+// The event row names the tenant it belongs to, so a payload naming another
+// is a row written around the producer. Following the payload would mail the
+// other tenant's admins about their message under this tenant's event, so the
+// event fails for good and nobody is mailed.
+func TestContactMessageStaffEmailRefusesAPayloadNamingAnotherTenant(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	env := newContactMessageEnvOn(t, ctx, testutil.StartIsolatedPostgres(t), "OUTBOXCT008", "outbox-contact8.example.com", dbmodels.CreateContactMessageParams{
+		PublicID:     "CONTACTMSG08",
+		ReplyToEmail: "reader@example.test",
+		Body:         "A question.",
+	})
+	env.pg.SeedTenantAdmin(t, env.tenantID, "OUTBOXSTF13", "staff@aoto.example.com", "Staff")
+	otherMessage, err := env.queries.CreateContactMessage(ctx, dbmodels.CreateContactMessageParams{
+		ID:           uuid.Must(uuid.NewV7()),
+		TenantID:     env.otherTenantID,
+		PublicID:     "CONTACTMSG09",
+		ReplyToEmail: "reader@other-press.example.com",
+		Body:         "A question for the other press.",
+	})
+	if err != nil {
+		t.Fatalf("CreateContactMessage: %v", err)
+	}
+	payload, err := json.Marshal(outbox.ContactMessageStaffEmailPayload{
+		TenantID:  env.otherTenantID.String(),
+		MessageID: otherMessage.ID.String(),
+	})
+	if err != nil {
+		t.Fatalf("marshal payload: %v", err)
+	}
+	// The table refuses to store this row, so the event is built the way the
+	// handler would be handed one.
+	event := dbmodels.OutboxEvent{
+		ID:             uuid.Must(uuid.NewV7()),
+		TenantID:       uuid.NullUUID{UUID: env.tenantID, Valid: true},
+		EventType:      outbox.EventTypeContactMessageStaffEmail,
+		Payload:        payload,
+		IdempotencyKey: outbox.ContactMessageStaffEmailIdempotencyKey(otherMessage.ID),
+	}
+
+	mailer := &recordingMailer{}
+	err = env.handler(mailer)(ctx, event)
+	if !outbox.IsPermanent(err) {
+		t.Fatalf("handler error = %v, want a permanent one", err)
+	}
+	if got := mailer.recipients(); len(got) != 0 {
+		t.Fatalf("mailed %v, want nobody", got)
 	}
 }
 
