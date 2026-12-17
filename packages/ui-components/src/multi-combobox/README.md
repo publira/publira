@@ -68,10 +68,10 @@ import * as MultiCombobox from "@publira/ui-components/multi-combobox";
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `items` | `{ label: string; value: string }[]` | Required | The available options |
+| `items` | `{ label: string; value: string }[]` | Required | The available options. A selected value missing from them stays selected, as a chip labelled by the value itself |
 | `value` | `string[]` | Required | The selected values |
 | `onValueChange` | `(next) => void` | Required | Called when the selection changes |
-| `onSearch` | `(query) => void` | — | Called with the typed text, for a caller that fetches the `items` matching it. Those items are shown as given, not narrowed to the text again, and a selected value stays a chip only while its item is among them |
+| `onSearch` | `(query) => void` | — | Called with the typed text, for a caller that fetches the `items` matching it. Those items are shown as given, not narrowed to the text again; keep each selected item among them so its chip keeps its label |
 | `id` | `string` | Generated | The id of the input. When omitted, it is associated with `Field.Label` automatically |
 | `disabled` | `boolean` | — | Disable the control |
 

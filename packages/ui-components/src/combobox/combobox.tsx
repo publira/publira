@@ -25,6 +25,10 @@ export interface ComboboxProps {
   children: ReactNode;
   disabled?: boolean;
   id?: string;
+  /**
+   * The options offered. A `value` missing from them is shown as no
+   * selection, so a caller that searches keeps the selected item here.
+   */
   items: readonly ComboboxItem[];
   /**
    * Called with the text the user types, for a caller that fetches `items`
