@@ -130,7 +130,9 @@ const CreatorListBody = async ({
             <Table.Cell className="font-medium">{creator.name}</Table.Cell>
             <Table.Cell className="min-w-64">
               {creator.profileText.trim() ? (
-                <span className="line-clamp-2">{creator.profileText}</span>
+                <span className="line-clamp-2 wrap-anywhere">
+                  {creator.profileText}
+                </span>
               ) : (
                 "-"
               )}

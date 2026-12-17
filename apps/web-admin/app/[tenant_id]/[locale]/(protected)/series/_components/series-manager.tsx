@@ -436,7 +436,9 @@ const SeriesListBody = ({
             <Table.Cell>{item.readingPeriodHours}</Table.Cell>
             <Table.Cell className="min-w-64">
               {item.synopsis.trim() ? (
-                <span className="line-clamp-2">{item.synopsis}</span>
+                <span className="line-clamp-2 wrap-anywhere">
+                  {item.synopsis}
+                </span>
               ) : (
                 "-"
               )}

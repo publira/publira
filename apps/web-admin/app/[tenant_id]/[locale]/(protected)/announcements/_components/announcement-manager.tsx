@@ -406,7 +406,9 @@ const AnnouncementListBody = ({
               <TranslatedLocales locales={announcement.translatedLocales} />
             </Table.Cell>
             <Table.Cell className="min-w-64">
-              <span className="line-clamp-2">{announcement.body}</span>
+              <span className="line-clamp-2 wrap-anywhere">
+                {announcement.body}
+              </span>
             </Table.Cell>
             <Table.Cell>
               <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
