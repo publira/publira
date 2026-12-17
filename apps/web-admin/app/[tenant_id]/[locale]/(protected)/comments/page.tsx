@@ -18,7 +18,6 @@ import { DEFAULT_PAGE_SIZE } from "#lib/cursor-page";
 import { getMessages } from "#lib/get-messages";
 import { resolveSeriesEpisodeFilter } from "#lib/list-filter-target";
 import { getLocale } from "#lib/locale";
-import { buildQueryString } from "#lib/query-string";
 import { getTenantId } from "#lib/tenant-id";
 import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
 
@@ -26,7 +25,7 @@ import { CommentFilterForm } from "./_components/comment-filter-form";
 import { CommentManager } from "./_components/comment-manager";
 import { CommentReportQueue } from "./_components/comment-report-queue";
 import type { CommentReportStatusOption } from "./_components/comment-report-queue";
-import { parseCommentFilters } from "./_lib/search-params";
+import { commentScreenQuery, parseCommentFilters } from "./_lib/search-params";
 import type { CommentFilters } from "./_lib/search-params";
 import { COMMENT_REPORT_STATUSES } from "./comment-types";
 
@@ -60,29 +59,6 @@ const CommentsSkeleton = () => (
     </ConsoleSection.Root>
   </ConsoleSection.Stack>
 );
-
-/**
- * Query-only href that keeps every filter on the screen while the operator
- * walks the pages of one of its two lists.
- *
- * Both lists live on this URL, so each link carries the other one's state as
- * well: paging the comments would otherwise send the report queue back to its
- * first page, and switching the report state would drop the comment filters.
- */
-const commentScreenQuery = (
-  filters: CommentFilters,
-  overrides: Partial<
-    Pick<CommentFilters, "reportStatus" | "reportToken" | "token">
-  > = {}
-) =>
-  buildQueryString({
-    episode: filters.episode,
-    report_status: overrides.reportStatus ?? filters.reportStatus,
-    report_token: overrides.reportToken ?? filters.reportToken,
-    series: filters.series,
-    status: filters.status,
-    token: overrides.token ?? filters.token,
-  });
 
 /**
  * Switching the report state drops that queue's own cursor: a token names a

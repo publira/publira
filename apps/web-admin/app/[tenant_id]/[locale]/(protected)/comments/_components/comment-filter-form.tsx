@@ -10,6 +10,7 @@ import { SeriesEpisodeFilterFields } from "#components/series-episode-filter-fie
 import type { SeriesEpisodeFilterTarget } from "#lib/list-filter-target";
 import { getMessagesFor } from "#lib/messages";
 
+import { commentFiltersResetQuery } from "../_lib/search-params";
 import type { CommentFilters } from "../_lib/search-params";
 import { COMMENT_STATUSES } from "../comment-types";
 import { commentStatusLabel } from "./comment-status-label";
@@ -105,7 +106,10 @@ export const CommentFilterForm = async ({
             <Message message="admin.comments.filter.apply" />
           </Suspense>
         </Button>
-        <LinkButton href="/comments" variant="outline">
+        <LinkButton
+          href={`/comments${commentFiltersResetQuery(filters)}`}
+          variant="outline"
+        >
           <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
             <Message message="admin.comments.filter.reset" />
           </Suspense>
