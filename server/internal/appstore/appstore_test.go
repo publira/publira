@@ -79,6 +79,50 @@ func TestVerifyTransactionRefusesWhatATrustedChainDidNotSign(t *testing.T) {
 	}
 }
 
+func TestVerifyTransactionRefusesWhatOnlyLooksLikeApplesSignature(t *testing.T) {
+	for name, signer := range map[string]*appstoretest.Signer{
+		"another algorithm named":             appstoretest.NewSigner(t, appstoretest.WithAlgorithm("ES384")),
+		"no algorithm named":                  appstoretest.NewSigner(t, appstoretest.WithAlgorithm("none")),
+		"a signature longer than r||s":        appstoretest.NewSigner(t, appstoretest.WithSignatureLength(65)),
+		"a leaf without its marker":           appstoretest.NewSigner(t, appstoretest.WithoutLeafMarker()),
+		"an intermediate without its marker":  appstoretest.NewSigner(t, appstoretest.WithoutIntermediateMarker()),
+		"a chain that skips its intermediate": appstoretest.NewSigner(t, appstoretest.WithLeafIssuedByRoot()),
+	} {
+		t.Run(name, func(t *testing.T) {
+			if _, err := signer.Verifier().VerifyTransaction(signer.Sign(t, transaction())); !errors.Is(err, appstore.ErrInvalidSignature) {
+				t.Fatalf("VerifyTransaction error = %v, want ErrInvalidSignature", err)
+			}
+		})
+	}
+}
+
+func TestVerifyTransactionHoldsTheChainToItsValidityAtTheVerifiersClock(t *testing.T) {
+	notBefore := time.Now().Add(-30 * time.Minute).Truncate(time.Second)
+	notAfter := notBefore.Add(time.Hour)
+	signer := appstoretest.NewSigner(t, appstoretest.WithValidity(notBefore, notAfter))
+	signed := signer.Sign(t, transaction())
+
+	for name, tc := range map[string]struct {
+		at    time.Time
+		valid bool
+	}{
+		"before the chain is valid": {at: notBefore.Add(-time.Second)},
+		"the first valid instant":   {at: notBefore, valid: true},
+		"the last valid instant":    {at: notAfter, valid: true},
+		"after the chain expired":   {at: notAfter.Add(time.Second)},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := signer.VerifierAt(func() time.Time { return tc.at }).VerifyTransaction(signed)
+			if tc.valid && err != nil {
+				t.Fatalf("VerifyTransaction: %v", err)
+			}
+			if !tc.valid && !errors.Is(err, appstore.ErrInvalidSignature) {
+				t.Fatalf("VerifyTransaction error = %v, want ErrInvalidSignature", err)
+			}
+		})
+	}
+}
+
 func TestVerifyTransactionRefusesAPayloadThatIsNoTransaction(t *testing.T) {
 	signer := appstoretest.NewSigner(t)
 	_, err := signer.Verifier().VerifyTransaction(signer.Sign(t, map[string]string{"notificationType": "TEST"}))
