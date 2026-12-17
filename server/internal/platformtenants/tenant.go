@@ -128,6 +128,9 @@ type Change struct {
 	domain      *string
 	adminDomain *sql.NullString
 	imageDomain *sql.NullString
+	// The hosts as they were given, trimmed, which [Update] compares with the
+	// stored ones.
+	domainAsGiven, adminDomainAsGiven, imageDomainAsGiven string
 }
 
 // Validate normalizes p, or refuses it with a [*fielderr.Invalid], without
@@ -149,21 +152,21 @@ func (p UpdateParams) Validate() (Change, error) {
 		if err != nil {
 			return Change{}, err
 		}
-		c.domain = &domain
+		c.domain, c.domainAsGiven = &domain, strings.TrimSpace(*p.Domain)
 	}
 	if p.AdminDomain != nil {
 		adminDomain, err := optionalHost(FieldAdminDomain, *p.AdminDomain)
 		if err != nil {
 			return Change{}, err
 		}
-		c.adminDomain = &adminDomain
+		c.adminDomain, c.adminDomainAsGiven = &adminDomain, strings.TrimSpace(*p.AdminDomain)
 	}
 	if p.ImageDomain != nil {
 		imageDomain, err := optionalHost(FieldImageDomain, *p.ImageDomain)
 		if err != nil {
 			return Change{}, err
 		}
-		c.imageDomain = &imageDomain
+		c.imageDomain, c.imageDomainAsGiven = &imageDomain, strings.TrimSpace(*p.ImageDomain)
 	}
 	if c.name == nil && c.domain == nil && c.adminDomain == nil && c.imageDomain == nil {
 		return Change{}, ErrNoChange
@@ -199,13 +202,17 @@ func Update(ctx context.Context, tx *sql.Tx, logger *slog.Logger, actor auditlog
 	if c.name != nil {
 		params.Name = *c.name
 	}
-	if c.domain != nil {
+	// A host given exactly as it is stored keeps its stored form. The console
+	// sends every host back with any one of them changed, and a row stored
+	// before hosts were normalized can hold one that requests reach only in
+	// that form, such as a name with a trailing dot.
+	if c.domain != nil && c.domainAsGiven != current.Domain {
 		params.Domain = *c.domain
 	}
-	if c.adminDomain != nil {
+	if c.adminDomain != nil && !storedAs(current.AdminDomain, c.adminDomainAsGiven) {
 		params.AdminDomain = *c.adminDomain
 	}
-	if c.imageDomain != nil {
+	if c.imageDomain != nil && !storedAs(current.ImageDomain, c.imageDomainAsGiven) {
 		params.ImageDomain = *c.imageDomain
 	}
 	// A rename alone moves no host name, so it is not judged by them.
@@ -353,4 +360,9 @@ func Sole(ctx context.Context, q dbmodels.Querier) (dbmodels.Tenant, bool, error
 		return dbmodels.Tenant{}, false, nil
 	}
 	return tenants[0], true, nil
+}
+
+// storedAs reports whether stored holds given exactly.
+func storedAs(stored sql.NullString, given string) bool {
+	return stored.Valid && stored.String == given
 }

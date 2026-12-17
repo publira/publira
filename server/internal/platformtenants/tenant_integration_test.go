@@ -182,6 +182,53 @@ func TestUpdateChangesOnlyTheFieldsItIsGiven(t *testing.T) {
 	}
 }
 
+// The console sends every host back when one of them changes, so a host given
+// exactly as a row stored before hosts were normalized holds it keeps that
+// form: requests for a name with a trailing dot reach it only with the dot.
+func TestUpdateKeepsAHostGivenAsItIsStored(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+	created, err := create(t, pg, auditlog.SystemPlatformActor, CreateParams{
+		Name: "Dotted", Domain: "dotted.example.com", AdminDomain: "console.dotted.example.com", DefaultLocale: "en",
+	})
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	id := created.Tenant.ID
+	if _, err := pg.DB.ExecContext(context.Background(),
+		`UPDATE tenants SET domain = 'dotted.example.com.' WHERE id = $1`, id); err != nil {
+		t.Fatalf("store the legacy domain: %v", err)
+	}
+	update := func(p UpdateParams) dbmodels.Tenant {
+		t.Helper()
+		p.ID = id
+		c, err := p.Validate()
+		if err != nil {
+			t.Fatalf("Validate: %v", err)
+		}
+		var tenant dbmodels.Tenant
+		if err := inPlatformTx(t, pg, func(tx *sql.Tx) error {
+			tenant, err = Update(context.Background(), tx, nil, auditlog.SystemPlatformActor, c)
+			return err
+		}); err != nil {
+			t.Fatalf("Update: %v", err)
+		}
+		return tenant
+	}
+
+	tenant := update(UpdateParams{Domain: ptr("dotted.example.com."), AdminDomain: ptr("Other.Dotted.example.com"), ImageDomain: ptr("")})
+	if tenant.Domain != "dotted.example.com." {
+		t.Fatalf("domain = %q, want it kept as stored", tenant.Domain)
+	}
+	if want := (sql.NullString{String: "other.dotted.example.com", Valid: true}); tenant.AdminDomain != want {
+		t.Fatalf("admin domain = %+v, want %+v", tenant.AdminDomain, want)
+	}
+
+	if tenant := update(UpdateParams{Domain: ptr("Dotted.example.com.")}); tenant.Domain != "dotted.example.com" {
+		t.Fatalf("domain = %q, want a changed one normalized", tenant.Domain)
+	}
+}
+
 func TestUpdateRefusesAHostAnotherTenantServes(t *testing.T) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)

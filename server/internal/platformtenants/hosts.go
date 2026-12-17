@@ -123,7 +123,14 @@ func lockHosts(ctx context.Context, q *dbmodels.Queries) error {
 // is only implied is reported on [FieldAdminDomain] all the same, because
 // giving the tenant an admin domain of its own is what resolves it.
 func checkHosts(ctx context.Context, q *dbmodels.Queries, id uuid.UUID, domain string, adminDomain, imageDomain sql.NullString) error {
-	console := consoleHost(domain, adminDomain)
+	// A host a row stored before hosts were normalized keeps, which Update
+	// writes back as it is, is compared in the form GetTenantHostsTaken
+	// compares the stored ones in.
+	console := hostKey(consoleHost(domain, adminDomain))
+	domain = hostKey(domain)
+	if imageDomain.Valid {
+		imageDomain.String = hostKey(imageDomain.String)
+	}
 	if console == domain {
 		return &fielderr.Conflict{Field: FieldAdminDomain}
 	}
@@ -149,6 +156,12 @@ func checkHosts(ctx context.Context, q *dbmodels.Queries, id uuid.UUID, domain s
 	default:
 		return nil
 	}
+}
+
+// hostKey is host as the hosts of two tenants are compared: without letter
+// case or a trailing dot.
+func hostKey(host string) string {
+	return strings.TrimSuffix(strings.ToLower(host), ".")
 }
 
 // hostsMoved reports whether before and after differ in any of the tenant's
