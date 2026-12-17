@@ -17,8 +17,8 @@ import (
 // outside what the server writes: a negative price, a refund of more than was
 // paid, and a role or an outcome nothing in the server names.
 func TestInitialSchemaChecksRefuseValuesOutsideTheirRange(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESA00001", Title: "Series", Published: true})
@@ -120,8 +120,8 @@ func TestInitialSchemaChecksRefuseValuesOutsideTheirRange(t *testing.T) {
 // a role added to server/internal/auth without a migration fails here rather
 // than on the first write that uses it.
 func TestInitialSchemaChecksAcceptWhatTheServerWrites(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	apiKeyID := uuid.Must(uuid.NewV7())
