@@ -66,6 +66,25 @@ void main() {
         failsWith(AuthFailureKind.invalidCredentials),
       );
     });
+
+    test('tells a suspended account apart from an unconfirmed one, as Login '
+        'does', () async {
+      server
+        ..memberPasskeyAssertions.add('{"id":"member-passkey"}')
+        ..memberSignInRefusal = 'ACCOUNT_SUSPENDED';
+
+      await expectLater(
+        auth.signInWithPasskey('{"id":"member-passkey"}'),
+        failsWith(AuthFailureKind.accountSuspended),
+      );
+
+      server.memberSignInRefusal = 'ACCOUNT_UNCONFIRMED';
+
+      await expectLater(
+        auth.signInWithPasskey('{"id":"member-passkey"}'),
+        failsWith(AuthFailureKind.emailNotVerified),
+      );
+    });
   });
 
   group("the signed-in reader's passkeys", () {

@@ -8,6 +8,10 @@ enum AuthFailureKind {
   /// reader opens the link in the confirmation email before signing in.
   emailNotVerified,
 
+  /// An administrator suspended the account, which no mail of the reader's
+  /// lifts, so the reader asks the people who run the tenant instead.
+  accountSuspended,
+
   /// The API no longer accepts the token the app had stored, so the reader
   /// signs in again.
   sessionExpired,

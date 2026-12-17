@@ -15,6 +15,11 @@ const _errorInfoDomain = 'publira';
 /// with, its domain lookup included, under `failed_precondition`.
 const tenantSuspendedReason = 'TENANT_SUSPENDED';
 
+/// The ErrorInfo reason `Login` and `FinishPasskeyLogin` refuse an account an
+/// administrator suspended with, under `failed_precondition`, once the
+/// password or the passkey verified.
+const accountSuspendedReason = 'ACCOUNT_SUSPENDED';
+
 /// The ErrorInfo reason the API refuses a rating, a checkout, or a store
 /// purchase with when the reader is credited on the episode.
 const readerCreditedOnEpisodeReason = 'READER_CREDITED_ON_EPISODE';

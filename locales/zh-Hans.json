@@ -7902,6 +7902,7 @@
       "volumes_heading": "卷"
     },
     "sign_in": {
+      "account_suspended": "此账户已被暂停，无法登录。详情请联系本站点的运营者。",
       "continue_with_apple": "通过Apple继续",
       "continue_with_google": "通过Google继续",
       "divider": "或",

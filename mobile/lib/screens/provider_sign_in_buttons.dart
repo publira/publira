@@ -7,6 +7,7 @@ import 'package:publira/auth/identity_provider.dart';
 import 'package:publira/auth/passkey.dart';
 import 'package:publira/auth/provider_sign_in.dart';
 import 'package:publira/auth/two_step_verification.dart';
+import 'package:publira/contact/contact_repository.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/navigation/app_tabs.dart';
 import 'package:publira/router.dart';
@@ -182,6 +183,7 @@ class _ProviderSignInButtonsState extends State<ProviderSignInButtons> {
     } on AuthFailure catch (error) {
       failure = switch (error.kind) {
         AuthFailureKind.emailNotVerified => _Failure.emailNotVerified,
+        AuthFailureKind.accountSuspended => _Failure.accountSuspended,
         AuthFailureKind.network => _Failure.network,
         AuthFailureKind.rateLimited => _Failure.rateLimited,
         _ => _Failure.passkeyFailed,
@@ -228,12 +230,24 @@ class _ProviderSignInButtonsState extends State<ProviderSignInButtons> {
               _Failure.rateLimited => messages.errorsRpcRateLimited,
               _Failure.failed => messages.signInProviderFailed,
               _Failure.emailNotVerified => messages.signInEmailNotVerified,
+              _Failure.accountSuspended => messages.signInAccountSuspended,
               _Failure.passkeyCancelled => messages.signInPasskeyCancelled,
               _Failure.passkeyFailed => messages.signInPasskeyFailed,
             },
             key: const ValueKey('provider-sign-in-error'),
             style: TextStyle(color: theme.colorScheme.error),
           ),
+          // No mail lifts a suspension, so the reader is led to the people
+          // who can, through the form a guest can send too.
+          if (failure == _Failure.accountSuspended &&
+              ContactScope.maybeOf(context) != null) ...[
+            const SizedBox(height: 8),
+            OutlinedButton(
+              key: const ValueKey('provider-sign-in-contact'),
+              onPressed: () => context.openInTab(AppRoutes.accountContact),
+              child: AutospacedText(messages.contactTitle),
+            ),
+          ],
         ],
         for (final provider in _offered) ...[
           const SizedBox(height: 8),
@@ -281,6 +295,7 @@ enum _Failure {
   network,
   rateLimited,
   emailNotVerified,
+  accountSuspended,
   passkeyCancelled,
   passkeyFailed,
 }

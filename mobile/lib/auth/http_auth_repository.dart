@@ -2025,6 +2025,12 @@ class HttpAuthRepository implements AuthRepository {
         AuthFailureKind.invalidCredentials,
         message: error.message,
       ),
+      // Only the reason tells a suspension apart. A refusal without one, as
+      // the previous release's API sends for both, is read as the
+      // unconfirmed address it was until then.
+      'failed_precondition'
+          when error.reasons.contains(accountSuspendedReason) =>
+        AuthFailure(AuthFailureKind.accountSuspended, message: error.message),
       'failed_precondition' => AuthFailure(
         AuthFailureKind.emailNotVerified,
         message: error.message,
