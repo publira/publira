@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"slices"
 	"time"
 
@@ -18,6 +19,8 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/csvexport"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/disposabledomains"
+	"github.com/publira/publira/server/internal/emailrejection"
 	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/episodeimages"
 	"github.com/publira/publira/server/internal/health"
@@ -72,6 +75,10 @@ type adminServer struct {
 	mail *mailguard.Guard
 	// login bounds how often a password may be tried at sign-in.
 	login *loginguard.Guard
+	// disposable answers whether an address's domain is on the disposable
+	// list the platform policy names, which a tenant's email rejection
+	// settings may refuse a member of staff's new address against.
+	disposable emailrejection.DisposableList
 	// exportRows is the most rows one export reads: csvexport.MaxRows, or
 	// fewer in a test that reaches the bound.
 	exportRows int
@@ -338,11 +345,15 @@ func New(db *sql.DB, queries Querier, storageProvider storage.Provider, logger *
 // is [providers.Registry]. login and mail are the sign-in limit and the mail
 // limit the process hands every namespace it serves, as publicapi.New
 // describes; a nil one counts on its own.
-func NewWithAsyncRecorder(db *sql.DB, queries Querier, storageProvider storage.Provider, logger *slog.Logger, encryptor emailsettings.SecretManager, tester internalsmtp.Tester, tokens *auth.TokenManager, reval *revalidate.Client, recorder *auditlog.AsyncRecorder, serviceToken *auth.ServiceToken, payments *paymentprovider.Registry, login *loginguard.Guard, mail *mailguard.Guard) (*API, error) {
+//
+// disposableAllowed is where the disposable-domain list may be read from
+// besides a public address.
+func NewWithAsyncRecorder(db *sql.DB, queries Querier, storageProvider storage.Provider, logger *slog.Logger, encryptor emailsettings.SecretManager, tester internalsmtp.Tester, tokens *auth.TokenManager, reval *revalidate.Client, recorder *auditlog.AsyncRecorder, serviceToken *auth.ServiceToken, payments *paymentprovider.Registry, login *loginguard.Guard, mail *mailguard.Guard, disposableAllowed []netip.Prefix) (*API, error) {
 	api, err := newAPI(db, queries, storageProvider, logger, encryptor, tester, tokens, reval, recorder, mail)
 	if err != nil {
 		return nil, err
 	}
+	api.server.disposable = disposabledomains.New(api.server.policy, disposableAllowed, api.server.logger)
 	api.server.serviceToken = serviceToken
 	api.server.apiKeyLimiter = ratelimit.NewFromEnv(api.server.logger)
 	if payments != nil {
@@ -406,6 +417,7 @@ func newAPI(db *sql.DB, queries Querier, storageProvider storage.Provider, logge
 		policy:           policy,
 		mail:             mail,
 		login:            loginguard.NewDefault(tokens),
+		disposable:       disposabledomains.New(policy, nil, logger),
 		paymentProviders: providers.Registry(),
 		inboundProviders: inboundproviders.Registry(),
 		apiKeyLimiter:    ratelimit.New(ratelimit.NewMemoryStore()),

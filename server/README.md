@@ -88,6 +88,7 @@ How a subsystem decides or records something is explained in the doc comment of 
 - `internal/contentstats`: the daily aggregates, the comment count among them
 - `internal/auth`: the token audiences, and the media tokens an image URL carries for a reader, a free body, and a console preview
 - `internal/mfaflow`, `internal/mfa`, and `internal/tenantwebauthn`: the second factor of the tenant consoles, the site, and the Platform Console, the challenge that stands in for a session until it is answered, and the console's passkeys
+- `internal/credentialflow`: the email change and the password reset of the site, the tenant console, and the Platform Console, with what each confirmation link answers
 
 ## Graceful shutdown
 
@@ -530,7 +531,7 @@ The list has one domain per line, with blank lines and lines starting with `#` i
 
 The list is read only from a host that resolves to a public address or to one in `PUBLIRA_DISPOSABLE_EMAIL_DOMAINS_ALLOWED_ADDRESSES`, through `publicaddr.Dial`, and a redirect is not followed: the URL is saved by a platform operator, and the server reads it from inside the operator's network.
 
-A tenant applies the list to reader sign-up (`CreateUser`) and to a reader's email change (`RequestEmailChange`) by switching it on through the Admin API's `TenantSettingsService.UpdateTenantEmailRejectionSettings`, which also stores the addresses and domains the tenant refuses itself; `internal/emailrejection` holds the matching rules. The switch is off until the tenant turns it on, and `GetTenantEmailRejectionSettings` answers whether the platform names a list, since a switch with no list behind it refuses nothing. A refused address is `invalid_argument` on the address field, with the field violation's reason `EMAIL_DISPOSABLE_DOMAIN` or `EMAIL_REFUSED`.
+A tenant applies the list to reader sign-up (`CreateUser`), to a reader's email change (`RequestEmailChange`), and to a member of staff's email change in the tenant console (`AdminAuthService.RequestEmailChange`) by switching it on through the Admin API's `TenantSettingsService.UpdateTenantEmailRejectionSettings`, which also stores the addresses and domains the tenant refuses itself; `internal/emailrejection` holds the matching rules. The switch is off until the tenant turns it on, and `GetTenantEmailRejectionSettings` answers whether the platform names a list, since a switch with no list behind it refuses nothing. A refused address is `invalid_argument` on the address field, with the field violation's reason `EMAIL_DISPOSABLE_DOMAIN` or `EMAIL_REFUSED`.
 
 ## Mobile push (Firebase Cloud Messaging)
 
