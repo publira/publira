@@ -116,6 +116,10 @@ test.describe("saves of the same record from two tabs", () => {
       "This series changed elsewhere while this page was open",
       { timeout: 30_000 }
     );
+    // The refusal reads the series again, and the form follows it rather
+    // than keeping what was typed, which a second save would otherwise send
+    // with the revision that passes.
+    await expect(seriesFormFields(page).title).toHaveValue(savedFirst);
 
     await page.reload();
     await expect(seriesFormFields(page).title).toHaveValue(savedFirst);

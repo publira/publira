@@ -305,6 +305,46 @@ it("posts the revision the series was read at", () => {
   expect(posted("expected_revision")).toEqual(["42"]);
 });
 
+/** The edit form, as the page renders it for the series read at `revision`. */
+const formAt = (revision: bigint) => (
+  <SeriesForm
+    action={action}
+    creatorRoles={creatorRoles}
+    creators={creators}
+    genres={genres}
+    initialRevision={revision}
+    initialSeries={revision === 42n ? series : { ...series, title: "Moved on" }}
+    labels={labels}
+    mode="update"
+    synopsisPlaceholder="Synopsis"
+    tagSuggestions={tagSuggestions}
+    tenantId="TENANT001"
+    timeZone="UTC"
+    titlePlaceholder="Title"
+  />
+);
+
+const titleField = () => screen.getByPlaceholderText<HTMLInputElement>("Title");
+
+// A save refused for being stale reads the series again, at the revision that
+// moved it on. Posting what was typed with that revision would pass the check
+// and undo the other save, so the fields are read again with it.
+it("reads its fields again when the series is read at another revision", () => {
+  const { rerender } = render(formAt(42n));
+
+  fireEvent.change(titleField(), {
+    target: { value: "Typed before the refusal" },
+  });
+  rerender(formAt(42n));
+
+  expect(titleField().value).toBe("Typed before the refusal");
+
+  rerender(formAt(43n));
+
+  expect(titleField().value).toBe("Moved on");
+  expect(posted("expected_revision")).toEqual(["43"]);
+});
+
 // The mode the series states is what the form opens on, for the reason the
 // classification is: the form states the mode on every save, so a save that
 // carried the default back would reopen commenting on a title that had it
