@@ -417,7 +417,7 @@ func TestDBReadingProgressCarriesTheEndOfAnOpenFreeWindow(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERWIN01", "member-window@example.com", "Member", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERWIN01", "member-window@example.com", "Member")
 	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESA00001", Title: "Paid Series", Published: true})
 	episode := seedEpisodeWithPages(t, env, tenant.ID, series.ID, testutil.EpisodeSeed{
 		PublicID: "EPISODEWIN01",

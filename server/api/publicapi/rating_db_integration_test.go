@@ -49,7 +49,7 @@ func TestDBRateEpisodeStoresTheWholeRatingInSingleMode(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTRATEA", "rate-a.example.com", "Rate A")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERRATEA", "member-rate-a@example.com", "Member A", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERRATEA", "member-rate-a@example.com", "Member A")
 	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESRATEA", Title: "Public series", Published: true})
 	episode := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODERATEA", Title: "Free episode", Status: testutil.EpisodeStatusPublished})
 	client := env.ratingClient()
@@ -101,7 +101,7 @@ func TestDBRateEpisodeRevalidatesOnlyTheRatedSeries(t *testing.T) {
 		api.reval = recordingRequester(t, db)
 	})
 	tenant := env.seedTenant(t, "TENANTRATEV", "rate-reval.example.com", "Rate Reval")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERRATEV", "member-rate-reval@example.com", "Member", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERRATEV", "member-rate-reval@example.com", "Member")
 	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESRATEV", Title: "Public series", Published: true})
 	episode := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODERATEV", Title: "Free episode", Status: testutil.EpisodeStatusPublished})
 	client := env.ratingClient()
@@ -132,7 +132,7 @@ func TestDBRateEpisodeClimbsAndCapsInMultipleMode(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTRATEB", "rate-b.example.com", "Rate B")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERRATEB", "member-rate-b@example.com", "Member B", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERRATEB", "member-rate-b@example.com", "Member B")
 	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESRATEB", Title: "Public series", Published: true})
 	episode := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODERATEB", Title: "Free episode", Status: testutil.EpisodeStatusPublished})
 	env.setEpisodeRatingMode(t, tenant.ID, "multiple")
@@ -179,7 +179,7 @@ func TestDBConcurrentPressesFileExactlyThePointsTheyAdded(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTRATEI", "rate-i.example.com", "Rate I")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERRATEN", "member-rate-n@example.com", "Member N", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERRATEN", "member-rate-n@example.com", "Member N")
 	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESRATEI", Title: "Public series", Published: true})
 	episode := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODERATEN", Title: "Free episode", Status: testutil.EpisodeStatusPublished})
 	env.setEpisodeRatingMode(t, tenant.ID, "multiple")
@@ -229,8 +229,8 @@ func TestDBChangingTheRatingModeLeavesStoredScoresAlone(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTRATEC", "rate-c.example.com", "Rate C")
-	pressedUp := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERRATEC", "member-rate-c@example.com", "Member C", "tenant_member")
-	pressedOnce := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERRATED", "member-rate-d@example.com", "Member D", "tenant_member")
+	pressedUp := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERRATEC", "member-rate-c@example.com", "Member C")
+	pressedOnce := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERRATED", "member-rate-d@example.com", "Member D")
 	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESRATEC", Title: "Public series", Published: true})
 	episode := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODERATEC", Title: "Free episode", Status: testutil.EpisodeStatusPublished})
 	client := env.ratingClient()
@@ -266,7 +266,7 @@ func TestDBRateEpisodeRequiresCurrentPublicationAndBodyAccess(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant, otherTenant := env.seedTwoTenants(t)
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERRATEE", "member-rate-e@example.com", "Member E", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERRATEE", "member-rate-e@example.com", "Member E")
 	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESRATED", Title: "Public series", Published: true})
 	free := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODERATED", Title: "Free", Status: testutil.EpisodeStatusPublished})
 	paid := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODERATEE", Title: "Paid", Status: testutil.EpisodeStatusPublished, Price: 500})
@@ -312,8 +312,8 @@ func TestDBGetMyEpisodeRatingAnswersTheReadersOwnScoreAndThePublicTally(t *testi
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTRATEF", "rate-f.example.com", "Rate F")
-	first := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERRATEJ", "member-rate-j@example.com", "Member J", "tenant_member")
-	second := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERRATEK", "member-rate-k@example.com", "Member K", "tenant_member")
+	first := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERRATEJ", "member-rate-j@example.com", "Member J")
+	second := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERRATEK", "member-rate-k@example.com", "Member K")
 	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESRATEF", Title: "Public series", Published: true})
 	episode := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODERATEJ", Title: "Paid", Status: testutil.EpisodeStatusPublished, Price: 500})
 	ticket := uuid.Must(uuid.NewV7())
@@ -372,7 +372,7 @@ func TestDBEpisodeDetailCarriesTheStoredRatingCount(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTRATEG", "rate-g.example.com", "Rate G")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERRATEL", "member-rate-l@example.com", "Member L", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERRATEL", "member-rate-l@example.com", "Member L")
 	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESRATEG", Title: "Public series", Published: true})
 	episode := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODERATEL", Title: "Free episode", Status: testutil.EpisodeStatusPublished})
 	detailRequest := func() *publirav1.GetEpisodeDetailRequest {
@@ -411,7 +411,7 @@ func TestDBRateEpisodeChargesTheSharedFloodControl(t *testing.T) {
 		policy.Community.EpisodeRating = platformpolicy.MinuteDay{PerMinute: 2, PerDay: 2}
 	}))
 	tenant := env.seedTenant(t, "TENANTRATEH", "rate-h.example.com", "Rate H")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERRATEM", "member-rate-m@example.com", "Member M", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERRATEM", "member-rate-m@example.com", "Member M")
 	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESRATEH", Title: "Public series", Published: true})
 	episode := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODERATEM", Title: "Free episode", Status: testutil.EpisodeStatusPublished})
 	env.setEpisodeRatingMode(t, tenant.ID, "multiple")

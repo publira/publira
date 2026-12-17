@@ -44,7 +44,7 @@ func TestDBEpisodeReadServiceKeepsFirstReadDuringRepeatedAndConcurrentCalls(t *t
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTREADA", "read-a.example.com", "Read A")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERREADA", "member-read-a@example.com", "Member A", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERREADA", "member-read-a@example.com", "Member A")
 	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESREADA", Title: "Public series", Published: true})
 	episode := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODEREADA", Title: "Free episode", Status: testutil.EpisodeStatusPublished})
 	client := env.episodeReadClient()
@@ -107,7 +107,7 @@ func TestDBEpisodeReadServiceRequiresCurrentPublicationAndBodyAccess(t *testing.
 
 	env := newPublicDBEnv(t)
 	tenant, otherTenant := env.seedTwoTenants(t)
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERREADB", "member-read-b@example.com", "Member B", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERREADB", "member-read-b@example.com", "Member B")
 	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESREADB", Title: "Public series", Published: true})
 	free := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODEREADB", Title: "Free", Status: testutil.EpisodeStatusPublished})
 	paid := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODEREADC", Title: "Paid", Status: testutil.EpisodeStatusPublished, Price: 500})
@@ -158,12 +158,12 @@ func TestDBEpisodeReadsAreMemberScopedByRLS(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTREADC", "read-c.example.com", "Read C")
-	first := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERREADC", "member-read-c@example.com", "Member C", "tenant_member")
-	second := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERREADD", "member-read-d@example.com", "Member D", "tenant_member")
+	first := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERREADC", "member-read-c@example.com", "Member C")
+	second := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERREADD", "member-read-d@example.com", "Member D")
 	// The insert below is aimed at a reader who has no row, so the write collides
 	// with no primary key: a policy that stopped refusing it would be the only
 	// thing left that could refuse it.
-	unsaved := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERREADL", "member-read-l@example.com", "Member L", "tenant_member")
+	unsaved := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERREADL", "member-read-l@example.com", "Member L")
 	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESREADD", Title: "Public series", Published: true})
 	episode := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODEREADH", Title: "Free", Status: testutil.EpisodeStatusPublished})
 	if _, err := env.PG.DB.ExecContext(context.Background(), "INSERT INTO episode_reads (id, tenant_id, user_id, episode_id) VALUES ($1, $2, $3, $4)", uuid.Must(uuid.NewV7()), tenant.ID, first.ID, episode.ID); err != nil {
@@ -205,7 +205,7 @@ func TestDBEpisodeReadProjectsOneCompleteEventPerRead(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTREADE", "read-e.example.com", "Read E")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERREADE", "member-read-e@example.com", "Member E", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERREADE", "member-read-e@example.com", "Member E")
 	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESREADE", Title: "Public series", Published: true})
 	episode := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODEREADI", Title: "Free episode", Status: testutil.EpisodeStatusPublished})
 	client := env.episodeReadClient()
@@ -259,7 +259,7 @@ func TestDBListMyEpisodeReadsPagesTheMostRecentlyFinishedFirst(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTREADF", "read-f.example.com", "Read F")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERREADF", "member-read-f@example.com", "Member F", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERREADF", "member-read-f@example.com", "Member F")
 	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESREADF", Title: "Public series", Published: true})
 	client := env.episodeReadClient()
 	token := tokenFor(t, tenant, member)
@@ -323,7 +323,7 @@ func TestDBListMyEpisodeReadsDropsWithdrawnSeriesAndKeepsExpiredRentals(t *testi
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTREADG", "read-g.example.com", "Read G")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERREADG", "member-read-g@example.com", "Member G", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERREADG", "member-read-g@example.com", "Member G")
 	staying := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESREADG", Title: "Staying", Published: true})
 	withdrawn := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESREADH", Title: "Withdrawn", Published: true})
 	rented := env.PG.SeedEpisode(t, tenant.ID, staying.ID, testutil.EpisodeSeed{PublicID: "EPISODEREADM", Title: "Rented", Status: testutil.EpisodeStatusPublished, Price: 500})
@@ -370,7 +370,7 @@ func TestDBListMyEpisodeReadsCarriesTheSeriesAgeRating(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
-	reader := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERRATE1", "member-rate@example.com", "Member", "tenant_member")
+	reader := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERRATE1", "member-rate@example.com", "Member")
 	rated := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESRATE18", Title: "Rated", Published: true, AgeRating: "r18"})
 	ratedEpisode := env.PG.SeedEpisode(t, tenant.ID, rated.ID, testutil.EpisodeSeed{PublicID: "EPISODERATE1", Title: "Rated chapter", Status: testutil.EpisodeStatusPublished})
 	allAges := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESRATEAL", Title: "All ages", Published: true})
@@ -407,9 +407,9 @@ func TestDBListMyEpisodeReadsIsScopedToOneReaderAndTenant(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant, otherTenant := env.seedTwoTenants(t)
-	reader := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERREADH", "member-read-h@example.com", "Member H", "tenant_member")
-	neighbour := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERREADI", "member-read-i@example.com", "Member I", "tenant_member")
-	foreignMember := env.PG.SeedTenantUser(t, otherTenant.ID, "MEMBERREADJ", "member-read-j@example.com", "Member J", "tenant_member")
+	reader := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERREADH", "member-read-h@example.com", "Member H")
+	neighbour := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERREADI", "member-read-i@example.com", "Member I")
+	foreignMember := env.PG.SeedProvenEndUser(t, otherTenant.ID, "MEMBERREADJ", "member-read-j@example.com", "Member J")
 	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESREADI", Title: "Public series", Published: true})
 	episode := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODEREADO", Title: "Free", Status: testutil.EpisodeStatusPublished})
 	foreignSeries := env.PG.SeedSeries(t, otherTenant.ID, testutil.SeriesSeed{PublicID: "SERIESREADJ", Title: "Foreign series", Published: true})
@@ -456,7 +456,7 @@ func TestDBSeriesProgressReportsTheFinishedEpisodesOfThatSeries(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTREADH", "read-h.example.com", "Read H")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERREADK", "member-read-k@example.com", "Member K", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERREADK", "member-read-k@example.com", "Member K")
 	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESREADK", Title: "Public series", Published: true})
 	other := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESREADL", Title: "Other series", Published: true})
 	first := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODEREADQ", Title: "Episode 1", Status: testutil.EpisodeStatusPublished, OrderIndex: 1})

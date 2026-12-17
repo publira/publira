@@ -503,7 +503,8 @@ WHERE p.tenant_id = sqlc.arg('tenant_id')::uuid
 -- caller reads that empty result as a delivery it has no sale for.
 --
 -- The amount the provider reports is cumulative over every refund against the
--- payment, so GREATEST keeps an out-of-order delivery from walking it back, and
+-- payment, so GREATEST keeps an out-of-order delivery from walking it back,
+-- LEAST keeps it within the price, which is all a refund can take back, and
 -- an event that reports no amount at all, or one in a currency other than the
 -- purchase's, which says nothing comparable to its price, is recorded as a
 -- refund of the whole price. refunded_at follows from the amount rather than from the event:
@@ -522,13 +523,16 @@ WHERE p.tenant_id = sqlc.arg('tenant_id')::uuid
 WITH refund AS (
     SELECT p.id,
         COALESCE(p.refunded_amount, 0)::integer AS previous_amount,
-        GREATEST(
-            COALESCE(p.refunded_amount, 0),
-            COALESCE(
-                CASE
-                    WHEN sqlc.narg('currency')::text = p.currency THEN sqlc.narg('refunded_amount')::integer
-                END,
-                p.price_at_purchase
+        LEAST(
+            p.price_at_purchase,
+            GREATEST(
+                COALESCE(p.refunded_amount, 0),
+                COALESCE(
+                    CASE
+                        WHEN sqlc.narg('currency')::text = p.currency THEN sqlc.narg('refunded_amount')::integer
+                    END,
+                    p.price_at_purchase
+                )
             )
         ) AS amount
     FROM purchases p
@@ -576,7 +580,8 @@ RETURNING id;
 -- name: RecordFailedRefundOnPurchase :one
 -- Records that a refund of the purchase's payment failed after the provider
 -- accepted it, taking the total that stays refunded from the provider as it
--- now stands, which is the one place a recorded amount goes down. Once that
+-- now stands, up to the price, which is the one place a recorded amount goes
+-- down. Once that
 -- total falls short of the price, the purchase is no longer refunded in full,
 -- and a revocation that came from a refund, the provider's or the one staff
 -- asked for, is lifted with it, so the reader keeps what they still pay for,
@@ -598,7 +603,7 @@ RETURNING id;
 -- another provider, no purchase here, or a total in a currency other than the
 -- purchase's, which says nothing comparable to its price.
 UPDATE purchases p
-SET refunded_amount = sqlc.arg('refunded_amount')::integer,
+SET refunded_amount = LEAST(p.price_at_purchase, sqlc.arg('refunded_amount')::integer),
     refunded_at = CASE
         WHEN sqlc.arg('refunded_amount')::integer >= p.price_at_purchase THEN p.refunded_at
     END,
@@ -700,13 +705,16 @@ WITH held AS (
 refund AS (
     SELECT p.id,
         COALESCE(p.refunded_amount, 0)::integer AS previous_amount,
-        GREATEST(
-            COALESCE(p.refunded_amount, 0),
-            COALESCE(
-                CASE
-                    WHEN held.currency = p.currency THEN held.refunded_amount
-                END,
-                p.price_at_purchase
+        LEAST(
+            p.price_at_purchase,
+            GREATEST(
+                COALESCE(p.refunded_amount, 0),
+                COALESCE(
+                    CASE
+                        WHEN held.currency = p.currency THEN held.refunded_amount
+                    END,
+                    p.price_at_purchase
+                )
             )
         ) AS amount
     FROM purchases p

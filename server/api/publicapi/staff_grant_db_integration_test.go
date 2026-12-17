@@ -29,8 +29,7 @@ func seedReaderWithRole(t *testing.T, env *publicDBEnv, tenant testutil.Tenant, 
 
 // Each of the three staff roles opens a paid episode as an entitled one, with
 // images whose token names the member of staff, and the series' episode
-// access says the same. No role, or a role string outside the three, opens
-// nothing.
+// access says the same. No role opens nothing.
 func TestDBGetEpisodeDetailOpensEveryEpisodeToTenantStaff(t *testing.T) {
 	t.Parallel()
 
@@ -94,31 +93,22 @@ func TestDBGetEpisodeDetailOpensEveryEpisodeToTenantStaff(t *testing.T) {
 		})
 	}
 
-	for _, tt := range []struct {
-		name     string
-		publicID string
-		role     string
-	}{
-		{name: "no role", publicID: "ENDUSERREA01"},
-		{name: "a role string outside the three", publicID: "ENDUSERUNK01", role: "tenant_owner"},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			detail, inSeries := read(t, seedReaderWithRole(t, env, tenant, tt.publicID, tt.role))
-			if detail.Access != publirav1.EpisodeAccess_EPISODE_ACCESS_LOCKED {
-				t.Fatalf("access = %v, want locked", detail.Access)
-			}
-			if detail.EntitlementSource != publirav1.EpisodeEntitlementSource_EPISODE_ENTITLEMENT_SOURCE_UNSPECIFIED {
-				t.Fatalf("entitlement source = %v, want unspecified", detail.EntitlementSource)
-			}
-			if len(detail.Images) != 0 {
-				t.Fatalf("images = %d, want none", len(detail.Images))
-			}
-			if inSeries.Access != publirav1.EpisodeAccess_EPISODE_ACCESS_LOCKED ||
-				inSeries.EntitlementSource != publirav1.EpisodeEntitlementSource_EPISODE_ENTITLEMENT_SOURCE_UNSPECIFIED {
-				t.Fatalf("series episode access = %v, want locked", inSeries)
-			}
-		})
-	}
+	t.Run("no role", func(t *testing.T) {
+		detail, inSeries := read(t, seedReaderWithRole(t, env, tenant, "ENDUSERREA01", ""))
+		if detail.Access != publirav1.EpisodeAccess_EPISODE_ACCESS_LOCKED {
+			t.Fatalf("access = %v, want locked", detail.Access)
+		}
+		if detail.EntitlementSource != publirav1.EpisodeEntitlementSource_EPISODE_ENTITLEMENT_SOURCE_UNSPECIFIED {
+			t.Fatalf("entitlement source = %v, want unspecified", detail.EntitlementSource)
+		}
+		if len(detail.Images) != 0 {
+			t.Fatalf("images = %d, want none", len(detail.Images))
+		}
+		if inSeries.Access != publirav1.EpisodeAccess_EPISODE_ACCESS_LOCKED ||
+			inSeries.EntitlementSource != publirav1.EpisodeEntitlementSource_EPISODE_ENTITLEMENT_SOURCE_UNSPECIFIED {
+			t.Fatalf("series episode access = %v, want locked", inSeries)
+		}
+	})
 }
 
 // A purchase is reported as the purchase whoever made it: a member of staff
@@ -246,15 +236,11 @@ func TestDBRateEpisodeRefusesTenantStaff(t *testing.T) {
 	}
 
 	reader := seedReaderWithRole(t, env, tenant, "ENDUSERREA01", "")
-	unknown := seedReaderWithRole(t, env, tenant, "ENDUSERUNK01", "tenant_owner")
-	env.PG.SeedPurchase(t, tenant.ID, unknown.ID, paid.ID, 500)
-	for _, user := range []testutil.TenantUser{reader, unknown} {
-		if _, err := client.RateEpisode(testutil.WithBearer(context.Background(), tokenFor(t, tenant, user)), rateEpisodeRequest(tenant, free.ID.String(), 1)); err != nil {
-			t.Fatalf("RateEpisode free by %s: %v", user.PublicID, err)
+	env.PG.SeedPurchase(t, tenant.ID, reader.ID, paid.ID, 500)
+	for _, episode := range []testutil.Episode{free, paid} {
+		if _, err := client.RateEpisode(testutil.WithBearer(context.Background(), tokenFor(t, tenant, reader)), rateEpisodeRequest(tenant, episode.ID.String(), 1)); err != nil {
+			t.Fatalf("RateEpisode %s by %s: %v", episode.PublicID, reader.PublicID, err)
 		}
-	}
-	if _, err := client.RateEpisode(testutil.WithBearer(context.Background(), tokenFor(t, tenant, unknown)), rateEpisodeRequest(tenant, paid.ID.String(), 1)); err != nil {
-		t.Fatalf("RateEpisode paid by %s: %v", unknown.PublicID, err)
 	}
 }
 
@@ -282,8 +268,7 @@ func TestDBStartEpisodeCheckoutStaysOpenToTenantStaff(t *testing.T) {
 }
 
 // The reaction control is built from GetMyEpisodeRating, so the role that
-// refuses a rating is reported there, on a free episode as on a paid one. A
-// role string outside the three reads as no role.
+// refuses a rating is reported there, on a free episode as on a paid one.
 func TestDBGetMyEpisodeRatingReportsTenantStaff(t *testing.T) {
 	t.Parallel()
 
@@ -302,7 +287,6 @@ func TestDBGetMyEpisodeRatingReportsTenantStaff(t *testing.T) {
 		{user: seedReaderWithRole(t, env, tenant, "STAFFEDITR01", auth.RoleTenantEditor), want: true},
 		{user: seedReaderWithRole(t, env, tenant, "STAFFAUDIT01", auth.RoleTenantAuditor), want: true},
 		{user: seedReaderWithRole(t, env, tenant, "ENDUSERREA01", ""), want: false},
-		{user: seedReaderWithRole(t, env, tenant, "ENDUSERUNK01", "tenant_owner"), want: false},
 	} {
 		for _, episode := range []testutil.Episode{free, paid} {
 			res, err := client.GetMyEpisodeRating(testutil.WithBearer(context.Background(), tokenFor(t, tenant, tc.user)), myEpisodeRatingRequest(tenant, episode.ID.String()))

@@ -23,7 +23,7 @@ func TestDBUpdateNotificationSettingsChargesTheReaderAllowance(t *testing.T) {
 		policy.Community.NotificationSettingsUpdate = platformpolicy.MinuteDay{PerMinute: 2, PerDay: 2}
 	}))
 	tenant := env.seedTenant(t, "TENANTNSA", "notification-settings-a.example.com", "Notification Settings A")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERNSA", "member-notification-settings-a@example.com", "Member A", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERNSA", "member-notification-settings-a@example.com", "Member A")
 	client := env.authClient()
 	token := tokenFor(t, tenant, member)
 
@@ -48,7 +48,7 @@ func TestDBUpdateNotificationSettingsFollowsTheTenantOverride(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTNSB", "notification-settings-b.example.com", "Notification Settings B")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERNSB", "member-notification-settings-b@example.com", "Member B", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERNSB", "member-notification-settings-b@example.com", "Member B")
 	if _, err := env.PG.DB.ExecContext(context.Background(),
 		"INSERT INTO tenant_community_limit_overrides (tenant_id, notification_settings_limit_per_minute, notification_settings_limit_per_day) VALUES ($1, 1, 1)",
 		tenant.ID,
@@ -104,7 +104,7 @@ func TestDBNotificationSettingsAnswerEveryCellOnWhenNothingWasSaved(t *testing.T
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTNPA", "notification-pref-a.example.com", "Notification Pref A")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERNPA", "member-notification-pref-a@example.com", "Member A", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERNPA", "member-notification-pref-a@example.com", "Member A")
 
 	read, err := env.authClient().GetNotificationSettings(testutil.WithBearer(context.Background(), tokenFor(t, tenant, member)), getNotificationSettingsRequest(tenant))
 	if err != nil {
@@ -125,7 +125,7 @@ func TestDBNotificationSettingsRoundTripAGridWithOneCellOff(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTNPB", "notification-pref-b.example.com", "Notification Pref B")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERNPB", "member-notification-pref-b@example.com", "Member B", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERNPB", "member-notification-pref-b@example.com", "Member B")
 	client := env.authClient()
 
 	saved, err := client.UpdateNotificationSettings(testutil.WithBearer(context.Background(), tokenFor(t, tenant, member)), &publirav1.UpdateNotificationSettingsRequest{
@@ -165,7 +165,7 @@ func TestDBNotificationSettingsKeepTheCellsAnUpdateOmits(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTNPC", "notification-pref-c.example.com", "Notification Pref C")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERNPC", "member-notification-pref-c@example.com", "Member C", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERNPC", "member-notification-pref-c@example.com", "Member C")
 	client := env.authClient()
 	ctx := testutil.WithBearer(context.Background(), tokenFor(t, tenant, member))
 
@@ -206,7 +206,7 @@ func TestDBNotificationSettingsReadTheEmailSwitchAsTheWholeEmailColumn(t *testin
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTNPG", "notification-pref-g.example.com", "Notification Pref G")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERNPG", "member-notification-pref-g@example.com", "Member G", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERNPG", "member-notification-pref-g@example.com", "Member G")
 	client := env.authClient()
 	ctx := testutil.WithBearer(context.Background(), tokenFor(t, tenant, member))
 
@@ -280,9 +280,9 @@ func TestDBNotificationPreferenceDefaultsAgreeAcrossPaths(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTNPD", "notification-pref-d.example.com", "Notification Pref D")
-	unsaved := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERNPD", "member-notification-pref-d@example.com", "Member D", "tenant_member")
-	inserted := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERNPE", "member-notification-pref-e@example.com", "Member E", "tenant_member")
-	columns := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERNPF", "member-notification-pref-f@example.com", "Member F", "tenant_member")
+	unsaved := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERNPD", "member-notification-pref-d@example.com", "Member D")
+	inserted := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERNPE", "member-notification-pref-e@example.com", "Member E")
+	columns := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERNPF", "member-notification-pref-f@example.com", "Member F")
 	client := env.authClient()
 
 	fromDefaults, err := client.GetNotificationSettings(testutil.WithBearer(context.Background(), tokenFor(t, tenant, unsaved)), getNotificationSettingsRequest(tenant))

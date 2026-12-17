@@ -71,7 +71,7 @@ func TestDBLegalPageAgreementIsAskedAgainAfterARevision(t *testing.T) {
 	terms := env.PG.SeedPage(t, tenant.ID, testutil.PageSeed{Slug: "tos", Title: "Terms of Service", Published: true})
 	privacy := env.PG.SeedPage(t, tenant.ID, testutil.PageSeed{Slug: "privacy", Title: "Privacy Policy", Published: true})
 	nameLegalPages(t, env, tenant.ID, terms.ID, privacy.ID)
-	reader := env.PG.SeedTenantUser(t, tenant.ID, "READERA", "reader@tenant-a.example.com", "Reader", "tenant_member")
+	reader := env.PG.SeedProvenEndUser(t, tenant.ID, "READERA", "reader@tenant-a.example.com", "Reader")
 	recordConsents(t, env, tenant.ID, reader.ID, terms.VersionID, privacy.VersionID)
 
 	auth := env.authClient()
@@ -177,7 +177,7 @@ func TestDBAgreeToLegalPagesRefusesAnythingButTheNamedPages(t *testing.T) {
 	about := env.PG.SeedPage(t, tenant.ID, testutil.PageSeed{Slug: "about", Title: "About", Published: true})
 	draft := env.PG.SeedPage(t, tenant.ID, testutil.PageSeed{Slug: "draft", Title: "Draft"})
 	nameLegalPages(t, env, tenant.ID, terms.ID, privacy.ID)
-	reader := env.PG.SeedTenantUser(t, tenant.ID, "READERA", "reader@tenant-a.example.com", "Reader", "tenant_member")
+	reader := env.PG.SeedProvenEndUser(t, tenant.ID, "READERA", "reader@tenant-a.example.com", "Reader")
 	revised := publishRevision(t, env, tenant.ID, terms, true)
 
 	for _, tc := range []struct {
@@ -219,7 +219,7 @@ func TestDBAgreeToLegalPagesChargesTheSharedFloodControl(t *testing.T) {
 	terms := env.PG.SeedPage(t, tenant.ID, testutil.PageSeed{Slug: "tos", Title: "Terms of Service", Published: true})
 	privacy := env.PG.SeedPage(t, tenant.ID, testutil.PageSeed{Slug: "privacy", Title: "Privacy Policy", Published: true})
 	nameLegalPages(t, env, tenant.ID, terms.ID, privacy.ID)
-	reader := env.PG.SeedTenantUser(t, tenant.ID, "READERA", "reader@tenant-a.example.com", "Reader", "tenant_member")
+	reader := env.PG.SeedProvenEndUser(t, tenant.ID, "READERA", "reader@tenant-a.example.com", "Reader")
 	revised := publishRevision(t, env, tenant.ID, terms, true)
 
 	agree := func(versionID uuid.UUID) error {

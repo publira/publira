@@ -38,7 +38,7 @@ func TestDBFollowServiceLifecycleIsIdempotentAndPrivate(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTFOLA", "follow-a.example.com", "Follow A")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERFOLA", "member-follow-a@example.com", "Member A", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERFOLA", "member-follow-a@example.com", "Member A")
 	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESFOLA1", Title: "Public series", Published: true})
 	episode := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODEFOLA", Title: "Public episode", Status: testutil.EpisodeStatusPublished})
 	creator := env.PG.SeedCreator(t, tenant.ID, testutil.CreatorSeed{PublicID: "CREATORFOLA1", Name: "Public creator"})
@@ -75,7 +75,7 @@ func TestDBFollowServiceLifecycleIsIdempotentAndPrivate(t *testing.T) {
 	if got := env.countRows(t, "SELECT COUNT(*) FROM episode_follows WHERE tenant_id = $1 AND user_id = $2 AND episode_id = $3", tenant.ID, member.ID, episode.ID); got != 1 {
 		t.Fatalf("episode follow rows = %d, want 1", got)
 	}
-	otherMember := env.PG.SeedTenantUser(t, tenant.ID, "OTHERFOLA", "other-follow-a@example.com", "Other Member", "tenant_member")
+	otherMember := env.PG.SeedProvenEndUser(t, tenant.ID, "OTHERFOLA", "other-follow-a@example.com", "Other Member")
 	otherStatus, err := client.GetMyFollowStatus(testutil.WithBearer(context.Background(), tokenFor(t, tenant, otherMember)), &publirav1.GetMyFollowStatusRequest{Tenant: tenantContext(tenant), Target: episodeFollowTarget(episode.ID.String())})
 	if err != nil {
 		t.Fatalf("other member GetMyFollowStatus: %v", err)
@@ -123,7 +123,7 @@ func TestDBFollowServiceListsOnlyPublicTargetsWithCursor(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTFOLB", "follow-b.example.com", "Follow B")
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERFOLB", "member-follow-b@example.com", "Member B", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERFOLB", "member-follow-b@example.com", "Member B")
 	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESFOLB1", Title: "Public series", Published: true})
 	episode := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODEFOLB", Title: "Public episode", Status: testutil.EpisodeStatusPublished})
 	creator := env.PG.SeedCreator(t, tenant.ID, testutil.CreatorSeed{PublicID: "CREATORFOLB1", Name: "Public creator"})
@@ -181,7 +181,7 @@ func TestDBFollowServiceDoesNotRevealUnavailableTargets(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant, otherTenant := env.seedTwoTenants(t)
-	member := env.PG.SeedTenantUser(t, tenant.ID, "MEMBERFOLC", "member-follow-c@example.com", "Member C", "tenant_member")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERFOLC", "member-follow-c@example.com", "Member C")
 	draftSeries := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESFOLC1", Title: "Draft series"})
 	draftEpisode := env.PG.SeedEpisode(t, tenant.ID, draftSeries.ID, testutil.EpisodeSeed{PublicID: "EPISODEFOLC", Title: "Draft episode", Status: testutil.EpisodeStatusPublished})
 	// The Author is credited on a series, so only the series being a draft

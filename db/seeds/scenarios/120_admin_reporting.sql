@@ -104,7 +104,7 @@ SELECT
     a.id,
     ts.tenant_id,
     CASE WHEN a.by_member THEN mu.user_id ELSE au.user_id END,
-    CASE WHEN a.by_member THEN 'member' ELSE 'tenant_admin' END,
+    CASE WHEN a.by_member THEN 'tenant_auditor' ELSE 'tenant_admin' END,
     a.action,
     a.target_type,
     FORMAT('rpt-audit-%s', LPAD(a.n::text, 3, '0')),
