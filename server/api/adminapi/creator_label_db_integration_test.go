@@ -6,8 +6,10 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect/v2"
+	"github.com/google/uuid"
 
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/storage"
@@ -562,5 +564,119 @@ func TestDBCreatorAndLabelWritesRefuseAnotherTenantsRecord(t *testing.T) {
 		if strings.HasPrefix(upload.ObjectKey, "tenants/"+first.Tenant.PublicID+"/") {
 			t.Errorf("stored %s under the tenant whose record another tenant named", upload.ObjectKey)
 		}
+	}
+}
+
+// A rename writes eye_catch_image_id back, so a rename that waited behind a
+// clear must write what the clear left, not what it read before waiting.
+func TestDBUpdateLabelRenameAfterAConcurrentClearKeepsTheClear(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	labels := env.labelClient()
+	ctx := context.Background()
+
+	created, err := labels.CreateLabel(testutil.WithBearer(ctx, tenant.token()), &publiraadminv1.CreateLabelRequest{
+		Tenant:                   tenant.tenantContext(),
+		Name:                     "Shonen",
+		EyeCatchImageData:        aspectJPEG(t, 2400, 3200),
+		EyeCatchImageContentType: "image/jpeg",
+	})
+	if err != nil {
+		t.Fatalf("CreateLabel: %v", err)
+	}
+
+	env.renameBehindAConcurrentWrite(t, "labels",
+		"UPDATE labels SET eye_catch_image_id = NULL WHERE tenant_id = $1 AND id = $2",
+		tenant.Tenant.ID, created.Label.Id,
+		func() error {
+			_, err := labels.UpdateLabel(testutil.WithBearer(ctx, tenant.token()), &publiraadminv1.UpdateLabelRequest{
+				Tenant:  tenant.tenantContext(),
+				LabelId: created.Label.Id,
+				Name:    "Seinen",
+			})
+			return err
+		})
+
+	if count := env.countRows(t,
+		"SELECT count(*) FROM labels WHERE tenant_id = $1 AND name = 'Seinen' AND eye_catch_image_id IS NULL", tenant.Tenant.ID,
+	); count != 1 {
+		t.Fatalf("renamed labels without an eye-catch = %d, want the rename and the clear both kept", count)
+	}
+}
+
+// A rename writes icon_image_id back, so a rename that waited behind a removal
+// of the icon must write what the removal left, not what it read before
+// waiting.
+func TestDBUpdateCreatorRenameAfterAConcurrentClearKeepsTheClear(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	creators := env.creatorClient()
+	ctx := context.Background()
+
+	created, err := creators.CreateCreator(testutil.WithBearer(ctx, tenant.token()), &publiraadminv1.CreateCreatorRequest{
+		Tenant:               tenant.tenantContext(),
+		Name:                 "Aoi Sakura",
+		IconImageData:        aspectJPEG(t, 300, 300),
+		IconImageContentType: "image/jpeg",
+	})
+	if err != nil {
+		t.Fatalf("CreateCreator: %v", err)
+	}
+
+	env.renameBehindAConcurrentWrite(t, "creators",
+		"UPDATE creators SET icon_image_id = NULL WHERE tenant_id = $1 AND id = $2",
+		tenant.Tenant.ID, created.Creator.Id,
+		func() error {
+			_, err := creators.UpdateCreator(testutil.WithBearer(ctx, tenant.token()), &publiraadminv1.UpdateCreatorRequest{
+				Tenant:    tenant.tenantContext(),
+				CreatorId: created.Creator.Id,
+				Name:      "Sakura Aoi",
+			})
+			return err
+		})
+
+	if count := env.countRows(t,
+		"SELECT count(*) FROM creators WHERE tenant_id = $1 AND name = 'Sakura Aoi' AND icon_image_id IS NULL", tenant.Tenant.ID,
+	); count != 1 {
+		t.Fatalf("renamed creators without an icon = %d, want the rename and the removal both kept", count)
+	}
+}
+
+// renameBehindAConcurrentWrite holds write, an UPDATE of one row of table,
+// open in a transaction until rename is waiting on that row, then commits it
+// and waits for rename to finish. The rename has to be waiting before the
+// write commits, or the two would simply run one after the other.
+func (e *adminDBEnv) renameBehindAConcurrentWrite(t *testing.T, table, write string, tenantID uuid.UUID, id string, rename func() error) {
+	t.Helper()
+	ctx := context.Background()
+
+	writing, err := e.PG.DB.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatalf("begin the concurrent write: %v", err)
+	}
+	defer writing.Rollback() //nolint:errcheck
+	if _, err := writing.ExecContext(ctx, write, tenantID, id); err != nil {
+		t.Fatalf("make the concurrent write: %v", err)
+	}
+
+	renamed := make(chan error, 1)
+	go func() { renamed <- rename() }()
+
+	deadline := time.Now().Add(10 * time.Second)
+	for e.countRows(t, "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query LIKE '%"+table+"%' AND datname = current_database()") == 0 {
+		if time.Now().After(deadline) {
+			t.Fatalf("the rename never waited on the %s row", table)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if err := writing.Commit(); err != nil {
+		t.Fatalf("commit the concurrent write: %v", err)
+	}
+	if err := <-renamed; err != nil {
+		t.Fatalf("rename: %v", err)
 	}
 }

@@ -500,11 +500,14 @@ func TestUpdateCreatorSuccess(t *testing.T) {
 	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
+	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockCreatorByIDForTenant)).
+		WithArgs(tenantID, creatorID).
+		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(creatorID))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetCreatorByIDForTenant)).
 		WithArgs(tenantID, creatorID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "tenant_id", "public_id", "name", "profile_text", "created_at", "icon_image_id", "icon_image_updated_at", "icon_image_file_size_bytes", "icon_image_width", "icon_image_height"}).
 			AddRow(creatorID, tenantID, "CREATOR001", "Before", "old", now, nil, nil, int64(0), int32(0), int32(0)))
-	mock.ExpectBegin()
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateCreator)).
 		WithArgs("After", sql.NullString{String: "new", Valid: true}, uuid.NullUUID{}, tenantID, creatorID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
@@ -1204,11 +1207,14 @@ func TestUpdateLabelSuccess(t *testing.T) {
 	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
+	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockLabelByIDForTenant)).
+		WithArgs(tenantID, labelID).
+		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(labelID))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetLabelByIDForTenant)).
 		WithArgs(tenantID, labelID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "tenant_id", "public_id", "name", "created_at", "eye_catch_image_id", "eye_catch_image_updated_at"}).
 			AddRow(labelID, tenantID, "LABEL001", "Before", now, nil, nil))
-	mock.ExpectBegin()
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateLabel)).
 		WithArgs("After", uuid.NullUUID{}, tenantID, labelID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
@@ -1342,11 +1348,14 @@ func TestUpdateLabelRevalidatesTheLabelAndSeriesCaches(t *testing.T) {
 	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
+	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockLabelByIDForTenant)).
+		WithArgs(tenantID, labelID).
+		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(labelID))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetLabelByIDForTenant)).
 		WithArgs(tenantID, labelID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "tenant_id", "public_id", "name", "created_at", "eye_catch_image_id", "eye_catch_image_updated_at"}).
 			AddRow(labelID, tenantID, "LABEL001", "Before", now, nil, nil))
-	mock.ExpectBegin()
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateLabel)).
 		WithArgs("After", uuid.NullUUID{}, tenantID, labelID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
@@ -1444,11 +1453,14 @@ func TestUpdateCreatorRevalidatesTheCreatorAndSeriesCaches(t *testing.T) {
 	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
+	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockCreatorByIDForTenant)).
+		WithArgs(tenantID, creatorID).
+		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(creatorID))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetCreatorByIDForTenant)).
 		WithArgs(tenantID, creatorID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "tenant_id", "public_id", "name", "profile_text", "created_at", "icon_image_id", "icon_image_updated_at", "icon_image_file_size_bytes", "icon_image_width", "icon_image_height"}).
 			AddRow(creatorID, tenantID, "CREATOR001", "Before", "old", now, nil, nil, int64(0), int32(0), int32(0)))
-	mock.ExpectBegin()
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateCreator)).
 		WithArgs("After", sql.NullString{String: "new", Valid: true}, uuid.NullUUID{}, tenantID, creatorID).
 		WillReturnResult(sqlmock.NewResult(0, 1))

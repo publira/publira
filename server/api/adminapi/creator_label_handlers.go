@@ -563,18 +563,25 @@ func (s *adminServer) UpdateCreator(
 	if err != nil {
 		return nil, err
 	}
-	current, err := s.creatorByID(ctx, tenant.ID, id)
-	if err != nil {
-		return nil, err
-	}
 	// The new icon commits with the update, so a failed update leaves no icon
 	// behind that nothing points at.
 	tx, err := s.beginTenantTx(ctx)
 	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to begin update creator transaction", err, "tenant_id", tenant.ID.String(), "creator_id", current.ID.String())
+		return nil, s.internalDBError(ctx, "failed to begin update creator transaction", err, "tenant_id", tenant.ID.String(), "creator_id", id.String())
 	}
 	defer tx.Rollback() //nolint:errcheck
 	txCtx := rpcmiddleware.WithTenantQueries(ctx, dbmodels.New(tx))
+
+	// Every update writes icon_image_id back, so it is read behind the lock: a
+	// rename racing a removal or a replacement would otherwise restore the icon
+	// the other write had just changed.
+	if err := s.lockCreatorByID(txCtx, tenant.ID, id); err != nil {
+		return nil, err
+	}
+	current, err := s.creatorByID(txCtx, tenant.ID, id)
+	if err != nil {
+		return nil, err
+	}
 
 	iconImageID := current.IconImageID
 	if req.ClearIconImage {
@@ -768,18 +775,25 @@ func (s *adminServer) UpdateLabel(
 	if err != nil {
 		return nil, err
 	}
-	current, err := s.labelByID(ctx, tenant.ID, id)
-	if err != nil {
-		return nil, err
-	}
 	// The new eye-catch commits with the update, so a failed update leaves no
 	// eye-catch behind that nothing points at.
 	tx, err := s.beginTenantTx(ctx)
 	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to begin update label transaction", err, "tenant_id", tenant.ID.String(), "label_id", current.ID.String())
+		return nil, s.internalDBError(ctx, "failed to begin update label transaction", err, "tenant_id", tenant.ID.String(), "label_id", id.String())
 	}
 	defer tx.Rollback() //nolint:errcheck
 	txCtx := rpcmiddleware.WithTenantQueries(ctx, dbmodels.New(tx))
+
+	// Every update writes eye_catch_image_id back, so it is read behind the
+	// lock: a rename racing a clear or a replacement would otherwise restore
+	// the eye-catch the other write had just changed.
+	if err := s.lockLabelByID(txCtx, tenant.ID, id); err != nil {
+		return nil, err
+	}
+	current, err := s.labelByID(txCtx, tenant.ID, id)
+	if err != nil {
+		return nil, err
+	}
 
 	eyeCatchImageID := current.EyeCatchImageID
 	if req.ClearEyeCatchImage {
@@ -857,6 +871,18 @@ func (s *adminServer) labelByID(ctx context.Context, tenantID, id uuid.UUID) (db
 		return dbmodels.GetLabelByIDForTenantRow{}, s.internalDBError(ctx, "failed to get label", err, "tenant_id", tenantID.String(), "label_id", id.String())
 	}
 	return row, nil
+}
+
+// lockCreatorByID takes the row lock every icon write on one creator
+// serializes behind; the caller re-reads icon_image_id after it.
+func (s *adminServer) lockCreatorByID(ctx context.Context, tenantID, id uuid.UUID) error {
+	if _, err := s.queriesFor(ctx).LockCreatorByIDForTenant(ctx, dbmodels.LockCreatorByIDForTenantParams{TenantID: tenantID, ID: id}); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return connect.NewError(connect.CodeNotFound, "creator not found")
+		}
+		return s.internalDBError(ctx, "failed to lock creator", err, "tenant_id", tenantID.String(), "creator_id", id.String())
+	}
+	return nil
 }
 
 // lockLabelByID takes the row lock every eye-catch write on one label
