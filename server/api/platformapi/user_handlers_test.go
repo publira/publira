@@ -34,7 +34,7 @@ func getTenantByUserIDColumns() []string {
 	return []string{"id", "public_id", "name", "created_at"}
 }
 
-// The users columns GetUserByID, UpdateUserStatusByID and UnsuspendUserByID
+// The users columns GetUserByID, SuspendUserByID and UnsuspendUserByID
 // return.
 func updateUserStatusResultColumns() []string {
 	return []string{"id", "public_id", "email", "password_hash", "name", "created_at", "status", "tenant_id", "email_verified_at", "credentials_version", "birth_date", "icon_image_id", "icon_preset_id", "last_locale", "password_proven_at", "email_undeliverable_at"}
@@ -219,8 +219,8 @@ func TestSuspendEndUser(t *testing.T) {
 
 	// Update the status to suspended.
 	mock.ExpectBegin()
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpdateUserStatusByID)).
-		WithArgs("suspended", endUserTenantID, endUserID).
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.SuspendUserByID)).
+		WithArgs(endUserTenantID, endUserID).
 		WillReturnRows(sqlmock.NewRows(updateUserStatusResultColumns()).
 			AddRow(endUserID, "EUSER00001", "enduser@example.com", "hash", "End User", now, "suspended", uuid.NullUUID{UUID: endUserTenantID, Valid: true}, nil, int32(1), nil, nil, nil, nil, nil, nil))
 
@@ -245,6 +245,61 @@ func TestSuspendEndUser(t *testing.T) {
 	}
 	if resp.User.Status != "suspended" {
 		t.Fatalf("status = %v, want suspended", resp.User.Status)
+	}
+	assertOperatorHandlerExpectations(t, mock)
+}
+
+// expectManageableEndUser expects the reads of ensureManageableEndUser for
+// an end user in status who holds no tenant role.
+func expectManageableEndUser(mock sqlmock.Sqlmock, endUserID, tenantID uuid.UUID, status string, now time.Time) {
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByIDAcrossTenants)).
+		WithArgs(endUserID).
+		WillReturnRows(sqlmock.NewRows(updateUserStatusResultColumns()).
+			AddRow(endUserID, "EUSER00001", "enduser@example.com", "hash", "End User", now, status, uuid.NullUUID{UUID: tenantID, Valid: true}, nil, int32(1), nil, nil, nil, nil, nil, nil))
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantUserRoles)).
+		WithArgs(tenantID, endUserID).
+		WillReturnRows(sqlmock.NewRows([]string{"role"}))
+}
+
+// TestSuspendEndUserAlreadySuspended asserts that suspending a suspended
+// account is refused before anything is written or recorded.
+func TestSuspendEndUserAlreadySuspended(t *testing.T) {
+	server, mock := newOperatorHandlerTestServer(t)
+	now := time.Now()
+	endUserID := uuid.Must(uuid.NewV7())
+	endUserTenantID := uuid.Must(uuid.NewV7())
+
+	token := expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), auth.RolePlatformOperator, now)
+	expectManageableEndUser(mock, endUserID, endUserTenantID, "suspended", now)
+
+	_, err := server.SuspendEndUser(bearerHandlerContext(t, token), &publirasplatformv1.SuspendEndUserRequest{UserId: endUserID.String()})
+	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("SuspendEndUser code = %v, want failed_precondition", connect.CodeOf(err))
+	}
+	assertOperatorHandlerExpectations(t, mock)
+}
+
+// TestSuspendEndUserSuspendedMeanwhile asserts that a suspension committed
+// between the read and the write is refused without bumping the credentials
+// version or recording an entry.
+func TestSuspendEndUserSuspendedMeanwhile(t *testing.T) {
+	server, mock := newOperatorHandlerTestServer(t)
+	now := time.Now()
+	endUserID := uuid.Must(uuid.NewV7())
+	endUserTenantID := uuid.Must(uuid.NewV7())
+
+	token := expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), auth.RolePlatformOperator, now)
+	expectManageableEndUser(mock, endUserID, endUserTenantID, "active", now)
+
+	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.SuspendUserByID)).
+		WithArgs(endUserTenantID, endUserID).
+		WillReturnRows(sqlmock.NewRows(updateUserStatusResultColumns()))
+	mock.ExpectRollback()
+
+	_, err := server.SuspendEndUser(bearerHandlerContext(t, token), &publirasplatformv1.SuspendEndUserRequest{UserId: endUserID.String()})
+	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("SuspendEndUser code = %v, want failed_precondition", connect.CodeOf(err))
 	}
 	assertOperatorHandlerExpectations(t, mock)
 }
@@ -313,6 +368,53 @@ func TestUnsuspendEndUser(t *testing.T) {
 	}
 	if resp.User.Status != "active" {
 		t.Fatalf("status = %v, want active", resp.User.Status)
+	}
+	assertOperatorHandlerExpectations(t, mock)
+}
+
+// TestUnsuspendEndUserNotSuspended asserts that unsuspending an account that
+// is not suspended is refused before anything is written or recorded.
+func TestUnsuspendEndUserNotSuspended(t *testing.T) {
+	for _, status := range []string{"active", "inactive"} {
+		t.Run(status, func(t *testing.T) {
+			server, mock := newOperatorHandlerTestServer(t)
+			now := time.Now()
+			endUserID := uuid.Must(uuid.NewV7())
+			endUserTenantID := uuid.Must(uuid.NewV7())
+
+			token := expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), auth.RolePlatformOperator, now)
+			expectManageableEndUser(mock, endUserID, endUserTenantID, status, now)
+
+			_, err := server.UnsuspendEndUser(bearerHandlerContext(t, token), &publirasplatformv1.UnsuspendEndUserRequest{UserId: endUserID.String()})
+			if connect.CodeOf(err) != connect.CodeFailedPrecondition {
+				t.Fatalf("UnsuspendEndUser code = %v, want failed_precondition", connect.CodeOf(err))
+			}
+			assertOperatorHandlerExpectations(t, mock)
+		})
+	}
+}
+
+// TestUnsuspendEndUserUnsuspendedMeanwhile asserts that an unsuspension
+// committed between the read and the write is refused without recording an
+// entry.
+func TestUnsuspendEndUserUnsuspendedMeanwhile(t *testing.T) {
+	server, mock := newOperatorHandlerTestServer(t)
+	now := time.Now()
+	endUserID := uuid.Must(uuid.NewV7())
+	endUserTenantID := uuid.Must(uuid.NewV7())
+
+	token := expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), auth.RolePlatformOperator, now)
+	expectManageableEndUser(mock, endUserID, endUserTenantID, "suspended", now)
+
+	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UnsuspendUserByID)).
+		WithArgs(endUserTenantID, endUserID).
+		WillReturnRows(sqlmock.NewRows(updateUserStatusResultColumns()))
+	mock.ExpectRollback()
+
+	_, err := server.UnsuspendEndUser(bearerHandlerContext(t, token), &publirasplatformv1.UnsuspendEndUserRequest{UserId: endUserID.String()})
+	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("UnsuspendEndUser code = %v, want failed_precondition", connect.CodeOf(err))
 	}
 	assertOperatorHandlerExpectations(t, mock)
 }

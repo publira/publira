@@ -3,6 +3,7 @@ package platformapi
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"slices"
 	"testing"
 	"time"
@@ -247,6 +248,53 @@ func TestDBSuspendAndUnsuspendEndUser(t *testing.T) {
 	}
 	if getResp.User.Status != userStatusActive {
 		t.Fatalf("GetEndUser status = %q, want %s", getResp.User.Status, userStatusActive)
+	}
+}
+
+// A suspension or unsuspension that would change nothing is refused and
+// leaves no entry, and the queries themselves refuse it, so one committed
+// between the handler's read and its write is refused too.
+func TestDBEndUserModerationRefusesNoOpChanges(t *testing.T) {
+	t.Parallel()
+
+	ts, pg := newDBIntegrationEnv(t)
+	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
+	tenantID := seedTenant(t, pg, "TENANT000001", "readers.example.com", "Readers")
+	reader := seedEndUser(t, pg, tenantID, "ENDUSER00001", "reader@example.com", "Reader One")
+
+	client := publirasplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	ctx := testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator))
+	queries := dbmodels.New(pg.DB)
+	countEntries := func(action string) int {
+		t.Helper()
+		return countRows(t, pg, `SELECT COUNT(*) FROM platform_audit_logs WHERE action = $1 AND target_id = $2`, action, reader.ID.String())
+	}
+
+	if _, err := client.UnsuspendEndUser(ctx, &publirasplatformv1.UnsuspendEndUserRequest{UserId: reader.ID.String()}); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("UnsuspendEndUser of an active reader code = %v, want failed_precondition (err=%v)", connect.CodeOf(err), err)
+	}
+	if _, err := queries.UnsuspendUserByID(context.Background(), dbmodels.UnsuspendUserByIDParams{TenantID: tenantID, ID: reader.ID}); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatalf("UnsuspendUserByID of an active reader err = %v, want sql.ErrNoRows", err)
+	}
+	if got := countEntries("user_unsuspended"); got != 0 {
+		t.Fatalf("user_unsuspended audit rows = %d, want 0", got)
+	}
+
+	if _, err := client.SuspendEndUser(ctx, &publirasplatformv1.SuspendEndUserRequest{UserId: reader.ID.String()}); err != nil {
+		t.Fatalf("SuspendEndUser: %v", err)
+	}
+	version := userCredentialsVersion(t, pg, reader.ID)
+	if _, err := client.SuspendEndUser(ctx, &publirasplatformv1.SuspendEndUserRequest{UserId: reader.ID.String()}); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("SuspendEndUser of a suspended reader code = %v, want failed_precondition (err=%v)", connect.CodeOf(err), err)
+	}
+	if _, err := queries.SuspendUserByID(context.Background(), dbmodels.SuspendUserByIDParams{TenantID: tenantID, ID: reader.ID}); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatalf("SuspendUserByID of a suspended reader err = %v, want sql.ErrNoRows", err)
+	}
+	if got := countEntries("user_suspended"); got != 1 {
+		t.Fatalf("user_suspended audit rows = %d, want 1", got)
+	}
+	if got := userCredentialsVersion(t, pg, reader.ID); got != version {
+		t.Fatalf("credentials_version = %d, want %d left as the first suspension set it", got, version)
 	}
 }
 

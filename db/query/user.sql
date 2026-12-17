@@ -783,13 +783,26 @@ WHERE u.tenant_id = $1
     AND u.id = $2
 LIMIT 1;
 
+-- name: SuspendUserByID :one
+-- Matches no row for an account that is already suspended, so a suspension
+-- that would change nothing is refused rather than recorded.
+UPDATE users
+SET status = 'suspended'
+WHERE tenant_id = sqlc.arg('tenant_id')::uuid
+    AND id = sqlc.arg('id')
+    AND status <> 'suspended'
+RETURNING *;
+
 -- name: UnsuspendUserByID :one
 -- A user who never confirmed their address goes back to inactive, the state
--- VerifyUserEmail activates.
+-- VerifyUserEmail activates. Matches no row for an account that is not
+-- suspended, so an unsuspension that would change nothing is refused rather
+-- than recorded.
 UPDATE users
 SET status = CASE WHEN email_verified_at IS NULL THEN 'inactive' ELSE 'active' END
 WHERE tenant_id = sqlc.arg('tenant_id')::uuid
     AND id = sqlc.arg('id')
+    AND status = 'suspended'
 RETURNING *;
 
 -- name: UpdateUserStatusByID :one
