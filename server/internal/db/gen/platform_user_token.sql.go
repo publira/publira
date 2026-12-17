@@ -233,6 +233,31 @@ func (q *Queries) GetPlatformUserPasswordResetTokenByHash(ctx context.Context, t
 	return i, err
 }
 
+const LockPlatformUserEmailChangeToken = `-- name: LockPlatformUserEmailChangeToken :one
+SELECT id,
+    expires_at,
+    completed_at
+FROM platform_user_email_change_tokens
+WHERE id = $1
+FOR UPDATE
+`
+
+type LockPlatformUserEmailChangeTokenRow struct {
+	ID          uuid.UUID    `json:"id"`
+	ExpiresAt   time.Time    `json:"expires_at"`
+	CompletedAt sql.NullTime `json:"completed_at"`
+}
+
+// Holds the change request for the rest of the transaction that completes it.
+// The purge of expired requests then either deleted it first, which this finds,
+// or skips it until the notice the completion writes keeps it.
+func (q *Queries) LockPlatformUserEmailChangeToken(ctx context.Context, id uuid.UUID) (LockPlatformUserEmailChangeTokenRow, error) {
+	row := q.db.QueryRowContext(ctx, LockPlatformUserEmailChangeToken, id)
+	var i LockPlatformUserEmailChangeTokenRow
+	err := row.Scan(&i.ID, &i.ExpiresAt, &i.CompletedAt)
+	return i, err
+}
+
 const LockPlatformUserPasswordReset = `-- name: LockPlatformUserPasswordReset :exec
 SELECT pg_advisory_xact_lock(hashtextextended('platform_password_reset:' || $1::uuid::text, 0))
 `
