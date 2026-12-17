@@ -2,7 +2,9 @@ package publicapi
 
 import (
 	"context"
+	"sync"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
@@ -207,10 +209,148 @@ func TestDBPasskeySignInRefusesAnotherTenantsPasskey(t *testing.T) {
 	assertSignInRefused(t, err, "another tenant's passkey")
 
 	// A challenge one tenant issued is not spent by the other's finish either.
+	own, _ := env.register(t, env.session(t), passkeySiteOrigin, "")
+	options := env.beginSignIn(t, env.tenant)
 	authenticator.Origin = "https://tenant-b.example.com"
 	authenticator.RPID = "tenant-b.example.com"
-	_, err = otherEnv.finishSignIn(other, authenticator.Assert(t, env.beginSignIn(t, env.tenant)))
+	_, err = otherEnv.finishSignIn(other, authenticator.Assert(t, options))
 	assertSignInRefused(t, err, "a challenge another tenant issued")
+	signedIn, err := env.finishSignIn(env.tenant, own.Assert(t, options))
+	if err != nil {
+		t.Fatalf("FinishPasskeyLogin on the tenant that issued the challenge, after the other's finish: %v", err)
+	}
+	if signedIn.User.GetPublicId() != env.reader.PublicID {
+		t.Fatalf("signed in as %+v, want the reader", signedIn.User)
+	}
+}
+
+// A clone of the authenticator taken before its last two sign-ins reports a
+// counter the stored one has already passed, and its assertion is refused
+// however well it verifies otherwise.
+func TestDBPasskeySignInRefusesACounterThatWentBackwards(t *testing.T) {
+	env := newPasskeyDBEnv(t)
+	authenticator, _ := env.register(t, env.session(t), passkeySiteOrigin, "")
+	for range 2 {
+		if _, err := env.finishSignIn(env.tenant, authenticator.Assert(t, env.beginSignIn(t, env.tenant))); err != nil {
+			t.Fatalf("FinishPasskeyLogin: %v", err)
+		}
+	}
+	last := authenticator.SignCount
+	audit := recordSignInAudit(t)
+
+	authenticator.SignCount -= 2
+	_, err := env.finishSignIn(env.tenant, authenticator.Assert(t, env.beginSignIn(t, env.tenant)))
+	assertSignInRefused(t, err, "an assertion whose counter went backwards")
+	assertSignInAudited(t, audit(), "passkey_login", env.reader, "sign_count_regressed")
+	if got := env.countRows(t, "SELECT count(*) FROM user_webauthn_credentials WHERE user_id = $1 AND sign_count = $2", env.reader.ID, int64(last)); got != 1 {
+		t.Fatalf("passkeys still at the counter of the last sign-in = %d, want 1", got)
+	}
+}
+
+// finishSignInsAtOnce sends each assertion to FinishPasskeyLogin while the
+// test holds a lock on the rows lock selects, and releases it once every
+// request waits on it, so the requests reach those rows together instead of
+// one after the other.
+func (e *passkeyDBEnv) finishSignInsAtOnce(t *testing.T, lock string, args []any, assertions ...string) []error {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	holder, err := e.PG.DB.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatalf("begin the transaction that holds the lock: %v", err)
+	}
+	defer holder.Rollback() //nolint:errcheck
+	var locked int
+	if err := holder.QueryRowContext(ctx, "SELECT count(*) FROM ("+lock+" FOR UPDATE) AS locked", args...).Scan(&locked); err != nil {
+		t.Fatalf("lock the rows: %v", err)
+	}
+	if locked != 1 {
+		t.Fatalf("rows locked = %d, want 1", locked)
+	}
+
+	errs := make([]error, len(assertions))
+	var wg sync.WaitGroup
+	for i, assertion := range assertions {
+		wg.Go(func() {
+			_, errs[i] = e.finishSignIn(e.tenant, assertion)
+		})
+	}
+	for waiting := 0; waiting < len(assertions); {
+		if ctx.Err() != nil {
+			t.Fatalf("requests waiting on the lock = %d, want %d", waiting, len(assertions))
+		}
+		time.Sleep(20 * time.Millisecond)
+		if err := e.PG.DB.QueryRowContext(ctx, `
+			SELECT count(*)
+			FROM pg_stat_activity
+			WHERE pid <> pg_backend_pid()
+				AND wait_event_type = 'Lock'
+				AND datname = current_database()
+		`).Scan(&waiting); err != nil {
+			t.Fatalf("read pg_stat_activity: %v", err)
+		}
+	}
+	if err := holder.Rollback(); err != nil {
+		t.Fatalf("release the lock: %v", err)
+	}
+	wg.Wait()
+	return errs
+}
+
+// assertOneSignedIn checks that exactly one of errs is nil and the rest are
+// refused sign-ins.
+func assertOneSignedIn(t *testing.T, errs []error) {
+	t.Helper()
+	signedIn := 0
+	for _, err := range errs {
+		if err == nil {
+			signedIn++
+			continue
+		}
+		assertSignInRefused(t, err, "the other finish")
+	}
+	if signedIn != 1 {
+		t.Fatalf("finishes that signed in = %d, want 1 (errs=%v)", signedIn, errs)
+	}
+}
+
+// The same assertion sent twice at once, as a double-submitted form sends it,
+// signs in once: only the finish whose delete returns the ceremony verifies
+// against it.
+func TestDBPasskeySignInSpendsAChallengeOnceWhenItIsFinishedTwiceAtOnce(t *testing.T) {
+	env := newPasskeyDBEnv(t)
+	authenticator, _ := env.register(t, env.session(t), passkeySiteOrigin, "")
+	options := env.beginSignIn(t, env.tenant)
+	assertion := authenticator.Assert(t, options)
+
+	errs := env.finishSignInsAtOnce(t,
+		"SELECT 1 FROM user_webauthn_ceremonies WHERE tenant_id = $1 AND user_id IS NULL",
+		[]any{env.tenant.ID},
+		assertion, assertion)
+	assertOneSignedIn(t, errs)
+}
+
+// Two assertions of a cloned authenticator that carry the same counter, each
+// over a challenge of its own, both verify against the counter they read; the
+// write that records the counter is what lets only the first of them sign in.
+func TestDBPasskeySignInAcceptsOneOfTwoAssertionsWithTheSameCounterAtOnce(t *testing.T) {
+	env := newPasskeyDBEnv(t)
+	authenticator, _ := env.register(t, env.session(t), passkeySiteOrigin, "")
+	first := authenticator.Assert(t, env.beginSignIn(t, env.tenant))
+	authenticator.SignCount--
+	second := authenticator.Assert(t, env.beginSignIn(t, env.tenant))
+	audit := recordSignInAudit(t)
+
+	errs := env.finishSignInsAtOnce(t,
+		"SELECT 1 FROM user_webauthn_credentials WHERE user_id = $1",
+		[]any{env.reader.ID},
+		first, second)
+	assertOneSignedIn(t, errs)
+	assertSignInAudited(t, audit(), "passkey_login", env.reader, "sign_count_regressed")
+	if got := env.countRows(t, "SELECT count(*) FROM user_webauthn_credentials WHERE user_id = $1 AND sign_count = $2", env.reader.ID, int64(authenticator.SignCount)); got != 1 {
+		t.Fatalf("passkeys at the counter both assertions carried = %d, want 1", got)
+	}
 }
 
 // A console passkey is no storefront passkey: one bound to the console's own
@@ -456,6 +596,45 @@ func TestDBPasskeyRegistrationRefusesWhatDoesNotVerify(t *testing.T) {
 	_, err = env.authClient().BeginPasskeyRegistration(context.Background(), &publirav1.BeginPasskeyRegistrationRequest{Tenant: tenantContext(env.tenant), Password: testutil.SeededPassword})
 	if connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("a registration with no session code = %v, want unauthenticated (err=%v)", connect.CodeOf(err), err)
+	}
+}
+
+// A registration ceremony is bound to the reader who began it: another
+// reader's finish over its challenge stores nothing for either and leaves the
+// ceremony to the reader it belongs to.
+func TestDBPasskeyRegistrationRefusesAnotherReadersCeremony(t *testing.T) {
+	env := newPasskeyDBEnv(t)
+	ctx := env.session(t)
+	other := env.PG.SeedEndUser(t, env.tenant.ID, "PKREADER0004", "other@example.com", "Other")
+	otherCtx := testutil.WithBearer(context.Background(), tokenFor(t, env.tenant, other))
+
+	begun, err := env.authClient().BeginPasskeyRegistration(ctx, &publirav1.BeginPasskeyRegistrationRequest{Tenant: tenantContext(env.tenant), Password: testutil.SeededPassword})
+	if err != nil {
+		t.Fatalf("BeginPasskeyRegistration: %v", err)
+	}
+	finish := func(ctx context.Context, credentialJSON string) error {
+		_, err := env.authClient().FinishPasskeyRegistration(ctx, &publirav1.FinishPasskeyRegistrationRequest{
+			Tenant:         tenantContext(env.tenant),
+			CredentialJson: credentialJSON,
+		})
+		return err
+	}
+	credential := webauthntest.New(t, passkeySiteOrigin).Register(t, begun.CreationOptionsJson)
+
+	err = finish(otherCtx, credential)
+	if connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("a registration finished over another reader's challenge code = %v, want invalid_argument (err=%v)", connect.CodeOf(err), err)
+	}
+	assertPublicBadRequestField(t, err, "credential_json")
+	if got := env.countRows(t, "SELECT count(*) FROM user_webauthn_credentials WHERE tenant_id = $1", env.tenant.ID); got != 0 {
+		t.Fatalf("passkeys stored = %d, want none for either reader", got)
+	}
+
+	if err := finish(ctx, credential); err != nil {
+		t.Fatalf("FinishPasskeyRegistration by the reader who began it: %v", err)
+	}
+	if got := env.countRows(t, "SELECT count(*) FROM user_webauthn_credentials WHERE user_id = $1", env.reader.ID); got != 1 {
+		t.Fatalf("passkeys of the reader who began the registration = %d, want 1", got)
 	}
 }
 
