@@ -6323,6 +6323,7 @@
         "signed_in_unpayable_description": "現在このサイトでは購入手続きを利用できません。チケットの有効期限が切れているか、まだ付与されていないかを確認してください。",
         "wait_free_ready": "このシリーズの無料チケットが使えます。使うとこのエピソードを{$access}読めます。",
         "wait_free_use": "無料チケットで読む",
+        "wait_free_recharging": "次の無料チケットはまだ使えません。",
         "wait_free_recharging_at": "次の無料チケットは{$date}に使えるようになります。",
         "wait_free_recharging_in": "次の無料チケットはあと{$duration}で使えるようになります。",
         "wait_free_excluded": "最新のエピソードのため、無料チケットでは読めません。",
