@@ -4,9 +4,13 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	"fmt"
+	"io"
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
@@ -411,6 +415,19 @@ func TestTenantCommandsPrintNothingForAFailedCommit(t *testing.T) {
 
 	if got := platformActions(t, pg); got != before {
 		t.Fatalf("audit actions = %s, want only the ones before the trigger, %s", got, before)
+	}
+}
+
+// A commit PostgreSQL refused rolled the account back; a commit whose answer
+// never came may have gone through, so it is not reported as not created.
+func TestUncreatedAccountSaysOnlyWhatTheCommitShows(t *testing.T) {
+	refused := fmt.Errorf("%w: %w", errCommit, &pgconn.PgError{Severity: "ERROR", Code: "40001", Message: "could not serialize access"})
+	if got := uncreatedAccount(refused, "account", "look for it").Error(); !strings.HasSuffix(got, "; the account was not created") {
+		t.Fatalf("refused commit = %q, want the account reported as not created", got)
+	}
+	lost := fmt.Errorf("%w: %w", errCommit, io.ErrUnexpectedEOF)
+	if got := uncreatedAccount(lost, "account", "look for it").Error(); got != "commit: unexpected EOF; the account may have been created: look for it" {
+		t.Fatalf("commit with no answer = %q, want the account reported as unconfirmed", got)
 	}
 }
 

@@ -302,10 +302,10 @@ func setupAdminCreate(f *commandFlags) func(context.Context, *commandEnv) error 
 			}
 			return "", err
 		})
-		// The account was already printed, so a failed commit says it was
-		// not created.
+		// The account was already printed, so a failed commit says whether
+		// it was created.
 		if errors.Is(err, errCommit) {
-			return fmt.Errorf("%w; the account was not created", err)
+			return uncreatedAccount(err, "account", "look for it with publiractl tenant member list before creating it again")
 		}
 		return err
 	}

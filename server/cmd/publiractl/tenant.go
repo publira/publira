@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/publira/publira/server/internal/auditlog"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
@@ -107,6 +108,19 @@ func tenantFlag(f *commandFlags) *string {
 // errCommit marks the error of a commit that failed, after which nothing fn
 // wrote was kept.
 var errCommit = errors.New("commit")
+
+// uncreatedAccount is the error of a commit that failed after an account and
+// its password were printed. PostgreSQL answering the commit with an error
+// rolled the transaction back, so the account was not created; any other
+// failure, such as a connection lost while the answer was on its way, may
+// follow a commit that went through, so it says only that the account could
+// not be confirmed, and how to look for it.
+func uncreatedAccount(err error, account, lookUp string) error {
+	if _, ok := errors.AsType[*pgconn.PgError](err); ok {
+		return fmt.Errorf("%w; the %s was not created", err, account)
+	}
+	return fmt.Errorf("%w; the %s may have been created: %s", err, account, lookUp)
+}
 
 // inTenant runs fn in one transaction on the tenant ref names, commits what fn
 // wrote once it returns nil, and only then prints what fn returned, so stdout
