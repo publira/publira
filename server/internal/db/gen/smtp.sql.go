@@ -55,7 +55,7 @@ func (q *Queries) GetPlatformSMTPFromAddress(ctx context.Context) (string, error
 }
 
 const GetTenantSMTPConfigByTenantID = `-- name: GetTenantSMTPConfigByTenantID :one
-SELECT tenant_id, smtp_override_enabled, host, port, username, password_encrypted, encryption, from_name, from_address, reply_to, created_at, updated_at
+SELECT tenant_id, smtp_override_enabled, host, port, username, password_encrypted, encryption, from_name, from_address, reply_to, created_at, updated_at, revision
 FROM tenant_smtp_config
 WHERE tenant_id = $1
 LIMIT 1
@@ -77,6 +77,7 @@ func (q *Queries) GetTenantSMTPConfigByTenantID(ctx context.Context, tenantID uu
 		&i.ReplyTo,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Revision,
 	)
 	return i, err
 }
@@ -137,6 +138,84 @@ func (q *Queries) InsertPlatformSMTPConfig(ctx context.Context, arg InsertPlatfo
 	return i, err
 }
 
+const InsertTenantSMTPConfig = `-- name: InsertTenantSMTPConfig :one
+INSERT INTO tenant_smtp_config (
+        tenant_id,
+        smtp_override_enabled,
+        host,
+        port,
+        username,
+        password_encrypted,
+        encryption,
+        from_name,
+        from_address,
+        reply_to,
+        updated_at
+    )
+VALUES (
+        $1,
+        $2,
+        $3,
+        $4,
+        $5,
+        $6,
+        $7,
+        $8,
+        $9,
+        $10,
+        NOW()
+    )
+RETURNING tenant_id, smtp_override_enabled, host, port, username, password_encrypted, encryption, from_name, from_address, reply_to, created_at, updated_at, revision
+`
+
+type InsertTenantSMTPConfigParams struct {
+	TenantID            uuid.UUID      `json:"tenant_id"`
+	SmtpOverrideEnabled bool           `json:"smtp_override_enabled"`
+	Host                sql.NullString `json:"host"`
+	Port                sql.NullInt32  `json:"port"`
+	Username            sql.NullString `json:"username"`
+	PasswordEncrypted   sql.NullString `json:"password_encrypted"`
+	Encryption          sql.NullString `json:"encryption"`
+	FromName            sql.NullString `json:"from_name"`
+	FromAddress         sql.NullString `json:"from_address"`
+	ReplyTo             sql.NullString `json:"reply_to"`
+}
+
+// No ON CONFLICT clause: an absent row leaves LockTenantSMTPConfig nothing to
+// lock, so a losing racer must fail on the primary key rather than overwrite
+// the row the winner just created.
+func (q *Queries) InsertTenantSMTPConfig(ctx context.Context, arg InsertTenantSMTPConfigParams) (TenantSmtpConfig, error) {
+	row := q.db.QueryRowContext(ctx, InsertTenantSMTPConfig,
+		arg.TenantID,
+		arg.SmtpOverrideEnabled,
+		arg.Host,
+		arg.Port,
+		arg.Username,
+		arg.PasswordEncrypted,
+		arg.Encryption,
+		arg.FromName,
+		arg.FromAddress,
+		arg.ReplyTo,
+	)
+	var i TenantSmtpConfig
+	err := row.Scan(
+		&i.TenantID,
+		&i.SmtpOverrideEnabled,
+		&i.Host,
+		&i.Port,
+		&i.Username,
+		&i.PasswordEncrypted,
+		&i.Encryption,
+		&i.FromName,
+		&i.FromAddress,
+		&i.ReplyTo,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Revision,
+	)
+	return i, err
+}
+
 const LockPlatformSMTPConfig = `-- name: LockPlatformSMTPConfig :one
 SELECT singleton, host, port, username, password_encrypted, encryption, from_address, reply_to, created_at, updated_at, revision
 FROM platform_smtp_config
@@ -156,6 +235,36 @@ func (q *Queries) LockPlatformSMTPConfig(ctx context.Context) (PlatformSmtpConfi
 		&i.Username,
 		&i.PasswordEncrypted,
 		&i.Encryption,
+		&i.FromAddress,
+		&i.ReplyTo,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Revision,
+	)
+	return i, err
+}
+
+const LockTenantSMTPConfig = `-- name: LockTenantSMTPConfig :one
+SELECT tenant_id, smtp_override_enabled, host, port, username, password_encrypted, encryption, from_name, from_address, reply_to, created_at, updated_at, revision
+FROM tenant_smtp_config
+WHERE tenant_id = $1
+FOR UPDATE
+`
+
+// Reads the row for update, so the revision a save compares against, and the
+// stored password it carries forward, cannot change before the write.
+func (q *Queries) LockTenantSMTPConfig(ctx context.Context, tenantID uuid.UUID) (TenantSmtpConfig, error) {
+	row := q.db.QueryRowContext(ctx, LockTenantSMTPConfig, tenantID)
+	var i TenantSmtpConfig
+	err := row.Scan(
+		&i.TenantID,
+		&i.SmtpOverrideEnabled,
+		&i.Host,
+		&i.Port,
+		&i.Username,
+		&i.PasswordEncrypted,
+		&i.Encryption,
+		&i.FromName,
 		&i.FromAddress,
 		&i.ReplyTo,
 		&i.CreatedAt,
@@ -219,37 +328,24 @@ func (q *Queries) UpdatePlatformSMTPConfig(ctx context.Context, arg UpdatePlatfo
 	return i, err
 }
 
-const UpsertTenantSMTPConfig = `-- name: UpsertTenantSMTPConfig :one
-INSERT INTO tenant_smtp_config (
-        tenant_id,
-        smtp_override_enabled,
-        host,
-        port,
-        username,
-        password_encrypted,
-        encryption,
-        from_name,
-        from_address,
-        reply_to,
-        updated_at
-    )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (tenant_id) DO
-UPDATE
-SET smtp_override_enabled = EXCLUDED.smtp_override_enabled,
-    host = EXCLUDED.host,
-    port = EXCLUDED.port,
-    username = EXCLUDED.username,
-    password_encrypted = EXCLUDED.password_encrypted,
-    encryption = EXCLUDED.encryption,
-    from_name = EXCLUDED.from_name,
-    from_address = EXCLUDED.from_address,
-    reply_to = EXCLUDED.reply_to,
+const UpdateTenantSMTPConfig = `-- name: UpdateTenantSMTPConfig :one
+UPDATE tenant_smtp_config
+SET smtp_override_enabled = $1,
+    host = $2,
+    port = $3,
+    username = $4,
+    password_encrypted = $5,
+    encryption = $6,
+    from_name = $7,
+    from_address = $8,
+    reply_to = $9,
+    revision = revision + 1,
     updated_at = NOW()
-RETURNING tenant_id, smtp_override_enabled, host, port, username, password_encrypted, encryption, from_name, from_address, reply_to, created_at, updated_at
+WHERE tenant_id = $10
+RETURNING tenant_id, smtp_override_enabled, host, port, username, password_encrypted, encryption, from_name, from_address, reply_to, created_at, updated_at, revision
 `
 
-type UpsertTenantSMTPConfigParams struct {
-	TenantID            uuid.UUID      `json:"tenant_id"`
+type UpdateTenantSMTPConfigParams struct {
 	SmtpOverrideEnabled bool           `json:"smtp_override_enabled"`
 	Host                sql.NullString `json:"host"`
 	Port                sql.NullInt32  `json:"port"`
@@ -259,11 +355,13 @@ type UpsertTenantSMTPConfigParams struct {
 	FromName            sql.NullString `json:"from_name"`
 	FromAddress         sql.NullString `json:"from_address"`
 	ReplyTo             sql.NullString `json:"reply_to"`
+	TenantID            uuid.UUID      `json:"tenant_id"`
 }
 
-func (q *Queries) UpsertTenantSMTPConfig(ctx context.Context, arg UpsertTenantSMTPConfigParams) (TenantSmtpConfig, error) {
-	row := q.db.QueryRowContext(ctx, UpsertTenantSMTPConfig,
-		arg.TenantID,
+// Writes every value over the existing row. The revision moves with every
+// write, which is what makes a save based on an earlier read detectable.
+func (q *Queries) UpdateTenantSMTPConfig(ctx context.Context, arg UpdateTenantSMTPConfigParams) (TenantSmtpConfig, error) {
+	row := q.db.QueryRowContext(ctx, UpdateTenantSMTPConfig,
 		arg.SmtpOverrideEnabled,
 		arg.Host,
 		arg.Port,
@@ -273,6 +371,7 @@ func (q *Queries) UpsertTenantSMTPConfig(ctx context.Context, arg UpsertTenantSM
 		arg.FromName,
 		arg.FromAddress,
 		arg.ReplyTo,
+		arg.TenantID,
 	)
 	var i TenantSmtpConfig
 	err := row.Scan(
@@ -288,6 +387,7 @@ func (q *Queries) UpsertTenantSMTPConfig(ctx context.Context, arg UpsertTenantSM
 		&i.ReplyTo,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Revision,
 	)
 	return i, err
 }

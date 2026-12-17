@@ -60,7 +60,18 @@ FROM tenant_smtp_config
 WHERE tenant_id = $1
 LIMIT 1;
 
--- name: UpsertTenantSMTPConfig :one
+-- name: LockTenantSMTPConfig :one
+-- Reads the row for update, so the revision a save compares against, and the
+-- stored password it carries forward, cannot change before the write.
+SELECT *
+FROM tenant_smtp_config
+WHERE tenant_id = sqlc.arg('tenant_id')
+FOR UPDATE;
+
+-- name: InsertTenantSMTPConfig :one
+-- No ON CONFLICT clause: an absent row leaves LockTenantSMTPConfig nothing to
+-- lock, so a losing racer must fail on the primary key rather than overwrite
+-- the row the winner just created.
 INSERT INTO tenant_smtp_config (
         tenant_id,
         smtp_override_enabled,
@@ -74,16 +85,35 @@ INSERT INTO tenant_smtp_config (
         reply_to,
         updated_at
     )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (tenant_id) DO
-UPDATE
-SET smtp_override_enabled = EXCLUDED.smtp_override_enabled,
-    host = EXCLUDED.host,
-    port = EXCLUDED.port,
-    username = EXCLUDED.username,
-    password_encrypted = EXCLUDED.password_encrypted,
-    encryption = EXCLUDED.encryption,
-    from_name = EXCLUDED.from_name,
-    from_address = EXCLUDED.from_address,
-    reply_to = EXCLUDED.reply_to,
+VALUES (
+        sqlc.arg('tenant_id'),
+        sqlc.arg('smtp_override_enabled'),
+        sqlc.arg('host'),
+        sqlc.arg('port'),
+        sqlc.arg('username'),
+        sqlc.arg('password_encrypted'),
+        sqlc.arg('encryption'),
+        sqlc.arg('from_name'),
+        sqlc.arg('from_address'),
+        sqlc.arg('reply_to'),
+        NOW()
+    )
+RETURNING *;
+
+-- name: UpdateTenantSMTPConfig :one
+-- Writes every value over the existing row. The revision moves with every
+-- write, which is what makes a save based on an earlier read detectable.
+UPDATE tenant_smtp_config
+SET smtp_override_enabled = sqlc.arg('smtp_override_enabled'),
+    host = sqlc.arg('host'),
+    port = sqlc.arg('port'),
+    username = sqlc.arg('username'),
+    password_encrypted = sqlc.arg('password_encrypted'),
+    encryption = sqlc.arg('encryption'),
+    from_name = sqlc.arg('from_name'),
+    from_address = sqlc.arg('from_address'),
+    reply_to = sqlc.arg('reply_to'),
+    revision = revision + 1,
     updated_at = NOW()
+WHERE tenant_id = sqlc.arg('tenant_id')
 RETURNING *;
