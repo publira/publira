@@ -6663,6 +6663,7 @@
       "empty_description": "에피소드가 공개되면 여기에 알림이 표시됩니다.",
       "empty_title": "아직 알림이 없습니다.",
       "episode_published_description": "{$subject}이(가) 공개되었습니다.",
+      "episode_published_description_series": "“{$series_title}”의 새 에피소드가 공개되었습니다.",
       "episode_published_subject_unknown": "새 에피소드",
       "episode_published_title": "새 에피소드가 공개되었습니다",
       "episode_subject": "“{$episode_title}”",

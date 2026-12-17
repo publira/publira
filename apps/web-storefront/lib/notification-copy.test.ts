@@ -87,6 +87,24 @@ describe("notificationDisplay", () => {
     });
   });
 
+  it("starts the new-episode sentence with a capital letter when only the series title is known", async () => {
+    await expect(
+      notificationDisplay(
+        "episode_published",
+        {
+          series_id: "SR01",
+          series_title: "Series A",
+        },
+        EN,
+        TIME_ZONE
+      )
+    ).resolves.toEqual({
+      description: "A new episode of “Series A” is now available.",
+      href: "/series/SR01",
+      title: "A new episode has been published",
+    });
+  });
+
   it("words the notification in the reader's locale, so the ja catalog is Japanese", async () => {
     await expect(
       notificationDisplay(
