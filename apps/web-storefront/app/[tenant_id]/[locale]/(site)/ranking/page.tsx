@@ -766,9 +766,10 @@ const RankingList = async ({
 };
 
 /**
- * The page heading, which names the genre when the chart is one genre's. A
- * genre that cannot be resolved keeps the plain heading: the chart below is
- * what says it is missing.
+ * The page heading, which names the chart the `<title>` names, branching the
+ * way `generateMetadata` does: the genre's when the chart is one genre's, then
+ * the rating's when it is a rated one. A genre that cannot be resolved keeps
+ * the plain heading: the chart below is what says it is missing.
  */
 const RankingTitle = async ({
   searchParams,
@@ -781,7 +782,10 @@ const RankingTitle = async ({
     getLocale(),
   ]);
 
-  const { genre: genreId } = parseRankingSearchParams(resolvedSearchParams);
+  const { genre: genreParam, rating } =
+    parseRankingSearchParams(resolvedSearchParams);
+
+  const genreId = rankingGenreFor(rating, genreParam);
 
   if (genreId) {
     const genres = await listPublishedGenres(tenantId, locale);
@@ -795,6 +799,14 @@ const RankingTitle = async ({
         />
       );
     }
+  }
+
+  if (rating === "r18") {
+    return <Message message="storefront.ranking.list_title_r18" />;
+  }
+
+  if (rating === "r15") {
+    return <Message message="storefront.ranking.list_title_r15" />;
   }
 
   return <Message message="storefront.ranking.list_title" />;

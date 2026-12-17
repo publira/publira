@@ -133,6 +133,13 @@ test.describe("web-storefront ranking", () => {
     await expect(page).toHaveURL(/period=weekly&rating=r18/u);
     // A rated chart is a page of its own, kept out of the index.
     await expect(page).toHaveTitle(/R18 ranking/u);
+    await expect(
+      page.getByRole("heading", {
+        exact: true,
+        level: 1,
+        name: "R18 ranking",
+      })
+    ).toBeVisible();
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
       "content",
       /noindex/u
