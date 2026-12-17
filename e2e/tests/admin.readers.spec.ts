@@ -46,10 +46,21 @@ const signInToSiteWithPassword = async (
   await fillLoginForm(page, reader);
 };
 
-/** The site refused the password sign-in just submitted. */
-const expectSignInRefused = async (page: Page): Promise<void> => {
+/**
+ * What the site says when the right password belongs to a suspended account:
+ * no other way of signing in gets past a suspension, so it points to the
+ * people who run the site rather than to the password.
+ */
+const HOST_ACCOUNT_SUSPENDED_MESSAGE =
+  "This account has been suspended and cannot sign in. Contact the people who run this site for details.";
+
+/** The site refused the password sign-in just submitted, saying `message`. */
+const expectSignInRefused = async (
+  page: Page,
+  message: string
+): Promise<void> => {
   await expectLoginPage(page);
-  await expect(statusMessage(page)).toContainText(HOST_LOGIN_FAILED_MESSAGE);
+  await expect(statusMessage(page)).toContainText(message);
 };
 
 const OWN_ACCOUNT_REASON =
@@ -265,11 +276,12 @@ test.describe("web-admin readers", () => {
         ).toHaveCount(0);
 
         // The session the reader already held no longer opens My Page, and
-        // their password does not open a new one.
+        // their password does not open a new one: the site says the account
+        // is suspended rather than that the password is wrong.
         await readerPage.goto(storefrontUrl("/my"));
         await expectSessionRevokedFlash(readerPage);
         await fillLoginForm(readerPage, READER_MODERATION_SUSPEND);
-        await expectSignInRefused(readerPage);
+        await expectSignInRefused(readerPage, HOST_ACCOUNT_SUSPENDED_MESSAGE);
 
         await page
           .getByRole("button", { exact: true, name: "Lift suspension" })
@@ -412,7 +424,7 @@ test.describe("web-admin readers", () => {
       ).toBeVisible();
 
       await signInToSiteWithPassword(page, READER_MODERATION_DELETE);
-      await expectSignInRefused(page);
+      await expectSignInRefused(page, HOST_LOGIN_FAILED_MESSAGE);
     });
   });
 });

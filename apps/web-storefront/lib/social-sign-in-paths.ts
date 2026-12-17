@@ -1,8 +1,4 @@
-import {
-  RPC_ERROR_REASON,
-  rpcErrorDisposition,
-  rpcErrorHasReason,
-} from "@publira/api-client/errors";
+import { isAccountSuspendedRpcError } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 
 import { SESSION_REVOKED_PARAM_NAME } from "./auth-shared";
@@ -76,8 +72,7 @@ export const signInFailurePath = async (
  * reads as `social_refused`.
  */
 export const signInRefusalNotice = (cause: unknown) =>
-  rpcErrorDisposition(cause) === "precondition" &&
-  rpcErrorHasReason(cause, RPC_ERROR_REASON.accountSuspended)
+  isAccountSuspendedRpcError(cause)
     ? "account_suspended"
     : rpcNotice(cause, "social_failed", {
         precondition: "social_refused",

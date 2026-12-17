@@ -169,6 +169,16 @@ describe("loginAction", () => {
     expect(mockWriteLoginDeviceCookie).not.toHaveBeenCalled();
   });
 
+  it("says the account is suspended, not that the password is wrong, when a suspended account is refused", async () => {
+    mockLoginPublic.mockResolvedValueOnce({
+      ok: false,
+      refusal: "suspended",
+    });
+    await expect(redirectedNotice()).resolves.toBe("account_suspended");
+    expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
+    expect(mockWriteLoginDeviceCookie).not.toHaveBeenCalled();
+  });
+
   it("asks the reader to wait, not to check their password, after too many attempts", async () => {
     mockLoginPublic.mockResolvedValueOnce({
       ok: false,
@@ -280,6 +290,20 @@ describe("finishPasskeyLoginAction", () => {
     });
     expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
     expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  it("sends a suspended account to the sign-in page's suspension notice", async () => {
+    mockFinishPasskeyLoginPublic.mockResolvedValueOnce({
+      ok: false,
+      refusal: "suspended",
+    });
+
+    const { finishPasskeyLoginAction } = await import("./actions");
+
+    await expect(finishPasskeyLoginAction(passkeyFormData())).rejects.toThrow(
+      "NEXT_REDIRECT:/login?notice=account_suspended&returnTo=%2Fmy"
+    );
+    expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
   });
 
   it("finishes nothing for a submission without an assertion", async () => {
