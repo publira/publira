@@ -55,6 +55,7 @@ describe("audit lib", () => {
           actorApiKeyPrefix: "",
           actorName: "User One",
           actorRole: "editor",
+          actorUserId: "018f0e6d-1000-7000-8000-000000000001",
           actorUserPublicId: "USER001",
           clientIp: "127.0.0.1",
           createdAt: "2026-08-10T12:00:00Z",
@@ -68,6 +69,7 @@ describe("audit lib", () => {
           actorApiKeyPrefix: "pbk_abcdefghijkl",
           actorName: "Editorial system",
           actorRole: "api_key",
+          actorUserId: "",
           actorUserPublicId: "",
           clientIp: "",
           createdAt: "2026-08-10T12:01:00Z",
@@ -85,6 +87,7 @@ describe("audit lib", () => {
 
     const result = await listAuditLogs("TENANT001", "en", {
       action: " series_created ",
+      actorUserId: " 018f0e6d-1000-7000-8000-000000000001 ",
       actorUserPublicId: " USER001 ",
       limit: 10,
       token: " current-token ",
@@ -93,6 +96,7 @@ describe("audit lib", () => {
     expect(mockListAuditLogs).toHaveBeenCalledWith(
       {
         action: "series_created",
+        actorUserId: "018f0e6d-1000-7000-8000-000000000001",
         actorUserPublicId: "USER001",
         createdFrom: "",
         createdTo: "",
@@ -109,6 +113,7 @@ describe("audit lib", () => {
           actorApiKeyPrefix: "",
           actorName: "User One",
           actorRole: "editor",
+          actorUserId: "018f0e6d-1000-7000-8000-000000000001",
           actorUserPublicId: "USER001",
           clientIp: "127.0.0.1",
           createdAt: "2026-08-10T12:00:00Z",
@@ -122,6 +127,7 @@ describe("audit lib", () => {
           actorApiKeyPrefix: "pbk_abcdefghijkl",
           actorName: "Editorial system",
           actorRole: "api_key",
+          actorUserId: "",
           actorUserPublicId: "",
           clientIp: "",
           createdAt: "2026-08-10T12:01:00Z",
@@ -172,6 +178,7 @@ describe("audit lib", () => {
     expect(mockListAuditLogs).toHaveBeenCalledWith(
       {
         action: "",
+        actorUserId: "",
         actorUserPublicId: "",
         createdFrom: startOfDayIsoString("2026-08-10", "America/Los_Angeles"),
         createdTo: endOfDayIsoString("2026-08-10", "America/Los_Angeles"),
@@ -184,9 +191,12 @@ describe("audit lib", () => {
   });
 });
 
+const ADMIN_ID = "018f0e6d-1000-7000-8000-000000000001";
+
 const january = {
   action: "",
   actor: "",
+  actorPublicId: "",
   end: "2026-01-31",
   start: "2026-01-01",
 } as const;
@@ -199,9 +209,14 @@ describe("auditLogCsvPath", () => {
       "/api/v1/audit-logs/csv?from=2026-01-01&to=2026-01-31"
     );
     expect(
-      auditLogsHref({ ...january, action: "label_created", actor: "ADMIN001" })
+      auditLogsHref({
+        ...january,
+        action: "label_created",
+        actor: ADMIN_ID,
+        actorPublicId: "ADMIN001",
+      })
     ).toBe(
-      "/audit-logs?action=label_created&actor=ADMIN001&from=2026-01-01&to=2026-01-31"
+      `/audit-logs?action=label_created&actor=${ADMIN_ID}&actor_public_id=ADMIN001&from=2026-01-01&to=2026-01-31`
     );
   });
 });
@@ -223,17 +238,36 @@ describe("exportAuditLogs", () => {
       exportAuditLogs("TENANT001", {
         ...january,
         action: "label_created",
-        actor: "ADMIN001",
+        actor: ADMIN_ID,
+        actorPublicId: "ADMIN001",
       })
     ).resolves.toEqual({ csv, ok: true });
     expect(mockExportAuditLogs).toHaveBeenCalledWith(
       {
         action: "label_created",
+        actorUserId: ADMIN_ID,
         actorUserPublicId: "ADMIN001",
         endDate: "2026-01-31",
         startDate: "2026-01-01",
         tenant: { tenantId: "TENANT001" },
       },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+  });
+
+  it("names an actor an older link gives by public ID alone", async () => {
+    const csv = new TextEncoder().encode("\uFEFFtime,actor_public_id\r\n");
+    mockExportAuditLogs.mockResolvedValueOnce({ csv });
+
+    const { exportAuditLogs } = await import("./audit");
+
+    await exportAuditLogs("TENANT001", { ...january, actor: "ADMIN001" });
+
+    expect(mockExportAuditLogs).toHaveBeenCalledWith(
+      expect.objectContaining({
+        actorUserId: "",
+        actorUserPublicId: "ADMIN001",
+      }),
       { headers: { Authorization: "Bearer session-token" } }
     );
   });
@@ -299,30 +333,60 @@ describe("findAuditActor", () => {
     mockGetAccessToken.mockResolvedValue("session-token");
   });
 
-  it("answers the member whose public ID it is, not one whose name merely holds it", async () => {
+  it("answers the member the key names, not one whose name merely holds its public ID", async () => {
     mockListTenantUsers.mockResolvedValueOnce({
       users: [
-        { name: "Fan of USER001", publicId: "USER777", role: "tenant_editor" },
-        { name: "Member One", publicId: "USER001", role: "tenant_admin" },
+        {
+          id: "018f0e6d-1000-7000-8000-000000000777",
+          name: "Fan of USER001",
+          publicId: "USER777",
+          role: "tenant_editor",
+        },
+        {
+          id: ADMIN_ID,
+          name: "Member One",
+          publicId: "USER001",
+          role: "tenant_admin",
+        },
       ],
     });
 
     const { findAuditActor } = await import("./audit");
 
-    await expect(findAuditActor("TENANT001", "en", "USER001")).resolves.toEqual(
-      {
-        actor: {
-          name: "Member One",
-          publicId: "USER001",
-          role: "tenant_admin",
-        },
-        ok: true,
-      }
-    );
+    await expect(
+      findAuditActor("TENANT001", "en", { id: ADMIN_ID, publicId: "USER001" })
+    ).resolves.toEqual({
+      actor: {
+        id: ADMIN_ID,
+        name: "Member One",
+        publicId: "USER001",
+        role: "tenant_admin",
+      },
+      ok: true,
+    });
     expect(mockListTenantUsers).toHaveBeenCalledWith(
       { limit: 100, query: "USER001", tenant: { tenantId: "TENANT001" } },
       { headers: { Authorization: "Bearer session-token" } }
     );
+  });
+
+  it("answers the member an older link names by public ID alone", async () => {
+    mockListTenantUsers.mockResolvedValueOnce({
+      users: [
+        {
+          id: ADMIN_ID,
+          name: "Member One",
+          publicId: "USER001",
+          role: "tenant_admin",
+        },
+      ],
+    });
+
+    const { findAuditActor } = await import("./audit");
+
+    await expect(
+      findAuditActor("TENANT001", "en", { id: "", publicId: "USER001" })
+    ).resolves.toMatchObject({ actor: { id: ADMIN_ID }, ok: true });
   });
 
   it("answers no member for a public ID no current member holds", async () => {
@@ -330,9 +394,18 @@ describe("findAuditActor", () => {
 
     const { findAuditActor } = await import("./audit");
 
-    await expect(findAuditActor("TENANT001", "en", "GONE001")).resolves.toEqual(
-      { actor: undefined, ok: true }
-    );
+    await expect(
+      findAuditActor("TENANT001", "en", { id: "", publicId: "GONE001" })
+    ).resolves.toEqual({ actor: undefined, ok: true });
+  });
+
+  it("answers no member for a key with no public ID to search by", async () => {
+    const { findAuditActor } = await import("./audit");
+
+    await expect(
+      findAuditActor("TENANT001", "en", { id: ADMIN_ID, publicId: "" })
+    ).resolves.toEqual({ actor: undefined, ok: true });
+    expect(mockListTenantUsers).not.toHaveBeenCalled();
   });
 
   it("reports a read the API refused as a failure, not as no member", async () => {
@@ -342,14 +415,14 @@ describe("findAuditActor", () => {
 
     const { findAuditActor } = await import("./audit");
 
-    await expect(findAuditActor("TENANT001", "en", "USER001")).resolves.toEqual(
-      {
-        actor: undefined,
-        message:
-          "Could not load the actors to choose from. Please try again later.",
-        ok: false,
-        requiresSignIn: false,
-      }
-    );
+    await expect(
+      findAuditActor("TENANT001", "en", { id: ADMIN_ID, publicId: "USER001" })
+    ).resolves.toEqual({
+      actor: undefined,
+      message:
+        "Could not load the actors to choose from. Please try again later.",
+      ok: false,
+      requiresSignIn: false,
+    });
   });
 });

@@ -347,7 +347,10 @@ test.describe("admin reporting screens", () => {
       SEED_ADMIN_PUBLIC_ID
     );
     await form.apply.click();
-    await page.waitForURL(/[?&]actor=SeedADMNAAA1/u);
+    // The address names the actor by key, with the public ID beside it.
+    await page.waitForURL(
+      /[?&]actor=[\da-f-]{36}&actor_public_id=SeedADMNAAA1/u
+    );
 
     await expect(auditRows(page)).toHaveCount(
       REPORTING_AUDIT.singleDayAdminTargetIds.length
@@ -365,7 +368,9 @@ test.describe("admin reporting screens", () => {
       SCENARIO_AUTH_EDITOR.email
     );
     await form.apply.click();
-    await page.waitForURL(/[?&]actor=ScenEDTRAAA1/u);
+    await page.waitForURL(
+      /[?&]actor=[\da-f-]{36}&actor_public_id=ScenEDTRAAA1/u
+    );
     await expect(
       page.getByText(`Auth E2E Editor (${SCENARIO_AUTH_EDITOR.publicId})`, {
         exact: true,

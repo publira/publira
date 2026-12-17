@@ -23,6 +23,7 @@ import {
   listAuditActorCandidates,
   listAuditLogs,
 } from "#lib/audit";
+import type { AuditActorCandidate, AuditLogItem } from "#lib/audit";
 import {
   isSignedInTenantAdmin,
   redirectToLoginIfSessionRejected,
@@ -32,6 +33,8 @@ import {
   EXPORT_TOO_LARGE_PARAM,
   parseExportTooLarge,
 } from "#lib/export-too-large";
+import { listFilterIdentifiers } from "#lib/list-filter-target";
+import type { ListFilterIdentifiers } from "#lib/list-filter-target";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { buildQueryString } from "#lib/query-string";
@@ -107,6 +110,35 @@ const AuditLogsSkeleton = () => (
   </ConsoleSection.Stack>
 );
 
+/**
+ * The actor the applied filter names, as the filter shows it. An actor who is
+ * no longer a member is still named by the entries the filter found, and by
+ * what the address carries alone when it found none.
+ */
+const appliedAuditActor = (
+  actor: ListFilterIdentifiers,
+  addressActor: string,
+  member: AuditActorCandidate | undefined,
+  auditLogs: readonly AuditLogItem[]
+): AuditActorCandidate => {
+  if (member) {
+    return member;
+  }
+
+  const entry = auditLogs.find((item) =>
+    actor.id
+      ? item.actorUserId === actor.id
+      : item.actorUserPublicId === actor.publicId
+  );
+
+  return {
+    id: actor.id,
+    name: entry?.actorName ?? "",
+    publicId: actor.publicId || entry?.actorUserPublicId || addressActor,
+    role: "",
+  };
+};
+
 const AuditLogsContent = async ({
   searchParams,
 }: Pick<AuditLogsPageProps, "searchParams">) => {
@@ -114,20 +146,28 @@ const AuditLogsContent = async ({
   const filters = parseAuditLogFilters(sp, allowedActionValues);
   const locale = await getLocale();
 
+  // A key goes with the `public_id` the filter wrote beside it; an older
+  // link's `public_id` goes alone, as the console that wrote it sent it, so
+  // the page token the same link carries keeps paging.
+  const actor = listFilterIdentifiers(
+    filters.actor,
+    undefined,
+    filters.actorPublicId
+  );
+
   const [result, actorCandidatesResult, appliedActorResult, timeZone] =
     await Promise.all([
       listAuditLogs(tenantId, locale, {
         action: filters.action,
-        actorUserPublicId: filters.actor,
+        actorUserId: actor.id,
+        actorUserPublicId: actor.publicId,
         createdFrom: filters.from,
         createdTo: filters.to,
         limit: pageSize,
         token: filters.token,
       }),
       listAuditActorCandidates(tenantId, locale, { limit: 100 }),
-      filters.actor
-        ? findAuditActor(tenantId, locale, filters.actor)
-        : undefined,
+      filters.actor ? findAuditActor(tenantId, locale, actor) : undefined,
       getTenantDisplayTimeZone(tenantId),
     ]);
 
@@ -144,6 +184,7 @@ const AuditLogsContent = async ({
     ? buildQueryString({
         action: filters.action,
         actor: filters.actor,
+        actor_public_id: filters.actorPublicId,
         from: filters.from,
         to: filters.to,
         token: result.previousToken,
@@ -154,23 +195,20 @@ const AuditLogsContent = async ({
     ? buildQueryString({
         action: filters.action,
         actor: filters.actor,
+        actor_public_id: filters.actorPublicId,
         from: filters.from,
         to: filters.to,
         token: result.nextToken,
       })
     : "";
 
-  // An actor who is no longer a member is still named by the entries the
-  // filter found, and by the public ID alone when it found none.
   const appliedActor = filters.actor
-    ? (appliedActorResult?.actor ?? {
-        name:
-          result.auditLogs.find(
-            (item) => item.actorUserPublicId === filters.actor
-          )?.actorName ?? "",
-        publicId: filters.actor,
-        role: "",
-      })
+    ? appliedAuditActor(
+        actor,
+        filters.actor,
+        appliedActorResult?.actor,
+        result.auditLogs
+      )
     : undefined;
 
   let actorLoadErrorMessage: string | undefined;
@@ -200,6 +238,7 @@ const AuditLogsContent = async ({
               href={auditLogCsvPath({
                 action: filters.action,
                 actor: filters.actor,
+                actorPublicId: filters.actorPublicId,
                 end: exportPeriod.end,
                 start: exportPeriod.start,
               })}

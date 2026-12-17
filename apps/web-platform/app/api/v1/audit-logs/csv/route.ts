@@ -20,6 +20,7 @@ import { getPlatformTenantForCookieLocale } from "#lib/tenants";
  */
 const exportQuerySchema = z.object({
   action: searchParamString().optional(),
+  actor_user_id: searchParamString().optional(),
   actor_user_public_id: searchParamString().optional(),
   created_from: searchParamDate(),
   created_to: searchParamDate(),
@@ -46,6 +47,7 @@ export const GET = async (request: Request) => {
 
   const filters = {
     action: query.data.action ?? "",
+    actorUserId: query.data.actor_user_id ?? "",
     actorUserPublicId: query.data.actor_user_public_id ?? "",
     createdFrom: query.data.created_from,
     createdTo: query.data.created_to,
@@ -80,6 +82,7 @@ export const GET = async (request: Request) => {
 
   const file = await exportPlatformAuditLogs({
     action: filters.action,
+    actorUserId: filters.actorUserId,
     actorUserPublicId: filters.actorUserPublicId,
     end: filters.createdTo,
     start: filters.createdFrom,

@@ -57,6 +57,7 @@ describe("listPlatformAuditLogs", () => {
           action: "tenant.created",
           actorName: "Taylor Reed",
           actorRole: "platform_owner",
+          actorUserId: "018f0e6d-1000-7000-8000-000000000001",
           actorUserPublicId: "op_001",
           createdAt: "2026-03-24T01:23:45Z",
           outcome: "success",
@@ -77,6 +78,7 @@ describe("listPlatformAuditLogs", () => {
           action: "tenant.created",
           actorName: "Taylor Reed",
           actorRole: "platform_owner",
+          actorUserId: "018f0e6d-1000-7000-8000-000000000001",
           actorUserPublicId: "op_001",
           createdAt: "2026-03-24T01:23:45Z",
           outcome: "success",
@@ -97,6 +99,7 @@ describe("listPlatformAuditLogs", () => {
     expect(mockListAuditLogs).toHaveBeenCalledWith(
       {
         action: "",
+        actorUserId: "",
         actorUserPublicId: "",
         createdFrom: "",
         createdTo: "",
@@ -115,6 +118,7 @@ describe("listPlatformAuditLogs", () => {
           action: "tenant.created",
           actorName: "Taylor Reed",
           actorRole: "platform_owner",
+          actorUserId: "018f0e6d-1000-7000-8000-000000000001",
           actorUserPublicId: "op_001",
           createdAt: "2026-03-24T01:23:45Z",
           outcome: "success",
@@ -139,6 +143,7 @@ describe("listPlatformAuditLogs", () => {
           action: "tenant.created",
           actorName: "Taylor Reed",
           actorRole: "platform_owner",
+          actorUserId: "018f0e6d-1000-7000-8000-000000000001",
           actorUserPublicId: "op_001",
           createdAt: "2026-03-24T01:23:45Z",
           outcome: "success",
@@ -159,6 +164,7 @@ describe("listPlatformAuditLogs", () => {
     expect(mockListAuditLogs).toHaveBeenCalledWith(
       {
         action: "",
+        actorUserId: "",
         actorUserPublicId: "",
         createdFrom: "",
         createdTo: "",
@@ -176,6 +182,7 @@ describe("listPlatformAuditLogs", () => {
     await expect(
       listPlatformAuditLogs({
         action: "tenant.status.updated",
+        actorUserId: "018f0e6d-1000-7000-8000-000000000001",
         actorUserPublicId: "op_123",
         createdFrom: "2026-01-09T15:00:00Z",
         createdTo: "2026-01-11T15:00:00Z",
@@ -194,6 +201,7 @@ describe("listPlatformAuditLogs", () => {
     expect(mockListAuditLogs).toHaveBeenCalledWith(
       {
         action: "tenant.status.updated",
+        actorUserId: "018f0e6d-1000-7000-8000-000000000001",
         actorUserPublicId: "op_123",
         createdFrom: "2026-01-09T15:00:00Z",
         createdTo: "2026-01-11T15:00:00Z",
@@ -327,6 +335,7 @@ describe("audit log cache tag", () => {
 
 const unfiltered = {
   action: "",
+  actorUserId: "",
   actorUserPublicId: "",
   createdFrom: "",
   createdTo: "",
@@ -339,6 +348,7 @@ describe("buildAuditLogsPath", () => {
       buildAuditLogsPath(
         {
           action: "operator_created",
+          actorUserId: "018f0e6d-1000-7000-8000-000000000001",
           actorUserPublicId: "user_1",
           createdFrom: "2026-01-01",
           createdTo: "2026-01-31",
@@ -347,7 +357,7 @@ describe("buildAuditLogsPath", () => {
         "next-page"
       )
     ).toBe(
-      "/audit-logs?tenant_id=tenant_a&actor_user_public_id=user_1&action=operator_created&created_from=2026-01-01&created_to=2026-01-31&token=next-page"
+      "/audit-logs?tenant_id=tenant_a&actor_user_id=018f0e6d-1000-7000-8000-000000000001&actor_user_public_id=user_1&action=operator_created&created_from=2026-01-01&created_to=2026-01-31&token=next-page"
     );
   });
 
@@ -373,6 +383,7 @@ describe("buildAuditLogCsvPath", () => {
 describe("exportPlatformAuditLogs", () => {
   const january = {
     action: "",
+    actorUserId: "",
     actorUserPublicId: "",
     end: "2026-01-31",
     start: "2026-01-01",
@@ -387,6 +398,7 @@ describe("exportPlatformAuditLogs", () => {
       exportPlatformAuditLogs({
         ...january,
         action: "tenant_created",
+        actorUserId: "018f0e6d-1000-7000-8000-000000000001",
         actorUserPublicId: "op_001",
         tenantId: "tenant_001",
       })
@@ -394,6 +406,7 @@ describe("exportPlatformAuditLogs", () => {
     expect(mockExportAuditLogs).toHaveBeenCalledWith(
       {
         action: "tenant_created",
+        actorUserId: "018f0e6d-1000-7000-8000-000000000001",
         actorUserPublicId: "op_001",
         endDate: "2026-01-31",
         startDate: "2026-01-01",

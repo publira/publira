@@ -88,7 +88,7 @@ export const readListPageByIssuedIdentity = async <
 };
 
 /** The option a filter value names, by either of its identifiers. */
-const findOption = <T extends ListFilterIdentifiers>(
+export const findOption = <T extends ListFilterIdentifiers>(
   options: readonly T[],
   value: string
 ): T | undefined =>

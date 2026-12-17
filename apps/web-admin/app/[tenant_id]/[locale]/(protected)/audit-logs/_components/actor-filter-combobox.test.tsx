@@ -89,9 +89,30 @@ vi.mock("@publira/ui-components/multi-combobox", async () => {
 
 const mockSearchAuditActorsAction = vi.mocked(searchAuditActorsAction);
 
-const memberOne = { name: "Member One", publicId: "USER001", role: "" };
-const memberTwo = { name: "Member Two", publicId: "USER002", role: "" };
-const memberFar = { name: "Member 150", publicId: "USER150", role: "" };
+const MEMBER_ONE_ID = "018f0e6d-1000-7000-8000-000000000001";
+const MEMBER_TWO_ID = "018f0e6d-1000-7000-8000-000000000002";
+const MEMBER_FAR_ID = "018f0e6d-1000-7000-8000-000000000150";
+
+const memberOne = {
+  id: MEMBER_ONE_ID,
+  name: "Member One",
+  publicId: "USER001",
+  role: "",
+};
+
+const memberTwo = {
+  id: MEMBER_TWO_ID,
+  name: "Member Two",
+  publicId: "USER002",
+  role: "",
+};
+
+const memberFar = {
+  id: MEMBER_FAR_ID,
+  name: "Member 150",
+  publicId: "USER150",
+  role: "",
+};
 
 const render = (ui: ReactNode) =>
   renderBase(<form>{ui}</form>, {
@@ -100,10 +121,15 @@ const render = (ui: ReactNode) =>
     ),
   });
 
+/** The actor the form submits, by key and by `public_id` beside it. */
 const submittedActor = (container: HTMLElement) => {
   const form = container.querySelector("form");
+  const data = form ? new FormData(form) : undefined;
 
-  return form ? new FormData(form).get("actor") : null;
+  return {
+    actor: data?.get("actor") ?? null,
+    actorPublicId: data?.get("actor_public_id") ?? null,
+  };
 };
 
 afterEach(() => {
@@ -135,14 +161,17 @@ describe("ActorFilterCombobox", () => {
         .getByRole("button", { name: "Member Two (USER002)" })
         .getAttribute("aria-pressed")
     ).toBe("false");
-    expect(submittedActor(container)).toBe("USER001");
+    expect(submittedActor(container)).toEqual({
+      actor: MEMBER_ONE_ID,
+      actorPublicId: "USER001",
+    });
   });
 
   it("offers an applied actor who is no longer a member first", () => {
     render(
       <ActorFilterCombobox
         candidates={[memberOne]}
-        defaultActor={{ name: "", publicId: "GONE001", role: "" }}
+        defaultActor={{ id: "", name: "", publicId: "GONE001", role: "" }}
         loadErrorMessage={undefined}
       />
     );
@@ -165,7 +194,10 @@ describe("ActorFilterCombobox", () => {
       screen.getByRole("button", { name: "Member Two (USER002)" })
     );
 
-    expect(submittedActor(container)).toBe("USER002");
+    expect(submittedActor(container)).toEqual({
+      actor: MEMBER_TWO_ID,
+      actorPublicId: "USER002",
+    });
     expect(
       screen
         .getByRole("button", { name: "Member One (USER001)" })
@@ -203,7 +235,32 @@ describe("ActorFilterCombobox", () => {
       await screen.findByRole("button", { name: "Member 150 (USER150)" })
     );
 
-    expect(submittedActor(container)).toBe("USER150");
+    expect(submittedActor(container)).toEqual({
+      actor: MEMBER_FAR_ID,
+      actorPublicId: "USER150",
+    });
+  });
+
+  it("names a member the previous release's server listed without a key by public ID alone", () => {
+    const { container } = render(
+      <ActorFilterCombobox
+        candidates={[
+          { ...memberOne, id: "" },
+          { ...memberTwo, id: "" },
+        ]}
+        defaultActor={undefined}
+        loadErrorMessage={undefined}
+      />
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Member Two (USER002)" })
+    );
+
+    expect(submittedActor(container)).toEqual({
+      actor: "USER002",
+      actorPublicId: null,
+    });
   });
 
   it("searches once typing pauses rather than on every keystroke", async () => {

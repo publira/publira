@@ -23,7 +23,11 @@ export const ANALYTICS_WEEK = {
 } as const;
 
 export const ANALYTICS_SERIES = {
-  first: { publicId: "AnlySERSAAA1", title: "Analytics Series 01" },
+  first: {
+    id: "018f11c0-0005-7000-8000-000000000001",
+    publicId: "AnlySERSAAA1",
+    title: "Analytics Series 01",
+  },
   second: { publicId: "AnlySERSAAA2", title: "Analytics Series 02" },
 } as const;
 

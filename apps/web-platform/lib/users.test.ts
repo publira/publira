@@ -102,8 +102,10 @@ describe("listPlatformEndUsers", () => {
           name: "End User",
           publicId: "ENDUSER001",
           status: "active",
+          tenantId: "018f0f90-0001-7000-8000-00000000a001",
           tenantIds: ["tenant_a"],
           tenantName: "Tenant A",
+          tenantPublicId: "tenant_a",
         },
       ],
     });
@@ -118,11 +120,10 @@ describe("listPlatformEndUsers", () => {
           email: "enduser@example.com",
           id: "0199a3c0-0000-7000-8000-00000000000a",
           name: "End User",
-          primaryTenantName: "Tenant A",
-          primaryTenantPublicId: "tenant_a",
           publicId: "ENDUSER001",
           status: "active",
-          tenantIds: ["tenant_a"],
+          tenantName: "Tenant A",
+          tenantPublicId: "tenant_a",
         },
       ],
     });
@@ -142,6 +143,51 @@ describe("listPlatformEndUsers", () => {
       serviceHeaders
     );
     expect(mockListTenants).not.toHaveBeenCalled();
+  });
+
+  it("names the tenant by the public ID the previous release's server sends in tenant_ids alone", async () => {
+    mockListEndUsers.mockResolvedValueOnce({
+      users: [
+        {
+          createdAt: "2026-03-01T00:00:00Z",
+          email: "enduser@example.com",
+          name: "End User",
+          publicId: "ENDUSER001",
+          status: "active",
+          tenantId: "",
+          tenantIds: ["tenant_a"],
+          tenantName: "Tenant A",
+          tenantPublicId: "",
+        },
+      ],
+    });
+
+    await expect(listPlatformEndUsers({ limit: 20 })).resolves.toMatchObject({
+      users: [{ tenantName: "Tenant A", tenantPublicId: "tenant_a" }],
+    });
+  });
+
+  it("names no tenant for a user who has none", async () => {
+    mockListEndUsers.mockResolvedValueOnce({
+      users: [
+        {
+          createdAt: "2026-03-01T00:00:00Z",
+          email: "operator@example.com",
+          name: "No Tenant",
+          publicId: "ENDUSER002",
+          status: "active",
+          tenantId: "",
+          tenantIds: [],
+          tenantName: "",
+          tenantPublicId: "",
+        },
+      ],
+    });
+
+    const result = await listPlatformEndUsers({ limit: 20 });
+
+    expect(result.users[0]?.tenantPublicId).toBeUndefined();
+    expect(result.users[0]?.tenantName).toBeUndefined();
   });
 
   it("passes the tenant filter by primary key with its public_id beside it", async () => {
@@ -174,11 +220,10 @@ describe("listPlatformEndUsers", () => {
           createdAt: "2026-03-02T00:00:00Z",
           email: "alice@example.com",
           name: "Alice",
-          primaryTenantName: "Tenant A",
-          primaryTenantPublicId: "tenant_a",
           publicId: "USER000001",
           status: "active",
-          tenantIds: ["tenant_a"],
+          tenantName: "Tenant A",
+          tenantPublicId: "tenant_a",
         },
       ],
     });

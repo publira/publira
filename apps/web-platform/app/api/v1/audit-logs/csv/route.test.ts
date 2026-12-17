@@ -102,13 +102,14 @@ describe("GET /api/v1/audit-logs/csv", () => {
 
   it("forwards the session and the filters, and saves the file under the period", async () => {
     const response = await download(
-      "?tenant_id=PressTNNTAAA1&actor_user_public_id=SeedPFUSAAA1&action=tenant_created&created_from=2026-01-01&created_to=2026-01-31"
+      "?tenant_id=PressTNNTAAA1&actor_user_id=018f0e6d-1000-7000-8000-000000000001&actor_user_public_id=SeedPFUSAAA1&action=tenant_created&created_from=2026-01-01&created_to=2026-01-31"
     );
 
     expect(mockGetPlatformTenant).toHaveBeenCalledWith("PressTNNTAAA1");
     expect(mockExportAuditLogs).toHaveBeenCalledWith(
       {
         action: "tenant_created",
+        actorUserId: "018f0e6d-1000-7000-8000-000000000001",
         actorUserPublicId: "SeedPFUSAAA1",
         endDate: "2026-01-31",
         startDate: "2026-01-01",
@@ -134,6 +135,7 @@ describe("GET /api/v1/audit-logs/csv", () => {
     expect(mockExportAuditLogs).toHaveBeenCalledWith(
       expect.objectContaining({
         action: "",
+        actorUserId: "",
         actorUserPublicId: "",
         tenantId: "",
       }),

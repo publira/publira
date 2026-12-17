@@ -43,11 +43,13 @@ import { getMessages } from "#lib/get-messages";
 import { DEFAULT_LIST_PAGE_SIZE } from "#lib/list-pagination";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
+import { listAllPlatformOperators } from "#lib/operators";
 import { getPlatformDisplayTimeZone } from "#lib/platform-settings";
 import { searchTestFailureMessage } from "#lib/search-settings";
 import { storageTestFailureMessage } from "#lib/storage-settings";
 import { getPlatformTenant } from "#lib/tenants";
 
+import { ActorFilterSelect } from "./_components/actor-filter-select";
 import { AuditActionName } from "./_components/audit-action-name";
 import { AuditLogTarget } from "./_components/audit-log-target";
 import {
@@ -184,16 +186,26 @@ const AuditLogsFilters = async ({
 }) => {
   const locale = await getLocale();
 
-  const [t, actionItems] = await Promise.all([
+  const [t, actionItems, operators] = await Promise.all([
     getMessagesFor(locale),
     getAuditActionOptions(locale),
+    listAllPlatformOperators(),
   ]);
+
+  // A link made before the filter names the operator by public ID alone; the
+  // filter shows that operator, and writes the key once it is submitted.
+  const defaultActorId =
+    filters.actorUserId ||
+    operators.operators.find(
+      ({ publicId }) => publicId === filters.actorUserPublicId
+    )?.id ||
+    "";
 
   return (
     <Form
       action="/audit-logs"
       className="flex flex-wrap items-center gap-3"
-      key={`${filters.tenantPublicId}::${filters.actorUserPublicId}::${filters.action}::${filters.createdFrom}::${filters.createdTo}`}
+      key={`${filters.tenantPublicId}::${filters.actorUserId}::${filters.actorUserPublicId}::${filters.action}::${filters.createdFrom}::${filters.createdTo}`}
     >
       {tenantFilter.kind === "none" ? null : (
         <>
@@ -229,12 +241,17 @@ const AuditLogsFilters = async ({
           type="date"
         />
       </label>
-      <Input
-        className="w-48"
-        defaultValue={filters.actorUserPublicId}
-        name="actor_user_public_id"
-        placeholder={t("platform.audit.actor_filter_placeholder")}
-        type="search"
+      <ActorFilterSelect
+        defaultActorId={defaultActorId}
+        operators={operators.operators.map((operator) => ({
+          id: operator.id,
+          label: t("platform.audit.actor_option", {
+            email: operator.email,
+            name: operator.name,
+          }),
+          publicId: operator.publicId,
+        }))}
+        placeholder={t("platform.audit.all_actors")}
       />
       {/* An action's name runs from two words to a sentence, so the trigger
           takes the width of the one chosen rather than wrapping it. */}
@@ -248,6 +265,11 @@ const AuditLogsFilters = async ({
       <Button type="submit">
         <Message message="platform.common.filter" />
       </Button>
+      {/* The list does not depend on the operators: without them, every
+          actor is the one choice left. */}
+      {operators.ok ? null : (
+        <FormMessage variant="destructive">{operators.message}</FormMessage>
+      )}
       {hasFilter ? (
         <Link
           className="flex h-10 items-center rounded-control px-3 py-2 text-sm text-muted-foreground underline-offset-4 hover:underline"
@@ -469,6 +491,7 @@ const AuditLogsContent = async ({
   );
 
   const hasFilter = Boolean(
+    filters.actorUserId ||
     filters.actorUserPublicId ||
     filters.action ||
     filters.createdFrom ||
@@ -494,6 +517,7 @@ const AuditLogsContent = async ({
   const result = await readAuditLogs(tenantFilter, {
     ...resolveAuditLogListPeriod(filters, timeZone),
     action: filters.action || undefined,
+    actorUserId: filters.actorUserId || undefined,
     actorUserPublicId: filters.actorUserPublicId || undefined,
     limit: pageSize,
     locale,

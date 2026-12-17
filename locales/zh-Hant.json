@@ -8490,9 +8490,10 @@
         "user_suspended": "暫停了使用者",
         "user_unsuspended": "解除了使用者暫停"
       },
-      "actor_filter_placeholder": "依操作者公開ID篩選",
+      "actor_option": "{$name}（{$email}）",
       "actor_platform": "平台管理員",
       "actor_system": "命令列",
+      "all_actors": "全部操作者",
       "all_events": "全部事件",
       "columns": {
         "action": "操作",

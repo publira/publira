@@ -2,14 +2,14 @@
 title: Audit logs
 description: What the Platform Console's audit log and a tenant's audit log record, who can read each, and what neither records.
 published: 2026-10-21
-updated: 2026-12-16
+updated: 2026-12-17
 ---
 
 An install keeps two audit logs that never share entries: the Platform Console's, for what operators and `publiractl` change, and each tenant's, for what its staff change in the tenant console. Neither has a retention period, as [How long entries are kept](#how-long-entries-are-kept) describes, and the database refuses every role Publira's processes connect as any change to an entry, save the one it makes itself when the account that acted is deleted and the entry keeps that account's name and public ID in its place. Either log can be [exported as CSV](#exporting-a-log) a period at a time.
 
 ## The Platform Console's log
 
-**Audit logs**, under **Governance** in the Platform Console, lists the newest entries first, 20 to a page. Every operator can read it, an **Auditor** included. Each entry shows the **Time**, the **Actor** with their role, the action with its outcome, and the **Target**. A change made from `publiractl` names no operator: its actor is **Command line**. The list can be narrowed to a period with **From** and **To**, whole days in the platform's **Default time zone**, to one actor by public ID, and to one kind of action. **View audit logs** on a tenant's page opens it narrowed to that tenant as well: the entries that changed the tenant, its invitations, or the accounts of its staff and readers. The tenant is named above the list, and its close button drops that filter alone; **Clear** drops every filter.
+**Audit logs**, under **Governance** in the Platform Console, lists the newest entries first, 20 to a page. Every operator can read it, an **Auditor** included. Each entry shows the **Time**, the **Actor** with their role, the action with its outcome, and the **Target**. A change made from `publiractl` names no operator: its actor is **Command line**. The list can be narrowed to a period with **From** and **To**, whole days in the platform's **Default time zone**, to one operator chosen from the platform's operators, and to one kind of action. **View audit logs** on a tenant's page opens it narrowed to that tenant as well: the entries that changed the tenant, its invitations, or the accounts of its staff and readers. The tenant is named above the list, and its close button drops that filter alone; **Clear** drops every filter.
 
 ![The Platform Console's audit log narrowed to one tenant: Tenant: Platform Docs Tenant with its close button, the From and To dates, the actor and event filters, Filter, and Clear, Download CSV beside them, and six entries, each with its time, its actor and their role or Command line, its action and outcome, and its target.](./audit-logs-tenant-filter.png)
 

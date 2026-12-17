@@ -24,6 +24,7 @@ import {
 import { getRetentionCohorts, getSignUpFunnel } from "#lib/engagement";
 import type { RetentionCohortItem, SignUpFunnelItem } from "#lib/engagement";
 import { getMessages } from "#lib/get-messages";
+import { findOption, listFilterIdentifiers } from "#lib/list-filter-target";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { listAllSeries } from "#lib/series";
@@ -54,7 +55,10 @@ export const generateMetadata = async (): Promise<Metadata> => {
 export const generateStaticParams = () =>
   createPlaceholderStaticParams("tenant_id");
 
-/** The series the activity is narrowed to, by its public ID; empty for all. */
+/**
+ * The series the activity is narrowed to, by the primary key the series select
+ * writes, or by the `public_id` a link made before it carries; empty for all.
+ */
 const seriesSchema = searchParamString({ fallback: "" });
 
 const WEEKS = Array.from({ length: RETENTION_WEEKS }, (_, week) => week);
@@ -82,6 +86,8 @@ const SeriesField = async ({
     getMessagesFor(locale),
   ]);
 
+  const selected = findOption(list.series, series);
+
   return (
     <Field.Root className="w-56">
       <Field.Label>
@@ -91,12 +97,12 @@ const SeriesField = async ({
       </Field.Label>
       <Field.Content>
         <Select
-          defaultValue={series}
+          defaultValue={selected?.id ?? series}
           items={[
             { label: t("admin.analytics.cohorts.series_all"), value: "" },
             ...(list.ok ? list.series : []).map((item) => ({
               label: item.title,
-              value: item.publicId,
+              value: item.id,
             })),
           ]}
           name="series"
@@ -350,10 +356,24 @@ const CohortsContent = async ({
 
   const dates = { end: period.end, start: period.start };
 
+  // The request names the series by key, with its `public_id` beside it while
+  // the previous release's server, which reads only that, may answer. A series
+  // the list cannot find is named by the value the address carries.
+  const seriesList = series ? await listAllSeries() : undefined;
+  const selectedSeries = findOption(seriesList?.series ?? [], series);
+
+  const seriesFilter = selectedSeries
+    ? { id: selectedSeries.id, publicId: selectedSeries.publicId }
+    : listFilterIdentifiers(series, undefined);
+
   // The funnel counts purchases, which only a tenant admin may read: anyone
   // else is shown the cohorts alone, and the API is not asked for it.
   const [cohorts, funnel] = await Promise.all([
-    getRetentionCohorts(tenantId, locale, { ...dates, seriesPublicId: series }),
+    getRetentionCohorts(tenantId, locale, {
+      ...dates,
+      seriesId: seriesFilter.id,
+      seriesPublicId: seriesFilter.publicId,
+    }),
     isAdmin ? getSignUpFunnel(tenantId, locale, dates) : null,
   ]);
 

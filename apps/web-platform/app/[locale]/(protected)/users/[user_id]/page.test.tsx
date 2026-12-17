@@ -53,12 +53,11 @@ const READER = {
   email: "riley.morgan@example.com",
   id: "22222222-2222-4222-8222-222222222222",
   name: "Riley Morgan",
-  primaryTenantName: "Northwind Comics",
-  primaryTenantPublicId: "tenant_00001",
   publicId: "user_0000001",
   status: "active",
-  tenantIds: ["tenant_00001"],
   tenantMember: false,
+  tenantName: "Northwind Comics",
+  tenantPublicId: "tenant_00001",
 } satisfies PlatformEndUserSummary;
 
 const renderPage = async (user: PlatformEndUserSummary) => {

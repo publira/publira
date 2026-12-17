@@ -10,14 +10,25 @@ import { z } from "zod";
 interface ParseAuditLogFiltersInput {
   action?: SearchParamValue;
   actor?: SearchParamValue;
+  actor_public_id?: SearchParamValue;
   from?: SearchParamValue;
   token?: SearchParamValue;
   to?: SearchParamValue;
 }
 
+/**
+ * The filters as the address carries them. The console writes the actor's
+ * primary key into `actor`; a link made before it did carries a `public_id`,
+ * which still names the actor.
+ */
 export interface AuditLogFilters {
   action: string;
   actor: string;
+  /**
+   * The actor's `public_id`, which the actor filter writes beside the key:
+   * the previous release's server reads the filter by the `public_id` alone.
+   */
+  actorPublicId: string;
   from: string;
   token: string;
   to: string;
@@ -34,6 +45,7 @@ const createAuditLogFiltersSchema = (
   z.object({
     action: searchParamEnum(allowedActionValues, { fallback: "" }),
     actor: searchParamString({ fallback: "" }),
+    actor_public_id: searchParamString({ fallback: "" }),
     from: searchParamDate({ fallback: "" }),
     to: searchParamDate({ fallback: "" }),
     token: searchParamCursorToken(),
@@ -42,5 +54,9 @@ const createAuditLogFiltersSchema = (
 export const parseAuditLogFilters = (
   input: ParseAuditLogFiltersInput,
   allowedActionValues: ReadonlySet<string>
-): AuditLogFilters =>
-  createAuditLogFiltersSchema(allowedActionValues).parse(input);
+): AuditLogFilters => {
+  const { actor_public_id: actorPublicId, ...filters } =
+    createAuditLogFiltersSchema(allowedActionValues).parse(input);
+
+  return { ...filters, actorPublicId };
+};

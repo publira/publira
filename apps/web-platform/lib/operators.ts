@@ -3,6 +3,7 @@ import {
   isMissingResourceRpcError,
   rethrowUnclassifiedRpcError,
 } from "@publira/api-client/errors";
+import { forEachPageWithToken } from "@publira/api-client/pagination";
 import type { PlatformOperator } from "@publira/api-client/platform/types";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
@@ -158,6 +159,81 @@ export const listPlatformOperators = async (
     input.token ?? ""
   );
 };
+
+export type ListAllPlatformOperatorsResult =
+  | { ok: true; operators: PlatformOperatorSummary[] }
+  | { message: string; ok: false; operators: PlatformOperatorSummary[] };
+
+const listAllPlatformOperatorsForLocale = async (
+  locale: Locale
+): Promise<ListAllPlatformOperatorsResult> => {
+  "use cache";
+  cacheLife(SHARED_READ_CACHE_LIFE);
+  cacheTag(platformOperatorsCacheTag);
+
+  const t = await getMessagesFor(locale);
+
+  try {
+    const operators: PlatformOperatorSummary[] = [];
+
+    const walkStop = await forEachPageWithToken(
+      async (token, limit) => {
+        const response = await apiClient.operators.listOperators(
+          { limit, token },
+          withServiceHeaders()
+        );
+
+        return {
+          items: response.operators ?? [],
+          nextToken: response.nextToken ?? "",
+        };
+      },
+      (items) => {
+        for (const item of items) {
+          operators.push(mapOperator(item));
+        }
+      }
+    );
+
+    // A picker offering part of the operators would read as all of them.
+    if (walkStop !== "completed") {
+      dropFailedCacheEntry();
+
+      return {
+        message: t("platform.operators.list_failed"),
+        ok: false,
+        operators: [],
+      };
+    }
+
+    return { ok: true, operators };
+  } catch (error) {
+    // A `"use cache"` scope cannot rethrow: the fill would fail the whole
+    // request. The entry is dropped instead, so the list comes back as soon
+    // as the API does.
+    dropFailedCacheEntry();
+
+    return {
+      message: rpcErrorMessage(error, t("platform.operators.list_failed"), {
+        locale,
+      }),
+      ok: false,
+      operators: [],
+    };
+  }
+};
+
+/**
+ * Every operator of the platform, deactivated ones included, for a picker
+ * that offers each of them. Read with the service credential, as
+ * {@link listPlatformOperators} is.
+ */
+export const listAllPlatformOperators =
+  async (): Promise<ListAllPlatformOperatorsResult> => {
+    await verifyPlatformSession();
+
+    return listAllPlatformOperatorsForLocale(await getLocale());
+  };
 
 export const createPlatformOperator = async (
   input: CreatePlatformOperatorInput

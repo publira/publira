@@ -217,8 +217,24 @@ const DropOffContent = async ({ params, searchParams }: DropOffPageProps) => {
     return <ConsoleSection.Stack>{form}</ConsoleSection.Stack>;
   }
 
+  // The address names the episode by `public_id`, and the report by the key
+  // the episode read answers, with the `public_id` beside it. Without that
+  // read the report is asked by the `public_id` alone, which every server
+  // reads.
+  const episode = await getEpisode({
+    publicId: episode_id,
+    seriesPublicId: series_id,
+  });
+
+  if (!episode.ok && episode.notFound) {
+    notFound();
+  }
+
+  const episodeId = episode.ok ? episode.episode.id : "";
+
   const [result, t] = await Promise.all([
     getEpisodeDropOff(tenantId, locale, {
+      episodeId,
       end: period.end,
       episodePublicId: episode_id,
       start: period.start,
@@ -372,6 +388,7 @@ const DropOffContent = async ({ params, searchParams }: DropOffPageProps) => {
               <LinkButton
                 href={statsCsvPath(
                   {
+                    episodeId,
                     episodePublicId: episode_id,
                     kind: "drop_off",
                     seriesPublicId: series_id,
