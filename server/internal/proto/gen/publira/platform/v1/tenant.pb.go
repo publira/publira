@@ -363,11 +363,16 @@ func (x *GetTenantResponse) GetTenant() *Tenant {
 }
 
 type CreateTenantRequest struct {
-	state              protoimpl.MessageState `protogen:"open.v1"`
-	Name               string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Domain             string                 `protobuf:"bytes,3,opt,name=domain,proto3" json:"domain,omitempty"`
-	InitialAdminEmails []string               `protobuf:"bytes,4,rep,name=initial_admin_emails,json=initialAdminEmails,proto3" json:"initial_admin_emails,omitempty"`
-	AdminDomain        string                 `protobuf:"bytes,5,opt,name=admin_domain,json=adminDomain,proto3" json:"admin_domain,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// A host name, with a port when the site is served on one. It is stored in
+	// lower case, in its ASCII form, and without a trailing dot, and a value with
+	// a scheme, a path, or credentials is refused as invalid_argument naming the
+	// field. admin_domain and image_domain, here and in UpdateTenantRequest,
+	// take the same form.
+	Domain             string   `protobuf:"bytes,3,opt,name=domain,proto3" json:"domain,omitempty"`
+	InitialAdminEmails []string `protobuf:"bytes,4,rep,name=initial_admin_emails,json=initialAdminEmails,proto3" json:"initial_admin_emails,omitempty"`
+	AdminDomain        string   `protobuf:"bytes,5,opt,name=admin_domain,json=adminDomain,proto3" json:"admin_domain,omitempty"`
 	// UI locale code (ja, en) the new tenant starts on. Required: the server
 	// never picks a language on the caller's behalf, so a blank or unsupported
 	// code is rejected instead of falling back to a default.

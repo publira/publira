@@ -500,9 +500,9 @@ go -C server run ./cmd/publiractl tenant admin create \
 | Flag | What it sets |
 | --- | --- |
 | `--name` | The tenant's name. Required |
-| `--domain` | The host the tenant's site is served on. Required, and no other tenant may hold it |
-| `--admin-domain` | The host the tenant's console is served on, when it is not the default one. No other tenant may hold it |
-| `--image-domain` | The host the tenant's storefront images are served on, when they are not served on its domain. The public API then hands out image URLs on it, and image delivery answers it as the tenant's storefront. No other tenant may hold it, and it may not be the tenant's own domain or console host |
+| `--domain` | The host the tenant's site is served on, with a port when the site is served on one, such as `localhost:3080`. It is stored in lower case, in its ASCII form, and without a trailing dot, and a value with a scheme, a path, or credentials is refused. Required, and no other tenant may hold it in any letter case |
+| `--admin-domain` | The host the tenant's console is served on, when it is not the default one, written as `--domain` is. No other tenant may hold it |
+| `--image-domain` | The host the tenant's storefront images are served on, when they are not served on its domain, written as `--domain` is. The public API then hands out image URLs on it, and image delivery answers it as the tenant's storefront. No other tenant may hold it, and it may not be the tenant's own domain or console host |
 | `--default-locale` | The tenant's language, one of the supported locale codes. Required: nothing picks one for it |
 | `--supported-locale` | A language the tenant's site offers, one of the supported locale codes. Repeat it for several, `--default-locale` among them. Left out, the site offers `--default-locale` alone; the tenant's administrators can change the set from the console afterwards |
 | `--timezone` | The IANA time zone the tenant starts on. Left out, the platform's default time zone; the tenant's administrators can change it from the console afterwards |

@@ -90,7 +90,14 @@ func Find(ctx context.Context, q dbmodels.Querier, ref string) (dbmodels.Tenant,
 			return tenant, err
 		}
 	}
-	return found(q.GetTenantByDomains(ctx, []string{ref}))
+	// A domain written in another form than the one it is stored in names it
+	// too; the form given is tried as well, for a row stored before hosts were
+	// normalized.
+	domains := []string{ref}
+	if host, err := normalizeHost(ref); err == nil && host != ref {
+		domains = []string{host, ref}
+	}
+	return found(q.GetTenantByDomains(ctx, domains))
 }
 
 func found(tenant dbmodels.Tenant, err error) (dbmodels.Tenant, error) {
@@ -138,20 +145,24 @@ func (p UpdateParams) Validate() (Change, error) {
 		c.name = &name
 	}
 	if p.Domain != nil {
-		domain := strings.TrimSpace(*p.Domain)
-		if domain == "" {
-			return Change{}, &fielderr.Invalid{Field: FieldDomain, Err: ErrDomainRequired}
+		domain, err := requiredHost(*p.Domain)
+		if err != nil {
+			return Change{}, err
 		}
 		c.domain = &domain
 	}
 	if p.AdminDomain != nil {
-		adminDomain := sql.NullString{String: strings.TrimSpace(*p.AdminDomain)}
-		adminDomain.Valid = adminDomain.String != ""
+		adminDomain, err := optionalHost(FieldAdminDomain, *p.AdminDomain)
+		if err != nil {
+			return Change{}, err
+		}
 		c.adminDomain = &adminDomain
 	}
 	if p.ImageDomain != nil {
-		imageDomain := sql.NullString{String: strings.TrimSpace(*p.ImageDomain)}
-		imageDomain.Valid = imageDomain.String != ""
+		imageDomain, err := optionalHost(FieldImageDomain, *p.ImageDomain)
+		if err != nil {
+			return Change{}, err
+		}
 		c.imageDomain = &imageDomain
 	}
 	if c.name == nil && c.domain == nil && c.adminDomain == nil && c.imageDomain == nil {

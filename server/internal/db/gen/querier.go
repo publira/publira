@@ -1807,6 +1807,11 @@ type Querier interface {
 	// its admin_domain or else admin.{domain}, or its image_domain. A NULL
 	// image_host is taken by no one. Take LockTenantHosts first, in a statement of
 	// its own, so this sees every write that held it before.
+	//
+	// The arguments are normalized hosts, and a stored host is compared in that
+	// form too, without letter case or a trailing dot: a row written before hosts
+	// were normalized, or by the previous release during an upgrade, names the
+	// same host in another form.
 	GetTenantHostsTaken(ctx context.Context, arg GetTenantHostsTakenParams) (GetTenantHostsTakenRow, error)
 	GetTenantImageVariantByTypeForTenant(ctx context.Context, arg GetTenantImageVariantByTypeForTenantParams) (GetTenantImageVariantByTypeForTenantRow, error)
 	// A tenant's inbound email settings. Only internal/inboundemail calls these:

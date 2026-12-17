@@ -217,6 +217,9 @@ func TestCreateRefusesAHostAnotherTenantServes(t *testing.T) {
 		{name: "image domain equal to an implied console host", domain: "new.example.com", imageDomain: "admin.implied.example.com", field: FieldImageDomain},
 		{name: "image domain equal to its own domain", domain: "new.example.com", imageDomain: "new.example.com", field: FieldImageDomain},
 		{name: "image domain equal to its own console host", domain: "new.example.com", imageDomain: "admin.new.example.com", field: FieldImageDomain},
+		{name: "domain equal to a domain in another case and with a trailing dot", domain: "Stored.Example.com.", field: FieldDomain},
+		{name: "admin domain equal to a stored console host in another case", domain: "new.example.com", adminDomain: "CONSOLE.stored.example.com", field: FieldAdminDomain},
+		{name: "image domain equal to an image host in another case", domain: "new.example.com", imageDomain: "Images.Stored.Example.com", field: FieldImageDomain},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := create(t, pg, auditlog.SystemPlatformActor, CreateParams{
@@ -238,6 +241,77 @@ func TestCreateRefusesAHostAnotherTenantServes(t *testing.T) {
 		Name: "Shop", Domain: "shop.example.com", AdminDomain: "console.shop.example.com", DefaultLocale: "en",
 	}); err != nil {
 		t.Fatalf("Create with an admin domain of its own: %v", err)
+	}
+}
+
+// A host is stored in the form a request names it in, which is the form the
+// storefront looks it up by and the form publiractl finds it by.
+func TestCreateStoresTheHostsAsARequestNamesThem(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+	created, err := create(t, pg, auditlog.SystemPlatformActor, CreateParams{
+		Name: "Shop", Domain: "Shop.Example.com.", AdminDomain: "Console.Shop.Example.com", ImageDomain: "IMAGES.shop.example.com.", DefaultLocale: "en",
+	})
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	tenant := created.Tenant
+	if tenant.Domain != "shop.example.com" ||
+		tenant.AdminDomain != (sql.NullString{String: "console.shop.example.com", Valid: true}) ||
+		tenant.ImageDomain != (sql.NullString{String: "images.shop.example.com", Valid: true}) {
+		t.Fatalf("hosts = %q %+v %+v, want them lower-cased without the trailing dot", tenant.Domain, tenant.AdminDomain, tenant.ImageDomain)
+	}
+
+	q := dbmodels.New(pg.DB)
+	resolved, err := q.GetTenantByDomains(context.Background(), []string{"shop.example.com"})
+	if err != nil {
+		t.Fatalf("GetTenantByDomains: %v", err)
+	}
+	if resolved.ID != tenant.ID {
+		t.Fatalf("shop.example.com resolves to %s, want %s", resolved.PublicID, tenant.PublicID)
+	}
+	found, err := Find(context.Background(), q, "Shop.Example.com.")
+	if err != nil {
+		t.Fatalf("Find: %v", err)
+	}
+	if found.ID != tenant.ID {
+		t.Fatalf("Find = %s, want %s", found.PublicID, tenant.PublicID)
+	}
+}
+
+// A host a tenant stores in another form, as one created before hosts were
+// normalized or by the previous release does, is still that tenant's.
+func TestCreateRefusesAHostAnotherTenantStoresInAnotherForm(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+	legacy := pg.SeedTenant(t, "TENANTLEGACY", "legacy.example.com", "Legacy")
+	if _, err := pg.DB.ExecContext(context.Background(),
+		`UPDATE tenants SET domain = 'Legacy.Example.com.', admin_domain = NULL, image_domain = 'Images.Legacy.Example.com' WHERE id = $1`, legacy.ID); err != nil {
+		t.Fatalf("store the legacy hosts: %v", err)
+	}
+
+	for _, tc := range []struct {
+		name        string
+		domain      string
+		imageDomain string
+		field       string
+	}{
+		{name: "its domain", domain: "legacy.example.com", field: FieldDomain},
+		{name: "its implied console host", domain: "admin.legacy.example.com", field: FieldDomain},
+		{name: "its image host", domain: "new.example.com", imageDomain: "images.legacy.example.com", field: FieldImageDomain},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := create(t, pg, auditlog.SystemPlatformActor, CreateParams{
+				Name: "New", Domain: tc.domain, ImageDomain: tc.imageDomain, DefaultLocale: "en",
+			})
+			var conflict *fielderr.Conflict
+			if !errors.As(err, &conflict) {
+				t.Fatalf("err = %v, want *fielderr.Conflict", err)
+			}
+			if conflict.Field != tc.field {
+				t.Fatalf("field = %q, want %q", conflict.Field, tc.field)
+			}
+		})
 	}
 }
 

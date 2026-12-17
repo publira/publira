@@ -172,25 +172,35 @@ SELECT pg_advisory_xact_lock(hashtextextended('tenant_hosts', 0));
 -- its admin_domain or else admin.{domain}, or its image_domain. A NULL
 -- image_host is taken by no one. Take LockTenantHosts first, in a statement of
 -- its own, so this sees every write that held it before.
+--
+-- The arguments are normalized hosts, and a stored host is compared in that
+-- form too, without letter case or a trailing dot: a row written before hosts
+-- were normalized, or by the previous release during an upgrade, names the
+-- same host in another form.
 SELECT COALESCE(
         bool_or(
-            sqlc.arg('domain')::text IN (t.domain, COALESCE(t.admin_domain, CONCAT('admin.', t.domain)), t.image_domain)
+            sqlc.arg('domain')::text IN (h.domain, h.console_host, h.image_host)
         ),
         false
     )::boolean AS domain_taken,
     COALESCE(
         bool_or(
-            sqlc.arg('console_host')::text IN (t.domain, COALESCE(t.admin_domain, CONCAT('admin.', t.domain)), t.image_domain)
+            sqlc.arg('console_host')::text IN (h.domain, h.console_host, h.image_host)
         ),
         false
     )::boolean AS console_host_taken,
     COALESCE(
         bool_or(
-            sqlc.narg('image_host')::text IN (t.domain, COALESCE(t.admin_domain, CONCAT('admin.', t.domain)), t.image_domain)
+            sqlc.narg('image_host')::text IN (h.domain, h.console_host, h.image_host)
         ),
         false
     )::boolean AS image_host_taken
 FROM tenants t
+CROSS JOIN LATERAL (
+    SELECT lower(rtrim(t.domain, '.')) AS domain,
+        lower(rtrim(COALESCE(t.admin_domain, CONCAT('admin.', t.domain)), '.')) AS console_host,
+        lower(rtrim(t.image_domain, '.')) AS image_host
+) h
 WHERE t.id <> sqlc.arg('id');
 
 -- name: LockTenantForUpdate :one

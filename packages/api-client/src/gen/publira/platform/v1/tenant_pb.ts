@@ -200,6 +200,12 @@ export type CreateTenantRequest = Message<"publira.platform.v1.CreateTenantReque
   name: string;
 
   /**
+   * A host name, with a port when the site is served on one. It is stored in
+   * lower case, in its ASCII form, and without a trailing dot, and a value with
+   * a scheme, a path, or credentials is refused as invalid_argument naming the
+   * field. admin_domain and image_domain, here and in UpdateTenantRequest,
+   * take the same form.
+   *
    * @generated from field: string domain = 3;
    */
   domain: string;

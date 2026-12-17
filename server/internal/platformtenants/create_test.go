@@ -4,7 +4,10 @@ import (
 	"database/sql"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
+
+	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/fielderr"
 	"github.com/publira/publira/server/internal/locale"
@@ -106,5 +109,98 @@ func TestValidateRefusesAField(t *testing.T) {
 				t.Fatalf("err = %v, want %v", err, tc.err)
 			}
 		})
+	}
+}
+
+func TestValidateNormalizesTheHosts(t *testing.T) {
+	for _, tc := range []struct{ given, want string }{
+		{given: "Shop.Example.com.", want: "shop.example.com"},
+		{given: " SHOP.example.COM ", want: "shop.example.com"},
+		{given: "localhost:3080", want: "localhost:3080"},
+		{given: "LocalHost.:03080", want: "localhost:3080"},
+		{given: "Bücher.Example", want: "xn--bcher-kva.example"},
+		{given: "127.0.0.1:8080", want: "127.0.0.1:8080"},
+	} {
+		p := validParams()
+		name := strings.TrimSpace(tc.given)
+		p.Domain, p.AdminDomain, p.ImageDomain = tc.given, "Console."+name, "Images."+name
+		c, err := p.Validate()
+		if err != nil {
+			t.Fatalf("Validate(%q): %v", tc.given, err)
+		}
+		if c.domain != tc.want {
+			t.Fatalf("domain %q = %q, want %q", tc.given, c.domain, tc.want)
+		}
+		if want := (sql.NullString{String: "console." + tc.want, Valid: true}); c.adminDomain != want {
+			t.Fatalf("admin domain %q = %+v, want %+v", tc.given, c.adminDomain, want)
+		}
+		if want := (sql.NullString{String: "images." + tc.want, Valid: true}); c.imageDomain != want {
+			t.Fatalf("image domain %q = %+v, want %+v", tc.given, c.imageDomain, want)
+		}
+	}
+}
+
+func TestValidateRefusesAHostThatIsNotAHostName(t *testing.T) {
+	for _, given := range []string{
+		"https://shop.example.com",
+		"shop.example.com/path",
+		"owner@shop.example.com",
+		"shop.example.com:",
+		"shop.example.com:0",
+		"shop.example.com:65536",
+		"shop.example.com:+80",
+		"shop.example.com:http",
+		"[::1]:8080",
+		"shop..example.com",
+		".shop.example.com",
+		"-shop.example.com",
+		"shop_example.com",
+		"shop example.com",
+		strings.Repeat("a", 64) + ".example.com",
+		strings.Repeat(strings.Repeat("a", 63)+".", 4) + "com",
+	} {
+		for _, tc := range []struct {
+			field  string
+			modify func(*CreateParams)
+		}{
+			{field: FieldDomain, modify: func(p *CreateParams) { p.Domain = given }},
+			{field: FieldAdminDomain, modify: func(p *CreateParams) { p.AdminDomain = given }},
+			{field: FieldImageDomain, modify: func(p *CreateParams) { p.ImageDomain = given }},
+		} {
+			p := validParams()
+			tc.modify(&p)
+			_, err := p.Validate()
+			if fielderr.Field(err) != tc.field || !errors.Is(err, ErrInvalidHost) {
+				t.Fatalf("%s %q: err = %v, want ErrInvalidHost on %s", tc.field, given, err, tc.field)
+			}
+		}
+	}
+}
+
+func TestUpdateValidateNormalizesAndRefusesTheHosts(t *testing.T) {
+	domain, adminDomain, imageDomain := "Shop.Example.com.", "Console.Example.com", "Images.Example.com."
+	id := uuid.Must(uuid.NewV7())
+	c, err := UpdateParams{ID: id, Domain: &domain, AdminDomain: &adminDomain, ImageDomain: &imageDomain}.Validate()
+	if err != nil {
+		t.Fatalf("Validate: %v", err)
+	}
+	if *c.domain != "shop.example.com" ||
+		*c.adminDomain != (sql.NullString{String: "console.example.com", Valid: true}) ||
+		*c.imageDomain != (sql.NullString{String: "images.example.com", Valid: true}) {
+		t.Fatalf("change = %q %+v %+v, want the hosts normalized", *c.domain, *c.adminDomain, *c.imageDomain)
+	}
+
+	invalid := "https://shop.example.com"
+	for _, tc := range []struct {
+		field  string
+		params UpdateParams
+	}{
+		{field: FieldDomain, params: UpdateParams{ID: id, Domain: &invalid}},
+		{field: FieldAdminDomain, params: UpdateParams{ID: id, AdminDomain: &invalid}},
+		{field: FieldImageDomain, params: UpdateParams{ID: id, ImageDomain: &invalid}},
+	} {
+		if _, err := tc.params.Validate(); fielderr.Field(err) != tc.field || !errors.Is(err, ErrInvalidHost) {
+			t.Fatalf("%s: err = %v, want ErrInvalidHost on %s", tc.field, err, tc.field)
+		}
 	}
 }

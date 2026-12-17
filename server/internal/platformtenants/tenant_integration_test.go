@@ -205,6 +205,9 @@ func TestUpdateRefusesAHostAnotherTenantServes(t *testing.T) {
 		{name: "image domain equal to its own domain", params: UpdateParams{ImageDomain: ptr("target.example.com")}, field: FieldImageDomain},
 		{name: "image domain equal to its own console host", params: UpdateParams{ImageDomain: ptr("console.target.example.com")}, field: FieldImageDomain},
 		{name: "a domain moved onto its own image host", params: UpdateParams{Domain: ptr("images.target.example.com"), ImageDomain: ptr("images.target.example.com")}, field: FieldImageDomain},
+		{name: "domain equal to a domain in another case and with a trailing dot", params: UpdateParams{Domain: ptr("Implied.Example.com.")}, field: FieldDomain},
+		{name: "admin domain equal to an implied console host in another case", params: UpdateParams{AdminDomain: ptr("ADMIN.implied.example.com")}, field: FieldAdminDomain},
+		{name: "image domain equal to an image host in another case", params: UpdateParams{ImageDomain: ptr("Images.Stored.Example.com")}, field: FieldImageDomain},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			err := update(tc.params)

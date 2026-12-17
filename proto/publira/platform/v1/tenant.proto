@@ -64,6 +64,11 @@ message GetTenantResponse {
 
 message CreateTenantRequest {
   string name = 1;
+  // A host name, with a port when the site is served on one. It is stored in
+  // lower case, in its ASCII form, and without a trailing dot, and a value with
+  // a scheme, a path, or credentials is refused as invalid_argument naming the
+  // field. admin_domain and image_domain, here and in UpdateTenantRequest,
+  // take the same form.
   string domain = 3;
   repeated string initial_admin_emails = 4;
   string admin_domain = 5;
