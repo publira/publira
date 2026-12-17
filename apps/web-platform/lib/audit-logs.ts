@@ -1,6 +1,7 @@
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
   Code,
+  exportTooLargeMaxRows,
   isMissingResourceRpcError,
   isRpcError,
   rpcErrorDisposition,
@@ -236,11 +237,14 @@ export interface ExportPlatformAuditLogsInput {
 
 export type ExportPlatformAuditLogsResult =
   | { ok: true; csv: Uint8Array<ArrayBuffer> }
-  | { ok: false; reason: "missing" | "signedOut" };
+  | { ok: false; reason: "missing" | "signedOut" }
+  | { maxRows: number; ok: false; reason: "tooLarge" };
 
 /**
  * Every entry of a period as the CSV the API encodes, byte for byte. A period
- * the API refuses is answered as a file that is not there.
+ * the API refuses is answered as a file that is not there, except one that
+ * holds more entries than a file may, which is told apart with the bound so
+ * the operator can be told to narrow it.
  */
 export const exportPlatformAuditLogs = async (
   input: ExportPlatformAuditLogsInput
@@ -267,6 +271,12 @@ export const exportPlatformAuditLogs = async (
   } catch (error) {
     if (isUnauthenticatedError(error)) {
       return { ok: false, reason: "signedOut" };
+    }
+
+    const maxRows = exportTooLargeMaxRows(error);
+
+    if (maxRows !== null) {
+      return { maxRows, ok: false, reason: "tooLarge" };
     }
 
     if (

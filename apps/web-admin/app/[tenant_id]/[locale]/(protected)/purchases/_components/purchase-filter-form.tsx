@@ -1,6 +1,7 @@
 import type { Locale } from "@publira/i18n";
 import { Button, LinkButton } from "@publira/ui-components/button";
 import * as Field from "@publira/ui-components/field";
+import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
@@ -15,6 +16,11 @@ import type { PurchaseFilters } from "../_lib/search-params";
 interface PurchaseFilterFormProps {
   /** The days **Download CSV** saves, from the period the filters name. */
   exportPeriod: ExportPeriod;
+  /**
+   * The most rows one file holds, when the screen was reached from a download
+   * of more, or `0`.
+   */
+  exportTooLarge: number;
   filters: PurchaseFilters;
   locale: Locale;
   timeZone: string;
@@ -32,6 +38,7 @@ interface PurchaseFilterFormProps {
  */
 export const PurchaseFilterForm = async ({
   exportPeriod,
+  exportTooLarge,
   filters,
   locale,
   timeZone,
@@ -80,6 +87,16 @@ export const PurchaseFilterForm = async ({
           </p>
         )}
       </div>
+      {exportTooLarge ? (
+        <FormMessage variant="destructive">
+          <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+            <Message
+              message="admin.purchases.export.too_large"
+              values={{ max_rows: exportTooLarge }}
+            />
+          </Suspense>
+        </FormMessage>
+      ) : null}
       <form className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Field.Root>
           <Field.Label>

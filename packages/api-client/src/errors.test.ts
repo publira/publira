@@ -5,6 +5,7 @@ import {
   BadRequestSchema,
   Code,
   ErrorInfoSchema,
+  exportTooLargeMaxRows,
   isExpectedNullableRpcError,
   isMissingResourceRpcError,
   isRpcError,
@@ -391,5 +392,40 @@ describe("Connect error details", () => {
         "credit_count"
       )
     ).toBeNull();
+  });
+});
+
+const exportTooLarge = (
+  metadata: Record<string, string>,
+  code = Code.FailedPrecondition
+) =>
+  new ConnectError("the export is too large", code, undefined, [
+    {
+      desc: ErrorInfoSchema,
+      value: { metadata, domain: "publira", reason: "EXPORT_TOO_LARGE" },
+    },
+  ]);
+
+describe("exportTooLargeMaxRows", () => {
+  it("reads the bound of an export the API refused as too large", () => {
+    expect(exportTooLargeMaxRows(exportTooLarge({ max_rows: "100000" }))).toBe(
+      100_000
+    );
+  });
+
+  it("is null for a refusal without the bound", () => {
+    expect(exportTooLargeMaxRows(exportTooLarge({}))).toBeNull();
+  });
+
+  it("is null for the reason under another code", () => {
+    expect(
+      exportTooLargeMaxRows(
+        exportTooLarge({ max_rows: "100000" }, Code.InvalidArgument)
+      )
+    ).toBeNull();
+  });
+
+  it("is null for another failed precondition", () => {
+    expect(exportTooLargeMaxRows(tenantRefusal("TENANT_SUSPENDED"))).toBeNull();
   });
 });

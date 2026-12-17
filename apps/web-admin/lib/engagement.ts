@@ -15,6 +15,7 @@ import type {
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
   Code,
+  exportTooLargeMaxRows,
   isMissingResourceRpcError,
   isRpcError,
   rethrowUnclassifiedRpcError,
@@ -819,7 +820,8 @@ export type StatsExportReport =
 
 export type ExportStatsResult =
   | { ok: true; csv: Uint8Array<ArrayBuffer> }
-  | { ok: false; reason: "missing" | "signedOut" };
+  | { ok: false; reason: "missing" | "signedOut" }
+  | { maxRows: number; ok: false; reason: "tooLarge" };
 
 const revenueExportKind: Record<RevenueGroup, StatsExportKind> = {
   day: StatsExportKind.REVENUE_BY_DAY,
@@ -897,6 +899,8 @@ export const statsCsvPath = (
 /**
  * A report as the CSV the API encodes, byte for byte. A period the API refuses
  * is answered like an episode the tenant does not have: there is no such file.
+ * One that holds more rows than a file may is told apart, with the bound, so
+ * the operator can be told to narrow it.
  */
 export const exportStats = async (
   tenantId: string,
@@ -924,6 +928,12 @@ export const exportStats = async (
   } catch (error) {
     if (isUnauthenticatedError(error)) {
       return { ok: false, reason: "signedOut" };
+    }
+
+    const maxRows = exportTooLargeMaxRows(error);
+
+    if (maxRows !== null) {
+      return { maxRows, ok: false, reason: "tooLarge" };
     }
 
     if (

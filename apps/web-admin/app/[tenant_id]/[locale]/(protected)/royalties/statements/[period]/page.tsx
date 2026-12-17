@@ -2,6 +2,7 @@ import * as ConsolePage from "@publira/layouts/admin/console-page";
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import { LinkButton } from "@publira/ui-components/button";
 import * as EmptyState from "@publira/ui-components/empty-state";
+import { FormMessage } from "@publira/ui-components/form-message";
 import * as SectionError from "@publira/ui-components/section-error";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
@@ -36,6 +37,10 @@ import {
   hasCursorPageLinks,
   parseCursorSearchParams,
 } from "#lib/cursor-page";
+import {
+  EXPORT_TOO_LARGE_PARAM,
+  parseExportTooLarge,
+} from "#lib/export-too-large";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
@@ -107,6 +112,7 @@ const StatementContent = async ({
   }
 
   const { token } = parseCursorSearchParams(sp);
+  const exportTooLarge = parseExportTooLarge(sp[EXPORT_TOO_LARGE_PARAM]);
 
   const [result, timeZone, t] = await Promise.all([
     getRoyaltyStatement(tenantId, locale, parsedParams.period, {
@@ -195,6 +201,16 @@ const StatementContent = async ({
             </LinkButton>
           </ConsoleSection.Actions>
         </ConsoleSection.Header>
+        {exportTooLarge ? (
+          <FormMessage variant="destructive">
+            <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+              <Message
+                message="admin.royalties.export.too_large"
+                values={{ max_rows: exportTooLarge }}
+              />
+            </Suspense>
+          </FormMessage>
+        ) : null}
         <RoyaltyFigures
           currency={statement.currency}
           locale={locale}

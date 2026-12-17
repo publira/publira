@@ -2,7 +2,7 @@
 title: Audit logs
 description: What the Platform Console's audit log and a tenant's audit log record, who can read each, and what neither records.
 published: 2026-10-21
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 
 An install keeps two audit logs that never share entries: the Platform Console's, for what operators and `publiractl` change, and each tenant's, for what its staff change in the tenant console. Neither has a retention period, as [How long entries are kept](#how-long-entries-are-kept) describes, and the database refuses every role Publira's processes connect as any change to an entry, save the one it makes itself when the account that acted is deleted and the entry keeps that account's name and public ID in its place. Either log can be [exported as CSV](#exporting-a-log) a period at a time.
@@ -36,7 +36,7 @@ An entry keeps everything it recorded for all that time, the actor's name and th
 
 ## Exporting a log
 
-Either log can be exported as one CSV file covering at most 366 days, by the people who can read it: a tenant's log by its Tenant admins, the Platform Console's by every operator, an **Auditor** included. The period is whole days, in the tenant's time zone for a tenant's log and in the platform's **Default time zone** for the Platform Console's, and the actor, the action, and for the Platform Console's log the tenant narrow the file the way they narrow the list. A file holds at most 100,000 entries: a period that holds more cannot be exported until the period or the filters are narrowed.
+Either log can be exported as one CSV file covering at most 366 days, by the people who can read it: a tenant's log by its Tenant admins, the Platform Console's by every operator, an **Auditor** included. The period is whole days, in the tenant's time zone for a tenant's log and in the platform's **Default time zone** for the Platform Console's, and the actor, the action, and for the Platform Console's log the tenant narrow the file the way they narrow the list. A file holds at most 100,000 entries: a period that holds more cannot be exported until the period or the filters are narrowed. Asking for such a file leaves you on the list, with a message saying how many entries a file holds.
 
 The file holds every entry of the period, oldest first, one row to an entry: the time it was recorded, with the offset of the zone the period is in; the actor's public ID, name, and role; the action, its outcome, and its reason; the kind and ID of what it acted on; and the client address. A file of the Platform Console's log also names each entry's tenant, by public ID and name, and the public ID and name of what the entry acted on. The file is UTF-8 with a byte order mark, which is what makes a spreadsheet read it as UTF-8, and a value a spreadsheet would read as a formula is written with a leading apostrophe, so that it stays text.
 

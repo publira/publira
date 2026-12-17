@@ -22,6 +22,10 @@ import {
 } from "#lib/auth-session";
 import { DEFAULT_PAGE_SIZE } from "#lib/cursor-page";
 import { resolveExportPeriod } from "#lib/export-period";
+import {
+  EXPORT_TOO_LARGE_PARAM,
+  parseExportTooLarge,
+} from "#lib/export-too-large";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
@@ -127,6 +131,7 @@ const PurchasesContent = async ({
       {tenantTimeZone ? null : <TimeZoneFallbackNotice />}
       <PurchaseFilterForm
         exportPeriod={resolveExportPeriod(filters, timeZone)}
+        exportTooLarge={parseExportTooLarge(sp[EXPORT_TOO_LARGE_PARAM])}
         filters={filters}
         locale={locale}
         timeZone={timeZone}

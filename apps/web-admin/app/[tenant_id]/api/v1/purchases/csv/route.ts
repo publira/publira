@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { buildRejectedSessionLoginPath } from "#lib/auth-session";
+import { exportTooLargeHref } from "#lib/export-too-large";
 import { exportPurchases, purchasesHref } from "#lib/payment-reconciliation";
 import { getTenantForSession } from "#lib/tenant-detail";
 import { isTenantIdFormat } from "#lib/tenant-id-format";
@@ -25,7 +26,8 @@ const notFound = () => new NextResponse("Not Found", { status: 404 });
  * The purchases and refunds of a period as a CSV attachment, which the API
  * records in the audit log. A rejected session returns to **Purchases** over
  * the same period after login, because a download cannot be the page login
- * lands on.
+ * lands on, and so does a period that holds more rows than a file may, to be
+ * narrowed.
  */
 export const GET = async (
   request: Request,
@@ -54,6 +56,10 @@ export const GET = async (
     (!file.ok && file.reason === "signedOut")
   ) {
     redirect(await buildRejectedSessionLoginPath(purchasesHref(period)));
+  }
+
+  if (tenant.ok && !file.ok && file.reason === "tooLarge") {
+    redirect(exportTooLargeHref(purchasesHref(period), file.maxRows));
   }
 
   if (!(tenant.ok && file.ok)) {

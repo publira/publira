@@ -123,6 +123,7 @@ export type RpcFieldViolationReason =
 export const RPC_ERROR_METADATA = {
   coinPrice: "coin_price",
   creditCount: "credit_count",
+  maxRows: "max_rows",
   nextAvailableAt: "next_available_at",
   readerCount: "reader_count",
   shortfall: "shortfall",
@@ -412,3 +413,18 @@ export const rpcErrorReasonMetadataNumber = (
 
   return null;
 };
+
+/**
+ * The most rows one CSV file holds, when `cause` is the API's refusal of an
+ * export that would hold more (`EXPORT_TOO_LARGE`), or `null` for any other
+ * error. A refusal without the bound is not told apart either: the copy that
+ * answers it names the bound.
+ */
+export const exportTooLargeMaxRows = (cause: unknown): number | null =>
+  isRpcError(cause, Code.FailedPrecondition)
+    ? rpcErrorReasonMetadataNumber(
+        cause,
+        RPC_ERROR_REASON.exportTooLarge,
+        RPC_ERROR_METADATA.maxRows
+      )
+    : null;

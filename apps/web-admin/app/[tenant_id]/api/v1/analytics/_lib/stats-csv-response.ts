@@ -6,6 +6,7 @@ import { z } from "zod";
 import { buildRejectedSessionLoginPath } from "#lib/auth-session";
 import { exportStats, statsReportHref } from "#lib/engagement";
 import type { StatsExportReport, StatsPeriodRequest } from "#lib/engagement";
+import { exportTooLargeHref } from "#lib/export-too-large";
 import { getTenantForSession } from "#lib/tenant-detail";
 import { isTenantIdFormat } from "#lib/tenant-id-format";
 
@@ -45,7 +46,8 @@ const statsFileName = (
 /**
  * A report as a CSV attachment. A rejected session returns to the screen the
  * download was on after login, because a download cannot be the page login
- * lands on.
+ * lands on, and so does a report that holds more rows than a file may, to be
+ * narrowed.
  */
 export const statsCsvResponse = async (
   tenantId: string,
@@ -64,6 +66,10 @@ export const statsCsvResponse = async (
     redirect(
       await buildRejectedSessionLoginPath(statsReportHref(report, period))
     );
+  }
+
+  if (tenant.ok && !file.ok && file.reason === "tooLarge") {
+    redirect(exportTooLargeHref(statsReportHref(report, period), file.maxRows));
   }
 
   if (!(tenant.ok && file.ok)) {

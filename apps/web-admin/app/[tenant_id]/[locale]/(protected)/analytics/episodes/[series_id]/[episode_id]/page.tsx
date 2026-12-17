@@ -33,6 +33,7 @@ import { getSeries } from "#lib/series";
 import { getTenantId } from "#lib/tenant-id";
 import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
 
+import { ExportTooLargeNotice } from "../../../_components/export-too-large-notice";
 import { PeriodForm } from "../../../_components/period-form";
 import { SortHead } from "../../../_components/sort-head";
 import { formatCount } from "../../../_lib/format";
@@ -387,6 +388,7 @@ const DropOffContent = async ({ params, searchParams }: DropOffPageProps) => {
             </ConsoleSection.Actions>
           </TenantAdminOnly>
         </ConsoleSection.Header>
+        <ExportTooLargeNotice searchParams={sp} />
         <Table.Root>
           <Table.Header>
             <Table.Row>

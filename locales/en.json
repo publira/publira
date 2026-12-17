@@ -533,7 +533,8 @@
       },
       "export": {
         "button": "Download CSV",
-        "period_invalid": "Download CSV covers at most 366 days, with From on or before To. Narrow the period to download it."
+        "period_invalid": "Download CSV covers at most 366 days, with From on or before To. Narrow the period to download it.",
+        "too_large": "This download would hold more than {$max_rows :integer} entries, more than one file can hold. Narrow the period or the filters to download it."
       },
       "actions": {
         "all": "All",
@@ -5185,7 +5186,8 @@
         "definition": "The readers whose accounts were created in the period and still exist, and of them those who read or bought an episode, those whose first purchase came within 7 and within 30 days of signing up, and those who have bought at all. Each share is of the readers who signed up. A purchase counts as soon as it is made, a refunded one included; one made in a store's sandbox or a payment provider's test mode does not."
       },
       "export": {
-        "button": "Download CSV"
+        "button": "Download CSV",
+        "too_large": "This download would hold more than {$max_rows :integer} rows, more than one file can hold. Narrow the period to download it."
       }
     },
     "royalties": {
@@ -5305,7 +5307,8 @@
       "export": {
         "button": "Download CSV",
         "row_label": "Download the CSV for {$period}",
-        "open_month_note": "The CSV can be downloaded once the month is closed."
+        "open_month_note": "The CSV can be downloaded once the month is closed.",
+        "too_large": "This statement has more than {$max_rows :integer} lines, more than one file can hold, so it cannot be downloaded as CSV. Read its lines on this page instead."
       }
     },
     "purchases": {
@@ -5370,7 +5373,8 @@
       "export": {
         "button": "Download CSV",
         "period_only": "The file holds every purchase and refund of the period. The other filters are not applied to it.",
-        "period_invalid": "Download CSV covers at most 366 days, with From on or before To. Narrow the period to download it."
+        "period_invalid": "Download CSV covers at most 366 days, with From on or before To. Narrow the period to download it.",
+        "too_large": "This download would hold more than {$max_rows :integer} purchases and refunds, more than one file can hold. Narrow the period to download it."
       },
       "expires_at": "Readable until",
       "expires_never": "No limit",
@@ -8477,7 +8481,8 @@
       "empty_filtered": "No audit logs match these filters.",
       "export": {
         "button": "Download CSV",
-        "period_invalid": "Download CSV covers at most 366 days, with From on or before To. Narrow the period to download it."
+        "period_invalid": "Download CSV covers at most 366 days, with From on or before To. Narrow the period to download it.",
+        "too_large": "This download would hold more than {$max_rows :integer} entries, more than one file can hold. Narrow the period or the filters to download it."
       },
       "heading": "Audit logs",
       "list_failed": "Could not load audit logs. Please try again later.",

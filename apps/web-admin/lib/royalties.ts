@@ -12,6 +12,7 @@ import type {
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
   Code,
+  exportTooLargeMaxRows,
   isMissingResourceRpcError,
   isRpcError,
   rethrowUnclassifiedRpcError,
@@ -136,7 +137,8 @@ export type GetRoyaltyStatementResult =
  */
 export type ExportRoyaltyStatementResult =
   | { ok: true; csv: Uint8Array<ArrayBuffer> }
-  | { ok: false; reason: "missing" | "signedOut" };
+  | { ok: false; reason: "missing" | "signedOut" }
+  | { maxRows: number; ok: false; reason: "tooLarge" };
 
 export type UpdateRoyaltyClosePolicyResult =
   | { ok: true; policy: RoyaltyClosePolicy }
@@ -493,7 +495,11 @@ export const getRoyaltyStatement = async (
   }
 };
 
-/** A closed month as the CSV the API encodes, byte for byte. */
+/**
+ * A closed month as the CSV the API encodes, byte for byte. The API's other
+ * failed preconditions are a month that is not closed, so a statement with
+ * more lines than a file may is told apart before them.
+ */
 export const exportRoyaltyStatement = async (
   tenantId: string,
   period: string
@@ -514,6 +520,12 @@ export const exportRoyaltyStatement = async (
   } catch (error) {
     if (isUnauthenticatedError(error)) {
       return { ok: false, reason: "signedOut" };
+    }
+
+    const maxRows = exportTooLargeMaxRows(error);
+
+    if (maxRows !== null) {
+      return { maxRows, ok: false, reason: "tooLarge" };
     }
 
     if (

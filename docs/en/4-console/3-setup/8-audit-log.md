@@ -2,7 +2,7 @@
 title: Audit log
 description: Find out who on the staff changed what in the tenant, and when, from the record the console keeps of its staff's actions.
 published: 2026-10-07
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 
 **Audit logs**, under **Administration**, is the tenant's record of what its staff did in the console: who changed what, when, and whether it worked. It answers questions such as who suspended a reader, who changed the payment settings, or when a member was given a role. Only a Tenant admin sees it.
@@ -24,7 +24,7 @@ Entries are never deleted. An entry keeps the name and public ID of a member of 
 
 ## Downloading the log
 
-**Download CSV**, beside the filters, saves the entries of the period and the **Action** and **Actor** shown as one CSV file, oldest first, named after the tenant's public ID and the period, such as `audit-log-<tenant>-2026-04-01--2026-04-30.csv`. One file covers at most 366 days. Without a **To**, the period ends today; without a **From**, it is the 366 days ending on **To**, or today. A period longer than that, or one whose **From** is after its **To**, cannot be downloaded until you narrow it. A file also holds at most 100,000 entries, so a period that holds more cannot be downloaded until you narrow it or the **Action** and **Actor** filters.
+**Download CSV**, beside the filters, saves the entries of the period and the **Action** and **Actor** shown as one CSV file, oldest first, named after the tenant's public ID and the period, such as `audit-log-<tenant>-2026-04-01--2026-04-30.csv`. One file covers at most 366 days. Without a **To**, the period ends today; without a **From**, it is the 366 days ending on **To**, or today. A period longer than that, or one whose **From** is after its **To**, cannot be downloaded until you narrow it. A file also holds at most 100,000 entries, so a period that holds more cannot be downloaded until you narrow it or the **Action** and **Actor** filters. **Download CSV** then brings you back to **Audit log** with a message saying how many entries a file holds.
 
 The columns, and how the file is encoded so that a spreadsheet opens it as text, are described in [Exporting a log](../../3-operations/12-security/3-audit-logs.md#exporting-a-log). Each download is itself recorded in the log, as **Audit log CSV downloaded**, so the log shows who took a copy of which period.
 
