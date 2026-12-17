@@ -1,3 +1,5 @@
+import { MAX_INT32 } from "./int32";
+
 /**
  * The rectangle an upload form states alongside an image, shared by every
  * console control that lets an editor frame one.
@@ -44,6 +46,13 @@ export const parseCropRect = (value: string): CropRect | undefined => {
 
   const [x, y, width, height] = trimmed.split(",").map(Number);
 
+  // `ImageCropRect` carries each side as an `int32`: a larger value cannot be
+  // encoded, and the request would fail while it is serialized rather than
+  // come back as a refusal the form can word.
+  if ([x, y, width, height].some((part) => part > MAX_INT32)) {
+    return;
+  }
+
   return { height, width, x, y };
 };
 
@@ -51,5 +60,5 @@ export const parseCropRect = (value: string): CropRect | undefined => {
 export const isCropRectField = (value: string): boolean => {
   const trimmed = value.trim();
 
-  return trimmed === "" || CROP_RECT_PATTERN.test(trimmed);
+  return trimmed === "" || parseCropRect(trimmed) !== undefined;
 };

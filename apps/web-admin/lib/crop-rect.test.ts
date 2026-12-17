@@ -41,6 +41,9 @@ describe("parseCropRect", () => {
     ["a zero-height rectangle", "10,20,1600,0"],
     ["a negative origin", "-1,20,1600,900"],
     ["a fractional side", "10,20,1600.5,900"],
+    ["an origin past int32", "2147483648,0,1,1"],
+    ["a side past int32", "0,0,2147483648,1"],
+    ["a side of twenty digits", "0,0,1,12345678901234567890"],
     ["something that is not a rectangle at all", "centre"],
   ])("reads nothing from %s", (_name, value) => {
     expect(parseCropRect(value)).toBeUndefined();
@@ -58,5 +61,13 @@ describe("isCropRectField", () => {
 
   it("rejects a rectangle that lost a side", () => {
     expect(isCropRectField("0,0,1200")).toBe(false);
+  });
+
+  it("accepts sides up to int32's ceiling", () => {
+    expect(isCropRectField("2147483647,0,1,2147483647")).toBe(true);
+  });
+
+  it("rejects a side past int32's ceiling", () => {
+    expect(isCropRectField("3000000000,0,1,1")).toBe(false);
   });
 });
