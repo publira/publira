@@ -56,6 +56,15 @@ func newPlatformEmailEnv(t *testing.T) (*testutil.PostgresEnv, emailsettings.Sec
 	return pg, newPlatformEmailEnvOn(t, pg)
 }
 
+// newIsolatedPlatformEmailEnv is [newPlatformEmailEnv] on a database of the
+// test's own, for a test that calls t.Parallel.
+func newIsolatedPlatformEmailEnv(t *testing.T) (*testutil.PostgresEnv, emailsettings.SecretManager) {
+	t.Helper()
+
+	pg := testutil.StartIsolatedPostgres(t)
+	return pg, newPlatformEmailEnvOn(t, pg)
+}
+
 // newPlatformEmailEnvOn configures the platform's mail on pg, for a test that
 // runs on a database of its own.
 func newPlatformEmailEnvOn(t *testing.T, pg *testutil.PostgresEnv) emailsettings.SecretManager {
@@ -137,6 +146,18 @@ func seedPlatformEmailChangeToken(
 ) uuid.UUID {
 	t.Helper()
 
+	return seedPlatformEmailChangeTokenExpiringAt(t, pg, userID, currentEmail, newEmail, currentToken, newToken, time.Now().Add(time.Hour))
+}
+
+func seedPlatformEmailChangeTokenExpiringAt(
+	t *testing.T,
+	pg *testutil.PostgresEnv,
+	userID uuid.UUID,
+	currentEmail, newEmail, currentToken, newToken string,
+	expiresAt time.Time,
+) uuid.UUID {
+	t.Helper()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	tokenID := uuid.Must(uuid.NewV7())
@@ -147,7 +168,7 @@ func seedPlatformEmailChangeToken(
 		NewEmail:              newEmail,
 		CurrentEmailTokenHash: auth.HashToken(currentToken),
 		NewEmailTokenHash:     auth.HashToken(newToken),
-		ExpiresAt:             time.Now().Add(time.Hour),
+		ExpiresAt:             expiresAt,
 	}); err != nil {
 		t.Fatalf("CreatePlatformUserEmailChangeToken: %v", err)
 	}
@@ -418,8 +439,9 @@ func TestPlatformPasswordResetEmailSkipsASupersededRequest(t *testing.T) {
 
 	renderer := &recordingPlatformRenderer{}
 	mailer := &recordingPlatformMailer{}
+	logger, logs := newDropLogger(t)
 	handler := outbox.NewPlatformPasswordResetEmailHandler(outbox.EmailHandlerConfig{
-		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
+		DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
 	})
 	event := newPlatformOutboxEvent(t, outbox.EventTypePlatformPasswordResetEmail,
 		outbox.PlatformPasswordResetEmailPayload{TokenID: tokenID.String(), Token: "stale-token"},
@@ -431,6 +453,7 @@ func TestPlatformPasswordResetEmailSkipsASupersededRequest(t *testing.T) {
 	if len(renderer.requests) != 0 || len(mailer.recipients) != 0 {
 		t.Fatalf("rendered %d and sent %d, want neither", len(renderer.requests), len(mailer.recipients))
 	}
+	assertDropLog(t, logs, event, tokenID.String(), "token_not_found")
 }
 
 func TestPlatformPasswordResetEmailLogsAMismatchedTokenID(t *testing.T) {
@@ -743,5 +766,203 @@ func TestPlatformMfaChangedNoticeEmailFailsPermanentlyOnAPasskeyChange(t *testin
 	}
 	if len(mailer.recipients) != 0 {
 		t.Fatalf("sent %d, want none", len(mailer.recipients))
+	}
+}
+
+// A link goes out only for the row the event was written for, while that row
+// still waits for it: a payload whose token belongs to another row, a completed
+// row, or an expired one would each mail a link that is stale or not the
+// operator's.
+func TestPlatformAuthEmailsDropAStaleRequest(t *testing.T) {
+	t.Parallel()
+	emails := []struct {
+		name       string
+		newHandler func(outbox.EmailHandlerConfig) outbox.Handler
+		seedToken  func(t *testing.T, pg *testutil.PostgresEnv, userID uuid.UUID, token string, expiresAt time.Time) uuid.UUID
+		complete   func(ctx context.Context, queries *dbmodels.Queries, tokenID uuid.UUID) error
+		event      func(t *testing.T, tokenID uuid.UUID, token string) dbmodels.OutboxEvent
+	}{
+		{
+			name:       "password reset",
+			newHandler: outbox.NewPlatformPasswordResetEmailHandler,
+			seedToken:  seedPlatformPasswordResetToken,
+			complete: func(ctx context.Context, queries *dbmodels.Queries, tokenID uuid.UUID) error {
+				_, err := queries.ClaimPlatformUserPasswordResetToken(ctx, tokenID)
+				return err
+			},
+			event: func(t *testing.T, tokenID uuid.UUID, token string) dbmodels.OutboxEvent {
+				return newPlatformOutboxEvent(t, outbox.EventTypePlatformPasswordResetEmail,
+					outbox.PlatformPasswordResetEmailPayload{TokenID: tokenID.String(), Token: token},
+					"platform_password_reset_email:"+tokenID.String())
+			},
+		},
+		{
+			name:       "email change confirmation",
+			newHandler: outbox.NewPlatformEmailChangeConfirmationEmailHandler,
+			seedToken: func(t *testing.T, pg *testutil.PostgresEnv, userID uuid.UUID, token string, expiresAt time.Time) uuid.UUID {
+				t.Helper()
+				return seedPlatformEmailChangeTokenExpiringAt(t, pg, userID,
+					"operator@example.com", "moved@example.com", token, token+"-new", expiresAt)
+			},
+			complete: func(ctx context.Context, queries *dbmodels.Queries, tokenID uuid.UUID) error {
+				return queries.MarkPlatformUserEmailChangeCompleted(ctx, tokenID)
+			},
+			event: func(t *testing.T, tokenID uuid.UUID, token string) dbmodels.OutboxEvent {
+				return newPlatformOutboxEvent(t, outbox.EventTypePlatformEmailChangeConfirmationEmail,
+					outbox.PlatformEmailChangeConfirmationEmailPayload{TokenID: tokenID.String(), Token: token},
+					"platform_email_change_confirmation_email:"+tokenID.String()+":current_email")
+			},
+		},
+	}
+	cases := []struct {
+		name     string
+		named    string
+		sent     string
+		complete bool
+		expired  bool
+		reason   string
+	}{
+		{name: "another row's token", named: "named-token", sent: "other-token", reason: "token_id_mismatch"},
+		{name: "completed", named: "completed-token", sent: "completed-token", complete: true, reason: "token_completed"},
+		{name: "expired", named: "expired-token", sent: "expired-token", expired: true, reason: "token_expired"},
+	}
+	for _, email := range emails {
+		t.Run(email.name, func(t *testing.T) {
+			t.Parallel()
+			for _, tc := range cases {
+				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+					pg, encryptor := newIsolatedPlatformEmailEnv(t)
+					operator := seedPlatformOperator(t, pg, "PLATSTALE001", "operator@example.com")
+					expiresAt := time.Now().Add(time.Hour)
+					if tc.expired {
+						expiresAt = time.Now().Add(-time.Hour)
+					}
+					tokenID := email.seedToken(t, pg, operator.ID, tc.named, expiresAt)
+					if tc.sent != tc.named {
+						email.seedToken(t, pg, operator.ID, tc.sent, time.Now().Add(time.Hour))
+					}
+					ctx := context.Background()
+					if tc.complete {
+						if err := email.complete(ctx, dbmodels.New(pg.DB), tokenID); err != nil {
+							t.Fatalf("complete the row: %v", err)
+						}
+					}
+
+					renderer := &recordingPlatformRenderer{}
+					mailer := &recordingPlatformMailer{}
+					logger, logs := newDropLogger(t)
+					handler := email.newHandler(outbox.EmailHandlerConfig{
+						DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
+					})
+					event := email.event(t, tokenID, tc.sent)
+
+					if err := handler(ctx, event); err != nil {
+						t.Fatalf("handler: %v", err)
+					}
+					if len(renderer.requests) != 0 || len(mailer.recipients) != 0 {
+						t.Fatalf("rendered %d and sent %d, want neither", len(renderer.requests), len(mailer.recipients))
+					}
+					assertDropLog(t, logs, event, tokenID.String(), tc.reason)
+				})
+			}
+		})
+	}
+}
+
+// Deleting an operator takes their reset requests with it, so the link queued
+// for one goes nowhere: the event is done with a warning rather than dead.
+func TestPlatformPasswordResetEmailSkipsAnOperatorThatIsGone(t *testing.T) {
+	t.Parallel()
+	pg, encryptor := newIsolatedPlatformEmailEnv(t)
+	operator := seedPlatformOperator(t, pg, "PLATSTALE002", "operator@example.com")
+	tokenID := seedPlatformPasswordResetToken(t, pg, operator.ID, "gone-token", time.Now().Add(time.Hour))
+
+	ctx := context.Background()
+	if _, err := pg.DB.ExecContext(ctx, `DELETE FROM platform_users WHERE id = $1`, operator.ID); err != nil {
+		t.Fatalf("delete the operator: %v", err)
+	}
+
+	renderer := &recordingPlatformRenderer{}
+	mailer := &recordingPlatformMailer{}
+	logger, logs := newDropLogger(t)
+	handler := outbox.NewPlatformPasswordResetEmailHandler(outbox.EmailHandlerConfig{
+		DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
+	})
+	event := newPlatformOutboxEvent(t, outbox.EventTypePlatformPasswordResetEmail,
+		outbox.PlatformPasswordResetEmailPayload{TokenID: tokenID.String(), Token: "gone-token"},
+		"platform_password_reset_email:"+tokenID.String())
+
+	if err := handler(ctx, event); err != nil {
+		t.Fatalf("handler: %v", err)
+	}
+	if len(renderer.requests) != 0 || len(mailer.recipients) != 0 {
+		t.Fatalf("rendered %d and sent %d, want neither", len(renderer.requests), len(mailer.recipients))
+	}
+	assertDropLog(t, logs, event, tokenID.String(), "token_not_found")
+}
+
+// An operator deleted after the change takes the change request with it, and
+// there is nobody left to tell: the event is done with a warning rather than
+// dead.
+func TestPlatformEmailChangedNoticeEmailSkipsARequestThatIsGone(t *testing.T) {
+	t.Parallel()
+	pg, encryptor := newIsolatedPlatformEmailEnv(t)
+	operator := seedPlatformOperator(t, pg, "PLATSTALE003", "operator@example.com")
+	tokenID := seedPlatformEmailChangeToken(t, pg, operator.ID, "operator@example.com", "moved@example.com", "gone-current-token", "gone-new-token")
+
+	ctx := context.Background()
+	if err := dbmodels.New(pg.DB).MarkPlatformUserEmailChangeCompleted(ctx, tokenID); err != nil {
+		t.Fatalf("MarkPlatformUserEmailChangeCompleted: %v", err)
+	}
+	if _, err := pg.DB.ExecContext(ctx, `DELETE FROM platform_users WHERE id = $1`, operator.ID); err != nil {
+		t.Fatalf("delete the operator: %v", err)
+	}
+
+	renderer := &recordingPlatformRenderer{}
+	mailer := &recordingPlatformMailer{}
+	logger, logs := newDropLogger(t)
+	handler := outbox.NewPlatformEmailChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+		DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
+	})
+	event := newPlatformOutboxEvent(t, outbox.EventTypePlatformEmailChangedNoticeEmail,
+		outbox.PlatformEmailChangedNoticeEmailPayload{TokenID: tokenID.String()},
+		"platform_email_changed_notice_email:"+tokenID.String())
+
+	if err := handler(ctx, event); err != nil {
+		t.Fatalf("handler: %v", err)
+	}
+	if len(renderer.requests) != 0 || len(mailer.recipients) != 0 {
+		t.Fatalf("rendered %d and sent %d, want neither", len(renderer.requests), len(mailer.recipients))
+	}
+	assertDropLog(t, logs, event, tokenID.String(), "token_not_found")
+}
+
+// The notice is written in the transaction that completes the change, so a row
+// that is not completed is not the request this event names.
+func TestPlatformEmailChangedNoticeEmailFailsPermanentlyOnAnIncompleteRequest(t *testing.T) {
+	t.Parallel()
+	pg, encryptor := newIsolatedPlatformEmailEnv(t)
+	operator := seedPlatformOperator(t, pg, "PLATSTALE004", "operator@example.com")
+	tokenID := seedPlatformEmailChangeToken(t, pg, operator.ID, "operator@example.com", "moved@example.com", "current-token", "new-token")
+
+	renderer := &recordingPlatformRenderer{}
+	mailer := &recordingPlatformMailer{}
+	handler := outbox.NewPlatformEmailChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
+	})
+	event := newPlatformOutboxEvent(t, outbox.EventTypePlatformEmailChangedNoticeEmail,
+		outbox.PlatformEmailChangedNoticeEmailPayload{TokenID: tokenID.String()},
+		"platform_email_changed_notice_email:"+tokenID.String())
+
+	err := handler(context.Background(), event)
+	if err == nil {
+		t.Fatal("handler returned no error for an incomplete change request")
+	}
+	if !outbox.IsPermanent(err) {
+		t.Fatalf("handler error = %v, want a permanent failure", err)
+	}
+	if len(renderer.requests) != 0 || len(mailer.recipients) != 0 {
+		t.Fatalf("rendered %d and sent %d, want neither", len(renderer.requests), len(mailer.recipients))
 	}
 }

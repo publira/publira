@@ -58,10 +58,27 @@ func newReaderEmailEnv(t *testing.T) (*testutil.PostgresEnv, testutil.Tenant, em
 
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
+	tenant, encryptor := readerEmailEnvOn(t, pg)
+	return pg, tenant, encryptor
+}
+
+// newIsolatedReaderEmailEnv is [newReaderEmailEnv] on a database of the test's
+// own, for a test that calls t.Parallel and asserts no link, so the scheme the
+// shell exports does not matter to it.
+func newIsolatedReaderEmailEnv(t *testing.T) (*testutil.PostgresEnv, testutil.Tenant, emailsettings.SecretManager) {
+	t.Helper()
+
+	pg := testutil.StartIsolatedPostgres(t)
+	tenant, encryptor := readerEmailEnvOn(t, pg)
+	return pg, tenant, encryptor
+}
+
+func readerEmailEnvOn(t *testing.T, pg *testutil.PostgresEnv) (testutil.Tenant, emailsettings.SecretManager) {
+	t.Helper()
+
 	encryptor := newInvitationEncryptor(t)
 	seedPlatformSMTPConfig(t, pg, encryptor)
-	tenant := pg.SeedTenant(t, "READEROUT001", "reader-outbox.example.com", "Reader Outbox Tenant")
-	return pg, tenant, encryptor
+	return pg.SeedTenant(t, "READEROUT001", "reader-outbox.example.com", "Reader Outbox Tenant"), encryptor
 }
 
 func newReaderOutboxEvent(t *testing.T, tenantID uuid.UUID, eventType string, payload any, idempotencyKey string) dbmodels.OutboxEvent {
@@ -138,6 +155,18 @@ func seedReaderEmailChangeToken(
 ) uuid.UUID {
 	t.Helper()
 
+	return seedReaderEmailChangeTokenExpiringAt(t, pg, tenantID, userID, currentEmail, newEmail, currentToken, newToken, time.Now().Add(time.Hour))
+}
+
+func seedReaderEmailChangeTokenExpiringAt(
+	t *testing.T,
+	pg *testutil.PostgresEnv,
+	tenantID, userID uuid.UUID,
+	currentEmail, newEmail, currentToken, newToken string,
+	expiresAt time.Time,
+) uuid.UUID {
+	t.Helper()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	tokenID := uuid.Must(uuid.NewV7())
@@ -149,7 +178,7 @@ func seedReaderEmailChangeToken(
 		NewEmail:              newEmail,
 		CurrentEmailTokenHash: auth.HashToken(currentToken),
 		NewEmailTokenHash:     auth.HashToken(newToken),
-		ExpiresAt:             time.Now().Add(time.Hour),
+		ExpiresAt:             expiresAt,
 	}); err != nil {
 		t.Fatalf("CreateUserEmailChangeToken: %v", err)
 	}
@@ -281,55 +310,6 @@ func TestReaderEmailVerificationEmailDeliversWithoutARenderer(t *testing.T) {
 	}
 	if mailer.emails[0].Subject == "" || mailer.emails[0].Text == "" {
 		t.Errorf("delivered email = %+v, want a subject and a text body", mailer.emails[0])
-	}
-}
-
-// An address confirmed before the worker got to the event has nothing left to
-// announce, and neither has one whose link has already expired.
-func TestReaderEmailVerificationEmailSkipsASpentRequest(t *testing.T) {
-	cases := []struct {
-		name      string
-		expiresAt time.Time
-		markUsed  bool
-	}{
-		{name: "already used", expiresAt: time.Now().Add(time.Hour), markUsed: true},
-		{name: "expired", expiresAt: time.Now().Add(-time.Hour)},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			pg, tenant, encryptor := newReaderEmailEnv(t)
-			reader := pg.SeedUnverifiedEndUser(t, tenant.ID, "READEROUTB02", "reader@example.com", "Reader")
-			tokenID := seedReaderVerificationToken(t, pg, tenant.ID, reader.ID, "verify-token", tc.expiresAt)
-
-			ctx := context.Background()
-			if tc.markUsed {
-				if _, err := dbmodels.New(pg.DB).ClaimUserEmailVerificationToken(ctx, dbmodels.ClaimUserEmailVerificationTokenParams{TenantID: tenant.ID, ID: tokenID}); err != nil {
-					t.Fatalf("ClaimUserEmailVerificationToken: %v", err)
-				}
-			}
-
-			renderer := &recordingReaderRenderer{}
-			mailer := &recordingReaderMailer{}
-			logger, logs := newDropLogger(t)
-			handler := outbox.NewReaderEmailVerificationEmailHandler(outbox.EmailHandlerConfig{
-				DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer,
-			})
-			event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeReaderEmailVerificationEmail,
-				outbox.ReaderEmailVerificationEmailPayload{TenantID: tenant.ID.String(), TokenID: tokenID.String(), Token: "verify-token"},
-				"reader_email_verification_email:"+tokenID.String())
-
-			if err := handler(ctx, event); err != nil {
-				t.Fatalf("handler: %v", err)
-			}
-			if len(renderer.requests) != 0 || len(mailer.recipients) != 0 {
-				t.Fatalf("rendered %d and sent %d, want neither", len(renderer.requests), len(mailer.recipients))
-			}
-			reason := "token_expired"
-			if tc.markUsed {
-				reason = "token_used"
-			}
-			assertDropLog(t, logs, event, tokenID.String(), reason)
-		})
 	}
 }
 
@@ -1067,4 +1047,188 @@ func TestReaderPasswordResetEmailSkipsASupersededRequest(t *testing.T) {
 	if len(renderer.requests) != 0 || len(mailer.recipients) != 0 {
 		t.Fatalf("rendered %d and sent %d, want neither", len(renderer.requests), len(mailer.recipients))
 	}
+}
+
+// tenantAuthLinkEmail is a tenant-scoped handler that mails the link of a token
+// row, with what a test needs to seed that row, spend it, and name it in an
+// event. The reader and the tenant console handlers reload the same token
+// tables, so both describe themselves with it.
+type tenantAuthLinkEmail struct {
+	name       string
+	newHandler func(outbox.EmailHandlerConfig) outbox.Handler
+	seedUser   func(t *testing.T, pg *testutil.PostgresEnv, tenantID uuid.UUID, publicID, email string) uuid.UUID
+	seedToken  func(t *testing.T, pg *testutil.PostgresEnv, tenantID, userID uuid.UUID, token string, expiresAt time.Time) uuid.UUID
+	spend      func(ctx context.Context, queries *dbmodels.Queries, tenantID, tokenID uuid.UUID) error
+	// spentReason is the reason the handler logs for a row spend leaves behind.
+	spentReason string
+	event       func(t *testing.T, tenantID, tokenID uuid.UUID, token string) dbmodels.OutboxEvent
+}
+
+// seedEmailChangeTokenAsLink stores an address change whose current address is
+// mailed token, which is the side tenantAuthLinkEmail's events name.
+func seedEmailChangeTokenAsLink(t *testing.T, pg *testutil.PostgresEnv, tenantID, userID uuid.UUID, token string, expiresAt time.Time) uuid.UUID {
+	t.Helper()
+
+	return seedReaderEmailChangeTokenExpiringAt(t, pg, tenantID, userID,
+		"account@example.com", "moved@example.com", token, token+"-new", expiresAt)
+}
+
+func completeEmailChangeToken(ctx context.Context, queries *dbmodels.Queries, tenantID, tokenID uuid.UUID) error {
+	return queries.MarkUserEmailChangeCompleted(ctx, dbmodels.MarkUserEmailChangeCompletedParams{TenantID: tenantID, ID: tokenID})
+}
+
+func claimPasswordResetToken(ctx context.Context, queries *dbmodels.Queries, tenantID, tokenID uuid.UUID) error {
+	_, err := queries.ClaimUserPasswordResetToken(ctx, dbmodels.ClaimUserPasswordResetTokenParams{TenantID: tenantID, ID: tokenID})
+	return err
+}
+
+// assertTenantAuthLinkEmailsDropStaleRows runs each handler against an event
+// whose row no longer warrants its link: the payload carrying the token of
+// another row, a row already spent, a row that has expired, and the token of a
+// row in another tenant while the payload and the event agree on this one. Each
+// is dropped with its reason, and nothing is rendered or sent.
+func assertTenantAuthLinkEmailsDropStaleRows(
+	t *testing.T,
+	newEnv func(*testing.T) (*testutil.PostgresEnv, testutil.Tenant, emailsettings.SecretManager),
+	emails []tenantAuthLinkEmail,
+) {
+	t.Helper()
+
+	cases := []struct {
+		name string
+		// reason is the drop reason; empty for the email's spentReason.
+		reason string
+		// arrange seeds the rows and answers the event with the row its payload names.
+		arrange func(t *testing.T, pg *testutil.PostgresEnv, tenantID uuid.UUID, email tenantAuthLinkEmail) (dbmodels.OutboxEvent, uuid.UUID)
+	}{
+		{
+			name:   "another row's token",
+			reason: "token_id_mismatch",
+			arrange: func(t *testing.T, pg *testutil.PostgresEnv, tenantID uuid.UUID, email tenantAuthLinkEmail) (dbmodels.OutboxEvent, uuid.UUID) {
+				userID := email.seedUser(t, pg, tenantID, "STALELINK001", "account@example.com")
+				named := email.seedToken(t, pg, tenantID, userID, "named-token", time.Now().Add(time.Hour))
+				email.seedToken(t, pg, tenantID, userID, "other-token", time.Now().Add(time.Hour))
+				return email.event(t, tenantID, named, "other-token"), named
+			},
+		},
+		{
+			name: "spent",
+			arrange: func(t *testing.T, pg *testutil.PostgresEnv, tenantID uuid.UUID, email tenantAuthLinkEmail) (dbmodels.OutboxEvent, uuid.UUID) {
+				userID := email.seedUser(t, pg, tenantID, "STALELINK001", "account@example.com")
+				tokenID := email.seedToken(t, pg, tenantID, userID, "spent-token", time.Now().Add(time.Hour))
+				if err := email.spend(context.Background(), dbmodels.New(pg.DB), tenantID, tokenID); err != nil {
+					t.Fatalf("spend the row: %v", err)
+				}
+				return email.event(t, tenantID, tokenID, "spent-token"), tokenID
+			},
+		},
+		{
+			name:   "expired",
+			reason: "token_expired",
+			arrange: func(t *testing.T, pg *testutil.PostgresEnv, tenantID uuid.UUID, email tenantAuthLinkEmail) (dbmodels.OutboxEvent, uuid.UUID) {
+				userID := email.seedUser(t, pg, tenantID, "STALELINK001", "account@example.com")
+				tokenID := email.seedToken(t, pg, tenantID, userID, "expired-token", time.Now().Add(-time.Hour))
+				return email.event(t, tenantID, tokenID, "expired-token"), tokenID
+			},
+		},
+		{
+			name:   "another tenant's row",
+			reason: "token_not_found",
+			arrange: func(t *testing.T, pg *testutil.PostgresEnv, tenantID uuid.UUID, email tenantAuthLinkEmail) (dbmodels.OutboxEvent, uuid.UUID) {
+				other := pg.SeedTenant(t, "STALELINKT02", "stale-link-other.example.com", "Other Tenant")
+				userID := email.seedUser(t, pg, other.ID, "STALELINK002", "other@example.com")
+				tokenID := email.seedToken(t, pg, other.ID, userID, "foreign-token", time.Now().Add(time.Hour))
+				return email.event(t, tenantID, tokenID, "foreign-token"), tokenID
+			},
+		},
+	}
+	for _, email := range emails {
+		t.Run(email.name, func(t *testing.T) {
+			t.Parallel()
+			for _, tc := range cases {
+				t.Run(tc.name, func(t *testing.T) {
+					t.Parallel()
+					pg, tenant, encryptor := newEnv(t)
+					event, tokenID := tc.arrange(t, pg, tenant.ID, email)
+
+					renderer := &recordingReaderRenderer{}
+					mailer := &recordingReaderMailer{}
+					logger, logs := newDropLogger(t)
+					handler := email.newHandler(outbox.EmailHandlerConfig{
+						DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer,
+					})
+					if err := handler(context.Background(), event); err != nil {
+						t.Fatalf("handler: %v", err)
+					}
+					if len(renderer.requests) != 0 || len(mailer.recipients) != 0 {
+						t.Fatalf("rendered %d and sent %d, want neither", len(renderer.requests), len(mailer.recipients))
+					}
+					reason := tc.reason
+					if reason == "" {
+						reason = email.spentReason
+					}
+					assertDropLog(t, logs, event, tokenID.String(), reason)
+				})
+			}
+		})
+	}
+}
+
+// A link goes out only for the row the event was written for, while that row
+// still waits for it: a payload whose token belongs to another row, a row
+// already used or completed, an expired one, or one of another tenant would
+// each mail a link that is stale or not the reader's.
+func TestReaderAuthEmailsDropAStaleRequest(t *testing.T) {
+	t.Parallel()
+	seedReader := func(t *testing.T, pg *testutil.PostgresEnv, tenantID uuid.UUID, publicID, email string) uuid.UUID {
+		t.Helper()
+		return pg.SeedEndUser(t, tenantID, publicID, email, "Reader").ID
+	}
+	assertTenantAuthLinkEmailsDropStaleRows(t, newIsolatedReaderEmailEnv, []tenantAuthLinkEmail{
+		{
+			name:       "email verification",
+			newHandler: outbox.NewReaderEmailVerificationEmailHandler,
+			seedUser: func(t *testing.T, pg *testutil.PostgresEnv, tenantID uuid.UUID, publicID, email string) uuid.UUID {
+				t.Helper()
+				return pg.SeedUnverifiedEndUser(t, tenantID, publicID, email, "Reader").ID
+			},
+			seedToken: seedReaderVerificationToken,
+			spend: func(ctx context.Context, queries *dbmodels.Queries, tenantID, tokenID uuid.UUID) error {
+				_, err := queries.ClaimUserEmailVerificationToken(ctx, dbmodels.ClaimUserEmailVerificationTokenParams{TenantID: tenantID, ID: tokenID})
+				return err
+			},
+			spentReason: "token_used",
+			event: func(t *testing.T, tenantID, tokenID uuid.UUID, token string) dbmodels.OutboxEvent {
+				return newReaderOutboxEvent(t, tenantID, outbox.EventTypeReaderEmailVerificationEmail,
+					outbox.ReaderEmailVerificationEmailPayload{TenantID: tenantID.String(), TokenID: tokenID.String(), Token: token},
+					"reader_email_verification_email:"+tokenID.String())
+			},
+		},
+		{
+			name:        "email change confirmation",
+			newHandler:  outbox.NewReaderEmailChangeConfirmationEmailHandler,
+			seedUser:    seedReader,
+			seedToken:   seedEmailChangeTokenAsLink,
+			spend:       completeEmailChangeToken,
+			spentReason: "token_completed",
+			event: func(t *testing.T, tenantID, tokenID uuid.UUID, token string) dbmodels.OutboxEvent {
+				return newReaderOutboxEvent(t, tenantID, outbox.EventTypeReaderEmailChangeConfirmationEmail,
+					outbox.ReaderEmailChangeConfirmationEmailPayload{TenantID: tenantID.String(), TokenID: tokenID.String(), Token: token},
+					"reader_email_change_confirmation_email:"+tokenID.String()+":current_email")
+			},
+		},
+		{
+			name:        "password reset",
+			newHandler:  outbox.NewReaderPasswordResetEmailHandler,
+			seedUser:    seedReader,
+			seedToken:   seedReaderPasswordResetToken,
+			spend:       claimPasswordResetToken,
+			spentReason: "token_completed",
+			event: func(t *testing.T, tenantID, tokenID uuid.UUID, token string) dbmodels.OutboxEvent {
+				return newReaderOutboxEvent(t, tenantID, outbox.EventTypeReaderPasswordResetEmail,
+					outbox.ReaderPasswordResetEmailPayload{TenantID: tenantID.String(), TokenID: tokenID.String(), Token: token},
+					"reader_password_reset_email:"+tokenID.String())
+			},
+		},
+	})
 }
