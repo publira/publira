@@ -3,6 +3,7 @@ package publishepisodes
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"io"
@@ -99,7 +100,7 @@ func TestPublishSuccessNotifiesEachFollowerOnce(t *testing.T) {
 	}
 
 	r.RunOnce(ctx)
-	if err := r.notifyFollowersOfPublish(ctx, dbmodels.New(pg.DB), env.readyRow()); err != nil {
+	if err := r.notifyFollowersOfPublish(ctx, dbmodels.New(env.ticker), env.readyRow()); err != nil {
 		t.Fatalf("notifyFollowersOfPublish: %v", err)
 	}
 	assertFollowerPublishedNotifications(t, pg, env, env.follower.ID, episodeFollower.ID, env.admin.ID)
@@ -395,7 +396,7 @@ func TestPublishLeavesAnEpisodeThatStoppedBeingDue(t *testing.T) {
 
 func TestPublishNegativeMaxRetriesRunsOneAttempt(t *testing.T) {
 	pg, env := newPublishTestEnv(t)
-	r := New(pg.DB, dbmodels.New(pg.DB), nil, slog.New(slog.NewTextHandler(io.Discard, nil)), -1)
+	r := New(env.ticker, dbmodels.New(env.ticker), nil, slog.New(slog.NewTextHandler(io.Discard, nil)), -1)
 	attempts := 0
 	r.publish = func(context.Context, dbmodels.ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow) error {
 		attempts++
@@ -545,10 +546,7 @@ func TestPublishFinalFailureOnASecondPassLogsNoInsertError(t *testing.T) {
 	pg, env := newPublishTestEnv(t)
 	editor := pg.SeedTenantUser(t, env.tenant.ID, "EDITORFAIL01", "editor@fail.example.com", "Editor", "tenant_editor")
 	var logs bytes.Buffer
-	// The login the job runs as in production: what a repeated insert is
-	// allowed to do depends on the grants of the role that sends it.
-	ticker := pg.OpenTickerDB(t)
-	r := New(ticker, dbmodels.New(ticker), nil, slog.New(slog.NewJSONHandler(&logs, &slog.HandlerOptions{Level: slog.LevelError})), 0)
+	r := New(env.ticker, dbmodels.New(env.ticker), nil, slog.New(slog.NewJSONHandler(&logs, &slog.HandlerOptions{Level: slog.LevelError})), 0)
 	r.publish = func(context.Context, dbmodels.ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow) error {
 		return errors.New("publish boom")
 	}
@@ -599,7 +597,12 @@ func TestPublishFinalFailureSkipsUsersWithoutOperatorRole(t *testing.T) {
 }
 
 type publishTestEnv struct {
-	pg            *testutil.PostgresEnv
+	pg *testutil.PostgresEnv
+	// ticker is a pool of publira_ticker, the login the job runs as in
+	// production, so a statement the role was never granted, or a row it
+	// cannot reach, fails a test. pg.DB, the superuser, only seeds and reads
+	// back.
+	ticker        *sql.DB
 	tenant        testutil.Tenant
 	series        testutil.Series
 	episode       testutil.Episode
@@ -649,6 +652,7 @@ func seedPublishTestEnv(t *testing.T, pg *testutil.PostgresEnv) publishTestEnv {
 
 	env := publishTestEnv{
 		pg:            pg,
+		ticker:        pg.OpenTickerDB(t),
 		tenant:        tenant,
 		series:        series,
 		episode:       episode,
@@ -702,8 +706,8 @@ func (env publishTestEnv) readyRow() dbmodels.ListEpisodesReadyToPublishWithTena
 
 func (env publishTestEnv) runner() *Runner {
 	return New(
-		env.pg.DB,
-		dbmodels.New(env.pg.DB),
+		env.ticker,
+		dbmodels.New(env.ticker),
 		nil,
 		slog.New(slog.NewTextHandler(io.Discard, nil)),
 		0,
