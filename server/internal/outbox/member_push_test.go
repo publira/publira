@@ -6,6 +6,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"sync"
@@ -17,6 +19,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/fcmsettings"
 	"github.com/publira/publira/server/internal/push"
+	"github.com/publira/publira/server/internal/testutil"
 )
 
 func TestMemberPushNotificationSendsOneMessagePerDevice(t *testing.T) {
@@ -261,6 +264,50 @@ func TestMemberPushNotificationDeletesARevokedToken(t *testing.T) {
 
 	if len(queries.deleted) != 1 || queries.deleted[0] != "revoked" {
 		t.Fatalf("deleted tokens = %v, want [revoked]", queries.deleted)
+	}
+}
+
+func TestMemberPushNotificationDeletesARegistrationOfAnotherProject(t *testing.T) {
+	// A tenant that moves its credentials to another Firebase project keeps
+	// the registrations of the app build of the old one, which FCM refuses on
+	// every send.
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Message struct {
+				Token string `json:"token"`
+			} `json:"message"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Errorf("decode request: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if body.Message.Token == "old-project" {
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = w.Write([]byte(`{"error":{"code":403,"status":"PERMISSION_DENIED","message":"SenderId mismatch","details":[{"@type":"type.googleapis.com/google.firebase.fcm.v1.FcmError","errorCode":"SENDER_ID_MISMATCH"}]}}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"name":"projects/new-project/messages/1"}`))
+	}))
+	defer server.Close()
+
+	client, err := push.New(context.Background(), push.Config{
+		ProjectID:       "new-project",
+		CredentialsJSON: []byte(testutil.ServiceAccountJSON(t, "new-project", "push@new-project.iam.gserviceaccount.com")),
+		Endpoint:        server.URL,
+		HTTPClient:      server.Client(),
+	})
+	if err != nil {
+		t.Fatalf("build FCM client: %v", err)
+	}
+	queries := &stubPushDeviceQuerier{devices: androidDevices("old-project", "new-project")}
+
+	handler := newMemberPushNotificationHandler(PushHandlerConfig{Sender: fcmClientSender{client: client}}, queries, defaultMemberPushPaging)
+	if err := handler(context.Background(), memberPushEvent(t, uuid.New(), "episode_published")); err != nil {
+		t.Fatalf("handler: %v", err)
+	}
+
+	if len(queries.deleted) != 1 || queries.deleted[0] != "old-project" {
+		t.Fatalf("deleted tokens = %v, want [old-project]", queries.deleted)
 	}
 }
 
@@ -592,6 +639,16 @@ func (s *stubPushSender) Send(_ context.Context, tenantID uuid.UUID, message pus
 	s.sent = append(s.sent, message)
 	s.tenants = append(s.tenants, tenantID)
 	return nil
+}
+
+// fcmClientSender sends every tenant's push through one FCM client, which is
+// what the worker's senders do for a single tenant.
+type fcmClientSender struct {
+	client *push.Client
+}
+
+func (s fcmClientSender) Send(ctx context.Context, _ uuid.UUID, message push.Message) error {
+	return s.client.Send(ctx, message)
 }
 
 // sentTo is the one message the device took, failing when it took none or

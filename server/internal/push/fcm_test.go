@@ -139,6 +139,17 @@ func TestSendReportsARevokedTokenAsGone(t *testing.T) {
 				`{"@type":"type.googleapis.com/google.firebase.fcm.v1.FcmError","errorCode":"INVALID_ARGUMENT"}]}}`,
 			tokenType: TokenTypeInstallationID,
 		},
+		{
+			name:       "registration of another project",
+			statusCode: http.StatusForbidden,
+			body:       `{"error":{"code":403,"status":"PERMISSION_DENIED","message":"SenderId mismatch","details":[{"@type":"type.googleapis.com/google.firebase.fcm.v1.FcmError","errorCode":"SENDER_ID_MISMATCH"}]}}`,
+		},
+		{
+			name:       "installation id of another project",
+			statusCode: http.StatusForbidden,
+			body:       `{"error":{"code":403,"status":"PERMISSION_DENIED","message":"SenderId mismatch","details":[{"@type":"type.googleapis.com/google.firebase.fcm.v1.FcmError","errorCode":"SENDER_ID_MISMATCH"}]}}`,
+			tokenType:  TokenTypeInstallationID,
+		},
 	}
 
 	for _, tt := range tests {
@@ -168,6 +179,26 @@ func TestSendKeepsADeviceWhenOnlyTheMessageWasRejected(t *testing.T) {
 		_, _ = w.Write([]byte(`{"error":{"code":400,"status":"INVALID_ARGUMENT","message":"Invalid value at 'message.notification.title'.","details":[` +
 			`{"@type":"type.googleapis.com/google.rpc.BadRequest","fieldViolations":[{"field":"message.notification.title","description":"Invalid value"}]},` +
 			`{"@type":"type.googleapis.com/google.firebase.fcm.v1.FcmError","errorCode":"INVALID_ARGUMENT"}]}}`))
+	}))
+	defer server.Close()
+
+	err := newTestClient(t, server).Send(context.Background(), Message{Token: "device-token"})
+	if err == nil {
+		t.Fatal("send error = nil, want an error")
+	}
+	if errors.Is(err, ErrTokenGone) {
+		t.Fatalf("send error = %v, want the device kept", err)
+	}
+}
+
+func TestSendKeepsADeviceWhenTheProjectRefusesTheSender(t *testing.T) {
+	// A service account without the messaging permission is refused with the
+	// same PERMISSION_DENIED status a registration of another project is, but
+	// for every device alike, so the status alone must not remove any of them.
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte(`{"error":{"code":403,"status":"PERMISSION_DENIED","message":"Permission 'cloudmessaging.messages.create' denied on resource."}}`))
 	}))
 	defer server.Close()
 

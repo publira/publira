@@ -31,7 +31,8 @@ const defaultTimeout = 15 * time.Second
 
 // ErrTokenGone reports a registration FCM will never accept again, whether a
 // registration token or a Firebase Installation ID: the app was uninstalled,
-// or the registration was replaced. The caller deletes it rather than
+// the registration was replaced, or it belongs to another Firebase project
+// than the one the client sends as. The caller deletes it rather than
 // retrying, because no later attempt can succeed.
 var ErrTokenGone = errors.New("push: registration is no longer valid")
 
@@ -126,8 +127,8 @@ func (c *Client) ProjectID() string {
 
 // Send delivers msg to one device.
 //
-// It returns [ErrTokenGone] for a registration FCM has answered for as revoked,
-// and a plain error for everything else, which the caller retries.
+// It returns [ErrTokenGone] for a registration FCM has answered it will never
+// accept, and a plain error for everything else, which the caller retries.
 func (c *Client) Send(ctx context.Context, msg Message) error {
 	body, err := json.Marshal(sendRequest{Message: newFCMMessage(msg)})
 	if err != nil {
@@ -173,13 +174,18 @@ var targetFieldPaths = map[string]bool{
 //
 // UNREGISTERED is a registration the app no longer holds, whichever target
 // field named it: FCM's guide to managing registrations gives it for an
-// invalid FID and an invalid registration token alike. INVALID_ARGUMENT is
-// not, on its own: FCM answers with it for a malformed message as readily as
-// for a malformed registration, and this message carries a title, a body, and
-// a data block, so taking the bare status for the registration would let one
-// unsendable episode delete every device of a tenant. It counts only when the
-// error names the target field, which FCM reports in a google.rpc.BadRequest
-// detail.
+// invalid FID and an invalid registration token alike. SENDER_ID_MISMATCH is
+// a registration another Firebase project issued, which is what every device
+// still on an app build of the old project holds once a tenant moves its
+// credentials to a new one; FCM ties a registration to the project that
+// issued it, so this one refuses it on every attempt.
+//
+// INVALID_ARGUMENT is not, on its own: FCM answers with it for a malformed
+// message as readily as for a malformed registration, and this message
+// carries a title, a body, and a data block, so taking the bare status for the
+// registration would let one unsendable episode delete every device of a
+// tenant. It counts only when the error names the target field, which FCM
+// reports in a google.rpc.BadRequest detail.
 func sendError(statusCode int, payload []byte) error {
 	var decoded errorResponse
 	if err := json.Unmarshal(payload, &decoded); err != nil {
@@ -198,7 +204,7 @@ func sendError(statusCode int, payload []byte) error {
 			}
 		}
 	}
-	if code == "UNREGISTERED" || (code == "INVALID_ARGUMENT" && namesTarget) {
+	if code == "UNREGISTERED" || code == "SENDER_ID_MISMATCH" || (code == "INVALID_ARGUMENT" && namesTarget) {
 		return fmt.Errorf("%w: %s", ErrTokenGone, code)
 	}
 
