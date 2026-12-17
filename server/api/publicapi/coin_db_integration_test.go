@@ -42,9 +42,18 @@ func newCoinFixture(t *testing.T) *coinFixture {
 // coins or forbids them.
 func newCoinFixtureUnder(t *testing.T, platformAllows bool) *coinFixture {
 	t.Helper()
+	return newCoinFixtureWith(t, func(policy *platformpolicy.Policy) {
+		policy.TenantCoinsAllowed = platformAllows
+	})
+}
+
+// newCoinFixtureWith is newCoinFixture under the platform policy adjust leaves.
+func newCoinFixtureWith(t *testing.T, adjust func(*platformpolicy.Policy)) *coinFixture {
+	t.Helper()
 
 	env := newPublicDBEnvWithGuards(t, guardsWith(func(policy *platformpolicy.Policy) {
-		policy.TenantCoinsAllowed = platformAllows
+		policy.TenantCoinsAllowed = true
+		adjust(policy)
 	}))
 	tenant := env.seedTenant(t, "COINTENANT", "coins.example.com", "Coin tenant")
 	reader := env.PG.SeedEndUser(t, tenant.ID, "COINREADER01", "reader@coins.example.com", "Reader")
@@ -78,13 +87,33 @@ func (f *coinFixture) grant(t *testing.T, coins int32, expiresIn time.Duration) 
 
 func (f *coinFixture) pay(t *testing.T, kind publirattypesv1.PurchaseKind, coins int32, key string) (*publirav1.PayEpisodeWithCoinsResponse, error) {
 	t.Helper()
-	return f.coins.PayEpisodeWithCoins(f.readerCtx(t), &publirav1.PayEpisodeWithCoinsRequest{
+	return f.payFor(f.readerCtx(t), f.episode.ID, kind, coins, key)
+}
+
+// payFor is pay for another episode, sent on ctx.
+func (f *coinFixture) payFor(ctx context.Context, episodeID uuid.UUID, kind publirattypesv1.PurchaseKind, coins int32, key string) (*publirav1.PayEpisodeWithCoinsResponse, error) {
+	return f.coins.PayEpisodeWithCoins(ctx, &publirav1.PayEpisodeWithCoinsRequest{
 		Tenant:         tenantContext(f.tenant),
-		EpisodeId:      f.episode.ID.String(),
+		EpisodeId:      episodeID.String(),
 		Kind:           kind,
 		Coins:          coins,
 		IdempotencyKey: key,
 	})
+}
+
+// seedEpisode adds an episode to the fixture's series.
+func (f *coinFixture) seedEpisode(t *testing.T, seed testutil.EpisodeSeed) testutil.Episode {
+	t.Helper()
+	return f.env.PG.SeedEpisode(t, f.tenant.ID, f.series.ID, seed)
+}
+
+// heldBy is the coins user holds and the purchases user has made, as one
+// line, so a refusal can be checked for having changed neither.
+func (f *coinFixture) heldBy(t *testing.T, user testutil.TenantUser) string {
+	t.Helper()
+	coins := f.countRows(t, `SELECT COALESCE(sum(remaining_coins), 0) FROM coin_grants WHERE tenant_id = $1 AND user_id = $2`, f.tenant.ID, user.ID)
+	purchases := f.countRows(t, `SELECT count(*) FROM purchases WHERE user_id = $1`, user.ID)
+	return strconv.Itoa(coins) + " coins, " + strconv.Itoa(purchases) + " purchases"
 }
 
 func (f *coinFixture) balance(t *testing.T) *publirav1.CoinBalance {
@@ -552,5 +581,165 @@ func TestDBPayEpisodeWithCoinsSpendsOnceUnderConcurrentRequests(t *testing.T) {
 	}
 	if got := f.balance(t).GetCoins(); got != 70 {
 		t.Fatalf("balance = %d, want 70: spent once", got)
+	}
+}
+
+// Coins were bought with money, so every payment PayEpisodeWithCoins refuses
+// leaves the payer's coins and purchases as they were, whichever check
+// refuses it.
+func TestDBPayEpisodeWithCoinsRefusesWhatItCannotSell(t *testing.T) {
+	t.Parallel()
+
+	f := newCoinFixture(t)
+	f.grant(t, 100, 30*24*time.Hour)
+	draft := f.seedEpisode(t, testutil.EpisodeSeed{PublicID: "COINDRAFT001", Title: "Draft", Price: 300})
+	free := f.seedEpisode(t, testutil.EpisodeSeed{PublicID: "COINFREE0001", Title: "Free", Status: testutil.EpisodeStatusPublished})
+	appOnly := f.seedEpisode(t, testutil.EpisodeSeed{PublicID: "COINAPPONLY1", Title: "Sold in the app", Price: 300, Status: testutil.EpisodeStatusPublished, PurchaseAvailability: "app"})
+	rented := f.seedEpisode(t, testutil.EpisodeSeed{PublicID: "COINRENTED01", Title: "Rented", Price: 300, Status: testutil.EpisodeStatusPublished})
+	if _, err := f.env.PG.DB.ExecContext(context.Background(), `UPDATE episode_listings SET rental_price = 100, rental_period_hours = 48 WHERE episode_id = $1`, rented.ID); err != nil {
+		t.Fatalf("rent the episode: %v", err)
+	}
+	if _, err := f.payFor(f.readerCtx(t), rented.ID, publirattypesv1.PurchaseKind_PURCHASE_KIND_RENTAL, 10, "rent-first"); err != nil {
+		t.Fatalf("rent the episode with coins: %v", err)
+	}
+
+	otherTenant := f.env.seedTenant(t, "COINOTHER001", "other-coins.example.com", "Other coin tenant")
+	otherSeries := f.env.PG.SeedSeries(t, otherTenant.ID, testutil.SeriesSeed{PublicID: "COINOTHERSR1", Title: "Other series", Published: true})
+	otherEpisode := f.env.PG.SeedEpisode(t, otherTenant.ID, otherSeries.ID, testutil.EpisodeSeed{PublicID: "COINOTHEREP1", Title: "Other episode", Price: 300, Status: testutil.EpisodeStatusPublished})
+
+	credited := f.env.PG.SeedCreator(t, f.tenant.ID, testutil.CreatorSeed{Name: "Credited"})
+	f.env.PG.SeedEpisodeCreator(t, f.tenant.ID, f.episode.ID, credited.ID, "")
+	author := f.env.PG.SeedEndUser(t, f.tenant.ID, "COINAUTHOR01", "author@coins.example.com", "Author")
+	f.env.PG.SeedCreatorAccount(t, f.tenant.ID, credited.ID, author.ID)
+	f.env.PG.SeedCoinGrant(t, f.tenant.ID, author.ID, 100, time.Now().Add(30*24*time.Hour))
+
+	for _, tc := range []struct {
+		name    string
+		payer   *testutil.TenantUser
+		episode uuid.UUID
+		kind    publirattypesv1.PurchaseKind
+		code    connect.Code
+		reason  string
+	}{
+		{name: "unpublished episode", payer: &f.reader, episode: draft.ID, code: connect.CodeNotFound},
+		{name: "another tenant's episode", payer: &f.reader, episode: otherEpisode.ID, code: connect.CodeNotFound},
+		{name: "free episode", payer: &f.reader, episode: free.ID, code: connect.CodeFailedPrecondition},
+		{name: "rental of an episode that is not rented", payer: &f.reader, episode: f.episode.ID, kind: publirattypesv1.PurchaseKind_PURCHASE_KIND_RENTAL, code: connect.CodeFailedPrecondition},
+		{name: "episode not sold on the calling surface", payer: &f.reader, episode: appOnly.ID, code: connect.CodeFailedPrecondition},
+		{name: "rental while one is live", payer: &f.reader, episode: rented.ID, kind: publirattypesv1.PurchaseKind_PURCHASE_KIND_RENTAL, code: connect.CodeAlreadyExists},
+		{name: "credited author", payer: &author, episode: f.episode.ID, code: connect.CodePermissionDenied, reason: rpcerrors.ReasonReaderCreditedOnEpisode},
+		{name: "signed out", episode: f.episode.ID, code: connect.CodeUnauthenticated},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := context.Background()
+			payer := f.reader
+			if tc.payer != nil {
+				payer = *tc.payer
+				ctx = testutil.WithBearer(ctx, tokenFor(t, f.tenant, payer))
+			}
+			before := f.heldBy(t, payer)
+
+			coins := int32(30)
+			if tc.kind == publirattypesv1.PurchaseKind_PURCHASE_KIND_RENTAL {
+				coins = 10
+			}
+			_, err := f.payFor(ctx, tc.episode, tc.kind, coins, "refused-"+tc.name)
+			if connect.CodeOf(err) != tc.code {
+				t.Fatalf("code = %v, want %v (err=%v)", connect.CodeOf(err), tc.code, err)
+			}
+			if tc.reason != "" {
+				if info := errorInfoOf(t, err); info.GetReason() != tc.reason {
+					t.Fatalf("ErrorInfo reason = %q, want %q", info.GetReason(), tc.reason)
+				}
+			}
+			if after := f.heldBy(t, payer); after != before {
+				t.Fatalf("after the refusal the payer holds %s, want %s as before", after, before)
+			}
+		})
+	}
+}
+
+// An idempotency key names one payment. Sent again for another episode it is
+// refused rather than answered with the first episode's purchase or used to
+// open the second.
+func TestDBPayEpisodeWithCoinsRefusesAKeyUsedForAnotherEpisode(t *testing.T) {
+	t.Parallel()
+
+	f := newCoinFixture(t)
+	f.grant(t, 100, 30*24*time.Hour)
+	second := f.seedEpisode(t, testutil.EpisodeSeed{PublicID: "COINSECOND01", Title: "Second", Price: 300, Status: testutil.EpisodeStatusPublished})
+
+	if _, err := f.pay(t, publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "one-key"); err != nil {
+		t.Fatalf("PayEpisodeWithCoins: %v", err)
+	}
+	before := f.heldBy(t, f.reader)
+	_, err := f.payFor(f.readerCtx(t), second.ID, publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "one-key")
+	if connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("the key sent for another episode: code = %v, want invalid_argument (err=%v)", connect.CodeOf(err), err)
+	}
+	assertPublicBadRequestField(t, err, "idempotency_key")
+	if after := f.heldBy(t, f.reader); after != before {
+		t.Fatalf("after the refusal the reader holds %s, want %s as before", after, before)
+	}
+	if got := f.countRows(t, `SELECT count(*) FROM episode_grants WHERE tenant_id = $1 AND user_id = $2 AND episode_id = $3`, f.tenant.ID, f.reader.ID, second.ID); got != 0 {
+		t.Fatalf("grants of the second episode = %d, want none", got)
+	}
+}
+
+// The permanent copy sells for its campaign price while a campaign is open, so
+// that price in coins is what the payment takes. One scheduled to open later
+// changes nothing yet.
+func TestDBPayEpisodeWithCoinsTakesTheCampaignPriceOpenNow(t *testing.T) {
+	t.Parallel()
+
+	f := newCoinFixture(t)
+	f.grant(t, 100, 30*24*time.Hour)
+	now := time.Now()
+	f.env.PG.SeedEpisodeCampaignPrice(t, f.tenant.ID, f.episode.ID, 100, now.Add(24*time.Hour), now.Add(48*time.Hour))
+	f.env.PG.SeedEpisodeCampaignPrice(t, f.tenant.ID, f.episode.ID, 200, now.Add(-time.Hour), now.Add(time.Hour))
+
+	if got := f.episodeDetail(t, "").GetCoinPrice(); got != 20 {
+		t.Fatalf("coin_price = %d, want 20 for the campaign's 200 at 10 a coin", got)
+	}
+	_, err := f.pay(t, publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "list-price")
+	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("paying the list price: code = %v, want failed_precondition (err=%v)", connect.CodeOf(err), err)
+	}
+	if info := errorInfoOf(t, err); info.GetReason() != rpcerrors.ReasonCoinPriceChanged || info.GetMetadata()[rpcerrors.MetadataCoinPrice] != "20" {
+		t.Fatalf("ErrorInfo = %+v, want %s naming 20", info, rpcerrors.ReasonCoinPriceChanged)
+	}
+	res, err := f.pay(t, publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 20, "campaign-price")
+	if err != nil {
+		t.Fatalf("PayEpisodeWithCoins at the campaign price: %v", err)
+	}
+	if got := res.GetPurchase().GetCoinsSpent(); got != 20 {
+		t.Fatalf("coins_spent = %d, want 20", got)
+	}
+	if got := res.GetBalance().GetCoins(); got != 80 {
+		t.Fatalf("balance = %d, want 80", got)
+	}
+}
+
+// Every payment, made or refused, spends the reader's coin payment allowance,
+// and one past it opens nothing.
+func TestDBPayEpisodeWithCoinsRefusesAPaymentPastTheAllowance(t *testing.T) {
+	t.Parallel()
+
+	f := newCoinFixtureWith(t, func(policy *platformpolicy.Policy) {
+		policy.CoinPayment = platformpolicy.MinuteDay{PerMinute: 1, PerDay: 1}
+	})
+	f.grant(t, 100, 30*24*time.Hour)
+	second := f.seedEpisode(t, testutil.EpisodeSeed{PublicID: "COINSECOND01", Title: "Second", Price: 300, Status: testutil.EpisodeStatusPublished})
+
+	if _, err := f.pay(t, publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "within"); err != nil {
+		t.Fatalf("PayEpisodeWithCoins within the allowance: %v", err)
+	}
+	before := f.heldBy(t, f.reader)
+	_, err := f.payFor(f.readerCtx(t), second.ID, publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "past")
+	if connect.CodeOf(err) != connect.CodeResourceExhausted {
+		t.Fatalf("a payment past the allowance: code = %v, want resource_exhausted (err=%v)", connect.CodeOf(err), err)
+	}
+	if after := f.heldBy(t, f.reader); after != before {
+		t.Fatalf("after the refusal the reader holds %s, want %s as before", after, before)
 	}
 }
