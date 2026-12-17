@@ -39,16 +39,6 @@ type AnnouncementManagerProps = CursorPageHrefs & {
   timeZone: string;
 };
 
-const excerpt = (text: string, maxLength: number): string => {
-  const normalized = text.replaceAll(/\s+/gu, " ").trim();
-
-  if (normalized.length <= maxLength) {
-    return normalized;
-  }
-
-  return `${normalized.slice(0, maxLength)}...`;
-};
-
 // Absolute API timestamp → tenant display zone. `formatDateTime` falls back to
 // the raw value when it cannot be parsed, so only the empty case is special.
 const formatAnnouncementDateTime = (
@@ -415,7 +405,9 @@ const AnnouncementListBody = ({
             <Table.Cell>
               <TranslatedLocales locales={announcement.translatedLocales} />
             </Table.Cell>
-            <Table.Cell>{excerpt(announcement.body, 72)}</Table.Cell>
+            <Table.Cell className="min-w-64">
+              <span className="line-clamp-2">{announcement.body}</span>
+            </Table.Cell>
             <Table.Cell>
               <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
                 <AudienceLabel audience={announcement.audience} />

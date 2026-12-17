@@ -29,16 +29,6 @@ type CreatorManagerProps = CursorPageHrefs & {
   pageSize: number;
 };
 
-const excerpt = (text: string, max = 56) => {
-  const normalized = text.replaceAll(/\s+/gu, " ").trim();
-
-  if (normalized.length <= max) {
-    return normalized || "-";
-  }
-
-  return `${normalized.slice(0, max)}...`;
-};
-
 const CreatorListBody = async ({
   canEdit,
   creators,
@@ -138,7 +128,13 @@ const CreatorListBody = async ({
               )}
             </Table.Cell>
             <Table.Cell className="font-medium">{creator.name}</Table.Cell>
-            <Table.Cell>{excerpt(creator.profileText)}</Table.Cell>
+            <Table.Cell className="min-w-64">
+              {creator.profileText.trim() ? (
+                <span className="line-clamp-2">{creator.profileText}</span>
+              ) : (
+                "-"
+              )}
+            </Table.Cell>
             <Table.Cell>
               <div className="flex flex-wrap gap-2">
                 <LinkButton
