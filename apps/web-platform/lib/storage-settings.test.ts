@@ -10,6 +10,7 @@ import {
 } from "./storage-settings";
 import type { PlatformStorageInput } from "./storage-settings";
 import {
+  STORAGE_SECRET_CLEAR,
   STORAGE_SECRET_REPLACE,
   STORAGE_SECRET_UNCHANGED,
 } from "./storage-settings-shared";
@@ -85,6 +86,7 @@ const storedSettings = {
 
 const input: PlatformStorageInput = {
   accessKeyId: "AKIAEXAMPLE",
+  backend: "s3",
   bucket: "publira-media",
   endpoint: "https://s3.example.com",
   forcePathStyle: true,
@@ -92,6 +94,22 @@ const input: PlatformStorageInput = {
   region: "us-east-1",
   secretAccessKey: "",
   secretAccessKeyUpdateMode: STORAGE_SECRET_UNCHANGED,
+  serviceAccountKey: "",
+  serviceAccountKeyUpdateMode: STORAGE_SECRET_CLEAR,
+};
+
+const gcsInput: PlatformStorageInput = {
+  accessKeyId: "",
+  backend: "gcs",
+  bucket: "publira_media",
+  endpoint: "",
+  forcePathStyle: false,
+  publicBaseUrl: "",
+  region: "",
+  secretAccessKey: "",
+  secretAccessKeyUpdateMode: STORAGE_SECRET_CLEAR,
+  serviceAccountKey: '{"type":"service_account"}',
+  serviceAccountKeyUpdateMode: STORAGE_SECRET_REPLACE,
 };
 
 beforeEach(() => {
@@ -115,10 +133,12 @@ describe("getPlatformStorageSettings", () => {
       ok: true,
       settings: {
         accessKeyId: "AKIAEXAMPLE",
+        backend: "s3",
         bucket: "publira-media",
         endpoint: "https://s3.example.com",
         forcePathStyle: true,
         hasSecretAccessKey: true,
+        hasServiceAccountKey: false,
         publicBaseUrl: "",
         region: "us-east-1",
         revision: 3n,
@@ -135,14 +155,41 @@ describe("getPlatformStorageSettings", () => {
     expect(mockCacheLife).toHaveBeenCalledWith("minutes");
   });
 
-  it("reads a platform with nothing saved as revision 0", async () => {
+  it("reads a platform with nothing saved as revision 0 on S3", async () => {
     mockGetPlatformStorageSettings.mockResolvedValueOnce({ settings: {} });
 
     const result = await getPlatformStorageSettings();
 
     expect(result).toMatchObject({
       ok: true,
-      settings: { bucket: "", hasSecretAccessKey: false, revision: 0n },
+      settings: {
+        backend: "s3",
+        bucket: "",
+        hasSecretAccessKey: false,
+        revision: 0n,
+      },
+    });
+  });
+
+  it("reads a saved Cloud Storage bucket and whether its key is saved", async () => {
+    mockGetPlatformStorageSettings.mockResolvedValueOnce({
+      settings: {
+        backend: 2,
+        bucket: "publira_media",
+        hasServiceAccountKey: true,
+        revision: 5n,
+      },
+    });
+
+    await expect(getPlatformStorageSettings()).resolves.toMatchObject({
+      ok: true,
+      settings: {
+        accessKeyId: "",
+        backend: "gcs",
+        bucket: "publira_media",
+        hasServiceAccountKey: true,
+        region: "",
+      },
     });
   });
 
@@ -177,10 +224,27 @@ describe("updatePlatformStorageSettings", () => {
     const result = await updatePlatformStorageSettings(input, 3n, "en");
 
     expect(mockUpdatePlatformStorageSettings).toHaveBeenCalledWith(
-      { ...input, expectedRevision: 3n },
+      { ...input, backend: 1, expectedRevision: 3n },
       { headers: { Authorization: "Bearer sess_abc" } }
     );
     expect(result).toMatchObject({ ok: true, settings: { revision: 4n } });
+  });
+
+  it("names Cloud Storage by its generated enum number, with the key", async () => {
+    mockUpdatePlatformStorageSettings.mockResolvedValueOnce({
+      settings: { backend: 2, hasServiceAccountKey: true, revision: 4n },
+    });
+
+    const result = await updatePlatformStorageSettings(gcsInput, 3n, "en");
+
+    expect(mockUpdatePlatformStorageSettings).toHaveBeenCalledWith(
+      { ...gcsInput, backend: 2, expectedRevision: 3n },
+      { headers: { Authorization: "Bearer sess_abc" } }
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      settings: { backend: "gcs", hasServiceAccountKey: true },
+    });
   });
 
   it("tells the operator to reload when another session saved first", async () => {
@@ -287,6 +351,24 @@ describe("testPlatformStorageConnection", () => {
     ]);
   });
 
+  it("names what to check on Cloud Storage rather than an access key", async () => {
+    mockTestPlatformStorageConnection.mockResolvedValueOnce({
+      checks: [
+        { operation: 1, reason: "STORAGE_TEST_CREDENTIALS", succeeded: false },
+      ],
+    });
+
+    const result = await testPlatformStorageConnection(gcsInput, "en");
+
+    expect(mockTestPlatformStorageConnection).toHaveBeenCalledWith(
+      { ...gcsInput, backend: 2 },
+      { headers: { Authorization: "Bearer sess_abc" } }
+    );
+    expect(result.ok && result.checks[0]?.detail).toBe(
+      "Authentication failed: Google rejected the credential. Check the service account key, or the service account each server signs in as."
+    );
+  });
+
   it("words a reason it does not know as the unknown failure", async () => {
     mockTestPlatformStorageConnection.mockResolvedValueOnce({
       checks: [{ operation: 1, reason: "SOMETHING_NEW", succeeded: false }],
@@ -306,6 +388,11 @@ describe("storageTestFailureMessage", () => {
       storageTestFailureMessage("STORAGE_TEST_BUCKET_NOT_FOUND", "en")
     ).resolves.toBe(
       "Configuration problem: the bucket wasn't found. Check the bucket name, the region, and the endpoint."
+    );
+    await expect(
+      storageTestFailureMessage("STORAGE_TEST_BUCKET_NOT_FOUND", "en", "gcs")
+    ).resolves.toBe(
+      "Configuration problem: the bucket wasn't found. Check the bucket name."
     );
     await expect(
       storageTestFailureMessage("SMTP_TEST_AUTHENTICATION", "en")

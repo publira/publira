@@ -1,5 +1,6 @@
 "use server";
 
+import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
 import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
@@ -24,7 +25,12 @@ import type {
   PlatformStorageInput,
 } from "#lib/storage-settings";
 
-import { storageFormFields, storageFormSchema } from "./form-schemas";
+import {
+  readServiceAccountKey,
+  storageFormFields,
+  storageFormSchema,
+} from "./form-schemas";
+import type { StorageFormValues } from "./form-schemas";
 
 /**
  * A test that ran carries its checks whichever way they went; one the API
@@ -36,26 +42,66 @@ export type PlatformStorageTestState = {
   ok: boolean;
 } | null;
 
-const toStorageInput = (
-  data: PlatformStorageInput & { revision: bigint }
-): PlatformStorageInput => ({
-  accessKeyId: data.accessKeyId,
-  bucket: data.bucket,
-  endpoint: data.endpoint,
-  forcePathStyle: data.forcePathStyle,
-  publicBaseUrl: data.publicBaseUrl,
-  region: data.region,
-  secretAccessKey: data.secretAccessKey,
-  secretAccessKeyUpdateMode: data.secretAccessKeyUpdateMode,
-});
+/**
+ * The values a save or a test sends, with the chosen service account key file
+ * read into the key it holds. A file that is not a service account key is
+ * refused here, where the message can say so in the operator's language.
+ */
+const toStorageInput = async (
+  data: StorageFormValues,
+  locale: Locale
+): Promise<
+  { input: PlatformStorageInput; ok: true } | { message: string; ok: false }
+> => {
+  const key = data.serviceAccountKeyFile
+    ? await readServiceAccountKey(data.serviceAccountKeyFile, locale)
+    : { key: "", ok: true as const };
+
+  if (!key.ok) {
+    return key;
+  }
+
+  return {
+    input: {
+      accessKeyId: data.accessKeyId,
+      backend: data.backend,
+      bucket: data.bucket,
+      endpoint: data.endpoint,
+      forcePathStyle: data.forcePathStyle,
+      publicBaseUrl: data.publicBaseUrl,
+      region: data.region,
+      secretAccessKey: data.secretAccessKey,
+      secretAccessKeyUpdateMode: data.secretAccessKeyUpdateMode,
+      serviceAccountKey: key.key,
+      serviceAccountKeyUpdateMode: data.serviceAccountKeyUpdateMode,
+    },
+    ok: true,
+  };
+};
 
 const parseStorageForm = async (formData: FormData) => {
   const locale = await getPlatformLocale();
   const schema = await storageFormSchema(locale);
+  const parsed = schema.safeParse(toFormDataInput(formData, storageFormFields));
+
+  if (!parsed.success) {
+    return {
+      message: toFormErrorMessage(parsed.error, { locale }),
+      ok: false as const,
+    };
+  }
+
+  const input = await toStorageInput(parsed.data, locale);
+
+  if (!input.ok) {
+    return input;
+  }
 
   return {
     locale,
-    parsed: schema.safeParse(toFormDataInput(formData, storageFormFields)),
+    input: input.input,
+    ok: true as const,
+    revision: parsed.data.revision,
   };
 };
 
@@ -64,19 +110,17 @@ export const updatePlatformStorageSettingsAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const { locale, parsed } = await parseStorageForm(formData);
+  const form = await parseStorageForm(formData);
 
-  if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+  if (!form.ok) {
+    return { message: form.message, ok: false };
   }
+
+  const { input, locale, revision } = form;
 
   const result = await withPlatformSessionReauth(() =>
     withReauthentication(locale, "platform_operator", () =>
-      updatePlatformStorageSettings(
-        toStorageInput(parsed.data),
-        parsed.data.revision,
-        locale
-      )
+      updatePlatformStorageSettings(input, revision, locale)
     )
   );
 
@@ -101,14 +145,16 @@ export const testPlatformStorageConnectionAction = async (
   formData: FormData
 ): Promise<PlatformStorageTestState> => {
   await assertSameOrigin();
-  const { locale, parsed } = await parseStorageForm(formData);
+  const form = await parseStorageForm(formData);
 
-  if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+  if (!form.ok) {
+    return { message: form.message, ok: false };
   }
 
+  const { input, locale } = form;
+
   const result = await withPlatformSessionReauth(() =>
-    testPlatformStorageConnection(toStorageInput(parsed.data), locale)
+    testPlatformStorageConnection(input, locale)
   );
 
   // The API records a failed test as well as a passing one.

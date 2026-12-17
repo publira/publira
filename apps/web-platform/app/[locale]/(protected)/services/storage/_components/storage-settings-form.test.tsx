@@ -42,10 +42,12 @@ vi.mock("../_lib/actions", () => actions);
 
 const storedSettings: PlatformStorageSettings = {
   accessKeyId: "",
+  backend: "s3",
   bucket: "publira-media",
   endpoint: "",
   forcePathStyle: false,
   hasSecretAccessKey: false,
+  hasServiceAccountKey: false,
   publicBaseUrl: "https://media.platform.example",
   region: "us-east-1",
   revision: 1n,
@@ -137,6 +139,57 @@ describe("StorageSettingsForm", () => {
     ).toHaveProperty("ariaChecked", "true");
     expect(consoleError).not.toHaveBeenCalledWith(
       expect.stringContaining("Base UI")
+    );
+  });
+
+  it("takes the S3-only fields off the form while Cloud Storage is chosen", async () => {
+    await renderForm(storedSettings);
+
+    fireEvent.click(
+      screen.getByRole("radio", { name: "Google Cloud Storage" })
+    );
+
+    expect(screen.queryByLabelText(/^Region/u)).toBeNull();
+    expect(screen.queryByLabelText(/^Endpoint/u)).toBeNull();
+    expect(
+      screen.queryByRole("checkbox", { name: /Use path-style addressing/u })
+    ).toBeNull();
+    expect(
+      screen.getByRole("radio", { name: /Use a service account key/u })
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("radio", { name: /S3-compatible/u }));
+
+    expect(screen.getByLabelText(/^Region/u)).toHaveProperty(
+      "value",
+      "us-east-1"
+    );
+  });
+
+  it("shows a saved Cloud Storage bucket with its key hidden", async () => {
+    await renderForm({
+      ...storedSettings,
+      backend: "gcs",
+      bucket: "publira_media",
+      hasServiceAccountKey: true,
+      publicBaseUrl: "",
+      region: "",
+    });
+
+    expect(
+      screen.getByRole("radio", { name: "Google Cloud Storage" })
+    ).toHaveProperty("ariaChecked", "true");
+    expect(
+      screen.getByRole("radio", { name: /Use a service account key/u })
+    ).toHaveProperty("ariaChecked", "true");
+    expect(screen.getByText("Saved (hidden)")).toBeTruthy();
+    expect(screen.queryByLabelText(/^Region/u)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Replace key" }));
+
+    expect(screen.getByLabelText(/^Service account key/u)).toHaveProperty(
+      "type",
+      "file"
     );
   });
 });

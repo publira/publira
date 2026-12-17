@@ -18,6 +18,7 @@ Publira不會建立儲存貯體。請先在服務商那裡建立一個空的儲�
 
 | 設定 | `publiractl storage set` | 平台主控台 |
 | --- | --- | --- |
+| 使用相容S3的儲存服務 | `--backend s3`，或不指定`--backend` | **儲存服務**下的**相容S3的儲存空間** |
 | 儲存貯體的名稱 | `--bucket` | **儲存貯體** |
 | 它的區域 | `--region` | **區域** |
 | Amazon S3以外的儲存服務的位址 | `--endpoint` | **端點** |
@@ -48,19 +49,25 @@ Publira對儲存貯體的每個請求都會以下列兩種方式之一簽署。
 
 在Google Cloud（Cloud Run、GKE或Compute Engine）上的安裝實例，可以將圖片存放在Cloud Storage儲存貯體中，並透過Cloud Storage本身的API存取，以服務帳戶而非HMAC金鑰簽署。請在想要存放圖片的位置建立儲存貯體，並將該儲存貯體上的Storage Object User角色（`roles/storage.objectUser`）授予Publira簽署所用的服務帳戶，這個角色允許上傳、讀取、列出和刪除物件。
 
-| 設定                        | `publiractl storage set` |
-| --------------------------- | ------------------------ |
-| 以Cloud Storage作為儲存空間 | `--backend gcs`          |
-| 儲存貯體的名稱              | `--bucket`               |
-| 可讀取已儲存物件的URL       | `--public-base-url`      |
+| 設定 | `publiractl storage set` | 平台主控台 |
+| --- | --- | --- |
+| 以Cloud Storage作為儲存空間 | `--backend gcs` | **儲存服務**下的**Google Cloud Storage** |
+| 儲存貯體的名稱 | `--bucket` | **儲存貯體** |
+| 可讀取已儲存物件的URL | `--public-base-url` | **公開基礎URL（選填）** |
 
-Cloud Storage儲存貯體沒有需要設定的區域、端點或路徑樣式，也沒有存取金鑰：與`--backend gcs`一起指定`--region`、`--endpoint`、`--force-path-style`和存取金鑰的旗標都會被拒絕。和其他儲存貯體一樣，公開基礎URL請留空。
+Cloud Storage儲存貯體沒有需要設定的區域、端點或路徑樣式，也沒有存取金鑰：與`--backend gcs`一起指定`--region`、`--endpoint`、`--force-path-style`和存取金鑰的旗標都會被拒絕；在平台主控台選擇**Google Cloud Storage**後，這些欄位會從表單中移除。和其他儲存貯體一樣，公開基礎URL請留空。
 
 Publira對送往儲存貯體的每個請求都以服務帳戶簽署，方式有兩種。
 
 **各處理程序自行找到的認證資訊**，不儲存金鑰。各處理程序像Google用戶端程式庫單獨使用時一樣，透過應用程式預設憑證（ADC）簽署：附加到Cloud Run服務的服務帳戶、透過工作負載身分聯盟使用的GKE工作負載服務帳戶、Compute Engine執行個體的服務帳戶，或`GOOGLE_APPLICATION_CREDENTIALS`指向的金鑰檔案。這樣任何地方都不會儲存長期有效的金鑰，因此在Google Cloud上通常選擇這個方式。和S3儲存空間一樣，`publira server`、`publira worker`以及你執行的`publiractl`都需要該認證資訊。
 
 **隨設定儲存的服務帳戶金鑰**：Google Cloud為服務帳戶核發的JSON金鑰檔案。以`--service-account-key-file`從檔案讀取，以`--service-account-key-stdin`從標準輸入讀取；在只能以環境變數設定機密的平台上，以`--service-account-key-env`從環境變數讀取。它不會在提示中詢問。和私密存取金鑰一樣，它以安裝實例的加密金鑰加密儲存，儲存後不會再顯示。只接受`service_account`類型的金鑰。
+
+在平台主控台的**認證資訊**中，這兩種方式顯示為**使用各伺服器本身的Google認證資訊**與**使用服務帳戶金鑰**。金鑰是在**服務帳戶金鑰**中選擇JSON金鑰檔案來指定；儲存後顯示為**已儲存（隱藏）**，選擇**替換金鑰**即可換成新檔案。
+
+![在儲存服務中選擇了Google Cloud Storage的物件儲存表單：包含儲存貯體、公開基礎URL（選填）和認證資訊，認證資訊中選擇了使用服務帳戶金鑰，並有選擇服務帳戶金鑰檔案的欄位。](./object-storage-cloud-storage.png)
+
+使用`publiractl`時：
 
 ```bash
 publiractl storage set --backend gcs --bucket publira-images
@@ -84,9 +91,11 @@ publiractl storage test
 
 ### 從平台主控台
 
-在側邊欄的**外部服務**下選擇**儲存**。畫面會顯示已儲存的設定，已儲存的私密金鑰顯示為**已儲存（隱藏）**。變更值後，選擇**測試連線**，再以**儲存儲存設定**儲存。若要使用另一組存取金鑰，請選擇**替換存取金鑰**，並同時輸入存取金鑰ID和私密金鑰；已儲存的私密金鑰只與儲存時的ID搭配使用。
+在側邊欄的**外部服務**下選擇**儲存**。畫面會顯示已儲存的設定，已儲存的私密金鑰或服務帳戶金鑰顯示為**已儲存（隱藏）**。變更值後，選擇**測試連線**，再以**儲存儲存設定**儲存。若要使用另一組存取金鑰，請選擇**替換存取金鑰**，並同時輸入存取金鑰ID和私密金鑰；已儲存的私密金鑰只與儲存時的ID搭配使用。若要使用另一把服務帳戶金鑰，請選擇**替換金鑰**，再選擇新的金鑰檔案。
 
 ![已儲存存取金鑰的「認證資訊」：「使用存取金鑰」、「存取金鑰ID」、顯示為「已儲存（隱藏）」的私密金鑰與「替換存取金鑰」、連線測試，以及「儲存儲存設定」。](./object-storage-saved-access-key.png)
+
+在**儲存服務**中選擇另一種儲存空間並儲存，會替換整份設定：儲存時只保留所選儲存空間使用的值，另一種儲存空間已儲存的金鑰或私密金鑰會被刪除。
 
 營運人員或超級管理員可以儲存。稽核員可以檢視畫面，但無法儲存。
 
@@ -124,7 +133,7 @@ aws s3 sync s3://publira-images s3://publira-images-new
 
 ### 輪替存取金鑰
 
-請向服務商核發新的金鑰，以`storage set`或**替換存取金鑰**儲存並測試，然後才撤銷舊金鑰。處理程序會在一分鐘內改用新金鑰，因此太早撤銷舊金鑰，會留下一段上傳和讀取圖片失敗的空窗期。已儲存的服務帳戶金鑰也以同樣方式輪替：為服務帳戶建立新金鑰，以`storage set --service-account-key-file`儲存並測試，然後刪除舊金鑰。
+請向服務商核發新的金鑰，以`storage set`或**替換存取金鑰**儲存並測試，然後才撤銷舊金鑰。處理程序會在一分鐘內改用新金鑰，因此太早撤銷舊金鑰，會留下一段上傳和讀取圖片失敗的空窗期。已儲存的服務帳戶金鑰也以同樣方式輪替：為服務帳戶建立新金鑰，以`storage set --service-account-key-file`或**替換金鑰**儲存並測試，然後刪除舊金鑰。
 
 ## 圖片如何送達讀者
 
