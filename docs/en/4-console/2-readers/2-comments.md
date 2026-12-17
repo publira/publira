@@ -2,7 +2,7 @@
 title: Comments
 description: Approve, remove, restore, and purge readers' comments, and work through the comments readers report.
 published: 2026-10-21
-updated: 2026-12-11
+updated: 2026-12-16
 ---
 
 Readers can comment on an episode only when comments are turned on, under **Settings** › **Reader comments** for the whole tenant, or on a series' form for that series. [Reader comments](../3-setup/1-settings.md#reader-comments) explains the three choices, **Do not accept comments**, **Publish straight away**, and **Publish after approval**, and the number of reports that removes a comment on its own.
@@ -11,7 +11,7 @@ Only signed-in readers comment, up to 1000 characters each. A comment belongs to
 
 **Comments** shows two lists: **Reported comments** first, then every comment on the tenant's episodes, newest first. An Auditor sees both without the actions.
 
-![The comment list under its filters, State, Series public_id, and Episode public_id: a comment awaiting approval with Approve, Remove, and Purge, two published ones with Remove and Purge, and one removed by a moderator with Restore and Purge.](./comments-list.png)
+![The comment list under its filters, State, Series, and Episode: a comment awaiting approval with Approve, Remove, and Purge, two published ones with Remove and Purge, and one removed by a moderator with Restore and Purge.](./comments-list.png)
 
 ## What a comment's state means
 
@@ -70,7 +70,7 @@ Withdrawn comments are purged, with their reports, once they have been withdrawn
 
 ## Finding comments
 
-The comment list narrows by **State**, **Series public_id**, and **Episode public_id**. A public ID is the last part of the console's address for the series or the episode, as in `/series/<series public ID>/episodes/<episode public ID>`, and the **Episode** of each comment links there. An ID that matches nothing shows an empty list.
+The comment list narrows by **State**, **Series**, and **Episode**. **Series** finds a series by its title, and **Episode** offers the episodes of the series chosen there, so the series comes first. Each choice shows its title with its public ID, the last part of the console's address for the series or the episode, as in `/series/<series public ID>/episodes/<episode public ID>`, which tells apart two of the same title; the **Episode** of each comment links there.
 
 A comment from an account linked to an Author credited on the episode carries an **Author** badge, on the site and here. It changes nothing about how the comment is moderated.
 

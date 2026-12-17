@@ -1059,10 +1059,6 @@
         "description": "상태, 시리즈, 에피소드로 목록을 좁힙니다. 일시는 테넌트 시간대({$time_zone})로 표시합니다.",
         "status": "상태",
         "status_all": "모든 상태",
-        "series": "시리즈 public_id",
-        "series_placeholder": "예: SeedSERSAAA1",
-        "episode": "에피소드 public_id",
-        "episode_placeholder": "예: SeedEPSDAAA1",
         "apply": "적용",
         "reset": "초기화"
       },
@@ -2212,6 +2208,19 @@
         "query_too_long": "검색어는 {$count}자 이내로 입력하세요.",
         "tenant_missing": "테넌트 ID를 찾을 수 없습니다."
       }
+    },
+    "list_filter": {
+      "series": "시리즈",
+      "series_all": "모든 시리즈",
+      "series_placeholder": "시리즈 제목으로 검색",
+      "series_empty": "일치하는 시리즈가 없습니다.",
+      "episode": "에피소드",
+      "episode_all": "모든 에피소드",
+      "episode_placeholder": "에피소드 제목으로 검색",
+      "episode_loading": "불러오는 중…",
+      "episode_needs_series": "먼저 시리즈를 선택해 주세요.",
+      "episode_empty": "일치하는 에피소드가 없습니다.",
+      "option": "{$title} ({$id})"
     },
     "series": {
       "detail_error": "시리즈를 표시할 수 없습니다",
@@ -4979,11 +4988,8 @@
         "actions": "작업"
       },
       "filter": {
-        "description": "사용자, 에피소드, 상태로 발급된 이용권을 찾을 수 있습니다.",
-        "user": "사용자 public_id",
-        "user_placeholder": "예: SeedMMBRAAA1",
-        "episode": "에피소드 public_id",
-        "episode_placeholder": "예: SeedEPSDAAA1",
+        "description": "독자, 에피소드, 상태로 발급된 이용권을 찾을 수 있습니다.",
+        "user": "독자",
         "status": "상태",
         "status_all": "전체",
         "status_active_only": "유효한 것만",
@@ -5361,10 +5367,6 @@
         "description": "독자의 이메일 주소, 시리즈, 에피소드, 구매일로 구매를 찾습니다. 날짜는 테넌트 시간대({$time_zone})의 달력 날짜로 해석합니다.",
         "email": "독자 이메일 주소",
         "email_placeholder": "reader@example.com",
-        "series": "시리즈 public_id",
-        "series_placeholder": "예: SeedSERSAAA1",
-        "episode": "에피소드 public_id",
-        "episode_placeholder": "예: SeedEPSDAAA1",
         "from": "시작일",
         "to": "종료일",
         "apply": "적용",

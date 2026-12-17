@@ -93,7 +93,13 @@ const renderForm = async (
     await AnnouncementForm({
       action: vi.fn(),
       plans: [],
-      series: [{ publicId: "SERIES001", title: "Night Train" }],
+      series: [
+        {
+          id: "018f0f90-0001-7000-8000-0000000005e1",
+          publicId: "SERIES001",
+          title: "Night Train",
+        },
+      ],
       tenantId: "TENANT001",
       tenantLocales: { defaultLocale: "en", supportedLocales: ["en", "ja"] },
       timeZone: "UTC",
@@ -434,7 +440,9 @@ describe("AnnouncementForm audience", () => {
       screen.getByRole("group", { name: "Follows series" })
     ).getByRole("textbox");
 
-    fireEvent.change(series, { target: { value: "SERIES001" } });
+    fireEvent.change(series, {
+      target: { value: "018f0f90-0001-7000-8000-0000000005e1" },
+    });
 
     await addCondition("Language");
     await pickOption(
@@ -461,7 +469,12 @@ describe("AnnouncementForm audience", () => {
       "locale",
       "last_read_days_ago",
     ]);
-    expect(formData.get("audience_follows_series_series")).toBe("SERIES001");
+    expect(formData.get("audience_follows_series_series")).toBe(
+      "018f0f90-0001-7000-8000-0000000005e1"
+    );
+    expect(formData.get("audience_follows_series_series_public_id")).toBe(
+      "SERIES001"
+    );
     expect(formData.get("audience_locale_locale")).toBe("ja");
     expect(formData.get("audience_last_read_days_ago_days")).toBe("30");
   });
@@ -573,7 +586,13 @@ describe("AnnouncementForm schedule", () => {
 
 describe("AnnouncementForm on a scheduled announcement", () => {
   const scheduled: AnnouncementItem = {
-    audience: [{ seriesPublicId: "SERIES001", type: "follows_series" }],
+    audience: [
+      {
+        seriesId: "018f0f90-0001-7000-8000-0000000005e1",
+        seriesPublicId: "SERIES001",
+        type: "follows_series",
+      },
+    ],
     body: "A new chapter goes out on Monday.",
     createdAt: "2099-05-29T00:00:00Z",
     deliverAt: "2099-06-01T00:00:00Z",
@@ -622,7 +641,48 @@ describe("AnnouncementForm on a scheduled announcement", () => {
 
     expect(formData.get("announcement_id")).toBe(scheduled.id);
     expect(formData.get("deliver_at")).toBe("2099-06-01T00:00:00Z");
-    expect(formData.get("audience_follows_series_series")).toBe("SERIES001");
+    expect(formData.get("audience_follows_series_series")).toBe(
+      "018f0f90-0001-7000-8000-0000000005e1"
+    );
+    expect(formData.get("audience_follows_series_series_public_id")).toBe(
+      "SERIES001"
+    );
+  });
+
+  // The previous release's server answers the plans and the condition
+  // without the plan's key, so the plan is chosen and saved by its public_id.
+  it("keeps a plan the server answered without its key", async () => {
+    const action = vi.fn<CreateAnnouncementAction>(() =>
+      Promise.resolve<CreateAnnouncementActionState>(null)
+    );
+
+    await renderForm({
+      action,
+      announcement: {
+        ...scheduled,
+        audience: [
+          {
+            planId: "",
+            planPublicId: "PLAN002",
+            state: "active",
+            type: "subscription",
+          },
+        ],
+      },
+      plans: [
+        { id: "", name: "Monthly pass", publicId: "PLAN001" },
+        { id: "", name: "Yearly pass", publicId: "PLAN002" },
+      ],
+    });
+
+    expect(screen.getByText("Yearly pass")).toBeDefined();
+
+    const formData = await submit(action, "Save");
+
+    expect(formData.get("audience_subscription_plan")).toBe("");
+    expect(formData.get("audience_subscription_plan_public_id")).toBe(
+      "PLAN002"
+    );
   });
 
   // An empty time delivers the announcement now, which cannot be withdrawn,

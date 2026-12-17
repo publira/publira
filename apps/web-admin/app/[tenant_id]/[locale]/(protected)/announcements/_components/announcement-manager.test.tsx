@@ -274,7 +274,11 @@ describe("AnnouncementManager", () => {
           {
             ...announcement("n2"),
             audience: [
-              { seriesPublicId: "SERIES001", type: "follows_series" },
+              {
+                seriesId: "018f0f90-0001-7000-8000-0000000005e1",
+                seriesPublicId: "SERIES001",
+                type: "follows_series",
+              },
               { locale: "en", type: "locale" },
             ],
           },

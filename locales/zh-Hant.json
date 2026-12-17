@@ -1059,10 +1059,6 @@
         "description": "依狀態、系列或章節縮小列表範圍。時間以租戶時區（{$time_zone}）顯示。",
         "status": "狀態",
         "status_all": "全部狀態",
-        "series": "系列public_id",
-        "series_placeholder": "例如：SeedSERSAAA1",
-        "episode": "章節public_id",
-        "episode_placeholder": "例如：SeedEPSDAAA1",
         "apply": "套用",
         "reset": "重設"
       },
@@ -2212,6 +2208,19 @@
         "query_too_long": "搜尋內容請控制在{$count}個字元以內。",
         "tenant_missing": "缺少租戶ID。"
       }
+    },
+    "list_filter": {
+      "series": "系列",
+      "series_all": "全部系列",
+      "series_placeholder": "依系列標題搜尋",
+      "series_empty": "沒有相符的系列。",
+      "episode": "章節",
+      "episode_all": "全部章節",
+      "episode_placeholder": "依章節標題搜尋",
+      "episode_loading": "正在載入…",
+      "episode_needs_series": "請先選擇系列。",
+      "episode_empty": "沒有相符的章節。",
+      "option": "{$title}（{$id}）"
     },
     "series": {
       "detail_error": "無法顯示該系列",
@@ -4979,11 +4988,8 @@
         "actions": "操作"
       },
       "filter": {
-        "description": "依使用者、章節或狀態尋找已發放的閱讀券。",
-        "user": "使用者public_id",
-        "user_placeholder": "例如：SeedMMBRAAA1",
-        "episode": "章節public_id",
-        "episode_placeholder": "例如：SeedEPSDAAA1",
+        "description": "依讀者、章節或狀態尋找已發放的閱讀券。",
+        "user": "讀者",
         "status": "狀態",
         "status_all": "全部",
         "status_active_only": "僅有效",
@@ -5361,10 +5367,6 @@
         "description": "依讀者的電子郵件地址、系列、章節或購買日期查找購買記錄。日期會以租戶時區（{$time_zone}）的日曆日解讀。",
         "email": "讀者電子郵件地址",
         "email_placeholder": "reader@example.com",
-        "series": "系列public_id",
-        "series_placeholder": "例如：SeedSERSAAA1",
-        "episode": "章節public_id",
-        "episode_placeholder": "例如：SeedEPSDAAA1",
         "from": "開始",
         "to": "結束",
         "apply": "套用",

@@ -30,6 +30,8 @@ import {
 import { listComments } from "#lib/comment";
 import { DEFAULT_PAGE_SIZE } from "#lib/cursor-page";
 import { getMessages } from "#lib/get-messages";
+import type { ListFilterIdentifiers } from "#lib/list-filter-target";
+import { readListPageByIssuedIdentity } from "#lib/list-filter-target";
 import { getLocale } from "#lib/locale";
 import { listPaymentProviders } from "#lib/payment-settings";
 import { listReaderPurchases } from "#lib/purchase";
@@ -38,6 +40,7 @@ import { listAllSeries } from "#lib/series";
 import { getTenantId } from "#lib/tenant-id";
 import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
 
+import type { GetReaderResult } from "../reader-types";
 import { ReaderAccount } from "./_components/reader-account";
 import { ReaderComments } from "./_components/reader-comments";
 import { ReaderPurchases } from "./_components/reader-purchases";
@@ -71,11 +74,25 @@ const readerParamsSchema = z.object({
 });
 
 /**
- * The reader the page is about. Every section but the comments addresses the
- * reader by primary key, which only this read answers, so it is made once per
- * request however many sections await it.
+ * The reader the page is about. Every section addresses the reader by primary
+ * key, which only this read answers, so it is made once per request however
+ * many sections await it.
  */
 const getPageReader = cache(getReader);
+
+/**
+ * The reader a list on the page is narrowed to: the primary key the reader
+ * read answers, with the public ID beside it while the previous release's
+ * server, which reads only that, may answer. Without the read, the list is
+ * still narrowed by the public ID the URL carries.
+ */
+const readerListIdentifiers = (
+  readerResult: GetReaderResult,
+  publicId: string
+): ListFilterIdentifiers =>
+  readerResult.ok
+    ? { id: readerResult.reader.id, publicId: readerResult.reader.publicId }
+    : { id: "", publicId };
 
 const AccountSkeleton = () => (
   <ConsoleSection.Root>
@@ -257,13 +274,8 @@ const ReaderTicketsContent = async ({
 
   const cursors = parseReaderPageCursors(sp);
 
-  const [readerResult, result, timeZone, seriesResult] = await Promise.all([
+  const [readerResult, timeZone, seriesResult] = await Promise.all([
     getPageReader(tenantId, locale, parsedParams.reader_id),
-    listAccessTickets(tenantId, locale, {
-      limit: DEFAULT_PAGE_SIZE,
-      token: cursors.tickets_token,
-      userPublicId: parsedParams.reader_id,
-    }),
     getTenantDisplayTimeZone(tenantId),
     listAllSeries(),
   ]);
@@ -272,11 +284,24 @@ const ReaderTicketsContent = async ({
     notFound();
   }
 
+  const reader = readerListIdentifiers(readerResult, parsedParams.reader_id);
+
+  const result = await readListPageByIssuedIdentity(
+    reader,
+    ({ id, publicId }) =>
+      listAccessTickets(tenantId, locale, {
+        limit: DEFAULT_PAGE_SIZE,
+        token: cursors.tickets_token,
+        userId: id,
+        userPublicId: publicId,
+      })
+  );
+
   await redirectToLoginIfSessionRejected(readerResult, result);
 
-  // The list is filtered by the public ID the URL carries, but a ticket is
-  // issued to the primary key only the reader read answers, so without that
-  // read the list stands and nothing can be issued from it.
+  // A ticket is issued to the primary key only the reader read answers, so
+  // without that read the list stands, narrowed by the public ID the URL
+  // carries, and nothing can be issued from it.
   return (
     <ReaderTickets
       listErrorMessage={result.ok ? undefined : result.message}
@@ -330,16 +355,25 @@ const ReaderCommentsContent = async ({
 
   const cursors = parseReaderPageCursors(sp);
 
-  const [result, timeZone] = await Promise.all([
-    listComments(tenantId, locale, {
-      authorPublicId: parsedParams.reader_id,
-      limit: DEFAULT_PAGE_SIZE,
-      token: cursors.token,
-    }),
+  const [readerResult, timeZone] = await Promise.all([
+    getPageReader(tenantId, locale, parsedParams.reader_id),
     getTenantDisplayTimeZone(tenantId),
   ]);
 
-  await redirectToLoginIfSessionRejected(result);
+  const reader = readerListIdentifiers(readerResult, parsedParams.reader_id);
+
+  const result = await readListPageByIssuedIdentity(
+    reader,
+    ({ id, publicId }) =>
+      listComments(tenantId, locale, {
+        authorId: id,
+        authorPublicId: publicId,
+        limit: DEFAULT_PAGE_SIZE,
+        token: cursors.token,
+      })
+  );
+
+  await redirectToLoginIfSessionRejected(readerResult, result);
 
   return (
     <ReaderComments

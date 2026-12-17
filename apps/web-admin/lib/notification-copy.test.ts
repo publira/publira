@@ -142,7 +142,7 @@ describe("notificationDisplay", () => {
     ).resolves.toEqual({
       description:
         "New comments on “Episode 1” (Series A) are waiting for approval.",
-      href: "/comments?episode=EP01&status=pending",
+      href: "/comments?episode=EP01&series=SR01&status=pending",
       title: "Comments are waiting for approval",
     });
 

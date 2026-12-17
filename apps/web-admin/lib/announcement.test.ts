@@ -323,8 +323,17 @@ describe("announcement lib", () => {
     await createAnnouncement(
       {
         audience: [
-          { seriesPublicId: "SERIES001", type: "follows_series" },
-          { planPublicId: "", state: "ended", type: "subscription" },
+          {
+            seriesId: "018f0f90-0001-7000-8000-0000000005e1",
+            seriesPublicId: "SERIES001",
+            type: "follows_series",
+          },
+          {
+            planId: "",
+            planPublicId: "",
+            state: "ended",
+            type: "subscription",
+          },
           { days: 30, type: "last_read_days_ago" },
           { locale: "ja", type: "locale" },
           { type: "has_mobile_push_device" },
@@ -347,13 +356,20 @@ describe("announcement lib", () => {
             {
               condition: {
                 case: "followsSeries",
-                value: { seriesPublicId: "SERIES001" },
+                value: {
+                  seriesId: "018f0f90-0001-7000-8000-0000000005e1",
+                  seriesPublicId: "SERIES001",
+                },
               },
             },
             {
               condition: {
                 case: "subscription",
-                value: { planPublicId: "", state: SubscriptionState.ENDED },
+                value: {
+                  planId: "",
+                  planPublicId: "",
+                  state: SubscriptionState.ENDED,
+                },
               },
             },
             {
@@ -379,13 +395,17 @@ describe("announcement lib", () => {
               {
                 condition: {
                   case: "boughtSeriesEpisode",
-                  value: { seriesPublicId: "SERIES001" },
+                  value: {
+                    seriesId: "018f0f90-0001-7000-8000-0000000005e1",
+                    seriesPublicId: "SERIES001",
+                  },
                 },
               },
               {
                 condition: {
                   case: "subscription",
                   value: {
+                    planId: "018f0f90-0001-7000-8000-0000000009a1",
                     planPublicId: "PLAN001",
                     state: SubscriptionState.ACTIVE,
                   },
@@ -411,8 +431,17 @@ describe("announcement lib", () => {
 
     expect(result.announcements.map(({ audience }) => audience)).toEqual([
       [
-        { seriesPublicId: "SERIES001", type: "bought_series_episode" },
-        { planPublicId: "PLAN001", state: "active", type: "subscription" },
+        {
+          seriesId: "018f0f90-0001-7000-8000-0000000005e1",
+          seriesPublicId: "SERIES001",
+          type: "bought_series_episode",
+        },
+        {
+          planId: "018f0f90-0001-7000-8000-0000000009a1",
+          planPublicId: "PLAN001",
+          state: "active",
+          type: "subscription",
+        },
         { type: "never_purchased" },
         { days: 7, type: "signed_up_within_days" },
       ],

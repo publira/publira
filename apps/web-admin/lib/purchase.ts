@@ -112,13 +112,20 @@ export interface PurchaseItem {
   test: boolean;
 }
 
+/**
+ * The filters ListPurchases takes. The series and the episode are named by
+ * primary key, and by their `public_id` twins as well while the previous
+ * release's server, which reads only the twins, may answer.
+ */
 export type ListPurchasesOptions = CursorPageOptions & {
+  episodeId?: string;
   episodePublicId?: string;
   /** An ISO-8601 instant; only purchases made at or after it. */
   purchasedFrom?: string;
   /** An ISO-8601 instant; only purchases made before it. */
   purchasedTo?: string;
   readerEmail?: string;
+  seriesId?: string;
   seriesPublicId?: string;
 };
 
@@ -300,10 +307,12 @@ const listPurchasesForSession = async (
     const response = await apiClient.purchases.listPurchases(
       {
         ...cursorPageRequest(options),
+        episodeId: options.episodeId ?? "",
         episodePublicId: options.episodePublicId ?? "",
         purchasedFrom: options.purchasedFrom ?? "",
         purchasedTo: options.purchasedTo ?? "",
         readerEmail: options.readerEmail ?? "",
+        seriesId: options.seriesId ?? "",
         seriesPublicId: options.seriesPublicId ?? "",
         tenant: { tenantId },
       },

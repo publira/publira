@@ -11,7 +11,8 @@ describe("parseUsersFilters", () => {
         email: " John+news@Example.com ",
         limit: "10",
         status: " active ",
-        tenant_id: " tenant_a ",
+        tenant_id: " 018f0f90-0001-7000-8000-00000000a001 ",
+        tenant_public_id: " tenant_a ",
         tenant_q: " Press ",
         token: "djF8Zg",
       })
@@ -21,7 +22,8 @@ describe("parseUsersFilters", () => {
       email: "John+news@Example.com",
       limit: 10,
       status: "active",
-      tenantId: "tenant_a",
+      tenantId: "018f0f90-0001-7000-8000-00000000a001",
+      tenantPublicId: "tenant_a",
       tenantQuery: "Press",
       token: "djF8Zg",
     });
@@ -36,6 +38,7 @@ describe("parseUsersFilters", () => {
         limit: "7",
         status: "unknown",
         tenant_id: ["tenant_a", "tenant_b"],
+        tenant_public_id: ["tenant_a", "tenant_b"],
         tenant_q: ["Press", "Other Press"],
         token: ["first", "second"],
       })
@@ -46,6 +49,7 @@ describe("parseUsersFilters", () => {
       limit: 20,
       status: "",
       tenantId: "",
+      tenantPublicId: "",
       tenantQuery: "",
       token: "",
     });
@@ -61,12 +65,13 @@ describe("buildUsersPath", () => {
         email: "reader@example.com",
         limit: 10,
         status: "suspended",
-        tenantId: "tenant_a",
+        tenantId: "018f0f90-0001-7000-8000-00000000a001",
+        tenantPublicId: "tenant_a",
         tenantQuery: "Press",
         token: "next-page",
       })
     ).toBe(
-      "/users?email=reader%40example.com&status=suspended&tenant_id=tenant_a&tenant_q=Press&created_from=2026-03-01&created_to=2026-03-02&limit=10&token=next-page"
+      "/users?email=reader%40example.com&status=suspended&tenant_id=018f0f90-0001-7000-8000-00000000a001&tenant_public_id=tenant_a&tenant_q=Press&created_from=2026-03-01&created_to=2026-03-02&limit=10&token=next-page"
     );
   });
 
@@ -79,6 +84,7 @@ describe("buildUsersPath", () => {
         limit: 20,
         status: "",
         tenantId: "",
+        tenantPublicId: "",
         tenantQuery: "",
         token: "",
       })

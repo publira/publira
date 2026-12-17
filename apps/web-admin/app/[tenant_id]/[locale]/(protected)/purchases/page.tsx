@@ -27,6 +27,7 @@ import {
   parseExportTooLarge,
 } from "#lib/export-too-large";
 import { getMessages } from "#lib/get-messages";
+import { resolveSeriesEpisodeFilter } from "#lib/list-filter-target";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { listPaymentProviders } from "#lib/payment-settings";
@@ -75,9 +76,13 @@ const PurchasesContent = async ({
   const [sp, tenantId] = await Promise.all([searchParams, getTenantId()]);
   const filters = parsePurchaseFilters(sp);
 
-  const [locale, tenantTimeZone] = await Promise.all([
+  const [locale, tenantTimeZone, target] = await Promise.all([
     getLocale(),
     readTenantTimeZone(tenantId),
+    resolveSeriesEpisodeFilter({
+      episode: filters.episode,
+      series: filters.series,
+    }),
   ]);
 
   // Without the tenant's zone the days still have to be cut somewhere; the
@@ -93,9 +98,11 @@ const PurchasesContent = async ({
     // it, so it is reported rather than asked.
     period
       ? listPurchases(tenantId, locale, {
-          episodePublicId: filters.episode,
+          episodeId: target.episodeFilter.id,
+          episodePublicId: target.episodeFilter.publicId,
           readerEmail: filters.email,
-          seriesPublicId: filters.series,
+          seriesId: target.seriesFilter.id,
+          seriesPublicId: target.seriesFilter.publicId,
           token: filters.token,
           ...period,
         })
@@ -134,6 +141,8 @@ const PurchasesContent = async ({
         exportTooLarge={parseExportTooLarge(sp[EXPORT_TOO_LARGE_PARAM])}
         filters={filters}
         locale={locale}
+        target={target}
+        tenantId={tenantId}
         timeZone={timeZone}
       />
       <PurchaseList

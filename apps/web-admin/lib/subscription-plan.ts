@@ -42,11 +42,14 @@ export type ListSubscriptionPlansResult =
     };
 
 export type ListSubscriptionPlanNamesResult =
-  | { ok: true; plans: Pick<SubscriptionPlanItem, "name" | "publicId">[] }
+  | {
+      ok: true;
+      plans: Pick<SubscriptionPlanItem, "id" | "name" | "publicId">[];
+    }
   | {
       ok: false;
       message: string;
-      plans: Pick<SubscriptionPlanItem, "name" | "publicId">[];
+      plans: Pick<SubscriptionPlanItem, "id" | "name" | "publicId">[];
       /** The API rejected the session — the page raises the login redirect. */
       requiresSignIn: boolean;
     };
@@ -373,6 +376,7 @@ const listSubscriptionPlanNamesForSession = async (
     return {
       ok: true,
       plans: (response.plans ?? []).map((plan) => ({
+        id: plan.id ?? "",
         name: plan.name ?? "",
         publicId: plan.publicId ?? "",
       })),
@@ -395,7 +399,7 @@ const listSubscriptionPlanNamesForSession = async (
 };
 
 /**
- * Every plan of the tenant by its name and public id alone, in the order
+ * Every plan of the tenant by its name and its two ids alone, in the order
  * {@link listSubscriptionPlans} answers them, for a control that names a plan.
  *
  * `ListSubscriptionPlanNames` admits every member of staff, since it answers

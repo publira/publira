@@ -36,6 +36,8 @@ export interface PlatformEndUserSummary {
 }
 
 export interface PlatformTenantFilterOption {
+  /** The primary key the users list is narrowed by. */
+  id: string;
   name: string;
   publicId: string;
 }
@@ -51,7 +53,14 @@ export interface ListPlatformEndUsersInput {
   email?: string;
   limit?: number;
   status?: string;
+  /** The tenant to narrow to, by primary key. */
   tenantId?: string;
+  /**
+   * The same tenant by `public_id`, sent beside {@link tenantId} while the
+   * previous release's server, which reads only this, may answer: a filter it
+   * ignores answers every tenant's users.
+   */
+  tenantPublicId?: string;
   token?: string;
   userIds?: string[];
 }
@@ -103,9 +112,6 @@ const mapEndUser = (user: RawEndUser): PlatformEndUserSummary => {
   };
 };
 
-const normalizeTenantId = (input: ListPlatformEndUsersInput): string =>
-  input.tenantId?.trim() ?? "";
-
 const normalizeUserIds = (input: ListPlatformEndUsersInput): string[] => [
   ...new Set(
     (input.userIds ?? []).flatMap((value) => {
@@ -124,11 +130,12 @@ const platformTenantFilterSearchLimit = 20;
 const publicIdLength = 12;
 
 /** The generated `Tenant` fields {@link toTenantFilterOption} reads. */
-type RawTenantFilterOption = Pick<Tenant, "name" | "publicId">;
+type RawTenantFilterOption = Pick<Tenant, "id" | "name" | "publicId">;
 
 const toTenantFilterOption = (
   tenant: RawTenantFilterOption
 ): PlatformTenantFilterOption => ({
+  id: tenant.id,
   name: tenant.name,
   publicId: tenant.publicId,
 });
@@ -164,6 +171,7 @@ interface ListPlatformEndUsersQuery {
   email: string;
   limit: number;
   status: string;
+  tenantId: string;
   tenantPublicId: string;
   token: string;
   userIds: string[];
@@ -225,7 +233,8 @@ export const listPlatformEndUsers = async (
     email: input.email?.trim() ?? "",
     limit: Math.max(1, input.limit ?? 20),
     status: input.status ?? "",
-    tenantPublicId: normalizeTenantId(input),
+    tenantId: input.tenantId?.trim() ?? "",
+    tenantPublicId: input.tenantPublicId?.trim() ?? "",
     token: input.token ?? "",
     userIds: normalizeUserIds(input),
   });

@@ -3,6 +3,7 @@ export interface ReaderOption {
   email: string;
   id: string;
   name: string;
+  publicId: string;
 }
 
 export type ListReaderOptionsResult =

@@ -25,7 +25,10 @@ import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { getPlatformDisplayTimeZone } from "#lib/platform-settings";
-import type { GetPlatformTenantResult } from "#lib/tenants";
+import type {
+  GetPlatformTenantResult,
+  PlatformTenantDetail,
+} from "#lib/tenants";
 import { getPlatformTenant } from "#lib/tenants";
 import { getEndUserStatusLabel, getEndUserStatusTone } from "#lib/user-labels";
 import {
@@ -39,11 +42,17 @@ import type {
   SearchPlatformTenantFilterOptionsResult,
 } from "#lib/users";
 
+import { TenantFilterSelect } from "./_components/tenant-filter-select";
 import { emptyListCause } from "./_lib/empty-list";
 import type { EmptyListCause } from "./_lib/empty-list";
 import { buildUsersPath, parseUsersFilters } from "./_lib/search-params";
 import type { UsersFilters } from "./_lib/search-params";
-import { resolveTenantFilter, resolvedTenantId } from "./_lib/tenant-filter";
+import {
+  isTenantPrimaryKey,
+  tenantRequestFilter,
+  resolveTenantFilter,
+  resolvedTenantId,
+} from "./_lib/tenant-filter";
 import type { TenantFilterResolution } from "./_lib/tenant-filter";
 
 export const generateMetadata = async (): Promise<Metadata> => {
@@ -159,13 +168,18 @@ const buildEmptyMessage = async (
   return t(emptyListMessageKeys[cause]);
 };
 
+/**
+ * The tenants the select offers: the search's, or else the one the address
+ * names. A tenant named by a key with no search beside it has no read that
+ * answers its name, so it is offered under the key.
+ */
 const buildTenantFilterItems = ({
-  selectedName,
+  selectedTenant,
   tenantId,
   tenantQuery,
   tenantSearch,
 }: {
-  selectedName: string;
+  selectedTenant: PlatformTenantDetail | null;
   tenantId: string;
   tenantQuery: string;
   tenantSearch: SearchPlatformTenantFilterOptionsResult;
@@ -174,16 +188,36 @@ const buildTenantFilterItems = ({
     return tenantSearch.tenants;
   }
 
-  if (tenantId) {
+  if (selectedTenant) {
     return [
       {
-        name: selectedName || tenantId,
-        publicId: tenantId,
+        id: selectedTenant.id,
+        name: selectedTenant.name.trim() || selectedTenant.publicId,
+        publicId: selectedTenant.publicId,
       },
     ];
   }
 
+  if (tenantId) {
+    return [{ id: tenantId, name: tenantId, publicId: "" }];
+  }
+
   return [];
+};
+
+/**
+ * The public ID the address reads the tenant back by: an older link's
+ * `tenant_id`, or the `tenant_public_id` the select writes beside a key.
+ */
+const addressTenantPublicId = ({
+  tenantId,
+  tenantPublicId,
+}: Pick<UsersFilters, "tenantId" | "tenantPublicId">): string => {
+  if (!tenantId) {
+    return "";
+  }
+
+  return isTenantPrimaryKey(tenantId) ? tenantPublicId : tenantId;
 };
 
 const buildTenantFilterMessages = async ({
@@ -289,15 +323,10 @@ const UsersFilterForm = async ({
           type="search"
         />
         {tenantItems.length > 0 ? (
-          <Select
-            className="w-56"
-            defaultValue={tenantId || undefined}
-            items={tenantItems.map((tenant) => ({
-              label: tenant.name,
-              value: tenant.publicId,
-            }))}
-            name="tenant_id"
+          <TenantFilterSelect
+            defaultTenantId={tenantId}
             placeholder={t("platform.users.select_tenant")}
+            tenants={tenantItems}
           />
         ) : null}
         <Input
@@ -488,36 +517,61 @@ const UsersContent = async ({
     filters.tenantQuery
       ? searchPlatformTenantFilterOptions(filters.tenantQuery)
       : Promise.resolve(emptyTenantSearch),
-    filters.tenantId
-      ? getPlatformTenant(filters.tenantId)
+    // A tenant is read back by a public ID: the one an older link carries,
+    // or the one the tenant select writes beside the key, which has no read
+    // of its own.
+    addressTenantPublicId(filters)
+      ? getPlatformTenant(addressTenantPublicId(filters))
       : Promise.resolve(emptySelectedTenant),
     getPlatformDisplayTimeZone(),
   ]);
 
-  const selectedTenant = selectedTenantResult.ok
+  const readTenant = selectedTenantResult.ok
     ? selectedTenantResult.tenant
     : null;
 
+  // A public ID beside a key is taken only for the tenant the key names.
+  const selectedTenant =
+    readTenant &&
+    (!isTenantPrimaryKey(filters.tenantId) ||
+      readTenant.id === filters.tenantId)
+      ? readTenant
+      : null;
+
+  // The tenant the address names, by the key an older link's public ID reads
+  // back to. One that cannot be read back still narrows the list by itself.
+  const addressTenantId = selectedTenant?.id ?? filters.tenantId;
+
   const tenantItems = buildTenantFilterItems({
-    selectedName: selectedTenant?.name.trim() ?? "",
-    tenantId: filters.tenantId,
+    tenantId: addressTenantId,
     tenantQuery: filters.tenantQuery,
+    selectedTenant,
     tenantSearch,
   });
 
   const resolution = resolveTenantFilter({
     matches: tenantItems,
     searchOk: tenantSearch.ok,
-    tenantId: filters.tenantId,
+    tenantId: addressTenantId,
     tenantQuery: filters.tenantQuery,
   });
 
   const tenantId = resolvedTenantId(resolution);
+
+  const tenantFilter = tenantRequestFilter({
+    filterTenantId: filters.tenantId,
+    filterTenantPublicId: filters.tenantPublicId,
+    addressTenantId,
+    tenantId,
+    tenantItems,
+  });
+
   const pendingTenantPick = !shouldListUsers(resolution);
 
   const listFilters = {
     ...filters,
-    tenantId,
+    tenantId: tenantFilter.addressTenantId,
+    tenantPublicId: tenantFilter.addressTenantPublicId,
   };
 
   const tenantMessages = await buildTenantFilterMessages({
@@ -535,7 +589,7 @@ const UsersContent = async ({
         email: filters.email || undefined,
         limit: filters.limit,
         status: filters.status || undefined,
-        tenantId: tenantId || undefined,
+        ...tenantFilter.request,
         token: filters.token || undefined,
       });
 

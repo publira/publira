@@ -1,6 +1,8 @@
 import type { AdminAccessTicket } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  Code,
+  isRpcError,
   rethrowUnclassifiedRpcError,
   rpcErrorDisposition,
   rpcErrorHasFieldViolation,
@@ -44,15 +46,25 @@ export interface AccessTicketItem {
   userPublicId: string;
 }
 
+/**
+ * The filters ListAccessTickets takes. The previous release's server reads
+ * only the `public_id` twins, and a filter it ignores answers the whole list,
+ * so a filter is sent under both of its identifiers while that server may
+ * answer.
+ */
 export type ListAccessTicketsOptions = CursorPageOptions & {
   activeOnly?: boolean;
+  episodeId?: string;
   episodePublicId?: string;
+  userId?: string;
   userPublicId?: string;
 };
 
 export type ListAccessTicketsResult = CursorPageTokens & {
   message?: string;
   ok: boolean;
+  /** The server refused the page token the request carried. */
+  rejectedToken?: boolean;
   /** The API rejected the session — the page raises the login redirect. */
   requiresSignIn?: boolean;
   tickets: AccessTicketItem[];
@@ -192,8 +204,10 @@ const listAccessTicketsForSession = async (
       {
         ...cursorPageRequest(options),
         activeOnly: options.activeOnly ?? false,
+        episodeId: options.episodeId ?? "",
         episodePublicId: options.episodePublicId ?? "",
         tenant: { tenantId },
+        userId: options.userId ?? "",
         userPublicId: options.userPublicId ?? "",
       },
       withSessionHeaders(sessionId)
@@ -215,6 +229,8 @@ const listAccessTicketsForSession = async (
         locale
       ),
       ok: false,
+      rejectedToken:
+        Boolean(options.token) && isRpcError(error, Code.InvalidArgument),
       requiresSignIn: isUnauthenticatedError(error),
       tickets: [],
       unexpected: rpcErrorDisposition(error) === "unexpected",

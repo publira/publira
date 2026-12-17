@@ -95,6 +95,7 @@ describe("reader lib", () => {
     const result = await listReaders("TENANT001", "en", {
       limit: 20,
       query: " reader@example.com ",
+      readerIds: ["018f0f90-0001-7000-8000-00000000a0a1"],
       status: "suspended",
       token: "current-token",
     });
@@ -103,6 +104,7 @@ describe("reader lib", () => {
       {
         limit: 20,
         query: "reader@example.com",
+        readerIds: ["018f0f90-0001-7000-8000-00000000a0a1"],
         status: "suspended",
         tenant: { tenantId: "TENANT001" },
         token: "current-token",

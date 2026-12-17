@@ -263,12 +263,20 @@ describe("createAnnouncementAction with an audience and a delivery time", () => 
     await createAnnouncementAction(
       null,
       targetedFormData([
-        ["follows_series", { audience_follows_series_series: " SERIES001 " }],
+        [
+          "follows_series",
+          {
+            audience_follows_series_series:
+              " 018f0f90-0001-7000-8000-0000000005e1 ",
+            audience_follows_series_series_public_id: "SERIES001",
+          },
+        ],
         ["locale", { audience_locale_locale: "ja" }],
         [
           "subscription",
           {
             audience_subscription_plan: "",
+            audience_subscription_plan_public_id: "",
             audience_subscription_state: "ended",
           },
         ],
@@ -280,9 +288,18 @@ describe("createAnnouncementAction with an audience and a delivery time", () => 
     expect(mockCreateAnnouncement).toHaveBeenCalledWith(
       expect.objectContaining({
         audience: [
-          { seriesPublicId: "SERIES001", type: "follows_series" },
+          {
+            seriesId: "018f0f90-0001-7000-8000-0000000005e1",
+            seriesPublicId: "SERIES001",
+            type: "follows_series",
+          },
           { locale: "ja", type: "locale" },
-          { planPublicId: "", state: "ended", type: "subscription" },
+          {
+            planId: "",
+            planPublicId: "",
+            state: "ended",
+            type: "subscription",
+          },
           { days: 30, type: "last_read_days_ago" },
           { type: "never_purchased" },
         ],
@@ -629,7 +646,11 @@ describe("countAnnouncementAudienceAction", () => {
 
     const result = await countAnnouncementAudienceAction({
       conditions: [
-        { seriesPublicId: "SERIES001", type: "follows_series" },
+        {
+          seriesId: "018f0f90-0001-7000-8000-0000000005e1",
+          seriesPublicId: "SERIES001",
+          type: "follows_series",
+        },
         { days: 7, type: "signed_up_within_days" },
       ],
       tenantId: "TENANT001",
@@ -638,7 +659,11 @@ describe("countAnnouncementAudienceAction", () => {
     expect(result).toEqual({ ok: true, readerCount: 4 });
     expect(mockCountAnnouncementAudience).toHaveBeenCalledWith({
       audience: [
-        { seriesPublicId: "SERIES001", type: "follows_series" },
+        {
+          seriesId: "018f0f90-0001-7000-8000-0000000005e1",
+          seriesPublicId: "SERIES001",
+          type: "follows_series",
+        },
         { days: 7, type: "signed_up_within_days" },
       ],
       tenantId: "TENANT001",

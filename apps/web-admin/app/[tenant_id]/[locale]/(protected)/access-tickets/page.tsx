@@ -20,6 +20,10 @@ import {
 } from "#lib/auth-session";
 import { DEFAULT_PAGE_SIZE } from "#lib/cursor-page";
 import { getMessages } from "#lib/get-messages";
+import {
+  resolveReaderFilter,
+  resolveSeriesEpisodeFilter,
+} from "#lib/list-filter-target";
 import { getLocale } from "#lib/locale";
 import { buildQueryString } from "#lib/query-string";
 import { getTenantId } from "#lib/tenant-id";
@@ -28,6 +32,7 @@ import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
 import { TicketFilterForm } from "./_components/ticket-filter-form";
 import { TicketManager } from "./_components/ticket-manager";
 import { parseAccessTicketFilters } from "./_lib/search-params";
+import type { AccessTicketFilters } from "./_lib/search-params";
 
 type AccessTicketsPageProps = PageProps<"/[tenant_id]/[locale]/access-tickets">;
 
@@ -50,13 +55,15 @@ export const generateStaticParams = () =>
   createPlaceholderStaticParams("tenant_id");
 
 const accessTicketFilterQuery = (
-  filters: ReturnType<typeof parseAccessTicketFilters>,
+  filters: AccessTicketFilters,
   token?: string
 ) =>
   buildQueryString({
     active: filters.active ? "1" : undefined,
     episode: filters.episode,
+    series: filters.series,
     user: filters.user,
+    user_public_id: filters.userPublicId,
     token,
   });
 
@@ -71,21 +78,35 @@ const TicketManagerData = async ({
 
   const filters = parseAccessTicketFilters(sp);
 
-  const [listResult, timeZone] = await Promise.all([
-    listAccessTickets(tenantId, locale, {
-      activeOnly: filters.active,
-      episodePublicId: filters.episode,
-      token: filters.token,
-      userPublicId: filters.user,
+  const [target, readerTarget, timeZone] = await Promise.all([
+    resolveSeriesEpisodeFilter({
+      episode: filters.episode,
+      series: filters.series,
     }),
+    resolveReaderFilter(tenantId, locale, filters.user, filters.userPublicId),
     getTenantDisplayTimeZone(tenantId),
   ]);
+
+  const listResult = await listAccessTickets(tenantId, locale, {
+    activeOnly: filters.active,
+    episodeId: target.episodeFilter.id,
+    episodePublicId: target.episodeFilter.publicId,
+    token: filters.token,
+    userId: readerTarget.filter.id,
+    userPublicId: readerTarget.filter.publicId,
+  });
 
   await redirectToLoginIfSessionRejected(listResult);
 
   return (
     <div className="grid gap-6">
-      <TicketFilterForm filters={filters} locale={locale} />
+      <TicketFilterForm
+        filters={filters}
+        locale={locale}
+        readerTarget={readerTarget}
+        target={target}
+        tenantId={tenantId}
+      />
       <TicketManager
         listErrorMessage={listResult.ok ? undefined : listResult.message}
         locale={locale}
