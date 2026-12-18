@@ -559,9 +559,12 @@ func (s *adminServer) ReorderEpisodes(
 		return nil, s.internalDBError(ctx, "failed to record the cache invalidation for the reordered episodes", err, "tenant_id", tenant.ID.String(), "series_id", seriesID.String())
 	}
 	// The order is what numbers the episodes for readers, so who changed it is
-	// recorded with it.
-	if err := s.writeReorderAudit(rpcmiddleware.WithTenantQueries(ctx, q), tenant.ID, "episodes_reordered", "series", series.PublicID); err != nil {
-		return nil, err
+	// recorded with it. An order that moves no episode changes no number, and
+	// is no change to answer for.
+	if !slices.Equal(desired, order.expected) {
+		if err := s.writeReorderAudit(rpcmiddleware.WithTenantQueries(ctx, q), tenant.ID, "episodes_reordered", "series", series.PublicID); err != nil {
+			return nil, err
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit reorder episodes", err, "tenant_id", tenant.ID.String(), "series_id", seriesID.String())
