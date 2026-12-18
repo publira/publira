@@ -43,6 +43,10 @@ const (
 	// request — and short enough that a reader still waiting for an answer can
 	// ask again later the same day.
 	contactMessageRepeatWindow = time.Hour
+
+	// contactClaimReleaseTimeout bounds giving a claim back once the request
+	// that took it has ended.
+	contactClaimReleaseTimeout = 5 * time.Second
 )
 
 // errContactCommitOutcomeUnknown marks a failed commit, the one failure of
@@ -186,6 +190,17 @@ func (s *apiServer) claimContactMessage(ctx context.Context, key string) error {
 	return nil
 }
 
+// releaseContactClaim gives back a claim whose message was not stored. It runs
+// apart from the request's cancellation: a request cancelled or timed out before
+// the commit is one of the ways the store fails, and a removal sent on its
+// context would never reach a shared store, leaving the reader refused for the
+// window over a message nobody received.
+func (s *apiServer) releaseContactClaim(ctx context.Context, key string) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), contactClaimReleaseTimeout)
+	defer cancel()
+	s.guards.limiter.Release(ctx, key)
+}
+
 // SubmitContactMessage stores one message for the tenant's staff.
 //
 // A session is optional. A reader who cannot sign in is one of the people who
@@ -243,7 +258,7 @@ func (s *apiServer) SubmitContactMessage(
 		// failed commit the message may be stored, and the claim stands: a reader
 		// held off for the window is the lesser wrong than staff mailed twice.
 		if !errors.Is(err, errContactCommitOutcomeUnknown) {
-			s.guards.limiter.Release(ctx, repeatKey)
+			s.releaseContactClaim(ctx, repeatKey)
 		}
 		return nil, s.internalDBError(ctx, "failed to store the contact message", err, "tenant_id", tenant.ID.String())
 	}
