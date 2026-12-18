@@ -352,6 +352,65 @@ describe("getRevenueStats", () => {
     );
   });
 
+  it("fails rather than looping when the API answers a token it already sent", async () => {
+    mockGetRevenueStatsApi.mockResolvedValue({
+      ...period,
+      currency: "JPY",
+      nextToken: "page-2",
+      rows: [seriesRevenueRow("SR001")],
+      timeZone: "UTC",
+    });
+
+    const { getRevenueStats } = await import("./engagement");
+
+    const result = await getRevenueStats("TENANT001", "en", {
+      end: "2026-10-24",
+      group: "series",
+      start: "2026-09-27",
+    });
+
+    expect(result).toEqual({
+      message: "Could not load revenue. Please try again later.",
+      ok: false,
+      requiresSignIn: false,
+    });
+    expect(mockGetRevenueStatsApi).toHaveBeenCalledTimes(2);
+  });
+
+  it("fails rather than showing part of a breakdown past the row bound", async () => {
+    let page = 0;
+
+    mockGetRevenueStatsApi.mockImplementation(
+      ({ limit }: { limit: number }) => {
+        page += 1;
+
+        return Promise.resolve({
+          ...period,
+          currency: "JPY",
+          nextToken: `page-${page + 1}`,
+          rows: Array.from({ length: limit }, (_, index) =>
+            seriesRevenueRow(`SR${page}-${index}`)
+          ),
+          timeZone: "UTC",
+        });
+      }
+    );
+
+    const { getRevenueStats } = await import("./engagement");
+
+    const result = await getRevenueStats("TENANT001", "en", {
+      end: "2026-10-24",
+      group: "series",
+      start: "2026-09-27",
+    });
+
+    expect(result).toEqual({
+      message: "Could not load revenue. Please try again later.",
+      ok: false,
+      requiresSignIn: false,
+    });
+  });
+
   it("asks for sign-in without a session", async () => {
     mockGetSessionId.mockResolvedValue("");
 
@@ -386,6 +445,19 @@ describe("getRevenueStats", () => {
 
     expect(result).toMatchObject({ ok: false, requiresSignIn: false });
   });
+});
+
+const audienceSeriesRow = (publicId: string) => ({
+  completeCount: 0n,
+  followedCount: 0n,
+  followerCount: 0n,
+  ratingAverage: 0,
+  ratingCount: 0n,
+  reactionCount: 0n,
+  seriesPublicId: publicId,
+  seriesTitle: publicId,
+  unfollowedCount: 0n,
+  viewCount: 0n,
 });
 
 describe("getAudienceStats", () => {
@@ -459,6 +531,63 @@ describe("getAudienceStats", () => {
       expect.objectContaining({ groupBy: AudienceGroupBy.SERIES, limit: 100 }),
       sessionHeaders
     );
+  });
+
+  it("fails rather than looping when the API answers a token it already sent", async () => {
+    mockGetAudienceStatsApi.mockResolvedValue({
+      ...period,
+      nextToken: "page-2",
+      rows: [audienceSeriesRow("SR001")],
+      timeZone: "UTC",
+    });
+
+    const { getAudienceStats } = await import("./engagement");
+
+    const result = await getAudienceStats("TENANT001", "en", {
+      end: "2026-10-24",
+      group: "series",
+      start: "2026-09-27",
+    });
+
+    expect(result).toEqual({
+      message: "Could not load the audience. Please try again later.",
+      ok: false,
+      requiresSignIn: false,
+    });
+    expect(mockGetAudienceStatsApi).toHaveBeenCalledTimes(2);
+  });
+
+  it("fails rather than showing part of a breakdown past the row bound", async () => {
+    let page = 0;
+
+    mockGetAudienceStatsApi.mockImplementation(
+      ({ limit }: { limit: number }) => {
+        page += 1;
+
+        return Promise.resolve({
+          ...period,
+          nextToken: `page-${page + 1}`,
+          rows: Array.from({ length: limit }, (_, index) =>
+            audienceSeriesRow(`SR${page}-${index}`)
+          ),
+          timeZone: "UTC",
+        });
+      }
+    );
+
+    const { getAudienceStats } = await import("./engagement");
+
+    const result = await getAudienceStats("TENANT001", "en", {
+      end: "2026-10-24",
+      group: "series",
+      start: "2026-09-27",
+    });
+
+    expect(result).toEqual({
+      message: "Could not load the audience. Please try again later.",
+      ok: false,
+      requiresSignIn: false,
+    });
   });
 });
 
