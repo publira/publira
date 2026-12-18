@@ -31,7 +31,7 @@ require (
 	github.com/riverqueue/river v0.51.3
 	github.com/riverqueue/river/riverdriver/riverdatabasesql v0.51.3
 	github.com/riverqueue/river/rivertype v0.51.3
-	github.com/stripe/stripe-go/v87 v87.2.0
+	github.com/stripe/stripe-go/v87 v87.3.0
 	github.com/testcontainers/testcontainers-go v0.45.0
 	github.com/testcontainers/testcontainers-go/modules/postgres v0.45.0
 	github.com/xdg-go/stringprep v1.0.5
