@@ -42,49 +42,51 @@ export const RemoveReaderMfaButton = ({
       <input name="tenant_id" type="hidden" value={tenantId} />
       <input name="public_id" type="hidden" value={publicId} />
       <input name="reader_id" type="hidden" value={readerId} />
-      <ConfirmDialog.Root>
-        <ConfirmDialog.Trigger
-          render={<Button type="button" variant="outline" />}
-        >
-          <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
-            <ActionForm.Idle>
-              <Message message="admin.readers.mfa_remove" />
-            </ActionForm.Idle>
-            <ActionForm.Pending>
-              <Message message="admin.readers.mfa_removing" />
-            </ActionForm.Pending>
-          </Suspense>
-        </ConfirmDialog.Trigger>
-        <ConfirmDialog.Content>
-          <ConfirmDialog.Header>
-            <ConfirmDialog.Title>
-              <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
-                <Message
-                  message="admin.readers.mfa_remove_confirm_title"
-                  values={{ name }}
-                />
-              </Suspense>
-            </ConfirmDialog.Title>
-            <ConfirmDialog.Description>
-              <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-                <Message message="admin.readers.mfa_remove_confirm_description" />
-              </Suspense>
-            </ConfirmDialog.Description>
-          </ConfirmDialog.Header>
-          <ConfirmDialog.Footer>
-            <ConfirmDialog.Cancel>
-              <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
-                <Message message="admin.common.cancel" />
-              </Suspense>
-            </ConfirmDialog.Cancel>
-            <ConfirmDialog.Action form={formId}>
-              <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
-                <Message message="admin.readers.mfa_remove_confirm_action" />
-              </Suspense>
-            </ConfirmDialog.Action>
-          </ConfirmDialog.Footer>
-        </ConfirmDialog.Content>
-      </ConfirmDialog.Root>
+      <ActionForm.Fieldset>
+        <ConfirmDialog.Root>
+          <ConfirmDialog.Trigger
+            render={<Button type="button" variant="outline" />}
+          >
+            <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+              <ActionForm.Idle>
+                <Message message="admin.readers.mfa_remove" />
+              </ActionForm.Idle>
+              <ActionForm.Pending>
+                <Message message="admin.readers.mfa_removing" />
+              </ActionForm.Pending>
+            </Suspense>
+          </ConfirmDialog.Trigger>
+          <ConfirmDialog.Content>
+            <ConfirmDialog.Header>
+              <ConfirmDialog.Title>
+                <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
+                  <Message
+                    message="admin.readers.mfa_remove_confirm_title"
+                    values={{ name }}
+                  />
+                </Suspense>
+              </ConfirmDialog.Title>
+              <ConfirmDialog.Description>
+                <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+                  <Message message="admin.readers.mfa_remove_confirm_description" />
+                </Suspense>
+              </ConfirmDialog.Description>
+            </ConfirmDialog.Header>
+            <ConfirmDialog.Footer>
+              <ConfirmDialog.Cancel>
+                <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                  <Message message="admin.common.cancel" />
+                </Suspense>
+              </ConfirmDialog.Cancel>
+              <ConfirmDialog.Action form={formId}>
+                <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                  <Message message="admin.readers.mfa_remove_confirm_action" />
+                </Suspense>
+              </ConfirmDialog.Action>
+            </ConfirmDialog.Footer>
+          </ConfirmDialog.Content>
+        </ConfirmDialog.Root>
+      </ActionForm.Fieldset>
     </ActionForm.Root>
   );
 };
