@@ -62,6 +62,13 @@ export const submitContactMessage = async (
     return {
       message: rpcErrorMessage(error, t("storefront.contact.submit_failed"), {
         locale: input.locale,
+        // The one conflict this RPC answers is the reader sending the same
+        // message to the same address again a moment later. The shared
+        // wording asks them to change the values, and what they need to hear
+        // is that the message has already reached the staff.
+        overrides: {
+          conflict: t("storefront.contact.submit_duplicate"),
+        },
       }),
       ok: false,
     };

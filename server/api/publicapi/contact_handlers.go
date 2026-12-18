@@ -2,17 +2,21 @@ package publicapi
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/mail"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
@@ -32,7 +36,18 @@ const (
 	maxContactSubjectRunes = 200
 	maxContactBodyRunes    = 4000
 	maxContactReplyToBytes = 254
+
+	// contactMessageRepeatWindow is how long a sender is refused the same message
+	// to the same address. It is the window a reader resends in when the first
+	// send looked as if it failed — a second press, a page reloaded on the
+	// request — and short enough that a reader still waiting for an answer can
+	// ask again later the same day.
+	contactMessageRepeatWindow = time.Hour
 )
+
+// errContactCommitOutcomeUnknown marks a failed commit, the one failure of
+// storeContactMessage after which the message may have been stored after all.
+var errContactCommitOutcomeUnknown = errors.New("the contact message commit did not report its outcome")
 
 // contactMessage is one submission after the request has been checked, with the
 // optional subject already reduced to what is stored: nothing at all.
@@ -136,9 +151,39 @@ func (s *apiServer) storeContactMessage(
 		return dbmodels.ContactMessage{}, err
 	}
 	if err := tx.Commit(); err != nil {
-		return dbmodels.ContactMessage{}, err
+		return dbmodels.ContactMessage{}, fmt.Errorf("%w: %w", errContactCommitOutcomeUnknown, err)
 	}
 	return message, nil
+}
+
+// repeatContactMessageKey names one sender repeating one message to one address
+// at the tenant. The sender is the account when there is one, and otherwise the
+// client the guest's allowance is charged to.
+//
+// The reply-to address is part of what is compared, so a reader who mistyped
+// it can send the same message again to the address they meant. It reaches the
+// key with the body as a digest, so the limiter holds nothing the reader wrote.
+func repeatContactMessageKey(tenantID uuid.UUID, reader uuid.NullUUID, client, replyTo, body string) string {
+	sender := "client:" + client
+	if reader.Valid {
+		sender = "user:" + reader.UUID.String()
+	}
+	digest := sha256.Sum256([]byte(replyTo + "\n" + body))
+	return "contact.repeat:" + tenantID.String() + ":" + sender + ":" + hex.EncodeToString(digest[:])
+}
+
+// claimContactMessage takes the sender's place for one message, and refuses one
+// they have already sent inside the window with already_exists: the staff have
+// it, and storing it again would only mail them twice.
+func (s *apiServer) claimContactMessage(ctx context.Context, key string) error {
+	fresh, err := s.guards.limiter.Claim(ctx, key, contactMessageRepeatWindow)
+	if err != nil {
+		return s.internalError(ctx, "failed to claim the contact message", err)
+	}
+	if !fresh {
+		return connect.NewError(connect.CodeAlreadyExists, "the same message was sent a moment ago")
+	}
+	return nil
 }
 
 // SubmitContactMessage stores one message for the tenant's staff.
@@ -149,6 +194,10 @@ func (s *apiServer) storeContactMessage(
 // account from one about the site. A session the API rejects sends the message
 // as a guest's rather than refusing it: an expired session or a suspended
 // account is often what the reader is writing about.
+//
+// The same message sent again to the same address inside
+// contactMessageRepeatWindow is refused with already_exists rather than stored
+// twice.
 func (s *apiServer) SubmitContactMessage(
 	ctx context.Context,
 	req *publirav1.SubmitContactMessageRequest,
@@ -175,6 +224,13 @@ func (s *apiServer) SubmitContactMessage(
 		}
 	}
 
+	// Claimed before it is written, so two requests carrying the same message
+	// cannot both find nothing to repeat.
+	repeatKey := repeatContactMessageKey(tenant.ID, reader, clientip.RateKeyFromContext(ctx), message.replyToEmail, message.body)
+	if err := s.claimContactMessage(ctx, repeatKey); err != nil {
+		return nil, err
+	}
+
 	if _, err := s.storeContactMessage(ctx, dbmodels.CreateContactMessageParams{
 		TenantID:     tenant.ID,
 		UserID:       reader,
@@ -182,6 +238,13 @@ func (s *apiServer) SubmitContactMessage(
 		Subject:      message.subject,
 		Body:         message.body,
 	}); err != nil {
+		// A failure before the commit rolled the transaction back, so nothing was
+		// stored and the reader may send the message again straight away. After a
+		// failed commit the message may be stored, and the claim stands: a reader
+		// held off for the window is the lesser wrong than staff mailed twice.
+		if !errors.Is(err, errContactCommitOutcomeUnknown) {
+			s.guards.limiter.Release(ctx, repeatKey)
+		}
 		return nil, s.internalDBError(ctx, "failed to store the contact message", err, "tenant_id", tenant.ID.String())
 	}
 

@@ -6216,6 +6216,7 @@
       "subject_label": "Subject (optional)",
       "subject_too_long": "Keep the subject to {$max} characters or fewer.",
       "submit": "Send",
+      "submit_duplicate": "You have just sent this message. The same message can be sent again after a while.",
       "submit_failed": "Could not send your message. Please try again.",
       "submitting": "Sending…",
       "title": "Contact"
