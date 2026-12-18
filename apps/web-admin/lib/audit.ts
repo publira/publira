@@ -16,7 +16,7 @@ import { endOfDayIsoString, startOfDayIsoString } from "@publira/utils";
 import { isUnauthenticatedError } from "./admin-auth-shared";
 import { apiClient, withSessionHeaders } from "./api";
 import type { ListFilterIdentifiers } from "./list-filter-target";
-import { listFilterIdentifiers } from "./list-filter-target";
+import { listFilterIdentifiers, listFilterKey } from "./list-filter-target";
 import { getMessagesFor } from "./messages";
 import { buildQueryString } from "./query-string";
 import { getAccessToken } from "./session";
@@ -43,12 +43,6 @@ export interface AuditLogFilters {
   action?: string;
   /** The actor by primary key. */
   actorUserId?: string;
-  /**
-   * The same actor by `public_id`, sent beside {@link actorUserId} while the
-   * previous release's server, which reads only this, may answer: a filter it
-   * ignores answers every member's entries.
-   */
-  actorUserPublicId?: string;
   createdFrom?: string;
   createdTo?: string;
   limit?: number;
@@ -322,7 +316,6 @@ export const listAuditLogs = async (
       {
         action: filters.action?.trim() ?? "",
         actorUserId: filters.actorUserId?.trim() ?? "",
-        actorUserPublicId: filters.actorUserPublicId?.trim() ?? "",
         createdFrom: normalizeDateStart(filters.createdFrom, timeZone),
         createdTo: normalizeDateEnd(filters.createdTo, timeZone),
         limit: filters.limit ?? 20,
@@ -420,8 +413,7 @@ export const exportAuditLogs = async (
     const response = await apiClient.audit.exportAuditLogs(
       {
         action: request.action,
-        actorUserId: actor.id,
-        actorUserPublicId: actor.publicId,
+        actorUserId: listFilterKey(actor),
         endDate: request.end,
         startDate: request.start,
         tenant: { tenantId },

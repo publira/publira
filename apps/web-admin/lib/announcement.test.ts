@@ -325,12 +325,10 @@ describe("announcement lib", () => {
         audience: [
           {
             seriesId: "018f0f90-0001-7000-8000-0000000005e1",
-            seriesPublicId: "SERIES001",
             type: "follows_series",
           },
           {
             planId: "",
-            planPublicId: "",
             state: "ended",
             type: "subscription",
           },
@@ -358,7 +356,6 @@ describe("announcement lib", () => {
                 case: "followsSeries",
                 value: {
                   seriesId: "018f0f90-0001-7000-8000-0000000005e1",
-                  seriesPublicId: "SERIES001",
                 },
               },
             },
@@ -367,7 +364,6 @@ describe("announcement lib", () => {
                 case: "subscription",
                 value: {
                   planId: "",
-                  planPublicId: "",
                   state: SubscriptionState.ENDED,
                 },
               },
@@ -397,7 +393,6 @@ describe("announcement lib", () => {
                   case: "boughtSeriesEpisode",
                   value: {
                     seriesId: "018f0f90-0001-7000-8000-0000000005e1",
-                    seriesPublicId: "SERIES001",
                   },
                 },
               },
@@ -406,7 +401,6 @@ describe("announcement lib", () => {
                   case: "subscription",
                   value: {
                     planId: "018f0f90-0001-7000-8000-0000000009a1",
-                    planPublicId: "PLAN001",
                     state: SubscriptionState.ACTIVE,
                   },
                 },
@@ -433,12 +427,10 @@ describe("announcement lib", () => {
       [
         {
           seriesId: "018f0f90-0001-7000-8000-0000000005e1",
-          seriesPublicId: "SERIES001",
           type: "bought_series_episode",
         },
         {
           planId: "018f0f90-0001-7000-8000-0000000009a1",
-          planPublicId: "PLAN001",
           state: "active",
           type: "subscription",
         },

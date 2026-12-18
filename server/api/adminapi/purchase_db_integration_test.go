@@ -289,32 +289,6 @@ func TestDBListPurchasesFiltersAndPages(t *testing.T) {
 		assertConnectCode(t, "a token used without its filter", err, connect.CodeInvalidArgument)
 	})
 
-	// The console of the previous release names the series and the episode by
-	// public ID alone; a primary key sent beside its twin wins, and a token
-	// pages only the list named the way it was issued for.
-	t.Run("the previous release's public ID filters", func(t *testing.T) {
-		bySeries := f.list(t, &publiraadminv1.ListPurchasesRequest{SeriesPublicId: f.seriesA.PublicID}) //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
-		assertPurchaseIDs(t, "purchases of series A by public ID", bySeries.Purchases, fourth, second, first)
-		byEpisode := f.list(t, &publiraadminv1.ListPurchasesRequest{EpisodePublicId: f.episodeA.PublicID}) //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
-		assertPurchaseIDs(t, "purchases of episode A1 by public ID", byEpisode.Purchases, fourth, first)
-		if got := f.list(t, &publiraadminv1.ListPurchasesRequest{SeriesPublicId: "NOSUCHSR"}).Purchases; len(got) != 0 { //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
-			t.Fatalf("purchases of an unknown series public ID = %v, want none", purchaseIDs(got))
-		}
-		both := f.list(t, &publiraadminv1.ListPurchasesRequest{EpisodeId: f.episodeA.ID.String(), EpisodePublicId: "NOSUCHEP"}) //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
-		assertPurchaseIDs(t, "purchases of episode A1 named both ways", both.Purchases, fourth, first)
-
-		page1 := f.list(t, &publiraadminv1.ListPurchasesRequest{SeriesPublicId: f.seriesA.PublicID, Limit: 2})                         //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
-		page2 := f.list(t, &publiraadminv1.ListPurchasesRequest{SeriesPublicId: f.seriesA.PublicID, Limit: 2, Token: page1.NextToken}) //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
-		assertPurchaseIDs(t, "page 2 by public ID", page2.Purchases, first)
-		_, err := f.client().ListPurchases(f.ctx(), &publiraadminv1.ListPurchasesRequest{
-			Tenant:   f.admin.tenantContext(),
-			SeriesId: f.seriesA.ID.String(),
-			Limit:    2,
-			Token:    page1.NextToken,
-		})
-		assertConnectCode(t, "a public ID list's token used for the same series by primary key", err, connect.CodeInvalidArgument)
-	})
-
 	t.Run("a filter that is not an identifier", func(t *testing.T) {
 		_, err := f.client().ListPurchases(f.ctx(), &publiraadminv1.ListPurchasesRequest{
 			Tenant:   f.admin.tenantContext(),
@@ -323,11 +297,10 @@ func TestDBListPurchasesFiltersAndPages(t *testing.T) {
 		assertConnectCode(t, "a series_id that is a public ID", err, connect.CodeInvalidArgument)
 
 		_, err = f.client().ListPurchases(f.ctx(), &publiraadminv1.ListPurchasesRequest{
-			Tenant:          f.admin.tenantContext(),
-			EpisodeId:       uuid.Nil.String(),
-			EpisodePublicId: f.episodeA.PublicID, //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
+			Tenant:    f.admin.tenantContext(),
+			EpisodeId: uuid.Nil.String(),
 		})
-		assertConnectCode(t, "a nil episode_id beside its twin", err, connect.CodeInvalidArgument)
+		assertConnectCode(t, "a nil episode_id", err, connect.CodeInvalidArgument)
 	})
 
 	t.Run("a purchase says where it was paid and whether it can be refunded here", func(t *testing.T) {

@@ -470,21 +470,10 @@ type ListCommentsRequest struct {
 	// which is the only way to read one episode's whole comment history at once.
 	// Anything else is invalid_argument.
 	Status string `protobuf:"bytes,2,opt,name=status,proto3" json:"status,omitempty"`
-	// Replaced by series_id and episode_id, each of which wins over its twin
-	// when set.
-	//
-	// Deprecated: Marked as deprecated in publira/admin/v1/comment.proto.
-	SeriesPublicId string `protobuf:"bytes,3,opt,name=series_public_id,json=seriesPublicId,proto3" json:"series_public_id,omitempty"`
-	// Deprecated: Marked as deprecated in publira/admin/v1/comment.proto.
-	EpisodePublicId string `protobuf:"bytes,4,opt,name=episode_public_id,json=episodePublicId,proto3" json:"episode_public_id,omitempty"`
 	// Max items in one page. <= 0 or > 100 falls back to 20.
 	Limit int32 `protobuf:"varint,5,opt,name=limit,proto3" json:"limit,omitempty"`
 	// Opaque token from a previous response. Empty for the first page.
 	Token string `protobuf:"bytes,6,opt,name=token,proto3" json:"token,omitempty"`
-	// Replaced by author_id, which wins over it when set.
-	//
-	// Deprecated: Marked as deprecated in publira/admin/v1/comment.proto.
-	AuthorPublicId string `protobuf:"bytes,7,opt,name=author_public_id,json=authorPublicId,proto3" json:"author_public_id,omitempty"`
 	// Narrow the list to one series or one episode, by primary key. Empty means
 	// the tenant's comments on everything, which is what makes the approval
 	// queue a single list rather than one per episode.
@@ -542,22 +531,6 @@ func (x *ListCommentsRequest) GetStatus() string {
 	return ""
 }
 
-// Deprecated: Marked as deprecated in publira/admin/v1/comment.proto.
-func (x *ListCommentsRequest) GetSeriesPublicId() string {
-	if x != nil {
-		return x.SeriesPublicId
-	}
-	return ""
-}
-
-// Deprecated: Marked as deprecated in publira/admin/v1/comment.proto.
-func (x *ListCommentsRequest) GetEpisodePublicId() string {
-	if x != nil {
-		return x.EpisodePublicId
-	}
-	return ""
-}
-
 func (x *ListCommentsRequest) GetLimit() int32 {
 	if x != nil {
 		return x.Limit
@@ -568,14 +541,6 @@ func (x *ListCommentsRequest) GetLimit() int32 {
 func (x *ListCommentsRequest) GetToken() string {
 	if x != nil {
 		return x.Token
-	}
-	return ""
-}
-
-// Deprecated: Marked as deprecated in publira/admin/v1/comment.proto.
-func (x *ListCommentsRequest) GetAuthorPublicId() string {
-	if x != nil {
-		return x.AuthorPublicId
 	}
 	return ""
 }
@@ -1478,20 +1443,17 @@ const file_publira_admin_v1_comment_proto_rawDesc = "" +
 	"resolvedAt\x12,\n" +
 	"\x12reporter_public_id\x18\a \x01(\tR\x10reporterPublicId\x12#\n" +
 	"\rreporter_name\x18\b \x01(\tR\freporterName\x128\n" +
-	"\acomment\x18\t \x01(\v2\x1e.publira.admin.v1.AdminCommentR\acomment\"\xf7\x02\n" +
+	"\acomment\x18\t \x01(\v2\x1e.publira.admin.v1.AdminCommentR\acomment\"\xb4\x02\n" +
 	"\x13ListCommentsRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x16\n" +
-	"\x06status\x18\x02 \x01(\tR\x06status\x12,\n" +
-	"\x10series_public_id\x18\x03 \x01(\tB\x02\x18\x01R\x0eseriesPublicId\x12.\n" +
-	"\x11episode_public_id\x18\x04 \x01(\tB\x02\x18\x01R\x0fepisodePublicId\x12\x14\n" +
+	"\x06status\x18\x02 \x01(\tR\x06status\x12\x14\n" +
 	"\x05limit\x18\x05 \x01(\x05R\x05limit\x12\x14\n" +
-	"\x05token\x18\x06 \x01(\tR\x05token\x12,\n" +
-	"\x10author_public_id\x18\a \x01(\tB\x02\x18\x01R\x0eauthorPublicId\x12\x1b\n" +
+	"\x05token\x18\x06 \x01(\tR\x05token\x12\x1b\n" +
 	"\tseries_id\x18\b \x01(\tR\bseriesId\x12\x1d\n" +
 	"\n" +
 	"episode_id\x18\t \x01(\tR\tepisodeId\x12\x1b\n" +
 	"\tauthor_id\x18\n" +
-	" \x01(\tR\bauthorId\"\x98\x01\n" +
+	" \x01(\tR\bauthorIdJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\a\x10\bR\x10series_public_idR\x11episode_public_idR\x10author_public_id\"\x98\x01\n" +
 	"\x14ListCommentsResponse\x12:\n" +
 	"\bcomments\x18\x01 \x03(\v2\x1e.publira.admin.v1.AdminCommentR\bcomments\x12%\n" +
 	"\x0eprevious_token\x18\x02 \x01(\tR\rpreviousToken\x12\x1d\n" +

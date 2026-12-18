@@ -81,7 +81,6 @@ const mapAudience = (
       case "followsSeries": {
         conditions.push({
           seriesId: condition.value.seriesId,
-          seriesPublicId: condition.value.seriesPublicId,
           type: "follows_series",
         });
         break;
@@ -90,7 +89,6 @@ const mapAudience = (
       case "boughtSeriesEpisode": {
         conditions.push({
           seriesId: condition.value.seriesId,
-          seriesPublicId: condition.value.seriesPublicId,
           type: "bought_series_episode",
         });
         break;
@@ -99,7 +97,6 @@ const mapAudience = (
       case "subscription": {
         conditions.push({
           planId: condition.value.planId,
-          planPublicId: condition.value.planPublicId,
           state:
             condition.value.state === SubscriptionState.ENDED
               ? "ended"
@@ -181,10 +178,7 @@ const toAudienceRequest = (
           return {
             condition: {
               case: "followsSeries",
-              value: {
-                seriesId: condition.seriesId,
-                seriesPublicId: condition.seriesPublicId,
-              },
+              value: { seriesId: condition.seriesId },
             },
           };
         }
@@ -193,10 +187,7 @@ const toAudienceRequest = (
           return {
             condition: {
               case: "boughtSeriesEpisode",
-              value: {
-                seriesId: condition.seriesId,
-                seriesPublicId: condition.seriesPublicId,
-              },
+              value: { seriesId: condition.seriesId },
             },
           };
         }
@@ -207,7 +198,6 @@ const toAudienceRequest = (
               case: "subscription",
               value: {
                 planId: condition.planId,
-                planPublicId: condition.planPublicId,
                 state:
                   condition.state === "ended"
                     ? SubscriptionState.ENDED

@@ -51,13 +51,12 @@ func (s *platformServer) ExportAuditLogs(
 	// of the log rather than pages read at different moments, and it reads
 	// one entry past the bound so that a period holding more is refused.
 	rows, err := s.queriesFor(ctx).ListPlatformAuditLogsAscAcrossTenants(ctx, dbmodels.ListPlatformAuditLogsAscAcrossTenantsParams{
-		FilterTenantID:          tenantID,
-		FilterActorUserID:       actorUserID,
-		FilterActorUserPublicID: actorUserPublicIDFilter(actorUserID, req.ActorUserPublicId), //nolint:staticcheck // read the deprecated field for requests from the previous release
-		FilterAction:            nullStringFilter(req.Action),
-		FilterCreatedFrom:       sql.NullTime{Time: period.From, Valid: true},
-		FilterCreatedTo:         sql.NullTime{Time: period.To, Valid: true},
-		Limit:                   int32(s.exportRows) + 1,
+		FilterTenantID:    tenantID,
+		FilterActorUserID: actorUserID,
+		FilterAction:      nullStringFilter(req.Action),
+		FilterCreatedFrom: sql.NullTime{Time: period.From, Valid: true},
+		FilterCreatedTo:   sql.NullTime{Time: period.To, Valid: true},
+		Limit:             int32(s.exportRows) + 1,
 	})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list platform audit logs for export", err, "platform_user_id", actor.UserID.String())

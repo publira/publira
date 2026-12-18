@@ -63,9 +63,6 @@ func TestListEndUsers(t *testing.T) {
 	if resp.Users[0].PublicId != "EUSER00001" {
 		t.Fatalf("public_id = %v, want EUSER00001", resp.Users[0].PublicId)
 	}
-	if got := resp.Users[0].TenantIds; len(got) != 1 || got[0] != "TENANT000001" { //nolint:staticcheck // the previous release's console reads only this field
-		t.Fatalf("tenant_ids = %v, want [TENANT000001]", got)
-	}
 	if resp.Users[0].TenantId != tenantID.String() || resp.Users[0].TenantPublicId != "TENANT000001" {
 		t.Fatalf("tenant = %q / %q, want %s / TENANT000001", resp.Users[0].TenantId, resp.Users[0].TenantPublicId, tenantID)
 	}
@@ -548,7 +545,7 @@ func TestListEndUsersFirstPageReportsNextToken(t *testing.T) {
 			olderID, "EUSER00002", "Older", olderAt),
 		extraID, "EUSER00003", "Extra", now.Add(-3*time.Minute))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEndUsersDescAcrossTenants)).
-		WithArgs(sql.NullTime{}, sql.NullTime{}, sql.NullString{}, sqlmock.AnyArg(), sql.NullString{}, uuid.NullUUID{}, sql.NullString{}, uuid.NullUUID{}, false, sql.NullTime{}, int32(3)).
+		WithArgs(sql.NullTime{}, sql.NullTime{}, sql.NullString{}, sqlmock.AnyArg(), uuid.NullUUID{}, sql.NullString{}, uuid.NullUUID{}, false, sql.NullTime{}, int32(3)).
 		WillReturnRows(rows)
 
 	resp, err := server.ListEndUsers(bearerHandlerContext(t, token), &publirasplatformv1.ListEndUsersRequest{Limit: 2})
@@ -587,7 +584,7 @@ func TestListEndUsersFollowsPreviousTokenBackwards(t *testing.T) {
 		addEndUserRow(sqlmock.NewRows(listEndUsersResultColumns()), olderID, "EUSER00002", "Older", olderAt),
 		newerID, "EUSER00001", "Newer", now.Add(-time.Minute))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEndUsersAscAcrossTenants)).
-		WithArgs(sql.NullTime{}, sql.NullTime{}, sql.NullString{}, sqlmock.AnyArg(), sql.NullString{}, uuid.NullUUID{}, sql.NullString{}, uuid.NullUUID{UUID: boundaryID, Valid: true}, false, sqlmock.AnyArg(), int32(3)).
+		WithArgs(sql.NullTime{}, sql.NullTime{}, sql.NullString{}, sqlmock.AnyArg(), uuid.NullUUID{}, sql.NullString{}, uuid.NullUUID{UUID: boundaryID, Valid: true}, false, sqlmock.AnyArg(), int32(3)).
 		WillReturnRows(rows)
 
 	resp, err := server.ListEndUsers(bearerHandlerContext(t, token), &publirasplatformv1.ListEndUsersRequest{
@@ -623,7 +620,7 @@ func TestListEndUsersEmptyPageKeepsAWayBack(t *testing.T) {
 	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEndUsersDescAcrossTenants)).
-		WithArgs(sql.NullTime{}, sql.NullTime{}, sql.NullString{}, sqlmock.AnyArg(), sql.NullString{}, uuid.NullUUID{}, sql.NullString{}, uuid.NullUUID{UUID: boundaryID, Valid: true}, false, sqlmock.AnyArg(), int32(defaultListLimit+1)).
+		WithArgs(sql.NullTime{}, sql.NullTime{}, sql.NullString{}, sqlmock.AnyArg(), uuid.NullUUID{}, sql.NullString{}, uuid.NullUUID{UUID: boundaryID, Valid: true}, false, sqlmock.AnyArg(), int32(defaultListLimit+1)).
 		WillReturnRows(sqlmock.NewRows(listEndUsersResultColumns()))
 
 	resp, err := server.ListEndUsers(bearerHandlerContext(t, token), &publirasplatformv1.ListEndUsersRequest{
@@ -680,10 +677,6 @@ func TestListEndUsersRejectsAnotherFiltersToken(t *testing.T) {
 		"another tenant": {
 			token: suspended.EncodeTimeUUID(pagination.Forward, boundaryAt, boundaryID),
 			req:   &publirasplatformv1.ListEndUsersRequest{Status: "suspended", TenantId: uuid.Must(uuid.NewV7()).String()},
-		},
-		"another tenant by public ID": {
-			token: suspended.EncodeTimeUUID(pagination.Forward, boundaryAt, boundaryID),
-			req:   &publirasplatformv1.ListEndUsersRequest{Status: "suspended", TenantPublicId: "TENANT001"}, //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
 		},
 		"a user ID set": {
 			token: suspended.EncodeTimeUUID(pagination.Forward, boundaryAt, boundaryID),

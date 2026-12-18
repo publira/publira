@@ -41,11 +41,12 @@ message ListAuditLogsRequest {
   // Replaced by tenant_id.
   reserved 3;
   reserved "tenant_public_id";
+  // Replaced by actor_user_id.
+  reserved 4;
+  reserved "actor_user_public_id";
 
   // Max items in one page. <= 0 or > 100 falls back to 20.
   int32 limit = 1;
-  // Replaced by actor_user_id, which wins over it when set.
-  string actor_user_public_id = 4 [deprecated = true];
   string action = 5;
   // Opaque token from a previous response. Empty for the first page.
   string token = 6;
@@ -70,6 +71,10 @@ message ListAuditLogsResponse {
 }
 
 message ExportAuditLogsRequest {
+  // Replaced by actor_user_id.
+  reserved 3;
+  reserved "actor_user_public_id";
+
   // The period, as inclusive calendar dates (YYYY-MM-DD) in the install's
   // default time zone, covering at most 366 days. A longer period is refused
   // with invalid_argument.
@@ -77,7 +82,6 @@ message ExportAuditLogsRequest {
   string end_date = 2;
   // Narrow the file the way ListAuditLogsRequest's fields of the same names
   // narrow the list. Empty leaves the file unnarrowed.
-  string actor_user_public_id = 3 [deprecated = true];
   string action = 4;
   string tenant_id = 5;
   string actor_user_id = 6;

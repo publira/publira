@@ -44,8 +44,8 @@ interface ActorFilterComboboxProps {
  * read returns can still reach each of them.
  *
  * The chosen actor is submitted as `actor` by primary key, and as
- * `actor_public_id` by `public_id` beside it, for the previous release's
- * server, which reads the filter by the `public_id` alone.
+ * `actor_public_id` by `public_id` beside it, by which the screen finds the
+ * actor to show it again.
  */
 export const ActorFilterCombobox = ({
   candidates,

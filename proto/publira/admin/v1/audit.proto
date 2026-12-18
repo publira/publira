@@ -42,11 +42,12 @@ message AdminAuditLog {
 message ListAuditLogsRequest {
   reserved 3;
   reserved "cursor";
+  // Replaced by actor_user_id.
+  reserved 4;
+  reserved "actor_user_public_id";
 
   publira.types.v1.TenantContext tenant = 1;
   int32 limit = 2;
-  // Replaced by actor_user_id, which wins over it when set.
-  string actor_user_public_id = 4 [deprecated = true];
   string action = 5;
   string created_from = 6;
   string created_to = 7;
@@ -71,6 +72,10 @@ message ListAuditLogsResponse {
 }
 
 message ExportAuditLogsRequest {
+  // Replaced by actor_user_id.
+  reserved 4;
+  reserved "actor_user_public_id";
+
   publira.types.v1.TenantContext tenant = 1;
   // The period, as inclusive calendar dates (YYYY-MM-DD) in the tenant's time
   // zone, covering at most 366 days. A longer period is refused with
@@ -79,7 +84,6 @@ message ExportAuditLogsRequest {
   string end_date = 3;
   // Narrow the file the way ListAuditLogsRequest's fields of the same names
   // narrow the list. Empty leaves the file unnarrowed.
-  string actor_user_public_id = 4 [deprecated = true];
   string action = 5;
   string actor_user_id = 6;
 }

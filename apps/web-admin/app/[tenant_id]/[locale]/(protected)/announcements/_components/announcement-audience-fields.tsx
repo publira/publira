@@ -68,12 +68,10 @@ export type AudiencePlan = Pick<
  */
 interface ConditionRow {
   type: AnnouncementConditionType;
-  /** The series picked, by primary key, and its `public_id` beside it. */
+  /** The series picked, by primary key. */
   seriesId: string;
-  seriesPublicId: string;
   /** The plan picked, as {@link seriesId} is. */
   planId: string;
-  planPublicId: string;
   state: AnnouncementSubscriptionStateValue;
   days: string;
   locale: string;
@@ -83,9 +81,7 @@ const toRow = (condition: AnnouncementAudienceCondition): ConditionRow => ({
   days: "days" in condition ? String(condition.days) : "",
   locale: "locale" in condition ? condition.locale : "",
   planId: "planId" in condition ? condition.planId : "",
-  planPublicId: "planPublicId" in condition ? condition.planPublicId : "",
   seriesId: "seriesId" in condition ? condition.seriesId : "",
-  seriesPublicId: "seriesPublicId" in condition ? condition.seriesPublicId : "",
   state: "state" in condition ? condition.state : "active",
   type: condition.type,
 });
@@ -110,19 +106,12 @@ const toCondition = (
   switch (row.type) {
     case "follows_series":
     case "bought_series_episode": {
-      return row.seriesId
-        ? {
-            seriesId: row.seriesId,
-            seriesPublicId: row.seriesPublicId,
-            type: row.type,
-          }
-        : null;
+      return row.seriesId ? { seriesId: row.seriesId, type: row.type } : null;
     }
 
     case "subscription": {
       return {
         planId: row.planId,
-        planPublicId: row.planPublicId,
         state: row.state,
         type: row.type,
       };
@@ -309,24 +298,17 @@ const ConditionLabel = ({ type }: { type: AnnouncementConditionType }) => {
   }
 };
 
-/**
- * The series a series condition names, posted by primary key under the
- * condition's own field and by `public_id` under the same name with
- * `_public_id` after it.
- */
+/** The series a series condition names, posted by primary key. */
 const AudienceSeriesField = ({
   errorMessage,
   name,
   onChange,
-  publicId,
   series,
   value,
 }: {
   errorMessage?: string;
   name: string;
-  onChange: (patch: Pick<ConditionRow, "seriesId" | "seriesPublicId">) => void;
-  /** The `public_id` of the series {@link value} names. */
-  publicId: string;
+  onChange: (patch: Pick<ConditionRow, "seriesId">) => void;
   series: readonly AudienceSeries[];
   /** The primary key of the series picked. */
   value: string;
@@ -352,13 +334,7 @@ const AudienceSeriesField = ({
       <Field.Content>
         <Combobox.Root
           items={items}
-          onValueChange={(seriesId) =>
-            onChange({
-              seriesId,
-              seriesPublicId:
-                series.find((item) => item.id === seriesId)?.publicId ?? "",
-            })
-          }
+          onValueChange={(seriesId) => onChange({ seriesId })}
           value={value}
         >
           <Combobox.Input
@@ -374,7 +350,6 @@ const AudienceSeriesField = ({
           </Combobox.Popup>
         </Combobox.Root>
         <input name={name} type="hidden" value={value} />
-        <input name={`${name}_public_id`} type="hidden" value={publicId} />
         {errorMessage ? (
           <FormMessage variant="destructive">{errorMessage}</FormMessage>
         ) : null}
@@ -382,13 +357,6 @@ const AudienceSeriesField = ({
     </Field.Root>
   );
 };
-
-/**
- * The value a plan is chosen by: its key, or its `public_id` where the previous
- * release's server answered the plans without their keys.
- */
-const planValue = ({ id, publicId }: { id: string; publicId: string }) =>
-  id || publicId;
 
 /** The plan and the state a subscription condition asks for. */
 const AudienceSubscriptionFields = ({
@@ -409,16 +377,16 @@ const AudienceSubscriptionFields = ({
       label: t("admin.announcements.form.audience_any_plan"),
       value: ANY_PLAN,
     },
-    ...plans.map((plan) => ({ label: plan.name, value: planValue(plan) })),
+    ...plans.map((plan) => ({ label: plan.name, value: plan.id })),
   ];
 
-  const rowValue = planValue({ id: row.planId, publicId: row.planPublicId });
+  const rowValue = row.planId;
 
   // A stored plan the list could not name is still the one the condition
   // holds, so it stays selectable under its id rather than reading as "any".
-  if (rowValue && !plans.some((plan) => planValue(plan) === rowValue)) {
+  if (rowValue && !plans.some((plan) => plan.id === rowValue)) {
     planItems.push({
-      label: row.planPublicId || row.planId,
+      label: row.planId,
       value: rowValue,
     });
   }
@@ -433,14 +401,14 @@ const AudienceSubscriptionFields = ({
           <Select
             items={planItems}
             onValueChange={(value) => {
-              const plan = plans.find((item) => planValue(item) === value);
+              const plan = plans.find((item) => item.id === value);
 
               if (plan) {
-                onChange({ planId: plan.id, planPublicId: plan.publicId });
+                onChange({ planId: plan.id });
               } else if (value === ANY_PLAN || value !== rowValue) {
-                onChange({ planId: "", planPublicId: "" });
+                onChange({ planId: "" });
               }
-              // A stored plan the list could not name keeps the ids it was
+              // A stored plan the list could not name keeps the id it was
               // read back with.
             }}
             value={rowValue || ANY_PLAN}
@@ -449,11 +417,6 @@ const AudienceSubscriptionFields = ({
             name="audience_subscription_plan"
             type="hidden"
             value={row.planId}
-          />
-          <input
-            name="audience_subscription_plan_public_id"
-            type="hidden"
-            value={row.planPublicId}
           />
           {errorMessage ? (
             <FormMessage variant="destructive">{errorMessage}</FormMessage>
@@ -590,7 +553,6 @@ const AudienceConditionRow = ({
           errorMessage={options.seriesErrorMessage}
           name={`audience_${row.type}_series`}
           onChange={onChange}
-          publicId={row.seriesPublicId}
           series={options.series}
           value={row.seriesId}
         />
@@ -809,9 +771,7 @@ const AnnouncementAudienceConditions = ({
         days: "",
         locale: options.locales[0] ?? "",
         planId: "",
-        planPublicId: "",
         seriesId: "",
-        seriesPublicId: "",
         state: "active",
         type,
       },

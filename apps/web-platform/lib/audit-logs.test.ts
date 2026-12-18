@@ -100,7 +100,6 @@ describe("listPlatformAuditLogs", () => {
       {
         action: "",
         actorUserId: "",
-        actorUserPublicId: "",
         createdFrom: "",
         createdTo: "",
         limit: 100,
@@ -165,7 +164,6 @@ describe("listPlatformAuditLogs", () => {
       {
         action: "",
         actorUserId: "",
-        actorUserPublicId: "",
         createdFrom: "",
         createdTo: "",
         limit: 100,
@@ -183,7 +181,6 @@ describe("listPlatformAuditLogs", () => {
       listPlatformAuditLogs({
         action: "tenant.status.updated",
         actorUserId: "018f0e6d-1000-7000-8000-000000000001",
-        actorUserPublicId: "op_123",
         createdFrom: "2026-01-09T15:00:00Z",
         createdTo: "2026-01-11T15:00:00Z",
         limit: 20,
@@ -202,7 +199,6 @@ describe("listPlatformAuditLogs", () => {
       {
         action: "tenant.status.updated",
         actorUserId: "018f0e6d-1000-7000-8000-000000000001",
-        actorUserPublicId: "op_123",
         createdFrom: "2026-01-09T15:00:00Z",
         createdTo: "2026-01-11T15:00:00Z",
         limit: 20,
@@ -297,55 +293,21 @@ describe("listPlatformAuditLogs", () => {
       nextToken: "",
       ok: false,
       previousToken: "",
-      rejectedToken: false,
       requiresSignIn: false,
     });
   });
 
-  it("reads a page again by the operator's public ID alone when the server refuses its token", async () => {
-    mockListAuditLogs
-      .mockRejectedValueOnce(new ConnectError("token", Code.InvalidArgument))
-      .mockResolvedValueOnce({ auditLogs: [], nextToken: "page-3" });
+  // The API refuses a value that is not a key, where an empty one would
+  // answer every operator's entries.
+  it("names the operator by the public ID an older address carries when it has no key", async () => {
+    mockListAuditLogs.mockResolvedValueOnce({ auditLogs: [] });
 
-    await expect(
-      listPlatformAuditLogs({
-        actorUserId: "018f0e6d-1000-7000-8000-000000000001",
-        actorUserPublicId: "op_123",
-        locale: "en",
-        token: "page-2",
-      })
-    ).resolves.toEqual({
-      auditLogs: [],
-      nextToken: "page-3",
-      ok: true,
-      previousToken: "",
-    });
+    await listPlatformAuditLogs({ actorUserPublicId: "op_123", locale: "en" });
 
-    expect(mockListAuditLogs).toHaveBeenCalledTimes(2);
-    expect(mockListAuditLogs).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        actorUserId: "",
-        actorUserPublicId: "op_123",
-        token: "page-2",
-      }),
+    expect(mockListAuditLogs).toHaveBeenCalledWith(
+      expect.objectContaining({ actorUserId: "op_123" }),
       { headers: { Authorization: "Bearer sess_abc" } }
     );
-  });
-
-  it("does not read again when the operator is named one way only", async () => {
-    mockListAuditLogs.mockRejectedValueOnce(
-      new ConnectError("token", Code.InvalidArgument)
-    );
-
-    await expect(
-      listPlatformAuditLogs({
-        actorUserPublicId: "op_123",
-        locale: "en",
-        token: "page-2",
-      })
-    ).resolves.toMatchObject({ ok: false, rejectedToken: true });
-
-    expect(mockListAuditLogs).toHaveBeenCalledTimes(1);
   });
 
   // The cache fill itself must not throw, or the request fails before any
@@ -454,7 +416,6 @@ describe("exportPlatformAuditLogs", () => {
       {
         action: "tenant_created",
         actorUserId: "018f0e6d-1000-7000-8000-000000000001",
-        actorUserPublicId: "op_001",
         endDate: "2026-01-31",
         startDate: "2026-01-01",
         tenantId: "tenant_001",

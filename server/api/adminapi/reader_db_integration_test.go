@@ -997,9 +997,8 @@ func TestDBAdminDeleteReaderKeepsAnEntryStillQueuedForTheAccount(t *testing.T) {
 }
 
 // A staff account that has acted in the console can be deleted. Its audit
-// entries keep its name and public ID, so the record still says who did what
-// and can still be filtered by them, and the page versions it wrote stay
-// without naming it.
+// entries keep its name and public ID, so the record still says who did what,
+// and the page versions it wrote stay without naming it.
 func TestDBAdminDeleteReaderKeepsTheRecordOfAStaffAccount(t *testing.T) {
 	t.Parallel()
 
@@ -1029,18 +1028,18 @@ func TestDBAdminDeleteReaderKeepsTheRecordOfAStaffAccount(t *testing.T) {
 	}
 
 	res, err := env.auditClient().ListAuditLogs(testutil.WithBearer(ctx, admin.token()), &publiraadminv1.ListAuditLogsRequest{
-		Tenant:            admin.tenantContext(),
-		ActorUserPublicId: second.User.PublicID, //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
+		Tenant: admin.tenantContext(),
+		Limit:  100,
 	})
 	if err != nil {
-		t.Fatalf("ListAuditLogs by the deleted actor: %v", err)
-	}
-	if len(res.AuditLogs) == 0 {
-		t.Fatal("no audit entries are filed under the deleted actor")
+		t.Fatalf("ListAuditLogs: %v", err)
 	}
 	var suspension *publiraadminv1.AdminAuditLog
 	for _, entry := range res.AuditLogs {
-		if entry.ActorUserPublicId != second.User.PublicID || entry.ActorName != "Second" || entry.ActorRole != auth.RoleTenantAdmin {
+		if entry.ActorUserPublicId != second.User.PublicID {
+			continue
+		}
+		if entry.ActorUserId != "" || entry.ActorName != "Second" || entry.ActorRole != auth.RoleTenantAdmin {
 			t.Fatalf("entry %s names (%q, %q, %q), want the deleted administrator", entry.Action, entry.ActorUserPublicId, entry.ActorName, entry.ActorRole)
 		}
 		if entry.Action == "reader_suspended" {

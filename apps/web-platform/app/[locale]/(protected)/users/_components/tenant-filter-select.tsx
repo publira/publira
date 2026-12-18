@@ -7,9 +7,8 @@ import type { PlatformTenantFilterOption } from "#lib/users";
 
 /**
  * The tenant the list is narrowed to, submitted as `tenant_id` by its primary
- * key and as `tenant_public_id` by its public ID. The previous release's
- * server reads only the public ID, and has no read that finds it from the key,
- * so the form carries it beside the key while that server may answer.
+ * key and as `tenant_public_id` by its public ID, which the page reads the
+ * tenant back by to show it.
  */
 export const TenantFilterSelect = ({
   defaultTenantId,

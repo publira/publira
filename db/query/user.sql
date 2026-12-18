@@ -152,11 +152,6 @@ WHERE NOT EXISTS (
         OR u.status = sqlc.narg('status')::text
     )
     AND (sqlc.narg('ids')::uuid[] IS NULL OR u.id = ANY(sqlc.narg('ids')::uuid[]))
-    AND (
-        sqlc.narg('tenant_public_id')::text IS NULL
-        OR sqlc.narg('tenant_public_id')::text = ''
-        OR t.public_id = sqlc.narg('tenant_public_id')::text
-    )
     AND (sqlc.narg('tenant_id')::uuid IS NULL OR u.tenant_id = sqlc.narg('tenant_id')::uuid)
     AND (
         sqlc.narg('email')::text IS NULL
@@ -201,11 +196,6 @@ WHERE NOT EXISTS (
         OR u.status = sqlc.narg('status')::text
     )
     AND (sqlc.narg('ids')::uuid[] IS NULL OR u.id = ANY(sqlc.narg('ids')::uuid[]))
-    AND (
-        sqlc.narg('tenant_public_id')::text IS NULL
-        OR sqlc.narg('tenant_public_id')::text = ''
-        OR t.public_id = sqlc.narg('tenant_public_id')::text
-    )
     AND (sqlc.narg('tenant_id')::uuid IS NULL OR u.tenant_id = sqlc.narg('tenant_id')::uuid)
     AND (
         sqlc.narg('email')::text IS NULL

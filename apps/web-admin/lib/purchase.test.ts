@@ -144,25 +144,21 @@ describe("listPurchases", () => {
 
     const result = await listPurchases("TENANT001", "en", {
       episodeId: "018f0f90-0001-7000-8000-0000000e0001",
-      episodePublicId: "EPISODE001",
       purchasedFrom: "2026-02-28T15:00:00Z",
       purchasedTo: "2026-03-31T15:00:00Z",
       readerEmail: "reader@example.com",
       seriesId: "018f0f90-0001-7000-8000-0000000500a1",
-      seriesPublicId: "SERIES001",
       token: "current-page",
     });
 
     expect(mockListPurchases).toHaveBeenCalledWith(
       {
         episodeId: "018f0f90-0001-7000-8000-0000000e0001",
-        episodePublicId: "EPISODE001",
         limit: 20,
         purchasedFrom: "2026-02-28T15:00:00Z",
         purchasedTo: "2026-03-31T15:00:00Z",
         readerEmail: "reader@example.com",
         seriesId: "018f0f90-0001-7000-8000-0000000500a1",
-        seriesPublicId: "SERIES001",
         tenant: { tenantId: "TENANT001" },
         token: "current-page",
       },

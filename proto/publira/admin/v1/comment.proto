@@ -115,21 +115,19 @@ message CommentReport {
 
 // Cursor pagination. Field shape and token rules: proto/README.md.
 message ListCommentsRequest {
+  // Replaced by series_id, episode_id, and author_id.
+  reserved 3, 4, 7;
+  reserved "series_public_id", "episode_public_id", "author_public_id";
+
   publira.types.v1.TenantContext tenant = 1;
   // One of the statuses AdminComment.status lists. Empty lists every state,
   // which is the only way to read one episode's whole comment history at once.
   // Anything else is invalid_argument.
   string status = 2;
-  // Replaced by series_id and episode_id, each of which wins over its twin
-  // when set.
-  string series_public_id = 3 [deprecated = true];
-  string episode_public_id = 4 [deprecated = true];
   // Max items in one page. <= 0 or > 100 falls back to 20.
   int32 limit = 5;
   // Opaque token from a previous response. Empty for the first page.
   string token = 6;
-  // Replaced by author_id, which wins over it when set.
-  string author_public_id = 7 [deprecated = true];
   // Narrow the list to one series or one episode, by primary key. Empty means
   // the tenant's comments on everything, which is what makes the approval
   // queue a single list rather than one per episode.

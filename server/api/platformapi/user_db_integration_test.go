@@ -40,9 +40,6 @@ func TestDBListEndUsersExcludesTenantMembers(t *testing.T) {
 	if !slices.Equal(publicIDs, []string{reader.PublicID}) {
 		t.Fatalf("listed public IDs = %v, want only the end user %q", publicIDs, reader.PublicID)
 	}
-	if got := listResp.Users[0].TenantIds; !slices.Equal(got, []string{"TENANT000001"}) { //nolint:staticcheck // the previous release's console reads only this field
-		t.Fatalf("tenant_ids = %v, want the tenant the user belongs to", got)
-	}
 	if got := listResp.Users[0]; got.TenantId != tenantID.String() || got.TenantPublicId != "TENANT000001" {
 		t.Fatalf("tenant = %q / %q, want %s / TENANT000001", got.TenantId, got.TenantPublicId, tenantID)
 	}
@@ -51,9 +48,7 @@ func TestDBListEndUsersExcludesTenantMembers(t *testing.T) {
 	}
 }
 
-// The tenant filter names the tenant by primary key; the console of the
-// previous release names it by public ID alone, and the key wins over its twin
-// when a request carries both.
+// The tenant filter names the tenant by primary key.
 func TestDBListEndUsersFiltersByTenant(t *testing.T) {
 	t.Parallel()
 
@@ -71,8 +66,7 @@ func TestDBListEndUsersFiltersByTenant(t *testing.T) {
 		want []string
 	}{
 		{"by primary key", &publirasplatformv1.ListEndUsersRequest{TenantId: readersID.String()}, []string{reader.PublicID}},
-		{"by public ID", &publirasplatformv1.ListEndUsersRequest{TenantPublicId: "TENANT000001"}, []string{reader.PublicID}},                                              //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
-		{"by both, naming two tenants", &publirasplatformv1.ListEndUsersRequest{TenantId: writersID.String(), TenantPublicId: "TENANT000001"}, []string{writer.PublicID}}, //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
+		{"by another primary key", &publirasplatformv1.ListEndUsersRequest{TenantId: writersID.String()}, []string{writer.PublicID}},
 		{"by a key no tenant has", &publirasplatformv1.ListEndUsersRequest{TenantId: uuid.NewString()}, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

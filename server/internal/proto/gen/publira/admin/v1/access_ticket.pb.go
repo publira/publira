@@ -183,13 +183,6 @@ type ListAccessTicketsRequest struct {
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	// Max items in one page. <= 0 or > 100 falls back to 20.
 	Limit int32 `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
-	// Optional filters (empty = no filter). Replaced by user_id and
-	// episode_id, each of which wins over its twin when set.
-	//
-	// Deprecated: Marked as deprecated in publira/admin/v1/access_ticket.proto.
-	UserPublicId string `protobuf:"bytes,4,opt,name=user_public_id,json=userPublicId,proto3" json:"user_public_id,omitempty"`
-	// Deprecated: Marked as deprecated in publira/admin/v1/access_ticket.proto.
-	EpisodePublicId string `protobuf:"bytes,5,opt,name=episode_public_id,json=episodePublicId,proto3" json:"episode_public_id,omitempty"`
 	// When true, omit revoked tickets from the list.
 	ActiveOnly bool `protobuf:"varint,6,opt,name=active_only,json=activeOnly,proto3" json:"active_only,omitempty"`
 	// Opaque token from a previous response. Empty for the first page.
@@ -245,22 +238,6 @@ func (x *ListAccessTicketsRequest) GetLimit() int32 {
 		return x.Limit
 	}
 	return 0
-}
-
-// Deprecated: Marked as deprecated in publira/admin/v1/access_ticket.proto.
-func (x *ListAccessTicketsRequest) GetUserPublicId() string {
-	if x != nil {
-		return x.UserPublicId
-	}
-	return ""
-}
-
-// Deprecated: Marked as deprecated in publira/admin/v1/access_ticket.proto.
-func (x *ListAccessTicketsRequest) GetEpisodePublicId() string {
-	if x != nil {
-		return x.EpisodePublicId
-	}
-	return ""
 }
 
 func (x *ListAccessTicketsRequest) GetActiveOnly() bool {
@@ -607,18 +584,16 @@ const file_publira_admin_v1_access_ticket_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\f \x01(\tR\tcreatedAt\x12\x16\n" +
 	"\x06status\x18\r \x01(\tR\x06status\x12\x0e\n" +
-	"\x02id\x18\x0e \x01(\tR\x02idJ\x04\b\x0f\x10\x10R\x06source\"\xc0\x02\n" +
+	"\x02id\x18\x0e \x01(\tR\x02idJ\x04\b\x0f\x10\x10R\x06source\"\x95\x02\n" +
 	"\x18ListAccessTicketsRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x14\n" +
-	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12(\n" +
-	"\x0euser_public_id\x18\x04 \x01(\tB\x02\x18\x01R\fuserPublicId\x12.\n" +
-	"\x11episode_public_id\x18\x05 \x01(\tB\x02\x18\x01R\x0fepisodePublicId\x12\x1f\n" +
+	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x1f\n" +
 	"\vactive_only\x18\x06 \x01(\bR\n" +
 	"activeOnly\x12\x14\n" +
 	"\x05token\x18\a \x01(\tR\x05token\x12\x17\n" +
 	"\auser_id\x18\b \x01(\tR\x06userId\x12\x1d\n" +
 	"\n" +
-	"episode_id\x18\t \x01(\tR\tepisodeIdJ\x04\b\x03\x10\x04R\x06offset\"\xa0\x01\n" +
+	"episode_id\x18\t \x01(\tR\tepisodeIdJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06R\x06offsetR\x0euser_public_idR\x11episode_public_id\"\xa0\x01\n" +
 	"\x19ListAccessTicketsResponse\x12=\n" +
 	"\atickets\x18\x01 \x03(\v2#.publira.admin.v1.AdminAccessTicketR\atickets\x12%\n" +
 	"\x0eprevious_token\x18\x02 \x01(\tR\rpreviousToken\x12\x1d\n" +

@@ -10,58 +10,10 @@ import { findTenantLocales } from "#lib/tenant-locales";
 import { readTenantTimeZone } from "#lib/tenant-timezone";
 
 import type {
-  AnnouncementAudienceCondition,
   AnnouncementItem,
   CreateAnnouncementActionState,
 } from "../announcement-types";
-import type {
-  AudiencePlan,
-  AudienceSeries,
-} from "./announcement-audience-fields";
 import { AnnouncementForm } from "./announcement-form";
-
-/**
- * The stored audience with every series and plan named by primary key. The
- * previous release's server answers a condition by `public_id` alone, so the
- * key is taken from the list the form picks from.
- */
-export const withAudienceKeys = (
-  conditions: readonly AnnouncementAudienceCondition[] | null,
-  series: readonly AudienceSeries[],
-  plans: readonly AudiencePlan[]
-): AnnouncementAudienceCondition[] | null =>
-  conditions?.map((condition) => {
-    switch (condition.type) {
-      case "follows_series":
-      case "bought_series_episode": {
-        return condition.seriesId
-          ? condition
-          : {
-              ...condition,
-              seriesId:
-                series.find(
-                  ({ publicId }) => publicId === condition.seriesPublicId
-                )?.id ?? "",
-            };
-      }
-
-      case "subscription": {
-        return condition.planId
-          ? condition
-          : {
-              ...condition,
-              planId:
-                plans.find(
-                  ({ publicId }) => publicId === condition.planPublicId
-                )?.id ?? "",
-            };
-      }
-
-      default: {
-        return condition;
-      }
-    }
-  }) ?? null;
 
 /** The plans a subscription condition can name, by name. */
 const readAudiencePlans = async (tenantId: string) => {
@@ -125,16 +77,7 @@ export const AnnouncementFormData = async ({
   return (
     <AnnouncementForm
       action={action}
-      announcement={
-        announcement && {
-          ...announcement,
-          audience: withAudienceKeys(
-            announcement.audience,
-            seriesResult.series,
-            plansResult.plans
-          ),
-        }
-      }
+      announcement={announcement}
       plans={plansResult.plans}
       plansErrorMessage={plansResult.message}
       series={seriesResult.series}

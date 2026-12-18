@@ -1297,10 +1297,6 @@ type GetAudienceStatsRequest struct {
 	EndDate   string `protobuf:"bytes,3,opt,name=end_date,json=endDate,proto3" json:"end_date,omitempty"`
 	// AUDIENCE_GROUP_BY_UNSPECIFIED is refused.
 	GroupBy AudienceGroupBy `protobuf:"varint,4,opt,name=group_by,json=groupBy,proto3,enum=publira.admin.v1.AudienceGroupBy" json:"group_by,omitempty"`
-	// Replaced by series_id, which wins over it when set.
-	//
-	// Deprecated: Marked as deprecated in publira/admin/v1/engagement.proto.
-	SeriesPublicId string `protobuf:"bytes,5,opt,name=series_public_id,json=seriesPublicId,proto3" json:"series_public_id,omitempty"`
 	// Cursor pagination of an AUDIENCE_GROUP_BY_SERIES report. Field shape and
 	// token rules: proto/README.md. An AUDIENCE_GROUP_BY_DAY report holds one
 	// row per day of a period no longer than 366 days, answers all of them at
@@ -1374,14 +1370,6 @@ func (x *GetAudienceStatsRequest) GetGroupBy() AudienceGroupBy {
 		return x.GroupBy
 	}
 	return AudienceGroupBy_AUDIENCE_GROUP_BY_UNSPECIFIED
-}
-
-// Deprecated: Marked as deprecated in publira/admin/v1/engagement.proto.
-func (x *GetAudienceStatsRequest) GetSeriesPublicId() string {
-	if x != nil {
-		return x.SeriesPublicId
-	}
-	return ""
 }
 
 func (x *GetAudienceStatsRequest) GetLimit() int32 {
@@ -1566,10 +1554,6 @@ func (x *EpisodePageReach) GetReaderCount() int64 {
 type GetEpisodeDropOffRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
-	// Replaced by episode_id, which wins over it when set.
-	//
-	// Deprecated: Marked as deprecated in publira/admin/v1/engagement.proto.
-	EpisodePublicId string `protobuf:"bytes,2,opt,name=episode_public_id,json=episodePublicId,proto3" json:"episode_public_id,omitempty"`
 	// The period, as inclusive calendar dates (YYYY-MM-DD) in the tenant's time
 	// zone: the first no later than the last, and covering at most 366 days.
 	// Both are required.
@@ -1617,14 +1601,6 @@ func (x *GetEpisodeDropOffRequest) GetTenant() *v1.TenantContext {
 		return x.Tenant
 	}
 	return nil
-}
-
-// Deprecated: Marked as deprecated in publira/admin/v1/engagement.proto.
-func (x *GetEpisodeDropOffRequest) GetEpisodePublicId() string {
-	if x != nil {
-		return x.EpisodePublicId
-	}
-	return ""
 }
 
 func (x *GetEpisodeDropOffRequest) GetStartDate() string {
@@ -1827,10 +1803,6 @@ type GetRetentionCohortsRequest struct {
 	// after end_date.
 	StartDate string `protobuf:"bytes,2,opt,name=start_date,json=startDate,proto3" json:"start_date,omitempty"`
 	EndDate   string `protobuf:"bytes,3,opt,name=end_date,json=endDate,proto3" json:"end_date,omitempty"`
-	// Replaced by series_id, which wins over it when set.
-	//
-	// Deprecated: Marked as deprecated in publira/admin/v1/engagement.proto.
-	SeriesPublicId string `protobuf:"bytes,4,opt,name=series_public_id,json=seriesPublicId,proto3" json:"series_public_id,omitempty"`
 	// Narrows the activity to one series, by primary key: a reader is active in
 	// a week when they viewed, finished, or bought an episode of it. The cohorts
 	// stay every reader who signed up. Empty counts activity anywhere in the
@@ -1887,14 +1859,6 @@ func (x *GetRetentionCohortsRequest) GetStartDate() string {
 func (x *GetRetentionCohortsRequest) GetEndDate() string {
 	if x != nil {
 		return x.EndDate
-	}
-	return ""
-}
-
-// Deprecated: Marked as deprecated in publira/admin/v1/engagement.proto.
-func (x *GetRetentionCohortsRequest) GetSeriesPublicId() string {
-	if x != nil {
-		return x.SeriesPublicId
 	}
 	return ""
 }
@@ -2177,13 +2141,6 @@ type ExportStatsRequest struct {
 	// zone, on the same terms as the report's own RPC.
 	StartDate string `protobuf:"bytes,3,opt,name=start_date,json=startDate,proto3" json:"start_date,omitempty"`
 	EndDate   string `protobuf:"bytes,4,opt,name=end_date,json=endDate,proto3" json:"end_date,omitempty"`
-	// Replaced by series_id and episode_id, each of which wins over its twin
-	// when set.
-	//
-	// Deprecated: Marked as deprecated in publira/admin/v1/engagement.proto.
-	SeriesPublicId string `protobuf:"bytes,5,opt,name=series_public_id,json=seriesPublicId,proto3" json:"series_public_id,omitempty"`
-	// Deprecated: Marked as deprecated in publira/admin/v1/engagement.proto.
-	EpisodePublicId string `protobuf:"bytes,6,opt,name=episode_public_id,json=episodePublicId,proto3" json:"episode_public_id,omitempty"`
 	// Narrows an audience report to one series, by primary key, as
 	// GetAudienceStatsRequest's field of the same name does. Any other kind
 	// refuses it, since the file would not be narrowed the way the request says.
@@ -2249,22 +2206,6 @@ func (x *ExportStatsRequest) GetStartDate() string {
 func (x *ExportStatsRequest) GetEndDate() string {
 	if x != nil {
 		return x.EndDate
-	}
-	return ""
-}
-
-// Deprecated: Marked as deprecated in publira/admin/v1/engagement.proto.
-func (x *ExportStatsRequest) GetSeriesPublicId() string {
-	if x != nil {
-		return x.SeriesPublicId
-	}
-	return ""
-}
-
-// Deprecated: Marked as deprecated in publira/admin/v1/engagement.proto.
-func (x *ExportStatsRequest) GetEpisodePublicId() string {
-	if x != nil {
-		return x.EpisodePublicId
 	}
 	return ""
 }
@@ -2467,17 +2408,16 @@ const file_publira_admin_v1_engagement_proto_rawDesc = "" +
 	"view_count\x18\x04 \x01(\x03R\tviewCount\x12%\n" +
 	"\x0ecomplete_count\x18\x05 \x01(\x03R\rcompleteCount\x12%\n" +
 	"\x0ereaction_count\x18\x06 \x01(\x03R\rreactionCount\x12'\n" +
-	"\x0freaction_points\x18\a \x01(\x03R\x0ereactionPoints\"\xc1\x02\n" +
+	"\x0freaction_points\x18\a \x01(\x03R\x0ereactionPoints\"\xab\x02\n" +
 	"\x17GetAudienceStatsRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x1d\n" +
 	"\n" +
 	"start_date\x18\x02 \x01(\tR\tstartDate\x12\x19\n" +
 	"\bend_date\x18\x03 \x01(\tR\aendDate\x12<\n" +
-	"\bgroup_by\x18\x04 \x01(\x0e2!.publira.admin.v1.AudienceGroupByR\agroupBy\x12,\n" +
-	"\x10series_public_id\x18\x05 \x01(\tB\x02\x18\x01R\x0eseriesPublicId\x12\x14\n" +
+	"\bgroup_by\x18\x04 \x01(\x0e2!.publira.admin.v1.AudienceGroupByR\agroupBy\x12\x14\n" +
 	"\x05limit\x18\x06 \x01(\x05R\x05limit\x12\x14\n" +
 	"\x05token\x18\a \x01(\tR\x05token\x12\x1b\n" +
-	"\tseries_id\x18\b \x01(\tR\bseriesId\"\xae\x02\n" +
+	"\tseries_id\x18\b \x01(\tR\bseriesIdJ\x04\b\x05\x10\x06R\x10series_public_id\"\xae\x02\n" +
 	"\x18GetAudienceStatsResponse\x126\n" +
 	"\x04rows\x18\x01 \x03(\v2\".publira.admin.v1.AudienceStatsRowR\x04rows\x12\x1d\n" +
 	"\n" +
@@ -2491,15 +2431,14 @@ const file_publira_admin_v1_engagement_proto_rawDesc = "" +
 	"\x10EpisodePageReach\x12\x1d\n" +
 	"\n" +
 	"page_index\x18\x01 \x01(\x05R\tpageIndex\x12!\n" +
-	"\freader_count\x18\x02 \x01(\x03R\vreaderCount\"\xdc\x01\n" +
+	"\freader_count\x18\x02 \x01(\x03R\vreaderCount\"\xc5\x01\n" +
 	"\x18GetEpisodeDropOffRequest\x127\n" +
-	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12.\n" +
-	"\x11episode_public_id\x18\x02 \x01(\tB\x02\x18\x01R\x0fepisodePublicId\x12\x1d\n" +
+	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x1d\n" +
 	"\n" +
 	"start_date\x18\x03 \x01(\tR\tstartDate\x12\x19\n" +
 	"\bend_date\x18\x04 \x01(\tR\aendDate\x12\x1d\n" +
 	"\n" +
-	"episode_id\x18\x05 \x01(\tR\tepisodeId\"\xcb\x01\n" +
+	"episode_id\x18\x05 \x01(\tR\tepisodeIdJ\x04\b\x02\x10\x03R\x11episode_public_id\"\xcb\x01\n" +
 	"\x19GetEpisodeDropOffResponse\x128\n" +
 	"\x05pages\x18\x01 \x03(\v2\".publira.admin.v1.EpisodePageReachR\x05pages\x12\x1d\n" +
 	"\n" +
@@ -2513,14 +2452,13 @@ const file_publira_admin_v1_engagement_proto_rawDesc = "" +
 	"week_start\x18\x01 \x01(\tR\tweekStart\x12\x1f\n" +
 	"\vcohort_size\x18\x02 \x01(\x03R\n" +
 	"cohortSize\x12#\n" +
-	"\ractive_counts\x18\x03 \x03(\x03R\factiveCounts\"\xda\x01\n" +
+	"\ractive_counts\x18\x03 \x03(\x03R\factiveCounts\"\xc4\x01\n" +
 	"\x1aGetRetentionCohortsRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x1d\n" +
 	"\n" +
 	"start_date\x18\x02 \x01(\tR\tstartDate\x12\x19\n" +
-	"\bend_date\x18\x03 \x01(\tR\aendDate\x12,\n" +
-	"\x10series_public_id\x18\x04 \x01(\tB\x02\x18\x01R\x0eseriesPublicId\x12\x1b\n" +
-	"\tseries_id\x18\x05 \x01(\tR\bseriesId\"\xb1\x01\n" +
+	"\bend_date\x18\x03 \x01(\tR\aendDate\x12\x1b\n" +
+	"\tseries_id\x18\x05 \x01(\tR\bseriesIdJ\x04\b\x04\x10\x05R\x10series_public_id\"\xb1\x01\n" +
 	"\x1bGetRetentionCohortsResponse\x12;\n" +
 	"\acohorts\x18\x01 \x03(\v2!.publira.admin.v1.RetentionCohortR\acohorts\x12\x1d\n" +
 	"\n" +
@@ -2542,18 +2480,16 @@ const file_publira_admin_v1_engagement_proto_rawDesc = "" +
 	"\n" +
 	"start_date\x18\a \x01(\tR\tstartDate\x12\x19\n" +
 	"\bend_date\x18\b \x01(\tR\aendDate\x12\x1b\n" +
-	"\ttime_zone\x18\t \x01(\tR\btimeZone\"\xd8\x02\n" +
+	"\ttime_zone\x18\t \x01(\tR\btimeZone\"\xab\x02\n" +
 	"\x12ExportStatsRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x125\n" +
 	"\x04kind\x18\x02 \x01(\x0e2!.publira.admin.v1.StatsExportKindR\x04kind\x12\x1d\n" +
 	"\n" +
 	"start_date\x18\x03 \x01(\tR\tstartDate\x12\x19\n" +
-	"\bend_date\x18\x04 \x01(\tR\aendDate\x12,\n" +
-	"\x10series_public_id\x18\x05 \x01(\tB\x02\x18\x01R\x0eseriesPublicId\x12.\n" +
-	"\x11episode_public_id\x18\x06 \x01(\tB\x02\x18\x01R\x0fepisodePublicId\x12\x1b\n" +
+	"\bend_date\x18\x04 \x01(\tR\aendDate\x12\x1b\n" +
 	"\tseries_id\x18\a \x01(\tR\bseriesId\x12\x1d\n" +
 	"\n" +
-	"episode_id\x18\b \x01(\tR\tepisodeId\"'\n" +
+	"episode_id\x18\b \x01(\tR\tepisodeIdJ\x04\b\x05\x10\x06J\x04\b\x06\x10\aR\x10series_public_idR\x11episode_public_id\"'\n" +
 	"\x13ExportStatsResponse\x12\x10\n" +
 	"\x03csv\x18\x01 \x01(\fR\x03csv*\x87\x01\n" +
 	"\x0eRevenueGroupBy\x12 \n" +

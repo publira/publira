@@ -330,12 +330,42 @@ const AuditLogsTableBody = async ({
   );
 };
 
+/**
+ * The key of the operator the address names. A link made before the filter
+ * names the operator by public ID alone, which is read back to the key; one
+ * that names no operator the platform has is left without a key.
+ */
+const addressActorUserId = async ({
+  actorUserId,
+  actorUserPublicId,
+}: Pick<
+  AuditLogsPathInput,
+  "actorUserId" | "actorUserPublicId"
+>): Promise<string> => {
+  if (actorUserId || !actorUserPublicId) {
+    return actorUserId;
+  }
+
+  const { operators } = await listAllPlatformOperators();
+
+  return (
+    operators.find(({ publicId }) => publicId === actorUserPublicId)?.id ?? ""
+  );
+};
+
 const AuditLogsContent = async ({
   searchParams,
 }: Pick<AuditLogsPageProps, "searchParams">) => {
   const [search, locale] = await Promise.all([searchParams, getLocale()]);
 
-  const { token, ...filters } = parseAuditLogFilters(search);
+  const { token, ...addressFilters } = parseAuditLogFilters(search);
+
+  // The list is asked by the operator's key, and the links the page writes
+  // carry it.
+  const filters = {
+    ...addressFilters,
+    actorUserId: await addressActorUserId(addressFilters),
+  };
 
   const hasFilter = Boolean(
     filters.actorUserId ||

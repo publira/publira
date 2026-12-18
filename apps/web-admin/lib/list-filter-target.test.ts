@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   isPrimaryKey,
   listFilterIdentifiers,
-  readListPageByIssuedIdentity,
+  listFilterKey,
   resolveReaderFilter,
   resolveSeriesEpisodeFilter,
 } from "./list-filter-target";
@@ -72,11 +72,9 @@ describe("listFilterIdentifiers", () => {
     });
   });
 
-  // The server keys a page token by the field the filter was named with, so
-  // the token an older address carries keeps paging its list.
-  it("names an older address's public_id alone, as the console that wrote it did", () => {
+  it("names an older address's public_id by the key of the entity it finds", () => {
     expect(listFilterIdentifiers("SERIES001", series)).toEqual({
-      id: "",
+      id: SERIES_ID,
       publicId: "SERIES001",
     });
   });
@@ -120,17 +118,17 @@ describe("resolveSeriesEpisodeFilter", () => {
     });
   });
 
-  it("shows the series and the episode an older link names by public_id, and narrows by those", async () => {
+  it("shows the series and the episode an older link names by public_id, and narrows by their keys", async () => {
     const result = await resolveSeriesEpisodeFilter({
       episode: "EPISODE001",
       series: "SERIES001",
     });
 
     expect(result).toMatchObject({
-      episodeFilter: { id: "", publicId: "EPISODE001" },
+      episodeFilter: { id: EPISODE_ID, publicId: "EPISODE001" },
       selectedEpisode: episode,
       selectedSeries: series,
-      seriesFilter: { id: "", publicId: "SERIES001" },
+      seriesFilter: { id: SERIES_ID, publicId: "SERIES001" },
     });
   });
 
@@ -254,14 +252,14 @@ describe("resolveReaderFilter", () => {
     });
   });
 
-  it("shows the reader an older link names by public_id, and narrows by that", async () => {
+  it("shows the reader an older link names by public_id, and narrows by the reader's key", async () => {
     mockGetReader.mockResolvedValue({ ok: true, reader });
 
     const result = await resolveReaderFilter("TENANT001", "en", "READER001");
 
     expect(mockGetReader).toHaveBeenCalledWith("TENANT001", "en", "READER001");
     expect(result).toMatchObject({
-      filter: { id: "", publicId: "READER001" },
+      filter: { id: READER_ID, publicId: "READER001" },
       selectedReader: { id: READER_ID },
     });
   });
@@ -275,43 +273,20 @@ describe("resolveReaderFilter", () => {
   });
 });
 
-describe("readListPageByIssuedIdentity", () => {
-  const identifiers = { id: READER_ID, publicId: "READER001" };
-
-  it("reads the page by both ids", async () => {
-    const read = vi.fn(() => Promise.resolve({ ok: true }));
-
-    expect(await readListPageByIssuedIdentity(identifiers, read)).toEqual({
-      ok: true,
-    });
-    expect(read).toHaveBeenCalledOnce();
-    expect(read).toHaveBeenCalledWith(identifiers);
+describe("listFilterKey", () => {
+  it("names a filter by its key", () => {
+    expect(listFilterKey({ id: READER_ID, publicId: "READER001" })).toBe(
+      READER_ID
+    );
   });
 
-  // A page link the previous console wrote carries a token issued for the
-  // public_id, which the server keeps paging.
-  it("reads a page whose token the server refuses again by the public_id alone", async () => {
-    const read = vi
-      .fn<
-        (
-          ids: typeof identifiers
-        ) => Promise<{ ok: boolean; rejectedToken?: boolean }>
-      >()
-      .mockResolvedValueOnce({ ok: false, rejectedToken: true })
-      .mockResolvedValueOnce({ ok: true });
-
-    expect(await readListPageByIssuedIdentity(identifiers, read)).toEqual({
-      ok: true,
-    });
-    expect(read).toHaveBeenLastCalledWith({ id: "", publicId: "READER001" });
+  // The API refuses a value that is not a key, where an empty one would
+  // answer the whole list.
+  it("names a filter found by no key by its public_id", () => {
+    expect(listFilterKey({ id: "", publicId: "READER001" })).toBe("READER001");
   });
 
-  it("reports any other failure as it came", async () => {
-    const read = vi.fn(() => Promise.resolve({ ok: false }));
-
-    expect(await readListPageByIssuedIdentity(identifiers, read)).toEqual({
-      ok: false,
-    });
-    expect(read).toHaveBeenCalledOnce();
+  it("names no filter by nothing", () => {
+    expect(listFilterKey({ id: "", publicId: "" })).toBe("");
   });
 });

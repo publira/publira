@@ -100,7 +100,6 @@ func TestListAuditLogsSuccess(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListAuditLogsByTenantDesc)).
 		WithArgs(
 			tenantID,
-			sql.NullString{},
 			uuid.NullUUID{},
 			sql.NullString{},
 			sql.NullTime{},
@@ -147,7 +146,7 @@ func TestListAuditLogsFirstPageReportsNextToken(t *testing.T) {
 	ids := []uuid.UUID{uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())}
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListAuditLogsByTenantDesc)).
-		WithArgs(tenantID, sql.NullString{}, uuid.NullUUID{}, sql.NullString{}, sql.NullTime{}, sql.NullTime{}, uuid.NullUUID{}, false, sql.NullTime{}, int32(3)).
+		WithArgs(tenantID, uuid.NullUUID{}, sql.NullString{}, sql.NullTime{}, sql.NullTime{}, uuid.NullUUID{}, false, sql.NullTime{}, int32(3)).
 		WillReturnRows(addAuditLogRow(
 			addAuditLogRow(
 				addAuditLogRow(auditLogColumns(), ids[0], tenantID, userID, "first", "success", now),
@@ -188,7 +187,7 @@ func TestListAuditLogsFollowsNextToken(t *testing.T) {
 	client, mock, sessionToken := newAuditLogClient(t, tenantID, userID, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListAuditLogsByTenantDesc)).
-		WithArgs(tenantID, sql.NullString{}, uuid.NullUUID{}, sql.NullString{}, sql.NullTime{}, sql.NullTime{}, boundaryID, false, boundaryAt, int32(3)).
+		WithArgs(tenantID, uuid.NullUUID{}, sql.NullString{}, sql.NullTime{}, sql.NullTime{}, boundaryID, false, boundaryAt, int32(3)).
 		WillReturnRows(addAuditLogRow(auditLogColumns(), uuid.Must(uuid.NewV7()), tenantID, userID, "last", "success", now.Add(-2*time.Minute)))
 
 	req := newAuditLogRequest(tenantID)
@@ -218,7 +217,7 @@ func TestListAuditLogsFollowsPreviousTokenBackwards(t *testing.T) {
 	newerID := uuid.Must(uuid.NewV7())
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListAuditLogsByTenantAsc)).
-		WithArgs(tenantID, sql.NullString{}, uuid.NullUUID{}, sql.NullString{}, sql.NullTime{}, sql.NullTime{}, boundaryID, false, boundaryAt, int32(3)).
+		WithArgs(tenantID, uuid.NullUUID{}, sql.NullString{}, sql.NullTime{}, sql.NullTime{}, boundaryID, false, boundaryAt, int32(3)).
 		WillReturnRows(addAuditLogRow(
 			addAuditLogRow(auditLogColumns(), olderID, tenantID, userID, "older", "success", now.Add(-2*time.Minute)),
 			newerID, tenantID, userID, "newer", "success", now.Add(-time.Minute),
@@ -279,7 +278,7 @@ func TestListAuditLogsEmptyPageKeepsAWayBack(t *testing.T) {
 			boundaryID := uuid.Must(uuid.NewV7())
 			client, mock, sessionToken := newAuditLogClient(t, tenantID, userID, now)
 			mock.ExpectQuery(regexp.QuoteMeta(test.wantQuery)).
-				WithArgs(tenantID, sql.NullString{}, uuid.NullUUID{}, sql.NullString{}, sql.NullTime{}, sql.NullTime{}, boundaryID, false, now, int32(21)).
+				WithArgs(tenantID, uuid.NullUUID{}, sql.NullString{}, sql.NullTime{}, sql.NullTime{}, boundaryID, false, now, int32(21)).
 				WillReturnRows(auditLogColumns())
 
 			req := newAuditLogRequest(tenantID)
@@ -311,7 +310,7 @@ func TestListAuditLogsEmptyPageKeepsAWayBack(t *testing.T) {
 				recoveryRows = addAuditLogRow(recoveryRows, uuid.Must(uuid.NewV7()), tenantID, userID, "older", "success", now.Add(-time.Minute))
 			}
 			mock.ExpectQuery(regexp.QuoteMeta(test.wantRecoveryQuery)).
-				WithArgs(tenantID, sql.NullString{}, uuid.NullUUID{}, sql.NullString{}, sql.NullTime{}, sql.NullTime{}, boundaryID, true, now, int32(21)).
+				WithArgs(tenantID, uuid.NullUUID{}, sql.NullString{}, sql.NullTime{}, sql.NullTime{}, boundaryID, true, now, int32(21)).
 				WillReturnRows(recoveryRows)
 
 			recoveryReq := newAuditLogRequest(tenantID)
@@ -361,7 +360,7 @@ func TestListAuditLogsEmptyRecoveryPageDropsBothTokens(t *testing.T) {
 			boundaryID := uuid.Must(uuid.NewV7())
 			client, mock, sessionToken := newAuditLogClient(t, tenantID, userID, now)
 			mock.ExpectQuery(regexp.QuoteMeta(test.wantQuery)).
-				WithArgs(tenantID, sql.NullString{}, uuid.NullUUID{}, sql.NullString{}, sql.NullTime{}, sql.NullTime{}, boundaryID, true, now, int32(21)).
+				WithArgs(tenantID, uuid.NullUUID{}, sql.NullString{}, sql.NullTime{}, sql.NullTime{}, boundaryID, true, now, int32(21)).
 				WillReturnRows(auditLogColumns())
 
 			req := newAuditLogRequest(tenantID)
@@ -411,13 +410,12 @@ func TestListAuditLogsRejectsAnotherFiltersToken(t *testing.T) {
 	boundary := since.EncodeTimeUUID(pagination.Forward, boundaryAt, boundaryID)
 
 	tests := map[string]struct {
-		token                                          string
-		actor, actorID, action, createdFrom, createdTo string
+		token                                   string
+		actorID, action, createdFrom, createdTo string
 	}{
 		"another action":       {token: boundary, action: "series_deleted", createdFrom: "2026-03-01T00:00:00Z"},
 		"another created_from": {token: boundary, action: "series_created", createdFrom: "2026-03-02T00:00:00Z"},
 		"a created_to added":   {token: boundary, action: "series_created", createdFrom: "2026-03-01T00:00:00Z", createdTo: "2026-04-01T00:00:00Z"},
-		"an actor added":       {token: boundary, actor: "USER000001", action: "series_created", createdFrom: "2026-03-01T00:00:00Z"},
 		"an actor key added":   {token: boundary, actorID: uuid.Must(uuid.NewV7()).String(), action: "series_created", createdFrom: "2026-03-01T00:00:00Z"},
 		"no filter":            {token: boundary},
 		"a recovery token":     {token: since.EncodeTimeUUIDRecovery(pagination.Backward, boundaryAt, boundaryID), action: "series_deleted", createdFrom: "2026-03-01T00:00:00Z"},
@@ -428,7 +426,6 @@ func TestListAuditLogsRejectsAnotherFiltersToken(t *testing.T) {
 			client, mock, sessionToken := newAuditLogClient(t, tenantID, uuid.Must(uuid.NewV7()), boundaryAt)
 
 			req := newAuditLogRequest(tenantID)
-			req.ActorUserPublicId = tt.actor //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
 			req.ActorUserId = tt.actorID
 			req.Action = tt.action
 			req.CreatedFrom = tt.createdFrom
@@ -452,7 +449,6 @@ func TestListAuditLogsDatabaseErrorIsHidden(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListAuditLogsByTenantDesc)).
 		WithArgs(
 			tenantID,
-			sql.NullString{},
 			uuid.NullUUID{},
 			sql.NullString{},
 			sql.NullTime{},

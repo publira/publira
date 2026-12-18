@@ -235,10 +235,10 @@ func TestDBAdminAudienceCountsTheFollowsThatEnded(t *testing.T) {
 	// the period whichever side of the tenant's midnight the test runs on.
 	today := now.In(royaltyZone)
 	res := env.getAudienceStats(t, f.admin, &publiraadminv1.GetAudienceStatsRequest{
-		StartDate:      today.AddDate(0, 0, -1).Format(time.DateOnly),
-		EndDate:        today.AddDate(0, 0, 1).Format(time.DateOnly),
-		GroupBy:        publiraadminv1.AudienceGroupBy_AUDIENCE_GROUP_BY_DAY,
-		SeriesPublicId: f.series.PublicID, //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
+		StartDate: today.AddDate(0, 0, -1).Format(time.DateOnly),
+		EndDate:   today.AddDate(0, 0, 1).Format(time.DateOnly),
+		GroupBy:   publiraadminv1.AudienceGroupBy_AUDIENCE_GROUP_BY_DAY,
+		SeriesId:  f.series.ID.String(),
 	})
 	if got, want := audienceTotalsOf(res.Totals), (audienceFigures{2, 1, 2, 0, 0, 0, 0}); got != want {
 		t.Fatalf("totals = %v, want %v", got, want)
@@ -323,23 +323,19 @@ func TestDBAdminAudienceRefusesASeriesTheTenantDoesNotHave(t *testing.T) {
 	theirs := env.PG.SeedSeries(t, other.Tenant.ID, testutil.SeriesSeed{PublicID: "AUHSERIES01", Title: "Their Series"})
 
 	for name, refusal := range map[string]struct {
-		id, publicID string
-		code         connect.Code
+		id   string
+		code connect.Code
 	}{
-		"unknown":                      {publicID: "NOSUCHSERIES", code: connect.CodeNotFound},
-		"another tenant's":             {publicID: theirs.PublicID, code: connect.CodeNotFound},
-		"unknown by key":               {id: uuid.Must(uuid.NewV7()).String(), code: connect.CodeNotFound},
-		"another tenant's by key":      {id: theirs.ID.String(), code: connect.CodeNotFound},
-		"another tenant's by key, too": {id: theirs.ID.String(), publicID: f.series.PublicID, code: connect.CodeNotFound},
-		"a key that is not one":        {id: "not-a-key", code: connect.CodeInvalidArgument},
+		"unknown":               {id: uuid.Must(uuid.NewV7()).String(), code: connect.CodeNotFound},
+		"another tenant's":      {id: theirs.ID.String(), code: connect.CodeNotFound},
+		"a key that is not one": {id: "not-a-key", code: connect.CodeInvalidArgument},
 	} {
 		_, err := env.engagementClient().GetAudienceStats(testutil.WithBearer(context.Background(), f.admin.token()), &publiraadminv1.GetAudienceStatsRequest{
-			Tenant:         f.admin.tenantContext(),
-			StartDate:      "2026-01-10",
-			EndDate:        "2026-01-12",
-			GroupBy:        publiraadminv1.AudienceGroupBy_AUDIENCE_GROUP_BY_DAY,
-			SeriesId:       refusal.id,
-			SeriesPublicId: refusal.publicID, //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
+			Tenant:    f.admin.tenantContext(),
+			StartDate: "2026-01-10",
+			EndDate:   "2026-01-12",
+			GroupBy:   publiraadminv1.AudienceGroupBy_AUDIENCE_GROUP_BY_DAY,
+			SeriesId:  refusal.id,
 		})
 		if connect.CodeOf(err) != refusal.code {
 			t.Fatalf("%s series: error = %v, want %s", name, err, refusal.code)

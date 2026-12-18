@@ -154,9 +154,6 @@ const audienceConditionsSchema = (t: AdminMessageAccessor) => {
     .min(1, t("admin.announcements.validation.audience_series_required"))
     .max(64);
 
-  // The twin the previous release's server reads; the key is what is required.
-  const publicId = z.string().trim().max(64);
-
   const days = z.coerce
     .number(t("admin.announcements.validation.audience_days_range"))
     .int(t("admin.announcements.validation.audience_days_range"))
@@ -174,19 +171,10 @@ const audienceConditionsSchema = (t: AdminMessageAccessor) => {
       z.discriminatedUnion(
         "type",
         [
-          z.object({
-            seriesId,
-            seriesPublicId: publicId,
-            type: z.literal("follows_series"),
-          }),
-          z.object({
-            seriesId,
-            seriesPublicId: publicId,
-            type: z.literal("bought_series_episode"),
-          }),
+          z.object({ seriesId, type: z.literal("follows_series") }),
+          z.object({ seriesId, type: z.literal("bought_series_episode") }),
           z.object({
             planId: z.string().trim().max(64),
-            planPublicId: publicId,
             state: z.enum(["active", "ended"]),
             type: z.literal("subscription"),
           }),
@@ -264,14 +252,11 @@ const audienceFieldErrors = (
  */
 interface AudienceConditionFields {
   boughtSeriesEpisodeSeries?: string;
-  boughtSeriesEpisodeSeriesPublicId?: string;
   followsSeriesSeries?: string;
-  followsSeriesSeriesPublicId?: string;
   lastReadDaysAgoDays?: string;
   locale?: string;
   signedUpWithinDaysDays?: string;
   subscriptionPlan?: string;
-  subscriptionPlanPublicId?: string;
   subscriptionState?: string;
 }
 
@@ -285,7 +270,6 @@ const toRawConditions = (
       case "follows_series": {
         return {
           seriesId: fields.followsSeriesSeries ?? "",
-          seriesPublicId: fields.followsSeriesSeriesPublicId ?? "",
           type,
         };
       }
@@ -293,7 +277,6 @@ const toRawConditions = (
       case "bought_series_episode": {
         return {
           seriesId: fields.boughtSeriesEpisodeSeries ?? "",
-          seriesPublicId: fields.boughtSeriesEpisodeSeriesPublicId ?? "",
           type,
         };
       }
@@ -301,7 +284,6 @@ const toRawConditions = (
       case "subscription": {
         return {
           planId: fields.subscriptionPlan ?? "",
-          planPublicId: fields.subscriptionPlanPublicId ?? "",
           state: fields.subscriptionState ?? "",
           type,
         };
@@ -435,17 +417,9 @@ const parseAnnouncementForm = async (
         kind: "value",
         name: "audience_bought_series_episode_series",
       },
-      boughtSeriesEpisodeSeriesPublicId: {
-        kind: "value",
-        name: "audience_bought_series_episode_series_public_id",
-      },
       followsSeriesSeries: {
         kind: "value",
         name: "audience_follows_series_series",
-      },
-      followsSeriesSeriesPublicId: {
-        kind: "value",
-        name: "audience_follows_series_series_public_id",
       },
       lastReadDaysAgoDays: {
         kind: "value",
@@ -457,10 +431,6 @@ const parseAnnouncementForm = async (
         name: "audience_signed_up_within_days_days",
       },
       subscriptionPlan: { kind: "value", name: "audience_subscription_plan" },
-      subscriptionPlanPublicId: {
-        kind: "value",
-        name: "audience_subscription_plan_public_id",
-      },
       subscriptionState: { kind: "value", name: "audience_subscription_state" },
       types: { kind: "values", name: "audience_condition" },
     }

@@ -13,6 +13,7 @@ import (
 )
 
 const GetEpisodePageCountByID = `-- name: GetEpisodePageCountByID :one
+
 SELECT e.id,
     e.public_id,
     (
@@ -36,47 +37,14 @@ type GetEpisodePageCountByIDRow struct {
 	PageCount int32     `json:"page_count"`
 }
 
-// GetEpisodePageCountByPublicID for an episode named by its primary key.
-func (q *Queries) GetEpisodePageCountByID(ctx context.Context, arg GetEpisodePageCountByIDParams) (GetEpisodePageCountByIDRow, error) {
-	row := q.db.QueryRowContext(ctx, GetEpisodePageCountByID, arg.TenantID, arg.ID)
-	var i GetEpisodePageCountByIDRow
-	err := row.Scan(&i.ID, &i.PublicID, &i.PageCount)
-	return i, err
-}
-
-const GetEpisodePageCountByPublicID = `-- name: GetEpisodePageCountByPublicID :one
-
-SELECT e.id,
-    e.public_id,
-    (
-        SELECT count(*)
-        FROM episode_images ei
-        WHERE ei.episode_id = e.id
-    )::integer AS page_count
-FROM episodes e
-WHERE e.tenant_id = $1
-    AND e.public_id = $2
-`
-
-type GetEpisodePageCountByPublicIDParams struct {
-	TenantID uuid.UUID `json:"tenant_id"`
-	PublicID string    `json:"public_id"`
-}
-
-type GetEpisodePageCountByPublicIDRow struct {
-	ID        uuid.UUID `json:"id"`
-	PublicID  string    `json:"public_id"`
-	PageCount int32     `json:"page_count"`
-}
-
 // The console's drop-off report: how far into one episode its readers got over
 // a period of the tenant's days, from the episode_page_reach_stats rows
 // aggregate-content-stats rebuilds. Those rows are already tenant days, so the
 // period is a range of stat_date and needs no zone.
 // The episode a report names, and the pages it has now.
-func (q *Queries) GetEpisodePageCountByPublicID(ctx context.Context, arg GetEpisodePageCountByPublicIDParams) (GetEpisodePageCountByPublicIDRow, error) {
-	row := q.db.QueryRowContext(ctx, GetEpisodePageCountByPublicID, arg.TenantID, arg.PublicID)
-	var i GetEpisodePageCountByPublicIDRow
+func (q *Queries) GetEpisodePageCountByID(ctx context.Context, arg GetEpisodePageCountByIDParams) (GetEpisodePageCountByIDRow, error) {
+	row := q.db.QueryRowContext(ctx, GetEpisodePageCountByID, arg.TenantID, arg.ID)
+	var i GetEpisodePageCountByIDRow
 	err := row.Scan(&i.ID, &i.PublicID, &i.PageCount)
 	return i, err
 }

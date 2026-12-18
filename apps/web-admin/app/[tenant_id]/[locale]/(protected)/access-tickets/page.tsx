@@ -21,6 +21,7 @@ import {
 import { DEFAULT_PAGE_SIZE } from "#lib/cursor-page";
 import { getMessages } from "#lib/get-messages";
 import {
+  listFilterKey,
   resolveReaderFilter,
   resolveSeriesEpisodeFilter,
 } from "#lib/list-filter-target";
@@ -89,11 +90,9 @@ const TicketManagerData = async ({
 
   const listResult = await listAccessTickets(tenantId, locale, {
     activeOnly: filters.active,
-    episodeId: target.episodeFilter.id,
-    episodePublicId: target.episodeFilter.publicId,
+    episodeId: listFilterKey(target.episodeFilter),
     token: filters.token,
-    userId: readerTarget.filter.id,
-    userPublicId: readerTarget.filter.publicId,
+    userId: listFilterKey(readerTarget.filter),
   });
 
   await redirectToLoginIfSessionRejected(listResult);

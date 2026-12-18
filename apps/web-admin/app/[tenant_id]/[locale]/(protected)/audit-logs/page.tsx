@@ -33,10 +33,7 @@ import {
   EXPORT_TOO_LARGE_PARAM,
   parseExportTooLarge,
 } from "#lib/export-too-large";
-import {
-  listFilterIdentifiers,
-  readListPageByIssuedIdentity,
-} from "#lib/list-filter-target";
+import { listFilterIdentifiers, listFilterKey } from "#lib/list-filter-target";
 import type { ListFilterIdentifiers } from "#lib/list-filter-target";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
@@ -141,9 +138,8 @@ const AuditLogsContent = async ({
   const filters = parseAuditLogFilters(sp);
   const locale = await getLocale();
 
-  // A key goes with the `public_id` the filter wrote beside it; an older
-  // link's `public_id` goes alone, as the console that wrote it sent it, so
-  // the page token the same link carries keeps paging.
+  // A key goes with the `public_id` the filter wrote beside it, which names
+  // the actor when it is no longer a member.
   const actor = listFilterIdentifiers(
     filters.actor,
     undefined,
@@ -152,17 +148,14 @@ const AuditLogsContent = async ({
 
   const [result, actorCandidatesResult, appliedActorResult, timeZone] =
     await Promise.all([
-      readListPageByIssuedIdentity(actor, ({ id, publicId }) =>
-        listAuditLogs(tenantId, locale, {
-          action: filters.action,
-          actorUserId: id,
-          actorUserPublicId: publicId,
-          createdFrom: filters.from,
-          createdTo: filters.to,
-          limit: pageSize,
-          token: filters.token,
-        })
-      ),
+      listAuditLogs(tenantId, locale, {
+        action: filters.action,
+        actorUserId: listFilterKey(actor),
+        createdFrom: filters.from,
+        createdTo: filters.to,
+        limit: pageSize,
+        token: filters.token,
+      }),
       listAuditActorCandidates(tenantId, locale, { limit: 100 }),
       filters.actor ? findAuditActor(tenantId, locale, actor) : undefined,
       getTenantDisplayTimeZone(tenantId),

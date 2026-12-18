@@ -189,7 +189,7 @@ func (s *adminServer) announcementAudiencesOf(
 	for _, audience := range stored {
 		audiences = append(audiences, audience)
 	}
-	names, err := announcementaudience.LookUpPublicIDs(ctx, s.queriesFor(ctx), tenantID, audiences...)
+	names, err := announcementaudience.LookUpExisting(ctx, s.queriesFor(ctx), tenantID, audiences...)
 	if err != nil {
 		return nil, err
 	}
@@ -713,7 +713,7 @@ func (s *adminServer) announcementAnswer(
 	}
 	var audience *publiraadminv1.AnnouncementAudience
 	if stored != nil {
-		names, err := announcementaudience.LookUpPublicIDs(ctx, s.queriesFor(ctx), tenant.ID, *stored)
+		names, err := announcementaudience.LookUpExisting(ctx, s.queriesFor(ctx), tenant.ID, *stored)
 		if err != nil {
 			return nil, err
 		}

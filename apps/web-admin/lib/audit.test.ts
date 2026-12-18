@@ -88,7 +88,6 @@ describe("audit lib", () => {
     const result = await listAuditLogs("TENANT001", "en", {
       action: " series_created ",
       actorUserId: " 018f0e6d-1000-7000-8000-000000000001 ",
-      actorUserPublicId: " USER001 ",
       limit: 10,
       token: " current-token ",
     });
@@ -97,7 +96,6 @@ describe("audit lib", () => {
       {
         action: "series_created",
         actorUserId: "018f0e6d-1000-7000-8000-000000000001",
-        actorUserPublicId: "USER001",
         createdFrom: "",
         createdTo: "",
         limit: 10,
@@ -195,7 +193,6 @@ describe("audit lib", () => {
       {
         action: "",
         actorUserId: "",
-        actorUserPublicId: "",
         createdFrom: startOfDayIsoString("2026-08-10", "America/Los_Angeles"),
         createdTo: endOfDayIsoString("2026-08-10", "America/Los_Angeles"),
         limit: 20,
@@ -262,7 +259,6 @@ describe("exportAuditLogs", () => {
       {
         action: "label_created",
         actorUserId: ADMIN_ID,
-        actorUserPublicId: "ADMIN001",
         endDate: "2026-01-31",
         startDate: "2026-01-01",
         tenant: { tenantId: "TENANT001" },
@@ -271,7 +267,9 @@ describe("exportAuditLogs", () => {
     );
   });
 
-  it("names an actor an older link gives by public ID alone", async () => {
+  // The API refuses a value that is not a key, where none would leave the
+  // file unnarrowed.
+  it("names an actor an older link gives by public ID by that value", async () => {
     const csv = new TextEncoder().encode("\uFEFFtime,actor_public_id\r\n");
     mockExportAuditLogs.mockResolvedValueOnce({ csv });
 
@@ -280,10 +278,7 @@ describe("exportAuditLogs", () => {
     await exportAuditLogs("TENANT001", { ...january, actor: "ADMIN001" });
 
     expect(mockExportAuditLogs).toHaveBeenCalledWith(
-      expect.objectContaining({
-        actorUserId: "",
-        actorUserPublicId: "ADMIN001",
-      }),
+      expect.objectContaining({ actorUserId: "ADMIN001" }),
       { headers: { Authorization: "Bearer session-token" } }
     );
   });

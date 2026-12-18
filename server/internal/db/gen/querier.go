@@ -1183,14 +1183,12 @@ type Querier interface {
 	// publish or price gate.
 	GetEpisodeImageByIDForTenant(ctx context.Context, arg GetEpisodeImageByIDForTenantParams) (GetEpisodeImageByIDForTenantRow, error)
 	GetEpisodeImagePublicAccessByIDForTenant(ctx context.Context, arg GetEpisodeImagePublicAccessByIDForTenantParams) (GetEpisodeImagePublicAccessByIDForTenantRow, error)
-	// GetEpisodePageCountByPublicID for an episode named by its primary key.
-	GetEpisodePageCountByID(ctx context.Context, arg GetEpisodePageCountByIDParams) (GetEpisodePageCountByIDRow, error)
 	// The console's drop-off report: how far into one episode its readers got over
 	// a period of the tenant's days, from the episode_page_reach_stats rows
 	// aggregate-content-stats rebuilds. Those rows are already tenant days, so the
 	// period is a range of stat_date and needs no zone.
 	// The episode a report names, and the pages it has now.
-	GetEpisodePageCountByPublicID(ctx context.Context, arg GetEpisodePageCountByPublicIDParams) (GetEpisodePageCountByPublicIDRow, error)
+	GetEpisodePageCountByID(ctx context.Context, arg GetEpisodePageCountByIDParams) (GetEpisodePageCountByIDRow, error)
 	// One page's preview source: the smallest stored rendition of a page that is
 	// among the first `page_count` of its episode. A later page is no row at all,
 	// so the preview route cannot be walked through a whole body. Pages are
@@ -2371,12 +2369,10 @@ type Querier interface {
 	ListActiveSeriesIDsByPublishedAtDesc(ctx context.Context, arg ListActiveSeriesIDsByPublishedAtDescParams) ([]ListActiveSeriesIDsByPublishedAtDescRow, error)
 	ListActiveSeriesIDsByTitleAsc(ctx context.Context, arg ListActiveSeriesIDsByTitleAscParams) ([]ListActiveSeriesIDsByTitleAscRow, error)
 	ListActiveSeriesIDsByTitleDesc(ctx context.Context, arg ListActiveSeriesIDsByTitleDescParams) ([]ListActiveSeriesIDsByTitleDescRow, error)
-	// The tenant's subscription plans an audience names, the same way.
-	ListAnnouncementAudiencePlans(ctx context.Context, arg ListAnnouncementAudiencePlansParams) ([]ListAnnouncementAudiencePlansRow, error)
-	// The tenant's series an audience names, by public id as the console sends
-	// them or by id as the audience stores them, so one query turns either into
-	// the other.
-	ListAnnouncementAudienceSeries(ctx context.Context, arg ListAnnouncementAudienceSeriesParams) ([]ListAnnouncementAudienceSeriesRow, error)
+	// Which of the subscription plans an audience names the tenant has.
+	ListAnnouncementAudiencePlans(ctx context.Context, arg ListAnnouncementAudiencePlansParams) ([]uuid.UUID, error)
+	// Which of the series an audience names the tenant has.
+	ListAnnouncementAudienceSeries(ctx context.Context, arg ListAnnouncementAudienceSeriesParams) ([]uuid.UUID, error)
 	// Each of the tenant's announcements the reader opened, and when.
 	ListAnnouncementReadsForDataExport(ctx context.Context, arg ListAnnouncementReadsForDataExportParams) ([]ListAnnouncementReadsForDataExportRow, error)
 	// Worker fan-out: everyone the announcement's audience selects at the moment
@@ -2436,11 +2432,10 @@ type Querier interface {
 	// ASC rows back into display order. A parameterized ORDER BY cannot be read in
 	// index order, so each scan direction gets its own query.
 	// The actor is read through the account while it exists and from what the
-	// entry kept of it once it is deleted, for the public ID filter as for the
-	// columns, so a deleted member's entries are still listed under their public
-	// ID. The primary key filter reaches only the entries whose account exists,
-	// since deleting the account clears the key from them. An entry filed under
-	// an API key is named by the key, which is never deleted.
+	// entry kept of it once it is deleted. The actor filter reaches only the
+	// entries whose account exists, since deleting the account clears the key
+	// from them. An entry filed under an API key is named by the key, which is
+	// never deleted.
 	// cursor rules: proto/README.md.
 	ListAuditLogsByTenantDesc(ctx context.Context, arg ListAuditLogsByTenantDescParams) ([]ListAuditLogsByTenantDescRow, error)
 	// Every tenant that chose automatic closing, for the maintenance pass that

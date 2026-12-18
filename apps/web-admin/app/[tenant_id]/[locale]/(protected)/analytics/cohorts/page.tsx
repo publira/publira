@@ -24,7 +24,11 @@ import {
 import { getRetentionCohorts, getSignUpFunnel } from "#lib/engagement";
 import type { RetentionCohortItem, SignUpFunnelItem } from "#lib/engagement";
 import { getMessages } from "#lib/get-messages";
-import { findOption, listFilterIdentifiers } from "#lib/list-filter-target";
+import {
+  findOption,
+  listFilterIdentifiers,
+  listFilterKey,
+} from "#lib/list-filter-target";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { listAllSeries } from "#lib/series";
@@ -356,9 +360,8 @@ const CohortsContent = async ({
 
   const dates = { end: period.end, start: period.start };
 
-  // The request names the series by key, with its `public_id` beside it while
-  // the previous release's server, which reads only that, may answer. A series
-  // the list cannot find is named by the value the address carries.
+  // The request names the series by key. A series the list cannot find is
+  // named by the value the address carries.
   const seriesList = series ? await listAllSeries() : undefined;
   const selectedSeries = findOption(seriesList?.series ?? [], series);
 
@@ -371,8 +374,7 @@ const CohortsContent = async ({
   const [cohorts, funnel] = await Promise.all([
     getRetentionCohorts(tenantId, locale, {
       ...dates,
-      seriesId: seriesFilter.id,
-      seriesPublicId: seriesFilter.publicId,
+      seriesId: listFilterKey(seriesFilter),
     }),
     isAdmin ? getSignUpFunnel(tenantId, locale, dates) : null,
   ]);

@@ -125,20 +125,19 @@ func nonNilID(id uuid.UUID) string {
 }
 
 // listFilterID reads one filter of a list request: the primary key it names,
-// or, while that is empty, the public ID twin the key replaced, which the
-// console of the previous release sends alone. At most one of the two comes
-// back set. A key that is present but nil names no record, so it is refused
-// rather than read as an absent filter that would list every record.
-func listFilterID(rawID, rawPublicID, field string) (uuid.UUID, string, error) {
+// or uuid.Nil when the field is empty. A key that is present but nil names no
+// record, so it is refused rather than read as an absent filter that would
+// list every record.
+func listFilterID(rawID, field string) (uuid.UUID, error) {
 	if strings.TrimSpace(rawID) == "" {
-		return uuid.Nil, strings.TrimSpace(rawPublicID), nil
+		return uuid.Nil, nil
 	}
 	id, err := recordIDArg(rawID, field)
 	if err != nil {
-		return uuid.Nil, "", err
+		return uuid.Nil, err
 	}
 	if id == uuid.Nil {
-		return uuid.Nil, "", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, fmt.Errorf("%s is not an identifier", field), field)
+		return uuid.Nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, fmt.Errorf("%s is not an identifier", field), field)
 	}
-	return id, "", nil
+	return id, nil
 }

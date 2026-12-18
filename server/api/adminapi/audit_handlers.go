@@ -22,12 +22,11 @@ const (
 )
 
 type auditLogQueryFilters struct {
-	tenantID          uuid.UUID
-	actorUserID       uuid.NullUUID
-	actorUserPublicID sql.NullString
-	action            sql.NullString
-	createdFrom       sql.NullTime
-	createdTo         sql.NullTime
+	tenantID    uuid.UUID
+	actorUserID uuid.NullUUID
+	action      sql.NullString
+	createdFrom sql.NullTime
+	createdTo   sql.NullTime
 }
 
 type auditLogPageRow struct {
@@ -103,16 +102,15 @@ func (s *adminServer) auditLogPage(
 	queries := s.queriesFor(ctx)
 	if direction == pagination.Backward {
 		rows, err := queries.ListAuditLogsByTenantAsc(ctx, dbmodels.ListAuditLogsByTenantAscParams{
-			TenantID:                filters.tenantID,
-			FilterActorUserID:       filters.actorUserID,
-			FilterActorUserPublicID: filters.actorUserPublicID,
-			FilterAction:            filters.action,
-			FilterCreatedFrom:       filters.createdFrom,
-			FilterCreatedTo:         filters.createdTo,
-			CursorID:                uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
-			CursorCreatedAt:         sql.NullTime{Time: keys.Time, Valid: keys.Valid},
-			CursorInclusive:         keys.Inclusive,
-			Limit:                   limit,
+			TenantID:          filters.tenantID,
+			FilterActorUserID: filters.actorUserID,
+			FilterAction:      filters.action,
+			FilterCreatedFrom: filters.createdFrom,
+			FilterCreatedTo:   filters.createdTo,
+			CursorID:          uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
+			CursorCreatedAt:   sql.NullTime{Time: keys.Time, Valid: keys.Valid},
+			CursorInclusive:   keys.Inclusive,
+			Limit:             limit,
 		})
 		if err != nil {
 			return nil, err
@@ -121,16 +119,15 @@ func (s *adminServer) auditLogPage(
 	}
 
 	rows, err := queries.ListAuditLogsByTenantDesc(ctx, dbmodels.ListAuditLogsByTenantDescParams{
-		TenantID:                filters.tenantID,
-		FilterActorUserID:       filters.actorUserID,
-		FilterActorUserPublicID: filters.actorUserPublicID,
-		FilterAction:            filters.action,
-		FilterCreatedFrom:       filters.createdFrom,
-		FilterCreatedTo:         filters.createdTo,
-		CursorID:                uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
-		CursorCreatedAt:         sql.NullTime{Time: keys.Time, Valid: keys.Valid},
-		CursorInclusive:         keys.Inclusive,
-		Limit:                   limit,
+		TenantID:          filters.tenantID,
+		FilterActorUserID: filters.actorUserID,
+		FilterAction:      filters.action,
+		FilterCreatedFrom: filters.createdFrom,
+		FilterCreatedTo:   filters.createdTo,
+		CursorID:          uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
+		CursorCreatedAt:   sql.NullTime{Time: keys.Time, Valid: keys.Valid},
+		CursorInclusive:   keys.Inclusive,
+		Limit:             limit,
 	})
 	if err != nil {
 		return nil, err
@@ -186,7 +183,7 @@ func (s *adminServer) ListAuditLogs(
 		return nil, connect.NewError(connect.CodeInvalidArgument, "created_from must be before created_to")
 	}
 
-	actorUserID, actorUserPublicID, err := listFilterID(req.ActorUserId, req.ActorUserPublicId, "actor_user_id") //nolint:staticcheck // read the deprecated field for requests from the previous release
+	actorUserID, err := listFilterID(req.ActorUserId, "actor_user_id")
 	if err != nil {
 		return nil, err
 	}
@@ -194,9 +191,8 @@ func (s *adminServer) ListAuditLogs(
 	// The list query is scoped to the tenant, so a primary key naming another
 	// tenant's user is an empty list like one naming nothing.
 	filters := auditLogQueryFilters{
-		tenantID:          tenant.ID,
-		actorUserID:       uuid.NullUUID{UUID: actorUserID, Valid: actorUserID != uuid.Nil},
-		actorUserPublicID: sql.NullString{String: actorUserPublicID, Valid: actorUserPublicID != ""},
+		tenantID:    tenant.ID,
+		actorUserID: uuid.NullUUID{UUID: actorUserID, Valid: actorUserID != uuid.Nil},
 		action: sql.NullString{
 			String: strings.TrimSpace(req.Action),
 			Valid:  strings.TrimSpace(req.Action) != "",
@@ -204,10 +200,7 @@ func (s *adminServer) ListAuditLogs(
 		createdFrom: createdFrom,
 		createdTo:   createdTo,
 	}
-	// Each filter is keyed the way the request named it, so a token the
-	// previous release issued still pages the list it was issued for.
 	listKey := pagination.NewListKey("created_at_desc").
-		Value("actor_user_public_id", filters.actorUserPublicID.String).
 		Value("action", filters.action.String).
 		Time("created_from", createdFrom.Time, createdFrom.Valid).
 		Time("created_to", createdTo.Time, createdTo.Valid).

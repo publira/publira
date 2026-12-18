@@ -268,7 +268,6 @@ describe("createAnnouncementAction with an audience and a delivery time", () => 
           {
             audience_follows_series_series:
               " 018f0f90-0001-7000-8000-0000000005e1 ",
-            audience_follows_series_series_public_id: "SERIES001",
           },
         ],
         ["locale", { audience_locale_locale: "ja" }],
@@ -276,7 +275,6 @@ describe("createAnnouncementAction with an audience and a delivery time", () => 
           "subscription",
           {
             audience_subscription_plan: "",
-            audience_subscription_plan_public_id: "",
             audience_subscription_state: "ended",
           },
         ],
@@ -290,13 +288,11 @@ describe("createAnnouncementAction with an audience and a delivery time", () => 
         audience: [
           {
             seriesId: "018f0f90-0001-7000-8000-0000000005e1",
-            seriesPublicId: "SERIES001",
             type: "follows_series",
           },
           { locale: "ja", type: "locale" },
           {
             planId: "",
-            planPublicId: "",
             state: "ended",
             type: "subscription",
           },
@@ -648,7 +644,6 @@ describe("countAnnouncementAudienceAction", () => {
       conditions: [
         {
           seriesId: "018f0f90-0001-7000-8000-0000000005e1",
-          seriesPublicId: "SERIES001",
           type: "follows_series",
         },
         { days: 7, type: "signed_up_within_days" },
@@ -661,7 +656,6 @@ describe("countAnnouncementAudienceAction", () => {
       audience: [
         {
           seriesId: "018f0f90-0001-7000-8000-0000000005e1",
-          seriesPublicId: "SERIES001",
           type: "follows_series",
         },
         { days: 7, type: "signed_up_within_days" },

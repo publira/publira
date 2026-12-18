@@ -273,21 +273,17 @@ func (s *adminServer) ListPurchases(
 	if purchasedFrom.Valid && purchasedTo.Valid && !purchasedFrom.Time.Before(purchasedTo.Time) {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "purchased_from must be before purchased_to")
 	}
-	seriesID, seriesPublicID, err := listFilterID(req.SeriesId, req.SeriesPublicId, "series_id") //nolint:staticcheck // read the deprecated field for requests from the previous release
+	seriesID, err := listFilterID(req.SeriesId, "series_id")
 	if err != nil {
 		return nil, err
 	}
-	episodeID, episodePublicID, err := listFilterID(req.EpisodeId, req.EpisodePublicId, "episode_id") //nolint:staticcheck // read the deprecated field for requests from the previous release
+	episodeID, err := listFilterID(req.EpisodeId, "episode_id")
 	if err != nil {
 		return nil, err
 	}
 	// The address is matched regardless of case, so the token names it in one.
 	readerEmail := emailaddress.Normalize(req.ReaderEmail)
-	// Each filter is keyed the way the request named it, so a token the
-	// previous release issued still pages the list it was issued for.
 	listKey := pagination.NewListKey("purchased_at_desc").
-		Value("series_public_id", seriesPublicID).
-		Value("episode_public_id", episodePublicID).
 		Value("reader_email", readerEmail).
 		Time("purchased_from", purchasedFrom.Time, purchasedFrom.Valid).
 		Time("purchased_to", purchasedTo.Time, purchasedTo.Valid).
@@ -310,33 +306,6 @@ func (s *adminServer) ListPurchases(
 		readerEmail:   sql.NullString{String: readerEmail, Valid: readerEmail != ""},
 		purchasedFrom: purchasedFrom,
 		purchasedTo:   purchasedTo,
-	}
-	empty := &publiraadminv1.ListPurchasesResponse{Purchases: []*publiraadminv1.AdminPurchase{}}
-	if seriesPublicID != "" {
-		series, err := s.queriesFor(ctx).GetSeriesByPublicIDForTenant(ctx, dbmodels.GetSeriesByPublicIDForTenantParams{
-			TenantID: tenant.ID,
-			PublicID: seriesPublicID,
-		})
-		if errors.Is(err, sql.ErrNoRows) {
-			return empty, nil
-		}
-		if err != nil {
-			return nil, s.internalDBError(ctx, "failed to resolve series for list purchases", err, "tenant_id", tenant.ID.String())
-		}
-		filter.seriesID = uuid.NullUUID{UUID: series.ID, Valid: true}
-	}
-	if episodePublicID != "" {
-		episode, err := s.queriesFor(ctx).GetEpisodeByPublicIDForTenant(ctx, dbmodels.GetEpisodeByPublicIDForTenantParams{
-			TenantID: tenant.ID,
-			PublicID: episodePublicID,
-		})
-		if errors.Is(err, sql.ErrNoRows) {
-			return empty, nil
-		}
-		if err != nil {
-			return nil, s.internalDBError(ctx, "failed to resolve episode for list purchases", err, "tenant_id", tenant.ID.String())
-		}
-		filter.episodeID = uuid.NullUUID{UUID: episode.ID, Valid: true}
 	}
 
 	page, err := s.listPurchasePage(ctx, filter, listKey, cursor, keys, limit)

@@ -43,9 +43,10 @@ export interface ListPlatformAuditLogsInput {
   /** The operator to narrow to, by primary key. */
   actorUserId?: string;
   /**
-   * The same operator by `public_id`, sent beside {@link actorUserId} while
-   * the previous release's server, which reads only this, may answer: a filter
-   * it ignores answers every operator's entries.
+   * The same operator by `public_id`, as an address the console wrote before
+   * it named operators by key carries it. Without {@link actorUserId} the
+   * request names the operator by it, which the API refuses rather than
+   * answering every operator's entries.
    */
   actorUserPublicId?: string;
   /** RFC 3339 instants, `createdTo` exclusive, as the API takes them. */
@@ -70,8 +71,6 @@ export type ListPlatformAuditLogsResult =
       message: string;
       nextToken: string;
       previousToken: string;
-      /** The API refused the page token the request carried. */
-      rejectedToken?: boolean;
       /** The API rejected the session — the page raises the login redirect. */
       requiresSignIn: boolean;
     };
@@ -82,6 +81,13 @@ export type ListPlatformAuditLogsResult =
  * also declares `OUTSIDE_CHANGE_CACHE_LIFE`.
  */
 export const platformAuditLogsCacheTag = "platform:audit-logs";
+
+/** The value a request names the operator filter by. */
+const actorFilterKey = ({
+  actorUserId,
+  actorUserPublicId,
+}: Pick<ListPlatformAuditLogsInput, "actorUserId" | "actorUserPublicId">) =>
+  actorUserId?.trim() || actorUserPublicId?.trim() || "";
 
 const listPlatformAuditLogsForSession = async (
   input: ListPlatformAuditLogsInput,
@@ -115,8 +121,7 @@ const listPlatformAuditLogsForSession = async (
       {
         limit,
         action: input.action?.trim() ?? "",
-        actorUserId: input.actorUserId?.trim() ?? "",
-        actorUserPublicId: input.actorUserPublicId?.trim() ?? "",
+        actorUserId: actorFilterKey(input),
         createdFrom: input.createdFrom ?? "",
         createdTo: input.createdTo ?? "",
         tenantId: input.tenantId?.trim() ?? "",
@@ -161,42 +166,19 @@ const listPlatformAuditLogsForSession = async (
       nextToken: "",
       ok: false,
       previousToken: "",
-      rejectedToken:
-        Boolean(input.token) && isRpcError(error, Code.InvalidArgument),
       requiresSignIn: isUnauthenticatedError(error),
       unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
 
-/**
- * Reads one page of the audit log. A page token the previous release's server
- * issued is keyed by the operator's public ID alone, as that server reads the
- * actor, so a page the server refuses the token for is read again naming the
- * operator that way.
- */
+/** Reads one page of the audit log. */
 export const listPlatformAuditLogs = async (
   input: ListPlatformAuditLogsInput
-): Promise<ListPlatformAuditLogsResult> => {
-  const sid = await resolveAccessToken();
-
-  const result = settleCachedRead(
-    await listPlatformAuditLogsForSession(input, sid)
+): Promise<ListPlatformAuditLogsResult> =>
+  settleCachedRead(
+    await listPlatformAuditLogsForSession(input, await resolveAccessToken())
   );
-
-  if (
-    result.ok ||
-    !result.rejectedToken ||
-    !input.actorUserId ||
-    !input.actorUserPublicId
-  ) {
-    return result;
-  }
-
-  return settleCachedRead(
-    await listPlatformAuditLogsForSession({ ...input, actorUserId: "" }, sid)
-  );
-};
 
 /**
  * The filters the audit log's URLs carry, by the names its query string uses.
@@ -208,9 +190,9 @@ export interface AuditLogsPathInput {
   /** The operator by primary key, as the actor filter writes it. */
   actorUserId: string;
   /**
-   * The operator's `public_id`: beside {@link actorUserId}, the twin the actor
-   * filter writes for the previous release's server, which reads only this;
-   * alone, the actor a link made before the filter named.
+   * The operator's `public_id`: beside {@link actorUserId}, what the actor
+   * filter writes with the key; alone, the actor a link made before the
+   * filter named.
    */
   actorUserPublicId: string;
   createdFrom: string;
@@ -282,7 +264,10 @@ export const buildAuditLogCsvPath = (filters: AuditLogsPathInput): string =>
 /** What one download covers: inclusive days and the list's own filters. */
 export interface ExportPlatformAuditLogsInput {
   action: string;
-  /** The operator by primary key, with its `public_id` beside it. */
+  /**
+   * The operator by primary key, or by the `public_id` an older address
+   * carries, as {@link ListPlatformAuditLogsInput} takes them.
+   */
   actorUserId: string;
   actorUserPublicId: string;
   end: string;
@@ -315,8 +300,7 @@ export const exportPlatformAuditLogs = async (
     const response = await apiClient.auditLogs.exportAuditLogs(
       {
         action: input.action,
-        actorUserId: input.actorUserId,
-        actorUserPublicId: input.actorUserPublicId,
+        actorUserId: actorFilterKey(input),
         endDate: input.end,
         startDate: input.start,
         tenantId: input.tenantId,

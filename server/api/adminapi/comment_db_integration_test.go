@@ -744,67 +744,6 @@ func TestDBAdminListCommentsFiltersAndPages(t *testing.T) {
 	}
 }
 
-// The console of the previous release names the series, the episode, and the
-// author by public ID alone. Those still filter; a primary key sent beside its
-// twin wins; and a token pages only the list named the way it was issued for.
-func TestDBAdminListCommentsReadsThePreviousReleasesPublicIDFilters(t *testing.T) {
-	t.Parallel()
-
-	env := newAdminDBEnv(t)
-	fixture := newCommentModerationFixture(t, env, "PRV", "previous.example.com")
-	otherSeries := env.PG.SeedSeries(t, fixture.admin.Tenant.ID, testutil.SeriesSeed{
-		PublicID:  "PRVSERIES02",
-		Title:     "Second Series",
-		Published: true,
-	})
-	otherEpisode := env.PG.SeedEpisode(t, fixture.admin.Tenant.ID, otherSeries.ID, testutil.EpisodeSeed{
-		PublicID: "PRVEPISODE2",
-		Title:    "Second Episode",
-		Status:   testutil.EpisodeStatusPublished,
-	})
-	first := fixture.seedComment(t, "PRVFIRST0001", "published")
-	second := fixture.seedComment(t, "PRVSECOND001", "pending")
-	elsewhere := fixture.seedCommentOn(t, otherEpisode.ID, "PRVOTHER0001", "published")
-
-	for _, test := range []struct {
-		name string
-		req  *publiraadminv1.ListCommentsRequest
-		want []string
-	}{
-		{"an episode", &publiraadminv1.ListCommentsRequest{EpisodePublicId: fixture.episode.PublicID}, []string{second.PublicID, first.PublicID}},                                    //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
-		{"a series", &publiraadminv1.ListCommentsRequest{SeriesPublicId: otherSeries.PublicID}, []string{elsewhere.PublicID}},                                                        //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
-		{"an author", &publiraadminv1.ListCommentsRequest{AuthorPublicId: fixture.readerPublicID}, []string{elsewhere.PublicID, second.PublicID, first.PublicID}},                    //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
-		{"a series no one has", &publiraadminv1.ListCommentsRequest{SeriesPublicId: "NOSUCHSERIE"}, nil},                                                                             //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
-		{"a key beside another twin", &publiraadminv1.ListCommentsRequest{SeriesId: otherSeries.ID.String(), SeriesPublicId: fixture.series.PublicID}, []string{elsewhere.PublicID}}, //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
-	} {
-		if got := adminCommentPublicIDs(fixture.list(t, test.req).Comments); !slices.Equal(got, test.want) {
-			t.Fatalf("%s list = %v, want %v", test.name, got, test.want)
-		}
-	}
-
-	page := fixture.list(t, &publiraadminv1.ListCommentsRequest{EpisodePublicId: fixture.episode.PublicID, Limit: 1})                        //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
-	next := fixture.list(t, &publiraadminv1.ListCommentsRequest{EpisodePublicId: fixture.episode.PublicID, Limit: 1, Token: page.NextToken}) //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
-	if got := adminCommentPublicIDs(next.Comments); !slices.Equal(got, []string{first.PublicID}) {
-		t.Fatalf("second page by public ID = %v, want %s", got, first.PublicID)
-	}
-	_, err := env.commentClient().ListComments(testutil.WithBearer(context.Background(), fixture.admin.token()), &publiraadminv1.ListCommentsRequest{
-		Tenant:    fixture.admin.tenantContext(),
-		EpisodeId: fixture.episode.ID.String(),
-		Limit:     1,
-		Token:     page.NextToken,
-	})
-	if connect.CodeOf(err) != connect.CodeInvalidArgument {
-		t.Fatalf("ListComments by primary key with a public ID list's token error = %v, want invalid_argument", err)
-	}
-	_, err = env.commentClient().ListComments(testutil.WithBearer(context.Background(), fixture.admin.token()), &publiraadminv1.ListCommentsRequest{
-		Tenant:   fixture.admin.tenantContext(),
-		AuthorId: fixture.readerPublicID,
-	})
-	if connect.CodeOf(err) != connect.CodeInvalidArgument {
-		t.Fatalf("ListComments with an author_id that is not an identifier error = %v, want invalid_argument", err)
-	}
-}
-
 func TestDBAdminListCommentsSaysWhetherTheAuthorIsStaff(t *testing.T) {
 	t.Parallel()
 

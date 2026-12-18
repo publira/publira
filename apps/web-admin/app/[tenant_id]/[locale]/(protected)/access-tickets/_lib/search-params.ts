@@ -29,8 +29,8 @@ export interface AccessTicketFilters {
   user: string;
   /**
    * The reader's `public_id`, which the reader picker writes beside the key:
-   * the previous release's server has no read of a reader by key, and reads
-   * the list's reader filter by the `public_id` alone.
+   * the previous release's server has no read of a reader by key, so the
+   * screen reads the reader it shows by this.
    */
   userPublicId: string;
 }
