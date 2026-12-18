@@ -220,7 +220,7 @@ PUBLIRA_TEST_POSTGRES_IMAGE=postgres:19-alpine task e2e
 PUBLIRA_TEST_POSTGRES_IMAGE=postgres:19-alpine task e2e:restore
 ```
 
-The same variable chooses the image of the Go integration tests, the [bootstrap check](bootstrap/README.md), and `task docker:smoke:publiractl`. In CI, `Test / Restore` runs on both majors and the Playwright groups on PostgreSQL 18 alone, for the reason [the workflow overview](../.github/workflows/README.md#postgresql-majors) gives.
+The same variable chooses the image of the Go integration tests, the [bootstrap check](bootstrap/README.md), and `task docker:smoke:publiractl`. In CI, `Test / Restore` runs on both majors and the other Playwright groups on PostgreSQL 18 alone, as [the workflow overview](../.github/workflows/README.md#postgresql-majors) lists.
 
 ## Backup and restore
 

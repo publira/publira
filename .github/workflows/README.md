@@ -254,12 +254,12 @@ A release is tested against PostgreSQL 18 and PostgreSQL 19, the majors [Install
 
 | Job | What runs on PostgreSQL 19 |
 | --- | --- |
-| `Test / Go` | The packages of each share whose tests link Testcontainers' PostgreSQL module (`scripts/go-test-share.sh <share> --postgres`); a package that mocks the database with `sqlmock` alone has nothing to test on a second major |
+| `Test / Go` | The packages of each share whose tests link Testcontainers' PostgreSQL module (`scripts/go-test-share.sh <share> --postgres`) |
 | `Test / DB Migrations` | The `migrate` round trip, on a service whose image the matrix names for both majors |
 | `Test / Restore` | The whole job |
 | `Test / Bootstrap` | The whole job, with `e2e/bootstrap/compose.postgres.yaml` laid over the root `compose.yaml` |
 
-The end-to-end jobs, `Test / E2E`, `Test / E2E Search`, and `Test / Mobile E2E (live)`, run on PostgreSQL 18 alone. They reach the database only through the server, whose queries `Test / Go` already runs on both majors, and they are the most expensive jobs of the workflow; `Test / Restore` runs the `restore` group on both, so a stack on PostgreSQL 19 is still brought up and served on every pull request it concerns.
+The end-to-end jobs, `Test / E2E`, `Test / E2E Search`, and `Test / Mobile E2E (live)`, run on PostgreSQL 18 alone, so of the Playwright groups only `restore`, which `Test / Restore` runs, runs on PostgreSQL 19 as well.
 
 Renovate moves each pin within its own major and proposes neither a move onto the other: a rule in [`.github/renovate.json5`](../renovate.json5) turns off major updates of `postgres`, and a custom manager there reads the `# renovate: datasource=docker` line above each matrix entry. A new major is taken on by hand, by adding a matrix entry beside the two, and the Compose stacks move to it only by a change of their own.
 

@@ -1419,6 +1419,12 @@ jobs:
     # slow web-admin tests are a group apart, and runs a sharded project's
     # dependencies in every shard, which is why the screenshot baseline is
     # not in `docs-screenshots`.
+    #
+    # Unlike Test / Go, this job, Test / E2E Search, and Test / Mobile E2E
+    # (live) run on PostgreSQL 18 alone. They reach the database only through
+    # the server, whose queries Test / Go runs on both majors, and they are
+    # the most expensive jobs here; Test / Restore still brings a stack up on
+    # PostgreSQL 19 and runs the `restore` group on it.
     strategy:
       fail-fast: false
       matrix:
