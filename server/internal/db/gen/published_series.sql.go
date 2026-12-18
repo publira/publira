@@ -26,7 +26,7 @@ SELECT s.id,
     sl.age_rating,
     s.published_at,
     s.eye_catch_image_id,
-    NULL::timestamp AS eye_catch_image_updated_at,
+    si.updated_at AS eye_catch_image_updated_at,
     (
         SELECT COUNT(*)
         FROM published_free_episodes fe
@@ -56,7 +56,7 @@ SELECT s.id,
                 'icon_image_id',
                 c.icon_image_id,
                 'icon_image_file_size_bytes',
-                0,
+                COALESCE(civ.file_size_bytes, 0),
                 'icon_image_updated_at',
                 COALESCE(ci.updated_at::TEXT, '')
             )
@@ -139,7 +139,17 @@ FROM series s
     LEFT JOIN series_creators sc ON s.id = sc.series_id
     LEFT JOIN creators c ON sc.creator_id = c.id
     LEFT JOIN creator_roles cr ON cr.id = sc.role_id
+    LEFT JOIN series_images si ON si.id = s.eye_catch_image_id
     LEFT JOIN creator_images ci ON ci.id = c.icon_image_id
+    -- The size of the widest variant, the one the console's Author reads
+    -- report as the icon's size.
+    LEFT JOIN LATERAL (
+        SELECT file_size_bytes
+        FROM creator_image_variants
+        WHERE creator_image_id = ci.id
+        ORDER BY width DESC
+        LIMIT 1
+    ) civ ON true
 WHERE s.tenant_id = $3
     AND s.id = ANY($4::uuid [])
     AND s.is_published = true
@@ -160,7 +170,8 @@ GROUP BY s.id,
     sl.schedule_weekdays,
     sl.age_rating,
     l.public_id,
-    l.name
+    l.name,
+    si.updated_at
 `
 
 type ListActiveSeriesByIDsParams struct {
