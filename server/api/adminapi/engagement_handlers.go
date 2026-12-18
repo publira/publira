@@ -13,6 +13,7 @@ import (
 	"github.com/publira/publira/server/internal/platformconfig"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/readthrough"
+	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/tenanttz"
 )
 
@@ -108,6 +109,15 @@ func (s *adminServer) episodeReadThroughPage(
 	return mapEpisodeReadThroughDescRows(rows), nil
 }
 
+// episodeReadThroughListKey binds the report's tokens to its period: the
+// window slides at the tenant's midnight, and a boundary row of one day's
+// ranking sits elsewhere in the next.
+func episodeReadThroughListKey(period readthrough.Period) pagination.ListKey {
+	return pagination.NewListKey("episode_complete_count_desc").
+		Value("from", period.Start.Format(time.DateOnly)).
+		Value("to", period.End.Format(time.DateOnly))
+}
+
 // ListEpisodeReadThrough reports how many members finished each episode over a
 // fixed recent window, alongside the member views that finishing was measured
 // against.
@@ -133,13 +143,6 @@ func (s *adminServer) ListEpisodeReadThrough(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
 	}
-	var keys pagination.CountUUIDKeys
-	if !cursor.IsZero() {
-		keys, err = pagination.DecodeCountUUID(cursor)
-		if err != nil {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-		}
-	}
 
 	timeZone := tenanttz.Resolve(tenant.Timezone, platformconfig.DefaultTimeZoneFunc(ctx, s.queriesFor(ctx)))
 	location, err := time.LoadLocation(timeZone)
@@ -151,6 +154,14 @@ func (s *adminServer) ListEpisodeReadThrough(
 			"tenant_id", tenant.ID.String(), "time_zone", timeZone)
 	}
 	period := readthrough.Resolve(time.Now(), location)
+	listKey := episodeReadThroughListKey(period)
+	var keys pagination.CountUUIDKeys
+	if !cursor.IsZero() {
+		keys, err = listKey.DecodeCountUUID(cursor)
+		if err != nil {
+			return nil, rpcerrors.NewPageTokenError(err)
+		}
+	}
 
 	totals, err := s.queriesFor(ctx).GetEpisodeReadThroughTotals(ctx, dbmodels.GetEpisodeReadThroughTotalsParams{
 		TenantID:    tenant.ID,
@@ -193,21 +204,21 @@ func (s *adminServer) ListEpisodeReadThrough(
 	case len(rows) > 0:
 		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
 		if hasPrevious {
-			res.PreviousToken = pagination.EncodeCountUUID(pagination.Backward, rows[0].completeCount, rows[0].episodeID)
+			res.PreviousToken = listKey.EncodeCountUUID(pagination.Backward, rows[0].completeCount, rows[0].episodeID)
 		}
 		if hasNext {
 			last := rows[len(rows)-1]
-			res.NextToken = pagination.EncodeCountUUID(pagination.Forward, last.completeCount, last.episodeID)
+			res.NextToken = listKey.EncodeCountUUID(pagination.Forward, last.completeCount, last.episodeID)
 		}
-	// An empty page means the boundary row left the report — a re-aggregation
-	// can move an episode's completions, and the window itself slides daily.
+	// An empty page means the boundary row left the report: a re-aggregation
+	// can move an episode's completions within the same period.
 	// Hand back a token to where the client came from, and recover only once:
 	// a recovery token that also comes back empty leaves both tokens empty so
 	// the client falls back to the first page instead of bouncing.
 	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.PreviousToken = pagination.EncodeCountUUIDRecovery(pagination.Backward, keys.Count, keys.ID)
+		res.PreviousToken = listKey.EncodeCountUUIDRecovery(pagination.Backward, keys.Count, keys.ID)
 	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.NextToken = pagination.EncodeCountUUIDRecovery(pagination.Forward, keys.Count, keys.ID)
+		res.NextToken = listKey.EncodeCountUUIDRecovery(pagination.Forward, keys.Count, keys.ID)
 	}
 
 	return res, nil

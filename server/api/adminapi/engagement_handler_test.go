@@ -18,6 +18,7 @@ import (
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	"github.com/publira/publira/server/internal/readthrough"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -57,6 +58,21 @@ func newEpisodeReadThroughRequest(
 		Token:  token,
 	}
 	return req
+}
+
+// responseListKey is the list key of the period a response reports, so that
+// decoding its tokens does not depend on the clock still reading the same day.
+func responseListKey(t *testing.T, resp *publiraadminv1.ListEpisodeReadThroughResponse) pagination.ListKey {
+	t.Helper()
+	start, err := time.Parse(time.DateOnly, resp.PeriodStart)
+	if err != nil {
+		t.Fatalf("period_start %q: %v", resp.PeriodStart, err)
+	}
+	end, err := time.Parse(time.DateOnly, resp.PeriodEnd)
+	if err != nil {
+		t.Fatalf("period_end %q: %v", resp.PeriodEnd, err)
+	}
+	return episodeReadThroughListKey(readthrough.Period{Start: start, End: end})
 }
 
 func TestListEpisodeReadThroughReturnsCountsAndTotals(t *testing.T) {
@@ -160,7 +176,7 @@ func TestListEpisodeReadThroughPagesOnTheCompletionKeyset(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Decode(next_token): %v", err)
 	}
-	keys, err := pagination.DecodeCountUUID(cursor)
+	keys, err := responseListKey(t, resp).DecodeCountUUID(cursor)
 	if err != nil {
 		t.Fatalf("DecodeCountUUID: %v", err)
 	}
@@ -177,7 +193,9 @@ func TestListEpisodeReadThroughRecoversFromAnEmptyPage(t *testing.T) {
 	client, mock, sessionToken := newEngagementClient(t, tenantID, userID, now)
 
 	boundaryID := uuid.Must(uuid.NewV7())
-	token := pagination.EncodeCountUUID(pagination.Forward, 5, boundaryID)
+	// The test tenant's zone is UTC.
+	period := readthrough.Resolve(time.Now(), time.UTC)
+	token := episodeReadThroughListKey(period).EncodeCountUUID(pagination.Forward, 5, boundaryID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetEpisodeReadThroughTotals)).
 		WithArgs(tenantID, sqlmock.AnyArg(), sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows([]string{"complete_count", "member_view_count"}).
@@ -208,7 +226,7 @@ func TestListEpisodeReadThroughRecoversFromAnEmptyPage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Decode(previous_token): %v", err)
 	}
-	keys, err := pagination.DecodeCountUUID(cursor)
+	keys, err := responseListKey(t, resp).DecodeCountUUID(cursor)
 	if err != nil {
 		t.Fatalf("DecodeCountUUID: %v", err)
 	}
@@ -227,6 +245,46 @@ func TestListEpisodeReadThroughRejectsMalformedToken(t *testing.T) {
 	_, err := client.ListEpisodeReadThrough(
 		testutil.WithBearer(context.Background(), sessionToken),
 		newEpisodeReadThroughRequest(tenantID, "not-a-token"),
+	)
+	if connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("code = %v, want %v", connect.CodeOf(err), connect.CodeInvalidArgument)
+	}
+	assertExpectations(t, mock)
+}
+
+func TestListEpisodeReadThroughRefusesATokenFromAnotherPeriod(t *testing.T) {
+	tenantID := uuid.Must(uuid.NewV7())
+	userID := uuid.Must(uuid.NewV7())
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	client, mock, sessionToken := newEngagementClient(t, tenantID, userID, now)
+
+	// A token issued the day before, whose window has slid on by one day since.
+	// The test tenant's zone is UTC.
+	yesterday := readthrough.Resolve(time.Now().AddDate(0, 0, -1), time.UTC)
+	token := episodeReadThroughListKey(yesterday).EncodeCountUUID(pagination.Forward, 5, uuid.Must(uuid.NewV7()))
+
+	_, err := client.ListEpisodeReadThrough(
+		testutil.WithBearer(context.Background(), sessionToken),
+		newEpisodeReadThroughRequest(tenantID, token),
+	)
+	if connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("code = %v, want %v", connect.CodeOf(err), connect.CodeInvalidArgument)
+	}
+	assertExpectations(t, mock)
+}
+
+func TestListEpisodeReadThroughRefusesATokenWithoutAPeriod(t *testing.T) {
+	tenantID := uuid.Must(uuid.NewV7())
+	userID := uuid.Must(uuid.NewV7())
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	client, mock, sessionToken := newEngagementClient(t, tenantID, userID, now)
+
+	// The shape of a token the previous release issued, which named no period.
+	token := pagination.EncodeCountUUID(pagination.Forward, 5, uuid.Must(uuid.NewV7()))
+
+	_, err := client.ListEpisodeReadThrough(
+		testutil.WithBearer(context.Background(), sessionToken),
+		newEpisodeReadThroughRequest(tenantID, token),
 	)
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("code = %v, want %v", connect.CodeOf(err), connect.CodeInvalidArgument)

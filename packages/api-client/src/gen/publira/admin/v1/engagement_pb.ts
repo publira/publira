@@ -99,7 +99,9 @@ export type ListEpisodeReadThroughRequest = Message<"publira.admin.v1.ListEpisod
   limit: number;
 
   /**
-   * Opaque token from a previous response. Empty for the first page.
+   * Opaque token from a previous response. Empty for the first page. A token
+   * is bound to the period it was issued for, so one issued before the period
+   * moved on is invalid_argument.
    *
    * @generated from field: string token = 3;
    */
