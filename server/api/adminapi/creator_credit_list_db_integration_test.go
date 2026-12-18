@@ -255,3 +255,78 @@ func TestDBListCreatorCreditsKeepsToTheTenant(t *testing.T) {
 		t.Errorf("ListCreatorCredits of an Author that does not exist = %v, want not_found", err)
 	}
 }
+
+// A token is bound to the Author it was issued for: presented for another
+// Author of the same tenant it is refused rather than answered with a page
+// that starts at a position in a list it was never part of. Within one
+// Author's list, a recovery token handed back by an empty page still pages.
+func TestDBListCreatorCreditsBindsTheTokenToTheAuthor(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAADMIN01", "admin@tenant-a.example.com")
+	tenantID := tenant.Tenant.ID
+	author := env.PG.SeedCreator(t, tenantID, testutil.CreatorSeed{PublicID: "CRBIND000001", Name: "Paged Author"})
+	other := env.PG.SeedCreator(t, tenantID, testutil.CreatorSeed{PublicID: "CRBIND000002", Name: "Other Author"})
+	var series []testutil.Series
+	for i := range 3 {
+		s := env.PG.SeedSeries(t, tenantID, testutil.SeriesSeed{PublicID: fmt.Sprintf("SRBIND%06d", i+1), Title: fmt.Sprintf("Series %d", i+1)})
+		env.PG.SeedSeriesCreator(t, tenantID, s.ID, author.ID, "")
+		env.PG.SeedSeriesCreator(t, tenantID, s.ID, other.ID, "")
+		series = append(series, s)
+	}
+
+	first, err := listCreatorCredits(env, tenant, author.ID, 2, "")
+	if err != nil {
+		t.Fatalf("ListCreatorCredits: %v", err)
+	}
+	if first.GetNextToken() == "" {
+		t.Fatalf("first page of two out of three credits has no next token")
+	}
+	second, err := listCreatorCredits(env, tenant, author.ID, 2, first.GetNextToken())
+	if err != nil {
+		t.Fatalf("ListCreatorCredits next page: %v", err)
+	}
+	if second.GetPreviousToken() == "" {
+		t.Fatalf("second page has no previous token")
+	}
+
+	for name, token := range map[string]string{
+		"next token":     first.GetNextToken(),
+		"previous token": second.GetPreviousToken(),
+	} {
+		_, err := listCreatorCredits(env, tenant, other.ID, 2, token)
+		if connect.CodeOf(err) != connect.CodeInvalidArgument || err.Error() != "invalid_argument: token was issued for another filter" {
+			t.Errorf("another Author's %s = %v, want invalid_argument naming another filter", name, err)
+		}
+	}
+
+	// The last credit goes, so the next page from the first is empty and
+	// hands back a token that starts again at the page's last credit.
+	if _, err := env.PG.DB.ExecContext(context.Background(), `
+		DELETE FROM series_creators WHERE tenant_id = $1 AND series_id = $2 AND creator_id = $3
+	`, tenantID, series[2].ID, author.ID); err != nil {
+		t.Fatalf("delete the last credit: %v", err)
+	}
+	empty, err := listCreatorCredits(env, tenant, author.ID, 2, first.GetNextToken())
+	if err != nil {
+		t.Fatalf("ListCreatorCredits past the last credit: %v", err)
+	}
+	if len(empty.GetCredits()) != 0 || empty.GetPreviousToken() == "" || empty.GetNextToken() != "" {
+		t.Fatalf("page past the last credit = %d credits, tokens %q / %q; want none and a previous token", len(empty.GetCredits()), empty.GetPreviousToken(), empty.GetNextToken())
+	}
+	recovered, err := listCreatorCredits(env, tenant, author.ID, 2, empty.GetPreviousToken())
+	if err != nil {
+		t.Fatalf("ListCreatorCredits with the recovery token: %v", err)
+	}
+	var got []string
+	for _, credit := range recovered.GetCredits() {
+		got = append(got, credit.GetSeries().GetTitle())
+	}
+	if want := []string{"Series 1", "Series 2"}; !slices.Equal(got, want) {
+		t.Errorf("credits from the recovery token = %q, want %q", got, want)
+	}
+	if _, err := listCreatorCredits(env, tenant, other.ID, 2, empty.GetPreviousToken()); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Errorf("another Author's recovery token = %v, want invalid_argument", err)
+	}
+}

@@ -56,7 +56,8 @@ message ListCreatorCreditsRequest {
   string creator_id = 2;
   // Max items in one page. <= 0 or > 100 falls back to 20.
   int32 limit = 3;
-  // Opaque token from a previous response. Empty for the first page.
+  // Opaque token from a previous response. Empty for the first page. A token
+  // is bound to the creator it was issued for.
   string token = 4;
 }
 

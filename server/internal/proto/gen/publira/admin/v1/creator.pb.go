@@ -317,7 +317,8 @@ type ListCreatorCreditsRequest struct {
 	CreatorId string `protobuf:"bytes,2,opt,name=creator_id,json=creatorId,proto3" json:"creator_id,omitempty"`
 	// Max items in one page. <= 0 or > 100 falls back to 20.
 	Limit int32 `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"`
-	// Opaque token from a previous response. Empty for the first page.
+	// Opaque token from a previous response. Empty for the first page. A token
+	// is bound to the creator it was issued for.
 	Token         string `protobuf:"bytes,4,opt,name=token,proto3" json:"token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
