@@ -55,8 +55,8 @@ func TestDecryptStringRefusesV1WhenItCannotAsk(t *testing.T) {
 	unreachable := errors.New("database unreachable")
 	r := &refusal{err: unreachable}
 	mgr.RefuseUnboundWhen(r.ask)
-	if _, err := mgr.DecryptString(testBinding, sealV1(mgr, "secret")); !errors.Is(err, unreachable) {
-		t.Fatalf("DecryptString error = %v, want the failure to ask", err)
+	if _, err := mgr.DecryptString(testBinding, sealV1(mgr, "secret")); !errors.Is(err, ErrUnboundUndecided) || !errors.Is(err, unreachable) {
+		t.Fatalf("DecryptString error = %v, want ErrUnboundUndecided carrying the failure to ask", err)
 	}
 	r.err = nil
 	if got, err := mgr.DecryptString(testBinding, sealV1(mgr, "secret")); err != nil || got != "secret" {

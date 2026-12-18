@@ -171,6 +171,24 @@ type Counts struct {
 // that names no key ID at all is counted under "".
 type Report struct {
 	Keys map[string]Counts
+	// unbound is the v1 envelopes a pass sealed again, or a dry run would
+	// have.
+	unbound int
+}
+
+// addResealed adds what a later pass sealed again and left unreadable to r.
+// The values it found on the primary key already are the ones r counts
+// under Resealed or Current, so they are not counted twice.
+func (r *Report) addResealed(pass Report) {
+	for keyID, c := range pass.Keys {
+		if c.Resealed == 0 && c.Unreadable == 0 {
+			continue
+		}
+		r.add(keyID, func(total *Counts) {
+			total.Resealed += c.Resealed
+			total.Unreadable += c.Unreadable
+		})
+	}
 }
 
 // Unreadable is the number of values a run left as they are.
@@ -262,7 +280,9 @@ func SealedColumns(ctx context.Context, db *sql.DB) ([]Column, error) {
 func RefusesUnbound(db *sql.DB) secretcrypto.UnboundRefusal {
 	return func(ctx context.Context) (bool, error) {
 		var refused bool
-		err := db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM secret_seal_state)`).Scan(&refused)
+		// Qualified, so that a temporary table of the same name, which any
+		// app role may create, does not answer in its place.
+		err := db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM public.secret_seal_state)`).Scan(&refused)
 		return refused, err
 	}
 }
@@ -279,6 +299,12 @@ func RefusesUnbound(db *sql.DB) secretcrypto.UnboundRefusal {
 // later seal none, so a v1 envelope that turns up afterwards was written in
 // from somewhere else. A run after that counts one as unreadable rather than
 // sealing it again for the row it was written into.
+//
+// A value copied while a pass runs, as an unlink copies a link's Apple refresh
+// token into the outbox event that revokes it, can land in a column the pass
+// has already read. Every such copy is of a v1 envelope still stored, so the
+// run passes over every column again until a pass meets no v1 envelope, and
+// records the refusal only then.
 func Run(ctx context.Context, db *sql.DB, sealer Sealer, opts Options) (Report, error) {
 	if opts.BatchSize <= 0 {
 		opts.BatchSize = DefaultBatchSize
@@ -297,17 +323,44 @@ func Run(ctx context.Context, db *sql.DB, sealer Sealer, opts Options) (Report, 
 	if refused {
 		sealer = refusingUnbound{sealer}
 	}
+	report, err := resealColumns(ctx, db, sealer, opts, columns)
+	if err != nil || opts.DryRun {
+		return report, err
+	}
+	for last, passes := report, 1; last.unbound > 0; passes++ {
+		if last.Unreadable() > 0 {
+			return report, nil
+		}
+		if passes == maxPasses {
+			return report, fmt.Errorf("each of %d passes sealed again a v1 envelope copied while it ran, so the refusal of them is not recorded; run db reseal again", passes)
+		}
+		if last, err = resealColumns(ctx, db, sealer, opts, columns); err != nil {
+			return report, err
+		}
+		report.addResealed(last)
+	}
+	if report.Unreadable() > 0 {
+		return report, nil
+	}
+	if _, err := db.ExecContext(ctx, `INSERT INTO public.secret_seal_state DEFAULT VALUES ON CONFLICT (singleton) DO NOTHING`); err != nil {
+		return report, fmt.Errorf("record that every sealed value is bound: %w", err)
+	}
+	return report, nil
+}
+
+// maxPasses bounds the passes a run makes to meet no v1 envelope. The first
+// seals every stored one again, and the second the copies taken from them
+// while the first ran; a third meets one only if a copy was taken before the
+// first sealed its source and committed after the second read its column.
+const maxPasses = 3
+
+// resealColumns makes one pass over columns.
+func resealColumns(ctx context.Context, db *sql.DB, sealer Sealer, opts Options, columns []Column) (Report, error) {
 	var report Report
 	for _, c := range columns {
 		if err := resealColumn(ctx, db, sealer, opts, c, &report); err != nil {
 			return report, fmt.Errorf("%s: %w", c, err)
 		}
-	}
-	if opts.DryRun || report.Unreadable() > 0 {
-		return report, nil
-	}
-	if _, err := db.ExecContext(ctx, `INSERT INTO secret_seal_state DEFAULT VALUES ON CONFLICT (singleton) DO NOTHING`); err != nil {
-		return report, fmt.Errorf("record that every sealed value is bound: %w", err)
 	}
 	return report, nil
 }
@@ -539,5 +592,8 @@ func resealEnvelope(sealer Sealer, logger *slog.Logger, report *Report, c Column
 		return "", fmt.Errorf("seal the value of row %s with the primary key: %w", rowKey, err)
 	}
 	report.add(keyID, func(c *Counts) { c.Resealed++ })
+	if strings.HasPrefix(envelope, secretcrypto.EnvelopeV1Prefix) {
+		report.unbound++
+	}
 	return resealed, nil
 }

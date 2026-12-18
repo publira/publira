@@ -553,6 +553,64 @@ func TestRunLeavesAV1EnvelopeWrittenInAfterItsRecord(t *testing.T) {
 	}
 }
 
+// copyingSealer copies a v1 refresh token into a new revocation the first time
+// the run opens the reader's authenticator secret, as an unlink does while a
+// run is under way: user_mfa_totp is read after outbox_events, so the first
+// pass has already gone past the column the copy lands in.
+type copyingSealer struct {
+	secretreseal.Sealer
+	t      *testing.T
+	db     *sql.DB
+	tenant uuid.UUID
+	copied string
+	done   bool
+}
+
+func (s *copyingSealer) DecryptString(b secretcrypto.Binding, value string) (string, error) {
+	if !s.done && b.Purpose == secretcrypto.PurposeTOTP {
+		s.done = true
+		exec(s.t, s.db, `INSERT INTO outbox_events (id, tenant_id, event_type, idempotency_key, payload)
+			VALUES ($1, $2, 'apple_sign_in_token_revoke', 'revoke:copied', $3)`,
+			uuid.New(), s.tenant, sealedJSON(s.t, map[string]any{
+				"tenant_id":               s.tenant.String(),
+				"client_id":               "com.example.web",
+				"refresh_token_encrypted": s.copied,
+			}))
+	}
+	return s.Sealer.DecryptString(b, value)
+}
+
+// A v1 envelope copied into a column the run has already read is sealed again
+// by a later pass, and the refusal is recorded only after it.
+func TestRunSealsAV1EnvelopeCopiedWhileItRan(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+	old := sealedByPreviousRelease("k1")
+	mgr := manager(t, "k1", "k1")
+	bs := seedEveryColumn(t, pg, old)
+	tenantID := mustTenantID(t, pg.DB)
+	copied := bs.seal(t, old, secretcrypto.ForTenant(tenantID, secretcrypto.PurposeAppleRefreshToken), "copied-token")
+
+	report, err := secretreseal.Run(context.Background(), pg.DB, &copyingSealer{Sealer: mgr, t: t, db: pg.DB, tenant: tenantID, copied: copied}, secretreseal.Options{})
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if report.Unreadable() != 0 {
+		t.Fatalf("report = %+v, want nothing unreadable", report.Keys)
+	}
+	if got := outboxPayload(t, pg.DB, "revoke:copied"); strings.Contains(got, secretcrypto.EnvelopeV1Prefix) {
+		t.Fatalf("the copied revocation = %s after the run, want its token bound", got)
+	}
+	for k, v := range snapshot(t, pg.DB) {
+		if !strings.HasPrefix(v, secretcrypto.EnvelopeV2Prefix) {
+			t.Fatalf("%s = %q after the run, want it bound", k, v)
+		}
+	}
+	if !refusesUnbound(t, pg.DB) {
+		t.Fatal("the run did not record that v1 envelopes are refused")
+	}
+}
+
 // A save that commits while a run waits on its row is what the run then reads,
 // rather than something the run's own write replaces.
 func TestRunDoesNotOverwriteASaveItWaitedFor(t *testing.T) {

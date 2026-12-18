@@ -47,6 +47,11 @@ var (
 	// every value it stores as sealed in a v2 envelope, where a v1 envelope can
 	// only have been written in from somewhere else.
 	ErrUnboundRefused = errors.New("secretcrypto: a v1 envelope is refused once every stored value is sealed as v2")
+	// ErrUnboundUndecided is a v1 envelope refused because whether the install
+	// refuses them could not be read. Unlike the other errors, it is not the
+	// value's own: the same value may open once the question is answered, so a
+	// caller that would give up on a value that does not open retries instead.
+	ErrUnboundUndecided = errors.New("secretcrypto: could not read whether v1 envelopes are refused")
 )
 
 // UnboundRefusal reports whether the install refuses v1 envelopes, which it
@@ -113,7 +118,7 @@ func (g *unboundGate) admitUnbound() error {
 	defer cancel()
 	refused, err := g.refusal(ctx)
 	if err != nil {
-		return fmt.Errorf("secretcrypto: ask whether v1 envelopes are refused: %w", err)
+		return fmt.Errorf("%w: %w", ErrUnboundUndecided, err)
 	}
 	if refused {
 		g.refused = true

@@ -12,6 +12,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/secretcrypto"
+	"github.com/publira/publira/server/internal/secretcrypto/secretcryptotest"
 	"github.com/publira/publira/server/internal/secretupdate"
 	"github.com/publira/publira/server/internal/signin"
 	"github.com/publira/publira/server/internal/signin/signintest"
@@ -421,5 +422,61 @@ func TestAppleCodeExchangeRetriesAKeyLookupTheDatabaseFailed(t *testing.T) {
 	}
 	if got := f.tokens.Exchanges(); len(got) != 0 {
 		t.Fatalf("exchanges = %+v, want none before the key is read", got)
+	}
+}
+
+// A value from before every value was bound opens only once the worker has
+// read that the install still allows it. A database that did not answer that
+// is retried, as any other, rather than taken for a value that will never
+// open.
+func TestAppleSignInHandlersRetryAValueWhoseRefusalCouldNotBeRead(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name      string
+		eventType string
+		handler   func(outbox.AppleSignInHandlerConfig) outbox.Handler
+		payload   func(f *appleSignInFixture, sealed string) any
+	}{
+		{
+			name:      "code exchange",
+			eventType: outbox.EventTypeAppleSignInCodeExchange,
+			handler:   outbox.NewAppleSignInCodeExchangeHandler,
+			payload: func(f *appleSignInFixture, sealed string) any {
+				return outbox.AppleSignInCodeExchangePayload{
+					TenantID:      f.tenantID.String(),
+					IdentityID:    uuid.NewString(),
+					ClientID:      appleClientID,
+					CodeEncrypted: sealed,
+				}
+			},
+		},
+		{
+			name:      "token revocation",
+			eventType: outbox.EventTypeAppleSignInTokenRevoke,
+			handler:   outbox.NewAppleSignInTokenRevokeHandler,
+			payload: func(f *appleSignInFixture, sealed string) any {
+				return outbox.AppleSignInTokenRevokePayload{
+					TenantID:              f.tenantID.String(),
+					ClientID:              appleClientID,
+					RefreshTokenEncrypted: sealed,
+				}
+			},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			f := newAppleSignInFixture(t)
+			unanswered := errors.New("database did not answer")
+			f.encryptor.RefuseUnboundWhen(func(context.Context) (bool, error) { return false, unanswered })
+			sealed, err := secretcryptotest.V1Sealer{KeyID: "k1", Key: bytes.Repeat([]byte{4}, 32)}.EncryptString(secretcrypto.Binding{}, "owed-value")
+			if err != nil {
+				t.Fatalf("seal: %v", err)
+			}
+
+			err = tc.handler(f.handlerConfig(t))(context.Background(), f.event(t, tc.eventType, tc.payload(f, sealed)))
+			if err == nil || outbox.IsPermanent(err) || !errors.Is(err, secretcrypto.ErrUnboundUndecided) {
+				t.Fatalf("handle error = %v, want a retryable %v", err, secretcrypto.ErrUnboundUndecided)
+			}
+		})
 	}
 }
