@@ -164,6 +164,7 @@ func setupStorageSet(f *commandFlags) func(context.Context, *commandEnv) error {
 			return err
 		}
 		defer db.Close() //nolint:errcheck
+		refuseUnbound(secrets, db)
 		saved, err := platformstorage.Save(ctx, db, env.logger, secrets, auditlog.SystemPlatformActor, params)
 		if err != nil {
 			return named(err)
@@ -247,6 +248,7 @@ func setupStorageTest(_ *commandFlags) func(context.Context, *commandEnv) error 
 			return err
 		}
 		defer db.Close() //nolint:errcheck
+		refuseUnbound(secrets, db)
 		q := dbmodels.New(db)
 		tester := platformstorage.Tester{
 			Encryptor: secrets,

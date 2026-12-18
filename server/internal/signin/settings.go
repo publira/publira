@@ -233,6 +233,9 @@ func Open(mgr SecretManager, b secretcrypto.Binding, sealed string) (string, err
 		return "", ErrDecryptFailed
 	}
 	plaintext, err := mgr.DecryptString(b, sealed)
+	if errors.Is(err, secretcrypto.ErrUnboundUndecided) {
+		return "", err
+	}
 	if err != nil || strings.TrimSpace(plaintext) == "" {
 		return "", ErrDecryptFailed
 	}

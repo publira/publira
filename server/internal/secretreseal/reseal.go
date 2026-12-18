@@ -161,8 +161,9 @@ type Counts struct {
 	// Current is the values sealed with the primary key in a v2 envelope
 	// already, which a run opens to prove it can and otherwise leaves alone.
 	Current int
-	// Unreadable is the values no configured key opens, or whose binding is
-	// not known, which a run leaves as they are.
+	// Unreadable is the values no configured key opens, whose binding is not
+	// known, or that are v1 envelopes once db records that it holds none,
+	// which a run leaves as they are.
 	Unreadable int
 }
 
@@ -170,9 +171,27 @@ type Counts struct {
 // that names no key ID at all is counted under "".
 type Report struct {
 	Keys map[string]Counts
+	// unbound is the v1 envelopes a pass sealed again, or a dry run would
+	// have.
+	unbound int
 }
 
-// Unreadable is the number of values no configured key opens.
+// addResealed adds what a later pass sealed again and left unreadable to r.
+// The values it found on the primary key already are the ones r counts
+// under Resealed or Current, so they are not counted twice.
+func (r *Report) addResealed(pass Report) {
+	for keyID, c := range pass.Keys {
+		if c.Resealed == 0 && c.Unreadable == 0 {
+			continue
+		}
+		r.add(keyID, func(total *Counts) {
+			total.Resealed += c.Resealed
+			total.Unreadable += c.Unreadable
+		})
+	}
+}
+
+// Unreadable is the number of values a run left as they are.
 func (r Report) Unreadable() int {
 	n := 0
 	for _, c := range r.Keys {
@@ -254,12 +273,38 @@ func SealedColumns(ctx context.Context, db *sql.DB) ([]Column, error) {
 	return columns, nil
 }
 
+// RefusesUnbound reports whether db records that every value it stores is
+// sealed in a v2 envelope, after which [secretcrypto.Manager.DecryptString]
+// refuses a v1 envelope. Every app role may read the record, and none may
+// write it.
+func RefusesUnbound(db *sql.DB) secretcrypto.UnboundRefusal {
+	return func(ctx context.Context) (bool, error) {
+		var refused bool
+		// Qualified, so that a temporary table of the same name, which any
+		// app role may create, does not answer in its place.
+		err := db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM public.secret_seal_state)`).Scan(&refused)
+		return refused, err
+	}
+}
+
 // Run opens every sealed value in every column [SealedColumns] lists and seals
 // the ones a key other than the primary sealed again with the primary key, in
 // place and with the same plaintext. A value no configured key opens is
 // logged, counted, and left as it is. It runs beside the serving processes:
 // each batch locks the rows it rewrites until it commits, so a save that
 // arrives meanwhile waits for it rather than being overwritten by it.
+//
+// A run that writes and leaves no value unreadable records that db holds no v1
+// envelope, as [RefusesUnbound] reads: the processes of this release and
+// later seal none, so a v1 envelope that turns up afterwards was written in
+// from somewhere else. A run after that counts one as unreadable rather than
+// sealing it again for the row it was written into.
+//
+// A value copied while a pass runs, as an unlink copies a link's Apple refresh
+// token into the outbox event that revokes it, can land in a column the pass
+// has already read. Every such copy is of a v1 envelope still stored, so the
+// run passes over every column again until a pass meets no v1 envelope, and
+// records the refusal only then.
 func Run(ctx context.Context, db *sql.DB, sealer Sealer, opts Options) (Report, error) {
 	if opts.BatchSize <= 0 {
 		opts.BatchSize = DefaultBatchSize
@@ -271,6 +316,46 @@ func Run(ctx context.Context, db *sql.DB, sealer Sealer, opts Options) (Report, 
 	if err != nil {
 		return Report{}, err
 	}
+	refused, err := RefusesUnbound(db)(ctx)
+	if err != nil {
+		return Report{}, fmt.Errorf("read whether v1 envelopes are refused: %w", err)
+	}
+	if refused {
+		sealer = refusingUnbound{sealer}
+	}
+	report, err := resealColumns(ctx, db, sealer, opts, columns)
+	if err != nil || opts.DryRun {
+		return report, err
+	}
+	for last, passes := report, 1; last.unbound > 0; passes++ {
+		if last.Unreadable() > 0 {
+			return report, nil
+		}
+		if passes == maxPasses {
+			return report, fmt.Errorf("each of %d passes sealed again a v1 envelope copied while it ran, so the refusal of them is not recorded; run db reseal again", passes)
+		}
+		if last, err = resealColumns(ctx, db, sealer, opts, columns); err != nil {
+			return report, err
+		}
+		report.addResealed(last)
+	}
+	if report.Unreadable() > 0 {
+		return report, nil
+	}
+	if _, err := db.ExecContext(ctx, `INSERT INTO public.secret_seal_state DEFAULT VALUES ON CONFLICT (singleton) DO NOTHING`); err != nil {
+		return report, fmt.Errorf("record that every sealed value is bound: %w", err)
+	}
+	return report, nil
+}
+
+// maxPasses bounds the passes a run makes to meet no v1 envelope. The first
+// seals every stored one again, and the second the copies taken from them
+// while the first ran; a third meets one only if a copy was taken before the
+// first sealed its source and committed after the second read its column.
+const maxPasses = 3
+
+// resealColumns makes one pass over columns.
+func resealColumns(ctx context.Context, db *sql.DB, sealer Sealer, opts Options, columns []Column) (Report, error) {
 	var report Report
 	for _, c := range columns {
 		if err := resealColumn(ctx, db, sealer, opts, c, &report); err != nil {
@@ -278,6 +363,18 @@ func Run(ctx context.Context, db *sql.DB, sealer Sealer, opts Options) (Report, 
 		}
 	}
 	return report, nil
+}
+
+// refusingUnbound is a [Sealer] that opens no v1 envelope.
+type refusingUnbound struct {
+	Sealer
+}
+
+func (s refusingUnbound) DecryptString(b secretcrypto.Binding, value string) (string, error) {
+	if strings.HasPrefix(value, secretcrypto.EnvelopeV1Prefix) {
+		return "", secretcrypto.ErrUnboundRefused
+	}
+	return s.Sealer.DecryptString(b, value)
 }
 
 func resealColumn(ctx context.Context, db *sql.DB, sealer Sealer, opts Options, c Column, report *Report) error {
@@ -465,8 +562,8 @@ func resealDocument(node any, path string, sealed bool, open func(path, envelope
 
 // resealEnvelope opens envelope, the value at path in r, and returns it sealed
 // with the primary key for the same binding, or as it is when the primary key
-// sealed it already, when no configured key opens it, or when what it is
-// sealed for is not known.
+// sealed it already, when it does not open, or when what it is sealed for is
+// not known.
 func resealEnvelope(sealer Sealer, logger *slog.Logger, report *Report, c Column, b binding, r sealedRow, path, envelope string) (string, error) {
 	rowKey := r.key
 	keyID, _ := secretcrypto.EnvelopeKeyID(envelope)
@@ -483,7 +580,7 @@ func resealEnvelope(sealer Sealer, logger *slog.Logger, report *Report, c Column
 	plaintext, err := sealer.DecryptString(bound, envelope)
 	if err != nil {
 		report.add(keyID, func(c *Counts) { c.Unreadable++ })
-		logger.Warn("left a sealed value no configured key opens as it is", append(attrs, "error", err)...)
+		logger.Warn("left a sealed value that does not open as it is", append(attrs, "error", err)...)
 		return envelope, nil
 	}
 	if sealer.EncryptedWithPrimary(envelope) {
@@ -495,5 +592,8 @@ func resealEnvelope(sealer Sealer, logger *slog.Logger, report *Report, c Column
 		return "", fmt.Errorf("seal the value of row %s with the primary key: %w", rowKey, err)
 	}
 	report.add(keyID, func(c *Counts) { c.Resealed++ })
+	if strings.HasPrefix(envelope, secretcrypto.EnvelopeV1Prefix) {
+		report.unbound++
+	}
 	return resealed, nil
 }

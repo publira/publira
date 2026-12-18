@@ -43,6 +43,7 @@ func runDataExportJob(ctx context.Context, logger *slog.Logger, cfg *config.Conf
 		return err
 	}
 	defer db.Close() //nolint:errcheck
+	refuseUnbound(secrets, db)
 
 	bucket := platformstorage.New(platformstorage.Config{
 		Queries: dbmodels.New(db),

@@ -2,7 +2,7 @@
 title: Rotating secrets
 description: Replace an install's secret encryption keys, a database role's password, and its signing keys and tokens without losing what they protect.
 published: 2026-10-21
-updated: 2026-12-16
+updated: 2026-12-18
 ---
 
 These procedures replace each secret that [Where each secret may go](./index.md#where-each-secret-may-go) names. Read them before you need them — each is easier to run on a quiet day than during an incident.
@@ -51,6 +51,8 @@ k2 (primary)  0         3           0
 ```
 
 `RESEALED` counts the values that key had sealed and the primary key now seals, `ON PRIMARY` the values the primary key had sealed already, and `UNREADABLE` the values no key in the list opens. To see the same table without writing anything, run `publiractl db reseal --dry-run`.
+
+When it runs without `--dry-run` and exits `0`, `db reseal` also records in the database that every stored value is bound to the tenant and the setting it belongs to. From then on, a value sealed the way earlier releases stored them no longer opens: the install stores none any more, so such a value can only have been written into the database from elsewhere, such as from a backup taken before. Every process refuses it within a minute, without a restart, and a later `db reseal` counts it under `UNREADABLE` and leaves it as it is; it has to be entered again where it was saved. An install upgraded from a release from before every value was bound can run `db reseal` for this alone, without rotating a key.
 
 On a [Docker Compose](../../2-deployments/3-docker-compose.md) install, the `publiractl` service already has the administrative connection and the keys from `.env`:
 

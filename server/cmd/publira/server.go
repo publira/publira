@@ -35,6 +35,7 @@ import (
 	"github.com/publira/publira/server/internal/readreplica"
 	"github.com/publira/publira/server/internal/redisurl"
 	"github.com/publira/publira/server/internal/secretenv"
+	"github.com/publira/publira/server/internal/secretreseal"
 	"github.com/publira/publira/server/internal/signin"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 	"github.com/publira/publira/server/internal/sqldb"
@@ -127,6 +128,7 @@ func buildServer(deps shared, roles serverRoles) (half, error) {
 	if err != nil {
 		return half{}, failed("failed to initialize db", err)
 	}
+	deps.secrets.RefuseUnboundWhen(secretreseal.RefusesUnbound(pools.leastPrivileged()))
 	built, err := assembleServer(deps, cfg, pools)
 	if err != nil {
 		_ = pools.close()
