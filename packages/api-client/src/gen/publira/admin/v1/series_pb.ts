@@ -3342,7 +3342,8 @@ export type CreateSeriesFreeWindowsRequest = Message<"publira.admin.v1.CreateSer
    * The episodes to schedule, each of them an episode of this series, rather
    * than a span of order indexes: episodes are reordered through this API, so a
    * span would name other episodes after a reorder than it did when it was
-   * composed. Empty schedules every episode of the series. At most 1000 per
+   * composed. Empty schedules every episode of the series, which is refused as
+   * invalid_argument for a series of more than 1000 episodes. At most 1000 per
    * call, with no episode named twice.
    *
    * @generated from field: repeated string episode_ids = 6;

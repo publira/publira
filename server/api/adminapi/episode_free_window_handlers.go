@@ -30,7 +30,8 @@ const (
 )
 
 // maxSeriesScheduleEpisodes bounds the episodes one CreateSeriesFreeWindows or
-// CreateSeriesCampaignPrices call may name, the same bound
+// CreateSeriesCampaignPrices call schedules, whether it names them or leaves
+// episode_ids empty to schedule the whole series. It is the same bound
 // BulkEditEpisodeCredits puts on its range and for the same series: one that
 // runs to roughly 800 episodes still fits in a single campaign.
 const maxSeriesScheduleEpisodes = 1000
@@ -60,11 +61,22 @@ func seriesFreeWindowEpisodes(raw []string) ([]uuid.UUID, error) {
 // another series' episode, another tenant's, or none at all — fails the whole
 // call rather than being skipped, since the campaign the caller composed would
 // otherwise be smaller than the one it asked for.
+//
+// Nothing named means the whole series, which is held to the bound a named
+// list is: a series longer than that is refused rather than scheduled in one
+// transaction, and its caller names the episodes over several calls.
 func selectSeriesEpisodes(
 	episodes []dbmodels.ListEpisodesBySeriesForTenantRow,
 	named []uuid.UUID,
 ) ([]dbmodels.ListEpisodesBySeriesForTenantRow, error) {
 	if named == nil {
+		if len(episodes) > maxSeriesScheduleEpisodes {
+			return nil, rpcerrors.NewFieldViolationError(
+				connect.CodeInvalidArgument,
+				fmt.Errorf("the series has more than %d episodes, so episode_ids must name the ones to schedule", maxSeriesScheduleEpisodes),
+				"episode_ids",
+			)
+		}
 		return episodes, nil
 	}
 	wanted := make(map[uuid.UUID]struct{}, len(named))
