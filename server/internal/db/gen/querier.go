@@ -3201,6 +3201,8 @@ type Querier interface {
 	// address through the invitation's row. A tenant that is itself deleted is
 	// named from what the entries of its deletion kept of it, and the domains are
 	// read from those alone: every other entry reads the tenant through its row.
+	// The action filter takes every name the action has been stored under, so
+	// that the entries written before a rename are listed with those after it.
 	// cursor rules: proto/README.md.
 	ListPlatformAuditLogsDescAcrossTenants(ctx context.Context, arg ListPlatformAuditLogsDescAcrossTenantsParams) ([]ListPlatformAuditLogsDescAcrossTenantsRow, error)
 	ListPlatformNotificationsForUserAsc(ctx context.Context, arg ListPlatformNotificationsForUserAscParams) ([]ListPlatformNotificationsForUserAscRow, error)

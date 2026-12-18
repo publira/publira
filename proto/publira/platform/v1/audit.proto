@@ -47,6 +47,8 @@ message ListAuditLogsRequest {
 
   // Max items in one page. <= 0 or > 100 falls back to 20.
   int32 limit = 1;
+  // An action that was renamed lists the entries stored under its earlier
+  // name as well, whichever of the two is asked for.
   string action = 5;
   // Opaque token from a previous response. Empty for the first page.
   string token = 6;

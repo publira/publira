@@ -8456,7 +8456,7 @@
       "actions": {
         "audit_log_exported": "감사 로그 CSV 다운로드",
         "operator_created": "운영자 생성",
-        "operator_deleted": "운영자 삭제",
+        "operator_deactivated": "운영자 비활성화",
         "operator_mfa_disabled": "2단계 인증 해제",
         "operator_mfa_enrolled": "2단계 인증 설정",
         "operator_mfa_recovery_code_used": "복구 코드로 로그인",
@@ -8464,8 +8464,8 @@
         "operator_mfa_reset": "운영자의 2단계 인증 해제",
         "operator_mfa_verified": "로그인 시 2단계 인증",
         "operator_reauthenticated": "본인 확인",
-        "operator_resumed": "운영자 재개",
         "operator_suspended": "운영자 정지",
+        "operator_unsuspended": "운영자 정지 해제",
         "operator_updated": "운영자 변경",
         "platform_email_settings_updated": "SMTP 설정 변경",
         "platform_policy_updated": "플랫폼 정책 변경",

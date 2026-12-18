@@ -8456,7 +8456,7 @@
       "actions": {
         "audit_log_exported": "下载了审计日志CSV",
         "operator_created": "创建了运营人员",
-        "operator_deleted": "删除了运营人员",
+        "operator_deactivated": "永久停用了运营人员",
         "operator_mfa_disabled": "关闭了两步验证",
         "operator_mfa_enrolled": "设置了两步验证",
         "operator_mfa_recovery_code_used": "使用恢复码登录",
@@ -8464,8 +8464,8 @@
         "operator_mfa_reset": "移除了运营人员的两步验证",
         "operator_mfa_verified": "登录时的两步验证",
         "operator_reauthenticated": "确认了身份",
-        "operator_resumed": "恢复了运营人员",
         "operator_suspended": "暂停了运营人员",
+        "operator_unsuspended": "解除了运营人员暂停",
         "operator_updated": "更新了运营人员",
         "platform_email_settings_updated": "更新了SMTP设置",
         "platform_policy_updated": "更新了平台策略",

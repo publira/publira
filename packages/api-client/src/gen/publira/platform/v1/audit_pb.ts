@@ -136,6 +136,9 @@ export type ListAuditLogsRequest = Message<"publira.platform.v1.ListAuditLogsReq
   limit: number;
 
   /**
+   * An action that was renamed lists the entries stored under its earlier
+   * name as well, whichever of the two is asked for.
+   *
    * @generated from field: string action = 5;
    */
   action: string;

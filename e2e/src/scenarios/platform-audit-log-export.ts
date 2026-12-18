@@ -27,7 +27,7 @@ export const PLATFORM_AUDIT_LOG_EXPORT_OPERATOR = {
  * at each end.
  */
 export const PLATFORM_AUDIT_LOG_EXPORT_WEEK = {
-  actions: ["operator_updated", "operator_suspended", "operator_resumed"],
+  actions: ["operator_updated", "operator_suspended", "operator_unsuspended"],
   from: "2025-03-03",
   to: "2025-03-09",
 } as const;
