@@ -66,7 +66,7 @@ func (s *apiServer) StartVolumeCheckout(
 	}
 	var applied appliedPromotionCode
 	if promotionCode != "" {
-		if applied, err = s.applyPromotionCode(ctx, queries, tenant.ID, user.ID, promotionCode, promotionSale{volumeID: volume.ID, price: volume.Price}); err != nil {
+		if applied, err = s.applyPromotionCode(ctx, queries, tenant.ID, user.ID, promotionCode, promotionSale{volumeID: volume.ID, kind: paymentprovider.KindPurchase, price: volume.Price}); err != nil {
 			return nil, err
 		}
 	}
@@ -93,6 +93,13 @@ func (s *apiServer) StartVolumeCheckout(
 			return nil, err
 		}
 		return &publirav1.StartVolumeCheckoutResponse{CheckoutUrl: successURL}, nil
+	}
+	// The code is held for the sale before the provider is asked, as on an
+	// episode's checkout.
+	if applied.id != uuid.Nil {
+		if applied, err = s.holdPromotionCode(ctx, tenant.ID, user.ID, promotionCode, promotionSale{volumeID: volume.ID, kind: paymentprovider.KindPurchase, price: volume.Price}, checkoutHoldLifetime(provider)); err != nil {
+			return nil, err
+		}
 	}
 	checkout := paymentprovider.CheckoutRequest{
 		Purchase: paymentprovider.Purchase{

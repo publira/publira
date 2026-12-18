@@ -218,6 +218,27 @@ func (q *Queries) CreatePurchaseGrantedByPromotionCode(ctx context.Context, arg 
 	return i, err
 }
 
+const DeleteExpiredPromotionCodeHolds = `-- name: DeleteExpiredPromotionCodeHolds :exec
+DELETE FROM promotion_code_holds
+WHERE tenant_id = $1::uuid
+    AND user_id = $2::uuid
+    AND promotion_code_id = $3::uuid
+    AND expires_at <= NOW()
+`
+
+type DeleteExpiredPromotionCodeHoldsParams struct {
+	TenantID        uuid.UUID `json:"tenant_id"`
+	UserID          uuid.UUID `json:"user_id"`
+	PromotionCodeID uuid.UUID `json:"promotion_code_id"`
+}
+
+// Deletes the reader's holds of the code that have expired, which count for
+// nothing any more.
+func (q *Queries) DeleteExpiredPromotionCodeHolds(ctx context.Context, arg DeleteExpiredPromotionCodeHoldsParams) error {
+	_, err := q.db.ExecContext(ctx, DeleteExpiredPromotionCodeHolds, arg.TenantID, arg.UserID, arg.PromotionCodeID)
+	return err
+}
+
 const DeletePromotionCode = `-- name: DeletePromotionCode :exec
 UPDATE promotion_codes
 SET deleted_at = NOW(),
@@ -262,6 +283,19 @@ SELECT pc.id,
             AND r.promotion_code_id = pc.id
             AND r.user_id = $1::uuid
     )::integer AS reader_redemption_count,
+    (
+        SELECT count(*)
+        FROM promotion_code_holds h
+        WHERE h.tenant_id = pc.tenant_id
+            AND h.user_id = $1::uuid
+            AND h.promotion_code_id = pc.id
+            AND h.expires_at > NOW()
+            AND NOT (
+                h.episode_id IS NOT DISTINCT FROM $2::uuid
+                AND h.volume_id IS NOT DISTINCT FROM $3::uuid
+                AND h.kind = $4::text
+            )
+    )::integer AS reader_hold_count,
     promotion_code_applies(
         pc.target_kind,
         pc.target_id,
@@ -269,8 +303,8 @@ SELECT pc.id,
         $3::uuid
     )::boolean AS applies
 FROM promotion_codes pc
-WHERE pc.tenant_id = $4::uuid
-    AND upper(pc.code) = upper($5::text)
+WHERE pc.tenant_id = $5::uuid
+    AND upper(pc.code) = upper($6::text)
     AND pc.deleted_at IS NULL
 `
 
@@ -278,6 +312,7 @@ type GetPromotionCodeByCodeParams struct {
 	UserID    uuid.UUID     `json:"user_id"`
 	EpisodeID uuid.NullUUID `json:"episode_id"`
 	VolumeID  uuid.NullUUID `json:"volume_id"`
+	Kind      string        `json:"kind"`
 	TenantID  uuid.UUID     `json:"tenant_id"`
 	Code      string        `json:"code"`
 }
@@ -294,6 +329,7 @@ type GetPromotionCodeByCodeRow struct {
 	PausedAt                sql.NullTime  `json:"paused_at"`
 	RedemptionCount         int32         `json:"redemption_count"`
 	ReaderRedemptionCount   int32         `json:"reader_redemption_count"`
+	ReaderHoldCount         int32         `json:"reader_hold_count"`
 	Applies                 bool          `json:"applies"`
 }
 
@@ -301,11 +337,16 @@ type GetPromotionCodeByCodeRow struct {
 // codes that are not deleted, with what it has been redeemed so far: in all,
 // and by the reader asking. Whether it applies to the episode or the volume
 // about to be bought is answered beside it, one of the two being NULL.
+// reader_hold_count is the reader's other sales held with the code while
+// they are being paid for, which count toward the reader's limit beside the
+// redemptions; the hold of the sale of kind about to be bought is left out,
+// since starting it again takes no second one.
 func (q *Queries) GetPromotionCodeByCode(ctx context.Context, arg GetPromotionCodeByCodeParams) (GetPromotionCodeByCodeRow, error) {
 	row := q.db.QueryRowContext(ctx, GetPromotionCodeByCode,
 		arg.UserID,
 		arg.EpisodeID,
 		arg.VolumeID,
+		arg.Kind,
 		arg.TenantID,
 		arg.Code,
 	)
@@ -322,9 +363,58 @@ func (q *Queries) GetPromotionCodeByCode(ctx context.Context, arg GetPromotionCo
 		&i.PausedAt,
 		&i.RedemptionCount,
 		&i.ReaderRedemptionCount,
+		&i.ReaderHoldCount,
 		&i.Applies,
 	)
 	return i, err
+}
+
+const HoldPromotionCode = `-- name: HoldPromotionCode :exec
+INSERT INTO promotion_code_holds (
+        tenant_id,
+        user_id,
+        promotion_code_id,
+        episode_id,
+        volume_id,
+        kind,
+        expires_at
+    )
+VALUES (
+        $1::uuid,
+        $2::uuid,
+        $3::uuid,
+        $4::uuid,
+        $5::uuid,
+        $6::text,
+        $7::timestamptz
+    ) ON CONFLICT ON CONSTRAINT promotion_code_holds_sale_key DO
+UPDATE
+SET expires_at = GREATEST(promotion_code_holds.expires_at, EXCLUDED.expires_at)
+`
+
+type HoldPromotionCodeParams struct {
+	TenantID        uuid.UUID     `json:"tenant_id"`
+	UserID          uuid.UUID     `json:"user_id"`
+	PromotionCodeID uuid.UUID     `json:"promotion_code_id"`
+	EpisodeID       uuid.NullUUID `json:"episode_id"`
+	VolumeID        uuid.NullUUID `json:"volume_id"`
+	Kind            string        `json:"kind"`
+	ExpiresAt       time.Time     `json:"expires_at"`
+}
+
+// Holds the code for a sale the reader is about to pay for until expires_at,
+// or moves the hold of a sale started again to the later of its two expiries.
+func (q *Queries) HoldPromotionCode(ctx context.Context, arg HoldPromotionCodeParams) error {
+	_, err := q.db.ExecContext(ctx, HoldPromotionCode,
+		arg.TenantID,
+		arg.UserID,
+		arg.PromotionCodeID,
+		arg.EpisodeID,
+		arg.VolumeID,
+		arg.Kind,
+		arg.ExpiresAt,
+	)
+	return err
 }
 
 const ListPromotionCodeIDsAsc = `-- name: ListPromotionCodeIDsAsc :many
@@ -853,10 +943,12 @@ type LockPromotionCodeRedemptionsParams struct {
 }
 
 // Serializes, for the rest of the caller's transaction, the purchases one code
-// grants without a payment, so two requests sent at once each see what the
-// other committed before they count the code's redemptions and the reader's
-// holdings. A purchase paid through a provider or a store is not held to it:
-// its redemption is written whenever the payment is confirmed.
+// grants without a payment and the holds it is taken for sales about to be
+// paid for, so two requests sent at once each see what the other committed
+// before they count the code's redemptions, the reader's holds, and the
+// reader's holdings. The redemption of a purchase paid through a provider or
+// a store is not held to it: it is written whenever the payment is confirmed,
+// and the sale's hold already counted it.
 func (q *Queries) LockPromotionCodeRedemptions(ctx context.Context, arg LockPromotionCodeRedemptionsParams) error {
 	_, err := q.db.ExecContext(ctx, LockPromotionCodeRedemptions, arg.TenantID, arg.ID)
 	return err
@@ -934,6 +1026,39 @@ func (q *Queries) PromotionCodeTargetExists(ctx context.Context, arg PromotionCo
 	var target_exists bool
 	err := row.Scan(&target_exists)
 	return target_exists, err
+}
+
+const ReleasePromotionCodeHold = `-- name: ReleasePromotionCodeHold :exec
+DELETE FROM promotion_code_holds
+WHERE tenant_id = $1::uuid
+    AND user_id = $2::uuid
+    AND promotion_code_id = $3::uuid
+    AND episode_id IS NOT DISTINCT FROM $4::uuid
+    AND volume_id IS NOT DISTINCT FROM $5::uuid
+    AND kind = $6::text
+`
+
+type ReleasePromotionCodeHoldParams struct {
+	TenantID        uuid.UUID     `json:"tenant_id"`
+	UserID          uuid.UUID     `json:"user_id"`
+	PromotionCodeID uuid.UUID     `json:"promotion_code_id"`
+	EpisodeID       uuid.NullUUID `json:"episode_id"`
+	VolumeID        uuid.NullUUID `json:"volume_id"`
+	Kind            string        `json:"kind"`
+}
+
+// Lets go of the hold of the sale a purchase that redeemed the code records,
+// which the redemption now counts in its place.
+func (q *Queries) ReleasePromotionCodeHold(ctx context.Context, arg ReleasePromotionCodeHoldParams) error {
+	_, err := q.db.ExecContext(ctx, ReleasePromotionCodeHold,
+		arg.TenantID,
+		arg.UserID,
+		arg.PromotionCodeID,
+		arg.EpisodeID,
+		arg.VolumeID,
+		arg.Kind,
+	)
+	return err
 }
 
 const SetPromotionCodePaused = `-- name: SetPromotionCodePaused :exec

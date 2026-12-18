@@ -745,6 +745,9 @@ type Querier interface {
 	// The runs that finished before finished_before, every tenant's, which take
 	// their findings with them.
 	DeleteExpiredPaymentReconciliationsAcrossTenants(ctx context.Context, finishedBefore sql.NullTime) (int64, error)
+	// Deletes the reader's holds of the code that have expired, which count for
+	// nothing any more.
+	DeleteExpiredPromotionCodeHolds(ctx context.Context, arg DeleteExpiredPromotionCodeHoldsParams) error
 	// Deletes at most chunk_size of the events done or given up before the
 	// cutoff, across every tenant, oldest first, but for those
 	// outbox_kept_after_finish keeps. The predicate repeats the one of
@@ -1453,6 +1456,10 @@ type Querier interface {
 	// codes that are not deleted, with what it has been redeemed so far: in all,
 	// and by the reader asking. Whether it applies to the episode or the volume
 	// about to be bought is answered beside it, one of the two being NULL.
+	// reader_hold_count is the reader's other sales held with the code while
+	// they are being paid for, which count toward the reader's limit beside the
+	// redemptions; the hold of the sale of kind about to be bought is left out,
+	// since starting it again takes no second one.
 	GetPromotionCodeByCode(ctx context.Context, arg GetPromotionCodeByCodeParams) (GetPromotionCodeByCodeRow, error)
 	// A URL names the creator by its public ID and a reader's request by its ID;
 	// the caller passes the one it holds.
@@ -2031,6 +2038,9 @@ type Querier interface {
 	// gone and nothing is to be filed about it. The listing rather than the
 	// episode is held because the ticker role may lock it.
 	HoldEpisodeForNotification(ctx context.Context, arg HoldEpisodeForNotificationParams) (uuid.UUID, error)
+	// Holds the code for a sale the reader is about to pay for until expires_at,
+	// or moves the hold of a sale started again to the later of its two expiries.
+	HoldPromotionCode(ctx context.Context, arg HoldPromotionCodeParams) error
 	// Keeps a dispute whose purchase is not here yet, so the notification that
 	// creates the purchase can still revoke it, and record it lost when lost is
 	// set. A dispute held as lost stays lost through a later delivery of the one
@@ -4378,10 +4388,12 @@ type Querier interface {
 	// Takes a code the tenant has not deleted for a change to it.
 	LockPromotionCodeForTenant(ctx context.Context, arg LockPromotionCodeForTenantParams) (PromotionCode, error)
 	// Serializes, for the rest of the caller's transaction, the purchases one code
-	// grants without a payment, so two requests sent at once each see what the
-	// other committed before they count the code's redemptions and the reader's
-	// holdings. A purchase paid through a provider or a store is not held to it:
-	// its redemption is written whenever the payment is confirmed.
+	// grants without a payment and the holds it is taken for sales about to be
+	// paid for, so two requests sent at once each see what the other committed
+	// before they count the code's redemptions, the reader's holds, and the
+	// reader's holdings. The redemption of a purchase paid through a provider or
+	// a store is not held to it: it is written whenever the payment is confirmed,
+	// and the sale's hold already counted it.
 	LockPromotionCodeRedemptions(ctx context.Context, arg LockPromotionCodeRedemptionsParams) error
 	// Serializes the writes about one payment of a provider for the rest of the
 	// transaction: recording a subscription payment and applying the refund or the
@@ -5212,6 +5224,9 @@ type Querier interface {
 	// reports against it do not; leaving them open would let the same reports carry
 	// the comment past the removal threshold again the moment it came back.
 	RejectOpenEpisodeCommentReportsForComment(ctx context.Context, arg RejectOpenEpisodeCommentReportsForCommentParams) (int64, error)
+	// Lets go of the hold of the sale a purchase that redeemed the code records,
+	// which the redemption now counts in its place.
+	ReleasePromotionCodeHold(ctx context.Context, arg ReleasePromotionCodeHoldParams) error
 	ReleaseUnappliedDispute(ctx context.Context, arg ReleaseUnappliedDisputeParams) error
 	ReleaseUnappliedRefund(ctx context.Context, arg ReleaseUnappliedRefundParams) error
 	ReleaseUnappliedStoreRefund(ctx context.Context, arg ReleaseUnappliedStoreRefundParams) error

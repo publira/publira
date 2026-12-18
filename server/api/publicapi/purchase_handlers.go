@@ -113,7 +113,7 @@ func (s *apiServer) StartEpisodeCheckout(
 	episode, price, readingPeriodHours := sale.episode, sale.price, sale.readingPeriodHours
 	var applied appliedPromotionCode
 	if promotionCode != "" {
-		if applied, err = s.applyPromotionCode(ctx, s.queriesFor(ctx), tenant.ID, user.ID, promotionCode, promotionSale{episodeID: episode.ID, price: price}); err != nil {
+		if applied, err = s.applyPromotionCode(ctx, s.queriesFor(ctx), tenant.ID, user.ID, promotionCode, promotionSale{episodeID: episode.ID, kind: kind, price: price}); err != nil {
 			return nil, err
 		}
 	}
@@ -142,6 +142,13 @@ func (s *apiServer) StartEpisodeCheckout(
 			return nil, err
 		}
 		return &publirav1.StartEpisodeCheckoutResponse{CheckoutUrl: successURL}, nil
+	}
+	// The code is held for the sale before the provider is asked, since the
+	// reader can pay as soon as it answers.
+	if applied.id != uuid.Nil {
+		if applied, err = s.holdPromotionCode(ctx, tenant.ID, user.ID, promotionCode, promotionSale{episodeID: episode.ID, kind: kind, price: price}, checkoutHoldLifetime(provider)); err != nil {
+			return nil, err
+		}
 	}
 
 	lineItemName := episode.Title
@@ -1654,8 +1661,9 @@ func (s *apiServer) createPurchase(
 	case err != nil:
 		return fmt.Errorf("create purchase: %w", err)
 	default:
-		// The code is redeemed with the purchase it discounted, so a checkout
-		// the reader abandoned spent none of its limits.
+		// The code is redeemed with the purchase it discounted, in place of
+		// the hold its checkout took, so a checkout the reader abandoned is
+		// never a redemption.
 		if err := recordPromotionCodeRedemption(ctx, queries, created); err != nil {
 			return fmt.Errorf("record the promotion code redemption: %w", err)
 		}

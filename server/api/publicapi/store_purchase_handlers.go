@@ -152,7 +152,7 @@ func (s *apiServer) StartStorePurchase(
 	var listPrice sql.NullInt32
 	var promotionCodeID uuid.NullUUID
 	if promotionCode != "" {
-		applied, err := s.applyPromotionCode(ctx, queries, tenant.ID, user.ID, promotionCode, promotionSale{episodeID: episode.ID, price: price})
+		applied, err := s.applyPromotionCode(ctx, queries, tenant.ID, user.ID, promotionCode, promotionSale{episodeID: episode.ID, kind: paymentprovider.KindPurchase, price: price})
 		if err != nil {
 			return nil, err
 		}
@@ -180,6 +180,11 @@ func (s *apiServer) StartStorePurchase(
 			return noStorePrivateResponse(ctx, &publirav1.StartStorePurchaseResponse{Purchase: purchase}), nil
 		}
 		if err := s.requireStoreProduct(ctx, tenant.ID, applied.price); err != nil {
+			return nil, err
+		}
+		// The store may charge for the intent for as long as it lives, so the
+		// code is held for the sale that long.
+		if applied, err = s.holdPromotionCode(ctx, tenant.ID, user.ID, promotionCode, promotionSale{episodeID: episode.ID, kind: paymentprovider.KindPurchase, price: price}, storePurchaseIntentLifetime); err != nil {
 			return nil, err
 		}
 		listPrice = sql.NullInt32{Int32: applied.listPrice, Valid: true}

@@ -52,6 +52,9 @@
 DELETE FROM promotion_code_redemptions
 WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RntlTNNTAAA1');
 
+DELETE FROM promotion_code_holds
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id IN ('RntlTNNTAAA1', 'RntlTNNTAAA2'));
+
 DELETE FROM promotion_codes
 WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RntlTNNTAAA2');
 

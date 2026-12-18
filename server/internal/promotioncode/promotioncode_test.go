@@ -70,6 +70,9 @@ func TestCheckRefusesInTheOrderAReaderWantsToHear(t *testing.T) {
 		{name: "an exhausted code", state: State{Applies: true, MaxRedemptions: limit(2), RedemptionCount: 2}, want: Exhausted},
 		{name: "a code redeemed below its limit", state: State{Applies: true, MaxRedemptions: limit(2), RedemptionCount: 1}, want: Applicable},
 		{name: "a code the reader redeemed", state: State{Applies: true, MaxRedemptionsPerReader: limit(1), ReaderRedemptionCount: 1}, want: AlreadyRedeemed},
+		{name: "a code the reader holds for another sale", state: State{Applies: true, MaxRedemptionsPerReader: limit(1), ReaderHoldCount: 1}, want: AlreadyRedeemed},
+		{name: "a code the reader redeemed once and holds once", state: State{Applies: true, MaxRedemptionsPerReader: limit(2), ReaderRedemptionCount: 1, ReaderHoldCount: 1}, want: AlreadyRedeemed},
+		{name: "a code the reader holds below its limit", state: State{Applies: true, MaxRedemptionsPerReader: limit(2), ReaderHoldCount: 1}, want: Applicable},
 		{name: "an exhausted code the reader redeemed", state: State{Applies: true, MaxRedemptions: limit(1), RedemptionCount: 1, MaxRedemptionsPerReader: limit(1), ReaderRedemptionCount: 1}, want: Exhausted},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

@@ -75,7 +75,7 @@ const (
 	// Exhausted is a code redeemed as often as it may be in all.
 	Exhausted
 	// AlreadyRedeemed is a code the reader has redeemed as often as one reader
-	// may.
+	// may, counting the other sales they hold it for while they pay.
 	AlreadyRedeemed
 )
 
@@ -84,7 +84,10 @@ var ErrRefused = errors.New("the promotion code cannot be applied")
 
 // State is what a check of a code reads of it: when it works, how often it may
 // be redeemed and has been, whether it is paused, and whether it applies to
-// what is being bought.
+// what is being bought. ReaderHoldCount is the reader's other sales the code
+// is held for while they are being paid for, each of which is a redemption
+// once it is paid, so it counts toward the reader's limit beside
+// ReaderRedemptionCount.
 type State struct {
 	StartsAt                sql.NullTime
 	EndsAt                  sql.NullTime
@@ -93,6 +96,7 @@ type State struct {
 	MaxRedemptionsPerReader sql.NullInt32
 	RedemptionCount         int32
 	ReaderRedemptionCount   int32
+	ReaderHoldCount         int32
 	Applies                 bool
 }
 
@@ -112,7 +116,7 @@ func Check(state State, now time.Time) Refusal {
 		return NotApplicable
 	case state.MaxRedemptions.Valid && state.RedemptionCount >= state.MaxRedemptions.Int32:
 		return Exhausted
-	case state.MaxRedemptionsPerReader.Valid && state.ReaderRedemptionCount >= state.MaxRedemptionsPerReader.Int32:
+	case state.MaxRedemptionsPerReader.Valid && state.ReaderRedemptionCount+state.ReaderHoldCount >= state.MaxRedemptionsPerReader.Int32:
 		return AlreadyRedeemed
 	}
 	return Applicable

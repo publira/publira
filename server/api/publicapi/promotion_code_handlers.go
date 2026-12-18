@@ -39,10 +39,12 @@ func (s *apiServer) chargePromotionCodeAttempt(ctx context.Context, tenantID, us
 }
 
 // promotionSale is the sale a code is applied to: the purchase or the rental
-// of an episode, or the purchase of a volume, at the price in force.
+// of an episode, or the purchase of a volume, at the price in force. kind is
+// the episode's purchase or rental, and a volume's purchase.
 type promotionSale struct {
 	episodeID uuid.UUID
 	volumeID  uuid.UUID
+	kind      paymentprovider.Kind
 	price     int32
 }
 
@@ -121,6 +123,7 @@ func (s *apiServer) quotePromotionCode(ctx context.Context, q Querier, tenantID,
 		UserID:    userID,
 		EpisodeID: uuid.NullUUID{UUID: sale.episodeID, Valid: sale.episodeID != uuid.Nil},
 		VolumeID:  uuid.NullUUID{UUID: sale.volumeID, Valid: sale.volumeID != uuid.Nil},
+		Kind:      string(sale.kind),
 	})
 	if errors.Is(err, sql.ErrNoRows) {
 		return appliedPromotionCode{}, promotioncode.Invalid, nil
@@ -136,6 +139,7 @@ func (s *apiServer) quotePromotionCode(ctx context.Context, q Querier, tenantID,
 		MaxRedemptionsPerReader: row.MaxRedemptionsPerReader,
 		RedemptionCount:         row.RedemptionCount,
 		ReaderRedemptionCount:   row.ReaderRedemptionCount,
+		ReaderHoldCount:         row.ReaderHoldCount,
 		Applies:                 row.Applies,
 	}, time.Now()); refusal != promotioncode.Applicable {
 		return appliedPromotionCode{}, refusal, nil
@@ -375,7 +379,8 @@ func (s *apiServer) grantPurchaseWithPromotionCode(ctx context.Context, tenantID
 	defer tx.Rollback() //nolint:errcheck
 	txq := dbmodels.New(tx)
 
-	applied, err := s.applyPromotionCode(ctx, txq, tenantID, userID, code, promotionSale{episodeID: sale.episodeID, volumeID: sale.volumeID, price: sale.listPrice})
+	promotion := promotionSale{episodeID: sale.episodeID, volumeID: sale.volumeID, kind: sale.kind, price: sale.listPrice}
+	applied, err := s.applyPromotionCode(ctx, txq, tenantID, userID, code, promotion)
 	if err != nil {
 		return dbmodels.Purchase{}, err
 	}
@@ -387,7 +392,7 @@ func (s *apiServer) grantPurchaseWithPromotionCode(ctx context.Context, tenantID
 	}
 	// Read again under the locks, which a concurrent grant held until it
 	// committed its purchase and its redemption.
-	if applied, err = s.applyPromotionCode(ctx, txq, tenantID, userID, code, promotionSale{episodeID: sale.episodeID, volumeID: sale.volumeID, price: sale.listPrice}); err != nil {
+	if applied, err = s.applyPromotionCode(ctx, txq, tenantID, userID, code, promotion); err != nil {
 		return dbmodels.Purchase{}, err
 	}
 	if applied.price != 0 {
@@ -452,19 +457,104 @@ func (s *apiServer) grantPurchaseWithPromotionCode(ctx context.Context, tenantID
 }
 
 // recordPromotionCodeRedemption records that purchase redeemed the tenant's
-// promotion code it names, and does nothing for one that names none. A
-// purchase redeems once, so writing it again writes nothing.
+// promotion code it names, and lets go of the code's hold of the sale, which
+// the redemption counts in its place. It does nothing for a purchase that
+// names no code. A purchase redeems once, so writing it again writes nothing.
 func recordPromotionCodeRedemption(ctx context.Context, q *dbmodels.Queries, purchase dbmodels.Purchase) error {
 	if !purchase.PromotionCodeID.Valid {
 		return nil
 	}
-	return q.CreatePromotionCodeRedemption(ctx, dbmodels.CreatePromotionCodeRedemptionParams{
+	if err := q.CreatePromotionCodeRedemption(ctx, dbmodels.CreatePromotionCodeRedemptionParams{
 		ID:              uuid.Must(uuid.NewV7()),
 		TenantID:        purchase.TenantID,
 		PromotionCodeID: purchase.PromotionCodeID.UUID,
 		UserID:          purchase.UserID,
 		PurchaseID:      purchase.ID,
+	}); err != nil {
+		return err
+	}
+	if !purchase.UserID.Valid {
+		return nil
+	}
+	return q.ReleasePromotionCodeHold(ctx, dbmodels.ReleasePromotionCodeHoldParams{
+		TenantID:        purchase.TenantID,
+		UserID:          purchase.UserID.UUID,
+		PromotionCodeID: purchase.PromotionCodeID.UUID,
+		EpisodeID:       purchase.EpisodeID,
+		VolumeID:        purchase.VolumeID,
+		Kind:            purchase.Kind,
 	})
+}
+
+// hostedCheckoutLifetime is how long a checkout of a provider that keeps its
+// checkouts itself, and so declares no
+// [paymentprovider.Declaration.CheckoutLifetime], can be paid at the longest:
+// Stripe and PAY.JP each close a checkout session 24 hours after making it
+// when the request names no other expiry, and take none later.
+const hostedCheckoutLifetime = 24 * time.Hour
+
+// checkoutHoldLifetime is how long after a checkout through provider starts
+// it can still be paid at the longest, which is how long a code is held for
+// the sale it is started for.
+func checkoutHoldLifetime(provider paymentprovider.Provider) time.Duration {
+	if lifetime := provider.Declaration().CheckoutLifetime; lifetime > 0 {
+		return lifetime
+	}
+	return hostedCheckoutLifetime
+}
+
+// holdPromotionCode holds code for the reader's sale, which they are about to
+// pay for, until lifetime has passed, or refuses it as applyPromotionCode
+// does. The code's redemptions and holds are serialized for the transaction,
+// and the code is read again under the lock, so two checkouts the reader
+// starts at once, or a checkout and a purchase the code grants, are counted
+// against each other and never take the code past the reader's limit. The
+// hold counts toward that limit until the purchase the sale makes is
+// recorded, which lets go of it, or lifetime has passed, by when the checkout
+// can no longer be paid. Starting the same sale again moves its hold on
+// rather than taking another.
+func (s *apiServer) holdPromotionCode(ctx context.Context, tenantID, userID uuid.UUID, code string, sale promotionSale, lifetime time.Duration) (appliedPromotionCode, error) {
+	tx, err := s.beginTenantTx(ctx)
+	if err != nil {
+		return appliedPromotionCode{}, s.internalDBError(ctx, "failed to begin the promotion code hold", err, "tenant_id", tenantID.String())
+	}
+	defer tx.Rollback() //nolint:errcheck
+	txq := dbmodels.New(tx)
+
+	applied, err := s.applyPromotionCode(ctx, txq, tenantID, userID, code, sale)
+	if err != nil {
+		return appliedPromotionCode{}, err
+	}
+	if err := txq.LockPromotionCodeRedemptions(ctx, dbmodels.LockPromotionCodeRedemptionsParams{TenantID: tenantID, ID: applied.id}); err != nil {
+		return appliedPromotionCode{}, s.internalDBError(ctx, "failed to lock a promotion code's redemptions", err, "tenant_id", tenantID.String())
+	}
+	// Read again under the lock, which a concurrent hold or grant held until
+	// it committed.
+	if applied, err = s.applyPromotionCode(ctx, txq, tenantID, userID, code, sale); err != nil {
+		return appliedPromotionCode{}, err
+	}
+	if err := txq.DeleteExpiredPromotionCodeHolds(ctx, dbmodels.DeleteExpiredPromotionCodeHoldsParams{
+		TenantID:        tenantID,
+		UserID:          userID,
+		PromotionCodeID: applied.id,
+	}); err != nil {
+		return appliedPromotionCode{}, s.internalDBError(ctx, "failed to delete expired promotion code holds", err, "tenant_id", tenantID.String())
+	}
+	if err := txq.HoldPromotionCode(ctx, dbmodels.HoldPromotionCodeParams{
+		TenantID:        tenantID,
+		UserID:          userID,
+		PromotionCodeID: applied.id,
+		EpisodeID:       uuid.NullUUID{UUID: sale.episodeID, Valid: sale.episodeID != uuid.Nil},
+		VolumeID:        uuid.NullUUID{UUID: sale.volumeID, Valid: sale.volumeID != uuid.Nil},
+		Kind:            string(sale.kind),
+		ExpiresAt:       time.Now().Add(lifetime),
+	}); err != nil {
+		return appliedPromotionCode{}, s.internalDBError(ctx, "failed to hold a promotion code", err, "tenant_id", tenantID.String())
+	}
+	if err := tx.Commit(); err != nil {
+		return appliedPromotionCode{}, s.internalDBError(ctx, "failed to commit the promotion code hold", err, "tenant_id", tenantID.String())
+	}
+	return applied, nil
 }
 
 // maxQuotedSales is how many sales one PreviewPromotionCode call may quote:
@@ -550,15 +640,15 @@ func (s *apiServer) quoteSale(ctx context.Context, tenant dbmodels.Tenant, userI
 	case store:
 		var episode episodeSale
 		episode, err = s.resolveStoreEpisodeSale(ctx, tenant.ID, userID, sale.episodeID)
-		resolved = promotionSale{episodeID: episode.episode.ID, price: episode.price}
+		resolved = promotionSale{episodeID: episode.episode.ID, kind: paymentprovider.KindPurchase, price: episode.price}
 	case sale.volumeID != uuid.Nil:
 		var volume dbmodels.GetPurchasableVolumeForTenantRow
 		volume, err = s.resolveVolumeSale(ctx, tenant.ID, userID, sale.volumeID, surface)
-		resolved = promotionSale{volumeID: volume.ID, price: volume.Price}
+		resolved = promotionSale{volumeID: volume.ID, kind: paymentprovider.KindPurchase, price: volume.Price}
 	default:
 		var episode episodeSale
 		episode, err = s.resolveEpisodeSale(ctx, tenant.ID, userID, sale.episodeID, surface, sale.kind, tenant.DefaultLocale)
-		resolved = promotionSale{episodeID: episode.episode.ID, price: episode.price}
+		resolved = promotionSale{episodeID: episode.episode.ID, kind: sale.kind, price: episode.price}
 	}
 	if err != nil {
 		refusal, ok := saleRefusalOf(err)

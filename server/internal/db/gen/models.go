@@ -1110,6 +1110,17 @@ type PromotionCode struct {
 	UpdatedAt               time.Time     `json:"updated_at"`
 }
 
+type PromotionCodeHold struct {
+	TenantID        uuid.UUID     `json:"tenant_id"`
+	UserID          uuid.UUID     `json:"user_id"`
+	PromotionCodeID uuid.UUID     `json:"promotion_code_id"`
+	EpisodeID       uuid.NullUUID `json:"episode_id"`
+	VolumeID        uuid.NullUUID `json:"volume_id"`
+	Kind            string        `json:"kind"`
+	ExpiresAt       time.Time     `json:"expires_at"`
+	CreatedAt       time.Time     `json:"created_at"`
+}
+
 type PromotionCodeRedemption struct {
 	ID              uuid.UUID     `json:"id"`
 	TenantID        uuid.UUID     `json:"tenant_id"`

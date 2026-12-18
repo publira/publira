@@ -3,6 +3,10 @@
 -- codes that are not deleted, with what it has been redeemed so far: in all,
 -- and by the reader asking. Whether it applies to the episode or the volume
 -- about to be bought is answered beside it, one of the two being NULL.
+-- reader_hold_count is the reader's other sales held with the code while
+-- they are being paid for, which count toward the reader's limit beside the
+-- redemptions; the hold of the sale of kind about to be bought is left out,
+-- since starting it again takes no second one.
 SELECT pc.id,
     pc.code,
     pc.discount_kind,
@@ -25,6 +29,19 @@ SELECT pc.id,
             AND r.promotion_code_id = pc.id
             AND r.user_id = sqlc.arg('user_id')::uuid
     )::integer AS reader_redemption_count,
+    (
+        SELECT count(*)
+        FROM promotion_code_holds h
+        WHERE h.tenant_id = pc.tenant_id
+            AND h.user_id = sqlc.arg('user_id')::uuid
+            AND h.promotion_code_id = pc.id
+            AND h.expires_at > NOW()
+            AND NOT (
+                h.episode_id IS NOT DISTINCT FROM sqlc.narg('episode_id')::uuid
+                AND h.volume_id IS NOT DISTINCT FROM sqlc.narg('volume_id')::uuid
+                AND h.kind = sqlc.arg('kind')::text
+            )
+    )::integer AS reader_hold_count,
     promotion_code_applies(
         pc.target_kind,
         pc.target_id,
@@ -38,10 +55,12 @@ WHERE pc.tenant_id = sqlc.arg('tenant_id')::uuid
 
 -- name: LockPromotionCodeRedemptions :exec
 -- Serializes, for the rest of the caller's transaction, the purchases one code
--- grants without a payment, so two requests sent at once each see what the
--- other committed before they count the code's redemptions and the reader's
--- holdings. A purchase paid through a provider or a store is not held to it:
--- its redemption is written whenever the payment is confirmed.
+-- grants without a payment and the holds it is taken for sales about to be
+-- paid for, so two requests sent at once each see what the other committed
+-- before they count the code's redemptions, the reader's holds, and the
+-- reader's holdings. The redemption of a purchase paid through a provider or
+-- a store is not held to it: it is written whenever the payment is confirmed,
+-- and the sale's hold already counted it.
 SELECT pg_advisory_xact_lock(hashtextextended('promotion-code:' || sqlc.arg('tenant_id')::uuid::text || ':' || sqlc.arg('id')::uuid::text, 0));
 
 -- name: LockReaderPromotionGrants :exec
@@ -68,6 +87,50 @@ SELECT EXISTS (
                 OR pc.ends_at > NOW()
             )
     )::boolean AS has_live_code;
+
+-- name: HoldPromotionCode :exec
+-- Holds the code for a sale the reader is about to pay for until expires_at,
+-- or moves the hold of a sale started again to the later of its two expiries.
+INSERT INTO promotion_code_holds (
+        tenant_id,
+        user_id,
+        promotion_code_id,
+        episode_id,
+        volume_id,
+        kind,
+        expires_at
+    )
+VALUES (
+        sqlc.arg('tenant_id')::uuid,
+        sqlc.arg('user_id')::uuid,
+        sqlc.arg('promotion_code_id')::uuid,
+        sqlc.narg('episode_id')::uuid,
+        sqlc.narg('volume_id')::uuid,
+        sqlc.arg('kind')::text,
+        sqlc.arg('expires_at')::timestamptz
+    ) ON CONFLICT ON CONSTRAINT promotion_code_holds_sale_key DO
+UPDATE
+SET expires_at = GREATEST(promotion_code_holds.expires_at, EXCLUDED.expires_at);
+
+-- name: DeleteExpiredPromotionCodeHolds :exec
+-- Deletes the reader's holds of the code that have expired, which count for
+-- nothing any more.
+DELETE FROM promotion_code_holds
+WHERE tenant_id = sqlc.arg('tenant_id')::uuid
+    AND user_id = sqlc.arg('user_id')::uuid
+    AND promotion_code_id = sqlc.arg('promotion_code_id')::uuid
+    AND expires_at <= NOW();
+
+-- name: ReleasePromotionCodeHold :exec
+-- Lets go of the hold of the sale a purchase that redeemed the code records,
+-- which the redemption now counts in its place.
+DELETE FROM promotion_code_holds
+WHERE tenant_id = sqlc.arg('tenant_id')::uuid
+    AND user_id = sqlc.arg('user_id')::uuid
+    AND promotion_code_id = sqlc.arg('promotion_code_id')::uuid
+    AND episode_id IS NOT DISTINCT FROM sqlc.narg('episode_id')::uuid
+    AND volume_id IS NOT DISTINCT FROM sqlc.narg('volume_id')::uuid
+    AND kind = sqlc.arg('kind')::text;
 
 -- name: CreatePromotionCodeRedemption :exec
 -- Records that a purchase redeemed a code. A purchase redeems once, so the
