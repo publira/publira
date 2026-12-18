@@ -51,6 +51,12 @@ func (c staffCredentials) QueueEmailChangedNotice(ctx context.Context, q dbmodel
 	return enqueueAdminEmailChangedNoticeEmail(ctx, q, c.tenant.ID, changeID)
 }
 
+// QueuePasswordChangedNotice queues nothing: the console has no password
+// changed mail to queue, which #7810 adds.
+func (staffCredentials) QueuePasswordChangedNotice(context.Context, dbmodels.Querier, uuid.UUID, int32) error {
+	return nil
+}
+
 // AdmitPasswordReset takes only its staff's links. Readers share the reset
 // links, so one sent by the site would work here too, and the console answers
 // any other as it answers an unknown link.

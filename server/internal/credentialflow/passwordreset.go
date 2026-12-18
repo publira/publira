@@ -119,8 +119,12 @@ func ConfirmPasswordReset(ctx context.Context, store Store, token, newPassword s
 	if err := store.SetPassword(ctx, txq, account.ID, passwordHash); err != nil {
 		return internal("password_update_failed", "failed to update password", err, accountKey...)
 	}
-	if err := store.BumpCredentialsVersion(ctx, txq, account.ID); err != nil {
+	credentialsVersion, err := store.BumpCredentialsVersion(ctx, txq, account.ID)
+	if err != nil {
 		return internal("credentials_version_bump_failed", "failed to bump credentials version", err, accountKey...)
+	}
+	if err := store.QueuePasswordChangedNotice(ctx, txq, account.ID, credentialsVersion); err != nil {
+		return internal("password_changed_notice_enqueue_failed", "failed to enqueue password changed notice email", err, accountKey...)
 	}
 	if err := tx.Commit(); err != nil {
 		return internal("transaction_commit_failed", "failed to commit password reset transaction", err, accountKey...)

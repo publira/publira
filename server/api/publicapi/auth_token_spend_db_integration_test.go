@@ -145,6 +145,59 @@ func TestDBConfirmPasswordResetLetsOnlyOneOfTwoConcurrentResetsThrough(t *testin
 	if got := credentialsVersion(t, env, user.ID); got != versionBefore+1 {
 		t.Fatalf("credentials_version = %d, want %d: one reset ends the sessions once", got, versionBefore+1)
 	}
+	if got := passwordChangedNotices(t, env, user.ID); got != 1 {
+		t.Fatalf("queued password changed notices = %d, want 1 for the one reset applied", got)
+	}
+}
+
+// passwordChangedNotices counts the password changed notices queued for the
+// account.
+func passwordChangedNotices(t *testing.T, env *publicDBEnv, userID uuid.UUID) int {
+	t.Helper()
+
+	return countRows(t, env, `
+		SELECT count(*) FROM outbox_events
+		WHERE event_type = 'reader_password_changed_notice_email'
+		AND payload ->> 'user_id' = $1
+	`, userID.String())
+}
+
+// A password set from a reset link is a change the owner may not have made —
+// someone who read the mailbox long enough to follow the link — so it is
+// reported to the account's address as a change from the account settings is.
+// A second click on the same link changes nothing, and reports nothing.
+func TestDBConfirmPasswordResetQueuesOnePasswordChangedNotice(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
+	user := env.PG.SeedEndUser(t, tenant.ID, "ENDUSERA0001", "member@tenant-a.example.com", "Member")
+	link := requestReaderResetLink(t, env, tenant, user.Email)
+	client := env.authClient()
+
+	for attempt := range 2 {
+		if _, err := client.ConfirmPasswordReset(context.Background(), &publirav1.ConfirmPasswordResetRequest{
+			Tenant:      tenantContext(tenant),
+			Token:       link,
+			NewPassword: "brand-new-password",
+		}); err != nil {
+			t.Fatalf("ConfirmPasswordReset %d: %v", attempt+1, err)
+		}
+	}
+
+	if got := passwordChangedNotices(t, env, user.ID); got != 1 {
+		t.Fatalf("queued password changed notices = %d, want 1", got)
+	}
+	var tenantID string
+	if err := env.PG.DB.QueryRow(`
+		SELECT payload ->> 'tenant_id' FROM outbox_events
+		WHERE event_type = 'reader_password_changed_notice_email'
+	`).Scan(&tenantID); err != nil {
+		t.Fatalf("read the queued notice: %v", err)
+	}
+	if tenantID != tenant.ID.String() {
+		t.Fatalf("notice tenant_id = %q, want %q", tenantID, tenant.ID)
+	}
 }
 
 // replaceLinkWhileARequestWaits stands in for the worker issuing a new link
@@ -270,6 +323,9 @@ func TestDBConfirmPasswordResetRollsBackTheClaimWhenTheResetFails(t *testing.T) 
 	}
 	if got := credentialsVersion(t, env, user.ID); got != versionBefore {
 		t.Fatalf("credentials_version = %d, want %d", got, versionBefore)
+	}
+	if got := passwordChangedNotices(t, env, user.ID); got != 0 {
+		t.Fatalf("queued password changed notices = %d, want none for a reset that did not take effect", got)
 	}
 	if _, err := client.Login(context.Background(), &publirav1.LoginRequest{
 		Tenant:   tenantContext(tenant),

@@ -39,7 +39,9 @@
 // account row is locked, so of two requests carrying the same link the second
 // finds nothing left to claim and is answered as a replay. Setting the
 // password bumps the credentials version, which ends every session the
-// account held.
+// account held, and queues the notice of the change in the same transaction:
+// someone who read the mailbox long enough to follow a link would otherwise
+// leave nothing behind once they deleted the mail.
 //
 // # The answers
 //
