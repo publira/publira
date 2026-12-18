@@ -328,8 +328,7 @@ func (s *adminServer) ReorderCoinPacks(
 	ctx context.Context,
 	req *publiraadminv1.ReorderCoinPacksRequest,
 ) (*publiraadminv1.ReorderCoinPacksResponse, error) {
-	session, err := s.requireTenantAdmin(ctx)
-	if err != nil {
+	if _, err := s.requireTenantAdmin(ctx); err != nil {
 		return nil, err
 	}
 	tenant, err := s.tenantByContext(ctx, req.Tenant)
@@ -386,7 +385,7 @@ func (s *adminServer) ReorderCoinPacks(
 				return nil, s.internalDBError(ctx, "failed to update coin pack sort order", err, "tenant_id", tenant.ID.String(), "coin_pack_id", key)
 			}
 		}
-		if err := s.writeTenantSettingAuditOn(txCtx, tenant, session, "coin_packs_reordered", "coin_pack", tenant.PublicID); err != nil {
+		if err := s.writeReorderAudit(txCtx, tenant.ID, "coin_packs_reordered", "coin_pack", ""); err != nil {
 			return nil, err
 		}
 		if owed, err = s.reval.Record(txCtx, queries, tenant.ID, coinSettingsRevalidateTags(tenant.ID)); err != nil {

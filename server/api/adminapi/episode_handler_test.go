@@ -467,6 +467,7 @@ func TestReorderEpisodesSuccess(t *testing.T) {
 		),
 		ids[0], "EP001", 3,
 	))
+	expectAdminAuditLogInsert(mock)
 	mock.ExpectCommit()
 
 	req := &publiraadminv1.ReorderEpisodesRequest{

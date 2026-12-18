@@ -95,6 +95,7 @@ func TestReorderEpisodesRevalidatesTheSeriesDetail(t *testing.T) {
 		ids[0], "EP001", 2,
 	))
 	expectRevalidationRecord(mock, tenantID)
+	expectAdminAuditLogInsert(mock)
 	mock.ExpectCommit()
 
 	req := &publiraadminv1.ReorderEpisodesRequest{

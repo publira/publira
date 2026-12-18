@@ -123,6 +123,10 @@ export const AuditActionSelect = ({ defaultValue }: AuditActionSelectProps) => {
               value: "episode_campaign_price_deleted",
             },
             {
+              label: t("admin.audit.actions.episodes_reordered"),
+              value: "episodes_reordered",
+            },
+            {
               label: t("admin.audit.actions.volume_created"),
               value: "volume_created",
             },

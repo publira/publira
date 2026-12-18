@@ -576,6 +576,7 @@
         "episode_free_window_deleted": "無料公開期間の削除",
         "episode_campaign_price_created": "キャンペーン価格の追加",
         "episode_campaign_price_deleted": "キャンペーン価格の削除",
+        "episodes_reordered": "エピソードの並べ替え",
         "volume_created": "巻の作成",
         "volume_updated": "巻の更新",
         "volume_published": "巻の公開",

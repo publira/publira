@@ -576,6 +576,7 @@
         "episode_free_window_deleted": "刪除了免費閱讀期間",
         "episode_campaign_price_created": "新增了活動價格",
         "episode_campaign_price_deleted": "刪除了活動價格",
+        "episodes_reordered": "調整了章節順序",
         "volume_created": "建立了卷",
         "volume_updated": "更新了卷",
         "volume_published": "發布了卷",

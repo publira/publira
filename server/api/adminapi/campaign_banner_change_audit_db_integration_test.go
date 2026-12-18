@@ -84,7 +84,7 @@ func TestDBCampaignBannerWritesWriteTheirEntryWithTheChange(t *testing.T) {
 
 	f.env.wantChangeAuditEntry(t, f.admin, "campaign_banner_created", created)
 	f.env.wantChangeAuditEntry(t, f.admin, "campaign_banner_updated", f.edited.PublicId)
-	f.env.wantChangeAuditEntry(t, f.admin, "campaign_banners_reordered", f.admin.Tenant.PublicID)
+	f.env.wantReorderAuditEntry(t, f.admin, "campaign_banners_reordered", "campaign_banner", "")
 	f.env.wantChangeAuditEntry(t, f.admin, "campaign_banner_deleted", f.deleted.PublicId)
 }
 

@@ -783,9 +783,7 @@ func TestDBReorderCoinPacksWritesOnlyThePositions(t *testing.T) {
 		}
 	}
 
-	if got := f.auditCount(t, "coin_packs_reordered"); got != 1 {
-		t.Fatalf("coin_packs_reordered entries = %d, want 1", got)
-	}
+	f.env.wantReorderAuditEntry(t, f.admin, "coin_packs_reordered", "coin_pack", "")
 	if got := f.auditCount(t, "coin_pack_updated"); got != 0 {
 		t.Fatalf("coin_pack_updated entries = %d, want 0", got)
 	}

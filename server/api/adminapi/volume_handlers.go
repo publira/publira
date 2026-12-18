@@ -791,7 +791,7 @@ func (s *adminServer) ReorderVolumes(
 				return nil, s.internalDBError(ctx, "failed to update volume order", err, "tenant_id", tenant.ID.String(), "volume_id", key)
 			}
 		}
-		if err := s.writeVolumeChange(txCtx, tenant.ID, "volumes_reordered", "series", series.PublicID); err != nil {
+		if err := s.writeReorderAudit(txCtx, tenant.ID, "volumes_reordered", "series", series.PublicID); err != nil {
 			return nil, err
 		}
 		// The order is what the series page lists its volumes in, so the drop

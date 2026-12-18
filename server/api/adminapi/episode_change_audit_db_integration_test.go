@@ -162,6 +162,17 @@ func (f *episodeChangeAuditFixture) writeAll(t *testing.T) map[string]error {
 		EpisodeIds: []string{f.episodeID("BulkEditEpisodeCredits")},
 		Operation:  &publiraadminv1.BulkEditEpisodeCreditsRequest_Add{Add: &publiraadminv1.AddEpisodeCreditOperation{Credit: f.credit()}},
 	})
+	listed, err := client.ListEpisodes(ctx, &publiraadminv1.ListEpisodesRequest{Tenant: tenant, SeriesId: f.series.ID.String(), Limit: 100})
+	if err != nil {
+		t.Fatalf("ListEpisodes: %v", err)
+	}
+	expected, reversed := reversedIDs(listed.Episodes)
+	_, errs["ReorderEpisodes"] = client.ReorderEpisodes(ctx, &publiraadminv1.ReorderEpisodesRequest{
+		Tenant:             tenant,
+		SeriesId:           f.series.ID.String(),
+		EpisodeIds:         reversed,
+		ExpectedEpisodeIds: expected,
+	})
 	return errs
 }
 
@@ -205,6 +216,7 @@ func TestDBEpisodeWritesWriteTheirEntryWithTheChange(t *testing.T) {
 	f.env.wantChangeAuditEntry(t, f.admin, "episode_image_uploaded", f.episodes["UploadEpisodeImages"].PublicID)
 	f.env.wantChangeAuditEntry(t, f.admin, "episode_credits_replaced", f.episodes["ReplaceEpisodeCredits"].PublicID)
 	f.env.wantChangeAuditEntry(t, f.admin, "episode_credits_bulk_edited", f.series.PublicID)
+	f.env.wantReorderAuditEntry(t, f.admin, "episodes_reordered", "series", f.series.PublicID)
 }
 
 // An episode write whose entry cannot be written changes nothing.
@@ -238,6 +250,7 @@ func TestDBEpisodeWritesRollBackWhenTheirEntryCannotBeWritten(t *testing.T) {
 		{"SELECT count(*) FROM episodes WHERE id = $1 AND eye_catch_image_id IS NOT NULL", []any{id("DeleteEpisodeEyeCatchImage")}, 1},
 		{"SELECT count(*) FROM episode_creators WHERE episode_id = $1", []any{id("ReplaceEpisodeCredits")}, 0},
 		{"SELECT count(*) FROM episode_creators WHERE episode_id = $1", []any{id("BulkEditEpisodeCredits")}, 0},
+		{"SELECT count(*) FROM episodes WHERE id = $1 AND order_index = 1", []any{id(episodeChangeAuditWrites[0])}, 1},
 	} {
 		if got := f.env.countRows(t, row.query, row.args...); got != row.want {
 			t.Errorf("%s = %d, want %d", row.query, got, row.want)

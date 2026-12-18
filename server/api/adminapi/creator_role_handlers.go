@@ -401,7 +401,7 @@ func (s *adminServer) ReorderCreatorRoles(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to record the cache invalidation for the creator role order", err, "tenant_id", tenant.ID.String())
 	}
-	if err := s.writeCreatorRoleChange(txCtx, tenant.ID, "creator_roles_reordered", tenant.PublicID); err != nil {
+	if err := s.writeReorderAudit(txCtx, tenant.ID, "creator_roles_reordered", "creator_role", ""); err != nil {
 		return nil, err
 	}
 	if err := tx.Commit(); err != nil {
