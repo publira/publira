@@ -222,37 +222,35 @@ FROM audit_logs a
     LEFT JOIN tenant_api_keys actor_k ON actor_k.tenant_id = a.tenant_id
     AND actor_k.id = a.actor_api_key_id
 WHERE a.tenant_id = $1
-    AND ($2::text IS NULL OR COALESCE(actor_u.public_id, a.actor_public_id) = $2::text)
-    AND ($3::uuid IS NULL OR a.actor_user_id = $3::uuid)
-    AND ($4::text IS NULL OR a.action = $4::text)
-    AND ($5::timestamptz IS NULL OR a.created_at >= $5::timestamptz)
-    AND ($6::timestamptz IS NULL OR a.created_at < $6::timestamptz)
+    AND ($2::uuid IS NULL OR a.actor_user_id = $2::uuid)
+    AND ($3::text IS NULL OR a.action = $3::text)
+    AND ($4::timestamptz IS NULL OR a.created_at >= $4::timestamptz)
+    AND ($5::timestamptz IS NULL OR a.created_at < $5::timestamptz)
     AND (
-        $7::uuid IS NULL
+        $6::uuid IS NULL
         OR (
-            $8::boolean
-            AND (a.created_at, a.id) >= ($9::timestamptz, $7::uuid)
+            $7::boolean
+            AND (a.created_at, a.id) >= ($8::timestamptz, $6::uuid)
         )
         OR (
-            NOT $8::boolean
-            AND (a.created_at, a.id) > ($9::timestamptz, $7::uuid)
+            NOT $7::boolean
+            AND (a.created_at, a.id) > ($8::timestamptz, $6::uuid)
         )
     )
 ORDER BY a.created_at ASC, a.id ASC
-LIMIT $10
+LIMIT $9
 `
 
 type ListAuditLogsByTenantAscParams struct {
-	TenantID                uuid.UUID      `json:"tenant_id"`
-	FilterActorUserPublicID sql.NullString `json:"filter_actor_user_public_id"`
-	FilterActorUserID       uuid.NullUUID  `json:"filter_actor_user_id"`
-	FilterAction            sql.NullString `json:"filter_action"`
-	FilterCreatedFrom       sql.NullTime   `json:"filter_created_from"`
-	FilterCreatedTo         sql.NullTime   `json:"filter_created_to"`
-	CursorID                uuid.NullUUID  `json:"cursor_id"`
-	CursorInclusive         bool           `json:"cursor_inclusive"`
-	CursorCreatedAt         sql.NullTime   `json:"cursor_created_at"`
-	Limit                   int32          `json:"limit"`
+	TenantID          uuid.UUID      `json:"tenant_id"`
+	FilterActorUserID uuid.NullUUID  `json:"filter_actor_user_id"`
+	FilterAction      sql.NullString `json:"filter_action"`
+	FilterCreatedFrom sql.NullTime   `json:"filter_created_from"`
+	FilterCreatedTo   sql.NullTime   `json:"filter_created_to"`
+	CursorID          uuid.NullUUID  `json:"cursor_id"`
+	CursorInclusive   bool           `json:"cursor_inclusive"`
+	CursorCreatedAt   sql.NullTime   `json:"cursor_created_at"`
+	Limit             int32          `json:"limit"`
 }
 
 type ListAuditLogsByTenantAscRow struct {
@@ -276,7 +274,6 @@ type ListAuditLogsByTenantAscRow struct {
 func (q *Queries) ListAuditLogsByTenantAsc(ctx context.Context, arg ListAuditLogsByTenantAscParams) ([]ListAuditLogsByTenantAscRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListAuditLogsByTenantAsc,
 		arg.TenantID,
-		arg.FilterActorUserPublicID,
 		arg.FilterActorUserID,
 		arg.FilterAction,
 		arg.FilterCreatedFrom,
@@ -344,37 +341,35 @@ FROM audit_logs a
     LEFT JOIN tenant_api_keys actor_k ON actor_k.tenant_id = a.tenant_id
     AND actor_k.id = a.actor_api_key_id
 WHERE a.tenant_id = $1
-    AND ($2::text IS NULL OR COALESCE(actor_u.public_id, a.actor_public_id) = $2::text)
-    AND ($3::uuid IS NULL OR a.actor_user_id = $3::uuid)
-    AND ($4::text IS NULL OR a.action = $4::text)
-    AND ($5::timestamptz IS NULL OR a.created_at >= $5::timestamptz)
-    AND ($6::timestamptz IS NULL OR a.created_at < $6::timestamptz)
+    AND ($2::uuid IS NULL OR a.actor_user_id = $2::uuid)
+    AND ($3::text IS NULL OR a.action = $3::text)
+    AND ($4::timestamptz IS NULL OR a.created_at >= $4::timestamptz)
+    AND ($5::timestamptz IS NULL OR a.created_at < $5::timestamptz)
     AND (
-        $7::uuid IS NULL
+        $6::uuid IS NULL
         OR (
-            $8::boolean
-            AND (a.created_at, a.id) <= ($9::timestamptz, $7::uuid)
+            $7::boolean
+            AND (a.created_at, a.id) <= ($8::timestamptz, $6::uuid)
         )
         OR (
-            NOT $8::boolean
-            AND (a.created_at, a.id) < ($9::timestamptz, $7::uuid)
+            NOT $7::boolean
+            AND (a.created_at, a.id) < ($8::timestamptz, $6::uuid)
         )
     )
 ORDER BY a.created_at DESC, a.id DESC
-LIMIT $10
+LIMIT $9
 `
 
 type ListAuditLogsByTenantDescParams struct {
-	TenantID                uuid.UUID      `json:"tenant_id"`
-	FilterActorUserPublicID sql.NullString `json:"filter_actor_user_public_id"`
-	FilterActorUserID       uuid.NullUUID  `json:"filter_actor_user_id"`
-	FilterAction            sql.NullString `json:"filter_action"`
-	FilterCreatedFrom       sql.NullTime   `json:"filter_created_from"`
-	FilterCreatedTo         sql.NullTime   `json:"filter_created_to"`
-	CursorID                uuid.NullUUID  `json:"cursor_id"`
-	CursorInclusive         bool           `json:"cursor_inclusive"`
-	CursorCreatedAt         sql.NullTime   `json:"cursor_created_at"`
-	Limit                   int32          `json:"limit"`
+	TenantID          uuid.UUID      `json:"tenant_id"`
+	FilterActorUserID uuid.NullUUID  `json:"filter_actor_user_id"`
+	FilterAction      sql.NullString `json:"filter_action"`
+	FilterCreatedFrom sql.NullTime   `json:"filter_created_from"`
+	FilterCreatedTo   sql.NullTime   `json:"filter_created_to"`
+	CursorID          uuid.NullUUID  `json:"cursor_id"`
+	CursorInclusive   bool           `json:"cursor_inclusive"`
+	CursorCreatedAt   sql.NullTime   `json:"cursor_created_at"`
+	Limit             int32          `json:"limit"`
 }
 
 type ListAuditLogsByTenantDescRow struct {
@@ -400,16 +395,14 @@ type ListAuditLogsByTenantDescRow struct {
 // ASC rows back into display order. A parameterized ORDER BY cannot be read in
 // index order, so each scan direction gets its own query.
 // The actor is read through the account while it exists and from what the
-// entry kept of it once it is deleted, for the public ID filter as for the
-// columns, so a deleted member's entries are still listed under their public
-// ID. The primary key filter reaches only the entries whose account exists,
-// since deleting the account clears the key from them. An entry filed under
-// an API key is named by the key, which is never deleted.
+// entry kept of it once it is deleted. The actor filter reaches only the
+// entries whose account exists, since deleting the account clears the key
+// from them. An entry filed under an API key is named by the key, which is
+// never deleted.
 // cursor rules: proto/README.md.
 func (q *Queries) ListAuditLogsByTenantDesc(ctx context.Context, arg ListAuditLogsByTenantDescParams) ([]ListAuditLogsByTenantDescRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListAuditLogsByTenantDesc,
 		arg.TenantID,
-		arg.FilterActorUserPublicID,
 		arg.FilterActorUserID,
 		arg.FilterAction,
 		arg.FilterCreatedFrom,
@@ -497,38 +490,36 @@ FROM platform_audit_logs a
     LEFT JOIN tenant_admin_invitations target_inv ON target_inv.id::text = a.target_id
     AND a.target_type = 'tenant_admin_invitation'
     LEFT JOIN tenants entry_t ON entry_t.id = a.tenant_id
-WHERE ($1::text IS NULL OR actor_pu.public_id = $1::text)
-    AND ($2::uuid IS NULL OR a.actor_platform_user_id = $2::uuid)
-    AND ($3::uuid IS NULL OR a.tenant_id = $3::uuid)
-    AND ($4::text IS NULL OR a.action = $4::text)
-    AND ($5::timestamptz IS NULL OR a.created_at >= $5::timestamptz)
-    AND ($6::timestamptz IS NULL OR a.created_at < $6::timestamptz)
+WHERE ($1::uuid IS NULL OR a.actor_platform_user_id = $1::uuid)
+    AND ($2::uuid IS NULL OR a.tenant_id = $2::uuid)
+    AND ($3::text IS NULL OR a.action = $3::text)
+    AND ($4::timestamptz IS NULL OR a.created_at >= $4::timestamptz)
+    AND ($5::timestamptz IS NULL OR a.created_at < $5::timestamptz)
     AND (
-        $7::uuid IS NULL
+        $6::uuid IS NULL
         OR (
-            $8::boolean
-            AND (a.created_at, a.id) >= ($9::timestamptz, $7::uuid)
+            $7::boolean
+            AND (a.created_at, a.id) >= ($8::timestamptz, $6::uuid)
         )
         OR (
-            NOT $8::boolean
-            AND (a.created_at, a.id) > ($9::timestamptz, $7::uuid)
+            NOT $7::boolean
+            AND (a.created_at, a.id) > ($8::timestamptz, $6::uuid)
         )
     )
 ORDER BY a.created_at ASC, a.id ASC
-LIMIT $10
+LIMIT $9
 `
 
 type ListPlatformAuditLogsAscAcrossTenantsParams struct {
-	FilterActorUserPublicID sql.NullString `json:"filter_actor_user_public_id"`
-	FilterActorUserID       uuid.NullUUID  `json:"filter_actor_user_id"`
-	FilterTenantID          uuid.NullUUID  `json:"filter_tenant_id"`
-	FilterAction            sql.NullString `json:"filter_action"`
-	FilterCreatedFrom       sql.NullTime   `json:"filter_created_from"`
-	FilterCreatedTo         sql.NullTime   `json:"filter_created_to"`
-	CursorID                uuid.NullUUID  `json:"cursor_id"`
-	CursorInclusive         bool           `json:"cursor_inclusive"`
-	CursorCreatedAt         sql.NullTime   `json:"cursor_created_at"`
-	Limit                   int32          `json:"limit"`
+	FilterActorUserID uuid.NullUUID  `json:"filter_actor_user_id"`
+	FilterTenantID    uuid.NullUUID  `json:"filter_tenant_id"`
+	FilterAction      sql.NullString `json:"filter_action"`
+	FilterCreatedFrom sql.NullTime   `json:"filter_created_from"`
+	FilterCreatedTo   sql.NullTime   `json:"filter_created_to"`
+	CursorID          uuid.NullUUID  `json:"cursor_id"`
+	CursorInclusive   bool           `json:"cursor_inclusive"`
+	CursorCreatedAt   sql.NullTime   `json:"cursor_created_at"`
+	Limit             int32          `json:"limit"`
 }
 
 type ListPlatformAuditLogsAscAcrossTenantsRow struct {
@@ -554,7 +545,6 @@ type ListPlatformAuditLogsAscAcrossTenantsRow struct {
 
 func (q *Queries) ListPlatformAuditLogsAscAcrossTenants(ctx context.Context, arg ListPlatformAuditLogsAscAcrossTenantsParams) ([]ListPlatformAuditLogsAscAcrossTenantsRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListPlatformAuditLogsAscAcrossTenants,
-		arg.FilterActorUserPublicID,
 		arg.FilterActorUserID,
 		arg.FilterTenantID,
 		arg.FilterAction,
@@ -646,38 +636,36 @@ FROM platform_audit_logs a
     LEFT JOIN tenant_admin_invitations target_inv ON target_inv.id::text = a.target_id
     AND a.target_type = 'tenant_admin_invitation'
     LEFT JOIN tenants entry_t ON entry_t.id = a.tenant_id
-WHERE ($1::text IS NULL OR actor_pu.public_id = $1::text)
-    AND ($2::uuid IS NULL OR a.actor_platform_user_id = $2::uuid)
-    AND ($3::uuid IS NULL OR a.tenant_id = $3::uuid)
-    AND ($4::text IS NULL OR a.action = $4::text)
-    AND ($5::timestamptz IS NULL OR a.created_at >= $5::timestamptz)
-    AND ($6::timestamptz IS NULL OR a.created_at < $6::timestamptz)
+WHERE ($1::uuid IS NULL OR a.actor_platform_user_id = $1::uuid)
+    AND ($2::uuid IS NULL OR a.tenant_id = $2::uuid)
+    AND ($3::text IS NULL OR a.action = $3::text)
+    AND ($4::timestamptz IS NULL OR a.created_at >= $4::timestamptz)
+    AND ($5::timestamptz IS NULL OR a.created_at < $5::timestamptz)
     AND (
-        $7::uuid IS NULL
+        $6::uuid IS NULL
         OR (
-            $8::boolean
-            AND (a.created_at, a.id) <= ($9::timestamptz, $7::uuid)
+            $7::boolean
+            AND (a.created_at, a.id) <= ($8::timestamptz, $6::uuid)
         )
         OR (
-            NOT $8::boolean
-            AND (a.created_at, a.id) < ($9::timestamptz, $7::uuid)
+            NOT $7::boolean
+            AND (a.created_at, a.id) < ($8::timestamptz, $6::uuid)
         )
     )
 ORDER BY a.created_at DESC, a.id DESC
-LIMIT $10
+LIMIT $9
 `
 
 type ListPlatformAuditLogsDescAcrossTenantsParams struct {
-	FilterActorUserPublicID sql.NullString `json:"filter_actor_user_public_id"`
-	FilterActorUserID       uuid.NullUUID  `json:"filter_actor_user_id"`
-	FilterTenantID          uuid.NullUUID  `json:"filter_tenant_id"`
-	FilterAction            sql.NullString `json:"filter_action"`
-	FilterCreatedFrom       sql.NullTime   `json:"filter_created_from"`
-	FilterCreatedTo         sql.NullTime   `json:"filter_created_to"`
-	CursorID                uuid.NullUUID  `json:"cursor_id"`
-	CursorInclusive         bool           `json:"cursor_inclusive"`
-	CursorCreatedAt         sql.NullTime   `json:"cursor_created_at"`
-	Limit                   int32          `json:"limit"`
+	FilterActorUserID uuid.NullUUID  `json:"filter_actor_user_id"`
+	FilterTenantID    uuid.NullUUID  `json:"filter_tenant_id"`
+	FilterAction      sql.NullString `json:"filter_action"`
+	FilterCreatedFrom sql.NullTime   `json:"filter_created_from"`
+	FilterCreatedTo   sql.NullTime   `json:"filter_created_to"`
+	CursorID          uuid.NullUUID  `json:"cursor_id"`
+	CursorInclusive   bool           `json:"cursor_inclusive"`
+	CursorCreatedAt   sql.NullTime   `json:"cursor_created_at"`
+	Limit             int32          `json:"limit"`
 }
 
 type ListPlatformAuditLogsDescAcrossTenantsRow struct {
@@ -713,7 +701,6 @@ type ListPlatformAuditLogsDescAcrossTenantsRow struct {
 // cursor rules: proto/README.md.
 func (q *Queries) ListPlatformAuditLogsDescAcrossTenants(ctx context.Context, arg ListPlatformAuditLogsDescAcrossTenantsParams) ([]ListPlatformAuditLogsDescAcrossTenantsRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListPlatformAuditLogsDescAcrossTenants,
-		arg.FilterActorUserPublicID,
 		arg.FilterActorUserID,
 		arg.FilterTenantID,
 		arg.FilterAction,

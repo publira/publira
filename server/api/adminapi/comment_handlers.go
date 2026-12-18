@@ -546,25 +546,20 @@ func (s *adminServer) ListComments(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
 	}
-	seriesID, seriesPublicID, err := listFilterID(req.SeriesId, req.SeriesPublicId, "series_id") //nolint:staticcheck // read the deprecated field for requests from the previous release
+	seriesID, err := listFilterID(req.SeriesId, "series_id")
 	if err != nil {
 		return nil, err
 	}
-	episodeID, episodePublicID, err := listFilterID(req.EpisodeId, req.EpisodePublicId, "episode_id") //nolint:staticcheck // read the deprecated field for requests from the previous release
+	episodeID, err := listFilterID(req.EpisodeId, "episode_id")
 	if err != nil {
 		return nil, err
 	}
-	authorID, authorPublicID, err := listFilterID(req.AuthorId, req.AuthorPublicId, "author_id") //nolint:staticcheck // read the deprecated field for requests from the previous release
+	authorID, err := listFilterID(req.AuthorId, "author_id")
 	if err != nil {
 		return nil, err
 	}
-	// Each filter is keyed the way the request named it, so a token the
-	// previous release issued still pages the list it was issued for.
 	listKey := pagination.NewListKey("created_at_desc").
 		Value("status", status.String).
-		Value("series_public_id", seriesPublicID).
-		Value("episode_public_id", episodePublicID).
-		Value("author_public_id", authorPublicID).
 		Value("series_id", nonNilID(seriesID)).
 		Value("episode_id", nonNilID(episodeID)).
 		Value("author_id", nonNilID(authorID))
@@ -587,48 +582,6 @@ func (s *adminServer) ListComments(
 		seriesID:  uuid.NullUUID{UUID: seriesID, Valid: seriesID != uuid.Nil},
 		episodeID: uuid.NullUUID{UUID: episodeID, Valid: episodeID != uuid.Nil},
 		authorID:  uuid.NullUUID{UUID: authorID, Valid: authorID != uuid.Nil},
-	}
-
-	if seriesPublicID != "" {
-		series, seriesErr := s.queriesFor(ctx).GetSeriesByPublicIDForTenant(ctx, dbmodels.GetSeriesByPublicIDForTenantParams{
-			TenantID: tenant.ID,
-			PublicID: seriesPublicID,
-		})
-		if seriesErr != nil {
-			if errors.Is(seriesErr, sql.ErrNoRows) {
-				return &publiraadminv1.ListCommentsResponse{Comments: []*publiraadminv1.AdminComment{}}, nil
-			}
-			return nil, s.internalDBError(ctx, "failed to resolve series for list comments", seriesErr, "tenant_id", tenant.ID.String())
-		}
-		filter.seriesID = uuid.NullUUID{UUID: series.ID, Valid: true}
-	}
-
-	if episodePublicID != "" {
-		episode, episodeErr := s.queriesFor(ctx).GetEpisodeByPublicIDForTenant(ctx, dbmodels.GetEpisodeByPublicIDForTenantParams{
-			TenantID: tenant.ID,
-			PublicID: episodePublicID,
-		})
-		if episodeErr != nil {
-			if errors.Is(episodeErr, sql.ErrNoRows) {
-				return &publiraadminv1.ListCommentsResponse{Comments: []*publiraadminv1.AdminComment{}}, nil
-			}
-			return nil, s.internalDBError(ctx, "failed to resolve episode for list comments", episodeErr, "tenant_id", tenant.ID.String())
-		}
-		filter.episodeID = uuid.NullUUID{UUID: episode.ID, Valid: true}
-	}
-
-	if authorPublicID != "" {
-		author, authorErr := s.queriesFor(ctx).GetUserByPublicIDForTenant(ctx, dbmodels.GetUserByPublicIDForTenantParams{
-			TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true},
-			PublicID: authorPublicID,
-		})
-		if authorErr != nil {
-			if errors.Is(authorErr, sql.ErrNoRows) {
-				return &publiraadminv1.ListCommentsResponse{Comments: []*publiraadminv1.AdminComment{}}, nil
-			}
-			return nil, s.internalDBError(ctx, "failed to resolve author for list comments", authorErr, "tenant_id", tenant.ID.String())
-		}
-		filter.authorID = uuid.NullUUID{UUID: author.ID, Valid: true}
 	}
 
 	// One row past the page: its presence is what says another page exists.

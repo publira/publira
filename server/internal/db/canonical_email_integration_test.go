@@ -166,7 +166,7 @@ func TestListEndUsersByEmailUsesTheIndex(t *testing.T) {
 		"ListEndUsersAscAcrossTenants":  dbmodels.ListEndUsersAscAcrossTenants,
 	} {
 		plan := explain(ctx, t, conn, query,
-			nil, nil, nil, nil, nil, nil, "john+a@example.com", nil, false, nil, 21)
+			nil, nil, nil, nil, nil, "john+a@example.com", nil, false, nil, 21)
 		if !strings.Contains(plan, "idx_users_canonical_email") {
 			t.Fatalf("%s filtered by email does not use idx_users_canonical_email:\n%s", name, plan)
 		}

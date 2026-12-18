@@ -60,9 +60,7 @@ func TestDBTargetedAnnouncementReachesTheReadersItsAudienceSelectsAtDelivery(t *
 		t.Fatalf("CreateAnnouncement: %v", err)
 	}
 	announcementID := uuid.MustParse(res.Announcement.Id)
-	// The answer names the series by its public ID too, which is all the
-	// console of the previous release reads.
-	if got := res.Announcement.GetAudience().GetConditions(); len(got) != 2 || got[0].GetFollowsSeries().GetSeriesId() != series.ID.String() || got[0].GetFollowsSeries().GetSeriesPublicId() != series.PublicID || got[1].GetNeverPurchased() == nil { //nolint:staticcheck // the previous release still reads the deprecated field
+	if got := res.Announcement.GetAudience().GetConditions(); len(got) != 2 || got[0].GetFollowsSeries().GetSeriesId() != series.ID.String() || got[1].GetNeverPurchased() == nil {
 		t.Fatalf("answered audience = %v, want the two conditions sent", res.Announcement.GetAudience())
 	}
 

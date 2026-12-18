@@ -87,10 +87,9 @@ describe("tenantRequestFilter", () => {
   const TENANT_KEY = "018f0f90-0001-7000-8000-00000000a001";
   const tenantItems = [{ id: TENANT_KEY, publicId: "tenant_a" }];
 
-  it("names a tenant chosen by key with its public ID beside it", () => {
+  it("names a tenant chosen by key, with its public ID in the links", () => {
     expect(
       tenantRequestFilter({
-        addressTenantId: TENANT_KEY,
         filterTenantId: TENANT_KEY,
         tenantId: TENANT_KEY,
         tenantItems,
@@ -98,48 +97,27 @@ describe("tenantRequestFilter", () => {
     ).toEqual({
       addressTenantId: TENANT_KEY,
       addressTenantPublicId: "tenant_a",
-      request: { tenantId: TENANT_KEY, tenantPublicId: "tenant_a" },
+      request: { tenantId: TENANT_KEY },
     });
   });
 
-  // The server keys a page token by the field the request named the filter
-  // with, so the token an older link carries keeps paging its list.
-  it("keeps naming the tenant by the public ID an older link carries", () => {
+  it("names the tenant an older link's public ID reads back to by its key", () => {
     expect(
       tenantRequestFilter({
-        addressTenantId: TENANT_KEY,
         filterTenantId: "tenant_a",
-        tenantId: TENANT_KEY,
-        tenantItems,
-      })
-    ).toEqual({
-      addressTenantId: "tenant_a",
-      addressTenantPublicId: "",
-      request: { tenantPublicId: "tenant_a" },
-    });
-  });
-
-  it("names the tenant a search picks by key, whatever the address held", () => {
-    expect(
-      tenantRequestFilter({
-        addressTenantId: "",
-        filterTenantId: "",
         tenantId: TENANT_KEY,
         tenantItems,
       })
     ).toEqual({
       addressTenantId: TENANT_KEY,
       addressTenantPublicId: "tenant_a",
-      request: { tenantId: TENANT_KEY, tenantPublicId: "tenant_a" },
+      request: { tenantId: TENANT_KEY },
     });
   });
 
-  // The previous release's server has no read that finds a tenant from its
-  // key, so the public ID the select wrote beside it is what it filters by.
-  it("names a tenant chosen by key with the public ID the address carries beside it", () => {
+  it("keeps the public ID the address carries beside the key in the links", () => {
     expect(
       tenantRequestFilter({
-        addressTenantId: TENANT_KEY,
         filterTenantId: TENANT_KEY,
         filterTenantPublicId: "tenant_a",
         tenantId: TENANT_KEY,
@@ -148,14 +126,29 @@ describe("tenantRequestFilter", () => {
     ).toEqual({
       addressTenantId: TENANT_KEY,
       addressTenantPublicId: "tenant_a",
-      request: { tenantId: TENANT_KEY, tenantPublicId: "tenant_a" },
+      request: { tenantId: TENANT_KEY },
+    });
+  });
+
+  // The API refuses a value that is not a key, where an empty one would
+  // answer every tenant's users.
+  it("names a tenant read back to no key by what the address carries", () => {
+    expect(
+      tenantRequestFilter({
+        filterTenantId: "tenant_a",
+        tenantId: "tenant_a",
+        tenantItems: [],
+      })
+    ).toEqual({
+      addressTenantId: "tenant_a",
+      addressTenantPublicId: "",
+      request: { tenantId: "tenant_a" },
     });
   });
 
   it("names no tenant when none is chosen", () => {
     expect(
       tenantRequestFilter({
-        addressTenantId: "",
         filterTenantId: "",
         tenantId: "",
         tenantItems: [],
@@ -163,7 +156,7 @@ describe("tenantRequestFilter", () => {
     ).toEqual({
       addressTenantId: "",
       addressTenantPublicId: "",
-      request: { tenantPublicId: "" },
+      request: { tenantId: "" },
     });
   });
 });

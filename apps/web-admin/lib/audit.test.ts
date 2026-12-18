@@ -5,15 +5,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const {
   mockExportAuditLogs,
   mockGetAccessToken,
+  mockGetReader,
   mockGetTenantDisplayTimeZone,
   mockListAuditLogs,
   mockListTenantUsers,
 } = vi.hoisted(() => ({
   mockExportAuditLogs: vi.fn(),
   mockGetAccessToken: vi.fn(),
+  mockGetReader: vi.fn(),
   mockGetTenantDisplayTimeZone: vi.fn(),
   mockListAuditLogs: vi.fn(),
   mockListTenantUsers: vi.fn(),
+}));
+
+vi.mock("./reader", () => ({
+  getReader: mockGetReader,
 }));
 
 vi.mock("./session", () => ({
@@ -88,7 +94,6 @@ describe("audit lib", () => {
     const result = await listAuditLogs("TENANT001", "en", {
       action: " series_created ",
       actorUserId: " 018f0e6d-1000-7000-8000-000000000001 ",
-      actorUserPublicId: " USER001 ",
       limit: 10,
       token: " current-token ",
     });
@@ -97,7 +102,6 @@ describe("audit lib", () => {
       {
         action: "series_created",
         actorUserId: "018f0e6d-1000-7000-8000-000000000001",
-        actorUserPublicId: "USER001",
         createdFrom: "",
         createdTo: "",
         limit: 10,
@@ -195,7 +199,6 @@ describe("audit lib", () => {
       {
         action: "",
         actorUserId: "",
-        actorUserPublicId: "",
         createdFrom: startOfDayIsoString("2026-08-10", "America/Los_Angeles"),
         createdTo: endOfDayIsoString("2026-08-10", "America/Los_Angeles"),
         limit: 20,
@@ -262,7 +265,6 @@ describe("exportAuditLogs", () => {
       {
         action: "label_created",
         actorUserId: ADMIN_ID,
-        actorUserPublicId: "ADMIN001",
         endDate: "2026-01-31",
         startDate: "2026-01-01",
         tenant: { tenantId: "TENANT001" },
@@ -271,7 +273,9 @@ describe("exportAuditLogs", () => {
     );
   });
 
-  it("names an actor an older link gives by public ID alone", async () => {
+  // The API refuses a value that is not a key, where none would leave the
+  // file unnarrowed.
+  it("names an actor an older link gives by public ID by that value", async () => {
     const csv = new TextEncoder().encode("\uFEFFtime,actor_public_id\r\n");
     mockExportAuditLogs.mockResolvedValueOnce({ csv });
 
@@ -280,10 +284,7 @@ describe("exportAuditLogs", () => {
     await exportAuditLogs("TENANT001", { ...january, actor: "ADMIN001" });
 
     expect(mockExportAuditLogs).toHaveBeenCalledWith(
-      expect.objectContaining({
-        actorUserId: "",
-        actorUserPublicId: "ADMIN001",
-      }),
+      expect.objectContaining({ actorUserId: "ADMIN001" }),
       { headers: { Authorization: "Bearer session-token" } }
     );
   });
@@ -440,5 +441,104 @@ describe("findAuditActor", () => {
       ok: false,
       requiresSignIn: false,
     });
+  });
+});
+
+describe("auditActorKey", () => {
+  const ACTOR_ID = "018f0e6d-1000-7000-8000-000000000001";
+
+  const member = {
+    id: ACTOR_ID,
+    name: "Admin",
+    publicId: "ADMIN001",
+    role: "admin",
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+  });
+
+  it("asks by the key the filter names, reading nothing", async () => {
+    const { auditActorKey } = await import("./audit");
+
+    await expect(
+      auditActorKey(
+        "TENANT001",
+        "en",
+        { id: ACTOR_ID, publicId: "ADMIN001" },
+        undefined
+      )
+    ).resolves.toBe(ACTOR_ID);
+    expect(mockGetReader).not.toHaveBeenCalled();
+  });
+
+  it("asks an older address's public_id by the key of the member it names", async () => {
+    const { auditActorKey } = await import("./audit");
+
+    await expect(
+      auditActorKey(
+        "TENANT001",
+        "en",
+        { id: "", publicId: "ADMIN001" },
+        { actor: member, ok: true }
+      )
+    ).resolves.toBe(ACTOR_ID);
+    expect(mockGetReader).not.toHaveBeenCalled();
+  });
+
+  it("asks a public_id that names no member by the key of the reader it names", async () => {
+    mockGetReader.mockResolvedValueOnce({
+      ok: true,
+      reader: { id: ACTOR_ID, publicId: "READER001" },
+    });
+
+    const { auditActorKey } = await import("./audit");
+
+    await expect(
+      auditActorKey(
+        "TENANT001",
+        "en",
+        { id: "", publicId: "READER001" },
+        { actor: undefined, ok: true }
+      )
+    ).resolves.toBe(ACTOR_ID);
+    expect(mockGetReader).toHaveBeenCalledWith("TENANT001", "en", "READER001");
+  });
+
+  it("answers that a public_id names nobody of the tenant", async () => {
+    mockGetReader.mockResolvedValueOnce({ notFound: true, ok: false });
+
+    const { auditActorKey } = await import("./audit");
+
+    await expect(
+      auditActorKey(
+        "TENANT001",
+        "en",
+        { id: "", publicId: "OTHER001" },
+        { actor: undefined, ok: true }
+      )
+    ).resolves.toBeNull();
+  });
+
+  // The API refuses a value that is not a key, where an empty one would
+  // answer every actor's entries.
+  it("asks by the public_id itself when it could not be read back", async () => {
+    mockGetReader.mockResolvedValueOnce({
+      message: "Could not connect to the server.",
+      ok: false,
+      requiresSignIn: false,
+    });
+
+    const { auditActorKey } = await import("./audit");
+
+    await expect(
+      auditActorKey(
+        "TENANT001",
+        "en",
+        { id: "", publicId: "READER001" },
+        { actor: undefined, ok: true }
+      )
+    ).resolves.toBe("READER001");
   });
 });

@@ -128,15 +128,15 @@ message AdminPurchase {
 // proto/README.md. Every filter left empty is no filter, and changing one
 // starts again from the first page.
 message ListPurchasesRequest {
+  // Replaced by series_id and episode_id.
+  reserved 4, 5;
+  reserved "series_public_id", "episode_public_id";
+
   publira.types.v1.TenantContext tenant = 1;
   // Max items in one page. <= 0 or > 100 falls back to 20.
   int32 limit = 2;
   // Opaque token from a previous response. Empty for the first page.
   string token = 3;
-  // Replaced by series_id and episode_id, each of which wins over its twin
-  // when set.
-  string series_public_id = 4 [deprecated = true];
-  string episode_public_id = 5 [deprecated = true];
   // Only purchases by the reader whose account holds this address, matched
   // whole but regardless of case.
   string reader_email = 6;

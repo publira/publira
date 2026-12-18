@@ -31,7 +31,7 @@ import { listComments } from "#lib/comment";
 import { DEFAULT_PAGE_SIZE } from "#lib/cursor-page";
 import { getMessages } from "#lib/get-messages";
 import type { ListFilterIdentifiers } from "#lib/list-filter-target";
-import { readListPageByIssuedIdentity } from "#lib/list-filter-target";
+import { listFilterKey } from "#lib/list-filter-target";
 import { getLocale } from "#lib/locale";
 import { listPaymentProviders } from "#lib/payment-settings";
 import { listReaderPurchases } from "#lib/purchase";
@@ -82,9 +82,8 @@ const getPageReader = cache(getReader);
 
 /**
  * The reader a list on the page is narrowed to: the primary key the reader
- * read answers, with the public ID beside it while the previous release's
- * server, which reads only that, may answer. Without the read, the list is
- * still narrowed by the public ID the URL carries.
+ * read answers. Without the read, the list is asked by the public ID the URL
+ * carries, which the API refuses rather than answering every reader's list.
  */
 const readerListIdentifiers = (
   readerResult: GetReaderResult,
@@ -286,16 +285,11 @@ const ReaderTicketsContent = async ({
 
   const reader = readerListIdentifiers(readerResult, parsedParams.reader_id);
 
-  const result = await readListPageByIssuedIdentity(
-    reader,
-    ({ id, publicId }) =>
-      listAccessTickets(tenantId, locale, {
-        limit: DEFAULT_PAGE_SIZE,
-        token: cursors.tickets_token,
-        userId: id,
-        userPublicId: publicId,
-      })
-  );
+  const result = await listAccessTickets(tenantId, locale, {
+    limit: DEFAULT_PAGE_SIZE,
+    token: cursors.tickets_token,
+    userId: listFilterKey(reader),
+  });
 
   await redirectToLoginIfSessionRejected(readerResult, result);
 
@@ -362,16 +356,11 @@ const ReaderCommentsContent = async ({
 
   const reader = readerListIdentifiers(readerResult, parsedParams.reader_id);
 
-  const result = await readListPageByIssuedIdentity(
-    reader,
-    ({ id, publicId }) =>
-      listComments(tenantId, locale, {
-        authorId: id,
-        authorPublicId: publicId,
-        limit: DEFAULT_PAGE_SIZE,
-        token: cursors.token,
-      })
-  );
+  const result = await listComments(tenantId, locale, {
+    authorId: listFilterKey(reader),
+    limit: DEFAULT_PAGE_SIZE,
+    token: cursors.token,
+  });
 
   await redirectToLoginIfSessionRejected(readerResult, result);
 

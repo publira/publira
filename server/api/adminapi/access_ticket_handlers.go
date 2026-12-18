@@ -273,19 +273,15 @@ func (s *adminServer) ListAccessTickets(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
 	}
-	userID, userPublicID, err := listFilterID(req.UserId, req.UserPublicId, "user_id") //nolint:staticcheck // read the deprecated field for requests from the previous release
+	userID, err := listFilterID(req.UserId, "user_id")
 	if err != nil {
 		return nil, err
 	}
-	episodeID, episodePublicID, err := listFilterID(req.EpisodeId, req.EpisodePublicId, "episode_id") //nolint:staticcheck // read the deprecated field for requests from the previous release
+	episodeID, err := listFilterID(req.EpisodeId, "episode_id")
 	if err != nil {
 		return nil, err
 	}
-	// Each filter is keyed the way the request named it, so a token the
-	// previous release issued still pages the list it was issued for.
 	listKey := pagination.NewListKey("created_at_desc").
-		Value("user_public_id", userPublicID).
-		Value("episode_public_id", episodePublicID).
 		Flag("active_only", req.ActiveOnly).
 		Value("user_id", nonNilID(userID)).
 		Value("episode_id", nonNilID(episodeID))
@@ -304,38 +300,6 @@ func (s *adminServer) ListAccessTickets(
 		activeOnly: req.ActiveOnly,
 		userID:     uuid.NullUUID{UUID: userID, Valid: userID != uuid.Nil},
 		episodeID:  uuid.NullUUID{UUID: episodeID, Valid: episodeID != uuid.Nil},
-	}
-
-	if userPublicID != "" {
-		userRow, getUserErr := s.queriesFor(ctx).GetUserByPublicIDForTenant(ctx, dbmodels.GetUserByPublicIDForTenantParams{
-			TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true},
-			PublicID: userPublicID,
-		})
-		if getUserErr != nil {
-			if errors.Is(getUserErr, sql.ErrNoRows) {
-				return &publiraadminv1.ListAccessTicketsResponse{
-					Tickets: []*publiraadminv1.AdminAccessTicket{},
-				}, nil
-			}
-			return nil, s.internalDBError(ctx, "failed to resolve user for list access tickets", getUserErr, "tenant_id", tenant.ID.String())
-		}
-		filter.userID = uuid.NullUUID{UUID: userRow.ID, Valid: true}
-	}
-
-	if episodePublicID != "" {
-		episode, getEpisodeErr := s.queriesFor(ctx).GetEpisodeByPublicIDForTenant(ctx, dbmodels.GetEpisodeByPublicIDForTenantParams{
-			TenantID: tenant.ID,
-			PublicID: episodePublicID,
-		})
-		if getEpisodeErr != nil {
-			if errors.Is(getEpisodeErr, sql.ErrNoRows) {
-				return &publiraadminv1.ListAccessTicketsResponse{
-					Tickets: []*publiraadminv1.AdminAccessTicket{},
-				}, nil
-			}
-			return nil, s.internalDBError(ctx, "failed to resolve episode for list access tickets", getEpisodeErr, "tenant_id", tenant.ID.String())
-		}
-		filter.episodeID = uuid.NullUUID{UUID: episode.ID, Valid: true}
 	}
 
 	// One row past the page: its presence is what says another page exists.

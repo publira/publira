@@ -739,31 +739,8 @@ func TestListAccessTicketsFiltersByPrimaryKey(t *testing.T) {
 	assertExpectations(t, mock)
 }
 
-// A primary key wins over the public ID twin the console of the previous
-// release sends, which is not looked up at all.
-func TestListAccessTicketsPrefersThePrimaryKeyToItsTwin(t *testing.T) {
-	tenantID := uuid.Must(uuid.NewV7())
-	actorID := uuid.Must(uuid.NewV7())
-	userID := uuid.Must(uuid.NewV7())
-	now := time.Now().UTC().Truncate(time.Microsecond)
-	client, mock, sessionToken := newAccessTicketClient(t, tenantID, actorID, now)
-
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListAccessTicketsForTenantDesc)).
-		WithArgs(tenantID, uuid.NullUUID{UUID: userID, Valid: true}, uuid.NullUUID{}, false, uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
-		WillReturnRows(sqlmock.NewRows(ticketDetailColumns()))
-
-	req := newListAccessTicketsRequest(tenantID)
-	req.UserId = userID.String()
-	req.UserPublicId = "ANOTHER001" //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
-	if _, err := client.ListAccessTickets(testutil.WithBearer(context.Background(), sessionToken), req); err != nil {
-		t.Fatalf("ListAccessTickets: %v", err)
-	}
-
-	assertExpectations(t, mock)
-}
-
 // A key that does not parse, or the nil UUID, names no record: the list is
-// refused rather than answered unfiltered or by the twin beside it.
+// refused rather than answered unfiltered.
 func TestListAccessTicketsRefusesAFilterThatIsNotAnIdentifier(t *testing.T) {
 	nilID := uuid.Nil.String()
 	for name, set := range map[string]func(*publiraadminv1.ListAccessTicketsRequest){
@@ -771,10 +748,6 @@ func TestListAccessTicketsRefusesAFilterThatIsNotAnIdentifier(t *testing.T) {
 		"episode_id":       func(req *publiraadminv1.ListAccessTicketsRequest) { req.EpisodeId = "EPISODE001" },
 		"a nil user_id":    func(req *publiraadminv1.ListAccessTicketsRequest) { req.UserId = nilID },
 		"a nil episode_id": func(req *publiraadminv1.ListAccessTicketsRequest) { req.EpisodeId = nilID },
-		"a nil key and twins": func(req *publiraadminv1.ListAccessTicketsRequest) {
-			req.UserId = nilID
-			req.UserPublicId = "USER000001" //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
-		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			tenantID := uuid.Must(uuid.NewV7())
@@ -789,54 +762,6 @@ func TestListAccessTicketsRefusesAFilterThatIsNotAnIdentifier(t *testing.T) {
 			assertExpectations(t, mock)
 		})
 	}
-}
-
-// The previous release's console names the user by public ID, which is looked
-// up, and one naming nobody is an empty list.
-func TestListAccessTicketsUserFilterMissingUser(t *testing.T) {
-	tenantID := uuid.Must(uuid.NewV7())
-	actorID := uuid.Must(uuid.NewV7())
-	now := time.Now().UTC().Truncate(time.Microsecond)
-	client, mock, sessionToken := newAccessTicketClient(t, tenantID, actorID, now)
-
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByPublicIDForTenant)).
-		WithArgs(uuid.NullUUID{UUID: tenantID, Valid: true}, "MISSING").
-		WillReturnError(sql.ErrNoRows)
-
-	req := newListAccessTicketsRequest(tenantID)
-	req.UserPublicId = "MISSING" //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
-	resp, err := client.ListAccessTickets(testutil.WithBearer(context.Background(), sessionToken), req)
-	if err != nil {
-		t.Fatalf("ListAccessTickets: %v", err)
-	}
-	if len(resp.Tickets) != 0 {
-		t.Fatalf("tickets count = %d, want 0", len(resp.Tickets))
-	}
-
-	assertExpectations(t, mock)
-}
-
-func TestListAccessTicketsEpisodeFilterMissingEpisode(t *testing.T) {
-	tenantID := uuid.Must(uuid.NewV7())
-	actorID := uuid.Must(uuid.NewV7())
-	now := time.Now().UTC().Truncate(time.Microsecond)
-	client, mock, sessionToken := newAccessTicketClient(t, tenantID, actorID, now)
-
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetEpisodeByPublicIDForTenant)).
-		WithArgs(tenantID, "MISSING_EP").
-		WillReturnError(sql.ErrNoRows)
-
-	req := newListAccessTicketsRequest(tenantID)
-	req.EpisodePublicId = "MISSING_EP" //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
-	resp, err := client.ListAccessTickets(testutil.WithBearer(context.Background(), sessionToken), req)
-	if err != nil {
-		t.Fatalf("ListAccessTickets: %v", err)
-	}
-	if len(resp.Tickets) != 0 {
-		t.Fatalf("tickets count = %d, want 0", len(resp.Tickets))
-	}
-
-	assertExpectations(t, mock)
 }
 
 func TestListAccessTicketsActiveOnly(t *testing.T) {
@@ -1151,7 +1076,6 @@ func TestListAccessTicketsRejectsAnotherFiltersToken(t *testing.T) {
 	tests := map[string]struct {
 		token      string
 		user       string
-		userPublic string
 		episode    string
 		activeOnly bool
 	}{
@@ -1159,7 +1083,6 @@ func TestListAccessTicketsRejectsAnotherFiltersToken(t *testing.T) {
 		"an episode added":       {token: boundary, user: user, episode: uuid.Must(uuid.NewV7()).String(), activeOnly: true},
 		"active_only turned off": {token: boundary, user: user},
 		"no filter":              {token: boundary},
-		"the user by public ID":  {token: boundary, userPublic: "USER000001", activeOnly: true},
 		"a recovery token":       {token: activeForUser.EncodeTimeUUIDRecovery(pagination.Backward, boundaryAt, boundaryID), user: uuid.Must(uuid.NewV7()).String(), activeOnly: true},
 	}
 	for name, tt := range tests {
@@ -1169,7 +1092,6 @@ func TestListAccessTicketsRejectsAnotherFiltersToken(t *testing.T) {
 
 			req := newListAccessTicketsRequest(tenantID)
 			req.UserId = tt.user
-			req.UserPublicId = tt.userPublic //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
 			req.EpisodeId = tt.episode
 			req.ActiveOnly = tt.activeOnly
 			req.Token = tt.token

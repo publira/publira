@@ -87,16 +87,15 @@ func TestDBAdminExportStatsWritesTheAudienceReports(t *testing.T) {
 
 	env := newAdminDBEnv(t)
 	f := env.seedAudienceFixture(t, "AUX")
-	export := func(kind publiraadminv1.StatsExportKind, seriesPublicID string) string {
+	export := func(kind publiraadminv1.StatsExportKind) string {
 		return env.exportStats(t, f.admin, &publiraadminv1.ExportStatsRequest{
-			Kind:           kind,
-			StartDate:      "2026-01-10",
-			EndDate:        "2026-01-12",
-			SeriesPublicId: seriesPublicID, //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
+			Kind:      kind,
+			StartDate: "2026-01-10",
+			EndDate:   "2026-01-12",
 		})
 	}
 
-	if got, want := export(publiraadminv1.StatsExportKind_STATS_EXPORT_KIND_AUDIENCE_BY_DAY, ""), csvFile(
+	if got, want := export(publiraadminv1.StatsExportKind_STATS_EXPORT_KIND_AUDIENCE_BY_DAY), csvFile(
 		"date,follower_count,followed_count,unfollowed_count,view_count,complete_count,reaction_count,reaction_points",
 		"2026-01-10,1,1,0,40,4,3,15",
 		"2026-01-11,3,2,0,60,6,2,10",
@@ -120,7 +119,7 @@ func TestDBAdminExportStatsWritesTheAudienceReports(t *testing.T) {
 		t.Fatalf("by day of the second series csv =\n%q\nwant\n%q", got, want)
 	}
 
-	if got, want := export(publiraadminv1.StatsExportKind_STATS_EXPORT_KIND_AUDIENCE_BY_SERIES, ""), csvFile(
+	if got, want := export(publiraadminv1.StatsExportKind_STATS_EXPORT_KIND_AUDIENCE_BY_SERIES), csvFile(
 		"start_date,end_date,series_id,series_title,follower_count,followed_count,unfollowed_count,view_count,complete_count,reaction_count,reaction_points,rating_average,rating_count",
 		"2026-01-10,2026-01-12,AUXSERIES01,Royalty Series,3,3,0,100,10,5,25,2.0,1",
 		"2026-01-10,2026-01-12,AUXSERIES02,Second Series,1,1,0,100,10,1,5,0.0,0",
@@ -222,38 +221,22 @@ func TestDBAdminExportStatsRefusesWhatItCannotWrite(t *testing.T) {
 			StartDate: "2026-01-12",
 			EndDate:   "2026-01-10",
 		}, connect.CodeInvalidArgument},
-		{"revenue narrowed to a series", f.admin, period(&publiraadminv1.ExportStatsRequest{
-			Kind:           publiraadminv1.StatsExportKind_STATS_EXPORT_KIND_REVENUE_BY_EPISODE,
-			SeriesPublicId: f.series.PublicID, //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
-		}), connect.CodeInvalidArgument},
 		{"a drop-off of no episode", f.admin, period(&publiraadminv1.ExportStatsRequest{
 			Kind: publiraadminv1.StatsExportKind_STATS_EXPORT_KIND_EPISODE_DROP_OFF,
 		}), connect.CodeInvalidArgument},
-		{"an audience report naming an episode", f.admin, period(&publiraadminv1.ExportStatsRequest{
-			Kind:            publiraadminv1.StatsExportKind_STATS_EXPORT_KIND_AUDIENCE_BY_SERIES,
-			EpisodePublicId: f.episode.PublicID, //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
-		}), connect.CodeInvalidArgument},
-		{"a drop-off of an unknown episode", f.admin, period(&publiraadminv1.ExportStatsRequest{
-			Kind:            publiraadminv1.StatsExportKind_STATS_EXPORT_KIND_EPISODE_DROP_OFF,
-			EpisodePublicId: "NOSUCHEPISODE", //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
-		}), connect.CodeNotFound},
-		{"an audience report of an unknown series", f.admin, period(&publiraadminv1.ExportStatsRequest{
-			Kind:           publiraadminv1.StatsExportKind_STATS_EXPORT_KIND_AUDIENCE_BY_DAY,
-			SeriesPublicId: "NOSUCHSERIES", //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
-		}), connect.CodeNotFound},
-		{"revenue narrowed to a series by key", f.admin, period(&publiraadminv1.ExportStatsRequest{
+		{"revenue narrowed to a series", f.admin, period(&publiraadminv1.ExportStatsRequest{
 			Kind:     publiraadminv1.StatsExportKind_STATS_EXPORT_KIND_REVENUE_BY_EPISODE,
 			SeriesId: f.series.ID.String(),
 		}), connect.CodeInvalidArgument},
-		{"an audience report naming an episode by key", f.admin, period(&publiraadminv1.ExportStatsRequest{
+		{"an audience report naming an episode", f.admin, period(&publiraadminv1.ExportStatsRequest{
 			Kind:      publiraadminv1.StatsExportKind_STATS_EXPORT_KIND_AUDIENCE_BY_SERIES,
 			EpisodeId: f.episode.ID.String(),
 		}), connect.CodeInvalidArgument},
-		{"a drop-off of an unknown episode by key", f.admin, period(&publiraadminv1.ExportStatsRequest{
+		{"a drop-off of an unknown episode", f.admin, period(&publiraadminv1.ExportStatsRequest{
 			Kind:      publiraadminv1.StatsExportKind_STATS_EXPORT_KIND_EPISODE_DROP_OFF,
 			EpisodeId: uuid.Must(uuid.NewV7()).String(),
 		}), connect.CodeNotFound},
-		{"an audience report of an unknown series by key", f.admin, period(&publiraadminv1.ExportStatsRequest{
+		{"an audience report of an unknown series", f.admin, period(&publiraadminv1.ExportStatsRequest{
 			Kind:     publiraadminv1.StatsExportKind_STATS_EXPORT_KIND_AUDIENCE_BY_DAY,
 			SeriesId: uuid.Must(uuid.NewV7()).String(),
 		}), connect.CodeNotFound},

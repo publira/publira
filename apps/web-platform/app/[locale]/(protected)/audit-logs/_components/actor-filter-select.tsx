@@ -13,8 +13,7 @@ export interface AuditActorOption {
 
 /**
  * The operator the audit log is narrowed to, submitted as `actor_user_id` by
- * primary key and as `actor_user_public_id` by public ID beside it, for the
- * previous release's server, which reads the filter by the public ID alone.
+ * primary key and as `actor_user_public_id` by public ID beside it.
  */
 export const ActorFilterSelect = ({
   allActorsLabel,

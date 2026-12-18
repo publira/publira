@@ -31,11 +31,6 @@ type EndUser struct {
 	// an account stands points here.
 	Status    string `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"`
 	CreatedAt string `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	// The public ID of the user's tenant, alone in a list, or empty when the
-	// user has no tenant. Replaced by tenant_id and tenant_public_id.
-	//
-	// Deprecated: Marked as deprecated in publira/platform/v1/user.proto.
-	TenantIds []string `protobuf:"bytes,6,rep,name=tenant_ids,json=tenantIds,proto3" json:"tenant_ids,omitempty"`
 	// Display name of the user's tenant. Empty when the user has no tenant.
 	TenantName string `protobuf:"bytes,7,opt,name=tenant_name,json=tenantName,proto3" json:"tenant_name,omitempty"`
 	// The user's primary key, which every request that changes a user addresses
@@ -119,14 +114,6 @@ func (x *EndUser) GetCreatedAt() string {
 	return ""
 }
 
-// Deprecated: Marked as deprecated in publira/platform/v1/user.proto.
-func (x *EndUser) GetTenantIds() []string {
-	if x != nil {
-		return x.TenantIds
-	}
-	return nil
-}
-
 func (x *EndUser) GetTenantName() string {
 	if x != nil {
 		return x.TenantName
@@ -172,10 +159,6 @@ type ListEndUsersRequest struct {
 	// One of the statuses EndUser.status lists.
 	Status        string `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"`
 	CreatedBefore string `protobuf:"bytes,5,opt,name=created_before,json=createdBefore,proto3" json:"created_before,omitempty"` // RFC 3339
-	// Replaced by tenant_id, which wins over it when set.
-	//
-	// Deprecated: Marked as deprecated in publira/platform/v1/user.proto.
-	TenantPublicId string `protobuf:"bytes,7,opt,name=tenant_public_id,json=tenantPublicId,proto3" json:"tenant_public_id,omitempty"`
 	// Opaque token from a previous response. Empty for the first page.
 	Token string `protobuf:"bytes,8,opt,name=token,proto3" json:"token,omitempty"`
 	// Restricts the list to these users, by primary key (EndUser.id).
@@ -246,14 +229,6 @@ func (x *ListEndUsersRequest) GetStatus() string {
 func (x *ListEndUsersRequest) GetCreatedBefore() string {
 	if x != nil {
 		return x.CreatedBefore
-	}
-	return ""
-}
-
-// Deprecated: Marked as deprecated in publira/platform/v1/user.proto.
-func (x *ListEndUsersRequest) GetTenantPublicId() string {
-	if x != nil {
-		return x.TenantPublicId
 	}
 	return ""
 }
@@ -707,35 +682,33 @@ var File_publira_platform_v1_user_proto protoreflect.FileDescriptor
 
 const file_publira_platform_v1_user_proto_rawDesc = "" +
 	"\n" +
-	"\x1epublira/platform/v1/user.proto\x12\x13publira.platform.v1\"\xc7\x02\n" +
+	"\x1epublira/platform/v1/user.proto\x12\x13publira.platform.v1\"\xb6\x02\n" +
 	"\aEndUser\x12\x1b\n" +
 	"\tpublic_id\x18\x01 \x01(\tR\bpublicId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
 	"\x05email\x18\x03 \x01(\tR\x05email\x12\x16\n" +
 	"\x06status\x18\x04 \x01(\tR\x06status\x12\x1d\n" +
 	"\n" +
-	"created_at\x18\x05 \x01(\tR\tcreatedAt\x12!\n" +
-	"\n" +
-	"tenant_ids\x18\x06 \x03(\tB\x02\x18\x01R\ttenantIds\x12\x1f\n" +
+	"created_at\x18\x05 \x01(\tR\tcreatedAt\x12\x1f\n" +
 	"\vtenant_name\x18\a \x01(\tR\n" +
 	"tenantName\x12\x0e\n" +
 	"\x02id\x18\b \x01(\tR\x02id\x12#\n" +
 	"\rtenant_member\x18\t \x01(\bR\ftenantMember\x12\x1b\n" +
 	"\ttenant_id\x18\n" +
 	" \x01(\tR\btenantId\x12(\n" +
-	"\x10tenant_public_id\x18\v \x01(\tR\x0etenantPublicId\"\xc1\x02\n" +
+	"\x10tenant_public_id\x18\v \x01(\tR\x0etenantPublicIdJ\x04\b\x06\x10\aR\n" +
+	"tenant_ids\"\xab\x02\n" +
 	"\x13ListEndUsersRequest\x12\x14\n" +
 	"\x05limit\x18\x01 \x01(\x05R\x05limit\x12#\n" +
 	"\rcreated_after\x18\x03 \x01(\tR\fcreatedAfter\x12\x16\n" +
 	"\x06status\x18\x04 \x01(\tR\x06status\x12%\n" +
-	"\x0ecreated_before\x18\x05 \x01(\tR\rcreatedBefore\x12,\n" +
-	"\x10tenant_public_id\x18\a \x01(\tB\x02\x18\x01R\x0etenantPublicId\x12\x14\n" +
+	"\x0ecreated_before\x18\x05 \x01(\tR\rcreatedBefore\x12\x14\n" +
 	"\x05token\x18\b \x01(\tR\x05token\x12\x19\n" +
 	"\buser_ids\x18\t \x03(\tR\auserIds\x12\x14\n" +
 	"\x05email\x18\n" +
 	" \x01(\tR\x05email\x12\x1b\n" +
-	"\ttenant_id\x18\v \x01(\tR\btenantIdJ\x04\b\x02\x10\x03J\x04\b\x06\x10\aR\x06offsetR\n" +
-	"public_ids\"\x90\x01\n" +
+	"\ttenant_id\x18\v \x01(\tR\btenantIdJ\x04\b\x02\x10\x03J\x04\b\x06\x10\aJ\x04\b\a\x10\bR\x06offsetR\n" +
+	"public_idsR\x10tenant_public_id\"\x90\x01\n" +
 	"\x14ListEndUsersResponse\x122\n" +
 	"\x05users\x18\x01 \x03(\v2\x1c.publira.platform.v1.EndUserR\x05users\x12%\n" +
 	"\x0eprevious_token\x18\x02 \x01(\tR\rpreviousToken\x12\x1d\n" +

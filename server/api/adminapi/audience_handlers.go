@@ -59,14 +59,14 @@ func audienceListKey(report audienceReport) pagination.ListKey {
 
 // audienceReportFor resolves what an audience report of the tenant over the
 // period is read against, narrowed to the series a request names by
-// rawSeriesID, or by rawSeriesPublicID while that is empty, unless both are.
+// rawSeriesID unless that is empty.
 func (s *adminServer) audienceReportFor(
 	ctx context.Context,
 	tenant dbmodels.Tenant,
 	period statsPeriod,
-	rawSeriesID, rawSeriesPublicID string,
+	rawSeriesID string,
 ) (audienceReport, error) {
-	seriesID, seriesPublicID, err := listFilterID(rawSeriesID, rawSeriesPublicID, "series_id")
+	seriesID, err := listFilterID(rawSeriesID, "series_id")
 	if err != nil {
 		return audienceReport{}, err
 	}
@@ -75,34 +75,21 @@ func (s *adminServer) audienceReportFor(
 		period:   period,
 		timeZone: tenanttz.Resolve(tenant.Timezone, platformconfig.DefaultTimeZoneFunc(ctx, s.queriesFor(ctx))),
 	}
-	field := "series_id"
-	switch {
-	case seriesID != uuid.Nil:
-		var series dbmodels.GetSeriesByIDForTenantRow
-		series, err = s.queriesFor(ctx).GetSeriesByIDForTenant(ctx, dbmodels.GetSeriesByIDForTenantParams{
-			TenantID: tenant.ID,
-			ID:       seriesID,
-		})
-		seriesPublicID = series.PublicID
-	case seriesPublicID != "":
-		field = "series_public_id"
-		var series dbmodels.GetSeriesByPublicIDForTenantRow
-		series, err = s.queriesFor(ctx).GetSeriesByPublicIDForTenant(ctx, dbmodels.GetSeriesByPublicIDForTenantParams{
-			TenantID: tenant.ID,
-			PublicID: seriesPublicID,
-		})
-		seriesID = series.ID
-	default:
+	if seriesID == uuid.Nil {
 		return report, nil
 	}
+	series, err := s.queriesFor(ctx).GetSeriesByIDForTenant(ctx, dbmodels.GetSeriesByIDForTenantParams{
+		TenantID: tenant.ID,
+		ID:       seriesID,
+	})
 	if errors.Is(err, sql.ErrNoRows) {
-		return audienceReport{}, rpcerrors.NewFieldViolationError(connect.CodeNotFound, errAudienceSeriesNotFound, field)
+		return audienceReport{}, rpcerrors.NewFieldViolationError(connect.CodeNotFound, errAudienceSeriesNotFound, "series_id")
 	}
 	if err != nil {
 		return audienceReport{}, s.internalDBError(ctx, "failed to resolve series for audience stats", err, "tenant_id", tenant.ID.String())
 	}
 	report.seriesID = uuid.NullUUID{UUID: seriesID, Valid: true}
-	report.seriesPublicID = seriesPublicID
+	report.seriesPublicID = series.PublicID
 	return report, nil
 }
 
@@ -229,7 +216,7 @@ func (s *adminServer) GetAudienceStats(
 		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errAudienceGroupBy, "group_by")
 	}
 
-	report, err := s.audienceReportFor(ctx, tenant, period, req.SeriesId, req.SeriesPublicId) //nolint:staticcheck // read the deprecated field for requests from the previous release
+	report, err := s.audienceReportFor(ctx, tenant, period, req.SeriesId)
 	if err != nil {
 		return nil, err
 	}

@@ -39,7 +39,7 @@ func (s *adminServer) GetEpisodeDropOff(
 		return nil, err
 	}
 
-	episode, err := s.dropOffEpisodeFor(ctx, tenant, req.EpisodeId, req.EpisodePublicId) //nolint:staticcheck // read the deprecated field for requests from the previous release
+	episode, err := s.dropOffEpisodeFor(ctx, tenant, req.EpisodeId)
 	if err != nil {
 		return nil, err
 	}
@@ -54,44 +54,28 @@ type dropOffEpisode struct {
 	pageCount int32
 }
 
-// dropOffEpisodeFor resolves the tenant's episode a request names by rawID,
-// or by rawPublicID while that is empty. Naming none is not_found, as naming
-// one the tenant does not have is.
+// dropOffEpisodeFor resolves the tenant's episode a request names by rawID.
+// Naming none is not_found, as naming one the tenant does not have is.
 func (s *adminServer) dropOffEpisodeFor(
 	ctx context.Context,
 	tenant dbmodels.Tenant,
-	rawID, rawPublicID string,
+	rawID string,
 ) (dropOffEpisode, error) {
-	id, publicID, err := listFilterID(rawID, rawPublicID, "episode_id")
+	id, err := listFilterID(rawID, "episode_id")
 	if err != nil {
 		return dropOffEpisode{}, err
 	}
-	queries := s.queriesFor(ctx)
-	var episode dropOffEpisode
-	field := "episode_id"
-	if id != uuid.Nil {
-		var row dbmodels.GetEpisodePageCountByIDRow
-		row, err = queries.GetEpisodePageCountByID(ctx, dbmodels.GetEpisodePageCountByIDParams{
-			TenantID: tenant.ID,
-			ID:       id,
-		})
-		episode = dropOffEpisode{id: row.ID, publicID: row.PublicID, pageCount: row.PageCount}
-	} else {
-		field = "episode_public_id"
-		var row dbmodels.GetEpisodePageCountByPublicIDRow
-		row, err = queries.GetEpisodePageCountByPublicID(ctx, dbmodels.GetEpisodePageCountByPublicIDParams{
-			TenantID: tenant.ID,
-			PublicID: publicID,
-		})
-		episode = dropOffEpisode{id: row.ID, publicID: row.PublicID, pageCount: row.PageCount}
-	}
+	row, err := s.queriesFor(ctx).GetEpisodePageCountByID(ctx, dbmodels.GetEpisodePageCountByIDParams{
+		TenantID: tenant.ID,
+		ID:       id,
+	})
 	if errors.Is(err, sql.ErrNoRows) {
-		return dropOffEpisode{}, rpcerrors.NewFieldViolationError(connect.CodeNotFound, errDropOffEpisodeNotFound, field)
+		return dropOffEpisode{}, rpcerrors.NewFieldViolationError(connect.CodeNotFound, errDropOffEpisodeNotFound, "episode_id")
 	}
 	if err != nil {
 		return dropOffEpisode{}, s.internalDBError(ctx, "failed to resolve episode for drop-off", err, "tenant_id", tenant.ID.String())
 	}
-	return episode, nil
+	return dropOffEpisode{id: row.ID, publicID: row.PublicID, pageCount: row.PageCount}, nil
 }
 
 // episodeDropOff reads the page reach of the tenant's episode over the period.

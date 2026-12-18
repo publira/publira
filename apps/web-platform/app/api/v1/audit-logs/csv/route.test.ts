@@ -110,7 +110,6 @@ describe("GET /api/v1/audit-logs/csv", () => {
       {
         action: "tenant_created",
         actorUserId: "018f0e6d-1000-7000-8000-000000000001",
-        actorUserPublicId: "SeedPFUSAAA1",
         endDate: "2026-01-31",
         startDate: "2026-01-01",
         tenantId: "0190f5e2-0000-7000-8000-000000000001",
@@ -136,7 +135,6 @@ describe("GET /api/v1/audit-logs/csv", () => {
       expect.objectContaining({
         action: "",
         actorUserId: "",
-        actorUserPublicId: "",
         tenantId: "",
       }),
       SESSION

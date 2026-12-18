@@ -1317,11 +1317,6 @@ func (x *CountAnnouncementAudienceResponse) GetReaderCount() int64 {
 // The reader follows the series.
 type AnnouncementAudienceCondition_FollowsSeries struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Replaced by series_id, which wins over it when set. The server answers
-	// both.
-	//
-	// Deprecated: Marked as deprecated in publira/admin/v1/announcement.proto.
-	SeriesPublicId string `protobuf:"bytes,1,opt,name=series_public_id,json=seriesPublicId,proto3" json:"series_public_id,omitempty"`
 	// The series, by primary key.
 	SeriesId      string `protobuf:"bytes,2,opt,name=series_id,json=seriesId,proto3" json:"series_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1358,14 +1353,6 @@ func (*AnnouncementAudienceCondition_FollowsSeries) Descriptor() ([]byte, []int)
 	return file_publira_admin_v1_announcement_proto_rawDescGZIP(), []int{2, 0}
 }
 
-// Deprecated: Marked as deprecated in publira/admin/v1/announcement.proto.
-func (x *AnnouncementAudienceCondition_FollowsSeries) GetSeriesPublicId() string {
-	if x != nil {
-		return x.SeriesPublicId
-	}
-	return ""
-}
-
 func (x *AnnouncementAudienceCondition_FollowsSeries) GetSeriesId() string {
 	if x != nil {
 		return x.SeriesId
@@ -1377,11 +1364,6 @@ func (x *AnnouncementAudienceCondition_FollowsSeries) GetSeriesId() string {
 // a volume, or in a bundle, that has not been revoked.
 type AnnouncementAudienceCondition_BoughtSeriesEpisode struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Replaced by series_id, which wins over it when set. The server answers
-	// both.
-	//
-	// Deprecated: Marked as deprecated in publira/admin/v1/announcement.proto.
-	SeriesPublicId string `protobuf:"bytes,1,opt,name=series_public_id,json=seriesPublicId,proto3" json:"series_public_id,omitempty"`
 	// The series, by primary key.
 	SeriesId      string `protobuf:"bytes,2,opt,name=series_id,json=seriesId,proto3" json:"series_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1418,14 +1400,6 @@ func (*AnnouncementAudienceCondition_BoughtSeriesEpisode) Descriptor() ([]byte, 
 	return file_publira_admin_v1_announcement_proto_rawDescGZIP(), []int{2, 1}
 }
 
-// Deprecated: Marked as deprecated in publira/admin/v1/announcement.proto.
-func (x *AnnouncementAudienceCondition_BoughtSeriesEpisode) GetSeriesPublicId() string {
-	if x != nil {
-		return x.SeriesPublicId
-	}
-	return ""
-}
-
 func (x *AnnouncementAudienceCondition_BoughtSeriesEpisode) GetSeriesId() string {
 	if x != nil {
 		return x.SeriesId
@@ -1436,15 +1410,9 @@ func (x *AnnouncementAudienceCondition_BoughtSeriesEpisode) GetSeriesId() string
 // The reader's subscription is in the state asked for.
 type AnnouncementAudienceCondition_Subscription struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Replaced by plan_id, which wins over it when set. The server answers
-	// both.
-	//
-	// Deprecated: Marked as deprecated in publira/admin/v1/announcement.proto.
-	PlanPublicId string `protobuf:"bytes,1,opt,name=plan_public_id,json=planPublicId,proto3" json:"plan_public_id,omitempty"`
 	// Required.
 	State SubscriptionState `protobuf:"varint,2,opt,name=state,proto3,enum=publira.admin.v1.SubscriptionState" json:"state,omitempty"`
-	// The plan the subscription is to, by primary key. Empty, with
-	// plan_public_id empty too, means any plan.
+	// The plan the subscription is to, by primary key. Empty means any plan.
 	PlanId        string `protobuf:"bytes,3,opt,name=plan_id,json=planId,proto3" json:"plan_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1478,14 +1446,6 @@ func (x *AnnouncementAudienceCondition_Subscription) ProtoReflect() protoreflect
 // Deprecated: Use AnnouncementAudienceCondition_Subscription.ProtoReflect.Descriptor instead.
 func (*AnnouncementAudienceCondition_Subscription) Descriptor() ([]byte, []int) {
 	return file_publira_admin_v1_announcement_proto_rawDescGZIP(), []int{2, 2}
-}
-
-// Deprecated: Marked as deprecated in publira/admin/v1/announcement.proto.
-func (x *AnnouncementAudienceCondition_Subscription) GetPlanPublicId() string {
-	if x != nil {
-		return x.PlanPublicId
-	}
-	return ""
 }
 
 func (x *AnnouncementAudienceCondition_Subscription) GetState() SubscriptionState {
@@ -1730,7 +1690,7 @@ const file_publira_admin_v1_announcement_proto_rawDesc = "" +
 	"\x14AnnouncementAudience\x12O\n" +
 	"\n" +
 	"conditions\x18\x01 \x03(\v2/.publira.admin.v1.AnnouncementAudienceConditionR\n" +
-	"conditions\"\xfe\n" +
+	"conditions\"\xbd\n" +
 	"\n" +
 	"\x1dAnnouncementAudienceCondition\x12f\n" +
 	"\x0efollows_series\x18\x01 \x01(\v2=.publira.admin.v1.AnnouncementAudienceCondition.FollowsSeriesH\x00R\rfollowsSeries\x12y\n" +
@@ -1740,17 +1700,14 @@ const file_publira_admin_v1_announcement_proto_rawDesc = "" +
 	"\x12last_read_days_ago\x18\x05 \x01(\v2?.publira.admin.v1.AnnouncementAudienceCondition.LastReadDaysAgoH\x00R\x0flastReadDaysAgo\x12w\n" +
 	"\x15signed_up_within_days\x18\x06 \x01(\v2B.publira.admin.v1.AnnouncementAudienceCondition.SignedUpWithinDaysH\x00R\x12signedUpWithinDays\x12P\n" +
 	"\x06locale\x18\a \x01(\v26.publira.admin.v1.AnnouncementAudienceCondition.LocaleH\x00R\x06locale\x12z\n" +
-	"\x16has_mobile_push_device\x18\b \x01(\v2C.publira.admin.v1.AnnouncementAudienceCondition.HasMobilePushDeviceH\x00R\x13hasMobilePushDevice\x1aZ\n" +
-	"\rFollowsSeries\x12,\n" +
-	"\x10series_public_id\x18\x01 \x01(\tB\x02\x18\x01R\x0eseriesPublicId\x12\x1b\n" +
-	"\tseries_id\x18\x02 \x01(\tR\bseriesId\x1a`\n" +
-	"\x13BoughtSeriesEpisode\x12,\n" +
-	"\x10series_public_id\x18\x01 \x01(\tB\x02\x18\x01R\x0eseriesPublicId\x12\x1b\n" +
-	"\tseries_id\x18\x02 \x01(\tR\bseriesId\x1a\x8c\x01\n" +
-	"\fSubscription\x12(\n" +
-	"\x0eplan_public_id\x18\x01 \x01(\tB\x02\x18\x01R\fplanPublicId\x129\n" +
+	"\x16has_mobile_push_device\x18\b \x01(\v2C.publira.admin.v1.AnnouncementAudienceCondition.HasMobilePushDeviceH\x00R\x13hasMobilePushDevice\x1aD\n" +
+	"\rFollowsSeries\x12\x1b\n" +
+	"\tseries_id\x18\x02 \x01(\tR\bseriesIdJ\x04\b\x01\x10\x02R\x10series_public_id\x1aJ\n" +
+	"\x13BoughtSeriesEpisode\x12\x1b\n" +
+	"\tseries_id\x18\x02 \x01(\tR\bseriesIdJ\x04\b\x01\x10\x02R\x10series_public_id\x1ax\n" +
+	"\fSubscription\x129\n" +
 	"\x05state\x18\x02 \x01(\x0e2#.publira.admin.v1.SubscriptionStateR\x05state\x12\x17\n" +
-	"\aplan_id\x18\x03 \x01(\tR\x06planId\x1a\x10\n" +
+	"\aplan_id\x18\x03 \x01(\tR\x06planIdJ\x04\b\x01\x10\x02R\x0eplan_public_id\x1a\x10\n" +
 	"\x0eNeverPurchased\x1a%\n" +
 	"\x0fLastReadDaysAgo\x12\x12\n" +
 	"\x04days\x18\x01 \x01(\x05R\x04days\x1a(\n" +

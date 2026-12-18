@@ -561,7 +561,6 @@ const UsersContent = async ({
   const tenantFilter = tenantRequestFilter({
     filterTenantId: filters.tenantId,
     filterTenantPublicId: filters.tenantPublicId,
-    addressTenantId,
     tenantId,
     tenantItems,
   });

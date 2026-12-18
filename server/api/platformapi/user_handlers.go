@@ -55,13 +55,9 @@ func newEndUser(id uuid.UUID, publicID, name, email, status string, createdAt ti
 		Email:          email,
 		Status:         status,
 		CreatedAt:      createdAt.UTC().Format("2006-01-02T15:04:05Z"),
-		TenantIds:      []string{}, //nolint:staticcheck // the previous release's console reads only this field
 		TenantName:     tenant.name,
 		TenantMember:   tenantMember,
 		TenantPublicId: tenant.publicID,
-	}
-	if tenant.publicID != "" {
-		user.TenantIds = []string{tenant.publicID} //nolint:staticcheck // the previous release's console reads only this field
 	}
 	if tenant.id.Valid {
 		user.TenantId = tenant.id.UUID.String()
@@ -224,13 +220,12 @@ func uuidStrings(ids []uuid.UUID) []string {
 }
 
 type endUserQueryFilters struct {
-	createdAfter   sql.NullTime
-	createdBefore  sql.NullTime
-	userIDs        []uuid.UUID
-	status         sql.NullString
-	tenantPublicID sql.NullString
-	tenantID       uuid.NullUUID
-	email          sql.NullString
+	createdAfter  sql.NullTime
+	createdBefore sql.NullTime
+	userIDs       []uuid.UUID
+	status        sql.NullString
+	tenantID      uuid.NullUUID
+	email         sql.NullString
 }
 
 func (s *platformServer) endUserPage(
@@ -247,7 +242,6 @@ func (s *platformServer) endUserPage(
 			CreatedBefore:   filters.createdBefore,
 			Ids:             filters.userIDs,
 			Status:          filters.status,
-			TenantPublicID:  filters.tenantPublicID,
 			TenantID:        filters.tenantID,
 			Email:           filters.email,
 			CursorID:        uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
@@ -267,7 +261,6 @@ func (s *platformServer) endUserPage(
 		CreatedBefore:   filters.createdBefore,
 		Ids:             filters.userIDs,
 		Status:          filters.status,
-		TenantPublicID:  filters.tenantPublicID,
 		TenantID:        filters.tenantID,
 		Email:           filters.email,
 		CursorID:        uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
@@ -322,28 +315,20 @@ func (s *platformServer) ListEndUsers(
 	if err != nil {
 		return nil, err
 	}
-	// The public ID twin is read only while tenant_id is empty, for the
-	// console of the previous release that sends nothing else.
-	var filterTenantPublicID string
-	if !filterTenantID.Valid {
-		filterTenantPublicID = strings.TrimSpace(req.TenantPublicId) //nolint:staticcheck // read the deprecated field for requests from the previous release
-	}
 	filterEmail := emailaddress.Canonical(strings.TrimSpace(req.Email))
 	filters := endUserQueryFilters{
-		createdAfter:   createdAfterFilter,
-		createdBefore:  createdBeforeFilter,
-		userIDs:        userIDs,
-		status:         sql.NullString{String: filterStatus, Valid: filterStatus != ""},
-		tenantPublicID: sql.NullString{String: filterTenantPublicID, Valid: filterTenantPublicID != ""},
-		tenantID:       filterTenantID,
-		email:          sql.NullString{String: filterEmail, Valid: filterEmail != ""},
+		createdAfter:  createdAfterFilter,
+		createdBefore: createdBeforeFilter,
+		userIDs:       userIDs,
+		status:        sql.NullString{String: filterStatus, Valid: filterStatus != ""},
+		tenantID:      filterTenantID,
+		email:         sql.NullString{String: filterEmail, Valid: filterEmail != ""},
 	}
 	listKey := pagination.NewListKey("created_at_desc").
 		Time("created_after", createdAfterFilter.Time, createdAfterFilter.Valid).
 		Time("created_before", createdBeforeFilter.Time, createdBeforeFilter.Valid).
 		Value("status", filterStatus).
 		Values("user_ids", uuidStrings(userIDs)).
-		Value("tenant_public_id", filterTenantPublicID).
 		Value("email", filterEmail).
 		Value("tenant_id", idFilterKey(filterTenantID))
 	var keys pagination.TimeUUIDKeys

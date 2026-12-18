@@ -878,29 +878,24 @@ WHERE NOT EXISTS (
         OR u.status = $3::text
     )
     AND ($4::uuid[] IS NULL OR u.id = ANY($4::uuid[]))
+    AND ($5::uuid IS NULL OR u.tenant_id = $5::uuid)
     AND (
-        $5::text IS NULL
-        OR $5::text = ''
-        OR t.public_id = $5::text
-    )
-    AND ($6::uuid IS NULL OR u.tenant_id = $6::uuid)
-    AND (
-        $7::text IS NULL
-        OR canonical_email(u.email) = canonical_email($7::text)
+        $6::text IS NULL
+        OR canonical_email(u.email) = canonical_email($6::text)
     )
     AND (
-        $8::uuid IS NULL
+        $7::uuid IS NULL
         OR (
-            $9::boolean
-            AND (u.created_at, u.id) >= ($10::timestamptz, $8::uuid)
+            $8::boolean
+            AND (u.created_at, u.id) >= ($9::timestamptz, $7::uuid)
         )
         OR (
-            NOT $9::boolean
-            AND (u.created_at, u.id) > ($10::timestamptz, $8::uuid)
+            NOT $8::boolean
+            AND (u.created_at, u.id) > ($9::timestamptz, $7::uuid)
         )
     )
 ORDER BY u.created_at ASC, u.id ASC
-LIMIT $11
+LIMIT $10
 `
 
 type ListEndUsersAscAcrossTenantsParams struct {
@@ -908,7 +903,6 @@ type ListEndUsersAscAcrossTenantsParams struct {
 	CreatedBefore   sql.NullTime   `json:"created_before"`
 	Status          sql.NullString `json:"status"`
 	Ids             []uuid.UUID    `json:"ids"`
-	TenantPublicID  sql.NullString `json:"tenant_public_id"`
 	TenantID        uuid.NullUUID  `json:"tenant_id"`
 	Email           sql.NullString `json:"email"`
 	CursorID        uuid.NullUUID  `json:"cursor_id"`
@@ -935,7 +929,6 @@ func (q *Queries) ListEndUsersAscAcrossTenants(ctx context.Context, arg ListEndU
 		arg.CreatedBefore,
 		arg.Status,
 		pq.Array(arg.Ids),
-		arg.TenantPublicID,
 		arg.TenantID,
 		arg.Email,
 		arg.CursorID,
@@ -999,29 +992,24 @@ WHERE NOT EXISTS (
         OR u.status = $3::text
     )
     AND ($4::uuid[] IS NULL OR u.id = ANY($4::uuid[]))
+    AND ($5::uuid IS NULL OR u.tenant_id = $5::uuid)
     AND (
-        $5::text IS NULL
-        OR $5::text = ''
-        OR t.public_id = $5::text
-    )
-    AND ($6::uuid IS NULL OR u.tenant_id = $6::uuid)
-    AND (
-        $7::text IS NULL
-        OR canonical_email(u.email) = canonical_email($7::text)
+        $6::text IS NULL
+        OR canonical_email(u.email) = canonical_email($6::text)
     )
     AND (
-        $8::uuid IS NULL
+        $7::uuid IS NULL
         OR (
-            $9::boolean
-            AND (u.created_at, u.id) <= ($10::timestamptz, $8::uuid)
+            $8::boolean
+            AND (u.created_at, u.id) <= ($9::timestamptz, $7::uuid)
         )
         OR (
-            NOT $9::boolean
-            AND (u.created_at, u.id) < ($10::timestamptz, $8::uuid)
+            NOT $8::boolean
+            AND (u.created_at, u.id) < ($9::timestamptz, $7::uuid)
         )
     )
 ORDER BY u.created_at DESC, u.id DESC
-LIMIT $11
+LIMIT $10
 `
 
 type ListEndUsersDescAcrossTenantsParams struct {
@@ -1029,7 +1017,6 @@ type ListEndUsersDescAcrossTenantsParams struct {
 	CreatedBefore   sql.NullTime   `json:"created_before"`
 	Status          sql.NullString `json:"status"`
 	Ids             []uuid.UUID    `json:"ids"`
-	TenantPublicID  sql.NullString `json:"tenant_public_id"`
 	TenantID        uuid.NullUUID  `json:"tenant_id"`
 	Email           sql.NullString `json:"email"`
 	CursorID        uuid.NullUUID  `json:"cursor_id"`
@@ -1063,7 +1050,6 @@ func (q *Queries) ListEndUsersDescAcrossTenants(ctx context.Context, arg ListEnd
 		arg.CreatedBefore,
 		arg.Status,
 		pq.Array(arg.Ids),
-		arg.TenantPublicID,
 		arg.TenantID,
 		arg.Email,
 		arg.CursorID,

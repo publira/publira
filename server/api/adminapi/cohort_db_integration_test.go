@@ -208,8 +208,7 @@ func TestDBAdminRetentionCohortsRefuseASeriesTheTenantDoesNotHave(t *testing.T) 
 	other := env.seedRoyaltyFixture(t, "CHW")
 
 	for name, req := range map[string]*publiraadminv1.GetRetentionCohortsRequest{
-		"by public ID": {SeriesPublicId: other.series.PublicID},
-		"by key":       {SeriesId: other.series.ID.String()},
+		"by key": {SeriesId: other.series.ID.String()},
 	} {
 		req.Tenant = f.admin.tenantContext()
 		req.StartDate, req.EndDate = "2026-01-05", "2026-01-11"

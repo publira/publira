@@ -68,8 +68,8 @@ func (s *adminServer) ExportStats(
 	}
 	dropOff := req.Kind == publiraadminv1.StatsExportKind_STATS_EXPORT_KIND_EPISODE_DROP_OFF
 	audience := !revenue && !dropOff
-	seriesNamed := req.SeriesId != "" || req.SeriesPublicId != ""    //nolint:staticcheck // read the deprecated field for requests from the previous release
-	episodeNamed := req.EpisodeId != "" || req.EpisodePublicId != "" //nolint:staticcheck // read the deprecated field for requests from the previous release
+	seriesNamed := req.SeriesId != ""
+	episodeNamed := req.EpisodeId != ""
 	if seriesNamed && !audience {
 		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errStatsExportSeriesNotNeeded, "series_id")
 	}
@@ -85,9 +85,9 @@ func (s *adminServer) ExportStats(
 	case revenue:
 		export, err = s.revenueExport(ctx, tenant, period, req.Kind)
 	case audience:
-		export, err = s.audienceExport(ctx, tenant, period, req.Kind, req.SeriesId, req.SeriesPublicId) //nolint:staticcheck // read the deprecated field for requests from the previous release
+		export, err = s.audienceExport(ctx, tenant, period, req.Kind, req.SeriesId)
 	default:
-		export, err = s.dropOffExport(ctx, tenant, period, req.EpisodeId, req.EpisodePublicId) //nolint:staticcheck // read the deprecated field for requests from the previous release
+		export, err = s.dropOffExport(ctx, tenant, period, req.EpisodeId)
 	}
 	if err != nil {
 		return nil, err
@@ -192,9 +192,9 @@ func (s *adminServer) audienceExport(
 	tenant dbmodels.Tenant,
 	period statsPeriod,
 	kind publiraadminv1.StatsExportKind,
-	rawSeriesID, rawSeriesPublicID string,
+	rawSeriesID string,
 ) (statsExport, error) {
-	report, err := s.audienceReportFor(ctx, tenant, period, rawSeriesID, rawSeriesPublicID)
+	report, err := s.audienceReportFor(ctx, tenant, period, rawSeriesID)
 	if err != nil {
 		return statsExport{}, err
 	}
@@ -257,9 +257,9 @@ func (s *adminServer) dropOffExport(
 	ctx context.Context,
 	tenant dbmodels.Tenant,
 	period statsPeriod,
-	rawEpisodeID, rawEpisodePublicID string,
+	rawEpisodeID string,
 ) (statsExport, error) {
-	episode, err := s.dropOffEpisodeFor(ctx, tenant, rawEpisodeID, rawEpisodePublicID)
+	episode, err := s.dropOffEpisodeFor(ctx, tenant, rawEpisodeID)
 	if err != nil {
 		return statsExport{}, err
 	}

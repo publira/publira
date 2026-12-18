@@ -42,7 +42,7 @@ func (s *adminServer) ExportAuditLogs(
 		return nil, err
 	}
 
-	actorUserID, actorUserPublicID, err := listFilterID(req.ActorUserId, req.ActorUserPublicId, "actor_user_id") //nolint:staticcheck // read the deprecated field for requests from the previous release
+	actorUserID, err := listFilterID(req.ActorUserId, "actor_user_id")
 	if err != nil {
 		return nil, err
 	}
@@ -51,13 +51,12 @@ func (s *adminServer) ExportAuditLogs(
 	// of the log rather than pages read at different moments, and it reads
 	// one entry past the bound so that a period holding more is refused.
 	rows, err := s.queriesFor(ctx).ListAuditLogsByTenantAsc(ctx, dbmodels.ListAuditLogsByTenantAscParams{
-		TenantID:                tenant.ID,
-		FilterActorUserID:       uuid.NullUUID{UUID: actorUserID, Valid: actorUserID != uuid.Nil},
-		FilterActorUserPublicID: nullableString(actorUserPublicID),
-		FilterAction:            nullableString(req.Action),
-		FilterCreatedFrom:       sql.NullTime{Time: period.From, Valid: true},
-		FilterCreatedTo:         sql.NullTime{Time: period.To, Valid: true},
-		Limit:                   int32(s.exportRows) + 1,
+		TenantID:          tenant.ID,
+		FilterActorUserID: uuid.NullUUID{UUID: actorUserID, Valid: actorUserID != uuid.Nil},
+		FilterAction:      nullableString(req.Action),
+		FilterCreatedFrom: sql.NullTime{Time: period.From, Valid: true},
+		FilterCreatedTo:   sql.NullTime{Time: period.To, Valid: true},
+		Limit:             int32(s.exportRows) + 1,
 	})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list audit logs for export", err, "tenant_id", tenant.ID.String())

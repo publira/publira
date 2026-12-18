@@ -8,10 +8,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AnnouncementItem } from "../announcement-types";
-import {
-  AnnouncementFormData,
-  withAudienceKeys,
-} from "./announcement-form-data";
+import { AnnouncementFormData } from "./announcement-form-data";
 
 const { mockFindTenantLocales, mockListSubscriptionPlanNames } = vi.hoisted(
   () => ({
@@ -185,66 +182,5 @@ describe("AnnouncementFormData", () => {
     expect(
       screen.getByText("Could not load the subscription plans.")
     ).toBeDefined();
-  });
-});
-
-describe("withAudienceKeys", () => {
-  const series = [
-    {
-      id: "018f0f90-0001-7000-8000-0000000005e1",
-      publicId: "SERIES001",
-      title: "Night Train",
-    },
-  ];
-
-  const plans = [
-    {
-      id: "018f0f90-0001-7000-8000-0000000009a1",
-      name: "Monthly pass",
-      publicId: "PLAN001",
-    },
-  ];
-
-  it("takes the key of a series or a plan answered by public_id alone from the lists", () => {
-    expect(
-      withAudienceKeys(
-        [
-          { seriesId: "", seriesPublicId: "SERIES001", type: "follows_series" },
-          {
-            planId: "",
-            planPublicId: "PLAN001",
-            state: "active",
-            type: "subscription",
-          },
-          { type: "never_purchased" },
-        ],
-        series,
-        plans
-      )
-    ).toEqual([
-      {
-        seriesId: "018f0f90-0001-7000-8000-0000000005e1",
-        seriesPublicId: "SERIES001",
-        type: "follows_series",
-      },
-      {
-        planId: "018f0f90-0001-7000-8000-0000000009a1",
-        planPublicId: "PLAN001",
-        state: "active",
-        type: "subscription",
-      },
-      { type: "never_purchased" },
-    ]);
-  });
-
-  it("keeps the key a condition already carries, and an audience of everyone", () => {
-    const condition = {
-      seriesId: "018f0f90-0001-7000-8000-0000000005e2",
-      seriesPublicId: "SERIES001",
-      type: "bought_series_episode",
-    } as const;
-
-    expect(withAudienceKeys([condition], series, plans)).toEqual([condition]);
-    expect(withAudienceKeys(null, series, plans)).toBeNull();
   });
 });

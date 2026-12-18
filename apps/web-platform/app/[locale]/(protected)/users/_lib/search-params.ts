@@ -37,8 +37,7 @@ export interface UsersFilters {
   tenantId: string;
   /**
    * The public ID of the tenant `tenantId` names by key, which the tenant
-   * select writes beside it: the previous release's server reads the filter
-   * by the public ID alone, and has no read that finds it from the key.
+   * select writes beside it for the page to read the tenant back by.
    */
   tenantPublicId: string;
   tenantQuery: string;

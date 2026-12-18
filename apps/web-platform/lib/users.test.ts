@@ -103,7 +103,6 @@ describe("listPlatformEndUsers", () => {
           publicId: "ENDUSER001",
           status: "active",
           tenantId: "018f0f90-0001-7000-8000-00000000a001",
-          tenantIds: ["tenant_a"],
           tenantName: "Tenant A",
           tenantPublicId: "tenant_a",
         },
@@ -136,35 +135,12 @@ describe("listPlatformEndUsers", () => {
         limit: 20,
         status: "",
         tenantId: "",
-        tenantPublicId: "",
         token: "",
         userIds: [],
       },
       serviceHeaders
     );
     expect(mockListTenants).not.toHaveBeenCalled();
-  });
-
-  it("names the tenant by the public ID the previous release's server sends in tenant_ids alone", async () => {
-    mockListEndUsers.mockResolvedValueOnce({
-      users: [
-        {
-          createdAt: "2026-03-01T00:00:00Z",
-          email: "enduser@example.com",
-          name: "End User",
-          publicId: "ENDUSER001",
-          status: "active",
-          tenantId: "",
-          tenantIds: ["tenant_a"],
-          tenantName: "Tenant A",
-          tenantPublicId: "",
-        },
-      ],
-    });
-
-    await expect(listPlatformEndUsers({ limit: 20 })).resolves.toMatchObject({
-      users: [{ tenantName: "Tenant A", tenantPublicId: "tenant_a" }],
-    });
   });
 
   it("names no tenant for a user who has none", async () => {
@@ -177,7 +153,6 @@ describe("listPlatformEndUsers", () => {
           publicId: "ENDUSER002",
           status: "active",
           tenantId: "",
-          tenantIds: [],
           tenantName: "",
           tenantPublicId: "",
         },
@@ -190,7 +165,7 @@ describe("listPlatformEndUsers", () => {
     expect(result.users[0]?.tenantName).toBeUndefined();
   });
 
-  it("passes the tenant filter by primary key with its public_id beside it", async () => {
+  it("passes the tenant filter by primary key", async () => {
     mockListEndUsers.mockResolvedValueOnce({
       users: [
         {
@@ -199,7 +174,7 @@ describe("listPlatformEndUsers", () => {
           name: "Alice",
           publicId: "USER000001",
           status: "active",
-          tenantIds: ["tenant_a"],
+          tenantPublicId: "tenant_a",
           tenantName: "Tenant A",
         },
       ],
@@ -209,7 +184,6 @@ describe("listPlatformEndUsers", () => {
       listPlatformEndUsers({
         limit: 20,
         tenantId: "018f0f90-0001-7000-8000-00000000a001",
-        tenantPublicId: "tenant_a",
       })
     ).resolves.toEqual({
       nextToken: "",
@@ -236,7 +210,6 @@ describe("listPlatformEndUsers", () => {
         limit: 20,
         status: "",
         tenantId: "018f0f90-0001-7000-8000-00000000a001",
-        tenantPublicId: "tenant_a",
         token: "",
         userIds: [],
       },
@@ -254,7 +227,7 @@ describe("listPlatformEndUsers", () => {
           name: "Bob",
           publicId: "USER000002",
           status: "active",
-          tenantIds: ["tenant_b"],
+          tenantPublicId: "tenant_b",
           tenantName: "Tenant B",
         },
       ],
@@ -275,7 +248,6 @@ describe("listPlatformEndUsers", () => {
         limit: 10,
         status: "",
         tenantId: "",
-        tenantPublicId: "",
         token: "page-2",
         userIds: [],
       },
@@ -300,7 +272,6 @@ describe("listPlatformEndUsers", () => {
         limit: 20,
         status: "suspended",
         tenantId: "",
-        tenantPublicId: "",
         token: "",
         userIds: [],
       },
@@ -329,7 +300,7 @@ describe("getPlatformEndUser", () => {
         name: "Alice",
         publicId: "USER000001",
         status: "active",
-        tenantIds: ["tenant_a"],
+        tenantPublicId: "tenant_a",
         tenantMember: false,
         tenantName: "Tenant A",
       },
@@ -353,7 +324,7 @@ describe("getPlatformEndUser", () => {
         name: "Staff",
         publicId: "USER000002",
         status: "active",
-        tenantIds: ["tenant_a"],
+        tenantPublicId: "tenant_a",
         tenantMember: true,
         tenantName: "Tenant A",
       },

@@ -69,28 +69,18 @@ SELECT EXISTS (
     ) AS has_notifications;
 
 -- name: ListAnnouncementAudienceSeries :many
--- The tenant's series an audience names, by public id as the console sends
--- them or by id as the audience stores them, so one query turns either into
--- the other.
-SELECT id,
-    public_id
+-- Which of the series an audience names the tenant has.
+SELECT id
 FROM series
 WHERE tenant_id = sqlc.arg('tenant_id')
-    AND (
-        public_id = ANY(sqlc.arg('public_ids')::text [])
-        OR id = ANY(sqlc.arg('ids')::uuid [])
-    );
+    AND id = ANY(sqlc.arg('ids')::uuid []);
 
 -- name: ListAnnouncementAudiencePlans :many
--- The tenant's subscription plans an audience names, the same way.
-SELECT id,
-    public_id
+-- Which of the subscription plans an audience names the tenant has.
+SELECT id
 FROM subscription_plans
 WHERE tenant_id = sqlc.arg('tenant_id')
-    AND (
-        public_id = ANY(sqlc.arg('public_ids')::text [])
-        OR id = ANY(sqlc.arg('ids')::uuid [])
-    );
+    AND id = ANY(sqlc.arg('ids')::uuid []);
 
 -- name: CountAnnouncementAudience :one
 -- How many readers of the connection's tenant a stored audience selects now:

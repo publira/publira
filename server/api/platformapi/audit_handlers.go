@@ -123,15 +123,6 @@ func platformAuditLogToProto(row platformAuditLogPageRow) *publirasplatformv1.Pl
 	return item
 }
 
-// actorUserPublicIDFilter reads the deprecated twin of actor_user_id, which
-// the previous release's console sends alone, only while the key is empty.
-func actorUserPublicIDFilter(actorUserID uuid.NullUUID, publicID string) sql.NullString {
-	if actorUserID.Valid {
-		return sql.NullString{}
-	}
-	return nullStringFilter(publicID)
-}
-
 func nullStringFilter(value string) sql.NullString {
 	trimmed := strings.TrimSpace(value)
 	if trimmed == "" {
@@ -178,12 +169,11 @@ func auditTimeFilter(name, value string) (sql.NullTime, error) {
 }
 
 type platformAuditLogQueryFilters struct {
-	tenantID          uuid.NullUUID
-	actorUserID       uuid.NullUUID
-	actorUserPublicID sql.NullString
-	action            sql.NullString
-	createdFrom       sql.NullTime
-	createdTo         sql.NullTime
+	tenantID    uuid.NullUUID
+	actorUserID uuid.NullUUID
+	action      sql.NullString
+	createdFrom sql.NullTime
+	createdTo   sql.NullTime
 }
 
 func (s *platformServer) platformAuditLogPage(
@@ -196,16 +186,15 @@ func (s *platformServer) platformAuditLogPage(
 	queries := s.queriesFor(ctx)
 	if direction == pagination.Backward {
 		rows, err := queries.ListPlatformAuditLogsAscAcrossTenants(ctx, dbmodels.ListPlatformAuditLogsAscAcrossTenantsParams{
-			FilterTenantID:          filters.tenantID,
-			FilterActorUserID:       filters.actorUserID,
-			FilterActorUserPublicID: filters.actorUserPublicID,
-			FilterAction:            filters.action,
-			FilterCreatedFrom:       filters.createdFrom,
-			FilterCreatedTo:         filters.createdTo,
-			CursorID:                uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
-			CursorInclusive:         keys.Inclusive,
-			CursorCreatedAt:         sql.NullTime{Time: keys.Time, Valid: keys.Valid},
-			Limit:                   limit,
+			FilterTenantID:    filters.tenantID,
+			FilterActorUserID: filters.actorUserID,
+			FilterAction:      filters.action,
+			FilterCreatedFrom: filters.createdFrom,
+			FilterCreatedTo:   filters.createdTo,
+			CursorID:          uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
+			CursorInclusive:   keys.Inclusive,
+			CursorCreatedAt:   sql.NullTime{Time: keys.Time, Valid: keys.Valid},
+			Limit:             limit,
 		})
 		if err != nil {
 			return nil, err
@@ -215,16 +204,15 @@ func (s *platformServer) platformAuditLogPage(
 	}
 
 	rows, err := queries.ListPlatformAuditLogsDescAcrossTenants(ctx, dbmodels.ListPlatformAuditLogsDescAcrossTenantsParams{
-		FilterTenantID:          filters.tenantID,
-		FilterActorUserID:       filters.actorUserID,
-		FilterActorUserPublicID: filters.actorUserPublicID,
-		FilterAction:            filters.action,
-		FilterCreatedFrom:       filters.createdFrom,
-		FilterCreatedTo:         filters.createdTo,
-		CursorID:                uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
-		CursorInclusive:         keys.Inclusive,
-		CursorCreatedAt:         sql.NullTime{Time: keys.Time, Valid: keys.Valid},
-		Limit:                   limit,
+		FilterTenantID:    filters.tenantID,
+		FilterActorUserID: filters.actorUserID,
+		FilterAction:      filters.action,
+		FilterCreatedFrom: filters.createdFrom,
+		FilterCreatedTo:   filters.createdTo,
+		CursorID:          uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
+		CursorInclusive:   keys.Inclusive,
+		CursorCreatedAt:   sql.NullTime{Time: keys.Time, Valid: keys.Valid},
+		Limit:             limit,
 	})
 	if err != nil {
 		return nil, err
@@ -270,18 +258,14 @@ func (s *platformServer) ListAuditLogs(
 		return nil, connect.NewError(connect.CodeInvalidArgument, "created_from must be before created_to")
 	}
 	filters := platformAuditLogQueryFilters{
-		tenantID:          tenantID,
-		actorUserID:       actorUserID,
-		actorUserPublicID: actorUserPublicIDFilter(actorUserID, req.ActorUserPublicId), //nolint:staticcheck // read the deprecated field for requests from the previous release
-		action:            nullStringFilter(req.Action),
-		createdFrom:       createdFrom,
-		createdTo:         createdTo,
+		tenantID:    tenantID,
+		actorUserID: actorUserID,
+		action:      nullStringFilter(req.Action),
+		createdFrom: createdFrom,
+		createdTo:   createdTo,
 	}
-	// Each filter is keyed the way the request named it, so a token the
-	// previous release issued still pages the list it was issued for.
 	listKey := pagination.NewListKey("created_at_desc").
 		Value("tenant_id", idFilterKey(tenantID)).
-		Value("actor_user_public_id", filters.actorUserPublicID.String).
 		Value("action", filters.action.String).
 		Time("created_from", createdFrom.Time, createdFrom.Valid).
 		Time("created_to", createdTo.Time, createdTo.Valid).

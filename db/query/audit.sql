@@ -119,8 +119,7 @@ FROM platform_audit_logs a
     LEFT JOIN tenant_admin_invitations target_inv ON target_inv.id::text = a.target_id
     AND a.target_type = 'tenant_admin_invitation'
     LEFT JOIN tenants entry_t ON entry_t.id = a.tenant_id
-WHERE (sqlc.narg('filter_actor_user_public_id')::text IS NULL OR actor_pu.public_id = sqlc.narg('filter_actor_user_public_id')::text)
-    AND (sqlc.narg('filter_actor_user_id')::uuid IS NULL OR a.actor_platform_user_id = sqlc.narg('filter_actor_user_id')::uuid)
+WHERE (sqlc.narg('filter_actor_user_id')::uuid IS NULL OR a.actor_platform_user_id = sqlc.narg('filter_actor_user_id')::uuid)
     AND (sqlc.narg('filter_tenant_id')::uuid IS NULL OR a.tenant_id = sqlc.narg('filter_tenant_id')::uuid)
     AND (sqlc.narg('filter_action')::text IS NULL OR a.action = sqlc.narg('filter_action')::text)
     AND (sqlc.narg('filter_created_from')::timestamptz IS NULL OR a.created_at >= sqlc.narg('filter_created_from')::timestamptz)
@@ -180,8 +179,7 @@ FROM platform_audit_logs a
     LEFT JOIN tenant_admin_invitations target_inv ON target_inv.id::text = a.target_id
     AND a.target_type = 'tenant_admin_invitation'
     LEFT JOIN tenants entry_t ON entry_t.id = a.tenant_id
-WHERE (sqlc.narg('filter_actor_user_public_id')::text IS NULL OR actor_pu.public_id = sqlc.narg('filter_actor_user_public_id')::text)
-    AND (sqlc.narg('filter_actor_user_id')::uuid IS NULL OR a.actor_platform_user_id = sqlc.narg('filter_actor_user_id')::uuid)
+WHERE (sqlc.narg('filter_actor_user_id')::uuid IS NULL OR a.actor_platform_user_id = sqlc.narg('filter_actor_user_id')::uuid)
     AND (sqlc.narg('filter_tenant_id')::uuid IS NULL OR a.tenant_id = sqlc.narg('filter_tenant_id')::uuid)
     AND (sqlc.narg('filter_action')::text IS NULL OR a.action = sqlc.narg('filter_action')::text)
     AND (sqlc.narg('filter_created_from')::timestamptz IS NULL OR a.created_at >= sqlc.narg('filter_created_from')::timestamptz)
@@ -205,11 +203,10 @@ LIMIT sqlc.arg('limit');
 -- ASC rows back into display order. A parameterized ORDER BY cannot be read in
 -- index order, so each scan direction gets its own query.
 -- The actor is read through the account while it exists and from what the
--- entry kept of it once it is deleted, for the public ID filter as for the
--- columns, so a deleted member's entries are still listed under their public
--- ID. The primary key filter reaches only the entries whose account exists,
--- since deleting the account clears the key from them. An entry filed under
--- an API key is named by the key, which is never deleted.
+-- entry kept of it once it is deleted. The actor filter reaches only the
+-- entries whose account exists, since deleting the account clears the key
+-- from them. An entry filed under an API key is named by the key, which is
+-- never deleted.
 -- cursor rules: proto/README.md.
 -- name: ListAuditLogsByTenantDesc :many
 SELECT a.id,
@@ -232,7 +229,6 @@ FROM audit_logs a
     LEFT JOIN tenant_api_keys actor_k ON actor_k.tenant_id = a.tenant_id
     AND actor_k.id = a.actor_api_key_id
 WHERE a.tenant_id = sqlc.arg('tenant_id')
-    AND (sqlc.narg('filter_actor_user_public_id')::text IS NULL OR COALESCE(actor_u.public_id, a.actor_public_id) = sqlc.narg('filter_actor_user_public_id')::text)
     AND (sqlc.narg('filter_actor_user_id')::uuid IS NULL OR a.actor_user_id = sqlc.narg('filter_actor_user_id')::uuid)
     AND (sqlc.narg('filter_action')::text IS NULL OR a.action = sqlc.narg('filter_action')::text)
     AND (sqlc.narg('filter_created_from')::timestamptz IS NULL OR a.created_at >= sqlc.narg('filter_created_from')::timestamptz)
@@ -272,7 +268,6 @@ FROM audit_logs a
     LEFT JOIN tenant_api_keys actor_k ON actor_k.tenant_id = a.tenant_id
     AND actor_k.id = a.actor_api_key_id
 WHERE a.tenant_id = sqlc.arg('tenant_id')
-    AND (sqlc.narg('filter_actor_user_public_id')::text IS NULL OR COALESCE(actor_u.public_id, a.actor_public_id) = sqlc.narg('filter_actor_user_public_id')::text)
     AND (sqlc.narg('filter_actor_user_id')::uuid IS NULL OR a.actor_user_id = sqlc.narg('filter_actor_user_id')::uuid)
     AND (sqlc.narg('filter_action')::text IS NULL OR a.action = sqlc.narg('filter_action')::text)
     AND (sqlc.narg('filter_created_from')::timestamptz IS NULL OR a.created_at >= sqlc.narg('filter_created_from')::timestamptz)

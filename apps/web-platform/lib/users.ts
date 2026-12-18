@@ -61,12 +61,6 @@ export interface ListPlatformEndUsersInput {
   status?: string;
   /** The tenant to narrow to, by primary key. */
   tenantId?: string;
-  /**
-   * The same tenant by `public_id`, sent beside {@link tenantId} while the
-   * previous release's server, which reads only this, may answer: a filter it
-   * ignores answers every tenant's users.
-   */
-  tenantPublicId?: string;
   token?: string;
   userIds?: string[];
 }
@@ -97,15 +91,13 @@ type RawEndUser = Pick<
   | "name"
   | "publicId"
   | "status"
-  | "tenantIds"
   | "tenantMember"
   | "tenantName"
   | "tenantPublicId"
 >;
 
 const mapEndUser = (user: RawEndUser): PlatformEndUserSummary => {
-  // The previous release's server names the tenant in `tenant_ids` alone.
-  const tenantPublicId = user.tenantPublicId || user.tenantIds?.[0] || "";
+  const tenantPublicId = user.tenantPublicId?.trim() ?? "";
   const tenantName = user.tenantName?.trim() ?? "";
   const { tenantMember } = user;
 
@@ -182,7 +174,6 @@ interface ListPlatformEndUsersQuery {
   limit: number;
   status: string;
   tenantId: string;
-  tenantPublicId: string;
   token: string;
   userIds: string[];
 }
@@ -244,7 +235,6 @@ export const listPlatformEndUsers = async (
     limit: Math.max(1, input.limit ?? 20),
     status: input.status ?? "",
     tenantId: input.tenantId?.trim() ?? "",
-    tenantPublicId: input.tenantPublicId?.trim() ?? "",
     token: input.token ?? "",
     userIds: normalizeUserIds(input),
   });

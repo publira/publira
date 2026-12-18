@@ -40,14 +40,13 @@ message ListAccessTicketsRequest {
   // Removed with the move to cursor pagination.
   reserved 3;
   reserved "offset";
+  // Replaced by user_id and episode_id.
+  reserved 4, 5;
+  reserved "user_public_id", "episode_public_id";
 
   publira.types.v1.TenantContext tenant = 1;
   // Max items in one page. <= 0 or > 100 falls back to 20.
   int32 limit = 2;
-  // Optional filters (empty = no filter). Replaced by user_id and
-  // episode_id, each of which wins over its twin when set.
-  string user_public_id = 4 [deprecated = true];
-  string episode_public_id = 5 [deprecated = true];
   // When true, omit revoked tickets from the list.
   bool active_only = 6;
   // Opaque token from a previous response. Empty for the first page.

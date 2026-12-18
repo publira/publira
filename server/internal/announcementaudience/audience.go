@@ -3,10 +3,9 @@
 // announcements.audience stores them and as the admin API sends them.
 //
 // The stored form names series and plans by their internal ids, so a public id
-// that changes does not redirect an announcement already posted. The admin API
-// names them by internal id too, and by public id for the console of the
-// previous release, which knows no other. [FromProto] checks either against
-// the tenant's catalog and refuses what the tenant does not own;
+// that changes does not redirect an announcement already posted, and the admin
+// API names them the same way. [FromProto] checks them against the tenant's
+// catalog and refuses what the tenant does not own;
 // [Decode] is what the worker reads back before it delivers. Which readers a
 // stored audience selects is answered by the database function
 // announcement_audience_members, which reads the same JSON.
@@ -231,11 +230,11 @@ func validateCondition(c Condition) error {
 	return nil
 }
 
-// Querier is the statements that read the series and plans an audience names,
-// by id or by public id.
+// Querier is the statements that read which of the series and plans an
+// audience names the tenant has.
 type Querier interface {
-	ListAnnouncementAudienceSeries(ctx context.Context, arg dbmodels.ListAnnouncementAudienceSeriesParams) ([]dbmodels.ListAnnouncementAudienceSeriesRow, error)
-	ListAnnouncementAudiencePlans(ctx context.Context, arg dbmodels.ListAnnouncementAudiencePlansParams) ([]dbmodels.ListAnnouncementAudiencePlansRow, error)
+	ListAnnouncementAudienceSeries(ctx context.Context, arg dbmodels.ListAnnouncementAudienceSeriesParams) ([]uuid.UUID, error)
+	ListAnnouncementAudiencePlans(ctx context.Context, arg dbmodels.ListAnnouncementAudiencePlansParams) ([]uuid.UUID, error)
 }
 
 // FromProto turns the audience CreateAnnouncement was sent into the one it
@@ -254,17 +253,20 @@ func FromProto(
 		return Audience{}, invalid("audience.conditions", errors.New("audience must name at least one condition"))
 	}
 
-	var seriesPublicIDs, planPublicIDs []string
 	var seriesIDs, planIDs []uuid.UUID
 	for i, condition := range conditions {
 		series, plan, err := refsOf(condition, fmt.Sprintf("audience.conditions[%d]", i))
 		if err != nil {
 			return Audience{}, err
 		}
-		seriesIDs, seriesPublicIDs = series.appendTo(seriesIDs, seriesPublicIDs)
-		planIDs, planPublicIDs = plan.appendTo(planIDs, planPublicIDs)
+		if series != uuid.Nil {
+			seriesIDs = append(seriesIDs, series)
+		}
+		if plan != uuid.Nil {
+			planIDs = append(planIDs, plan)
+		}
 	}
-	ids, err := resolve(ctx, queries, tenant.ID, seriesPublicIDs, planPublicIDs, seriesIDs, planIDs)
+	existing, err := lookUp(ctx, queries, tenant.ID, seriesIDs, planIDs)
 	if err != nil {
 		return Audience{}, err
 	}
@@ -273,7 +275,7 @@ func FromProto(
 	seen := make(map[Type]bool, len(conditions))
 	for i, condition := range conditions {
 		field := fmt.Sprintf("audience.conditions[%d]", i)
-		converted, err := conditionFromProto(condition, field, tenant, ids)
+		converted, err := conditionFromProto(condition, field, tenant, existing)
 		if err != nil {
 			return Audience{}, err
 		}
@@ -290,18 +292,17 @@ func conditionFromProto(
 	src *publiraadminv1.AnnouncementAudienceCondition,
 	field string,
 	tenant dbmodels.Tenant,
-	ids publicIDs,
+	existing Existing,
 ) (Condition, error) {
 	series, plan, err := refsOf(src, field)
 	if err != nil {
 		return Condition{}, err
 	}
 	seriesID := func(field string) (uuid.UUID, error) {
-		id, ok := series.lookUp(ids.seriesByPublicID, ids.seriesPublicID)
-		if !ok {
-			return uuid.Nil, invalid(field+"."+series.field("series"), fmt.Errorf("%s must name a series of the tenant", series.field("series")))
+		if !existing.series[series] {
+			return uuid.Nil, invalid(field+".series_id", errors.New("series_id must name a series of the tenant"))
 		}
-		return id, nil
+		return series, nil
 	}
 	days := func(days int32, field string) (int32, error) {
 		if days < 1 || days > MaxDays {
@@ -319,12 +320,11 @@ func conditionFromProto(
 		return Condition{Type: TypeBoughtSeriesEpisode, SeriesID: id}, err
 	case *publiraadminv1.AnnouncementAudienceCondition_Subscription_:
 		condition := Condition{Type: TypeSubscription}
-		if !plan.empty() {
-			id, ok := plan.lookUp(ids.planByPublicID, ids.planPublicID)
-			if !ok {
-				return Condition{}, invalid(field+".subscription."+plan.field("plan"), fmt.Errorf("%s must name a subscription plan of the tenant", plan.field("plan")))
+		if plan != uuid.Nil {
+			if !existing.plans[plan] {
+				return Condition{}, invalid(field+".subscription.plan_id", errors.New("plan_id must name a subscription plan of the tenant"))
 			}
-			condition.PlanID = &id
+			condition.PlanID = &plan
 		}
 		switch kind.Subscription.GetState() {
 		case publiraadminv1.SubscriptionState_SUBSCRIPTION_STATE_ACTIVE:
@@ -356,22 +356,17 @@ func conditionFromProto(
 	}
 }
 
-// PublicIDs is what [ToProto] names series and plans by: their public ids,
-// read for every audience a page of announcements carries in one query each.
-type PublicIDs struct {
-	ids publicIDs
+// Existing is which of the series and plans some audiences name the tenant
+// still has, read for every audience a page of announcements carries in one
+// query each.
+type Existing struct {
+	series map[uuid.UUID]bool
+	plans  map[uuid.UUID]bool
 }
 
-type publicIDs struct {
-	seriesByPublicID map[string]uuid.UUID
-	planByPublicID   map[string]uuid.UUID
-	seriesPublicID   map[uuid.UUID]string
-	planPublicID     map[uuid.UUID]string
-}
-
-// LookUpPublicIDs reads the public ids of every series and plan the audiences
-// name.
-func LookUpPublicIDs(ctx context.Context, queries Querier, tenantID uuid.UUID, audiences ...Audience) (PublicIDs, error) {
+// LookUpExisting reads which of the series and plans the audiences name the
+// tenant still has, for [ToProto].
+func LookUpExisting(ctx context.Context, queries Querier, tenantID uuid.UUID, audiences ...Audience) (Existing, error) {
 	var seriesIDs, planIDs []uuid.UUID
 	for _, audience := range audiences {
 		for _, condition := range audience.Conditions {
@@ -383,35 +378,29 @@ func LookUpPublicIDs(ctx context.Context, queries Querier, tenantID uuid.UUID, a
 			}
 		}
 	}
-	ids, err := resolve(ctx, queries, tenantID, nil, nil, seriesIDs, planIDs)
-	if err != nil {
-		return PublicIDs{}, err
-	}
-	return PublicIDs{ids: ids}, nil
+	return lookUp(ctx, queries, tenantID, seriesIDs, planIDs)
 }
 
 // seriesID is the id ToProto answers for a stored series: empty once the
-// series is gone, as its public id is.
-func (n PublicIDs) seriesID(id uuid.UUID) string {
-	if _, ok := n.ids.seriesPublicID[id]; !ok {
+// series is gone.
+func (e Existing) seriesID(id uuid.UUID) string {
+	if !e.series[id] {
 		return ""
 	}
 	return id.String()
 }
 
 // planID is seriesID for a plan.
-func (n PublicIDs) planID(id uuid.UUID) string {
-	if _, ok := n.ids.planPublicID[id]; !ok {
+func (e Existing) planID(id uuid.UUID) string {
+	if !e.plans[id] {
 		return ""
 	}
 	return id.String()
 }
 
-// ToProto answers a stored audience as the admin API sends it, naming each
-// series and plan by both its id and its public id, the one the console of the
-// previous release reads. A series or plan deleted since the announcement was
-// posted is answered with both empty.
-func ToProto(a Audience, names PublicIDs) *publiraadminv1.AnnouncementAudience {
+// ToProto answers a stored audience as the admin API sends it. A series or
+// plan deleted since the announcement was posted is answered empty.
+func ToProto(a Audience, existing Existing) *publiraadminv1.AnnouncementAudience {
 	conditions := make([]*publiraadminv1.AnnouncementAudienceCondition, 0, len(a.Conditions))
 	for _, c := range a.Conditions {
 		out := &publiraadminv1.AnnouncementAudienceCondition{}
@@ -419,15 +408,13 @@ func ToProto(a Audience, names PublicIDs) *publiraadminv1.AnnouncementAudience {
 		case TypeFollowsSeries:
 			out.Condition = &publiraadminv1.AnnouncementAudienceCondition_FollowsSeries_{
 				FollowsSeries: &publiraadminv1.AnnouncementAudienceCondition_FollowsSeries{
-					SeriesId:       names.seriesID(c.SeriesID),
-					SeriesPublicId: names.ids.seriesPublicID[c.SeriesID], //nolint:staticcheck // answer the deprecated field the previous release reads
+					SeriesId: existing.seriesID(c.SeriesID),
 				},
 			}
 		case TypeBoughtSeriesEpisode:
 			out.Condition = &publiraadminv1.AnnouncementAudienceCondition_BoughtSeriesEpisode_{
 				BoughtSeriesEpisode: &publiraadminv1.AnnouncementAudienceCondition_BoughtSeriesEpisode{
-					SeriesId:       names.seriesID(c.SeriesID),
-					SeriesPublicId: names.ids.seriesPublicID[c.SeriesID], //nolint:staticcheck // answer the deprecated field the previous release reads
+					SeriesId: existing.seriesID(c.SeriesID),
 				},
 			}
 		case TypeSubscription:
@@ -438,8 +425,7 @@ func ToProto(a Audience, names PublicIDs) *publiraadminv1.AnnouncementAudience {
 				subscription.State = publiraadminv1.SubscriptionState_SUBSCRIPTION_STATE_ENDED
 			}
 			if c.PlanID != nil {
-				subscription.PlanId = names.planID(*c.PlanID)
-				subscription.PlanPublicId = names.ids.planPublicID[*c.PlanID] //nolint:staticcheck // answer the deprecated field the previous release reads
+				subscription.PlanId = existing.planID(*c.PlanID)
 			}
 			out.Condition = &publiraadminv1.AnnouncementAudienceCondition_Subscription_{Subscription: subscription}
 		case TypeNeverPurchased:
@@ -468,129 +454,58 @@ func ToProto(a Audience, names PublicIDs) *publiraadminv1.AnnouncementAudience {
 	return &publiraadminv1.AnnouncementAudience{Conditions: conditions}
 }
 
-// recordRef is how a condition names a series or a plan: by its primary key,
-// or, while that is empty, by the public id the key replaced, which the
-// console of the previous release sends alone. At most one of the two is set.
-type recordRef struct {
-	id       uuid.UUID
-	publicID string
-}
-
-// readRef reads one reference of a condition. field is the path of the
-// condition's own message, under which a malformed key is refused.
-func readRef(rawID, rawPublicID, field, noun string) (recordRef, error) {
-	if raw := strings.TrimSpace(rawID); raw != "" {
-		id, err := uuid.Parse(raw)
-		if err != nil || id == uuid.Nil {
-			return recordRef{}, invalid(field+"."+noun+"_id", fmt.Errorf("%s_id is not an identifier", noun))
-		}
-		return recordRef{id: id}, nil
+// readRef reads the primary key a condition names a series or a plan by, which
+// is uuid.Nil when the field is empty. field is the path of the condition's own
+// message, under which a malformed key is refused.
+func readRef(raw, field, noun string) (uuid.UUID, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return uuid.Nil, nil
 	}
-	return recordRef{publicID: strings.TrimSpace(rawPublicID)}, nil
+	id, err := uuid.Parse(raw)
+	if err != nil || id == uuid.Nil {
+		return uuid.Nil, invalid(field+"."+noun+"_id", fmt.Errorf("%s_id is not an identifier", noun))
+	}
+	return id, nil
 }
 
 // refsOf reads the series or the plan a condition names. A condition of
 // another type names neither.
-func refsOf(src *publiraadminv1.AnnouncementAudienceCondition, field string) (series, plan recordRef, err error) {
+func refsOf(src *publiraadminv1.AnnouncementAudienceCondition, field string) (series, plan uuid.UUID, err error) {
 	switch kind := src.GetCondition().(type) {
 	case *publiraadminv1.AnnouncementAudienceCondition_FollowsSeries_:
-		series, err = readRef(kind.FollowsSeries.GetSeriesId(), kind.FollowsSeries.GetSeriesPublicId(), field+".follows_series", "series") //nolint:staticcheck // read the deprecated field for requests from the previous release
+		series, err = readRef(kind.FollowsSeries.GetSeriesId(), field+".follows_series", "series")
 	case *publiraadminv1.AnnouncementAudienceCondition_BoughtSeriesEpisode_:
-		series, err = readRef(kind.BoughtSeriesEpisode.GetSeriesId(), kind.BoughtSeriesEpisode.GetSeriesPublicId(), field+".bought_series_episode", "series") //nolint:staticcheck // read the deprecated field for requests from the previous release
+		series, err = readRef(kind.BoughtSeriesEpisode.GetSeriesId(), field+".bought_series_episode", "series")
 	case *publiraadminv1.AnnouncementAudienceCondition_Subscription_:
-		plan, err = readRef(kind.Subscription.GetPlanId(), kind.Subscription.GetPlanPublicId(), field+".subscription", "plan") //nolint:staticcheck // read the deprecated field for requests from the previous release
+		plan, err = readRef(kind.Subscription.GetPlanId(), field+".subscription", "plan")
 	}
 	return series, plan, err
 }
 
-func (r recordRef) empty() bool {
-	return r.id == uuid.Nil && r.publicID == ""
-}
-
-// field is the request field the reference came from, for a refusal to name.
-// A reference that names nothing is refused under the key, the field the
-// request is meant to send.
-func (r recordRef) field(noun string) string {
-	if r.publicID != "" {
-		return noun + "_public_id"
-	}
-	return noun + "_id"
-}
-
-func (r recordRef) appendTo(ids []uuid.UUID, publicIDs []string) ([]uuid.UUID, []string) {
-	switch {
-	case r.id != uuid.Nil:
-		ids = append(ids, r.id)
-	case r.publicID != "":
-		publicIDs = append(publicIDs, r.publicID)
-	}
-	return ids, publicIDs
-}
-
-// lookUp answers the primary key of the record the reference names, and
-// whether the tenant has one.
-func (r recordRef) lookUp(byPublicID map[string]uuid.UUID, publicIDOf map[uuid.UUID]string) (uuid.UUID, bool) {
-	if r.id != uuid.Nil {
-		_, ok := publicIDOf[r.id]
-		return r.id, ok
-	}
-	id, ok := byPublicID[r.publicID]
-	return id, ok
-}
-
-// resolve reads the tenant's series and plans named either way, skipping the
+// lookUp reads which of the series and plans the tenant has, skipping the
 // query for a kind nothing names.
-func resolve(
-	ctx context.Context,
-	queries Querier,
-	tenantID uuid.UUID,
-	seriesPublicIDs, planPublicIDs []string,
-	seriesIDs, planIDs []uuid.UUID,
-) (publicIDs, error) {
-	ids := publicIDs{
-		seriesByPublicID: map[string]uuid.UUID{},
-		planByPublicID:   map[string]uuid.UUID{},
-		seriesPublicID:   map[uuid.UUID]string{},
-		planPublicID:     map[uuid.UUID]string{},
-	}
-	if len(seriesPublicIDs) > 0 || len(seriesIDs) > 0 {
-		rows, err := queries.ListAnnouncementAudienceSeries(ctx, dbmodels.ListAnnouncementAudienceSeriesParams{
-			TenantID:  tenantID,
-			PublicIds: nonNil(seriesPublicIDs),
-			Ids:       nonNil(seriesIDs),
-		})
+func lookUp(ctx context.Context, queries Querier, tenantID uuid.UUID, seriesIDs, planIDs []uuid.UUID) (Existing, error) {
+	existing := Existing{series: map[uuid.UUID]bool{}, plans: map[uuid.UUID]bool{}}
+	if len(seriesIDs) > 0 {
+		ids, err := queries.ListAnnouncementAudienceSeries(ctx, dbmodels.ListAnnouncementAudienceSeriesParams{TenantID: tenantID, Ids: seriesIDs})
 		if err != nil {
-			return publicIDs{}, fmt.Errorf("list audience series: %w", err)
+			return Existing{}, fmt.Errorf("list audience series: %w", err)
 		}
-		for _, row := range rows {
-			ids.seriesByPublicID[row.PublicID] = row.ID
-			ids.seriesPublicID[row.ID] = row.PublicID
+		for _, id := range ids {
+			existing.series[id] = true
 		}
 	}
-	if len(planPublicIDs) > 0 || len(planIDs) > 0 {
-		rows, err := queries.ListAnnouncementAudiencePlans(ctx, dbmodels.ListAnnouncementAudiencePlansParams{
-			TenantID:  tenantID,
-			PublicIds: nonNil(planPublicIDs),
-			Ids:       nonNil(planIDs),
-		})
+	if len(planIDs) > 0 {
+		ids, err := queries.ListAnnouncementAudiencePlans(ctx, dbmodels.ListAnnouncementAudiencePlansParams{TenantID: tenantID, Ids: planIDs})
 		if err != nil {
-			return publicIDs{}, fmt.Errorf("list audience plans: %w", err)
+			return Existing{}, fmt.Errorf("list audience plans: %w", err)
 		}
-		for _, row := range rows {
-			ids.planByPublicID[row.PublicID] = row.ID
-			ids.planPublicID[row.ID] = row.PublicID
+		for _, id := range ids {
+			existing.plans[id] = true
 		}
 	}
-	return ids, nil
-}
-
-// nonNil sends an empty array rather than NULL, under which = ANY matches
-// nothing either way but reads as a mistake.
-func nonNil[T any](values []T) []T {
-	if values == nil {
-		return []T{}
-	}
-	return values
+	return existing, nil
 }
 
 func invalid(field string, err error) error {

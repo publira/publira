@@ -27,7 +27,10 @@ import {
   parseExportTooLarge,
 } from "#lib/export-too-large";
 import { getMessages } from "#lib/get-messages";
-import { resolveSeriesEpisodeFilter } from "#lib/list-filter-target";
+import {
+  listFilterKey,
+  resolveSeriesEpisodeFilter,
+} from "#lib/list-filter-target";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { listPaymentProviders } from "#lib/payment-settings";
@@ -98,11 +101,9 @@ const PurchasesContent = async ({
     // it, so it is reported rather than asked.
     period
       ? listPurchases(tenantId, locale, {
-          episodeId: target.episodeFilter.id,
-          episodePublicId: target.episodeFilter.publicId,
+          episodeId: listFilterKey(target.episodeFilter),
           readerEmail: filters.email,
-          seriesId: target.seriesFilter.id,
-          seriesPublicId: target.seriesFilter.publicId,
+          seriesId: listFilterKey(target.seriesFilter),
           token: filters.token,
           ...period,
         })

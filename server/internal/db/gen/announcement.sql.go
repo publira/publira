@@ -446,41 +446,31 @@ func (q *Queries) GetPinnedAnnouncementForTenant(ctx context.Context, arg GetPin
 }
 
 const ListAnnouncementAudiencePlans = `-- name: ListAnnouncementAudiencePlans :many
-SELECT id,
-    public_id
+SELECT id
 FROM subscription_plans
 WHERE tenant_id = $1
-    AND (
-        public_id = ANY($2::text [])
-        OR id = ANY($3::uuid [])
-    )
+    AND id = ANY($2::uuid [])
 `
 
 type ListAnnouncementAudiencePlansParams struct {
-	TenantID  uuid.UUID   `json:"tenant_id"`
-	PublicIds []string    `json:"public_ids"`
-	Ids       []uuid.UUID `json:"ids"`
+	TenantID uuid.UUID   `json:"tenant_id"`
+	Ids      []uuid.UUID `json:"ids"`
 }
 
-type ListAnnouncementAudiencePlansRow struct {
-	ID       uuid.UUID `json:"id"`
-	PublicID string    `json:"public_id"`
-}
-
-// The tenant's subscription plans an audience names, the same way.
-func (q *Queries) ListAnnouncementAudiencePlans(ctx context.Context, arg ListAnnouncementAudiencePlansParams) ([]ListAnnouncementAudiencePlansRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListAnnouncementAudiencePlans, arg.TenantID, pq.Array(arg.PublicIds), pq.Array(arg.Ids))
+// Which of the subscription plans an audience names the tenant has.
+func (q *Queries) ListAnnouncementAudiencePlans(ctx context.Context, arg ListAnnouncementAudiencePlansParams) ([]uuid.UUID, error) {
+	rows, err := q.db.QueryContext(ctx, ListAnnouncementAudiencePlans, arg.TenantID, pq.Array(arg.Ids))
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListAnnouncementAudiencePlansRow
+	var items []uuid.UUID
 	for rows.Next() {
-		var i ListAnnouncementAudiencePlansRow
-		if err := rows.Scan(&i.ID, &i.PublicID); err != nil {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
 			return nil, err
 		}
-		items = append(items, i)
+		items = append(items, id)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err
@@ -492,43 +482,31 @@ func (q *Queries) ListAnnouncementAudiencePlans(ctx context.Context, arg ListAnn
 }
 
 const ListAnnouncementAudienceSeries = `-- name: ListAnnouncementAudienceSeries :many
-SELECT id,
-    public_id
+SELECT id
 FROM series
 WHERE tenant_id = $1
-    AND (
-        public_id = ANY($2::text [])
-        OR id = ANY($3::uuid [])
-    )
+    AND id = ANY($2::uuid [])
 `
 
 type ListAnnouncementAudienceSeriesParams struct {
-	TenantID  uuid.UUID   `json:"tenant_id"`
-	PublicIds []string    `json:"public_ids"`
-	Ids       []uuid.UUID `json:"ids"`
+	TenantID uuid.UUID   `json:"tenant_id"`
+	Ids      []uuid.UUID `json:"ids"`
 }
 
-type ListAnnouncementAudienceSeriesRow struct {
-	ID       uuid.UUID `json:"id"`
-	PublicID string    `json:"public_id"`
-}
-
-// The tenant's series an audience names, by public id as the console sends
-// them or by id as the audience stores them, so one query turns either into
-// the other.
-func (q *Queries) ListAnnouncementAudienceSeries(ctx context.Context, arg ListAnnouncementAudienceSeriesParams) ([]ListAnnouncementAudienceSeriesRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListAnnouncementAudienceSeries, arg.TenantID, pq.Array(arg.PublicIds), pq.Array(arg.Ids))
+// Which of the series an audience names the tenant has.
+func (q *Queries) ListAnnouncementAudienceSeries(ctx context.Context, arg ListAnnouncementAudienceSeriesParams) ([]uuid.UUID, error) {
+	rows, err := q.db.QueryContext(ctx, ListAnnouncementAudienceSeries, arg.TenantID, pq.Array(arg.Ids))
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListAnnouncementAudienceSeriesRow
+	var items []uuid.UUID
 	for rows.Next() {
-		var i ListAnnouncementAudienceSeriesRow
-		if err := rows.Scan(&i.ID, &i.PublicID); err != nil {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
 			return nil, err
 		}
-		items = append(items, i)
+		items = append(items, id)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err

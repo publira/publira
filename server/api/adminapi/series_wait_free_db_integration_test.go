@@ -169,8 +169,8 @@ func TestDBIssueAccessTicketBesideAWaitFreeTicket(t *testing.T) {
 
 	for _, req := range []*publiraadminv1.ListAccessTicketsRequest{
 		{Tenant: tenant.tenantContext()},
-		{Tenant: tenant.tenantContext(), EpisodePublicId: episodePublicID},
-		{Tenant: tenant.tenantContext(), UserPublicId: "ENDUSERA0001", ActiveOnly: true},
+		{Tenant: tenant.tenantContext(), EpisodeId: episodeID},
+		{Tenant: tenant.tenantContext(), UserId: reader.ID.String(), ActiveOnly: true},
 	} {
 		listed, err := client.ListAccessTickets(testutil.WithBearer(context.Background(), tenant.token()), req)
 		if err != nil {

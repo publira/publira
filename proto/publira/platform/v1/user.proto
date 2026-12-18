@@ -6,6 +6,10 @@ option go_package = "github.com/publira/publira/server/internal/proto/gen/publir
 
 // An end user as the platform operator sees them.
 message EndUser {
+  // Replaced by tenant_id and tenant_public_id.
+  reserved 6;
+  reserved "tenant_ids";
+
   string public_id = 1;
   string name = 2;
   string email = 3;
@@ -13,9 +17,6 @@ message EndUser {
   // an account stands points here.
   string status = 4;
   string created_at = 5;
-  // The public ID of the user's tenant, alone in a list, or empty when the
-  // user has no tenant. Replaced by tenant_id and tenant_public_id.
-  repeated string tenant_ids = 6 [deprecated = true];
   // Display name of the user's tenant. Empty when the user has no tenant.
   string tenant_name = 7;
   // The user's primary key, which every request that changes a user addresses
@@ -40,6 +41,9 @@ message ListEndUsersRequest {
   // Replaced by user_ids.
   reserved 6;
   reserved "public_ids";
+  // Replaced by tenant_id.
+  reserved 7;
+  reserved "tenant_public_id";
 
   // Max items in one page. <= 0 or > 100 falls back to 20.
   int32 limit = 1;
@@ -48,8 +52,6 @@ message ListEndUsersRequest {
   // One of the statuses EndUser.status lists.
   string status = 4;
   string created_before = 5; // RFC 3339
-  // Replaced by tenant_id, which wins over it when set.
-  string tenant_public_id = 7 [deprecated = true];
   // Opaque token from a previous response. Empty for the first page.
   string token = 8;
   // Restricts the list to these users, by primary key (EndUser.id).

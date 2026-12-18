@@ -272,6 +272,10 @@ message AudienceStatsTotals {
 }
 
 message GetAudienceStatsRequest {
+  // Replaced by series_id.
+  reserved 5;
+  reserved "series_public_id";
+
   publira.types.v1.TenantContext tenant = 1;
   // The period, as inclusive calendar dates (YYYY-MM-DD) in the tenant's time
   // zone: the first no later than the last, and covering at most 366 days.
@@ -280,8 +284,6 @@ message GetAudienceStatsRequest {
   string end_date = 3;
   // AUDIENCE_GROUP_BY_UNSPECIFIED is refused.
   AudienceGroupBy group_by = 4;
-  // Replaced by series_id, which wins over it when set.
-  string series_public_id = 5 [deprecated = true];
   // Cursor pagination of an AUDIENCE_GROUP_BY_SERIES report. Field shape and
   // token rules: proto/README.md. An AUDIENCE_GROUP_BY_DAY report holds one
   // row per day of a period no longer than 366 days, answers all of them at
@@ -327,9 +329,11 @@ message EpisodePageReach {
 }
 
 message GetEpisodeDropOffRequest {
+  // Replaced by episode_id.
+  reserved 2;
+  reserved "episode_public_id";
+
   publira.types.v1.TenantContext tenant = 1;
-  // Replaced by episode_id, which wins over it when set.
-  string episode_public_id = 2 [deprecated = true];
   // The period, as inclusive calendar dates (YYYY-MM-DD) in the tenant's time
   // zone: the first no later than the last, and covering at most 366 days.
   // Both are required.
@@ -388,6 +392,10 @@ message RetentionCohort {
 }
 
 message GetRetentionCohortsRequest {
+  // Replaced by series_id.
+  reserved 4;
+  reserved "series_public_id";
+
   publira.types.v1.TenantContext tenant = 1;
   // The period, as inclusive calendar dates (YYYY-MM-DD) in the tenant's time
   // zone: the first no later than the last, and covering at most 366 days.
@@ -396,8 +404,6 @@ message GetRetentionCohortsRequest {
   // after end_date.
   string start_date = 2;
   string end_date = 3;
-  // Replaced by series_id, which wins over it when set.
-  string series_public_id = 4 [deprecated = true];
   // Narrows the activity to one series, by primary key: a reader is active in
   // a week when they viewed, finished, or bought an episode of it. The cohorts
   // stay every reader who signed up. Empty counts activity anywhere in the
@@ -475,6 +481,10 @@ enum StatsExportKind {
 }
 
 message ExportStatsRequest {
+  // Replaced by series_id and episode_id.
+  reserved 5, 6;
+  reserved "series_public_id", "episode_public_id";
+
   publira.types.v1.TenantContext tenant = 1;
   // STATS_EXPORT_KIND_UNSPECIFIED is refused.
   StatsExportKind kind = 2;
@@ -482,10 +492,6 @@ message ExportStatsRequest {
   // zone, on the same terms as the report's own RPC.
   string start_date = 3;
   string end_date = 4;
-  // Replaced by series_id and episode_id, each of which wins over its twin
-  // when set.
-  string series_public_id = 5 [deprecated = true];
-  string episode_public_id = 6 [deprecated = true];
   // Narrows an audience report to one series, by primary key, as
   // GetAudienceStatsRequest's field of the same name does. Any other kind
   // refuses it, since the file would not be narrowed the way the request says.

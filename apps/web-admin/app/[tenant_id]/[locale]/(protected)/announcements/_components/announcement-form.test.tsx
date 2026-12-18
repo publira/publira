@@ -472,9 +472,6 @@ describe("AnnouncementForm audience", () => {
     expect(formData.get("audience_follows_series_series")).toBe(
       "018f0f90-0001-7000-8000-0000000005e1"
     );
-    expect(formData.get("audience_follows_series_series_public_id")).toBe(
-      "SERIES001"
-    );
     expect(formData.get("audience_locale_locale")).toBe("ja");
     expect(formData.get("audience_last_read_days_ago_days")).toBe("30");
   });
@@ -589,7 +586,6 @@ describe("AnnouncementForm on a scheduled announcement", () => {
     audience: [
       {
         seriesId: "018f0f90-0001-7000-8000-0000000005e1",
-        seriesPublicId: "SERIES001",
         type: "follows_series",
       },
     ],
@@ -643,45 +639,6 @@ describe("AnnouncementForm on a scheduled announcement", () => {
     expect(formData.get("deliver_at")).toBe("2099-06-01T00:00:00Z");
     expect(formData.get("audience_follows_series_series")).toBe(
       "018f0f90-0001-7000-8000-0000000005e1"
-    );
-    expect(formData.get("audience_follows_series_series_public_id")).toBe(
-      "SERIES001"
-    );
-  });
-
-  // The previous release's server answers the plans and the condition
-  // without the plan's key, so the plan is chosen and saved by its public_id.
-  it("keeps a plan the server answered without its key", async () => {
-    const action = vi.fn<CreateAnnouncementAction>(() =>
-      Promise.resolve<CreateAnnouncementActionState>(null)
-    );
-
-    await renderForm({
-      action,
-      announcement: {
-        ...scheduled,
-        audience: [
-          {
-            planId: "",
-            planPublicId: "PLAN002",
-            state: "active",
-            type: "subscription",
-          },
-        ],
-      },
-      plans: [
-        { id: "", name: "Monthly pass", publicId: "PLAN001" },
-        { id: "", name: "Yearly pass", publicId: "PLAN002" },
-      ],
-    });
-
-    expect(screen.getByText("Yearly pass")).toBeDefined();
-
-    const formData = await submit(action, "Save");
-
-    expect(formData.get("audience_subscription_plan")).toBe("");
-    expect(formData.get("audience_subscription_plan_public_id")).toBe(
-      "PLAN002"
     );
   });
 

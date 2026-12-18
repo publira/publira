@@ -608,13 +608,12 @@ const mapEpisodePageReach = (
 
 /**
  * How far into one episode its readers got over `period`, page by page. The
- * episode is named by `episodeId`, with `episodePublicId` beside it while the
- * previous release's server, which reads only that, may answer.
+ * episode is named by `episodeId`.
  */
 export const getEpisodeDropOff = async (
   tenantId: string,
   locale: Locale,
-  input: StatsPeriodRequest & { episodeId: string; episodePublicId: string }
+  input: StatsPeriodRequest & { episodeId: string }
 ): Promise<GetEpisodeDropOffResult> => {
   const sessionId = await getAccessToken();
 
@@ -627,7 +626,6 @@ export const getEpisodeDropOff = async (
       {
         endDate: input.end,
         episodeId: input.episodeId,
-        episodePublicId: input.episodePublicId,
         startDate: input.start,
         tenant: { tenantId },
       },
@@ -696,14 +694,12 @@ const mapRetentionCohort = (
 /**
  * The readers who signed up in each week of `period`, and how many of them
  * were active in each week after it. `seriesId` narrows the activity, never
- * the cohorts; empty counts activity anywhere in the tenant. `seriesPublicId`
- * names the same series beside it while the previous release's server, which
- * reads only that, may answer.
+ * the cohorts; empty counts activity anywhere in the tenant.
  */
 export const getRetentionCohorts = async (
   tenantId: string,
   locale: Locale,
-  input: StatsPeriodRequest & { seriesId: string; seriesPublicId: string }
+  input: StatsPeriodRequest & { seriesId: string }
 ): Promise<GetRetentionCohortsResult> => {
   const sessionId = await getAccessToken();
 
@@ -716,7 +712,6 @@ export const getRetentionCohorts = async (
       {
         endDate: input.end,
         seriesId: input.seriesId,
-        seriesPublicId: input.seriesPublicId,
         startDate: input.start,
         tenant: { tenantId },
       },
@@ -823,8 +818,7 @@ export const getSignUpFunnel = async (
 /**
  * The report a CSV download writes: one of the screens, as its table shows it.
  * A drop-off report's address names its episode by `public_id`; the request
- * names it by `episodeId`, with the `public_id` beside it while the previous
- * release's server, which reads only that, may answer.
+ * names it by `episodeId`.
  */
 export type StatsExportReport =
   | { kind: "audience"; group: AudienceGroup }
@@ -855,7 +849,6 @@ const audienceExportKind: Record<AudienceGroup, StatsExportKind> = {
 /** The fields of an export request that name the report. */
 interface StatsExportFields {
   episodeId?: string;
-  episodePublicId?: string;
   kind: StatsExportKind;
 }
 
@@ -868,7 +861,6 @@ const statsExportFields = (report: StatsExportReport): StatsExportFields => {
     case "drop_off": {
       return {
         episodeId: report.episodeId,
-        episodePublicId: report.episodePublicId,
         kind: StatsExportKind.EPISODE_DROP_OFF,
       };
     }

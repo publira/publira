@@ -7,11 +7,8 @@ import type { ReaderOption } from "./reader-options";
 import { listAllSeries } from "./series";
 
 /**
- * An entity a list filter names, by both of its identifiers.
- *
- * A list request names the entity by `id`. While the previous release's
- * server may answer, it carries `publicId` beside it: that server reads only
- * the twin, and a filter it ignores answers the whole list.
+ * An entity a list filter names, by both of its identifiers. A list request
+ * names it by {@link listFilterKey}.
  */
 export interface ListFilterIdentifiers {
   id: string;
@@ -39,10 +36,9 @@ export const isPrimaryKey = (value: string): boolean =>
  * The identifiers a list request names a filter value by.
  *
  * A primary key goes with the `public_id` of the entity it was found as, or
- * with `publicId` when the caller knows it some other way. A `public_id` goes
- * alone, as the console that wrote the address sent it: the server keys a page
- * token by the field the request named the filter with, so the page token the
- * same address carries keeps paging the list it was issued for.
+ * with `publicId` when the caller knows it some other way. A `public_id`, which
+ * an address the console wrote before it named entities by key carries, goes
+ * with the key of the entity it was found as.
  */
 export const listFilterIdentifiers = (
   value: string,
@@ -54,38 +50,21 @@ export const listFilterIdentifiers = (
   }
 
   if (!isPrimaryKey(value)) {
-    return { id: "", publicId: value };
+    return { id: entity?.id ?? "", publicId: value };
   }
 
   return { id: value, publicId: entity?.publicId || publicId };
 };
 
 /**
- * Reads one page of a list narrowed to an entity named by key and `public_id`,
- * and reads it again naming the entity by its `public_id` alone when the
- * server refuses the page token. A page link the previous console wrote
- * carries a token issued for a request that named the entity that way, and
- * the server keeps paging the list a token was issued for.
+ * The key a list request names a filter by. A filter the console found no key
+ * for goes as the `public_id` it has, which the API refuses, rather than as no
+ * filter, which would answer the whole list.
  */
-export const readListPageByIssuedIdentity = async <
-  R extends { ok: boolean; rejectedToken?: boolean },
->(
-  identifiers: ListFilterIdentifiers,
-  read: (identifiers: ListFilterIdentifiers) => Promise<R>
-): Promise<R> => {
-  const result = await read(identifiers);
-
-  if (
-    result.ok ||
-    !result.rejectedToken ||
-    !identifiers.id ||
-    !identifiers.publicId
-  ) {
-    return result;
-  }
-
-  return read({ id: "", publicId: identifiers.publicId });
-};
+export const listFilterKey = ({
+  id,
+  publicId,
+}: ListFilterIdentifiers): string => id || publicId;
 
 /** The option a filter value names, by either of its identifiers. */
 export const findOption = <T extends ListFilterIdentifiers>(

@@ -145,9 +145,7 @@ func TestDBListAuditLogsNarrowsToAnActorByKey(t *testing.T) {
 		want []string
 	}{
 		"the admin by key":                  {&publiraadminv1.ListAuditLogsRequest{ActorUserId: tenant.User.ID.String()}, []string{"series_created"}},
-		"the editor by key over its twin":   {&publiraadminv1.ListAuditLogsRequest{ActorUserId: editor.ID.String(), ActorUserPublicId: "AUDACTADMIN1"}, []string{"series_updated"}}, //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
-		"the editor by public ID":           {&publiraadminv1.ListAuditLogsRequest{ActorUserPublicId: "AUDACTEDIT01"}, []string{"series_updated"}},                                  //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
-		"a deleted member by public ID":     {&publiraadminv1.ListAuditLogsRequest{ActorUserPublicId: "AUDACTGONE01"}, []string{"series_deleted"}},                                  //nolint:staticcheck // exercise the deprecated field while the previous release still sends it
+		"the editor by key":                 {&publiraadminv1.ListAuditLogsRequest{ActorUserId: editor.ID.String()}, []string{"series_updated"}},
 		"another tenant's member by key":    {&publiraadminv1.ListAuditLogsRequest{ActorUserId: other.User.ID.String()}, []string{}},
 		"an unknown key with an action too": {&publiraadminv1.ListAuditLogsRequest{ActorUserId: uuid.Must(uuid.NewV7()).String(), Action: "series_created"}, []string{}},
 	} {

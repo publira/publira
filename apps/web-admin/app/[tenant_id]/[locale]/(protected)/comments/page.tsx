@@ -16,7 +16,10 @@ import {
 import { listCommentReports, listComments } from "#lib/comment";
 import { DEFAULT_PAGE_SIZE } from "#lib/cursor-page";
 import { getMessages } from "#lib/get-messages";
-import { resolveSeriesEpisodeFilter } from "#lib/list-filter-target";
+import {
+  listFilterKey,
+  resolveSeriesEpisodeFilter,
+} from "#lib/list-filter-target";
 import { getLocale } from "#lib/locale";
 import { getTenantId } from "#lib/tenant-id";
 import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
@@ -94,11 +97,9 @@ const CommentsContent = async ({
   const [listResult, reportResult, timeZone, canModerate, canViewReaders] =
     await Promise.all([
       listComments(tenantId, locale, {
-        episodeId: target.episodeFilter.id,
-        episodePublicId: target.episodeFilter.publicId,
+        episodeId: listFilterKey(target.episodeFilter),
         limit: DEFAULT_PAGE_SIZE,
-        seriesId: target.seriesFilter.id,
-        seriesPublicId: target.seriesFilter.publicId,
+        seriesId: listFilterKey(target.seriesFilter),
         status: filters.status,
         token: filters.token,
       }),

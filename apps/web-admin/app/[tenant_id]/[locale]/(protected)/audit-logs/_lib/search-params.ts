@@ -25,7 +25,8 @@ export interface AuditLogFilters {
   actor: string;
   /**
    * The actor's `public_id`, which the actor filter writes beside the key:
-   * the previous release's server reads the filter by the `public_id` alone.
+   * the member search the screen finds the actor it shows by matches it, and
+   * it names an actor who is no longer a member.
    */
   actorPublicId: string;
   from: string;

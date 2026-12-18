@@ -98,7 +98,6 @@ describe("GET /api/v1/analytics/episodes/[series_id]/[episode_id]/csv", () => {
       {
         endDate: "2025-03-09",
         episodeId: EPISODE_ID,
-        episodePublicId: "EP001",
         kind: StatsExportKind.EPISODE_DROP_OFF,
         startDate: "2025-03-03",
         tenant: { tenantId: TENANT_ID },
@@ -107,15 +106,6 @@ describe("GET /api/v1/analytics/episodes/[series_id]/[episode_id]/csv", () => {
     );
     expect(response.headers.get("content-disposition")).toBe(
       'attachment; filename="drop-off-AnlyTNNTAAA1-EP001-2025-03-03--2025-03-09.csv"'
-    );
-  });
-
-  it("names the episode by its public ID alone for a link without its key", async () => {
-    await download();
-
-    expect(mockApi.engagement.exportStats).toHaveBeenCalledWith(
-      expect.objectContaining({ episodeId: "", episodePublicId: "EP001" }),
-      SESSION
     );
   });
 

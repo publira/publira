@@ -18,12 +18,17 @@ import {
   TenantRoleRouteSkeleton,
 } from "#components/tenant-role-gate";
 import {
+  auditActorKey,
   auditLogCsvPath,
   findAuditActor,
   listAuditActorCandidates,
   listAuditLogs,
 } from "#lib/audit";
-import type { AuditActorCandidate, AuditLogItem } from "#lib/audit";
+import type {
+  AuditActorCandidate,
+  AuditLogItem,
+  ListAuditLogsResult,
+} from "#lib/audit";
 import {
   isSignedInTenantAdmin,
   redirectToLoginIfSessionRejected,
@@ -33,10 +38,7 @@ import {
   EXPORT_TOO_LARGE_PARAM,
   parseExportTooLarge,
 } from "#lib/export-too-large";
-import {
-  listFilterIdentifiers,
-  readListPageByIssuedIdentity,
-} from "#lib/list-filter-target";
+import { listFilterIdentifiers } from "#lib/list-filter-target";
 import type { ListFilterIdentifiers } from "#lib/list-filter-target";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
@@ -134,6 +136,27 @@ const appliedAuditActor = (
   };
 };
 
+/**
+ * How the links the page writes name the actor: one read back from a
+ * `public_id` by its key, with the `public_id` beside it, as the filter writes
+ * them.
+ */
+const linkedActor = (
+  { actor, actorPublicId }: { actor: string; actorPublicId: string },
+  actorKey: string | null
+) =>
+  actorKey && actorKey !== actor
+    ? { actor: actorKey, actorPublicId: actor }
+    : { actor, actorPublicId };
+
+/** The list of an actor who is nobody of the tenant, which the API is not asked. */
+const noAuditLogs: ListAuditLogsResult = {
+  auditLogs: [],
+  nextToken: "",
+  ok: true,
+  previousToken: "",
+};
+
 const AuditLogsContent = async ({
   searchParams,
 }: Pick<AuditLogsPageProps, "searchParams">) => {
@@ -141,30 +164,39 @@ const AuditLogsContent = async ({
   const filters = parseAuditLogFilters(sp);
   const locale = await getLocale();
 
-  // A key goes with the `public_id` the filter wrote beside it; an older
-  // link's `public_id` goes alone, as the console that wrote it sent it, so
-  // the page token the same link carries keeps paging.
+  // A key goes with the `public_id` the filter wrote beside it, which names
+  // the actor when it is no longer a member.
   const actor = listFilterIdentifiers(
     filters.actor,
     undefined,
     filters.actorPublicId
   );
 
+  const appliedActorRead = filters.actor
+    ? findAuditActor(tenantId, locale, actor)
+    : Promise.resolve(undefined);
+
+  // Only an address that names the actor by `public_id` alone waits for the
+  // actor to be read back to a key before the list is asked.
+  const actorKey =
+    actor.id || !actor.publicId
+      ? actor.id
+      : await auditActorKey(tenantId, locale, actor, await appliedActorRead);
+
   const [result, actorCandidatesResult, appliedActorResult, timeZone] =
     await Promise.all([
-      readListPageByIssuedIdentity(actor, ({ id, publicId }) =>
-        listAuditLogs(tenantId, locale, {
-          action: filters.action,
-          actorUserId: id,
-          actorUserPublicId: publicId,
-          createdFrom: filters.from,
-          createdTo: filters.to,
-          limit: pageSize,
-          token: filters.token,
-        })
-      ),
+      actorKey === null
+        ? noAuditLogs
+        : listAuditLogs(tenantId, locale, {
+            action: filters.action,
+            actorUserId: actorKey,
+            createdFrom: filters.from,
+            createdTo: filters.to,
+            limit: pageSize,
+            token: filters.token,
+          }),
       listAuditActorCandidates(tenantId, locale, { limit: 100 }),
-      filters.actor ? findAuditActor(tenantId, locale, actor) : undefined,
+      appliedActorRead,
       getTenantDisplayTimeZone(tenantId),
     ]);
 
@@ -177,11 +209,13 @@ const AuditLogsContent = async ({
   const exportPeriod = resolveExportPeriod(filters, timeZone);
   const exportTooLarge = parseExportTooLarge(sp[EXPORT_TOO_LARGE_PARAM]);
 
+  const linkActor = linkedActor(filters, actorKey);
+
   const previousHref = result.previousToken
     ? buildQueryString({
         action: filters.action,
-        actor: filters.actor,
-        actor_public_id: filters.actorPublicId,
+        actor: linkActor.actor,
+        actor_public_id: linkActor.actorPublicId,
         from: filters.from,
         to: filters.to,
         token: result.previousToken,
@@ -191,8 +225,8 @@ const AuditLogsContent = async ({
   const nextHref = result.nextToken
     ? buildQueryString({
         action: filters.action,
-        actor: filters.actor,
-        actor_public_id: filters.actorPublicId,
+        actor: linkActor.actor,
+        actor_public_id: linkActor.actorPublicId,
         from: filters.from,
         to: filters.to,
         token: result.nextToken,
@@ -234,8 +268,8 @@ const AuditLogsContent = async ({
             <LinkButton
               href={auditLogCsvPath({
                 action: filters.action,
-                actor: filters.actor,
-                actorPublicId: filters.actorPublicId,
+                actor: linkActor.actor,
+                actorPublicId: linkActor.actorPublicId,
                 end: exportPeriod.end,
                 start: exportPeriod.start,
               })}

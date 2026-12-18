@@ -218,9 +218,9 @@ const DropOffContent = async ({ params, searchParams }: DropOffPageProps) => {
   }
 
   // The address names the episode by `public_id`, and the report by the key
-  // the episode read answers, with the `public_id` beside it. Without that
-  // read the report is asked by the `public_id` alone, which every server
-  // reads.
+  // the episode read answers. Without that read the report is asked by the
+  // `public_id`, which the API refuses, so the screen shows the failure
+  // rather than another episode's report.
   const episode = await getEpisode({
     publicId: episode_id,
     seriesPublicId: series_id,
@@ -230,13 +230,12 @@ const DropOffContent = async ({ params, searchParams }: DropOffPageProps) => {
     notFound();
   }
 
-  const episodeId = episode.ok ? episode.episode.id : "";
+  const episodeId = episode.ok ? episode.episode.id : episode_id;
 
   const [result, t] = await Promise.all([
     getEpisodeDropOff(tenantId, locale, {
       episodeId,
       end: period.end,
-      episodePublicId: episode_id,
       start: period.start,
     }),
     getMessagesFor(locale),
