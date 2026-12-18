@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 import { applyScenarioSql, querySql, runSql } from "../src/db";
 import { statusMessage } from "../src/forms";
 import {
+  carriesLink,
   clearMessagesTo,
   countArrivedMessagesTo,
   tokenFromLink,
@@ -646,8 +647,14 @@ test.describe("web-storefront reader account lifecycle", () => {
     page,
   }) => {
     // The same message the test above spent, so this is a genuine replay of a
-    // completed reset rather than a fresh one.
-    const message = await waitForMessageTo(ACCOUNT_LIFECYCLE_MEMBER.email);
+    // completed reset rather than a fresh one. The reset it completed mails a
+    // "password changed" notice after it, so the newest message is not
+    // necessarily the reset mail.
+    const message = await waitForMessageTo(
+      ACCOUNT_LIFECYCLE_MEMBER.email,
+      (candidate) => carriesLink(candidate, CONFIRM_PASSWORD_PATH)
+    );
+
     const token = tokenFromLink(message, CONFIRM_PASSWORD_PATH);
     expect(isResetTokenCompleted()).toBe(true);
 
