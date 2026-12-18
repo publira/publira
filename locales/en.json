@@ -3849,6 +3849,7 @@
         "close": "Close",
         "saved": "The email settings were saved.",
         "failed": "The request failed. Please try again later.",
+        "save_conflict": "Another operator changed the email settings while this page was open, so nothing was saved. Reload the page and enter the change again.",
         "sender_load_failed": "Could not load the email sender. Please try again later."
       },
       "inbound_email": {

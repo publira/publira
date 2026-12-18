@@ -67,6 +67,7 @@ vi.mock("./session", () => ({ getAccessToken: mockGetAccessToken }));
 
 const smtpSettingsInput = {
   encryption: "starttls",
+  expectedRevision: 4n,
   fromAddress: "noreply@example.com",
   fromName: "",
   host: "smtp.example.com",
@@ -265,6 +266,62 @@ describe("updateTenantEmailSettings", () => {
     ).resolves.toEqual({ message: "password is required", ok: false });
   });
 
+  it("sends the revision the form was rendered with", async () => {
+    mockUpdateTenantEmailSettings.mockResolvedValueOnce({
+      settings: { ...smtpSettingsInput, hasPassword: true, revision: 5n },
+    });
+
+    await expect(
+      updateTenantEmailSettings(smtpSettingsInput, "en")
+    ).resolves.toMatchObject({ ok: true, settings: { revision: 5n } });
+    expect(mockUpdateTenantEmailSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ expectedRevision: 4n }),
+      expect.anything()
+    );
+  });
+
+  it("asks for a reload when another save moved the settings on", async () => {
+    mockUpdateTenantEmailSettings.mockRejectedValueOnce(
+      new ConnectError(
+        "tenant smtp settings changed",
+        Code.FailedPrecondition,
+        undefined,
+        [
+          {
+            desc: ErrorInfoSchema,
+            value: { domain: "publira", reason: "TENANT_SETTINGS_CHANGED" },
+          },
+        ]
+      )
+    );
+
+    await expect(
+      updateTenantEmailSettings(smtpSettingsInput, "en")
+    ).resolves.toEqual({
+      message:
+        "Another operator changed the email settings while this page was open, so nothing was saved. Reload the page and enter the change again.",
+      ok: false,
+    });
+  });
+
+  // The other precondition, a server without the secret encryption keys, is
+  // the operator's to fix, and its own text says what is missing.
+  it("passes a precondition other than a stale save through", async () => {
+    mockUpdateTenantEmailSettings.mockRejectedValueOnce(
+      new ConnectError(
+        "smtp password encryption is not configured",
+        Code.FailedPrecondition
+      )
+    );
+
+    await expect(
+      updateTenantEmailSettings(smtpSettingsInput, "en")
+    ).resolves.toEqual({
+      message: "smtp password encryption is not configured",
+      ok: false,
+    });
+  });
+
   it("passes the server's validation detail through", async () => {
     mockUpdateTenantEmailSettings.mockRejectedValueOnce(
       new ConnectError("from_address is required", Code.InvalidArgument)
@@ -290,6 +347,7 @@ describe("getTenantEmailSettings", () => {
         host: "smtp.example.com",
         port: 587,
         replyTo: "",
+        revision: 7n,
         smtpOverrideEnabled: true,
         username: "mailer",
       },
@@ -297,7 +355,7 @@ describe("getTenantEmailSettings", () => {
 
     const result = await getTenantEmailSettings("TENANT001", "en");
 
-    expect(result.ok).toBe(true);
+    expect(result).toMatchObject({ ok: true, settings: { revision: 7n } });
     expect(mockCacheTag).toHaveBeenCalledWith(
       "tenant:TENANT001:email-settings"
     );

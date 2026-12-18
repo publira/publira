@@ -76,6 +76,7 @@ const smtpFormData = (): FormData =>
     from_name: "Publira",
     host: "smtp.example.com",
     port: "587",
+    revision: "4",
     smtp_override_enabled: "on",
     tenant_id: "TENANT001",
     username: "mailer",
@@ -96,6 +97,7 @@ describe("updateTenantEmailSettingsAction", () => {
     host: "smtp.example.com",
     port: 587,
     replyTo: "",
+    revision: 5n,
     smtpOverrideEnabled: true,
     username: "mailer",
   };
@@ -221,6 +223,51 @@ describe("updateTenantEmailSettingsAction", () => {
       "en"
     );
   });
+
+  it("sends the revision the form was rendered with as the expected one", async () => {
+    mockUpdateTenantEmailSettings.mockResolvedValueOnce({
+      ok: true,
+      settings: savedSmtpSettings,
+    });
+
+    const { updateTenantEmailSettingsAction } = await import("./actions");
+
+    await updateTenantEmailSettingsAction(null, smtpFormData());
+
+    expect(mockUpdateTenantEmailSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ expectedRevision: 4n }),
+      "en"
+    );
+  });
+
+  // Without the revision the API would take the save for one made over
+  // nothing saved yet, which is not what the form was rendered with.
+  it.each([
+    { revision: undefined },
+    { revision: "" },
+    { revision: "-1" },
+    { revision: "4.5" },
+  ])(
+    "asks for a reload instead of saving with revision $revision",
+    async ({ revision }) => {
+      const { updateTenantEmailSettingsAction } = await import("./actions");
+      const formData = smtpFormData();
+
+      if (revision === undefined) {
+        formData.delete("revision");
+      } else {
+        formData.set("revision", revision);
+      }
+
+      await expect(
+        updateTenantEmailSettingsAction(null, formData)
+      ).resolves.toEqual({
+        message: "Reload the page and enter the change again.",
+        ok: false,
+      });
+      expect(mockUpdateTenantEmailSettings).not.toHaveBeenCalled();
+    }
+  );
 
   it("refuses a port that is not a whole number before asking the API", async () => {
     const { updateTenantEmailSettingsAction } = await import("./actions");
