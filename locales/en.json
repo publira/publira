@@ -8516,6 +8516,11 @@
       "heading": "Audit logs",
       "list_failed": "Could not load audit logs. Please try again later.",
       "load_failed": "Could not display audit logs",
+      "outcome": {
+        "failure": "Failure",
+        "success": "Success",
+        "unknown": "Unknown"
+      },
       "page_description": "Track important operations across tenants and open the affected resource.",
       "pagination_aria": "Audit log pagination",
       "period_from": "From",
@@ -8743,7 +8748,6 @@
     },
     "dashboard": {
       "columns": {
-        "actor": "Actor",
         "at": "Time",
         "event": "Event",
         "target": "Target"

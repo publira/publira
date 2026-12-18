@@ -8516,6 +8516,11 @@
       "heading": "監査ログ",
       "list_failed": "監査ログの取得に失敗しました。時間をおいて再試行してください。",
       "load_failed": "監査ログを表示できませんでした",
+      "outcome": {
+        "failure": "失敗",
+        "success": "成功",
+        "unknown": "不明"
+      },
       "page_description": "重要操作を横断的に追跡し、対象リソースの詳細へ遷移できる監査ログ画面です。",
       "pagination_aria": "監査ログ一覧のページ送り",
       "period_from": "開始日",
@@ -8743,7 +8748,6 @@
     },
     "dashboard": {
       "columns": {
-        "actor": "実行者",
         "at": "時刻",
         "event": "イベント",
         "target": "対象"

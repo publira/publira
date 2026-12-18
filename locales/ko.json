@@ -8516,6 +8516,11 @@
       "heading": "감사 로그",
       "list_failed": "감사 로그를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
       "load_failed": "감사 로그를 표시할 수 없습니다",
+      "outcome": {
+        "failure": "실패",
+        "success": "성공",
+        "unknown": "불명"
+      },
       "page_description": "테넌트를 가로지르는 중요한 작업을 추적하고 대상 리소스를 열 수 있습니다.",
       "pagination_aria": "감사 로그 페이지 이동",
       "period_from": "시작일",
@@ -8743,7 +8748,6 @@
     },
     "dashboard": {
       "columns": {
-        "actor": "실행자",
         "at": "시각",
         "event": "이벤트",
         "target": "대상"

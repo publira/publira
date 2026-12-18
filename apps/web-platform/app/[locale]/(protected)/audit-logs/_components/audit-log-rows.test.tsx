@@ -15,6 +15,10 @@ vi.mock("./audit-log-cells", () => ({
   AuditLogReason: () => null,
 }));
 
+vi.mock("./audit-log-outcome", () => ({
+  AuditLogOutcome: () => null,
+}));
+
 vi.mock("./audit-action-name", () => ({
   AuditActionName: ({ action }: { action: string }) => action,
 }));

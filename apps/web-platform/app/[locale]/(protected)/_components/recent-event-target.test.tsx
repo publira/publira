@@ -21,7 +21,6 @@ const renderTarget = (event: Partial<PlatformDashboardRecentEvent>) =>
     <RecentEventTarget
       event={{
         action: "",
-        actor: "",
         at: "2026-03-24T10:00:00Z",
         eventType: "tenant_created",
         target: "",
