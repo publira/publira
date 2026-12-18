@@ -47,21 +47,56 @@ describe("royaltyPeriodLastDay", () => {
 });
 
 describe("isRoyaltyPeriodOver", () => {
-  it("ends the month at midnight in the tenant's zone", () => {
-    const period = "2026-08";
+  const period = "2026-08";
+  const endsAt = "2026-09-01T00:00:00+09:00";
 
+  it("waits five minutes past the end the server answered", () => {
     expect(
       isRoyaltyPeriodOver(
         period,
         "Asia/Tokyo",
-        Temporal.Instant.from("2026-08-31T14:59:59Z")
+        endsAt,
+        Temporal.Instant.from("2026-08-31T15:04:59Z")
       )
     ).toBe(false);
     expect(
       isRoyaltyPeriodOver(
         period,
         "Asia/Tokyo",
-        Temporal.Instant.from("2026-08-31T15:00:00Z")
+        endsAt,
+        Temporal.Instant.from("2026-08-31T15:05:00Z")
+      )
+    ).toBe(true);
+  });
+
+  it("counts from an end a closed month fixed away from midnight", () => {
+    const now = Temporal.Instant.from("2026-08-31T15:10:00Z");
+
+    expect(
+      isRoyaltyPeriodOver(
+        period,
+        "Asia/Tokyo",
+        "2026-09-01T00:06:00+09:00",
+        now
+      )
+    ).toBe(false);
+  });
+
+  it("falls back to midnight in the tenant's zone without an answered end", () => {
+    expect(
+      isRoyaltyPeriodOver(
+        period,
+        "Asia/Tokyo",
+        "",
+        Temporal.Instant.from("2026-08-31T15:04:59Z")
+      )
+    ).toBe(false);
+    expect(
+      isRoyaltyPeriodOver(
+        period,
+        "Asia/Tokyo",
+        "",
+        Temporal.Instant.from("2026-08-31T15:05:00Z")
       )
     ).toBe(true);
   });
@@ -107,38 +142,53 @@ describe("defaultOpenRoyaltyPeriod", () => {
 
 describe("royaltyCloseState", () => {
   const now = Temporal.Instant.from("2026-09-10T00:00:00Z");
+  const augustEnd = "2026-09-01T00:00:00Z";
+  const septemberEnd = "2026-10-01T00:00:00Z";
 
   it("offers the close of a month that is over for a manual tenant", () => {
-    expect(royaltyCloseState("2026-08", manual, "UTC", now)).toEqual({
-      kind: "ready",
-    });
+    expect(royaltyCloseState("2026-08", manual, "UTC", augustEnd, now)).toEqual(
+      { kind: "ready" }
+    );
   });
 
   it("says when a running month can be closed", () => {
-    expect(royaltyCloseState("2026-09", manual, "UTC", now)).toEqual({
-      kind: "in-progress",
-      lastDay: "2026-09-30",
-    });
+    expect(
+      royaltyCloseState("2026-09", manual, "UTC", septemberEnd, now)
+    ).toEqual({ kind: "in-progress", lastDay: "2026-09-30" });
+  });
+
+  it("keeps a month that ended a minute ago in progress", () => {
+    const minuteAfter = Temporal.Instant.from("2026-09-01T00:01:00Z");
+
+    expect(
+      royaltyCloseState("2026-08", manual, "UTC", augustEnd, minuteAfter)
+    ).toEqual({ kind: "in-progress", lastDay: "2026-08-31" });
+  });
+
+  it("offers the close of a month that ended ten minutes ago", () => {
+    const tenMinutesAfter = Temporal.Instant.from("2026-09-01T00:10:00Z");
+
+    expect(
+      royaltyCloseState("2026-08", manual, "UTC", augustEnd, tenMinutesAfter)
+    ).toEqual({ kind: "ready" });
   });
 
   it("names the automatic close date instead of offering the close", () => {
     const policy = automatic("2026-01-01T00:00:00Z", 5);
 
-    expect(royaltyCloseState("2026-08", policy, "UTC", now)).toEqual({
-      closeDate: "2026-09-05",
-      kind: "automatic",
-    });
-    expect(royaltyCloseState("2026-09", policy, "UTC", now)).toEqual({
-      closeDate: "2026-10-05",
-      kind: "automatic",
-    });
+    expect(royaltyCloseState("2026-08", policy, "UTC", augustEnd, now)).toEqual(
+      { closeDate: "2026-09-05", kind: "automatic" }
+    );
+    expect(
+      royaltyCloseState("2026-09", policy, "UTC", septemberEnd, now)
+    ).toEqual({ closeDate: "2026-10-05", kind: "automatic" });
   });
 
   it("offers the close of a month automatic closing never covered", () => {
     const policy = automatic("2026-09-01T00:00:00Z");
 
-    expect(royaltyCloseState("2026-07", policy, "UTC", now)).toEqual({
-      kind: "ready",
-    });
+    expect(
+      royaltyCloseState("2026-07", policy, "UTC", "2026-08-01T00:00:00Z", now)
+    ).toEqual({ kind: "ready" });
   });
 });

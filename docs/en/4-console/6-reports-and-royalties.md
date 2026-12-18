@@ -2,7 +2,7 @@
 title: Reports and royalties
 description: Read the Dashboard and the Analytics screens, close a month of royalties into a statement for each Author with the tax and withholding it states, and export it as CSV.
 published: 2026-10-07
-updated: 2026-12-16
+updated: 2026-12-18
 ---
 
 Several screens in the console turn what happens on the site into numbers. **Dashboard** shows where the catalog's publishing stands. Under **Analytics**, **Revenue** shows what sold, **Audience** how readers followed, read, and reacted to each series, **Episodes** how far members read each episode and the page at which readers leave it, and **Cohorts** how the readers who signed up each week kept coming back and how many of them bought. **Royalties** under **Reports** works out what the tenant owes each Author for a month of sales, then closes that month into a statement that never changes.
@@ -263,7 +263,7 @@ Where a line has a tax rate, every line also gives its **Tax rate** and its **Ta
 
 Above the totals the screen says where the month stands:
 
-- **This month is still in progress.** It can be closed once its last day is over in the tenant's time zone.
+- **This month is still in progress.** It can be closed five minutes after its last day is over in the tenant's time zone.
 - **This month is over and ready to close.** **Close month** closes it.
 - **This month closes automatically on** a date. The month is closed by `publira worker` on that date, and the console offers no way to close it by hand.
 

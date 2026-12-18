@@ -111,7 +111,7 @@ const PreviewContent = ({
 
     return (
       <OpenMonth
-        closeState={royaltyCloseState(period, policy, zone)}
+        closeState={royaltyCloseState(period, policy, zone, preview.endsAt)}
         creatorSubtotals={preview.creatorSubtotals}
         currency={preview.currency}
         endsAt={preview.endsAt}
