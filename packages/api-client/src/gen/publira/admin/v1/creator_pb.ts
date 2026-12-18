@@ -182,7 +182,8 @@ export type ListCreatorCreditsRequest = Message<"publira.admin.v1.ListCreatorCre
   limit: number;
 
   /**
-   * Opaque token from a previous response. Empty for the first page.
+   * Opaque token from a previous response. Empty for the first page. A token
+   * is bound to the creator it was issued for.
    *
    * @generated from field: string token = 4;
    */

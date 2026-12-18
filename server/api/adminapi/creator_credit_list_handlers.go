@@ -5,13 +5,13 @@ import (
 	"database/sql"
 	"strconv"
 
-	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	"github.com/publira/publira/server/internal/rpcerrors"
 )
 
 const (
@@ -35,7 +35,14 @@ type creatorCreditKeys struct {
 	valid             bool
 }
 
-func encodeCreatorCreditKeys(direction pagination.Direction, keys creatorCreditKeys) string {
+// creatorCreditListKey names the list of one Author's credits, so a token
+// issued for one Author is refused for another rather than starting a page at
+// a position in a list it was never part of.
+func creatorCreditListKey(creatorID uuid.UUID) pagination.ListKey {
+	return pagination.NewListKey("creator_credits_asc").Value("creator_id", creatorID.String())
+}
+
+func encodeCreatorCreditKeys(listKey pagination.ListKey, direction pagination.Direction, keys creatorCreditKeys) string {
 	parts := []string{
 		keys.seriesID.String(),
 		strconv.FormatInt(int64(keys.kindRank), 10),
@@ -46,10 +53,16 @@ func encodeCreatorCreditKeys(direction pagination.Direction, keys creatorCreditK
 	if keys.inclusive {
 		parts = append(parts, creatorCreditInclusiveKey)
 	}
-	return pagination.Encode(direction, parts...)
+	return listKey.Encode(direction, parts...)
 }
 
-func decodeCreatorCreditKeys(cursor pagination.Cursor) (creatorCreditKeys, error) {
+// decodeCreatorCreditKeys reads a token issued for listKey, returning
+// pagination.ErrListMismatch for one issued for another list.
+func decodeCreatorCreditKeys(listKey pagination.ListKey, cursor pagination.Cursor) (creatorCreditKeys, error) {
+	cursor, err := listKey.Decode(cursor)
+	if err != nil {
+		return creatorCreditKeys{}, err
+	}
 	if len(cursor.Keys) != 5 && len(cursor.Keys) != 6 {
 		return creatorCreditKeys{}, pagination.ErrInvalidToken
 	}
@@ -60,7 +73,6 @@ func decodeCreatorCreditKeys(cursor pagination.Cursor) (creatorCreditKeys, error
 		}
 		keys.inclusive = true
 	}
-	var err error
 	if keys.seriesID, err = uuid.Parse(cursor.Keys[0]); err != nil {
 		return creatorCreditKeys{}, pagination.ErrInvalidToken
 	}
@@ -147,13 +159,14 @@ func (s *adminServer) ListCreatorCredits(
 	limit := pagination.NormalizeLimit(req.Limit, defaultCreatorCreditPageSize, maxCreatorCreditPageSize)
 	cursor, err := pagination.Decode(req.Token)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
+		return nil, rpcerrors.NewPageTokenError(err)
 	}
+	listKey := creatorCreditListKey(creatorID)
 	var keys creatorCreditKeys
 	if !cursor.IsZero() {
-		keys, err = decodeCreatorCreditKeys(cursor)
+		keys, err = decodeCreatorCreditKeys(listKey, cursor)
 		if err != nil {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
+			return nil, rpcerrors.NewPageTokenError(err)
 		}
 	}
 
@@ -181,19 +194,19 @@ func (s *adminServer) ListCreatorCredits(
 	case len(rows) > 0:
 		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
 		if hasPrevious {
-			res.PreviousToken = encodeCreatorCreditKeys(pagination.Backward, creatorCreditKeysOf(rows[0]))
+			res.PreviousToken = encodeCreatorCreditKeys(listKey, pagination.Backward, creatorCreditKeysOf(rows[0]))
 		}
 		if hasNext {
-			res.NextToken = encodeCreatorCreditKeys(pagination.Forward, creatorCreditKeysOf(rows[len(rows)-1]))
+			res.NextToken = encodeCreatorCreditKeys(listKey, pagination.Forward, creatorCreditKeysOf(rows[len(rows)-1]))
 		}
 	// An empty page means the boundary row is gone. Hand back a token to where
 	// the client came from, once, as proto/README.md asks of every list.
 	case cursor.Direction == pagination.Forward && !keys.inclusive:
 		keys.inclusive = true
-		res.PreviousToken = encodeCreatorCreditKeys(pagination.Backward, keys)
+		res.PreviousToken = encodeCreatorCreditKeys(listKey, pagination.Backward, keys)
 	case cursor.Direction == pagination.Backward && !keys.inclusive:
 		keys.inclusive = true
-		res.NextToken = encodeCreatorCreditKeys(pagination.Forward, keys)
+		res.NextToken = encodeCreatorCreditKeys(listKey, pagination.Forward, keys)
 	}
 	return res, nil
 }
