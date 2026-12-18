@@ -35,6 +35,17 @@
       "subject": "{$tenant_name} admin console two-step verification changed",
       "warning": "If you did not make this change, reset your password right away and review your two-step verification settings."
     },
+    "admin_console_password_changed_notice": {
+      "action": "Reset password",
+      "body": "The password on your admin console account was changed with a password reset link.",
+      "email": "Email address: {$email}",
+      "fallback_link": "If the button does not work, paste this URL into your browser.",
+      "heading": "Your admin console password was changed",
+      "preview": "The password on your admin console account was changed.",
+      "sessions": "You were signed out on every device and need the new password to sign in again.",
+      "subject": "{$tenant_name} admin console password changed",
+      "warning": "If you did not make this change, reset your password right away."
+    },
     "admin_console_password_reset": {
       "action": "Reset password",
       "body": "Open the button below to set a new password.",
@@ -104,6 +115,17 @@
       "password_help": "If you do not remember the password, choose Forgot your password? on the sign-in screen to set a new one.",
       "preview": "Your account can now sign in to the Platform Console.",
       "subject": "Publira Platform Console access"
+    },
+    "platform_console_password_changed_notice": {
+      "action": "Reset password",
+      "body": "The password on your Platform Console account was changed with a password reset link.",
+      "email": "Email address: {$email}",
+      "fallback_link": "If the button does not work, paste this URL into your browser.",
+      "heading": "Your Platform Console password was changed",
+      "preview": "The password on your Platform Console account was changed.",
+      "sessions": "You were signed out on every device and need the new password to sign in again.",
+      "subject": "Publira Platform Console password changed",
+      "warning": "If you did not make this change, reset your password right away."
     },
     "platform_console_password_reset": {
       "action": "Reset password",

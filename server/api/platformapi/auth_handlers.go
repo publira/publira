@@ -163,6 +163,15 @@ func enqueuePlatformEmailChangedNoticeEmail(ctx context.Context, queries dbmodel
 		outbox.PlatformEmailChangedNoticeEmailIdempotencyKey(tokenID))
 }
 
+func enqueuePlatformPasswordChangedNoticeEmail(ctx context.Context, queries dbmodels.Querier, platformUserID uuid.UUID, credentialsVersion int32) error {
+	payload, err := json.Marshal(outbox.PlatformPasswordChangedNoticeEmailPayload{PlatformUserID: platformUserID.String()})
+	if err != nil {
+		return fmt.Errorf("marshal platform password changed notice email event: %w", err)
+	}
+	return insertPlatformOutboxEvent(ctx, queries, outbox.EventTypePlatformPasswordChangedNoticeEmail, payload,
+		outbox.PlatformPasswordChangedNoticeEmailIdempotencyKey(platformUserID, credentialsVersion))
+}
+
 func enqueuePlatformOperatorRoleGrantedEmail(ctx context.Context, queries *dbmodels.Queries, platformUserID, roleID uuid.UUID) error {
 	payload, err := json.Marshal(outbox.PlatformOperatorRoleGrantedEmailPayload{PlatformUserID: platformUserID.String()})
 	if err != nil {

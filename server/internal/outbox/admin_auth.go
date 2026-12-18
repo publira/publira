@@ -26,6 +26,7 @@ const (
 	EventTypeAdminPasswordResetEmail           = "admin_password_reset_email"
 	EventTypeAdminEmailChangeConfirmationEmail = "admin_email_change_confirmation_email"
 	EventTypeAdminEmailChangedNoticeEmail      = "admin_email_changed_notice_email"
+	EventTypeAdminPasswordChangedNoticeEmail   = "admin_password_changed_notice_email"
 	EventTypeAdminMfaChangedNoticeEmail        = "admin_mfa_changed_notice_email"
 )
 
@@ -59,6 +60,23 @@ type AdminEmailChangedNoticeEmailPayload struct {
 // [ReaderEmailChangedNoticeEmailIdempotencyKey] and for the same reason.
 func AdminEmailChangedNoticeEmailIdempotencyKey(tokenID uuid.UUID) string {
 	return EventTypeAdminEmailChangedNoticeEmail + ":" + tokenID.String()
+}
+
+// AdminPasswordChangedNoticeEmailPayload names the console account whose
+// password a reset link set. The reset leaves the account's own row as the one
+// thing the notice points at, as [ReaderPasswordChangedNoticeEmailPayload]
+// does for a reader.
+type AdminPasswordChangedNoticeEmailPayload struct {
+	TenantID string `json:"tenant_id"`
+	UserID   string `json:"user_id"`
+}
+
+// AdminPasswordChangedNoticeEmailIdempotencyKey is the outbox key of the
+// notice that a reset link set userID's password, leaving the account on
+// credentialsVersion: the version tells this change apart from the next one,
+// and a retry of the same change from a second notice.
+func AdminPasswordChangedNoticeEmailIdempotencyKey(userID uuid.UUID, credentialsVersion int32) string {
+	return fmt.Sprintf("%s:%s:%d", EventTypeAdminPasswordChangedNoticeEmail, userID, credentialsVersion)
 }
 
 // AdminMfaChangedNoticeEmailPayload names the console account whose second
@@ -323,6 +341,67 @@ func adminEmailChangedNoticeEmailRequest(delivery tenantDelivery, previousEmail,
 			"new_email":      newEmail,
 			"previous_email": previousEmail,
 			"tenant_name":    delivery.tenantName,
+		},
+		TimeZone: delivery.timeZone,
+	}
+}
+
+// NewAdminPasswordChangedNoticeEmailHandler tells a member of staff that a
+// reset link set the password on their console account. Whoever could read
+// the mailbox long enough to follow a link leaves nothing behind once the mail
+// is deleted, so this notice is the one report of it, and its link is the
+// console's reset form: the way back in for the owner of the mailbox, and no
+// help to whoever made the change. An account deleted since has nobody left to
+// tell.
+func NewAdminPasswordChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
+	queries := dbmodels.New(cfg.DB)
+	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
+		if err := cfg.require("admin password changed notice email"); err != nil {
+			return err
+		}
+		var payload AdminPasswordChangedNoticeEmailPayload
+		if err := json.Unmarshal(event.Payload, &payload); err != nil {
+			return Permanent(fmt.Errorf("decode admin password changed notice email payload: %w", err))
+		}
+		tenantID, err := tenantAuthEventTenantID(event, payload.TenantID)
+		if err != nil {
+			return Permanent(err)
+		}
+		userID, err := uuid.Parse(payload.UserID)
+		if err != nil {
+			return Permanent(fmt.Errorf("%s payload has an invalid user_id", event.EventType))
+		}
+
+		admin, err := queries.GetUserByID(ctx, dbmodels.GetUserByIDParams{TenantID: tenantID, ID: userID})
+		if errors.Is(err, sql.ErrNoRows) {
+			logDroppedEvent(ctx, cfg.Logger, event, userID.String(), "user_not_found")
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("load admin user: %w", err)
+		}
+
+		delivery, err := resolveTenantDelivery(ctx, queries, tenantID, cfg.Encryptor)
+		if err != nil {
+			return err
+		}
+		resetURL, err := tenantAdminConsolePageURL(delivery.tenant, "/forgot-password")
+		if err != nil {
+			return fmt.Errorf("build admin password reset url: %w", err)
+		}
+
+		return deliverEmail(ctx, cfg, delivery.settings, admin.Email, adminPasswordChangedNoticeEmailRequest(delivery, admin.Email, resetURL))
+	}
+}
+
+func adminPasswordChangedNoticeEmailRequest(delivery tenantDelivery, email, resetURL string) emailrenderer.Request {
+	return emailrenderer.Request{
+		Template: "admin_console_password_changed_notice",
+		Locale:   delivery.locale,
+		Data: map[string]any{
+			"email":       email,
+			"reset_url":   resetURL,
+			"tenant_name": delivery.tenantName,
 		},
 		TimeZone: delivery.timeZone,
 	}

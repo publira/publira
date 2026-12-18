@@ -30,6 +30,7 @@ const (
 	EventTypePlatformPasswordResetEmail           = "platform_password_reset_email"
 	EventTypePlatformEmailChangeConfirmationEmail = "platform_email_change_confirmation_email"
 	EventTypePlatformEmailChangedNoticeEmail      = "platform_email_changed_notice_email"
+	EventTypePlatformPasswordChangedNoticeEmail   = "platform_password_changed_notice_email"
 	EventTypePlatformOperatorRoleGrantedEmail     = "platform_operator_role_granted_email"
 	EventTypePlatformMfaChangedNoticeEmail        = "platform_mfa_changed_notice_email"
 )
@@ -83,6 +84,20 @@ type PlatformEmailChangedNoticeEmailPayload struct {
 // [ReaderEmailChangedNoticeEmailIdempotencyKey] and for the same reason.
 func PlatformEmailChangedNoticeEmailIdempotencyKey(tokenID uuid.UUID) string {
 	return EventTypePlatformEmailChangedNoticeEmail + ":" + tokenID.String()
+}
+
+// PlatformPasswordChangedNoticeEmailPayload names the operator whose password
+// a reset link set, as [AdminPasswordChangedNoticeEmailPayload] does for a
+// tenant console account.
+type PlatformPasswordChangedNoticeEmailPayload struct {
+	PlatformUserID string `json:"platform_user_id"`
+}
+
+// PlatformPasswordChangedNoticeEmailIdempotencyKey is the outbox key of the
+// notice that a reset link set platformUserID's password, keyed as
+// [AdminPasswordChangedNoticeEmailIdempotencyKey] keys a tenant one.
+func PlatformPasswordChangedNoticeEmailIdempotencyKey(platformUserID uuid.UUID, credentialsVersion int32) string {
+	return fmt.Sprintf("%s:%s:%d", EventTypePlatformPasswordChangedNoticeEmail, platformUserID, credentialsVersion)
 }
 
 // PlatformOperatorRoleGrantedEmailPayload names the platform user a Super admin
@@ -371,6 +386,62 @@ func platformEmailChangedNoticeEmailRequest(delivery platformDelivery, previousE
 		Data: map[string]any{
 			"new_email":      newEmail,
 			"previous_email": previousEmail,
+		},
+		TimeZone: delivery.timeZone,
+	}
+}
+
+// NewPlatformPasswordChangedNoticeEmailHandler tells an operator that a reset
+// link set the password on their account, for the reason
+// [NewAdminPasswordChangedNoticeEmailHandler] tells a member of staff, at the
+// address the account holds when the mail goes out, whatever its status.
+func NewPlatformPasswordChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
+	queries := dbmodels.New(cfg.DB)
+	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
+		if err := cfg.require("platform password changed notice email"); err != nil {
+			return err
+		}
+		var payload PlatformPasswordChangedNoticeEmailPayload
+		if err := json.Unmarshal(event.Payload, &payload); err != nil {
+			return Permanent(fmt.Errorf("decode platform password changed notice email payload: %w", err))
+		}
+		if event.TenantID.Valid {
+			return Permanent(fmt.Errorf("%s event belongs to no tenant but names %s", event.EventType, event.TenantID.UUID))
+		}
+		userID, err := uuid.Parse(payload.PlatformUserID)
+		if err != nil {
+			return Permanent(fmt.Errorf("%s payload has an invalid platform_user_id", event.EventType))
+		}
+
+		operator, err := queries.GetPlatformUserByID(ctx, userID)
+		if errors.Is(err, sql.ErrNoRows) {
+			logDroppedEvent(ctx, cfg.Logger, event, userID.String(), "user_not_found")
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("load platform user: %w", err)
+		}
+
+		delivery, err := resolvePlatformDelivery(ctx, queries, cfg.Encryptor)
+		if err != nil {
+			return err
+		}
+		resetURL, err := cfg.platformConsoleURL("/reset-password", "")
+		if err != nil {
+			return fmt.Errorf("build platform password reset url: %w", err)
+		}
+
+		return deliverEmail(ctx, cfg, delivery.settings, operator.Email, platformPasswordChangedNoticeEmailRequest(delivery, operator.Email, resetURL))
+	}
+}
+
+func platformPasswordChangedNoticeEmailRequest(delivery platformDelivery, email, resetURL string) emailrenderer.Request {
+	return emailrenderer.Request{
+		Template: "platform_console_password_changed_notice",
+		Locale:   delivery.locale,
+		Data: map[string]any{
+			"email":     email,
+			"reset_url": resetURL,
 		},
 		TimeZone: delivery.timeZone,
 	}
