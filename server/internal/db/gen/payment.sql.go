@@ -944,6 +944,7 @@ FROM purchases p
 WHERE p.tenant_id = $2
     -- The cast keeps this a plain uuid: a deleted buyer's NULL is in nobody's library.
     AND p.user_id = $3::uuid
+    AND p.kind = ANY($4::text[])
     AND (
         -- A pack is of no series, and its coins are spent on whatever surface
         -- the reader reads on, so every surface lists it.
@@ -952,41 +953,42 @@ WHERE p.tenant_id = $2
             SELECT 1
             FROM episode_surfaces es
             WHERE es.episode_id = e.id
-                AND es.surface = $4::text
+                AND es.surface = $5::text
         )
         OR EXISTS (
             SELECT 1
             FROM series_surfaces ss
             WHERE ss.series_id = COALESCE(v.series_id, b.series_id)
-                AND ss.surface = $4::text
+                AND ss.surface = $5::text
         )
     )
     AND (
-        $5::timestamptz IS NULL
+        $6::timestamptz IS NULL
         OR (
-            $6::boolean
+            $7::boolean
             AND (p.purchased_at, p.id) >= (
-                $5::timestamptz,
-                $7::uuid
+                $6::timestamptz,
+                $8::uuid
             )
         )
         OR (
-            NOT $6::boolean
+            NOT $7::boolean
             AND (p.purchased_at, p.id) > (
-                $5::timestamptz,
-                $7::uuid
+                $6::timestamptz,
+                $8::uuid
             )
         )
     )
 ORDER BY p.purchased_at ASC,
     p.id ASC
-LIMIT $8
+LIMIT $9
 `
 
 type ListMyPurchasesAscParams struct {
 	Locale            string        `json:"locale"`
 	TenantID          uuid.UUID     `json:"tenant_id"`
 	UserID            uuid.UUID     `json:"user_id"`
+	Kinds             []string      `json:"kinds"`
 	Surface           string        `json:"surface"`
 	CursorPurchasedAt sql.NullTime  `json:"cursor_purchased_at"`
 	CursorInclusive   bool          `json:"cursor_inclusive"`
@@ -1037,6 +1039,7 @@ func (q *Queries) ListMyPurchasesAsc(ctx context.Context, arg ListMyPurchasesAsc
 		arg.Locale,
 		arg.TenantID,
 		arg.UserID,
+		pq.Array(arg.Kinds),
 		arg.Surface,
 		arg.CursorPurchasedAt,
 		arg.CursorInclusive,
@@ -1170,6 +1173,9 @@ FROM purchases p
 WHERE p.tenant_id = $2
     -- The cast keeps this a plain uuid: a deleted buyer's NULL is in nobody's library.
     AND p.user_id = $3::uuid
+    -- Only the kinds the calling build can answer, so that a kind a later
+    -- release adds is left out here rather than failing or emptying a page.
+    AND p.kind = ANY($4::text[])
     AND (
         -- A pack is of no series, and its coins are spent on whatever surface
         -- the reader reads on, so every surface lists it.
@@ -1178,41 +1184,42 @@ WHERE p.tenant_id = $2
             SELECT 1
             FROM episode_surfaces es
             WHERE es.episode_id = e.id
-                AND es.surface = $4::text
+                AND es.surface = $5::text
         )
         OR EXISTS (
             SELECT 1
             FROM series_surfaces ss
             WHERE ss.series_id = COALESCE(v.series_id, b.series_id)
-                AND ss.surface = $4::text
+                AND ss.surface = $5::text
         )
     )
     AND (
-        $5::timestamptz IS NULL
+        $6::timestamptz IS NULL
         OR (
-            $6::boolean
+            $7::boolean
             AND (p.purchased_at, p.id) <= (
-                $5::timestamptz,
-                $7::uuid
+                $6::timestamptz,
+                $8::uuid
             )
         )
         OR (
-            NOT $6::boolean
+            NOT $7::boolean
             AND (p.purchased_at, p.id) < (
-                $5::timestamptz,
-                $7::uuid
+                $6::timestamptz,
+                $8::uuid
             )
         )
     )
 ORDER BY p.purchased_at DESC,
     p.id DESC
-LIMIT $8
+LIMIT $9
 `
 
 type ListMyPurchasesDescParams struct {
 	Locale            string        `json:"locale"`
 	TenantID          uuid.UUID     `json:"tenant_id"`
 	UserID            uuid.UUID     `json:"user_id"`
+	Kinds             []string      `json:"kinds"`
 	Surface           string        `json:"surface"`
 	CursorPurchasedAt sql.NullTime  `json:"cursor_purchased_at"`
 	CursorInclusive   bool          `json:"cursor_inclusive"`
@@ -1270,6 +1277,7 @@ func (q *Queries) ListMyPurchasesDesc(ctx context.Context, arg ListMyPurchasesDe
 		arg.Locale,
 		arg.TenantID,
 		arg.UserID,
+		pq.Array(arg.Kinds),
 		arg.Surface,
 		arg.CursorPurchasedAt,
 		arg.CursorInclusive,
@@ -1338,74 +1346,76 @@ SELECT p.id,
     p.purchased_at
 FROM purchases p
 WHERE p.tenant_id = $1
+    AND p.kind = ANY($2::text[])
     AND (
-        $2::uuid IS NULL
+        $3::uuid IS NULL
         OR EXISTS (
             SELECT 1
             FROM episodes e
             WHERE e.tenant_id = p.tenant_id
                 AND e.id = p.episode_id
-                AND e.series_id = $2::uuid
+                AND e.series_id = $3::uuid
         )
         OR EXISTS (
             SELECT 1
             FROM volumes v
             WHERE v.tenant_id = p.tenant_id
                 AND v.id = p.volume_id
-                AND v.series_id = $2::uuid
+                AND v.series_id = $3::uuid
         )
         OR EXISTS (
             SELECT 1
             FROM series_bundles b
             WHERE b.tenant_id = p.tenant_id
                 AND b.id = p.series_bundle_id
-                AND b.series_id = $2::uuid
+                AND b.series_id = $3::uuid
         )
     )
     AND (
-        $3::uuid IS NULL
-        OR p.episode_id = $3::uuid
-    )
-    AND (
         $4::uuid IS NULL
-        OR p.user_id = $4::uuid
+        OR p.episode_id = $4::uuid
     )
     AND (
-        $5::text IS NULL
+        $5::uuid IS NULL
+        OR p.user_id = $5::uuid
+    )
+    AND (
+        $6::text IS NULL
         OR EXISTS (
             SELECT 1
             FROM users u
             WHERE u.tenant_id = p.tenant_id
                 AND u.id = p.user_id
-                AND lower(u.email) = lower($5::text)
+                AND lower(u.email) = lower($6::text)
         )
-    )
-    AND (
-        $6::timestamptz IS NULL
-        OR p.purchased_at >= $6::timestamptz
     )
     AND (
         $7::timestamptz IS NULL
-        OR p.purchased_at < $7::timestamptz
+        OR p.purchased_at >= $7::timestamptz
     )
     AND (
-        $8::uuid IS NULL
+        $8::timestamptz IS NULL
+        OR p.purchased_at < $8::timestamptz
+    )
+    AND (
+        $9::uuid IS NULL
         OR (
-            $9::boolean
-            AND (p.purchased_at, p.id) >= ($10::timestamptz, $8::uuid)
+            $10::boolean
+            AND (p.purchased_at, p.id) >= ($11::timestamptz, $9::uuid)
         )
         OR (
-            NOT $9::boolean
-            AND (p.purchased_at, p.id) > ($10::timestamptz, $8::uuid)
+            NOT $10::boolean
+            AND (p.purchased_at, p.id) > ($11::timestamptz, $9::uuid)
         )
     )
 ORDER BY p.purchased_at ASC,
     p.id ASC
-LIMIT $11
+LIMIT $12
 `
 
 type ListPurchaseIDsForTenantAscParams struct {
 	TenantID          uuid.UUID      `json:"tenant_id"`
+	Kinds             []string       `json:"kinds"`
 	SeriesID          uuid.NullUUID  `json:"series_id"`
 	EpisodeID         uuid.NullUUID  `json:"episode_id"`
 	ReaderID          uuid.NullUUID  `json:"reader_id"`
@@ -1426,6 +1436,7 @@ type ListPurchaseIDsForTenantAscRow struct {
 func (q *Queries) ListPurchaseIDsForTenantAsc(ctx context.Context, arg ListPurchaseIDsForTenantAscParams) ([]ListPurchaseIDsForTenantAscRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListPurchaseIDsForTenantAsc,
 		arg.TenantID,
+		pq.Array(arg.Kinds),
 		arg.SeriesID,
 		arg.EpisodeID,
 		arg.ReaderID,
@@ -1463,74 +1474,78 @@ SELECT p.id,
     p.purchased_at
 FROM purchases p
 WHERE p.tenant_id = $1
+    -- Only the kinds the calling build can answer, so that a kind a later
+    -- release adds is left out here rather than failing or emptying a page.
+    AND p.kind = ANY($2::text[])
     AND (
-        $2::uuid IS NULL
+        $3::uuid IS NULL
         OR EXISTS (
             SELECT 1
             FROM episodes e
             WHERE e.tenant_id = p.tenant_id
                 AND e.id = p.episode_id
-                AND e.series_id = $2::uuid
+                AND e.series_id = $3::uuid
         )
         OR EXISTS (
             SELECT 1
             FROM volumes v
             WHERE v.tenant_id = p.tenant_id
                 AND v.id = p.volume_id
-                AND v.series_id = $2::uuid
+                AND v.series_id = $3::uuid
         )
         OR EXISTS (
             SELECT 1
             FROM series_bundles b
             WHERE b.tenant_id = p.tenant_id
                 AND b.id = p.series_bundle_id
-                AND b.series_id = $2::uuid
+                AND b.series_id = $3::uuid
         )
     )
     AND (
-        $3::uuid IS NULL
-        OR p.episode_id = $3::uuid
-    )
-    AND (
         $4::uuid IS NULL
-        OR p.user_id = $4::uuid
+        OR p.episode_id = $4::uuid
     )
     AND (
-        $5::text IS NULL
+        $5::uuid IS NULL
+        OR p.user_id = $5::uuid
+    )
+    AND (
+        $6::text IS NULL
         OR EXISTS (
             SELECT 1
             FROM users u
             WHERE u.tenant_id = p.tenant_id
                 AND u.id = p.user_id
-                AND lower(u.email) = lower($5::text)
+                AND lower(u.email) = lower($6::text)
         )
-    )
-    AND (
-        $6::timestamptz IS NULL
-        OR p.purchased_at >= $6::timestamptz
     )
     AND (
         $7::timestamptz IS NULL
-        OR p.purchased_at < $7::timestamptz
+        OR p.purchased_at >= $7::timestamptz
     )
     AND (
-        $8::uuid IS NULL
+        $8::timestamptz IS NULL
+        OR p.purchased_at < $8::timestamptz
+    )
+    AND (
+        $9::uuid IS NULL
         OR (
-            $9::boolean
-            AND (p.purchased_at, p.id) <= ($10::timestamptz, $8::uuid)
+            $10::boolean
+            AND (p.purchased_at, p.id) <= ($11::timestamptz, $9::uuid)
         )
         OR (
-            NOT $9::boolean
-            AND (p.purchased_at, p.id) < ($10::timestamptz, $8::uuid)
+            NOT $10::boolean
+            AND (p.purchased_at, p.id) < ($11::timestamptz, $9::uuid)
         )
     )
 ORDER BY p.purchased_at DESC,
     p.id DESC
-LIMIT $11
+LIMIT $12
 `
 
 type ListPurchaseIDsForTenantDescParams struct {
 	TenantID          uuid.UUID      `json:"tenant_id"`
+	Kinds             []string       `json:"kinds"`
 	SeriesID          uuid.NullUUID  `json:"series_id"`
 	EpisodeID         uuid.NullUUID  `json:"episode_id"`
 	ReaderID          uuid.NullUUID  `json:"reader_id"`
@@ -1559,6 +1574,7 @@ type ListPurchaseIDsForTenantDescRow struct {
 func (q *Queries) ListPurchaseIDsForTenantDesc(ctx context.Context, arg ListPurchaseIDsForTenantDescParams) ([]ListPurchaseIDsForTenantDescRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListPurchaseIDsForTenantDesc,
 		arg.TenantID,
+		pq.Array(arg.Kinds),
 		arg.SeriesID,
 		arg.EpisodeID,
 		arg.ReaderID,

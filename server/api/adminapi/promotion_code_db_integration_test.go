@@ -296,7 +296,8 @@ func TestDBListPromotionCodeRedemptionsPagesTheNewestFirst(t *testing.T) {
 }
 
 // A redemption whose purchase is of a kind a later release added is left out
-// of the list, which goes on listing the rest while both releases serve.
+// of the list, which goes on listing the rest while both releases serve, and
+// takes no place on a page: a page of one is the redemption after it.
 func TestDBListPromotionCodeRedemptionsLeavesOutAKindItDoesNotKnow(t *testing.T) {
 	t.Parallel()
 
@@ -334,12 +335,13 @@ func TestDBListPromotionCodeRedemptionsLeavesOutAKindItDoesNotKnow(t *testing.T)
 	res, err := f.client.ListPromotionCodeRedemptions(f.ctx(), &publiraadminv1.ListPromotionCodeRedemptionsRequest{
 		Tenant:          f.admin.tenantContext(),
 		PromotionCodeId: code.Id,
+		Limit:           1,
 	})
 	if err != nil {
 		t.Fatalf("ListPromotionCodeRedemptions: %v", err)
 	}
-	if len(res.Redemptions) != 1 || res.Redemptions[0].Id != redemptionIDs[0].String() {
-		t.Fatalf("redemptions = %v, want only %s", res.Redemptions, redemptionIDs[0])
+	if len(res.Redemptions) != 1 || res.Redemptions[0].Id != redemptionIDs[0].String() || res.NextToken != "" {
+		t.Fatalf("redemptions = %v with next_token %q, want only %s and no token", res.Redemptions, res.NextToken, redemptionIDs[0])
 	}
 }
 

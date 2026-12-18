@@ -607,6 +607,7 @@ func (s *adminServer) ListPromotionCodeRedemptions(
 	params := dbmodels.ListPromotionCodeRedemptionsDescParams{
 		TenantID:         tenant.ID,
 		PromotionCodeID:  codeID,
+		Kinds:            protomapper.StoredPurchaseKinds(),
 		CursorRedeemedAt: sql.NullTime{Time: keys.Time, Valid: keys.Valid},
 		CursorInclusive:  keys.Inclusive,
 		CursorID:         uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
@@ -630,15 +631,8 @@ func (s *adminServer) ListPromotionCodeRedemptions(
 	redemptions := make([]*publiraadminv1.PromotionCodeRedemption, 0, len(rows))
 	for _, row := range rows {
 		kind, err := protomapper.PurchaseKindFromStored(row.Kind)
-		// A kind a later release added is left out, as the purchase lists
-		// leave it out, rather than failing the whole list while both
-		// releases serve.
-		if errors.Is(err, protomapper.ErrUnknownPurchaseKind) {
-			s.logger.WarnContext(ctx, "redemption list leaves out a purchase whose kind this build does not know", "tenant_id", tenant.ID.String(), "purchase_id", row.PurchaseID.String(), "error", err)
-			continue
-		}
 		if err != nil {
-			return nil, s.internalError(ctx, "failed to map a redemption", err, "tenant_id", tenant.ID.String(), "purchase_id", row.PurchaseID.String())
+			return nil, s.internalError(ctx, "purchase holds a kind this build does not know", err, "tenant_id", tenant.ID.String(), "purchase_id", row.PurchaseID.String())
 		}
 		redemptions = append(redemptions, &publiraadminv1.PromotionCodeRedemption{
 			Id:             row.ID.String(),

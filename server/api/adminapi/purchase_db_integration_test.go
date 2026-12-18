@@ -344,8 +344,8 @@ func recordAKindThisBuildDoesNotKnow(t *testing.T, env *adminDBEnv, purchaseID u
 }
 
 // A purchase of a kind a later release added is left out of the console's
-// lists, which go on listing the rest while both releases serve. A read of
-// that one purchase still refuses it.
+// lists, which go on listing the rest while both releases serve, and takes no
+// place on a page. A read of that one purchase still refuses it.
 func TestDBListPurchasesLeavesOutAKindItDoesNotKnow(t *testing.T) {
 	t.Parallel()
 
@@ -357,6 +357,11 @@ func TestDBListPurchasesLeavesOutAKindItDoesNotKnow(t *testing.T) {
 	recordAKindThisBuildDoesNotKnow(t, f.env, unknown)
 
 	assertPurchaseIDs(t, "purchases", f.list(t, &publiraadminv1.ListPurchasesRequest{}).Purchases, third, first)
+	page := f.list(t, &publiraadminv1.ListPurchasesRequest{Limit: 2})
+	assertPurchaseIDs(t, "a page of two", page.Purchases, third, first)
+	if page.NextToken != "" {
+		t.Fatalf("next_token = %q, want none past the purchase left out", page.NextToken)
+	}
 	assertPurchaseIDs(t, "purchases by Alice", f.listReader(t, &publiraadminv1.ListReaderPurchasesRequest{ReaderId: f.alice.ID.String()}).Purchases, third, first)
 
 	_, err := f.client().GetPurchase(f.ctx(), &publiraadminv1.GetPurchaseRequest{Tenant: f.admin.tenantContext(), PurchaseId: unknown.String()})

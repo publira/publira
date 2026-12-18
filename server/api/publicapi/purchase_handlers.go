@@ -512,6 +512,7 @@ func (s *apiServer) purchasePage(
 		UserID:            userID,
 		Surface:           surface,
 		Locale:            locale,
+		Kinds:             protomapper.StoredPurchaseKinds(),
 		CursorPurchasedAt: sql.NullTime{Time: keys.Time, Valid: keys.Valid},
 		CursorInclusive:   keys.Inclusive,
 		CursorID:          uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
@@ -685,16 +686,8 @@ func (s *apiServer) ListMyPurchases(
 	items := make([]*publirav1.MyPurchase, 0, len(rows))
 	for _, row := range rows {
 		item, err := purchaseItemFromRow(row, coinName, now)
-		// A kind a later release added is left out rather than failing the
-		// reader's whole library while both releases serve. Answering it as
-		// unspecified would not do: every client reads that as the permanent
-		// copy.
-		if errors.Is(err, protomapper.ErrUnknownPurchaseKind) {
-			s.logger.WarnContext(ctx, "purchase list leaves out a purchase whose kind this build does not know", "tenant_id", tenant.ID.String(), "purchase_id", row.id.String(), "error", err)
-			continue
-		}
 		if err != nil {
-			return nil, s.internalError(ctx, "failed to map a purchase", err, "tenant_id", tenant.ID.String(), "purchase_id", row.id.String())
+			return nil, s.internalError(ctx, "purchase holds a kind this build does not know", err, "tenant_id", tenant.ID.String(), "purchase_id", row.id.String())
 		}
 		items = append(items, item)
 	}

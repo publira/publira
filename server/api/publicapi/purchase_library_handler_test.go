@@ -13,7 +13,9 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/google/uuid"
+	"github.com/lib/pq"
 
+	"github.com/publira/publira/server/api/protomapper"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
@@ -33,7 +35,7 @@ func TestPurchaseListReturnsOnlySessionUsersPurchases(t *testing.T) {
 	expectAuthSession(mock, tenantID, userID, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyPurchasesDesc)).
-		WithArgs("ja", tenantID, userID, "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(21)).
+		WithArgs("ja", tenantID, userID, purchaseKindsArg(), "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(21)).
 		WillReturnRows(purchaseRows().AddRow(
 			purchaseID,
 			"purchase",
@@ -121,7 +123,7 @@ func TestPurchaseListReportsTheTaxOfAPurchase(t *testing.T) {
 		}
 	}
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyPurchasesDesc)).
-		WithArgs("ja", tenantID, userID, "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(21)).
+		WithArgs("ja", tenantID, userID, purchaseKindsArg(), "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(21)).
 		WillReturnRows(purchaseRows().
 			AddRow(row(uuid.Must(uuid.NewV7()), now, int32(1000), int32(100), nil)...).
 			AddRow(row(uuid.Must(uuid.NewV7()), now.Add(-time.Hour), nil, nil, nil)...).
@@ -158,53 +160,6 @@ func TestPurchaseListReportsTheTaxOfAPurchase(t *testing.T) {
 	assertPublicExpectations(t, mock)
 }
 
-// A purchase of a kind a later release added is left out of the library, and
-// the rest of the page and the token past it are answered as they would be
-// with it.
-func TestPurchaseListLeavesOutAKindItDoesNotKnow(t *testing.T) {
-	tenantID := uuid.Must(uuid.NewV7())
-	userID := uuid.Must(uuid.NewV7())
-	now := time.Now().UTC().Truncate(time.Microsecond)
-	testServer, mock := newTestPublicServer(t)
-	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
-	expectAuthSession(mock, tenantID, userID, now)
-
-	row := func(id uuid.UUID, kind string, purchasedAt time.Time) []driver.Value {
-		return []driver.Value{
-			id, kind, int32(500), "JPY", nil, nil, nil, nil, purchasedAt,
-			nil, nil, int32(0),
-			uuid.Must(uuid.NewV7()), "EPISODE001", "Episode title", "ja", int32(3),
-			nil, nil, nil, nil, nil, nil, int32(0), nil, nil, nil, nil,
-			uuid.Must(uuid.NewV7()), "SERIES001", "Series title", "ja",
-			int32(500), "", nil,
-		}
-	}
-	known := uuid.Must(uuid.NewV7())
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyPurchasesDesc)).
-		WithArgs("ja", tenantID, userID, "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(3)).
-		WillReturnRows(purchaseRows().
-			AddRow(row(known, "purchase", now)...).
-			AddRow(row(uuid.Must(uuid.NewV7()), "subscription", now.Add(-time.Hour))...).
-			AddRow(row(uuid.Must(uuid.NewV7()), "purchase", now.Add(-2*time.Hour))...))
-
-	client := publirav1connect.NewPurchaseServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
-	response, err := client.ListMyPurchases(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.ListMyPurchasesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
-		Limit:  2,
-	})
-	if err != nil {
-		t.Fatalf("ListMyPurchases: %v", err)
-	}
-	if len(response.Purchases) != 1 || response.Purchases[0].Id != known.String() {
-		t.Fatalf("purchases = %v, want only %s", response.Purchases, known)
-	}
-	if response.NextToken == "" {
-		t.Fatal("next_token is empty, want one past the purchase left out")
-	}
-	assertPublicExpectations(t, mock)
-}
-
 // A refunded purchase opens nothing, so the library must not offer it as one
 // the reader can still open, and says when the money went back.
 func TestPurchaseListReportsAFullyRefundedPurchase(t *testing.T) {
@@ -218,7 +173,7 @@ func TestPurchaseListReportsAFullyRefundedPurchase(t *testing.T) {
 	expectAuthSession(mock, tenantID, userID, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyPurchasesDesc)).
-		WithArgs("ja", tenantID, userID, "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(21)).
+		WithArgs("ja", tenantID, userID, purchaseKindsArg(), "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(21)).
 		WillReturnRows(purchaseRows().AddRow(
 			purchaseID,
 			"purchase",
@@ -292,7 +247,7 @@ func TestPurchaseListReportsAPurchaseRevokedWithoutARefund(t *testing.T) {
 	expectAuthSession(mock, tenantID, userID, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyPurchasesDesc)).
-		WithArgs("ja", tenantID, userID, "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(21)).
+		WithArgs("ja", tenantID, userID, purchaseKindsArg(), "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(21)).
 		WillReturnRows(purchaseRows().AddRow(
 			uuid.Must(uuid.NewV7()),
 			"purchase",
@@ -363,7 +318,7 @@ func TestPurchaseListReportsAPartlyRefundedPurchase(t *testing.T) {
 	expectAuthSession(mock, tenantID, userID, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyPurchasesDesc)).
-		WithArgs("ja", tenantID, userID, "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(21)).
+		WithArgs("ja", tenantID, userID, purchaseKindsArg(), "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(21)).
 		WillReturnRows(purchaseRows().AddRow(
 			uuid.Must(uuid.NewV7()),
 			"purchase",
@@ -446,6 +401,7 @@ func TestPurchaseListForwardPageReturnsNeighborTokens(t *testing.T) {
 			"ja",
 			tenantID,
 			userID,
+			purchaseKindsArg(),
 			"web",
 			sql.NullTime{Time: cursorAt, Valid: true},
 			false,
@@ -490,6 +446,7 @@ func TestPurchaseListBackwardPageReturnsDisplayOrderAndNeighborTokens(t *testing
 			"ja",
 			tenantID,
 			userID,
+			purchaseKindsArg(),
 			"web",
 			sql.NullTime{Time: cursorAt, Valid: true},
 			false,
@@ -559,6 +516,7 @@ func TestPurchaseListEmptyPagesReturnRecoveryTokens(t *testing.T) {
 					"ja",
 					tenantID,
 					userID,
+					purchaseKindsArg(),
 					"web",
 					sql.NullTime{Time: cursorAt, Valid: true},
 					tt.inclusive,
@@ -632,6 +590,16 @@ func TestPurchaseListRequiresSignIn(t *testing.T) {
 		t.Fatalf("ListMyPurchases code = %v, want %v", connect.CodeOf(err), connect.CodeUnauthenticated)
 	}
 	assertPublicExpectations(t, mock)
+}
+
+// purchaseKindsArg is the kinds a list of purchases keeps to, as the driver
+// is handed them.
+func purchaseKindsArg() driver.Value {
+	value, err := pq.Array(protomapper.StoredPurchaseKinds()).Value()
+	if err != nil {
+		panic(err)
+	}
+	return value
 }
 
 func purchaseRows() *sqlmock.Rows {
