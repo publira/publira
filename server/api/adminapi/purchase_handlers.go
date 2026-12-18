@@ -410,8 +410,15 @@ func (s *adminServer) listPurchasePage(
 	purchases := make([]*publiraadminv1.AdminPurchase, 0, len(rows))
 	for _, row := range rows {
 		purchase, err := mapPurchase(row, payments)
+		// A kind a later release added is left out, as the reader's library
+		// leaves it out, rather than failing the whole list while both
+		// releases serve.
+		if errors.Is(err, protomapper.ErrUnknownPurchaseKind) {
+			s.logger.WarnContext(ctx, "purchase list leaves out a purchase whose kind this build does not know", "tenant_id", filter.tenantID.String(), "purchase_id", row.ID.String(), "error", err)
+			continue
+		}
 		if err != nil {
-			return purchaseListPage{}, s.internalError(ctx, "purchase holds a kind this build does not know", err, "tenant_id", filter.tenantID.String(), "purchase_id", row.ID.String())
+			return purchaseListPage{}, s.internalError(ctx, "failed to map a purchase", err, "tenant_id", filter.tenantID.String(), "purchase_id", row.ID.String())
 		}
 		purchases = append(purchases, purchase)
 	}

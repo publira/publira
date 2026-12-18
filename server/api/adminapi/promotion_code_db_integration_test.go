@@ -295,6 +295,54 @@ func TestDBListPromotionCodeRedemptionsPagesTheNewestFirst(t *testing.T) {
 	}
 }
 
+// A redemption whose purchase is of a kind a later release added is left out
+// of the list, which goes on listing the rest while both releases serve.
+func TestDBListPromotionCodeRedemptionsLeavesOutAKindItDoesNotKnow(t *testing.T) {
+	t.Parallel()
+
+	f := newPromotionCodeFixture(t)
+	code := f.create(t, &publiraadminv1.CreatePromotionCodeRequest{
+		Code:          "HALF",
+		DiscountKind:  publiraadminv1.PromotionCodeDiscountKind_PROMOTION_CODE_DISCOUNT_KIND_PERCENT,
+		DiscountValue: 50,
+		TargetKind:    publiraadminv1.PromotionCodeTargetKind_PROMOTION_CODE_TARGET_KIND_CATALOG,
+	})
+	reader := f.env.PG.SeedEndUser(t, f.admin.Tenant.ID, "PROMOREADER1", "reader@promo.example.com", "Reader")
+	base := time.Now().Add(-time.Hour).UTC().Truncate(time.Second)
+	purchaseIDs := make([]uuid.UUID, 0, 2)
+	redemptionIDs := make([]uuid.UUID, 0, 2)
+	for i := range 2 {
+		purchaseID := uuid.Must(uuid.NewV7())
+		if _, err := f.env.PG.DB.ExecContext(context.Background(), `
+			INSERT INTO purchases (id, tenant_id, user_id, episode_id, price_at_purchase, list_price, promotion_code_id, currency)
+			VALUES ($1, $2, $3, $4, 250, 500, $5, $6)
+		`, purchaseID, f.admin.Tenant.ID, reader.ID, f.episode.ID, code.Id, f.currency); err != nil {
+			t.Fatalf("insert purchase: %v", err)
+		}
+		redemptionID := uuid.Must(uuid.NewV7())
+		if _, err := f.env.PG.DB.ExecContext(context.Background(), `
+			INSERT INTO promotion_code_redemptions (id, tenant_id, promotion_code_id, user_id, purchase_id, redeemed_at)
+			VALUES ($1, $2, $3, $4, $5, $6)
+		`, redemptionID, f.admin.Tenant.ID, code.Id, reader.ID, purchaseID, base.Add(time.Duration(i)*time.Minute)); err != nil {
+			t.Fatalf("insert redemption: %v", err)
+		}
+		purchaseIDs = append(purchaseIDs, purchaseID)
+		redemptionIDs = append(redemptionIDs, redemptionID)
+	}
+	recordAKindThisBuildDoesNotKnow(t, f.env, purchaseIDs[1])
+
+	res, err := f.client.ListPromotionCodeRedemptions(f.ctx(), &publiraadminv1.ListPromotionCodeRedemptionsRequest{
+		Tenant:          f.admin.tenantContext(),
+		PromotionCodeId: code.Id,
+	})
+	if err != nil {
+		t.Fatalf("ListPromotionCodeRedemptions: %v", err)
+	}
+	if len(res.Redemptions) != 1 || res.Redemptions[0].Id != redemptionIDs[0].String() {
+		t.Fatalf("redemptions = %v, want only %s", res.Redemptions, redemptionIDs[0])
+	}
+}
+
 // Another tenant's code is not one this tenant can read or change.
 func TestDBPromotionCodeOfAnotherTenantIsNotFound(t *testing.T) {
 	t.Parallel()

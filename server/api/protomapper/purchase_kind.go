@@ -14,7 +14,9 @@ var ErrUnknownPurchaseKind = errors.New("unknown purchase kind")
 
 // PurchaseKindFromStored maps purchases.kind. A value naming neither sale nor
 // a tip is reported rather than answered as the permanent copy, which would
-// show a reader a rental as theirs for good.
+// show a reader a rental as theirs for good. A read of one purchase fails on
+// it; a list leaves the purchase out, so that a kind the next release adds
+// does not fail the lists of this one.
 func PurchaseKindFromStored(stored string) (publirattypesv1.PurchaseKind, error) {
 	switch paymentprovider.Kind(stored) {
 	case paymentprovider.KindPurchase:
