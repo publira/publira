@@ -2,14 +2,15 @@
 title: 앱 매니페스트
 description: 테넌트 앱의 이름과 스토어가 앱을 식별하는 식별자를 정하는 파일을 작성하고, 빌드하기 전에 확인합니다.
 published: 2026-11-03
-source_updated: 2026-10-21
+updated: 2026-12-18
+source_updated: 2026-12-18
 ---
 
 앱 매니페스트는 빌드가 누구의 앱인지를 나타내는 짧은 YAML 파일입니다. 홈 화면의 이름, 앱이 제공하는 단 하나의 테넌트, 그리고 앱을 게시하는 식별자를 담습니다. 테넌트 앱의 모든 빌드가 이 파일을 읽으므로, 테넌트의 다른 빌드 입력과 함께 리포지토리 밖에 두고 직접 버전 관리하세요.
 
 ## 매니페스트 작성하기
 
-[`mobile/config/app.example.yaml`](https://github.com/publira/publira/blob/main/mobile/config/app.example.yaml)을 `~/example-reader/app.yaml`처럼 자신의 디렉터리에 복사하고, 모든 값을 테넌트의 값으로 바꿉니다.
+[`mobile/config/app.example.yaml`](https://github.com/publira/publira/blob/main/mobile/config/app.example.yaml)을 `~/example-reader/app.yaml`처럼 자신의 디렉터리에 복사합니다. 이 파일의 첫 줄은 리포지토리 안의 경로로 형식을 가리키므로, 다른 곳에 둔 복사본에서는 편집기가 형식을 찾지 못합니다. 그 줄을 형식이 게시된 위치를 가리키는 아래의 줄로 바꾸고, 모든 값을 테넌트의 값으로 바꿉니다.
 
 ```yaml
 # yaml-language-server: $schema=https://www.publira.dev/schemas/app-manifest/v1.json

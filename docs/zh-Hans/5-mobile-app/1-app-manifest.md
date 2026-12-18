@@ -2,14 +2,15 @@
 title: 应用清单
 description: 编写为租户应用命名并指定商店识别它所用标识符的文件，并在构建前检查它。
 published: 2026-11-03
-source_updated: 2026-10-21
+updated: 2026-12-18
+source_updated: 2026-12-18
 ---
 
 应用清单是一个简短的YAML文件，说明一次构建属于谁的应用：主屏幕上的名称、它服务的唯一租户，以及发布它所用的标识符。租户应用的每次构建都会读取它，因此请把它和租户的其他构建输入放在一起，放在代码仓库之外，并纳入您自己的版本控制。
 
 ## 编写清单
 
-把[`mobile/config/app.example.yaml`](https://github.com/publira/publira/blob/main/mobile/config/app.example.yaml)复制到您自己的目录中，例如`~/example-reader/app.yaml`，并把每个值都替换为该租户的值：
+把[`mobile/config/app.example.yaml`](https://github.com/publira/publira/blob/main/mobile/config/app.example.yaml)复制到您自己的目录中，例如`~/example-reader/app.yaml`。它的第一行用代码仓库内的路径指向该格式，副本放在其他位置时编辑器就找不到它，因此请把这一行替换为下面指向该格式发布地址的那一行，并把每个值都替换为该租户的值：
 
 ```yaml
 # yaml-language-server: $schema=https://www.publira.dev/schemas/app-manifest/v1.json

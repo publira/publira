@@ -2,14 +2,15 @@
 title: 應用程式資訊清單
 description: 撰寫為租戶應用程式命名、並指定商店用來識別它之識別碼的檔案，並在建置前檢查它。
 published: 2026-11-03
-source_updated: 2026-10-21
+updated: 2026-12-18
+source_updated: 2026-12-18
 ---
 
 應用程式資訊清單是一個簡短的YAML檔案，說明某次建置是誰的應用程式：主畫面上的名稱、它服務的唯一租戶，以及發布時使用的識別碼。租戶應用程式的每次建置都會讀取它，因此請將它與租戶的其他建置輸入放在一起，置於儲存庫之外，並以您自己的版本控制管理。
 
 ## 撰寫資訊清單
 
-將[`mobile/config/app.example.yaml`](https://github.com/publira/publira/blob/main/mobile/config/app.example.yaml)複製到您自己的目錄，例如`~/example-reader/app.yaml`，並將每個值換成該租戶的值：
+將[`mobile/config/app.example.yaml`](https://github.com/publira/publira/blob/main/mobile/config/app.example.yaml)複製到您自己的目錄，例如`~/example-reader/app.yaml`。它的第一行以儲存庫內的路徑指向格式定義，副本放在其他位置時，編輯器便找不到該定義，因此請將這一行換成下方指向格式定義發布位置的那一行，並將每個值換成該租戶的值：
 
 ```yaml
 # yaml-language-server: $schema=https://www.publira.dev/schemas/app-manifest/v1.json
