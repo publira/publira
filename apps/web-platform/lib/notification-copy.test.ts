@@ -79,16 +79,59 @@ describe("notificationDisplay", () => {
       href: "/tenants/SeedTNNTAAA1",
       title: "An episode could not be published",
     });
-
-    await expect(
-      notificationDisplay("episode_publish_failed", {}, en)
-    ).resolves.toEqual({
-      description:
-        "the scheduled episode could not be published. Open the episode and try publishing again.",
-      href: undefined,
-      title: "An episode could not be published",
-    });
   });
+
+  // The description opens with the subject, so every name the payload can
+  // leave it with has to start a sentence, the ones that are not a title too.
+  it.each([
+    {
+      description:
+        "“Episode 1” could not be published. Open the episode and try publishing again.",
+      payload: { episode_title: "Episode 1" },
+      subject: "a titled episode",
+    },
+    {
+      description:
+        "An episode of “Series A” could not be published. Open the episode and try publishing again.",
+      payload: { series_title: "Series A" },
+      subject: "a series title alone",
+    },
+    {
+      description:
+        "The scheduled episode could not be published. Open the episode and try publishing again.",
+      payload: {},
+      subject: "neither title",
+    },
+    {
+      description:
+        "“Episode 1” could not be published for tenant “Acme”. Open the episode and try publishing again.",
+      payload: { episode_title: "Episode 1", tenant_name: "Acme" },
+      subject: "a titled episode of a named tenant",
+    },
+    {
+      description:
+        "An episode of “Series A” could not be published for tenant “Acme”. Open the episode and try publishing again.",
+      payload: { series_title: "Series A", tenant_name: "Acme" },
+      subject: "a series title alone of a named tenant",
+    },
+    {
+      description:
+        "The scheduled episode could not be published for tenant “Acme”. Open the episode and try publishing again.",
+      payload: { tenant_name: "Acme" },
+      subject: "neither title of a named tenant",
+    },
+  ])(
+    "starts the failure copy for $subject with a capital letter",
+    async ({ description, payload }) => {
+      const display = await notificationDisplay(
+        "episode_publish_failed",
+        payload,
+        en
+      );
+
+      expect(display.description).toBe(description);
+    }
+  );
 
   it("builds that copy from the catalog it is given, so locale=ja is Japanese", async () => {
     await expect(

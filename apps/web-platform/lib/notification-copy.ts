@@ -65,7 +65,9 @@ export interface NotificationDisplay {
  * Each branch is a whole catalog message rather than a fragment the caller
  * joins: quoting, the particle that follows a title, and the word order all
  * differ by language, so a sentence assembled from pieces here would only read
- * correctly in the language the pieces were written for.
+ * correctly in the language the pieces were written for. Every description
+ * opens with the subject, so the names that are not a quoted title are written
+ * to start a sentence.
  */
 const episodeSubject = async (
   locale: Locale,
