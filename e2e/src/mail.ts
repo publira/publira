@@ -127,40 +127,65 @@ export const countArrivedMessagesTo = async (
   return summaries.length;
 };
 
-/** The newest message addressed to `recipient`, waiting until one arrives. */
+const messageById = async (id: string): Promise<Message> => {
+  const message = await mailpitJson<MailpitMessage>(`/api/v1/message/${id}`);
+
+  return { id: message.ID, subject: message.Subject, text: message.Text };
+};
+
+/**
+ * The newest message addressed to `recipient` that `matches` accepts, waiting
+ * until one arrives.
+ *
+ * A step that completes a flow can mail the same address again — a finished
+ * reset sends a "password changed" notice — so a spec that goes back to an
+ * earlier message picks it by what it is rather than by being the newest.
+ */
 export const waitForMessageTo = async (
   recipient: string,
+  matches: (message: Message) => boolean = () => true,
   timeoutMs = DEFAULT_TIMEOUT_MS
 ): Promise<Message> => {
+  let found: Message | undefined;
+
   // expect.poll owns the interval and the deadline, so mail that never arrives
   // fails here — naming the address — instead of at an assertion further down.
+  // A message deleted between the list and the read fails one attempt, and the
+  // next attempt lists the mailbox again.
   await expect
     .poll(
       async () => {
         const summaries = await summariesTo(recipient);
 
-        return summaries.length;
+        const messages = await Promise.all(
+          summaries.map((summary) => messageById(summary.ID))
+        );
+
+        found = messages.find(matches);
+
+        return found !== undefined;
       },
-      { message: `no message arrived for ${recipient}`, timeout: timeoutMs }
+      {
+        message: `no matching message arrived for ${recipient}`,
+        timeout: timeoutMs,
+      }
     )
-    .toBeGreaterThan(0);
+    .toBe(true);
 
-  const [newest] = await summariesTo(recipient);
-
-  if (!newest) {
-    throw new Error(
-      `the message for ${recipient} was deleted while it was read`
-    );
+  if (!found) {
+    throw new Error(`no matching message arrived for ${recipient}`);
   }
 
-  const message = await mailpitJson<MailpitMessage>(
-    `/api/v1/message/${newest.ID}`
-  );
-
-  return { id: message.ID, subject: message.Subject, text: message.Text };
+  return found;
 };
 
 const LINK_PATTERN = /https?:\/\/\S+/gu;
+
+/** Whether `message` carries a link whose path is `pathname`. */
+export const carriesLink = (message: Message, pathname: string): boolean =>
+  [...message.text.matchAll(LINK_PATTERN)].some(
+    ([link]) => new URL(link).pathname === pathname
+  );
 
 /**
  * The first link in `message` whose path is `pathname`, exactly as mailed.

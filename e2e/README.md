@@ -96,7 +96,7 @@ e2e/
 
 The `mailpit` service is the stack's SMTP sink: intake on `PUBLIRA_E2E_MAILPIT_SMTP_PORT` (default `1026`), messages on `PUBLIRA_E2E_MAILPIT_HTTP_PORT` (default `8026`). `task e2e:db` points the platform and tenant SMTP settings at that intake, so what publira server and the worker send lands there.
 
-`src/mail.ts` reads it back over that API, at the origin `MAILPIT_BASE_URL` in `src/urls.ts` names (`PUBLIRA_E2E_MAILPIT_BASE_URL`): `waitForMessageTo(recipient)` returns the newest message for one address, `clearMessagesTo(recipient)` deletes that address's mail, and `tokenFromLink(message, pathname)` returns the `token` query value of the link whose path matches.
+`src/mail.ts` reads it back over that API, at the origin `MAILPIT_BASE_URL` in `src/urls.ts` names (`PUBLIRA_E2E_MAILPIT_BASE_URL`): `waitForMessageTo(recipient, matches?)` returns the newest message for one address that `matches` accepts, `carriesLink(message, pathname)` says whether a message carries a link with that path, `clearMessagesTo(recipient)` deletes that address's mail, and `tokenFromLink(message, pathname)` returns the `token` query value of the link whose path matches.
 
 The `email-renderer` service turns a template into the HTML part of the mail the worker delivers; the subject and the plain-text body are the worker's own. It is a host process like the rest: `PUBLIRA_E2E_EMAIL_RENDERER_PORT` (default `8300`) is its port, and `PUBLIRA_EMAIL_RENDERER_URL` — built from that port, never inherited — is what points the worker at it. A run whose renderer is not up still delivers mail, as text alone, so a suite that asserts on the HTML part needs it running.
 
