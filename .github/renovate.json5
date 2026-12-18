@@ -122,14 +122,15 @@
         '//\\s*renovate:\\s*datasource=(?<datasource>docker)\\s+\\w+\\s*=\\s*"(?<depName>[^":@\\s]+):(?<currentValue>[^"@\\s]+)@(?<currentDigest>sha256:[0-9a-f]{64})"',
       ],
     },
-    // No manager reads a matrix value, so a CI job that runs an image chosen
-    // per matrix entry annotates the line the same way.
+    // Read by the shared preset from publira/.github#321 on, which this
+    // entry duplicates until then: a version a CI job takes per matrix entry,
+    // annotated as the `*_VERSION` pins are, on a key ending in `-version`.
     {
       customType: "regex",
-      description: "Image references annotated with `# renovate: datasource=docker` in workflow matrices.",
+      description: "Annotated versions in workflow matrices.",
       managerFilePatterns: [".github/workflows/*.yml"],
       matchStrings: [
-        "#\\s*renovate:\\s*datasource=(?<datasource>docker)\\s+[\\w-]+:\\s*(?<depName>[^\\s:@]+):(?<currentValue>[^\\s@]+)@(?<currentDigest>sha256:[0-9a-f]{64})\\s",
+        "#\\s*renovate:\\s*datasource=(?<datasource>[a-z.-]+)\\s+depName=(?<depName>\\S+?)(?:\\s+packageName=(?<packageName>\\S+?))?(?:\\s+versioning=(?<versioning>\\S+?))?(?:\\s+extractVersion=(?<extractVersion>\\S+?))?\\s+(?:-\\s+)?[a-z0-9-]+-version:\\s*[\"']?(?<currentValue>[^@\"'\\s]+)(?:@(?<currentDigest>sha256:[0-9a-f]{64}))?[\"']?\\s",
       ],
     },
   ],

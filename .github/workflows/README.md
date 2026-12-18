@@ -250,18 +250,18 @@ Implementation:
 
 ### PostgreSQL majors
 
-A release is tested against PostgreSQL 18 and PostgreSQL 19, the majors [Installing](../../docs/en/2-deployments/2-installing.md) names. PostgreSQL 18 is the one the Compose stacks and `internal/testutil` run, and its entries of the jobs below run those images as they are. The PostgreSQL 19 entries hand the image their matrix pins to `PUBLIRA_TEST_POSTGRES_IMAGE`, which each of those images gives way to:
+A release is tested against PostgreSQL 18 and PostgreSQL 19, the majors [Installing](../../docs/en/2-deployments/2-installing.md) names. PostgreSQL 18 is the one the Compose stacks and `internal/testutil` run, and its entries of the jobs below run those images as they are. The PostgreSQL 19 entries hand `postgres:<postgres-version>`, the version their matrix pins, to `PUBLIRA_TEST_POSTGRES_IMAGE`, which each of those images gives way to:
 
 | Job | What runs on PostgreSQL 19 |
 | --- | --- |
 | `Test / Go` | The packages of each share whose tests link Testcontainers' PostgreSQL module (`scripts/go-test-share.sh <share> --postgres`) |
-| `Test / DB Migrations` | The `migrate` round trip, on a service whose image the matrix names for both majors |
+| `Test / DB Migrations` | The `migrate` round trip, on a service whose version the matrix pins for both majors |
 | `Test / Restore` | The whole job |
 | `Test / Bootstrap` | The whole job, with `e2e/bootstrap/compose.postgres.yaml` laid over the root `compose.yaml` |
 
 The end-to-end jobs, `Test / E2E`, `Test / E2E Search`, and `Test / Mobile E2E (live)`, run on PostgreSQL 18 alone, so of the Playwright groups only `restore`, which `Test / Restore` runs, runs on PostgreSQL 19 as well.
 
-Renovate moves each pin within its own major and proposes neither a move onto the other: a rule in [`.github/renovate.json5`](../renovate.json5) turns off major updates of `postgres`, and a custom manager there reads the `# renovate: datasource=docker` line above each matrix entry. A new major is taken on by hand, by adding a matrix entry beside the two, and the Compose stacks move to it only by a change of their own.
+Renovate moves each pin within its own major and proposes neither a move onto the other: a rule in [`.github/renovate.json5`](../renovate.json5) turns off major updates of `postgres`, and each matrix entry pins its tag and digest as `postgres-version`, under a `# renovate: datasource=docker depName=postgres` line, the annotation the shared Renovate preset reads in workflow matrices. A new major is taken on by hand, by adding a matrix entry beside the two, and the Compose stacks move to it only by a change of their own.
 
 The branch ruleset requires only final aggregation job **`Summary`** (shown as `CI / Summary`). Intermediate jobs can be skipped by filters; `Summary` treats `skipped` as success. The same requirement is what the merge queue on `main` runs, so `Summary` has to be reported on merge-group commits as well as on pull requests.
 
@@ -443,7 +443,7 @@ A finding below high is printed in the log as `below high:` and passes. An entry
    | `Check` | `pnpm locales:check`, `sqlc diff`, `buf generate` / generated diff, `scripts/check-proto-compat.sh`, `pnpm docs:check` (the pages under `docs/<locale>/`, the translations against `docs/en/`, and the links from them and between the repository's Markdown to a file and a heading), and `pnpm typecheck` |
    | `Scan / Go` | `scripts/check-go-vulns.sh origin/main`, or `scripts/check-go-vulns.sh` for every finding regardless of the base |
    | `Scan / Dependencies` | `scripts/check-dependency-vulns.sh origin/main`, or `scripts/check-dependency-vulns.sh` for every finding regardless of the base |
-   | `Test / Go (<share>, PostgreSQL <major>)` | `task server:test-short` then `task server:test`, or one share alone with `go test -count=1 $(../scripts/go-test-share.sh <share>)` in `server/`; on PostgreSQL 19, with `PUBLIRA_TEST_POSTGRES_IMAGE` set to the image the entry names and `--postgres` after the share |
+   | `Test / Go (<share>, PostgreSQL <major>)` | `task server:test-short` then `task server:test`, or one share alone with `go test -count=1 $(../scripts/go-test-share.sh <share>)` in `server/`; on PostgreSQL 19, with `PUBLIRA_TEST_POSTGRES_IMAGE` set to `postgres:<postgres-version>` of the entry and `--postgres` after the share |
    | `Test / TypeScript` | `pnpm test` and `pnpm test:scripts` |
    | `Test / Bash` | `shellcheck --external-sources --source-path=SCRIPTDIR --severity=warning $(git ls-files '*.sh')`, `shfmt -i 2 -ci -sr -d $(git ls-files '*.sh')`, `task dev-env:test`, `task e2e:test-lib`, and `task mobile:test-device-ports` |
    | `Test / DB Migrations (PostgreSQL <major>)` | `task db:reset`, against a database of that major; use `task db:rollback` for down only. `scripts/check-migration-order.sh` reproduces the ordering guard; an append-only failure is not reproduced locally — restore the migration and add a new one instead |
@@ -457,7 +457,7 @@ A finding below high is printed in the log as `below high:` and passes. An entry
    | `Test / E2E (<group> <shard>)` | `PUBLIRA_E2E_GROUP=<group> task e2e -- --shard=<shard>` |
    | `Test / E2E (tracing 1/1)` | `task e2e:tracing` |
    | `Test / E2E Search` | `task e2e:search` |
-   | `Test / Restore (PostgreSQL <major>)` | `task e2e:restore`, with `PUBLIRA_TEST_POSTGRES_IMAGE` set to the image the PostgreSQL 19 entry names; or `task e2e:build`, `task docker:build:publiractl`, and `bash scripts/backup-and-restore.sh` |
+   | `Test / Restore (PostgreSQL <major>)` | `task e2e:restore`, with `PUBLIRA_TEST_POSTGRES_IMAGE` set to `postgres:<postgres-version>` of the PostgreSQL 19 entry; or `task e2e:build`, `task docker:build:publiractl`, and `bash scripts/backup-and-restore.sh` |
    | `Test / Bootstrap (PostgreSQL <major>)` | `task e2e:bootstrap`, with `PUBLIRA_TEST_POSTGRES_IMAGE` set as for `Test / Restore` (`PUBLIRA_BOOTSTRAP_SKIP_DEV=1` if `task dev` cannot stop) |
    | `Test / Routing` | `task e2e:routing` |
    | `Test / Deploy` | `task deploy:check`, then `task docker:verify:full` and `task deploy:smoke` |
