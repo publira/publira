@@ -36,6 +36,16 @@
       matchPackageNames: ["ghcr.io/pnpm/pnpm", "pnpm"],
       matchUpdateTypes: ["digest", "patch", "minor", "major"],
     },
+    // CI tests every PostgreSQL major a release supports on a pin of its own,
+    // and each pin moves within its major alone: proposed the next major, the
+    // older pin would become a second copy of the newer one. Which majors are
+    // supported, and which one the Compose stacks run, is decided by hand.
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["postgres"],
+      matchUpdateTypes: ["major"],
+      enabled: false,
+    },
   ],
   // `customManagers` is a mergeable array, so these append to the org preset's
   // managers rather than replacing them. Each entry carries the `depName` of the
@@ -110,6 +120,16 @@
       managerFilePatterns: ["server/internal/testutil/*.go"],
       matchStrings: [
         '//\\s*renovate:\\s*datasource=(?<datasource>docker)\\s+\\w+\\s*=\\s*"(?<depName>[^":@\\s]+):(?<currentValue>[^"@\\s]+)@(?<currentDigest>sha256:[0-9a-f]{64})"',
+      ],
+    },
+    // No manager reads a matrix value, so a CI job that runs an image chosen
+    // per matrix entry annotates the line the same way.
+    {
+      customType: "regex",
+      description: "Image references annotated with `# renovate: datasource=docker` in workflow matrices.",
+      managerFilePatterns: [".github/workflows/*.yml"],
+      matchStrings: [
+        "#\\s*renovate:\\s*datasource=(?<datasource>docker)\\s+[\\w-]+:\\s*(?<depName>[^\\s:@]+):(?<currentValue>[^\\s@]+)@(?<currentDigest>sha256:[0-9a-f]{64})\\s",
       ],
     },
   ],

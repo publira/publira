@@ -225,10 +225,10 @@ Implementation:
 | `Lint / Go` | `go mod tidy` drift guard, then `golangci-lint run ./...` in `server/`. | [`server/AGENTS.md`](../../server/AGENTS.md) |
 | `Scan / Go` | `govulncheck ./...` in `server/` through `scripts/check-go-vulns.sh`, on the change and on the commit it goes onto, failing on a reachable vulnerability the change brings that `server/govulncheck-ignore.json` does not accept. The job is defined in `scan.yml`, which `Weekly scan` calls too. | [Vulnerability scan](#vulnerability-scan) |
 | `Scan / Dependencies` | osv-scanner over `pnpm-lock.yaml` and `mobile/pubspec.lock` through `scripts/check-dependency-vulns.sh`, on the change and on the commit it goes onto, failing on a high or critical advisory the change brings that `osv-scanner.toml` does not accept. The job is defined in `scan.yml`, which `Weekly scan` calls too. | [Dependency scan](#dependency-scan) |
-| `Test / Go (<share>)` | `go test -count=1` in `server/` on one share of the packages `go test ./...` finds, as [`scripts/go-test-share.sh`](../../scripts/go-test-share.sh) assigns them: `search`, which first builds the OpenSearch and Elasticsearch images its tests run on, `api`, or `other`. On `main`, saves the share's `test-<share>` Go build cache. | [`server/AGENTS.md`](../../server/AGENTS.md) |
+| `Test / Go (<share>, PostgreSQL <major>)` | `go test -count=1` in `server/` on one share of the packages `go test ./...` finds, as [`scripts/go-test-share.sh`](../../scripts/go-test-share.sh) assigns them: `search`, which first builds the OpenSearch and Elasticsearch images its tests run on, `api`, or `other`. Each share runs on [both PostgreSQL majors](#postgresql-majors), on 19 only its packages that can start a PostgreSQL container. On `main`, the PostgreSQL 18 entry saves the share's `test-<share>` Go build cache. | [`server/AGENTS.md`](../../server/AGENTS.md) |
 | `Test / TypeScript` | `pnpm test`, then `pnpm test:scripts` for the `node --test` suites under `scripts/`. | [`apps/AGENTS.md`](../../apps/AGENTS.md) |
 | `Test / Bash` | ShellCheck and shfmt across tracked Bash files, then `task dev-env:test`, `task e2e:test-lib`, and `task mobile:test-device-ports` for the isolated development-profile and E2E-stack Bash libraries and the device ports the mobile integration tests use. | This file |
-| `Test / DB Migrations` | Append-only and version-ordering guards on `db/migrations/`, then empty Postgres: `migrate up` → `down -all` → `up`. | [`db/AGENTS.md`](../../db/AGENTS.md) |
+| `Test / DB Migrations (PostgreSQL <major>)` | Append-only and version-ordering guards on `db/migrations/` in the PostgreSQL 18 entry, then empty Postgres of [each major](#postgresql-majors): `migrate up` → `down -all` → `up`. | [`db/AGENTS.md`](../../db/AGENTS.md) |
 | `Test / Mobile` | `task mobile:deps` and `task mobile:check`, then a check that they left nothing under `mobile/` changed or added, which fails a dependency update whose committed plugin registrants under `mobile/linux/flutter/` no longer match the plugins it resolves. | [`mobile/README.md`](../../mobile/README.md) |
 | `Test / Mobile Android` | A production APK from `mobile/config/app.example.yaml` through `task mobile:build`, signed with a throwaway upload key. | [`mobile/README.md`](../../mobile/README.md) |
 | `Test / Mobile E2E Build` | `task server:build` once, uploaded as `mobile-e2e-build` for `Test / Mobile E2E (live)`. | [`mobile/README.md`](../../mobile/README.md#integration-tests) |
@@ -238,8 +238,8 @@ Implementation:
 | `Test / E2E (<group> <shard>)` | `task e2e:run-built` on `e2e-build` for one group of Playwright projects, or one shard of `main`, `admin`, or `docs-screenshots`: readiness, Playwright, teardown, on a stack of its own. The `tracing` entry alone runs its stack with `PUBLIRA_E2E_TRACING=on`. On `main`, saves the Playwright browser cache every E2E job restores. | [`e2e/README.md`](../../e2e/README.md#groups) |
 | `Test / E2E Report` | Only when a `Test / E2E` entry failed: every entry's blob report merged into one HTML report. | [`e2e/README.md`](../../e2e/README.md#ci) |
 | `Test / E2E Search` | `task e2e:search`: the same lifecycle with OpenSearch in the stack and the server on it, running the catalog search and search settings specs alone. On `main`, saves the same Playwright browser cache when it missed. | [`e2e/README.md`](../../e2e/README.md#catalog-search-on-opensearch) |
-| `Test / Restore` | `task e2e:restore`: the seeded E2E stack backed up and restored into an empty PostgreSQL, bucket, and Valkey with the commands of the backup runbook, which [`scripts/backup-and-restore.sh`](../../scripts/backup-and-restore.sh) runs and the runbook quotes; the restored database and bucket compared with the ones backed up, then the runbook's **Verify a restore** checks, the last of them as the `restore` Playwright group. | [`e2e/README.md`](../../e2e/README.md#backup-and-restore), [`docs/README.md`](../../docs/README.md#commands-a-script-runs) |
-| `Test / Bootstrap` | `task e2e:bootstrap`: empty volume, `task setup`, DB restart, `task dev`. | [`e2e/bootstrap/README.md`](../../e2e/bootstrap/README.md) |
+| `Test / Restore (PostgreSQL <major>)` | `task e2e:restore` on [each PostgreSQL major](#postgresql-majors): the seeded E2E stack backed up and restored into an empty PostgreSQL, bucket, and Valkey with the commands of the backup runbook, which [`scripts/backup-and-restore.sh`](../../scripts/backup-and-restore.sh) runs and the runbook quotes; the restored database and bucket compared with the ones backed up, then the runbook's **Verify a restore** checks, the last of them as the `restore` Playwright group. | [`e2e/README.md`](../../e2e/README.md#backup-and-restore), [`docs/README.md`](../../docs/README.md#commands-a-script-runs) |
+| `Test / Bootstrap (PostgreSQL <major>)` | `task e2e:bootstrap` on [each PostgreSQL major](#postgresql-majors): empty volume, `task setup`, DB restart, `task dev`. | [`e2e/bootstrap/README.md`](../../e2e/bootstrap/README.md) |
 | `Test / Routing` | `task e2e:routing`: host, `/rpc`, and `/images` connectivity on Traefik, nginx, and Caddy. | [`e2e/routing/README.md`](../../e2e/routing/README.md) |
 | `Test / Deploy` | `task deploy:check`, which also runs the checkout's `publiractl env generate` against `.env.example` and renders the Compose file from the release archive extracted away from the checkout, then `task docker:verify:full` and `task deploy:smoke`: the deployment Compose file brought up from that archive with every image, set up, and reached through its edge, including an image resized through libvips. | [`infra/deploy/README.md`](../../infra/deploy/README.md) |
 | `Build` | `pnpm build` for Web and `task server:build` for Go; on `main`, saves the `build` Go build cache every job that builds the server restores. | This file |
@@ -247,6 +247,21 @@ Implementation:
 | `Cache / Prune Playwright browsers` | On `main` only: deletes every Playwright browser cache entry on `main` but the newest. | This file |
 | `Docker / <target>` | `task docker:build:*`, then web/node/publiractl smoke tests. | [`infra/docker/README.md`](../../infra/docker/README.md) |
 | `Summary` | Final aggregation of every job result. | This file |
+
+### PostgreSQL majors
+
+A release is tested against PostgreSQL 18 and PostgreSQL 19, the majors [Installing](../../docs/en/2-deployments/2-installing.md) names. PostgreSQL 18 is the one the Compose stacks and `internal/testutil` run, and its entries of the jobs below run those images as they are. The PostgreSQL 19 entries hand the image their matrix pins to `PUBLIRA_TEST_POSTGRES_IMAGE`, which each of those images gives way to:
+
+| Job | What runs on PostgreSQL 19 |
+| --- | --- |
+| `Test / Go` | The packages of each share whose tests link Testcontainers' PostgreSQL module (`scripts/go-test-share.sh <share> --postgres`); a package that mocks the database with `sqlmock` alone has nothing to test on a second major |
+| `Test / DB Migrations` | The `migrate` round trip, on a service whose image the matrix names for both majors |
+| `Test / Restore` | The whole job |
+| `Test / Bootstrap` | The whole job, with `e2e/bootstrap/compose.postgres.yaml` laid over the root `compose.yaml` |
+
+The end-to-end jobs, `Test / E2E`, `Test / E2E Search`, and `Test / Mobile E2E (live)`, run on PostgreSQL 18 alone. They reach the database only through the server, whose queries `Test / Go` already runs on both majors, and they are the most expensive jobs of the workflow; `Test / Restore` runs the `restore` group on both, so a stack on PostgreSQL 19 is still brought up and served on every pull request it concerns.
+
+Renovate moves each pin within its own major and proposes neither a move onto the other: a rule in [`.github/renovate.json5`](../renovate.json5) turns off major updates of `postgres`, and a custom manager there reads the `# renovate: datasource=docker` line above each matrix entry. A new major is taken on by hand, by adding a matrix entry beside the two, and the Compose stacks move to it only by a change of their own.
 
 The branch ruleset requires only final aggregation job **`Summary`** (shown as `CI / Summary`). Intermediate jobs can be skipped by filters; `Summary` treats `skipped` as success. The same requirement is what the merge queue on `main` runs, so `Summary` has to be reported on merge-group commits as well as on pull requests.
 
@@ -428,10 +443,10 @@ A finding below high is printed in the log as `below high:` and passes. An entry
    | `Check` | `pnpm locales:check`, `sqlc diff`, `buf generate` / generated diff, `scripts/check-proto-compat.sh`, `pnpm docs:check` (the pages under `docs/<locale>/`, the translations against `docs/en/`, and the links from them and between the repository's Markdown to a file and a heading), and `pnpm typecheck` |
    | `Scan / Go` | `scripts/check-go-vulns.sh origin/main`, or `scripts/check-go-vulns.sh` for every finding regardless of the base |
    | `Scan / Dependencies` | `scripts/check-dependency-vulns.sh origin/main`, or `scripts/check-dependency-vulns.sh` for every finding regardless of the base |
-   | `Test / Go (<share>)` | `task server:test-short` then `task server:test`, or one share alone with `go test -count=1 $(../scripts/go-test-share.sh <share>)` in `server/` |
+   | `Test / Go (<share>, PostgreSQL <major>)` | `task server:test-short` then `task server:test`, or one share alone with `go test -count=1 $(../scripts/go-test-share.sh <share>)` in `server/`; on PostgreSQL 19, with `PUBLIRA_TEST_POSTGRES_IMAGE` set to the image the entry names and `--postgres` after the share |
    | `Test / TypeScript` | `pnpm test` and `pnpm test:scripts` |
    | `Test / Bash` | `shellcheck --external-sources --source-path=SCRIPTDIR --severity=warning $(git ls-files '*.sh')`, `shfmt -i 2 -ci -sr -d $(git ls-files '*.sh')`, `task dev-env:test`, `task e2e:test-lib`, and `task mobile:test-device-ports` |
-   | `Test / DB Migrations` | `task db:reset`; use `task db:rollback` for down only. `scripts/check-migration-order.sh` reproduces the ordering guard; an append-only failure is not reproduced locally — restore the migration and add a new one instead |
+   | `Test / DB Migrations (PostgreSQL <major>)` | `task db:reset`, against a database of that major; use `task db:rollback` for down only. `scripts/check-migration-order.sh` reproduces the ordering guard; an append-only failure is not reproduced locally — restore the migration and add a new one instead |
    | `Test / Mobile` | `task mobile:deps` then `task mobile:check`, then `git status --porcelain -- mobile`, which must print nothing |
    | `Test / Mobile Android` | `task mobile:build -- mobile/config/app.example.yaml apk` with an upload key in `PUBLIRA_ANDROID_KEYSTORE` and the variables beside it |
    | `Test / Mobile E2E Build` | `task server:build` |
@@ -442,8 +457,8 @@ A finding below high is printed in the log as `below high:` and passes. An entry
    | `Test / E2E (<group> <shard>)` | `PUBLIRA_E2E_GROUP=<group> task e2e -- --shard=<shard>` |
    | `Test / E2E (tracing 1/1)` | `task e2e:tracing` |
    | `Test / E2E Search` | `task e2e:search` |
-   | `Test / Restore` | `task e2e:restore`, or `task e2e:build`, `task docker:build:publiractl`, and `bash scripts/backup-and-restore.sh` |
-   | `Test / Bootstrap` | `task e2e:bootstrap` (`PUBLIRA_BOOTSTRAP_SKIP_DEV=1` if `task dev` cannot stop) |
+   | `Test / Restore (PostgreSQL <major>)` | `task e2e:restore`, with `PUBLIRA_TEST_POSTGRES_IMAGE` set to the image the PostgreSQL 19 entry names; or `task e2e:build`, `task docker:build:publiractl`, and `bash scripts/backup-and-restore.sh` |
+   | `Test / Bootstrap (PostgreSQL <major>)` | `task e2e:bootstrap`, with `PUBLIRA_TEST_POSTGRES_IMAGE` set as for `Test / Restore` (`PUBLIRA_BOOTSTRAP_SKIP_DEV=1` if `task dev` cannot stop) |
    | `Test / Routing` | `task e2e:routing` |
    | `Test / Deploy` | `task deploy:check`, then `task docker:verify:full` and `task deploy:smoke` |
    | `Build` | `pnpm build` / `task server:build` |

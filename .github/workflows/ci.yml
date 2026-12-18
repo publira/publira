@@ -761,19 +761,31 @@ jobs:
       dependencies: ${{ needs.changes.outputs.scan_dependencies == 'true' }}
 
   test-go:
-    name: Test / Go (${{ matrix.share }})
+    name: Test / Go (${{ matrix.share }}, PostgreSQL ${{ matrix.postgres }})
     needs: changes
     if: needs.changes.outputs.test_go == 'true'
     runs-on: ubuntu-26.04
     # `go test ./...` keeps all four cores of one runner busy from start to
     # end, so the packages are spread over runners instead:
-    # scripts/go-test-share.sh says which package runs in which entry, and
-    # every package runs in exactly one. `Summary` reads the entries as the
-    # one result `Test / Go`, which fails when any of them fails.
+    # scripts/go-test-share.sh says which package runs in which share, and
+    # every package runs in exactly one. On PostgreSQL 19 a share runs only
+    # its packages that can start a PostgreSQL container (`--postgres`).
+    # `Summary` reads the entries as the one result `Test / Go`, which fails
+    # when any of them fails.
+    #
+    # The PostgreSQL 18 entries run the image internal/testutil defaults to;
+    # the 19 entries hand the image pinned here to
+    # PUBLIRA_TEST_POSTGRES_IMAGE. Renovate keeps each pin within its own
+    # major (.github/renovate.json5).
     strategy:
       fail-fast: false
       matrix:
         share: [search, api, other]
+        postgres: ["18", "19"]
+        include:
+          - postgres: "19"
+            # renovate: datasource=docker
+            postgres-image: postgres:19.0-alpine3.23@sha256:40ad7e457013448b5522c6c5d30dccb8248959c41adc0e56c1785be4293bbd67
     steps:
       - name: Setup / Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -820,28 +832,50 @@ jobs:
         env:
           PUBLIRA_TEST_OPENSEARCH_IMAGE: ${{ matrix.share == 'search' && 'publira/opensearch:ci' || '' }}
           PUBLIRA_TEST_ELASTICSEARCH_IMAGE: ${{ matrix.share == 'search' && 'publira/elasticsearch:ci' || '' }}
+          PUBLIRA_TEST_POSTGRES_IMAGE: ${{ matrix.postgres-image }}
           SHARE: ${{ matrix.share }}
+          POSTGRES_ONLY: ${{ matrix.postgres != '18' }}
         run: |
           set -euo pipefail
-          share_packages="$(../scripts/go-test-share.sh "${SHARE}")"
+          share_args=("${SHARE}")
+          if [[ "${POSTGRES_ONLY}" == true ]]; then
+            share_args+=(--postgres)
+          fi
+          share_packages="$(../scripts/go-test-share.sh "${share_args[@]}")"
           mapfile -t packages <<< "${share_packages}"
           go test -count=1 "${packages[@]}"
 
+      # The PostgreSQL 19 entry compiles a part of what the 18 entry of its
+      # share does, under the same key, so the 18 entry alone saves it.
       - name: Cache / Save Go build
-        if: github.ref == 'refs/heads/main' && steps.go.outputs.build-cache-hit != 'true'
+        if: github.ref == 'refs/heads/main' && matrix.postgres == '18' && steps.go.outputs.build-cache-hit != 'true'
         uses: ./.github/actions/main-cache-save
         with:
           path: ${{ steps.go.outputs.build-cache-path }}
           key: ${{ steps.go.outputs.build-cache-key }}
 
   test-db-migrations:
-    name: Test / DB Migrations
+    name: Test / DB Migrations (PostgreSQL ${{ matrix.postgres }})
     needs: changes
     if: needs.changes.outputs.test_db_migrations == 'true'
     runs-on: ubuntu-26.04
+    # PostgreSQL 18 is the major the Compose stacks run, and 19 the other
+    # major a release is tested against. Renovate keeps each pin within its
+    # own major (.github/renovate.json5).
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ["18", "19"]
+        include:
+          - postgres: "18"
+            # renovate: datasource=docker
+            postgres-image: postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5
+          - postgres: "19"
+            # renovate: datasource=docker
+            postgres-image: postgres:19.0-alpine3.23@sha256:40ad7e457013448b5522c6c5d30dccb8248959c41adc0e56c1785be4293bbd67
     services:
       postgres:
-        image: postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5
+        image: ${{ matrix.postgres-image }}
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: password
@@ -864,7 +898,10 @@ jobs:
       # database already recorded, so an edit reaches only databases built later.
       # On `push` to main, origin/main and HEAD are the same commit and the diff is
       # empty. See db/AGENTS.md.
+      # The two checks of the files themselves run in one entry: they read no
+      # database.
       - name: Validate / Migrations Are Append-Only
+        if: matrix.postgres == '18'
         run: |
           set -euo pipefail
           violations="$(git diff --name-status --find-renames origin/main...HEAD -- db/migrations/ | grep -v "^A$(printf '\t')" || true)"
@@ -878,6 +915,7 @@ jobs:
       # before pushing. On `push` to main, origin/main and HEAD are the same
       # commit and the branch adds nothing.
       - name: Validate / Migrations Sort Above main
+        if: matrix.postgres == '18'
         run: scripts/check-migration-order.sh
 
       - name: Setup / Install migrate
@@ -1707,10 +1745,21 @@ jobs:
           if-no-files-found: ignore
 
   test-restore:
-    name: Test / Restore
+    name: Test / Restore (PostgreSQL ${{ matrix.postgres }})
     needs: changes
     if: needs.changes.outputs.test_restore == 'true'
     runs-on: ubuntu-26.04
+    # The PostgreSQL 18 entry runs the image the stack pins itself; the 19
+    # entry hands the image pinned here to PUBLIRA_TEST_POSTGRES_IMAGE.
+    # Renovate keeps each pin within its own major (.github/renovate.json5).
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ["18", "19"]
+        include:
+          - postgres: "19"
+            # renovate: datasource=docker
+            postgres-image: postgres:19.0-alpine3.23@sha256:40ad7e457013448b5522c6c5d30dccb8248959c41adc0e56c1785be4293bbd67
     # The build, the publiractl image, and two stacks brought up one after
     # the other.
     timeout-minutes: 45
@@ -1798,6 +1847,7 @@ jobs:
         run: task e2e:restore
         env:
           CI: true
+          PUBLIRA_TEST_POSTGRES_IMAGE: ${{ matrix.postgres-image }}
 
       # Saved on `main` alone, for the reason `Test / E2E` gives.
       - name: Cache / Save Playwright browsers
@@ -1811,7 +1861,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: restore-artifacts
+          name: restore-artifacts-postgres-${{ matrix.postgres }}
           path: |
             e2e/playwright-report/
             e2e/test-results/
@@ -1819,10 +1869,21 @@ jobs:
           if-no-files-found: ignore
 
   test-bootstrap:
-    name: Test / Bootstrap
+    name: Test / Bootstrap (PostgreSQL ${{ matrix.postgres }})
     needs: changes
     if: needs.changes.outputs.test_bootstrap == 'true'
     runs-on: ubuntu-26.04
+    # The PostgreSQL 18 entry runs the image the stack pins itself; the 19
+    # entry hands the image pinned here to PUBLIRA_TEST_POSTGRES_IMAGE.
+    # Renovate keeps each pin within its own major (.github/renovate.json5).
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ["18", "19"]
+        include:
+          - postgres: "19"
+            # renovate: datasource=docker
+            postgres-image: postgres:19.0-alpine3.23@sha256:40ad7e457013448b5522c6c5d30dccb8248959c41adc0e56c1785be4293bbd67
     timeout-minutes: 45
     steps:
       - name: Setup / Checkout
@@ -1868,12 +1929,13 @@ jobs:
         run: task e2e:bootstrap
         env:
           CI: true
+          PUBLIRA_TEST_POSTGRES_IMAGE: ${{ matrix.postgres-image }}
 
       - name: Upload / Bootstrap artifacts
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: bootstrap-artifacts
+          name: bootstrap-artifacts-postgres-${{ matrix.postgres }}
           path: e2e/bootstrap/.run/logs/
           if-no-files-found: ignore
 

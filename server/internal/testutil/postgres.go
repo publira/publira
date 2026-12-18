@@ -34,7 +34,8 @@ const (
 	defaultUser     = "postgres"
 	defaultPassword = "password"
 
-	// Match CI postgres service major version closely enough for schema compatibility.
+	// The major the Compose stacks pin. CI runs the tests on the other major
+	// a release supports through postgresImage.
 	defaultPostgresImage = "postgres:18-alpine"
 
 	// templateDatabase holds the post-migration snapshot that Reset restores
@@ -161,6 +162,16 @@ func StartPostgres(t *testing.T) *PostgresEnv {
 	return sharedEnv
 }
 
+// postgresImage is the image every PostgreSQL container of this package runs:
+// PUBLIRA_TEST_POSTGRES_IMAGE when that is set, and otherwise
+// defaultPostgresImage.
+func postgresImage() string {
+	if image := strings.TrimSpace(os.Getenv("PUBLIRA_TEST_POSTGRES_IMAGE")); image != "" {
+		return image
+	}
+	return defaultPostgresImage
+}
+
 // StartBarePostgres starts a PostgreSQL container of the test's own, with no
 // migration applied and no role of this repository created, which roles being
 // cluster-wide makes the shared one unable to stand in for. It returns the
@@ -174,7 +185,7 @@ func StartBarePostgres(t *testing.T) string {
 	defer cancel()
 	container, err := postgres.Run(
 		ctx,
-		defaultPostgresImage,
+		postgresImage(),
 		postgres.WithDatabase(defaultDatabase),
 		postgres.WithUsername(defaultUser),
 		postgres.WithPassword(defaultPassword),
@@ -201,7 +212,7 @@ func StartBarePostgres(t *testing.T) string {
 func startPostgres(ctx context.Context) (*PostgresEnv, error) {
 	container, err := postgres.Run(
 		ctx,
-		defaultPostgresImage,
+		postgresImage(),
 		postgres.WithDatabase(defaultDatabase),
 		postgres.WithUsername(defaultUser),
 		postgres.WithPassword(defaultPassword),
