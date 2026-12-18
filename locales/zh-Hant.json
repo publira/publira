@@ -6477,6 +6477,7 @@
       "coin_pack_title": ".input {$count :integer}\n.input {$bonus :integer}\n.match $bonus\n0 {{{$count}{$coin_name}}}\n* {{{$count}{$coin_name}（含贈送{$bonus}）}}",
       "description": "查看您購買的章節以及它們的閱讀期限。",
       "download_csv": "下載CSV",
+      "download_failed": "無法下載您購買的內容。",
       "empty_description": "您購買的章節可以隨時從這裡開啟。",
       "empty_title": "您還沒有購買任何章節",
       "first_page": "前往第一頁",
@@ -6607,6 +6608,7 @@
       "subscription": "訂閱分潤",
       "tip": "打賞",
       "download_csv": "下載CSV",
+      "download_failed": "無法下載明細行。",
       "back_to_creator": "返回{$name}",
       "comments": {
         "link": "留言",

@@ -219,4 +219,37 @@ describe("GET /api/v1/my/creators/[creator_id]/statements/[period]/csv", () => {
       expect.stringMatching(/^\/ja\/login/u)
     );
   });
+
+  it("sends the reader back to the statement when the API answers a page token twice", async () => {
+    mockGetMyCreatorStatement.mockResolvedValue({
+      ...closedMonth,
+      nextToken: "SAME",
+    });
+
+    await expect(download({ query: "?locale=ja" })).rejects.toThrow(
+      `NEXT_REDIRECT /ja/my/creators/${CREATOR_ID}/statements/2025-12?download_failed=1`
+    );
+    expect(mockGetMyCreatorStatement).toHaveBeenCalledTimes(2);
+  });
+
+  it("sends the reader back to the statement rather than handing over part of a month past the line bound", async () => {
+    let page = 0;
+
+    mockGetMyCreatorStatement.mockImplementation(
+      ({ limit }: { limit: number }) => {
+        page += 1;
+
+        return Promise.resolve({
+          ...closedMonth,
+          lines: Array.from({ length: limit }, () => closedMonth.lines[0]),
+          nextToken: `PAGE${page + 1}`,
+        });
+      }
+    );
+
+    await expect(download()).rejects.toThrow(
+      `NEXT_REDIRECT /my/creators/${CREATOR_ID}/statements/2025-12?download_failed=1`
+    );
+    expect(mockGetMyCreatorStatement).toHaveBeenCalledTimes(100);
+  });
 });

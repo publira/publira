@@ -568,13 +568,13 @@ describe("getMyCreatorStatementExport", () => {
       expect.objectContaining({ token: "NEXT" }),
       SESSION
     );
-    expect(result?.creator.publicId).toBe("AUTHOR000001");
-    expect(result?.lines.map(({ lineNumber }) => lineNumber)).toEqual([
-      1, 2, 5,
-    ]);
+    expect(result.ok && result.value.creator.publicId).toBe("AUTHOR000001");
+    expect(
+      result.ok && result.value.lines.map(({ lineNumber }) => lineNumber)
+    ).toEqual([1, 2, 5]);
   });
 
-  it("answers null for a month that is not closed", async () => {
+  it("answers missing for a month that is not closed", async () => {
     mockListMyCreators.mockResolvedValue({
       creators: [creator],
       salesVisible: true,
@@ -588,11 +588,11 @@ describe("getMyCreatorStatementExport", () => {
         creatorId: CREATOR_ID,
         period: "2026-10",
       })
-    ).resolves.toBeNull();
+    ).resolves.toEqual({ ok: false, reason: "missing" });
   });
 
   it.each(["CREATOR_SALES_HIDDEN", "CREATOR_PAGES_DISABLED"])(
-    "answers null on a tenant that refuses the statement with %s",
+    "answers missing on a tenant that refuses the statement with %s",
     async (reason) => {
       mockListMyCreators.mockResolvedValue({
         creators: [creator],
@@ -605,7 +605,7 @@ describe("getMyCreatorStatementExport", () => {
           creatorId: CREATOR_ID,
           period: "2025-12",
         })
-      ).resolves.toBeNull();
+      ).resolves.toEqual({ ok: false, reason: "missing" });
     }
   );
 

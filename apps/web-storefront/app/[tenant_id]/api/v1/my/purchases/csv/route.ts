@@ -1,4 +1,5 @@
 import type { Locale } from "@publira/i18n";
+import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 
 import { tenantIdSchema } from "#lib/auth-input";
@@ -6,8 +7,10 @@ import {
   requirePublicSession,
   withPublicSessionReauth,
 } from "#lib/auth-session";
+import { downloadFailedHref } from "#lib/download-failed";
 import { listAllMyPurchases } from "#lib/purchases";
 import { getTenantDefaultLocale, getTenantSupportedLocales } from "#lib/tenant";
+import { tenantLocalePath } from "#lib/tenant-locale-path";
 
 import { renderPurchasesCsv } from "./_lib/purchases-csv";
 
@@ -39,7 +42,8 @@ const downloadLocale = async (
  * A Route Handler has no locale segment, so the library names its language in
  * the query. A reader who has to sign in or agree to the tenant's terms first
  * is sent to that screen in that language, and comes back to the library
- * rather than to a download.
+ * rather than to a download. A history that could not be read to its end
+ * sends the reader back to the library, which says the download failed.
  */
 export const GET = async (
   request: Request,
@@ -67,6 +71,12 @@ export const GET = async (
     () => listAllMyPurchases(tenantId, accessToken, locale),
     tenantId
   );
+
+  if (!purchases) {
+    redirect(
+      await tenantLocalePath(tenantId, locale, downloadFailedHref(LIBRARY_PATH))
+    );
+  }
 
   return new NextResponse(renderPurchasesCsv(purchases), {
     headers: {

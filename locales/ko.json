@@ -6477,6 +6477,7 @@
       "coin_pack_title": ".input {$count :integer}\n.input {$bonus :integer}\n.match $bonus\n0 {{{$count} {$coin_name}}}\n* {{{$count} {$coin_name} (보너스 {$bonus} 포함)}}",
       "description": "구매한 에피소드와 열람 가능 기간을 확인할 수 있습니다.",
       "download_csv": "CSV로 다운로드",
+      "download_failed": "구매 목록을 다운로드하지 못했습니다.",
       "empty_description": "구매한 에피소드는 여기에서 언제든지 열 수 있습니다.",
       "empty_title": "구매한 에피소드가 없습니다",
       "first_page": "첫 페이지로 이동",
@@ -6607,6 +6608,7 @@
       "subscription": "구독 배분",
       "tip": "팁",
       "download_csv": "CSV로 다운로드",
+      "download_failed": "명세 행을 다운로드하지 못했습니다.",
       "back_to_creator": "{$name}(으)로 돌아가기",
       "comments": {
         "link": "댓글",
