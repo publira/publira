@@ -617,7 +617,7 @@ func (s *adminServer) ReorderCampaignBanners(
 				return nil, s.internalDBError(ctx, "failed to update campaign banner display order", err, "tenant_id", tenant.ID.String(), "campaign_banner_id", key)
 			}
 		}
-		if err := s.writeReorderAudit(txCtx, tenant.ID, "campaign_banners_reordered", "campaign_banner", ""); err != nil {
+		if err := s.writeReorderAudit(txCtx, tenant.ID, "campaign_banners_reordered", "campaign_banner", "", order, expected); err != nil {
 			return nil, err
 		}
 		// The order is what the band shows its banners in, so the drop is owed

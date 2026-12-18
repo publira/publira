@@ -2,6 +2,7 @@ package adminapi
 
 import (
 	"context"
+	"slices"
 
 	"github.com/google/uuid"
 
@@ -18,7 +19,15 @@ import (
 // identified by targetID. A list the tenant keeps only one of, such as its
 // genres, passes an empty targetID and the type of what it lists: no single
 // genre is the target, and the tenant's own ID there would read as one.
-func (s *adminServer) writeReorderAudit(txCtx context.Context, tenantID uuid.UUID, action, targetType, targetID string) error {
+//
+// order is the order the reorder asked for and expected the one it replaced,
+// both as the IDs of the items in the list. An order equal to the one it
+// replaced moves nothing, and writes no entry: it is no change anyone has to
+// answer for.
+func (s *adminServer) writeReorderAudit(txCtx context.Context, tenantID uuid.UUID, action, targetType, targetID string, order, expected []string) error {
+	if slices.Equal(order, expected) {
+		return nil
+	}
 	sessionCtx, ok := rpcmiddleware.SessionContextFromContext(txCtx)
 	if !ok {
 		return nil

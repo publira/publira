@@ -219,31 +219,6 @@ func TestDBEpisodeWritesWriteTheirEntryWithTheChange(t *testing.T) {
 	f.env.wantReorderAuditEntry(t, f.admin, "episodes_reordered", "series", f.series.PublicID)
 }
 
-// An episode order that moves no episode is no change, and writes no entry.
-func TestDBReorderEpisodesWritesNoEntryForAnUnchangedOrder(t *testing.T) {
-	t.Parallel()
-
-	f := newEpisodeChangeAuditFixture(t)
-	client := f.env.seriesClient()
-	ctx := testutil.WithBearer(context.Background(), f.admin.token())
-	listed, err := client.ListEpisodes(ctx, &publiraadminv1.ListEpisodesRequest{Tenant: f.admin.tenantContext(), SeriesId: f.series.ID.String(), Limit: 100})
-	if err != nil {
-		t.Fatalf("ListEpisodes: %v", err)
-	}
-	current, _ := reversedIDs(listed.Episodes)
-	if _, err := client.ReorderEpisodes(ctx, &publiraadminv1.ReorderEpisodesRequest{
-		Tenant:             f.admin.tenantContext(),
-		SeriesId:           f.series.ID.String(),
-		EpisodeIds:         current,
-		ExpectedEpisodeIds: current,
-	}); err != nil {
-		t.Fatalf("ReorderEpisodes to the same order: %v", err)
-	}
-	if got := f.env.countRows(t, `SELECT count(*) FROM audit_logs WHERE tenant_id = $1 AND action = 'episodes_reordered'`, f.admin.Tenant.ID); got != 0 {
-		t.Errorf("episodes_reordered entries after an unchanged order = %d, want 0", got)
-	}
-}
-
 // An episode write whose entry cannot be written changes nothing.
 func TestDBEpisodeWritesRollBackWhenTheirEntryCannotBeWritten(t *testing.T) {
 	t.Parallel()

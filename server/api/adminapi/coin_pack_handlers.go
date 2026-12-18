@@ -385,7 +385,7 @@ func (s *adminServer) ReorderCoinPacks(
 				return nil, s.internalDBError(ctx, "failed to update coin pack sort order", err, "tenant_id", tenant.ID.String(), "coin_pack_id", key)
 			}
 		}
-		if err := s.writeReorderAudit(txCtx, tenant.ID, "coin_packs_reordered", "coin_pack", ""); err != nil {
+		if err := s.writeReorderAudit(txCtx, tenant.ID, "coin_packs_reordered", "coin_pack", "", order, expected); err != nil {
 			return nil, err
 		}
 		if owed, err = s.reval.Record(txCtx, queries, tenant.ID, coinSettingsRevalidateTags(tenant.ID)); err != nil {
