@@ -255,7 +255,10 @@ describe("signupAction", () => {
       formData(validSignupFields)
     );
 
-    expect(result).toEqual(expect.objectContaining({ ok: false }));
+    expect(result).toEqual({
+      message: "Could not connect to the server. Please try again later.",
+      ok: false,
+    });
     expect(mockSignupPublic).not.toHaveBeenCalled();
   });
 
