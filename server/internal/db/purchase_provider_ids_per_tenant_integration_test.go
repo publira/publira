@@ -14,10 +14,10 @@ import (
 )
 
 // A redelivered checkout records nothing new within its tenant, and a checkout
-// of another tenant that happens to carry the same provider ids is never taken
-// for that redelivery. Some providers take the checkout id from Publira, and a
-// purchase insert that answered no row for another tenant's id would accept the
-// payment and record no purchase.
+// of another tenant that happens to carry the same provider ids is recorded as
+// that tenant's purchase. Some providers take the checkout id from Publira, and
+// a purchase insert that answered no row for another tenant's id would accept
+// the payment and record no purchase.
 func TestProviderCheckoutRedeliveryIsMatchedWithinItsTenant(t *testing.T) {
 	t.Parallel()
 	pg := testutil.StartIsolatedPostgres(t)
@@ -84,10 +84,13 @@ func TestProviderCheckoutRedeliveryIsMatchedWithinItsTenant(t *testing.T) {
 		t.Fatalf("tenant A holds %d purchases of the checkout; want 1", got)
 	}
 
-	// The release before still names the index on the provider ids alone, so
-	// it stays until a later release drops it, and until then tenant B's insert
-	// fails on it. What must not happen is the no row a redelivery answers.
-	if _, err := record(tenantB); errors.Is(err, sql.ErrNoRows) {
-		t.Fatal("tenant B's checkout with tenant A's ids was taken for a redelivery")
+	if _, err := record(tenantB); err != nil {
+		t.Fatalf("record tenant B's checkout with tenant A's ids: %v", err)
+	}
+	if got := countPurchases(tenantB); got != 1 {
+		t.Fatalf("tenant B holds %d purchases of the checkout; want 1", got)
+	}
+	if got := countPurchases(tenantA); got != 1 {
+		t.Fatalf("tenant A holds %d purchases of the checkout after tenant B's; want 1", got)
 	}
 }
