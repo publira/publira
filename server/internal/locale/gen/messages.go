@@ -820,9 +820,9 @@ var Messages = map[string]map[string]string{
 	"email.purchase_receipt.tip": {
 		"ja":      "著者にチップを贈ったエピソード「{$episode_title}」",
 		"en":      "Tip for the Authors of: {$episode_title}",
-		"ko":      "팁을 보낸 에피소드: {$episode_title}",
-		"zh-Hans": "打赏章节的作者：{$episode_title}",
-		"zh-Hant": "打賞章節的作者：{$episode_title}",
+		"ko":      "작가에게 팁을 보낸 에피소드: {$episode_title}",
+		"zh-Hans": "为作者打赏的章节：{$episode_title}",
+		"zh-Hant": "為作者打賞的章節：{$episode_title}",
 	},
 	"email.purchase_receipt.tip_amount": {
 		"ja":      "チップの金額は{$amount} ({$currency}) です。",
@@ -988,9 +988,9 @@ var Messages = map[string]map[string]string{
 	"email.purchase_refund_notice.tip": {
 		"ja":      "著者にチップを贈ったエピソード「{$episode_title}」",
 		"en":      "Tip for the Authors of: {$episode_title}",
-		"ko":      "팁을 보낸 에피소드: {$episode_title}",
-		"zh-Hans": "打赏章节的作者：{$episode_title}",
-		"zh-Hant": "打賞章節的作者：{$episode_title}",
+		"ko":      "작가에게 팁을 보낸 에피소드: {$episode_title}",
+		"zh-Hans": "为作者打赏的章节：{$episode_title}",
+		"zh-Hant": "為作者打賞的章節：{$episode_title}",
 	},
 	"email.purchase_refund_notice.total": {
 		"ja":      "お支払いいただいた{$price}のうち、これまでの返金額の合計は{$total}です。",
