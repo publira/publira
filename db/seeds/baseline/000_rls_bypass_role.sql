@@ -323,6 +323,14 @@ $$;
 -- SECURITY DEFINER trigger function audit_logs_keep_deleted_actor.
 REVOKE UPDATE, DELETE ON audit_logs, platform_audit_logs FROM publira_platform, publira_content_stats, publira_outbox, publira_admin, publira_public;
 
+-- secret_seal_state records that every stored value is sealed for what it is
+-- stored for, and the processes read it to refuse a value sealed for nothing.
+-- Every app role that opens a sealed value reads it, and none writes it: a
+-- connection that can write sealed values could otherwise take the refusal
+-- back before writing one. `publiractl db reseal` writes it as the schema's
+-- owner.
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON secret_seal_state FROM publira_platform, publira_content_stats, publira_outbox, publira_admin, publira_public;
+
 -- A closed royalty statement is what a publisher pays from, and Publira only
 -- ever adds one: no app role rewrites what a statement holds, and only the
 -- worker's erasure of a tenant marked for deletion removes it, through the

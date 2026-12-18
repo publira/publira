@@ -97,6 +97,7 @@ func setupSMTPSet(f *commandFlags) func(context.Context, *commandEnv) error {
 			return err
 		}
 		defer db.Close() //nolint:errcheck
+		refuseUnbound(secrets, db)
 		saved, err := platformsmtp.Save(ctx, db, env.logger, secrets, auditlog.SystemPlatformActor, params)
 		if err != nil {
 			return named(err)
@@ -165,6 +166,7 @@ func setupSMTPTest(f *commandFlags) func(context.Context, *commandEnv) error {
 			return err
 		}
 		defer db.Close() //nolint:errcheck
+		refuseUnbound(secrets, db)
 		q := dbmodels.New(db)
 		tester := platformsmtp.Tester{
 			Encryptor: secrets,

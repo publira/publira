@@ -133,7 +133,7 @@ func TestDBResealExitsOneOnAValueNoKeyOpens(t *testing.T) {
 	if want := "KEY ID  RESEALED  ON PRIMARY  UNREADABLE\nk0      0         0           1\n"; stdout != want {
 		t.Fatalf("reseal printed\n%s\nwant\n%s", stdout, want)
 	}
-	for _, want := range []string{"user_mfa_totp.secret_encrypted", "1 sealed values open with no configured key"} {
+	for _, want := range []string{"user_mfa_totp.secret_encrypted", "1 sealed values did not open"} {
 		if !strings.Contains(stderr, want) {
 			t.Fatalf("stderr does not name %q:\n%s", want, stderr)
 		}

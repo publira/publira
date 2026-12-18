@@ -1354,6 +1354,11 @@ type RoyaltyUncarriedSubscriptionRefund struct {
 	CountedRefundedAmount int64     `json:"counted_refunded_amount"`
 }
 
+type SecretSealState struct {
+	Singleton   bool      `json:"singleton"`
+	V1RefusedAt time.Time `json:"v1_refused_at"`
+}
+
 type Series struct {
 	ID                       uuid.UUID      `json:"id"`
 	TenantID                 uuid.UUID      `json:"tenant_id"`

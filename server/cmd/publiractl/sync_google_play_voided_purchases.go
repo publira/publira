@@ -35,6 +35,7 @@ func runSyncGooglePlayVoidedPurchases(ctx context.Context, logger *slog.Logger, 
 		return err
 	}
 	defer db.Close() //nolint:errcheck
+	refuseUnbound(secrets, db)
 
 	return maintenance.GooglePlayVoidedPurchaseSync{}.Run(ctx, maintenance.Deps{
 		DB:         db,

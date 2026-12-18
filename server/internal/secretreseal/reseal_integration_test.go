@@ -311,6 +311,15 @@ func mirroredCredentials(t *testing.T, db *sql.DB) int {
 // every value is bound to what it is stored for and opens for nothing else.
 // The values the previous release stored, unbound, are bound by the run, the
 // ones its primary key sealed included.
+func refusesUnbound(t *testing.T, db *sql.DB) bool {
+	t.Helper()
+	refused, err := secretreseal.RefusesUnbound(db)(context.Background())
+	if err != nil {
+		t.Fatalf("RefusesUnbound: %v", err)
+	}
+	return refused
+}
+
 func TestRunResealsEveryStoredSecretWithThePrimaryKey(t *testing.T) {
 	for _, tc := range []struct {
 		name            string
@@ -388,6 +397,9 @@ func testRunResealsEveryStoredSecret(t *testing.T, previousRelease bool) {
 			t.Fatalf("%s = %q after the run, want it bound", k, v)
 		}
 	}
+	if !refusesUnbound(t, pg.DB) {
+		t.Fatal("a run that sealed every value as v2 did not record that v1 envelopes are refused")
+	}
 	if got := outboxPayload(t, pg.DB, "plain"); got != plainEvent {
 		t.Fatalf("an event that carries no secret = %s, want it left as %s", got, plainEvent)
 	}
@@ -423,6 +435,9 @@ func TestRunDryRunWritesNothing(t *testing.T) {
 	}
 	if after := snapshot(t, pg.DB); !maps.Equal(after, before) {
 		t.Fatal("a dry run changed a stored value")
+	}
+	if refusesUnbound(t, pg.DB) {
+		t.Fatal("a dry run recorded that v1 envelopes are refused")
 	}
 }
 
@@ -471,6 +486,9 @@ func TestRunLeavesWhatNoKeyOpens(t *testing.T) {
 	if report.Unreadable() != 3 {
 		t.Fatalf("Unreadable = %d, want 3", report.Unreadable())
 	}
+	if refusesUnbound(t, pg.DB) {
+		t.Fatal("a run that left values as they are recorded that v1 envelopes are refused")
+	}
 
 	after := snapshot(t, pg.DB)
 	for k, v := range after {
@@ -489,6 +507,49 @@ func TestRunLeavesWhatNoKeyOpens(t *testing.T) {
 		if !strings.Contains(logs.String(), want) {
 			t.Fatalf("log does not name %q:\n%s", want, logs.String())
 		}
+	}
+}
+
+// Once a run has recorded that every value is bound, a v1 envelope written in
+// afterwards is left as it is and counted as unreadable, rather than sealed
+// again for the row it was written into.
+func TestRunLeavesAV1EnvelopeWrittenInAfterItsRecord(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+	mgr := manager(t, "k1", "k1")
+	seedEveryColumn(t, pg, sealedByPreviousRelease("k1"))
+	if _, err := secretreseal.Run(context.Background(), pg.DB, mgr, secretreseal.Options{}); err != nil {
+		t.Fatalf("first Run: %v", err)
+	}
+	if !refusesUnbound(t, pg.DB) {
+		t.Fatal("the first run did not record that v1 envelopes are refused")
+	}
+
+	tenantID := mustTenantID(t, pg.DB)
+	written := seal(t, sealedByPreviousRelease("k1"), secretcrypto.Binding{}, "written in")
+	exec(t, pg.DB, `UPDATE user_mfa_totp SET secret_encrypted = $1 WHERE tenant_id = $2`, written, tenantID)
+
+	var logs bytes.Buffer
+	report, err := secretreseal.Run(context.Background(), pg.DB, mgr, secretreseal.Options{
+		Logger: slog.New(slog.NewTextHandler(&logs, nil)),
+	})
+	if err != nil {
+		t.Fatalf("second Run: %v", err)
+	}
+	if got := report.Keys["k1"].Unreadable; got != 1 {
+		t.Fatalf("report = %+v, want the v1 envelope counted as unreadable", report.Keys)
+	}
+	var stored string
+	if err := pg.DB.QueryRowContext(context.Background(),
+		`SELECT secret_encrypted FROM user_mfa_totp WHERE tenant_id = $1`, tenantID,
+	).Scan(&stored); err != nil {
+		t.Fatalf("read the written value: %v", err)
+	}
+	if stored != written {
+		t.Fatalf("the v1 envelope = %q after the run, want it left as %q", stored, written)
+	}
+	if !strings.Contains(logs.String(), "column=user_mfa_totp.secret_encrypted") {
+		t.Fatalf("log does not name the column:\n%s", logs.String())
 	}
 }
 

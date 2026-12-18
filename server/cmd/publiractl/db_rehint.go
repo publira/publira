@@ -40,6 +40,7 @@ func setupDBRehint(f *commandFlags) func(context.Context, *commandEnv) error {
 			return err
 		}
 		defer db.Close() //nolint:errcheck
+		refuseUnbound(opener, db)
 
 		report, err := secretrehint.Run(ctx, db, opener, secretrehint.Options{DryRun: *dryRun, Logger: env.logger})
 		if err != nil {

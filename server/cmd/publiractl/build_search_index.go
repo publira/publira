@@ -27,6 +27,7 @@ func runBuildSearchIndex(ctx context.Context, logger *slog.Logger, cfg *config.C
 		return err
 	}
 	defer db.Close() //nolint:errcheck
+	refuseUnbound(secrets, db)
 
 	return maintenance.SearchIndexBuild{}.Run(ctx, maintenance.Deps{DB: db, Secrets: secrets, Logger: logger})
 }

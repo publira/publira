@@ -50,7 +50,7 @@ func setupDBReseal(f *commandFlags) func(context.Context, *commandEnv) error {
 			return err
 		}
 		if n := report.Unreadable(); n > 0 {
-			return fmt.Errorf("%d sealed values open with no configured key and were left as they are; the log names each one", n)
+			return fmt.Errorf("%d sealed values did not open and were left as they are; the log names each one", n)
 		}
 		return nil
 	}
