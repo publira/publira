@@ -143,13 +143,6 @@ func (s *apiServer) StartEpisodeCheckout(
 		}
 		return &publirav1.StartEpisodeCheckoutResponse{CheckoutUrl: successURL}, nil
 	}
-	// The code is held for the sale before the provider is asked, since the
-	// reader can pay as soon as it answers.
-	if applied.id != uuid.Nil {
-		if applied, err = s.holdPromotionCode(ctx, tenant.ID, user.ID, promotionCode, promotionSale{episodeID: episode.ID, kind: kind, price: price}, checkoutHoldLifetime(provider)); err != nil {
-			return nil, err
-		}
-	}
 
 	lineItemName := episode.Title
 	if kind == paymentprovider.KindRental {
@@ -193,10 +186,20 @@ func (s *apiServer) StartEpisodeCheckout(
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return nil, s.internalDBError(ctx, "failed to read the reader's last paid checkout", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
 	}
+	// The code is held for the sale before the provider is asked, since the
+	// reader can pay as soon as it answers, and let go of again if the
+	// checkout does not start.
+	held := heldPromotionCode{release: func(context.Context) {}}
+	if applied.id != uuid.Nil {
+		if held, err = s.holdPromotionCode(ctx, tenant.ID, user.ID, promotionCode, promotionSale{episodeID: episode.ID, kind: kind, price: price}, checkoutHoldLifetime(provider)); err != nil {
+			return nil, err
+		}
+	}
 	checkoutURL, err := s.startNextCheckout(ctx, provider, credentials, checkout, expiredCheckoutID, func(expiredCheckoutID string) (string, error) {
 		return checkoutIdempotencyKey(checkout, expiredCheckoutID, paidCheckoutID)
 	}, nil, "failed to start a checkout with the payment provider", "episode_id", episode.ID.String())
 	if err != nil {
+		held.release(ctx)
 		return nil, err
 	}
 	return &publirav1.StartEpisodeCheckoutResponse{CheckoutUrl: checkoutURL}, nil

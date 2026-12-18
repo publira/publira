@@ -3,6 +3,7 @@ package publicapi
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http/httptest"
@@ -991,5 +992,51 @@ func TestDBCheckoutsStartedAtOnceHoldAPromotionCodeWithinTheReadersLimit(t *test
 	}
 	if got := env.holds(t, codeID); got != 1 {
 		t.Fatalf("holds = %d, want 1", got)
+	}
+}
+
+// A checkout the provider refuses to start leaves the reader nothing to pay,
+// so the hold that attempt took is let go of, and the reader may use the code
+// on another sale. A hold an earlier attempt at the same sale took is kept,
+// since that attempt's checkout may still be paid.
+func TestDBACheckoutThatDoesNotStartLetsGoOfItsPromotionCodeHold(t *testing.T) {
+	t.Parallel()
+
+	env := newPromotionCodeEnv(t, openReaderGuards())
+	codeID := seedPromotionCode(t, env.pg, env.tenant.ID, promotionCodeSeed{code: "ONCE", kind: "percent", value: 20, maxRedemptionsPerReader: sql.NullInt32{Int32: 1, Valid: true}})
+	startEpisode := func(episodeID uuid.UUID) error {
+		_, err := env.client.StartEpisodeCheckout(env.ctx(), &publirav1.StartEpisodeCheckoutRequest{
+			Tenant:        tenantContext(env.tenant),
+			EpisodeId:     episodeID.String(),
+			PromotionCode: "ONCE",
+		})
+		return err
+	}
+
+	env.checkout.refusal = errors.New("the provider is down")
+	if err := startEpisode(env.episode.ID); connect.CodeOf(err) != connect.CodeUnavailable {
+		t.Fatalf("StartEpisodeCheckout the provider refuses = %v, want unavailable", err)
+	}
+	if _, err := env.client.StartVolumeCheckout(env.ctx(), &publirav1.StartVolumeCheckoutRequest{
+		Tenant:        tenantContext(env.tenant),
+		VolumeId:      env.volume.ID.String(),
+		PromotionCode: "ONCE",
+	}); connect.CodeOf(err) != connect.CodeUnavailable {
+		t.Fatalf("StartVolumeCheckout the provider refuses = %v, want unavailable", err)
+	}
+	if got := env.holds(t, codeID); got != 0 {
+		t.Fatalf("holds after checkouts that did not start = %d, want none", got)
+	}
+
+	env.checkout.refusal = nil
+	if err := startEpisode(env.other.ID); err != nil {
+		t.Fatalf("StartEpisodeCheckout of another sale: %v", err)
+	}
+	env.checkout.refusal = errors.New("the provider is down")
+	if err := startEpisode(env.other.ID); connect.CodeOf(err) != connect.CodeUnavailable {
+		t.Fatalf("StartEpisodeCheckout started again and refused = %v, want unavailable", err)
+	}
+	if got := env.holds(t, codeID); got != 1 {
+		t.Fatalf("holds after an attempt at a sale already held failed = %d, want the earlier hold kept", got)
 	}
 }

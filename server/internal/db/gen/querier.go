@@ -801,6 +801,10 @@ type Querier interface {
 	// Deletes a code softly: the purchases it discounted and its redemptions keep
 	// naming it, and its name is free for another code.
 	DeletePromotionCode(ctx context.Context, arg DeletePromotionCodeParams) error
+	// Deletes the hold of a sale whose checkout could not be started, as long as
+	// it still has the expiry the attempt gave it, so a hold another attempt at
+	// the same sale has moved on since is kept.
+	DeletePromotionCodeHold(ctx context.Context, arg DeletePromotionCodeHoldParams) error
 	// The variants go with the row, and their objects are left for the orphan
 	// sweep, which deletes an object once no variant row names it.
 	DeleteReaderIconPreset(ctx context.Context, arg DeleteReaderIconPresetParams) (int64, error)
@@ -2040,7 +2044,10 @@ type Querier interface {
 	HoldEpisodeForNotification(ctx context.Context, arg HoldEpisodeForNotificationParams) (uuid.UUID, error)
 	// Holds the code for a sale the reader is about to pay for until expires_at,
 	// or moves the hold of a sale started again to the later of its two expiries.
-	HoldPromotionCode(ctx context.Context, arg HoldPromotionCodeParams) error
+	// inserted is whether the hold is new: a row an upsert updated carries the
+	// updating transaction in xmax, and a row it inserted carries none. The
+	// expiry the hold has now is answered beside it.
+	HoldPromotionCode(ctx context.Context, arg HoldPromotionCodeParams) (HoldPromotionCodeRow, error)
 	// Keeps a dispute whose purchase is not here yet, so the notification that
 	// creates the purchase can still revoke it, and record it lost when lost is
 	// set. A dispute held as lost stays lost through a later delivery of the one

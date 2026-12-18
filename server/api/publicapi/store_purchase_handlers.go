@@ -151,6 +151,7 @@ func (s *apiServer) StartStorePurchase(
 	// product of the discounted price, which the tenant's store has to sell.
 	var listPrice sql.NullInt32
 	var promotionCodeID uuid.NullUUID
+	held := heldPromotionCode{release: func(context.Context) {}}
 	if promotionCode != "" {
 		applied, err := s.applyPromotionCode(ctx, queries, tenant.ID, user.ID, promotionCode, promotionSale{episodeID: episode.ID, kind: paymentprovider.KindPurchase, price: price})
 		if err != nil {
@@ -183,8 +184,9 @@ func (s *apiServer) StartStorePurchase(
 			return nil, err
 		}
 		// The store may charge for the intent for as long as it lives, so the
-		// code is held for the sale that long.
-		if applied, err = s.holdPromotionCode(ctx, tenant.ID, user.ID, promotionCode, promotionSale{episodeID: episode.ID, kind: paymentprovider.KindPurchase, price: price}, storePurchaseIntentLifetime); err != nil {
+		// code is held for the sale that long, and let go of again if no
+		// intent is opened.
+		if held, err = s.holdPromotionCode(ctx, tenant.ID, user.ID, promotionCode, promotionSale{episodeID: episode.ID, kind: paymentprovider.KindPurchase, price: price}, storePurchaseIntentLifetime); err != nil {
 			return nil, err
 		}
 		listPrice = sql.NullInt32{Int32: applied.listPrice, Valid: true}
@@ -193,6 +195,7 @@ func (s *apiServer) StartStorePurchase(
 	}
 	productID := storeproduct.ProductID(price)
 	if err := s.supersedeLapsedStorePurchaseIntent(ctx, queries, tenant.ID, user.ID, uuid.NullUUID{UUID: episode.ID, Valid: true}, uuid.NullUUID{}, productID); err != nil {
+		held.release(ctx)
 		return nil, err
 	}
 	// The intent keeps the price for its lifetime, so a campaign ending before
@@ -212,6 +215,7 @@ func (s *apiServer) StartStorePurchase(
 		PromotionCodeID:    promotionCodeID,
 	})
 	if err != nil {
+		held.release(ctx)
 		return nil, s.internalDBError(ctx, "failed to open a store purchase intent", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
 	}
 	return noStorePrivateResponse(ctx, &publirav1.StartStorePurchaseResponse{

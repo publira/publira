@@ -55,11 +55,17 @@ type capturingCheckoutProvider struct {
 	url       string
 	// sent is every request started so far, by its idempotency key.
 	sent map[string]paymentprovider.CheckoutRequest
+	// refusal, when set, is what every checkout is refused with, before
+	// anything is started.
+	refusal error
 }
 
 func (p *capturingCheckoutProvider) StartCheckout(_ context.Context, credentials paymentprovider.Credentials, input paymentprovider.CheckoutRequest) (string, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if p.refusal != nil {
+		return "", p.refusal
+	}
 	if earlier, ok := p.sent[input.IdempotencyKey]; ok && !reflect.DeepEqual(earlier, input) {
 		return "", errors.New("keys for idempotent requests can only be used with the same parameters they were first used with")
 	}

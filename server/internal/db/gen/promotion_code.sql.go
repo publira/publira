@@ -260,6 +260,43 @@ func (q *Queries) DeletePromotionCode(ctx context.Context, arg DeletePromotionCo
 	return err
 }
 
+const DeletePromotionCodeHold = `-- name: DeletePromotionCodeHold :exec
+DELETE FROM promotion_code_holds
+WHERE tenant_id = $1::uuid
+    AND user_id = $2::uuid
+    AND promotion_code_id = $3::uuid
+    AND episode_id IS NOT DISTINCT FROM $4::uuid
+    AND volume_id IS NOT DISTINCT FROM $5::uuid
+    AND kind = $6::text
+    AND expires_at = $7::timestamptz
+`
+
+type DeletePromotionCodeHoldParams struct {
+	TenantID        uuid.UUID     `json:"tenant_id"`
+	UserID          uuid.UUID     `json:"user_id"`
+	PromotionCodeID uuid.UUID     `json:"promotion_code_id"`
+	EpisodeID       uuid.NullUUID `json:"episode_id"`
+	VolumeID        uuid.NullUUID `json:"volume_id"`
+	Kind            string        `json:"kind"`
+	ExpiresAt       time.Time     `json:"expires_at"`
+}
+
+// Deletes the hold of a sale whose checkout could not be started, as long as
+// it still has the expiry the attempt gave it, so a hold another attempt at
+// the same sale has moved on since is kept.
+func (q *Queries) DeletePromotionCodeHold(ctx context.Context, arg DeletePromotionCodeHoldParams) error {
+	_, err := q.db.ExecContext(ctx, DeletePromotionCodeHold,
+		arg.TenantID,
+		arg.UserID,
+		arg.PromotionCodeID,
+		arg.EpisodeID,
+		arg.VolumeID,
+		arg.Kind,
+		arg.ExpiresAt,
+	)
+	return err
+}
+
 const GetPromotionCodeByCode = `-- name: GetPromotionCodeByCode :one
 SELECT pc.id,
     pc.code,
@@ -369,7 +406,7 @@ func (q *Queries) GetPromotionCodeByCode(ctx context.Context, arg GetPromotionCo
 	return i, err
 }
 
-const HoldPromotionCode = `-- name: HoldPromotionCode :exec
+const HoldPromotionCode = `-- name: HoldPromotionCode :one
 INSERT INTO promotion_code_holds (
         tenant_id,
         user_id,
@@ -390,6 +427,8 @@ VALUES (
     ) ON CONFLICT ON CONSTRAINT promotion_code_holds_sale_key DO
 UPDATE
 SET expires_at = GREATEST(promotion_code_holds.expires_at, EXCLUDED.expires_at)
+RETURNING (xmax = 0)::boolean AS inserted,
+    expires_at
 `
 
 type HoldPromotionCodeParams struct {
@@ -402,10 +441,18 @@ type HoldPromotionCodeParams struct {
 	ExpiresAt       time.Time     `json:"expires_at"`
 }
 
+type HoldPromotionCodeRow struct {
+	Inserted  bool      `json:"inserted"`
+	ExpiresAt time.Time `json:"expires_at"`
+}
+
 // Holds the code for a sale the reader is about to pay for until expires_at,
 // or moves the hold of a sale started again to the later of its two expiries.
-func (q *Queries) HoldPromotionCode(ctx context.Context, arg HoldPromotionCodeParams) error {
-	_, err := q.db.ExecContext(ctx, HoldPromotionCode,
+// inserted is whether the hold is new: a row an upsert updated carries the
+// updating transaction in xmax, and a row it inserted carries none. The
+// expiry the hold has now is answered beside it.
+func (q *Queries) HoldPromotionCode(ctx context.Context, arg HoldPromotionCodeParams) (HoldPromotionCodeRow, error) {
+	row := q.db.QueryRowContext(ctx, HoldPromotionCode,
 		arg.TenantID,
 		arg.UserID,
 		arg.PromotionCodeID,
@@ -414,7 +461,9 @@ func (q *Queries) HoldPromotionCode(ctx context.Context, arg HoldPromotionCodePa
 		arg.Kind,
 		arg.ExpiresAt,
 	)
-	return err
+	var i HoldPromotionCodeRow
+	err := row.Scan(&i.Inserted, &i.ExpiresAt)
+	return i, err
 }
 
 const ListPromotionCodeIDsAsc = `-- name: ListPromotionCodeIDsAsc :many

@@ -88,9 +88,12 @@ SELECT EXISTS (
             )
     )::boolean AS has_live_code;
 
--- name: HoldPromotionCode :exec
+-- name: HoldPromotionCode :one
 -- Holds the code for a sale the reader is about to pay for until expires_at,
 -- or moves the hold of a sale started again to the later of its two expiries.
+-- inserted is whether the hold is new: a row an upsert updated carries the
+-- updating transaction in xmax, and a row it inserted carries none. The
+-- expiry the hold has now is answered beside it.
 INSERT INTO promotion_code_holds (
         tenant_id,
         user_id,
@@ -110,7 +113,22 @@ VALUES (
         sqlc.arg('expires_at')::timestamptz
     ) ON CONFLICT ON CONSTRAINT promotion_code_holds_sale_key DO
 UPDATE
-SET expires_at = GREATEST(promotion_code_holds.expires_at, EXCLUDED.expires_at);
+SET expires_at = GREATEST(promotion_code_holds.expires_at, EXCLUDED.expires_at)
+RETURNING (xmax = 0)::boolean AS inserted,
+    expires_at;
+
+-- name: DeletePromotionCodeHold :exec
+-- Deletes the hold of a sale whose checkout could not be started, as long as
+-- it still has the expiry the attempt gave it, so a hold another attempt at
+-- the same sale has moved on since is kept.
+DELETE FROM promotion_code_holds
+WHERE tenant_id = sqlc.arg('tenant_id')::uuid
+    AND user_id = sqlc.arg('user_id')::uuid
+    AND promotion_code_id = sqlc.arg('promotion_code_id')::uuid
+    AND episode_id IS NOT DISTINCT FROM sqlc.narg('episode_id')::uuid
+    AND volume_id IS NOT DISTINCT FROM sqlc.narg('volume_id')::uuid
+    AND kind = sqlc.arg('kind')::text
+    AND expires_at = sqlc.arg('expires_at')::timestamptz;
 
 -- name: DeleteExpiredPromotionCodeHolds :exec
 -- Deletes the reader's holds of the code that have expired, which count for
