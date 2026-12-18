@@ -2,6 +2,7 @@ package adminapi
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"testing"
 	"time"
@@ -207,6 +208,36 @@ func TestDBCreateSeriesFreeWindowsCoversEveryEpisode(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateSeriesFreeWindows over a free period: %v", err)
 	}
+}
+
+// Leaving episode_ids empty schedules the whole series, which is held to the
+// bound a named list is, so a series longer than that writes no window at all.
+func TestDBCreateSeriesFreeWindowsRefusesTheWholeOfALongSeries(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	series := env.PG.SeedSeries(t, tenant.Tenant.ID, testutil.SeriesSeed{PublicID: "LONGSERIES01", Title: "Long Series"})
+	for i := range maxSeriesScheduleEpisodes + 1 {
+		env.PG.SeedEpisode(t, tenant.Tenant.ID, series.ID, testutil.EpisodeSeed{
+			PublicID: fmt.Sprintf("LONG%08d", i+1),
+			Title:    fmt.Sprintf("Chapter %d", i+1),
+			Price:    500,
+		})
+	}
+
+	base := time.Now().UTC().Add(time.Hour).Truncate(time.Second)
+	env.assertLeavesTenantAsItWas(t, tenant, func() {
+		_, err := env.seriesClient().CreateSeriesFreeWindows(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.CreateSeriesFreeWindowsRequest{
+			Tenant:   tenant.tenantContext(),
+			SeriesId: series.ID.String(),
+			StartsAt: rfc3339(base),
+			EndsAt:   rfc3339(base.Add(24 * time.Hour)),
+		})
+		if connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Errorf("code = %v, want invalid_argument (err=%v)", connect.CodeOf(err), err)
+		}
+	})
 }
 
 // The all-or-nothing rule is what a client relies on when it retries: a campaign

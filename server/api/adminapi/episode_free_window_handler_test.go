@@ -206,4 +206,18 @@ func TestSelectSeriesEpisodes(t *testing.T) {
 			t.Fatalf("code = %v, want invalid_argument", connect.CodeOf(err))
 		}
 	})
+
+	t.Run("nothing named on a series past the bound is refused", func(t *testing.T) {
+		long := make([]dbmodels.ListEpisodesBySeriesForTenantRow, maxSeriesScheduleEpisodes+1)
+		for i := range long {
+			long[i].ID = uuid.Must(uuid.NewV7())
+		}
+		if _, err := selectSeriesEpisodes(long[:maxSeriesScheduleEpisodes], nil); err != nil {
+			t.Fatalf("a series at the bound: err = %v", err)
+		}
+		_, err := selectSeriesEpisodes(long, nil)
+		if connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Fatalf("code = %v, want invalid_argument", connect.CodeOf(err))
+		}
+	})
 }
