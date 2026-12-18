@@ -34,6 +34,7 @@ import {
   isFormText,
   jsonRecordIdArrayFormSchema,
   nonNegativeIntFormSchema,
+  optionalAbsoluteUrlFormSchema,
   optionalTrimmedString,
   requiredRecordId,
   requiredTrimmedString,
@@ -45,28 +46,6 @@ import { parseTenantPrice, rawPriceFormSchema } from "#lib/price-action";
 import { findTenantLocales } from "#lib/tenant-locales";
 
 import type { CoinPackReorderResult } from "../coin-types";
-
-/**
- * An absolute `http://` or `https://` URL, or empty, as the API takes a terms
- * URL: the text as written, which `URL` alone would repair.
- */
-const termsUrlSchema = (message: string) =>
-  optionalTrimmedString(COIN_TERMS_URL_MAX_LENGTH, message).refine((value) => {
-    if (value === "") {
-      return true;
-    }
-
-    const lower = value.toLowerCase();
-
-    if (
-      /\s/u.test(value) ||
-      !(lower.startsWith("https://") || lower.startsWith("http://"))
-    ) {
-      return false;
-    }
-
-    return URL.canParse(value) && new URL(value).host !== "";
-  }, message);
 
 /** A whole number of days, blank for none stated yet. */
 const expiryDaysSchema = (message: string) =>
@@ -110,8 +89,10 @@ const coinSettingsSchema = (t: AdminMessageAccessor) =>
     ),
     selling: checkboxOnFormSchema,
     tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
-    termsUrl: termsUrlSchema(
-      t("admin.coins.settings.validation.terms_url_invalid")
+    termsUrl: optionalAbsoluteUrlFormSchema(
+      ["https", "http"],
+      t("admin.coins.settings.validation.terms_url_invalid"),
+      COIN_TERMS_URL_MAX_LENGTH
     ),
   });
 

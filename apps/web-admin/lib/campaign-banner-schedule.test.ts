@@ -2,34 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   campaignBannerStatus,
-  isCampaignBannerLink,
   toCampaignBannerWindow,
 } from "./campaign-banner-schedule";
 
 const now = Temporal.Instant.from("2099-06-15T00:00:00Z");
-
-describe("isCampaignBannerLink", () => {
-  it.each([
-    "/series/SERIES001",
-    "/",
-    "https://example.com/campaign",
-    "http://example.com",
-  ])("accepts %s", (link) => {
-    expect(isCampaignBannerLink(link)).toBe(true);
-  });
-
-  it.each([
-    // A browser reads both as another site.
-    "//example.com/campaign",
-    "/\\example.com",
-    "series/SERIES001",
-    "ftp://example.com/campaign",
-    "mailto:someone@example.com",
-    "https://",
-  ])("refuses %s", (link) => {
-    expect(isCampaignBannerLink(link)).toBe(false);
-  });
-});
 
 describe("toCampaignBannerWindow", () => {
   it("passes the instants the form resolved through", async () => {

@@ -16,7 +16,7 @@ import {
   isFormText,
   jsonRecordIdArrayFormSchema,
   optionalFileFormSchema,
-  optionalHttpsUrlFormSchema,
+  optionalAbsoluteUrlFormSchema,
   optionalTrimmedString,
   requiredRecordId,
   requiredTrimmedString,
@@ -399,7 +399,8 @@ const bookstoreLinkSchema = (t: AdminMessageAccessor, number: number) => {
       labelInvalid
     ),
     // Required here, where the shared schema lets a blank through.
-    url: optionalHttpsUrlFormSchema(
+    url: optionalAbsoluteUrlFormSchema(
+      ["https"],
       urlInvalid,
       Number.POSITIVE_INFINITY
     ).refine(

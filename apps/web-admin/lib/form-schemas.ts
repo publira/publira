@@ -4,6 +4,7 @@
  * messages / limits at the call site.
  */
 
+import { isSameOriginPath } from "@publira/utils";
 import { z } from "zod";
 
 import { MAX_CREDIT_SHARE_BPS } from "./credit-share";
@@ -262,23 +263,74 @@ export const creditShareBpsSchema = (message: string) =>
     .min(0, message)
     .max(MAX_CREDIT_SHARE_BPS, message);
 
+/** A scheme an absolute URL field may take. */
+export type UrlScheme = "http" | "https";
+
 /**
- * An absolute `https://` URL, or empty. It mirrors the API's own check, which
- * reads the text as written: `URL` alone would accept `https:/host` by
- * repairing it into an address the API then refuses.
+ * Whether `value` is an absolute URL in one of `schemes` with a host. It reads
+ * the text as written, as the API does: `URL` alone would accept `https:/host`
+ * by repairing it into an address the API then refuses. Whitespace and control
+ * characters are refused, because a browser drops or rewrites them.
  */
-export const optionalHttpsUrlFormSchema = (
+const isAbsoluteUrl = (
+  value: string,
+  schemes: readonly UrlScheme[]
+): boolean => {
+  if (/[\s\p{Cc}]/u.test(value)) {
+    return false;
+  }
+
+  const lower = value.toLowerCase();
+
+  if (!schemes.some((scheme) => lower.startsWith(`${scheme}://`))) {
+    return false;
+  }
+
+  return URL.canParse(value) && new URL(value).host !== "";
+};
+
+/**
+ * Whether `value` is a link the tenant's site can open: a path on that site,
+ * or an absolute http(s) URL. A path has to stay on the site once a browser
+ * reads it, so `//host`, `/\host`, and a path holding a tab or a line break
+ * are refused, as the API refuses them for an announcement and a campaign
+ * banner alike. A backslash anywhere before the query is refused too, as the
+ * API's announcement check does, so one rule holds for both forms.
+ */
+export const isSiteLink = (value: string): boolean =>
+  isSameOriginPath(value) || isAbsoluteUrl(value, ["https", "http"]);
+
+/** A link the site can open, as `isSiteLink` reads it, or empty. */
+export const optionalSiteLinkFormSchema = (
   message: string,
   maxLength = 2048
 ): z.ZodType<string, unknown> =>
-  optionalTrimmedString(maxLength, message).refine((value) => {
-    if (value === "") {
-      return true;
-    }
+  optionalTrimmedString(maxLength, message).refine(
+    (value) => value === "" || isSiteLink(value),
+    message
+  );
 
-    if (/\s/u.test(value) || !value.toLowerCase().startsWith("https://")) {
-      return false;
-    }
+/**
+ * A link the site can open, as `isSiteLink` reads it. `invalidMessage`
+ * answers a link that is filled in but too long or not a link.
+ */
+export const requiredSiteLinkFormSchema = (
+  message: string,
+  maxLength = 2048,
+  invalidMessage = message
+): z.ZodType<string, unknown> =>
+  requiredTrimmedString(message, maxLength, invalidMessage).refine(
+    isSiteLink,
+    invalidMessage
+  );
 
-    return URL.canParse(value) && new URL(value).host !== "";
-  }, message);
+/** An absolute URL in one of `schemes`, as `isAbsoluteUrl` reads it, or empty. */
+export const optionalAbsoluteUrlFormSchema = (
+  schemes: readonly UrlScheme[],
+  message: string,
+  maxLength = 2048
+): z.ZodType<string, unknown> =>
+  optionalTrimmedString(maxLength, message).refine(
+    (value) => value === "" || isAbsoluteUrl(value, schemes),
+    message
+  );
