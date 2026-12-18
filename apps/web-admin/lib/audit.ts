@@ -19,6 +19,7 @@ import type { ListFilterIdentifiers } from "./list-filter-target";
 import { listFilterIdentifiers, listFilterKey } from "./list-filter-target";
 import { getMessagesFor } from "./messages";
 import { buildQueryString } from "./query-string";
+import { getReader } from "./reader";
 import { getAccessToken } from "./session";
 import { getTenantDisplayTimeZone } from "./tenant-timezone";
 
@@ -287,6 +288,37 @@ export const findAuditActor = async (
     ),
     ok: true,
   };
+};
+
+/**
+ * The key the audit log is asked by for the actor the filter names. An address
+ * written before the filter named actors by key carries a `public_id`, which is
+ * read back to the key of the member `member` found, or else of the reader it
+ * names. `null` says it names nobody of the tenant, whose entries the log has
+ * none of. A `public_id` that could not be read back goes as the key, which the
+ * API refuses rather than answering every actor's entries.
+ */
+export const auditActorKey = async (
+  tenantId: string,
+  locale: Locale,
+  actor: ListFilterIdentifiers,
+  member: FindAuditActorResult | undefined
+): Promise<string | null> => {
+  if (actor.id || !actor.publicId) {
+    return actor.id;
+  }
+
+  if (member?.ok && member.actor?.id) {
+    return member.actor.id;
+  }
+
+  const reader = await getReader(tenantId, locale, actor.publicId);
+
+  if (reader.ok) {
+    return reader.reader.id;
+  }
+
+  return reader.notFound ? null : actor.publicId;
 };
 
 export const listAuditLogs = async (
