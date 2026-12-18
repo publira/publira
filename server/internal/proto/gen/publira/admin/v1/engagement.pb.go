@@ -317,7 +317,9 @@ type ListEpisodeReadThroughRequest struct {
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	// Max items in one page. <= 0 or > 100 falls back to 20.
 	Limit int32 `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
-	// Opaque token from a previous response. Empty for the first page.
+	// Opaque token from a previous response. Empty for the first page. A token
+	// is bound to the period it was issued for, so one issued before the period
+	// moved on is invalid_argument.
 	Token         string `protobuf:"bytes,3,opt,name=token,proto3" json:"token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
