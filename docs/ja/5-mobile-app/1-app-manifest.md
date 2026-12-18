@@ -2,15 +2,15 @@
 title: アプリマニフェスト
 description: テナントのアプリの名前と、ストアがアプリを識別するIDを書いたファイルを作成し、ビルドの前に確かめます。
 published: 2026-10-29
-updated: 2026-10-31
-source_updated: 2026-10-21
+updated: 2026-12-18
+source_updated: 2026-12-18
 ---
 
 アプリマニフェストは、ビルドするアプリがどのテナントのものかを示す短いYAMLファイルです。ホーム画面に表示する名前と、アプリが対象とする1つのテナント、アプリを公開するときのIDを書きます。テナントのアプリをビルドするたびにこのファイルを使うので、テナントのほかのビルド用ファイルと一緒にリポジトリの外に置き、自分たちのバージョン管理で管理してください。
 
 ## マニフェストを書く
 
-[`mobile/config/app.example.yaml`](https://github.com/publira/publira/blob/main/mobile/config/app.example.yaml)を`~/example-reader/app.yaml`など自分のディレクトリにコピーし、すべての値をテナントのものに書き換えます。
+[`mobile/config/app.example.yaml`](https://github.com/publira/publira/blob/main/mobile/config/app.example.yaml)を`~/example-reader/app.yaml`など自分のディレクトリにコピーします。このファイルの1行目はリポジトリ内のパスで形式の定義を指定しているので、ほかの場所に置いたコピーではエディターが定義を見つけられません。1行目を、公開されている定義を指定する下の例の行に置き換え、すべての値をテナントのものに書き換えます。
 
 ```yaml
 # yaml-language-server: $schema=https://www.publira.dev/schemas/app-manifest/v1.json

@@ -2,7 +2,9 @@
 #
 # A tenant's own manifest. Copy it out of the repository, replace every value
 # with the tenant's, and keep the identifiers once the app is published: a
-# store knows the app by them.
+# store knows the app by them. The schema path on the first line resolves only
+# inside the repository, so a copy points it at the published format instead,
+# https://www.publira.dev/schemas/app-manifest/v1.json.
 schemaVersion: 1
 
 app:
