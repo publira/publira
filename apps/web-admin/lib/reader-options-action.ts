@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { redirectToLoginIfSessionRejected } from "./auth-session";
 import { requiredTrimmedString } from "./form-schemas";
+import { getAdminLocale } from "./locale";
 import { getMessagesFor } from "./messages";
 import { listReaders } from "./reader";
 import type { ListReaderOptionsResult } from "./reader-options";
@@ -45,11 +46,11 @@ const listReaderOptionsSchema = async (locale: Locale) => {
 export const listReaderOptionsAction = async (
   tenantId: string,
   query: string,
-  locale: Locale,
   everyStatus = false
 ): Promise<ListReaderOptionsResult> => {
   // This Server Action only reads reader options; the same-origin check
   // applies to mutations.
+  const locale = await getAdminLocale(tenantId);
   const schema = await listReaderOptionsSchema(locale);
   const parsed = schema.safeParse({ everyStatus, query, tenantId });
 

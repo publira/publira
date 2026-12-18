@@ -22,6 +22,7 @@ import {
   requiredRecordId,
   requiredTrimmedString,
 } from "#lib/form-schemas";
+import { getAdminLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 
 import type {
@@ -239,11 +240,11 @@ export const issueAccessTicketInPlaceAction = async (
 
 export const listEpisodeOptionsAction = async (
   tenantId: string,
-  seriesId: string,
-  locale: Locale
+  seriesId: string
 ): Promise<ListTicketEpisodeOptionsResult> => {
   // This Server Action only reads episode options; the same-origin check
   // applies to mutations.
+  const locale = await getAdminLocale(tenantId);
   const schema = await listEpisodeOptionsSchema(locale);
 
   const parsed = schema.safeParse({
