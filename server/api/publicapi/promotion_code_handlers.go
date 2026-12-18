@@ -124,6 +124,9 @@ func (s *apiServer) quotePromotionCode(ctx context.Context, q Querier, tenantID,
 		EpisodeID: uuid.NullUUID{UUID: sale.episodeID, Valid: sale.episodeID != uuid.Nil},
 		VolumeID:  uuid.NullUUID{UUID: sale.volumeID, Valid: sale.volumeID != uuid.Nil},
 		Kind:      string(sale.kind),
+		// The store may charge for an intent opened since, which holds the
+		// code as a checkout's hold does.
+		IntentsLapsedBefore: time.Now().Add(-storePurchaseIntentLifetime),
 	})
 	if errors.Is(err, sql.ErrNoRows) {
 		return appliedPromotionCode{}, promotioncode.Invalid, nil
@@ -503,68 +506,86 @@ func checkoutHoldLifetime(provider paymentprovider.Provider) time.Duration {
 	return hostedCheckoutLifetime
 }
 
-// holdPromotionCode holds code for the reader's sale, which they are about to
-// pay for, until lifetime has passed, or refuses it as applyPromotionCode
-// does. The code's redemptions and holds are serialized for the transaction,
-// and the code is read again under the lock, so two checkouts the reader
-// starts at once, or a checkout and a purchase the code grants, are counted
-// against each other and never take the code past the reader's limit. The
-// hold counts toward that limit until the purchase the sale makes is
-// recorded, which lets go of it, or lifetime has passed, by when the checkout
-// can no longer be paid. Starting the same sale again moves its hold on
-// rather than taking another.
-//
-// The answer's release lets go of the hold again when the checkout could not
-// be started, which left the reader nothing to pay: a hold this call made, and
-// that no other attempt at the same sale has moved on since. A hold an earlier
-// attempt made is kept, since the checkout that attempt started may still be
-// paid.
-func (s *apiServer) holdPromotionCode(ctx context.Context, tenantID, userID uuid.UUID, code string, sale promotionSale, lifetime time.Duration) (heldPromotionCode, error) {
+// withPromotionCodeLock applies code to the reader's sale on a transaction
+// that holds the code's lock, reading the code again under it, and runs
+// within on the same transaction before committing. A concurrent hold, store
+// purchase intent, or grant held the lock until it committed, so whatever
+// within writes is counted against them and they against it, and the code is
+// never taken past the reader's limit.
+func (s *apiServer) withPromotionCodeLock(ctx context.Context, tenantID, userID uuid.UUID, code string, sale promotionSale, within func(txq *dbmodels.Queries, applied appliedPromotionCode) error) (appliedPromotionCode, error) {
 	tx, err := s.beginTenantTx(ctx)
 	if err != nil {
-		return heldPromotionCode{}, s.internalDBError(ctx, "failed to begin the promotion code hold", err, "tenant_id", tenantID.String())
+		return appliedPromotionCode{}, s.internalDBError(ctx, "failed to begin the promotion code hold", err, "tenant_id", tenantID.String())
 	}
 	defer tx.Rollback() //nolint:errcheck
 	txq := dbmodels.New(tx)
 
 	applied, err := s.applyPromotionCode(ctx, txq, tenantID, userID, code, sale)
 	if err != nil {
-		return heldPromotionCode{}, err
+		return appliedPromotionCode{}, err
 	}
 	if err := txq.LockPromotionCodeRedemptions(ctx, dbmodels.LockPromotionCodeRedemptionsParams{TenantID: tenantID, ID: applied.id}); err != nil {
-		return heldPromotionCode{}, s.internalDBError(ctx, "failed to lock a promotion code's redemptions", err, "tenant_id", tenantID.String())
+		return appliedPromotionCode{}, s.internalDBError(ctx, "failed to lock a promotion code's redemptions", err, "tenant_id", tenantID.String())
 	}
-	// Read again under the lock, which a concurrent hold or grant held until
-	// it committed.
 	if applied, err = s.applyPromotionCode(ctx, txq, tenantID, userID, code, sale); err != nil {
-		return heldPromotionCode{}, err
+		return appliedPromotionCode{}, err
 	}
-	if err := txq.DeleteExpiredPromotionCodeHolds(ctx, dbmodels.DeleteExpiredPromotionCodeHoldsParams{
-		TenantID:        tenantID,
-		UserID:          userID,
-		PromotionCodeID: applied.id,
-	}); err != nil {
-		return heldPromotionCode{}, s.internalDBError(ctx, "failed to delete expired promotion code holds", err, "tenant_id", tenantID.String())
-	}
-	episodeID := uuid.NullUUID{UUID: sale.episodeID, Valid: sale.episodeID != uuid.Nil}
-	volumeID := uuid.NullUUID{UUID: sale.volumeID, Valid: sale.volumeID != uuid.Nil}
-	hold, err := txq.HoldPromotionCode(ctx, dbmodels.HoldPromotionCodeParams{
-		TenantID:        tenantID,
-		UserID:          userID,
-		PromotionCodeID: applied.id,
-		EpisodeID:       episodeID,
-		VolumeID:        volumeID,
-		Kind:            string(sale.kind),
-		ExpiresAt:       time.Now().Add(lifetime),
-	})
-	if err != nil {
-		return heldPromotionCode{}, s.internalDBError(ctx, "failed to hold a promotion code", err, "tenant_id", tenantID.String())
+	if err := within(txq, applied); err != nil {
+		return appliedPromotionCode{}, err
 	}
 	if err := tx.Commit(); err != nil {
-		return heldPromotionCode{}, s.internalDBError(ctx, "failed to commit the promotion code hold", err, "tenant_id", tenantID.String())
+		return appliedPromotionCode{}, s.internalDBError(ctx, "failed to commit the promotion code hold", err, "tenant_id", tenantID.String())
+	}
+	return applied, nil
+}
+
+// holdPromotionCode holds code for the reader's sale, which they are about to
+// pay for through a payment provider, until lifetime has passed, or refuses it
+// as applyPromotionCode does. The hold is taken under the code's lock, as
+// withPromotionCodeLock describes, and counts toward the reader's limit until
+// the purchase the sale makes is recorded, which lets go of it, or lifetime
+// has passed, by when the checkout can no longer be paid. Starting the same
+// sale again moves its hold on rather than taking another.
+//
+// The answer's release lets go of the hold again when the checkout could not
+// be started, which left the reader nothing to pay: a hold this call made,
+// and that no other attempt at the same sale has started since. A hold an
+// earlier attempt made is kept, since the checkout that attempt started may
+// still be paid, and so is one a later attempt took over.
+func (s *apiServer) holdPromotionCode(ctx context.Context, tenantID, userID uuid.UUID, code string, sale promotionSale, lifetime time.Duration) (heldPromotionCode, error) {
+	episodeID := uuid.NullUUID{UUID: sale.episodeID, Valid: sale.episodeID != uuid.Nil}
+	volumeID := uuid.NullUUID{UUID: sale.volumeID, Valid: sale.volumeID != uuid.Nil}
+	attemptID := uuid.Must(uuid.NewV7())
+	var inserted bool
+	applied, err := s.withPromotionCodeLock(ctx, tenantID, userID, code, sale, func(txq *dbmodels.Queries, applied appliedPromotionCode) error {
+		if err := txq.DeleteExpiredPromotionCodeHolds(ctx, dbmodels.DeleteExpiredPromotionCodeHoldsParams{
+			TenantID:        tenantID,
+			UserID:          userID,
+			PromotionCodeID: applied.id,
+		}); err != nil {
+			return s.internalDBError(ctx, "failed to delete expired promotion code holds", err, "tenant_id", tenantID.String())
+		}
+		var err error
+		inserted, err = txq.HoldPromotionCode(ctx, dbmodels.HoldPromotionCodeParams{
+			TenantID:        tenantID,
+			UserID:          userID,
+			PromotionCodeID: applied.id,
+			EpisodeID:       episodeID,
+			VolumeID:        volumeID,
+			Kind:            string(sale.kind),
+			ExpiresAt:       time.Now().Add(lifetime),
+			AttemptID:       attemptID,
+		})
+		if err != nil {
+			return s.internalDBError(ctx, "failed to hold a promotion code", err, "tenant_id", tenantID.String())
+		}
+		return nil
+	})
+	if err != nil {
+		return heldPromotionCode{}, err
 	}
 	held := heldPromotionCode{appliedPromotionCode: applied, release: func(context.Context) {}}
-	if hold.Inserted {
+	if inserted {
 		held.release = func(ctx context.Context) {
 			if err := s.queriesFor(ctx).DeletePromotionCodeHold(ctx, dbmodels.DeletePromotionCodeHoldParams{
 				TenantID:        tenantID,
@@ -573,7 +594,7 @@ func (s *apiServer) holdPromotionCode(ctx context.Context, tenantID, userID uuid
 				EpisodeID:       episodeID,
 				VolumeID:        volumeID,
 				Kind:            string(sale.kind),
-				ExpiresAt:       hold.ExpiresAt,
+				AttemptID:       attemptID,
 			}); err != nil {
 				// The hold still lapses at its expiry.
 				s.logger.ErrorContext(ctx, "failed to let go of the promotion code hold of a checkout that did not start", "error", err, "tenant_id", tenantID, "promotion_code_id", applied.id)

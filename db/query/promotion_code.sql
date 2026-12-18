@@ -3,10 +3,12 @@
 -- codes that are not deleted, with what it has been redeemed so far: in all,
 -- and by the reader asking. Whether it applies to the episode or the volume
 -- about to be bought is answered beside it, one of the two being NULL.
--- reader_hold_count is the reader's other sales held with the code while
+-- reader_hold_count is the reader's other sales the code is held for while
 -- they are being paid for, which count toward the reader's limit beside the
--- redemptions; the hold of the sale of kind about to be bought is left out,
--- since starting it again takes no second one.
+-- redemptions: the holds of their checkouts, and their store purchase intents
+-- that name the code, are still open, and were opened after
+-- intents_lapsed_before. The sale of kind about to be bought is left out,
+-- since starting it again holds the code for it once.
 SELECT pc.id,
     pc.code,
     pc.discount_kind,
@@ -41,6 +43,19 @@ SELECT pc.id,
                 AND h.volume_id IS NOT DISTINCT FROM sqlc.narg('volume_id')::uuid
                 AND h.kind = sqlc.arg('kind')::text
             )
+    )::integer + (
+        SELECT count(*)
+        FROM store_purchase_intents i
+        WHERE i.tenant_id = pc.tenant_id
+            AND i.user_id = sqlc.arg('user_id')::uuid
+            AND i.promotion_code_id = pc.id
+            AND i.consumed_at IS NULL
+            AND i.opened_at > sqlc.arg('intents_lapsed_before')::timestamptz
+            AND NOT (
+                i.episode_id IS NOT DISTINCT FROM sqlc.narg('episode_id')::uuid
+                AND sqlc.narg('volume_id')::uuid IS NULL
+                AND sqlc.arg('kind')::text = 'purchase'
+            )
     )::integer AS reader_hold_count,
     promotion_code_applies(
         pc.target_kind,
@@ -55,8 +70,8 @@ WHERE pc.tenant_id = sqlc.arg('tenant_id')::uuid
 
 -- name: LockPromotionCodeRedemptions :exec
 -- Serializes, for the rest of the caller's transaction, the purchases one code
--- grants without a payment and the holds it is taken for sales about to be
--- paid for, so two requests sent at once each see what the other committed
+-- grants without a payment, the holds it is taken for checkouts about to be
+-- paid for, and the store purchase intents opened with it, so two requests sent at once each see what the other committed
 -- before they count the code's redemptions, the reader's holds, and the
 -- reader's holdings. The redemption of a purchase paid through a provider or
 -- a store is not held to it: it is written whenever the payment is confirmed,
@@ -91,9 +106,9 @@ SELECT EXISTS (
 -- name: HoldPromotionCode :one
 -- Holds the code for a sale the reader is about to pay for until expires_at,
 -- or moves the hold of a sale started again to the later of its two expiries.
--- inserted is whether the hold is new: a row an upsert updated carries the
--- updating transaction in xmax, and a row it inserted carries none. The
--- expiry the hold has now is answered beside it.
+-- Either way the hold names attempt_id as the attempt that started the sale
+-- last. inserted is whether the hold is new: a row an upsert updated carries
+-- the updating transaction in xmax, and a row it inserted carries none.
 INSERT INTO promotion_code_holds (
         tenant_id,
         user_id,
@@ -101,7 +116,8 @@ INSERT INTO promotion_code_holds (
         episode_id,
         volume_id,
         kind,
-        expires_at
+        expires_at,
+        attempt_id
     )
 VALUES (
         sqlc.arg('tenant_id')::uuid,
@@ -110,17 +126,18 @@ VALUES (
         sqlc.narg('episode_id')::uuid,
         sqlc.narg('volume_id')::uuid,
         sqlc.arg('kind')::text,
-        sqlc.arg('expires_at')::timestamptz
+        sqlc.arg('expires_at')::timestamptz,
+        sqlc.arg('attempt_id')::uuid
     ) ON CONFLICT ON CONSTRAINT promotion_code_holds_sale_key DO
 UPDATE
-SET expires_at = GREATEST(promotion_code_holds.expires_at, EXCLUDED.expires_at)
-RETURNING (xmax = 0)::boolean AS inserted,
-    expires_at;
+SET expires_at = GREATEST(promotion_code_holds.expires_at, EXCLUDED.expires_at),
+    attempt_id = EXCLUDED.attempt_id
+RETURNING (xmax = 0)::boolean AS inserted;
 
 -- name: DeletePromotionCodeHold :exec
 -- Deletes the hold of a sale whose checkout could not be started, as long as
--- it still has the expiry the attempt gave it, so a hold another attempt at
--- the same sale has moved on since is kept.
+-- the attempt that made it is still the last to have started the sale, so a
+-- hold another attempt at the same sale has taken over since is kept.
 DELETE FROM promotion_code_holds
 WHERE tenant_id = sqlc.arg('tenant_id')::uuid
     AND user_id = sqlc.arg('user_id')::uuid
@@ -128,7 +145,7 @@ WHERE tenant_id = sqlc.arg('tenant_id')::uuid
     AND episode_id IS NOT DISTINCT FROM sqlc.narg('episode_id')::uuid
     AND volume_id IS NOT DISTINCT FROM sqlc.narg('volume_id')::uuid
     AND kind = sqlc.arg('kind')::text
-    AND expires_at = sqlc.arg('expires_at')::timestamptz;
+    AND attempt_id = sqlc.arg('attempt_id')::uuid;
 
 -- name: DeleteExpiredPromotionCodeHolds :exec
 -- Deletes the reader's holds of the code that have expired, which count for

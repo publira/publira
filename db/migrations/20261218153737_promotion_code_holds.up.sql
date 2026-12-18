@@ -1,9 +1,10 @@
--- The sales a reader has started paying for with a promotion code and not
--- paid for yet: a checkout through a payment provider, or a store purchase
--- intent. Each one counts toward the code's limit for that reader until the
--- purchase it makes is recorded or the checkout can no longer be paid, so a
--- reader who opens several checkouts before paying for any of them cannot pay
--- for more of them at the discount than the limit allows.
+-- The sales a reader has started paying for with a promotion code through a
+-- payment provider and not paid for yet. Each one counts toward the code's
+-- limit for that reader until the purchase it makes is recorded or the
+-- checkout can no longer be paid, so a reader who opens several checkouts
+-- before paying for any of them cannot pay for more of them at the discount
+-- than the limit allows. A store purchase needs no hold: its open intent names
+-- the code and is counted instead.
 
 -- TABLE: promotion_code_holds
 CREATE TABLE promotion_code_holds (
@@ -18,6 +19,10 @@ CREATE TABLE promotion_code_holds (
     kind character varying(16) NOT NULL,
     -- When the checkout last started can no longer be paid, at the latest.
     expires_at timestamp with time zone NOT NULL,
+    -- The attempt that last started the sale, so an attempt whose checkout
+    -- did not start deletes the hold it made only while no other attempt has
+    -- started the sale since.
+    attempt_id uuid NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT promotion_code_holds_sale_check CHECK ((num_nonnulls(episode_id, volume_id) = 1)),
     CONSTRAINT promotion_code_holds_kind_check CHECK (((kind)::text = ANY ((ARRAY['purchase'::character varying, 'rental'::character varying])::text[])))

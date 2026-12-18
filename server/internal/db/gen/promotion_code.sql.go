@@ -268,7 +268,7 @@ WHERE tenant_id = $1::uuid
     AND episode_id IS NOT DISTINCT FROM $4::uuid
     AND volume_id IS NOT DISTINCT FROM $5::uuid
     AND kind = $6::text
-    AND expires_at = $7::timestamptz
+    AND attempt_id = $7::uuid
 `
 
 type DeletePromotionCodeHoldParams struct {
@@ -278,12 +278,12 @@ type DeletePromotionCodeHoldParams struct {
 	EpisodeID       uuid.NullUUID `json:"episode_id"`
 	VolumeID        uuid.NullUUID `json:"volume_id"`
 	Kind            string        `json:"kind"`
-	ExpiresAt       time.Time     `json:"expires_at"`
+	AttemptID       uuid.UUID     `json:"attempt_id"`
 }
 
 // Deletes the hold of a sale whose checkout could not be started, as long as
-// it still has the expiry the attempt gave it, so a hold another attempt at
-// the same sale has moved on since is kept.
+// the attempt that made it is still the last to have started the sale, so a
+// hold another attempt at the same sale has taken over since is kept.
 func (q *Queries) DeletePromotionCodeHold(ctx context.Context, arg DeletePromotionCodeHoldParams) error {
 	_, err := q.db.ExecContext(ctx, DeletePromotionCodeHold,
 		arg.TenantID,
@@ -292,7 +292,7 @@ func (q *Queries) DeletePromotionCodeHold(ctx context.Context, arg DeletePromoti
 		arg.EpisodeID,
 		arg.VolumeID,
 		arg.Kind,
-		arg.ExpiresAt,
+		arg.AttemptID,
 	)
 	return err
 }
@@ -332,6 +332,19 @@ SELECT pc.id,
                 AND h.volume_id IS NOT DISTINCT FROM $3::uuid
                 AND h.kind = $4::text
             )
+    )::integer + (
+        SELECT count(*)
+        FROM store_purchase_intents i
+        WHERE i.tenant_id = pc.tenant_id
+            AND i.user_id = $1::uuid
+            AND i.promotion_code_id = pc.id
+            AND i.consumed_at IS NULL
+            AND i.opened_at > $5::timestamptz
+            AND NOT (
+                i.episode_id IS NOT DISTINCT FROM $2::uuid
+                AND $3::uuid IS NULL
+                AND $4::text = 'purchase'
+            )
     )::integer AS reader_hold_count,
     promotion_code_applies(
         pc.target_kind,
@@ -340,18 +353,19 @@ SELECT pc.id,
         $3::uuid
     )::boolean AS applies
 FROM promotion_codes pc
-WHERE pc.tenant_id = $5::uuid
-    AND upper(pc.code) = upper($6::text)
+WHERE pc.tenant_id = $6::uuid
+    AND upper(pc.code) = upper($7::text)
     AND pc.deleted_at IS NULL
 `
 
 type GetPromotionCodeByCodeParams struct {
-	UserID    uuid.UUID     `json:"user_id"`
-	EpisodeID uuid.NullUUID `json:"episode_id"`
-	VolumeID  uuid.NullUUID `json:"volume_id"`
-	Kind      string        `json:"kind"`
-	TenantID  uuid.UUID     `json:"tenant_id"`
-	Code      string        `json:"code"`
+	UserID              uuid.UUID     `json:"user_id"`
+	EpisodeID           uuid.NullUUID `json:"episode_id"`
+	VolumeID            uuid.NullUUID `json:"volume_id"`
+	Kind                string        `json:"kind"`
+	IntentsLapsedBefore time.Time     `json:"intents_lapsed_before"`
+	TenantID            uuid.UUID     `json:"tenant_id"`
+	Code                string        `json:"code"`
 }
 
 type GetPromotionCodeByCodeRow struct {
@@ -374,16 +388,19 @@ type GetPromotionCodeByCodeRow struct {
 // codes that are not deleted, with what it has been redeemed so far: in all,
 // and by the reader asking. Whether it applies to the episode or the volume
 // about to be bought is answered beside it, one of the two being NULL.
-// reader_hold_count is the reader's other sales held with the code while
+// reader_hold_count is the reader's other sales the code is held for while
 // they are being paid for, which count toward the reader's limit beside the
-// redemptions; the hold of the sale of kind about to be bought is left out,
-// since starting it again takes no second one.
+// redemptions: the holds of their checkouts, and their store purchase intents
+// that name the code, are still open, and were opened after
+// intents_lapsed_before. The sale of kind about to be bought is left out,
+// since starting it again holds the code for it once.
 func (q *Queries) GetPromotionCodeByCode(ctx context.Context, arg GetPromotionCodeByCodeParams) (GetPromotionCodeByCodeRow, error) {
 	row := q.db.QueryRowContext(ctx, GetPromotionCodeByCode,
 		arg.UserID,
 		arg.EpisodeID,
 		arg.VolumeID,
 		arg.Kind,
+		arg.IntentsLapsedBefore,
 		arg.TenantID,
 		arg.Code,
 	)
@@ -414,7 +431,8 @@ INSERT INTO promotion_code_holds (
         episode_id,
         volume_id,
         kind,
-        expires_at
+        expires_at,
+        attempt_id
     )
 VALUES (
         $1::uuid,
@@ -423,12 +441,13 @@ VALUES (
         $4::uuid,
         $5::uuid,
         $6::text,
-        $7::timestamptz
+        $7::timestamptz,
+        $8::uuid
     ) ON CONFLICT ON CONSTRAINT promotion_code_holds_sale_key DO
 UPDATE
-SET expires_at = GREATEST(promotion_code_holds.expires_at, EXCLUDED.expires_at)
-RETURNING (xmax = 0)::boolean AS inserted,
-    expires_at
+SET expires_at = GREATEST(promotion_code_holds.expires_at, EXCLUDED.expires_at),
+    attempt_id = EXCLUDED.attempt_id
+RETURNING (xmax = 0)::boolean AS inserted
 `
 
 type HoldPromotionCodeParams struct {
@@ -439,19 +458,15 @@ type HoldPromotionCodeParams struct {
 	VolumeID        uuid.NullUUID `json:"volume_id"`
 	Kind            string        `json:"kind"`
 	ExpiresAt       time.Time     `json:"expires_at"`
-}
-
-type HoldPromotionCodeRow struct {
-	Inserted  bool      `json:"inserted"`
-	ExpiresAt time.Time `json:"expires_at"`
+	AttemptID       uuid.UUID     `json:"attempt_id"`
 }
 
 // Holds the code for a sale the reader is about to pay for until expires_at,
 // or moves the hold of a sale started again to the later of its two expiries.
-// inserted is whether the hold is new: a row an upsert updated carries the
-// updating transaction in xmax, and a row it inserted carries none. The
-// expiry the hold has now is answered beside it.
-func (q *Queries) HoldPromotionCode(ctx context.Context, arg HoldPromotionCodeParams) (HoldPromotionCodeRow, error) {
+// Either way the hold names attempt_id as the attempt that started the sale
+// last. inserted is whether the hold is new: a row an upsert updated carries
+// the updating transaction in xmax, and a row it inserted carries none.
+func (q *Queries) HoldPromotionCode(ctx context.Context, arg HoldPromotionCodeParams) (bool, error) {
 	row := q.db.QueryRowContext(ctx, HoldPromotionCode,
 		arg.TenantID,
 		arg.UserID,
@@ -460,10 +475,11 @@ func (q *Queries) HoldPromotionCode(ctx context.Context, arg HoldPromotionCodePa
 		arg.VolumeID,
 		arg.Kind,
 		arg.ExpiresAt,
+		arg.AttemptID,
 	)
-	var i HoldPromotionCodeRow
-	err := row.Scan(&i.Inserted, &i.ExpiresAt)
-	return i, err
+	var inserted bool
+	err := row.Scan(&inserted)
+	return inserted, err
 }
 
 const ListPromotionCodeIDsAsc = `-- name: ListPromotionCodeIDsAsc :many
@@ -992,8 +1008,8 @@ type LockPromotionCodeRedemptionsParams struct {
 }
 
 // Serializes, for the rest of the caller's transaction, the purchases one code
-// grants without a payment and the holds it is taken for sales about to be
-// paid for, so two requests sent at once each see what the other committed
+// grants without a payment, the holds it is taken for checkouts about to be
+// paid for, and the store purchase intents opened with it, so two requests sent at once each see what the other committed
 // before they count the code's redemptions, the reader's holds, and the
 // reader's holdings. The redemption of a purchase paid through a provider or
 // a store is not held to it: it is written whenever the payment is confirmed,

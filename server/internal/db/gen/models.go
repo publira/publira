@@ -1118,6 +1118,7 @@ type PromotionCodeHold struct {
 	VolumeID        uuid.NullUUID `json:"volume_id"`
 	Kind            string        `json:"kind"`
 	ExpiresAt       time.Time     `json:"expires_at"`
+	AttemptID       uuid.UUID     `json:"attempt_id"`
 	CreatedAt       time.Time     `json:"created_at"`
 }
 

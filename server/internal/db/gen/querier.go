@@ -802,8 +802,8 @@ type Querier interface {
 	// naming it, and its name is free for another code.
 	DeletePromotionCode(ctx context.Context, arg DeletePromotionCodeParams) error
 	// Deletes the hold of a sale whose checkout could not be started, as long as
-	// it still has the expiry the attempt gave it, so a hold another attempt at
-	// the same sale has moved on since is kept.
+	// the attempt that made it is still the last to have started the sale, so a
+	// hold another attempt at the same sale has taken over since is kept.
 	DeletePromotionCodeHold(ctx context.Context, arg DeletePromotionCodeHoldParams) error
 	// The variants go with the row, and their objects are left for the orphan
 	// sweep, which deletes an object once no variant row names it.
@@ -1460,10 +1460,12 @@ type Querier interface {
 	// codes that are not deleted, with what it has been redeemed so far: in all,
 	// and by the reader asking. Whether it applies to the episode or the volume
 	// about to be bought is answered beside it, one of the two being NULL.
-	// reader_hold_count is the reader's other sales held with the code while
+	// reader_hold_count is the reader's other sales the code is held for while
 	// they are being paid for, which count toward the reader's limit beside the
-	// redemptions; the hold of the sale of kind about to be bought is left out,
-	// since starting it again takes no second one.
+	// redemptions: the holds of their checkouts, and their store purchase intents
+	// that name the code, are still open, and were opened after
+	// intents_lapsed_before. The sale of kind about to be bought is left out,
+	// since starting it again holds the code for it once.
 	GetPromotionCodeByCode(ctx context.Context, arg GetPromotionCodeByCodeParams) (GetPromotionCodeByCodeRow, error)
 	// A URL names the creator by its public ID and a reader's request by its ID;
 	// the caller passes the one it holds.
@@ -2044,10 +2046,10 @@ type Querier interface {
 	HoldEpisodeForNotification(ctx context.Context, arg HoldEpisodeForNotificationParams) (uuid.UUID, error)
 	// Holds the code for a sale the reader is about to pay for until expires_at,
 	// or moves the hold of a sale started again to the later of its two expiries.
-	// inserted is whether the hold is new: a row an upsert updated carries the
-	// updating transaction in xmax, and a row it inserted carries none. The
-	// expiry the hold has now is answered beside it.
-	HoldPromotionCode(ctx context.Context, arg HoldPromotionCodeParams) (HoldPromotionCodeRow, error)
+	// Either way the hold names attempt_id as the attempt that started the sale
+	// last. inserted is whether the hold is new: a row an upsert updated carries
+	// the updating transaction in xmax, and a row it inserted carries none.
+	HoldPromotionCode(ctx context.Context, arg HoldPromotionCodeParams) (bool, error)
 	// Keeps a dispute whose purchase is not here yet, so the notification that
 	// creates the purchase can still revoke it, and record it lost when lost is
 	// set. A dispute held as lost stays lost through a later delivery of the one
@@ -4395,8 +4397,8 @@ type Querier interface {
 	// Takes a code the tenant has not deleted for a change to it.
 	LockPromotionCodeForTenant(ctx context.Context, arg LockPromotionCodeForTenantParams) (PromotionCode, error)
 	// Serializes, for the rest of the caller's transaction, the purchases one code
-	// grants without a payment and the holds it is taken for sales about to be
-	// paid for, so two requests sent at once each see what the other committed
+	// grants without a payment, the holds it is taken for checkouts about to be
+	// paid for, and the store purchase intents opened with it, so two requests sent at once each see what the other committed
 	// before they count the code's redemptions, the reader's holds, and the
 	// reader's holdings. The redemption of a purchase paid through a provider or
 	// a store is not held to it: it is written whenever the payment is confirmed,

@@ -44,6 +44,7 @@ type promotionCodeEnv struct {
 	other    testutil.Episode
 	volume   testutil.Volume
 	checkout *capturingCheckoutProvider
+	server   *apiServer
 	client   publirav1connect.PurchaseServiceClient
 	tenants  publirav1connect.TenantServiceClient
 }
@@ -104,6 +105,7 @@ func newPromotionCodeEnv(t *testing.T, guards readerGuards) *promotionCodeEnv {
 		other:    other,
 		volume:   volume,
 		checkout: checkout,
+		server:   server,
 		client:   publirav1connect.NewPurchaseServiceClient(connect.NewClient(transport)),
 		tenants:  publirav1connect.NewTenantServiceClient(connect.NewClient(transport)),
 	}
@@ -710,10 +712,6 @@ func TestDBAStorePurchaseWithAPromotionCodeOpensTheIntentAtTheDiscountedProduct(
 	if intent.ProductId != "episode_200" || intent.Purchase != nil {
 		t.Fatalf("intent = %+v, want episode_200", intent)
 	}
-	// The code is held for as long as the store may charge for the intent.
-	if got := env.count(t, `SELECT count(*) FROM promotion_code_holds WHERE tenant_id = $1 AND promotion_code_id = $2 AND expires_at > now() + $3 * interval '1 second'`, env.tenant.ID, codeID, (storePurchaseIntentLifetime - time.Minute).Seconds()); got != 1 {
-		t.Fatalf("holds for the intent's lifetime = %d, want 1", got)
-	}
 	transaction := env.appStoreTransaction("2000000000000099", intent)
 	env.appStore.transactions[transaction.TransactionID] = transaction
 	purchase, err := env.confirmAppStore(t, env.token, transaction)
@@ -726,10 +724,6 @@ func TestDBAStorePurchaseWithAPromotionCodeOpensTheIntentAtTheDiscountedProduct(
 	if got := env.count(t, `SELECT count(*) FROM promotion_code_redemptions WHERE tenant_id = $1 AND promotion_code_id = $2`, env.tenant.ID, codeID); got != 1 {
 		t.Fatalf("redemptions = %d, want 1", got)
 	}
-	if got := env.count(t, `SELECT count(*) FROM promotion_code_holds WHERE tenant_id = $1`, env.tenant.ID); got != 0 {
-		t.Fatalf("holds after the store charged = %d, want the redemption in its place", got)
-	}
-
 	// The store sells no product at a price the products do not list.
 	asOwner := rpcmiddleware.WithTenantQueries(context.Background(), dbmodels.New(env.pg.DB))
 	if err := env.server.requireStoreProduct(asOwner, env.tenant.ID, 200); err != nil {
@@ -1038,5 +1032,112 @@ func TestDBACheckoutThatDoesNotStartLetsGoOfItsPromotionCodeHold(t *testing.T) {
 	}
 	if got := env.holds(t, codeID); got != 1 {
 		t.Fatalf("holds after an attempt at a sale already held failed = %d, want the earlier hold kept", got)
+	}
+}
+
+// An open store purchase intent holds the code it names for its episode while
+// the store may charge for it, so a reader limited to one use cannot open a
+// store purchase of another episode with the code meanwhile. An intent
+// answered again with another code holds that one instead, and one that has
+// outlived its lifetime holds nothing.
+func TestDBAnOpenStoreIntentCountsTowardTheReadersPromotionCodeLimit(t *testing.T) {
+	t.Parallel()
+
+	env := newStorePurchaseEnv(t)
+	limit := sql.NullInt32{Int32: 1, Valid: true}
+	seedPromotionCode(t, env.pg, env.tenant.ID, promotionCodeSeed{code: "FIRST", kind: "amount", value: 100, maxRedemptionsPerReader: limit})
+	seedPromotionCode(t, env.pg, env.tenant.ID, promotionCodeSeed{code: "SECOND", kind: "amount", value: 100, maxRedemptionsPerReader: limit})
+	var seriesID uuid.UUID
+	if err := env.pg.DB.QueryRowContext(context.Background(), `SELECT series_id FROM episodes WHERE id = $1`, env.episode.ID).Scan(&seriesID); err != nil {
+		t.Fatalf("read the episode's series: %v", err)
+	}
+	other := env.pg.SeedEpisode(t, env.tenant.ID, seriesID, testutil.EpisodeSeed{
+		PublicID:   "STOREEPISOD2",
+		Title:      "Store Episode 2",
+		Status:     testutil.EpisodeStatusPublished,
+		Price:      300,
+		OrderIndex: 2,
+	})
+	ctx := testutil.WithBearer(context.Background(), env.token)
+	open := func(code string) {
+		t.Helper()
+		if _, err := env.client.StartStorePurchase(ctx, &publirav1.StartStorePurchaseRequest{
+			Tenant:        tenantContext(env.tenant),
+			EpisodeId:     env.episode.ID.String(),
+			Store:         publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_APP_STORE,
+			PromotionCode: code,
+		}); err != nil {
+			t.Fatalf("StartStorePurchase with %s: %v", code, err)
+		}
+	}
+	quoteOther := func(code string) error {
+		_, err := env.client.PreviewPromotionCode(ctx, &publirav1.PreviewPromotionCodeRequest{
+			Tenant: tenantContext(env.tenant),
+			Code:   code,
+			Sales:  []*publirav1.PromotionCodeSale{episodeSaleOf(other.ID)},
+			Store:  true,
+		})
+		return err
+	}
+
+	open("FIRST")
+	assertPromotionCodeRefusal(t, "FIRST on another episode", quoteOther("FIRST"), rpcerrors.ReasonPromotionCodeAlreadyRedeemed)
+	if _, err := env.client.StartStorePurchase(ctx, &publirav1.StartStorePurchaseRequest{
+		Tenant:        tenantContext(env.tenant),
+		EpisodeId:     other.ID.String(),
+		Store:         publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_GOOGLE_PLAY,
+		PromotionCode: "FIRST",
+	}); err == nil {
+		t.Fatal("StartStorePurchase of another episode with FIRST opened an intent past the limit")
+	} else {
+		assertPromotionCodeRefusal(t, "StartStorePurchase of another episode with FIRST", err, rpcerrors.ReasonPromotionCodeAlreadyRedeemed)
+	}
+	// Opening the same episode again is the same sale.
+	open("FIRST")
+
+	open("SECOND")
+	if err := quoteOther("FIRST"); err != nil {
+		t.Fatalf("FIRST on another episode once the intent names SECOND: %v", err)
+	}
+	assertPromotionCodeRefusal(t, "SECOND on another episode", quoteOther("SECOND"), rpcerrors.ReasonPromotionCodeAlreadyRedeemed)
+
+	if _, err := env.pg.DB.ExecContext(context.Background(), `UPDATE store_purchase_intents SET opened_at = now() - $2 * interval '1 second' WHERE tenant_id = $1`, env.tenant.ID, storePurchaseIntentLifetime.Seconds()); err != nil {
+		t.Fatalf("age the intent: %v", err)
+	}
+	if err := quoteOther("SECOND"); err != nil {
+		t.Fatalf("SECOND on another episode once the intent outlived its lifetime: %v", err)
+	}
+	if got := env.count(t, `SELECT count(*) FROM promotion_code_holds WHERE tenant_id = $1`, env.tenant.ID); got != 0 {
+		t.Fatalf("holds = %d, want none: an intent is counted itself", got)
+	}
+}
+
+// A failed attempt at a sale deletes the hold it made only while it is still
+// the last attempt to have started the sale: a hold another attempt has
+// started the sale under since, whatever expiry that attempt gave it, is kept.
+func TestDBAFailedAttemptKeepsAHoldAnotherAttemptTookOver(t *testing.T) {
+	t.Parallel()
+
+	env := newPromotionCodeEnv(t, openReaderGuards())
+	codeID := seedPromotionCode(t, env.pg, env.tenant.ID, promotionCodeSeed{code: "ONCE", kind: "percent", value: 20, maxRedemptionsPerReader: sql.NullInt32{Int32: 1, Valid: true}})
+	conn, err := env.pg.DB.Conn(context.Background())
+	if err != nil {
+		t.Fatalf("Conn: %v", err)
+	}
+	t.Cleanup(func() { _ = conn.Close() })
+	asReader := rpcmiddleware.WithTenantConn(rpcmiddleware.WithTenantQueries(context.Background(), dbmodels.New(conn)), conn)
+	sale := promotionSale{episodeID: env.episode.ID, kind: paymentprovider.KindPurchase, price: 500}
+
+	first, err := env.server.holdPromotionCode(asReader, env.tenant.ID, env.reader.ID, "ONCE", sale, 24*time.Hour)
+	if err != nil {
+		t.Fatalf("hold by the first attempt: %v", err)
+	}
+	// A shorter-lived attempt leaves the expiry where the first one put it.
+	if _, err := env.server.holdPromotionCode(asReader, env.tenant.ID, env.reader.ID, "ONCE", sale, time.Hour); err != nil {
+		t.Fatalf("hold by the second attempt: %v", err)
+	}
+	first.release(asReader)
+	if got := env.holds(t, codeID); got != 1 {
+		t.Fatalf("holds after the first attempt failed = %d, want the second attempt's kept", got)
 	}
 }
