@@ -17,7 +17,7 @@
 # Package name is derived as @publira/${APP_NAME}.
 
 # -----------------------------------------------------------------------------
-FROM node:26.15.1-trixie-slim@sha256:4c639e467eb49f2898bf18c790355d70dbc50d4b179af2370e202e30e57d96bf AS base
+FROM node:26.15.1-trixie-slim@sha256:733cc443cf6497f7bbaa3e522c0367f36a806b53713eae68cbc28bfbc5e8849b AS base
 
 # pnpm comes from its official image the way https://pnpm.io/docker adds it
 # to an image built on another base: the whole of /opt/pnpm, which carries the
