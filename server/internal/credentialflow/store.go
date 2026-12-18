@@ -39,6 +39,11 @@ type Store interface {
 	// QueueEmailChangedNotice queues, on q, the notice to the address a
 	// completed change replaced.
 	QueueEmailChangedNotice(ctx context.Context, q dbmodels.Querier, changeID uuid.UUID) error
+	// QueuePasswordChangedNotice queues, on q, the notice to the account's
+	// address that a reset link set its password. credentialsVersion is the
+	// version the reset left the account on, which tells this change apart
+	// from the next one.
+	QueuePasswordChangedNotice(ctx context.Context, q dbmodels.Querier, accountID uuid.UUID, credentialsVersion int32) error
 
 	// AdmitPasswordReset decides whether this API sets the password of the
 	// account a reset link belongs to. A refusal answers with the error the
@@ -116,8 +121,9 @@ type Accounts interface {
 	ClaimPasswordReset(ctx context.Context, q dbmodels.Querier, resetID uuid.UUID) (bool, error)
 	// SetPassword stores the account's new password hash.
 	SetPassword(ctx context.Context, q dbmodels.Querier, accountID uuid.UUID, hash string) error
-	// BumpCredentialsVersion ends every session the account holds.
-	BumpCredentialsVersion(ctx context.Context, q dbmodels.Querier, accountID uuid.UUID) error
+	// BumpCredentialsVersion ends every session the account holds, and
+	// answers the version it left the account on.
+	BumpCredentialsVersion(ctx context.Context, q dbmodels.Querier, accountID uuid.UUID) (int32, error)
 }
 
 // Account is what the flows read of an account.

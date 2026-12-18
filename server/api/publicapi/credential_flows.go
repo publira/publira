@@ -52,6 +52,10 @@ func (c readerCredentials) QueueEmailChangedNotice(ctx context.Context, q dbmode
 	return enqueueReaderEmailChangedNoticeEmail(ctx, q, c.tenant.ID, changeID)
 }
 
+func (c readerCredentials) QueuePasswordChangedNotice(ctx context.Context, q dbmodels.Querier, accountID uuid.UUID, credentialsVersion int32) error {
+	return enqueueReaderPasswordChangedNoticeEmail(ctx, q, c.tenant.ID, accountID, credentialsVersion)
+}
+
 // AdmitPasswordReset takes every link: a reset sets the password a reader and
 // a member of staff sign in to the site with alike.
 func (readerCredentials) AdmitPasswordReset(context.Context, credentialflow.Account) (string, error) {

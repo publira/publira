@@ -339,7 +339,7 @@ func enqueueReaderEmailChangedNoticeEmail(
 
 func enqueueReaderPasswordChangedNoticeEmail(
 	ctx context.Context,
-	queries *dbmodels.Queries,
+	queries dbmodels.Querier,
 	tenantID, userID uuid.UUID,
 	credentialsVersion int32,
 ) error {

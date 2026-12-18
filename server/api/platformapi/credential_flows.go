@@ -44,6 +44,12 @@ func (operatorCredentials) QueueEmailChangedNotice(ctx context.Context, q dbmode
 	return enqueuePlatformEmailChangedNoticeEmail(ctx, q, changeID)
 }
 
+// QueuePasswordChangedNotice queues nothing: the console has no password
+// changed mail to queue, which #7810 adds.
+func (operatorCredentials) QueuePasswordChangedNotice(context.Context, dbmodels.Querier, uuid.UUID, int32) error {
+	return nil
+}
+
 // AdmitPasswordReset takes every link: the links are the operators' own.
 func (operatorCredentials) AdmitPasswordReset(context.Context, credentialflow.Account) (string, error) {
 	return "", nil

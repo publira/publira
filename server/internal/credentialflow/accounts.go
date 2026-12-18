@@ -205,9 +205,9 @@ func (a TenantAccounts) SetPassword(ctx context.Context, q dbmodels.Querier, acc
 	return err
 }
 
-func (a TenantAccounts) BumpCredentialsVersion(ctx context.Context, q dbmodels.Querier, accountID uuid.UUID) error {
-	_, err := q.BumpUserCredentialsVersion(ctx, dbmodels.BumpUserCredentialsVersionParams{TenantID: a.TenantID, ID: accountID})
-	return err
+func (a TenantAccounts) BumpCredentialsVersion(ctx context.Context, q dbmodels.Querier, accountID uuid.UUID) (int32, error) {
+	user, err := q.BumpUserCredentialsVersion(ctx, dbmodels.BumpUserCredentialsVersionParams{TenantID: a.TenantID, ID: accountID})
+	return user.CredentialsVersion, err
 }
 
 // PlatformAccounts is [Accounts] over platform_users, the Platform Console's
@@ -360,7 +360,7 @@ func (PlatformAccounts) SetPassword(ctx context.Context, q dbmodels.Querier, acc
 	return err
 }
 
-func (PlatformAccounts) BumpCredentialsVersion(ctx context.Context, q dbmodels.Querier, accountID uuid.UUID) error {
-	_, err := q.BumpPlatformUserCredentialsVersion(ctx, accountID)
-	return err
+func (PlatformAccounts) BumpCredentialsVersion(ctx context.Context, q dbmodels.Querier, accountID uuid.UUID) (int32, error) {
+	operator, err := q.BumpPlatformUserCredentialsVersion(ctx, accountID)
+	return operator.CredentialsVersion, err
 }
