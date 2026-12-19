@@ -89,7 +89,6 @@ describe("getPlatformDashboardSummary", () => {
         recentEvents: [
           {
             action: "Tenant Created",
-            actor: "system",
             at: "2026-03-24T10:00:00Z",
             eventType: "tenant_created",
             target: "tenant_hoshikawa",

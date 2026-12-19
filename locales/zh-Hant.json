@@ -8519,6 +8519,11 @@
       "heading": "稽核記錄",
       "list_failed": "無法載入稽核記錄。請稍後再試。",
       "load_failed": "無法顯示稽核記錄",
+      "outcome": {
+        "failure": "失敗",
+        "success": "成功",
+        "unknown": "未知"
+      },
       "page_description": "追蹤跨租戶的重要操作，並開啟受影響的資源。",
       "pagination_aria": "稽核記錄分頁",
       "period_from": "開始",
@@ -8746,7 +8751,6 @@
     },
     "dashboard": {
       "columns": {
-        "actor": "操作者",
         "at": "時間",
         "event": "事件",
         "target": "對象"

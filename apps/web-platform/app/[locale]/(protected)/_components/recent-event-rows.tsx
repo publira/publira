@@ -75,7 +75,6 @@ export const RecentEventRows = ({
         <Table.Cell>
           <RecentEventTarget event={event} />
         </Table.Cell>
-        <Table.Cell>{event.actor || "system"}</Table.Cell>
         <Table.Cell>
           {formatDateTime(event.at, {
             fallback: "-",

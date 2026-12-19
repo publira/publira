@@ -157,11 +157,6 @@ const DashboardContent = async () => {
               </Table.Head>
               <Table.Head className="w-52">
                 <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
-                  <Message message="platform.dashboard.columns.actor" />
-                </Suspense>
-              </Table.Head>
-              <Table.Head className="w-52">
-                <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
                   <Message message="platform.dashboard.columns.at" />
                 </Suspense>
               </Table.Head>
@@ -169,7 +164,7 @@ const DashboardContent = async () => {
           </Table.Header>
           <Table.Body>
             {summary.recentEvents.length === 0 ? (
-              <Table.EmptyRow colSpan={4}>
+              <Table.EmptyRow colSpan={3}>
                 <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
                   <Message message="platform.dashboard.empty_events" />
                 </Suspense>

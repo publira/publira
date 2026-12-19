@@ -8519,6 +8519,11 @@
       "heading": "审计日志",
       "list_failed": "无法加载审计日志。请稍后再试。",
       "load_failed": "无法显示审计日志",
+      "outcome": {
+        "failure": "失败",
+        "success": "成功",
+        "unknown": "未知"
+      },
       "page_description": "追踪跨租户的重要操作，并打开受影响的资源。",
       "pagination_aria": "审计日志分页",
       "period_from": "开始",
@@ -8746,7 +8751,6 @@
     },
     "dashboard": {
       "columns": {
-        "actor": "操作者",
         "at": "时间",
         "event": "事件",
         "target": "对象"
