@@ -259,11 +259,26 @@ message UpdateTenantPurchaseSettingsRequest {
   // SURFACE_AVAILABILITY_UNSPECIFIED stores both surfaces, and a store URL that
   // is not an https:// URL is invalid_argument, as are tips that break the
   // rules TenantTipSettings states. A change to the tips is recorded in the
-  // audit log apart from a change to the rest.
+  // audit log apart from a change to the rest. A client that saves the tips
+  // alone calls UpdateTenantTipSettings instead, since sending the rest back
+  // as it last read them would undo a save of them made since.
   TenantPurchaseSettings settings = 2;
 }
 
 message UpdateTenantPurchaseSettingsResponse {
+  TenantPurchaseSettings settings = 1;
+}
+
+message UpdateTenantTipSettingsRequest {
+  publira.types.v1.TenantContext tenant = 1;
+  // Written alone: every other purchase setting stays as stored. Unset is
+  // invalid_argument, as are tips that break the rules TenantTipSettings
+  // states.
+  TenantTipSettings tips = 2;
+}
+
+message UpdateTenantTipSettingsResponse {
+  // Every purchase setting as stored once the tips are written.
   TenantPurchaseSettings settings = 1;
 }
 
@@ -871,6 +886,8 @@ service TenantSettingsService {
   rpc GetTenantPurchaseSettings(GetTenantPurchaseSettingsRequest) returns (GetTenantPurchaseSettingsResponse) {}
   // Minimum role: tenant_admin.
   rpc UpdateTenantPurchaseSettings(UpdateTenantPurchaseSettingsRequest) returns (UpdateTenantPurchaseSettingsResponse) {}
+  // Minimum role: tenant_admin.
+  rpc UpdateTenantTipSettings(UpdateTenantTipSettingsRequest) returns (UpdateTenantTipSettingsResponse) {}
   // Minimum role: tenant_auditor.
   rpc GetTenantTaxSettings(GetTenantTaxSettingsRequest) returns (GetTenantTaxSettingsResponse) {}
   // Every field is written. A value out of range, a name or a number too long

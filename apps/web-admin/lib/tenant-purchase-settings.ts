@@ -1,7 +1,9 @@
 import type { TenantPurchaseSettings as RpcTenantPurchaseSettings } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  Code,
   rethrowUnclassifiedRpcError,
+  rpcErrorCode,
   rpcErrorDisposition,
   rpcErrorHasFieldViolation,
 } from "@publira/api-client/errors";
@@ -168,51 +170,28 @@ export const getTenantPurchaseSettings = async (
   );
 
 /**
- * Sends `settings` for the tenant and reads back what the API stored.
- * `failedMessage` words a failure the API gave no reason for, which is the
- * card's own: where episodes are sold, or the tips.
+ * Runs `save` and reads back what the API stored. `failedMessage` words a
+ * failure the API gave no reason for, which is the card's own: where episodes
+ * are sold, or the tips. Only the server's check is authoritative, so its
+ * refusal of an address or an amount the form passed still names the field;
+ * `tipAmountsField` is where the amounts sit in the request `save` sends.
  */
-const writeTenantPurchaseSettings = async (
-  request: {
-    sessionId: string;
-    settings: Omit<TenantPurchaseSettings, "tips"> & {
-      tips?: TenantTipSettings;
-    };
-    tenantId: string;
-  },
+const settleSave = async (
+  save: () => Promise<{ settings?: RawTenantPurchaseSettings }>,
   {
     failedMessage,
     locale,
     t,
+    tipAmountsField,
   }: {
     failedMessage: string;
     locale: Locale;
     t: AdminMessageAccessor;
+    tipAmountsField: string;
   }
 ): Promise<TenantPurchaseSettingsResult> => {
-  const { settings } = request;
-
   try {
-    const response =
-      await apiClient.tenantSettings.updateTenantPurchaseSettings(
-        {
-          settings: {
-            appStoreUrl: settings.appStoreUrl,
-            googlePlayUrl: settings.googlePlayUrl,
-            purchaseAvailability:
-              SURFACE_AVAILABILITY_ENUM[settings.purchaseAvailability],
-            tips: settings.tips
-              ? {
-                  amounts: settings.tips.amounts,
-                  enabled: settings.tips.enabled,
-                }
-              : undefined,
-          },
-          tenant: { tenantId: request.tenantId },
-        },
-        withSessionHeaders(request.sessionId)
-      );
-
+    const response = await save();
     const stored = toTenantPurchaseSettings(response.settings);
 
     if (stored === undefined) {
@@ -224,9 +203,7 @@ const writeTenantPurchaseSettings = async (
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
-    // Only the server's check is authoritative, so its refusal of an address
-    // or an amount the form passed still names the field.
-    if (rpcErrorHasFieldViolation(error, "settings.tips.amounts")) {
+    if (rpcErrorHasFieldViolation(error, tipAmountsField)) {
       const tipAmountsError = t(
         "admin.settings.tips.validation.amounts_refused",
         { max: MAX_TIP_AMOUNTS }
@@ -257,6 +234,47 @@ const writeTenantPurchaseSettings = async (
       ok: false,
     };
   }
+};
+
+/** Sends `settings` for the tenant and reads back what the API stored. */
+const writeTenantPurchaseSettings = (
+  request: {
+    sessionId: string;
+    settings: Omit<TenantPurchaseSettings, "tips"> & {
+      tips?: TenantTipSettings;
+    };
+    tenantId: string;
+  },
+  context: {
+    failedMessage: string;
+    locale: Locale;
+    t: AdminMessageAccessor;
+  }
+): Promise<TenantPurchaseSettingsResult> => {
+  const { settings } = request;
+
+  return settleSave(
+    () =>
+      apiClient.tenantSettings.updateTenantPurchaseSettings(
+        {
+          settings: {
+            appStoreUrl: settings.appStoreUrl,
+            googlePlayUrl: settings.googlePlayUrl,
+            purchaseAvailability:
+              SURFACE_AVAILABILITY_ENUM[settings.purchaseAvailability],
+            tips: settings.tips
+              ? {
+                  amounts: settings.tips.amounts,
+                  enabled: settings.tips.enabled,
+                }
+              : undefined,
+          },
+          tenant: { tenantId: request.tenantId },
+        },
+        withSessionHeaders(request.sessionId)
+      ),
+    { ...context, tipAmountsField: "settings.tips.amounts" }
+  );
 };
 
 /**
@@ -293,9 +311,54 @@ export const updateTenantPurchaseSettings = async (
 };
 
 /**
- * Writes the tips. The API writes every other purchase setting beside them,
- * so those are sent back as it answers them now rather than as the page last
- * showed them, which another save may have changed since.
+ * Writes the tips through the RPC that writes every other purchase setting
+ * beside them, which is all the previous release's server has. Those are sent
+ * back as it answers them now rather than as the page last showed them, which
+ * narrows a race with another save of them to the moment between the two
+ * calls.
+ */
+const writeTenantTipSettingsWithTheRest = async (
+  request: { sessionId: string; tenantId: string; tips: TenantTipSettings },
+  context: { failedMessage: string; locale: Locale; t: AdminMessageAccessor }
+): Promise<TenantPurchaseSettingsResult> => {
+  let current: TenantPurchaseSettings | undefined;
+
+  try {
+    const response = await apiClient.tenantSettings.getTenantPurchaseSettings(
+      { tenant: { tenantId: request.tenantId } },
+      withSessionHeaders(request.sessionId)
+    );
+
+    current = toTenantPurchaseSettings(response.settings);
+  } catch (error) {
+    rethrowUnauthenticatedRpcError(error);
+    rethrowUnclassifiedRpcError(error);
+
+    return {
+      message: rpcErrorMessage(error, context.failedMessage, {
+        locale: context.locale,
+      }),
+      ok: false,
+    };
+  }
+
+  if (current === undefined) {
+    return { message: context.failedMessage, ok: false };
+  }
+
+  return writeTenantPurchaseSettings(
+    {
+      sessionId: request.sessionId,
+      tenantId: request.tenantId,
+      settings: { ...current, tips: request.tips },
+    },
+    context
+  );
+};
+
+/**
+ * Writes the tips alone, so the save cannot carry back the other purchase
+ * settings as they were before another member of staff changed them.
  */
 export const updateTenantTipSettings = async (
   input: { tenantId: string; tips: TenantTipSettings },
@@ -313,31 +376,28 @@ export const updateTenantTipSettings = async (
   }
 
   const failedMessage = t("admin.settings.tips.save_failed");
-  let current: TenantPurchaseSettings | undefined;
+  const tips = { amounts: input.tips.amounts, enabled: input.tips.enabled };
 
   try {
-    const response = await apiClient.tenantSettings.getTenantPurchaseSettings(
-      { tenant: { tenantId } },
-      withSessionHeaders(sessionId)
+    return await settleSave(
+      () =>
+        apiClient.tenantSettings.updateTenantTipSettings(
+          { tenant: { tenantId }, tips },
+          withSessionHeaders(sessionId)
+        ),
+      { failedMessage, locale, t, tipAmountsField: "tips.amounts" }
     );
-
-    current = toTenantPurchaseSettings(response.settings);
   } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
+    // settleSave rethrows `unimplemented`, which is what the previous
+    // release's server answers: it has no such RPC, and an install may run it
+    // beside this console while it upgrades.
+    if (rpcErrorCode(error) === Code.Unimplemented) {
+      return writeTenantTipSettingsWithTheRest(
+        { sessionId, tenantId, tips },
+        { failedMessage, locale, t }
+      );
+    }
 
-    return {
-      message: rpcErrorMessage(error, failedMessage, { locale }),
-      ok: false,
-    };
+    throw error;
   }
-
-  if (current === undefined) {
-    return { message: failedMessage, ok: false };
-  }
-
-  return writeTenantPurchaseSettings(
-    { sessionId, tenantId, settings: { ...current, tips: input.tips } },
-    { failedMessage, locale, t }
-  );
 };
