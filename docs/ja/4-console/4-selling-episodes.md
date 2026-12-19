@@ -135,6 +135,7 @@ Stripeダッシュボードで次の作業をします。
 2. Webhookエンドポイントを追加します。URLは、**プロバイダーを追加**でStripeを選ぶか、追加したStripeのカードで、管理画面の**決済設定**に表示される**Webhook URL**で、テナントのサイトのドメインを使った`https://<tenant-domain>/api/v1/webhook/payment/stripe`です。イベントは次のものを選びます。テナントがサブスクリプションプランを販売する場合は、[サブスクリプションプラン](./5-subscription-plans.md#始める前に)に挙げるイベントも選びます。
    - `checkout.session.completed`
    - `checkout.session.async_payment_succeeded`
+   - `checkout.session.async_payment_failed`。既存のエンドポイントにも追加すると、後払いの失敗時にプロモーションコードの利用枠がすぐに解放されます。
    - `checkout.session.expired`
    - `charge.refunded`
    - `refund.updated`

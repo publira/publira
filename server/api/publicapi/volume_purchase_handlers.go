@@ -131,6 +131,9 @@ func (s *apiServer) StartVolumeCheckout(
 		if held, err = s.holdPromotionCode(ctx, tenant.ID, user.ID, promotionCode, promotionSale{volumeID: volume.ID, kind: paymentprovider.KindPurchase, price: volume.Price}, checkoutHoldLifetime(provider)); err != nil {
 			return nil, err
 		}
+		if _, identified := provider.(paymentprovider.CheckoutWithIDStarter); identified {
+			checkout.PromotionCodeHoldAttemptID = held.attemptID
+		}
 	}
 	checkoutURL, err := s.startNextCheckout(ctx, provider, credentials, checkout, expiredCheckoutID, func(expiredCheckoutID string) (string, error) {
 		return checkoutIdempotencyKey(checkout, expiredCheckoutID, paidCheckoutID)

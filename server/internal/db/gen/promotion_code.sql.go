@@ -297,6 +297,35 @@ func (q *Queries) DeletePromotionCodeHold(ctx context.Context, arg DeletePromoti
 	return err
 }
 
+const GetActivePromotionCodeCheckoutHold = `-- name: GetActivePromotionCodeCheckoutHold :one
+SELECT h.tenant_id, h.checkout_id, h.user_id, h.promotion_code_id, h.episode_id, h.volume_id, h.kind, h.closed
+FROM promotion_code_checkout_holds h
+WHERE h.tenant_id = $1::uuid
+    AND h.checkout_id = $2::text
+    AND NOT h.closed
+`
+
+type GetActivePromotionCodeCheckoutHoldParams struct {
+	TenantID   uuid.UUID `json:"tenant_id"`
+	CheckoutID string    `json:"checkout_id"`
+}
+
+func (q *Queries) GetActivePromotionCodeCheckoutHold(ctx context.Context, arg GetActivePromotionCodeCheckoutHoldParams) (PromotionCodeCheckoutHold, error) {
+	row := q.db.QueryRowContext(ctx, GetActivePromotionCodeCheckoutHold, arg.TenantID, arg.CheckoutID)
+	var i PromotionCodeCheckoutHold
+	err := row.Scan(
+		&i.TenantID,
+		&i.CheckoutID,
+		&i.UserID,
+		&i.PromotionCodeID,
+		&i.EpisodeID,
+		&i.VolumeID,
+		&i.Kind,
+		&i.Closed,
+	)
+	return i, err
+}
+
 const GetPromotionCodeByCode = `-- name: GetPromotionCodeByCode :one
 SELECT pc.id,
     pc.code,
@@ -322,16 +351,34 @@ SELECT pc.id,
     )::integer AS reader_redemption_count,
     (
         SELECT count(*)
-        FROM promotion_code_holds h
-        WHERE h.tenant_id = pc.tenant_id
-            AND h.user_id = $1::uuid
-            AND h.promotion_code_id = pc.id
-            AND h.expires_at > NOW()
-            AND NOT (
-                h.episode_id IS NOT DISTINCT FROM $2::uuid
-                AND h.volume_id IS NOT DISTINCT FROM $3::uuid
-                AND h.kind = $4::text
-            )
+        FROM (
+            SELECT h.episode_id, h.volume_id, h.kind
+            FROM promotion_code_holds h
+            WHERE h.tenant_id = pc.tenant_id
+                AND h.user_id = $1::uuid
+                AND h.promotion_code_id = pc.id
+                AND h.expires_at > NOW()
+            UNION
+            SELECT h.episode_id, h.volume_id, h.kind
+            FROM promotion_code_checkout_holds h
+            WHERE h.tenant_id = pc.tenant_id
+                AND h.user_id = $1::uuid
+                AND h.promotion_code_id = pc.id
+                AND NOT h.closed
+                -- A previous-release server can record a payment without closing its hold.
+                AND NOT EXISTS (
+                    SELECT 1
+                    FROM purchases p
+                    WHERE p.tenant_id = h.tenant_id
+                        AND p.provider = 'stripe'
+                        AND p.provider_checkout_id = h.checkout_id
+                )
+        ) AS held
+        WHERE NOT (
+            held.episode_id IS NOT DISTINCT FROM $2::uuid
+            AND held.volume_id IS NOT DISTINCT FROM $3::uuid
+            AND held.kind = $4::text
+        )
     )::integer + (
         SELECT count(*)
         FROM store_purchase_intents i
@@ -1099,6 +1146,58 @@ func (q *Queries) PromotionCodeTargetExists(ctx context.Context, arg PromotionCo
 	var target_exists bool
 	err := row.Scan(&target_exists)
 	return target_exists, err
+}
+
+const RecordPromotionCodeCheckoutHold = `-- name: RecordPromotionCodeCheckoutHold :execrows
+INSERT INTO promotion_code_checkout_holds (
+        tenant_id, checkout_id, user_id, promotion_code_id, episode_id, volume_id, kind, closed
+    )
+SELECT u.tenant_id,
+    $1::text,
+    u.id,
+    pc.id,
+    $2::uuid,
+    $3::uuid,
+    $4::text,
+    $5::boolean
+FROM users u
+    JOIN promotion_codes pc ON pc.tenant_id = u.tenant_id
+WHERE u.tenant_id = $6::uuid
+    AND u.id = $7::uuid
+    AND pc.id = $8::uuid
+ON CONFLICT (tenant_id, checkout_id) DO
+UPDATE SET closed = TRUE
+WHERE EXCLUDED.closed AND NOT promotion_code_checkout_holds.closed
+`
+
+type RecordPromotionCodeCheckoutHoldParams struct {
+	CheckoutID      string        `json:"checkout_id"`
+	EpisodeID       uuid.NullUUID `json:"episode_id"`
+	VolumeID        uuid.NullUUID `json:"volume_id"`
+	Kind            string        `json:"kind"`
+	Closed          bool          `json:"closed"`
+	TenantID        uuid.UUID     `json:"tenant_id"`
+	UserID          uuid.UUID     `json:"user_id"`
+	PromotionCodeID uuid.UUID     `json:"promotion_code_id"`
+}
+
+// A terminal event can come before a retry of the checkout request or the
+// earlier unpaid completion. Keep its outcome so neither can reopen the hold.
+func (q *Queries) RecordPromotionCodeCheckoutHold(ctx context.Context, arg RecordPromotionCodeCheckoutHoldParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, RecordPromotionCodeCheckoutHold,
+		arg.CheckoutID,
+		arg.EpisodeID,
+		arg.VolumeID,
+		arg.Kind,
+		arg.Closed,
+		arg.TenantID,
+		arg.UserID,
+		arg.PromotionCodeID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const ReleasePromotionCodeHold = `-- name: ReleasePromotionCodeHold :exec

@@ -140,9 +140,10 @@ type API struct {
 }
 
 type sessionState struct {
-	secretKey      string
-	status         string
-	subscriptionID string
+	secretKey           string
+	status              string
+	subscriptionID      string
+	paymentIntentStatus string
 }
 
 // Price is a Price on a fake account, in the shape Stripe answers it.
@@ -437,6 +438,14 @@ func (a *API) CompleteCheckoutSession(id, subscriptionID string) {
 	a.sessionStates[id] = state
 }
 
+func (a *API) FailCheckoutSessionPayment(id string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	state := a.sessionStates[id]
+	state.status, state.paymentIntentStatus = "complete", "requires_payment_method"
+	a.sessionStates[id] = state
+}
+
 // CheckoutSessionStatus answers where the Checkout Session id stands: open,
 // complete, or expired, and empty for one the fake never made.
 func (a *API) CheckoutSessionStatus(id string) string {
@@ -456,6 +465,10 @@ func sessionObject(id string, state sessionState) map[string]any {
 	}
 	if state.subscriptionID != "" {
 		object["subscription"] = state.subscriptionID
+	}
+	if state.paymentIntentStatus != "" {
+		object["payment_status"] = "unpaid"
+		object["payment_intent"] = map[string]any{"id": "pi_" + id, "status": state.paymentIntentStatus}
 	}
 	return object
 }

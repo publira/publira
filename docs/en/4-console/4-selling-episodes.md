@@ -134,6 +134,7 @@ In the Stripe Dashboard:
 2. Add a webhook endpoint. Its URL is the **Webhook URL** the console shows under **Payment settings** once Stripe is chosen under **Add a provider**, or on Stripe's card once it is added, `https://<tenant-domain>/api/v1/webhook/payment/stripe` on the tenant's own site domain. Select these events, and the ones [Subscription plans](./5-subscription-plans.md#before-you-start) lists as well if the tenant sells subscription plans:
    - `checkout.session.completed`
    - `checkout.session.async_payment_succeeded`
+   - `checkout.session.async_payment_failed`. Set this on existing endpoints to release promotion code holds as soon as a delayed payment fails.
    - `checkout.session.expired`
    - `charge.refunded`
    - `refund.updated`

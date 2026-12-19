@@ -48,7 +48,7 @@ const (
 // other parameters, as Stripe does. Checkouts started at once are taken one at
 // a time.
 type capturingCheckoutProvider struct {
-	*stripe.Provider
+	paymentprovider.Provider
 	mu        sync.Mutex
 	secretKey string
 	input     paymentprovider.CheckoutRequest

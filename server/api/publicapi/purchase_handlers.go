@@ -25,6 +25,7 @@ import (
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/pagination"
 	"github.com/publira/publira/server/internal/paymentprovider"
+	"github.com/publira/publira/server/internal/paymentprovider/stripe"
 	"github.com/publira/publira/server/internal/paymentrefund"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
@@ -193,6 +194,9 @@ func (s *apiServer) StartEpisodeCheckout(
 	if applied.id != uuid.Nil {
 		if held, err = s.holdPromotionCode(ctx, tenant.ID, user.ID, promotionCode, promotionSale{episodeID: episode.ID, kind: kind, price: price}, checkoutHoldLifetime(provider)); err != nil {
 			return nil, err
+		}
+		if _, identified := provider.(paymentprovider.CheckoutWithIDStarter); identified {
+			checkout.PromotionCodeHoldAttemptID = held.attemptID
 		}
 	}
 	checkoutURL, err := s.startNextCheckout(ctx, provider, credentials, checkout, expiredCheckoutID, func(expiredCheckoutID string) (string, error) {
@@ -814,6 +818,13 @@ func (s *apiServer) ProcessPaymentWebhook(
 		if err := s.recordCheckoutExpiry(ctx, tenant.ID, provider, event); err != nil {
 			return nil, err
 		}
+	case paymentprovider.CheckoutPaymentPending:
+		if event.Purchase.TenantID != tenant.ID {
+			return nil, rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("checkout tenant does not match webhook path"), rpcerrors.ReasonPaymentWebhookCheckoutTenantMismatch)
+		}
+		if err := s.bindPromotionCodeCheckout(ctx, event.CheckoutID, event.Purchase, uuid.Nil); err != nil {
+			return nil, s.internalDBError(ctx, "failed to hold a promotion code for a pending payment", err, "event_id", event.ID, "checkout_id", event.CheckoutID)
+		}
 	case paymentprovider.PurchaseCompleted:
 		if err := s.recordCompletedCheckout(ctx, tenant.ID, provider, credentials, event); err != nil {
 			return nil, err
@@ -966,6 +977,11 @@ func (s *apiServer) recordCompletedCheckout(
 		if err := s.refundCheckoutOfDeleted(ctx, tenantID, provider, credentials, event, deleted); err != nil {
 			return err
 		}
+		if provider.Declaration().ID == stripe.ID && event.Purchase.PromotionCodeID != uuid.Nil {
+			if _, err := s.queriesFor(ctx).RecordPromotionCodeCheckoutHold(ctx, promotionCodeCheckoutHold(event.CheckoutID, event.Purchase, true)); err != nil {
+				return s.internalDBError(ctx, "failed to close the refunded promotion code checkout hold", err, "event_id", event.ID, "checkout_id", event.CheckoutID)
+			}
+		}
 	}
 	return nil
 }
@@ -974,8 +990,31 @@ func (s *apiServer) recordCompletedCheckout(
 // the reader's latest on what it would have sold: the episode, the volume, the
 // rest of the series, or the pack.
 func (s *apiServer) recordExpiredCheckout(ctx context.Context, tenantID uuid.UUID, providerID string, event paymentprovider.CheckoutExpired) error {
+	if providerID != stripe.ID || event.Purchase.PromotionCodeID == uuid.Nil {
+		return writeExpiredCheckout(ctx, s.queriesFor(ctx), tenantID, providerID, event)
+	}
+	tx, err := s.beginTenantTx(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback() //nolint:errcheck
+	q := dbmodels.New(tx)
+	closed, err := q.RecordPromotionCodeCheckoutHold(ctx, promotionCodeCheckoutHold(event.CheckoutID, event.Purchase, true))
+	if err != nil {
+		return err
+	}
+	// A repeated terminal event must leave a newer checkout's retry key alone.
+	if closed != 0 {
+		if err := writeExpiredCheckout(ctx, q, tenantID, providerID, event); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+func writeExpiredCheckout(ctx context.Context, q Querier, tenantID uuid.UUID, providerID string, event paymentprovider.CheckoutExpired) error {
 	if event.Purchase.CoinPackID != uuid.Nil {
-		return s.queriesFor(ctx).RecordExpiredCoinPackCheckout(ctx, dbmodels.RecordExpiredCoinPackCheckoutParams{
+		return q.RecordExpiredCoinPackCheckout(ctx, dbmodels.RecordExpiredCoinPackCheckoutParams{
 			TenantID:           tenantID,
 			UserID:             event.Purchase.ReaderID,
 			CoinPackID:         event.Purchase.CoinPackID,
@@ -984,7 +1023,7 @@ func (s *apiServer) recordExpiredCheckout(ctx context.Context, tenantID uuid.UUI
 		})
 	}
 	if event.Purchase.SeriesBundleID != uuid.Nil {
-		return s.queriesFor(ctx).RecordExpiredSeriesBundleCheckout(ctx, dbmodels.RecordExpiredSeriesBundleCheckoutParams{
+		return q.RecordExpiredSeriesBundleCheckout(ctx, dbmodels.RecordExpiredSeriesBundleCheckoutParams{
 			Provider:           providerID,
 			ProviderCheckoutID: event.CheckoutID,
 			TenantID:           tenantID,
@@ -993,7 +1032,7 @@ func (s *apiServer) recordExpiredCheckout(ctx context.Context, tenantID uuid.UUI
 		})
 	}
 	if event.Purchase.VolumeID != uuid.Nil {
-		return s.queriesFor(ctx).RecordExpiredVolumeCheckout(ctx, dbmodels.RecordExpiredVolumeCheckoutParams{
+		return q.RecordExpiredVolumeCheckout(ctx, dbmodels.RecordExpiredVolumeCheckoutParams{
 			TenantID:           tenantID,
 			UserID:             event.Purchase.ReaderID,
 			VolumeID:           event.Purchase.VolumeID,
@@ -1001,7 +1040,7 @@ func (s *apiServer) recordExpiredCheckout(ctx context.Context, tenantID uuid.UUI
 			ProviderCheckoutID: event.CheckoutID,
 		})
 	}
-	return s.queriesFor(ctx).RecordExpiredCheckout(ctx, dbmodels.RecordExpiredCheckoutParams{
+	return q.RecordExpiredCheckout(ctx, dbmodels.RecordExpiredCheckoutParams{
 		TenantID:           tenantID,
 		UserID:             event.Purchase.ReaderID,
 		EpisodeID:          event.Purchase.EpisodeID,
@@ -1580,6 +1619,11 @@ func (s *apiServer) createPurchase(
 			ProviderPaymentID: event.PaymentID,
 		}); err != nil {
 			return fmt.Errorf("lock the payment of the purchase: %w", err)
+		}
+	}
+	if providerID == stripe.ID && purchase.PromotionCodeID != uuid.Nil {
+		if _, err := queries.RecordPromotionCodeCheckoutHold(ctx, promotionCodeCheckoutHold(event.CheckoutID, purchase, true)); err != nil {
+			return fmt.Errorf("close the promotion code checkout hold: %w", err)
 		}
 	}
 	// The purchase records what the reader paid rather than the price the
@@ -2179,7 +2223,22 @@ func (s *apiServer) startCheckout(
 			}
 		}
 	}
-	checkoutURL, err := provider.StartCheckout(ctx, credentials, checkout)
+	var checkoutURL string
+	var err error
+	if starter, identified := provider.(paymentprovider.CheckoutWithIDStarter); providerID == stripe.ID && identified && checkout.PromotionCodeHoldAttemptID != uuid.Nil {
+		var checkoutID string
+		checkoutURL, checkoutID, err = starter.StartCheckoutWithID(ctx, credentials, checkout)
+		if err == nil && checkoutID == "" {
+			err = errors.New("payment provider returned a checkout without an ID")
+		}
+		if err == nil {
+			if err := s.bindPromotionCodeCheckout(ctx, checkoutID, checkout.Purchase, checkout.PromotionCodeHoldAttemptID); err != nil {
+				return "", s.internalDBError(ctx, "failed to bind a promotion code to its checkout", err, "tenant_id", tenantID.String(), "provider", providerID)
+			}
+		}
+	} else {
+		checkoutURL, err = provider.StartCheckout(ctx, credentials, checkout)
+	}
 	if provider.Declaration().StoredCheckouts && errors.Is(err, paymentprovider.ErrCheckoutExpired) {
 		if err := s.recordExpiredCheckout(ctx, tenantID, providerID, paymentprovider.CheckoutExpired{CheckoutID: checkout.CheckoutID, Purchase: checkout.Purchase}); err != nil {
 			return "", s.internalDBError(ctx, "failed to record an expired checkout", err, "tenant_id", tenantID.String(), "provider", providerID, "checkout_id", checkout.CheckoutID)

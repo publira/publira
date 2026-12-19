@@ -129,8 +129,9 @@ A store's refund takes the purchase back as a provider's refund does, for the wh
 
 | Event | Answered as |
 | --- | --- |
-| `checkout.session.completed` | `PurchaseCompleted`, or `Ignored` while a delayed method such as konbini is unpaid; for a session in subscription mode, `SubscriptionChanged`, or `Ignored` for one that names no plan |
+| `checkout.session.completed` | `PurchaseCompleted` for a settled checkout, `CheckoutPaymentPending` for an unpaid checkout with a tenant promotion code, or `Ignored` for other unpaid checkouts. In subscription mode, `SubscriptionChanged` or `Ignored` for a session that names no plan |
 | `checkout.session.async_payment_succeeded` | `PurchaseCompleted` for a delayed method once it is paid; `SubscriptionChanged` in subscription mode |
+| `checkout.session.async_payment_failed` | `CheckoutExpired` for a purchase with a tenant promotion code, otherwise `Ignored` |
 | `checkout.session.expired` | `CheckoutExpired`, or `Ignored` for a session that names no purchase or is in subscription mode |
 | `charge.refunded` | `Refunded` |
 | `refund.updated`, `refund.failed` | `RefundFailed` for a refund that failed or was canceled, with what stays refunded read from the payment intent's charge, or `Ignored` for any other change |

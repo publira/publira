@@ -132,13 +132,18 @@ func (*Provider) Declaration() paymentprovider.Declaration {
 }
 
 func (p *Provider) StartCheckout(ctx context.Context, credentials paymentprovider.Credentials, req paymentprovider.CheckoutRequest) (string, error) {
+	checkoutURL, _, err := p.StartCheckoutWithID(ctx, credentials, req)
+	return checkoutURL, err
+}
+
+func (p *Provider) StartCheckoutWithID(ctx context.Context, credentials paymentprovider.Credentials, req paymentprovider.CheckoutRequest) (checkoutURL, checkoutID string, err error) {
 	client, err := p.client(credentials)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	successURL, err := withSessionID(req.SuccessURL)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	currency := strings.ToLower(req.Purchase.Currency)
 	lines := req.LineItems
@@ -176,7 +181,7 @@ func (p *Provider) StartCheckout(ctx context.Context, credentials paymentprovide
 	case req.Discount != nil:
 		couponID, err := createDiscountCoupon(ctx, client, currency, *req.Discount, req.IdempotencyKey)
 		if err != nil {
-			return "", err
+			return "", "", err
 		}
 		params.Discounts = []*stripego.CheckoutSessionCreateDiscountParams{{Coupon: stripego.String(couponID)}}
 	case req.DisallowProviderCodes:
@@ -187,12 +192,44 @@ func (p *Provider) StartCheckout(ctx context.Context, credentials paymentprovide
 	params.SetIdempotencyKey(req.IdempotencyKey)
 	session, err := client.V1CheckoutSessions.Create(ctx, params)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	if strings.TrimSpace(session.URL) == "" {
-		return "", errors.New("stripe returned an empty Checkout URL")
+		return "", "", errors.New("stripe returned an empty Checkout URL")
 	}
-	return session.URL, nil
+	return session.URL, session.ID, nil
+}
+
+// CheckoutSettlement lets an install close a hold even when the tenant's
+// existing webhook endpoint does not deliver asynchronous payment failures.
+func (p *Provider) CheckoutSettlement(ctx context.Context, credentials paymentprovider.Credentials, checkoutID string) (closedUnpaid, paid bool, err error) {
+	client, err := p.client(credentials)
+	if err != nil {
+		return false, false, err
+	}
+	params := &stripego.CheckoutSessionRetrieveParams{}
+	params.AddExpand("payment_intent")
+	session, err := client.V1CheckoutSessions.Retrieve(ctx, checkoutID, params)
+	if err != nil {
+		var stripeErr *stripego.Error
+		if errors.As(err, &stripeErr) && (stripeErr.HTTPStatusCode == http.StatusUnauthorized || stripeErr.HTTPStatusCode == http.StatusForbidden || stripeErr.HTTPStatusCode == http.StatusNotFound) {
+			return false, false, fmt.Errorf("%w: %s", paymentprovider.ErrCredentialsRefused, stripeErr.Msg)
+		}
+		return false, false, err
+	}
+	if session.PaymentStatus == stripego.CheckoutSessionPaymentStatusPaid {
+		return false, true, nil
+	}
+	if session.Status == stripego.CheckoutSessionStatusExpired {
+		return true, false, nil
+	}
+	if session.Status == stripego.CheckoutSessionStatusComplete && session.PaymentIntent != nil {
+		switch session.PaymentIntent.Status {
+		case stripego.PaymentIntentStatusCanceled, stripego.PaymentIntentStatusRequiresPaymentMethod:
+			return true, false, nil
+		}
+	}
+	return false, false, nil
 }
 
 // couponNameLimit is the longest name Stripe takes for a coupon, in
@@ -471,7 +508,7 @@ func (p *Provider) ParseNotification(ctx context.Context, payload []byte, header
 			return subscriptionCheckoutEvent(&event)
 		}
 		return purchaseCompletedEvent(&event)
-	case stripego.EventTypeCheckoutSessionExpired:
+	case stripego.EventTypeCheckoutSessionExpired, stripego.EventTypeCheckoutSessionAsyncPaymentFailed:
 		// An abandoned subscription checkout leaves nothing to record: its
 		// idempotency key moves on by the hour rather than by the expiry.
 		mode, err := sessionMode(&event)
@@ -618,6 +655,9 @@ func checkoutExpiredEvent(event *stripego.Event) (paymentprovider.Event, error) 
 	if err != nil {
 		return paymentprovider.Ignored{ID: event.ID, Type: string(event.Type)}, nil
 	}
+	if event.Type == stripego.EventTypeCheckoutSessionAsyncPaymentFailed && purchase.PromotionCodeID == uuid.Nil {
+		return paymentprovider.Ignored{ID: event.ID, Type: string(event.Type)}, nil
+	}
 	purchase.Currency = strings.ToUpper(string(session.Currency))
 	return paymentprovider.CheckoutExpired{
 		ID:         event.ID,
@@ -642,10 +682,18 @@ func purchaseCompletedEvent(event *stripego.Event) (paymentprovider.Event, error
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", paymentprovider.ErrMalformedNotification, err)
 	}
-	// A delayed method such as konbini completes the session before the money
-	// arrives; checkout.session.async_payment_succeeded reports the payment.
 	if event.Type == stripego.EventTypeCheckoutSessionCompleted && session.PaymentStatus == stripego.CheckoutSessionPaymentStatusUnpaid {
-		return paymentprovider.Ignored{ID: event.ID, Type: string(event.Type)}, nil
+		if purchase.PromotionCodeID == uuid.Nil {
+			return paymentprovider.Ignored{ID: event.ID, Type: string(event.Type)}, nil
+		}
+		if strings.TrimSpace(session.ID) == "" {
+			return nil, fmt.Errorf("%w: the checkout session has no id", paymentprovider.ErrMalformedNotification)
+		}
+		return paymentprovider.CheckoutPaymentPending{
+			ID:         event.ID,
+			CheckoutID: session.ID,
+			Purchase:   purchase,
+		}, nil
 	}
 	if strings.TrimSpace(session.ID) == "" {
 		return nil, fmt.Errorf("%w: the checkout session has no id", paymentprovider.ErrMalformedNotification)

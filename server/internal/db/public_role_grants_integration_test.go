@@ -41,6 +41,7 @@ var publicRoleWrites = map[string]string{
 	"outbox_events":                  "INSERT, UPDATE",
 	"payment_checkouts":              "INSERT, UPDATE",
 	"promotion_code_holds":           "INSERT, UPDATE, DELETE",
+	"promotion_code_checkout_holds":  "INSERT, UPDATE",
 	"promotion_code_redemptions":     "INSERT",
 	"purchases":                      "INSERT, UPDATE",
 	"series_bundle_episodes":         "INSERT",

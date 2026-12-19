@@ -19,6 +19,18 @@ import (
 // reports as the provider's notification would have.
 const EventTypePaymentCheckoutFollow = "payment_checkout_follow"
 
+// EventTypePromotionCodeCheckoutFollow keeps the reservation in step with
+// Stripe even when a terminal notification was not delivered.
+const EventTypePromotionCodeCheckoutFollow = "promotion_code_checkout_follow"
+
+func QueuePromotionCodeCheckoutFollow(ctx context.Context, queries dbmodels.Querier, tenantID uuid.UUID, providerID, checkoutID string) error {
+	return insertTenantEvent(ctx, queries, tenantID, EventTypePromotionCodeCheckoutFollow, PaymentCheckoutFollowPayload{
+		TenantID:   tenantID.String(),
+		Provider:   providerID,
+		CheckoutID: checkoutID,
+	}, EventTypePromotionCodeCheckoutFollow+":"+tenantID.String()+":"+checkoutID)
+}
+
 // PaymentCheckoutFollowPayload names the checkout whose payment is read back.
 type PaymentCheckoutFollowPayload struct {
 	TenantID   string `json:"tenant_id"`
