@@ -189,9 +189,6 @@ catalogs:
     '@next/playwright':
       specifier: 16.5.3
       version: 16.5.3
-    '@next/third-parties':
-      specifier: 16.5.3
-      version: 16.5.3
     '@opentelemetry/api':
       specifier: 1.10.0
       version: 1.10.0
@@ -623,9 +620,6 @@ importers:
       '@fontsource/noto-sans-tc':
         specifier: 5.3.2
         version: 5.3.2
-      '@next/third-parties':
-        specifier: 'catalog:'
-        version: 16.5.3(next@16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@opentelemetry/api':
         specifier: 'catalog:'
         version: 1.10.0
@@ -2075,12 +2069,6 @@ packages:
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [win32]
-
-  '@next/third-parties@16.5.3':
-    resolution: {integrity: sha512-GeTvc33CiYar2VOgrwI90nYYIXvJUbv0PGwLP2FThDqQ9lFX6GB1b64XrSjpYEp/1w9YSfGtJrGn7dHNsQn7MA==}
-    peerDependencies:
-      next: ^13.0.0 || ^14.0.0 || ^15.0.0 || ^16.0.0
-      react: ^18.2.0 || 19.0.0-rc-de68d2f4-20241204 || ^19.0.0
 
   '@nodelib/fs.scandir@2.1.5':
     resolution: {integrity: sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g==}
@@ -5818,9 +5806,6 @@ packages:
   temporal-utils@1.0.5:
     resolution: {integrity: sha512-8gRTzLbYDO3e4riWZ+wbKQ70Q8A5j8EI7fpSPgni151f/dDg26mPwfin1d/xk0TssDGuPE3hNfUwWsZf9DZi3A==}
 
-  third-party-capital@1.0.20:
-    resolution: {integrity: sha512-oB7yIimd8SuGptespDAZnNkzIz+NWaJCu2RMsbs4Wmp9zSDUM8Nhi3s2OOcqYuv3mN4hitXc8DVx+LyUmbUDiA==}
-
   tinybench@6.2.5:
     resolution: {integrity: sha512-b/8GRMdnY4cqkfCLyaFpTGIv1qwfi3oT0mWaepwT++6Z/ZrYehNfZZ2JDKVLKGhNoEkS3IIB1ELtCT0XS5DtOA==}
     engines: {node: '>=20.0.0'}
@@ -6797,12 +6782,6 @@ snapshots:
 
   '@next/swc-win32-x64-msvc@16.5.3':
     optional: true
-
-  '@next/third-parties@16.5.3(next@16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
-    dependencies:
-      next: 16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      react: 19.3.1
-      third-party-capital: 1.0.20
 
   '@nodelib/fs.scandir@2.1.5':
     dependencies:
@@ -10602,8 +10581,6 @@ snapshots:
   temporal-spec@1.0.1: {}
 
   temporal-utils@1.0.5: {}
-
-  third-party-capital@1.0.20: {}
 
   tinybench@6.2.5: {}
 

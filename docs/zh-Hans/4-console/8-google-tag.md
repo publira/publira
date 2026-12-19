@@ -2,8 +2,8 @@
 title: Google代码
 description: 使用Google Analytics或Google Tag Manager衡量网站，选择代码的加载来源以及是否先征求读者同意，并为每种选择完成Google所需的设置。
 published: 2026-11-03
-updated: 2026-12-10
-source_updated: 2026-12-10
+updated: 2026-12-19
+source_updated: 2026-12-19
 ---
 
 **集成** › **Google代码**让租户的网站加载Google代码：填写衡量ID时加载Google Analytics 4，填写容器ID时加载Google Tag Manager，也可以两者都加载。本页面带领租户管理员了解这些ID、代码可以加载的三种来源、每种来源需要在Google Analytics和Google Tag Manager中进行的设置，以及代码运行前是否征求读者同意。
@@ -12,12 +12,12 @@ source_updated: 2026-12-10
 
 ## 开始之前
 
-- **一个为网站设置了网页数据流的Google Analytics 4媒体资源**，或**一个Google Tag Manager中的网页容器**，由出版社拥有。如下所述，除Google Analytics以外的所有代码都放在容器中。
+- **一个为网站设置了网页数据流的Google Analytics 4媒体资源**，或**一个Google Tag Manager中的网页容器**，由出版社拥有。
 - **涵盖该代码的隐私政策**。该代码会设置自己的Cookie，并把收集到的内容发送给Google，而Publira自己列出的网站存储内容并不涵盖这些。请在代码上线之前把这些写进隐私政策，具体见[页面](./3-setup/3-pages.md#网站在读者浏览器中存储的内容)。
 
 ## ID
 
-![选择了Google的Google代码页面：其说明、GA4衡量ID、跟踪代码管理器容器ID、包含Google、服务器容器和Google代码网关的代码的加载来源、包含三个选项的读者同意、保存Google代码按钮，以及旁边的保存之前。](./google-tag-form.png)
+![选择了Google的Google代码页面：其说明、GA4衡量ID、跟踪代码管理器容器ID、包含Google、服务器容器和Google代码网关的代码的加载来源、强制执行网站脚本策略复选框、包含三个选项的读者同意、保存Google代码按钮，以及旁边的保存之前。](./google-tag-form.png)
 
 - **GA4衡量ID**：网站网页数据流的ID，以`G-`开头。Google Analytics在**Admin** › **Data collection and modification** › **Data streams**中该数据流的详细信息里显示它。以`UA-`开头的Universal Analytics ID会被拒绝，因为Google已不再为它收集数据。
 - **跟踪代码管理器容器ID**：网站网页容器的ID，以`GTM-`开头。Google Tag Manager在容器工作区的顶部显示它。
@@ -28,7 +28,9 @@ source_updated: 2026-12-10
 - **只填衡量ID**：当网站没有容器时。
 - **两者都填**：只在容器本身不触发GA4时，例如只包含广告代码的容器。
 
-除这两个ID以外，控制台不接收任何其他代码。广告像素、转化代码或其他任何代码都放进Tag Manager容器，网站随后会连同其中的所有内容一起加载该容器。将两个ID都留空并保存，即可停止加载任何代码。
+请将广告像素、转化代码等代码放入Tag Manager容器。要停止加载Google代码，请将两个ID留空并保存。
+
+在此页面启用**强制执行网站脚本策略**可限制网站可以运行的脚本。此设置默认关闭，未设置Google代码也可启用。若填写了**跟踪代码管理器容器ID**，请在保存前选择**Google代码网关**。即使容器通过网关加载，策略也会阻止来自未经允许来源的脚本，请检查容器中的代码。
 
 网站在页面之间切换时不会重新加载页面，因此第一次之后的网页浏览，是根据浏览器在其历史记录中记录的变化来统计的。无论GA4代码是由网站加载还是由容器触发，GA4的增强型衡量默认都会统计这些浏览。如果为该数据流关闭了基于浏览器历史记录事件的网页浏览，一次访问只会统计第一个页面。
 

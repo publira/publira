@@ -11,8 +11,6 @@ import {
 
 const COOKIE = "publira_web_storefront_analytics_consent";
 
-// `@next/third-parties` declares the `dataLayer` as plain objects; the commands
-// on it are `arguments` objects, whose own values are the command's arguments.
 const commands = (): unknown[][] =>
   (window.dataLayer ?? []).map((entry) => Object.values(entry));
 
@@ -25,12 +23,12 @@ const signals = (answer: "denied" | "granted") => ({
 
 /** A command the way `gtag()` pushes it: an `arguments` object. */
 // oxlint-disable-next-line func-style -- an arrow function has no `arguments`
-function asCommand(..._args: unknown[]): Iterable<unknown> {
+function asCommand(..._args: unknown[]): IArguments {
   // oxlint-disable-next-line prefer-rest-params, sonarjs/arguments-usage -- see above
   return arguments;
 }
 
-/** What the defaults script leaves for a reader who has not agreed. */
+/** What the consent initialization leaves for a reader who has not agreed. */
 const runDefaults = () => {
   window.dataLayer = [asCommand("consent", "default", signals("denied"))];
 };

@@ -1,3 +1,5 @@
+import { LOCALE_LANG_SCRIPT } from "@publira/i18n";
+import { contentSecurityPolicy } from "@publira/utils/content-security-policy";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
@@ -11,6 +13,8 @@ const nextConfig: NextConfig = {
   experimental: {
     // `assertSameOrigin()` terminates rejected Server Actions with Next's 403.
     authInterrupts: true,
+    // Keep prerendered shells usable under the script policy without a nonce.
+    externalBrowserRuntime: true,
     globalNotFound: true,
     turbopackRustReactCompiler: true,
     useOffline: true,
@@ -23,7 +27,10 @@ const nextConfig: NextConfig = {
   headers: () => [
     {
       headers: [
-        { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+        {
+          key: "Content-Security-Policy",
+          value: contentSecurityPolicy({ inlineScripts: [LOCALE_LANG_SCRIPT] }),
+        },
         { key: "Referrer-Policy", value: "same-origin" },
         { key: "X-Content-Type-Options", value: "nosniff" },
       ],

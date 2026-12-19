@@ -26,11 +26,13 @@ import {
   isSessionRevokedRedirect,
   PUBLIC_SESSION_COOKIE_NAME,
 } from "./lib/auth-shared";
+import { storefrontContentSecurityPolicy } from "./lib/content-security-policy";
 import {
-  createGoogleTagGatewayResolver,
+  createGoogleTagRoutingResolver,
   gatewayPathSegmentOf,
 } from "./lib/google-tag-gateway";
 import { forwardToGoogleTagGateway } from "./lib/google-tag-gateway-proxy";
+import { loadsGoogleTagOn } from "./lib/google-tag-scripts";
 import {
   isLocaleExemptPathname,
   splitLocalePathname,
@@ -55,7 +57,10 @@ import type { ResolvedTenant } from "./lib/tenant-resolution";
 
 const resolveTenantByDomain = createTenantResolver(apiClient);
 const resolvePublishedPageSlugs = createPublishedPageSlugResolver(apiClient);
-const resolveGoogleTagGateway = createGoogleTagGatewayResolver(apiClient);
+
+const { resolveGateway, resolveScriptPolicy } =
+  createGoogleTagRoutingResolver(apiClient);
+
 const chargeSearchPage = createSearchPageLimiter();
 
 /** The search page's path once the locale prefix is gone. */
@@ -290,17 +295,23 @@ const forwardGoogleTagGatewayPath = async (
   }
 
   try {
-    const gateway = await resolveGoogleTagGateway(tenantId);
+    const gateway = await resolveGateway(tenantId);
 
     if (gateway?.path !== gatewayPathSegment) {
       return null;
     }
 
-    return await forwardToGoogleTagGateway(
+    const response = await forwardToGoogleTagGateway(
       request,
       gateway,
       getClientAddress(request.headers)
     );
+
+    // The gateway may serve Google's service worker, which loads its own
+    // dependencies. Storefront documents still apply their own script policy.
+    response.headers.set("Content-Security-Policy", "frame-ancestors 'none'");
+
+    return response;
   } catch (error) {
     // A failure the gateway cannot recover from fails its path alone.
     console.error("[web-storefront] google tag gateway failed", error);
@@ -376,6 +387,46 @@ const rewriteTo = (request: NextRequest, pathname: string): NextResponse => {
   url.pathname = pathname;
 
   return NextResponse.rewrite(url);
+};
+
+const applyStorefrontScriptPolicy = async (
+  request: NextRequest,
+  response: NextResponse,
+  tenantId: string,
+  pathname: string
+): Promise<NextResponse> => {
+  if (
+    (request.method !== "GET" && request.method !== "HEAD") ||
+    request.headers.get("rsc") === "1"
+  ) {
+    return response;
+  }
+
+  try {
+    const { enforceScriptCsp, serverContainerOrigin } =
+      await resolveScriptPolicy(tenantId);
+
+    if (enforceScriptCsp) {
+      response.headers.set(
+        "Content-Security-Policy",
+        storefrontContentSecurityPolicy(
+          loadsGoogleTagOn(pathname) ? serverContainerOrigin : undefined
+        )
+      );
+    }
+  } catch (error) {
+    console.warn(
+      "[web-storefront] cannot resolve the analytics script policy",
+      error
+    );
+
+    response.headers.set(
+      "Content-Security-Policy",
+      storefrontContentSecurityPolicy()
+    );
+  }
+
+  return response;
 };
 
 const routeRequest = async (request: NextRequest): Promise<NextResponse> => {
@@ -459,7 +510,12 @@ const routeRequest = async (request: NextRequest): Promise<NextResponse> => {
   );
 
   if (isPublishedPagePath) {
-    return withResolvedLocale(rewriteTo(request, rewritePathname));
+    return applyStorefrontScriptPolicy(
+      request,
+      withResolvedLocale(rewriteTo(request, rewritePathname)),
+      tenant.tenantId,
+      publicPath
+    );
   }
 
   const sessionCookie = readHostCookie(
@@ -512,7 +568,12 @@ const routeRequest = async (request: NextRequest): Promise<NextResponse> => {
     response.cookies.delete(hostCookieDeletion(PUBLIC_SESSION_COOKIE_NAME));
   }
 
-  return withResolvedLocale(response);
+  return applyStorefrontScriptPolicy(
+    request,
+    withResolvedLocale(response),
+    tenant.tenantId,
+    publicPath
+  );
 };
 
 export const proxy = async (request: NextRequest) =>

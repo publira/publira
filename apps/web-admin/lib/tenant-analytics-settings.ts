@@ -62,6 +62,7 @@ export const tenantAnalyticsSettingsCacheTag = (tenantId: string): string =>
 type RawTenantAnalyticsSettings = Pick<
   RpcTenantAnalyticsSettings,
   | "consentMode"
+  | "enforceScriptCsp"
   | "gatewayPath"
   | "ga4MeasurementId"
   | "gtmContainerId"
@@ -167,6 +168,7 @@ const toTenantAnalyticsSettings = (
 
   return {
     consentMode: toConsentMode(settings?.consentMode),
+    enforceScriptCsp: settings?.enforceScriptCsp,
     ga4MeasurementId: settings?.ga4MeasurementId ?? "",
     gatewayPath: settings?.gatewayPath ?? "",
     gtmContainerId: settings?.gtmContainerId ?? "",
@@ -269,9 +271,14 @@ const refusedFieldErrors = (
   }
 
   if (rpcErrorHasFieldViolation(cause, "settings.serving_mode")) {
-    fieldErrors.servingMode = t(
-      "admin.settings.google_tag.validation.serving_mode_invalid"
-    );
+    fieldErrors.servingMode =
+      input.settings.enforceScriptCsp &&
+      input.settings.gtmContainerId &&
+      input.settings.servingMode !== "gateway"
+        ? t(
+            "admin.settings.google_tag.validation.script_policy_gateway_required"
+          )
+        : t("admin.settings.google_tag.validation.serving_mode_invalid");
   }
 
   if (rpcErrorHasFieldViolation(cause, "settings.consent_mode")) {
@@ -312,6 +319,7 @@ export const updateTenantAnalyticsSettings = async (
           regenerateGatewayPath: input.regenerateGatewayPath,
           settings: {
             consentMode: toRpcConsentMode(input.settings.consentMode),
+            enforceScriptCsp: input.settings.enforceScriptCsp,
             ga4MeasurementId: input.settings.ga4MeasurementId,
             gtmContainerId: input.settings.gtmContainerId,
             serverContainerUrl: input.settings.serverContainerUrl,

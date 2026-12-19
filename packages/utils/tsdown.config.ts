@@ -8,6 +8,7 @@ export default defineConfig({
     "src/cached-read.ts",
     "src/client-address.ts",
     "src/cn.ts",
+    "src/content-security-policy.ts",
     "src/field-errors.ts",
     "src/form-data.ts",
     "src/format-date-time.ts",

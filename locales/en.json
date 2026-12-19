@@ -4677,6 +4677,8 @@
         "measurement_id_description": "The ID of the site's web data stream in Google Analytics 4, starting G-. It is shown in the stream's details in Google Analytics.",
         "container_id": "Tag Manager container ID",
         "container_id_description": "The ID of the site's web container in Google Tag Manager, starting GTM-. It is shown at the top of the container's workspace.",
+        "script_policy": "Enforce storefront script policy",
+        "script_policy_description": "Restrict the scripts that storefront pages can run. To use a Tag Manager container with this setting, select Google tag gateway.",
         "serving_mode": "Where the tag is loaded from",
         "serving_modes": {
           "google": {
@@ -4744,6 +4746,7 @@
           "universal_analytics_id": "Google no longer collects data for a Universal Analytics ID (UA-). Enter a Google Analytics 4 measurement ID, starting G-.",
           "container_id_invalid": "Enter the container ID as GTM- followed by letters and digits, such as GTM-ABC1234.",
           "container_id_required": "Enter a Tag Manager container ID for your consent tool to run in, or choose another option under Reader consent.",
+          "script_policy_gateway_required": "Select Google tag gateway to use a Tag Manager container while the storefront script policy is enabled.",
           "serving_mode_invalid": "Choose where the tag is loaded from.",
           "consent_mode_invalid": "Choose whether readers are asked before the tag runs.",
           "server_container_url_invalid": "Enter an https address on a domain name, with no path, such as https://sgtm.example.com.",

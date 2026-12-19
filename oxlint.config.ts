@@ -165,6 +165,8 @@ export default defineConfig({
         // The same boundary in web-platform, for the session cookie the second
         // factor earns and the MFA challenge cookie.
         "apps/web-platform/lib/cookie-expiry.ts",
+        // The Google tag's js command takes a Date.
+        "apps/web-storefront/lib/analytics-consent.ts",
       ],
       rules: {
         "no-restricted-globals": "off",

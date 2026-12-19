@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 
+import { expectContentSecurityPolicy } from "../src/content-security-policy";
 import { WEB_PLATFORM_INTERNAL_URL } from "../src/urls";
+
+const expectPolicy = (policy: string | undefined) =>
+  expectContentSecurityPolicy(policy, 1);
 
 /**
  * The headers the Platform Console sends with every response: no page of it is
@@ -17,10 +21,10 @@ test.describe("Platform Console security headers", () => {
 
       expect(response.status()).toBe(status);
       expect(response.headers()).toMatchObject({
-        "content-security-policy": "frame-ancestors 'none'",
         "referrer-policy": "same-origin",
         "x-content-type-options": "nosniff",
       });
+      expectPolicy(response.headers()["content-security-policy"]);
     });
   }
 

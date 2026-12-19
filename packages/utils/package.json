@@ -71,6 +71,10 @@
       "types": "./dist/resolved-locale.d.mts",
       "default": "./dist/resolved-locale.mjs"
     },
+    "./content-security-policy": {
+      "types": "./dist/content-security-policy.d.mts",
+      "default": "./dist/content-security-policy.mjs"
+    },
     "./strict-transport-security": {
       "types": "./dist/strict-transport-security.d.mts",
       "default": "./dist/strict-transport-security.mjs"

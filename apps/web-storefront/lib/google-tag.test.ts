@@ -63,6 +63,55 @@ describe("getTenantGoogleTag", () => {
     });
   });
 
+  it("keeps GA4 and omits a direct Tag Manager container when the script policy is enabled", async () => {
+    mockGetTenantAnalyticsSettings.mockResolvedValueOnce({
+      enforceScriptCsp: true,
+      googleTag: {
+        consentMode: GoogleTagConsentMode.OPT_IN,
+        ga4MeasurementId: "G-ABC123DEF4",
+        gtmContainerId: "GTM-ABC1234",
+        servingMode: GoogleTagServingMode.GOOGLE,
+      },
+    });
+
+    await expect(getTenantGoogleTag("TENANT001")).resolves.toMatchObject({
+      consentMode: "opt_in",
+      ga4MeasurementId: "G-ABC123DEF4",
+      gtmContainerId: "",
+    });
+  });
+
+  it("keeps a Tag Manager container served by the gateway under the script policy", async () => {
+    mockGetTenantAnalyticsSettings.mockResolvedValueOnce({
+      enforceScriptCsp: true,
+      googleTag: {
+        consentMode: GoogleTagConsentMode.EXTERNAL,
+        gatewayPath: "_abcdefghijklmnop",
+        gtmContainerId: "GTM-ABC1234",
+        servingMode: GoogleTagServingMode.GATEWAY,
+      },
+    });
+
+    await expect(getTenantGoogleTag("TENANT001")).resolves.toMatchObject({
+      consentMode: "external",
+      gtmContainerId: "GTM-ABC1234",
+    });
+  });
+
+  it("loads no GA4 when its external consent tool requires a blocked container", async () => {
+    mockGetTenantAnalyticsSettings.mockResolvedValueOnce({
+      enforceScriptCsp: true,
+      googleTag: {
+        consentMode: GoogleTagConsentMode.EXTERNAL,
+        ga4MeasurementId: "G-ABC123DEF4",
+        gtmContainerId: "GTM-ABC1234",
+        servingMode: GoogleTagServingMode.GOOGLE,
+      },
+    });
+
+    await expect(getTenantGoogleTag("TENANT001")).resolves.toBeNull();
+  });
+
   it("carries the tag the console's save drops", async () => {
     mockGetTenantAnalyticsSettings.mockResolvedValueOnce({});
 

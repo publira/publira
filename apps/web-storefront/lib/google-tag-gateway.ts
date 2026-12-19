@@ -1,5 +1,8 @@
 import { rethrowUnclassifiedRpcError } from "@publira/api-client/errors";
-import { GoogleTagServingMode } from "@publira/api-client/public/types";
+import {
+  GoogleTagConsentMode,
+  GoogleTagServingMode,
+} from "@publira/api-client/public/types";
 import type { TenantGoogleTag } from "@publira/api-client/public/types";
 import { readTagRevalidatedAt } from "@publira/next-cache-handlers/tags";
 import { LRUCache } from "lru-cache";
@@ -40,7 +43,8 @@ type RawTenantGoogleTag = Pick<
   | "gtmContainerId"
   | "serverContainerUrl"
   | "servingMode"
->;
+> &
+  Partial<Pick<TenantGoogleTag, "consentMode">>;
 
 /**
  * The gateway the settings describe, or `null` for a tenant that is not in
@@ -86,9 +90,15 @@ export const toGoogleTagGateway = (
     : null;
 };
 
-interface GatewayEntry {
+interface GoogleTagRouting {
+  enforceScriptCsp: boolean;
   gateway: GoogleTagGateway | null;
-  /** When the read that produced `gateway` started (ms since the epoch). */
+  serverContainerOrigin: string | undefined;
+}
+
+interface RoutingEntry {
+  routing: GoogleTagRouting;
+  /** When the settings read started (ms since the epoch). */
   readAt: number;
 }
 
@@ -97,18 +107,43 @@ interface AnalyticsSettingsClient {
   tenant: {
     getTenantAnalyticsSettings: (request: {
       tenant: { tenantId: string };
-    }) => Promise<{ googleTag?: RawTenantGoogleTag }>;
+    }) => Promise<{
+      enforceScriptCsp?: boolean;
+      googleTag?: RawTenantGoogleTag;
+    }>;
   };
 }
 
+const readServerContainerOrigin = (
+  tag: RawTenantGoogleTag | undefined
+): string | undefined => {
+  if (
+    tag?.servingMode !== GoogleTagServingMode.SERVER_CONTAINER ||
+    tag.consentMode === GoogleTagConsentMode.EXTERNAL ||
+    !tag.ga4MeasurementId?.trim()
+  ) {
+    return undefined;
+  }
+
+  const url = URL.parse(tag.serverContainerUrl?.trim() ?? "");
+
+  // URL accepts characters such as * and ; in hosts that have a meaning
+  // of their own in a CSP header.
+  return url &&
+    url.href === `${url.origin}/` &&
+    /^https:\/\/[a-z0-9.-]+(?::[0-9]+)?$/u.test(url.origin)
+    ? url.origin
+    : undefined;
+};
+
 /**
- * A tenant's Google tag gateway, held per instance for the proxy, where no
+ * A tenant's Google tag routing settings, held per instance for the proxy, where no
  * `"use cache"` runs. The console's save revalidates
  * `tenantAnalyticsSettingsTag`, which is read back from the shared Redis on
  * every call, so a regenerated path stops answering on the next request; when
  * Redis cannot be read, `ttl` bounds how stale the answer gets.
  */
-export const createGoogleTagGatewayResolver = (
+export const createGoogleTagRoutingResolver = (
   publicApiClient: AnalyticsSettingsClient,
   options?: {
     max?: number;
@@ -120,14 +155,14 @@ export const createGoogleTagGatewayResolver = (
   const now = options?.now ?? (() => Temporal.Now.instant().epochMilliseconds);
   const readRevalidatedAt = options?.readRevalidatedAt ?? readTagRevalidatedAt;
 
-  const cache = new LRUCache<string, GatewayEntry>({
+  const cache = new LRUCache<string, RoutingEntry>({
     max: options?.max ?? 500,
     ttl: options?.ttl ?? 60_000,
   });
 
-  const inFlight = new Map<string, Promise<GatewayEntry | null>>();
+  const inFlight = new Map<string, Promise<RoutingEntry | null>>();
 
-  const read = async (tenantId: string): Promise<GatewayEntry | null> => {
+  const read = async (tenantId: string): Promise<RoutingEntry | null> => {
     const readAt = now();
 
     try {
@@ -135,7 +170,19 @@ export const createGoogleTagGatewayResolver = (
         tenant: { tenantId },
       });
 
-      const entry = { gateway: toGoogleTagGateway(response.googleTag), readAt };
+      const { googleTag } = response;
+      const gateway = toGoogleTagGateway(googleTag);
+      const scriptOrigin = readServerContainerOrigin(googleTag);
+
+      const entry = {
+        readAt,
+        routing: {
+          gateway,
+          enforceScriptCsp: response.enforceScriptCsp ?? false,
+          serverContainerOrigin: scriptOrigin,
+        },
+      };
+
       cache.set(tenantId, entry);
 
       return entry;
@@ -168,13 +215,9 @@ export const createGoogleTagGatewayResolver = (
     return started;
   };
 
-  /**
-   * `null` for a tenant with no gateway, or whose settings the API cannot
-   * serve right now. Rejects with an error the client cannot classify.
-   */
-  return async function resolveGoogleTagGateway(
+  const resolveRouting = async (
     tenantId: string
-  ): Promise<GoogleTagGateway | null> {
+  ): Promise<GoogleTagRouting> => {
     const cached = cache.get(tenantId);
 
     const revalidatedAt = await readRevalidatedAt(
@@ -186,13 +229,33 @@ export const createGoogleTagGatewayResolver = (
       cached &&
       (revalidatedAt === undefined || cached.readAt > revalidatedAt)
     ) {
-      return cached.gateway;
+      return cached.routing;
     }
 
     const entry = await readOnce(tenantId);
 
-    // A failed read keeps the gateway that was held rather than dropping the
-    // tag's requests to the 404 until the API answers again.
-    return entry ? entry.gateway : (cached?.gateway ?? null);
+    // Keep the gateway reachable during a transient failure. Only current
+    // settings may loosen or extend the document's script policy.
+    return (
+      entry?.routing ?? {
+        enforceScriptCsp: true,
+        gateway: cached?.routing.gateway ?? null,
+        serverContainerOrigin: undefined,
+      }
+    );
+  };
+
+  return {
+    resolveGateway: async (tenantId: string) => {
+      const { gateway } = await resolveRouting(tenantId);
+
+      return gateway;
+    },
+    resolveScriptPolicy: async (tenantId: string) => {
+      const { enforceScriptCsp, serverContainerOrigin } =
+        await resolveRouting(tenantId);
+
+      return { enforceScriptCsp, serverContainerOrigin };
+    },
   };
 };

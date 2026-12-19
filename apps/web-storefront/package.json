@@ -36,7 +36,6 @@
     "@fontsource/noto-sans-kr": "5.3.2",
     "@fontsource/noto-sans-sc": "5.3.2",
     "@fontsource/noto-sans-tc": "5.3.2",
-    "@next/third-parties": "catalog:",
     "@opentelemetry/api": "catalog:",
     "@publira/api-client": "workspace:*",
     "@publira/brand": "workspace:*",
