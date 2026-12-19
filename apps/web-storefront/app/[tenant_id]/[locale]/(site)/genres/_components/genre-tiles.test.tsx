@@ -4,10 +4,15 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
-import { cleanup, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  render as renderWithoutProvider,
+  screen,
+} from "@testing-library/react";
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { AgeRatingConfirmationProvider } from "#lib/age-rating-confirmation";
 import type { GenreFeaturedSeriesItem, PublishedGenreItem } from "#lib/catalog";
 
 import { GenreTiles } from "./genre-tiles";
@@ -42,11 +47,34 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+const AGE_RATING_COOKIE = "publira_web_storefront_age_rating";
+
+const render = (ui: ReactNode) =>
+  renderWithoutProvider(ui, {
+    wrapper: ({ children }) => (
+      <AgeRatingConfirmationProvider cookieName={AGE_RATING_COOKIE}>
+        {children}
+      </AgeRatingConfirmationProvider>
+    ),
+  });
+
+const confirmAgeRating = (rating: string) => {
+  // oxlint-disable-next-line unicorn/no-document-cookie -- the test plays the browser the server writes to
+  document.cookie = `${AGE_RATING_COOKIE}=${rating}; Path=/`;
+};
+
 afterEach(() => {
   cleanup();
+  // oxlint-disable-next-line unicorn/no-document-cookie -- the test clears the browser cookie between cases
+  document.cookie = `${AGE_RATING_COOKIE}=; Path=/; Max-Age=0`;
 });
 
-const cover = (publicId: string): GenreFeaturedSeriesItem => ({
+const cover = (
+  publicId: string,
+  ageRating?: GenreFeaturedSeriesItem["ageRating"]
+): GenreFeaturedSeriesItem => ({
+  publicId,
+  ageRating,
   eyeCatchImageVariants: [
     {
       contentType: "image/webp",
@@ -58,7 +86,6 @@ const cover = (publicId: string): GenreFeaturedSeriesItem => ({
       width: 600,
     },
   ],
-  publicId,
 });
 
 const eyeCatch = [
@@ -172,6 +199,38 @@ describe("GenreTiles", () => {
     expect(images.every((image) => image.getAttribute("alt") === "")).toBe(
       true
     );
+  });
+
+  it("Hides a rated series cover until this browser confirms its rating", () => {
+    render(
+      <GenreTiles
+        genres={[
+          genre({
+            featuredSeries: [cover("SERIESR18", "r18"), cover("SERIESALL")],
+          }),
+        ]}
+      />
+    );
+
+    const images = [...tileLink(/Fantasy/u).querySelectorAll("img")];
+    expect(images.map((image) => image.getAttribute("src"))).toStrictEqual([
+      "/images/series/SERIESALL/portrait/600",
+    ]);
+  });
+
+  it("Draws a rated series cover after this browser confirms its rating", () => {
+    confirmAgeRating("r18");
+
+    render(
+      <GenreTiles
+        genres={[genre({ featuredSeries: [cover("SERIESR18", "r18")] })]}
+      />
+    );
+
+    const images = [...tileLink(/Fantasy/u).querySelectorAll("img")];
+    expect(images.map((image) => image.getAttribute("src"))).toStrictEqual([
+      "/images/series/SERIESR18/portrait/600",
+    ]);
   });
 
   it("Leaves the cells a genre cannot fill as flat frames", () => {
