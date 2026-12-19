@@ -3881,15 +3881,15 @@
         "failed": "請求失敗。請稍後再試。",
         "save_conflict": "此頁面開啟期間，寄件設定已在他處被變更，因此未儲存。請重新載入頁面後再次輸入。",
         "sender_load_failed": "無法載入郵件寄件人。請稍後再試。",
-        "host_required": "請輸入 SMTP 主機。",
-        "password_required": "請輸入 SMTP 密碼。",
-        "password_update_invalid": "請選擇保留、變更或移除 SMTP 密碼。",
-        "stored_password_unavailable": "無法讀取已儲存的 SMTP 密碼。請選擇變更並重新輸入密碼。",
-        "encryption_invalid": "請選擇 TLS、STARTTLS 或不加密作為 SMTP 加密方式。",
+        "host_required": "請輸入SMTP主機。",
+        "password_required": "請輸入SMTP密碼。",
+        "password_update_invalid": "請選擇保留、變更或移除SMTP密碼。",
+        "stored_password_unavailable": "無法讀取已儲存的SMTP密碼。請選擇變更並重新輸入密碼。",
+        "encryption_invalid": "請選擇TLS、STARTTLS或不加密作為SMTP加密方式。",
         "from_address_invalid": "請輸入不含顯示名稱的有效寄件者電子郵件地址。",
         "reply_to_invalid": "請輸入不含顯示名稱的有效回覆地址。",
-        "test_recipient_invalid": "請輸入有效的 SMTP 測試收件者電子郵件地址。",
-        "test_override_required": "請先啟用租戶自己的 SMTP 設定，再執行連線測試。"
+        "test_recipient_invalid": "請輸入有效的SMTP測試收件者電子郵件地址。",
+        "test_override_required": "請先啟用租戶自己的SMTP設定，再執行連線測試。"
       },
       "inbound_email": {
         "title": "收件",

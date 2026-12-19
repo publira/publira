@@ -3983,9 +3983,9 @@
           "domain_required": "수신 메일을 사용하려면 수신 도메인을 입력해 주세요.",
           "field_required": "수신 메일을 사용하려면 이 값을 입력해 주세요.",
           "provider_invalid": "수신 메일 제공자를 선택해 주세요.",
-          "credentials_required": "수신 메일 제공업체의 필수 자격 증명을 입력하세요.",
-          "credentials_invalid": "수신 메일 제공업체의 자격 증명을 확인한 후 다시 시도하세요.",
-          "credentials_too_short": "수신 메일 제공업체의 최소 길이 요건을 충족하는 자격 증명을 입력하세요."
+          "credentials_required": "수신 메일 제공자의 필수 자격 증명을 입력하세요.",
+          "credentials_invalid": "수신 메일 제공자의 자격 증명을 확인한 후 다시 시도하세요.",
+          "credentials_too_short": "수신 메일 제공자의 최소 길이 요건을 충족하는 자격 증명을 입력하세요."
         }
       },
       "email_change": {
@@ -4145,9 +4145,9 @@
           "field_required": "결제를 사용하려면 이 값을 입력해 주세요.",
           "provider_invalid": "결제 제공자를 선택해 주세요.",
           "currency_invalid": "제공자가 청구할 수 있는 통화를 선택해 주세요.",
-          "credentials_required": "결제 제공업체의 필수 자격 증명을 입력하세요.",
-          "credentials_invalid": "결제 제공업체의 자격 증명을 확인한 후 다시 시도하세요.",
-          "provider_not_held": "이 결제 제공업체는 더 이상 이 테넌트에 등록되어 있지 않습니다."
+          "credentials_required": "결제 제공자의 필수 자격 증명을 입력하세요.",
+          "credentials_invalid": "결제 제공자의 자격 증명을 확인한 후 다시 시도하세요.",
+          "provider_not_held": "이 결제 제공자는 더 이상 이 테넌트에 등록되어 있지 않습니다."
         },
         "currency": "통화",
         "currency_description": "독자에게 이 통화로 청구하며, 모든 가격을 이 통화로 입력하고 표시합니다. 선택한 제공자가 청구할 수 있는 통화만 선택할 수 있습니다.",

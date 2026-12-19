@@ -3881,15 +3881,15 @@
         "failed": "処理に失敗しました。時間をおいて再試行してください。",
         "save_conflict": "このページを開いている間に、別の場所で送信メールの設定が変更されたため、保存しませんでした。ページを再読み込みしてから、もう一度入力してください。",
         "sender_load_failed": "メールの送信元の取得に失敗しました。時間をおいて再試行してください。",
-        "host_required": "SMTP ホストを入力してください。",
-        "password_required": "SMTP パスワードを入力してください。",
-        "password_update_invalid": "SMTP パスワードを保持、変更、削除するか選択してください。",
-        "stored_password_unavailable": "保存済みの SMTP パスワードを読み取れませんでした。「変更」を選択して再入力してください。",
-        "encryption_invalid": "SMTP の暗号化方式として TLS、STARTTLS、または「なし」を選択してください。",
+        "host_required": "SMTPホストを入力してください。",
+        "password_required": "SMTPパスワードを入力してください。",
+        "password_update_invalid": "SMTPパスワードを保持、変更、削除するか選択してください。",
+        "stored_password_unavailable": "保存済みのSMTPパスワードを読み取れませんでした。「変更」を選択して再入力してください。",
+        "encryption_invalid": "SMTPの暗号化方式としてTLS、STARTTLS、または「なし」を選択してください。",
         "from_address_invalid": "表示名を含まない有効な送信元メールアドレスを入力してください。",
         "reply_to_invalid": "表示名を含まない有効な返信先メールアドレスを入力してください。",
-        "test_recipient_invalid": "SMTP テストの有効な宛先メールアドレスを入力してください。",
-        "test_override_required": "接続テストを実行するには、テナント独自の SMTP 設定を有効にしてください。"
+        "test_recipient_invalid": "SMTPテストの有効な宛先メールアドレスを入力してください。",
+        "test_override_required": "接続テストを実行するには、テナント独自のSMTP設定を有効にしてください。"
       },
       "inbound_email": {
         "title": "受信メール",
@@ -3983,9 +3983,9 @@
           "domain_required": "受信メールを有効にするには、受信ドメインを入力してください。",
           "field_required": "受信メールを有効にするには、この値を入力してください。",
           "provider_invalid": "受信メールのプロバイダを選んでください。",
-          "credentials_required": "受信メールプロバイダーの必須認証情報を入力してください。",
-          "credentials_invalid": "受信メールプロバイダーの認証情報を確認して、もう一度お試しください。",
-          "credentials_too_short": "受信メールプロバイダーが指定する最小文字数を満たす認証情報を入力してください。"
+          "credentials_required": "受信メールプロバイダの必須認証情報を入力してください。",
+          "credentials_invalid": "受信メールプロバイダの認証情報を確認して、もう一度お試しください。",
+          "credentials_too_short": "受信メールプロバイダが指定する最小文字数を満たす認証情報を入力してください。"
         }
       },
       "email_change": {
@@ -4145,9 +4145,9 @@
           "field_required": "決済を有効にするには、この値を入力してください。",
           "provider_invalid": "決済プロバイダを選んでください。",
           "currency_invalid": "プロバイダが請求できる通貨を選んでください。",
-          "credentials_required": "決済プロバイダーの必須認証情報を入力してください。",
-          "credentials_invalid": "決済プロバイダーの認証情報を確認して、もう一度お試しください。",
-          "provider_not_held": "この決済プロバイダーは、このテナントに登録されていません。"
+          "credentials_required": "決済プロバイダの必須認証情報を入力してください。",
+          "credentials_invalid": "決済プロバイダの認証情報を確認して、もう一度お試しください。",
+          "provider_not_held": "この決済プロバイダは、このテナントに登録されていません。"
         },
         "currency": "通貨",
         "currency_description": "読者にはこの通貨で請求し、すべての価格をこの通貨で入力して表示します。選んだプロバイダが請求できる通貨だけを選べます。",

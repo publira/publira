@@ -3881,15 +3881,15 @@
         "failed": "请求失败。请稍后再试。",
         "save_conflict": "此页面打开期间，发件设置已在别处被更改，因此未保存。请重新加载页面后再次输入。",
         "sender_load_failed": "无法加载邮件发件人。请稍后再试。",
-        "host_required": "请输入 SMTP 主机。",
-        "password_required": "请输入 SMTP 密码。",
-        "password_update_invalid": "请选择保留、更改或删除 SMTP 密码。",
-        "stored_password_unavailable": "无法读取已保存的 SMTP 密码。请选择更改并重新输入密码。",
-        "encryption_invalid": "请选择 TLS、STARTTLS 或不加密作为 SMTP 加密方式。",
+        "host_required": "请输入SMTP主机。",
+        "password_required": "请输入SMTP密码。",
+        "password_update_invalid": "请选择保留、更改或删除SMTP密码。",
+        "stored_password_unavailable": "无法读取已保存的SMTP密码。请选择更改并重新输入密码。",
+        "encryption_invalid": "请选择TLS、STARTTLS或不加密作为SMTP加密方式。",
         "from_address_invalid": "请输入不含显示名称的有效发件人邮箱地址。",
         "reply_to_invalid": "请输入不含显示名称的有效回复地址。",
-        "test_recipient_invalid": "请输入有效的 SMTP 测试收件人邮箱地址。",
-        "test_override_required": "请先启用租户自己的 SMTP 设置，再运行连接测试。"
+        "test_recipient_invalid": "请输入有效的SMTP测试收件人邮箱地址。",
+        "test_override_required": "请先启用租户自己的SMTP设置，再运行连接测试。"
       },
       "inbound_email": {
         "title": "收件",
