@@ -12,6 +12,9 @@ enum ContactFailureKind {
   /// messages as the API allows for now.
   rateLimited,
 
+  /// Connect `already_exists`: this message already reached the tenant.
+  duplicate,
+
   /// Anything else, including Connect `internal`.
   unexpected,
 }

@@ -50,6 +50,10 @@ class HttpContactRepository implements ContactRepository {
         ContactFailureKind.rateLimited,
         message: error.message,
       ),
+      'already_exists' => ContactFailure(
+        ContactFailureKind.duplicate,
+        message: error.message,
+      ),
       _ => ContactFailure(
         ContactFailureKind.unexpected,
         message: error.message,

@@ -79,6 +79,7 @@ void main() {
       HttpStatus.tooManyRequests,
       ContactFailureKind.rateLimited,
     ),
+    ('already_exists', HttpStatus.conflict, ContactFailureKind.duplicate),
     ('unavailable', HttpStatus.serviceUnavailable, ContactFailureKind.network),
     ('internal', HttpStatus.internalServerError, ContactFailureKind.unexpected),
   ]) {
