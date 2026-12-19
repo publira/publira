@@ -52,8 +52,8 @@ func TestDBListPublishedGenresFeaturesTheLeaderboardThenTheNewestSeries(t *testi
 	fantasyC := seed(fantasy, "FANTASYC0001", 7, published)
 	fantasyD := seed(fantasy, "FANTASYD0001", 3, published)
 	seed(fantasy, "FANTASYE0001", 2, published)
-	// Each of these was ranked by the batch and has since become something a
-	// tile must not show.
+	// Some ranked series no longer meet the surface rules. Rated series stay
+	// eligible so the client can hide their covers until the reader confirms.
 	webOnly := seed(fantasy, "FANTASYWEB01", 6, testutil.SeriesSeed{Published: true, Availability: "web"})
 	rated := seed(fantasy, "FANTASYR1501", 1, testutil.SeriesSeed{Published: true, AgeRating: "r15"})
 	takenDown := seed(fantasy, "FANTASYDOWN1", 1, testutil.SeriesSeed{})
@@ -84,18 +84,19 @@ func TestDBListPublishedGenresFeaturesTheLeaderboardThenTheNewestSeries(t *testi
 		{
 			name:    "web",
 			surface: publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB,
-			fantasy: []string{"FANTASYC0001", "FANTASYWEB01", "FANTASYA0001", "FANTASYE0001"},
+			fantasy: []string{"FANTASYC0001", "FANTASYWEB01", "FANTASYA0001", "FANTASYR1501"},
 		},
 		{
 			name:    "app",
 			surface: publirattypesv1.ClientSurface_CLIENT_SURFACE_APP,
-			fantasy: []string{"FANTASYC0001", "FANTASYA0001", "FANTASYE0001", "FANTASYD0001"},
+			fantasy: []string{"FANTASYC0001", "FANTASYA0001", "FANTASYR1501", "FANTASYE0001"},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			resp, err := env.catalogClient().ListPublishedGenres(context.Background(), &publirav1.ListPublishedGenresRequest{
-				Tenant:  tenantContext(tenant),
-				Surface: tc.surface,
+				Tenant:                        tenantContext(tenant),
+				Surface:                       tc.surface,
+				IncludeAgeRatedFeaturedSeries: true,
 			})
 			if err != nil {
 				t.Fatalf("ListPublishedGenres: %v", err)

@@ -2890,8 +2890,9 @@ type Querier interface {
 	// The series a page of genre tiles draws its covers from: per genre, the
 	// positions of its newest leaderboard for the surface first, then its newest
 	// published series, up to series_limit. The leaderboard only orders the genre's
-	// current members, so a series taken down, moved off the surface, re-rated, or
-	// removed from the genre since the batch ran drops out here.
+	// current all-ages members, so a series taken down, moved off the surface, or
+	// removed from the genre since the batch ran drops out here. Rated series use
+	// their publication date rather than borrowing a rank from the all-ages batch.
 	ListGenreFeaturedSeries(ctx context.Context, arg ListGenreFeaturedSeriesParams) ([]ListGenreFeaturedSeriesRow, error)
 	ListGenreImageVariantsByImageIDs(ctx context.Context, arg ListGenreImageVariantsByImageIDsParams) ([]ListGenreImageVariantsByImageIDsRow, error)
 	// Oldest first within a genre, the order genre_translation_for falls back

@@ -1140,6 +1140,14 @@ const PublishedGenreFeaturedSeries$json = {
       '10': 'eyeCatchImageVariants'
     },
     {'1': 'locale', '3': 4, '4': 1, '5': 9, '10': 'locale'},
+    {
+      '1': 'age_rating',
+      '3': 5,
+      '4': 1,
+      '5': 14,
+      '6': '.publira.types.v1.SeriesAgeRating',
+      '10': 'ageRating'
+    },
   ],
 };
 
@@ -1148,7 +1156,8 @@ final $typed_data.Uint8List publishedGenreFeaturedSeriesDescriptor = $convert.ba
     'ChxQdWJsaXNoZWRHZW5yZUZlYXR1cmVkU2VyaWVzEhsKCXB1YmxpY19pZBgBIAEoCVIIcHVibG'
     'ljSWQSFAoFdGl0bGUYAiABKAlSBXRpdGxlEmAKGGV5ZV9jYXRjaF9pbWFnZV92YXJpYW50cxgD'
     'IAMoCzInLnB1YmxpcmEudHlwZXMudjEuU2VyaWVzRXllQ2F0Y2hWYXJpYW50UhVleWVDYXRjaE'
-    'ltYWdlVmFyaWFudHMSFgoGbG9jYWxlGAQgASgJUgZsb2NhbGU=');
+    'ltYWdlVmFyaWFudHMSFgoGbG9jYWxlGAQgASgJUgZsb2NhbGUSQAoKYWdlX3JhdGluZxgFIAEo'
+    'DjIhLnB1YmxpcmEudHlwZXMudjEuU2VyaWVzQWdlUmF0aW5nUglhZ2VSYXRpbmc=');
 
 @$core.Deprecated('Use listPublishedGenresRequestDescriptor instead')
 const ListPublishedGenresRequest$json = {
@@ -1173,6 +1182,13 @@ const ListPublishedGenresRequest$json = {
       '10': 'surface'
     },
     {'1': 'locale', '3': 5, '4': 1, '5': 9, '10': 'locale'},
+    {
+      '1': 'include_age_rated_featured_series',
+      '3': 6,
+      '4': 1,
+      '5': 8,
+      '10': 'includeAgeRatedFeaturedSeries'
+    },
   ],
 };
 
@@ -1181,7 +1197,9 @@ final $typed_data.Uint8List listPublishedGenresRequestDescriptor = $convert.base
     'ChpMaXN0UHVibGlzaGVkR2VucmVzUmVxdWVzdBI3CgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLn'
     'R5cGVzLnYxLlRlbmFudENvbnRleHRSBnRlbmFudBIUCgVsaW1pdBgCIAEoBVIFbGltaXQSFAoF'
     'dG9rZW4YAyABKAlSBXRva2VuEjkKB3N1cmZhY2UYBCABKA4yHy5wdWJsaXJhLnR5cGVzLnYxLk'
-    'NsaWVudFN1cmZhY2VSB3N1cmZhY2USFgoGbG9jYWxlGAUgASgJUgZsb2NhbGU=');
+    'NsaWVudFN1cmZhY2VSB3N1cmZhY2USFgoGbG9jYWxlGAUgASgJUgZsb2NhbGUSSAohaW5jbHVk'
+    'ZV9hZ2VfcmF0ZWRfZmVhdHVyZWRfc2VyaWVzGAYgASgIUh1pbmNsdWRlQWdlUmF0ZWRGZWF0dX'
+    'JlZFNlcmllcw==');
 
 @$core.Deprecated('Use listPublishedGenresResponseDescriptor instead')
 const ListPublishedGenresResponse$json = {
@@ -1698,6 +1716,13 @@ const ListRankedSeriesRequest$json = {
     },
     {'1': 'genre_public_id', '3': 7, '4': 1, '5': 9, '10': 'genrePublicId'},
     {'1': 'locale', '3': 8, '4': 1, '5': 9, '10': 'locale'},
+    {
+      '1': 'public_catalog_visibility',
+      '3': 9,
+      '4': 1,
+      '5': 8,
+      '10': 'publicCatalogVisibility'
+    },
   ],
 };
 
@@ -1709,7 +1734,8 @@ final $typed_data.Uint8List listRankedSeriesRequestDescriptor = $convert.base64D
     'ABKAlSBXRva2VuEjkKB3N1cmZhY2UYBSABKA4yHy5wdWJsaXJhLnR5cGVzLnYxLkNsaWVudFN1'
     'cmZhY2VSB3N1cmZhY2USQAoKYWdlX3JhdGluZxgGIAEoDjIhLnB1YmxpcmEudHlwZXMudjEuU2'
     'VyaWVzQWdlUmF0aW5nUglhZ2VSYXRpbmcSJgoPZ2VucmVfcHVibGljX2lkGAcgASgJUg1nZW5y'
-    'ZVB1YmxpY0lkEhYKBmxvY2FsZRgIIAEoCVIGbG9jYWxl');
+    'ZVB1YmxpY0lkEhYKBmxvY2FsZRgIIAEoCVIGbG9jYWxlEjoKGXB1YmxpY19jYXRhbG9nX3Zpc2'
+    'liaWxpdHkYCSABKAhSF3B1YmxpY0NhdGFsb2dWaXNpYmlsaXR5');
 
 @$core.Deprecated('Use listRankedSeriesResponseDescriptor instead')
 const ListRankedSeriesResponse$json = {

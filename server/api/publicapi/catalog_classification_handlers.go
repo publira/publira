@@ -130,6 +130,7 @@ func (s *apiServer) genreFeaturedSeries(
 	surface string,
 	locale string,
 	genres []publishedGenreRow,
+	includeAgeRated bool,
 ) (map[uuid.UUID][]*publirav1.PublishedGenreFeaturedSeries, error) {
 	if len(genres) == 0 {
 		return nil, nil
@@ -140,12 +141,13 @@ func (s *apiServer) genreFeaturedSeries(
 	}
 
 	rows, err := s.queriesFor(ctx).ListGenreFeaturedSeries(ctx, dbmodels.ListGenreFeaturedSeriesParams{
-		GenreIds:    genreIDs,
-		TenantID:    tenantID,
-		Surface:     surface,
-		Locale:      locale,
-		SeriesLimit: genreFeaturedSeriesLimit,
-		RankingKey:  contentranking.WeeklyRankingKey,
+		IncludeAgeRated: includeAgeRated,
+		GenreIds:        genreIDs,
+		TenantID:        tenantID,
+		Surface:         surface,
+		Locale:          locale,
+		SeriesLimit:     genreFeaturedSeriesLimit,
+		RankingKey:      contentranking.WeeklyRankingKey,
 	})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list genre featured series", err, "tenant_id", tenantID.String())
@@ -165,7 +167,16 @@ func (s *apiServer) genreFeaturedSeries(
 
 	featured := make(map[uuid.UUID][]*publirav1.PublishedGenreFeaturedSeries, len(genres))
 	for _, row := range rows {
-		series := &publirav1.PublishedGenreFeaturedSeries{PublicId: row.PublicID, Title: row.Title, Locale: row.TitleLocale}
+		ageRating, err := protomapper.SeriesAgeRatingFromStored(row.AgeRating)
+		if err != nil {
+			return nil, s.internalError(ctx, "failed to map a featured series age rating", err, "tenant_id", tenantID.String())
+		}
+		series := &publirav1.PublishedGenreFeaturedSeries{
+			PublicId:  row.PublicID,
+			Title:     row.Title,
+			Locale:    row.TitleLocale,
+			AgeRating: ageRating,
+		}
 		if row.EyeCatchImageID.Valid {
 			series.EyeCatchImageVariants = variantsByImageID[row.EyeCatchImageID.UUID]
 		}
@@ -217,7 +228,7 @@ func (s *apiServer) ListPublishedGenres(
 	}
 	rows, hasMore := pagination.Page(rows, limit, cursor.Direction)
 
-	featured, err := s.genreFeaturedSeries(ctx, images, tenant.ID, surface, readerLocale, rows)
+	featured, err := s.genreFeaturedSeries(ctx, images, tenant.ID, surface, readerLocale, rows, req.IncludeAgeRatedFeaturedSeries)
 	if err != nil {
 		return nil, err
 	}

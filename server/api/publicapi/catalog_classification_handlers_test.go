@@ -308,8 +308,11 @@ func publishedGenreRows(rows ...[]driver.Value) *sqlmock.Rows {
 }
 
 func genreFeaturedSeriesRows(rows ...[]driver.Value) *sqlmock.Rows {
-	built := sqlmock.NewRows([]string{"genre_id", "id", "public_id", "title", "title_locale", "eye_catch_image_id"})
+	built := sqlmock.NewRows([]string{"genre_id", "id", "public_id", "title", "title_locale", "eye_catch_image_id", "age_rating"})
 	for _, row := range rows {
+		if len(row) == 6 {
+			row = append(row, "all")
+		}
 		built.AddRow(row...)
 	}
 	return built
@@ -317,7 +320,7 @@ func genreFeaturedSeriesRows(rows ...[]driver.Value) *sqlmock.Rows {
 
 func expectGenreFeaturedSeries(mock sqlmock.Sqlmock, tenantID uuid.UUID, surface string, rows *sqlmock.Rows) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListGenreFeaturedSeries)).
-		WithArgs(sqlmock.AnyArg(), "ja", tenantID, surface, int32(4), "weekly").
+		WithArgs(sqlmock.AnyArg(), "ja", tenantID, false, surface, int32(4), "weekly").
 		WillReturnRows(rows)
 }
 
@@ -375,7 +378,7 @@ func TestCatalogListPublishedGenresNamesEachGenreInTheReadersLocale(t *testing.T
 			[]driver.Value{unnamed, "GENRE0000002", "Suiri", "ja", "suiri", int32(2), nil, int32(1)},
 		))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListGenreFeaturedSeries)).
-		WithArgs(sqlmock.AnyArg(), "en", tenantID, "web", int32(4), "weekly").
+		WithArgs(sqlmock.AnyArg(), "en", tenantID, false, "web", int32(4), "weekly").
 		WillReturnRows(genreFeaturedSeriesRows())
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -453,8 +456,8 @@ func TestCatalogListPublishedGenresCarriesEachGenresFeaturedSeries(t *testing.T)
 			[]driver.Value{mysteryID, "GENRE0000002", "Mystery", "ja", "mystery", int32(2), nil, int32(0)},
 		))
 	expectGenreFeaturedSeries(mock, tenantID, "app", genreFeaturedSeriesRows(
-		[]driver.Value{fantasyID, uuid.Must(uuid.NewV7()), "SERIES000001", "Dragon Road", "ja", imageID},
-		[]driver.Value{fantasyID, uuid.Must(uuid.NewV7()), "SERIES000002", "Untitled Sky", "ja", nil},
+		[]driver.Value{fantasyID, uuid.Must(uuid.NewV7()), "SERIES000001", "Dragon Road", "ja", imageID, "r18"},
+		[]driver.Value{fantasyID, uuid.Must(uuid.NewV7()), "SERIES000002", "Untitled Sky", "ja", nil, "all"},
 	))
 	variantID := uuid.Must(uuid.NewV7())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListSeriesImageVariantsByImageIDs)).
@@ -479,6 +482,9 @@ func TestCatalogListPublishedGenresCarriesEachGenresFeaturedSeries(t *testing.T)
 	}
 	if len(fantasy[0].EyeCatchImageVariants) != 1 || fantasy[0].EyeCatchImageVariants[0].Url != "/images/series/"+imageID.String()+"/portrait/600?v="+variantID.String() {
 		t.Fatalf("first cover variants = %v, want the portrait variant", fantasy[0].EyeCatchImageVariants)
+	}
+	if fantasy[0].AgeRating != publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18 {
+		t.Fatalf("first featured series age_rating = %v, want R18", fantasy[0].AgeRating)
 	}
 	if fantasy[1].Title != "Untitled Sky" || len(fantasy[1].EyeCatchImageVariants) != 0 {
 		t.Fatalf("second featured series = %v, want its title and no variants", fantasy[1])

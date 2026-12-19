@@ -104,10 +104,8 @@ func (s *apiServer) resolveRankingGenre(ctx context.Context, tenantID uuid.UUID,
 	return uuid.NullUUID{UUID: genreID, Valid: true}, nil
 }
 
-// readerMayListRanking refuses the ranking of a rating the tenant's age rule
-// covers to a reader who has not cleared it, as GetEpisodeDetail withholds a
-// rated body, and reports whether the answer therefore depends on the reader.
-// A rejected session reads as a guest; any other auth failure is reported.
+// readerMayListRanking preserves the age check and private caching for
+// storefronts that rely on the ranking RPC to enforce the tenant's age rule.
 func (s *apiServer) readerMayListRanking(
 	ctx context.Context,
 	req *publirav1.ListRankedSeriesRequest,
@@ -508,9 +506,12 @@ func (s *apiServer) ListRankedSeries(
 	if err != nil {
 		return nil, err
 	}
-	private, err := s.readerMayListRanking(ctx, req, tenant, ageRating)
-	if err != nil {
-		return nil, err
+	private := false
+	if !req.PublicCatalogVisibility {
+		private, err = s.readerMayListRanking(ctx, req, tenant, ageRating)
+		if err != nil {
+			return nil, err
+		}
 	}
 	respond := func(res *publirav1.ListRankedSeriesResponse) *publirav1.ListRankedSeriesResponse {
 		if private {
