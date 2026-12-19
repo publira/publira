@@ -87,6 +87,23 @@ func enqueueAdminEmailChangedNoticeEmail(
 		outbox.AdminEmailChangedNoticeEmailIdempotencyKey(tokenID))
 }
 
+func enqueueAdminPasswordChangedNoticeEmail(
+	ctx context.Context,
+	queries dbmodels.Querier,
+	tenantID, userID uuid.UUID,
+	credentialsVersion int32,
+) error {
+	payload, err := json.Marshal(outbox.AdminPasswordChangedNoticeEmailPayload{
+		TenantID: tenantID.String(),
+		UserID:   userID.String(),
+	})
+	if err != nil {
+		return fmt.Errorf("marshal admin password changed notice email event: %w", err)
+	}
+	return insertAdminOutboxEvent(ctx, queries, tenantID, outbox.EventTypeAdminPasswordChangedNoticeEmail, payload,
+		outbox.AdminPasswordChangedNoticeEmailIdempotencyKey(userID, credentialsVersion))
+}
+
 func insertAdminOutboxEvent(
 	ctx context.Context,
 	queries Querier,

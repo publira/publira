@@ -708,6 +708,66 @@ func setPlatformUserStatus(t *testing.T, pg *testutil.PostgresEnv, userID uuid.U
 	}
 }
 
+// The notice carries the Platform Console's reset form, which takes no token,
+// for the reason the tenant console's notice does.
+func TestPlatformPasswordChangedNoticeEmailGoesToTheOperator(t *testing.T) {
+	pg, encryptor := newPlatformEmailEnv(t)
+	operator := seedPlatformOperator(t, pg, "PLATOUTBOX30", "operator@example.com")
+
+	renderer := &recordingPlatformRenderer{}
+	mailer := &recordingPlatformMailer{}
+	handler := outbox.NewPlatformPasswordChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
+	})
+	event := newPlatformOutboxEvent(t, outbox.EventTypePlatformPasswordChangedNoticeEmail,
+		outbox.PlatformPasswordChangedNoticeEmailPayload{PlatformUserID: operator.ID.String()},
+		outbox.PlatformPasswordChangedNoticeEmailIdempotencyKey(operator.ID, 2))
+
+	if err := handler(context.Background(), event); err != nil {
+		t.Fatalf("handler: %v", err)
+	}
+	if len(renderer.requests) != 1 {
+		t.Fatalf("render requests = %d, want 1", len(renderer.requests))
+	}
+	request := renderer.requests[0]
+	if request.Template != "platform_console_password_changed_notice" {
+		t.Fatalf("template = %q", request.Template)
+	}
+	if url, _ := request.Data["reset_url"].(string); url != "http://platform.localhost:3080/reset-password" {
+		t.Fatalf("reset_url = %v, want the Platform Console's reset form", request.Data["reset_url"])
+	}
+	if request.Data["email"] != operator.Email {
+		t.Fatalf("email = %v, want %s", request.Data["email"], operator.Email)
+	}
+	if len(mailer.recipients) != 1 || mailer.recipients[0] != operator.Email {
+		t.Fatalf("recipients = %v, want [%s]", mailer.recipients, operator.Email)
+	}
+}
+
+// An operator deleted since the reset has nobody left to tell.
+func TestPlatformPasswordChangedNoticeEmailSkipsAnOperatorThatIsGone(t *testing.T) {
+	pg, encryptor := newPlatformEmailEnv(t)
+	userID := uuid.Must(uuid.NewV7())
+
+	renderer := &recordingPlatformRenderer{}
+	mailer := &recordingPlatformMailer{}
+	logger, logs := newDropLogger(t)
+	handler := outbox.NewPlatformPasswordChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+		DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
+	})
+	event := newPlatformOutboxEvent(t, outbox.EventTypePlatformPasswordChangedNoticeEmail,
+		outbox.PlatformPasswordChangedNoticeEmailPayload{PlatformUserID: userID.String()},
+		outbox.PlatformPasswordChangedNoticeEmailIdempotencyKey(userID, 2))
+
+	if err := handler(context.Background(), event); err != nil {
+		t.Fatalf("handler: %v", err)
+	}
+	if len(renderer.requests) != 0 || len(mailer.recipients) != 0 {
+		t.Fatalf("rendered %d and sent %d, want neither", len(renderer.requests), len(mailer.recipients))
+	}
+	assertDropLog(t, logs, event, userID.String(), "user_not_found")
+}
+
 func TestPlatformMfaChangedNoticeEmailGoesToTheOperator(t *testing.T) {
 	pg, encryptor := newPlatformEmailEnv(t)
 	operator := seedPlatformOperator(t, pg, "PLATOUTBOX20", "operator@example.com")

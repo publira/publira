@@ -294,6 +294,18 @@ var emailCopyCases = []struct {
 		},
 	},
 	{
+		name:     "admin_console_password_changed_notice",
+		subjects: map[string]string{"en": "Aoto Press admin console password changed", "ja": "Aoto Press管理画面パスワード変更完了"},
+		request: emailrenderer.Request{
+			Template: "admin_console_password_changed_notice",
+			Data: map[string]any{
+				"email":       "staff@example.com",
+				"reset_url":   "https://admin.example.test/forgot-password",
+				"tenant_name": "Aoto Press",
+			},
+		},
+	},
+	{
 		name:     "admin_console_password_reset",
 		subjects: map[string]string{"en": "Aoto Press admin console password reset", "ja": "Aoto Press管理画面パスワード再設定"},
 		request: emailrenderer.Request{
@@ -381,6 +393,17 @@ var emailCopyCases = []struct {
 			Template: "platform_console_operator_role_granted",
 			Data: map[string]any{
 				"sign_in_url": "https://platform.example.test/login",
+			},
+		},
+	},
+	{
+		name:     "platform_console_password_changed_notice",
+		subjects: map[string]string{"en": "Publira Platform Console password changed", "ja": "Publiraプラットフォーム管理画面パスワード変更完了"},
+		request: emailrenderer.Request{
+			Template: "platform_console_password_changed_notice",
+			Data: map[string]any{
+				"email":     "operator@example.com",
+				"reset_url": "https://platform.example.test/reset-password",
 			},
 		},
 	},
