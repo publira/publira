@@ -15,6 +15,12 @@ import { endOfDayIsoString, startOfDayIsoString } from "@publira/utils";
 
 import { isUnauthenticatedError } from "./admin-auth-shared";
 import { apiClient, withSessionHeaders } from "./api";
+import type { CursorPageTokens } from "./cursor-page";
+import {
+  cursorPageRequest,
+  cursorPageTokens,
+  emptyCursorPageTokens,
+} from "./cursor-page";
 import type { ListFilterIdentifiers } from "./list-filter-target";
 import { listFilterIdentifiers, listFilterKey } from "./list-filter-target";
 import { getMessagesFor } from "./messages";
@@ -74,24 +80,22 @@ export type ListAuditActorCandidatesResult =
       requiresSignIn: boolean;
     };
 
-export type ListAuditLogsResult =
-  | {
-      ok: true;
-      auditLogs: AuditLogItem[];
-      nextToken: string;
-      previousToken: string;
-    }
-  | {
-      ok: false;
-      auditLogs: AuditLogItem[];
-      message: string;
-      nextToken: string;
-      previousToken: string;
-      /** The API refused the page token the request carried. */
-      rejectedToken?: boolean;
-      /** The API rejected the session — the page raises the login redirect. */
-      requiresSignIn: boolean;
-    };
+export type ListAuditLogsResult = CursorPageTokens &
+  (
+    | {
+        ok: true;
+        auditLogs: AuditLogItem[];
+      }
+    | {
+        ok: false;
+        auditLogs: AuditLogItem[];
+        message: string;
+        /** The API refused the page token the request carried. */
+        rejectedToken?: boolean;
+        /** The API rejected the session — the page raises the login redirect. */
+        requiresSignIn: boolean;
+      }
+  );
 
 const mapErrorToMessage = async (
   cause: unknown,
@@ -332,11 +336,10 @@ export const listAuditLogs = async (
     const t = await getMessagesFor(locale);
 
     return {
+      ...emptyCursorPageTokens,
       auditLogs: [],
       message: t("errors.rpc.unauthenticated"),
-      nextToken: "",
       ok: false,
-      previousToken: "",
       requiresSignIn: true,
     };
   }
@@ -350,28 +353,28 @@ export const listAuditLogs = async (
         actorUserId: filters.actorUserId?.trim() ?? "",
         createdFrom: normalizeDateStart(filters.createdFrom, timeZone),
         createdTo: normalizeDateEnd(filters.createdTo, timeZone),
-        limit: filters.limit ?? 20,
+        ...cursorPageRequest({
+          limit: filters.limit,
+          token: filters.token?.trim(),
+        }),
         tenant: { tenantId },
-        token: filters.token?.trim() ?? "",
       },
       withSessionHeaders(sessionId)
     );
 
     return {
+      ...cursorPageTokens(response),
       auditLogs: (response.auditLogs ?? []).map((item) => mapAuditLog(item)),
-      nextToken: response.nextToken ?? "",
       ok: true,
-      previousToken: response.previousToken ?? "",
     };
   } catch (error) {
     rethrowUnclassifiedRpcError(error);
 
     return {
+      ...emptyCursorPageTokens,
       auditLogs: [],
       message: await mapErrorToMessage(error, locale),
-      nextToken: "",
       ok: false,
-      previousToken: "",
       rejectedToken:
         Boolean(filters.token?.trim()) &&
         isRpcError(error, Code.InvalidArgument),
