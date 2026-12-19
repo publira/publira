@@ -474,7 +474,7 @@ func NewPlatformMfaChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
 		}
 		userID, change, changedAt, err := decodeMfaChange(event, payload.PlatformUserID, payload.Change, payload.ChangedAt, platformMfaChanges)
 		if err != nil {
-			return Permanent(err)
+			return err
 		}
 
 		operator, err := queries.GetPlatformUserByID(ctx, userID)

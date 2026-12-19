@@ -625,14 +625,32 @@ func TestAdminMfaChangedNoticeEmailSkipsAnotherTenantsMember(t *testing.T) {
 	assertDropLog(t, logs, event, other.ID.String(), "user_not_found")
 }
 
-// A payload the server cannot have written will not become sendable on a
-// retry.
-func TestAdminMfaChangedNoticeEmailFailsPermanentlyOnAPayloadItCannotWord(t *testing.T) {
-	cases := map[string]func(p *outbox.AdminMfaChangedNoticeEmailPayload){
-		"unknown change":     func(p *outbox.AdminMfaChangedNoticeEmailPayload) { p.Change = "passkey_renamed" },
-		"invalid changed_at": func(p *outbox.AdminMfaChangedNoticeEmailPayload) { p.ChangedAt = "yesterday" },
+func TestAdminMfaChangedNoticeEmailClassifiesPayloadErrors(t *testing.T) {
+	cases := map[string]struct {
+		edit      func(*outbox.AdminMfaChangedNoticeEmailPayload)
+		wantError func(error) bool
+	}{
+		"unknown change": {
+			edit:      func(p *outbox.AdminMfaChangedNoticeEmailPayload) { p.Change = "passkey_renamed" },
+			wantError: outbox.IsUnrecognized,
+		},
+		"invalid account ID": {
+			edit:      func(p *outbox.AdminMfaChangedNoticeEmailPayload) { p.UserID = "invalid" },
+			wantError: outbox.IsPermanent,
+		},
+		"invalid changed_at": {
+			edit:      func(p *outbox.AdminMfaChangedNoticeEmailPayload) { p.ChangedAt = "yesterday" },
+			wantError: outbox.IsPermanent,
+		},
+		"invalid changed_at with an unknown change": {
+			edit: func(p *outbox.AdminMfaChangedNoticeEmailPayload) {
+				p.Change = "passkey_renamed"
+				p.ChangedAt = "yesterday"
+			},
+			wantError: outbox.IsPermanent,
+		},
 	}
-	for name, edit := range cases {
+	for name, testCase := range cases {
 		t.Run(name, func(t *testing.T) {
 			pg, tenant, encryptor := newAdminEmailEnv(t)
 			admin := pg.SeedTenantAdmin(t, tenant.ID, "ADMINOUTB011", "admin@example.com", "Admin")
@@ -643,7 +661,7 @@ func TestAdminMfaChangedNoticeEmailFailsPermanentlyOnAPayloadItCannotWord(t *tes
 				Change:    "totp_enabled",
 				ChangedAt: "2030-01-15T12:00:00Z",
 			}
-			edit(&payload)
+			testCase.edit(&payload)
 
 			mailer := &recordingReaderMailer{}
 			handler := outbox.NewAdminMfaChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
@@ -652,8 +670,8 @@ func TestAdminMfaChangedNoticeEmailFailsPermanentlyOnAPayloadItCannotWord(t *tes
 			event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeAdminMfaChangedNoticeEmail, payload,
 				"admin_mfa_changed_notice_email:"+uuid.Must(uuid.NewV7()).String())
 
-			if err := handler(context.Background(), event); !outbox.IsPermanent(err) {
-				t.Fatalf("handler error = %v, want a permanent failure", err)
+			if err := handler(context.Background(), event); !testCase.wantError(err) {
+				t.Fatalf("unexpected handler error: %T (%v)", err, err)
 			}
 			if len(mailer.recipients) != 0 {
 				t.Fatalf("sent %d, want none", len(mailer.recipients))
