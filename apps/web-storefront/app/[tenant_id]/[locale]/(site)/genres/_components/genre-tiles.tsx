@@ -58,15 +58,17 @@ const GenreCovers = ({ genre }: { genre: PublishedGenreItem }) => {
   return (
     <span className="grid aspect-3/4 w-full grid-cols-2 grid-rows-2 gap-0.5 overflow-hidden rounded-surface">
       {MOSAIC_CELLS.map((cell, index) => (
-        <AgeRatedVisibility key={cell} rating={covers[index]?.ageRating}>
-          <EyeCatchFrame
-            alt=""
-            className="size-full"
-            preferredType="portrait"
-            sizes="(max-width: 640px) 25vw, (max-width: 1024px) 16vw, 12vw"
-            variants={covers[index]?.eyeCatchImageVariants}
-          />
-        </AgeRatedVisibility>
+        <span className="overflow-hidden bg-muted" key={cell}>
+          <AgeRatedVisibility rating={covers[index]?.ageRating}>
+            <EyeCatchFrame
+              alt=""
+              className="size-full"
+              preferredType="portrait"
+              sizes="(max-width: 640px) 25vw, (max-width: 1024px) 16vw, 12vw"
+              variants={covers[index]?.eyeCatchImageVariants}
+            />
+          </AgeRatedVisibility>
+        </span>
       ))}
     </span>
   );

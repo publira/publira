@@ -200,6 +200,16 @@ test.describe("web-storefront ranking", () => {
       .poll(imageIds)
       .toEqual(RANKED_GENRE.allAgesCoverSeriesNumbers.map(seedSeriesImageId));
 
+    const lastCoverId = seedSeriesImageId(RANKED_GENRE.coverSeriesNumbers[3]);
+
+    const lastCover = tile.locator(
+      `img[src*="/images/series/${lastCoverId}/"]`
+    );
+
+    await expect(lastCover).toBeVisible();
+
+    const originalPosition = await lastCover.boundingBox();
+
     await page.goto(storefrontPath("/ranking?rating=r15"));
     await page.getByRole("button", { name: "I am 15 or older" }).click();
     await expect(
@@ -211,6 +221,7 @@ test.describe("web-storefront ranking", () => {
     await expect
       .poll(imageIds)
       .toEqual(RANKED_GENRE.coverSeriesNumbers.map(seedSeriesImageId));
+    await expect.poll(() => lastCover.boundingBox()).toEqual(originalPosition);
   });
 
   test("a genre page opens on its weekly leaders and leads to the genre's own chart", async ({
