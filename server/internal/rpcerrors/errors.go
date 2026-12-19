@@ -37,6 +37,15 @@ const (
 	// EPISODE_ACCESS_AGE_RESTRICTED, under the same name.
 	ReasonAgeRestricted = "AGE_RESTRICTED"
 
+	// ReasonDefaultCurrencyLocked refuses changing the platform default
+	// currency after a tenant that sells in it has made a purchase.
+	ReasonDefaultCurrencyLocked = "DEFAULT_CURRENCY_LOCKED"
+
+	// ReasonSecretEncryptionUnavailable refuses a settings operation that
+	// needs to encrypt or decrypt a saved secret while this server has no
+	// configured encryption keys.
+	ReasonSecretEncryptionUnavailable = "SECRET_ENCRYPTION_UNAVAILABLE"
+
 	// The refusals of removing the key of the App Store or of Google Play, or
 	// of clearing or replacing the app it sells in, while that store goes on
 	// billing any of the tenant's subscriptions, which are followed through
