@@ -36,25 +36,26 @@ const EXEMPTION = /(?:^|\s)migration-lock:\s*\S/u;
 /** An identifier, plain or double-quoted. */
 const IDENT = String.raw`(?:"(?:[^"]|"")+"|[A-Za-z_][\w$]*)`;
 
-/** A table name, optionally schema-qualified; the last group is the table. */
-const TABLE = String.raw`(?:${IDENT}\s*\.\s*)?(${IDENT})`;
+/** A table name, optionally schema-qualified. */
+const TABLE = String.raw`(?:(?<schema>${IDENT})\s*\.\s*)?(?<table>${IDENT})`;
 
 /**
- * A table the statement creates. One created `IF NOT EXISTS` is left out: it
- * may be a table that already holds rows.
+ * A table the statement creates. One created `IF NOT EXISTS` may be a table
+ * that already holds rows, and a temporary one may stand in for a table of the
+ * same name in `public`, so neither is taken as new.
  */
 const CREATE_TABLE = new RegExp(
-  String.raw`^CREATE\s+(?:(?:GLOBAL|LOCAL)\s+)?(?:(?:TEMP|TEMPORARY|UNLOGGED)\s+)?TABLE\s+(?!IF\s+NOT\s+EXISTS\b)${TABLE}`,
+  String.raw`^CREATE\s+(?:(?:GLOBAL|LOCAL)\s+)?(?:(?<temporary>TEMP|TEMPORARY)\s+|UNLOGGED\s+)?TABLE\s+(?!IF\s+NOT\s+EXISTS\b)${TABLE}`,
   "iu"
 );
 
 const CREATE_INDEX = new RegExp(
-  String.raw`^CREATE\s+(?:UNIQUE\s+)?INDEX\s+(CONCURRENTLY\s+)?(?:IF\s+NOT\s+EXISTS\s+)?(?:(?!ON\b)${IDENT}\s+)?ON\s+(?:ONLY\s+)?${TABLE}`,
+  String.raw`^CREATE\s+(?:UNIQUE\s+)?INDEX\s+(?<concurrently>CONCURRENTLY\s+)?(?:IF\s+NOT\s+EXISTS\s+)?(?:(?!ON\b)${IDENT}\s+)?ON\s+(?:ONLY\s+)?${TABLE}`,
   "iu"
 );
 
 const ALTER_TABLE = new RegExp(
-  String.raw`^ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?${TABLE}\s*\*?\s+([\s\S]*)$`,
+  String.raw`^ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?${TABLE}\s*\*?\s+(?<actions>[\s\S]*)$`,
   "iu"
 );
 
@@ -262,16 +263,32 @@ const resolve = (identifier: string): string =>
     ? identifier.slice(1, -1).replaceAll('""', '"')
     : identifier.toLowerCase();
 
-/** Splits an `ALTER TABLE`'s actions at the commas outside parentheses. */
+/**
+ * The table a statement names, as the migrations' search path resolves it: an
+ * unqualified name is in `public`, and only another schema is written out.
+ */
+const tableName = (groups: Record<string, string | undefined>): string => {
+  const schema =
+    groups.schema === undefined ? "public" : resolve(groups.schema);
+
+  const table = resolve(groups.table ?? "");
+
+  return schema === "public" ? table : `${schema}.${table}`;
+};
+
+/**
+ * Splits an `ALTER TABLE`'s actions at the commas outside parentheses and
+ * brackets, so an `ARRAY[1, 2]` stays in its action.
+ */
 const splitActions = (actions: string): string[] => {
   const parts: string[] = [];
   let depth = 0;
   let current = "";
 
   for (const char of actions) {
-    if (char === "(") {
+    if (char === "(" || char === "[") {
       depth += 1;
-    } else if (char === ")") {
+    } else if (char === ")" || char === "]") {
       depth -= 1;
     }
 
@@ -296,11 +313,10 @@ interface Context {
   /** The tables the migration creates, which hold no rows yet. */
   created: Set<string>;
   /**
-   * The tables the migration adds a constraint to NOT VALID. The statement
-   * holds its lock on the table until the migration commits, whatever the
-   * constraint is named or whether it is named at all.
+   * The tables a statement so far alters or indexes, other than to validate a
+   * constraint. The lock it takes is held until the migration commits.
    */
-  notValidTables: Set<string>;
+  locked: Set<string>;
 }
 
 /** Why one action of an `ALTER TABLE` on `table` locks it for a scan, if it does. */
@@ -314,8 +330,8 @@ const checkAction = (
   if (validate !== null) {
     const name = resolve(validate[1]);
 
-    return context.notValidTables.has(table) && !context.created.has(table)
-      ? `${name} on ${table} is validated in the migration that adds a constraint to ${table} NOT VALID, which holds that statement's lock through the scan. Validate it in a migration of its own.`
+    return context.locked.has(table) && !context.created.has(table)
+      ? `${name} on ${table} is validated in a migration that alters or indexes ${table} before or beside it, so the scan runs under that statement's lock. Validate it in a migration of its own.`
       : undefined;
   }
 
@@ -351,36 +367,36 @@ const checkAction = (
 const checkStatement = (code: string, context: Context): string[] => {
   const index = CREATE_INDEX.exec(code);
 
-  if (index !== null) {
-    const table = resolve(index[2]);
+  if (index?.groups !== undefined) {
+    const table = tableName(index.groups);
 
-    return index[1] === undefined && !context.created.has(table)
-      ? [
+    if (index.groups.concurrently !== undefined) {
+      return [];
+    }
+
+    context.locked.add(table);
+
+    return context.created.has(table)
+      ? []
+      : [
           `CREATE INDEX on ${table} blocks every write to it until the index is built. Use CREATE INDEX CONCURRENTLY, alone in its migration.`,
-        ]
-      : [];
+        ];
   }
 
   const alter = ALTER_TABLE.exec(code);
 
-  if (alter === null) {
+  if (alter?.groups === undefined) {
     return [];
   }
 
-  const table = resolve(alter[1]);
-  const actions = splitActions(alter[2]);
+  const table = tableName(alter.groups);
+  const actions = splitActions(alter.groups.actions ?? "");
 
   // The statement takes the strongest lock any of its actions needs before it
-  // runs the first one, so a NOT VALID addition counts wherever it is written.
-  if (
-    actions.some(
-      (action) =>
-        /^ADD\b/iu.test(action) &&
-        /\b(?:CHECK|REFERENCES)\b/iu.test(action) &&
-        NOT_VALID.test(action)
-    )
-  ) {
-    context.notValidTables.add(table);
+  // runs the first one, so an action beside a validation counts wherever it is
+  // written.
+  if (actions.some((action) => !VALIDATE_CONSTRAINT.test(action))) {
+    context.locked.add(table);
   }
 
   return actions.flatMap((action) => checkAction(action, table, context) ?? []);
@@ -389,18 +405,18 @@ const checkStatement = (code: string, context: Context): string[] => {
 /** The statements of an up migration that lock an existing table for a scan. */
 export const findLockingStatements = (sql: string): Finding[] => {
   const statements = splitStatements(sql);
-  const context: Context = { created: new Set(), notValidTables: new Set() };
+  const context: Context = { created: new Set(), locked: new Set() };
 
   for (const { code } of statements) {
-    const table = CREATE_TABLE.exec(code)?.[1];
+    const groups = CREATE_TABLE.exec(code)?.groups;
 
-    if (table !== undefined) {
-      context.created.add(resolve(table));
+    if (groups !== undefined && groups.temporary === undefined) {
+      context.created.add(tableName(groups));
     }
   }
 
   return statements.flatMap(({ code, comments, line }) => {
-    // Checked even when exempt, so a NOT VALID constraint it adds is recorded.
+    // Checked even when exempt, so the lock it takes is recorded.
     const messages = checkStatement(code, context);
 
     return comments.some((comment) => EXEMPTION.test(comment))

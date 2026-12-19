@@ -72,7 +72,7 @@ describe("findLockingStatements", () => {
     );
   });
 
-  it("rejects a validation on a table the same migration adds a constraint to NOT VALID", () => {
+  it("rejects a validation on a table the same migration adds a constraint to NOT VALID, named or not", () => {
     assert.deepEqual(
       check(
         sql(
@@ -85,8 +85,8 @@ describe("findLockingStatements", () => {
         )
       ),
       [
-        "3: episodes_price_check on episodes is validated in the migration that adds a constraint to episodes NOT VALID, which holds that statement's lock through the scan. Validate it in a migration of its own.",
-        "5: purchases_amount_check on purchases is validated in the migration that adds a constraint to purchases NOT VALID, which holds that statement's lock through the scan. Validate it in a migration of its own.",
+        "3: episodes_price_check on episodes is validated in a migration that alters or indexes episodes before or beside it, so the scan runs under that statement's lock. Validate it in a migration of its own.",
+        "5: purchases_amount_check on purchases is validated in a migration that alters or indexes purchases before or beside it, so the scan runs under that statement's lock. Validate it in a migration of its own.",
       ]
     );
   });
@@ -99,8 +99,33 @@ describe("findLockingStatements", () => {
         )
       ),
       [
-        "1: old_check on episodes is validated in the migration that adds a constraint to episodes NOT VALID, which holds that statement's lock through the scan. Validate it in a migration of its own.",
+        "1: old_check on episodes is validated in a migration that alters or indexes episodes before or beside it, so the scan runs under that statement's lock. Validate it in a migration of its own.",
       ]
+    );
+  });
+
+  it("rejects a validation beside or after any other change that locks its table", () => {
+    assert.deepEqual(
+      check(
+        sql(
+          "ALTER TABLE episodes ADD COLUMN note text, VALIDATE CONSTRAINT episodes_price_check;",
+          "CREATE INDEX idx_purchases_amount ON purchases (amount);",
+          "ALTER TABLE purchases VALIDATE CONSTRAINT purchases_amount_check;"
+        )
+      ).map((finding) => finding.split(":")[0]),
+      ["1", "2", "3"]
+    );
+  });
+
+  it("passes a validation before the migration's other changes to its table", () => {
+    assert.deepEqual(
+      check(
+        sql(
+          "ALTER TABLE episodes VALIDATE CONSTRAINT episodes_price_check;",
+          "ALTER TABLE episodes ADD COLUMN note text;"
+        )
+      ),
+      []
     );
   });
 
@@ -122,12 +147,14 @@ describe("findLockingStatements", () => {
         sql(
           "ALTER TABLE episode_listings ADD COLUMN preview_page_count integer NOT NULL DEFAULT 0 CHECK (preview_page_count >= 0);",
           "ALTER TABLE episodes ADD COLUMN label_id uuid REFERENCES labels (id);",
-          "ALTER TABLE episodes ADD COLUMN revision bigint DEFAULT 1 NOT NULL, ADD COLUMN note text;"
+          "ALTER TABLE episodes ADD COLUMN revision bigint DEFAULT 1 NOT NULL, ADD COLUMN note text;",
+          "ALTER TABLE episodes ADD COLUMN allowed_counts integer[] DEFAULT ARRAY[1, 2] CHECK (cardinality(allowed_counts) > 0);"
         )
       ),
       [
         "1: A column added to episode_listings with a CHECK or a foreign key has it checked against every row while the table is locked. Add the column on its own, then the constraint NOT VALID, and validate it in a later migration.",
         "2: A column added to episodes with a CHECK or a foreign key has it checked against every row while the table is locked. Add the column on its own, then the constraint NOT VALID, and validate it in a later migration.",
+        "4: A column added to episodes with a CHECK or a foreign key has it checked against every row while the table is locked. Add the column on its own, then the constraint NOT VALID, and validate it in a later migration.",
       ]
     );
   });
@@ -180,6 +207,21 @@ describe("findLockingStatements", () => {
       [
         "2: CREATE INDEX on episodes blocks every write to it until the index is built. Use CREATE INDEX CONCURRENTLY, alone in its migration.",
       ]
+    );
+  });
+
+  it("does not take a temporary table, or one in another schema, for the table of its name in public", () => {
+    assert.deepEqual(
+      check(
+        sql(
+          "CREATE TEMP TABLE episodes (id uuid);",
+          "CREATE TABLE archive.purchases (id uuid);",
+          "CREATE INDEX idx_episodes_price ON public.episodes (price);",
+          "CREATE INDEX idx_purchases_amount ON purchases (amount);",
+          "CREATE INDEX idx_archive_purchases ON archive.purchases (amount);"
+        )
+      ).map((finding) => finding.split(":")[0]),
+      ["3", "4"]
     );
   });
 
