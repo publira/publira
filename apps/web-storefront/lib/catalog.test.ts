@@ -2023,6 +2023,9 @@ describe("catalog.listPublishedGenres", () => {
     const result = await listPublishedGenres("TENANT_001", "en");
 
     expect(mockListPublishedGenres).toHaveBeenCalledTimes(2);
+    expect(mockListPublishedGenres).toHaveBeenCalledWith(
+      expect.objectContaining({ includeAgeRatedFeaturedSeries: true })
+    );
     expect(result.ok && result.value).toEqual([
       {
         featuredSeries: [],
@@ -2102,6 +2105,7 @@ describe("catalog.listPublishedGenres", () => {
                   width: 600,
                 },
               ],
+              ageRating: SeriesAgeRating.R18,
               publicId: "SERIES01",
               title: "Leading Series",
             },
@@ -2131,6 +2135,7 @@ describe("catalog.listPublishedGenres", () => {
             width: 600,
           },
         ],
+        ageRating: "r18",
         publicId: "SERIES01",
       },
       { eyeCatchImageVariants: undefined, publicId: "SERIES02" },

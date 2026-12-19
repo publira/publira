@@ -65,7 +65,8 @@ export const RANKING_COMPUTED_ON = "Apr 20, 2026";
  * two newest. Numbers are those of `Seed Series NNN`.
  */
 export const RANKED_GENRE = {
-  coverSeriesNumbers: [42, 30, 90, 84],
+  allAgesCoverSeriesNumbers: [42, 30, 90],
+  coverSeriesNumbers: [42, 30, 96, 90],
   name: "Action",
   /** The genre's own weekly chart, from the top: these two and no others. */
   rankedSeriesTitles: ["Seed Series 042", "Seed Series 030"],
