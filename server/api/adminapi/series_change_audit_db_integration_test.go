@@ -40,15 +40,15 @@ func TestDBPublishingAndHidingASeriesWriteTheirPublicationActions(t *testing.T) 
 	if err != nil {
 		t.Fatalf("CreateSeries: %v", err)
 	}
-	if _, err := client.UpdateSeries(ctx, &publiraadminv1.UpdateSeriesRequest{Tenant: admin.tenantContext(), SeriesId: created.Series.Id, IsPublished: true}); err != nil {
+	if _, err := client.UpdateSeries(ctx, &publiraadminv1.UpdateSeriesRequest{Tenant: admin.tenantContext(), SeriesId: created.Series.Id, Title: "Series", IsPublished: true}); err != nil {
 		t.Fatalf("publish UpdateSeries: %v", err)
 	}
-	env.wantChangeAuditEntry(t, admin, "series_published", created.Series.Id)
-	if _, err := client.UpdateSeries(ctx, &publiraadminv1.UpdateSeriesRequest{Tenant: admin.tenantContext(), SeriesId: created.Series.Id, IsPublished: false}); err != nil {
+	env.wantChangeAuditEntry(t, admin, "series_published", created.Series.PublicId)
+	if _, err := client.UpdateSeries(ctx, &publiraadminv1.UpdateSeriesRequest{Tenant: admin.tenantContext(), SeriesId: created.Series.Id, Title: "Series", IsPublished: false}); err != nil {
 		t.Fatalf("hide UpdateSeries: %v", err)
 	}
-	env.wantChangeAuditEntry(t, admin, "series_unpublished", created.Series.Id)
-	if got := env.changeAuditEntries(t, admin, "series_updated", created.Series.Id); got != 0 {
+	env.wantChangeAuditEntry(t, admin, "series_unpublished", created.Series.PublicId)
+	if got := env.changeAuditEntries(t, admin, "series_updated", created.Series.PublicId); got != 0 {
 		t.Errorf("series_updated entries for publication changes = %d, want 0", got)
 	}
 }
