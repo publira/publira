@@ -39,8 +39,12 @@ const IDENT = String.raw`(?:"(?:[^"]|"")+"|[A-Za-z_][\w$]*)`;
 /** A table name, optionally schema-qualified; the last group is the table. */
 const TABLE = String.raw`(?:${IDENT}\s*\.\s*)?(${IDENT})`;
 
+/**
+ * A table the statement creates. One created `IF NOT EXISTS` is left out: it
+ * may be a table that already holds rows.
+ */
 const CREATE_TABLE = new RegExp(
-  String.raw`^CREATE\s+(?:(?:GLOBAL|LOCAL)\s+)?(?:(?:TEMP|TEMPORARY|UNLOGGED)\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?${TABLE}`,
+  String.raw`^CREATE\s+(?:(?:GLOBAL|LOCAL)\s+)?(?:(?:TEMP|TEMPORARY|UNLOGGED)\s+)?TABLE\s+(?!IF\s+NOT\s+EXISTS\b)${TABLE}`,
   "iu"
 );
 
@@ -331,13 +335,7 @@ const checkAction = (
     return;
   }
 
-  if (NOT_VALID.test(action)) {
-    context.notValidTables.add(table);
-
-    return;
-  }
-
-  if (context.created.has(table)) {
+  if (NOT_VALID.test(action) || context.created.has(table)) {
     return;
   }
 
@@ -370,10 +368,22 @@ const checkStatement = (code: string, context: Context): string[] => {
   }
 
   const table = resolve(alter[1]);
+  const actions = splitActions(alter[2]);
 
-  return splitActions(alter[2]).flatMap(
-    (action) => checkAction(action, table, context) ?? []
-  );
+  // The statement takes the strongest lock any of its actions needs before it
+  // runs the first one, so a NOT VALID addition counts wherever it is written.
+  if (
+    actions.some(
+      (action) =>
+        /^ADD\b/iu.test(action) &&
+        /\b(?:CHECK|REFERENCES)\b/iu.test(action) &&
+        NOT_VALID.test(action)
+    )
+  ) {
+    context.notValidTables.add(table);
+  }
+
+  return actions.flatMap((action) => checkAction(action, table, context) ?? []);
 };
 
 /** The statements of an up migration that lock an existing table for a scan. */

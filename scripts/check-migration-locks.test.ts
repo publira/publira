@@ -91,6 +91,19 @@ describe("findLockingStatements", () => {
     );
   });
 
+  it("rejects a validation written before a NOT VALID addition in the same statement", () => {
+    assert.deepEqual(
+      check(
+        sql(
+          "ALTER TABLE episodes VALIDATE CONSTRAINT old_check, ADD CHECK (price >= 0) NOT VALID;"
+        )
+      ),
+      [
+        "1: old_check on episodes is validated in the migration that adds a constraint to episodes NOT VALID, which holds that statement's lock through the scan. Validate it in a migration of its own.",
+      ]
+    );
+  });
+
   it("passes a validation on another table than the one given a NOT VALID constraint", () => {
     assert.deepEqual(
       check(
@@ -153,6 +166,20 @@ describe("findLockingStatements", () => {
         )
       ),
       []
+    );
+  });
+
+  it("does not take a table created IF NOT EXISTS as one without rows", () => {
+    assert.deepEqual(
+      check(
+        sql(
+          "CREATE TABLE IF NOT EXISTS episodes (id uuid);",
+          "CREATE INDEX idx_episodes_price ON episodes (price);"
+        )
+      ),
+      [
+        "2: CREATE INDEX on episodes blocks every write to it until the index is built. Use CREATE INDEX CONCURRENTLY, alone in its migration.",
+      ]
     );
   });
 
