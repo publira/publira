@@ -662,7 +662,7 @@ func TestDBRankingCutsALeaderboardPerAgeRating(t *testing.T) {
 	}
 }
 
-func TestDBListRankedSeriesAppliesTheTenantAgeRule(t *testing.T) {
+func TestDBListRankedSeriesPublicVisibilityKeepsLegacyAgeChecks(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -760,6 +760,35 @@ func TestDBListRankedSeriesAppliesTheTenantAgeRule(t *testing.T) {
 					setBirthDate(t, env, reader.ID, birthDateForAge(t, tenant, ageGateNow, tt.age, false))
 				}
 				ctx = testutil.WithBearer(ctx, tokenFor(t, tenant, reader))
+			}
+
+			publicCtx, publicCall := testutil.NewClientContext(ctx)
+			public, err := env.catalogClient().ListRankedSeries(publicCtx, &publirav1.ListRankedSeriesRequest{
+				Tenant:                  tenantContext(tenant),
+				AgeRating:               tt.ageRating,
+				PublicCatalogVisibility: true,
+			})
+			if err != nil {
+				t.Fatalf("ListRankedSeries with public visibility: %v", err)
+			}
+			if got, want := rankedPositions(public.RankedSeries), []string{"SERIESA00001@1"}; !slices.Equal(got, want) {
+				t.Fatalf("public ranked series = %v, want %v", got, want)
+			}
+			if got := publicCall.ResponseHeader().Get("Cache-Control"); got == "private, no-store" {
+				t.Fatalf("public Cache-Control = %q, want a response shared between readers", got)
+			}
+			recommended := env.listRecommendedSeries(t, &publirav1.ListRecommendedSeriesRequest{
+				Tenant: tenantContext(tenant),
+			})
+			if got := seriesPublicIDs(recommended.Series); !slices.Equal(got, []string{"SERIESA00001"}) {
+				t.Fatalf("recommended series = %v, want the same rated series", got)
+			}
+			searched := searchPublishedSeriesIDs(t, env, &publirav1.SearchPublishedSeriesRequest{
+				Tenant: tenantContext(tenant),
+				Query:  "ranked",
+			})
+			if !slices.Equal(searched, []string{"SERIESA00001"}) {
+				t.Fatalf("search results = %v, want the same rated series", searched)
 			}
 
 			respCtx, respCall := testutil.NewClientContext(ctx)
