@@ -2,7 +2,6 @@ import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
   rethrowUnclassifiedRpcError,
   rpcErrorHasFieldViolation,
-  rpcErrorRawMessage,
 } from "@publira/api-client/errors";
 import type {
   PlatformSearchBuildFailure,
@@ -36,9 +35,22 @@ import type {
   PlatformSearchServing,
   PlatformSearchSettings,
 } from "./search-settings-shared";
+import { platformSettingsFailureMessage } from "./settings-error";
 import { stepUpCallOptions } from "./step-up";
 
 export type { PlatformSearchSettings } from "./search-settings-shared";
+
+const settingsFields = [
+  "engine",
+  "url",
+  "index",
+  "username",
+  "password",
+  "password_update_mode",
+  "expected_revision",
+  "analysis",
+  "analysis_update_mode",
+].map((field) => ({ field }));
 
 /**
  * What a save does to the text analysis: saves `definition`, or goes back to
@@ -76,12 +88,7 @@ export type GetPlatformSearchSettingsResult =
 export type UpdatePlatformSearchSettingsResult =
   | { ok: true; settings: PlatformSearchSettings }
   | {
-      /**
-       * The engine's or the server's reason for refusing the text analysis,
-       * the shared definition or a language's own, set when the refusal names
-       * that field, or the refusal to keep the stored password, in the form's
-       * words.
-       */
+      /** A localized validation message for the refused text analysis. */
       fieldErrors?: { analysis?: string; password?: string };
       message: string;
       ok: false;
@@ -435,17 +442,6 @@ interface SearchSettingsWriteFailure {
   ok: false;
 }
 
-/**
- * The server's validation text names the field it refused and nothing else —
- * never a credential, and never the URL, which may carry one — so it passes
- * through as the actionable detail. Other categories take the shared copy.
- *
- * A refused text analysis is that detail too: the engine's own reason for not
- * building an index from the definition, which is what the operator edits the
- * definition by, so it is also handed back as the analysis field's error. A
- * language's own definition is refused on its place in `locale_analyses`,
- * which `analysisFields` names alongside the shared one.
- */
 const writeFailure = async (
   cause: unknown,
   locale: Locale,
@@ -457,24 +453,20 @@ const writeFailure = async (
   rethrowUnclassifiedRpcError(cause);
   const t = await getMessagesFor(locale);
   const fallback = t(fallbackKey);
-  const detail = rpcErrorRawMessage(cause)?.trim();
 
   const failure: SearchSettingsWriteFailure = {
-    message: rpcErrorMessage(cause, fallback, {
-      locale,
-      overrides: {
-        "invalid-argument": detail || fallback,
-        precondition: t("platform.search.save_conflict"),
-      },
+    message: await platformSettingsFailureMessage(cause, locale, fallback, {
+      fields: [
+        ...settingsFields,
+        ...analysisFields.map((field) => ({ field })),
+      ],
+      preconditionMessage: t("platform.search.save_conflict"),
     }),
     ok: false,
   };
 
-  if (
-    detail &&
-    analysisFields.some((field) => rpcErrorHasFieldViolation(cause, field))
-  ) {
-    failure.fieldErrors = { analysis: detail };
+  if (analysisFields.some((field) => rpcErrorHasFieldViolation(cause, field))) {
+    failure.fieldErrors = { analysis: t("errors.validation") };
   }
 
   return failure;

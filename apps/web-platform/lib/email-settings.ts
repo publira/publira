@@ -1,11 +1,7 @@
-import {
-  rpcErrorMessage,
-  smtpTestFailureErrorMessage,
-} from "@publira/api-client/error-messages";
+import { smtpTestFailureErrorMessage } from "@publira/api-client/error-messages";
 import {
   rethrowUnclassifiedRpcError,
   rpcErrorHasFieldViolation,
-  rpcErrorRawMessage,
 } from "@publira/api-client/errors";
 import type { PlatformEmailSettings } from "@publira/api-client/platform/types";
 import type { Locale } from "@publira/i18n";
@@ -26,6 +22,7 @@ import { getLocale } from "./locale";
 import { getMessagesFor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
 import { SECRET_UPDATE_MODE_UNCHANGED } from "./secret-update";
+import { platformSettingsFailureMessage } from "./settings-error";
 import { stepUpCallOptions } from "./step-up";
 
 export {
@@ -34,6 +31,20 @@ export {
 } from "./email-settings-shared";
 
 export type { PlatformSmtpSettings } from "./email-settings-shared";
+
+const settingsFields = [
+  "host",
+  "port",
+  "username",
+  "password",
+  "encryption",
+  "from_address",
+  "reply_to",
+  "password_update_mode",
+  "expected_revision",
+  "recipient_type",
+  "recipient_email",
+].map((field) => ({ field }));
 
 export interface UpdatePlatformSmtpSettingsInput {
   encryption: string;
@@ -101,13 +112,9 @@ const parseErrorMessage = async (
   const t = await getMessagesFor(locale);
   const genericErrorMessage = t("platform.common.generic_failed");
 
-  return rpcErrorMessage(cause, genericErrorMessage, {
-    locale,
-    overrides: {
-      "invalid-argument":
-        rpcErrorRawMessage(cause)?.trim() || genericErrorMessage,
-      precondition: t("platform.settings.save_conflict"),
-    },
+  return platformSettingsFailureMessage(cause, locale, genericErrorMessage, {
+    fields: settingsFields,
+    preconditionMessage: t("platform.settings.save_conflict"),
   });
 };
 
@@ -120,9 +127,8 @@ const parseSmtpTestErrorMessage = async (
 
   return (
     smtpTestFailureErrorMessage(cause, locale) ??
-    rpcErrorMessage(cause, fallback, {
-      locale,
-      overrides: { precondition: fallback },
+    platformSettingsFailureMessage(cause, locale, fallback, {
+      fields: settingsFields,
     })
   );
 };

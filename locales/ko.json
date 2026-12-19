@@ -8732,6 +8732,7 @@
       "error_id": "오류 ID:",
       "filter": "필터",
       "generic_failed": "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+      "secret_encryption_unavailable": "PUBLIRA_SECRET_ENCRYPTION_KEYS를 사용할 수 없어 API 서버에서 저장된 비밀 값을 암호화하거나 복호화할 수 없습니다. 키를 설정하고 API 서버를 재시작하세요.",
       "invitation_status": {
         "accepted": "수락됨",
         "canceled": "취소됨",

@@ -1,4 +1,9 @@
-import { Code, ConnectError } from "@publira/api-client/errors";
+import {
+  Code,
+  ConnectError,
+  ErrorInfoSchema,
+  RPC_ERROR_REASON,
+} from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -264,9 +269,22 @@ describe("updatePlatformStorageSettings", () => {
     });
   });
 
-  it("passes the server's validation detail through", async () => {
+  it("localizes a missing secret encryption key", async () => {
     mockUpdatePlatformStorageSettings.mockRejectedValueOnce(
-      new ConnectError("secret manager is not configured", Code.InvalidArgument)
+      new ConnectError(
+        "secret encryption unavailable",
+        Code.FailedPrecondition,
+        undefined,
+        [
+          {
+            desc: ErrorInfoSchema,
+            value: {
+              domain: "publira",
+              reason: RPC_ERROR_REASON.secretEncryptionUnavailable,
+            },
+          },
+        ]
+      )
     );
 
     await expect(
@@ -277,10 +295,11 @@ describe("updatePlatformStorageSettings", () => {
           secretAccessKeyUpdateMode: STORAGE_SECRET_REPLACE,
         },
         3n,
-        "en"
+        "ja"
       )
     ).resolves.toEqual({
-      message: "secret manager is not configured",
+      message:
+        "PUBLIRA_SECRET_ENCRYPTION_KEYSを利用できないため、APIサーバーで保存済みのシークレットを暗号化または復号できません。鍵を設定してAPIサーバーを再起動してください。",
       ok: false,
     });
   });

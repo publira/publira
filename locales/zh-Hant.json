@@ -8732,6 +8732,7 @@
       "error_id": "錯誤ID：",
       "filter": "篩選",
       "generic_failed": "請求失敗。請稍後再試。",
+      "secret_encryption_unavailable": "API伺服器無法使用PUBLIRA_SECRET_ENCRYPTION_KEYS，因此無法加密或解密已儲存的密鑰。請設定金鑰並重新啟動API伺服器。",
       "invitation_status": {
         "accepted": "已接受",
         "canceled": "已取消",

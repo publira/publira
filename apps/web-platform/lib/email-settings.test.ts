@@ -3,6 +3,7 @@ import {
   Code,
   ConnectError,
   ErrorInfoSchema,
+  RPC_ERROR_REASON,
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -264,6 +265,33 @@ describe("updatePlatformEmailSettings", () => {
     });
   });
 
+  it("localizes a missing secret encryption key", async () => {
+    mockUpdatePlatformEmailSettings.mockRejectedValueOnce(
+      new ConnectError(
+        "secret encryption unavailable",
+        Code.FailedPrecondition,
+        undefined,
+        [
+          {
+            desc: ErrorInfoSchema,
+            value: {
+              domain: "publira",
+              reason: RPC_ERROR_REASON.secretEncryptionUnavailable,
+            },
+          },
+        ]
+      )
+    );
+
+    await expect(
+      updatePlatformEmailSettings({ ...input, locale: "ja" })
+    ).resolves.toEqual({
+      message:
+        "PUBLIRA_SECRET_ENCRYPTION_KEYSを利用できないため、APIサーバーで保存済みのシークレットを暗号化または復号できません。鍵を設定してAPIサーバーを再起動してください。",
+      ok: false,
+    });
+  });
+
   it("puts a password refused for want of a username on the username field", async () => {
     mockUpdatePlatformEmailSettings.mockRejectedValueOnce(
       new ConnectError(
@@ -329,23 +357,26 @@ describe("updatePlatformEmailSettings", () => {
     });
   });
 
-  it("leaves a refusal of a password the form stated to the server's detail", async () => {
+  it("words a refused password from the catalog", async () => {
     mockUpdatePlatformEmailSettings.mockRejectedValueOnce(
       passwordRefusedError("password is required")
     );
 
     await expect(
       updatePlatformEmailSettings({ ...input, password: "" })
-    ).resolves.toEqual({ message: "password is required", ok: false });
+    ).resolves.toEqual({
+      message: "Please check the information you entered.",
+      ok: false,
+    });
   });
 
-  it("passes the server's validation detail through", async () => {
+  it("words a refused sender address from the catalog", async () => {
     mockUpdatePlatformEmailSettings.mockRejectedValueOnce(
       new ConnectError("from_address is required", Code.InvalidArgument)
     );
 
     await expect(updatePlatformEmailSettings(input)).resolves.toEqual({
-      message: "from_address is required",
+      message: "The submitted values are invalid. Check them and try again.",
       ok: false,
     });
   });
