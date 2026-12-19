@@ -43,7 +43,7 @@ func (s *platformServer) emailSettingsError(ctx context.Context, err error) erro
 	case errors.Is(err, platformsmtp.ErrConflict):
 		return connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
 	case errors.Is(err, emailsettings.ErrSecretManagerUnavailable):
-		return connect.NewError(connect.CodeFailedPrecondition, "smtp password encryption is not configured").WithCause(err)
+		return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, err, rpcerrors.ReasonSecretEncryptionUnavailable)
 	case errors.As(err, &failure):
 		return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, errors.New("smtp connection test failed"), failure.Reason)
 	}

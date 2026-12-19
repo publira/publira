@@ -99,6 +99,10 @@ func storageSettingsFromRequest(req storageRequest) storagesettings.Settings {
 // storageSettingsError maps what platformstorage refuses to this API's codes,
 // naming the request field when the refusal has one.
 func (s *platformServer) storageSettingsError(ctx context.Context, err error) error {
+	if errors.Is(err, platformstorage.ErrSecretManagerUnavailable) ||
+		errors.Is(err, storagesettings.ErrSecretManagerUnavailable) {
+		return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, err, rpcerrors.ReasonSecretEncryptionUnavailable)
+	}
 	if connectErr := rpcerrors.FromFieldError(err); connectErr != nil {
 		return connectErr
 	}

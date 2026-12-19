@@ -74,7 +74,10 @@ func (s *platformServer) platformSettingsError(ctx context.Context, err error) e
 	if connectErr := rpcerrors.FromFieldError(err); connectErr != nil {
 		return connectErr
 	}
-	if errors.Is(err, platformconfig.ErrConflict) || errors.Is(err, platformconfig.ErrDefaultCurrencyLocked) {
+	if errors.Is(err, platformconfig.ErrDefaultCurrencyLocked) {
+		return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, err, rpcerrors.ReasonDefaultCurrencyLocked)
+	}
+	if errors.Is(err, platformconfig.ErrConflict) {
 		return connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
 	}
 	return s.internalDBError(ctx, "failed to save platform settings", err)
