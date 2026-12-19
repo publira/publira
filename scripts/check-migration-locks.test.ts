@@ -34,6 +34,19 @@ describe("findLockingStatements", () => {
     );
   });
 
+  it("reads a quoted constraint name with a comma in it as one name", () => {
+    assert.deepEqual(
+      check(
+        sql(
+          'ALTER TABLE episodes ADD CONSTRAINT "price,""check""" CHECK (price >= 0);'
+        )
+      ),
+      [
+        '1: price,"check", a CHECK added valid to episodes, is checked against every row while the table is locked. Add it NOT VALID and validate it in a later migration.',
+      ]
+    );
+  });
+
   it("rejects a foreign key added valid, named or not", () => {
     assert.deepEqual(
       check(

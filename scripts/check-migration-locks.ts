@@ -283,22 +283,28 @@ const tableName = (groups: Record<string, string | undefined>): string => {
 };
 
 /**
- * Splits an `ALTER TABLE`'s actions at the commas outside parentheses and
- * brackets, so an `ARRAY[1, 2]` stays in its action.
+ * Splits an `ALTER TABLE`'s actions at the commas outside parentheses,
+ * brackets, and quoted identifiers, so an `ARRAY[1, 2]` or a `"price,check"`
+ * stays in its action.
  */
 const splitActions = (actions: string): string[] => {
   const parts: string[] = [];
   let depth = 0;
+  let quoted = false;
   let current = "";
 
   for (const char of actions) {
-    if (char === "(" || char === "[") {
+    // A doubled quote inside a quoted identifier closes and reopens it, which
+    // leaves it open.
+    if (char === '"') {
+      quoted = !quoted;
+    } else if (!quoted && (char === "(" || char === "[")) {
       depth += 1;
-    } else if (char === ")" || char === "]") {
+    } else if (!quoted && (char === ")" || char === "]")) {
       depth -= 1;
     }
 
-    if (char === "," && depth === 0) {
+    if (char === "," && depth === 0 && !quoted) {
       parts.push(current.trim());
       current = "";
     } else {
