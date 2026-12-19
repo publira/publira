@@ -6477,6 +6477,7 @@
       "coin_pack_title": ".input {$count :integer}\n.input {$bonus :integer}\n.match $bonus\n0 {{{$count} {$coin_name}}}\n* {{{$count} {$coin_name} (including {$bonus} bonus)}}",
       "description": "Review the episodes you bought and how long you can read them.",
       "download_csv": "Download as CSV",
+      "download_failed": "Could not download your purchases.",
       "empty_description": "Episodes you buy can be opened from here at any time.",
       "empty_title": "You have not bought any episodes",
       "first_page": "Show the first page",
@@ -6607,6 +6608,7 @@
       "subscription": "Subscription share",
       "tip": "Tip",
       "download_csv": "Download CSV",
+      "download_failed": "Could not download the lines.",
       "back_to_creator": "Back to {$name}",
       "comments": {
         "link": "Comments",

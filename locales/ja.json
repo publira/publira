@@ -6477,6 +6477,7 @@
       "coin_pack_title": ".input {$count :integer}\n.input {$bonus :integer}\n.match $bonus\n0 {{{$count}{$coin_name}}}\n* {{{$count}{$coin_name} (うちボーナス{$bonus})}}",
       "description": "購入したエピソードと、その閲覧期限を確認できます。",
       "download_csv": "CSVでダウンロード",
+      "download_failed": "購入済み一覧をダウンロードできませんでした。",
       "empty_description": "購入したエピソードは、ここからいつでも開けます。",
       "empty_title": "購入済みのエピソードはありません",
       "first_page": "購入済み一覧の先頭を表示",
@@ -6607,6 +6608,7 @@
       "subscription": "サブスクリプションの分配",
       "tip": "チップ",
       "download_csv": "CSVでダウンロード",
+      "download_failed": "明細行をダウンロードできませんでした。",
       "back_to_creator": "{$name}に戻る",
       "comments": {
         "link": "コメント",

@@ -1,10 +1,14 @@
 import { LinkButton } from "@publira/ui-components/button";
 import * as FigureLine from "@publira/ui-components/figure-line";
+import { FormMessage } from "@publira/ui-components/form-message";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatDate, formatPlainYearMonth, formatPrice } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
-import { searchParamCursorToken } from "@publira/utils/search-params";
+import {
+  searchParamBoolean,
+  searchParamCursorToken,
+} from "@publira/utils/search-params";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -24,6 +28,7 @@ import {
 } from "#lib/creator-page-paths";
 import { getMyCreatorStatement, listMyCreators } from "#lib/creator-pages";
 import type { CreatorPageReadOptions } from "#lib/creator-pages";
+import { DOWNLOAD_FAILED_PARAM } from "#lib/download-failed";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getTenantDisplayTimeZone } from "#lib/tenant";
@@ -53,7 +58,10 @@ const paramsSchema = z.object({
   period: periodParamSchema,
 });
 
-const searchParamsSchema = z.object({ token: searchParamCursorToken() });
+const searchParamsSchema = z.object({
+  [DOWNLOAD_FAILED_PARAM]: searchParamBoolean({ fallback: false }),
+  token: searchParamCursorToken(),
+});
 
 /**
  * The Route Handler that answers the Author's lines of a closed month as CSV.
@@ -75,9 +83,11 @@ const resolveRequest = async ({ params, searchParams }: StatementPageProps) => {
   }
 
   const { creator_id: creatorId, period } = parsed.data;
-  const { token } = searchParamsSchema.parse(resolvedSearchParams);
 
-  return { creatorId, locale, period, tenantId, token };
+  const { [DOWNLOAD_FAILED_PARAM]: downloadFailed, token } =
+    searchParamsSchema.parse(resolvedSearchParams);
+
+  return { creatorId, downloadFailed, locale, period, tenantId, token };
 };
 
 /**
@@ -371,6 +381,23 @@ const StatementDownload = async (props: StatementPageProps) => {
   );
 };
 
+/** What a download of the lines that could not be read whole came back to. */
+const StatementDownloadFailed = async (props: StatementPageProps) => {
+  const { downloadFailed } = await resolveRequest(props);
+
+  if (!downloadFailed) {
+    return null;
+  }
+
+  return (
+    <FormMessage variant="destructive">
+      <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+        <Message message="storefront.my_creator.download_failed" />
+      </Suspense>
+    </FormMessage>
+  );
+};
+
 const LinesPaginationNav = async ({ children }: { children: ReactNode }) => {
   const t = await getMessages();
 
@@ -515,6 +542,9 @@ const StatementPage = (props: StatementPageProps) => (
           <StatementDownload {...props} />
         </Suspense>
       </div>
+      <Suspense fallback={null}>
+        <StatementDownloadFailed {...props} />
+      </Suspense>
       <SectionErrorBoundary
         title={
           <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>

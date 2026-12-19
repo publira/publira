@@ -42,7 +42,8 @@ const PurchaseLibraryData = async ({
     getLocale(),
   ]);
 
-  const { token } = parsePurchasesSearchParams(resolvedSearchParams);
+  const { downloadFailed, token } =
+    parsePurchasesSearchParams(resolvedSearchParams);
 
   const [result, timeZone, tenant] = await Promise.all([
     listMyPurchases(tenantId, {
@@ -60,6 +61,7 @@ const PurchaseLibraryData = async ({
 
   return (
     <PurchaseLibrary
+      downloadFailed={downloadFailed}
       issuer={tenant?.invoice ?? {}}
       listErrorMessage={result.ok ? undefined : result.message}
       locale={locale}

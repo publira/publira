@@ -126,7 +126,7 @@ beforeEach(() => {
   mockListMyCreators.mockResolvedValue(creators);
 });
 
-const renderPage = async () => {
+const renderPage = async (searchParams: Record<string, string> = {}) => {
   render(
     await resolveServerTree(
       StatementPage({
@@ -136,7 +136,7 @@ const renderPage = async () => {
           period: "2025-12",
           tenant_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
         }),
-        searchParams: Promise.resolve({}),
+        searchParams: Promise.resolve(searchParams),
       })
     )
   );
@@ -149,6 +149,9 @@ const backLink = () =>
   screen.queryByRole("link", {
     name: "storefront.my_creator.back_to_creator",
   });
+
+const downloadFailed = () =>
+  screen.queryByText("storefront.my_creator.download_failed");
 
 const download = () =>
   screen.queryByRole("link", { name: "storefront.my_creator.download_csv" });
@@ -195,5 +198,18 @@ describe("StatementPage", () => {
     expect(screen.getByRole("table")).toBeTruthy();
     expect(download()).toBeTruthy();
     expect(backLink()).toBeNull();
+  });
+
+  it("says a download of the lines that could not be read whole failed", async () => {
+    await renderPage({ download_failed: "1" });
+
+    expect(downloadFailed()).toBeTruthy();
+    expect(download()).toBeTruthy();
+  });
+
+  it("says nothing about the download when the reader did not come back from one", async () => {
+    await renderPage();
+
+    expect(downloadFailed()).toBeNull();
   });
 });

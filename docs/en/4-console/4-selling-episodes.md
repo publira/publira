@@ -52,7 +52,7 @@ Once bought, the episode:
 - Opens on the site and in the tenant's app alike, for the same account, wherever it was bought.
 - Cannot be bought again while it is open. Once its reading period has ended, it can. A reader holding a rental can still buy the permanent copy, but not rent it again until the rental ends.
 
-**Download as CSV** on **Purchases** saves every purchase listed there, across all its pages and refunded ones included, as one CSV file. In the tenant's app, **Export as CSV** on **Purchases** writes the same file and hands it to the device's share sheet, from which the reader saves or sends it.
+**Download as CSV** on **Purchases** saves every purchase listed there, across all its pages and refunded ones included, as one CSV file. A file holds at most 10,000 purchases: past that, **Download as CSV** leaves **Purchases** on screen with a message saying the download failed. In the tenant's app, **Export as CSV** on **Purchases** writes the same file and hands it to the device's share sheet, from which the reader saves or sends it.
 
 A pack of the tenant's coins the reader bought on the site is listed under **Purchase history**, named by the coins it granted in the tenant's word for them, such as `1,100 Points (including 100 bonus)`, with what they paid and whether it was refunded. It opens nothing and has no reading period: the coins expire on their own. The CSV writes it with `coin_pack` in its `item` column and the coins it granted, the bonus among them, in `coins` and `bonus_coins`.
 
