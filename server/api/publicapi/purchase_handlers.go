@@ -522,6 +522,7 @@ func (s *apiServer) purchasePage(
 		UserID:            userID,
 		Surface:           surface,
 		Locale:            locale,
+		Kinds:             protomapper.StoredPurchaseKinds(),
 		CursorPurchasedAt: sql.NullTime{Time: keys.Time, Valid: keys.Valid},
 		CursorInclusive:   keys.Inclusive,
 		CursorID:          uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},

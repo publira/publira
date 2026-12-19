@@ -607,6 +607,7 @@ func (s *adminServer) ListPromotionCodeRedemptions(
 	params := dbmodels.ListPromotionCodeRedemptionsDescParams{
 		TenantID:         tenant.ID,
 		PromotionCodeID:  codeID,
+		Kinds:            protomapper.StoredPurchaseKinds(),
 		CursorRedeemedAt: sql.NullTime{Time: keys.Time, Valid: keys.Valid},
 		CursorInclusive:  keys.Inclusive,
 		CursorID:         uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},

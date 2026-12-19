@@ -329,6 +329,45 @@ func TestDBListPurchasesFiltersAndPages(t *testing.T) {
 	})
 }
 
+// recordAKindThisBuildDoesNotKnow leaves purchaseID as a kind a later
+// release added, as that release's migration and its writes would.
+func recordAKindThisBuildDoesNotKnow(t *testing.T, env *adminDBEnv, purchaseID uuid.UUID) {
+	t.Helper()
+
+	ctx := context.Background()
+	if _, err := env.PG.DB.ExecContext(ctx, `ALTER TABLE purchases DROP CONSTRAINT purchases_kind_check`); err != nil {
+		t.Fatalf("drop purchases_kind_check: %v", err)
+	}
+	if _, err := env.PG.DB.ExecContext(ctx, `UPDATE purchases SET kind = 'subscription' WHERE id = $1`, purchaseID); err != nil {
+		t.Fatalf("record purchase %s as a subscription: %v", purchaseID, err)
+	}
+}
+
+// A purchase of a kind a later release added is left out of the console's
+// lists, which go on listing the rest while both releases serve, and takes no
+// place on a page. A read of that one purchase still refuses it.
+func TestDBListPurchasesLeavesOutAKindItDoesNotKnow(t *testing.T) {
+	t.Parallel()
+
+	f := newPurchaseFixture(t)
+	day := time.Date(2026, 9, 1, 12, 0, 0, 0, time.UTC)
+	first := f.seedPurchase(t, purchaseSeed{reader: f.alice, episode: f.episodeA, purchasedAt: day, paymentID: "pi_first"})
+	unknown := f.seedPurchase(t, purchaseSeed{reader: f.alice, episode: f.episodeC, purchasedAt: day.Add(24 * time.Hour), paymentID: "pi_unknown"})
+	third := f.seedPurchase(t, purchaseSeed{reader: f.alice, episode: f.episodeB, purchasedAt: day.Add(48 * time.Hour)})
+	recordAKindThisBuildDoesNotKnow(t, f.env, unknown)
+
+	assertPurchaseIDs(t, "purchases", f.list(t, &publiraadminv1.ListPurchasesRequest{}).Purchases, third, first)
+	page := f.list(t, &publiraadminv1.ListPurchasesRequest{Limit: 2})
+	assertPurchaseIDs(t, "a page of two", page.Purchases, third, first)
+	if page.NextToken != "" {
+		t.Fatalf("next_token = %q, want none past the purchase left out", page.NextToken)
+	}
+	assertPurchaseIDs(t, "purchases by Alice", f.listReader(t, &publiraadminv1.ListReaderPurchasesRequest{ReaderId: f.alice.ID.String()}).Purchases, third, first)
+
+	_, err := f.client().GetPurchase(f.ctx(), &publiraadminv1.GetPurchaseRequest{Tenant: f.admin.tenantContext(), PurchaseId: unknown.String()})
+	assertConnectCode(t, "GetPurchase of the kind this build does not know", err, connect.CodeInternal)
+}
+
 func (f *purchaseFixture) listReader(t *testing.T, req *publiraadminv1.ListReaderPurchasesRequest) *publiraadminv1.ListReaderPurchasesResponse {
 	t.Helper()
 

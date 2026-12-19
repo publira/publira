@@ -648,31 +648,33 @@ FROM promotion_code_redemptions r
     AND v.id = p.volume_id
 WHERE r.tenant_id = $1::uuid
     AND r.promotion_code_id = $2::uuid
+    AND p.kind = ANY($3::text[])
     AND (
-        $3::timestamptz IS NULL
+        $4::timestamptz IS NULL
         OR (
-            $4::boolean
+            $5::boolean
             AND (r.redeemed_at, r.id) >= (
-                $3::timestamptz,
-                $5::uuid
+                $4::timestamptz,
+                $6::uuid
             )
         )
         OR (
-            NOT $4::boolean
+            NOT $5::boolean
             AND (r.redeemed_at, r.id) > (
-                $3::timestamptz,
-                $5::uuid
+                $4::timestamptz,
+                $6::uuid
             )
         )
     )
 ORDER BY r.redeemed_at ASC,
     r.id ASC
-LIMIT $6
+LIMIT $7
 `
 
 type ListPromotionCodeRedemptionsAscParams struct {
 	TenantID         uuid.UUID     `json:"tenant_id"`
 	PromotionCodeID  uuid.UUID     `json:"promotion_code_id"`
+	Kinds            []string      `json:"kinds"`
 	CursorRedeemedAt sql.NullTime  `json:"cursor_redeemed_at"`
 	CursorInclusive  bool          `json:"cursor_inclusive"`
 	CursorID         uuid.NullUUID `json:"cursor_id"`
@@ -701,6 +703,7 @@ func (q *Queries) ListPromotionCodeRedemptionsAsc(ctx context.Context, arg ListP
 	rows, err := q.db.QueryContext(ctx, ListPromotionCodeRedemptionsAsc,
 		arg.TenantID,
 		arg.PromotionCodeID,
+		pq.Array(arg.Kinds),
 		arg.CursorRedeemedAt,
 		arg.CursorInclusive,
 		arg.CursorID,
@@ -765,31 +768,35 @@ FROM promotion_code_redemptions r
     AND v.id = p.volume_id
 WHERE r.tenant_id = $1::uuid
     AND r.promotion_code_id = $2::uuid
+    -- Only the kinds the calling build can answer, so that a kind a later
+    -- release adds is left out here rather than failing or emptying a page.
+    AND p.kind = ANY($3::text[])
     AND (
-        $3::timestamptz IS NULL
+        $4::timestamptz IS NULL
         OR (
-            $4::boolean
+            $5::boolean
             AND (r.redeemed_at, r.id) <= (
-                $3::timestamptz,
-                $5::uuid
+                $4::timestamptz,
+                $6::uuid
             )
         )
         OR (
-            NOT $4::boolean
+            NOT $5::boolean
             AND (r.redeemed_at, r.id) < (
-                $3::timestamptz,
-                $5::uuid
+                $4::timestamptz,
+                $6::uuid
             )
         )
     )
 ORDER BY r.redeemed_at DESC,
     r.id DESC
-LIMIT $6
+LIMIT $7
 `
 
 type ListPromotionCodeRedemptionsDescParams struct {
 	TenantID         uuid.UUID     `json:"tenant_id"`
 	PromotionCodeID  uuid.UUID     `json:"promotion_code_id"`
+	Kinds            []string      `json:"kinds"`
 	CursorRedeemedAt sql.NullTime  `json:"cursor_redeemed_at"`
 	CursorInclusive  bool          `json:"cursor_inclusive"`
 	CursorID         uuid.NullUUID `json:"cursor_id"`
@@ -818,6 +825,7 @@ func (q *Queries) ListPromotionCodeRedemptionsDesc(ctx context.Context, arg List
 	rows, err := q.db.QueryContext(ctx, ListPromotionCodeRedemptionsDesc,
 		arg.TenantID,
 		arg.PromotionCodeID,
+		pq.Array(arg.Kinds),
 		arg.CursorRedeemedAt,
 		arg.CursorInclusive,
 		arg.CursorID,

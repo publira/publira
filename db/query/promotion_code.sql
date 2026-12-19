@@ -446,6 +446,9 @@ FROM promotion_code_redemptions r
     AND v.id = p.volume_id
 WHERE r.tenant_id = sqlc.arg('tenant_id')::uuid
     AND r.promotion_code_id = sqlc.arg('promotion_code_id')::uuid
+    -- Only the kinds the calling build can answer, so that a kind a later
+    -- release adds is left out here rather than failing or emptying a page.
+    AND p.kind = ANY(sqlc.arg('kinds')::text[])
     AND (
         sqlc.narg('cursor_redeemed_at')::timestamptz IS NULL
         OR (
@@ -493,6 +496,7 @@ FROM promotion_code_redemptions r
     AND v.id = p.volume_id
 WHERE r.tenant_id = sqlc.arg('tenant_id')::uuid
     AND r.promotion_code_id = sqlc.arg('promotion_code_id')::uuid
+    AND p.kind = ANY(sqlc.arg('kinds')::text[])
     AND (
         sqlc.narg('cursor_redeemed_at')::timestamptz IS NULL
         OR (

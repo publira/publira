@@ -231,6 +231,9 @@ FROM purchases p
 WHERE p.tenant_id = sqlc.arg('tenant_id')
     -- The cast keeps this a plain uuid: a deleted buyer's NULL is in nobody's library.
     AND p.user_id = sqlc.arg('user_id')::uuid
+    -- Only the kinds the calling build can answer, so that a kind a later
+    -- release adds is left out here rather than failing or emptying a page.
+    AND p.kind = ANY(sqlc.arg('kinds')::text[])
     AND (
         -- A pack is of no series, and its coins are spent on whatever surface
         -- the reader reads on, so every surface lists it.
@@ -339,6 +342,7 @@ FROM purchases p
 WHERE p.tenant_id = sqlc.arg('tenant_id')
     -- The cast keeps this a plain uuid: a deleted buyer's NULL is in nobody's library.
     AND p.user_id = sqlc.arg('user_id')::uuid
+    AND p.kind = ANY(sqlc.arg('kinds')::text[])
     AND (
         -- A pack is of no series, and its coins are spent on whatever surface
         -- the reader reads on, so every surface lists it.
@@ -906,6 +910,9 @@ SELECT p.id,
     p.purchased_at
 FROM purchases p
 WHERE p.tenant_id = sqlc.arg('tenant_id')
+    -- Only the kinds the calling build can answer, so that a kind a later
+    -- release adds is left out here rather than failing or emptying a page.
+    AND p.kind = ANY(sqlc.arg('kinds')::text[])
     AND (
         sqlc.narg('series_id')::uuid IS NULL
         OR EXISTS (
@@ -976,6 +983,7 @@ SELECT p.id,
     p.purchased_at
 FROM purchases p
 WHERE p.tenant_id = sqlc.arg('tenant_id')
+    AND p.kind = ANY(sqlc.arg('kinds')::text[])
     AND (
         sqlc.narg('series_id')::uuid IS NULL
         OR EXISTS (
