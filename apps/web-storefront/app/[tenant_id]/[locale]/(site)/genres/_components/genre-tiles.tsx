@@ -1,6 +1,7 @@
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
+import { AgeRatedVisibility } from "#components/age-rated-visibility";
 import { EyeCatchFrame } from "#components/eye-catch-frame";
 import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
@@ -57,14 +58,15 @@ const GenreCovers = ({ genre }: { genre: PublishedGenreItem }) => {
   return (
     <span className="grid aspect-3/4 w-full grid-cols-2 grid-rows-2 gap-0.5 overflow-hidden rounded-surface">
       {MOSAIC_CELLS.map((cell, index) => (
-        <EyeCatchFrame
-          alt=""
-          className="size-full"
-          key={cell}
-          preferredType="portrait"
-          sizes="(max-width: 640px) 25vw, (max-width: 1024px) 16vw, 12vw"
-          variants={covers[index]?.eyeCatchImageVariants}
-        />
+        <AgeRatedVisibility key={cell} rating={covers[index]?.ageRating}>
+          <EyeCatchFrame
+            alt=""
+            className="size-full"
+            preferredType="portrait"
+            sizes="(max-width: 640px) 25vw, (max-width: 1024px) 16vw, 12vw"
+            variants={covers[index]?.eyeCatchImageVariants}
+          />
+        </AgeRatedVisibility>
       ))}
     </span>
   );

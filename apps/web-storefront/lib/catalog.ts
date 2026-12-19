@@ -1101,6 +1101,7 @@ export const listPublishedSeries = async (
 
 /** One series whose cover a genre's tile draws. */
 export interface GenreFeaturedSeriesItem {
+  ageRating?: RestrictedAgeRating;
   eyeCatchImageVariants?: EyeCatchImageVariant[];
   publicId: string;
 }
@@ -1130,7 +1131,7 @@ export interface PublishedGenreItem {
  */
 type RawGenreFeaturedSeries = Pick<
   PublishedGenreFeaturedSeries,
-  "eyeCatchImageVariants" | "publicId"
+  "ageRating" | "eyeCatchImageVariants" | "publicId"
 >;
 
 /**
@@ -1144,12 +1145,15 @@ const toGenreFeaturedSeriesItem = (
 
   return publicId.length > 0
     ? [
-        {
-          eyeCatchImageVariants: toEyeCatchImageVariants(
-            series.eyeCatchImageVariants
-          ),
-          publicId,
-        },
+        withRestrictedAgeRating(
+          {
+            eyeCatchImageVariants: toEyeCatchImageVariants(
+              series.eyeCatchImageVariants
+            ),
+            publicId,
+          },
+          series.ageRating
+        ),
       ]
     : [];
 };
