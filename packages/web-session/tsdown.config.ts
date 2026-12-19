@@ -4,7 +4,7 @@ import { defineConfig } from "tsdown";
 export default defineConfig({
   clean: true,
   dts: true,
-  entry: ["src/index.ts", "src/cookie-name.ts"],
+  entry: ["src/index.ts", "src/cookie-name.ts", "src/tenant-url-scheme.ts"],
   format: ["esm"],
   plugins: [requireEntryDeclarations()],
 });

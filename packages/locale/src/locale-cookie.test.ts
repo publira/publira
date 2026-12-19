@@ -31,7 +31,7 @@ describe("locale cookie", () => {
   it("is a long-lived, root-scoped, lax cookie the inline script can read", async () => {
     const { localeCookieOptions } = await importCookie();
 
-    expect(localeCookieOptions).toMatchObject({
+    expect(localeCookieOptions()).toMatchObject({
       httpOnly: false,
       maxAge: 31_536_000,
       path: "/",
@@ -47,7 +47,7 @@ describe("locale cookie", () => {
     expect(mockSet).toHaveBeenCalledWith(
       LOCALE_COOKIE_NAME,
       "en",
-      localeCookieOptions
+      localeCookieOptions()
     );
   });
 

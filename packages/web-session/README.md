@@ -11,9 +11,10 @@ The session itself is issued by the Go API. Nothing here signs a token or decide
 | Import | What it provides |
 | --- | --- |
 | `@publira/web-session` | Sealing, opening, and the cookie attributes for the session cookie, and the login device cookie beside it |
-| `@publira/web-session/cookie-name` | `profileCookieName`, the local development profile suffix for **any** cookie name, and `hostCookieName` with the attributes beside it for a cookie no other host may write |
+| `@publira/web-session/cookie-name` | `profileCookieName`, the local development profile suffix for **any** cookie name, `secureCookies`, and `hostCookieName` with the attributes beside it for a cookie no other host may write |
+| `@publira/web-session/tenant-url-scheme` | `tenantUrlScheme`, the scheme readers' browsers reach a tenant on, which the cookies follow and `@publira/utils/tenant-origin` builds links on |
 
-`./cookie-name` is separate because it has nothing to do with sessions and is imported from places that have no business pulling in `jose` — `@publira/i18n` names the locale cookies through it.
+`./cookie-name` and `./tenant-url-scheme` are separate because they have nothing to do with sessions and are imported from places that have no business pulling in `jose` — `@publira/i18n` names the locale cookies through the first.
 
 ## What it provides
 
@@ -30,13 +31,14 @@ The session itself is issued by the Go API. Nothing here signs a token or decide
 | `proveSessionRejection(cookieValue, secret)` | The proof, an HMAC-SHA-256 of the session cookie value under a key of its own, that the API rejected the session that cookie carries. A page that cannot delete the cookie while it renders puts it on its redirect to the login page, where the proxy deletes the cookie |
 | `verifySessionRejection(proof, cookieValue, secret)` | Whether `proof` is that HMAC of `cookieValue`. An empty cookie value or a malformed proof never matches |
 | `resolveAuthSecret()` | Reads `PUBLIRA_AUTH_SECRET`, or the file `PUBLIRA_AUTH_SECRET_FILE` names, and rejects one shorter than 32 bytes |
-| `sessionCookieOptions(expiresAt)` | The cookie attributes: `httpOnly`, `path: "/"`, `sameSite: "lax"`, `expires`, and `secure` in production, which a `hostCookieName` cookie needs |
+| `sessionCookieOptions(expiresAt)` | The cookie attributes: `httpOnly`, `path: "/"`, `sameSite: "lax"`, `expires`, and `secure` whenever `secureCookies()`, which a `hostCookieName` cookie needs |
 | `LoginDevice` | The login device token a `Login` response carries, with its expiry as a `Temporal.Instant` |
 | `toLoginDevice(device)` | Reads the `device` of a `Login` response, or `null` when it is absent, its token is empty, or its expiry is not an instant |
 | `loginDeviceCookie(name, device)` | The cookie that keeps the token: the session cookie's attributes, expiring with the device. Each app names its own and leaves it in place on sign-out |
 | `buildBearerHeaders(accessToken)` | The per-call options that put `Authorization: Bearer …` on a ConnectRPC call |
 | `profileCookieName(baseName)` | `baseName` with the local development profile suffix appended |
-| `secureCookies()` | Whether the app writes its cookies `Secure`: in a production build |
+| `secureCookies()` | Whether the app writes its cookies `Secure`: in a production build whose `tenantUrlScheme()` is `https`. A browser drops a `Secure` cookie that a plain HTTP address other than `localhost` sets, the session cookie with it |
+| `tenantUrlScheme()` | `PUBLIRA_TENANT_URL_SCHEME`, `https` when unset. Anything but `http` or `https` throws |
 | `hostCookieName(baseName)` | `profileCookieName(baseName)` with `__Host-` in front whenever `secureCookies()`. A browser takes a `__Host-` cookie only from the host itself, never one a sibling host wrote for a shared parent domain. Every cookie that carries or guards a sign-in is named with it |
 | `hostCookieAttributes()` | `path: "/"` and `secure`, which a browser requires before it takes a `__Host-` cookie |
 | `readHostCookie(cookies, name)` | The cookie's value, read under `name` alone, never under the name without the prefix, which a sibling host can write |
@@ -47,6 +49,7 @@ The session itself is issued by the Go API. Nothing here signs a token or decide
 | Variable | What it does |
 | --- | --- |
 | `PUBLIRA_AUTH_SECRET` | **Required**, with no fallback. The key the session cookie is sealed with. At least 32 bytes, and a shorter value is rejected rather than stretched. Every byte counts: each cookie's A256GCM key is derived from the whole value, so changing any part of it signs everyone out. The cookie carries the API access token, so whoever holds the key can both read and forge a session: issue one per environment, for example with `openssl rand -base64 32`. `PUBLIRA_AUTH_SECRET_FILE` names a file to read it from instead, by the rules of [`@publira/secret-env`](../secret-env/README.md) |
+| `PUBLIRA_TENANT_URL_SCHEME` | Optional. The scheme readers' browsers reach the install on, `http` or `https`, and `https` when unset. A production build writes its cookies `Secure` and names its sign-in cookies `__Host-` only when it is `https`. Anything else is refused |
 | `PUBLIRA_COOKIE_SUFFIX` | Optional, development only. Appended to every name that goes through `profileCookieName`, so two local profiles on two ports of `localhost` do not overwrite each other's cookies. Must match `-[a-z][a-z0-9-]{0,31}`. Deployments leave it unset |
 
 ## Usage

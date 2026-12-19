@@ -171,7 +171,10 @@ export const answerAnalyticsConsent = (
     `Max-Age=${ANALYTICS_CONSENT_MAX_AGE_SECONDS}`,
     "Path=/",
     "SameSite=Lax",
-    ...(process.env.NODE_ENV === "production" ? ["Secure"] : []),
+    // The page's own scheme, which the server's cookies follow too through
+    // `PUBLIRA_TENANT_URL_SCHEME`: a browser drops a `Secure` cookie written
+    // over plain HTTP on any host but `localhost`.
+    ...(globalThis.location.protocol === "https:" ? ["Secure"] : []),
   ].join("; ");
 
   signalConsent(answer);

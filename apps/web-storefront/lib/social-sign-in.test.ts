@@ -351,6 +351,7 @@ describe("social sign-in under the __Host- name", () => {
     cookieDeletions.clear();
     vi.resetModules();
     vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("PUBLIRA_TENANT_URL_SCHEME", "https");
     vi.stubEnv("PUBLIRA_AUTH_SECRET", "a".repeat(32));
     vi.stubEnv("PUBLIRA_COOKIE_SUFFIX", "");
   });

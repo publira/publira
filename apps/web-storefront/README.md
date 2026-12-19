@@ -51,7 +51,7 @@ Series titles, synopses, episode bodies, and the contents of a published page ar
 
 Canonical links, language alternates, the Open Graph URL, and the share URL come from the tenant's stored domain (`getTenantPublicOrigin` in `lib/tenant.ts`).
 
-- `PUBLIRA_TENANT_URL_SCHEME` — `http` or `https`. `https` when unset. Anything else is refused.
+- `PUBLIRA_TENANT_URL_SCHEME` — `http` or `https`. `https` when unset. Anything else is refused. It decides the cookies' `Secure` attribute too, as [`@publira/web-session`](../../packages/web-session/README.md#environment-variables) states.
 
 ### Session cookie (JWE)
 

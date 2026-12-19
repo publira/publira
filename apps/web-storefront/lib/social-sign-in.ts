@@ -14,7 +14,6 @@ import {
   resolveAuthSecret,
 } from "@publira/web-session";
 import {
-  hostCookieAttributes,
   hostCookieDeletion,
   hostCookieName,
   readHostCookie,
@@ -23,6 +22,7 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 
 import { returnToFormSchema } from "./auth-input";
+import { cookieAttributes } from "./cookie-attributes";
 import { localeFormSchema } from "./locale-form";
 import { SIGN_IN_PROVIDERS } from "./sign-in-provider";
 import type { SignInProvider } from "./sign-in-provider";
@@ -172,8 +172,7 @@ export const writeSignInRequest = async (
   const cookieStore = await cookies();
 
   cookieStore.set({
-    ...hostCookieAttributes(),
-    httpOnly: true,
+    ...cookieAttributes(),
     maxAge: SIGN_IN_COOKIE_MAX_AGE_SECONDS,
     name: SIGN_IN_REQUEST_COOKIE_NAME,
     sameSite: "none",
@@ -267,11 +266,9 @@ export const writePendingSignUp = async (
   const cookieStore = await cookies();
 
   cookieStore.set({
-    httpOnly: true,
+    ...cookieAttributes(),
     maxAge: PENDING_SIGN_UP_MAX_AGE_SECONDS,
-    ...hostCookieAttributes(),
     name: PENDING_SIGN_UP_COOKIE_NAME,
-    sameSite: "lax",
     value: sealed,
   });
 };

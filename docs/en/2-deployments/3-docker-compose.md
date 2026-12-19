@@ -2,7 +2,7 @@
 title: Docker Compose
 description: Run a whole install on one host with the Compose file every release publishes, from downloading it to the first sign-in to the tenant console.
 published: 2026-10-06
-updated: 2026-12-08
+updated: 2026-12-19
 ---
 
 Every release publishes a Compose file that runs a whole install on one host: the services Publira depends on, the processes of an install, and a reverse proxy in front of them, already wired together. It is the shortest way to a working install, and this page takes you from an empty host to the first sign-in to the tenant console.
@@ -99,7 +99,7 @@ The proxy then obtains a certificate for every host name in the host lists from 
 
 `PUBLIRA_EDGE_HTTP_PORT` and `PUBLIRA_EDGE_HTTPS_PORT` are the ports the proxy publishes, `80` and `443`. Keep them while it obtains the certificates: the certificate authority reaches it on those ports and no others.
 
-Leave `PUBLIRA_TENANT_URL_SCHEME` empty when browsers reach the install over HTTPS. It is the scheme of the links Publira builds, in mail and in the `setup` summary. Set it to `http` only when browsers really open the install over HTTP, as in [Trying it on one machine](#trying-it-on-one-machine).
+Leave `PUBLIRA_TENANT_URL_SCHEME` empty when browsers reach the install over HTTPS. It is the scheme of the links Publira builds, in mail and in the `setup` summary, and with `http` the web apps write their cookies without `Secure`, which a browser would drop over plain HTTP. Set it to `http` only when browsers really open the install over HTTP, as in [Trying it on one machine](#trying-it-on-one-machine).
 
 ### The host names
 
@@ -205,7 +205,7 @@ If you turned on the Platform Console, open `PUBLIRA_PLATFORM_APP_URL` and creat
 
 ## Trying it on one machine
 
-To try the install on your own computer, without DNS or certificates, use host names under `.localhost`. Chromium-based browsers and Firefox send every `.localhost` name to the machine itself, and treat it as secure even over plain HTTP, so they keep the session cookie that signing in sets. Over plain HTTP on any other host name, the sign-in seems to succeed, but the next page you open returns you to the sign-in screen.
+To try the install on your own computer, without DNS or certificates, use host names under `.localhost`, which Chromium-based browsers and Firefox send to the machine itself.
 
 1. Set `PUBLIRA_TENANT_URL_SCHEME=http` in `.env`, and list the `.localhost` names: `PUBLIRA_EDGE_SITE_HOSTS=comics.localhost` and `PUBLIRA_EDGE_ADMIN_HOSTS=admin.comics.localhost`, plus `PUBLIRA_EDGE_PLATFORM_HOSTS=platform.localhost` if you run the Platform Console. Leave `PUBLIRA_EDGE_ACME_EMAIL` empty: no certificate authority reaches a `.localhost` name, so the proxy serves plain HTTP.
 2. Follow steps 1 and 2 above, and give `setup` the tenant domain, `comics.localhost`.

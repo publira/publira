@@ -17,7 +17,6 @@ import {
   resolveAuthSecret,
 } from "@publira/web-session";
 import {
-  hostCookieAttributes,
   hostCookieDeletion,
   hostCookieName,
   readHostCookie,
@@ -25,6 +24,7 @@ import {
 import { cookies } from "next/headers";
 import { z } from "zod";
 
+import { cookieAttributes } from "./cookie-attributes";
 import { SIGN_IN_PROVIDERS } from "./sign-in-provider";
 import { isTenantIdFormat } from "./tenant-id-format";
 
@@ -61,11 +61,9 @@ export const writePendingPasskeyRegistration = async (
   const cookieStore = await cookies();
 
   cookieStore.set({
-    httpOnly: true,
+    ...cookieAttributes(),
     maxAge: PENDING_PASSKEY_REGISTRATION_MAX_AGE_SECONDS,
-    ...hostCookieAttributes(),
     name: PENDING_PASSKEY_REGISTRATION_COOKIE_NAME,
-    sameSite: "lax",
     value: sealed,
   });
 };

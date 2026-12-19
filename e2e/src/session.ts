@@ -2,18 +2,28 @@ import type { Cookie, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import type { SessionAudience } from "@publira/web-session";
 import { encryptSessionPayload, resolveAuthSecret } from "@publira/web-session";
+import { tenantUrlScheme } from "@publira/web-session/tenant-url-scheme";
 import { SignJWT } from "jose";
 
 import { runSql } from "./db";
 import { fillField, statusMessage } from "./forms";
 
 /**
- * The name an app gives a cookie that carries a sign-in: a production build
- * puts `__Host-` in front (`hostCookieName` in
- * `@publira/web-session/cookie-name`), and `next dev` leaves it off.
+ * Whether the apps write their cookies `Secure`: a production build does when
+ * `PUBLIRA_TENANT_URL_SCHEME` is `https` (`secureCookies` in
+ * `@publira/web-session/cookie-name`), and `next dev` never does. The stack
+ * serves plain HTTP and runs the apps with `http`.
+ */
+const secureCookies =
+  process.env.PUBLIRA_E2E_WEB_MODE !== "dev" && tenantUrlScheme() === "https";
+
+/**
+ * The name an app gives a cookie that carries a sign-in: `__Host-` in front
+ * wherever its cookies are `Secure` (`hostCookieName` in
+ * `@publira/web-session/cookie-name`).
  */
 const signInCookieName = (baseName: string): string =>
-  process.env.PUBLIRA_E2E_WEB_MODE === "dev" ? baseName : `__Host-${baseName}`;
+  secureCookies ? `__Host-${baseName}` : baseName;
 
 export const HOST_SESSION_COOKIE_NAME = signInCookieName(
   "publira_web_storefront_auth"
@@ -29,9 +39,9 @@ export const PLATFORM_SESSION_COOKIE_NAME = signInCookieName(
 
 /**
  * A cookie for `addCookies` that the app at `baseUrl` could have written under
- * one of the names above. Playwright's `url` form writes a cookie `Secure`
- * only on HTTPS, and a browser refuses a `__Host-` cookie without it, so the
- * host and the path are given instead.
+ * one of the names above, `Secure` where the apps write it so. Playwright's
+ * `url` form writes a cookie `Secure` only on HTTPS, and a browser refuses a
+ * `__Host-` cookie without it, so the host and the path are given instead.
  */
 export const signInCookie = (
   name: string,
@@ -43,7 +53,7 @@ export const signInCookie = (
   httpOnly: true,
   path: "/",
   sameSite: "Lax",
-  secure: true,
+  secure: secureCookies,
   name,
   value,
 });

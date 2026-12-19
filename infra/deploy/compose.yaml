@@ -311,7 +311,7 @@ services:
     profiles: [web-platform]
     restart: unless-stopped
     environment:
-      <<: [*web-app, *tracing]
+      <<: [*web-app, *tenant-url, *tracing]
       PUBLIRA_AUTH_SECRET_FILE: /run/secrets/web-platform-auth-secret
       PUBLIRA_PLATFORM_SERVICE_TOKEN_FILE: /run/secrets/platform-service-token
     secrets:

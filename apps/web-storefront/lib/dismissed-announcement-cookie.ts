@@ -1,6 +1,8 @@
 import { profileCookieName } from "@publira/web-session/cookie-name";
 import { cookies } from "next/headers";
 
+import { cookieAttributes } from "./cookie-attributes";
+
 /**
  * The announcement whose banner this browser has closed.
  *
@@ -31,12 +33,9 @@ export const setDismissedAnnouncementId = async (
 ): Promise<void> => {
   const cookieStore = await cookies();
   cookieStore.set({
-    httpOnly: true,
+    ...cookieAttributes(),
     maxAge: DISMISSED_ANNOUNCEMENT_COOKIE_MAX_AGE_SECONDS,
     name: DISMISSED_ANNOUNCEMENT_COOKIE,
-    path: "/",
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
     value: announcementId,
   });
 };

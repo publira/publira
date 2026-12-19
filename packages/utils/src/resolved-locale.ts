@@ -15,6 +15,7 @@ import {
   RESOLVED_LOCALE_COOKIE_NAME,
 } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
+import { secureCookies } from "@publira/web-session/cookie-name";
 import type { NextRequest, NextResponse } from "next/server";
 
 /**
@@ -56,13 +57,13 @@ interface ResolvedLocaleCookieOptions {
  * console itself published, so it discloses nothing, and no server path reads
  * it back — the server resolves the setting directly.
  */
-export const resolvedLocaleCookieOptions: ResolvedLocaleCookieOptions = {
+export const resolvedLocaleCookieOptions = (): ResolvedLocaleCookieOptions => ({
   httpOnly: false,
   maxAge: LOCALE_COOKIE_MAX_AGE,
   path: "/",
   sameSite: "lax",
-  secure: process.env.NODE_ENV === "production",
-};
+  secure: secureCookies(),
+});
 
 /**
  * Publish `state` on `response`, unless the request already carries the answer.
@@ -103,7 +104,7 @@ export const applyResolvedLocaleCookie = (
   response.cookies.set(
     RESOLVED_LOCALE_COOKIE_NAME,
     state,
-    resolvedLocaleCookieOptions
+    resolvedLocaleCookieOptions()
   );
 
   return response;

@@ -2,8 +2,8 @@
 title: 安装
 description: 让一个空的安装实例投入使用，从它依赖的服务一直到首次登录租户控制台。
 published: 2026-11-03
-updated: 2026-12-18
-source_updated: 2026-12-18
+updated: 2026-12-19
+source_updated: 2026-12-19
 ---
 
 本页将一个安装实例从零开始，带到第一位管理员可以登录的租户控制台。它按照各步骤必须执行的顺序展开，并说明每一步决定了什么；每个进程读取的完整变量列表以及`publiractl`的所有参数，仍保留在各步骤所链接的参考文档中。
@@ -115,7 +115,7 @@ docker run --rm -it \
   ghcr.io/publira/publiractl:<tag> setup
 ```
 
-在终端中运行时，它会询问每一个值。同样的运行也可以在无人值守的情况下进行，例如在CI作业或初始化容器中，通过参数提供所有值；这种形式见[`publiractl`参考](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md#setup)。它输出的链接基于`PUBLIRA_TENANT_URL_SCHEME`构建，即读者浏览器访问租户时使用的协议，未设置时为`https`。它描述的是公开地址，而不是代理如何访问进程，因此TLS终止点后面的纯HTTP这一跳不会改变它。只有当浏览器确实通过HTTP打开租户时才将其设为`http`，并且要在`publiractl`和各进程上同样设置。
+在终端中运行时，它会询问每一个值。同样的运行也可以在无人值守的情况下进行，例如在CI作业或初始化容器中，通过参数提供所有值；这种形式见[`publiractl`参考](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md#setup)。它输出的链接基于`PUBLIRA_TENANT_URL_SCHEME`构建，即读者浏览器访问租户时使用的协议，未设置时为`https`。它描述的是公开地址，而不是代理如何访问进程，因此TLS终止点后面的纯HTTP这一跳不会改变它。只有当浏览器确实通过HTTP打开租户时才将其设为`http`，并且要在`publiractl`和各进程上同样设置。Web应用写入的Cookie也遵循它：为`http`时，它们写入的Cookie不带`Secure`，因为浏览器会丢弃`localhost`以外的纯HTTP地址设置的`Secure` Cookie，登录状态也随之丢失。
 
 如果运行中途停止，例如某项连接测试失败，再运行一次即可完成：它会保留已经保存的每一步，只询问剩下的部分。测试邮件被拒绝是个例外：SMTP设置在测试之前就已保存，因此下一次运行会保留它们，并且不再发送测试邮件。请用`publiractl smtp set`更正错误的设置，用`publiractl smtp test`发送测试邮件，详见[邮件](../3-operations/6-email.md#测试账户)，然后再次运行`setup`。
 

@@ -2,8 +2,8 @@
 title: Docker Compose
 description: リリースごとに公開されるComposeファイルで、Publira全体を1台のホストで動かします。ファイルのダウンロードから、テナント管理画面への最初のログインまでを説明します。
 published: 2026-10-29
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-19
+source_updated: 2026-12-19
 ---
 
 Publiraは、1台のホストでPublira全体を動かすComposeファイルをリリースごとに公開しています。Publiraが依存するサービス、Publiraのプロセス、その前に置くリバースプロキシが、すでに互いにつながった状態で定義されています。動くPubliraをいちばん早く用意できる方法で、このページでは空のホストからテナント管理画面への最初のログインまでを説明します。
@@ -100,7 +100,7 @@ PUBLIRA_EDGE_ACME_EMAIL=ops@example.com
 
 `PUBLIRA_EDGE_HTTP_PORT`と`PUBLIRA_EDGE_HTTPS_PORT`は、プロキシが公開するポートで、値は`80`と`443`です。認証局はこの2つのポートでしかプロキシにアクセスしないので、証明書を取得する間は変えないでください。
 
-ブラウザーがHTTPSでPubliraにアクセスするなら、`PUBLIRA_TENANT_URL_SCHEME`は空のままにします。これは、メールや`setup`の概要に載せるリンクをPubliraが組み立てるときのスキームです。`http`にするのは、[1台のマシンで試す](#1台のマシンで試す)場合のように、ブラウザーが実際にHTTPでPubliraを開くときだけです。
+ブラウザーがHTTPSでPubliraにアクセスするなら、`PUBLIRA_TENANT_URL_SCHEME`は空のままにします。これは、メールや`setup`の概要に載せるリンクをPubliraが組み立てるときのスキームです。`http`にすると、WebアプリはCookieを`Secure`なしで書きます。HTTPでは`Secure`のCookieをブラウザーが捨ててしまうためです。`http`にするのは、[1台のマシンで試す](#1台のマシンで試す)場合のように、ブラウザーが実際にHTTPでPubliraを開くときだけです。
 
 ### ホスト名
 
@@ -214,7 +214,7 @@ docker compose ps
 
 ## 1台のマシンで試す
 
-DNSも証明書も用意せずに自分のコンピューターで試すなら、`.localhost`の下のホスト名を使います。Chromium系のブラウザーとFirefoxは、`.localhost`の名前をすべて自分のマシンに送り、HTTPでも安全な接続として扱います。そのため、ログインで設定されるセッションCookieを保持します。ほかのホスト名をHTTPで使うと、ログインは成功したように見えても、次のページを開くとログイン画面に戻されます。
+DNSも証明書も用意せずに自分のコンピューターで試すなら、`.localhost`の下のホスト名を使います。Chromium系のブラウザーとFirefoxは、`.localhost`の名前をすべて自分のマシンに送ります。
 
 1. `.env`に`PUBLIRA_TENANT_URL_SCHEME=http`を設定し、ホストのリストに`.localhost`のホスト名を並べます。`PUBLIRA_EDGE_SITE_HOSTS=comics.localhost`と`PUBLIRA_EDGE_ADMIN_HOSTS=admin.comics.localhost`です。プラットフォーム管理画面を動かすなら`PUBLIRA_EDGE_PLATFORM_HOSTS=platform.localhost`も設定します。`PUBLIRA_EDGE_ACME_EMAIL`は空のままにします。認証局は`.localhost`の名前に届かないので、プロキシはHTTPで応答します。
 2. 上の手順1と2を実行し、`setup`にはテナントのドメインとして`comics.localhost`を入力します。

@@ -1,6 +1,7 @@
+import { TENANT_URL_SCHEME_ENV } from "@publira/web-session/tenant-url-scheme";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { TENANT_URL_SCHEME_ENV, tenantOrigin } from "./tenant-origin";
+import { tenantOrigin } from "./tenant-origin";
 
 afterEach(() => {
   vi.unstubAllEnvs();

@@ -2,8 +2,8 @@
 title: 安裝
 description: 讓一個空的安裝實例開始提供服務，從它依賴的服務到首次登入租戶主控台。
 published: 2026-11-03
-updated: 2026-12-18
-source_updated: 2026-12-18
+updated: 2026-12-19
+source_updated: 2026-12-19
 ---
 
 本頁帶您將安裝實例從零開始，建置到第一位管理員能登入租戶主控台為止。內容依照步驟必須執行的順序排列，並說明每個步驟決定了什麼；各處理程序讀取的完整環境變數清單，以及`publiractl`的所有旗標，則留在各步驟所連結的參考文件中。
@@ -115,7 +115,7 @@ docker run --rm -it \
   ghcr.io/publira/publiractl:<tag> setup
 ```
 
-在終端機上執行時，它會詢問每個值。同樣的執行也可以在無人值守的情況下進行，例如從CI工作或init容器執行，並以旗標提供每個值；該形式列於[`publiractl`參考](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md#setup)。它所輸出的連結以`PUBLIRA_TENANT_URL_SCHEME`為基礎，也就是讀者的瀏覽器存取租戶時所用的協定，未設定時為`https`。它描述的是公開位址，而非代理伺服器存取處理程序的方式，因此TLS終止點後方的一段純HTTP連線不會影響它。只有在瀏覽器確實透過HTTP開啟租戶時，才將它設為`http`，並且要同時設定在`publiractl`與各處理程序上。
+在終端機上執行時，它會詢問每個值。同樣的執行也可以在無人值守的情況下進行，例如從CI工作或init容器執行，並以旗標提供每個值；該形式列於[`publiractl`參考](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md#setup)。它所輸出的連結以`PUBLIRA_TENANT_URL_SCHEME`為基礎，也就是讀者的瀏覽器存取租戶時所用的協定，未設定時為`https`。它描述的是公開位址，而非代理伺服器存取處理程序的方式，因此TLS終止點後方的一段純HTTP連線不會影響它。只有在瀏覽器確實透過HTTP開啟租戶時，才將它設為`http`，並且要同時設定在`publiractl`與各處理程序上。Web應用程式寫入的Cookie也依循它：設為`http`時，它們寫入的Cookie不帶`Secure`，因為瀏覽器會丟棄`localhost`以外的純HTTP位址所設定的`Secure` Cookie，登入狀態也隨之遺失。
 
 若執行到一半停止，例如連線測試失敗，只要再次執行就能完成：它會保留已儲存的每個步驟，只詢問其餘部分。測試郵件被拒絕是例外：SMTP設定會在測試之前儲存，因此下一次執行會保留這些設定，且不會寄送測試郵件。請用`publiractl smtp set`修正錯誤的設定，再用`publiractl smtp test`寄送測試郵件，如[電子郵件](../3-operations/6-email.md#測試帳戶)所述，然後再次執行`setup`。
 

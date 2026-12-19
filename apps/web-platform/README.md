@@ -87,6 +87,10 @@ Required environment variables:
 
 - `PUBLIRA_AUTH_SECRET` (32 bytes or more) — the key that seals the platform console's session cookie. There is no fallback: an unset or too short value raises. For the details and how to issue one, see [`@publira/web-session`](../../packages/web-session/README.md#environment-variables)
 
+Optional:
+
+- `PUBLIRA_TENANT_URL_SCHEME` — `http` or `https`, the scheme browsers open the install on, as on the other processes. `https` when unset. Anything else is refused. With `http`, the console writes its cookies without `Secure`, which a browser would drop on a plain HTTP address other than `localhost`
+
 ### Second factor (MFA)
 
 A password that is accepted but still owes a second factor earns a short-lived challenge instead of a session. `/mfa` is the screen that spends it — a public path in `proxy.ts`, because it is reached without a session — and an operator manages their own factor from the Two-step verification card on `/account`.

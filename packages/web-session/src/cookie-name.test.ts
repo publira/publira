@@ -6,6 +6,7 @@ import {
   hostCookieName,
   profileCookieName,
   readHostCookie,
+  secureCookies,
 } from "./cookie-name";
 
 const originalSuffix = process.env.PUBLIRA_COOKIE_SUFFIX;
@@ -48,10 +49,33 @@ describe("profileCookieName", () => {
   });
 });
 
+describe("secureCookies", () => {
+  it.each([
+    ["an install readers open over HTTPS", "production", "https", true],
+    [
+      "an install that leaves the scheme to its default",
+      "production",
+      "",
+      true,
+    ],
+    // The browser keeps a cookie that is not `Secure` on `localhost` and on
+    // any other name alike, so the host is no part of the decision.
+    ["an install readers open over plain HTTP", "production", "http", false],
+    ["a development build", "development", "", false],
+    ["a development build that names https", "development", "https", false],
+  ])("for %s", (_name, nodeEnv, scheme, want) => {
+    vi.stubEnv("NODE_ENV", nodeEnv);
+    vi.stubEnv("PUBLIRA_TENANT_URL_SCHEME", scheme);
+
+    expect(secureCookies()).toBe(want);
+  });
+});
+
 describe("hostCookieName", () => {
   it("puts __Host- in front of a cookie a production build writes", () => {
     delete process.env.PUBLIRA_COOKIE_SUFFIX;
     vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("PUBLIRA_TENANT_URL_SCHEME", "https");
 
     expect(hostCookieName("publira_web_storefront_auth")).toBe(
       "__Host-publira_web_storefront_auth"
@@ -61,9 +85,20 @@ describe("hostCookieName", () => {
   it("keeps a profile's suffix after the prefix", () => {
     process.env.PUBLIRA_COOKIE_SUFFIX = "-issue-1178";
     vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("PUBLIRA_TENANT_URL_SCHEME", "https");
 
     expect(hostCookieName("publira_web_storefront_auth")).toBe(
       "__Host-publira_web_storefront_auth-issue-1178"
+    );
+  });
+
+  it("leaves the prefix off on an install readers open over plain HTTP", () => {
+    delete process.env.PUBLIRA_COOKIE_SUFFIX;
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("PUBLIRA_TENANT_URL_SCHEME", "http");
+
+    expect(hostCookieName("publira_web_storefront_auth")).toBe(
+      "publira_web_storefront_auth"
     );
   });
 
@@ -80,12 +115,20 @@ describe("hostCookieName", () => {
 describe("hostCookieAttributes", () => {
   it("asks for what a browser requires of a __Host- cookie", () => {
     vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("PUBLIRA_TENANT_URL_SCHEME", "https");
 
     expect(hostCookieAttributes()).toEqual({ path: "/", secure: true });
   });
 
   it("writes a development cookie without Secure", () => {
     vi.stubEnv("NODE_ENV", "development");
+
+    expect(hostCookieAttributes()).toEqual({ path: "/", secure: false });
+  });
+
+  it("writes a cookie without Secure on an install readers open over plain HTTP", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("PUBLIRA_TENANT_URL_SCHEME", "http");
 
     expect(hostCookieAttributes()).toEqual({ path: "/", secure: false });
   });
@@ -139,6 +182,7 @@ describe("readHostCookie", () => {
 describe("hostCookieDeletion", () => {
   it("deletes the prefixed name alone, with the Secure and Path=/ a browser needs before it drops a __Host- cookie", () => {
     vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("PUBLIRA_TENANT_URL_SCHEME", "https");
 
     expect(hostCookieDeletion("__Host-publira_web_storefront_auth")).toEqual({
       name: "__Host-publira_web_storefront_auth",

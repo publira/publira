@@ -1,3 +1,4 @@
+import { secureCookies } from "@publira/web-session/cookie-name";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockGetCookie, mockSetCookie } = vi.hoisted(() => ({
@@ -31,7 +32,7 @@ describe("writeResetPasswordRequestedEmail", () => {
       name: RESET_PASSWORD_REQUESTED_EMAIL_COOKIE,
       path: "/",
       sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
+      secure: secureCookies(),
       value: "operator@example.com",
     });
   });

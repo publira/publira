@@ -336,21 +336,14 @@ describe("web-session", () => {
   });
 
   describe("sessionCookieOptions", () => {
-    const originalNodeEnv = process.env.NODE_ENV;
-
     afterEach(() => {
-      if (originalNodeEnv === undefined) {
-        delete process.env.NODE_ENV;
-
-        return;
-      }
-
-      process.env.NODE_ENV = originalNodeEnv;
+      vi.unstubAllEnvs();
     });
 
     it("uses the required production cookie policy and preserves the expiry", () => {
       const expiresAt = new Date("2027-01-15T08:01:00.000Z");
-      process.env.NODE_ENV = "production";
+      vi.stubEnv("NODE_ENV", "production");
+      vi.stubEnv("PUBLIRA_TENANT_URL_SCHEME", "https");
 
       expect(sessionCookieOptions(expiresAt)).toEqual({
         expires: expiresAt,
@@ -362,7 +355,14 @@ describe("web-session", () => {
     });
 
     it("allows HTTP cookies outside production", () => {
-      process.env.NODE_ENV = "development";
+      vi.stubEnv("NODE_ENV", "development");
+
+      expect(sessionCookieOptions(new Date(FUTURE)).secure).toBe(false);
+    });
+
+    it("allows HTTP cookies on an install readers open over plain HTTP", () => {
+      vi.stubEnv("NODE_ENV", "production");
+      vi.stubEnv("PUBLIRA_TENANT_URL_SCHEME", "http");
 
       expect(sessionCookieOptions(new Date(FUTURE)).secure).toBe(false);
     });
@@ -397,20 +397,13 @@ describe("web-session", () => {
   });
 
   describe("loginDeviceCookie", () => {
-    const originalNodeEnv = process.env.NODE_ENV;
-
     afterEach(() => {
-      if (originalNodeEnv === undefined) {
-        delete process.env.NODE_ENV;
-
-        return;
-      }
-
-      process.env.NODE_ENV = originalNodeEnv;
+      vi.unstubAllEnvs();
     });
 
     it("writes the token under the session cookie's attributes, expiring with the device", () => {
-      process.env.NODE_ENV = "production";
+      vi.stubEnv("NODE_ENV", "production");
+      vi.stubEnv("PUBLIRA_TENANT_URL_SCHEME", "https");
 
       expect(
         loginDeviceCookie("publira_example_login_device", {

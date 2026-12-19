@@ -40,6 +40,19 @@ const clearCookie = () => {
   document.cookie = `${COOKIE}=; Max-Age=0; Path=/`;
 };
 
+/** The attributes of the cookie an answer is written as. */
+const writtenAttributes = (): string[] => {
+  const write = vi.spyOn(document, "cookie", "set");
+
+  try {
+    answerAnalyticsConsent(COOKIE, "denied");
+
+    return String(write.mock.lastCall?.[0]).split("; ").slice(1);
+  } finally {
+    write.mockRestore();
+  }
+};
+
 beforeEach(() => {
   clearCookie();
   delete window.dataLayer;
@@ -70,6 +83,18 @@ describe("readAnalyticsConsent", () => {
 });
 
 describe("answerAnalyticsConsent", () => {
+  it("writes the cookie Secure on a page opened over HTTPS", () => {
+    vi.stubGlobal("location", { ...globalThis.location, protocol: "https:" });
+
+    expect(writtenAttributes()).toContain("Secure");
+  });
+
+  it("leaves Secure off on a page opened over plain HTTP, where a browser would drop the cookie", () => {
+    vi.stubGlobal("location", { ...globalThis.location, protocol: "http:" });
+
+    expect(writtenAttributes()).not.toContain("Secure");
+  });
+
   it("stores the answer and nothing else", () => {
     answerAnalyticsConsent(COOKIE, "denied");
 

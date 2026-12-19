@@ -19,7 +19,6 @@ import {
   resolveAuthSecret,
 } from "@publira/web-session";
 import {
-  hostCookieAttributes,
   hostCookieDeletion,
   hostCookieName,
   readHostCookie,
@@ -28,6 +27,7 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 
 import { returnToFormSchema } from "./auth-input";
+import { cookieAttributes } from "./cookie-attributes";
 import { localeFormSchema } from "./locale-form";
 import { isTenantIdFormat } from "./tenant-id-format";
 
@@ -124,11 +124,9 @@ export const writeMfaChallenge = async (
   const cookieStore = await cookies();
 
   cookieStore.set({
+    ...cookieAttributes(),
     maxAge,
-    httpOnly: true,
-    ...hostCookieAttributes(),
     name: MFA_CHALLENGE_COOKIE_NAME,
-    sameSite: "lax",
     value: sealed,
   });
 };

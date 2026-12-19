@@ -2,8 +2,8 @@
 title: 설치
 description: 의존하는 서비스 준비부터 테넌트 콘솔에 처음 로그인하기까지, 빈 설치 환경을 서비스에 투입하는 방법을 설명합니다.
 published: 2026-11-03
-updated: 2026-12-18
-source_updated: 2026-12-18
+updated: 2026-12-19
+source_updated: 2026-12-19
 ---
 
 이 페이지에서는 아무것도 없는 상태에서 시작해, 첫 관리자가 테넌트 콘솔에 로그인할 수 있는 상태까지 설치 환경을 만듭니다. 단계는 실행해야 하는 순서대로 나열되어 있으며 각 단계에서 무엇이 결정되는지 설명합니다. 각 프로세스가 읽는 환경 변수의 전체 목록과 `publiractl`의 모든 플래그는 각 단계에서 링크한 레퍼런스에 있습니다.
@@ -115,7 +115,7 @@ docker run --rm -it \
   ghcr.io/publira/publiractl:<tag> setup
 ```
 
-터미널에서 실행하면 모든 값을 묻습니다. 모든 값을 플래그로 지정하면 CI 작업이나 init 컨테이너에서 무인으로 실행할 수도 있으며, 그 형식은 [`publiractl` 레퍼런스](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md#setup)에 나와 있습니다. 출력되는 링크는 `PUBLIRA_TENANT_URL_SCHEME`을 바탕으로 만들어집니다. 이는 독자의 브라우저가 테넌트에 접속하는 스킴이며, 설정하지 않으면 `https`입니다. 이 값은 공개 주소를 나타낼 뿐 프록시가 프로세스에 접속하는 방식을 나타내지 않으므로, TLS 종단 뒤의 구간이 일반 HTTP여도 바뀌지 않습니다. 브라우저가 실제로 HTTP로 테넌트를 여는 경우에만 `http`로 설정하고, 그때는 `publiractl`과 프로세스 모두에 같은 값을 설정하세요.
+터미널에서 실행하면 모든 값을 묻습니다. 모든 값을 플래그로 지정하면 CI 작업이나 init 컨테이너에서 무인으로 실행할 수도 있으며, 그 형식은 [`publiractl` 레퍼런스](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md#setup)에 나와 있습니다. 출력되는 링크는 `PUBLIRA_TENANT_URL_SCHEME`을 바탕으로 만들어집니다. 이는 독자의 브라우저가 테넌트에 접속하는 스킴이며, 설정하지 않으면 `https`입니다. 이 값은 공개 주소를 나타낼 뿐 프록시가 프로세스에 접속하는 방식을 나타내지 않으므로, TLS 종단 뒤의 구간이 일반 HTTP여도 바뀌지 않습니다. 브라우저가 실제로 HTTP로 테넌트를 여는 경우에만 `http`로 설정하고, 그때는 `publiractl`과 프로세스 모두에 같은 값을 설정하세요. 웹 앱이 쓰는 쿠키도 이 값을 따릅니다. `http`이면 쿠키를 `Secure` 없이 씁니다. 브라우저는 `localhost`가 아닌 일반 HTTP 주소가 설정한 `Secure` 쿠키를 버리고, 그러면 로그인도 함께 사라지기 때문입니다.
 
 연결 테스트 실패 등으로 실행이 중간에 멈추면, 다시 실행해서 마무리합니다. 이미 저장된 단계는 그대로 유지하고 나머지만 묻습니다. 단, 테스트 메시지가 거부된 경우는 예외입니다. SMTP 설정은 테스트 전에 저장되므로, 다음 실행에서는 그 설정을 유지한 채 테스트 메시지를 보내지 않습니다. 잘못된 설정은 `publiractl smtp set`으로 고치고, [이메일](../3-operations/6-email.md#계정-테스트)에서 설명하는 대로 `publiractl smtp test`로 테스트 메시지를 보낸 다음 `setup`을 다시 실행하세요.
 
