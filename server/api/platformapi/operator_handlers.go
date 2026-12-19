@@ -6,7 +6,6 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"errors"
-	"net/mail"
 	"strings"
 	"time"
 
@@ -332,13 +331,14 @@ func (s *platformServer) CreateOperator(
 	if name == "" {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "name is required")
 	}
-	email := emailaddress.Normalize(req.Email)
-	if email == "" {
+	if strings.TrimSpace(req.Email) == "" {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "email is required")
 	}
-	if _, err := mail.ParseAddress(email); err != nil {
+	address, err := emailaddress.Parse(req.Email)
+	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid email address")
 	}
+	email := emailaddress.Normalize(address)
 	role, ok := normalizePlatformOperatorRole(req.Role)
 	if !ok {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid role")

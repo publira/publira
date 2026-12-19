@@ -49,3 +49,42 @@ func TestNormalize(t *testing.T) {
 		})
 	}
 }
+
+func TestParse(t *testing.T) {
+	cases := []struct {
+		name    string
+		raw     string
+		want    string
+		wantErr bool
+	}{
+		{name: "bare address", raw: "john@example.com", want: "john@example.com"},
+		{name: "space around trimmed", raw: "  john@example.com\t", want: "john@example.com"},
+		{name: "display name dropped", raw: "John <john@example.com>", want: "john@example.com"},
+		{name: "quoted display name dropped", raw: `"Doe, John" <john@example.com>`, want: "john@example.com"},
+		{name: "angle brackets alone dropped", raw: "<john@example.com>", want: "john@example.com"},
+		{name: "comment dropped", raw: "john@example.com (John)", want: "john@example.com"},
+		{name: "case kept", raw: "John <John.Doe@Example.com>", want: "John.Doe@Example.com"},
+		{name: "empty", raw: "", wantErr: true},
+		{name: "blank", raw: "   ", wantErr: true},
+		{name: "no at sign", raw: "john", wantErr: true},
+		{name: "display name alone", raw: "John <>", wantErr: true},
+		{name: "two addresses", raw: "john@example.com, jane@example.com", wantErr: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := Parse(tc.raw)
+			if tc.wantErr {
+				if err == nil {
+					t.Fatalf("Parse(%q) = %q, want an error", tc.raw, got)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("Parse(%q): %v", tc.raw, err)
+			}
+			if got != tc.want {
+				t.Errorf("Parse(%q) = %q, want %q", tc.raw, got, tc.want)
+			}
+		})
+	}
+}

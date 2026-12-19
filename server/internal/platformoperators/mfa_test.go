@@ -18,3 +18,15 @@ func TestResetMFAParamsValidateNamesTheEmailField(t *testing.T) {
 		t.Fatalf("Validate a blank public ID = %v, want %v", err, ErrUserOrEmailRequired)
 	}
 }
+
+// The operator is looked up by the address alone, without the display name
+// mail.ParseAddress also accepts around it.
+func TestResetMFAParamsReadTheAddressWithoutItsDisplayName(t *testing.T) {
+	_, email, err := ResetMFAParams{Email: " Operator <Operator@Example.com> "}.normalize()
+	if err != nil {
+		t.Fatalf("normalize: %v", err)
+	}
+	if email != "Operator@Example.com" {
+		t.Fatalf("email = %q, want Operator@Example.com", email)
+	}
+}
