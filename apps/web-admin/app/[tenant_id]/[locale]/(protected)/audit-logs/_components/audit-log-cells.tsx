@@ -23,6 +23,14 @@ const seriesActionName = (action: string) => {
       return <Message message="admin.audit.actions.series_updated" />;
     }
 
+    case "series_published": {
+      return <Message message="admin.audit.actions.series_published" />;
+    }
+
+    case "series_unpublished": {
+      return <Message message="admin.audit.actions.series_unpublished" />;
+    }
+
     case "series_deleted": {
       return <Message message="admin.audit.actions.series_deleted" />;
     }
@@ -77,6 +85,18 @@ const episodeActionName = (action: string) => {
 
     case "episode_updated": {
       return <Message message="admin.audit.actions.episode_updated" />;
+    }
+
+    case "episode_published": {
+      return <Message message="admin.audit.actions.episode_published" />;
+    }
+
+    case "episode_scheduled": {
+      return <Message message="admin.audit.actions.episode_scheduled" />;
+    }
+
+    case "episode_unpublished": {
+      return <Message message="admin.audit.actions.episode_unpublished" />;
     }
 
     case "episode_deleted": {

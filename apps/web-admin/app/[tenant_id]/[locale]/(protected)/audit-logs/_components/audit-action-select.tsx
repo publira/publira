@@ -29,6 +29,14 @@ export const AuditActionSelect = ({ defaultValue }: AuditActionSelectProps) => {
               value: "series_updated",
             },
             {
+              label: t("admin.audit.actions.series_published"),
+              value: "series_published",
+            },
+            {
+              label: t("admin.audit.actions.series_unpublished"),
+              value: "series_unpublished",
+            },
+            {
               label: t("admin.audit.actions.series_deleted"),
               value: "series_deleted",
             },
@@ -67,6 +75,18 @@ export const AuditActionSelect = ({ defaultValue }: AuditActionSelectProps) => {
             {
               label: t("admin.audit.actions.episode_updated"),
               value: "episode_updated",
+            },
+            {
+              label: t("admin.audit.actions.episode_published"),
+              value: "episode_published",
+            },
+            {
+              label: t("admin.audit.actions.episode_scheduled"),
+              value: "episode_scheduled",
+            },
+            {
+              label: t("admin.audit.actions.episode_unpublished"),
+              value: "episode_unpublished",
             },
             {
               label: t("admin.audit.actions.episode_deleted"),

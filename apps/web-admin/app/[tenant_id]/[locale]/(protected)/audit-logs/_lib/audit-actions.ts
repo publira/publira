@@ -2,6 +2,8 @@
 export const auditActions = [
   "series_created",
   "series_updated",
+  "series_published",
+  "series_unpublished",
   "series_deleted",
   "series_eye_catch_aspect_image_uploaded",
   "series_free_windows_created",
@@ -11,6 +13,9 @@ export const auditActions = [
   "series_translation_deleted",
   "episode_created",
   "episode_updated",
+  "episode_published",
+  "episode_scheduled",
+  "episode_unpublished",
   "episode_deleted",
   "episode_translation_deleted",
   "episode_image_uploaded",

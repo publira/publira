@@ -400,6 +400,26 @@ test.describe("admin reporting screens", () => {
     );
   });
 
+  test("filters by a new episode publication action", async ({
+    page,
+  }, testInfo) => {
+    await signInAsSeedAdmin(page, "/audit-logs");
+    const form = auditFilterForm(page);
+
+    await selectOption(page, form.action, "Episode published");
+    await form.apply.click();
+    await page.waitForURL(/[?&]action=episode_published/u);
+
+    await expect(form.action).toHaveText("Episode published");
+    await expect(
+      page.getByText("No audit log entry matches these filters.")
+    ).toBeVisible();
+    await page.screenshot({
+      path: testInfo.outputPath("episode-published-audit-filter.png"),
+      fullPage: true,
+    });
+  });
+
   test("Reset clears every filter instead of resubmitting it", async ({
     page,
   }) => {
