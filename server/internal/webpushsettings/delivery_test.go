@@ -191,7 +191,7 @@ func deliver(t *testing.T, store *fakeStore, endpoint *httptest.Server, newClien
 func storeConfigured(t *testing.T, subject string) *fakeStore {
 	t.Helper()
 	store := &fakeStore{}
-	if _, err := Ensure(context.Background(), store, testEncryptor(t)); err != nil {
+	if _, _, err := Ensure(context.Background(), store, testEncryptor(t)); err != nil {
 		t.Fatalf("Ensure: %v", err)
 	}
 	store.saveSubject(subject)

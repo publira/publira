@@ -163,10 +163,6 @@ func TestDBServiceTokenIsRefusedOutsideTheAllowlist(t *testing.T) {
 			_, err := publirasplatformv1connect.NewPlatformPolicyServiceClient(connect.NewClient(connecthttp.NewTransport(httpClient, url))).UpdatePlatformPolicy(testutil.WithBearer(ctx, testPlatformServiceToken), &publirasplatformv1.UpdatePlatformPolicyRequest{})
 			return err
 		},
-		"a read that stores the key pair it generates": func(ctx context.Context) error {
-			_, err := publirasplatformv1connect.NewPlatformWebPushSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(httpClient, url))).GetPlatformWebPushSettings(testutil.WithBearer(ctx, testPlatformServiceToken), &publirasplatformv1.GetPlatformWebPushSettingsRequest{})
-			return err
-		},
 		"a read of the caller's own notifications": func(ctx context.Context) error {
 			_, err := publirasplatformv1connect.NewPlatformNotificationServiceClient(connect.NewClient(connecthttp.NewTransport(httpClient, url))).ListNotifications(testutil.WithBearer(ctx, testPlatformServiceToken), &publirasplatformv1.ListNotificationsRequest{})
 			return err

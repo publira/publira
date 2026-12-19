@@ -13,6 +13,7 @@ describe("getAuditActionOptions", () => {
     ["platform_search_connection_tested", "Tested the search connection"],
     ["platform_storage_settings_updated", "Updated storage settings"],
     ["platform_storage_connection_tested", "Tested the storage connection"],
+    ["platform_webpush_key_pair_generated", "Generated the Web Push key pair"],
     ["platform_webpush_subject_updated", "Updated the Web Push contact"],
     ["tenant_admin_invite_canceled", "Canceled a tenant member invitation"],
     ["tenant_admin_invite_resent", "Resent a tenant member invitation"],

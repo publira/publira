@@ -15,10 +15,8 @@ import (
 // be cached for all of them. Every platform role reads all of these alike.
 // Nothing that writes, answers per operator, or carries a stored secret
 // belongs here; the email, storage, and search settings answer only whether
-// their secret is set.
-// GetPlatformWebPushSettings stays off because reading it generates and stores
-// the VAPID key pair when none exists, and the notifications stay off because
-// they belong to the operator reading them.
+// their secret is set. The notifications stay off because they belong to the
+// operator reading them.
 var serviceProcedures = map[string]struct{}{
 	publirasplatformv1connect.PlatformTenantServiceListTenantsProcedure:                         {},
 	publirasplatformv1connect.PlatformTenantServiceGetTenantProcedure:                           {},

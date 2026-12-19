@@ -8503,6 +8503,7 @@
         "platform_smtp_test_email_sent": "寄出了SMTP測試郵件",
         "platform_storage_connection_tested": "測試了儲存連線",
         "platform_storage_settings_updated": "更新了儲存設定",
+        "platform_webpush_key_pair_generated": "產生了Web Push金鑰組",
         "platform_webpush_subject_updated": "更新了Web Push聯絡方式",
         "tenant_admin_invite_canceled": "取消了租戶成員邀請",
         "tenant_admin_invite_resent": "重新寄送了租戶成員邀請",

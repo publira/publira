@@ -132,6 +132,12 @@ const platformActionName = (action: string) => {
       );
     }
 
+    case "platform_webpush_key_pair_generated": {
+      return (
+        <Message message="platform.audit.actions.platform_webpush_key_pair_generated" />
+      );
+    }
+
     case "platform_webpush_subject_updated": {
       return (
         <Message message="platform.audit.actions.platform_webpush_subject_updated" />

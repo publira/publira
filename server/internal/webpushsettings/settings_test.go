@@ -127,7 +127,7 @@ func TestCredentialsFormatRedacted(t *testing.T) {
 	}
 }
 
-// A fresh installation has no pair, and the first read makes one: a public key
+// A fresh installation has no pair, and the first save makes one: a public key
 // a browser accepts and a private key that is sealed rather than stored as is.
 func TestEnsureGeneratesAndSealsAKeyPair(t *testing.T) {
 	t.Parallel()
@@ -135,9 +135,12 @@ func TestEnsureGeneratesAndSealsAKeyPair(t *testing.T) {
 	store := &fakeStore{}
 	encryptor := testEncryptor(t)
 
-	config, err := Ensure(context.Background(), store, encryptor)
+	config, generated, err := Ensure(context.Background(), store, encryptor)
 	if err != nil {
 		t.Fatalf("Ensure: %v", err)
+	}
+	if !generated {
+		t.Fatal("generated = false, want true for the pair this call stored")
 	}
 	if !secretcrypto.IsEncryptedEnvelope(config.VapidPrivateKeyEncrypted) {
 		t.Fatalf("stored private key = %q, want an encrypted envelope", config.VapidPrivateKeyEncrypted)
@@ -159,20 +162,23 @@ func TestEnsureGeneratesAndSealsAKeyPair(t *testing.T) {
 }
 
 // The pair every subscription was made against must outlive the process that
-// made it: a second read answers the stored pair and generates nothing.
+// made it: a second call answers the stored pair and generates nothing.
 func TestEnsureKeepsTheStoredPair(t *testing.T) {
 	t.Parallel()
 
 	store := &fakeStore{}
 	encryptor := testEncryptor(t)
 
-	first, err := Ensure(context.Background(), store, encryptor)
+	first, _, err := Ensure(context.Background(), store, encryptor)
 	if err != nil {
 		t.Fatalf("Ensure: %v", err)
 	}
-	second, err := Ensure(context.Background(), store, encryptor)
+	second, generated, err := Ensure(context.Background(), store, encryptor)
 	if err != nil {
 		t.Fatalf("Ensure: %v", err)
+	}
+	if generated {
+		t.Fatal("generated = true for a pair that was already stored")
 	}
 	if second.VapidPublicKey != first.VapidPublicKey || second.VapidPrivateKeyEncrypted != first.VapidPrivateKeyEncrypted {
 		t.Fatal("the second read answered a different pair")
@@ -183,7 +189,7 @@ func TestEnsureKeepsTheStoredPair(t *testing.T) {
 }
 
 // Two processes that find no row both generate a pair, and the one that loses
-// the race answers the winner's rather than its own.
+// the race answers the winner's rather than its own, without claiming it.
 func TestEnsureAnswersThePairThatWonTheRace(t *testing.T) {
 	t.Parallel()
 
@@ -192,9 +198,12 @@ func TestEnsureAnswersThePairThatWonTheRace(t *testing.T) {
 		VapidPrivateKeyEncrypted: "the-winners-sealed-private-key",
 	}}
 
-	config, err := Ensure(context.Background(), store, testEncryptor(t))
+	config, generated, err := Ensure(context.Background(), store, testEncryptor(t))
 	if err != nil {
 		t.Fatalf("Ensure: %v", err)
+	}
+	if generated {
+		t.Fatal("generated = true for the pair another process stored")
 	}
 	if config.VapidPublicKey != "the-winners-public-key" {
 		t.Fatalf("public key = %q, want the one stored first", config.VapidPublicKey)
@@ -205,7 +214,7 @@ func TestEnsureRefusesToStoreAPairItCannotSeal(t *testing.T) {
 	t.Parallel()
 
 	store := &fakeStore{}
-	if _, err := Ensure(context.Background(), store, nil); !errors.Is(err, ErrSecretManagerUnavailable) {
+	if _, _, err := Ensure(context.Background(), store, nil); !errors.Is(err, ErrSecretManagerUnavailable) {
 		t.Fatalf("Ensure error = %v, want ErrSecretManagerUnavailable", err)
 	}
 	if store.inserts != 0 {
@@ -222,7 +231,7 @@ func TestLoadCredentialsIsNotConfiguredUntilASubjectIsSaved(t *testing.T) {
 	if _, err := LoadCredentials(context.Background(), store, encryptor); !errors.Is(err, ErrNotConfigured) {
 		t.Fatalf("LoadCredentials with no row = %v, want ErrNotConfigured", err)
 	}
-	if _, err := Ensure(context.Background(), store, encryptor); err != nil {
+	if _, _, err := Ensure(context.Background(), store, encryptor); err != nil {
 		t.Fatalf("Ensure: %v", err)
 	}
 	if _, err := LoadCredentials(context.Background(), store, encryptor); !errors.Is(err, ErrNotConfigured) {
@@ -249,7 +258,7 @@ func TestPublicKeysPublishesNothingUntilASubjectIsSaved(t *testing.T) {
 	t.Parallel()
 
 	store := &fakeStore{}
-	if _, err := Ensure(context.Background(), store, testEncryptor(t)); err != nil {
+	if _, _, err := Ensure(context.Background(), store, testEncryptor(t)); err != nil {
 		t.Fatalf("Ensure: %v", err)
 	}
 	keys := NewPublicKeys(store, 0, slog.Default())
@@ -267,7 +276,7 @@ func TestPublicKeysServesTheLastReadThroughAnOutage(t *testing.T) {
 	t.Parallel()
 
 	store := &fakeStore{}
-	if _, err := Ensure(context.Background(), store, testEncryptor(t)); err != nil {
+	if _, _, err := Ensure(context.Background(), store, testEncryptor(t)); err != nil {
 		t.Fatalf("Ensure: %v", err)
 	}
 	store.saveSubject("mailto:push@example.com")
@@ -295,7 +304,7 @@ func TestSendersReportsWebPushThatIsNotConfigured(t *testing.T) {
 
 	store := &fakeStore{}
 	encryptor := testEncryptor(t)
-	if _, err := Ensure(context.Background(), store, encryptor); err != nil {
+	if _, _, err := Ensure(context.Background(), store, encryptor); err != nil {
 		t.Fatalf("Ensure: %v", err)
 	}
 	senders := NewSenders(store, encryptor, NewPushClient, 0, slog.Default())
@@ -313,7 +322,7 @@ func TestSendersRebuildsOnlyWhenTheCredentialsChange(t *testing.T) {
 
 	store := &fakeStore{}
 	encryptor := testEncryptor(t)
-	if _, err := Ensure(context.Background(), store, encryptor); err != nil {
+	if _, _, err := Ensure(context.Background(), store, encryptor); err != nil {
 		t.Fatalf("Ensure: %v", err)
 	}
 	store.saveSubject("mailto:push@example.com")

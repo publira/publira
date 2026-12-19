@@ -8503,6 +8503,7 @@
         "platform_smtp_test_email_sent": "SMTP接続テストメールを送信",
         "platform_storage_connection_tested": "ストレージの接続をテスト",
         "platform_storage_settings_updated": "ストレージ設定を更新",
+        "platform_webpush_key_pair_generated": "Web Pushの鍵ペアを生成",
         "platform_webpush_subject_updated": "Web Pushの連絡先を更新",
         "tenant_admin_invite_canceled": "テナントメンバーの招待を取り消し",
         "tenant_admin_invite_resent": "テナントメンバーの招待を再送",
