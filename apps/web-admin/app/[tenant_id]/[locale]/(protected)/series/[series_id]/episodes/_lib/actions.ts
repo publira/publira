@@ -43,6 +43,7 @@ import {
   requiredRecordId,
   requiredTrimmedString,
 } from "#lib/form-schemas";
+import { getAdminLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import {
   parseCampaignPrice,
@@ -510,9 +511,9 @@ const listEpisodeCreditRangeOptionsSchema = async (locale: Locale) => {
 
 export const listEpisodeCreditRangeOptionsAction = async (
   tenantId: string,
-  seriesId: string,
-  locale: Locale
+  seriesId: string
 ): Promise<ListEpisodeCreditRangeCatalogResult> => {
+  const locale = await getAdminLocale(tenantId);
   const schema = await listEpisodeCreditRangeOptionsSchema(locale);
 
   const parsed = schema.safeParse({

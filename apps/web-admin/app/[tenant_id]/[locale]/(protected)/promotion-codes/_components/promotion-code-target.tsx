@@ -16,7 +16,6 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 
-import { useAdminLocale } from "#components/admin-locale-context";
 import { useClientMessages } from "#components/client-message";
 import { isPromotionCodeTargetKind } from "#lib/promotion-code-shared";
 import type {
@@ -77,7 +76,6 @@ const PromotionCodeTargetRoot = ({
   children: ReactNode;
   tenantId: string;
 }) => {
-  const locale = useAdminLocale();
   const [isChildPending, startChildTransition] = useTransition();
   const [kind, setKind] = useState<PromotionCodeTargetKindValue>("catalog");
   const [labelId, setLabelId] = useState("");
@@ -97,10 +95,11 @@ const PromotionCodeTargetRoot = ({
       childRequestIdRef.current = requestId;
 
       startChildTransition(async () => {
-        const result = await listPromotionCodeTargetOptionsAction(
-          { kind: childKind, seriesId: nextSeriesId, tenantId },
-          locale
-        );
+        const result = await listPromotionCodeTargetOptionsAction({
+          kind: childKind,
+          seriesId: nextSeriesId,
+          tenantId,
+        });
 
         if (requestId !== childRequestIdRef.current) {
           return;
@@ -110,7 +109,7 @@ const PromotionCodeTargetRoot = ({
         setChildrenErrorMessage(result.ok ? undefined : result.message);
       });
     },
-    [locale, tenantId]
+    [tenantId]
   );
 
   // A volume and an episode of the same series are different choices, so

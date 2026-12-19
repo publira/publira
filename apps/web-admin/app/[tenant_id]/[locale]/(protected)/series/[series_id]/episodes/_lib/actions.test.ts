@@ -1,3 +1,4 @@
+import type * as NextHeadersModule from "next/headers";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as AuthSessionModule from "#lib/auth-session";
@@ -9,6 +10,8 @@ const {
   mockCreateSeriesCampaignPrices,
   mockCreateSeriesFreeWindows,
   mockGetAccessToken,
+  mockCookies,
+  mockGetTenantDisplayLocale,
   mockReadTenantTimeZone,
   mockListAllCreators,
   mockListAllEpisodes,
@@ -24,6 +27,8 @@ const {
   mockCreateSeriesCampaignPrices: vi.fn(),
   mockCreateSeriesFreeWindows: vi.fn(),
   mockGetAccessToken: vi.fn(),
+  mockCookies: vi.fn(),
+  mockGetTenantDisplayLocale: vi.fn(),
   mockReadTenantTimeZone: vi.fn(),
   mockListAllCreators: vi.fn(),
   mockListAllEpisodes: vi.fn(),
@@ -32,6 +37,11 @@ const {
   mockReorderEpisodePage: vi.fn(),
   mockUpdateTag: vi.fn(),
   mockVerifyAdminSession: vi.fn(),
+}));
+
+vi.mock("next/headers", async (importOriginal) => ({
+  ...(await importOriginal<typeof NextHeadersModule>()),
+  cookies: mockCookies,
 }));
 
 vi.mock("#lib/action-messages", async () => {
@@ -57,6 +67,7 @@ vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
 vi.mock("#lib/public-api", () => ({
   getTenantCurrency: () => Promise.resolve("JPY"),
+  getTenantDisplayLocale: mockGetTenantDisplayLocale,
 }));
 
 vi.mock("#lib/dashboard", () => ({
@@ -123,6 +134,23 @@ const createEpisodeFormData = (): FormData => {
 // any test's own work, so it is paid here rather than inside one test's timeout.
 beforeAll(async () => {
   await import("./actions");
+});
+
+const TENANT_ID = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+
+const setLocaleCookie = (value?: string) => {
+  mockCookies.mockResolvedValue({
+    get: (name: string) =>
+      name === "publira_locale" && value !== undefined
+        ? { name, value }
+        : undefined,
+  });
+};
+
+// The option-list Actions resolve the operator's language from the cookie;
+// most tests here are about something else and read in English.
+beforeEach(() => {
+  setLocaleCookie("en");
 });
 
 describe("episode create actions", () => {
@@ -709,8 +737,7 @@ describe("listEpisodeCreditRangeOptionsAction", () => {
 
     const result = await listEpisodeCreditRangeOptionsAction(
       "TENANT001",
-      "018f0e6a-2000-7000-8000-000000000001",
-      "en"
+      "018f0e6a-2000-7000-8000-000000000001"
     );
 
     expect(result.creators).toEqual([
@@ -740,6 +767,44 @@ describe("listEpisodeCreditRangeOptionsAction", () => {
     );
     expect(mockListAllCreators).toHaveBeenCalledWith("TENANT001", "en");
     expect(mockListCreatorRoles).toHaveBeenCalledWith("TENANT001", "en");
+  });
+
+  // An Action's arguments come from the client, so the language it reads in
+  // is resolved on the server, as every console screen resolves it.
+  it("reads the lists in the language of the operator's locale cookie", async () => {
+    setLocaleCookie("ja");
+    const { listEpisodeCreditRangeOptionsAction } = await import("./actions");
+
+    await listEpisodeCreditRangeOptionsAction(
+      TENANT_ID,
+      "018f0e6a-2000-7000-8000-000000000001"
+    );
+
+    expect(mockGetTenantDisplayLocale).not.toHaveBeenCalled();
+    expect(mockListAllEpisodes).toHaveBeenCalledWith(
+      {
+        seriesId: "018f0e6a-2000-7000-8000-000000000001",
+        tenantId: TENANT_ID,
+      },
+      "ja"
+    );
+    expect(mockListAllCreators).toHaveBeenCalledWith(TENANT_ID, "ja");
+    expect(mockListCreatorRoles).toHaveBeenCalledWith(TENANT_ID, "ja");
+  });
+
+  it("reads the lists in the tenant's default language when there is no cookie", async () => {
+    setLocaleCookie();
+    mockGetTenantDisplayLocale.mockResolvedValueOnce("ko");
+    const { listEpisodeCreditRangeOptionsAction } = await import("./actions");
+
+    await listEpisodeCreditRangeOptionsAction(
+      TENANT_ID,
+      "018f0e6a-2000-7000-8000-000000000001"
+    );
+
+    expect(mockGetTenantDisplayLocale).toHaveBeenCalledWith(TENANT_ID);
+    expect(mockListAllCreators).toHaveBeenCalledWith(TENANT_ID, "ko");
+    expect(mockListCreatorRoles).toHaveBeenCalledWith(TENANT_ID, "ko");
   });
 });
 
@@ -1218,8 +1283,7 @@ describe("an operator the tenant turns away", () => {
       async (actions: typeof import("./actions")) =>
         await actions.listEpisodeCreditRangeOptionsAction(
           "TENANT001",
-          "018f0e6a-2000-7000-8000-000000000001",
-          "en"
+          "018f0e6a-2000-7000-8000-000000000001"
         ),
     ],
     [

@@ -295,8 +295,7 @@ describe("TicketForm", () => {
     await waitFor(() => {
       expect(mockListEpisodeOptionsAction).toHaveBeenCalledWith(
         "TENANT001",
-        "018f0e6a-3000-7000-8000-000000000001",
-        "en"
+        "018f0e6a-3000-7000-8000-000000000001"
       );
     });
 

@@ -185,8 +185,7 @@ describe("SeriesEpisodeFilter", () => {
     await waitFor(() => {
       expect(mockListEpisodeOptionsAction).toHaveBeenCalledWith(
         "TENANT001",
-        OTHER_SERIES_ID,
-        "en"
+        OTHER_SERIES_ID
       );
     });
     expect(submitted(container)).toEqual({ series: OTHER_SERIES_ID });
