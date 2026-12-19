@@ -8734,6 +8734,7 @@
       "error_id": "エラーID",
       "filter": "絞り込む",
       "generic_failed": "処理に失敗しました。時間をおいて再試行してください。",
+      "secret_encryption_unavailable": "PUBLIRA_SECRET_ENCRYPTION_KEYSを利用できないため、APIサーバーで保存済みのシークレットを暗号化または復号できません。鍵を設定してAPIサーバーを再起動してください。",
       "invitation_status": {
         "accepted": "承諾済み",
         "canceled": "取り消し",

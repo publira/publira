@@ -1,10 +1,4 @@
-import { rpcErrorMessage } from "@publira/api-client/error-messages";
-import type { RpcErrorMessageOverrides } from "@publira/api-client/error-messages";
-import {
-  rethrowUnclassifiedRpcError,
-  rpcErrorHasFieldViolation,
-  rpcErrorRawMessage,
-} from "@publira/api-client/errors";
+import { rethrowUnclassifiedRpcError } from "@publira/api-client/errors";
 import { parseLocale } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import { DEFAULT_TIME_ZONE } from "@publira/utils";
@@ -22,6 +16,7 @@ import { verifyPlatformSession } from "./auth-session";
 import { rethrowUnauthenticatedRpcError } from "./auth-shared";
 import { getLocale } from "./locale";
 import { getMessagesFor } from "./messages";
+import { platformSettingsFailureMessage } from "./settings-error";
 
 export type GetPlatformSettingsResult =
   | {
@@ -67,31 +62,27 @@ export type UpdatePlatformDefaultCurrencyResult =
 export const platformSettingsCacheTag = "platform:settings";
 
 /**
- * The server rejects an unknown IANA name with `invalid_argument` and names the
- * field ("default_timezone must be a valid IANA time zone name"), which is more
- * useful to the operator than the generic wording. Everything else takes the
- * shared copy. Same rule as `apps/web-admin/lib/tenant-timezone.ts`.
+ * The settings error helper uses field violations and stable reasons to choose
+ * catalog copy, then falls back to the shared RPC wording.
  *
  * `conflictMessage` replaces the `precondition` wording for a save the server
  * refused because the settings row moved on. A read has no such category, so it
  * passes none.
  */
-const parseErrorMessage = (
+const parseErrorMessage = async (
   cause: unknown,
   fallback: string,
   locale: Locale,
   conflictMessage?: string
-): string => {
-  const overrides: RpcErrorMessageOverrides = {
-    "invalid-argument": rpcErrorRawMessage(cause)?.trim() || fallback,
-  };
-
-  if (conflictMessage) {
-    overrides.precondition = conflictMessage;
-  }
-
-  return rpcErrorMessage(cause, fallback, { locale, overrides });
-};
+): Promise<string> =>
+  platformSettingsFailureMessage(cause, locale, fallback, {
+    fields: [
+      { field: "default_timezone", key: "platform.settings.timezone_invalid" },
+      { field: "default_locale", key: "platform.settings.locale_required" },
+      { field: "default_currency", key: "platform.settings.currency_invalid" },
+    ],
+    preconditionMessage: conflictMessage,
+  });
 
 const getPlatformSettingsForLocale = async (
   locale: Locale
@@ -142,7 +133,7 @@ const getPlatformSettingsForLocale = async (
 
     return {
       defaultTimezone: DEFAULT_TIME_ZONE,
-      message: parseErrorMessage(
+      message: await parseErrorMessage(
         error,
         t("platform.settings.load_failed"),
         locale
@@ -307,7 +298,7 @@ export const updatePlatformDefaultTimezone = async (
     rethrowUnclassifiedRpcError(error);
 
     return {
-      message: parseErrorMessage(
+      message: await parseErrorMessage(
         error,
         t("platform.settings.timezone_save_failed"),
         locale,
@@ -378,14 +369,18 @@ export const updatePlatformDefaultLocale = async (
     // here is a forged request rather than something the operator can act on:
     // the shared copy says more than the server's field message would.
     return {
-      message: rpcErrorMessage(
+      message: await platformSettingsFailureMessage(
         error,
+        locale,
         t("platform.settings.locale_save_failed"),
         {
-          locale,
-          overrides: {
-            precondition: t("platform.settings.save_conflict"),
-          },
+          fields: [
+            {
+              field: "default_locale",
+              key: "platform.settings.locale_required",
+            },
+          ],
+          preconditionMessage: t("platform.settings.save_conflict"),
         }
       ),
       ok: false,
@@ -458,21 +453,20 @@ export const updatePlatformDefaultCurrency = async (
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
-    const overrides: RpcErrorMessageOverrides = {
-      precondition: t("platform.settings.currency_save_conflict"),
-    };
-
-    // The list offers the runtime's codes, which the server's table can lag
-    // behind, so a `default_currency` violation is a code it does not know.
-    if (rpcErrorHasFieldViolation(error, "default_currency")) {
-      overrides["invalid-argument"] = t("platform.settings.currency_invalid");
-    }
-
     return {
-      message: rpcErrorMessage(
+      message: await platformSettingsFailureMessage(
         error,
+        locale,
         t("platform.settings.currency_save_failed"),
-        { locale, overrides }
+        {
+          fields: [
+            {
+              field: "default_currency",
+              key: "platform.settings.currency_invalid",
+            },
+          ],
+          preconditionMessage: t("platform.settings.currency_save_conflict"),
+        }
       ),
       ok: false,
     };

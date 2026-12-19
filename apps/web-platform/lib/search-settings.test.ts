@@ -2,6 +2,8 @@ import {
   BadRequestSchema,
   Code,
   ConnectError,
+  ErrorInfoSchema,
+  RPC_ERROR_REASON,
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -385,11 +387,21 @@ describe("updatePlatformSearchSettings", () => {
     });
   });
 
-  it("passes the server's validation detail through", async () => {
+  it("localizes a missing secret encryption key", async () => {
     mockUpdatePlatformSearchSettings.mockRejectedValueOnce(
       new ConnectError(
-        "credentials need an https:// URL; over http:// they would cross the network in cleartext",
-        Code.InvalidArgument
+        "secret encryption unavailable",
+        Code.FailedPrecondition,
+        undefined,
+        [
+          {
+            desc: ErrorInfoSchema,
+            value: {
+              domain: "publira",
+              reason: RPC_ERROR_REASON.secretEncryptionUnavailable,
+            },
+          },
+        ]
       )
     );
 
@@ -399,14 +411,13 @@ describe("updatePlatformSearchSettings", () => {
           ...input,
           password: "s3cret",
           passwordUpdateMode: SEARCH_PASSWORD_REPLACE,
-          url: "http://search.example.com",
         },
         3n,
-        "en"
+        "ja"
       )
     ).resolves.toEqual({
       message:
-        "credentials need an https:// URL; over http:// they would cross the network in cleartext",
+        "PUBLIRA_SECRET_ENCRYPTION_KEYSを利用できないため、APIサーバーで保存済みのシークレットを暗号化または復号できません。鍵を設定してAPIサーバーを再起動してください。",
       ok: false,
     });
   });
@@ -467,8 +478,8 @@ describe("updatePlatformSearchSettings with a text analysis", () => {
         "en"
       )
     ).resolves.toEqual({
-      fieldErrors: { analysis: reason },
-      message: reason,
+      fieldErrors: { analysis: "Please check the information you entered." },
+      message: "Please check the information you entered.",
       ok: false,
     });
   });
@@ -571,8 +582,8 @@ describe("updatePlatformSearchSettings with a language's own text analysis", () 
         "en"
       )
     ).resolves.toEqual({
-      fieldErrors: { analysis: reason },
-      message: reason,
+      fieldErrors: { analysis: "Please check the information you entered." },
+      message: "Please check the information you entered.",
       ok: false,
     });
   });
@@ -701,8 +712,7 @@ describe("testPlatformSearchConnection", () => {
     await expect(
       testPlatformSearchConnection({ ...input, engine: "sql" }, "en")
     ).resolves.toEqual({
-      message:
-        "the sql engine connects to nothing beside the database, so there is nothing to test",
+      message: "The submitted values are invalid. Check them and try again.",
       ok: false,
     });
   });
