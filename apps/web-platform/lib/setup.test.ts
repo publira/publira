@@ -486,7 +486,7 @@ describe("createInitialUser", () => {
     ).resolves.toEqual({
       alreadyCompleted: true,
       message:
-        "セットアップは既に完了しています。ログイン画面からサインインしてください。",
+        "セットアップは既に完了しています。ログイン画面からログインしてください。",
       ok: false,
     });
   });

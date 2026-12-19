@@ -6,7 +6,7 @@
       "body_new_email": "新しいメールアドレス側の確認が必要です。以下のボタンから確認を完了してください。",
       "current_email": "現在のメールアドレスは{$current_email}です。",
       "expires": "このリンクの有効期限は{$expires_at}です。",
-      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
       "heading": "管理画面メールアドレス変更の確認",
       "ignore": "心当たりがない場合、このメールは破棄してください。",
       "intro": "管理画面アカウントのメールアドレス変更リクエストを受け付けました。",
@@ -36,10 +36,10 @@
       "warning": "この変更に心当たりがない場合は、すぐにパスワードを変更し、2段階認証の設定を確認してください。"
     },
     "admin_console_password_changed_notice": {
-      "action": "パスワードを再設定する",
+      "action": "パスワードを再設定",
       "body": "パスワード再設定のリンクから、管理画面アカウントのパスワードが変更されました。",
       "email": "対象のメールアドレスは{$email}です。",
-      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
       "heading": "管理画面パスワード変更の完了",
       "preview": "管理画面アカウントのパスワードが変更されました。",
       "sessions": "すべての端末でログアウトされました。再びログインするには新しいパスワードが必要です。",
@@ -47,10 +47,10 @@
       "warning": "この変更に心当たりがない場合は、すぐにパスワードを再設定してください。"
     },
     "admin_console_password_reset": {
-      "action": "パスワードを再設定する",
+      "action": "パスワードを再設定",
       "body": "以下のボタンから新しいパスワードを設定してください。",
       "expires": "このリンクの有効期限は{$expires_at}です。",
-      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
       "heading": "管理画面パスワードの再設定",
       "ignore": "心当たりがない場合、このメールは破棄してください。",
       "intro": "管理画面アカウントのパスワード再設定リクエストを受け付けました。",
@@ -67,7 +67,7 @@
       "body_new_email": "新しいメールアドレス側の確認が必要です。以下のボタンから確認を完了してください。",
       "current_email": "現在のメールアドレスは{$current_email}です。",
       "expires": "このリンクの有効期限は{$expires_at}です。",
-      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
       "heading": "プラットフォーム管理画面メールアドレス変更の確認",
       "ignore": "心当たりがない場合、このメールは破棄してください。",
       "intro": "プラットフォーム管理画面アカウントのメールアドレス変更リクエストを受け付けました。",
@@ -99,7 +99,7 @@
       "body": "以下のボタンから、ログインに使うパスワードを設定してください。",
       "expired_help": "リンクの有効期限が切れた場合は、ログイン画面の「パスワードを忘れた場合」から新しいリンクを受け取ってください。",
       "expires": "このリンクの有効期限は{$expires_at}です。",
-      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
       "heading": "プラットフォーム管理画面パスワードの設定",
       "ignore": "心当たりがない場合、このメールは破棄してください。",
       "intro": "Publiraプラットフォーム管理画面のアカウントが作成されました。",
@@ -109,7 +109,7 @@
     "platform_console_operator_role_granted": {
       "action": "プラットフォーム管理画面を開く",
       "body": "お使いのアカウントでPubliraプラットフォーム管理画面にログインできるようになりました。このメールの宛先のメールアドレスと、お持ちのパスワードでログインしてください。",
-      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
       "heading": "プラットフォーム管理画面にログインできるようになりました",
       "ignore": "心当たりがない場合、このメールは破棄してください。",
       "password_help": "パスワードが分からない場合は、ログイン画面の「パスワードを忘れた場合」から新しいパスワードを設定してください。",
@@ -117,10 +117,10 @@
       "subject": "Publiraプラットフォーム管理画面ログインのご案内"
     },
     "platform_console_password_changed_notice": {
-      "action": "パスワードを再設定する",
+      "action": "パスワードを再設定",
       "body": "パスワード再設定のリンクから、プラットフォーム管理画面アカウントのパスワードが変更されました。",
       "email": "対象のメールアドレスは{$email}です。",
-      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
       "heading": "プラットフォーム管理画面パスワード変更の完了",
       "preview": "プラットフォーム管理画面アカウントのパスワードが変更されました。",
       "sessions": "すべての端末でログアウトされました。再びログインするには新しいパスワードが必要です。",
@@ -128,10 +128,10 @@
       "warning": "この変更に心当たりがない場合は、すぐにパスワードを再設定してください。"
     },
     "platform_console_password_reset": {
-      "action": "パスワードを再設定する",
+      "action": "パスワードを再設定",
       "body": "以下のボタンから新しいパスワードを設定してください。",
       "expires": "このリンクの有効期限は{$expires_at}です。",
-      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
       "heading": "プラットフォーム管理画面パスワードの再設定",
       "ignore": "心当たりがない場合、このメールは破棄してください。",
       "intro": "プラットフォーム管理画面アカウントのパスワード再設定リクエストを受け付けました。",
@@ -145,7 +145,7 @@
       "coins_expire_at": "利用期限は{$expires_at}です。",
       "episode": "エピソード「{$episode_title}」",
       "expires_at": "有効期限は{$expires_at}です。",
-      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
       "heading": "ご購入ありがとうございます",
       "intro": "{$tenant_name}でのご購入内容をお知らせします。",
       "issuer": "発行事業者は{$legal_name}です。",
@@ -174,7 +174,7 @@
       "coins_closed": "全額を返金したため、この購入で付与された{$coin_name}の残りは取り消されました。",
       "coins_open": "返金は代金の一部のため、この購入で付与された{$coin_name}は取り消されません。",
       "episode": "エピソード「{$episode_title}」",
-      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
       "heading": "返金のお知らせ",
       "intro": "{$tenant_name}でお支払いいただいた代金を返金しました。",
       "open": "返金は代金の一部のため、この返金で購入したエピソードが読めなくなることはありません。",
@@ -190,7 +190,7 @@
     "reader_announcement_posted": {
       "action": "お知らせを読む",
       "everyone": "このお知らせは、通知設定にかかわらず{$tenant_name}のすべての読者に送信されています。",
-      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
       "heading": "新しいお知らせ",
       "intro": "{$tenant_name}からお知らせが届きました。",
       "preferences": "受け取るメールは通知設定で選べます。",
@@ -202,7 +202,7 @@
       "action": "エピソードを開く",
       "body": "コメントが承認され、誰でも読めるようになりました。",
       "episode": "エピソード「{$episode_title}」",
-      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
       "heading": "コメントが公開されました",
       "preferences": "受け取るメールは通知設定で選べます。",
       "preview": "{$episode_title}へのコメントが公開されました。",
@@ -213,7 +213,7 @@
       "action": "アカウント設定を開く",
       "body": "ご依頼いただいた{$tenant_name}のデータの準備ができました。アカウント設定からダウンロードしてください。",
       "expires_at": "{$expires_at}までダウンロードできます。その後は削除されます。",
-      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
       "heading": "データの準備ができました",
       "preview": "ご依頼いただいたデータをダウンロードできるようになりました。",
       "subject": "{$tenant_name}のデータをダウンロードできるようになりました"
@@ -224,7 +224,7 @@
       "body_new_email": "新しいメールアドレス側の確認が必要です。以下のボタンから確認を完了してください。",
       "current_email": "現在のメールアドレスは{$current_email}です。",
       "expires": "このリンクの有効期限は{$expires_at}です。",
-      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
       "heading": "メールアドレス変更の確認",
       "ignore": "心当たりがない場合、このメールは破棄してください。",
       "intro": "メールアドレス変更のリクエストを受け付けました。",
@@ -245,7 +245,7 @@
       "action": "メールアドレスを確認する",
       "body": "以下のボタンからメールアドレスの確認を完了してください。",
       "expires": "このリンクの有効期限は{$expires_at}です。",
-      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
       "heading": "メールアドレスの確認",
       "ignore": "心当たりがない場合、このメールは破棄してください。",
       "intro": "{$tenant_name}のご登録ありがとうございます。",
@@ -255,7 +255,7 @@
     "reader_episode_published": {
       "action": "エピソードを読む",
       "episode": "エピソード「{$episode_title}」",
-      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
       "heading": "新しいエピソードが公開されました",
       "intro": "{$tenant_name}で、フォローしているシリーズや著者の新しいエピソードが公開されました。",
       "preferences": "受け取るメールは通知設定で選べます。",
@@ -264,21 +264,21 @@
       "subject": "{$series_title}の新しいエピソード"
     },
     "reader_password_changed_notice": {
-      "action": "パスワードを再設定する",
+      "action": "パスワードを再設定",
       "body": "アカウントのパスワードが変更されました。",
       "email": "対象のメールアドレスは{$email}です。",
-      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
       "heading": "パスワード変更の完了",
       "preview": "アカウントのパスワードが変更されました。",
-      "sessions": "他の端末はサインアウトされました。再びサインインするには新しいパスワードが必要です。",
+      "sessions": "他の端末はログアウトされました。再びログインするには新しいパスワードが必要です。",
       "subject": "{$tenant_name}パスワード変更完了",
       "warning": "この変更に心当たりがない場合は、すぐにパスワードを再設定してください。"
     },
     "reader_password_reset": {
-      "action": "パスワードを再設定する",
+      "action": "パスワードを再設定",
       "body": "以下のボタンから新しいパスワードを設定してください。",
       "expires": "このリンクの有効期限は{$expires_at}です。",
-      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
       "heading": "パスワードの再設定",
       "ignore": "心当たりがない場合、このメールは破棄してください。",
       "intro": "パスワード再設定のリクエストを受け付けました。",
@@ -288,38 +288,38 @@
     "reader_sign_in_method_changed_notice": {
       "action": "セキュリティ設定を開く",
       "email": "対象のメールアドレスは{$email}です。",
-      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
       "identity_unlinked": {
-        "body": "{$provider_name}アカウントの連携が解除され、サインインに使えなくなりました。",
+        "body": "{$provider_name}アカウントの連携が解除され、ログインに使えなくなりました。",
         "heading": "{$provider_name}の連携解除",
         "preview": "{$provider_name}アカウントの連携が解除されました。",
         "subject": "{$tenant_name}{$provider_name}連携解除"
       },
       "passkey_added": {
-        "body": "アカウントにパスキーが追加され、サインインに使えるようになりました。",
+        "body": "アカウントにパスキーが追加され、ログインに使えるようになりました。",
         "heading": "パスキーの追加",
         "preview": "アカウントにパスキーが追加されました。",
         "subject": "{$tenant_name}パスキー追加"
       },
       "passkey_removed": {
-        "body": "アカウントからパスキーが削除され、サインインに使えなくなりました。",
+        "body": "アカウントからパスキーが削除され、ログインに使えなくなりました。",
         "heading": "パスキーの削除",
         "preview": "アカウントからパスキーが削除されました。",
         "subject": "{$tenant_name}パスキー削除"
       },
-      "warning": "この変更に心当たりがない場合は、すぐにサインインして、セキュリティのパスキーと連携アカウントを確認してください。"
+      "warning": "この変更に心当たりがない場合は、すぐにログインして、セキュリティのパスキーと連携アカウントを確認してください。"
     },
     "reader_signup_attempt_notice": {
-      "action_confirmed": "パスワードを再設定する",
+      "action_confirmed": "パスワードを再設定",
       "action_unconfirmed": "確認メールを再送する",
       "body_confirmed": "すでにアカウントが存在するため、新しいアカウントは作成されず、既存のアカウントにも変更はありません。",
-      "body_unconfirmed": "すでにアカウントが存在するため、新しいアカウントは作成されていません。そのアカウントはメールアドレスの確認が済んでいないため、まだサインインできません。",
+      "body_unconfirmed": "すでにアカウントが存在するため、新しいアカウントは作成されていません。そのアカウントはメールアドレスの確認が済んでいないため、まだログインできません。",
       "email": "対象のメールアドレスは{$email}です。",
-      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
       "forgot_confirmed": "お心当たりがあり、パスワードが分からない場合は、上のボタンから再設定してください。",
       "forgot_unconfirmed": "お心当たりがある場合は、上のボタンから確認メールを送り直してください。",
       "heading": "登録済みのメールアドレスでの登録",
-      "ignore": "心当たりがない場合、対応は不要です。パスワードを知らない限り、このアカウントにはサインインできません。",
+      "ignore": "心当たりがない場合、対応は不要です。パスワードを知らない限り、このアカウントにはログインできません。",
       "intro": "{$tenant_name}で、このメールアドレスを使ったアカウント登録が試みられました。",
       "preview": "登録済みのメールアドレスで登録が試みられました。",
       "subject": "{$tenant_name}アカウント登録の試行"
@@ -332,7 +332,7 @@
       "preview": "{$tenant_name}に読者からメッセージが届きました。",
       "received": "{$received_at}に受信しました。",
       "reply_to": "返信先は{$reply_to_email}です。",
-      "sender": "{$sender_name}としてサインインしている読者からの送信です。",
+      "sender": "{$sender_name}としてログインしている読者からの送信です。",
       "subject": "{$tenant_name}お問い合わせ",
       "subject_line": "件名は「{$subject}」です。"
     },
@@ -347,7 +347,7 @@
       "action": "エピソードを開く",
       "comment_heading": "コメント",
       "episode": "エピソード「{$episode_title}」",
-      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
       "heading": "エピソードが差し戻されました",
       "intro": "{$tenant_name}のテナント管理者が、審査を依頼されたエピソードを差し戻しました。",
       "preview": "{$episode_title}が差し戻されました。",
@@ -357,7 +357,7 @@
     "subscription_ended": {
       "action": "プランを見る",
       "ended": "ご利用は{$ended_at}に終了し、このプランの対象のエピソードは読めなくなりました。",
-      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
       "heading": "プランのご利用が終了しました",
       "intro": "{$tenant_name}のプランのご利用が終了しました。今後このプランの料金が請求されることはありません。",
       "plan": "プラン「{$plan_name}」",
@@ -368,7 +368,7 @@
     "subscription_payment_failed": {
       "action": "マイページを開く",
       "amount": "未払いの金額は{$amount} ({$currency}) です。",
-      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
       "heading": "お支払いが完了しませんでした",
       "intro": "{$tenant_name}のプランを更新するためのお支払いを受け付けられませんでした。",
       "manage": "引き続き読むには、マイページの「支払いの管理」から支払い方法を更新してください。",
@@ -382,7 +382,7 @@
     "subscription_renewed": {
       "action": "マイページを開く",
       "amount": "お支払い金額は{$amount} ({$currency}) です。",
-      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
       "heading": "プランが更新されました",
       "intro": "{$tenant_name}のプランを引き続きご利用いただきありがとうございます。今回のお支払いの内容をお知らせします。",
       "manage": "カードの変更、請求書の確認、解約は、マイページの「支払いの管理」から行えます。",
@@ -396,7 +396,7 @@
     "subscription_started": {
       "action": "マイページを開く",
       "amount": "お支払い金額は{$amount} ({$currency}) です。",
-      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
       "heading": "プランのご利用が始まりました",
       "intro": "{$tenant_name}のプランにお申し込みいただきありがとうございます。初回のお支払いの内容をお知らせします。",
       "manage": "カードの変更、請求書の確認、解約は、マイページの「支払いの管理」から行えます。",
@@ -411,7 +411,7 @@
       "action": "招待を承諾する",
       "body": ".input {$role :string}\n.match $role\ntenant_editor {{{$tenant_name}の編集担当として招待されています。以下のボタンから招待を承諾してください。}}\ntenant_auditor {{{$tenant_name}の監査担当として招待されています。以下のボタンから招待を承諾してください。}}\n* {{{$tenant_name}のテナント管理者として招待されています。以下のボタンから招待を承諾してください。}}",
       "expires": "このリンクの有効期限は{$expires_at}です。",
-      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
       "heading": ".input {$role :string}\n.match $role\ntenant_editor {{編集担当への招待}}\ntenant_auditor {{監査担当への招待}}\n* {{管理者への招待}}",
       "ignore": "心当たりがない場合、このメールは破棄してください。",
       "intro": "{$tenant_name}の管理画面へ招待されました。",
@@ -449,7 +449,7 @@
     "validation": "入力内容を確認してください。"
   },
   "locale": {
-    "description": "この管理画面の表示言語です。ブラウザに保存され、次回以降も同じ言語で表示されます。",
+    "description": "この管理画面の表示言語です。ブラウザーに保存され、次回以降も同じ言語で表示されます。",
     "label": "表示言語"
   },
   "admin": {
@@ -550,7 +550,7 @@
         "actor_remove": "実行者の選択を解除",
         "validation": {
           "actor_query_too_long": "検索語は{$count}文字以内で入力してください。",
-          "tenant_missing": "テナントIDが見つかりません。"
+          "tenant_missing": "テナントIDが指定されていません。"
         }
       },
       "export": {
@@ -734,7 +734,7 @@
         "tenant_site_verification_updated": "検索エンジンの所有権確認の更新",
         "admin_mfa_enrolled": "2段階認証の設定",
         "admin_mfa_verified": "ログイン時の2段階認証",
-        "admin_mfa_recovery_code_used": "リカバリーコードでのログイン",
+        "admin_mfa_recovery_code_used": "リカバリーコードでログイン",
         "admin_mfa_disabled": "2段階認証の解除",
         "admin_mfa_recovery_codes_regenerated": "リカバリーコードの再発行",
         "admin_mfa_passkey_registered": "パスキーの登録",
@@ -845,7 +845,7 @@
       },
       "validation": {
         "body_required": "本文は必須です。",
-        "tenant_missing": "テナントIDが見つかりません。",
+        "tenant_missing": "テナントIDが指定されていません。",
         "title_required": "タイトルは必須です。",
         "translation_incomplete": "{$language}のタイトルと本文を両方入力するか、両方とも空にしてください。",
         "locale_invalid": "対応している言語を選んでください。",
@@ -961,7 +961,7 @@
         "image_update": "画像を更新"
       },
       "validation": {
-        "tenant_missing": "テナントIDが見つかりません。",
+        "tenant_missing": "テナントIDが指定されていません。",
         "id_missing": "更新するキャンペーンバナーのIDが見つかりません。",
         "link_required": "バナーのリンク先を入力してください。",
         "link_invalid": "/で始まるこのサイト内のパス、またはhttpかhttpsから始まるURLを2048文字以内で入力してください。",
@@ -996,7 +996,7 @@
       "empty_title": "表示できるコメントはありません。",
       "empty_description": "この絞り込みに一致するコメントはありません。条件を広げるか、コメントが投稿されてから確認してください。",
       "pagination_aria": "コメントのページ送り",
-      "pagination_description": "1ページあたり最大{$count}件を新しい順に表示します。",
+      "pagination_description": "新しい順に、1ページあたり{$count}件まで表示します。",
       "status_pending": "承認待ち",
       "status_published": "公開中",
       "status_hidden": "非表示",
@@ -1046,7 +1046,7 @@
         "empty_title": "表示できる通報はありません。",
         "empty_description": "この状態に一致する通報はありません。未処理の通報は届いていません。",
         "pagination_aria": "通報されたコメントのページ送り",
-        "pagination_description": "1ページあたり最大{$count}件を新しい順に表示します。",
+        "pagination_description": "新しい順に、1ページあたり{$count}件まで表示します。",
         "filter_aria": "通報されたコメントを状態で絞り込む",
         "filter_all": "すべての状態",
         "status_open": "未処理",
@@ -1171,7 +1171,7 @@
         "password_requirement": "{$count :integer}文字以上で入力してください。",
         "password_too_long": "パスワードが長すぎます。短いパスワードを入力してください。",
         "password_too_short": "パスワードは{$count :integer}文字以上で入力してください。",
-        "tenant_missing": "テナントIDが見つかりません。URLを確認してください。"
+        "tenant_missing": "テナントIDが指定されていません。URLを確認してください。"
       },
       "forgot_password": {
         "description": "管理画面に登録済みのメールアドレス宛てに、再設定リンクを送信します。",
@@ -1193,9 +1193,9 @@
       },
       "mfa": {
         "title": "2段階認証",
-        "verify_description": "認証アプリに表示されているコードを入力して、サインインを完了してください。",
-        "verify_recovery_description": "リカバリーコードを1つ入力して、サインインを完了してください。",
-        "passkey_verify_description": "このアカウントに登録したパスキーまたはセキュリティキーを使って、サインインを完了してください。",
+        "verify_description": "認証アプリに表示されているコードを入力して、ログインを完了してください。",
+        "verify_recovery_description": "リカバリーコードを1つ入力して、ログインを完了してください。",
+        "passkey_verify_description": "このアカウントに登録したパスキーまたはセキュリティキーを使って、ログインを完了してください。",
         "passkey_verify_submit": "パスキーを使う",
         "passkey_waiting": "パスキーを待っています…",
         "use_code_instead": "代わりにコードを入力",
@@ -1210,11 +1210,11 @@
         "code_required": "コードを入力してください。",
         "verify_submit": "確認",
         "verify_submitting": "確認中…",
-        "back_to_login": "サインインに戻る",
+        "back_to_login": "ログインに戻る",
         "continue_to_console": "管理コンソールへ進む",
-        "expired": "サインインの有効期限が切れました。もう一度サインインしてください。",
+        "expired": "ログインの有効期限が切れました。もう一度ログインしてください。",
         "enroll_required_title": "2段階認証を設定する",
-        "enroll_required_description": "このテナントは管理者に2段階認証を必須にしています。認証アプリかパスキーを登録するとサインインが完了します。",
+        "enroll_required_description": "このテナントは管理者に2段階認証を必須にしています。認証アプリかパスキーを登録するとログインが完了します。",
         "enroll_start": "認証アプリを設定",
         "enroll_starting": "準備中…",
         "passkey_enroll_submit": "パスキーを設定",
@@ -1226,8 +1226,8 @@
         "enroll_confirm_submit": "2段階認証を有効にする",
         "enroll_confirm_submitting": "有効化中…",
         "recovery_codes_title": "リカバリーコード",
-        "recovery_codes_description": "安全な場所に保管してください。認証アプリを使えないとき、1つにつき1回サインインできます。表示されるのはこの一度だけです。",
-        "recovery_used_title": "リカバリーコードでサインインしました",
+        "recovery_codes_description": "安全な場所に保管してください。認証アプリを使えないとき、1つにつき1回ログインできます。表示されるのはこの一度だけです。",
+        "recovery_used_title": "リカバリーコードでログインしました",
         "recovery_used_description": "残りのリカバリーコードは{$count :integer}個です。認証アプリを使えるようになったら、アカウント設定で再発行してください。",
         "errors": {
           "invalid_code": "コードが正しくありません。認証アプリを確認して、もう一度入力してください。",
@@ -1236,7 +1236,7 @@
           "enroll_failed": "2段階認証を設定できませんでした。時間をおいて再試行してください。",
           "not_enabled": "このアカウントでは2段階認証が設定されていません。アカウント設定から設定してください。",
           "already_enabled": "このアカウントでは2段階認証がすでに設定されています。認証アプリでログインしてください。",
-          "passkey_unsupported": "このブラウザではパスキーを使えません。別の方法で認証してください。",
+          "passkey_unsupported": "このブラウザーではパスキーを使えません。別の方法で認証してください。",
           "passkey_cancelled": "パスキーの操作がキャンセルされたか、時間切れになりました。もう一度お試しください。",
           "passkey_failed": "パスキーを使用できませんでした。もう一度試すか、別の方法で認証してください。",
           "passkey_refused": "このパスキーは受け付けられませんでした。このアカウントに登録したパスキーを使ってください。",
@@ -1295,7 +1295,7 @@
       "empty_description": "お問い合わせフォームから届いたメッセージはまだありません。",
       "empty_filtered_description": "この状態のお問い合わせはありません。別の状態を選ぶか、条件をリセットしてください。",
       "pagination_aria": "お問い合わせのページ送り",
-      "pagination_description": "1ページあたり最大{$count}件を受信日時の新しい順に表示します。",
+      "pagination_description": "受信日時の新しい順に、1ページあたり{$count}件まで表示します。",
       "status_unhandled": "未対応",
       "status_in_progress": "対応中",
       "status_handled": "対応済み",
@@ -1387,13 +1387,13 @@
       "detail_error": "著者を表示できませんでした",
       "title": "著者",
       "page_description": "著者一覧の確認と、編集への遷移を行います。",
-      "new_title": "著者新規作成",
+      "new_title": "著者を作成",
       "new_description": "新しい著者を登録します。",
       "edit_title": "著者編集",
       "list_error": "著者一覧を表示できませんでした",
       "empty_title": "著者がまだ登録されていません。",
       "empty_description": "新規作成ページから著者を作成してください。",
-      "new_action": "著者を新規作成",
+      "new_action": "著者を作成",
       "back_to_list": "一覧へ戻る",
       "basic_tab": "基本情報",
       "eye_catch_tab": "アイキャッチ",
@@ -1427,7 +1427,7 @@
       },
       "validation": {
         "name_required": "名前は必須です。",
-        "tenant_missing": "テナントIDが見つかりません。",
+        "tenant_missing": "テナントIDが指定されていません。",
         "id_missing": "更新対象の著者IDが見つかりません。"
       },
       "updated": "著者を更新しました。",
@@ -1767,7 +1767,7 @@
       },
       "validation": {
         "name_required": "レーベル名は必須です。",
-        "tenant_missing": "テナントIDが見つかりません。",
+        "tenant_missing": "テナントIDが指定されていません。",
         "id_missing": "更新対象のレーベルIDが見つかりません。"
       },
       "delete": {
@@ -2003,7 +2003,7 @@
         "locale_not_offered": "このサイトはその言語を提供していません。先に設定で提供する言語に加えてください。",
         "locales_unavailable": "このサイトが提供する言語を確認できませんでした。時間をおいて再試行してください。",
         "slug_too_long": "slugは255文字以内で入力してください。",
-        "tenant_missing": "テナントIDが見つかりません。",
+        "tenant_missing": "テナントIDが指定されていません。",
         "update_id_missing": "更新対象のページIDが見つかりません。",
         "version_id_missing": "対象の版IDが見つかりません。"
       },
@@ -2124,7 +2124,7 @@
       "empty_description": "このサイトに登録した読者はまだいません。",
       "empty_filtered_description": "この条件に一致する読者はいません。別の名前やメールアドレスで検索するか、条件をリセットしてください。",
       "pagination_aria": "読者のページ送り",
-      "pagination_description": "1ページあたり最大{$count}件を登録日の新しい順に表示します。",
+      "pagination_description": "登録日の新しい順に、1ページあたり{$count}件まで表示します。",
       "status_active": "有効",
       "status_suspended": "停止中",
       "status_inactive": "無効",
@@ -2212,7 +2212,7 @@
       "suspending": "停止しています…",
       "suspended": "読者を停止しました。",
       "suspend_confirm_title": "{$name}を停止しますか？",
-      "suspend_confirm_description": "すべての端末でサインアウトされ、停止を解除するまでサインインできなくなります。",
+      "suspend_confirm_description": "すべての端末でログアウトされ、停止を解除するまでログインできなくなります。",
       "suspend_confirm_action": "停止する",
       "suspend_failed": "読者を停止できませんでした。時間をおいて再試行してください。",
       "unsuspend": "停止を解除",
@@ -2240,7 +2240,7 @@
       "option": "{$name} ({$email})",
       "validation": {
         "query_too_long": "検索語は{$count}文字以内で入力してください。",
-        "tenant_missing": "テナントIDが見つかりません。"
+        "tenant_missing": "テナントIDが指定されていません。"
       }
     },
     "list_filter": {
@@ -2404,7 +2404,7 @@
         "rental_period_invalid": "レンタル期間は0以上の整数で入力してください。",
         "bundle_discount_invalid": "まとめ買い割引は0から99までの整数で入力してください。",
         "synopsis_required": "概要は必須です。",
-        "tenant_missing": "テナントIDが見つかりません。",
+        "tenant_missing": "テナントIDが指定されていません。",
         "title_required": "タイトルは必須です。",
         "id_missing": "更新対象のシリーズIDが見つかりません。",
         "published_at_invalid": "公開日時の形式が正しくありません。",
@@ -2614,7 +2614,7 @@
           "rental_period_invalid": "レンタル価格を入力したときは、レンタル期間を1以上の整数で入力してください。",
           "preview_page_count_invalid": "試し読みページ数は0以上の整数で入力してください。",
           "series_missing": "シリーズIDが見つかりません。",
-          "tenant_missing": "テナントIDが見つかりません。",
+          "tenant_missing": "テナントIDが指定されていません。",
           "title_required": "タイトルは必須です。",
           "sort_data_missing": "並び順の更新に必要な情報が不足しています。",
           "publish_at_invalid": "公開日時の形式が正しくありません。",
@@ -2967,8 +2967,8 @@
       "tags_unavailable": "使用中のタグを読み込めませんでした。タグ名の入力はできます。",
       "uploads_busy": "ほかのアップロードを処理中のため、受け付けられませんでした。しばらく待ってから、もう一度送信してください。",
       "availability": {
-        "all": "Webとアプリ",
-        "web": "Webのみ",
+        "all": "ウェブとアプリ",
+        "web": "ウェブのみ",
         "app": "アプリのみ",
         "none": "表示先なし"
       },
@@ -3099,7 +3099,7 @@
           "submitting": "送信中..."
         },
         "validation": {
-          "tenant_missing": "テナントIDが見つかりません。",
+          "tenant_missing": "テナントIDが指定されていません。",
           "series_missing": "シリーズIDが見つかりません。",
           "id_missing": "更新する巻のIDが見つかりません。",
           "title_required": "巻のタイトルを入力してください。",
@@ -3434,7 +3434,7 @@
       "basic_description": "テナントごとの公開表示設定を管理します。",
       "account_title": "アカウント設定",
       "account_description": "ログイン中の管理者アカウントの情報を管理します。",
-      "tenant_missing": "テナントIDが見つかりません。",
+      "tenant_missing": "テナントIDが指定されていません。",
       "admin_only": "この設定はテナント管理者のみ編集できます。現在は閲覧専用です。",
       "saving": "保存中…",
       "save": "保存",
@@ -3635,7 +3635,7 @@
       },
       "sign_up": {
         "title": "読者の新規登録",
-        "description": "サイトで読者アカウントを新しく作れるかどうかです。どちらにしても、アカウントを持っている読者はこれまでどおりサインインし、購入し、読むことができます。",
+        "description": "サイトで読者アカウントを新しく作れるかどうかです。どちらにしても、アカウントを持っている読者はこれまでどおりログインし、購入し、読むことができます。",
         "closed_notice": "新規登録を停止しています。再開するまで、メールアドレスでもAppleやGoogleでも、サイトで新しい読者アカウントは作成できません。",
         "open_label": "新しい読者を受け付ける",
         "open_description": "オフにすると新規登録を停止します。サイトの登録ページには、フォームの代わりに下のメッセージが表示されます。",
@@ -3746,7 +3746,7 @@
         "file": "アイコン画像",
         "file_description": "JPEG/PNG/WebP、10MB以下、32x32px以上の画像を選択してください。中央を正方形に切り出して保存します。",
         "delete_title": "アイコンを削除しますか？",
-        "delete_description": "公開サイトのアイコンはブラウザの既定に戻ります。",
+        "delete_description": "公開サイトのアイコンはブラウザーの既定に戻ります。",
         "submit": "アイコンを保存",
         "saved": "アイコンを保存しました。",
         "deleted": "アイコンを削除しました。",
@@ -3895,9 +3895,9 @@
         "title": "受信メール",
         "description": "お問い合わせへの回答に読者が返信したメールを、SendGrid、Resend、Mailgun、Amazon SES、またはメール全体をHTTPSのURLに送信できるサービス経由でコンソールに取り込みます。秘密情報は書き込み専用で、再表示時は状態とマスキングだけが見えます。",
         "section_error": "受信メールの設定を表示できませんでした",
-        "provider": "受信メールのプロバイダ",
-        "provider_description": "読者からの返信は、ここで選んだプロバイダで受信します。認証情報は下の欄で登録します。",
-        "provider_change_warning": "別のプロバイダで保存すると、{$provider}の保存済みの認証情報は削除されます。",
+        "provider": "受信メールのプロバイダー",
+        "provider_description": "読者からの返信は、ここで選んだプロバイダーで受信します。認証情報は下の欄で登録します。",
+        "provider_change_warning": "別のプロバイダーで保存すると、{$provider}の保存済みの認証情報は削除されます。",
         "enabled": "返信をコンソールで受け取る",
         "enabled_checkbox": "有効化",
         "enabled_description": "OFFの場合、回答の返信先は回答したスタッフのメールアドレスになり、読者からの返信はその人のメールボックスに届きます。",
@@ -3962,7 +3962,7 @@
         "webhook_url_mime_description": "受信ドメインに届いたメールを、Content-Typeをmessage/rfc822として、全体をそのままこのURLに送信するよう設定してください。<token>の部分は上で保存したWebhookトークンに置き換え、メールの配送先アドレスはX-Envelope-Toヘッダーで渡します。",
         "webhook_url_ses_description": "Amazon SNSで、受信ルールが通知を発行するトピックにHTTPSのサブスクリプションを作成し、このURLをエンドポイントに指定してください。<token>の部分は上で保存したWebhookトークンに置き換えます。raw message deliveryはオフのままにします。サブスクリプションはSNSがここに確認を送信した時点で承認されるため、先にこの設定を保存してください。",
         "reply_address": "返信先アドレス",
-        "reply_address_description": "回答では、読者にこの形式のアドレスへの返信を求めます。*の部分はお問い合わせのIDです。受信ドメインのすべてのアドレスがプロバイダに届くようにしてください。",
+        "reply_address_description": "回答では、読者にこの形式のアドレスへの返信を求めます。*の部分はお問い合わせのIDです。受信ドメインのすべてのアドレスがプロバイダーに届くようにしてください。",
         "copy_webhook_url": "Webhook URLをコピー",
         "copy_reply_address": "返信先アドレスをコピー",
         "saved": "受信メールの設定を保存しました。",
@@ -3976,16 +3976,16 @@
           "ready": "利用可能",
           "ready_description": "読者からの返信は、返信先のお問い合わせの下にコンソールで表示されます。",
           "unset": "未設定",
-          "unset_description": "読者からの返信は回答したスタッフのメールアドレスに届きます。プロバイダを選んで受信メールを有効にすると、コンソールで受け取れます。"
+          "unset_description": "読者からの返信は回答したスタッフのメールアドレスに届きます。プロバイダーを選んで受信メールを有効にすると、コンソールで受け取れます。"
         },
         "validation": {
           "domain_invalid": "reply.example.comのようなドメイン名を入力してください。",
           "domain_required": "受信メールを有効にするには、受信ドメインを入力してください。",
           "field_required": "受信メールを有効にするには、この値を入力してください。",
-          "provider_invalid": "受信メールのプロバイダを選んでください。",
-          "credentials_required": "受信メールプロバイダの必須認証情報を入力してください。",
-          "credentials_invalid": "受信メールプロバイダの認証情報を確認して、もう一度お試しください。",
-          "credentials_too_short": "受信メールプロバイダが指定する最小文字数を満たす認証情報を入力してください。"
+          "provider_invalid": "受信メールのプロバイダーを選んでください。",
+          "credentials_required": "受信メールプロバイダーの必須認証情報を入力してください。",
+          "credentials_invalid": "受信メールプロバイダーの認証情報を確認して、もう一度お試しください。",
+          "credentials_too_short": "受信メールプロバイダーが指定する最小文字数を満たす認証情報を入力してください。"
         }
       },
       "email_change": {
@@ -4034,7 +4034,7 @@
         "disable_required": "このテナントは管理者に2段階認証を必須にしているため、認証アプリが唯一の2段階認証の手段であるあいだは無効にできません。先にパスキーを追加してください。",
         "load_failed": "2段階認証の状態を取得できませんでした。時間をおいて再試行してください。",
         "passkeys_title": "パスキー",
-        "passkeys_description": "コードを入力する代わりに、端末の画面ロック、パスワードマネージャー、またはセキュリティキーでサインインを確認します。",
+        "passkeys_description": "コードを入力する代わりに、端末の画面ロック、パスワードマネージャー、またはセキュリティキーでログインを確認します。",
         "passkeys_empty": "登録済みのパスキーはありません。",
         "passkey_unnamed": "名前のないパスキー",
         "passkey_added_at": "{$date}に追加",
@@ -4056,7 +4056,7 @@
         "passkey_remove": "削除",
         "passkey_removing": "削除中…",
         "passkey_remove_confirm_title": "このパスキーを削除しますか？",
-        "passkey_remove_confirm_description": "このパスキーではコンソールにサインインできなくなります。端末やパスワードマネージャーのパスキーは、そちらで削除するまで残ります。",
+        "passkey_remove_confirm_description": "このパスキーではコンソールにログインできなくなります。端末やパスワードマネージャーのパスキーは、そちらで削除するまで残ります。",
         "passkey_remove_confirm_action": "削除",
         "passkey_removed": "パスキーを削除しました。",
         "passkey_remove_failed": "パスキーを削除できませんでした。時間をおいて再試行してください。",
@@ -4076,14 +4076,14 @@
       },
       "payment": {
         "title": "決済設定",
-        "description": "このテナントの決済プロバイダを選び、その認証情報を登録、更新、無効化します。秘密情報は書き込み専用で、再表示時は状態とマスキングだけが見えます。",
-        "provider": "決済プロバイダ",
-        "provider_description": "読者はここで選んだプロバイダで支払います。認証情報は下の欄で登録します。",
-        "provider_change_warning": "別のプロバイダで保存すると、{$provider}の保存済みの認証情報は削除されます。",
+        "description": "このテナントの決済プロバイダーを選び、その認証情報を登録、更新、無効化します。秘密情報は書き込み専用で、再表示時は状態とマスキングだけが見えます。",
+        "provider": "決済プロバイダー",
+        "provider_description": "読者はここで選んだプロバイダーで支払います。認証情報は下の欄で登録します。",
+        "provider_change_warning": "別のプロバイダーで保存すると、{$provider}の保存済みの認証情報は削除されます。",
         "enabled": "決済を有効にする",
         "enabled_checkbox": "有効化",
         "enabled_description": "OFFの場合、有料エピソードのCheckoutとWebhookはこのテナントでは動きません。",
-        "enabled_provider_description": "OFFの場合、読者はこのプロバイダで支払えず、このプロバイダの通知、返金、照合も動きません。",
+        "enabled_provider_description": "OFFの場合、読者はこのプロバイダーで支払えず、このプロバイダーの通知、返金、照合も動きません。",
         "fields": {
           "stripe": {
             "secret_key": "シークレットキー",
@@ -4120,7 +4120,7 @@
             "secret_key": "Paidyの加盟店管理画面にある、パブリックキーと同じモードのシークレットキー (sk_…) です。テスト用のキーではテスト決済だけを受け付けます。"
           }
         },
-        "public_description": "この値は決済時に読者のブラウザへ渡されるため、保存した値をそのまま表示します。",
+        "public_description": "この値は決済時に読者のブラウザーへ渡されるため、保存した値をそのまま表示します。",
         "webhook_url": "Webhook URL",
         "webhook_url_description": "{$provider}に、決済の通知の送信先としてこのURLを登録してください。",
         "webhook_url_payjp_description": "PAY.JPはすべての通知に上で保存したWebhookトークンを付けて送ります。トークンが付いていない通知は受け付けません。",
@@ -4137,41 +4137,41 @@
           "ready": "利用可能",
           "ready_description": "有料エピソードのCheckoutとWebhookにこのテナントの設定が使われます。",
           "unset": "未設定",
-          "unset_description": "プロバイダを選んで認証情報を登録すると、有料エピソードの決済を開始できます。",
+          "unset_description": "プロバイダーを選んで認証情報を登録すると、有料エピソードの決済を開始できます。",
           "removed": "削除済み",
           "unavailable": "利用不可"
         },
         "validation": {
           "field_required": "決済を有効にするには、この値を入力してください。",
-          "provider_invalid": "決済プロバイダを選んでください。",
-          "currency_invalid": "プロバイダが請求できる通貨を選んでください。",
-          "credentials_required": "決済プロバイダの必須認証情報を入力してください。",
-          "credentials_invalid": "決済プロバイダの認証情報を確認して、もう一度お試しください。",
-          "provider_not_held": "この決済プロバイダは、このテナントに登録されていません。"
+          "provider_invalid": "決済プロバイダーを選んでください。",
+          "currency_invalid": "プロバイダーが請求できる通貨を選んでください。",
+          "credentials_required": "決済プロバイダーの必須認証情報を入力してください。",
+          "credentials_invalid": "決済プロバイダーの認証情報を確認して、もう一度お試しください。",
+          "provider_not_held": "この決済プロバイダーは、このテナントに登録されていません。"
         },
         "currency": "通貨",
-        "currency_description": "読者にはこの通貨で請求し、すべての価格をこの通貨で入力して表示します。選んだプロバイダが請求できる通貨だけを選べます。",
+        "currency_description": "読者にはこの通貨で請求し、すべての価格をこの通貨で入力して表示します。選んだプロバイダーが請求できる通貨だけを選べます。",
         "currency_locked": "このテナントには購入があるため、通貨は変更できません。価格と売上はすべてこの通貨の金額です。",
-        "providers_description": "読者がサイトで支払いに使う決済プロバイダです。認証情報はプロバイダごとに保存されます。秘密情報は書き込み専用で、再表示時は状態とマスキングだけが見えます。",
-        "providers_unset": "決済プロバイダがまだ追加されていないため、読者は有料エピソードを購入できません。",
-        "add_title": "プロバイダを追加",
-        "add_description": "読者は利用可能なすべてのプロバイダで支払えます。追加しても、ほかのプロバイダはそのまま残ります。",
-        "add_submit": "プロバイダを追加",
+        "providers_description": "読者がサイトで支払いに使う決済プロバイダーです。認証情報はプロバイダーごとに保存されます。秘密情報は書き込み専用で、再表示時は状態とマスキングだけが見えます。",
+        "providers_unset": "決済プロバイダーがまだ追加されていないため、読者は有料エピソードを購入できません。",
+        "add_title": "プロバイダーを追加",
+        "add_description": "読者は利用可能なすべてのプロバイダーで支払えます。追加しても、ほかのプロバイダーはそのまま残ります。",
+        "add_submit": "プロバイダーを追加",
         "adding": "追加中…",
-        "currency_shared_description": "読者にはどのプロバイダでもこの通貨で請求し、すべての価格をこの通貨で入力して表示します。このプロバイダと、ここにあるほかのすべてのプロバイダが請求できる通貨だけを選べます。",
-        "currency_unavailable": "{$provider}は、ここにあるほかのプロバイダが請求できる通貨のどれでも請求できないため、併用できません。",
-        "currency_unavailable_locked": "{$provider}は、このテナントが販売に使う{$currency}で請求できないため、ほかのプロバイダと併用できません。",
+        "currency_shared_description": "読者にはどのプロバイダーでもこの通貨で請求し、すべての価格をこの通貨で入力して表示します。このプロバイダーと、ここにあるほかのすべてのプロバイダーが請求できる通貨だけを選べます。",
+        "currency_unavailable": "{$provider}は、ここにあるほかのプロバイダーが請求できる通貨のどれでも請求できないため、併用できません。",
+        "currency_unavailable_locked": "{$provider}は、このテナントが販売に使う{$currency}で請求できないため、ほかのプロバイダーと併用できません。",
         "provider_status": {
           "ready_description": "読者は{$provider}で支払えます。",
-          "incomplete_description": "{$provider}の決済は有効ですが、必須の認証情報が揃っていないため、このプロバイダでは請求されません。",
+          "incomplete_description": "{$provider}の決済は有効ですが、必須の認証情報が揃っていないため、このプロバイダーでは請求されません。",
           "disabled_description": "{$provider}の決済は無効です。",
-          "removed_description": "{$provider}では新しいCheckoutを開始しません。すでに受けた支払いの通知と返金のために、認証情報は残してあります。「元に戻す」で再びこのプロバイダで販売します。",
-          "unavailable_description": "{$provider}はこのサーバーで利用できなくなったため、このプロバイダでは販売されません。認証情報は完全に削除するまで保存されています。"
+          "removed_description": "{$provider}では新しいCheckoutを開始しません。すでに受けた支払いの通知と返金のために、認証情報は残してあります。「元に戻す」で再びこのプロバイダーで販売します。",
+          "unavailable_description": "{$provider}はこのサーバーで利用できなくなったため、このプロバイダーでは販売されません。認証情報は完全に削除するまで保存されています。"
         },
         "sells": {
           "with_plans": "エピソード、巻、サブスクリプションプラン、コイン、チップを販売します。",
           "without_plans": "エピソード、巻、コイン、チップを販売します。継続課金に対応していないため、サブスクリプションプランは販売しません。",
-          "plans_elsewhere": "エピソード、巻、コイン、チップを販売します。サブスクリプションプランは、継続課金に対応した最初の利用可能なプロバイダである{$provider}で販売します。"
+          "plans_elsewhere": "エピソード、巻、コイン、チップを販売します。サブスクリプションプランは、継続課金に対応した最初の利用可能なプロバイダーである{$provider}で販売します。"
         },
         "restore": "元に戻す",
         "remove": "削除",
@@ -4185,7 +4185,7 @@
         "provider_removed": "{$provider}を削除しました。すでに受けた支払いのために、認証情報は残してあります。",
         "provider_kept": "{$provider}は削除済みのまま残ります。削除から90日が過ぎていないか、この1年に受けた支払いに返金できるものがあるか、請求中のサブスクリプションがあります。",
         "provider_deleted": "{$provider}とその認証情報を削除しました。",
-        "remove_failed": "決済プロバイダの削除に失敗しました。時間をおいて再試行してください。"
+        "remove_failed": "決済プロバイダーの削除に失敗しました。時間をおいて再試行してください。"
       },
       "purchase": {
         "title": "販売先",
@@ -4218,10 +4218,10 @@
         "route": "アプリでの販売方法",
         "route_description": "そもそもアプリで購入できるかは「販売先」で設定します。ここではアプリがどの購入手段を提示するかだけを決めます。",
         "routes": {
-          "external_checkout": "Webの決済",
-          "external_checkout_description": "アプリはブラウザでWebの決済画面を開き、支払いを終えた読者はアプリに戻ります。請求は決済設定で選んだ決済プロバイダが行います。",
+          "external_checkout": "ウェブの決済",
+          "external_checkout_description": "アプリはブラウザーでウェブの決済画面を開き、支払いを終えた読者はアプリに戻ります。請求は決済設定で選んだ決済プロバイダーが行います。",
           "store": "アプリ内課金",
-          "store_description": "アプリはストアの決済画面で販売し、Webの決済画面は開きません。請求はストアが行い、手数料もストアが差し引きます。",
+          "store_description": "アプリはストアの決済画面で販売し、ウェブの決済画面は開きません。請求はストアが行い、手数料もストアが差し引きます。",
           "store_unavailable": "下のApp StoreかGoogle Playのいずれかが利用可能になると選べます。"
         },
         "status": {
@@ -4289,7 +4289,7 @@
       },
       "tips": {
         "title": "チップ",
-        "description": "読者はエピソードの最後で、これらのいずれかの金額をそのエピソードの著者にチップとして贈れます。サイトでもアプリでも贈れます。チップで読めるエピソードは増えません。チップは販売と同じく、エピソードにクレジットされた著者に取り分に応じて分けられます。サイトでは決済プロバイダを通じて、ストアで販売するアプリでは「ストアの商品」に載る金額ごとの商品として支払われます。",
+        "description": "読者はエピソードの最後で、これらのいずれかの金額をそのエピソードの著者にチップとして贈れます。サイトでもアプリでも贈れます。チップで読めるエピソードは増えません。チップは販売と同じく、エピソードにクレジットされた著者に取り分に応じて分けられます。サイトでは決済プロバイダーを通じて、ストアで販売するアプリでは「ストアの商品」に載る金額ごとの商品として支払われます。",
         "section_error": "チップの設定を表示できませんでした",
         "enabled": "著者へのチップを受け付ける",
         "enabled_description": "すべてのエピソードの最後で、下の金額を読者に表示します。オフにするとチップは表示されず、金額は保持されます。",
@@ -4372,7 +4372,7 @@
       },
       "api_keys": {
         "title": "APIキー",
-        "description": "キーは、誰もサインインしていなくても、このテナントとして管理APIを呼び出します。読み取りも変更も、スコープで指定したものに限られます。",
+        "description": "キーは、誰もログインしていなくても、このテナントとして管理APIを呼び出します。読み取りも変更も、スコープで指定したものに限られます。",
         "tenant_id": "テナントID",
         "tenant_id_description": "キーを使ったリクエストでは、このIDでテナントを指定します。",
         "copy_tenant_id": "テナントIDをコピー",
@@ -4556,7 +4556,7 @@
         }
       },
       "app_links": {
-        "description": "ここでアプリを指定すると、このサイトへのリンクはテナント自身のアプリで開きます。各ストアで実際に公開しているアプリの識別子を入力してください。公開中のアプリと1文字でも異なると、リンクはブラウザで開きます。",
+        "description": "ここでアプリを指定すると、このサイトへのリンクはテナント自身のアプリで開きます。各ストアで実際に公開しているアプリの識別子を入力してください。公開中のアプリと1文字でも異なると、リンクはブラウザーで開きます。",
         "android_legend": "Android",
         "android_enabled": "リンクをテナントのAndroidアプリで開く",
         "application_id": "アプリケーションID",
@@ -4922,7 +4922,7 @@
       "email_description": "テナントのメール送信と、読者からの返信の受信を管理します。",
       "email_error": "メール設定を表示できませんでした",
       "payment_title": "決済方法",
-      "payment_description": "このテナントが読者に請求する方法を管理します。Webの決済は選んだ決済プロバイダ、アプリ内課金はApp StoreとGoogle Playです。",
+      "payment_description": "このテナントが読者に請求する方法を管理します。ウェブの決済は選んだ決済プロバイダー、アプリ内課金はApp StoreとGoogle Playです。",
       "payment_error": "決済設定を表示できませんでした",
       "mobile_push_title": "モバイルプッシュ",
       "mobile_push_description": "このテナントのモバイルアプリへプッシュ通知を送るためのFirebase認証情報を管理します。",
@@ -5081,7 +5081,7 @@
       "validation": {
         "episode_id_required": "エピソードを選択してください。",
         "user_id_required": "読者を選択してください。",
-        "tenant_missing": "テナントIDが見つかりません。",
+        "tenant_missing": "テナントIDが指定されていません。",
         "expires_at_invalid": "有効期限の形式が正しくありません。",
         "expires_at_past": "有効期限は未来の日時を指定してください。",
         "revoke_target": "失効対象が不正です。",
@@ -5181,7 +5181,7 @@
         "empty_title": "この期間に読まれたエピソードはありません",
         "empty_description": "会員がエピソードを開いたか読み終えた日の日次集計が実行されると、ここに読了率が表示されます。",
         "pagination_aria": "読了率のページ",
-        "pagination_description": "1ページに最大{$count}件表示します。",
+        "pagination_description": "1ページあたり{$count}件まで表示します。",
         "columns": {
           "series": "シリーズ",
           "episode": "エピソード",
@@ -5342,7 +5342,7 @@
         "empty_description": "月を締めると、ここに明細が表示されます。",
         "item_label": "明細",
         "pagination_aria": "締めた明細のページ",
-        "pagination_description": "1ページに最大{$count}件の明細を表示します。",
+        "pagination_description": "明細を1ページあたり{$count}件まで表示します。",
         "closed_by_none": "—",
         "columns": {
           "period": "月",
@@ -5367,7 +5367,7 @@
         "subtotal_note": "小計はこのページの明細だけを合計しています。",
         "item_label": "明細行",
         "pagination_aria": "明細行のページ",
-        "pagination_description": "1ページに最大{$count}行を表示します。",
+        "pagination_description": "1ページあたり{$count}行まで表示します。",
         "back_to_list": "締めた明細に戻る"
       },
       "export": {
@@ -5942,7 +5942,7 @@
         "submitting": "保存中..."
       },
       "validation": {
-        "tenant_missing": "テナントIDがありません。",
+        "tenant_missing": "テナントIDが指定されていません。",
         "id_missing": "更新するサブスクリプションプランのIDがありません。",
         "name_required": "プラン名を入力してください。",
         "name_too_long": "プラン名は100文字以内で入力してください。",
@@ -5964,7 +5964,7 @@
     },
     "reauthentication": {
       "title": "本人確認",
-      "description": "続けるにはパスワードを入力してください。この種の変更は、サインイン中でもあらためて確認します。ほかの人があなたのセッションを使って変更できないようにするためです。",
+      "description": "続けるにはパスワードを入力してください。この種の変更は、ログイン中でもあらためて確認します。ほかの人があなたのセッションを使って変更できないようにするためです。",
       "required": "この変更には本人確認が必要です。",
       "password_label": "パスワード",
       "code_label": "または認証アプリの確認コード",
@@ -6066,7 +6066,7 @@
         "password_too_long": "パスワードが長すぎます。短いパスワードを入力してください。",
         "password_too_short": "パスワードは{$count :integer}文字以上で入力してください。",
         "sent_to": "送信先は{$email}です。",
-        "tenant_missing": "テナントIDが見つかりません。URLを確認してください。",
+        "tenant_missing": "テナントIDが指定されていません。URLを確認してください。",
         "to_login": "ログイン画面へ戻る"
       },
       "login": {
@@ -6935,16 +6935,16 @@
       "birth_date_help": "年齢制限のある作品を開くときに年齢を確認します。一度登録すると変更できません。",
       "birth_date_label": "生年月日",
       "birth_date_set_help": "生年月日は変更できません。",
-      "browser_notifications_denied": "このサイトの通知がオフになっています。ブラウザの設定でオンにしてください。",
-      "browser_notifications_error": "ブラウザ通知の設定を表示できませんでした",
+      "browser_notifications_denied": "このサイトの通知がオフになっています。ブラウザーの設定でオンにしてください。",
+      "browser_notifications_error": "ブラウザー通知の設定を表示できませんでした",
       "browser_notifications_failed": "通知をオンにできませんでした。もう一度お試しください。",
-      "browser_notifications_heading": "ブラウザ通知",
-      "browser_notifications_help": "「ブラウザ」列でオンにした通知は、ここがオンのあいだだけこのブラウザに届きます。",
-      "browser_notifications_label": "このブラウザでプッシュ通知を受け取る",
+      "browser_notifications_heading": "ブラウザー通知",
+      "browser_notifications_help": "「ブラウザー」列でオンにした通知は、ここがオンのあいだだけこのブラウザーに届きます。",
+      "browser_notifications_label": "このブラウザーでプッシュ通知を受け取る",
       "browser_notifications_off_failed": "通知をオフにできませんでした。もう一度お試しください。",
       "cancel": "キャンセル",
-      "confirm_no_method": "連携アカウントのどれも、いまはこのサイトにサインインできません。先にパスワードを設定してください。",
-      "confirm_unconfirmed": "サインインを確認できませんでした。もう一度お試しください。",
+      "confirm_no_method": "連携アカウントのどれも、いまはこのサイトにログインできません。先にパスワードを設定してください。",
+      "confirm_unconfirmed": "ログインを確認できませんでした。もう一度お試しください。",
       "confirm_with_passkey": "パスキーで確認",
       "confirm_with_provider": "{$provider}で確認",
       "confirm_without_password": "アカウントにパスワードがありません。パスキーか連携アカウントで確認してください。",
@@ -7108,7 +7108,7 @@
       "notification_channel_email": "メール",
       "notification_channel_inbox": "通知一覧",
       "notification_channel_mobile_push": "アプリ",
-      "notification_channel_web_push": "ブラウザ",
+      "notification_channel_web_push": "ブラウザー",
       "notification_preferences_error": "通知設定を表示できませんでした",
       "notification_preferences_heading": "通知設定",
       "notification_preferences_help": "どの通知をどこで受け取るかを選べます。行や列の見出しを押すと、その行や列をまとめてオンにし、すべてオンのときはまとめてオフにします。",
@@ -7120,7 +7120,7 @@
       "passkey_add_confirm_description": "パスキーを追加するには、現在のパスワードを入力してください。",
       "passkey_add_failed": "パスキーを追加できませんでした。しばらくしてからもう一度お試しください。",
       "passkey_add_resume": "パスキーを作成",
-      "passkey_add_resume_description": "サインインを確認しました。パスキーを作成すると追加が完了します。",
+      "passkey_add_resume_description": "ログインを確認しました。パスキーを作成すると追加が完了します。",
       "passkey_added": "パスキーを追加しました。このパスキーでログインできます。",
       "passkey_added_at": "{$date}に追加",
       "passkey_already_registered": "このパスキーはすでにアカウントに登録されています。",
@@ -7361,7 +7361,7 @@
       "notification_channel_email": "メール",
       "notification_channel_inbox": "通知一覧",
       "notification_channel_mobile_push": "アプリ",
-      "notification_channel_web_push": "ブラウザ",
+      "notification_channel_web_push": "ブラウザー",
       "notification_preferences": "通知設定",
       "notification_preferences_description": "どの通知をどこで受け取るかを選べます。種類や受け取り先の見出しをタップすると、まとめてオンにし、すべてオンのときはまとめてオフにします。",
       "notification_preferences_update_failed": "通知設定を変更できませんでした。もう一度お試しください。",
@@ -7387,10 +7387,10 @@
       "restore_failed": "購入を復元できませんでした。時間をおいて再試行してください。",
       "restore_found": "プランを復元しました。",
       "restore_none": "復元できるサブスクリプションはストアにありません。",
-      "restore_other_account": "このサブスクリプションは別のアカウントで登録されています。そのアカウントでサインインすると読めます。",
+      "restore_other_account": "このサブスクリプションは別のアカウントで登録されています。そのアカウントでログインすると読めます。",
       "restore_purchases": "購入を復元",
-      "sign_out": "サインアウト",
-      "signed_out": "サインインしていません",
+      "sign_out": "ログアウト",
+      "signed_out": "ログインしていません",
       "title": "アカウント",
       "two_step_verification": "2段階認証"
     },
@@ -7453,7 +7453,7 @@
       "packs_unavailable": "現在、{$coin_name}はアプリで購入できません。時間をおいて再試行してください。",
       "pay_failed": "{$coin_name}で支払えませんでした。時間をおいて再試行してください。",
       "price_changed": "このエピソードの{$coin_name}での価格が変わりました。新しい価格を確認して、もう一度お試しください。",
-      "sign_in_prompt": "サインインすると保有している{$coin_name}を確認できます。",
+      "sign_in_prompt": "ログインすると保有している{$coin_name}を確認できます。",
       "terms": "利用規約",
       "terms_link": "利用規約を読む"
     },
@@ -7472,7 +7472,7 @@
       "price_tax_included": "{$price}税込",
       "retry": "再試行",
       "series_count": "公開中シリーズ{$count}件",
-      "sign_in": "サインイン",
+      "sign_in": "ログイン",
       "free_until": "{$date}まで無料"
     },
     "comments": {
@@ -7543,7 +7543,7 @@
     "downloads": {
       "clear": "すべて削除",
       "clear_confirm": "すべて削除",
-      "clear_confirm_description": "ほかのアカウントでサインインしていたときに保存したものも含め、この端末に保存したエピソードをすべて削除します。オンラインのときに改めて保存できます。",
+      "clear_confirm_description": "ほかのアカウントでログインしていたときに保存したものも含め、この端末に保存したエピソードをすべて削除します。オンラインのときに改めて保存できます。",
       "clear_confirm_title": "ダウンロードをすべて削除しますか?",
       "cleared": "ダウンロードをすべて削除しました。",
       "delete": "削除",
@@ -7625,8 +7625,8 @@
       "failed": "フォローの状態を変更できませんでした。もう一度お試しください。",
       "follow": "フォローする",
       "follow_aria": "「{$name}」をフォローする",
-      "sign_in": "サインインしてフォロー",
-      "sign_in_aria": "サインインして「{$name}」をフォローする",
+      "sign_in": "ログインしてフォロー",
+      "sign_in_aria": "ログインして「{$name}」をフォローする",
       "unfollow": "フォローを解除",
       "unfollow_aria": "「{$name}」のフォローを解除する",
       "updating": "更新中…"
@@ -7637,7 +7637,7 @@
       "followed_at": "{$date}にフォロー",
       "kind_creator": "著者",
       "kind_series": "シリーズ",
-      "sign_in_prompt": "サインインすると、フォロー中のシリーズと著者を確認できます。",
+      "sign_in_prompt": "ログインすると、フォロー中のシリーズと著者を確認できます。",
       "title": "フォロー中"
     },
     "follow_updates": {
@@ -7646,7 +7646,7 @@
       "failed": "フォロー中の新着を表示できませんでした。もう一度お試しください。",
       "open_series": "シリーズを開く",
       "published_at": "{$date}に公開",
-      "sign_in_prompt": "サインインすると、フォロー中のシリーズと著者の新着を確認できます。",
+      "sign_in_prompt": "ログインすると、フォロー中のシリーズと著者の新着を確認できます。",
       "title": "フォロー中の新着"
     },
     "label": {
@@ -7694,7 +7694,7 @@
     },
     "library": {
       "continue_empty": "読みかけの作品はまだありません。エピソードを読み始めると、ここに表示されます。",
-      "continue_sign_in_prompt": "サインインすると、読みかけの作品を確認できます。",
+      "continue_sign_in_prompt": "ログインすると、読みかけの作品を確認できます。",
       "title": "本棚"
     },
     "navigation": {
@@ -7743,7 +7743,7 @@
       "mark_all_read_failed": "一括既読に失敗しました。時間をおいて再試行してください。",
       "mark_read": "既読にする",
       "mark_read_failed": "既読への更新に失敗しました。時間をおいて再試行してください。",
-      "sign_in_prompt": "サインインすると、自分宛の通知を確認できます。",
+      "sign_in_prompt": "ログインすると、自分宛の通知を確認できます。",
       "title": "通知",
       "unknown_description": "内容の詳細はありません。",
       "unknown_title": "通知",
@@ -7818,7 +7818,7 @@
       "see_plans": "プランを見る",
       "sold_on_web": "ウェブサイトで販売",
       "start_failed": "購入手続きを開始できませんでした。時間をおいて再試行してください。",
-      "store_unavailable": "この端末では購入できません。ストアにサインインしているか、購入が制限されていないかを確認してください。",
+      "store_unavailable": "この端末では購入できません。ストアにログインしているか、購入が制限されていないかを確認してください。",
       "subscribe": "購読する",
       "subscription_failed": "購読の手続きを開始できませんでした。時間をおいて再試行してください。",
       "subscription_unavailable": "現在このプランはアプリで購読できません。時間をおいて再試行してください。"
@@ -7828,7 +7828,7 @@
       "canceled": "取り消し済み",
       "coin_pack_title": ".input {$count :integer}\n.input {$bonus :integer}\n.match $bonus\n0 {{{$count}{$coin_name}}}\n* {{{$count}{$coin_name} (うちボーナス{$bonus})}}",
       "coins_spent": "{$count :integer}{$coin_name}",
-      "empty": "まだエピソードを購入していません。購入したエピソードは、サインインしたどの端末でもここに表示されます。",
+      "empty": "まだエピソードを購入していません。購入したエピソードは、ログインしたどの端末でもここに表示されます。",
       "ended_at": "{$date}に閲覧期限終了",
       "expired": "期限切れ",
       "export_csv": "CSVで書き出す",
@@ -7847,7 +7847,7 @@
       "readable_until": "{$date}まで閲覧可能",
       "refunded": "返金済み",
       "rental": "レンタル",
-      "sign_in_prompt": "サインインすると、購入したエピソードを確認できます。",
+      "sign_in_prompt": "ログインすると、購入したエピソードを確認できます。",
       "time_left_hours": "残り{$hours :integer}時間",
       "time_left_hours_minutes": "残り{$hours :integer}時間{$minutes :integer}分",
       "time_left_minutes": "残り{$minutes :integer}分",
@@ -7870,11 +7870,11 @@
     },
     "reading_history": {
       "account_description": "どこで読んだものも含め、読み終えたエピソードを確認できます。",
-      "empty": "まだ読み終えたエピソードはありません。最後まで読んだエピソードは、サインインしたどの端末でもここに表示されます。",
+      "empty": "まだ読み終えたエピソードはありません。最後まで読んだエピソードは、ログインしたどの端末でもここに表示されます。",
       "failed": "読書履歴を表示できませんでした。もう一度お試しください。",
       "finished_at": "{$date}に読了",
       "open_series": "シリーズを開く",
-      "sign_in_prompt": "サインインすると、読み終えたエピソードを確認できます。",
+      "sign_in_prompt": "ログインすると、読み終えたエピソードを確認できます。",
       "title": "読書履歴"
     },
     "push": {
@@ -7970,28 +7970,28 @@
       "volumes_heading": "巻"
     },
     "sign_in": {
-      "account_suspended": "このアカウントは停止されているため、サインインできません。詳しくはこのサイトの運営者にお問い合わせください。",
+      "account_suspended": "このアカウントは停止されているため、ログインできません。詳しくはこのサイトの運営者にお問い合わせください。",
       "continue_with_apple": "Appleで続ける",
       "continue_with_google": "Googleで続ける",
       "divider": "または",
       "email_not_verified": "メールアドレスの確認が完了していません。確認メールのリンクを開いてください。",
-      "failed": "サインインできませんでした",
+      "failed": "ログインできませんでした",
       "forgot_password": "パスワードをお忘れですか？",
       "invalid_credentials": "メールアドレスまたはパスワードが正しくありません。入力内容を確認して再試行してください。",
       "no_account": "アカウントをお持ちでない方は",
-      "passkey_cancelled": "パスキーの操作がキャンセルされたか、時間切れになりました。もう一度試すか、メールアドレスとパスワードでサインインしてください。",
-      "passkey_failed": "このパスキーではサインインできませんでした。もう一度試すか、メールアドレスとパスワードでサインインしてください。",
-      "provider_failed": "サインインできませんでした。もう一度お試しください。",
-      "provider_refused": "このアカウントではサインインできません。メールアドレスでサインインしてください。",
-      "provider_unavailable": "このサインイン方法は現在利用できません。",
+      "passkey_cancelled": "パスキーの操作がキャンセルされたか、時間切れになりました。もう一度試すか、メールアドレスとパスワードでログインしてください。",
+      "passkey_failed": "このパスキーではログインできませんでした。もう一度試すか、メールアドレスとパスワードでログインしてください。",
+      "provider_failed": "ログインできませんでした。もう一度お試しください。",
+      "provider_refused": "このアカウントではログインできません。メールアドレスでログインしてください。",
+      "provider_unavailable": "このログイン方法は現在利用できません。",
       "sign_up": "新規登録",
-      "with_passkey": "パスキーでサインイン"
+      "with_passkey": "パスキーでログイン"
     },
     "viewer": {
       "back_to_series": "シリーズへ戻る",
       "age_restricted": {
         "add_birth_date": "生年月日を登録する",
-        "guest": "この作品を開くには年齢の確認が必要です。生年月日を登録したアカウントでサインインしてください。",
+        "guest": "この作品を開くには年齢の確認が必要です。生年月日を登録したアカウントでログインしてください。",
         "no_birth_date": "この作品を開くには年齢の確認が必要です。アカウントに生年月日が登録されていません。",
         "title": "このエピソードには年齢制限があります",
         "too_young": "この作品はお客様の年齢では閲覧できません。"
@@ -8003,7 +8003,7 @@
         "reader_credited": "著者としてクレジットされているエピソードにはリアクションできません。",
         "reader_is_staff": "スタッフの役割を持つ間はエピソードにリアクションできません。スタッフの閲覧は読者に表示される評価に含まれません。",
         "score": "リアクションする ({$score}/5)",
-        "sign_in": "リアクションするにはサインイン",
+        "sign_in": "リアクションするにはログイン",
         "submitting": "リアクション中…"
       },
       "capture_notice": {
@@ -8020,9 +8020,9 @@
       },
       "load_failed": "エピソードを表示できませんでした。もう一度お試しください。",
       "locked": "この話は購入すると読めます",
-      "locked_signed_out": "この話は購入すると読めます。購入済みの場合はサインインしてください。",
+      "locked_signed_out": "この話は購入すると読めます。購入済みの場合はログインしてください。",
       "locked_sold_on_web": "この話はウェブサイトで販売しています。購入後は同じアカウントでアプリでも読めます。",
-      "locked_sold_on_web_signed_out": "この話はウェブサイトで販売しています。購入済みの場合はサインインしてください。",
+      "locked_sold_on_web_signed_out": "この話はウェブサイトで販売しています。購入済みの場合はログインしてください。",
       "locked_title": "このエピソードは有料です",
       "next_episode": "次のエピソード",
       "next_free_episode": "第{$number}話を無料で読む",
@@ -8045,7 +8045,7 @@
         "use": "無料チケットで読む",
         "recharging": "次の無料チケットはあと{$time}で使えるようになります。",
         "excluded": "最新の話のため、無料チケットでは読めません。",
-        "guest": "このシリーズは待てば無料です。サインインすると無料チケットでこの話を読めます。",
+        "guest": "このシリーズは待てば無料です。ログインすると無料チケットでこの話を読めます。",
         "state_failed": "このシリーズの無料チケットを確認できませんでした。",
         "use_failed": "無料チケットを使えませんでした。しばらくしてからもう一度お試しください。"
       }
@@ -8096,7 +8096,7 @@
       "failed": "メールアドレスを確認できませんでした。再試行してください。",
       "invalid_token": "この確認リンクは無効です。",
       "title": "メール確認",
-      "verified": "メールアドレスの確認が完了しました。サインインしてください。",
+      "verified": "メールアドレスの確認が完了しました。ログインしてください。",
       "verifying": "メールアドレスを確認しています…"
     },
     "resend_verification": {
@@ -8106,7 +8106,7 @@
       "title": "確認メールの再送"
     },
     "reset_password": {
-      "description": "サインインに使っているメールアドレスを入力してください。アカウントがあれば、新しいパスワードを設定するリンクを送ります。",
+      "description": "ログインに使っているメールアドレスを入力してください。アカウントがあれば、新しいパスワードを設定するリンクを送ります。",
       "failed": "再設定メールを送信できませんでした。再試行してください。",
       "sent": "再設定メールを送信しました。メール内のリンクを開いて新しいパスワードを設定してください。",
       "sent_heading": "再設定メール送信",
@@ -8114,7 +8114,7 @@
       "title": "パスワード再設定"
     },
     "confirm_password": {
-      "done": "パスワードを再設定しました。新しいパスワードでサインインしてください。",
+      "done": "パスワードを再設定しました。新しいパスワードでログインしてください。",
       "expired": "この再設定リンクは有効期限が切れています。",
       "failed": "パスワードを再設定できませんでした。再試行してください。",
       "invalid_token": "この再設定リンクは無効です。",
@@ -8133,13 +8133,13 @@
     },
     "change_email": {
       "confirm_with_passkey": "このアカウントにはパスワードがありません。パスキーで確認して、確認メールを送信してください。",
-      "confirm_with_passkey_or_provider": "このアカウントにはパスワードがありません。パスキーで確認するか、連携しているアカウントでもう一度サインインして、確認メールを送信してください。",
-      "confirm_with_provider": "このアカウントにはパスワードがありません。連携しているアカウントでもう一度サインインして、確認メールを送信してください。",
+      "confirm_with_passkey_or_provider": "このアカウントにはパスワードがありません。パスキーで確認するか、連携しているアカウントでもう一度ログインして、確認メールを送信してください。",
+      "confirm_with_provider": "このアカウントにはパスワードがありません。連携しているアカウントでもう一度ログインして、確認メールを送信してください。",
       "current_label": "現在のメールアドレス",
       "failed": "メール変更リクエストに失敗しました。入力内容をご確認ください。",
       "load_failed": "メールアドレスを読み込めませんでした。",
       "new_label": "新しいメールアドレス",
-      "no_provider": "連携しているアカウントは、いまこのアプリでサインインに使えません。メールアドレスを変更するには、先にパスワードを設定してください。",
+      "no_provider": "連携しているアカウントは、いまこのアプリでログインに使えません。メールアドレスを変更するには、先にパスワードを設定してください。",
       "password_label": "現在のパスワード",
       "requested": "現在のメールアドレスと新しいメールアドレスの両方に確認メールを送信しました。両方のリンクを開いて変更を完了してください。",
       "same_email": "現在とは異なるメールアドレスを入力してください。",
@@ -8156,7 +8156,7 @@
       "load_failed": "アカウントにパスワードがあるかを確認できませんでした。",
       "new_confirm_label": "新しいパスワード (確認)",
       "new_label": "新しいパスワード",
-      "set_description": "このアカウントにはパスワードがありません。パスワード再設定メールを請求し、メールのリンクからパスワードを設定すると、メールアドレスでもサインインできるようになります。",
+      "set_description": "このアカウントにはパスワードがありません。パスワード再設定メールを請求し、メールのリンクからパスワードを設定すると、メールアドレスでもログインできるようになります。",
       "set_link": "パスワード再設定メールを請求",
       "set_title": "パスワード設定",
       "submit": "パスワードを変更",
@@ -8168,14 +8168,14 @@
       "confirm_description": "ログアウトされ、アカウントは元に戻せません。",
       "confirm_title": "アカウントを削除しますか？",
       "confirm_with_passkey": "このアカウントにはパスワードがありません。パスキーで確認してください。",
-      "confirm_with_passkey_or_provider": "このアカウントにはパスワードがありません。パスキーで確認するか、連携しているアカウントでもう一度サインインして確認してください。",
-      "confirm_with_provider": "このアカウントにはパスワードがありません。連携しているアカウントでもう一度サインインして確認してください。",
+      "confirm_with_passkey_or_provider": "このアカウントにはパスワードがありません。パスキーで確認するか、連携しているアカウントでもう一度ログインして確認してください。",
+      "confirm_with_provider": "このアカウントにはパスワードがありません。連携しているアカウントでもう一度ログインして確認してください。",
       "deleted": "アカウントを削除しました。ご利用ありがとうございました。",
       "description": "退会するとアカウント情報にアクセスできなくなります。この操作は取り消せません。",
       "failed": "退会処理に失敗しました。入力内容をご確認ください。",
       "last_tenant_admin": "このアカウントはこのサイトで最後のテナント管理者のため、削除できません。先にほかのメンバーをテナント管理者にしてください。",
       "load_failed": "退会の確認方法を読み込めませんでした。",
-      "no_provider": "連携しているアカウントは、いまこのアプリでサインインに使えません。退会するにはサイトにお問い合わせください。",
+      "no_provider": "連携しているアカウントは、いまこのアプリでログインに使えません。退会するにはサイトにお問い合わせください。",
       "password_label": "現在のパスワード",
       "submit": "退会する",
       "title": "アカウントを削除",
@@ -8196,20 +8196,20 @@
     },
     "continue_sign_up": {
       "description": "下記のページに同意すると、アカウントが作成されます。",
-      "expired": "サインインの有効期限が切れました。もう一度やり直してください。",
+      "expired": "ログインの有効期限が切れました。もう一度やり直してください。",
       "submit": "アカウントを作成",
       "title": "新規登録を完了"
     },
     "linked_accounts": {
-      "description": "サインインに使えるAppleとGoogleのアカウントです。",
+      "description": "ログインに使えるAppleとGoogleのアカウントです。",
       "empty": "連携しているAppleやGoogleのアカウントはありません。",
       "last": "このアカウントにはパスワードもパスキーもないため、最後の連携アカウントは解除できません。",
       "link": "連携する",
       "link_already_linked": "このアカウントにはすでに{$provider}のアカウントが連携されています。別のアカウントを連携するには、先に連携を解除してください。",
       "link_another_account": "この{$provider}アカウントは別のアカウントに連携されています。先にそちらのアカウントで連携を解除してください。",
       "link_failed": "連携できませんでした。しばらくしてからもう一度お試しください。",
-      "link_unverified": "{$provider}でのサインインを確認できませんでした。もう一度お試しください。",
-      "linked": "{$provider}アカウントを連携しました。今後は{$provider}でもサインインできます。",
+      "link_unverified": "{$provider}でのログインを確認できませんでした。もう一度お試しください。",
+      "linked": "{$provider}アカウントを連携しました。今後は{$provider}でもログインできます。",
       "linked_at": "{$date}に連携",
       "load_failed": "連携アカウントを読み込めませんでした。",
       "not_linked": "未連携",
@@ -8226,13 +8226,13 @@
       "add_cancelled": "パスキーの操作がキャンセルされたか、時間切れになりました。もう一度お試しください。",
       "add_confirm_description": "パスキーを追加するには、現在のパスワードを入力してください。",
       "add_failed": "パスキーを追加できませんでした。しばらくしてからもう一度お試しください。",
-      "added": "パスキーを追加しました。このパスキーでサインインできます。",
+      "added": "パスキーを追加しました。このパスキーでログインできます。",
       "added_at": "{$date}に追加",
       "already_registered": "このパスキーはすでにアカウントに登録されています。",
       "confirm_cancelled": "パスキーの操作がキャンセルされたか、時間切れになりました。もう一度お試しください。",
       "confirm_failed": "このパスキーで確認できませんでした。もう一度お試しください。",
       "confirm_none": "このアカウントにはパスキーが登録されていません。別の方法で確認してください。",
-      "description": "パスワードの代わりに、端末の画面ロックやパスワードマネージャーでこのアプリとサイトにサインインできます。",
+      "description": "パスワードの代わりに、端末の画面ロックやパスワードマネージャーでこのアプリとサイトにログインできます。",
       "empty": "登録されているパスキーはありません。",
       "last": "このアカウントにはパスワードも連携アカウントもないため、最後のパスキーは削除できません。",
       "last_used_at": "{$date}に最終使用",
@@ -8326,7 +8326,7 @@
       "disable_no_confirmation": "連携しているアカウントは、いまこのアプリでログインに使えません。2段階認証を無効にするには、先にパスワードを設定してください。"
     },
     "legal_page_agreement": {
-      "decline": "同意しない場合は、サインアウトするか、アカウントを削除できます。",
+      "decline": "同意しない場合は、ログアウトするか、アカウントを削除できます。",
       "description": "下記のページが更新されました。アカウントを引き続き利用するには、内容を読んで同意してください。",
       "failed": "同意を記録できませんでした。もう一度お試しください。",
       "required": "続けるには、表示されたページに同意してください。",
@@ -8509,10 +8509,10 @@
         "operator_deactivated": "オペレーターを無効化",
         "operator_mfa_disabled": "2段階認証を解除",
         "operator_mfa_enrolled": "2段階認証を設定",
-        "operator_mfa_recovery_code_used": "リカバリーコードでサインイン",
+        "operator_mfa_recovery_code_used": "リカバリーコードでログイン",
         "operator_mfa_recovery_codes_regenerated": "リカバリーコードを再発行",
         "operator_mfa_reset": "オペレーターの2段階認証を解除",
-        "operator_mfa_verified": "サインイン時の2段階認証",
+        "operator_mfa_verified": "ログイン時の2段階認証",
         "operator_reauthenticated": "本人確認",
         "operator_suspended": "オペレーターを停止",
         "operator_unsuspended": "オペレーターの停止を解除",
@@ -8626,7 +8626,7 @@
         "reset_link_invalid": "再設定リンクが無効です。もう一度メール送信からやり直してください。",
         "reset_request_failed": "再設定メールの送信に失敗しました。時間をおいて再試行してください。",
         "reset_request_invalid_email": "メールアドレスを確認してください。",
-        "setup_already_completed": "セットアップは既に完了しています。ログイン画面からサインインしてください。",
+        "setup_already_completed": "セットアップは既に完了しています。ログイン画面からログインしてください。",
         "setup_currency_locked": "保存済みの既定通貨で販売するテナントに購入があったため、通貨は変更できません。ページを再読み込みして再試行してください。",
         "setup_failed": "セットアップに失敗しました。時間をおいて再試行してください。"
       },
@@ -8654,7 +8654,7 @@
       },
       "mfa": {
         "title": "2段階認証",
-        "verify_description": "認証アプリに表示されているコードを入力して、サインインを完了してください。",
+        "verify_description": "認証アプリに表示されているコードを入力して、ログインを完了してください。",
         "code_label": "確認コード",
         "code_help": "認証アプリの6桁のコードを入力します。リカバリーコードも使用できます。",
         "code_help_totp_only": "認証アプリの6桁のコードを入力します。",
@@ -8662,11 +8662,11 @@
         "code_required": "コードを入力してください。",
         "verify_submit": "確認",
         "verify_submitting": "確認中…",
-        "back_to_login": "サインインに戻る",
+        "back_to_login": "ログインに戻る",
         "continue_to_console": "Platform Consoleへ進む",
-        "expired": "サインインの有効期限が切れました。もう一度サインインしてください。",
+        "expired": "ログインの有効期限が切れました。もう一度ログインしてください。",
         "enroll_required_title": "2段階認証を設定する",
-        "enroll_required_description": "このプラットフォームはすべてのオペレーターに2段階認証を必須にしています。認証アプリを登録するとサインインが完了します。",
+        "enroll_required_description": "このプラットフォームはすべてのオペレーターに2段階認証を必須にしています。認証アプリを登録するとログインが完了します。",
         "enroll_start": "設定を開始",
         "enroll_starting": "準備中…",
         "enroll_scan_title": "QRコードを読み取る",
@@ -8677,8 +8677,8 @@
         "enroll_confirm_submit": "2段階認証を有効にする",
         "enroll_confirm_submitting": "有効化中…",
         "recovery_codes_title": "リカバリーコード",
-        "recovery_codes_description": "安全な場所に保管してください。認証アプリを使えないとき、1つにつき1回サインインできます。表示されるのはこの一度だけです。",
-        "recovery_used_title": "リカバリーコードでサインインしました",
+        "recovery_codes_description": "安全な場所に保管してください。認証アプリを使えないとき、1つにつき1回ログインできます。表示されるのはこの一度だけです。",
+        "recovery_used_title": "リカバリーコードでログインしました",
         "recovery_used_description": "残りのリカバリーコードは{$count :integer}個です。認証アプリを使えるようになったら、アカウント設定で再発行してください。",
         "errors": {
           "invalid_code": "コードが正しくありません。認証アプリを確認して、もう一度入力してください。",
@@ -8711,14 +8711,14 @@
         "default_currency_empty": "一致する通貨が見つかりません。",
         "default_currency_help": "テナントの管理者が決済設定で通貨を選ぶまで、各テナントはこの通貨で販売し、価格もこの通貨で入力して表示します。そのようなテナントに購入があると変更できなくなります。",
         "default_currency_label": "既定通貨",
-        "default_currency_load_failed": "保存済みの既定通貨を読み込めなかったため、セットアップでは変更せずそのまま保持します。サインイン後に一般設定で変更してください。",
+        "default_currency_load_failed": "保存済みの既定通貨を読み込めなかったため、セットアップでは変更せずそのまま保持します。ログイン後に一般設定で変更してください。",
         "default_currency_locked": "インストール時に保存された通貨です。この通貨で販売するテナントに購入があるため、変更できません。",
         "default_currency_placeholder": "通貨を検索",
         "default_locale_help": "ここで選んだ言語でこの管理画面が表示されます。運用担当者ごとの表示言語はあとから切り替えられ、テナントの既定言語はテナント作成時に選びます。",
         "default_locale_label": "既定言語",
         "default_locale_placeholder": "言語を選択してください",
         "default_timezone_empty": "一致するタイムゾーンが見つかりません。",
-        "default_timezone_help": "新しいテナントはこのタイムゾーンで作成され、この管理画面の日時の表示と集計にも使われます。初期値はお使いのブラウザのタイムゾーンです。",
+        "default_timezone_help": "新しいテナントはこのタイムゾーンで作成され、この管理画面の日時の表示と集計にも使われます。初期値はお使いのブラウザーのタイムゾーンです。",
         "default_timezone_label": "既定タイムゾーン",
         "description": "最初の管理ユーザーアカウントを作成してください。",
         "locale_required": "言語を選択してください。",
@@ -9397,7 +9397,7 @@
           "timeout": "接続がタイムアウトしました。ストレージが時間内に応答しませんでした。エンドポイントと、このサーバーとストレージの間のネットワークを確認してください。",
           "timeout_gcs": "接続がタイムアウトしました。Cloud Storageが時間内に応答しませんでした。このサーバーとstorage.googleapis.comの間のネットワークを確認してください。",
           "object_missing": "アップロードしたテスト用オブジェクトが見つかりませんでした。このストレージは、Publiraが必要とする形でオブジェクトを保存して一覧できていません。",
-          "object_altered": "テスト用オブジェクトの内容が、アップロードしたものと異なっていました。エンドポイントがプロキシやWebページではなく、ストレージそのものを指しているか確認してください。",
+          "object_altered": "テスト用オブジェクトの内容が、アップロードしたものと異なっていました。エンドポイントがプロキシやウェブページではなく、ストレージそのものを指しているか確認してください。",
           "object_altered_gcs": "テスト用オブジェクトの内容が、アップロードしたものと異なっていました。このサーバーとCloud Storageの間にあるプロキシなどが、応答を書き換えていないか確認してください。",
           "unknown": "Publiraが判別できない理由でストレージが操作を拒否しました。ストレージプロバイダーのログを確認してください。"
         },
@@ -9449,13 +9449,13 @@
       "credentials": {
         "legend": "認証",
         "none": "認証なし",
-        "none_description": "プライベートネットワーク内など、サインインなしで応答するエンジンに使います。",
+        "none_description": "プライベートネットワーク内など、ログインなしで応答するエンジンに使います。",
         "basic": "ユーザー名とパスワード",
-        "basic_description": "https://のURLに対してHTTPベーシック認証でサインインします。パスワードは暗号化して保存され、再び表示されることはありません。",
+        "basic_description": "https://のURLに対してHTTPベーシック認証でログインします。パスワードは暗号化して保存され、再び表示されることはありません。",
         "username": "ユーザー名",
         "password": "パスワード",
         "password_stored": "保存済み (非表示)",
-        "password_stored_help": "このURLのままほかの項目を変更して保存しても、保存済みのパスワードはそのまま保持されます。別のURLに移すときや別のアカウントでサインインするときは、ユーザー名とパスワードをまとめて差し替えてください。",
+        "password_stored_help": "このURLのままほかの項目を変更して保存しても、保存済みのパスワードはそのまま保持されます。別のURLに移すときや別のアカウントでログインするときは、ユーザー名とパスワードをまとめて差し替えてください。",
         "password_url_changed": "保存済みのパスワードが残るのは、保存したときのURLのままのときだけです。別のURLで保存するときは、「認証情報を差し替える」を選んでユーザー名とパスワードを入力し直してください。",
         "password_help": "このユーザー名のパスワードを入力してください。",
         "password_replace_help": "保存済みのパスワードは保存済みのユーザー名と組み合わせたときだけ使えるため、認証情報を差し替えるときは両方を入れ替えます。パスワードは空欄にできません。保存済みのものを使い続けるときは「保存済みの認証情報を使う」を選んでください。",
@@ -9477,7 +9477,7 @@
         "reasons": {
           "unreachable": "接続に失敗しました。エンジンに接続できませんでした。URLと、このサーバーから接続できるかを確認してください。",
           "unauthorized": "認証に失敗しました。エンジンがユーザー名とパスワードを受け付けませんでした。",
-          "not_a_search_engine": "このURLから応答はありましたが、検索エンジンではありませんでした。URLがプロキシやWebページではなく、エンジンそのものを指しているか確認してください。",
+          "not_a_search_engine": "このURLから応答はありましたが、検索エンジンではありませんでした。URLがプロキシやウェブページではなく、エンジンそのものを指しているか確認してください。",
           "wrong_product": "このURLのエンジンは、上で選んだエンジンと異なります。エンジンが名乗る製品を選び直すか、URLを確認してください。",
           "plugin_missing": "エンジンにanalysis-kuromojiまたはanalysis-icuがありませんでした。当時の既定のテキスト解析にはこれらが必要でした。",
           "unknown": "Publiraが判別できない理由でテストに失敗しました。"
@@ -9602,13 +9602,13 @@
       },
       "policies": {
         "name": "セキュリティとデータのポリシー",
-        "defaults": "サインイン、不正利用対策、データ保持期間には組み込みの既定値が適用されています。このプラットフォームに合わない場合だけ変更してください。",
-        "configured": "保存したサインイン、不正利用対策、データ保持期間の設定が適用されています。"
+        "defaults": "ログイン、不正利用対策、データ保持期間には組み込みの既定値が適用されています。このプラットフォームに合わない場合だけ変更してください。",
+        "configured": "保存したログイン、不正利用対策、データ保持期間の設定が適用されています。"
       }
     },
     "reauthentication": {
       "title": "本人確認",
-      "description": "続けるにはパスワードを入力してください。この種の変更は、サインイン中でもあらためて確認します。ほかの人があなたのセッションを使って変更できないようにするためです。",
+      "description": "続けるにはパスワードを入力してください。この種の変更は、ログイン中でもあらためて確認します。ほかの人があなたのセッションを使って変更できないようにするためです。",
       "required": "この変更には本人確認が必要です。",
       "password_label": "パスワード",
       "code_label": "または認証アプリの確認コード",

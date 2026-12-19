@@ -88,6 +88,19 @@ The npm package [`messageformat` v4](https://www.npmjs.com/package/messageformat
 
 `pnpm locales:check` parses and validates every leaf of every locale with `messageformat`, reports each leaf that is not valid MF2 or breaks the policy above along with its key, and names each key whose locales read different variables.
 
+## Japanese wording
+
+| Concept | Japanese catalog wording |
+| --- | --- |
+| Sign in and sign out | `ログイン` and `ログアウト`. Keep the vendor names `Appleでサインイン` and `Googleでログイン`. |
+| Provider and browser | `プロバイダー` and `ブラウザー` |
+| Web | `ウェブ`, as in `ウェブとアプリ`, `ウェブのみ`, and `ウェブの決済`. Keep technical names such as `Web Push`, `Webhook`, and `WebP`. |
+| Tenant ID is missing. | `テナントIDが指定されていません。` |
+| Create author | `著者を作成` |
+| Reset password | `パスワードを再設定` for actions and `パスワード再設定` for headings |
+| Signed in with a recovery code | `リカバリーコードでログイン` for audit events and `リカバリーコードでログインしました` for confirmations |
+| Page size | `1ページあたり{$count}件まで表示します。`. Put any sort order first, keep the count placeholder from the source message, and use the unit that fits the list. |
+
 ## Reading catalogs
 
 Each screen's issue adds catalog content. This directory only defines its location and format. Web/TypeScript readers do not build dynamic paths; they share a static import map generated from `index.json`.

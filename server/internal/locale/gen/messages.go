@@ -69,7 +69,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "此連結將於{$expires_at}失效。",
 	},
 	"email.admin_console_email_change_confirmation.fallback_link": {
-		"ja":      "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+		"ja":      "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
 		"en":      "If the button does not work, paste this URL into your browser.",
 		"ko":      "버튼이 작동하지 않으면 다음 URL을 브라우저에 붙여 넣어 주세요.",
 		"zh-Hans": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
@@ -237,7 +237,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "如果這不是您本人的操作，請立即重設密碼，並檢查兩步驟驗證的設定。",
 	},
 	"email.admin_console_password_changed_notice.action": {
-		"ja":      "パスワードを再設定する",
+		"ja":      "パスワードを再設定",
 		"en":      "Reset password",
 		"ko":      "비밀번호 재설정",
 		"zh-Hans": "重设密码",
@@ -258,7 +258,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "電子郵件地址：{$email}",
 	},
 	"email.admin_console_password_changed_notice.fallback_link": {
-		"ja":      "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+		"ja":      "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
 		"en":      "If the button does not work, paste this URL into your browser.",
 		"ko":      "버튼이 작동하지 않으면 다음 URL을 브라우저에 붙여 넣어 주세요.",
 		"zh-Hans": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
@@ -300,7 +300,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "如果這不是您本人的操作，請立即重設密碼。",
 	},
 	"email.admin_console_password_reset.action": {
-		"ja":      "パスワードを再設定する",
+		"ja":      "パスワードを再設定",
 		"en":      "Reset password",
 		"ko":      "비밀번호 재설정",
 		"zh-Hans": "重设密码",
@@ -321,7 +321,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "此連結將於{$expires_at}失效。",
 	},
 	"email.admin_console_password_reset.fallback_link": {
-		"ja":      "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+		"ja":      "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
 		"en":      "If the button does not work, paste this URL into your browser.",
 		"ko":      "버튼이 작동하지 않으면 다음 URL을 브라우저에 붙여 넣어 주세요.",
 		"zh-Hans": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
@@ -412,7 +412,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "此連結將於{$expires_at}失效。",
 	},
 	"email.platform_console_email_change_confirmation.fallback_link": {
-		"ja":      "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+		"ja":      "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
 		"en":      "If the button does not work, paste this URL into your browser.",
 		"ko":      "버튼이 작동하지 않으면 다음 URL을 브라우저에 붙여 넣어 주세요.",
 		"zh-Hans": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
@@ -594,7 +594,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "此連結將於{$expires_at}失效。",
 	},
 	"email.platform_console_operator_added.fallback_link": {
-		"ja":      "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+		"ja":      "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
 		"en":      "If the button does not work, paste this URL into your browser.",
 		"ko":      "버튼이 작동하지 않으면 다음 URL을 브라우저에 붙여 넣어 주세요.",
 		"zh-Hans": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
@@ -650,7 +650,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "您的帳戶現在可以登入Publira平台主控台。請使用收到這封郵件的電子郵件地址與您現有的密碼登入。",
 	},
 	"email.platform_console_operator_role_granted.fallback_link": {
-		"ja":      "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+		"ja":      "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
 		"en":      "If the button does not work, paste this URL into your browser.",
 		"ko":      "버튼이 작동하지 않으면 다음 URL을 브라우저에 붙여 넣어 주세요.",
 		"zh-Hans": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
@@ -692,7 +692,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "Publira平台主控台登入通知",
 	},
 	"email.platform_console_password_changed_notice.action": {
-		"ja":      "パスワードを再設定する",
+		"ja":      "パスワードを再設定",
 		"en":      "Reset password",
 		"ko":      "비밀번호 재설정",
 		"zh-Hans": "重设密码",
@@ -713,7 +713,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "電子郵件地址：{$email}",
 	},
 	"email.platform_console_password_changed_notice.fallback_link": {
-		"ja":      "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+		"ja":      "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
 		"en":      "If the button does not work, paste this URL into your browser.",
 		"ko":      "버튼이 작동하지 않으면 다음 URL을 브라우저에 붙여 넣어 주세요.",
 		"zh-Hans": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
@@ -755,7 +755,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "如果這不是您本人的操作，請立即重設密碼。",
 	},
 	"email.platform_console_password_reset.action": {
-		"ja":      "パスワードを再設定する",
+		"ja":      "パスワードを再設定",
 		"en":      "Reset password",
 		"ko":      "비밀번호 재설정",
 		"zh-Hans": "重设密码",
@@ -776,7 +776,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "此連結將於{$expires_at}失效。",
 	},
 	"email.platform_console_password_reset.fallback_link": {
-		"ja":      "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+		"ja":      "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
 		"en":      "If the button does not work, paste this URL into your browser.",
 		"ko":      "버튼이 작동하지 않으면 다음 URL을 브라우저에 붙여 넣어 주세요.",
 		"zh-Hans": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
@@ -860,7 +860,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "有效期至：{$expires_at}",
 	},
 	"email.purchase_receipt.fallback_link": {
-		"ja":      "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+		"ja":      "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
 		"en":      "If the button does not work, paste this URL into your browser.",
 		"ko":      "버튼이 작동하지 않으면 다음 URL을 브라우저에 붙여 넣어 주세요.",
 		"zh-Hans": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
@@ -1049,7 +1049,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "章節：{$episode_title}",
 	},
 	"email.purchase_refund_notice.fallback_link": {
-		"ja":      "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+		"ja":      "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
 		"en":      "If the button does not work, paste this URL into your browser.",
 		"ko":      "버튼이 작동하지 않으면 다음 URL을 브라우저에 붙여 넣어 주세요.",
 		"zh-Hans": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
@@ -1147,7 +1147,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "此公告已發送給{$tenant_name}的所有讀者，不受通知設定影響。",
 	},
 	"email.reader_announcement_posted.fallback_link": {
-		"ja":      "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+		"ja":      "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
 		"en":      "If the button does not work, paste this URL into your browser.",
 		"ko":      "버튼이 작동하지 않으면 다음 URL을 브라우저에 붙여 넣어 주세요.",
 		"zh-Hans": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
@@ -1217,7 +1217,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "章節：{$episode_title}",
 	},
 	"email.reader_comment_approved.fallback_link": {
-		"ja":      "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+		"ja":      "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
 		"en":      "If the button does not work, paste this URL into your browser.",
 		"ko":      "버튼이 작동하지 않으면 다음 URL을 브라우저에 붙여 넣어 주세요.",
 		"zh-Hans": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
@@ -1280,7 +1280,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "您可以在{$expires_at}之前下載，之後將會刪除。",
 	},
 	"email.reader_data_export_ready.fallback_link": {
-		"ja":      "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+		"ja":      "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
 		"en":      "If the button does not work, paste this URL into your browser.",
 		"ko":      "버튼이 작동하지 않으면 다음 URL을 브라우저에 붙여 넣어 주세요.",
 		"zh-Hans": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
@@ -1343,7 +1343,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "此連結將於{$expires_at}失效。",
 	},
 	"email.reader_email_change_confirmation.fallback_link": {
-		"ja":      "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+		"ja":      "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
 		"en":      "If the button does not work, paste this URL into your browser.",
 		"ko":      "버튼이 작동하지 않으면 다음 URL을 브라우저에 붙여 넣어 주세요.",
 		"zh-Hans": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
@@ -1462,7 +1462,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "此連結將於{$expires_at}失效。",
 	},
 	"email.reader_email_verification.fallback_link": {
-		"ja":      "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+		"ja":      "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
 		"en":      "If the button does not work, paste this URL into your browser.",
 		"ko":      "버튼이 작동하지 않으면 다음 URL을 브라우저에 붙여 넣어 주세요.",
 		"zh-Hans": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
@@ -1518,7 +1518,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "章節：{$episode_title}",
 	},
 	"email.reader_episode_published.fallback_link": {
-		"ja":      "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+		"ja":      "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
 		"en":      "If the button does not work, paste this URL into your browser.",
 		"ko":      "버튼이 작동하지 않으면 다음 URL을 브라우저에 붙여 넣어 주세요.",
 		"zh-Hans": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
@@ -1567,7 +1567,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "{$series_title}有新章節",
 	},
 	"email.reader_password_changed_notice.action": {
-		"ja":      "パスワードを再設定する",
+		"ja":      "パスワードを再設定",
 		"en":      "Reset password",
 		"ko":      "비밀번호 재설정",
 		"zh-Hans": "重设密码",
@@ -1588,7 +1588,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "電子郵件地址：{$email}",
 	},
 	"email.reader_password_changed_notice.fallback_link": {
-		"ja":      "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+		"ja":      "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
 		"en":      "If the button does not work, paste this URL into your browser.",
 		"ko":      "버튼이 작동하지 않으면 다음 URL을 브라우저에 붙여 넣어 주세요.",
 		"zh-Hans": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
@@ -1609,7 +1609,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "您帳戶的密碼已變更。",
 	},
 	"email.reader_password_changed_notice.sessions": {
-		"ja":      "他の端末はサインアウトされました。再びサインインするには新しいパスワードが必要です。",
+		"ja":      "他の端末はログアウトされました。再びログインするには新しいパスワードが必要です。",
 		"en":      "Your other devices were signed out and need the new password to sign in again.",
 		"ko":      "다른 기기는 로그아웃되었으며, 다시 로그인하려면 새 비밀번호가 필요합니다.",
 		"zh-Hans": "您其他设备上的登录已退出，需要使用新密码重新登录。",
@@ -1630,7 +1630,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "如果這不是您本人的操作，請立即設定新密碼。",
 	},
 	"email.reader_password_reset.action": {
-		"ja":      "パスワードを再設定する",
+		"ja":      "パスワードを再設定",
 		"en":      "Reset password",
 		"ko":      "비밀번호 재설정",
 		"zh-Hans": "重设密码",
@@ -1651,7 +1651,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "此連結將於{$expires_at}失效。",
 	},
 	"email.reader_password_reset.fallback_link": {
-		"ja":      "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+		"ja":      "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
 		"en":      "If the button does not work, paste this URL into your browser.",
 		"ko":      "버튼이 작동하지 않으면 다음 URL을 브라우저에 붙여 넣어 주세요.",
 		"zh-Hans": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
@@ -1707,14 +1707,14 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "電子郵件地址：{$email}",
 	},
 	"email.reader_sign_in_method_changed_notice.fallback_link": {
-		"ja":      "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+		"ja":      "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
 		"en":      "If the button does not work, paste this URL into your browser.",
 		"ko":      "버튼이 작동하지 않으면 다음 URL을 브라우저에 붙여 넣어 주세요.",
 		"zh-Hans": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
 		"zh-Hant": "如果按鈕無法使用，請將以下網址貼到瀏覽器中開啟。",
 	},
 	"email.reader_sign_in_method_changed_notice.identity_unlinked.body": {
-		"ja":      "{$provider_name}アカウントの連携が解除され、サインインに使えなくなりました。",
+		"ja":      "{$provider_name}アカウントの連携が解除され、ログインに使えなくなりました。",
 		"en":      "Your {$provider_name} account was unlinked and can no longer be used to sign in.",
 		"ko":      "{$provider_name} 계정의 연결이 해제되어 더 이상 로그인에 사용할 수 없습니다.",
 		"zh-Hans": "您的{$provider_name}账户已解除关联，已无法再用于登录。",
@@ -1742,7 +1742,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "{$tenant_name}已解除{$provider_name}帳戶連結",
 	},
 	"email.reader_sign_in_method_changed_notice.passkey_added.body": {
-		"ja":      "アカウントにパスキーが追加され、サインインに使えるようになりました。",
+		"ja":      "アカウントにパスキーが追加され、ログインに使えるようになりました。",
 		"en":      "A passkey was added to your account and can now be used to sign in.",
 		"ko":      "계정에 패스키가 추가되어 이제 로그인에 사용할 수 있습니다.",
 		"zh-Hans": "您的账户已添加通行密钥，现在可以用它登录。",
@@ -1770,7 +1770,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "{$tenant_name}已新增通行金鑰",
 	},
 	"email.reader_sign_in_method_changed_notice.passkey_removed.body": {
-		"ja":      "アカウントからパスキーが削除され、サインインに使えなくなりました。",
+		"ja":      "アカウントからパスキーが削除され、ログインに使えなくなりました。",
 		"en":      "A passkey was removed from your account and can no longer be used to sign in.",
 		"ko":      "계정에서 패스키가 삭제되어 더 이상 로그인에 사용할 수 없습니다.",
 		"zh-Hans": "您的账户已删除通行密钥，它已无法再用于登录。",
@@ -1798,14 +1798,14 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "{$tenant_name}已刪除通行金鑰",
 	},
 	"email.reader_sign_in_method_changed_notice.warning": {
-		"ja":      "この変更に心当たりがない場合は、すぐにサインインして、セキュリティのパスキーと連携アカウントを確認してください。",
+		"ja":      "この変更に心当たりがない場合は、すぐにログインして、セキュリティのパスキーと連携アカウントを確認してください。",
 		"en":      "If you did not make this change, sign in and check your passkeys and linked accounts under Security right away.",
 		"ko":      "이 변경을 하지 않으셨다면 즉시 로그인하여 보안에서 패스키와 연결된 계정을 확인해 주세요.",
 		"zh-Hans": "如果这不是您本人的操作，请立即登录，并在“安全”中检查您的通行密钥和关联账户。",
 		"zh-Hant": "如果這不是您本人的操作，請立即登入，並在「安全性」中檢查您的通行金鑰和已連結的帳戶。",
 	},
 	"email.reader_signup_attempt_notice.action_confirmed": {
-		"ja":      "パスワードを再設定する",
+		"ja":      "パスワードを再設定",
 		"en":      "Reset password",
 		"ko":      "비밀번호 재설정",
 		"zh-Hans": "重设密码",
@@ -1826,7 +1826,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "您的帳戶已存在，因此沒有建立第二個帳戶，您的帳戶也沒有任何變動。",
 	},
 	"email.reader_signup_attempt_notice.body_unconfirmed": {
-		"ja":      "すでにアカウントが存在するため、新しいアカウントは作成されていません。そのアカウントはメールアドレスの確認が済んでいないため、まだサインインできません。",
+		"ja":      "すでにアカウントが存在するため、新しいアカウントは作成されていません。そのアカウントはメールアドレスの確認が済んでいないため、まだログインできません。",
 		"en":      "Your account already exists, so no second account was created. Its email address is not confirmed yet, which is why signing in does not work.",
 		"ko":      "이미 계정이 있으므로 두 번째 계정은 만들어지지 않았습니다. 그 계정은 이메일 주소가 아직 확인되지 않아 로그인할 수 없습니다.",
 		"zh-Hans": "您的账户已存在，因此没有创建第二个账户。该账户的邮箱地址尚未确认，所以无法登录。",
@@ -1840,7 +1840,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "電子郵件地址：{$email}",
 	},
 	"email.reader_signup_attempt_notice.fallback_link": {
-		"ja":      "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+		"ja":      "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
 		"en":      "If the button does not work, paste this URL into your browser.",
 		"ko":      "버튼이 작동하지 않으면 다음 URL을 브라우저에 붙여 넣어 주세요.",
 		"zh-Hans": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
@@ -1868,7 +1868,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "有人使用您的電子郵件地址註冊",
 	},
 	"email.reader_signup_attempt_notice.ignore": {
-		"ja":      "心当たりがない場合、対応は不要です。パスワードを知らない限り、このアカウントにはサインインできません。",
+		"ja":      "心当たりがない場合、対応は不要です。パスワードを知らない限り、このアカウントにはログインできません。",
 		"en":      "If it was not you, there is nothing to do. Nobody can sign in without your password.",
 		"ko":      "본인이 아니라면 따로 하실 일은 없습니다. 비밀번호를 모르는 한 누구도 로그인할 수 없습니다.",
 		"zh-Hans": "如果这不是您本人的操作，则无需处理。没有您的密码，任何人都无法登录。",
@@ -1945,7 +1945,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "回覆地址：{$reply_to_email}",
 	},
 	"email.staff_contact_message_notice.sender": {
-		"ja":      "{$sender_name}としてサインインしている読者からの送信です。",
+		"ja":      "{$sender_name}としてログインしている読者からの送信です。",
 		"en":      "Signed in as {$sender_name}.",
 		"ko":      "로그인한 계정: {$sender_name}",
 		"zh-Hans": "登录账户：{$sender_name}",
@@ -2022,7 +2022,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "章節：{$episode_title}",
 	},
 	"email.staff_episode_review_returned.fallback_link": {
-		"ja":      "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+		"ja":      "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
 		"en":      "If the button does not work, paste this URL into your browser.",
 		"ko":      "버튼이 작동하지 않으면 다음 URL을 브라우저에 붙여 넣어 주세요.",
 		"zh-Hans": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
@@ -2078,7 +2078,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "方案已於{$ended_at}結束，此方案包含的章節已無法閱讀。",
 	},
 	"email.subscription_ended.fallback_link": {
-		"ja":      "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+		"ja":      "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
 		"en":      "If the button does not work, paste this URL into your browser.",
 		"ko":      "버튼이 작동하지 않으면 다음 URL을 브라우저에 붙여 넣어 주세요.",
 		"zh-Hans": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
@@ -2141,7 +2141,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "應付金額：{$amount}（{$currency}）",
 	},
 	"email.subscription_payment_failed.fallback_link": {
-		"ja":      "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+		"ja":      "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
 		"en":      "If the button does not work, paste this URL into your browser.",
 		"ko":      "버튼이 작동하지 않으면 다음 URL을 브라우저에 붙여 넣어 주세요.",
 		"zh-Hans": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
@@ -2225,7 +2225,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "支付金額：{$amount}（{$currency}）",
 	},
 	"email.subscription_renewed.fallback_link": {
-		"ja":      "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+		"ja":      "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
 		"en":      "If the button does not work, paste this URL into your browser.",
 		"ko":      "버튼이 작동하지 않으면 다음 URL을 브라우저에 붙여 넣어 주세요.",
 		"zh-Hans": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
@@ -2309,7 +2309,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "支付金額：{$amount}（{$currency}）",
 	},
 	"email.subscription_started.fallback_link": {
-		"ja":      "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+		"ja":      "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
 		"en":      "If the button does not work, paste this URL into your browser.",
 		"ko":      "버튼이 작동하지 않으면 다음 URL을 브라우저에 붙여 넣어 주세요.",
 		"zh-Hans": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
@@ -2400,7 +2400,7 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "此連結將於{$expires_at}失效。",
 	},
 	"email.tenant_admin_invitation.fallback_link": {
-		"ja":      "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+		"ja":      "ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。",
 		"en":      "If the button does not work, paste this URL into your browser.",
 		"ko":      "버튼이 작동하지 않으면 다음 URL을 브라우저에 붙여 넣어 주세요.",
 		"zh-Hans": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
