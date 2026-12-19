@@ -95,8 +95,8 @@ const getPlatformWebPushSettingsForSession = async (
       message: rpcErrorMessage(error, t("platform.webpush.load_failed"), {
         locale,
         overrides: {
-          // The first read generates the key pair, which needs a key to seal
-          // the private half with.
+          // While no key pair is stored, the read is refused when the API has
+          // no key to seal the first save's private half with.
           precondition: t("platform.webpush.encryption_unavailable"),
         },
       }),

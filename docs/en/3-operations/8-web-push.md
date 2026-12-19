@@ -2,7 +2,7 @@
 title: Web Push
 description: Turn on the browser notifications readers can receive from every tenant's site, and the key pair they are signed with.
 published: 2026-10-06
-updated: 2026-12-10
+updated: 2026-12-19
 ---
 
 A reader can let a tenant's site send notifications to their browser, so they hear of a new episode, or of an announcement the tenant posts, without opening the site. The install sends them through the push service of each reader's browser, and signs each one with a VAPID key pair that belongs to the install. Web Push is optional and off until you turn it on; an install that never does sends no browser notifications and fails nothing.
@@ -35,7 +35,7 @@ publiractl webpush show
 
 ### From the Platform Console
 
-Choose **Web Push** under **Services** in the sidebar. Opening the screen generates the key pair if none is stored yet. Enter the **Contact (VAPID subject)** and choose **Save Web Push settings**; the screen then says Web Push is configured. An Operator or a Super admin can save; an Auditor only sees the screen.
+Choose **Web Push** under **Services** in the sidebar. Enter the **Contact (VAPID subject)** and choose **Save Web Push settings**; the first save generates the key pair, and the screen then says Web Push is configured. An Operator or a Super admin can save; an Auditor only sees the screen.
 
 ![The Browser notifications screen with Web Push configured: Contact (VAPID subject) and Save Web Push settings.](./web-push-settings.png)
 
@@ -47,7 +47,7 @@ The API and the worker read the settings again every ten seconds, so the saved s
 
 To see it work, sign in to a tenant's site as a reader, turn on **Receive push notifications in this browser** under **Browser notifications** in the reader's notification settings, leave **Browser** on in the **New episodes of series and episodes you follow** row of the notification preferences, and follow a series: the next episode published in it and shown on the site arrives as a browser notification. An announcement arrives only once the reader also turns on **Browser** in the **Announcements** row, which starts off.
 
-Each save is recorded in **Audit logs**.
+Each save is recorded in **Audit logs**, and so is generating the key pair.
 
 ## Changing it later
 

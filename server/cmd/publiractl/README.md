@@ -550,7 +550,7 @@ go -C server run ./cmd/publiractl webpush show
 
 The private key is stored encrypted with the keys the servers decrypt it with. The storefront and the worker reread the settings within `webpushsettings.CacheTTL`, so a save reaches them without a restart.
 
-`webpush init` files `platform_webpush_subject_updated` in `platform_audit_logs` under the `system` actor. A refused subject names `--subject` on stderr and exits `1` with nothing written.
+`webpush init` files `platform_webpush_subject_updated` in `platform_audit_logs` under the `system` actor, after `platform_webpush_key_pair_generated` when it generates the pair. A refused subject names `--subject` on stderr and exits `1` with nothing written.
 
 Environment variables:
 

@@ -125,37 +125,40 @@ func ValidateSubject(subject string) error {
 }
 
 // Ensure answers the stored row, generating and storing a key pair first when
-// there is none. Racing processes all answer whichever pair was stored first.
-func Ensure(ctx context.Context, q Querier, mgr SecretManager) (dbmodels.PlatformWebpushConfig, error) {
+// there is none, and reports whether this call stored the pair. Racing
+// processes all answer whichever pair was stored first, and only the one that
+// stored it reports true.
+func Ensure(ctx context.Context, q Querier, mgr SecretManager) (dbmodels.PlatformWebpushConfig, bool, error) {
 	config, err := q.GetPlatformWebPushConfig(ctx)
 	if err == nil {
-		return config, nil
+		return config, false, nil
 	}
 	if !errors.Is(err, sql.ErrNoRows) {
-		return dbmodels.PlatformWebpushConfig{}, fmt.Errorf("read web push settings: %w", err)
+		return dbmodels.PlatformWebpushConfig{}, false, fmt.Errorf("read web push settings: %w", err)
 	}
 	if mgr == nil {
-		return dbmodels.PlatformWebpushConfig{}, ErrSecretManagerUnavailable
+		return dbmodels.PlatformWebpushConfig{}, false, ErrSecretManagerUnavailable
 	}
 	privateKey, publicKey, err := webpush.GenerateVAPIDKeys()
 	if err != nil {
-		return dbmodels.PlatformWebpushConfig{}, fmt.Errorf("generate VAPID key pair: %w", err)
+		return dbmodels.PlatformWebpushConfig{}, false, fmt.Errorf("generate VAPID key pair: %w", err)
 	}
 	encrypted, err := mgr.EncryptString(privateKeyBinding, privateKey)
 	if err != nil {
-		return dbmodels.PlatformWebpushConfig{}, fmt.Errorf("encrypt VAPID private key: %w", err)
+		return dbmodels.PlatformWebpushConfig{}, false, fmt.Errorf("encrypt VAPID private key: %w", err)
 	}
-	if _, err := q.InsertPlatformWebPushKeyPair(ctx, dbmodels.InsertPlatformWebPushKeyPairParams{
+	stored, err := q.InsertPlatformWebPushKeyPair(ctx, dbmodels.InsertPlatformWebPushKeyPairParams{
 		VapidPublicKey:           publicKey,
 		VapidPrivateKeyEncrypted: encrypted,
-	}); err != nil {
-		return dbmodels.PlatformWebpushConfig{}, fmt.Errorf("store VAPID key pair: %w", err)
+	})
+	if err != nil {
+		return dbmodels.PlatformWebpushConfig{}, false, fmt.Errorf("store VAPID key pair: %w", err)
 	}
 	config, err = q.GetPlatformWebPushConfig(ctx)
 	if err != nil {
-		return dbmodels.PlatformWebpushConfig{}, fmt.Errorf("read web push settings: %w", err)
+		return dbmodels.PlatformWebpushConfig{}, false, fmt.Errorf("read web push settings: %w", err)
 	}
-	return config, nil
+	return config, stored == 1, nil
 }
 
 // CredentialsQuerier is what loading the signing credentials needs.

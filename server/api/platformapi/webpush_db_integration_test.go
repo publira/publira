@@ -97,33 +97,39 @@ func workerWebPushCredentials(t *testing.T, pg *testutil.PostgresEnv, encryptor 
 	return webpushsettings.LoadCredentials(ctx, dbmodels.New(pg.OpenOutboxDB(t)), encryptor)
 }
 
-// A fresh installation holds a key pair after its first read, with no
-// environment variable naming one, and Web Push stays off everywhere until a
-// subject is saved.
-func TestDBGetPlatformWebPushSettingsGeneratesAPairAndIsNotConfigured(t *testing.T) {
+// auditedWebPushActions counts the platform audit entries filed under action
+// against the Web Push settings.
+func auditedWebPushActions(t *testing.T, pg *testutil.PostgresEnv, action string) int {
+	t.Helper()
+	return countRows(t, pg, `SELECT COUNT(*) FROM platform_audit_logs WHERE action = $1 AND target_type = 'webpush_config'`, action)
+}
+
+// Reading the settings writes nothing, so a read-only role opening the screen
+// on a fresh installation leaves it without a key pair, and Web Push stays off
+// everywhere.
+func TestDBGetPlatformWebPushSettingsWritesNothing(t *testing.T) {
 	t.Parallel()
 
 	pg := testutil.StartIsolatedPostgres(t)
 	encryptor := storageTestEncryptor(t)
 	client := newWebPushClient(t, pg, encryptor)
-	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
+	auditor := pg.SeedPlatformAuditor(t, "PLATAUDIT01", "auditor@example.com", "Platform Auditor")
 
-	settings := getWebPushSettings(t, client, operator)
-	if settings.GetVapidPublicKey() == "" {
-		t.Fatal("vapid_public_key is empty, want a generated key")
+	settings := getWebPushSettings(t, client, auditor)
+	if settings.GetVapidPublicKey() != "" || settings.GetHasSubject() || settings.GetSubject() != "" {
+		t.Fatalf("settings = %+v, want neither a key nor a subject", settings)
 	}
-	if settings.GetHasSubject() || settings.GetSubject() != "" {
-		t.Fatalf("settings = %+v, want no subject", settings)
+	if settings.GetRevision() != webpushsettings.NoRevision {
+		t.Fatalf("revision = %d, want %d", settings.GetRevision(), webpushsettings.NoRevision)
 	}
-	if settings.GetRevision() != 1 {
-		t.Fatalf("revision = %d, want 1", settings.GetRevision())
+	if got := countRows(t, pg, `SELECT COUNT(*) FROM platform_webpush_config`); got != 0 {
+		t.Fatalf("platform_webpush_config rows = %d, want none", got)
 	}
-
-	if ciphertext := storedVAPIDPrivateKey(t, pg); !secretcrypto.IsEncryptedEnvelope(ciphertext) {
-		t.Fatalf("the stored private key is %q, want an encrypted envelope", ciphertext)
+	if got := countRows(t, pg, `SELECT COUNT(*) FROM platform_audit_logs`); got != 0 {
+		t.Fatalf("platform_audit_logs rows = %d, want none", got)
 	}
 	if got := publishedWebPushPublicKey(t, pg); got != "" {
-		t.Fatalf("the storefront reads %q, want no key before a subject is saved", got)
+		t.Fatalf("the storefront reads %q, want no key", got)
 	}
 	if _, err := workerWebPushCredentials(t, pg, encryptor); !errors.Is(err, webpushsettings.ErrNotConfigured) {
 		t.Fatalf("the worker's credentials = %v, want ErrNotConfigured", err)
@@ -139,12 +145,18 @@ func TestDBPlatformWebPushKeyPairSurvivesARestart(t *testing.T) {
 	encryptor := storageTestEncryptor(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
 
-	first := getWebPushSettings(t, newWebPushClient(t, pg, encryptor), operator)
+	first, err := updateWebPushSubject(newWebPushClient(t, pg, encryptor), operator, "mailto:push@example.com", webpushsettings.NoRevision)
+	if err != nil {
+		t.Fatalf("UpdatePlatformWebPushSubject: %v", err)
+	}
 	ciphertext := storedVAPIDPrivateKey(t, pg)
 
 	second := getWebPushSettings(t, newWebPushClient(t, pg, encryptor), operator)
 	if second.GetVapidPublicKey() != first.GetVapidPublicKey() {
 		t.Fatalf("public key after a restart = %q, want %q", second.GetVapidPublicKey(), first.GetVapidPublicKey())
+	}
+	if second.GetRevision() != first.GetRevision() {
+		t.Fatalf("revision after a restart = %d, want %d", second.GetRevision(), first.GetRevision())
 	}
 	if storedVAPIDPrivateKey(t, pg) != ciphertext {
 		t.Fatal("the stored private key changed across a restart")
@@ -154,10 +166,12 @@ func TestDBPlatformWebPushKeyPairSurvivesARestart(t *testing.T) {
 	}
 }
 
-// Saving a subject turns Web Push on: the storefront publishes the key and the
-// worker opens a pair that signs. Neither the response nor the row carries the
-// private key in the clear, and the change is audited with the write.
-func TestDBUpdatePlatformWebPushSubjectConfiguresWebPush(t *testing.T) {
+// The first save generates the key pair and turns Web Push on: the storefront
+// publishes the key and the worker opens a pair that signs. Neither the
+// response nor the row carries the private key in the clear, and the
+// generation and the subject are each audited with the write. A later save
+// keeps the pair and generates nothing.
+func TestDBUpdatePlatformWebPushSubjectGeneratesThePairAndConfiguresWebPush(t *testing.T) {
 	t.Parallel()
 
 	pg := testutil.StartIsolatedPostgres(t)
@@ -173,14 +187,20 @@ func TestDBUpdatePlatformWebPushSubjectConfiguresWebPush(t *testing.T) {
 	if !saved.GetHasSubject() || saved.GetSubject() != "mailto:push@example.com" {
 		t.Fatalf("saved = %+v, want the trimmed subject", saved)
 	}
-	if saved.GetRevision() != read.GetRevision()+1 {
-		t.Fatalf("revision = %d, want %d", saved.GetRevision(), read.GetRevision()+1)
+	if saved.GetVapidPublicKey() == "" {
+		t.Fatal("vapid_public_key is empty, want the generated key")
 	}
-	if saved.GetVapidPublicKey() != read.GetVapidPublicKey() {
-		t.Fatal("saving a subject changed the public key")
+	if saved.GetRevision() <= read.GetRevision() {
+		t.Fatalf("revision = %d, want past %d", saved.GetRevision(), read.GetRevision())
+	}
+	if got := getWebPushSettings(t, client, operator); got.GetVapidPublicKey() != saved.GetVapidPublicKey() || got.GetRevision() != saved.GetRevision() {
+		t.Fatalf("settings read after the save = %+v, want %+v", got, saved)
 	}
 
-	if got := publishedWebPushPublicKey(t, pg); got != read.GetVapidPublicKey() {
+	if ciphertext := storedVAPIDPrivateKey(t, pg); !secretcrypto.IsEncryptedEnvelope(ciphertext) {
+		t.Fatalf("the stored private key is %q, want an encrypted envelope", ciphertext)
+	}
+	if got := publishedWebPushPublicKey(t, pg); got != saved.GetVapidPublicKey() {
 		t.Fatalf("the storefront reads %q, want the stored key", got)
 	}
 	credentials, err := workerWebPushCredentials(t, pg, encryptor)
@@ -198,8 +218,53 @@ func TestDBUpdatePlatformWebPushSubjectConfiguresWebPush(t *testing.T) {
 		t.Fatal("the private key is stored in the clear")
 	}
 
-	if got := countRows(t, pg, `SELECT COUNT(*) FROM platform_audit_logs WHERE action = 'platform_webpush_subject_updated' AND target_type = 'webpush_config'`); got != 1 {
+	if got := auditedWebPushActions(t, pg, "platform_webpush_key_pair_generated"); got != 1 {
+		t.Fatalf("platform_webpush_key_pair_generated audit rows = %d, want 1", got)
+	}
+	if got := auditedWebPushActions(t, pg, "platform_webpush_subject_updated"); got != 1 {
 		t.Fatalf("platform_webpush_subject_updated audit rows = %d, want 1", got)
+	}
+
+	again, err := updateWebPushSubject(client, operator, "mailto:other@example.com", saved.GetRevision())
+	if err != nil {
+		t.Fatalf("UpdatePlatformWebPushSubject again: %v", err)
+	}
+	if again.GetVapidPublicKey() != saved.GetVapidPublicKey() {
+		t.Fatal("saving another subject changed the public key")
+	}
+	if got := auditedWebPushActions(t, pg, "platform_webpush_key_pair_generated"); got != 1 {
+		t.Fatalf("platform_webpush_key_pair_generated audit rows after another save = %d, want 1", got)
+	}
+}
+
+// The previous release's Platform Console generated the pair by reading the
+// settings, so an installation upgraded from it may hold a pair and no
+// subject. The read answers that pair, and the save keeps it.
+func TestDBUpdatePlatformWebPushSubjectKeepsAPairStoredWithoutASubject(t *testing.T) {
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
+	encryptor := storageTestEncryptor(t)
+	client := newWebPushClient(t, pg, encryptor)
+	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
+	stored, _, err := webpushsettings.Ensure(t.Context(), dbmodels.New(pg.OpenPlatformDB(t)), encryptor)
+	if err != nil {
+		t.Fatalf("Ensure: %v", err)
+	}
+
+	read := getWebPushSettings(t, client, operator)
+	if read.GetVapidPublicKey() != stored.VapidPublicKey || read.GetRevision() != stored.Revision {
+		t.Fatalf("settings = %+v, want the stored pair at revision %d", read, stored.Revision)
+	}
+	saved, err := updateWebPushSubject(client, operator, "mailto:push@example.com", read.GetRevision())
+	if err != nil {
+		t.Fatalf("UpdatePlatformWebPushSubject: %v", err)
+	}
+	if saved.GetVapidPublicKey() != stored.VapidPublicKey {
+		t.Fatal("saving a subject changed the public key")
+	}
+	if got := auditedWebPushActions(t, pg, "platform_webpush_key_pair_generated"); got != 0 {
+		t.Fatalf("platform_webpush_key_pair_generated audit rows = %d, want none for a pair already stored", got)
 	}
 }
 
@@ -268,7 +333,7 @@ func TestDBUpdatePlatformWebPushSubjectRefusesAnInvalidSubject(t *testing.T) {
 		{subject: "", revision: read.GetRevision(), field: "subject"},
 		{subject: "push@example.com", revision: read.GetRevision(), field: "subject"},
 		{subject: "http://example.com", revision: read.GetRevision(), field: "subject"},
-		{subject: "mailto:push@example.com", revision: 0, field: "expected_revision"},
+		{subject: "mailto:push@example.com", revision: -1, field: "expected_revision"},
 	} {
 		_, err := updateWebPushSubject(client, operator, tc.subject, tc.revision)
 		if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -276,13 +341,13 @@ func TestDBUpdatePlatformWebPushSubjectRefusesAnInvalidSubject(t *testing.T) {
 		}
 		assertFieldViolation(t, err, tc.field)
 	}
-	if got := getWebPushSettings(t, client, operator); got.GetHasSubject() || got.GetRevision() != read.GetRevision() {
-		t.Fatalf("settings = %+v, want nothing saved", got)
+	if got := countRows(t, pg, `SELECT COUNT(*) FROM platform_webpush_config`); got != 0 {
+		t.Fatalf("platform_webpush_config rows = %d, want none", got)
 	}
 }
 
 // A save based on a read another session has since saved over would roll that
-// save back, so it is refused.
+// save back, so it is refused, the first save on a fresh installation included.
 func TestDBUpdatePlatformWebPushSubjectRefusesAStaleRevision(t *testing.T) {
 	t.Parallel()
 
@@ -302,9 +367,9 @@ func TestDBUpdatePlatformWebPushSubjectRefusesAStaleRevision(t *testing.T) {
 	}
 }
 
-// No key pair has been generated to save a subject against until the settings
-// are read, so a save that names a revision nothing was read at is refused.
-func TestDBUpdatePlatformWebPushSubjectRefusesASaveBeforeAnyRead(t *testing.T) {
+// A save that names a revision no stored row was read at is refused, and
+// generates nothing.
+func TestDBUpdatePlatformWebPushSubjectRefusesARevisionNothingWasReadAt(t *testing.T) {
 	t.Parallel()
 
 	pg := testutil.StartIsolatedPostgres(t)
@@ -320,8 +385,9 @@ func TestDBUpdatePlatformWebPushSubjectRefusesASaveBeforeAnyRead(t *testing.T) {
 }
 
 // A process started without secret encryption keys has nothing to seal a
-// private key with, and says so rather than storing one in the clear.
-func TestDBGetPlatformWebPushSettingsWithoutEncryptionKeys(t *testing.T) {
+// private key with, so the read says so before the save that would need one,
+// and the save stores nothing in the clear.
+func TestDBPlatformWebPushSettingsWithoutEncryptionKeys(t *testing.T) {
 	t.Parallel()
 
 	pg := testutil.StartIsolatedPostgres(t)
@@ -332,13 +398,16 @@ func TestDBGetPlatformWebPushSettingsWithoutEncryptionKeys(t *testing.T) {
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("GetPlatformWebPushSettings code = %v, want failed_precondition", connect.CodeOf(err))
 	}
+	if _, err := updateWebPushSubject(client, operator, "mailto:push@example.com", webpushsettings.NoRevision); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("UpdatePlatformWebPushSubject code = %v, want failed_precondition", connect.CodeOf(err))
+	}
 	if got := countRows(t, pg, `SELECT COUNT(*) FROM platform_webpush_config`); got != 0 {
 		t.Fatalf("platform_webpush_config rows = %d, want none", got)
 	}
 }
 
-// An auditor may read the settings, which generates the pair, but may not turn
-// Web Push on.
+// An auditor may read the settings but may not turn Web Push on, and so never
+// generates the pair.
 func TestDBPlatformAuditorCannotUpdateTheWebPushSubject(t *testing.T) {
 	t.Parallel()
 
@@ -349,5 +418,8 @@ func TestDBPlatformAuditorCannotUpdateTheWebPushSubject(t *testing.T) {
 	read := getWebPushSettings(t, client, auditor)
 	if _, err := updateWebPushSubject(client, auditor, "mailto:push@example.com", read.GetRevision()); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("UpdatePlatformWebPushSubject code = %v, want permission_denied", connect.CodeOf(err))
+	}
+	if got := countRows(t, pg, `SELECT COUNT(*) FROM platform_webpush_config`); got != 0 {
+		t.Fatalf("platform_webpush_config rows = %d, want none", got)
 	}
 }

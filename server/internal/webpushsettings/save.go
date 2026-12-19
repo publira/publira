@@ -27,8 +27,12 @@ var (
 	// past, or on a read of a row that is no longer there.
 	ErrConflict = errors.New("platform web push settings have changed since they were read")
 
-	errNonPositiveRevision = errors.New("expected_revision must be positive")
+	errNegativeRevision = errors.New("expected_revision must not be negative")
 )
+
+// NoRevision is the revision of settings never saved: no key pair is stored
+// yet, and a save based on reading that generates one.
+const NoRevision int64 = 0
 
 // siteRevalidationDelay is how long after a save turning Web Push on each
 // tenant's site cache is dropped. The storefront API keeps the key it publishes
@@ -60,9 +64,9 @@ func Get(ctx context.Context, q CredentialsQuerier) (dbmodels.PlatformWebpushCon
 // SaveParams saves the subject deliveries are signed with.
 type SaveParams struct {
 	Subject string
-	// ExpectedRevision is the revision the subject was read at. Nil generates
-	// the key pair when none is stored and saves over whatever is, for a
-	// caller that read nothing.
+	// ExpectedRevision is the revision the subject was read at, [NoRevision]
+	// when nothing was stored. Nil generates the key pair when none is stored
+	// and saves over whatever is, for a caller that read nothing.
 	ExpectedRevision *int64
 }
 
@@ -71,15 +75,16 @@ func (p SaveParams) Validate() error {
 	if err := ValidateSubject(NormalizeSubject(p.Subject)); err != nil {
 		return &fielderr.Invalid{Field: FieldSubject, Err: err}
 	}
-	if p.ExpectedRevision != nil && *p.ExpectedRevision <= 0 {
-		return &fielderr.Invalid{Field: FieldExpectedRevision, Err: errNonPositiveRevision}
+	if p.ExpectedRevision != nil && *p.ExpectedRevision < NoRevision {
+		return &fielderr.Invalid{Field: FieldExpectedRevision, Err: errNegativeRevision}
 	}
 	return nil
 }
 
 // SaveSubject writes p in one transaction on db, with its entry filed under
 // actor. The stored key pair is kept, because replacing it would invalidate
-// every subscription made against it; mgr seals one only when none is stored.
+// every subscription made against it; mgr seals one only when none is stored,
+// and generating it files an entry of its own under actor.
 //
 // The first subject turns Web Push on, which every tenant's site shows by
 // offering browser notifications, so that save also owes each site a drop of
@@ -103,21 +108,38 @@ func SaveSubject(
 	defer tx.Rollback() //nolint:errcheck
 
 	q := dbmodels.New(tx)
-	if p.ExpectedRevision == nil {
-		if _, err := Ensure(ctx, q, mgr); err != nil {
+	readNothing := p.ExpectedRevision != nil && *p.ExpectedRevision == NoRevision
+	if p.ExpectedRevision == nil || readNothing {
+		_, generated, err := Ensure(ctx, q, mgr)
+		if err != nil {
 			return dbmodels.PlatformWebpushConfig{}, err
+		}
+		// A pair another save stored since the caller read nothing is settings
+		// the caller has not seen, so its save is refused like a stale one.
+		if readNothing && !generated {
+			return dbmodels.PlatformWebpushConfig{}, ErrConflict
+		}
+		if generated {
+			if err := auditlog.WritePlatform(ctx, q, logger, actor.Entry(auditlog.PlatformEntry{
+				Action:     "platform_webpush_key_pair_generated",
+				TargetType: "webpush_config",
+				TargetID:   "platform",
+				Outcome:    auditlog.OutcomeSuccess,
+			})); err != nil {
+				return dbmodels.PlatformWebpushConfig{}, fmt.Errorf("audit platform_webpush_key_pair_generated: %w", err)
+			}
 		}
 	}
 	current, err := q.LockPlatformWebPushConfig(ctx)
 	if isNoRows(err) {
-		// The read that yields a revision generates the row, so none means
-		// the caller read nothing that is still here.
+		// Any revision but NoRevision was read from a stored row, so none
+		// means the caller read nothing that is still here.
 		return dbmodels.PlatformWebpushConfig{}, ErrConflict
 	}
 	if err != nil {
 		return dbmodels.PlatformWebpushConfig{}, fmt.Errorf("lock web push settings: %w", err)
 	}
-	if p.ExpectedRevision != nil && *p.ExpectedRevision != current.Revision {
+	if p.ExpectedRevision != nil && !readNothing && *p.ExpectedRevision != current.Revision {
 		return dbmodels.PlatformWebpushConfig{}, ErrConflict
 	}
 	// A pair Ensure generated just now has no subject yet, so this only ever

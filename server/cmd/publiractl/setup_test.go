@@ -188,7 +188,7 @@ func TestSetupWithEveryFlagAndThenOnTheFinishedInstall(t *testing.T) {
 		t.Fatalf("test messages = %d, want 1", got)
 	}
 	if got := platformActions(t, env.pg); got != "platform_settings_updated,platform_storage_connection_tested,platform_storage_settings_updated,"+
-		"platform_email_settings_updated,platform_smtp_test_email_sent,platform_webpush_subject_updated,tenant_created,tenant_member_created" {
+		"platform_email_settings_updated,platform_smtp_test_email_sent,platform_webpush_key_pair_generated,platform_webpush_subject_updated,tenant_created,tenant_member_created" {
 		t.Fatalf("audit actions = %s", got)
 	}
 

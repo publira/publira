@@ -102,6 +102,10 @@ export const getAuditActionOptions = async (
       value: "platform_storage_settings_updated",
     },
     {
+      label: t("platform.audit.actions.platform_webpush_key_pair_generated"),
+      value: "platform_webpush_key_pair_generated",
+    },
+    {
       label: t("platform.audit.actions.platform_webpush_subject_updated"),
       value: "platform_webpush_subject_updated",
     },

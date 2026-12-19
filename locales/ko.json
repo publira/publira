@@ -8476,6 +8476,7 @@
         "platform_smtp_test_email_sent": "SMTP 테스트 메일 발송",
         "platform_storage_connection_tested": "스토리지 연결 테스트",
         "platform_storage_settings_updated": "스토리지 설정 변경",
+        "platform_webpush_key_pair_generated": "Web Push 키 쌍 생성",
         "platform_webpush_subject_updated": "Web Push 연락처 변경",
         "tenant_admin_invite_canceled": "테넌트 멤버 초대 취소",
         "tenant_admin_invite_resent": "테넌트 멤버 초대 재발송",

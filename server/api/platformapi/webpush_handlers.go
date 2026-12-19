@@ -20,22 +20,33 @@ func platformWebPushSettingsToProto(stored webpushsettings.Stored) *publirasplat
 	}
 }
 
+// GetPlatformWebPushSettings writes nothing: while no key pair is stored it
+// answers settings without a public key at [webpushsettings.NoRevision], and the
+// first save generates the pair.
 func (s *platformServer) GetPlatformWebPushSettings(
 	ctx context.Context,
 	_ *publirasplatformv1.GetPlatformWebPushSettingsRequest,
 ) (*publirasplatformv1.GetPlatformWebPushSettingsResponse, error) {
-	// Reading the settings generates the key pair when none is stored.
-	config, err := webpushsettings.Ensure(ctx, s.queriesFor(ctx), s.encryptor)
+	config, found, err := webpushsettings.Get(ctx, s.queriesFor(ctx))
 	if err != nil {
 		return nil, s.webPushSettingsError(ctx, err)
 	}
+	// That first save cannot seal a private key without the encryption keys,
+	// so the read says so before an operator types a subject for nothing.
+	if !found && s.encryptor == nil {
+		return nil, s.webPushSettingsError(ctx, webpushsettings.ErrSecretManagerUnavailable)
+	}
+	stored := webpushsettings.Stored{Revision: webpushsettings.NoRevision}
+	if found {
+		stored = webpushsettings.FromConfig(config)
+	}
 	return &publirasplatformv1.GetPlatformWebPushSettingsResponse{
-		Settings: platformWebPushSettingsToProto(webpushsettings.FromConfig(config)),
+		Settings: platformWebPushSettingsToProto(stored),
 	}, nil
 }
 
 // UpdatePlatformWebPushSubject saves only over the revision the request
-// states, so a read that generated the key pair comes first.
+// states, generating the key pair when the request states that none was stored.
 func (s *platformServer) UpdatePlatformWebPushSubject(
 	ctx context.Context,
 	req *publirasplatformv1.UpdatePlatformWebPushSubjectRequest,
