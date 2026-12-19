@@ -135,6 +135,7 @@ source_updated: 2026-12-19
 2. 添加一个Webhook端点。其URL是在**添加服务商**中选择Stripe后，或添加Stripe后在其卡片上，控制台在**支付设置**下显示的**Webhook URL**，即租户自己网站域名上的`https://<tenant-domain>/api/v1/webhook/payment/stripe`。选择以下事件；如果租户销售订阅方案，还要加上[订阅方案](./5-subscription-plans.md#开始之前)列出的事件：
    - `checkout.session.completed`
    - `checkout.session.async_payment_succeeded`
+   - `checkout.session.async_payment_failed`。在现有端点也选中此事件，即可在延迟付款失败时立即释放促销码的使用额度。
    - `checkout.session.expired`
    - `charge.refunded`
    - `refund.updated`

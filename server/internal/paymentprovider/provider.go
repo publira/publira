@@ -388,6 +388,8 @@ type CheckoutRequest struct {
 	// no code of its own has nothing to close. Left out of the encoding an
 	// idempotency key is made from while it is false.
 	DisallowProviderCodes bool `json:",omitzero"`
+	// Omitted from the idempotency key so retrying a reservation reuses the checkout.
+	PromotionCodeHoldAttemptID uuid.UUID `json:"-"`
 	// IdempotencyKey is the same for every attempt that sends the same request,
 	// so a retried request reuses the provider's checkout, and differs between
 	// requests whose other fields differ, which the provider would refuse or
@@ -409,6 +411,12 @@ type CheckoutRequest struct {
 	// It is empty for every other provider, and is left out of the encoding an
 	// idempotency key is made from.
 	PageURL string `json:",omitzero"`
+}
+
+// CheckoutWithIDStarter returns the provider's checkout ID so the server can
+// track a promotion code until that particular checkout settles or closes.
+type CheckoutWithIDStarter interface {
+	StartCheckoutWithID(context.Context, Credentials, CheckoutRequest) (checkoutURL, checkoutID string, err error)
 }
 
 // BrowserCheckoutPath answers the path on a tenant's storefront of the page
@@ -563,29 +571,38 @@ type CheckoutExpired struct {
 	Purchase   Purchase
 }
 
+// CheckoutPaymentPending reports an unpaid completion that can still settle.
+type CheckoutPaymentPending struct {
+	ID         string
+	CheckoutID string
+	Purchase   Purchase
+}
+
 // Ignored is a notification the purchase flow has no use for.
 type Ignored struct {
 	ID   string
 	Type string
 }
 
-func (e PurchaseCompleted) NotificationID() string  { return e.ID }
-func (e CheckoutAuthorized) NotificationID() string { return e.ID }
-func (e Refunded) NotificationID() string           { return e.ID }
-func (e RefundFailed) NotificationID() string       { return e.ID }
-func (e Disputed) NotificationID() string           { return e.ID }
-func (e DisputeLost) NotificationID() string        { return e.ID }
-func (e CheckoutExpired) NotificationID() string    { return e.ID }
-func (e Ignored) NotificationID() string            { return e.ID }
+func (e PurchaseCompleted) NotificationID() string      { return e.ID }
+func (e CheckoutAuthorized) NotificationID() string     { return e.ID }
+func (e Refunded) NotificationID() string               { return e.ID }
+func (e RefundFailed) NotificationID() string           { return e.ID }
+func (e Disputed) NotificationID() string               { return e.ID }
+func (e DisputeLost) NotificationID() string            { return e.ID }
+func (e CheckoutExpired) NotificationID() string        { return e.ID }
+func (e CheckoutPaymentPending) NotificationID() string { return e.ID }
+func (e Ignored) NotificationID() string                { return e.ID }
 
-func (PurchaseCompleted) isEvent()  {}
-func (CheckoutAuthorized) isEvent() {}
-func (Refunded) isEvent()           {}
-func (RefundFailed) isEvent()       {}
-func (Disputed) isEvent()           {}
-func (DisputeLost) isEvent()        {}
-func (CheckoutExpired) isEvent()    {}
-func (Ignored) isEvent()            {}
+func (PurchaseCompleted) isEvent()      {}
+func (CheckoutAuthorized) isEvent()     {}
+func (Refunded) isEvent()               {}
+func (RefundFailed) isEvent()           {}
+func (Disputed) isEvent()               {}
+func (DisputeLost) isEvent()            {}
+func (CheckoutExpired) isEvent()        {}
+func (CheckoutPaymentPending) isEvent() {}
+func (Ignored) isEvent()                {}
 
 // Transaction is one payment the provider took, as [Provider.ListTransactions]
 // reads it from the provider's own records.

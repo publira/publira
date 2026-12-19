@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http/httptest"
+	"path"
 	"slices"
 	"strings"
 	"testing"
@@ -17,6 +18,7 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentprovider/paymentprovidertest"
 	"github.com/publira/publira/server/internal/paymentprovider/providers"
@@ -50,6 +52,11 @@ type promotionCodeEnv struct {
 }
 
 func newPromotionCodeEnv(t *testing.T, guards readerGuards) *promotionCodeEnv {
+	t.Helper()
+	return newPromotionCodeEnvWithProvider(t, guards, nil)
+}
+
+func newPromotionCodeEnvWithProvider(t *testing.T, guards readerGuards, provider paymentprovider.Provider) *promotionCodeEnv {
 	t.Helper()
 	pg := testutil.StartIsolatedPostgres(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -90,8 +97,11 @@ func newPromotionCodeEnv(t *testing.T, guards readerGuards) *promotionCodeEnv {
 
 	db := pg.OpenPublicDB(t)
 	checkout := newCapturingCheckoutProvider()
+	if provider == nil {
+		provider = checkout
+	}
 	server := newAPIServer(db, dbmodels.New(db), encryptor, testutil.TokenManager(), nil, slog.Default(), guards, openMailGuard(), nil)
-	server.paymentProviders = paymentprovider.NewRegistry(checkout)
+	server.paymentProviders = paymentprovider.NewRegistry(provider)
 	ts := httptest.NewServer(handlerFromServer(server))
 	t.Cleanup(ts.Close)
 	transport := connecthttp.NewTransport(ts.Client(), ts.URL)
@@ -926,9 +936,115 @@ func TestDBAnUnpaidCheckoutCountsTowardTheReadersPromotionCodeLimit(t *testing.T
 	}
 }
 
-// A hold counts only until the checkout it was taken for can no longer be
-// paid, after which the reader may start another sale with the code, and the
-// expired hold is deleted.
+func TestDBStripeCheckoutHoldsAPromotionCodeUntilItsTerminalEvent(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		name     string
+		event    string
+		status   string
+		readBack bool
+	}{
+		{name: "payment succeeds", event: "checkout.session.async_payment_succeeded", status: "paid"},
+		{name: "payment fails", event: "checkout.session.async_payment_failed", status: "unpaid"},
+		{name: "checkout expires", event: "checkout.session.expired", status: "unpaid"},
+		{name: "worker reads back a failed payment", event: "checkout.session.async_payment_failed", status: "unpaid", readBack: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			fixture := stripetest.NewFixture(t)
+			env := newPromotionCodeEnvWithProvider(t, openReaderGuards(), fixture.Provider())
+			codeID := seedPromotionCode(t, env.pg, env.tenant.ID, promotionCodeSeed{
+				code: "ONCE", kind: "percent", value: 20,
+				maxRedemptionsPerReader: sql.NullInt32{Int32: 1, Valid: true},
+			})
+			started, err := env.client.StartEpisodeCheckout(env.ctx(), &publirav1.StartEpisodeCheckoutRequest{
+				Tenant: tenantContext(env.tenant), EpisodeId: env.episode.ID.String(), PromotionCode: "ONCE",
+			})
+			if err != nil {
+				t.Fatalf("StartEpisodeCheckout: %v", err)
+			}
+			if got := env.holds(t, codeID); got != 0 {
+				t.Fatalf("provisional holds after starting a Stripe checkout = %d, want 0", got)
+			}
+			activeHolds := func() int {
+				return env.count(t, `SELECT count(*) FROM promotion_code_checkout_holds WHERE tenant_id = $1 AND NOT closed`, env.tenant.ID)
+			}
+			if got := activeHolds(); got != 1 {
+				t.Fatalf("active Stripe checkout holds = %d, want 1", got)
+			}
+
+			metadata := stripetest.PurchaseMetadata(paymentprovider.Purchase{
+				TenantID: env.tenant.ID, ReaderID: env.reader.ID, EpisodeID: env.episode.ID,
+				Kind: paymentprovider.KindPurchase, Price: 400, ListPrice: 500, PromotionCodeID: codeID,
+			})
+			checkoutID := path.Base(started.CheckoutUrl)
+			notify := func(event, status string) {
+				t.Helper()
+				payload, headers := stripetest.SignedEvent(t, testCheckoutWebhookSecret, event, map[string]any{
+					"id": checkoutID, "mode": "payment", "payment_status": status,
+					"payment_intent": "pi_episode", "amount_total": 400, "currency": "jpy", "metadata": metadata,
+				})
+				if _, err := env.client.ProcessPaymentWebhook(context.Background(), stripeWebhookRequest(env.tenant.ID.String(), payload, headers)); err != nil {
+					t.Fatalf("ProcessPaymentWebhook(%s): %v", event, err)
+				}
+			}
+			startVolume := func() error {
+				_, err := env.client.StartVolumeCheckout(env.ctx(), &publirav1.StartVolumeCheckoutRequest{
+					Tenant: tenantContext(env.tenant), VolumeId: env.volume.ID.String(), PromotionCode: "ONCE",
+				})
+				return err
+			}
+
+			if test.event != "checkout.session.expired" {
+				notify("checkout.session.completed", "unpaid")
+			}
+			assertPromotionCodeRefusal(t, "another sale with a reserved code", startVolume(), rpcerrors.ReasonPromotionCodeAlreadyRedeemed)
+
+			if test.readBack {
+				ctx := context.Background()
+				var eventID uuid.UUID
+				if err := env.pg.DB.QueryRowContext(ctx, "SELECT id FROM outbox_events WHERE tenant_id = $1 AND event_type = $2", env.tenant.ID, outbox.EventTypePromotionCodeCheckoutFollow).Scan(&eventID); err != nil {
+					t.Fatalf("find promotion code checkout follow event: %v", err)
+				}
+				event, err := dbmodels.New(env.pg.DB).GetOutboxEvent(ctx, eventID)
+				if err != nil {
+					t.Fatalf("read promotion code checkout follow event: %v", err)
+				}
+				follow := NewPaymentCheckoutFollowHandler(PaymentFollowConfig{
+					DB: env.pg.OpenOutboxDB(t), Encryptor: env.server.encryptor, Providers: env.server.paymentProviders,
+				})
+				if err := follow(ctx, event); !outbox.IsBlocked(err) {
+					t.Fatalf("read back an open checkout = %v, want blocked", err)
+				}
+				fixture.API.FailCheckoutSessionPayment(checkoutID)
+				if err := follow(ctx, event); err != nil {
+					t.Fatalf("read back a failed checkout: %v", err)
+				}
+			} else {
+				notify(test.event, test.status)
+				notify(test.event, test.status)
+			}
+			if test.event != "checkout.session.expired" {
+				notify("checkout.session.completed", "unpaid")
+			}
+			if got := activeHolds(); got != 0 {
+				t.Fatalf("active holds after terminal delivery and retries = %d, want 0", got)
+			}
+
+			if test.status == "paid" {
+				if got := env.count(t, `SELECT count(*) FROM promotion_code_redemptions WHERE tenant_id = $1 AND promotion_code_id = $2`, env.tenant.ID, codeID); got != 1 {
+					t.Fatalf("redemptions after payment and retries = %d, want 1", got)
+				}
+				assertPromotionCodeRefusal(t, "another sale with a redeemed code", startVolume(), rpcerrors.ReasonPromotionCodeAlreadyRedeemed)
+			} else if err := startVolume(); err != nil {
+				t.Fatalf("StartVolumeCheckout with the released code: %v", err)
+			}
+		})
+	}
+}
+
 func TestDBAnExpiredPromotionCodeHoldNoLongerCounts(t *testing.T) {
 	t.Parallel()
 

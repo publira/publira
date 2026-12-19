@@ -33,16 +33,34 @@ SELECT pc.id,
     )::integer AS reader_redemption_count,
     (
         SELECT count(*)
-        FROM promotion_code_holds h
-        WHERE h.tenant_id = pc.tenant_id
-            AND h.user_id = sqlc.arg('user_id')::uuid
-            AND h.promotion_code_id = pc.id
-            AND h.expires_at > NOW()
-            AND NOT (
-                h.episode_id IS NOT DISTINCT FROM sqlc.narg('episode_id')::uuid
-                AND h.volume_id IS NOT DISTINCT FROM sqlc.narg('volume_id')::uuid
-                AND h.kind = sqlc.arg('kind')::text
-            )
+        FROM (
+            SELECT h.episode_id, h.volume_id, h.kind
+            FROM promotion_code_holds h
+            WHERE h.tenant_id = pc.tenant_id
+                AND h.user_id = sqlc.arg('user_id')::uuid
+                AND h.promotion_code_id = pc.id
+                AND h.expires_at > NOW()
+            UNION
+            SELECT h.episode_id, h.volume_id, h.kind
+            FROM promotion_code_checkout_holds h
+            WHERE h.tenant_id = pc.tenant_id
+                AND h.user_id = sqlc.arg('user_id')::uuid
+                AND h.promotion_code_id = pc.id
+                AND NOT h.closed
+                -- A previous-release server can record a payment without closing its hold.
+                AND NOT EXISTS (
+                    SELECT 1
+                    FROM purchases p
+                    WHERE p.tenant_id = h.tenant_id
+                        AND p.provider = 'stripe'
+                        AND p.provider_checkout_id = h.checkout_id
+                )
+        ) AS held
+        WHERE NOT (
+            held.episode_id IS NOT DISTINCT FROM sqlc.narg('episode_id')::uuid
+            AND held.volume_id IS NOT DISTINCT FROM sqlc.narg('volume_id')::uuid
+            AND held.kind = sqlc.arg('kind')::text
+        )
     )::integer + (
         SELECT count(*)
         FROM store_purchase_intents i
@@ -166,6 +184,36 @@ WHERE tenant_id = sqlc.arg('tenant_id')::uuid
     AND episode_id IS NOT DISTINCT FROM sqlc.narg('episode_id')::uuid
     AND volume_id IS NOT DISTINCT FROM sqlc.narg('volume_id')::uuid
     AND kind = sqlc.arg('kind')::text;
+
+-- name: RecordPromotionCodeCheckoutHold :execrows
+-- A terminal event can come before a retry of the checkout request or the
+-- earlier unpaid completion. Keep its outcome so neither can reopen the hold.
+INSERT INTO promotion_code_checkout_holds (
+        tenant_id, checkout_id, user_id, promotion_code_id, episode_id, volume_id, kind, closed
+    )
+SELECT u.tenant_id,
+    sqlc.arg('checkout_id')::text,
+    u.id,
+    pc.id,
+    sqlc.narg('episode_id')::uuid,
+    sqlc.narg('volume_id')::uuid,
+    sqlc.arg('kind')::text,
+    sqlc.arg('closed')::boolean
+FROM users u
+    JOIN promotion_codes pc ON pc.tenant_id = u.tenant_id
+WHERE u.tenant_id = sqlc.arg('tenant_id')::uuid
+    AND u.id = sqlc.arg('user_id')::uuid
+    AND pc.id = sqlc.arg('promotion_code_id')::uuid
+ON CONFLICT (tenant_id, checkout_id) DO
+UPDATE SET closed = TRUE
+WHERE EXCLUDED.closed AND NOT promotion_code_checkout_holds.closed;
+
+-- name: GetActivePromotionCodeCheckoutHold :one
+SELECT h.*
+FROM promotion_code_checkout_holds h
+WHERE h.tenant_id = sqlc.arg('tenant_id')::uuid
+    AND h.checkout_id = sqlc.arg('checkout_id')::text
+    AND NOT h.closed;
 
 -- name: CreatePromotionCodeRedemption :exec
 -- Records that a purchase redeemed a code. A purchase redeems once, so the

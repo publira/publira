@@ -135,6 +135,7 @@ source_updated: 2026-12-19
 2. 新增Webhook端點。其URL是主控台在**付款設定**下顯示的**Webhook URL**（在**新增服務商**中選擇Stripe後即會顯示，新增之後則顯示在Stripe的卡片上），也就是租戶自己網站網域上的`https://<tenant-domain>/api/v1/webhook/payment/stripe`。選取以下事件；若租戶販售訂閱方案，再加上[訂閱方案](./5-subscription-plans.md#開始之前)列出的事件：
    - `checkout.session.completed`
    - `checkout.session.async_payment_succeeded`
+   - `checkout.session.async_payment_failed`。在現有端點也選取此事件，即可在延遲付款失敗時立即釋出促銷代碼的使用額度。
    - `checkout.session.expired`
    - `charge.refunded`
    - `refund.updated`

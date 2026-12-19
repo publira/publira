@@ -162,6 +162,7 @@ func TestWorkerDropsOnlyMessagesForASuspendedTenant(t *testing.T) {
 		outbox.EventTypeSubscriptionCancel,
 		outbox.EventTypePaymentRefundFollow,
 		outbox.EventTypePaymentCheckoutFollow,
+		outbox.EventTypePromotionCodeCheckoutFollow,
 	}
 
 	for _, eventType := range slices.Concat(messages, others) {

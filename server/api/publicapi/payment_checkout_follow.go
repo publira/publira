@@ -9,10 +9,12 @@ import (
 	"net/http"
 
 	"connectrpc.com/connect/v2"
+	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/paymentprovider"
+	"github.com/publira/publira/server/internal/paymentprovider/stripe"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/tenantconn"
@@ -56,7 +58,7 @@ func NewPaymentCheckoutFollowHandler(cfg PaymentFollowConfig) outbox.Handler {
 			return outbox.Blocked(fmt.Errorf("payment provider %q is not registered", payload.Provider))
 		}
 		follower, ok := registered.(paymentprovider.CheckoutFollower)
-		if !ok {
+		if !ok && event.EventType != outbox.EventTypePromotionCodeCheckoutFollow {
 			return outbox.Permanent(fmt.Errorf("payment provider %q does not follow its checkouts", payload.Provider))
 		}
 
@@ -69,6 +71,10 @@ func NewPaymentCheckoutFollowHandler(cfg PaymentFollowConfig) outbox.Handler {
 		defer release()
 		ctx = rpcmiddleware.WithTenantConn(ctx, conn)
 		ctx = rpcmiddleware.WithTenantQueries(ctx, dbmodels.New(conn))
+
+		if event.EventType == outbox.EventTypePromotionCodeCheckoutFollow {
+			return s.followPromotionCodeCheckout(ctx, tenantID, payload.CheckoutID, registered)
+		}
 
 		// Whether the checkout can still be paid is settled before its payment
 		// is read, so that a read finding it unpaid once it cannot be has seen
@@ -125,6 +131,51 @@ func NewPaymentCheckoutFollowHandler(cfg PaymentFollowConfig) outbox.Handler {
 			return outbox.Permanent(fmt.Errorf("the payment of checkout %s read as %T", payload.CheckoutID, parsed))
 		}
 	}
+}
+
+func (s *apiServer) followPromotionCodeCheckout(ctx context.Context, tenantID uuid.UUID, checkoutID string, registered paymentprovider.Provider) error {
+	provider, ok := registered.(*stripe.Provider)
+	if !ok {
+		return outbox.Permanent(fmt.Errorf("payment provider %q does not track Stripe checkout holds", registered.Declaration().ID))
+	}
+	hold, err := s.queriesFor(ctx).GetActivePromotionCodeCheckoutHold(ctx, dbmodels.GetActivePromotionCodeCheckoutHoldParams{
+		TenantID: tenantID, CheckoutID: checkoutID,
+	})
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("read promotion code checkout hold: %w", err)
+	}
+
+	_, credentials, err := s.paymentStore(ctx).LoadProvider(ctx, tenantID, stripe.ID)
+	if paymentsettings.IsUnavailable(err) {
+		return outbox.Blocked(fmt.Errorf("load the payment settings: %w", err))
+	}
+	if err != nil {
+		return fmt.Errorf("load the payment settings: %w", err)
+	}
+	closedUnpaid, paid, err := provider.CheckoutSettlement(ctx, credentials, checkoutID)
+	if errors.Is(err, paymentprovider.ErrCredentialsRefused) {
+		return outbox.Blocked(fmt.Errorf("read checkout settlement: %w", err))
+	}
+	if err != nil {
+		return fmt.Errorf("read checkout settlement: %w", err)
+	}
+	// The paid webhook replaces the hold with the redemption atomically.
+	if paid {
+		return nil
+	}
+	if !closedUnpaid {
+		return outbox.Blocked(errors.New("checkout payment is still open"))
+	}
+	return followedCheckoutError(s.recordCheckoutExpiry(ctx, tenantID, provider, paymentprovider.CheckoutExpired{
+		CheckoutID: checkoutID,
+		Purchase: paymentprovider.Purchase{
+			TenantID: tenantID, ReaderID: hold.UserID, PromotionCodeID: hold.PromotionCodeID,
+			EpisodeID: hold.EpisodeID.UUID, VolumeID: hold.VolumeID.UUID, Kind: paymentprovider.Kind(hold.Kind),
+		},
+	}))
 }
 
 // followedCheckoutError answers what the worker makes of err, which recording

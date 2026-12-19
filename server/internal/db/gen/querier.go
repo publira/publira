@@ -986,6 +986,7 @@ type Querier interface {
 	// purchase of the volume holding the episode, or of a bundle holding it,
 	// counts as its permanent copy.
 	GetActiveEpisodePurchaseKinds(ctx context.Context, arg GetActiveEpisodePurchaseKindsParams) (GetActiveEpisodePurchaseKindsRow, error)
+	GetActivePromotionCodeCheckoutHold(ctx context.Context, arg GetActivePromotionCodeCheckoutHoldParams) (PromotionCodeCheckoutHold, error)
 	// Return the first tenant that matches admin_domain, or the admin.{domain}
 	// fallback, keeping the order of the candidate host names.
 	GetAdminTenantByDomains(ctx context.Context, domains []string) (Tenant, error)
@@ -5108,6 +5109,9 @@ type Querier interface {
 	RecordPlatformUserMfaTotpFailure(ctx context.Context, arg RecordPlatformUserMfaTotpFailureParams) (PlatformUserMfaTotp, error)
 	// Signing out twice with the same token records it once.
 	RecordPlatformUserSessionSignedOut(ctx context.Context, arg RecordPlatformUserSessionSignedOutParams) error
+	// A terminal event can come before a retry of the checkout request or the
+	// earlier unpaid completion. Keep its outcome so neither can reopen the hold.
+	RecordPromotionCodeCheckoutHold(ctx context.Context, arg RecordPromotionCodeCheckoutHoldParams) (int64, error)
 	// Records what the provider has refunded against one purchase, matched by the
 	// payment the refund notification names. Nothing matches when the payment
 	// belongs to another tenant, another provider, or no purchase here, and the

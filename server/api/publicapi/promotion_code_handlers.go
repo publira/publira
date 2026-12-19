@@ -14,7 +14,9 @@ import (
 
 	"github.com/publira/publira/server/api/protomapper"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/paymentprovider"
+	"github.com/publira/publira/server/internal/paymentprovider/stripe"
 	"github.com/publira/publira/server/internal/promotioncode"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
@@ -490,6 +492,50 @@ func recordPromotionCodeRedemption(ctx context.Context, q *dbmodels.Queries, pur
 	})
 }
 
+func promotionCodeCheckoutHold(checkoutID string, purchase paymentprovider.Purchase, closed bool) dbmodels.RecordPromotionCodeCheckoutHoldParams {
+	return dbmodels.RecordPromotionCodeCheckoutHoldParams{
+		TenantID:        purchase.TenantID,
+		CheckoutID:      checkoutID,
+		UserID:          purchase.ReaderID,
+		PromotionCodeID: purchase.PromotionCodeID,
+		EpisodeID:       uuid.NullUUID{UUID: purchase.EpisodeID, Valid: purchase.EpisodeID != uuid.Nil},
+		VolumeID:        uuid.NullUUID{UUID: purchase.VolumeID, Valid: purchase.VolumeID != uuid.Nil},
+		Kind:            string(purchase.Kind),
+		Closed:          closed,
+	}
+}
+
+// Replace the provisional hold atomically so another sale cannot see a gap.
+func (s *apiServer) bindPromotionCodeCheckout(ctx context.Context, checkoutID string, purchase paymentprovider.Purchase, attemptID uuid.UUID) error {
+	hold := promotionCodeCheckoutHold(checkoutID, purchase, false)
+	tx, err := s.beginTenantTx(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback() //nolint:errcheck
+	q := dbmodels.New(tx)
+	if _, err := q.RecordPromotionCodeCheckoutHold(ctx, hold); err != nil {
+		return err
+	}
+	if err := outbox.QueuePromotionCodeCheckoutFollow(ctx, q, hold.TenantID, stripe.ID, hold.CheckoutID); err != nil {
+		return err
+	}
+	if attemptID != uuid.Nil {
+		if err := q.DeletePromotionCodeHold(ctx, dbmodels.DeletePromotionCodeHoldParams{
+			TenantID:        hold.TenantID,
+			UserID:          hold.UserID,
+			PromotionCodeID: hold.PromotionCodeID,
+			EpisodeID:       hold.EpisodeID,
+			VolumeID:        hold.VolumeID,
+			Kind:            hold.Kind,
+			AttemptID:       attemptID,
+		}); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
 // hostedCheckoutLifetime is how long a checkout of a provider that keeps its
 // checkouts itself, and so declares no
 // [paymentprovider.Declaration.CheckoutLifetime], can be paid at the longest:
@@ -585,7 +631,7 @@ func (s *apiServer) holdPromotionCode(ctx context.Context, tenantID, userID uuid
 	if err != nil {
 		return heldPromotionCode{}, err
 	}
-	held := heldPromotionCode{appliedPromotionCode: applied, release: func(context.Context) {}}
+	held := heldPromotionCode{appliedPromotionCode: applied, attemptID: attemptID, release: func(context.Context) {}}
 	if inserted {
 		held.release = func(ctx context.Context) {
 			if err := s.queriesFor(ctx).DeletePromotionCodeHold(ctx, dbmodels.DeletePromotionCodeHoldParams{
@@ -610,7 +656,8 @@ func (s *apiServer) holdPromotionCode(ctx context.Context, tenantID, userID uuid
 // started.
 type heldPromotionCode struct {
 	appliedPromotionCode
-	release func(context.Context)
+	attemptID uuid.UUID
+	release   func(context.Context)
 }
 
 // maxQuotedSales is how many sales one PreviewPromotionCode call may quote:

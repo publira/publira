@@ -623,7 +623,9 @@ func workerConfig(
 	}
 	handlers.Register(outbox.EventTypePaymentRefundFollow, publicapi.NewPaymentRefundFollowHandler(paymentFollow))
 	// So does reading back the payment of a checkout.
-	handlers.Register(outbox.EventTypePaymentCheckoutFollow, publicapi.NewPaymentCheckoutFollowHandler(paymentFollow))
+	checkoutFollow := publicapi.NewPaymentCheckoutFollowHandler(paymentFollow)
+	handlers.Register(outbox.EventTypePaymentCheckoutFollow, checkoutFollow)
+	handlers.Register(outbox.EventTypePromotionCodeCheckoutFollow, checkoutFollow)
 	// A webhook goes to a server the tenant runs, which may be down for longer
 	// than the default budget spans.
 	handlers.RegisterWithAttempts(outbox.EventTypeWebhookDelivery, outbox.NewWebhookDeliveryHandler(outbox.WebhookDeliveryHandlerConfig{

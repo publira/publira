@@ -135,6 +135,7 @@ Stripe Dashboard에서 다음을 진행합니다.
 2. 웹훅 엔드포인트를 추가합니다. URL은 **제공자 추가**에서 Stripe를 고르면 콘솔의 **결제 설정**에, 추가한 뒤에는 Stripe의 카드에 표시되는 **웹훅 URL**로, 테넌트 자체 사이트 도메인의 `https://<tenant-domain>/api/v1/webhook/payment/stripe`입니다. 다음 이벤트를 선택하고, 테넌트가 구독 플랜을 판매한다면 [구독 플랜](./5-subscription-plans.md#시작하기-전에)에 나열된 이벤트도 추가로 선택합니다.
    - `checkout.session.completed`
    - `checkout.session.async_payment_succeeded`
+   - `checkout.session.async_payment_failed`. 기존 엔드포인트에도 추가하면 지연 결제가 실패하는 즉시 프로모션 코드 사용 한도가 복원됩니다.
    - `checkout.session.expired`
    - `charge.refunded`
    - `refund.updated`
