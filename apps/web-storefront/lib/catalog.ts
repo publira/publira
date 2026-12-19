@@ -1231,6 +1231,7 @@ export const listPublishedGenres = async (
           limit,
           locale,
           token,
+          includeAgeRatedFeaturedSeries: true,
           surface: ClientSurface.WEB,
           tenant: { tenantId: normalizedTenantId },
         });

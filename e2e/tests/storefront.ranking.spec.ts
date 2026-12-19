@@ -175,7 +175,7 @@ test.describe("web-storefront ranking", () => {
     expect(html).not.toContain(R18_RANKED_SERIES.title);
   });
 
-  test("a genre tile draws its weekly leaderboard before its newest series", async ({
+  test("a genre tile keeps its leaderboard order and hides a rated cover until confirmation", async ({
     page,
   }) => {
     await page.goto(storefrontPath("/genres"));
@@ -185,21 +185,32 @@ test.describe("web-storefront ranking", () => {
       .filter({ has: page.getByRole("link", { name: RANKED_GENRE.name }) });
 
     const covers = tile.locator("img");
-    await expect(covers).toHaveCount(RANKED_GENRE.coverSeriesNumbers.length);
 
-    // The covers are `alt=""`, so the series each one is comes from its URL.
-    const imageIds = await covers.evaluateAll((images) =>
-      images.map(
-        (image) =>
-          /\/images\/series\/(?<id>[^/]+)\//u.exec(
-            image.getAttribute("src") ?? ""
-          )?.groups?.id
-      )
-    );
+    const imageIds = () =>
+      covers.evaluateAll((images) =>
+        images.map(
+          (image) =>
+            /\/images\/series\/(?<id>[^/]+)\//u.exec(
+              image.getAttribute("src") ?? ""
+            )?.groups?.id
+        )
+      );
 
-    expect(imageIds).toEqual(
-      RANKED_GENRE.coverSeriesNumbers.map(seedSeriesImageId)
-    );
+    await expect
+      .poll(imageIds)
+      .toEqual(RANKED_GENRE.allAgesCoverSeriesNumbers.map(seedSeriesImageId));
+
+    await page.goto(storefrontPath("/ranking?rating=r15"));
+    await page.getByRole("button", { name: "I am 15 or older" }).click();
+    await expect(
+      page.getByRole("button", { name: "I am 15 or older" })
+    ).toHaveCount(0);
+
+    await page.goto(storefrontPath("/genres"));
+
+    await expect
+      .poll(imageIds)
+      .toEqual(RANKED_GENRE.coverSeriesNumbers.map(seedSeriesImageId));
   });
 
   test("a genre page opens on its weekly leaders and leads to the genre's own chart", async ({

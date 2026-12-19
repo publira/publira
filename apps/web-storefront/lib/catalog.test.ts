@@ -2023,6 +2023,9 @@ describe("catalog.listPublishedGenres", () => {
     const result = await listPublishedGenres("TENANT_001", "en");
 
     expect(mockListPublishedGenres).toHaveBeenCalledTimes(2);
+    expect(mockListPublishedGenres).toHaveBeenCalledWith(
+      expect.objectContaining({ includeAgeRatedFeaturedSeries: true })
+    );
     expect(result.ok && result.value).toEqual([
       {
         featuredSeries: [],
