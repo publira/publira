@@ -858,10 +858,10 @@ func TestEmailCopyWritesTheWholeMail(t *testing.T) {
 			wantText: "Aoto Press\n\nパスワードの再設定\n\n" +
 				"パスワード再設定のリクエストを受け付けました。\n\n" +
 				"以下のボタンから新しいパスワードを設定してください。\n\n" +
-				"パスワードを再設定する https://reader.example.test/confirm-password?token=reset\n\n" +
+				"パスワードを再設定 https://reader.example.test/confirm-password?token=reset\n\n" +
 				"このリンクの有効期限は2030/01/15 12:00です。\n\n" +
 				"心当たりがない場合、このメールは破棄してください。\n\n" +
-				"ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。 https://reader.example.test/confirm-password?token=reset\n\n" +
+				"ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。 https://reader.example.test/confirm-password?token=reset\n\n" +
 				"このメールはAoto Pressから送信されています。",
 		},
 	} {
@@ -983,7 +983,7 @@ func TestEmailCopyWritesAPurchaseReceipt(t *testing.T) {
 				"うち消費税 (8.5%) は￥9です。\n\n" +
 				"購入日時は2030/01/15 21:00です。\n\n" +
 				"購入済み一覧を開く https://reader.example.test/my/library\n\n" +
-				"ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。 https://reader.example.test/my/library\n\n" +
+				"ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。 https://reader.example.test/my/library\n\n" +
 				"このメールはAoto Pressから送信されています。",
 		},
 		{
@@ -1015,7 +1015,7 @@ func TestEmailCopyWritesAPurchaseReceipt(t *testing.T) {
 				"購入価格は$4.99 (USD) です。\n\n" +
 				"購入日時は2030/01/15 21:00です。\n\n" +
 				"購入済み一覧を開く https://reader.example.test/my/library\n\n" +
-				"ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。 https://reader.example.test/my/library\n\n" +
+				"ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。 https://reader.example.test/my/library\n\n" +
 				"このメールはAoto Pressから送信されています。",
 		},
 		{
@@ -1064,7 +1064,7 @@ func TestEmailCopyWritesAPurchaseReceipt(t *testing.T) {
 				"チップの金額は￥300 (JPY) です。\n\n" +
 				"贈った日時は2030/01/15 21:00です。\n\n" +
 				"購入済み一覧を開く https://reader.example.test/my/library\n\n" +
-				"ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。 https://reader.example.test/my/library\n\n" +
+				"ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。 https://reader.example.test/my/library\n\n" +
 				"このメールはAoto Pressから送信されています。",
 		},
 		{
@@ -1109,7 +1109,7 @@ func TestEmailCopyWritesAPurchaseReceipt(t *testing.T) {
 				"購入価格は￥2,700 (JPY) です。\n\n" +
 				"購入日時は2030/01/15 21:00です。\n\n" +
 				"購入済み一覧を開く https://reader.example.test/my/library\n\n" +
-				"ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。 https://reader.example.test/my/library\n\n" +
+				"ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。 https://reader.example.test/my/library\n\n" +
 				"このメールはAoto Pressから送信されています。",
 		},
 		{
@@ -1146,7 +1146,7 @@ func TestEmailCopyWritesAPurchaseReceipt(t *testing.T) {
 				"購入日時は2030/01/15 21:00です。\n\n" +
 				"利用期限は2030/07/14 21:00です。\n\n" +
 				"購入済み一覧を開く https://reader.example.test/my/library\n\n" +
-				"ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。 https://reader.example.test/my/library\n\n" +
+				"ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。 https://reader.example.test/my/library\n\n" +
 				"このメールはAoto Pressから送信されています。",
 		},
 	} {
@@ -1299,7 +1299,7 @@ func TestEmailCopyWritesAPurchaseRefundNotice(t *testing.T) {
 				"返金額は￥200 (JPY) です。\n\n" +
 				"返金は代金の一部のため、この返金で購入したエピソードが読めなくなることはありません。\n\n" +
 				"購入済み一覧を開く https://reader.example.test/my/library\n\n" +
-				"ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。 https://reader.example.test/my/library\n\n" +
+				"ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。 https://reader.example.test/my/library\n\n" +
 				"このメールはAoto Pressから送信されています。",
 		},
 	} {
@@ -1375,7 +1375,7 @@ func TestEmailCopyWritesASubscriptionStarted(t *testing.T) {
 				"2026/04/02 9:00まで、このプランの対象のエピソードを読めます。解約しない限り、その時点でプランは自動で更新されます。\n\n" +
 				"カードの変更、請求書の確認、解約は、マイページの「支払いの管理」から行えます。\n\n" +
 				"マイページを開く https://reader.example.test/my\n\n" +
-				"ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。 https://reader.example.test/my\n\n" +
+				"ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。 https://reader.example.test/my\n\n" +
 				"このメールはAoto Pressから送信されています。",
 		},
 	} {
@@ -1447,7 +1447,7 @@ func TestEmailCopyWritesASubscriptionRenewed(t *testing.T) {
 				"2026/05/02 9:00まで、このプランの対象のエピソードを読めます。解約しない限り、その時点でプランは再び自動で更新されます。\n\n" +
 				"カードの変更、請求書の確認、解約は、マイページの「支払いの管理」から行えます。\n\n" +
 				"マイページを開く https://reader.example.test/my\n\n" +
-				"ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。 https://reader.example.test/my\n\n" +
+				"ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。 https://reader.example.test/my\n\n" +
 				"このメールはAoto Pressから送信されています。",
 		},
 	} {
@@ -1564,7 +1564,7 @@ func TestEmailCopyWritesANotificationMail(t *testing.T) {
 				"Aoto Pressからお知らせが届きました。\n\n" +
 				"タイトルは「New terms of use」です。\n\n" +
 				"お知らせを読む https://reader.example.test/announcements\n\n" +
-				"ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。 https://reader.example.test/announcements\n\n" +
+				"ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。 https://reader.example.test/announcements\n\n" +
 				"このお知らせは、通知設定にかかわらずAoto Pressのすべての読者に送信されています。\n\n" +
 				"このメールはAoto Pressから送信されています。",
 		},
@@ -1767,7 +1767,7 @@ func TestEmailCopyWritesASubscriptionPaymentFailed(t *testing.T) {
 				"お支払いが完了するまでは、遅くとも2026/05/02 9:00まで、このプランの対象のエピソードを読めます。それより前にプランが終了した場合は、その時点で読めなくなります。\n\n" +
 				"引き続き読むには、マイページの「支払いの管理」から支払い方法を更新してください。\n\n" +
 				"マイページを開く https://reader.example.test/my\n\n" +
-				"ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。 https://reader.example.test/my\n\n" +
+				"ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。 https://reader.example.test/my\n\n" +
 				"このメールはAoto Pressから送信されています。",
 		},
 	} {
@@ -1819,7 +1819,7 @@ func TestEmailCopyWritesASubscriptionEnded(t *testing.T) {
 				"ご利用は2026/05/02 9:00に終了し、このプランの対象のエピソードは読めなくなりました。\n\n" +
 				"もう一度読むには、サブスクリプションプランのページからプランをお申し込みください。\n\n" +
 				"プランを見る https://reader.example.test/plans\n\n" +
-				"ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。 https://reader.example.test/plans\n\n" +
+				"ボタンが使えない場合は、次のURLをブラウザーに貼り付けてください。 https://reader.example.test/plans\n\n" +
 				"このメールはAoto Pressから送信されています。",
 			wantSubject: "Aoto Pressプランのご利用終了",
 		},

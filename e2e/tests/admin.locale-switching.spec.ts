@@ -62,6 +62,22 @@ test.describe("web-admin display language", () => {
     expect(await storedLocaleCookie(page)).toBe("en");
   });
 
+  test("the Japanese author list and form use the same creation label", async ({
+    page,
+  }) => {
+    await signInAsSeedAdmin(page, "/creators");
+    await switchConsoleLocale(page, "English", "日本語");
+
+    const createAuthor = "著者を作成";
+    await page.getByRole("link", { exact: true, name: createAuthor }).click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: createAuthor })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { exact: true, name: createAuthor })
+    ).toBeVisible();
+  });
+
   // The proxy writes the locale in front of the path itself, so one the
   // operator types there is part of the path and matches no screen.
   test("a URL that starts with a locale is not a route and changes no language", async ({

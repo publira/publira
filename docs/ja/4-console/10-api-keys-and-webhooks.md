@@ -2,7 +2,7 @@
 title: APIキーとWebhook
 description: テナントの自社システムに、管理APIを読み取るキーや、管理APIでシリーズとエピソードを登録するキーを渡し、販売、返金、会員登録、サブスクリプション、エピソードの公開と公開取り下げ、読者のコメント、お問い合わせの署名付きイベントを送ります。署名の検証方法と、断念された配信の再送も説明します。
 published: 2026-11-04
-updated: 2026-12-17
+updated: 2026-12-19
 source_updated: 2026-12-17
 ---
 
@@ -58,7 +58,7 @@ curl <server>/rpc/publira.admin.v1.AdminSeriesService/ListSeries \
 
 ### キーによる作品の変更
 
-**作品の編集**を持つキーは、コンソールと同じように、プロシージャーを1つずつ呼び出してエピソードを登録します。シリーズは`CreateSeries`と`UpdateSeries`、エピソードは`CreateEpisode`、ページは`UploadEpisodeImages`で登録します。ページはZIPやePubにまとめて送ることもできます。公開日時は`UpdateEpisodePublishSchedule`で設定します。そのほかの変更には、`UpdateEpisodeTitle`、`UpdateEpisodePricing`、`UpdateEpisodeLayout`、`ReplaceEpisodeImage`、`ReorderEpisodeImages`、`DeleteEpisodeImage`、`ReplaceEpisodeCredits`、`UploadSeriesEyeCatchImage`、`UploadSeriesEyeCatchAspectImage`、`DeleteSeriesEyeCatchImage`、`UploadEpisodeEyeCatchImage`、`UploadEpisodeEyeCatchAspectImage`を使います。キーで変更できるのはこれだけです。テナントの設定やメンバー、決済、読者と、[公開前の審査](./1-catalog/2-episodes.md#公開前の審査)の判断は、サインインしたメンバーにしか変更できません。
+**作品の編集**を持つキーは、コンソールと同じように、プロシージャーを1つずつ呼び出してエピソードを登録します。シリーズは`CreateSeries`と`UpdateSeries`、エピソードは`CreateEpisode`、ページは`UploadEpisodeImages`で登録します。ページはZIPやePubにまとめて送ることもできます。公開日時は`UpdateEpisodePublishSchedule`で設定します。そのほかの変更には、`UpdateEpisodeTitle`、`UpdateEpisodePricing`、`UpdateEpisodeLayout`、`ReplaceEpisodeImage`、`ReorderEpisodeImages`、`DeleteEpisodeImage`、`ReplaceEpisodeCredits`、`UploadSeriesEyeCatchImage`、`UploadSeriesEyeCatchAspectImage`、`DeleteSeriesEyeCatchImage`、`UploadEpisodeEyeCatchImage`、`UploadEpisodeEyeCatchAspectImage`を使います。キーで変更できるのはこれだけです。テナントの設定やメンバー、決済、読者と、[公開前の審査](./1-catalog/2-episodes.md#公開前の審査)の判断は、ログインしたメンバーにしか変更できません。
 
 `update_mask`のない`UpdateSeries`は、シリーズの公開状態、タグ、ジャンル、著者を、リクエストに値がなくても毎回書き込みます。タイトルのないリクエストは受け付けません。そのため、変更する項目だけを送ると、シリーズの公開が取り下げられ、タグ、ジャンル、著者が消えてしまいます。概要のように1つの項目だけを変更するシステムは、送る項目の名前をリクエストの`update_mask`で指定します。シリーズは、`update_mask`で指定しなかった項目を保存されているとおりに保ちます。
 
@@ -104,7 +104,7 @@ curl <server>/rpc/publira.admin.v1.AdminSeriesService/ListSeries \
 
 | イベント | 送られるとき | `data` |
 | --- | --- | --- |
-| **購入完了** (`purchase.completed`) | 読者の購入が記録されたとき。決済プロバイダ、アプリストア、テナントのコイン、価格の全額を割り引くプロモーションコードのどれで支払われたかにはかかわりません | 購入 |
+| **購入完了** (`purchase.completed`) | 読者の購入が記録されたとき。決済プロバイダー、アプリストア、テナントのコイン、価格の全額を割り引くプロモーションコードのどれで支払われたかにはかかわりません | 購入 |
 | **購入の返金** (`purchase.refunded`) | 購入の一部または全額の返金が記録されたとき。一部の返金は、1回ごとに別のイベントになります | 返金後の購入 |
 | **読者の登録** (`reader.signed_up`) | 読者のアカウントが開設されたとき。メールアドレスとパスワードでの登録も、AppleやGoogleでのログインによる登録も含みます | 読者 |
 | **定期購読の開始** (`subscription.started`) | サブスクリプションの課金が始まったとき | サブスクリプション |
@@ -113,8 +113,8 @@ curl <server>/rpc/publira.admin.v1.AdminSeriesService/ListSeries \
 | **エピソードの公開取り下げ** (`episode.unpublished`) | 公開中のエピソードがサイトから取り下げられたとき。**公開設定**の日時を空にするか先の日時に変更した場合と、[**このエピソードを削除**](./1-catalog/2-episodes.md#エピソードの削除)で削除した場合は、シリーズが公開されているかどうかにかかわらず1件送られます。シリーズの**公開日時**を空にするか先の日時に変更した場合は、そのシリーズで公開中のエピソードごとに1件送られます。下書きや予約済みのエピソードを削除した場合は送られません。取り下げのたびに別のイベントになるため、公開し直してから再び取り下げたエピソードについては、もう一度送られます | 取り下げられたエピソード |
 | **コメントの公開** (`comment.posted`) | 読者のコメントがエピソードに表示されたとき。コメントの公開方法が**すぐに公開する**の場合は投稿されたとき、**承認してから公開する**の場合はモデレーターが**コメント**で承認したときに送られます。コメントごとに最初に表示されたときに1回だけ送られるため、非表示にしてから元に戻したコメントについてはもう一度送られることはなく、承認される前に非表示にされたコメントや投稿者が削除したコメントについては送られません | コメント |
 | **お問い合わせの受信** (`contact_message.received`) | 読者がテナントに連絡したとき。お問い合わせフォームからメッセージを送ったときと、回答への返信が**回答と返信**に記録されたときに送られます。返信が記録されるのは、**受信メール**のセクションが**利用可能**になってからです ([読者から返信があったとき](./2-readers/3-contact-messages.md#読者から返信があったとき))。メッセージと返信は、それぞれ1回だけ送られます | お問い合わせ |
-| **コインパックの購入** (`coin_pack.purchased`) | 読者のコインパックの購入が記録されたとき。決済プロバイダとアプリストアのどちらで支払われた場合も送られます。購入ごとに1回だけ、すべての購入で送られる**購入完了**とは別に送られます | コインパックの購入 |
-| **チップの受け取り** (`tip.received`) | 読者がエピソードの著者に贈った[チップ](./4-selling-episodes.md#チップ)が記録されたとき。決済プロバイダとアプリストアのどちらで支払われた場合も送られます。チップごとに1回だけ、すべての購入で送られる**購入完了**とは別に送られます | チップ |
+| **コインパックの購入** (`coin_pack.purchased`) | 読者のコインパックの購入が記録されたとき。決済プロバイダーとアプリストアのどちらで支払われた場合も送られます。購入ごとに1回だけ、すべての購入で送られる**購入完了**とは別に送られます | コインパックの購入 |
+| **チップの受け取り** (`tip.received`) | 読者がエピソードの著者に贈った[チップ](./4-selling-episodes.md#チップ)が記録されたとき。決済プロバイダーとアプリストアのどちらで支払われた場合も送られます。チップごとに1回だけ、すべての購入で送られる**購入完了**とは別に送られます | チップ |
 | **テストイベント** (`webhook.test`) | **テストイベントを送信**を選んだとき | 空 |
 
 ### 本文
@@ -137,9 +137,9 @@ curl <server>/rpc/publira.admin.v1.AdminSeriesService/ListSeries \
 
 | オブジェクト | フィールド |
 | --- | --- |
-| 購入 | `purchase_id`は`GetPurchase`に渡すIDです。`kind`は`purchase`、`rental`、`tip`のいずれかです。`item`は`episode`、`volume`、`series_bundle`、`coin_pack`のいずれかで、該当する場合は`series_public_id`、`episode_public_id`、`volume_public_id`が付きます。`reader_public_id`と`reader_email`は、読者がアカウントを削除するとどちらも空になります。`price`は読者が支払った金額、`list_price`はプロモーションコードで割り引く前の金額で、どちらも通貨の最小単位で表し、`currency`が付きます。ほかに`refunded_amount`、`purchased_at`、`expires_at`、`refunded_at`があります。`provider`は決済プロバイダか`coins`、`store`は`app_store`か`google_play`で、プロモーションコードで付与された購入ではどちらも空です。最後に`test`があります |
-| コインパックの購入 | `purchase_id`は**購入完了**が示すのと同じ購入のIDで、`GetPurchase`に渡します。ほかに`coin_pack_public_id`があります。`coins`と`bonus_coins`は購入で付与されたコインとボーナスコインで、読者が支払いを始めたときに表示されていた数です。その後パックが編集されても変わりません。`price`は読者が支払った金額で、通貨の最小単位で表し、`currency`が付きます。`reader_public_id`は、読者がアカウントを削除すると空になります。ほかに`purchased_at`があります。決済プロバイダで支払われた購入には`provider`が、アプリストアで支払われた購入には`app_store`か`google_play`の`store`が付きます。最後に`test`があります |
-| チップ | `purchase_id`は**購入完了**が示すのと同じ購入のIDで、`GetPurchase`に渡します。ほかに`episode_public_id`と`series_public_id`があります。`price`は読者が支払った金額で、通貨の最小単位で表し、`currency`が付きます。`creator_public_ids`は、チップが記録された時点でエピソードにクレジットされている著者の公開IDで、クレジットの順に1人1回ずつ並びます。誰もクレジットされていないエピソードでは空のリストです。`reader_public_id`は、読者がアカウントを削除すると空になります。ほかに`purchased_at`があります。決済プロバイダで支払われたチップには`provider`が、アプリストアで支払われたチップには`app_store`か`google_play`の`store`が付きます。最後に`test`があります |
+| 購入 | `purchase_id`は`GetPurchase`に渡すIDです。`kind`は`purchase`、`rental`、`tip`のいずれかです。`item`は`episode`、`volume`、`series_bundle`、`coin_pack`のいずれかで、該当する場合は`series_public_id`、`episode_public_id`、`volume_public_id`が付きます。`reader_public_id`と`reader_email`は、読者がアカウントを削除するとどちらも空になります。`price`は読者が支払った金額、`list_price`はプロモーションコードで割り引く前の金額で、どちらも通貨の最小単位で表し、`currency`が付きます。ほかに`refunded_amount`、`purchased_at`、`expires_at`、`refunded_at`があります。`provider`は決済プロバイダーか`coins`、`store`は`app_store`か`google_play`で、プロモーションコードで付与された購入ではどちらも空です。最後に`test`があります |
+| コインパックの購入 | `purchase_id`は**購入完了**が示すのと同じ購入のIDで、`GetPurchase`に渡します。ほかに`coin_pack_public_id`があります。`coins`と`bonus_coins`は購入で付与されたコインとボーナスコインで、読者が支払いを始めたときに表示されていた数です。その後パックが編集されても変わりません。`price`は読者が支払った金額で、通貨の最小単位で表し、`currency`が付きます。`reader_public_id`は、読者がアカウントを削除すると空になります。ほかに`purchased_at`があります。決済プロバイダーで支払われた購入には`provider`が、アプリストアで支払われた購入には`app_store`か`google_play`の`store`が付きます。最後に`test`があります |
+| チップ | `purchase_id`は**購入完了**が示すのと同じ購入のIDで、`GetPurchase`に渡します。ほかに`episode_public_id`と`series_public_id`があります。`price`は読者が支払った金額で、通貨の最小単位で表し、`currency`が付きます。`creator_public_ids`は、チップが記録された時点でエピソードにクレジットされている著者の公開IDで、クレジットの順に1人1回ずつ並びます。誰もクレジットされていないエピソードでは空のリストです。`reader_public_id`は、読者がアカウントを削除すると空になります。ほかに`purchased_at`があります。決済プロバイダーで支払われたチップには`provider`が、アプリストアで支払われたチップには`app_store`か`google_play`の`store`が付きます。最後に`test`があります |
 | 読者 | `reader_public_id`、`email`、`name`、`email_verified` (読者がメールアドレスを確認するまではfalse)、`signed_up_at` |
 | エピソード | `episode_public_id`と`series_public_id`、テナントの既定言語での`title`、`published_at`、`published`があります。`published`は、エピソード自体が公開された場合は`episode`、シリーズが公開された場合は`series`です |
 | 取り下げられたエピソード | `episode_public_id`と`series_public_id`、`withdrawn`があります。`withdrawn`は、エピソード自体が取り下げられた場合は`episode`、シリーズが取り下げられた場合は`series`、エピソードが削除された場合は`deleted`です |
