@@ -81,6 +81,9 @@ const (
 	// TenantSettingsServiceUpdateTenantPurchaseSettingsProcedure is the procedure name of the
 	// TenantSettingsService's UpdateTenantPurchaseSettings RPC.
 	TenantSettingsServiceUpdateTenantPurchaseSettingsProcedure = "/publira.admin.v1.TenantSettingsService/UpdateTenantPurchaseSettings"
+	// TenantSettingsServiceUpdateTenantTipSettingsProcedure is the procedure name of the
+	// TenantSettingsService's UpdateTenantTipSettings RPC.
+	TenantSettingsServiceUpdateTenantTipSettingsProcedure = "/publira.admin.v1.TenantSettingsService/UpdateTenantTipSettings"
 	// TenantSettingsServiceGetTenantTaxSettingsProcedure is the procedure name of the
 	// TenantSettingsService's GetTenantTaxSettings RPC.
 	TenantSettingsServiceGetTenantTaxSettingsProcedure = "/publira.admin.v1.TenantSettingsService/GetTenantTaxSettings"
@@ -283,6 +286,13 @@ var (
 			Procedure:  TenantSettingsServiceUpdateTenantPurchaseSettingsProcedure,
 		}
 	})
+	tenantSettingsServiceUpdateTenantTipSettingsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_admin_v1_tenant_proto.Services().ByName("TenantSettingsService").Methods().ByName("UpdateTenantTipSettings"),
+			Procedure:  TenantSettingsServiceUpdateTenantTipSettingsProcedure,
+		}
+	})
 	tenantSettingsServiceGetTenantTaxSettingsSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -483,6 +493,8 @@ type TenantSettingsServiceClient interface {
 	GetTenantPurchaseSettings(context.Context, *v1.GetTenantPurchaseSettingsRequest) (*v1.GetTenantPurchaseSettingsResponse, error)
 	// Minimum role: tenant_admin.
 	UpdateTenantPurchaseSettings(context.Context, *v1.UpdateTenantPurchaseSettingsRequest) (*v1.UpdateTenantPurchaseSettingsResponse, error)
+	// Minimum role: tenant_admin.
+	UpdateTenantTipSettings(context.Context, *v1.UpdateTenantTipSettingsRequest) (*v1.UpdateTenantTipSettingsResponse, error)
 	// Minimum role: tenant_auditor.
 	GetTenantTaxSettings(context.Context, *v1.GetTenantTaxSettingsRequest) (*v1.GetTenantTaxSettingsResponse, error)
 	// Every field is written. A value out of range, a name or a number too long
@@ -587,6 +599,8 @@ type TenantSettingsServiceHandler interface {
 	GetTenantPurchaseSettings(context.Context, *v1.GetTenantPurchaseSettingsRequest) (*v1.GetTenantPurchaseSettingsResponse, error)
 	// Minimum role: tenant_admin.
 	UpdateTenantPurchaseSettings(context.Context, *v1.UpdateTenantPurchaseSettingsRequest) (*v1.UpdateTenantPurchaseSettingsResponse, error)
+	// Minimum role: tenant_admin.
+	UpdateTenantTipSettings(context.Context, *v1.UpdateTenantTipSettingsRequest) (*v1.UpdateTenantTipSettingsResponse, error)
 	// Minimum role: tenant_auditor.
 	GetTenantTaxSettings(context.Context, *v1.GetTenantTaxSettingsRequest) (*v1.GetTenantTaxSettingsResponse, error)
 	// Every field is written. A value out of range, a name or a number too long
@@ -664,6 +678,7 @@ func RegisterTenantSettingsServiceHandler(server *connect.Server, svc TenantSett
 		connect.Method{Spec: tenantSettingsServiceUpdateTenantEpisodeReviewSettingsSpec(), Handler: adapter.updateTenantEpisodeReviewSettings},
 		connect.Method{Spec: tenantSettingsServiceGetTenantPurchaseSettingsSpec(), Handler: adapter.getTenantPurchaseSettings},
 		connect.Method{Spec: tenantSettingsServiceUpdateTenantPurchaseSettingsSpec(), Handler: adapter.updateTenantPurchaseSettings},
+		connect.Method{Spec: tenantSettingsServiceUpdateTenantTipSettingsSpec(), Handler: adapter.updateTenantTipSettings},
 		connect.Method{Spec: tenantSettingsServiceGetTenantTaxSettingsSpec(), Handler: adapter.getTenantTaxSettings},
 		connect.Method{Spec: tenantSettingsServiceUpdateTenantTaxSettingsSpec(), Handler: adapter.updateTenantTaxSettings},
 		connect.Method{Spec: tenantSettingsServiceGetTenantLegalPagesSpec(), Handler: adapter.getTenantLegalPages},
@@ -766,6 +781,10 @@ func (UnimplementedTenantSettingsServiceHandler) GetTenantPurchaseSettings(conte
 
 func (UnimplementedTenantSettingsServiceHandler) UpdateTenantPurchaseSettings(context.Context, *v1.UpdateTenantPurchaseSettingsRequest) (*v1.UpdateTenantPurchaseSettingsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.TenantSettingsService.UpdateTenantPurchaseSettings is not implemented")
+}
+
+func (UnimplementedTenantSettingsServiceHandler) UpdateTenantTipSettings(context.Context, *v1.UpdateTenantTipSettingsRequest) (*v1.UpdateTenantTipSettingsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.TenantSettingsService.UpdateTenantTipSettings is not implemented")
 }
 
 func (UnimplementedTenantSettingsServiceHandler) GetTenantTaxSettings(context.Context, *v1.GetTenantTaxSettingsRequest) (*v1.GetTenantTaxSettingsResponse, error) {
@@ -1007,6 +1026,14 @@ func (c *tenantSettingsServiceClient) GetTenantPurchaseSettings(ctx context.Cont
 func (c *tenantSettingsServiceClient) UpdateTenantPurchaseSettings(ctx context.Context, req *v1.UpdateTenantPurchaseSettingsRequest) (*v1.UpdateTenantPurchaseSettingsResponse, error) {
 	var res v1.UpdateTenantPurchaseSettingsResponse
 	if err := c.client.CallUnary(ctx, tenantSettingsServiceUpdateTenantPurchaseSettingsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *tenantSettingsServiceClient) UpdateTenantTipSettings(ctx context.Context, req *v1.UpdateTenantTipSettingsRequest) (*v1.UpdateTenantTipSettingsResponse, error) {
+	var res v1.UpdateTenantTipSettingsResponse
+	if err := c.client.CallUnary(ctx, tenantSettingsServiceUpdateTenantTipSettingsSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -1412,6 +1439,18 @@ func (h tenantSettingsServiceHandler) updateTenantPurchaseSettings(ctx context.C
 		return err
 	}
 	res, err := h.svc.UpdateTenantPurchaseSettings(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h tenantSettingsServiceHandler) updateTenantTipSettings(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.UpdateTenantTipSettingsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.UpdateTenantTipSettings(ctx, &req)
 	if err != nil {
 		return err
 	}

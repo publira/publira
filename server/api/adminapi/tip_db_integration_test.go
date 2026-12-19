@@ -95,6 +95,97 @@ func TestDBTenantTipSettingsAreStoredAndAuditedApart(t *testing.T) {
 	}
 }
 
+// UpdateTenantTipSettings writes the tips alone: a save of the availability and
+// the store listings that lands after the caller read them stays as it is in
+// the database, and the tips are audited as they are through the full update.
+func TestDBUpdateTenantTipSettingsLeavesTheOtherPurchaseSettings(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TIPONLTN", "tip-only.example.com", "Tip only", "TIPONLAD", "admin@tip-only.example.com")
+	client := env.tenantSettingsClient()
+	ctx := testutil.WithBearer(context.Background(), tenant.token())
+	auditCount := func(action string) int {
+		t.Helper()
+		return env.countRows(t, "SELECT count(*) FROM audit_logs WHERE tenant_id = $1 AND action = $2", tenant.Tenant.ID, action)
+	}
+
+	// What the caller read before another member of staff saved.
+	read, err := client.GetTenantPurchaseSettings(ctx, &publiraadminv1.GetTenantPurchaseSettingsRequest{Tenant: tenant.tenantContext()})
+	if err != nil {
+		t.Fatalf("GetTenantPurchaseSettings: %v", err)
+	}
+	if read.Settings.PurchaseAvailability == purchaseApp {
+		t.Fatalf("initial availability = %v, want something other than the app alone", read.Settings.PurchaseAvailability)
+	}
+	updateDBTenantPurchaseSettings(t, env, tenant, &publiraadminv1.TenantPurchaseSettings{
+		PurchaseAvailability: purchaseApp,
+		AppStoreUrl:          "https://apps.apple.com/app/id123",
+		GooglePlayUrl:        "https://play.google.com/store/apps/details?id=com.example.reader",
+	})
+
+	saved, err := client.UpdateTenantTipSettings(ctx, &publiraadminv1.UpdateTenantTipSettingsRequest{
+		Tenant: tenant.tenantContext(),
+		Tips:   &publiraadminv1.TenantTipSettings{Enabled: true, Amounts: []int32{1000, 100}},
+	})
+	if err != nil {
+		t.Fatalf("UpdateTenantTipSettings: %v", err)
+	}
+	if !saved.Settings.Tips.Enabled || !slices.Equal(saved.Settings.Tips.Amounts, []int32{100, 1000}) {
+		t.Fatalf("saved tips = %v, want on at 100 and 1000", saved.Settings.Tips)
+	}
+	if saved.Settings.PurchaseAvailability != purchaseApp || saved.Settings.AppStoreUrl != "https://apps.apple.com/app/id123" {
+		t.Fatalf("answered settings = %v, want the availability and listings saved before the tips", saved.Settings)
+	}
+
+	var availability, appStoreURL, googlePlayURL string
+	if err := env.PG.DB.QueryRowContext(context.Background(),
+		"SELECT purchase_availability, app_store_url, google_play_url FROM tenant_config WHERE tenant_id = $1", tenant.Tenant.ID,
+	).Scan(&availability, &appStoreURL, &googlePlayURL); err != nil {
+		t.Fatalf("read the stored purchase settings: %v", err)
+	}
+	if availability != "app" ||
+		appStoreURL != "https://apps.apple.com/app/id123" ||
+		googlePlayURL != "https://play.google.com/store/apps/details?id=com.example.reader" {
+		t.Fatalf("stored settings = %q, %q, %q, want the ones saved before the tips", availability, appStoreURL, googlePlayURL)
+	}
+	if got := auditCount("tenant_tip_settings_updated"); got != 1 {
+		t.Fatalf("tip settings audit entries = %d, want 1", got)
+	}
+	if got := auditCount("tenant_purchase_settings_updated"); got != 1 {
+		t.Fatalf("purchase settings audit entries = %d, want the one of the other save", got)
+	}
+
+	// The same amounts in another order are no change.
+	if _, err := client.UpdateTenantTipSettings(ctx, &publiraadminv1.UpdateTenantTipSettingsRequest{
+		Tenant: tenant.tenantContext(),
+		Tips:   &publiraadminv1.TenantTipSettings{Enabled: true, Amounts: []int32{100, 1000}},
+	}); err != nil {
+		t.Fatalf("UpdateTenantTipSettings with the same tips: %v", err)
+	}
+	if got := auditCount("tenant_tip_settings_updated"); got != 1 {
+		t.Fatalf("tip settings audit entries after saving the same tips = %d, want 1", got)
+	}
+
+	_, err = client.UpdateTenantTipSettings(ctx, &publiraadminv1.UpdateTenantTipSettingsRequest{Tenant: tenant.tenantContext()})
+	if connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("UpdateTenantTipSettings without tips = %v, want invalid_argument", err)
+	}
+	if field, _ := fieldViolation(t, err); field != "tips" {
+		t.Fatalf("field violation without tips = %q, want tips", field)
+	}
+	_, err = client.UpdateTenantTipSettings(ctx, &publiraadminv1.UpdateTenantTipSettingsRequest{
+		Tenant: tenant.tenantContext(),
+		Tips:   &publiraadminv1.TenantTipSettings{Enabled: true, Amounts: []int32{100, 100}},
+	})
+	if connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("UpdateTenantTipSettings with a repeated amount = %v, want invalid_argument", err)
+	}
+	if field, _ := fieldViolation(t, err); field != "tips.amounts" {
+		t.Fatalf("field violation of a repeated amount = %q, want tips.amounts", field)
+	}
+}
+
 // Each amount a tenant takes tips in is a store product of its own while tips
 // are on, after the products of prices and before those of packs.
 func TestDBListTenantStoreProductsNamesTheProductOfEveryTipAmount(t *testing.T) {
