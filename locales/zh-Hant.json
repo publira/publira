@@ -1586,7 +1586,8 @@
       "root_title": "無法顯示管理主控台",
       "storage_not_configured": "平台尚未設定圖片儲存空間，因此無法上傳圖片。請聯絡平台營運人員進行設定。",
       "suspended_description": "此網站已被停用，因此無法使用管理主控台。詳情請聯絡本服務的營運方。",
-      "suspended_title": "此管理主控台目前無法使用"
+      "suspended_title": "此管理主控台目前無法使用",
+      "secret_encryption_unavailable": "伺服器無法加密或解密憑證。請聯絡平台維運人員設定憑證加密。"
     },
     "eye_catch": {
       "label": "封面圖",
@@ -3424,7 +3425,8 @@
           "hex_color": "請以 #RRGGBB的形式輸入顏色。",
           "contrast": "{$background}與{$foreground}的對比度至少需要達到{$minimum}:1（目前為{$actual}:1）。",
           "contrast_summary": "請檢查這些顏色組合，以確保文字清晰可讀。",
-          "font_family": "請只輸入以逗號分隔的字體家族名稱。"
+          "font_family": "請只輸入以逗號分隔的字體家族名稱。",
+          "palette_required": "請輸入主題配色。"
         }
       },
       "title": "設定",
@@ -3878,7 +3880,16 @@
         "saved": "郵件設定已儲存。",
         "failed": "請求失敗。請稍後再試。",
         "save_conflict": "此頁面開啟期間，寄件設定已在他處被變更，因此未儲存。請重新載入頁面後再次輸入。",
-        "sender_load_failed": "無法載入郵件寄件人。請稍後再試。"
+        "sender_load_failed": "無法載入郵件寄件人。請稍後再試。",
+        "host_required": "請輸入 SMTP 主機。",
+        "password_required": "請輸入 SMTP 密碼。",
+        "password_update_invalid": "請選擇保留、變更或移除 SMTP 密碼。",
+        "stored_password_unavailable": "無法讀取已儲存的 SMTP 密碼。請選擇變更並重新輸入密碼。",
+        "encryption_invalid": "請選擇 TLS、STARTTLS 或不加密作為 SMTP 加密方式。",
+        "from_address_invalid": "請輸入不含顯示名稱的有效寄件者電子郵件地址。",
+        "reply_to_invalid": "請輸入不含顯示名稱的有效回覆地址。",
+        "test_recipient_invalid": "請輸入有效的 SMTP 測試收件者電子郵件地址。",
+        "test_override_required": "請先啟用租戶自己的 SMTP 設定，再執行連線測試。"
       },
       "inbound_email": {
         "title": "收件",
@@ -3971,7 +3982,10 @@
           "domain_invalid": "請輸入網域名稱，例如reply.example.com。",
           "domain_required": "若要開啟收件，請輸入收件網域。",
           "field_required": "若要開啟收件，請輸入此值。",
-          "provider_invalid": "請選擇收件服務商。"
+          "provider_invalid": "請選擇收件服務商。",
+          "credentials_required": "請輸入入站郵件服務商要求的憑證。",
+          "credentials_invalid": "請檢查入站郵件服務商憑證後再試一次。",
+          "credentials_too_short": "請輸入符合入站郵件服務商最短長度要求的憑證。"
         }
       },
       "email_change": {
@@ -4130,7 +4144,10 @@
         "validation": {
           "field_required": "若要啟用付款，請輸入此值。",
           "provider_invalid": "請選擇付款服務商。",
-          "currency_invalid": "請選擇服務商支援收費的貨幣。"
+          "currency_invalid": "請選擇服務商支援收費的貨幣。",
+          "credentials_required": "請輸入付款服務商要求的憑證。",
+          "credentials_invalid": "請檢查付款服務商憑證後再試一次。",
+          "provider_not_held": "此租戶已不再登記此付款服務商。"
         },
         "currency": "貨幣",
         "currency_description": "向讀者以此貨幣收費，所有價格皆以此貨幣輸入與顯示。只能選擇所選服務商支援收費的貨幣。",

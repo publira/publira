@@ -1,6 +1,12 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { getMessagesFor } from "./messages";
+import {
+  settingsFieldViolation,
+  unstructuredSettingsError,
+} from "./settings-error.test-helpers";
+
 const {
   mockGetAccessToken,
   mockGetTenantPublicInfo,
@@ -96,28 +102,30 @@ describe("tenant-timezone", () => {
     );
   });
 
-  it("returns the message of the server as it is for invalid_argument on an update", async () => {
-    mockUpdateTenantTimezoneApi.mockRejectedValueOnce(
-      new ConnectError(
-        "timezone must be a valid IANA time zone name",
-        Code.InvalidArgument
-      )
-    );
+  it.each([
+    [
+      "a time zone field violation",
+      settingsFieldViolation("timezone"),
+      "admin.settings.timezone.validation.invalid",
+    ],
+    [
+      "an unstructured validation error",
+      unstructuredSettingsError(Code.InvalidArgument),
+      "errors.rpc.invalid-argument",
+    ],
+  ] as const)("localizes %s", async (_name, error, key) => {
+    mockUpdateTenantTimezoneApi.mockRejectedValueOnce(error);
 
     const { updateTenantTimezone } = await import("./tenant-timezone");
 
-    const result = await updateTenantTimezone(
-      {
-        tenantId: "TENANT001",
-        timezone: "Asia/Nowhere",
-      },
-      "en"
-    );
+    const t = await getMessagesFor("ja");
 
-    expect(result).toEqual({
-      message: "timezone must be a valid IANA time zone name",
-      ok: false,
-    });
+    await expect(
+      updateTenantTimezone(
+        { tenantId: "TENANT001", timezone: "Asia/Nowhere" },
+        "ja"
+      )
+    ).resolves.toEqual({ message: t(key), ok: false });
   });
 
   it("returns the shared permission error message without the permission", async () => {

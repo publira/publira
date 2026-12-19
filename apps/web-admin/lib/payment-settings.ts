@@ -4,13 +4,13 @@ import type {
   TenantPaymentProviderSettings as RpcTenantPaymentProviderSettings,
   TenantPaymentSettings as RpcTenantPaymentSettings,
 } from "@publira/api-client/admin/types";
-import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
   Code,
   rethrowUnclassifiedRpcError,
+  RPC_ERROR_REASON,
+  RPC_FIELD_VIOLATION_REASON,
   rpcErrorCode,
   rpcErrorDisposition,
-  rpcErrorRawMessage,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
@@ -31,6 +31,11 @@ import type {
 } from "./payment-settings-shared";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
 import { getAccessToken } from "./session";
+import type { SettingsRefusalCopy } from "./settings-error";
+import {
+  secretEncryptionUnavailableCopy,
+  settingsFailureMessage,
+} from "./settings-error";
 import { stepUpCallOptions } from "./step-up";
 
 export type {
@@ -123,26 +128,38 @@ export type PaymentProviderResult =
 export const tenantPaymentSettingsCacheTag = (tenantId: string): string =>
   `tenant:${tenantId.trim()}:payment-settings`;
 
-/**
- * Validation and encryption-not-configured errors name what the operator must
- * fix, so those categories pass the server's own text through. Other categories
- * take the shared copy — a raw `[internal]` message is not something to show.
- */
-const parseErrorMessage = (
-  cause: unknown,
-  fallback: string,
-  locale: Locale
-): string => {
-  const serverMessage = rpcErrorRawMessage(cause)?.trim() || fallback;
+const paymentSaveRefusals = [
+  secretEncryptionUnavailableCopy,
+  {
+    key: "admin.settings.payment.currency_locked",
+    reason: RPC_ERROR_REASON.tenantCurrencyLocked,
+  },
+  {
+    field: "provider",
+    key: "admin.settings.payment.validation.provider_invalid",
+  },
+  {
+    field: "currency",
+    key: "admin.settings.payment.validation.currency_invalid",
+  },
+  {
+    field: "fields",
+    fieldReason: RPC_FIELD_VIOLATION_REASON.credentialRequired,
+    key: "admin.settings.payment.validation.credentials_required",
+  },
+  {
+    field: "fields",
+    key: "admin.settings.payment.validation.credentials_invalid",
+  },
+] satisfies readonly SettingsRefusalCopy[];
 
-  return rpcErrorMessage(cause, fallback, {
-    locale,
-    overrides: {
-      "invalid-argument": serverMessage,
-      precondition: serverMessage,
-    },
-  });
-};
+const paymentRemoveRefusals = [
+  {
+    disposition: "not-found",
+    field: "provider",
+    key: "admin.settings.payment.validation.provider_not_held",
+  },
+] satisfies readonly SettingsRefusalCopy[];
 
 /** The generated `TenantPaymentSettings` fields {@link toTenantPaymentSettings} reads. */
 type RawTenantPaymentSettings = Pick<
@@ -288,10 +305,11 @@ const listTenantPaymentProvidersForSession = async (
     }
 
     return {
-      message: parseErrorMessage(
+      message: settingsFailureMessage(
         error,
         t("admin.settings.payment.load_failed"),
-        locale
+        locale,
+        t
       ),
       ok: false,
       requiresSignIn: isUnauthenticatedError(error),
@@ -356,10 +374,11 @@ const getTenantPaymentSettingsForSession = async (
     dropFailedCacheEntry();
 
     return {
-      message: parseErrorMessage(
+      message: settingsFailureMessage(
         error,
         t("admin.settings.payment.load_failed"),
-        locale
+        locale,
+        t
       ),
       ok: false,
       requiresSignIn: isUnauthenticatedError(error),
@@ -411,10 +430,11 @@ const listPaymentProvidersForSession = async (
     dropFailedCacheEntry();
 
     return {
-      message: parseErrorMessage(
+      message: settingsFailureMessage(
         error,
         t("admin.settings.payment.load_failed"),
-        locale
+        locale,
+        t
       ),
       ok: false,
       requiresSignIn: isUnauthenticatedError(error),
@@ -476,10 +496,12 @@ export const getPaymentProvider = async (
     rethrowUnclassifiedRpcError(error);
 
     return {
-      message: parseErrorMessage(
+      message: settingsFailureMessage(
         error,
         t("admin.settings.payment.save_failed"),
-        locale
+        locale,
+        t,
+        paymentSaveRefusals
       ),
       ok: false,
     };
@@ -524,10 +546,12 @@ export const updateTenantPaymentSettings = async (
     rethrowUnclassifiedRpcError(error);
 
     return {
-      message: parseErrorMessage(
+      message: settingsFailureMessage(
         error,
         t("admin.settings.payment.save_failed"),
-        locale
+        locale,
+        t,
+        paymentSaveRefusals
       ),
       ok: false,
     };
@@ -570,10 +594,12 @@ export const upsertTenantPaymentProvider = async (
     rethrowUnclassifiedRpcError(error);
 
     return {
-      message: parseErrorMessage(
+      message: settingsFailureMessage(
         error,
         t("admin.settings.payment.save_failed"),
-        locale
+        locale,
+        t,
+        paymentSaveRefusals
       ),
       ok: false,
     };
@@ -617,10 +643,12 @@ export const removeTenantPaymentProvider = async (
     rethrowUnclassifiedRpcError(error);
 
     return {
-      message: parseErrorMessage(
+      message: settingsFailureMessage(
         error,
         t("admin.settings.payment.remove_failed"),
-        locale
+        locale,
+        t,
+        paymentRemoveRefusals
       ),
       ok: false,
     };

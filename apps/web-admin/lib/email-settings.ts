@@ -5,11 +5,10 @@ import {
 } from "@publira/api-client/error-messages";
 import {
   RPC_ERROR_REASON,
+  RPC_FIELD_VIOLATION_REASON,
   rethrowUnclassifiedRpcError,
   rpcErrorDisposition,
   rpcErrorHasFieldViolation,
-  rpcErrorHasReason,
-  rpcErrorRawMessage,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
@@ -25,8 +24,12 @@ import { settleCachedRead } from "./cached-read";
 import type { TenantSmtpSettings } from "./email-settings-shared";
 import { getMessagesFor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
-import { SECRET_UPDATE_MODE_UNCHANGED } from "./secret-update";
 import { getAccessToken } from "./session";
+import type { SettingsRefusalCopy } from "./settings-error";
+import {
+  secretEncryptionUnavailableCopy,
+  settingsFailureMessage,
+} from "./settings-error";
 import { stepUpCallOptions } from "./step-up";
 
 export type { TenantSmtpSettings } from "./email-settings-shared";
@@ -97,44 +100,67 @@ export type TenantSmtpTestResult =
 export const tenantEmailSettingsCacheTag = (tenantId: string): string =>
   `tenant:${tenantId.trim()}:email-settings`;
 
-/**
- * SMTP failures carry the detail an operator needs to fix the settings ("dial
- * tcp: connection refused", "from_address is required"), so validation and
- * precondition errors pass the server's own text through. Other categories take
- * the shared copy — a raw `[internal]` message is not something to show.
- */
-const parseErrorMessage = async (
-  cause: unknown,
-  locale: Locale
-): Promise<string> => {
-  const t = await getMessagesFor(locale);
-  const fallback = t("admin.settings.email.failed");
-  const serverMessage = rpcErrorRawMessage(cause)?.trim() || fallback;
+const smtpPasswordServerChanged = {
+  field: "password",
+  fieldReason: RPC_FIELD_VIOLATION_REASON.smtpPasswordServerChanged,
+  key: "admin.settings.email.password_server_changed",
+} satisfies SettingsRefusalCopy;
 
-  return rpcErrorMessage(cause, fallback, {
-    locale,
-    overrides: {
-      "invalid-argument": serverMessage,
-      precondition: serverMessage,
-    },
-  });
-};
+const smtpUsernameRequiresTLS = {
+  field: "encryption",
+  fieldReason: RPC_FIELD_VIOLATION_REASON.smtpUsernameRequiresTLS,
+  key: "admin.settings.email.username_requires_tls",
+} satisfies SettingsRefusalCopy;
 
-const parseSmtpTestErrorMessage = async (
-  cause: unknown,
-  locale: Locale
-): Promise<string> => {
-  const t = await getMessagesFor(locale);
-  const fallback = t("admin.settings.email.failed");
+const smtpSettingsRefusals = [
+  secretEncryptionUnavailableCopy,
+  {
+    key: "admin.settings.email.save_conflict",
+    reason: RPC_ERROR_REASON.tenantSettingsChanged,
+  },
+  smtpPasswordServerChanged,
+  smtpUsernameRequiresTLS,
+  {
+    field: "username",
+    key: "admin.settings.email.username_required_with_password",
+  },
+  { field: "host", key: "admin.settings.email.host_required" },
+  { field: "port", key: "admin.settings.email.port_invalid" },
+  { field: "password", key: "admin.settings.email.password_required" },
+  {
+    field: "password_update_mode",
+    key: "admin.settings.email.password_update_invalid",
+  },
+  { field: "encryption", key: "admin.settings.email.encryption_invalid" },
+  { field: "from_address", key: "admin.settings.email.from_address_invalid" },
+  { field: "reply_to", key: "admin.settings.email.reply_to_invalid" },
+  { field: "expected_revision", key: "errors.validation" },
+] satisfies readonly SettingsRefusalCopy[];
 
-  return (
-    smtpTestFailureErrorMessage(cause, locale) ??
-    rpcErrorMessage(cause, fallback, {
-      locale,
-      overrides: { precondition: fallback },
-    })
-  );
-};
+const smtpStoredPasswordRefusal = {
+  field: "password",
+  fieldReason: RPC_FIELD_VIOLATION_REASON.smtpStoredPasswordUnavailable,
+  key: "admin.settings.email.stored_password_unavailable",
+} satisfies SettingsRefusalCopy;
+
+const smtpTestRefusals = [
+  smtpStoredPasswordRefusal,
+  ...smtpSettingsRefusals,
+  { ...secretEncryptionUnavailableCopy, disposition: "invalid-argument" },
+  {
+    disposition: "precondition",
+    field: "smtp_override_enabled",
+    key: "admin.settings.email.test_override_required",
+  },
+  {
+    field: "recipient_email",
+    key: "admin.settings.email.test_recipient_invalid",
+  },
+  {
+    field: "recipient_type",
+    key: "admin.settings.email.test_recipient_invalid",
+  },
+] satisfies readonly SettingsRefusalCopy[];
 
 /**
  * The generated `TenantEmailSettings` fields {@link toTenantSmtpSettings}
@@ -206,7 +232,12 @@ const getTenantEmailSettingsForSession = async (
     dropFailedCacheEntry();
 
     return {
-      message: await parseErrorMessage(error, locale),
+      message: settingsFailureMessage(
+        error,
+        t("admin.settings.email.failed"),
+        locale,
+        t
+      ),
       ok: false,
       requiresSignIn: isUnauthenticatedError(error),
       unexpected: rpcErrorDisposition(error) === "unexpected",
@@ -342,12 +373,6 @@ export const updateTenantEmailSettings = async (
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
-    // Checked before the server's own precondition text passes through: this
-    // refusal is the form being stale, which only a reload mends.
-    if (rpcErrorHasReason(error, RPC_ERROR_REASON.tenantSettingsChanged)) {
-      return { message: t("admin.settings.email.save_conflict"), ok: false };
-    }
-
     // The one refusal naming the username is a password, entered or kept from
     // the stored settings, with no username to authenticate it.
     if (rpcErrorHasFieldViolation(error, "username")) {
@@ -360,35 +385,47 @@ export const updateTenantEmailSettings = async (
       };
     }
 
-    // The select offers only the encryptions the API takes, so the one refusal
-    // naming the encryption is None beside a username.
-    if (rpcErrorHasFieldViolation(error, "encryption")) {
-      return {
-        fieldErrors: {
-          encryption: t("admin.settings.email.username_requires_tls"),
-        },
-        message: t("errors.validation"),
-        ok: false,
-      };
-    }
-
-    // The form keeps the stored password only while it is not opened for
-    // editing, and the server keeps it only for the server it was saved for,
-    // so a kept password refused is one saved for another server.
     if (
-      input.passwordUpdateMode === SECRET_UPDATE_MODE_UNCHANGED &&
-      rpcErrorHasFieldViolation(error, "password")
+      rpcErrorHasFieldViolation(
+        error,
+        smtpUsernameRequiresTLS.field,
+        smtpUsernameRequiresTLS.fieldReason
+      ) ||
+      (input.encryption === "none" &&
+        input.username.trim() !== "" &&
+        rpcErrorHasFieldViolation(error, "encryption"))
     ) {
       return {
-        fieldErrors: {
-          password: t("admin.settings.email.password_server_changed"),
-        },
+        fieldErrors: { encryption: t(smtpUsernameRequiresTLS.key) },
         message: t("errors.validation"),
         ok: false,
       };
     }
 
-    return { message: await parseErrorMessage(error, locale), ok: false };
+    if (
+      rpcErrorHasFieldViolation(
+        error,
+        smtpPasswordServerChanged.field,
+        smtpPasswordServerChanged.fieldReason
+      )
+    ) {
+      return {
+        fieldErrors: { password: t(smtpPasswordServerChanged.key) },
+        message: t("errors.validation"),
+        ok: false,
+      };
+    }
+
+    return {
+      message: settingsFailureMessage(
+        error,
+        t("admin.settings.email.failed"),
+        locale,
+        t,
+        smtpSettingsRefusals
+      ),
+      ok: false,
+    };
   }
 };
 
@@ -432,24 +469,27 @@ export const sendTenantSmtpTestEmail = async (
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
-    // The dialog has no username or encryption field of its own, so the
-    // refusal is its message.
-    if (rpcErrorHasFieldViolation(error, "username")) {
-      return {
-        message: t("admin.settings.email.username_required_with_password"),
-        ok: false,
-      };
-    }
-
-    if (rpcErrorHasFieldViolation(error, "encryption")) {
-      return {
-        message: t("admin.settings.email.username_requires_tls"),
-        ok: false,
-      };
-    }
+    const rules =
+      input.encryption === "none" && input.username.trim() !== ""
+        ? [
+            {
+              field: "encryption",
+              key: smtpUsernameRequiresTLS.key,
+            } satisfies SettingsRefusalCopy,
+            ...smtpTestRefusals,
+          ]
+        : smtpTestRefusals;
 
     return {
-      message: await parseSmtpTestErrorMessage(error, locale),
+      message:
+        smtpTestFailureErrorMessage(error, locale) ??
+        settingsFailureMessage(
+          error,
+          t("admin.settings.email.failed"),
+          locale,
+          t,
+          rules
+        ),
       ok: false,
     };
   }

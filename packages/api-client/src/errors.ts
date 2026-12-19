@@ -295,10 +295,8 @@ export const rethrowUnclassifiedRpcError = (cause: unknown): void => {
  * The server's own message, without Connect's `[code]` prefix, or `null` when
  * the value is not an RPC error.
  *
- * Only for endpoints whose messages are written to be read by an operator —
- * SMTP and theme validation spell out which field is wrong. Everywhere else use
- * `rpcErrorMessage()`: a raw server message is untranslated and may leak
- * internals.
+ * Use `rpcErrorMessage()` for primary UI copy. Only use the raw message as
+ * a diagnostic detail when the endpoint explicitly prepares it for display.
  */
 export const rpcErrorRawMessage = (cause: unknown): string | null => {
   if (cause instanceof ConnectError) {

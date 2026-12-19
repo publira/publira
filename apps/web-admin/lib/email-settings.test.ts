@@ -14,10 +14,16 @@ import {
   updateTenantEmailSettings,
 } from "./email-settings";
 import { TEST_EMAIL_RECIPIENT_TYPE_SELF } from "./email-settings-shared";
+import { getMessagesFor } from "./messages";
 import {
   SECRET_UPDATE_MODE_REPLACE,
   SECRET_UPDATE_MODE_UNCHANGED,
 } from "./secret-update";
+import {
+  settingsErrorInfo,
+  settingsFieldViolation,
+  unstructuredSettingsError,
+} from "./settings-error.test-helpers";
 
 const {
   mockCacheLife,
@@ -115,14 +121,6 @@ const passwordWithoutUsernameError = () =>
     ]
   );
 
-const passwordRefusedError = (message: string) =>
-  new ConnectError(message, Code.InvalidArgument, undefined, [
-    {
-      desc: BadRequestSchema,
-      value: { fieldViolations: [{ field: "password" }] },
-    },
-  ]);
-
 const passwordWithoutUsernameMessage =
   "A password needs a username. Enter the username, or remove the password to send without authenticating.";
 
@@ -194,6 +192,63 @@ describe("sendTenantSmtpTestEmail", () => {
       ok: false,
     });
   });
+  it.each([
+    [
+      "unavailable encryption",
+      settingsErrorInfo("SECRET_ENCRYPTION_UNAVAILABLE", Code.InvalidArgument),
+      "admin.errors.secret_encryption_unavailable",
+    ],
+    [
+      "disabled override",
+      settingsFieldViolation(
+        "smtp_override_enabled",
+        "",
+        Code.FailedPrecondition
+      ),
+      "admin.settings.email.test_override_required",
+    ],
+    [
+      "invalid recipient",
+      settingsFieldViolation("recipient_email"),
+      "admin.settings.email.test_recipient_invalid",
+    ],
+    [
+      "invalid recipient type",
+      settingsFieldViolation("recipient_type"),
+      "admin.settings.email.test_recipient_invalid",
+    ],
+    [
+      "unreadable stored password",
+      settingsFieldViolation("password", "SMTP_STORED_PASSWORD_UNAVAILABLE"),
+      "admin.settings.email.stored_password_unavailable",
+    ],
+    [
+      "saved password for another server",
+      settingsFieldViolation("password", "SMTP_PASSWORD_SERVER_CHANGED"),
+      "admin.settings.email.password_server_changed",
+    ],
+    [
+      "username with unencrypted transport",
+      settingsFieldViolation("encryption", "SMTP_USERNAME_REQUIRES_TLS"),
+      "admin.settings.email.username_requires_tls",
+    ],
+    [
+      "password without a username",
+      settingsFieldViolation("username"),
+      "admin.settings.email.username_required_with_password",
+    ],
+  ] as const)(
+    "localizes a refused connection test for %s",
+    async (_name, error, key) => {
+      mockSendTenantSmtpTestEmail.mockRejectedValueOnce(error);
+
+      const t = await getMessagesFor("ja");
+
+      await expect(
+        sendTenantSmtpTestEmail(smtpTestInput, "ja")
+      ).resolves.toEqual({ message: t(key), ok: false });
+    }
+  );
 });
 
 describe("updateTenantEmailSettings", () => {
@@ -230,9 +285,7 @@ describe("updateTenantEmailSettings", () => {
 
   it("puts a kept password refused for another server on the password field", async () => {
     mockUpdateTenantEmailSettings.mockRejectedValueOnce(
-      passwordRefusedError(
-        "the saved password belongs to another server; give the password as well"
-      )
+      settingsFieldViolation("password", "SMTP_PASSWORD_SERVER_CHANGED")
     );
 
     await expect(
@@ -250,10 +303,12 @@ describe("updateTenantEmailSettings", () => {
     });
   });
 
-  it("leaves a refusal of a password the form stated to the server's detail", async () => {
+  it("localizes a refused replacement password", async () => {
     mockUpdateTenantEmailSettings.mockRejectedValueOnce(
-      passwordRefusedError("password is required")
+      settingsFieldViolation("password")
     );
+
+    const t = await getMessagesFor("ja");
 
     await expect(
       updateTenantEmailSettings(
@@ -261,9 +316,12 @@ describe("updateTenantEmailSettings", () => {
           ...smtpSettingsInput,
           passwordUpdateMode: SECRET_UPDATE_MODE_REPLACE,
         },
-        "en"
+        "ja"
       )
-    ).resolves.toEqual({ message: "password is required", ok: false });
+    ).resolves.toEqual({
+      message: t("admin.settings.email.password_required"),
+      ok: false,
+    });
   });
 
   it("sends the revision the form was rendered with", async () => {
@@ -304,39 +362,92 @@ describe("updateTenantEmailSettings", () => {
     });
   });
 
-  // The other precondition, a server without the secret encryption keys, is
-  // the operator's to fix, and its own text says what is missing.
-  it("passes a precondition other than a stale save through", async () => {
-    mockUpdateTenantEmailSettings.mockRejectedValueOnce(
-      new ConnectError(
-        "smtp password encryption is not configured",
-        Code.FailedPrecondition
-      )
-    );
+  it.each([
+    [
+      "unavailable encryption",
+      settingsErrorInfo("SECRET_ENCRYPTION_UNAVAILABLE"),
+      "admin.errors.secret_encryption_unavailable",
+    ],
+    [
+      "stale settings",
+      settingsErrorInfo("TENANT_SETTINGS_CHANGED"),
+      "admin.settings.email.save_conflict",
+    ],
+    [
+      "missing host",
+      settingsFieldViolation("host"),
+      "admin.settings.email.host_required",
+    ],
+    [
+      "invalid port",
+      settingsFieldViolation("port"),
+      "admin.settings.email.port_invalid",
+    ],
+    [
+      "invalid encryption",
+      settingsFieldViolation("encryption"),
+      "admin.settings.email.encryption_invalid",
+    ],
+    [
+      "invalid from address",
+      settingsFieldViolation("from_address"),
+      "admin.settings.email.from_address_invalid",
+    ],
+    [
+      "invalid reply-to address",
+      settingsFieldViolation("reply_to"),
+      "admin.settings.email.reply_to_invalid",
+    ],
+    [
+      "invalid password update mode",
+      settingsFieldViolation("password_update_mode"),
+      "admin.settings.email.password_update_invalid",
+    ],
+    [
+      "invalid expected revision",
+      settingsFieldViolation("expected_revision"),
+      "errors.validation",
+    ],
+    [
+      "unstructured validation",
+      unstructuredSettingsError(Code.InvalidArgument),
+      "errors.rpc.invalid-argument",
+    ],
+    [
+      "unstructured precondition",
+      unstructuredSettingsError(Code.FailedPrecondition),
+      "admin.settings.email.failed",
+    ],
+  ] as const)(
+    "localizes a refused SMTP settings save for %s",
+    async (_name, error, key) => {
+      mockUpdateTenantEmailSettings.mockRejectedValueOnce(error);
 
-    await expect(
-      updateTenantEmailSettings(smtpSettingsInput, "en")
-    ).resolves.toEqual({
-      message: "smtp password encryption is not configured",
-      ok: false,
-    });
-  });
+      const t = await getMessagesFor("ja");
 
-  it("passes the server's validation detail through", async () => {
-    mockUpdateTenantEmailSettings.mockRejectedValueOnce(
-      new ConnectError("from_address is required", Code.InvalidArgument)
-    );
-
-    await expect(
-      updateTenantEmailSettings(smtpSettingsInput, "en")
-    ).resolves.toEqual({
-      message: "from_address is required",
-      ok: false,
-    });
-  });
+      await expect(
+        updateTenantEmailSettings(smtpSettingsInput, "ja")
+      ).resolves.toEqual({ message: t(key), ok: false });
+    }
+  );
 });
 
 describe("getTenantEmailSettings", () => {
+  it("localizes an unstructured refusal when loading the settings", async () => {
+    mockGetTenantEmailSettings.mockRejectedValueOnce(
+      unstructuredSettingsError(Code.InvalidArgument)
+    );
+
+    const t = await getMessagesFor("ja");
+
+    await expect(
+      getTenantEmailSettings("TENANT001", "ja")
+    ).resolves.toMatchObject({
+      message: t("errors.rpc.invalid-argument"),
+      ok: false,
+    });
+  });
+
   it("files the settings under the tenant email settings tag", async () => {
     mockGetTenantEmailSettings.mockResolvedValueOnce({
       settings: {

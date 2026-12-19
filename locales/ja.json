@@ -1586,7 +1586,8 @@
       "root_title": "管理コンソールを表示できませんでした",
       "storage_not_configured": "プラットフォームに画像の保存先がまだ設定されていないため、画像をアップロードできません。プラットフォームのオペレーターに設定を依頼してください。",
       "suspended_description": "このサイトは利用停止中のため、管理コンソールを利用できません。詳しくはサービスの運営者にお問い合わせください。",
-      "suspended_title": "この管理コンソールは現在ご利用いただけません"
+      "suspended_title": "この管理コンソールは現在ご利用いただけません",
+      "secret_encryption_unavailable": "サーバーで認証情報を暗号化または復号できません。プラットフォームの運用者に暗号化の設定を依頼してください。"
     },
     "eye_catch": {
       "label": "アイキャッチ画像",
@@ -3424,7 +3425,8 @@
           "hex_color": "#RRGGBB形式で入力してください。",
           "contrast": "{$background}と{$foreground}のコントラスト比は{$minimum}:1以上にしてください (現在{$actual}:1)。",
           "contrast_summary": "テキストを読みやすくするため、色の組み合わせを確認してください。",
-          "font_family": "フォントファミリー名をカンマ区切りで入力してください。"
+          "font_family": "フォントファミリー名をカンマ区切りで入力してください。",
+          "palette_required": "テーマの色を入力してください。"
         }
       },
       "title": "設定",
@@ -3878,7 +3880,16 @@
         "saved": "メール設定を保存しました。",
         "failed": "処理に失敗しました。時間をおいて再試行してください。",
         "save_conflict": "このページを開いている間に、別の場所で送信メールの設定が変更されたため、保存しませんでした。ページを再読み込みしてから、もう一度入力してください。",
-        "sender_load_failed": "メールの送信元の取得に失敗しました。時間をおいて再試行してください。"
+        "sender_load_failed": "メールの送信元の取得に失敗しました。時間をおいて再試行してください。",
+        "host_required": "SMTP ホストを入力してください。",
+        "password_required": "SMTP パスワードを入力してください。",
+        "password_update_invalid": "SMTP パスワードを保持、変更、削除するか選択してください。",
+        "stored_password_unavailable": "保存済みの SMTP パスワードを読み取れませんでした。「変更」を選択して再入力してください。",
+        "encryption_invalid": "SMTP の暗号化方式として TLS、STARTTLS、または「なし」を選択してください。",
+        "from_address_invalid": "表示名を含まない有効な送信元メールアドレスを入力してください。",
+        "reply_to_invalid": "表示名を含まない有効な返信先メールアドレスを入力してください。",
+        "test_recipient_invalid": "SMTP テストの有効な宛先メールアドレスを入力してください。",
+        "test_override_required": "接続テストを実行するには、テナント独自の SMTP 設定を有効にしてください。"
       },
       "inbound_email": {
         "title": "受信メール",
@@ -3971,7 +3982,10 @@
           "domain_invalid": "reply.example.comのようなドメイン名を入力してください。",
           "domain_required": "受信メールを有効にするには、受信ドメインを入力してください。",
           "field_required": "受信メールを有効にするには、この値を入力してください。",
-          "provider_invalid": "受信メールのプロバイダを選んでください。"
+          "provider_invalid": "受信メールのプロバイダを選んでください。",
+          "credentials_required": "受信メールプロバイダーの必須認証情報を入力してください。",
+          "credentials_invalid": "受信メールプロバイダーの認証情報を確認して、もう一度お試しください。",
+          "credentials_too_short": "受信メールプロバイダーが指定する最小文字数を満たす認証情報を入力してください。"
         }
       },
       "email_change": {
@@ -4130,7 +4144,10 @@
         "validation": {
           "field_required": "決済を有効にするには、この値を入力してください。",
           "provider_invalid": "決済プロバイダを選んでください。",
-          "currency_invalid": "プロバイダが請求できる通貨を選んでください。"
+          "currency_invalid": "プロバイダが請求できる通貨を選んでください。",
+          "credentials_required": "決済プロバイダーの必須認証情報を入力してください。",
+          "credentials_invalid": "決済プロバイダーの認証情報を確認して、もう一度お試しください。",
+          "provider_not_held": "この決済プロバイダーは、このテナントに登録されていません。"
         },
         "currency": "通貨",
         "currency_description": "読者にはこの通貨で請求し、すべての価格をこの通貨で入力して表示します。選んだプロバイダが請求できる通貨だけを選べます。",

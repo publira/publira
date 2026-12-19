@@ -5,6 +5,12 @@ import {
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { getMessagesFor } from "./messages";
+import {
+  settingsFieldViolation,
+  unstructuredSettingsError,
+} from "./settings-error.test-helpers";
+
 const {
   mockCacheLife,
   mockCacheTag,
@@ -151,6 +157,22 @@ describe("theme-settings", () => {
     mockGetSessionId.mockResolvedValue("session-token");
   });
 
+  it("localizes an unstructured refusal when loading the settings", async () => {
+    mockGetTenantThemeApi.mockRejectedValueOnce(
+      unstructuredSettingsError(Code.InvalidArgument)
+    );
+
+    const { getTenantThemeSettings } = await import("./theme-settings");
+    const t = await getMessagesFor("ja");
+
+    await expect(
+      getTenantThemeSettings("TENANT001", "ja")
+    ).resolves.toMatchObject({
+      message: t("errors.rpc.invalid-argument"),
+      ok: false,
+    });
+  });
+
   it("returns the settings on a successful theme fetch", async () => {
     mockGetTenantThemeApi.mockResolvedValueOnce({ theme: fullTheme });
 
@@ -233,30 +255,56 @@ describe("theme-settings", () => {
     });
   });
 
-  it("returns an invalid_argument error from an update as it is", async () => {
-    mockUpsertTenantThemeApi.mockRejectedValueOnce(
-      new ConnectError(
-        "theme.primary_color must be a hex color",
-        Code.InvalidArgument
-      )
-    );
+  it.each([
+    [
+      "invalid hex color",
+      settingsFieldViolation("theme.primary_color", "THEME_HEX_COLOR_INVALID"),
+      "admin.settings.theme.validation.hex_color",
+    ],
+    [
+      "insufficient contrast",
+      settingsFieldViolation("theme.background_color", "THEME_COLOR_CONTRAST"),
+      "admin.settings.theme.validation.contrast_summary",
+    ],
+    [
+      "invalid serif font",
+      settingsFieldViolation("theme.serif_font_family"),
+      "admin.settings.theme.validation.font_family",
+    ],
+    [
+      "invalid sans font",
+      settingsFieldViolation("theme.sans_font_family"),
+      "admin.settings.theme.validation.font_family",
+    ],
+    [
+      "missing palette",
+      settingsFieldViolation("theme"),
+      "admin.settings.theme.validation.palette_required",
+    ],
+    [
+      "legacy color field violation",
+      settingsFieldViolation("theme.background_color"),
+      "errors.rpc.invalid-argument",
+    ],
+    [
+      "unstructured validation",
+      unstructuredSettingsError(Code.InvalidArgument),
+      "errors.rpc.invalid-argument",
+    ],
+  ] as const)(
+    "localizes a refused light theme save for %s",
+    async (_name, error, key) => {
+      mockUpsertTenantThemeApi.mockRejectedValueOnce(error);
 
-    const { updateTenantThemeSettings } = await import("./theme-settings");
+      const { updateTenantThemeSettings } = await import("./theme-settings");
 
-    const result = await updateTenantThemeSettings(
-      {
-        ...fullTheme,
-        primaryColor: "#bad",
-        tenantId: "TENANT001",
-      },
-      "en"
-    );
+      const t = await getMessagesFor("ja");
 
-    expect(result).toEqual({
-      message: "theme.primary_color must be a hex color",
-      ok: false,
-    });
-  });
+      await expect(
+        updateTenantThemeSettings({ ...fullTheme, tenantId: "TENANT001" }, "ja")
+      ).resolves.toEqual({ message: t(key), ok: false });
+    }
+  );
 
   it("returns the saved theme on a successful update", async () => {
     const updatedTheme = { ...fullTheme, primaryColor: "#1f6570" };
@@ -733,26 +781,46 @@ describe("theme-settings", () => {
     );
   });
 
-  it("returns an invalid_argument error from a dark palette save as it is", async () => {
-    mockUpsertTenantDarkThemeApi.mockRejectedValueOnce(
-      new ConnectError(
-        "dark_theme.primary_color must be a hex color",
-        Code.InvalidArgument
-      )
-    );
+  it.each([
+    [
+      "invalid hex color",
+      settingsFieldViolation(
+        "dark_theme.primary_color",
+        "THEME_HEX_COLOR_INVALID"
+      ),
+      "admin.settings.theme.validation.hex_color",
+    ],
+    [
+      "insufficient contrast",
+      settingsFieldViolation(
+        "dark_theme.background_color",
+        "THEME_COLOR_CONTRAST"
+      ),
+      "admin.settings.theme.validation.contrast_summary",
+    ],
+    [
+      "missing palette",
+      settingsFieldViolation("dark_theme"),
+      "admin.settings.theme.validation.palette_required",
+    ],
+  ] as const)(
+    "localizes a refused dark palette save for %s",
+    async (_name, error, key) => {
+      mockUpsertTenantDarkThemeApi.mockRejectedValueOnce(error);
 
-    const { updateTenantDarkThemeSettings } = await import("./theme-settings");
+      const { updateTenantDarkThemeSettings } =
+        await import("./theme-settings");
 
-    await expect(
-      updateTenantDarkThemeSettings(
-        { ...darkColors, tenantId: "TENANT001" },
-        "en"
-      )
-    ).resolves.toEqual({
-      message: "dark_theme.primary_color must be a hex color",
-      ok: false,
-    });
-  });
+      const t = await getMessagesFor("ja");
+
+      await expect(
+        updateTenantDarkThemeSettings(
+          { ...darkColors, tenantId: "TENANT001" },
+          "ja"
+        )
+      ).resolves.toEqual({ message: t(key), ok: false });
+    }
+  );
 
   it("returns no dark palette once it is deleted", async () => {
     mockDeleteTenantDarkThemeApi.mockResolvedValueOnce({});

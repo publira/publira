@@ -1586,7 +1586,8 @@
       "root_title": "无法显示管理控制台",
       "storage_not_configured": "平台尚未设置图片存储，因此无法上传图片。请联系平台运营人员进行设置。",
       "suspended_description": "此站点已被停用，因此无法使用管理控制台。详情请联系本服务的运营方。",
-      "suspended_title": "此管理控制台目前无法使用"
+      "suspended_title": "此管理控制台目前无法使用",
+      "secret_encryption_unavailable": "服务器无法加密或解密凭据。请联系平台运维人员配置凭据加密。"
     },
     "eye_catch": {
       "label": "封面图",
@@ -3424,7 +3425,8 @@
           "hex_color": "请以 #RRGGBB的形式输入颜色。",
           "contrast": "{$background}与{$foreground}的对比度至少需要达到{$minimum}:1（当前为{$actual}:1）。",
           "contrast_summary": "请检查这些颜色组合，以保证文字清晰可读。",
-          "font_family": "请仅输入以逗号分隔的字体系列名称。"
+          "font_family": "请仅输入以逗号分隔的字体系列名称。",
+          "palette_required": "请输入主题配色。"
         }
       },
       "title": "设置",
@@ -3878,7 +3880,16 @@
         "saved": "邮件设置已保存。",
         "failed": "请求失败。请稍后再试。",
         "save_conflict": "此页面打开期间，发件设置已在别处被更改，因此未保存。请重新加载页面后再次输入。",
-        "sender_load_failed": "无法加载邮件发件人。请稍后再试。"
+        "sender_load_failed": "无法加载邮件发件人。请稍后再试。",
+        "host_required": "请输入 SMTP 主机。",
+        "password_required": "请输入 SMTP 密码。",
+        "password_update_invalid": "请选择保留、更改或删除 SMTP 密码。",
+        "stored_password_unavailable": "无法读取已保存的 SMTP 密码。请选择更改并重新输入密码。",
+        "encryption_invalid": "请选择 TLS、STARTTLS 或不加密作为 SMTP 加密方式。",
+        "from_address_invalid": "请输入不含显示名称的有效发件人邮箱地址。",
+        "reply_to_invalid": "请输入不含显示名称的有效回复地址。",
+        "test_recipient_invalid": "请输入有效的 SMTP 测试收件人邮箱地址。",
+        "test_override_required": "请先启用租户自己的 SMTP 设置，再运行连接测试。"
       },
       "inbound_email": {
         "title": "收件",
@@ -3971,7 +3982,10 @@
           "domain_invalid": "请输入域名，例如reply.example.com。",
           "domain_required": "要开启收件，请输入收件域名。",
           "field_required": "要开启收件，请输入此值。",
-          "provider_invalid": "请选择收件服务商。"
+          "provider_invalid": "请选择收件服务商。",
+          "credentials_required": "请输入入站邮件服务商要求的凭据。",
+          "credentials_invalid": "请检查入站邮件服务商凭据后重试。",
+          "credentials_too_short": "请输入符合入站邮件服务商最短长度要求的凭据。"
         }
       },
       "email_change": {
@@ -4130,7 +4144,10 @@
         "validation": {
           "field_required": "要启用支付，请输入此值。",
           "provider_invalid": "请选择支付服务商。",
-          "currency_invalid": "请选择服务商支持收费的货币。"
+          "currency_invalid": "请选择服务商支持收费的货币。",
+          "credentials_required": "请输入支付服务商要求的凭据。",
+          "credentials_invalid": "请检查支付服务商凭据后重试。",
+          "provider_not_held": "此租户已不再登记此支付服务商。"
         },
         "currency": "货币",
         "currency_description": "向读者以此货币收费，所有价格均以此货币输入和显示。只能选择所选服务商支持收费的货币。",

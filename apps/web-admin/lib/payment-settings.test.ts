@@ -1,10 +1,16 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { getMessagesFor } from "./messages";
 import {
   SECRET_UPDATE_MODE_REPLACE,
   SECRET_UPDATE_MODE_UNCHANGED,
 } from "./secret-update";
+import {
+  settingsErrorInfo,
+  settingsFieldViolation,
+  unstructuredSettingsError,
+} from "./settings-error.test-helpers";
 
 const {
   mockCacheLife,
@@ -180,6 +186,22 @@ describe("payment-settings", () => {
     vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it("localizes an unstructured refusal when loading the settings", async () => {
+    mockGetTenantPaymentSettingsApi.mockRejectedValueOnce(
+      unstructuredSettingsError(Code.InvalidArgument)
+    );
+
+    const { getTenantPaymentSettings } = await import("./payment-settings");
+    const t = await getMessagesFor("ja");
+
+    await expect(
+      getTenantPaymentSettings("TENANT001", "ja")
+    ).resolves.toMatchObject({
+      message: t("errors.rpc.invalid-argument"),
+      ok: false,
+    });
   });
 
   it("returns only the settings that may be exposed on a successful fetch", async () => {
@@ -365,40 +387,71 @@ describe("payment-settings", () => {
     );
   });
 
-  it("returns the message of the server as it is for invalid_argument on an update", async () => {
-    mockUpdateTenantPaymentSettingsApi.mockRejectedValueOnce(
-      new ConnectError(
-        "every required credential field must be stored when payment is enabled: secret_key, webhook_secret",
-        Code.InvalidArgument
-      )
-    );
+  it.each([
+    [
+      "missing credentials",
+      settingsFieldViolation("fields", "CREDENTIAL_REQUIRED"),
+      "admin.settings.payment.validation.credentials_required",
+    ],
+    [
+      "invalid credentials",
+      settingsFieldViolation("fields"),
+      "admin.settings.payment.validation.credentials_invalid",
+    ],
+    [
+      "invalid provider",
+      settingsFieldViolation("provider"),
+      "admin.settings.payment.validation.provider_invalid",
+    ],
+    [
+      "unsupported currency",
+      settingsFieldViolation("currency"),
+      "admin.settings.payment.validation.currency_invalid",
+    ],
+    [
+      "locked currency",
+      settingsErrorInfo("TENANT_CURRENCY_LOCKED"),
+      "admin.settings.payment.currency_locked",
+    ],
+    [
+      "unavailable encryption",
+      settingsErrorInfo("SECRET_ENCRYPTION_UNAVAILABLE"),
+      "admin.errors.secret_encryption_unavailable",
+    ],
+    [
+      "unstructured validation",
+      unstructuredSettingsError(Code.InvalidArgument),
+      "errors.rpc.invalid-argument",
+    ],
+    [
+      "unstructured precondition",
+      unstructuredSettingsError(Code.FailedPrecondition),
+      "admin.settings.payment.save_failed",
+    ],
+  ] as const)(
+    "localizes a refused payment settings save for %s",
+    async (_name, error, key) => {
+      mockUpdateTenantPaymentSettingsApi.mockRejectedValueOnce(error);
 
-    const { updateTenantPaymentSettings } = await import("./payment-settings");
+      const { updateTenantPaymentSettings } =
+        await import("./payment-settings");
 
-    const result = await updateTenantPaymentSettings(
-      {
-        currency: "",
-        enabled: true,
-        fields: [
-          { mode: SECRET_UPDATE_MODE_UNCHANGED, name: "secret_key", value: "" },
+      const t = await getMessagesFor("ja");
+
+      await expect(
+        updateTenantPaymentSettings(
           {
-            mode: SECRET_UPDATE_MODE_UNCHANGED,
-            name: "webhook_secret",
-            value: "",
+            currency: "JPY",
+            enabled: true,
+            fields: [],
+            provider: "stripe",
+            tenantId: "TENANT001",
           },
-        ],
-        provider: "stripe",
-        tenantId: "TENANT001",
-      },
-      "en"
-    );
-
-    expect(result).toEqual({
-      message:
-        "every required credential field must be stored when payment is enabled: secret_key, webhook_secret",
-      ok: false,
-    });
-  });
+          "ja"
+        )
+      ).resolves.toEqual({ message: t(key), ok: false });
+    }
+  );
 
   it("returns the shared permission error message for an update without the permission", async () => {
     mockUpdateTenantPaymentSettingsApi.mockRejectedValueOnce(
@@ -611,30 +664,47 @@ describe("payment-settings", () => {
     );
   });
 
-  it("passes the server's own reason through when it refuses a provider's currency", async () => {
+  it("localizes a provider's unsupported currency", async () => {
     mockUpsertTenantPaymentProviderApi.mockRejectedValueOnce(
-      new ConnectError(
-        'stripe, which the tenant also sells through, does not charge in "KRW"',
-        Code.InvalidArgument
-      )
+      settingsFieldViolation("currency")
     );
 
     const { upsertTenantPaymentProvider } = await import("./payment-settings");
 
-    const result = await upsertTenantPaymentProvider(
-      {
-        currency: "KRW",
-        enabled: true,
-        fields: [],
-        provider: "payjp",
-        tenantId: "TENANT001",
-      },
-      "en"
-    );
+    const t = await getMessagesFor("ja");
 
-    expect(result).toEqual({
-      message:
-        'stripe, which the tenant also sells through, does not charge in "KRW"',
+    await expect(
+      upsertTenantPaymentProvider(
+        {
+          currency: "KRW",
+          enabled: true,
+          fields: [],
+          provider: "payjp",
+          tenantId: "TENANT001",
+        },
+        "ja"
+      )
+    ).resolves.toEqual({
+      message: t("admin.settings.payment.validation.currency_invalid"),
+      ok: false,
+    });
+  });
+
+  it("localizes a provider that is no longer held", async () => {
+    mockRemoveTenantPaymentProviderApi.mockRejectedValueOnce(
+      settingsFieldViolation("provider", "", Code.NotFound)
+    );
+    const { removeTenantPaymentProvider } = await import("./payment-settings");
+
+    const t = await getMessagesFor("ja");
+
+    await expect(
+      removeTenantPaymentProvider(
+        { provider: "stripe", tenantId: "TENANT001" },
+        "ja"
+      )
+    ).resolves.toEqual({
+      message: t("admin.settings.payment.validation.provider_not_held"),
       ok: false,
     });
   });
