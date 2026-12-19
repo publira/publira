@@ -72,18 +72,34 @@ describe("findLockingStatements", () => {
     );
   });
 
-  it("rejects a constraint validated in the migration that adds it NOT VALID", () => {
+  it("rejects a validation on a table the same migration adds a constraint to NOT VALID", () => {
     assert.deepEqual(
       check(
         sql(
           "ALTER TABLE episodes ADD CONSTRAINT episodes_price_check CHECK (price >= 0) NOT VALID;",
           "",
-          "ALTER TABLE episodes VALIDATE CONSTRAINT episodes_price_check;"
+          "ALTER TABLE episodes VALIDATE CONSTRAINT episodes_price_check;",
+          // PostgreSQL names an unnamed constraint itself.
+          "ALTER TABLE purchases ADD CHECK (amount >= 0) NOT VALID;",
+          "ALTER TABLE purchases VALIDATE CONSTRAINT purchases_amount_check;"
         )
       ),
       [
-        "3: episodes_price_check is validated in the migration that adds it, which holds the ADD CONSTRAINT's lock through the scan. Validate it in a migration of its own.",
+        "3: episodes_price_check on episodes is validated in the migration that adds a constraint to episodes NOT VALID, which holds that statement's lock through the scan. Validate it in a migration of its own.",
+        "5: purchases_amount_check on purchases is validated in the migration that adds a constraint to purchases NOT VALID, which holds that statement's lock through the scan. Validate it in a migration of its own.",
       ]
+    );
+  });
+
+  it("passes a validation on another table than the one given a NOT VALID constraint", () => {
+    assert.deepEqual(
+      check(
+        sql(
+          "ALTER TABLE episodes ADD CONSTRAINT positive_price CHECK (price > 0) NOT VALID;",
+          "ALTER TABLE purchases VALIDATE CONSTRAINT positive_price;"
+        )
+      ),
+      []
     );
   });
 

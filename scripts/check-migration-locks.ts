@@ -291,8 +291,12 @@ const constraintKind = (keyword: string): string =>
 interface Context {
   /** The tables the migration creates, which hold no rows yet. */
   created: Set<string>;
-  /** The constraints the migration adds NOT VALID. */
-  addedNotValid: Set<string>;
+  /**
+   * The tables the migration adds a constraint to NOT VALID. The statement
+   * holds its lock on the table until the migration commits, whatever the
+   * constraint is named or whether it is named at all.
+   */
+  notValidTables: Set<string>;
 }
 
 /** Why one action of an `ALTER TABLE` on `table` locks it for a scan, if it does. */
@@ -306,8 +310,8 @@ const checkAction = (
   if (validate !== null) {
     const name = resolve(validate[1]);
 
-    return context.addedNotValid.has(name)
-      ? `${name} is validated in the migration that adds it, which holds the ADD CONSTRAINT's lock through the scan. Validate it in a migration of its own.`
+    return context.notValidTables.has(table) && !context.created.has(table)
+      ? `${name} on ${table} is validated in the migration that adds a constraint to ${table} NOT VALID, which holds that statement's lock through the scan. Validate it in a migration of its own.`
       : undefined;
   }
 
@@ -328,9 +332,7 @@ const checkAction = (
   }
 
   if (NOT_VALID.test(action)) {
-    if (name !== undefined) {
-      context.addedNotValid.add(resolve(name));
-    }
+    context.notValidTables.add(table);
 
     return;
   }
@@ -377,7 +379,7 @@ const checkStatement = (code: string, context: Context): string[] => {
 /** The statements of an up migration that lock an existing table for a scan. */
 export const findLockingStatements = (sql: string): Finding[] => {
   const statements = splitStatements(sql);
-  const context: Context = { addedNotValid: new Set(), created: new Set() };
+  const context: Context = { created: new Set(), notValidTables: new Set() };
 
   for (const { code } of statements) {
     const table = CREATE_TABLE.exec(code)?.[1];
