@@ -95,7 +95,7 @@ var (
 	ErrContainerIDRequired = errors.New("a Tag Manager container ID is required to leave consent to a consent tool in the container")
 	// ErrGatewayRequiredForScriptCSP refuses a Tag Manager container served
 	// outside the gateway while the storefront enforces its script policy.
-	ErrGatewayRequiredForScriptCSP = errors.New("Google tag gateway is required to use a Tag Manager container with the storefront script policy enabled")
+	ErrGatewayRequiredForScriptCSP = errors.New("google tag gateway is required to use a Tag Manager container with the storefront script policy enabled")
 	// ErrUnresolvedServingMode is a stored serving mode this build does not
 	// know. There is no stand-in: loading the tag from Google for a tenant that
 	// chose its own container would send its readers' hits somewhere it did not
