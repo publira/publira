@@ -60,13 +60,14 @@ func mapInboundEmailSettingsUpdateError(err error) error {
 		return rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "provider")
 	case errors.Is(err, inboundemail.ErrUnknownField),
 		errors.Is(err, inboundemail.ErrDuplicateField),
-		errors.Is(err, inboundemail.ErrSecretRequired),
-		errors.Is(err, inboundemail.ErrValueTooShort),
-		errors.Is(err, inboundemail.ErrFieldsRequired),
 		errors.Is(err, secretupdate.ErrInvalidMode):
-		return connect.NewError(connect.CodeInvalidArgument, err.Error()).WithCause(err)
+		return rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "fields")
+	case errors.Is(err, inboundemail.ErrSecretRequired), errors.Is(err, inboundemail.ErrFieldsRequired):
+		return rpcerrors.NewFieldViolationErrorWithReason(connect.CodeInvalidArgument, err, "fields", rpcerrors.FieldReasonCredentialRequired)
+	case errors.Is(err, inboundemail.ErrValueTooShort):
+		return rpcerrors.NewFieldViolationErrorWithReason(connect.CodeInvalidArgument, err, "fields", rpcerrors.FieldReasonCredentialTooShort)
 	case errors.Is(err, inboundemail.ErrSecretManagerUnavailable):
-		return connect.NewError(connect.CodeFailedPrecondition, "inbound email secret encryption is not configured")
+		return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, errors.New("inbound email secret encryption is not configured"), rpcerrors.ReasonSecretEncryptionUnavailable)
 	default:
 		return nil
 	}

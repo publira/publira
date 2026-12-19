@@ -17,6 +17,7 @@ import (
 	"github.com/publira/publira/server/internal/platformconfig"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/tenanttz"
 )
 
@@ -64,7 +65,7 @@ func (s *adminServer) UpdateTenantTimezone(
 
 	timezone, err := tenanttz.Normalize(req.Timezone)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, err.Error()).WithCause(err)
+		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "timezone")
 	}
 
 	var updated dbmodels.Tenant

@@ -24,6 +24,7 @@ import (
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -408,6 +409,7 @@ func TestUpsertTenantThemeValidatesColorCode(t *testing.T) {
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("UpsertTenantTheme code = %v, want invalid_argument", connect.CodeOf(err))
 	}
+	testutil.AssertFieldViolation(t, err, connect.CodeInvalidArgument, "theme.primary_color", rpcerrors.FieldReasonThemeHexColorInvalid)
 	assertExpectations(t, mock)
 }
 
@@ -445,6 +447,10 @@ func TestNormalizeTenantThemeRejectsInsufficientContrast(t *testing.T) {
 	_, err := normalizeTenantTheme(theme)
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("normalizeTenantTheme code = %v, want invalid_argument", connect.CodeOf(err))
+	}
+	assertBadRequestField(t, err, "theme.primary_color")
+	if reason := badRequestReason(t, err); reason != rpcerrors.FieldReasonThemeColorContrast {
+		t.Fatalf("reason = %q, want %q", reason, rpcerrors.FieldReasonThemeColorContrast)
 	}
 	if !strings.Contains(err.Error(), "theme.primary_color and theme.primary_foreground_color") {
 		t.Fatalf("normalizeTenantTheme error = %q, want named contrast pair", err)
@@ -523,7 +529,7 @@ func TestNormalizeTenantThemeRejectsTextColorsUnreadableOnTheirGrounds(t *testin
 			theme := testLightTheme()
 			tt.change(theme)
 			_, err := normalizeTenantTheme(theme)
-			testutil.AssertFieldViolation(t, err, connect.CodeInvalidArgument, tt.wantField, "")
+			testutil.AssertFieldViolation(t, err, connect.CodeInvalidArgument, tt.wantField, rpcerrors.FieldReasonThemeColorContrast)
 			if !strings.Contains(err.Error(), tt.wantPair) {
 				t.Fatalf("normalizeTenantTheme error = %q, want it to name %s", err, tt.wantPair)
 			}

@@ -95,6 +95,7 @@ export const RPC_ERROR_REASON = {
   storageNotConfigured: "STORAGE_NOT_CONFIGURED",
   subscriptionPlanInUse: "SUBSCRIPTION_PLAN_IN_USE",
   subscriptionPlanLimit: "SUBSCRIPTION_PLAN_LIMIT",
+  tenantCurrencyLocked: "TENANT_CURRENCY_LOCKED",
   tenantDeleting: "TENANT_DELETING",
   tenantSettingsChanged: "TENANT_SETTINGS_CHANGED",
   tenantNotSuspended: "TENANT_NOT_SUSPENDED",
@@ -111,12 +112,19 @@ export const RPC_ERROR_REASON = {
  * for a field that can be refused for more than one cause.
  */
 export const RPC_FIELD_VIOLATION_REASON = {
+  credentialRequired: "CREDENTIAL_REQUIRED",
+  credentialTooShort: "CREDENTIAL_TOO_SHORT",
   emailDisposableDomain: "EMAIL_DISPOSABLE_DOMAIN",
   emailRefused: "EMAIL_REFUSED",
   pageSlugReserved: "PAGE_SLUG_RESERVED",
   pageSlugUnreachable: "PAGE_SLUG_UNREACHABLE",
   passwordTooLong: "PASSWORD_TOO_LONG",
   passwordTooShort: "PASSWORD_TOO_SHORT",
+  smtpPasswordServerChanged: "SMTP_PASSWORD_SERVER_CHANGED",
+  smtpStoredPasswordUnavailable: "SMTP_STORED_PASSWORD_UNAVAILABLE",
+  smtpUsernameRequiresTLS: "SMTP_USERNAME_REQUIRES_TLS",
+  themeColorContrast: "THEME_COLOR_CONTRAST",
+  themeHexColorInvalid: "THEME_HEX_COLOR_INVALID",
 } as const;
 
 export type RpcFieldViolationReason =
