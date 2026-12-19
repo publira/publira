@@ -11,7 +11,6 @@ import {
   useTransition,
 } from "react";
 
-import { useAdminLocale } from "#components/admin-locale-context";
 import { useClientMessages } from "#components/client-message";
 import type { ReaderOption } from "#lib/reader-options";
 import { listReaderOptionsAction } from "#lib/reader-options-action";
@@ -51,7 +50,6 @@ export const ReaderPicker = ({
   onValueChange,
   publicIdName,
 }: ReaderPickerProps) => {
-  const locale = useAdminLocale();
   const t = useClientMessages();
   const tenantId = useTenantId();
   const [isPending, startTransition] = useTransition();
@@ -102,7 +100,6 @@ export const ReaderPicker = ({
           const result = await listReaderOptionsAction(
             tenantId,
             query,
-            locale,
             everyStatus
           );
 
@@ -115,7 +112,7 @@ export const ReaderPicker = ({
         });
       }, READER_SEARCH_DELAY_MS);
     },
-    [everyStatus, locale, tenantId]
+    [everyStatus, tenantId]
   );
 
   const handleValueChange = useCallback(

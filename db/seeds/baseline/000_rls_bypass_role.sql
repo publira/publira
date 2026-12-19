@@ -673,6 +673,9 @@ GRANT INSERT, UPDATE ON
     coin_grants
 TO publira_public;
 GRANT INSERT, UPDATE, DELETE ON unapplied_refunds, unapplied_disputes, unapplied_store_refunds TO publira_public;
+-- A promotion code held for a sale while it is being paid for is let go of
+-- once the purchase is recorded or the hold has expired.
+GRANT INSERT, UPDATE, DELETE ON promotion_code_holds TO publira_public;
 GRANT INSERT ON
     series_bundle_episodes,
     volume_purchase_episodes,

@@ -446,6 +446,79 @@ func TestAdminEmailChangedNoticeEmailFailsPermanentlyOnAnIncompleteRequest(t *te
 	}
 }
 
+// Whoever set the password from a reset link already knows it, so the one link
+// the notice carries is the console's reset form, which takes no token: the way
+// back in for the owner of the mailbox.
+func TestAdminPasswordChangedNoticeEmailGoesToTheAccountOwner(t *testing.T) {
+	pg, tenant, encryptor := newAdminEmailEnv(t)
+	admin := pg.SeedTenantAdmin(t, tenant.ID, "ADMINOUTB020", "admin@example.com", "Admin")
+
+	renderer := &recordingReaderRenderer{}
+	mailer := &recordingReaderMailer{}
+	handler := outbox.NewAdminPasswordChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
+	})
+	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeAdminPasswordChangedNoticeEmail,
+		outbox.AdminPasswordChangedNoticeEmailPayload{TenantID: tenant.ID.String(), UserID: admin.ID.String()},
+		outbox.AdminPasswordChangedNoticeEmailIdempotencyKey(admin.ID, 2))
+
+	if err := handler(context.Background(), event); err != nil {
+		t.Fatalf("handler: %v", err)
+	}
+	if len(renderer.requests) != 1 {
+		t.Fatalf("render requests = %d, want 1", len(renderer.requests))
+	}
+	request := renderer.requests[0]
+	if request.Template != "admin_console_password_changed_notice" {
+		t.Fatalf("template = %q", request.Template)
+	}
+	if url, _ := request.Data["reset_url"].(string); url != "https://"+tenant.AdminDomain+"/forgot-password" {
+		t.Fatalf("reset_url = %v, want the reset form on the admin domain", request.Data["reset_url"])
+	}
+	if request.Data["email"] != admin.Email {
+		t.Fatalf("email = %v, want %s", request.Data["email"], admin.Email)
+	}
+	if request.Data["tenant_name"] != tenant.Name {
+		t.Fatalf("tenant_name = %v, want %q", request.Data["tenant_name"], tenant.Name)
+	}
+	if len(mailer.recipients) != 1 || mailer.recipients[0] != admin.Email {
+		t.Fatalf("recipients = %v, want [%s]", mailer.recipients, admin.Email)
+	}
+}
+
+// The member a payload names is looked up among the members of the event's
+// tenant, and one deleted since, or another tenant's, has nobody to tell.
+func TestAdminPasswordChangedNoticeEmailSkipsAnAccountItDoesNotHave(t *testing.T) {
+	pg, tenant, encryptor := newAdminEmailEnv(t)
+	otherTenant := pg.SeedTenant(t, "ADMINOUT0003", "admin-outbox-password.example.com", "Other Password Tenant")
+	other := pg.SeedTenantAdmin(t, otherTenant.ID, "ADMINOUTB021", "other@example.com", "Other")
+
+	for name, userID := range map[string]uuid.UUID{
+		"deleted":          uuid.Must(uuid.NewV7()),
+		"another tenant's": other.ID,
+	} {
+		t.Run(name, func(t *testing.T) {
+			renderer := &recordingReaderRenderer{}
+			mailer := &recordingReaderMailer{}
+			logger, logs := newDropLogger(t)
+			handler := outbox.NewAdminPasswordChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+				DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer,
+			})
+			event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeAdminPasswordChangedNoticeEmail,
+				outbox.AdminPasswordChangedNoticeEmailPayload{TenantID: tenant.ID.String(), UserID: userID.String()},
+				outbox.AdminPasswordChangedNoticeEmailIdempotencyKey(userID, 2))
+
+			if err := handler(context.Background(), event); err != nil {
+				t.Fatalf("handler: %v", err)
+			}
+			if len(renderer.requests) != 0 || len(mailer.recipients) != 0 {
+				t.Fatalf("rendered %d and sent %d, want neither", len(renderer.requests), len(mailer.recipients))
+			}
+			assertDropLog(t, logs, event, userID.String(), "user_not_found")
+		})
+	}
+}
+
 // The notice goes to the address the account holds when it is sent, which an
 // address change confirmed in between has moved, and names what changed and
 // when.

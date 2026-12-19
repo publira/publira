@@ -66,7 +66,7 @@ func (s *apiServer) StartVolumeCheckout(
 	}
 	var applied appliedPromotionCode
 	if promotionCode != "" {
-		if applied, err = s.applyPromotionCode(ctx, queries, tenant.ID, user.ID, promotionCode, promotionSale{volumeID: volume.ID, price: volume.Price}); err != nil {
+		if applied, err = s.applyPromotionCode(ctx, queries, tenant.ID, user.ID, promotionCode, promotionSale{volumeID: volume.ID, kind: paymentprovider.KindPurchase, price: volume.Price}); err != nil {
 			return nil, err
 		}
 	}
@@ -124,10 +124,19 @@ func (s *apiServer) StartVolumeCheckout(
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return nil, s.internalDBError(ctx, "failed to read the reader's last paid volume checkout", err, "tenant_id", tenant.ID.String(), "volume_id", volume.ID.String())
 	}
+	// The code is held for the sale before the provider is asked, as on an
+	// episode's checkout.
+	held := heldPromotionCode{release: func(context.Context) {}}
+	if applied.id != uuid.Nil {
+		if held, err = s.holdPromotionCode(ctx, tenant.ID, user.ID, promotionCode, promotionSale{volumeID: volume.ID, kind: paymentprovider.KindPurchase, price: volume.Price}, checkoutHoldLifetime(provider)); err != nil {
+			return nil, err
+		}
+	}
 	checkoutURL, err := s.startNextCheckout(ctx, provider, credentials, checkout, expiredCheckoutID, func(expiredCheckoutID string) (string, error) {
 		return checkoutIdempotencyKey(checkout, expiredCheckoutID, paidCheckoutID)
 	}, nil, "failed to start a checkout with the payment provider", "volume_id", volume.ID.String())
 	if err != nil {
+		held.release(ctx)
 		return nil, err
 	}
 	return &publirav1.StartVolumeCheckoutResponse{CheckoutUrl: checkoutURL}, nil

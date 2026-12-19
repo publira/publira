@@ -188,4 +188,18 @@ describe("PurchaseLibrary", () => {
       screen.getByRole("link", { name: "Next page" }).getAttribute("href")
     ).toBe("/my/library?token=NEXT");
   });
+
+  it("says a download that could not be read whole failed", async () => {
+    await renderLibrary({ downloadFailed: true, purchases: [purchase()] });
+
+    expect(screen.getByRole("status").textContent).toContain(
+      "Could not download your purchases."
+    );
+  });
+
+  it("says nothing about the download when the reader did not come back from one", async () => {
+    await renderLibrary({ purchases: [purchase()] });
+
+    expect(screen.queryByText("Could not download your purchases.")).toBeNull();
+  });
 });

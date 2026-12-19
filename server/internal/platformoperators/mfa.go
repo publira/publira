@@ -8,11 +8,11 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net/mail"
 	"strings"
 
 	"github.com/publira/publira/server/internal/auditlog"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/fielderr"
 )
 
@@ -47,9 +47,10 @@ func (p ResetMFAParams) Validate() error {
 	return err
 }
 
-// normalize answers the public ID and the address trimmed. The address keeps
-// the case it was typed in: the lookup matches any case as Login does, so the
-// address an operator signs in with is the one that names them here.
+// normalize answers the public ID trimmed and the address [emailaddress.Parse]
+// reads. The address keeps the case it was typed in: the lookup matches any
+// case as Login does, so the address an operator signs in with is the one that
+// names them here.
 func (p ResetMFAParams) normalize() (publicID, email string, err error) {
 	publicID = strings.TrimSpace(p.UserPublicID)
 	email = strings.TrimSpace(p.Email)
@@ -60,7 +61,8 @@ func (p ResetMFAParams) normalize() (publicID, email string, err error) {
 		return "", "", ErrUserAndEmailBothSet
 	}
 	if email != "" {
-		if _, err := mail.ParseAddress(email); err != nil {
+		email, err = emailaddress.Parse(email)
+		if err != nil {
 			return "", "", &fielderr.Invalid{Field: FieldEmail, Err: ErrInvalidEmail}
 		}
 	}

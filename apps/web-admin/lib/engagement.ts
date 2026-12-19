@@ -20,12 +20,17 @@ import {
   isRpcError,
   rethrowUnclassifiedRpcError,
 } from "@publira/api-client/errors";
+import { forEachPageWithToken } from "@publira/api-client/pagination";
 import type { Locale } from "@publira/i18n";
 
 import { isUnauthenticatedError } from "./admin-auth-shared";
 import { apiClient, withSessionHeaders } from "./api";
-import { cursorPageRequest } from "./cursor-page";
-import type { CursorPageOptions } from "./cursor-page";
+import {
+  cursorPageRequest,
+  cursorPageTokens,
+  emptyCursorPageTokens,
+} from "./cursor-page";
+import type { CursorPageOptions, CursorPageTokens } from "./cursor-page";
 import { getMessagesFor } from "./messages";
 import { buildQueryString } from "./query-string";
 import { getAccessToken } from "./session";
@@ -39,25 +44,23 @@ export interface EpisodeReadThroughItem {
   memberViewCount: bigint;
 }
 
-export type ListEpisodeReadThroughResult =
-  | {
-      ok: true;
-      episodes: EpisodeReadThroughItem[];
-      period: StatsPeriod;
-      totalCompleteCount: bigint;
-      totalMemberViewCount: bigint;
-      nextToken: string;
-      previousToken: string;
-    }
-  | {
-      ok: false;
-      episodes: EpisodeReadThroughItem[];
-      message: string;
-      nextToken: string;
-      previousToken: string;
-      /** The API rejected the session — the page raises the login redirect. */
-      requiresSignIn: boolean;
-    };
+export type ListEpisodeReadThroughResult = CursorPageTokens &
+  (
+    | {
+        ok: true;
+        episodes: EpisodeReadThroughItem[];
+        period: StatsPeriod;
+        totalCompleteCount: bigint;
+        totalMemberViewCount: bigint;
+      }
+    | {
+        ok: false;
+        episodes: EpisodeReadThroughItem[];
+        message: string;
+        /** The API rejected the session — the page raises the login redirect. */
+        requiresSignIn: boolean;
+      }
+  );
 
 /** The generated `EpisodeReadThrough` fields {@link mapEpisodeReadThrough} reads. */
 type RawEpisodeReadThrough = Pick<
@@ -114,11 +117,10 @@ export const listEpisodeReadThrough = async (
     const t = await getMessagesFor(locale);
 
     return {
+      ...emptyCursorPageTokens,
       episodes: [],
       message: t("errors.rpc.unauthenticated"),
-      nextToken: "",
       ok: false,
-      previousToken: "",
       requiresSignIn: true,
     };
   }
@@ -133,17 +135,16 @@ export const listEpisodeReadThrough = async (
     );
 
     return {
+      ...cursorPageTokens(response),
       episodes: (response.episodes ?? []).map((item) =>
         mapEpisodeReadThrough(item)
       ),
-      nextToken: response.nextToken ?? "",
       ok: true,
       period: {
         end: response.periodEnd ?? "",
         start: response.periodStart ?? "",
         timeZone: response.timeZone ?? "",
       },
-      previousToken: response.previousToken ?? "",
       totalCompleteCount: response.totalCompleteCount ?? 0n,
       totalMemberViewCount: response.totalMemberViewCount ?? 0n,
     };
@@ -151,11 +152,10 @@ export const listEpisodeReadThrough = async (
     rethrowUnclassifiedRpcError(error);
 
     return {
+      ...emptyCursorPageTokens,
       episodes: [],
       message: await mapErrorToMessage(error, locale),
-      nextToken: "",
       ok: false,
-      previousToken: "",
       requiresSignIn: isUnauthenticatedError(error),
     };
   }
@@ -193,24 +193,41 @@ export interface StatsReadFailure {
 const STATS_PAGE_SIZE = 100;
 
 /**
- * Every row of a paged breakdown, read page after page from `token` on.
+ * The first page of a paged breakdown, which carries its currency, period, and
+ * totals, with every row of every page after it; `null` when the walk stopped
+ * at a bound of {@link forEachPageWithToken} before the last page, which leaves
+ * a breakdown that cannot be shown as whole.
  *
  * The screen sorts a breakdown by whichever column the operator picks, and the
  * API orders one by a single figure, so a page of it is no slice of any other
  * order: the rows are read whole before they are sorted.
  */
-const readRemainingPages = async <T>(
-  token: string,
-  readPage: (token: string) => Promise<{ rows: T[]; nextToken: string }>,
-  rows: T[] = []
-): Promise<T[]> => {
-  if (!token) {
-    return rows;
-  }
+const readWholeBreakdown = async <
+  Page extends { nextToken?: string; rows?: readonly unknown[] },
+>(
+  readPage: (token: string, limit: number) => Promise<Page>
+): Promise<{
+  first: Page;
+  rows: NonNullable<Page["rows"]>[number][];
+} | null> => {
+  let first: Page | undefined;
+  const rows: NonNullable<Page["rows"]>[number][] = [];
 
-  const page = await readPage(token);
+  const stop = await forEachPageWithToken(
+    async (token, limit) => {
+      const page = await readPage(token, limit);
 
-  return readRemainingPages(page.nextToken, readPage, [...rows, ...page.rows]);
+      first ??= page;
+
+      return { items: page.rows ?? [], nextToken: page.nextToken ?? "" };
+    },
+    (items) => {
+      rows.push(...items);
+    },
+    { pageSize: STATS_PAGE_SIZE }
+  );
+
+  return stop === "completed" && first ? { first, rows } : null;
 };
 
 const statsReadFailure = (
@@ -363,31 +380,32 @@ export const getRevenueStats = async (
     return signInRequired(locale);
   }
 
-  const readPage = (token: string) =>
-    apiClient.engagement.getRevenueStats(
-      {
-        endDate: input.end,
-        groupBy: revenueGroupBy[input.group],
-        limit: STATS_PAGE_SIZE,
-        startDate: input.start,
-        tenant: { tenantId },
-        token,
-      },
-      withSessionHeaders(sessionId)
-    );
-
   try {
-    const first = await readPage("");
-
-    const rows = await readRemainingPages(
-      first.nextToken ?? "",
-      async (token) => {
-        const page = await readPage(token);
-
-        return { nextToken: page.nextToken ?? "", rows: page.rows ?? [] };
-      },
-      first.rows ?? []
+    const breakdown = await readWholeBreakdown((token, limit) =>
+      apiClient.engagement.getRevenueStats(
+        {
+          limit,
+          token,
+          endDate: input.end,
+          groupBy: revenueGroupBy[input.group],
+          startDate: input.start,
+          tenant: { tenantId },
+        },
+        withSessionHeaders(sessionId)
+      )
     );
+
+    if (!breakdown) {
+      const t = await getMessagesFor(locale);
+
+      return {
+        message: t("admin.analytics.revenue.load_failed"),
+        ok: false,
+        requiresSignIn: false,
+      };
+    }
+
+    const { first, rows } = breakdown;
 
     return {
       currency: first.currency ?? "",
@@ -526,31 +544,32 @@ export const getAudienceStats = async (
     return signInRequired(locale);
   }
 
-  const readPage = (token: string) =>
-    apiClient.engagement.getAudienceStats(
-      {
-        endDate: input.end,
-        groupBy: audienceGroupBy[input.group],
-        limit: STATS_PAGE_SIZE,
-        startDate: input.start,
-        tenant: { tenantId },
-        token,
-      },
-      withSessionHeaders(sessionId)
-    );
-
   try {
-    const first = await readPage("");
-
-    const rows = await readRemainingPages(
-      first.nextToken ?? "",
-      async (token) => {
-        const page = await readPage(token);
-
-        return { nextToken: page.nextToken ?? "", rows: page.rows ?? [] };
-      },
-      first.rows ?? []
+    const breakdown = await readWholeBreakdown((token, limit) =>
+      apiClient.engagement.getAudienceStats(
+        {
+          limit,
+          token,
+          endDate: input.end,
+          groupBy: audienceGroupBy[input.group],
+          startDate: input.start,
+          tenant: { tenantId },
+        },
+        withSessionHeaders(sessionId)
+      )
     );
+
+    if (!breakdown) {
+      const t = await getMessagesFor(locale);
+
+      return {
+        message: t("admin.analytics.audience.load_failed"),
+        ok: false,
+        requiresSignIn: false,
+      };
+    }
+
+    const { first, rows } = breakdown;
 
     return {
       ok: true,

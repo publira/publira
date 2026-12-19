@@ -128,6 +128,26 @@ const parseTenantSmtpFormData = async (formData: FormData, locale: Locale) => {
   return schema.safeParse(toFormDataInput(formData, tenantSmtpFormFields));
 };
 
+/**
+ * The revision the form was rendered with, which only a save sends. Zero is a
+ * tenant that has saved no settings yet, not a missing field.
+ */
+const parseExpectedRevision = async (formData: FormData, locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
+  return z
+    .object({
+      revision: z.preprocess(
+        (value) => (isFormText(value) ? value.trim() : ""),
+        z
+          .string()
+          .regex(/^\d{1,19}$/u, t("admin.settings.policy.revision_invalid"))
+          .transform(BigInt)
+      ),
+    })
+    .safeParse(toFormDataInput(formData, { revision: "value" }));
+};
+
 export const updateTenantEmailSettingsAction = async (
   _prevState: TenantEmailSettingsFormState,
   formData: FormData
@@ -135,16 +155,24 @@ export const updateTenantEmailSettingsAction = async (
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
 
-  const [t, parsed] = await Promise.all([
+  const [t, parsed, revision] = await Promise.all([
     getMessagesFor(locale),
     parseTenantSmtpFormData(formData, locale),
+    parseExpectedRevision(formData, locale),
   ]);
 
   if (!parsed.success) {
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const input = parsed.data;
+  if (!revision.success) {
+    return {
+      message: toFormErrorMessage(revision.error, { locale }),
+      ok: false,
+    };
+  }
+
+  const input = { ...parsed.data, expectedRevision: revision.data.revision };
 
   const result = await withAdminSessionReauth(() =>
     withReauthentication(input.tenantId, locale, () =>

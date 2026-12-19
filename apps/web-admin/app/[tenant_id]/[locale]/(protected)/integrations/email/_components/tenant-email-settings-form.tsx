@@ -24,6 +24,8 @@ import * as SmtpTest from "./smtp-test";
 /** The screen holds one settings form, which the test dialog's fields join. */
 const formId = "tenant-smtp-settings";
 
+const ZERO = 0n;
+
 interface TenantEmailSettingsFormProps {
   canEdit: boolean;
   /** The sender name used when none is set: the tenant's, or a generic one. */
@@ -72,13 +74,25 @@ export const TenantEmailSettingsForm = ({
       >
         <Reauthentication.Request />
         <input name="tenant_id" type="hidden" value={tenantId} />
+        <input
+          name="revision"
+          type="hidden"
+          value={String(initialSettings?.revision ?? ZERO)}
+        />
 
         {/* A save refreshes the settings; keying on them remounts the fields
           on what the API stored instead of changing a mounted default. */}
         <SmtpOverride.Root
           canEdit={editable}
           initialEnabled={initialSettings?.smtpOverrideEnabled ?? false}
-          key={JSON.stringify(initialSettings)}
+          key={
+            initialSettings
+              ? JSON.stringify({
+                  ...initialSettings,
+                  revision: String(initialSettings.revision),
+                })
+              : undefined
+          }
         >
           {initialSettings ? (
             <ActionForm.Fieldset className="grid gap-5">

@@ -176,6 +176,10 @@ func TestPlatformAuthConfirmPasswordResetSuccess(t *testing.T) {
 		WithArgs(userID).
 		WillReturnRows(sqlmock.NewRows(operatorTestUserColumns()).
 			AddRow(userID, "PLATUSER001", "platform@example.com", "updated-hash", "Platform User", "active", now, int32(2)))
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.InsertOutboxEvent)).
+		WithArgs(sqlmock.AnyArg(), nil, outbox.EventTypePlatformPasswordChangedNoticeEmail, sqlmock.AnyArg(),
+			outbox.PlatformPasswordChangedNoticeEmailIdempotencyKey(userID, 2), sqlmock.AnyArg()).
+		WillReturnRows(newOutboxEventRow(outbox.EventTypePlatformPasswordChangedNoticeEmail))
 	mock.ExpectCommit()
 
 	resp, err := server.ConfirmPasswordReset(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{

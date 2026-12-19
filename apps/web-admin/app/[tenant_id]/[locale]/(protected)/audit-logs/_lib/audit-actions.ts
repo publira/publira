@@ -24,6 +24,7 @@ export const auditActions = [
   "episode_free_window_deleted",
   "episode_campaign_price_created",
   "episode_campaign_price_deleted",
+  "episodes_reordered",
   "volume_created",
   "volume_updated",
   "volume_published",

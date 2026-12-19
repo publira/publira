@@ -1,4 +1,5 @@
 import type { Locale } from "@publira/i18n";
+import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -13,7 +14,9 @@ import {
   periodParamSchema,
 } from "#lib/creator-page-paths";
 import { getMyCreatorStatementExport } from "#lib/creator-pages";
+import { downloadFailedHref } from "#lib/download-failed";
 import { getTenantDefaultLocale, getTenantSupportedLocales } from "#lib/tenant";
+import { tenantLocalePath } from "#lib/tenant-locale-path";
 
 import { renderStatementCsv } from "./_lib/statement-csv";
 
@@ -50,7 +53,9 @@ const downloadLocale = async (
  * A reader who has to sign in or agree to the tenant's terms first comes back
  * to the statement rather than to a download, as the purchase history does.
  * An Author the account is not linked to, a month not closed, and a tenant
- * that shows no Author pages or hides their sales are all not found.
+ * that shows no Author pages or hides their sales are all not found. A month
+ * whose lines could not be read to the end sends the reader back to the
+ * statement, which says the download failed.
  */
 export const GET = async (
   request: Request,
@@ -78,13 +83,19 @@ export const GET = async (
     tenantId
   );
 
-  if (!statement) {
-    return notFound();
+  if (!statement.ok) {
+    if (statement.reason === "missing") {
+      return notFound();
+    }
+
+    redirect(
+      await tenantLocalePath(tenantId, locale, downloadFailedHref(returnTo))
+    );
   }
 
-  const fileName = `royalties-${statement.creator.publicId}-${period}.csv`;
+  const fileName = `royalties-${statement.value.creator.publicId}-${period}.csv`;
 
-  return new NextResponse(renderStatementCsv(statement), {
+  return new NextResponse(renderStatementCsv(statement.value), {
     headers: {
       "Cache-Control": "private, no-store",
       "Content-Disposition": `attachment; filename="${fileName}"`,

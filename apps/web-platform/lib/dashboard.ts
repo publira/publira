@@ -14,7 +14,6 @@ import { getMessagesFor } from "./messages";
 
 export interface PlatformDashboardRecentEvent {
   action: string;
-  actor: string;
   at: string;
   eventType: string;
   /** The public id of the tenant, operator, or reader the event is about. */
@@ -73,7 +72,6 @@ const getPlatformDashboardSummaryForLocale = async (
         pendingEndUsers: response.pendingEndUsers,
         recentEvents: (response.recentEvents ?? []).map((event) => ({
           action: event.action,
-          actor: event.actor,
           at: event.at,
           eventType: event.eventType,
           target: event.target,

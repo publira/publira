@@ -162,12 +162,14 @@ var emailTemplates = map[string]func(*emailComposer){
 	"admin_console_email_change_confirmation":    adminConsoleEmailChangeConfirmationCopy,
 	"admin_console_email_changed_notice":         adminConsoleEmailChangedNoticeCopy,
 	"admin_console_mfa_changed_notice":           adminConsoleMfaChangedNoticeCopy,
+	"admin_console_password_changed_notice":      adminConsolePasswordChangedNoticeCopy,
 	"admin_console_password_reset":               adminConsolePasswordResetCopy,
 	"platform_console_email_change_confirmation": platformConsoleEmailChangeConfirmationCopy,
 	"platform_console_email_changed_notice":      platformConsoleEmailChangedNoticeCopy,
 	"platform_console_mfa_changed_notice":        platformConsoleMfaChangedNoticeCopy,
 	"platform_console_operator_added":            platformConsoleOperatorAddedCopy,
 	"platform_console_operator_role_granted":     platformConsoleOperatorRoleGrantedCopy,
+	"platform_console_password_changed_notice":   platformConsolePasswordChangedNoticeCopy,
 	"platform_console_password_reset":            platformConsolePasswordResetCopy,
 	"purchase_receipt":                           purchaseReceiptCopy,
 	"purchase_refund_notice":                     purchaseRefundNoticeCopy,
@@ -778,6 +780,20 @@ func adminConsoleMfaChangedNoticeCopy(c *emailComposer) {
 	c.line("email.admin_console_mfa_changed_notice.warning", nil)
 }
 
+func adminConsolePasswordChangedNoticeCopy(c *emailComposer) {
+	brand := c.value("tenant_name")
+	resetURL := c.value("reset_url")
+	c.setSubject("email.admin_console_password_changed_notice.subject", map[string]any{"tenant_name": brand})
+	c.from(brand)
+	c.line("email.admin_console_password_changed_notice.heading", nil)
+	c.line("email.admin_console_password_changed_notice.body", nil)
+	c.line("email.admin_console_password_changed_notice.email", map[string]any{"email": c.value("email")})
+	c.line("email.admin_console_password_changed_notice.sessions", nil)
+	c.line("email.admin_console_password_changed_notice.warning", nil)
+	c.linkLine("email.admin_console_password_changed_notice.action", nil, resetURL)
+	c.linkLine("email.admin_console_password_changed_notice.fallback_link", nil, resetURL)
+}
+
 func platformConsolePasswordResetCopy(c *emailComposer) {
 	resetURL := c.value("reset_url")
 	c.setSubject("email.platform_console_password_reset.subject", nil)
@@ -844,6 +860,19 @@ func platformConsoleEmailChangedNoticeCopy(c *emailComposer) {
 	c.line("email.platform_console_email_changed_notice.previous_email", map[string]any{"previous_email": c.value("previous_email")})
 	c.line("email.platform_console_email_changed_notice.new_email", map[string]any{"new_email": c.value("new_email")})
 	c.line("email.platform_console_email_changed_notice.warning", nil)
+}
+
+func platformConsolePasswordChangedNoticeCopy(c *emailComposer) {
+	resetURL := c.value("reset_url")
+	c.setSubject("email.platform_console_password_changed_notice.subject", nil)
+	c.from(c.message("email.layout.brand", nil))
+	c.line("email.platform_console_password_changed_notice.heading", nil)
+	c.line("email.platform_console_password_changed_notice.body", nil)
+	c.line("email.platform_console_password_changed_notice.email", map[string]any{"email": c.value("email")})
+	c.line("email.platform_console_password_changed_notice.sessions", nil)
+	c.line("email.platform_console_password_changed_notice.warning", nil)
+	c.linkLine("email.platform_console_password_changed_notice.action", nil, resetURL)
+	c.linkLine("email.platform_console_password_changed_notice.fallback_link", nil, resetURL)
 }
 
 func platformConsoleMfaChangedNoticeCopy(c *emailComposer) {

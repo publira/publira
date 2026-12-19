@@ -97,4 +97,60 @@ func TestDBConfirmPasswordResetLetsOnlyOneOfTwoConcurrentResetsThrough(t *testin
 	if got := countRows(t, pg, `SELECT credentials_version FROM platform_users WHERE id = $1`, operator.ID); got != versionBefore+1 {
 		t.Fatalf("credentials_version = %d, want %d: one reset ends the sessions once", got, versionBefore+1)
 	}
+	if got := countOutboxEvents(t, pg, outbox.EventTypePlatformPasswordChangedNoticeEmail); got != 1 {
+		t.Fatalf("queued password changed notices = %d, want 1 for the one reset applied", got)
+	}
+}
+
+// A password set from a reset link is reported to the operator's address, as a
+// member of staff's is, and a second click on the same link reports nothing.
+func TestDBConfirmPasswordResetQueuesOnePasswordChangedNotice(t *testing.T) {
+	t.Parallel()
+
+	ts, pg := newDBIntegrationEnv(t)
+	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
+	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	ctx := context.Background()
+
+	if _, err := authClient.RequestPasswordReset(ctx, &publirasplatformv1.PlatformAuthServiceRequestPasswordResetRequest{
+		Email: operator.Email,
+	}); err != nil {
+		t.Fatalf("RequestPasswordReset: %v", err)
+	}
+	processPasswordResetRequests(t, pg)
+	var payload []byte
+	if err := pg.DB.QueryRow(`SELECT payload FROM outbox_events WHERE event_type = $1`, outbox.EventTypePlatformPasswordResetEmail).Scan(&payload); err != nil {
+		t.Fatalf("read the queued reset mail: %v", err)
+	}
+	var reset outbox.PlatformPasswordResetEmailPayload
+	if err := json.Unmarshal(payload, &reset); err != nil {
+		t.Fatalf("decode reset payload: %v", err)
+	}
+
+	for attempt := range 2 {
+		if _, err := authClient.ConfirmPasswordReset(ctx, &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
+			Token:       reset.Token,
+			NewPassword: "brand-new-password",
+		}); err != nil {
+			t.Fatalf("ConfirmPasswordReset %d: %v", attempt+1, err)
+		}
+	}
+
+	if got := countOutboxEvents(t, pg, outbox.EventTypePlatformPasswordChangedNoticeEmail); got != 1 {
+		t.Fatalf("queued password changed notices = %d, want 1", got)
+	}
+	var notice outbox.PlatformPasswordChangedNoticeEmailPayload
+	var tenantNamed bool
+	if err := pg.DB.QueryRow(`SELECT payload, tenant_id IS NOT NULL FROM outbox_events WHERE event_type = $1`, outbox.EventTypePlatformPasswordChangedNoticeEmail).Scan(&payload, &tenantNamed); err != nil {
+		t.Fatalf("read the queued notice: %v", err)
+	}
+	if err := json.Unmarshal(payload, &notice); err != nil {
+		t.Fatalf("decode notice payload: %v", err)
+	}
+	if notice.PlatformUserID != operator.ID.String() {
+		t.Fatalf("notice platform_user_id = %q, want %s", notice.PlatformUserID, operator.ID)
+	}
+	if tenantNamed {
+		t.Fatal("the notice names a tenant, want none")
+	}
 }

@@ -152,7 +152,7 @@ func (s *apiServer) StartStorePurchase(
 	var listPrice sql.NullInt32
 	var promotionCodeID uuid.NullUUID
 	if promotionCode != "" {
-		applied, err := s.applyPromotionCode(ctx, queries, tenant.ID, user.ID, promotionCode, promotionSale{episodeID: episode.ID, price: price})
+		applied, err := s.applyPromotionCode(ctx, queries, tenant.ID, user.ID, promotionCode, promotionSale{episodeID: episode.ID, kind: paymentprovider.KindPurchase, price: price})
 		if err != nil {
 			return nil, err
 		}
@@ -186,28 +186,49 @@ func (s *apiServer) StartStorePurchase(
 		promotionCodeID = uuid.NullUUID{UUID: applied.id, Valid: true}
 		price = applied.price
 	}
-	productID := storeproduct.ProductID(price)
-	if err := s.supersedeLapsedStorePurchaseIntent(ctx, queries, tenant.ID, user.ID, uuid.NullUUID{UUID: episode.ID, Valid: true}, uuid.NullUUID{}, productID); err != nil {
-		return nil, err
+	openIntent := func(q Querier) (dbmodels.StorePurchaseIntent, error) {
+		productID := storeproduct.ProductID(price)
+		if err := s.supersedeLapsedStorePurchaseIntent(ctx, q, tenant.ID, user.ID, uuid.NullUUID{UUID: episode.ID, Valid: true}, uuid.NullUUID{}, productID); err != nil {
+			return dbmodels.StorePurchaseIntent{}, err
+		}
+		// The intent keeps the price for its lifetime, so a campaign ending
+		// before the store charges the reader does not change what it is
+		// recorded at.
+		intent, err := q.OpenStorePurchaseIntent(ctx, dbmodels.OpenStorePurchaseIntentParams{
+			ID:        uuid.Must(uuid.NewV7()),
+			TenantID:  tenant.ID,
+			UserID:    user.ID,
+			EpisodeID: episode.ID,
+			Price:     price,
+			Currency:  currency,
+			ProductID: productID,
+			// The terms the payment sheet opens on, which the purchase keeps
+			// however long the confirmation takes to arrive.
+			ReadingPeriodHours: episode.ReadingPeriodHours,
+			ListPrice:          listPrice,
+			PromotionCodeID:    promotionCodeID,
+		})
+		if err != nil {
+			return dbmodels.StorePurchaseIntent{}, s.internalDBError(ctx, "failed to open a store purchase intent", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
+		}
+		return intent, nil
 	}
-	// The intent keeps the price for its lifetime, so a campaign ending before
-	// the store charges the reader does not change what it is recorded at.
-	intent, err := queries.OpenStorePurchaseIntent(ctx, dbmodels.OpenStorePurchaseIntentParams{
-		ID:        uuid.Must(uuid.NewV7()),
-		TenantID:  tenant.ID,
-		UserID:    user.ID,
-		EpisodeID: episode.ID,
-		Price:     price,
-		Currency:  currency,
-		ProductID: productID,
-		// The terms the payment sheet opens on, which the purchase keeps however
-		// long the confirmation takes to arrive.
-		ReadingPeriodHours: episode.ReadingPeriodHours,
-		ListPrice:          listPrice,
-		PromotionCodeID:    promotionCodeID,
-	})
+	var intent dbmodels.StorePurchaseIntent
+	if promotionCodeID.Valid {
+		// The open intent holds the code for the episode while the store may
+		// charge for it, so it is opened under the code's lock and counted
+		// against the reader's other holds. An intent answered again with
+		// another code no longer holds the one it was opened with.
+		_, err = s.withPromotionCodeLock(ctx, tenant.ID, user.ID, promotionCode, promotionSale{episodeID: episode.ID, kind: paymentprovider.KindPurchase, price: listPrice.Int32}, func(txq *dbmodels.Queries, _ appliedPromotionCode) error {
+			var err error
+			intent, err = openIntent(txq)
+			return err
+		})
+	} else {
+		intent, err = openIntent(queries)
+	}
 	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to open a store purchase intent", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
+		return nil, err
 	}
 	return noStorePrivateResponse(ctx, &publirav1.StartStorePurchaseResponse{
 		IntentId:  intent.ID.String(),

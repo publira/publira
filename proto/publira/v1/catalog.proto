@@ -1763,8 +1763,8 @@ service ContentViewService {
 // PROMOTION_CODE_NOT_APPLICABLE when it does not apply to the episode. Its
 // lookup spends one from the reader's allowance for promotion codes, on top
 // of the one for checkouts, before the code is read. The code is redeemed
-// when the purchase is recorded, so a checkout the reader abandons spends
-// none of its limits.
+// when the purchase is recorded, and until then the checkout counts toward
+// the reader's limit, for as long as it can be paid.
 //
 // `surface` names the surface the checkout is started from. An episode that
 // surface may not show is not_found, as it is in the catalog, and one it shows
@@ -2200,7 +2200,8 @@ message StartStorePurchaseResponse {
 // - PROMOTION_CODE_EXPIRED: its window has closed.
 // - PROMOTION_CODE_EXHAUSTED: it has been redeemed as often as it may be.
 // - PROMOTION_CODE_ALREADY_REDEEMED: the reader has redeemed it as often as
-//   one reader may.
+//   one reader may, counting the checkouts of other sales they started with
+//   it and have not paid for.
 //
 // The last two are told only of a code that applies to one of the sales, so
 // a code none of them takes is answered as not applying to each. A refusal
@@ -2208,8 +2209,10 @@ message StartStorePurchaseResponse {
 // (PromotionCodeQuote.refusal), and the other sales are still quoted.
 //
 // A code's limits are counted when it is quoted and again when a checkout
-// starts, but a code is redeemed only once the purchase is recorded, so
-// checkouts started before a limit was reached may each go past it.
+// starts. A code is redeemed only once the purchase is recorded, so checkouts
+// started before its total limit was reached may each go past it, while the
+// checkouts a reader has started with it and not paid for count toward the
+// reader's limit.
 message PreviewPromotionCodeRequest {
   publira.types.v1.TenantContext tenant = 1;
   // The code the reader typed, matched without regard to case.

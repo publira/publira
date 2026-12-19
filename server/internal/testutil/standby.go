@@ -94,7 +94,7 @@ func StartReplicatedPostgres(t *testing.T) *ReplicatedPostgres {
 
 	primary, err := postgres.Run(
 		ctx,
-		defaultPostgresImage,
+		postgresImage(),
 		postgres.WithDatabase(defaultDatabase),
 		postgres.WithUsername(defaultUser),
 		postgres.WithPassword(defaultPassword),
@@ -137,7 +137,7 @@ func StartReplicatedPostgres(t *testing.T) *ReplicatedPostgres {
 	// with both and every row seeded later reaches it by replication.
 	standby, err := testcontainers.Run(
 		ctx,
-		defaultPostgresImage,
+		postgresImage(),
 		network.WithNetwork([]string{"standby"}, nw),
 		testcontainers.WithEnv(map[string]string{"PGPASSWORD": defaultPassword}),
 		testcontainers.WithConfigModifier(func(config *container.Config) {

@@ -38,6 +38,10 @@ describe("AuditActionName", () => {
   });
 
   it.each([
+    ["operator_deactivated", "Deactivated an operator"],
+    ["operator_deleted", "Deactivated an operator"],
+    ["operator_unsuspended", "Lifted an operator's suspension"],
+    ["operator_resumed", "Lifted an operator's suspension"],
     ["operator_mfa_reset", "Removed an operator's two-step verification"],
     ["operator_updated", "Updated an operator"],
     ["tenant_suspended", "Suspended a tenant"],

@@ -1,3 +1,4 @@
+import type * as NextHeadersModule from "next/headers";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as AuthSessionModule from "#lib/auth-session";
@@ -5,6 +6,8 @@ import type * as AuthSessionModule from "#lib/auth-session";
 const {
   mockAssertSameOrigin,
   mockGetAccessToken,
+  mockCookies,
+  mockGetTenantDisplayLocale,
   mockIssueAccessTicket,
   mockListAllEpisodesForTenant,
   mockRedirect,
@@ -14,12 +17,19 @@ const {
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
   mockGetAccessToken: vi.fn(),
+  mockCookies: vi.fn(),
+  mockGetTenantDisplayLocale: vi.fn(),
   mockIssueAccessTicket: vi.fn(),
   mockListAllEpisodesForTenant: vi.fn(),
   mockRedirect: vi.fn(),
   mockRevokeAccessTicket: vi.fn(),
   mockUpdateTag: vi.fn(),
   mockVerifyAdminSession: vi.fn(),
+}));
+
+vi.mock("next/headers", async (importOriginal) => ({
+  ...(await importOriginal<typeof NextHeadersModule>()),
+  cookies: mockCookies,
 }));
 
 vi.mock("#lib/auth-session", async (importOriginal) => ({
@@ -39,6 +49,10 @@ vi.mock("next/navigation", () => ({
   redirect: mockRedirect,
 }));
 
+vi.mock("#lib/public-api", () => ({
+  getTenantDisplayLocale: mockGetTenantDisplayLocale,
+}));
+
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
 vi.mock("#lib/session", () => ({
@@ -54,6 +68,15 @@ vi.mock("#lib/access-ticket", () => ({
 vi.mock("#lib/episode", () => ({
   listAllEpisodesForTenant: mockListAllEpisodesForTenant,
 }));
+
+const setLocaleCookie = (value?: string) => {
+  mockCookies.mockResolvedValue({
+    get: (name: string) =>
+      name === "publira_locale" && value !== undefined
+        ? { name, value }
+        : undefined,
+  });
+};
 
 const issueFormData = (): FormData => {
   const formData = new FormData();
@@ -274,10 +297,12 @@ describe("revokeAccessTicketAction", () => {
 
 describe("listEpisodeOptionsAction", () => {
   const SERIES_ID = "018f0e6a-5000-7000-8000-000000000010";
+  const TENANT_ID = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
 
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
+    setLocaleCookie("en");
   });
 
   it("offers the series' episodes for the tenant the session is confirmed for", async () => {
@@ -296,7 +321,7 @@ describe("listEpisodeOptionsAction", () => {
       await import("./access-ticket-actions");
 
     await expect(
-      listEpisodeOptionsAction("TENANT001", SERIES_ID, "en")
+      listEpisodeOptionsAction("TENANT001", SERIES_ID)
     ).resolves.toEqual({
       episodes: [
         {
@@ -324,7 +349,7 @@ describe("listEpisodeOptionsAction", () => {
       await import("./access-ticket-actions");
 
     await expect(
-      listEpisodeOptionsAction("TENANT001", SERIES_ID, "en")
+      listEpisodeOptionsAction("TENANT001", SERIES_ID)
     ).resolves.toEqual({
       episodes: [],
       message: "The episodes could not be read.",
@@ -336,15 +361,52 @@ describe("listEpisodeOptionsAction", () => {
     const { listEpisodeOptionsAction } =
       await import("./access-ticket-actions");
 
-    const result = await listEpisodeOptionsAction(
-      "TENANT001",
-      "SERIES001",
-      "en"
-    );
+    const result = await listEpisodeOptionsAction("TENANT001", "SERIES001");
 
     expect(result).toMatchObject({ episodes: [], ok: false });
     expect(mockVerifyAdminSession).not.toHaveBeenCalled();
     expect(mockListAllEpisodesForTenant).not.toHaveBeenCalled();
+  });
+
+  // An Action's arguments come from the client, so the language it reads in
+  // is resolved on the server, as every console screen resolves it.
+  it("reads the episodes in the language of the operator's locale cookie", async () => {
+    setLocaleCookie("ja");
+    mockListAllEpisodesForTenant.mockResolvedValueOnce({
+      episodes: [],
+      ok: true,
+    });
+
+    const { listEpisodeOptionsAction } =
+      await import("./access-ticket-actions");
+
+    await listEpisodeOptionsAction(TENANT_ID, SERIES_ID);
+
+    expect(mockGetTenantDisplayLocale).not.toHaveBeenCalled();
+    expect(mockListAllEpisodesForTenant).toHaveBeenCalledWith(
+      { seriesId: SERIES_ID, tenantId: TENANT_ID },
+      "ja"
+    );
+  });
+
+  it("reads the episodes in the tenant's default language when there is no cookie", async () => {
+    setLocaleCookie();
+    mockGetTenantDisplayLocale.mockResolvedValueOnce("ko");
+    mockListAllEpisodesForTenant.mockResolvedValueOnce({
+      episodes: [],
+      ok: true,
+    });
+
+    const { listEpisodeOptionsAction } =
+      await import("./access-ticket-actions");
+
+    await listEpisodeOptionsAction(TENANT_ID, SERIES_ID);
+
+    expect(mockGetTenantDisplayLocale).toHaveBeenCalledWith(TENANT_ID);
+    expect(mockListAllEpisodesForTenant).toHaveBeenCalledWith(
+      { seriesId: SERIES_ID, tenantId: TENANT_ID },
+      "ko"
+    );
   });
 
   // The tenant comes from the client, and the episodes are read with the
@@ -356,9 +418,9 @@ describe("listEpisodeOptionsAction", () => {
     const { listEpisodeOptionsAction } =
       await import("./access-ticket-actions");
 
-    await expect(
-      listEpisodeOptionsAction("TENANT001", SERIES_ID, "en")
-    ).rejects.toBe(loginRedirect);
+    await expect(listEpisodeOptionsAction("TENANT001", SERIES_ID)).rejects.toBe(
+      loginRedirect
+    );
 
     expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
     expect(mockListAllEpisodesForTenant).not.toHaveBeenCalled();

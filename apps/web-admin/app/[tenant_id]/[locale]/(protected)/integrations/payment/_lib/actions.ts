@@ -13,7 +13,7 @@ import {
   checkboxOnFormSchema,
   flagOneFormSchema,
   isFormText,
-  optionalHttpsUrlFormSchema,
+  optionalAbsoluteUrlFormSchema,
   requiredTrimmedString,
 } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
@@ -321,10 +321,12 @@ const tenantPurchaseSettingsSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
   return z.object({
-    appStoreUrl: optionalHttpsUrlFormSchema(
+    appStoreUrl: optionalAbsoluteUrlFormSchema(
+      ["https"],
       t("admin.settings.purchase.validation.app_store_url_invalid")
     ),
-    googlePlayUrl: optionalHttpsUrlFormSchema(
+    googlePlayUrl: optionalAbsoluteUrlFormSchema(
+      ["https"],
       t("admin.settings.purchase.validation.google_play_url_invalid")
     ),
     purchaseAvailability: z.enum(SURFACE_AVAILABILITIES, {

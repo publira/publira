@@ -35,6 +35,17 @@
       "subject": "{$tenant_name} 관리자 콘솔 2단계 인증 변경",
       "warning": "이 변경을 요청하지 않으셨다면 즉시 비밀번호를 재설정하고 2단계 인증 설정을 확인해 주세요."
     },
+    "admin_console_password_changed_notice": {
+      "action": "비밀번호 재설정",
+      "body": "비밀번호 재설정 링크로 관리자 콘솔 계정의 비밀번호가 변경되었습니다.",
+      "email": "이메일 주소: {$email}",
+      "fallback_link": "버튼이 작동하지 않으면 다음 URL을 브라우저에 붙여 넣어 주세요.",
+      "heading": "관리자 콘솔 비밀번호가 변경되었습니다",
+      "preview": "관리자 콘솔 계정의 비밀번호가 변경되었습니다.",
+      "sessions": "모든 기기에서 로그아웃되었으며, 다시 로그인하려면 새 비밀번호가 필요합니다.",
+      "subject": "{$tenant_name} 관리자 콘솔 비밀번호 변경 완료",
+      "warning": "이 변경을 요청하지 않으셨다면 즉시 비밀번호를 재설정해 주세요."
+    },
     "admin_console_password_reset": {
       "action": "비밀번호 재설정",
       "body": "아래 버튼을 열어 새 비밀번호를 설정해 주세요.",
@@ -105,6 +116,17 @@
       "preview": "이제 플랫폼 콘솔에 로그인할 수 있습니다.",
       "subject": "Publira 플랫폼 콘솔 로그인 안내"
     },
+    "platform_console_password_changed_notice": {
+      "action": "비밀번호 재설정",
+      "body": "비밀번호 재설정 링크로 플랫폼 콘솔 계정의 비밀번호가 변경되었습니다.",
+      "email": "이메일 주소: {$email}",
+      "fallback_link": "버튼이 작동하지 않으면 다음 URL을 브라우저에 붙여 넣어 주세요.",
+      "heading": "플랫폼 콘솔 비밀번호가 변경되었습니다",
+      "preview": "플랫폼 콘솔 계정의 비밀번호가 변경되었습니다.",
+      "sessions": "모든 기기에서 로그아웃되었으며, 다시 로그인하려면 새 비밀번호가 필요합니다.",
+      "subject": "Publira 플랫폼 콘솔 비밀번호 변경 완료",
+      "warning": "이 변경을 요청하지 않으셨다면 즉시 비밀번호를 재설정해 주세요."
+    },
     "platform_console_password_reset": {
       "action": "비밀번호 재설정",
       "body": "아래 버튼을 열어 새 비밀번호를 설정해 주세요.",
@@ -135,7 +157,7 @@
       "subject": "{$tenant_name} 구매 완료",
       "tax": "포함된 세금 ({$rate}%): {$amount}",
       "test_notice": "결제 제공자의 테스트 모드에서 진행된 구매입니다. 요금은 청구되지 않았습니다.",
-      "tip": "팁을 보낸 에피소드: {$episode_title}",
+      "tip": "작가에게 팁을 보낸 에피소드: {$episode_title}",
       "tip_amount": "팁 금액: {$amount} ({$currency})",
       "tip_given_at": "보낸 일시: {$purchased_at}",
       "tip_heading": "팁을 보내 주셔서 감사합니다",
@@ -161,7 +183,7 @@
       "series_bundle": "남은 에피소드: {$count :integer}화",
       "subject": "{$tenant_name} 환불 안내",
       "test_notice": "결제 제공자의 테스트 모드에서 진행된 구매입니다. 실제로 환불된 금액은 없습니다.",
-      "tip": "팁을 보낸 에피소드: {$episode_title}",
+      "tip": "작가에게 팁을 보낸 에피소드: {$episode_title}",
       "total": "누적 환불 금액: {$total} (결제 금액 {$price})",
       "volume": "권: {$volume_title}"
     },
@@ -576,6 +598,7 @@
         "episode_free_window_deleted": "무료 공개 기간 삭제",
         "episode_campaign_price_created": "캠페인 가격 추가",
         "episode_campaign_price_deleted": "캠페인 가격 삭제",
+        "episodes_reordered": "에피소드 순서 변경",
         "volume_created": "권 생성",
         "volume_updated": "권 변경",
         "volume_published": "권 공개",
@@ -3849,6 +3872,7 @@
         "close": "닫기",
         "saved": "메일 설정을 저장했습니다.",
         "failed": "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+        "save_conflict": "이 페이지를 열어 둔 사이에 다른 곳에서 발신 메일 설정이 변경되어 저장하지 않았습니다. 페이지를 새로 고친 뒤 다시 입력해 주세요.",
         "sender_load_failed": "메일 보내는 사람을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요."
       },
       "inbound_email": {
@@ -6216,6 +6240,7 @@
       "subject_label": "제목(선택)",
       "subject_too_long": "제목은 {$max}자 이내로 입력해 주세요.",
       "submit": "보내기",
+      "submit_duplicate": "방금 보낸 메시지입니다. 같은 내용은 잠시 후에 다시 보낼 수 있습니다.",
       "submit_failed": "메시지를 보내지 못했습니다. 다시 시도해 주세요.",
       "submitting": "보내는 중…",
       "title": "문의하기"
@@ -6477,6 +6502,7 @@
       "coin_pack_title": ".input {$count :integer}\n.input {$bonus :integer}\n.match $bonus\n0 {{{$count} {$coin_name}}}\n* {{{$count} {$coin_name} (보너스 {$bonus} 포함)}}",
       "description": "구매한 에피소드와 열람 가능 기간을 확인할 수 있습니다.",
       "download_csv": "CSV로 다운로드",
+      "download_failed": "구매 목록을 다운로드하지 못했습니다.",
       "empty_description": "구매한 에피소드는 여기에서 언제든지 열 수 있습니다.",
       "empty_title": "구매한 에피소드가 없습니다",
       "first_page": "첫 페이지로 이동",
@@ -6607,6 +6633,7 @@
       "subscription": "구독 배분",
       "tip": "팁",
       "download_csv": "CSV로 다운로드",
+      "download_failed": "명세 행을 다운로드하지 못했습니다.",
       "back_to_creator": "{$name}(으)로 돌아가기",
       "comments": {
         "link": "댓글",
@@ -8456,7 +8483,7 @@
       "actions": {
         "audit_log_exported": "감사 로그 CSV 다운로드",
         "operator_created": "운영자 생성",
-        "operator_deleted": "운영자 삭제",
+        "operator_deactivated": "운영자 비활성화",
         "operator_mfa_disabled": "2단계 인증 해제",
         "operator_mfa_enrolled": "2단계 인증 설정",
         "operator_mfa_recovery_code_used": "복구 코드로 로그인",
@@ -8464,8 +8491,8 @@
         "operator_mfa_reset": "운영자의 2단계 인증 해제",
         "operator_mfa_verified": "로그인 시 2단계 인증",
         "operator_reauthenticated": "본인 확인",
-        "operator_resumed": "운영자 재개",
         "operator_suspended": "운영자 정지",
+        "operator_unsuspended": "운영자 정지 해제",
         "operator_updated": "운영자 변경",
         "platform_email_settings_updated": "SMTP 설정 변경",
         "platform_policy_updated": "플랫폼 정책 변경",
@@ -8516,6 +8543,11 @@
       "heading": "감사 로그",
       "list_failed": "감사 로그를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
       "load_failed": "감사 로그를 표시할 수 없습니다",
+      "outcome": {
+        "failure": "실패",
+        "success": "성공",
+        "unknown": "불명"
+      },
       "page_description": "테넌트를 가로지르는 중요한 작업을 추적하고 대상 리소스를 열 수 있습니다.",
       "pagination_aria": "감사 로그 페이지 이동",
       "period_from": "시작일",
@@ -8743,7 +8775,6 @@
     },
     "dashboard": {
       "columns": {
-        "actor": "실행자",
         "at": "시각",
         "event": "이벤트",
         "target": "대상"

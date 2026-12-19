@@ -24,6 +24,20 @@ func TestPurchaseKindRoundTripsEveryKind(t *testing.T) {
 	}
 }
 
+// Every kind a list read keeps to is one PurchaseKindFromStored maps, so a
+// list never fails on a row its query let through.
+func TestStoredPurchaseKindsAreTheKindsItMaps(t *testing.T) {
+	kinds := StoredPurchaseKinds()
+	if len(kinds) != 3 {
+		t.Fatalf("StoredPurchaseKinds() = %v, want purchase, rental, and tip", kinds)
+	}
+	for _, stored := range kinds {
+		if _, err := PurchaseKindFromStored(stored); err != nil {
+			t.Fatalf("PurchaseKindFromStored(%q): %v", stored, err)
+		}
+	}
+}
+
 func TestPurchaseKindFromStoredFailsOnAValueItDoesNotKnow(t *testing.T) {
 	if _, err := PurchaseKindFromStored("subscription"); !errors.Is(err, ErrUnknownPurchaseKind) {
 		t.Fatalf("err = %v, want ErrUnknownPurchaseKind", err)

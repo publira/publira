@@ -169,6 +169,35 @@ describe("continueSignUpAction", () => {
     );
   });
 
+  it("continues without the versions once the tenant names no page any more", async () => {
+    mockReadConsentPageVersionIds.mockResolvedValueOnce([]);
+    mockLoginWithIdToken.mockResolvedValueOnce({ kind: "signed_in", session });
+
+    await expect(submit(form())).rejects.toThrow("redirect to /en/series");
+
+    expect(mockLoginWithIdToken).toHaveBeenCalledWith(
+      tenantId,
+      pending,
+      expect.objectContaining({ agreedPageVersionIds: [] })
+    );
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("keeps the held sign-in and says so on the form when the published versions cannot be read", async () => {
+    mockReadConsentPageVersionIds.mockRejectedValueOnce(
+      new ConnectError("unavailable", Code.Unavailable)
+    );
+
+    const state = await submit(form());
+
+    expect(state).toEqual({
+      message: "Could not connect to the server. Please try again later.",
+      ok: false,
+    });
+    expect(mockLoginWithIdToken).not.toHaveBeenCalled();
+    expect(mockClearPendingSignUp).not.toHaveBeenCalled();
+  });
+
   it("refuses a version sent twice in place of two pages", async () => {
     const privacyVersionId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
     mockReadConsentPageVersionIds.mockResolvedValueOnce([

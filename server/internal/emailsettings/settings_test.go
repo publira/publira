@@ -328,3 +328,28 @@ func TestWithTenantFromNameFillsOnlyAnEmptySenderName(t *testing.T) {
 		})
 	}
 }
+
+// A test mail goes to the address alone, whichever recipient it is sent to.
+func TestResolveRecipientDropsTheDisplayName(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		recipientType int32
+		custom, self  string
+	}{
+		{name: "self", recipientType: TestRecipientTypeSelf, self: "Operator <operator@example.com>"},
+		{name: "custom", recipientType: TestRecipientTypeCustom, custom: " Operator <operator@example.com> "},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := ResolveRecipient(tc.recipientType, tc.custom, tc.self)
+			if err != nil {
+				t.Fatalf("ResolveRecipient: %v", err)
+			}
+			if got != "operator@example.com" {
+				t.Fatalf("ResolveRecipient = %q, want operator@example.com", got)
+			}
+		})
+	}
+	if _, err := ResolveRecipient(TestRecipientTypeCustom, "operator", ""); !errors.Is(err, ErrInvalidRecipient) {
+		t.Fatalf("ResolveRecipient of a non-address = %v, want %v", err, ErrInvalidRecipient)
+	}
+}

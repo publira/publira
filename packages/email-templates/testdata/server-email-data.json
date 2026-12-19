@@ -94,6 +94,17 @@
     }
   },
   {
+    "name": "admin_console_password_changed_notice",
+    "template": "admin_console_password_changed_notice",
+    "locale": "en",
+    "time_zone": "Asia/Tokyo",
+    "data": {
+      "email": "staff@example.com",
+      "reset_url": "https://admin.aoto.example.test/forgot-password",
+      "tenant_name": "Aoto Press"
+    }
+  },
+  {
     "name": "admin_console_password_reset",
     "template": "admin_console_password_reset",
     "locale": "en",
@@ -187,6 +198,16 @@
     "time_zone": "UTC",
     "data": {
       "sign_in_url": "https://platform.example.test/login"
+    }
+  },
+  {
+    "name": "platform_console_password_changed_notice",
+    "template": "platform_console_password_changed_notice",
+    "locale": "en",
+    "time_zone": "UTC",
+    "data": {
+      "email": "operator@example.com",
+      "reset_url": "https://platform.example.test/reset-password"
     }
   },
   {

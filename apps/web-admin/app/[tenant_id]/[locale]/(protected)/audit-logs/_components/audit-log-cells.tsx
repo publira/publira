@@ -133,6 +133,10 @@ const episodeActionName = (action: string) => {
       );
     }
 
+    case "episodes_reordered": {
+      return <Message message="admin.audit.actions.episodes_reordered" />;
+    }
+
     default: {
       return null;
     }

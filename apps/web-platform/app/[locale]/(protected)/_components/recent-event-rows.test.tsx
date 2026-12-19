@@ -25,7 +25,6 @@ const event = (
   overrides: Partial<PlatformDashboardRecentEvent> = {}
 ): PlatformDashboardRecentEvent => ({
   action: "operator_role_granted",
-  actor: "operator_001",
   at: "2026-03-24T10:00:00Z",
   eventType: "operator_role_granted",
   target: "operator_002",
@@ -48,7 +47,7 @@ describe("RecentEventRows", () => {
       <table>
         <tbody>
           <RecentEventRows
-            events={[event(), event({ actor: "operator_003" })]}
+            events={[event(), event()]}
             locale="en"
             timeZone="UTC"
           />

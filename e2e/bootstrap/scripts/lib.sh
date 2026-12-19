@@ -16,11 +16,12 @@ REPO_ROOT="$(cd "${PUBLIRA_BOOTSTRAP_DIR}/../.." && pwd)"
 export COMPOSE_PROJECT_NAME="${PUBLIRA_BOOTSTRAP_PROJECT_NAME:-publira-bootstrap}"
 ROOT_COMPOSE_FILE="${REPO_ROOT}/compose.yaml"
 PUBLIRA_BOOTSTRAP_COMPOSE_FILE="${PUBLIRA_BOOTSTRAP_DIR}/compose.override.yaml"
+PUBLIRA_BOOTSTRAP_POSTGRES_COMPOSE_FILE="${PUBLIRA_BOOTSTRAP_DIR}/compose.postgres.yaml"
 
 # What `db` is expected to keep its data on. PostgreSQL 18 moved the data
-# directory under a major-version subdirectory, so the volume must be mounted
-# at the parent; the check asserts both the mount and that PGDATA
-# actually lives inside it.
+# directory under a major-version subdirectory, which 19 keeps, so the volume
+# must be mounted at the parent; the check asserts both the mount and that
+# PGDATA actually lives inside it.
 EXPECTED_PGDATA_MOUNT="/var/lib/postgresql"
 EXPECTED_POSTGRES_VOLUME="${COMPOSE_PROJECT_NAME}_postgres-data"
 EXPECTED_RUSTFS_VOLUME="${COMPOSE_PROJECT_NAME}_rustfs-data"
@@ -97,11 +98,11 @@ bootstrap_fail() {
 }
 
 compose() {
-  docker compose \
-    -f "${ROOT_COMPOSE_FILE}" \
-    -f "${PUBLIRA_BOOTSTRAP_COMPOSE_FILE}" \
-    -p "${COMPOSE_PROJECT_NAME}" \
-    "$@"
+  local files=(-f "${ROOT_COMPOSE_FILE}" -f "${PUBLIRA_BOOTSTRAP_COMPOSE_FILE}")
+  if [[ -n "${PUBLIRA_TEST_POSTGRES_IMAGE:-}" ]]; then
+    files+=(-f "${PUBLIRA_BOOTSTRAP_POSTGRES_COMPOSE_FILE}")
+  fi
+  docker compose "${files[@]}" -p "${COMPOSE_PROJECT_NAME}" "$@"
 }
 
 ensure_run_dirs() {

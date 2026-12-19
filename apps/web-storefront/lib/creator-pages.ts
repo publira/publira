@@ -7,6 +7,7 @@ import {
   rpcErrorDisposition,
   rpcErrorHasReason,
 } from "@publira/api-client/errors";
+import { forEachPageWithToken } from "@publira/api-client/pagination";
 import {
   ClientSurface,
   CreatorStatementLineSource,
@@ -667,61 +668,108 @@ export interface MyCreatorStatementExport {
 
 type StatementLinesExport = Omit<MyCreatorStatementExport, "creator">;
 
-/** Every line of the month, read page by page from `token` on. */
+/**
+ * The most lines one statement download holds. A line sums one credit's sales
+ * of one episode for the month, so an Author's month stays far below it; it
+ * keeps a Route Handler from reading until the process runs out of memory.
+ */
+const maxStatementLinesPerDownload = 10_000;
+
+/**
+ * What reading a statement for its download came to: the statement with every
+ * one of its lines, `missing` when the API answered no statement, and
+ * `incomplete` when the read stopped short of the last line.
+ */
+type StatementLinesRead =
+  | { ok: true; value: StatementLinesExport }
+  | { ok: false; reason: "incomplete" | "missing" };
+
+/**
+ * The statement the last page read answered. Every page answers it, and a
+ * page without it ends the read as missing.
+ */
+interface StatementWalk {
+  statement: MyCreatorStatementItem | null;
+}
+
+/**
+ * Every line of the month, read page by page, stopping on
+ * {@link maxStatementLinesPerDownload} or on a page token the API answered
+ * twice.
+ */
 const readAllStatementLines = async (
   tenantId: string,
   accessToken: string,
-  input: { creatorId: string; period: string },
-  token = ""
-): Promise<StatementLinesExport | null> => {
-  const response = await apiClient.creator.getMyCreatorStatement(
-    {
-      creatorId: input.creatorId,
-      limit: maxPageSize,
-      period: input.period,
-      surface: ClientSurface.WEB,
-      tenant: { tenantId },
-      token,
+  input: { creatorId: string; period: string }
+): Promise<StatementLinesRead> => {
+  const lines: MyCreatorStatementLineItem[] = [];
+
+  const read: StatementWalk = { statement: null };
+
+  const stop = await forEachPageWithToken(
+    async (token, limit) => {
+      const response = await apiClient.creator.getMyCreatorStatement(
+        {
+          creatorId: input.creatorId,
+          period: input.period,
+          surface: ClientSurface.WEB,
+          tenant: { tenantId },
+          limit,
+          token,
+        },
+        buildSessionHeaders(accessToken)
+      );
+
+      read.statement = response.statement
+        ? toStatementItem(response.statement)
+        : null;
+
+      return read.statement
+        ? { items: response.lines, nextToken: response.nextToken }
+        : { items: [], nextToken: "" };
     },
-    buildSessionHeaders(accessToken)
+    (items) => {
+      lines.push(...items.map(toStatementLineItem));
+    },
+    {
+      maxPages: Math.ceil(maxStatementLinesPerDownload / maxPageSize),
+      maxRows: maxStatementLinesPerDownload,
+      pageSize: maxPageSize,
+    }
   );
 
-  if (!response.statement) {
-    return null;
+  if (stop !== "completed" || !read.statement) {
+    return { ok: false, reason: read.statement ? "incomplete" : "missing" };
   }
 
-  const lines = response.lines.map(toStatementLineItem);
-
-  const rest = response.nextToken
-    ? await readAllStatementLines(
-        tenantId,
-        accessToken,
-        input,
-        response.nextToken
-      )
-    : null;
-
-  return {
-    lines: rest ? [...lines, ...rest.lines] : lines,
-    statement: toStatementItem(response.statement),
-  };
+  return { ok: true, value: { lines, statement: read.statement } };
 };
 
 /**
- * The Author `creatorId` and their part of the closed month `period` with
- * every one of its lines, for the statement download, or `null` when the API
+ * What reading a statement for its download came to. `missing` when the API
  * has nothing to answer: a month not closed, an Author the account is not
  * linked to, a tenant that shows no Author pages or hides their sales.
+ * `incomplete` when the lines could not be read to the end, which the caller
+ * reports as a failed download rather than handing over part of the month as
+ * if it were all of it.
+ */
+export type MyCreatorStatementExportRead =
+  | { ok: true; value: MyCreatorStatementExport }
+  | { ok: false; reason: "incomplete" | "missing" };
+
+/**
+ * The Author `creatorId` and their part of the closed month `period` with
+ * every one of its lines, for the statement download.
  *
  * Uncached, as the purchase history download is, and an RPC error other than
- * those is thrown as it is, for the caller to turn a rejected session into the
- * sign-in flow.
+ * the refusals read as `missing` is thrown as it is, for the caller to turn a
+ * rejected session into the sign-in flow.
  */
 export const getMyCreatorStatementExport = async (
   tenantId: string,
   accessToken: string,
   input: { creatorId: string; period: string }
-): Promise<MyCreatorStatementExport | null> => {
+): Promise<MyCreatorStatementExportRead> => {
   try {
     const [creators, statement] = await Promise.all([
       apiClient.creator.listMyCreators(
@@ -733,12 +781,21 @@ export const getMyCreatorStatementExport = async (
 
     const creator = creators.creators.find(({ id }) => id === input.creatorId);
 
-    return creator && statement
-      ? { ...statement, creator: toMyCreatorItem(creator) }
-      : null;
+    if (!creator) {
+      return { ok: false, reason: "missing" };
+    }
+
+    if (!statement.ok) {
+      return statement;
+    }
+
+    return {
+      ok: true,
+      value: { ...statement.value, creator: toMyCreatorItem(creator) },
+    };
   } catch (error) {
     if (isRefusal(error)) {
-      return null;
+      return { ok: false, reason: "missing" };
     }
 
     throw error;

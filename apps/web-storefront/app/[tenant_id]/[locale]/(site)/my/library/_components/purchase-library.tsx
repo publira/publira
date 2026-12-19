@@ -1,5 +1,6 @@
 import type { Locale } from "@publira/i18n";
 import { LinkButton } from "@publira/ui-components/button";
+import { FormMessage } from "@publira/ui-components/form-message";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatDateTime } from "@publira/utils";
@@ -30,6 +31,8 @@ import { RentalTimeLeft } from "./rental-time-left";
 const PURCHASES_CSV_PATH = "/api/v1/my/purchases/csv";
 
 interface PurchaseLibraryProps {
+  /** The screen was reached from a download that could not be read whole. */
+  downloadFailed?: boolean;
   issuer: PurchaseIssuer;
   listErrorMessage?: string;
   /** The library's language, which the download reads the titles in. */
@@ -309,6 +312,7 @@ const onShelf = (purchase: PurchaseItem): boolean =>
   purchase.isActive && purchase.item.kind !== "coin_pack";
 
 export const PurchaseLibrary = ({
+  downloadFailed = false,
   issuer,
   listErrorMessage,
   locale,
@@ -379,6 +383,13 @@ export const PurchaseLibrary = ({
             </Suspense>
           </LocaleLink>
         </section>
+      ) : null}
+      {downloadFailed ? (
+        <FormMessage variant="destructive">
+          <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+            <Message message="storefront.library.download_failed" />
+          </Suspense>
+        </FormMessage>
       ) : null}
       {!listErrorMessage && purchases.length > 0 ? (
         <div className="flex justify-end">

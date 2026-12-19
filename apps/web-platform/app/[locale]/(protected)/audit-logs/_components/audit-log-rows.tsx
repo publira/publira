@@ -10,34 +10,8 @@ import type { PlatformAuditLogSummary } from "#lib/audit-logs";
 
 import { AuditActionName } from "./audit-action-name";
 import { ActorRoleCell, AuditLogReason } from "./audit-log-cells";
+import { AuditLogOutcome } from "./audit-log-outcome";
 import { AuditLogTarget } from "./audit-log-target";
-
-const getOutcomeTone = (
-  outcome: string
-): "destructive" | "info" | "muted" | "success" | "warning" => {
-  switch (outcome) {
-    case "success": {
-      return "success";
-    }
-
-    case "failure":
-    case "failed": {
-      return "destructive";
-    }
-
-    case "pending": {
-      return "warning";
-    }
-
-    case "": {
-      return "muted";
-    }
-
-    default: {
-      return "info";
-    }
-  }
-};
 
 interface AuditLogRowsProps {
   auditLogs: readonly PlatformAuditLogSummary[];
@@ -99,9 +73,7 @@ export const AuditLogRows = ({
               </Suspense>
             </p>
             <p>
-              <Badge tone={getOutcomeTone(log.outcome)}>
-                {log.outcome || "unknown"}
-              </Badge>
+              <AuditLogOutcome outcome={log.outcome} />
             </p>
           </div>
         </Table.Cell>

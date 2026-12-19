@@ -22,6 +22,11 @@ import {
   adminConsoleMfaChangedNoticePreview,
 } from "./templates/admin-console-mfa-changed-notice";
 import {
+  AdminConsolePasswordChangedNoticeEmail,
+  adminConsolePasswordChangedNoticeDataSchema,
+  adminConsolePasswordChangedNoticePreview,
+} from "./templates/admin-console-password-changed-notice";
+import {
   AdminConsolePasswordResetEmail,
   adminConsolePasswordResetDataSchema,
   adminConsolePasswordResetPreview,
@@ -51,6 +56,11 @@ import {
   platformConsoleOperatorRoleGrantedDataSchema,
   platformConsoleOperatorRoleGrantedPreview,
 } from "./templates/platform-console-operator-role-granted";
+import {
+  PlatformConsolePasswordChangedNoticeEmail,
+  platformConsolePasswordChangedNoticeDataSchema,
+  platformConsolePasswordChangedNoticePreview,
+} from "./templates/platform-console-password-changed-notice";
 import {
   PlatformConsolePasswordResetEmail,
   platformConsolePasswordResetDataSchema,
@@ -173,12 +183,14 @@ export const TEMPLATE_IDS = [
   "admin_console_email_change_confirmation",
   "admin_console_email_changed_notice",
   "admin_console_mfa_changed_notice",
+  "admin_console_password_changed_notice",
   "admin_console_password_reset",
   "platform_console_email_change_confirmation",
   "platform_console_email_changed_notice",
   "platform_console_mfa_changed_notice",
   "platform_console_operator_added",
   "platform_console_operator_role_granted",
+  "platform_console_password_changed_notice",
   "platform_console_password_reset",
   "staff_contact_message_notice",
   "staff_contact_reply",
@@ -310,6 +322,16 @@ const TEMPLATES: Record<TemplateId, TemplateResolver> = {
     preview: adminConsoleMfaChangedNoticePreview,
     schema: adminConsoleMfaChangedNoticeDataSchema,
   }),
+  admin_console_password_changed_notice: defineTemplate({
+    element: ({ data, locale, messages }) =>
+      createElement(AdminConsolePasswordChangedNoticeEmail, {
+        data,
+        locale,
+        messages,
+      }),
+    preview: adminConsolePasswordChangedNoticePreview,
+    schema: adminConsolePasswordChangedNoticeDataSchema,
+  }),
   admin_console_password_reset: defineTemplate({
     element: ({ data, locale, messages, timeZone }) =>
       createElement(AdminConsolePasswordResetEmail, {
@@ -373,6 +395,16 @@ const TEMPLATES: Record<TemplateId, TemplateResolver> = {
       }),
     preview: platformConsoleOperatorRoleGrantedPreview,
     schema: platformConsoleOperatorRoleGrantedDataSchema,
+  }),
+  platform_console_password_changed_notice: defineTemplate({
+    element: ({ data, locale, messages }) =>
+      createElement(PlatformConsolePasswordChangedNoticeEmail, {
+        data,
+        locale,
+        messages,
+      }),
+    preview: platformConsolePasswordChangedNoticePreview,
+    schema: platformConsolePasswordChangedNoticeDataSchema,
   }),
   platform_console_password_reset: defineTemplate({
     element: ({ data, locale, messages, timeZone }) =>

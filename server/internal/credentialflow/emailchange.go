@@ -6,7 +6,6 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"errors"
-	"net/mail"
 	"strings"
 	"time"
 
@@ -91,16 +90,16 @@ func RequestEmailChange(ctx context.Context, store Store, account Account, req E
 	if currentEmail == "" || newEmail == "" || req.Proof == nil {
 		return fail("invalid_input", connect.NewError(connect.CodeInvalidArgument, "current_email, new_email and "+req.ProofFields+" are required"))
 	}
-	if _, err := mail.ParseAddress(currentEmail); err != nil {
+	currentEmail, err := emailaddress.Parse(currentEmail)
+	if err != nil {
 		return fail("invalid_current_email", connect.NewError(connect.CodeInvalidArgument, "invalid current email address"))
 	}
-	newAddress, err := mail.ParseAddress(newEmail)
+	newAddress, err := emailaddress.Parse(newEmail)
 	if err != nil {
 		return fail("invalid_email", connect.NewError(connect.CodeInvalidArgument, "invalid email address"))
 	}
-	// The address alone, without the display name mail.ParseAddress also
-	// accepts, in the form every account's address is stored in.
-	newEmail = emailaddress.Normalize(newAddress.Address)
+	// In the form every account's address is stored in.
+	newEmail = emailaddress.Normalize(newAddress)
 	if !strings.EqualFold(currentEmail, account.Email) {
 		return fail("current_email_mismatch", currentEmailMismatchError())
 	}

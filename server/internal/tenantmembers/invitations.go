@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/mail"
 	"strings"
 	"time"
 
@@ -66,17 +65,18 @@ func InvitationStatus(invitation dbmodels.TenantAdminInvitation, now time.Time) 
 }
 
 // NormalizeEmail answers the address an invitation is keyed on, and the one a
-// member's account is created with or looked up by: raw in the form
-// [emailaddress.Normalize] answers, refused when it is not an address.
+// member's account is created with or looked up by: the address
+// [emailaddress.Parse] reads from raw, in the form [emailaddress.Normalize]
+// answers, refused when raw is not an address.
 func NormalizeEmail(raw string) (string, error) {
-	email := emailaddress.Normalize(raw)
-	if email == "" {
+	if strings.TrimSpace(raw) == "" {
 		return "", ErrEmailRequired
 	}
-	if _, err := mail.ParseAddress(email); err != nil {
+	address, err := emailaddress.Parse(raw)
+	if err != nil {
 		return "", ErrInvalidEmail
 	}
-	return email, nil
+	return emailaddress.Normalize(address), nil
 }
 
 // ListInvitations reads one page of the tenant's invitations. A backward page

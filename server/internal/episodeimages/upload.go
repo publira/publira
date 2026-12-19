@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -267,7 +266,7 @@ func (s Service) storeImages(
 		// transaction, so the transaction holds nothing while the bucket is
 		// written to. Objects of a page whose rows never commit are named by no
 		// row, and the orphan image sweep deletes them.
-		staged, stageErr := s.stageVariants(ctx, newObjectKeys(tenant.PublicID, episodePublicID, imageInput.Filename), variants)
+		staged, stageErr := s.stageVariants(ctx, newObjectKeys(tenant.PublicID, episodePublicID), variants)
 		if stageErr != nil {
 			return nil, wrote, stageErr
 		}
@@ -291,26 +290,26 @@ func (s Service) storeImages(
 	return items, wrote, nil
 }
 
-// objectKeys names the objects of one page's renditions: one prefix taken from
-// the file the page came from, and one random id the renditions share.
+// objectKeys names the objects of one page's renditions from ids and the
+// rendition's label alone, as every other image's objects are named, so a page
+// stores whatever its file was called: nothing bounds a file name, and a key
+// holding a long one would pass the 1,024 bytes S3 allows.
 type objectKeys struct {
 	tenantPublicID  string
 	episodePublicID string
-	prefix          string
 	baseID          string
 }
 
-func newObjectKeys(tenantPublicID, episodePublicID, filename string) objectKeys {
+func newObjectKeys(tenantPublicID, episodePublicID string) objectKeys {
 	return objectKeys{
 		tenantPublicID:  tenantPublicID,
 		episodePublicID: episodePublicID,
-		prefix:          objectPrefix(filename),
 		baseID:          uuid.NewString(),
 	}
 }
 
 func (k objectKeys) of(variant imageproc.Variant) string {
-	return fmt.Sprintf("tenants/%s/episodes/%s/%s-%s-%s%s", k.tenantPublicID, k.episodePublicID, k.prefix, k.baseID, variant.Label, variant.Extension)
+	return fmt.Sprintf("tenants/%s/episodes/%s/%s-%s%s", k.tenantPublicID, k.episodePublicID, k.baseID, variant.Label, variant.Extension)
 }
 
 // uploadVariant stores one rendition, marking a store that is not configured
@@ -325,17 +324,6 @@ func (s Service) uploadVariant(ctx context.Context, objectKey string, variant im
 		return storage.UploadResult{}, backoff.Permanent(err)
 	}
 	return uploaded, err
-}
-
-func objectPrefix(filename string) string {
-	objectPrefix := strings.ToLower(strings.TrimSpace(strings.TrimSuffix(filepath.Base(filename), filepath.Ext(filename))))
-	if objectPrefix == "" {
-		objectPrefix = strings.ToLower(strings.ReplaceAll(filename, " ", "-"))
-	}
-	if objectPrefix == "" {
-		objectPrefix = "image"
-	}
-	return objectPrefix
 }
 
 // newVariantPersistenceBackOff builds the retry schedule: imagePersistenceRetryBackoff

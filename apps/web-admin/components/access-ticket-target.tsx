@@ -14,7 +14,6 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 
-import { useAdminLocale } from "#components/admin-locale-context";
 import { useClientMessages } from "#components/client-message";
 import { ReaderPicker } from "#components/reader-picker";
 import * as SubmitGate from "#components/submit-gate";
@@ -65,7 +64,6 @@ const TicketTarget = ({
   seriesItems: Combobox.Item[];
   tenantId: string;
 }) => {
-  const locale = useAdminLocale();
   const t = useClientMessages();
   const setSubmittable = SubmitGate.useSetSubmittable();
   const [isEpisodePending, startEpisodeTransition] = useTransition();
@@ -95,11 +93,7 @@ const TicketTarget = ({
       episodeRequestIdRef.current = requestId;
 
       startEpisodeTransition(async () => {
-        const result = await listEpisodeOptionsAction(
-          tenantId,
-          nextSeriesId,
-          locale
-        );
+        const result = await listEpisodeOptionsAction(tenantId, nextSeriesId);
 
         if (requestId !== episodeRequestIdRef.current) {
           return;
@@ -115,7 +109,7 @@ const TicketTarget = ({
         setEpisodesErrorMessage(result.message);
       });
     },
-    [locale, tenantId]
+    [tenantId]
   );
 
   const value = useMemo<TicketTargetContextValue>(

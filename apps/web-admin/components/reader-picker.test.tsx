@@ -122,7 +122,6 @@ describe("ReaderPicker", () => {
       expect(mockListReaderOptionsAction).toHaveBeenCalledWith(
         "TENANT001",
         "one",
-        "en",
         false
       );
     });
@@ -153,7 +152,6 @@ describe("ReaderPicker", () => {
       expect(mockListReaderOptionsAction).toHaveBeenCalledWith(
         "TENANT001",
         "one",
-        "en",
         false
       );
     } finally {
@@ -218,7 +216,6 @@ describe("ReaderPicker", () => {
       expect(mockListReaderOptionsAction).toHaveBeenCalledWith(
         "TENANT001",
         "one",
-        "en",
         true
       );
     });

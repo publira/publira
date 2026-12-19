@@ -4,7 +4,6 @@ import { Button } from "@publira/ui-components/button";
 import * as Dialog from "@publira/ui-components/dialog";
 import { useCallback, useRef, useState, useTransition } from "react";
 
-import { useAdminLocale } from "#components/admin-locale-context";
 import { useClientMessages } from "#components/client-message";
 import { useTenantId } from "#lib/use-tenant-id";
 
@@ -49,7 +48,6 @@ export const EpisodeCreditsRangeDialog = ({
   canSetShare,
   seriesId,
 }: EpisodeCreditsRangeDialogProps) => {
-  const locale = useAdminLocale();
   const t = useClientMessages();
   const tenantId = useTenantId();
   const [open, setOpen] = useState(false);
@@ -69,8 +67,7 @@ export const EpisodeCreditsRangeDialog = ({
     startCatalogTransition(async () => {
       const result = await listEpisodeCreditRangeOptionsAction(
         tenantId,
-        seriesId,
-        locale
+        seriesId
       );
 
       if (requestId !== catalogRequestIdRef.current) {
@@ -80,7 +77,7 @@ export const EpisodeCreditsRangeDialog = ({
       setCatalog(result);
       setHasLoaded(true);
     });
-  }, [locale, seriesId, tenantId]);
+  }, [seriesId, tenantId]);
 
   const handleOpenChange = useCallback(
     (nextOpen: boolean) => {

@@ -654,12 +654,14 @@ func (x *CreditedEpisode) GetTitle() string {
 }
 
 type CreateCreatorRequest struct {
-	state                protoimpl.MessageState `protogen:"open.v1"`
-	Tenant               *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
-	Name                 string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	ProfileText          string                 `protobuf:"bytes,3,opt,name=profile_text,json=profileText,proto3" json:"profile_text,omitempty"`
-	IconImageData        []byte                 `protobuf:"bytes,4,opt,name=icon_image_data,json=iconImageData,proto3" json:"icon_image_data,omitempty"`
-	IconImageContentType string                 `protobuf:"bytes,5,opt,name=icon_image_content_type,json=iconImageContentType,proto3" json:"icon_image_content_type,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	// Required, at most 255 characters.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// At most 10,000 characters.
+	ProfileText          string `protobuf:"bytes,3,opt,name=profile_text,json=profileText,proto3" json:"profile_text,omitempty"`
+	IconImageData        []byte `protobuf:"bytes,4,opt,name=icon_image_data,json=iconImageData,proto3" json:"icon_image_data,omitempty"`
+	IconImageContentType string `protobuf:"bytes,5,opt,name=icon_image_content_type,json=iconImageContentType,proto3" json:"icon_image_content_type,omitempty"`
 	// Where in the upload the square icon is cut. Omitted, the image is cut
 	// from its centre.
 	IconImageCrop *v1.ImageCropRect `protobuf:"bytes,6,opt,name=icon_image_crop,json=iconImageCrop,proto3" json:"icon_image_crop,omitempty"`
@@ -784,13 +786,15 @@ func (x *CreateCreatorResponse) GetCreator() *v1.Creator {
 }
 
 type UpdateCreatorRequest struct {
-	state                protoimpl.MessageState `protogen:"open.v1"`
-	Tenant               *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
-	Name                 string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	ProfileText          string                 `protobuf:"bytes,4,opt,name=profile_text,json=profileText,proto3" json:"profile_text,omitempty"`
-	IconImageData        []byte                 `protobuf:"bytes,5,opt,name=icon_image_data,json=iconImageData,proto3" json:"icon_image_data,omitempty"`
-	IconImageContentType string                 `protobuf:"bytes,6,opt,name=icon_image_content_type,json=iconImageContentType,proto3" json:"icon_image_content_type,omitempty"`
-	ClearIconImage       bool                   `protobuf:"varint,7,opt,name=clear_icon_image,json=clearIconImage,proto3" json:"clear_icon_image,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	// Required, at most 255 characters.
+	Name string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	// At most 10,000 characters.
+	ProfileText          string `protobuf:"bytes,4,opt,name=profile_text,json=profileText,proto3" json:"profile_text,omitempty"`
+	IconImageData        []byte `protobuf:"bytes,5,opt,name=icon_image_data,json=iconImageData,proto3" json:"icon_image_data,omitempty"`
+	IconImageContentType string `protobuf:"bytes,6,opt,name=icon_image_content_type,json=iconImageContentType,proto3" json:"icon_image_content_type,omitempty"`
+	ClearIconImage       bool   `protobuf:"varint,7,opt,name=clear_icon_image,json=clearIconImage,proto3" json:"clear_icon_image,omitempty"`
 	// Where in the upload the square icon is cut. Omitted, the image is cut
 	// from its centre.
 	IconImageCrop *v1.ImageCropRect `protobuf:"bytes,8,opt,name=icon_image_crop,json=iconImageCrop,proto3" json:"icon_image_crop,omitempty"`

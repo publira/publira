@@ -11,6 +11,7 @@ import "publira/types/v1/types.proto";
 message CreatePageRequest {
   publira.types.v1.TenantContext tenant = 1;
   string slug = 2;
+  // Required, at most 255 characters once trimmed.
   string title = 3;
   bool display_in_footer = 4;
 }
@@ -26,7 +27,8 @@ message UpdatePageRequest {
   string page_id = 2;
   // optional so a footer-only update does not write back a title the client
   // read before someone else renamed the translation. Unset leaves the stored
-  // title; a set one must not be blank.
+  // title; a set one must not be blank and is at most 255 characters once
+  // trimmed.
   optional string title = 3;
   // optional so title-only updates do not clear an existing true value.
   optional bool display_in_footer = 4;
@@ -157,6 +159,7 @@ message CreatePageTranslationRequest {
   string page_id = 2;
   // A supported UI locale the page has no translation in yet.
   string locale = 3;
+  // Required, at most 255 characters once trimmed.
   string title = 4;
 }
 

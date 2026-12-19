@@ -5,6 +5,7 @@ import (
 	"net/mail"
 	"strings"
 
+	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/fielderr"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
@@ -289,17 +290,17 @@ func DecryptPassword(encrypted string, mgr SecretManager, b secretcrypto.Binding
 func ResolveRecipient(recipientType int32, customEmail, selfEmail string) (string, error) {
 	switch recipientType {
 	case TestRecipientTypeSelf:
-		selfEmail = strings.TrimSpace(selfEmail)
-		if _, err := mail.ParseAddress(selfEmail); err != nil {
+		address, err := emailaddress.Parse(selfEmail)
+		if err != nil {
 			return "", ErrInvalidRecipient
 		}
-		return selfEmail, nil
+		return address, nil
 	case TestRecipientTypeCustom:
-		customEmail = strings.TrimSpace(customEmail)
-		if _, err := mail.ParseAddress(customEmail); err != nil {
+		address, err := emailaddress.Parse(customEmail)
+		if err != nil {
 			return "", ErrInvalidRecipient
 		}
-		return customEmail, nil
+		return address, nil
 	default:
 		return "", ErrInvalidRecipient
 	}

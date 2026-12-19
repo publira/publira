@@ -109,14 +109,13 @@ func TestDBVocabularyWritesWriteTheirEntryWithTheChange(t *testing.T) {
 		}
 	}
 
-	tenantPublicID := f.admin.Tenant.PublicID
 	f.env.wantChangeAuditEntry(t, f.admin, "creator_role_created", created["CreateCreatorRole"])
 	f.env.wantChangeAuditEntry(t, f.admin, "creator_role_updated", f.roles[0].PublicId)
-	f.env.wantChangeAuditEntry(t, f.admin, "creator_roles_reordered", tenantPublicID)
+	f.env.wantReorderAuditEntry(t, f.admin, "creator_roles_reordered", "creator_role", "")
 	f.env.wantChangeAuditEntry(t, f.admin, "creator_role_deleted", f.roles[1].PublicId)
 	f.env.wantChangeAuditEntry(t, f.admin, "genre_created", created["CreateGenre"])
 	f.env.wantChangeAuditEntry(t, f.admin, "genre_updated", f.renamed.PublicID)
-	f.env.wantChangeAuditEntry(t, f.admin, "genres_reordered", tenantPublicID)
+	f.env.wantReorderAuditEntry(t, f.admin, "genres_reordered", "genre", "")
 	f.env.wantChangeAuditEntry(t, f.admin, "genre_translation_deleted", f.translated.PublicID)
 	f.env.wantChangeAuditEntry(t, f.admin, "genre_deleted", f.unused.PublicID)
 }

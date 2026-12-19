@@ -74,6 +74,8 @@ func emailDataContractRequests(t *testing.T) map[string]emailrenderer.Request {
 		"admin_console_email_change_confirmation to the current":    adminEmailChangeConfirmationEmailRequest(delivery, change("current_email"), "https://admin.aoto.example.test/confirm-email?token=t"),
 		"admin_console_email_change_confirmation to the new":        adminEmailChangeConfirmationEmailRequest(delivery, change("new_email"), "https://admin.aoto.example.test/confirm-email?token=t"),
 		"admin_console_email_changed_notice":                        adminEmailChangedNoticeEmailRequest(delivery, "old@example.com", "new@example.com"),
+		"admin_console_password_changed_notice":                     adminPasswordChangedNoticeEmailRequest(delivery, "staff@example.com", "https://admin.aoto.example.test/forgot-password"),
+		"platform_console_password_changed_notice":                  platformPasswordChangedNoticeEmailRequest(platform, "operator@example.com", "https://platform.example.test/reset-password"),
 		"platform_console_password_reset":                           platformPasswordLinkEmailRequest(platform, "", at, "https://platform.example.test/confirm-password?token=t"),
 		"platform_console_operator_added":                           platformPasswordLinkEmailRequest(platform, PlatformPasswordLinkOperatorAdded, at, "https://platform.example.test/confirm-password?token=t"),
 		"platform_console_operator_role_granted":                    platformOperatorRoleGrantedEmailRequest(platform, "https://platform.example.test/login"),

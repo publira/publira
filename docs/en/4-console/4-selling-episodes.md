@@ -2,7 +2,7 @@
 title: Selling episodes
 description: Price an episode, record the tax its price includes, take payment through Stripe, PAY.JP, PayPay, or Paidy, choose where episodes are sold, and handle refunds.
 published: 2026-10-06
-updated: 2026-12-16
+updated: 2026-12-18
 ---
 
 Selling an episode on the site takes three things that have to agree: the episode's price in the tenant console, an account with a payment provider, and a webhook through which the provider tells the install that a reader has paid. The provider charges the reader, but only the webhook opens the episode, so a setup with any of the three wrong takes the reader's money and leaves the episode locked. This page walks through all three, in the order they are set up, and ends with a test purchase that proves they agree.
@@ -52,7 +52,7 @@ Once bought, the episode:
 - Opens on the site and in the tenant's app alike, for the same account, wherever it was bought.
 - Cannot be bought again while it is open. Once its reading period has ended, it can. A reader holding a rental can still buy the permanent copy, but not rent it again until the rental ends.
 
-**Download as CSV** on **Purchases** saves every purchase listed there, across all its pages and refunded ones included, as one CSV file. In the tenant's app, **Export as CSV** on **Purchases** writes the same file and hands it to the device's share sheet, from which the reader saves or sends it.
+**Download as CSV** on **Purchases** saves every purchase listed there, across all its pages and refunded ones included, as one CSV file. A file holds at most 10,000 purchases: past that, **Download as CSV** leaves **Purchases** on screen with a message saying the download failed. In the tenant's app, **Export as CSV** on **Purchases** writes the same file and hands it to the device's share sheet, from which the reader saves or sends it.
 
 A pack of the tenant's coins the reader bought on the site is listed under **Purchase history**, named by the coins it granted in the tenant's word for them, such as `1,100 Points (including 100 bonus)`, with what they paid and whether it was refunded. It opens nothing and has no reading period: the coins expire on their own. The CSV writes it with `coin_pack` in its `item` column and the coins it granted, the bonus among them, in `coins` and `bonus_coins`.
 
@@ -386,12 +386,14 @@ A code that does not work is refused before the reader pays, and the reader is t
 - No code of the tenant is spelled that way, or the code is deleted, paused, or has not started.
 - The code has ended.
 - The code does not apply to what the reader is buying.
-- The code has reached its **Total redemptions**, or the reader has made as many purchases with it as **Per reader** allows.
+- The code has reached its **Total redemptions**, or the reader has made as many purchases with it as **Per reader** allows, counting the checkouts with it they have started and not paid for.
 - The reader has entered codes too many times in a short while, and is asked to wait and try again.
 
 ### When a code is redeemed
 
-A code is redeemed when its purchase is recorded, not when the reader starts the checkout, so a checkout the reader abandons spends nothing. The limits are checked when a checkout starts, so checkouts already started when a code reaches a limit can still be completed, and the code can end up redeemed more times than its limit.
+A code is redeemed when its purchase is recorded, not when the reader starts the checkout, so a checkout the reader abandons is never a redemption. Until then, a checkout started with a code counts toward the reader's **Per reader** limit, so a reader cannot pay for more checkouts at the discount than the limit allows by starting them all before paying for any. Starting the same checkout again counts once. A checkout stops counting when its payment is recorded, or once it can no longer be paid: 24 hours after it was last started through Stripe, PAY.JP, or Paidy, an hour through PayPay, and seven days for a purchase in the app, which the store may charge for that long. A checkout the reader abandons therefore keeps them from using the code on anything else for that long when **Per reader** is reached.
+
+**Total redemptions** is checked when a checkout starts, so checkouts already started when a code reaches it can still be completed, and the code can end up redeemed more times than its total.
 
 A code that takes the whole price off records the purchase at once, with no payment and no payment page: the episode or the volume opens as soon as the reader confirms, and the purchase shows **No payment** under **Purchases**. There is nothing of it to refund.
 

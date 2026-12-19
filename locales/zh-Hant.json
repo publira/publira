@@ -35,6 +35,17 @@
       "subject": "{$tenant_name}管理主控台兩步驟驗證已變更",
       "warning": "如果這不是您本人的操作，請立即重設密碼，並檢查兩步驟驗證的設定。"
     },
+    "admin_console_password_changed_notice": {
+      "action": "重設密碼",
+      "body": "您管理主控台帳戶的密碼已透過密碼重設連結變更。",
+      "email": "電子郵件地址：{$email}",
+      "fallback_link": "如果按鈕無法使用，請將以下網址貼到瀏覽器中開啟。",
+      "heading": "管理主控台的密碼已變更",
+      "preview": "您管理主控台帳戶的密碼已變更。",
+      "sessions": "您在所有裝置上的登入均已登出，需要使用新密碼重新登入。",
+      "subject": "{$tenant_name}管理主控台密碼已變更",
+      "warning": "如果這不是您本人的操作，請立即重設密碼。"
+    },
     "admin_console_password_reset": {
       "action": "重設密碼",
       "body": "請開啟下方按鈕設定新密碼。",
@@ -105,6 +116,17 @@
       "preview": "您的帳戶現在可以登入平台主控台。",
       "subject": "Publira平台主控台登入通知"
     },
+    "platform_console_password_changed_notice": {
+      "action": "重設密碼",
+      "body": "您平台主控台帳戶的密碼已透過密碼重設連結變更。",
+      "email": "電子郵件地址：{$email}",
+      "fallback_link": "如果按鈕無法使用，請將以下網址貼到瀏覽器中開啟。",
+      "heading": "平台主控台的密碼已變更",
+      "preview": "您平台主控台帳戶的密碼已變更。",
+      "sessions": "您在所有裝置上的登入均已登出，需要使用新密碼重新登入。",
+      "subject": "Publira平台主控台密碼已變更",
+      "warning": "如果這不是您本人的操作，請立即重設密碼。"
+    },
     "platform_console_password_reset": {
       "action": "重設密碼",
       "body": "請開啟下方按鈕設定新密碼。",
@@ -135,7 +157,7 @@
       "subject": "{$tenant_name}購買成功",
       "tax": "其中稅額（{$rate}%）：{$amount}",
       "test_notice": "這是在支付服務測試模式下的購買，未產生任何扣款。",
-      "tip": "打賞章節的作者：{$episode_title}",
+      "tip": "為作者打賞的章節：{$episode_title}",
       "tip_amount": "打賞金額：{$amount}（{$currency}）",
       "tip_given_at": "打賞時間：{$purchased_at}",
       "tip_heading": "感謝您的打賞",
@@ -161,7 +183,7 @@
       "series_bundle": "剩餘章節：{$count :integer}章",
       "subject": "{$tenant_name}退款通知",
       "test_notice": "這是在支付服務測試模式下的購買，未產生任何實際退款。",
-      "tip": "打賞章節的作者：{$episode_title}",
+      "tip": "為作者打賞的章節：{$episode_title}",
       "total": "累計退款：{$total}（支付金額{$price}）",
       "volume": "卷：{$volume_title}"
     },
@@ -576,6 +598,7 @@
         "episode_free_window_deleted": "刪除了免費閱讀期間",
         "episode_campaign_price_created": "新增了活動價格",
         "episode_campaign_price_deleted": "刪除了活動價格",
+        "episodes_reordered": "調整了章節順序",
         "volume_created": "建立了卷",
         "volume_updated": "更新了卷",
         "volume_published": "發布了卷",
@@ -3849,6 +3872,7 @@
         "close": "關閉",
         "saved": "郵件設定已儲存。",
         "failed": "請求失敗。請稍後再試。",
+        "save_conflict": "此頁面開啟期間，寄件設定已在他處被變更，因此未儲存。請重新載入頁面後再次輸入。",
         "sender_load_failed": "無法載入郵件寄件人。請稍後再試。"
       },
       "inbound_email": {
@@ -6216,6 +6240,7 @@
       "subject_label": "主旨（選填）",
       "subject_too_long": "主旨不能超過{$max}個字元。",
       "submit": "傳送",
+      "submit_duplicate": "您剛剛已傳送過這則訊息。相同的內容需過一段時間才能再次傳送。",
       "submit_failed": "無法傳送您的訊息。請再試一次。",
       "submitting": "傳送中…",
       "title": "聯絡我們"
@@ -6477,6 +6502,7 @@
       "coin_pack_title": ".input {$count :integer}\n.input {$bonus :integer}\n.match $bonus\n0 {{{$count}{$coin_name}}}\n* {{{$count}{$coin_name}（含贈送{$bonus}）}}",
       "description": "查看您購買的章節以及它們的閱讀期限。",
       "download_csv": "下載CSV",
+      "download_failed": "無法下載您購買的內容。",
       "empty_description": "您購買的章節可以隨時從這裡開啟。",
       "empty_title": "您還沒有購買任何章節",
       "first_page": "前往第一頁",
@@ -6607,6 +6633,7 @@
       "subscription": "訂閱分潤",
       "tip": "打賞",
       "download_csv": "下載CSV",
+      "download_failed": "無法下載明細行。",
       "back_to_creator": "返回{$name}",
       "comments": {
         "link": "留言",
@@ -8456,7 +8483,7 @@
       "actions": {
         "audit_log_exported": "下載了稽核記錄CSV",
         "operator_created": "建立了營運人員",
-        "operator_deleted": "刪除了營運人員",
+        "operator_deactivated": "永久停用了營運人員",
         "operator_mfa_disabled": "關閉了兩步驟驗證",
         "operator_mfa_enrolled": "設定了兩步驟驗證",
         "operator_mfa_recovery_code_used": "使用復原碼登入",
@@ -8464,8 +8491,8 @@
         "operator_mfa_reset": "移除了營運人員的兩步驟驗證",
         "operator_mfa_verified": "登入時的兩步驟驗證",
         "operator_reauthenticated": "確認了身分",
-        "operator_resumed": "恢復了營運人員",
         "operator_suspended": "暫停了營運人員",
+        "operator_unsuspended": "解除了營運人員暫停",
         "operator_updated": "更新了營運人員",
         "platform_email_settings_updated": "更新了SMTP設定",
         "platform_policy_updated": "更新了平台政策",
@@ -8516,6 +8543,11 @@
       "heading": "稽核記錄",
       "list_failed": "無法載入稽核記錄。請稍後再試。",
       "load_failed": "無法顯示稽核記錄",
+      "outcome": {
+        "failure": "失敗",
+        "success": "成功",
+        "unknown": "未知"
+      },
       "page_description": "追蹤跨租戶的重要操作，並開啟受影響的資源。",
       "pagination_aria": "稽核記錄分頁",
       "period_from": "開始",
@@ -8743,7 +8775,6 @@
     },
     "dashboard": {
       "columns": {
-        "actor": "操作者",
         "at": "時間",
         "event": "事件",
         "target": "對象"

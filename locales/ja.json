@@ -35,6 +35,17 @@
       "subject": "{$tenant_name}管理画面2段階認証の変更",
       "warning": "この変更に心当たりがない場合は、すぐにパスワードを変更し、2段階認証の設定を確認してください。"
     },
+    "admin_console_password_changed_notice": {
+      "action": "パスワードを再設定する",
+      "body": "パスワード再設定のリンクから、管理画面アカウントのパスワードが変更されました。",
+      "email": "対象のメールアドレスは{$email}です。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+      "heading": "管理画面パスワード変更の完了",
+      "preview": "管理画面アカウントのパスワードが変更されました。",
+      "sessions": "すべての端末でログアウトされました。再びログインするには新しいパスワードが必要です。",
+      "subject": "{$tenant_name}管理画面パスワード変更完了",
+      "warning": "この変更に心当たりがない場合は、すぐにパスワードを再設定してください。"
+    },
     "admin_console_password_reset": {
       "action": "パスワードを再設定する",
       "body": "以下のボタンから新しいパスワードを設定してください。",
@@ -104,6 +115,17 @@
       "password_help": "パスワードが分からない場合は、ログイン画面の「パスワードを忘れた場合」から新しいパスワードを設定してください。",
       "preview": "プラットフォーム管理画面にログインできるようになりました。",
       "subject": "Publiraプラットフォーム管理画面ログインのご案内"
+    },
+    "platform_console_password_changed_notice": {
+      "action": "パスワードを再設定する",
+      "body": "パスワード再設定のリンクから、プラットフォーム管理画面アカウントのパスワードが変更されました。",
+      "email": "対象のメールアドレスは{$email}です。",
+      "fallback_link": "ボタンが使えない場合は、次のURLをブラウザに貼り付けてください。",
+      "heading": "プラットフォーム管理画面パスワード変更の完了",
+      "preview": "プラットフォーム管理画面アカウントのパスワードが変更されました。",
+      "sessions": "すべての端末でログアウトされました。再びログインするには新しいパスワードが必要です。",
+      "subject": "Publiraプラットフォーム管理画面パスワード変更完了",
+      "warning": "この変更に心当たりがない場合は、すぐにパスワードを再設定してください。"
     },
     "platform_console_password_reset": {
       "action": "パスワードを再設定する",
@@ -576,6 +598,7 @@
         "episode_free_window_deleted": "無料公開期間の削除",
         "episode_campaign_price_created": "キャンペーン価格の追加",
         "episode_campaign_price_deleted": "キャンペーン価格の削除",
+        "episodes_reordered": "エピソードの並べ替え",
         "volume_created": "巻の作成",
         "volume_updated": "巻の更新",
         "volume_published": "巻の公開",
@@ -3849,6 +3872,7 @@
         "close": "閉じる",
         "saved": "メール設定を保存しました。",
         "failed": "処理に失敗しました。時間をおいて再試行してください。",
+        "save_conflict": "このページを開いている間に、別の場所で送信メールの設定が変更されたため、保存しませんでした。ページを再読み込みしてから、もう一度入力してください。",
         "sender_load_failed": "メールの送信元の取得に失敗しました。時間をおいて再試行してください。"
       },
       "inbound_email": {
@@ -6216,6 +6240,7 @@
       "subject_label": "件名 (任意)",
       "subject_too_long": "件名は{$max}文字以内で入力してください。",
       "submit": "送信する",
+      "submit_duplicate": "このメッセージはさきほど送信済みです。同じ内容は、しばらく時間をおいてから送信できます。",
       "submit_failed": "送信できませんでした。もう一度お試しください。",
       "submitting": "送信中…",
       "title": "お問い合わせ"
@@ -6477,6 +6502,7 @@
       "coin_pack_title": ".input {$count :integer}\n.input {$bonus :integer}\n.match $bonus\n0 {{{$count}{$coin_name}}}\n* {{{$count}{$coin_name} (うちボーナス{$bonus})}}",
       "description": "購入したエピソードと、その閲覧期限を確認できます。",
       "download_csv": "CSVでダウンロード",
+      "download_failed": "購入済み一覧をダウンロードできませんでした。",
       "empty_description": "購入したエピソードは、ここからいつでも開けます。",
       "empty_title": "購入済みのエピソードはありません",
       "first_page": "購入済み一覧の先頭を表示",
@@ -6607,6 +6633,7 @@
       "subscription": "サブスクリプションの分配",
       "tip": "チップ",
       "download_csv": "CSVでダウンロード",
+      "download_failed": "明細行をダウンロードできませんでした。",
       "back_to_creator": "{$name}に戻る",
       "comments": {
         "link": "コメント",
@@ -8456,7 +8483,7 @@
       "actions": {
         "audit_log_exported": "監査ログをCSVでダウンロード",
         "operator_created": "オペレーターを作成",
-        "operator_deleted": "オペレーターを削除",
+        "operator_deactivated": "オペレーターを無効化",
         "operator_mfa_disabled": "2段階認証を解除",
         "operator_mfa_enrolled": "2段階認証を設定",
         "operator_mfa_recovery_code_used": "リカバリーコードでサインイン",
@@ -8464,8 +8491,8 @@
         "operator_mfa_reset": "オペレーターの2段階認証を解除",
         "operator_mfa_verified": "サインイン時の2段階認証",
         "operator_reauthenticated": "本人確認",
-        "operator_resumed": "オペレーターを再開",
         "operator_suspended": "オペレーターを停止",
+        "operator_unsuspended": "オペレーターの停止を解除",
         "operator_updated": "オペレーターを更新",
         "platform_email_settings_updated": "SMTP設定を更新",
         "platform_policy_updated": "プラットフォームのポリシーを更新",
@@ -8516,6 +8543,11 @@
       "heading": "監査ログ",
       "list_failed": "監査ログの取得に失敗しました。時間をおいて再試行してください。",
       "load_failed": "監査ログを表示できませんでした",
+      "outcome": {
+        "failure": "失敗",
+        "success": "成功",
+        "unknown": "不明"
+      },
       "page_description": "重要操作を横断的に追跡し、対象リソースの詳細へ遷移できる監査ログ画面です。",
       "pagination_aria": "監査ログ一覧のページ送り",
       "period_from": "開始日",
@@ -8743,7 +8775,6 @@
     },
     "dashboard": {
       "columns": {
-        "actor": "実行者",
         "at": "時刻",
         "event": "イベント",
         "target": "対象"

@@ -50,13 +50,35 @@ export const royaltyPeriodLastDay = (period: string): string =>
 const royaltyPeriodEnd = (period: string, timeZone: string): Temporal.Instant =>
   firstDayOf(period).add({ months: 1 }).toZonedDateTime(timeZone).toInstant();
 
-/** Whether the month has ended in `timeZone`, so it can be closed. */
+/**
+ * How long after its end a month still cannot be closed, as `CloseStatement`
+ * holds it on the server: a purchase whose transaction began just before the
+ * end commits just after it, and a close in between would miss it.
+ */
+const ROYALTY_CLOSE_MARGIN = Temporal.Duration.from({ minutes: 5 });
+
+/**
+ * Whether the server would accept closing the month now: the margin has
+ * passed since its end. `endsAt` is the end `PreviewRoyaltyStatement`
+ * answered, which a closed month beside it may have fixed away from midnight
+ * in `timeZone`; that midnight stands in when the answer carries none.
+ */
 export const isRoyaltyPeriodOver = (
   period: string,
   timeZone: string,
+  endsAt: string,
   now: Temporal.Instant = Temporal.Now.instant()
-): boolean =>
-  Temporal.Instant.compare(now, royaltyPeriodEnd(period, timeZone)) >= 0;
+): boolean => {
+  let end: Temporal.Instant;
+
+  try {
+    end = Temporal.Instant.from(endsAt);
+  } catch {
+    end = royaltyPeriodEnd(period, timeZone);
+  }
+
+  return Temporal.Instant.compare(now, end.add(ROYALTY_CLOSE_MARGIN)) >= 0;
+};
 
 /**
  * Whether the batch closes this month rather than a person: the tenant is in
@@ -123,6 +145,7 @@ export const royaltyCloseState = (
   period: string,
   policy: RoyaltyClosePolicy,
   timeZone: string,
+  endsAt: string,
   now: Temporal.Instant = Temporal.Now.instant()
 ): RoyaltyCloseState => {
   if (
@@ -135,7 +158,7 @@ export const royaltyCloseState = (
     };
   }
 
-  if (!isRoyaltyPeriodOver(period, timeZone, now)) {
+  if (!isRoyaltyPeriodOver(period, timeZone, endsAt, now)) {
     return { kind: "in-progress", lastDay: royaltyPeriodLastDay(period) };
   }
 

@@ -14,7 +14,6 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 
-import { useAdminLocale } from "#components/admin-locale-context";
 import { useClientMessages } from "#components/client-message";
 import { listEpisodeOptionsAction } from "#lib/access-ticket-actions";
 import type { ListFilterOption } from "#lib/list-filter-target";
@@ -83,7 +82,6 @@ const SeriesEpisodeFilter = ({
   seriesNarrows: boolean;
   tenantId: string;
 }) => {
-  const locale = useAdminLocale();
   const t = useClientMessages();
   const [isEpisodePending, startEpisodeTransition] = useTransition();
   const [seriesId, setSeriesId] = useState(defaultSeriesId);
@@ -130,11 +128,7 @@ const SeriesEpisodeFilter = ({
       episodeRequestIdRef.current = requestId;
 
       startEpisodeTransition(async () => {
-        const result = await listEpisodeOptionsAction(
-          tenantId,
-          nextSeriesId,
-          locale
-        );
+        const result = await listEpisodeOptionsAction(tenantId, nextSeriesId);
 
         if (requestId !== episodeRequestIdRef.current) {
           return;
@@ -144,7 +138,7 @@ const SeriesEpisodeFilter = ({
         setEpisodesErrorMessage(result.ok ? undefined : result.message);
       });
     },
-    [locale, tenantId]
+    [tenantId]
   );
 
   const value = useMemo<SeriesEpisodeFilterContextValue>(

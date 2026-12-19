@@ -35,6 +35,17 @@
       "subject": "{$tenant_name} admin console two-step verification changed",
       "warning": "If you did not make this change, reset your password right away and review your two-step verification settings."
     },
+    "admin_console_password_changed_notice": {
+      "action": "Reset password",
+      "body": "The password on your admin console account was changed with a password reset link.",
+      "email": "Email address: {$email}",
+      "fallback_link": "If the button does not work, paste this URL into your browser.",
+      "heading": "Your admin console password was changed",
+      "preview": "The password on your admin console account was changed.",
+      "sessions": "You were signed out on every device and need the new password to sign in again.",
+      "subject": "{$tenant_name} admin console password changed",
+      "warning": "If you did not make this change, reset your password right away."
+    },
     "admin_console_password_reset": {
       "action": "Reset password",
       "body": "Open the button below to set a new password.",
@@ -104,6 +115,17 @@
       "password_help": "If you do not remember the password, choose Forgot your password? on the sign-in screen to set a new one.",
       "preview": "Your account can now sign in to the Platform Console.",
       "subject": "Publira Platform Console access"
+    },
+    "platform_console_password_changed_notice": {
+      "action": "Reset password",
+      "body": "The password on your Platform Console account was changed with a password reset link.",
+      "email": "Email address: {$email}",
+      "fallback_link": "If the button does not work, paste this URL into your browser.",
+      "heading": "Your Platform Console password was changed",
+      "preview": "The password on your Platform Console account was changed.",
+      "sessions": "You were signed out on every device and need the new password to sign in again.",
+      "subject": "Publira Platform Console password changed",
+      "warning": "If you did not make this change, reset your password right away."
     },
     "platform_console_password_reset": {
       "action": "Reset password",
@@ -576,6 +598,7 @@
         "episode_free_window_deleted": "Free reading period deleted",
         "episode_campaign_price_created": "Campaign price added",
         "episode_campaign_price_deleted": "Campaign price deleted",
+        "episodes_reordered": "Episodes reordered",
         "volume_created": "Volume created",
         "volume_updated": "Volume updated",
         "volume_published": "Volume published",
@@ -3849,6 +3872,7 @@
         "close": "Close",
         "saved": "The email settings were saved.",
         "failed": "The request failed. Please try again later.",
+        "save_conflict": "Another operator changed the email settings while this page was open, so nothing was saved. Reload the page and enter the change again.",
         "sender_load_failed": "Could not load the email sender. Please try again later."
       },
       "inbound_email": {
@@ -6216,6 +6240,7 @@
       "subject_label": "Subject (optional)",
       "subject_too_long": "Keep the subject to {$max} characters or fewer.",
       "submit": "Send",
+      "submit_duplicate": "You have just sent this message. The same message can be sent again after a while.",
       "submit_failed": "Could not send your message. Please try again.",
       "submitting": "Sending…",
       "title": "Contact"
@@ -6477,6 +6502,7 @@
       "coin_pack_title": ".input {$count :integer}\n.input {$bonus :integer}\n.match $bonus\n0 {{{$count} {$coin_name}}}\n* {{{$count} {$coin_name} (including {$bonus} bonus)}}",
       "description": "Review the episodes you bought and how long you can read them.",
       "download_csv": "Download as CSV",
+      "download_failed": "Could not download your purchases.",
       "empty_description": "Episodes you buy can be opened from here at any time.",
       "empty_title": "You have not bought any episodes",
       "first_page": "Show the first page",
@@ -6607,6 +6633,7 @@
       "subscription": "Subscription share",
       "tip": "Tip",
       "download_csv": "Download CSV",
+      "download_failed": "Could not download the lines.",
       "back_to_creator": "Back to {$name}",
       "comments": {
         "link": "Comments",
@@ -8456,7 +8483,7 @@
       "actions": {
         "audit_log_exported": "Downloaded the audit log as CSV",
         "operator_created": "Created an operator",
-        "operator_deleted": "Deleted an operator",
+        "operator_deactivated": "Deactivated an operator",
         "operator_mfa_disabled": "Turned off two-step verification",
         "operator_mfa_enrolled": "Set up two-step verification",
         "operator_mfa_recovery_code_used": "Signed in with a recovery code",
@@ -8464,8 +8491,8 @@
         "operator_mfa_reset": "Removed an operator's two-step verification",
         "operator_mfa_verified": "Verified a sign-in with two-step verification",
         "operator_reauthenticated": "Identity confirmed",
-        "operator_resumed": "Resumed an operator",
         "operator_suspended": "Suspended an operator",
+        "operator_unsuspended": "Lifted an operator's suspension",
         "operator_updated": "Updated an operator",
         "platform_email_settings_updated": "Updated SMTP settings",
         "platform_policy_updated": "Updated the platform policy",
@@ -8516,6 +8543,11 @@
       "heading": "Audit logs",
       "list_failed": "Could not load audit logs. Please try again later.",
       "load_failed": "Could not display audit logs",
+      "outcome": {
+        "failure": "Failure",
+        "success": "Success",
+        "unknown": "Unknown"
+      },
       "page_description": "Track important operations across tenants and open the affected resource.",
       "pagination_aria": "Audit log pagination",
       "period_from": "From",
@@ -8743,7 +8775,6 @@
     },
     "dashboard": {
       "columns": {
-        "actor": "Actor",
         "at": "Time",
         "event": "Event",
         "target": "Target"

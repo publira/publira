@@ -361,3 +361,69 @@ func TestDBListAuditLogsNarrowsToAPeriod(t *testing.T) {
 		}
 	}
 }
+
+// An action that was renamed is asked for by either of its names, in the list
+// and in the export alike, so the entries written under the old name stay with
+// those written under the new one, and the previous release's console, which
+// asks for the old name, still finds the new entries.
+func TestDBAuditLogsFilterARenamedActionByEitherName(t *testing.T) {
+	t.Parallel()
+
+	ts, pg := newDBIntegrationEnv(t)
+	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
+	audit := publirasplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	ctx := testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator))
+	at := time.Date(2026, 1, 10, 12, 0, 0, 0, time.UTC)
+	for index, action := range []string{
+		"operator_suspended",
+		"operator_resumed",
+		"operator_unsuspended",
+		"operator_deleted",
+		"operator_deactivated",
+	} {
+		if _, err := pg.DB.ExecContext(ctx, `
+			INSERT INTO platform_audit_logs (id, actor_platform_user_id, actor_role, action, target_type, target_id, outcome, created_at)
+			VALUES ($1, $2, 'platform_operator', $3, 'operator', $4, 'success', $5)
+		`, uuid.New(), operator.ID, action, operator.ID.String(), at.Add(time.Duration(index)*time.Minute)); err != nil {
+			t.Fatalf("seed the %s entry: %v", action, err)
+		}
+	}
+
+	for _, filter := range []struct{ action, want string }{
+		{"operator_deactivated", "operator_deactivated operator_deleted"},
+		{"operator_deleted", "operator_deactivated operator_deleted"},
+		{"operator_unsuspended", "operator_unsuspended operator_resumed"},
+		{"operator_resumed", "operator_unsuspended operator_resumed"},
+		{"operator_suspended", "operator_suspended"},
+	} {
+		res, err := audit.ListAuditLogs(ctx, &publirasplatformv1.ListAuditLogsRequest{Action: filter.action})
+		if err != nil {
+			t.Fatalf("ListAuditLogs %s: %v", filter.action, err)
+		}
+		actions := make([]string, 0, len(res.AuditLogs))
+		for _, log := range res.AuditLogs {
+			actions = append(actions, log.GetAction())
+		}
+		if got := strings.Join(actions, " "); got != filter.want {
+			t.Errorf("entries listed for %s = %s, want %s", filter.action, got, filter.want)
+		}
+	}
+
+	res, err := audit.ExportAuditLogs(ctx, &publirasplatformv1.ExportAuditLogsRequest{
+		StartDate: "2026-01-10",
+		EndDate:   "2026-01-10",
+		Action:    "operator_deactivated",
+	})
+	if err != nil {
+		t.Fatalf("ExportAuditLogs: %v", err)
+	}
+	csv := string(res.Csv)
+	for _, want := range []string{",operator_deleted,", ",operator_deactivated,"} {
+		if !strings.Contains(csv, want) {
+			t.Errorf("export for operator_deactivated =\n%s\nwant a %s row", csv, strings.Trim(want, ","))
+		}
+	}
+	if strings.Contains(csv, ",operator_suspended,") {
+		t.Errorf("export for operator_deactivated =\n%s\nwant no operator_suspended row", csv)
+	}
+}

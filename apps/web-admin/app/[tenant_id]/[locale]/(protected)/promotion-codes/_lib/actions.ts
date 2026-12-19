@@ -21,6 +21,7 @@ import {
   requiredRecordId,
   requiredTrimmedString,
 } from "#lib/form-schemas";
+import { getAdminLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
 import { parseTenantPrice, rawPriceFormSchema } from "#lib/price-action";
@@ -524,10 +525,12 @@ const targetOptionsSchema = (t: AdminMessageAccessor) =>
  * picker beside it. This Server Action only reads them; the same-origin check
  * applies to mutations.
  */
-export const listPromotionCodeTargetOptionsAction = async (
-  input: { kind: string; seriesId: string; tenantId: string },
-  locale: Locale
-): Promise<ListPromotionCodeTargetOptionsResult> => {
+export const listPromotionCodeTargetOptionsAction = async (input: {
+  kind: string;
+  seriesId: string;
+  tenantId: string;
+}): Promise<ListPromotionCodeTargetOptionsResult> => {
+  const locale = await getAdminLocale(input.tenantId);
   const t = await getMessagesFor(locale);
   const parsed = targetOptionsSchema(t).safeParse(input);
 

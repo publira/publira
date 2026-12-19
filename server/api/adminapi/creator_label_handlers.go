@@ -454,6 +454,12 @@ func (s *adminServer) CreateCreator(
 	if strings.TrimSpace(req.Name) == "" {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "name is required")
 	}
+	if err := refuseTextOverBound(req.Name, maxCatalogTitleRunes, "name"); err != nil {
+		return nil, err
+	}
+	if err := refuseTextOverBound(req.ProfileText, maxCatalogProseRunes, "profile_text"); err != nil {
+		return nil, err
+	}
 
 	iconVariants, err := normalizeCreatorIconImage(req.IconImageData, req.IconImageContentType, imageCropRect(req.IconImageCrop))
 	if err != nil {
@@ -552,6 +558,12 @@ func (s *adminServer) UpdateCreator(
 	}
 	if strings.TrimSpace(req.Name) == "" {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "name is required")
+	}
+	if err := refuseTextOverBound(req.Name, maxCatalogTitleRunes, "name"); err != nil {
+		return nil, err
+	}
+	if err := refuseTextOverBound(req.ProfileText, maxCatalogProseRunes, "profile_text"); err != nil {
+		return nil, err
 	}
 	if req.ClearIconImage && len(req.IconImageData) > 0 {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "clear_icon_image and icon_image_data cannot be used together")
@@ -674,6 +686,9 @@ func (s *adminServer) CreateLabel(
 	if strings.TrimSpace(req.Name) == "" {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "name is required")
 	}
+	if err := refuseTextOverBound(req.Name, maxCatalogTitleRunes, "name"); err != nil {
+		return nil, err
+	}
 	eyeCatchVariants, err := s.eyeCatchVariants(req.EyeCatchImageData, req.EyeCatchImageContentType)
 	if err != nil {
 		return nil, err
@@ -767,6 +782,9 @@ func (s *adminServer) UpdateLabel(
 	}
 	if strings.TrimSpace(req.Name) == "" {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "name is required")
+	}
+	if err := refuseTextOverBound(req.Name, maxCatalogTitleRunes, "name"); err != nil {
+		return nil, err
 	}
 	if req.ClearEyeCatchImage && len(req.EyeCatchImageData) > 0 {
 		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("clear_eye_catch_image and eye_catch_image_data cannot be used together"), "eye_catch_image_data")

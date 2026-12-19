@@ -39,7 +39,7 @@ type stagedVariant struct {
 
 // Stage builds the renditions of one image and stores them as a page of the
 // episode.
-func (s Service) Stage(ctx context.Context, tenant dbmodels.Tenant, episodePublicID, filename, contentType string, data []byte) (Staged, error) {
+func (s Service) Stage(ctx context.Context, tenant dbmodels.Tenant, episodePublicID, contentType string, data []byte) (Staged, error) {
 	variants, err := imageproc.BuildVariants(data, contentType)
 	if err != nil {
 		err = fmt.Errorf("data: %w", err)
@@ -53,7 +53,7 @@ func (s Service) Stage(ctx context.Context, tenant dbmodels.Tenant, episodePubli
 	}
 	s.Storage = provider
 
-	return s.stageVariants(ctx, newObjectKeys(tenant.PublicID, episodePublicID, filename), variants)
+	return s.stageVariants(ctx, newObjectKeys(tenant.PublicID, episodePublicID), variants)
 }
 
 // stageVariants stores the renditions of one page under keys, retrying each

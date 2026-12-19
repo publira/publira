@@ -165,4 +165,36 @@ describe("GET /api/v1/my/purchases/csv", () => {
     expect(response.status).toBe(404);
     expect(mockListMyPurchases).not.toHaveBeenCalled();
   });
+
+  it("sends the reader back to the library when the API answers a page token twice", async () => {
+    mockListMyPurchases.mockResolvedValue(page(["PURCHASE01"], "SAME"));
+
+    await expect(download(TENANT_ID, "?locale=ja")).rejects.toThrow(
+      "NEXT_REDIRECT /ja/my/library?download_failed=1"
+    );
+    expect(mockListMyPurchases).toHaveBeenCalledTimes(2);
+  });
+
+  it("sends the reader back to the library rather than handing over part of a history past the bound", async () => {
+    let pageNumber = 0;
+
+    mockListMyPurchases.mockImplementation(({ limit }: { limit: number }) => {
+      pageNumber += 1;
+
+      return Promise.resolve(
+        page(
+          Array.from(
+            { length: limit },
+            (_, index) => `P${pageNumber}-${index}`
+          ),
+          `PAGE${pageNumber + 1}`
+        )
+      );
+    });
+
+    await expect(download()).rejects.toThrow(
+      "NEXT_REDIRECT /my/library?download_failed=1"
+    );
+    expect(mockListMyPurchases).toHaveBeenCalledTimes(100);
+  });
 });

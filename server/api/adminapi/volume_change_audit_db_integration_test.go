@@ -148,7 +148,7 @@ func TestDBVolumeWritesWriteTheirEntryWithTheChange(t *testing.T) {
 	}
 	f.env.wantChangeAuditEntry(t, f.admin, "volume_published", f.volumes["PublishVolume"].PublicID)
 	f.env.wantChangeAuditEntry(t, f.admin, "volume_bookstore_links_updated", f.volumes["SetVolumeBookstoreLinks"].PublicID)
-	f.env.wantChangeAuditEntry(t, f.admin, "volumes_reordered", f.series.PublicID)
+	f.env.wantReorderAuditEntry(t, f.admin, "volumes_reordered", "series", f.series.PublicID)
 }
 
 // A volume write whose entry cannot be written changes nothing.

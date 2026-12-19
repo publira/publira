@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/mail"
 	"strings"
 	"time"
 
@@ -16,6 +15,7 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/credentialflow"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/locale"
 	"github.com/publira/publira/server/internal/outbox"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
@@ -85,6 +85,23 @@ func enqueueAdminEmailChangedNoticeEmail(
 	}
 	return insertAdminOutboxEvent(ctx, queries, tenantID, outbox.EventTypeAdminEmailChangedNoticeEmail, payload,
 		outbox.AdminEmailChangedNoticeEmailIdempotencyKey(tokenID))
+}
+
+func enqueueAdminPasswordChangedNoticeEmail(
+	ctx context.Context,
+	queries dbmodels.Querier,
+	tenantID, userID uuid.UUID,
+	credentialsVersion int32,
+) error {
+	payload, err := json.Marshal(outbox.AdminPasswordChangedNoticeEmailPayload{
+		TenantID: tenantID.String(),
+		UserID:   userID.String(),
+	})
+	if err != nil {
+		return fmt.Errorf("marshal admin password changed notice email event: %w", err)
+	}
+	return insertAdminOutboxEvent(ctx, queries, tenantID, outbox.EventTypeAdminPasswordChangedNoticeEmail, payload,
+		outbox.AdminPasswordChangedNoticeEmailIdempotencyKey(userID, credentialsVersion))
 }
 
 func insertAdminOutboxEvent(
@@ -292,7 +309,8 @@ func (s *adminServer) RequestPasswordReset(
 		auth.AuditEvent(ctx, "admin_password_reset_request", "failure", tenant.PublicID, "", "invalid_input")
 		return nil, connect.NewError(connect.CodeInvalidArgument, "email is required")
 	}
-	if _, err := mail.ParseAddress(email); err != nil {
+	email, err = emailaddress.Parse(email)
+	if err != nil {
 		auth.AuditEvent(ctx, "admin_password_reset_request", "failure", tenant.PublicID, "", "invalid_email")
 		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid email address")
 	}

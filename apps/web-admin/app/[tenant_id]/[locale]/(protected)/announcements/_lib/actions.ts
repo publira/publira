@@ -3,11 +3,7 @@
 import { getLocaleLabel, parseLocale } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
-import {
-  isSameOriginPath,
-  parseInstant,
-  toInstantIsoString,
-} from "@publira/utils";
+import { parseInstant, toInstantIsoString } from "@publira/utils";
 import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
@@ -31,6 +27,7 @@ import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import {
   isFormText,
+  optionalSiteLinkFormSchema,
   optionalTrimmedString,
   requiredTrimmedString,
 } from "#lib/form-schemas";
@@ -308,45 +305,32 @@ const toRawConditions = (
   });
 
 const announcementFormSchema = (t: AdminMessageAccessor) =>
-  z
-    .object({
-      audience: z.preprocess(
-        (value) => (value === "targeted" ? "targeted" : "everyone"),
-        z.enum(["everyone", "targeted"])
-      ),
-      deliverAt: optionalTrimmedString(64),
-      // Unchecked, the checkbox posts nothing, which is the default delivery.
-      delivery: z.preprocess(
-        (value) => (value === "everyone" ? "everyone" : "preferred"),
-        z.enum(["everyone", "preferred"])
-      ),
-      linkUrl: optionalTrimmedString(2048),
-      // An unchecked checkbox posts nothing at all, which is the "no banner"
-      // answer rather than a missing field.
-      pinned: z.preprocess(
-        (value) => isFormText(value) && value.trim() !== "",
-        z.boolean()
-      ),
-      pinnedUntil: optionalTrimmedString(64),
-      tenantId: requiredTrimmedString(
-        t("admin.announcements.validation.tenant_missing")
-      ),
-      translations: translationsSchema(t),
-    })
-    .superRefine((value, ctx) => {
-      if (
-        value.linkUrl !== "" &&
-        !isSameOriginPath(value.linkUrl) &&
-        !value.linkUrl.startsWith("https://") &&
-        !value.linkUrl.startsWith("http://")
-      ) {
-        ctx.addIssue({
-          code: "custom",
-          message: t("admin.announcements.validation.link_invalid"),
-          path: ["linkUrl"],
-        });
-      }
-    });
+  z.object({
+    audience: z.preprocess(
+      (value) => (value === "targeted" ? "targeted" : "everyone"),
+      z.enum(["everyone", "targeted"])
+    ),
+    deliverAt: optionalTrimmedString(64),
+    // Unchecked, the checkbox posts nothing, which is the default delivery.
+    delivery: z.preprocess(
+      (value) => (value === "everyone" ? "everyone" : "preferred"),
+      z.enum(["everyone", "preferred"])
+    ),
+    linkUrl: optionalSiteLinkFormSchema(
+      t("admin.announcements.validation.link_invalid")
+    ),
+    // An unchecked checkbox posts nothing at all, which is the "no banner"
+    // answer rather than a missing field.
+    pinned: z.preprocess(
+      (value) => isFormText(value) && value.trim() !== "",
+      z.boolean()
+    ),
+    pinnedUntil: optionalTrimmedString(64),
+    tenantId: requiredTrimmedString(
+      t("admin.announcements.validation.tenant_missing")
+    ),
+    translations: translationsSchema(t),
+  });
 
 /**
  * An instant the form posted, read as the form wrote it.

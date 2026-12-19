@@ -4,6 +4,7 @@ import {
   isRpcError,
   rpcErrorDisposition,
 } from "@publira/api-client/errors";
+import { forEachPageWithToken } from "@publira/api-client/pagination";
 import {
   ClientSurface,
   InAppPurchaseStore,
@@ -362,10 +363,22 @@ export const listMyPurchases = async (
 const maxPurchasePageSize = 100;
 
 /**
+ * The most purchases one download holds: far past any reader's history, and
+ * short of what would keep a Route Handler reading until the process runs out
+ * of memory.
+ */
+const maxPurchasesPerDownload = 10_000;
+
+/**
  * Every purchase the library lists for the reader `accessToken` belongs to,
  * newest first, read page by page for the purchase history download. Like the
  * library, it leaves out an episode the storefront may not show, and names each
  * work in `locale`.
+ *
+ * `null` when the read stopped short of the end of the list, on
+ * {@link maxPurchasesPerDownload} or on a page token the API answered twice:
+ * the caller reports the download as failed rather than handing over part of
+ * the history as if it were all of it.
  *
  * Uncached: a download is asked for once and should report the purchases as
  * they stand, a refund recorded a moment ago included. An RPC error is thrown
@@ -374,29 +387,39 @@ const maxPurchasePageSize = 100;
 export const listAllMyPurchases = async (
   tenantId: string,
   accessToken: string,
-  locale: Locale,
-  token = ""
-): Promise<PurchaseItem[]> => {
-  const response = await apiClient.purchase.listMyPurchases(
-    {
-      limit: maxPurchasePageSize,
-      surface: ClientSurface.WEB,
-      tenant: { tenantId },
-      locale,
-      token,
+  locale: Locale
+): Promise<PurchaseItem[] | null> => {
+  const purchases: PurchaseItem[] = [];
+
+  const stop = await forEachPageWithToken(
+    async (token, limit) => {
+      const response = await apiClient.purchase.listMyPurchases(
+        {
+          surface: ClientSurface.WEB,
+          tenant: { tenantId },
+          limit,
+          locale,
+          token,
+        },
+        buildSessionHeaders(accessToken)
+      );
+
+      return {
+        items: response.purchases ?? [],
+        nextToken: response.nextToken ?? "",
+      };
     },
-    buildSessionHeaders(accessToken)
+    (items) => {
+      purchases.push(...items.map(mapPurchase));
+    },
+    {
+      maxPages: Math.ceil(maxPurchasesPerDownload / maxPurchasePageSize),
+      maxRows: maxPurchasesPerDownload,
+      pageSize: maxPurchasePageSize,
+    }
   );
 
-  const purchases = (response.purchases ?? []).map(mapPurchase);
-  const nextToken = response.nextToken ?? "";
-
-  return nextToken
-    ? [
-        ...purchases,
-        ...(await listAllMyPurchases(tenantId, accessToken, locale, nextToken)),
-      ]
-    : purchases;
+  return stop === "completed" ? purchases : null;
 };
 
 /**

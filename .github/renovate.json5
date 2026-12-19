@@ -36,6 +36,16 @@
       matchPackageNames: ["ghcr.io/pnpm/pnpm", "pnpm"],
       matchUpdateTypes: ["digest", "patch", "minor", "major"],
     },
+    // CI tests every PostgreSQL major a release supports on a pin of its own,
+    // and each pin moves within its major alone: proposed the next major, the
+    // older pin would become a second copy of the newer one. Which majors are
+    // supported, and which one the Compose stacks run, is decided by hand.
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["postgres"],
+      matchUpdateTypes: ["major"],
+      enabled: false,
+    },
   ],
   // `customManagers` is a mergeable array, so these append to the org preset's
   // managers rather than replacing them. Each entry carries the `depName` of the

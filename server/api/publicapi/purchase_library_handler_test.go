@@ -13,7 +13,9 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/google/uuid"
+	"github.com/lib/pq"
 
+	"github.com/publira/publira/server/api/protomapper"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
@@ -33,7 +35,7 @@ func TestPurchaseListReturnsOnlySessionUsersPurchases(t *testing.T) {
 	expectAuthSession(mock, tenantID, userID, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyPurchasesDesc)).
-		WithArgs("ja", tenantID, userID, "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(21)).
+		WithArgs("ja", tenantID, userID, purchaseKindsArg(), "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(21)).
 		WillReturnRows(purchaseRows().AddRow(
 			purchaseID,
 			"purchase",
@@ -121,7 +123,7 @@ func TestPurchaseListReportsTheTaxOfAPurchase(t *testing.T) {
 		}
 	}
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyPurchasesDesc)).
-		WithArgs("ja", tenantID, userID, "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(21)).
+		WithArgs("ja", tenantID, userID, purchaseKindsArg(), "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(21)).
 		WillReturnRows(purchaseRows().
 			AddRow(row(uuid.Must(uuid.NewV7()), now, int32(1000), int32(100), nil)...).
 			AddRow(row(uuid.Must(uuid.NewV7()), now.Add(-time.Hour), nil, nil, nil)...).
@@ -171,7 +173,7 @@ func TestPurchaseListReportsAFullyRefundedPurchase(t *testing.T) {
 	expectAuthSession(mock, tenantID, userID, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyPurchasesDesc)).
-		WithArgs("ja", tenantID, userID, "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(21)).
+		WithArgs("ja", tenantID, userID, purchaseKindsArg(), "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(21)).
 		WillReturnRows(purchaseRows().AddRow(
 			purchaseID,
 			"purchase",
@@ -245,7 +247,7 @@ func TestPurchaseListReportsAPurchaseRevokedWithoutARefund(t *testing.T) {
 	expectAuthSession(mock, tenantID, userID, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyPurchasesDesc)).
-		WithArgs("ja", tenantID, userID, "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(21)).
+		WithArgs("ja", tenantID, userID, purchaseKindsArg(), "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(21)).
 		WillReturnRows(purchaseRows().AddRow(
 			uuid.Must(uuid.NewV7()),
 			"purchase",
@@ -316,7 +318,7 @@ func TestPurchaseListReportsAPartlyRefundedPurchase(t *testing.T) {
 	expectAuthSession(mock, tenantID, userID, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyPurchasesDesc)).
-		WithArgs("ja", tenantID, userID, "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(21)).
+		WithArgs("ja", tenantID, userID, purchaseKindsArg(), "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(21)).
 		WillReturnRows(purchaseRows().AddRow(
 			uuid.Must(uuid.NewV7()),
 			"purchase",
@@ -399,6 +401,7 @@ func TestPurchaseListForwardPageReturnsNeighborTokens(t *testing.T) {
 			"ja",
 			tenantID,
 			userID,
+			purchaseKindsArg(),
 			"web",
 			sql.NullTime{Time: cursorAt, Valid: true},
 			false,
@@ -443,6 +446,7 @@ func TestPurchaseListBackwardPageReturnsDisplayOrderAndNeighborTokens(t *testing
 			"ja",
 			tenantID,
 			userID,
+			purchaseKindsArg(),
 			"web",
 			sql.NullTime{Time: cursorAt, Valid: true},
 			false,
@@ -512,6 +516,7 @@ func TestPurchaseListEmptyPagesReturnRecoveryTokens(t *testing.T) {
 					"ja",
 					tenantID,
 					userID,
+					purchaseKindsArg(),
 					"web",
 					sql.NullTime{Time: cursorAt, Valid: true},
 					tt.inclusive,
@@ -585,6 +590,16 @@ func TestPurchaseListRequiresSignIn(t *testing.T) {
 		t.Fatalf("ListMyPurchases code = %v, want %v", connect.CodeOf(err), connect.CodeUnauthenticated)
 	}
 	assertPublicExpectations(t, mock)
+}
+
+// purchaseKindsArg is the kinds a list of purchases keeps to, as the driver
+// is handed them.
+func purchaseKindsArg() driver.Value {
+	value, err := pq.Array(protomapper.StoredPurchaseKinds()).Value()
+	if err != nil {
+		panic(err)
+	}
+	return value
 }
 
 func purchaseRows() *sqlmock.Rows {
