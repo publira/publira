@@ -529,7 +529,7 @@ func TestNormalizeTenantThemeRejectsTextColorsUnreadableOnTheirGrounds(t *testin
 			theme := testLightTheme()
 			tt.change(theme)
 			_, err := normalizeTenantTheme(theme)
-			testutil.AssertFieldViolation(t, err, connect.CodeInvalidArgument, tt.wantField, "")
+			testutil.AssertFieldViolation(t, err, connect.CodeInvalidArgument, tt.wantField, rpcerrors.FieldReasonThemeColorContrast)
 			if !strings.Contains(err.Error(), tt.wantPair) {
 				t.Fatalf("normalizeTenantTheme error = %q, want it to name %s", err, tt.wantPair)
 			}
