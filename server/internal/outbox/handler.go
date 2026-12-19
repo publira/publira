@@ -60,6 +60,35 @@ func (e *blockedError) Error() string { return e.err.Error() }
 
 func (e *blockedError) Unwrap() error { return e.err }
 
+// Unrecognized wraps err so the worker leaves the event for a worker of a newer
+// release, as it leaves an event of a type it has no handler for: it hands the
+// event back after [Config.UnknownTypeWait] without charging an attempt, and
+// marks it dead once the event has waited out the window that type waits. It is
+// for a value this handler does not know in the payload or in the row the event
+// refers to, such as an announcement's delivery or its audience's version, which
+// only a newer release writes while the two run side by side.
+func Unrecognized(err error) error {
+	if err == nil {
+		return nil
+	}
+	return &unrecognizedError{err: err}
+}
+
+// IsUnrecognized reports whether err (or a value it unwraps to) was produced by
+// [Unrecognized].
+func IsUnrecognized(err error) bool {
+	var target *unrecognizedError
+	return errors.As(err, &target)
+}
+
+type unrecognizedError struct {
+	err error
+}
+
+func (e *unrecognizedError) Error() string { return e.err.Error() }
+
+func (e *unrecognizedError) Unwrap() error { return e.err }
+
 // Undeliverable wraps err so the worker marks the event done without retrying
 // it, and logs a warning instead of the failure a dead event is. It is for a
 // mail whose recipient cannot receive it: an address the SMTP server refused

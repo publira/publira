@@ -3,6 +3,7 @@ package announcementaudience
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"testing"
 
@@ -177,5 +178,26 @@ func TestDecodeReadsNoAudienceAsEveryone(t *testing.T) {
 	}
 	if _, _, err := Decode(json.RawMessage(`{"version": 1, "conditions": [{"type": "follows_series"}]}`)); err == nil {
 		t.Fatal("Decode of a series condition with no series succeeded")
+	}
+}
+
+// Only a shape a later release may write answers ErrNewerShape, so the worker
+// can leave that audience for a newer worker and still refuse one gone wrong.
+func TestDecodeTellsANewerShapeFromAnInvalidOne(t *testing.T) {
+	for raw, newer := range map[string]bool{
+		`{"version": 2, "conditions": [{"type": "never_purchased"}]}`:                              true,
+		`{"version": 1, "conditions": [{"type": "bought_coins"}]}`:                                 true,
+		`{"version": 0, "conditions": [{"type": "never_purchased"}]}`:                              false,
+		`{"version": 1, "conditions": []}`:                                                         false,
+		`{"version": 1, "conditions": [{"type": "signed_up_within_days", "days": 0}]}`:             false,
+		`{"version": 1, "conditions": [{"type": "never_purchased"}, {"type": "never_purchased"}]}`: false,
+	} {
+		_, _, err := Decode(json.RawMessage(raw))
+		if err == nil {
+			t.Fatalf("Decode(%s) succeeded", raw)
+		}
+		if got := errors.Is(err, ErrNewerShape); got != newer {
+			t.Fatalf("Decode(%s) error %q is ErrNewerShape = %v, want %v", raw, err, got, newer)
+		}
 	}
 }

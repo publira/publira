@@ -131,15 +131,17 @@ func TestAnnouncementNotificationFilesItsRowsByItsDelivery(t *testing.T) {
 	}
 }
 
-func TestAnnouncementNotificationRejectsADeliveryItDoesNotKnow(t *testing.T) {
+// A delivery this worker does not know is one a newer release wrote, and its
+// worker is left to deliver it.
+func TestAnnouncementNotificationLeavesADeliveryItDoesNotKnowForANewerWorker(t *testing.T) {
 	queries := &stubAnnouncementQuerier{
 		delivery: "staff_only",
 		users:    []dbmodels.ListAnnouncementRecipientsRow{{UserID: uuid.New(), Title: "Scheduled maintenance"}},
 	}
 
 	handler := announcementNotificationHandler(AnnouncementNotificationHandlerConfig{}, queries, defaultFanOutPaging)
-	if err := handler(context.Background(), announcementEvent(t, uuid.New(), uuid.New())); !IsPermanent(err) {
-		t.Fatalf("handler error = %v, want a permanent error", err)
+	if err := handler(context.Background(), announcementEvent(t, uuid.New(), uuid.New())); !IsUnrecognized(err) || IsPermanent(err) {
+		t.Fatalf("handler error = %v, want an unrecognized error", err)
 	}
 	if len(queries.created) != 0 {
 		t.Fatalf("notifications written = %d, want 0", len(queries.created))
@@ -147,23 +149,32 @@ func TestAnnouncementNotificationRejectsADeliveryItDoesNotKnow(t *testing.T) {
 }
 
 // An audience the worker cannot read is a dead event rather than an
-// announcement delivered to nobody, or to everyone.
+// announcement delivered to nobody, or to everyone; one in a shape a newer
+// release writes is left for that release's worker instead.
 func TestAnnouncementNotificationRejectsAnAudienceItCannotRead(t *testing.T) {
-	for name, audience := range map[string]string{
-		"a later version":   `{"version": 2, "conditions": [{"type": "never_purchased"}]}`,
-		"no conditions":     `{"version": 1, "conditions": []}`,
-		"an unknown type":   `{"version": 1, "conditions": [{"type": "bought_coins"}]}`,
-		"a type twice":      `{"version": 1, "conditions": [{"type": "never_purchased"}, {"type": "never_purchased"}]}`,
-		"days out of range": `{"version": 1, "conditions": [{"type": "signed_up_within_days", "days": 0}]}`,
+	for name, tc := range map[string]struct {
+		audience string
+		newer    bool
+	}{
+		"a later version":    {audience: `{"version": 2, "conditions": [{"type": "never_purchased"}]}`, newer: true},
+		"an unknown type":    {audience: `{"version": 1, "conditions": [{"type": "bought_coins"}]}`, newer: true},
+		"an earlier version": {audience: `{"version": 0, "conditions": [{"type": "never_purchased"}]}`},
+		"no conditions":      {audience: `{"version": 1, "conditions": []}`},
+		"a type twice":       {audience: `{"version": 1, "conditions": [{"type": "never_purchased"}, {"type": "never_purchased"}]}`},
+		"days out of range":  {audience: `{"version": 1, "conditions": [{"type": "signed_up_within_days", "days": 0}]}`},
 	} {
 		t.Run(name, func(t *testing.T) {
 			queries := &stubAnnouncementQuerier{
-				audience: json.RawMessage(audience),
+				audience: json.RawMessage(tc.audience),
 				users:    []dbmodels.ListAnnouncementRecipientsRow{{UserID: uuid.New(), Title: "Scheduled maintenance"}},
 			}
 
 			handler := announcementNotificationHandler(AnnouncementNotificationHandlerConfig{}, queries, defaultFanOutPaging)
-			if err := handler(context.Background(), announcementEvent(t, uuid.New(), uuid.New())); !IsPermanent(err) {
+			err := handler(context.Background(), announcementEvent(t, uuid.New(), uuid.New()))
+			if tc.newer && (!IsUnrecognized(err) || IsPermanent(err)) {
+				t.Fatalf("handler error = %v, want an unrecognized error", err)
+			}
+			if !tc.newer && (!IsPermanent(err) || IsUnrecognized(err)) {
 				t.Fatalf("handler error = %v, want a permanent error", err)
 			}
 			if len(queries.created) != 0 || queries.listCalls != 0 {
