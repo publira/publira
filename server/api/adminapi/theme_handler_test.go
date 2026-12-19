@@ -409,7 +409,7 @@ func TestUpsertTenantThemeValidatesColorCode(t *testing.T) {
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("UpsertTenantTheme code = %v, want invalid_argument", connect.CodeOf(err))
 	}
-	assertBadRequestField(t, err, "theme.primary_color")
+	testutil.AssertFieldViolation(t, err, connect.CodeInvalidArgument, "theme.primary_color", rpcerrors.FieldReasonThemeHexColorInvalid)
 	assertExpectations(t, mock)
 }
 

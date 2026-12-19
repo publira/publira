@@ -40,7 +40,7 @@ const minimumThemeTextContrastRatio = 4.5
 func validateHexColorCode(value string, fieldName string) (string, error) {
 	trimmed := strings.TrimSpace(value)
 	if !hexColorCodePattern.MatchString(trimmed) {
-		return "", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New(fieldName+" must be a hex color code in #RRGGBB format"), fieldName)
+		return "", rpcerrors.NewFieldViolationErrorWithReason(connect.CodeInvalidArgument, errors.New(fieldName+" must be a hex color code in #RRGGBB format"), fieldName, rpcerrors.FieldReasonThemeHexColorInvalid)
 	}
 	return strings.ToLower(trimmed), nil
 }

@@ -124,6 +124,7 @@ export const RPC_FIELD_VIOLATION_REASON = {
   smtpStoredPasswordUnavailable: "SMTP_STORED_PASSWORD_UNAVAILABLE",
   smtpUsernameRequiresTLS: "SMTP_USERNAME_REQUIRES_TLS",
   themeColorContrast: "THEME_COLOR_CONTRAST",
+  themeHexColorInvalid: "THEME_HEX_COLOR_INVALID",
 } as const;
 
 export type RpcFieldViolationReason =

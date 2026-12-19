@@ -312,6 +312,7 @@ const (
 	FieldReasonSMTPStoredPasswordUnavailable = "SMTP_STORED_PASSWORD_UNAVAILABLE"
 	FieldReasonSMTPUsernameRequiresTLS       = "SMTP_USERNAME_REQUIRES_TLS"
 	FieldReasonThemeColorContrast            = "THEME_COLOR_CONTRAST"
+	FieldReasonThemeHexColorInvalid          = "THEME_HEX_COLOR_INVALID"
 
 	// MetadataCreditCount is the ErrorInfo metadata key for how many credits
 	// still name a creator role that cannot be deleted. The value is a decimal
