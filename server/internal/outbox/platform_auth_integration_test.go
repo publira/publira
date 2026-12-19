@@ -803,9 +803,7 @@ func TestPlatformMfaChangedNoticeEmailGoesToTheOperator(t *testing.T) {
 	}
 }
 
-// An operator holds no passkeys, so the console has no copy for a passkey
-// change and the event will not become sendable on a retry.
-func TestPlatformMfaChangedNoticeEmailFailsPermanentlyOnAPasskeyChange(t *testing.T) {
+func TestPlatformMfaChangedNoticeEmailDefersAPasskeyChange(t *testing.T) {
 	pg, encryptor := newPlatformEmailEnv(t)
 	operator := seedPlatformOperator(t, pg, "PLATOUTBOX21", "operator@example.com")
 
@@ -821,8 +819,8 @@ func TestPlatformMfaChangedNoticeEmailFailsPermanentlyOnAPasskeyChange(t *testin
 		},
 		"platform_mfa_changed_notice_email:"+uuid.Must(uuid.NewV7()).String())
 
-	if err := handler(context.Background(), event); !outbox.IsPermanent(err) {
-		t.Fatalf("handler error = %v, want a permanent failure", err)
+	if err := handler(context.Background(), event); !outbox.IsUnrecognized(err) || outbox.IsPermanent(err) {
+		t.Fatalf("handler error = %v, want an unrecognized error", err)
 	}
 	if len(mailer.recipients) != 0 {
 		t.Fatalf("sent %d, want none", len(mailer.recipients))

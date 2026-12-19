@@ -772,8 +772,7 @@ func TestReaderSignInMethodChangedNoticeEmailGoesToTheAccountOwner(t *testing.T)
 	}
 }
 
-// A change or a provider this build has no copy for is not retried.
-func TestReaderSignInMethodChangedNoticeEmailRefusesWhatItCannotSend(t *testing.T) {
+func TestReaderSignInMethodChangedNoticeEmailDefersUnknownValues(t *testing.T) {
 	pg, tenant, encryptor := newReaderEmailEnv(t)
 	reader := pg.SeedEndUser(t, tenant.ID, "READEROUTB41", "reader@example.com", "Reader")
 
@@ -791,8 +790,8 @@ func TestReaderSignInMethodChangedNoticeEmailRefusesWhatItCannotSend(t *testing.
 				"reader_sign_in_method_changed_notice_email:"+name)
 
 			err := handler(context.Background(), event)
-			if !outbox.IsPermanent(err) {
-				t.Fatalf("handler error = %v, want a permanent failure", err)
+			if !outbox.IsUnrecognized(err) || outbox.IsPermanent(err) {
+				t.Fatalf("handler error = %v, want an unrecognized error", err)
 			}
 			if len(mailer.recipients) != 0 {
 				t.Fatalf("sent %d, want none", len(mailer.recipients))

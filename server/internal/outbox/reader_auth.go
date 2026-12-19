@@ -505,10 +505,10 @@ func NewReaderSignInMethodChangedNoticeEmailHandler(cfg EmailHandlerConfig) Hand
 		case SignInMethodIdentityUnlinked:
 			providerName = signInProviderName(payload.Provider)
 			if providerName == "" {
-				return Permanent(fmt.Errorf("%s payload has an unknown provider %q", event.EventType, payload.Provider))
+				return Unrecognized(fmt.Errorf("%s payload has an unknown provider %q", event.EventType, payload.Provider))
 			}
 		default:
-			return Permanent(fmt.Errorf("%s payload has an unknown change %q", event.EventType, payload.Change))
+			return Unrecognized(fmt.Errorf("%s payload has an unknown change %q", event.EventType, payload.Change))
 		}
 
 		delivery, err := resolveTenantDelivery(ctx, queries, tenantID, cfg.Encryptor)

@@ -435,7 +435,7 @@ func NewAdminMfaChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
 		}
 		userID, change, changedAt, err := decodeMfaChange(event, payload.UserID, payload.Change, payload.ChangedAt, adminMfaChanges)
 		if err != nil {
-			return Permanent(err)
+			return err
 		}
 
 		admin, err := queries.GetUserByID(ctx, dbmodels.GetUserByIDParams{TenantID: tenantID, ID: userID})
@@ -469,9 +469,8 @@ func adminMfaChangedNoticeEmailRequest(delivery tenantDelivery, change mfaflow.C
 	}
 }
 
-// decodeMfaChange checks the account, the change, and the time a second
-// factor notice names. A change outside allowed is one this console's
-// accounts cannot make, so no mail for it has copy to say it in.
+// A malformed notice stays permanent even when it names a change a newer
+// worker might recognize.
 func decodeMfaChange(
 	event dbmodels.OutboxEvent,
 	accountID, change, changedAt string,
@@ -479,14 +478,14 @@ func decodeMfaChange(
 ) (uuid.UUID, mfaflow.Change, time.Time, error) {
 	parsedID, err := uuid.Parse(accountID)
 	if err != nil {
-		return uuid.Nil, "", time.Time{}, fmt.Errorf("%s payload has an invalid account id", event.EventType)
-	}
-	if !slices.Contains(allowed, mfaflow.Change(change)) {
-		return uuid.Nil, "", time.Time{}, fmt.Errorf("%s payload has an unknown change %q", event.EventType, change)
+		return uuid.Nil, "", time.Time{}, Permanent(fmt.Errorf("%s payload has an invalid account id", event.EventType))
 	}
 	at, err := time.Parse(time.RFC3339Nano, changedAt)
 	if err != nil {
-		return uuid.Nil, "", time.Time{}, fmt.Errorf("%s payload has an invalid changed_at: %w", event.EventType, err)
+		return uuid.Nil, "", time.Time{}, Permanent(fmt.Errorf("%s payload has an invalid changed_at: %w", event.EventType, err))
+	}
+	if !slices.Contains(allowed, mfaflow.Change(change)) {
+		return uuid.Nil, "", time.Time{}, Unrecognized(fmt.Errorf("%s payload has an unknown change %q", event.EventType, change))
 	}
 	return parsedID, mfaflow.Change(change), at, nil
 }
