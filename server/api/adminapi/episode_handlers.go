@@ -1191,7 +1191,7 @@ func (s *adminServer) ReplaceEpisodeImage(
 		return nil, connect.NewError(connect.CodeNotFound, "episode image not found")
 	}
 
-	staged, err := episodeimages.Service{Storage: s.storage}.Stage(ctx, tenant, episode.PublicID, req.Filename, req.ContentType, req.Data)
+	staged, err := episodeimages.Service{Storage: s.storage}.Stage(ctx, tenant, episode.PublicID, req.ContentType, req.Data)
 	if err != nil {
 		return nil, s.episodeImageError(ctx, "failed to stage the replacing episode image", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String(), "image_id", imageID.String())
 	}
