@@ -509,10 +509,11 @@ func (s *adminServer) ReorderEpisodes(
 	defer tx.Rollback() //nolint:errcheck
 
 	q := dbmodels.New(tx)
-	if _, err := q.LockSeriesByIDForTenant(ctx, dbmodels.LockSeriesByIDForTenantParams{
+	series, err := q.LockSeriesByIDForTenant(ctx, dbmodels.LockSeriesByIDForTenantParams{
 		TenantID: tenant.ID,
 		ID:       seriesID,
-	}); err != nil {
+	})
+	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, connect.NewError(connect.CodeNotFound, "series not found")
 		}
@@ -556,6 +557,11 @@ func (s *adminServer) ReorderEpisodes(
 	owed, err := s.reval.Record(ctx, q, tenant.ID, episodeRevalidateTags(tenant.ID.String()))
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to record the cache invalidation for the reordered episodes", err, "tenant_id", tenant.ID.String(), "series_id", seriesID.String())
+	}
+	// The order is what numbers the episodes for readers, so who changed it is
+	// recorded with it.
+	if err := s.writeReorderAudit(rpcmiddleware.WithTenantQueries(ctx, q), tenant.ID, "episodes_reordered", "series", series.PublicID, uuidStrings(desired), uuidStrings(order.expected)); err != nil {
+		return nil, err
 	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit reorder episodes", err, "tenant_id", tenant.ID.String(), "series_id", seriesID.String())

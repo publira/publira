@@ -576,6 +576,7 @@
         "episode_free_window_deleted": "Free reading period deleted",
         "episode_campaign_price_created": "Campaign price added",
         "episode_campaign_price_deleted": "Campaign price deleted",
+        "episodes_reordered": "Episodes reordered",
         "volume_created": "Volume created",
         "volume_updated": "Volume updated",
         "volume_published": "Volume published",

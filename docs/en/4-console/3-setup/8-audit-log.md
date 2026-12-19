@@ -2,7 +2,7 @@
 title: Audit log
 description: Find out who on the staff changed what in the tenant, and when, from the record the console keeps of its staff's actions.
 published: 2026-10-07
-updated: 2026-12-16
+updated: 2026-12-18
 ---
 
 **Audit logs**, under **Administration**, is the tenant's record of what its staff did in the console: who changed what, when, and whether it worked. It answers questions such as who suspended a reader, who changed the payment settings, or when a member was given a role. Only a Tenant admin sees it.
@@ -32,7 +32,7 @@ The columns, and how the file is encoded so that a spreadsheet opens it as text,
 
 | Area | Recorded |
 | --- | --- |
-| Catalog | Series, episodes, Authors, Author roles, labels, and genres created, changed, and deleted, and the title of a series or an episode, or the name of a genre, deleted in one language; volumes created, changed, put on sale, taken off sale, and reordered, and their bookstore links changed; Author roles and genres reordered; the cover images of series, episodes, labels, and genres, and the pages of episodes, uploaded; the Authors credited on an episode changed, on the episode or across several episodes at once; reader accounts linked to and unlinked from an Author; free reading periods and campaign prices added to and deleted from an episode, or added across a series; and Free if you wait and Free after publication changed |
+| Catalog | Series, episodes, Authors, Author roles, labels, and genres created, changed, and deleted, and the title of a series or an episode, or the name of a genre, deleted in one language; volumes created, changed, put on sale, taken off sale, and reordered, and their bookstore links changed; episodes, Author roles, and genres reordered; the cover images of series, episodes, labels, and genres, and the pages of episodes, uploaded; the Authors credited on an episode changed, on the episode or across several episodes at once; reader accounts linked to and unlinked from an Author; free reading periods and campaign prices added to and deleted from an episode, or added across a series; and Free if you wait and Free after publication changed |
 | Review | Episodes submitted for review, approved, and returned for changes |
 | Site | Pages created, changed, and deleted, their versions created, published, and rolled back, their translations added and deleted, and pages unpublished; announcements created, changed, and deleted, and their banners taken down; and campaign banners created, changed, reordered, and deleted, with their images uploaded |
 | Comments | Comments approved, removed, restored, and purged, removals made automatically after reports, and reports upheld or dismissed |

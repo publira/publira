@@ -66,6 +66,22 @@ func (e *adminDBEnv) wantChangeAuditEntry(t *testing.T, actor adminDBTenant, act
 	}
 }
 
+// wantReorderAuditEntry fails the test unless audit_logs holds exactly one
+// success entry of action by actor on the target a reorder names: targetType
+// and targetID, or targetType alone when targetID is empty, as for a list the
+// tenant keeps only one of.
+func (e *adminDBEnv) wantReorderAuditEntry(t *testing.T, actor adminDBTenant, action, targetType, targetID string) {
+	t.Helper()
+
+	if got := e.countRows(t, `
+		SELECT count(*) FROM audit_logs
+		WHERE tenant_id = $1 AND actor_user_id = $2 AND action = $3 AND outcome = 'success'
+			AND target_type = $4 AND target_id IS NOT DISTINCT FROM NULLIF($5, '')
+	`, actor.Tenant.ID, actor.User.ID, action, targetType, targetID); got != 1 {
+		t.Errorf("%s entries on %s %q = %d, want 1", action, targetType, targetID, got)
+	}
+}
+
 // wantInternalWithoutEntry fails the test unless err is the internal error a
 // handler answers when its change's entry cannot be written.
 func wantInternalWithoutEntry(t *testing.T, name string, err error) {
