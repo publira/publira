@@ -37,8 +37,10 @@ export type PromotionCodeLimits = Message<"publira.admin.v1.PromotionCodeLimits"
   /**
    * How many purchases the code may discount in all, and for one reader.
    * 0 is no limit. A limit is checked when a checkout starts, and a code is
-   * redeemed once its purchase is recorded, so checkouts started before a
-   * limit was reached may each go past it.
+   * redeemed once its purchase is recorded, so checkouts started before the
+   * total limit was reached may each go past it. A checkout the reader has
+   * started with the code and not paid for counts toward the reader's limit
+   * for as long as it can be paid.
    *
    * @generated from field: int32 max_redemptions = 3;
    */

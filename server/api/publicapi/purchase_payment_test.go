@@ -12,6 +12,7 @@ import (
 	"reflect"
 	"regexp"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -44,17 +45,27 @@ const (
 
 // capturingCheckoutProvider is the Stripe provider with its checkout captured
 // instead of created. It refuses an idempotency key it has seen sent with
-// other parameters, as Stripe does.
+// other parameters, as Stripe does. Checkouts started at once are taken one at
+// a time.
 type capturingCheckoutProvider struct {
 	*stripe.Provider
+	mu        sync.Mutex
 	secretKey string
 	input     paymentprovider.CheckoutRequest
 	url       string
 	// sent is every request started so far, by its idempotency key.
 	sent map[string]paymentprovider.CheckoutRequest
+	// refusal, when set, is what every checkout is refused with, before
+	// anything is started.
+	refusal error
 }
 
 func (p *capturingCheckoutProvider) StartCheckout(_ context.Context, credentials paymentprovider.Credentials, input paymentprovider.CheckoutRequest) (string, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.refusal != nil {
+		return "", p.refusal
+	}
 	if earlier, ok := p.sent[input.IdempotencyKey]; ok && !reflect.DeepEqual(earlier, input) {
 		return "", errors.New("keys for idempotent requests can only be used with the same parameters they were first used with")
 	}

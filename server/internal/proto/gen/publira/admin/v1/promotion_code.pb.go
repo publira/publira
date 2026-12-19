@@ -151,8 +151,10 @@ type PromotionCodeLimits struct {
 	EndsAt   string `protobuf:"bytes,2,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
 	// How many purchases the code may discount in all, and for one reader.
 	// 0 is no limit. A limit is checked when a checkout starts, and a code is
-	// redeemed once its purchase is recorded, so checkouts started before a
-	// limit was reached may each go past it.
+	// redeemed once its purchase is recorded, so checkouts started before the
+	// total limit was reached may each go past it. A checkout the reader has
+	// started with the code and not paid for counts toward the reader's limit
+	// for as long as it can be paid.
 	MaxRedemptions          int32 `protobuf:"varint,3,opt,name=max_redemptions,json=maxRedemptions,proto3" json:"max_redemptions,omitempty"`
 	MaxRedemptionsPerReader int32 `protobuf:"varint,4,opt,name=max_redemptions_per_reader,json=maxRedemptionsPerReader,proto3" json:"max_redemptions_per_reader,omitempty"`
 	unknownFields           protoimpl.UnknownFields
