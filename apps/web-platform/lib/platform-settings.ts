@@ -69,7 +69,7 @@ export const platformSettingsCacheTag = "platform:settings";
  * refused because the settings row moved on. A read has no such category, so it
  * passes none.
  */
-const parseErrorMessage = async (
+const parseErrorMessage = (
   cause: unknown,
   fallback: string,
   locale: Locale,
