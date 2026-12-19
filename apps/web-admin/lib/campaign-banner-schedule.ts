@@ -16,31 +16,6 @@ export const CAMPAIGN_BANNER_LINK_MAX_LENGTH = 2048;
  */
 export const CAMPAIGN_BANNER_ALT_TEXT_MAX_LENGTH = 255;
 
-/**
- * Whether a link is one the API stores: a path on the tenant's own site, or an
- * absolute http(s) URL. A path that starts with `//` or `/\` is neither,
- * because a browser reads either as another site.
- *
- * The API holds the link to the same rule; it is checked here as well so the
- * operator is answered next to the form rather than by a refused RPC.
- */
-export const isCampaignBannerLink = (value: string): boolean => {
-  if (value.startsWith("/")) {
-    return !(value.startsWith("//") || value.startsWith("/\\"));
-  }
-
-  if (!URL.canParse(value)) {
-    return false;
-  }
-
-  const url = new URL(value);
-
-  return (
-    (url.protocol === "https:" || url.protocol === "http:") &&
-    url.host.length > 0
-  );
-};
-
 export type CampaignBannerWindowResult =
   | { ok: true; startsAt: string; endsAt: string }
   | { ok: false; message: string };

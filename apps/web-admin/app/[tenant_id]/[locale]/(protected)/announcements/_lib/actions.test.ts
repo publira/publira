@@ -190,8 +190,9 @@ describe("createAnnouncementAction", () => {
     ["two leading slashes", "//evil.example"],
     ["a backslash after the slash", "/\\evil.example"],
     ["a tab between the slashes", "/\t/evil.example"],
+    ["a URL with no host", "https://"],
   ])(
-    "refuses a link a browser reads as another site (%s)",
+    "refuses a link that is neither a path on the site nor an http(s) URL (%s)",
     async (_label, linkUrl) => {
       const formData = announcementFormData([
         { body: "Down from 22:00.", locale: "", title: "Maintenance" },

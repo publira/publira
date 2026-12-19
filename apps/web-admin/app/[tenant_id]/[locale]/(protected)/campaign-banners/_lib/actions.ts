@@ -25,7 +25,6 @@ import type { CampaignBannerItem } from "#lib/campaign-banner";
 import {
   CAMPAIGN_BANNER_ALT_TEXT_MAX_LENGTH,
   CAMPAIGN_BANNER_LINK_MAX_LENGTH,
-  isCampaignBannerLink,
   toCampaignBannerWindow,
 } from "#lib/campaign-banner-schedule";
 import { CROP_RECT_FIELD } from "#lib/crop-rect";
@@ -37,6 +36,7 @@ import {
   optionalFileFormSchema,
   optionalTrimmedString,
   requiredRecordId,
+  requiredSiteLinkFormSchema,
   requiredTrimmedString,
 } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
@@ -70,12 +70,9 @@ const bannerFieldsSchema = async (locale: Locale) => {
     ),
     endsAt: optionalTrimmedString(),
     image: optionalFileFormSchema,
-    linkUrl: requiredTrimmedString(
+    linkUrl: requiredSiteLinkFormSchema(
       t("admin.campaign_banners.validation.link_required"),
       CAMPAIGN_BANNER_LINK_MAX_LENGTH,
-      t("admin.campaign_banners.validation.link_invalid")
-    ).refine(
-      isCampaignBannerLink,
       t("admin.campaign_banners.validation.link_invalid")
     ),
     published: checkboxOnFormSchema,

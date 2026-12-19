@@ -9,11 +9,14 @@ import {
   nonNegativeIntFormSchema,
   optionalBoundedIntFormSchema,
   optionalCropRectFormSchema,
-  optionalHttpsUrlFormSchema,
+  isSiteLink,
+  optionalAbsoluteUrlFormSchema,
   optionalRecordId,
+  optionalSiteLinkFormSchema,
   optionalTrimmedString,
   recordIdListFormSchema,
   requiredRecordId,
+  requiredSiteLinkFormSchema,
   requiredTrimmedString,
   trimmedStringListFormSchema,
 } from "./form-schemas";
@@ -149,32 +152,130 @@ describe("optionalTrimmedString", () => {
   });
 });
 
-describe("optionalHttpsUrlFormSchema", () => {
+describe("optionalAbsoluteUrlFormSchema", () => {
   // Assembled rather than written out, because lint refuses these literals
   // even in the test that proves they are refused here too.
   const insecureUrl = `${"http"}://apps.apple.com/app/id1`;
   const scriptUrl = `java${"script"}:alert(1)`;
-  const schema = optionalHttpsUrlFormSchema("Enter an https:// address.");
 
-  it("accepts an empty value and trims a filled one", () => {
-    expect(schema.parse(null)).toBe("");
-    expect(schema.parse("   ")).toBe("");
-    expect(
-      schema.parse(" https://play.google.com/store/apps/details?id=a.b ")
-    ).toBe("https://play.google.com/store/apps/details?id=a.b");
+  describe("with https alone", () => {
+    const schema = optionalAbsoluteUrlFormSchema(
+      ["https"],
+      "Enter an https:// address."
+    );
+
+    it("accepts an empty value and trims a filled one", () => {
+      expect(schema.parse(null)).toBe("");
+      expect(schema.parse("   ")).toBe("");
+      expect(
+        schema.parse(" https://play.google.com/store/apps/details?id=a.b ")
+      ).toBe("https://play.google.com/store/apps/details?id=a.b");
+    });
+
+    it.each([
+      insecureUrl,
+      "apps.apple.com/app/id1",
+      "https:/apps.apple.com",
+      "https://",
+      "https://apps.apple.com/app/my app",
+      "https://apps.apple.com/\u0001",
+      scriptUrl,
+    ])("rejects %s with the given message", (value) => {
+      expect(schema.safeParse(value).error?.issues[0]?.message).toBe(
+        "Enter an https:// address."
+      );
+    });
+  });
+
+  describe("with http and https", () => {
+    const schema = optionalAbsoluteUrlFormSchema(
+      ["https", "http"],
+      "Enter an http(s):// address.",
+      40
+    );
+
+    it.each([insecureUrl, "HTTPS://example.com/terms"])("accepts %s", (url) => {
+      expect(schema.parse(url)).toBe(url);
+    });
+
+    it.each([
+      "/terms",
+      "ftp://example.com/terms",
+      `https://example.com/${"a".repeat(40)}`,
+    ])("rejects %s with the given message", (value) => {
+      expect(schema.safeParse(value).error?.issues[0]?.message).toBe(
+        "Enter an http(s):// address."
+      );
+    });
+  });
+});
+
+describe("isSiteLink", () => {
+  it.each([
+    "/series/SERIES001",
+    "/",
+    "/search?q=a\\b",
+    "https://example.com/campaign",
+    `${"http"}://example.com`,
+  ])("accepts %s", (link) => {
+    expect(isSiteLink(link)).toBe(true);
   });
 
   it.each([
-    insecureUrl,
-    "apps.apple.com/app/id1",
-    "https:/apps.apple.com",
+    // A browser reads each of these as another site.
+    "//example.com/campaign",
+    "/\\example.com",
+    "/\t/example.com",
+    "/series\\SERIES001",
+    "series/SERIES001",
+    "ftp://example.com/campaign",
+    "mailto:someone@example.com",
+    `java${"script"}:alert(1)`,
     "https://",
-    "https://apps.apple.com/app/my app",
-    scriptUrl,
-  ])("rejects %s with the given message", (value) => {
-    expect(schema.safeParse(value).error?.issues[0]?.message).toBe(
-      "Enter an https:// address."
+  ])("refuses %s", (link) => {
+    expect(isSiteLink(link)).toBe(false);
+  });
+});
+
+describe("optionalSiteLinkFormSchema", () => {
+  const schema = optionalSiteLinkFormSchema("Enter a path or a URL.");
+
+  it("accepts an empty value and trims a filled one", () => {
+    expect(schema.parse(null)).toBe("");
+    expect(schema.parse(" /series/SERIES001 ")).toBe("/series/SERIES001");
+  });
+
+  it.each(["/\\example.com", "//example.com", "https://"])(
+    "refuses %s on the field with the given message",
+    (value) => {
+      expect(schema.safeParse(value).error?.issues).toEqual([
+        expect.objectContaining({ message: "Enter a path or a URL." }),
+      ]);
+    }
+  );
+});
+
+describe("requiredSiteLinkFormSchema", () => {
+  const schema = requiredSiteLinkFormSchema(
+    "Enter a link.",
+    2048,
+    "Enter a path or a URL."
+  );
+
+  it("refuses an empty value with the required message", () => {
+    expect(schema.safeParse("  ").error?.issues[0]?.message).toBe(
+      "Enter a link."
     );
+  });
+
+  it("refuses a link that is not one with the invalid message", () => {
+    expect(schema.safeParse("//example.com").error?.issues[0]?.message).toBe(
+      "Enter a path or a URL."
+    );
+  });
+
+  it("accepts a path", () => {
+    expect(schema.parse("/series/SERIES001")).toBe("/series/SERIES001");
   });
 });
 
