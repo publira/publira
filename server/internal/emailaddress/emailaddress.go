@@ -21,13 +21,18 @@ import (
 // address, refuses a display name instead (emailsettings.IsBareAddress).
 //
 // The address keeps the case it was typed in; a caller that stores it
-// normalizes what Parse answers.
+// normalizes what Parse answers. A local part that needs quoting keeps its
+// quotes, as in "a b"@example.com, so what Parse answers is an address that
+// parses again and that a relay takes in RCPT TO.
 func Parse(raw string) (string, error) {
 	address, err := mail.ParseAddress(strings.TrimSpace(raw))
 	if err != nil {
 		return "", err
 	}
-	return address.Address, nil
+	// Address drops the quotes around a local part; String puts back the ones
+	// it needs and, without a name, answers the address in angle brackets.
+	quoted := (&mail.Address{Address: address.Address}).String()
+	return strings.TrimSuffix(strings.TrimPrefix(quoted, "<"), ">"), nil
 }
 
 // Normalize answers an address without the space around it, and lowercased
