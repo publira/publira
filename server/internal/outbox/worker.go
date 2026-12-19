@@ -74,10 +74,10 @@ const (
 	stopCancelGrace = 5 * time.Second
 
 	// unknownTypeWindow is how long after an event is written a worker that
-	// has no handler for its type keeps leaving it for one that has. It
-	// outlasts an upgrade that rolls the workers of two releases one copy at
-	// a time, and a mail still waiting after that is one no running release
-	// sends.
+	// has no handler for its type, or whose handler does not know a value the
+	// event carries, keeps leaving it for one that does. It outlasts an
+	// upgrade that rolls the workers of two releases one copy at a time, and a
+	// mail still waiting after that is one no running release sends.
 	unknownTypeWindow = 24 * time.Hour
 )
 
@@ -122,8 +122,9 @@ type Config struct {
 	// RetryDelay waits after a failed attempt. Nil uses [RetryDelay].
 	RetryDelay func(attempts int) time.Duration
 	// UnknownTypeWait is how long an event whose type this worker has no
-	// handler for waits before it can be claimed again, by a worker of a
-	// newer release that has one. Zero uses the 1m default.
+	// handler for, or whose handler answered [Unrecognized], waits before it
+	// can be claimed again, by a worker of a newer release that handles it.
+	// Zero uses the 1m default.
 	UnknownTypeWait time.Duration
 	// BlockedWait is how long an event whose handler answered [Blocked] waits
 	// before it can be claimed again. Zero uses the 10m default.
@@ -761,6 +762,9 @@ func (w *Worker) process(ctx context.Context, eventID uuid.UUID) error {
 	if errors.Is(herr, ErrResume) {
 		return w.resume(ctx, event)
 	}
+	if IsUnrecognized(herr) {
+		return w.deferForNewerWorker(ctx, event, herr, "outbox event holds a value this worker does not know; left for a newer worker")
+	}
 	if IsBlocked(herr) {
 		return w.deferBlocked(ctx, event, herr)
 	}
@@ -905,32 +909,41 @@ func (w *Worker) resume(ctx context.Context, event dbmodels.OutboxEvent) error {
 // While an upgrade runs the workers of two releases side by side, such a type
 // is one only the newer release writes, and a worker of that release claims
 // the event on a later drain; marking it dead here would lose the mail or the
-// notification that worker was about to send. An event still unknown
-// [unknownTypeWindow] after it was written has a type no running release
-// handles, and dies as a permanent failure.
+// notification that worker was about to send.
 func (w *Worker) deferUnknown(ctx context.Context, event dbmodels.OutboxEvent) error {
+	return w.deferForNewerWorker(ctx, event,
+		fmt.Errorf("unknown outbox event type %q", event.EventType),
+		"outbox event of an unknown type left for a newer worker")
+}
+
+// deferForNewerWorker hands back an event this worker cannot handle and a
+// worker of a newer release can, charging it no attempt: one of a type it has
+// no handler for, or one whose handler answered [Unrecognized]. An event still
+// unhandled [unknownTypeWindow] after it was written is one no running release
+// handles, and dies as a permanent failure.
+func (w *Worker) deferForNewerWorker(ctx context.Context, event dbmodels.OutboxEvent, reason error, message string) error {
 	ctx, cancel := outcomeContext(ctx)
 	defer cancel()
-	unknown := fmt.Errorf("unknown outbox event type %q", event.EventType)
 	if time.Since(event.CreatedAt) >= unknownTypeWindow {
-		return w.finishFailed(ctx, event, Permanent(unknown))
+		return w.finishFailed(ctx, event, Permanent(reason))
 	}
 
 	wait := w.cfg.UnknownTypeWait
 	if _, err := w.queries.DeferOutboxEvent(ctx, dbmodels.DeferOutboxEventParams{
 		ID:          event.ID,
 		AvailableAt: time.Now().UTC().Add(wait),
-		LastError:   lastErrorValue(fmt.Errorf("%w; left for a worker that handles it", unknown)),
+		LastError:   lastErrorValue(fmt.Errorf("%w; left for a worker that handles it", reason)),
 	}); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		}
 		return err
 	}
-	w.cfg.Logger.InfoContext(ctx, "outbox event of an unknown type left for a newer worker",
+	w.cfg.Logger.InfoContext(ctx, message,
 		"event_id", event.ID,
 		"event_type", event.EventType,
 		"idempotency_key", event.IdempotencyKey,
+		"error", reason,
 		"available_in", wait,
 	)
 	return nil

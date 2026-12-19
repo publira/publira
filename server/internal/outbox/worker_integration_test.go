@@ -202,6 +202,80 @@ func TestWorkerMarksUnknownEventTypeDeadAfterTheWindow(t *testing.T) {
 	waitMetric(t, ctx, "dead", &w.Metrics().Dead, 1)
 }
 
+// A worker of the release before an upgrade meets an event of a type it
+// handles whose row holds a value only the new release writes. Its handler
+// answers Unrecognized, and the event waits for the new release's worker as an
+// event of an unknown type does, with no attempt charged: with one attempt
+// allowed, an ordinary failure would mark it dead.
+func TestWorkerLeavesAnUnrecognizedEventForAWorkerThatHandlesIt(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	tenant := pg.SeedTenant(t, "OUTBOXWK001", "outbox-worker.example.com", "Outbox Worker Tenant")
+	queries := dbmodels.New(pg.DB)
+	event := insertUnknownTypeEvent(t, ctx, queries, tenant.ID, "test:unrecognized")
+
+	var calls atomic.Int64
+	handlers := outbox.NewRegistry()
+	handlers.Register(unknownEventType, func(context.Context, dbmodels.OutboxEvent) error {
+		if calls.Add(1) < 3 {
+			return outbox.Unrecognized(errors.New(`announcement delivery "staff_only" is not one the fan-out knows`))
+		}
+		return nil
+	})
+	w := startTestWorker(t, pg.DB, outbox.Config{Handlers: handlers, MaxAttempts: 1, UnknownTypeWait: 20 * time.Millisecond})
+
+	got := waitStatus(t, ctx, queries, event.ID, outbox.StatusDone)
+	if got.Attempts != 0 {
+		t.Fatalf("attempts = %d, want 0", got.Attempts)
+	}
+	if n := calls.Load(); n != 3 {
+		t.Fatalf("handler ran %d times, want 3", n)
+	}
+	if n := w.Metrics().Dead.Load(); n != 0 {
+		t.Fatalf("dead metric = %d, want 0", n)
+	}
+}
+
+// A value no running release knows cannot wait forever either: past the window
+// an event of an unknown type waits, the worker marks it dead.
+func TestWorkerMarksAnUnrecognizedEventDeadAfterTheWindow(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	tenant := pg.SeedTenant(t, "OUTBOXWK001", "outbox-worker.example.com", "Outbox Worker Tenant")
+	queries := dbmodels.New(pg.DB)
+	event := insertUnknownTypeEvent(t, ctx, queries, tenant.ID, "test:unrecognized-dead")
+	if _, err := pg.DB.ExecContext(ctx, `
+		UPDATE outbox_events
+		SET created_at = NOW() - interval '25 hours'
+		WHERE id = $1
+	`, event.ID); err != nil {
+		t.Fatalf("age event: %v", err)
+	}
+
+	const reason = `announcement delivery "staff_only" is not one the fan-out knows`
+	handlers := outbox.NewRegistry()
+	handlers.Register(unknownEventType, func(context.Context, dbmodels.OutboxEvent) error {
+		return outbox.Unrecognized(errors.New(reason))
+	})
+	w := startTestWorker(t, pg.DB, outbox.Config{Handlers: handlers})
+	got := waitStatus(t, ctx, queries, event.ID, outbox.StatusDead)
+	if got.Attempts != 1 {
+		t.Fatalf("attempts = %d, want 1 (permanent, no retries)", got.Attempts)
+	}
+	if got.LastError.String != reason {
+		t.Fatalf("last_error = %q, want %q", got.LastError.String, reason)
+	}
+	waitMetric(t, ctx, "dead", &w.Metrics().Dead, 1)
+}
+
 const unknownEventType = "not_a_real_event"
 
 func insertUnknownTypeEvent(

@@ -229,9 +229,12 @@ func announcementNotificationHandler(
 		if err != nil {
 			return fmt.Errorf("get announcement delivery: %w", err)
 		}
+		// A delivery or an audience this release does not know is one a newer
+		// release wrote while the two run side by side, so the event is left for
+		// that release's worker rather than ended here.
 		category, err := announcementCategory(announcement.Delivery)
 		if err != nil {
-			return Permanent(err)
+			return Unrecognized(err)
 		}
 		// The recipient query evaluates the stored audience itself, and selects
 		// nobody for one it cannot read. Refusing it here instead makes an
@@ -242,6 +245,9 @@ func announcementNotificationHandler(
 			audience = *announcement.Audience
 		}
 		if _, _, err := announcementaudience.Decode(audience); err != nil {
+			if errors.Is(err, announcementaudience.ErrNewerShape) {
+				return Unrecognized(err)
+			}
 			return Permanent(err)
 		}
 		file := func(recipients []dbmodels.ListAnnouncementRecipientsRow) error {

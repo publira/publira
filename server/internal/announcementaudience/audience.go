@@ -34,6 +34,25 @@ import (
 // to everyone by it.
 const Version = 1
 
+// ErrNewerShape is what [Decode] and [Validate] answer, among the errors they
+// wrap, for an audience in a shape a later release may write and this one
+// cannot read: a version above [Version], or a condition type this release does
+// not know. While the two releases run side by side such an audience is one for
+// the newer release to evaluate rather than a stored value gone wrong.
+var ErrNewerShape = errors.New("announcement audience is in a shape a later release writes")
+
+// newerShapeError keeps the message of the error it carries, and answers
+// [ErrNewerShape] to errors.Is.
+type newerShapeError struct {
+	err error
+}
+
+func (e *newerShapeError) Error() string { return e.err.Error() }
+
+func (e *newerShapeError) Unwrap() error { return e.err }
+
+func (e *newerShapeError) Is(target error) bool { return target == ErrNewerShape }
+
 // MaxDays bounds the day counts a condition takes: ten years, past which a
 // reader's history says nothing a shorter window does not.
 const MaxDays = 3650
@@ -184,7 +203,11 @@ func Decode(raw []byte) (audience Audience, ok bool, err error) {
 // [FromProto]'s to check when the audience is written.
 func Validate(a Audience) error {
 	if a.Version != Version {
-		return fmt.Errorf("announcement audience version %d is not %d", a.Version, Version)
+		err := fmt.Errorf("announcement audience version %d is not %d", a.Version, Version)
+		if a.Version > Version {
+			return &newerShapeError{err: err}
+		}
+		return err
 	}
 	if len(a.Conditions) == 0 {
 		return errors.New("announcement audience has no conditions")
@@ -225,7 +248,7 @@ func validateCondition(c Condition) error {
 		}
 	case TypeNeverPurchased, TypeHasMobilePushDevice:
 	default:
-		return fmt.Errorf("announcement audience condition type %q is unknown", c.Type)
+		return &newerShapeError{err: fmt.Errorf("announcement audience condition type %q is unknown", c.Type)}
 	}
 	return nil
 }
