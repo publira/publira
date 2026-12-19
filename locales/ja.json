@@ -1171,7 +1171,7 @@
         "password_requirement": "{$count :integer}文字以上で入力してください。",
         "password_too_long": "パスワードが長すぎます。短いパスワードを入力してください。",
         "password_too_short": "パスワードは{$count :integer}文字以上で入力してください。",
-        "tenant_missing": "テナントIDが指定されていません。URLを確認してください。"
+        "tenant_missing": "テナントIDが見つかりません。URLを確認してください。"
       },
       "forgot_password": {
         "description": "管理画面に登録済みのメールアドレス宛てに、再設定リンクを送信します。",
@@ -6066,7 +6066,7 @@
         "password_too_long": "パスワードが長すぎます。短いパスワードを入力してください。",
         "password_too_short": "パスワードは{$count :integer}文字以上で入力してください。",
         "sent_to": "送信先は{$email}です。",
-        "tenant_missing": "テナントIDが指定されていません。URLを確認してください。",
+        "tenant_missing": "テナントIDが見つかりません。URLを確認してください。",
         "to_login": "ログイン画面へ戻る"
       },
       "login": {

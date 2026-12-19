@@ -96,6 +96,7 @@ The npm package [`messageformat` v4](https://www.npmjs.com/package/messageformat
 | Provider and browser | `プロバイダー` and `ブラウザー` |
 | Web | `ウェブ`, as in `ウェブとアプリ`, `ウェブのみ`, and `ウェブの決済`. Keep technical names such as `Web Push`, `Webhook`, and `WebP`. |
 | Tenant ID is missing. | `テナントIDが指定されていません。` |
+| Tenant ID could not be found on an authentication form. | `テナントIDが見つかりません。URLを確認してください。` |
 | Create author | `著者を作成` |
 | Reset password | `パスワードを再設定` for actions and `パスワード再設定` for headings |
 | Signed in with a recovery code | `リカバリーコードでログイン` for audit events and `リカバリーコードでログインしました` for confirmations |
