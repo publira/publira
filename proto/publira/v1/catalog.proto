@@ -526,7 +526,8 @@ message PublishedGenre {
   int32 published_series_count = 4;
   // Up to four series to draw the genre's tile from: the genre's weekly
   // leaderboard first, in its order, then its newest published series. Each
-  // is published now, visible on the requested surface, and rated all-ages.
+  // is published now and visible on the requested surface. Its age rating is
+  // included so a client can hide a rated cover until the reader confirms it.
   // Empty when the genre has no such series.
   repeated PublishedGenreFeaturedSeries featured_series = 5;
   // The eye-catch the console uploaded for the genre. Empty when it has none.
@@ -545,6 +546,8 @@ message PublishedGenreFeaturedSeries {
   // The locale of the translation `title` comes from, named the way
   // Series.locale is.
   string locale = 4;
+  // The featured cover can be shown only after the reader confirms this rating.
+  publira.types.v1.SeriesAgeRating age_rating = 5;
 }
 
 // Cursor pagination. Field shape and token rules: proto/README.md.
@@ -862,14 +865,9 @@ message ListRankedSeriesRequest {
   // The client making the read. Unspecified is answered as the web storefront.
   publira.types.v1.ClientSurface surface = 5;
   // Which age rating to rank. Each rating is a leaderboard of its own, and
-  // unspecified is the all-ages one, which every reader may see. A series with
-  // no rating is ranked as all-ages.
-  //
-  // A rating the tenant's age verification rule covers is answered only to a
-  // signed-in reader whose birth date clears it, and that answer is private to
-  // them. Anyone else gets permission_denied, as a rated body is withheld from
-  // them, rather than an empty page. A rating the rule does not cover is as
-  // public as the all-ages ranking.
+  // unspecified is the all-ages one. Age verification applies to opening a
+  // rated series' body, not to reading its title, cover, and position. A series
+  // with no rating is ranked as all-ages.
   publira.types.v1.SeriesAgeRating age_rating = 6;
   // Rank only this genre's series, named by the public ID ListPublishedGenres
   // reports. Each genre is a leaderboard of its own, so a position and its
@@ -878,9 +876,9 @@ message ListRankedSeriesRequest {
   // ranking. A public ID naming no genre of the tenant is not_found, for the
   // reason ListPublishedSeriesRequest.genre_public_id is.
   //
-  // A genre's ranking admits all-ages series alone, so naming a genre together
-  // with any other age_rating is invalid_argument rather than an empty chart
-  // that would read as a genre nobody has engaged with.
+  // A genre's ranking is the all-ages leaderboard for that genre, so naming a
+  // genre together with any other age_rating is invalid_argument rather than
+  // an empty chart that would read as a genre nobody has engaged with.
   string genre_public_id = 7;
   // The reader's locale. Every series and episode title and synopsis in the
   // answer is that of the translation in this locale, else the tenant's default

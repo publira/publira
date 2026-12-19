@@ -165,7 +165,16 @@ func (s *apiServer) genreFeaturedSeries(
 
 	featured := make(map[uuid.UUID][]*publirav1.PublishedGenreFeaturedSeries, len(genres))
 	for _, row := range rows {
-		series := &publirav1.PublishedGenreFeaturedSeries{PublicId: row.PublicID, Title: row.Title, Locale: row.TitleLocale}
+		ageRating, err := protomapper.SeriesAgeRatingFromStored(row.AgeRating)
+		if err != nil {
+			return nil, s.internalError(ctx, "failed to map a featured series age rating", err, "tenant_id", tenantID.String())
+		}
+		series := &publirav1.PublishedGenreFeaturedSeries{
+			PublicId:  row.PublicID,
+			Title:     row.Title,
+			Locale:    row.TitleLocale,
+			AgeRating: ageRating,
+		}
 		if row.EyeCatchImageID.Valid {
 			series.EyeCatchImageVariants = variantsByImageID[row.EyeCatchImageID.UUID]
 		}

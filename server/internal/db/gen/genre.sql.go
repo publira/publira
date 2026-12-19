@@ -211,7 +211,8 @@ SELECT g.genre_id::uuid AS genre_id,
     f.public_id,
     f.title,
     f.title_locale,
-    f.eye_catch_image_id
+    f.eye_catch_image_id,
+    f.age_rating
 FROM unnest($1::uuid[]) AS g(genre_id)
     CROSS JOIN LATERAL (
         SELECT s.id,
@@ -219,19 +220,21 @@ FROM unnest($1::uuid[]) AS g(genre_id)
             str.title,
             str.locale AS title_locale,
             s.eye_catch_image_id,
+            sl.age_rating,
             r.rank,
             s.published_at
         FROM series_genres sg
             JOIN series s ON s.tenant_id = sg.tenant_id AND s.id = sg.series_id
             CROSS JOIN LATERAL series_translation_for(s.id, $2::text) str
             JOIN series_listings sl ON sl.series_id = s.id
-            LEFT JOIN ranked r ON r.genre_id = sg.genre_id AND r.series_id = s.id
+            LEFT JOIN ranked r ON r.genre_id = sg.genre_id
+                AND r.series_id = s.id
+                AND sl.age_rating = 'all'
         WHERE sg.tenant_id = $3
             AND sg.genre_id = g.genre_id
             AND s.is_published = true
             AND s.published_at IS NOT NULL
             AND s.published_at <= NOW()
-            AND sl.age_rating = 'all'
             AND EXISTS (
                 SELECT 1
                 FROM series_surfaces ss
@@ -265,13 +268,15 @@ type ListGenreFeaturedSeriesRow struct {
 	Title           string        `json:"title"`
 	TitleLocale     string        `json:"title_locale"`
 	EyeCatchImageID uuid.NullUUID `json:"eye_catch_image_id"`
+	AgeRating       string        `json:"age_rating"`
 }
 
 // The series a page of genre tiles draws its covers from: per genre, the
 // positions of its newest leaderboard for the surface first, then its newest
 // published series, up to series_limit. The leaderboard only orders the genre's
-// current members, so a series taken down, moved off the surface, re-rated, or
-// removed from the genre since the batch ran drops out here.
+// current all-ages members, so a series taken down, moved off the surface, or
+// removed from the genre since the batch ran drops out here. Rated series use
+// their publication date rather than borrowing a rank from the all-ages batch.
 func (q *Queries) ListGenreFeaturedSeries(ctx context.Context, arg ListGenreFeaturedSeriesParams) ([]ListGenreFeaturedSeriesRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListGenreFeaturedSeries,
 		pq.Array(arg.GenreIds),
@@ -295,6 +300,7 @@ func (q *Queries) ListGenreFeaturedSeries(ctx context.Context, arg ListGenreFeat
 			&i.Title,
 			&i.TitleLocale,
 			&i.EyeCatchImageID,
+			&i.AgeRating,
 		); err != nil {
 			return nil, err
 		}

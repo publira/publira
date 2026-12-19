@@ -1140,6 +1140,14 @@ const PublishedGenreFeaturedSeries$json = {
       '10': 'eyeCatchImageVariants'
     },
     {'1': 'locale', '3': 4, '4': 1, '5': 9, '10': 'locale'},
+    {
+      '1': 'age_rating',
+      '3': 5,
+      '4': 1,
+      '5': 14,
+      '6': '.publira.types.v1.SeriesAgeRating',
+      '10': 'ageRating'
+    },
   ],
 };
 
@@ -1148,7 +1156,8 @@ final $typed_data.Uint8List publishedGenreFeaturedSeriesDescriptor = $convert.ba
     'ChxQdWJsaXNoZWRHZW5yZUZlYXR1cmVkU2VyaWVzEhsKCXB1YmxpY19pZBgBIAEoCVIIcHVibG'
     'ljSWQSFAoFdGl0bGUYAiABKAlSBXRpdGxlEmAKGGV5ZV9jYXRjaF9pbWFnZV92YXJpYW50cxgD'
     'IAMoCzInLnB1YmxpcmEudHlwZXMudjEuU2VyaWVzRXllQ2F0Y2hWYXJpYW50UhVleWVDYXRjaE'
-    'ltYWdlVmFyaWFudHMSFgoGbG9jYWxlGAQgASgJUgZsb2NhbGU=');
+    'ltYWdlVmFyaWFudHMSFgoGbG9jYWxlGAQgASgJUgZsb2NhbGUSQAoKYWdlX3JhdGluZxgFIAEo'
+    'DjIhLnB1YmxpcmEudHlwZXMudjEuU2VyaWVzQWdlUmF0aW5nUglhZ2VSYXRpbmc=');
 
 @$core.Deprecated('Use listPublishedGenresRequestDescriptor instead')
 const ListPublishedGenresRequest$json = {

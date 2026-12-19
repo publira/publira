@@ -483,6 +483,40 @@ func TestDBListPublishedGenresCountsThePublishedSeriesOfEachGenre(t *testing.T) 
 	}
 }
 
+func TestDBListPublishedGenresIncludesAgeRatedFeaturedSeries(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
+	genre := env.PG.SeedGenre(t, tenant.ID, testutil.GenreSeed{
+		PublicID:     "GENREACTION1",
+		Name:         "Action",
+		DisplayOrder: 1,
+	})
+	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{
+		PublicID:    "SERIESR18ONE",
+		Title:       "R18 Series",
+		Published:   true,
+		PublishedAt: time.Now().Add(-24 * time.Hour),
+		AgeRating:   "r18",
+	})
+	env.PG.SeedSeriesGenre(t, tenant.ID, series.ID, genre.ID)
+
+	resp, err := env.catalogClient().ListPublishedGenres(context.Background(), &publirav1.ListPublishedGenresRequest{
+		Tenant: tenantContext(tenant),
+	})
+	if err != nil {
+		t.Fatalf("ListPublishedGenres: %v", err)
+	}
+	if len(resp.Genres) != 1 || len(resp.Genres[0].FeaturedSeries) != 1 {
+		t.Fatalf("featured series = %v, want the published R18 series", resp.Genres)
+	}
+	featured := resp.Genres[0].FeaturedSeries[0]
+	if featured.PublicId != series.PublicID || featured.AgeRating != publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18 {
+		t.Fatalf("featured series = %v, want %s with R18 rating", featured, series.PublicID)
+	}
+}
+
 func TestDBListPublishedGenresCarriesTheGenresEyeCatch(t *testing.T) {
 	t.Parallel()
 
