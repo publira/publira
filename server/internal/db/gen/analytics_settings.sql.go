@@ -13,7 +13,7 @@ import (
 )
 
 const GetTenantAnalyticsSettings = `-- name: GetTenantAnalyticsSettings :one
-SELECT tenant_id, ga4_measurement_id, gtm_container_id, serving_mode, server_container_url, gateway_path, created_at, updated_at, consent_mode
+SELECT tenant_id, ga4_measurement_id, gtm_container_id, serving_mode, server_container_url, gateway_path, created_at, updated_at, consent_mode, enforce_script_csp
 FROM tenant_analytics_settings
 WHERE tenant_id = $1
 `
@@ -32,6 +32,7 @@ func (q *Queries) GetTenantAnalyticsSettings(ctx context.Context, tenantID uuid.
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ConsentMode,
+		&i.EnforceScriptCsp,
 	)
 	return i, err
 }
@@ -67,7 +68,8 @@ INSERT INTO tenant_analytics_settings (
         serving_mode,
         server_container_url,
         gateway_path,
-        consent_mode
+        consent_mode,
+        enforce_script_csp
     )
 VALUES (
         $1,
@@ -76,7 +78,8 @@ VALUES (
         $4,
         $5,
         $6,
-        $7
+        $7,
+        $8
     ) ON CONFLICT (tenant_id) DO
 UPDATE
 SET ga4_measurement_id = EXCLUDED.ga4_measurement_id,
@@ -85,8 +88,9 @@ SET ga4_measurement_id = EXCLUDED.ga4_measurement_id,
     server_container_url = EXCLUDED.server_container_url,
     gateway_path = EXCLUDED.gateway_path,
     consent_mode = EXCLUDED.consent_mode,
+    enforce_script_csp = EXCLUDED.enforce_script_csp,
     updated_at = NOW()
-RETURNING tenant_id, ga4_measurement_id, gtm_container_id, serving_mode, server_container_url, gateway_path, created_at, updated_at, consent_mode
+RETURNING tenant_id, ga4_measurement_id, gtm_container_id, serving_mode, server_container_url, gateway_path, created_at, updated_at, consent_mode, enforce_script_csp
 `
 
 type UpsertTenantAnalyticsSettingsParams struct {
@@ -97,6 +101,7 @@ type UpsertTenantAnalyticsSettingsParams struct {
 	ServerContainerUrl sql.NullString `json:"server_container_url"`
 	GatewayPath        sql.NullString `json:"gateway_path"`
 	ConsentMode        string         `json:"consent_mode"`
+	EnforceScriptCsp   bool           `json:"enforce_script_csp"`
 }
 
 func (q *Queries) UpsertTenantAnalyticsSettings(ctx context.Context, arg UpsertTenantAnalyticsSettingsParams) (TenantAnalyticsSetting, error) {
@@ -108,6 +113,7 @@ func (q *Queries) UpsertTenantAnalyticsSettings(ctx context.Context, arg UpsertT
 		arg.ServerContainerUrl,
 		arg.GatewayPath,
 		arg.ConsentMode,
+		arg.EnforceScriptCsp,
 	)
 	var i TenantAnalyticsSetting
 	err := row.Scan(
@@ -120,6 +126,7 @@ func (q *Queries) UpsertTenantAnalyticsSettings(ctx context.Context, arg UpsertT
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ConsentMode,
+		&i.EnforceScriptCsp,
 	)
 	return i, err
 }

@@ -93,6 +93,9 @@ var (
 	// ErrContainerIDRequired refuses ConsentModeExternal without a Tag Manager
 	// container for the tenant's consent tool to run in.
 	ErrContainerIDRequired = errors.New("a Tag Manager container ID is required to leave consent to a consent tool in the container")
+	// ErrGatewayRequiredForScriptCSP refuses a Tag Manager container served
+	// outside the gateway while the storefront enforces its script policy.
+	ErrGatewayRequiredForScriptCSP = errors.New("google tag gateway is required to use a Tag Manager container with the storefront script policy enabled")
 	// ErrUnresolvedServingMode is a stored serving mode this build does not
 	// know. There is no stand-in: loading the tag from Google for a tenant that
 	// chose its own container would send its readers' hits somewhere it did not
@@ -126,6 +129,7 @@ type Settings struct {
 	ServerContainerURL string
 	GatewayPath        string
 	ConsentMode        string
+	EnforceScriptCSP   bool
 }
 
 // Default is what a tenant that has saved nothing reads as: no tag, loaded
@@ -173,6 +177,7 @@ func FromRow(row dbmodels.TenantAnalyticsSetting) (Settings, error) {
 		ServerContainerURL: row.ServerContainerUrl.String,
 		GatewayPath:        row.GatewayPath.String,
 		ConsentMode:        row.ConsentMode,
+		EnforceScriptCSP:   row.EnforceScriptCsp,
 	}, nil
 }
 

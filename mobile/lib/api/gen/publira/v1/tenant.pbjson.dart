@@ -631,6 +631,13 @@ const GetTenantAnalyticsSettingsResponse$json = {
       '6': '.publira.v1.TenantSiteVerification',
       '10': 'siteVerification'
     },
+    {
+      '1': 'enforce_script_csp',
+      '3': 3,
+      '4': 1,
+      '5': 8,
+      '10': 'enforceScriptCsp'
+    },
   ],
 };
 
@@ -640,7 +647,8 @@ final $typed_data.Uint8List getTenantAnalyticsSettingsResponseDescriptor =
         'CiJHZXRUZW5hbnRBbmFseXRpY3NTZXR0aW5nc1Jlc3BvbnNlEjoKCmdvb2dsZV90YWcYASABKA'
         'syGy5wdWJsaXJhLnYxLlRlbmFudEdvb2dsZVRhZ1IJZ29vZ2xlVGFnEk8KEXNpdGVfdmVyaWZp'
         'Y2F0aW9uGAIgASgLMiIucHVibGlyYS52MS5UZW5hbnRTaXRlVmVyaWZpY2F0aW9uUhBzaXRlVm'
-        'VyaWZpY2F0aW9u');
+        'VyaWZpY2F0aW9uEiwKEmVuZm9yY2Vfc2NyaXB0X2NzcBgDIAEoCFIQZW5mb3JjZVNjcmlwdENz'
+        'cA==');
 
 @$core.Deprecated('Use getTenantCrawlerSettingsRequestDescriptor instead')
 const GetTenantCrawlerSettingsRequest$json = {

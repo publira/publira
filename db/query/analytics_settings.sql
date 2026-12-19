@@ -27,7 +27,8 @@ INSERT INTO tenant_analytics_settings (
         serving_mode,
         server_container_url,
         gateway_path,
-        consent_mode
+        consent_mode,
+        enforce_script_csp
     )
 VALUES (
         sqlc.arg('tenant_id'),
@@ -36,7 +37,8 @@ VALUES (
         sqlc.arg('serving_mode'),
         sqlc.narg('server_container_url'),
         sqlc.narg('gateway_path'),
-        sqlc.arg('consent_mode')
+        sqlc.arg('consent_mode'),
+        sqlc.arg('enforce_script_csp')
     ) ON CONFLICT (tenant_id) DO
 UPDATE
 SET ga4_measurement_id = EXCLUDED.ga4_measurement_id,
@@ -45,5 +47,6 @@ SET ga4_measurement_id = EXCLUDED.ga4_measurement_id,
     server_container_url = EXCLUDED.server_container_url,
     gateway_path = EXCLUDED.gateway_path,
     consent_mode = EXCLUDED.consent_mode,
+    enforce_script_csp = EXCLUDED.enforce_script_csp,
     updated_at = NOW()
 RETURNING *;

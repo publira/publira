@@ -285,6 +285,9 @@ message GetTenantAnalyticsSettingsResponse {
   TenantGoogleTag google_tag = 1;
   // Absent where the tenant has neither code.
   TenantSiteVerification site_verification = 2;
+  // Whether storefront pages enforce the tenant's script policy, even if a
+  // Google tag has not been configured.
+  bool enforce_script_csp = 3;
 }
 
 message GetTenantCrawlerSettingsRequest {

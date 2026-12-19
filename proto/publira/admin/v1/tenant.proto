@@ -672,6 +672,9 @@ message TenantAnalyticsSettings {
   // chosen nothing reads GOOGLE_TAG_CONSENT_MODE_NOT_REQUIRED. An update that
   // leaves it unspecified keeps the stored mode.
   publira.types.v1.GoogleTagConsentMode consent_mode = 6;
+  // Enforces the storefront's script policy. A Tag Manager container then
+  // requires Google tag gateway. If omitted on update, keep the stored value.
+  optional bool enforce_script_csp = 7;
 }
 
 message GetTenantAnalyticsSettingsRequest {
@@ -685,11 +688,12 @@ message GetTenantAnalyticsSettingsResponse {
 message UpdateTenantAnalyticsSettingsRequest {
   publira.types.v1.TenantContext tenant = 1;
   // Every field but gateway_path is written, and an empty one is cleared,
-  // except an unspecified consent_mode, which keeps the stored one. A
-  // malformed ID or server container URL,
+  // except an unspecified consent_mode or absent enforce_script_csp, which
+  // keep their stored values. A malformed ID or server container URL,
   // GOOGLE_TAG_SERVING_MODE_SERVER_CONTAINER without a server container URL,
-  // and GOOGLE_TAG_CONSENT_MODE_EXTERNAL without a Tag Manager container ID
-  // are invalid_argument naming the field.
+  // GOOGLE_TAG_CONSENT_MODE_EXTERNAL without a Tag Manager container ID, and
+  // a Tag Manager container served outside the gateway under script policy
+  // enforcement are invalid_argument naming the field.
   TenantAnalyticsSettings settings = 2;
   // Replaces gateway_path with a newly generated one, after which the gateway
   // no longer answers on the old one.

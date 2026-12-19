@@ -217,6 +217,40 @@ func TestDBTenantAnalyticsExternalConsentModeRequiresAContainer(t *testing.T) {
 }
 
 // A refused save leaves what was stored alone.
+func TestDBTenantAnalyticsSettingsRequireGatewayForTagManagerWhenEnforcingScriptPolicy(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "CSPTENANT1", "script-policy.example.com", "Script Policy", "CSPUSER01", "admin@script-policy.example.com")
+	settings := &publiraadminv1.TenantAnalyticsSettings{
+		EnforceScriptCsp: new(true),
+		GtmContainerId:   "GTM-ABC1234",
+		ServingMode:      googleServing,
+	}
+	if _, err := updateDBTenantAnalyticsSettings(env, tenant, settings, false); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("save without gateway: got %v, want invalid argument", err)
+	}
+
+	settings.ServingMode = gatewayServing
+	saved, err := updateDBTenantAnalyticsSettings(env, tenant, settings, false)
+	if err != nil || !saved.GetEnforceScriptCsp() || saved.GetGatewayPath() == "" {
+		t.Fatalf("save with gateway: settings = %v, err = %v", saved, err)
+	}
+
+	settings.EnforceScriptCsp = nil
+	saved, err = updateDBTenantAnalyticsSettings(env, tenant, settings, false)
+	if err != nil || !saved.GetEnforceScriptCsp() {
+		t.Fatalf("save from an older console: settings = %v, err = %v", saved, err)
+	}
+
+	settings.EnforceScriptCsp = new(false)
+	settings.ServingMode = googleServing
+	saved, err = updateDBTenantAnalyticsSettings(env, tenant, settings, false)
+	if err != nil || saved.GetEnforceScriptCsp() || saved.GetServingMode() != googleServing {
+		t.Fatalf("save with enforcement disabled: settings = %v, err = %v", saved, err)
+	}
+}
+
 func TestDBTenantAnalyticsSettingsRefuseAMalformedValue(t *testing.T) {
 	t.Parallel()
 

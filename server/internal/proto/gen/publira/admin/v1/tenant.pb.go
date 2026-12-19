@@ -4822,9 +4822,12 @@ type TenantAnalyticsSettings struct {
 	// Never GOOGLE_TAG_CONSENT_MODE_UNSPECIFIED on a read: a tenant that has
 	// chosen nothing reads GOOGLE_TAG_CONSENT_MODE_NOT_REQUIRED. An update that
 	// leaves it unspecified keeps the stored mode.
-	ConsentMode   v1.GoogleTagConsentMode `protobuf:"varint,6,opt,name=consent_mode,json=consentMode,proto3,enum=publira.types.v1.GoogleTagConsentMode" json:"consent_mode,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	ConsentMode v1.GoogleTagConsentMode `protobuf:"varint,6,opt,name=consent_mode,json=consentMode,proto3,enum=publira.types.v1.GoogleTagConsentMode" json:"consent_mode,omitempty"`
+	// Enforces the storefront's script policy. A Tag Manager container then
+	// requires Google tag gateway. If omitted on update, keep the stored value.
+	EnforceScriptCsp *bool `protobuf:"varint,7,opt,name=enforce_script_csp,json=enforceScriptCsp,proto3,oneof" json:"enforce_script_csp,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *TenantAnalyticsSettings) Reset() {
@@ -4897,6 +4900,13 @@ func (x *TenantAnalyticsSettings) GetConsentMode() v1.GoogleTagConsentMode {
 		return x.ConsentMode
 	}
 	return v1.GoogleTagConsentMode(0)
+}
+
+func (x *TenantAnalyticsSettings) GetEnforceScriptCsp() bool {
+	if x != nil && x.EnforceScriptCsp != nil {
+		return *x.EnforceScriptCsp
+	}
+	return false
 }
 
 type GetTenantAnalyticsSettingsRequest struct {
@@ -4991,11 +5001,12 @@ type UpdateTenantAnalyticsSettingsRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	// Every field but gateway_path is written, and an empty one is cleared,
-	// except an unspecified consent_mode, which keeps the stored one. A
-	// malformed ID or server container URL,
+	// except an unspecified consent_mode or absent enforce_script_csp, which
+	// keep their stored values. A malformed ID or server container URL,
 	// GOOGLE_TAG_SERVING_MODE_SERVER_CONTAINER without a server container URL,
-	// and GOOGLE_TAG_CONSENT_MODE_EXTERNAL without a Tag Manager container ID
-	// are invalid_argument naming the field.
+	// GOOGLE_TAG_CONSENT_MODE_EXTERNAL without a Tag Manager container ID, and
+	// a Tag Manager container served outside the gateway under script policy
+	// enforcement are invalid_argument naming the field.
 	Settings *TenantAnalyticsSettings `protobuf:"bytes,2,opt,name=settings,proto3" json:"settings,omitempty"`
 	// Replaces gateway_path with a newly generated one, after which the gateway
 	// no longer answers on the old one.
@@ -6238,14 +6249,16 @@ const file_publira_admin_v1_tenant_proto_rawDesc = "" +
 	"*UpdateTenantEmailRejectionSettingsResponse\x12J\n" +
 	"\bsettings\x18\x01 \x01(\v2..publira.admin.v1.TenantEmailRejectionSettingsR\bsettings\x12G\n" +
 	" disposable_domain_list_available\x18\x02 \x01(\bR\x1ddisposableDomainListAvailable\x12\x1a\n" +
-	"\brevision\x18\x03 \x01(\x03R\brevision\"\xdc\x02\n" +
+	"\brevision\x18\x03 \x01(\x03R\brevision\"\xa6\x03\n" +
 	"\x17TenantAnalyticsSettings\x12,\n" +
 	"\x12ga4_measurement_id\x18\x01 \x01(\tR\x10ga4MeasurementId\x12(\n" +
 	"\x10gtm_container_id\x18\x02 \x01(\tR\x0egtmContainerId\x12I\n" +
 	"\fserving_mode\x18\x03 \x01(\x0e2&.publira.types.v1.GoogleTagServingModeR\vservingMode\x120\n" +
 	"\x14server_container_url\x18\x04 \x01(\tR\x12serverContainerUrl\x12!\n" +
 	"\fgateway_path\x18\x05 \x01(\tR\vgatewayPath\x12I\n" +
-	"\fconsent_mode\x18\x06 \x01(\x0e2&.publira.types.v1.GoogleTagConsentModeR\vconsentMode\"\\\n" +
+	"\fconsent_mode\x18\x06 \x01(\x0e2&.publira.types.v1.GoogleTagConsentModeR\vconsentMode\x121\n" +
+	"\x12enforce_script_csp\x18\a \x01(\bH\x00R\x10enforceScriptCsp\x88\x01\x01B\x15\n" +
+	"\x13_enforce_script_csp\"\\\n" +
 	"!GetTenantAnalyticsSettingsRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\"k\n" +
 	"\"GetTenantAnalyticsSettingsResponse\x12E\n" +
@@ -6713,6 +6726,7 @@ func file_publira_admin_v1_tenant_proto_init() {
 	file_publira_admin_v1_tenant_proto_msgTypes[70].OneofWrappers = []any{}
 	file_publira_admin_v1_tenant_proto_msgTypes[75].OneofWrappers = []any{}
 	file_publira_admin_v1_tenant_proto_msgTypes[83].OneofWrappers = []any{}
+	file_publira_admin_v1_tenant_proto_msgTypes[85].OneofWrappers = []any{}
 	file_publira_admin_v1_tenant_proto_msgTypes[99].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

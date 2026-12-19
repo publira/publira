@@ -1368,6 +1368,9 @@ type GetTenantAnalyticsSettingsResponse struct {
 	GoogleTag *TenantGoogleTag `protobuf:"bytes,1,opt,name=google_tag,json=googleTag,proto3" json:"google_tag,omitempty"`
 	// Absent where the tenant has neither code.
 	SiteVerification *TenantSiteVerification `protobuf:"bytes,2,opt,name=site_verification,json=siteVerification,proto3" json:"site_verification,omitempty"`
+	// Whether storefront pages enforce the tenant's script policy, even if a
+	// Google tag has not been configured.
+	EnforceScriptCsp bool `protobuf:"varint,3,opt,name=enforce_script_csp,json=enforceScriptCsp,proto3" json:"enforce_script_csp,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -1414,6 +1417,13 @@ func (x *GetTenantAnalyticsSettingsResponse) GetSiteVerification() *TenantSiteVe
 		return x.SiteVerification
 	}
 	return nil
+}
+
+func (x *GetTenantAnalyticsSettingsResponse) GetEnforceScriptCsp() bool {
+	if x != nil {
+		return x.EnforceScriptCsp
+	}
+	return false
 }
 
 type GetTenantCrawlerSettingsRequest struct {
@@ -1625,11 +1635,12 @@ const file_publira_v1_tenant_proto_rawDesc = "" +
 	"\fconsent_mode\x18\x06 \x01(\x0e2&.publira.types.v1.GoogleTagConsentModeR\vconsentMode\"\x88\x01\n" +
 	"\x16TenantSiteVerification\x128\n" +
 	"\x18google_site_verification\x18\x01 \x01(\tR\x16googleSiteVerification\x124\n" +
-	"\x16bing_site_verification\x18\x02 \x01(\tR\x14bingSiteVerification\"\xb1\x01\n" +
+	"\x16bing_site_verification\x18\x02 \x01(\tR\x14bingSiteVerification\"\xdf\x01\n" +
 	"\"GetTenantAnalyticsSettingsResponse\x12:\n" +
 	"\n" +
 	"google_tag\x18\x01 \x01(\v2\x1b.publira.v1.TenantGoogleTagR\tgoogleTag\x12O\n" +
-	"\x11site_verification\x18\x02 \x01(\v2\".publira.v1.TenantSiteVerificationR\x10siteVerification\"Z\n" +
+	"\x11site_verification\x18\x02 \x01(\v2\".publira.v1.TenantSiteVerificationR\x10siteVerification\x12,\n" +
+	"\x12enforce_script_csp\x18\x03 \x01(\bR\x10enforceScriptCsp\"Z\n" +
 	"\x1fGetTenantCrawlerSettingsRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\"{\n" +
 	" GetTenantCrawlerSettingsResponse\x120\n" +
