@@ -1814,6 +1814,7 @@ class Episode extends $pb.GeneratedMessage {
     $core.String? coinName,
     $core.int? previewPageCount,
     EpisodeReview? review,
+    $core.String? storeProductId,
   }) {
     final result = Episode._();
     if (publicId != null) result.publicId = publicId;
@@ -1848,6 +1849,7 @@ class Episode extends $pb.GeneratedMessage {
     if (coinName != null) result.coinName = coinName;
     if (previewPageCount != null) result.previewPageCount = previewPageCount;
     if (review != null) result.review = review;
+    if (storeProductId != null) result.storeProductId = storeProductId;
     return result;
   }
 
@@ -1900,6 +1902,7 @@ class Episode extends $pb.GeneratedMessage {
     ..aI(27, _omitFieldNames ? '' : 'previewPageCount')
     ..aOM<EpisodeReview>(28, _omitFieldNames ? '' : 'review',
         subBuilder: EpisodeReview.$_createMessage)
+    ..aOS(29, _omitFieldNames ? '' : 'storeProductId')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2264,6 +2267,28 @@ class Episode extends $pb.GeneratedMessage {
   void clearReview() => $_clearField(28);
   @$pb.TagNumber(28)
   EpisodeReview ensureReview() => $_ensure(27);
+
+  /// The store product the permanent copy is sold as now, the one
+  /// StartStorePurchase opens an intent at without a promotion code: that of
+  /// campaign_price while a campaign is open and of price otherwise, such as
+  /// `episode_300`. The app asks the store what it charges for this product to
+  /// quote the episode at the store's price before the reader starts the
+  /// purchase.
+  ///
+  /// Set on GetEpisodeDetail and on the episodes GetSeriesDetail lists when the
+  /// read is the app's, the tenant's app sells through the store, and the
+  /// episode is priced and may be bought in the app (purchase_availability).
+  /// Empty everywhere else, the storefront's reads and the console's included.
+  /// Like the prices beside it, it says nothing about the reader: an episode
+  /// the reader already holds still names its product.
+  @$pb.TagNumber(29)
+  $core.String get storeProductId => $_getSZ(28);
+  @$pb.TagNumber(29)
+  set storeProductId($core.String value) => $_setString(28, value);
+  @$pb.TagNumber(29)
+  $core.bool hasStoreProductId() => $_has(28);
+  @$pb.TagNumber(29)
+  void clearStoreProductId() => $_clearField(29);
 }
 
 /// The latest round of an episode's review.

@@ -2286,6 +2286,14 @@ message PromotionCodeQuote {
   // payment.
   int32 price = 3;
   Refusal refusal = 4;
+  // With PreviewPromotionCodeRequest.store, the store product `price` is sold
+  // as, such as `episode_200`: that of the discounted price on a quote, which
+  // StartStorePurchase opens the intent at with the code, and that of the
+  // price without the code with REFUSAL_NOT_APPLICABLE and
+  // REFUSAL_NO_STORE_PRODUCT. The app asks the store what it charges for this
+  // product to quote the sale at the store's price. Empty without `store`, and
+  // wherever `price` is 0, since the store then sells nothing.
+  string store_product_id = 5;
 }
 
 // Starts a provider checkout of a tip to the Authors of an episode, at one of

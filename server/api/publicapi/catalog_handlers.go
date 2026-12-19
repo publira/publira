@@ -1061,8 +1061,15 @@ func (s *apiServer) GetSeriesDetail(
 	if err != nil {
 		return nil, err
 	}
+	namesStoreProducts, err := s.namesStoreProducts(ctx, tenant.ID, surface)
+	if err != nil {
+		return nil, err
+	}
 	for _, episode := range res.Episodes {
 		setEpisodeCoinPrices(episode, coins)
+		if namesStoreProducts {
+			setEpisodeStoreProduct(episode)
+		}
 	}
 
 	return res, nil
@@ -1326,6 +1333,13 @@ func (s *apiServer) GetEpisodeDetail(
 		return nil, err
 	}
 	setEpisodeCoinPrices(episode, coins)
+	namesStoreProducts, err := s.namesStoreProducts(ctx, tenant.ID, surface)
+	if err != nil {
+		return nil, err
+	}
+	if namesStoreProducts {
+		setEpisodeStoreProduct(episode)
+	}
 	tipAmounts, err := s.tenantTipAmounts(ctx, tenant.ID)
 	if err != nil {
 		return nil, err

@@ -907,6 +907,7 @@ const Episode$json = {
       '6': '.publira.types.v1.EpisodeReview',
       '10': 'review'
     },
+    {'1': 'store_product_id', '3': 29, '4': 1, '5': 9, '10': 'storeProductId'},
   ],
 };
 
@@ -934,7 +935,8 @@ final $typed_data.Uint8List episodeDescriptor = $convert.base64Decode(
     'gFUgljb2luUHJpY2USKgoRY29pbl9yZW50YWxfcHJpY2UYGSABKAVSD2NvaW5SZW50YWxQcmlj'
     'ZRIbCgljb2luX25hbWUYGiABKAlSCGNvaW5OYW1lEiwKEnByZXZpZXdfcGFnZV9jb3VudBgbIA'
     'EoBVIQcHJldmlld1BhZ2VDb3VudBI3CgZyZXZpZXcYHCABKAsyHy5wdWJsaXJhLnR5cGVzLnYx'
-    'LkVwaXNvZGVSZXZpZXdSBnJldmlldw==');
+    'LkVwaXNvZGVSZXZpZXdSBnJldmlldxIoChBzdG9yZV9wcm9kdWN0X2lkGB0gASgJUg5zdG9yZV'
+    'Byb2R1Y3RJZA==');
 
 @$core.Deprecated('Use episodeReviewDescriptor instead')
 const EpisodeReview$json = {

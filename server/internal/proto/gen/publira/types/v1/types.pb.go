@@ -2562,9 +2562,23 @@ type Episode struct {
 	// Where the episode stands in its tenant's review, from the latest round of
 	// it. Set on the console's reads and writes of an episode a round was ever
 	// opened for, and absent on every other episode and on the public reads.
-	Review        *EpisodeReview `protobuf:"bytes,28,opt,name=review,proto3" json:"review,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Review *EpisodeReview `protobuf:"bytes,28,opt,name=review,proto3" json:"review,omitempty"`
+	// The store product the permanent copy is sold as now, the one
+	// StartStorePurchase opens an intent at without a promotion code: that of
+	// campaign_price while a campaign is open and of price otherwise, such as
+	// `episode_300`. The app asks the store what it charges for this product to
+	// quote the episode at the store's price before the reader starts the
+	// purchase.
+	//
+	// Set on GetEpisodeDetail and on the episodes GetSeriesDetail lists when the
+	// read is the app's, the tenant's app sells through the store, and the
+	// episode is priced and may be bought in the app (purchase_availability).
+	// Empty everywhere else, the storefront's reads and the console's included.
+	// Like the prices beside it, it says nothing about the reader: an episode
+	// the reader already holds still names its product.
+	StoreProductId string `protobuf:"bytes,29,opt,name=store_product_id,json=storeProductId,proto3" json:"store_product_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *Episode) Reset() {
@@ -2791,6 +2805,13 @@ func (x *Episode) GetReview() *EpisodeReview {
 		return x.Review
 	}
 	return nil
+}
+
+func (x *Episode) GetStoreProductId() string {
+	if x != nil {
+		return x.StoreProductId
+	}
+	return ""
 }
 
 // The latest round of an episode's review.
@@ -4608,7 +4629,8 @@ const file_publira_types_v1_types_proto_rawDesc = "" +
 	"\x02id\x18\x16 \x01(\tR\x02id\x12.\n" +
 	"\x13rental_period_hours\x18\x17 \x01(\x05R\x11rentalPeriodHours\x12\x16\n" +
 	"\x06locale\x18\x18 \x01(\tR\x06locale\x126\n" +
-	"\x17bundle_discount_percent\x18\x19 \x01(\x05R\x15bundleDiscountPercentJ\x04\b\a\x10\bJ\x04\b\b\x10\t\"\xdb\t\n" +
+	"\x17bundle_discount_percent\x18\x19 \x01(\x05R\x15bundleDiscountPercentJ\x04\b\a\x10\bJ\x04\b\b\x10\t\"\x85\n" +
+	"\n" +
 	"\aEpisode\x12\x1b\n" +
 	"\tpublic_id\x18\x01 \x01(\tR\bpublicId\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x1f\n" +
@@ -4641,7 +4663,8 @@ const file_publira_types_v1_types_proto_rawDesc = "" +
 	"\x11coin_rental_price\x18\x19 \x01(\x05R\x0fcoinRentalPrice\x12\x1b\n" +
 	"\tcoin_name\x18\x1a \x01(\tR\bcoinName\x12,\n" +
 	"\x12preview_page_count\x18\x1b \x01(\x05R\x10previewPageCount\x127\n" +
-	"\x06review\x18\x1c \x01(\v2\x1f.publira.types.v1.EpisodeReviewR\x06review\"\xa7\x01\n" +
+	"\x06review\x18\x1c \x01(\v2\x1f.publira.types.v1.EpisodeReviewR\x06review\x12(\n" +
+	"\x10store_product_id\x18\x1d \x01(\tR\x0estoreProductId\"\xa7\x01\n" +
 	"\rEpisodeReview\x12:\n" +
 	"\x05state\x18\x01 \x01(\x0e2$.publira.types.v1.EpisodeReviewStateR\x05state\x12!\n" +
 	"\fsubmitted_at\x18\x02 \x01(\tR\vsubmittedAt\x12\x1d\n" +

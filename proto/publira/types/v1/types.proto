@@ -440,6 +440,20 @@ message Episode {
   // it. Set on the console's reads and writes of an episode a round was ever
   // opened for, and absent on every other episode and on the public reads.
   EpisodeReview review = 28;
+  // The store product the permanent copy is sold as now, the one
+  // StartStorePurchase opens an intent at without a promotion code: that of
+  // campaign_price while a campaign is open and of price otherwise, such as
+  // `episode_300`. The app asks the store what it charges for this product to
+  // quote the episode at the store's price before the reader starts the
+  // purchase.
+  //
+  // Set on GetEpisodeDetail and on the episodes GetSeriesDetail lists when the
+  // read is the app's, the tenant's app sells through the store, and the
+  // episode is priced and may be bought in the app (purchase_availability).
+  // Empty everywhere else, the storefront's reads and the console's included.
+  // Like the prices beside it, it says nothing about the reader: an episode
+  // the reader already holds still names its product.
+  string store_product_id = 29;
 }
 
 // Where an episode stands in review: the step a tenant may require between
