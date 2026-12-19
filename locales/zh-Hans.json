@@ -7514,6 +7514,7 @@
       "subject_label": "主题（可选）",
       "subject_too_long": "主题不能超过{$max}个字符。",
       "submit": "发送",
+      "submit_duplicate": "您刚刚已发送过这条消息。相同的内容需过一段时间才能再次发送。",
       "submit_failed": "无法发送您的消息。请重试。",
       "title": "联系我们"
     },

@@ -270,6 +270,7 @@ class _ContactScreenState extends State<ContactScreen> {
       ContactFailureKind.network => messages.errorsRpcUnavailable,
       ContactFailureKind.invalid => messages.errorsRpcInvalidArgument,
       ContactFailureKind.rateLimited => messages.errorsRpcRateLimited,
+      ContactFailureKind.duplicate => messages.contactSubmitDuplicate,
       ContactFailureKind.unexpected => messages.contactSubmitFailed,
     };
   }

@@ -168,6 +168,31 @@ void main() {
     expect(sent, findsOneWidget);
   });
 
+  testWidgets('a repeated message says it has already been sent', (
+    tester,
+  ) async {
+    contact.failure = const ContactFailure(ContactFailureKind.duplicate);
+    await pumpApp(tester);
+    await pumpUntilFound(tester, contactRow);
+    await tester.tap(contactRow);
+    await pumpUntilFound(tester, submit);
+
+    await tester.enterText(emailField, 'guest@example.com');
+    await tester.enterText(bodyField, 'I cannot sign in.');
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+
+    expect(error, findsOneWidget);
+    expect(
+      find.text(
+        'You have just sent this message. '
+        'The same message can be sent again after a while.',
+      ),
+      findsOneWidget,
+    );
+    expect(sent, findsNothing);
+  });
+
   testWidgets('an incomplete form sends nothing and says what is missing', (
     tester,
   ) async {

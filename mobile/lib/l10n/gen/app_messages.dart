@@ -1877,6 +1877,11 @@ final class AppMessages {
     return _format('mobile.contact.submit');
   }
 
+  /// `mobile.contact.submit_duplicate`
+  String get contactSubmitDuplicate {
+    return _format('mobile.contact.submit_duplicate');
+  }
+
   /// `mobile.contact.submit_failed`
   String get contactSubmitFailed {
     return _format('mobile.contact.submit_failed');
@@ -5373,6 +5378,8 @@ const _jaSources = <String, String>{
   'mobile.contact.subject_label': '件名 (任意)',
   'mobile.contact.subject_too_long': '件名は{\$max}文字以内で入力してください。',
   'mobile.contact.submit': '送信する',
+  'mobile.contact.submit_duplicate':
+      'このメッセージはさきほど送信済みです。同じ内容は、しばらく時間をおいてから送信できます。',
   'mobile.contact.submit_failed': '送信できませんでした。もう一度お試しください。',
   'mobile.contact.title': 'お問い合わせ',
   'mobile.continue_sign_up.description': '下記のページに同意すると、アカウントが作成されます。',
@@ -6534,6 +6541,8 @@ const _enSources = <String, String>{
   'mobile.contact.subject_too_long':
       'Keep the subject to {\$max} characters or fewer.',
   'mobile.contact.submit': 'Send',
+  'mobile.contact.submit_duplicate':
+      'You have just sent this message. The same message can be sent again after a while.',
   'mobile.contact.submit_failed':
       'Could not send your message. Please try again.',
   'mobile.contact.title': 'Contact',
@@ -7739,6 +7748,7 @@ const _koSources = <String, String>{
   'mobile.contact.subject_label': '제목(선택)',
   'mobile.contact.subject_too_long': '제목은 {\$max}자 이내로 입력해 주세요.',
   'mobile.contact.submit': '보내기',
+  'mobile.contact.submit_duplicate': '방금 보낸 메시지입니다. 같은 내용은 잠시 후에 다시 보낼 수 있습니다.',
   'mobile.contact.submit_failed': '메시지를 보내지 못했습니다. 다시 시도해 주세요.',
   'mobile.contact.title': '문의하기',
   'mobile.continue_sign_up.description': '아래 페이지에 동의하면 계정이 만들어집니다.',
@@ -8800,6 +8810,7 @@ const _zhHansSources = <String, String>{
   'mobile.contact.subject_label': '主题（可选）',
   'mobile.contact.subject_too_long': '主题不能超过{\$max}个字符。',
   'mobile.contact.submit': '发送',
+  'mobile.contact.submit_duplicate': '您刚刚已发送过这条消息。相同的内容需过一段时间才能再次发送。',
   'mobile.contact.submit_failed': '无法发送您的消息。请重试。',
   'mobile.contact.title': '联系我们',
   'mobile.continue_sign_up.description': '同意以下页面后即可创建账户。',
@@ -9786,6 +9797,7 @@ const _zhHantSources = <String, String>{
   'mobile.contact.subject_label': '主旨（選填）',
   'mobile.contact.subject_too_long': '主旨不能超過{\$max}個字元。',
   'mobile.contact.submit': '傳送',
+  'mobile.contact.submit_duplicate': '您剛剛已傳送過這則訊息。相同的內容需過一段時間才能再次傳送。',
   'mobile.contact.submit_failed': '無法傳送您的訊息。請再試一次。',
   'mobile.contact.title': '聯絡我們',
   'mobile.continue_sign_up.description': '同意以下頁面後即可建立帳戶。',

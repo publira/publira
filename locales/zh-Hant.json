@@ -7514,6 +7514,7 @@
       "subject_label": "主旨（選填）",
       "subject_too_long": "主旨不能超過{$max}個字元。",
       "submit": "傳送",
+      "submit_duplicate": "您剛剛已傳送過這則訊息。相同的內容需過一段時間才能再次傳送。",
       "submit_failed": "無法傳送您的訊息。請再試一次。",
       "title": "聯絡我們"
     },
