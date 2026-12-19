@@ -88,7 +88,7 @@ e2e/
     └── __screenshots__/   # committed screenshot baselines, one directory per project; the documentation's are under docs/
 ```
 
-- **Compose dependencies:** PostgreSQL 18, Valkey (Redis-compatible), RustFS (S3-compatible, path-style, bucket `publira`), Mailpit (SMTP sink), Traefik, and the browser the screenshot projects connect to.
+- **Compose dependencies:** PostgreSQL 18 (or the image `PUBLIRA_TEST_POSTGRES_IMAGE` names, [below](#postgresql-major)), Valkey (Redis-compatible), RustFS (S3-compatible, path-style, bucket `publira`), Mailpit (SMTP sink), Traefik, and the browser the screenshot projects connect to.
 - **Host processes:** the server (`publira server`, carrying all three Connect namespaces under `/rpc` and the images on one port; the binary built on the host, run by `scripts/server.sh` in the image `server/Dockerfile` builds, on the host's network), email-renderer, the worker (`publira worker`, which also runs the periodic jobs that promote due episodes, apply free window boundaries, roll tenant days, and apply series' free-after-publication rules, on the intervals `PUBLIRA_E2E_PUBLISH_EPISODES_INTERVAL_SEC`, `PUBLIRA_E2E_FREE_WINDOW_INTERVAL_SEC`, `PUBLIRA_E2E_TENANT_DAY_INTERVAL_SEC`, and `PUBLIRA_E2E_FREE_AFTER_INTERVAL_SEC` shorten to seconds), and standalone `web-storefront`, `web-admin`, and `web-platform` (`node server.js`). None of them traces unless the run selects `PUBLIRA_E2E_TRACING=on` ([Trace propagation](#trace-propagation)): `scripts/lib.sh` drops an inherited `PUBLIRA_TRACING_ENABLED`, so a run inside the Dev Container starts them the way CI does.
 - **Seed:** development `task db:setup`: public domain `localhost:<edge>`, admin domain `admin.localhost:<edge>`, tenant `Seed Tenant`, and platform user `platform@example.com`. The seed tenant and `platform_config` both store `en` as their default locale, so every console and public site opens in English with no `publira_locale` cookie — which is the copy the specs locate elements by. `task e2e:db` then runs `task storage:seed`, which uploads the images `db/seeds/dev/060_images.sql` names: an eye-catch for every series and label, an icon for every creator, and eight body pages for every episode, so the canvas viewer has something to draw whichever episode a spec opens. The two commenting suites seed episodes of their own, so they call `scripts/upload-episode-pages.sh` for those after applying their scenario: the comment section is the page after the last page of an episode, so those episodes need pages to turn as well, and seeding their tenants for the whole stack would put them in the tenant list the platform screenshot baseline photographs.
 
@@ -210,6 +210,17 @@ The stack traces nothing. `PUBLIRA_E2E_TRACING` selects whether it does, and `sc
 | `on` | `PUBLIRA_TRACING_ENABLED=true`, exporting over OTLP to `http://127.0.0.1:<PUBLIRA_E2E_JAEGER_OTLP_PORT>`, every root span sampled | The `jaeger` service, through `COMPOSE_PROFILES=tracing`, on `PUBLIRA_E2E_JAEGER_OTLP_PORT` (default `4319`) for the intake and `PUBLIRA_E2E_JAEGER_QUERY_PORT` (default `16687`) for the query API, which a spec reads at `PUBLIRA_E2E_JAEGER_BASE_URL` |
 
 `task e2e:tracing` sets `PUBLIRA_E2E_TRACING=on` and `PUBLIRA_E2E_GROUP=tracing`, which runs one project, `trace-propagation` (`tests/storefront.trace-propagation.spec.ts`). The run of the whole graph leaves the group out, since its stack traces nothing.
+
+## PostgreSQL major
+
+The `postgres` service runs the PostgreSQL 18 image `compose.yaml` pins. `PUBLIRA_TEST_POSTGRES_IMAGE` names another image in its place, which is how a run is taken on PostgreSQL 19, the other major a release is tested against:
+
+```bash
+PUBLIRA_TEST_POSTGRES_IMAGE=postgres:19-alpine task e2e
+PUBLIRA_TEST_POSTGRES_IMAGE=postgres:19-alpine task e2e:restore
+```
+
+The same variable chooses the image of the Go integration tests, the [bootstrap check](bootstrap/README.md), and `task docker:smoke:publiractl`. In CI, `Test / Restore` runs on both majors and the other Playwright groups on PostgreSQL 18 alone, as [the workflow overview](../.github/workflows/README.md#postgresql-majors) lists.
 
 ## Backup and restore
 
@@ -342,6 +353,6 @@ Job: **Test / E2E** (`.github/workflows/ci.yml`)
 
 Job: **Test / E2E Search** runs `task e2e:search`. Its path filter is the OpenSearch backend and its wiring — the search packages under `server/`, `db/query/catalog_index.sql`, `infra/docker/opensearch/**`, the E2E compose file, lifecycle scripts, Taskfile, Playwright configuration, `tests/catalog.search.spec.ts`, `tests/platform.search-settings.spec.ts` and the Platform Console screen it drives, the helpers under `src/`, and `db/seeds/**`, whose rows the OpenSearch-only cases search for — and its failure artifact is `e2e-search-artifacts`.
 
-Job: **Test / Restore** runs `task e2e:restore`; its path filter is in [the workflow overview](../.github/workflows/README.md#path-filters), and its failure artifact is `restore-artifacts`.
+Job: **Test / Restore** runs `task e2e:restore` once on each PostgreSQL major, as `Test / Restore (PostgreSQL 18)` and `Test / Restore (PostgreSQL 19)`; its path filter is in [the workflow overview](../.github/workflows/README.md#path-filters), and its failure artifact is `restore-artifacts-postgres-<major>`.
 
 See [the workflow overview](../.github/workflows/README.md) for job layout, filters, and failure triage.

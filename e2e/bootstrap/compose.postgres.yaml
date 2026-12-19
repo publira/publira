@@ -1,0 +1,8 @@
+# Overlay that runs `db` on PUBLIRA_TEST_POSTGRES_IMAGE, added by
+# scripts/lib.sh only when that is set. Without it the check runs the image the
+# root compose.yaml pins, which is the definition it exists to exercise, so the
+# image is not taken from the variable in compose.override.yaml.
+
+services:
+  db:
+    image: ${PUBLIRA_TEST_POSTGRES_IMAGE:?}
