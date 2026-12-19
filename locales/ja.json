@@ -4677,6 +4677,8 @@
         "measurement_id_description": "Googleアナリティクス4でのサイトのウェブデータストリームのIDで、G-で始まります。Googleアナリティクスのストリームの詳細に表示されます。",
         "container_id": "タグマネージャーのコンテナID",
         "container_id_description": "GoogleタグマネージャーでのサイトのウェブコンテナのIDで、GTM-で始まります。コンテナのワークスペースの上部に表示されます。",
+        "script_policy": "サイトのスクリプトポリシーを適用",
+        "script_policy_description": "サイトで実行できるスクリプトを制限します。この設定でタグマネージャーのコンテナを使うには、Googleタグゲートウェイを選んでください。",
         "serving_mode": "タグの読み込み元",
         "serving_modes": {
           "google": {
@@ -4744,6 +4746,7 @@
           "universal_analytics_id": "ユニバーサルアナリティクスのID (UA-) では、Googleはデータを収集していません。G-で始まるGoogleアナリティクス4の測定IDを入力してください。",
           "container_id_invalid": "コンテナIDは、GTM-ABC1234のようにGTM-に続けて英数字で入力してください。",
           "container_id_required": "同意ツールを動かすタグマネージャーのコンテナIDを入力するか、「読者の同意」でほかの選択肢を選んでください。",
+          "script_policy_gateway_required": "サイトのスクリプトポリシーを適用してタグマネージャーのコンテナを使うには、Googleタグゲートウェイを選んでください。",
           "serving_mode_invalid": "タグの読み込み元を選んでください。",
           "consent_mode_invalid": "タグを動かす前に読者に尋ねるかどうかを選んでください。",
           "server_container_url_invalid": "https://sgtm.example.comのように、ドメイン名のhttpsのアドレスをパスを含めずに入力してください。",

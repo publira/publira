@@ -58,6 +58,7 @@ export const isServerContainerOrigin = (value: string): boolean => {
 
 export const googleTagFormFields = {
   consentMode: { kind: "value", name: "consent_mode" },
+  enforceScriptCsp: { kind: "value", name: "enforce_script_csp" },
   ga4MeasurementId: { kind: "value", name: "ga4_measurement_id" },
   gtmContainerId: { kind: "value", name: "gtm_container_id" },
   regenerateGatewayPath: { kind: "value", name: "regenerate_gateway_path" },
@@ -86,6 +87,10 @@ export const googleTagFormSchema = async (
       consentMode: z.enum(GOOGLE_TAG_CONSENT_MODES, {
         error: t("admin.settings.google_tag.validation.consent_mode_invalid"),
       }),
+      enforceScriptCsp: z
+        .enum(["true", "false"])
+        .transform((value) => value === "true")
+        .optional(),
       ga4MeasurementId: trimmed.transform((value) => value.toUpperCase()),
       gtmContainerId: trimmed.transform((value) => value.toUpperCase()),
       regenerateGatewayPath: checkboxOnFormSchema,
@@ -138,6 +143,20 @@ export const googleTagFormSchema = async (
       }
 
       if (
+        value.enforceScriptCsp &&
+        value.gtmContainerId &&
+        value.servingMode !== "gateway"
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          message: t(
+            "admin.settings.google_tag.validation.script_policy_gateway_required"
+          ),
+          path: ["servingMode"],
+        });
+      }
+
+      if (
         value.serverContainerUrl &&
         !isServerContainerOrigin(value.serverContainerUrl)
       ) {
@@ -165,6 +184,7 @@ export const googleTagFormSchema = async (
       regenerateGatewayPath: value.regenerateGatewayPath,
       settings: {
         consentMode: value.consentMode,
+        enforceScriptCsp: value.enforceScriptCsp,
         ga4MeasurementId: value.ga4MeasurementId,
         gtmContainerId: value.gtmContainerId,
         serverContainerUrl: value.serverContainerUrl,

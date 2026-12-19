@@ -3,7 +3,10 @@
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { reopenAnalyticsConsentBanner } from "#lib/analytics-consent";
+import {
+  initializeAnalyticsConsent,
+  reopenAnalyticsConsentBanner,
+} from "#lib/analytics-consent";
 import { renderWithClientMessages } from "#lib/render-with-client-messages";
 
 import { AnalyticsConsentPrompt } from "./analytics-consent-prompt";
@@ -31,6 +34,7 @@ afterEach(() => {
   // oxlint-disable-next-line unicorn/no-document-cookie -- the test plays the browser the banner writes to
   document.cookie = `${COOKIE}=; Max-Age=0; Path=/`;
   delete window.dataLayer;
+  delete window.gtag;
 });
 
 const banner = () =>
@@ -71,10 +75,7 @@ describe("AnalyticsConsentPrompt", () => {
   });
 
   it("comes back from Cookie settings, and the changed answer is sent to Google", async () => {
-    // The defaults the loader runs, which the answers are sent against.
-    window.dataLayer = [
-      { 0: "consent", 1: "default", 2: { analytics_storage: "denied" } },
-    ];
+    initializeAnalyticsConsent(null);
     await renderChrome();
     fireEvent.click(screen.getByRole("button", { name: "Accept" }));
     expect(banner()).toBeNull();

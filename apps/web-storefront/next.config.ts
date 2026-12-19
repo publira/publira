@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
   experimental: {
     // `assertSameOrigin()` terminates rejected Server Actions with Next's 403.
     authInterrupts: true,
+    // Keep prerendered shells usable under the script policy without a nonce.
+    externalBrowserRuntime: true,
     // Unmatched URLs skip the [tenant_id] layout tree.
     globalNotFound: true,
     // A reader's icon reaches its Server Action as an image of up to 10 MiB

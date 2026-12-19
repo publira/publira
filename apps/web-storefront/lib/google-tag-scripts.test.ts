@@ -1,13 +1,6 @@
-import { runInNewContext } from "node:vm";
-
 import { describe, expect, it } from "vitest";
 
-import {
-  googleTagScripts,
-  gtagConsentDefaultScript,
-  gtagInitScript,
-  loadsGoogleTagOn,
-} from "./google-tag-scripts";
+import { googleTagScripts, loadsGoogleTagOn } from "./google-tag-scripts";
 import type { GoogleTagServing } from "./google-tag-scripts";
 
 const ORIGIN = "https://comics.example.com";
@@ -26,7 +19,7 @@ describe("googleTagScripts", () => {
         measurementId: "G-ABC123DEF4",
         src: "https://www.googletagmanager.com/gtag/js?id=G-ABC123DEF4",
       },
-      gtm: { containerId: "GTM-ABC1234" },
+      gtm: { src: "https://www.googletagmanager.com/gtm.js?id=GTM-ABC1234" },
     });
   });
 
@@ -46,8 +39,7 @@ describe("googleTagScripts", () => {
         src: "https://sgtm.example.com/gtag/js?id=G-ABC123DEF4",
       },
       gtm: {
-        containerId: "GTM-ABC1234",
-        scriptUrl: "https://sgtm.example.com/gtm.js",
+        src: "https://sgtm.example.com/gtm.js?id=GTM-ABC1234",
       },
     });
   });
@@ -64,8 +56,7 @@ describe("googleTagScripts", () => {
         src: "https://comics.example.com/_abcdefghijklmnop/?id=G-ABC123DEF4",
       },
       gtm: {
-        containerId: "GTM-ABC1234",
-        scriptUrl: "https://comics.example.com/_abcdefghijklmnop/",
+        src: "https://comics.example.com/_abcdefghijklmnop/?id=GTM-ABC1234",
       },
     });
   });
@@ -90,7 +81,9 @@ describe("googleTagScripts", () => {
         },
         null
       )
-    ).toEqual({ gtm: { containerId: "GTM-ABC1234" } });
+    ).toEqual({
+      gtm: { src: "https://www.googletagmanager.com/gtm.js?id=GTM-ABC1234" },
+    });
     expect(
       googleTagScripts(
         {
@@ -143,115 +136,5 @@ describe("loadsGoogleTagOn", () => {
     "/payments",
   ])("loads the tag on %s", (path) => {
     expect(loadsGoogleTagOn(path)).toBe(true);
-  });
-});
-
-describe("gtagInitScript", () => {
-  it("starts gtag.js with the measurement ID and its config", () => {
-    expect(
-      gtagInitScript({
-        config: { server_container_url: "https://sgtm.example.com" },
-        measurementId: "G-ABC123DEF4",
-        src: "https://sgtm.example.com/gtag/js?id=G-ABC123DEF4",
-      })
-    ).toBe(
-      'window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag(\'js\',new Date());gtag(\'config\',"G-ABC123DEF4",{"server_container_url":"https://sgtm.example.com"});'
-    );
-  });
-
-  it("cannot close the script element whatever the value holds", () => {
-    expect(
-      gtagInitScript({
-        measurementId: "</script><script>alert(1)</script>",
-        src: "https://www.googletagmanager.com/gtag/js",
-      })
-    ).not.toContain("<");
-  });
-});
-
-/** The globals a consent script reads, and the `dataLayer` it writes. */
-interface ScriptGlobals {
-  /** The `arguments` object of each `gtag()` call. */
-  dataLayer?: Iterable<unknown>[];
-  document: { cookie: string };
-  navigator: { globalPrivacyControl: boolean };
-  window?: ScriptGlobals;
-}
-
-/** What `script` leaves in the `dataLayer` of a page holding `cookie`. */
-const runConsentScript = (
-  script: string,
-  { cookie = "", gpc = false }: { cookie?: string; gpc?: boolean } = {}
-): unknown[][] => {
-  const page: ScriptGlobals = {
-    document: { cookie },
-    navigator: { globalPrivacyControl: gpc },
-  };
-
-  page.window = page;
-  runInNewContext(script, page);
-
-  if (!page.dataLayer) {
-    throw new Error("the script left no dataLayer");
-  }
-
-  return page.dataLayer.map((entry) => [...entry]);
-};
-
-describe("gtagConsentDefaultScript", () => {
-  const COOKIE = "publira_web_storefront_analytics_consent";
-
-  const denied = {
-    ad_personalization: "denied",
-    ad_storage: "denied",
-    ad_user_data: "denied",
-    analytics_storage: "denied",
-  };
-
-  const granted = {
-    ad_personalization: "granted",
-    ad_storage: "granted",
-    ad_user_data: "granted",
-    analytics_storage: "granted",
-  };
-
-  it("denies every signal by default and waits briefly for an update", () => {
-    expect(runConsentScript(gtagConsentDefaultScript(null))).toEqual([
-      ["consent", "default", { ...denied, wait_for_update: 500 }],
-    ]);
-  });
-
-  it("restores a stored grant straight after the default", () => {
-    expect(
-      runConsentScript(gtagConsentDefaultScript(COOKIE), {
-        cookie: `other=1; ${COOKIE}=granted`,
-      })
-    ).toEqual([
-      ["consent", "default", { ...denied, wait_for_update: 500 }],
-      ["consent", "update", granted],
-    ]);
-  });
-
-  it.each([
-    ["no answer", ""],
-    ["a refusal", `${COOKIE}=denied`],
-    ["another cookie that ends in the name", `x${COOKIE}=granted`],
-  ])("sends no update for %s", (_, cookie) => {
-    expect(
-      runConsentScript(gtagConsentDefaultScript(COOKIE), { cookie })
-    ).toHaveLength(1);
-  });
-
-  it("sends no update to a browser with Global Privacy Control, whatever is stored", () => {
-    expect(
-      runConsentScript(gtagConsentDefaultScript(COOKIE), {
-        cookie: `${COOKIE}=granted`,
-        gpc: true,
-      })
-    ).toHaveLength(1);
-  });
-
-  it("cannot close the script element whatever the cookie name holds", () => {
-    expect(gtagConsentDefaultScript("</script>")).not.toContain("<");
   });
 });

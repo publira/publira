@@ -42,6 +42,7 @@ const siteUrl = (pathname: string): string =>
 
 const MEASUREMENT_ID = "G-E2EMEASURE1";
 const CONTAINER_ID = "GTM-E2EMSRD";
+
 const SERVER_CONTAINER_URL = "https://sgtm.example.com";
 
 /** The page whose view the site counts. */
@@ -132,11 +133,13 @@ const sqlLiteral = (value: string | undefined): string =>
 
 const storeGoogleTag = async ({
   consentMode = "not_required",
+  enforceScriptCsp = false,
   ga4MeasurementId,
   gtmContainerId,
   mode,
 }: {
   consentMode?: ConsentMode;
+  enforceScriptCsp?: boolean;
   ga4MeasurementId?: string;
   gtmContainerId?: string;
   mode: ServingMode;
@@ -144,7 +147,7 @@ const storeGoogleTag = async ({
   runSql(`
     INSERT INTO tenant_analytics_settings (
       tenant_id, ga4_measurement_id, gtm_container_id, serving_mode,
-      server_container_url, gateway_path, consent_mode
+      server_container_url, gateway_path, consent_mode, enforce_script_csp
     )
     VALUES (
       '${STOREFRONT_GOOGLE_TAG_TENANT.id}',
@@ -153,7 +156,8 @@ const storeGoogleTag = async ({
       '${mode}',
       ${sqlLiteral(mode === "server_container" ? SERVER_CONTAINER_URL : undefined)},
       ${sqlLiteral(mode === "gateway" ? GATEWAY_PATH : undefined)},
-      '${consentMode}'
+      '${consentMode}',
+      ${enforceScriptCsp}
     )
     ON CONFLICT (tenant_id) DO UPDATE
     SET ga4_measurement_id = EXCLUDED.ga4_measurement_id,
@@ -161,7 +165,8 @@ const storeGoogleTag = async ({
         serving_mode = EXCLUDED.serving_mode,
         server_container_url = EXCLUDED.server_container_url,
         gateway_path = EXCLUDED.gateway_path,
-        consent_mode = EXCLUDED.consent_mode;
+        consent_mode = EXCLUDED.consent_mode,
+        enforce_script_csp = EXCLUDED.enforce_script_csp;
   `);
   await revalidateStorefrontTags([analyticsSettingsTag]);
 };
@@ -356,30 +361,61 @@ test.describe("the tenant's Google tag on its site", () => {
     expect(await hasDataLayer(page)).toBe(false);
   });
 
-  for (const { mode, origin } of [
-    { mode: "google", origin: GOOGLE_TAG_ORIGIN },
-    { mode: "server_container", origin: SERVER_CONTAINER_URL },
-    { mode: "gateway", origin: GATEWAY_ORIGIN },
+  for (const { enforceScriptCsp, mode, origin } of [
+    { enforceScriptCsp: false, mode: "google", origin: GOOGLE_TAG_ORIGIN },
+    {
+      enforceScriptCsp: false,
+      mode: "server_container",
+      origin: SERVER_CONTAINER_URL,
+    },
+    { enforceScriptCsp: true, mode: "google", origin: GOOGLE_TAG_ORIGIN },
+    {
+      enforceScriptCsp: true,
+      mode: "server_container",
+      origin: SERVER_CONTAINER_URL,
+    },
+    { enforceScriptCsp: true, mode: "gateway", origin: GATEWAY_ORIGIN },
   ] as const) {
-    test(`in ${mode} mode both tags are requested from ${origin}`, async ({
+    test(`in ${mode} mode with the policy ${enforceScriptCsp ? "on" : "off"}, the allowed tags load from ${origin}`, async ({
       page,
     }) => {
       await storeGoogleTag({
+        enforceScriptCsp,
+        mode,
         ga4MeasurementId: MEASUREMENT_ID,
         gtmContainerId: CONTAINER_ID,
-        mode,
       });
-      const requested = recordTagRequests(page);
 
-      await openUntilRequested(
-        page,
-        "/",
-        gtmLoader(origin),
-        gtagLoader(origin)
-      );
+      const requested = recordTagRequests(page);
+      const allowsContainer = !enforceScriptCsp || mode === "gateway";
+
+      const loaders = allowsContainer
+        ? [gtmLoader(origin), gtagLoader(origin)]
+        : [gtagLoader(origin)];
+
+      await openUntilRequested(page, "/", ...loaders);
       await settle(page);
 
-      // Only the two loaders, both from the mode's own origin: nothing is
+      expect(requested.includes(gtmLoader(origin))).toBe(allowsContainer);
+
+      const document = await page.request.get(siteUrl("/"));
+      const policy = document.headers()["content-security-policy"];
+
+      if (enforceScriptCsp) {
+        expect(policy).toContain("script-src 'self'");
+
+        const head = await page.request.head(siteUrl("/"));
+
+        expect(head.headers()["content-security-policy"]).toBe(policy);
+
+        if (mode === "server_container") {
+          expect(policy).toContain(SERVER_CONTAINER_URL);
+        }
+      } else {
+        expect(policy).toBe("frame-ancestors 'none'");
+      }
+
+      // The loaders come from the configured origin. Nothing is
       // fetched from Google beside a server container or a gateway.
       expect(
         new Set(requested.filter((url) => !url.startsWith(origin)))
@@ -402,6 +438,39 @@ test.describe("the tenant's Google tag on its site", () => {
       );
     });
   }
+
+  test("the storefront policy allows the configured GA4 origin only on pages that load the tag", async ({
+    page,
+  }) => {
+    await storeGoogleTag({
+      enforceScriptCsp: true,
+      ga4MeasurementId: MEASUREMENT_ID,
+      mode: "server_container",
+    });
+    await openUntilRequested(page, "/", gtagLoader(SERVER_CONTAINER_URL));
+
+    const tagged = await page.request.get(siteUrl("/"));
+    const untagged = await page.request.get(siteUrl("/login"));
+    const taggedPolicy = tagged.headers()["content-security-policy"];
+    const untaggedPolicy = untagged.headers()["content-security-policy"];
+
+    expect(taggedPolicy).toContain(SERVER_CONTAINER_URL);
+    expect(untaggedPolicy).toContain("script-src 'self'");
+    expect(untaggedPolicy).not.toContain(SERVER_CONTAINER_URL);
+  });
+
+  test("the storefront policy applies even without a Google tag", async ({
+    request,
+  }) => {
+    await storeGoogleTag({ enforceScriptCsp: true, mode: "google" });
+
+    const response = await request.get(siteUrl("/"));
+
+    expect(response.ok()).toBe(true);
+    expect(response.headers()["content-security-policy"]).toContain(
+      "script-src 'self'"
+    );
+  });
 
   test("a client-side navigation produces exactly one page view", async ({
     page,
@@ -452,17 +521,18 @@ test.describe("the tenant's Google tag on its site", () => {
         gtmContainerId: CONTAINER_ID,
         mode: "google",
       });
-      // The catalogue loads the tag, or asks for consent first, so the pages
-      // below do neither because they are left out, not because the settings
-      // have yet to reach the site.
+      // Verify the tag is active on the catalogue in a separate document,
+      // so its requests cannot enter the credential pages' assertions.
+      const catalogue = await page.context().newPage();
+
       await (consentMode === "opt_in"
-        ? openUntilAsked(page, "/")
-        : openUntilRequested(page, "/", gtmLoader(GOOGLE_TAG_ORIGIN)));
+        ? openUntilAsked(catalogue, "/")
+        : openUntilRequested(catalogue, "/", gtmLoader(GOOGLE_TAG_ORIGIN)));
+      await catalogue.close();
 
       const requested = recordTagRequests(page);
 
       const expectNothing = async (pathname: string) => {
-        await page.goto(siteUrl(pathname));
         await settle(page);
         expect(requested, `${pathname} asks for no tag`).toEqual([]);
         expect(await hasDataLayer(page), `${pathname} starts no tag`).toBe(
@@ -475,10 +545,15 @@ test.describe("the tenant's Google tag on its site", () => {
         await expect(cookieSettings(page)).toHaveCount(0);
       };
 
-      await expectNothing("/login");
-      await expectNothing("/signup");
-      await expectNothing("/reset-password");
-      await expectNothing("/resend-verification");
+      const visitUntaggedPage = async (pathname: string) => {
+        await page.goto(siteUrl(pathname));
+        await expectNothing(pathname);
+      };
+
+      await visitUntaggedPage("/login");
+      await visitUntaggedPage("/signup");
+      await visitUntaggedPage("/reset-password");
+      await visitUntaggedPage("/resend-verification");
 
       await signInAsMember(
         page,
@@ -487,14 +562,9 @@ test.describe("the tenant's Google tag on its site", () => {
         WEB_STOREFRONT_GOOGLE_TAG_BASE_URL
       );
       await expect(page).toHaveURL(siteUrl("/settings/security"));
-      await settle(page);
-      expect(
-        requested,
-        "signing in and landing on settings asks for no tag"
-      ).toEqual([]);
-
-      await expectNothing("/settings");
       await expectNothing("/settings/security");
+
+      await visitUntaggedPage("/settings");
     });
   }
 

@@ -21,14 +21,10 @@ vi.mock("next/navigation", () => ({
   usePathname: () => mockUsePathname(),
 }));
 
-// `next/script` loads after hydration, so the scripts are stood in for by
-// elements that say which one would have loaded.
 vi.mock("next/script", () => ({
-  default: ({ id }: { id: string }) => <i data-script={id} />,
-}));
-
-vi.mock("@next/third-parties/google", () => ({
-  GoogleTagManager: ({ gtmId }: { gtmId: string }) => <i data-gtm={gtmId} />,
+  default: ({ id, src }: { id: string; src: string }) => (
+    <i data-script={id} data-src={src} />
+  ),
 }));
 
 const scripts = {
@@ -36,7 +32,7 @@ const scripts = {
     measurementId: "G-ABC123DEF4",
     src: "https://www.googletagmanager.com/gtag/js?id=G-ABC123DEF4",
   },
-  gtm: { containerId: "GTM-ABC1234" },
+  gtm: { src: "https://www.googletagmanager.com/gtm.js?id=GTM-ABC1234" },
 };
 
 /**
@@ -54,9 +50,9 @@ const freshDocument = async () => {
   return { GoogleTagLoader, UntaggedPage };
 };
 
-const loaded = (): string[] =>
-  [...document.querySelectorAll<HTMLElement>("[data-script], [data-gtm]")].map(
-    (element) => element.dataset.script ?? `gtm:${element.dataset.gtm}`
+const loaded = () =>
+  [...document.querySelectorAll<HTMLElement>("[data-script]")].map(
+    (script) => script.dataset.script
   );
 
 beforeEach(() => {
@@ -65,6 +61,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  delete window.dataLayer;
+  delete window.gtag;
 });
 
 describe("UntaggedPage", () => {
@@ -153,7 +151,8 @@ describe("UntaggedPage", () => {
     render(
       <GoogleTagLoader {...scripts} consent={{ cookieName, mode: "opt_in" }} />
     );
-    expect(loaded()).toEqual(["publira-gtag-consent"]);
+    expect(loaded()).toEqual([]);
+    expect(window.dataLayer).toHaveLength(1);
 
     const { answerAnalyticsConsent } = await import("#lib/analytics-consent");
     act(() => {

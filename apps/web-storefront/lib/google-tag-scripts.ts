@@ -34,17 +34,11 @@ export interface GoogleTagScripts {
     measurementId: string;
     src: string;
   };
-  /**
-   * gtm.js, in the shape `GoogleTagManager` from `@next/third-parties` takes
-   * it: the loader URL without the `id` it appends, absent for Google's own.
-   */
-  gtm?: {
-    containerId: string;
-    scriptUrl?: string;
-  };
+  /** gtm.js for the configured container. */
+  gtm?: { src: string };
 }
 
-const GOOGLE_TAG_ORIGIN = "https://www.googletagmanager.com";
+export const GOOGLE_TAG_ORIGIN = "https://www.googletagmanager.com";
 
 const withId = (url: URL, id: string): string => {
   url.searchParams.set("id", id);
@@ -62,10 +56,8 @@ const withId = (url: URL, id: string): string => {
  * Both loaders name their tag with `?id=`, the form Google's gateway snippet
  * gives gtm.js, so one path serves a tenant that has both IDs.
  *
- * `origin` is the storefront's own, which only `gateway` reads: the
- * `@next/third-parties` loader takes an absolute URL. Without it the gateway
- * cannot be named, and the page loads no tag rather than one from an origin
- * the tenant did not choose.
+ * `origin` is the storefront's own. Without it the gateway cannot be named,
+ * so the page loads no tag.
  */
 export const googleTagScripts = (
   settings: GoogleTagSettings,
@@ -75,20 +67,21 @@ export const googleTagScripts = (
 
   let base: URL;
   let ga4Path: string;
-  let gtmScriptUrl: string | undefined;
+  let gtmPath: string;
   let ga4Config: Record<string, string> | undefined;
 
   switch (serving.mode) {
     case "google": {
       base = new URL(GOOGLE_TAG_ORIGIN);
       ga4Path = "/gtag/js";
+      gtmPath = "/gtm.js";
       break;
     }
 
     case "server_container": {
       base = new URL(serving.serverContainerUrl);
       ga4Path = "/gtag/js";
-      gtmScriptUrl = new URL("/gtm.js", base).href;
+      gtmPath = "/gtm.js";
       ga4Config = { server_container_url: base.origin };
       break;
     }
@@ -100,7 +93,7 @@ export const googleTagScripts = (
 
       base = new URL(`/${serving.gatewayPath}/`, origin);
       ga4Path = base.pathname;
-      gtmScriptUrl = base.href;
+      gtmPath = base.pathname;
       break;
     }
 
@@ -119,8 +112,7 @@ export const googleTagScripts = (
     }),
     ...(gtmContainerId && {
       gtm: {
-        containerId: gtmContainerId,
-        ...(gtmScriptUrl && { scriptUrl: gtmScriptUrl }),
+        src: withId(new URL(gtmPath, base), gtmContainerId),
       },
     }),
   };
@@ -147,32 +139,6 @@ export const loadsGoogleTagOn = (barePathname: string): boolean =>
     (path) => barePathname === path || barePathname.startsWith(`${path}/`)
   );
 
-/** What a script below writes into a `gtag()` call: an id or a parameter map. */
-type ScriptArgument = string | Readonly<Record<string, number | string>>;
-
-const scriptLiteral = (value: ScriptArgument): string =>
-  JSON.stringify(value).replaceAll("<", "\\u003c");
-
-/**
- * The inline half of Google's gtag.js snippet, whose `config` sends the page
- * view of the load.
- */
-export const gtagInitScript = ({
-  config,
-  measurementId,
-}: NonNullable<GoogleTagScripts["ga4"]>): string => {
-  const configArguments = [measurementId, ...(config ? [config] : [])]
-    .map(scriptLiteral)
-    .join(",");
-
-  return [
-    "window.dataLayer=window.dataLayer||[];",
-    "function gtag(){dataLayer.push(arguments);}",
-    "gtag('js',new Date());",
-    `gtag('config',${configArguments});`,
-  ].join("");
-};
-
 /** Every signal of Google Consent Mode v2 set to one answer. */
 export const consentSignals = (answer: "denied" | "granted") => ({
   ad_personalization: answer,
@@ -180,41 +146,3 @@ export const consentSignals = (answer: "denied" | "granted") => ({
   ad_user_data: answer,
   analytics_storage: answer,
 });
-
-/**
- * How long the tag holds its first hit for an `update`, in milliseconds. The
- * stored answer follows the default in the same script, so this only covers a
- * consent tool inside the container that answers once it has loaded.
- */
-const CONSENT_WAIT_FOR_UPDATE_MS = 500;
-
-/**
- * The Consent Mode v2 defaults, which have to reach the `dataLayer` before
- * the tag does: every signal `denied`, for every reader, since the site has
- * no region it could trust to tell readers apart.
- *
- * `grantCookieName` is the cookie a reader's answer on the site's own banner
- * is kept in. A stored grant is sent as an `update` straight after the
- * default, so a returning reader's first hit is measured as granted. A browser
- * sending Global Privacy Control is never treated as having granted, whatever
- * the cookie says.
- */
-export const gtagConsentDefaultScript = (
-  grantCookieName: string | null
-): string =>
-  [
-    "window.dataLayer=window.dataLayer||[];",
-    "function gtag(){dataLayer.push(arguments);}",
-    `gtag('consent','default',${scriptLiteral({
-      ...consentSignals("denied"),
-      wait_for_update: CONSENT_WAIT_FOR_UPDATE_MS,
-    })});`,
-    ...(grantCookieName
-      ? [
-          `if(navigator.globalPrivacyControl!==true&&document.cookie.split('; ').includes(${scriptLiteral(
-            `${grantCookieName}=granted`
-          )}))`,
-          `gtag('consent','update',${scriptLiteral(consentSignals("granted"))});`,
-        ]
-      : []),
-  ].join("");

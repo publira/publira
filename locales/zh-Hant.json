@@ -4677,6 +4677,8 @@
         "measurement_id_description": "網站在Google Analytics 4中的網站資料串流的ID，以G-開頭。顯示在Google Analytics中該串流的詳細資料裡。",
         "container_id": "代碼管理工具容器ID",
         "container_id_description": "網站在Google代碼管理工具中的網站容器的ID，以GTM-開頭。顯示在該容器工作區的頂端。",
+        "script_policy": "強制執行網站指令碼政策",
+        "script_policy_description": "限制網站頁面可以執行的指令碼。若要在啟用此設定時使用代碼管理工具容器，請選擇Google代碼閘道。",
         "serving_mode": "代碼的載入來源",
         "serving_modes": {
           "google": {
@@ -4744,6 +4746,7 @@
           "universal_analytics_id": "Google已不再為Universal Analytics ID（UA-）收集資料。請輸入以G-開頭的Google Analytics 4評估ID。",
           "container_id_invalid": "請以GTM-後接英文字母與數字的形式輸入容器ID，例如GTM-ABC1234。",
           "container_id_required": "請輸入供同意工具執行的代碼管理工具容器ID，或在「讀者同意」中選擇其他選項。",
+          "script_policy_gateway_required": "若要在啟用網站指令碼政策時使用代碼管理工具容器，請選擇Google代碼閘道。",
           "serving_mode_invalid": "請選擇代碼的載入來源。",
           "consent_mode_invalid": "請選擇執行代碼前是否徵求讀者同意。",
           "server_container_url_invalid": "請輸入網域名稱的https位址，不含路徑，例如https://sgtm.example.com。",

@@ -2,7 +2,7 @@
 title: Google tag
 description: Measure the site with Google Analytics or Google Tag Manager, choose where the tag is loaded from and whether readers are asked first, and set up what Google needs for each choice.
 published: 2026-10-22
-updated: 2026-12-10
+updated: 2026-12-19
 ---
 
 **Integrations** › **Google tag** has the tenant's site load the Google tag: Google Analytics 4 for a measurement ID, Google Tag Manager for a container ID, or both. This page takes a Tenant admin through the IDs, the three places the tag can be loaded from, what each of them needs set up in Google Analytics and Google Tag Manager, and whether readers are asked before the tag runs.
@@ -11,12 +11,12 @@ Only a Tenant admin sees **Google tag**, and every saved change is recorded in *
 
 ## Before you start
 
-- **A Google Analytics 4 property with a web data stream for the site**, or **a web container in Google Tag Manager**, owned by the publisher. A container is the place for every tag besides Google Analytics, as described below.
+- **A Google Analytics 4 property with a web data stream for the site**, or **a web container in Google Tag Manager**, owned by the publisher.
 - **A privacy policy that covers the tag.** The tag sets cookies of its own and sends what it collects to Google, which Publira's own list of what the site stores does not cover. Write that into the policy before the tag goes live, as [Pages](./3-setup/3-pages.md#what-the-site-stores-in-a-readers-browser) describes.
 
 ## The IDs
 
-![The Google tag screen with Google chosen: its description, GA4 measurement ID, Tag Manager container ID, Where the tag is loaded from with Google, Server container, and Google tag gateway, Reader consent with its three choices, the Save the Google tag button, and Before you save beside them.](./google-tag-form.png)
+![The Google tag screen with Google chosen: its description, GA4 measurement ID, Tag Manager container ID, Where the tag is loaded from with Google, Server container, and Google tag gateway, Enforce storefront script policy, Reader consent with its three choices, the Save the Google tag button, and Before you save beside them.](./google-tag-form.png)
 
 - **GA4 measurement ID**: the ID of the site's web data stream, starting `G-`. Google Analytics shows it under **Admin** › **Data collection and modification** › **Data streams**, in the details of the stream. A Universal Analytics ID, starting `UA-`, is refused, since Google no longer collects data for one.
 - **Tag Manager container ID**: the ID of the site's web container, starting `GTM-`. Google Tag Manager shows it at the top of the container's workspace.
@@ -27,7 +27,9 @@ Enter the one the site is measured with:
 - **A measurement ID alone** when the site has no container.
 - **Both** only when the container does not fire GA4 itself, such as a container that holds advertising tags alone.
 
-The console takes no tags of its own beyond these two IDs. An advertising pixel, a conversion tag, or any other tag goes into the Tag Manager container, which the site then loads with everything in it. Leave both IDs empty, and save, to stop loading any tag.
+Put advertising pixels, conversion tags, and other tags in the Tag Manager container. To stop loading the Google tag, clear both IDs and save.
+
+Use **Enforce storefront script policy** on this screen to restrict which scripts can run on your site. The setting is off by default and can be used without a Google tag. If you enter a **Tag Manager container ID**, select **Google tag gateway** before saving. Review the container’s tags: scripts from origins outside the policy are blocked, even when the container itself loads through the gateway.
 
 The site moves between its pages without reloading them, so a page view after the first one is counted from the change the browser records in its history. GA4's enhanced measurement counts these by default, whether the GA4 tag is loaded by the site or fired from a container. If page views based on browser history events are turned off for the stream, a visit counts its first page only.
 

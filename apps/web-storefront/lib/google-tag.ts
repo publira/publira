@@ -110,9 +110,12 @@ export const toGoogleTagSettings = (
  * back with the API: a missed page view is the cheaper failure than a page
  * that fails over its own measurement.
  */
-export const getTenantGoogleTag = async (
+const readTenantGoogleTag = async (
   tenantId: string
-): Promise<GoogleTagSettings | null> => {
+): Promise<{
+  enforceScriptCsp: boolean;
+  settings: GoogleTagSettings | null;
+} | null> => {
   "use cache";
   cacheLife({ stale: 30 });
 
@@ -129,7 +132,10 @@ export const getTenantGoogleTag = async (
       tenant: { tenantId: normalizedTenantId },
     });
 
-    return toGoogleTagSettings(response.googleTag);
+    return {
+      enforceScriptCsp: response.enforceScriptCsp,
+      settings: toGoogleTagSettings(response.googleTag),
+    };
   } catch (error) {
     if (!isExpectedNullableRpcError(error)) {
       console.warn("[web-storefront] getTenantGoogleTag failed", error);
@@ -138,4 +144,28 @@ export const getTenantGoogleTag = async (
 
     return null;
   }
+};
+
+export const getTenantGoogleTag = async (
+  tenantId: string
+): Promise<GoogleTagSettings | null> => {
+  const result = await readTenantGoogleTag(tenantId);
+  const settings = result?.settings ?? null;
+
+  if (
+    !settings ||
+    !result?.enforceScriptCsp ||
+    !settings.gtmContainerId ||
+    settings.serving.mode === "gateway"
+  ) {
+    return settings;
+  }
+
+  // An external consent tool runs inside the container. Without that
+  // container even a separately configured GA4 tag must wait.
+  if (!settings.ga4MeasurementId || settings.consentMode === "external") {
+    return null;
+  }
+
+  return { ...settings, gtmContainerId: "" };
 };

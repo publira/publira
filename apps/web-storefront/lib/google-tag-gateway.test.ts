@@ -3,7 +3,7 @@ import { GoogleTagServingMode } from "@publira/api-client/public/types";
 import { describe, expect, it, vi } from "vitest";
 
 import {
-  createGoogleTagGatewayResolver,
+  createGoogleTagRoutingResolver,
   gatewayPathSegmentOf,
   toGoogleTagGateway,
 } from "./google-tag-gateway";
@@ -110,9 +110,12 @@ describe("toGoogleTagGateway", () => {
 const setup = (options?: { revalidatedAt?: () => number | null }) => {
   let clock = 1000;
 
-  const getTenantAnalyticsSettings = vi.fn(() =>
-    Promise.resolve({ googleTag: gatewayTag() })
-  );
+  const getTenantAnalyticsSettings = vi.fn<
+    () => Promise<{
+      enforceScriptCsp?: boolean;
+      googleTag: ReturnType<typeof gatewayTag>;
+    }>
+  >(() => Promise.resolve({ googleTag: gatewayTag() }));
 
   const readRevalidatedAt = vi.fn((_tag: string) => {
     const value = options?.revalidatedAt ? options.revalidatedAt() : 0;
@@ -120,10 +123,11 @@ const setup = (options?: { revalidatedAt?: () => number | null }) => {
     return Promise.resolve(value ?? undefined);
   });
 
-  const resolve = createGoogleTagGatewayResolver(
-    { tenant: { getTenantAnalyticsSettings } },
-    { now: () => clock, readRevalidatedAt }
-  );
+  const { resolveGateway: resolve, resolveScriptPolicy } =
+    createGoogleTagRoutingResolver(
+      { tenant: { getTenantAnalyticsSettings } },
+      { now: () => clock, readRevalidatedAt }
+    );
 
   return {
     advance: (ms: number) => {
@@ -133,10 +137,11 @@ const setup = (options?: { revalidatedAt?: () => number | null }) => {
     getTenantAnalyticsSettings,
     readRevalidatedAt,
     resolve,
+    resolveScriptPolicy,
   };
 };
 
-describe("createGoogleTagGatewayResolver", () => {
+describe("createGoogleTagRoutingResolver", () => {
   it("reads a tenant's gateway once and serves it from memory", async () => {
     const { getTenantAnalyticsSettings, readRevalidatedAt, resolve } = setup();
 
@@ -221,6 +226,78 @@ describe("createGoogleTagGatewayResolver", () => {
       await expect(resolve(TENANT_ID)).rejects.toBe(error);
     }
   );
+
+  it("allows only the configured HTTPS script origin in server-container mode", async () => {
+    const { getTenantAnalyticsSettings, resolve, resolveScriptPolicy } =
+      setup();
+
+    getTenantAnalyticsSettings.mockResolvedValueOnce({
+      enforceScriptCsp: true,
+      googleTag: gatewayTag({
+        gtmContainerId: "GTM-ABC1234",
+        serverContainerUrl: "https://sgtm.example.com:8443",
+        servingMode: GoogleTagServingMode.SERVER_CONTAINER,
+      }),
+    });
+
+    expect(await resolveScriptPolicy(TENANT_ID)).toEqual({
+      enforceScriptCsp: true,
+      serverContainerOrigin: "https://sgtm.example.com:8443",
+    });
+    expect(await resolve(TENANT_ID)).toBeNull();
+    expect(getTenantAnalyticsSettings).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    "http://sgtm.example.com",
+    "https://*.example.com",
+    "https://tag;host",
+  ])(
+    "omits a source that would not name one HTTPS script origin: %s",
+    async (serverContainerUrl) => {
+      const { getTenantAnalyticsSettings, resolveScriptPolicy } = setup();
+
+      getTenantAnalyticsSettings.mockResolvedValueOnce({
+        googleTag: gatewayTag({
+          serverContainerUrl,
+          servingMode: GoogleTagServingMode.SERVER_CONTAINER,
+        }),
+      });
+
+      expect(await resolveScriptPolicy(TENANT_ID)).toMatchObject({
+        serverContainerOrigin: undefined,
+      });
+    }
+  );
+
+  it("enforces the policy without a server-container origin when invalidated settings cannot be refreshed", async () => {
+    let revalidatedAt = 0;
+
+    const { advance, getTenantAnalyticsSettings, now, resolveScriptPolicy } =
+      setup({ revalidatedAt: () => revalidatedAt });
+
+    getTenantAnalyticsSettings.mockResolvedValueOnce({
+      googleTag: gatewayTag({
+        serverContainerUrl: "https://sgtm.example.com",
+        servingMode: GoogleTagServingMode.SERVER_CONTAINER,
+      }),
+    });
+
+    expect(await resolveScriptPolicy(TENANT_ID)).toMatchObject({
+      enforceScriptCsp: false,
+      serverContainerOrigin: "https://sgtm.example.com",
+    });
+
+    advance(10);
+    revalidatedAt = now();
+    getTenantAnalyticsSettings.mockRejectedValueOnce(
+      new ConnectError("upstream is down", Code.Unavailable)
+    );
+    expect(await resolveScriptPolicy(TENANT_ID)).toMatchObject({
+      enforceScriptCsp: true,
+      serverContainerOrigin: undefined,
+    });
+  });
 
   it("shares one read between concurrent requests", async () => {
     const { getTenantAnalyticsSettings, resolve } = setup();

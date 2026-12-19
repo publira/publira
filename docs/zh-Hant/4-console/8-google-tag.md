@@ -2,8 +2,8 @@
 title: Google代碼
 description: 以Google Analytics或Google Tag Manager評估網站、選擇代碼的載入來源以及是否先徵求讀者同意，並為每種選擇設定Google所需的項目。
 published: 2026-11-03
-updated: 2026-12-10
-source_updated: 2026-12-10
+updated: 2026-12-19
+source_updated: 2026-12-19
 ---
 
 **整合** › **Google代碼**會讓租戶的網站載入Google代碼：填寫評估ID時載入Google Analytics 4，填寫容器ID時載入Google Tag Manager，也可以兩者都載入。本頁引導租戶管理員了解這些ID、代碼可以從哪三個地方載入、每種方式需要在Google Analytics與Google Tag Manager中設定什麼，以及代碼執行前是否要先徵求讀者同意。
@@ -12,12 +12,12 @@ source_updated: 2026-12-10
 
 ## 開始之前
 
-- **一個Google Analytics 4資源，且其中有網站的網頁資料串流**，或**Google Tag Manager中的一個網頁容器**，由出版社擁有。除了Google Analytics以外的所有代碼都應放在容器中，如下所述。
+- **一個Google Analytics 4資源，且其中有網站的網頁資料串流**，或**Google Tag Manager中的一個網頁容器**，由出版社擁有。
 - **涵蓋此代碼的隱私權政策**。代碼會設定它自己的Cookie，並將收集到的內容傳送給Google，而Publira自己列出的網站儲存內容清單並未涵蓋這些。請在代碼上線前將其寫入政策，如[頁面](./3-setup/3-pages.md#網站在讀者瀏覽器中儲存的內容)所述。
 
 ## ID
 
-![選擇Google時的Google代碼畫面：說明、GA4評估ID、代碼管理工具容器ID、列出Google、伺服器容器與Google代碼閘道的「代碼的載入來源」、有三個選項的「讀者同意」、「儲存Google代碼」按鈕，以及旁邊的「儲存之前」。](./google-tag-form.png)
+![選擇Google時的Google代碼畫面：說明、GA4評估ID、代碼管理工具容器ID、列出Google、伺服器容器與Google代碼閘道的「代碼的載入來源」、「強制執行網站指令碼政策」核取方塊、有三個選項的「讀者同意」、「儲存Google代碼」按鈕，以及旁邊的「儲存之前」。](./google-tag-form.png)
 
 - **GA4評估ID**：網站網頁資料串流的ID，以`G-`開頭。Google Analytics會在**Admin** › **Data collection and modification** › **Data streams**中該串流的詳細資料裡顯示它。以`UA-`開頭的Universal Analytics ID會被拒絕，因為Google已不再為它收集資料。
 - **代碼管理工具容器ID**：網站網頁容器的ID，以`GTM-`開頭。Google Tag Manager會在容器工作區的頂端顯示它。
@@ -28,7 +28,9 @@ source_updated: 2026-12-10
 - **只填評估ID**：網站沒有容器時。
 - **兩者都填**：只限容器本身不觸發GA4時，例如只放廣告代碼的容器。
 
-除了這兩個ID之外，主控台不接受任何其他代碼。廣告像素、轉換代碼或其他任何代碼，都放進Tag Manager容器中，網站會連同其中所有內容一起載入該容器。若要停止載入任何代碼，請將兩個ID都清空並儲存。
+請將廣告像素、轉換代碼等代碼放入Tag Manager容器。若要停止載入Google代碼，請將兩個ID清空並儲存。
+
+在此頁面啟用**強制執行網站指令碼政策**可限制網站可以執行的指令碼。此設定預設關閉，未設定Google代碼也可啟用。若填寫了**代碼管理工具容器ID**，請在儲存前選擇**Google代碼閘道**。即使容器透過閘道載入，政策也會封鎖來自未獲允許來源的指令碼，請檢查容器中的代碼。
 
 網站在頁面之間移動時不會重新載入頁面，因此第一頁之後的網頁瀏覽，是根據瀏覽器在其歷史記錄中記下的變更來計算的。無論GA4代碼是由網站載入，還是從容器觸發，GA4的加強型評估預設都會計算這些瀏覽。若該串流關閉了以瀏覽器歷史記錄事件為準的網頁瀏覽，每次造訪只會計算第一頁。
 

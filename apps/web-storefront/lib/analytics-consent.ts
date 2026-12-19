@@ -3,6 +3,14 @@
 import { useSyncExternalStore } from "react";
 
 import { consentSignals } from "./google-tag-scripts";
+import type { GoogleTagScripts } from "./google-tag-scripts";
+
+declare global {
+  interface Window {
+    dataLayer?: (IArguments | { event: string; "gtm.start": number })[];
+    gtag?: typeof gtag;
+  }
+}
 
 /** What a reader answered on the banner, as the cookie holds it. */
 export type AnalyticsConsentAnswer = "denied" | "granted";
@@ -73,10 +81,20 @@ export const readAnalyticsConsent = (
  */
 // oxlint-disable-next-line func-style -- an arrow function has no `arguments`
 function gtag(..._command: unknown[]): void {
+  window.gtag ??= gtag;
   window.dataLayer ??= [];
+
   // oxlint-disable-next-line prefer-rest-params, sonarjs/arguments-usage -- see above
   window.dataLayer.push(arguments);
 }
+
+export const initializeGoogleAnalytics = ({
+  config,
+  measurementId,
+}: NonNullable<GoogleTagScripts["ga4"]>): void => {
+  gtag("js", new Date());
+  gtag("config", measurementId, ...(config ? [config] : []));
+};
 
 /** A `consent` command `gtag()` left on the `dataLayer`. */
 const isConsentCommand = (entry: unknown): entry is ArrayLike<unknown> =>
@@ -109,6 +127,23 @@ const signalledConsent = (): AnalyticsConsentAnswer | undefined => {
   }
 
   return grantsAnalyticsStorage(command[2]) ? "granted" : "denied";
+};
+
+export const initializeAnalyticsConsent = (
+  grantCookieName: string | null
+): void => {
+  if (signalledConsent() !== undefined) {
+    return;
+  }
+
+  gtag("consent", "default", {
+    ...consentSignals("denied"),
+    wait_for_update: 500,
+  });
+
+  if (grantCookieName && readAnalyticsConsent(grantCookieName) === "granted") {
+    gtag("consent", "update", consentSignals("granted"));
+  }
 };
 
 /**

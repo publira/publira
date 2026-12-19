@@ -1,6 +1,7 @@
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
 import { Button } from "@publira/ui-components/button";
+import { Checkbox } from "@publira/ui-components/checkbox";
 import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
@@ -245,6 +246,33 @@ export const GoogleTagForm = ({
                     <ActionForm.FieldError name="servingMode" />
                   </Field.Content>
                 </Field.Root>
+
+                {settings.enforceScriptCsp === undefined ? null : (
+                  <Field.Root>
+                    <div className="flex items-center gap-2">
+                      <Checkbox
+                        defaultChecked={settings.enforceScriptCsp}
+                        name="enforce_script_csp"
+                        uncheckedValue="false"
+                        value="true"
+                      />
+                      <Field.Label>
+                        <Suspense
+                          fallback={<SkeletonLine className="h-4 w-48" />}
+                        >
+                          <Message message="admin.settings.google_tag.script_policy" />
+                        </Suspense>
+                      </Field.Label>
+                    </div>
+                    <Field.Description>
+                      <Suspense
+                        fallback={<SkeletonLine className="h-4 w-3/4" />}
+                      >
+                        <Message message="admin.settings.google_tag.script_policy_description" />
+                      </Suspense>
+                    </Field.Description>
+                  </Field.Root>
+                )}
 
                 <GoogleTagMode.While mode="server_container">
                   <Field.Root>

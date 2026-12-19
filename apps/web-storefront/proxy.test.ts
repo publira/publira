@@ -9,12 +9,14 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as GoogleTagGatewayModule from "./lib/google-tag-gateway";
 import type { RateLimitDecision } from "./lib/request-rate-limit";
+import { proxy as storefrontProxy } from "./proxy";
 
 const {
   mockChargeSearchPage,
   mockForwardToGoogleTagGateway,
   mockResolveGoogleTagGateway,
   mockResolvePublishedPageSlugs,
+  mockResolveScriptPolicy,
   mockResolveTenant,
 } = vi.hoisted(() => ({
   mockChargeSearchPage: vi.fn<(client: string) => Promise<RateLimitDecision>>(),
@@ -22,6 +24,7 @@ const {
   mockResolveGoogleTagGateway: vi.fn(),
   mockResolvePublishedPageSlugs:
     vi.fn<(tenantId: string) => Promise<ReadonlySet<string> | null>>(),
+  mockResolveScriptPolicy: vi.fn(),
   mockResolveTenant: vi.fn(),
 }));
 
@@ -40,7 +43,10 @@ vi.mock("./lib/published-page-slugs", () => ({
 
 vi.mock("./lib/google-tag-gateway", async (importOriginal) => ({
   ...(await importOriginal<typeof GoogleTagGatewayModule>()),
-  createGoogleTagGatewayResolver: () => mockResolveGoogleTagGateway,
+  createGoogleTagRoutingResolver: () => ({
+    resolveGateway: mockResolveGoogleTagGateway,
+    resolveScriptPolicy: mockResolveScriptPolicy,
+  }),
 }));
 
 vi.mock("./lib/google-tag-gateway-proxy", () => ({
@@ -54,6 +60,7 @@ vi.mock("./lib/search-page-rate-limit", () => ({
 beforeEach(() => {
   mockChargeSearchPage.mockResolvedValue({ allowed: true });
   mockResolveGoogleTagGateway.mockResolvedValue(null);
+  mockResolveScriptPolicy.mockResolvedValue({ enforceScriptCsp: false });
   mockResolvePublishedPageSlugs.mockResolvedValue(
     new Set(["/authors-wanted", "/privacy"])
   );
@@ -95,6 +102,7 @@ const request = (
           : undefined,
     },
     headers: new Headers({ host: new URL(url).host }),
+    method: "GET",
     nextUrl,
     url,
   } as NextRequest;
@@ -114,6 +122,52 @@ const deletedCookieNames = (response: { headers: Headers }): string[] =>
     .getSetCookie()
     .filter((value) => /Max-Age=0|Expires=Thu, 01 Jan 1970/u.test(value))
     .map((value) => value.split("=")[0]);
+
+describe("web-storefront script policy", () => {
+  beforeEach(() => {
+    mockResolveScriptPolicy.mockClear();
+    mockResolveTenant.mockResolvedValue({
+      defaultLocale: "ja",
+      supportedLocales: getLocales(),
+      tenantId: TENANT_ID,
+    });
+  });
+
+  it("leaves the default header in place when enforcement is disabled", async () => {
+    const response = await storefrontProxy(
+      request("https://shop.example.com/")
+    );
+
+    expect(response.headers.has("Content-Security-Policy")).toBe(false);
+    expect(mockResolveScriptPolicy).toHaveBeenCalledWith(TENANT_ID);
+  });
+
+  it("enforces trusted script sources on documents and excludes the tenant's analytics origin from sign-in", async () => {
+    mockResolveScriptPolicy.mockResolvedValue({
+      enforceScriptCsp: true,
+      serverContainerOrigin: "https://sgtm.example.com",
+    });
+
+    const catalogue = await storefrontProxy(
+      request("https://shop.example.com/")
+    );
+
+    const login = await storefrontProxy(
+      request("https://shop.example.com/login")
+    );
+
+    const cataloguePolicy = catalogue.headers.get("Content-Security-Policy");
+    const loginPolicy = login.headers.get("Content-Security-Policy");
+
+    expect(cataloguePolicy).toContain("script-src 'self'");
+    expect(cataloguePolicy).toContain("https://sgtm.example.com");
+    expect(loginPolicy).toContain("script-src 'self'");
+    expect(loginPolicy).not.toContain("https://sgtm.example.com");
+    expect(catalogue.headers.has("Content-Security-Policy-Report-Only")).toBe(
+      false
+    );
+  });
+});
 
 describe("web-storefront proxy session handling", () => {
   beforeAll(() => {

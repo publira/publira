@@ -48,6 +48,8 @@ const mark = (key: keyof GoogleTagDocument) => {
   }
 };
 
+export const hasGoogleTagStarted = () => current.tagStarted;
+
 export const markTagStarted = () => {
   mark("tagStarted");
 };

@@ -4677,6 +4677,8 @@
         "measurement_id_description": "网站在Google Analytics 4中的网站数据流的ID，以G-开头。显示在Google Analytics中该数据流的详情里。",
         "container_id": "跟踪代码管理器容器ID",
         "container_id_description": "网站在Google跟踪代码管理器中的网站容器的ID，以GTM-开头。显示在该容器工作区的顶部。",
+        "script_policy": "强制执行网站脚本策略",
+        "script_policy_description": "限制网站页面可以运行的脚本。若要在启用此设置时使用跟踪代码管理器容器，请选择Google代码网关。",
         "serving_mode": "代码的加载来源",
         "serving_modes": {
           "google": {
@@ -4744,6 +4746,7 @@
           "universal_analytics_id": "Google已不再为Universal Analytics ID（UA-）收集数据。请输入以G-开头的Google Analytics 4衡量ID。",
           "container_id_invalid": "请以GTM-后接字母和数字的形式输入容器ID，例如GTM-ABC1234。",
           "container_id_required": "请输入供同意工具运行的跟踪代码管理器容器ID，或在“读者同意”中选择其他选项。",
+          "script_policy_gateway_required": "若要在启用网站脚本策略时使用跟踪代码管理器容器，请选择Google代码网关。",
           "serving_mode_invalid": "请选择代码的加载来源。",
           "consent_mode_invalid": "请选择运行代码前是否征求读者同意。",
           "server_container_url_invalid": "请输入域名的https地址，不含路径，例如https://sgtm.example.com。",

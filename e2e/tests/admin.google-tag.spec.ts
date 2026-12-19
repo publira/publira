@@ -293,4 +293,45 @@ test.describe("Google tag settings", () => {
     await expect(choice(page, "Ask readers first")).toBeChecked();
     await expect(page.getByText(PRIVACY_PAGE_MISSING)).toHaveCount(0);
   });
+
+  test("requires the gateway to save a Tag Manager container with the script policy", async ({
+    page,
+  }) => {
+    await openGoogleTagSettings(page);
+    const before = storedSettings();
+
+    const policy = page.getByRole("checkbox", {
+      name: "Enforce storefront script policy",
+    });
+
+    const save = page.getByRole("button", { name: SUBMIT });
+
+    await expect(policy).not.toBeChecked();
+    await fillField(containerId(page), CONTAINER_ID);
+    await choice(page, "Google").click();
+    await policy.check();
+    await save.click();
+
+    await expect(
+      page.getByText(
+        "Select Google tag gateway to use a Tag Manager container while the storefront script policy is enabled."
+      )
+    ).toBeVisible();
+    expect(storedSettings()).toBe(before);
+
+    await choice(page, "Google tag gateway").click();
+    await save.click();
+    await expect(page.getByText(SAVED)).toBeVisible();
+    await page.reload();
+    await expect(policy).toBeChecked();
+    await expect(choice(page, "Google tag gateway")).toBeChecked();
+
+    await policy.uncheck();
+    await choice(page, "Google").click();
+    await save.click();
+    await expect(page.getByText(SAVED)).toBeVisible();
+    await page.reload();
+    await expect(policy).not.toBeChecked();
+    await expect(choice(page, "Google")).toBeChecked();
+  });
 });

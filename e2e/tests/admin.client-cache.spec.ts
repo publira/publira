@@ -16,6 +16,9 @@ import { SEED_ADMIN } from "../src/scenarios/admin-publish";
  * is still streaming lands before the router holds the chrome it would reuse.
  */
 test.describe("web-admin client cache", () => {
+  // Next.js injects its instant navigation test bootstrap as an inline script.
+  test.use({ bypassCSP: true });
+
   test("a navigation commits the session chrome before the page's reads", async ({
     page,
   }) => {

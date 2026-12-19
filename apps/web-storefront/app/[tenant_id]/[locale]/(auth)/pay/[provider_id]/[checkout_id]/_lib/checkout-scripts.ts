@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { PAIDY_CHECKOUT_SCRIPT_URL } from "#lib/paidy-checkout-script";
+
 /** A JSON object, the shape a provider's script is launched with. */
 export const jsonObjectSchema = z.record(z.string(), z.json());
 
@@ -156,7 +158,7 @@ const paidy: CheckoutScript = {
 
     return promise;
   },
-  src: "https://apps.paidy.com/",
+  src: PAIDY_CHECKOUT_SCRIPT_URL,
 };
 
 const checkoutScripts: ReadonlyMap<string, CheckoutScript> = new Map([
