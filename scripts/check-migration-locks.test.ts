@@ -34,6 +34,17 @@ describe("findLockingStatements", () => {
     );
   });
 
+  it("reads NOT VALID only as the option that ends the constraint", () => {
+    assert.equal(
+      check(
+        sql(
+          "ALTER TABLE episodes ADD CONSTRAINT valid_requires_review CHECK (NOT valid OR reviewed_at IS NOT NULL);"
+        )
+      ).length,
+      1
+    );
+  });
+
   it("reads a quoted constraint name with a comma in it as one name", () => {
     assert.deepEqual(
       check(
@@ -132,6 +143,23 @@ describe("findLockingStatements", () => {
         )
       ).map((finding) => finding.split(":")[0]),
       ["1", "2", "3", "5", "7"]
+    );
+  });
+
+  it("follows a table's locks to the name it is renamed to", () => {
+    assert.deepEqual(
+      check(
+        sql(
+          "ALTER TABLE episodes RENAME TO published_episodes;",
+          "ALTER TABLE published_episodes VALIDATE CONSTRAINT episodes_price_check;",
+          "ALTER TABLE purchases SET SCHEMA archive;",
+          "ALTER TABLE archive.purchases VALIDATE CONSTRAINT purchases_amount_check;",
+          "CREATE TABLE drafts (id uuid);",
+          "ALTER TABLE drafts RENAME TO draft_episodes;",
+          "CREATE INDEX idx_draft_episodes_id ON draft_episodes (id);"
+        )
+      ).map((finding) => finding.split(":")[0]),
+      ["2", "4"]
     );
   });
 

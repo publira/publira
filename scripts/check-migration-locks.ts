@@ -75,7 +75,14 @@ const VALIDATE_CONSTRAINT = new RegExp(
   "iu"
 );
 
-const NOT_VALID = /\bNOT\s+VALID\b/iu;
+/** The option that skips the scan, which ends its constraint's clause. */
+const NOT_VALID = /\bNOT\s+VALID$/iu;
+
+/** A new name for the table, which keeps its rows and the locks on it. */
+const RENAME = new RegExp(
+  String.raw`^(?:RENAME\s+TO\s+(?<table>${IDENT})|SET\s+SCHEMA\s+(?<schema>${IDENT}))$`,
+  "iu"
+);
 
 /** A statement of a migration, with its strings and comments taken out. */
 export interface Statement {
@@ -423,6 +430,21 @@ const checkStatement = (code: string, context: Context): string[] => {
 
   const table = tableName(alter.groups);
   const actions = splitActions(alter.groups.actions ?? "");
+  const renamed = RENAME.exec(actions.join(","))?.groups;
+
+  if (renamed !== undefined) {
+    // RENAME and SET SCHEMA stand alone in their statement.
+    const name = tableName({
+      schema: renamed.schema ?? alter.groups.schema,
+      table: renamed.table ?? alter.groups.table,
+    });
+
+    context.locked.add(name);
+
+    if (context.created.has(table)) {
+      context.created.add(name);
+    }
+  }
 
   // The statement takes the strongest lock any of its actions needs before it
   // runs the first one, so an action beside a validation counts wherever it is
