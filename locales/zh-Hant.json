@@ -135,7 +135,7 @@
       "subject": "{$tenant_name}購買成功",
       "tax": "其中稅額（{$rate}%）：{$amount}",
       "test_notice": "這是在支付服務測試模式下的購買，未產生任何扣款。",
-      "tip": "打賞章節的作者：{$episode_title}",
+      "tip": "為作者打賞的章節：{$episode_title}",
       "tip_amount": "打賞金額：{$amount}（{$currency}）",
       "tip_given_at": "打賞時間：{$purchased_at}",
       "tip_heading": "感謝您的打賞",
@@ -161,7 +161,7 @@
       "series_bundle": "剩餘章節：{$count :integer}章",
       "subject": "{$tenant_name}退款通知",
       "test_notice": "這是在支付服務測試模式下的購買，未產生任何實際退款。",
-      "tip": "打賞章節的作者：{$episode_title}",
+      "tip": "為作者打賞的章節：{$episode_title}",
       "total": "累計退款：{$total}（支付金額{$price}）",
       "volume": "卷：{$volume_title}"
     },
