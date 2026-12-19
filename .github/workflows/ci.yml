@@ -275,6 +275,7 @@ jobs:
               - 'db/**'
               - 'sqlc.yaml'
               - 'scripts/check-migration-order.sh'
+              - 'scripts/check-migration-locks.ts'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
               - '.github/actions/tool-install/**'
@@ -917,6 +918,18 @@ jobs:
       - name: Validate / Migrations Sort Above main
         if: matrix.postgres == '18'
         run: scripts/check-migration-order.sh
+
+      - name: Setup / Node.js
+        if: matrix.postgres == '18'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+
+      # scripts/check-migration-locks.ts carries the reasoning; run it locally
+      # before pushing. It reads only the migrations the branch adds.
+      - name: Validate / Migrations Lock No Existing Table For A Scan
+        if: matrix.postgres == '18'
+        run: node scripts/check-migration-locks.ts
 
       - name: Setup / Install migrate
         uses: ./.github/actions/tool-install
