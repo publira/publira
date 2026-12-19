@@ -105,9 +105,11 @@ func TestSendTenantSmtpTestEmailRefusesWhenOverrideDisabled(t *testing.T) {
 		RecipientType:       publiraadminv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
 		SmtpOverrideEnabled: false,
 	}
-	if _, err := client.SendTenantSmtpTestEmail(testutil.WithBearer(context.Background(), sessionToken), req); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+	_, err = client.SendTenantSmtpTestEmail(testutil.WithBearer(context.Background(), sessionToken), req)
+	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("SendTenantSmtpTestEmail code = %v, want failed_precondition", connect.CodeOf(err))
 	}
+	assertBadRequestField(t, err, "smtp_override_enabled")
 	if tester.recipient != "" {
 		t.Fatalf("tester.recipient = %q, want no test message sent", tester.recipient)
 	}

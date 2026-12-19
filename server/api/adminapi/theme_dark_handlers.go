@@ -12,6 +12,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	"github.com/publira/publira/server/internal/rpcerrors"
 )
 
 func normalizeTenantDarkTheme(palette *publirattypesv1.TenantThemePalette) (dbmodels.UpsertTenantDarkThemeParams, error) {
@@ -132,7 +133,7 @@ func (s *adminServer) UpsertTenantDarkTheme(
 		return nil, err
 	}
 	if req.DarkTheme == nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "dark_theme is required")
+		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("dark_theme is required"), "dark_theme")
 	}
 
 	params, err := normalizeTenantDarkTheme(req.DarkTheme)

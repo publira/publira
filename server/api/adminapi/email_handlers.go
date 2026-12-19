@@ -161,14 +161,14 @@ func (s *adminServer) UpdateTenantEmailSettings(
 // over a newer one and a server without the encryption keys as
 // failed_precondition, and anything else as internal.
 func (s *adminServer) tenantEmailSettingsSaveError(ctx context.Context, tenantID uuid.UUID, err error) error {
-	if fieldErr := rpcerrors.FromFieldError(err); fieldErr != nil {
+	if fieldErr := tenantSMTPFieldError(err); fieldErr != nil {
 		return fieldErr
 	}
 	switch {
 	case errors.Is(err, tenantsmtp.ErrConflict):
 		return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, err, rpcerrors.ReasonTenantSettingsChanged)
 	case errors.Is(err, emailsettings.ErrSecretManagerUnavailable):
-		return connect.NewError(connect.CodeFailedPrecondition, "smtp password encryption is not configured")
+		return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, errors.New("smtp password encryption is not configured"), rpcerrors.ReasonSecretEncryptionUnavailable)
 	}
 	return s.internalError(ctx, "failed to save tenant email settings", err, "tenant_id", tenantID.String())
 }
@@ -227,7 +227,11 @@ func (s *adminServer) SendTenantSmtpTestEmail(
 
 	recipientEmail, err := emailsettings.ResolveRecipient(int32(req.RecipientType), req.RecipientEmail, sessionCtx.User.Email)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, err.Error()).WithCause(err)
+		field := "recipient_type"
+		if int32(req.RecipientType) == emailsettings.TestRecipientTypeCustom {
+			field = "recipient_email"
+		}
+		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, field)
 	}
 
 	settings, err := s.resolveTenantSMTPSettingsForTest(ctx, tenant, req)
@@ -298,9 +302,10 @@ func (s *adminServer) loadTenantSMTPConfigByID(ctx context.Context, tenantID uui
 // outbox fills it, so the test message arrives under the name real mail does.
 func (s *adminServer) resolveTenantSMTPSettingsForTest(ctx context.Context, tenant dbmodels.Tenant, req *publiraadminv1.SendTenantSmtpTestEmailRequest) (emailsettings.SMTPSettings, error) {
 	if !req.SmtpOverrideEnabled {
-		return emailsettings.SMTPSettings{}, connect.NewError(
+		return emailsettings.SMTPSettings{}, rpcerrors.NewFieldViolationError(
 			connect.CodeFailedPrecondition,
-			"the smtp connection test needs this tenant's own smtp settings",
+			errors.New("the smtp connection test needs this tenant's own smtp settings"),
+			"smtp_override_enabled",
 		)
 	}
 
@@ -311,23 +316,43 @@ func (s *adminServer) resolveTenantSMTPSettingsForTest(ctx context.Context, tena
 	stated := tenantEmailSettingsFromTestRequest(req, "")
 	password, err := emailsettings.ResolvePasswordForTest(stated, tenantsmtp.SavedServer(existing), existing.PasswordEncrypted.String, secretupdate.Mode(req.PasswordUpdateMode), req.Password, s.encryptor, secretcrypto.ForTenant(tenant.ID, secretcrypto.PurposeTenantSMTPPassword))
 	if err != nil {
-		return emailsettings.SMTPSettings{}, tenantEmailSettingsError(err)
+		return emailsettings.SMTPSettings{}, tenantSMTPTestPasswordError(err)
 	}
 	stated.Password = password
 	settings := emailsettings.WithTenantFromName(stated, tenant.Name)
 	if err := emailsettings.Validate(settings, true); err != nil {
-		return emailsettings.SMTPSettings{}, tenantEmailSettingsError(err)
+		if fieldErr := tenantSMTPFieldError(err); fieldErr != nil {
+			return emailsettings.SMTPSettings{}, fieldErr
+		}
+		return emailsettings.SMTPSettings{}, s.internalError(ctx, "failed to validate SMTP test settings", err, "tenant_id", tenant.ID.String())
 	}
 	return settings, nil
 }
 
-// tenantEmailSettingsError reports a refusal of the settings as
-// invalid_argument, naming the field at fault when err names one.
-func tenantEmailSettingsError(err error) error {
-	if fieldErr := rpcerrors.FromFieldError(err); fieldErr != nil {
+func tenantSMTPFieldError(err error) *connect.Error {
+	switch {
+	case errors.Is(err, emailsettings.ErrServerChanged):
+		return rpcerrors.NewFieldViolationErrorWithReason(connect.CodeInvalidArgument, err, emailsettings.FieldPassword, rpcerrors.FieldReasonSMTPPasswordServerChanged)
+	case errors.Is(err, emailsettings.ErrUsernameWithoutEncryption):
+		return rpcerrors.NewFieldViolationErrorWithReason(connect.CodeInvalidArgument, err, emailsettings.FieldEncryption, rpcerrors.FieldReasonSMTPUsernameRequiresTLS)
+	}
+	return rpcerrors.FromFieldError(err)
+}
+
+func tenantSMTPTestPasswordError(err error) *connect.Error {
+	if fieldErr := tenantSMTPFieldError(err); fieldErr != nil {
 		return fieldErr
 	}
-	return connect.NewError(connect.CodeInvalidArgument, err.Error()).WithCause(err)
+	switch {
+	case errors.Is(err, emailsettings.ErrSecretManagerUnavailable):
+		return rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, err, rpcerrors.ReasonSecretEncryptionUnavailable)
+	case errors.Is(err, secretupdate.ErrInvalidMode):
+		return rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, tenantsmtp.FieldPasswordUpdateMode)
+	case errors.Is(err, emailsettings.ErrPasswordRequired):
+		return rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, emailsettings.FieldPassword)
+	default:
+		return rpcerrors.NewFieldViolationErrorWithReason(connect.CodeInvalidArgument, err, emailsettings.FieldPassword, rpcerrors.FieldReasonSMTPStoredPasswordUnavailable)
+	}
 }
 
 func nullableString(value string) sql.NullString {

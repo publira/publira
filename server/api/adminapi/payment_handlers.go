@@ -93,20 +93,22 @@ func tenantPaymentProvidersToProto(providers paymentsettings.Providers) []*publi
 
 func mapPaymentSettingsUpdateError(err error) error {
 	switch {
-	case errors.Is(err, paymentsettings.ErrInvalidProvider),
-		errors.Is(err, paymentsettings.ErrUnknownField),
+	case errors.Is(err, paymentsettings.ErrInvalidProvider):
+		return rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "provider")
+	case errors.Is(err, paymentsettings.ErrUnknownField),
 		errors.Is(err, paymentsettings.ErrDuplicateField),
-		errors.Is(err, paymentsettings.ErrSecretRequired),
-		errors.Is(err, paymentsettings.ErrFieldsRequired),
-		errors.Is(err, paymentsettings.ErrUnsupportedCurrency),
 		errors.Is(err, secretupdate.ErrInvalidMode):
-		return connect.NewError(connect.CodeInvalidArgument, err.Error()).WithCause(err)
+		return rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "fields")
+	case errors.Is(err, paymentsettings.ErrSecretRequired), errors.Is(err, paymentsettings.ErrFieldsRequired):
+		return rpcerrors.NewFieldViolationErrorWithReason(connect.CodeInvalidArgument, err, "fields", rpcerrors.FieldReasonCredentialRequired)
+	case errors.Is(err, paymentsettings.ErrUnsupportedCurrency):
+		return rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "currency")
 	case errors.Is(err, paymentsettings.ErrCurrencyLocked):
-		return connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
+		return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, err, rpcerrors.ReasonTenantCurrencyLocked)
 	case errors.Is(err, paymentsettings.ErrProviderNotHeld):
-		return connect.NewError(connect.CodeNotFound, err.Error()).WithCause(err)
+		return rpcerrors.NewFieldViolationError(connect.CodeNotFound, err, "provider")
 	case errors.Is(err, paymentsettings.ErrSecretManagerUnavailable):
-		return connect.NewError(connect.CodeFailedPrecondition, "payment secret encryption is not configured")
+		return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, errors.New("payment secret encryption is not configured"), rpcerrors.ReasonSecretEncryptionUnavailable)
 	default:
 		return nil
 	}

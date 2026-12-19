@@ -40,7 +40,7 @@ const minimumThemeTextContrastRatio = 4.5
 func validateHexColorCode(value string, fieldName string) (string, error) {
 	trimmed := strings.TrimSpace(value)
 	if !hexColorCodePattern.MatchString(trimmed) {
-		return "", connect.NewError(connect.CodeInvalidArgument, fieldName+" must be a hex color code in #RRGGBB format")
+		return "", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New(fieldName+" must be a hex color code in #RRGGBB format"), fieldName)
 	}
 	return strings.ToLower(trimmed), nil
 }
@@ -280,10 +280,11 @@ func normalizeThemeColors(colors themeColors, prefix string) ([]string, error) {
 		if ratio < minimumThemeTextContrastRatio {
 			background := prefix + "." + pair.background
 			foreground := prefix + "." + pair.foreground
-			return nil, rpcerrors.NewFieldViolationError(
+			return nil, rpcerrors.NewFieldViolationErrorWithReason(
 				connect.CodeInvalidArgument,
 				fmt.Errorf("%s and %s must have a contrast ratio of at least %.1f:1 (got %.2f:1)", background, foreground, minimumThemeTextContrastRatio, ratio),
 				background,
+				rpcerrors.FieldReasonThemeColorContrast,
 			)
 		}
 	}
@@ -420,7 +421,7 @@ func (s *adminServer) UpsertTenantTheme(
 		return nil, err
 	}
 	if req.Theme == nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "theme is required")
+		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("theme is required"), "theme")
 	}
 
 	params, err := normalizeTenantTheme(req.Theme)

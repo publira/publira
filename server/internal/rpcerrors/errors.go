@@ -41,6 +41,10 @@ const (
 	// currency after a tenant that sells in it has made a purchase.
 	ReasonDefaultCurrencyLocked = "DEFAULT_CURRENCY_LOCKED"
 
+	// ReasonTenantCurrencyLocked refuses changing a tenant's selling currency
+	// after the tenant has made a purchase.
+	ReasonTenantCurrencyLocked = "TENANT_CURRENCY_LOCKED"
+
 	// ReasonSecretEncryptionUnavailable refuses a settings operation that
 	// needs to encrypt or decrypt a saved secret while this server has no
 	// configured encryption keys.
@@ -301,6 +305,13 @@ const (
 	// FieldReasonPasswordTooLong is a BadRequest field-violation reason: the
 	// new password has more bytes than auth.MaxPasswordBytes.
 	FieldReasonPasswordTooLong = "PASSWORD_TOO_LONG"
+
+	FieldReasonCredentialRequired            = "CREDENTIAL_REQUIRED"
+	FieldReasonCredentialTooShort            = "CREDENTIAL_TOO_SHORT"
+	FieldReasonSMTPPasswordServerChanged     = "SMTP_PASSWORD_SERVER_CHANGED"
+	FieldReasonSMTPStoredPasswordUnavailable = "SMTP_STORED_PASSWORD_UNAVAILABLE"
+	FieldReasonSMTPUsernameRequiresTLS       = "SMTP_USERNAME_REQUIRES_TLS"
+	FieldReasonThemeColorContrast            = "THEME_COLOR_CONTRAST"
 
 	// MetadataCreditCount is the ErrorInfo metadata key for how many credits
 	// still name a creator role that cannot be deleted. The value is a decimal

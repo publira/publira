@@ -206,6 +206,7 @@ func TestUpdateTenantTimezoneRejectsInvalidValues(t *testing.T) {
 			if connect.CodeOf(err) != connect.CodeInvalidArgument {
 				t.Fatalf("code = %v, want %v", connect.CodeOf(err), connect.CodeInvalidArgument)
 			}
+			assertBadRequestField(t, err, "timezone")
 			// No UPDATE is expected: the stored value must survive a rejected request.
 			assertExpectations(t, mock)
 		})
