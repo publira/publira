@@ -11835,12 +11835,14 @@ class PromotionCodeQuote extends $pb.GeneratedMessage {
     $core.int? discountAmount,
     $core.int? price,
     PromotionCodeQuote_Refusal? refusal,
+    $core.String? storeProductId,
   }) {
     final result = PromotionCodeQuote._();
     if (listPrice != null) result.listPrice = listPrice;
     if (discountAmount != null) result.discountAmount = discountAmount;
     if (price != null) result.price = price;
     if (refusal != null) result.refusal = refusal;
+    if (storeProductId != null) result.storeProductId = storeProductId;
     return result;
   }
 
@@ -11862,6 +11864,7 @@ class PromotionCodeQuote extends $pb.GeneratedMessage {
     ..aI(3, _omitFieldNames ? '' : 'price')
     ..aE<PromotionCodeQuote_Refusal>(4, _omitFieldNames ? '' : 'refusal',
         enumValues: PromotionCodeQuote_Refusal.values)
+    ..aOS(5, _omitFieldNames ? '' : 'storeProductId')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -11928,6 +11931,22 @@ class PromotionCodeQuote extends $pb.GeneratedMessage {
   $core.bool hasRefusal() => $_has(3);
   @$pb.TagNumber(4)
   void clearRefusal() => $_clearField(4);
+
+  /// With PreviewPromotionCodeRequest.store, the store product `price` is sold
+  /// as, such as `episode_200`: that of the discounted price on a quote, which
+  /// StartStorePurchase opens the intent at with the code, and that of the
+  /// price without the code with REFUSAL_NOT_APPLICABLE and
+  /// REFUSAL_NO_STORE_PRODUCT. The app asks the store what it charges for this
+  /// product to quote the sale at the store's price. Empty without `store`, and
+  /// wherever `price` is 0, since the store then sells nothing.
+  @$pb.TagNumber(5)
+  $core.String get storeProductId => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set storeProductId($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasStoreProductId() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearStoreProductId() => $_clearField(5);
 }
 
 /// Starts a provider checkout of a tip to the Authors of an episode, at one of

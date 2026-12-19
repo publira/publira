@@ -3768,6 +3768,7 @@ const PromotionCodeQuote$json = {
       '6': '.publira.v1.PromotionCodeQuote.Refusal',
       '10': 'refusal'
     },
+    {'1': 'store_product_id', '3': 5, '4': 1, '5': 9, '10': 'storeProductId'},
   ],
   '4': [PromotionCodeQuote_Refusal$json],
 };
@@ -3790,10 +3791,10 @@ final $typed_data.Uint8List promotionCodeQuoteDescriptor = $convert.base64Decode
     'ChJQcm9tb3Rpb25Db2RlUXVvdGUSHQoKbGlzdF9wcmljZRgBIAEoBVIJbGlzdFByaWNlEicKD2'
     'Rpc2NvdW50X2Ftb3VudBgCIAEoBVIOZGlzY291bnRBbW91bnQSFAoFcHJpY2UYAyABKAVSBXBy'
     'aWNlEkAKB3JlZnVzYWwYBCABKA4yJi5wdWJsaXJhLnYxLlByb21vdGlvbkNvZGVRdW90ZS5SZW'
-    'Z1c2FsUgdyZWZ1c2FsIqEBCgdSZWZ1c2FsEhcKE1JFRlVTQUxfVU5TUEVDSUZJRUQQABIaChZS'
-    'RUZVU0FMX05PVF9BUFBMSUNBQkxFEAESHAoYUkVGVVNBTF9OT19TVE9SRV9QUk9EVUNUEAISFA'
-    'oQUkVGVVNBTF9OT1RfU09MRBADEhAKDFJFRlVTQUxfSEVMRBAEEhsKF1JFRlVTQUxfUkVBREVS'
-    'X0NSRURJVEVEEAU=');
+    'Z1c2FsUgdyZWZ1c2FsEigKEHN0b3JlX3Byb2R1Y3RfaWQYBSABKAlSDnN0b3JlUHJvZHVjdElk'
+    'IqEBCgdSZWZ1c2FsEhcKE1JFRlVTQUxfVU5TUEVDSUZJRUQQABIaChZSRUZVU0FMX05PVF9BUF'
+    'BMSUNBQkxFEAESHAoYUkVGVVNBTF9OT19TVE9SRV9QUk9EVUNUEAISFAoQUkVGVVNBTF9OT1Rf'
+    'U09MRBADEhAKDFJFRlVTQUxfSEVMRBAEEhsKF1JFRlVTQUxfUkVBREVSX0NSRURJVEVEEAU=');
 
 @$core.Deprecated('Use startTipCheckoutRequestDescriptor instead')
 const StartTipCheckoutRequest$json = {

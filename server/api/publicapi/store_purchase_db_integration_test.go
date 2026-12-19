@@ -24,6 +24,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider/stripe"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	"github.com/publira/publira/server/internal/platformpolicy"
+	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/rpcerrors"
@@ -335,6 +336,70 @@ func TestDBStartStorePurchaseSellsAtTheCampaignPriceOpenNow(t *testing.T) {
 	if purchase.PriceAtPurchase != 200 {
 		t.Fatalf("price_at_purchase = %d, want the campaign price 200", purchase.PriceAtPurchase)
 	}
+}
+
+// The app's catalog reads name the product StartStorePurchase would open the
+// intent at, so the app can ask the store for its price before the reader
+// starts the purchase: the episode's own price, the campaign price while one
+// is open, and nothing for an episode the store does not sell or a read the
+// store has no part in.
+func TestDBCatalogReadsNameTheStoreProductOfAnEpisodesCurrentPrice(t *testing.T) {
+	t.Parallel()
+
+	env := newStorePurchaseEnv(t)
+	ctx := context.Background()
+	var seriesID uuid.UUID
+	if err := env.pg.DB.QueryRowContext(ctx, `SELECT series_id FROM episodes WHERE id = $1`, env.episode.ID).Scan(&seriesID); err != nil {
+		t.Fatalf("read the episode's series: %v", err)
+	}
+	free := env.pg.SeedEpisode(t, env.tenant.ID, seriesID, testutil.EpisodeSeed{PublicID: "STOREFREEEP1", Title: "Free", Status: testutil.EpisodeStatusPublished, OrderIndex: 2})
+	webSold := env.pg.SeedEpisode(t, env.tenant.ID, seriesID, testutil.EpisodeSeed{PublicID: "STOREWEBEP01", Title: "Web Only", Status: testutil.EpisodeStatusPublished, Price: 500, OrderIndex: 3, PurchaseAvailability: "web"})
+
+	products := func(surface publirattypesv1.ClientSurface) map[string]string {
+		t.Helper()
+		got := map[string]string{}
+		series, err := env.catalog.GetSeriesDetail(ctx, &publirav1.GetSeriesDetailRequest{Tenant: tenantContext(env.tenant), PublicId: "STORESERIES1", Surface: surface})
+		if err != nil {
+			t.Fatalf("GetSeriesDetail: %v", err)
+		}
+		for _, episode := range series.Episodes {
+			got[episode.PublicId] = episode.StoreProductId
+		}
+		for _, publicID := range []string{env.episode.PublicID, free.PublicID, webSold.PublicID} {
+			detail, err := env.catalog.GetEpisodeDetail(ctx, &publirav1.GetEpisodeDetailRequest{Tenant: tenantContext(env.tenant), PublicId: publicID, Surface: surface})
+			if err != nil {
+				t.Fatalf("GetEpisodeDetail(%s): %v", publicID, err)
+			}
+			if detail.Episode.StoreProductId != got[publicID] {
+				t.Fatalf("GetEpisodeDetail(%s) store_product_id = %q, but GetSeriesDetail lists %q", publicID, detail.Episode.StoreProductId, got[publicID])
+			}
+		}
+		return got
+	}
+	assertProducts := func(name string, surface publirattypesv1.ClientSurface, want string) {
+		t.Helper()
+		got := products(surface)
+		if got[env.episode.PublicID] != want || got[free.PublicID] != "" || got[webSold.PublicID] != "" {
+			t.Fatalf("%s: store_product_id = %v, want %q on the paid episode and none on the free or web-only ones", name, got, want)
+		}
+	}
+
+	assertProducts("the app's read", publirattypesv1.ClientSurface_CLIENT_SURFACE_APP, "episode_300")
+	assertProducts("the storefront's read", publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB, "")
+
+	now := time.Now()
+	env.pg.SeedEpisodeCampaignPrice(t, env.tenant.ID, env.episode.ID, 150, now.Add(24*time.Hour), now.Add(48*time.Hour))
+	assertProducts("a scheduled campaign", publirattypesv1.ClientSurface_CLIENT_SURFACE_APP, "episode_300")
+	env.pg.SeedEpisodeCampaignPrice(t, env.tenant.ID, env.episode.ID, 200, now.Add(-time.Hour), now.Add(time.Hour))
+	assertProducts("an open campaign", publirattypesv1.ClientSurface_CLIENT_SURFACE_APP, "episode_200")
+	if intent := env.start(t, env.token); intent.ProductId != "episode_200" {
+		t.Fatalf("StartStorePurchase product_id = %q, want the episode_200 the reads named", intent.ProductId)
+	}
+
+	if _, err := env.pg.DB.ExecContext(ctx, "UPDATE tenant_config SET app_purchase_route = 'external_checkout' WHERE tenant_id = $1", env.tenant.ID); err != nil {
+		t.Fatalf("switch route: %v", err)
+	}
+	assertProducts("a tenant that sells through the checkout", publirattypesv1.ClientSurface_CLIENT_SURFACE_APP, "")
 }
 
 func TestDBStartStorePurchaseRefusesATenantThatSellsThroughTheCheckout(t *testing.T) {

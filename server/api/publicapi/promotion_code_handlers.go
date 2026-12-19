@@ -20,6 +20,7 @@ import (
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
+	"github.com/publira/publira/server/internal/storeproduct"
 )
 
 // promotionCodeOf reads the code a request carries, leaving out the spaces a
@@ -577,22 +578,31 @@ func (s *apiServer) quoteSale(ctx context.Context, tenant dbmodels.Tenant, userI
 	case promotioncode.Applicable:
 	case promotioncode.NotApplicable:
 		unchanged.Refusal = publirav1.PromotionCodeQuote_REFUSAL_NOT_APPLICABLE
-		return promotionQuote{quote: unchanged, codeRead: true}, nil
+		return promotionQuote{quote: withStoreProduct(unchanged, store), codeRead: true}, nil
 	default:
 		return promotionQuote{}, promotionCodeRefusalError(refusal)
 	}
 	if store && applied.price > 0 && !slices.Contains(storePrices, applied.price) {
 		unchanged.Refusal = publirav1.PromotionCodeQuote_REFUSAL_NO_STORE_PRODUCT
-		return promotionQuote{quote: unchanged, codeRead: true}, nil
+		return promotionQuote{quote: withStoreProduct(unchanged, store), codeRead: true}, nil
 	}
 	return promotionQuote{
-		quote: &publirav1.PromotionCodeQuote{
+		quote: withStoreProduct(&publirav1.PromotionCodeQuote{
 			ListPrice:      applied.listPrice,
 			DiscountAmount: applied.discountAmount,
 			Price:          applied.price,
-		},
+		}, store),
 		codeRead: true,
 	}, nil
+}
+
+// withStoreProduct names on a quote for the store the product its price is
+// sold as. A price of 0 is bought from no store.
+func withStoreProduct(quote *publirav1.PromotionCodeQuote, store bool) *publirav1.PromotionCodeQuote {
+	if store && quote.Price > 0 {
+		quote.StoreProductId = storeproduct.ProductID(quote.Price)
+	}
+	return quote
 }
 
 func (s *apiServer) PreviewPromotionCode(

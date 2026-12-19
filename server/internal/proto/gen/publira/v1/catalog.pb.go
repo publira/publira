@@ -9277,10 +9277,18 @@ type PromotionCodeQuote struct {
 	// What the reader would pay: list_price less discount_amount. 0 when the
 	// code takes the whole price off, and the sale is then recorded without a
 	// payment.
-	Price         int32                      `protobuf:"varint,3,opt,name=price,proto3" json:"price,omitempty"`
-	Refusal       PromotionCodeQuote_Refusal `protobuf:"varint,4,opt,name=refusal,proto3,enum=publira.v1.PromotionCodeQuote_Refusal" json:"refusal,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Price   int32                      `protobuf:"varint,3,opt,name=price,proto3" json:"price,omitempty"`
+	Refusal PromotionCodeQuote_Refusal `protobuf:"varint,4,opt,name=refusal,proto3,enum=publira.v1.PromotionCodeQuote_Refusal" json:"refusal,omitempty"`
+	// With PreviewPromotionCodeRequest.store, the store product `price` is sold
+	// as, such as `episode_200`: that of the discounted price on a quote, which
+	// StartStorePurchase opens the intent at with the code, and that of the
+	// price without the code with REFUSAL_NOT_APPLICABLE and
+	// REFUSAL_NO_STORE_PRODUCT. The app asks the store what it charges for this
+	// product to quote the sale at the store's price. Empty without `store`, and
+	// wherever `price` is 0, since the store then sells nothing.
+	StoreProductId string `protobuf:"bytes,5,opt,name=store_product_id,json=storeProductId,proto3" json:"store_product_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *PromotionCodeQuote) Reset() {
@@ -9339,6 +9347,13 @@ func (x *PromotionCodeQuote) GetRefusal() PromotionCodeQuote_Refusal {
 		return x.Refusal
 	}
 	return PromotionCodeQuote_REFUSAL_UNSPECIFIED
+}
+
+func (x *PromotionCodeQuote) GetStoreProductId() string {
+	if x != nil {
+		return x.StoreProductId
+	}
+	return ""
 }
 
 // Starts a provider checkout of a tip to the Authors of an episode, at one of
@@ -10946,13 +10961,14 @@ const file_publira_v1_catalog_proto_rawDesc = "" +
 	"\tvolume_id\x18\x03 \x01(\tR\bvolumeId\"r\n" +
 	"\x1cPreviewPromotionCodeResponse\x126\n" +
 	"\x06quotes\x18\x01 \x03(\v2\x1e.publira.v1.PromotionCodeQuoteR\x06quotes\x12\x1a\n" +
-	"\bcurrency\x18\x02 \x01(\tR\bcurrency\"\xd8\x02\n" +
+	"\bcurrency\x18\x02 \x01(\tR\bcurrency\"\x82\x03\n" +
 	"\x12PromotionCodeQuote\x12\x1d\n" +
 	"\n" +
 	"list_price\x18\x01 \x01(\x05R\tlistPrice\x12'\n" +
 	"\x0fdiscount_amount\x18\x02 \x01(\x05R\x0ediscountAmount\x12\x14\n" +
 	"\x05price\x18\x03 \x01(\x05R\x05price\x12@\n" +
-	"\arefusal\x18\x04 \x01(\x0e2&.publira.v1.PromotionCodeQuote.RefusalR\arefusal\"\xa1\x01\n" +
+	"\arefusal\x18\x04 \x01(\x0e2&.publira.v1.PromotionCodeQuote.RefusalR\arefusal\x12(\n" +
+	"\x10store_product_id\x18\x05 \x01(\tR\x0estoreProductId\"\xa1\x01\n" +
 	"\aRefusal\x12\x17\n" +
 	"\x13REFUSAL_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16REFUSAL_NOT_APPLICABLE\x10\x01\x12\x1c\n" +

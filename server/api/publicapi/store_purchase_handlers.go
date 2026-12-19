@@ -18,6 +18,7 @@ import (
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentsettings"
+	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
@@ -213,6 +214,41 @@ func (s *apiServer) StartStorePurchase(
 		IntentId:  intent.ID.String(),
 		ProductId: intent.ProductID,
 	}), nil
+}
+
+// namesStoreProducts answers whether a catalog read from surface names the
+// store product of the episodes it prices: only the app buys through a store,
+// and only when the tenant's app sells through one.
+func (s *apiServer) namesStoreProducts(ctx context.Context, tenantID uuid.UUID, surface string) (bool, error) {
+	if surface != "app" {
+		return false, nil
+	}
+	route, err := s.appPurchaseRoute(ctx, tenantID)
+	if err != nil {
+		return false, err
+	}
+	return route == paymentsettings.RouteStore, nil
+}
+
+// setEpisodeStoreProduct names the store product the episode's permanent copy
+// is sold as now, from the prices and the purchase availability it already
+// carries, on a read namesStoreProducts allows. The price is the one
+// resolveStoreEpisodeSale charges, so the product is the one StartStorePurchase
+// opens the intent at.
+func setEpisodeStoreProduct(episode *publirattypesv1.Episode) {
+	if episode.Price <= 0 {
+		return
+	}
+	switch episode.PurchaseAvailability {
+	case publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_ALL, publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP:
+	default:
+		return
+	}
+	price := episode.Price
+	if episode.CampaignPrice > 0 {
+		price = episode.CampaignPrice
+	}
+	episode.StoreProductId = storeproduct.ProductID(price)
 }
 
 // requireStoreSelling answers failed_precondition unless the tenant's app sells

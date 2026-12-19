@@ -688,6 +688,9 @@ func TestDBAStorePurchaseWithAPromotionCodeOpensTheIntentAtTheDiscountedProduct(
 		t.Fatalf("PreviewPromotionCode of the store purchase: %v", err)
 	}
 	assertQuotes(t, quoted, quote{300, 100, 200, 0})
+	if got := quoted.Quotes[0].StoreProductId; got != "episode_200" {
+		t.Fatalf("store_product_id = %q, want the discounted episode_200", got)
+	}
 	asReader := rpcmiddleware.WithTenantQueries(context.Background(), dbmodels.New(env.pg.DB))
 	unsold, err := env.server.quoteSale(asReader, dbmodels.Tenant{ID: env.tenant.ID}, env.reader.ID, "APP100", "", true, []int32{300}, quotedSale{episodeID: env.episode.ID, kind: paymentprovider.KindPurchase})
 	if err != nil {
@@ -695,6 +698,16 @@ func TestDBAStorePurchaseWithAPromotionCodeOpensTheIntentAtTheDiscountedProduct(
 	}
 	if got := unsold.quote; got.GetRefusal() != publirav1.PromotionCodeQuote_REFUSAL_NO_STORE_PRODUCT || got.GetListPrice() != 300 || got.GetPrice() != 300 || got.GetDiscountAmount() != 0 {
 		t.Fatalf("quote without a product at the discounted price = %+v, want 300 refused with no store product", got)
+	}
+	if got := unsold.quote.GetStoreProductId(); got != "episode_300" {
+		t.Fatalf("store_product_id without a product at the discounted price = %q, want the undiscounted episode_300", got)
+	}
+	notStore, err := env.server.quoteSale(asReader, dbmodels.Tenant{ID: env.tenant.ID}, env.reader.ID, "APP100", "web", false, nil, quotedSale{episodeID: env.episode.ID, kind: paymentprovider.KindPurchase})
+	if err != nil {
+		t.Fatalf("quoteSale of a checkout: %v", err)
+	}
+	if got := notStore.quote.GetStoreProductId(); got != "" {
+		t.Fatalf("store_product_id of a checkout quote = %q, want none", got)
 	}
 
 	intent, err := env.client.StartStorePurchase(testutil.WithBearer(context.Background(), env.token), &publirav1.StartStorePurchaseRequest{
@@ -744,6 +757,19 @@ func TestDBAStorePurchaseWithAPromotionCodeOpensTheIntentAtTheDiscountedProduct(
 		Price:      100,
 		OrderIndex: 2,
 	})
+	madeFree, err := env.client.PreviewPromotionCode(testutil.WithBearer(context.Background(), env.token), &publirav1.PreviewPromotionCodeRequest{
+		Tenant: tenantContext(env.tenant),
+		Code:   "APP100",
+		Sales:  []*publirav1.PromotionCodeSale{episodeSaleOf(other.ID)},
+		Store:  true,
+	})
+	if err != nil {
+		t.Fatalf("PreviewPromotionCode of an episode the code makes free: %v", err)
+	}
+	assertQuotes(t, madeFree, quote{100, 100, 0, 0})
+	if got := madeFree.Quotes[0].StoreProductId; got != "" {
+		t.Fatalf("store_product_id of a sale the code makes free = %q, want none", got)
+	}
 	granted, err := env.client.StartStorePurchase(testutil.WithBearer(context.Background(), env.token), &publirav1.StartStorePurchaseRequest{
 		Tenant:        tenantContext(env.tenant),
 		EpisodeId:     other.ID.String(),
