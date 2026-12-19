@@ -1262,11 +1262,11 @@ func TestUpdateEpisodePublishScheduleValidationAndTimezone(t *testing.T) {
 					WithArgs(tenantID, testEpisodeID).
 					WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "title", "order_index", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "status", "scheduled_at", "published_at", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "availability", "purchase_availability", "resolved_purchase_availability", "series_id"}).
 						AddRow(testEpisodeID, "EPISODE001", "Episode", int32(1), int32(100), int32(24), nil, nil, int32(0), "scheduled", normalized, nil, nil, nil, nil, nil, nil, nil, "all", testSeriesID))
-				mock.ExpectExec(regexp.QuoteMeta(dbmodels.InsertAuditLog)).
-					WillReturnResult(sqlmock.NewResult(0, 1))
 				// Taking a published episode back to a schedule changes what its
 				// series' search document says about its episodes.
 				expectCatalogIndexSync(mock, tenantID, "series", testSeriesID)
+				mock.ExpectExec(regexp.QuoteMeta(dbmodels.InsertAuditLog)).
+					WillReturnResult(sqlmock.NewResult(0, 1))
 				mock.ExpectCommit()
 				expectNoEpisodeDetails(mock, tenantID)
 			},
@@ -1338,10 +1338,10 @@ func TestUpdateEpisodePublishSchedulePublishesAtOnceWhenTheTimeHasPassed(t *test
 		WithArgs(tenantID, testEpisodeID).
 		WillReturnRows(sqlmock.NewRows(getEpisodeByIDColumns).
 			AddRow(testEpisodeID, "EPISODE001", "Episode", int32(1), int32(100), int32(24), nil, nil, int32(0), "published", scheduledAt, now, nil, nil, nil, nil, nil, nil, "all", testSeriesID))
-	expectAdminAuditLogInsert(mock)
 	expectEpisodePublishedNotification(mock, tenantID, testEpisodeID, now)
 	expectCatalogIndexSync(mock, tenantID, "series", testSeriesID)
 	expectNoEpisodePublishedWebhooks(mock, tenantID)
+	expectAdminAuditLogInsert(mock)
 	expectRevalidationRecord(mock, tenantID)
 	mock.ExpectCommit()
 
@@ -1381,8 +1381,8 @@ func TestUpdateEpisodePublishScheduleSchedulesAnEpisodeWithNoPagesWhenTheTimeHas
 		WithArgs(tenantID, testEpisodeID).
 		WillReturnRows(sqlmock.NewRows(getEpisodeByIDColumns).
 			AddRow(testEpisodeID, "EPISODE001", "Episode", int32(1), int32(100), int32(24), nil, nil, int32(0), "scheduled", scheduledAt, nil, nil, nil, nil, nil, nil, nil, "all", testSeriesID))
-	expectAdminAuditLogInsert(mock)
 	expectCatalogIndexSync(mock, tenantID, "series", testSeriesID)
+	expectAdminAuditLogInsert(mock)
 	expectRevalidationRecord(mock, tenantID)
 	mock.ExpectCommit()
 
@@ -1420,7 +1420,6 @@ func TestUpdateEpisodePublishScheduleLeavesAPublishedEpisodeWhenTheTimeHasPassed
 		WithArgs(tenantID, testEpisodeID).
 		WillReturnRows(sqlmock.NewRows(getEpisodeByIDColumns).
 			AddRow(testEpisodeID, "EPISODE001", "Episode", int32(1), int32(100), int32(24), nil, nil, int32(0), "published", publishedAt, publishedAt, nil, nil, nil, nil, nil, nil, "all", testSeriesID))
-	expectAdminAuditLogInsert(mock)
 	mock.ExpectCommit()
 
 	expectNoEpisodeDetails(mock, tenantID)

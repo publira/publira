@@ -1076,11 +1076,17 @@ func (s *adminServer) UpdateSeries(
 		}
 	}
 	if sessionCtx, ok := rpcmiddleware.SessionContextFromContext(ctx); ok {
+		action := "series_updated"
+		if publication.AppliesPublication {
+			action = "series_published"
+		} else if publication.WithdrawsPublication {
+			action = "series_unpublished"
+		}
 		if err := s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
 			TenantID:    tenant.ID,
 			ActorUserID: sessionCtx.User.ID,
 			ActorRole:   sessionCtx.Role,
-			Action:      "series_updated",
+			Action:      action,
 			TargetType:  "series",
 			TargetID:    current.PublicID,
 			Outcome:     auditlog.OutcomeSuccess,

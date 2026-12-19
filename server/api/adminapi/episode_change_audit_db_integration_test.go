@@ -198,7 +198,6 @@ func TestDBEpisodeWritesWriteTheirEntryWithTheChange(t *testing.T) {
 	for _, name := range []string{
 		"UpdateEpisodeTitle",
 		"UpdateEpisodePricing",
-		"UpdateEpisodePublishSchedule",
 		"UpdateEpisodeLayout",
 		"UpdateEpisodeAvailability",
 		"UpdateEpisodePurchaseAvailability",
@@ -209,6 +208,7 @@ func TestDBEpisodeWritesWriteTheirEntryWithTheChange(t *testing.T) {
 	} {
 		f.env.wantChangeAuditEntry(t, f.admin, "episode_updated", f.episodes[name].PublicID)
 	}
+	f.env.wantChangeAuditEntry(t, f.admin, "episode_scheduled", f.episodes["UpdateEpisodePublishSchedule"].PublicID)
 	// One entry is the upload of the fixture, the other the deletion.
 	if got := f.env.changeAuditEntries(t, f.admin, "episode_updated", f.episodes["DeleteEpisodeEyeCatchImage"].PublicID); got != 2 {
 		t.Errorf("episode_updated entries on the episode whose eye-catch was deleted = %d, want 2", got)
@@ -217,6 +217,68 @@ func TestDBEpisodeWritesWriteTheirEntryWithTheChange(t *testing.T) {
 	f.env.wantChangeAuditEntry(t, f.admin, "episode_credits_replaced", f.episodes["ReplaceEpisodeCredits"].PublicID)
 	f.env.wantChangeAuditEntry(t, f.admin, "episode_credits_bulk_edited", f.series.PublicID)
 	f.env.wantReorderAuditEntry(t, f.admin, "episodes_reordered", "series", f.series.PublicID)
+}
+
+func TestDBPublishingAnEpisodeWritesItsPublicationAction(t *testing.T) {
+	t.Parallel()
+
+	f := newEpisodeChangeAuditFixture(t)
+	episode := f.episodes["UpdateEpisodePublishSchedule"]
+	f.env.PG.SeedEpisodeImage(t, f.admin.Tenant.ID, episode.ID, 1)
+	if _, err := f.env.seriesClient().UpdateEpisodePublishSchedule(testutil.WithBearer(context.Background(), f.admin.token()), &publiraadminv1.UpdateEpisodePublishScheduleRequest{
+		Tenant:      f.admin.tenantContext(),
+		EpisodeId:   episode.ID.String(),
+		ScheduledAt: "2000-01-01T00:00:00Z",
+	}); err != nil {
+		t.Fatalf("UpdateEpisodePublishSchedule: %v", err)
+	}
+	f.env.wantChangeAuditEntry(t, f.admin, "episode_published", episode.PublicID)
+	if got := f.env.changeAuditEntries(t, f.admin, "episode_updated", episode.PublicID); got != 0 {
+		t.Errorf("episode_updated entries on a published episode = %d, want 0", got)
+	}
+}
+
+func TestDBWithdrawingAnEpisodeWritesItsPublicationAction(t *testing.T) {
+	t.Parallel()
+
+	env := newChangeAuditDBEnv(t)
+	admin := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAADMIN01", "admin@tenant-a.example.com")
+	series := env.PG.SeedSeries(t, admin.Tenant.ID, testutil.SeriesSeed{PublicID: "SERIES01", Title: "Series", Published: true})
+	episode := env.PG.SeedEpisode(t, admin.Tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODE01", Status: testutil.EpisodeStatusPublished})
+	_, err := env.seriesClient().UpdateEpisodePublishSchedule(testutil.WithBearer(context.Background(), admin.token()), &publiraadminv1.UpdateEpisodePublishScheduleRequest{
+		Tenant:      admin.tenantContext(),
+		EpisodeId:   episode.ID.String(),
+		ScheduledAt: time.Now().Add(48 * time.Hour).UTC().Truncate(time.Second).Format(time.RFC3339),
+	})
+	if err != nil {
+		t.Fatalf("UpdateEpisodePublishSchedule: %v", err)
+	}
+	env.wantChangeAuditEntry(t, admin, "episode_unpublished", episode.PublicID)
+	if got := env.changeAuditEntries(t, admin, "episode_scheduled", episode.PublicID); got != 0 {
+		t.Errorf("episode_scheduled entries on a withdrawn episode = %d, want 0", got)
+	}
+}
+
+func TestDBSavingAPastTimeOnAnAlreadyPublishedEpisodeWritesNoAction(t *testing.T) {
+	t.Parallel()
+
+	env := newChangeAuditDBEnv(t)
+	admin := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAADMIN01", "admin@tenant-a.example.com")
+	series := env.PG.SeedSeries(t, admin.Tenant.ID, testutil.SeriesSeed{PublicID: "SERIES01", Title: "Series", Published: true})
+	episode := env.PG.SeedEpisode(t, admin.Tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODE01", Status: testutil.EpisodeStatusPublished})
+	_, err := env.seriesClient().UpdateEpisodePublishSchedule(testutil.WithBearer(context.Background(), admin.token()), &publiraadminv1.UpdateEpisodePublishScheduleRequest{
+		Tenant:      admin.tenantContext(),
+		EpisodeId:   episode.ID.String(),
+		ScheduledAt: "2000-01-01T00:00:00Z",
+	})
+	if err != nil {
+		t.Fatalf("UpdateEpisodePublishSchedule: %v", err)
+	}
+	for _, action := range []string{"episode_updated", "episode_published", "episode_scheduled", "episode_unpublished"} {
+		if got := env.changeAuditEntries(t, admin, action, episode.PublicID); got != 0 {
+			t.Errorf("%s entries on an unchanged episode = %d, want 0", action, got)
+		}
+	}
 }
 
 // An episode write whose entry cannot be written changes nothing.

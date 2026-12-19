@@ -1270,7 +1270,7 @@ func (s *adminServer) episodeImages(ctx context.Context, tenantID, episodeID uui
 // writeEpisodeUpdated writes the episode_updated audit entry for a write the
 // caller's session made, on the querier txCtx carries, so it commits with the
 // write.
-func (s *adminServer) writeEpisodeUpdated(txCtx context.Context, tenantID uuid.UUID, episodePublicID string) error {
+func (s *adminServer) writeEpisodeAuditAction(txCtx context.Context, tenantID uuid.UUID, episodePublicID, action string) error {
 	sessionCtx, ok := rpcmiddleware.SessionContextFromContext(txCtx)
 	if !ok {
 		return nil
@@ -1279,12 +1279,16 @@ func (s *adminServer) writeEpisodeUpdated(txCtx context.Context, tenantID uuid.U
 		TenantID:    tenantID,
 		ActorUserID: sessionCtx.User.ID,
 		ActorRole:   sessionCtx.Role,
-		Action:      "episode_updated",
+		Action:      action,
 		TargetType:  "episode",
 		TargetID:    episodePublicID,
 		Outcome:     auditlog.OutcomeSuccess,
 		ClientIP:    clientip.FromContext(txCtx),
 	})
+}
+
+func (s *adminServer) writeEpisodeUpdated(txCtx context.Context, tenantID uuid.UUID, episodePublicID string) error {
+	return s.writeEpisodeAuditAction(txCtx, tenantID, episodePublicID, "episode_updated")
 }
 
 // attachAdminMediaToken puts the short-lived credential a browser <img> needs
@@ -1409,11 +1413,10 @@ func (s *adminServer) UpdateEpisodePublishSchedule(
 			return nil, s.internalDBError(ctx, "failed to get episode after schedule update", err, "tenant_id", tenant.ID.String(), "episode_id", episodeID.String())
 		}
 		ep = row
-		if err := s.writeEpisodeUpdated(txCtx, tenant.ID, row.PublicID); err != nil {
-			return nil, err
-		}
+		auditAction := "episode_updated"
 		switch {
 		case published:
+			auditAction = "episode_published"
 			if err := recordEpisodePublication(txCtx, q, tenant.ID, row.SeriesID, episodeID); err != nil {
 				return nil, s.internalDBError(ctx, "failed to record the publication of the episode", err, "tenant_id", tenant.ID.String(), "episode_id", episodeID.String())
 			}
@@ -1432,6 +1435,14 @@ func (s *adminServer) UpdateEpisodePublishSchedule(
 					return nil, s.internalDBError(ctx, "failed to queue the episode.unpublished webhook", err, "tenant_id", tenant.ID.String(), "episode_id", episodeID.String())
 				}
 			}
+			if saved.WithdrawsPublication {
+				auditAction = "episode_unpublished"
+			} else if reviewing || scheduledAt.Valid {
+				auditAction = "episode_scheduled"
+			}
+		}
+		if err := s.writeEpisodeAuditAction(txCtx, tenant.ID, row.PublicID, auditAction); err != nil {
+			return nil, err
 		}
 		return publishepisodes.RevalidateTags(tenant.ID), nil
 	}); err != nil {

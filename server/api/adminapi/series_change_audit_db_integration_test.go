@@ -29,6 +29,30 @@ type seriesChangeAuditFixture struct {
 	campaignPublicID string
 }
 
+func TestDBPublishingAndHidingASeriesWriteTheirPublicationActions(t *testing.T) {
+	t.Parallel()
+
+	env := newChangeAuditDBEnv(t)
+	admin := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAADMIN01", "admin@tenant-a.example.com")
+	ctx := testutil.WithBearer(context.Background(), admin.token())
+	client := env.seriesClient()
+	created, err := client.CreateSeries(ctx, &publiraadminv1.CreateSeriesRequest{Tenant: admin.tenantContext(), Title: "Series"})
+	if err != nil {
+		t.Fatalf("CreateSeries: %v", err)
+	}
+	if _, err := client.UpdateSeries(ctx, &publiraadminv1.UpdateSeriesRequest{Tenant: admin.tenantContext(), SeriesId: created.Series.Id, IsPublished: true}); err != nil {
+		t.Fatalf("publish UpdateSeries: %v", err)
+	}
+	env.wantChangeAuditEntry(t, admin, "series_published", created.Series.Id)
+	if _, err := client.UpdateSeries(ctx, &publiraadminv1.UpdateSeriesRequest{Tenant: admin.tenantContext(), SeriesId: created.Series.Id, IsPublished: false}); err != nil {
+		t.Fatalf("hide UpdateSeries: %v", err)
+	}
+	env.wantChangeAuditEntry(t, admin, "series_unpublished", created.Series.Id)
+	if got := env.changeAuditEntries(t, admin, "series_updated", created.Series.Id); got != 0 {
+		t.Errorf("series_updated entries for publication changes = %d, want 0", got)
+	}
+}
+
 func newSeriesChangeAuditFixture(t *testing.T) *seriesChangeAuditFixture {
 	t.Helper()
 
