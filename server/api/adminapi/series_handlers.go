@@ -521,6 +521,12 @@ func (s *adminServer) CreateSeries(
 	if strings.TrimSpace(req.Title) == "" {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "title is required")
 	}
+	if err := refuseTextOverBound(req.Title, maxCatalogTitleRunes, "title"); err != nil {
+		return nil, err
+	}
+	if err := refuseTextOverBound(req.Synopsis, maxCatalogProseRunes, "synopsis"); err != nil {
+		return nil, err
+	}
 	translationLocale, err := offeredLocale(req.Locale, tenant)
 	if err != nil {
 		return nil, err
@@ -752,6 +758,14 @@ func (s *adminServer) UpdateSeries(
 	}
 	if writes.title && strings.TrimSpace(req.Title) == "" {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "title is required")
+	}
+	if writes.title {
+		if err := refuseTextOverBound(req.Title, maxCatalogTitleRunes, "title"); err != nil {
+			return nil, err
+		}
+	}
+	if err := refuseTextOverBound(req.GetSynopsis(), maxCatalogProseRunes, "synopsis"); err != nil {
+		return nil, err
 	}
 	translationLocale, err := offeredLocale(req.Locale, tenant)
 	if err != nil {

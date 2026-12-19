@@ -357,11 +357,15 @@ export type CreateCreatorRequest = Message<"publira.admin.v1.CreateCreatorReques
   tenant?: TenantContext | undefined;
 
   /**
+   * Required, at most 255 characters.
+   *
    * @generated from field: string name = 2;
    */
   name: string;
 
   /**
+   * At most 10,000 characters.
+   *
    * @generated from field: string profile_text = 3;
    */
   profileText: string;
@@ -419,11 +423,15 @@ export type UpdateCreatorRequest = Message<"publira.admin.v1.UpdateCreatorReques
   tenant?: TenantContext | undefined;
 
   /**
+   * Required, at most 255 characters.
+   *
    * @generated from field: string name = 3;
    */
   name: string;
 
   /**
+   * At most 10,000 characters.
+   *
    * @generated from field: string profile_text = 4;
    */
   profileText: string;

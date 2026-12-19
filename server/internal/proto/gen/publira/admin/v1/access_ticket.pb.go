@@ -335,7 +335,8 @@ type IssueAccessTicketRequest struct {
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	// RFC3339; empty for no expiry.
 	ExpiresAt string `protobuf:"bytes,4,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
-	Note      string `protobuf:"bytes,5,opt,name=note,proto3" json:"note,omitempty"`
+	// At most 1,000 characters once trimmed.
+	Note string `protobuf:"bytes,5,opt,name=note,proto3" json:"note,omitempty"`
 	// The primary key of the user who receives viewing rights.
 	UserId string `protobuf:"bytes,6,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	// The primary key of the episode the ticket grants.

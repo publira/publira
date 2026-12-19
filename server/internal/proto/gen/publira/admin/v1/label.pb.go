@@ -244,11 +244,12 @@ func (x *GetLabelResponse) GetLabel() *v1.Label {
 }
 
 type CreateLabelRequest struct {
-	state                    protoimpl.MessageState `protogen:"open.v1"`
-	Tenant                   *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
-	Name                     string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	EyeCatchImageData        []byte                 `protobuf:"bytes,3,opt,name=eye_catch_image_data,json=eyeCatchImageData,proto3" json:"eye_catch_image_data,omitempty"`
-	EyeCatchImageContentType string                 `protobuf:"bytes,4,opt,name=eye_catch_image_content_type,json=eyeCatchImageContentType,proto3" json:"eye_catch_image_content_type,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	// Required, at most 255 characters.
+	Name                     string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	EyeCatchImageData        []byte `protobuf:"bytes,3,opt,name=eye_catch_image_data,json=eyeCatchImageData,proto3" json:"eye_catch_image_data,omitempty"`
+	EyeCatchImageContentType string `protobuf:"bytes,4,opt,name=eye_catch_image_content_type,json=eyeCatchImageContentType,proto3" json:"eye_catch_image_content_type,omitempty"`
 	unknownFields            protoimpl.UnknownFields
 	sizeCache                protoimpl.SizeCache
 }
@@ -356,12 +357,13 @@ func (x *CreateLabelResponse) GetLabel() *v1.Label {
 }
 
 type UpdateLabelRequest struct {
-	state                    protoimpl.MessageState `protogen:"open.v1"`
-	Tenant                   *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
-	Name                     string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	EyeCatchImageData        []byte                 `protobuf:"bytes,4,opt,name=eye_catch_image_data,json=eyeCatchImageData,proto3" json:"eye_catch_image_data,omitempty"`
-	EyeCatchImageContentType string                 `protobuf:"bytes,5,opt,name=eye_catch_image_content_type,json=eyeCatchImageContentType,proto3" json:"eye_catch_image_content_type,omitempty"`
-	ClearEyeCatchImage       bool                   `protobuf:"varint,6,opt,name=clear_eye_catch_image,json=clearEyeCatchImage,proto3" json:"clear_eye_catch_image,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	// Required, at most 255 characters.
+	Name                     string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	EyeCatchImageData        []byte `protobuf:"bytes,4,opt,name=eye_catch_image_data,json=eyeCatchImageData,proto3" json:"eye_catch_image_data,omitempty"`
+	EyeCatchImageContentType string `protobuf:"bytes,5,opt,name=eye_catch_image_content_type,json=eyeCatchImageContentType,proto3" json:"eye_catch_image_content_type,omitempty"`
+	ClearEyeCatchImage       bool   `protobuf:"varint,6,opt,name=clear_eye_catch_image,json=clearEyeCatchImage,proto3" json:"clear_eye_catch_image,omitempty"`
 	// The label's primary key (Label.id).
 	LabelId       string `protobuf:"bytes,7,opt,name=label_id,json=labelId,proto3" json:"label_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
