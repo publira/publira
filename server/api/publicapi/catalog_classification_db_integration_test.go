@@ -502,8 +502,20 @@ func TestDBListPublishedGenresIncludesAgeRatedFeaturedSeries(t *testing.T) {
 	})
 	env.PG.SeedSeriesGenre(t, tenant.ID, series.ID, genre.ID)
 
-	resp, err := env.catalogClient().ListPublishedGenres(context.Background(), &publirav1.ListPublishedGenresRequest{
+	client := env.catalogClient()
+	legacy, err := client.ListPublishedGenres(context.Background(), &publirav1.ListPublishedGenresRequest{
 		Tenant: tenantContext(tenant),
+	})
+	if err != nil {
+		t.Fatalf("ListPublishedGenres without opt-in: %v", err)
+	}
+	if len(legacy.Genres) != 1 || len(legacy.Genres[0].FeaturedSeries) != 0 {
+		t.Fatalf("legacy genres = %v, want one genre without rated featured series", legacy.Genres)
+	}
+
+	resp, err := client.ListPublishedGenres(context.Background(), &publirav1.ListPublishedGenresRequest{
+		Tenant:                        tenantContext(tenant),
+		IncludeAgeRatedFeaturedSeries: true,
 	})
 	if err != nil {
 		t.Fatalf("ListPublishedGenres: %v", err)

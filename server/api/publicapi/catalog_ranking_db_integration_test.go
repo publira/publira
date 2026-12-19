@@ -662,7 +662,7 @@ func TestDBRankingCutsALeaderboardPerAgeRating(t *testing.T) {
 	}
 }
 
-func TestDBListRankedSeriesReturnsRatedChartsToEveryReader(t *testing.T) {
+func TestDBListRankedSeriesPublicVisibilityKeepsLegacyAgeChecks(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -674,6 +674,8 @@ func TestDBListRankedSeriesReturnsRatedChartsToEveryReader(t *testing.T) {
 		signedIn     bool
 		hasBirthDate bool
 		age          int
+		wantCode     connect.Code
+		wantPrivate  bool
 	}{
 		{
 			name:      "a tenant verifying nothing shows a rated chart to a guest",
@@ -681,31 +683,35 @@ func TestDBListRankedSeriesReturnsRatedChartsToEveryReader(t *testing.T) {
 			ageRating: publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18,
 		},
 		{
-			name:      "a guest can read a chart the rule covers",
+			name:      "a guest is refused a chart the rule covers",
 			rule:      ageverification.R18,
 			ageRating: publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18,
+			wantCode:  connect.CodePermissionDenied,
 		},
 		{
-			name:      "a reader who has given no birth date can read it",
+			name:      "so is a reader who has given no birth date",
 			rule:      ageverification.R18,
 			ageRating: publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18,
 			signedIn:  true,
+			wantCode:  connect.CodePermissionDenied,
 		},
 		{
-			name:         "a reader who is seventeen can read it",
+			name:         "and a reader who is seventeen",
 			rule:         ageverification.R18,
 			ageRating:    publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18,
 			signedIn:     true,
 			hasBirthDate: true,
 			age:          17,
+			wantCode:     connect.CodePermissionDenied,
 		},
 		{
-			name:         "a reader who is eighteen gets the same public chart",
+			name:         "a reader who is eighteen gets the chart, privately",
 			rule:         ageverification.R18,
 			ageRating:    publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18,
 			signedIn:     true,
 			hasBirthDate: true,
 			age:          18,
+			wantPrivate:  true,
 		},
 		{
 			name:      "the r18 rule leaves the r15 chart public",
@@ -713,9 +719,10 @@ func TestDBListRankedSeriesReturnsRatedChartsToEveryReader(t *testing.T) {
 			ageRating: publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15,
 		},
 		{
-			name:      "the wider rule does not hide the r15 chart",
+			name:      "the wider rule covers the r15 chart as well",
 			rule:      ageverification.R15AndR18,
 			ageRating: publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15,
+			wantCode:  connect.CodePermissionDenied,
 		},
 		{
 			name: "the all-ages chart asks nothing of anyone",
@@ -755,13 +762,20 @@ func TestDBListRankedSeriesReturnsRatedChartsToEveryReader(t *testing.T) {
 				ctx = testutil.WithBearer(ctx, tokenFor(t, tenant, reader))
 			}
 
-			respCtx, respCall := testutil.NewClientContext(ctx)
-			resp, err := env.catalogClient().ListRankedSeries(respCtx, request)
+			publicCtx, publicCall := testutil.NewClientContext(ctx)
+			public, err := env.catalogClient().ListRankedSeries(publicCtx, &publirav1.ListRankedSeriesRequest{
+				Tenant:                  tenantContext(tenant),
+				AgeRating:               tt.ageRating,
+				PublicCatalogVisibility: true,
+			})
 			if err != nil {
-				t.Fatalf("ListRankedSeries: %v", err)
+				t.Fatalf("ListRankedSeries with public visibility: %v", err)
 			}
-			if got, want := rankedPositions(resp.RankedSeries), []string{"SERIESA00001@1"}; !slices.Equal(got, want) {
-				t.Fatalf("ranked series = %v, want %v", got, want)
+			if got, want := rankedPositions(public.RankedSeries), []string{"SERIESA00001@1"}; !slices.Equal(got, want) {
+				t.Fatalf("public ranked series = %v, want %v", got, want)
+			}
+			if got := publicCall.ResponseHeader().Get("Cache-Control"); got == "private, no-store" {
+				t.Fatalf("public Cache-Control = %q, want a response shared between readers", got)
 			}
 			recommended := env.listRecommendedSeries(t, &publirav1.ListRecommendedSeriesRequest{
 				Tenant: tenantContext(tenant),
@@ -776,8 +790,23 @@ func TestDBListRankedSeriesReturnsRatedChartsToEveryReader(t *testing.T) {
 			if !slices.Equal(searched, []string{"SERIESA00001"}) {
 				t.Fatalf("search results = %v, want the same rated series", searched)
 			}
-			if got := respCall.ResponseHeader().Get("Cache-Control"); got == "private, no-store" {
-				t.Fatalf("Cache-Control = %q, want a response shared between readers", got)
+
+			respCtx, respCall := testutil.NewClientContext(ctx)
+			resp, err := env.catalogClient().ListRankedSeries(respCtx, request)
+			if tt.wantCode != 0 {
+				if connect.CodeOf(err) != tt.wantCode {
+					t.Fatalf("error code = %v (%v), want %v", connect.CodeOf(err), err, tt.wantCode)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("ListRankedSeries: %v", err)
+			}
+			if got, want := rankedPositions(resp.RankedSeries), []string{"SERIESA00001@1"}; !slices.Equal(got, want) {
+				t.Fatalf("ranked series = %v, want %v", got, want)
+			}
+			if got := respCall.ResponseHeader().Get("Cache-Control"); (got == "private, no-store") != tt.wantPrivate {
+				t.Fatalf("Cache-Control = %q, want private: %v", got, tt.wantPrivate)
 			}
 		})
 	}

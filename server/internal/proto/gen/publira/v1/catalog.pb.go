@@ -2935,9 +2935,12 @@ type ListPublishedGenresRequest struct {
 	// The reader's locale. Every genre name and every series title in the
 	// answer is that of the translation in this locale, else the tenant's default
 	// locale's, else the oldest one. Empty means the tenant's default locale.
-	Locale        string `protobuf:"bytes,5,opt,name=locale,proto3" json:"locale,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Locale string `protobuf:"bytes,5,opt,name=locale,proto3" json:"locale,omitempty"`
+	// Include rated series in featured_series. Clients that send this must use
+	// each series' age rating when deciding whether to display its cover.
+	IncludeAgeRatedFeaturedSeries bool `protobuf:"varint,6,opt,name=include_age_rated_featured_series,json=includeAgeRatedFeaturedSeries,proto3" json:"include_age_rated_featured_series,omitempty"`
+	unknownFields                 protoimpl.UnknownFields
+	sizeCache                     protoimpl.SizeCache
 }
 
 func (x *ListPublishedGenresRequest) Reset() {
@@ -3003,6 +3006,13 @@ func (x *ListPublishedGenresRequest) GetLocale() string {
 		return x.Locale
 	}
 	return ""
+}
+
+func (x *ListPublishedGenresRequest) GetIncludeAgeRatedFeaturedSeries() bool {
+	if x != nil {
+		return x.IncludeAgeRatedFeaturedSeries
+	}
+	return false
 }
 
 type ListPublishedGenresResponse struct {
@@ -4223,9 +4233,8 @@ type ListRankedSeriesRequest struct {
 	// The client making the read. Unspecified is answered as the web storefront.
 	Surface v1.ClientSurface `protobuf:"varint,5,opt,name=surface,proto3,enum=publira.types.v1.ClientSurface" json:"surface,omitempty"`
 	// Which age rating to rank. Each rating is a leaderboard of its own, and
-	// unspecified is the all-ages one. Age verification applies to opening a
-	// rated series' body, not to reading its title, cover, and position. A series
-	// with no rating is ranked as all-ages.
+	// unspecified is the all-ages one. A series with no rating is ranked as
+	// all-ages.
 	AgeRating v1.SeriesAgeRating `protobuf:"varint,6,opt,name=age_rating,json=ageRating,proto3,enum=publira.types.v1.SeriesAgeRating" json:"age_rating,omitempty"`
 	// Rank only this genre's series, named by the public ID ListPublishedGenres
 	// reports. Each genre is a leaderboard of its own, so a position and its
@@ -4241,9 +4250,13 @@ type ListRankedSeriesRequest struct {
 	// The reader's locale. Every series and episode title and synopsis in the
 	// answer is that of the translation in this locale, else the tenant's default
 	// locale's, else the oldest one. Empty means the tenant's default locale.
-	Locale        string `protobuf:"bytes,8,opt,name=locale,proto3" json:"locale,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Locale string `protobuf:"bytes,8,opt,name=locale,proto3" json:"locale,omitempty"`
+	// Apply the same public visibility as search and recommendations to the
+	// chart's series metadata. When false, a rating covered by the tenant's
+	// age verification rule still requires a reader who clears that rule.
+	PublicCatalogVisibility bool `protobuf:"varint,9,opt,name=public_catalog_visibility,json=publicCatalogVisibility,proto3" json:"public_catalog_visibility,omitempty"`
+	unknownFields           protoimpl.UnknownFields
+	sizeCache               protoimpl.SizeCache
 }
 
 func (x *ListRankedSeriesRequest) Reset() {
@@ -4330,6 +4343,13 @@ func (x *ListRankedSeriesRequest) GetLocale() string {
 		return x.Locale
 	}
 	return ""
+}
+
+func (x *ListRankedSeriesRequest) GetPublicCatalogVisibility() bool {
+	if x != nil {
+		return x.PublicCatalogVisibility
+	}
+	return false
 }
 
 type ListRankedSeriesResponse struct {
@@ -10498,13 +10518,14 @@ const file_publira_v1_catalog_proto_rawDesc = "" +
 	"\x18eye_catch_image_variants\x18\x03 \x03(\v2'.publira.types.v1.SeriesEyeCatchVariantR\x15eyeCatchImageVariants\x12\x16\n" +
 	"\x06locale\x18\x04 \x01(\tR\x06locale\x12@\n" +
 	"\n" +
-	"age_rating\x18\x05 \x01(\x0e2!.publira.types.v1.SeriesAgeRatingR\tageRating\"\xd4\x01\n" +
+	"age_rating\x18\x05 \x01(\x0e2!.publira.types.v1.SeriesAgeRatingR\tageRating\"\x9e\x02\n" +
 	"\x1aListPublishedGenresRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x14\n" +
 	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x14\n" +
 	"\x05token\x18\x03 \x01(\tR\x05token\x129\n" +
 	"\asurface\x18\x04 \x01(\x0e2\x1f.publira.types.v1.ClientSurfaceR\asurface\x12\x16\n" +
-	"\x06locale\x18\x05 \x01(\tR\x06locale\"\x97\x01\n" +
+	"\x06locale\x18\x05 \x01(\tR\x06locale\x12H\n" +
+	"!include_age_rated_featured_series\x18\x06 \x01(\bR\x1dincludeAgeRatedFeaturedSeries\"\x97\x01\n" +
 	"\x1bListPublishedGenresResponse\x122\n" +
 	"\x06genres\x18\x01 \x03(\v2\x1a.publira.v1.PublishedGenreR\x06genres\x12%\n" +
 	"\x0eprevious_token\x18\x02 \x01(\tR\rpreviousToken\x12\x1d\n" +
@@ -10595,7 +10616,7 @@ const file_publira_v1_catalog_proto_rawDesc = "" +
 	"\x04rank\x18\x01 \x01(\x05R\x04rank\x120\n" +
 	"\x06series\x18\x02 \x01(\v2\x18.publira.types.v1.SeriesR\x06series\x12(\n" +
 	"\rprevious_rank\x18\x03 \x01(\x05H\x00R\fpreviousRank\x88\x01\x01B\x10\n" +
-	"\x0e_previous_rank\"\xee\x02\n" +
+	"\x0e_previous_rank\"\xaa\x03\n" +
 	"\x17ListRankedSeriesRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x121\n" +
 	"\x06period\x18\x02 \x01(\x0e2\x19.publira.v1.RankingPeriodR\x06period\x12\x14\n" +
@@ -10605,7 +10626,8 @@ const file_publira_v1_catalog_proto_rawDesc = "" +
 	"\n" +
 	"age_rating\x18\x06 \x01(\x0e2!.publira.types.v1.SeriesAgeRatingR\tageRating\x12&\n" +
 	"\x0fgenre_public_id\x18\a \x01(\tR\rgenrePublicId\x12\x16\n" +
-	"\x06locale\x18\b \x01(\tR\x06locale\"\x82\x02\n" +
+	"\x06locale\x18\b \x01(\tR\x06locale\x12:\n" +
+	"\x19public_catalog_visibility\x18\t \x01(\bR\x17publicCatalogVisibility\"\x82\x02\n" +
 	"\x18ListRankedSeriesResponse\x12=\n" +
 	"\rranked_series\x18\x01 \x03(\v2\x18.publira.v1.RankedSeriesR\frankedSeries\x12%\n" +
 	"\x0eprevious_token\x18\x02 \x01(\tR\rpreviousToken\x12\x1d\n" +

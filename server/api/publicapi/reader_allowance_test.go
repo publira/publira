@@ -53,6 +53,7 @@ var sessionReads = []string{
 	"ListMyRecentSeries",
 	"ListMyRecommendedSeries",
 	"ListNotifications",
+	"ListRankedSeries",
 }
 
 // sessionWritesSpendingNoAllowance are the public RPCs that write on the

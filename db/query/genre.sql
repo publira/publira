@@ -318,6 +318,7 @@ FROM unnest(sqlc.arg('genre_ids')::uuid[]) AS g(genre_id)
             AND s.is_published = true
             AND s.published_at IS NOT NULL
             AND s.published_at <= NOW()
+            AND (sqlc.arg('include_age_rated')::boolean OR sl.age_rating = 'all')
             AND EXISTS (
                 SELECT 1
                 FROM series_surfaces ss

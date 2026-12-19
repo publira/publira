@@ -569,6 +569,9 @@ message ListPublishedGenresRequest {
   // answer is that of the translation in this locale, else the tenant's default
   // locale's, else the oldest one. Empty means the tenant's default locale.
   string locale = 5;
+  // Include rated series in featured_series. Clients that send this must use
+  // each series' age rating when deciding whether to display its cover.
+  bool include_age_rated_featured_series = 6;
 }
 
 message ListPublishedGenresResponse {
@@ -865,9 +868,8 @@ message ListRankedSeriesRequest {
   // The client making the read. Unspecified is answered as the web storefront.
   publira.types.v1.ClientSurface surface = 5;
   // Which age rating to rank. Each rating is a leaderboard of its own, and
-  // unspecified is the all-ages one. Age verification applies to opening a
-  // rated series' body, not to reading its title, cover, and position. A series
-  // with no rating is ranked as all-ages.
+  // unspecified is the all-ages one. A series with no rating is ranked as
+  // all-ages.
   publira.types.v1.SeriesAgeRating age_rating = 6;
   // Rank only this genre's series, named by the public ID ListPublishedGenres
   // reports. Each genre is a leaderboard of its own, so a position and its
@@ -884,6 +886,10 @@ message ListRankedSeriesRequest {
   // answer is that of the translation in this locale, else the tenant's default
   // locale's, else the oldest one. Empty means the tenant's default locale.
   string locale = 8;
+  // Apply the same public visibility as search and recommendations to the
+  // chart's series metadata. When false, a rating covered by the tenant's
+  // age verification rule still requires a reader who clears that rule.
+  bool public_catalog_visibility = 9;
 }
 
 message ListRankedSeriesResponse {

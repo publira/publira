@@ -3044,6 +3044,7 @@ class ListPublishedGenresRequest extends $pb.GeneratedMessage {
     $core.String? token,
     $0.ClientSurface? surface,
     $core.String? locale,
+    $core.bool? includeAgeRatedFeaturedSeries,
   }) {
     final result = ListPublishedGenresRequest._();
     if (tenant != null) result.tenant = tenant;
@@ -3051,6 +3052,8 @@ class ListPublishedGenresRequest extends $pb.GeneratedMessage {
     if (token != null) result.token = token;
     if (surface != null) result.surface = surface;
     if (locale != null) result.locale = locale;
+    if (includeAgeRatedFeaturedSeries != null)
+      result.includeAgeRatedFeaturedSeries = includeAgeRatedFeaturedSeries;
     return result;
   }
 
@@ -3074,6 +3077,7 @@ class ListPublishedGenresRequest extends $pb.GeneratedMessage {
     ..aE<$0.ClientSurface>(4, _omitFieldNames ? '' : 'surface',
         enumValues: $0.ClientSurface.values)
     ..aOS(5, _omitFieldNames ? '' : 'locale')
+    ..aOB(6, _omitFieldNames ? '' : 'includeAgeRatedFeaturedSeries')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -3155,6 +3159,17 @@ class ListPublishedGenresRequest extends $pb.GeneratedMessage {
   $core.bool hasLocale() => $_has(4);
   @$pb.TagNumber(5)
   void clearLocale() => $_clearField(5);
+
+  /// Include rated series in featured_series. Clients that send this must use
+  /// each series' age rating when deciding whether to display its cover.
+  @$pb.TagNumber(6)
+  $core.bool get includeAgeRatedFeaturedSeries => $_getBF(5);
+  @$pb.TagNumber(6)
+  set includeAgeRatedFeaturedSeries($core.bool value) => $_setBool(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasIncludeAgeRatedFeaturedSeries() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearIncludeAgeRatedFeaturedSeries() => $_clearField(6);
 }
 
 class ListPublishedGenresResponse extends $pb.GeneratedMessage {
@@ -4838,6 +4853,7 @@ class ListRankedSeriesRequest extends $pb.GeneratedMessage {
     $0.SeriesAgeRating? ageRating,
     $core.String? genrePublicId,
     $core.String? locale,
+    $core.bool? publicCatalogVisibility,
   }) {
     final result = ListRankedSeriesRequest._();
     if (tenant != null) result.tenant = tenant;
@@ -4848,6 +4864,8 @@ class ListRankedSeriesRequest extends $pb.GeneratedMessage {
     if (ageRating != null) result.ageRating = ageRating;
     if (genrePublicId != null) result.genrePublicId = genrePublicId;
     if (locale != null) result.locale = locale;
+    if (publicCatalogVisibility != null)
+      result.publicCatalogVisibility = publicCatalogVisibility;
     return result;
   }
 
@@ -4876,6 +4894,7 @@ class ListRankedSeriesRequest extends $pb.GeneratedMessage {
         enumValues: $0.SeriesAgeRating.values)
     ..aOS(7, _omitFieldNames ? '' : 'genrePublicId')
     ..aOS(8, _omitFieldNames ? '' : 'locale')
+    ..aOB(9, _omitFieldNames ? '' : 'publicCatalogVisibility')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -4954,9 +4973,8 @@ class ListRankedSeriesRequest extends $pb.GeneratedMessage {
   void clearSurface() => $_clearField(5);
 
   /// Which age rating to rank. Each rating is a leaderboard of its own, and
-  /// unspecified is the all-ages one. Age verification applies to opening a
-  /// rated series' body, not to reading its title, cover, and position. A series
-  /// with no rating is ranked as all-ages.
+  /// unspecified is the all-ages one. A series with no rating is ranked as
+  /// all-ages.
   @$pb.TagNumber(6)
   $0.SeriesAgeRating get ageRating => $_getN(5);
   @$pb.TagNumber(6)
@@ -4996,6 +5014,18 @@ class ListRankedSeriesRequest extends $pb.GeneratedMessage {
   $core.bool hasLocale() => $_has(7);
   @$pb.TagNumber(8)
   void clearLocale() => $_clearField(8);
+
+  /// Apply the same public visibility as search and recommendations to the
+  /// chart's series metadata. When false, a rating covered by the tenant's
+  /// age verification rule still requires a reader who clears that rule.
+  @$pb.TagNumber(9)
+  $core.bool get publicCatalogVisibility => $_getBF(8);
+  @$pb.TagNumber(9)
+  set publicCatalogVisibility($core.bool value) => $_setBool(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasPublicCatalogVisibility() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearPublicCatalogVisibility() => $_clearField(9);
 }
 
 class ListRankedSeriesResponse extends $pb.GeneratedMessage {

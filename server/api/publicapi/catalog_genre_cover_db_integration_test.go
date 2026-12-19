@@ -94,8 +94,9 @@ func TestDBListPublishedGenresFeaturesTheLeaderboardThenTheNewestSeries(t *testi
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			resp, err := env.catalogClient().ListPublishedGenres(context.Background(), &publirav1.ListPublishedGenresRequest{
-				Tenant:  tenantContext(tenant),
-				Surface: tc.surface,
+				Tenant:                        tenantContext(tenant),
+				Surface:                       tc.surface,
+				IncludeAgeRatedFeaturedSeries: true,
 			})
 			if err != nil {
 				t.Fatalf("ListPublishedGenres: %v", err)

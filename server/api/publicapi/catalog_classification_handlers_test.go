@@ -320,7 +320,7 @@ func genreFeaturedSeriesRows(rows ...[]driver.Value) *sqlmock.Rows {
 
 func expectGenreFeaturedSeries(mock sqlmock.Sqlmock, tenantID uuid.UUID, surface string, rows *sqlmock.Rows) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListGenreFeaturedSeries)).
-		WithArgs(sqlmock.AnyArg(), "ja", tenantID, surface, int32(4), "weekly").
+		WithArgs(sqlmock.AnyArg(), "ja", tenantID, false, surface, int32(4), "weekly").
 		WillReturnRows(rows)
 }
 
@@ -378,7 +378,7 @@ func TestCatalogListPublishedGenresNamesEachGenreInTheReadersLocale(t *testing.T
 			[]driver.Value{unnamed, "GENRE0000002", "Suiri", "ja", "suiri", int32(2), nil, int32(1)},
 		))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListGenreFeaturedSeries)).
-		WithArgs(sqlmock.AnyArg(), "en", tenantID, "web", int32(4), "weekly").
+		WithArgs(sqlmock.AnyArg(), "en", tenantID, false, "web", int32(4), "weekly").
 		WillReturnRows(genreFeaturedSeriesRows())
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))

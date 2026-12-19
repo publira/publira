@@ -14,10 +14,12 @@ import (
 
 	"github.com/publira/publira/server/api/protomapper"
 	"github.com/publira/publira/server/internal/ageverification"
+	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/contentranking"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
+	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
 
 const (
@@ -100,6 +102,42 @@ func (s *apiServer) resolveRankingGenre(ctx context.Context, tenantID uuid.UUID,
 		return uuid.NullUUID{}, s.internalDBError(ctx, "failed to resolve the ranking genre", err, "tenant_id", tenantID.String())
 	}
 	return uuid.NullUUID{UUID: genreID, Valid: true}, nil
+}
+
+// readerMayListRanking preserves the age check and private caching for
+// storefronts that rely on the ranking RPC to enforce the tenant's age rule.
+func (s *apiServer) readerMayListRanking(
+	ctx context.Context,
+	req *publirav1.ListRankedSeriesRequest,
+	tenant dbmodels.Tenant,
+	ageRating string,
+) (private bool, err error) {
+	minimumAge, err := s.requiredMinimumAgeForSeries(ctx, tenant.ID, sql.NullString{String: ageRating, Valid: true})
+	if err != nil {
+		return false, s.internalError(ctx, "failed to resolve the tenant age rule for a ranking", err, "tenant_id", tenant.ID.String())
+	}
+	if minimumAge == 0 {
+		return false, nil
+	}
+
+	var birthDate sql.NullTime
+	if _, hasBearer := auth.BearerTokenFromHeader(rpcmiddleware.RequestHeader(ctx)); hasBearer {
+		session, authErr := s.authenticateAccessToken(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
+		switch {
+		case authErr == nil:
+			birthDate = session.User.BirthDate
+		case connect.CodeOf(authErr) != connect.CodeUnauthenticated:
+			return false, authErr
+		}
+	}
+	clears, err := s.readerClearsMinimumAge(ctx, tenant, minimumAge, birthDate)
+	if err != nil {
+		return false, s.internalError(ctx, "failed to check the reader against the tenant age rule", err, "tenant_id", tenant.ID.String())
+	}
+	if !clears {
+		return false, connect.NewError(connect.CodePermissionDenied, "the reader has not proven the age this rating asks for")
+	}
+	return true, nil
 }
 
 // rankingItem is one entry of a snapshot's items array, cut down to what a
@@ -468,6 +506,20 @@ func (s *apiServer) ListRankedSeries(
 	if err != nil {
 		return nil, err
 	}
+	private := false
+	if !req.PublicCatalogVisibility {
+		private, err = s.readerMayListRanking(ctx, req, tenant, ageRating)
+		if err != nil {
+			return nil, err
+		}
+	}
+	respond := func(res *publirav1.ListRankedSeriesResponse) *publirav1.ListRankedSeriesResponse {
+		if private {
+			return noStorePrivateResponse(ctx, res)
+		}
+		return res
+	}
+
 	snapshots, err := s.rankingSnapshotsForPage(ctx, tenant.ID, leaderboard, keys.snapshotID)
 	if errors.Is(err, errRankingSnapshotUnavailable) {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "token is no longer valid")
@@ -479,7 +531,7 @@ func (s *apiServer) ListRankedSeries(
 	// describe a snapshot that does not exist, so they stay empty too, and
 	// there is no page in either direction to hand a token back to.
 	if !snapshots.found {
-		return &publirav1.ListRankedSeriesResponse{}, nil
+		return respond(&publirav1.ListRankedSeriesResponse{}), nil
 	}
 
 	// One row past the page: its presence is what says another page exists.
@@ -549,5 +601,5 @@ func (s *apiServer) ListRankedSeries(
 		res.NextToken = encodeRankedSeriesRecoveryToken(pagination.Forward, leaderboard, keys)
 	}
 	bindSurfaceTokens(surface, &res.PreviousToken, &res.NextToken)
-	return res, nil
+	return respond(res), nil
 }

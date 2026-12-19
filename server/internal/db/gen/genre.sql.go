@@ -186,9 +186,9 @@ WITH leaderboards AS (
     FROM content_ranking_snapshots crs
     WHERE crs.tenant_id = $3
         AND crs.genre_id = ANY($1::uuid[])
-        AND crs.surface = $4::text
+        AND crs.surface = $5::text
         AND crs.age_rating = 'all'
-        AND crs.ranking_key = $6::text
+        AND crs.ranking_key = $7::text
         AND crs.entity_type = 'series'
     ORDER BY crs.genre_id,
         crs.period_start DESC,
@@ -235,16 +235,17 @@ FROM unnest($1::uuid[]) AS g(genre_id)
             AND s.is_published = true
             AND s.published_at IS NOT NULL
             AND s.published_at <= NOW()
+            AND ($4::boolean OR sl.age_rating = 'all')
             AND EXISTS (
                 SELECT 1
                 FROM series_surfaces ss
                 WHERE ss.series_id = s.id
-                    AND ss.surface = $4::text
+                    AND ss.surface = $5::text
             )
         ORDER BY r.rank ASC NULLS LAST,
             s.published_at DESC,
             s.id DESC
-        LIMIT $5::int
+        LIMIT $6::int
     ) f
 ORDER BY g.genre_id,
     f.rank ASC NULLS LAST,
@@ -253,12 +254,13 @@ ORDER BY g.genre_id,
 `
 
 type ListGenreFeaturedSeriesParams struct {
-	GenreIds    []uuid.UUID `json:"genre_ids"`
-	Locale      string      `json:"locale"`
-	TenantID    uuid.UUID   `json:"tenant_id"`
-	Surface     string      `json:"surface"`
-	SeriesLimit int32       `json:"series_limit"`
-	RankingKey  string      `json:"ranking_key"`
+	GenreIds        []uuid.UUID `json:"genre_ids"`
+	Locale          string      `json:"locale"`
+	TenantID        uuid.UUID   `json:"tenant_id"`
+	IncludeAgeRated bool        `json:"include_age_rated"`
+	Surface         string      `json:"surface"`
+	SeriesLimit     int32       `json:"series_limit"`
+	RankingKey      string      `json:"ranking_key"`
 }
 
 type ListGenreFeaturedSeriesRow struct {
@@ -282,6 +284,7 @@ func (q *Queries) ListGenreFeaturedSeries(ctx context.Context, arg ListGenreFeat
 		pq.Array(arg.GenreIds),
 		arg.Locale,
 		arg.TenantID,
+		arg.IncludeAgeRated,
 		arg.Surface,
 		arg.SeriesLimit,
 		arg.RankingKey,
