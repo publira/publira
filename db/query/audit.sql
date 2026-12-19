@@ -77,6 +77,8 @@ ON CONFLICT DO NOTHING;
 -- address through the invitation's row. A tenant that is itself deleted is
 -- named from what the entries of its deletion kept of it, and the domains are
 -- read from those alone: every other entry reads the tenant through its row.
+-- The action filter takes every name the action has been stored under, so
+-- that the entries written before a rename are listed with those after it.
 -- cursor rules: proto/README.md.
 -- name: ListPlatformAuditLogsDescAcrossTenants :many
 SELECT a.id,
@@ -121,7 +123,7 @@ FROM platform_audit_logs a
     LEFT JOIN tenants entry_t ON entry_t.id = a.tenant_id
 WHERE (sqlc.narg('filter_actor_user_id')::uuid IS NULL OR a.actor_platform_user_id = sqlc.narg('filter_actor_user_id')::uuid)
     AND (sqlc.narg('filter_tenant_id')::uuid IS NULL OR a.tenant_id = sqlc.narg('filter_tenant_id')::uuid)
-    AND (sqlc.narg('filter_action')::text IS NULL OR a.action = sqlc.narg('filter_action')::text)
+    AND (sqlc.narg('filter_actions')::text[] IS NULL OR a.action = ANY(sqlc.narg('filter_actions')::text[]))
     AND (sqlc.narg('filter_created_from')::timestamptz IS NULL OR a.created_at >= sqlc.narg('filter_created_from')::timestamptz)
     AND (sqlc.narg('filter_created_to')::timestamptz IS NULL OR a.created_at < sqlc.narg('filter_created_to')::timestamptz)
     AND (
@@ -181,7 +183,7 @@ FROM platform_audit_logs a
     LEFT JOIN tenants entry_t ON entry_t.id = a.tenant_id
 WHERE (sqlc.narg('filter_actor_user_id')::uuid IS NULL OR a.actor_platform_user_id = sqlc.narg('filter_actor_user_id')::uuid)
     AND (sqlc.narg('filter_tenant_id')::uuid IS NULL OR a.tenant_id = sqlc.narg('filter_tenant_id')::uuid)
-    AND (sqlc.narg('filter_action')::text IS NULL OR a.action = sqlc.narg('filter_action')::text)
+    AND (sqlc.narg('filter_actions')::text[] IS NULL OR a.action = ANY(sqlc.narg('filter_actions')::text[]))
     AND (sqlc.narg('filter_created_from')::timestamptz IS NULL OR a.created_at >= sqlc.narg('filter_created_from')::timestamptz)
     AND (sqlc.narg('filter_created_to')::timestamptz IS NULL OR a.created_at < sqlc.narg('filter_created_to')::timestamptz)
     AND (

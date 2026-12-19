@@ -8483,7 +8483,7 @@
       "actions": {
         "audit_log_exported": "監査ログをCSVでダウンロード",
         "operator_created": "オペレーターを作成",
-        "operator_deleted": "オペレーターを削除",
+        "operator_deactivated": "オペレーターを無効化",
         "operator_mfa_disabled": "2段階認証を解除",
         "operator_mfa_enrolled": "2段階認証を設定",
         "operator_mfa_recovery_code_used": "リカバリーコードでサインイン",
@@ -8491,8 +8491,8 @@
         "operator_mfa_reset": "オペレーターの2段階認証を解除",
         "operator_mfa_verified": "サインイン時の2段階認証",
         "operator_reauthenticated": "本人確認",
-        "operator_resumed": "オペレーターを再開",
         "operator_suspended": "オペレーターを停止",
+        "operator_unsuspended": "オペレーターの停止を解除",
         "operator_updated": "オペレーターを更新",
         "platform_email_settings_updated": "SMTP設定を更新",
         "platform_policy_updated": "プラットフォームのポリシーを更新",

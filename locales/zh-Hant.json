@@ -8483,7 +8483,7 @@
       "actions": {
         "audit_log_exported": "下載了稽核記錄CSV",
         "operator_created": "建立了營運人員",
-        "operator_deleted": "刪除了營運人員",
+        "operator_deactivated": "永久停用了營運人員",
         "operator_mfa_disabled": "關閉了兩步驟驗證",
         "operator_mfa_enrolled": "設定了兩步驟驗證",
         "operator_mfa_recovery_code_used": "使用復原碼登入",
@@ -8491,8 +8491,8 @@
         "operator_mfa_reset": "移除了營運人員的兩步驟驗證",
         "operator_mfa_verified": "登入時的兩步驟驗證",
         "operator_reauthenticated": "確認了身分",
-        "operator_resumed": "恢復了營運人員",
         "operator_suspended": "暫停了營運人員",
+        "operator_unsuspended": "解除了營運人員暫停",
         "operator_updated": "更新了營運人員",
         "platform_email_settings_updated": "更新了SMTP設定",
         "platform_policy_updated": "更新了平台政策",

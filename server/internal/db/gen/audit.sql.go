@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/lib/pq"
 )
 
 const EraseTenantAuditLogs = `-- name: EraseTenantAuditLogs :one
@@ -492,7 +493,7 @@ FROM platform_audit_logs a
     LEFT JOIN tenants entry_t ON entry_t.id = a.tenant_id
 WHERE ($1::uuid IS NULL OR a.actor_platform_user_id = $1::uuid)
     AND ($2::uuid IS NULL OR a.tenant_id = $2::uuid)
-    AND ($3::text IS NULL OR a.action = $3::text)
+    AND ($3::text[] IS NULL OR a.action = ANY($3::text[]))
     AND ($4::timestamptz IS NULL OR a.created_at >= $4::timestamptz)
     AND ($5::timestamptz IS NULL OR a.created_at < $5::timestamptz)
     AND (
@@ -511,15 +512,15 @@ LIMIT $9
 `
 
 type ListPlatformAuditLogsAscAcrossTenantsParams struct {
-	FilterActorUserID uuid.NullUUID  `json:"filter_actor_user_id"`
-	FilterTenantID    uuid.NullUUID  `json:"filter_tenant_id"`
-	FilterAction      sql.NullString `json:"filter_action"`
-	FilterCreatedFrom sql.NullTime   `json:"filter_created_from"`
-	FilterCreatedTo   sql.NullTime   `json:"filter_created_to"`
-	CursorID          uuid.NullUUID  `json:"cursor_id"`
-	CursorInclusive   bool           `json:"cursor_inclusive"`
-	CursorCreatedAt   sql.NullTime   `json:"cursor_created_at"`
-	Limit             int32          `json:"limit"`
+	FilterActorUserID uuid.NullUUID `json:"filter_actor_user_id"`
+	FilterTenantID    uuid.NullUUID `json:"filter_tenant_id"`
+	FilterActions     []string      `json:"filter_actions"`
+	FilterCreatedFrom sql.NullTime  `json:"filter_created_from"`
+	FilterCreatedTo   sql.NullTime  `json:"filter_created_to"`
+	CursorID          uuid.NullUUID `json:"cursor_id"`
+	CursorInclusive   bool          `json:"cursor_inclusive"`
+	CursorCreatedAt   sql.NullTime  `json:"cursor_created_at"`
+	Limit             int32         `json:"limit"`
 }
 
 type ListPlatformAuditLogsAscAcrossTenantsRow struct {
@@ -547,7 +548,7 @@ func (q *Queries) ListPlatformAuditLogsAscAcrossTenants(ctx context.Context, arg
 	rows, err := q.db.QueryContext(ctx, ListPlatformAuditLogsAscAcrossTenants,
 		arg.FilterActorUserID,
 		arg.FilterTenantID,
-		arg.FilterAction,
+		pq.Array(arg.FilterActions),
 		arg.FilterCreatedFrom,
 		arg.FilterCreatedTo,
 		arg.CursorID,
@@ -638,7 +639,7 @@ FROM platform_audit_logs a
     LEFT JOIN tenants entry_t ON entry_t.id = a.tenant_id
 WHERE ($1::uuid IS NULL OR a.actor_platform_user_id = $1::uuid)
     AND ($2::uuid IS NULL OR a.tenant_id = $2::uuid)
-    AND ($3::text IS NULL OR a.action = $3::text)
+    AND ($3::text[] IS NULL OR a.action = ANY($3::text[]))
     AND ($4::timestamptz IS NULL OR a.created_at >= $4::timestamptz)
     AND ($5::timestamptz IS NULL OR a.created_at < $5::timestamptz)
     AND (
@@ -657,15 +658,15 @@ LIMIT $9
 `
 
 type ListPlatformAuditLogsDescAcrossTenantsParams struct {
-	FilterActorUserID uuid.NullUUID  `json:"filter_actor_user_id"`
-	FilterTenantID    uuid.NullUUID  `json:"filter_tenant_id"`
-	FilterAction      sql.NullString `json:"filter_action"`
-	FilterCreatedFrom sql.NullTime   `json:"filter_created_from"`
-	FilterCreatedTo   sql.NullTime   `json:"filter_created_to"`
-	CursorID          uuid.NullUUID  `json:"cursor_id"`
-	CursorInclusive   bool           `json:"cursor_inclusive"`
-	CursorCreatedAt   sql.NullTime   `json:"cursor_created_at"`
-	Limit             int32          `json:"limit"`
+	FilterActorUserID uuid.NullUUID `json:"filter_actor_user_id"`
+	FilterTenantID    uuid.NullUUID `json:"filter_tenant_id"`
+	FilterActions     []string      `json:"filter_actions"`
+	FilterCreatedFrom sql.NullTime  `json:"filter_created_from"`
+	FilterCreatedTo   sql.NullTime  `json:"filter_created_to"`
+	CursorID          uuid.NullUUID `json:"cursor_id"`
+	CursorInclusive   bool          `json:"cursor_inclusive"`
+	CursorCreatedAt   sql.NullTime  `json:"cursor_created_at"`
+	Limit             int32         `json:"limit"`
 }
 
 type ListPlatformAuditLogsDescAcrossTenantsRow struct {
@@ -698,12 +699,14 @@ type ListPlatformAuditLogsDescAcrossTenantsRow struct {
 // address through the invitation's row. A tenant that is itself deleted is
 // named from what the entries of its deletion kept of it, and the domains are
 // read from those alone: every other entry reads the tenant through its row.
+// The action filter takes every name the action has been stored under, so
+// that the entries written before a rename are listed with those after it.
 // cursor rules: proto/README.md.
 func (q *Queries) ListPlatformAuditLogsDescAcrossTenants(ctx context.Context, arg ListPlatformAuditLogsDescAcrossTenantsParams) ([]ListPlatformAuditLogsDescAcrossTenantsRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListPlatformAuditLogsDescAcrossTenants,
 		arg.FilterActorUserID,
 		arg.FilterTenantID,
-		arg.FilterAction,
+		pq.Array(arg.FilterActions),
 		arg.FilterCreatedFrom,
 		arg.FilterCreatedTo,
 		arg.CursorID,

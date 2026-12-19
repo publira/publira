@@ -67,7 +67,7 @@ FROM (
         ('018f1730-0003-7000-8000-000000000001'::uuid, 'operator_mfa_enrolled', '2025-03-02T23:59:59Z'::timestamptz),
         ('018f1730-0003-7000-8000-000000000002'::uuid, 'operator_updated', '2025-03-03T00:00:00Z'::timestamptz),
         ('018f1730-0003-7000-8000-000000000003'::uuid, 'operator_suspended', '2025-03-05T12:00:00Z'::timestamptz),
-        ('018f1730-0003-7000-8000-000000000004'::uuid, 'operator_resumed', '2025-03-09T23:59:59Z'::timestamptz),
+        ('018f1730-0003-7000-8000-000000000004'::uuid, 'operator_unsuspended', '2025-03-09T23:59:59Z'::timestamptz),
         ('018f1730-0003-7000-8000-000000000005'::uuid, 'operator_mfa_disabled', '2025-03-10T00:00:00Z'::timestamptz)
 ) AS seed (id, action, created_at)
 ON CONFLICT (id) DO NOTHING;

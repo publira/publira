@@ -8483,7 +8483,7 @@
       "actions": {
         "audit_log_exported": "Downloaded the audit log as CSV",
         "operator_created": "Created an operator",
-        "operator_deleted": "Deleted an operator",
+        "operator_deactivated": "Deactivated an operator",
         "operator_mfa_disabled": "Turned off two-step verification",
         "operator_mfa_enrolled": "Set up two-step verification",
         "operator_mfa_recovery_code_used": "Signed in with a recovery code",
@@ -8491,8 +8491,8 @@
         "operator_mfa_reset": "Removed an operator's two-step verification",
         "operator_mfa_verified": "Verified a sign-in with two-step verification",
         "operator_reauthenticated": "Identity confirmed",
-        "operator_resumed": "Resumed an operator",
         "operator_suspended": "Suspended an operator",
+        "operator_unsuspended": "Lifted an operator's suspension",
         "operator_updated": "Updated an operator",
         "platform_email_settings_updated": "Updated SMTP settings",
         "platform_policy_updated": "Updated the platform policy",

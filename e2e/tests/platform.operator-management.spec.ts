@@ -465,10 +465,16 @@ test.describe("platform operator management", () => {
       auditActionCount(operatorId, "operator_updated"),
       "operator_updated"
     ).toBe("1");
+    // Deactivating keeps the operator listed as Inactive, so the log names it
+    // a deactivation rather than a deletion.
+    expect(
+      auditActionCount(operatorId, "operator_deactivated"),
+      "operator_deactivated"
+    ).toBe("1");
     expect(
       auditActionCount(operatorId, "operator_deleted"),
       "operator_deleted"
-    ).toBe("1");
+    ).toBe("0");
 
     // The log screen still surfaces the same event types under its own labels.
     await page.goto(platformUrl("/audit-logs?action=operator_created"));
@@ -479,6 +485,19 @@ test.describe("platform operator management", () => {
       page.getByText("Created an operator", { exact: true }).first()
     ).toBeVisible();
     await expect(page.locator("table tbody tr").first()).toBeVisible();
+
+    const deactivation = page
+      .locator("table tbody tr")
+      .filter({ hasText: name });
+
+    await page.goto(platformUrl("/audit-logs?action=operator_deactivated"));
+    await expect(deactivation).toHaveCount(1);
+    await expect(
+      deactivation.getByText("Deactivated an operator", { exact: true })
+    ).toBeVisible();
+    await expect(
+      page.getByText("Deleted an operator", { exact: true })
+    ).toHaveCount(0);
   });
 
   test("lists users across tenants and opens one of them", async ({ page }) => {

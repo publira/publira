@@ -13,8 +13,11 @@ const operatorActionName = (action: string) => {
       return <Message message="platform.audit.actions.operator_created" />;
     }
 
+    // Entries written before deactivating was recorded under its own name
+    // still carry operator_deleted.
+    case "operator_deactivated":
     case "operator_deleted": {
-      return <Message message="platform.audit.actions.operator_deleted" />;
+      return <Message message="platform.audit.actions.operator_deactivated" />;
     }
 
     case "operator_mfa_disabled": {
@@ -51,12 +54,15 @@ const operatorActionName = (action: string) => {
       );
     }
 
-    case "operator_resumed": {
-      return <Message message="platform.audit.actions.operator_resumed" />;
-    }
-
     case "operator_suspended": {
       return <Message message="platform.audit.actions.operator_suspended" />;
+    }
+
+    // Entries written before lifting a suspension was recorded under its own
+    // name still carry operator_resumed.
+    case "operator_resumed":
+    case "operator_unsuspended": {
+      return <Message message="platform.audit.actions.operator_unsuspended" />;
     }
 
     case "operator_updated": {

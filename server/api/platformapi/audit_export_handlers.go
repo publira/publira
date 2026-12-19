@@ -53,7 +53,7 @@ func (s *platformServer) ExportAuditLogs(
 	rows, err := s.queriesFor(ctx).ListPlatformAuditLogsAscAcrossTenants(ctx, dbmodels.ListPlatformAuditLogsAscAcrossTenantsParams{
 		FilterTenantID:    tenantID,
 		FilterActorUserID: actorUserID,
-		FilterAction:      nullStringFilter(req.Action),
+		FilterActions:     auditActionFilter(req.Action),
 		FilterCreatedFrom: sql.NullTime{Time: period.From, Valid: true},
 		FilterCreatedTo:   sql.NullTime{Time: period.To, Valid: true},
 		Limit:             int32(s.exportRows) + 1,

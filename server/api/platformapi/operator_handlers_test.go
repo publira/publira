@@ -603,7 +603,7 @@ func TestDeactivateOperatorSuccess(t *testing.T) {
 		WithArgs(targetID).
 		WillReturnRows(sqlmock.NewRows(operatorTestColumns()).
 			AddRow(targetID, "PLATUSER005", "operator5@example.com", "Operator Five", "platform_operator", "inactive", now))
-	expectOperatorAuditLogInsert(mock, "operator_deleted", "operator", targetID.String())
+	expectOperatorAuditLogInsert(mock, "operator_deactivated", "operator", targetID.String())
 	mock.ExpectCommit()
 
 	resp, err := server.DeactivateOperator(bearerHandlerContext(t, token), &publirasplatformv1.DeactivateOperatorRequest{OperatorId: targetID.String()})

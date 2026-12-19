@@ -20,8 +20,8 @@ export const getAuditActionOptions = async (
       value: "operator_created",
     },
     {
-      label: t("platform.audit.actions.operator_deleted"),
-      value: "operator_deleted",
+      label: t("platform.audit.actions.operator_deactivated"),
+      value: "operator_deactivated",
     },
     {
       label: t("platform.audit.actions.operator_mfa_disabled"),
@@ -54,12 +54,12 @@ export const getAuditActionOptions = async (
       value: "operator_reauthenticated",
     },
     {
-      label: t("platform.audit.actions.operator_resumed"),
-      value: "operator_resumed",
-    },
-    {
       label: t("platform.audit.actions.operator_suspended"),
       value: "operator_suspended",
+    },
+    {
+      label: t("platform.audit.actions.operator_unsuspended"),
+      value: "operator_unsuspended",
     },
     {
       label: t("platform.audit.actions.operator_updated"),

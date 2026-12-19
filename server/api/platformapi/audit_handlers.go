@@ -123,12 +123,31 @@ func platformAuditLogToProto(row platformAuditLogPageRow) *publirasplatformv1.Pl
 	return item
 }
 
-func nullStringFilter(value string) sql.NullString {
-	trimmed := strings.TrimSpace(value)
-	if trimmed == "" {
-		return sql.NullString{}
+// renamedAuditActions maps each platform audit action that was renamed to the
+// name its entries were written under before. The log keeps those entries, and
+// the previous release's console still asks for the old name, so a filter on
+// either name lists both.
+var renamedAuditActions = map[string]string{
+	"operator_deactivated": "operator_deleted",
+	"operator_unsuspended": "operator_resumed",
+}
+
+// auditActionFilter reads the action a request narrows the log to as every
+// name its entries are stored under, answering nil while the filter is off.
+func auditActionFilter(value string) []string {
+	action := strings.TrimSpace(value)
+	if action == "" {
+		return nil
 	}
-	return sql.NullString{String: trimmed, Valid: true}
+	if previous, ok := renamedAuditActions[action]; ok {
+		return []string{action, previous}
+	}
+	for current, previous := range renamedAuditActions {
+		if previous == action {
+			return []string{current, previous}
+		}
+	}
+	return []string{action}
 }
 
 // idFilterKey is a primary key filter as a list key's value: empty while the
@@ -171,7 +190,7 @@ func auditTimeFilter(name, value string) (sql.NullTime, error) {
 type platformAuditLogQueryFilters struct {
 	tenantID    uuid.NullUUID
 	actorUserID uuid.NullUUID
-	action      sql.NullString
+	actions     []string
 	createdFrom sql.NullTime
 	createdTo   sql.NullTime
 }
@@ -188,7 +207,7 @@ func (s *platformServer) platformAuditLogPage(
 		rows, err := queries.ListPlatformAuditLogsAscAcrossTenants(ctx, dbmodels.ListPlatformAuditLogsAscAcrossTenantsParams{
 			FilterTenantID:    filters.tenantID,
 			FilterActorUserID: filters.actorUserID,
-			FilterAction:      filters.action,
+			FilterActions:     filters.actions,
 			FilterCreatedFrom: filters.createdFrom,
 			FilterCreatedTo:   filters.createdTo,
 			CursorID:          uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
@@ -206,7 +225,7 @@ func (s *platformServer) platformAuditLogPage(
 	rows, err := queries.ListPlatformAuditLogsDescAcrossTenants(ctx, dbmodels.ListPlatformAuditLogsDescAcrossTenantsParams{
 		FilterTenantID:    filters.tenantID,
 		FilterActorUserID: filters.actorUserID,
-		FilterAction:      filters.action,
+		FilterActions:     filters.actions,
 		FilterCreatedFrom: filters.createdFrom,
 		FilterCreatedTo:   filters.createdTo,
 		CursorID:          uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
@@ -260,13 +279,13 @@ func (s *platformServer) ListAuditLogs(
 	filters := platformAuditLogQueryFilters{
 		tenantID:    tenantID,
 		actorUserID: actorUserID,
-		action:      nullStringFilter(req.Action),
+		actions:     auditActionFilter(req.Action),
 		createdFrom: createdFrom,
 		createdTo:   createdTo,
 	}
 	listKey := pagination.NewListKey("created_at_desc").
 		Value("tenant_id", idFilterKey(tenantID)).
-		Value("action", filters.action.String).
+		Value("action", strings.TrimSpace(req.Action)).
 		Time("created_from", createdFrom.Time, createdFrom.Valid).
 		Time("created_to", createdTo.Time, createdTo.Valid).
 		Value("actor_user_id", idFilterKey(actorUserID))
