@@ -17,7 +17,7 @@
 #   docker run --rm -e PUBLIRA_DB_URL publira/publiractl:local db migrate
 #   docker run --rm publira/publiractl:local job purge-content-events
 
-FROM golang:1.27.5-trixie@sha256:7431b4b97b9492df0caa432bb1ea7f2c82c7018d2f7a19ae682695d521b74ac2 AS builder
+FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS builder
 
 WORKDIR /src
 
