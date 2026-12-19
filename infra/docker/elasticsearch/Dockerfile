@@ -21,4 +21,4 @@
 #     -t publira/elasticsearch:local \
 #     .
 
-FROM elasticsearch:9.6.0@sha256:97bdf1be3e55c856549d281e53970879570476e111c6bc2dd07558d47c060c46
+FROM elasticsearch:9.6.0@sha256:48b1ab981c4d6b5589eece05dcb26269fd4957105adcfadfca07a2c54b3f5b68
