@@ -23,14 +23,25 @@ bucket="${PUBLIRA_S3_BUCKET:?PUBLIRA_S3_BUCKET is required}"
 region="${AWS_REGION:-us-east-1}"
 force_path_style="${PUBLIRA_S3_FORCE_PATH_STYLE:-false}"
 endpoint="${PUBLIRA_S3_ENDPOINT:-}"
+path_style=false
+if [[ "${force_path_style}" == "true" ]]; then
+  path_style=true
+fi
 endpoint_args=()
-set_args=(--bucket "${bucket}" --region "${region}")
+# storage set keeps every saved setting no flag names, so each one this script
+# owns is named, empty where it is unset: the bucket is signed with the ambient
+# credential and served through publira server alone.
+set_args=(
+  --backend s3
+  --bucket "${bucket}"
+  --region "${region}"
+  --endpoint "${endpoint}"
+  --force-path-style="${path_style}"
+  --public-base-url ""
+  --access-key-id ""
+)
 if [[ -n "${endpoint}" ]]; then
   endpoint_args=(--endpoint-url "${endpoint}")
-  set_args+=(--endpoint "${endpoint}")
-fi
-if [[ "${force_path_style}" == "true" ]]; then
-  set_args+=(--force-path-style)
 fi
 
 # save_platform_storage points platform_storage_config at the bucket. A save

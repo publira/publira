@@ -2,8 +2,8 @@
 title: 備份與還原
 description: 安裝實例保存哪些內容、哪些必須備份、如何取得可以還原的備份，以及如何在空的服務上讓安裝實例恢復運作。
 published: 2026-11-03
-updated: 2026-12-15
-source_updated: 2026-12-15
+updated: 2026-12-19
+source_updated: 2026-12-19
 ---
 
 安裝實例把狀態保存在三個地方：PostgreSQL資料庫、物件儲存的儲存貯體，以及只有您持有的密鑰加密金鑰。只還原其中一個而缺少其他兩個，就是不完整的：資料列會指向儲存貯體中沒有的圖片，儲存貯體會保存沒有任何資料列指向的圖片，而資料庫中的認證資訊是以沒有人持有的金鑰封裝的。本頁說明要備份什麼及其原因、如何取得能還原為可運作安裝實例的備份，以及如何從備份在空的服務上讓安裝實例恢復運作。
@@ -146,7 +146,7 @@ aws s3 sync publira-bucket s3://publira-images
 publiractl storage set --bucket <bucket> --region <region> --access-key-id <access key>
 ```
 
-若使用Amazon S3以外的儲存，請加上`--endpoint`與`--force-path-style`；`storage set`的每個旗標見[`publiractl`參考文件](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md#storage)。
+省略的旗標會保留還原後的值，因此請只指定不同之處：若使用Amazon S3以外的儲存，請加上`--endpoint`與`--force-path-style`，若要改回Amazon S3，則指定`--endpoint ""`。`storage set`的每個旗標見[`publiractl`參考文件](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md#storage)。
 
 ### 4. 啟動處理程序
 

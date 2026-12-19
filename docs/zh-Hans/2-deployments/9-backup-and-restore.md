@@ -2,8 +2,8 @@
 title: 备份与恢复
 description: 安装实例保存了什么、哪些必须备份、如何进行可以恢复的备份，以及如何在空的服务上恢复安装实例。
 published: 2026-11-03
-updated: 2026-12-15
-source_updated: 2026-12-15
+updated: 2026-12-19
+source_updated: 2026-12-19
 ---
 
 安装实例把状态保存在三个地方：PostgreSQL数据库、对象存储的存储桶，以及只有您持有的密钥加密密钥。缺少其他两者时，单独恢复其中任何一个都是不完整的：数据行指向存储桶中没有的图片，存储桶中保存着没有任何数据行指向的图片，而数据库中的凭据是用没有人持有的密钥封装的。本页说明要备份什么以及原因、如何进行能恢复成可正常工作的安装实例的备份，以及如何在空的服务上用它恢复安装实例。
@@ -146,7 +146,7 @@ aws s3 sync publira-bucket s3://publira-images
 publiractl storage set --bucket <bucket> --region <region> --access-key-id <access key>
 ```
 
-对于Amazon S3以外的存储，请加上`--endpoint`和`--force-path-style`；`storage set`的每个标志见[`publiractl`参考](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md#storage)。
+省略的标志会保留恢复后的值，因此只需指定不同之处：对于Amazon S3以外的存储，请加上`--endpoint`和`--force-path-style`；要改回Amazon S3，请指定`--endpoint ""`。`storage set`的每个标志见[`publiractl`参考](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md#storage)。
 
 ### 4. 启动进程
 

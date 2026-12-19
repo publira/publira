@@ -20,7 +20,7 @@ var smtpGroup = commandGroup{
 	name:    "smtp",
 	summary: "Save and test the SMTP settings the platform's mail is sent with",
 	commands: []command{
-		{name: "set", summary: "Save the platform's SMTP settings", setup: setupSMTPSet},
+		{name: "set", summary: "Save the flags given over the platform's SMTP settings, keeping every other one", setup: setupSMTPSet},
 		{name: "show", summary: "Print the saved SMTP settings, without the password", setup: setupSMTPShow},
 		{name: "test", summary: "Send a test message through the saved SMTP settings", setup: setupSMTPTest},
 	},
@@ -52,23 +52,63 @@ func smtpError(err error, test bool) error {
 }
 
 func setupSMTPSet(f *commandFlags) func(context.Context, *commandEnv) error {
-	var settings emailsettings.SMTPSettings
-	f.StringVar(&settings.Host, "host", "", "the SMTP server's host")
+	host := f.String("host", "", "the SMTP server's host")
+	var port int32
 	f.Func("port", "the SMTP server's port `number`", func(v string) error {
-		port, err := strconv.ParseInt(v, 10, 32)
-		settings.Port = int32(port)
+		parsed, err := strconv.ParseInt(v, 10, 32)
+		port = int32(parsed)
 		return err
 	})
-	f.StringVar(&settings.Encryption, "encryption", "", "how the connection is encrypted, one of tls, starttls, none")
-	f.StringVar(&settings.Username, "username", "", "the user the server is signed in to as; left out, mail is sent without signing in and a saved password is removed")
-	f.StringVar(&settings.FromAddress, "from-address", "", "the address the platform's mail is sent from")
-	f.StringVar(&settings.ReplyTo, "reply-to", "", "the address replies go to, if not the sender's")
+	encryption := f.String("encryption", "", "how the connection is encrypted, one of tls, starttls, none")
+	username := f.String("username", "", `the user the server is signed in to as; "" sends mail without signing in and removes the saved password`)
+	fromAddress := f.String("from-address", "", "the address the platform's mail is sent from")
+	replyTo := f.String("reply-to", "", `the address replies go to; "" sends them to the sender`)
 	password := f.KeepableSecret("password", "SMTP password")
 	named := func(err error) error {
 		return password.refusal(err, emailsettings.FieldPassword, func(err error) error { return smtpError(err, false) })
 	}
 	return func(ctx context.Context, env *commandEnv) error {
-		params := platformsmtp.SaveParams{Settings: settings, PasswordMode: secretupdate.Clear}
+		db, err := env.openPlatformDB()
+		if err != nil {
+			return err
+		}
+		defer db.Close() //nolint:errcheck
+		// Nothing saved reads as the zero row, at revision 0.
+		config, _, err := platformsmtp.Get(ctx, dbmodels.New(db))
+		if err != nil {
+			return err
+		}
+		// Only a flag given changes anything: the others keep what is saved,
+		// and a revision moved on since this read refuses the save.
+		settings := emailsettings.SMTPSettings{
+			Host:        config.Host,
+			Port:        config.Port,
+			Username:    config.Username,
+			Encryption:  config.Encryption,
+			FromAddress: config.FromAddress,
+			ReplyTo:     config.ReplyTo.String,
+		}
+		revision := config.Revision
+		given := f.given()
+		if given["host"] {
+			settings.Host = *host
+		}
+		if given["port"] {
+			settings.Port = port
+		}
+		if given["encryption"] {
+			settings.Encryption = *encryption
+		}
+		if given["username"] {
+			settings.Username = *username
+		}
+		if given["from-address"] {
+			settings.FromAddress = *fromAddress
+		}
+		if given["reply-to"] {
+			settings.ReplyTo = *replyTo
+		}
+		params := platformsmtp.SaveParams{Settings: settings, PasswordMode: secretupdate.Clear, ExpectedRevision: &revision}
 		if err := params.Validate(); err != nil {
 			return named(err)
 		}
@@ -92,11 +132,6 @@ func setupSMTPSet(f *commandFlags) func(context.Context, *commandEnv) error {
 			return named(&fielderr.Invalid{Field: emailsettings.FieldUsername, Err: emailsettings.ErrPasswordWithoutUsername})
 		}
 
-		db, err := env.openPlatformDB()
-		if err != nil {
-			return err
-		}
-		defer db.Close() //nolint:errcheck
 		refuseUnbound(secrets, db)
 		saved, err := platformsmtp.Save(ctx, db, env.logger, secrets, auditlog.SystemPlatformActor, params)
 		if err != nil {

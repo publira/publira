@@ -2,8 +2,8 @@
 title: Docker Compose
 description: 使用每个版本发布的Compose文件在一台主机上运行完整的安装实例，从下载文件一直到首次登录租户控制台。
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-19
+source_updated: 2026-12-19
 ---
 
 每个版本都会发布一个Compose文件，用于在一台主机上运行完整的安装实例：Publira依赖的服务、安装实例的各个进程，以及位于它们前面的反向代理，全部已经连接好。这是获得一个可用安装实例的最短路径，本页将带您从一台空主机走到首次登录租户控制台。
@@ -183,7 +183,7 @@ docker compose run --rm setup
 
 如果运行中途停止，例如某项连接测试失败或您按下了Ctrl+C，请再次运行同一条命令：它会保留已完成的每一步，只询问剩下的部分。在已经完成的安装实例上运行时，它不会改变任何东西。
 
-测试邮件被拒绝是个例外。`setup`在发送测试邮件之前就保存了SMTP设置，因此下一次运行会保留这些设置，并且不再发送测试邮件。请先用`docker compose run --rm publiractl smtp set`更正错误的设置，它会用所提供的参数替换所有已保存的设置，详见[更改账户](../3-operations/6-email.md#更改账户)；如果设置本身正确，只是SMTP服务器暂时无法访问，请保持设置不变。用`docker compose run --rm publiractl smtp test --to operator@example.com`发送测试邮件，发送成功后，再次运行`docker compose run --rm setup`，完成SMTP之后的步骤。
+测试邮件被拒绝是个例外。`setup`在发送测试邮件之前就保存了SMTP设置，因此下一次运行会保留这些设置，并且不再发送测试邮件。请先用`docker compose run --rm publiractl smtp set`更正错误的设置，它会保存所提供的参数，并保留其他所有设置，详见[更改账户](../3-operations/6-email.md#更改账户)；如果设置本身正确，只是SMTP服务器暂时无法访问，请保持设置不变。用`docker compose run --rm publiractl smtp test --to operator@example.com`发送测试邮件，发送成功后，再次运行`docker compose run --rm setup`，完成SMTP之后的步骤。
 
 ### 2. 启动安装实例
 

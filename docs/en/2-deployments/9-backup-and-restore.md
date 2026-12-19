@@ -2,7 +2,7 @@
 title: Backup and restore
 description: What an install keeps and has to be backed up, how to take a backup that restores, and how to bring an install back on empty services.
 published: 2026-10-06
-updated: 2026-12-15
+updated: 2026-12-19
 ---
 
 An install keeps its state in three places: the PostgreSQL database, the object store bucket, and the secret encryption keys, which only you hold. Restored without the others, each one is incomplete: rows name images the bucket does not have, the bucket holds images no row names, and the credentials in the database are sealed with keys nobody has. This page names what to back up and why, how to take a backup that restores into a working install, and how to bring an install back from it on empty services.
@@ -145,7 +145,7 @@ If the bucket has the name, the address, and the credential the install had, not
 publiractl storage set --bucket <bucket> --region <region> --access-key-id <access key>
 ```
 
-Add `--endpoint` and `--force-path-style` for a store other than Amazon S3; every flag of `storage set` is in the [`publiractl` reference](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md#storage).
+A flag left out keeps the restored value, so name what differs: add `--endpoint` and `--force-path-style` for a store other than Amazon S3, or give `--endpoint ""` to go back to Amazon S3. Every flag of `storage set` is in the [`publiractl` reference](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md#storage).
 
 ### 4. Start the processes
 

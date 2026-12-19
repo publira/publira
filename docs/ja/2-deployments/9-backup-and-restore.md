@@ -2,8 +2,8 @@
 title: バックアップと復元
 description: Publiraが保持していてバックアップすべきもの、確実に復元できるバックアップの取り方、空のサービスにPubliraを復元する方法を説明します。
 published: 2026-10-29
-updated: 2026-12-15
-source_updated: 2026-12-15
+updated: 2026-12-19
+source_updated: 2026-12-19
 ---
 
 Publiraは状態を3か所に持っています。PostgreSQLのデータベース、オブジェクトストレージのバケット、そして自分だけが持っているシークレットの暗号化キーです。どれか1つだけを復元しても元には戻りません。データベースの行はバケットにない画像を指し、バケットにはどの行からも指されない画像が残り、データベースの認証情報は誰も持っていないキーで暗号化されたままになります。このページでは、何をなぜバックアップするのか、動く状態に復元できるバックアップの取り方、空のサービスにバックアップから復元する方法を説明します。
@@ -157,7 +157,7 @@ aws s3 sync publira-bucket s3://publira-images
 publiractl storage set --bucket <bucket> --region <region> --access-key-id <access key>
 ```
 
-Amazon S3以外のストレージなら、`--endpoint`と`--force-path-style`も指定します。`storage set`のすべてのフラグは[`publiractl`のリファレンス](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md#storage)にあります。
+指定しなかったフラグは復元した値のまま残るので、違うものだけを指定します。Amazon S3以外のストレージなら`--endpoint`と`--force-path-style`を加え、Amazon S3に戻すなら`--endpoint ""`を指定します。`storage set`のすべてのフラグは[`publiractl`のリファレンス](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md#storage)にあります。
 
 ### 4. プロセスを起動する
 

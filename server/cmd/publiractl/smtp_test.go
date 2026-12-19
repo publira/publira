@@ -13,6 +13,7 @@ import (
 	"github.com/publira/publira/server/internal/emailrenderer"
 	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/platformsmtp"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 	"github.com/publira/publira/server/internal/testutil"
@@ -419,19 +420,20 @@ func TestSMTPSetReadsThePasswordFromAVariable(t *testing.T) {
 }
 
 // smtpRelayArgs saves the plaintext relay at host:port, which takes no
-// credentials.
+// credentials, clearing any saved username.
 func smtpRelayArgs(server *testutil.SMTPServer, extra ...string) []string {
 	return append([]string{
 		"set",
 		"--host", server.Host,
 		"--port", strconv.Itoa(int(server.Port)),
 		"--encryption", "none",
+		"--username", "",
 		"--from-address", "no-reply@example.com",
 	}, extra...)
 }
 
-// A save without --username asks for no password, even on a terminal, and
-// removes the saved one, so settings that signed in move to a relay that takes
+// A save with an empty --username asks for no password, even on a terminal,
+// and removes the saved one, so settings that signed in move to a relay that takes
 // no credentials in one step.
 func TestSMTPSetWithoutAUsernameClearsTheSavedPassword(t *testing.T) {
 	pg := testutil.StartPostgres(t)
@@ -445,10 +447,10 @@ func TestSMTPSetWithoutAUsernameClearsTheSavedPassword(t *testing.T) {
 	// No password is left to type, so a prompt would fail the save.
 	var out, errOut bytes.Buffer
 	if code := runGroup(t.Context(), &smtpGroup, smtpRelayArgs(relay), terminalConsole(&errOut, ""), &out); code != 0 {
-		t.Fatalf("set without --username: exit code = %d\n%s", code, errOut.String())
+		t.Fatalf("set with an empty --username: exit code = %d\n%s", code, errOut.String())
 	}
 	if strings.Contains(errOut.String(), "SMTP password") {
-		t.Fatalf("set without --username prompted for the password:\n%s", errOut.String())
+		t.Fatalf("set with an empty --username prompted for the password:\n%s", errOut.String())
 	}
 	var username, encrypted string
 	if err := pg.DB.QueryRowContext(context.Background(),
@@ -476,7 +478,7 @@ func TestSMTPSetWithoutAUsernameClearsTheSavedPassword(t *testing.T) {
 	}
 }
 
-// A password has no username to go with when --username is left out, so it is
+// A password has no username to go with when --username is cleared, so it is
 // refused naming --username, as the Platform Console refuses it, and the saved
 // settings are left as they were.
 func TestSMTPSetRefusesAPasswordWithoutAUsername(t *testing.T) {
@@ -536,5 +538,65 @@ func TestSMTPRelayNeedsNoEncryptionKeys(t *testing.T) {
 	code, _, stderr := smtpCommand(t, "", "test", "--to", "operator@example.com")
 	if code != 1 || stderr != "publiractl: "+errNoEncryptionKeys.Error()+"\n" {
 		t.Fatalf("test of a saved password without the keys: exit code = %d, stderr = %q", code, stderr)
+	}
+}
+
+// A set changes only what its flags name: the reply-to address and the
+// username with its password stay as saved. An empty flag clears its setting.
+func TestSMTPSetKeepsWhatItsFlagsLeaveOut(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+	t.Setenv("PUBLIRA_PLATFORM_DB_URL", pg.PlatformURL)
+	setEncryptionKeys(t)
+	server := testutil.StartSMTPServer(t)
+	mustSMTPCommand(t, testSecretValue, smtpSetArgs(server, "--reply-to", "support@example.com", "--password-stdin")...)
+
+	mustSMTPCommand(t, "", "set", "--from-address", "news@example.com")
+	show := mustSMTPCommand(t, "", "show")
+	for label, want := range map[string]string{
+		"Host":         server.Host,
+		"Port":         strconv.Itoa(int(server.Port)),
+		"Encryption":   "starttls",
+		"Username":     "mailer",
+		"Password":     "saved",
+		"From address": "news@example.com",
+		"Reply-To":     "support@example.com",
+		"Revision":     "2",
+	} {
+		if got := showValue(show, label); got != want {
+			t.Fatalf("%s = %q after set --from-address, want %q\n%s", label, got, want, show)
+		}
+	}
+	if got := storedSMTPPassword(t, pg); got != testSecretValue {
+		t.Fatalf("stored password = %q, want the one saved first", got)
+	}
+
+	mustSMTPCommand(t, "", "set", "--reply-to", "")
+	if got := showValue(mustSMTPCommand(t, "", "show"), "Reply-To"); got != "the sender" {
+		t.Fatalf("Reply-To = %q after --reply-to \"\", want it cleared", got)
+	}
+}
+
+// A set refuses to save over settings another session saved after it read
+// them, and leaves that session's save as it was.
+func TestSMTPSetRefusesSettingsChangedSinceItReadThem(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+	t.Setenv("PUBLIRA_PLATFORM_DB_URL", pg.PlatformURL)
+	relay := testutil.StartSMTPRelay(t)
+	mustSMTPCommand(t, "", smtpRelayArgs(relay)...)
+
+	code, stderr := runDuringAConcurrentSave(t, pg, "platform_smtp_config", func() (int, string, string) {
+		return smtpCommand(t, "", "set", "--from-address", "news@example.com")
+	})
+	if code != 1 || !strings.Contains(stderr, platformsmtp.ErrConflict.Error()) {
+		t.Fatalf("exit code = %d, stderr = %q; want the save refused as a conflict", code, stderr)
+	}
+	show := mustSMTPCommand(t, "", "show")
+	if got := showValue(show, "From address"); got != "no-reply@example.com" {
+		t.Fatalf("From address = %q, want the refused save to have written nothing\n%s", got, show)
+	}
+	if got := showValue(show, "Revision"); got != "2" {
+		t.Fatalf("Revision = %q, want the concurrent save's 2\n%s", got, show)
 	}
 }

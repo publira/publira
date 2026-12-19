@@ -2,8 +2,8 @@
 title: 物件儲存
 description: 選擇保存所有上傳圖片的儲存貯體、Publira登入它的方式，以及圖片的傳送與快取方式。
 published: 2026-11-03
-updated: 2026-12-17
-source_updated: 2026-12-17
+updated: 2026-12-19
+source_updated: 2026-12-19
 ---
 
 安裝實例保存的每一張圖片——封面、章節頁面、作者照片、各租戶的標誌——都存放在所有租戶共用的同一個儲存貯體中：相容S3的儲存貯體，或透過Cloud Storage本身API存取的Google Cloud Storage儲存貯體。這個儲存貯體是由`publiractl setup`儲存的。本頁說明它的每一項設定、如何測試、日後如何變更，以及儲存的圖片如何送達讀者。
@@ -41,7 +41,7 @@ Publira對儲存貯體的每個請求都會以下列兩種方式之一簽署。
 
 **各處理程序自行取得的認證資訊**，不儲存任何金鑰。各處理程序以AWS SDK本身的方式簽署：環境中的`AWS_ACCESS_KEY_ID`和`AWS_SECRET_ACCESS_KEY`、Web身分權杖，或其所在機器的執行個體角色。在AWS上，這能讓所有長期有效的密鑰都不進入資料庫，但`publira server`、`publira worker`以及您執行的`publiractl`都需要這份認證資訊：伺服器會上傳和讀取圖片，worker會刪除不再使用的圖片，而`publiractl storage test`也會進行簽署。
 
-在平台主控台中，**認證資訊**以**使用存取金鑰**和**使用各伺服器本身的認證資訊**提供這兩種方式。使用`publiractl storage set`時，指定`--access-key-id`即會儲存金鑰，私密金鑰可以用`--secret-access-key-file`從檔案讀取、用`--secret-access-key-stdin`從標準輸入讀取、從遮蔽輸入的提示讀取，或在平台只能以環境變數設定密鑰時，用`--secret-access-key-env`從環境變數讀取；省略`--access-key-id`則會以各處理程序本身的認證資訊簽署，並移除已儲存的金鑰。
+在平台主控台中，**認證資訊**以**使用存取金鑰**和**使用各伺服器本身的認證資訊**提供這兩種方式。使用`publiractl storage set`時，指定`--access-key-id`即會儲存金鑰，私密金鑰可以用`--secret-access-key-file`從檔案讀取、用`--secret-access-key-stdin`從標準輸入讀取、從遮蔽輸入的提示讀取，或在平台只能以環境變數設定密鑰時，用`--secret-access-key-env`從環境變數讀取；指定`--access-key-id ""`則會以各處理程序本身的認證資訊簽署，並移除已儲存的金鑰。
 
 ![「認證資訊」：「使用各伺服器本身的認證資訊」和「使用存取金鑰」，各自附有說明。](./object-storage-credentials.png)
 
@@ -74,7 +74,7 @@ publiractl storage set --backend gcs --bucket publira-images
 publiractl storage test
 ```
 
-省略金鑰的旗標時，各處理程序會以自己的認證資訊簽署，並刪除已儲存的金鑰。`publiractl setup`接受相同的旗標，在那裡省略金鑰則會保留已儲存的金鑰。`--create-bucket`只建立S3儲存貯體：Cloud Storage儲存貯體請自行建立在想讓Google存放的位置。
+省略金鑰的旗標時會保留已儲存的金鑰，沒有已儲存的金鑰時，各處理程序會以自己的認證資訊簽署；`--no-service-account-key`會刪除已儲存的金鑰。`publiractl setup`接受相同的金鑰旗標。`--create-bucket`只建立S3儲存貯體：Cloud Storage儲存貯體請自行建立在想讓Google存放的位置。
 
 ## 測試連線
 
@@ -111,7 +111,7 @@ publiractl storage test
 publiractl storage show
 ```
 
-`storage set`會以所給的旗標取代所有已儲存的設定，因此每次都要指定全部旗標：省略的旗標會清除其設定。以相同的`--access-key-id`且不提供私密金鑰執行時，會保留已儲存的私密金鑰。Cloud Storage儲存貯體的服務帳戶金鑰是例外：只有再次提供時才會保留，省略則會刪除。
+`storage set`會將所給的旗標儲存到已儲存的設定上，並保留其他所有設定，因此只需指定要變更的項目。空值會清除其設定，例如`--public-base-url ""`；`--force-path-style=false`則會改回在主機名稱中指定儲存貯體。已儲存的私密金鑰會與儲存時的存取金鑰ID一起保留；已儲存的服務帳戶金鑰會一直保留，直到提供另一把金鑰，或以`--no-service-account-key`刪除為止。指定另一個`--backend`時，已儲存的儲存空間的設定一律不會保留，與在平台主控台中選擇另一種儲存空間相同。若在`storage set`讀取設定之後有其他人儲存了設定，它不會儲存任何內容，並會告知這一點；請再次執行，將您的旗標套用到對方儲存的設定上。
 
 ### 變更何時生效
 
@@ -123,7 +123,7 @@ publiractl storage show
 
 ```bash
 aws s3 sync s3://publira-images s3://publira-images-new
-publiractl storage set --bucket publira-images-new --region ap-northeast-1 ...
+publiractl storage set --bucket publira-images-new
 aws s3 sync s3://publira-images s3://publira-images-new
 ```
 

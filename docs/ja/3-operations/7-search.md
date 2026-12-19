@@ -2,8 +2,8 @@
 title: 検索
 description: ストアフロントで作品、著者、レーベルを探す検索エンジンの選び方と、データベースからOpenSearchやElasticsearchへの切り替え、インデックスの再構築を説明します。
 published: 2026-10-29
-updated: 2026-12-15
-source_updated: 2026-12-15
+updated: 2026-12-19
+source_updated: 2026-12-19
 ---
 
 各テナントのサイトの検索は、すべてのテナントが共有する1つのエンジンでシリーズ、著者、レーベルを探します。インストールは最初データベースそのもので検索するので、ほかに用意するものはありません。結果を関連度順に並べたいインストールでは、OpenSearchかElasticsearchも選べます。このページでは、エンジンの違いと、別のエンジンへの切り替え方、エンジンが持つインデックスを説明します。
@@ -77,7 +77,7 @@ publiractl search test
 publiractl search show
 ```
 
-`search set`は、保存済みの設定を、指定したフラグの値ですべて置き換えるので、毎回すべてを指定してください。`--username`を省略すると、保存済みのパスワードは削除されます。保存済みと同じ`--url`と`--username`をパスワードなしで指定すると、保存済みのパスワードはそのまま残ります。どちらかが違うと、パスワードを指定するまで保存は拒否されます。`search show`は、検索が今使っているエンジンと、進行中のインデックスの作成や失敗した作成を表示します。
+`search set`は、指定したフラグの値を保存済みの設定に上書きし、ほかの設定はそのまま残すので、変更するものだけを指定してください。`--username ""`を指定すると認証情報なしでエンジンに接続するようになり、保存済みのパスワードは削除されます。`--index ""`を指定すると既定のエイリアスに戻ります。`--engine`で別のエンジンを指定すると、保存済みのURL、エイリアス、ユーザー名はどれも残りません。URLとユーザー名が保存したときのままなら、パスワードを指定しなくても保存済みのパスワードはそのまま残ります。どちらかが違うと、パスワードを指定するまで保存は拒否されます。`search set`が設定を読み込んだあとにほかの誰かが設定を保存していた場合は、何も保存せず、その旨を表示します。もう一度実行すれば、その人が保存した設定に、指定したフラグの値を上書きします。`search show`は、検索が今使っているエンジンと、進行中のインデックスの作成や失敗した作成を表示します。
 
 ### かかる時間
 
@@ -106,19 +106,15 @@ publiractl search show
 定義はインデックスの`settings.analysis`オブジェクトで、64KiB以内のJSONで書きます。インデックスが参照する3つの名前として、アナライザーの`written_form`と`alternate_form`、ノーマライザーの`exact_match`を必ず定義します。それぞれの役割は[テキスト解析のリファレンス](https://github.com/publira/publira/blob/main/server/README.md#text-analysis)にあります。
 
 - プラットフォーム管理画面では、**検索**の**テキスト解析**にある**共有**タブで、**定義 (settings.analysis、JSON)** に定義を入力し、**テキスト解析を保存**で保存します。**既定に戻す**を選ぶと既定の定義に戻ります。PostgreSQLにはインデックスがないので、保存するテキスト解析もありません。
-- `publiractl`では、`search set --analysis-file korean-analysis.json`でエンジンと一緒に定義を保存し、`--default-analysis`で既定の定義に戻します。どちらも指定しなければ、`search set`は保存済みの定義をそのまま残します。
+- `publiractl`では、`search set --analysis-file korean-analysis.json`で定義を保存し、`--default-analysis`で既定の定義に戻します。どちらも指定しなければ、`search set`は保存済みの定義をそのまま残します。
 
 ある言語をその言語のプラグインで検索するには、その言語に独自の定義を与えます。その言語のインデックスは独自の定義から、ほかの言語のインデックスは共有の定義から作られます。
 
 - プラットフォーム管理画面の**テキスト解析**には、共有の定義のための**共有**タブと、言語ごとのタブがあります。**共有**タブには、共有の定義を使っている言語が表示されます。独自の定義がない言語のタブには、書き始めの土台として共有の定義が表示されます。そのタブで**テキスト解析を保存**を選ぶとエディターの内容がその言語独自の定義として保存され、**共有の定義を使う**を選ぶと独自の定義は破棄されて、その言語は再び共有の定義から作られます。
-- `publiractl`では、`search set`で言語独自の定義を指定します。`search set`は保存済みの設定を指定したフラグの値ですべて置き換えるので、エンジン、URL、ユーザー名、パスワードも保存したときと同じものを指定し直してください。
+- `publiractl`では、`search set`で言語独自の定義を指定します。エンジンとその接続先は保存したときのまま残ります。
 
 ```bash
-publiractl search set \
-  --engine opensearch \
-  --url https://search.example.com:9200 \
-  --username publira --password-file /run/secrets/search-password \
-  --locale-analysis-file ja=japanese-analysis.json
+publiractl search set --locale-analysis-file ja=japanese-analysis.json
 ```
 
 `--locale-analysis-file`には、言語とファイルを`LOCALE=FILE`の形で指定します。`--shared-analysis-for ja`を指定すると、その言語は再び共有の定義から作られます。どちらも言語ごとに繰り返し指定できます。どちらにも指定しなかった言語は今の設定のままで、どちらも付けずに`search set`を実行すれば、すべての言語が今の設定のままです。指定できる言語は`ja`、`en`、`ko`、`zh-Hans`、`zh-Hant`です。独自の定義を持つ言語は、`publiractl search show`の**Own analysis**に表示されます。

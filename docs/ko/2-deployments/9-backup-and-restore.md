@@ -2,8 +2,8 @@
 title: 백업과 복원
 description: 설치 환경이 보관하고 백업해야 하는 것, 복원할 수 있는 백업을 받는 방법, 빈 서비스 위에 설치 환경을 되살리는 방법을 설명합니다.
 published: 2026-11-03
-updated: 2026-12-15
-source_updated: 2026-12-15
+updated: 2026-12-19
+source_updated: 2026-12-19
 ---
 
 설치 환경은 상태를 세 곳에 보관합니다. PostgreSQL 데이터베이스, 오브젝트 스토리지 버킷, 그리고 운영자만 갖고 있는 시크릿 암호화 키입니다. 다른 것 없이 하나만 복원하면 불완전합니다. 행은 버킷에 없는 이미지를 가리키고, 버킷에는 어느 행도 가리키지 않는 이미지가 있으며, 데이터베이스의 자격 증명은 아무도 갖고 있지 않은 키로 봉인되어 있게 됩니다. 이 페이지에서는 무엇을 왜 백업하는지, 동작하는 설치 환경으로 복원할 수 있는 백업을 받는 방법, 그리고 빈 서비스 위에 백업에서 설치 환경을 되살리는 방법을 설명합니다.
@@ -146,7 +146,7 @@ aws s3 sync publira-bucket s3://publira-images
 publiractl storage set --bucket <bucket> --region <region> --access-key-id <access key>
 ```
 
-Amazon S3 이외의 스토리지에는 `--endpoint`와 `--force-path-style`을 추가합니다. `storage set`의 모든 플래그는 [`publiractl` 레퍼런스](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md#storage)에 있습니다.
+생략한 플래그는 복원된 값이 유지되므로, 달라진 것만 지정하세요. Amazon S3 이외의 스토리지에는 `--endpoint`와 `--force-path-style`을 추가하고, Amazon S3로 되돌리려면 `--endpoint ""`를 지정합니다. `storage set`의 모든 플래그는 [`publiractl` 레퍼런스](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md#storage)에 있습니다.
 
 ### 4. 프로세스 시작
 

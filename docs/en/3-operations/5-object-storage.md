@@ -2,7 +2,7 @@
 title: Object storage
 description: Choose the bucket every uploaded image is kept in, how Publira signs in to it, and how images are delivered and cached.
 published: 2026-10-06
-updated: 2026-12-17
+updated: 2026-12-19
 ---
 
 Every image the install keeps — covers, episode pages, author photos, each tenant's logo — is stored in one bucket shared by every tenant: an S3-compatible one, or a Google Cloud Storage bucket reached through Cloud Storage's own API. `publiractl setup` saved that bucket. This page explains each of its settings, how to test them, and how to change them later, and how the stored images reach readers.
@@ -40,7 +40,7 @@ Publira signs every request to the bucket in one of two ways.
 
 **The credential each process finds for itself**, with no key saved. Each process signs the way the AWS SDK does on its own: `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` in its environment, a web identity token, or the instance role of the machine it runs on. This keeps every long-lived secret out of the database on AWS, but then `publira server`, `publira worker`, and the `publiractl` you run all need that credential: the server uploads and reads images, the worker deletes the ones nothing uses any more, and `publiractl storage test` signs as well.
 
-In the Platform Console, **Credentials** offers the two as **Use an access key** and **Use each server's own credentials**. With `publiractl storage set`, giving `--access-key-id` saves a key, with the secret read from a file with `--secret-access-key-file`, from stdin with `--secret-access-key-stdin`, from a masked prompt, or, where the platform sets secrets only as environment variables, from one with `--secret-access-key-env`; leaving `--access-key-id` out signs with each process's own credential and removes a saved key.
+In the Platform Console, **Credentials** offers the two as **Use an access key** and **Use each server's own credentials**. With `publiractl storage set`, giving `--access-key-id` saves a key, with the secret read from a file with `--secret-access-key-file`, from stdin with `--secret-access-key-stdin`, from a masked prompt, or, where the platform sets secrets only as environment variables, from one with `--secret-access-key-env`; `--access-key-id ""` signs with each process's own credential and removes a saved key.
 
 ![Credentials: Use each server's own credentials, and Use an access key, each with what it means.](./object-storage-credentials.png)
 
@@ -73,7 +73,7 @@ publiractl storage set --backend gcs --bucket publira-images
 publiractl storage test
 ```
 
-Leaving the key flags out signs with each process's own credential and removes a saved key. `publiractl setup` takes the same flags, and there a key left out keeps the one already saved. `--create-bucket` creates S3 buckets only: create a Cloud Storage bucket yourself, where Google is to keep it.
+Leaving the key flags out keeps a saved key, and signs with each process's own credential when none is saved; `--no-service-account-key` removes a saved key. `publiractl setup` takes the same key flags. `--create-bucket` creates S3 buckets only: create a Cloud Storage bucket yourself, where Google is to keep it.
 
 ## Testing the connection
 
@@ -110,7 +110,7 @@ publiractl storage test
 publiractl storage show
 ```
 
-`storage set` replaces every saved setting with the flags it is given, so name all of them each time: a flag left out clears its setting. Run with the same `--access-key-id` and no secret, it keeps the saved secret. A Cloud Storage bucket's service account key is the exception: it is kept only when it is given again, and left out it is removed.
+`storage set` saves the flags it is given over the saved settings and keeps every other one, so name only what changes. An empty value clears its setting, as `--public-base-url ""` does, and `--force-path-style=false` goes back to addressing the bucket in the host name. A saved secret stays with the access key ID it was saved with, and a saved service account key stays until another is given or `--no-service-account-key` removes it. Naming another `--backend` keeps none of the saved store's settings, as choosing the other store in the Platform Console does. When the settings were saved by someone else after `storage set` read them, it saves nothing and says so; run it again to apply your flags over theirs.
 
 ### When a change takes effect
 
@@ -122,7 +122,7 @@ Saving a new bucket does not copy anything into it. Images uploaded so far stay 
 
 ```bash
 aws s3 sync s3://publira-images s3://publira-images-new
-publiractl storage set --bucket publira-images-new --region ap-northeast-1 ...
+publiractl storage set --bucket publira-images-new
 aws s3 sync s3://publira-images s3://publira-images-new
 ```
 

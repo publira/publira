@@ -2,7 +2,7 @@
 title: Search
 description: Choose the engine the storefront search finds works, authors, and labels with, move from the database to OpenSearch or Elasticsearch, and rebuild the index.
 published: 2026-10-06
-updated: 2026-12-15
+updated: 2026-12-19
 ---
 
 The search on every tenant's site finds series, authors, and labels through one engine, shared by every tenant. An install starts on the database itself and needs nothing more; OpenSearch or Elasticsearch is an option for an install that wants results ranked by relevance. This page compares the engines, moves the search from one to another, and covers the index an engine keeps.
@@ -65,7 +65,7 @@ publiractl search test
 publiractl search show
 ```
 
-`search set` replaces every saved setting with the flags it is given, so name all of them each time; leaving `--username` out removes a saved password. With the same `--url` and `--username` and no password, it keeps the saved password; with any other, it is refused until the password is given. `search show` prints the engine the search answers from, and a build that is under way or has failed.
+`search set` saves the flags it is given over the saved settings and keeps every other one, so name only what changes. `--username ""` reaches the engine without credentials and removes a saved password, `--index ""` goes back to the default alias, and naming another `--engine` keeps none of the saved URL, index, and username. While the URL and the username stay as they were saved, it keeps the saved password when none is given; with any other, it is refused until the password is given. When the settings were saved by someone else after `search set` read them, it saves nothing and says so; run it again to apply your flags over theirs. `search show` prints the engine the search answers from, and a build that is under way or has failed.
 
 ### How long it takes
 
@@ -92,19 +92,15 @@ How the engine splits titles, names, and synopses into words is the text analysi
 A definition is the `settings.analysis` object of the index, as JSON of at most 64 KiB, and has to define three names the index refers to: the analyzers `written_form` and `alternate_form` and the normalizer `exact_match`. What each one is for is in the [text analysis reference](https://github.com/publira/publira/blob/main/server/README.md#text-analysis).
 
 - In the Platform Console, the **Shared** tab of **Text analysis** under **Search** takes the definition in **Definition (settings.analysis, JSON)** and saves it with **Save text analysis**. **Reset to default** goes back to the default definition. On PostgreSQL there is no index, and so no text analysis to save.
-- With `publiractl`, `search set --analysis-file korean-analysis.json` saves a definition along with the engine, and `--default-analysis` goes back to the default. Without either, `search set` keeps the definition already saved.
+- With `publiractl`, `search set --analysis-file korean-analysis.json` saves a definition, and `--default-analysis` goes back to the default. Without either, `search set` keeps the definition already saved.
 
 Give a language a definition of its own to search it with that language's plugin: its index is built from that definition, and every other language's from the shared one.
 
 - In the Platform Console, **Text analysis** has a tab for the shared definition, **Shared**, which says which languages use it, and a tab for each language. A language without a definition of its own shows the shared one in its tab, to start from. **Save text analysis** in that tab saves the editor as the language's own definition, and **Use the shared definition** discards it, so the language is built from the shared one again.
-- With `publiractl`, `search set` takes a language's own definition. Name the engine, its URL, its username, and its password again as they were saved, since `search set` replaces every saved setting with the flags it is given:
+- With `publiractl`, `search set` takes a language's own definition, and keeps the engine and its connection as they were saved:
 
 ```bash
-publiractl search set \
-  --engine opensearch \
-  --url https://search.example.com:9200 \
-  --username publira --password-file /run/secrets/search-password \
-  --locale-analysis-file ja=japanese-analysis.json
+publiractl search set --locale-analysis-file ja=japanese-analysis.json
 ```
 
 `--locale-analysis-file` takes a language and a file as `LOCALE=FILE`, and `--shared-analysis-for ja` builds that language from the shared definition again. Repeat either for each language; a language neither names keeps what it has, and so does every language when `search set` is run without them. The languages are `ja`, `en`, `ko`, `zh-Hans`, and `zh-Hant`. `publiractl search show` lists the languages that have a definition of their own under **Own analysis**.

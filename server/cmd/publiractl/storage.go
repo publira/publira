@@ -19,7 +19,7 @@ var storageGroup = commandGroup{
 	name:    "storage",
 	summary: "Save and test the object store every process stores and reads images in",
 	commands: []command{
-		{name: "set", summary: "Save the platform's object store", setup: setupStorageSet},
+		{name: "set", summary: "Save the flags given over the platform's object store, keeping every other setting", setup: setupStorageSet},
 		{name: "show", summary: "Print the saved object store, without the secret access key", setup: setupStorageShow},
 		{name: "test", summary: "Put, get, list, and delete a probe object in the saved object store", setup: setupStorageTest},
 	},
@@ -47,21 +47,6 @@ func backendUsage() string {
 	return strings.Join(names, ", ")
 }
 
-// readServiceAccountKey states what a save does to the service account key:
-// the key given through key's flag replaces the saved one, and none given
-// clears it, which signs with Application Default Credentials. No terminal is
-// prompted on, since a key is a JSON document rather than a line.
-func readServiceAccountKey(ctx context.Context, env *commandEnv, key *secret) (secretupdate.Mode, string, error) {
-	if !key.given() {
-		return secretupdate.Clear, "", nil
-	}
-	value, err := key.read(ctx, env.console)
-	if err != nil {
-		return secretupdate.Unspecified, "", err
-	}
-	return secretupdate.Replace, value, nil
-}
-
 // storageError names the flag behind what platformstorage refused.
 func storageError(err error) error {
 	if flag := storageFlags[fielderr.Field(err)]; flag != "" {
@@ -82,30 +67,77 @@ var storageOperations = []struct {
 	{storagesettings.OperationDeleteObject, "DeleteObject"},
 }
 
+var errServiceAccountKeyFlags = errors.New("--no-service-account-key cannot be given with a service account key")
+
 func setupStorageSet(f *commandFlags) func(context.Context, *commandEnv) error {
-	var settings storagesettings.Settings
-	var backend, accessKeyID string
-	f.StringVar(&backend, "backend", string(storagesettings.BackendS3), "the API the bucket is reached through, one of "+backendUsage())
-	f.StringVar(&settings.Bucket, "bucket", "", "the bucket images are stored in")
-	f.StringVar(&settings.Region, "region", "", "the bucket's region, on s3")
-	f.StringVar(&settings.Endpoint, "endpoint", "", "the store's URL, for an s3 store other than Amazon S3")
-	f.BoolVar(&settings.ForcePathStyle, "force-path-style", false, "address an s3 bucket in the URL path rather than the host name")
-	f.StringVar(&settings.PublicBaseURL, "public-base-url", "", "the URL stored objects are readable from, when something serves them directly")
-	f.StringVar(&accessKeyID, "access-key-id", "", "the access key requests to s3 are signed with; left out, every process signs with its own AWS credential")
+	backend := f.String("backend", "", "the API the bucket is reached through, one of "+backendUsage()+`; left out, the saved one, or s3 when none is saved`)
+	bucket := f.String("bucket", "", "the bucket images are stored in")
+	region := f.String("region", "", "the bucket's region, on s3")
+	endpoint := f.String("endpoint", "", `the store's URL, for an s3 store other than Amazon S3; "" goes back to the region's Amazon S3 endpoint`)
+	forcePathStyle := f.Bool("force-path-style", false, "address an s3 bucket in the URL path rather than the host name; =false goes back to the host name")
+	publicBaseURL := f.String("public-base-url", "", `the URL stored objects are readable from, when something serves them directly; "" removes it`)
+	accessKeyID := f.String("access-key-id", "", `the access key requests to s3 are signed with; "" removes it and its secret, so every process signs with its own AWS credential`)
 	secret := f.KeepableSecret("secret-access-key", "secret access key")
-	key := f.OptionalSecret("service-account-key", "service account key", "every process signs with its own Google credential, found through\nApplication Default Credentials")
+	key := f.OptionalSecret("service-account-key", "service account key", "the saved one is kept, and with none saved every process signs with its own\nGoogle credential, found through Application Default Credentials")
+	noKey := f.Bool("no-service-account-key", false, "remove the saved service account key, so every process signs with its own Google credential")
 	named := func(err error) error {
 		return secret.refusal(err, storagesettings.FieldSecretAccessKey, func(err error) error {
 			return key.refusal(err, storagesettings.FieldServiceAccountKey, storageError)
 		})
 	}
 	return func(ctx context.Context, env *commandEnv) error {
-		settings.Backend = storagesettings.Backend(strings.TrimSpace(backend))
+		if *noKey && key.given() {
+			return errServiceAccountKeyFlags
+		}
+		db, err := env.openPlatformDB()
+		if err != nil {
+			return err
+		}
+		defer db.Close() //nolint:errcheck
+		config, found, err := platformstorage.Get(ctx, dbmodels.New(db))
+		if err != nil {
+			return err
+		}
+		// Only a flag given changes anything: the others keep what is saved,
+		// and a revision moved on since this read refuses the save.
+		base := storagesettings.Stored{Settings: storagesettings.Settings{Backend: storagesettings.BackendS3}}
+		if found {
+			base = storagesettings.FromConfig(config)
+		}
+		given := f.given()
+		settings, keyID := base.Settings, base.AccessKeyID
+		if given["backend"] {
+			settings.Backend = storagesettings.Backend(strings.TrimSpace(*backend))
+			if settings.Backend != base.Settings.Backend {
+				// Another backend's values are not this one's to keep.
+				settings, keyID = storagesettings.Settings{Backend: settings.Backend}, ""
+				base = storagesettings.Stored{Settings: settings, Revision: base.Revision}
+			}
+		}
+		if given["bucket"] {
+			settings.Bucket = *bucket
+		}
+		if given["region"] {
+			settings.Region = *region
+		}
+		if given["endpoint"] {
+			settings.Endpoint = *endpoint
+		}
+		if given["force-path-style"] {
+			settings.ForcePathStyle = *forcePathStyle
+		}
+		if given["public-base-url"] {
+			settings.PublicBaseURL = *publicBaseURL
+		}
+		if given["access-key-id"] {
+			keyID = *accessKeyID
+		}
 		params := platformstorage.SaveParams{
 			Settings:              settings,
-			AccessKeyID:           strings.TrimSpace(accessKeyID),
+			AccessKeyID:           strings.TrimSpace(keyID),
 			SecretMode:            secretupdate.Clear,
 			ServiceAccountKeyMode: secretupdate.Clear,
+			ExpectedRevision:      &base.Revision,
 		}
 		if secret.given() {
 			params.SecretMode = secretupdate.Replace
@@ -113,32 +145,44 @@ func setupStorageSet(f *commandFlags) func(context.Context, *commandEnv) error {
 		if key.given() {
 			params.ServiceAccountKeyMode = secretupdate.Replace
 		}
-		// A flag the backend has no use for is refused before anything is read.
-		// The key itself is checked once it is.
+		// A flag the backend has no use for is refused before any secret is
+		// read. The key itself is checked once it is.
 		if err := params.Validate(); err != nil {
 			return named(err)
 		}
+		if *noKey && settings.Backend != storagesettings.BackendGCS {
+			return fmt.Errorf("--no-service-account-key: %s %w", storagesettings.FieldServiceAccountKey, storagesettings.ErrNotUsedByBackend)
+		}
+		// A secret no flag replaces stays with the access key id or the
+		// backend it was saved for, and goes with them.
 		params.SecretMode, params.ServiceAccountKeyMode = secretupdate.Clear, secretupdate.Clear
+		if params.AccessKeyID != "" {
+			params.SecretMode = secretupdate.Unchanged
+		}
+		if base.HasServiceAccountKey && !*noKey {
+			params.ServiceAccountKeyMode = secretupdate.Unchanged
+		}
 
 		var secrets storagesettings.SecretManager
 		switch {
 		case settings.Backend == storagesettings.BackendGCS:
-			// Without a key the processes sign with Application Default
-			// Credentials, so there is nothing to encrypt.
+			// Without a key to save there is nothing to encrypt: the saved
+			// one is kept, or the processes sign with Application Default
+			// Credentials.
 			if key.given() {
 				manager, err := env.secretManager()
 				if err != nil {
 					return err
 				}
 				secrets = manager
-			}
-			mode, value, err := readServiceAccountKey(ctx, env, key)
-			if err != nil {
-				return err
-			}
-			params.ServiceAccountKeyMode, params.ServiceAccountKey = mode, value
-			if err := params.Validate(); err != nil {
-				return named(err)
+				value, err := key.read(ctx, env.console)
+				if err != nil {
+					return err
+				}
+				params.ServiceAccountKeyMode, params.ServiceAccountKey = secretupdate.Replace, value
+				if err := params.Validate(); err != nil {
+					return named(err)
+				}
 			}
 		// Without an access key id the processes sign with the ambient
 		// credential, so there is no secret to ask for or to encrypt.
@@ -151,7 +195,6 @@ func setupStorageSet(f *commandFlags) func(context.Context, *commandEnv) error {
 			if params.SecretAccessKey, err = secret.read(ctx, env.console); err != nil {
 				return err
 			}
-			params.SecretMode = secretupdate.Unchanged
 			if params.SecretAccessKey != "" {
 				params.SecretMode = secretupdate.Replace
 			}
@@ -159,11 +202,6 @@ func setupStorageSet(f *commandFlags) func(context.Context, *commandEnv) error {
 			return named(storagesettings.ValidateCredentialPair("", true))
 		}
 
-		db, err := env.openPlatformDB()
-		if err != nil {
-			return err
-		}
-		defer db.Close() //nolint:errcheck
 		refuseUnbound(secrets, db)
 		saved, err := platformstorage.Save(ctx, db, env.logger, secrets, auditlog.SystemPlatformActor, params)
 		if err != nil {

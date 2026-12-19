@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/platformsearch"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -334,5 +335,71 @@ func TestSearchSetSavesALanguagesAnalysisFile(t *testing.T) {
 	}
 	if show := mustSearchCommand(t, "", "show"); !strings.Contains(strings.Join(strings.Fields(show), " "), "Own analysis: none") {
 		t.Fatalf("show = %q, want no language named", show)
+	}
+}
+
+// A set changes only what its flags name: the URL and the username with its
+// password stay as saved. An empty flag clears its setting.
+func TestSearchSetKeepsWhatItsFlagsLeaveOut(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+	t.Setenv("PUBLIRA_PLATFORM_DB_URL", pg.PlatformURL)
+	setEncryptionKeys(t)
+	mustSearchCommand(t, testSecretValue, "set", "--engine", "opensearch", "--url", "https://search.example.com", "--username", "publira", "--password-stdin")
+
+	mustSearchCommand(t, "", "set", "--index", "catalog")
+	show := mustSearchCommand(t, "", "show")
+	for label, want := range map[string]string{
+		"Engine":   "opensearch",
+		"URL":      "https://search.example.com",
+		"Index":    "catalog",
+		"Username": "publira",
+		"Password": "saved",
+		"Revision": "2",
+	} {
+		if got := showValue(show, label); got != want {
+			t.Fatalf("%s = %q after set --index, want %q\n%s", label, got, want, show)
+		}
+	}
+
+	mustSearchCommand(t, "", "set", "--username", "", "--index", "")
+	show = mustSearchCommand(t, "", "show")
+	for label, want := range map[string]string{
+		"Index":    "publira-catalog",
+		"Username": "none",
+		"Password": "not saved",
+	} {
+		if got := showValue(show, label); got != want {
+			t.Fatalf("%s = %q after the empty flags, want %q\n%s", label, got, want, show)
+		}
+	}
+
+	// The SQL engine has no use for the saved URL, so naming it keeps none.
+	mustSearchCommand(t, "", "set", "--engine", "sql")
+	if got := showValue(mustSearchCommand(t, "", "show"), "Engine"); got != "sql" {
+		t.Fatalf("Engine = %q, want sql", got)
+	}
+}
+
+// A set refuses to save over settings another session saved after it read
+// them, and leaves that session's save as it was.
+func TestSearchSetRefusesSettingsChangedSinceItReadThem(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+	t.Setenv("PUBLIRA_PLATFORM_DB_URL", pg.PlatformURL)
+	mustSearchCommand(t, "", "set", "--engine", "opensearch", "--url", "https://search.example.com")
+
+	code, stderr := runDuringAConcurrentSave(t, pg, "platform_search_config", func() (int, string, string) {
+		return searchCommand(t, "", "set", "--index", "catalog")
+	})
+	if code != 1 || !strings.Contains(stderr, platformsearch.ErrConflict.Error()) {
+		t.Fatalf("exit code = %d, stderr = %q; want the save refused as a conflict", code, stderr)
+	}
+	show := mustSearchCommand(t, "", "show")
+	if got := showValue(show, "Index"); got != "publira-catalog" {
+		t.Fatalf("Index = %q, want the refused save to have written nothing\n%s", got, show)
+	}
+	if got := showValue(show, "Revision"); got != "2" {
+		t.Fatalf("Revision = %q, want the concurrent save's 2\n%s", got, show)
 	}
 }

@@ -2,8 +2,8 @@
 title: 검색
 description: 사이트 검색이 작품, 작가, 레이블을 찾는 데 쓰는 엔진을 고르고, 데이터베이스에서 OpenSearch나 Elasticsearch로 옮기고, 인덱스를 다시 구축합니다.
 published: 2026-11-03
-updated: 2026-12-15
-source_updated: 2026-12-15
+updated: 2026-12-19
+source_updated: 2026-12-19
 ---
 
 모든 테넌트 사이트의 검색은 모든 테넌트가 함께 쓰는 엔진 하나로 시리즈, 작가, 레이블을 찾습니다. 설치 환경은 데이터베이스 자체로 시작하며 그 밖에 필요한 것은 없습니다. 관련도순으로 정렬된 결과를 원하는 설치 환경은 OpenSearch나 Elasticsearch를 선택할 수 있습니다. 이 페이지에서는 엔진들을 비교하고, 검색을 한 엔진에서 다른 엔진으로 옮기는 방법과 엔진이 유지하는 인덱스를 설명합니다.
@@ -66,7 +66,7 @@ publiractl search test
 publiractl search show
 ```
 
-`search set`은 저장된 모든 설정을 주어진 플래그로 대체하므로, 매번 모든 플래그를 지정하세요. `--username`을 생략하면 저장된 비밀번호가 삭제됩니다. 같은 `--url`과 `--username`을 비밀번호 없이 지정하면 저장된 비밀번호가 유지되고, 하나라도 다르면 비밀번호를 지정할 때까지 거부됩니다. `search show`는 검색이 응답하는 엔진과, 진행 중이거나 실패한 구축을 출력합니다.
+`search set`은 주어진 플래그만 저장된 설정 위에 저장하고 나머지 설정은 모두 유지하므로, 바꿀 것만 지정하세요. `--username ""`는 자격 증명 없이 엔진에 접속하게 하며 저장된 비밀번호를 삭제하고, `--index ""`는 기본 별칭으로 되돌립니다. 다른 `--engine`을 지정하면 저장된 URL, 인덱스, 사용자 이름은 하나도 유지되지 않습니다. URL과 사용자 이름이 저장할 때 그대로라면 비밀번호를 지정하지 않아도 저장된 비밀번호가 유지되고, 하나라도 다르면 비밀번호를 지정할 때까지 거부됩니다. `search set`이 설정을 읽은 뒤에 다른 사람이 설정을 저장했다면 아무것도 저장하지 않고 그 사실을 알립니다. 다시 실행하면 그 사람이 저장한 설정 위에 지정한 플래그가 적용됩니다. `search show`는 검색이 응답하는 엔진과, 진행 중이거나 실패한 구축을 출력합니다.
 
 ### 걸리는 시간
 
@@ -93,19 +93,15 @@ publiractl search show
 정의는 인덱스의 `settings.analysis` 객체로, 최대 64 KiB의 JSON이며, 인덱스가 참조하는 세 가지 이름, 즉 분석기 `written_form`과 `alternate_form`, 노멀라이저 `exact_match`를 정의해야 합니다. 각각의 용도는 [텍스트 분석 레퍼런스](https://github.com/publira/publira/blob/main/server/README.md#text-analysis)에 있습니다.
 
 - 플랫폼 콘솔에서는 **검색**의 **텍스트 분석**에 있는 **공유** 탭이 **정의(settings.analysis, JSON)** 필드에서 정의를 받아 **텍스트 분석 저장**으로 저장합니다. **기본값으로 되돌리기**는 기본 정의로 되돌립니다. PostgreSQL에서는 인덱스가 없으므로 저장할 텍스트 분석도 없습니다.
-- `publiractl`에서는 `search set --analysis-file korean-analysis.json`이 엔진과 함께 정의를 저장하고, `--default-analysis`는 기본값으로 되돌립니다. 둘 다 지정하지 않으면 `search set`은 이미 저장된 정의를 유지합니다.
+- `publiractl`에서는 `search set --analysis-file korean-analysis.json`이 정의를 저장하고, `--default-analysis`는 기본값으로 되돌립니다. 둘 다 지정하지 않으면 `search set`은 이미 저장된 정의를 유지합니다.
 
 언어를 그 언어의 플러그인으로 검색하려면 그 언어에 자체 정의를 지정하세요. 그 언어의 인덱스는 그 정의로, 다른 모든 언어의 인덱스는 공유 정의로 구축됩니다.
 
 - 플랫폼 콘솔의 **텍스트 분석**에는 공유 정의의 탭인 **공유**가 있어 어느 언어가 그 정의를 쓰는지 보여 주며, 언어마다 탭이 하나씩 있습니다. 자체 정의가 없는 언어의 탭에는 출발점으로 공유 정의가 표시됩니다. 그 탭의 **텍스트 분석 저장**은 편집기의 내용을 그 언어의 자체 정의로 저장하고, **공유 정의 사용**은 자체 정의를 버려 그 언어를 다시 공유 정의로 구축하게 합니다.
-- `publiractl`에서는 `search set`이 언어의 자체 정의를 받습니다. `search set`은 저장된 모든 설정을 주어진 플래그로 대체하므로, 엔진, URL, 사용자 이름, 비밀번호도 저장할 때와 같게 다시 지정하세요.
+- `publiractl`에서는 `search set`이 언어의 자체 정의를 받으며, 엔진과 그 연결 설정은 저장된 그대로 유지됩니다.
 
 ```bash
-publiractl search set \
-  --engine opensearch \
-  --url https://search.example.com:9200 \
-  --username publira --password-file /run/secrets/search-password \
-  --locale-analysis-file ja=japanese-analysis.json
+publiractl search set --locale-analysis-file ja=japanese-analysis.json
 ```
 
 `--locale-analysis-file`은 언어와 파일을 `LOCALE=FILE` 형식으로 받고, `--shared-analysis-for ja`는 그 언어를 다시 공유 정의로 구축하게 합니다. 언어마다 어느 쪽이든 반복해서 지정하세요. 어느 쪽에도 지정되지 않은 언어는 지금 가진 정의를 유지하며, 둘 다 없이 `search set`을 실행하면 모든 언어가 그렇습니다. 언어는 `ja`, `en`, `ko`, `zh-Hans`, `zh-Hant`입니다. `publiractl search show`는 자체 정의가 있는 언어를 **Own analysis** 아래에 나열합니다.

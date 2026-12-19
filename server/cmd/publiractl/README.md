@@ -353,7 +353,7 @@ go -C server run ./cmd/publiractl search reindex --tenant comics.example.com
 
 | Command | RPC | What it does |
 | --- | --- | --- |
-| `search set` | `UpdatePlatformSearchSettings` | Replaces every saved setting with the flags given, keeps the saved analysis unless `--analysis-file` or `--default-analysis` is given, and keeps each locale's own analysis unless `--locale-analysis-file` or `--shared-analysis-for` names the locale. On `sql`, or on the engine, URL, index, and analysis of every locale the search already answers from with other credentials, the search moves onto it at once; on any other engine the worker builds new indices first, and with another analysis it builds those of the locales whose analysis changed, and the search keeps answering from where it is until the build has completed. Saving what is already saved changes nothing and files nothing |
+| `search set` | `UpdatePlatformSearchSettings` | Saves the flags given over the saved settings and keeps every other one: `--index` left out keeps the saved alias, and `--username ""` removes the saved username and password. An `--engine` other than the saved one keeps none of the saved URL, index, and username. A save is refused when the settings changed after it read them. It keeps the saved analysis unless `--analysis-file` or `--default-analysis` is given, and keeps each locale's own analysis unless `--locale-analysis-file` or `--shared-analysis-for` names the locale. On `sql`, or on the engine, URL, index, and analysis of every locale the search already answers from with other credentials, the search moves onto it at once; on any other engine the worker builds new indices first, and with another analysis it builds those of the locales whose analysis changed, and the search keeps answering from where it is until the build has completed. Saving what is already saved changes nothing and files nothing |
 | `search show` | `GetPlatformSearchSettings` | Prints the saved engine, whether a password is saved but never the password, whether the analysis is the default or a saved one, the locales that have an analysis of their own, the engine and the analysis the search answers from, and the build that is due or that failed, with its error |
 | `search test` | `TestPlatformSearchConnection` | Asks the saved engine what it is and which plugins every node has, prints the product, the version, and the plugins, or that the engine would not list them to the user, and exits `1` when the engine does not answer or is another product than `--engine` named — an Elasticsearch node saved as `opensearch`, say. No plugin decides the test. On `sql` it exits `1`, as there is nothing to connect to |
 | `search reindex` |  | Builds a new index on the saved engine for each locale a reader searches in, beside the one that locale's alias names, fills them with every tenant's published series, creators, and labels, moves every alias onto its new index in one step, deleting the indices they named before, and moves the search onto the saved engine. Searches answer from where they were until the move. Each tenant is then written again on the new indices, which picks up what changed while they were being filled. It is for what the worker's build does not do: apply a mapping a release changed, or recover after the index was lost. A saved analysis needs no reindex — the worker builds it — though running one builds it at once. On `sql` it exits `1`, as there is no index to build |
@@ -363,16 +363,16 @@ go -C server run ./cmd/publiractl search reindex --tenant comics.example.com
 
 | Flag | What it sets |
 | --- | --- |
-| `--engine` | `sql`, `opensearch`, or `elasticsearch`. Required; any other value is refused, naming the ones accepted |
+| `--engine` | `sql`, `opensearch`, or `elasticsearch`. Required on the first save; any other value is refused, naming the ones accepted |
 | `--url` | The engine's `http://` or `https://` URL, without userinfo. Required on every engine but `sql`, and refused on `sql` |
-| `--index` | The alias the catalog indices are named after, `publira-catalog` when left out: each locale's index holding every tenant's catalog is behind the alias with the locale appended in lowercase, `publira-catalog-ja` or `publira-catalog-zh-hans`. Give each environment sharing a cluster an alias of its own |
-| `--username` | The HTTP basic auth user. It needs an `https://` URL, over which the credential does not cross the network in cleartext. Left out, the engine is reached without credentials and a saved password is removed |
+| `--index` | The alias the catalog indices are named after, `publira-catalog` when none is saved or `--index ""` is given: each locale's index holding every tenant's catalog is behind the alias with the locale appended in lowercase, `publira-catalog-ja` or `publira-catalog-zh-hans`. Give each environment sharing a cluster an alias of its own |
+| `--username` | The HTTP basic auth user. It needs an `https://` URL, over which the credential does not cross the network in cleartext. `--username ""` reaches the engine without credentials and removes a saved password |
 | `--analysis-file` | A JSON file holding the catalog index's `settings.analysis`, which has to define the analyzers `written_form` and `alternate_form` and the normalizer `exact_match` (see [Text analysis](../../README.md#text-analysis)). It is refused on `sql`, and refused naming the flag when a role is missing or the engine will not create an index from it, with the engine's reason. Left out, the saved analysis is kept |
 | `--default-analysis` | Goes back to the default analysis, which needs no plugin. Refused together with `--analysis-file` |
 | `--locale-analysis-file` | A locale and a JSON file as `<locale>=<file>`, such as `en=english-analysis.json`: the index of that locale is built from the file, held to what `--analysis-file` is, instead of the shared analysis. Repeat it for each locale. It is refused on `sql`, for a locale the catalog keeps no index for, and when the engine will not create an index from the file, naming the flag and the locale |
 | `--shared-analysis-for` | A locale whose own analysis is dropped, so its index is built from the shared one again. Repeat it for each locale; a locale this and `--locale-analysis-file` both name, or either names twice, is refused |
 
-With `--username`, the password comes from a file with `--password-file`, from stdin with `--password-stdin`, from a masked prompt, or, where the platform sets secrets only as environment variables, from one with `--password-env`, and is stored encrypted with the keys the servers decrypt it with. Left blank at the prompt, or not given where stdin is not a terminal, it keeps the saved one, which only goes with the URL and the username it was saved with: another of either is refused naming the password flag.
+With a username, given or saved, the password comes from a file with `--password-file`, from stdin with `--password-stdin`, from a masked prompt, or, where the platform sets secrets only as environment variables, from one with `--password-env`, and is stored encrypted with the keys the servers decrypt it with. Left blank at the prompt, or not given where stdin is not a terminal, it keeps the saved one, which only goes with the URL and the username it was saved with: another of either is refused naming the password flag.
 
 The default analysis is built only on what OpenSearch and Elasticsearch ship, so an engine from either official image needs no plugin for it. A saved analysis, shared or a locale's own, names its own plugins, and the save itself asks the engine whether it has them; `search test` lists the plugins every node has. A build on an engine that lacks a plugin a saved analysis names fails and is reported by `search show` rather than leaving the search on an empty index.
 
@@ -402,7 +402,7 @@ go -C server run ./cmd/publiractl smtp test --to operator@example.com
 
 | Command | RPC | What it does |
 | --- | --- | --- |
-| `smtp set` | `UpdatePlatformEmailSettings` | Replaces every saved setting with the flags given, so a `--reply-to` left out clears the saved one. Saving what is already saved, the password included, changes nothing and files nothing, unless the password is sealed with a key other than the primary one: that save re-encrypts it, which is how a key rotation reaches it |
+| `smtp set` | `UpdatePlatformEmailSettings` | Saves the flags given over the saved settings and keeps every other one, so a `--reply-to` left out keeps the saved one and `--reply-to ""` removes it. A save is refused when the settings changed after it read them. Saving what is already saved, the password included, changes nothing and files nothing, unless the password is sealed with a key other than the primary one: that save re-encrypts it, which is how a key rotation reaches it |
 | `smtp show` | `GetPlatformEmailSettings` | Prints the saved settings and whether a password is saved, never the password, with `none` for the username of a relay that takes no credentials |
 | `smtp test` | `SendPlatformSmtpTestEmail` | Sends the console's test message through the saved settings to `--to`, and exits `1` when the server does not take it |
 
@@ -410,20 +410,20 @@ go -C server run ./cmd/publiractl smtp test --to operator@example.com
 
 | Flag | What it sets |
 | --- | --- |
-| `--host`, `--port` | The SMTP server. Required |
-| `--encryption` | `tls` for a connection encrypted from the start, `starttls` for one upgraded after connecting, or `none`, which is refused beside `--username` since the password would cross the network unencrypted. Required |
-| `--username` | The user the server is signed in to as. Left out for a relay that takes no credentials, which the worker then sends through without authenticating, and a saved password is removed |
-| `--from-address` | The address the mail is sent from. Required |
-| `--reply-to` | The address replies go to, when it is not the sender's |
+| `--host`, `--port` | The SMTP server. Required on the first save |
+| `--encryption` | `tls` for a connection encrypted from the start, `starttls` for one upgraded after connecting, or `none`, which is refused beside a username since the password would cross the network unencrypted. Required on the first save |
+| `--username` | The user the server is signed in to as. `--username ""` is for a relay that takes no credentials, which the worker then sends through without authenticating, and removes a saved password |
+| `--from-address` | The address the mail is sent from. Required on the first save |
+| `--reply-to` | The address replies go to, when it is not the sender's. `--reply-to ""` sends them to the sender |
 
-With `--username`, the password comes from a file with `--password-file`, from stdin with `--password-stdin`, from a masked prompt, or, where the platform sets secrets only as environment variables, from one with `--password-env`, and is stored encrypted with the keys the servers decrypt it with. Left blank at the prompt, or not given where stdin is not a terminal, it keeps the saved one, which only goes with the host, port, username, and encryption it was saved with: another of any is refused naming the password flag. The first save with a `--username` needs one. Without `--username` no password is asked for, a saved one is removed, and a password given through any of its flags is refused naming `--username`. The worker reads the settings for every mail it sends, so a save reaches it without a restart.
+With a username, given or saved, the password comes from a file with `--password-file`, from stdin with `--password-stdin`, from a masked prompt, or, where the platform sets secrets only as environment variables, from one with `--password-env`, and is stored encrypted with the keys the servers decrypt it with. Left blank at the prompt, or not given where stdin is not a terminal, it keeps the saved one, which only goes with the host, port, username, and encryption it was saved with: another of any is refused naming the password flag. The first save with a username needs one. Without a username no password is asked for, a saved one is removed, and a password given through any of its flags is refused naming `--username`. The worker reads the settings for every mail it sends, so a save reaches it without a restart.
 
 `smtp set` files `platform_email_settings_updated` and every `smtp test` files `platform_smtp_test_email_sent` with its outcome, in `platform_audit_logs` under the `system` actor. A refused value names its flag on stderr and exits `1` with nothing written.
 
 Environment variables:
 
 - `PUBLIRA_PLATFORM_DB_URL`: the `publira_platform` connection the Platform Console's API writes with. Falls back to that role's development URL, never to `PUBLIRA_DB_URL`.
-- `PUBLIRA_SECRET_ENCRYPTION_KEYS` / `PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID`: encrypt the password `smtp set` stores, and decrypt the one `smtp test` sends with. Required only with a `--username`, and by `smtp test` only when a password is saved: set the values the servers run with.
+- `PUBLIRA_SECRET_ENCRYPTION_KEYS` / `PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID`: encrypt the password `smtp set` stores, and decrypt the one `smtp test` sends with. Required only with a username, and by `smtp test` only when a password is saved: set the values the servers run with.
 
 ## storage
 
@@ -443,7 +443,7 @@ go -C server run ./cmd/publiractl storage set --backend gcs --bucket publira-ima
 
 | Command | RPC | What it does |
 | --- | --- | --- |
-| `storage set` | `UpdatePlatformStorageSettings` | Replaces every saved setting with the flags given, so a `--public-base-url` left out clears the saved one. Saving what is already saved, the secret access key included, changes nothing and files nothing, unless the key is sealed with a key other than the primary one: that save re-encrypts it, which is how a key rotation reaches it |
+| `storage set` | `UpdatePlatformStorageSettings` | Saves the flags given over the saved settings and keeps every other one, so a `--public-base-url` left out keeps the saved one and `--public-base-url ""` removes it. A `--backend` other than the saved one keeps none of the saved backend's settings. A save is refused when the settings changed after it read them. Saving what is already saved, the secret access key included, changes nothing and files nothing, unless the key is sealed with a key other than the primary one: that save re-encrypts it, which is how a key rotation reaches it |
 | `storage show` | `GetPlatformStorageSettings` | Prints the saved settings and whether a secret access key or a service account key is saved, never the key |
 | `storage test` | `TestPlatformStorageConnection` | Puts, gets, lists, and deletes a probe object in the saved store, printing one line per check, and exits `1` when any fails |
 
@@ -451,17 +451,18 @@ go -C server run ./cmd/publiractl storage set --backend gcs --bucket publira-ima
 
 | Flag | What it sets |
 | --- | --- |
-| `--backend` | `s3` (the default) for an S3-compatible store, or `gcs` for Google Cloud Storage. A flag the backend has no use for is refused |
-| `--bucket` | The bucket. Required |
+| `--backend` | `s3` for an S3-compatible store, or `gcs` for Google Cloud Storage. Left out, the saved one, or `s3` when none is saved. A flag the backend has no use for is refused |
+| `--bucket` | The bucket. Required on the first save, and with a `--backend` other than the saved one |
 | `--region` | The bucket's region. Required on `s3` |
-| `--endpoint` | The store's URL, for an `s3` store other than Amazon S3 |
-| `--force-path-style` | Addresses an `s3` bucket in the URL path, which most self-hosted stores need |
-| `--public-base-url` | The URL stored objects are readable from, when something serves them directly |
-| `--access-key-id` | The access key `s3` requests are signed with. Left out, every process signs with the credential the AWS SDK finds for itself, and a saved key is removed |
+| `--endpoint` | The store's URL, for an `s3` store other than Amazon S3. `--endpoint ""` goes back to the region's Amazon S3 endpoint |
+| `--force-path-style` | Addresses an `s3` bucket in the URL path, which most self-hosted stores need. `--force-path-style=false` goes back to the host name |
+| `--public-base-url` | The URL stored objects are readable from, when something serves them directly. `--public-base-url ""` removes it |
+| `--access-key-id` | The access key `s3` requests are signed with. `--access-key-id ""` removes it with the saved secret access key, and every process signs with the credential the AWS SDK finds for itself |
+| `--no-service-account-key` | Removes the saved service account key on `gcs`, and every process signs with Application Default Credentials. Refused on `s3`, and together with a service account key |
 
-With `--access-key-id`, the secret access key comes from a file with `--secret-access-key-file`, from stdin with `--secret-access-key-stdin`, from a masked prompt, or, where the platform sets secrets only as environment variables, from one with `--secret-access-key-env`, and is stored encrypted with the keys the servers decrypt it with. Left blank at the prompt, or not given where stdin is not a terminal, it keeps the saved one, which only goes with the access key id it was saved with. Every process rereads the settings within `platformstorage.RefreshInterval`, so a save reaches them without a restart.
+With an access key id, given or saved, the secret access key comes from a file with `--secret-access-key-file`, from stdin with `--secret-access-key-stdin`, from a masked prompt, or, where the platform sets secrets only as environment variables, from one with `--secret-access-key-env`, and is stored encrypted with the keys the servers decrypt it with. Left blank at the prompt, or not given where stdin is not a terminal, it keeps the saved one, which only goes with the access key id it was saved with. Every process rereads the settings within `platformstorage.RefreshInterval`, so a save reaches them without a restart.
 
-On `gcs`, a service account key comes from a file with `--service-account-key-file`, from stdin with `--service-account-key-stdin`, or from an environment variable with `--service-account-key-env`, never from a prompt, and is stored encrypted the same way. Only a key of the `service_account` type is accepted. Left out, every process signs with Application Default Credentials and a saved key is removed: unlike the secret access key, a saved service account key is kept only by giving it again. `setup` takes the same flags as `--service-account-key-file`, `--service-account-key-stdin`, and `--service-account-key-env`, and there a key left out keeps the saved one.
+On `gcs`, a service account key comes from a file with `--service-account-key-file`, from stdin with `--service-account-key-stdin`, or from an environment variable with `--service-account-key-env`, never from a prompt, and is stored encrypted the same way. Only a key of the `service_account` type is accepted. Left out, the saved key is kept, and with none saved every process signs with Application Default Credentials. `setup` takes the same flags as `--service-account-key-file`, `--service-account-key-stdin`, and `--service-account-key-env`.
 
 `storage set` files `platform_storage_settings_updated` and every `storage test` files `platform_storage_connection_tested` with its outcome, in `platform_audit_logs` under the `system` actor. A refused value names its flag on stderr and exits `1` with nothing written.
 
