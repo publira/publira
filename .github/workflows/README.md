@@ -212,6 +212,7 @@ Implementation:
 - migrate, wait4x, sqlc, Trivy, and osv-scanner from their GitHub releases, cached by tool, version, checksum, and architecture, at the versions `ci.yml` sets, `release-images.yml` for Trivy, and `scan.yml` for osv-scanner, each checked against the SHA-256 the same workflow pins beside the version, as `v<version>@sha256:<checksum>` in `<TOOL>_LINUX_AMD64`: [`.github/actions/tool-install`](../actions/tool-install/action.yml)
 - pnpm and Node.js, with a second attempt when the first fails: [`.github/actions/pnpm-setup`](../actions/pnpm-setup/action.yml)
 - Migration version ordering for `Test / DB Migrations`: [`scripts/check-migration-order.sh`](../../scripts/check-migration-order.sh)
+- Long locks on existing tables in the migrations a pull request adds, for `Test / DB Migrations`: [`scripts/check-migration-locks.ts`](../../scripts/check-migration-locks.ts)
 
 [`infra/docker/AGENTS.md`](../../infra/docker/AGENTS.md) is authoritative for Docker image placement, and [`infra/docker/README.md`](../../infra/docker/README.md) for build steps and Docker-specific triage. This document covers only how the `Docker` job is started by CI.
 
@@ -228,7 +229,7 @@ Implementation:
 | `Test / Go (<share>, PostgreSQL <major>)` | `go test -count=1` in `server/` on one share of the packages `go test ./...` finds, as [`scripts/go-test-share.sh`](../../scripts/go-test-share.sh) assigns them: `search`, which first builds the OpenSearch and Elasticsearch images its tests run on, `api`, or `other`. Each share runs on [both PostgreSQL majors](#postgresql-majors), on 19 only its packages that can start a PostgreSQL container. On `main`, the PostgreSQL 18 entry saves the share's `test-<share>` Go build cache. | [`server/AGENTS.md`](../../server/AGENTS.md) |
 | `Test / TypeScript` | `pnpm test`, then `pnpm test:scripts` for the `node --test` suites under `scripts/`. | [`apps/AGENTS.md`](../../apps/AGENTS.md) |
 | `Test / Bash` | ShellCheck and shfmt across tracked Bash files, then `task dev-env:test`, `task e2e:test-lib`, and `task mobile:test-device-ports` for the isolated development-profile and E2E-stack Bash libraries and the device ports the mobile integration tests use. | This file |
-| `Test / DB Migrations (PostgreSQL <major>)` | Append-only and version-ordering guards on `db/migrations/` in the PostgreSQL 18 entry, then empty Postgres of [each major](#postgresql-majors): `migrate up` → `down -all` → `up`. | [`db/AGENTS.md`](../../db/AGENTS.md) |
+| `Test / DB Migrations (PostgreSQL <major>)` | Append-only, version-ordering, and lock guards on `db/migrations/` in the PostgreSQL 18 entry, then empty Postgres of [each major](#postgresql-majors): `migrate up` → `down -all` → `up`. | [`db/AGENTS.md`](../../db/AGENTS.md) |
 | `Test / Mobile` | `task mobile:deps` and `task mobile:check`, then a check that they left nothing under `mobile/` changed or added, which fails a dependency update whose committed plugin registrants under `mobile/linux/flutter/` no longer match the plugins it resolves. | [`mobile/README.md`](../../mobile/README.md) |
 | `Test / Mobile Android` | A production APK from `mobile/config/app.example.yaml` through `task mobile:build`, signed with a throwaway upload key. | [`mobile/README.md`](../../mobile/README.md) |
 | `Test / Mobile E2E Build` | `task server:build` once, uploaded as `mobile-e2e-build` for `Test / Mobile E2E (live)`. | [`mobile/README.md`](../../mobile/README.md#integration-tests) |
@@ -361,7 +362,9 @@ git fetch origin main && scripts/check-migration-order.sh
 
 It compares against `origin/main` unless `BASE_REF` names another ref, and prints the same message CI does; under `GITHUB_ACTIONS` it emits that message as a file annotation instead.
 
-The job then runs against its own Postgres service and must succeed through `migrate up`, `migrate down -all`, and another `migrate up`; any failure, including a dirty database, makes `Summary` fail. Because both guards diff against `origin/main`, this job's checkout uses `fetch-depth: 0` on every event, where `Detect changes` fetches full history only on `push` and `merge_group`.
+The third guard, [`scripts/check-migration-locks.ts`](../../scripts/check-migration-locks.ts), reads the up migrations the pull request adds and fails one that adds a `CHECK` or a foreign key valid, or runs `CREATE INDEX` without `CONCURRENTLY`, on a table it does not create, unless a `-- migration-lock: <reason>` comment on the statement says why; the rule is **Adding a migration** in [`db/AGENTS.md`](../../db/AGENTS.md#adding-a-migration). The migrations already on `main` are not read. Run it before pushing with `node scripts/check-migration-locks.ts`; it takes `BASE_REF` and annotates under `GITHUB_ACTIONS` as the ordering guard does.
+
+The job then runs against its own Postgres service and must succeed through `migrate up`, `migrate down -all`, and another `migrate up`; any failure, including a dirty database, makes `Summary` fail. Because the guards diff against `origin/main`, this job's checkout uses `fetch-depth: 0` on every event, where `Detect changes` fetches full history only on `push` and `merge_group`.
 
 `Docker / <target>` executes the matrix from `scripts/ci-plan-jobs.sh` with the same `task docker:build:web|server|publiractl|node` commands used locally, followed by `task docker:smoke:web`, `task docker:smoke:node`, or `task docker:smoke:publiractl` where applicable. See [`infra/docker/README.md`](../../infra/docker/README.md) for role mapping, build conventions, local verification, and Docker triage.
 
@@ -446,7 +449,7 @@ A finding below high is printed in the log as `below high:` and passes. An entry
    | `Test / Go (<share>, PostgreSQL <major>)` | `task server:test-short` then `task server:test`, or one share alone with `go test -count=1 $(../scripts/go-test-share.sh <share>)` in `server/`; on PostgreSQL 19, with `PUBLIRA_TEST_POSTGRES_IMAGE` set to `postgres:<postgres-version>` of the entry and `--postgres` after the share |
    | `Test / TypeScript` | `pnpm test` and `pnpm test:scripts` |
    | `Test / Bash` | `shellcheck --external-sources --source-path=SCRIPTDIR --severity=warning $(git ls-files '*.sh')`, `shfmt -i 2 -ci -sr -d $(git ls-files '*.sh')`, `task dev-env:test`, `task e2e:test-lib`, and `task mobile:test-device-ports` |
-   | `Test / DB Migrations (PostgreSQL <major>)` | `task db:reset`, against a database of that major; use `task db:rollback` for down only. `scripts/check-migration-order.sh` reproduces the ordering guard; an append-only failure is not reproduced locally — restore the migration and add a new one instead |
+   | `Test / DB Migrations (PostgreSQL <major>)` | `task db:reset`, against a database of that major; use `task db:rollback` for down only. `scripts/check-migration-order.sh` reproduces the ordering guard and `node scripts/check-migration-locks.ts` the lock guard; an append-only failure is not reproduced locally — restore the migration and add a new one instead |
    | `Test / Mobile` | `task mobile:deps` then `task mobile:check`, then `git status --porcelain -- mobile`, which must print nothing |
    | `Test / Mobile Android` | `task mobile:build -- mobile/config/app.example.yaml apk` with an upload key in `PUBLIRA_ANDROID_KEYSTORE` and the variables beside it |
    | `Test / Mobile E2E Build` | `task server:build` |
