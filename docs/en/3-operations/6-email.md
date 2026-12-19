@@ -2,7 +2,7 @@
 title: Email
 description: Set the SMTP account the install sends mail through, let a tenant send through its own, and control what the mail looks like and where its links lead.
 published: 2026-10-06
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 
 The install sends mail for its readers, for each tenant's staff, and for the Platform Console's operators. All of it is sent by `publira worker`, through an SMTP server you provide: `publiractl setup` saved the platform's SMTP account, and a tenant can save one of its own. This page covers both, how to test them, and the settings that decide how a mail looks and where its links go.
@@ -85,7 +85,7 @@ publiractl smtp test --to operator@example.com
 publiractl smtp show
 ```
 
-`smtp set` replaces every saved setting with the flags it is given, so name all of them each time; a `--reply-to` left out clears the saved one. With the same `--host`, `--port`, `--username`, and `--encryption` and no password, it keeps the saved password; with any other, it is refused until the password is given.
+`smtp set` saves the flags it is given over the saved settings and keeps every other one, so name only what changes. An empty value clears its setting: `--reply-to ""` sends replies to the sender again, and `--username ""` sends without signing in and removes the saved password. While the host, port, username, and encryption stay as they were saved, it keeps the saved password when none is given; with any other, it is refused until the password is given. When the settings were saved by someone else after `smtp set` read them, it saves nothing and says so; run it again to apply your flags over theirs.
 
 The worker reads the settings for every mail it sends, so a save applies to the next mail, with no restart. Each save and each test is recorded in **Audit logs**.
 

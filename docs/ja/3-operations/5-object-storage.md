@@ -2,8 +2,8 @@
 title: オブジェクトストレージ
 description: アップロードされた画像を保存するバケットと、Publiraがバケットに接続するときの認証情報の設定方法、画像の配信とキャッシュのしくみを説明します。
 published: 2026-10-29
-updated: 2026-12-17
-source_updated: 2026-12-17
+updated: 2026-12-19
+source_updated: 2026-12-19
 ---
 
 インストールが保存する画像は、表紙、エピソードのページ、著者の写真、各テナントのロゴのどれも、すべてのテナントが共有する1つのバケットに置かれます。バケットはS3互換のものか、Cloud Storage独自のAPIで接続するGoogle Cloud Storageのバケットです。このバケットは`publiractl setup`で保存済みです。このページでは、バケットの各設定の意味とテストの方法、あとから変更する方法、保存した画像が読者に届くしくみを説明します。
@@ -37,7 +37,7 @@ Cloudflare R2、MinIO、RustFS、各社のオブジェクトストレージと�
 
 Publiraは、バケットへのリクエストにすべて署名します。署名には、保存したアクセスキーを使う方法と、各プロセスが自分で見つけた認証情報を使う方法の2つがあります。
 
-プラットフォーム管理画面では、**認証情報**で**アクセスキーを使う**か**各サーバー自身の認証情報を使う**かを選びます。`publiractl storage set`では、`--access-key-id`を指定するとキーを保存します。シークレットは、`--secret-access-key-file`を指定すればファイルから、`--secret-access-key-stdin`を指定すれば標準入力から読み込み、どちらもなければ入力を伏せたプロンプトで尋ねます。プラットフォームがシークレットを環境変数でしか渡せない場合は、`--secret-access-key-env`で環境変数から読み込みます。`--access-key-id`を省略すると、各プロセス自身の認証情報で署名するようになり、保存済みのキーは削除されます。
+プラットフォーム管理画面では、**認証情報**で**アクセスキーを使う**か**各サーバー自身の認証情報を使う**かを選びます。`publiractl storage set`では、`--access-key-id`を指定するとキーを保存します。シークレットは、`--secret-access-key-file`を指定すればファイルから、`--secret-access-key-stdin`を指定すれば標準入力から読み込み、どちらもなければ入力を伏せたプロンプトで尋ねます。プラットフォームがシークレットを環境変数でしか渡せない場合は、`--secret-access-key-env`で環境変数から読み込みます。`--access-key-id ""`を指定すると、各プロセス自身の認証情報で署名するようになり、保存済みのキーは削除されます。
 
 ![認証情報の欄。各サーバー自身の認証情報を使うと、アクセスキーを使うの2つの選択肢が、それぞれの説明とともに表示されている。](./object-storage-credentials.png)
 
@@ -82,7 +82,7 @@ publiractl storage set --backend gcs --bucket publira-images
 publiractl storage test
 ```
 
-キーのフラグを省略すると、各プロセス自身の認証情報で署名するようになり、保存済みのキーは削除されます。`publiractl setup`も同じフラグを受け付けますが、こちらではキーを省略すると保存済みのキーがそのまま残ります。`--create-bucket`が作成するのはS3のバケットだけです。Cloud Storageのバケットは、Googleに保管させたい場所に自分で作成してください。
+キーのフラグを省略すると、保存済みのキーはそのまま残り、保存済みのキーがなければ各プロセス自身の認証情報で署名します。保存済みのキーは`--no-service-account-key`で削除します。`publiractl setup`も同じキーのフラグを受け付けます。`--create-bucket`が作成するのはS3のバケットだけです。Cloud Storageのバケットは、Googleに保管させたい場所に自分で作成してください。
 
 ## 接続をテストする
 
@@ -119,7 +119,7 @@ publiractl storage test
 publiractl storage show
 ```
 
-`storage set`は、保存済みの設定を、指定したフラグの値ですべて置き換えます。指定しなかったフラグの設定は消えるので、毎回すべてを指定してください。保存済みと同じ`--access-key-id`をシークレットなしで指定すると、保存済みのシークレットはそのまま残ります。ただし、Cloud Storageのバケットのサービスアカウントキーは例外で、もう一度指定したときだけ残り、省略すると削除されます。
+`storage set`は、指定したフラグの値を保存済みの設定に上書きし、ほかの設定はそのまま残すので、変更するものだけを指定してください。`--public-base-url ""`のように空の値を指定すると、その設定は消えます。`--force-path-style=false`を指定すると、バケットをホスト名で指定する方式に戻ります。保存済みのシークレットは、一緒に保存したアクセスキーIDが変わらない限り残ります。保存済みのサービスアカウントキーは、別のキーを指定するか、`--no-service-account-key`で削除するまで残ります。`--backend`で別のストレージを指定すると、保存済みのストレージの設定は何も残りません。プラットフォーム管理画面で別のストレージサービスを選んだときと同じです。`storage set`が設定を読み込んだあとにほかの誰かが設定を保存していた場合は、何も保存せず、その旨を表示します。もう一度実行すれば、その人が保存した設定に、指定したフラグの値を上書きします。
 
 ### 変更が反映されるまで
 
@@ -131,7 +131,7 @@ publiractl storage show
 
 ```bash
 aws s3 sync s3://publira-images s3://publira-images-new
-publiractl storage set --bucket publira-images-new --region ap-northeast-1 ...
+publiractl storage set --bucket publira-images-new
 aws s3 sync s3://publira-images s3://publira-images-new
 ```
 

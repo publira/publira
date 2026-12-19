@@ -2,8 +2,8 @@
 title: 对象存储
 description: 选择保存所有上传图片的存储桶、Publira登录该存储桶的方式，以及图片的分发与缓存方式。
 published: 2026-11-03
-updated: 2026-12-17
-source_updated: 2026-12-17
+updated: 2026-12-19
+source_updated: 2026-12-19
 ---
 
 安装实例保存的每一张图片——封面、章节页面、作者照片、各租户的徽标——都存放在一个由所有租户共用的存储桶中：兼容S3的存储桶，或者通过Cloud Storage自身API访问的Google Cloud Storage存储桶。`publiractl setup`已经保存了这个存储桶的设置。本页说明其中每一项设置、如何测试、以后如何更改，以及已保存的图片如何送达读者。
@@ -41,7 +41,7 @@ Publira以下面两种方式之一为发往存储桶的每个请求签名。
 
 **各进程自行获取的凭据**，不保存任何密钥。每个进程按照AWS SDK自身的方式签名：使用其环境中的`AWS_ACCESS_KEY_ID`和`AWS_SECRET_ACCESS_KEY`、Web身份令牌，或其所在机器的实例角色。在AWS上，这样可以让所有长期有效的密钥都不进入数据库，但`publira server`、`publira worker`以及您运行的`publiractl`都需要该凭据：服务器上传和读取图片，worker进程删除不再使用的图片，`publiractl storage test`也需要签名。
 
-在平台控制台中，**凭证**以**使用访问密钥**和**使用各服务器自身的凭证**提供这两种方式。使用`publiractl storage set`时，指定`--access-key-id`即保存密钥，其秘密访问密钥可以通过`--secret-access-key-file`从文件读取、通过`--secret-access-key-stdin`从标准输入读取、通过不回显的提示输入，或者在平台只能以环境变量设置密钥的情况下，通过`--secret-access-key-env`从环境变量读取；省略`--access-key-id`则使用各进程自身的凭据签名，并删除已保存的密钥。
+在平台控制台中，**凭证**以**使用访问密钥**和**使用各服务器自身的凭证**提供这两种方式。使用`publiractl storage set`时，指定`--access-key-id`即保存密钥，其秘密访问密钥可以通过`--secret-access-key-file`从文件读取、通过`--secret-access-key-stdin`从标准输入读取、通过不回显的提示输入，或者在平台只能以环境变量设置密钥的情况下，通过`--secret-access-key-env`从环境变量读取；`--access-key-id ""`则使用各进程自身的凭据签名，并删除已保存的密钥。
 
 ![凭证：使用各服务器自身的凭证和使用访问密钥，以及各自的含义。](./object-storage-credentials.png)
 
@@ -74,7 +74,7 @@ publiractl storage set --backend gcs --bucket publira-images
 publiractl storage test
 ```
 
-省略密钥相关选项时，各进程使用自己的凭据签名，并删除已保存的密钥。`publiractl setup`接受相同的选项，在那里省略密钥会保留已保存的密钥。`--create-bucket`只创建S3存储桶：Cloud Storage存储桶请自行创建在希望Google存放它的位置。
+省略密钥相关选项时，会保留已保存的密钥；没有已保存的密钥时，各进程使用自己的凭据签名。`--no-service-account-key`会删除已保存的密钥。`publiractl setup`接受相同的密钥相关选项。`--create-bucket`只创建S3存储桶：Cloud Storage存储桶请自行创建在希望Google存放它的位置。
 
 ## 测试连接
 
@@ -111,7 +111,7 @@ publiractl storage test
 publiractl storage show
 ```
 
-`storage set`会用所给的选项替换所有已保存的设置，因此每次都要写全所有选项：省略的选项会清除对应的设置。使用相同的`--access-key-id`且不提供秘密访问密钥运行时，会保留已保存的秘密访问密钥。Cloud Storage存储桶的服务账号密钥是例外：只有再次提供时才会保留，省略则会删除。
+`storage set`会把所给的选项保存到已保存的设置之上，其他设置都保持不变，因此只需指定要更改的选项。空值会清除对应的设置，例如`--public-base-url ""`；`--force-path-style=false`则恢复为在主机名中指定存储桶。已保存的秘密访问密钥只随保存时的访问密钥ID一起保留；已保存的服务账号密钥会一直保留，直到提供新的密钥或用`--no-service-account-key`删除。指定另一个`--backend`时，已保存的存储的设置一概不保留，这与在平台控制台中选择另一种存储相同。如果在`storage set`读取设置之后有其他人保存了设置，它不会保存任何内容，并会给出提示；再次运行即可在对方的设置之上应用您的选项。
 
 ### 更改何时生效
 
@@ -123,7 +123,7 @@ publiractl storage show
 
 ```bash
 aws s3 sync s3://publira-images s3://publira-images-new
-publiractl storage set --bucket publira-images-new --region ap-northeast-1 ...
+publiractl storage set --bucket publira-images-new
 aws s3 sync s3://publira-images s3://publira-images-new
 ```
 

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/publira/publira/server/config"
 	"github.com/publira/publira/server/internal/secretcrypto"
@@ -301,4 +302,68 @@ func TestOpenPlatformDBConnectsAsThePlatformRole(t *testing.T) {
 	if role != "publira_platform" {
 		t.Fatalf("current_user = %q, want publira_platform", role)
 	}
+}
+
+// showValue is the value a show command printed beside label, and "" when it
+// printed no such line.
+func showValue(show, label string) string {
+	for line := range strings.Lines(show) {
+		if name, value, ok := strings.Cut(line, ":"); ok && name == label {
+			return strings.TrimSpace(value)
+		}
+	}
+	return ""
+}
+
+// runDuringAConcurrentSave runs a set command while another session holds the
+// only row of table with its revision moved on, and lets that session commit
+// once the command waits on the row: the command has read the settings by
+// then, so the revision it compares is the one from before.
+func runDuringAConcurrentSave(t *testing.T, pg *testutil.PostgresEnv, table string, run func() (int, string, string)) (code int, stderr string) {
+	t.Helper()
+	ctx := context.Background()
+	concurrent, err := pg.DB.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatalf("begin the concurrent save: %v", err)
+	}
+	defer concurrent.Rollback() //nolint:errcheck
+	if _, err := concurrent.ExecContext(ctx, "UPDATE "+table+" SET revision = revision + 1"); err != nil {
+		t.Fatalf("make the concurrent save: %v", err)
+	}
+
+	type result struct {
+		code   int
+		stderr string
+	}
+	done := make(chan result, 1)
+	go func() {
+		code, _, stderr := run()
+		done <- result{code, stderr}
+	}()
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		var waiting int
+		if err := pg.DB.QueryRowContext(ctx,
+			"SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query LIKE '%"+table+"%' AND datname = current_database()",
+		).Scan(&waiting); err != nil {
+			t.Fatalf("read pg_stat_activity: %v", err)
+		}
+		if waiting > 0 {
+			break
+		}
+		select {
+		case r := <-done:
+			t.Fatalf("the command ended without waiting on the %s row: exit code = %d\n%s", table, r.code, r.stderr)
+		default:
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("the command never waited on the %s row", table)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if err := concurrent.Commit(); err != nil {
+		t.Fatalf("commit the concurrent save: %v", err)
+	}
+	r := <-done
+	return r.code, r.stderr
 }

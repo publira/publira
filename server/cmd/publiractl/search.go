@@ -23,7 +23,7 @@ var searchGroup = commandGroup{
 	name:    "search",
 	summary: "Save, test, and rebuild the engine the catalog search runs on",
 	commands: []command{
-		{name: "set", summary: "Save the catalog search engine", setup: setupSearchSet},
+		{name: "set", summary: "Save the flags given over the catalog search engine, keeping every other setting", setup: setupSearchSet},
 		{name: "show", summary: "Print the saved search engine and the one the search answers from, without the password", setup: setupSearchShow},
 		{name: "test", summary: "Ask the saved search engine what it is and which plugins every node has", setup: setupSearchTest},
 		{
@@ -71,12 +71,10 @@ func engineNames() string {
 }
 
 func setupSearchSet(f *commandFlags) func(context.Context, *commandEnv) error {
-	var settings platformsearch.Settings
-	var engine string
-	f.StringVar(&engine, "engine", "", "the engine the catalog search runs on, one of "+engineNames())
-	f.StringVar(&settings.URL, "url", "", "the engine's http:// or https:// URL, on every engine but sql")
-	f.StringVar(&settings.Index, "index", "", "the alias of the index holding the catalog (default \""+opensearchbackend.DefaultIndex+"\")")
-	f.StringVar(&settings.Username, "username", "", "the HTTP basic auth user, over https:// only; left out, the engine is reached without credentials")
+	engine := f.String("engine", "", "the engine the catalog search runs on, one of "+engineNames()+"; naming another than the saved one keeps none of its URL, index, and username")
+	searchURL := f.String("url", "", "the engine's http:// or https:// URL, on every engine but sql")
+	index := f.String("index", "", "the alias of the index holding the catalog; \"\" goes back to \""+opensearchbackend.DefaultIndex+"\", which an engine starts on")
+	username := f.String("username", "", `the HTTP basic auth user, over https:// only; "" reaches the engine without credentials and removes the saved password`)
 	analysisFile := f.String("analysis-file", "", "a JSON file holding the settings.analysis of the catalog index, defining the analyzers written_form and alternate_form and the normalizer exact_match; left out, the saved one is kept")
 	defaultAnalysis := f.Bool("default-analysis", false, "go back to the default analysis, which needs no plugin")
 	var localeAnalyses []platformsearch.LocaleAnalysisUpdate
@@ -104,11 +102,48 @@ func setupSearchSet(f *commandFlags) func(context.Context, *commandEnv) error {
 		return password.refusal(err, platformsearch.FieldPassword, func(err error) error { return searchError(err, searchFlags, localeFlags...) })
 	}
 	return func(ctx context.Context, env *commandEnv) error {
-		settings.Engine = platformsearch.Engine(engine)
-		params := platformsearch.SaveParams{Settings: settings, SecretMode: secretupdate.Clear, LocaleAnalyses: localeAnalyses}
-		switch {
-		case *analysisFile != "" && *defaultAnalysis:
+		if *analysisFile != "" && *defaultAnalysis {
 			return errAnalysisFlags
+		}
+		given := f.given()
+		// An engine this release does not know is refused before anything is
+		// read.
+		if given["engine"] && !platformsearch.Engine(strings.TrimSpace(*engine)).Known() {
+			return named(platformsearch.UnknownEngineError(*engine))
+		}
+		db, err := env.openPlatformDB()
+		if err != nil {
+			return err
+		}
+		defer db.Close() //nolint:errcheck
+		// Nothing saved reads as the zero row, at revision 0, which names no
+		// engine for a save to keep.
+		row, _, err := platformsearch.Get(ctx, dbmodels.New(db))
+		if err != nil {
+			return err
+		}
+		// Only a flag given changes anything: the others keep what is saved,
+		// and a revision moved on since this read refuses the save.
+		stored := platformsearch.FromConfig(row)
+		settings := stored.Settings
+		if given["engine"] {
+			settings.Engine = platformsearch.Engine(strings.TrimSpace(*engine))
+			if settings.Engine != stored.Engine {
+				// Another engine's values are not this one's to keep.
+				settings = platformsearch.Settings{Engine: settings.Engine}
+			}
+		}
+		if given["url"] {
+			settings.URL = *searchURL
+		}
+		if given["index"] {
+			settings.Index = *index
+		}
+		if given["username"] {
+			settings.Username = *username
+		}
+		params := platformsearch.SaveParams{Settings: settings, SecretMode: secretupdate.Clear, LocaleAnalyses: localeAnalyses, ExpectedRevision: &stored.Revision}
+		switch {
 		case *analysisFile != "":
 			raw, err := os.ReadFile(*analysisFile)
 			if err != nil {
@@ -141,11 +176,6 @@ func setupSearchSet(f *commandFlags) func(context.Context, *commandEnv) error {
 			return named(&fielderr.Invalid{Field: platformsearch.FieldUsername, Err: platformsearch.ErrUsernameRequired})
 		}
 
-		db, err := env.openPlatformDB()
-		if err != nil {
-			return err
-		}
-		defer db.Close() //nolint:errcheck
 		refuseUnbound(secrets, db)
 		saved, err := platformsearch.Save(ctx, db, env.logger, secrets, auditlog.SystemPlatformActor, params)
 		if err != nil {

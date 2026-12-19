@@ -183,7 +183,7 @@ docker compose run --rm setup
 
 若執行到一半停止，例如連線測試失敗或您按下了Ctrl+C，請再次執行相同的命令：它會保留已完成的每個步驟，只詢問其餘部分。在已完成的安裝實例上執行時，它不會變更任何東西。
 
-測試郵件被拒絕是例外。`setup`會在寄送測試郵件之前儲存SMTP設定，因此下一次執行會保留這些設定，且不會寄送測試郵件。請先用`docker compose run --rm publiractl smtp set`修正錯誤的設定，它會以所提供的旗標取代所有已儲存的設定，如[變更帳戶](../3-operations/6-email.md#變更帳戶)所述；若設定正確、只是SMTP伺服器無法連線，則維持設定不變。用`docker compose run --rm publiractl smtp test --to operator@example.com`寄送測試郵件，寄出後再次執行`docker compose run --rm setup`，完成SMTP之後的步驟。
+測試郵件被拒絕是例外。`setup`會在寄送測試郵件之前儲存SMTP設定，因此下一次執行會保留這些設定，且不會寄送測試郵件。請先用`docker compose run --rm publiractl smtp set`修正錯誤的設定，它會儲存所提供的旗標，並保留其他所有設定，如[變更帳戶](../3-operations/6-email.md#變更帳戶)所述；若設定正確、只是SMTP伺服器無法連線，則維持設定不變。用`docker compose run --rm publiractl smtp test --to operator@example.com`寄送測試郵件，寄出後再次執行`docker compose run --rm setup`，完成SMTP之後的步驟。
 
 ### 2. 啟動安裝實例
 

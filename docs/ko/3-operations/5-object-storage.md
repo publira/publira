@@ -2,8 +2,8 @@
 title: 오브젝트 스토리지
 description: 업로드된 모든 이미지를 보관하는 버킷, Publira가 그 버킷에 인증하는 방식, 이미지가 전달되고 캐시되는 방식을 정합니다.
 published: 2026-11-03
-updated: 2026-12-17
-source_updated: 2026-12-17
+updated: 2026-12-19
+source_updated: 2026-12-19
 ---
 
 설치 환경이 보관하는 모든 이미지(표지, 에피소드 페이지, 작가 사진, 각 테넌트의 로고)는 모든 테넌트가 함께 쓰는 버킷 하나에 저장됩니다. 이 버킷은 S3 호환 버킷이거나, Cloud Storage 자체 API로 접근하는 Google Cloud Storage 버킷입니다. 이 버킷은 `publiractl setup`이 저장해 두었습니다. 이 페이지에서는 버킷의 각 설정과 그 테스트 방법, 나중에 변경하는 방법, 그리고 저장된 이미지가 독자에게 전달되는 방식을 설명합니다.
@@ -41,7 +41,7 @@ Publira는 버킷에 보내는 모든 요청에 다음 두 가지 방법 중 하
 
 **각 프로세스가 스스로 찾는 자격 증명**: 키를 저장하지 않습니다. 각 프로세스는 AWS SDK가 기본적으로 하는 방식대로 서명합니다. 환경의 `AWS_ACCESS_KEY_ID`와 `AWS_SECRET_ACCESS_KEY`, 웹 ID 토큰, 또는 실행 중인 머신의 인스턴스 역할을 사용합니다. AWS에서는 이렇게 하면 수명이 긴 시크릿을 데이터베이스에 전혀 두지 않게 되지만, 대신 `publira server`, `publira worker`, 그리고 직접 실행하는 `publiractl`이 모두 그 자격 증명을 가져야 합니다. 서버는 이미지를 업로드하고 읽으며, 워커는 더 이상 사용되지 않는 이미지를 삭제하고, `publiractl storage test`도 서명을 하기 때문입니다.
 
-플랫폼 콘솔의 **자격 증명**에서는 이 두 가지를 **액세스 키 사용**과 **각 서버 자체의 자격 증명 사용**으로 제공합니다. `publiractl storage set`에서는 `--access-key-id`를 지정하면 키가 저장됩니다. 시크릿은 `--secret-access-key-file`로 파일에서, `--secret-access-key-stdin`으로 stdin에서, 마스킹된 프롬프트에서, 또는 플랫폼이 시크릿을 환경 변수로만 설정할 수 있는 경우 `--secret-access-key-env`로 환경 변수에서 읽습니다. `--access-key-id`를 생략하면 각 프로세스의 자체 자격 증명으로 서명하며, 저장된 키는 삭제됩니다.
+플랫폼 콘솔의 **자격 증명**에서는 이 두 가지를 **액세스 키 사용**과 **각 서버 자체의 자격 증명 사용**으로 제공합니다. `publiractl storage set`에서는 `--access-key-id`를 지정하면 키가 저장됩니다. 시크릿은 `--secret-access-key-file`로 파일에서, `--secret-access-key-stdin`으로 stdin에서, 마스킹된 프롬프트에서, 또는 플랫폼이 시크릿을 환경 변수로만 설정할 수 있는 경우 `--secret-access-key-env`로 환경 변수에서 읽습니다. `--access-key-id ""`를 지정하면 각 프로세스의 자체 자격 증명으로 서명하며, 저장된 키는 삭제됩니다.
 
 ![자격 증명: 각 서버 자체의 자격 증명 사용과 액세스 키 사용, 그리고 각각의 의미.](./object-storage-credentials.png)
 
@@ -74,7 +74,7 @@ publiractl storage set --backend gcs --bucket publira-images
 publiractl storage test
 ```
 
-키 플래그를 생략하면 각 프로세스가 자신의 자격 증명으로 서명하고, 저장된 키는 삭제됩니다. `publiractl setup`도 같은 플래그를 받으며, 여기서는 키를 생략하면 이미 저장된 키가 유지됩니다. `--create-bucket`은 S3 버킷만 만듭니다. Cloud Storage 버킷은 Google이 보관할 위치를 정해 직접 만드세요.
+키 플래그를 생략하면 저장된 키가 유지되고, 저장된 키가 없으면 각 프로세스가 자신의 자격 증명으로 서명합니다. 저장된 키는 `--no-service-account-key`로 삭제합니다. `publiractl setup`도 같은 키 플래그를 받습니다. `--create-bucket`은 S3 버킷만 만듭니다. Cloud Storage 버킷은 Google이 보관할 위치를 정해 직접 만드세요.
 
 ## 연결 테스트
 
@@ -111,7 +111,7 @@ publiractl storage test
 publiractl storage show
 ```
 
-`storage set`은 저장된 모든 설정을 주어진 플래그로 대체하므로, 매번 모든 플래그를 지정하세요. 생략한 플래그의 설정은 지워집니다. 같은 `--access-key-id`를 시크릿 없이 지정해 실행하면 저장된 시크릿이 유지됩니다. 단, Cloud Storage 버킷의 서비스 계정 키는 예외로, 다시 지정했을 때만 유지되고 생략하면 삭제됩니다.
+`storage set`은 주어진 플래그만 저장된 설정 위에 저장하고 나머지 설정은 모두 유지하므로, 바꿀 것만 지정하세요. `--public-base-url ""`처럼 빈 값을 지정하면 그 설정이 지워지고, `--force-path-style=false`를 지정하면 다시 호스트 이름으로 버킷을 지정합니다. 저장된 시크릿은 함께 저장된 액세스 키 ID와 짝을 이루어 유지되고, 저장된 서비스 계정 키는 다른 키를 지정하거나 `--no-service-account-key`로 삭제할 때까지 유지됩니다. 다른 `--backend`를 지정하면 플랫폼 콘솔에서 다른 스토어를 선택할 때와 마찬가지로 저장된 스토어의 설정은 하나도 유지되지 않습니다. `storage set`이 설정을 읽은 뒤에 다른 사람이 설정을 저장했다면 아무것도 저장하지 않고 그 사실을 알립니다. 다시 실행하면 그 사람이 저장한 설정 위에 지정한 플래그가 적용됩니다.
 
 ### 변경이 반영되는 시점
 
@@ -123,7 +123,7 @@ publiractl storage show
 
 ```bash
 aws s3 sync s3://publira-images s3://publira-images-new
-publiractl storage set --bucket publira-images-new --region ap-northeast-1 ...
+publiractl storage set --bucket publira-images-new
 aws s3 sync s3://publira-images s3://publira-images-new
 ```
 

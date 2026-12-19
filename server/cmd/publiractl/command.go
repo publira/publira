@@ -58,6 +58,14 @@ type commandFlags struct {
 	secrets []*secret
 }
 
+// given names the flags given on the command line, so that a set command
+// changes only what they name and keeps every other saved value.
+func (f *commandFlags) given() map[string]bool {
+	given := map[string]bool{}
+	f.Visit(func(fl *flag.Flag) { given[fl.Name] = true })
+	return given
+}
+
 // commandEnv is what every command runs with. Its logger writes to stderr; a
 // command whose log is its output, as db's and job's are, logs to stdout
 // instead.

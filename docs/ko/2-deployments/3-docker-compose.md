@@ -183,7 +183,7 @@ docker compose run --rm setup
 
 연결 테스트가 실패하거나 Ctrl+C를 눌러 실행이 중간에 멈추면 같은 명령을 다시 실행하세요. 끝난 단계는 그대로 유지하고 나머지만 묻습니다. 설정이 끝난 설치 환경에서 실행하면 아무것도 바뀌지 않습니다.
 
-단, 테스트 메시지가 거부된 경우는 예외입니다. `setup`은 테스트를 보내기 전에 SMTP 설정을 저장하므로, 다음 실행에서는 그 설정을 유지한 채 테스트를 보내지 않습니다. 잘못된 설정이 있다면 먼저 `docker compose run --rm publiractl smtp set`으로 고치세요. 이 명령은 [변경](../3-operations/6-email.md#변경)에서 설명하는 대로, 저장된 모든 설정을 주어진 플래그로 바꿉니다. 설정이 올바르고 SMTP 서버에 접속할 수 없었을 뿐이라면 설정은 그대로 두세요. `docker compose run --rm publiractl smtp test --to operator@example.com`으로 테스트를 보내고, 발송되면 `docker compose run --rm setup`을 다시 실행해 SMTP 이후의 단계를 마무리합니다.
+단, 테스트 메시지가 거부된 경우는 예외입니다. `setup`은 테스트를 보내기 전에 SMTP 설정을 저장하므로, 다음 실행에서는 그 설정을 유지한 채 테스트를 보내지 않습니다. 잘못된 설정이 있다면 먼저 `docker compose run --rm publiractl smtp set`으로 고치세요. 이 명령은 [변경](../3-operations/6-email.md#변경)에서 설명하는 대로, 주어진 플래그만 저장하고 나머지 설정은 모두 유지합니다. 설정이 올바르고 SMTP 서버에 접속할 수 없었을 뿐이라면 설정은 그대로 두세요. `docker compose run --rm publiractl smtp test --to operator@example.com`으로 테스트를 보내고, 발송되면 `docker compose run --rm setup`을 다시 실행해 SMTP 이후의 단계를 마무리합니다.
 
 ### 2. 설치 환경 시작
 

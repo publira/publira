@@ -189,7 +189,7 @@ docker compose run --rm setup
 
 接続テストの失敗やCtrl+Cで途中で止まったら、同じコマンドをもう一度実行します。終わった手順はそのまま残り、残りだけを尋ねます。すべて終わったあとに実行しても、何も変わりません。
 
-例外は、テストメールが拒否された場合です。`setup`はテストメールを送る前にSMTPの設定を保存するので、次の実行ではその設定が残り、テストメールも送りません。設定が誤っていたなら、先に`docker compose run --rm publiractl smtp set`で直します。このコマンドは、保存してある設定をすべて、渡したフラグの値で置き換えます。詳しくは[設定を変更する](../3-operations/6-email.md#設定を変更する)を参照してください。設定は正しく、SMTPサーバーに接続できなかっただけなら、設定はそのままにします。そのうえで`docker compose run --rm publiractl smtp test --to operator@example.com`でテストメールを送り、届いたら`docker compose run --rm setup`をもう一度実行して、SMTPより後の手順を済ませます。
+例外は、テストメールが拒否された場合です。`setup`はテストメールを送る前にSMTPの設定を保存するので、次の実行ではその設定が残り、テストメールも送りません。設定が誤っていたなら、先に`docker compose run --rm publiractl smtp set`で直します。このコマンドは、渡したフラグの値を保存し、ほかの設定はそのまま残します。詳しくは[設定を変更する](../3-operations/6-email.md#設定を変更する)を参照してください。設定は正しく、SMTPサーバーに接続できなかっただけなら、設定はそのままにします。そのうえで`docker compose run --rm publiractl smtp test --to operator@example.com`でテストメールを送り、届いたら`docker compose run --rm setup`をもう一度実行して、SMTPより後の手順を済ませます。
 
 ### 2. すべてのサービスを起動する
 

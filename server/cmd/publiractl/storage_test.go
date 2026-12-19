@@ -95,11 +95,11 @@ func TestStorageSetKeepsTheSecretAndShowNeverPrintsIt(t *testing.T) {
 		}
 	}
 
-	// Leaving the access key out signs with each process's own credential,
-	// and the saved one goes.
-	mustStorageCommand(t, "", settings...)
+	// An empty access key signs with each process's own credential, and the
+	// saved secret goes with it.
+	mustStorageCommand(t, "", append(settings, "--access-key-id", "")...)
 	if got := storedSecretAccessKey(t, pg); got != "" {
-		t.Fatal("a set without --access-key-id kept the secret access key")
+		t.Fatal(`a set with --access-key-id "" kept the secret access key`)
 	}
 	if show := mustStorageCommand(t, "", "show"); !strings.Contains(show, "Secret access key:  not saved\n") {
 		t.Fatalf("show after the ambient credential = \n%s", show)
@@ -293,7 +293,7 @@ func TestStorageSetHelpSaysWhenTheSecretIsAskedFor(t *testing.T) {
 		t.Fatalf("exit code = %d", code)
 	}
 	for _, want := range []string{
-		"left out, every process signs with its own AWS credential",
+		`"" removes it and its secret, so every process signs with its own AWS credential`,
 		"The saved secret access key is kept when it is left blank at the prompt",
 		"The service account key is never asked for at the prompt",
 	} {
@@ -349,11 +349,16 @@ func TestStorageSetSavesACloudStorageBucketAndShowNeverPrintsItsKey(t *testing.T
 		t.Fatalf("show = \n%s\nwant none of the S3 values", show)
 	}
 
-	// Leaving the key out signs with each process's own Google credential,
-	// and the saved one goes.
-	mustStorageCommand(t, "", settings...)
+	// Leaving the key out keeps the saved one, and --no-service-account-key
+	// signs with each process's own Google credential.
+	saved := storedServiceAccountKey(t, pg)
+	mustStorageCommand(t, "", "set", "--public-base-url", "https://cdn.example.com")
+	if storedServiceAccountKey(t, pg) != saved {
+		t.Fatal("a set without a key replaced the saved one")
+	}
+	mustStorageCommand(t, "", "set", "--no-service-account-key")
 	if storedServiceAccountKey(t, pg) != "" {
-		t.Fatal("a set without a key kept the saved one")
+		t.Fatal("a set with --no-service-account-key kept the saved one")
 	}
 	if show := mustStorageCommand(t, "", "show"); !strings.Contains(show, "Service account key:  none, each process's Application Default Credentials\n") {
 		t.Fatalf("show after Application Default Credentials = \n%s", show)
@@ -405,5 +410,107 @@ func TestStorageSetRefusesTheOtherBackendsFlags(t *testing.T) {
 	}
 	if got := platformActions(t, pg); got != "" {
 		t.Fatalf("audit actions = %s, want nothing saved", got)
+	}
+}
+
+// A set changes only what its flags name, and keeps the access key with its
+// secret, which a set that named the access key alone would have to give
+// again. An empty flag clears its setting.
+func TestStorageSetKeepsWhatItsFlagsLeaveOut(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+	t.Setenv("PUBLIRA_PLATFORM_DB_URL", pg.PlatformURL)
+	setEncryptionKeys(t)
+	mustStorageCommand(t, testSecretValue, "set",
+		"--bucket", "publira-objects",
+		"--region", "ap-northeast-1",
+		"--endpoint", "https://s3.example.com",
+		"--force-path-style",
+		"--public-base-url", "https://cdn.example.com",
+		"--access-key-id", "AKIAEXAMPLE",
+		"--secret-access-key-stdin",
+	)
+	secret := storedSecretAccessKey(t, pg)
+
+	if got := mustStorageCommand(t, "", "set", "--bucket", "publira-images"); got != "Saved the object store publira-images, revision 2\n" {
+		t.Fatalf("set --bucket = %q", got)
+	}
+	show := mustStorageCommand(t, "", "show")
+	for label, want := range map[string]string{
+		"Bucket":            "publira-images",
+		"Region":            "ap-northeast-1",
+		"Endpoint":          "https://s3.example.com",
+		"Force path style":  "yes",
+		"Public base URL":   "https://cdn.example.com",
+		"Access key ID":     "AKIAEXAMPLE",
+		"Secret access key": "saved",
+	} {
+		if got := showValue(show, label); got != want {
+			t.Fatalf("%s = %q after set --bucket, want %q kept\n%s", label, got, want, show)
+		}
+	}
+	if storedSecretAccessKey(t, pg) != secret {
+		t.Fatal("set --bucket replaced the saved secret access key")
+	}
+
+	mustStorageCommand(t, "", "set", "--endpoint", "", "--force-path-style=false", "--public-base-url", "")
+	show = mustStorageCommand(t, "", "show")
+	for label, want := range map[string]string{
+		"Endpoint":          "the region's Amazon S3 endpoint",
+		"Force path style":  "no",
+		"Public base URL":   "none",
+		"Access key ID":     "AKIAEXAMPLE",
+		"Secret access key": "saved",
+	} {
+		if got := showValue(show, label); got != want {
+			t.Fatalf("%s = %q after the empty flags, want %q\n%s", label, got, want, show)
+		}
+	}
+}
+
+// Naming another backend keeps none of the saved one's values, which it has
+// no use for, so a switch needs only the new backend's flags.
+func TestStorageSetToAnotherBackendKeepsNoneOfTheSavedOne(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+	t.Setenv("PUBLIRA_PLATFORM_DB_URL", pg.PlatformURL)
+	setEncryptionKeys(t)
+	mustStorageCommand(t, testSecretValue, "set", "--bucket", "publira-objects", "--region", "ap-northeast-1", "--access-key-id", "AKIAEXAMPLE", "--secret-access-key-stdin")
+
+	mustStorageCommand(t, "", "set", "--backend", "gcs", "--bucket", "publira_objects")
+	show := mustStorageCommand(t, "", "show")
+	if got := showValue(show, "Backend"); got != "gcs" {
+		t.Fatalf("Backend = %q, want gcs\n%s", got, show)
+	}
+	if got := storedSecretAccessKey(t, pg); got != "" {
+		t.Fatal("the switch to gcs kept the secret access key")
+	}
+
+	code, _, stderr := storageCommand(t, "", "set", "--no-service-account-key", "--backend", "s3", "--bucket", "publira-objects", "--region", "ap-northeast-1")
+	if code != 1 || !strings.Contains(stderr, "--no-service-account-key: service_account_key is not used by this backend") {
+		t.Fatalf("exit code = %d, stderr = %q; want --no-service-account-key refused on s3", code, stderr)
+	}
+}
+
+// A set refuses to save over settings another session saved after it read
+// them, and leaves that session's save as it was.
+func TestStorageSetRefusesSettingsChangedSinceItReadThem(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+	t.Setenv("PUBLIRA_PLATFORM_DB_URL", pg.PlatformURL)
+	mustStorageCommand(t, "", "set", "--bucket", "publira-objects", "--region", "ap-northeast-1")
+
+	code, stderr := runDuringAConcurrentSave(t, pg, "platform_storage_config", func() (int, string, string) {
+		return storageCommand(t, "", "set", "--bucket", "publira-images")
+	})
+	if code != 1 || !strings.Contains(stderr, platformstorage.ErrConflict.Error()) {
+		t.Fatalf("exit code = %d, stderr = %q; want the save refused as a conflict", code, stderr)
+	}
+	show := mustStorageCommand(t, "", "show")
+	if got := showValue(show, "Bucket"); got != "publira-objects" {
+		t.Fatalf("Bucket = %q, want the refused save to have written nothing\n%s", got, show)
+	}
+	if got := showValue(show, "Revision"); got != "2" {
+		t.Fatalf("Revision = %q, want the concurrent save's 2\n%s", got, show)
 	}
 }
