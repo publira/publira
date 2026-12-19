@@ -1,7 +1,6 @@
 "use server";
 
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
-import { rethrowUnclassifiedRpcError } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
 import { toFormErrorMessage } from "@publira/utils/field-errors";
@@ -28,10 +27,9 @@ import { emailRefusalMessage } from "#lib/email-refusal-message";
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
 import { getMessagesFor } from "#lib/messages";
 import { passwordRefusalMessage } from "#lib/password-refusal-message";
-import { readConsentPageVersionIds } from "#lib/tenant";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
 
-import { sameVersions } from "./consent";
+import { checkConsentVersions } from "./consent";
 
 const signupFormSchema = async (locale: Locale) => {
   const [t, birthDate, email, password, tenantId] = await Promise.all([
@@ -125,32 +123,24 @@ export const signupAction = async (
     tenantId,
   } = parsed.data;
 
-  // Sent only while they are still the published versions: a reader who
-  // opened a link from the form read whatever was published then, so older
-  // versions would record consent to text they were never shown.
-  let publishedVersionIds: string[];
+  const consent = await checkConsentVersions(
+    tenantId,
+    locale,
+    agreedPageVersionIds
+  );
 
-  try {
-    publishedVersionIds = await readConsentPageVersionIds(tenantId, locale);
-  } catch (error) {
-    rethrowUnclassifiedRpcError(error);
-
+  if (consent.kind === "unreadable") {
     return {
       message: rpcErrorMessage(
-        error,
+        consent.error,
         t("storefront.auth.errors.signup_failed"),
-        {
-          locale: submittedLocale,
-        }
+        { locale: submittedLocale }
       ),
       ok: false,
     };
   }
 
-  if (
-    publishedVersionIds.length > 0 &&
-    !sameVersions(agreedPageVersionIds, publishedVersionIds)
-  ) {
+  if (consent.kind === "changed") {
     // The form's cached pages are the stale ones, so dropping them is what
     // re-renders it with the current pages to agree to.
     updateTag(tenantSiteTag(tenantId));
@@ -162,7 +152,7 @@ export const signupAction = async (
   }
 
   const signup = await signupPublic({
-    agreedPageVersionIds: publishedVersionIds,
+    agreedPageVersionIds: consent.versionIds,
     birthDate,
     email,
     name,

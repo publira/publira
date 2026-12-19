@@ -27,10 +27,9 @@ import {
   signInRefusalNotice,
   signUpClosedPath,
 } from "#lib/social-sign-in-paths";
-import { readConsentPageVersionIds } from "#lib/tenant";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
 
-import { sameVersions } from "../../_lib/consent";
+import { checkConsentVersions } from "../../_lib/consent";
 
 const continueSignUpFormSchema = async (locale: Locale) => {
   const [t, birthDate, tenantId] = await Promise.all([
@@ -102,9 +101,24 @@ export const continueSignUpAction = async (
     );
   }
 
-  const publishedVersionIds = await readConsentPageVersionIds(tenantId, locale);
+  const consent = await checkConsentVersions(
+    tenantId,
+    locale,
+    agreedPageVersionIds
+  );
 
-  if (!sameVersions(agreedPageVersionIds, publishedVersionIds)) {
+  if (consent.kind === "unreadable") {
+    return {
+      message: rpcErrorMessage(
+        consent.error,
+        t("storefront.auth.errors.signup_failed"),
+        { locale }
+      ),
+      ok: false,
+    };
+  }
+
+  if (consent.kind === "changed") {
     // The form's cached pages are the stale ones, so dropping them is what
     // re-renders it with the current pages to agree to.
     updateTag(tenantSiteTag(tenantId));
@@ -114,7 +128,7 @@ export const continueSignUpAction = async (
 
   const outcome = await loginWithIdToken(tenantId, pending, {
     birthDate,
-    agreedPageVersionIds: publishedVersionIds,
+    agreedPageVersionIds: consent.versionIds,
     name: pending.name,
   });
 
