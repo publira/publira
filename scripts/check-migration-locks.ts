@@ -59,6 +59,12 @@ const ALTER_TABLE = new RegExp(
   "iu"
 );
 
+/** A table a foreign key refers to, which the statement locks as well. */
+const REFERENCES = new RegExp(
+  String.raw`\bREFERENCES\s+(?:ONLY\s+)?${TABLE}`,
+  "giu"
+);
+
 const TABLE_CONSTRAINT = new RegExp(
   String.raw`^ADD\s+(?:CONSTRAINT\s+(${IDENT})\s+)?(CHECK|FOREIGN\s+KEY|UNIQUE|PRIMARY\s+KEY|EXCLUDE)\b`,
   "iu"
@@ -313,8 +319,9 @@ interface Context {
   /** The tables the migration creates, which hold no rows yet. */
   created: Set<string>;
   /**
-   * The tables a statement so far alters or indexes, other than to validate a
-   * constraint. The lock it takes is held until the migration commits.
+   * The tables a statement so far alters, indexes, or names in a foreign key,
+   * other than to validate a constraint. The lock it takes is held until the
+   * migration commits.
    */
   locked: Set<string>;
 }
@@ -331,7 +338,7 @@ const checkAction = (
     const name = resolve(validate[1]);
 
     return context.locked.has(table) && !context.created.has(table)
-      ? `${name} on ${table} is validated in a migration that alters or indexes ${table} before or beside it, so the scan runs under that statement's lock. Validate it in a migration of its own.`
+      ? `${name} on ${table} is validated in a migration that alters, indexes, or refers to ${table} before or beside it, so the scan runs under that statement's lock. Validate it in a migration of its own.`
       : undefined;
   }
 
@@ -363,8 +370,27 @@ const checkAction = (
   return `${subject} is checked against every row while the table is locked. Add it NOT VALID and validate it in a later migration.`;
 };
 
+/** Records the tables the foreign keys in `code` refer to as locked. */
+const lockReferences = (code: string, context: Context) => {
+  for (const reference of code.matchAll(REFERENCES)) {
+    if (reference.groups !== undefined) {
+      context.locked.add(tableName(reference.groups));
+    }
+  }
+};
+
 /** Why a statement locks an existing table for a scan, once per reason. */
 const checkStatement = (code: string, context: Context): string[] => {
+  if (
+    /^CREATE\s+(?:(?:GLOBAL|LOCAL|TEMP|TEMPORARY|UNLOGGED)\s+)*TABLE\b/iu.test(
+      code
+    )
+  ) {
+    lockReferences(code, context);
+
+    return [];
+  }
+
   const index = CREATE_INDEX.exec(code);
 
   if (index?.groups !== undefined) {
@@ -395,8 +421,11 @@ const checkStatement = (code: string, context: Context): string[] => {
   // The statement takes the strongest lock any of its actions needs before it
   // runs the first one, so an action beside a validation counts wherever it is
   // written.
-  if (actions.some((action) => !VALIDATE_CONSTRAINT.test(action))) {
-    context.locked.add(table);
+  for (const action of actions) {
+    if (!VALIDATE_CONSTRAINT.test(action)) {
+      context.locked.add(table);
+      lockReferences(action, context);
+    }
   }
 
   return actions.flatMap((action) => checkAction(action, table, context) ?? []);

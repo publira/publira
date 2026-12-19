@@ -85,8 +85,8 @@ describe("findLockingStatements", () => {
         )
       ),
       [
-        "3: episodes_price_check on episodes is validated in a migration that alters or indexes episodes before or beside it, so the scan runs under that statement's lock. Validate it in a migration of its own.",
-        "5: purchases_amount_check on purchases is validated in a migration that alters or indexes purchases before or beside it, so the scan runs under that statement's lock. Validate it in a migration of its own.",
+        "3: episodes_price_check on episodes is validated in a migration that alters, indexes, or refers to episodes before or beside it, so the scan runs under that statement's lock. Validate it in a migration of its own.",
+        "5: purchases_amount_check on purchases is validated in a migration that alters, indexes, or refers to purchases before or beside it, so the scan runs under that statement's lock. Validate it in a migration of its own.",
       ]
     );
   });
@@ -99,7 +99,7 @@ describe("findLockingStatements", () => {
         )
       ),
       [
-        "1: old_check on episodes is validated in a migration that alters or indexes episodes before or beside it, so the scan runs under that statement's lock. Validate it in a migration of its own.",
+        "1: old_check on episodes is validated in a migration that alters, indexes, or refers to episodes before or beside it, so the scan runs under that statement's lock. Validate it in a migration of its own.",
       ]
     );
   });
@@ -110,10 +110,15 @@ describe("findLockingStatements", () => {
         sql(
           "ALTER TABLE episodes ADD COLUMN note text, VALIDATE CONSTRAINT episodes_price_check;",
           "CREATE INDEX idx_purchases_amount ON purchases (amount);",
-          "ALTER TABLE purchases VALIDATE CONSTRAINT purchases_amount_check;"
+          "ALTER TABLE purchases VALIDATE CONSTRAINT purchases_amount_check;",
+          // A foreign key locks the table it refers to as well.
+          "ALTER TABLE coin_grants ADD FOREIGN KEY (series_id) REFERENCES public.series (id) NOT VALID;",
+          "ALTER TABLE series VALIDATE CONSTRAINT series_price_check;",
+          "CREATE TABLE series_notes (series_id uuid REFERENCES episodes (id));",
+          "ALTER TABLE episodes VALIDATE CONSTRAINT episodes_title_check;"
         )
       ).map((finding) => finding.split(":")[0]),
-      ["1", "2", "3"]
+      ["1", "2", "3", "5", "7"]
     );
   });
 
