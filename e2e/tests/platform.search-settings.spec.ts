@@ -292,14 +292,16 @@ test.describe("web-platform search settings", () => {
       await expect.poll(writtenFormTokens).toContain("별을");
 
       // A definition the engine refuses is not saved, and stays in the editor
-      // with the engine's reason beside it.
+      // with localized validation copy instead of the engine's English detail.
       await fillField(editor, UNKNOWN_TOKENIZER_DEFINITION);
       await page.getByRole("button", { name: "Save text analysis" }).click();
       await expect(
         page.getByText("The definition wasn't saved. Fix it and save again.")
       ).toBeVisible();
       await expect(
-        page.getByRole("status").filter({ hasText: /no_such_tokenizer/u })
+        page
+          .getByRole("status")
+          .getByText("Please check the information you entered.")
       ).toBeVisible();
       await expect(editor).toHaveValue(UNKNOWN_TOKENIZER_DEFINITION);
       await expect(
@@ -389,17 +391,18 @@ test.describe("web-platform search settings", () => {
         .poll(() => writtenFormTokens(ENGLISH_ALIAS))
         .toContain("별을");
 
-      // A definition the engine refuses is not saved, and is reported in the
-      // tab of the language it was given for, naming that language.
+      // A definition the engine refuses is not saved. Its engine detail is
+      // server English, so the form gives the operator the localized validation
+      // message rather than passing that detail through.
       await fillField(editor, UNKNOWN_TOKENIZER_DEFINITION);
       await english.getByRole("button", { name: "Save text analysis" }).click();
       await expect(
         english.getByText("The definition wasn't saved. Fix it and save again.")
       ).toBeVisible();
       await expect(
-        page.getByRole("status").filter({
-          hasText: /en: the search engine refused .*no_such_tokenizer/u,
-        })
+        english
+          .getByRole("status")
+          .getByText("Please check the information you entered.")
       ).toBeVisible();
       await expect(editor).toHaveValue(UNKNOWN_TOKENIZER_DEFINITION);
 

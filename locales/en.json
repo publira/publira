@@ -8734,6 +8734,7 @@
       "error_id": "Error ID:",
       "filter": "Filter",
       "generic_failed": "The request failed. Please try again later.",
+      "secret_encryption_unavailable": "The API server cannot encrypt or decrypt a saved secret because PUBLIRA_SECRET_ENCRYPTION_KEYS is unavailable. Configure the key and restart the API server.",
       "invitation_status": {
         "accepted": "Accepted",
         "canceled": "Canceled",

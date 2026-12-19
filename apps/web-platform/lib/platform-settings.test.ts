@@ -2,6 +2,8 @@ import {
   BadRequestSchema,
   Code,
   ConnectError,
+  ErrorInfoSchema,
+  RPC_ERROR_REASON,
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -305,7 +307,7 @@ describe("platform-settings", () => {
     expect(mockUpdatePlatformSettingsApi).not.toHaveBeenCalled();
   });
 
-  it("returns the server message for invalid_argument during updates", async () => {
+  it("words a refused time zone from the catalog", async () => {
     mockGetPlatformSettingsApi.mockResolvedValueOnce({
       settings: {
         defaultCurrency: "USD",
@@ -317,17 +319,24 @@ describe("platform-settings", () => {
     mockUpdatePlatformSettingsApi.mockRejectedValueOnce(
       new ConnectError(
         "default_timezone must be a valid IANA time zone name",
-        Code.InvalidArgument
+        Code.InvalidArgument,
+        undefined,
+        [
+          {
+            desc: BadRequestSchema,
+            value: { fieldViolations: [{ field: "default_timezone" }] },
+          },
+        ]
       )
     );
 
     const { updatePlatformDefaultTimezone } =
       await import("./platform-settings");
 
-    const result = await updatePlatformDefaultTimezone("Asia/Nowhere", "en");
+    const result = await updatePlatformDefaultTimezone("Asia/Nowhere", "ja");
 
     expect(result).toEqual({
-      message: "default_timezone must be a valid IANA time zone name",
+      message: "有効なタイムゾーンを選択してください。",
       ok: false,
     });
   });
@@ -441,16 +450,23 @@ describe("platform-settings", () => {
     mockUpdatePlatformSettingsApi.mockRejectedValueOnce(
       new ConnectError(
         "default_locale must be a supported locale",
-        Code.InvalidArgument
+        Code.InvalidArgument,
+        undefined,
+        [
+          {
+            desc: BadRequestSchema,
+            value: { fieldViolations: [{ field: "default_locale" }] },
+          },
+        ]
       )
     );
 
     const { updatePlatformDefaultLocale } = await import("./platform-settings");
 
-    const result = await updatePlatformDefaultLocale("en", "en");
+    const result = await updatePlatformDefaultLocale("en", "ja");
 
     expect(result).toEqual({
-      message: "The submitted values are invalid. Check them and try again.",
+      message: "言語を選択してください。",
       ok: false,
     });
   });
@@ -531,6 +547,37 @@ describe("platform-settings", () => {
       expect(result).toEqual({
         message:
           "The platform settings changed, or a tenant that sells in the default currency had a purchase, after this screen was opened, so nothing was saved. Reload the screen and try again.",
+        ok: false,
+      });
+    });
+
+    it("words a currency lock reason from the catalog", async () => {
+      mockGetPlatformSettingsApi.mockResolvedValueOnce(stored(false));
+      mockUpdatePlatformSettingsApi.mockRejectedValueOnce(
+        new ConnectError(
+          "default currency locked",
+          Code.FailedPrecondition,
+          undefined,
+          [
+            {
+              desc: ErrorInfoSchema,
+              value: {
+                domain: "publira",
+                reason: RPC_ERROR_REASON.defaultCurrencyLocked,
+              },
+            },
+          ]
+        )
+      );
+
+      const { updatePlatformDefaultCurrency } =
+        await import("./platform-settings");
+
+      const result = await updatePlatformDefaultCurrency("JPY", "ja");
+
+      expect(result).toEqual({
+        message:
+          "この通貨で販売するテナントに購入があるため、既定通貨は変更できません。そのテナントの価格と売上はすべてこの通貨の金額です。",
         ok: false,
       });
     });

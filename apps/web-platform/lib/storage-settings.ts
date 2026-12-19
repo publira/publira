@@ -1,8 +1,5 @@
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
-import {
-  rethrowUnclassifiedRpcError,
-  rpcErrorRawMessage,
-} from "@publira/api-client/errors";
+import { rethrowUnclassifiedRpcError } from "@publira/api-client/errors";
 import type {
   PlatformStorageCheck,
   PlatformStorageSettings as RawPlatformStorageSettingsMessage,
@@ -24,6 +21,7 @@ import { getLocale } from "./locale";
 import type { PlatformMessageKey } from "./locale";
 import { getMessagesFor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
+import { platformSettingsFailureMessage } from "./settings-error";
 import { stepUpCallOptions } from "./step-up";
 import type {
   PlatformStorageSettings,
@@ -31,6 +29,21 @@ import type {
 } from "./storage-settings-shared";
 
 export type { PlatformStorageSettings } from "./storage-settings-shared";
+
+const settingsFields = [
+  "backend",
+  "bucket",
+  "region",
+  "endpoint",
+  "force_path_style",
+  "public_base_url",
+  "access_key_id",
+  "secret_access_key",
+  "service_account_key",
+  "secret_access_key_update_mode",
+  "service_account_key_update_mode",
+  "expected_revision",
+].map((field) => ({ field }));
 
 /** What a save and a test both state: the values the form holds. */
 export interface PlatformStorageInput {
@@ -254,11 +267,6 @@ const toCheckResults = async (
   );
 };
 
-/**
- * The server's validation text names the field it refused and nothing else —
- * never a credential — so it passes through as the actionable detail. Other
- * categories take the shared copy.
- */
 const writeFailure = async (
   cause: unknown,
   locale: Locale,
@@ -271,12 +279,9 @@ const writeFailure = async (
   const fallback = t(fallbackKey);
 
   return {
-    message: rpcErrorMessage(cause, fallback, {
-      locale,
-      overrides: {
-        "invalid-argument": rpcErrorRawMessage(cause)?.trim() || fallback,
-        precondition: t("platform.storage.save_conflict"),
-      },
+    message: await platformSettingsFailureMessage(cause, locale, fallback, {
+      fields: settingsFields,
+      preconditionMessage: t("platform.storage.save_conflict"),
     }),
     ok: false,
   };
