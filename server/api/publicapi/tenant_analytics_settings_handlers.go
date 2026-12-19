@@ -33,7 +33,9 @@ func (s *apiServer) GetTenantAnalyticsSettings(
 		return nil, s.internalError(ctx, "failed to get tenant site verification", err, "tenant_id", tenant.ID.String())
 	}
 
-	resp := &publirav1.GetTenantAnalyticsSettingsResponse{}
+	resp := &publirav1.GetTenantAnalyticsSettingsResponse{
+		EnforceScriptCsp: settings.EnforceScriptCSP,
+	}
 	if codes.Any() {
 		resp.SiteVerification = &publirav1.TenantSiteVerification{
 			GoogleSiteVerification: codes.Google,

@@ -1725,6 +1725,7 @@ type TenantAnalyticsSetting struct {
 	CreatedAt          time.Time      `json:"created_at"`
 	UpdatedAt          time.Time      `json:"updated_at"`
 	ConsentMode        string         `json:"consent_mode"`
+	EnforceScriptCsp   bool           `json:"enforce_script_csp"`
 }
 
 type TenantApiKey struct {

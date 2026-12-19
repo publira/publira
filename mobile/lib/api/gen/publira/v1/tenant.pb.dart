@@ -1893,10 +1893,12 @@ class GetTenantAnalyticsSettingsResponse extends $pb.GeneratedMessage {
   factory GetTenantAnalyticsSettingsResponse({
     TenantGoogleTag? googleTag,
     TenantSiteVerification? siteVerification,
+    $core.bool? enforceScriptCsp,
   }) {
     final result = GetTenantAnalyticsSettingsResponse._();
     if (googleTag != null) result.googleTag = googleTag;
     if (siteVerification != null) result.siteVerification = siteVerification;
+    if (enforceScriptCsp != null) result.enforceScriptCsp = enforceScriptCsp;
     return result;
   }
 
@@ -1918,6 +1920,7 @@ class GetTenantAnalyticsSettingsResponse extends $pb.GeneratedMessage {
         subBuilder: TenantGoogleTag.$_createMessage)
     ..aOM<TenantSiteVerification>(2, _omitFieldNames ? '' : 'siteVerification',
         subBuilder: TenantSiteVerification.$_createMessage)
+    ..aOB(3, _omitFieldNames ? '' : 'enforceScriptCsp')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1971,6 +1974,17 @@ class GetTenantAnalyticsSettingsResponse extends $pb.GeneratedMessage {
   void clearSiteVerification() => $_clearField(2);
   @$pb.TagNumber(2)
   TenantSiteVerification ensureSiteVerification() => $_ensure(1);
+
+  /// Whether storefront pages enforce the tenant's script policy, even if a
+  /// Google tag has not been configured.
+  @$pb.TagNumber(3)
+  $core.bool get enforceScriptCsp => $_getBF(2);
+  @$pb.TagNumber(3)
+  set enforceScriptCsp($core.bool value) => $_setBool(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasEnforceScriptCsp() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearEnforceScriptCsp() => $_clearField(3);
 }
 
 class GetTenantCrawlerSettingsRequest extends $pb.GeneratedMessage {

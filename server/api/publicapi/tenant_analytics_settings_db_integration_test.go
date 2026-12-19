@@ -150,3 +150,35 @@ func TestDBGetTenantAnalyticsSettingsAnswersNoTagWithoutAnID(t *testing.T) {
 		t.Fatalf("google tag of a tenant without an ID = %v, want none", got)
 	}
 }
+
+func TestDBGetTenantAnalyticsSettingsReturnsScriptPolicyWithoutATag(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	tenant, other := env.seedTwoTenants(t)
+	if _, err := env.PG.DB.ExecContext(context.Background(), `
+		INSERT INTO tenant_analytics_settings (tenant_id, serving_mode, enforce_script_csp)
+		VALUES ($1, 'google', TRUE)
+	`, tenant.ID); err != nil {
+		t.Fatalf("enable the script policy: %v", err)
+	}
+
+	client := env.tenantAPIClient()
+	for _, tc := range []struct {
+		name   string
+		tenant testutil.Tenant
+		want   bool
+	}{
+		{name: "configured tenant", tenant: tenant, want: true},
+		{name: "another tenant", tenant: other},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := client.GetTenantAnalyticsSettings(context.Background(), &publirav1.GetTenantAnalyticsSettingsRequest{
+				Tenant: tenantContext(tc.tenant),
+			})
+			if err != nil || got.GetEnforceScriptCsp() != tc.want || got.GetGoogleTag() != nil {
+				t.Fatalf("settings = %v, err = %v, want enforcement = %v and no tag", got, err, tc.want)
+			}
+		})
+	}
+}

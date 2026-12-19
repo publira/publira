@@ -45,6 +45,7 @@ func (s *adminServer) tenantAnalyticsSettingsToProto(
 		ServerContainerUrl: settings.ServerContainerURL,
 		GatewayPath:        settings.GatewayPath,
 		ConsentMode:        consentMode,
+		EnforceScriptCsp:   new(settings.EnforceScriptCSP),
 	}, nil
 }
 
@@ -177,6 +178,14 @@ func (s *adminServer) UpdateTenantAnalyticsSettings(
 	if next.ConsentMode == "" {
 		next.ConsentMode = current.ConsentMode
 	}
+	next.EnforceScriptCSP = current.EnforceScriptCSP
+	if req.Settings.EnforceScriptCsp != nil {
+		next.EnforceScriptCSP = req.Settings.GetEnforceScriptCsp()
+	}
+	if next.EnforceScriptCSP && next.GTMContainerID != "" && next.ServingMode != googletag.ServingModeGateway {
+		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument,
+			googletag.ErrGatewayRequiredForScriptCSP, "settings.serving_mode")
+	}
 	// Checked against the mode the save leaves, so clearing the container ID
 	// under a stored external mode is refused as setting the mode without one
 	// is.
@@ -206,6 +215,7 @@ func (s *adminServer) UpdateTenantAnalyticsSettings(
 		ServerContainerUrl: nullableString(next.ServerContainerURL),
 		GatewayPath:        nullableString(next.GatewayPath),
 		ConsentMode:        next.ConsentMode,
+		EnforceScriptCsp:   next.EnforceScriptCSP,
 	})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to update tenant analytics settings", err, "tenant_id", tenant.ID.String())
