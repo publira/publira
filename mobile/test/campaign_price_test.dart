@@ -6,10 +6,12 @@ import 'package:publira/links/app_link.dart';
 import 'package:publira/models/episode_detail.dart';
 import 'package:publira/models/series_item.dart';
 import 'package:publira/purchase/purchase_repository.dart';
+import 'package:publira/purchase/store_purchaser.dart';
 import 'package:publira/router.dart';
 
 import 'support/fake_auth.dart';
 import 'support/fake_catalog_repository.dart';
+import 'support/fake_in_app_purchase.dart';
 import 'support/fake_links.dart';
 import 'support/fake_purchase.dart';
 import 'support/pump_until.dart';
@@ -78,6 +80,19 @@ void main() {
       ..physicalSize = const Size(400, 2400)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    StorePurchaser? purchaser;
+    if (purchases.route == AppPurchaseRoute.store) {
+      final store = FakeInAppPurchasePlatform(products: {'episode_300'})
+        ..formattedPrices = {'episode_300': r'$2.99'};
+      purchaser = StorePurchaser(
+        platform: store,
+        store: InAppPurchaseStore.appStore,
+        repository: purchases,
+        readerId: () => session?.userPublicId ?? '',
+      );
+      addTearDown(store.close);
+      addTearDown(purchaser.dispose);
+    }
     await tester.pumpWidget(
       PubliraApp(
         router: createAppRouter(initialLocation: location),
@@ -87,6 +102,7 @@ void main() {
         incomingLinks: incoming,
         purchases: purchases,
         checkoutLauncher: FakeCheckoutLauncher(),
+        storePurchaser: purchaser,
       ),
     );
     await tester.pump();
@@ -142,13 +158,21 @@ void main() {
       purchases.route = AppPurchaseRoute.store;
       discount(campaignFor(const Duration(days: 3)));
       await pumpApp(tester, seriesPath, session: fakeSession);
-      await pumpUntilFound(tester, buy);
-
+      await pumpUntilFound(
+        tester,
+        find.descendant(of: buy, matching: find.text(r'Buy for $2.99')),
+      );
       expect(
-        find.descendant(of: buy, matching: find.text('Buy for ¥300')),
+        find.descendant(
+          of: rowCampaign,
+          matching: find.textContaining('Sale until '),
+        ),
         findsOne,
       );
-      expectNote(rowCampaign);
+      expect(
+        find.descendant(of: row, matching: find.textContaining('¥')),
+        findsNothing,
+      );
     });
 
     testWidgets('names the campaign price beside a rental', (tester) async {
@@ -275,13 +299,18 @@ void main() {
       purchases.route = AppPurchaseRoute.store;
       discount(campaignFor(const Duration(days: 3)));
       await pumpApp(tester, viewerPath, session: fakeSession);
-      await pumpUntilFound(tester, buy);
-
+      await pumpUntilFound(
+        tester,
+        find.descendant(of: buy, matching: find.text(r'Buy for $2.99')),
+      );
       expect(
-        find.descendant(of: buy, matching: find.text('Buy for ¥300')),
+        find.descendant(
+          of: gateCampaign,
+          matching: find.textContaining('Sale until '),
+        ),
         findsOne,
       );
-      expectNote(gateCampaign);
+      expect(find.textContaining('¥'), findsNothing);
     });
 
     testWidgets('keeps the rental at its own price', (tester) async {

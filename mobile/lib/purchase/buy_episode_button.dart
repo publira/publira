@@ -14,6 +14,7 @@ import 'package:publira/purchase/purchase_repository.dart';
 import 'package:publira/purchase/store_purchaser.dart';
 import 'package:publira/router.dart';
 import 'package:publira/typography/autospaced_text.dart';
+import 'package:publira/typography/autospaced_tooltip.dart';
 
 /// The widest a row's button gets. A row is a `ListTile`, which refuses a
 /// trailing widget that leaves its title no room, so a long label such as one
@@ -45,6 +46,9 @@ class BuyEpisodeButton extends StatefulWidget {
     required this.onStorePurchase,
     this.taxIncluded = false,
     this.listPrice,
+    this.storeProductId,
+    this.storeListProductId = '',
+    this.storePrices,
     this.promotionCode = '',
     this.onPromotionCodeRefused,
     this.rentalPeriodHours,
@@ -59,14 +63,12 @@ class BuyEpisodeButton extends StatefulWidget {
   /// Internal id of [episodeId], which the purchase requests take.
   final String episodeInternalId;
 
-  /// What the sale costs: the permanent copy's price, its campaign price while
-  /// one is open, or the rental's, less the discount of [promotionCode]. It is
-  /// only what the button says; the checkout and the store charge whatever
-  /// price they resolve themselves.
+  /// The web checkout quote. A zero price with a promotion code also marks a
+  /// store purchase that the server records without opening a payment sheet.
   final int price;
 
-  /// The ISO 4217 code of the currency [price] is in, the tenant's.
-  final String currency;
+  /// The tenant's currency, required on the web checkout route.
+  final String? currency;
 
   /// The reader already holds the episode, so there was nothing to pay for,
   /// and they are shown it instead.
@@ -82,6 +84,17 @@ class BuyEpisodeButton extends StatefulWidget {
   /// The price [promotionCode] was taken off, which the button strikes
   /// through beside [price]. `null` without a code.
   final int? listPrice;
+
+  /// The product this button buys in the store. Empty when there is no
+  /// product to quote and null on the web checkout route.
+  final String? storeProductId;
+
+  /// The product before a promotion code, for the crossed-out store price.
+  final String storeListProductId;
+
+  /// A lookup shared by the rows of a series. The viewer looks up its own
+  /// products because entering a code can change them.
+  final Future<Map<String, String>>? storePrices;
 
   /// The code the purchase is started with, empty without one. The screen that
   /// owns the field hands it over with the [price] it quoted.
@@ -117,9 +130,45 @@ class BuyEpisodeButton extends StatefulWidget {
 
 class _BuyEpisodeButtonState extends State<BuyEpisodeButton> {
   var _starting = false;
+  StorePurchaser? _purchaser;
+  Future<Map<String, String>>? _storePrices;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final purchaser = PurchaseScope.maybeOf(context)?.storePurchaser;
+    if (!identical(purchaser, _purchaser)) {
+      _purchaser = purchaser;
+      _readStorePrices();
+    }
+  }
+
+  @override
+  void didUpdateWidget(BuyEpisodeButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.storeProductId != widget.storeProductId ||
+        oldWidget.storeListProductId != widget.storeListProductId ||
+        oldWidget.storePrices != widget.storePrices) {
+      _readStorePrices();
+    }
+  }
+
+  void _readStorePrices() {
+    final product = widget.storeProductId;
+    final listProduct = widget.storeListProductId;
+    _storePrices =
+        widget.storePrices ??
+        (product == null
+            ? null
+            : _purchaser?.prices({
+                if (product.isNotEmpty) product,
+                if (listProduct.isNotEmpty) listProduct,
+              }));
+  }
 
   Future<void> _buy() async {
     final purchase = PurchaseScope.maybeOf(context);
+    final offer = widget;
     if (purchase == null || _starting) {
       return;
     }
@@ -130,7 +179,7 @@ class _BuyEpisodeButtonState extends State<BuyEpisodeButton> {
     final messenger = ScaffoldMessenger.of(context);
     final messages = AppMessages.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final lock = widget.lock;
+    final lock = offer.lock;
     if (lock != null && !lock.acquire()) {
       return;
     }
@@ -139,21 +188,23 @@ class _BuyEpisodeButtonState extends State<BuyEpisodeButton> {
     });
     try {
       final repository = purchase.repository!;
-      final kind = widget.rentalPeriodHours == null
+      final kind = offer.rentalPeriodHours == null
           ? PurchaseKind.purchase
           : PurchaseKind.rental;
-      if (await repository.appPurchaseRoute() == AppPurchaseRoute.store) {
-        // The tenant moved to the store route after the rental was offered.
-        if (kind == PurchaseKind.rental) {
-          throw const PurchaseFailure(PurchaseFailureKind.notSold);
-        }
+      final store =
+          await repository.appPurchaseRoute() == AppPurchaseRoute.store;
+      if (store != (offer.storeProductId != null)) {
+        throw const PurchaseFailure(PurchaseFailureKind.notSold);
+      }
+      if (store) {
         final purchaser = purchase.storePurchaser;
         if (purchaser == null) {
           throw const PurchaseFailure(PurchaseFailureKind.storeUnavailable);
         }
         final outcome = await purchaser.buy(
-          widget.episodeInternalId,
-          promotionCode: widget.promotionCode,
+          offer.episodeInternalId,
+          promotionCode: offer.promotionCode,
+          quotedProductId: offer.storeProductId,
         );
         if (mounted && outcome != StorePurchaseOutcome.cancelled) {
           widget.onStorePurchase();
@@ -172,10 +223,10 @@ class _BuyEpisodeButtonState extends State<BuyEpisodeButton> {
         return;
       }
       final url = await repository.startEpisodeCheckout(
-        widget.episodeInternalId,
+        offer.episodeInternalId,
         locale: locale,
         kind: kind,
-        promotionCode: widget.promotionCode,
+        promotionCode: offer.promotionCode,
         provider: provider,
       );
       final opened = await purchase.launcher!.open(url);
@@ -256,8 +307,52 @@ class _BuyEpisodeButtonState extends State<BuyEpisodeButton> {
   }
 
   Widget _button(BuildContext context) {
+    if (widget.storeProductId != null) {
+      return FutureBuilder<Map<String, String>>(
+        future: widget.storePrices ?? _storePrices,
+        builder: (context, snapshot) => _storeButton(context, snapshot),
+      );
+    }
+    return _webButton(context);
+  }
+
+  Widget _storeButton(
+    BuildContext context,
+    AsyncSnapshot<Map<String, String>> prices,
+  ) {
     final messages = AppMessages.of(context);
-    final price = messages.formatPrice(widget.price, widget.currency);
+    final free = widget.price == 0 && widget.promotionCode.isNotEmpty;
+    final loading = prices.connectionState == ConnectionState.waiting;
+    final price = loading ? null : prices.data?[widget.storeProductId];
+    if (!free && price == null) {
+      final message = messages.purchaseNotSoldInApp;
+      return _renderButton(
+        enabled: false,
+        label: loading
+            ? const SizedBox.square(
+                dimension: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : widget.compact
+            ? AutospacedTooltip(
+                message: message,
+                child: const Icon(Icons.block),
+              )
+            : AutospacedText(message, textAlign: TextAlign.center),
+      );
+    }
+    return _renderButton(
+      label: _priceLabel(
+        free ? messages.commonFree : messages.purchaseBuy(price: price!),
+        loading ? null : prices.data?[widget.storeListProductId],
+      ),
+    );
+  }
+
+  Widget _webButton(BuildContext context) {
+    final messages = AppMessages.of(context);
+    final currency = widget.currency!;
+    final price = messages.formatPrice(widget.price, currency);
     final rentalPeriodHours = widget.rentalPeriodHours;
     final text = switch ((rentalPeriodHours, widget.taxIncluded)) {
       (null, false) => messages.purchaseBuy(price: price),
@@ -272,18 +367,26 @@ class _BuyEpisodeButtonState extends State<BuyEpisodeButton> {
       ),
     };
     final listPrice = widget.listPrice;
-    final label = listPrice == null
-        ? AutospacedText(text, textAlign: TextAlign.center)
-        : DiscountedButtonLabel(
-            label: text,
-            listPrice: messages.formatPrice(listPrice, widget.currency),
-          );
+    return _renderButton(
+      label: _priceLabel(
+        text,
+        listPrice == null ? null : messages.formatPrice(listPrice, currency),
+      ),
+    );
+  }
+
+  Widget _priceLabel(String text, String? listPrice) => listPrice == null
+      ? AutospacedText(text, textAlign: TextAlign.center)
+      : DiscountedButtonLabel(label: text, listPrice: listPrice);
+
+  Widget _renderButton({required Widget label, bool enabled = true}) {
+    final rentalPeriodHours = widget.rentalPeriodHours;
     final key = ValueKey(
       rentalPeriodHours == null
           ? 'episode-buy-${widget.episodeId}'
           : 'episode-rent-${widget.episodeId}',
     );
-    final onPressed = _starting || (widget.lock?.held ?? false)
+    final onPressed = !enabled || _starting || (widget.lock?.held ?? false)
         ? null
         : () => unawaited(_buy());
     // The rental is the alternative to the permanent copy, so it stands

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/app.dart';
@@ -8,10 +10,12 @@ import 'package:publira/models/series_item.dart';
 import 'package:publira/models/tenant_invoice.dart';
 import 'package:publira/purchase/purchase_failure.dart';
 import 'package:publira/purchase/purchase_repository.dart';
+import 'package:publira/purchase/store_purchaser.dart';
 import 'package:publira/router.dart';
 
 import 'support/fake_auth.dart';
 import 'support/fake_catalog_repository.dart';
+import 'support/fake_in_app_purchase.dart';
 import 'support/fake_links.dart';
 import 'support/fake_purchase.dart';
 import 'support/pump_until.dart';
@@ -63,11 +67,24 @@ void main() {
     WidgetTester tester,
     String location, {
     AuthSession? session = fakeSession,
+    FakeInAppPurchasePlatform? store,
   }) async {
     tester.view
       ..physicalSize = const Size(400, 2400)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    final purchaser = store == null
+        ? null
+        : StorePurchaser(
+            platform: store,
+            store: InAppPurchaseStore.appStore,
+            repository: purchases,
+            readerId: () => session?.userPublicId ?? '',
+          );
+    if (purchaser != null) {
+      addTearDown(store!.close);
+      addTearDown(purchaser.dispose);
+    }
     await tester.pumpWidget(
       PubliraApp(
         router: createAppRouter(initialLocation: location),
@@ -77,10 +94,31 @@ void main() {
         incomingLinks: incoming,
         purchases: purchases,
         checkoutLauncher: FakeCheckoutLauncher(),
+        storePurchaser: purchaser,
       ),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
+  }
+
+  const regularProduct = 'catalog-price';
+  const discountedProduct = 'discounted-price';
+
+  FakeInAppPurchasePlatform useStore() {
+    purchases.route = AppPurchaseRoute.store;
+    catalog
+      ..details = fixtureDetails(storeProductId: regularProduct)
+      ..episodes = fixtureEpisodes(
+        access: EpisodeAccess.locked,
+        storeProductId: regularProduct,
+      );
+    return FakeInAppPurchasePlatform(
+        products: {regularProduct, discountedProduct},
+      )
+      ..formattedPrices = {
+        regularProduct: r'$4.99',
+        discountedProduct: r'$3.49',
+      };
   }
 
   group('the series page', () {
@@ -105,6 +143,17 @@ void main() {
         tester,
         find.descendant(of: row, matching: find.text('¥500 incl. tax')),
       );
+    });
+
+    testWidgets('quotes the storefront price on the episode button', (
+      tester,
+    ) async {
+      await pumpApp(tester, seriesPath, store: useStore());
+      await pumpUntilFound(
+        tester,
+        find.descendant(of: buy, matching: find.text(r'Buy for $4.99')),
+      );
+      expect(find.textContaining('¥500'), findsNothing);
     });
 
     testWidgets('a rental says so', (tester) async {
@@ -244,15 +293,66 @@ void main() {
       );
     });
 
-    testWidgets('says so where the store sells it', (tester) async {
-      purchases.route = AppPurchaseRoute.store;
-      await pumpApp(tester, viewerPath);
-      await pumpUntilFound(tester, buy);
-
-      expect(
-        find.descendant(of: buy, matching: find.text('Buy for ¥500 incl. tax')),
-        findsOne,
+    testWidgets('quotes the storefront price without a tax label', (
+      tester,
+    ) async {
+      await pumpApp(tester, viewerPath, store: useStore());
+      await pumpUntilFound(
+        tester,
+        find.descendant(of: buy, matching: find.text(r'Buy for $4.99')),
       );
+      expect(find.textContaining('incl. tax'), findsNothing);
+    });
+
+    testWidgets('quotes the discounted and regular store prices', (
+      tester,
+    ) async {
+      final store = useStore();
+      purchases
+        ..promotionCodes = true
+        ..promotionQuotes = {
+          PromotionCodeSale.episode(
+            fixtureInternalId(paidEpisodeId),
+          ): const PromotionCodeQuote(
+            listPrice: 500,
+            price: 400,
+            storeProductId: discountedProduct,
+          ),
+        };
+      await pumpApp(tester, viewerPath, store: store);
+      final input = find.byKey(const ValueKey('promotion-code-input'));
+      await pumpUntilFound(tester, input);
+      await tester.enterText(input, 'SPRING');
+      await tester.tap(find.byKey(const ValueKey('promotion-code-apply')));
+
+      await pumpUntilFound(
+        tester,
+        find.descendant(of: buy, matching: find.text(r'Buy for $3.49')),
+      );
+      expect(find.descendant(of: buy, matching: find.text(r'$4.99')), findsOne);
+      expect(find.textContaining('¥'), findsNothing);
+    });
+
+    testWidgets('disables the purchase while the store price is unknown', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      final store = useStore()..productQueryGate = gate.future;
+      await pumpApp(tester, viewerPath, store: store);
+      await pumpUntilFound(tester, buy);
+      expect(tester.widget<FilledButton>(buy).onPressed, isNull);
+      expect(find.textContaining('¥500'), findsNothing);
+
+      store.products = {};
+      gate.complete();
+      await pumpUntilFound(
+        tester,
+        find.text(
+          'This episode cannot be bought in the app right now. Try again later.',
+        ),
+      );
+      expect(tester.widget<FilledButton>(buy).onPressed, isNull);
+      expect(find.textContaining('¥500'), findsNothing);
     });
   });
 

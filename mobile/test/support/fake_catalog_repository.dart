@@ -1158,6 +1158,7 @@ SeriesDetail fixtureDetail(
   EpisodePurchaseSurface paidSurface = EpisodePurchaseSurface.all,
   bool rented = false,
   EpisodeCampaign? campaign,
+  String storeProductId = '',
   String coinName = '',
 }) {
   return SeriesDetail(
@@ -1190,6 +1191,7 @@ SeriesDetail fixtureDetail(
           title: '${item.title} #$i',
           orderIndex: i,
           price: i == item.episodeCount ? 500 : 0,
+          storeProductId: i == item.episodeCount ? storeProductId : '',
           rentalPrice: rented && i == item.episodeCount ? 200 : 0,
           rentalPeriodHours: rented && i == item.episodeCount ? 48 : 0,
           purchaseSurface: i == item.episodeCount
@@ -1210,6 +1212,7 @@ Map<String, SeriesDetail> fixtureDetails({
   EpisodePurchaseSurface paidSurface = EpisodePurchaseSurface.all,
   bool rented = false,
   EpisodeCampaign? campaign,
+  String storeProductId = '',
   String coinName = '',
 }) {
   return {
@@ -1219,6 +1222,7 @@ Map<String, SeriesDetail> fixtureDetails({
         paidSurface: paidSurface,
         rented: rented,
         campaign: campaign,
+        storeProductId: storeProductId,
         coinName: coinName,
       ),
   };
@@ -1263,6 +1267,7 @@ Map<String, EpisodeDetail> fixtureEpisodes({
       EpisodeEntitlementSource.unspecified,
   bool rented = false,
   EpisodeCampaign? campaign,
+  String storeProductId = '',
   String coinName = '',
   List<int> tipAmounts = const [],
   List<SeriesCreator> creators = const [],
@@ -1276,6 +1281,7 @@ Map<String, EpisodeDetail> fixtureEpisodes({
       paidSurface: paidSurface,
       rented: rented,
       campaign: campaign,
+      storeProductId: storeProductId,
       coinName: coinName,
     ).episodes;
     for (var index = 0; index < episodes.length; index++) {

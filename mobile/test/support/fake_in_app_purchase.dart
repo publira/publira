@@ -29,6 +29,12 @@ class FakeInAppPurchasePlatform extends InAppPurchasePlatform {
   /// its price, such as a pack of coins.
   Map<String, int> prices = {};
 
+  /// Prices the store already formatted for the reader's storefront.
+  Map<String, String> formattedPrices = {};
+
+  /// Holds product requests open while a test inspects the loading state.
+  Future<void>? productQueryGate;
+
   /// The auto-renewable subscriptions the store has, each with the price it
   /// displays and the period it bills, as StoreKit 2 reports them.
   Map<String, ({String price, SK2SubscriptionPeriod period})> subscriptions =
@@ -168,6 +174,7 @@ class FakeInAppPurchasePlatform extends InAppPurchasePlatform {
     Set<String> identifiers,
   ) async {
     productQueries++;
+    await productQueryGate;
     if (failingProductQueries > 0) {
       failingProductQueries--;
       return ProductDetailsResponse(
@@ -220,7 +227,7 @@ class FakeInAppPurchasePlatform extends InAppPurchasePlatform {
             id: id,
             title: id,
             description: '',
-            price: '¥${_priceOf(id)}',
+            price: formattedPrices[id] ?? '¥${_priceOf(id)}',
             rawPrice: _priceOf(id).toDouble(),
             currencyCode: 'JPY',
           ),

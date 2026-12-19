@@ -137,6 +137,7 @@ class PromotionCodeQuote {
   const PromotionCodeQuote({
     required this.listPrice,
     required this.price,
+    this.storeProductId = '',
     this.refusal,
   });
 
@@ -145,6 +146,10 @@ class PromotionCodeQuote {
 
   /// What the reader would pay, 0 when the code takes the whole price off.
   final int price;
+
+  /// The discounted product named by the API. A full discount needs no
+  /// product because the server records the purchase without payment.
+  final String storeProductId;
 
   /// Why the code takes nothing off the sale, `null` when it does.
   final PromotionCodeSaleRefusal? refusal;

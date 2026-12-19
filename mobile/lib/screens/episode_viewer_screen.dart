@@ -177,9 +177,9 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
   /// they include. False while it could not be read.
   var _taxIncluded = false;
 
-  /// Whether the tenant sells through its web checkout, which is the only way
-  /// a rental is sold: the store sells the permanent copy alone.
-  var _sellsOnWeb = false;
+  AppPurchaseRoute? _purchaseRoute;
+  bool get _sellsOnWeb => _purchaseRoute == AppPurchaseRoute.externalCheckout;
+  bool get _sellsInStore => _purchaseRoute == AppPurchaseRoute.store;
 
   /// Whether the tenant holds a promotion code, so the purchase offers a
   /// field for one. False while it could not be read.
@@ -416,10 +416,13 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
       return;
     }
     setState(() {
-      _acceptsPayments = accepts && currency != null;
+      _acceptsPayments =
+          accepts &&
+          (route == AppPurchaseRoute.store ||
+              route == AppPurchaseRoute.externalCheckout && currency != null);
       _currency = currency;
       _taxIncluded = invoice.taxIncluded;
-      _sellsOnWeb = route == AppPurchaseRoute.externalCheckout;
+      _purchaseRoute = route;
       _acceptsPromotionCodes = promotionCodes;
     });
   }
@@ -575,6 +578,13 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
     final ended = soonest;
     _campaignEnd = Timer(soonest.difference(now), () {
       if (mounted) {
+        if (ended == detail.episode.campaign?.endsAt &&
+            detail.episode.storeProductId.isNotEmpty &&
+            _bodyLocked) {
+          _promotion = const NoPromotionCode();
+          _reload();
+          return;
+        }
         setState(() {
           // A code was quoted against the campaign's price, and the checkout
           // now takes it off the regular one, so the quote names nothing the
@@ -852,10 +862,8 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
         checkout: CheckoutOutcome.success,
       ),
     );
-    // The button that buys the permanent copy names the campaign price
-    // whether or not the episode is rented too, and the rental keeps its own.
-    // The store charges it as well, as the product of that price.
     final campaign = detail.episode.campaignAt(DateTime.now());
+    final basePrice = campaign?.price ?? detail.episode.price;
     final coinSection = coins != null && CoinGateSection.shows(coins)
         ? CoinGateSection(
             offer: coins,
@@ -868,16 +876,25 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
         : null;
     final buySale = PromotionCodeSale.episode(detail.episode.internalId);
     final buyQuote = _promotion.quoteOf(buySale);
+    final storeProductId = _sellsInStore
+        ? episodeStoreProductId(detail.episode.storeProductId, basePrice)
+        : null;
     final buy = sold && !soldOnWeb
         ? BuyEpisodeButton(
             episodeId: widget.episodeId,
             episodeInternalId: detail.episode.internalId,
-            price: buyQuote?.price ?? campaign?.price ?? detail.episode.price,
+            price: buyQuote?.price ?? basePrice,
             listPrice: buyQuote?.listPrice,
+            storeProductId: storeProductId == null || buyQuote == null
+                ? storeProductId
+                : episodeStoreProductId(
+                    buyQuote.storeProductId,
+                    buyQuote.price,
+                  ),
+            storeListProductId: buyQuote == null ? '' : storeProductId ?? '',
             promotionCode: _promotion.codeFor(buySale),
             onPromotionCodeRefused: _refusePromotionCode,
-            // A purchase is offered only once the currency is known.
-            currency: _currency!,
+            currency: _currency,
             taxIncluded: _taxIncluded,
             onAlreadyPurchased: _reload,
             onStorePurchase: onStorePurchase,
@@ -911,7 +928,7 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
     final promotionCodeField = buy != null && signedIn && _acceptsPromotionCodes
         ? PromotionCodeField(
             sales: [buySale, if (rent != null) rentSale],
-            store: !_sellsOnWeb,
+            store: _sellsInStore,
             state: _promotion,
             onChanged: (state) => setState(() {
               _promotion = state;
@@ -994,7 +1011,7 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
           : CampaignPriceNote(
               key: const ValueKey('episode-campaign'),
               price: detail.episode.price,
-              currency: _currency!,
+              currency: _sellsInStore ? null : _currency,
               endsAt: campaign.endsAt,
               alignment: WrapAlignment.center,
             ),

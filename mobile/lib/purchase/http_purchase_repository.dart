@@ -118,6 +118,7 @@ class HttpPurchaseRepository implements PurchaseRepository {
           PromotionCodeQuote(
             listPrice: quote.listPrice,
             price: quote.price,
+            storeProductId: quote.storeProductId.trim(),
             refusal: switch (quote.refusal) {
               pb.PromotionCodeQuote_Refusal.REFUSAL_UNSPECIFIED => null,
               pb.PromotionCodeQuote_Refusal.REFUSAL_NO_STORE_PRODUCT =>
