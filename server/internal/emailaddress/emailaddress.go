@@ -1,8 +1,39 @@
-// Package emailaddress decides the lowercased form of an email address, and
-// when two addresses reach one inbox.
+// Package emailaddress decides what an address field accepts, the lowercased
+// form of an email address, and when two addresses reach one inbox.
 package emailaddress
 
-import "strings"
+import (
+	"net/mail"
+	"strings"
+)
+
+// Parse answers the address raw names, without the space around it and
+// without the display name mail.ParseAddress also accepts around an address,
+// as in John <john@example.com>: an error when raw is not one address.
+//
+// Every field that takes an account's address, or the one a mail goes to,
+// reads what the form sent through Parse and goes on with what it answers.
+// What is stored, mailed, rate-limited, and compared with the accounts
+// already there is the address alone, or one inbox could hold an account per
+// display name, a request under a display name would look up no account, and
+// the mail guard would count each display name as a mailbox of its own. A
+// field whose value is written into a header as saved, such as a sender
+// address, refuses a display name instead (emailsettings.IsBareAddress).
+//
+// The address keeps the case it was typed in; a caller that stores it
+// normalizes what Parse answers. A local part that needs quoting keeps its
+// quotes, as in "a b"@example.com, so what Parse answers is an address that
+// parses again and that a relay takes in RCPT TO.
+func Parse(raw string) (string, error) {
+	address, err := mail.ParseAddress(strings.TrimSpace(raw))
+	if err != nil {
+		return "", err
+	}
+	// Address drops the quotes around a local part; String puts back the ones
+	// it needs and, without a name, answers the address in angle brackets.
+	quoted := (&mail.Address{Address: address.Address}).String()
+	return strings.TrimSuffix(strings.TrimPrefix(quoted, "<"), ">"), nil
+}
 
 // Normalize answers an address without the space around it, and lowercased
 // whole, local part included: the form every path that writes an address
@@ -20,8 +51,8 @@ import "strings"
 // the sub-address tag is kept: john+news@example.com is an address an account
 // can be opened with, and it is that account's address alone.
 //
-// It does not validate: a caller that takes an address from a form parses it
-// first and normalizes what it keeps.
+// It does not validate: a caller that takes an address from a form reads it
+// through [Parse] first and normalizes what that answers.
 func Normalize(address string) string {
 	return strings.ToLower(strings.TrimSpace(address))
 }

@@ -49,3 +49,56 @@ func TestNormalize(t *testing.T) {
 		})
 	}
 }
+
+func TestParse(t *testing.T) {
+	cases := []struct {
+		name    string
+		raw     string
+		want    string
+		wantErr bool
+	}{
+		{name: "bare address", raw: "john@example.com", want: "john@example.com"},
+		{name: "space around trimmed", raw: "  john@example.com\t", want: "john@example.com"},
+		{name: "display name dropped", raw: "John <john@example.com>", want: "john@example.com"},
+		{name: "quoted display name dropped", raw: `"Doe, John" <john@example.com>`, want: "john@example.com"},
+		{name: "angle brackets alone dropped", raw: "<john@example.com>", want: "john@example.com"},
+		{name: "comment dropped", raw: "john@example.com (John)", want: "john@example.com"},
+		{name: "case kept", raw: "John <John.Doe@Example.com>", want: "John.Doe@Example.com"},
+		{name: "quoted local part keeps its quotes", raw: `"a b"@example.com`, want: `"a b"@example.com`},
+		{name: "quoted local part with an at sign keeps its quotes", raw: `John <"a@b"@example.com>`, want: `"a@b"@example.com`},
+		{name: "quotes a local part does not need dropped", raw: `"john"@example.com`, want: "john@example.com"},
+		{name: "non-ASCII local part left bare", raw: "Émile <émile@münchen.de>", want: "émile@münchen.de"},
+		{name: "domain literal kept", raw: "john@[192.0.2.1]", want: "john@[192.0.2.1]"},
+		{name: "empty", raw: "", wantErr: true},
+		{name: "blank", raw: "   ", wantErr: true},
+		{name: "no at sign", raw: "john", wantErr: true},
+		{name: "display name alone", raw: "John <>", wantErr: true},
+		{name: "two addresses", raw: "john@example.com, jane@example.com", wantErr: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := Parse(tc.raw)
+			if tc.wantErr {
+				if err == nil {
+					t.Fatalf("Parse(%q) = %q, want an error", tc.raw, got)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("Parse(%q): %v", tc.raw, err)
+			}
+			if got != tc.want {
+				t.Errorf("Parse(%q) = %q, want %q", tc.raw, got, tc.want)
+			}
+			// A caller hands what Parse answered to another that parses it
+			// again, as a test mail's recipient reaches the SMTP client.
+			again, err := Parse(got)
+			if err != nil {
+				t.Fatalf("Parse(%q) again: %v", got, err)
+			}
+			if again != got {
+				t.Errorf("Parse(%q) again = %q, want it unchanged", got, again)
+			}
+		})
+	}
+}

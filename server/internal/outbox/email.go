@@ -6,12 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net/mail"
 	"net/url"
 	"strings"
 
 	"connectrpc.com/connect/v2"
 
+	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/emailrenderer"
 	"github.com/publira/publira/server/internal/emailsettings"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
@@ -102,7 +102,8 @@ func deliverEmailWithHeaders(
 	request emailrenderer.Request,
 	headers mailHeaders,
 ) error {
-	if _, err := mail.ParseAddress(strings.TrimSpace(recipient)); err != nil {
+	recipient, err := emailaddress.Parse(recipient)
+	if err != nil {
 		return Undeliverable(fmt.Errorf("send %s email: the recipient is not an address: %w", request.Template, err))
 	}
 	email, err := emailCopy(request)

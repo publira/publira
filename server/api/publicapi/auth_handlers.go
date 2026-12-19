@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net/mail"
 	"strings"
 	"time"
 
@@ -450,16 +449,12 @@ func (s *apiServer) CreateUser(
 		auth.AuditEvent(ctx, "signup", "failure", tenant.PublicID, "", "password_policy")
 		return nil, rpcerrors.NewPasswordError(err, "password")
 	}
-	address, err := mail.ParseAddress(email)
+	address, err := emailaddress.Parse(email)
 	if err != nil {
 		auth.AuditEvent(ctx, "signup", "failure", tenant.PublicID, "", "invalid_email")
 		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid email address")
 	}
-	// mail.ParseAddress also accepts a display name around the address, as in
-	// John <john@example.com>. What is stored, mailed, and compared with the
-	// accounts already there is the address alone, or a sign-up could open an
-	// account per display name for one inbox.
-	email = emailaddress.Normalize(address.Address)
+	email = emailaddress.Normalize(address)
 	if reason, err := s.refuseEmail(ctx, s.queriesFor(ctx), tenant.ID, email, "email"); err != nil {
 		auth.AuditEvent(ctx, "signup", "failure", tenant.PublicID, "", reason)
 		return nil, err
@@ -757,7 +752,8 @@ func (s *apiServer) RequestEmailVerification(
 		auth.AuditEvent(ctx, "email_verification_request", "failure", tenant.PublicID, "", "invalid_input")
 		return nil, connect.NewError(connect.CodeInvalidArgument, "email is required")
 	}
-	if _, err := mail.ParseAddress(email); err != nil {
+	email, err = emailaddress.Parse(email)
+	if err != nil {
 		auth.AuditEvent(ctx, "email_verification_request", "failure", tenant.PublicID, "", "invalid_email")
 		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid email address")
 	}
@@ -847,7 +843,8 @@ func (s *apiServer) RequestPasswordReset(
 		auth.AuditEvent(ctx, "password_reset_request", "failure", tenant.PublicID, "", "invalid_input")
 		return nil, connect.NewError(connect.CodeInvalidArgument, "email is required")
 	}
-	if _, err := mail.ParseAddress(email); err != nil {
+	email, err = emailaddress.Parse(email)
+	if err != nil {
 		auth.AuditEvent(ctx, "password_reset_request", "failure", tenant.PublicID, "", "invalid_email")
 		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid email address")
 	}

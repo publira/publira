@@ -22,6 +22,7 @@ import (
 
 	"golang.org/x/net/idna"
 
+	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/publicaddr"
 	"github.com/publira/publira/server/internal/rpcerrors"
@@ -98,7 +99,8 @@ func (c *Client) SendRenderedEmail(ctx context.Context, settings emailsettings.S
 	if err := emailsettings.Validate(settings, true); err != nil {
 		return err
 	}
-	if _, err := mail.ParseAddress(strings.TrimSpace(recipient)); err != nil {
+	recipient, err := emailaddress.Parse(recipient)
+	if err != nil {
 		return err
 	}
 	if strings.TrimSpace(email.Subject) == "" {
