@@ -92,6 +92,19 @@ describe("submitContactMessage", () => {
     });
   });
 
+  it("tells a reader who sends the same message again that it already went", async () => {
+    mockResolveAccessToken.mockResolvedValueOnce("");
+    mockSubmitContactMessage.mockRejectedValueOnce(
+      new ConnectError("sent a moment ago", Code.AlreadyExists)
+    );
+
+    await expect(submitContactMessage(input)).resolves.toEqual({
+      message:
+        "You have just sent this message. The same message can be sent again after a while.",
+      ok: false,
+    });
+  });
+
   it("rethrows an error it cannot classify", async () => {
     mockResolveAccessToken.mockResolvedValueOnce("");
     const thrown = new ConnectError("boom", Code.Internal);

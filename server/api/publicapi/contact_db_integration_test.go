@@ -171,31 +171,111 @@ func TestDBContactMessagesAreStoredSeparately(t *testing.T) {
 	tenant := env.seedTenant(t, "CONTACT9", "contact9.example.com", "Aoto Press")
 	staff := env.PG.SeedTenantAdmin(t, tenant.ID, "CONTACTSTF9", "staff@contact9.example.com", "Staff")
 
-	for _, replyTo := range []string{"first@example.test", "second@example.test"} {
+	for _, body := range []string{"Which episodes can I read without an account?", "Is there an app for phones?"} {
 		if err := env.submitContactMessage(t, tenant, &publirav1.SubmitContactMessageRequest{
-			ReplyToEmail: replyTo,
-			Body:         "Which episodes can I read without an account?",
+			ReplyToEmail: "guest@example.test",
+			Body:         body,
 		}); err != nil {
-			t.Fatalf("SubmitContactMessage from %s: %v", replyTo, err)
+			t.Fatalf("SubmitContactMessage(%q): %v", body, err)
 		}
 	}
 
-	listed := env.openAdminContactConsole(t, tenant, staff).list(t, "", 20, "")
-	if len(listed.Messages) != 2 {
+	if listed := env.openAdminContactConsole(t, tenant, staff).list(t, "", 20, ""); len(listed.Messages) != 2 {
 		t.Fatalf("listed %d messages, want 2", len(listed.Messages))
 	}
+	if mails := env.countContactStaffMails(t, tenant); mails != 2 {
+		t.Fatalf("queued %d staff mails, want 2", mails)
+	}
+}
+
+// countContactStaffMails counts the staff mails queued at the tenant, one per
+// stored message.
+func (e *publicDBEnv) countContactStaffMails(t *testing.T, tenant testutil.Tenant) int {
+	t.Helper()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	var mails int
-	if err := env.PG.DB.QueryRowContext(ctx,
+	if err := e.PG.DB.QueryRowContext(ctx,
 		`SELECT COUNT(DISTINCT idempotency_key) FROM outbox_events WHERE tenant_id = $1 AND event_type = $2`,
 		tenant.ID, outbox.EventTypeContactMessageStaffEmail,
 	).Scan(&mails); err != nil {
 		t.Fatalf("count the queued mails: %v", err)
 	}
-	if mails != 2 {
+	return mails
+}
+
+// A message sent again is refused rather than stored and mailed twice, while
+// the same text to another address is a reader correcting where the answer
+// should go, and is a message of its own.
+func TestDBContactMessageRefusesTheSameMessageFromAGuestAgain(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	tenant := env.seedTenant(t, "CONTACT17", "contact17.example.com", "Aoto Press")
+	staff := env.PG.SeedTenantAdmin(t, tenant.ID, "CONTACTSTF17", "staff@contact17.example.com", "Staff")
+
+	send := func(replyTo, body string) error {
+		return env.submitContactMessage(t, tenant, &publirav1.SubmitContactMessageRequest{
+			ReplyToEmail: replyTo,
+			Body:         body,
+		})
+	}
+
+	if err := send("guest@example.test", "Which episodes can I read without an account?"); err != nil {
+		t.Fatalf("the first SubmitContactMessage: %v", err)
+	}
+	// Surrounding whitespace is trimmed before the comparison, as it is before
+	// the message is stored.
+	if err := send("guest@example.test", "  Which episodes can I read without an account?\n"); connect.CodeOf(err) != connect.CodeAlreadyExists {
+		t.Fatalf("the repeated SubmitContactMessage = %v, want already_exists", err)
+	}
+	if err := send("other@example.test", "Which episodes can I read without an account?"); err != nil {
+		t.Fatalf("SubmitContactMessage to another address: %v", err)
+	}
+
+	if listed := env.openAdminContactConsole(t, tenant, staff).list(t, "", 20, ""); len(listed.Messages) != 2 {
+		t.Fatalf("listed %d messages, want 2", len(listed.Messages))
+	}
+	if mails := env.countContactStaffMails(t, tenant); mails != 2 {
 		t.Fatalf("queued %d staff mails, want 2", mails)
+	}
+}
+
+// A signed-in reader's repeat is told apart by the account rather than by the
+// client, so two readers behind one address may send the same words, and one
+// reader cannot send them twice.
+func TestDBContactMessageRefusesTheSameMessageFromAReaderAgain(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	tenant := env.seedTenant(t, "CONTACT18", "contact18.example.com", "Aoto Press")
+	staff := env.PG.SeedTenantAdmin(t, tenant.ID, "CONTACTSTF18", "staff@contact18.example.com", "Staff")
+	first := env.PG.SeedEndUser(t, tenant.ID, "CONTACTRDR18", "first@contact18.example.com", "Rin Amagai")
+	second := env.PG.SeedEndUser(t, tenant.ID, "CONTACTRDR19", "second@contact18.example.com", "Sora Kudo")
+
+	const body = "I cannot open the episode I bought."
+	send := func(reader testutil.TenantUser) error {
+		_, err := env.contactClient().SubmitContactMessage(testutil.WithBearer(context.Background(), tokenFor(t, tenant, reader)), &publirav1.SubmitContactMessageRequest{
+			Tenant:       tenantContext(tenant),
+			ReplyToEmail: "shared@example.test",
+			Body:         body,
+		})
+		return err
+	}
+
+	if err := send(first); err != nil {
+		t.Fatalf("SubmitContactMessage from the first reader: %v", err)
+	}
+	if err := send(second); err != nil {
+		t.Fatalf("SubmitContactMessage from the second reader: %v", err)
+	}
+	if err := send(first); connect.CodeOf(err) != connect.CodeAlreadyExists {
+		t.Fatalf("the first reader's repeated SubmitContactMessage = %v, want already_exists", err)
+	}
+
+	if listed := env.openAdminContactConsole(t, tenant, staff).list(t, "", 20, ""); len(listed.Messages) != 2 {
+		t.Fatalf("listed %d messages, want 2", len(listed.Messages))
 	}
 }
 

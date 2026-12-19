@@ -62,13 +62,14 @@ func (c adminContactConsole) markHandled(t *testing.T, messageID string, handled
 }
 
 // seedGuestContactMessage sends one message as a guest and returns it as the
-// inbox lists it.
+// inbox lists it. Each call words its message apart, since the same message
+// sent twice is refused.
 func (e *publicDBEnv) seedGuestContactMessage(t *testing.T, tenant testutil.Tenant, console adminContactConsole) *publiraadminv1.ContactMessage {
 	t.Helper()
 
 	if err := e.submitContactMessage(t, tenant, &publirav1.SubmitContactMessageRequest{
 		ReplyToEmail: "guest@example.test",
-		Body:         "A question.",
+		Body:         "A question, numbered " + uuid.NewString() + ".",
 	}); err != nil {
 		t.Fatalf("SubmitContactMessage: %v", err)
 	}
