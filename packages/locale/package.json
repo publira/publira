@@ -52,6 +52,7 @@
   "dependencies": {
     "@publira/i18n": "workspace:*",
     "@publira/utils": "workspace:*",
+    "@publira/web-session": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {

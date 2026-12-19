@@ -104,6 +104,7 @@
   "dependencies": {
     "@publira/i18n": "workspace:*",
     "@publira/secret-env": "workspace:*",
+    "@publira/web-session": "workspace:*",
     "cn": "0.5.2",
     "zod": "catalog:"
   },

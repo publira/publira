@@ -4,6 +4,7 @@ import {
   LOCALE_COOKIE_NAME,
 } from "@publira/i18n";
 import { toFormDataInput } from "@publira/utils/form-data";
+import { secureCookies } from "@publira/web-session/cookie-name";
 import { cookies } from "next/headers";
 import { z } from "zod";
 
@@ -26,13 +27,13 @@ export interface LocaleCookieOptions {
   secure: boolean;
 }
 
-export const localeCookieOptions: LocaleCookieOptions = {
+export const localeCookieOptions = (): LocaleCookieOptions => ({
   httpOnly: false,
   maxAge: LOCALE_COOKIE_MAX_AGE,
   path: "/",
   sameSite: "lax",
-  secure: process.env.NODE_ENV === "production",
-};
+  secure: secureCookies(),
+});
 
 const localeFormSchema = z.object({
   locale: z.enum(getLocales()),
@@ -62,5 +63,9 @@ export const persistLocaleChoice = async (
 
   const cookieStore = await cookies();
 
-  cookieStore.set(LOCALE_COOKIE_NAME, parsed.data.locale, localeCookieOptions);
+  cookieStore.set(
+    LOCALE_COOKIE_NAME,
+    parsed.data.locale,
+    localeCookieOptions()
+  );
 };

@@ -2,8 +2,8 @@
 title: Docker Compose
 description: 使用每個版本發布的Compose檔案在單一主機上執行整個安裝實例，從下載檔案到首次登入租戶主控台。
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-19
+source_updated: 2026-12-19
 ---
 
 每個版本都會發布一個Compose檔案，可在單一主機上執行整個安裝實例：Publira依賴的服務、安裝實例的各個處理程序，以及位於它們前方的反向代理，全都已經串接好。這是取得可運作安裝實例的最短途徑，本頁帶您從一台空的主機開始，直到首次登入租戶主控台。
@@ -100,7 +100,7 @@ PUBLIRA_EDGE_ACME_EMAIL=ops@example.com
 
 `PUBLIRA_EDGE_HTTP_PORT`與`PUBLIRA_EDGE_HTTPS_PORT`是代理伺服器公開的連接埠，分別為`80`與`443`。在代理伺服器取得憑證期間請保留它們：憑證授權單位只會透過這兩個連接埠存取它。
 
-當瀏覽器透過HTTPS存取安裝實例時，請將`PUBLIRA_TENANT_URL_SCHEME`留空。它是Publira在郵件與`setup`摘要中所建立連結的協定。只有在瀏覽器確實透過HTTP開啟安裝實例時，才將它設為`http`，例如[在單一機器上試用](#在單一機器上試用)。
+當瀏覽器透過HTTPS存取安裝實例時，請將`PUBLIRA_TENANT_URL_SCHEME`留空。它是Publira在郵件與`setup`摘要中所建立連結的協定；設為`http`時，Web應用程式寫入的Cookie不帶`Secure`，否則瀏覽器會在純HTTP下丟棄它們。只有在瀏覽器確實透過HTTP開啟安裝實例時，才將它設為`http`，例如[在單一機器上試用](#在單一機器上試用)。
 
 ### 主機名稱
 
@@ -206,7 +206,7 @@ docker compose ps
 
 ## 在單一機器上試用
 
-若要在自己的電腦上試用安裝實例，而不使用DNS或憑證，請使用`.localhost`下的主機名稱。以Chromium為基礎的瀏覽器與Firefox會將所有`.localhost`名稱送往電腦本身，並且即使透過純HTTP也將其視為安全的，因此會保留登入時設定的工作階段Cookie。若在其他主機名稱上使用純HTTP，登入看似成功，但您開啟的下一個頁面會把您帶回登入畫面。
+若要在自己的電腦上試用安裝實例，而不使用DNS或憑證，請使用`.localhost`下的主機名稱。以Chromium為基礎的瀏覽器與Firefox會將所有`.localhost`名稱送往電腦本身。
 
 1. 在`.env`中設定`PUBLIRA_TENANT_URL_SCHEME=http`，並列出`.localhost`名稱：`PUBLIRA_EDGE_SITE_HOSTS=comics.localhost`與`PUBLIRA_EDGE_ADMIN_HOSTS=admin.comics.localhost`，若您執行平台主控台，再加上`PUBLIRA_EDGE_PLATFORM_HOSTS=platform.localhost`。將`PUBLIRA_EDGE_ACME_EMAIL`留空：沒有任何憑證授權單位能存取`.localhost`名稱，因此代理伺服器會提供純HTTP。
 2. 依照上述步驟1與步驟2進行，並將租戶網域`comics.localhost`提供給`setup`。

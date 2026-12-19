@@ -1,7 +1,4 @@
-import {
-  profileCookieName,
-  secureCookies,
-} from "@publira/web-session/cookie-name";
+import { profileCookieName } from "@publira/web-session/cookie-name";
 import { cookies } from "next/headers";
 
 import {
@@ -9,6 +6,7 @@ import {
   parseAgeRatingConfirmation,
 } from "./age-rating";
 import type { AgeRatingConfirmation } from "./age-rating";
+import { cookieAttributes } from "./cookie-attributes";
 
 /**
  * The age ratings this browser has confirmed on the tenant's site, in the form
@@ -46,12 +44,10 @@ export const setAgeRatingConfirmation = async (
 ): Promise<void> => {
   const cookieStore = await cookies();
   cookieStore.set({
+    ...cookieAttributes(),
     httpOnly: false,
     maxAge: AGE_RATING_CONFIRMATION_MAX_AGE_SECONDS,
     name: AGE_RATING_CONFIRMATION_COOKIE,
-    path: "/",
-    sameSite: "lax",
-    secure: secureCookies(),
     value: formatAgeRatingConfirmation(confirmation),
   });
 };

@@ -115,8 +115,8 @@ const server = createServer(async (request, response) => {
       "set-cookie": [
         "FPLC=e2e-stand-in; Path=/; Max-Age=72000",
         "_ga=GA1.1.e2e-stand-in; Path=/; Max-Age=63072000",
-        // The session cookie under `next dev`, which leaves the prefix off,
-        // and under a production build.
+        // The session cookie where the apps' cookies are not `Secure`, which
+        // leaves the prefix off, and where they are.
         "publira_web_storefront_auth=; Path=/; Max-Age=0",
         "__Host-publira_web_storefront_auth=; Path=/; Max-Age=0; Secure",
         "e2e_stand_in=1; Path=/",

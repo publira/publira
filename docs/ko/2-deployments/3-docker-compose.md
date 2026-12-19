@@ -2,8 +2,8 @@
 title: Docker Compose
 description: 모든 릴리스가 게시하는 Compose 파일로 설치 환경 전체를 한 대의 호스트에서 실행하는 방법을, 파일 다운로드부터 테넌트 콘솔에 처음 로그인하기까지 설명합니다.
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-19
+source_updated: 2026-12-19
 ---
 
 모든 릴리스는 설치 환경 전체를 한 대의 호스트에서 실행하는 Compose 파일을 게시합니다. 이 파일에는 Publira가 의존하는 서비스, 설치 환경의 프로세스, 그 앞에 놓이는 리버스 프록시가 이미 서로 연결된 상태로 들어 있습니다. 동작하는 설치 환경을 얻는 가장 빠른 방법이며, 이 페이지에서는 빈 호스트에서 시작해 테넌트 콘솔에 처음 로그인하기까지 안내합니다.
@@ -100,7 +100,7 @@ PUBLIRA_EDGE_ACME_EMAIL=ops@example.com
 
 `PUBLIRA_EDGE_HTTP_PORT`와 `PUBLIRA_EDGE_HTTPS_PORT`는 프록시가 공개하는 포트로, `80`과 `443`입니다. 프록시가 인증서를 발급받는 동안에는 그대로 두세요. 인증 기관은 이 포트로만 프록시에 접속합니다.
 
-브라우저가 HTTPS로 설치 환경에 접속한다면 `PUBLIRA_TENANT_URL_SCHEME`은 비워 두세요. 이는 Publira가 메일과 `setup` 요약에서 만드는 링크의 스킴입니다. [한 대의 컴퓨터에서 시험해 보기](#한-대의-컴퓨터에서-시험해-보기)처럼 브라우저가 실제로 HTTP로 설치 환경을 여는 경우에만 `http`로 설정하세요.
+브라우저가 HTTPS로 설치 환경에 접속한다면 `PUBLIRA_TENANT_URL_SCHEME`은 비워 두세요. 이는 Publira가 메일과 `setup` 요약에서 만드는 링크의 스킴이며, `http`이면 웹 앱은 쿠키를 `Secure` 없이 씁니다. 일반 HTTP에서는 브라우저가 `Secure` 쿠키를 버리기 때문입니다. [한 대의 컴퓨터에서 시험해 보기](#한-대의-컴퓨터에서-시험해-보기)처럼 브라우저가 실제로 HTTP로 설치 환경을 여는 경우에만 `http`로 설정하세요.
 
 ### 호스트 이름
 
@@ -206,7 +206,7 @@ docker compose ps
 
 ## 한 대의 컴퓨터에서 시험해 보기
 
-DNS나 인증서 없이 자신의 컴퓨터에서 설치 환경을 시험해 보려면 `.localhost` 아래의 호스트 이름을 사용하세요. Chromium 기반 브라우저와 Firefox는 모든 `.localhost` 이름을 컴퓨터 자신으로 보내고, 일반 HTTP여도 안전한 것으로 취급하므로 로그인할 때 설정되는 세션 쿠키를 유지합니다. 다른 호스트 이름에서 일반 HTTP를 쓰면 로그인은 성공한 것처럼 보이지만, 다음 페이지를 열면 로그인 화면으로 돌아갑니다.
+DNS나 인증서 없이 자신의 컴퓨터에서 설치 환경을 시험해 보려면 `.localhost` 아래의 호스트 이름을 사용하세요. Chromium 기반 브라우저와 Firefox는 모든 `.localhost` 이름을 컴퓨터 자신으로 보냅니다.
 
 1. `.env`에 `PUBLIRA_TENANT_URL_SCHEME=http`를 설정하고 `.localhost` 이름을 나열합니다. `PUBLIRA_EDGE_SITE_HOSTS=comics.localhost`와 `PUBLIRA_EDGE_ADMIN_HOSTS=admin.comics.localhost`, 그리고 플랫폼 콘솔을 실행한다면 `PUBLIRA_EDGE_PLATFORM_HOSTS=platform.localhost`입니다. `PUBLIRA_EDGE_ACME_EMAIL`은 비워 두세요. 어떤 인증 기관도 `.localhost` 이름에 접속할 수 없으므로 프록시는 일반 HTTP를 제공합니다.
 2. 위의 1단계와 2단계를 따르고, `setup`에 테넌트 도메인으로 `comics.localhost`를 입력합니다.

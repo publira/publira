@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockGetCookie, mockSetCookie } = vi.hoisted(() => ({
   mockGetCookie: vi.fn(),
@@ -13,6 +13,10 @@ vi.mock("next/headers", () => ({
 }));
 
 const importEmailFlashCookie = () => import("./email-flash-cookie");
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe("parseEmailFlashValue", () => {
   it("keeps a well-formed email", async () => {
@@ -45,12 +49,15 @@ describe("emailFlashCookieOptions", () => {
     const { EMAIL_FLASH_COOKIE_MAX_AGE_SECONDS, emailFlashCookieOptions } =
       await importEmailFlashCookie();
 
-    expect(emailFlashCookieOptions).toEqual({
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("PUBLIRA_TENANT_URL_SCHEME", "https");
+
+    expect(emailFlashCookieOptions()).toEqual({
       httpOnly: true,
       maxAge: EMAIL_FLASH_COOKIE_MAX_AGE_SECONDS,
       path: "/",
       sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
+      secure: true,
     });
     expect(EMAIL_FLASH_COOKIE_MAX_AGE_SECONDS).toBe(60);
   });
@@ -90,7 +97,7 @@ describe("setEmailFlashCookie", () => {
     );
 
     expect(mockSetCookie).toHaveBeenCalledWith({
-      ...emailFlashCookieOptions,
+      ...emailFlashCookieOptions(),
       name: RESET_PASSWORD_REQUESTED_EMAIL_COOKIE,
       value: "user@example.com",
     });

@@ -1,4 +1,4 @@
-export const TENANT_URL_SCHEME_ENV = "PUBLIRA_TENANT_URL_SCHEME";
+import { tenantUrlScheme } from "@publira/web-session/tenant-url-scheme";
 
 const normalizeHost = (domain: string): string => {
   let host = domain.trim();
@@ -16,24 +16,6 @@ const normalizeHost = (domain: string): string => {
   return host;
 };
 
-const readEnv = (name: string): string => process.env[name]?.trim() ?? "";
-
-const deploymentScheme = (): string => {
-  const scheme = readEnv(TENANT_URL_SCHEME_ENV).toLowerCase();
-
-  if (scheme === "") {
-    return "https";
-  }
-
-  if (scheme === "http" || scheme === "https") {
-    return scheme;
-  }
-
-  throw new Error(
-    `${TENANT_URL_SCHEME_ENV} must be http or https, not ${JSON.stringify(scheme)}`
-  );
-};
-
 /**
  * The origin of `domain`. The scheme is `PUBLIRA_TENANT_URL_SCHEME`, `https`
  * when unset. `null` when `domain` names no host.
@@ -45,5 +27,5 @@ export const tenantOrigin = (domain: string): string | null => {
     return null;
   }
 
-  return `${deploymentScheme()}://${host}`;
+  return `${tenantUrlScheme()}://${host}`;
 };

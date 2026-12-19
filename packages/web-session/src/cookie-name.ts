@@ -1,3 +1,5 @@
+import { tenantUrlScheme } from "./tenant-url-scheme";
+
 const COOKIE_SUFFIX_PATTERN = /^-[a-z][a-z0-9-]{0,31}$/u;
 
 /**
@@ -23,11 +25,17 @@ export const profileCookieName = (baseName: string): string => {
 };
 
 /**
- * Whether the app writes its cookies `Secure`: in a production build, the one
- * a deployment serves over HTTPS.
+ * Whether the app writes its cookies `Secure`: in a production build whose
+ * {@link tenantUrlScheme} is `https`.
+ *
+ * A browser keeps a `Secure` cookie only from a secure origin, which a plain
+ * HTTP address is not unless it names `localhost`. Writing `Secure` on an
+ * install readers open over plain HTTP on any other name would have the
+ * browser drop every cookie, the session's included, so a sign-in that
+ * succeeded on the server would land back on the sign-in screen.
  */
 export const secureCookies = (): boolean =>
-  process.env.NODE_ENV === "production";
+  process.env.NODE_ENV === "production" && tenantUrlScheme() === "https";
 
 const HOST_COOKIE_PREFIX = "__Host-";
 

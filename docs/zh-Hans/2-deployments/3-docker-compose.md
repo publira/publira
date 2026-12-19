@@ -2,8 +2,8 @@
 title: Docker Compose
 description: 使用每个版本发布的Compose文件在一台主机上运行完整的安装实例，从下载文件一直到首次登录租户控制台。
 published: 2026-11-03
-updated: 2026-12-08
-source_updated: 2026-12-08
+updated: 2026-12-19
+source_updated: 2026-12-19
 ---
 
 每个版本都会发布一个Compose文件，用于在一台主机上运行完整的安装实例：Publira依赖的服务、安装实例的各个进程，以及位于它们前面的反向代理，全部已经连接好。这是获得一个可用安装实例的最短路径，本页将带您从一台空主机走到首次登录租户控制台。
@@ -100,7 +100,7 @@ PUBLIRA_EDGE_ACME_EMAIL=ops@example.com
 
 `PUBLIRA_EDGE_HTTP_PORT`和`PUBLIRA_EDGE_HTTPS_PORT`是代理发布的端口，即`80`和`443`。在代理获取证书期间请保持不变：证书颁发机构只通过这两个端口访问它。
 
-浏览器通过HTTPS访问安装实例时，请将`PUBLIRA_TENANT_URL_SCHEME`留空。它是Publira构建的链接所使用的协议，这些链接出现在邮件和`setup`摘要中。只有当浏览器确实通过HTTP打开安装实例时才将其设为`http`，例如[在一台机器上试用](#在一台机器上试用)的情况。
+浏览器通过HTTPS访问安装实例时，请将`PUBLIRA_TENANT_URL_SCHEME`留空。它是Publira构建的链接所使用的协议，这些链接出现在邮件和`setup`摘要中；设为`http`时，Web应用写入的Cookie不带`Secure`，否则浏览器会在纯HTTP下丢弃它们。只有当浏览器确实通过HTTP打开安装实例时才将其设为`http`，例如[在一台机器上试用](#在一台机器上试用)的情况。
 
 ### 主机名
 
@@ -206,7 +206,7 @@ docker compose ps
 
 ## 在一台机器上试用
 
-要在您自己的电脑上试用安装实例，而不使用DNS或证书，请使用`.localhost`下的主机名。基于Chromium的浏览器和Firefox会将所有`.localhost`名称发送到本机，并且即使通过纯HTTP也将其视为安全的，因此它们会保留登录时设置的会话Cookie。如果在任何其他主机名上使用纯HTTP，登录看起来会成功，但您打开的下一个页面会把您送回登录界面。
+要在您自己的电脑上试用安装实例，而不使用DNS或证书，请使用`.localhost`下的主机名。基于Chromium的浏览器和Firefox会将所有`.localhost`名称发送到本机。
 
 1. 在`.env`中设置`PUBLIRA_TENANT_URL_SCHEME=http`，并列出`.localhost`名称：`PUBLIRA_EDGE_SITE_HOSTS=comics.localhost`和`PUBLIRA_EDGE_ADMIN_HOSTS=admin.comics.localhost`，如果运行平台控制台，再加上`PUBLIRA_EDGE_PLATFORM_HOSTS=platform.localhost`。将`PUBLIRA_EDGE_ACME_EMAIL`留空：没有任何证书颁发机构能访问`.localhost`名称，因此代理提供纯HTTP。
 2. 按照上面的第1步和第2步操作，并向`setup`提供租户域名`comics.localhost`。

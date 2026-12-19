@@ -27,7 +27,7 @@ const importAction = () => import("./locale-action");
 const importOptions = async () => {
   const { localeCookieOptions } = await import("@publira/locale/locale-cookie");
 
-  return localeCookieOptions;
+  return localeCookieOptions();
 };
 
 describe("setPlatformLocaleAction", () => {

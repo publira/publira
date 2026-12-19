@@ -9,6 +9,7 @@ import {
   buildClientAddressHeaders,
   resolveAccessToken,
 } from "./api-client";
+import { cookieAttributes } from "./cookie-attributes";
 
 /** Detail pages this app records a soft page view for. */
 export const contentViewKinds = ["episode", "series"] as const;
@@ -43,9 +44,8 @@ export interface ContentView {
 const API_ANONYMOUS_ID_COOKIE_NAME = "publira_aid";
 
 /**
- * The signed-out reader's view actor, kept the same way as every other cookie
- * this app owns: host-only, `HttpOnly`, `SameSite=Lax`, and `Secure`
- * outside development. The value is the identifier the API minted, signed by
+ * The signed-out reader's view actor, kept with the attributes every cookie of
+ * this app starts from (`cookieAttributes`). The value is the identifier the API minted, signed by
  * the API so that nobody can make one up, and nothing else — no address, no
  * user agent, no account — so it is stored as-is rather than sealed like the
  * session cookie.
@@ -61,14 +61,6 @@ export const VIEW_ACTOR_COOKIE_NAME = profileCookieName(
  * days for the identifier it mints when a caller sends none.
  */
 export const VIEW_ACTOR_COOKIE_MAX_AGE_SECONDS = 180 * 24 * 60 * 60;
-
-const viewActorCookieOptions = {
-  httpOnly: true,
-  maxAge: VIEW_ACTOR_COOKIE_MAX_AGE_SECONDS,
-  path: "/",
-  sameSite: "lax" as const,
-  secure: process.env.NODE_ENV === "production",
-};
 
 /**
  * What a stored actor has to look like to be forwarded at all. The value is
@@ -174,7 +166,8 @@ const storeViewActorId = async (value: string): Promise<void> => {
   const cookieStore = await cookies();
 
   cookieStore.set({
-    ...viewActorCookieOptions,
+    ...cookieAttributes(),
+    maxAge: VIEW_ACTOR_COOKIE_MAX_AGE_SECONDS,
     name: VIEW_ACTOR_COOKIE_NAME,
     value,
   });

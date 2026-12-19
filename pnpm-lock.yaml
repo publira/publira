@@ -1055,6 +1055,9 @@ importers:
       '@publira/utils':
         specifier: workspace:*
         version: link:../utils
+      '@publira/web-session':
+        specifier: workspace:*
+        version: link:../web-session
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -1280,6 +1283,9 @@ importers:
       '@publira/secret-env':
         specifier: workspace:*
         version: link:../secret-env
+      '@publira/web-session':
+        specifier: workspace:*
+        version: link:../web-session
       cn:
         specifier: 0.5.2
         version: 0.5.2
