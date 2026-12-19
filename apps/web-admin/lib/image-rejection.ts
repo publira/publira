@@ -27,18 +27,6 @@ export const mentionsImageRejection = (cause: unknown): boolean =>
 export const mentionsIconRejection = (cause: unknown): boolean =>
   rpcErrorHasFieldViolation(cause, "icon_data");
 
-/** Whether an `invalid_argument` rejection is about the uploaded logo. */
-export const mentionsLogoRejection = (cause: unknown): boolean =>
-  rpcErrorHasFieldViolation(cause, "logo_data");
-
-/**
- * Whether an `invalid_argument` rejection is about the uploaded sign-in image.
- * Its RPC is the only one the branding screen calls that carries the image in
- * `image_data`, so the field alone tells it apart.
- */
-export const mentionsSignInImageRejection = (cause: unknown): boolean =>
-  rpcErrorHasFieldViolation(cause, "image_data");
-
 /**
  * Whether an `invalid_argument` rejection is about the image sent for a single
  * aspect ratio. Those RPCs carry the image in `image_data`, so the whole

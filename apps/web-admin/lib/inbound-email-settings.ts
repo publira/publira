@@ -2,12 +2,11 @@ import type {
   InboundEmailProvider as RpcInboundEmailProvider,
   TenantInboundEmailSettings as RpcTenantInboundEmailSettings,
 } from "@publira/api-client/admin/types";
-import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
   rethrowUnclassifiedRpcError,
+  RPC_FIELD_VIOLATION_REASON,
   rpcErrorDisposition,
   rpcErrorHasFieldViolation,
-  rpcErrorRawMessage,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
@@ -28,6 +27,11 @@ import { getMessagesFor } from "./messages";
 import type { ProviderCredentialUpdate } from "./provider-credential-form";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
 import { getAccessToken } from "./session";
+import type { SettingsRefusalCopy } from "./settings-error";
+import {
+  secretEncryptionUnavailableCopy,
+  settingsFailureMessage,
+} from "./settings-error";
 import { stepUpCallOptions } from "./step-up";
 
 export type {
@@ -93,26 +97,27 @@ export type InboundEmailProviderResult =
 export const tenantInboundEmailSettingsCacheTag = (tenantId: string): string =>
   `tenant:${tenantId.trim()}:inbound-email-settings`;
 
-/**
- * Validation and encryption-not-configured errors name what the operator must
- * fix, so those categories pass the server's own text through. Other categories
- * take the shared copy — a raw `[internal]` message is not something to show.
- */
-const parseErrorMessage = (
-  cause: unknown,
-  fallback: string,
-  locale: Locale
-): string => {
-  const serverMessage = rpcErrorRawMessage(cause)?.trim() || fallback;
-
-  return rpcErrorMessage(cause, fallback, {
-    locale,
-    overrides: {
-      "invalid-argument": serverMessage,
-      precondition: serverMessage,
-    },
-  });
-};
+const inboundEmailSaveRefusals = [
+  secretEncryptionUnavailableCopy,
+  {
+    field: "provider",
+    key: "admin.settings.inbound_email.validation.provider_invalid",
+  },
+  {
+    field: "fields",
+    fieldReason: RPC_FIELD_VIOLATION_REASON.credentialRequired,
+    key: "admin.settings.inbound_email.validation.credentials_required",
+  },
+  {
+    field: "fields",
+    fieldReason: RPC_FIELD_VIOLATION_REASON.credentialTooShort,
+    key: "admin.settings.inbound_email.validation.credentials_too_short",
+  },
+  {
+    field: "fields",
+    key: "admin.settings.inbound_email.validation.credentials_invalid",
+  },
+] satisfies readonly SettingsRefusalCopy[];
 
 /**
  * The generated `TenantInboundEmailSettings` fields
@@ -218,10 +223,11 @@ const getTenantInboundEmailSettingsForSession = async (
     dropFailedCacheEntry();
 
     return {
-      message: parseErrorMessage(
+      message: settingsFailureMessage(
         error,
         t("admin.settings.inbound_email.load_failed"),
-        locale
+        locale,
+        t
       ),
       ok: false,
       requiresSignIn: isUnauthenticatedError(error),
@@ -283,10 +289,11 @@ export const getTenantInboundEmailReadiness = async (
     rethrowUnclassifiedRpcError(error);
 
     return {
-      message: parseErrorMessage(
+      message: settingsFailureMessage(
         error,
         t("admin.settings.inbound_email.load_failed"),
-        locale
+        locale,
+        t
       ),
       ok: false,
       requiresSignIn: isUnauthenticatedError(error),
@@ -328,10 +335,11 @@ const listInboundEmailProvidersForSession = async (
     dropFailedCacheEntry();
 
     return {
-      message: parseErrorMessage(
+      message: settingsFailureMessage(
         error,
         t("admin.settings.inbound_email.load_failed"),
-        locale
+        locale,
+        t
       ),
       ok: false,
       requiresSignIn: isUnauthenticatedError(error),
@@ -395,10 +403,12 @@ export const getInboundEmailProvider = async (
     rethrowUnclassifiedRpcError(error);
 
     return {
-      message: parseErrorMessage(
+      message: settingsFailureMessage(
         error,
         t("admin.settings.inbound_email.save_failed"),
-        locale
+        locale,
+        t,
+        inboundEmailSaveRefusals
       ),
       ok: false,
     };
@@ -454,10 +464,12 @@ export const updateTenantInboundEmailSettings = async (
     }
 
     return {
-      message: parseErrorMessage(
+      message: settingsFailureMessage(
         error,
         t("admin.settings.inbound_email.save_failed"),
-        locale
+        locale,
+        t,
+        inboundEmailSaveRefusals
       ),
       ok: false,
     };

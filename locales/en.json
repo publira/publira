@@ -1586,7 +1586,8 @@
       "root_title": "Could not display the admin console",
       "storage_not_configured": "Images cannot be uploaded because image storage has not been set up on the platform yet. Ask a platform operator to set it up.",
       "suspended_description": "This site has been suspended, so its admin console cannot be used. Contact the operator of this service for details.",
-      "suspended_title": "This admin console is unavailable"
+      "suspended_title": "This admin console is unavailable",
+      "secret_encryption_unavailable": "The server cannot encrypt or decrypt credentials. Ask a platform operator to set up secret encryption."
     },
     "eye_catch": {
       "label": "Cover image",
@@ -3424,7 +3425,8 @@
           "hex_color": "Enter a color in #RRGGBB form.",
           "contrast": "The contrast ratio between {$background} and {$foreground} must be at least {$minimum}:1 (currently {$actual}:1).",
           "contrast_summary": "Check these color pairs so the text stays readable.",
-          "font_family": "Enter a comma-separated list of font family names only."
+          "font_family": "Enter a comma-separated list of font family names only.",
+          "palette_required": "Enter the theme colors."
         }
       },
       "title": "Settings",
@@ -3878,7 +3880,16 @@
         "saved": "The email settings were saved.",
         "failed": "The request failed. Please try again later.",
         "save_conflict": "Another operator changed the email settings while this page was open, so nothing was saved. Reload the page and enter the change again.",
-        "sender_load_failed": "Could not load the email sender. Please try again later."
+        "sender_load_failed": "Could not load the email sender. Please try again later.",
+        "host_required": "Enter the SMTP host.",
+        "password_required": "Enter the SMTP password.",
+        "password_update_invalid": "Choose whether to keep, change, or remove the SMTP password.",
+        "stored_password_unavailable": "The saved SMTP password could not be read. Choose Change and enter the password again.",
+        "encryption_invalid": "Choose TLS, STARTTLS, or None for SMTP encryption.",
+        "from_address_invalid": "Enter a valid sender email address without a display name.",
+        "reply_to_invalid": "Enter a valid reply-to address without a display name.",
+        "test_recipient_invalid": "Enter a valid recipient email address for the SMTP test.",
+        "test_override_required": "Enable the tenant’s own SMTP settings before running a connection test."
       },
       "inbound_email": {
         "title": "Inbound email",
@@ -3971,7 +3982,10 @@
           "domain_invalid": "Enter a domain name such as reply.example.com.",
           "domain_required": "Enter the inbound domain to turn inbound email on.",
           "field_required": "Enter this value to turn inbound email on.",
-          "provider_invalid": "Choose an inbound email provider."
+          "provider_invalid": "Choose an inbound email provider.",
+          "credentials_required": "Enter the required inbound email provider credentials.",
+          "credentials_invalid": "Check the inbound email provider credentials and try again.",
+          "credentials_too_short": "Enter an inbound email credential that meets the provider’s minimum length."
         }
       },
       "email_change": {
@@ -4130,7 +4144,10 @@
         "validation": {
           "field_required": "Enter this value to turn payments on.",
           "provider_invalid": "Choose a payment provider.",
-          "currency_invalid": "Choose a currency the provider charges in."
+          "currency_invalid": "Choose a currency the provider charges in.",
+          "credentials_required": "Enter the required payment provider credentials.",
+          "credentials_invalid": "Check the payment provider credentials and try again.",
+          "provider_not_held": "This payment provider is no longer registered for this tenant."
         },
         "currency": "Currency",
         "currency_description": "Readers are charged in this currency, and every price is entered and shown in it. Only the currencies the chosen provider charges in are offered.",

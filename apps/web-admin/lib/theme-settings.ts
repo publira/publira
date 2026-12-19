@@ -1,9 +1,9 @@
 import type { TenantThemePalette } from "@publira/api-client/admin/types";
-import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
   rethrowUnclassifiedRpcError,
+  RPC_ERROR_REASON,
+  RPC_FIELD_VIOLATION_REASON,
   rpcErrorDisposition,
-  rpcErrorRawMessage,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
@@ -24,14 +24,10 @@ import {
 import { apiClient, withSessionHeaders } from "./api";
 import type { CachedRead } from "./cached-read";
 import { settleCachedRead } from "./cached-read";
-import {
-  mentionsIconRejection,
-  mentionsLogoRejection,
-  mentionsSignInImageRejection,
-  mentionsStorageNotConfigured,
-} from "./image-rejection";
 import { getMessagesFor } from "./messages";
 import { getAccessToken } from "./session";
+import type { SettingsRefusalCopy } from "./settings-error";
+import { settingsFailureMessage } from "./settings-error";
 import { toTenantBrandingImage } from "./tenant-branding-image";
 import type { TenantBrandingImage } from "./tenant-branding-image";
 
@@ -113,95 +109,66 @@ export interface UploadTenantSignInImageInput {
 export const tenantThemeCacheTag = (tenantId: string): string =>
   `tenant:${tenantId.trim()}:theme-settings`;
 
-/**
- * Theme validation errors name the offending field ("theme.primary_color must
- * be a hex color"), so the server's own text is more useful to the operator
- * than the generic wording. Everything else takes the shared copy.
- */
-const parseErrorMessage = (
-  cause: unknown,
-  fallback: string,
-  locale: Locale
-): string => {
-  const serverMessage = rpcErrorRawMessage(cause)?.trim() || fallback;
+const paletteRefusals = (
+  prefix: "theme" | "dark_theme"
+): SettingsRefusalCopy[] => [
+  { field: prefix, key: "admin.settings.theme.validation.palette_required" },
+  ...Object.keys(DEFAULT_TENANT_THEME_COLORS).flatMap(
+    (color): SettingsRefusalCopy[] => {
+      const field = `${prefix}.${color.replaceAll(
+        /[A-Z]/gu,
+        (letter) => `_${letter.toLowerCase()}`
+      )}`;
 
-  return rpcErrorMessage(cause, fallback, {
-    locale,
-    overrides: {
-      "invalid-argument": serverMessage,
-      precondition: serverMessage,
-    },
-  });
-};
+      return [
+        {
+          field,
+          fieldReason: RPC_FIELD_VIOLATION_REASON.themeColorContrast,
+          key: "admin.settings.theme.validation.contrast_summary",
+        },
+        {
+          field,
+          fieldReason: RPC_FIELD_VIOLATION_REASON.themeHexColorInvalid,
+          key: "admin.settings.theme.validation.hex_color",
+        },
+      ];
+    }
+  ),
+];
 
-/**
- * The icon rejections are worded here rather than taken from the server: the
- * handler answers in English, and the two cases it rejects — a source smaller
- * than 32px and an image it cannot decode — are already covered by one sentence
- * naming what the screen accepts. The `icon_data` field violation is what
- * separates a rejected image from any other `invalid_argument`.
- */
-const parseIconErrorMessage = async (
-  cause: unknown,
-  fallback: string,
-  locale: Locale
-): Promise<string> => {
-  const t = await getMessagesFor(locale);
+const lightThemeRefusals = [
+  ...paletteRefusals("theme"),
+  {
+    field: "theme.serif_font_family",
+    key: "admin.settings.theme.validation.font_family",
+  },
+  {
+    field: "theme.sans_font_family",
+    key: "admin.settings.theme.validation.font_family",
+  },
+] satisfies readonly SettingsRefusalCopy[];
 
-  return rpcErrorMessage(cause, fallback, {
-    locale,
-    overrides: {
-      "invalid-argument": mentionsIconRejection(cause)
-        ? t("admin.settings.icon.rejected")
-        : undefined,
-      precondition: mentionsStorageNotConfigured(cause)
-        ? t("admin.errors.storage_not_configured")
-        : undefined,
-    },
-  });
-};
+const darkThemeRefusals = paletteRefusals("dark_theme");
 
-/** The logo rejections are worded here for the same reason as the icon's. */
-const parseLogoErrorMessage = async (
-  cause: unknown,
-  fallback: string,
-  locale: Locale
-): Promise<string> => {
-  const t = await getMessagesFor(locale);
+const brandingStorageRefusal = {
+  key: "admin.errors.storage_not_configured",
+  reason: RPC_ERROR_REASON.storageNotConfigured,
+} satisfies SettingsRefusalCopy;
 
-  return rpcErrorMessage(cause, fallback, {
-    locale,
-    overrides: {
-      "invalid-argument": mentionsLogoRejection(cause)
-        ? t("admin.settings.logo.rejected")
-        : undefined,
-      precondition: mentionsStorageNotConfigured(cause)
-        ? t("admin.errors.storage_not_configured")
-        : undefined,
-    },
-  });
-};
+const iconRefusals = [
+  { field: "icon_data", key: "admin.settings.icon.rejected" },
+  brandingStorageRefusal,
+] satisfies readonly SettingsRefusalCopy[];
 
-/** The sign-in image rejections are worded here for the same reason. */
-const parseSignInImageErrorMessage = async (
-  cause: unknown,
-  fallback: string,
-  locale: Locale
-): Promise<string> => {
-  const t = await getMessagesFor(locale);
+const logoRefusals = [
+  { field: "logo_data", key: "admin.settings.logo.rejected" },
+  brandingStorageRefusal,
+] satisfies readonly SettingsRefusalCopy[];
 
-  return rpcErrorMessage(cause, fallback, {
-    locale,
-    overrides: {
-      "invalid-argument": mentionsSignInImageRejection(cause)
-        ? t("admin.settings.sign_in_image.rejected")
-        : undefined,
-      precondition: mentionsStorageNotConfigured(cause)
-        ? t("admin.errors.storage_not_configured")
-        : undefined,
-    },
-  });
-};
+const signInImageRefusals = [
+  { field: "image_data", key: "admin.settings.sign_in_image.rejected" },
+  brandingStorageRefusal,
+] satisfies readonly SettingsRefusalCopy[];
 
 const toTenantTheme = (theme?: Partial<TenantTheme> | null): TenantTheme =>
   resolveTenantThemeColors(theme);
@@ -277,10 +244,11 @@ const getTenantThemeSettingsForSession = async (
     dropFailedCacheEntry();
 
     return {
-      message: parseErrorMessage(
+      message: settingsFailureMessage(
         error,
         t("admin.settings.theme.load_failed"),
-        locale
+        locale,
+        t
       ),
       ok: false,
       requiresSignIn: isUnauthenticatedError(error),
@@ -394,10 +362,12 @@ export const updateTenantThemeSettings = async (
     rethrowUnclassifiedRpcError(error);
 
     return {
-      message: parseErrorMessage(
+      message: settingsFailureMessage(
         error,
         t("admin.settings.theme.save_failed"),
-        locale
+        locale,
+        t,
+        lightThemeRefusals
       ),
       ok: false,
     };
@@ -443,10 +413,11 @@ const getTenantDarkThemeSettingsForSession = async (
     dropFailedCacheEntry();
 
     return {
-      message: parseErrorMessage(
+      message: settingsFailureMessage(
         error,
         t("admin.settings.theme.dark.load_failed"),
-        locale
+        locale,
+        t
       ),
       ok: false,
       requiresSignIn: isUnauthenticatedError(error),
@@ -491,10 +462,12 @@ export const updateTenantDarkThemeSettings = async (
     rethrowUnclassifiedRpcError(error);
 
     return {
-      message: parseErrorMessage(
+      message: settingsFailureMessage(
         error,
         t("admin.settings.theme.dark.save_failed"),
-        locale
+        locale,
+        t,
+        darkThemeRefusals
       ),
       ok: false,
     };
@@ -528,10 +501,11 @@ export const deleteTenantDarkThemeSettings = async (
     rethrowUnclassifiedRpcError(error);
 
     return {
-      message: parseErrorMessage(
+      message: settingsFailureMessage(
         error,
         t("admin.settings.theme.dark.delete_failed"),
-        locale
+        locale,
+        t
       ),
       ok: false,
     };
@@ -575,10 +549,12 @@ export const uploadTenantIcon = async (
     rethrowUnclassifiedRpcError(error);
 
     return {
-      message: await parseIconErrorMessage(
+      message: settingsFailureMessage(
         error,
         t("admin.settings.icon.upload_failed"),
-        locale
+        locale,
+        t,
+        iconRefusals
       ),
       ok: false,
     };
@@ -618,10 +594,12 @@ export const deleteTenantIcon = async (
     rethrowUnclassifiedRpcError(error);
 
     return {
-      message: await parseIconErrorMessage(
+      message: settingsFailureMessage(
         error,
         t("admin.settings.icon.delete_failed"),
-        locale
+        locale,
+        t,
+        iconRefusals
       ),
       ok: false,
     };
@@ -665,10 +643,12 @@ export const uploadTenantLogo = async (
     rethrowUnclassifiedRpcError(error);
 
     return {
-      message: await parseLogoErrorMessage(
+      message: settingsFailureMessage(
         error,
         t("admin.settings.logo.upload_failed"),
-        locale
+        locale,
+        t,
+        logoRefusals
       ),
       ok: false,
     };
@@ -708,10 +688,12 @@ export const deleteTenantLogo = async (
     rethrowUnclassifiedRpcError(error);
 
     return {
-      message: await parseLogoErrorMessage(
+      message: settingsFailureMessage(
         error,
         t("admin.settings.logo.delete_failed"),
-        locale
+        locale,
+        t,
+        logoRefusals
       ),
       ok: false,
     };
@@ -755,10 +737,12 @@ export const uploadTenantSignInImage = async (
     rethrowUnclassifiedRpcError(error);
 
     return {
-      message: await parseSignInImageErrorMessage(
+      message: settingsFailureMessage(
         error,
         t("admin.settings.sign_in_image.upload_failed"),
-        locale
+        locale,
+        t,
+        signInImageRefusals
       ),
       ok: false,
     };
@@ -798,10 +782,12 @@ export const deleteTenantSignInImage = async (
     rethrowUnclassifiedRpcError(error);
 
     return {
-      message: await parseSignInImageErrorMessage(
+      message: settingsFailureMessage(
         error,
         t("admin.settings.sign_in_image.delete_failed"),
-        locale
+        locale,
+        t,
+        signInImageRefusals
       ),
       ok: false,
     };

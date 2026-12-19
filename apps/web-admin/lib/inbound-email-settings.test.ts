@@ -5,10 +5,16 @@ import {
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { getMessagesFor } from "./messages";
 import {
   SECRET_UPDATE_MODE_REPLACE,
   SECRET_UPDATE_MODE_UNCHANGED,
 } from "./secret-update";
+import {
+  settingsErrorInfo,
+  settingsFieldViolation,
+  unstructuredSettingsError,
+} from "./settings-error.test-helpers";
 
 const {
   mockCacheLife,
@@ -102,6 +108,24 @@ describe("inbound-email-settings", () => {
     vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it("localizes an unstructured refusal when loading the settings", async () => {
+    mockGetTenantInboundEmailSettingsApi.mockRejectedValueOnce(
+      unstructuredSettingsError(Code.InvalidArgument)
+    );
+
+    const { getTenantInboundEmailSettings } =
+      await import("./inbound-email-settings");
+
+    const t = await getMessagesFor("ja");
+
+    await expect(
+      getTenantInboundEmailSettings("TENANT001", "ja")
+    ).resolves.toMatchObject({
+      message: t("errors.rpc.invalid-argument"),
+      ok: false,
+    });
   });
 
   it("reads the settings the screen may show under the tenant's tag", async () => {
@@ -360,31 +384,66 @@ describe("inbound-email-settings", () => {
     const { updateTenantInboundEmailSettings } =
       await import("./inbound-email-settings");
 
-    const result = await updateTenantInboundEmailSettings(updateInput, "en");
+    const result = await updateTenantInboundEmailSettings(updateInput, "ja");
+
+    const t = await getMessagesFor("ja");
 
     expect(result).toEqual({
       domainInvalid: true,
-      message: expect.any(String),
+      message: t("errors.validation"),
       ok: false,
     });
   });
 
-  it("passes any other refusal of the update through as the server words it", async () => {
-    mockUpdateTenantInboundEmailSettingsApi.mockRejectedValueOnce(
-      new ConnectError(
-        "inbound email secret encryption is not configured",
-        Code.FailedPrecondition
-      )
-    );
+  it.each([
+    [
+      "missing credentials",
+      settingsFieldViolation("fields", "CREDENTIAL_REQUIRED"),
+      "admin.settings.inbound_email.validation.credentials_required",
+    ],
+    [
+      "short credentials",
+      settingsFieldViolation("fields", "CREDENTIAL_TOO_SHORT"),
+      "admin.settings.inbound_email.validation.credentials_too_short",
+    ],
+    [
+      "invalid credentials",
+      settingsFieldViolation("fields"),
+      "admin.settings.inbound_email.validation.credentials_invalid",
+    ],
+    [
+      "invalid provider",
+      settingsFieldViolation("provider"),
+      "admin.settings.inbound_email.validation.provider_invalid",
+    ],
+    [
+      "unavailable encryption",
+      settingsErrorInfo("SECRET_ENCRYPTION_UNAVAILABLE"),
+      "admin.errors.secret_encryption_unavailable",
+    ],
+    [
+      "unstructured validation",
+      unstructuredSettingsError(Code.InvalidArgument),
+      "errors.rpc.invalid-argument",
+    ],
+    [
+      "unstructured precondition",
+      unstructuredSettingsError(Code.FailedPrecondition),
+      "admin.settings.inbound_email.save_failed",
+    ],
+  ] as const)(
+    "localizes a refused inbound email settings save for %s",
+    async (_name, error, key) => {
+      mockUpdateTenantInboundEmailSettingsApi.mockRejectedValueOnce(error);
 
-    const { updateTenantInboundEmailSettings } =
-      await import("./inbound-email-settings");
+      const { updateTenantInboundEmailSettings } =
+        await import("./inbound-email-settings");
 
-    const result = await updateTenantInboundEmailSettings(updateInput, "en");
+      const t = await getMessagesFor("ja");
 
-    expect(result).toEqual({
-      message: "inbound email secret encryption is not configured",
-      ok: false,
-    });
-  });
+      await expect(
+        updateTenantInboundEmailSettings(updateInput, "ja")
+      ).resolves.toEqual({ message: t(key), ok: false });
+    }
+  );
 });

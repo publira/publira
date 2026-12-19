@@ -1,8 +1,4 @@
-import { rpcErrorMessage } from "@publira/api-client/error-messages";
-import {
-  rethrowUnclassifiedRpcError,
-  rpcErrorRawMessage,
-} from "@publira/api-client/errors";
+import { rethrowUnclassifiedRpcError } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import { DEFAULT_TIME_ZONE } from "@publira/utils";
 
@@ -11,6 +7,7 @@ import { apiClient, withSessionHeaders } from "./api";
 import { getMessagesFor } from "./messages";
 import { getTenantPublicInfo } from "./public-api";
 import { getAccessToken } from "./session";
+import { settingsFailureMessage } from "./settings-error";
 
 export type GetTenantTimezoneResult =
   | { ok: true; timezone: string }
@@ -19,24 +16,6 @@ export type GetTenantTimezoneResult =
 export type UpdateTenantTimezoneResult =
   | { ok: true; timezone: string }
   | { ok: false; message: string };
-
-/**
- * The server rejects an unknown IANA name with `invalid_argument` and names the
- * field ("timezone must be a valid IANA time zone name"), which is more useful
- * to the operator than the generic wording. Everything else takes the shared copy.
- */
-const parseErrorMessage = (
-  cause: unknown,
-  fallback: string,
-  locale: Locale
-): string => {
-  const serverMessage = rpcErrorRawMessage(cause)?.trim() || fallback;
-
-  return rpcErrorMessage(cause, fallback, {
-    locale,
-    overrides: { "invalid-argument": serverMessage },
-  });
-};
 
 /**
  * The saved zone, for the settings screen that edits it.
@@ -129,10 +108,17 @@ export const updateTenantTimezone = async (
     rethrowUnclassifiedRpcError(error);
 
     return {
-      message: parseErrorMessage(
+      message: settingsFailureMessage(
         error,
         t("admin.settings.timezone.save_failed"),
-        locale
+        locale,
+        t,
+        [
+          {
+            field: "timezone",
+            key: "admin.settings.timezone.validation.invalid",
+          },
+        ]
       ),
       ok: false,
     };
