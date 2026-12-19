@@ -4,9 +4,11 @@ import {
   smtpTestFailureErrorMessage,
 } from "@publira/api-client/error-messages";
 import {
+  RPC_ERROR_REASON,
   rethrowUnclassifiedRpcError,
   rpcErrorDisposition,
   rpcErrorHasFieldViolation,
+  rpcErrorHasReason,
   rpcErrorRawMessage,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
@@ -31,6 +33,8 @@ export type { TenantSmtpSettings } from "./email-settings-shared";
 
 export interface UpdateTenantSmtpSettingsInput {
   tenantId: string;
+  /** {@link TenantSmtpSettings.revision} as the form was rendered with it. */
+  expectedRevision: bigint;
   smtpOverrideEnabled: boolean;
   host: string;
   port: number;
@@ -147,6 +151,7 @@ type RawTenantEmailSettings = Pick<
   | "host"
   | "port"
   | "replyTo"
+  | "revision"
   | "smtpOverrideEnabled"
   | "username"
 >;
@@ -161,6 +166,7 @@ const toTenantSmtpSettings = (
   host: settings?.host ?? "",
   port: settings?.port ?? 587,
   replyTo: settings?.replyTo ?? "",
+  revision: settings?.revision ?? 0n,
   smtpOverrideEnabled: Boolean(settings?.smtpOverrideEnabled),
   username: settings?.username ?? "",
 });
@@ -315,6 +321,7 @@ export const updateTenantEmailSettings = async (
     const response = await apiClient.emailSettings.updateTenantEmailSettings(
       {
         encryption: input.encryption,
+        expectedRevision: input.expectedRevision,
         fromAddress: input.fromAddress,
         fromName: input.fromName,
         host: input.host,
@@ -334,6 +341,12 @@ export const updateTenantEmailSettings = async (
     rethrowReauthenticationRequiredRpcError(error);
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
+
+    // Checked before the server's own precondition text passes through: this
+    // refusal is the form being stale, which only a reload mends.
+    if (rpcErrorHasReason(error, RPC_ERROR_REASON.tenantSettingsChanged)) {
+      return { message: t("admin.settings.email.save_conflict"), ok: false };
+    }
 
     // The one refusal naming the username is a password, entered or kept from
     // the stored settings, with no username to authenticate it.

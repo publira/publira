@@ -11,4 +11,10 @@ export interface TenantSmtpSettings {
   fromAddress: string;
   replyTo: string;
   hasPassword: boolean;
+  /**
+   * The revision the settings were read at, which a save sends back so the API
+   * refuses it once another save has moved the settings on; `0n` means none
+   * have been saved yet.
+   */
+  revision: bigint;
 }

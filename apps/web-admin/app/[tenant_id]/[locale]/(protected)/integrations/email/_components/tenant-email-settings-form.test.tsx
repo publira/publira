@@ -77,6 +77,7 @@ const storedSettings = (
   host: "smtp.tenant.example",
   port: 587,
   replyTo: "",
+  revision: 5n,
   smtpOverrideEnabled: true,
   username: "tenant-user",
   ...overrides,
@@ -381,6 +382,18 @@ describe("TenantEmailSettingsForm", () => {
     await waitFor(() => {
       expect(recipient.disabled).toBe(false);
     });
+  });
+
+  // The API refuses a save over settings another one moved on, which it can
+  // only tell from the revision the form was rendered with.
+  it("posts the revision the settings were read at with the save", async () => {
+    const saveAction = refusedSave();
+    await renderForm(storedSettings(), { saveAction });
+
+    fireEvent.click(saveButton());
+
+    await screen.findByText("Could not save.");
+    expect(saveAction.mock.calls[0]?.[1].get("revision")).toBe("5");
   });
 
   it("keeps the stored password until the administrator asks to change it", async () => {
