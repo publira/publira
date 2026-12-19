@@ -263,7 +263,7 @@ Where a line has a tax rate, every line also gives its **Tax rate** and its **Ta
 
 Above the totals the screen says where the month stands:
 
-- **This month is still in progress.** It can be closed once its last day is over in the tenant's time zone.
+- **This month is still in progress.** It can be closed five minutes after its last day is over in the tenant's time zone.
 - **This month is over and ready to close.** **Close month** closes it.
 - **This month closes automatically on** a date. The month is closed by `publira worker` on that date, and the console offers no way to close it by hand.
 
