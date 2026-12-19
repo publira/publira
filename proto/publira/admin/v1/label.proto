@@ -38,6 +38,7 @@ message GetLabelResponse {
 
 message CreateLabelRequest {
   publira.types.v1.TenantContext tenant = 1;
+  // Required, at most 255 characters.
   string name = 2;
   bytes eye_catch_image_data = 3;
   string eye_catch_image_content_type = 4;
@@ -51,6 +52,7 @@ message UpdateLabelRequest {
   publira.types.v1.TenantContext tenant = 1;
   reserved 2;
   reserved "public_id";
+  // Required, at most 255 characters.
   string name = 3;
   bytes eye_catch_image_data = 4;
   string eye_catch_image_content_type = 5;

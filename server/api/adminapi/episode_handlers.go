@@ -612,6 +612,9 @@ func (s *adminServer) CreateEpisode(
 	if strings.TrimSpace(req.Title) == "" {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "title is required")
 	}
+	if err := refuseTextOverBound(req.Title, maxCatalogTitleRunes, "title"); err != nil {
+		return nil, err
+	}
 	translationLocale, err := offeredLocale(req.Locale, tenant)
 	if err != nil {
 		return nil, err
@@ -1520,6 +1523,9 @@ func (s *adminServer) UpdateEpisodeTitle(
 	}
 	if strings.TrimSpace(req.Title) == "" {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "title is required")
+	}
+	if err := refuseTextOverBound(req.Title, maxCatalogTitleRunes, "title"); err != nil {
+		return nil, err
 	}
 	translationLocale, err := offeredLocale(req.Locale, tenant)
 	if err != nil {

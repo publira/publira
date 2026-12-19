@@ -359,6 +359,10 @@ func (s *adminServer) IssueAccessTicket(
 	if err != nil {
 		return nil, err
 	}
+	note := strings.TrimSpace(req.Note)
+	if err := refuseTextOverBound(note, maxAccessTicketNoteRunes, "note"); err != nil {
+		return nil, err
+	}
 
 	// Idempotent re-issue: return the existing non-revoked ticket, with created
 	// left false, when one already covers this pair. Requested expires_at and
@@ -383,7 +387,6 @@ func (s *adminServer) IssueAccessTicket(
 		return nil, s.internalDBError(ctx, "failed to get non-revoked access ticket", existingErr, "tenant_id", tenant.ID.String(), "user_id", userID.String(), "episode_id", episodeID.String())
 	}
 
-	note := strings.TrimSpace(req.Note)
 	ticketID, err := uuid.NewV7()
 	if err != nil {
 		return nil, s.internalError(ctx, "failed to generate an access ticket ID", err, "tenant_id", tenant.ID.String())

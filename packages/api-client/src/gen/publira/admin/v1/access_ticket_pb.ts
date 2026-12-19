@@ -210,6 +210,8 @@ export type IssueAccessTicketRequest = Message<"publira.admin.v1.IssueAccessTick
   expiresAt: string;
 
   /**
+   * At most 1,000 characters once trimmed.
+   *
    * @generated from field: string note = 5;
    */
   note: string;

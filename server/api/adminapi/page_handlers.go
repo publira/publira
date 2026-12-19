@@ -252,6 +252,9 @@ func validatePageTitle(title string) (string, error) {
 	if normalized == "" {
 		return "", connect.NewError(connect.CodeInvalidArgument, "title is required")
 	}
+	if err := refuseTextOverBound(normalized, maxCatalogTitleRunes, "title"); err != nil {
+		return "", err
+	}
 	return normalized, nil
 }
 

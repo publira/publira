@@ -73,6 +73,7 @@ message IssueAccessTicketRequest {
   publira.types.v1.TenantContext tenant = 1;
   // RFC3339; empty for no expiry.
   string expires_at = 4;
+  // At most 1,000 characters once trimmed.
   string note = 5;
   // The primary key of the user who receives viewing rights.
   string user_id = 6;

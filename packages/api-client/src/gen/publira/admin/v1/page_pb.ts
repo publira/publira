@@ -32,6 +32,8 @@ export type CreatePageRequest = Message<"publira.admin.v1.CreatePageRequest"> & 
   slug: string;
 
   /**
+   * Required, at most 255 characters once trimmed.
+   *
    * @generated from field: string title = 3;
    */
   title: string;
@@ -86,7 +88,8 @@ export type UpdatePageRequest = Message<"publira.admin.v1.UpdatePageRequest"> & 
   /**
    * optional so a footer-only update does not write back a title the client
    * read before someone else renamed the translation. Unset leaves the stored
-   * title; a set one must not be blank.
+   * title; a set one must not be blank and is at most 255 characters once
+   * trimmed.
    *
    * @generated from field: optional string title = 3;
    */
@@ -599,6 +602,8 @@ export type CreatePageTranslationRequest = Message<"publira.admin.v1.CreatePageT
   locale: string;
 
   /**
+   * Required, at most 255 characters once trimmed.
+   *
    * @generated from field: string title = 4;
    */
   title: string;
