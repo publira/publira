@@ -301,9 +301,7 @@ test.describe("web-platform search settings", () => {
       await expect(
         page
           .getByRole("status")
-          .getByText(
-            "The submitted values are invalid. Check them and try again."
-          )
+          .getByText("Please check the information you entered.")
       ).toBeVisible();
       await expect(editor).toHaveValue(UNKNOWN_TOKENIZER_DEFINITION);
       await expect(
@@ -404,9 +402,7 @@ test.describe("web-platform search settings", () => {
       await expect(
         english
           .getByRole("status")
-          .getByText(
-            "The submitted values are invalid. Check them and try again."
-          )
+          .getByText("Please check the information you entered.")
       ).toBeVisible();
       await expect(editor).toHaveValue(UNKNOWN_TOKENIZER_DEFINITION);
 
