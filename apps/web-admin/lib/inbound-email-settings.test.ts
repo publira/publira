@@ -117,6 +117,7 @@ describe("inbound-email-settings", () => {
 
     const { getTenantInboundEmailSettings } =
       await import("./inbound-email-settings");
+
     const t = await getMessagesFor("ja");
 
     await expect(
