@@ -3,8 +3,8 @@ import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/typography/autospaced_text.dart';
 
-/// What stands beside a campaign price wherever the app quotes one: the
-/// regular price struck through, and until when the campaign lasts.
+/// The end of a campaign and, when the app quotes the tenant's price, the
+/// regular price struck through.
 ///
 /// The regular price stays on screen because the campaign is only worth
 /// something against it, and it is what the episode costs again afterwards.
@@ -24,8 +24,8 @@ class CampaignPriceNote extends StatelessWidget {
   /// The episode's regular price, in the minor unit of [currency].
   final int price;
 
-  /// The ISO 4217 code of the currency [price] is in, the tenant's.
-  final String currency;
+  /// The tenant's currency. A store quote omits the tenant's regular price.
+  final String? currency;
 
   final DateTime endsAt;
 
@@ -39,21 +39,25 @@ class CampaignPriceNote extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final messages = AppMessages.of(context);
-    final regular = messages.formatPrice(price, currency);
+    final currency = this.currency;
+    final regular = currency == null
+        ? null
+        : messages.formatPrice(price, currency);
     return Wrap(
       spacing: 8,
       runSpacing: 4,
       alignment: alignment,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        AutospacedText(
-          regular,
-          semanticsLabel: messages.commonRegularPrice(price: regular),
-          style: TextStyle(
-            color: color,
-            decoration: TextDecoration.lineThrough,
+        if (regular != null)
+          AutospacedText(
+            regular,
+            semanticsLabel: messages.commonRegularPrice(price: regular),
+            style: TextStyle(
+              color: color,
+              decoration: TextDecoration.lineThrough,
+            ),
           ),
-        ),
         DecoratedBox(
           decoration: BoxDecoration(
             color: theme.colorScheme.secondaryContainer,

@@ -21,6 +21,11 @@ enum StorePurchaseOutcome {
   cancelled,
 }
 
+/// Older servers used the same product IDs to open store purchases but did
+/// not include them in catalog reads or promotion quotes.
+String episodeStoreProductId(String id, int price) =>
+    id.isEmpty && price > 0 ? 'episode_$price' : id;
+
 /// The store this device buys through, or `null` where there is none.
 InAppPurchaseStore? deviceInAppPurchaseStore() {
   if (kIsWeb) {
@@ -122,13 +127,20 @@ class StorePurchaser extends StoreTransactions<StorePurchaseOutcome> {
   Future<StorePurchaseOutcome> buy(
     String episodeInternalId, {
     String promotionCode = '',
-  }) => _buy(
-    () => repository.startStorePurchase(
+    String? quotedProductId,
+  }) => _buy(() async {
+    final intent = await repository.startStorePurchase(
       episodeInternalId,
       store,
       promotionCode: promotionCode,
-    ),
-  );
+    );
+    if (!intent.recorded &&
+        quotedProductId != null &&
+        intent.productId != quotedProductId) {
+      throw const PurchaseFailure(PurchaseFailureKind.notSold);
+    }
+    return intent;
+  });
 
   /// Opens the payment sheet for the pack of the tenant's coins [coinPackId]
   /// names, as [buy] does for an episode. The server grants the coins once it

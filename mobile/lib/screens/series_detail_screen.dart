@@ -39,6 +39,7 @@ import 'package:publira/purchase/payment_lock.dart';
 import 'package:publira/purchase/promotion_code.dart';
 import 'package:publira/purchase/purchase_failure.dart';
 import 'package:publira/purchase/purchase_repository.dart';
+import 'package:publira/purchase/store_purchaser.dart';
 import 'package:publira/router.dart';
 import 'package:publira/typography/autospaced_text.dart';
 import 'package:publira/typography/autospaced_tooltip.dart';
@@ -190,6 +191,7 @@ class _SeriesDetailScreenState extends State<SeriesDetailScreen> {
               child: _SeriesDetailBody(
                 detail: detail,
                 checkout: widget.checkout,
+                onReloadCatalog: _reload,
               ),
             ),
           ),
@@ -255,9 +257,14 @@ class _DetailMessage extends StatelessWidget {
 }
 
 class _SeriesDetailBody extends StatefulWidget {
-  const _SeriesDetailBody({required this.detail, this.checkout});
+  const _SeriesDetailBody({
+    required this.detail,
+    required this.onReloadCatalog,
+    this.checkout,
+  });
 
   final SeriesDetail detail;
+  final VoidCallback onReloadCatalog;
   final CheckoutOutcome? checkout;
 
   @override
@@ -303,10 +310,10 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
   /// they include. False while it could not be read.
   var _taxIncluded = false;
 
-  /// Whether the tenant sells through its web checkout, which is the only way
-  /// a rental, a volume, or the rest of a series is sold: the store sells the
-  /// permanent copy of one episode alone.
-  var _sellsOnWeb = false;
+  AppPurchaseRoute? _purchaseRoute;
+  bool get _sellsOnWeb => _purchaseRoute == AppPurchaseRoute.externalCheckout;
+  bool get _sellsInStore => _purchaseRoute == AppPurchaseRoute.store;
+  Future<Map<String, String>>? _storePrices;
 
   /// Whether the tenant holds a promotion code, so the volumes offer a field
   /// for one. False while it could not be read.
@@ -454,8 +461,18 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
       _windowClose = null;
       return;
     }
-    _windowClose = Timer(soonest.difference(now), () {
+    final closesAt = soonest;
+    _windowClose = Timer(closesAt.difference(now), () {
       if (!mounted) {
+        return;
+      }
+      if (_sellsInStore &&
+          widget.detail.episodes.any(
+            (episode) =>
+                episode.storeProductId.isNotEmpty &&
+                episode.campaign?.endsAt == closesAt,
+          )) {
+        widget.onReloadCatalog();
         return;
       }
       setState(_scheduleWindowClose);
@@ -579,14 +596,27 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
     if (!mounted || read != _purchaseReads || readerId != _readerId) {
       return;
     }
+    final now = DateTime.now();
+    final storePrices = acceptsPayments && route == AppPurchaseRoute.store
+        ? PurchaseScope.maybeOf(context)?.storePurchaser?.prices({
+            for (final episode in widget.detail.episodes)
+              if (holdings?.access[episode.id] == EpisodeAccess.locked &&
+                  episode.price > 0 &&
+                  episode.purchaseSurface != EpisodePurchaseSurface.web)
+                _storeProductFor(episode, now),
+          })
+        : null;
     setState(() {
       _holdings = holdings;
       _holdingsFailed = holdings == null;
-      // A price nobody can read is no purchase to offer.
-      _acceptsPayments = acceptsPayments && currency != null;
+      _acceptsPayments =
+          acceptsPayments &&
+          (route == AppPurchaseRoute.store ||
+              route == AppPurchaseRoute.externalCheckout && currency != null);
       _currency = currency;
       _taxIncluded = invoice.taxIncluded;
-      _sellsOnWeb = route == AppPurchaseRoute.externalCheckout;
+      _purchaseRoute = route;
+      _storePrices = storePrices;
       _acceptsPromotionCodes = promotionCodes;
     });
   }
@@ -619,6 +649,12 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
       episode.purchaseSurface != EpisodePurchaseSurface.web &&
       _access[episode.id] == EpisodeAccess.locked;
 
+  String _storeProductFor(EpisodeItem episode, DateTime now) =>
+      episodeStoreProductId(
+        episode.storeProductId,
+        episode.campaignAt(now)?.price ?? episode.price,
+      );
+
   /// The campaign open on [episode] at [now], for a row that quotes its price,
   /// and `null` for any other row. A free window open over a campaign still
   /// opens the episode to everyone, so it wins; a row of an episode the
@@ -627,7 +663,7 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
   EpisodeCampaign? _quotedCampaign(EpisodeItem episode, DateTime now) {
     if (episode.isFreeAt(now) ||
         _includedInPlan(episode) ||
-        _currency == null ||
+        _currency == null && !(_sellsInStore && _buyable(episode)) ||
         _acceptsPayments &&
             episode.purchaseSurface == EpisodePurchaseSurface.web) {
       return null;
@@ -1319,7 +1355,9 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
                                       'episode-campaign-${episode.id}',
                                     ),
                                     price: episode.price,
-                                    currency: _currency!,
+                                    currency: _sellsInStore && _buyable(episode)
+                                        ? null
+                                        : _currency,
                                     endsAt: campaign.endsAt,
                                   ),
                             rental: rental,
@@ -1348,13 +1386,20 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
                               onSave: () =>
                                   unawaited(_saveOffline(downloader, episode)),
                             ),
-                      buy: rental == null && _buyable(episode)
+                      buy:
+                          freeUntil == null &&
+                              rental == null &&
+                              _buyable(episode)
                           ? BuyEpisodeButton(
                               episodeId: episode.id,
                               episodeInternalId: episode.internalId,
                               price: campaign?.price ?? episode.price,
-                              currency: _currency!,
+                              currency: _currency,
                               taxIncluded: _taxIncluded,
+                              storeProductId: _sellsInStore
+                                  ? _storeProductFor(episode, now)
+                                  : null,
+                              storePrices: _storePrices,
                               compact: true,
                               signInReturnTo: AppRoutes.episodeViewerPath(
                                 series.id,

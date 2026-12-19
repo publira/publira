@@ -506,27 +506,24 @@ void main() {
     testWidgets('says so on a device that cannot pay', (tester) async {
       platform.available = false;
       await pumpApp(tester, session: fakeSession);
-      await pumpUntilFound(tester, buy);
-
-      await tester.tap(buy);
       await pumpUntilFound(
         tester,
-        snackBar(
-          'Purchases are not available on this device. Check that you are '
-          'signed in to the store and that purchases are allowed.',
+        find.text(
+          'This episode cannot be bought in the app right now. Try again later.',
         ),
       );
+      expect(tester.widget<FilledButton>(buy).onPressed, isNull);
       expect(purchases.storeIntents, isEmpty);
       expect(platform.bought, isEmpty);
     });
 
-    testWidgets('says so when the store has no product for the price', (
+    testWidgets('says so when the store removes a product after it is quoted', (
       tester,
     ) async {
-      platform.products = {};
       await pumpApp(tester, session: fakeSession);
-      await pumpUntilFound(tester, buy);
+      await pumpUntilFound(tester, find.text('Buy for ¥500'));
 
+      platform.products = {};
       await tester.tap(buy);
       await pumpUntilFound(
         tester,

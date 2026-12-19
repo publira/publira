@@ -364,6 +364,7 @@ class EpisodeItem {
     this.locale = '',
     required this.orderIndex,
     required this.price,
+    this.storeProductId = '',
     this.rentalPrice = 0,
     this.rentalPeriodHours = 0,
     this.purchaseSurface = EpisodePurchaseSurface.all,
@@ -397,6 +398,10 @@ class EpisodeItem {
   /// What the permanent copy costs. It stays the stored price while a
   /// [campaign] undercuts it, because that is what it costs again afterwards.
   final int price;
+
+  /// The product for the current permanent-copy price, including a campaign
+  /// when one is open. Empty when the catalog gives the app no store offer.
+  final String storeProductId;
 
   /// What renting the episode costs, in the unit [price] is in, and how long
   /// the rental opens it. Both are 0 on an episode that is not rented, and on

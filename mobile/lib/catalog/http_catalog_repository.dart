@@ -1491,6 +1491,7 @@ class HttpCatalogRepository implements CatalogRepository {
       locale: episode.locale.trim(),
       orderIndex: episode.orderIndex,
       price: episode.price,
+      storeProductId: episode.storeProductId.trim(),
       rentalPrice: episode.rentalPrice,
       rentalPeriodHours: episode.rentalPeriodHours,
       purchaseSurface: _purchaseSurface(episode.purchaseAvailability),
