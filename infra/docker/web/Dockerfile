@@ -47,7 +47,7 @@ RUN --mount=type=cache,id=pnpm,target=/var/cache/pnpm \
   pnpm install --store-dir /var/cache/pnpm --frozen-lockfile --no-runtime --filter @publira/monorepo
 
 # Generate a partial monorepo with a pruned lockfile for the target workspace.
-RUN pnpm exec turbo prune "@publira/${APP_NAME}" --docker
+RUN pnpm turbo prune "@publira/${APP_NAME}" --docker
 
 # -----------------------------------------------------------------------------
 FROM base AS builder

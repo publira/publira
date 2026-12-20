@@ -43,7 +43,7 @@ Each area carries its own documentation: the `README.md` of a directory is the r
 
 ### Dev Container (the supported path)
 
-The repository ships a Dev Container under [`.devcontainer/`](.devcontainer/devcontainer.json) with every tool below preinstalled, so a contributor who uses it installs nothing but Docker and an editor that speaks the Dev Container protocol (VS Code with the Dev Containers extension, or the `devcontainer` CLI). The container image is `ghcr.io/publira/base-images/publira-dev`, built in the `publira/base-images` repository, and its `postCreateCommand` runs `task setup`, which installs dependencies and initializes the database and the object storage bucket. The definition asks the host for four CPUs.
+The repository ships a Dev Container under [`.devcontainer/`](.devcontainer/devcontainer.json) with the SDKs and system dependencies preinstalled, so a contributor who uses it installs only Docker and an editor that speaks the Dev Container protocol (VS Code with the Dev Containers extension, or the `devcontainer` CLI). The container image is `ghcr.io/publira/base-images/publira-dev`, built in the `publira/base-images` repository, and its `postCreateCommand` installs the workspace CLI tools with pnpm and runs `pnpm task setup` to initialize the database and the object storage bucket. The definition asks the host for four CPUs.
 
 The dependency services — PostgreSQL, Valkey, RustFS, Mailpit, Jaeger, and a Traefik edge — start with the container. [Dependency services](#dependency-services) below explains how the container reaches them and which ports they are published on.
 
@@ -86,29 +86,25 @@ Outside the Dev Container you install the toolchain yourself. Install the versio
 
 | Tool | Where the pin lives | Needed for |
 | --- | --- | --- |
-| [Task](https://taskfile.dev/) | `TASK_VERSION` in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Every `task` command |
 | Docker Engine with Compose v2 | Not pinned | The dependency services, the Testcontainers tests in `task server:test`, E2E |
 | [pnpm](https://pnpm.io/) | `devEngines.packageManager` in [`package.json`](package.json) | The web apps and shared packages. Any pnpm 11 or later on `PATH` switches to the pinned version on its own; pnpm 10 and earlier ignore the pin and run the workspace as themselves |
 | Node.js | `devEngines.runtime` in [`package.json`](package.json) | Downloaded by pnpm on demand (`onFail: download`); nothing to install by hand |
 | Go | `go-version` in [`.github/workflows/ci.yml`](.github/workflows/ci.yml); [`server/go.mod`](server/go.mod) states the minimum the module accepts | The Go backend |
 | libvips (`libvips-dev` and `pkg-config`) | Not pinned; installed by the Go jobs in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Building and testing the Go backend, whose image delivery in `publira server` links libvips through Manael |
-| [golangci-lint](https://golangci-lint.run/) | `GOLANGCI_LINT_VERSION` in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | `task server:lint` |
-| [sqlc](https://sqlc.dev/) | `SQLC_VERSION` in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | `task gen` and `sqlc diff` |
-| [buf](https://buf.build/) | `BUF_VERSION` in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | `task gen` |
-| [golang-migrate](https://github.com/golang-migrate/migrate) | `MIGRATE_VERSION` in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | `task db:*` |
 | PostgreSQL client (`psql`) | Not pinned | `task db:setup` (the seeds) and `task db:console` |
 | AWS CLI | Not pinned | `task storage:init`, `task storage:seed` |
 | [Flutter](https://docs.flutter.dev/get-started/install) | `FLUTTER_VERSION`, and `FLUTTER_COMMIT` beside it, in [`.github/workflows/ci.yml`](.github/workflows/ci.yml); [`mobile/pubspec.yaml`](mobile/pubspec.yaml) states the Dart SDK constraint | The mobile app; [`scripts/setup-flutter.sh`](scripts/setup-flutter.sh) installs the pinned SDK on a workstation as it does in CI |
-| [wait4x](https://github.com/wait4x/wait4x) | `WAIT4X_VERSION` in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | `task e2e` and `task e2e:bootstrap` |
 
-With the tools installed:
+The root [`package.json`](package.json) pins the CLI tools. From the repository root, run `pnpm install`, then invoke the tools with `pnpm <command>`, for example `pnpm task gen` or `pnpm sqlc diff`.
+
+With the SDKs and system dependencies installed:
 
 1. Start the dependency services with `docker compose up -d` from the repository root.
 2. Export the variables under [Environment variables on the host](#environment-variables-on-the-host). The defaults name the Compose services, which resolve only inside the Dev Container.
-3. Run `task setup`. It installs the Node.js and Go dependencies, runs `flutter pub get`, applies the migrations and the seed, and fills the storage bucket with the images that seed's rows name. Without Flutter, run the pieces you need instead: `task deps`, `task db:setup`, and `task storage:seed`.
-4. Run `task dev` to start every server and web app, or the per-area tasks that `task --list` shows, and open them through the edge on `localhost:3080`.
+3. Run `pnpm install`, then `pnpm task setup`. It installs the Node.js and Go dependencies, runs `flutter pub get`, applies the migrations and the seed, and fills the storage bucket with the images that seed's rows name. Without Flutter, run the pieces you need instead: `pnpm task server:deps`, `pnpm task db:setup`, and `pnpm task storage:seed`.
+4. Run `pnpm task dev` to start every server and web app, or the per-area tasks that `pnpm task --list` shows, and open them through the edge on `localhost:3080`.
 
-The shortest path to a green check needs only Task, pnpm, Go, and libvips: `task deps` followed by the commands in [Verifying a change](#verifying-a-change).
+The local checks use `pnpm install` and `pnpm task server:deps`, followed by the commands in [Verifying a change](#verifying-a-change).
 
 #### Environment variables on the host
 
@@ -193,7 +189,7 @@ A profile records the shape it was written in, and a command that loads one refu
 
 A profile's secrets and run logs are stored under `~/.publira/dev-env` by default. Override the location with `PUBLIRA_DEV_ENV_HOME` only when you need to. The scripts create and drop a profile's database as the `postgres` superuser of `compose.yaml` on the profile's PostgreSQL host; `PUBLIRA_DEV_ENV_POSTGRES_ADMIN_URL` replaces that connection for a server with other credentials. Both variables are read solely by the development environment scripts.
 
-A new worktree has no `node_modules/`, so its first commit fails in the `oxfmt` job of the `pre-commit` [Git hook](#git-hooks) until `task deps` has run there. A worktree Claude Code creates under `.claude/worktrees/` — with `claude --worktree <name>`, or when you ask Claude to work in a worktree — gets `task deps` from a hook in [`.claude/settings.json`](.claude/settings.json) when the session starts in it or Claude enters it. A worktree you add yourself with `git worktree add`, and one a Claude Code subagent runs in, still needs `task deps` by hand.
+A new worktree has no `node_modules/`, so its first commit fails in the `oxfmt` job of the `pre-commit` [Git hook](#git-hooks) until `pnpm install` and `pnpm task server:deps` have run there. A worktree Claude Code creates under `.claude/worktrees/` — with `claude --worktree <name>`, or when you ask Claude to work in a worktree — gets its dependencies from a hook in [`.claude/settings.json`](.claude/settings.json) when the session starts in it or Claude enters it. A worktree you add yourself with `git worktree add`, and one a Claude Code subagent runs in, still needs those commands by hand.
 
 ## Verifying a change
 

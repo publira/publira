@@ -57,3 +57,83 @@ minimumReleaseAgeExclude:
 overrides:
   minimatch@10: 11.0.13
 savePrefix: ""
+
+ghReleaseTools:
+  aquasecurity/trivy:
+    asset: trivy_{{trimV .Version}}_{{.OS}}-{{.Arch}}.tar.gz
+    format: tar.gz
+    replacements:
+      amd64: 64bit
+      arm64: ARM64
+      darwin: macOS
+      linux: Linux
+    files:
+      - name: trivy
+    supported_envs: [linux/amd64, linux/arm64, darwin/amd64, darwin/arm64]
+  bufbuild/buf:
+    asset: buf-Linux-{{.Arch}}
+    format: raw
+    replacements:
+      amd64: x86_64
+      arm64: aarch64
+    files:
+      - name: buf
+    overrides:
+      - goos: darwin
+        asset: buf-Darwin-{{.Arch}}
+        replacements:
+          arm64: arm64
+    supported_envs: [linux/amd64, linux/arm64, darwin/amd64, darwin/arm64]
+  go-task/task:
+    asset: task_{{.OS}}_{{.Arch}}.tar.gz
+    format: tar.gz
+    files:
+      - name: task
+    supported_envs: [linux/amd64, linux/arm64, darwin/amd64, darwin/arm64]
+  golang-migrate/migrate:
+    asset: migrate.{{.OS}}-{{.Arch}}.tar.gz
+    format: tar.gz
+    files:
+      - name: migrate
+    supported_envs: [linux/amd64, linux/arm64, darwin/amd64, darwin/arm64]
+  golangci/golangci-lint:
+    asset: golangci-lint-{{trimV .Version}}-{{.OS}}-{{.Arch}}.tar.gz
+    format: tar.gz
+    files:
+      - name: golangci-lint
+        src: golangci-lint-{{trimV .Version}}-{{.OS}}-{{.Arch}}/golangci-lint
+    supported_envs: [linux/amd64, linux/arm64, darwin/amd64, darwin/arm64]
+  google/osv-scanner:
+    asset: osv-scanner_{{.OS}}_{{.Arch}}
+    format: raw
+    files:
+      - name: osv-scanner
+    supported_envs: [linux/amd64, linux/arm64, darwin/amd64, darwin/arm64]
+  koalaman/shellcheck:
+    asset: shellcheck-{{.Version}}.{{.OS}}.{{.Arch}}.tar.xz
+    format: tar.xz
+    replacements:
+      amd64: x86_64
+      arm64: aarch64
+    files:
+      - name: shellcheck
+        src: shellcheck-{{.Version}}/shellcheck
+    supported_envs: [linux/amd64, linux/arm64, darwin/amd64, darwin/arm64]
+  mvdan/sh:
+    asset: shfmt_{{.Version}}_{{.OS}}_{{.Arch}}
+    format: raw
+    files:
+      - name: shfmt
+    supported_envs: [linux/amd64, linux/arm64, darwin/amd64, darwin/arm64]
+  sqlc-dev/sqlc:
+    asset: sqlc_{{trimV .Version}}_{{.OS}}_{{.Arch}}.tar.gz
+    format: tar.gz
+    files:
+      - name: sqlc
+    supported_envs: [linux/amd64, linux/arm64, darwin/amd64, darwin/arm64]
+  wait4x/wait4x:
+    asset: wait4x-{{.OS}}-{{.Arch}}.tar.gz
+    format: tar.gz
+    files:
+      - name: wait4x
+    supported_envs: [linux/amd64, linux/arm64, darwin/amd64, darwin/arm64]

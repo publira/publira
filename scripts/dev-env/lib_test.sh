@@ -505,6 +505,12 @@ pass "a pid file that does not name a process is removed"
 foreign_run_dir="$(dev_env_profile_run_dir foreign)"
 start_fake_service "${foreign_run_dir}" web sleep 300
 foreign_sid="${fake_service_sid}"
+# Until it execs sleep, the launcher has this worktree's tool paths in its arguments.
+for ((attempt = 0; attempt < 100; attempt += 1)); do
+  [[ "$(dev_env_session_members "${foreign_sid}")" == "${foreign_sid} sleep 300" ]] && break
+  sleep 0.1
+done
+((attempt < 100)) || fail "the foreign session did not start sleep"
 dev_env_stop_profile foreign > /dev/null 2>&1
 dev_env_session_is_running "${foreign_sid}" || fail "a session outside this repository was signalled"
 [[ ! -e "${foreign_run_dir}/web.pid" ]] || fail "the pid file of a pid taken over by another process was kept"

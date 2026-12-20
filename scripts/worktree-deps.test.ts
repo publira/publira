@@ -12,15 +12,15 @@ import { findWorktree } from "./worktree-deps.ts";
 const SCRIPT = path.join(import.meta.dirname, "worktree-deps.ts");
 
 /**
- * Stands in for `task deps`: prints to stdout, which the hook must keep off its
+ * Stands in for the pnpm commands: prints to stdout, which the hook must keep off its
  * own stdout, and creates `node_modules/` unless told to fail.
  */
-const FAKE_TASK = `#!/bin/sh
-echo "fake task $*"
-if [ -n "$PUBLIRA_FAKE_TASK_FAIL" ]; then
+const FAKE_PNPM = `#!/bin/sh
+echo "fake pnpm $*"
+if [ -n "$PUBLIRA_FAKE_PNPM_FAIL" ]; then
   exit 3
 fi
-mkdir node_modules
+mkdir -p node_modules
 `;
 
 describe("worktree-deps", () => {
@@ -55,7 +55,7 @@ describe("worktree-deps", () => {
       })
     );
     await mkdir(bin);
-    await writeFile(path.join(bin, "task"), FAKE_TASK, { mode: 0o755 });
+    await writeFile(path.join(bin, "pnpm"), FAKE_PNPM, { mode: 0o755 });
   });
 
   beforeEach(async () => {
@@ -104,12 +104,13 @@ describe("worktree-deps", () => {
     );
   });
 
-  it("runs task deps in a worktree without node_modules", () => {
+  it("installs workspace and server dependencies in a new worktree", () => {
     const result = run({ cwd: path.join(worktree, "apps") });
 
     assert.equal(result.status, 0);
     assert.equal(result.stdout, `Installed the dependencies of ${worktree}.\n`);
-    assert.match(result.stderr, /fake task deps/u);
+    assert.match(result.stderr, /fake pnpm install/u);
+    assert.match(result.stderr, /fake pnpm task server:deps/u);
     assert.ok(existsSync(path.join(worktree, "node_modules")));
   });
 
@@ -133,10 +134,10 @@ describe("worktree-deps", () => {
   });
 
   it("reports a failed install on stderr with a non-zero exit", () => {
-    const result = run({ cwd: worktree }, { PUBLIRA_FAKE_TASK_FAIL: "1" });
+    const result = run({ cwd: worktree }, { PUBLIRA_FAKE_PNPM_FAIL: "1" });
 
     assert.equal(result.status, 1);
     assert.equal(result.stdout, "");
-    assert.match(result.stderr, /task deps failed in .* \(exit status 3\)/u);
+    assert.match(result.stderr, /pnpm install failed in .* \(exit status 3\)/u);
   });
 });

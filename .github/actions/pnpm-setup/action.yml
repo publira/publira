@@ -18,9 +18,11 @@ runs:
       uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
       with:
         install: ${{ inputs.install }}
+        cache: true
 
     - name: Setup / pnpm (retry)
       if: steps.first.outcome == 'failure'
       uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
       with:
         install: ${{ inputs.install }}
+        cache: true

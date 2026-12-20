@@ -121,11 +121,9 @@ runs:
         restore-keys: |
           gradle-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-
 
-    - name: Install Task
-      uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
-      with:
-        version: ${{ env.TASK_VERSION }}
+    - name: Setup / pnpm
+      uses: ./.github/actions/pnpm-setup
 
     - name: Dependencies / Install
       shell: bash
-      run: task mobile:deps
+      run: pnpm task mobile:deps

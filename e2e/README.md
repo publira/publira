@@ -7,7 +7,7 @@ Development bootstrap, from empty database volumes through `task setup` and all 
 ## Prerequisites
 
 - Docker with Compose v2 (Dev Container DinD is supported)
-- [wait4x](https://github.com/wait4x/wait4x) for HTTP readiness (included in the Dev Container; CI installs it for **Test / E2E**)
+- [wait4x](https://github.com/wait4x/wait4x) for HTTP readiness, installed by `pnpm install` locally and by **Test / E2E** in CI
 - `task deps` from the repository root
 - For the first run, Playwright Chromium OS dependencies:
 

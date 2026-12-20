@@ -7,172 +7,172 @@ importers:
     configDependencies: {}
     packageManagerDependencies:
       pnpm:
-        specifier: 12.30.0
-        version: 12.30.0
+        specifier: 12.30.1
+        version: 12.30.1
 
 packages:
 
-  '@pnpm/exe.android-arm64@12.30.0':
-    resolution: {integrity: sha512-wl8J8rwwfGxymf0Mxdod9s8rrrfmcN0TaZo1KT8GbmLzn3h2ysKG+aeRx8+6YeCarB1k6ch4OKXOVJVCXE/Yaw==}
+  '@pnpm/exe.android-arm64@12.30.1':
+    resolution: {integrity: sha512-vP//qLNR13NEMyt2k7IugSKuo0J8txrborD8n81V5TToAIprkJl59xlsgTVwWHAop5sF9PjnqPa2+Gzkrzl8/A==}
     cpu: [arm64]
     os: [android]
 
-  '@pnpm/exe.android-x64@12.30.0':
-    resolution: {integrity: sha512-TPxZeHGY36Vsd6DUEbFhCaC3jWk7/BumQE9mrwP6Ds8GZhdqYnH+bWF+78Fd6U+FhtJhdlDEvdDxKTnBqvH/zw==}
+  '@pnpm/exe.android-x64@12.30.1':
+    resolution: {integrity: sha512-h25bPUH/RcVOcL4btwGCSmoVqlh39zMemquDYoV6qvlg7G8JPywgr4BDwZO4mbOrrbUtjQ3huRaxXFgbJhYeFg==}
     cpu: [x64]
     os: [android]
 
-  '@pnpm/exe.darwin-arm64@12.30.0':
-    resolution: {integrity: sha512-ZrKp6xW1FSEKGNEVcIoMlZUCzZkpyyJee9Bd9Hs6FQ5JnmPldOoFg3fT+MrlfWl5pulJn/IjfHxB+8FEONdQNw==}
+  '@pnpm/exe.darwin-arm64@12.30.1':
+    resolution: {integrity: sha512-rnNTOxN6qZ+RfaJ6Dzz9DYBJ+RAL5vsnpOQMhUMZEreDoi1HRQrGKTQkPSFh9heSIOpsDEULIe0pejVuWx1kBA==}
     cpu: [arm64]
     os: [darwin]
 
-  '@pnpm/exe.darwin-x64@12.30.0':
-    resolution: {integrity: sha512-6k6qCjk35uS5Y7FBQQVXVisLYG7ssam8v+6p2vOXoTomLfHheIJbXrV51ImIf4sNsShEOiXQAWgsMf0perGIgQ==}
+  '@pnpm/exe.darwin-x64@12.30.1':
+    resolution: {integrity: sha512-Fo0assAvE6GwhIs1T5G85y66SEpJnZlSxKMvE1FhF7HZK8SI+jP17iZZ1iBSJerhrG3sRbmXAdxPADRWVfXDzg==}
     cpu: [x64]
     os: [darwin]
 
-  '@pnpm/exe.freebsd-x64@12.30.0':
-    resolution: {integrity: sha512-UNDcnbLRol69L00zf1CIBukvqG5vX2xLaNZtUpd11ILwcVjop7xx8xxg6FG9JHPAluyfbLSoo6WBqbaJHwYepg==}
+  '@pnpm/exe.freebsd-x64@12.30.1':
+    resolution: {integrity: sha512-xX1uIi8cOgrqXD+FG7se+7L/cXh2rQxRxnfOEZWe1T6FF0bS46q5lfzK846UoQVsKIHtBn02hpWX8X263hulLQ==}
     cpu: [x64]
     os: [freebsd]
 
-  '@pnpm/exe.linux-arm64-musl@12.30.0':
-    resolution: {integrity: sha512-viCP89xE8M0MTYCDlGYFP5lgBsfupVtIgYISNOf3XlGcZVrmkHYPdPEEk04bCqJU0gAFV9fTGtfi4PZOGrns8w==}
+  '@pnpm/exe.linux-arm64-musl@12.30.1':
+    resolution: {integrity: sha512-ekXoLYK9QA8SNjtjGbO88qP5o8foZOVIM/EvgaZZ2UwEKA83Ww9HWlJ4CP7fQgJnh77KoXD6T+z7xESlzmvbaQ==}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@pnpm/exe.linux-arm64@12.30.0':
-    resolution: {integrity: sha512-FSS6iks9n81pn84KfKoM9dy8i/BNAswlw5WMjgXDgASYgm6HzKved+B2nzjD+Qq0BFjNm1/m6/F6DKsiBTYa7w==}
+  '@pnpm/exe.linux-arm64@12.30.1':
+    resolution: {integrity: sha512-3SiAKy6D4+Fs7jy3xNIdL1bt1Ag9DD8K5FGBhEV5ouMZXJ8XBcBEdqZrdypwoU3r58m/nd9qy9pRkaMwnapeRg==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@pnpm/exe.linux-loong64@12.30.0':
-    resolution: {integrity: sha512-xqK4d5jZLvaTFTTSxGX4HKPi1v/cZHbDRRnz4OAzeR0t4X0wpUJk4IUNot4YZAmqn8akpp6WUbXGngiG0CxMVA==}
+  '@pnpm/exe.linux-loong64@12.30.1':
+    resolution: {integrity: sha512-l3gd+nA85+MrVu/2xKQ86vUhDNQiBUhWv8oSpUAoBopdub1+W3DxQnCkmqmHLcoH8RH9qWdCxKeNFI5VOGlELw==}
     cpu: [loong64]
     os: [linux]
     libc: [glibc]
 
-  '@pnpm/exe.linux-ppc64@12.30.0':
-    resolution: {integrity: sha512-7hplwLaXf6AFOeOvP4ywrQ0mEEnHcRnGz2dtnrl0+7MvvxJsHikLvZDq3v/QfYLV8pQjtkBuJM1c941hdWwA4w==}
+  '@pnpm/exe.linux-ppc64@12.30.1':
+    resolution: {integrity: sha512-xU0tWYGWKV6StXo4dnbXpfkz16Pa0XFnt2FoN25TNUSEXJE81GtOIfypy0B9rM0uYHCG+h0M0pHZhSm/5AFeTw==}
     cpu: [ppc64]
     os: [linux]
     libc: [glibc]
 
-  '@pnpm/exe.linux-riscv64@12.30.0':
-    resolution: {integrity: sha512-FuH8UHKODx4PZZnZyBLU/xUSLtqGSQt0r38qtVFQ+r53li/q003hcqIc04Ow+stS6d+cnkmVpMwYFtwvpf9TcQ==}
+  '@pnpm/exe.linux-riscv64@12.30.1':
+    resolution: {integrity: sha512-V7OxFl3FBtXDrpNtPTltfBDRDqmhZyWOavQ5N8egcJPKeFSp4KFan1cXHDIG9yTJVviL1YttlX2joJPL1ZEfIw==}
     cpu: [riscv64]
     os: [linux]
     libc: [glibc]
 
-  '@pnpm/exe.linux-s390x@12.30.0':
-    resolution: {integrity: sha512-rtETd/XwuAT1D7H7TDj2R2BccJblhiHxztfyA7PdTafYVU4Oz0iu6vLL4HtCMQJSMVozyKAmajkj80OYebV9kA==}
+  '@pnpm/exe.linux-s390x@12.30.1':
+    resolution: {integrity: sha512-CXyJcKULCOWckdJGFV2zukres45JigcZo6eCY2pNNRfDqO9nvUGKCFxdigLinkINAXtfZJyvO+Zb9AEZaE4Vmw==}
     cpu: [s390x]
     os: [linux]
     libc: [glibc]
 
-  '@pnpm/exe.linux-x64-musl@12.30.0':
-    resolution: {integrity: sha512-7o3BlQNJvD372fHwcsXscqYPn6j98xfzmioS3e5lhDtgGII0jjdwo2d2B4LAXWXFOjIuK9Jn5axsj2iZ7DML+A==}
+  '@pnpm/exe.linux-x64-musl@12.30.1':
+    resolution: {integrity: sha512-LscuMHK2bXLBdDZFRmuNz6oNxFXtbdCxRZ4A5r0gEkhAhRa289H0addQWcWS55QrRA/scZ4sa/iFFfxqLmjwjw==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@pnpm/exe.linux-x64@12.30.0':
-    resolution: {integrity: sha512-nusSlzuQU6w7kdHjDXnZbaRlPpOKon1qEp+KLNztWKMPt8V8cnTBQ81uPyrqlD8lEDnGdqYKx8tiUhNLq65rAw==}
+  '@pnpm/exe.linux-x64@12.30.1':
+    resolution: {integrity: sha512-WMPwIwsKex7d1yHcJt+cbaDV3cgqG26kVf3+0D4lk0UbjdPwi2OpTh2lj7XaeC9yLvcY4ymwwDaK6P+TLrP5aQ==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@pnpm/exe.netbsd-x64@12.30.0':
-    resolution: {integrity: sha512-lycZgIZKpruS6BqphqOtXFyzxxJ6KoE0rTA1DNnXuCpkJN4lfNrPauUFPujNLxrD6RrgFY906UVfcDaTD0bwDg==}
+  '@pnpm/exe.netbsd-x64@12.30.1':
+    resolution: {integrity: sha512-YAT0Yzlg6zDy11sbHtIcsgWU7NX8kkLfldk2P8s7wKoD9StrTh6QKJ4Rhzobcb83T2takEBNaw5GdnmzlqsA+g==}
     cpu: [x64]
     os: [netbsd]
 
-  '@pnpm/exe.win32-arm64@12.30.0':
-    resolution: {integrity: sha512-96327QD/b+W2dnoB1ZGlO78gZ4iC05hkJASFZgx6Fq/6EVoJXSnBny2gnDk0UjcbheISxXI5dP43sXmGhlW1yQ==}
+  '@pnpm/exe.win32-arm64@12.30.1':
+    resolution: {integrity: sha512-1/3NrPc+MHdlyX3G4O5bwLEduGW70XL60bEO3MROFg6mfbPoL68MewkRKFpgTQHvAjWdDhQB0Q+meGgTlee3Qg==}
     cpu: [arm64]
     os: [win32]
 
-  '@pnpm/exe.win32-x64@12.30.0':
-    resolution: {integrity: sha512-f6muZRv+C6vYCgdt4+jrhmC91PL1oLYFsjxOAS9uwh7QSxX3/fgdXnjhpgyaXeaWQ3JBByaJr9/F01Vj1vRIAw==}
+  '@pnpm/exe.win32-x64@12.30.1':
+    resolution: {integrity: sha512-Hbt0eh8yhs+cVO++47lpDbIa37CzlNEWWl+eS9UZh1BNpwdxtF33S0A905EoIbDGq+h773UYqAHBjdiHm2RE1Q==}
     cpu: [x64]
     os: [win32]
 
-  pnpm@12.30.0:
-    resolution: {integrity: sha512-p32HTC02ItToUkIa+Gf6fvEJODwkv5YWMQIY6JN9YsUg1qocIL10xbEC2Q+w0OXTrvq6t2WqXslTdq7ly6AhbA==}
+  pnpm@12.30.1:
+    resolution: {integrity: sha512-0JdxXTt7A5M0KP4GdNvOvY/rpz0IoF2eAoATiEa0rv7PVti/gJ/KDNfnNi8o4Wy1/dX82e/9W0QmnamJXUrHqQ==}
     engines: {node: '>=18'}
     hasBin: true
 
 snapshots:
 
-  '@pnpm/exe.android-arm64@12.30.0':
+  '@pnpm/exe.android-arm64@12.30.1':
     optional: true
 
-  '@pnpm/exe.android-x64@12.30.0':
+  '@pnpm/exe.android-x64@12.30.1':
     optional: true
 
-  '@pnpm/exe.darwin-arm64@12.30.0':
+  '@pnpm/exe.darwin-arm64@12.30.1':
     optional: true
 
-  '@pnpm/exe.darwin-x64@12.30.0':
+  '@pnpm/exe.darwin-x64@12.30.1':
     optional: true
 
-  '@pnpm/exe.freebsd-x64@12.30.0':
+  '@pnpm/exe.freebsd-x64@12.30.1':
     optional: true
 
-  '@pnpm/exe.linux-arm64-musl@12.30.0':
+  '@pnpm/exe.linux-arm64-musl@12.30.1':
     optional: true
 
-  '@pnpm/exe.linux-arm64@12.30.0':
+  '@pnpm/exe.linux-arm64@12.30.1':
     optional: true
 
-  '@pnpm/exe.linux-loong64@12.30.0':
+  '@pnpm/exe.linux-loong64@12.30.1':
     optional: true
 
-  '@pnpm/exe.linux-ppc64@12.30.0':
+  '@pnpm/exe.linux-ppc64@12.30.1':
     optional: true
 
-  '@pnpm/exe.linux-riscv64@12.30.0':
+  '@pnpm/exe.linux-riscv64@12.30.1':
     optional: true
 
-  '@pnpm/exe.linux-s390x@12.30.0':
+  '@pnpm/exe.linux-s390x@12.30.1':
     optional: true
 
-  '@pnpm/exe.linux-x64-musl@12.30.0':
+  '@pnpm/exe.linux-x64-musl@12.30.1':
     optional: true
 
-  '@pnpm/exe.linux-x64@12.30.0':
+  '@pnpm/exe.linux-x64@12.30.1':
     optional: true
 
-  '@pnpm/exe.netbsd-x64@12.30.0':
+  '@pnpm/exe.netbsd-x64@12.30.1':
     optional: true
 
-  '@pnpm/exe.win32-arm64@12.30.0':
+  '@pnpm/exe.win32-arm64@12.30.1':
     optional: true
 
-  '@pnpm/exe.win32-x64@12.30.0':
+  '@pnpm/exe.win32-x64@12.30.1':
     optional: true
 
-  pnpm@12.30.0:
+  pnpm@12.30.1:
     optionalDependencies:
-      '@pnpm/exe.android-arm64': 12.30.0
-      '@pnpm/exe.android-x64': 12.30.0
-      '@pnpm/exe.darwin-arm64': 12.30.0
-      '@pnpm/exe.darwin-x64': 12.30.0
-      '@pnpm/exe.freebsd-x64': 12.30.0
-      '@pnpm/exe.linux-arm64': 12.30.0
-      '@pnpm/exe.linux-arm64-musl': 12.30.0
-      '@pnpm/exe.linux-loong64': 12.30.0
-      '@pnpm/exe.linux-ppc64': 12.30.0
-      '@pnpm/exe.linux-riscv64': 12.30.0
-      '@pnpm/exe.linux-s390x': 12.30.0
-      '@pnpm/exe.linux-x64': 12.30.0
-      '@pnpm/exe.linux-x64-musl': 12.30.0
-      '@pnpm/exe.netbsd-x64': 12.30.0
-      '@pnpm/exe.win32-arm64': 12.30.0
-      '@pnpm/exe.win32-x64': 12.30.0
+      '@pnpm/exe.android-arm64': 12.30.1
+      '@pnpm/exe.android-x64': 12.30.1
+      '@pnpm/exe.darwin-arm64': 12.30.1
+      '@pnpm/exe.darwin-x64': 12.30.1
+      '@pnpm/exe.freebsd-x64': 12.30.1
+      '@pnpm/exe.linux-arm64': 12.30.1
+      '@pnpm/exe.linux-arm64-musl': 12.30.1
+      '@pnpm/exe.linux-loong64': 12.30.1
+      '@pnpm/exe.linux-ppc64': 12.30.1
+      '@pnpm/exe.linux-riscv64': 12.30.1
+      '@pnpm/exe.linux-s390x': 12.30.1
+      '@pnpm/exe.linux-x64': 12.30.1
+      '@pnpm/exe.linux-x64-musl': 12.30.1
+      '@pnpm/exe.netbsd-x64': 12.30.1
+      '@pnpm/exe.win32-arm64': 12.30.1
+      '@pnpm/exe.win32-x64': 12.30.1
 
 ---
 lockfileVersion: '9.0'
@@ -180,6 +180,17 @@ lockfileVersion: '9.0'
 settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
+  ghReleaseTools:
+    aquasecurity/trivy: sha256-lwnpKzaAq6TZKMa/RIPBEUwSA6n8KZg+vlKbxXHXU/4=
+    bufbuild/buf: sha256-K59AVXO0QPKG/Bhh2ERwRe1QTN2gvlxIMiDXpKNSmEo=
+    go-task/task: sha256-U/MICTJo8VyIP0UAGLFgBsq2wYqa6xiVeiaaN0otA2Q=
+    golang-migrate/migrate: sha256-su+rI1+fP2ULKwEIahxhcOilJOBF5uicoFHVQFoka6M=
+    golangci/golangci-lint: sha256-/XBbesCAda1tNFypGn2cvvN0/dqk2sznhcuTBt8kfEQ=
+    google/osv-scanner: sha256-mFfBKubQIYwBBH1d9bgID+6w+2LaJHZY57M/T/Bw4lA=
+    koalaman/shellcheck: sha256-kx9uC6KVBMzKowuI6l+uvbAid+ryOnuupNLz+fTr6Dw=
+    mvdan/sh: sha256-gbr71k3vVZc9mmemw2UIiGSGseoBKXq4JbPRKsQ5kw4=
+    sqlc-dev/sqlc: sha256-/gGt6aO3oPeiGs/30WBWOWAIjoBbRJSO/9+NpX/b4vs=
+    wait4x/wait4x: sha256-VAreBWWRr0AMPj1/yBUAYwmvRcNbjgi32hbgsgK6f+k=
 
 catalogs:
   default:
@@ -275,12 +286,18 @@ importers:
       '@types/mdast':
         specifier: 4.0.4
         version: 4.0.4
+      buf:
+        specifier: gh-release:bufbuild/buf@1.76.0
+        version: gh-release:bufbuild/buf@1.76.0
       eslint-plugin-github:
         specifier: 6.1.2
         version: 6.1.2(eslint@9.39.5(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)
       eslint-plugin-sonarjs:
         specifier: 4.2.3
         version: 4.2.3(eslint@9.39.5(jiti@2.7.0)(supports-color@7.2.0))
+      golangci-lint:
+        specifier: gh-release:golangci/golangci-lint@2.16.0
+        version: gh-release:golangci/golangci-lint@2.16.0
       lefthook:
         specifier: 2.3.3
         version: 2.3.3
@@ -293,12 +310,18 @@ importers:
       micromark-extension-gfm:
         specifier: 3.0.0
         version: 3.0.0
+      migrate:
+        specifier: gh-release:golang-migrate/migrate@4.20.1
+        version: gh-release:golang-migrate/migrate@4.20.1
       node:
         specifier: runtime:26.15.1
         version: runtime:26.15.1
       opentype.js:
         specifier: 2.0.2
         version: 2.0.2
+      osv-scanner:
+        specifier: gh-release:google/osv-scanner@2.8.0
+        version: gh-release:google/osv-scanner@2.8.0
       oxfmt:
         specifier: 0.83.0
         version: 0.83.0
@@ -311,9 +334,24 @@ importers:
       sharp:
         specifier: 0.35.6
         version: 0.35.6(@types/node@26.6.12)
+      shellcheck:
+        specifier: gh-release:koalaman/shellcheck@0.11.0
+        version: gh-release:koalaman/shellcheck@0.11.0
+      shfmt:
+        specifier: gh-release:mvdan/sh@3.12.0
+        version: gh-release:mvdan/sh@3.12.0
       smol-toml:
         specifier: 1.9.1
         version: 1.9.1
+      sqlc:
+        specifier: gh-release:sqlc-dev/sqlc@1.31.1
+        version: gh-release:sqlc-dev/sqlc@1.31.1
+      task:
+        specifier: gh-release:go-task/task@3.55.0
+        version: gh-release:go-task/task@3.55.0
+      trivy:
+        specifier: gh-release:aquasecurity/trivy@0.77.0
+        version: gh-release:aquasecurity/trivy@0.77.0
       turbo:
         specifier: 2.11.17
         version: 2.11.17
@@ -326,6 +364,9 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      wait4x:
+        specifier: gh-release:wait4x/wait4x@3.7.3
+        version: gh-release:wait4x/wait4x@3.7.3
       yaml:
         specifier: 2.9.1
         version: 2.9.1
@@ -3637,6 +3678,59 @@ packages:
     engines: {node: ^6 || ^7 || ^8 || ^9 || ^10 || ^11 || ^12 || >=13.7}
     hasBin: true
 
+  buf@gh-release:bufbuild/buf@1.76.0:
+    resolution:
+      type: variations
+      variants:
+        - resolution:
+            archive: file
+            bin:
+              buf: buf
+            integrity: sha256-pSB9xHgmwnPYTOMQuAPoAsRNXefQDpmas/JAkFaWoLg=
+            type: binary
+            url: https://github.com/bufbuild/buf/releases/download/v1.76.0/buf-Linux-x86_64
+          targets:
+            - cpu: x64
+              os: linux
+            - cpu: x64
+              os: linux
+              libc: musl
+        - resolution:
+            archive: file
+            bin:
+              buf: buf
+            integrity: sha256-/bHVq2rtvFuHl05iZqxFw0M1/GhnVoKAmHEYXQ347Uk=
+            type: binary
+            url: https://github.com/bufbuild/buf/releases/download/v1.76.0/buf-Linux-aarch64
+          targets:
+            - cpu: arm64
+              os: linux
+            - cpu: arm64
+              os: linux
+              libc: musl
+        - resolution:
+            archive: file
+            bin:
+              buf: buf
+            integrity: sha256-U+uySxOh2Qc8GwiA1L7PUGQJGI1acpLBsJPF/FHixKY=
+            type: binary
+            url: https://github.com/bufbuild/buf/releases/download/v1.76.0/buf-Darwin-x86_64
+          targets:
+            - cpu: x64
+              os: darwin
+        - resolution:
+            archive: file
+            bin:
+              buf: buf
+            integrity: sha256-6RGla8l2lEQp5ENedUp7zSQxNU55e+Yi7u2JFhHyZkw=
+            type: binary
+            url: https://github.com/bufbuild/buf/releases/download/v1.76.0/buf-Darwin-arm64
+          targets:
+            - cpu: arm64
+              os: darwin
+    version: 1.76.0
+    hasBin: true
+
   builtin-modules@3.3.0:
     resolution: {integrity: sha512-zhaCDicdLuWN5UbN5IMnFqNMhNfo919sH85y2/ea+5Yg9TsTkeZxpL+JLbp6cgYFS4sRLp3YV4S6yDuqVWHYOw==}
     engines: {node: '>=6'}
@@ -4289,6 +4383,59 @@ packages:
   globalthis@1.0.4:
     resolution: {integrity: sha512-DpLKbNU4WylpxJykQujfCcwYWiV/Jhm50Goo0wrVILAv5jOr9d+H+UR3PhSCD2rCCEIg0uc+G+muBTwD54JhDQ==}
     engines: {node: '>= 0.4'}
+
+  golangci-lint@gh-release:golangci/golangci-lint@2.16.0:
+    resolution:
+      type: variations
+      variants:
+        - resolution:
+            archive: tarball
+            bin:
+              golangci-lint: golangci-lint
+            integrity: sha256-m7L29KHVJ6MPTb8YXvy2Q16GV48772LrCkdkZ8oV51g=
+            type: binary
+            url: https://github.com/golangci/golangci-lint/releases/download/v2.16.0/golangci-lint-2.16.0-linux-amd64.tar.gz
+          targets:
+            - cpu: x64
+              os: linux
+            - cpu: x64
+              os: linux
+              libc: musl
+        - resolution:
+            archive: tarball
+            bin:
+              golangci-lint: golangci-lint
+            integrity: sha256-Uo/RMxXTLGJEB8vR+OAZPLtGnDkR/1yZj7xaQAkeEGY=
+            type: binary
+            url: https://github.com/golangci/golangci-lint/releases/download/v2.16.0/golangci-lint-2.16.0-linux-arm64.tar.gz
+          targets:
+            - cpu: arm64
+              os: linux
+            - cpu: arm64
+              os: linux
+              libc: musl
+        - resolution:
+            archive: tarball
+            bin:
+              golangci-lint: golangci-lint
+            integrity: sha256-dxCrWd6GGSs17IQmaJwvhyp27kvZuzLRtSUKRrzb4HM=
+            type: binary
+            url: https://github.com/golangci/golangci-lint/releases/download/v2.16.0/golangci-lint-2.16.0-darwin-amd64.tar.gz
+          targets:
+            - cpu: x64
+              os: darwin
+        - resolution:
+            archive: tarball
+            bin:
+              golangci-lint: golangci-lint
+            integrity: sha256-jzEE4NIZ6rdOAgJjzDt6GfW4hou/R3jMzi6qqGv+W88=
+            type: binary
+            url: https://github.com/golangci/golangci-lint/releases/download/v2.16.0/golangci-lint-2.16.0-darwin-arm64.tar.gz
+          targets:
+            - cpu: arm64
+              os: darwin
+    version: 2.16.0
+    hasBin: true
 
   gopd@1.2.0:
     resolution: {integrity: sha512-ZUKRh6/kUFoAiTAtTYPZJ3hw9wNxx+BIBOijnlG9PnrJsCcSjs1wyyD6vJpaYtgnzDrKYRSqf3OO6Rfa93xsRg==}
@@ -4971,6 +5118,59 @@ packages:
     resolution: {integrity: sha512-PXwfBhYu0hBCPw8Dn0E+WDYb7af3dSLVWKi3HGv84IdF4TyFoC0ysxFd0Goxw7nSv4T/PzEJQxsYsEiFCKo2BA==}
     engines: {node: '>=8.6'}
 
+  migrate@gh-release:golang-migrate/migrate@4.20.1:
+    resolution:
+      type: variations
+      variants:
+        - resolution:
+            archive: tarball
+            bin:
+              migrate: migrate
+            integrity: sha256-seExIdQXi3gEqfsp3KYtV7cyOQ9+WuM/LNZemxkuG9Q=
+            type: binary
+            url: https://github.com/golang-migrate/migrate/releases/download/v4.20.1/migrate.linux-amd64.tar.gz
+          targets:
+            - cpu: x64
+              os: linux
+            - cpu: x64
+              os: linux
+              libc: musl
+        - resolution:
+            archive: tarball
+            bin:
+              migrate: migrate
+            integrity: sha256-A+pw2bpTW2j+A2AhINGFalZ80PovvKN0i6gHDp1Lj2A=
+            type: binary
+            url: https://github.com/golang-migrate/migrate/releases/download/v4.20.1/migrate.linux-arm64.tar.gz
+          targets:
+            - cpu: arm64
+              os: linux
+            - cpu: arm64
+              os: linux
+              libc: musl
+        - resolution:
+            archive: tarball
+            bin:
+              migrate: migrate
+            integrity: sha256-rLfDdW+/6lrimF6utap3aez91DvReackD5vr9LRf7ok=
+            type: binary
+            url: https://github.com/golang-migrate/migrate/releases/download/v4.20.1/migrate.darwin-amd64.tar.gz
+          targets:
+            - cpu: x64
+              os: darwin
+        - resolution:
+            archive: tarball
+            bin:
+              migrate: migrate
+            integrity: sha256-1m+H5B62vtqTKPDvmaNMHFFBGgZjp4IRH7UZ82UlBsI=
+            type: binary
+            url: https://github.com/golang-migrate/migrate/releases/download/v4.20.1/migrate.darwin-arm64.tar.gz
+          targets:
+            - cpu: arm64
+              os: darwin
+    version: 4.20.1
+    hasBin: true
+
   mime-db@1.52.0:
     resolution: {integrity: sha512-sPU4uV7dYlvtWJxwwxHD0PuihVNiE7TyAbQ5SWxDCB9mUYvOgroQOwYQQOKPJ8CIbE+1ETVlOoK1UC2nU3gYvg==}
     engines: {node: '>= 0.6'}
@@ -5220,6 +5420,59 @@ packages:
 
   orderedmap@2.1.1:
     resolution: {integrity: sha512-TvAWxi0nDe1j/rtMcWcIj94+Ffe6n7zhow33h40SKxmsmozs6dz/e+EajymfoFcHd7sxNn8yHM8839uixMOV6g==}
+
+  osv-scanner@gh-release:google/osv-scanner@2.8.0:
+    resolution:
+      type: variations
+      variants:
+        - resolution:
+            archive: file
+            bin:
+              osv-scanner: osv-scanner
+            integrity: sha256-jvL4ZF5InYgBz6ZYxue6yipR6JchcKCegL7dTMt2hJQ=
+            type: binary
+            url: https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_linux_amd64
+          targets:
+            - cpu: x64
+              os: linux
+            - cpu: x64
+              os: linux
+              libc: musl
+        - resolution:
+            archive: file
+            bin:
+              osv-scanner: osv-scanner
+            integrity: sha256-7A+oClQ9fZMrnbwujatcz2g6EMojbd5RBwUJuwSkP2M=
+            type: binary
+            url: https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_linux_arm64
+          targets:
+            - cpu: arm64
+              os: linux
+            - cpu: arm64
+              os: linux
+              libc: musl
+        - resolution:
+            archive: file
+            bin:
+              osv-scanner: osv-scanner
+            integrity: sha256-UGYUcr6TWGxCfpvLKFZjVw4UmPH6ZSTj3lOc9v4jt4Q=
+            type: binary
+            url: https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_darwin_amd64
+          targets:
+            - cpu: x64
+              os: darwin
+        - resolution:
+            archive: file
+            bin:
+              osv-scanner: osv-scanner
+            integrity: sha256-Q9riz9RePM3e71AhigmKibNeb3Kq1QC5QJXOpY+tPug=
+            type: binary
+            url: https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_darwin_arm64
+          targets:
+            - cpu: arm64
+              os: darwin
+    version: 2.8.0
+    hasBin: true
 
   own-keys@1.0.2:
     resolution: {integrity: sha512-19YVAg7T+WTrxggPukVq7DjTv6+PJ867TmhCvBsYwmbFCsZd344rq2Ld1p0wo8f8Qrrhgp82c6FJRqdXWtSEhg==}
@@ -5646,6 +5899,112 @@ packages:
     resolution: {integrity: sha512-7++dFhtcx3353uBaq8DDR4NuxBetBzC7ZQOhmTQInHEd6bSrXdiEyzCvG07Z44UYdLShWUyXt5M/yhz8ekcb1A==}
     engines: {node: '>=8'}
 
+  shellcheck@gh-release:koalaman/shellcheck@0.11.0:
+    resolution:
+      type: variations
+      variants:
+        - resolution:
+            archive: tar.xz
+            bin:
+              shellcheck: shellcheck
+            integrity: sha256-jDvhKwXVwXegTCnjx4zomshvFZVoHKsUm2W5fE4icZg=
+            type: binary
+            url: https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz
+          targets:
+            - cpu: x64
+              os: linux
+            - cpu: x64
+              os: linux
+              libc: musl
+        - resolution:
+            archive: tar.xz
+            bin:
+              shellcheck: shellcheck
+            integrity: sha256-ErMxwdLba56xPPymQwaxsVeobraduDAj4mHqp+fBRYg=
+            type: binary
+            url: https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.aarch64.tar.xz
+          targets:
+            - cpu: arm64
+              os: linux
+            - cpu: arm64
+              os: linux
+              libc: musl
+        - resolution:
+            archive: tar.xz
+            bin:
+              shellcheck: shellcheck
+            integrity: sha256-PInbTtyrfPHCe/8XiILg9vJ/ev31ToWfoEH8oQ/r5MY=
+            type: binary
+            url: https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.darwin.x86_64.tar.xz
+          targets:
+            - cpu: x64
+              os: darwin
+        - resolution:
+            archive: tar.xz
+            bin:
+              shellcheck: shellcheck
+            integrity: sha256-Vq/92N5VJ4lNym3D1+Cpmoc7DwBNeqvDCuQH0/SLCnk=
+            type: binary
+            url: https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.darwin.aarch64.tar.xz
+          targets:
+            - cpu: arm64
+              os: darwin
+    version: 0.11.0
+    hasBin: true
+
+  shfmt@gh-release:mvdan/sh@3.12.0:
+    resolution:
+      type: variations
+      variants:
+        - resolution:
+            archive: file
+            bin:
+              shfmt: shfmt
+            integrity: sha256-2fuyqcM9E/R+dhjPNiqRTQKdAqbfEkBk//BP1oinReo=
+            type: binary
+            url: https://github.com/mvdan/sh/releases/download/v3.12.0/shfmt_v3.12.0_linux_amd64
+          targets:
+            - cpu: x64
+              os: linux
+            - cpu: x64
+              os: linux
+              libc: musl
+        - resolution:
+            archive: file
+            bin:
+              shfmt: shfmt
+            integrity: sha256-Xz/j+mqfdm5qGCunmpS++K/tr8V9sLGtMrD2f66XG6Q=
+            type: binary
+            url: https://github.com/mvdan/sh/releases/download/v3.12.0/shfmt_v3.12.0_linux_arm64
+          targets:
+            - cpu: arm64
+              os: linux
+            - cpu: arm64
+              os: linux
+              libc: musl
+        - resolution:
+            archive: file
+            bin:
+              shfmt: shfmt
+            integrity: sha256-wxVIaT3mWE5hZLftX7t7Sgg/LZN8qUtODd9ZqkYaheQ=
+            type: binary
+            url: https://github.com/mvdan/sh/releases/download/v3.12.0/shfmt_v3.12.0_darwin_amd64
+          targets:
+            - cpu: x64
+              os: darwin
+        - resolution:
+            archive: file
+            bin:
+              shfmt: shfmt
+            integrity: sha256-2QOALgzj7LyCuYUS9VujcLDTepPz943jlPW2VwUrM90=
+            type: binary
+            url: https://github.com/mvdan/sh/releases/download/v3.12.0/shfmt_v3.12.0_darwin_arm64
+          targets:
+            - cpu: arm64
+              os: darwin
+    version: 3.12.0
+    hasBin: true
+
   side-channel-list@1.0.1:
     resolution: {integrity: sha512-mjn/0bi/oUURjc5Xl7IaWi/OJJJumuoJFQJfDDyO46+hBWsfaVM65TBHq2eoZBhzl9EchxOijpkbRC8SVBQU0w==}
     engines: {node: '>= 0.4'}
@@ -5702,6 +6061,59 @@ packages:
 
   space-separated-tokens@2.0.2:
     resolution: {integrity: sha512-PEGlAwrG8yXGXRjW32fGbg66JAlOAwbObuqVoJpv/mRgoWDQfgH1wDPvtzWyUSNAXBGSk8h755YDbbcEy3SH2Q==}
+
+  sqlc@gh-release:sqlc-dev/sqlc@1.31.1:
+    resolution:
+      type: variations
+      variants:
+        - resolution:
+            archive: tarball
+            bin:
+              sqlc: sqlc
+            integrity: sha256-SXrk/N+mTFsMMR/+TCvZkeQ5keguU2d5LteLwtyic1Q=
+            type: binary
+            url: https://github.com/sqlc-dev/sqlc/releases/download/v1.31.1/sqlc_1.31.1_linux_amd64.tar.gz
+          targets:
+            - cpu: x64
+              os: linux
+            - cpu: x64
+              os: linux
+              libc: musl
+        - resolution:
+            archive: tarball
+            bin:
+              sqlc: sqlc
+            integrity: sha256-t8riR3QNDFGh5ldHnlstIeb+9Cj1lmgqAbxVv0q4oj0=
+            type: binary
+            url: https://github.com/sqlc-dev/sqlc/releases/download/v1.31.1/sqlc_1.31.1_linux_arm64.tar.gz
+          targets:
+            - cpu: arm64
+              os: linux
+            - cpu: arm64
+              os: linux
+              libc: musl
+        - resolution:
+            archive: tarball
+            bin:
+              sqlc: sqlc
+            integrity: sha256-xa92dy43hdIWY6YmlwVrOD8HYpl5sb0luThy5z29UZs=
+            type: binary
+            url: https://github.com/sqlc-dev/sqlc/releases/download/v1.31.1/sqlc_1.31.1_darwin_amd64.tar.gz
+          targets:
+            - cpu: x64
+              os: darwin
+        - resolution:
+            archive: tarball
+            bin:
+              sqlc: sqlc
+            integrity: sha256-IWAhWMmesfK64Zemar+xlB0enlCyMSW7GTNJxrGsxx4=
+            type: binary
+            url: https://github.com/sqlc-dev/sqlc/releases/download/v1.31.1/sqlc_1.31.1_darwin_arm64.tar.gz
+          targets:
+            - cpu: arm64
+              os: darwin
+    version: 1.31.1
+    hasBin: true
 
   std-env@4.3.0:
     resolution: {integrity: sha512-OtU/EgQ1kIm5KwqQpBC6ZEMXrZRui11w8zgfTWp8cdO9B8OaPsbA8bTHO2P+HNo1VlUTGMVBwPhydu6poeXiag==}
@@ -5797,6 +6209,59 @@ packages:
     resolution: {integrity: sha512-PLvwBVHOkT+I3o03s88ZTNf9xid1+7kS5qGKxIXUsC8iEfpmvRYCzptLiajDcpbS8tVmMUlAFQk9NdgF1UUQWA==}
     engines: {node: '>=6'}
 
+  task@gh-release:go-task/task@3.55.0:
+    resolution:
+      type: variations
+      variants:
+        - resolution:
+            archive: tarball
+            bin:
+              task: task
+            integrity: sha256-gu1CBy2VhHbuXaFhk2a8xr/wbMVn6xQD6DvjsDoh3QM=
+            type: binary
+            url: https://github.com/go-task/task/releases/download/v3.55.0/task_linux_amd64.tar.gz
+          targets:
+            - cpu: x64
+              os: linux
+            - cpu: x64
+              os: linux
+              libc: musl
+        - resolution:
+            archive: tarball
+            bin:
+              task: task
+            integrity: sha256-ba3P5ZLASxrEy7MXXPQ4imHgE1nOaZFkot30QaUNNts=
+            type: binary
+            url: https://github.com/go-task/task/releases/download/v3.55.0/task_linux_arm64.tar.gz
+          targets:
+            - cpu: arm64
+              os: linux
+            - cpu: arm64
+              os: linux
+              libc: musl
+        - resolution:
+            archive: tarball
+            bin:
+              task: task
+            integrity: sha256-xStpzdtVpJUZenCSbsOcEV++2mDAGPr6UPFPkxurcIg=
+            type: binary
+            url: https://github.com/go-task/task/releases/download/v3.55.0/task_darwin_amd64.tar.gz
+          targets:
+            - cpu: x64
+              os: darwin
+        - resolution:
+            archive: tarball
+            bin:
+              task: task
+            integrity: sha256-1mKc39paSQ5CkOjLqWQcEv5Qx6ghaJRi/HahuDreTII=
+            type: binary
+            url: https://github.com/go-task/task/releases/download/v3.55.0/task_darwin_arm64.tar.gz
+          targets:
+            - cpu: arm64
+              os: darwin
+    version: 3.55.0
+    hasBin: true
+
   temporal-polyfill@1.0.9:
     resolution: {integrity: sha512-DPZZyb4Q8fwVUtWCN0Ugj4ZEHC0BfNHJxqRkNKpCSC9A0m7KowVRBz6mq8SjVvafMG+f7y8uioOICCNmj+j84Q==}
 
@@ -5846,6 +6311,59 @@ packages:
 
   trim-lines@3.0.1:
     resolution: {integrity: sha512-kRj8B+YHZCc9kQYdWfJB2/oUl9rA99qbowYYBtr4ui4mZyAQ2JpvVBd/6U2YloATfqBhBTSMhTpgBHtU0Mf3Rg==}
+
+  trivy@gh-release:aquasecurity/trivy@0.77.0:
+    resolution:
+      type: variations
+      variants:
+        - resolution:
+            archive: tarball
+            bin:
+              trivy: trivy
+            integrity: sha256-yVBOb/gYS5Ho5yZshK2FOPdjR/HlSI4Hywg4VYg82aY=
+            type: binary
+            url: https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
+          targets:
+            - cpu: x64
+              os: linux
+            - cpu: x64
+              os: linux
+              libc: musl
+        - resolution:
+            archive: tarball
+            bin:
+              trivy: trivy
+            integrity: sha256-/XTAJRsTamhTLxzb44w6UsLaG08RsLgfZDur+8NspZU=
+            type: binary
+            url: https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-ARM64.tar.gz
+          targets:
+            - cpu: arm64
+              os: linux
+            - cpu: arm64
+              os: linux
+              libc: musl
+        - resolution:
+            archive: tarball
+            bin:
+              trivy: trivy
+            integrity: sha256-gEGLQbM3GyAToo1Dj2BR4NQwumYZpx77S8tCOzZ/39c=
+            type: binary
+            url: https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_macOS-64bit.tar.gz
+          targets:
+            - cpu: x64
+              os: darwin
+        - resolution:
+            archive: tarball
+            bin:
+              trivy: trivy
+            integrity: sha256-g6DtmzYOMcB7m9/tPa3qARNvg/vjt/b1cRKyqgM3g8U=
+            type: binary
+            url: https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_macOS-ARM64.tar.gz
+          targets:
+            - cpu: arm64
+              os: darwin
+    version: 0.77.0
+    hasBin: true
 
   trough@2.2.0:
     resolution: {integrity: sha512-tmMpK00BjZiUyVyvrBK7knerNgmgvcV/KLVyuma/SC+TQN167GrMRciANTz09+k3zW8L8t60jWO1GpfkZdjTaw==}
@@ -6134,6 +6652,59 @@ packages:
   w3c-xmlserializer@6.0.0:
     resolution: {integrity: sha512-4Nsy8K5Tr6SPDH9jhKJOHf7ChDrc1zufZTVSF7x72hwuEXBqxqk9G6cK+K2NRUtB3iELRJqjXb4JPDMBjMTl2Q==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
+
+  wait4x@gh-release:wait4x/wait4x@3.7.3:
+    resolution:
+      type: variations
+      variants:
+        - resolution:
+            archive: tarball
+            bin:
+              wait4x: wait4x
+            integrity: sha256-jb/6TFcmm7eR3macU202LQYorfOejByRXeiQAHS3mos=
+            type: binary
+            url: https://github.com/wait4x/wait4x/releases/download/v3.7.3/wait4x-linux-amd64.tar.gz
+          targets:
+            - cpu: x64
+              os: linux
+            - cpu: x64
+              os: linux
+              libc: musl
+        - resolution:
+            archive: tarball
+            bin:
+              wait4x: wait4x
+            integrity: sha256-Df0tpQ006hP/xO3/S7f5NroRIw1E/kPeKjgkxjkgRWw=
+            type: binary
+            url: https://github.com/wait4x/wait4x/releases/download/v3.7.3/wait4x-linux-arm64.tar.gz
+          targets:
+            - cpu: arm64
+              os: linux
+            - cpu: arm64
+              os: linux
+              libc: musl
+        - resolution:
+            archive: tarball
+            bin:
+              wait4x: wait4x
+            integrity: sha256-SVaTF1dDXRqvkXJbT5yobA5W6TSluVzGnQctQhjQfNQ=
+            type: binary
+            url: https://github.com/wait4x/wait4x/releases/download/v3.7.3/wait4x-darwin-amd64.tar.gz
+          targets:
+            - cpu: x64
+              os: darwin
+        - resolution:
+            archive: tarball
+            bin:
+              wait4x: wait4x
+            integrity: sha256-4Kk51tJtqHPs3IMAY5aZfrHXbO5dJqv/ZHxsrnHUBzY=
+            type: binary
+            url: https://github.com/wait4x/wait4x/releases/download/v3.7.3/wait4x-darwin-arm64.tar.gz
+          targets:
+            - cpu: arm64
+              os: darwin
+    version: 3.7.3
+    hasBin: true
 
   webidl-conversions@8.0.1:
     resolution: {integrity: sha512-BMhLD/Sw+GbJC21C/UgyaZX41nPt8bUTg+jWyDeg7e7YN4xOM05YPSIXceACnXVtqyEw/LMClUQMtMZ+PGGpqQ==}
@@ -7957,6 +8528,8 @@ snapshots:
       node-releases: 2.0.69
       update-browserslist-db: 1.4.0(browserslist@4.29.6)
 
+  buf@gh-release:bufbuild/buf@1.76.0: {}
+
   builtin-modules@3.3.0: {}
 
   bytes@3.1.2: {}
@@ -8765,6 +9338,8 @@ snapshots:
     dependencies:
       define-properties: 1.2.1
       gopd: 1.2.0
+
+  golangci-lint@gh-release:golangci/golangci-lint@2.16.0: {}
 
   gopd@1.2.0: {}
 
@@ -9618,6 +10193,8 @@ snapshots:
       braces: 3.0.3
       picomatch: 2.3.2
 
+  migrate@gh-release:golang-migrate/migrate@4.20.1: {}
+
   mime-db@1.52.0: {}
 
   mime-db@1.54.0: {}
@@ -9780,6 +10357,8 @@ snapshots:
       word-wrap: 1.2.5
 
   orderedmap@2.1.1: {}
+
+  osv-scanner@gh-release:google/osv-scanner@2.8.0: {}
 
   own-keys@1.0.2:
     dependencies:
@@ -10403,6 +10982,10 @@ snapshots:
 
   shebang-regex@3.0.0: {}
 
+  shellcheck@gh-release:koalaman/shellcheck@0.11.0: {}
+
+  shfmt@gh-release:mvdan/sh@3.12.0: {}
+
   side-channel-list@1.0.1:
     dependencies:
       es-errors: 1.3.0
@@ -10481,6 +11064,8 @@ snapshots:
   source-map-js@1.3.0: {}
 
   space-separated-tokens@2.0.2: {}
+
+  sqlc@gh-release:sqlc-dev/sqlc@1.31.1: {}
 
   std-env@4.3.0: {}
 
@@ -10573,6 +11158,8 @@ snapshots:
 
   tapable@2.3.6: {}
 
+  task@gh-release:go-task/task@3.55.0: {}
+
   temporal-polyfill@1.0.9:
     dependencies:
       temporal-spec: 1.0.1
@@ -10614,6 +11201,8 @@ snapshots:
       punycode: 2.3.1
 
   trim-lines@3.0.1: {}
+
+  trivy@gh-release:aquasecurity/trivy@0.77.0: {}
 
   trough@2.2.0: {}
 
@@ -10902,6 +11491,8 @@ snapshots:
   w3c-xmlserializer@6.0.0:
     dependencies:
       xml-name-validator: 5.0.0
+
+  wait4x@gh-release:wait4x/wait4x@3.7.3: {}
 
   webidl-conversions@8.0.1: {}
 

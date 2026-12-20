@@ -30,12 +30,6 @@ on:
 
 permissions: {}
 
-env:
-  # renovate: datasource=github-releases depName=google/osv-scanner versioning=semver-coerced
-  OSV_SCANNER_VERSION: 2.8.0
-  # renovate: datasource=github-release-attachments depName=google/osv-scanner versioning=semver-coerced
-  OSV_SCANNER_LINUX_AMD64: v2.8.0@sha256:8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494
-
 jobs:
   go:
     name: Go
@@ -109,11 +103,6 @@ jobs:
       - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
 
-      - name: Setup / osv-scanner
-        uses: ./.github/actions/tool-install
-        with:
-          tool: osv-scanner
-
       # scripts/check-dependency-vulns.sh reads osv-scanner's findings against
       # osv-scanner.toml, so this runs exactly what a local run of the script
       # does. Given the commit the change goes onto, it fails only on what
@@ -127,7 +116,7 @@ jobs:
           set -euo pipefail
           mkdir -p "${REPORT_DIR}"
           status=0
-          scripts/check-dependency-vulns.sh ${BASE_SHA:+"${BASE_SHA}"} 2>&1 | tee "${REPORT_DIR}/output" || status=$?
+          pnpm scan:dependencies ${BASE_SHA:+"${BASE_SHA}"} 2>&1 | tee "${REPORT_DIR}/output" || status=$?
           echo "${status}" > "${REPORT_DIR}/status"
           exit "${status}"
 
