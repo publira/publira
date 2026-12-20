@@ -334,8 +334,8 @@ importers:
         specifier: 0.35.6
         version: 0.35.6(@types/node@26.6.12)
       shellcheck:
-        specifier: gh-release:koalaman/shellcheck@0.11.0
-        version: gh-release:koalaman/shellcheck@0.11.0
+        specifier: gh-release:koalaman/shellcheck@0.12.0
+        version: gh-release:koalaman/shellcheck@0.12.0
       shfmt:
         specifier: gh-release:mvdan/sh@3.15.0
         version: gh-release:mvdan/sh@3.15.0
@@ -5895,7 +5895,7 @@ packages:
     resolution: {integrity: sha512-7++dFhtcx3353uBaq8DDR4NuxBetBzC7ZQOhmTQInHEd6bSrXdiEyzCvG07Z44UYdLShWUyXt5M/yhz8ekcb1A==}
     engines: {node: '>=8'}
 
-  shellcheck@gh-release:koalaman/shellcheck@0.11.0:
+  shellcheck@gh-release:koalaman/shellcheck@0.12.0:
     resolution:
       type: variations
       variants:
@@ -5903,9 +5903,9 @@ packages:
             archive: tar.xz
             bin:
               shellcheck: shellcheck
-            integrity: sha256-jDvhKwXVwXegTCnjx4zomshvFZVoHKsUm2W5fE4icZg=
+            integrity: sha256-KIJ5cNQWb1gykYKgWT9QbqVLQONPGEFP9DOSuv+dx1Q=
             type: binary
-            url: https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz
+            url: https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.xz
           targets:
             - cpu: x64
               os: linux
@@ -5916,9 +5916,9 @@ packages:
             archive: tar.xz
             bin:
               shellcheck: shellcheck
-            integrity: sha256-ErMxwdLba56xPPymQwaxsVeobraduDAj4mHqp+fBRYg=
+            integrity: sha256-zh2Fg6WIwQZa/GgI7i2AdG1GMigyMoHmJTALPF3zVJE=
             type: binary
-            url: https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.aarch64.tar.xz
+            url: https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.aarch64.tar.xz
           targets:
             - cpu: arm64
               os: linux
@@ -5929,9 +5929,9 @@ packages:
             archive: tar.xz
             bin:
               shellcheck: shellcheck
-            integrity: sha256-PInbTtyrfPHCe/8XiILg9vJ/ev31ToWfoEH8oQ/r5MY=
+            integrity: sha256-MbkPdHn/Iz5hLlowuBIL0WGUvHRT6d/b7EAyiteRhQo=
             type: binary
-            url: https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.darwin.x86_64.tar.xz
+            url: https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.darwin.x86_64.tar.xz
           targets:
             - cpu: x64
               os: darwin
@@ -5939,13 +5939,13 @@ packages:
             archive: tar.xz
             bin:
               shellcheck: shellcheck
-            integrity: sha256-Vq/92N5VJ4lNym3D1+Cpmoc7DwBNeqvDCuQH0/SLCnk=
+            integrity: sha256-TqnOaD6yozUPuHlAFhsMLBXl2Y3/P0EIYEAcnJZkwRo=
             type: binary
-            url: https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.darwin.aarch64.tar.xz
+            url: https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.darwin.aarch64.tar.xz
           targets:
             - cpu: arm64
               os: darwin
-    version: 0.11.0
+    version: 0.12.0
     hasBin: true
 
   shfmt@gh-release:mvdan/sh@3.15.0:
@@ -10925,7 +10925,7 @@ snapshots:
 
   shebang-regex@3.0.0: {}
 
-  shellcheck@gh-release:koalaman/shellcheck@0.11.0: {}
+  shellcheck@gh-release:koalaman/shellcheck@0.12.0: {}
 
   shfmt@gh-release:mvdan/sh@3.15.0: {}
 
