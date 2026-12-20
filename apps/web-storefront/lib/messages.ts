@@ -1,78 +1,35 @@
-import { bindMessages } from "@publira/i18n";
-import type { Locale, MessageAccessor, MessageKey } from "@publira/i18n";
+import { toIntlLocale } from "@publira/i18n";
+import type { Locale } from "@publira/i18n";
 import type { SharedMessages } from "@publira/i18n/catalog";
 import { loadLocaleMessages } from "@publira/i18n/messages";
+import { bindMessages } from "@publira/intl";
+import type { MessageAccessor, MessageKey } from "@publira/intl";
 
-/** `ja.json` is the source of truth for the key set (`locales/README.md`). */
 export type StorefrontMessages = SharedMessages;
 
-/** Dotted key of any string in the catalog, checked at the call site. */
-export type StorefrontMessageKey = MessageKey<StorefrontMessages>;
+export { loadLocaleMessages as loadStorefrontMessages } from "@publira/i18n/messages";
 
-/** The catalog bound to one locale — what `getMessages()` answers with. */
-export type StorefrontMessageAccessor = MessageAccessor<StorefrontMessages>;
+export type StorefrontMessageKey = MessageKey<SharedMessages>;
 
-/**
- * The message catalog for `locale`.
- *
- * This module is safe to import from both Server and Client Components. The
- * locale itself is resolved elsewhere — `lib/locale.ts` on the server, where
- * its `next/root-params` dependency cannot leak into a client bundle, and
- * `components/locale-context.tsx` in the browser.
- */
-export const loadStorefrontMessages = (
-  locale: Locale
-): Promise<StorefrontMessages> =>
-  // SAFETY: `loadLocaleMessages` imports `locales/<locale>.json`, and
-  // `SharedMessages` is the union of those same files' types; the package
-  // only widens it to `MessageTree` for its own key lookup.
-  loadLocaleMessages(locale) as Promise<StorefrontMessages>;
+export type StorefrontMessageAccessor = MessageAccessor<SharedMessages>;
 
-/**
- * The part of the catalog a Client Component renders from. It is written into
- * the RSC payload of every page, so it carries `storefront` rather than every
- * app's copy.
- */
-export type StorefrontClientCatalog = Pick<StorefrontMessages, "storefront">;
+export type StorefrontClientCatalog = Pick<SharedMessages, "storefront">;
 
-/** Dotted key of a string a Client Component can render. */
-export type StorefrontClientMessageKey = MessageKey<StorefrontClientCatalog>;
-
-/** What `useClientMessages()` answers with. */
 export type StorefrontClientMessageAccessor =
   MessageAccessor<StorefrontClientCatalog>;
 
-/**
- * What `StorefrontMessagesProvider` hands down: the
- * {@link StorefrontClientCatalog} and the locale it is written in, which the
- * accessor formats in. The provider sits above the layout that places
- * `LocaleProvider`, so the locale travels with the catalog rather than being
- * read from beside it.
- */
-export interface StorefrontClientMessages {
-  readonly catalog: StorefrontClientCatalog;
-  readonly locale: Locale;
-}
+export type StorefrontClientMessageKey = MessageKey<StorefrontClientCatalog>;
 
-/** The {@link StorefrontClientMessages} for `locale`, to seed `StorefrontMessagesProvider`. */
 export const loadStorefrontClientMessages = async (
   locale: Locale
-): Promise<StorefrontClientMessages> => {
-  const { storefront } = await loadStorefrontMessages(locale);
+): Promise<StorefrontClientCatalog> => {
+  const { storefront } = await loadLocaleMessages(locale);
 
-  return { catalog: { storefront }, locale };
+  return { storefront };
 };
 
-/**
- * The accessor for a locale the caller already holds.
- *
- * This is the form for code that cannot resolve the request's locale itself
- * and is handed one instead: a `lib/` mapper called from inside a `"use cache"`
- * scope, where the locale has to be part of the cache key, and a Server Action,
- * where `next/root-params` is unavailable. A Server Component uses
- * `getMessages()` from `lib/get-messages.ts`, which resolves the locale for it.
- */
+/** Explicit locale for Server Actions and reads keyed on the locale. */
 export const getMessagesFor = async (
   locale: Locale
 ): Promise<StorefrontMessageAccessor> =>
-  bindMessages(await loadStorefrontMessages(locale), locale);
+  bindMessages(await loadLocaleMessages(locale), toIntlLocale(locale));

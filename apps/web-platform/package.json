@@ -36,6 +36,7 @@
     "@publira/brand": "workspace:*",
     "@publira/i18n": "workspace:*",
     "@publira/icons": "workspace:*",
+    "@publira/intl": "catalog:",
     "@publira/layouts": "workspace:*",
     "@publira/locale": "workspace:*",
     "@publira/next-cache-handlers": "catalog:",

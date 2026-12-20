@@ -1,5 +1,6 @@
-import type { MessageValues } from "@publira/i18n";
-import { createMessage } from "@publira/locale/message";
+import type { Locale } from "@publira/i18n";
+import type { MessageValues } from "@publira/intl";
+import { createMessage } from "@publira/intl/server";
 
 import { getMessages } from "#lib/get-messages";
 import type { PlatformMessageKey } from "#lib/messages";
@@ -26,4 +27,4 @@ export interface MessageProps {
  * Every boundary reads the same `[locale]` root parameter and the same cached
  * module, so the count of them costs a page nothing.
  */
-export const Message = createMessage<PlatformMessageKey>(getMessages);
+export const Message = createMessage<PlatformMessageKey, Locale>(getMessages);

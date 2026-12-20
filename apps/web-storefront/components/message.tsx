@@ -1,5 +1,6 @@
-import type { MessageValues } from "@publira/i18n";
-import { createMessage } from "@publira/locale/message";
+import type { Locale } from "@publira/i18n";
+import type { MessageValues } from "@publira/intl";
+import { createMessage } from "@publira/intl/server";
 
 import { getMessages } from "#lib/get-messages";
 import type { StorefrontMessageKey } from "#lib/messages";
@@ -22,4 +23,4 @@ export interface MessageProps {
  * </Suspense>
  * ```
  */
-export const Message = createMessage<StorefrontMessageKey>(getMessages);
+export const Message = createMessage<StorefrontMessageKey, Locale>(getMessages);

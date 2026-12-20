@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@publira/i18n": "workspace:*",
+    "@publira/intl": "catalog:",
     "@publira/utils": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:",

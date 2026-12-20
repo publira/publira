@@ -1,38 +1,22 @@
 "use client";
 
-import {
-  ClientMessagesBundleProvider,
-  createClientMessages,
-} from "@publira/locale/client-messages";
-import type { ReactNode } from "react";
+import type { MessageValues } from "@publira/intl";
+import { createClientMessages } from "@publira/intl/client";
 
 import type {
   StorefrontClientCatalog,
-  StorefrontClientMessages,
+  StorefrontClientMessageKey,
 } from "#lib/messages";
 
-/**
- * The request's catalog as the read that resolves it, so the provider renders
- * in the static shell and only a component that names a string waits.
- */
-const { ClientMessage, Provider, useClientMessages } =
-  createClientMessages<StorefrontClientCatalog>(
-    "StorefrontMessagesProvider is required."
-  );
+export const {
+  ClientMessagesProvider: StorefrontCatalogProvider,
+  useClientMessages,
+} = createClientMessages<StorefrontClientCatalog>();
 
-export { ClientMessage, useClientMessages };
-
-/** The provider `StorefrontMessagesProvider` places. Tests pass the bundle. */
-export const StorefrontCatalogProvider = Provider;
-
-export const StorefrontMessagesContextProvider = ({
-  children,
-  messages,
+export const ClientMessage = ({
+  message,
+  values,
 }: {
-  children: ReactNode;
-  messages: Promise<StorefrontClientMessages>;
-}) => (
-  <ClientMessagesBundleProvider Provider={Provider} messages={messages}>
-    {children}
-  </ClientMessagesBundleProvider>
-);
+  message: StorefrontClientMessageKey;
+  values?: MessageValues;
+}): string => useClientMessages()(message, values);

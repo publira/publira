@@ -22,16 +22,6 @@ if (!localeCookie.includes('from "next/headers"')) {
   process.exit(1);
 }
 
-const clientMessages = await read("client-messages.mjs");
-
-if (
-  !clientMessages.startsWith('"use client"') &&
-  !clientMessages.startsWith("'use client'")
-) {
-  console.error('dist/client-messages.mjs dropped "use client".');
-  process.exit(1);
-}
-
 const entries = await readdir(dist);
 const declarations = entries.filter((name) => name.endsWith(".d.mts"));
 

@@ -16,7 +16,7 @@
       "default": "./dist/catalog.mjs"
     },
     "./messages": {
-      "types": "./dist/__generated__/locale-messages.d.mts",
+      "types": "./src/__generated__/locale-loader-types.d.ts",
       "default": "./dist/__generated__/locale-messages.mjs"
     }
   },
@@ -26,8 +26,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@publira/web-session": "workspace:*",
-    "messageformat": "4.1.0"
+    "@publira/intl": "catalog:",
+    "@publira/web-session": "workspace:*"
   },
   "devDependencies": {
     "@publira/tsconfig": "workspace:*",

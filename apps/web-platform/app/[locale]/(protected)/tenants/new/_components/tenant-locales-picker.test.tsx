@@ -13,7 +13,7 @@ import {
 import { Suspense } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { PlatformMessagesContextProvider } from "#components/platform-messages-context";
+import { PlatformCatalogProvider } from "#components/platform-messages-context";
 import { loadPlatformClientMessages } from "#lib/messages";
 
 import { TenantLocalesPicker } from "./tenant-locales-picker";
@@ -29,7 +29,7 @@ const renderPicker = async (initialDefaultLocale: Locale) => {
   await act(async () => {
     render(
       <Suspense fallback={null}>
-        <PlatformMessagesContextProvider messages={messages}>
+        <PlatformCatalogProvider locale="en-US" messages={messages}>
           <form
             aria-label="Create tenant"
             ref={(element) => {
@@ -38,7 +38,7 @@ const renderPicker = async (initialDefaultLocale: Locale) => {
           >
             <TenantLocalesPicker initialDefaultLocale={initialDefaultLocale} />
           </form>
-        </PlatformMessagesContextProvider>
+        </PlatformCatalogProvider>
       </Suspense>
     );
     await messages;

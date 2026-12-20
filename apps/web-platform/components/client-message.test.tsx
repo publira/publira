@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { loadPlatformClientMessages } from "#lib/messages";
 
 import { ClientMessage } from "./client-message";
-import { PlatformMessagesContextProvider } from "./platform-messages-context";
+import { PlatformCatalogProvider } from "./platform-messages-context";
 
 describe("ClientMessage", () => {
   afterEach(() => {
@@ -20,9 +20,9 @@ describe("ClientMessage", () => {
     await act(async () => {
       render(
         <Suspense fallback={null}>
-          <PlatformMessagesContextProvider messages={messages}>
+          <PlatformCatalogProvider locale="en-US" messages={messages}>
             <ClientMessage message="platform.common.retry" />
-          </PlatformMessagesContextProvider>
+          </PlatformCatalogProvider>
         </Suspense>
       );
       await messages;
@@ -34,6 +34,6 @@ describe("ClientMessage", () => {
   it("throws outside the provider", () => {
     expect(() =>
       render(<ClientMessage message="platform.common.retry" />)
-    ).toThrow("PlatformMessagesProvider is required.");
+    ).toThrow("Client locale requires a ClientMessagesProvider.");
   });
 });

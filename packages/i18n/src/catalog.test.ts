@@ -1,9 +1,9 @@
+import type { ExactCatalog } from "@publira/intl";
 import { describe, expect, it } from "vitest";
 
 import enCatalog from "../../../locales/en.json" with { type: "json" };
 import jaCatalog from "../../../locales/ja.json" with { type: "json" };
 import { sharedCatalog, sharedMessage, sharedRpcErrorMessage } from "./catalog";
-import type { ExactCatalog } from "./i18n";
 
 /** Compile-time: root `en.json` must match `ja.json` with no extra keys. */
 const enMatchesJa: ExactCatalog<typeof enCatalog, typeof jaCatalog> = enCatalog;

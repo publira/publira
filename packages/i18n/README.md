@@ -2,7 +2,7 @@
 
 The package that reads the repository-root [`locales/`](../../locales) catalogs from the TypeScript side, and holds the locale registry generated from `locales/index.json`.
 
-The catalog itself — the file format, the MessageFormat 2 syntax and catalog policy the leaves are written to, and how keys are organized — is documented in [`locales/README.md`](../../locales/README.md). This package is the reader: it parses a locale, loads the catalog for it, and formats one message.
+The catalog itself — the file format, the MessageFormat 2 syntax and catalog policy the leaves are written to, and how keys are organized — is documented in [`locales/README.md`](../../locales/README.md). This package maps Publira locale codes to catalogs and formatting tags. `@publira/intl` handles message lookup and formatting.
 
 Nothing here reads request state. `cookies()`, `headers()`, and `next/root-params` stay out of this package. An app, or `@publira/locale` for the `[locale]` root segment, resolves the locale and passes it in as an argument, so every function is safe to call from a `"use cache"` scope — the cache key is the locale, not a cookie.
 
@@ -10,9 +10,9 @@ Nothing here reads request state. `cookies()`, `headers()`, and `next/root-param
 
 | Import | What it provides |
 | --- | --- |
-| `@publira/i18n` | Locale parsing and negotiation, the cookie names, and `getMessage` / `formatMessage` |
+| `@publira/i18n` | Locale parsing and negotiation, cookie names, and `bindMessages` for a Publira locale code |
 | `@publira/i18n/catalog` | The catalog imported statically, so the shared `errors.*` copy can be read without awaiting |
-| `@publira/i18n/messages` | `loadLocaleMessages`, the generated per-locale `import()` map |
+| `@publira/i18n/messages` | `loadLocaleMessages` for the catalog, and `loadLocaleMessageCatalog` for the catalog with its BCP 47 tag |
 
 ## What it provides
 
@@ -30,18 +30,6 @@ Nothing here reads request state. `cookies()`, `headers()`, and `next/root-param
 
 `src/accept-language.test.ts` is the specification of what `negotiateInitialLocale` does with a header, and `src/i18n.test.ts` of the rest.
 
-### Messages
-
-| Export | What it is |
-| --- | --- |
-| `getMessage(catalog, locale, key, values?)` | The string at a dotted key, formatted in `locale` — the locale `catalog` is written in — with `{$name}` substituted from `values` |
-| `bindMessages(catalog, locale)` | The same lookup with the catalog and its locale closed over: `(key, values?) => string`. What an app's `getMessages()` answers with |
-| `MessageAccessor<T>` | The type of that bound accessor. Its key parameter is `MessageKey<T>` alone, so an unknown key is a type error as well as a runtime one |
-| `formatMessage(template, locale, values?)` | The same formatting against a template the caller already holds |
-| `MessageKey<T>` | The dotted key of every string leaf of a catalog, for autocomplete and typed wrappers |
-| `MessageTree` / `MessageValues` / `CatalogModule` / `ExactCatalog` / `LocaleCatalogImporters` | The catalog shapes. `ExactCatalog` is what rejects a locale file with a missing or extra key |
-| `loadMessages(locale, importers)` | Loads one locale through a static `import()` map, so a bundler keeps the other locales out of the chunk |
-
 ### Cookies and `<html lang>`
 
 For the apps that keep the UI locale in a cookie rather than in the URL:
@@ -58,37 +46,13 @@ Both cookie names go through `profileCookieName` from [`@publira/web-session`](.
 
 ## Usage
 
-```ts
-// The app resolves the locale, then loads the catalog for it.
-import type { Locale, MessageKey } from "@publira/i18n";
-import type { SharedMessages } from "@publira/i18n/catalog";
-import { loadLocaleMessages } from "@publira/i18n/messages";
+Use `loadLocaleMessageCatalog` as the loader passed to `createGetMessages` from `@publira/intl/server`. The App Router resolves the request locale in the app. For a caller that already has a locale code, load its catalog and call `bindMessages(catalog, locale)` to bind it to the formatting tag.
 
-export type StorefrontMessages = SharedMessages;
-export type StorefrontMessageKey = MessageKey<StorefrontMessages>;
-
-export const loadStorefrontMessages = (
-  locale: Locale
-): Promise<StorefrontMessages> =>
-  loadLocaleMessages(locale) as Promise<StorefrontMessages>;
-```
-
-```tsx
-import { bindMessages } from "@publira/i18n";
-
-const t = bindMessages(await loadStorefrontMessages(locale), locale);
-
-<h1>{t("storefront.series.list_title")}</h1>;
-<p>{t("storefront.series.list_description", { site })}</p>;
-```
-
-Apps do not bind a catalog themselves. Each one exports a `getMessages()` that resolves the request's locale and answers the bound accessor, so a Server Component writes `const t = await getMessages();` and nothing else.
-
-A message is formatted in the locale it is bound with, which reaches MF2 as that locale's `intl` tag. A number value is handed over as a number, so `{$count :integer}` writes it the way that locale does (`12,345` in `en`) and a selector compares it by value. Format a date with `@publira/utils` first, against the tenant's time zone and the UI locale, and pass the result in.
+`MessageAccessor`, `MessageKey`, and `MessageValues` come from `@publira/intl`. The app's accessor accepts the dotted keys in the catalog.
 
 ### The shared catalog (`./catalog`)
 
-`sharedCatalog` and `sharedMessage` read the catalog through a static import, so they can run where nothing can be awaited — inside a `catch` or a zod `safeParse`. Both locales end up in the chunk, which is why per-screen copy still goes through `./messages`.
+`sharedCatalog` and `sharedMessage` read the catalog through a static import, so they can run where nothing can be awaited — inside a `catch` or a zod `safeParse`. The static entry includes every supported locale. Per-screen copy uses the lazy loader in `./messages`.
 
 ```ts
 import { sharedRpcErrorMessage } from "@publira/i18n/catalog";
@@ -129,6 +93,7 @@ Everything under `src/__generated__/` is generated by `scripts/generate-locale-r
 | `locale-catalogs.ts` | The static `CATALOGS` map behind `./catalog`, with the `ExactCatalog` checks |
 | `locale-messages.ts` | The per-locale `import()` map behind `./messages` |
 | `locale-message-types.d.ts` | The types `./catalog` publishes |
+| `locale-loader-types.d.ts` | The types `./messages` publishes |
 
 Adding a locale or a key is described under "Adding a key" and "Adding a locale" in [`locales/README.md`](../../locales/README.md). After either, run `pnpm locales:generate` at the repository root.
 

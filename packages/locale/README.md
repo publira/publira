@@ -2,9 +2,9 @@
 
 The `[locale]` root segment shared by `web-storefront`, `web-admin`, and `web-platform`.
 
-`@publira/i18n` parses a locale and formats a message, and never reads a request. This package reads the `locale` root parameter, binds one app's catalog to it, and, for the two consoles, turns the `publira_locale` cookie into the segment a `proxy.ts` rewrites onto.
+`@publira/i18n` holds the locale registry. This package reads the `locale` root parameter and, for the two consoles, turns the `publira_locale` cookie into the segment a `proxy.ts` rewrites onto. The apps use `@publira/intl/server` and `@publira/intl/client` to render messages.
 
-`next` and `react` are peerDependencies, so the app's own copies are what run. There is no package barrel: import a subpath.
+`next` is a peer dependency, so the app's own copy runs. There is no package barrel: import a subpath.
 
 `getLocale` imports `locale` from `next/root-params`. A package typecheck cannot see the root-parameter exports Next.js generates per app, so `src/next-root-params.d.ts` declares the one export every root layout has. That file is not a build entry. The Next.js compiler replaces `next/root-params` while it bundles the importing app, which is what lets a `"use cache"` scope that calls `getLocale` record `locale` on its cache key.
 
@@ -13,10 +13,6 @@ The `[locale]` root segment shared by `web-storefront`, `web-admin`, and `web-pl
 | Import | What it provides |
 | --- | --- |
 | `@publira/locale/root-locale` | `getLocale()`, the `[locale]` root parameter. An unsupported value is `notFound()`. Server Actions and Route Handlers have no root parameters |
-| `@publira/locale/get-messages` | `createGetMessages(load, getLocale)`, an app's `getMessages()`. `getLocale` is that app's root-parameter reader |
-| `@publira/locale/message` | `createMessage(getMessages)`, an app's server `<Message>` |
-| `@publira/locale/client-messages` | `createClientMessages`, the client catalog and its `<ClientMessage>` / `useClientMessages()`. `"use client"` |
-| `@publira/locale/messages-provider` | `createLocaleMessagesProvider`, the server component that starts the catalog read and the locale read and awaits neither |
 | `@publira/locale/locale-field` | `LOCALE_FIELD_NAME`, the console switcher's form field. Client-safe |
 | `@publira/locale/locale-cookie` | `localeCookieOptions` and `persistLocaleChoice`. The app's `"use server"` file checks the origin, then calls it |
 | `@publira/locale/console-locale` | `consoleRequestLocale` and `consoleLocalePathname`, for a console `proxy.ts`. The caller builds the `NextResponse` |

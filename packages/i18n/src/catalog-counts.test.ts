@@ -1,9 +1,9 @@
+import type { MessageKey, MessageValues } from "@publira/intl";
 import { describe, expect, it } from "vitest";
 
 import { sharedCatalog } from "./catalog";
 import type { SharedMessages } from "./catalog";
 import { bindMessages } from "./i18n";
-import type { MessageKey, MessageValues } from "./i18n";
 
 const en = bindMessages(sharedCatalog("en"), "en");
 const ja = bindMessages(sharedCatalog("ja"), "ja");

@@ -19,7 +19,8 @@
  * split. Everything emitted below follows exactly that rule.
  */
 
-import { messageVariables } from "../packages/i18n/src/mf2.ts";
+import { messageVariables } from "@publira/intl/validation";
+
 import { namespaceLeaves } from "./catalog-leaves.ts";
 import type { CatalogTree } from "./catalog-leaves.ts";
 
