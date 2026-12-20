@@ -7,12 +7,9 @@ import {
 } from "node:fs";
 import path from "node:path";
 
-// The package is not built when this runs, so the checker comes from source.
-// Node strips the types and resolves `messageformat` from the package the file
-// lives in.
-import { catalogMessageError } from "../packages/i18n/src/mf2.ts";
-import { namespaceLeaves, variableMismatches } from "./catalog-leaves.ts";
-import type { CatalogTree } from "./catalog-leaves.ts";
+import type { MessageTree } from "@publira/intl";
+import { validateCatalogs } from "@publira/intl/validation";
+
 import {
   cjkLatinSpaces,
   leavesSpacingToRenderer,
@@ -59,79 +56,43 @@ if (!catalogExport || catalogExport.types !== catalogTypePath) {
   );
 }
 
-/**
- * Every leaf is a MessageFormat 2 message. `@publira/i18n` formats them at
- * render time, so a leaf `messageformat` rejects — or one that calls a
- * function some reader of the catalog does not implement — would only fail
- * once the screen that shows it renders. A Japanese or Chinese leaf also writes no space between
- * CJK text and a Latin or digit run, which the renderer draws, and a Japanese
- * leaf sets a half-width parenthesis off with a space where a letter or a digit
- * would touch it, as `docs/ja/` does. Returns the parsed catalog for the
- * generators that read it.
- */
-const checkCatalog = (code: string): CatalogTree => {
-  const catalogPath = `locales/${code}.json`;
-
-  const catalog: JsonValue = JSON.parse(
-    readFileSync(path.resolve(root, catalogPath), "utf-8")
-  );
-
+const checkCatalogTypography = (code: string, catalog: MessageTree): void => {
   const problems: string[] = [];
   const spacingIsRendered = leavesSpacingToRenderer(code);
   const parenthesesAreSpaced = spacesParentheses(code);
 
-  const checkMessage = (message: string, key: string) => {
-    const problem = catalogMessageError(message);
+  const checkTree = (tree: MessageTree, prefix: string) => {
+    for (const [name, child] of Object.entries(tree)) {
+      const key = prefix ? `${prefix}.${name}` : name;
 
-    if (problem) {
-      problems.push(`  ${key}: ${problem}`);
-    }
-
-    if (spacingIsRendered) {
-      for (const excerpt of cjkLatinSpaces(message)) {
-        problems.push(
-          `  ${key}: a space between CJK and Latin text in ${JSON.stringify(excerpt)}`
-        );
+      if (!isJsonString(child)) {
+        checkTree(child, key);
+        continue;
       }
-    }
 
-    if (parenthesesAreSpaced) {
-      for (const excerpt of catalogGluedParentheses(message)) {
-        problems.push(
-          `  ${key}: a half-width parenthesis without a space on its outer side in ${JSON.stringify(excerpt)}`
-        );
+      if (spacingIsRendered) {
+        for (const excerpt of cjkLatinSpaces(child)) {
+          problems.push(
+            `  ${key}: a space between CJK and Latin text in ${JSON.stringify(excerpt)}`
+          );
+        }
+      }
+
+      if (parenthesesAreSpaced) {
+        for (const excerpt of catalogGluedParentheses(child)) {
+          problems.push(
+            `  ${key}: a half-width parenthesis without a space on its outer side in ${JSON.stringify(excerpt)}`
+          );
+        }
       }
     }
   };
 
-  /** Whether every leaf below `node` is a string, each one checked as a message. */
-  const isCatalogTree = (node: JsonValue, key: string): node is CatalogTree => {
-    if (!isJsonObject(node)) {
-      problems.push(`  ${key}: leaves must be strings`);
+  checkTree(catalog, "");
 
-      return false;
-    }
-
-    let valid = true;
-
-    for (const [name, child] of Object.entries(node)) {
-      const childKey = key ? `${key}.${name}` : name;
-
-      if (isJsonString(child)) {
-        checkMessage(child, childKey);
-      } else if (!isCatalogTree(child, childKey)) {
-        valid = false;
-      }
-    }
-
-    return valid;
-  };
-
-  if (!isCatalogTree(catalog, "") || problems.length > 0) {
-    throw new Error(`Invalid ${catalogPath}:\n${problems.join("\n")}`);
+  if (problems.length > 0) {
+    throw new Error(`Invalid locales/${code}.json:\n${problems.join(newline)}`);
   }
-
-  return catalog;
 };
 
 const index: JsonValue = JSON.parse(readFileSync(indexPath, "utf-8"));
@@ -162,7 +123,7 @@ const locales = listedLocales.map((locale) => {
 });
 
 const codes = new Set<string>();
-const catalogs = new Map<string, CatalogTree>();
+const rawCatalogs = new Map<string, unknown>();
 
 for (const locale of locales) {
   if (codes.has(locale.code)) {
@@ -171,11 +132,13 @@ for (const locale of locales) {
 
   codes.add(locale.code);
 
-  if (!existsSync(path.resolve(root, `locales/${locale.code}.json`))) {
+  const catalogPath = path.resolve(root, `locales/${locale.code}.json`);
+
+  if (!existsSync(catalogPath)) {
     fail(`catalog locales/${locale.code}.json does not exist`);
   }
 
-  catalogs.set(locale.code, checkCatalog(locale.code));
+  rawCatalogs.set(locale.code, JSON.parse(readFileSync(catalogPath, "utf-8")));
 }
 
 const catalogCodes = new Set(
@@ -193,21 +156,24 @@ if (catalogCodes.size > 0) {
   fail(`catalogs missing from locales: ${[...catalogCodes].join(", ")}`);
 }
 
-const [firstCatalog] = catalogs.values();
+const diagnostics = validateCatalogs(Object.fromEntries(rawCatalogs));
 
-const mismatches = variableMismatches(
-  namespaceLeaves(
-    locales,
-    catalogs,
-    firstCatalog ? Object.keys(firstCatalog) : []
-  )
-);
+if (diagnostics.length > 0) {
+  const lines = diagnostics.map(({ locale, key, message }) => {
+    const file = `locales/${locale}.json`;
+    const location = key ? `${file}:${key}` : file;
 
-if (mismatches.length > 0) {
-  const lines = mismatches.map((line) => `  ${line}`).join(newline);
-  throw new Error(
-    `Messages that read different variables in different locales:${newline}${lines}`
-  );
+    return `  ${location}: ${message}`;
+  });
+
+  throw new Error(`Invalid message catalogs:\n${lines.join(newline)}`);
+}
+
+// SAFETY: validateCatalogs checked that each catalog is an object with string leaves.
+const catalogs = rawCatalogs as ReadonlyMap<string, MessageTree>;
+
+for (const [code, catalog] of catalogs) {
+  checkCatalogTypography(code, catalog);
 }
 
 const quote = (value: string) => JSON.stringify(value);
@@ -258,9 +224,8 @@ const typeImports = locales
 const dynamicImports = locales
   .map(({ code }) => {
     const call = `import("../../../../locales/${code}.json", { with: { type: "json" } })`;
-    const oneLine = `  ${property(code)}: () => ${call},`;
 
-    return fitted(oneLine, `  ${property(code)}: () =>${newline}    ${call},`);
+    return `  ${property(code)}: async () =>${newline}    (await ${call})${newline}      .default,`;
   })
   .join(newline);
 
@@ -310,15 +275,19 @@ const files = new Map([
   ],
   [
     "packages/i18n/src/__generated__/locale-catalogs.ts",
-    `${generatedHeader}${newline}${newline}${imports}${newline}${newline}import type { ExactCatalog } from "../i18n";${newline}import type { Locale } from "./locale-registry";${newline}${newline}${catalogUnion("export type LocaleMessages")}${newline}${newline}${exactCatalogs}${newline}${newline}export const CATALOGS: Readonly<Record<Locale, LocaleMessages>> = {${newline}${catalogEntries}${newline}};${newline}`,
+    `${generatedHeader}${newline}${newline}import type { ExactCatalog } from "@publira/intl";${newline}${newline}${imports}${newline}import type { Locale } from "./locale-registry";${newline}${newline}${catalogUnion("export type LocaleMessages")}${newline}${newline}${exactCatalogs}${newline}${newline}export const CATALOGS: Readonly<Record<Locale, LocaleMessages>> = {${newline}${catalogEntries}${newline}};${newline}`,
   ],
   [
     "packages/i18n/src/__generated__/locale-message-types.d.ts",
-    `${generatedHeader}${newline}${newline}import type {${newline}  Locale,${newline}  MessageKey,${newline}  SharedRpcDisposition,${newline}} from "../../dist/index.mjs";${newline}${newline}${typeImports}${newline}${newline}${catalogUnion("export type SharedMessages")}${newline}${newline}export declare const sharedCatalog: (locale: Locale) => SharedMessages;${newline}${newline}export declare const sharedMessage: (${newline}  key: MessageKey<SharedMessages>,${newline}  locale: Locale${newline}) => string;${newline}${newline}export declare const sharedRpcErrorMessage: (${newline}  disposition: SharedRpcDisposition | string,${newline}  locale: Locale${newline}) => string | undefined;${newline}${newline}export type { SharedRpcDisposition };${newline}`,
+    `${generatedHeader}${newline}${newline}import type { MessageKey } from "@publira/intl";${newline}${newline}import type { Locale, SharedRpcDisposition } from "../../dist/index.mjs";${newline}${newline}${typeImports}${newline}${newline}${catalogUnion("export type SharedMessages")}${newline}${newline}export declare const sharedCatalog: (locale: Locale) => SharedMessages;${newline}${newline}export declare const sharedMessage: (${newline}  key: MessageKey<SharedMessages>,${newline}  locale: Locale${newline}) => string;${newline}${newline}export declare const sharedRpcErrorMessage: (${newline}  disposition: SharedRpcDisposition | string,${newline}  locale: Locale${newline}) => string | undefined;${newline}${newline}export type { SharedRpcDisposition };${newline}`,
   ],
   [
     "packages/i18n/src/__generated__/locale-messages.ts",
-    `${generatedHeader}${newline}${newline}import { loadMessages } from "../i18n";${newline}import type {${newline}  Locale,${newline}  LocaleCatalogImporters,${newline}  MessageTree,${newline}} from "../i18n";${newline}import type { LocaleMessages } from "./locale-catalogs";${newline}${newline}const importers = {${newline}${dynamicImports}${newline}} satisfies LocaleCatalogImporters<LocaleMessages>;${newline}${newline}export const loadLocaleMessages = (${newline}  locale: Locale${newline}): Promise<MessageTree> => loadMessages(locale, importers);${newline}`,
+    `${generatedHeader}${newline}${newline}import type { LocaleMessages } from "./locale-catalogs";${newline}import { getIntlLocale } from "./locale-registry";${newline}import type { Locale } from "./locale-registry";${newline}${newline}const importers = {${newline}${dynamicImports}${newline}} satisfies Record<Locale, () => Promise<LocaleMessages>>;${newline}${newline}export const loadLocaleMessages = (locale: Locale): Promise<LocaleMessages> =>${newline}  importers[locale]();${newline}${newline}export const loadLocaleMessageCatalog = async (${newline}  locale: Locale${newline}): Promise<{ catalog: LocaleMessages; locale: string }> => ({${newline}  catalog: await loadLocaleMessages(locale),${newline}  locale: getIntlLocale(locale),${newline}});${newline}`,
+  ],
+  [
+    "packages/i18n/src/__generated__/locale-loader-types.d.ts",
+    `${generatedHeader}${newline}${newline}import type { SharedMessages } from "./locale-message-types";${newline}import type { Locale } from "./locale-registry";${newline}${newline}export declare const loadLocaleMessages: (${newline}  locale: Locale${newline}) => Promise<SharedMessages>;${newline}${newline}export declare const loadLocaleMessageCatalog: (${newline}  locale: Locale${newline}) => Promise<{ catalog: SharedMessages; locale: string }>;${newline}`,
   ],
   ["server/internal/locale/gen/locales.go", renderGoLocales(locales)],
   [

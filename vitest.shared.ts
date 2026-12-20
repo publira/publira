@@ -22,7 +22,23 @@ import { defineConfig } from "vitest/config";
  * real use, catching a test that has genuinely hung.
  */
 export default defineConfig({
+  plugins: [
+    {
+      name: "next-server-only-marker",
+      enforce: "pre",
+      resolveId(id) {
+        return id === "server-only" ? "\0next-server-only-marker" : null;
+      },
+      load(id) {
+        return id === "\0next-server-only-marker" ? "export {};" : null;
+      },
+    },
+  ],
+  ssr: { noExternal: ["@publira/intl", "server-only"] },
   test: {
     maxWorkers: 1,
+    // Vitest renders Server Components outside Next.js, which recognizes this
+    // marker at compile time.
+    server: { deps: { inline: [/@publira[+/]intl|server-only/u] } },
   },
 });

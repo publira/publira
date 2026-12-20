@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { loadStorefrontClientMessages } from "#lib/messages";
 
 import { ClientMessage } from "./client-message";
-import { StorefrontMessagesContextProvider } from "./storefront-messages-context";
+import { StorefrontCatalogProvider } from "./storefront-messages-context";
 
 describe("ClientMessage", () => {
   afterEach(() => {
@@ -20,9 +20,9 @@ describe("ClientMessage", () => {
     await act(async () => {
       render(
         <Suspense fallback={null}>
-          <StorefrontMessagesContextProvider messages={messages}>
+          <StorefrontCatalogProvider locale="en-US" messages={messages}>
             <ClientMessage message="storefront.common.retry" />
-          </StorefrontMessagesContextProvider>
+          </StorefrontCatalogProvider>
         </Suspense>
       );
       await messages;
@@ -34,15 +34,14 @@ describe("ClientMessage", () => {
   it("throws outside the provider", () => {
     expect(() =>
       render(<ClientMessage message="storefront.common.retry" />)
-    ).toThrow("StorefrontMessagesProvider is required.");
+    ).toThrow("Client locale requires a ClientMessagesProvider.");
   });
 });
 
 describe("loadStorefrontClientMessages", () => {
-  it("carries the storefront namespace alone, with its locale", async () => {
+  it("carries the storefront namespace alone", async () => {
     const messages = await loadStorefrontClientMessages("en");
 
-    expect(Object.keys(messages.catalog)).toEqual(["storefront"]);
-    expect(messages.locale).toBe("en");
+    expect(Object.keys(messages)).toEqual(["storefront"]);
   });
 });

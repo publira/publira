@@ -1,25 +1,24 @@
-import type { Locale } from "@publira/i18n";
-import { createLocaleMessagesProvider } from "@publira/locale/messages-provider";
+import { toIntlLocale } from "@publira/i18n";
+import { getClientMessagesProps } from "@publira/intl/server";
+import type { ReactNode } from "react";
 
+import { getLocale } from "#lib/locale";
 import { loadPlatformClientMessages } from "#lib/messages";
-import type { PlatformClientCatalog } from "#lib/messages";
 
 import { PlatformCatalogProvider } from "./platform-messages-context";
 
-const loadCatalog = async (locale: Locale): Promise<PlatformClientCatalog> => {
-  const loaded = await loadPlatformClientMessages(locale);
+export const PlatformMessagesProvider = async ({
+  children,
+}: {
+  children: ReactNode;
+}) => {
+  const locale = await getLocale();
 
-  return loaded.catalog;
+  const props = getClientMessagesProps(toIntlLocale(locale), () =>
+    loadPlatformClientMessages(locale)
+  );
+
+  return (
+    <PlatformCatalogProvider {...props}>{children}</PlatformCatalogProvider>
+  );
 };
-
-/**
- * Carries the catalog of the request's locale to the Client Components below,
- * which read it through `<ClientMessage>` and `useClientMessages()`.
- *
- * The root layout places it, so every route — the sign-in and setup screens
- * included — has it.
- */
-export const PlatformMessagesProvider = createLocaleMessagesProvider(
-  PlatformCatalogProvider,
-  loadCatalog
-);

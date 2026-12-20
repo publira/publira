@@ -12,7 +12,7 @@ import {
 import { Suspense } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { StorefrontMessagesContextProvider } from "#components/storefront-messages-context";
+import { StorefrontCatalogProvider } from "#components/storefront-messages-context";
 import { loadStorefrontClientMessages } from "#lib/messages";
 
 import type { BrowserCheckout } from "../_lib/browser-checkout";
@@ -68,7 +68,7 @@ const renderForm = async () => {
   await act(async () => {
     render(
       <Suspense fallback={null}>
-        <StorefrontMessagesContextProvider messages={messages}>
+        <StorefrontCatalogProvider locale="en-US" messages={messages}>
           <BrowserCheckoutForm.Root
             checkout={checkout}
             checkoutId={checkoutId}
@@ -93,7 +93,7 @@ const renderForm = async () => {
               </BrowserCheckoutForm.Retry>
             </ActionForm.Submit>
           </BrowserCheckoutForm.Root>
-        </StorefrontMessagesContextProvider>
+        </StorefrontCatalogProvider>
       </Suspense>
     );
     await messages;

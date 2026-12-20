@@ -104,9 +104,9 @@ export const generateMetadata = async (): Promise<Metadata> => {
  * `app/[tenant_id]/[locale]/error.tsx`: a tenant whose stored default cannot be
  * read brings up that boundary instead of a bare 500 no boundary catches.
  *
- * `<StorefrontMessagesProvider>` is the exception, because it reads nothing
- * here: it hands the catalog read down unresolved, so the error boundary sits
- * below it too and the provider is not remounted between `(site)` and `(auth)`.
+ * The messages provider reads only the prerendered locale segment. It keeps
+ * the catalog available to the error boundary and stays mounted across route
+ * groups.
  *
  * `group/document` never changes. Chrome that answers something deeper in the
  * page — the site header giving way to a wide episode viewer — matches that

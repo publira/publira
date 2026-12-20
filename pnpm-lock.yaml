@@ -208,6 +208,9 @@ catalogs:
     '@publira/comic-viewer':
       specifier: 1.0.1
       version: 1.0.1
+    '@publira/intl':
+      specifier: 0.1.2
+      version: 0.1.2
     '@publira/next-cache-handlers':
       specifier: 1.1.1
       version: 1.1.1
@@ -282,6 +285,9 @@ importers:
 
   .:
     devDependencies:
+      '@publira/intl':
+        specifier: 'catalog:'
+        version: 0.1.2(next@16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@types/mdast':
         specifier: 4.0.4
         version: 4.0.4
@@ -439,6 +445,9 @@ importers:
       '@publira/icons':
         specifier: workspace:*
         version: link:../../packages/icons
+      '@publira/intl':
+        specifier: 'catalog:'
+        version: 0.1.2(next@16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@publira/layouts':
         specifier: workspace:*
         version: link:../../packages/layouts
@@ -563,6 +572,9 @@ importers:
       '@publira/icons':
         specifier: workspace:*
         version: link:../../packages/icons
+      '@publira/intl':
+        specifier: 'catalog:'
+        version: 0.1.2(next@16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@publira/layouts':
         specifier: workspace:*
         version: link:../../packages/layouts
@@ -678,6 +690,9 @@ importers:
       '@publira/icons':
         specifier: workspace:*
         version: link:../../packages/icons
+      '@publira/intl':
+        specifier: 'catalog:'
+        version: 0.1.2(next@16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@publira/layouts':
         specifier: workspace:*
         version: link:../../packages/layouts
@@ -905,6 +920,9 @@ importers:
       '@publira/i18n':
         specifier: workspace:*
         version: link:../i18n
+      '@publira/intl':
+        specifier: 'catalog:'
+        version: 0.1.2(next@16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@publira/utils':
         specifier: workspace:*
         version: link:../utils
@@ -951,12 +969,12 @@ importers:
 
   packages/i18n:
     dependencies:
+      '@publira/intl':
+        specifier: 'catalog:'
+        version: 0.1.2(next@16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@publira/web-session':
         specifier: workspace:*
         version: link:../web-session
-      messageformat:
-        specifier: 4.1.0
-        version: 4.1.0
     devDependencies:
       '@publira/tsconfig':
         specifier: workspace:*
@@ -1099,33 +1117,12 @@ importers:
       '@publira/tsdown-config':
         specifier: workspace:*
         version: link:../tsdown-config
-      '@testing-library/dom':
-        specifier: 'catalog:'
-        version: 10.4.2
-      '@testing-library/react':
-        specifier: 'catalog:'
-        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      '@types/react':
-        specifier: 'catalog:'
-        version: 19.3.4
-      '@types/react-dom':
-        specifier: 'catalog:'
-        version: 19.3.0(@types/react@19.3.4)
-      jsdom:
-        specifier: 'catalog:'
-        version: 31.3.0
       next:
         specifier: 'catalog:'
         version: 16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      react:
-        specifier: 'catalog:'
-        version: 19.3.1
-      react-dom:
-        specifier: 'catalog:'
-        version: 19.3.1(react@19.3.1)
       tsdown:
         specifier: 'catalog:'
         version: 0.23.10(typescript@7.0.2)
@@ -2589,6 +2586,18 @@ packages:
     resolution: {integrity: sha512-gPxU4kqi7NFzEKa99O5E0F3AlW3MHkJiUpMfaPR9/ZvU3UkXERJ6Kv3+nz721hqeoR1MqGPBdDrXx7JMYlYdJw==}
     peerDependencies:
       react: '>=19'
+
+  '@publira/intl@0.1.2':
+    resolution: {integrity: sha512-dgdem07yyBJDhYqtB8nKBIZlBrc9gmgndcZMuptAftFlHUgteZtZak1FEKLGTXlaJpLoEFrRje9BXHi5Byj9fg==}
+    engines: {node: '>=24'}
+    peerDependencies:
+      next: ^16.0.0
+      react: ^19.0.0
+    peerDependenciesMeta:
+      next:
+        optional: true
+      react:
+        optional: true
 
   '@publira/next-cache-handlers@1.1.1':
     resolution: {integrity: sha512-e5VT6XxQ0VElvGguuk60b9jRlpZZ1bhgXqjKZhchP1VTYG0XrKid8cBWiVYOK7zWcoc0BnW2xw0EQXCdeXi0bw==}
@@ -5866,6 +5875,9 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
 
+  server-only@0.0.1:
+    resolution: {integrity: sha512-qepMx2JxAa5jjfzxG79yPPq+8BuFToHd1hm7kI+Z4zAq1ftQiP7HcxMhDDItrbtwVeLg/cY2JnKnrcFkmiswNA==}
+
   set-function-length@1.2.2:
     resolution: {integrity: sha512-pgRc4hJ4/sNjWCSS9AmnS40x3bNMDTknHgL5UaMBTMyJnU90EgWh1Rz+MC9eFu4BuN/UwZjKQuY/1v3rM7HMfg==}
     engines: {node: '>= 0.4'}
@@ -7572,6 +7584,14 @@ snapshots:
 
   '@publira/comic-viewer@1.0.1(react@19.3.1)':
     dependencies:
+      react: 19.3.1
+
+  '@publira/intl@0.1.2(next@16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      messageformat: 4.1.0
+      server-only: 0.0.1
+    optionalDependencies:
+      next: 16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
 
   '@publira/next-cache-handlers@1.1.1(@opentelemetry/api@1.10.0)(next@16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))':
@@ -10863,6 +10883,8 @@ snapshots:
   semver@6.3.2: {}
 
   semver@7.8.6: {}
+
+  server-only@0.0.1: {}
 
   set-function-length@1.2.2:
     dependencies:

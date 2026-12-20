@@ -2,15 +2,17 @@
  * Synchronous lookup into the repo-root locale catalog.
  *
  * `rpcErrorMessage` and the form helpers run inside `catch` / `safeParse` and
- * must stay sync, so both locales are imported statically. Per-route UI
- * catalogs still load through `loadMessages` so unused locales stay out of a
- * chunk.
+ * must stay sync, so these lookups use static imports. The UI
+ * loads its request locale separately.
  */
+
+import { getMessage } from "@publira/intl";
+import type { MessageKey } from "@publira/intl";
 
 import { CATALOGS } from "./__generated__/locale-catalogs";
 import type { LocaleMessages } from "./__generated__/locale-catalogs";
-import { getMessage } from "./i18n";
-import type { Locale, MessageKey } from "./i18n";
+import { toIntlLocale } from "./i18n";
+import type { Locale } from "./i18n";
 import type { SharedRpcDisposition } from "./rpc-disposition";
 
 export type { SharedRpcDisposition } from "./rpc-disposition";
@@ -47,7 +49,7 @@ export const sharedCatalog = (locale: Locale): SharedMessages =>
 export const sharedMessage = (
   key: MessageKey<SharedMessages>,
   locale: Locale
-): string => getMessage(sharedCatalog(locale), locale, key);
+): string => getMessage(sharedCatalog(locale), toIntlLocale(locale), key);
 
 /**
  * Shared wording for one RPC failure category, or `undefined` when that

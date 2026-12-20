@@ -5,7 +5,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { StorefrontMessagesContextProvider } from "#components/storefront-messages-context";
+import { StorefrontCatalogProvider } from "#components/storefront-messages-context";
 import type { CampaignBannerItem } from "#lib/campaign-banners";
 import { loadStorefrontClientMessages } from "#lib/messages";
 import { renderWithClientMessages } from "#lib/render-with-client-messages";
@@ -212,17 +212,12 @@ describe("CampaignBannerCarousel", () => {
   it("sends the plain strip from the server, with no copy at either end", async () => {
     mockListCampaignBanners.mockResolvedValueOnce(threeBanners());
     const element = await CampaignBannersSection();
-    const loaded = await loadStorefrontClientMessages("en");
-
-    const messages = Object.assign(Promise.resolve(loaded), {
-      status: "fulfilled",
-      value: loaded,
-    });
+    const messages = await loadStorefrontClientMessages("en");
 
     const markup = renderToString(
-      <StorefrontMessagesContextProvider messages={messages}>
+      <StorefrontCatalogProvider locale="en-US" messages={messages}>
         {element}
-      </StorefrontMessagesContextProvider>
+      </StorefrontCatalogProvider>
     );
 
     // `<li ` rather than `<li`, which a preloaded image's `<link>` matches too.

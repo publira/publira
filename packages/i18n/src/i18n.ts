@@ -3,6 +3,8 @@
  * read the same files.
  */
 
+import { bindMessages as bindIntlMessages } from "@publira/intl";
+import type { MessageAccessor, MessageTree } from "@publira/intl";
 import { profileCookieName } from "@publira/web-session/cookie-name";
 
 import {
@@ -11,14 +13,10 @@ import {
   getLocales,
 } from "./__generated__/locale-registry";
 import type { Locale } from "./__generated__/locale-registry";
-import { formatMessageSource } from "./mf2";
-import type { MessageValues } from "./mf2";
 
 export { getLocales } from "./__generated__/locale-registry";
 
 export type { Locale } from "./__generated__/locale-registry";
-
-export type { MessageValues } from "./mf2";
 
 /** Cookie that stores the UI locale for apps that do not put lang in the URL. */
 export const LOCALE_COOKIE_NAME: string = profileCookieName("publira_locale");
@@ -115,63 +113,6 @@ export const PATH_LOCALE_LANG_SCRIPT: string = `(function(){try{var s=${JSON.str
 
 const LOCALE_SET: ReadonlySet<string> = new Set(getLocales());
 
-/**
- * Nested catalog. Leaves are the message strings. A dotted key such as
- * `errors.validation` walks this tree; a same-named top-level string key wins.
- */
-export interface MessageTree {
-  readonly [key: string]: MessageTree | string;
-}
-
-/**
- * Dot-separated key of every string leaf in `T`.
- *
- * `getMessage` still accepts a plain `string` so a missing key can fall back
- * at runtime; this type is for autocomplete and for typed wrappers.
- */
-export type MessageKey<T> = T extends MessageTree
-  ? {
-      [K in keyof T & string]: T[K] extends string
-        ? K
-        : T[K] extends MessageTree
-          ? `${K}.${MessageKey<T[K]>}`
-          : never;
-    }[keyof T & string]
-  : never;
-
-/**
- * `Candidate` matches `Source` with no missing or extra keys (deep).
- *
- * Use this on JSON imports. `satisfies Source` only catches extras on object
- * literals; a `import catalog from "./en.json"` is a value, so structural
- * typing would let surplus keys through.
- *
- * ```ts
- * import en from "../../locales/en.json";
- * import ja from "../../locales/ja.json";
- *
- * export type Messages = typeof ja;
- * const _en: ExactCatalog<typeof en, Messages> = en;
- * ```
- */
-export type ExactCatalog<Candidate, Source> = [Candidate] extends [Source]
-  ? [Source] extends [Candidate]
-    ? Candidate
-    : never
-  : never;
-
-/**
- * `import()` of a JSON file or of `export default { … }` yields `{ default }`.
- * A loader that already unwrapped the module can pass the catalog through.
- */
-export type CatalogModule<TCatalog> = TCatalog | { default: TCatalog };
-
-/** One static `import()` per locale. Do not build the path with a template. */
-export type LocaleCatalogImporters<TCatalog> = Record<
-  Locale,
-  () => Promise<CatalogModule<TCatalog>>
->;
-
 export const isLocale = (value: unknown): value is Locale =>
   typeof value === "string" && LOCALE_SET.has(value);
 
@@ -203,172 +144,8 @@ export const toIntlLocale = (locale: Locale): string => getIntlLocale(locale);
 export const getLocaleLabel = (locale: Locale): string =>
   getLocaleLabelForSupportedLocale(locale);
 
-const isModuleNamespace = <TCatalog>(mod: CatalogModule<TCatalog>): boolean =>
-  Object.prototype.toString.call(mod) === "[object Module]";
-
-const hasDefaultExport = <TCatalog>(
-  mod: CatalogModule<TCatalog>
-): mod is { default: TCatalog } =>
-  typeof mod === "object" &&
-  mod !== null &&
-  isModuleNamespace(mod) &&
-  "default" in mod &&
-  typeof mod.default === "object" &&
-  mod.default !== null;
-
-const unwrapCatalog = <TCatalog>(mod: CatalogModule<TCatalog>): TCatalog => {
-  if (hasDefaultExport(mod)) {
-    return mod.default;
-  }
-
-  return mod;
-};
-
-/**
- * Load one locale's catalog. Only the matching importer runs, so bundlers
- * that split on `import()` keep the other locale out of the chunk.
- *
- * `locale` is already resolved. Run a raw cookie or segment value through
- * {@link parseLocale} first, so the decision about an unknown one is made where
- * that value came from rather than by whichever catalog happens to load.
- */
-export const loadMessages = async <TCatalog>(
-  locale: Locale,
-  importers: LocaleCatalogImporters<TCatalog>
-): Promise<TCatalog> => unwrapCatalog(await importers[locale]());
-
-const isMessageTree = (value: MessageTree | string): value is MessageTree =>
-  typeof value === "object" && value !== null;
-
-const lookupMessage = (
-  catalog: MessageTree,
-  key: string
-): string | undefined => {
-  if (Object.hasOwn(catalog, key)) {
-    const exact = catalog[key];
-
-    if (!isMessageTree(exact)) {
-      return exact;
-    }
-  }
-
-  let current: MessageTree | string = catalog;
-
-  for (const part of key.split(".")) {
-    if (!isMessageTree(current) || !Object.hasOwn(current, part)) {
-      return undefined;
-    }
-
-    current = current[part];
-  }
-
-  return isMessageTree(current) ? undefined : current;
-};
-
-/**
- * Format an already-resolved message as MessageFormat 2 in `locale`, the
- * locale of the catalog the template came from: `{$name}` placeholders are
- * substituted from `values`, and `\\`, `\{`, `\}` become the characters they
- * escape.
- *
- * `locale` is passed to MF2 as its BCP 47 tag ({@link toIntlLocale}), so a
- * number value formats and selects a plural variant in the catalog's language
- * rather than the host's. It is required: a template is always written in
- * some locale, and a default would answer every caller that left it out in
- * the same language.
- *
- * {@link getMessage} is the normal entry point. This one is for the rare
- * caller that holds a template rather than a catalog — a Client Component
- * handed one resolved string whose numbers are only known in the browser —
- * so the syntax stays in one place instead of being re-implemented against
- * the same shape.
- *
- * A message that is not well-formed MF2 throws outside
- * production, the way an unknown key does. In production the source is
- * returned: the spec lets the formatting context supply the fallback string
- * for a message it could not parse, and a stale client should not take the
- * page down.
- */
-export const formatMessage = (
-  template: string,
-  locale: Locale,
-  values?: MessageValues
-): string => {
-  try {
-    return formatMessageSource(template, getIntlLocale(locale), values);
-  } catch (error) {
-    if (process.env.NODE_ENV === "production") {
-      return template;
-    }
-
-    throw error;
-  }
-};
-
-const missingMessage = (key: string): string => {
-  if (process.env.NODE_ENV === "production") {
-    return key;
-  }
-
-  throw new Error(`Unknown message key: ${key}`);
-};
-
-/**
- * Return the string for `key` in `catalog`, formatted in `locale` — the
- * locale `catalog` is written in — with `{$name}` replaced from `values`.
- *
- * Unknown keys throw outside production so a typo fails the request in
- * development. In production the key itself is returned, so a stale client
- * does not take down the page.
- */
-export const getMessage = <TCatalog extends MessageTree>(
+/** Bind a Publira catalog to the formatting tag registered for its locale. */
+export const bindMessages = <TCatalog extends MessageTree>(
   catalog: TCatalog,
-  locale: Locale,
-  key: MessageKey<TCatalog> | string,
-  values?: MessageValues
-): string => {
-  if (!key) {
-    return missingMessage(key);
-  }
-
-  const message = lookupMessage(catalog, key);
-
-  if (message === undefined) {
-    return missingMessage(key);
-  }
-
-  return formatMessage(message, locale, values);
-};
-
-/**
- * A catalog already bound to one locale: the string for `key`, with `{$name}`
- * replaced from `values`.
- *
- * This is the shape an app's `getMessages()` answers with, so a caller that
- * needs a plain string names the key and nothing else. The catalog is closed
- * over rather than passed, which is what keeps a key from becoming an implicit
- * attribute of whichever catalog the caller happened to load.
- */
-export type MessageAccessor<TCatalog> = (
-  key: MessageKey<TCatalog>,
-  values?: MessageValues
-) => string;
-
-/**
- * Bind `catalog`, and the `locale` it is written in, into a
- * {@link MessageAccessor}.
- *
- * {@link getMessage} stays the primitive this is built on, and an unknown key
- * behaves exactly as it does there — a throw outside production, the key itself
- * in production — so binding changes where a key is written, not what happens
- * to a wrong one. The accessor's parameter is `MessageKey<TCatalog>` alone,
- * without the `string` escape hatch `getMessage` keeps for a runtime fallback,
- * so a key the catalog does not carry is also a type error at the call site.
- */
-export const bindMessages =
-  <TCatalog extends MessageTree>(
-    catalog: TCatalog,
-    locale: Locale
-  ): MessageAccessor<TCatalog> =>
-  (key, values) =>
-    getMessage(catalog, locale, key, values);
+  locale: Locale
+): MessageAccessor<TCatalog> => bindIntlMessages(catalog, toIntlLocale(locale));

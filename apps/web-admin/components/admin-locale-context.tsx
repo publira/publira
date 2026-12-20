@@ -1,34 +1,51 @@
 "use client";
 
-import { createClientMessages } from "@publira/locale/client-messages";
+import { toIntlLocale } from "@publira/i18n";
+import type { Locale } from "@publira/i18n";
+import type { MessageValues } from "@publira/intl";
+import { createClientMessages } from "@publira/intl/client";
+import { createContext, use } from "react";
+import type { ReactNode } from "react";
 
-import type { AdminClientMessages } from "#lib/messages";
+import type { AdminClientMessageKey, AdminClientMessages } from "#lib/messages";
 
-/**
- * The request's locale and its catalog, as two reads, so the provider renders
- * in the static shell and only a component that needs one of them waits.
- */
-const {
-  ClientMessage,
-  Provider,
-  useClientLocale,
-  useClientMessages: useAdminClientMessages,
-} = createClientMessages<AdminClientMessages>(
-  "AdminLocaleProvider is required."
+const LocaleContext = createContext<Locale | null>(null);
+
+const { ClientMessagesProvider, useClientMessages } =
+  createClientMessages<AdminClientMessages>();
+
+export { useClientMessages };
+
+export const AdminLocaleContextProvider = ({
+  children,
+  locale,
+  messages,
+}: {
+  children: ReactNode;
+  locale: Locale;
+  messages: AdminClientMessages | Promise<AdminClientMessages>;
+}) => (
+  <LocaleContext value={locale}>
+    <ClientMessagesProvider locale={toIntlLocale(locale)} messages={messages}>
+      {children}
+    </ClientMessagesProvider>
+  </LocaleContext>
 );
 
-export const AdminLocaleContextProvider = Provider;
+export const useAdminLocale = (): Locale => {
+  const locale = use(LocaleContext);
 
-/**
- * The console's UI locale in a Client Component.
- *
- * On the server this waits on the read under the boundary the surrounding
- * section already sits behind; the read has settled in the payload by the time
- * the browser hydrates, so it answers on the first client render. It does not
- * wait on the catalog.
- */
-export const useAdminLocale = useClientLocale;
+  if (locale === null) {
+    throw new Error("AdminLocaleProvider is required.");
+  }
 
-export { ClientMessage };
+  return locale;
+};
 
-export const useClientMessages = useAdminClientMessages;
+export const ClientMessage = ({
+  message,
+  values,
+}: {
+  message: AdminClientMessageKey;
+  values?: MessageValues;
+}): string => useClientMessages()(message, values);

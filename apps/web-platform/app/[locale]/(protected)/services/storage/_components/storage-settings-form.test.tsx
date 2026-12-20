@@ -12,7 +12,7 @@ import { Suspense } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { MessageProps } from "#components/message";
-import { PlatformMessagesContextProvider } from "#components/platform-messages-context";
+import { PlatformCatalogProvider } from "#components/platform-messages-context";
 import { getMessagesFor, loadPlatformClientMessages } from "#lib/messages";
 import type { PlatformMessageAccessor } from "#lib/messages";
 import type { PlatformStorageSettings } from "#lib/storage-settings-shared";
@@ -57,9 +57,9 @@ const messages = loadPlatformClientMessages("en");
 
 const withMessages = (children: ReactNode) => (
   <Suspense fallback={null}>
-    <PlatformMessagesContextProvider messages={messages}>
+    <PlatformCatalogProvider locale="en-US" messages={messages}>
       {children}
-    </PlatformMessagesContextProvider>
+    </PlatformCatalogProvider>
   </Suspense>
 );
 

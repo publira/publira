@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import en from "../../locales/en.json" with { type: "json" };
+import ja from "../../locales/ja.json" with { type: "json" };
 import { signInAsSeedAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
 import {
@@ -60,6 +62,57 @@ test.describe("web-admin display language", () => {
     ).toBeVisible();
     await expectDocumentLocale(page, "English");
     expect(await storedLocaleCookie(page)).toBe("en");
+  });
+
+  test("the page and its scripts carry only the selected client catalog", async ({
+    page,
+  }) => {
+    await signInAsSeedAdmin(page, "/creators");
+    const response = await page.reload();
+    expect(response?.status()).toBe(200);
+    const html = await response?.text();
+
+    const scripts = await page.locator("script[src]").evaluateAll((tags) =>
+      tags.flatMap((tag) => {
+        const src = tag.getAttribute("src");
+
+        return src?.startsWith("/_next/static/") ? [src] : [];
+      })
+    );
+
+    expect(scripts.length).toBeGreaterThan(0);
+
+    const chunks = await page.evaluate(
+      (paths) =>
+        Promise.all(
+          paths.map(async (src) => {
+            const script = await fetch(src);
+
+            if (!script.ok) {
+              throw new Error(`Reading ${src} returned HTTP ${script.status}`);
+            }
+
+            return script.text();
+          })
+        ),
+      scripts
+    );
+
+    const clientMessage = en.admin.auth.login.eyebrow;
+    const otherLocaleMessage = ja.admin.auth.login.eyebrow;
+
+    const emailMessage =
+      en.email.admin_console_email_change_confirmation.body_current_email;
+
+    expect(html?.includes(clientMessage)).toBe(true);
+
+    for (const message of [otherLocaleMessage, emailMessage]) {
+      expect(html?.includes(message), message).toBe(false);
+      expect(
+        chunks.some((chunk) => chunk.includes(message)),
+        message
+      ).toBe(false);
+    }
   });
 
   test("the Japanese author list and form use the same creation label", async ({

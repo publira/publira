@@ -68,7 +68,7 @@ A message that is not a `.match` and has no declarations cannot begin with `.`, 
 
 `pnpm locales:check` accepts any valid MF2 message — declarations, selection, and markup included — except for the rules below. They are choices this catalog makes, not limits of a reader.
 
-- **Functions are `:integer`, `:number`, `:offset`, and `:string`.** Any other function is rejected, the date and time functions included. `CATALOG_FUNCTIONS` in `packages/i18n/src/mf2.ts` records why the list is what it is
+- **Functions are `:integer`, `:number`, `:offset`, and `:string`.** Any other function is rejected, the date and time functions included. The same function set is supported by the TypeScript, Go, and Dart readers.
 - **A number is formatted by the message.** A count or any other quantity is passed as a number and written out by `:integer` (or `:number` for a fraction), so the digits a reader sees and the variant `.match` selects come from the same value, in the catalog's locale. A number that is an identifier rather than a quantity, such as a version, is passed as a string. A percentage, a duration, or a byte size needs a function not every reader has, so it arrives formatted, the way a date does
 - **A date is formatted before it reaches a message.** `formatDateTime` / `formatDate` from `@publira/utils` on the web and `locale.FormatDateTime` on the server render it against the display time zone, and the message receives the string. Every conversion to a wall clock names its time zone explicitly (see [Date and time](../skills/coding-standards/references/date-and-time.md) in the `coding-standards` skill), and keeping the conversion out of the message keeps that decision at the call site
 - **A placeholder is never a bare literal.** Write `{$name}` for a variable and `\{` / `\}` for a brace, never the legacy `{name}`. A literal a function takes (`{|1| :integer}`) or a `.local` declares is allowed
@@ -78,15 +78,14 @@ Markup (`{#strong}…{/strong}`) is valid and formats to nothing: every reader f
 
 ### Implementation
 
-The npm package [`messageformat` v4](https://www.npmjs.com/package/messageformat) parses and formats the syntax. It is maintained by a member of the MessageFormat Working Group, follows the specification as of LDML 48 (2025-10), and can also serve as a polyfill for the TC39 `Intl.MessageFormat` proposal. `@publira/i18n` contains only the catalog-specific policies layered on top of it.
+[`@publira/intl`](https://github.com/publira/intl) formats messages in TypeScript. The app passes the catalog's `intl` tag from `index.json` to the formatter. Route segments and RPCs use the registry's locale code.
 
-- A message is formatted in the locale of the catalog it was read from. `getMessage`, `bindMessages`, and `formatMessage` take that locale and hand MF2 its `intl` tag from `index.json`, so nothing falls back to the host's locale
 - A number value stays a number, so `:integer` and `:number` write it, and `.match` selects on it, the way that locale writes and counts numbers: `{$count :integer}` with `12345` is `12,345` in `en`
 - Bidirectional isolation is disabled. This prevents the formatter from adding bidi controls such as U+2068 / U+2069. Every catalog here is LTR, and these strings can also become email subjects and `<title>` values, so this avoids invisibly transporting those controls. Enable it when adding the first RTL locale
 
 ### Validation
 
-`pnpm locales:check` parses and validates every leaf of every locale with `messageformat`, reports each leaf that is not valid MF2 or breaks the policy above along with its key, and names each key whose locales read different variables.
+`pnpm locales:check` uses `@publira/intl/validation` to check MF2 syntax, catalog policy, keys, and variable parity. The generator also checks the catalog's CJK spacing and Japanese half-width parentheses.
 
 ## Japanese wording
 
@@ -131,7 +130,7 @@ import { loadLocaleMessages } from "@publira/i18n/messages";
 export const loadCatalog = (locale: Locale) => loadLocaleMessages(locale);
 ```
 
-Use import attributes (`with { type: "json" }`) for JSON imports in generated files. Do not make the `import()` path a template string. The `ExactCatalog` tests in `@publira/i18n` check the complete root catalog for missing and extra keys.
+Use import attributes (`with { type: "json" }`) for JSON imports in generated files. Do not make the `import()` path a template string. Generated `ExactCatalog` assertions check that the locale files have the same nested keys.
 
 ### Go
 
