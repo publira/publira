@@ -35,6 +35,12 @@ export const PAIDY_CHECKOUT_READERS = {
     password: "memberpass",
     publicId: "PidyMMBRAAA1",
   },
+  refunded: {
+    email: "paidy-refunded@example.com",
+    name: "Paidy Refunded",
+    password: "memberpass",
+    publicId: "PidyMMBRAAA3",
+  },
 } as const;
 
 export const PAIDY_CHECKOUT_SERIES = {
