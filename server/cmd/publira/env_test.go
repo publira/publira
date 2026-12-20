@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/publira/publira/server/internal/imageserver"
+	"github.com/publira/publira/server/internal/testutil"
 )
 
 // Each tuning helper answers its fallback for a variable that is unset or
@@ -83,6 +84,9 @@ func TestEnvHelpersKeepTheDefaultOnlyWhileUnset(t *testing.T) {
 // config failure before it opens a pool, whichever of the worker's variables
 // it is.
 func TestWorkerRefusesATuningValueItCannotUse(t *testing.T) {
+	t.Setenv("PUBLIRA_AUTH_JWT_SECRET", testutil.DeploymentSecrets()["PUBLIRA_AUTH_JWT_SECRET"])
+	t.Setenv("PUBLIRA_AUTH_JWT_SECRET_FILE", "")
+
 	for _, tc := range []struct {
 		variable string
 		value    string
