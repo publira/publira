@@ -1,5 +1,5 @@
 /**
- * Claude Code hook: runs `task deps` in a worktree Claude Code created, so that
+ * Claude Code hook: installs dependencies in a worktree Claude Code created, so that
  * its first commit finds the `node_modules/.bin/oxfmt` lefthook's `pre-commit`
  * runs.
  *
@@ -11,7 +11,7 @@
  * `SessionStart` fires in the main checkout too, and a worktree added by hand
  * is its owner's to set up.
  *
- * `task deps` writes to stderr. Stdout carries the one line it prints after an
+ * The install writes to stderr. Stdout carries the one line it prints after an
  * install, because Claude Code reads a `SessionStart` hook's stdout into the
  * conversation.
  */
@@ -130,29 +130,31 @@ const main = async (): Promise<void> => {
     return;
   }
 
-  console.error(`Running task deps in ${root}`);
+  const commands = [["install"], ["exec", "task", "server:deps"]];
 
-  // `task` is wherever the contributor installed it (Dev Container image,
-  // Homebrew, `go install`), and running theirs is the point of the hook.
-  // oxlint-disable-next-line sonarjs/no-os-command-from-path
-  const result = spawnSync("task", ["deps"], {
-    cwd: root,
-    stdio: ["ignore", 2, 2],
-  });
+  for (const args of commands) {
+    const command = `pnpm ${args.join(" ")}`;
+    console.error(`Running ${command} in ${root}`);
 
-  if (result.error !== undefined || result.status !== 0) {
-    const reason =
-      result.error?.message ??
-      (result.signal === null
-        ? `exit status ${result.status}`
-        : `killed by ${result.signal}`);
+    // pnpm on PATH switches to the version the worktree pins.
+    // oxlint-disable-next-line sonarjs/no-os-command-from-path
+    const result = spawnSync("pnpm", args, {
+      cwd: root,
+      stdio: ["ignore", 2, 2],
+    });
 
-    console.error(
-      `task deps failed in ${root} (${reason}); run it there by hand before committing.`
-    );
-    process.exitCode = 1;
+    if (result.error !== undefined || result.status !== 0) {
+      const reason =
+        result.error?.message ??
+        (result.signal === null
+          ? `exit status ${result.status}`
+          : `killed by ${result.signal}`);
 
-    return;
+      console.error(`${command} failed in ${root} (${reason}).`);
+      process.exitCode = 1;
+
+      return;
+    }
   }
 
   process.stdout.write(`Installed the dependencies of ${root}.\n`);

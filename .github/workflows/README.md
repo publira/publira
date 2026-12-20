@@ -8,6 +8,7 @@
 | `Review labels` | [`review-labels.yml`](./review-labels.yml) | Review-support automation that writes to the pull request, run when `Review` completes. |
 | `Release notes` | [`release-notes.yml`](./release-notes.yml) | The Upgrade notes of every pull request, checked, and collected into the release a tag publishes. |
 | `Release images` | [`release-images.yml`](./release-images.yml) | The images of the release a tag publishes, pushed to `ghcr.io/publira`; called by `Release notes`. |
+| `Release tools` | [`release-tools.yml`](./release-tools.yml) | Frozen CLI installation and version checks on Linux and macOS. |
 | `Scan` | [`scan.yml`](./scan.yml) | The vulnerability scans of the Go modules and the dependencies; called by `CI` and `Weekly scan`. |
 | `Weekly scan` | [`weekly-scan.yml`](./weekly-scan.yml) | The vulnerability scans run on `main` every week, and the Issue that holds what they find. |
 
@@ -159,7 +160,7 @@ The build and publish jobs hold `packages: write` through `GITHUB_TOKEN`, `Image
 
 #### Image scan
 
-`Images / Scan` runs [`scripts/scan-image.sh`](../../scripts/scan-image.sh) for every image and architecture the builds pushed, and hands the results to [`scripts/image-vulns.ts`](../../scripts/image-vulns.ts), whose behaviour is covered by `scripts/image-vulns.test.ts`. The script reads the image from the registry by digest with Trivy, at the `TRIVY_VERSION` the workflow pins, for critical findings only, and resolves the layers of the base image its annotations name for that architecture. An image starts with every layer of its base, so each finding is either in one of those layers or in one the Dockerfile adds.
+`Images / Scan` runs [`scripts/scan-image.sh`](../../scripts/scan-image.sh) for every image and architecture the builds pushed, and hands the results to [`scripts/image-vulns.ts`](../../scripts/image-vulns.ts), whose behaviour is covered by `scripts/image-vulns.test.ts`. The script reads the image from the registry by digest with the Trivy version pinned in [`package.json`](../../package.json), for critical findings only, and resolves the layers of the base image its annotations name for that architecture. An image starts with every layer of its base, so each finding is either in one of those layers or in one the Dockerfile adds.
 
 The job fails on:
 
@@ -209,7 +210,7 @@ Implementation:
 - Go, the module cache (downloading the modules, retried once, when it misses), and the build cache of the compile a job runs, for every job that uses Go: [`.github/actions/go-setup`](../actions/go-setup/action.yml)
 - Ubuntu packages, from the archives cached by package set where the cache has them, with a mirror that stalls or throttles the download dropped for the rest of the job: [`.github/actions/apt-install`](../actions/apt-install/action.yml)
 - Saving the Go module cache, that build cache, the Gradle cache, the apt archive cache, the Playwright browser cache, and the Swift package cache on `main`, skipped by a run whose commit is no longer `main`'s tip: [`.github/actions/main-cache-save`](../actions/main-cache-save/action.yml)
-- migrate, wait4x, sqlc, Trivy, and osv-scanner from their GitHub releases, cached by tool, version, checksum, and architecture, at the versions `ci.yml` sets, `release-images.yml` for Trivy, and `scan.yml` for osv-scanner, each checked against the SHA-256 the same workflow pins beside the version, as `v<version>@sha256:<checksum>` in `<TOOL>_LINUX_AMD64`: [`.github/actions/tool-install`](../actions/tool-install/action.yml)
+- CLI binaries from upstream GitHub Releases pinned in [`package.json`](../../package.json), with platform selectors in [`pnpm-workspace.yaml`](../../pnpm-workspace.yaml). The [`pnpm-setup`](../actions/pnpm-setup/action.yml) action restores the pnpm store, installs each job's selected dependencies from the frozen lockfile, and adds their commands to `PATH`. To update a CLI pin by hand, run `pnpm install --lockfile-only` after editing `package.json`. For GitHub API rate limits during resolution, set `GH_TOKEN` for that command to a token scoped to read public release metadata. CI uses the resolved assets directly from the lockfile.
 - pnpm and Node.js, with a second attempt when the first fails: [`.github/actions/pnpm-setup`](../actions/pnpm-setup/action.yml)
 - Migration version ordering for `Test / DB Migrations`: [`scripts/check-migration-order.sh`](../../scripts/check-migration-order.sh)
 - Long locks on existing tables in the migrations a pull request adds, for `Test / DB Migrations`: [`scripts/check-migration-locks.ts`](../../scripts/check-migration-locks.ts)
@@ -290,7 +291,7 @@ Nightly full builds find cross-service drift that filters cannot catch. Host CI 
 
 `Detect changes` uses [dorny/paths-filter](https://github.com/dorny/paths-filter); `scripts/ci-plan-jobs.sh` turns the result into job flags and the Docker matrix.
 
-For **every job**, changes to `.github/workflows/ci.yml` and `scripts/ci-plan-jobs.sh` force the job to run so CI changes cannot escape validation. A job also watches each shared action it runs: [`apt-install`](../actions/apt-install/action.yml), [`go-setup`](../actions/go-setup/action.yml), [`main-cache-save`](../actions/main-cache-save/action.yml) where it saves a cache, [`tool-install`](../actions/tool-install/action.yml), and [`pnpm-setup`](../actions/pnpm-setup/action.yml). The heavyweight filters exclude Markdown (`**/*.md`), avoiding checks triggered by README-only changes; `Lint and Format` deliberately includes it. Outside those shared rules, the main filters are:
+For **every job**, changes to `.github/workflows/ci.yml` and `scripts/ci-plan-jobs.sh` force the job to run so CI changes cannot escape validation. A job also watches each shared action it runs: [`apt-install`](../actions/apt-install/action.yml), [`go-setup`](../actions/go-setup/action.yml), [`main-cache-save`](../actions/main-cache-save/action.yml) where it saves a cache, and [`pnpm-setup`](../actions/pnpm-setup/action.yml). The heavyweight filters exclude Markdown (`**/*.md`), avoiding checks triggered by README-only changes; `Lint and Format` deliberately includes it. Outside those shared rules, the main filters are:
 
 | Job | Watched paths |
 | --- | --- |
@@ -348,7 +349,7 @@ Separate Go, TypeScript, migration, mobile, mobile E2E, mobile iOS, E2E, E2E sea
 
 ## Lint, migrations, and Docker
 
-`Lint / Go` is independent from `Test / Go` so static-analysis results arrive before Testcontainers tests, and front-end-only PRs do not run it. Its rules and version are [`server/.golangci.yml`](../../server/.golangci.yml) and `GOLANGCI_LINT_VERSION` in `ci.yml`; reproduce it with `task server:lint`. Before golangci-lint it runs [`scripts/check-go-mod-tidy.sh`](../../scripts/check-go-mod-tidy.sh), which fails when `go mod tidy` would change `server/go.mod` or `server/go.sum`; run the same script locally, and fix a failure with `task server:tidy`.
+`Lint / Go` is independent from `Test / Go` so static-analysis results arrive before Testcontainers tests, and front-end-only PRs do not run it. Its rules and version are [`server/.golangci.yml`](../../server/.golangci.yml) and [`package.json`](../../package.json). Reproduce it with `pnpm exec task server:lint`. Before golangci-lint it runs [`scripts/check-go-mod-tidy.sh`](../../scripts/check-go-mod-tidy.sh), which fails when `go mod tidy` would change `server/go.mod` or `server/go.sum`; run the same script locally, and fix a failure with `task server:tidy`.
 
 `Test / DB Migrations` first checks that the PR only adds files under `db/migrations/` — an applied migration is immutable, so a modified, renamed, or deleted one fails the job before Postgres is touched.
 
@@ -404,7 +405,7 @@ An entry that nothing reaches any more is a warning, not a failure: delete it. S
 
 ## Dependency scan
 
-`Scan / Dependencies` runs [`scripts/check-dependency-vulns.sh`](../../scripts/check-dependency-vulns.sh), which runs osv-scanner, at the `OSV_SCANNER_VERSION` of `scan.yml`, over `pnpm-lock.yaml` and `mobile/pubspec.lock`, and hands its JSON output to [`scripts/dependency-vulns.ts`](../../scripts/dependency-vulns.ts); its behaviour is covered by `scripts/dependency-vulns.test.ts`. Every package version a lock file resolves is scanned, development dependencies included. Given a base commit, the script scans that commit's lock files as well, and the job passes it the commit the change goes onto: the pull request's base, the merge group's base, or the commit before a push. Reproduce it by running the same script with `origin/main`, after `pnpm install` and with `osv-scanner` on the `PATH`.
+`Scan / Dependencies` runs [`scripts/check-dependency-vulns.sh`](../../scripts/check-dependency-vulns.sh), which runs the osv-scanner version pinned in [`package.json`](../../package.json) over `pnpm-lock.yaml` and `mobile/pubspec.lock`, and hands its JSON output to [`scripts/dependency-vulns.ts`](../../scripts/dependency-vulns.ts); its behaviour is covered by `scripts/dependency-vulns.test.ts`. Every package version a lock file resolves is scanned, development dependencies included. Given a base commit, the script scans that commit's lock files as well, and the job passes it the commit the change goes onto: the pull request's base, the merge group's base, or the commit before a push. Reproduce it by running the same script with `origin/main`, after `pnpm install` and with `node_modules/.bin` on `PATH`.
 
 A finding is one advisory against one version of one package, and its severity is the highest CVSS base score the advisory gives, or, for an advisory with no score, GitHub's rating. The job fails on:
 

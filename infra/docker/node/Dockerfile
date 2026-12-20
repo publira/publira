@@ -46,7 +46,7 @@ RUN test -n "${APP_NAME}" || (echo "ERROR: APP_NAME is required (e.g. email-rend
 # this build, and of the builds after it, takes the packages already
 # downloaded, and the store itself never becomes part of a layer.
 RUN --mount=type=cache,id=pnpm,target=/var/cache/pnpm \
-  pnpm install --store-dir /var/cache/pnpm --frozen-lockfile --no-runtime --filter @publira/monorepo
+  pnpm install --store-dir /var/cache/pnpm --frozen-lockfile --no-runtime --filter "@publira/monorepo>turbo"
 
 # Generate a partial monorepo with a pruned lockfile for the target workspace.
 RUN pnpm exec turbo prune "@publira/${APP_NAME}" --docker
@@ -75,7 +75,8 @@ ARG APP_NAME
 # Install dependencies first (they change less often than source)
 COPY --from=prepare /app/out/json/ .
 RUN --mount=type=cache,id=pnpm,target=/var/cache/pnpm \
-  pnpm install --store-dir /var/cache/pnpm --frozen-lockfile --no-runtime
+  pnpm install --store-dir /var/cache/pnpm --frozen-lockfile --no-runtime \
+    --filter "@publira/monorepo>turbo" --filter "./apps/*" --filter "./packages/*"
 
 # Source files for the pruned workspace graph
 COPY --from=prepare /app/out/full/ .

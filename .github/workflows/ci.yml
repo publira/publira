@@ -1,32 +1,6 @@
 name: CI
 
 env:
-  # renovate: datasource=github-releases depName=go-task/task versioning=semver-coerced
-  TASK_VERSION: 3.55.0
-  # The release asset .chachamaru/regenerate.yml installs; CI's jobs install task
-  # through its action.
-  # renovate: datasource=github-release-attachments depName=go-task/task versioning=semver-coerced
-  TASK_LINUX_AMD64: v3.55.0@sha256:82ed42072d958476ee5da1619366bcc6bff06cc567eb1403e83be3b03a21dd03
-  # renovate: datasource=github-releases depName=sqlc-dev/sqlc versioning=semver-coerced
-  SQLC_VERSION: 1.31.1
-  # renovate: datasource=github-release-attachments depName=sqlc-dev/sqlc versioning=semver-coerced
-  SQLC_LINUX_AMD64: v1.31.1@sha256:497ae4fcdfa64c5b0c311ffe4c2bd991e43991e82e5367792ed78bc2dca27354
-  # renovate: datasource=github-releases depName=bufbuild/buf versioning=semver-coerced
-  BUF_VERSION: 1.76.0
-  # The release asset .chachamaru/regenerate.yml installs; CI's jobs install buf
-  # through its action.
-  # renovate: datasource=github-release-attachments depName=bufbuild/buf versioning=semver-coerced
-  BUF_LINUX_AMD64: v1.76.0@sha256:a5207dc47826c273d84ce310b803e802c44d5de7d00e999ab3f240905696a0b8
-  # renovate: datasource=github-releases depName=golang-migrate/migrate versioning=semver-coerced
-  MIGRATE_VERSION: 4.20.1
-  # renovate: datasource=github-release-attachments depName=golang-migrate/migrate versioning=semver-coerced
-  MIGRATE_LINUX_AMD64: v4.20.1@sha256:b1e13121d4178b7804a9fb29dca62d57b732390f7e5ae33f2cd65e9b192e1bd4
-  # renovate: datasource=github-releases depName=golangci/golangci-lint versioning=semver-coerced
-  GOLANGCI_LINT_VERSION: 2.16.0
-  # renovate: datasource=github-releases depName=wait4x/wait4x versioning=semver-coerced
-  WAIT4X_VERSION: 3.7.3
-  # renovate: datasource=github-release-attachments depName=wait4x/wait4x versioning=semver-coerced
-  WAIT4X_LINUX_AMD64: v3.7.3@sha256:8dbffa4c57269bb791de669c536d362d0628adf39e8c1c915de8900074b79a8b
   # renovate: datasource=github-tags depName=flutter/flutter versioning=semver
   FLUTTER_VERSION: 3.50.3
   # The commit the tag names, which scripts/setup-flutter.sh checks the clone
@@ -158,7 +132,6 @@ jobs:
               - '.github/actions/go-setup/**'
               - '.github/actions/main-cache-save/**'
               - '.github/actions/pnpm-setup/**'
-              - '.github/actions/tool-install/**'
             # The pages under docs/ and the links between the repository's
             # Markdown are validated in `Check`, yet the check filter leaves
             # Markdown out. A filter of its own, without docs_excluded, starts
@@ -184,6 +157,9 @@ jobs:
               - '.github/actions/apt-install/**'
               - '.github/actions/go-setup/**'
               - '.github/actions/main-cache-save/**'
+              - '.github/actions/pnpm-setup/**'
+              - 'package.json'
+              - 'pnpm-workspace.yaml'
             # govulncheck reads the Go sources and server/go.mod, and the
             # ignore file sits beside them, so like lint_go it needs nothing
             # outside server/ but its own scripts.
@@ -215,7 +191,7 @@ jobs:
               - '.github/workflows/scan.yml'
               - 'scripts/ci-plan-jobs.sh'
               - '.github/actions/pnpm-setup/**'
-              - '.github/actions/tool-install/**'
+              - 'pnpm-workspace.yaml'
             test_go:
               - *docs_excluded
               - 'server/**'
@@ -270,6 +246,9 @@ jobs:
               - 'scripts/ci-plan-jobs.sh'
               - '.github/actions/apt-install/**'
               - '.github/actions/main-cache-save/**'
+              - '.github/actions/pnpm-setup/**'
+              - 'package.json'
+              - 'pnpm-workspace.yaml'
             test_db_migrations:
               - *docs_excluded
               - 'db/**'
@@ -278,7 +257,9 @@ jobs:
               - 'scripts/check-migration-locks.ts'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
-              - '.github/actions/tool-install/**'
+              - '.github/actions/pnpm-setup/**'
+              - 'package.json'
+              - 'pnpm-workspace.yaml'
             test_mobile:
               - *docs_excluded
               - 'mobile/**'
@@ -288,6 +269,9 @@ jobs:
               - 'scripts/setup-flutter.sh'
               - '.github/actions/flutter-setup/**'
               - '.github/actions/mobile-android-setup/**'
+              - '.github/actions/pnpm-setup/**'
+              - 'package.json'
+              - 'pnpm-workspace.yaml'
             # Dart under mobile/lib/ is compiled and checked on Linux by
             # test_mobile; this job runs only for the inputs of the Xcode side.
             test_mobile_ios:
@@ -310,6 +294,9 @@ jobs:
               - 'scripts/setup-flutter.sh'
               - '.github/actions/flutter-setup/**'
               - '.github/actions/main-cache-save/**'
+              - '.github/actions/pnpm-setup/**'
+              - 'package.json'
+              - 'pnpm-workspace.yaml'
             test_mobile_e2e:
               - *docs_excluded
               - 'mobile/**'
@@ -341,8 +328,10 @@ jobs:
               - 'scripts/setup-flutter.sh'
               - '.github/actions/flutter-setup/**'
               - '.github/actions/mobile-android-setup/**'
-              - '.github/actions/tool-install/**'
               - '.github/actions/main-cache-save/**'
+              - '.github/actions/pnpm-setup/**'
+              - 'package.json'
+              - 'pnpm-workspace.yaml'
             test_e2e:
               - *docs_excluded
               - 'e2e/**'
@@ -378,7 +367,6 @@ jobs:
               - '.github/actions/apt-install/**'
               - '.github/actions/go-setup/**'
               - '.github/actions/pnpm-setup/**'
-              - '.github/actions/tool-install/**'
               - '.github/actions/main-cache-save/**'
             # The OpenSearch backend and what it runs on, and nothing wider:
             # the rest of the stack is Test / E2E's, which runs the same spec
@@ -415,8 +403,9 @@ jobs:
               - '.github/actions/apt-install/**'
               - '.github/actions/go-setup/**'
               - '.github/actions/pnpm-setup/**'
-              - '.github/actions/tool-install/**'
               - '.github/actions/main-cache-save/**'
+              - 'package.json'
+              - 'pnpm-workspace.yaml'
             # The schema, the roles, and the publiractl image a backup is
             # restored with, and the stack the restore runs on.
             test_restore:
@@ -439,8 +428,9 @@ jobs:
               - '.github/actions/apt-install/**'
               - '.github/actions/go-setup/**'
               - '.github/actions/pnpm-setup/**'
-              - '.github/actions/tool-install/**'
               - '.github/actions/main-cache-save/**'
+              - 'package.json'
+              - 'pnpm-workspace.yaml'
             # The runbook the restore follows, which test_restore leaves out
             # with the rest of the Markdown.
             test_restore_docs:
@@ -469,7 +459,6 @@ jobs:
               - '.github/actions/apt-install/**'
               - '.github/actions/go-setup/**'
               - '.github/actions/pnpm-setup/**'
-              - '.github/actions/tool-install/**'
               - '.github/actions/main-cache-save/**'
             test_routing:
               - *docs_excluded
@@ -479,6 +468,9 @@ jobs:
               - 'e2e/routing/**'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
+              - '.github/actions/pnpm-setup/**'
+              - 'package.json'
+              - 'pnpm-workspace.yaml'
             test_deploy:
               - *docs_excluded
               - 'infra/deploy/**'
@@ -497,6 +489,9 @@ jobs:
               - 'Taskfile.yaml'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
+              - '.github/actions/pnpm-setup/**'
+              - 'package.json'
+              - 'pnpm-workspace.yaml'
             build:
               - *docs_excluded
               - 'apps/**'
@@ -568,6 +563,9 @@ jobs:
               - '.dockerignore'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
+              - '.github/actions/pnpm-setup/**'
+              - 'package.json'
+              - 'pnpm-workspace.yaml'
 
       - name: Plan jobs
         id: plan
@@ -641,31 +639,13 @@ jobs:
         id: go
         uses: ./.github/actions/go-setup
 
-      - name: Install Task
-        uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
-        with:
-          version: ${{ env.TASK_VERSION }}
-
-      - name: Setup / pnpm
+      - name: Setup / pnpm and CLI tools
         uses: ./.github/actions/pnpm-setup
         with:
-          # Dependencies are installed by `task deps`, which also runs
-          # `task server:deps`. Keep a single install path per job.
-          install: false
-
-      - name: Setup / Install sqlc
-        uses: ./.github/actions/tool-install
-        with:
-          tool: sqlc
-
-      - name: Setup / Install buf
-        uses: bufbuild/buf-action@37ac33d8960807670a6e9719080e885197b09cc6 # v1.7.0
-        with:
-          setup_only: true
-          version: ${{ env.BUF_VERSION }}
+          tools: task buf sqlc
 
       - name: Dependencies / Install
-        run: task deps
+        run: task server:deps
 
       # Saved here, before anything can fail the job: `go mod tidy` has just
       # downloaded every module a package or a test imports, on every platform.
@@ -735,13 +715,17 @@ jobs:
         with:
           packages: libvips-dev pkg-config
 
-      # The action installs the pinned binary and caches the analysis results;
-      # the rule set itself lives in server/.golangci.yml, so this runs exactly
-      # what `task server:lint` runs locally.
+      - name: Setup / pnpm and CLI tools
+        uses: ./.github/actions/pnpm-setup
+        with:
+          install: false
+          tools: golangci-lint
+
+      # Keep the action's analysis cache and annotations with the workspace binary.
       - name: Validate / golangci-lint
         uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
-          version: v${{ env.GOLANGCI_LINT_VERSION }}
+          install-mode: none
           working-directory: server
 
   # The scans live in scan.yml, which Weekly scan calls for `main` too, so a
@@ -931,10 +915,11 @@ jobs:
         if: matrix.postgres == '18'
         run: node scripts/check-migration-locks.ts
 
-      - name: Setup / Install migrate
-        uses: ./.github/actions/tool-install
+      - name: Setup / pnpm and CLI tools
+        uses: ./.github/actions/pnpm-setup
         with:
-          tool: migrate
+          install: false
+          tools: migrate
 
       - name: Validate / Migrate Up (empty DB)
         run: |
@@ -979,15 +964,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Task
-        uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
+      - name: Setup / pnpm and CLI tools
+        uses: ./.github/actions/pnpm-setup
         with:
-          version: ${{ env.TASK_VERSION }}
-
-      - name: Install / Bash Tools
-        uses: ./.github/actions/apt-install
-        with:
-          packages: shellcheck shfmt
+          install: false
+          tools: task shellcheck shfmt
 
       - name: Validate / Bash Style
         run: |
@@ -1015,10 +996,11 @@ jobs:
         uses: ./.github/actions/flutter-setup
         timeout-minutes: 10
 
-      - name: Install Task
-        uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
+      - name: Setup / pnpm and CLI tools
+        uses: ./.github/actions/pnpm-setup
         with:
-          version: ${{ env.TASK_VERSION }}
+          install: false
+          tools: task
 
       - name: Dependencies / Install
         run: task mobile:deps
@@ -1178,10 +1160,11 @@ jobs:
         with:
           packages: libvips-dev pkg-config
 
-      - name: Install Task
-        uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
+      - name: Setup / pnpm and CLI tools
+        uses: ./.github/actions/pnpm-setup
         with:
-          version: ${{ env.TASK_VERSION }}
+          install: false
+          tools: task
 
       - name: Build / Server
         run: task server:build
@@ -1226,6 +1209,7 @@ jobs:
         uses: ./.github/actions/mobile-android-setup
         with:
           emulator: true
+          tools: task migrate
 
       # libvips-tools for the libvips the server links: it depends on the
       # library under whatever name the release gives it.
@@ -1233,11 +1217,6 @@ jobs:
         uses: ./.github/actions/apt-install
         with:
           packages: libvips-tools postgresql-client
-
-      - name: Setup / Install migrate
-        uses: ./.github/actions/tool-install
-        with:
-          tool: migrate
 
       - name: Download / Server
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -1309,10 +1288,11 @@ jobs:
         uses: ./.github/actions/flutter-setup
         timeout-minutes: 10
 
-      - name: Install Task
-        uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
+      - name: Setup / pnpm and CLI tools
+        uses: ./.github/actions/pnpm-setup
         with:
-          version: ${{ env.TASK_VERSION }}
+          install: false
+          tools: task
 
       - name: Dependencies / Install
         run: task mobile:deps
@@ -1374,20 +1354,13 @@ jobs:
         with:
           packages: libvips-dev pkg-config
 
-      - name: Install Task
-        uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
-        with:
-          version: ${{ env.TASK_VERSION }}
-
-      - name: Setup / pnpm
+      - name: Setup / pnpm and CLI tools
         uses: ./.github/actions/pnpm-setup
         with:
-          # Dependencies are installed by `task deps`, which also runs
-          # `task server:deps`. Keep a single install path per job.
-          install: false
+          tools: task
 
       - name: Dependencies / Install
-        run: task deps
+        run: task server:deps
 
       - name: Build
         run: task e2e:build
@@ -1473,30 +1446,13 @@ jobs:
         with:
           packages: libvips-dev pkg-config
 
-      - name: Install Task
-        uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
-        with:
-          version: ${{ env.TASK_VERSION }}
-
-      - name: Setup / pnpm
+      - name: Setup / pnpm and CLI tools
         uses: ./.github/actions/pnpm-setup
         with:
-          # Dependencies are installed by `task deps`, which also runs
-          # `task server:deps`. Keep a single install path per job.
-          install: false
-
-      - name: Setup / Install migrate
-        uses: ./.github/actions/tool-install
-        with:
-          tool: migrate
-
-      - name: Setup / Install wait4x
-        uses: ./.github/actions/tool-install
-        with:
-          tool: wait4x
+          tools: task migrate wait4x
 
       - name: Dependencies / Install
-        run: task deps
+        run: task server:deps
 
       # `playwright install --with-deps` installs the browser's system
       # packages with an apt call of its own, which downloads them from the
@@ -1671,30 +1627,13 @@ jobs:
         with:
           packages: libvips-dev pkg-config
 
-      - name: Install Task
-        uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
-        with:
-          version: ${{ env.TASK_VERSION }}
-
-      - name: Setup / pnpm
+      - name: Setup / pnpm and CLI tools
         uses: ./.github/actions/pnpm-setup
         with:
-          # Dependencies are installed by `task deps`, which also runs
-          # `task server:deps`. Keep a single install path per job.
-          install: false
-
-      - name: Setup / Install migrate
-        uses: ./.github/actions/tool-install
-        with:
-          tool: migrate
-
-      - name: Setup / Install wait4x
-        uses: ./.github/actions/tool-install
-        with:
-          tool: wait4x
+          tools: task migrate wait4x
 
       - name: Dependencies / Install
-        run: task deps
+        run: task server:deps
 
       # Installed ahead of `playwright install --with-deps` for the reason
       # `Test / E2E` gives.
@@ -1799,30 +1738,13 @@ jobs:
         with:
           packages: libvips-dev pkg-config
 
-      - name: Install Task
-        uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
-        with:
-          version: ${{ env.TASK_VERSION }}
-
-      - name: Setup / pnpm
+      - name: Setup / pnpm and CLI tools
         uses: ./.github/actions/pnpm-setup
         with:
-          # Dependencies are installed by `task deps`, which also runs
-          # `task server:deps`. Keep a single install path per job.
-          install: false
-
-      - name: Setup / Install migrate
-        uses: ./.github/actions/tool-install
-        with:
-          tool: migrate
-
-      - name: Setup / Install wait4x
-        uses: ./.github/actions/tool-install
-        with:
-          tool: wait4x
+          tools: task migrate wait4x
 
       - name: Dependencies / Install
-        run: task deps
+        run: task server:deps
 
       # Installed ahead of `playwright install --with-deps` for the reason
       # `Test / E2E` gives.
@@ -1922,27 +1844,11 @@ jobs:
         with:
           packages: libvips-dev pkg-config
 
-      - name: Install Task
-        uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
-        with:
-          version: ${{ env.TASK_VERSION }}
-
-      - name: Setup / pnpm
+      - name: Setup / pnpm and CLI tools
         uses: ./.github/actions/pnpm-setup
         with:
-          # Dependencies are installed by `task deps`, which also runs
-          # `task server:deps`. Keep a single install path per job.
           install: false
-
-      - name: Setup / Install migrate
-        uses: ./.github/actions/tool-install
-        with:
-          tool: migrate
-
-      - name: Setup / Install wait4x
-        uses: ./.github/actions/tool-install
-        with:
-          tool: wait4x
+          tools: task migrate wait4x
 
       # Installs dependencies itself (`task setup`); no separate deps step.
       # Always tears the compose project and dev processes down (trap).
@@ -1973,10 +1879,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Task
-        uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
+      - name: Setup / pnpm and CLI tools
+        uses: ./.github/actions/pnpm-setup
         with:
-          version: ${{ env.TASK_VERSION }}
+          install: false
+          tools: task
 
       # One stack per proxy under infra/proxy — Traefik, nginx, Caddy — each in
       # front of echo backends, no apps. Always tears the compose project down
@@ -2009,10 +1916,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Task
-        uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
+      - name: Setup / pnpm and CLI tools
+        uses: ./.github/actions/pnpm-setup
         with:
-          version: ${{ env.TASK_VERSION }}
+          install: false
+          tools: task
 
       # The check runs `publiractl env generate` from the checkout.
       - name: Setup / Go
@@ -2054,20 +1962,13 @@ jobs:
         with:
           packages: libvips-dev pkg-config
 
-      - name: Install Task
-        uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
-        with:
-          version: ${{ env.TASK_VERSION }}
-
-      - name: Setup / pnpm
+      - name: Setup / pnpm and CLI tools
         uses: ./.github/actions/pnpm-setup
         with:
-          # Dependencies are installed by `task deps`, which also runs
-          # `task server:deps`. Keep a single install path per job.
-          install: false
+          tools: task
 
       - name: Dependencies / Install
-        run: task deps
+        run: task server:deps
 
       - name: Build / Web
         run: pnpm build
@@ -2153,10 +2054,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Task
-        uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
+      - name: Setup / pnpm and CLI tools
+        uses: ./.github/actions/pnpm-setup
         with:
-          version: ${{ env.TASK_VERSION }}
+          install: false
+          tools: task
 
       # Use the default docker driver so `docker build -t …` loads into the local
       # image store (docker-container Buildx does not, and smoke needs docker run).

@@ -11,7 +11,7 @@ This check therefore starts the repository-root **`compose.yaml` itself** — th
 ## Prerequisites
 
 - Docker with Compose v2 that supports `!override`
-- `task`, `psql`, `migrate`, [wait4x](https://github.com/wait4x/wait4x), Node.js, pnpm, Go, and `aws` (used to create the S3 bucket). The Dev Container includes the `aws-cli` feature and wait4x; CI installs wait4x in **Test / Bootstrap**.
+- `task`, `psql`, `migrate`, [wait4x](https://github.com/wait4x/wait4x), Node.js, pnpm, Go, and `aws` (used to create the S3 bucket). The Dev Container includes the AWS CLI. `pnpm install` installs the Task, migrate, and wait4x binaries used in **Test / Bootstrap**.
 - The following ports must be free:
 
 | Use | Port | Notes |

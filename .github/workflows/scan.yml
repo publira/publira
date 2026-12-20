@@ -30,12 +30,6 @@ on:
 
 permissions: {}
 
-env:
-  # renovate: datasource=github-releases depName=google/osv-scanner versioning=semver-coerced
-  OSV_SCANNER_VERSION: 2.8.0
-  # renovate: datasource=github-release-attachments depName=google/osv-scanner versioning=semver-coerced
-  OSV_SCANNER_LINUX_AMD64: v2.8.0@sha256:8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494
-
 jobs:
   go:
     name: Go
@@ -106,13 +100,11 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Setup / pnpm
+      - name: Setup / pnpm and CLI tools
         uses: ./.github/actions/pnpm-setup
-
-      - name: Setup / osv-scanner
-        uses: ./.github/actions/tool-install
         with:
-          tool: osv-scanner
+          install: false
+          tools: osv-scanner smol-toml
 
       # scripts/check-dependency-vulns.sh reads osv-scanner's findings against
       # osv-scanner.toml, so this runs exactly what a local run of the script

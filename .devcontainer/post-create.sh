@@ -20,5 +20,6 @@ sudo chown vscode:vscode \
 
 mkdir -p "${GOTMPDIR}"
 
-task setup
-task db:setup
+pnpm install --frozen-lockfile --filter '@publira/monorepo>task'
+pnpm exec task setup
+pnpm exec task db:setup

@@ -2,6 +2,9 @@ name: Set up the Android build
 description: Install the JDK, the Android SDK packages the build needs, the emulator when asked, and Task, restore the Gradle cache, and install the app's dependencies, for a job that builds the Android app. Flutter has to be on PATH already, through the flutter-setup action.
 
 inputs:
+  tools:
+    description: Space-separated root CLI dependency names.
+    default: task
   emulator:
     description: Also install the emulator and the system image `Test / Mobile E2E` boots, for a job that runs the app on one.
     default: "false"
@@ -121,10 +124,11 @@ runs:
         restore-keys: |
           gradle-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-
 
-    - name: Install Task
-      uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
+    - name: Setup / pnpm and CLI tools
+      uses: ./.github/actions/pnpm-setup
       with:
-        version: ${{ env.TASK_VERSION }}
+        install: false
+        tools: ${{ inputs.tools }}
 
     - name: Dependencies / Install
       shell: bash

@@ -1,5 +1,8 @@
 version: "3"
 
+env:
+  PATH: '{{.ROOT_DIR}}/node_modules/.bin:{{env "PATH"}}'
+
 includes:
   db:
     taskfile: ./db/Taskfile.yaml

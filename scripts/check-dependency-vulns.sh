@@ -15,9 +15,8 @@
 # and has no severity threshold, so it runs here with an empty configuration
 # and scripts/dependency-vulns.ts reads the findings against osv-scanner.toml.
 # CI runs this script in `Scan / Dependencies`; run it locally before pushing
-# a dependency change. It needs `osv-scanner` on the PATH, at the
-# OSV_SCANNER_VERSION of .github/workflows/scan.yml, and `pnpm install` for the
-# TOML parser the script imports.
+# a dependency change. It needs the workspace `osv-scanner` on PATH and the
+# root package dependencies for the TOML parser the script imports.
 set -euo pipefail
 
 lockfiles=(pnpm-lock.yaml mobile/pubspec.lock)
