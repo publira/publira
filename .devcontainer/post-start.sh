@@ -49,7 +49,7 @@ until docker info > /dev/null 2>&1; do
   sleep 1
 done
 
-if ! docker info --format '{{json .DriverStatus}}' | grep -q 'io.containerd.snapshotter.v1'; then
+if ! docker info --format '{{json .DriverStatus}}' | grep 'io.containerd.snapshotter.v1' > /dev/null; then
   echo "post-start: dockerd uses the legacy image store; skipping the image prune" >&2
   exit 0
 fi

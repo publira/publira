@@ -144,7 +144,7 @@ fi
 # Any adb command but get-state waits for the device to appear, and the Linux
 # desktop never does.
 run_on linux 1
-if grep -E '^adb -s linux ' "${log}" | grep -qv ' get-state$'; then
+if grep -E '^adb -s linux ' "${log}" | grep -v ' get-state$' > /dev/null; then
   fail "a failing run on a target adb does not answer for asked adb for its artifacts: $(cat "${log}")"
 else
   pass "a failing run on a target adb does not answer for asks adb only whether it answers"

@@ -36,7 +36,7 @@ start_web_app() {
     cp -a "${app_dir}/public" "${standalone_app_dir}/public"
   fi
 
-  if ss -ltn 2> /dev/null | grep -qE ":${app_port}\\b" || netstat -ltn 2> /dev/null | grep -qE ":${app_port}\\b"; then
+  if ss -ltn 2> /dev/null | grep -E ":${app_port}\\b" > /dev/null || netstat -ltn 2> /dev/null | grep -E ":${app_port}\\b" > /dev/null; then
     e2e_err "port ${app_port} is already in use; free it or override PUBLIRA_E2E_*_PORT"
     exit 1
   fi
@@ -92,7 +92,7 @@ for port in \
   "${PUBLIRA_E2E_WEB_STOREFRONT_PORT}" \
   "${PUBLIRA_E2E_WEB_ADMIN_PORT}" \
   "${PUBLIRA_E2E_WEB_PLATFORM_PORT}"; do
-  if ss -ltn 2> /dev/null | grep -qE ":${port}\\b" || netstat -ltn 2> /dev/null | grep -qE ":${port}\\b"; then
+  if ss -ltn 2> /dev/null | grep -E ":${port}\\b" > /dev/null || netstat -ltn 2> /dev/null | grep -E ":${port}\\b" > /dev/null; then
     e2e_err "port ${port} is already in use; free it or override PUBLIRA_E2E_*_PORT"
     exit 1
   fi

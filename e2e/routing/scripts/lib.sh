@@ -349,8 +349,8 @@ require_port_tool() {
 port_in_use() {
   local port="$1"
   require_port_tool
-  ss -ltn 2> /dev/null | grep -qE ":${port}\\b" ||
-    netstat -ltn 2> /dev/null | grep -qE ":${port}\\b"
+  ss -ltn 2> /dev/null | grep -E ":${port}\\b" > /dev/null ||
+    netstat -ltn 2> /dev/null | grep -E ":${port}\\b" > /dev/null
 }
 
 # Compact JSON field. Values we emit are identifiers or paths, never quotes.

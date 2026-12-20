@@ -14,7 +14,7 @@ stripe_readyz_url() {
 
 stripe_is_ready() {
   curl -sS --max-time 3 "$(stripe_readyz_url)" 2> /dev/null |
-    grep -q '"status"[[:space:]]*:[[:space:]]*"ok"'
+    grep '"status"[[:space:]]*:[[:space:]]*"ok"' > /dev/null
 }
 
 start_stripe() {

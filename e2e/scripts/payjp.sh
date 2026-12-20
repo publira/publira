@@ -14,7 +14,7 @@ payjp_readyz_url() {
 
 payjp_is_ready() {
   curl -sS --max-time 3 "$(payjp_readyz_url)" 2> /dev/null |
-    grep -q '"status"[[:space:]]*:[[:space:]]*"ok"'
+    grep '"status"[[:space:]]*:[[:space:]]*"ok"' > /dev/null
 }
 
 start_payjp() {

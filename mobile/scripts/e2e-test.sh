@@ -44,9 +44,10 @@ export PUBLIRA_TENANT_HOST="${PUBLIRA_TENANT_HOST:-localhost:${PUBLIRA_E2E_EDGE_
 
 # Whether the device gets an HTTP answer from the API port on the host.
 device_reaches_api() {
+  # Drain the response so adb can finish writing even after the status line.
   adb -s "${device}" shell \
     "printf 'GET / HTTP/1.0\r\n\r\n' | nc -w 3 ${host_address} ${PUBLIRA_E2E_PUBLIC_API_PORT}" \
-    2> /dev/null | head -n 1 | grep -q '^HTTP/'
+    2> /dev/null | sed -n '1p' | grep '^HTTP/' > /dev/null
 }
 
 # An emulator's Wi-Fi can come up with an address but without the default
@@ -95,7 +96,7 @@ collect_failure_artifacts() {
       > /dev/null 2>&1 || true
   fi
   if [[ -n "${linux_tmp}" ]]; then
-    cp -r "${linux_tmp}/publira-integration" "${ART_DIR}/screenshots" 2> /dev/null || true
+    cp -R "${linux_tmp}/publira-integration" "${ART_DIR}/screenshots" 2> /dev/null || true
   fi
   # The device only sees that its reads failed. The same read from the host
   # tells a stopped server or a missing seed tenant from a device with no way
