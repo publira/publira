@@ -94,9 +94,11 @@ in_dir() {
 }
 cleanup() {
   status=$?
+  # A directory without its .env cannot interpolate its Compose file, so the
+  # candidate's is used only once the install's .env has been copied into it.
   local dir="${candidate_dir}"
-  [ -f "${dir}/compose.yaml" ] || dir="${previous_dir}"
-  if [ -f "${dir}/compose.yaml" ]; then
+  [ -f "${dir}/.env" ] || dir="${previous_dir}"
+  if [ -f "${dir}/.env" ]; then
     if [ "${status}" -ne 0 ]; then
       in_dir "${dir}" ps --all >&2 || true
       in_dir "${dir}" logs --no-color --tail 80 >&2 || true
