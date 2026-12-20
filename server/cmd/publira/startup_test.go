@@ -402,26 +402,20 @@ func TestWorkerRefusesAPlatformAppURLThatIsNotOne(t *testing.T) {
 	}
 }
 
-// A worker upgraded from a release that never gave it PUBLIRA_AUTH_JWT_SECRET
-// keeps starting without it, and says that its notification mail offers no
-// one-click unsubscribe, until #7613 makes the key required.
-func TestWorkerStartsWithoutTheAccessTokenSigningKey(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+func TestOutboxWorkerRefusesToStartWithoutTheAccessTokenSigningKey(t *testing.T) {
 	secrets := testutil.DeploymentSecrets()
 	delete(secrets, "PUBLIRA_AUTH_JWT_SECRET")
-	p := testutil.StartMain(t, testutil.Env(secrets, map[string]string{
-		"PUBLIRA_WORKER_DB_URL":        pg.OutboxURL,
-		"PUBLIRA_TICKER_DB_URL":        pg.TickerURL,
-		"PUBLIRA_CONTENT_STATS_DB_URL": pg.ContentStatsURL,
-		"PUBLIRA_WORKER_ADDR":          anyLoopbackPort,
-	}, revalidationWithoutPlatformConsole()), "worker")
-	p.WaitReady(t, listenerURL(t, p, "worker")+"/readyz")
-	p.WaitOutput(t, regexp.MustCompile(`level=WARN msg="notification mail offers no one-click unsubscribe".*PUBLIRA_AUTH_JWT_SECRET is not set`))
+	code, output := testutil.RunMain(t, testutil.Env(secrets, map[string]string{
+		"PUBLIRA_WORKER_DB_URL": unreachableDBURL("publira_outbox"),
+	}, revalidationWithoutPlatformConsole()), "worker", "--queue", "outbox")
+	if code == 0 {
+		t.Fatalf("exit code = 0, want a failure; output:\n%s", output)
+	}
+	if !strings.Contains(output, "PUBLIRA_AUTH_JWT_SECRET or PUBLIRA_AUTH_JWT_SECRET_FILE is required") {
+		t.Fatalf("output does not report the missing signing key:\n%s", output)
+	}
 }
 
-// A key that is set is held to what the server holds it to, so a worker given
-// one too short to sign with refuses to start rather than mailing without it.
 func TestWorkerRefusesAnAccessTokenSigningKeyItCannotSignWith(t *testing.T) {
 	code, output := testutil.RunMain(t, testutil.Env(testutil.DeploymentSecrets(), map[string]string{
 		"PUBLIRA_AUTH_JWT_SECRET": "too-short",
@@ -495,7 +489,9 @@ func TestWorkerReplicasSplitTheQueues(t *testing.T) {
 				return p
 			}
 			startJobs := func() *testutil.Process {
-				p := testutil.StartMain(t, testutil.Env(testutil.DeploymentSecrets(), map[string]string{
+				secrets := testutil.DeploymentSecrets()
+				delete(secrets, "PUBLIRA_AUTH_JWT_SECRET")
+				p := testutil.StartMain(t, testutil.Env(secrets, map[string]string{
 					"PUBLIRA_WORKER_DB_URL":        pg.OutboxURL,
 					"PUBLIRA_TICKER_DB_URL":        pg.TickerURL,
 					"PUBLIRA_CONTENT_STATS_DB_URL": pg.ContentStatsURL,

@@ -356,21 +356,29 @@ func TestNotificationEmailNamesTheEmailCellAsListUnsubscribeOnlyWhereASettingKee
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			row := dbmodels.ListNotificationEmailRecipientsRow{UserPublicID: "READER000001", Category: string(tc.category), Payload: tc.payload}
-			email, err := notificationEmailTemplates[tc.notificationType](row, links)
-			if err != nil {
-				t.Fatalf("compose: %v", err)
+			row := dbmodels.ListNotificationEmailRecipientsRow{
+				UserPublicID: "READER000001", Email: "reader@example.test", Category: string(tc.category), Payload: tc.payload,
 			}
+			mailer := &failingRecipientMailer{}
+			cfg := EmailHandlerConfig{Mailer: mailer}
+			delivery := tenantDelivery{locale: "en", tenantName: "Aoto Books", timeZone: "UTC"}
+			if err := sendNotificationEmail(t.Context(), cfg, delivery, links, notificationEmailTemplates[tc.notificationType], row, time.Second); err != nil {
+				t.Fatalf("send notification email: %v", err)
+			}
+			if len(mailer.mails) != 1 {
+				t.Fatalf("mailed %d mails, want 1", len(mailer.mails))
+			}
+			mail := mailer.mails[0]
 			if tc.cell == "" {
-				if email.unsubscribe != "" {
-					t.Fatalf("unsubscribe = %q, want none", email.unsubscribe)
+				if mail.ListUnsubscribe != "" || mail.ListUnsubscribePost {
+					t.Fatalf("got unsubscribe headers (%q, %t), want none", mail.ListUnsubscribe, mail.ListUnsubscribePost)
 				}
 				return
 			}
-			if !email.oneClick {
-				t.Fatalf("unsubscribe %q offers no one click", email.unsubscribe)
+			if !mail.ListUnsubscribePost {
+				t.Fatal("mail is missing List-Unsubscribe-Post")
 			}
-			claims := unsubscribeClaims(t, email.unsubscribe)
+			claims := unsubscribeClaims(t, mail.ListUnsubscribe)
 			if claims.Subject != row.UserPublicID || claims.TenantID != tenantID.String() || claims.EmailCategory != string(tc.cell) {
 				t.Fatalf("unsubscribe token names (%q, %q, %q), want (%q, %q, %q)",
 					claims.Subject, claims.TenantID, claims.EmailCategory, row.UserPublicID, tenantID, tc.cell)
@@ -400,33 +408,6 @@ func TestNotificationEmailHandsTheRelayEachReadersOneClickUnsubscribe(t *testing
 		if got, want := unsubscribeClaims(t, mail.ListUnsubscribe).Subject, queries.recipients[index].UserPublicID; got != want {
 			t.Errorf("mail %d unsubscribes %q, want its own reader %q", index, got, want)
 		}
-	}
-}
-
-// A worker started without the key that signs the unsubscribe URL still
-// mails, naming the notification settings page as the way out as the release
-// before it did, and offers no one click it cannot sign.
-func TestNotificationEmailNamesTheSettingsPageWithoutTheUnsubscribeSigner(t *testing.T) {
-	t.Setenv(tenantorigin.SchemeEnv, "https")
-	queries := &stubNotificationEmailQuerier{recipients: notificationEmailRecipients(t, "a@example.test")}
-	mailer := &failingRecipientMailer{}
-	resolve := func(context.Context, uuid.UUID) (tenantDelivery, error) {
-		return tenantDelivery{locale: "en", tenant: dbmodels.Tenant{Domain: "aoto.example.test"}, timeZone: "UTC"}, nil
-	}
-	handler := newNotificationEmailHandler(EmailHandlerConfig{DB: &sql.DB{}, Mailer: mailer}, queries, resolve, defaultNotificationEmailPaging)
-
-	if err := handler(context.Background(), notificationEmailEvent(t, uuid.New(), NotificationTypeEpisodePublished, nil)); err != nil {
-		t.Fatalf("handler: %v", err)
-	}
-	if len(mailer.mails) != 1 {
-		t.Fatalf("mailed %d mails, want 1", len(mailer.mails))
-	}
-	mail := mailer.mails[0]
-	if want := "https://aoto.example.test/settings/notifications"; mail.ListUnsubscribe != want {
-		t.Fatalf("List-Unsubscribe = %q, want %q", mail.ListUnsubscribe, want)
-	}
-	if mail.ListUnsubscribePost {
-		t.Fatal("mail offers a one-click unsubscribe it has no URL for")
 	}
 }
 
