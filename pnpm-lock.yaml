@@ -338,8 +338,8 @@ importers:
         specifier: gh-release:koalaman/shellcheck@0.11.0
         version: gh-release:koalaman/shellcheck@0.11.0
       shfmt:
-        specifier: gh-release:mvdan/sh@3.12.0
-        version: gh-release:mvdan/sh@3.12.0
+        specifier: gh-release:mvdan/sh@3.15.0
+        version: gh-release:mvdan/sh@3.15.0
       smol-toml:
         specifier: 1.9.1
         version: 1.9.1
@@ -5952,7 +5952,7 @@ packages:
     version: 0.11.0
     hasBin: true
 
-  shfmt@gh-release:mvdan/sh@3.12.0:
+  shfmt@gh-release:mvdan/sh@3.15.0:
     resolution:
       type: variations
       variants:
@@ -5960,9 +5960,9 @@ packages:
             archive: file
             bin:
               shfmt: shfmt
-            integrity: sha256-2fuyqcM9E/R+dhjPNiqRTQKdAqbfEkBk//BP1oinReo=
+            integrity: sha256-8kkthMBgjMytq/ex+U8LZpNS8XxdGeysXxQYtoNfXkE=
             type: binary
-            url: https://github.com/mvdan/sh/releases/download/v3.12.0/shfmt_v3.12.0_linux_amd64
+            url: https://github.com/mvdan/sh/releases/download/v3.15.0/shfmt_v3.15.0_linux_amd64
           targets:
             - cpu: x64
               os: linux
@@ -5973,9 +5973,9 @@ packages:
             archive: file
             bin:
               shfmt: shfmt
-            integrity: sha256-Xz/j+mqfdm5qGCunmpS++K/tr8V9sLGtMrD2f66XG6Q=
+            integrity: sha256-gNdraIhFoIjBhqM4QquSZ43kc1NejEpSqHd9DGm9Q1o=
             type: binary
-            url: https://github.com/mvdan/sh/releases/download/v3.12.0/shfmt_v3.12.0_linux_arm64
+            url: https://github.com/mvdan/sh/releases/download/v3.15.0/shfmt_v3.15.0_linux_arm64
           targets:
             - cpu: arm64
               os: linux
@@ -5986,9 +5986,9 @@ packages:
             archive: file
             bin:
               shfmt: shfmt
-            integrity: sha256-wxVIaT3mWE5hZLftX7t7Sgg/LZN8qUtODd9ZqkYaheQ=
+            integrity: sha256-RDB0y+2pQh03M+M/JgD5GPkqDjOG39ASN5p8kz8G6J0=
             type: binary
-            url: https://github.com/mvdan/sh/releases/download/v3.12.0/shfmt_v3.12.0_darwin_amd64
+            url: https://github.com/mvdan/sh/releases/download/v3.15.0/shfmt_v3.15.0_darwin_amd64
           targets:
             - cpu: x64
               os: darwin
@@ -5996,13 +5996,13 @@ packages:
             archive: file
             bin:
               shfmt: shfmt
-            integrity: sha256-2QOALgzj7LyCuYUS9VujcLDTepPz943jlPW2VwUrM90=
+            integrity: sha256-9HwJXgW2EYGYauIEP/UCW2tyMqwZSnX1Gas/jjZGU6k=
             type: binary
-            url: https://github.com/mvdan/sh/releases/download/v3.12.0/shfmt_v3.12.0_darwin_arm64
+            url: https://github.com/mvdan/sh/releases/download/v3.15.0/shfmt_v3.15.0_darwin_arm64
           targets:
             - cpu: arm64
               os: darwin
-    version: 3.12.0
+    version: 3.15.0
     hasBin: true
 
   side-channel-list@1.0.1:
@@ -10984,7 +10984,7 @@ snapshots:
 
   shellcheck@gh-release:koalaman/shellcheck@0.11.0: {}
 
-  shfmt@gh-release:mvdan/sh@3.12.0: {}
+  shfmt@gh-release:mvdan/sh@3.15.0: {}
 
   side-channel-list@1.0.1:
     dependencies:
