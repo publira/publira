@@ -90,7 +90,7 @@ RUN CGO_ENABLED=1 go build -trimpath \
 # to AVIF for every browser that accepts it: without an encoder plugin,
 # heifsave fails and Manael answers with the original bytes, neither converted
 # nor resized.
-FROM debian:13.8-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747
+FROM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
 COPY --from=builder /out/lib/ /usr/local/lib/
 
