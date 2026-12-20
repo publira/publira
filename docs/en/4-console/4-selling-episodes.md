@@ -392,7 +392,16 @@ A code that does not work is refused before the reader pays, and the reader is t
 
 ### When a code is redeemed
 
-A code is redeemed when its purchase is recorded, not when the reader starts the checkout, so a checkout the reader abandons is never a redemption. Until then, a checkout started with a code counts toward the reader's **Per reader** limit, so a reader cannot pay for more checkouts at the discount than the limit allows by starting them all before paying for any. Starting the same checkout again counts once. A checkout stops counting when its payment is recorded or it can no longer be paid. For Stripe, a delayed payment still counts toward the limit while it can settle. The hold ends when Publira records the payment or Stripe reports that the checkout expired or the payment failed. For PAY.JP and Paidy, a checkout can be paid for 24 hours after it was last started. For PayPay, it is one hour. For an in-app purchase, the store can charge for seven days. At the **Per reader** limit, a reader who abandons a checkout can use the code again once that checkout stops counting.
+A code is redeemed when its purchase is recorded, not when the reader starts the checkout, so a checkout the reader abandons is never a redemption. Until then, a checkout started with a code counts toward the reader's **Per reader** limit, so a reader cannot pay for more checkouts at the discount than the limit allows by starting them all before paying for any. Starting the same checkout again counts once.
+
+A checkout counts toward the limit until its payment is recorded or it can no longer be paid. At the **Per reader** limit, a reader who abandons a checkout can use the code again once that checkout stops counting.
+
+| Payment method | When an unpaid checkout stops counting |
+| --- | --- |
+| Stripe | When Stripe reports that the checkout expired or the payment failed. A delayed payment keeps counting while it can settle. |
+| PAY.JP and Paidy | 24 hours after the checkout was last started. |
+| PayPay | One hour after the checkout was last started. |
+| In-app purchase | Seven days after checkout starts, when the store can no longer charge for the purchase. |
 
 **Total redemptions** is checked when a checkout starts, so checkouts already started when a code reaches it can still be completed, and the code can end up redeemed more times than its total.
 
