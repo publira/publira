@@ -4,8 +4,11 @@
 -- E2E stack's Paidy stand-in from the console, which is what lets the site
 -- sell at all, then has one reader authorize the payment in the fake of Paidy
 -- Checkout on the storefront's payment page and read the episode, and another
--- close it and find nothing bought. The payment settings decide whether the
--- storefront sells anything, so no tenant another suite reads can absorb them.
+-- close it and find nothing bought. A third buys the episode the same way and
+-- has the administrator refund it from the Purchases screen, in part and then
+-- in full, after which the episode is closed to them again. The payment
+-- settings decide whether the storefront sells anything, so no tenant another
+-- suite reads can absorb them.
 --
 -- Applying it is also how the suite starts over: the tenant is deleted and
 -- written again, which takes its payment settings and every sale with it, so
@@ -15,7 +18,8 @@
 -- public_id values are hard-coded in e2e/src/scenarios/paidy-checkout.ts.
 --   tenant   PidyTNNTAAA1 (paidy.localhost / admin.paidy.localhost)
 --   admin    PidyADMNAAA1 (paidy-admin@example.com)
---   readers  PidyMMBRAAA1 (Paidy Payer), PidyMMBRAAA2 (Paidy Leaver)
+--   readers  PidyMMBRAAA1 (Paidy Payer), PidyMMBRAAA2 (Paidy Leaver),
+--            PidyMMBRAAA3 (Paidy Refunded)
 --   series   PidySERSAAA1, episode PidyEPSDAAA1 (500 yen, three pages)
 
 DELETE FROM purchases
@@ -67,7 +71,7 @@ VALUES (
 \set seed_tenant PidyTNNTAAA1
 \ir ../creator_roles.sql
 
--- The admin and the two readers. The password hash is the same as `adminpass`
+-- The admin and the three readers. The password hash is the same as `adminpass`
 -- for the admin and `memberpass` for the readers.
 INSERT INTO users (
     id,
@@ -111,6 +115,13 @@ CROSS JOIN (
             'paidy-leaver@example.com',
             '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
             'Paidy Leaver'
+        ),
+        (
+            '018f1200-0002-7000-8000-000000000004'::uuid,
+            'PidyMMBRAAA3',
+            'paidy-refunded@example.com',
+            '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
+            'Paidy Refunded'
         )
 ) AS u(id, public_id, email, password_hash, name)
 WHERE t.public_id = 'PidyTNNTAAA1';

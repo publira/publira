@@ -24,12 +24,20 @@
  * the stand-in reads the account from a key with its `pk_` or `sk_` taken
  * off, so `pk_test_abc` and `sk_test_abc` name the same account. A payment
  * made under a key that starts `pk_test_` is a test payment. Everything is
- * kept in memory, and the stand-in delivers no notification: the page hands
- * the payment to publira server itself.
+ * kept in memory.
+ *
+ * The stand-in sends a notification only when a spec asks it to: the page
+ * hands a checkout's payment to publira server itself, and
+ * `POST /refund-notifications`, under the account's secret key, sends the
+ * `refund_success` notification of a payment's latest refund to the URL the
+ * request names, as Paidy notifies the webhook URL registered in its
+ * dashboard once a refund is made, and answers what that URL answered.
  */
 import { randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
+
+import { post } from "./stand-in.ts";
 
 const port = Number(process.env.PUBLIRA_E2E_PAIDY_PORT);
 
@@ -104,6 +112,12 @@ const isAuthorizeRequest = (body: unknown): body is AuthorizeRequest =>
   "order_ref" in body.payload.order &&
   typeof body.payload.order.order_ref === "string";
 
+/** What a spec asks `POST /refund-notifications` for. */
+interface RefundNotificationRequest {
+  id: string;
+  url: string;
+}
+
 const isString = (value: unknown): value is string => typeof value === "string";
 
 const isMetadata = (value: unknown): value is Record<string, string> =>
@@ -118,6 +132,16 @@ const isRefundRequest = (body: unknown): body is RefundRequest =>
   typeof body.capture_id === "string" &&
   (!("amount" in body) || typeof body.amount === "number") &&
   (!("metadata" in body) || isMetadata(body.metadata));
+
+const isRefundNotificationRequest = (
+  body: unknown
+): body is RefundNotificationRequest =>
+  typeof body === "object" &&
+  body !== null &&
+  "id" in body &&
+  typeof body.id === "string" &&
+  "url" in body &&
+  typeof body.url === "string";
 
 const isObject = (body: unknown): body is object =>
   typeof body === "object" && body !== null && !Array.isArray(body);
@@ -355,17 +379,14 @@ const refund = (
   answerJSON(response, 200, paymentAnswer(payment));
 };
 
-/** The account the secret key a call of the API is made under names. */
-const accountOfRequest = (
+/**
+ * The account the secret key a request is made under names, or `null` once it
+ * has answered a request that names none.
+ */
+const accountOfSecretKey = (
   request: IncomingMessage,
   response: ServerResponse
 ): Map<string, Payment> | null => {
-  if (request.headers["paidy-version"] !== API_VERSION) {
-    answerError(response, 400, "version.unknown", "Unknown API version");
-
-    return null;
-  }
-
   const secretKey = /^Bearer (?<key>sk_\S+)$/u.exec(
     request.headers.authorization ?? ""
   )?.groups?.key;
@@ -382,6 +403,72 @@ const accountOfRequest = (
   }
 
   return accountOf(secretKey);
+};
+
+/** The account the secret key a call of the API is made under names. */
+const accountOfRequest = (
+  request: IncomingMessage,
+  response: ServerResponse
+): Map<string, Payment> | null => {
+  if (request.headers["paidy-version"] !== API_VERSION) {
+    answerError(response, 400, "version.unknown", "Unknown API version");
+
+    return null;
+  }
+
+  return accountOfSecretKey(request, response);
+};
+
+/**
+ * Send the `refund_success` notification of the latest refund of a payment
+ * the account holds to the URL the request names, in the shape Paidy sends
+ * one, and answer the status and the body that URL answered.
+ */
+const notifyRefund = async (
+  request: IncomingMessage,
+  response: ServerResponse
+): Promise<void> => {
+  const payments = accountOfSecretKey(request, response);
+
+  if (!payments) {
+    return;
+  }
+
+  const body = await readObject(request);
+
+  if (!isRefundNotificationRequest(body)) {
+    answerError(
+      response,
+      400,
+      "request_content.malformed",
+      "Malformed request content"
+    );
+
+    return;
+  }
+
+  const payment = payments.get(body.id);
+  const made = payment?.refunds.at(-1);
+
+  if (!payment || !made) {
+    answerError(response, 404, "404", "Not found");
+
+    return;
+  }
+
+  const delivered = await post(
+    body.url,
+    JSON.stringify({
+      capture_id: made.capture_id,
+      event_type: "payment",
+      order_ref: payment.order.order_ref,
+      payment_id: payment.id,
+      status: "refund_success",
+      timestamp: made.created_at,
+    })
+  );
+
+  answerJSON(response, 200, delivered);
 };
 
 /** Answer one call of the API, on the account its secret key names. */
@@ -462,6 +549,12 @@ const handle = async (
 
   if (request.method === "POST" && pathname === "/checkout/authorize") {
     await authorize(request, response);
+
+    return;
+  }
+
+  if (request.method === "POST" && pathname === "/refund-notifications") {
+    await notifyRefund(request, response);
 
     return;
   }
