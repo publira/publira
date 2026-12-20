@@ -3,7 +3,7 @@
 #
 # The check runs the documented developer workflow end to end against a fresh
 # Compose project and an empty Postgres volume:
-#   up → task setup → DB restart → task dev → readiness of every service.
+#   up → pnpm run setup → DB restart → pnpm dev:all → readiness of every service.
 # shellcheck shell=bash disable=SC2034 # read by scripts that source this file
 
 set -euo pipefail
@@ -34,10 +34,10 @@ export PUBLIRA_BOOTSTRAP_RUSTFS_PORT="${PUBLIRA_BOOTSTRAP_RUSTFS_PORT:-9002}"
 RUN_DIR="${PUBLIRA_BOOTSTRAP_DIR}/.run"
 LOG_DIR="${RUN_DIR}/logs"
 STATE_DIR="${RUN_DIR}/state"
-DEV_LOG="${LOG_DIR}/task-dev.log"
-DEV_PGID_FILE="${STATE_DIR}/task-dev.pgid"
+DEV_LOG="${LOG_DIR}/dev-all.log"
+DEV_PGID_FILE="${STATE_DIR}/dev-all.pgid"
 
-# `task db:setup` reads PUBLIRA_DB_URL (db/Taskfile.yaml); the Go servers read
+# `pnpm db:setup` reads PUBLIRA_DB_URL (db/commands.sh); the Go servers read
 # one role URL each. Roles come from db/seeds/baseline, their dev passwords
 # from db/seeds/dev/000_role_passwords.sql.
 export PUBLIRA_DB_URL="postgres://postgres:password@127.0.0.1:${PUBLIRA_BOOTSTRAP_POSTGRES_PORT}/publira?sslmode=disable"
@@ -51,7 +51,7 @@ export PUBLIRA_REDIS_URL="redis://127.0.0.1:${PUBLIRA_BOOTSTRAP_REDIS_PORT}"
 # The same Redis, under the name @publira/next-cache-handlers reads in the apps.
 export PNCH_REDIS_URL="${PUBLIRA_REDIS_URL}"
 # Session cookie (JWE) key for the three Next.js apps, required and without a
-# fallback. `task dev` runs on the host, so the value the Dev Container's
+# fallback. `pnpm dev:all` runs on the host, so the value the Dev Container's
 # compose file supplies is not in scope here; export one for the check.
 export PUBLIRA_AUTH_SECRET="${PUBLIRA_AUTH_SECRET:-publira-bootstrap-only-insecure-web-session-secret}"
 # Access token (HS256) signing key for publira server, required
@@ -71,7 +71,7 @@ export AWS_REGION="${AWS_REGION:-us-east-1}"
 export AWS_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID:-publira}"
 export AWS_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY:-publirapass}"
 
-# Readiness budget for `task dev` (Turbopack cold start + `go run` of five cmds).
+# Readiness budget for `pnpm dev:all` (Turbopack cold start + `go run` of five cmds).
 PUBLIRA_BOOTSTRAP_DEV_TIMEOUT_SEC="${PUBLIRA_BOOTSTRAP_DEV_TIMEOUT_SEC:-600}"
 PUBLIRA_BOOTSTRAP_DEV_INTERVAL_SEC="${PUBLIRA_BOOTSTRAP_DEV_INTERVAL_SEC:-2}"
 
@@ -79,7 +79,7 @@ PUBLIRA_BOOTSTRAP_DEV_INTERVAL_SEC="${PUBLIRA_BOOTSTRAP_DEV_INTERVAL_SEC:-2}"
 PUBLIRA_BOOTSTRAP_STOP_TIMEOUT_SEC="${PUBLIRA_BOOTSTRAP_STOP_TIMEOUT_SEC:-60}"
 PUBLIRA_BOOTSTRAP_STOP_INTERVAL_SEC="${PUBLIRA_BOOTSTRAP_STOP_INTERVAL_SEC:-1}"
 
-# Ports `task dev` listens on. Fixed, not configurable: the Next.js apps carry
+# Ports `pnpm dev:all` listens on. Fixed, not configurable: the Next.js apps carry
 # their port in the `dev` script of each apps/*/package.json.
 PUBLIRA_BOOTSTRAP_DEV_PORTS=(3000 4000 4100 8000)
 
@@ -176,7 +176,7 @@ assert_equals() {
   bootstrap_log "ok: ${label} = ${actual}"
 }
 
-# Services `task dev` must bring up: name, probe URL, expected body shape.
+# Services `pnpm dev:all` must bring up: name, probe URL, expected body shape.
 # `localhost` (not 127.0.0.1) for the Next.js apps so the Host header matches
 # the seed tenant domain.
 bootstrap_probes() {

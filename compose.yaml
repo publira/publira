@@ -1,9 +1,9 @@
 # Dependency services for local development: PostgreSQL, Valkey (Redis
 # protocol), RustFS (S3), Mailpit, and Jaeger, and the Traefik edge in front of
-# a host-side `task dev`.
+# a host-side `pnpm dev:all`.
 #
 # `docker compose up -d` from the repository root brings the whole stack up and
-# publishes every port on 127.0.0.1, so `task dev` also works for a developer
+# publishes every port on 127.0.0.1, so `pnpm dev:all` also works for a developer
 # who does not use the Dev Container.
 #
 # OpenSearch, the optional catalog search engine, is in the `search` profile
@@ -133,7 +133,7 @@ services:
       retries: 30
       start_period: 30s
 
-  # The edge in front of a host-side `task dev`: the three apps and the images
+  # The edge in front of a host-side `pnpm dev:all`: the three apps and the images
   # under one origin on `localhost:3080`, as in the Dev Container, routed by the
   # committed infra/proxy/traefik/dynamic with the host's backend addresses.
   traefik:

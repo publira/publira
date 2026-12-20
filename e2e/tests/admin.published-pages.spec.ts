@@ -111,7 +111,7 @@ const expectFooterLink = async (
  * this is their end-to-end counterpart, not a replacement.
  *
  * Every page is created through the console with a unique slug and deleted in
- * `afterEach`, so `task e2e:test` against a long-lived stack neither depends on
+ * `afterEach`, so `pnpm e2e:test` against a long-lived stack neither depends on
  * nor accumulates rows.
  */
 test.describe("admin published pages", () => {

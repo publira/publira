@@ -183,7 +183,6 @@ settings:
   ghReleaseTools:
     aquasecurity/trivy: sha256-lwnpKzaAq6TZKMa/RIPBEUwSA6n8KZg+vlKbxXHXU/4=
     bufbuild/buf: sha256-K59AVXO0QPKG/Bhh2ERwRe1QTN2gvlxIMiDXpKNSmEo=
-    go-task/task: sha256-U/MICTJo8VyIP0UAGLFgBsq2wYqa6xiVeiaaN0otA2Q=
     golang-migrate/migrate: sha256-su+rI1+fP2ULKwEIahxhcOilJOBF5uicoFHVQFoka6M=
     golangci/golangci-lint: sha256-/XBbesCAda1tNFypGn2cvvN0/dqk2sznhcuTBt8kfEQ=
     google/osv-scanner: sha256-mFfBKubQIYwBBH1d9bgID+6w+2LaJHZY57M/T/Bw4lA=
@@ -346,9 +345,6 @@ importers:
       sqlc:
         specifier: gh-release:sqlc-dev/sqlc@1.31.1
         version: gh-release:sqlc-dev/sqlc@1.31.1
-      task:
-        specifier: gh-release:go-task/task@3.55.0
-        version: gh-release:go-task/task@3.55.0
       trivy:
         specifier: gh-release:aquasecurity/trivy@0.77.0
         version: gh-release:aquasecurity/trivy@0.77.0
@@ -6209,59 +6205,6 @@ packages:
     resolution: {integrity: sha512-PLvwBVHOkT+I3o03s88ZTNf9xid1+7kS5qGKxIXUsC8iEfpmvRYCzptLiajDcpbS8tVmMUlAFQk9NdgF1UUQWA==}
     engines: {node: '>=6'}
 
-  task@gh-release:go-task/task@3.55.0:
-    resolution:
-      type: variations
-      variants:
-        - resolution:
-            archive: tarball
-            bin:
-              task: task
-            integrity: sha256-gu1CBy2VhHbuXaFhk2a8xr/wbMVn6xQD6DvjsDoh3QM=
-            type: binary
-            url: https://github.com/go-task/task/releases/download/v3.55.0/task_linux_amd64.tar.gz
-          targets:
-            - cpu: x64
-              os: linux
-            - cpu: x64
-              os: linux
-              libc: musl
-        - resolution:
-            archive: tarball
-            bin:
-              task: task
-            integrity: sha256-ba3P5ZLASxrEy7MXXPQ4imHgE1nOaZFkot30QaUNNts=
-            type: binary
-            url: https://github.com/go-task/task/releases/download/v3.55.0/task_linux_arm64.tar.gz
-          targets:
-            - cpu: arm64
-              os: linux
-            - cpu: arm64
-              os: linux
-              libc: musl
-        - resolution:
-            archive: tarball
-            bin:
-              task: task
-            integrity: sha256-xStpzdtVpJUZenCSbsOcEV++2mDAGPr6UPFPkxurcIg=
-            type: binary
-            url: https://github.com/go-task/task/releases/download/v3.55.0/task_darwin_amd64.tar.gz
-          targets:
-            - cpu: x64
-              os: darwin
-        - resolution:
-            archive: tarball
-            bin:
-              task: task
-            integrity: sha256-1mKc39paSQ5CkOjLqWQcEv5Qx6ghaJRi/HahuDreTII=
-            type: binary
-            url: https://github.com/go-task/task/releases/download/v3.55.0/task_darwin_arm64.tar.gz
-          targets:
-            - cpu: arm64
-              os: darwin
-    version: 3.55.0
-    hasBin: true
-
   temporal-polyfill@1.0.9:
     resolution: {integrity: sha512-DPZZyb4Q8fwVUtWCN0Ugj4ZEHC0BfNHJxqRkNKpCSC9A0m7KowVRBz6mq8SjVvafMG+f7y8uioOICCNmj+j84Q==}
 
@@ -11157,8 +11100,6 @@ snapshots:
   tailwindcss@4.3.5: {}
 
   tapable@2.3.6: {}
-
-  task@gh-release:go-task/task@3.55.0: {}
 
   temporal-polyfill@1.0.9:
     dependencies:

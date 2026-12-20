@@ -2,7 +2,7 @@
 title: Docker Compose
 description: Run a whole install on one host with the Compose file every release publishes, from downloading it to the first sign-in to the tenant console.
 published: 2026-10-06
-updated: 2026-12-19
+updated: 2026-12-20
 ---
 
 Every release publishes a Compose file that runs a whole install on one host: the services Publira depends on, the processes of an install, and a reverse proxy in front of them, already wired together. It is the shortest way to a working install, and this page takes you from an empty host to the first sign-in to the tenant console.
@@ -85,7 +85,7 @@ PUBLIRA_IMAGE_TAG=0.1.0
 
 Keep it too. Every image runs that one tag, and it has to match the files beside `.env`: `publiractl` carries the migrations of its release, the processes expect the schema of theirs, and the proxy runs the routing of the `Caddyfile` beside it. In a checkout, `.env.example` leaves the tag empty: set it to the version of the release the checkout is at.
 
-If you change the code, or the host is on neither `linux/amd64` nor `linux/arm64`, build the images yourself from the [image build instructions](https://github.com/publira/publira/blob/main/infra/docker/README.md) instead, and set both variables to where they are: the address of the registry you push them to, such as `registry.example.com/publira`, and your own tag, or `publira` and `local` for the images `task docker:verify:full` builds on the host itself.
+If you change the code, or the host is on neither `linux/amd64` nor `linux/arm64`, build the images yourself from the [image build instructions](https://github.com/publira/publira/blob/main/infra/docker/README.md) instead, and set both variables to where they are: the address of the registry you push them to, such as `registry.example.com/publira`, and your own tag, or `publira` and `local` for the images `pnpm docker:verify:full` builds on the host itself.
 
 ### HTTPS and the tenant URL scheme
 

@@ -12,7 +12,7 @@ const uploadScript = fileURLToPath(
 /**
  * Put a body-image fixture at every object key the episode's rows name.
  *
- * `task e2e:db` does this for the episode every run needs. A suite that seeds
+ * `pnpm e2e:db` does this for the episode every run needs. A suite that seeds
  * an episode of its own applies its scenario file first and calls this
  * afterwards, so the tenant it creates is not in the catalogue the screenshot
  * projects photograph.

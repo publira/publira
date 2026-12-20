@@ -104,10 +104,10 @@ A screenshot shows the console in one language, so each locale's tree holds the 
 Regenerate every image, after a change that meant to alter the screens, against an E2E stack that has just been seeded:
 
 ```bash
-task e2e:prepare
-task e2e:up && task e2e:db && task e2e:start-apps && task e2e:wait-ready
-task e2e:test -- --project=docs-screenshots --update-snapshots
-task e2e:down
+pnpm e2e:prepare
+pnpm e2e:up && pnpm e2e:db && pnpm e2e:start-apps && pnpm e2e:wait-ready
+pnpm e2e:test --project=docs-screenshots --update-snapshots
+pnpm e2e:down
 ```
 
 A shot is a PNG of the region a passage explains — a form, a list row with its actions, a dialog — at a 1280px viewport and twice the density, and never the full page.

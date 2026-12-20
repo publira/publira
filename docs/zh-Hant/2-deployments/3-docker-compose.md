@@ -2,8 +2,8 @@
 title: Docker Compose
 description: 使用每個版本發布的Compose檔案在單一主機上執行整個安裝實例，從下載檔案到首次登入租戶主控台。
 published: 2026-11-03
-updated: 2026-12-19
-source_updated: 2026-12-19
+updated: 2026-12-20
+source_updated: 2026-12-20
 ---
 
 每個版本都會發布一個Compose檔案，可在單一主機上執行整個安裝實例：Publira依賴的服務、安裝實例的各個處理程序，以及位於它們前方的反向代理，全都已經串接好。這是取得可運作安裝實例的最短途徑，本頁帶您從一台空的主機開始，直到首次登入租戶主控台。
@@ -86,7 +86,7 @@ PUBLIRA_IMAGE_TAG=0.1.0
 
 這個值也請保留。所有映像檔都執行這同一個標籤，而它必須與`.env`旁邊的檔案相符：`publiractl`攜帶其版本的遷移，處理程序預期的是其版本的結構描述，代理伺服器則執行旁邊`Caddyfile`的路由。在簽出中，`.env.example`的標籤是空的：請將它設為簽出所在版本的版本號。
 
-如果您修改了程式碼，或主機既不是`linux/amd64`也不是`linux/arm64`，請改為依照[映像檔建置說明](https://github.com/publira/publira/blob/main/infra/docker/README.md)自行建置映像檔，並將兩個變數設為映像檔所在的位置：您推送映像檔的登錄位址，例如`registry.example.com/publira`，以及您自己的標籤；若是`task docker:verify:full`在主機本身建置的映像檔，則設為`publira`與`local`。
+如果您修改了程式碼，或主機既不是`linux/amd64`也不是`linux/arm64`，請改為依照[映像檔建置說明](https://github.com/publira/publira/blob/main/infra/docker/README.md)自行建置映像檔，並將兩個變數設為映像檔所在的位置：您推送映像檔的登錄位址，例如`registry.example.com/publira`，以及您自己的標籤；若是`pnpm docker:verify:full`在主機本身建置的映像檔，則設為`publira`與`local`。
 
 ### HTTPS與租戶URL協定
 

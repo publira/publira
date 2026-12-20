@@ -40,7 +40,7 @@ jobs:
       matrix:
         # The names infra/deploy/compose.yaml composes as
         # ${PUBLIRA_IMAGE_REGISTRY}/<name>:${PUBLIRA_IMAGE_TAG}, built with the
-        # arguments `task docker:verify:full` passes.
+        # arguments `pnpm docker:verify:full` passes.
         image:
           - name: publira
             dockerfile: infra/docker/server/Dockerfile

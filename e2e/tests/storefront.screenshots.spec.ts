@@ -165,7 +165,7 @@ test.describe("web-storefront screenshots", () => {
       /**
        * The daily chart, which is what `/ranking` shows without a period in
        * the URL. Its positions and its computed time come from
-       * `db/seeds/scenarios/170_ranking.sql`, which `task e2e:db` applies, so
+       * `db/seeds/scenarios/170_ranking.sql`, which `pnpm e2e:db` applies, so
        * the page draws the same chart on every run.
        */
       test("the ranking page", async ({ page }) => {

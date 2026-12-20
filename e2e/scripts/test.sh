@@ -2,7 +2,7 @@
 # Playwright only — the stack must already be up (see run.sh for the full
 # lifecycle).
 #
-# Sources lib.sh so a standalone `task e2e:test` gets the same environment as a
+# Sources lib.sh so a standalone `pnpm e2e:test` gets the same environment as a
 # full run: scenario SQL needs PUBLIRA_DB_URL, and the outage scenario shells
 # out to server.sh with the PUBLIRA_E2E_* ports.
 set -euo pipefail

@@ -160,7 +160,7 @@ android {
     }
 }
 
-// A production build is checked here as `task mobile:build` checks it, so a
+// A production build is checked here as `pnpm mobile:build` checks it, so a
 // direct `flutter build` makes no store binary the task would refuse. The task
 // graph also holds the production packaging an aggregate such as `assemble`
 // runs, which the requested task names do not.

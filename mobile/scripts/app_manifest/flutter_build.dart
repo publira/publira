@@ -43,7 +43,7 @@ class BuildRequest {
         arguments[0].startsWith('-') ||
         !buildTargets.contains(arguments[1])) {
       throw const BuildException([
-        'usage: task mobile:build -- <manifest> '
+        'usage: pnpm mobile:build <manifest> '
             '<apk|appbundle|ios|ipa> [flutter build arguments]',
       ]);
     }

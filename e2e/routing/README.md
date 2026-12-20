@@ -2,7 +2,7 @@
 
 This check runs the routing contract of [`infra/proxy/`](../../infra/proxy/README.md) against each proxy that implements it — Traefik, nginx, and Caddy — without starting real applications. It also covers removal of inbound trace context, which the same configuration does.
 
-Playwright E2E ([`../README.md`](../README.md)) connects directly to application ports. Bootstrap ([`../bootstrap/README.md`](../bootstrap/README.md)) verifies `task setup` / `task dev`, but starts no edge. Neither is in this check's scope.
+Playwright E2E ([`../README.md`](../README.md)) connects directly to application ports. Bootstrap ([`../bootstrap/README.md`](../bootstrap/README.md)) verifies `pnpm run setup` / `pnpm dev:all`, but starts no edge. Neither is in this check's scope.
 
 ## Why it is needed
 
@@ -25,14 +25,14 @@ The Traefik run starts **the same compose files** the Dev Container does (the ro
 
 The trusted-hop pass creates a Docker network on `198.18.0.0/24` with the hop at `198.18.0.10`, a benchmarking range Docker does not hand out on its own. Change them with `PUBLIRA_ROUTING_HOP_SUBNET` and `PUBLIRA_ROUTING_HOP_ADDRESS` when the range is taken, or for two runs at once.
 
-`db`, `redis`, and `mailpit` do not start. This can run alongside `task dev` when the default ports do not collide. The three proxies run one at a time, because they publish the same port.
+`db`, `redis`, and `mailpit` do not start. This can run alongside `pnpm dev:all` when the default ports do not collide. The three proxies run one at a time, because they publish the same port.
 
 Logs default to `e2e/routing/.run/<proxy>/`. When `PUBLIRA_ROUTING_EDGE_PORT`, `PUBLIRA_ROUTING_TRAEFIK_API_PORT`, or `PUBLIRA_ROUTING_PROJECT_NAME` differs from its default, `lib.sh` keeps state in a subdirectory made from the project name and ports. `PUBLIRA_ROUTING_RUN_DIR` takes precedence when set. `flock` rejects concurrent starts of the same compose project; starts on the same ports fail through normal port collision.
 
 ## Run
 
 ```bash
-task e2e:routing
+pnpm e2e:routing
 ```
 
 It always tears down each compose project and its volumes, whether it succeeds, fails, or is interrupted.
@@ -40,17 +40,17 @@ It always tears down each compose project and its volumes, whether it succeeds, 
 `PUBLIRA_ROUTING_PROXY` narrows the run to one proxy, or to a space-separated subset, and selects which one the individual commands below act on (default `traefik`).
 
 ```bash
-PUBLIRA_ROUTING_PROXY=caddy task e2e:routing
+PUBLIRA_ROUTING_PROXY=caddy pnpm e2e:routing
 ```
 
 ### Individual commands
 
 | Command | Purpose |
 | --- | --- |
-| `task e2e:routing:up` | Start one proxy and the echo backends behind it. |
-| `task e2e:routing:wait-ready` | Wait until that edge serves the contract. |
-| `task e2e:routing:test` | Probe Host, `/rpc`, and `/images` routes (requires a running stack). |
-| `task e2e:routing:down` | Tear down that proxy's stack. |
+| `pnpm e2e:routing:up` | Start one proxy and the echo backends behind it. |
+| `pnpm e2e:routing:wait-ready` | Wait until that edge serves the contract. |
+| `pnpm e2e:routing:test` | Probe Host, `/rpc`, and `/images` routes (requires a running stack). |
+| `pnpm e2e:routing:down` | Tear down that proxy's stack. |
 
 Readiness differs by proxy. Traefik is asked through its insecure API for the routers the host lists call for, nine or eight, and the seven middlewares the file provider loaded, because a partially loaded configuration is otherwise a wall of failing probes. nginx and Caddy have the whole configuration before they accept a connection, so readiness for them is the first request a listed site host answers. In the pass that terminates TLS, that request is over HTTPS, and is sent once the root of Caddy's local CA can be copied out of the container.
 
@@ -81,7 +81,6 @@ e2e/routing/
 ├── compose.caddy-rate-limits.yaml  # Caddy built with caddy-ratelimit and its block uncommented, for the rate-limit pass
 ├── caddy/Dockerfile             # That Caddy
 ├── echo.ts                      # Returns JSON on 3000 / 4000 / 4100 / 8000
-├── Taskfile.yaml
 └── scripts/
     ├── lib.sh
     ├── run.sh              # Every proxy in turn
@@ -129,5 +128,5 @@ Changing `e2e/routing/**` does not start the Playwright **Test / E2E** job. See 
 ## Out of scope
 
 - Real application scenarios ([`../README.md`](../README.md))
-- `task setup` / `task dev` ([`../bootstrap/README.md`](../bootstrap/README.md))
+- `pnpm run setup` / `pnpm dev:all` ([`../bootstrap/README.md`](../bootstrap/README.md))
 - TLS termination by Traefik and nginx, a certificate authority on the internet, monitoring, and load tests: the rate-limit pass checks the allowances one client at a time, not what the edge sustains

@@ -5,7 +5,7 @@ import 'package:publira/push/firebase_config.dart';
 /// Runtime connection settings for the public API.
 ///
 /// Values come from `--dart-define` so a test stack, emulator, or local
-/// `task dev` can point the same binary at a different host without a rebuild
+/// `pnpm dev:all` can point the same binary at a different host without a rebuild
 /// of flavors.
 class AppConfig {
   const AppConfig({
@@ -70,7 +70,7 @@ class AppConfig {
   /// The public-audience JWT the app starts signed in with instead of the
   /// session in the credential store, empty to start signed out without
   /// reading that store, or `null` for a build given neither and for every
-  /// release build. `task mobile:screenshot` gives it so every launch starts
+  /// release build. `pnpm mobile:screenshot` gives it so every launch starts
   /// as the reader it names.
   final String? sessionToken;
 

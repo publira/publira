@@ -14,14 +14,14 @@ The `Test / DB Migrations` CI job enforces this: it diffs `migrations/` against 
 
 ### Adding a migration
 
-- Create the pair with `task db:create NAME=<name>`. It runs `migrate create -ext sql -dir ./migrations -tz UTC`, which names both files with a 14-digit UTC timestamp.
+- Create the pair with `pnpm db:create <name>`. It runs `migrate create -ext sql -dir ./migrations -tz UTC`, which names both files with a 14-digit UTC timestamp.
 - Keep the numbering 14 digits wide and zero-padded. golang-migrate orders versions numerically while sqlc reads the directory in lexicographic order, and equal width is what keeps those two orders the same.
-- Keep the version above every version already on `main`. `schema_migrations` holds a single version and `migrate up` applies only what sorts above it, so a migration that ends up below one which merged first is skipped forever on a database that already applied the newer version — and `migrate up` still reports success. When another migration lands on `main` while the branch is open, renumber after the rebase: create a fresh pair with `task db:create` and move the contents across. That is a plain addition, so it satisfies the append-only guard. Check it before pushing with `scripts/check-migration-order.sh`, which is what the `Test / DB Migrations` CI job runs.
+- Keep the version above every version already on `main`. `schema_migrations` holds a single version and `migrate up` applies only what sorts above it, so a migration that ends up below one which merged first is skipped forever on a database that already applied the newer version — and `migrate up` still reports success. When another migration lands on `main` while the branch is open, renumber after the rebase: create a fresh pair with `pnpm db:create` and move the contents across. That is a plain addition, so it satisfies the append-only guard. Check it before pushing with `scripts/check-migration-order.sh`, which is what the `Test / DB Migrations` CI job runs.
 - Write a `down` that actually undoes the `up`. The `Test / DB Migrations` CI job runs `up` → `down -all` → `up` against an empty database, so a broken `down` fails the build. A data change whose `up` deletes or overwrites values nothing else keeps, such as rows trimmed past a cap, a secret stripped, or an address replaced, is the exception. Its `down` could bring them back only from a copy kept for as long as the schema could be taken back, and that copy would be data nobody uses. Such a `down` is `SELECT 1;` under a comment saying why, and what the `up` leaves must still be data the release before works with.
 - Build an index on a table the migration does not create with `CREATE INDEX CONCURRENTLY`, in a migration of its own. Without `CONCURRENTLY` the build blocks every write to the table while the previous release is still serving. The golang-migrate postgres driver hands a file to PostgreSQL as one query string, and a string holding more than one statement runs as an implicit transaction — the one place that statement cannot execute. Alone in its file it runs outside one, and so does the matching `DROP INDEX CONCURRENTLY` in the down migration.
 - Add a `CHECK` or a foreign key to a table the migration does not create `NOT VALID`, and validate it with `ALTER TABLE ... VALIDATE CONSTRAINT` in a later migration. Added valid, the constraint is checked against every row under the `ACCESS EXCLUSIVE` lock the `ALTER TABLE` takes, and a column added with a `CHECK` or a `REFERENCES` of its own is checked the same way, so add the column first and its constraint `NOT VALID` after it. The validation goes in a file of its own because the file runs as one transaction: beside the `ADD CONSTRAINT` the scan would still hold that statement's lock, where on its own `VALIDATE CONSTRAINT` takes `SHARE UPDATE EXCLUSIVE`, which lets reads and writes go on.
 - A statement on an existing table whose lock is short enough to accept, such as one on a table that holds a single row, says why in a `-- migration-lock: <reason>` comment directly above it. `scripts/check-migration-locks.ts`, which the `Test / DB Migrations` CI job runs, fails a migration the branch adds that takes either lock without one; run it before pushing with `node scripts/check-migration-locks.ts`.
-- After changing schema SQL that sqlc reads, regenerate from the repo root with `task gen` and confirm `sqlc diff` is clean. See [`server/AGENTS.md`](../server/AGENTS.md) for the full Go verification checklist.
+- After changing schema SQL that sqlc reads, regenerate from the repo root with `pnpm gen` and confirm `sqlc diff` is clean. See [`server/AGENTS.md`](../server/AGENTS.md) for the full Go verification checklist.
 
 ### The initial schema
 
@@ -31,7 +31,7 @@ These sequence numbers never collide with later timestamps: `00000000000008` is 
 
 ### Rebuilding a local database
 
-`migrate up` cannot move a database whose `schema_migrations` records a version that no longer exists in `migrations/`, and it cannot apply a migration whose objects are already there. Recreate the database with `task db:reset` instead of patching it by hand.
+`migrate up` cannot move a database whose `schema_migrations` records a version that no longer exists in `migrations/`, and it cannot apply a migration whose objects are already there. Recreate the database with `pnpm db:reset` instead of patching it by hand.
 
 ## A migration leaves the previous release working
 
@@ -102,4 +102,4 @@ Migration vs seed responsibilities: see `seeds/README.md` and the root `README.m
 
 ## Targeting another database
 
-`task db:*` points at the Dev Container `db` service by default. Export `PUBLIRA_DB_URL` to run the same tasks against an ephemeral database — that is how the bootstrap check (`e2e/bootstrap/`) drives `task db:setup` against its own Compose project. Keep the default in `Taskfile.yaml` as the `db` hostname; do not hardcode a second URL.
+`pnpm db:*` points at the Dev Container `db` service by default. Export `PUBLIRA_DB_URL` to run the same tasks against an ephemeral database — that is how the bootstrap check (`e2e/bootstrap/`) drives `pnpm db:setup` against its own Compose project. Keep the default in `db/commands.sh` as the `db` hostname; do not hardcode a second URL.

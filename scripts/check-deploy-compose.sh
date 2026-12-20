@@ -20,7 +20,7 @@ cd "${repo_root}"
 compose_file=infra/deploy/compose.yaml
 env_example=infra/deploy/.env.example
 
-# The Dev Container exports PUBLIRA_* for `task dev`, and Compose would let
+# The Dev Container exports PUBLIRA_* for `pnpm dev:all`, and Compose would let
 # them override the env file.
 for name in $(compgen -e); do
   case "${name}" in

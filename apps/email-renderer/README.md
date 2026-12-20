@@ -24,8 +24,8 @@ It listens on `0.0.0.0:8080` by default. `PORT` changes the port and `PUBLIRA_EM
 Build [`infra/docker/node/Dockerfile`](../../infra/docker/node/Dockerfile), the Dockerfile for long-running Node.js services, with the repository root as the build context.
 
 ```bash
-task docker:build:node APP_NAME=email-renderer PORT=8080
-task docker:smoke:node APP_NAME=email-renderer PORT=8080
+pnpm docker:build:node email-renderer 8080
+pnpm docker:smoke:node email-renderer 8080
 ```
 
 The image runs as the distroless nonroot user and listens on `0.0.0.0` and `PORT` (8080) unless `PUBLIRA_EMAIL_RENDERER_HOST` says otherwise. It carries no shell, so it declares no `HEALTHCHECK`; configure the HTTP probes for `/livez` and `/readyz` in the orchestrator instead. For how the image is built, see [`infra/docker/README.md`](../../infra/docker/README.md).

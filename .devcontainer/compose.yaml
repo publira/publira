@@ -57,7 +57,7 @@ services:
       - grok-config:/home/vscode/.grok
       # Reuse downloaded pnpm packages after rebuilding the container.
       - pnpm-store:/home/vscode/.local/share/pnpm/store
-      # Keep what `task mobile:android-install` and the first Android build
+      # Keep what `pnpm mobile:android-install` and the first Android build
       # download across rebuilds: the JDK and the SDK, the AVD, and Gradle's
       # distributions and caches, about 12 GB that would otherwise be fetched
       # again and the SDK license accepted again. What that task sets up
@@ -153,7 +153,7 @@ services:
       PUBLIRA_TRACING_ENABLED: "true"
 
   # The dependency services come from the root compose file, which publishes
-  # each of them on 127.0.0.1 for a host-side `task dev`. Inside the Dev
+  # each of them on 127.0.0.1 for a host-side `pnpm dev:all`. Inside the Dev
   # Container everything reaches them by service name (`db:5432`,
   # `redis:6379`, `rustfs:9000`), and the UIs a person opens are forwarded by
   # `forwardPorts` in devcontainer.json, so nothing here needs a host port.

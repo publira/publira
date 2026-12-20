@@ -84,12 +84,6 @@ ghReleaseTools:
         replacements:
           arm64: arm64
     supported_envs: [linux/amd64, linux/arm64, darwin/amd64, darwin/arm64]
-  go-task/task:
-    asset: task_{{.OS}}_{{.Arch}}.tar.gz
-    format: tar.gz
-    files:
-      - name: task
-    supported_envs: [linux/amd64, linux/arm64, darwin/amd64, darwin/arm64]
   golang-migrate/migrate:
     asset: migrate.{{.OS}}-{{.Arch}}.tar.gz
     format: tar.gz

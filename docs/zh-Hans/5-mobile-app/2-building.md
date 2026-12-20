@@ -2,10 +2,11 @@
 title: 构建和签名
 description: 根据租户应用的清单，生成已签名的Android App Bundle和iOS归档。
 published: 2026-11-03
-source_updated: 2026-10-25
+updated: 2026-12-20
+source_updated: 2026-12-20
 ---
 
-租户应用的一个版本用一条命令`task mobile:build`构建，Android和iOS各运行一次。该命令读取[应用清单](./1-app-manifest.md)，在开始之前检查所有输入，并从未经修改的检出构建应用的商店版本。本页面先介绍它从环境中读取的输入，再介绍两种构建。
+租户应用的一个版本用一条命令`pnpm mobile:build`构建，Android和iOS各运行一次。该命令读取[应用清单](./1-app-manifest.md)，在开始之前检查所有输入，并从未经修改的检出构建应用的商店版本。本页面先介绍它从环境中读取的输入，再介绍两种构建。
 
 该命令接受的所有参数都列在[移动应用参考](https://github.com/publira/publira/blob/main/mobile/README.md#building-a-tenants-app)中。
 
@@ -60,7 +61,7 @@ export PUBLIRA_ANDROID_KEYSTORE_PASSWORD='...'
 export PUBLIRA_ANDROID_KEY_ALIAS=upload
 export PUBLIRA_ANDROID_KEY_PASSWORD='...'
 
-task mobile:build -- ~/example-reader/app.yaml appbundle \
+pnpm mobile:build ~/example-reader/app.yaml appbundle \
   --dart-define-from-file="$HOME/example-reader/firebase.json" \
   --build-name 1.2.0 --build-number 7
 ```
@@ -88,7 +89,7 @@ export PUBLIRA_IOS_DEVELOPMENT_TEAM=ABCDE12345
 ### 构建归档
 
 ```bash
-task mobile:build -- ~/example-reader/app.yaml ipa \
+pnpm mobile:build ~/example-reader/app.yaml ipa \
   --dart-define-from-file="$HOME/example-reader/firebase.json" \
   --build-name 1.2.0 --build-number 7
 ```

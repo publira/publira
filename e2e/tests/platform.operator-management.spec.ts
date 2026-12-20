@@ -192,7 +192,7 @@ const changeRoleTo = async (page: Page, roleLabel: string): Promise<void> => {
  *
  * Operators invited during the suite are deleted in `afterEach`, and the
  * scenario accounts it mutates are restored by re-applying the file that seeds
- * them, so `task e2e:test` against a long-lived stack starts from the same state
+ * them, so `pnpm e2e:test` against a long-lived stack starts from the same state
  * every time.
  */
 test.describe("platform operator management", () => {

@@ -2,8 +2,8 @@
 title: モバイルアプリ
 description: テナント独自のiOSアプリとAndroidアプリをビルドし、署名してストアで公開する方法を説明します。
 published: 2026-10-29
-updated: 2026-10-31
-source_updated: 2026-10-28
+updated: 2026-12-20
+source_updated: 2026-12-20
 ---
 
 Publiraの読者向けアプリは、どのテナントでも自社の名前で公開できます。ホーム画面のアプリ名、ストアの掲載情報、プッシュ通知はテナントごとに独自のものになり、サイトへのリンクをアプリで開くようにもできます。このセクションは、アプリをビルドして公開する担当者に向けたものです。担当者はオペレーターでも出版社のスタッフでもかまいません。アプリはFlutterで書かれていますが、Flutterのコードについての知識は要りません。
@@ -32,11 +32,11 @@ Publiraの読者向けアプリは、どのテナントでも自社の名前で�
 
 ### ビルド用のマシン
 
-AndroidアプリはLinux、macOS、Windowsでビルドできますが、iOSアプリはXcodeを入れたMacでしかビルドできません。どちらも、[前提条件](https://github.com/publira/publira/blob/main/mobile/README.md#prerequisites)にあるとおり、リポジトリで固定しているバージョンのFlutter SDKが必要です。リポジトリのDev ContainerにはFlutterが入っていて、`task mobile:android-install`を実行するとAndroid SDKとJDKも追加されます。
+AndroidアプリはLinux、macOS、Windowsでビルドできますが、iOSアプリはXcodeを入れたMacでしかビルドできません。どちらも、[前提条件](https://github.com/publira/publira/blob/main/mobile/README.md#prerequisites)にあるとおり、リポジトリで固定しているバージョンのFlutter SDKが必要です。リポジトリのDev ContainerにはFlutterが入っていて、`pnpm mobile:android-install`を実行するとAndroid SDKとJDKも追加されます。
 
 ### 初回のセットアップ
 
-クローンしたら、リポジトリのルートで`task setup`を一度実行します。そのマシンでアプリだけをビルドするなら、代わりに`task mobile:deps`を実行します。
+クローンしたら、リポジトリのルートで`pnpm install --frozen-lockfile`を実行します。アプリの準備には`pnpm mobile:deps`を、開発環境全体のセットアップには`pnpm run setup`を実行します。
 
 ## このセクションの内容
 

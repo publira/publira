@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # smoke-deploy-compose.sh — Bring infra/deploy/compose.yaml up from the images
-# `task docker:verify:full` built, out of the archive a release publishes it in
+# `pnpm docker:verify:full` built, out of the archive a release publishes it in
 # and extracted away from the checkout, take it through the steps its README
 # documents, from generating .env to running `setup` a second time, and check
 # that the tenant site, the tenant console, and the Platform Console answer
@@ -29,7 +29,7 @@ timeout="${PUBLIRA_DEPLOY_SMOKE_TIMEOUT:-120}"
 # take the host name alone.
 domain=comics.localhost
 
-# The Dev Container exports PUBLIRA_* for `task dev`, and Compose would let
+# The Dev Container exports PUBLIRA_* for `pnpm dev:all`, and Compose would let
 # them override the env file.
 for name in $(compgen -e); do
   case "${name}" in

@@ -42,7 +42,7 @@ start_server() {
 
   local bin="${REPO_ROOT}/server/bin/publira"
   if [[ ! -x "${bin}" ]]; then
-    e2e_err "publira binary not found at ${bin}; run: task server:build"
+    e2e_err "publira binary not found at ${bin}; run: pnpm server:build"
     exit 1
   fi
 

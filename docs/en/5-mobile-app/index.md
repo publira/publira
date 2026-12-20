@@ -2,7 +2,7 @@
 title: Mobile app
 description: Building, signing, and publishing a tenant's own iOS and Android app.
 published: 2026-10-06
-updated: 2026-10-28
+updated: 2026-12-20
 ---
 
 Every tenant can publish the Publira reader app under its own name: its own launcher name and store listings, its own push notifications, and links to its site that open in the app. These pages are for whoever builds and publishes that app, whether the operator or the publisher's own staff, and they assume no knowledge of the Flutter code it is built from.
@@ -15,9 +15,9 @@ The app is built from the repository rather than downloaded. One checkout builds
 - **An Apple Developer Program membership and a Google Play Console developer account** for the publisher the app is published under. Both are paid and take time to approve, so apply first.
 - **A Firebase project** for push notifications. It is free.
 - **A checkout of the release the install runs**, so the app and the API it calls are from the same release.
-- **A machine that builds the app.** Android builds on Linux, macOS, or Windows; iOS builds only on a Mac with Xcode. Both need the Flutter SDK at the version the repository pins, as the [prerequisites](https://github.com/publira/publira/blob/main/mobile/README.md#prerequisites) describe. The repository's Dev Container installs Flutter, and `task mobile:android-install` adds the Android SDK and a JDK to it.
+- **A machine that builds the app.** Android builds on Linux, macOS, or Windows; iOS builds only on a Mac with Xcode. Both need the Flutter SDK at the version the repository pins, as the [prerequisites](https://github.com/publira/publira/blob/main/mobile/README.md#prerequisites) describe. The repository's Dev Container installs Flutter, and `pnpm mobile:android-install` adds the Android SDK and a JDK to it.
 
-After cloning, run `task setup` once from the repository root, or `task mobile:deps` if only the app is built there.
+After cloning, run `pnpm install --frozen-lockfile` from the repository root. Run `pnpm mobile:deps` to prepare the app or `pnpm run setup` to set up the full development environment.
 
 ## In this section
 

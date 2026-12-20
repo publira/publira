@@ -151,7 +151,7 @@ const emailChangeTokenCount = (): string =>
  * Point this tenant's SMTP row at the stack's Mailpit.
  *
  * The scenario names the Dev Container `mailpit` host, which does not resolve
- * from the E2E host processes. `task e2e:db` rewrites every row that existed
+ * from the E2E host processes. `pnpm e2e:db` rewrites every row that existed
  * then; this tenant's row is applied later, so the suite has to do the same
  * rewrite itself. Host and port are the only columns it may touch: a leftover
  * override or from-name is what the scenario puts back.

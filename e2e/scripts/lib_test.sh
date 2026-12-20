@@ -711,7 +711,7 @@ else
     rm -f "${lease_file}"
   fi
 
-  # `task e2e:down` run after the lease file is already gone.
+  # `pnpm e2e:down` run after the lease file is already gone.
   if take_lease "${lease_a}"; then
     orphan_pid="$(sed -n '2p' "${lease_file}")"
     rm -f "${lease_file}"
@@ -746,7 +746,7 @@ else
       acquire_e2e_lock
     ' bash "${LIB}" > "${lock_err}" 2>&1; then
       fail "acquire succeeded while an orphaned holder still held the lock"
-    elif grep -q "held by pid(s) .*${stuck_pid}" "${lock_err}" && grep -q "task e2e:down" "${lock_err}"; then
+    elif grep -q "held by pid(s) .*${stuck_pid}" "${lock_err}" && grep -q "pnpm e2e:down" "${lock_err}"; then
       pass "acquire refusal names the orphaned holder and the recovery command"
     else
       fail "acquire refusal does not identify the holder: $(cat "${lock_err}")"
@@ -791,7 +791,7 @@ cleanup_stack_checks() {
 }
 trap cleanup_stack_checks EXIT
 
-# acquire_e2e_lock as `task e2e:up` and `task e2e:db` reach it, with the stub
+# acquire_e2e_lock as `pnpm e2e:up` and `pnpm e2e:db` reach it, with the stub
 # describing what is up. Extra NAME=value arguments configure that stub.
 acquire_with_stub() {
   local run_dir="$1"
@@ -830,7 +830,7 @@ fi
 if acquire_with_stub "${lease_b}" PUBLIRA_STUB_STACK_PRESENT=1 > "${lock_err}" 2>&1; then
   fail "acquire took the project while unlabelled containers were up"
   release_stack_lease "${lease_b}"
-elif grep -q "did not create" "${lock_err}" && grep -q "task e2e:down" "${lock_err}"; then
+elif grep -q "did not create" "${lock_err}" && grep -q "pnpm e2e:down" "${lock_err}"; then
   pass "containers with no run-directory label refuse the run and name the recovery"
 else
   fail "unlabelled stack refusal does not point at teardown: $(cat "${lock_err}")"
@@ -865,7 +865,7 @@ fi
 # is gone leaves another worktree's stack up and in use.
 teardown_log="$(mktemp)"
 
-# A teardown script as `task e2e:down` and `task e2e:stop-apps` run it, with the
+# A teardown script as `pnpm e2e:down` and `pnpm e2e:stop-apps` run it, with the
 # stub describing what is up and recording what the script tries to remove.
 teardown_with_stub() {
   local script="$1" run_dir="$2"

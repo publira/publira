@@ -27,18 +27,18 @@ flag() {
 }
 
 # Fixed matrix rows (JSON objects, no spaces needed for GITHUB_OUTPUT single-line).
-rep_web='{"role":"web","target":"web-storefront","port":"3000","task":"docker:build:web","arg":"APP_NAME=web-storefront","extra":"PORT=3000"}'
-rep_server='{"role":"server","target":"publira","port":"","task":"docker:build:server","arg":"","extra":""}'
-rep_publiractl='{"role":"publiractl","target":"publiractl","port":"","task":"docker:build:publiractl","arg":"","extra":""}'
-rep_node='{"role":"node","target":"email-renderer","port":"8080","task":"docker:build:node","arg":"APP_NAME=email-renderer","extra":"PORT=8080"}'
+rep_web='{"role":"web","target":"web-storefront","port":"3000"}'
+rep_server='{"role":"server","target":"publira","port":""}'
+rep_publiractl='{"role":"publiractl","target":"publiractl","port":""}'
+rep_node='{"role":"node","target":"email-renderer","port":"8080"}'
 
-full_web_storefront='{"role":"web","target":"web-storefront","port":"3000","task":"docker:build:web","arg":"APP_NAME=web-storefront","extra":"PORT=3000"}'
-full_web_admin='{"role":"web","target":"web-admin","port":"4000","task":"docker:build:web","arg":"APP_NAME=web-admin","extra":"PORT=4000"}'
-full_web_platform='{"role":"web","target":"web-platform","port":"4100","task":"docker:build:web","arg":"APP_NAME=web-platform","extra":"PORT=4100"}'
-full_server='{"role":"server","target":"publira","port":"","task":"docker:build:server","arg":"","extra":""}'
-full_publiractl='{"role":"publiractl","target":"publiractl","port":"","task":"docker:build:publiractl","arg":"","extra":""}'
-full_node_email_renderer='{"role":"node","target":"email-renderer","port":"8080","task":"docker:build:node","arg":"APP_NAME=email-renderer","extra":"PORT=8080"}'
-skip_row='{"role":"none","target":"skip","port":"","task":"skip","arg":"","extra":""}'
+full_web_storefront='{"role":"web","target":"web-storefront","port":"3000"}'
+full_web_admin='{"role":"web","target":"web-admin","port":"4000"}'
+full_web_platform='{"role":"web","target":"web-platform","port":"4100"}'
+full_server='{"role":"server","target":"publira","port":""}'
+full_publiractl='{"role":"publiractl","target":"publiractl","port":""}'
+full_node_email_renderer='{"role":"node","target":"email-renderer","port":"8080"}'
+skip_row='{"role":"none","target":"skip","port":""}'
 
 join_json_array() {
   local first=1

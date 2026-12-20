@@ -7,7 +7,7 @@ triggers:
   - pnpm-lock.yaml
 setup:
   - pnpm install --frozen-lockfile --ignore-scripts
-command: pnpm task gen
+command: pnpm gen
 paths:
   - server/internal/proto/gen/**
   - server/internal/db/gen/**

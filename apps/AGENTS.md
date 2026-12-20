@@ -727,4 +727,4 @@ Until the flag stabilises, do not build alternative "fake root layout" 404 schem
 ## After changes
 
 - Frontend / packages: `pnpm preflight` from the repo root, and `pnpm build --filter <app>` for every app the change reaches before a pull request is opened as ready.
-- E2E: only the affected specs and projects, through `task e2e -- <spec>`; the full suite runs in the pull request's CI.
+- E2E: only the affected specs and projects, through `pnpm e2e <spec>`; the full suite runs in the pull request's CI.

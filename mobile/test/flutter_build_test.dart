@@ -76,7 +76,7 @@ void main() {
               isA<BuildException>().having(
                 (error) => error.problems.single,
                 'problem',
-                startsWith('usage: task mobile:build'),
+                startsWith('usage: pnpm mobile:build'),
               ),
             ),
           );

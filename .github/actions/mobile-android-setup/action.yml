@@ -1,5 +1,5 @@
 name: Set up the Android build
-description: Install the JDK, the Android SDK packages the build needs, the emulator when asked, and Task, restore the Gradle cache, and install the app's dependencies, for a job that builds the Android app. Flutter has to be on PATH already, through the flutter-setup action.
+description: Install the JDK, the Android SDK packages the build needs, the emulator when asked, restore the Gradle cache, and install the app's dependencies, for a job that builds the Android app. Flutter has to be on PATH already, through the flutter-setup action.
 
 inputs:
   emulator:
@@ -126,4 +126,4 @@ runs:
 
     - name: Dependencies / Install
       shell: bash
-      run: pnpm task mobile:deps
+      run: pnpm mobile:deps

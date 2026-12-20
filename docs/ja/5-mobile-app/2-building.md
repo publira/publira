@@ -2,11 +2,11 @@
 title: ビルドと署名
 description: マニフェストをもとに、テナントのアプリの署名済みAndroid App BundleとiOSのアーカイブを作成します。
 published: 2026-10-29
-updated: 2026-10-31
-source_updated: 2026-10-25
+updated: 2026-12-20
+source_updated: 2026-12-20
 ---
 
-テナントのアプリのリリース版は、`task mobile:build`という1つのコマンドで、Android用とiOS用に1回ずつビルドします。このコマンドは[アプリマニフェスト](./1-app-manifest.md)を読み込み、ビルドを始める前にすべての入力を確かめてから、手を加えていないチェックアウトからストア向けのアプリをビルドします。このページでは、まずコマンドが環境から読み取る入力を、次にAndroidとiOSのビルドを説明します。
+テナントのアプリのリリース版は、`pnpm mobile:build`という1つのコマンドで、Android用とiOS用に1回ずつビルドします。このコマンドは[アプリマニフェスト](./1-app-manifest.md)を読み込み、ビルドを始める前にすべての入力を確かめてから、手を加えていないチェックアウトからストア向けのアプリをビルドします。このページでは、まずコマンドが環境から読み取る入力を、次にAndroidとiOSのビルドを説明します。
 
 コマンドで使えるフラグは、すべて[モバイルアプリのリファレンス](https://github.com/publira/publira/blob/main/mobile/README.md#building-a-tenants-app)に載っています。
 
@@ -61,7 +61,7 @@ export PUBLIRA_ANDROID_KEYSTORE_PASSWORD='...'
 export PUBLIRA_ANDROID_KEY_ALIAS=upload
 export PUBLIRA_ANDROID_KEY_PASSWORD='...'
 
-task mobile:build -- ~/example-reader/app.yaml appbundle \
+pnpm mobile:build ~/example-reader/app.yaml appbundle \
   --dart-define-from-file="$HOME/example-reader/firebase.json" \
   --build-name 1.2.0 --build-number 7
 ```
@@ -89,7 +89,7 @@ export PUBLIRA_IOS_DEVELOPMENT_TEAM=ABCDE12345
 ### アーカイブをビルドする
 
 ```bash
-task mobile:build -- ~/example-reader/app.yaml ipa \
+pnpm mobile:build ~/example-reader/app.yaml ipa \
   --dart-define-from-file="$HOME/example-reader/firebase.json" \
   --build-name 1.2.0 --build-number 7
 ```

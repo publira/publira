@@ -63,7 +63,7 @@ object_keys_text="$(
 )"
 
 if [[ -z "${object_keys_text}" ]]; then
-  err "no seeded image rows found in ${db_url}; run 'task db:seed ENV=dev' first"
+  err "no seeded image rows found in ${db_url}; run 'pnpm db:seed dev' first"
   exit 1
 fi
 
@@ -105,7 +105,7 @@ fi
 
 # One sync rather than an upload per object: the mapping is a whole directory
 # onto one key prefix, and a sequential `aws s3 cp` per card costs more than the
-# rest of `task setup` put together. `--delete` is what clears the keys a
+# rest of `pnpm run setup` put together. `--delete` is what clears the keys a
 # redrawn card left behind.
 prefix="${object_keys[0]%/seed/*}/seed"
 for key in "${object_keys[@]}"; do

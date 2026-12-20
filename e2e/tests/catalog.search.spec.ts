@@ -16,7 +16,7 @@ import { storefrontPath, WEB_ADMIN_BASE_URL } from "../src/urls";
 
 /**
  * Which engine the server searches with. `scripts/db-setup.sh` saves it from
- * `PUBLIRA_E2E_SEARCH_BACKEND`: `opensearch` under `task e2e:search`, `sql`
+ * `PUBLIRA_E2E_SEARCH_BACKEND`: `opensearch` under `pnpm e2e:search`, `sql`
  * in every other run.
  */
 const onOpenSearch = process.env.PUBLIRA_E2E_SEARCH_BACKEND === "opensearch";
@@ -112,7 +112,7 @@ const expectSeriesResult = async (
  * The storefront's catalog search, on whichever backend the server runs with.
  * The publish and unpublish case holds on both. The case only an engine can
  * answer — a word with a wrong character — is registered under
- * `task e2e:search` alone: the SQL backend matches the query as a substring of
+ * `pnpm e2e:search` alone: the SQL backend matches the query as a substring of
  * the title as written, so it has nothing to assert there.
  */
 test.describe("catalog search", () => {
@@ -183,7 +183,7 @@ test.describe("catalog search", () => {
     page,
   }) => {
     // Seeded straight into Postgres, so the index holds it only because
-    // `task e2e:db` rebuilt the index from the database.
+    // `pnpm e2e:db` rebuilt the index from the database.
     const { title } = SEED_TENANT.series;
     await expectSeriesResult(page, title.replace("Seed", "Sead"), title, true);
   });

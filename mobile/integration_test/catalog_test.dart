@@ -56,7 +56,7 @@ import 'support/test_app.dart';
 import 'support/two_step.dart';
 import 'support/type_text.dart';
 
-/// Live public API, used when CI / `task mobile:e2e` starts publira server.
+/// Live public API, used when CI / `pnpm mobile:e2e` starts publira server.
 const _liveApi = bool.fromEnvironment('PUBLIRA_LIVE_API');
 
 /// The seed member's session, as a launch that restores one from the keychain

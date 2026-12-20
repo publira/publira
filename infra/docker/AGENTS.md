@@ -46,7 +46,7 @@ What is being containerized?
 │
 ├─ A third-party service the dev or E2E stack needs with something added (an engine plugin)
 │    → infra/docker/<service>/Dockerfile, FROM the published image, built by compose
-│    → No build ARG, no task docker:build:* target
+│    → No build ARG, no `docker:build:*` script
 │
 ├─ A long-running non-Next.js Node.js service (apps/<name>)
 │    → infra/docker/node/Dockerfile
@@ -124,16 +124,16 @@ A pull request builds only the representative target of each role its paths touc
 | **Detect changes** | Build only the representative of affected roles | Fast PRs | May miss indirect effects outside the role |
 | **Nightly full** | Build all targets periodically | Detects drift | Slow feedback |
 
-Change detection alone keeps pull requests fast but misses an effect that reaches a role through a path it does not watch, and the nightly full build catches that drift within a day without making every pull request pay for Web × 3. A change to a Dockerfile, the Taskfile, `.dockerignore`, or `ci.yml` can break any target, so it builds them all.
+Change detection alone keeps pull requests fast but misses an effect that reaches a role through a path it does not watch, and the nightly full build catches that drift within a day without making every pull request pay for Web × 3. A change to a Dockerfile, the shared build scripts, the root `package.json`, `.dockerignore`, or `ci.yml` can break any target, so it builds them all.
 
 Host CI as a whole (jobs, path filters, triage): [`.github/workflows/README.md`](../../.github/workflows/README.md).
 
 ## Change checklist
 
 - [ ] For a new role, added `infra/docker/<role>/Dockerfile`, added it to the README's layout table and build examples, and added its branch to the decision flow above
-- [ ] For a new target, updated the README's build examples, [`Taskfile.yaml`](./Taskfile.yaml) `verify:full`, the Docker full matrix in [`scripts/ci-plan-jobs.sh`](../../scripts/ci-plan-jobs.sh), and the image matrix in [`release-images.yml`](../../.github/workflows/release-images.yml) together
+- [ ] For a new target, updated the README's build examples, `docker:verify:full` in the root [`package.json`](../../package.json), the Docker full matrix in [`scripts/ci-plan-jobs.sh`](../../scripts/ci-plan-jobs.sh), and the image matrix in [`release-images.yml`](../../.github/workflows/release-images.yml) together
 - [ ] Pinned base-image digests under tags that name the full version and the OS release, and pinned every tool the build fetches to its content in a form Renovate moves
-- [ ] Built from the repository root through `task docker:build:*`, the same entrypoint CI uses, and passed `task docker:verify` (and `task docker:verify:full` after a large Dockerfile change); the commands are in the README's [Local verification](./README.md#local-verification)
+- [ ] Built from the repository root through `pnpm docker:build:*`, the same entrypoint CI uses, and passed `pnpm docker:verify` (and `pnpm docker:verify:full` after a large Dockerfile change); the commands are in the README's [Local verification](./README.md#local-verification)
 - [ ] The `infra/docker/` entry in the repository layout of the root [CONTRIBUTING.md](../../CONTRIBUTING.md#repository-layout) still describes this directory
 
 When a build fails: the README's [Build-failure triage](./README.md#build-failure-triage).

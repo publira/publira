@@ -35,7 +35,7 @@ The process holds one pool per PostgreSQL login — `publira_public` and `publir
 From the repository root:
 
 ```bash
-task server:dev-server
+pnpm server:dev-server
 ```
 
 From the `server` directory:
@@ -47,7 +47,7 @@ go run ./cmd/publira server
 Using a pre-built binary:
 
 ```bash
-task server:build
+pnpm server:build
 ./server/bin/publira server
 ```
 
@@ -349,7 +349,7 @@ They connect as `publira_content_stats`, the role the batch subcommands have alw
 From the repository root:
 
 ```bash
-task server:dev-worker
+pnpm server:dev-worker
 ```
 
 From the `server` directory:
@@ -361,14 +361,14 @@ go run ./cmd/publira worker
 Using a pre-built binary:
 
 ```bash
-task server:build
+pnpm server:build
 ./server/bin/publira worker
 ```
 
 The production image is the same one `publira server` runs on, with `worker` as the container argument:
 
 ```bash
-task docker:build:server
+pnpm docker:build:server
 docker run --rm publira/publira:local worker
 ```
 

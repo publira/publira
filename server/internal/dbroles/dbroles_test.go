@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// task db:seed ENV=prod and publiractl db roles apply the same files: psql
+// pnpm db:seed prod and publiractl db roles apply the same files: psql
 // through the \ir lines of prod.sql, and Apply by listing the directory.
 func TestFilesAreWhatTheProdSeedIncludes(t *testing.T) {
 	dir, err := RepoDir()

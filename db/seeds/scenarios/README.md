@@ -24,7 +24,7 @@ psql "${PUBLIRA_DB_URL:?Set PUBLIRA_DB_URL to the target database URL}" \
 
 ### From E2E (Playwright)
 
-1. After starting the stack and running `task e2e:db`, call it in a test:
+1. After starting the stack and running `pnpm e2e:db`, call it in a test:
 
 ```ts
 import { applyScenarioSql } from "../src/db";

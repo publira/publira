@@ -18,8 +18,8 @@ Conventions for the Go backend module `github.com/publira/publira/server`. Prefe
 ## Implementation rules
 
 1. **Schema-first**: change API/DB contracts before handlers.
-   - API: edit `proto/`, then `task gen` (repo root).
-   - DB: add a migration under `db/migrations/` and/or edit `db/query/`, then `task gen`. `db/migrations/` is append-only; the policy is in `db/AGENTS.md`.
+   - API: edit `proto/`, then `pnpm gen` (repo root).
+   - DB: add a migration under `db/migrations/` and/or edit `db/query/`, then `pnpm gen`. `db/migrations/` is append-only; the policy is in `db/AGENTS.md`.
    - List RPC pagination is cursor-based and shared across RPCs: field names, token format, sort key rules, and the `pagination` helper are in [`proto/README.md`](../proto/README.md).
 2. Keep `cmd/` thin; put real logic in `api/` / `internal/`.
 3. **Every recurring background job is a River job the worker schedules**, never a cron entry, a Kubernetes CronJob, or a process on a ticker of its own. The worker is what `buildWorker` in `cmd/publira` builds, and it is the one long-lived background component: it drains the Outbox and hosts every River-backed job, so a new class of background work joins it rather than bringing a second River client, and a deployment that runs the worker needs no scheduler beside it. `publira worker` runs it as a process of its own, and `publira server --with-worker` runs the same worker inside the server's process for an install that will not scale the two apart; both host the one River client `buildWorker` starts, so a job wired into it reaches either deployment and is never wired anywhere else. The schedule, the overlap guard, and a record of each due run come with River instead of being a deployment to supervise, and `cmd/publira` only wires the jobs into the client, per rule 2. Every such job gets:
@@ -30,7 +30,7 @@ Conventions for the Go backend module `github.com/publira/publira/server`. Prefe
 4. **Which family a recurring job joins follows what it answers to.**
    - A job that has to act the moment a stored instant passes — a scheduled publication, a free window boundary, a tenant's midnight — is a ticker job in `internal/tickerjobs`, on the `ticker` queue, connecting as `publira_ticker`. It runs on start and then on a short interval, so an instant that passed while the worker was down is acted on when it returns.
    - A job that rebuilds or purges a period of data is a maintenance job, connecting as `publira_content_stats` on the `maintenance` queue — or on a queue of its own when something an operator saved is waiting on it, as the catalog search index build is, so it neither waits behind the daily rebuilds nor holds them back. Its work is a settings type and a `Run` method in `internal/maintenance`, and its River kind in `internal/maintenancejobs` only wraps it. A rebuild of dated state records per tenant how far it has got (`daily_rebuild_progress`) and rebuilds every day it missed, in the chain's dependency order, rather than only the latest one. A purge drains everything past its cutoff at the moment it runs, so it needs no such record and is unique per interval instead, which keeps a restart from being another pass.
-   - Every maintenance job is also a `publiractl job <kind>` subcommand (`cmd/publiractl`), the manual interface for backfilling a named date, recovering after an incident, a dry-run purge, or a one-off pass. Nothing schedules it. The correspondence is one-to-one: each subcommand is exactly one River kind in `internal/maintenancejobs`, named alike, and invokes the same `internal/maintenance` job that kind does, so a new job is an entry in both tables and an implementation in neither, and never code inside `cmd/`. It resolves `service.name` as `publira-<kind>`, the name the River kind's runs report as well; `TestJobsMatchTheWorkerMaintenanceKinds` fails when the two tables drift. `publiractl` is one binary and one image, so a new job is a new entry in its job table, never a new `cmd/` directory: per-job directories multiply the Docker matrix and the registrations in `infra/docker/Taskfile.yaml` and `scripts/ci-plan-jobs.sh`.
+   - Every maintenance job is also a `publiractl job <kind>` subcommand (`cmd/publiractl`), the manual interface for backfilling a named date, recovering after an incident, a dry-run purge, or a one-off pass. Nothing schedules it. The correspondence is one-to-one: each subcommand is exactly one River kind in `internal/maintenancejobs`, named alike, and invokes the same `internal/maintenance` job that kind does, so a new job is an entry in both tables and an implementation in neither, and never code inside `cmd/`. It resolves `service.name` as `publira-<kind>`, the name the River kind's runs report as well; `TestJobsMatchTheWorkerMaintenanceKinds` fails when the two tables drift. `publiractl` is one binary and one image, so a new job is a new entry in its job table, never a new `cmd/` directory: per-job directories multiply the Docker matrix and the registrations in the `docker:verify:full` script in `package.json` and `scripts/ci-plan-jobs.sh`.
    - Ticker jobs get no `publiractl job` subcommand. A ticker job acts on every instant that has passed each time it runs, the first run after the worker starts included, so a manual run could do nothing the worker does not.
    - The correspondence binds the `job` group only. A `publiractl` command outside it — an install's own operation, such as creating a tenant — is not a worker job and is not held to it.
 5. Never commit hand-edits to generated output. Regenerate instead. Every generator in this module writes into a `gen/` directory under the `internal/` package it belongs to — buf into `internal/proto/gen/`, sqlc into `internal/db/gen/`, the locale registry into `internal/locale/gen/` — so no file outside one is generated and the rule needs no list of file names.
@@ -287,19 +287,19 @@ A tenant's setting with a deadline behind it is `Blocked` only while waiting can
 
 ## Verification after Go changes
 
-Run verification from the **repository root** unless noted. Prefer Task targets so commands stay consistent with CI.
+Run verification from the **repository root** unless noted. Use the pnpm scripts that CI runs.
 
 ### Default checklist (almost always)
 
 | Step | Command | When |
 | --- | --- | --- |
-| Static analysis + formatting | `task server:lint` | After any `server/` change; CI gates on it (`Lint / Go`) |
-| Unit / package tests (fast) | `task server:test-short` | After any non-trivial `server/` change |
+| Static analysis + formatting | `pnpm server:lint` | After any `server/` change; CI gates on it (`Lint / Go`) |
+| Unit / package tests (fast) | `pnpm server:test-short` | After any non-trivial `server/` change |
 | Affected packages | `go test ./<pkg>/...` from `server/` | Before finishing, for every package that can see the change; includes Testcontainers DB tests (needs Docker) |
-| Full Go tests (CI parity) | `task server:test` | When the change crosses packages widely; otherwise the pull request's CI runs it |
-| Build binaries | `task server:build` | When changing `cmd/` or wiring that might break compile |
+| Full Go tests (CI parity) | `pnpm server:test` | When the change crosses packages widely; otherwise the pull request's CI runs it |
+| Build binaries | `pnpm server:build` | When changing `cmd/` or wiring that might break compile |
 
-Equivalent without Task (from `server/`):
+Equivalent Go commands (from `server/`):
 
 ```bash
 golangci-lint run ./...
@@ -310,9 +310,9 @@ go build -o bin/ ./cmd/...
 
 ### Lint (golangci-lint)
 
-Rules live in [`.golangci.yml`](.golangci.yml); the enabled set is golangci-lint's own `standard` default (`errcheck`, `govet`, `ineffassign`, `staticcheck`, `unused`), plus the `gofmt` formatter. `Lint / Go` in CI runs the same file and the same pinned version, so a clean `task server:lint` means a clean CI job.
+Rules live in [`.golangci.yml`](.golangci.yml); the enabled set is golangci-lint's own `standard` default (`errcheck`, `govet`, `ineffassign`, `staticcheck`, `unused`), plus the `gofmt` formatter. `Lint / Go` in CI runs the same file and the same pinned version, so a clean `pnpm server:lint` means a clean CI job.
 
-- **Formatting is part of the same gate.** `golangci-lint run` reports a `gofmt`-dirty file as `File is not properly formatted (gofmt)`, so `task server:lint` (and therefore `Lint / Go`) fails on it — there is no separate formatting job. To fix only formatting, run `golangci-lint fmt ./...` from `server/` (`gofmt -w` on individual files works too); it rewrites files in place and reports nothing.
+- **Formatting is part of the same gate.** `golangci-lint run` reports a `gofmt`-dirty file as `File is not properly formatted (gofmt)`, so `pnpm server:lint` (and therefore `Lint / Go`) fails on it — there is no separate formatting job. To fix only formatting, run `golangci-lint fmt ./...` from `server/` (`gofmt -w` on individual files works too); it rewrites files in place and reports nothing.
 
 - Generated code is excluded by its canonical `Code generated … DO NOT EDIT.` header, not by path. Leave it that way rather than listing `gen/` directories in `exclusions.paths`: the header covers a new generator's output the day it is added, while a path list has to be extended by hand and stops matching without failing. Keep `exclusions.generated` at `strict`; `lax` matches "do not edit" anywhere in a file's leading comments and silently skips hand-written files that say so in prose.
 - **Fix the finding rather than suppress it.** The one standing exception is `errcheck` on deferred cleanup, where the error is unactionable and `defer` has no statement form to discard it:
@@ -333,17 +333,17 @@ Rules live in [`.golangci.yml`](.golangci.yml); the enabled set is golangci-lint
 If you touched `proto/**`, `db/migrations/**`, `db/query/**`, or `sqlc.yaml` / `buf.gen.yaml`:
 
 ```bash
-task gen                        # sqlc generate + buf generate
+pnpm gen                        # sqlc generate + buf generate
 sqlc diff                       # must be clean (CI runs this)
 scripts/check-proto-compat.sh   # proto/ still serves the newest release (CI runs this)
 ```
 
-Then re-run `task server:test-short` and the packages the regenerated code reaches.
+Then re-run `pnpm server:test-short` and the packages the regenerated code reaches.
 
 ### When Go module deps change
 
 ```bash
-task server:tidy                        # go mod tidy
+pnpm server:tidy                        # go mod tidy
 scripts/check-go-mod-tidy.sh            # CI parity (`Lint / Go`)
 scripts/check-go-vulns.sh origin/main   # CI parity (`Scan / Go`)
 ```

@@ -2,8 +2,8 @@
 title: Docker Compose
 description: 모든 릴리스가 게시하는 Compose 파일로 설치 환경 전체를 한 대의 호스트에서 실행하는 방법을, 파일 다운로드부터 테넌트 콘솔에 처음 로그인하기까지 설명합니다.
 published: 2026-11-03
-updated: 2026-12-19
-source_updated: 2026-12-19
+updated: 2026-12-20
+source_updated: 2026-12-20
 ---
 
 모든 릴리스는 설치 환경 전체를 한 대의 호스트에서 실행하는 Compose 파일을 게시합니다. 이 파일에는 Publira가 의존하는 서비스, 설치 환경의 프로세스, 그 앞에 놓이는 리버스 프록시가 이미 서로 연결된 상태로 들어 있습니다. 동작하는 설치 환경을 얻는 가장 빠른 방법이며, 이 페이지에서는 빈 호스트에서 시작해 테넌트 콘솔에 처음 로그인하기까지 안내합니다.
@@ -86,7 +86,7 @@ PUBLIRA_IMAGE_TAG=0.1.0
 
 이 값도 그대로 두세요. 모든 이미지가 이 하나의 태그로 실행되며, 이 태그는 `.env` 옆의 파일과 일치해야 합니다. `publiractl`은 자기 릴리스의 마이그레이션을 담고 있고, 프로세스는 자기 릴리스의 스키마를 기대하며, 프록시는 옆에 있는 `Caddyfile`의 라우팅을 실행하기 때문입니다. 체크아웃에서는 `.env.example`의 태그가 비어 있으므로, 체크아웃한 릴리스의 버전을 설정하세요.
 
-코드를 변경하거나 호스트가 `linux/amd64`도 `linux/arm64`도 아니라면, 대신 [이미지 빌드 안내](https://github.com/publira/publira/blob/main/infra/docker/README.md)에 따라 직접 이미지를 빌드하고 두 환경 변수를 이미지가 있는 곳으로 설정하세요. 이미지를 푸시하는 레지스트리의 주소(예: `registry.example.com/publira`)와 직접 정한 태그를 지정하거나, 호스트에서 `task docker:verify:full`로 빌드한 이미지라면 `publira`와 `local`을 지정합니다.
+코드를 변경하거나 호스트가 `linux/amd64`도 `linux/arm64`도 아니라면, 대신 [이미지 빌드 안내](https://github.com/publira/publira/blob/main/infra/docker/README.md)에 따라 직접 이미지를 빌드하고 두 환경 변수를 이미지가 있는 곳으로 설정하세요. 이미지를 푸시하는 레지스트리의 주소(예: `registry.example.com/publira`)와 직접 정한 태그를 지정하거나, 호스트에서 `pnpm docker:verify:full`로 빌드한 이미지라면 `publira`와 `local`을 지정합니다.
 
 ### HTTPS와 테넌트 URL 스킴
 

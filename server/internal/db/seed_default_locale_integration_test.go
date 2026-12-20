@@ -28,7 +28,7 @@ func TestSeedsNameSupportedDefaultLocales(t *testing.T) {
 	defer cancel()
 
 	for _, path := range seedSQLFiles(t) {
-		// `task db:seed ENV=dev` passes the edge port the seeded tenant hosts carry.
+		// `pnpm db:seed dev` passes the edge port the seeded tenant hosts carry.
 		vars := map[string]string{"tenant_port": "3080"}
 		if _, err := pg.DB.ExecContext(ctx, readSeedSQL(t, path, vars)); err != nil {
 			t.Fatalf("apply %s: %v", path, err)

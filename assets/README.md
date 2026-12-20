@@ -14,7 +14,7 @@ The vector originals of every JPEG and PNG this repository commits, and the map 
 | `images.json` | `source` (relative to this directory) → `outputs` (relative to the repository root), with `monochrome` for the sources encoded as a single channel. An output is a path, or a `{ path, width, height }` when it is rendered at a size of its own, which may add a `background` colour the output is flattened onto. The extension picks the encoder: `.jpg` or `.png` |
 
 ```bash
-task images:gen
+pnpm images:gen
 ```
 
 Renders every entry with sharp, at the version the root `package.json` pins, into the paths `images.json` names. An output's size is the SVG's own `width` and `height` unless it names one of its own; `scripts/render-images.ts` holds the encoder settings and says why they are what they are.
@@ -26,9 +26,9 @@ A source maps to a list rather than to one path because the same picture can ser
 `brand/logo-mark.svg` is the one source not edited by hand. It is written by
 
 ```bash
-task images:logo-mark
+pnpm images:logo-mark
 ```
 
-which downloads the font from `google/fonts` at the commit `scripts/generate-logo-mark.ts` pins, refuses it unless its SHA-256 matches, and writes the glyph's outline with a comment naming the family, weight, version, source, and license. The font is never written to disk. Run `task images:gen` after it.
+which downloads the font from `google/fonts` at the commit `scripts/generate-logo-mark.ts` pins, refuses it unless its SHA-256 matches, and writes the glyph's outline with a comment naming the family, weight, version, source, and license. The font is never written to disk. Run `pnpm images:gen` after it.
 
-`db/seeds/objects/` is where the development seed's images land, and `task storage:seed` uploads exactly what is there — see [`db/seeds/README.md`](../db/seeds/README.md).
+`db/seeds/objects/` is where the development seed's images land, and `pnpm storage:seed` uploads exactly what is there — see [`db/seeds/README.md`](../db/seeds/README.md).

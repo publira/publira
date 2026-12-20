@@ -62,7 +62,7 @@ export PUBLIRA_WORKER_DB_URL="postgres://publira_outbox:outboxpass@127.0.0.1:${P
 export PUBLIRA_TICKER_DB_URL="postgres://publira_ticker:tickerpass@127.0.0.1:${PUBLIRA_E2E_POSTGRES_PORT}/publira?sslmode=disable"
 export PUBLIRA_CONTENT_STATS_DB_URL="postgres://publira_content_stats:contentstatspass@127.0.0.1:${PUBLIRA_E2E_POSTGRES_PORT}/publira?sslmode=disable"
 # Always the E2E compose Redis. Do not inherit ambient PUBLIRA_REDIS_URL — the
-# devcontainer / `task dev` value is redis://redis:6379 and would serve
+# devcontainer / `pnpm dev:all` value is redis://redis:6379 and would serve
 # another build's cached HTML (login then hangs waiting to hydrate).
 export PUBLIRA_REDIS_URL="redis://127.0.0.1:${PUBLIRA_E2E_REDIS_PORT}"
 # The same Redis, under the name @publira/next-cache-handlers reads in the apps.
@@ -119,7 +119,7 @@ export PUBLIRA_E2E_SERVER_CONTAINER="${COMPOSE_PROJECT_NAME}-server"
 export PUBLIRA_E2E_BROWSER_WS_ENDPOINT="${PUBLIRA_E2E_BROWSER_WS_ENDPOINT:-ws://127.0.0.1:${PUBLIRA_E2E_BROWSER_PORT}}"
 
 # The catalog search engine the run saves for the stack: `sql` unless the run
-# selects `opensearch` (`task e2e:search` does). The engine is a platform
+# selects `opensearch` (`pnpm e2e:search` does). The engine is a platform
 # setting, so db-setup.sh saves it with `publiractl search set` and no process
 # is handed it in its environment. PUBLIRA_E2E_OPENSEARCH_URL is always derived
 # from the port, never inherited, so a run cannot be pointed at an engine it
@@ -143,9 +143,9 @@ case "${PUBLIRA_E2E_SEARCH_BACKEND}" in
 esac
 
 # Whether the stack's processes trace: `off` unless the run selects `on`
-# (`task e2e:tracing` does). The OpenTelemetry variables are always derived
+# (`pnpm e2e:tracing` does). The OpenTelemetry variables are always derived
 # from this, never inherited: the devcontainer sets PUBLIRA_TRACING_ENABLED and
-# its OTLP endpoint for `task dev`, which would send this stack's spans to the
+# its OTLP endpoint for `pnpm dev:all`, which would send this stack's spans to the
 # dev stack's Jaeger. On `on` they name the Jaeger in the compose file's
 # `tracing` profile, which the selection also starts, and every root span is
 # sampled, so the trace a spec looks for is never one the sampler dropped.
@@ -461,7 +461,7 @@ require_no_foreign_owned_stack() {
 
 # Sets PUBLIRA_E2E_STACK_PORT and PUBLIRA_E2E_STACK_PORT_PROJECT to a data port of this run that
 # another compose project already publishes, and returns 0. Such a stack touches
-# neither this project's lease nor its containers, yet `task e2e:db` would still
+# neither this project's lease nor its containers, yet `pnpm e2e:db` would still
 # migrate and re-seed the Postgres behind PUBLIRA_E2E_POSTGRES_PORT. Only the
 # containerized services are covered; the app ports belong to host processes
 # docker cannot see, and start-apps.sh checks those against the listening
@@ -512,7 +512,7 @@ require_no_foreign_stack() {
     if [[ -n "${PUBLIRA_E2E_STACK_OWNER}" ]]; then
       e2e_err "compose project ${COMPOSE_PROJECT_NAME} is already in use (stack owned by ${PUBLIRA_E2E_STACK_OWNER}); wait or set COMPOSE_PROJECT_NAME and PUBLIRA_E2E_*_PORT"
     else
-      e2e_err "compose project ${COMPOSE_PROJECT_NAME} is already in use (containers these scripts did not create); remove them with 'task e2e:down', or set COMPOSE_PROJECT_NAME and PUBLIRA_E2E_*_PORT"
+      e2e_err "compose project ${COMPOSE_PROJECT_NAME} is already in use (containers these scripts did not create); remove them with 'pnpm e2e:down', or set COMPOSE_PROJECT_NAME and PUBLIRA_E2E_*_PORT"
     fi
     exit 1
   fi
@@ -633,7 +633,7 @@ e2e_report_lock_holders() {
     e2e_err "lock ${PUBLIRA_E2E_LOCK_FILE} is held but no lease file names the owner; $(e2e_lock_holder_hint)"
     return 0
   fi
-  e2e_err "lock ${PUBLIRA_E2E_LOCK_FILE} is held by pid(s) $(tr '\n' ' ' <<< "${pids}" | sed 's/ $//') with no lease file; run 'task e2e:down' to reclaim it"
+  e2e_err "lock ${PUBLIRA_E2E_LOCK_FILE} is held by pid(s) $(tr '\n' ' ' <<< "${pids}" | sed 's/ $//') with no lease file; run 'pnpm e2e:down' to reclaim it"
 }
 
 # Detached holder so the lease outlives up.sh / start-apps.sh. Leftover-stack
@@ -722,7 +722,7 @@ require_e2e_owner_or_free() {
   require_no_foreign_owned_stack
 }
 
-# Owner-only. A leftover `task e2e:down` matches the lease RUN_DIR and succeeds;
+# Owner-only. A leftover `pnpm e2e:down` matches the lease RUN_DIR and succeeds;
 # a second stack with another PUBLIRA_E2E_RUN_DIR cannot tear the first down.
 release_e2e_lease() {
   local pid
@@ -817,7 +817,7 @@ stop_pid_file() {
     e2e_log "force-killing ${name} (process group ${pid})"
     kill -s KILL -- "-${pid}" 2> /dev/null || true
     if ! wait_for_process_group_exit "${pid}"; then
-      e2e_err "${name} still has processes in group ${pid}; run: task e2e:down"
+      e2e_err "${name} still has processes in group ${pid}; run: pnpm e2e:down"
       return 1
     fi
   fi

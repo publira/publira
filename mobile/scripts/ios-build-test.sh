@@ -3,7 +3,7 @@
 # app manifest reached the built app: the dev flavor for the simulator from
 # Publira's own manifest, then the production flavor, unsigned, from a manifest
 # whose app name Xcode would misread if it were not escaped. Needs macOS with
-# Xcode, and `task mobile:deps` run first.
+# Xcode, and `pnpm mobile:deps` run first.
 #
 #   ios-build-test.sh [dev|production-simulator|production-device]
 #

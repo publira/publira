@@ -118,7 +118,7 @@ export type PlatformSettingsTable =
   | "platform_storage_config"
   | "platform_webpush_config";
 
-/** The row `task e2e:db` saved, as JSON, so a suite can put it back. */
+/** The row `pnpm e2e:db` saved, as JSON, so a suite can put it back. */
 export const snapshotPlatformSettingsRow = (
   table: PlatformSettingsTable
 ): string => querySql(`SELECT row_to_json(c) FROM ${table} c;`);

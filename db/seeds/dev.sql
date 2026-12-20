@@ -16,7 +16,7 @@ BEGIN
     IF EXISTS (SELECT 1 FROM tenants) OR EXISTS (SELECT 1 FROM platform_users) THEN
         RAISE EXCEPTION 'refusing to apply the development seed to a database it did not seed'
             USING DETAIL = 'The database holds tenants or platform operators, and the seed tenant SeedTNNTAAA1 is not among them.',
-                HINT = 'Create the roles of a production database with publiractl db roles. Rebuild a development database with task db:reset.';
+                HINT = 'Create the roles of a production database with publiractl db roles. Rebuild a development database with pnpm db:reset.';
     END IF;
 EXCEPTION
     WHEN undefined_table THEN

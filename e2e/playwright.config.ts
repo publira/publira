@@ -157,7 +157,7 @@ const performanceSpecs = /\.viewer-performance\./u;
 const serverLogSpecs = /\/logs\./u;
 
 /**
- * The catalog search suite, which `task e2e:search` runs on its own with the
+ * The catalog search suite, which `pnpm e2e:search` runs on its own with the
  * OpenSearch backend selected. It has a project of its own so that run can
  * name it alone; in every other run it runs beside the ordinary projects, on
  * the SQL backend.
@@ -166,7 +166,7 @@ const catalogSearchSpecs = /catalog\.search\./u;
 
 /**
  * The spec that rewrites `platform_search_config`, the engine every storefront
- * search answers from, and under `task e2e:search` moves the search off
+ * search answers from, and under `pnpm e2e:search` moves the search off
  * OpenSearch and back. It runs after the catalog search suite rather than
  * beside it, and the `search` group below runs the two on their own.
  */
@@ -175,7 +175,7 @@ const platformSearchSettingsSpecs = /platform\.search-settings\./u;
 /**
  * The suite that follows one storefront request into the trace it left. It
  * needs every process of the stack tracing, which no other suite's stack does,
- * so it is a group of its own that `task e2e:tracing` runs, and is left out of
+ * so it is a group of its own that `pnpm e2e:tracing` runs, and is left out of
  * the run of the whole graph.
  */
 const tracePropagationSpecs = /\.trace-propagation\./u;
@@ -191,7 +191,7 @@ const restoreSpecs = /\.restore\./u;
 /**
  * The suites that record what a screen looks like. In a run of the whole
  * graph they run before every other project, as its dependency, because the
- * state they photograph is the one `task e2e:db` seeded: the admin console
+ * state they photograph is the one `pnpm e2e:db` seeded: the admin console
  * lists the series the publishing suites create, and the public catalogue
  * lists the episodes they publish.
  *
@@ -263,7 +263,7 @@ const screenshotDependencies = [
 const workers = 3;
 
 // First, and in the pinned browser: what they record is the state
-// `task e2e:db` left, before a publishing suite has put another series in
+// `pnpm e2e:db` left, before a publishing suite has put another series in
 // the console's list or another episode on the public catalogue.
 const screenshotProjects: PlaywrightTestProject[] = [
   {
@@ -816,7 +816,7 @@ const tracingProjects: PlaywrightTestProject[] = [
  *
  * Without `PUBLIRA_E2E_GROUP` the run is every group but `tracing` and
  * `restore` on one stack, ordered by the whole graph, which is what
- * `task e2e` does.
+ * `pnpm e2e` does.
  */
 const groups = {
   admin: adminProjects,
@@ -830,13 +830,13 @@ const groups = {
   // the seed. No CI matrix entry names it; Test / Restore runs the script.
   restore: restoreProjects,
   screenshots: screenshotProjects,
-  // `task e2e:search`, on the OpenSearch backend: the catalog search suite
+  // `pnpm e2e:search`, on the OpenSearch backend: the catalog search suite
   // and then the suite that moves the search off the engine and back. No CI
   // matrix entry names it; Test / E2E Search runs it as a job of its own.
   search: mainProjects.filter(({ name }) =>
     ["catalog-search", "platform-search-settings"].includes(name ?? "")
   ),
-  // `task e2e:tracing`, on a stack whose every process traces. No other
+  // `pnpm e2e:tracing`, on a stack whose every process traces. No other
   // group's stack does, so the run of the whole graph leaves it out.
   tracing: tracingProjects,
 } satisfies Record<string, PlaywrightTestProject[]>;

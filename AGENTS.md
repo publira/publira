@@ -99,9 +99,9 @@ A web edit that only follows from the backend change and has no screen of its ow
 - the label of an audit action or target the server now records, in the console and in every `locales/*.json` catalog
 - an entry for a new server value in a table the web apps already keep, such as a reason in `@publira/api-client`'s reason table
 - the entry that exposes a new service on an `@publira/api-client` client
-- a type or a call site re-fitted to code that `task gen` regenerated under it
+- a type or a call site re-fitted to code that `pnpm gen` regenerated under it
 
-The code `task gen` writes into `packages/api-client/src/gen/` travels with the `proto/` change it comes from in the same way. Splitting any of these out leaves the backend layer recording something the console cannot name, or failing to compile on its own, and stacks a frontend pull request with no screen behind it. Anything a user sees or operates as new — a screen, a form, a control, a flow that calls the new RPC — is the frontend layer, however small its diff.
+The code `pnpm gen` writes into `packages/api-client/src/gen/` travels with the `proto/` change it comes from in the same way. Splitting any of these out leaves the backend layer recording something the console cannot name, or failing to compile on its own, and stacks a frontend pull request with no screen behind it. Anything a user sees or operates as new — a screen, a form, a control, a flow that calls the new RPC — is the frontend layer, however small its diff.
 
 No check enforces this; whether a cross-cutting change had to stay atomic, and whether a web edit has a screen of its own, is a review judgement.
 
@@ -119,13 +119,13 @@ Run the checks for what changed, from the repository root, and do not push on a 
 | Changed area | Command |
 | --- | --- |
 | `apps/`, `packages/`, other TypeScript | `pnpm preflight` (repository checks / typecheck / check / test), and before a pull request is opened as ready, `pnpm build --filter <app>` for every Next.js app the change reaches: `pnpm preflight` never runs `next build`, so a broken server and client graph fails only the `Build` job |
-| `server/` | `task server:lint`, `task server:test-short`, and `go test` on the packages that can see the change, with the full `task server:test` when it crosses packages widely; the checklist is in `server/AGENTS.md` |
-| `proto/`, `db/migrations/`, `db/query/`, `sqlc.yaml`, `buf.gen.yaml` | `task gen`, then `sqlc diff` (must be clean), then the server tests again |
-| `mobile/` | `task mobile:check` (integration tests need `task mobile:e2e`, Docker, and an Android emulator) |
-| `e2e/`, or app behaviour the suite covers | `pnpm preflight`, plus the affected specs and projects through `task e2e -- <spec>` |
+| `server/` | `pnpm server:lint`, `pnpm server:test-short`, and `go test` on the packages that can see the change, with the full `pnpm server:test` when it crosses packages widely; the checklist is in `server/AGENTS.md` |
+| `proto/`, `db/migrations/`, `db/query/`, `sqlc.yaml`, `buf.gen.yaml` | `pnpm gen`, then `pnpm sqlc diff` (must be clean), then the server tests again |
+| `mobile/` | `pnpm mobile:check` (integration tests need `pnpm mobile:e2e`, Docker, and an Android emulator) |
+| `e2e/`, or app behaviour the suite covers | `pnpm preflight`, plus the affected specs and projects through `pnpm e2e <spec>` |
 | Documentation, skills, workflows only | `pnpm preflight` still catches formatting |
 
-`pnpm preflight` is the quality gate and stays unit-only. The Playwright suite runs through `task e2e`, which owns the whole lifecycle (build, compose up, migrate and seed, start apps, wait for readiness, run, tear down) and exports the ports and `PUBLIRA_DB_URL` the tests need; `task e2e:test` is only for a stack already started. It needs Docker, so a pull request says plainly when it was skipped rather than implying it passed.
+`pnpm preflight` is the quality gate and stays unit-only. The Playwright suite runs through `pnpm e2e`, which owns the whole lifecycle (build, compose up, migrate and seed, start apps, wait for readiness, run, tear down) and exports the ports and `PUBLIRA_DB_URL` the tests need; `pnpm e2e:test` is only for a stack already started. It needs Docker, so a pull request says plainly when it was skipped rather than implying it passed.
 
 ### The review-size label: scored by the author
 
@@ -141,7 +141,7 @@ Enforced as a backstop by the `Review labels` workflow, which scores a pull requ
 
 ### Screenshots of every changed screen
 
-A pull request that changes what a screen looks like or how it is operated carries a picture of each screen it changes, referenced from the body where it belongs — under **Summary** when one picture carries the change, beside the bullet it illustrates under **Changes** — and never below the `Assisted-by` trailer, with alt text that reads as a sentence, because the body becomes the merge commit message where only the alt text remains. The test is the screen, not the directory: a component restructured so that the rendered result moves or is operated differently is a UI change even when the diff reads as internal. A screen of `mobile/` is photographed with `task mobile:screenshot -- <route>`, against the worktree's selected development profile, so that the covers on it are the seeded ones.
+A pull request that changes what a screen looks like or how it is operated carries a picture of each screen it changes, referenced from the body where it belongs — under **Summary** when one picture carries the change, beside the bullet it illustrates under **Changes** — and never below the `Assisted-by` trailer, with alt text that reads as a sentence, because the body becomes the merge commit message where only the alt text remains. The test is the screen, not the directory: a component restructured so that the rendered result moves or is operated differently is a UI change even when the diff reads as internal. A screen of `mobile/` is photographed with `pnpm mobile:screenshot <route>`, against the worktree's selected development profile, so that the covers on it are the seeded ones.
 
 No check enforces this; a reviewer asks for the picture.
 
@@ -195,4 +195,4 @@ Enforced for the shape of `proto/` by `scripts/check-proto-compat.sh`, which run
 
 The edge lives in `infra/proxy/` as reverse proxy configuration files, never as Docker labels: labels reach only containers on the same daemon, while the same routing has to run in the Dev Container, in the E2E stack, and in a deployment. [`infra/proxy/README.md`](infra/proxy/README.md) states the contract once and the proxy directories implement it, so a routing change is made there and nowhere else.
 
-`task e2e:routing` runs the contract against every proxy; a change that only one of them satisfies is not finished.
+`pnpm e2e:routing` runs the contract against every proxy; a change that only one of them satisfies is not finished.

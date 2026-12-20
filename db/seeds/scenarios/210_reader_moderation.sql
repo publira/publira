@@ -73,7 +73,7 @@ SET tenant_id = EXCLUDED.tenant_id,
     status = EXCLUDED.status,
     email_verified_at = EXCLUDED.email_verified_at;
 
--- The icon the suite removes. It names an object `task storage:seed` already
+-- The icon the suite removes. It names an object `pnpm storage:seed` already
 -- uploaded for a seed author rather than one of its own, which is how the
 -- seed catalogue shares its artwork: the orphan sweep keeps an object while
 -- any variant of any kind names it, so the removal leaves the author's icon in

@@ -296,7 +296,7 @@ expect_profile_value "${alpha_path}" PUBLIRA_EDGE_PORT "13150"
 expect_profile_value "${alpha_path}" PUBLIRA_PLATFORM_APP_URL "http://platform.localhost:13150"
 pass "a new profile carries the port of an edge of its own and names the platform console by it"
 
-# `task dev-env:env` expands every key the profile file holds, so one the
+# `pnpm dev-env:env` expands every key the profile file holds, so one the
 # loader does not read would abort it under `set -u`.
 (
   dev_env_load_profile alpha > /dev/null
@@ -339,7 +339,7 @@ if outdated_message="$(dev_env_load_profile echo 2>&1)"; then
 fi
 [[ "${outdated_message}" == *"${echo_path}"* ]] ||
   fail "the refusal did not name the profile file: ${outdated_message}"
-[[ "${outdated_message}" == *"task dev-env:create NAME=echo"* ]] ||
+[[ "${outdated_message}" == *"pnpm dev-env:create echo"* ]] ||
   fail "the refusal did not say how to replace the profile: ${outdated_message}"
 pass "a profile written in an earlier shape is refused, naming its file and how to replace it"
 

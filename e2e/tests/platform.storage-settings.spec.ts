@@ -134,7 +134,7 @@ const checkList = (page: Page) =>
  * The Platform Console's storage settings: the single object store every
  * upload and every image read goes to.
  *
- * It snapshots the row `task e2e:db` saved and puts it back afterwards, and
+ * It snapshots the row `pnpm e2e:db` saved and puts it back afterwards, and
  * every value it saves in between still addresses the stack's own bucket.
  */
 test.describe("web-platform storage settings", () => {

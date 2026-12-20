@@ -1,6 +1,6 @@
 /**
  * Reads back the traces the stack's processes exported to the Jaeger of a run
- * on `PUBLIRA_E2E_TRACING=on` (`task e2e:tracing`), through its query API.
+ * on `PUBLIRA_E2E_TRACING=on` (`pnpm e2e:tracing`), through its query API.
  */
 
 /** OTLP's span kinds, as the query API writes them. */
@@ -55,7 +55,7 @@ const jaegerBaseUrl = (): string => {
 
   if (!url) {
     throw new Error(
-      "PUBLIRA_E2E_JAEGER_BASE_URL is unset: run the suite through `task e2e:tracing`, which starts the stack with PUBLIRA_E2E_TRACING=on"
+      "PUBLIRA_E2E_JAEGER_BASE_URL is unset: run the suite through `pnpm e2e:tracing`, which starts the stack with PUBLIRA_E2E_TRACING=on"
     );
   }
 

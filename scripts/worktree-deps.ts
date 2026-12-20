@@ -130,7 +130,7 @@ const main = async (): Promise<void> => {
     return;
   }
 
-  const commands = [["install"], ["task", "server:deps"]];
+  const commands = [["install", "--frozen-lockfile"], ["server:deps"]];
 
   for (const args of commands) {
     const command = `pnpm ${args.join(" ")}`;

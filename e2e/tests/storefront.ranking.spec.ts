@@ -26,7 +26,7 @@ import {
  * and the order a genre tile draws its covers in.
  *
  * The positions come from `db/seeds/scenarios/170_ranking.sql`, which
- * `task e2e:db` applies for the whole stack, so this suite seeds nothing of its
+ * `pnpm e2e:db` applies for the whole stack, so this suite seeds nothing of its
  * own. The last test is the other half of the module — a tenant the batch has
  * not ranked keeps the recommendation shelf — and that is the Boundary Tenant,
  * which nothing ranks.

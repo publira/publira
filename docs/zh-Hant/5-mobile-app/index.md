@@ -2,7 +2,8 @@
 title: 行動應用程式
 description: 建置、簽署並發布租戶自己的iOS與Android應用程式。
 published: 2026-11-03
-source_updated: 2026-10-28
+updated: 2026-12-20
+source_updated: 2026-12-20
 ---
 
 每個租戶都可以用自己的名義發布Publira讀者應用程式：有自己的啟動器名稱與商店資訊頁面、自己的推播通知，以及在應用程式中開啟的網站連結。這些頁面寫給建置並發布該應用程式的人，無論是營運人員還是出版社自己的工作人員，且不需要了解建置它的Flutter程式碼。
@@ -15,9 +16,9 @@ source_updated: 2026-10-28
 - **Apple Developer Program會員資格與Google Play Console開發人員帳戶**，以發布應用程式的出版社名義申請。兩者都需付費，且審核需要時間，請先申請。
 - **Firebase專案**，用於推播通知。它是免費的。
 - **安裝實例所執行版本的checkout**，讓應用程式與它呼叫的API來自同一個版本。
-- **建置應用程式的電腦**。Android可以在Linux、macOS或Windows上建置；iOS只能在裝有Xcode的Mac上建置。兩者都需要儲存庫指定版本的Flutter SDK，如[事前準備](https://github.com/publira/publira/blob/main/mobile/README.md#prerequisites)所述。儲存庫的Dev Container會安裝Flutter，`task mobile:android-install`則會在其中加入Android SDK與JDK。
+- **建置應用程式的電腦**。Android可以在Linux、macOS或Windows上建置；iOS只能在裝有Xcode的Mac上建置。兩者都需要儲存庫指定版本的Flutter SDK，如[事前準備](https://github.com/publira/publira/blob/main/mobile/README.md#prerequisites)所述。儲存庫的Dev Container會安裝Flutter，`pnpm mobile:android-install`則會在其中加入Android SDK與JDK。
 
-複製儲存庫後，請在儲存庫根目錄執行一次`task setup`；若在該處只建置應用程式，則執行`task mobile:deps`。
+複製儲存庫後，在根目錄執行`pnpm install --frozen-lockfile`。執行`pnpm mobile:deps`準備應用程式，或執行`pnpm run setup`設定完整的開發環境。
 
 ## 本節內容
 

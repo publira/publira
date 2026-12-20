@@ -163,7 +163,7 @@ const pollCommentsSection = (page: Page) =>
  *
  * It also describes the episode's pages, and the reader has to turn past the
  * last of them to reach the comment box, so the fixtures behind those rows are
- * uploaded here rather than by `task e2e:db`: seeding this tenant for the whole
+ * uploaded here rather than by `pnpm e2e:db`: seeding this tenant for the whole
  * stack would put it in the tenant list the platform baseline photographs.
  */
 const resetComments = async (): Promise<void> => {

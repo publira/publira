@@ -395,7 +395,7 @@ dev_env_load_profile() {
   version="$(dev_env_profile_value "${profile_path}" DEV_ENV_PROFILE_VERSION || true)"
   if [[ "${version}" != "${DEV_ENV_PROFILE_VERSION}" ]]; then
     dev_env_error "profile ${name} was written in an earlier shape: ${profile_path}"
-    dev_env_die "create it again: task dev-env:destroy NAME=${name} && task dev-env:create NAME=${name} && task dev-env:init"
+    dev_env_die "create it again: pnpm dev-env:destroy ${name} && pnpm dev-env:create ${name} && pnpm dev-env:init"
   fi
 
   dev_env_load_profile_resources "${name}"
@@ -425,7 +425,7 @@ dev_env_load_profile() {
 
 dev_env_selected_profile() {
   local selected
-  selected="$(dev_env_read_selection)" || dev_env_die "no profile is selected; run: task dev-env:create NAME=<name>"
+  selected="$(dev_env_read_selection)" || dev_env_die "no profile is selected; run: pnpm dev-env:create <name>"
   printf '%s\n' "${selected}"
 }
 
@@ -660,7 +660,7 @@ dev_env_stop_profile() {
       survivors=1
     fi
   done
-  ((survivors == 0)) || dev_env_die "profile ${name} was not fully stopped; run: task dev-env:stop"
+  ((survivors == 0)) || dev_env_die "profile ${name} was not fully stopped; run: pnpm dev-env:stop"
   rmdir "${run_dir}" 2> /dev/null || true
   printf 'stopped profile %q\n' "${name}"
 }

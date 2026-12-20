@@ -4,7 +4,7 @@
 pre-commit:
   parallel: true
   jobs:
-    # A commit whose staged files all sit under ignorePatterns (`task gen`
+    # A commit whose staged files all sit under ignorePatterns (`pnpm gen`
     # output) leaves oxfmt nothing to format, which it otherwise treats as an error.
     - name: oxfmt
       run: node_modules/.bin/oxfmt --write --no-error-on-unmatched-pattern {staged_files}

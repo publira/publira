@@ -33,7 +33,7 @@ if [ -n "${named}" ]; then
   fi
 fi
 
-# A production build is checked here as `task mobile:build` checks it, so a
+# A production build is checked here as `pnpm mobile:build` checks it, so a
 # direct `flutter build` makes no store binary the task would refuse.
 # DART_DEFINES holds the entries of a --dart-define-from-file as well, before
 # the --dart-define ones, which win.

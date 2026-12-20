@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Phase 4b: wait until every service `task dev` starts listens and answers its
+# Phase 4b: wait until every service `pnpm dev:all` starts listens and answers its
 # health probe.
 set -euo pipefail
 
@@ -19,13 +19,13 @@ dev_is_running() {
   [[ -n "${pgid}" ]] && kill -0 "-${pgid}" 2> /dev/null
 }
 
-# wait4x cannot abort when `task dev` dies mid-wait (that would need a second
+# wait4x cannot abort when `pnpm dev:all` dies mid-wait (that would need a second
 # poll loop). After it returns, distinguish "process gone" from "probe still
 # failing".
 fail_probe() {
   local name="$1" url="$2"
   if ! dev_is_running; then
-    bootstrap_fail "task dev exited before ${name} became ready; see ${DEV_LOG}"
+    bootstrap_fail "pnpm dev:all exited before ${name} became ready; see ${DEV_LOG}"
   fi
   bootstrap_fail "readiness failed: ${name} (${url}) — timed out after ${PUBLIRA_BOOTSTRAP_DEV_TIMEOUT_SEC}s"
 }

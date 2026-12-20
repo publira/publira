@@ -44,7 +44,7 @@ const adminUrl = (pathname: string): string =>
  *
  * Login is a prerequisite helper (auth coverage is `admin.auth.spec.ts`). Each test uses a
  * unique title so runs do not depend on leftover rows from a previous suite.
- * Series created during the suite are deleted in `afterEach` so `task e2e:test`
+ * Series created during the suite are deleted in `afterEach` so `pnpm e2e:test`
  * against a long-lived stack does not accumulate rows.
  */
 test.describe("admin publish flow", () => {

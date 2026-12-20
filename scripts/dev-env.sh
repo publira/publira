@@ -29,7 +29,7 @@ profile_name_or_selected() {
   fi
   local selected
   if ! selected="$(dev_env_read_selection)"; then
-    dev_env_error "no profile is selected; run: task dev-env:create NAME=<name>"
+    dev_env_error "no profile is selected; run: pnpm dev-env:create <name>"
     return 1
   fi
   printf '%s\n' "${selected}"
@@ -52,7 +52,7 @@ create_profile() {
   dev_env_write_profile "${name}" "${slot}"
   dev_env_unlock_profiles
   dev_env_select "${name}"
-  printf 'created and selected profile %q (run task dev-env:init)\n' "${name}"
+  printf 'created and selected profile %q (run pnpm dev-env:init)\n' "${name}"
 }
 
 init_profile() {
@@ -64,12 +64,12 @@ init_profile() {
   if ! psql "${admin_url}" -tAc "SELECT 1 FROM pg_database WHERE datname = '${db_name}'" | grep -qx '1'; then
     psql "${admin_url}" -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"${db_name}\""
   fi
-  PUBLIRA_DB_URL="${PUBLIRA_DB_URL}" PUBLIRA_EDGE_PORT="${PUBLIRA_EDGE_PORT}" task -d "${REPO_ROOT}" db:setup
+  PUBLIRA_DB_URL="${PUBLIRA_DB_URL}" PUBLIRA_EDGE_PORT="${PUBLIRA_EDGE_PORT}" pnpm --dir "${REPO_ROOT}" db:setup
   PUBLIRA_DB_URL="${PUBLIRA_DB_URL}" \
     PUBLIRA_S3_BUCKET="${PUBLIRA_S3_BUCKET}" \
     PUBLIRA_S3_ENDPOINT="${PUBLIRA_S3_ENDPOINT}" \
     PUBLIRA_S3_FORCE_PATH_STYLE="${PUBLIRA_S3_FORCE_PATH_STYLE}" \
-    task -d "${REPO_ROOT}" storage:seed
+    pnpm --dir "${REPO_ROOT}" storage:seed
   printf 'initialized profile %q (database=%s, redis-db=%s, bucket=%s)\n' \
     "${DEV_ENV_NAME}" "${db_name}" "${DEV_ENV_SLOT}" "${PUBLIRA_S3_BUCKET}"
 }
@@ -80,7 +80,7 @@ start_profile() {
   run_dir="$(dev_env_profile_run_dir "${name}")"
   mkdir -p "${run_dir}"
   if dev_env_profile_has_running_processes "${name}"; then
-    dev_env_die "profile ${name} already has running processes; run: task dev-env:stop"
+    dev_env_die "profile ${name} already has running processes; run: pnpm dev-env:stop"
   fi
   local port
   for port in \
@@ -99,7 +99,7 @@ start_profile() {
   dev_env_require_commands python3
   dev_env_start_edge "${name}"
   init_profile "${name}"
-  task -d "${REPO_ROOT}" server:build
+  pnpm --dir "${REPO_ROOT}" server:build
 
   # Each service is started with nothing but its own line and the base
   # variables, so the two settings a profile does not hold are taken from this
@@ -287,15 +287,23 @@ list_profiles() {
 command="${1:-}"
 shift || true
 case "${command}" in
+  create | select | destroy)
+    if [[ $# -le 1 ]]; then
+      name="${1-${NAME:-}}"
+      set -- "${name#NAME=}"
+    fi
+    ;;
+esac
+case "${command}" in
   create)
-    [[ $# -eq 1 ]] || {
+    [[ $# -eq 1 && -n "$1" ]] || {
       usage
       exit 2
     }
     create_profile "$1"
     ;;
   select)
-    [[ $# -eq 1 ]] || {
+    [[ $# -eq 1 && -n "$1" ]] || {
       usage
       exit 2
     }
@@ -314,7 +322,7 @@ case "${command}" in
     dev_env_stop_profile "${profile_name}"
     ;;
   destroy)
-    [[ $# -eq 1 ]] || {
+    [[ $# -eq 1 && -n "$1" ]] || {
       usage
       exit 2
     }
