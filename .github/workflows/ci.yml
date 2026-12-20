@@ -681,7 +681,7 @@ jobs:
       # scripts/check-proto-compat.sh carries the reasoning; run it before
       # pushing a change to proto/.
       - name: Validate / buf Breaking Against the Previous Release
-        run: pnpm bash scripts/check-proto-compat.sh
+        run: pnpm proto:check
 
       - name: Validate / Docs and Markdown links
         run: pnpm docs:check
@@ -1213,7 +1213,7 @@ jobs:
         run: |
           set -euo pipefail
           tar -xzf "${RUNNER_TEMP}/mobile-e2e-build.tgz"
-          pnpm bash mobile/scripts/e2e-up.sh
+          pnpm mobile:e2e:up
 
       - name: Enable KVM
         run: |

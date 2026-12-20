@@ -3,8 +3,8 @@
 # holds a package version with a high or critical advisory that
 # osv-scanner.toml does not accept, or accepts past its date.
 #
-#     scripts/check-dependency-vulns.sh              # every finding of this checkout
-#     scripts/check-dependency-vulns.sh origin/main  # only what this checkout adds to origin/main
+#     pnpm scan:dependencies              # every finding of this checkout
+#     pnpm scan:dependencies origin/main  # only what this checkout adds to origin/main
 #
 # Given a base commit, the script scans that commit's lock files too, and a
 # finding the base carries as well is a warning: the change did not bring it.
@@ -15,8 +15,8 @@
 # and has no severity threshold, so it runs here with an empty configuration
 # and scripts/dependency-vulns.ts reads the findings against osv-scanner.toml.
 # CI runs this script in `Scan / Dependencies`; run it locally before pushing
-# a dependency change. It needs the workspace `osv-scanner` on PATH and the
-# root package dependencies for the TOML parser the script imports.
+# a dependency change. The pnpm script uses the workspace's osv-scanner and
+# TOML parser.
 set -euo pipefail
 
 lockfiles=(pnpm-lock.yaml mobile/pubspec.lock)

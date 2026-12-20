@@ -170,7 +170,7 @@ The job fails on:
 
 A critical finding in the base image's layers is a warning in the log and a row of the job summary, and passes: what removes it is a release of the base image, which no change here brings forward. The summary also lists every finding an entry accepts, with its reason and its expiry. An entry no image needs any more is a warning: delete it.
 
-Reproduce the scan of a pushed image with `pnpm bash scripts/scan-image.sh <image>@<digest> <amd64|arm64> <dir>/<name>/<arch>`, then `node scripts/image-vulns.ts infra/docker/trivy-ignore.json <dir>`. An image built without the base annotations cannot be scanned this way.
+Reproduce the scan of a pushed image with `pnpm scan:image <image>@<digest> <amd64|arm64> <dir>/<name>/<arch>`, then `node scripts/image-vulns.ts infra/docker/trivy-ignore.json <dir>`. An image built without the base annotations cannot be scanned this way.
 
 ##### Handling a finding
 
@@ -404,7 +404,7 @@ An entry that nothing reaches any more is a warning, not a failure: delete it. S
 
 ## Dependency scan
 
-`Scan / Dependencies` runs [`scripts/check-dependency-vulns.sh`](../../scripts/check-dependency-vulns.sh), which runs the osv-scanner version pinned in [`package.json`](../../package.json) over `pnpm-lock.yaml` and `mobile/pubspec.lock`, and hands its JSON output to [`scripts/dependency-vulns.ts`](../../scripts/dependency-vulns.ts); its behaviour is covered by `scripts/dependency-vulns.test.ts`. Every package version a lock file resolves is scanned, development dependencies included. Given a base commit, the script scans that commit's lock files as well, and the job passes it the commit the change goes onto: the pull request's base, the merge group's base, or the commit before a push. Reproduce it with `pnpm bash scripts/check-dependency-vulns.sh origin/main` after `pnpm install`.
+`Scan / Dependencies` runs [`scripts/check-dependency-vulns.sh`](../../scripts/check-dependency-vulns.sh), which runs the osv-scanner version pinned in [`package.json`](../../package.json) over `pnpm-lock.yaml` and `mobile/pubspec.lock`, and hands its JSON output to [`scripts/dependency-vulns.ts`](../../scripts/dependency-vulns.ts); its behaviour is covered by `scripts/dependency-vulns.test.ts`. Every package version a lock file resolves is scanned, development dependencies included. Given a base commit, the script scans that commit's lock files as well, and the job passes it the commit the change goes onto: the pull request's base, the merge group's base, or the commit before a push. Reproduce it with `pnpm scan:dependencies origin/main` after `pnpm install`.
 
 A finding is one advisory against one version of one package, and its severity is the highest CVSS base score the advisory gives, or, for an advisory with no score, GitHub's rating. The job fails on:
 
@@ -443,9 +443,9 @@ A finding below high is printed in the log as `below high:` and passes. An entry
    | Job | Local command |
    | --- | --- |
    | `Lint and Format` | `pnpm check` and `pnpm reader-parity:check` |
-   | `Check` | `pnpm locales:check`, `pnpm sqlc diff`, `pnpm buf generate` / generated diff, `pnpm bash scripts/check-proto-compat.sh`, `pnpm docs:check` (the pages under `docs/<locale>/`, the translations against `docs/en/`, and the links from them and between the repository's Markdown to a file and a heading), and `pnpm typecheck` |
+   | `Check` | `pnpm locales:check`, `pnpm sqlc diff`, `pnpm buf generate` / generated diff, `pnpm proto:check`, `pnpm docs:check` (the pages under `docs/<locale>/`, the translations against `docs/en/`, and the links from them and between the repository's Markdown to a file and a heading), and `pnpm typecheck` |
    | `Scan / Go` | `scripts/check-go-vulns.sh origin/main`, or `scripts/check-go-vulns.sh` for every finding regardless of the base |
-   | `Scan / Dependencies` | `pnpm bash scripts/check-dependency-vulns.sh origin/main`, or omit the base to report every finding |
+   | `Scan / Dependencies` | `pnpm scan:dependencies origin/main`, or omit the base to report every finding |
    | `Test / Go (<share>, PostgreSQL <major>)` | `task server:test-short` then `task server:test`, or one share alone with `go test -count=1 $(../scripts/go-test-share.sh <share>)` in `server/`; on PostgreSQL 19, with `PUBLIRA_TEST_POSTGRES_IMAGE` set to `postgres:<postgres-version>` of the entry and `--postgres` after the share |
    | `Test / TypeScript` | `pnpm test` and `pnpm test:scripts` |
    | `Test / Bash` | `shellcheck --external-sources --source-path=SCRIPTDIR --severity=warning $(git ls-files '*.sh')`, `shfmt -i 2 -ci -sr -d $(git ls-files '*.sh')`, `task dev-env:test`, `task e2e:test-lib`, and `task mobile:test-device-ports` |

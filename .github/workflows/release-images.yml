@@ -207,7 +207,7 @@ jobs:
             image="${dir##*/}"
             for digest in "${dir}"/*; do
               arch="${digest##*/}"
-              pnpm bash scripts/scan-image.sh "${REGISTRY}/${image}@$(cat "${digest}")" "${arch}" "${SCAN_PATH}/${image}/${arch}"
+              pnpm scan:image "${REGISTRY}/${image}@$(cat "${digest}")" "${arch}" "${SCAN_PATH}/${image}/${arch}"
             done
           done
 

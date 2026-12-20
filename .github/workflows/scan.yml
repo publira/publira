@@ -116,7 +116,7 @@ jobs:
           set -euo pipefail
           mkdir -p "${REPORT_DIR}"
           status=0
-          pnpm bash scripts/check-dependency-vulns.sh ${BASE_SHA:+"${BASE_SHA}"} 2>&1 | tee "${REPORT_DIR}/output" || status=$?
+          pnpm scan:dependencies ${BASE_SHA:+"${BASE_SHA}"} 2>&1 | tee "${REPORT_DIR}/output" || status=$?
           echo "${status}" > "${REPORT_DIR}/status"
           exit "${status}"
 
