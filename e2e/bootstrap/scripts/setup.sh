@@ -8,17 +8,15 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
 
 ensure_run_dirs
 
-bootstrap_log "=== phase 2: task setup ==="
+bootstrap_log "=== phase 2: pnpm run setup ==="
 
-# `task setup` = deps + mobile:deps + db:setup + storage:seed. Without a Flutter SDK (CI hosts
-# other than Test / Mobile) run the halves that do not need it; mobile deps
-# are covered by the Test / Mobile job.
+# The bootstrap job has no Flutter SDK. Test / Mobile exercises install:mobile.
 if command -v flutter > /dev/null 2>&1; then
-  bootstrap_log "running task setup"
-  (cd "${REPO_ROOT}" && task setup)
+  bootstrap_log "running pnpm run setup"
+  (cd "${REPO_ROOT}" && pnpm run setup)
 else
-  bootstrap_log "flutter not found — running task setup without mobile:deps (task deps + task db:setup + task storage:seed)"
-  (cd "${REPO_ROOT}" && task deps && task db:setup && task storage:seed)
+  bootstrap_log "flutter not found — running pnpm run setup without install:mobile"
+  (cd "${REPO_ROOT}" && pnpm install:server && pnpm setup:db && pnpm seed:storage)
 fi
 
 # golang-migrate stores the numeric filename prefix; compare against the
@@ -35,7 +33,7 @@ expected_version="$((10#${expected_version}))"
 assert_equals "schema_migrations" "${expected_version} false" "$(migration_state)"
 
 # The seed tenant every E2E scenario resolves by Host header, stored on the
-# edge port `task db:seed ENV=dev` was given.
+# edge port `PUBLIRA_DB_SEED=dev pnpm seed:db` was given.
 seed_domain="localhost:${PUBLIRA_EDGE_PORT:-3080}"
 assert_equals "seed tenant domain=${seed_domain}" "Seed Tenant" \
   "$(psql_value "SELECT name FROM tenants WHERE domain = '${seed_domain}'")"
@@ -51,7 +49,7 @@ done <<< "${snapshot}"
 
 # Re-running the seed must neither fail nor duplicate rows (db/seeds/README.md).
 bootstrap_log "re-applying the dev seed (idempotency)"
-(cd "${REPO_ROOT}" && task db:seed ENV=dev)
+(cd "${REPO_ROOT}" && PUBLIRA_DB_SEED=dev pnpm seed:db)
 
 reseeded="$(seed_snapshot)"
 if [[ "${snapshot}" != "${reseeded}" ]]; then
@@ -63,7 +61,7 @@ bootstrap_log "ok: dev seed re-run left every row count unchanged"
 
 # Re-running the storage seed must succeed idempotently
 bootstrap_log "re-applying storage-seed (idempotency)"
-(cd "${REPO_ROOT}" && task storage:seed)
+(cd "${REPO_ROOT}" && pnpm seed:storage)
 bootstrap_log "ok: storage-seed re-run succeeded"
 
 assert_equals "schema_migrations after re-seed" "${expected_version} false" "$(migration_state)"

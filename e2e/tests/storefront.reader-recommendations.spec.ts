@@ -25,7 +25,7 @@ import { storefrontPath } from "../src/urls";
  *
  * The storefront's recommendation shelf, which reads the same two orders, is
  * not one of the screens here: it stands in for the chart only on a tenant the
- * ranking batch has not reached, and `task e2e:db` charts this one so the
+ * ranking batch has not reached, and `pnpm setup:e2e:db` charts this one so the
  * screenshot projects have a ranking to photograph. My Page draws the shelf on
  * every tenant, so it is where one reader's order is set beside another's.
  */

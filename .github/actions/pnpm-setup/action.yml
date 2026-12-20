@@ -3,7 +3,7 @@ description: Install pnpm and Node.js through pnpm/setup, and run it a second ti
 
 inputs:
   install:
-    description: Whether to run `pnpm install` once pnpm and Node.js are installed.
+    description: Whether to run `pnpm install --frozen-lockfile` once pnpm and Node.js are installed.
     default: "true"
 
 runs:
@@ -13,6 +13,8 @@ runs:
     # connection to registry.npmjs.org, or a truncated download it then runs,
     # fails the job. A second attempt starts over from the registry.
     - name: Setup / pnpm
+      env:
+        pnpm_config_frozen_lockfile: "true"
       id: first
       continue-on-error: true
       uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
@@ -21,6 +23,8 @@ runs:
         cache: true
 
     - name: Setup / pnpm (retry)
+      env:
+        pnpm_config_frozen_lockfile: "true"
       if: steps.first.outcome == 'failure'
       uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
       with:

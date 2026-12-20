@@ -2,8 +2,8 @@
 title: Docker Compose
 description: リリースごとに公開されるComposeファイルで、Publira全体を1台のホストで動かします。ファイルのダウンロードから、テナント管理画面への最初のログインまでを説明します。
 published: 2026-10-29
-updated: 2026-12-19
-source_updated: 2026-12-19
+updated: 2026-12-20
+source_updated: 2026-12-20
 ---
 
 Publiraは、1台のホストでPublira全体を動かすComposeファイルをリリースごとに公開しています。Publiraが依存するサービス、Publiraのプロセス、その前に置くリバースプロキシが、すでに互いにつながった状態で定義されています。動くPubliraをいちばん早く用意できる方法で、このページでは空のホストからテナント管理画面への最初のログインまでを説明します。
@@ -86,7 +86,7 @@ PUBLIRA_IMAGE_TAG=0.1.0
 
 タグもそのままにしてください。すべてのイメージがこの1つのタグで動き、タグは`.env`と同じディレクトリのファイルと合っている必要があります。`publiractl`には自分のリリースのマイグレーションが入っていて、各プロセスは自分のリリースのスキーマを前提にし、プロキシは隣の`Caddyfile`のルーティングで動くからです。チェックアウトしたリポジトリでは`.env.example`のタグが空なので、チェックアウトしたリリースのバージョンを設定します。
 
-コードに手を加える場合や、ホストが`linux/amd64`でも`linux/arm64`でもない場合は、[イメージのビルド手順](https://github.com/publira/publira/blob/main/infra/docker/README.md)に従ってイメージを自分でビルドし、2つの変数をそのイメージの場所に合わせます。プッシュ先のレジストリのアドレス (`registry.example.com/publira`など) と自分で決めたタグを設定してください。ホスト上で`task docker:verify:full`がビルドしたイメージを使うなら、`publira`と`local`です。
+コードに手を加える場合や、ホストが`linux/amd64`でも`linux/arm64`でもない場合は、[イメージのビルド手順](https://github.com/publira/publira/blob/main/infra/docker/README.md)に従ってイメージを自分でビルドし、2つの変数をそのイメージの場所に合わせます。プッシュ先のレジストリのアドレス (`registry.example.com/publira`など) と自分で決めたタグを設定してください。ホスト上で`pnpm verify:docker:full`がビルドしたイメージを使うなら、`publira`と`local`です。
 
 ### HTTPSとテナントのURLのスキーム
 

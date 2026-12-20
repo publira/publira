@@ -39,7 +39,7 @@ const EXPECTED_ERRORS = [
 ];
 
 /**
- * What a stack that traces (`task e2e:tracing`) adds when the apps run under
+ * What a stack that traces (`pnpm e2e:tracing`) adds when the apps run under
  * `next dev` (`PUBLIRA_E2E_WEB_MODE=dev`): Next.js warns about the root span of
  * a cold render whose metadata it resolved first (vercel/next.js#91831). A
  * production build does not print it, and neither does a stack that traces

@@ -25,7 +25,10 @@ List<String> _build(
   Map<String, String> environment = _addresses,
   Map<String, String> defineFiles = _defineFiles,
 ]) => flutterBuildArguments(
-  BuildRequest.parse(['app.yaml', ...arguments]),
+  BuildRequest.parse(arguments.sublist(1), {
+    'PUBLIRA_MOBILE_MANIFEST': 'app.yaml',
+    'PUBLIRA_MOBILE_BUILD_TARGET': arguments.first,
+  }),
   _manifest,
   environment,
   readDefineFile: (path) =>
@@ -48,41 +51,50 @@ List<String> _problemsOf(
 }
 
 void main() {
-  group('the command line', () {
-    test('names a manifest and a target', () {
-      final request = BuildRequest.parse([
-        'tenant/app.yaml',
-        'appbundle',
-        '--build-number=7',
-      ]);
-      expect(request.manifestPath, 'tenant/app.yaml');
+  group('build inputs', () {
+    test('reads named inputs and preserves Flutter arguments', () {
+      final request = BuildRequest.parse(
+        ['--build-number=7'],
+        {
+          'PUBLIRA_MOBILE_MANIFEST': 'tenant app/app.yaml',
+          'PUBLIRA_MOBILE_BUILD_TARGET': 'appbundle',
+        },
+      );
+      expect(request.manifestPath, 'tenant app/app.yaml');
       expect(request.target, 'appbundle');
       expect(request.flutterArguments, ['--build-number=7']);
     });
 
-    for (final arguments in [
-      <String>[],
-      ['app.yaml'],
-      ['app.yaml', 'web'],
-      ['--flavor', 'production'],
-      ['apk', 'app.yaml'],
-    ]) {
-      test(
-        'refuses ${arguments.isEmpty ? 'nothing' : arguments.join(' ')}',
-        () {
-          expect(
-            () => BuildRequest.parse(arguments),
-            throwsA(
-              isA<BuildException>().having(
-                (error) => error.problems.single,
-                'problem',
-                startsWith('usage: task mobile:build'),
-              ),
-            ),
-          );
-        },
+    test('requires a manifest path', () {
+      expect(
+        () => BuildRequest.parse([], {'PUBLIRA_MOBILE_BUILD_TARGET': 'apk'}),
+        throwsA(
+          isA<BuildException>().having(
+            (error) => error.problems.single,
+            'problem',
+            contains('PUBLIRA_MOBILE_MANIFEST'),
+          ),
+        ),
       );
-    }
+    });
+
+    test('refuses a missing or unsupported target', () {
+      for (final target in ['', 'web']) {
+        expect(
+          () => BuildRequest.parse([], {
+            'PUBLIRA_MOBILE_MANIFEST': 'app.yaml',
+            'PUBLIRA_MOBILE_BUILD_TARGET': target,
+          }),
+          throwsA(
+            isA<BuildException>().having(
+              (error) => error.problems.single,
+              'problem',
+              contains('PUBLIRA_MOBILE_BUILD_TARGET'),
+            ),
+          ),
+        );
+      }
+    });
   });
 
   group('a production build', () {
@@ -166,7 +178,11 @@ void main() {
     test('hands it to the app as a define', () {
       expect(
         flutterBuildArguments(
-          BuildRequest.parse(['app.yaml', 'ipa']),
+          const BuildRequest(
+            manifestPath: 'app.yaml',
+            target: 'ipa',
+            flutterArguments: [],
+          ),
           const AppManifest(
             appName: 'Example Reader',
             tenantHost: 'reader.example.com',

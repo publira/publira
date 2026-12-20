@@ -14,7 +14,7 @@
 -- it is the ratio the site's band and the console's list draw, and a banner's
 -- image is otherwise stored the way an eye-catch is (`060_images.sql`). The
 -- objects are rendered from `assets/seeds/campaign-banner/` and uploaded by
--- `task storage:seed`, which reads these object keys back out of the database.
+-- `pnpm seed:storage`, which reads these object keys back out of the database.
 
 CREATE TEMP TABLE seed_campaign_banner ON COMMIT DROP AS
 SELECT *

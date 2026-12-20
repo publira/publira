@@ -4,6 +4,10 @@
 #   emulator.sh stop    shuts down every running emulator
 set -euo pipefail
 
+if [[ "${1:-}" == start && "$(uname -s)" == Linux ]]; then
+  bash "$(dirname "${BASH_SOURCE[0]}")/android-install.sh" --attach
+fi
+
 # shellcheck source=./android-env.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/android-env.sh"
 
@@ -17,7 +21,7 @@ readonly EMULATOR_PORT=5554
 readonly EMULATOR_SERIAL="emulator-${EMULATOR_PORT}"
 
 command -v adb > /dev/null 2>&1 ||
-  android_die "adb is not installed; run: task mobile:android-install"
+  android_die "adb is not installed; run: pnpm install:android"
 
 running_emulators() {
   adb devices | awk '$1 ~ /^emulator-/ && $2 == "device" { print $1 }'
@@ -29,7 +33,7 @@ start() {
     return 0
   fi
   [[ -d "${HOME}/.android/avd/${ANDROID_AVD_NAME}.avd" ]] ||
-    android_die "no ${ANDROID_AVD_NAME} emulator; run: task mobile:android-install"
+    android_die "no ${ANDROID_AVD_NAME} emulator; run: pnpm install:android"
 
   # The options the emulator runner in ci.yml boots with.
   local command=(

@@ -17,12 +17,12 @@
 # and `aws` is the AWS CLI pointed at the stack's RustFS.
 #
 # The stack is the E2E stack (`e2e/scripts/lib.sh`), with the processes built
-# by `task e2e:build`, and is always torn down with its volumes.
+# by `pnpm build:e2e`, and is always torn down with its volumes.
 #
 # Inputs (env):
 #   PUBLIRA_RESTORE_PUBLIRACTL_IMAGE  The publiractl image the page's commands run
 #                                     (default: publira/publiractl:local, which
-#                                     `task docker:build:publiractl` builds)
+#                                     `pnpm build:docker:publiractl` builds)
 set -euo pipefail
 
 # The bucket the page names; every process of the stack is pointed at it.
@@ -33,7 +33,7 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/e2e/scripts/lib.sh"
 
 publiractl_image="${PUBLIRA_RESTORE_PUBLIRACTL_IMAGE:-publira/publiractl:local}"
 if ! docker image inspect "${publiractl_image}" > /dev/null 2>&1; then
-  e2e_err "the image ${publiractl_image} does not exist; run: task docker:build:publiractl"
+  e2e_err "the image ${publiractl_image} does not exist; run: pnpm build:docker:publiractl"
   exit 1
 fi
 
@@ -47,7 +47,9 @@ cleanup() {
   rm -rf "${work}"
   exit "${status}"
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 # The page writes its files to the directory the commands run from.
 cd "${work}"

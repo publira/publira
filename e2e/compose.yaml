@@ -11,9 +11,9 @@
 # stack can run from the same checkout.
 #
 # opensearch is in the `search` profile, which scripts/lib.sh turns on when a
-# run selects that search backend (`task e2e:search`); every other run leaves
+# run selects that search backend (`pnpm e2e:search`); every other run leaves
 # the server on the SQL backend and the engine off. jaeger is in the `tracing`
-# profile, which it turns on for a run that traces (`task e2e:tracing`); every
+# profile, which it turns on for a run that traces (`pnpm e2e:tracing`); every
 # other run traces nothing.
 
 name: publira-e2e

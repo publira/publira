@@ -1,7 +1,7 @@
 /**
  * Render the repository's images from the vector sources under `assets/`.
  *
- *     task images:gen
+ *     pnpm generate:images
  *
  * Nothing in the stack renders SVG on the way in — a fixture is picked in a
  * file field and a body page is uploaded to object storage — so the raster is

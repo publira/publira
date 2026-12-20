@@ -145,7 +145,7 @@ jobs:
               - '**/*.sh'
               - deleted|renamed: '**'
             # Narrower than test_go on purpose: golangci-lint only reads Go
-            # sources and server/.golangci.yml, and `task gen` writes its output
+            # sources and server/.golangci.yml, and `pnpm generate` writes its output
             # under server/, so a db/ or proto/ edit cannot change the result
             # without also touching server/**.
             lint_go:
@@ -239,9 +239,6 @@ jobs:
               - 'scripts/dev-env.sh'
               - 'scripts/dev-env/**'
               - 'e2e/scripts/**'
-              - 'Taskfile.yaml'
-              - 'e2e/Taskfile.yaml'
-              - 'mobile/Taskfile.yaml'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
               - '.github/actions/apt-install/**'
@@ -263,7 +260,6 @@ jobs:
             test_mobile:
               - *docs_excluded
               - 'mobile/**'
-              - 'Taskfile.yaml'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
               - 'scripts/setup-flutter.sh'
@@ -287,8 +283,6 @@ jobs:
               # A Run Script phase of the Xcode project runs it.
               - 'mobile/scripts/ios-check-app-config.sh'
               - 'mobile/scripts/ios-build-test.sh'
-              - 'mobile/Taskfile.yaml'
-              - 'Taskfile.yaml'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
               - 'scripts/setup-flutter.sh'
@@ -303,6 +297,7 @@ jobs:
               - 'e2e/compose.yaml'
               # The image the server runs in.
               - 'e2e/server/**'
+              - 'db/commands.sh'
               - 'e2e/scripts/db-setup.sh'
               - 'e2e/scripts/down.sh'
               - 'e2e/scripts/lib.sh'
@@ -320,7 +315,6 @@ jobs:
               - 'server/**'
               - 'db/migrations/**'
               - 'db/seeds/**'
-              - 'Taskfile.yaml'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
               - '.github/actions/apt-install/**'
@@ -359,7 +353,6 @@ jobs:
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
               - 'turbo.jsonc'
-              - 'Taskfile.yaml'
               - 'scripts/storage-init.sh'
               - 'scripts/storage-seed.sh'
               - '.github/workflows/ci.yml'
@@ -379,13 +372,13 @@ jobs:
               - 'server/api/publicapi/catalog_search_handlers.go'
               - 'server/internal/platformsearch/**'
               - 'server/cmd/publiractl/search.go'
+              - 'db/commands.sh'
               - 'db/query/catalog_index.sql'
               - 'db/query/platform_search.sql'
               - 'infra/docker/opensearch/**'
               - 'e2e/compose.yaml'
               - 'e2e/server/**'
               - 'e2e/scripts/**'
-              - 'e2e/Taskfile.yaml'
               - 'e2e/playwright.config.ts'
               - 'e2e/tests/catalog.search.spec.ts'
               - 'e2e/tests/platform.search-settings.spec.ts'
@@ -413,16 +406,15 @@ jobs:
               - 'db/**'
               - 'server/**'
               - 'infra/docker/publiractl/**'
+              - 'infra/docker/build.sh'
               - 'scripts/backup-and-restore.sh'
               - 'scripts/storage-init.sh'
               - 'scripts/storage-seed.sh'
               - 'e2e/compose.yaml'
               - 'e2e/server/**'
               - 'e2e/scripts/**'
-              - 'e2e/Taskfile.yaml'
               - 'e2e/playwright.config.ts'
               - 'e2e/tests/*.restore.spec.ts'
-              - 'Taskfile.yaml'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
               - '.github/actions/apt-install/**'
@@ -440,14 +432,14 @@ jobs:
               - 'compose.yaml'
               - 'db/**'
               - 'e2e/bootstrap/**'
-              # task dev starts every app and server, so any of their sources
+              - 'scripts/dev.ts'
+              # pnpm dev:all starts every app and server, so any of their sources
               # can break startup — Test / E2E covers web-storefront /
-              # web-admin / web-platform and their APIs, not the full task dev
+              # web-admin / web-platform and their APIs, not the full pnpm dev:all
               # surface.
               - 'apps/**'
               - 'packages/**'
               - 'server/**'
-              - 'Taskfile.yaml'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
@@ -486,7 +478,6 @@ jobs:
               - 'server/cmd/publiractl/**'
               - 'server/internal/deployenv/**'
               - '.github/actions/go-setup/**'
-              - 'Taskfile.yaml'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
               - '.github/actions/pnpm-setup/**'
@@ -517,7 +508,7 @@ jobs:
               - 'pnpm-workspace.yaml'
               - 'turbo.jsonc'
               - 'infra/docker/web/**'
-              - 'infra/docker/Taskfile.yaml'
+              - 'infra/docker/build.sh'
               - '.dockerignore'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
@@ -525,7 +516,7 @@ jobs:
               - *docs_excluded
               - 'server/**'
               - 'infra/docker/server/**'
-              - 'infra/docker/Taskfile.yaml'
+              - 'infra/docker/build.sh'
               - '.dockerignore'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
@@ -535,7 +526,7 @@ jobs:
               - 'infra/docker/publiractl/**'
               - 'db/migrations/**'
               - 'db/seeds/baseline/**'
-              - 'infra/docker/Taskfile.yaml'
+              - 'infra/docker/build.sh'
               - '.dockerignore'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
@@ -549,7 +540,7 @@ jobs:
               - 'pnpm-workspace.yaml'
               - 'turbo.jsonc'
               - 'infra/docker/node/**'
-              - 'infra/docker/Taskfile.yaml'
+              - 'infra/docker/build.sh'
               - '.dockerignore'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
@@ -559,7 +550,7 @@ jobs:
               - 'infra/docker/server/**'
               - 'infra/docker/publiractl/**'
               - 'infra/docker/node/**'
-              - 'infra/docker/Taskfile.yaml'
+              - 'infra/docker/build.sh'
               - '.dockerignore'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
@@ -643,7 +634,7 @@ jobs:
         uses: ./.github/actions/pnpm-setup
 
       - name: Dependencies / Install
-        run: pnpm task server:deps
+        run: pnpm install:server
 
       # Saved here, before anything can fail the job: `go mod tidy` has just
       # downloaded every module a package or a test imports, on every platform.
@@ -663,7 +654,7 @@ jobs:
         run: pnpm sqlc diff
 
       # buf has no `diff` subcommand, so regenerate and compare against the
-      # committed tree. These are the same `buf generate` calls that `task gen`
+      # committed tree. These are the same `buf generate` calls that `pnpm generate`
       # runs — `clean: true` lives in buf.gen.yaml so the recovery command below
       # really does reproduce this result. Staging before the comparison keeps additions
       # and deletions in the same diff as modifications — `git diff` alone would
@@ -674,7 +665,7 @@ jobs:
           pnpm buf generate --template packages/api-client/buf.gen.yaml
           git add -A -- server/internal/proto/gen packages/api-client/src/gen mobile/lib/api/gen
           if ! git diff --cached --exit-code -- server/internal/proto/gen packages/api-client/src/gen mobile/lib/api/gen; then
-            echo "::error::Generated protobuf code is out of date. Run \`task gen\` and commit the result."
+            echo "::error::Generated protobuf code is out of date. Run \`pnpm generate\` and commit the result."
             exit 1
           fi
 
@@ -969,9 +960,9 @@ jobs:
 
       - name: Validate / Bash Library Tests
         run: |
-          pnpm task dev-env:test
-          pnpm task e2e:test-lib
-          pnpm task mobile:test-device-ports
+          pnpm test:dev-env
+          pnpm test:e2e:lib
+          pnpm test:mobile:device-ports
 
   test-mobile:
     name: Test / Mobile
@@ -992,10 +983,10 @@ jobs:
         uses: ./.github/actions/pnpm-setup
 
       - name: Dependencies / Install
-        run: pnpm task mobile:deps
+        run: pnpm install:mobile
 
       - name: Validate / Format, Analyze, and Tests
-        run: pnpm task mobile:check
+        run: pnpm check:mobile
 
       # `flutter pub get` rewrites the committed plugin registrants under
       # mobile/linux/flutter/ from the resolved dependencies, so a pubspec.lock
@@ -1005,7 +996,7 @@ jobs:
         run: |
           git add -A -- mobile
           if ! git diff --cached --exit-code -- mobile; then
-            echo "::error::Files under mobile/ are out of date. Run \`task mobile:deps\` and commit the result."
+            echo "::error::Files under mobile/ are out of date. Run \`pnpm install:mobile\` and commit the result."
             exit 1
           fi
 
@@ -1038,8 +1029,10 @@ jobs:
           keytool -genkeypair -noprompt -keystore "${PUBLIRA_ANDROID_KEYSTORE}" \
             -storepass "${PUBLIRA_ANDROID_KEYSTORE_PASSWORD}" -keypass "${PUBLIRA_ANDROID_KEY_PASSWORD}" \
             -alias "${PUBLIRA_ANDROID_KEY_ALIAS}" -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Example Reader"
-          pnpm task mobile:build -- mobile/config/app.example.yaml apk
+          pnpm build:mobile
         env:
+          PUBLIRA_MOBILE_MANIFEST: mobile/config/app.example.yaml
+          PUBLIRA_MOBILE_BUILD_TARGET: apk
           PUBLIRA_BASE_URL: https://reader.example.com
           PUBLIRA_ANDROID_KEYSTORE: ${{ runner.temp }}/upload.jks
           PUBLIRA_ANDROID_KEYSTORE_PASSWORD: throwaway
@@ -1089,7 +1082,7 @@ jobs:
           arch: ${{ steps.setup.outputs.arch }}
           profile: pixel_6
           disable-animations: true
-          script: pnpm task mobile:test-integration
+          script: pnpm test:mobile:integration
         env:
           PUBLIRA_LIVE_API: "false"
 
@@ -1153,7 +1146,7 @@ jobs:
         uses: ./.github/actions/pnpm-setup
 
       - name: Build / Server
-        run: pnpm task server:build
+        run: pnpm build:server
 
       # A tar rather than the directory itself: an artifact does not keep the
       # executable bit.
@@ -1213,7 +1206,7 @@ jobs:
         run: |
           set -euo pipefail
           tar -xzf "${RUNNER_TEMP}/mobile-e2e-build.tgz"
-          pnpm mobile:e2e:up
+          pnpm up:e2e:mobile
 
       - name: Enable KVM
         run: |
@@ -1229,7 +1222,7 @@ jobs:
           arch: ${{ steps.setup.outputs.arch }}
           profile: pixel_6
           disable-animations: true
-          script: pnpm task mobile:test-integration -- --plain-name 'live public API'
+          script: pnpm test:mobile:integration --plain-name 'live public API'
         env:
           PUBLIRA_LIVE_API: "true"
 
@@ -1277,7 +1270,7 @@ jobs:
         uses: ./.github/actions/pnpm-setup
 
       - name: Dependencies / Install
-        run: pnpm task mobile:deps
+        run: pnpm install:mobile
 
       # What Xcode fetched, which it clones under the BUILD_DIR `flutter build`
       # sets for it. Measured on macos-latest with Xcode 26.6: fetching took 42 to
@@ -1297,8 +1290,8 @@ jobs:
 
       - name: Validate / iOS builds
         env:
-          PART: ${{ matrix.part }}
-        run: pnpm task mobile:test-ios-build -- "${PART}"
+          PUBLIRA_MOBILE_IOS_TEST_PART: ${{ matrix.part }}
+        run: pnpm test:mobile:ios-build
 
       # Every part resolves the same packages, so one of them saves the entry.
       - name: Cache / Save Swift packages
@@ -1340,10 +1333,10 @@ jobs:
         uses: ./.github/actions/pnpm-setup
 
       - name: Dependencies / Install
-        run: pnpm task server:deps
+        run: pnpm install:server
 
       - name: Build
-        run: pnpm task e2e:build
+        run: pnpm build:e2e
 
       # A tar rather than the directories themselves: the standalone output
       # of a pnpm workspace is full of symlinks, which an artifact does not
@@ -1430,7 +1423,7 @@ jobs:
         uses: ./.github/actions/pnpm-setup
 
       - name: Dependencies / Install
-        run: pnpm task server:deps
+        run: pnpm install:server
 
       # `playwright install --with-deps` installs the browser's system
       # packages with an apt call of its own, which downloads them from the
@@ -1494,7 +1487,7 @@ jobs:
         # Browsers, then the full lifecycle on the downloaded build. Always
         # tears down compose/apps (trap). Readiness failures print
         # "readiness failed: …" and never start Playwright.
-        run: pnpm task e2e:run-built -- --shard=${{ matrix.shard }}
+        run: pnpm e2e:prebuilt --shard=${{ matrix.shard }}
         env:
           CI: true
           PUBLIRA_E2E_GROUP: ${{ matrix.group }}
@@ -1609,7 +1602,7 @@ jobs:
         uses: ./.github/actions/pnpm-setup
 
       - name: Dependencies / Install
-        run: pnpm task server:deps
+        run: pnpm install:server
 
       # Installed ahead of `playwright install --with-deps` for the reason
       # `Test / E2E` gives.
@@ -1655,7 +1648,7 @@ jobs:
         # The same lifecycle as Test / E2E, with the engine in the compose
         # stack and the server and the worker on it, running the catalog
         # search and search settings specs alone.
-        run: pnpm task e2e:search
+        run: pnpm e2e:search
         env:
           CI: true
 
@@ -1718,7 +1711,7 @@ jobs:
         uses: ./.github/actions/pnpm-setup
 
       - name: Dependencies / Install
-        run: pnpm task server:deps
+        run: pnpm install:server
 
       # Installed ahead of `playwright install --with-deps` for the reason
       # `Test / E2E` gives.
@@ -1760,7 +1753,7 @@ jobs:
         # The seeded stack backed up and restored into empty services as the
         # backup runbook says, then checked as it says. Always tears the stack
         # down (trap).
-        run: pnpm task e2e:restore
+        run: pnpm e2e:restore
         env:
           CI: true
           PUBLIRA_TEST_POSTGRES_IMAGE: ${{ matrix.postgres-version && format('postgres:{0}', matrix.postgres-version) || '' }}
@@ -1821,10 +1814,9 @@ jobs:
       - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
 
-      # Installs dependencies itself (`task setup`); no separate deps step.
       # Always tears the compose project and dev processes down (trap).
       - name: Bootstrap check
-        run: pnpm task e2e:bootstrap
+        run: pnpm e2e:bootstrap
         env:
           CI: true
           PUBLIRA_TEST_POSTGRES_IMAGE: ${{ matrix.postgres-version && format('postgres:{0}', matrix.postgres-version) || '' }}
@@ -1857,7 +1849,7 @@ jobs:
       # front of echo backends, no apps. Always tears the compose project down
       # (trap).
       - name: Routing check
-        run: pnpm task e2e:routing
+        run: pnpm e2e:routing
         env:
           CI: true
 
@@ -1894,16 +1886,16 @@ jobs:
           build-cache: build
 
       - name: Validate / Compose config
-        run: pnpm task deploy:check
+        run: pnpm check:deploy
 
       # Every image the Compose file references, built into the local image
       # store as publira/<name>:local, the names the smoke test runs.
       - name: Build / Images
-        run: pnpm task docker:verify:full
+        run: pnpm verify:docker:full
 
       # Always tears the compose project and its volumes down (trap).
       - name: Smoke / Compose stack
-        run: pnpm task deploy:smoke
+        run: pnpm smoke:deploy
 
   build:
     name: Build
@@ -1931,13 +1923,13 @@ jobs:
         uses: ./.github/actions/pnpm-setup
 
       - name: Dependencies / Install
-        run: pnpm task server:deps
+        run: pnpm install:server
 
       - name: Build / Web
         run: pnpm build
 
       - name: Build / Server
-        run: pnpm task server:build
+        run: pnpm build:server
 
       # The entry every job that builds the server restores: this one builds
       # nothing else in Go and runs whenever server/ changes.
@@ -2024,39 +2016,28 @@ jobs:
       # image store (docker-container Buildx does not, and smoke needs docker run).
       - name: Build image
         env:
-          DOCKER_TASK: ${{ matrix.task }}
-          DOCKER_ARG: ${{ matrix.arg }}
-          DOCKER_EXTRA: ${{ matrix.extra }}
-        run: |
-          set -euo pipefail
-          # The server and publiractl roles take no build ARG, so an empty entry
-          # must not reach task as an empty task name.
-          args=()
-          if [ -n "${DOCKER_ARG}" ]; then
-            args+=("${DOCKER_ARG}")
-          fi
-          if [ -n "${DOCKER_EXTRA}" ]; then
-            args+=("${DOCKER_EXTRA}")
-          fi
-          pnpm task "${DOCKER_TASK}" "${args[@]}"
+          DOCKER_ROLE: ${{ matrix.role }}
+          PUBLIRA_DOCKER_APP: ${{ matrix.target }}
+          PUBLIRA_DOCKER_PORT: ${{ matrix.port }}
+        run: pnpm run "build:docker:${DOCKER_ROLE}"
 
       - name: Smoke / Web /healthz
         if: matrix.role == 'web'
         env:
-          APP_NAME: ${{ matrix.target }}
-          PORT: ${{ matrix.port }}
-        run: pnpm task docker:smoke:web "APP_NAME=${APP_NAME}" "PORT=${PORT}"
+          PUBLIRA_DOCKER_APP: ${{ matrix.target }}
+          PUBLIRA_DOCKER_PORT: ${{ matrix.port }}
+        run: pnpm smoke:docker:web
 
       - name: Smoke / Node service /livez /readyz
         if: matrix.role == 'node'
         env:
-          APP_NAME: ${{ matrix.target }}
-          PORT: ${{ matrix.port }}
-        run: pnpm task docker:smoke:node "APP_NAME=${APP_NAME}" "PORT=${PORT}"
+          PUBLIRA_DOCKER_APP: ${{ matrix.target }}
+          PUBLIRA_DOCKER_PORT: ${{ matrix.port }}
+        run: pnpm smoke:docker:node
 
       - name: Smoke / publiractl db migrate and db roles
         if: matrix.role == 'publiractl'
-        run: pnpm task docker:smoke:publiractl
+        run: pnpm smoke:docker:publiractl
 
   # Single required status check for the branch ruleset (shown as "CI / Summary").
   # Intermediate jobs may be skipped when their paths did not change.

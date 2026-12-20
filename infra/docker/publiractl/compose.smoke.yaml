@@ -1,4 +1,4 @@
-# Smoke check for the publiractl image: `task docker:smoke:publiractl` migrates
+# Smoke check for the publiractl image: `pnpm smoke:docker:publiractl` migrates
 # an empty database and creates its roles with nothing but PUBLIRA_DB_URL set,
 # which only works when the image carries db/migrations and db/seeds/baseline.
 

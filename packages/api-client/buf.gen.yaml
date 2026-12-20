@@ -5,7 +5,7 @@ version: v2
 # them: every plugin there runs on every input, and its type filters would
 # fail on a module that lacks the types they name.
 #
-# Run from the repository root after that template, as `task gen` does: `out`
+# Run from the repository root after that template, as `pnpm generate` does: `out`
 # is relative to the working directory, and its `clean: true` empties
 # `src/gen` first, which is why this template sets no `clean` of its own.
 #

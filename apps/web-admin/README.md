@@ -75,7 +75,7 @@ The payment webhook URL on Payment settings is the tenant's storefront (`storefr
 
 ### E2E build
 
-- `PUBLIRA_EXPOSE_TESTING_API` — `1` builds the console with the Next.js instant navigation testing API that `instant()` from `@next/playwright` drives. Set only by `task e2e:build`; it takes effect at `next build`, not at `next start`, and a deployment never sets it.
+- `PUBLIRA_EXPOSE_TESTING_API` — `1` builds the console with the Next.js instant navigation testing API that `instant()` from `@next/playwright` drives. Set only by `pnpm build:e2e`; it takes effect at `next build`, not at `next start`, and a deployment never sets it.
 
 ### Session cookie (JWE)
 

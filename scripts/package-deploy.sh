@@ -5,14 +5,13 @@
 #   bash scripts/package-deploy.sh 0.3.0 dist/
 #
 # The archive holds infra/deploy/ under one directory, publira-deploy-<version>/,
-# with the files an install runs from and nothing else: Taskfile.yaml is the
-# repository's own. The Caddyfile is a link into infra/proxy/ in the
+# with the files an install runs from. The Caddyfile is a link into infra/proxy/ in the
 # repository and a regular file in the archive, so the archive runs without a
 # checkout beside it. `.env.example` names the images of the version the
 # archive is made for, which is what keeps the images and the Compose file of
 # one release together.
 #
-# `task deploy:check` and `task deploy:smoke` run the install from an archive
+# `pnpm check:deploy` and `pnpm smoke:deploy` run the install from an archive
 # this script writes, so a file compose.yaml needs that the list below leaves
 # out fails there. The `Publish release` job attaches the archive to the
 # Release.

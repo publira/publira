@@ -48,7 +48,7 @@ EOF
 # The routers as the repository writes them, with every request-rate allowance
 # raised past anything the suite sends. Every spec reaches the edge from
 # loopback, so the specs running at one moment would share one client's
-# allowance and refuse each other at random; `task e2e:routing` is what holds
+# allowance and refuse each other at random; `pnpm e2e:routing` is what holds
 # the allowances themselves to infra/proxy/README.md.
 routes="${REPO_ROOT}/infra/proxy/traefik/dynamic/routes.yaml"
 unlimited='"average" 1000000 "burst" 1000000'

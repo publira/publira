@@ -193,7 +193,7 @@ install() {
   grant_kvm
   link_adb
   limit_gradle_heap
-  android_log "installed under ${ANDROID_HOME}; start the emulator with: task mobile:emulator-start"
+  android_log "installed under ${ANDROID_HOME}; start the emulator with: pnpm start:emulator"
 }
 
 # ~/Android, ~/.android, and ~/.gradle are volumes in the Dev Container, so the

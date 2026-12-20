@@ -75,7 +75,7 @@ func TestDevSeedRunsAgainOnTheDatabaseItSeeded(t *testing.T) {
 	}
 }
 
-// devSeedSQL reads db/seeds/dev.sql with what `task db:seed ENV=dev` passes.
+// devSeedSQL reads db/seeds/dev.sql with what `PUBLIRA_DB_SEED=dev pnpm seed:db` passes.
 func devSeedSQL(t *testing.T) string {
 	t.Helper()
 	path := filepath.Join("..", "..", "..", "db", "seeds", "dev.sql")

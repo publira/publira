@@ -109,7 +109,7 @@ const pollAgeGate = (page: Page) =>
  * the storefront would keep gating this tenant by whatever the console last
  * saved. It also describes the episode's pages, which is what makes "the body
  * opened" something the suite can see, so the fixtures behind those rows are
- * uploaded here rather than by `task e2e:db`: seeding this tenant for the whole
+ * uploaded here rather than by `pnpm setup:e2e:db`: seeding this tenant for the whole
  * stack would put it in the tenant list the platform baseline photographs.
  */
 const resetAgeVerification = async (): Promise<void> => {

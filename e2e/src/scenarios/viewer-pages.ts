@@ -3,7 +3,7 @@ import { SEED_TENANT } from "./multi-tenant";
 /**
  * The episode the reading and viewer suites open. Every seeded episode has a
  * body — `db/seeds/dev/060_images.sql` gives each one eight pages and
- * `task storage:seed` uploads them — so this is `Seed Episode 001-02` only
+ * `pnpm seed:storage` uploads them — so this is `Seed Episode 001-02` only
  * because the suites that assert on the first episode of the series are about
  * something else.
  */

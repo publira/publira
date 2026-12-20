@@ -2,7 +2,8 @@
 // build configuration from it, and runs `flutter build` with the tenant host
 // the manifest names.
 //
-//   dart run scripts/build.dart <manifest> <apk|appbundle|ios|ipa> [flutter build arguments]
+// Set PUBLIRA_MOBILE_MANIFEST and PUBLIRA_MOBILE_BUILD_TARGET, then run
+// pnpm build:mobile [flutter build arguments].
 //
 // The flavor is production unless the arguments name another. A production
 // build reads the origin it connects to from $PUBLIRA_BASE_URL, and signs
@@ -19,14 +20,33 @@ import 'app_manifest/signing.dart';
 import 'app_manifest/working_tree.dart';
 
 Future<void> main(List<String> arguments) async {
+  final mobileDirectory = File.fromUri(Platform.script).parent.parent;
+  if (Platform.isLinux) {
+    final attach = await Process.start(
+      'bash',
+      ['scripts/android-install.sh', '--attach'],
+      workingDirectory: mobileDirectory.path,
+      mode: ProcessStartMode.inheritStdio,
+    );
+    final code = await attach.exitCode;
+    if (code != 0) {
+      exit(code);
+    }
+  }
+
+  // pnpm runs from the package root, while manifest and keystore paths are
+  // relative to the caller's directory.
+  if (Platform.environment['INIT_CWD'] case final callerDirectory?) {
+    Directory.current = callerDirectory;
+  }
+
   final BuildRequest request;
   try {
-    request = BuildRequest.parse(arguments);
+    request = BuildRequest.parse(arguments, Platform.environment);
   } on BuildException catch (error) {
     stderr.writeln(error);
     exit(2);
   }
-  final mobileDirectory = File.fromUri(Platform.script).parent.parent;
   final manifestFile = File(request.manifestPath);
   final directory = generatedDirectory(mobileDirectory, Platform.environment);
 
@@ -75,7 +95,7 @@ Future<void> main(List<String> arguments) async {
     flutterArguments,
     workingDirectory: mobileDirectory.path,
     // Gradle reads a relative keystore path from mobile/; the one given here
-    // was named from where the task started, as the manifest was.
+    // was named from where pnpm was invoked, as the manifest was.
     environment: {
       if (Platform.environment[androidKeystoreVariable] case final keystore?
           when keystore.isNotEmpty)

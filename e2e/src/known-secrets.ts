@@ -98,7 +98,7 @@ const exported = (name: string): string => {
 
   if (!value) {
     throw new Error(
-      `${name} is unset: run the suite through \`task e2e:test\`, which sources e2e/scripts/lib.sh`
+      `${name} is unset: run the suite through \`pnpm test:e2e\`, which sources e2e/scripts/lib.sh`
     );
   }
 

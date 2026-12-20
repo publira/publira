@@ -148,7 +148,7 @@ typedef FieldViolation = ({String field, String reason});
 ///
 /// The wire format is walked by hand because there is no generated
 /// `google.rpc` message to parse it with: those types come from googleapis,
-/// which the `proto/` module does not depend on, and `task gen` generates them
+/// which the `proto/` module does not depend on, and `pnpm generate` generates them
 /// for the web apps' TypeScript alone. The fields read here are all the app
 /// needs of them.
 List<FieldViolation> fieldViolationDetailsOf(Object? details) {

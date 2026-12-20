@@ -1,6 +1,6 @@
 # proto
 
-This directory contains Protobuf definitions and contract decisions shared by multiple RPCs. As specified in [buf.gen.yaml](../buf.gen.yaml), generated output goes to `server/internal/proto/gen` (Go / Connect) and `packages/api-client/src/gen` (TypeScript); regenerate both with `task gen`.
+This directory contains Protobuf definitions and contract decisions shared by multiple RPCs. As specified in [buf.gen.yaml](../buf.gen.yaml), generated output goes to `server/internal/proto/gen` (Go / Connect) and `packages/api-client/src/gen` (TypeScript); regenerate both with `pnpm generate`.
 
 ## Compatibility with the previous release
 
@@ -111,4 +111,4 @@ No list RPC takes `offset` any longer: every one that did has its number and nam
 1. Add `token` and `limit` to the request, and `previous_token` and `next_token` to the response.
 2. Rewrite SQL as a keyset scan. Provide queries with a fixed `ORDER BY` for each sort order (and a reverse for previous-page direction), and index the sort-key combination.
 3. In the handler, process `pagination.NormalizeLimit`, `pagination.Decode`, fetch `limit + 1` items, then `pagination.Page`, assembling tokens from boundary rows.
-4. Run `task gen` and confirm `sqlc diff` is clean.
+4. Run `pnpm generate` and confirm `sqlc diff` is clean.

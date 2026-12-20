@@ -38,7 +38,7 @@ export COMPOSE_PROJECT_NAME="${PUBLIRA_ROUTING_PROJECT_NAME:-publira-routing-${P
 export PUBLIRA_ROUTING_ECHO="${PUBLIRA_ROUTING_DIR}/echo.ts"
 
 # Host ports the compose files publish. Offset from the Dev Container forwards
-# (3080 / 8080) so a local run can coexist with `task dev`.
+# (3080 / 8080) so a local run can coexist with `pnpm dev:all`.
 export PUBLIRA_ROUTING_EDGE_PORT="${PUBLIRA_ROUTING_EDGE_PORT:-13080}"
 # Traefik alone: the insecure API readiness reads routers and middlewares from.
 export PUBLIRA_ROUTING_TRAEFIK_API_PORT="${PUBLIRA_ROUTING_TRAEFIK_API_PORT:-18080}"

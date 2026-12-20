@@ -6,12 +6,12 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
 
 acquire_e2e_lock
 
-# `task db:setup` (migrate + dev seed) against the E2E Postgres: db/Taskfile.yaml
+# `pnpm setup:db` (migrate + dev seed) against the E2E Postgres: db/commands.sh
 # prefers PUBLIRA_DB_URL over the Dev Container `db` hostname, which does not
 # resolve here. The seeded tenants' hosts carry this run's edge port.
 
-e2e_log "running task db:setup against ${PUBLIRA_DB_URL}"
-(cd "${REPO_ROOT}" && PUBLIRA_EDGE_PORT="${PUBLIRA_E2E_EDGE_PORT}" task db:setup)
+e2e_log "running pnpm setup:db against ${PUBLIRA_DB_URL}"
+(cd "${REPO_ROOT}" && PUBLIRA_EDGE_PORT="${PUBLIRA_E2E_EDGE_PORT}" pnpm setup:db)
 
 # The dev seed names the Dev Container's `mailpit` service, a host that
 # resolves neither here nor on the CI runner: every server in this stack is a
@@ -104,12 +104,12 @@ psql "${PUBLIRA_DB_URL}" -v ON_ERROR_STOP=1 -c "
 # body pages.
 # The bucket is saved with the publiractl the stack's servers were built
 # beside, when there is one, rather than one `go run` compiles.
-e2e_log "running task storage:seed"
+e2e_log "running pnpm seed:storage"
 publiractl="${REPO_ROOT}/server/bin/publiractl"
 if [[ -x "${publiractl}" ]]; then
-  (cd "${REPO_ROOT}" && PUBLIRA_PUBLIRACTL="${publiractl}" task storage:seed)
+  (cd "${REPO_ROOT}" && PUBLIRA_PUBLIRACTL="${publiractl}" pnpm seed:storage)
 else
-  (cd "${REPO_ROOT}" && task storage:seed)
+  (cd "${REPO_ROOT}" && pnpm seed:storage)
 fi
 
 # The development seed dates its catalogue and its accounts from the moment it
@@ -141,7 +141,7 @@ psql "${PUBLIRA_DB_URL}" -v ON_ERROR_STOP=1 -q -f "${web_push_sql}"
 # the suite's first search must not find the storefront still on sql.
 if [[ "${PUBLIRA_E2E_SEARCH_BACKEND}" == "opensearch" ]]; then
   if [[ ! -x "${publiractl}" ]]; then
-    e2e_err "publiractl binary not found at ${publiractl}; run: task server:build"
+    e2e_err "publiractl binary not found at ${publiractl}; run: pnpm build:server"
     exit 1
   fi
   e2e_log "saving the search engine ${PUBLIRA_E2E_OPENSEARCH_URL}"

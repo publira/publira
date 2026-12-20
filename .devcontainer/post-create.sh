@@ -21,5 +21,4 @@ sudo chown vscode:vscode \
 mkdir -p "${GOTMPDIR}"
 
 pnpm install --frozen-lockfile
-pnpm task setup
-pnpm task db:setup
+pnpm run setup

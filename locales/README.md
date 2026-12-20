@@ -163,4 +163,4 @@ The app reads no catalog file at runtime. `scripts/generate-locale-registry.ts` 
 1. Add `<code>.json` to this directory with the same keys as every existing catalog
 2. Add `{ "code": "<code>", "label": "…", "intl": "…" }` to `locales` in `index.json`
 3. Run `pnpm locales:generate` to update generated files
-4. Run `pnpm preflight`, `task server:test-short`, and `task mobile:check`
+4. Run `pnpm preflight`, `pnpm test:server:short`, and `pnpm check:mobile`

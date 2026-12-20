@@ -43,13 +43,13 @@ Each area carries its own documentation: the `README.md` of a directory is the r
 
 ### Dev Container (the supported path)
 
-The repository ships a Dev Container under [`.devcontainer/`](.devcontainer/devcontainer.json) with the SDKs and system dependencies preinstalled, so a contributor who uses it installs only Docker and an editor that speaks the Dev Container protocol (VS Code with the Dev Containers extension, or the `devcontainer` CLI). The container image is `ghcr.io/publira/base-images/publira-dev`, built in the `publira/base-images` repository, and its `postCreateCommand` installs the workspace CLI tools with pnpm and runs `pnpm task setup` to initialize the database and the object storage bucket. The definition asks the host for four CPUs.
+The repository ships a Dev Container under [`.devcontainer/`](.devcontainer/devcontainer.json) with the SDKs and system dependencies preinstalled, so a contributor who uses it installs only Docker and an editor that speaks the Dev Container protocol (VS Code with the Dev Containers extension, or the `devcontainer` CLI). The container image is `ghcr.io/publira/base-images/publira-dev`, built in the `publira/base-images` repository, and its `postCreateCommand` installs the workspace CLI tools with pnpm and runs `pnpm run setup` to initialize the database and the object storage bucket. The definition asks the host for four CPUs.
 
 The dependency services — PostgreSQL, Valkey, RustFS, Mailpit, Jaeger, and a Traefik edge — start with the container. [Dependency services](#dependency-services) below explains how the container reaches them and which ports they are published on.
 
 ### Dependency services
 
-The repository-root `compose.yaml` defines every dependency service — PostgreSQL, Valkey (Redis protocol), RustFS (S3-compatible storage), Mailpit, and Jaeger — and the Traefik edge in front of a host-side `task dev`, and publishes each of them on `127.0.0.1`.
+The repository-root `compose.yaml` defines every dependency service — PostgreSQL, Valkey (Redis protocol), RustFS (S3-compatible storage), Mailpit, and Jaeger — and the Traefik edge in front of a host-side `pnpm dev:all`, and publishes each of them on `127.0.0.1`.
 
 ```bash
 docker compose up -d
@@ -64,7 +64,7 @@ The Dev Container starts the same file. `dockerComposeFile` in `.devcontainer/de
 | `rustfs` | `9000` / `9001` | S3 endpoint (path-style, bucket `publira`) / console UI at `http://localhost:9001/rustfs/console/` |
 | `mailpit` | `1025` / `8025` | SMTP intake / web UI at `http://localhost:8025`, where the mail sent through the seeded SMTP settings arrives |
 | `jaeger` | `4318` / `16686` | OTLP intake (http/protobuf) / query UI at `http://localhost:16686`. Traces are kept in memory, so a restart drops them |
-| `traefik` | `3080` | The edge in front of `task dev` |
+| `traefik` | `3080` | The edge in front of `pnpm dev:all` |
 | `opensearch` | `9200` | Catalog search engine (`search` profile only) |
 
 Loopback only: none of these services authenticates a caller, so they are never published on every interface.
@@ -86,29 +86,31 @@ Outside the Dev Container you install the toolchain yourself. Install the versio
 
 | Tool | Where the pin lives | Needed for |
 | --- | --- | --- |
-| Docker Engine with Compose v2 | Not pinned | The dependency services, the Testcontainers tests in `task server:test`, E2E |
+| Docker Engine with Compose v2 | Not pinned | The dependency services, the Testcontainers tests in `pnpm test:server`, E2E |
 | [pnpm](https://pnpm.io/) | `devEngines.packageManager` in [`package.json`](package.json) | The web apps and shared packages. Any pnpm 11 or later on `PATH` switches to the pinned version on its own; pnpm 10 and earlier ignore the pin and run the workspace as themselves |
 | Node.js | `devEngines.runtime` in [`package.json`](package.json) | Downloaded by pnpm on demand (`onFail: download`); nothing to install by hand |
 | Go | `go-version` in [`.github/workflows/ci.yml`](.github/workflows/ci.yml); [`server/go.mod`](server/go.mod) states the minimum the module accepts | The Go backend |
 | libvips (`libvips-dev` and `pkg-config`) | Not pinned; installed by the Go jobs in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Building and testing the Go backend, whose image delivery in `publira server` links libvips through Manael |
-| PostgreSQL client (`psql`) | Not pinned | `task db:setup` (the seeds) and `task db:console` |
-| AWS CLI | Not pinned | `task storage:init`, `task storage:seed` |
+| PostgreSQL client (`psql`) | Not pinned | `pnpm setup:db` (the seeds) and `pnpm console:db` |
+| AWS CLI | Not pinned | `pnpm init:storage`, `pnpm seed:storage` |
 | [Flutter](https://docs.flutter.dev/get-started/install) | `FLUTTER_VERSION`, and `FLUTTER_COMMIT` beside it, in [`.github/workflows/ci.yml`](.github/workflows/ci.yml); [`mobile/pubspec.yaml`](mobile/pubspec.yaml) states the Dart SDK constraint | The mobile app; [`scripts/setup-flutter.sh`](scripts/setup-flutter.sh) installs the pinned SDK on a workstation as it does in CI |
 
-The root [`package.json`](package.json) pins the CLI tools. From the repository root, run `pnpm install`, then invoke the tools with `pnpm <command>`, for example `pnpm task gen` or `pnpm sqlc diff`.
+The root [`package.json`](package.json) pins the CLI tools. From the repository root, run `pnpm install --frozen-lockfile`, then invoke the tools with `pnpm <command>`, for example `pnpm generate` or `pnpm sqlc diff`.
 
 With the SDKs and system dependencies installed:
 
 1. Start the dependency services with `docker compose up -d` from the repository root.
 2. Export the variables under [Environment variables on the host](#environment-variables-on-the-host). The defaults name the Compose services, which resolve only inside the Dev Container.
-3. Run `pnpm install`, then `pnpm task setup`. It installs the Node.js and Go dependencies, runs `flutter pub get`, applies the migrations and the seed, and fills the storage bucket with the images that seed's rows name. Without Flutter, run the pieces you need instead: `pnpm task server:deps`, `pnpm task db:setup`, and `pnpm task storage:seed`.
-4. Run `pnpm task dev` to start every server and web app, or the per-area tasks that `pnpm task --list` shows, and open them through the edge on `localhost:3080`.
+3. Run `pnpm install --frozen-lockfile`, then `pnpm run setup`. Setup installs the Go dependencies, runs `flutter pub get`, applies the migrations and the seed, and fills the storage bucket with the images that seed's rows name. Without Flutter, run the pieces you need instead: `pnpm install:server`, `pnpm setup:db`, and `pnpm seed:storage`.
+4. Run `pnpm dev:all` to start every server and web app, or choose a script from `pnpm run`, and open them through the edge on `localhost:3080`.
 
-The local checks use `pnpm install` and `pnpm task server:deps`, followed by the commands in [Verifying a change](#verifying-a-change).
+The local checks use `pnpm install --frozen-lockfile` and `pnpm install:server`, followed by the commands in [Verifying a change](#verifying-a-change).
+
+`pnpm dev` starts the web apps through Turbo. `pnpm test` runs the workspace unit tests, while `pnpm test:all` also runs the Go suite, including Testcontainers. Run browser tests separately with `pnpm e2e`.
 
 #### Environment variables on the host
 
-`.devcontainer/compose.yaml` passes the `app` container the Compose services by name (`db:5432`, `redis:6379`, `http://rustfs:9000`), and the default `PUBLIRA_DB_URL` of `db/Taskfile.yaml` names `db:5432` too; those names resolve only inside the Compose network. Outside the Dev Container, point every variable at loopback instead. `turbo.jsonc` passes `PUBLIRA_*` and `PNCH_*` through, so exported values reach `task dev` as is.
+`.devcontainer/compose.yaml` passes the `app` container the Compose services by name (`db:5432`, `redis:6379`, `http://rustfs:9000`), and the default `PUBLIRA_DB_URL` of `db/commands.sh` names `db:5432` too; those names resolve only inside the Compose network. Outside the Dev Container, point every variable at loopback instead. `turbo.jsonc` passes `PUBLIRA_*` and `PNCH_*` through, so exported values reach `pnpm dev:all` as is.
 
 ```bash
 export PUBLIRA_DB_URL="postgres://postgres:password@127.0.0.1:5432/publira?sslmode=disable"
@@ -146,7 +148,7 @@ export PUBLIRA_WEB_PLATFORM_INTERNAL_URL="http://127.0.0.1:4100"
 export PUBLIRA_TENANT_URL_SCHEME="http"
 ```
 
-The role users come from `db/seeds/baseline` and their development passwords from `db/seeds/dev/000_role_passwords.sql`; every server reads only the variables named for the roles it connects as, so each of them has to be set. `PUBLIRA_DB_URL` is the migration tooling's connection — `task db:*` and `publiractl db` connect with it — and the `publiractl job` subcommands are the only other readers, as a fallback. Inside the Dev Container, `.devcontainer/compose.yaml` and the default of `db/Taskfile.yaml` cover the same list. What the two keys protect is in [`@publira/web-session`](packages/web-session/README.md#environment-variables) for `PUBLIRA_AUTH_SECRET` and in [Authentication](server/README.md#authentication-jwt-access-tokens) in the server README for `PUBLIRA_AUTH_JWT_SECRET`. `PUBLIRA_WEB_SERVICE_TOKEN` is shared by `publira server` and web-admin, and `PUBLIRA_PLATFORM_SERVICE_TOKEN` by `publira server` and web-platform; each console refuses to start without its own. Without `PUBLIRA_REVALIDATE_TOKEN` everything starts, but the server and the worker drop no cache tags, so the web apps keep serving what they cached before an edit; with it, the server and the worker refuse to start unless at least one of the three `PUBLIRA_WEB_*_INTERNAL_URL` addresses is set, and those are the ports `task dev` starts the apps on. The passwords and access keys above, and the keys and tokens `.devcontainer/compose.yaml` sets, are for the local stack alone; never carry them into a deployment.
+The role users come from `db/seeds/baseline` and their development passwords from `db/seeds/dev/000_role_passwords.sql`; every server reads only the variables named for the roles it connects as, so each of them has to be set. `PUBLIRA_DB_URL` is the migration tooling's connection — the database scripts and `publiractl db` connect with it — and the `publiractl job` subcommands are the only other readers, as a fallback. Inside the Dev Container, `.devcontainer/compose.yaml` and the default of `db/commands.sh` cover the same list. What the two keys protect is in [`@publira/web-session`](packages/web-session/README.md#environment-variables) for `PUBLIRA_AUTH_SECRET` and in [Authentication](server/README.md#authentication-jwt-access-tokens) in the server README for `PUBLIRA_AUTH_JWT_SECRET`. `PUBLIRA_WEB_SERVICE_TOKEN` is shared by `publira server` and web-admin, and `PUBLIRA_PLATFORM_SERVICE_TOKEN` by `publira server` and web-platform; each console refuses to start without its own. Without `PUBLIRA_REVALIDATE_TOKEN` everything starts, but the server and the worker drop no cache tags, so the web apps keep serving what they cached before an edit; with it, the server and the worker refuse to start unless at least one of the three `PUBLIRA_WEB_*_INTERNAL_URL` addresses is set, and those are the ports `pnpm dev:all` starts the apps on. The passwords and access keys above, and the keys and tokens `.devcontainer/compose.yaml` sets, are for the local stack alone; never carry them into a deployment.
 
 Open the apps through the edge on `localhost:3080`, as in the Dev Container: `/images…` belongs to `publira server`, so only the edge serves an app and its images on one origin, and the development seed stores its tenant as `localhost:3080` and `admin.localhost:3080`, which an app on its own port does not answer to. The root `traefik` service reaches the host's processes as `host.docker.internal`, which Docker Desktop resolves itself and Docker Engine on Linux through the `host-gateway` mapping the service declares.
 
@@ -154,42 +156,42 @@ Open the apps through the edge on `localhost:3080`, as in the Dev Container: `/i
 
 ### Working in several worktrees
 
-When you work in several worktrees in parallel, pick a profile per worktree instead of sharing the default development environment. A profile separates the PostgreSQL database, the Valkey logical database, the RustFS bucket, the ports of every service, the cookie names, and the authentication and revalidation secrets. The plain `task setup` / `task dev` keep using the shared environment as before. A profile records where PostgreSQL, Valkey, and RustFS are when it is created: the hosts named by `PUBLIRA_DB_URL`, `PUBLIRA_REDIS_URL`, and `PUBLIRA_S3_ENDPOINT` in the shell that runs `task dev-env:create`, or the Compose service names when those are not exported. Inside the Dev Container nothing needs to be set. On the host, export the loopback variables under [Environment variables on the host](#environment-variables-on-the-host) first, as for the plain `task setup`.
+When you work in several worktrees in parallel, pick a profile per worktree instead of sharing the default development environment. A profile separates the PostgreSQL database, the Valkey logical database, the RustFS bucket, the ports of every service, the cookie names, and the authentication and revalidation secrets. The plain `pnpm run setup` / `pnpm dev:all` keep using the shared environment as before. A profile records where PostgreSQL, Valkey, and RustFS are when it is created: the hosts named by `PUBLIRA_DB_URL`, `PUBLIRA_REDIS_URL`, and `PUBLIRA_S3_ENDPOINT` in the shell that runs `pnpm create:dev-env`, or the Compose service names when those are not exported. Inside the Dev Container nothing needs to be set. On the host, export the loopback variables under [Environment variables on the host](#environment-variables-on-the-host) first, as for the plain `pnpm run setup`.
 
 ```bash
 # Once per new worktree (the identifier takes lowercase alphanumerics and -)
-task dev-env:create NAME=issue-1178
+PUBLIRA_DEV_ENV_PROFILE=issue-1178 pnpm create:dev-env
 
 # Database migration/seed and creation of the dedicated bucket. Safe to re-run.
-task dev-env:init
+pnpm init:dev-env
 
 # Start publira server (the API and images), the worker, email-renderer, and
 # the three Next.js apps together, behind an edge of this profile's own
-task dev-env:start
+pnpm start:dev-env
 
 # Show the URLs, the logs, and the assigned DB/Redis/bucket
-task dev-env:show
+pnpm show:dev-env
 
 # When you are done. Data is kept.
-task dev-env:stop
+pnpm stop:dev-env
 ```
 
-All three apps of a profile answer on one address, the port the profile's own edge listens on: it is the tenant site, `admin.localhost` on the same port is the tenant console, and `platform.localhost` the platform console, the way `localhost:3080` works in the Dev Container. That edge is a Traefik container running the routing every environment runs ([`infra/proxy/README.md`](infra/proxy/README.md)) against the profile's ports, so `task dev-env:start` needs Docker and `task dev-env:stop` takes the container down with the processes. Reaching an app on the port it listens on itself skips the edge, and `/images…` belongs to `publira server` rather than to any app, so a page opened that way shows every eye-catch, logo, and episode page as a broken image.
+All three apps of a profile answer on one address, the port the profile's own edge listens on: it is the tenant site, `admin.localhost` on the same port is the tenant console, and `platform.localhost` the platform console, the way `localhost:3080` works in the Dev Container. That edge is a Traefik container running the routing every environment runs ([`infra/proxy/README.md`](infra/proxy/README.md)) against the profile's ports, so `pnpm start:dev-env` needs Docker and `pnpm stop:dev-env` takes the container down with the processes. Reaching an app on the port it listens on itself skips the edge, and `/images…` belongs to `publira server` rather than to any app, so a page opened that way shows every eye-catch, logo, and episode page as a broken image.
 
 Load the same environment variables first when starting a single app as well. Each app's `dev` honors `PORT`, so you do not have to resolve default port collisions by hand.
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 pnpm dev --filter @publira/web-storefront
 ```
 
-`task dev-env:list` shows every profile and the worktree that selected it. To discard one, run `task dev-env:destroy NAME=<name>`. It checks that no worktree has the target selected and that it is stopped, then deletes only that profile's database, Redis DB, and bucket after you retype the name. It does not touch the shared development environment, E2E, or other profiles.
+`pnpm list:dev-env` shows every profile and the worktree that selected it. Set `PUBLIRA_DEV_ENV_PROFILE` to name the profile when creating, selecting or destroying it. To discard one, run `PUBLIRA_DEV_ENV_PROFILE=<name> pnpm destroy:dev-env`. It checks that no worktree has the target selected and that it is stopped, then deletes only that profile's database, Redis DB, and bucket after you retype the name. It does not touch the shared development environment, E2E, or other profiles.
 
-A profile records the shape it was written in, and a command that loads one refuses any other shape, naming the file and the commands that replace it. Profiles are not migrated: they hold nothing but local settings, and `task dev-env:destroy NAME=<name>` followed by `task dev-env:create` and `task dev-env:init` rebuilds one from the current shape.
+A profile records the shape it was written in, and a command that loads one refuses any other shape, naming the file and the commands that replace it. Profiles are not migrated: they hold nothing but local settings, and `PUBLIRA_DEV_ENV_PROFILE=<name> pnpm destroy:dev-env` followed by `pnpm create:dev-env` and `pnpm init:dev-env` rebuilds one from the current shape.
 
 A profile's secrets and run logs are stored under `~/.publira/dev-env` by default. Override the location with `PUBLIRA_DEV_ENV_HOME` only when you need to. The scripts create and drop a profile's database as the `postgres` superuser of `compose.yaml` on the profile's PostgreSQL host; `PUBLIRA_DEV_ENV_POSTGRES_ADMIN_URL` replaces that connection for a server with other credentials. Both variables are read solely by the development environment scripts.
 
-A new worktree has no `node_modules/`, so its first commit fails in the `oxfmt` job of the `pre-commit` [Git hook](#git-hooks) until `pnpm install` and `pnpm task server:deps` have run there. A worktree Claude Code creates under `.claude/worktrees/` — with `claude --worktree <name>`, or when you ask Claude to work in a worktree — gets its dependencies from a hook in [`.claude/settings.json`](.claude/settings.json) when the session starts in it or Claude enters it. A worktree you add yourself with `git worktree add`, and one a Claude Code subagent runs in, still needs those commands by hand.
+A new worktree has no `node_modules/`, so its first commit fails in the `oxfmt` job of the `pre-commit` [Git hook](#git-hooks) until `pnpm install --frozen-lockfile` and `pnpm install:server` have run there. A worktree Claude Code creates under `.claude/worktrees/` — with `claude --worktree <name>`, or when you ask Claude to work in a worktree — gets its dependencies from a hook in [`.claude/settings.json`](.claude/settings.json) when the session starts in it or Claude enters it. A worktree you add yourself with `git worktree add`, and one a Claude Code subagent runs in, still needs those commands by hand.
 
 ## Verifying a change
 
@@ -198,11 +200,11 @@ Run the commands that match the area you changed, from the repository root. They
 | Area | Commands |
 | --- | --- |
 | `apps/`, `packages/`, `locales/`, `scripts/*.ts` | `pnpm preflight` (locale catalog, `docs:check`, `typecheck`, `check`, `reader-parity:check`, `test`, `test:scripts`), and `pnpm build --filter <app>` for every Next.js app the change reaches before you open the pull request for review: `pnpm preflight` never runs `next build` |
-| `server/` | `task server:lint`, `task server:test-short`, and `go test` in `server/` on the packages that can see the change (database tests need Docker for Testcontainers), with the full `task server:test` when the change crosses packages widely; `task server:build` when `cmd/` changes |
-| `proto/`, `db/migrations/`, `db/query/`, `sqlc.yaml`, `buf.gen.yaml` | `task gen`, then `sqlc diff` must be clean, then the `server/` commands again; commit the regenerated output |
-| `db/migrations/` | `task db:reset`; the history is append-only once merged, so fix a mistake in a migration already on `main` with a new migration rather than by editing it |
-| `mobile/` | `task mobile:check` |
-| Behaviour that spans the web apps and the API | The affected specs and projects, through `task e2e -- <spec>` |
+| `server/` | `pnpm lint:server`, `pnpm test:server:short`, and `go test` in `server/` on the packages that can see the change (database tests need Docker for Testcontainers), with the full `pnpm test:server` when the change crosses packages widely; `pnpm build:server` when `cmd/` changes |
+| `proto/`, `db/migrations/`, `db/query/`, `sqlc.yaml`, `buf.gen.yaml` | `pnpm generate`, then `pnpm sqlc diff` must be clean, then the `server/` commands again; commit the regenerated output |
+| `db/migrations/` | `pnpm reset:db`; the history is append-only once merged, so fix a mistake in a migration already on `main` with a new migration rather than by editing it |
+| `mobile/` | `pnpm check:mobile` |
+| Behaviour that spans the web apps and the API | The affected specs and projects, through `pnpm e2e <spec>` |
 | `docs/`, and any `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, or skill under `skills/` | `pnpm docs:check`: the pages under `docs/<locale>/`, each translation against `docs/en/`, and every link from them or between those files to a file and a heading |
 | Everything | `pnpm check` formats and lints every file type oxfmt supports, Markdown included |
 
@@ -221,7 +223,7 @@ When a CI run is red, [`.github/workflows/README.md`](.github/workflows/README.m
   ```
 
 - **Keep one Issue per pull request.** Link it with `Fixes #NNN` in the body so the merge closes it. When a change needs several pull requests, split the Issue rather than the fix.
-- **Stack a change that spans the backend and the web apps.** The backend (`proto/`, `db/`, `server/`, and the code `task gen` generates from them) goes in a pull request against `main`, the web apps (`apps/`, `packages/`) in a second one stacked on it, and each closes its own Issue. A web edit that only follows from the backend change and has no screen of its own — an audit-log label and its catalog entries, a new entry in a table the web apps keep, a new service on an `@publira/api-client` client, a type or a call site re-fitted to regenerated code — stays in the backend pull request instead; anything a user sees or operates as new, a screen, a form, a control, or a flow, is still the stacked layer. Stacks are managed with GitHub's [`gh stack`](https://github.com/github/gh-stack) extension, which needs installing, and `rerere` turned on so that a conflict resolved in one layer is replayed in the layer above:
+- **Stack a change that spans the backend and the web apps.** The backend (`proto/`, `db/`, `server/`, and the code `pnpm generate` generates from them) goes in a pull request against `main`, the web apps (`apps/`, `packages/`) in a second one stacked on it, and each closes its own Issue. A web edit that only follows from the backend change and has no screen of its own — an audit-log label and its catalog entries, a new entry in a table the web apps keep, a new service on an `@publira/api-client` client, a type or a call site re-fitted to regenerated code — stays in the backend pull request instead; anything a user sees or operates as new, a screen, a form, a control, or a flow, is still the stacked layer. Stacks are managed with GitHub's [`gh stack`](https://github.com/github/gh-stack) extension, which needs installing, and `rerere` turned on so that a conflict resolved in one layer is replayed in the layer above:
 
   ```bash
   gh extension install github/gh-stack

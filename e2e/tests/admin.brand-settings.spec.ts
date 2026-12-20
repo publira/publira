@@ -321,7 +321,7 @@ const deleteDarkPaletteIfSet = async (page: Page): Promise<void> => {
 };
 
 /**
- * Save the seed tenant's dark palette back, as `task e2e:db` left it, so the
+ * Save the seed tenant's dark palette back, as `pnpm setup:e2e:db` left it, so the
  * suites after this one still find the storefront's Theme control.
  */
 const restoreSeedDarkPalette = async (page: Page): Promise<void> => {

@@ -1,7 +1,7 @@
 /**
  * Generate the provisional Publira mark from a pinned font.
  *
- *     task images:logo-mark
+ *     pnpm generate:logo-mark
  *
  * STAND-IN, NOT THE LOGO: the mark this writes holds the place of the
  * commissioned logo tracked in #3406, and is replaced by it wholesale.
@@ -20,7 +20,7 @@
  * outline has — integers, and the halves TrueType's implied on-curve points
  * land on — exact in the path data rather than rounded by a float formatter.
  *
- * `task images:gen` renders the rasters the web apps serve from the SVG this
+ * `pnpm generate:images` renders the rasters the web apps serve from the SVG this
  * writes; run it after this one.
  */
 

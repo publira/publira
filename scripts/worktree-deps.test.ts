@@ -109,8 +109,8 @@ describe("worktree-deps", () => {
 
     assert.equal(result.status, 0);
     assert.equal(result.stdout, `Installed the dependencies of ${worktree}.\n`);
-    assert.match(result.stderr, /fake pnpm install/u);
-    assert.match(result.stderr, /fake pnpm task server:deps/u);
+    assert.match(result.stderr, /fake pnpm install --frozen-lockfile/u);
+    assert.match(result.stderr, /fake pnpm install:server/u);
     assert.ok(existsSync(path.join(worktree, "node_modules")));
   });
 
@@ -138,6 +138,9 @@ describe("worktree-deps", () => {
 
     assert.equal(result.status, 1);
     assert.equal(result.stdout, "");
-    assert.match(result.stderr, /pnpm install failed in .* \(exit status 3\)/u);
+    assert.match(
+      result.stderr,
+      /pnpm install --frozen-lockfile failed in .* \(exit status 3\)/u
+    );
   });
 });

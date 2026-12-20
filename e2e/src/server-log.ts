@@ -56,7 +56,7 @@ export const e2eRunDir = (): string => {
 
   if (!runDir) {
     throw new Error(
-      "PUBLIRA_E2E_RUN_DIR is unset: run the suite through `task e2e:test`, which sources e2e/scripts/lib.sh"
+      "PUBLIRA_E2E_RUN_DIR is unset: run the suite through `pnpm test:e2e`, which sources e2e/scripts/lib.sh"
     );
   }
 

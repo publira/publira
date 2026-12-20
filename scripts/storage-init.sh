@@ -8,7 +8,7 @@
 # creates. The row signs with the ambient credential (AWS_ACCESS_KEY_ID and
 # AWS_SECRET_ACCESS_KEY), which each process finds for itself.
 #
-# The script is designed to be called from `task storage:init` and
+# The script is designed to be called from `pnpm init:storage` and
 # is safe to run repeatedly (idempotent).
 set -euo pipefail
 
@@ -59,7 +59,7 @@ save_platform_storage() {
   fi
 }
 
-# The Dev Container runs this from postCreate (`task setup`), where
+# The Dev Container runs this from postCreate (`pnpm run setup`), where
 # compose `depends_on` only orders startup and does not wait for the
 # RustFS healthcheck. Retry for a bounded window, then let the last
 # attempt fail loudly with the real error.

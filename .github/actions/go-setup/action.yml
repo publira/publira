@@ -4,7 +4,7 @@ description: Install Go, restore the module cache or download the modules, and r
 inputs:
   build-cache:
     description: >-
-      The compile whose build cache to restore: `build` for the server binaries (`task server:build`, and the `go run` of the same commands), or `test-<share>` for one share of `go test ./...` in `Test / Go` (`scripts/go-test-share.sh`). Empty restores the module cache alone.
+      The compile whose build cache to restore: `build` for the server binaries (`pnpm build:server`, and the `go run` of the same commands), or `test-<share>` for one share of `go test ./...` in `Test / Go` (`scripts/go-test-share.sh`). Empty restores the module cache alone.
     default: ""
 
 outputs:
@@ -76,7 +76,7 @@ runs:
     # One entry per kind of compile, keyed by everything under server/, so an
     # unchanged tree restores exactly what it compiles. A changed tree falls
     # back to the newest entry of its kind, whose dependencies and untouched
-    # packages still match. Measured on four cores, `task server:build` took
+    # packages still match. Measured on four cores, `pnpm build:server` took
     # 65 s cold, 30 s with only the dependencies cached, 23 s on an entry five
     # server commits behind, and 7 s, the link alone, on its own entry.
     #

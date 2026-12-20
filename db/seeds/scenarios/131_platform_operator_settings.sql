@@ -40,7 +40,7 @@ WHERE pu.public_id = 'AsetPFUSAAA1'
 ON CONFLICT (platform_user_id, role) DO NOTHING;
 
 -- The suite changes Reply-to on the single platform SMTP row. Host and port
--- stay whatever `task e2e:db` pointed at Mailpit, so this restore must not
+-- stay whatever `pnpm setup:e2e:db` pointed at Mailpit, so this restore must not
 -- write those columns.
 UPDATE platform_smtp_config
 SET reply_to = 'support@platform.local',

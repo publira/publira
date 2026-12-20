@@ -18,7 +18,7 @@ The web frontends. Turborepo manages one Next.js app per host.
 pnpm dev
 
 # Start every app together with the Go server
-task dev
+pnpm dev:all
 
 # Start one app
 pnpm dev --filter @publira/web-storefront
@@ -27,4 +27,4 @@ pnpm dev --filter @publira/web-platform
 pnpm dev --filter @publira/email-renderer
 ```
 
-With a worktree profile, run `eval "$(task --silent dev-env:env)"` before the usual command. `pnpm dev` of `web-storefront`, `web-admin`, and `web-platform` honors `PORT`, so each one listens on the port the profile assigned.
+With a worktree profile, run `eval "$(pnpm --silent export:dev-env)"` before the usual command. `pnpm dev` of `web-storefront`, `web-admin`, and `web-platform` honors `PORT`, so each one listens on the port the profile assigned.

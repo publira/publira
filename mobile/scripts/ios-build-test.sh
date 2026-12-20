@@ -3,11 +3,10 @@
 # app manifest reached the built app: the dev flavor for the simulator from
 # Publira's own manifest, then the production flavor, unsigned, from a manifest
 # whose app name Xcode would misread if it were not escaped. Needs macOS with
-# Xcode, and `task mobile:deps` run first.
+# Xcode, and `pnpm install:mobile` run first.
 #
-#   ios-build-test.sh [dev|production-simulator|production-device]
-#
-# With no argument it runs every part, one after another. Each part generates
+# PUBLIRA_MOBILE_IOS_TEST_PART selects dev, production-simulator, or
+# production-device. When unset the script runs all three parts in order. Each part generates
 # the configuration it builds from, so `Test / Mobile iOS` runs them in jobs of
 # their own: a part added here is a matrix entry in ci.yml too.
 set -euo pipefail
@@ -97,7 +96,8 @@ run_production_simulator() {
   write_tenant_manifest
 
   echo '--- production flavor, simulator, a tenant manifest'
-  dart run scripts/build.dart "${manifest}" ios --simulator --debug
+  PUBLIRA_MOBILE_MANIFEST="${manifest}" PUBLIRA_MOBILE_BUILD_TARGET=ios \
+    dart run scripts/build.dart --simulator --debug
   expect_info "${simulator_app}" CFBundleIdentifier com.example.reader
   expect_info "${simulator_app}" CFBundleDisplayName "${app_name}"
   expect_info "${simulator_app}" CFBundleURLTypes:0:CFBundleURLSchemes:0 \
@@ -122,7 +122,8 @@ run_production_device() {
   write_tenant_manifest
 
   echo '--- production flavor, device, unsigned, a tenant manifest'
-  dart run scripts/build.dart "${manifest}" ios --no-codesign
+  PUBLIRA_MOBILE_MANIFEST="${manifest}" PUBLIRA_MOBILE_BUILD_TARGET=ios \
+    dart run scripts/build.dart --no-codesign
   expect_info "${device_app}" CFBundleIdentifier com.example.reader
   expect_info "${device_app}" CFBundleDisplayName "${app_name}"
   expect_info "${device_app}" CFBundleURLTypes:0:CFBundleURLSchemes:0 \
@@ -155,7 +156,7 @@ run_production_device() {
 
 status_before="$(git status --porcelain --untracked-files=all)"
 
-case "${1:-all}" in
+case "${PUBLIRA_MOBILE_IOS_TEST_PART:-all}" in
   dev) run_dev ;;
   production-simulator) run_production_simulator ;;
   production-device) run_production_device ;;
@@ -164,7 +165,7 @@ case "${1:-all}" in
     run_production_simulator
     run_production_device
     ;;
-  *) fail "unknown part '$1': dev, production-simulator, or production-device" ;;
+  *) fail "unknown part '${PUBLIRA_MOBILE_IOS_TEST_PART}': dev, production-simulator, or production-device" ;;
 esac
 
 status_after="$(git status --porcelain --untracked-files=all)"

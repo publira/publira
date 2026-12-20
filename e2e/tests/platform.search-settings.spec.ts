@@ -20,7 +20,7 @@ const SEARCH_PATH = "/services/search";
 
 /**
  * Which engine `scripts/db-setup.sh` saved: OpenSearch under
- * `task e2e:search`, nothing — the SQL engine — in every other run.
+ * `pnpm e2e:search`, nothing — the SQL engine — in every other run.
  */
 const onOpenSearch = process.env.PUBLIRA_E2E_SEARCH_BACKEND === "opensearch";
 const OPENSEARCH_URL = process.env.PUBLIRA_E2E_OPENSEARCH_URL ?? "";
@@ -188,7 +188,7 @@ const expectOpenSearchAnswering = async (answering: boolean): Promise<void> => {
  * The Platform Console's catalog search settings: the engine every tenant's
  * storefront searches with, and the switch from one to another.
  *
- * Under `task e2e:search` it moves the stack from OpenSearch to PostgreSQL and
+ * Under `pnpm e2e:search` it moves the stack from OpenSearch to PostgreSQL and
  * back; in every other run there is no engine to move to, so it shows a build
  * that cannot reach one, which leaves the search on PostgreSQL throughout.
  */

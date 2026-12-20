@@ -214,4 +214,4 @@ return {
 ## Working rules
 
 - Everything under `src/gen/` is generated; never edit it by hand
-- An API change starts in `proto/`, then `task gen` regenerates the client
+- An API change starts in `proto/`, then `pnpm generate` regenerates the client

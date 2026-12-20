@@ -3,7 +3,7 @@
 # The check must exercise the *real* dependency-service definitions (image,
 # volume mount) because that is where the regression it guards against happened.
 # Only the three data stores are started; `mailpit` / `jaeger` stay down
-# and `task dev` runs on the host.
+# and `pnpm dev:all` runs on the host.
 #
 # This file changes the two things a host-side check needs:
 #   - published ports, offset from e2e/compose.yaml (5433 / 6380 / 9003) so a

@@ -2,9 +2,9 @@
 # Dev-environment bootstrap check.
 #
 #   phase 1  fresh Compose project + empty Postgres volume
-#   phase 2  task setup → migrations clean, dev seed applied and re-runnable
+#   phase 2  pnpm run setup → migrations clean, dev seed applied and re-runnable
 #   phase 3  db restart → migration state and seed data persist
-#   phase 4  task dev → every API / gRPC / image / Next.js service ready
+#   phase 4  pnpm dev:all → every API / gRPC / image / Next.js service ready
 #
 # Always tears down (success, failure, or interrupt) and collects Compose and
 # application logs into e2e/bootstrap/.run/logs when the run fails.
@@ -15,7 +15,7 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
 
 ensure_run_dirs
 
-for cmd in docker task psql migrate wait4x; do
+for cmd in docker pnpm psql migrate wait4x; do
   if ! command -v "${cmd}" > /dev/null 2>&1; then
     bootstrap_fail "required command not found: ${cmd}"
   fi
@@ -58,10 +58,10 @@ bash "${PUBLIRA_BOOTSTRAP_SCRIPTS_DIR}/up.sh"
 bash "${PUBLIRA_BOOTSTRAP_SCRIPTS_DIR}/setup.sh"
 bash "${PUBLIRA_BOOTSTRAP_SCRIPTS_DIR}/restart-db.sh"
 
-# Local escape hatch: the dev ports are fixed, so a running `task dev` would
+# Local escape hatch: the dev ports are fixed, so a running `pnpm dev:all` would
 # otherwise make phase 4 fail on the port preflight. Never set this in CI.
 if [[ "${PUBLIRA_BOOTSTRAP_SKIP_DEV:-0}" == "1" ]]; then
-  bootstrap_log "PUBLIRA_BOOTSTRAP_SKIP_DEV=1 — skipping phase 4 (task dev)"
+  bootstrap_log "PUBLIRA_BOOTSTRAP_SKIP_DEV=1 — skipping phase 4 (pnpm dev:all)"
 else
   bash "${PUBLIRA_BOOTSTRAP_SCRIPTS_DIR}/dev-up.sh"
   bash "${PUBLIRA_BOOTSTRAP_SCRIPTS_DIR}/dev-wait.sh"

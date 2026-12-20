@@ -37,20 +37,26 @@ class BuildRequest {
     required this.flutterArguments,
   });
 
-  /// Reads `<manifest> <target> [flutter build arguments]`.
-  factory BuildRequest.parse(List<String> arguments) {
-    if (arguments.length < 2 ||
-        arguments[0].startsWith('-') ||
-        !buildTargets.contains(arguments[1])) {
+  factory BuildRequest.parse(
+    List<String> arguments,
+    Map<String, String> environment,
+  ) {
+    final manifestPath = environment['PUBLIRA_MOBILE_MANIFEST'];
+    final target = environment['PUBLIRA_MOBILE_BUILD_TARGET'];
+    if (manifestPath == null || manifestPath.trim().isEmpty) {
       throw const BuildException([
-        'usage: task mobile:build -- <manifest> '
-            '<apk|appbundle|ios|ipa> [flutter build arguments]',
+        'Set PUBLIRA_MOBILE_MANIFEST to the app manifest path.',
+      ]);
+    }
+    if (target == null || !buildTargets.contains(target)) {
+      throw const BuildException([
+        'Set PUBLIRA_MOBILE_BUILD_TARGET to apk, appbundle, ios, or ipa.',
       ]);
     }
     return BuildRequest(
-      manifestPath: arguments[0],
-      target: arguments[1],
-      flutterArguments: arguments.sublist(2),
+      manifestPath: manifestPath,
+      target: target,
+      flutterArguments: arguments,
     );
   }
 

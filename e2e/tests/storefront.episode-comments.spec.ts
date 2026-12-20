@@ -122,7 +122,7 @@ const pollEpisodePage = <T>(page: Page, read: () => Promise<T>) =>
  *
  * It also describes the episode's pages, and the reader has to turn past the
  * last of them to reach the comments at all, so the fixtures behind those rows
- * are uploaded here rather than by `task e2e:db`: seeding this tenant for the
+ * are uploaded here rather than by `pnpm setup:e2e:db`: seeding this tenant for the
  * whole stack would put it in the tenant list the platform baseline
  * photographs.
  */

@@ -4,7 +4,7 @@
 #
 # The build passes whether a directly imported module is marked `// indirect`
 # or not, so an untidy go.mod only surfaces as an unrelated diff in whichever
-# pull request next runs `task server:tidy`. CI runs the same script in
+# pull request next runs `pnpm install:server`. CI runs the same script in
 # `Lint / Go`.
 set -euo pipefail
 
@@ -18,7 +18,7 @@ status=0
 diff="$(go mod tidy -diff)" || status=$?
 if [[ -n "${diff}" ]]; then
   printf '%s\n' "${diff}"
-  message="server/go.mod or server/go.sum is not tidy. Run 'task server:tidy' and commit the result."
+  message="server/go.mod or server/go.sum is not tidy. Run 'pnpm install:server' and commit the result."
   if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
     echo "::error file=server/go.mod::${message}"
   else

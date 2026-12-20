@@ -4,7 +4,7 @@
  * views of `Seed Series 030` and three of `Seed Series 014`, with the features
  * the batch builds from them.
  *
- * `task e2e:db` seeds the development data, so this order is part of the state
+ * `pnpm setup:e2e:db` seeds the development data, so this order is part of the state
  * every suite starts from. Series are named by their `public_id`, which is what
  * a card's link carries.
  */

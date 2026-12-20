@@ -3,7 +3,7 @@
 The command that operates a Publira install. It connects to PostgreSQL directly rather than through ConnectRPC, so it works on a deployment that serves no platform API. The first argument names a group of commands, or a command of its own: `db` applies the database migrations, creates the login roles every process connects as, reports the schema version, seals every stored secret again with the primary encryption key, and derives again the hint stored beside each saved credential, `env` writes the `.env` of a deployment with every secret generated, `job` is the manual interface to the maintenance jobs, whose second argument names the job, `setup` brings an install from an empty database to a tenant an administrator signs in to, `operator` lets a Platform Console operator who lost their two-step verification sign in again, `outbox` lists the outbox events the worker gave up on and returns them to its queue, `platform` saves the platform's default locale, the time zone new tenants start on, and the currency a tenant with no payment settings sells in, `policy` changes the platform's security policy and the community limit defaults, `retention` changes how long expiring records are kept where a tenant has set nothing, `search` rebuilds the OpenSearch catalog index from the database, `smtp` saves and tests the SMTP settings the platform's mail is sent with, `storage` saves and tests the object store every process keeps images in, `tenant` creates and manages a tenant, its members, and its administrators in place of the Platform Console, and `webpush` turns on the browser notifications the platform signs with its VAPID key pair.
 
 ```bash
-task server:build
+pnpm build:server
 ./server/bin/publiractl db migrate
 ./server/bin/publiractl job aggregate-content-stats
 ./server/bin/publiractl tenant create --name "Example Comics" --domain comics.example.com --default-locale en
@@ -20,7 +20,7 @@ The secrets `publiractl` reads from its environment rather than stores — every
 The container image carries the same binary, with the command passed as container arguments:
 
 ```bash
-task docker:build:publiractl
+pnpm build:docker:publiractl
 docker run --rm -e PUBLIRA_DB_URL publira/publiractl:local db migrate
 docker run --rm publira/publiractl:local job purge-content-events
 ```
@@ -32,7 +32,7 @@ Applies `db/migrations/` to a database, creates the PostgreSQL login roles every
 | Command | What it does |
 | --- | --- |
 | `db migrate` | Applies every pending migration and exits zero, also when there is nothing to apply. The structured log records the version it started from and the version it ended at. A dirty database is refused before anything runs |
-| `db roles` | Applies `db/seeds/baseline/` — the same files `task db:seed ENV=prod` applies with `psql` — in one transaction: the six login roles and `publira_rls_bypass`, their grants, the `publira_rls_bypass` policy on every table under row-level security, which lets the roles that work across tenants read every tenant's rows, and the transfer of River's objects to `publira_outbox`. Then it sets the passwords it is given, and prints what it did to each login role |
+| `db roles` | Applies `db/seeds/baseline/` — the same files `PUBLIRA_DB_SEED=prod pnpm seed:db` applies with `psql` — in one transaction: the six login roles and `publira_rls_bypass`, their grants, the `publira_rls_bypass` policy on every table under row-level security, which lets the roles that work across tenants read every tenant's rows, and the transfer of River's objects to `publira_outbox`. Then it sets the passwords it is given, and prints what it did to each login role |
 | `db version` | Prints the version `schema_migrations` records (`0` for a database no migration has touched) and whether it is dirty |
 | `db reseal` | Opens every sealed value the database holds with the configured encryption keys, seals each one a key other than the primary sealed again with the primary key, and prints, per key ID a value names, how many it sealed again, how many the primary key sealed already, and how many no configured key opens. `--dry-run` opens and counts the same values and writes nothing |
 | `db rehint` | Opens every saved credential that the console shows a hint of — the payment, in-app purchase, inbound email, and Sign in with Apple credentials, and the webhook signing secrets — derives its hint the way a save derives it now, writes the hints that differ, and prints, per table, how many it wrote, how many were current, and how many it left as they are because no configured key opens the credential. `--dry-run` opens and counts the same values and writes nothing |
@@ -69,7 +69,7 @@ An install goes from an empty database to serving in this order, every step from
 Given `PUBLIRA_DB_URL` as well, `setup` runs steps 1 and 2 itself before its own, so an install that brings its processes up after `setup` has run, as the Compose file does, needs no other command.
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 go -C server run ./cmd/publiractl db version
 ```
 
@@ -99,7 +99,7 @@ The secrets are the ones `deployenv.Secrets` (`internal/deployenv`) lists, each 
 | 32 random bytes as base64 | `PUBLIRA_AUTH_JWT_SECRET`, `PUBLIRA_WEB_STOREFRONT_AUTH_SECRET`, `PUBLIRA_WEB_ADMIN_AUTH_SECRET`, `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`, `PUBLIRA_WEB_SERVICE_TOKEN`, `PUBLIRA_PLATFORM_SERVICE_TOKEN` |
 | One encryption key, `k1:` and 32 random bytes as base64, and `k1` as the primary | `PUBLIRA_SECRET_ENCRYPTION_KEYS`, `PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID` |
 
-`task deploy:check` fails when `infra/deploy/.env.example` gains a secret the list does not hold. The image runs it as well, with the working directory mounted and the host user's IDs, so the file it writes is the operator's:
+`pnpm check:deploy` fails when `infra/deploy/.env.example` gains a secret the list does not hold. The image runs it as well, with the working directory mounted and the host user's IDs, so the file it writes is the operator's:
 
 ```bash
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/work -w /work ghcr.io/publira/publiractl:<version> env generate
@@ -111,7 +111,7 @@ go -C server run ./cmd/publiractl env generate --template "$PWD/infra/deploy/.en
 Brings an install from an empty database to a tenant site and a tenant console an administrator can sign in to, in one run. It holds no logic of its own: each step saves through the package the step's own command uses, and files the same audit entries under the `system` actor.
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 go -C server run ./cmd/publiractl setup
 ```
 
@@ -168,7 +168,7 @@ Without `PUBLIRA_DB_URL` both steps are left to the install, which runs `db migr
 Recovers a Platform Console operator's account where no operator can sign in to do it. The Platform Console has no equivalent: `PlatformAuthService.DisableMfa` removes only the signed-in operator's own factor, and asks for a code from it.
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 go -C server run ./cmd/publiractl operator reset-mfa --email operator@example.com
 ```
 
@@ -195,7 +195,7 @@ The lift reaches the servers through the counters they share, so it needs `PUBLI
 Lists the outbox events [`publira worker`](../publira/README.md#publira-worker) gave up on, and returns them to its queue once whatever failed them is fixed. The worker never revives a `dead` event on its own, so after an outage that outlasted an event's retry budget — an SMTP server, a store's API — this is what sends the mail or settles the purchase it held.
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 go -C server run ./cmd/publiractl outbox list
 go -C server run ./cmd/publiractl outbox list --type contact_message_reply_email --tenant comics.example.com
 go -C server run ./cmd/publiractl outbox requeue --event 0199b5f0-1c2e-7c41-9a8e-3f5d2a6b7c80
@@ -224,7 +224,7 @@ Environment variables:
 Saves the platform's default locale, which the Platform Console displays in, and the default time zone every new tenant starts on. It does what `PlatformSettingsService` does from the Platform Console, through the same implementation, `internal/platformconfig`.
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 go -C server run ./cmd/publiractl platform set --default-locale en --default-timezone Asia/Tokyo
 go -C server run ./cmd/publiractl platform show
 ```
@@ -247,7 +247,7 @@ Environment variables:
 Changes the platform policy: the tenant-admin and platform-operator MFA requirements, whether tenants may issue coins, the step-up password limit, the sign-in limits, the in-app purchase confirmation limit, the mail limits, the anonymous read limits, the community limits every tenant starts from and may loosen up to, and where the list of disposable email domains is read from. It does what `PlatformPolicyService` does from the Platform Console, through the same implementation, `internal/platformpolicy`. An install that saves no policy runs on the built-in defaults, so this is for an install that wants a value other than one of them.
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 go -C server run ./cmd/publiractl policy set --mfa-required-for-tenant-admin --comment-post-per-minute 5
 go -C server run ./cmd/publiractl policy show
 ```
@@ -318,7 +318,7 @@ Environment variables:
 Changes the platform's retention defaults: how long each kind of expiring record is kept for every tenant that has set no period of its own. It does what `PlatformPolicyService.UpdatePlatformRetentionDefaults` does from the Platform Console, through the same implementation, `internal/retention`. A tenant's own periods are saved from its admin console and are not changed here. An install that saves no defaults keeps the built-in periods under [Retention periods](#retention-periods).
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 go -C server run ./cmd/publiractl retention set --content-event-days 30
 go -C server run ./cmd/publiractl retention show
 ```
@@ -341,7 +341,7 @@ Environment variables:
 Saves, tests, and rebuilds the engine the public catalog searches find their hits through. `search set`, `search show`, and `search test` do what `PlatformSearchSettingsService` does from the Platform Console, through the same implementation, `internal/platformsearch`; see [Catalog search](../../README.md#catalog-search) for how a saved engine reaches the processes that search.
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 go -C server run ./cmd/publiractl search set --engine opensearch --url https://search.example.com --username publira --password-stdin < /run/secrets/search-password
 go -C server run ./cmd/publiractl search set --engine opensearch --url https://search.example.com --username publira --analysis-file korean-analysis.json
 go -C server run ./cmd/publiractl search set --engine opensearch --url https://search.example.com --username publira --locale-analysis-file en=english-analysis.json
@@ -389,7 +389,7 @@ Environment variables:
 Saves and tests the SMTP settings the worker sends the platform's mail with: the Platform Console's own mail, and the mail of every tenant that saves no SMTP settings of its own, tenant administrator invitations included. It does what `PlatformEmailSettingsService` does from the Platform Console, through the same implementation, `internal/platformsmtp`.
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 printf '%s' "$SMTP_PASSWORD" | go -C server run ./cmd/publiractl smtp set \
   --host smtp.example.com \
   --port 587 \
@@ -430,7 +430,7 @@ Environment variables:
 Saves and tests the object store, S3-compatible or Google Cloud Storage, `publira server` uploads to and reads images from, and the orphan sweep lists and deletes in. It does what `PlatformStorageSettingsService` does from the Platform Console, through the same implementation, `internal/platformstorage`. Creating the bucket stays with whoever provisions it, or, for an S3 bucket, with [`setup --create-bucket`](#setup).
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 printf '%s' "$AWS_SECRET_ACCESS_KEY" | go -C server run ./cmd/publiractl storage set \
   --bucket publira-images \
   --region ap-northeast-1 \
@@ -478,7 +478,7 @@ Environment variables:
 Does to a tenant what `PlatformTenantService` does from the Platform Console, through the same implementation — `internal/platformtenants` and `internal/tenantmembers` — so every command writes the rows the corresponding RPC writes. Every command but `create` names its tenant with `--tenant`, by public ID or by domain.
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 go -C server run ./cmd/publiractl tenant create \
   --name "Example Comics" \
   --domain comics.example.com \
@@ -539,7 +539,7 @@ Environment variables:
 Turns on Web Push by saving the subject push services reach the platform at, generating the VAPID key pair every browser subscription is made against when none is stored. It does what `PlatformWebPushSettingsService` does from the Platform Console, through the same implementation, `internal/webpushsettings`. Web Push is optional: an install that never saves a subject sends no browser notifications and fails nothing.
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 go -C server run ./cmd/publiractl webpush init --subject mailto:push@example.com
 go -C server run ./cmd/publiractl webpush show
 ```
@@ -594,7 +594,7 @@ Each job reads its own environment variables — the prefixes do not overlap. It
 Files the analytics counterpart of every stored episode read that does not have one yet, across every tenant, except a read older than the cutoff `purge-content-events` last applied to its tenant: that read's event is one the purge has taken, and filing it again would only hand the next purge the same row. It is safe to run at any cadence, including alongside the API, and running it again after it has caught up writes nothing.
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 go -C server run ./cmd/publiractl job project-episode-reads
 ```
 
@@ -619,10 +619,10 @@ It also rebuilds the day's `reader_daily_activity` from `content_events`: one ro
 
 It also rebuilds the day's `episode_page_reach_stats` from `episode_reading_positions`: for each episode, how many of the readers whose saved position was last moved during the day reached each page, which is what `GetEpisodeDropOff` reports. A position keeps no history, so a rebuild of a day that has already been rebuilt counts only the readers who have not moved since; the others are counted on the later day they moved on.
 
-For local development use the `PUBLIRA_CONTENT_STATS_DB_URL` that `task --silent dev-env:env` prints.
+For local development use the `PUBLIRA_CONTENT_STATS_DB_URL` that `pnpm --silent export:dev-env` prints.
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 PUBLIRA_CONTENT_STATS_DATE=2026-08-28 go -C server run ./cmd/publiractl job aggregate-content-stats
 ```
 
@@ -638,10 +638,10 @@ The structured log records the target date, how many tenants the run finished, h
 
 Rebuilds every tenant's ranking snapshots from the `content_daily_stats` rows `aggregate-content-stats` produces. One run writes eighteen tenant-wide snapshots per tenant — a daily and a weekly episode leaderboard, and for each surface, the web storefront and the app, a daily and a weekly series leaderboard of every age rating together and of each rating on its own — plus a daily and a weekly series leaderboard per surface for each of the tenant's genres, so run it after `aggregate-content-stats` for the same day. A surface's series leaderboard ranks only the series that surface may show at the time of the run, so series the other surface alone may show never take its places, and a rating's leaderboard only the series carrying that rating then, a series with no listing counting as all-ages. A genre's leaderboard is all-ages, and further ranks only its series that are published at the time of the run. Every leaderboard has the same score formula and item limit.
 
-For local development use the `PUBLIRA_CONTENT_STATS_DB_URL` that `task --silent dev-env:env` prints.
+For local development use the `PUBLIRA_CONTENT_STATS_DB_URL` that `pnpm --silent export:dev-env` prints.
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 PUBLIRA_CONTENT_RANKING_DATE=2026-08-28 go -C server run ./cmd/publiractl job aggregate-rankings
 ```
 
@@ -709,10 +709,10 @@ Deletes `content_events` rows past their tenant's retention period, one tenant a
 
 Raw events are dropped on a deadline (90 days unless the platform or the tenant sets otherwise) while the durable numbers live on in the `content_daily_stats` rows `aggregate-content-stats` builds.
 
-For local development the `PUBLIRA_CONTENT_STATS_DB_URL` that `task --silent dev-env:env` prints works as-is.
+For local development the `PUBLIRA_CONTENT_STATS_DB_URL` that `pnpm --silent export:dev-env` prints works as-is.
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 PUBLIRA_CONTENT_EVENTS_PURGE_DRY_RUN=true go -C server run ./cmd/publiractl job purge-content-events
 ```
 
@@ -739,10 +739,10 @@ Retention is per `ranking_key` (see [Retention periods](#retention-periods)). A 
 
 A snapshot expires when its `period_end` is before the cutoff for its `ranking_key` — the run's UTC date minus the tenant's period for that key, compared exclusively. Genre and age-rating leaderboards expire on the same cutoffs as the tenant-wide ones. **The newest period a tenant holds for each ranking key, entity type, genre, surface, and age rating always survives, whatever the retention says**, and a `ranking_key` this build does not configure is never deleted at all.
 
-For local development the `PUBLIRA_CONTENT_STATS_DB_URL` that `task --silent dev-env:env` prints works as-is.
+For local development the `PUBLIRA_CONTENT_STATS_DB_URL` that `pnpm --silent export:dev-env` prints works as-is.
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 PUBLIRA_CONTENT_RANKING_PURGE_DRY_RUN=true go -C server run ./cmd/publiractl job purge-ranking-snapshots
 ```
 
@@ -762,10 +762,10 @@ Deletes `user_mfa_used_challenges` and `platform_user_mfa_used_challenges` rows 
 
 A row in the first two refuses the second exchange of an MFA challenge token, so it stops meaning anything once that token expires — five minutes after the sign-in that earned it. A signed-out session row refuses the access token of a session its holder signed out of, so it stops meaning anything once that token expires — a day after the sign-in. A ceremony row is the server's half of a passkey registration or assertion, deleted by the finish that spends it, so what is left past its five minutes is one nobody finished. A link row refuses itself once it expires, a day after it was sent, and a spent one is past its expiry within that day. The one exception is an email change: the mail telling the account its address was changed reads both addresses from the row, so the row is kept while that mail's outbox event is in any state but `done` — pending while the tenant's or the platform's SMTP settings are missing, or dead until [`publiractl outbox requeue`](#outbox) sends it or [`purge-outbox-events`](#purge-outbox-events) deletes it. There is no retention setting: the cutoff is the run's UTC timestamp, compared against the row's own `expires_at` exclusively (`expires_at < cutoff`).
 
-For local development the `PUBLIRA_CONTENT_STATS_DB_URL` that `task --silent dev-env:env` prints works as-is.
+For local development the `PUBLIRA_CONTENT_STATS_DB_URL` that `pnpm --silent export:dev-env` prints works as-is.
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 PUBLIRA_MFA_CHALLENGE_PURGE_DRY_RUN=true go -C server run ./cmd/publiractl job purge-mfa-challenges
 ```
 
@@ -789,10 +789,10 @@ The admin console resolves the same period to show staff the `purge_due_at` of a
 
 One tenant's failure does not stop the others: the run finishes the remaining tenants and then exits non-zero with every failure in its log.
 
-For local development the `PUBLIRA_CONTENT_STATS_DB_URL` that `task --silent dev-env:env` prints works as-is.
+For local development the `PUBLIRA_CONTENT_STATS_DB_URL` that `pnpm --silent export:dev-env` prints works as-is.
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 PUBLIRA_COMMENT_PURGE_DRY_RUN=true go -C server run ./cmd/publiractl job purge-withdrawn-comments
 ```
 
@@ -810,10 +810,10 @@ Deletes the image rows nothing points at and the storage objects nothing names, 
 
 The database is the authority over the bucket: an object no variant row — `*_image_variants` or `reader_icon_preset_variants` — names is garbage. A run has two halves, in this order. It deletes every `campaign_banner_images`, `creator_images`, `episode_eye_catch_images`, `genre_images`, `label_images`, `series_images`, `tenant_images`, `user_images`, and `volume_cover_images` row that its entity no longer points at, and then walks the bucket under `tenants/` a page at a time, asking the database which of the keys on that page any variant still names and deleting the rest. Nothing younger than `PUBLIRA_ORPHAN_IMAGES_MIN_AGE_HOURS` is a candidate in either half, which is what keeps an upload still in flight out of range.
 
-Both a database and a bucket are needed. The bucket is the one saved in the platform's settings, read on the same connection; with none saved the run fails before deleting anything. For local development the `PUBLIRA_CONTENT_STATS_DB_URL` that `task --silent dev-env:env` prints works as-is.
+Both a database and a bucket are needed. The bucket is the one saved in the platform's settings, read on the same connection; with none saved the run fails before deleting anything. For local development the `PUBLIRA_CONTENT_STATS_DB_URL` that `pnpm --silent export:dev-env` prints works as-is.
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 PUBLIRA_ORPHAN_IMAGES_PURGE_DRY_RUN=true go -C server run ./cmd/publiractl job purge-orphan-images
 ```
 
@@ -833,7 +833,7 @@ The structured log records the cutoff, the minimum age, the page size, the bucke
 Deletes the `webhook_deliveries` rows that were delivered or given up more than 30 days before the run, across every tenant, in chunked `DELETE`s. A delivery still owed — pending, or failed with another attempt due — is kept whatever its age, and so is one a Tenant admin is resending at that moment. There is no retention setting: the cutoff is the run's UTC timestamp less 30 days, compared against the delivery's `updated_at`, which is when it was delivered or given up.
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 PUBLIRA_WEBHOOK_DELIVERY_PURGE_DRY_RUN=true go -C server run ./cmd/publiractl job purge-webhook-deliveries
 ```
 
@@ -854,7 +854,7 @@ The rows `outbox_kept_after_finish` names are kept for good: an episode's `episo
 A dead event the purge has deleted can no longer be listed or requeued with [`publiractl outbox`](#outbox).
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 PUBLIRA_OUTBOX_EVENT_PURGE_DRY_RUN=true go -C server run ./cmd/publiractl job purge-outbox-events
 ```
 
@@ -872,10 +872,10 @@ Rebuilds `user_recommend_features` and `item_recommend_features` for every tenan
 
 Item features roll up `content_daily_stats`; user features summarise `content_events` for signed-in readers. Both tables are snapshots rather than ledgers: each run replaces one tenant's rows.
 
-For local development use the `PUBLIRA_CONTENT_STATS_DB_URL` that `task --silent dev-env:env` prints.
+For local development use the `PUBLIRA_CONTENT_STATS_DB_URL` that `pnpm --silent export:dev-env` prints.
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 PUBLIRA_RECOMMEND_FEATURES_DATE=2026-08-28 go -C server run ./cmd/publiractl job build-recommend-features
 ```
 
@@ -938,10 +938,10 @@ A month is owed when two things hold in the tenant's own zone: today is on or af
 
 A month someone closed by hand, before the run or during it, stays as it was closed: a month has one statement, so the run's close of it fails and is logged as already closed.
 
-For local development use the `PUBLIRA_CONTENT_STATS_DB_URL` that `task --silent dev-env:env` prints.
+For local development use the `PUBLIRA_CONTENT_STATS_DB_URL` that `pnpm --silent export:dev-env` prints.
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 go -C server run ./cmd/publiractl job close-royalty-statements
 ```
 
@@ -956,7 +956,7 @@ The structured log records, per tenant, each month closed with its totals, a mon
 Reads, for every tenant whose Google Play store keeps its key and names its app, switched off or not, the purchases Google Play voided in the last 30 days — the whole window its Voided Purchases API keeps — and takes each one back the way a payment provider's refund is taken back. A voided purchase the app never confirmed is held in `unapplied_store_refunds` until it is. Running it again changes nothing.
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 go -C server run ./cmd/publiractl job sync-google-play-voided-purchases
 ```
 
@@ -973,7 +973,7 @@ The structured log records each tenant that failed, then how many tenants the ru
 Builds the catalog index on the search engine the platform saved, when the search does not answer from it yet, and moves the search onto it once the index holds the catalog: the build `search set` leaves for the worker, which runs this job every 30 seconds on a queue of its own. A run with nothing due does nothing, and so does one that finds another build holding the lock. A build that fails is recorded on the search settings, where `search show` and the Platform Console report it, and the search keeps answering from where it was; the next run tries again, so an engine fixed in place is picked up without saving the settings again.
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 go -C server run ./cmd/publiractl job build-search-index
 ```
 
@@ -987,7 +987,7 @@ Environment variables:
 Deletes the payment reconciliations that finished more than 90 days ago, with their findings, then runs every one a Tenant admin started from the console and no worker has finished, taking the tenants in turn and each tenant's runs oldest first: the job the worker runs every 10 seconds on a queue of its own. Each run reads the payments of its period from the tenant's payment provider or store, matches them to the tenant's purchases, and records what matched nothing on either side, as [Selling episodes](../../../docs/en/4-console/4-selling-episodes.md#reconciling-with-the-provider) describes. A run the worker is running is not taken up a second time, and one a stopped worker left claimed is taken over two hours after its claim. A run with none waiting deletes what has expired and does nothing else.
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 go -C server run ./cmd/publiractl job reconcile-payments
 ```
 
@@ -1007,7 +1007,7 @@ A run the source refuses, or cannot be reached for, is recorded as failed on its
 Builds every archive a reader asked for of what the install keeps about them and no worker has built, oldest first: the job the worker runs every 10 seconds on a queue of its own. Each one reads every table that holds the reader's rows into a ZIP of JSON files with the purchase history CSV beside them, stores it in the bucket saved in the platform's settings under `data-exports/<tenant>/`, outside the `tenants/` prefix `purge-orphan-images` sweeps, marks it ready for seven days, and queues the notice that tells the reader, as [Reader accounts](../../../docs/en/4-console/2-readers/1-accounts.md#a-readers-download-of-their-data) describes. A request the worker is building is not taken up a second time, and one a stopped worker left claimed is taken over 15 minutes after its claim. A run with none waiting does nothing.
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 go -C server run ./cmd/publiractl job build-data-exports
 ```
 
@@ -1024,7 +1024,7 @@ A request made while no object store is saved is recorded as failed, for the rea
 Deletes, from the bucket and then from the database, every reader's archive whose seven days are up, every failed request seven days after it failed, and every request and archive of an account that was deleted, across every tenant. A row whose archive cannot be deleted is kept, so the next run tries again rather than forgetting an object. It then walks `data-exports/` and deletes every archive a day old that no row names, as a build cut off between storing an archive and recording it leaves.
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 PUBLIRA_DATA_EXPORT_PURGE_DRY_RUN=true go -C server run ./cmd/publiractl job purge-data-exports
 ```
 
@@ -1049,7 +1049,7 @@ Erases every tenant an operator asked to delete with [`tenant delete`](#tenant) 
 and then deletes the tenant row, files `tenant_deleted` in the platform audit log, under the operator whose `tenant_deletion_requested` entry asked for it and with the tenant's public ID, name, domain, and console host, and files a `tenant_deleted` notification for every operator. From then on its hosts belong to no tenant.
 
 ```bash
-eval "$(task --silent dev-env:env)"
+eval "$(pnpm --silent export:dev-env)"
 go -C server run ./cmd/publiractl job erase-tenants
 ```
 

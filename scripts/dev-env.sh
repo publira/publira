@@ -6,30 +6,33 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/dev-env/lib.sh"
 
 usage() {
   cat << 'EOF'
-Usage: scripts/dev-env.sh <command> [name]
+Usage: PUBLIRA_DEV_ENV_PROFILE=<name> scripts/dev-env.sh <command>
+
+Set PUBLIRA_DEV_ENV_PROFILE for create, select, and destroy.
+Other profile commands use the worktree selection when it is unset.
 
 Commands:
-  create <name>  Allocate a profile and select it for this worktree.
-  select <name>  Select an existing profile for this worktree.
-  init [name]    Create its PostgreSQL database, apply migrations/seeds, and create its bucket.
-  start [name]   Start the complete isolated local stack.
-  stop [name]    Stop processes started by this profile.
-  destroy <name> Destroy one unselected, stopped profile after typing its name.
-  list           Show profiles and their current worktree selections.
-  show [name]    Print non-secret profile settings.
-  env [name]     Print shell export statements for a selected profile.
+  create    Allocate a profile and select it for this worktree.
+  select    Select an existing profile for this worktree.
+  init      Create its PostgreSQL database, apply migrations/seeds, and create its bucket.
+  start     Start the complete isolated local stack.
+  stop      Stop processes started by this profile.
+  destroy   Destroy one unselected, stopped profile after typing its name.
+  list      Show profiles and their current worktree selections.
+  show      Print non-secret profile settings.
+  env       Print shell export statements for a selected profile.
 EOF
 }
 
 profile_name_or_selected() {
-  if [[ $# -gt 0 ]]; then
-    dev_env_validate_name "$1"
-    printf '%s\n' "$1"
+  if [[ -n "${PUBLIRA_DEV_ENV_PROFILE:-}" ]]; then
+    dev_env_validate_name "${PUBLIRA_DEV_ENV_PROFILE}"
+    printf '%s\n' "${PUBLIRA_DEV_ENV_PROFILE}"
     return 0
   fi
   local selected
   if ! selected="$(dev_env_read_selection)"; then
-    dev_env_error "no profile is selected; run: task dev-env:create NAME=<name>"
+    dev_env_error "no profile is selected; run: PUBLIRA_DEV_ENV_PROFILE=<name> pnpm create:dev-env"
     return 1
   fi
   printf '%s\n' "${selected}"
@@ -52,7 +55,7 @@ create_profile() {
   dev_env_write_profile "${name}" "${slot}"
   dev_env_unlock_profiles
   dev_env_select "${name}"
-  printf 'created and selected profile %q (run task dev-env:init)\n' "${name}"
+  printf 'created and selected profile %q (run pnpm init:dev-env)\n' "${name}"
 }
 
 init_profile() {
@@ -64,12 +67,12 @@ init_profile() {
   if ! psql "${admin_url}" -tAc "SELECT 1 FROM pg_database WHERE datname = '${db_name}'" | grep -qx '1'; then
     psql "${admin_url}" -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"${db_name}\""
   fi
-  PUBLIRA_DB_URL="${PUBLIRA_DB_URL}" PUBLIRA_EDGE_PORT="${PUBLIRA_EDGE_PORT}" task -d "${REPO_ROOT}" db:setup
+  PUBLIRA_DB_URL="${PUBLIRA_DB_URL}" PUBLIRA_EDGE_PORT="${PUBLIRA_EDGE_PORT}" pnpm --dir "${REPO_ROOT}" setup:db
   PUBLIRA_DB_URL="${PUBLIRA_DB_URL}" \
     PUBLIRA_S3_BUCKET="${PUBLIRA_S3_BUCKET}" \
     PUBLIRA_S3_ENDPOINT="${PUBLIRA_S3_ENDPOINT}" \
     PUBLIRA_S3_FORCE_PATH_STYLE="${PUBLIRA_S3_FORCE_PATH_STYLE}" \
-    task -d "${REPO_ROOT}" storage:seed
+    pnpm --dir "${REPO_ROOT}" seed:storage
   printf 'initialized profile %q (database=%s, redis-db=%s, bucket=%s)\n' \
     "${DEV_ENV_NAME}" "${db_name}" "${DEV_ENV_SLOT}" "${PUBLIRA_S3_BUCKET}"
 }
@@ -80,7 +83,7 @@ start_profile() {
   run_dir="$(dev_env_profile_run_dir "${name}")"
   mkdir -p "${run_dir}"
   if dev_env_profile_has_running_processes "${name}"; then
-    dev_env_die "profile ${name} already has running processes; run: task dev-env:stop"
+    dev_env_die "profile ${name} already has running processes; run: pnpm stop:dev-env"
   fi
   local port
   for port in \
@@ -99,7 +102,7 @@ start_profile() {
   dev_env_require_commands python3
   dev_env_start_edge "${name}"
   init_profile "${name}"
-  task -d "${REPO_ROOT}" server:build
+  pnpm --dir "${REPO_ROOT}" build:server
 
   # Each service is started with nothing but its own line and the base
   # variables, so the two settings a profile does not hold are taken from this
@@ -285,48 +288,41 @@ list_profiles() {
 }
 
 command="${1:-}"
-shift || true
+if [[ $# -ne 1 ]]; then
+  usage
+  exit 2
+fi
 case "${command}" in
-  create)
-    [[ $# -eq 1 ]] || {
+  create | select | destroy)
+    if [[ -z "${PUBLIRA_DEV_ENV_PROFILE:-}" ]]; then
       usage
       exit 2
-    }
-    create_profile "$1"
-    ;;
-  select)
-    [[ $# -eq 1 ]] || {
-      usage
-      exit 2
-    }
-    dev_env_select "$1"
+    fi
+    case "${command}" in
+      create) create_profile "${PUBLIRA_DEV_ENV_PROFILE}" ;;
+      select) dev_env_select "${PUBLIRA_DEV_ENV_PROFILE}" ;;
+      destroy) destroy_profile "${PUBLIRA_DEV_ENV_PROFILE}" ;;
+    esac
     ;;
   init)
-    profile_name="$(profile_name_or_selected "$@")" || exit 1
+    profile_name="$(profile_name_or_selected)" || exit 1
     init_profile "${profile_name}"
     ;;
   start)
-    profile_name="$(profile_name_or_selected "$@")" || exit 1
+    profile_name="$(profile_name_or_selected)" || exit 1
     start_profile "${profile_name}"
     ;;
   stop)
-    profile_name="$(profile_name_or_selected "$@")" || exit 1
+    profile_name="$(profile_name_or_selected)" || exit 1
     dev_env_stop_profile "${profile_name}"
-    ;;
-  destroy)
-    [[ $# -eq 1 ]] || {
-      usage
-      exit 2
-    }
-    destroy_profile "$1"
     ;;
   list) list_profiles ;;
   show)
-    profile_name="$(profile_name_or_selected "$@")" || exit 1
+    profile_name="$(profile_name_or_selected)" || exit 1
     show_profile "${profile_name}"
     ;;
   env)
-    profile_name="$(profile_name_or_selected "$@")" || exit 1
+    profile_name="$(profile_name_or_selected)" || exit 1
     print_env "${profile_name}"
     ;;
   *)

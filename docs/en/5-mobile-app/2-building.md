@@ -2,10 +2,10 @@
 title: Building and signing
 description: Produce a signed Android App Bundle and iOS archive of a tenant's app from its manifest.
 published: 2026-10-06
-updated: 2026-10-25
+updated: 2026-12-20
 ---
 
-A release of the tenant's app is built with one command, `task mobile:build`, once for Android and once for iOS. The command reads the [app manifest](./1-app-manifest.md), checks every input before it starts, and builds the store version of the app from an unmodified checkout. This page goes through the inputs it reads from the environment, then the two builds.
+A release of the tenant's app is built with one command, `pnpm build:mobile`, once for Android and once for iOS. The command reads the [app manifest](./1-app-manifest.md), checks every input before it starts, and builds the store version of the app from an unmodified checkout. This page goes through the inputs it reads from the environment, then the two builds.
 
 Every flag the command accepts is listed in the [mobile app reference](https://github.com/publira/publira/blob/main/mobile/README.md#building-a-tenants-app).
 
@@ -60,7 +60,8 @@ export PUBLIRA_ANDROID_KEYSTORE_PASSWORD='...'
 export PUBLIRA_ANDROID_KEY_ALIAS=upload
 export PUBLIRA_ANDROID_KEY_PASSWORD='...'
 
-task mobile:build -- ~/example-reader/app.yaml appbundle \
+PUBLIRA_MOBILE_MANIFEST=~/example-reader/app.yaml PUBLIRA_MOBILE_BUILD_TARGET=appbundle \
+  pnpm build:mobile \
   --dart-define-from-file="$HOME/example-reader/firebase.json" \
   --build-name 1.2.0 --build-number 7
 ```
@@ -88,7 +89,8 @@ The same Team ID is entered under [App links](./4-app-links.md) later.
 ### Build the archive
 
 ```bash
-task mobile:build -- ~/example-reader/app.yaml ipa \
+PUBLIRA_MOBILE_MANIFEST=~/example-reader/app.yaml PUBLIRA_MOBILE_BUILD_TARGET=ipa \
+  pnpm build:mobile \
   --dart-define-from-file="$HOME/example-reader/firebase.json" \
   --build-name 1.2.0 --build-number 7
 ```

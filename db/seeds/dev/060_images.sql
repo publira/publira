@@ -2,7 +2,7 @@
 -- icon for every creator, and a body for every episode.
 --
 -- The rows only describe the images. The objects they name are uploaded by
--- `task storage:seed`, which reads these object keys back out of the database,
+-- `pnpm seed:storage`, which reads these object keys back out of the database,
 -- so the two halves cannot drift apart.
 --
 -- Five card designs and five icon designs are dealt round-robin, so a shelf of
