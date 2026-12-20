@@ -499,7 +499,7 @@ http:
           - url: "http://127.0.0.1:${PUBLIRA_PUBLIC_API_PORT}"
 EOF
   COMPOSE_PROJECT_NAME="$(dev_env_edge_project "${name}")" \
-  PUBLIRA_DEV_ENV_EDGE_SERVICES_FILE="${services_file}" \
+    PUBLIRA_DEV_ENV_EDGE_SERVICES_FILE="${services_file}" \
     docker compose --file "${DEV_ENV_EDGE_COMPOSE_FILE}" up --detach --wait
 }
 

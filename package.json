@@ -136,7 +136,7 @@
     "oxlint-plugin-react-doctor": "0.9.23",
     "sharp": "0.35.6",
     "shellcheck": "gh-release:koalaman/shellcheck@0.11.0",
-    "shfmt": "gh-release:mvdan/sh@3.12.0",
+    "shfmt": "gh-release:mvdan/sh@3.15.0",
     "smol-toml": "1.9.1",
     "sqlc": "gh-release:sqlc-dev/sqlc@1.31.1",
     "trivy": "gh-release:aquasecurity/trivy@0.77.0",
