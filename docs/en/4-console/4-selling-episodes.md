@@ -2,7 +2,7 @@
 title: Selling episodes
 description: Price an episode, record the tax its price includes, take payment through Stripe, PAY.JP, PayPay, or Paidy, choose where episodes are sold, and handle refunds.
 published: 2026-10-06
-updated: 2026-12-19
+updated: 2026-12-20
 ---
 
 Selling an episode on the site takes three things that have to agree: the episode's price in the tenant console, an account with a payment provider, and a webhook through which the provider tells the install that a reader has paid. The provider charges the reader, but only the webhook opens the episode, so a setup with any of the three wrong takes the reader's money and leaves the episode locked. This page walks through all three, in the order they are set up, and ends with a test purchase that proves they agree.
@@ -392,7 +392,16 @@ A code that does not work is refused before the reader pays, and the reader is t
 
 ### When a code is redeemed
 
-A code is redeemed when its purchase is recorded, not when the reader starts the checkout, so a checkout the reader abandons is never a redemption. Until then, a checkout started with a code counts toward the reader's **Per reader** limit, so a reader cannot pay for more checkouts at the discount than the limit allows by starting them all before paying for any. Starting the same checkout again counts once. A checkout stops counting when its payment is recorded, or once it can no longer be paid: 24 hours after it was last started through Stripe, PAY.JP, or Paidy, an hour through PayPay, and seven days for a purchase in the app, which the store may charge for that long. A checkout the reader abandons therefore keeps them from using the code on anything else for that long when **Per reader** is reached.
+A code is redeemed when its purchase is recorded, not when the reader starts the checkout, so a checkout the reader abandons is never a redemption. Until then, a checkout started with a code counts toward the reader's **Per reader** limit, so a reader cannot pay for more checkouts at the discount than the limit allows by starting them all before paying for any. Starting the same checkout again counts once.
+
+A checkout counts toward the limit until its payment is recorded or it can no longer be paid. At the **Per reader** limit, a reader who abandons a checkout can use the code again once that checkout stops counting.
+
+| Payment method | When an unpaid checkout stops counting |
+| --- | --- |
+| Stripe | When Stripe reports that the checkout expired or the payment failed. A delayed payment keeps counting while it can settle. |
+| PAY.JP and Paidy | 24 hours after the checkout was last started. |
+| PayPay | One hour after the checkout was last started. |
+| In-app purchase | Seven days after checkout starts, when the store can no longer charge for the purchase. |
 
 **Total redemptions** is checked when a checkout starts, so checkouts already started when a code reaches it can still be completed, and the code can end up redeemed more times than its total.
 
