@@ -3382,6 +3382,13 @@ const MyPurchase$json = {
       '6': '.publira.v1.InAppPurchaseStore',
       '10': 'inAppPurchaseStore'
     },
+    {
+      '1': 'refund_requested_amount',
+      '3': 24,
+      '4': 1,
+      '5': 5,
+      '10': 'refundRequestedAmount'
+    },
   ],
   '8': [
     {'1': '_tax_rate_bps'},
@@ -3408,7 +3415,8 @@ final $typed_data.Uint8List myPurchaseDescriptor = $convert.base64Decode(
     'Eh0KCmxpc3RfcHJpY2UYFCABKAVSCWxpc3RQcmljZRIlCg5wcm9tb3Rpb25fY29kZRgVIAEoCV'
     'INcHJvbW90aW9uQ29kZRIYCgVzdG9yZRgWIAEoCUICGAFSBXN0b3JlElEKFWluX2FwcF9wdXJj'
     'aGFzZV9zdG9yZRgXIAEoDjIeLnB1YmxpcmEudjEuSW5BcHBQdXJjaGFzZVN0b3JlUhJpbkFwcF'
-    'B1cmNoYXNlU3RvcmVCDwoNX3RheF9yYXRlX2Jwc0INCgtfdGF4X2Ftb3VudA==');
+    'B1cmNoYXNlU3RvcmUSNgoXcmVmdW5kX3JlcXVlc3RlZF9hbW91bnQYGCABKAVSFXJlZnVuZFJl'
+    'cXVlc3RlZEFtb3VudEIPCg1fdGF4X3JhdGVfYnBzQg0KC190YXhfYW1vdW50');
 
 @$core.Deprecated('Use listMyPurchasesRequestDescriptor instead')
 const ListMyPurchasesRequest$json = {

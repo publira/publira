@@ -208,7 +208,12 @@ SELECT p.id,
     -- empty for one discounted by none or by a code of the provider's.
     purchase_royalty_basis(p.list_price, p.price_at_purchase)::integer AS list_price,
     COALESCE(pc.code, '')::text AS promotion_code,
-    p.store
+    p.store,
+    -- What staff asked the provider to refund and it has yet to report is
+    -- read from these: a revocation of staff's with no refund in full
+    -- recorded, or the refund in part waiting.
+    p.revocation_reason,
+    p.staff_refund_requested_amount
 FROM purchases p
     LEFT JOIN coin_transactions ct ON ct.tenant_id = p.tenant_id
     AND ct.purchase_id = p.id
@@ -319,7 +324,12 @@ SELECT p.id,
     -- empty for one discounted by none or by a code of the provider's.
     purchase_royalty_basis(p.list_price, p.price_at_purchase)::integer AS list_price,
     COALESCE(pc.code, '')::text AS promotion_code,
-    p.store
+    p.store,
+    -- What staff asked the provider to refund and it has yet to report is
+    -- read from these: a revocation of staff's with no refund in full
+    -- recorded, or the refund in part waiting.
+    p.revocation_reason,
+    p.staff_refund_requested_amount
 FROM purchases p
     LEFT JOIN coin_transactions ct ON ct.tenant_id = p.tenant_id
     AND ct.purchase_id = p.id

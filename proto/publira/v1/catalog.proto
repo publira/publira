@@ -2006,6 +2006,17 @@ message MyPurchase {
   // the tenant. Unspecified on every other purchase, the tenant's own
   // checkout's and one paid with coins among them.
   InAppPurchaseStore in_app_purchase_store = 23;
+  // What of a refund the tenant's staff asked the payment provider for the
+  // provider has yet to report, in the same minor unit as price_at_purchase.
+  // Zero while no such refund waits, and on a purchase paid with coins. A
+  // refund of everything not refunded yet revokes the purchase as soon as
+  // staff ask, so revoked_at is set beside it, where a refund in part leaves
+  // the purchase opening its episode meanwhile. Once the provider reports the
+  // refund it counts in refunded_amount instead; one the provider refuses or
+  // reports failed is taken back, and so is the revocation it made. A
+  // revocation with no refund waiting, such as one after a dispute with the
+  // reader's bank, leaves this zero.
+  int32 refund_requested_amount = 24;
 }
 
 // Cursor pagination. Field shape and token rules: proto/README.md.

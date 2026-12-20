@@ -8134,8 +8134,19 @@ type MyPurchase struct {
 	// the tenant. Unspecified on every other purchase, the tenant's own
 	// checkout's and one paid with coins among them.
 	InAppPurchaseStore InAppPurchaseStore `protobuf:"varint,23,opt,name=in_app_purchase_store,json=inAppPurchaseStore,proto3,enum=publira.v1.InAppPurchaseStore" json:"in_app_purchase_store,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// What of a refund the tenant's staff asked the payment provider for the
+	// provider has yet to report, in the same minor unit as price_at_purchase.
+	// Zero while no such refund waits, and on a purchase paid with coins. A
+	// refund of everything not refunded yet revokes the purchase as soon as
+	// staff ask, so revoked_at is set beside it, where a refund in part leaves
+	// the purchase opening its episode meanwhile. Once the provider reports the
+	// refund it counts in refunded_amount instead; one the provider refuses or
+	// reports failed is taken back, and so is the revocation it made. A
+	// revocation with no refund waiting, such as one after a dispute with the
+	// reader's bank, leaves this zero.
+	RefundRequestedAmount int32 `protobuf:"varint,24,opt,name=refund_requested_amount,json=refundRequestedAmount,proto3" json:"refund_requested_amount,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *MyPurchase) Reset() {
@@ -8328,6 +8339,13 @@ func (x *MyPurchase) GetInAppPurchaseStore() InAppPurchaseStore {
 		return x.InAppPurchaseStore
 	}
 	return InAppPurchaseStore_IN_APP_PURCHASE_STORE_UNSPECIFIED
+}
+
+func (x *MyPurchase) GetRefundRequestedAmount() int32 {
+	if x != nil {
+		return x.RefundRequestedAmount
+	}
+	return 0
 }
 
 // Cursor pagination. Field shape and token rules: proto/README.md.
@@ -10885,7 +10903,7 @@ const file_publira_v1_catalog_proto_rawDesc = "" +
 	"\n" +
 	"\b_surface\"I\n" +
 	"$StartSeriesRemainderCheckoutResponse\x12!\n" +
-	"\fcheckout_url\x18\x01 \x01(\tR\vcheckoutUrl\"\xdc\a\n" +
+	"\fcheckout_url\x18\x01 \x01(\tR\vcheckoutUrl\"\x94\b\n" +
 	"\n" +
 	"MyPurchase\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x123\n" +
@@ -10918,7 +10936,8 @@ const file_publira_v1_catalog_proto_rawDesc = "" +
 	"list_price\x18\x14 \x01(\x05R\tlistPrice\x12%\n" +
 	"\x0epromotion_code\x18\x15 \x01(\tR\rpromotionCode\x12\x18\n" +
 	"\x05store\x18\x16 \x01(\tB\x02\x18\x01R\x05store\x12Q\n" +
-	"\x15in_app_purchase_store\x18\x17 \x01(\x0e2\x1e.publira.v1.InAppPurchaseStoreR\x12inAppPurchaseStoreB\x0f\n" +
+	"\x15in_app_purchase_store\x18\x17 \x01(\x0e2\x1e.publira.v1.InAppPurchaseStoreR\x12inAppPurchaseStore\x126\n" +
+	"\x17refund_requested_amount\x18\x18 \x01(\x05R\x15refundRequestedAmountB\x0f\n" +
 	"\r_tax_rate_bpsB\r\n" +
 	"\v_tax_amount\"\xd0\x01\n" +
 	"\x16ListMyPurchasesRequest\x127\n" +

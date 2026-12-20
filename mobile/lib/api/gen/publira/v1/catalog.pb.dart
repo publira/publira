@@ -10185,6 +10185,7 @@ class MyPurchase extends $pb.GeneratedMessage {
     $core.String? promotionCode,
     @$core.Deprecated('This field is deprecated.') $core.String? store,
     InAppPurchaseStore? inAppPurchaseStore,
+    $core.int? refundRequestedAmount,
   }) {
     final result = MyPurchase._();
     if (id != null) result.id = id;
@@ -10211,6 +10212,8 @@ class MyPurchase extends $pb.GeneratedMessage {
     if (store != null) result.store = store;
     if (inAppPurchaseStore != null)
       result.inAppPurchaseStore = inAppPurchaseStore;
+    if (refundRequestedAmount != null)
+      result.refundRequestedAmount = refundRequestedAmount;
     return result;
   }
 
@@ -10257,6 +10260,7 @@ class MyPurchase extends $pb.GeneratedMessage {
     ..aOS(22, _omitFieldNames ? '' : 'store')
     ..aE<InAppPurchaseStore>(23, _omitFieldNames ? '' : 'inAppPurchaseStore',
         enumValues: InAppPurchaseStore.values)
+    ..aI(24, _omitFieldNames ? '' : 'refundRequestedAmount')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -10560,6 +10564,25 @@ class MyPurchase extends $pb.GeneratedMessage {
   $core.bool hasInAppPurchaseStore() => $_has(22);
   @$pb.TagNumber(23)
   void clearInAppPurchaseStore() => $_clearField(23);
+
+  /// What of a refund the tenant's staff asked the payment provider for the
+  /// provider has yet to report, in the same minor unit as price_at_purchase.
+  /// Zero while no such refund waits, and on a purchase paid with coins. A
+  /// refund of everything not refunded yet revokes the purchase as soon as
+  /// staff ask, so revoked_at is set beside it, where a refund in part leaves
+  /// the purchase opening its episode meanwhile. Once the provider reports the
+  /// refund it counts in refunded_amount instead; one the provider refuses or
+  /// reports failed is taken back, and so is the revocation it made. A
+  /// revocation with no refund waiting, such as one after a dispute with the
+  /// reader's bank, leaves this zero.
+  @$pb.TagNumber(24)
+  $core.int get refundRequestedAmount => $_getIZ(23);
+  @$pb.TagNumber(24)
+  set refundRequestedAmount($core.int value) => $_setSignedInt32(23, value);
+  @$pb.TagNumber(24)
+  $core.bool hasRefundRequestedAmount() => $_has(23);
+  @$pb.TagNumber(24)
+  void clearRefundRequestedAmount() => $_clearField(24);
 }
 
 /// Cursor pagination. Field shape and token rules: proto/README.md.

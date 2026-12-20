@@ -921,7 +921,12 @@ SELECT p.id,
     -- empty for one discounted by none or by a code of the provider's.
     purchase_royalty_basis(p.list_price, p.price_at_purchase)::integer AS list_price,
     COALESCE(pc.code, '')::text AS promotion_code,
-    p.store
+    p.store,
+    -- What staff asked the provider to refund and it has yet to report is
+    -- read from these: a revocation of staff's with no refund in full
+    -- recorded, or the refund in part waiting.
+    p.revocation_reason,
+    p.staff_refund_requested_amount
 FROM purchases p
     LEFT JOIN coin_transactions ct ON ct.tenant_id = p.tenant_id
     AND ct.purchase_id = p.id
@@ -1032,6 +1037,8 @@ type ListMyPurchasesAscRow struct {
 	ListPrice                   int32          `json:"list_price"`
 	PromotionCode               string         `json:"promotion_code"`
 	Store                       sql.NullString `json:"store"`
+	RevocationReason            sql.NullString `json:"revocation_reason"`
+	StaffRefundRequestedAmount  sql.NullInt32  `json:"staff_refund_requested_amount"`
 }
 
 func (q *Queries) ListMyPurchasesAsc(ctx context.Context, arg ListMyPurchasesAscParams) ([]ListMyPurchasesAscRow, error) {
@@ -1089,6 +1096,8 @@ func (q *Queries) ListMyPurchasesAsc(ctx context.Context, arg ListMyPurchasesAsc
 			&i.ListPrice,
 			&i.PromotionCode,
 			&i.Store,
+			&i.RevocationReason,
+			&i.StaffRefundRequestedAmount,
 		); err != nil {
 			return nil, err
 		}
@@ -1150,7 +1159,12 @@ SELECT p.id,
     -- empty for one discounted by none or by a code of the provider's.
     purchase_royalty_basis(p.list_price, p.price_at_purchase)::integer AS list_price,
     COALESCE(pc.code, '')::text AS promotion_code,
-    p.store
+    p.store,
+    -- What staff asked the provider to refund and it has yet to report is
+    -- read from these: a revocation of staff's with no refund in full
+    -- recorded, or the refund in part waiting.
+    p.revocation_reason,
+    p.staff_refund_requested_amount
 FROM purchases p
     LEFT JOIN coin_transactions ct ON ct.tenant_id = p.tenant_id
     AND ct.purchase_id = p.id
@@ -1263,6 +1277,8 @@ type ListMyPurchasesDescRow struct {
 	ListPrice                   int32          `json:"list_price"`
 	PromotionCode               string         `json:"promotion_code"`
 	Store                       sql.NullString `json:"store"`
+	RevocationReason            sql.NullString `json:"revocation_reason"`
+	StaffRefundRequestedAmount  sql.NullInt32  `json:"staff_refund_requested_amount"`
 }
 
 // The reader's library, newest purchase first: each purchase of an episode,
@@ -1327,6 +1343,8 @@ func (q *Queries) ListMyPurchasesDesc(ctx context.Context, arg ListMyPurchasesDe
 			&i.ListPrice,
 			&i.PromotionCode,
 			&i.Store,
+			&i.RevocationReason,
+			&i.StaffRefundRequestedAmount,
 		); err != nil {
 			return nil, err
 		}
