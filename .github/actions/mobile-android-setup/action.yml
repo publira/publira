@@ -126,4 +126,4 @@ runs:
 
     - name: Dependencies / Install
       shell: bash
-      run: pnpm mobile:deps
+      run: pnpm install:mobile

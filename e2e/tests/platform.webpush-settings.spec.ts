@@ -43,7 +43,7 @@ const save = async (page: Page): Promise<void> => {
  * The Platform Console's Web Push settings: the subject that turns browser
  * notifications on for the whole installation.
  *
- * It snapshots the row `pnpm e2e:db` saved and puts it back afterwards.
+ * It snapshots the row `pnpm setup:e2e:db` saved and puts it back afterwards.
  */
 test.describe("web-platform Web Push settings", () => {
   test.describe.configure({ mode: "serial" });

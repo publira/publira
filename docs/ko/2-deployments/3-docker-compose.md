@@ -86,7 +86,7 @@ PUBLIRA_IMAGE_TAG=0.1.0
 
 이 값도 그대로 두세요. 모든 이미지가 이 하나의 태그로 실행되며, 이 태그는 `.env` 옆의 파일과 일치해야 합니다. `publiractl`은 자기 릴리스의 마이그레이션을 담고 있고, 프로세스는 자기 릴리스의 스키마를 기대하며, 프록시는 옆에 있는 `Caddyfile`의 라우팅을 실행하기 때문입니다. 체크아웃에서는 `.env.example`의 태그가 비어 있으므로, 체크아웃한 릴리스의 버전을 설정하세요.
 
-코드를 변경하거나 호스트가 `linux/amd64`도 `linux/arm64`도 아니라면, 대신 [이미지 빌드 안내](https://github.com/publira/publira/blob/main/infra/docker/README.md)에 따라 직접 이미지를 빌드하고 두 환경 변수를 이미지가 있는 곳으로 설정하세요. 이미지를 푸시하는 레지스트리의 주소(예: `registry.example.com/publira`)와 직접 정한 태그를 지정하거나, 호스트에서 `pnpm docker:verify:full`로 빌드한 이미지라면 `publira`와 `local`을 지정합니다.
+코드를 변경하거나 호스트가 `linux/amd64`도 `linux/arm64`도 아니라면, 대신 [이미지 빌드 안내](https://github.com/publira/publira/blob/main/infra/docker/README.md)에 따라 직접 이미지를 빌드하고 두 환경 변수를 이미지가 있는 곳으로 설정하세요. 이미지를 푸시하는 레지스트리의 주소(예: `registry.example.com/publira`)와 직접 정한 태그를 지정하거나, 호스트에서 `pnpm verify:docker:full`로 빌드한 이미지라면 `publira`와 `local`을 지정합니다.
 
 ### HTTPS와 테넌트 URL 스킴
 

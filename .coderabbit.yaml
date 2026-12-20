@@ -55,7 +55,7 @@ reviews:
       instructions: |
         Go backend. Rules: server/AGENTS.md.
 
-        - Schema-first: change proto/ or db/migrations + db/query first, then pnpm gen.
+        - Schema-first: change proto/ or db/migrations + db/query first, then pnpm generate.
           Prefer source-side diffs; server/internal/proto/gen/ and sqlc outputs are path-filtered
           so hand-edits there are not visible to review — flag PRs that change
           generated-looking code without corresponding proto/SQL sources.
@@ -85,7 +85,7 @@ reviews:
     - path: "proto/**/*.proto"
       instructions: |
         Public contracts. Flag field-number reuse/removal, semantic breaks, and
-        incompatible renames/type changes. Remind that pnpm gen is required after edits.
+        incompatible renames/type changes. Remind that pnpm generate is required after edits.
 
     - path: "mobile/**/*.{dart,kt,swift}"
       instructions: |

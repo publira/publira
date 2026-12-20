@@ -217,7 +217,7 @@ docker compose pull publiractl
 
 第一個指令會以您剛設定的版本，拉取安裝實例所執行的每個處理程序的映像檔；第二個指令拉取`publiractl`，因為它從不持續執行，第一個指令不會包含它。不會建置任何東西。
 
-若您的安裝實例執行的是自行建置的映像檔，請改從新版本標籤的checkout建置，帶入您的變更，並推送到`PUBLIRA_IMAGE_REGISTRY`指向的位置；在主機本身以`pnpm docker:verify:full`建置的映像檔則不需要推送。
+若您的安裝實例執行的是自行建置的映像檔，請改從新版本標籤的checkout建置，帶入您的變更，並推送到`PUBLIRA_IMAGE_REGISTRY`指向的位置；在主機本身以`pnpm verify:docker:full`建置的映像檔則不需要推送。
 
 ### 3. 備份資料庫
 

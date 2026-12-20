@@ -110,7 +110,7 @@ describe("worktree-deps", () => {
     assert.equal(result.status, 0);
     assert.equal(result.stdout, `Installed the dependencies of ${worktree}.\n`);
     assert.match(result.stderr, /fake pnpm install --frozen-lockfile/u);
-    assert.match(result.stderr, /fake pnpm server:deps/u);
+    assert.match(result.stderr, /fake pnpm install:server/u);
     assert.ok(existsSync(path.join(worktree, "node_modules")));
   });
 

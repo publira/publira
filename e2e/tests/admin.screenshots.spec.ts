@@ -14,7 +14,7 @@ import { WEB_ADMIN_BASE_URL } from "../src/urls";
  * since a skeleton photographs as readily as the content that replaces it.
  *
  * The project runs before the publishing suites, so the console's lists hold
- * exactly what `pnpm e2e:db` seeded, and the dates on them are the fixed ones
+ * exactly what `pnpm setup:e2e:db` seeded, and the dates on them are the fixed ones
  * of `db/seeds/scenarios/160_screenshot_baseline.sql`.
  */
 /**

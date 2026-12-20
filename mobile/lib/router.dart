@@ -890,7 +890,7 @@ String? inAppLocation(String? location) {
 /// app, which reaches it from outside as a link does, so it is held to
 /// [openablePaths] as well. [anyInAppPath] lets it name any screen instead,
 /// which is what a development build is launched on by
-/// `pnpm mobile:screenshot`, and what the fragment of the web build's own
+/// `pnpm screenshot:mobile`, and what the fragment of the web build's own
 /// address names.
 String launchLocation(
   String defaultRouteName, {

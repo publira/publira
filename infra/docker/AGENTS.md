@@ -46,7 +46,7 @@ What is being containerized?
 │
 ├─ A third-party service the dev or E2E stack needs with something added (an engine plugin)
 │    → infra/docker/<service>/Dockerfile, FROM the published image, built by compose
-│    → No build ARG, no `docker:build:*` script
+│    → No build ARG, no `build:docker:*` script
 │
 ├─ A long-running non-Next.js Node.js service (apps/<name>)
 │    → infra/docker/node/Dockerfile
@@ -131,9 +131,9 @@ Host CI as a whole (jobs, path filters, triage): [`.github/workflows/README.md`]
 ## Change checklist
 
 - [ ] For a new role, added `infra/docker/<role>/Dockerfile`, added it to the README's layout table and build examples, and added its branch to the decision flow above
-- [ ] For a new target, updated the README's build examples, `docker:verify:full` in the root [`package.json`](../../package.json), the Docker full matrix in [`scripts/ci-plan-jobs.sh`](../../scripts/ci-plan-jobs.sh), and the image matrix in [`release-images.yml`](../../.github/workflows/release-images.yml) together
+- [ ] For a new target, updated the README's build examples, `verify:docker:full` in the root [`package.json`](../../package.json), the Docker full matrix in [`scripts/ci-plan-jobs.sh`](../../scripts/ci-plan-jobs.sh), and the image matrix in [`release-images.yml`](../../.github/workflows/release-images.yml) together
 - [ ] Pinned base-image digests under tags that name the full version and the OS release, and pinned every tool the build fetches to its content in a form Renovate moves
-- [ ] Built from the repository root through `pnpm docker:build:*`, the same entrypoint CI uses, and passed `pnpm docker:verify` (and `pnpm docker:verify:full` after a large Dockerfile change); the commands are in the README's [Local verification](./README.md#local-verification)
+- [ ] Built from the repository root through `pnpm build:docker:*`, the same entrypoint CI uses, and passed `pnpm verify:docker` (and `pnpm verify:docker:full` after a large Dockerfile change); the commands are in the README's [Local verification](./README.md#local-verification)
 - [ ] The `infra/docker/` entry in the repository layout of the root [CONTRIBUTING.md](../../CONTRIBUTING.md#repository-layout) still describes this directory
 
 When a build fails: the README's [Build-failure triage](./README.md#build-failure-triage).

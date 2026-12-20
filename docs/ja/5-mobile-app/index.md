@@ -32,11 +32,11 @@ Publiraの読者向けアプリは、どのテナントでも自社の名前で�
 
 ### ビルド用のマシン
 
-AndroidアプリはLinux、macOS、Windowsでビルドできますが、iOSアプリはXcodeを入れたMacでしかビルドできません。どちらも、[前提条件](https://github.com/publira/publira/blob/main/mobile/README.md#prerequisites)にあるとおり、リポジトリで固定しているバージョンのFlutter SDKが必要です。リポジトリのDev ContainerにはFlutterが入っていて、`pnpm mobile:android-install`を実行するとAndroid SDKとJDKも追加されます。
+AndroidアプリはLinux、macOS、Windowsでビルドできますが、iOSアプリはXcodeを入れたMacでしかビルドできません。どちらも、[前提条件](https://github.com/publira/publira/blob/main/mobile/README.md#prerequisites)にあるとおり、リポジトリで固定しているバージョンのFlutter SDKが必要です。リポジトリのDev ContainerにはFlutterが入っていて、`pnpm install:android`を実行するとAndroid SDKとJDKも追加されます。
 
 ### 初回のセットアップ
 
-クローンしたら、リポジトリのルートで`pnpm install --frozen-lockfile`を実行します。アプリの準備には`pnpm mobile:deps`を、開発環境全体のセットアップには`pnpm run setup`を実行します。
+クローンしたら、リポジトリのルートで`pnpm install --frozen-lockfile`を実行します。アプリの準備には`pnpm install:mobile`を、開発環境全体のセットアップには`pnpm run setup`を実行します。
 
 ## このセクションの内容
 

@@ -216,7 +216,7 @@ docker compose pull publiractl
 
 The first command pulls the images of every process the install runs, at the version you just set; the second pulls `publiractl`, which the first leaves out because it is never kept running. Nothing is built.
 
-If your install runs images you build yourself, build the new release's from a checkout of its tag instead, with your changes carried onto it, and push them where `PUBLIRA_IMAGE_REGISTRY` points; images built on the host itself with `pnpm docker:verify:full` need no push.
+If your install runs images you build yourself, build the new release's from a checkout of its tag instead, with your changes carried onto it, and push them where `PUBLIRA_IMAGE_REGISTRY` points; images built on the host itself with `pnpm verify:docker:full` need no push.
 
 ### 3. Back up the database
 

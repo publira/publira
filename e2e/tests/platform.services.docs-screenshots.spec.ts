@@ -387,7 +387,7 @@ test.describe("web-platform search documentation screenshots", () => {
         page,
       }) => {
         // An install that never left PostgreSQL has no row at all, which is
-        // what `pnpm e2e:db` leaves.
+        // what `pnpm setup:e2e:db` leaves.
         const saved = snapshotPlatformSettingsRow("platform_search_config");
 
         try {

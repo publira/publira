@@ -17,7 +17,7 @@ compose down -v --remove-orphans
 # Keep logs for CI artifact upload; callers may rm -rf .run if desired.
 release_e2e_lease
 if ((apps_stopped == 0)); then
-  e2e_err "some app processes outlived teardown; their pid files are kept in ${PID_DIR} for a repeated 'pnpm e2e:down'"
+  e2e_err "some app processes outlived teardown; their pid files are kept in ${PID_DIR} for a repeated 'pnpm down:e2e'"
   exit 1
 fi
 e2e_log "stack stopped"

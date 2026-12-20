@@ -86,7 +86,7 @@ PUBLIRA_IMAGE_TAG=0.1.0
 
 它也请保持不变。所有镜像都运行这一个标签，而且它必须与`.env`旁边的文件相匹配：`publiractl`包含其版本的迁移，各进程期望其版本的数据库结构，代理则运行旁边`Caddyfile`中的路由。在检出副本中，`.env.example`将标签留空：请将其设为检出副本所在版本的版本号。
 
-如果您修改了代码，或者主机既不是`linux/amd64`也不是`linux/arm64`，请改为按照[镜像构建说明](https://github.com/publira/publira/blob/main/infra/docker/README.md)自行构建镜像，并将这两个变量设为镜像所在的位置：您推送镜像的镜像仓库地址（例如`registry.example.com/publira`）和您自己的标签；对于`pnpm docker:verify:full`在主机本身上构建的镜像，则设为`publira`和`local`。
+如果您修改了代码，或者主机既不是`linux/amd64`也不是`linux/arm64`，请改为按照[镜像构建说明](https://github.com/publira/publira/blob/main/infra/docker/README.md)自行构建镜像，并将这两个变量设为镜像所在的位置：您推送镜像的镜像仓库地址（例如`registry.example.com/publira`）和您自己的标签；对于`pnpm verify:docker:full`在主机本身上构建的镜像，则设为`publira`和`local`。
 
 ### HTTPS与租户URL协议
 

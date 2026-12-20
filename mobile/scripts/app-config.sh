@@ -25,7 +25,7 @@ source "${REPO_ROOT}/scripts/dev-env/lib.sh"
 mobile_load_app_config() {
   local host="${1:-127.0.0.1}" selected
   selected="$(dev_env_read_selection)" ||
-    dev_env_die "no profile is selected; run: pnpm dev-env:create <name>"
+    dev_env_die "no profile is selected; run: PUBLIRA_DEV_ENV_PROFILE=<name> pnpm create:dev-env"
   dev_env_load_profile "${selected}"
 
   MOBILE_PROFILE_NAME="${selected}"
@@ -97,7 +97,7 @@ mobile_bind_device_port() {
 
 # The serial of the device to use: the one PUBLIRA_MOBILE_DEVICE names, else the
 # first attached. Nothing at all when none is attached or `adb` is not installed
-# -- which is the Dev Container until `pnpm mobile:android-install` has run.
+# -- which is the Dev Container until `pnpm install:android` has run.
 mobile_attached_device() {
   if [[ -n "${PUBLIRA_MOBILE_DEVICE:-}" ]]; then
     printf '%s\n' "${PUBLIRA_MOBILE_DEVICE}"

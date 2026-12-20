@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # smoke-deploy-compose.sh — Bring infra/deploy/compose.yaml up from the images
-# `pnpm docker:verify:full` built, out of the archive a release publishes it in
+# `pnpm verify:docker:full` built, out of the archive a release publishes it in
 # and extracted away from the checkout, take it through the steps its README
 # documents, from generating .env to running `setup` a second time, and check
 # that the tenant site, the tenant console, and the Platform Console answer

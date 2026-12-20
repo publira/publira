@@ -35,14 +35,14 @@ It always tears down the `pnpm dev:all` process group, compose project, and volu
 
 | Command | Purpose |
 | --- | --- |
-| `pnpm e2e:bootstrap:test-lib` | Check the stop phase 3 waits on, with `compose` stubbed (no Docker). |
-| `pnpm e2e:bootstrap:up` | Phase 1: start `db`, `redis`, and `rustfs` with empty volumes. |
-| `pnpm e2e:bootstrap:setup` | Phase 2: run `pnpm run setup` and verify migration / seed. |
-| `pnpm e2e:bootstrap:restart-db` | Phase 3: verify persistence after restarting DB and RustFS. |
-| `pnpm e2e:bootstrap:dev-up` | Phase 4a: start `pnpm dev:all` in the background. |
-| `pnpm e2e:bootstrap:dev-wait` | Phase 4b: wait for every health probe with wait4x. |
-| `pnpm e2e:bootstrap:dev-down` | Stop the `pnpm dev:all` process group. |
-| `pnpm e2e:bootstrap:down` | Tear down (`dev-down` and compose removal). |
+| `pnpm test:bootstrap:lib` | Check the stop phase 3 waits on, with `compose` stubbed (no Docker). |
+| `pnpm up:bootstrap` | Phase 1: start `db`, `redis`, and `rustfs` with empty volumes. |
+| `pnpm setup:bootstrap` | Phase 2: run `pnpm run setup` and verify migration / seed. |
+| `pnpm restart:db:bootstrap` | Phase 3: verify persistence after restarting DB and RustFS. |
+| `pnpm start:dev:bootstrap` | Phase 4a: start `pnpm dev:all` in the background. |
+| `pnpm wait:dev:bootstrap` | Phase 4b: wait for every health probe with wait4x. |
+| `pnpm stop:dev:bootstrap` | Stop the `pnpm dev:all` process group. |
+| `pnpm down:bootstrap` | Tear down (`dev-down` and compose removal). |
 
 To preserve a local development `pnpm dev:all`, run `PUBLIRA_BOOTSTRAP_SKIP_DEV=1 pnpm e2e:bootstrap` for phases 1–3 only. CI does not use this option.
 
@@ -53,8 +53,8 @@ To preserve a local development `pnpm dev:all`, run `PUBLIRA_BOOTSTRAP_SKIP_DEV=
 | Phase | Action | Assertions |
 | --- | --- | --- |
 | 1 | Start `db`, `redis`, and `rustfs` in dedicated project `publira-bootstrap`. | `publira-bootstrap_postgres-data` mounts at `/var/lib/postgresql`; `data_directory` is below it (for PG 18, `/var/lib/postgresql/18/docker`, and for PG 19, `/var/lib/postgresql/19/docker`); `PG_VERSION` exists; `schema_migrations` does not yet exist; teardown removes the Postgres and RustFS volumes. |
-| 2 | Run `pnpm run setup` (or `pnpm server:deps` + `pnpm db:setup` + `pnpm storage:seed` without Flutter). | `schema_migrations` is current and clean; seed tenant `localhost` exists; main tables are non-empty; a second `pnpm db:seed dev` leaves counts unchanged; a second `pnpm storage:seed` succeeds, proving the bucket and the images it names are both idempotent. |
-| 3 | `compose stop db rustfs`, wait until neither is up any more, then `compose up --wait db rustfs`. | Data directory, migration state, and all seed counts match before restart; a sentinel object and its contents remain in the bucket before rerunning the storage seed; subsequent `pnpm db:setup` and `pnpm storage:seed` stay clean. |
+| 2 | Run `pnpm run setup` (or `pnpm install:server` + `pnpm setup:db` + `pnpm seed:storage` without Flutter). | `schema_migrations` is current and clean; seed tenant `localhost` exists; main tables are non-empty; a second `PUBLIRA_DB_SEED=dev pnpm seed:db` leaves counts unchanged; a second `pnpm seed:storage` succeeds, proving the bucket and the images it names are both idempotent. |
+| 3 | `compose stop db rustfs`, wait until neither is up any more, then `compose up --wait db rustfs`. | Data directory, migration state, and all seed counts match before restart; a sentinel object and its contents remain in the bucket before rerunning the storage seed; subsequent `pnpm setup:db` and `pnpm seed:storage` stay clean. |
 | 4 | Run `pnpm dev:all`. | `publira server` and three Next.js apps return 200 from `/livez` and `/readyz`; all 4 ports listen; the bootstrap Redis has application connections. |
 
 `scripts/lib.sh` exports `PUBLIRA_DB_URL`, `PUBLIRA_*_DB_URL`, `PUBLIRA_REDIS_URL` and `PNCH_REDIS_URL`, `PUBLIRA_S3_*`, `AWS_*`, `PUBLIRA_AUTH_SECRET`, `PUBLIRA_AUTH_JWT_SECRET`, `PUBLIRA_WEB_SERVICE_TOKEN`, and `PUBLIRA_PLATFORM_SERVICE_TOKEN` so `pnpm dev:all` uses the bootstrap stack. Storage uses Dev-Container path style, with `PUBLIRA_S3_ENDPOINT` fixed to bootstrap RustFS at `http://127.0.0.1:${PUBLIRA_BOOTSTRAP_RUSTFS_PORT}`. API targets keep their usual localhost ports.

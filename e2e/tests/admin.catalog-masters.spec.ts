@@ -164,7 +164,7 @@ const labelRow = (page: Page, name: string): Locator =>
  *
  * Every record is created through the console with a unique name, so a re-run
  * never depends on a row a previous run left behind, and `afterEach` deletes
- * what the test made so `pnpm e2e:test` against a long-lived stack does not
+ * what the test made so `pnpm test:e2e` against a long-lived stack does not
  * accumulate rows.
  */
 test.describe("admin catalog masters", () => {

@@ -49,7 +49,7 @@ for (const scenario of [
 
       // Use the entry point itself so the test covers pnpm's shell and cwd too.
       // oxlint-disable-next-line sonarjs/no-os-command-from-path
-      const runner = spawn("pnpm", ["server:dev"], {
+      const runner = spawn("pnpm", ["dev:server"], {
         cwd: repository,
         detached: true,
         env: {

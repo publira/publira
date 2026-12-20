@@ -1,29 +1,26 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# shellcheck source=app-args.sh
-source "$(dirname "${BASH_SOURCE[0]}")/app-args.sh"
-
+if [[ $# -ne 1 ]]; then
+  echo 'Docker builds read their inputs from PUBLIRA_DOCKER_APP, PUBLIRA_DOCKER_PORT, and PUBLIRA_DOCKER_VERSION.' >&2
+  exit 2
+fi
 role="$1"
-shift
 case "${role}" in
   web | node)
     default_port=3000
     if [[ "${role}" == node ]]; then
       default_port=8080
     fi
-    docker_app_args "${default_port}" "$@"
-    image="${app_name}"
-    args=(--build-arg "APP_NAME=${app_name}" --build-arg "PORT=${port}")
+    image="${PUBLIRA_DOCKER_APP:?Set PUBLIRA_DOCKER_APP to the workspace app name}"
+    args=(--build-arg "APP_NAME=${image}" --build-arg "PORT=${PUBLIRA_DOCKER_PORT:-${default_port}}")
     ;;
   server | publiractl)
     image=publiractl
     if [[ "${role}" == server ]]; then
       image=publira
     fi
-    version="${1-${VERSION:-dev}}"
-    version="${version#VERSION=}"
-    args=(--build-arg "VERSION=${version:-dev}")
+    args=(--build-arg "VERSION=${PUBLIRA_DOCKER_VERSION:-dev}")
     ;;
   *)
     echo "Unknown Docker build role: ${role}" >&2

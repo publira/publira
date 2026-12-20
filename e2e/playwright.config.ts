@@ -191,7 +191,7 @@ const restoreSpecs = /\.restore\./u;
 /**
  * The suites that record what a screen looks like. In a run of the whole
  * graph they run before every other project, as its dependency, because the
- * state they photograph is the one `pnpm e2e:db` seeded: the admin console
+ * state they photograph is the one `pnpm setup:e2e:db` seeded: the admin console
  * lists the series the publishing suites create, and the public catalogue
  * lists the episodes they publish.
  *
@@ -263,7 +263,7 @@ const screenshotDependencies = [
 const workers = 3;
 
 // First, and in the pinned browser: what they record is the state
-// `pnpm e2e:db` left, before a publishing suite has put another series in
+// `pnpm setup:e2e:db` left, before a publishing suite has put another series in
 // the console's list or another episode on the public catalogue.
 const screenshotProjects: PlaywrightTestProject[] = [
   {

@@ -34,7 +34,7 @@ trap 'exit 143' TERM
 
 e2e_log "=== Mobile E2E run start (project=${COMPOSE_PROJECT_NAME}) ==="
 
-(cd "${REPO_ROOT}" && pnpm server:build)
+(cd "${REPO_ROOT}" && pnpm build:server)
 
 bash "${MOBILE_DIR}/scripts/e2e-up.sh"
 

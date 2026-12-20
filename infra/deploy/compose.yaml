@@ -5,7 +5,7 @@
 # a required one left empty stops `docker compose` before anything starts. The
 # images are referenced, never built: a deployment pulls the ones every release
 # publishes to ghcr.io/publira, or names its own, such as the
-# `publira/<name>:local` that `pnpm docker:verify:full` builds.
+# `publira/<name>:local` that `pnpm verify:docker:full` builds.
 #
 # `name:` is fixed, unlike the root compose.yaml, since a host runs one install
 # whose volumes keep their names across every command; `publira` would share

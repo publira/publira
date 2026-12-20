@@ -11,7 +11,7 @@
 # archive is made for, which is what keeps the images and the Compose file of
 # one release together.
 #
-# `pnpm deploy:check` and `pnpm deploy:smoke` run the install from an archive
+# `pnpm check:deploy` and `pnpm smoke:deploy` run the install from an archive
 # this script writes, so a file compose.yaml needs that the list below leaves
 # out fails there. The `Publish release` job attaches the archive to the
 # Release.

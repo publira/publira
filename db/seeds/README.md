@@ -12,14 +12,14 @@ Initial data for local development and UI checks, in two halves: the rows, as SQ
 
 | Half | What it puts where | How it is run |
 | --- | --- | --- |
-| Database | Every row, the images included: the `*_images` and `*_image_variants` rows that describe each image and name the object key it is stored at | `pnpm db:seed dev`, which is plain SQL through `psql` |
-| Storage | The bytes, from `objects/` into the bucket, at the keys those rows name | `pnpm storage:seed`, which reads the keys back out of the database |
+| Database | Every row, the images included: the `*_images` and `*_image_variants` rows that describe each image and name the object key it is stored at | `PUBLIRA_DB_SEED=dev pnpm seed:db`, which is plain SQL through `psql` |
+| Storage | The bytes, from `objects/` into the bucket, at the keys those rows name | `pnpm seed:storage`, which reads the keys back out of the database |
 
-The split is what keeps the database half runnable with nothing but `psql`: a seed that had to upload its own images would need a runtime to talk to S3. It is also why neither half is useful alone — a row naming an object that is not there leaves a broken image, and an object no row names is never served — so `pnpm run setup`, `pnpm dev-env:init`, and `pnpm e2e:db` all run both.
+The split is what keeps the database half runnable with nothing but `psql`: a seed that had to upload its own images would need a runtime to talk to S3. It is also why neither half is useful alone — a row naming an object that is not there leaves a broken image, and an object no row names is never served — so `pnpm run setup`, `pnpm init:dev-env`, and `pnpm setup:e2e:db` all run both.
 
-`objects/` mirrors the key space one directory deep: an object key is `tenants/<tenant>/seed/<path>`, and `<path>` is where the file sits under `objects/`. `pnpm storage:seed` refuses to upload anything when the two sides disagree in either direction.
+`objects/` mirrors the key space one directory deep: an object key is `tenants/<tenant>/seed/<path>`, and `<path>` is where the file sits under `objects/`. `pnpm seed:storage` refuses to upload anything when the two sides disagree in either direction.
 
-The files themselves are rendered from the vector sources under [`assets/`](../../assets/README.md) by `pnpm images:gen`, so a redrawn card is an SVG edit and a re-render rather than a new JPEG.
+The files themselves are rendered from the vector sources under [`assets/`](../../assets/README.md) by `pnpm generate:images`, so a redrawn card is an SVG edit and a re-render rather than a new JPEG.
 
 ## Directory layout
 
@@ -42,22 +42,22 @@ The files themselves are rendered from the vector sources under [`assets/`](../.
   - `090_reading_signals.sql`: The member's views of two series over the last fortnight, and the `user_recommend_features` row the recommendation batch builds from them, so the member's Recommended shelf — on My Page, and on the storefront of a tenant with no ranking yet — opens on `Seed Series 090` instead of the order a guest gets. The views are dated relative to the tenant's own day when the file is applied, inside the batch's 28-day window, and the shelf's first row is all-ages. Constants are in `e2e/src/scenarios/reading-signals.ts`
   - `100_campaign_banners.sql`: Three published campaign banners, opened a day before the file is applied and closed ten years after, so the top page opens on the banner strip; each is stored in the landscape ratio only, the one the site's band and the console's list draw
   - `110_tenant_theme_dark.sql`: A dark palette for the seed tenant, the dark counterpart of the default light one, so the storefront header offers the Theme control. The tenant keeps no light theme row, so its light palette is the defaults. Colors are in `e2e/src/scenarios/seed-dark-theme.ts`
-- `objects/`: The image files `pnpm storage:seed` uploads, laid out as the keys `dev/060_images.sql` and `dev/100_campaign_banners.sql` name
+- `objects/`: The image files `pnpm seed:storage` uploads, laid out as the keys `dev/060_images.sql` and `dev/100_campaign_banners.sql` name
 - `scenarios/`: Scenario-specific data (run as needed) — [scenarios/README.md](./scenarios/README.md)
 
 ## Running seeds
 
 ```bash
-pnpm db:seed dev     # Development seeds
-pnpm db:seed prod    # Database users, roles, and object ownership only, with no password
-pnpm storage:seed        # The images the development seed's rows name
+PUBLIRA_DB_SEED=dev pnpm seed:db     # Development seeds
+PUBLIRA_DB_SEED=prod pnpm seed:db    # Database users, roles, and object ownership only, with no password
+pnpm seed:storage        # The images the development seed's rows name
 ```
 
-`pnpm db:seed` requires an explicit `dev` or `prod` selection. It also accepts `ENV=dev` or `ENV=prod` as an argument or from the environment. `pnpm db:setup` migrates the database and applies the development seed.
+`pnpm seed:db` requires `PUBLIRA_DB_SEED` to be `dev` or `prod`. `pnpm setup:db` migrates the database and applies the development seed.
 
-A production database is set up with `publiractl db roles`, which applies `baseline/` and sets the passwords it is given; [its README](../../server/cmd/publiractl/README.md#db) has the order of first use. `pnpm storage:seed` creates the bucket first, so it needs no separate `pnpm storage:init`.
+A production database is set up with `publiractl db roles`, which applies `baseline/` and sets the passwords it is given; [its README](../../server/cmd/publiractl/README.md#db) has the order of first use. `pnpm seed:storage` creates the bucket first, so it needs no separate `pnpm init:storage`.
 
-A seeded tenant's host carries the port of the edge browsers reach it on: `PUBLIRA_EDGE_PORT`, or `3080`, the Dev Container's, when it is unset. `pnpm db:seed dev` passes it to `psql` as `tenant_port`, and a scenario applied by hand takes the same `-v tenant_port=<port>`. A seed that needs a tenant finds it by `public_id`, never by its host.
+A seeded tenant's host carries the port of the edge browsers reach it on: `PUBLIRA_EDGE_PORT`, or `3080`, the Dev Container's, when it is unset. `PUBLIRA_DB_SEED=dev pnpm seed:db` passes it to `psql` as `tenant_port`, and a scenario applied by hand takes the same `-v tenant_port=<port>`. A seed that needs a tenant finds it by `public_id`, never by its host.
 
 The edge routes only the hosts it is given, so a seeded tenant's two hosts are listed on the edge that serves it: the development seed's in the root `compose.yaml` and `scripts/dev-env/compose.yaml`, and every scenario tenant's in `e2e/compose.yaml`.
 
@@ -105,7 +105,7 @@ None of them is a superuser or carries `BYPASSRLS`, and nothing in `baseline/` n
 
 The same file takes the blanket grants back from two families of table — every `platform_*` relation, from the tenant-scoped and worker roles, and the writes on `episode_rating_counts`, `series_rating_counts`, `series_follower_counts`, and `series_follow_changes`, from `publira_admin`.
 
-A table a migration creates reaches no app role, and its rows no member of `publira_rls_bypass`, until `baseline/` runs again and the grants, their corrections, and the policy reach it together. `publiractl db roles` runs right after `publiractl db migrate` on every upgrade, and `pnpm db:migrate` and `pnpm db:rollback` apply `prod.sql` after the migrations for the same reason.
+A table a migration creates reaches no app role, and its rows no member of `publira_rls_bypass`, until `baseline/` runs again and the grants, their corrections, and the policy reach it together. `publiractl db roles` runs right after `publiractl db migrate` on every upgrade, and `pnpm migrate:db` and `pnpm rollback:db` apply `prod.sql` after the migrations for the same reason.
 
 `baseline/010_river_object_owner.sql` follows it and hands any existing `river_*` table, sequence, enum, or function to `publira_outbox`. On a database the worker has always connected to as that role there is nothing to move; on one whose River schema another role created, the transfer is what keeps `rivermigrate` able to alter those objects on the next River release. It then revokes every other login role's privileges on the tables and sequences `publira_outbox` owns, so River's job queue stays the worker's alone however many times `baseline/` runs.
 
@@ -144,4 +144,4 @@ Seed `public_id` values are fixed rather than derived from primary-key UUIDs. Th
 
 `public_id` is case-sensitive. Keep values referenced from E2E tests aligned with `e2e/src/scenarios/multi-tenant.ts`.
 
-An existing local database created with the old format (the first 12 hexadecimal characters of a UUID) will encounter primary-key conflicts because `ON CONFLICT (public_id)` does not match. Re-create it with `pnpm db:reset`.
+An existing local database created with the old format (the first 12 hexadecimal characters of a UUID) will encounter primary-key conflicts because `ON CONFLICT (public_id)` does not match. Re-create it with `pnpm reset:db`.

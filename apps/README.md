@@ -27,4 +27,4 @@ pnpm dev --filter @publira/web-platform
 pnpm dev --filter @publira/email-renderer
 ```
 
-With a worktree profile, run `eval "$(pnpm --silent dev-env:env)"` before the usual command. `pnpm dev` of `web-storefront`, `web-admin`, and `web-platform` honors `PORT`, so each one listens on the port the profile assigned.
+With a worktree profile, run `eval "$(pnpm --silent export:dev-env)"` before the usual command. `pnpm dev` of `web-storefront`, `web-admin`, and `web-platform` honors `PORT`, so each one listens on the port the profile assigned.

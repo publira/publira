@@ -21,7 +21,7 @@ readonly EMULATOR_PORT=5554
 readonly EMULATOR_SERIAL="emulator-${EMULATOR_PORT}"
 
 command -v adb > /dev/null 2>&1 ||
-  android_die "adb is not installed; run: pnpm mobile:android-install"
+  android_die "adb is not installed; run: pnpm install:android"
 
 running_emulators() {
   adb devices | awk '$1 ~ /^emulator-/ && $2 == "device" { print $1 }'
@@ -33,7 +33,7 @@ start() {
     return 0
   fi
   [[ -d "${HOME}/.android/avd/${ANDROID_AVD_NAME}.avd" ]] ||
-    android_die "no ${ANDROID_AVD_NAME} emulator; run: pnpm mobile:android-install"
+    android_die "no ${ANDROID_AVD_NAME} emulator; run: pnpm install:android"
 
   # The options the emulator runner in ci.yml boots with.
   local command=(

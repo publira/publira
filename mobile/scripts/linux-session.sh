@@ -13,12 +13,12 @@ linux_die() {
 
 for command in xvfb-run xauth dbus-run-session gnome-keyring-daemon pkg-config; do
   command -v "${command}" > /dev/null ||
-    linux_die "${command} is missing; run: pnpm mobile:linux-install"
+    linux_die "${command} is missing; run: pnpm install:mobile:linux"
 done
 # flutter_secure_storage_linux builds against it, and a CMake configure that
 # fails on it leaves a cache the next build cannot install from.
 pkg-config --exists libsecret-1 ||
-  linux_die "libsecret-1 is missing; run: pnpm mobile:linux-install"
+  linux_die "libsecret-1 is missing; run: pnpm install:mobile:linux"
 
 # The keyring and whatever the app keeps start empty and are gone afterwards,
 # as on a device the app has just been installed on.

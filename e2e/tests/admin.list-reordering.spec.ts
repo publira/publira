@@ -109,7 +109,7 @@ const createCreatorRoleViaUi = async (
  * runner.
  *
  * Each test makes its own rows with a per-run suffix and `afterEach` deletes
- * them, so `pnpm e2e:test` against a long-lived stack does not accumulate
+ * them, so `pnpm test:e2e` against a long-lived stack does not accumulate
  * them — and nothing here moves a row the rest of the suite reads.
  */
 test.describe("admin list reordering", () => {

@@ -3,7 +3,7 @@
  * development seed tenant, keyed by the name of the field the console's
  * Branding screen edits each color in.
  *
- * `pnpm e2e:db` seeds it, so every suite starts from a storefront that offers
+ * `pnpm setup:e2e:db` seeds it, so every suite starts from a storefront that offers
  * the header's Theme control. A suite that deletes the palette saves these back
  * to leave the seed tenant as it found it.
  */

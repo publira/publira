@@ -57,7 +57,7 @@ services:
       - grok-config:/home/vscode/.grok
       # Reuse downloaded pnpm packages after rebuilding the container.
       - pnpm-store:/home/vscode/.local/share/pnpm/store
-      # Keep what `pnpm mobile:android-install` and the first Android build
+      # Keep what `pnpm install:android` and the first Android build
       # download across rebuilds: the JDK and the SDK, the AVD, and Gradle's
       # distributions and caches, about 12 GB that would otherwise be fetched
       # again and the SDK license accepted again. What that task sets up

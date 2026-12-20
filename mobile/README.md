@@ -26,7 +26,7 @@ To refresh dependencies only:
 
 ```bash
 # From the repository root
-pnpm mobile:deps
+pnpm install:mobile
 
 # Or from mobile/
 cd mobile
@@ -38,12 +38,12 @@ flutter pub get
 The Dev Container carries no Android SDK, because nothing outside `mobile/` needs one. The integration tests and device screenshots do, and install it on demand:
 
 ```bash
-pnpm mobile:android-install   # once per machine; asks you to accept the Android SDK license
-pnpm mobile:emulator-start    # boots the emulator headless and waits until Android has booted
-pnpm mobile:emulator-stop
+pnpm install:android   # once per machine; asks you to accept the Android SDK license
+pnpm start:emulator    # boots the emulator headless and waits until Android has booted
+pnpm stop:emulator
 ```
 
-`pnpm mobile:android-install` runs `scripts/android-install.sh`, which installs only what is missing:
+`pnpm install:android` runs `scripts/android-install.sh`, which installs only what is missing:
 
 - the Temurin build `ci.yml` sets up, under `~/Android/`, set as Flutter's JDK with `flutter config --jdk-dir`. Renovate updates the version in the script and in `ci.yml` together
 - the Android command-line tools, `platform-tools`, `emulator`, and `system-images;android-34;default;x86_64` under `~/Android/Sdk`, the directory Flutter finds without configuration
@@ -56,25 +56,25 @@ pnpm mobile:emulator-stop
 
 The emulator needs KVM. The task stops before downloading anything when the container has no `/dev/kvm`, which is the case whenever the host does not pass one through. The platforms, build tools, NDK, and CMake a build needs are fetched by Gradle on the first build.
 
-`~/Android`, `~/.android`, and `~/.gradle` are the `android-sdk`, `android-user-home`, and `gradle-user-home` volumes, so the JDK, the SDK and the license you accepted, the AVD, and Gradle's caches survive a rebuild of the Dev Container. Flutter's JDK setting, the `/dev/kvm` group, and the `adb` link live in the container, and `pnpm mobile:emulator-start` and `pnpm mobile:build` set them up again with `scripts/android-install.sh --attach` before they start, which downloads nothing and does nothing on a machine that has never run the install. A rebuilt container therefore boots the emulator and builds the app without the task.
+`~/Android`, `~/.android`, and `~/.gradle` are the `android-sdk`, `android-user-home`, and `gradle-user-home` volumes, so the JDK, the SDK and the license you accepted, the AVD, and Gradle's caches survive a rebuild of the Dev Container. Flutter's JDK setting, the `/dev/kvm` group, and the `adb` link live in the container, and `pnpm start:emulator` and `pnpm build:mobile` set them up again with `scripts/android-install.sh --attach` before they start, which downloads nothing and does nothing on a machine that has never run the install. A rebuilt container therefore boots the emulator and builds the app without the task.
 
-To start over, stop the Dev Container and remove the three volumes from the host with `docker volume rm`. Compose prefixes each name with the project, so `docker volume ls` lists them as `<project>_android-sdk`, `<project>_android-user-home`, and `<project>_gradle-user-home`. The next rebuild creates them empty, and `pnpm mobile:android-install` downloads everything again.
+To start over, stop the Dev Container and remove the three volumes from the host with `docker volume rm`. Compose prefixes each name with the project, so `docker volume ls` lists them as `<project>_android-sdk`, `<project>_android-user-home`, and `<project>_gradle-user-home`. The next rebuild creates them empty, and `pnpm install:android` downloads everything again.
 
 | Variable | Meaning |
 | --- | --- |
 | `ANDROID_HOME` | Where the SDK is installed and read from. `~/Android/Sdk` when unset |
 | `PUBLIRA_MOBILE_AVD_NAME` | The AVD to create and boot. `publira-pixel-7` when unset |
-| `PUBLIRA_MOBILE_AVD_DEVICE` | The hardware profile `pnpm mobile:android-install` creates the AVD with, as `avdmanager list device` names it. `pixel_7` when unset; an AVD that already exists keeps the profile it was created with |
+| `PUBLIRA_MOBILE_AVD_DEVICE` | The hardware profile `pnpm install:android` creates the AVD with, as `avdmanager list device` names it. `pixel_7` when unset; an AVD that already exists keeps the profile it was created with |
 
 ### Linux desktop in the Dev Container
 
 Where the host passes no `/dev/kvm` through, no emulator can boot, and the integration tests run on the app's Linux desktop build instead (see [Integration tests](#integration-tests) for what that proves). Flutter already finds the Linux toolchain in the Dev Container; the rest is installed on demand:
 
 ```bash
-pnpm mobile:linux-install   # once per container; uses sudo
+pnpm install:mobile:linux   # once per container; uses sudo
 ```
 
-`pnpm mobile:linux-install` runs `scripts/linux-install.sh`, which installs only what is missing from Debian's archive:
+`pnpm install:mobile:linux` runs `scripts/linux-install.sh`, which installs only what is missing from Debian's archive:
 
 - `xvfb` and `xauth`, the X server the build draws into with no display attached
 - `dbus-daemon`, for the D-Bus session the build runs in
@@ -90,7 +90,7 @@ cd mobile
 flutter pub get
 ```
 
-Alternatively, run `pnpm mobile:deps` or `pnpm run setup` from the repository root.
+Alternatively, run `pnpm install:mobile` or `pnpm run setup` from the repository root.
 
 ## Development
 
@@ -105,7 +105,7 @@ flutter run -d android
 flutter run -d chrome
 ```
 
-`pnpm mobile:run <flutter run arguments>` runs the same thing against the worktree's own stack, with the connection settings of [Connecting to the public API](#connecting-to-the-public-api) taken from the selected development profile.
+`pnpm dev:mobile <flutter run arguments>` runs the same thing against the worktree's own stack, with the connection settings of [Connecting to the public API](#connecting-to-the-public-api) taken from the selected development profile.
 
 ## Build flavors
 
@@ -120,11 +120,11 @@ The app builds in two flavors, so a development build and a production build can
 
 Both icon sets still hold the same placeholder art, so today the two builds are told apart by their launcher name. Give the development build its own icon by replacing the images in `ios/Runner/Assets.xcassets/AppIcon-dev.appiconset/` and adding `android/app/src/dev/res/mipmap-*/ic_launcher.png`; nothing else has to change, because both platforms already read the flavor's own icon.
 
-`default-flavor: dev` in `pubspec.yaml` makes every `flutter` command without a `--flavor` build the development app, so `flutter run` and `flutter test integration_test` both target the development app, and so does CI's `Test / Mobile E2E` through `pnpm mobile:test-integration`. `Test / Mobile` builds no app at all — `dart format`, `flutter analyze`, and `flutter test` run on the host — so no flavor reaches it. A store build is the other one, which [`pnpm mobile:build`](#building-a-tenants-app) makes unless told otherwise.
+`default-flavor: dev` in `pubspec.yaml` makes every `flutter` command without a `--flavor` build the development app, so `flutter run` and `flutter test integration_test` both target the development app, and so does CI's `Test / Mobile E2E` through `pnpm test:mobile:integration`. `Test / Mobile` builds no app at all — `dart format`, `flutter analyze`, and `flutter test` run on the host — so no flavor reaches it. A store build is the other one, which [`pnpm build:mobile`](#building-a-tenants-app) makes unless told otherwise.
 
 A flavor decides identity — application ID, launcher name, icon, and the associated domain Universal Links claim. Where the app connects stays with `--dart-define` (see [Connecting to the public API](#connecting-to-the-public-api)), because the same development build points at a local `pnpm dev:all` stack, an emulator loopback to the host, or an E2E stack depending on who runs it.
 
-Android takes the flavor from `productFlavors` in `android/app/build.gradle.kts`, which reads the application ID, launcher name, and App Links host from the generated build configuration, and `dev` overrides from `android/app/src/dev/res/` whatever else it wants to differ. A production Android build refuses a `PUBLIRA_TENANT_HOST` other than the manifest's `tenant.host`, a `PUBLIRA_BASE_URL` that is not an `https://` origin, and any `PUBLIRA_SESSION_TOKEN`, so a direct `flutter build` is held to what [`pnpm mobile:build`](#building-a-tenants-app) checks. The source namespace, `dev.publira.app`, is Publira's own and does not follow the application ID. iOS takes it from the `dev` and `production` Xcode schemes, whose `Debug-`, `Release-`, and `Profile-` configurations derive `PRODUCT_BUNDLE_IDENTIFIER` and `APP_DISPLAY_NAME` (which `Info.plist` reads as `CFBundleDisplayName`) from the generated `PUBLIRA_BUNDLE_IDENTIFIER` and `PUBLIRA_APP_NAME`, and choose `ASSETCATALOG_COMPILER_APPICON_NAME`; the entitlements claim the generated `PUBLIRA_ASSOCIATED_DOMAIN`. A production iOS build refuses the same three in the Runner target's first build phase. A new flavor has to appear on both platforms under one name, because `default-flavor` and `--flavor` name a single flavor for whichever platform is being built.
+Android takes the flavor from `productFlavors` in `android/app/build.gradle.kts`, which reads the application ID, launcher name, and App Links host from the generated build configuration, and `dev` overrides from `android/app/src/dev/res/` whatever else it wants to differ. A production Android build refuses a `PUBLIRA_TENANT_HOST` other than the manifest's `tenant.host`, a `PUBLIRA_BASE_URL` that is not an `https://` origin, and any `PUBLIRA_SESSION_TOKEN`, so a direct `flutter build` is held to what [`pnpm build:mobile`](#building-a-tenants-app) checks. The source namespace, `dev.publira.app`, is Publira's own and does not follow the application ID. iOS takes it from the `dev` and `production` Xcode schemes, whose `Debug-`, `Release-`, and `Profile-` configurations derive `PRODUCT_BUNDLE_IDENTIFIER` and `APP_DISPLAY_NAME` (which `Info.plist` reads as `CFBundleDisplayName`) from the generated `PUBLIRA_BUNDLE_IDENTIFIER` and `PUBLIRA_APP_NAME`, and choose `ASSETCATALOG_COMPILER_APPICON_NAME`; the entitlements claim the generated `PUBLIRA_ASSOCIATED_DOMAIN`. A production iOS build refuses the same three in the Runner target's first build phase. A new flavor has to appear on both platforms under one name, because `default-flavor` and `--flavor` name a single flavor for whichever platform is being built.
 
 ## App manifest
 
@@ -151,16 +151,19 @@ dart run scripts/app_manifest.dart --generate path/to/app.yaml
 | `app.properties` | `android/app/build.gradle.kts`, which stops with the command to run when the file is missing |
 | `App.xcconfig` | `ios/Flutter/Debug.xcconfig` and `ios/Flutter/Release.xcconfig`, which include it, with the team `PUBLIRA_IOS_DEVELOPMENT_TEAM` names; the Runner target's first build phase, `scripts/ios-check-app-config.sh`, stops with the command to run when it is missing |
 
-The files go into `.generated/`, or into the directory `PUBLIRA_MOBILE_GENERATED_DIR` names (relative to `mobile/`); builds for two tenants running at once each name their own. Gradle reads the directory the variable names, but Xcode reads `.generated/` only, and an iOS build stops when the variable names another directory. `pnpm mobile:deps` generates Publira's own, and so do `pnpm mobile:run`, `pnpm mobile:screenshot`, and `pnpm mobile:test-integration` before every build, replacing whatever another manifest generated. Development, screenshots, the integration tests, and CI therefore build as Publira without anyone writing a manifest; only a tenant's build names one.
+The files go into `.generated/`, or into the directory `PUBLIRA_MOBILE_GENERATED_DIR` names (relative to `mobile/`); builds for two tenants running at once each name their own. Gradle reads the directory the variable names, but Xcode reads `.generated/` only, and an iOS build stops when the variable names another directory. `pnpm install:mobile` generates Publira's own, and so do `pnpm dev:mobile`, `pnpm screenshot:mobile`, and `pnpm test:mobile:integration` before every build, replacing whatever another manifest generated. Development, screenshots, the integration tests, and CI therefore build as Publira without anyone writing a manifest; only a tenant's build names one.
 
 ## Building a tenant's app
 
-`pnpm mobile:build` builds the app a tenant publishes from its own manifest. [Building and signing](../docs/en/5-mobile-app/2-building.md) is the procedure, from the inputs a release needs to the files uploaded to the stores.
+`pnpm build:mobile` builds the app a tenant publishes from its own manifest. [Building and signing](../docs/en/5-mobile-app/2-building.md) is the procedure, from the inputs a release needs to the files uploaded to the stores.
 
 ```bash
 # From the repository root; a relative manifest path is read from the directory where you run pnpm
-pnpm mobile:build <manifest> <target> [flutter build arguments]
+PUBLIRA_MOBILE_MANIFEST=path/to/app.yaml PUBLIRA_MOBILE_BUILD_TARGET=apk \
+  pnpm build:mobile [flutter build arguments]
 ```
+
+Set `PUBLIRA_MOBILE_MANIFEST` to the manifest path and `PUBLIRA_MOBILE_BUILD_TARGET` to `apk`, `appbundle`, `ios`, or `ipa`. Pass any Flutter options after `pnpm build:mobile`.
 
 The command checks the manifest and the arguments, reports every problem before starting Flutter, generates the build configuration from the manifest, and runs `flutter build <target>` in `mobile/`:
 
@@ -186,7 +189,7 @@ A production release is signed with the tenant's own keys, which the environment
 
 | Variable | What it is |
 | --- | --- |
-| `PUBLIRA_ANDROID_KEYSTORE` | The upload keystore. A relative path is read from `mobile/` by a direct `flutter build`, and from the directory where you run pnpm by `pnpm mobile:build` |
+| `PUBLIRA_ANDROID_KEYSTORE` | The upload keystore. A relative path is read from `mobile/` by a direct `flutter build`, and from the directory where you run pnpm by `pnpm build:mobile` |
 | `PUBLIRA_ANDROID_KEYSTORE_PASSWORD` | The keystore's password |
 | `PUBLIRA_ANDROID_KEY_ALIAS` | The alias of the upload key in the keystore |
 | `PUBLIRA_ANDROID_KEY_PASSWORD` | The upload key's password |
@@ -194,7 +197,7 @@ A production release is signed with the tenant's own keys, which the environment
 
 Android reads its four variables while Gradle configures the build. A `production` `release` build — `flutter build apk` or `appbundle` — stops before compiling when any of them is missing or the keystore is not a file, rather than falling back to the debug keys Google Play refuses.
 
-iOS takes the team through the generated build configuration, which `pnpm mobile:build` and `dart run scripts/app_manifest.dart --generate` write it into as the `DEVELOPMENT_TEAM` of the `Release-production` configuration alone, so `project.pbxproj` never names one and every other build keeps signing as Flutter does by default. The Runner target keeps automatic signing. A `Release-production` build for a device stops in the Runner target's first build phase when the configuration was generated without a team, rather than letting Flutter sign under whichever team it finds in the keychain.
+iOS takes the team through the generated build configuration, which `pnpm build:mobile` and `dart run scripts/app_manifest.dart --generate` write it into as the `DEVELOPMENT_TEAM` of the `Release-production` configuration alone, so `project.pbxproj` never names one and every other build keeps signing as Flutter does by default. The Runner target keeps automatic signing. A `Release-production` build for a device stops in the Runner target's first build phase when the configuration was generated without a team, rather than letting Flutter sign under whichever team it finds in the keychain.
 
 ## Quality gates (format / analyze / test)
 
@@ -202,18 +205,18 @@ Run these commands from the repository root to reproduce the same checks as CI.
 
 ```bash
 # Resolve dependencies (after cloning or changing pubspec)
-pnpm mobile:deps
+pnpm install:mobile
 
 # Format check + analyze (including info) + flutter test
-pnpm mobile:check
+pnpm check:mobile
 ```
 
 To run them separately:
 
 ```bash
-pnpm mobile:format    # dart format --output=none --set-exit-if-changed .
-pnpm mobile:analyze   # flutter analyze --fatal-infos
-pnpm mobile:test      # flutter test (unit / widget / HTTP fixture)
+pnpm format:mobile    # dart format --output=none --set-exit-if-changed .
+pnpm analyze:mobile   # flutter analyze --fatal-infos
+pnpm test:mobile      # flutter test (unit / widget / HTTP fixture)
 ```
 
 To use Flutter directly under `mobile/`:
@@ -226,9 +229,9 @@ flutter analyze --fatal-infos
 flutter test
 ```
 
-When a PR changes `mobile/**`, CI's `Test / Mobile` job runs the same gates. `Test / Mobile E2E (device)` and `Test / Mobile E2E (live)` run the [integration tests](#integration-tests) on Android emulators, and `Test / Mobile Android` builds a tenant's production APK from `config/app.example.yaml` through `pnpm mobile:build`, signed with a throwaway upload key.
+When a PR changes `mobile/**`, CI's `Test / Mobile` job runs the same gates. `Test / Mobile E2E (device)` and `Test / Mobile E2E (live)` run the [integration tests](#integration-tests) on Android emulators, and `Test / Mobile Android` builds a tenant's production APK from `config/app.example.yaml` through `pnpm build:mobile`, signed with a throwaway upload key.
 
-`Test / Mobile iOS (<part>)` builds the iOS app with Xcode on macOS through `pnpm mobile:test-ios-build`, which needs a Mac with Xcode and `pnpm mobile:deps` run first, and runs every part, or the part named as its argument: `dev`, `production-simulator`, or `production-device`. Together they build the `dev` flavor for the simulator from Publira's own manifest and the `production` flavor, unsigned, from a tenant manifest, read `CFBundleIdentifier`, `CFBundleDisplayName`, and the associated domains back out of each built app — for the unsigned store build, which carries no entitlements, the associated domains of the entitlements file Xcode resolves for it — confirm that a production build for another tenant host is refused, and fail when the builds leave the working tree changed.
+`Test / Mobile iOS (<part>)` builds the iOS app with Xcode on macOS through `pnpm test:mobile:ios-build`, which needs a Mac with Xcode and `pnpm install:mobile` run first, and runs every part, or the part named as its argument: `dev`, `production-simulator`, or `production-device`. Together they build the `dev` flavor for the simulator from Publira's own manifest and the `production` flavor, unsigned, from a tenant manifest, read `CFBundleIdentifier`, `CFBundleDisplayName`, and the associated domains back out of each built app — for the unsigned store build, which carries no entitlements, the associated domains of the entitlements file Xcode resolves for it — confirm that a production build for another tenant host is refused, and fail when the builds leave the working tree changed.
 
 For the full CI job layout, path filters, and triage, see [.github/workflows/README.md](../.github/workflows/README.md).
 
@@ -287,7 +290,7 @@ Every string the app shows comes from the shared catalogs in `locales/`, and `re
 
 `scripts/generate-locale-registry.ts` compiles the `mobile` and `errors` namespaces of `locales/*.json` into `lib/l10n/gen/app_messages.dart`: one `AppMessages` getter or method per key, and the MessageFormat 2 source of every message in every locale. A member formats its source at runtime with [`package:messageformat`](https://pub.dev/packages/messageformat), through `formatCatalogMessage` in `lib/l10n/message_format.dart`, in the catalog's `intl` locale; the app reads no JSON at runtime. Each variable of a message becomes a required named parameter, so the compiler is what checks that a screen passes every value a message takes, and a key present in one catalog but not another fails `pnpm locales:generate` rather than a screen.
 
-`pnpm locales:check` fails when the generated file is behind the catalogs, and `pnpm mobile:check` formats and analyzes it like any other source. A screen reads the catalog with `AppMessages.of(context)`. A variable that a numeric function such as `:integer` takes is a `num` parameter, and the screen passes the number itself; any other variable is a `String`, and a number for it is formatted first with `formatInteger` from `lib/l10n/formatting.dart`.
+`pnpm locales:check` fails when the generated file is behind the catalogs, and `pnpm check:mobile` formats and analyzes it like any other source. A screen reads the catalog with `AppMessages.of(context)`. A variable that a numeric function such as `:integer` takes is a `num` parameter, and the screen passes the number itself; any other variable is a `String`, and a number for it is formatted first with `formatInteger` from `lib/l10n/formatting.dart`.
 
 To add copy, add the key under `mobile.<screen>` to every `locales/*.json`, run `pnpm locales:generate`, and use the new member. Reuse an `errors.*` key when the copy is the classification the web apps show for the same failure, such as `errors.rpc.unavailable` for a request that could not reach the API.
 
@@ -313,7 +316,7 @@ The app calls the public API's `publira.v1` services through the messages and th
 The generated directory is checked in and holds nothing but `buf` output. After a change under `proto/`, regenerate it from the repository root together with the server's Go and the web apps' TypeScript:
 
 ```bash
-pnpm gen
+pnpm generate
 ```
 
 CI's `Check` job runs the same `buf generate` and fails when `lib/api/gen/` differs from what it writes. A field renamed or retyped in `proto/` is then a compile error in the repository that reads it, reported by `flutter analyze`.
@@ -326,12 +329,12 @@ Use `--dart-define` to switch the test API and tenant host.
 | --- | --- | --- |
 | `PUBLIRA_BASE_URL` | `http://127.0.0.1:8000` | The origin the app asks for the public API under `/rpc` and for images under `/images`: the tenant's site, or `publira server` itself, on its one port |
 | `PUBLIRA_TENANT_HOST` | `localhost:3080` | Host passed to `GetTenantByDomain`; the development seed stores `localhost` on the edge port, `3080` in the Dev Container. Sent with the image requests as `X-Forwarded-Host`. A production build must pass the manifest's `tenant.host` |
-| `PUBLIRA_GOOGLE_IOS_CLIENT_ID` | Unset | The Google iOS client whose URL scheme the build registered; `pnpm mobile:build` passes the manifest's `ios.googleSignInClientId` |
+| `PUBLIRA_GOOGLE_IOS_CLIENT_ID` | Unset | The Google iOS client whose URL scheme the build registered; `pnpm build:mobile` passes the manifest's `ios.googleSignInClientId` |
 | `PUBLIRA_LIVE_API` | Unset | Whether integration tests run their live group against the actual API |
 
 The Debug and Profile entitlements append `?mode=developer` so a locally hosted association file can be tried; Release does not.
 
-The defaults are the shared default stack's ports. A worktree that has selected a development profile (`pnpm dev-env:start`) does not listen on them: that profile holds a port block of its own, and `pnpm mobile:run` reads the two values out of it.
+The defaults are the shared default stack's ports. A worktree that has selected a development profile (`pnpm start:dev-env`) does not listen on them: that profile holds a port block of its own, and `pnpm dev:mobile` reads the two values out of it.
 
 ```bash
 # Local server (pnpm dev:all / E2E stack)
@@ -344,7 +347,7 @@ flutter run -d android \
   --dart-define=PUBLIRA_TENANT_HOST=localhost:3080
 
 # The worktree's selected development profile, on its own ports
-pnpm mobile:run -d android
+pnpm dev:mobile -d android
 ```
 
 It addresses that profile's `publira server` itself rather than its edge, and reaches it at `10.0.2.2` from an Android emulator and through `adb reverse` from a device on a cable. A value already exported is left as it is, which is how a stack of another kind is named without editing anything. `PUBLIRA_MOBILE_DEVICE` names the device the address is resolved for when several are attached.
@@ -354,21 +357,21 @@ It addresses that profile's `publira server` itself rather than its edge, and re
 A pull request that changes a screen carries a picture of it, and the picture is taken against the worktree's selected development profile so that the eye-catches on it are the seeded covers. The widget-test fixtures address `http://images.test/…`, a name reserved to resolve nowhere, so anything that renders those for a person draws `EyeCatchCover`'s placeholder in every row instead.
 
 ```bash
-pnpm dev-env:start
-pnpm mobile:screenshot
-pnpm mobile:screenshot /series/SeedSERSAAA1 /series/SeedSERSAAA1/episodes/SeedEPSDAAA1
+pnpm start:dev-env
+pnpm screenshot:mobile
+pnpm screenshot:mobile /series/SeedSERSAAA1 /series/SeedSERSAAA1/episodes/SeedEPSDAAA1
 ```
 
 Every route named on the command line becomes one PNG under `.run/screenshots/`; with no route named, the catalog the app opens on.
 
-The screens are taken on an attached device or emulator, which the app is built and installed on; in the Dev Container that is the one [`pnpm mobile:emulator-start`](#android-emulator-in-the-dev-container) boots. With none attached, the same app is built for the web instead, served by `scripts/web_app_server.dart`, and photographed at the viewport and pixel ratio of a Pixel 7 by the browser `e2e/` already depends on; such a picture carries no status bar and no system navigation.
+The screens are taken on an attached device or emulator, which the app is built and installed on; in the Dev Container that is the one [`pnpm start:emulator`](#android-emulator-in-the-dev-container) boots. With none attached, the same app is built for the web instead, served by `scripts/web_app_server.dart`, and photographed at the viewport and pixel ratio of a Pixel 7 by the browser `e2e/` already depends on; such a picture carries no status bar and no system navigation.
 
-Every screen is taken signed in as a development-seed reader, the seeded member unless another one is named, so the account settings, the library's lists, and the notification inbox show themselves rather than the signed-out notice. The command signs the reader in against the profile's public API and builds the token into the app as `--dart-define=PUBLIRA_SESSION_TOKEN`, which the app holds in memory rather than in the credential store. A run taken signed out passes the define empty, so a session the device already keeps is not shown either. A release build never reads the define, which is why the browser's app is built in profile mode; `pnpm mobile:build` and every production build refuse it.
+Every screen is taken signed in as a development-seed reader, the seeded member unless another one is named, so the account settings, the library's lists, and the notification inbox show themselves rather than the signed-out notice. The command signs the reader in against the profile's public API and builds the token into the app as `--dart-define=PUBLIRA_SESSION_TOKEN`, which the app holds in memory rather than in the credential store. A run taken signed out passes the define empty, so a session the device already keeps is not shown either. A release build never reads the define, which is why the browser's app is built in profile mode; `pnpm build:mobile` and every production build refuse it.
 
 ```bash
-pnpm mobile:screenshot /account/delete
-PUBLIRA_MOBILE_SCREENSHOT_READER=admin@example.com pnpm mobile:screenshot /account
-PUBLIRA_MOBILE_SCREENSHOT_READER= pnpm mobile:screenshot /sign-in
+pnpm screenshot:mobile /account/delete
+PUBLIRA_MOBILE_SCREENSHOT_READER=admin@example.com pnpm screenshot:mobile /account
+PUBLIRA_MOBILE_SCREENSHOT_READER= pnpm screenshot:mobile /sign-in
 ```
 
 | Variable | Meaning |
@@ -418,16 +421,16 @@ By default, it uses an on-device Connect fixture server. When `PUBLIRA_LIVE_API=
 
 ```bash
 # In the Dev Container, boot the emulator first (see "Android emulator in the Dev Container")
-pnpm mobile:emulator-start
+pnpm start:emulator
 
 # Start stack + integration tests + teardown (requires an emulator or device)
-pnpm mobile:e2e
+pnpm e2e:mobile
 
 # When the API and device are already available
-pnpm mobile:test-integration
+pnpm test:mobile:integration
 
 # The address and port forwarding each kind of device is given, and what a failing run collects from it (no device)
-pnpm mobile:test-device-ports
+pnpm test:mobile:device-ports
 ```
 
 On failure, logcat and screenshots are left in `mobile/.run/artifacts/`.
@@ -435,24 +438,24 @@ On failure, logcat and screenshots are left in `mobile/.run/artifacts/`.
 The app lays itself out for a tablet from a window 600 dp wide. To run the suite at a tablet's width, create a tablet AVD beside the phone one, under a name of its own, and boot it instead:
 
 ```bash
-PUBLIRA_MOBILE_AVD_NAME=publira-pixel-tablet PUBLIRA_MOBILE_AVD_DEVICE=pixel_tablet pnpm mobile:android-install
-PUBLIRA_MOBILE_AVD_NAME=publira-pixel-tablet pnpm mobile:emulator-start
-pnpm mobile:test-integration
+PUBLIRA_MOBILE_AVD_NAME=publira-pixel-tablet PUBLIRA_MOBILE_AVD_DEVICE=pixel_tablet pnpm install:android
+PUBLIRA_MOBILE_AVD_NAME=publira-pixel-tablet pnpm start:emulator
+pnpm test:mobile:integration
 ```
 
 ### On the Linux desktop
 
-Where no emulator can boot — a Dev Container whose host passes no `/dev/kvm` through — the same suite runs on the app's Linux desktop build, after [`pnpm mobile:linux-install`](#linux-desktop-in-the-dev-container):
+Where no emulator can boot — a Dev Container whose host passes no `/dev/kvm` through — the same suite runs on the app's Linux desktop build, after [`pnpm install:mobile:linux`](#linux-desktop-in-the-dev-container):
 
 ```bash
 # Start stack + integration tests on the Linux desktop + teardown
-pnpm mobile:e2e-linux
+pnpm e2e:mobile:linux
 
 # When the API is already available
-PUBLIRA_E2E_MOBILE_DEVICE=linux pnpm mobile:test-integration
+PUBLIRA_E2E_MOBILE_DEVICE=linux pnpm test:mobile:integration
 ```
 
-The build runs under Xvfb, inside a D-Bus session of its own whose keyring and application data start empty and are removed afterwards, in a window the size of a Pixel 7 in portrait. It reaches the stack at `127.0.0.1`, as any build running on this machine does. `pnpm mobile:test-integration` never chooses the Linux desktop on its own; it has to be named.
+The build runs under Xvfb, inside a D-Bus session of its own whose keyring and application data start empty and are removed afterwards, in a window the size of a Pixel 7 in portrait. It reaches the stack at `127.0.0.1`, as any build running on this machine does. `pnpm test:mobile:integration` never chooses the Linux desktop on its own; it has to be named.
 
 What it proves is the app's own logic: navigation, the reader, sign-in, the fixture and live groups' calls to the API and the image routes, offline reading, and a session surviving in a real Secret Service. It does not prove the Android build. The renderer and every plugin take their Linux implementation — the keychain is libsecret rather than the Android Keystore, and `path_provider`, `app_links`, and `url_launcher` are the desktop ones — while the suite already stands fakes in for incoming links, the browser, and the store. Push notifications and screenshot notices have no Linux implementation and stay off, as in a build with no Firebase project. Use the emulator whenever one can boot, and always for a change to `android/`, a plugin, or anything that depends on the platform rather than the app; CI's `Test / Mobile E2E` runs on the emulator only.
 
@@ -463,8 +466,8 @@ CI runs the suite as two jobs, `Test / Mobile E2E (device)` and `Test / Mobile E
 | Job | What it runs | Stack |
 | --- | --- | --- |
 | `device` | Every group but the live one, with `PUBLIRA_LIVE_API=false`, which leaves the live group skipped | None: the groups answer themselves on the device |
-| `live` | The live group alone, `pnpm mobile:test-integration --plain-name 'live public API'` | `scripts/e2e-up.sh`: postgres, redis, rustfs, and mailpit, the database and storage as `scripts/e2e-db-setup.sh` leaves them, and the server and the worker that `Test / Mobile E2E Build` built from the same commit |
+| `live` | The live group alone, `pnpm test:mobile:integration --plain-name 'live public API'` | `scripts/e2e-up.sh`: postgres, redis, rustfs, and mailpit, the database and storage as `scripts/e2e-db-setup.sh` leaves them, and the server and the worker that `Test / Mobile E2E Build` built from the same commit |
 
 Each job uploads `mobile-e2e-artifacts-device` or `mobile-e2e-artifacts-live` on failure. The server's image routes matter to the live job because every seeded episode carries a body, so its reader fetches pages as soon as it opens one.
 
-`pnpm mobile:test-integration` passes its arguments on to `flutter test`, and `pnpm mobile:e2e` passes them on to it, so either can run one group: `pnpm mobile:e2e --plain-name 'live public API'`. `scripts/e2e-up.sh` starts the stack from a `server/bin` that is already built; `pnpm mobile:e2e` builds it first.
+`pnpm test:mobile:integration` passes its arguments on to `flutter test`, and `pnpm e2e:mobile` passes them on to it, so either can run one group: `pnpm e2e:mobile --plain-name 'live public API'`. `scripts/e2e-up.sh` starts the stack from a `server/bin` that is already built; `pnpm e2e:mobile` builds it first.

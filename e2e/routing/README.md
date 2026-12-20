@@ -47,10 +47,10 @@ PUBLIRA_ROUTING_PROXY=caddy pnpm e2e:routing
 
 | Command | Purpose |
 | --- | --- |
-| `pnpm e2e:routing:up` | Start one proxy and the echo backends behind it. |
-| `pnpm e2e:routing:wait-ready` | Wait until that edge serves the contract. |
-| `pnpm e2e:routing:test` | Probe Host, `/rpc`, and `/images` routes (requires a running stack). |
-| `pnpm e2e:routing:down` | Tear down that proxy's stack. |
+| `pnpm up:routing` | Start one proxy and the echo backends behind it. |
+| `pnpm wait:routing` | Wait until that edge serves the contract. |
+| `pnpm test:routing` | Probe Host, `/rpc`, and `/images` routes (requires a running stack). |
+| `pnpm down:routing` | Tear down that proxy's stack. |
 
 Readiness differs by proxy. Traefik is asked through its insecure API for the routers the host lists call for, nine or eight, and the seven middlewares the file provider loaded, because a partially loaded configuration is otherwise a wall of failing probes. nginx and Caddy have the whole configuration before they accept a connection, so readiness for them is the first request a listed site host answers. In the pass that terminates TLS, that request is over HTTPS, and is sent once the root of Caddy's local CA can be copied out of the container.
 

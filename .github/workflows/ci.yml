@@ -145,7 +145,7 @@ jobs:
               - '**/*.sh'
               - deleted|renamed: '**'
             # Narrower than test_go on purpose: golangci-lint only reads Go
-            # sources and server/.golangci.yml, and `pnpm gen` writes its output
+            # sources and server/.golangci.yml, and `pnpm generate` writes its output
             # under server/, so a db/ or proto/ edit cannot change the result
             # without also touching server/**.
             lint_go:
@@ -372,6 +372,7 @@ jobs:
               - 'server/api/publicapi/catalog_search_handlers.go'
               - 'server/internal/platformsearch/**'
               - 'server/cmd/publiractl/search.go'
+              - 'db/commands.sh'
               - 'db/query/catalog_index.sql'
               - 'db/query/platform_search.sql'
               - 'infra/docker/opensearch/**'
@@ -406,7 +407,6 @@ jobs:
               - 'server/**'
               - 'infra/docker/publiractl/**'
               - 'infra/docker/build.sh'
-              - 'infra/docker/app-args.sh'
               - 'scripts/backup-and-restore.sh'
               - 'scripts/storage-init.sh'
               - 'scripts/storage-seed.sh'
@@ -509,7 +509,6 @@ jobs:
               - 'turbo.jsonc'
               - 'infra/docker/web/**'
               - 'infra/docker/build.sh'
-              - 'infra/docker/app-args.sh'
               - '.dockerignore'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
@@ -518,7 +517,6 @@ jobs:
               - 'server/**'
               - 'infra/docker/server/**'
               - 'infra/docker/build.sh'
-              - 'infra/docker/app-args.sh'
               - '.dockerignore'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
@@ -529,7 +527,6 @@ jobs:
               - 'db/migrations/**'
               - 'db/seeds/baseline/**'
               - 'infra/docker/build.sh'
-              - 'infra/docker/app-args.sh'
               - '.dockerignore'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
@@ -544,7 +541,6 @@ jobs:
               - 'turbo.jsonc'
               - 'infra/docker/node/**'
               - 'infra/docker/build.sh'
-              - 'infra/docker/app-args.sh'
               - '.dockerignore'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
@@ -555,7 +551,6 @@ jobs:
               - 'infra/docker/publiractl/**'
               - 'infra/docker/node/**'
               - 'infra/docker/build.sh'
-              - 'infra/docker/app-args.sh'
               - '.dockerignore'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
@@ -639,7 +634,7 @@ jobs:
         uses: ./.github/actions/pnpm-setup
 
       - name: Dependencies / Install
-        run: pnpm server:deps
+        run: pnpm install:server
 
       # Saved here, before anything can fail the job: `go mod tidy` has just
       # downloaded every module a package or a test imports, on every platform.
@@ -659,7 +654,7 @@ jobs:
         run: pnpm sqlc diff
 
       # buf has no `diff` subcommand, so regenerate and compare against the
-      # committed tree. These are the same `buf generate` calls that `pnpm gen`
+      # committed tree. These are the same `buf generate` calls that `pnpm generate`
       # runs — `clean: true` lives in buf.gen.yaml so the recovery command below
       # really does reproduce this result. Staging before the comparison keeps additions
       # and deletions in the same diff as modifications — `git diff` alone would
@@ -670,7 +665,7 @@ jobs:
           pnpm buf generate --template packages/api-client/buf.gen.yaml
           git add -A -- server/internal/proto/gen packages/api-client/src/gen mobile/lib/api/gen
           if ! git diff --cached --exit-code -- server/internal/proto/gen packages/api-client/src/gen mobile/lib/api/gen; then
-            echo "::error::Generated protobuf code is out of date. Run \`pnpm gen\` and commit the result."
+            echo "::error::Generated protobuf code is out of date. Run \`pnpm generate\` and commit the result."
             exit 1
           fi
 
@@ -965,9 +960,9 @@ jobs:
 
       - name: Validate / Bash Library Tests
         run: |
-          pnpm dev-env:test
-          pnpm e2e:test-lib
-          pnpm mobile:test-device-ports
+          pnpm test:dev-env
+          pnpm test:e2e:lib
+          pnpm test:mobile:device-ports
 
   test-mobile:
     name: Test / Mobile
@@ -988,10 +983,10 @@ jobs:
         uses: ./.github/actions/pnpm-setup
 
       - name: Dependencies / Install
-        run: pnpm mobile:deps
+        run: pnpm install:mobile
 
       - name: Validate / Format, Analyze, and Tests
-        run: pnpm mobile:check
+        run: pnpm check:mobile
 
       # `flutter pub get` rewrites the committed plugin registrants under
       # mobile/linux/flutter/ from the resolved dependencies, so a pubspec.lock
@@ -1001,7 +996,7 @@ jobs:
         run: |
           git add -A -- mobile
           if ! git diff --cached --exit-code -- mobile; then
-            echo "::error::Files under mobile/ are out of date. Run \`pnpm mobile:deps\` and commit the result."
+            echo "::error::Files under mobile/ are out of date. Run \`pnpm install:mobile\` and commit the result."
             exit 1
           fi
 
@@ -1034,8 +1029,10 @@ jobs:
           keytool -genkeypair -noprompt -keystore "${PUBLIRA_ANDROID_KEYSTORE}" \
             -storepass "${PUBLIRA_ANDROID_KEYSTORE_PASSWORD}" -keypass "${PUBLIRA_ANDROID_KEY_PASSWORD}" \
             -alias "${PUBLIRA_ANDROID_KEY_ALIAS}" -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Example Reader"
-          pnpm mobile:build mobile/config/app.example.yaml apk
+          pnpm build:mobile
         env:
+          PUBLIRA_MOBILE_MANIFEST: mobile/config/app.example.yaml
+          PUBLIRA_MOBILE_BUILD_TARGET: apk
           PUBLIRA_BASE_URL: https://reader.example.com
           PUBLIRA_ANDROID_KEYSTORE: ${{ runner.temp }}/upload.jks
           PUBLIRA_ANDROID_KEYSTORE_PASSWORD: throwaway
@@ -1085,7 +1082,7 @@ jobs:
           arch: ${{ steps.setup.outputs.arch }}
           profile: pixel_6
           disable-animations: true
-          script: pnpm mobile:test-integration
+          script: pnpm test:mobile:integration
         env:
           PUBLIRA_LIVE_API: "false"
 
@@ -1149,7 +1146,7 @@ jobs:
         uses: ./.github/actions/pnpm-setup
 
       - name: Build / Server
-        run: pnpm server:build
+        run: pnpm build:server
 
       # A tar rather than the directory itself: an artifact does not keep the
       # executable bit.
@@ -1209,7 +1206,7 @@ jobs:
         run: |
           set -euo pipefail
           tar -xzf "${RUNNER_TEMP}/mobile-e2e-build.tgz"
-          pnpm mobile:e2e:up
+          pnpm up:e2e:mobile
 
       - name: Enable KVM
         run: |
@@ -1225,7 +1222,7 @@ jobs:
           arch: ${{ steps.setup.outputs.arch }}
           profile: pixel_6
           disable-animations: true
-          script: pnpm mobile:test-integration --plain-name 'live public API'
+          script: pnpm test:mobile:integration --plain-name 'live public API'
         env:
           PUBLIRA_LIVE_API: "true"
 
@@ -1273,7 +1270,7 @@ jobs:
         uses: ./.github/actions/pnpm-setup
 
       - name: Dependencies / Install
-        run: pnpm mobile:deps
+        run: pnpm install:mobile
 
       # What Xcode fetched, which it clones under the BUILD_DIR `flutter build`
       # sets for it. Measured on macos-latest with Xcode 26.6: fetching took 42 to
@@ -1293,8 +1290,8 @@ jobs:
 
       - name: Validate / iOS builds
         env:
-          PART: ${{ matrix.part }}
-        run: pnpm mobile:test-ios-build "${PART}"
+          PUBLIRA_MOBILE_IOS_TEST_PART: ${{ matrix.part }}
+        run: pnpm test:mobile:ios-build
 
       # Every part resolves the same packages, so one of them saves the entry.
       - name: Cache / Save Swift packages
@@ -1336,10 +1333,10 @@ jobs:
         uses: ./.github/actions/pnpm-setup
 
       - name: Dependencies / Install
-        run: pnpm server:deps
+        run: pnpm install:server
 
       - name: Build
-        run: pnpm e2e:build
+        run: pnpm build:e2e
 
       # A tar rather than the directories themselves: the standalone output
       # of a pnpm workspace is full of symlinks, which an artifact does not
@@ -1426,7 +1423,7 @@ jobs:
         uses: ./.github/actions/pnpm-setup
 
       - name: Dependencies / Install
-        run: pnpm server:deps
+        run: pnpm install:server
 
       # `playwright install --with-deps` installs the browser's system
       # packages with an apt call of its own, which downloads them from the
@@ -1490,7 +1487,7 @@ jobs:
         # Browsers, then the full lifecycle on the downloaded build. Always
         # tears down compose/apps (trap). Readiness failures print
         # "readiness failed: …" and never start Playwright.
-        run: pnpm e2e:run-built --shard=${{ matrix.shard }}
+        run: pnpm e2e:prebuilt --shard=${{ matrix.shard }}
         env:
           CI: true
           PUBLIRA_E2E_GROUP: ${{ matrix.group }}
@@ -1605,7 +1602,7 @@ jobs:
         uses: ./.github/actions/pnpm-setup
 
       - name: Dependencies / Install
-        run: pnpm server:deps
+        run: pnpm install:server
 
       # Installed ahead of `playwright install --with-deps` for the reason
       # `Test / E2E` gives.
@@ -1714,7 +1711,7 @@ jobs:
         uses: ./.github/actions/pnpm-setup
 
       - name: Dependencies / Install
-        run: pnpm server:deps
+        run: pnpm install:server
 
       # Installed ahead of `playwright install --with-deps` for the reason
       # `Test / E2E` gives.
@@ -1889,16 +1886,16 @@ jobs:
           build-cache: build
 
       - name: Validate / Compose config
-        run: pnpm deploy:check
+        run: pnpm check:deploy
 
       # Every image the Compose file references, built into the local image
       # store as publira/<name>:local, the names the smoke test runs.
       - name: Build / Images
-        run: pnpm docker:verify:full
+        run: pnpm verify:docker:full
 
       # Always tears the compose project and its volumes down (trap).
       - name: Smoke / Compose stack
-        run: pnpm deploy:smoke
+        run: pnpm smoke:deploy
 
   build:
     name: Build
@@ -1926,13 +1923,13 @@ jobs:
         uses: ./.github/actions/pnpm-setup
 
       - name: Dependencies / Install
-        run: pnpm server:deps
+        run: pnpm install:server
 
       - name: Build / Web
         run: pnpm build
 
       - name: Build / Server
-        run: pnpm server:build
+        run: pnpm build:server
 
       # The entry every job that builds the server restores: this one builds
       # nothing else in Go and runs whenever server/ changes.
@@ -2020,31 +2017,27 @@ jobs:
       - name: Build image
         env:
           DOCKER_ROLE: ${{ matrix.role }}
-          APP_NAME: ${{ matrix.target }}
-          PORT: ${{ matrix.port }}
-        run: |
-          case "${DOCKER_ROLE}" in
-            web|node) pnpm run "docker:build:${DOCKER_ROLE}" "${APP_NAME}" "${PORT}" ;;
-            *) pnpm run "docker:build:${DOCKER_ROLE}" ;;
-          esac
+          PUBLIRA_DOCKER_APP: ${{ matrix.target }}
+          PUBLIRA_DOCKER_PORT: ${{ matrix.port }}
+        run: pnpm run "build:docker:${DOCKER_ROLE}"
 
       - name: Smoke / Web /healthz
         if: matrix.role == 'web'
         env:
-          APP_NAME: ${{ matrix.target }}
-          PORT: ${{ matrix.port }}
-        run: pnpm docker:smoke:web "${APP_NAME}" "${PORT}"
+          PUBLIRA_DOCKER_APP: ${{ matrix.target }}
+          PUBLIRA_DOCKER_PORT: ${{ matrix.port }}
+        run: pnpm smoke:docker:web
 
       - name: Smoke / Node service /livez /readyz
         if: matrix.role == 'node'
         env:
-          APP_NAME: ${{ matrix.target }}
-          PORT: ${{ matrix.port }}
-        run: pnpm docker:smoke:node "${APP_NAME}" "${PORT}"
+          PUBLIRA_DOCKER_APP: ${{ matrix.target }}
+          PUBLIRA_DOCKER_PORT: ${{ matrix.port }}
+        run: pnpm smoke:docker:node
 
       - name: Smoke / publiractl db migrate and db roles
         if: matrix.role == 'publiractl'
-        run: pnpm docker:smoke:publiractl
+        run: pnpm smoke:docker:publiractl
 
   # Single required status check for the branch ruleset (shown as "CI / Summary").
   # Intermediate jobs may be skipped when their paths did not change.

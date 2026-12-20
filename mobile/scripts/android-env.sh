@@ -13,7 +13,7 @@ export ANDROID_HOME
 # emulator runner in ci.yml.
 readonly ANDROID_SYSTEM_IMAGE='system-images;android-34;default;x86_64'
 # The hardware profile the AVD is created with. The default is the phone
-# `pnpm mobile:screenshot` photographs as when it falls back to a browser, so
+# `pnpm screenshot:mobile` photographs as when it falls back to a browser, so
 # both paths draw the same screen size; a tablet profile such as pixel_tablet,
 # under an AVD name of its own, is how the app is tried at a tablet's width.
 ANDROID_DEVICE_PROFILE="${PUBLIRA_MOBILE_AVD_DEVICE:-pixel_7}"

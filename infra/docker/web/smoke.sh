@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# shellcheck source=../app-args.sh
-source "$(dirname "${BASH_SOURCE[0]}")/../app-args.sh"
-
-docker_app_args 3000 "$@"
+app_name="${PUBLIRA_DOCKER_APP:?Set PUBLIRA_DOCKER_APP to the workspace app name}"
+port="${PUBLIRA_DOCKER_PORT:-3000}"
 container_name="publira-${app_name}-smoke"
 
 docker rm -f "${container_name}" > /dev/null 2>&1 || true

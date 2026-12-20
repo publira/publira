@@ -16,9 +16,9 @@ source_updated: 2026-12-20
 - **Apple Developer Program會員資格與Google Play Console開發人員帳戶**，以發布應用程式的出版社名義申請。兩者都需付費，且審核需要時間，請先申請。
 - **Firebase專案**，用於推播通知。它是免費的。
 - **安裝實例所執行版本的checkout**，讓應用程式與它呼叫的API來自同一個版本。
-- **建置應用程式的電腦**。Android可以在Linux、macOS或Windows上建置；iOS只能在裝有Xcode的Mac上建置。兩者都需要儲存庫指定版本的Flutter SDK，如[事前準備](https://github.com/publira/publira/blob/main/mobile/README.md#prerequisites)所述。儲存庫的Dev Container會安裝Flutter，`pnpm mobile:android-install`則會在其中加入Android SDK與JDK。
+- **建置應用程式的電腦**。Android可以在Linux、macOS或Windows上建置；iOS只能在裝有Xcode的Mac上建置。兩者都需要儲存庫指定版本的Flutter SDK，如[事前準備](https://github.com/publira/publira/blob/main/mobile/README.md#prerequisites)所述。儲存庫的Dev Container會安裝Flutter，`pnpm install:android`則會在其中加入Android SDK與JDK。
 
-複製儲存庫後，在根目錄執行`pnpm install --frozen-lockfile`。執行`pnpm mobile:deps`準備應用程式，或執行`pnpm run setup`設定完整的開發環境。
+複製儲存庫後，在根目錄執行`pnpm install --frozen-lockfile`。執行`pnpm install:mobile`準備應用程式，或執行`pnpm run setup`設定完整的開發環境。
 
 ## 本節內容
 

@@ -8,7 +8,7 @@
 # creates. The row signs with the ambient credential (AWS_ACCESS_KEY_ID and
 # AWS_SECRET_ACCESS_KEY), which each process finds for itself.
 #
-# The script is designed to be called from `pnpm storage:init` and
+# The script is designed to be called from `pnpm init:storage` and
 # is safe to run repeatedly (idempotent).
 set -euo pipefail
 

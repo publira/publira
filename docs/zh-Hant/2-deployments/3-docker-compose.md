@@ -86,7 +86,7 @@ PUBLIRA_IMAGE_TAG=0.1.0
 
 這個值也請保留。所有映像檔都執行這同一個標籤，而它必須與`.env`旁邊的檔案相符：`publiractl`攜帶其版本的遷移，處理程序預期的是其版本的結構描述，代理伺服器則執行旁邊`Caddyfile`的路由。在簽出中，`.env.example`的標籤是空的：請將它設為簽出所在版本的版本號。
 
-如果您修改了程式碼，或主機既不是`linux/amd64`也不是`linux/arm64`，請改為依照[映像檔建置說明](https://github.com/publira/publira/blob/main/infra/docker/README.md)自行建置映像檔，並將兩個變數設為映像檔所在的位置：您推送映像檔的登錄位址，例如`registry.example.com/publira`，以及您自己的標籤；若是`pnpm docker:verify:full`在主機本身建置的映像檔，則設為`publira`與`local`。
+如果您修改了程式碼，或主機既不是`linux/amd64`也不是`linux/arm64`，請改為依照[映像檔建置說明](https://github.com/publira/publira/blob/main/infra/docker/README.md)自行建置映像檔，並將兩個變數設為映像檔所在的位置：您推送映像檔的登錄位址，例如`registry.example.com/publira`，以及您自己的標籤；若是`pnpm verify:docker:full`在主機本身建置的映像檔，則設為`publira`與`local`。
 
 ### HTTPS與租戶URL協定
 

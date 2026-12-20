@@ -183,7 +183,7 @@ test.describe("catalog search", () => {
     page,
   }) => {
     // Seeded straight into Postgres, so the index holds it only because
-    // `pnpm e2e:db` rebuilt the index from the database.
+    // `pnpm setup:e2e:db` rebuilt the index from the database.
     const { title } = SEED_TENANT.series;
     await expectSeriesResult(page, title.replace("Seed", "Sead"), title, true);
   });

@@ -59,8 +59,8 @@ assert_equals "rustfs sentinel object after restart" "${sentinel_value}" \
 
 # Re-running setup on an already-migrated database must stay a no-op, not a
 # dirty migration.
-bootstrap_log "re-running pnpm db:setup and pnpm storage:seed on the restarted services"
-(cd "${REPO_ROOT}" && pnpm db:setup && pnpm storage:seed)
+bootstrap_log "re-running pnpm setup:db and pnpm seed:storage on the restarted services"
+(cd "${REPO_ROOT}" && pnpm setup:db && pnpm seed:storage)
 assert_equals "schema_migrations after re-setup" "${before_migration}" "$(migration_state)"
 
 bootstrap_log "phase 3 passed"

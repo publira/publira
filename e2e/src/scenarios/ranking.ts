@@ -3,7 +3,7 @@
  * seed tenant: tenant-wide, and for each genre. These are the all-ages
  * positions, which are the ones the storefront shows without proof of age.
  *
- * `pnpm e2e:db` applies that file, so these positions are part of the state
+ * `pnpm setup:e2e:db` applies that file, so these positions are part of the state
  * every suite starts from — the screenshot projects included.
  */
 

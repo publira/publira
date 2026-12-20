@@ -14,11 +14,11 @@ Each Dockerfile builds one runtime role, and build `ARG`s select the target. The
 | [`node/Dockerfile`](./node/Dockerfile) | Long-running Node.js services in `apps/*` that are not Next.js: package `@publira/${APP_NAME}`, path `apps/${APP_NAME}`, entry `dist/index.mjs` | `APP_NAME` (for example, `email-renderer`); `PORT` (default: `8080`) |
 | [`opensearch/Dockerfile`](./opensearch/Dockerfile) | OpenSearch with the `analysis-kuromoji`, `analysis-icu`, `analysis-nori`, and `analysis-smartcn` plugins, run by the `search` profile of the root `compose.yaml` and of `e2e/compose.yaml`, and by the Go integration tests | none |
 | [`elasticsearch/Dockerfile`](./elasticsearch/Dockerfile) | Elasticsearch as its official image ships it, with no plugin, run by the Go integration tests | none |
-| [`build.sh`](./build.sh) | Shared image build script behind the root package's `docker:build:*` commands | — |
+| [`build.sh`](./build.sh) | Shared image build script behind the root package's `build:docker:*` commands | — |
 
 A deployment runs the long-running images and nothing on a timer: the worker (the server image with `worker` as its container argument) schedules every recurring job, the maintenance jobs included. The publiractl image is what a deployment runs once per release to apply the migrations and the role grants it carries (`db migrate`, then `db roles`), and what an operator runs one of those jobs with by hand — a backfill of a named date, a recovery, a dry-run purge — so it is not something a deployment has to schedule.
 
-The OpenSearch and Elasticsearch images are not deployment images: a deployment brings its own engine, which needs no plugin for the default text analysis. The OpenSearch image is built by `docker compose --profile search` and by the `Test / E2E Search` job, and both are built by the `search` share of the `Test / Go` job and, when it is not handed one, by the Go integration tests themselves (`PUBLIRA_TEST_OPENSEARCH_IMAGE` and `PUBLIRA_TEST_ELASTICSEARCH_IMAGE` in [`server/README.md`](../../server/README.md#tests)). Neither has a `pnpm docker:build:*` target or a row in the Docker matrix.
+The OpenSearch and Elasticsearch images are not deployment images: a deployment brings its own engine, which needs no plugin for the default text analysis. The OpenSearch image is built by `docker compose --profile search` and by the `Test / E2E Search` job, and both are built by the `search` share of the `Test / Go` job and, when it is not handed one, by the Go integration tests themselves (`PUBLIRA_TEST_OPENSEARCH_IMAGE` and `PUBLIRA_TEST_ELASTICSEARCH_IMAGE` in [`server/README.md`](../../server/README.md#tests)). Neither has a `pnpm build:docker:*` target or a row in the Docker matrix.
 
 ## Build conventions
 
@@ -83,7 +83,7 @@ Every base image is pinned by digest under a tag that names its full version and
 
 ### Image tags
 
-- **Local builds** are tagged `publira/<service-name>:local`, as in the examples above and in what `pnpm docker:build:*` builds. Deployment defines registry policy separately.
+- **Local builds** are tagged `publira/<service-name>:local`, as in the examples above and in what `pnpm build:docker:*` builds. Deployment defines registry policy separately.
 - **Published images** are `ghcr.io/publira/<service-name>:<version>`, the release's Git tag without its `v`, pushed for every release by [`release-images.yml`](../../.github/workflows/release-images.yml) (see [Release images](../../.github/workflows/README.md#release-images)).
 
 ### Main runtime environment variables (reference)
@@ -98,16 +98,16 @@ See each service's README and Dockerfile comments for details.
 
 | Path | Purpose | Canonical command |
 | --- | --- | --- |
-| **Production image build** | Build and verify deployment images | `pnpm docker:build:*` (runs `docker build -f infra/docker/...` with the root context) |
-| **Local development** | Hot-reload development | Dev Container plus `pnpm dev:all` / `pnpm server:dev`, and so on (do not use production Dockerfiles) |
-| **CI (images)** | Run `Docker / <target>` after detecting changes | [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), using the same local `pnpm docker:build:*` commands |
-| **Release images** | Push every deployment image of a tagged release to `ghcr.io/publira` | [`.github/workflows/release-images.yml`](../../.github/workflows/release-images.yml), with the arguments `pnpm docker:verify:full` passes |
+| **Production image build** | Build and verify deployment images | `pnpm build:docker:*` (runs `docker build -f infra/docker/...` with the root context) |
+| **Local development** | Hot-reload development | Dev Container plus `pnpm dev:all` / `pnpm dev:server`, and so on (do not use production Dockerfiles) |
+| **CI (images)** | Run `Docker / <target>` after detecting changes | [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), using the same local `pnpm build:docker:*` commands |
+| **Release images** | Push every deployment image of a tagged release to `ghcr.io/publira` | [`.github/workflows/release-images.yml`](../../.github/workflows/release-images.yml), with the arguments `pnpm verify:docker:full` passes |
 
 Production images and the Dev Container serve different purposes. A successful image build does not replace `pnpm dev:all`, and the reverse is also true. For the complete CI picture, including host CI (`Check` / `Test / *` / `Build` / `Summary`), see [`.github/workflows/README.md`](../../.github/workflows/README.md).
 
 ## Local verification
 
-Prerequisites: run from the repository root with Docker Engine and Buildx available.
+Run from the repository root with pnpm, Docker Engine, and Buildx available. The web and Node build and smoke scripts read the app name from `PUBLIRA_DOCKER_APP` and the container port from `PUBLIRA_DOCKER_PORT`. The default port is `3000` for web and `8080` for Node. The server and publiractl builds read `PUBLIRA_DOCKER_VERSION`, which defaults to `dev`.
 
 ### Representative images (routine verification)
 
@@ -115,35 +115,35 @@ The four primary build paths for Issues and CI are the following representatives
 
 ```bash
 # All at once (web-storefront / publira / publiractl / email-renderer)
-pnpm docker:verify
+pnpm verify:docker
 
 # Or individually
-pnpm docker:build:web web-storefront 3000
-pnpm docker:build:server
-pnpm docker:build:publiractl
-pnpm docker:build:node email-renderer 8080
+PUBLIRA_DOCKER_APP=web-storefront PUBLIRA_DOCKER_PORT=3000 pnpm build:docker:web
+pnpm build:docker:server
+pnpm build:docker:publiractl
+PUBLIRA_DOCKER_APP=email-renderer PUBLIRA_DOCKER_PORT=8080 pnpm build:docker:node
 ```
 
 Runtime smoke tests for distroless images without external dependencies:
 
 ```bash
-pnpm docker:smoke:web web-storefront 3000
-pnpm docker:smoke:node email-renderer 8080
+PUBLIRA_DOCKER_APP=web-storefront PUBLIRA_DOCKER_PORT=3000 pnpm smoke:docker:web
+PUBLIRA_DOCKER_APP=email-renderer PUBLIRA_DOCKER_PORT=8080 pnpm smoke:docker:node
 ```
 
-`smoke:web` checks that the image carries no `sharp` or `@img/*` package, that `/livez` answers, and that `/_next/image` answers 404; `smoke:node` checks the response bodies of both `/livez` and `/readyz`. `smoke:publiractl` brings up its own PostgreSQL, on the image `PUBLIRA_TEST_POSTGRES_IMAGE` names when that is set, such as `postgres:19-alpine` for the other major a release is tested against. The server image needs the database and object storage as well, so its runtime check is `pnpm deploy:smoke` (see [`infra/deploy/README.md`](../deploy/README.md)), which runs every image together and has image delivery resize an image through libvips.
+`smoke:web` checks that the image carries no `sharp` or `@img/*` package, that `/livez` answers, and that `/_next/image` answers 404; `smoke:node` checks the response bodies of both `/livez` and `/readyz`. `smoke:publiractl` brings up its own PostgreSQL, on the image `PUBLIRA_TEST_POSTGRES_IMAGE` names when that is set, such as `postgres:19-alpine` for the other major a release is tested against. The server image needs the database and object storage as well, so its runtime check is `pnpm smoke:deploy` (see [`infra/deploy/README.md`](../deploy/README.md)), which runs every image together and has image delivery resize an image through libvips.
 
 ### All images (before release or after large Dockerfile changes)
 
 ```bash
-pnpm docker:verify:full
+pnpm verify:docker:full
 ```
 
 This builds every target shown in the README examples in sequence.
 
 ### Raw `docker build` (for debugging)
 
-The following command builds the same storefront image as `pnpm docker:build:web web-storefront 3000`.
+The following command builds the same storefront image as `PUBLIRA_DOCKER_APP=web-storefront PUBLIRA_DOCKER_PORT=3000 pnpm build:docker:web`.
 
 ```bash
 docker build -f infra/docker/web/Dockerfile \
@@ -162,7 +162,7 @@ Why a pull request builds only the representatives of the roles it touches: [`AG
 | Trigger | Mode | Build target |
 | --- | --- | --- |
 | `pull_request` / `push` (main) with related paths | **verify** | Representatives of changed roles only (table below) |
-| Dockerfile, `infra/docker/build.sh`, `infra/docker/app-args.sh`, root `package.json`, `.dockerignore`, or `ci.yml` changes | **full** | Every target |
+| Dockerfile, `infra/docker/build.sh`, root `package.json`, `.dockerignore`, or `ci.yml` changes | **full** | Every target |
 | `schedule` (daily at 03:00 UTC) | **full** | Every target (host CI is skipped) |
 | `workflow_dispatch` | verify or full | Manual selection via the `docker_mode` input |
 
@@ -177,25 +177,25 @@ Why a pull request builds only the representatives of the roles it touches: [`AG
 
 Changes under `server/**` build the server and publiractl representatives because they share modules. `locales/**` is used by web and node because `@publira/i18n/catalog` and `@publira/email-templates` bundle repository-root message catalogs through relative imports.
 
-Implementation: the `docker` job in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). Job planning: [`scripts/ci-plan-jobs.sh`](../../scripts/ci-plan-jobs.sh), which turns path-filter results into the Docker matrix. The local commands are the same: `pnpm docker:build:web|server|publiractl|node` (Web then runs `pnpm docker:smoke:web`, and Node then runs `pnpm docker:smoke:node`).
+Implementation: the `docker` job in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). Job planning: [`scripts/ci-plan-jobs.sh`](../../scripts/ci-plan-jobs.sh), which turns path-filter results into the Docker matrix. The local commands are the same: `pnpm build:docker:web|server|publiractl|node` (Web then runs `pnpm smoke:docker:web`, and Node then runs `pnpm smoke:docker:node`).
 
 Like other jobs, `Docker / <target>` can be skipped by its path filter. The only required check in the branch ruleset is the final aggregation job **`Summary`** (shown as `CI / Summary` in the UI); skipped intermediate jobs count as success.
 
 ## Build-failure triage
 
-Use these steps when a `Docker / <target>` job or local `pnpm docker:build:*` fails. For host-CI jobs (`Check` / `Test / *` / `Build`), see [the CI README's failure triage](../../.github/workflows/README.md#failure-triage).
+Use these steps when a `Docker / <target>` job or local `pnpm build:docker:*` fails. For host-CI jobs (`Check` / `Test / *` / `Build`), see [the CI README's failure triage](../../.github/workflows/README.md#failure-triage).
 
 1. **Identify the failing stage**
    - Image build: Dockerfile path, context, base image, or the build inside the container
    - Smoke only (`/livez` / `/readyz`): entrypoint path, `PORT`, or placement of standalone output or `dist/` (the image build succeeded)
 2. **Reproduce with the same local command**
 
-   Run the `pnpm docker:build:…` line from the CI log as-is.
+   Run the `pnpm build:docker:…` line from the CI log as-is.
 
    ```bash
-   pnpm docker:build:web web-storefront 3000
+   PUBLIRA_DOCKER_APP=web-storefront PUBLIRA_DOCKER_PORT=3000 pnpm build:docker:web
    # Or run all representatives.
-   pnpm docker:verify
+   pnpm verify:docker
    ```
 
 3. **Narrow it down by layer**
@@ -206,7 +206,7 @@ Use these steps when a `Docker / <target>` job or local `pnpm docker:build:*` fa
    | context / file not found | Running outside the root, or an overly broad `.dockerignore` exclusion |
    | `turbo prune` / `pnpm install` failure | Lockfile inconsistency, workspace name, or incorrect `APP_NAME` |
    | `pnpm turbo run build` failure | An application build error; first run `pnpm build --filter @publira/<app>` on the host |
-   | `go build` failure | A `server/` compile error; first run `pnpm server:build` |
+   | `go build` failure | A `server/` compile error; first run `pnpm build:server` |
    | Base pull failure / digest | Registry, digest update, or a missed Renovate PR |
    | Web smoke (`/livez`) only | Entrypoint path, `PORT`, or standalone output (the image build succeeded) |
    | Node smoke: `Cannot find package` | A runtime dependency is in `devDependencies` / `peerDependencies`, not `dependencies`, so `pnpm install --prod` omits it |
@@ -217,4 +217,4 @@ Use these steps when a `Docker / <target>` job or local `pnpm docker:build:*` fa
    - A dirty cache: use `docker builder prune` locally or rerun CI
    - Concern about a missed path-filter match: run Docker `full` through `workflow_dispatch`, or inspect the nightly result
 5. **After a fix**
-   - Confirm the representative images with `pnpm docker:verify` before updating the PR.
+   - Confirm the representative images with `pnpm verify:docker` before updating the PR.

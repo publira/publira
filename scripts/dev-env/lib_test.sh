@@ -136,7 +136,7 @@ pass "a profile is never written without a Valkey logical database of its own"
 
 if create_output="$(
   PUBLIRA_DEV_ENV_HOME="${full_home}" PATH="${cli_bin_dir}:${PATH}" \
-    bash "${REPO_ROOT}/scripts/dev-env.sh" create sixteenth 2>&1
+    PUBLIRA_DEV_ENV_PROFILE=sixteenth bash "${REPO_ROOT}/scripts/dev-env.sh" create 2>&1
 )"; then
   fail "creating a profile succeeded with every Valkey slot held"
 fi
@@ -155,7 +155,7 @@ concurrent_creates=8
 
 start_create() {
   local home="$1" name="$2" output="$3"
-  PUBLIRA_DEV_ENV_HOME="${home}" bash "${create_root}/scripts/dev-env.sh" create "${name}" > "${output}" 2>&1 &
+  PUBLIRA_DEV_ENV_HOME="${home}" PUBLIRA_DEV_ENV_PROFILE="${name}" bash "${create_root}/scripts/dev-env.sh" create > "${output}" 2>&1 &
 }
 
 distinct_home="${test_dir}/distinct-home"
@@ -296,7 +296,7 @@ expect_profile_value "${alpha_path}" PUBLIRA_EDGE_PORT "13150"
 expect_profile_value "${alpha_path}" PUBLIRA_PLATFORM_APP_URL "http://platform.localhost:13150"
 pass "a new profile carries the port of an edge of its own and names the platform console by it"
 
-# `pnpm dev-env:env` expands every key the profile file holds, so one the
+# `pnpm export:dev-env` expands every key the profile file holds, so one the
 # loader does not read would abort it under `set -u`.
 (
   dev_env_load_profile alpha > /dev/null
@@ -339,7 +339,7 @@ if outdated_message="$(dev_env_load_profile echo 2>&1)"; then
 fi
 [[ "${outdated_message}" == *"${echo_path}"* ]] ||
   fail "the refusal did not name the profile file: ${outdated_message}"
-[[ "${outdated_message}" == *"pnpm dev-env:create echo"* ]] ||
+[[ "${outdated_message}" == *"PUBLIRA_DEV_ENV_PROFILE=echo pnpm create:dev-env"* ]] ||
   fail "the refusal did not say how to replace the profile: ${outdated_message}"
 pass "a profile written in an earlier shape is refused, naming its file and how to replace it"
 
@@ -574,7 +574,7 @@ golf_path="$(dev_env_profile_path golf)"
 [[ "$(dev_env_next_slot)" == "5" ]] || fail "the profile under destroy does not hold slot 4"
 run_destroy() {
   printf '%s\n' "$1" | PUBLIRA_DEV_ENV_HOME="${DEV_ENV_HOME}" PATH="${2:-${cli_bin_dir}}:${cli_bin_dir}:${PATH}" \
-    bash "${REPO_ROOT}/scripts/dev-env.sh" destroy "$1" 2>&1
+    PUBLIRA_DEV_ENV_PROFILE="$1" bash "${REPO_ROOT}/scripts/dev-env.sh" destroy 2>&1
 }
 
 # The profile file is what reserves the slot, so a Valkey database that could

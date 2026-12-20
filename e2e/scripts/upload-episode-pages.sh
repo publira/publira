@@ -8,7 +8,7 @@
 #
 # Applying the scenario is the caller's job: a suite that seeds a tenant of its
 # own applies its file itself and calls this afterwards. The development seed's
-# own episodes are uploaded by `pnpm storage:seed` instead.
+# own episodes are uploaded by `pnpm seed:storage` instead.
 #
 # Idempotent: `aws s3 cp` overwrites.
 set -euo pipefail

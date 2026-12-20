@@ -28,7 +28,7 @@ start_worker() {
 
   local bin="${REPO_ROOT}/server/bin/publira"
   if [[ ! -x "${bin}" ]]; then
-    e2e_err "publira binary not found at ${bin}; run: pnpm server:build"
+    e2e_err "publira binary not found at ${bin}; run: pnpm build:server"
     exit 1
   fi
 

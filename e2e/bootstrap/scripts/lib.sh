@@ -37,7 +37,7 @@ STATE_DIR="${RUN_DIR}/state"
 DEV_LOG="${LOG_DIR}/dev-all.log"
 DEV_PGID_FILE="${STATE_DIR}/dev-all.pgid"
 
-# `pnpm db:setup` reads PUBLIRA_DB_URL (db/commands.sh); the Go servers read
+# `pnpm setup:db` reads PUBLIRA_DB_URL (db/commands.sh); the Go servers read
 # one role URL each. Roles come from db/seeds/baseline, their dev passwords
 # from db/seeds/dev/000_role_passwords.sql.
 export PUBLIRA_DB_URL="postgres://postgres:password@127.0.0.1:${PUBLIRA_BOOTSTRAP_POSTGRES_PORT}/publira?sslmode=disable"

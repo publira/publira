@@ -63,7 +63,7 @@ object_keys_text="$(
 )"
 
 if [[ -z "${object_keys_text}" ]]; then
-  err "no seeded image rows found in ${db_url}; run 'pnpm db:seed dev' first"
+  err "no seeded image rows found in ${db_url}; run 'PUBLIRA_DB_SEED=dev pnpm seed:db' first"
   exit 1
 fi
 

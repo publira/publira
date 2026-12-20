@@ -461,7 +461,7 @@ require_no_foreign_owned_stack() {
 
 # Sets PUBLIRA_E2E_STACK_PORT and PUBLIRA_E2E_STACK_PORT_PROJECT to a data port of this run that
 # another compose project already publishes, and returns 0. Such a stack touches
-# neither this project's lease nor its containers, yet `pnpm e2e:db` would still
+# neither this project's lease nor its containers, yet `pnpm setup:e2e:db` would still
 # migrate and re-seed the Postgres behind PUBLIRA_E2E_POSTGRES_PORT. Only the
 # containerized services are covered; the app ports belong to host processes
 # docker cannot see, and start-apps.sh checks those against the listening
@@ -512,7 +512,7 @@ require_no_foreign_stack() {
     if [[ -n "${PUBLIRA_E2E_STACK_OWNER}" ]]; then
       e2e_err "compose project ${COMPOSE_PROJECT_NAME} is already in use (stack owned by ${PUBLIRA_E2E_STACK_OWNER}); wait or set COMPOSE_PROJECT_NAME and PUBLIRA_E2E_*_PORT"
     else
-      e2e_err "compose project ${COMPOSE_PROJECT_NAME} is already in use (containers these scripts did not create); remove them with 'pnpm e2e:down', or set COMPOSE_PROJECT_NAME and PUBLIRA_E2E_*_PORT"
+      e2e_err "compose project ${COMPOSE_PROJECT_NAME} is already in use (containers these scripts did not create); remove them with 'pnpm down:e2e', or set COMPOSE_PROJECT_NAME and PUBLIRA_E2E_*_PORT"
     fi
     exit 1
   fi
@@ -633,7 +633,7 @@ e2e_report_lock_holders() {
     e2e_err "lock ${PUBLIRA_E2E_LOCK_FILE} is held but no lease file names the owner; $(e2e_lock_holder_hint)"
     return 0
   fi
-  e2e_err "lock ${PUBLIRA_E2E_LOCK_FILE} is held by pid(s) $(tr '\n' ' ' <<< "${pids}" | sed 's/ $//') with no lease file; run 'pnpm e2e:down' to reclaim it"
+  e2e_err "lock ${PUBLIRA_E2E_LOCK_FILE} is held by pid(s) $(tr '\n' ' ' <<< "${pids}" | sed 's/ $//') with no lease file; run 'pnpm down:e2e' to reclaim it"
 }
 
 # Detached holder so the lease outlives up.sh / start-apps.sh. Leftover-stack
@@ -722,7 +722,7 @@ require_e2e_owner_or_free() {
   require_no_foreign_owned_stack
 }
 
-# Owner-only. A leftover `pnpm e2e:down` matches the lease RUN_DIR and succeeds;
+# Owner-only. A leftover `pnpm down:e2e` matches the lease RUN_DIR and succeeds;
 # a second stack with another PUBLIRA_E2E_RUN_DIR cannot tear the first down.
 release_e2e_lease() {
   local pid
@@ -817,7 +817,7 @@ stop_pid_file() {
     e2e_log "force-killing ${name} (process group ${pid})"
     kill -s KILL -- "-${pid}" 2> /dev/null || true
     if ! wait_for_process_group_exit "${pid}"; then
-      e2e_err "${name} still has processes in group ${pid}; run: pnpm e2e:down"
+      e2e_err "${name} still has processes in group ${pid}; run: pnpm down:e2e"
       return 1
     fi
   fi

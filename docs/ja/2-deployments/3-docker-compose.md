@@ -86,7 +86,7 @@ PUBLIRA_IMAGE_TAG=0.1.0
 
 タグもそのままにしてください。すべてのイメージがこの1つのタグで動き、タグは`.env`と同じディレクトリのファイルと合っている必要があります。`publiractl`には自分のリリースのマイグレーションが入っていて、各プロセスは自分のリリースのスキーマを前提にし、プロキシは隣の`Caddyfile`のルーティングで動くからです。チェックアウトしたリポジトリでは`.env.example`のタグが空なので、チェックアウトしたリリースのバージョンを設定します。
 
-コードに手を加える場合や、ホストが`linux/amd64`でも`linux/arm64`でもない場合は、[イメージのビルド手順](https://github.com/publira/publira/blob/main/infra/docker/README.md)に従ってイメージを自分でビルドし、2つの変数をそのイメージの場所に合わせます。プッシュ先のレジストリのアドレス (`registry.example.com/publira`など) と自分で決めたタグを設定してください。ホスト上で`pnpm docker:verify:full`がビルドしたイメージを使うなら、`publira`と`local`です。
+コードに手を加える場合や、ホストが`linux/amd64`でも`linux/arm64`でもない場合は、[イメージのビルド手順](https://github.com/publira/publira/blob/main/infra/docker/README.md)に従ってイメージを自分でビルドし、2つの変数をそのイメージの場所に合わせます。プッシュ先のレジストリのアドレス (`registry.example.com/publira`など) と自分で決めたタグを設定してください。ホスト上で`pnpm verify:docker:full`がビルドしたイメージを使うなら、`publira`と`local`です。
 
 ### HTTPSとテナントのURLのスキーム
 

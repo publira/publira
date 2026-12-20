@@ -2,7 +2,8 @@
 // build configuration from it, and runs `flutter build` with the tenant host
 // the manifest names.
 //
-//   dart run scripts/build.dart <manifest> <apk|appbundle|ios|ipa> [flutter build arguments]
+// Set PUBLIRA_MOBILE_MANIFEST and PUBLIRA_MOBILE_BUILD_TARGET, then run
+// pnpm build:mobile [flutter build arguments].
 //
 // The flavor is production unless the arguments name another. A production
 // build reads the origin it connects to from $PUBLIRA_BASE_URL, and signs
@@ -41,7 +42,7 @@ Future<void> main(List<String> arguments) async {
 
   final BuildRequest request;
   try {
-    request = BuildRequest.parse(arguments);
+    request = BuildRequest.parse(arguments, Platform.environment);
   } on BuildException catch (error) {
     stderr.writeln(error);
     exit(2);

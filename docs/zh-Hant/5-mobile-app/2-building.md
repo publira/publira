@@ -6,7 +6,7 @@ updated: 2026-12-20
 source_updated: 2026-12-20
 ---
 
-租戶應用程式的一個版本只用一個指令`pnpm mobile:build`建置，Android與iOS各執行一次。此指令會讀取[應用程式資訊清單](./1-app-manifest.md)，在開始前檢查每項輸入，並從未經修改的checkout建置應用程式的商店版本。本頁先說明它從環境中讀取的輸入，再說明兩種建置。
+租戶應用程式的一個版本只用一個指令`pnpm build:mobile`建置，Android與iOS各執行一次。此指令會讀取[應用程式資訊清單](./1-app-manifest.md)，在開始前檢查每項輸入，並從未經修改的checkout建置應用程式的商店版本。本頁先說明它從環境中讀取的輸入，再說明兩種建置。
 
 此指令接受的所有旗標都列在[行動應用程式參考文件](https://github.com/publira/publira/blob/main/mobile/README.md#building-a-tenants-app)中。
 
@@ -61,7 +61,8 @@ export PUBLIRA_ANDROID_KEYSTORE_PASSWORD='...'
 export PUBLIRA_ANDROID_KEY_ALIAS=upload
 export PUBLIRA_ANDROID_KEY_PASSWORD='...'
 
-pnpm mobile:build ~/example-reader/app.yaml appbundle \
+PUBLIRA_MOBILE_MANIFEST=~/example-reader/app.yaml PUBLIRA_MOBILE_BUILD_TARGET=appbundle \
+  pnpm build:mobile \
   --dart-define-from-file="$HOME/example-reader/firebase.json" \
   --build-name 1.2.0 --build-number 7
 ```
@@ -89,7 +90,8 @@ export PUBLIRA_IOS_DEVELOPMENT_TEAM=ABCDE12345
 ### 建置封存檔
 
 ```bash
-pnpm mobile:build ~/example-reader/app.yaml ipa \
+PUBLIRA_MOBILE_MANIFEST=~/example-reader/app.yaml PUBLIRA_MOBILE_BUILD_TARGET=ipa \
+  pnpm build:mobile \
   --dart-define-from-file="$HOME/example-reader/firebase.json" \
   --build-name 1.2.0 --build-number 7
 ```

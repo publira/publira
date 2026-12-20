@@ -70,7 +70,7 @@ class AppConfig {
   /// The public-audience JWT the app starts signed in with instead of the
   /// session in the credential store, empty to start signed out without
   /// reading that store, or `null` for a build given neither and for every
-  /// release build. `pnpm mobile:screenshot` gives it so every launch starts
+  /// release build. `pnpm screenshot:mobile` gives it so every launch starts
   /// as the reader it names.
   final String? sessionToken;
 

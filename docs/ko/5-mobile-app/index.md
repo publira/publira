@@ -16,9 +16,9 @@ source_updated: 2026-12-20
 - 앱을 게시하는 출판사 명의의 **Apple Developer Program 멤버십과 Google Play Console 개발자 계정**. 둘 다 유료이며 승인에 시간이 걸리므로 먼저 신청하세요.
 - 푸시 알림을 위한 **Firebase 프로젝트**. 무료입니다.
 - 앱과 앱이 호출하는 API가 같은 릴리스가 되도록, **설치 환경이 실행 중인 릴리스의 체크아웃**.
-- **앱을 빌드할 컴퓨터.** Android는 Linux, macOS, Windows에서 빌드되며, iOS는 Xcode가 있는 Mac에서만 빌드됩니다. 둘 다 [사전 요구 사항](https://github.com/publira/publira/blob/main/mobile/README.md#prerequisites)에서 설명하듯 리포지토리가 고정한 버전의 Flutter SDK가 필요합니다. 리포지토리의 Dev Container에는 Flutter가 설치되며, `pnpm mobile:android-install`로 Android SDK와 JDK를 추가할 수 있습니다.
+- **앱을 빌드할 컴퓨터.** Android는 Linux, macOS, Windows에서 빌드되며, iOS는 Xcode가 있는 Mac에서만 빌드됩니다. 둘 다 [사전 요구 사항](https://github.com/publira/publira/blob/main/mobile/README.md#prerequisites)에서 설명하듯 리포지토리가 고정한 버전의 Flutter SDK가 필요합니다. 리포지토리의 Dev Container에는 Flutter가 설치되며, `pnpm install:android`로 Android SDK와 JDK를 추가할 수 있습니다.
 
-클론한 뒤 리포지토리 루트에서 `pnpm install --frozen-lockfile`을 실행하세요. 앱을 준비하려면 `pnpm mobile:deps`를, 전체 개발 환경을 설정하려면 `pnpm run setup`을 실행하세요.
+클론한 뒤 리포지토리 루트에서 `pnpm install --frozen-lockfile`을 실행하세요. 앱을 준비하려면 `pnpm install:mobile`를, 전체 개발 환경을 설정하려면 `pnpm run setup`을 실행하세요.
 
 ## 이 섹션의 내용
 

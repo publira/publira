@@ -217,7 +217,7 @@ docker compose pull publiractl
 
 첫 번째 명령은 설치 환경이 실행하는 모든 프로세스의 이미지를 방금 설정한 버전으로 pull합니다. 두 번째 명령은 `publiractl`을 pull하는데, 계속 실행되는 프로세스가 아니어서 첫 번째 명령에서 빠지기 때문입니다. 빌드는 하지 않습니다.
 
-직접 빌드한 이미지를 실행하는 설치 환경이라면, 대신 새 릴리스의 태그를 체크아웃해 자신의 변경을 반영한 이미지를 빌드하고 `PUBLIRA_IMAGE_REGISTRY`가 가리키는 곳에 push하세요. 호스트 자체에서 `pnpm docker:verify:full`로 빌드한 이미지는 push할 필요가 없습니다.
+직접 빌드한 이미지를 실행하는 설치 환경이라면, 대신 새 릴리스의 태그를 체크아웃해 자신의 변경을 반영한 이미지를 빌드하고 `PUBLIRA_IMAGE_REGISTRY`가 가리키는 곳에 push하세요. 호스트 자체에서 `pnpm verify:docker:full`로 빌드한 이미지는 push할 필요가 없습니다.
 
 ### 3. 데이터베이스 백업
 

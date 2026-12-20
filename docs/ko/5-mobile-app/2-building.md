@@ -6,7 +6,7 @@ updated: 2026-12-20
 source_updated: 2026-12-20
 ---
 
-테넌트 앱의 릴리스는 `pnpm mobile:build` 명령 하나로, Android용과 iOS용을 한 번씩 빌드합니다. 이 명령은 [앱 매니페스트](./1-app-manifest.md)를 읽고, 시작하기 전에 모든 입력을 확인한 뒤, 수정하지 않은 체크아웃에서 스토어용 앱을 빌드합니다. 이 페이지에서는 먼저 명령이 환경에서 읽는 입력을 살펴보고, 이어서 두 가지 빌드를 다룹니다.
+테넌트 앱의 릴리스는 `pnpm build:mobile` 명령 하나로, Android용과 iOS용을 한 번씩 빌드합니다. 이 명령은 [앱 매니페스트](./1-app-manifest.md)를 읽고, 시작하기 전에 모든 입력을 확인한 뒤, 수정하지 않은 체크아웃에서 스토어용 앱을 빌드합니다. 이 페이지에서는 먼저 명령이 환경에서 읽는 입력을 살펴보고, 이어서 두 가지 빌드를 다룹니다.
 
 명령이 받는 모든 플래그는 [모바일 앱 레퍼런스](https://github.com/publira/publira/blob/main/mobile/README.md#building-a-tenants-app)에 나열되어 있습니다.
 
@@ -61,7 +61,8 @@ export PUBLIRA_ANDROID_KEYSTORE_PASSWORD='...'
 export PUBLIRA_ANDROID_KEY_ALIAS=upload
 export PUBLIRA_ANDROID_KEY_PASSWORD='...'
 
-pnpm mobile:build ~/example-reader/app.yaml appbundle \
+PUBLIRA_MOBILE_MANIFEST=~/example-reader/app.yaml PUBLIRA_MOBILE_BUILD_TARGET=appbundle \
+  pnpm build:mobile \
   --dart-define-from-file="$HOME/example-reader/firebase.json" \
   --build-name 1.2.0 --build-number 7
 ```
@@ -89,7 +90,8 @@ export PUBLIRA_IOS_DEVELOPMENT_TEAM=ABCDE12345
 ### 아카이브 빌드하기
 
 ```bash
-pnpm mobile:build ~/example-reader/app.yaml ipa \
+PUBLIRA_MOBILE_MANIFEST=~/example-reader/app.yaml PUBLIRA_MOBILE_BUILD_TARGET=ipa \
+  pnpm build:mobile \
   --dart-define-from-file="$HOME/example-reader/firebase.json" \
   --build-name 1.2.0 --build-number 7
 ```

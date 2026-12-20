@@ -85,7 +85,7 @@ const tenantDomainForm = (page: Page): Locator =>
  * Login is a prerequisite helper (full auth coverage is
  * `platform.auth.spec.ts`). Each test uses a unique name/domain so runs do not
  * depend on leftover rows. Tenants created during the suite are deleted in
- * `afterEach` so `pnpm e2e:test` against a long-lived stack does not
+ * `afterEach` so `pnpm test:e2e` against a long-lived stack does not
  * accumulate rows.
  */
 test.describe("platform tenant operations", () => {

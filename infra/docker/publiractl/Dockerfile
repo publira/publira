@@ -53,7 +53,7 @@ COPY --from=builder /out/publiractl /app/publiractl
 # an image applies is the one it was built with.
 COPY db/migrations/ /app/migrations/
 # `db roles` reads the roles directory beside the binary the same way, and
-# `pnpm db:seed prod` applies the same files through psql.
+# `PUBLIRA_DB_SEED=prod pnpm seed:db` applies the same files through psql.
 COPY db/seeds/baseline/ /app/roles/
 
 USER nonroot

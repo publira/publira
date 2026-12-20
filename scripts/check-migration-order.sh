@@ -39,7 +39,7 @@ for path in $(git diff --name-only --diff-filter=A "${base_ref}...HEAD" -- db/mi
   fi
   # 10# reads the zero-padded initial-schema numbering as decimal, not octal.
   if ((10#${version} < 10#${base_max})); then
-    message="${path} is version ${version}, below ${base_max}, the highest migration version on ${base_ref}, so it would never be applied. Renumber it: create a fresh pair with 'pnpm db:create <name>' and move the contents across."
+    message="${path} is version ${version}, below ${base_max}, the highest migration version on ${base_ref}, so it would never be applied. Renumber it: create a fresh pair with 'PUBLIRA_DB_MIGRATION_NAME=<name> pnpm create:migration' and move the contents across."
     if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
       echo "::error file=${path}::${message}"
     else
