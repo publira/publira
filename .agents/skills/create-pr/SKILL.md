@@ -110,6 +110,7 @@ Run the checks for what you actually changed, from the directory each command ex
    | `package.json` | `preflight` if the scripts define it; otherwise whichever of `check`, `typecheck`, `test`, and `build` exist, invoked with the package manager named in the `packageManager` field (never assume npm) |
    | `go.mod` (at the root or in a subdirectory; run there) | `go build ./...`, `go vet ./...`, `go test ./...`, plus `golangci-lint run` when a `.golangci.yml` exists |
    | `pubspec.yaml` | `dart analyze` and `dart test`, or `flutter analyze` and `flutter test` when the package depends on Flutter |
+   | `Taskfile.yaml` | `task lint` and `task test` when defined, ahead of the raw scripts they wrap |
    | `scripts/*.sh` | `shellcheck` on the changed scripts |
 
    A repository that matches several rows runs every matching set.
