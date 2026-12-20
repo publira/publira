@@ -1,54 +1,28 @@
 name: Set up pnpm
-description: Set up pnpm and install the selected workspace dependencies.
+description: Install pnpm and Node.js through pnpm/setup, and run it a second time when the first attempt fails.
 
 inputs:
   install:
-    description: Whether to install the JavaScript workspace dependencies.
+    description: Whether to run `pnpm install` once pnpm and Node.js are installed.
     default: "true"
-  tools:
-    description: Space-separated root dependencies to install for the job.
-    default: ""
 
 runs:
   using: composite
   steps:
+    # pnpm/setup makes a single attempt at each download, so a reset
+    # connection to registry.npmjs.org, or a truncated download it then runs,
+    # fails the job. A second attempt starts over from the registry.
     - name: Setup / pnpm
       id: first
       continue-on-error: true
       uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
       with:
-        install: false
+        install: ${{ inputs.install }}
         cache: true
-        save-cache: ${{ github.ref == 'refs/heads/main' }}
 
     - name: Setup / pnpm (retry)
       if: steps.first.outcome == 'failure'
       uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
       with:
-        install: false
+        install: ${{ inputs.install }}
         cache: true
-        save-cache: ${{ github.ref == 'refs/heads/main' }}
-
-    - name: Install workspace dependencies
-      if: inputs.install == 'true' || inputs.tools != ''
-      shell: bash
-      env:
-        INSTALL_WORKSPACE: ${{ inputs.install }}
-        ROOT_DEPENDENCIES: ${{ inputs.tools }}
-      run: |
-        args=(--frozen-lockfile --no-runtime --fail-if-no-match)
-        if [[ "${INSTALL_WORKSPACE}" == true ]]; then
-          args+=(--filter './apps/*' --filter './packages/*' --filter ./e2e)
-          # Explicit root selectors keep release binaries out of JavaScript-only jobs.
-          js_dependencies=$(node -p 'Object.entries(require("./package.json").devDependencies).filter(([, spec]) => !spec.startsWith("gh-release:")).map(([name]) => name).join(" ")')
-          ROOT_DEPENDENCIES="${js_dependencies} ${ROOT_DEPENDENCIES}"
-        else
-          args+=(--ignore-scripts)
-        fi
-
-        read -r -a dependencies <<< "${ROOT_DEPENDENCIES}"
-        for dependency in "${dependencies[@]}"; do
-          args+=(--filter "@publira/monorepo>${dependency}")
-        done
-        pnpm install "${args[@]}"
-        printf '%s\n' "${GITHUB_WORKSPACE}/node_modules/.bin" >> "${GITHUB_PATH}"

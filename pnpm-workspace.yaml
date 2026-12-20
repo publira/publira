@@ -125,12 +125,6 @@ ghReleaseTools:
     files:
       - name: shfmt
     supported_envs: [linux/amd64, linux/arm64, darwin/amd64, darwin/arm64]
-  rhysd/actionlint:
-    asset: actionlint_{{trimV .Version}}_{{.OS}}_{{.Arch}}.tar.gz
-    format: tar.gz
-    files:
-      - name: actionlint
-    supported_envs: [linux/amd64, linux/arm64, darwin/amd64, darwin/arm64]
   sqlc-dev/sqlc:
     asset: sqlc_{{trimV .Version}}_{{.OS}}_{{.Arch}}.tar.gz
     format: tar.gz

@@ -22,7 +22,6 @@
   },
   "devDependencies": {
     "@types/mdast": "4.0.4",
-    "actionlint": "gh-release:rhysd/actionlint@1.7.12",
     "buf": "gh-release:bufbuild/buf@1.76.0",
     "eslint-plugin-github": "6.1.2",
     "eslint-plugin-sonarjs": "4.2.3",

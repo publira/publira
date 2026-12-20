@@ -110,7 +110,7 @@ describe("worktree-deps", () => {
     assert.equal(result.status, 0);
     assert.equal(result.stdout, `Installed the dependencies of ${worktree}.\n`);
     assert.match(result.stderr, /fake pnpm install/u);
-    assert.match(result.stderr, /fake pnpm exec task server:deps/u);
+    assert.match(result.stderr, /fake pnpm task server:deps/u);
     assert.ok(existsSync(path.join(worktree, "node_modules")));
   });
 

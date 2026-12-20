@@ -8,7 +8,6 @@
 | `Review labels` | [`review-labels.yml`](./review-labels.yml) | Review-support automation that writes to the pull request, run when `Review` completes. |
 | `Release notes` | [`release-notes.yml`](./release-notes.yml) | The Upgrade notes of every pull request, checked, and collected into the release a tag publishes. |
 | `Release images` | [`release-images.yml`](./release-images.yml) | The images of the release a tag publishes, pushed to `ghcr.io/publira`; called by `Release notes`. |
-| `Release tools` | [`release-tools.yml`](./release-tools.yml) | Frozen CLI installation and version checks on Linux and macOS. |
 | `Scan` | [`scan.yml`](./scan.yml) | The vulnerability scans of the Go modules and the dependencies; called by `CI` and `Weekly scan`. |
 | `Weekly scan` | [`weekly-scan.yml`](./weekly-scan.yml) | The vulnerability scans run on `main` every week, and the Issue that holds what they find. |
 
@@ -171,7 +170,7 @@ The job fails on:
 
 A critical finding in the base image's layers is a warning in the log and a row of the job summary, and passes: what removes it is a release of the base image, which no change here brings forward. The summary also lists every finding an entry accepts, with its reason and its expiry. An entry no image needs any more is a warning: delete it.
 
-Reproduce the scan of a pushed image with `scripts/scan-image.sh <image>@<digest> <amd64|arm64> <dir>/<name>/<arch>`, then `node scripts/image-vulns.ts infra/docker/trivy-ignore.json <dir>`; it needs `trivy` on the `PATH`, and an image built without the base annotations cannot be scanned this way.
+Reproduce the scan of a pushed image with `pnpm bash scripts/scan-image.sh <image>@<digest> <amd64|arm64> <dir>/<name>/<arch>`, then `node scripts/image-vulns.ts infra/docker/trivy-ignore.json <dir>`. An image built without the base annotations cannot be scanned this way.
 
 ##### Handling a finding
 
@@ -210,8 +209,8 @@ Implementation:
 - Go, the module cache (downloading the modules, retried once, when it misses), and the build cache of the compile a job runs, for every job that uses Go: [`.github/actions/go-setup`](../actions/go-setup/action.yml)
 - Ubuntu packages, from the archives cached by package set where the cache has them, with a mirror that stalls or throttles the download dropped for the rest of the job: [`.github/actions/apt-install`](../actions/apt-install/action.yml)
 - Saving the Go module cache, that build cache, the Gradle cache, the apt archive cache, the Playwright browser cache, and the Swift package cache on `main`, skipped by a run whose commit is no longer `main`'s tip: [`.github/actions/main-cache-save`](../actions/main-cache-save/action.yml)
-- CLI binaries from upstream GitHub Releases pinned in [`package.json`](../../package.json), with platform selectors in [`pnpm-workspace.yaml`](../../pnpm-workspace.yaml). The [`pnpm-setup`](../actions/pnpm-setup/action.yml) action restores the pnpm store, installs each job's selected dependencies from the frozen lockfile, and adds their commands to `PATH`. To update a CLI pin by hand, run `pnpm install --lockfile-only` after editing `package.json`. For GitHub API rate limits during resolution, set `GH_TOKEN` for that command to a token scoped to read public release metadata. CI uses the resolved assets directly from the lockfile.
-- pnpm and Node.js, with a second attempt when the first fails: [`.github/actions/pnpm-setup`](../actions/pnpm-setup/action.yml)
+- CLI binaries from upstream GitHub Releases pinned in [`package.json`](../../package.json), with platform selectors in [`pnpm-workspace.yaml`](../../pnpm-workspace.yaml). CI installs the workspace from the lockfile and invokes its tools with `pnpm <command>`. To update a CLI pin by hand, run `pnpm install --lockfile-only` after editing `package.json`. For GitHub API rate limits during resolution, set `GH_TOKEN` for that command to a token scoped to read public release metadata. CI uses the resolved assets directly from the lockfile.
+- pnpm, Node.js, and the pnpm store cache through [`.github/actions/pnpm-setup`](../actions/pnpm-setup/action.yml), with a second attempt when the first fails.
 - Migration version ordering for `Test / DB Migrations`: [`scripts/check-migration-order.sh`](../../scripts/check-migration-order.sh)
 - Long locks on existing tables in the migrations a pull request adds, for `Test / DB Migrations`: [`scripts/check-migration-locks.ts`](../../scripts/check-migration-locks.ts)
 
@@ -349,7 +348,7 @@ Separate Go, TypeScript, migration, mobile, mobile E2E, mobile iOS, E2E, E2E sea
 
 ## Lint, migrations, and Docker
 
-`Lint / Go` is independent from `Test / Go` so static-analysis results arrive before Testcontainers tests, and front-end-only PRs do not run it. Its rules and version are [`server/.golangci.yml`](../../server/.golangci.yml) and [`package.json`](../../package.json). Reproduce it with `pnpm exec task server:lint`. Before golangci-lint it runs [`scripts/check-go-mod-tidy.sh`](../../scripts/check-go-mod-tidy.sh), which fails when `go mod tidy` would change `server/go.mod` or `server/go.sum`; run the same script locally, and fix a failure with `task server:tidy`.
+`Lint / Go` is independent from `Test / Go` so static-analysis results arrive before Testcontainers tests, and front-end-only PRs do not run it. Its rules and version are [`server/.golangci.yml`](../../server/.golangci.yml) and [`package.json`](../../package.json). Reproduce it with `pnpm task server:lint`. Before golangci-lint it runs [`scripts/check-go-mod-tidy.sh`](../../scripts/check-go-mod-tidy.sh), which fails when `go mod tidy` would change `server/go.mod` or `server/go.sum`; run the same script locally, and fix a failure with `task server:tidy`.
 
 `Test / DB Migrations` first checks that the PR only adds files under `db/migrations/` — an applied migration is immutable, so a modified, renamed, or deleted one fails the job before Postgres is touched.
 
@@ -405,7 +404,7 @@ An entry that nothing reaches any more is a warning, not a failure: delete it. S
 
 ## Dependency scan
 
-`Scan / Dependencies` runs [`scripts/check-dependency-vulns.sh`](../../scripts/check-dependency-vulns.sh), which runs the osv-scanner version pinned in [`package.json`](../../package.json) over `pnpm-lock.yaml` and `mobile/pubspec.lock`, and hands its JSON output to [`scripts/dependency-vulns.ts`](../../scripts/dependency-vulns.ts); its behaviour is covered by `scripts/dependency-vulns.test.ts`. Every package version a lock file resolves is scanned, development dependencies included. Given a base commit, the script scans that commit's lock files as well, and the job passes it the commit the change goes onto: the pull request's base, the merge group's base, or the commit before a push. Reproduce it by running the same script with `origin/main`, after `pnpm install` and with `node_modules/.bin` on `PATH`.
+`Scan / Dependencies` runs [`scripts/check-dependency-vulns.sh`](../../scripts/check-dependency-vulns.sh), which runs the osv-scanner version pinned in [`package.json`](../../package.json) over `pnpm-lock.yaml` and `mobile/pubspec.lock`, and hands its JSON output to [`scripts/dependency-vulns.ts`](../../scripts/dependency-vulns.ts); its behaviour is covered by `scripts/dependency-vulns.test.ts`. Every package version a lock file resolves is scanned, development dependencies included. Given a base commit, the script scans that commit's lock files as well, and the job passes it the commit the change goes onto: the pull request's base, the merge group's base, or the commit before a push. Reproduce it with `pnpm bash scripts/check-dependency-vulns.sh origin/main` after `pnpm install`.
 
 A finding is one advisory against one version of one package, and its severity is the highest CVSS base score the advisory gives, or, for an advisory with no score, GitHub's rating. The job fails on:
 
@@ -444,9 +443,9 @@ A finding below high is printed in the log as `below high:` and passes. An entry
    | Job | Local command |
    | --- | --- |
    | `Lint and Format` | `pnpm check` and `pnpm reader-parity:check` |
-   | `Check` | `pnpm locales:check`, `sqlc diff`, `buf generate` / generated diff, `scripts/check-proto-compat.sh`, `pnpm docs:check` (the pages under `docs/<locale>/`, the translations against `docs/en/`, and the links from them and between the repository's Markdown to a file and a heading), and `pnpm typecheck` |
+   | `Check` | `pnpm locales:check`, `pnpm sqlc diff`, `pnpm buf generate` / generated diff, `pnpm bash scripts/check-proto-compat.sh`, `pnpm docs:check` (the pages under `docs/<locale>/`, the translations against `docs/en/`, and the links from them and between the repository's Markdown to a file and a heading), and `pnpm typecheck` |
    | `Scan / Go` | `scripts/check-go-vulns.sh origin/main`, or `scripts/check-go-vulns.sh` for every finding regardless of the base |
-   | `Scan / Dependencies` | `scripts/check-dependency-vulns.sh origin/main`, or `scripts/check-dependency-vulns.sh` for every finding regardless of the base |
+   | `Scan / Dependencies` | `pnpm bash scripts/check-dependency-vulns.sh origin/main`, or omit the base to report every finding |
    | `Test / Go (<share>, PostgreSQL <major>)` | `task server:test-short` then `task server:test`, or one share alone with `go test -count=1 $(../scripts/go-test-share.sh <share>)` in `server/`; on PostgreSQL 19, with `PUBLIRA_TEST_POSTGRES_IMAGE` set to `postgres:<postgres-version>` of the entry and `--postgres` after the share |
    | `Test / TypeScript` | `pnpm test` and `pnpm test:scripts` |
    | `Test / Bash` | `shellcheck --external-sources --source-path=SCRIPTDIR --severity=warning $(git ls-files '*.sh')`, `shfmt -i 2 -ci -sr -d $(git ls-files '*.sh')`, `task dev-env:test`, `task e2e:test-lib`, and `task mobile:test-device-ports` |

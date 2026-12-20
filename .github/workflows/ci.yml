@@ -639,13 +639,11 @@ jobs:
         id: go
         uses: ./.github/actions/go-setup
 
-      - name: Setup / pnpm and CLI tools
+      - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
-        with:
-          tools: task buf sqlc
 
       - name: Dependencies / Install
-        run: task server:deps
+        run: pnpm task server:deps
 
       # Saved here, before anything can fail the job: `go mod tidy` has just
       # downloaded every module a package or a test imports, on every platform.
@@ -662,7 +660,7 @@ jobs:
         run: pnpm locales:check
 
       - name: Validate / sqlc Generated Diff
-        run: sqlc diff
+        run: pnpm sqlc diff
 
       # buf has no `diff` subcommand, so regenerate and compare against the
       # committed tree. These are the same `buf generate` calls that `task gen`
@@ -672,8 +670,8 @@ jobs:
       # miss an untracked new file.
       - name: Validate / buf Generated Diff
         run: |
-          buf generate
-          buf generate --template packages/api-client/buf.gen.yaml
+          pnpm buf generate
+          pnpm buf generate --template packages/api-client/buf.gen.yaml
           git add -A -- server/internal/proto/gen packages/api-client/src/gen mobile/lib/api/gen
           if ! git diff --cached --exit-code -- server/internal/proto/gen packages/api-client/src/gen mobile/lib/api/gen; then
             echo "::error::Generated protobuf code is out of date. Run \`task gen\` and commit the result."
@@ -683,7 +681,7 @@ jobs:
       # scripts/check-proto-compat.sh carries the reasoning; run it before
       # pushing a change to proto/.
       - name: Validate / buf Breaking Against the Previous Release
-        run: scripts/check-proto-compat.sh
+        run: pnpm bash scripts/check-proto-compat.sh
 
       - name: Validate / Docs and Markdown links
         run: pnpm docs:check
@@ -715,11 +713,11 @@ jobs:
         with:
           packages: libvips-dev pkg-config
 
-      - name: Setup / pnpm and CLI tools
+      - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
-        with:
-          install: false
-          tools: golangci-lint
+
+      - name: Set PATH for golangci-lint-action
+        run: printf '%s\n' "${GITHUB_WORKSPACE}/node_modules/.bin" >> "${GITHUB_PATH}"
 
       # Keep the action's analysis cache and annotations with the workspace binary.
       - name: Validate / golangci-lint
@@ -915,23 +913,20 @@ jobs:
         if: matrix.postgres == '18'
         run: node scripts/check-migration-locks.ts
 
-      - name: Setup / pnpm and CLI tools
+      - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
-        with:
-          install: false
-          tools: migrate
 
       - name: Validate / Migrate Up (empty DB)
         run: |
-          migrate -path db/migrations -database "postgres://postgres:password@localhost:5432/publira?sslmode=disable" up
+          pnpm migrate -path db/migrations -database "postgres://postgres:password@localhost:5432/publira?sslmode=disable" up
 
       - name: Validate / Migrate Down (round trip back to empty)
         run: |
-          migrate -path db/migrations -database "postgres://postgres:password@localhost:5432/publira?sslmode=disable" down -all
+          pnpm migrate -path db/migrations -database "postgres://postgres:password@localhost:5432/publira?sslmode=disable" down -all
 
       - name: Validate / Migrate Up (re-apply after down)
         run: |
-          migrate -path db/migrations -database "postgres://postgres:password@localhost:5432/publira?sslmode=disable" up
+          pnpm migrate -path db/migrations -database "postgres://postgres:password@localhost:5432/publira?sslmode=disable" up
 
   test-ts:
     name: Test / TypeScript
@@ -964,22 +959,19 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup / pnpm and CLI tools
+      - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
-        with:
-          install: false
-          tools: task shellcheck shfmt
 
       - name: Validate / Bash Style
         run: |
-          shellcheck --external-sources --source-path=SCRIPTDIR --severity=warning $(git ls-files '*.sh')
-          shfmt -i 2 -ci -sr -d $(git ls-files '*.sh')
+          pnpm shellcheck --external-sources --source-path=SCRIPTDIR --severity=warning $(git ls-files '*.sh')
+          pnpm shfmt -i 2 -ci -sr -d $(git ls-files '*.sh')
 
       - name: Validate / Bash Library Tests
         run: |
-          task dev-env:test
-          task e2e:test-lib
-          task mobile:test-device-ports
+          pnpm task dev-env:test
+          pnpm task e2e:test-lib
+          pnpm task mobile:test-device-ports
 
   test-mobile:
     name: Test / Mobile
@@ -996,17 +988,14 @@ jobs:
         uses: ./.github/actions/flutter-setup
         timeout-minutes: 10
 
-      - name: Setup / pnpm and CLI tools
+      - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
-        with:
-          install: false
-          tools: task
 
       - name: Dependencies / Install
-        run: task mobile:deps
+        run: pnpm task mobile:deps
 
       - name: Validate / Format, Analyze, and Tests
-        run: task mobile:check
+        run: pnpm task mobile:check
 
       # `flutter pub get` rewrites the committed plugin registrants under
       # mobile/linux/flutter/ from the resolved dependencies, so a pubspec.lock
@@ -1049,7 +1038,7 @@ jobs:
           keytool -genkeypair -noprompt -keystore "${PUBLIRA_ANDROID_KEYSTORE}" \
             -storepass "${PUBLIRA_ANDROID_KEYSTORE_PASSWORD}" -keypass "${PUBLIRA_ANDROID_KEY_PASSWORD}" \
             -alias "${PUBLIRA_ANDROID_KEY_ALIAS}" -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Example Reader"
-          task mobile:build -- mobile/config/app.example.yaml apk
+          pnpm task mobile:build -- mobile/config/app.example.yaml apk
         env:
           PUBLIRA_BASE_URL: https://reader.example.com
           PUBLIRA_ANDROID_KEYSTORE: ${{ runner.temp }}/upload.jks
@@ -1100,7 +1089,7 @@ jobs:
           arch: ${{ steps.setup.outputs.arch }}
           profile: pixel_6
           disable-animations: true
-          script: task mobile:test-integration
+          script: pnpm task mobile:test-integration
         env:
           PUBLIRA_LIVE_API: "false"
 
@@ -1160,14 +1149,11 @@ jobs:
         with:
           packages: libvips-dev pkg-config
 
-      - name: Setup / pnpm and CLI tools
+      - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
-        with:
-          install: false
-          tools: task
 
       - name: Build / Server
-        run: task server:build
+        run: pnpm task server:build
 
       # A tar rather than the directory itself: an artifact does not keep the
       # executable bit.
@@ -1209,7 +1195,6 @@ jobs:
         uses: ./.github/actions/mobile-android-setup
         with:
           emulator: true
-          tools: task migrate
 
       # libvips-tools for the libvips the server links: it depends on the
       # library under whatever name the release gives it.
@@ -1228,7 +1213,7 @@ jobs:
         run: |
           set -euo pipefail
           tar -xzf "${RUNNER_TEMP}/mobile-e2e-build.tgz"
-          bash mobile/scripts/e2e-up.sh
+          pnpm bash mobile/scripts/e2e-up.sh
 
       - name: Enable KVM
         run: |
@@ -1244,7 +1229,7 @@ jobs:
           arch: ${{ steps.setup.outputs.arch }}
           profile: pixel_6
           disable-animations: true
-          script: task mobile:test-integration -- --plain-name 'live public API'
+          script: pnpm task mobile:test-integration -- --plain-name 'live public API'
         env:
           PUBLIRA_LIVE_API: "true"
 
@@ -1288,14 +1273,11 @@ jobs:
         uses: ./.github/actions/flutter-setup
         timeout-minutes: 10
 
-      - name: Setup / pnpm and CLI tools
+      - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
-        with:
-          install: false
-          tools: task
 
       - name: Dependencies / Install
-        run: task mobile:deps
+        run: pnpm task mobile:deps
 
       # What Xcode fetched, which it clones under the BUILD_DIR `flutter build`
       # sets for it. Measured on macos-latest with Xcode 26.6: fetching took 42 to
@@ -1316,7 +1298,7 @@ jobs:
       - name: Validate / iOS builds
         env:
           PART: ${{ matrix.part }}
-        run: task mobile:test-ios-build -- "${PART}"
+        run: pnpm task mobile:test-ios-build -- "${PART}"
 
       # Every part resolves the same packages, so one of them saves the entry.
       - name: Cache / Save Swift packages
@@ -1354,16 +1336,14 @@ jobs:
         with:
           packages: libvips-dev pkg-config
 
-      - name: Setup / pnpm and CLI tools
+      - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
-        with:
-          tools: task
 
       - name: Dependencies / Install
-        run: task server:deps
+        run: pnpm task server:deps
 
       - name: Build
-        run: task e2e:build
+        run: pnpm task e2e:build
 
       # A tar rather than the directories themselves: the standalone output
       # of a pnpm workspace is full of symlinks, which an artifact does not
@@ -1446,13 +1426,11 @@ jobs:
         with:
           packages: libvips-dev pkg-config
 
-      - name: Setup / pnpm and CLI tools
+      - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
-        with:
-          tools: task migrate wait4x
 
       - name: Dependencies / Install
-        run: task server:deps
+        run: pnpm task server:deps
 
       # `playwright install --with-deps` installs the browser's system
       # packages with an apt call of its own, which downloads them from the
@@ -1516,7 +1494,7 @@ jobs:
         # Browsers, then the full lifecycle on the downloaded build. Always
         # tears down compose/apps (trap). Readiness failures print
         # "readiness failed: …" and never start Playwright.
-        run: task e2e:run-built -- --shard=${{ matrix.shard }}
+        run: pnpm task e2e:run-built -- --shard=${{ matrix.shard }}
         env:
           CI: true
           PUBLIRA_E2E_GROUP: ${{ matrix.group }}
@@ -1627,13 +1605,11 @@ jobs:
         with:
           packages: libvips-dev pkg-config
 
-      - name: Setup / pnpm and CLI tools
+      - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
-        with:
-          tools: task migrate wait4x
 
       - name: Dependencies / Install
-        run: task server:deps
+        run: pnpm task server:deps
 
       # Installed ahead of `playwright install --with-deps` for the reason
       # `Test / E2E` gives.
@@ -1679,7 +1655,7 @@ jobs:
         # The same lifecycle as Test / E2E, with the engine in the compose
         # stack and the server and the worker on it, running the catalog
         # search and search settings specs alone.
-        run: task e2e:search
+        run: pnpm task e2e:search
         env:
           CI: true
 
@@ -1738,13 +1714,11 @@ jobs:
         with:
           packages: libvips-dev pkg-config
 
-      - name: Setup / pnpm and CLI tools
+      - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
-        with:
-          tools: task migrate wait4x
 
       - name: Dependencies / Install
-        run: task server:deps
+        run: pnpm task server:deps
 
       # Installed ahead of `playwright install --with-deps` for the reason
       # `Test / E2E` gives.
@@ -1786,7 +1760,7 @@ jobs:
         # The seeded stack backed up and restored into empty services as the
         # backup runbook says, then checked as it says. Always tears the stack
         # down (trap).
-        run: task e2e:restore
+        run: pnpm task e2e:restore
         env:
           CI: true
           PUBLIRA_TEST_POSTGRES_IMAGE: ${{ matrix.postgres-version && format('postgres:{0}', matrix.postgres-version) || '' }}
@@ -1844,16 +1818,13 @@ jobs:
         with:
           packages: libvips-dev pkg-config
 
-      - name: Setup / pnpm and CLI tools
+      - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
-        with:
-          install: false
-          tools: task migrate wait4x
 
       # Installs dependencies itself (`task setup`); no separate deps step.
       # Always tears the compose project and dev processes down (trap).
       - name: Bootstrap check
-        run: task e2e:bootstrap
+        run: pnpm task e2e:bootstrap
         env:
           CI: true
           PUBLIRA_TEST_POSTGRES_IMAGE: ${{ matrix.postgres-version && format('postgres:{0}', matrix.postgres-version) || '' }}
@@ -1879,17 +1850,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup / pnpm and CLI tools
+      - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
-        with:
-          install: false
-          tools: task
 
       # One stack per proxy under infra/proxy — Traefik, nginx, Caddy — each in
       # front of echo backends, no apps. Always tears the compose project down
       # (trap).
       - name: Routing check
-        run: task e2e:routing
+        run: pnpm task e2e:routing
         env:
           CI: true
 
@@ -1916,11 +1884,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup / pnpm and CLI tools
+      - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
-        with:
-          install: false
-          tools: task
 
       # The check runs `publiractl env generate` from the checkout.
       - name: Setup / Go
@@ -1929,16 +1894,16 @@ jobs:
           build-cache: build
 
       - name: Validate / Compose config
-        run: task deploy:check
+        run: pnpm task deploy:check
 
       # Every image the Compose file references, built into the local image
       # store as publira/<name>:local, the names the smoke test runs.
       - name: Build / Images
-        run: task docker:verify:full
+        run: pnpm task docker:verify:full
 
       # Always tears the compose project and its volumes down (trap).
       - name: Smoke / Compose stack
-        run: task deploy:smoke
+        run: pnpm task deploy:smoke
 
   build:
     name: Build
@@ -1962,19 +1927,17 @@ jobs:
         with:
           packages: libvips-dev pkg-config
 
-      - name: Setup / pnpm and CLI tools
+      - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
-        with:
-          tools: task
 
       - name: Dependencies / Install
-        run: task server:deps
+        run: pnpm task server:deps
 
       - name: Build / Web
         run: pnpm build
 
       - name: Build / Server
-        run: task server:build
+        run: pnpm task server:build
 
       # The entry every job that builds the server restores: this one builds
       # nothing else in Go and runs whenever server/ changes.
@@ -2054,11 +2017,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup / pnpm and CLI tools
+      - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
-        with:
-          install: false
-          tools: task
 
       # Use the default docker driver so `docker build -t …` loads into the local
       # image store (docker-container Buildx does not, and smoke needs docker run).
@@ -2078,25 +2038,25 @@ jobs:
           if [ -n "${DOCKER_EXTRA}" ]; then
             args+=("${DOCKER_EXTRA}")
           fi
-          task "${DOCKER_TASK}" "${args[@]}"
+          pnpm task "${DOCKER_TASK}" "${args[@]}"
 
       - name: Smoke / Web /healthz
         if: matrix.role == 'web'
         env:
           APP_NAME: ${{ matrix.target }}
           PORT: ${{ matrix.port }}
-        run: task docker:smoke:web "APP_NAME=${APP_NAME}" "PORT=${PORT}"
+        run: pnpm task docker:smoke:web "APP_NAME=${APP_NAME}" "PORT=${PORT}"
 
       - name: Smoke / Node service /livez /readyz
         if: matrix.role == 'node'
         env:
           APP_NAME: ${{ matrix.target }}
           PORT: ${{ matrix.port }}
-        run: task docker:smoke:node "APP_NAME=${APP_NAME}" "PORT=${PORT}"
+        run: pnpm task docker:smoke:node "APP_NAME=${APP_NAME}" "PORT=${PORT}"
 
       - name: Smoke / publiractl db migrate and db roles
         if: matrix.role == 'publiractl'
-        run: task docker:smoke:publiractl
+        run: pnpm task docker:smoke:publiractl
 
   # Single required status check for the branch ruleset (shown as "CI / Summary").
   # Intermediate jobs may be skipped when their paths did not change.

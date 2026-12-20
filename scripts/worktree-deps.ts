@@ -130,7 +130,7 @@ const main = async (): Promise<void> => {
     return;
   }
 
-  const commands = [["install"], ["exec", "task", "server:deps"]];
+  const commands = [["install"], ["task", "server:deps"]];
 
   for (const args of commands) {
     const command = `pnpm ${args.join(" ")}`;

@@ -6,9 +6,8 @@ triggers:
   - pnpm-workspace.yaml
   - pnpm-lock.yaml
 setup:
-  - >-
-    pnpm install --frozen-lockfile --no-runtime --ignore-scripts --filter '@publira/monorepo>task' --filter '@publira/monorepo>buf' --filter '@publira/monorepo>sqlc'
-command: ./node_modules/.bin/task gen
+  - pnpm install --frozen-lockfile --ignore-scripts
+command: pnpm task gen
 paths:
   - server/internal/proto/gen/**
   - server/internal/db/gen/**

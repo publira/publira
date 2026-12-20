@@ -189,7 +189,6 @@ settings:
     google/osv-scanner: sha256-mFfBKubQIYwBBH1d9bgID+6w+2LaJHZY57M/T/Bw4lA=
     koalaman/shellcheck: sha256-kx9uC6KVBMzKowuI6l+uvbAid+ryOnuupNLz+fTr6Dw=
     mvdan/sh: sha256-gbr71k3vVZc9mmemw2UIiGSGseoBKXq4JbPRKsQ5kw4=
-    rhysd/actionlint: sha256-eiPlpEIqc8/W7GFfYuwq7k/Teynh0xICqBLf/J/vBIo=
     sqlc-dev/sqlc: sha256-/gGt6aO3oPeiGs/30WBWOWAIjoBbRJSO/9+NpX/b4vs=
     wait4x/wait4x: sha256-VAreBWWRr0AMPj1/yBUAYwmvRcNbjgi32hbgsgK6f+k=
 
@@ -287,9 +286,6 @@ importers:
       '@types/mdast':
         specifier: 4.0.4
         version: 4.0.4
-      actionlint:
-        specifier: gh-release:rhysd/actionlint@1.7.12
-        version: gh-release:rhysd/actionlint@1.7.12
       buf:
         specifier: gh-release:bufbuild/buf@1.76.0
         version: gh-release:bufbuild/buf@1.76.0
@@ -3541,59 +3537,6 @@ packages:
   acorn@8.19.2:
     resolution: {integrity: sha512-UlXz1bm+5jr58+6wbIbp2doUeFW8j+aQzLQjdP5o3jymYJ4GzQcYgqEKrMXG+4GSaQ3UB6pF6TmtxQwLmLq6gA==}
     engines: {node: '>=0.4.0'}
-    hasBin: true
-
-  actionlint@gh-release:rhysd/actionlint@1.7.12:
-    resolution:
-      type: variations
-      variants:
-        - resolution:
-            archive: tarball
-            bin:
-              actionlint: actionlint
-            integrity: sha256-isqNuW8blHcPGw1ytt3cseu4EjyzcSUwsIzDh7NJo9g=
-            type: binary
-            url: https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
-          targets:
-            - cpu: x64
-              os: linux
-            - cpu: x64
-              os: linux
-              libc: musl
-        - resolution:
-            archive: tarball
-            bin:
-              actionlint: actionlint
-            integrity: sha256-Ml6XG2upv6UEZy4pvpPCSYHuscB1dtcw6ffIgFr/8MY=
-            type: binary
-            url: https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_arm64.tar.gz
-          targets:
-            - cpu: arm64
-              os: linux
-            - cpu: arm64
-              os: linux
-              libc: musl
-        - resolution:
-            archive: tarball
-            bin:
-              actionlint: actionlint
-            integrity: sha256-W0TDvCJVEVybaeMO/A/s30mP22PF1Y4XCE/V8WMkxkQ=
-            type: binary
-            url: https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_darwin_amd64.tar.gz
-          targets:
-            - cpu: x64
-              os: darwin
-        - resolution:
-            archive: tarball
-            bin:
-              actionlint: actionlint
-            integrity: sha256-q6nO0t7o0n/syj3H/rGn+aUsrvoetG8ycepmtuDmlT8=
-            type: binary
-            url: https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_darwin_arm64.tar.gz
-          targets:
-            - cpu: arm64
-              os: darwin
-    version: 1.7.12
     hasBin: true
 
   ajv-formats@3.0.1:
@@ -8434,8 +8377,6 @@ snapshots:
       acorn: 8.19.2
 
   acorn@8.19.2: {}
-
-  actionlint@gh-release:rhysd/actionlint@1.7.12: {}
 
   ajv-formats@3.0.1:
     dependencies:
