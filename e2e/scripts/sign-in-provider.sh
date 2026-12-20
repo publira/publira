@@ -15,7 +15,7 @@ sign_in_provider_readyz_url() {
 
 sign_in_provider_is_ready() {
   curl -sS --max-time 3 "$(sign_in_provider_readyz_url)" 2> /dev/null |
-    grep -q '"status"[[:space:]]*:[[:space:]]*"ok"'
+    grep '"status"[[:space:]]*:[[:space:]]*"ok"' > /dev/null
 }
 
 start_sign_in_provider() {

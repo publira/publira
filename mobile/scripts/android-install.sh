@@ -127,7 +127,7 @@ install_packages() {
 }
 
 create_avd() {
-  if "${avdmanager}" list avd -c 2> /dev/null | grep -qx "${ANDROID_AVD_NAME}"; then
+  if "${avdmanager}" list avd -c 2> /dev/null | grep -x "${ANDROID_AVD_NAME}" > /dev/null; then
     return 0
   fi
   android_log "creating the ${ANDROID_AVD_NAME} emulator (${ANDROID_DEVICE_PROFILE})"
@@ -137,7 +137,7 @@ create_avd() {
     --name "${ANDROID_AVD_NAME}" \
     --package "${ANDROID_SYSTEM_IMAGE}" \
     --device "${ANDROID_DEVICE_PROFILE}" > /dev/null 2>&1 || true
-  "${avdmanager}" list avd -c 2> /dev/null | grep -qx "${ANDROID_AVD_NAME}" ||
+  "${avdmanager}" list avd -c 2> /dev/null | grep -x "${ANDROID_AVD_NAME}" > /dev/null ||
     android_die "avdmanager did not create ${ANDROID_AVD_NAME}"
   # The profile's 10 GB data partition makes the emulator refuse to boot with
   # less than 12 GB free, and the app needs a fraction of it.
@@ -157,7 +157,7 @@ grant_kvm() {
       android_die "a group named ${group} exists with a GID other than /dev/kvm's ${gid}"
     sudo groupadd --gid "${gid}" "${group}"
   fi
-  if ! id -nG "${USER}" | tr ' ' '\n' | grep -qx "${group}"; then
+  if ! id -nG "${USER}" | tr ' ' '\n' | grep -x "${group}" > /dev/null; then
     android_log "adding ${USER} to ${group}, the group /dev/kvm belongs to"
     sudo usermod -aG "${group}" "${USER}"
   fi

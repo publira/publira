@@ -14,7 +14,7 @@ paypay_readyz_url() {
 
 paypay_is_ready() {
   curl -sS --max-time 3 "$(paypay_readyz_url)" 2> /dev/null |
-    grep -q '"status"[[:space:]]*:[[:space:]]*"ok"'
+    grep '"status"[[:space:]]*:[[:space:]]*"ok"' > /dev/null
 }
 
 start_paypay() {

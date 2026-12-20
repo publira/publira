@@ -64,7 +64,7 @@ init_profile() {
   local db_name="publira_${DEV_ENV_NAME//-/_}"
   local admin_url
   admin_url="$(dev_env_postgres_admin_url)"
-  if ! psql "${admin_url}" -tAc "SELECT 1 FROM pg_database WHERE datname = '${db_name}'" | grep -qx '1'; then
+  if ! psql "${admin_url}" -tAc "SELECT 1 FROM pg_database WHERE datname = '${db_name}'" | grep -x '1' > /dev/null; then
     psql "${admin_url}" -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"${db_name}\""
   fi
   PUBLIRA_DB_URL="${PUBLIRA_DB_URL}" PUBLIRA_EDGE_PORT="${PUBLIRA_EDGE_PORT}" pnpm --dir "${REPO_ROOT}" setup:db
@@ -91,7 +91,7 @@ start_profile() {
     "${PUBLIRA_PUBLIC_API_PORT}" \
     "${PUBLIRA_EMAIL_RENDERER_PORT}" "${PUBLIRA_WORKER_PORT}" \
     "${PUBLIRA_EDGE_PORT}"; do
-    if ss -ltn 2> /dev/null | grep -qE ":${port}\\b" || netstat -ltn 2> /dev/null | grep -qE ":${port}\\b"; then
+    if ss -ltn 2> /dev/null | grep -E ":${port}\\b" > /dev/null || netstat -ltn 2> /dev/null | grep -E ":${port}\\b" > /dev/null; then
       dev_env_die "port ${port} is already in use; select a different profile"
     fi
   done

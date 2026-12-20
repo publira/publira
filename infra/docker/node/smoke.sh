@@ -21,17 +21,17 @@ if [ -z "${host_port}" ]; then
   exit 1
 fi
 for _ in $(seq 1 30); do
-  if curl -fsS "http://127.0.0.1:${host_port}/livez" | grep -qx 'ok'; then
+  if curl -fsS "http://127.0.0.1:${host_port}/livez" | grep -x 'ok' > /dev/null; then
     break
   fi
   sleep 1
 done
-if ! curl -fsS "http://127.0.0.1:${host_port}/livez" | grep -qx 'ok'; then
+if ! curl -fsS "http://127.0.0.1:${host_port}/livez" | grep -x 'ok' > /dev/null; then
   echo "smoke failed: ${app_name} /livez did not become ready" >&2
   docker logs "${container_name}" >&2 || true
   exit 1
 fi
-if ! curl -fsS "http://127.0.0.1:${host_port}/readyz" | grep -q '"status":"ok"'; then
+if ! curl -fsS "http://127.0.0.1:${host_port}/readyz" | grep '"status":"ok"' > /dev/null; then
   echo "smoke failed: ${app_name} /readyz did not report status ok" >&2
   docker logs "${container_name}" >&2 || true
   exit 1

@@ -117,7 +117,7 @@ screenshot_on_device() {
     adb -s "${device}" shell am force-stop "${app_id}"
     adb -s "${device}" shell am start -n "${activity}" --es route "${route}" > /dev/null
     for attempt in $(seq 60); do
-      if adb -s "${device}" shell dumpsys window | grep -q "mCurrentFocus.*${app_id}"; then
+      if adb -s "${device}" shell dumpsys window | grep "mCurrentFocus.*${app_id}" > /dev/null; then
         break
       fi
       # An app that crashes on launch never takes focus, and waiting for it

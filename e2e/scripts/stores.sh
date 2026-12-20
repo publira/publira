@@ -14,7 +14,7 @@ stores_readyz_url() {
 
 stores_is_ready() {
   curl -sS --max-time 3 "$(stores_readyz_url)" 2> /dev/null |
-    grep -q '"status"[[:space:]]*:[[:space:]]*"ok"'
+    grep '"status"[[:space:]]*:[[:space:]]*"ok"' > /dev/null
 }
 
 start_stores() {

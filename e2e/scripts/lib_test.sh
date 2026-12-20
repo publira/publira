@@ -417,7 +417,7 @@ wait_for_group_size() {
 }
 
 port_listening() {
-  ss -ltn 2> /dev/null | grep -qE ":$1\\b"
+  ss -ltn 2> /dev/null | grep -E ":$1\\b" > /dev/null
 }
 
 # Two stacks, two stand-ins: one stack's teardown must not reach the other's.
