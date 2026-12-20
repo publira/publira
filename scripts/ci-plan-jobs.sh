@@ -5,7 +5,8 @@
 # Inputs (env):
 #   EVENT_NAME, DOCKER_MODE_INPUT
 #   FILTER_FORMAT, FILTER_CHECK, FILTER_CHECK_DOCS, FILTER_LINT_GO, FILTER_SCAN_GO, FILTER_SCAN_DEPENDENCIES, FILTER_TEST_GO, FILTER_TEST_GO_DOCS, FILTER_TEST_TS, FILTER_TEST_BASH, FILTER_TEST_DB_MIGRATIONS, FILTER_TEST_MOBILE, FILTER_TEST_MOBILE_E2E, FILTER_TEST_MOBILE_IOS, FILTER_TEST_E2E,
-#   FILTER_TEST_E2E_SEARCH, FILTER_TEST_RESTORE, FILTER_TEST_RESTORE_DOCS, FILTER_TEST_BOOTSTRAP, FILTER_TEST_ROUTING, FILTER_TEST_DEPLOY, FILTER_BUILD
+#   FILTER_TEST_E2E_SEARCH, FILTER_TEST_RESTORE, FILTER_TEST_RESTORE_DOCS, FILTER_TEST_BOOTSTRAP, FILTER_TEST_ROUTING, FILTER_TEST_DEPLOY, FILTER_TEST_UPGRADE,
+#   FILTER_TEST_UPGRADE_DOCS, FILTER_BUILD
 #   FILTER_DOCKER_WEB, FILTER_DOCKER_SERVER, FILTER_DOCKER_PUBLIRACTL, FILTER_DOCKER_NODE, FILTER_DOCKER_CORE
 #   GITHUB_OUTPUT (required)
 set -euo pipefail
@@ -73,16 +74,19 @@ test_restore=false
 test_bootstrap=false
 test_routing=false
 test_deploy=false
+test_upgrade=false
 build=false
 matrix_items=()
 
 case "${event}" in
   schedule)
-    # Nightly: Docker full matrix, plus the bootstrap and deploy checks. Their
-    # path filters are deliberately narrow (config paths), so a nightly run is
-    # what catches drift coming from ordinary server/ or apps/ changes.
+    # Nightly: Docker full matrix, plus the bootstrap, deploy, and upgrade
+    # checks. Their path filters are deliberately narrow (config paths), so a
+    # nightly run is what catches drift coming from ordinary server/ or apps/
+    # changes.
     test_bootstrap=true
     test_deploy=true
+    test_upgrade=true
     matrix_items=(
       "${full_web_storefront}"
       "${full_web_admin}"
@@ -112,6 +116,7 @@ case "${event}" in
     test_bootstrap=true
     test_routing=true
     test_deploy=true
+    test_upgrade=true
     build=true
     if [[ "${docker_mode_input}" == "full" ]]; then
       matrix_items=(
@@ -146,6 +151,7 @@ case "${event}" in
     if flag FILTER_TEST_BOOTSTRAP; then test_bootstrap=true; fi
     if flag FILTER_TEST_ROUTING; then test_routing=true; fi
     if flag FILTER_TEST_DEPLOY; then test_deploy=true; fi
+    if flag FILTER_TEST_UPGRADE || flag FILTER_TEST_UPGRADE_DOCS; then test_upgrade=true; fi
     if flag FILTER_BUILD; then build=true; fi
     if flag FILTER_DOCKER_CORE; then
       matrix_items=(
@@ -193,13 +199,14 @@ fi
   echo "test_bootstrap=${test_bootstrap}"
   echo "test_routing=${test_routing}"
   echo "test_deploy=${test_deploy}"
+  echo "test_upgrade=${test_upgrade}"
   echo "build=${build}"
   echo "docker_any=${docker_any}"
   echo "docker_matrix=${docker_matrix}"
 } >> "${GITHUB_OUTPUT}"
 
 echo "event=${event}"
-echo "format=${format} check=${check} lint_go=${lint_go} scan_go=${scan_go} scan_dependencies=${scan_dependencies} test_go=${test_go} test_ts=${test_ts} test_bash=${test_bash} test_db_migrations=${test_db_migrations} test_mobile=${test_mobile} test_mobile_e2e=${test_mobile_e2e} test_mobile_ios=${test_mobile_ios} test_e2e=${test_e2e} test_e2e_search=${test_e2e_search} test_restore=${test_restore} test_bootstrap=${test_bootstrap} test_routing=${test_routing} test_deploy=${test_deploy} build=${build} docker_any=${docker_any}"
+echo "format=${format} check=${check} lint_go=${lint_go} scan_go=${scan_go} scan_dependencies=${scan_dependencies} test_go=${test_go} test_ts=${test_ts} test_bash=${test_bash} test_db_migrations=${test_db_migrations} test_mobile=${test_mobile} test_mobile_e2e=${test_mobile_e2e} test_mobile_ios=${test_mobile_ios} test_e2e=${test_e2e} test_e2e_search=${test_e2e_search} test_restore=${test_restore} test_bootstrap=${test_bootstrap} test_routing=${test_routing} test_deploy=${test_deploy} test_upgrade=${test_upgrade} build=${build} docker_any=${docker_any}"
 if ((${#matrix_items[@]} > 0)); then
   for item in "${matrix_items[@]}"; do
     # shellcheck disable=SC2001

@@ -148,6 +148,8 @@ Stage the manifests by path and never commit with `-a`: `git switch` carries any
 
 Open the pull request with the `create-pr` skill, titled `chore(release): vX.Y.Z`. In its Summary, say why the release is a minor or a patch release, naming what decided it, so the reviewer can check the choice before the tag exists. Its own Upgrade notes are `None.`, since the release's notes are collected from the pull requests it carries, and its How to Test is `node scripts/release-version.ts check X.Y.Z`. Use `Fixes #N` when an Issue asked for this release.
 
+The release commit changes `package.json`, so the pull request's `CI` run includes `Test / Upgrade`: it installs the previous release from the archive and the images that release published, upgrades it to this commit's images the way [Upgrading](../../docs/en/2-deployments/8-upgrading.md) describes while it keeps serving, goes back to the previous release from the backup, and checks the records at every step (`scripts/smoke-upgrade-compose.sh`). Report that job's result with the URL of its run, which is what the maintainer's release plan records as the rolling upgrade from the previous release; a failure holds the release as any failed check does.
+
 The pull request merges through the queue like any other, and whoever is carrying the release through puts it there rather than waiting for someone else to. Once it is approved and its checks have passed, add it to the merge queue, never merging it directly. The asynchronous merge API queues a pull request whether or not it is a layer of a stack, so it is the same call that queues the top of a stack, and `gh pr merge`, which the root [`AGENTS.md`](../../AGENTS.md) rules out for stacked layers, is not used here either:
 
 ```bash

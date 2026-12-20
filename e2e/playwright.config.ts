@@ -189,6 +189,15 @@ const tracePropagationSpecs = /\.trace-propagation\./u;
 const restoreSpecs = /\.restore\./u;
 
 /**
+ * The checks `scripts/smoke-upgrade-compose.sh` makes at every step of a
+ * rolling upgrade, on a Compose install of the previous release seeded with
+ * that release's development seed. They run against that install alone, so
+ * they are a group of their own that only that script runs, and are left out
+ * of the run of the whole graph.
+ */
+const upgradeSpecs = /\.upgrade\./u;
+
+/**
  * The suites that record what a screen looks like. In a run of the whole
  * graph they run before every other project, as its dependency, because the
  * state they photograph is the one `pnpm setup:e2e:db` seeded: the admin console
@@ -347,6 +356,7 @@ const mainProjects: PlaywrightTestProject[] = [
       tabletSpecs,
       tracePropagationSpecs,
       restoreSpecs,
+      upgradeSpecs,
     ],
     use: {
       ...desktopChrome,
@@ -790,6 +800,17 @@ const restoreProjects: PlaywrightTestProject[] = [
   },
 ];
 
+const upgradeProjects: PlaywrightTestProject[] = [
+  {
+    name: "upgrade",
+    testMatch: [upgradeSpecs],
+    use: {
+      ...desktopChrome,
+      baseURL: WEB_STOREFRONT_BASE_URL,
+    },
+  },
+];
+
 const tracingProjects: PlaywrightTestProject[] = [
   {
     name: "trace-propagation",
@@ -814,8 +835,8 @@ const tracingProjects: PlaywrightTestProject[] = [
  * on its stack, and keeps the ones inside the group. A project therefore may
  * not need what another group's project leaves behind.
  *
- * Without `PUBLIRA_E2E_GROUP` the run is every group but `tracing` and
- * `restore` on one stack, ordered by the whole graph, which is what
+ * Without `PUBLIRA_E2E_GROUP` the run is every group but `tracing`,
+ * `restore`, and `upgrade` on one stack, ordered by the whole graph, which is what
  * `pnpm e2e` does.
  */
 const groups = {
@@ -839,6 +860,10 @@ const groups = {
   // `pnpm e2e:tracing`, on a stack whose every process traces. No other
   // group's stack does, so the run of the whole graph leaves it out.
   tracing: tracingProjects,
+  // `scripts/smoke-upgrade-compose.sh`, on a Compose install whose processes
+  // the E2E lifecycle did not start. No CI matrix entry names it; Test /
+  // Upgrade runs the script.
+  upgrade: upgradeProjects,
 } satisfies Record<string, PlaywrightTestProject[]>;
 
 type GroupName = keyof typeof groups;
@@ -892,6 +917,13 @@ const serverLogs: PlaywrightTestProject = {
   testMatch: [serverLogSpecs],
 };
 
+/**
+ * The `upgrade` group runs against a Compose install, whose processes log to
+ * Docker rather than under `e2e/.run/logs/`, so there is nothing for
+ * `server-logs` to read.
+ */
+const readsServerLogs = groupName !== "upgrade";
+
 export default defineConfig({
   expect: {
     timeout: 15_000,
@@ -902,13 +934,15 @@ export default defineConfig({
   // do not race. Specs that stop a process are kept off this pool by the
   // isolated projects below.
   fullyParallel: false,
-  projects: [
-    ...selectedProjects.map((project) => ({
-      ...project,
-      teardown: serverLogs.name,
-    })),
-    serverLogs,
-  ],
+  projects: readsServerLogs
+    ? [
+        ...selectedProjects.map((project) => ({
+          ...project,
+          teardown: serverLogs.name,
+        })),
+        serverLogs,
+      ]
+    : selectedProjects,
   reporter: [
     ["list"],
     ["html", { open: "never", outputFolder: "playwright-report" }],

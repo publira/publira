@@ -81,6 +81,7 @@
     "setup:e2e:db": "bash e2e/scripts/db-setup.sh",
     "show:dev-env": "bash scripts/dev-env.sh show",
     "smoke:deploy": "bash scripts/smoke-deploy-compose.sh",
+    "smoke:upgrade": "pnpm build --filter @publira/web-session && pnpm install:e2e:browsers && bash scripts/smoke-upgrade-compose.sh",
     "smoke:docker:node": "bash infra/docker/node/smoke.sh",
     "smoke:docker:publiractl": "bash infra/docker/publiractl/smoke.sh",
     "smoke:docker:web": "bash infra/docker/web/smoke.sh",
