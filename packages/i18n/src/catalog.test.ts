@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import enCatalog from "../../../locales/en.json" with { type: "json" };
 import jaCatalog from "../../../locales/ja.json" with { type: "json" };
+import { loadLocaleMessages } from "./__generated__/locale-messages";
 import { sharedCatalog, sharedMessage, sharedRpcErrorMessage } from "./catalog";
+import { getLocales } from "./i18n";
 import type { ExactCatalog } from "./i18n";
 
 /** Compile-time: root `en.json` must match `ja.json` with no extra keys. */
@@ -21,6 +23,14 @@ describe("sharedCatalog", () => {
     expect(sharedCatalog()).toBeUndefined();
     // @ts-expect-error a code this build does not serve is not a Locale.
     expect(sharedCatalog("fr")).toBeUndefined();
+  });
+});
+
+describe("loadLocaleMessages", () => {
+  it.each(getLocales())("loads the shared catalog for %s", async (locale) => {
+    await expect(loadLocaleMessages(locale)).resolves.toEqual(
+      sharedCatalog(locale)
+    );
   });
 });
 
