@@ -253,11 +253,14 @@ describe("label actions", () => {
     );
   });
 
-  it("an eye-catch save with neither an image nor the removal saves nothing", async () => {
+  it("an eye-catch save with neither an image nor the removal is refused without calling the API", async () => {
     const { updateLabelEyeCatchAction } = await import("./actions");
     const result = await updateLabelEyeCatchAction(null, eyeCatchFormData());
 
-    expect(result?.ok).toBe(true);
+    expect(result).toMatchObject({
+      message: "Select an image or choose to remove it.",
+      ok: false,
+    });
     expect(mockSaveLabelEyeCatchImage).not.toHaveBeenCalled();
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });

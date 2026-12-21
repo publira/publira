@@ -250,14 +250,8 @@ export const updateLabelEyeCatchAction = async (
     tenantId,
   } = parsed.data;
 
-  // A form submitted with neither an image nor the removal has nothing to
-  // save, as the genre eye-catch tab answers it.
   if (!(eyeCatchImage || clearEyeCatchImage)) {
-    return {
-      message: t("admin.labels.eye_catch_updated"),
-      mode: "update",
-      ok: true,
-    };
+    return toFailure(t("admin.labels.eye_catch_choice_required"), "update");
   }
 
   const upload = clearEyeCatchImage ? undefined : eyeCatchImage;
