@@ -44,7 +44,13 @@ func TestDBPurchaseListReportsARefundStaffAskedFor(t *testing.T) {
 		},
 		{
 			publicID: "REFREQEP4",
-			state:    `revoked_at = NOW(), revocation_reason = 'dispute'`,
+			state:    `revoked_at = NOW(), revocation_reason = 'dispute', disputed_at = NOW()`,
+		},
+		{
+			// A dispute reported after staff asked keeps staff's revocation,
+			// which a refund the provider then refuses does not lift.
+			publicID: "REFREQEP5",
+			state:    `revoked_at = NOW(), revocation_reason = 'staff', disputed_at = NOW()`,
 		},
 	}
 	for i, c := range cases {

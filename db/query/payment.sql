@@ -211,9 +211,12 @@ SELECT p.id,
     p.store,
     -- What staff asked the provider to refund and it has yet to report is
     -- read from these: a revocation of staff's with no refund in full
-    -- recorded, or the refund in part waiting.
+    -- recorded, or the refund in part waiting, on a payment no dispute has
+    -- been reported on. A dispute keeps staff's revocation when the refund
+    -- fails, so the revocation alone does not say a refund still waits.
     p.revocation_reason,
-    p.staff_refund_requested_amount
+    p.staff_refund_requested_amount,
+    (p.disputed_at IS NOT NULL OR p.dispute_lost_at IS NOT NULL)::boolean AS disputed
 FROM purchases p
     LEFT JOIN coin_transactions ct ON ct.tenant_id = p.tenant_id
     AND ct.purchase_id = p.id
@@ -327,9 +330,12 @@ SELECT p.id,
     p.store,
     -- What staff asked the provider to refund and it has yet to report is
     -- read from these: a revocation of staff's with no refund in full
-    -- recorded, or the refund in part waiting.
+    -- recorded, or the refund in part waiting, on a payment no dispute has
+    -- been reported on. A dispute keeps staff's revocation when the refund
+    -- fails, so the revocation alone does not say a refund still waits.
     p.revocation_reason,
-    p.staff_refund_requested_amount
+    p.staff_refund_requested_amount,
+    (p.disputed_at IS NOT NULL OR p.dispute_lost_at IS NOT NULL)::boolean AS disputed
 FROM purchases p
     LEFT JOIN coin_transactions ct ON ct.tenant_id = p.tenant_id
     AND ct.purchase_id = p.id

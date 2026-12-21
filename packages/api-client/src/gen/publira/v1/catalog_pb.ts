@@ -4404,7 +4404,9 @@ export type MyPurchase = Message<"publira.v1.MyPurchase"> & {
    * refund it counts in refunded_amount instead; one the provider refuses or
    * reports failed is taken back, and so is the revocation it made. A
    * revocation with no refund waiting, such as one after a dispute with the
-   * reader's bank, leaves this zero.
+   * reader's bank, leaves this zero, and so does a payment a dispute has been
+   * reported on since staff asked: the bank, not the refund, settles it then,
+   * and the purchase stays revoked if the provider refuses the refund.
    *
    * @generated from field: int32 refund_requested_amount = 24;
    */

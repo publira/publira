@@ -426,6 +426,9 @@ type purchasePageRow struct {
 	// the provider has yet to report, NULL while none waits.
 	revocationReason           sql.NullString
 	staffRefundRequestedAmount sql.NullInt32
+	// disputed is whether a dispute has been reported on the purchase's
+	// payment, open, won, or lost.
+	disputed bool
 }
 
 func mapPurchaseDescRows(rows []dbmodels.ListMyPurchasesDescRow) []purchasePageRow {
@@ -469,6 +472,7 @@ func mapPurchaseDescRows(rows []dbmodels.ListMyPurchasesDescRow) []purchasePageR
 			store:                       row.Store,
 			revocationReason:            row.RevocationReason,
 			staffRefundRequestedAmount:  row.StaffRefundRequestedAmount,
+			disputed:                    row.Disputed,
 		})
 	}
 	return mapped
@@ -515,6 +519,7 @@ func mapPurchaseAscRows(rows []dbmodels.ListMyPurchasesAscRow) []purchasePageRow
 			store:                       row.Store,
 			revocationReason:            row.RevocationReason,
 			staffRefundRequestedAmount:  row.StaffRefundRequestedAmount,
+			disputed:                    row.Disputed,
 		})
 	}
 	return mapped
@@ -663,9 +668,14 @@ func purchaseItemFromRow(row purchasePageRow, coinName string, now time.Time) (*
 // until the provider reports the refund in full, so it waits for whatever the
 // provider has not reported refunded yet; a refund in part records its amount
 // instead. A revocation for any other reason has no refund waiting, which is
-// why the revocation alone does not tell a pending refund.
+// why the revocation alone does not tell a pending refund. Neither does staff's
+// own once a dispute has been reported on the payment: a refund the provider
+// then refuses or fails leaves the revocation in place for the dispute, and
+// the reader's bank, not the refund, settles the money.
 func refundRequestedAmount(row purchasePageRow) int32 {
 	switch {
+	case row.disputed:
+		return 0
 	case row.staffRefundRequestedAmount.Valid:
 		return row.staffRefundRequestedAmount.Int32
 	case row.revocationReason.String == "staff" && !row.refundedAt.Valid:
