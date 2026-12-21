@@ -5,7 +5,7 @@ import { Badge } from "@publira/ui-components/badge";
 import { LinkButton } from "@publira/ui-components/button";
 import { Checkbox } from "@publira/ui-components/checkbox";
 import * as Toast from "@publira/ui-components/toast";
-import { formatDateTime } from "@publira/utils";
+import { cn, formatDateTime } from "@publira/utils";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useOptimistic, useTransition } from "react";
@@ -84,8 +84,10 @@ const EpisodeReviewStateBadge = ({
   return null;
 };
 
-const ROW_CLASS_NAME =
-  "flex items-center justify-between gap-3 border border-border bg-background px-4 py-3";
+/** A row of either list, so a read-only list looks the same as a sortable one. */
+const ROW_CLASS_NAME = cn(
+  "flex items-center justify-between gap-3 border border-border bg-background px-4 py-3"
+);
 
 interface EpisodeSummaryProps {
   currency: string | null;
