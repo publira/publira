@@ -154,6 +154,37 @@ test.describe("web-admin display language", () => {
     await expectDocumentLocale(page, "English");
   });
 
+  // The documentation is versioned by release, which this test does not pin:
+  // `next` for a prerelease, `vX.Y` for the rest.
+  test("a screen's Help link opens its section in a new tab, in the display language", async ({
+    page,
+  }) => {
+    await signInAsSeedAdmin(page, "/settings");
+
+    const english = page.getByRole("link", {
+      exact: true,
+      name: "Help for Settings — General (opens in a new tab)",
+    });
+
+    await expect(english).toHaveAttribute(
+      "href",
+      /^https:\/\/www\.publira\.dev\/docs\/(?:next|v\d+\.\d+)\/console\/setup\/settings#general$/u
+    );
+    await expect(english).toHaveAttribute("target", "_blank");
+
+    await switchConsoleLocale(page, "English", "日本語");
+
+    await expect(
+      page.getByRole("link", {
+        exact: true,
+        name: "設定 - 基本情報のヘルプ (新しいタブで開きます)",
+      })
+    ).toHaveAttribute(
+      "href",
+      /^https:\/\/www\.publira\.dev\/ja\/docs\/(?:next|v\d+\.\d+)\/console\/setup\/settings#%E5%9F%BA%E6%9C%AC%E6%83%85%E5%A0%B1$/u
+    );
+  });
+
   // Every locale of `locales/index.json` reaches the console the same way, so
   // one of them being switched to here is what proves a catalog added to the
   // registry is actually served rather than only present in the repository.
@@ -246,6 +277,16 @@ test.describe("web-admin default language", () => {
       page.getByRole("button", { exact: true, name: "ログイン" })
     ).toBeVisible();
     await expectDocumentLocale(page, "日本語");
+    // A screen with no session links to the documentation in that language too.
+    await expect(
+      page.getByRole("link", {
+        exact: true,
+        name: "ログインのヘルプ (新しいタブで開きます)",
+      })
+    ).toHaveAttribute(
+      "href",
+      /^https:\/\/www\.publira\.dev\/ja\/docs\/(?:next|v\d+\.\d+)\/console#%E3%83%AD%E3%82%B0%E3%82%A4%E3%83%B3$/u
+    );
   });
 
   test("a stored choice wins over the tenant default on a screen with no session", async ({
