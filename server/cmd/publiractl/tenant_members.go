@@ -277,7 +277,7 @@ func setupAdminCreate(f *commandFlags) func(context.Context, *commandEnv) error 
 		if *generate {
 			params.Password, err = generatePassword()
 		} else {
-			params.Password, err = password.read(ctx, env.console)
+			params.Password, err = password.readConfirmed(ctx, env.console)
 		}
 		if err != nil {
 			return err

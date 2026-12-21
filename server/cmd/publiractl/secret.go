@@ -306,6 +306,26 @@ func (s *secret) read(ctx context.Context, con console) (string, error) {
 	return value, nil
 }
 
+// readConfirmed is [secret.read] for a password an account is created with:
+// typed at the prompt, it is asked for a second time and refused when the two
+// differ, because nobody could sign in with a typo nobody saw. A password
+// given through a flag is taken as it is.
+func (s *secret) readConfirmed(ctx context.Context, con console) (string, error) {
+	value, err := s.read(ctx, con)
+	if err != nil || s.given() {
+		return value, err
+	}
+	again := &secret{name: s.name, label: s.label + " again"}
+	repeated, err := again.read(ctx, con)
+	if err != nil {
+		return "", err
+	}
+	if repeated != value {
+		return "", fmt.Errorf("the two %ss do not match", s.label)
+	}
+	return value, nil
+}
+
 // dropLineBreak is raw without the one line break a shell or an editor ends it
 // with.
 func dropLineBreak(raw []byte) string {

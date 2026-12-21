@@ -1095,19 +1095,7 @@ func (r *setupRun) adminPassword(ctx context.Context) (string, error) {
 		r.generatedPassword = password
 		return password, err
 	}
-	password, err := flags.adminPassword.read(ctx, r.env.console)
-	if err != nil || flags.adminPassword.given() {
-		return password, err
-	}
-	again := &secret{name: flags.adminPassword.name, label: "administrator password again"}
-	repeated, err := again.read(ctx, r.env.console)
-	if err != nil {
-		return "", err
-	}
-	if repeated != password {
-		return "", errors.New("the two administrator passwords do not match")
-	}
-	return password, nil
+	return flags.adminPassword.readConfirmed(ctx, r.env.console)
 }
 
 // printSummary prints what every step did, where the tenant is served, and a
