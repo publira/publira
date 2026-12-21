@@ -17,7 +17,10 @@ import { EyeCatchAspectImages } from "#components/eye-catch/aspect-images";
 import { FlashToast } from "#components/flash-toast";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
-import { TenantEditorFieldset } from "#components/tenant-role-gate";
+import {
+  canWriteCatalogue,
+  TenantEditorFieldset,
+} from "#components/tenant-role-gate";
 import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
 import { getCampaignBanner } from "#lib/campaign-banner";
 import { parseEditTab } from "#lib/edit-tab-search-params";
@@ -49,9 +52,13 @@ const editCampaignBannerParamsSchema = z.object({
 });
 
 export const generateMetadata = async (): Promise<Metadata> => {
-  const t = await getMessages();
+  const [t, canWrite] = await Promise.all([getMessages(), canWriteCatalogue()]);
 
-  return { title: t("admin.campaign_banners.edit_title") };
+  return {
+    title: canWrite
+      ? t("admin.campaign_banners.edit_title")
+      : t("admin.campaign_banners.view_title"),
+  };
 };
 
 export const generateStaticParams = () =>
@@ -72,24 +79,46 @@ const resolveActiveTab = async (
 const EditCampaignBannerTitle = async ({
   searchParams,
 }: Pick<EditCampaignBannerPageProps, "searchParams">) => {
-  const activeTab = await resolveActiveTab(searchParams);
+  const [activeTab, canWrite] = await Promise.all([
+    resolveActiveTab(searchParams),
+    canWriteCatalogue(),
+  ]);
 
-  return activeTab === "eye-catch" ? (
-    <Message message="admin.campaign_banners.image_title" />
-  ) : (
+  if (activeTab === "eye-catch") {
+    return canWrite ? (
+      <Message message="admin.campaign_banners.image_title" />
+    ) : (
+      <Message message="admin.campaign_banners.image_view_title" />
+    );
+  }
+
+  return canWrite ? (
     <Message message="admin.campaign_banners.edit_title" />
+  ) : (
+    <Message message="admin.campaign_banners.view_title" />
   );
 };
 
 const EditCampaignBannerDescription = async ({
   searchParams,
 }: Pick<EditCampaignBannerPageProps, "searchParams">) => {
-  const activeTab = await resolveActiveTab(searchParams);
+  const [activeTab, canWrite] = await Promise.all([
+    resolveActiveTab(searchParams),
+    canWriteCatalogue(),
+  ]);
 
-  return activeTab === "eye-catch" ? (
-    <Message message="admin.campaign_banners.image_description" />
-  ) : (
+  if (activeTab === "eye-catch") {
+    return canWrite ? (
+      <Message message="admin.campaign_banners.image_description" />
+    ) : (
+      <Message message="admin.campaign_banners.image_view_description" />
+    );
+  }
+
+  return canWrite ? (
     <Message message="admin.campaign_banners.edit_description" />
+  ) : (
+    <Message message="admin.campaign_banners.view_description" />
   );
 };
 

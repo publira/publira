@@ -73,6 +73,15 @@ export const TenantEditorRoute = async ({
 export const TenantAdminOnly = async ({ children }: { children: ReactNode }) =>
   (await isSignedInTenantAdmin(await getTenantId())) ? children : null;
 
+/**
+ * Whether the signed-in operator may write the catalogue. A screen behind
+ * {@link TenantEditorFieldset} is headed and titled by it: a tenant auditor
+ * reaches the screen from a **View** link and reads it with every control
+ * disabled, so it is headed as one being read rather than edited.
+ */
+export const canWriteCatalogue = async (): Promise<boolean> =>
+  isSignedInTenantEditor(await getTenantId());
+
 /** A write control, such as a create button, a tenant auditor is not shown. */
 export const TenantEditorOnly = async ({ children }: { children: ReactNode }) =>
   (await isSignedInTenantEditor(await getTenantId())) ? children : null;

@@ -19,6 +19,7 @@ import { FlashToast } from "#components/flash-toast";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
+  canWriteCatalogue,
   TenantAdminOnly,
   TenantEditorFieldset,
 } from "#components/tenant-role-gate";
@@ -43,9 +44,13 @@ import { CreatorDeleteDialog } from "./_components/creator-delete-dialog";
 import { CREATOR_CREDITS_TITLE_ID } from "./_lib/creator-credits-anchor";
 
 export const generateMetadata = async (): Promise<Metadata> => {
-  const t = await getMessages();
+  const [t, canWrite] = await Promise.all([getMessages(), canWriteCatalogue()]);
 
-  return { title: t("admin.creators.edit_title") };
+  return {
+    title: canWrite
+      ? t("admin.creators.edit_title")
+      : t("admin.creators.view_title"),
+  };
 };
 
 export const generateStaticParams = () =>
@@ -284,18 +289,32 @@ const CreatorDeleteSection = async ({
   );
 };
 
+const EditCreatorTitle = async () =>
+  (await canWriteCatalogue()) ? (
+    <Message message="admin.creators.edit_title" />
+  ) : (
+    <Message message="admin.creators.view_title" />
+  );
+
+const EditCreatorDescription = async () =>
+  (await canWriteCatalogue()) ? (
+    <Message message="admin.creators.edit_description" />
+  ) : (
+    <Message message="admin.creators.view_description" />
+  );
+
 const EditCreatorPage = ({ params, searchParams }: EditCreatorPageProps) => (
   <ConsolePage.Root>
     <ConsolePage.Header>
       <ConsolePage.Heading>
         <ConsolePage.Title>
           <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
-            <Message message="admin.creators.edit_title" />
+            <EditCreatorTitle />
           </Suspense>
         </ConsolePage.Title>
         <ConsolePage.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-            <Message message="admin.creators.edit_description" />
+            <EditCreatorDescription />
           </Suspense>
         </ConsolePage.Description>
       </ConsolePage.Heading>

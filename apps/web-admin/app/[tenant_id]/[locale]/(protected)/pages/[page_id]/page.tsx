@@ -24,6 +24,7 @@ import { FlashToast } from "#components/flash-toast";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
+  canWriteCatalogue,
   TenantAdminOnly,
   TenantEditorFieldset,
 } from "#components/tenant-role-gate";
@@ -86,9 +87,11 @@ const editPageSearchParamsSchema = z.object({
 });
 
 export const generateMetadata = async (): Promise<Metadata> => {
-  const t = await getMessages();
+  const [t, canWrite] = await Promise.all([getMessages(), canWriteCatalogue()]);
 
-  return { title: t("admin.pages.edit_title") };
+  return {
+    title: canWrite ? t("admin.pages.edit_title") : t("admin.pages.view_title"),
+  };
 };
 
 export const generateStaticParams = () =>
@@ -375,18 +378,32 @@ const PageDeleteSection = async ({
   );
 };
 
+const EditPageTitle = async () =>
+  (await canWriteCatalogue()) ? (
+    <Message message="admin.pages.edit_title" />
+  ) : (
+    <Message message="admin.pages.view_title" />
+  );
+
+const EditPageDescription = async () =>
+  (await canWriteCatalogue()) ? (
+    <Message message="admin.pages.edit_description" />
+  ) : (
+    <Message message="admin.pages.view_description" />
+  );
+
 const EditPagePage = ({ params, searchParams }: EditPagePageProps) => (
   <ConsolePage.Root>
     <ConsolePage.Header>
       <ConsolePage.Heading>
         <ConsolePage.Title>
           <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
-            <Message message="admin.pages.edit_title" />
+            <EditPageTitle />
           </Suspense>
         </ConsolePage.Title>
         <ConsolePage.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-            <Message message="admin.pages.edit_description" />
+            <EditPageDescription />
           </Suspense>
         </ConsolePage.Description>
       </ConsolePage.Heading>

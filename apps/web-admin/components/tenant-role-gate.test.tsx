@@ -12,6 +12,7 @@ import { getAdminCurrentUser } from "#lib/admin-auth";
 import type * as AdminAuthModule from "#lib/admin-auth";
 
 import {
+  canWriteCatalogue,
   TenantAdminFieldset,
   TenantAdminOnly,
   TenantAdminRoute,
@@ -137,6 +138,32 @@ describe("TenantAdminOnly", () => {
     expect(
       await TenantAdminOnly({ children: <span>Members entry</span> })
     ).toBeNull();
+  });
+});
+
+describe("canWriteCatalogue", () => {
+  it.each(["tenant_admin", "tenant_editor"])(
+    "lets a %s write",
+    async (role) => {
+      signedInAs(role);
+
+      expect(await canWriteCatalogue()).toBe(true);
+    }
+  );
+
+  it("leaves a tenant auditor reading", async () => {
+    signedInAs("tenant_auditor");
+
+    expect(await canWriteCatalogue()).toBe(false);
+  });
+
+  it("lets no one write when the operator could not be read", async () => {
+    vi.mocked(getAdminCurrentUser).mockResolvedValue({
+      ok: false,
+      requiresSignIn: false,
+    });
+
+    expect(await canWriteCatalogue()).toBe(false);
   });
 });
 

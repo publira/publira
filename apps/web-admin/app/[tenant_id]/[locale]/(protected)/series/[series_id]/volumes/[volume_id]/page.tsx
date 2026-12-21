@@ -17,7 +17,10 @@ import { z } from "zod";
 import { FlashToast } from "#components/flash-toast";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
-import { TenantEditorFieldset } from "#components/tenant-role-gate";
+import {
+  canWriteCatalogue,
+  TenantEditorFieldset,
+} from "#components/tenant-role-gate";
 import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
 import { listAllEpisodes } from "#lib/episode";
 import { getMessages } from "#lib/get-messages";
@@ -35,9 +38,13 @@ import { VolumeEpisodesForm } from "./_components/volume-episodes-form";
 import { VolumeSaleForm } from "./_components/volume-sale-form";
 
 export const generateMetadata = async (): Promise<Metadata> => {
-  const t = await getMessages();
+  const [t, canWrite] = await Promise.all([getMessages(), canWriteCatalogue()]);
 
-  return { title: t("admin.series.volumes.edit_title") };
+  return {
+    title: canWrite
+      ? t("admin.series.volumes.edit_title")
+      : t("admin.series.volumes.view_title"),
+  };
 };
 
 export const generateStaticParams = () =>
@@ -227,18 +234,32 @@ const EditVolumeData = async ({ params }: EditVolumePageProps) => {
   );
 };
 
+const EditVolumeTitle = async () =>
+  (await canWriteCatalogue()) ? (
+    <Message message="admin.series.volumes.edit_title" />
+  ) : (
+    <Message message="admin.series.volumes.view_title" />
+  );
+
+const EditVolumeDescription = async () =>
+  (await canWriteCatalogue()) ? (
+    <Message message="admin.series.volumes.edit_description" />
+  ) : (
+    <Message message="admin.series.volumes.view_description" />
+  );
+
 const EditVolumePage = ({ params }: EditVolumePageProps) => (
   <ConsolePage.Root>
     <ConsolePage.Header>
       <ConsolePage.Heading>
         <ConsolePage.Title>
           <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
-            <Message message="admin.series.volumes.edit_title" />
+            <EditVolumeTitle />
           </Suspense>
         </ConsolePage.Title>
         <ConsolePage.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
-            <Message message="admin.series.volumes.edit_description" />
+            <EditVolumeDescription />
           </Suspense>
         </ConsolePage.Description>
       </ConsolePage.Heading>

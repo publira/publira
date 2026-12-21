@@ -86,6 +86,18 @@ const expectNotFound = async (page: Page, pathname: string): Promise<void> => {
   ).toBeVisible();
 };
 
+const EPISODE_PATH = `/series/${SEED_TENANT.series.publicId}/episodes/${SEED_TENANT.series.freeEpisodeId}`;
+
+/** The episode opens headed and titled as one being edited, its form open. */
+const expectEditableEpisode = async (page: Page): Promise<void> => {
+  await page.goto(adminUrl(EPISODE_PATH));
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Edit episode" })
+  ).toBeVisible();
+  await expect(page).toHaveTitle(/^Edit episode/u);
+  await expect(page.getByRole("textbox", { name: "Title" })).toBeEnabled();
+};
+
 /**
  * What the console shows each tenant role: an auditor reads what an editor
  * reads and is offered none of its writes, an editor is offered the catalogue
@@ -124,14 +136,14 @@ test.describe("tenant roles in the console", () => {
       page.getByRole("button", { name: "Update series" })
     ).toBeDisabled();
 
-    // An episode shows its title, price, and reading period closed with the
-    // rest of its fields, and its pages with nothing to move, replace, or
-    // delete one by.
-    await page.goto(
-      adminUrl(
-        `/series/${SEED_TENANT.series.publicId}/episodes/${SEED_TENANT.series.freeEpisodeId}`
-      )
-    );
+    // An episode is headed as one being read, and shows its title, price, and
+    // reading period closed with the rest of its fields, and its pages with
+    // nothing to move, replace, or delete one by.
+    await page.goto(adminUrl(EPISODE_PATH));
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Episode details" })
+    ).toBeVisible();
+    await expect(page).toHaveTitle(/^Episode details/u);
     await expect(page.getByText(EDITOR_ONLY_NOTICE)).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Title" })).toBeDisabled();
     await expect(
@@ -236,6 +248,8 @@ test.describe("tenant roles in the console", () => {
     await expect(
       page.getByRole("heading", { exact: true, level: 2, name: "Funnel" })
     ).toHaveCount(0);
+
+    await expectEditableEpisode(page);
   });
 
   test("an administrator is offered every entry", async ({ page }) => {
@@ -250,5 +264,7 @@ test.describe("tenant roles in the console", () => {
     await expect(
       page.getByRole("link", { name: "Create series" })
     ).toBeVisible();
+
+    await expectEditableEpisode(page);
   });
 });
