@@ -96,7 +96,7 @@ func (e *identityDBEnv) enableProviders(t *testing.T) {
 
 func (e *identityDBEnv) saveSignInSettings(t *testing.T, input signin.UpdateInput) {
 	t.Helper()
-	if _, err := signin.NewSettings(dbmodels.New(e.PG.DB), e.encryptor).Update(context.Background(), e.tenant.ID, input); err != nil {
+	if _, _, err := signin.NewSettings(dbmodels.New(e.PG.DB), e.encryptor).Update(context.Background(), e.tenant.ID, input); err != nil {
 		t.Fatalf("save sign-in settings: %v", err)
 	}
 }

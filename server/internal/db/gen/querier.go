@@ -4528,6 +4528,8 @@ type Querier interface {
 	LockSubscriptionsOfUser(ctx context.Context, arg LockSubscriptionsOfUserParams) error
 	LockTenantAdminInvitationByHashForTenant(ctx context.Context, arg LockTenantAdminInvitationByHashForTenantParams) (TenantAdminInvitation, error)
 	LockTenantAdminInvitationByIDForTenant(ctx context.Context, arg LockTenantAdminInvitationByIDForTenantParams) (TenantAdminInvitation, error)
+	// Returns no rows for a tenant that has saved nothing.
+	LockTenantAppleSignInConfig(ctx context.Context, tenantID uuid.UUID) (TenantAppleSignInConfig, error)
 	// Serializes the saves of one tenant's coin settings, so the check that the
 	// names hold the default locale's and the write after it see the same rows.
 	LockTenantCoinConfig(ctx context.Context, tenantID uuid.UUID) (TenantCoinConfig, error)
@@ -4610,6 +4612,8 @@ type Querier interface {
 	// at statement start, so waiting for the lock in the same statement would
 	// still see the pre-wait row.
 	LockTenantForUpdate(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
+	// Returns no rows for a tenant that has saved nothing.
+	LockTenantGoogleSignInConfig(ctx context.Context, tenantID uuid.UUID) (TenantGoogleSignInConfig, error)
 	// Serializes, for the rest of the transaction, the writes that decide which
 	// tenant a host name belongs to. The unique constraints keep two domains, two
 	// stored admin domains, or two image domains apart, but none of them can see a

@@ -6,8 +6,10 @@ import (
 	"testing"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/emailrejection"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	"github.com/publira/publira/server/internal/signin"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -231,6 +233,26 @@ func TestDBTenantSettingSavesAreAuditedOncePerChange(t *testing.T) {
 					GtmContainerId: "GTM-ABC1234",
 					ServingMode:    publirattypesv1.GoogleTagServingMode_GOOGLE_TAG_SERVING_MODE_GATEWAY,
 				}, false)
+				return err
+			},
+		},
+		{
+			name: "refused email addresses", action: emailrejection.ActionSettingsUpdated, targetType: "tenant_email_rejection_settings",
+			save: func() error {
+				_, err := updateDBEmailRejectionSettings(env, tenant, &publiraadminv1.TenantEmailRejectionSettings{
+					RejectDisposableDomains: true,
+					Entries:                 []string{"Blocked.Example", "reader@spam.example"},
+				})
+				return err
+			},
+		},
+		{
+			name: "sign-in providers", action: signin.ActionSettingsUpdated, targetType: "tenant_sign_in_settings",
+			save: func() error {
+				_, err := updateDBSignInSettings(env, tenant, &publiraadminv1.UpdateTenantSignInSettingsRequest{
+					Apple:  &publiraadminv1.AppleSignInSettingsUpdate{ServicesId: testSignInServicesID},
+					Google: &publiraadminv1.GoogleSignInSettingsUpdate{Enabled: true, WebClientId: testSignInWebClientID},
+				})
 				return err
 			},
 		},

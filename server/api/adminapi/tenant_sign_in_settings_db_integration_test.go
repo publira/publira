@@ -90,6 +90,36 @@ func TestDBSignInSettingsAreStoredAndReadBackMasked(t *testing.T) {
 	}
 }
 
+// A key sent again is stored sealed anew, so a save that sends one is a change
+// to answer for even when every other value is as it was.
+func TestDBSignInSettingsSaveThatSendsTheKeyIsAudited(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	keyPEM := signintest.PrivateKeyPEM(t)
+	req := func() *publiraadminv1.UpdateTenantSignInSettingsRequest {
+		return &publiraadminv1.UpdateTenantSignInSettingsRequest{
+			Apple: &publiraadminv1.AppleSignInSettingsUpdate{
+				Enabled:              true,
+				ServicesId:           testSignInServicesID,
+				TeamId:               "TEAM123456",
+				KeyId:                "KEY1234567",
+				PrivateKeyUpdateMode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+				PrivateKey:           keyPEM,
+			},
+		}
+	}
+	for range 2 {
+		if _, err := updateDBSignInSettings(env, tenant, req()); err != nil {
+			t.Fatalf("UpdateTenantSignInSettings: %v", err)
+		}
+	}
+	if got := tenantSettingAuditCount(t, env, tenant, signin.ActionSettingsUpdated, "tenant_sign_in_settings"); got != 2 {
+		t.Fatalf("audit entries = %d, want one per save that sent the key", got)
+	}
+}
+
 func TestDBSignInSettingsRefuseAnEnabledProviderMissingWhatItNeeds(t *testing.T) {
 	t.Parallel()
 

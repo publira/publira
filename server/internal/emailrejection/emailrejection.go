@@ -126,55 +126,72 @@ func Get(ctx context.Context, q Querier, tenantID uuid.UUID) (Settings, error) {
 }
 
 // Update replaces the tenant's settings with settings, whose entries it
-// normalizes first, and answers what it stored.
-func Update(ctx context.Context, q Writer, tenantID uuid.UUID, settings Settings, expectedRevision *int64) (Settings, error) {
+// normalizes first, answers what is stored, and reports whether the save
+// changed it. A save that leaves the switch and the list as they are writes
+// nothing and keeps the revision.
+//
+// The settings row is locked before the comparison, so a concurrent save
+// cannot change the settings between it and the commit and leave a save
+// skipped as unchanged answering values no longer stored. A tenant with no row
+// has nothing to lock, and its first save inserts the row, which the upsert
+// does safely on its own and the insert refuses as a revision conflict.
+func Update(ctx context.Context, q Writer, tenantID uuid.UUID, settings Settings, expectedRevision *int64) (Settings, bool, error) {
 	entries, err := NormalizeEntries(settings.Entries)
 	if err != nil {
-		return Settings{}, err
+		return Settings{}, false, err
 	}
+	current, err := q.LockTenantEmailRejectionSettings(ctx, tenantID)
+	stored := err == nil
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return Settings{}, false, fmt.Errorf("lock the email rejection settings: %w", err)
+	}
+	if expectedRevision != nil && current.Revision != *expectedRevision {
+		return Settings{}, false, ErrRevisionConflict
+	}
+	currentEntries, err := q.ListTenantEmailRejectionEntries(ctx, tenantID)
+	if err != nil {
+		return Settings{}, false, fmt.Errorf("read the email rejection entries: %w", err)
+	}
+	// Sorted here rather than trusted to the query's ORDER BY, whose collation
+	// need not order the entries as NormalizeEntries does.
+	slices.Sort(currentEntries)
+	if current.RejectDisposableDomains == settings.RejectDisposableDomains && slices.Equal(currentEntries, entries) {
+		return Settings{RejectDisposableDomains: current.RejectDisposableDomains, Entries: entries, Revision: current.Revision}, false, nil
+	}
+
 	var row dbmodels.TenantEmailRejectionSetting
-	if expectedRevision == nil {
+	switch {
+	case stored:
+		row, err = q.UpdateTenantEmailRejectionSettings(ctx, dbmodels.UpdateTenantEmailRejectionSettingsParams{
+			TenantID: tenantID, RejectDisposableDomains: settings.RejectDisposableDomains,
+		})
+	case expectedRevision == nil:
 		row, err = q.UpsertTenantEmailRejectionSettings(ctx, dbmodels.UpsertTenantEmailRejectionSettingsParams{
 			TenantID: tenantID, RejectDisposableDomains: settings.RejectDisposableDomains,
 		})
-	} else {
-		current, lockErr := q.LockTenantEmailRejectionSettings(ctx, tenantID)
-		switch {
-		case errors.Is(lockErr, sql.ErrNoRows):
-			if *expectedRevision != 0 {
-				return Settings{}, ErrRevisionConflict
-			}
-			row, err = q.InsertTenantEmailRejectionSettings(ctx, dbmodels.InsertTenantEmailRejectionSettingsParams{
-				TenantID: tenantID, RejectDisposableDomains: settings.RejectDisposableDomains,
-			})
-		case lockErr != nil:
-			return Settings{}, fmt.Errorf("lock the email rejection settings: %w", lockErr)
-		case current.Revision != *expectedRevision:
-			return Settings{}, ErrRevisionConflict
-		default:
-			row, err = q.UpdateTenantEmailRejectionSettings(ctx, dbmodels.UpdateTenantEmailRejectionSettingsParams{
-				TenantID: tenantID, RejectDisposableDomains: settings.RejectDisposableDomains,
-			})
-		}
+	default:
+		row, err = q.InsertTenantEmailRejectionSettings(ctx, dbmodels.InsertTenantEmailRejectionSettingsParams{
+			TenantID: tenantID, RejectDisposableDomains: settings.RejectDisposableDomains,
+		})
 	}
 	if err != nil {
 		if expectedRevision != nil && dberr.IsUniqueViolation(err) {
-			return Settings{}, ErrRevisionConflict
+			return Settings{}, false, ErrRevisionConflict
 		}
-		return Settings{}, fmt.Errorf("write the email rejection settings: %w", err)
+		return Settings{}, false, fmt.Errorf("write the email rejection settings: %w", err)
 	}
 	if err := q.DeleteTenantEmailRejectionEntries(ctx, tenantID); err != nil {
-		return Settings{}, fmt.Errorf("clear the email rejection entries: %w", err)
+		return Settings{}, false, fmt.Errorf("clear the email rejection entries: %w", err)
 	}
 	if len(entries) > 0 {
 		if err := q.InsertTenantEmailRejectionEntries(ctx, dbmodels.InsertTenantEmailRejectionEntriesParams{
 			TenantID: tenantID,
 			Entries:  entries,
 		}); err != nil {
-			return Settings{}, fmt.Errorf("write the email rejection entries: %w", err)
+			return Settings{}, false, fmt.Errorf("write the email rejection entries: %w", err)
 		}
 	}
-	return Settings{RejectDisposableDomains: row.RejectDisposableDomains, Entries: entries, Revision: row.Revision}, nil
+	return Settings{RejectDisposableDomains: row.RejectDisposableDomains, Entries: entries, Revision: row.Revision}, true, nil
 }
 
 // Check answers whether the tenant refuses address, which must be a bare

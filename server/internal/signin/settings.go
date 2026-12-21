@@ -69,6 +69,8 @@ type Querier interface {
 	GetTenantConfigByTenantID(ctx context.Context, tenantID uuid.UUID) (dbmodels.TenantConfig, error)
 	GetTenantAppleSignInConfig(ctx context.Context, tenantID uuid.UUID) (dbmodels.TenantAppleSignInConfig, error)
 	GetTenantGoogleSignInConfig(ctx context.Context, tenantID uuid.UUID) (dbmodels.TenantGoogleSignInConfig, error)
+	LockTenantAppleSignInConfig(ctx context.Context, tenantID uuid.UUID) (dbmodels.TenantAppleSignInConfig, error)
+	LockTenantGoogleSignInConfig(ctx context.Context, tenantID uuid.UUID) (dbmodels.TenantGoogleSignInConfig, error)
 	UpsertTenantAppleSignInConfig(ctx context.Context, arg dbmodels.UpsertTenantAppleSignInConfigParams) (dbmodels.TenantAppleSignInConfig, error)
 	UpsertTenantGoogleSignInConfig(ctx context.Context, arg dbmodels.UpsertTenantGoogleSignInConfigParams) (dbmodels.TenantGoogleSignInConfig, error)
 }
@@ -152,7 +154,7 @@ func NewSettings(queries Querier, encryptor SecretManager) *Settings {
 // Get returns the non-secret view. A tenant that has saved nothing has both
 // providers disabled.
 func (s *Settings) Get(ctx context.Context, tenantID uuid.UUID) (Config, error) {
-	rows, err := s.load(ctx, tenantID)
+	rows, err := s.load(ctx, tenantID, false)
 	if err != nil {
 		return Config{}, err
 	}
@@ -162,33 +164,64 @@ func (s *Settings) Get(ctx context.Context, tenantID uuid.UUID) (Config, error) 
 	}, nil
 }
 
-// Update writes both providers. Every field of input is written; the key is
-// kept, replaced, or cleared as its update mode says.
-func (s *Settings) Update(ctx context.Context, tenantID uuid.UUID, input UpdateInput) (Config, error) {
-	rows, err := s.load(ctx, tenantID)
+// Update writes both providers and reports whether the save changed what was
+// stored. Every field of input is written; the key is kept, replaced, or
+// cleared as its update mode says, and a replaced key is a change even when it
+// is the key already stored, since what is stored is its new sealing.
+//
+// It is handed the querier of a transaction, whose rows it locks before
+// comparing: a save found to change nothing writes nothing, and without the
+// lock a concurrent save could change the rows between the comparison and the
+// commit, so that the unchanged save would answer values no longer stored.
+func (s *Settings) Update(ctx context.Context, tenantID uuid.UUID, input UpdateInput) (Config, bool, error) {
+	rows, err := s.load(ctx, tenantID, true)
 	if err != nil {
-		return Config{}, err
+		return Config{}, false, err
 	}
 	appleParams, err := s.appleParams(tenantID, rows.apple, input.Apple)
 	if err != nil {
-		return Config{}, err
+		return Config{}, false, err
 	}
 	googleParams, err := googleParams(tenantID, input.Google)
 	if err != nil {
-		return Config{}, err
+		return Config{}, false, err
+	}
+	if appleUnchanged(rows.apple, appleParams) && googleUnchanged(rows.google, googleParams) {
+		return Config{
+			Apple:  appleConfigFromRow(rows.apple, rows.bundleIdentifier),
+			Google: googleConfigFromRow(rows.google),
+		}, false, nil
 	}
 	appleRow, err := s.queries.UpsertTenantAppleSignInConfig(ctx, appleParams)
 	if err != nil {
-		return Config{}, err
+		return Config{}, false, err
 	}
 	googleRow, err := s.queries.UpsertTenantGoogleSignInConfig(ctx, googleParams)
 	if err != nil {
-		return Config{}, err
+		return Config{}, false, err
 	}
 	return Config{
 		Apple:  appleConfigFromRow(appleRow, rows.bundleIdentifier),
 		Google: googleConfigFromRow(googleRow),
-	}, nil
+	}, true, nil
+}
+
+// appleUnchanged reports whether writing params would leave row, the zero row
+// for a tenant that has saved nothing, as it is.
+func appleUnchanged(row dbmodels.TenantAppleSignInConfig, params dbmodels.UpsertTenantAppleSignInConfigParams) bool {
+	return row.Enabled == params.Enabled &&
+		row.ServicesID == params.ServicesID &&
+		row.TeamID == params.TeamID &&
+		row.KeyID == params.KeyID &&
+		row.PrivateKeyEncrypted == params.PrivateKeyEncrypted &&
+		row.PrivateKeyHint == params.PrivateKeyHint
+}
+
+// googleUnchanged is appleUnchanged for the Google row.
+func googleUnchanged(row dbmodels.TenantGoogleSignInConfig, params dbmodels.UpsertTenantGoogleSignInConfigParams) bool {
+	return row.Enabled == params.Enabled &&
+		row.WebClientID == params.WebClientID &&
+		row.IosClientID == params.IosClientID
 }
 
 // LoadAppleCredentials decrypts the tenant's Sign in with Apple key. It does
@@ -313,7 +346,14 @@ type settingsRows struct {
 	google           dbmodels.TenantGoogleSignInConfig
 }
 
-func (s *Settings) load(ctx context.Context, tenantID uuid.UUID) (settingsRows, error) {
+// load reads the provider rows, locked when lock is set. A tenant with no row
+// has nothing to lock, and its first save inserts the row, which the upsert
+// does safely on its own.
+func (s *Settings) load(ctx context.Context, tenantID uuid.UUID, lock bool) (settingsRows, error) {
+	getApple, getGoogle := s.queries.GetTenantAppleSignInConfig, s.queries.GetTenantGoogleSignInConfig
+	if lock {
+		getApple, getGoogle = s.queries.LockTenantAppleSignInConfig, s.queries.LockTenantGoogleSignInConfig
+	}
 	var rows settingsRows
 	config, err := s.queries.GetTenantConfigByTenantID(ctx, tenantID)
 	switch {
@@ -322,11 +362,11 @@ func (s *Settings) load(ctx context.Context, tenantID uuid.UUID) (settingsRows, 
 	case !errors.Is(err, sql.ErrNoRows):
 		return settingsRows{}, err
 	}
-	rows.apple, err = s.queries.GetTenantAppleSignInConfig(ctx, tenantID)
+	rows.apple, err = getApple(ctx, tenantID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return settingsRows{}, err
 	}
-	rows.google, err = s.queries.GetTenantGoogleSignInConfig(ctx, tenantID)
+	rows.google, err = getGoogle(ctx, tenantID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return settingsRows{}, err
 	}

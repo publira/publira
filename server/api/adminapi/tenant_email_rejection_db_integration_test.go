@@ -69,6 +69,13 @@ func TestDBEmailRejectionSettingsUseExpectedRevision(t *testing.T) {
 	if err != nil || matched.Revision != 2 {
 		t.Fatalf("save at matching revision = (%v, %v), want revision 2", matched, err)
 	}
+
+	// A save that changes nothing keeps the revision, so the screen that made it
+	// can still save at the revision it holds.
+	again, err := updateDBEmailRejectionSettings(env, tenant, &publiraadminv1.TenantEmailRejectionSettings{Entries: []string{"second.example"}}, matched.Revision)
+	if err != nil || again.Revision != 2 {
+		t.Fatalf("unchanged save at matching revision = (%v, %v), want revision 2", again, err)
+	}
 }
 
 func TestDBEmailRejectionSettingsAreStoredNormalizedAndAudited(t *testing.T) {

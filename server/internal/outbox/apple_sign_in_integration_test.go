@@ -44,7 +44,7 @@ func newAppleSignInFixture(t *testing.T) *appleSignInFixture {
 func (f *appleSignInFixture) seedAppleTenant(t *testing.T, code, domain string) uuid.UUID {
 	t.Helper()
 	tenant := f.pg.SeedTenant(t, code, domain, "Apple Sign In")
-	if _, err := signin.NewSettings(dbmodels.New(f.pg.DB), f.encryptor).Update(context.Background(), tenant.ID, signin.UpdateInput{
+	if _, _, err := signin.NewSettings(dbmodels.New(f.pg.DB), f.encryptor).Update(context.Background(), tenant.ID, signin.UpdateInput{
 		Apple: signin.AppleUpdate{
 			Enabled:              true,
 			ServicesID:           appleClientID,
