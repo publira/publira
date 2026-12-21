@@ -21,6 +21,9 @@ func TestHostCandidatesFromRequest(t *testing.T) {
 		{name: "a bracketed IPv6 host keeps its port", host: "[::1]:3080", want: []string{"[::1]:3080"}},
 		{name: "X-Forwarded-Host is not read without the middleware", host: "a.example", forwardedHost: "b.example", want: []string{"a.example"}},
 		{name: "no host at all", host: "", want: nil},
+		{name: "a dotted host is followed by its undotted form", host: "Shop.Example.", want: []string{"shop.example.", "shop.example"}},
+		{name: "a dotted host keeps its port in both forms", host: "shop.example.:3080", want: []string{"shop.example.:3080", "shop.example:3080"}},
+		{name: "a lone dot names no other host", host: ".", want: []string{"."}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
