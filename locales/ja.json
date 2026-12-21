@@ -7796,6 +7796,7 @@
       "data_export_ready_title": "データの準備ができました",
       "empty": "通知はまだありません。フォロー中の作品のエピソードが公開されると、ここに表示されます。",
       "episode_published_description": "{$subject}が公開されました。",
+      "episode_published_description_series": "「{$series_title}」の新しいエピソードが公開されました。",
       "episode_published_subject_unknown": "新しいエピソード",
       "episode_published_title": "新しいエピソードが公開されました",
       "episode_subject": "「{$episode_title}」",

@@ -7796,6 +7796,7 @@
       "data_export_ready_title": "您的数据已准备好",
       "empty": "您还没有收到任何通知。您关注的作品有新章节发布时，会显示在这里。",
       "episode_published_description": "{$subject}现已上线。",
+      "episode_published_description_series": "《{$series_title}》的新章节现已上线。",
       "episode_published_subject_unknown": "新章节",
       "episode_published_title": "有新章节发布",
       "episode_subject": "《{$episode_title}》",
