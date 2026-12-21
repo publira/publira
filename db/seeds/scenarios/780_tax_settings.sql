@@ -232,8 +232,10 @@ WHERE t.public_id = 'TaxsTNNTAAA1';
 -- January 2026 in the tenant's zone (UTC): two sales of the 1,100-yen episode
 -- on the 10th, made without a rate, and two on the 20th, each recording the
 -- 100 yen of tax its price includes. The buyer is left unset the way a deleted
--- reader leaves it; a statement never names one.
-INSERT INTO purchases (id, user_id, episode_id, price_at_purchase, currency, purchased_at, tenant_id)
+-- reader leaves it; a statement never names one. Each was paid through a
+-- Stripe checkout, as a sale on the web is; a statement reads only the totals,
+-- so the checkout and payment ids are placeholders.
+INSERT INTO purchases (id, user_id, episode_id, price_at_purchase, currency, purchased_at, tenant_id, provider, provider_checkout_id, provider_payment_id)
 SELECT
     ('018f1760-0008-7000-8000-' || lpad(n::text, 12, '0'))::uuid,
     NULL,
@@ -244,7 +246,10 @@ SELECT
         WHEN n <= 2 THEN '2026-01-10T12:00:00Z'::timestamptz
         ELSE '2026-01-20T12:00:00Z'::timestamptz
     END + n * INTERVAL '1 hour',
-    e.tenant_id
+    e.tenant_id,
+    'stripe',
+    'cs_tax_settings_e2e_' || n,
+    'pi_tax_settings_e2e_' || n
 FROM episodes e
 CROSS JOIN generate_series(1, 4) AS n
 WHERE e.public_id = 'TaxsEPSDAAA1';

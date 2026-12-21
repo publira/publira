@@ -69,6 +69,8 @@ SET tenant_id = EXCLUDED.tenant_id,
     status = EXCLUDED.status,
     email_verified_at = EXCLUDED.email_verified_at;
 
+-- The buyer's purchase, paid through a Stripe checkout, so the console names
+-- the provider it was paid through.
 INSERT INTO purchases (
     id,
     tenant_id,
@@ -76,7 +78,10 @@ INSERT INTO purchases (
     episode_id,
     price_at_purchase,
     currency,
-    purchased_at
+    purchased_at,
+    provider,
+    provider_checkout_id,
+    provider_payment_id
 )
 SELECT
     '018f1180-0002-7000-8000-000000000001'::uuid,
@@ -85,7 +90,10 @@ SELECT
     e.id,
     500,
     'JPY',
-    '2026-03-01T12:00:00Z'::timestamptz
+    '2026-03-01T12:00:00Z'::timestamptz,
+    'stripe',
+    'cs_reader_records_e2e_1',
+    'pi_reader_records_e2e_1'
 FROM users u
 JOIN episodes e ON e.tenant_id = u.tenant_id AND e.public_id = 'SeedEPSDAA1A'
 WHERE u.public_id = 'RrecMMBRAAA1';

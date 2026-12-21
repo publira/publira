@@ -299,7 +299,9 @@ WHERE e.public_id = 'AnlyEPSDAAA1';
 -- The week's sales, one the day after it, and one ten days after that. A
 -- revenue report never names the buyer: the three readers' first purchases are
 -- what the funnel counts, and every other buyer is left unset the way a
--- deleted reader leaves it.
+-- deleted reader leaves it. Each was paid through a Stripe checkout, as a sale
+-- on the web is; the reports read only the totals, so the checkout and payment
+-- ids are placeholders.
 INSERT INTO purchases (
     id,
     user_id,
@@ -308,6 +310,9 @@ INSERT INTO purchases (
     currency,
     purchased_at,
     tenant_id,
+    provider,
+    provider_checkout_id,
+    provider_payment_id,
     refunded_at,
     refunded_amount,
     revoked_at,
@@ -321,6 +326,9 @@ SELECT
     'JPY',
     sale.purchased_at,
     e.tenant_id,
+    'stripe',
+    'cs_analytics_e2e_' || sale.n,
+    'pi_analytics_e2e_' || sale.n,
     CASE WHEN sale.refunded THEN '2025-03-20T00:00:00Z'::timestamptz END,
     CASE WHEN sale.refunded THEN el.price END,
     CASE WHEN sale.refunded THEN '2025-03-20T00:00:00Z'::timestamptz END,
