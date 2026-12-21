@@ -1,6 +1,4 @@
-import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { cn } from "@publira/utils";
-import { Suspense } from "react";
 import type { ReactNode } from "react";
 
 import { Message } from "#components/message";
@@ -20,11 +18,7 @@ const ZERO = 0n;
 const storeLinkClassName = cn("text-primary underline underline-offset-4");
 
 const Consequence = ({ children }: { children: ReactNode }) => (
-  <li>
-    <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-      {children}
-    </Suspense>
-  </li>
+  <li>{children}</li>
 );
 
 /**
@@ -141,6 +135,11 @@ const CoinsConsequence = ({
  * What deleting the account takes from this reader, said before they confirm
  * it: their plan, by the store or the site that bills it, the coins they hold,
  * what they bought, and their reading records.
+ *
+ * Nothing in it has a `<Suspense>` of its own, its strings included: until
+ * it has arrived, the confirmation it sits in suspends the boundary around the
+ * whole deletion control, so the password field and the confirm buttons are
+ * never shown without the list.
  */
 export const DeleteAccountConsequences = async () => {
   const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
@@ -153,9 +152,7 @@ export const DeleteAccountConsequences = async () => {
   return (
     <div className="mt-2 space-y-2 text-sm">
       <p>
-        <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
-          <Message message="storefront.settings.delete_consequences_lead" />
-        </Suspense>
+        <Message message="storefront.settings.delete_consequences_lead" />
       </p>
       <ul className="list-disc space-y-2 pl-5">
         <SubscriptionConsequence result={subscription} />

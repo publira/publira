@@ -224,9 +224,10 @@ const DeleteAccountControl = async () => {
       deleteAction={deleteAccountAction}
       hasPassword={mine?.hasPassword ?? true}
     >
-      <Suspense fallback={<SkeletonLine className="mt-2 h-16 w-full" />}>
-        <DeleteAccountConsequences />
-      </Suspense>
+      {/* No boundary of its own: a confirmation opened before they arrive
+        suspends the boundary around the control, so no one can confirm the
+        deletion without them. */}
+      <DeleteAccountConsequences />
     </DeleteAccountModal>
   );
 };
