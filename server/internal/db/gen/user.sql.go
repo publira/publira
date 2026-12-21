@@ -874,7 +874,6 @@ WHERE NOT EXISTS (
     AND ($2::timestamptz IS NULL OR u.created_at <= $2::timestamptz)
     AND (
         $3::text IS NULL
-        OR $3::text = ''
         OR u.status = $3::text
     )
     AND ($4::uuid[] IS NULL OR u.id = ANY($4::uuid[]))
@@ -988,7 +987,6 @@ WHERE NOT EXISTS (
     AND ($2::timestamptz IS NULL OR u.created_at <= $2::timestamptz)
     AND (
         $3::text IS NULL
-        OR $3::text = ''
         OR u.status = $3::text
     )
     AND ($4::uuid[] IS NULL OR u.id = ANY($4::uuid[]))

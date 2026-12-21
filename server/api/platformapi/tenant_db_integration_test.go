@@ -32,6 +32,47 @@ func TestDBListTenantsReturnsEmptyList(t *testing.T) {
 	}
 }
 
+// The name filter matches the characters given, case aside, so a % or _ in it
+// is not a wildcard.
+func TestDBListTenantsMatchesTheNameLiterally(t *testing.T) {
+	t.Parallel()
+
+	ts, operator := newDBIntegrationTestServer(t)
+	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	ctx := testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator))
+	for name, domain := range map[string]string{
+		"Sale 50% Off": "percent.example.com",
+		"Sale 500 Off": "digits.example.com",
+		"A_B Comics":   "underscore.example.com",
+		"AxB Comics":   "letter.example.com",
+	} {
+		if _, err := client.CreateTenant(ctx, &publirasplatformv1.CreateTenantRequest{DefaultLocale: "en", Name: name, Domain: domain}); err != nil {
+			t.Fatalf("CreateTenant %q: %v", name, err)
+		}
+	}
+
+	for filter, want := range map[string][]string{
+		"50%": {"Sale 50% Off"},
+		"_":   {"A_B Comics"},
+		"a_b": {"A_B Comics"},
+		"%":   {"Sale 50% Off"},
+		" ":   {"A_B Comics", "AxB Comics", "Sale 50% Off", "Sale 500 Off"},
+	} {
+		listed, err := client.ListTenants(ctx, &publirasplatformv1.ListTenantsRequest{Name: filter})
+		if err != nil {
+			t.Fatalf("ListTenants %q: %v", filter, err)
+		}
+		got := make([]string, len(listed.Tenants))
+		for i, tenant := range listed.Tenants {
+			got[i] = tenant.Name
+		}
+		slices.Sort(got)
+		if !slices.Equal(got, want) {
+			t.Fatalf("ListTenants %q = %q, want %q", filter, got, want)
+		}
+	}
+}
+
 func TestDBCreateTenantPersistsAndLists(t *testing.T) {
 	t.Parallel()
 

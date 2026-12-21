@@ -148,7 +148,6 @@ WHERE NOT EXISTS (
     AND (sqlc.narg('created_before')::timestamptz IS NULL OR u.created_at <= sqlc.narg('created_before')::timestamptz)
     AND (
         sqlc.narg('status')::text IS NULL
-        OR sqlc.narg('status')::text = ''
         OR u.status = sqlc.narg('status')::text
     )
     AND (sqlc.narg('ids')::uuid[] IS NULL OR u.id = ANY(sqlc.narg('ids')::uuid[]))
@@ -192,7 +191,6 @@ WHERE NOT EXISTS (
     AND (sqlc.narg('created_before')::timestamptz IS NULL OR u.created_at <= sqlc.narg('created_before')::timestamptz)
     AND (
         sqlc.narg('status')::text IS NULL
-        OR sqlc.narg('status')::text = ''
         OR u.status = sqlc.narg('status')::text
     )
     AND (sqlc.narg('ids')::uuid[] IS NULL OR u.id = ANY(sqlc.narg('ids')::uuid[]))

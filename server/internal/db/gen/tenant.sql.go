@@ -607,9 +607,12 @@ func (q *Queries) GetTenantTipAmounts(ctx context.Context, tenantID uuid.UUID) (
 const ListTenantsAsc = `-- name: ListTenantsAsc :many
 SELECT id, public_id, domain, name, created_at, status, admin_domain, timezone, default_locale, supported_locales, image_domain, deletion_requested_at
 FROM tenants
-WHERE ($1::text = '' OR name ILIKE '%' || $1::text || '%')
+WHERE (
+    $1::text IS NULL
+    OR strpos(lower(name), lower($1::text)) > 0
+  )
   AND (
-    $2::text = ''
+    $2::text IS NULL
     OR ($2::text = 'deleting' AND deletion_requested_at IS NOT NULL)
     OR (status = $2::text AND deletion_requested_at IS NULL)
   )
@@ -683,9 +686,12 @@ func (q *Queries) ListTenantsAsc(ctx context.Context, arg ListTenantsAscParams) 
 const ListTenantsDesc = `-- name: ListTenantsDesc :many
 SELECT id, public_id, domain, name, created_at, status, admin_domain, timezone, default_locale, supported_locales, image_domain, deletion_requested_at
 FROM tenants
-WHERE ($1::text = '' OR name ILIKE '%' || $1::text || '%')
+WHERE (
+    $1::text IS NULL
+    OR strpos(lower(name), lower($1::text)) > 0
+  )
   AND (
-    $2::text = ''
+    $2::text IS NULL
     OR ($2::text = 'deleting' AND deletion_requested_at IS NOT NULL)
     OR (status = $2::text AND deletion_requested_at IS NULL)
   )
@@ -717,7 +723,9 @@ type ListTenantsDescParams struct {
 // backward uses ASC so the index can be scanned in reverse. The handler
 // flips ASC rows back into display order. The status filter names the status
 // the platform API answers, where a tenant marked for deletion is 'deleting'
-// rather than the 'suspended' its row keeps.
+// rather than the 'suspended' its row keeps. The name filter matches the
+// characters given, as the member searches in user.sql do, so a % or _ in it
+// is not a wildcard. NULL leaves either filter out.
 // cursor rules: proto/README.md.
 func (q *Queries) ListTenantsDesc(ctx context.Context, arg ListTenantsDescParams) ([]Tenant, error) {
 	rows, err := q.db.QueryContext(ctx, ListTenantsDesc,

@@ -4035,7 +4035,9 @@ type Querier interface {
 	// backward uses ASC so the index can be scanned in reverse. The handler
 	// flips ASC rows back into display order. The status filter names the status
 	// the platform API answers, where a tenant marked for deletion is 'deleting'
-	// rather than the 'suspended' its row keeps.
+	// rather than the 'suspended' its row keeps. The name filter matches the
+	// characters given, as the member searches in user.sql do, so a % or _ in it
+	// is not a wildcard. NULL leaves either filter out.
 	// cursor rules: proto/README.md.
 	ListTenantsDesc(ctx context.Context, arg ListTenantsDescParams) ([]Tenant, error)
 	// The tenants waiting to be erased, the longest waiting first.
