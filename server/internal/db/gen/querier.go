@@ -286,6 +286,8 @@ type Querier interface {
 	// reader whose latest checkout was of it, and every intent a reader opened to
 	// subscribe to it through a store.
 	CountSubscriptionsAndCheckoutsForPlan(ctx context.Context, arg CountSubscriptionsAndCheckoutsForPlanParams) (int32, error)
+	// A tenant marked for deletion stays suspended until the worker erases it, and
+	// is left out here as the Tenants list's suspended filter leaves it out.
 	CountSuspendedTenants(ctx context.Context) (int32, error)
 	CountTenantWebhookEndpoints(ctx context.Context, tenantID uuid.UUID) (int32, error)
 	// The periods other than the one given that have a run the worker has not

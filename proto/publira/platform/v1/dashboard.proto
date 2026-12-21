@@ -22,8 +22,12 @@ message DashboardRecentEvent {
 }
 
 message GetDashboardSummaryResponse {
+  // Every tenant, a tenant marked for deletion included until it is erased.
   int32 total_tenants = 1;
+  // Tenants in the active state.
   int32 active_tenants = 2;
+  // Suspended tenants not marked for deletion: a tenant waiting to be erased
+  // is counted in total_tenants alone.
   int32 suspended_tenants = 3;
   // End users in the inactive state, counted as pending.
   int32 pending_end_users = 4;

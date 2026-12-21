@@ -234,9 +234,12 @@ FROM tenants
 WHERE status = 'active';
 
 -- name: CountSuspendedTenants :one
+-- A tenant marked for deletion stays suspended until the worker erases it, and
+-- is left out here as the Tenants list's suspended filter leaves it out.
 SELECT COUNT(*)::int
 FROM tenants
-WHERE status = 'suspended';
+WHERE status = 'suspended'
+    AND deletion_requested_at IS NULL;
 
 -- name: GetTenantByPublicID :one
 SELECT *
