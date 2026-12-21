@@ -32,6 +32,8 @@ ON CONFLICT (singleton) DO UPDATE
 SET default_timezone = EXCLUDED.default_timezone,
     default_locale = EXCLUDED.default_locale,
     default_currency = EXCLUDED.default_currency,
+    help_link_mode = EXCLUDED.help_link_mode,
+    help_link_base_url = EXCLUDED.help_link_base_url,
     updated_at = NOW();
 
 WITH platform_user_seed AS (

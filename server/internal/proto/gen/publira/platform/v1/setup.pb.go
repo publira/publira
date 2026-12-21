@@ -70,8 +70,14 @@ type CheckSetupStatusResponse struct {
 	// first operator, so before that there is no saved language to report and
 	// the setup screen negotiates one from Accept-Language instead.
 	DefaultLocale string `protobuf:"bytes,2,opt,name=default_locale,json=defaultLocale,proto3" json:"default_locale,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// Where the Platform Console's Help links lead, for the screens a visitor
+	// reaches without signing in, as PlatformSettings.help_link_policy answers
+	// it for the rest. Absent until the platform is set up, for the same reason
+	// as default_locale: the console then has no saved choice to apply, which
+	// is not the same as a platform that saved HELP_LINK_MODE_OFFICIAL.
+	HelpLinkPolicy *HelpLinkPolicy `protobuf:"bytes,3,opt,name=help_link_policy,json=helpLinkPolicy,proto3" json:"help_link_policy,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CheckSetupStatusResponse) Reset() {
@@ -118,6 +124,13 @@ func (x *CheckSetupStatusResponse) GetDefaultLocale() string {
 	return ""
 }
 
+func (x *CheckSetupStatusResponse) GetHelpLinkPolicy() *HelpLinkPolicy {
+	if x != nil {
+		return x.HelpLinkPolicy
+	}
+	return nil
+}
+
 type CreateInitialUserRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
@@ -140,8 +153,14 @@ type CreateInitialUserRequest struct {
 	// INVALID_ARGUMENT and creates nothing. Empty keeps the stored zone, which is
 	// UTC on a platform that has saved none.
 	DefaultTimezone string `protobuf:"bytes,6,opt,name=default_timezone,json=defaultTimezone,proto3" json:"default_timezone,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Where the Platform Console's Help links lead, as
+	// UpdatePlatformSettingsRequest takes it: a policy it refuses is
+	// INVALID_ARGUMENT and creates nothing. Absent, or a mode of
+	// HELP_LINK_MODE_UNSPECIFIED, keeps the stored policy, which is
+	// HELP_LINK_MODE_OFFICIAL on a platform that has saved none.
+	HelpLinkPolicy *HelpLinkPolicy `protobuf:"bytes,7,opt,name=help_link_policy,json=helpLinkPolicy,proto3" json:"help_link_policy,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CreateInitialUserRequest) Reset() {
@@ -216,6 +235,13 @@ func (x *CreateInitialUserRequest) GetDefaultTimezone() string {
 	return ""
 }
 
+func (x *CreateInitialUserRequest) GetHelpLinkPolicy() *HelpLinkPolicy {
+	if x != nil {
+		return x.HelpLinkPolicy
+	}
+	return nil
+}
+
 type CreateInitialUserResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -256,18 +282,20 @@ var File_publira_platform_v1_setup_proto protoreflect.FileDescriptor
 
 const file_publira_platform_v1_setup_proto_rawDesc = "" +
 	"\n" +
-	"\x1fpublira/platform/v1/setup.proto\x12\x13publira.platform.v1\"\x19\n" +
-	"\x17CheckSetupStatusRequest\"j\n" +
+	"\x1fpublira/platform/v1/setup.proto\x12\x13publira.platform.v1\x1a\"publira/platform/v1/settings.proto\"\x19\n" +
+	"\x17CheckSetupStatusRequest\"\xb9\x01\n" +
 	"\x18CheckSetupStatusResponse\x12'\n" +
 	"\x0fsetup_completed\x18\x01 \x01(\bR\x0esetupCompleted\x12%\n" +
-	"\x0edefault_locale\x18\x02 \x01(\tR\rdefaultLocale\"\xdd\x01\n" +
+	"\x0edefault_locale\x18\x02 \x01(\tR\rdefaultLocale\x12M\n" +
+	"\x10help_link_policy\x18\x03 \x01(\v2#.publira.platform.v1.HelpLinkPolicyR\x0ehelpLinkPolicy\"\xac\x02\n" +
 	"\x18CreateInitialUserRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x12\x1a\n" +
 	"\bpassword\x18\x03 \x01(\tR\bpassword\x12%\n" +
 	"\x0edefault_locale\x18\x04 \x01(\tR\rdefaultLocale\x12)\n" +
 	"\x10default_currency\x18\x05 \x01(\tR\x0fdefaultCurrency\x12)\n" +
-	"\x10default_timezone\x18\x06 \x01(\tR\x0fdefaultTimezone\"\x1b\n" +
+	"\x10default_timezone\x18\x06 \x01(\tR\x0fdefaultTimezone\x12M\n" +
+	"\x10help_link_policy\x18\a \x01(\v2#.publira.platform.v1.HelpLinkPolicyR\x0ehelpLinkPolicy\"\x1b\n" +
 	"\x19CreateInitialUserResponse2\xff\x01\n" +
 	"\x14PlatformSetupService\x12q\n" +
 	"\x10CheckSetupStatus\x12,.publira.platform.v1.CheckSetupStatusRequest\x1a-.publira.platform.v1.CheckSetupStatusResponse\"\x00\x12t\n" +
@@ -291,17 +319,20 @@ var file_publira_platform_v1_setup_proto_goTypes = []any{
 	(*CheckSetupStatusResponse)(nil),  // 1: publira.platform.v1.CheckSetupStatusResponse
 	(*CreateInitialUserRequest)(nil),  // 2: publira.platform.v1.CreateInitialUserRequest
 	(*CreateInitialUserResponse)(nil), // 3: publira.platform.v1.CreateInitialUserResponse
+	(*HelpLinkPolicy)(nil),            // 4: publira.platform.v1.HelpLinkPolicy
 }
 var file_publira_platform_v1_setup_proto_depIdxs = []int32{
-	0, // 0: publira.platform.v1.PlatformSetupService.CheckSetupStatus:input_type -> publira.platform.v1.CheckSetupStatusRequest
-	2, // 1: publira.platform.v1.PlatformSetupService.CreateInitialUser:input_type -> publira.platform.v1.CreateInitialUserRequest
-	1, // 2: publira.platform.v1.PlatformSetupService.CheckSetupStatus:output_type -> publira.platform.v1.CheckSetupStatusResponse
-	3, // 3: publira.platform.v1.PlatformSetupService.CreateInitialUser:output_type -> publira.platform.v1.CreateInitialUserResponse
-	2, // [2:4] is the sub-list for method output_type
-	0, // [0:2] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	4, // 0: publira.platform.v1.CheckSetupStatusResponse.help_link_policy:type_name -> publira.platform.v1.HelpLinkPolicy
+	4, // 1: publira.platform.v1.CreateInitialUserRequest.help_link_policy:type_name -> publira.platform.v1.HelpLinkPolicy
+	0, // 2: publira.platform.v1.PlatformSetupService.CheckSetupStatus:input_type -> publira.platform.v1.CheckSetupStatusRequest
+	2, // 3: publira.platform.v1.PlatformSetupService.CreateInitialUser:input_type -> publira.platform.v1.CreateInitialUserRequest
+	1, // 4: publira.platform.v1.PlatformSetupService.CheckSetupStatus:output_type -> publira.platform.v1.CheckSetupStatusResponse
+	3, // 5: publira.platform.v1.PlatformSetupService.CreateInitialUser:output_type -> publira.platform.v1.CreateInitialUserResponse
+	4, // [4:6] is the sub-list for method output_type
+	2, // [2:4] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_publira_platform_v1_setup_proto_init() }
@@ -309,6 +340,7 @@ func file_publira_platform_v1_setup_proto_init() {
 	if File_publira_platform_v1_setup_proto != nil {
 		return
 	}
+	file_publira_platform_v1_settings_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

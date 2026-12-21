@@ -21,6 +21,125 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// Where the Platform Console's Help links lead.
+type HelpLinkMode int32
+
+const (
+	// Not a mode a policy is saved in. A request that sends it keeps the saved
+	// policy, and a response never carries it.
+	HelpLinkMode_HELP_LINK_MODE_UNSPECIFIED HelpLinkMode = 0
+	// Publira's own documentation.
+	HelpLinkMode_HELP_LINK_MODE_OFFICIAL HelpLinkMode = 1
+	// The documentation under HelpLinkPolicy.custom_base_url, such as a fork's.
+	HelpLinkMode_HELP_LINK_MODE_CUSTOM HelpLinkMode = 2
+	// No Help links at all.
+	HelpLinkMode_HELP_LINK_MODE_DISABLED HelpLinkMode = 3
+)
+
+// Enum value maps for HelpLinkMode.
+var (
+	HelpLinkMode_name = map[int32]string{
+		0: "HELP_LINK_MODE_UNSPECIFIED",
+		1: "HELP_LINK_MODE_OFFICIAL",
+		2: "HELP_LINK_MODE_CUSTOM",
+		3: "HELP_LINK_MODE_DISABLED",
+	}
+	HelpLinkMode_value = map[string]int32{
+		"HELP_LINK_MODE_UNSPECIFIED": 0,
+		"HELP_LINK_MODE_OFFICIAL":    1,
+		"HELP_LINK_MODE_CUSTOM":      2,
+		"HELP_LINK_MODE_DISABLED":    3,
+	}
+)
+
+func (x HelpLinkMode) Enum() *HelpLinkMode {
+	p := new(HelpLinkMode)
+	*p = x
+	return p
+}
+
+func (x HelpLinkMode) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (HelpLinkMode) Descriptor() protoreflect.EnumDescriptor {
+	return file_publira_platform_v1_settings_proto_enumTypes[0].Descriptor()
+}
+
+func (HelpLinkMode) Type() protoreflect.EnumType {
+	return &file_publira_platform_v1_settings_proto_enumTypes[0]
+}
+
+func (x HelpLinkMode) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use HelpLinkMode.Descriptor instead.
+func (HelpLinkMode) EnumDescriptor() ([]byte, []int) {
+	return file_publira_platform_v1_settings_proto_rawDescGZIP(), []int{0}
+}
+
+// The installation-wide choice of where the Platform Console's Help links
+// lead. The console appends the display language, the documentation version,
+// and the screen's own path to the base it resolves.
+type HelpLinkPolicy struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Mode  HelpLinkMode           `protobuf:"varint,1,opt,name=mode,proto3,enum=publira.platform.v1.HelpLinkMode" json:"mode,omitempty"`
+	// The documentation base of HELP_LINK_MODE_CUSTOM, and empty in every other
+	// mode: an absolute http or https URL, or a path on the console's own host
+	// such as /help. A protocol-relative URL, a URL that carries credentials, a
+	// query, or a fragment, and a value with whitespace or a backslash are
+	// INVALID_ARGUMENT on help_link_policy.custom_base_url, and so is a base sent
+	// with any other mode, or none sent with this one.
+	CustomBaseUrl string `protobuf:"bytes,2,opt,name=custom_base_url,json=customBaseUrl,proto3" json:"custom_base_url,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HelpLinkPolicy) Reset() {
+	*x = HelpLinkPolicy{}
+	mi := &file_publira_platform_v1_settings_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HelpLinkPolicy) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HelpLinkPolicy) ProtoMessage() {}
+
+func (x *HelpLinkPolicy) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_platform_v1_settings_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HelpLinkPolicy.ProtoReflect.Descriptor instead.
+func (*HelpLinkPolicy) Descriptor() ([]byte, []int) {
+	return file_publira_platform_v1_settings_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *HelpLinkPolicy) GetMode() HelpLinkMode {
+	if x != nil {
+		return x.Mode
+	}
+	return HelpLinkMode_HELP_LINK_MODE_UNSPECIFIED
+}
+
+func (x *HelpLinkPolicy) GetCustomBaseUrl() string {
+	if x != nil {
+		return x.CustomBaseUrl
+	}
+	return ""
+}
+
 // Platform-wide settings that are not tied to a single tenant. Email/SMTP has its
 // own service (PlatformEmailSettingsService); everything else lands here.
 type PlatformSettings struct {
@@ -46,13 +165,17 @@ type PlatformSettings struct {
 	// payment settings of its own, has a purchase, so that
 	// UpdatePlatformSettings refuses to change it.
 	DefaultCurrencyLocked bool `protobuf:"varint,5,opt,name=default_currency_locked,json=defaultCurrencyLocked,proto3" json:"default_currency_locked,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	// Where the Platform Console's Help links lead. Never absent in a response:
+	// a platform that has saved no policy of its own answers
+	// HELP_LINK_MODE_OFFICIAL.
+	HelpLinkPolicy *HelpLinkPolicy `protobuf:"bytes,6,opt,name=help_link_policy,json=helpLinkPolicy,proto3" json:"help_link_policy,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *PlatformSettings) Reset() {
 	*x = PlatformSettings{}
-	mi := &file_publira_platform_v1_settings_proto_msgTypes[0]
+	mi := &file_publira_platform_v1_settings_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -64,7 +187,7 @@ func (x *PlatformSettings) String() string {
 func (*PlatformSettings) ProtoMessage() {}
 
 func (x *PlatformSettings) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_platform_v1_settings_proto_msgTypes[0]
+	mi := &file_publira_platform_v1_settings_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -77,7 +200,7 @@ func (x *PlatformSettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlatformSettings.ProtoReflect.Descriptor instead.
 func (*PlatformSettings) Descriptor() ([]byte, []int) {
-	return file_publira_platform_v1_settings_proto_rawDescGZIP(), []int{0}
+	return file_publira_platform_v1_settings_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *PlatformSettings) GetDefaultTimezone() string {
@@ -115,6 +238,13 @@ func (x *PlatformSettings) GetDefaultCurrencyLocked() bool {
 	return false
 }
 
+func (x *PlatformSettings) GetHelpLinkPolicy() *HelpLinkPolicy {
+	if x != nil {
+		return x.HelpLinkPolicy
+	}
+	return nil
+}
+
 type GetPlatformSettingsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -123,7 +253,7 @@ type GetPlatformSettingsRequest struct {
 
 func (x *GetPlatformSettingsRequest) Reset() {
 	*x = GetPlatformSettingsRequest{}
-	mi := &file_publira_platform_v1_settings_proto_msgTypes[1]
+	mi := &file_publira_platform_v1_settings_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -135,7 +265,7 @@ func (x *GetPlatformSettingsRequest) String() string {
 func (*GetPlatformSettingsRequest) ProtoMessage() {}
 
 func (x *GetPlatformSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_platform_v1_settings_proto_msgTypes[1]
+	mi := &file_publira_platform_v1_settings_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -148,7 +278,7 @@ func (x *GetPlatformSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPlatformSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetPlatformSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_publira_platform_v1_settings_proto_rawDescGZIP(), []int{1}
+	return file_publira_platform_v1_settings_proto_rawDescGZIP(), []int{2}
 }
 
 type GetPlatformSettingsResponse struct {
@@ -160,7 +290,7 @@ type GetPlatformSettingsResponse struct {
 
 func (x *GetPlatformSettingsResponse) Reset() {
 	*x = GetPlatformSettingsResponse{}
-	mi := &file_publira_platform_v1_settings_proto_msgTypes[2]
+	mi := &file_publira_platform_v1_settings_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -172,7 +302,7 @@ func (x *GetPlatformSettingsResponse) String() string {
 func (*GetPlatformSettingsResponse) ProtoMessage() {}
 
 func (x *GetPlatformSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_platform_v1_settings_proto_msgTypes[2]
+	mi := &file_publira_platform_v1_settings_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -185,7 +315,7 @@ func (x *GetPlatformSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPlatformSettingsResponse.ProtoReflect.Descriptor instead.
 func (*GetPlatformSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_publira_platform_v1_settings_proto_rawDescGZIP(), []int{2}
+	return file_publira_platform_v1_settings_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *GetPlatformSettingsResponse) GetSettings() *PlatformSettings {
@@ -216,13 +346,18 @@ type UpdatePlatformSettingsRequest struct {
 	// that does not show it saves nothing over it. A change is FAILED_PRECONDITION while
 	// PlatformSettings.default_currency_locked is true.
 	DefaultCurrency string `protobuf:"bytes,4,opt,name=default_currency,json=defaultCurrency,proto3" json:"default_currency,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Absent, or a mode of HELP_LINK_MODE_UNSPECIFIED, keeps the saved policy,
+	// so a screen that does not show it saves nothing over it. A policy the
+	// server refuses is INVALID_ARGUMENT, naming the field below
+	// help_link_policy, and saves nothing.
+	HelpLinkPolicy *HelpLinkPolicy `protobuf:"bytes,5,opt,name=help_link_policy,json=helpLinkPolicy,proto3" json:"help_link_policy,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *UpdatePlatformSettingsRequest) Reset() {
 	*x = UpdatePlatformSettingsRequest{}
-	mi := &file_publira_platform_v1_settings_proto_msgTypes[3]
+	mi := &file_publira_platform_v1_settings_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -234,7 +369,7 @@ func (x *UpdatePlatformSettingsRequest) String() string {
 func (*UpdatePlatformSettingsRequest) ProtoMessage() {}
 
 func (x *UpdatePlatformSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_platform_v1_settings_proto_msgTypes[3]
+	mi := &file_publira_platform_v1_settings_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -247,7 +382,7 @@ func (x *UpdatePlatformSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdatePlatformSettingsRequest.ProtoReflect.Descriptor instead.
 func (*UpdatePlatformSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_publira_platform_v1_settings_proto_rawDescGZIP(), []int{3}
+	return file_publira_platform_v1_settings_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *UpdatePlatformSettingsRequest) GetDefaultTimezone() string {
@@ -278,6 +413,13 @@ func (x *UpdatePlatformSettingsRequest) GetDefaultCurrency() string {
 	return ""
 }
 
+func (x *UpdatePlatformSettingsRequest) GetHelpLinkPolicy() *HelpLinkPolicy {
+	if x != nil {
+		return x.HelpLinkPolicy
+	}
+	return nil
+}
+
 type UpdatePlatformSettingsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Settings      *PlatformSettings      `protobuf:"bytes,1,opt,name=settings,proto3" json:"settings,omitempty"`
@@ -287,7 +429,7 @@ type UpdatePlatformSettingsResponse struct {
 
 func (x *UpdatePlatformSettingsResponse) Reset() {
 	*x = UpdatePlatformSettingsResponse{}
-	mi := &file_publira_platform_v1_settings_proto_msgTypes[4]
+	mi := &file_publira_platform_v1_settings_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -299,7 +441,7 @@ func (x *UpdatePlatformSettingsResponse) String() string {
 func (*UpdatePlatformSettingsResponse) ProtoMessage() {}
 
 func (x *UpdatePlatformSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_platform_v1_settings_proto_msgTypes[4]
+	mi := &file_publira_platform_v1_settings_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -312,7 +454,7 @@ func (x *UpdatePlatformSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdatePlatformSettingsResponse.ProtoReflect.Descriptor instead.
 func (*UpdatePlatformSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_publira_platform_v1_settings_proto_rawDescGZIP(), []int{4}
+	return file_publira_platform_v1_settings_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *UpdatePlatformSettingsResponse) GetSettings() *PlatformSettings {
@@ -326,23 +468,33 @@ var File_publira_platform_v1_settings_proto protoreflect.FileDescriptor
 
 const file_publira_platform_v1_settings_proto_rawDesc = "" +
 	"\n" +
-	"\"publira/platform/v1/settings.proto\x12\x13publira.platform.v1\"\xe3\x01\n" +
+	"\"publira/platform/v1/settings.proto\x12\x13publira.platform.v1\"o\n" +
+	"\x0eHelpLinkPolicy\x125\n" +
+	"\x04mode\x18\x01 \x01(\x0e2!.publira.platform.v1.HelpLinkModeR\x04mode\x12&\n" +
+	"\x0fcustom_base_url\x18\x02 \x01(\tR\rcustomBaseUrl\"\xb2\x02\n" +
 	"\x10PlatformSettings\x12)\n" +
 	"\x10default_timezone\x18\x01 \x01(\tR\x0fdefaultTimezone\x12%\n" +
 	"\x0edefault_locale\x18\x02 \x01(\tR\rdefaultLocale\x12\x1a\n" +
 	"\brevision\x18\x03 \x01(\x03R\brevision\x12)\n" +
 	"\x10default_currency\x18\x04 \x01(\tR\x0fdefaultCurrency\x126\n" +
-	"\x17default_currency_locked\x18\x05 \x01(\bR\x15defaultCurrencyLocked\"\x1c\n" +
+	"\x17default_currency_locked\x18\x05 \x01(\bR\x15defaultCurrencyLocked\x12M\n" +
+	"\x10help_link_policy\x18\x06 \x01(\v2#.publira.platform.v1.HelpLinkPolicyR\x0ehelpLinkPolicy\"\x1c\n" +
 	"\x1aGetPlatformSettingsRequest\"`\n" +
 	"\x1bGetPlatformSettingsResponse\x12A\n" +
-	"\bsettings\x18\x01 \x01(\v2%.publira.platform.v1.PlatformSettingsR\bsettings\"\xc9\x01\n" +
+	"\bsettings\x18\x01 \x01(\v2%.publira.platform.v1.PlatformSettingsR\bsettings\"\x98\x02\n" +
 	"\x1dUpdatePlatformSettingsRequest\x12)\n" +
 	"\x10default_timezone\x18\x01 \x01(\tR\x0fdefaultTimezone\x12%\n" +
 	"\x0edefault_locale\x18\x02 \x01(\tR\rdefaultLocale\x12+\n" +
 	"\x11expected_revision\x18\x03 \x01(\x03R\x10expectedRevision\x12)\n" +
-	"\x10default_currency\x18\x04 \x01(\tR\x0fdefaultCurrency\"c\n" +
+	"\x10default_currency\x18\x04 \x01(\tR\x0fdefaultCurrency\x12M\n" +
+	"\x10help_link_policy\x18\x05 \x01(\v2#.publira.platform.v1.HelpLinkPolicyR\x0ehelpLinkPolicy\"c\n" +
 	"\x1eUpdatePlatformSettingsResponse\x12A\n" +
-	"\bsettings\x18\x01 \x01(\v2%.publira.platform.v1.PlatformSettingsR\bsettings2\x9b\x02\n" +
+	"\bsettings\x18\x01 \x01(\v2%.publira.platform.v1.PlatformSettingsR\bsettings*\x83\x01\n" +
+	"\fHelpLinkMode\x12\x1e\n" +
+	"\x1aHELP_LINK_MODE_UNSPECIFIED\x10\x00\x12\x1b\n" +
+	"\x17HELP_LINK_MODE_OFFICIAL\x10\x01\x12\x19\n" +
+	"\x15HELP_LINK_MODE_CUSTOM\x10\x02\x12\x1b\n" +
+	"\x17HELP_LINK_MODE_DISABLED\x10\x032\x9b\x02\n" +
 	"\x17PlatformSettingsService\x12z\n" +
 	"\x13GetPlatformSettings\x12/.publira.platform.v1.GetPlatformSettingsRequest\x1a0.publira.platform.v1.GetPlatformSettingsResponse\"\x00\x12\x83\x01\n" +
 	"\x16UpdatePlatformSettings\x122.publira.platform.v1.UpdatePlatformSettingsRequest\x1a3.publira.platform.v1.UpdatePlatformSettingsResponse\"\x00B]Z[github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1b\x06proto3"
@@ -359,26 +511,32 @@ func file_publira_platform_v1_settings_proto_rawDescGZIP() []byte {
 	return file_publira_platform_v1_settings_proto_rawDescData
 }
 
-var file_publira_platform_v1_settings_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_publira_platform_v1_settings_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_publira_platform_v1_settings_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_publira_platform_v1_settings_proto_goTypes = []any{
-	(*PlatformSettings)(nil),               // 0: publira.platform.v1.PlatformSettings
-	(*GetPlatformSettingsRequest)(nil),     // 1: publira.platform.v1.GetPlatformSettingsRequest
-	(*GetPlatformSettingsResponse)(nil),    // 2: publira.platform.v1.GetPlatformSettingsResponse
-	(*UpdatePlatformSettingsRequest)(nil),  // 3: publira.platform.v1.UpdatePlatformSettingsRequest
-	(*UpdatePlatformSettingsResponse)(nil), // 4: publira.platform.v1.UpdatePlatformSettingsResponse
+	(HelpLinkMode)(0),                      // 0: publira.platform.v1.HelpLinkMode
+	(*HelpLinkPolicy)(nil),                 // 1: publira.platform.v1.HelpLinkPolicy
+	(*PlatformSettings)(nil),               // 2: publira.platform.v1.PlatformSettings
+	(*GetPlatformSettingsRequest)(nil),     // 3: publira.platform.v1.GetPlatformSettingsRequest
+	(*GetPlatformSettingsResponse)(nil),    // 4: publira.platform.v1.GetPlatformSettingsResponse
+	(*UpdatePlatformSettingsRequest)(nil),  // 5: publira.platform.v1.UpdatePlatformSettingsRequest
+	(*UpdatePlatformSettingsResponse)(nil), // 6: publira.platform.v1.UpdatePlatformSettingsResponse
 }
 var file_publira_platform_v1_settings_proto_depIdxs = []int32{
-	0, // 0: publira.platform.v1.GetPlatformSettingsResponse.settings:type_name -> publira.platform.v1.PlatformSettings
-	0, // 1: publira.platform.v1.UpdatePlatformSettingsResponse.settings:type_name -> publira.platform.v1.PlatformSettings
-	1, // 2: publira.platform.v1.PlatformSettingsService.GetPlatformSettings:input_type -> publira.platform.v1.GetPlatformSettingsRequest
-	3, // 3: publira.platform.v1.PlatformSettingsService.UpdatePlatformSettings:input_type -> publira.platform.v1.UpdatePlatformSettingsRequest
-	2, // 4: publira.platform.v1.PlatformSettingsService.GetPlatformSettings:output_type -> publira.platform.v1.GetPlatformSettingsResponse
-	4, // 5: publira.platform.v1.PlatformSettingsService.UpdatePlatformSettings:output_type -> publira.platform.v1.UpdatePlatformSettingsResponse
-	4, // [4:6] is the sub-list for method output_type
-	2, // [2:4] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	0, // 0: publira.platform.v1.HelpLinkPolicy.mode:type_name -> publira.platform.v1.HelpLinkMode
+	1, // 1: publira.platform.v1.PlatformSettings.help_link_policy:type_name -> publira.platform.v1.HelpLinkPolicy
+	2, // 2: publira.platform.v1.GetPlatformSettingsResponse.settings:type_name -> publira.platform.v1.PlatformSettings
+	1, // 3: publira.platform.v1.UpdatePlatformSettingsRequest.help_link_policy:type_name -> publira.platform.v1.HelpLinkPolicy
+	2, // 4: publira.platform.v1.UpdatePlatformSettingsResponse.settings:type_name -> publira.platform.v1.PlatformSettings
+	3, // 5: publira.platform.v1.PlatformSettingsService.GetPlatformSettings:input_type -> publira.platform.v1.GetPlatformSettingsRequest
+	5, // 6: publira.platform.v1.PlatformSettingsService.UpdatePlatformSettings:input_type -> publira.platform.v1.UpdatePlatformSettingsRequest
+	4, // 7: publira.platform.v1.PlatformSettingsService.GetPlatformSettings:output_type -> publira.platform.v1.GetPlatformSettingsResponse
+	6, // 8: publira.platform.v1.PlatformSettingsService.UpdatePlatformSettings:output_type -> publira.platform.v1.UpdatePlatformSettingsResponse
+	7, // [7:9] is the sub-list for method output_type
+	5, // [5:7] is the sub-list for method input_type
+	5, // [5:5] is the sub-list for extension type_name
+	5, // [5:5] is the sub-list for extension extendee
+	0, // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_publira_platform_v1_settings_proto_init() }
@@ -391,13 +549,14 @@ func file_publira_platform_v1_settings_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_publira_platform_v1_settings_proto_rawDesc), len(file_publira_platform_v1_settings_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   5,
+			NumEnums:      1,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_publira_platform_v1_settings_proto_goTypes,
 		DependencyIndexes: file_publira_platform_v1_settings_proto_depIdxs,
+		EnumInfos:         file_publira_platform_v1_settings_proto_enumTypes,
 		MessageInfos:      file_publira_platform_v1_settings_proto_msgTypes,
 	}.Build()
 	File_publira_platform_v1_settings_proto = out.File

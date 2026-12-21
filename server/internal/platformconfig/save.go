@@ -43,7 +43,8 @@ var (
 	errInvalidCurrency  = errors.New("default_currency must be an ISO 4217 currency code")
 )
 
-// SaveParams replaces the platform default time zone, locale, and currency.
+// SaveParams replaces the platform default time zone, locale, and currency,
+// and the Help link policy.
 type SaveParams struct {
 	DefaultTimezone string
 	DefaultLocale   string
@@ -51,6 +52,9 @@ type SaveParams struct {
 	// has saved no payment settings sells in. Empty keeps the stored one, which
 	// is [DefaultCurrency] before any is saved.
 	DefaultCurrency string
+	// HelpLink is where the Platform Console's Help links lead. Nil keeps the
+	// stored policy, which is [HelpLinkOfficial] before any is saved.
+	HelpLink *HelpLinkPolicy
 	// ExpectedRevision is the revision the settings were read at, 0 when none
 	// were saved. Nil saves over whatever is stored, for a caller that read
 	// nothing.
@@ -78,10 +82,26 @@ func (p SaveParams) Validate() (SaveParams, error) {
 	if err != nil {
 		return SaveParams{}, &fielderr.Invalid{Field: FieldDefaultCurrency, Err: err}
 	}
+	helpLink, err := validateHelpLink(p.HelpLink)
+	if err != nil {
+		return SaveParams{}, err
+	}
 	if p.ExpectedRevision != nil && *p.ExpectedRevision < 0 {
 		return SaveParams{}, &fielderr.Invalid{Field: FieldExpectedRevision, Err: errNegativeRevision}
 	}
-	return SaveParams{DefaultTimezone: timezone, DefaultLocale: defaultLocale, DefaultCurrency: defaultCurrency, ExpectedRevision: p.ExpectedRevision}, nil
+	return SaveParams{DefaultTimezone: timezone, DefaultLocale: defaultLocale, DefaultCurrency: defaultCurrency, HelpLink: helpLink, ExpectedRevision: p.ExpectedRevision}, nil
+}
+
+// validateHelpLink validates the policy p points to, passing nil through.
+func validateHelpLink(p *HelpLinkPolicy) (*HelpLinkPolicy, error) {
+	if p == nil {
+		return nil, nil
+	}
+	policy, err := p.Validate()
+	if err != nil {
+		return nil, err
+	}
+	return &policy, nil
 }
 
 // InitialParams are the platform defaults initial setup asks the first
@@ -96,6 +116,9 @@ type InitialParams struct {
 	// DefaultCurrency is read as [SaveParams.DefaultCurrency] is: empty keeps
 	// the stored one, which is [DefaultCurrency] before any is saved.
 	DefaultCurrency string
+	// HelpLink is read as [SaveParams.HelpLink] is: nil keeps the stored
+	// policy, which is [HelpLinkOfficial] before any is saved.
+	HelpLink *HelpLinkPolicy
 }
 
 // Validate normalizes p, or refuses it with a [*fielderr.Invalid], without
@@ -115,7 +138,11 @@ func (p InitialParams) Validate() (InitialParams, error) {
 	if err != nil {
 		return InitialParams{}, &fielderr.Invalid{Field: FieldDefaultCurrency, Err: err}
 	}
-	return InitialParams{DefaultLocale: defaultLocale, DefaultTimezone: timezone, DefaultCurrency: defaultCurrency}, nil
+	helpLink, err := validateHelpLink(p.HelpLink)
+	if err != nil {
+		return InitialParams{}, err
+	}
+	return InitialParams{DefaultLocale: defaultLocale, DefaultTimezone: timezone, DefaultCurrency: defaultCurrency, HelpLink: helpLink}, nil
 }
 
 // SaveInitial writes p on q, inside the transaction that creates the first
@@ -129,7 +156,7 @@ func SaveInitial(ctx context.Context, q *dbmodels.Queries, p InitialParams, reva
 	if err != nil {
 		return dbmodels.PlatformConfig{}, err
 	}
-	saved, _, err := write(ctx, q, SaveParams{DefaultTimezone: p.DefaultTimezone, DefaultLocale: p.DefaultLocale, DefaultCurrency: p.DefaultCurrency}, revalidateSite)
+	saved, _, err := write(ctx, q, SaveParams{DefaultTimezone: p.DefaultTimezone, DefaultLocale: p.DefaultLocale, DefaultCurrency: p.DefaultCurrency, HelpLink: p.HelpLink}, revalidateSite)
 	return saved, err
 }
 
@@ -260,7 +287,8 @@ func Save(ctx context.Context, db *sql.DB, logger *slog.Logger, actor auditlog.P
 // write saves p over the locked settings row on q, reporting whether it changed
 // anything. An empty DefaultTimezone or DefaultCurrency keeps the stored one,
 // or the constant before any is saved; [SaveParams.Validate] lets only the
-// currency through empty, while [InitialParams.Validate] lets both.
+// currency through empty, while [InitialParams.Validate] lets both. A nil
+// HelpLink keeps the stored policy, or [HelpLinkOfficial] before any is saved.
 func write(ctx context.Context, q *dbmodels.Queries, p SaveParams, revalidateSite SiteRevalidator) (dbmodels.PlatformConfig, bool, error) {
 	current, err := q.LockPlatformConfig(ctx)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -276,6 +304,10 @@ func write(ctx context.Context, q *dbmodels.Queries, p SaveParams, revalidateSit
 		if defaultCurrency == "" {
 			defaultCurrency = DefaultCurrency
 		}
+		helpLink := HelpLinkPolicy{Mode: HelpLinkOfficial}
+		if p.HelpLink != nil {
+			helpLink = *p.HelpLink
+		}
 		if err := prepareCurrencyChange(ctx, q, DefaultCurrency, defaultCurrency, revalidateSite); err != nil {
 			return dbmodels.PlatformConfig{}, false, err
 		}
@@ -283,6 +315,8 @@ func write(ctx context.Context, q *dbmodels.Queries, p SaveParams, revalidateSit
 			DefaultTimezone: defaultTimezone,
 			DefaultLocale:   p.DefaultLocale,
 			DefaultCurrency: defaultCurrency,
+			HelpLinkMode:    string(helpLink.Mode),
+			HelpLinkBaseUrl: helpLink.baseURLColumn(),
 		})
 		// Two first saves both find nothing to lock; the primary key settles
 		// which one wins.
@@ -306,7 +340,12 @@ func write(ctx context.Context, q *dbmodels.Queries, p SaveParams, revalidateSit
 	if p.DefaultCurrency == "" {
 		p.DefaultCurrency = current.DefaultCurrency
 	}
-	if current.DefaultTimezone == p.DefaultTimezone && current.DefaultLocale == p.DefaultLocale && current.DefaultCurrency == p.DefaultCurrency {
+	helpLinkMode, helpLinkBaseURL := current.HelpLinkMode, current.HelpLinkBaseUrl
+	if p.HelpLink != nil {
+		helpLinkMode, helpLinkBaseURL = string(p.HelpLink.Mode), p.HelpLink.baseURLColumn()
+	}
+	if current.DefaultTimezone == p.DefaultTimezone && current.DefaultLocale == p.DefaultLocale && current.DefaultCurrency == p.DefaultCurrency &&
+		current.HelpLinkMode == helpLinkMode && current.HelpLinkBaseUrl == helpLinkBaseURL {
 		return current, false, nil
 	}
 	if err := prepareCurrencyChange(ctx, q, current.DefaultCurrency, p.DefaultCurrency, revalidateSite); err != nil {
@@ -316,6 +355,8 @@ func write(ctx context.Context, q *dbmodels.Queries, p SaveParams, revalidateSit
 		DefaultTimezone: p.DefaultTimezone,
 		DefaultLocale:   p.DefaultLocale,
 		DefaultCurrency: p.DefaultCurrency,
+		HelpLinkMode:    helpLinkMode,
+		HelpLinkBaseUrl: helpLinkBaseURL,
 	})
 	if err != nil {
 		return dbmodels.PlatformConfig{}, false, fmt.Errorf("update platform settings: %w", err)

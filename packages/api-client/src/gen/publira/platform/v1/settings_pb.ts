@@ -2,15 +2,48 @@
 // @generated from file publira/platform/v1/settings.proto (package publira.platform.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file publira/platform/v1/settings.proto.
  */
 export const file_publira_platform_v1_settings: GenFile = /*@__PURE__*/
-  fileDesc("CiJwdWJsaXJhL3BsYXRmb3JtL3YxL3NldHRpbmdzLnByb3RvEhNwdWJsaXJhLnBsYXRmb3JtLnYxIpEBChBQbGF0Zm9ybVNldHRpbmdzEhgKEGRlZmF1bHRfdGltZXpvbmUYASABKAkSFgoOZGVmYXVsdF9sb2NhbGUYAiABKAkSEAoIcmV2aXNpb24YAyABKAMSGAoQZGVmYXVsdF9jdXJyZW5jeRgEIAEoCRIfChdkZWZhdWx0X2N1cnJlbmN5X2xvY2tlZBgFIAEoCCIcChpHZXRQbGF0Zm9ybVNldHRpbmdzUmVxdWVzdCJWChtHZXRQbGF0Zm9ybVNldHRpbmdzUmVzcG9uc2USNwoIc2V0dGluZ3MYASABKAsyJS5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtU2V0dGluZ3MihgEKHVVwZGF0ZVBsYXRmb3JtU2V0dGluZ3NSZXF1ZXN0EhgKEGRlZmF1bHRfdGltZXpvbmUYASABKAkSFgoOZGVmYXVsdF9sb2NhbGUYAiABKAkSGQoRZXhwZWN0ZWRfcmV2aXNpb24YAyABKAMSGAoQZGVmYXVsdF9jdXJyZW5jeRgEIAEoCSJZCh5VcGRhdGVQbGF0Zm9ybVNldHRpbmdzUmVzcG9uc2USNwoIc2V0dGluZ3MYASABKAsyJS5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtU2V0dGluZ3MymwIKF1BsYXRmb3JtU2V0dGluZ3NTZXJ2aWNlEnoKE0dldFBsYXRmb3JtU2V0dGluZ3MSLy5wdWJsaXJhLnBsYXRmb3JtLnYxLkdldFBsYXRmb3JtU2V0dGluZ3NSZXF1ZXN0GjAucHVibGlyYS5wbGF0Zm9ybS52MS5HZXRQbGF0Zm9ybVNldHRpbmdzUmVzcG9uc2UiABKDAQoWVXBkYXRlUGxhdGZvcm1TZXR0aW5ncxIyLnB1YmxpcmEucGxhdGZvcm0udjEuVXBkYXRlUGxhdGZvcm1TZXR0aW5nc1JlcXVlc3QaMy5wdWJsaXJhLnBsYXRmb3JtLnYxLlVwZGF0ZVBsYXRmb3JtU2V0dGluZ3NSZXNwb25zZSIAQl1aW2dpdGh1Yi5jb20vcHVibGlyYS9wdWJsaXJhL3NlcnZlci9pbnRlcm5hbC9wcm90by9nZW4vcHVibGlyYS9wbGF0Zm9ybS92MTtwdWJsaXJhc3BsYXRmb3JtdjFiBnByb3RvMw");
+  fileDesc("CiJwdWJsaXJhL3BsYXRmb3JtL3YxL3NldHRpbmdzLnByb3RvEhNwdWJsaXJhLnBsYXRmb3JtLnYxIloKDkhlbHBMaW5rUG9saWN5Ei8KBG1vZGUYASABKA4yIS5wdWJsaXJhLnBsYXRmb3JtLnYxLkhlbHBMaW5rTW9kZRIXCg9jdXN0b21fYmFzZV91cmwYAiABKAki0AEKEFBsYXRmb3JtU2V0dGluZ3MSGAoQZGVmYXVsdF90aW1lem9uZRgBIAEoCRIWCg5kZWZhdWx0X2xvY2FsZRgCIAEoCRIQCghyZXZpc2lvbhgDIAEoAxIYChBkZWZhdWx0X2N1cnJlbmN5GAQgASgJEh8KF2RlZmF1bHRfY3VycmVuY3lfbG9ja2VkGAUgASgIEj0KEGhlbHBfbGlua19wb2xpY3kYBiABKAsyIy5wdWJsaXJhLnBsYXRmb3JtLnYxLkhlbHBMaW5rUG9saWN5IhwKGkdldFBsYXRmb3JtU2V0dGluZ3NSZXF1ZXN0IlYKG0dldFBsYXRmb3JtU2V0dGluZ3NSZXNwb25zZRI3CghzZXR0aW5ncxgBIAEoCzIlLnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1TZXR0aW5ncyLFAQodVXBkYXRlUGxhdGZvcm1TZXR0aW5nc1JlcXVlc3QSGAoQZGVmYXVsdF90aW1lem9uZRgBIAEoCRIWCg5kZWZhdWx0X2xvY2FsZRgCIAEoCRIZChFleHBlY3RlZF9yZXZpc2lvbhgDIAEoAxIYChBkZWZhdWx0X2N1cnJlbmN5GAQgASgJEj0KEGhlbHBfbGlua19wb2xpY3kYBSABKAsyIy5wdWJsaXJhLnBsYXRmb3JtLnYxLkhlbHBMaW5rUG9saWN5IlkKHlVwZGF0ZVBsYXRmb3JtU2V0dGluZ3NSZXNwb25zZRI3CghzZXR0aW5ncxgBIAEoCzIlLnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1TZXR0aW5ncyqDAQoMSGVscExpbmtNb2RlEh4KGkhFTFBfTElOS19NT0RFX1VOU1BFQ0lGSUVEEAASGwoXSEVMUF9MSU5LX01PREVfT0ZGSUNJQUwQARIZChVIRUxQX0xJTktfTU9ERV9DVVNUT00QAhIbChdIRUxQX0xJTktfTU9ERV9ESVNBQkxFRBADMpsCChdQbGF0Zm9ybVNldHRpbmdzU2VydmljZRJ6ChNHZXRQbGF0Zm9ybVNldHRpbmdzEi8ucHVibGlyYS5wbGF0Zm9ybS52MS5HZXRQbGF0Zm9ybVNldHRpbmdzUmVxdWVzdBowLnB1YmxpcmEucGxhdGZvcm0udjEuR2V0UGxhdGZvcm1TZXR0aW5nc1Jlc3BvbnNlIgASgwEKFlVwZGF0ZVBsYXRmb3JtU2V0dGluZ3MSMi5wdWJsaXJhLnBsYXRmb3JtLnYxLlVwZGF0ZVBsYXRmb3JtU2V0dGluZ3NSZXF1ZXN0GjMucHVibGlyYS5wbGF0Zm9ybS52MS5VcGRhdGVQbGF0Zm9ybVNldHRpbmdzUmVzcG9uc2UiAEJdWltnaXRodWIuY29tL3B1YmxpcmEvcHVibGlyYS9zZXJ2ZXIvaW50ZXJuYWwvcHJvdG8vZ2VuL3B1YmxpcmEvcGxhdGZvcm0vdjE7cHVibGlyYXNwbGF0Zm9ybXYxYgZwcm90bzM");
+
+/**
+ * The installation-wide choice of where the Platform Console's Help links
+ * lead. The console appends the display language, the documentation version,
+ * and the screen's own path to the base it resolves.
+ *
+ * @generated from message publira.platform.v1.HelpLinkPolicy
+ */
+export type HelpLinkPolicy = Message<"publira.platform.v1.HelpLinkPolicy"> & {
+  /**
+   * @generated from field: publira.platform.v1.HelpLinkMode mode = 1;
+   */
+  mode: HelpLinkMode;
+
+  /**
+   * The documentation base of HELP_LINK_MODE_CUSTOM, and empty in every other
+   * mode: an absolute http or https URL, or a path on the console's own host
+   * such as /help. A protocol-relative URL, a URL that carries credentials, a
+   * query, or a fragment, and a value with whitespace or a backslash are
+   * INVALID_ARGUMENT on help_link_policy.custom_base_url, and so is a base sent
+   * with any other mode, or none sent with this one.
+   *
+   * @generated from field: string custom_base_url = 2;
+   */
+  customBaseUrl: string;
+};
+
+/**
+ * Describes the message publira.platform.v1.HelpLinkPolicy.
+ * Use `create(HelpLinkPolicySchema)` to create a new message.
+ */
+export const HelpLinkPolicySchema: GenMessage<HelpLinkPolicy> = /*@__PURE__*/
+  messageDesc(file_publira_platform_v1_settings, 0);
 
 /**
  * Platform-wide settings that are not tied to a single tenant. Email/SMTP has its
@@ -64,6 +97,15 @@ export type PlatformSettings = Message<"publira.platform.v1.PlatformSettings"> &
    * @generated from field: bool default_currency_locked = 5;
    */
   defaultCurrencyLocked: boolean;
+
+  /**
+   * Where the Platform Console's Help links lead. Never absent in a response:
+   * a platform that has saved no policy of its own answers
+   * HELP_LINK_MODE_OFFICIAL.
+   *
+   * @generated from field: publira.platform.v1.HelpLinkPolicy help_link_policy = 6;
+   */
+  helpLinkPolicy?: HelpLinkPolicy | undefined;
 };
 
 /**
@@ -71,7 +113,7 @@ export type PlatformSettings = Message<"publira.platform.v1.PlatformSettings"> &
  * Use `create(PlatformSettingsSchema)` to create a new message.
  */
 export const PlatformSettingsSchema: GenMessage<PlatformSettings> = /*@__PURE__*/
-  messageDesc(file_publira_platform_v1_settings, 0);
+  messageDesc(file_publira_platform_v1_settings, 1);
 
 /**
  * @generated from message publira.platform.v1.GetPlatformSettingsRequest
@@ -84,7 +126,7 @@ export type GetPlatformSettingsRequest = Message<"publira.platform.v1.GetPlatfor
  * Use `create(GetPlatformSettingsRequestSchema)` to create a new message.
  */
 export const GetPlatformSettingsRequestSchema: GenMessage<GetPlatformSettingsRequest> = /*@__PURE__*/
-  messageDesc(file_publira_platform_v1_settings, 1);
+  messageDesc(file_publira_platform_v1_settings, 2);
 
 /**
  * @generated from message publira.platform.v1.GetPlatformSettingsResponse
@@ -101,7 +143,7 @@ export type GetPlatformSettingsResponse = Message<"publira.platform.v1.GetPlatfo
  * Use `create(GetPlatformSettingsResponseSchema)` to create a new message.
  */
 export const GetPlatformSettingsResponseSchema: GenMessage<GetPlatformSettingsResponse> = /*@__PURE__*/
-  messageDesc(file_publira_platform_v1_settings, 2);
+  messageDesc(file_publira_platform_v1_settings, 3);
 
 /**
  * @generated from message publira.platform.v1.UpdatePlatformSettingsRequest
@@ -144,6 +186,16 @@ export type UpdatePlatformSettingsRequest = Message<"publira.platform.v1.UpdateP
    * @generated from field: string default_currency = 4;
    */
   defaultCurrency: string;
+
+  /**
+   * Absent, or a mode of HELP_LINK_MODE_UNSPECIFIED, keeps the saved policy,
+   * so a screen that does not show it saves nothing over it. A policy the
+   * server refuses is INVALID_ARGUMENT, naming the field below
+   * help_link_policy, and saves nothing.
+   *
+   * @generated from field: publira.platform.v1.HelpLinkPolicy help_link_policy = 5;
+   */
+  helpLinkPolicy?: HelpLinkPolicy | undefined;
 };
 
 /**
@@ -151,7 +203,7 @@ export type UpdatePlatformSettingsRequest = Message<"publira.platform.v1.UpdateP
  * Use `create(UpdatePlatformSettingsRequestSchema)` to create a new message.
  */
 export const UpdatePlatformSettingsRequestSchema: GenMessage<UpdatePlatformSettingsRequest> = /*@__PURE__*/
-  messageDesc(file_publira_platform_v1_settings, 3);
+  messageDesc(file_publira_platform_v1_settings, 4);
 
 /**
  * @generated from message publira.platform.v1.UpdatePlatformSettingsResponse
@@ -168,7 +220,49 @@ export type UpdatePlatformSettingsResponse = Message<"publira.platform.v1.Update
  * Use `create(UpdatePlatformSettingsResponseSchema)` to create a new message.
  */
 export const UpdatePlatformSettingsResponseSchema: GenMessage<UpdatePlatformSettingsResponse> = /*@__PURE__*/
-  messageDesc(file_publira_platform_v1_settings, 4);
+  messageDesc(file_publira_platform_v1_settings, 5);
+
+/**
+ * Where the Platform Console's Help links lead.
+ *
+ * @generated from enum publira.platform.v1.HelpLinkMode
+ */
+export enum HelpLinkMode {
+  /**
+   * Not a mode a policy is saved in. A request that sends it keeps the saved
+   * policy, and a response never carries it.
+   *
+   * @generated from enum value: HELP_LINK_MODE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * Publira's own documentation.
+   *
+   * @generated from enum value: HELP_LINK_MODE_OFFICIAL = 1;
+   */
+  OFFICIAL = 1,
+
+  /**
+   * The documentation under HelpLinkPolicy.custom_base_url, such as a fork's.
+   *
+   * @generated from enum value: HELP_LINK_MODE_CUSTOM = 2;
+   */
+  CUSTOM = 2,
+
+  /**
+   * No Help links at all.
+   *
+   * @generated from enum value: HELP_LINK_MODE_DISABLED = 3;
+   */
+  DISABLED = 3,
+}
+
+/**
+ * Describes the enum publira.platform.v1.HelpLinkMode.
+ */
+export const HelpLinkModeSchema: GenEnum<HelpLinkMode> = /*@__PURE__*/
+  enumDesc(file_publira_platform_v1_settings, 0);
 
 /**
  * @generated from service publira.platform.v1.PlatformSettingsService
