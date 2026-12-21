@@ -118,8 +118,8 @@ func (s *platformServer) tenantPage(
 	queries := s.queriesFor(ctx)
 	if direction == pagination.Backward {
 		return queries.ListTenantsAsc(ctx, dbmodels.ListTenantsAscParams{
-			FilterName:      sql.NullString{String: filterName, Valid: true},
-			FilterStatus:    sql.NullString{String: filterStatus, Valid: true},
+			FilterName:      sql.NullString{String: filterName, Valid: filterName != ""},
+			FilterStatus:    sql.NullString{String: filterStatus, Valid: filterStatus != ""},
 			CursorID:        uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
 			CursorInclusive: keys.Inclusive,
 			CursorCreatedAt: sql.NullTime{Time: keys.Time, Valid: keys.Valid},
@@ -128,8 +128,8 @@ func (s *platformServer) tenantPage(
 	}
 
 	return queries.ListTenantsDesc(ctx, dbmodels.ListTenantsDescParams{
-		FilterName:      sql.NullString{String: filterName, Valid: true},
-		FilterStatus:    sql.NullString{String: filterStatus, Valid: true},
+		FilterName:      sql.NullString{String: filterName, Valid: filterName != ""},
+		FilterStatus:    sql.NullString{String: filterStatus, Valid: filterStatus != ""},
 		CursorID:        uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
 		CursorInclusive: keys.Inclusive,
 		CursorCreatedAt: sql.NullTime{Time: keys.Time, Valid: keys.Valid},

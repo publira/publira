@@ -114,8 +114,8 @@ func TestListTenantsFollowsNextToken(t *testing.T) {
 	boundaryAt := now.Add(-time.Minute)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantsDesc)).
 		WithArgs(
-			sql.NullString{String: "", Valid: true},
-			sql.NullString{String: "", Valid: true},
+			sql.NullString{},
+			sql.NullString{},
 			boundaryID, false, boundaryAt, int32(3),
 		).
 		WillReturnRows(addTenantRow(
@@ -145,8 +145,8 @@ func TestListTenantsFollowsPreviousTokenBackwards(t *testing.T) {
 	boundaryAt := now.Add(-10 * time.Minute)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantsAsc)).
 		WithArgs(
-			sql.NullString{String: "", Valid: true},
-			sql.NullString{String: "", Valid: true},
+			sql.NullString{},
+			sql.NullString{},
 			boundaryID, false, boundaryAt, int32(3),
 		).
 		WillReturnRows(addTenantRow(
@@ -191,8 +191,8 @@ func TestListTenantsEmptyPageReturnsOneRecoveryToken(t *testing.T) {
 			boundaryID := uuid.Must(uuid.NewV7())
 			mock.ExpectQuery(regexp.QuoteMeta(test.query)).
 				WithArgs(
-					sql.NullString{String: "", Valid: true},
-					sql.NullString{String: "", Valid: true},
+					sql.NullString{},
+					sql.NullString{},
 					boundaryID, false, now, int32(21),
 				).
 				WillReturnRows(sqlmock.NewRows(tenantTestColumns()))
@@ -225,8 +225,8 @@ func TestListTenantsEmptyRecoveryPageDropsBothTokens(t *testing.T) {
 	boundaryID := uuid.Must(uuid.NewV7())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantsDesc)).
 		WithArgs(
-			sql.NullString{String: "", Valid: true},
-			sql.NullString{String: "", Valid: true},
+			sql.NullString{},
+			sql.NullString{},
 			boundaryID, true, now, int32(21),
 		).
 		WillReturnRows(sqlmock.NewRows(tenantTestColumns()))
@@ -307,8 +307,8 @@ func TestListTenantsDatabaseErrorIsHidden(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantsDesc)).
 		WithArgs(
-			sql.NullString{String: "", Valid: true},
-			sql.NullString{String: "", Valid: true},
+			sql.NullString{},
+			sql.NullString{},
 			uuid.NullUUID{}, false, sql.NullTime{}, int32(21),
 		).
 		WillReturnError(errors.New(`pq: relation "tenants" does not exist`))

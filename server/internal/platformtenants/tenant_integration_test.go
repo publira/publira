@@ -806,3 +806,24 @@ func TestDeleteMarksASuspendedTenantConfirmedByItsName(t *testing.T) {
 		t.Fatalf("the request kept %q %q %q %q, want the tenant's name, domain, console host, and public ID", name, domain, adminDomain, publicID)
 	}
 }
+
+// Sole reads the install's only tenant, and reports none once a second one
+// exists.
+func TestSoleReadsTheOnlyTenant(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+	q := dbmodels.New(pg.DB)
+
+	if _, ok, err := Sole(context.Background(), q); err != nil || ok {
+		t.Fatalf("Sole with no tenant = (%v, %v), want (false, nil)", ok, err)
+	}
+	seeded := pg.SeedTenant(t, "TENANTONLY01", "only.example.com", "Only")
+	tenant, ok, err := Sole(context.Background(), q)
+	if err != nil || !ok || tenant.ID != seeded.ID {
+		t.Fatalf("Sole with one tenant = (%s, %v, %v), want (%s, true, nil)", tenant.PublicID, ok, err, seeded.PublicID)
+	}
+	pg.SeedTenant(t, "TENANTOTHER1", "other.example.com", "Other")
+	if _, ok, err := Sole(context.Background(), q); err != nil || ok {
+		t.Fatalf("Sole with two tenants = (%v, %v), want (false, nil)", ok, err)
+	}
+}

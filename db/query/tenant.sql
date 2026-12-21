@@ -2,14 +2,19 @@
 -- backward uses ASC so the index can be scanned in reverse. The handler
 -- flips ASC rows back into display order. The status filter names the status
 -- the platform API answers, where a tenant marked for deletion is 'deleting'
--- rather than the 'suspended' its row keeps.
+-- rather than the 'suspended' its row keeps. The name filter matches the
+-- characters given, as the member searches in user.sql do, so a % or _ in it
+-- is not a wildcard. NULL leaves either filter out.
 -- cursor rules: proto/README.md.
 -- name: ListTenantsDesc :many
 SELECT *
 FROM tenants
-WHERE (sqlc.narg('filter_name')::text = '' OR name ILIKE '%' || sqlc.narg('filter_name')::text || '%')
+WHERE (
+    sqlc.narg('filter_name')::text IS NULL
+    OR strpos(lower(name), lower(sqlc.narg('filter_name')::text)) > 0
+  )
   AND (
-    sqlc.narg('filter_status')::text = ''
+    sqlc.narg('filter_status')::text IS NULL
     OR (sqlc.narg('filter_status')::text = 'deleting' AND deletion_requested_at IS NOT NULL)
     OR (status = sqlc.narg('filter_status')::text AND deletion_requested_at IS NULL)
   )
@@ -30,9 +35,12 @@ LIMIT sqlc.arg('limit');
 -- name: ListTenantsAsc :many
 SELECT *
 FROM tenants
-WHERE (sqlc.narg('filter_name')::text = '' OR name ILIKE '%' || sqlc.narg('filter_name')::text || '%')
+WHERE (
+    sqlc.narg('filter_name')::text IS NULL
+    OR strpos(lower(name), lower(sqlc.narg('filter_name')::text)) > 0
+  )
   AND (
-    sqlc.narg('filter_status')::text = ''
+    sqlc.narg('filter_status')::text IS NULL
     OR (sqlc.narg('filter_status')::text = 'deleting' AND deletion_requested_at IS NOT NULL)
     OR (status = sqlc.narg('filter_status')::text AND deletion_requested_at IS NULL)
   )
