@@ -145,11 +145,18 @@ describe("readHelpLinkPolicy", () => {
     expect(mockDropFailedCacheEntry).not.toHaveBeenCalled();
   });
 
-  it("answers no policy before the platform is set up", async () => {
+  it("answers no policy before the platform is set up, and keeps that answer", async () => {
     mockCheckSetupStatus.mockResolvedValueOnce({
       helpLinkPolicy: { customBaseUrl: "", mode: HelpLinkMode.OFFICIAL },
       setupCompleted: false,
     });
+
+    await expect(readHelpLinkPolicy()).resolves.toBeNull();
+    expect(mockDropFailedCacheEntry).not.toHaveBeenCalled();
+  });
+
+  it("answers no policy when a set-up platform reports none it can read, and keeps nothing", async () => {
+    mockCheckSetupStatus.mockResolvedValueOnce({ setupCompleted: true });
 
     await expect(readHelpLinkPolicy()).resolves.toBeNull();
     expect(mockDropFailedCacheEntry).toHaveBeenCalledOnce();

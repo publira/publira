@@ -103,10 +103,14 @@ export const readHelpLinkPolicy = async (): Promise<HelpLinkPolicy | null> => {
     const response = await apiClient.setup.checkSetupStatus({});
 
     // Before setup the server answers the official default, which no one has
-    // chosen yet, so there is no policy to follow.
-    const policy = response.setupCompleted
-      ? toHelpLinkPolicy(response.helpLinkPolicy)
-      : undefined;
+    // chosen yet, so there is no policy to follow. That answer is kept: setup
+    // clears the tag when it ends, and a stale entry a revalidation left would
+    // otherwise go on answering for it.
+    if (!response.setupCompleted) {
+      return null;
+    }
+
+    const policy = toHelpLinkPolicy(response.helpLinkPolicy);
 
     if (policy === undefined) {
       dropFailedCacheEntry();
