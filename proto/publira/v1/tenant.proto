@@ -309,6 +309,34 @@ message GetTenantCrawlerSettingsResponse {
   repeated string excluded_paths = 2;
 }
 
+message GetTenantAppSupportRequest {
+  publira.types.v1.TenantContext tenant = 1;
+}
+
+// Which releases of the tenant's app the install serves, for an app to compare
+// with the release it was built from when it starts. Releases are written as
+// their versions without the Git tag's `v`, such as "1.2.0" or "1.0.0-rc.1",
+// and compare by SemVer precedence, so a prerelease comes before its release.
+//
+// An app is served when it was built from a release from oldest_app_release up
+// to install_release. One built from a release newer than install_release is
+// not, since nothing promises that an app works with an install older than its
+// own release. An empty field says nothing, and an app treats it, like a server
+// without this RPC, as serving it.
+message GetTenantAppSupportResponse {
+  // The release the install runs. Empty when the server was not built from a
+  // release, such as a development build.
+  string install_release = 1;
+  // The oldest release an app can be built from and still be served. Every
+  // release keeps working with the release before it, prereleases aside, so
+  // that release is the oldest a 0.x install serves. From 1.0.0 on,
+  // publira.v1 only grows, so an install on 1.0.0 or later also serves every
+  // app built from 1.0.0 or later, and this is 1.0.0 wherever the release
+  // before is newer. Empty when install_release is empty, and when a 0.x
+  // server does not know the release before its own.
+  string oldest_app_release = 2;
+}
+
 service TenantService {
   rpc GetTenant(GetTenantRequest) returns (GetTenantResponse) {}
   rpc GetTenantLegalPages(GetTenantLegalPagesRequest) returns (GetTenantLegalPagesResponse) {}
@@ -316,4 +344,5 @@ service TenantService {
   rpc GetTenantReaderIconPolicy(GetTenantReaderIconPolicyRequest) returns (GetTenantReaderIconPolicyResponse) {}
   rpc GetTenantAnalyticsSettings(GetTenantAnalyticsSettingsRequest) returns (GetTenantAnalyticsSettingsResponse) {}
   rpc GetTenantCrawlerSettings(GetTenantCrawlerSettingsRequest) returns (GetTenantCrawlerSettingsResponse) {}
+  rpc GetTenantAppSupport(GetTenantAppSupportRequest) returns (GetTenantAppSupportResponse) {}
 }

@@ -41,6 +41,9 @@ const (
 	// TenantServiceGetTenantCrawlerSettingsProcedure is the procedure name of the TenantService's
 	// GetTenantCrawlerSettings RPC.
 	TenantServiceGetTenantCrawlerSettingsProcedure = "/publira.v1.TenantService/GetTenantCrawlerSettings"
+	// TenantServiceGetTenantAppSupportProcedure is the procedure name of the TenantService's
+	// GetTenantAppSupport RPC.
+	TenantServiceGetTenantAppSupportProcedure = "/publira.v1.TenantService/GetTenantAppSupport"
 )
 
 var (
@@ -86,6 +89,13 @@ var (
 			Procedure:  TenantServiceGetTenantCrawlerSettingsProcedure,
 		}
 	})
+	tenantServiceGetTenantAppSupportSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_v1_tenant_proto.Services().ByName("TenantService").Methods().ByName("GetTenantAppSupport"),
+			Procedure:  TenantServiceGetTenantAppSupportProcedure,
+		}
+	})
 )
 
 // TenantServiceClient is a client for the publira.v1.TenantService service.
@@ -96,6 +106,7 @@ type TenantServiceClient interface {
 	GetTenantReaderIconPolicy(context.Context, *v1.GetTenantReaderIconPolicyRequest) (*v1.GetTenantReaderIconPolicyResponse, error)
 	GetTenantAnalyticsSettings(context.Context, *v1.GetTenantAnalyticsSettingsRequest) (*v1.GetTenantAnalyticsSettingsResponse, error)
 	GetTenantCrawlerSettings(context.Context, *v1.GetTenantCrawlerSettingsRequest) (*v1.GetTenantCrawlerSettingsResponse, error)
+	GetTenantAppSupport(context.Context, *v1.GetTenantAppSupportRequest) (*v1.GetTenantAppSupportResponse, error)
 }
 
 // NewTenantServiceClient constructs a client for the publira.v1.TenantService service. Multiple
@@ -112,6 +123,7 @@ type TenantServiceHandler interface {
 	GetTenantReaderIconPolicy(context.Context, *v1.GetTenantReaderIconPolicyRequest) (*v1.GetTenantReaderIconPolicyResponse, error)
 	GetTenantAnalyticsSettings(context.Context, *v1.GetTenantAnalyticsSettingsRequest) (*v1.GetTenantAnalyticsSettingsResponse, error)
 	GetTenantCrawlerSettings(context.Context, *v1.GetTenantCrawlerSettingsRequest) (*v1.GetTenantCrawlerSettingsResponse, error)
+	GetTenantAppSupport(context.Context, *v1.GetTenantAppSupportRequest) (*v1.GetTenantAppSupportResponse, error)
 }
 
 // RegisterTenantServiceHandler registers svc as the publira.v1.TenantService implementation on
@@ -125,6 +137,7 @@ func RegisterTenantServiceHandler(server *connect.Server, svc TenantServiceHandl
 		connect.Method{Spec: tenantServiceGetTenantReaderIconPolicySpec(), Handler: adapter.getTenantReaderIconPolicy},
 		connect.Method{Spec: tenantServiceGetTenantAnalyticsSettingsSpec(), Handler: adapter.getTenantAnalyticsSettings},
 		connect.Method{Spec: tenantServiceGetTenantCrawlerSettingsSpec(), Handler: adapter.getTenantCrawlerSettings},
+		connect.Method{Spec: tenantServiceGetTenantAppSupportSpec(), Handler: adapter.getTenantAppSupport},
 	)
 }
 
@@ -153,6 +166,10 @@ func (UnimplementedTenantServiceHandler) GetTenantAnalyticsSettings(context.Cont
 
 func (UnimplementedTenantServiceHandler) GetTenantCrawlerSettings(context.Context, *v1.GetTenantCrawlerSettingsRequest) (*v1.GetTenantCrawlerSettingsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.v1.TenantService.GetTenantCrawlerSettings is not implemented")
+}
+
+func (UnimplementedTenantServiceHandler) GetTenantAppSupport(context.Context, *v1.GetTenantAppSupportRequest) (*v1.GetTenantAppSupportResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.v1.TenantService.GetTenantAppSupport is not implemented")
 }
 
 type tenantServiceClient struct {
@@ -202,6 +219,14 @@ func (c *tenantServiceClient) GetTenantAnalyticsSettings(ctx context.Context, re
 func (c *tenantServiceClient) GetTenantCrawlerSettings(ctx context.Context, req *v1.GetTenantCrawlerSettingsRequest) (*v1.GetTenantCrawlerSettingsResponse, error) {
 	var res v1.GetTenantCrawlerSettingsResponse
 	if err := c.client.CallUnary(ctx, tenantServiceGetTenantCrawlerSettingsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *tenantServiceClient) GetTenantAppSupport(ctx context.Context, req *v1.GetTenantAppSupportRequest) (*v1.GetTenantAppSupportResponse, error) {
+	var res v1.GetTenantAppSupportResponse
+	if err := c.client.CallUnary(ctx, tenantServiceGetTenantAppSupportSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -275,6 +300,18 @@ func (h tenantServiceHandler) getTenantCrawlerSettings(ctx context.Context, _ co
 		return err
 	}
 	res, err := h.svc.GetTenantCrawlerSettings(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h tenantServiceHandler) getTenantAppSupport(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetTenantAppSupportRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetTenantAppSupport(ctx, &req)
 	if err != nil {
 		return err
 	}

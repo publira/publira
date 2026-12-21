@@ -8,6 +8,8 @@ package buildinfo
 import (
 	"runtime/debug"
 	"strings"
+
+	"golang.org/x/mod/semver"
 )
 
 // DevVersion is reported when the binary carries no version at all: a local
@@ -18,6 +20,12 @@ const DevVersion = "dev"
 //
 //	go build -ldflags "-X github.com/publira/publira/server/internal/buildinfo.version=$VERSION"
 var version string
+
+// previousRelease is stamped beside version by the release images: the release
+// before it, prereleases aside, as Git finds it from the tag.
+//
+//	go build -ldflags "-X github.com/publira/publira/server/internal/buildinfo.previousRelease=$PREVIOUS_RELEASE"
+var previousRelease string
 
 // vcsRevisionLength keeps the fallback revision short enough to read in a
 // trace UI while staying unambiguous.
@@ -55,4 +63,36 @@ func Version() string {
 	}
 
 	return DevVersion
+}
+
+// Release returns the release the binary was built from, the stamped version
+// when it is one ("1.2.0", "1.0.0-rc.1"), or "" for a binary that no release
+// built. A VCS revision or a module version names no release, so only the
+// stamp counts.
+func Release() string {
+	return release(version)
+}
+
+// PreviousRelease returns the release before [Release], prereleases aside, or
+// "" when nothing stamped one older than it, which is always the case where
+// Release is "".
+func PreviousRelease() string {
+	current := Release()
+	previous := release(previousRelease)
+	if current == "" || previous == "" || semver.Compare("v"+previous, "v"+current) >= 0 {
+		return ""
+	}
+	return previous
+}
+
+// release returns v trimmed when it is a release version, SemVer without the
+// tag's "v" and without build metadata, which an image tag cannot carry, and
+// "" otherwise. [semver.Canonical] also expands the shorthands "v1" and
+// "v1.2", which no tag is written as, so a value it changes is none.
+func release(v string) string {
+	v = strings.TrimSpace(v)
+	if v == "" || strings.HasPrefix(v, "v") || semver.Canonical("v"+v) != "v"+v {
+		return ""
+	}
+	return v
 }

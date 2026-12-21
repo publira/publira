@@ -16,6 +16,11 @@ on:
         description: The release's version, the Git tag without its `v`
         required: true
         type: string
+      previous:
+        description: The version of the release before it, prereleases aside, or empty for the first release
+        required: false
+        type: string
+        default: ""
 
 permissions: {}
 
@@ -23,6 +28,7 @@ env:
   REGISTRY: ghcr.io/publira
   SOURCE: ${{ github.server_url }}/${{ github.repository }}
   TAG: ${{ inputs.version }}
+  PREVIOUS: ${{ inputs.previous }}
 
 jobs:
   build:
@@ -120,6 +126,11 @@ jobs:
           # version linked in here as service.version, or `dev` without it.
           if [[ "${VERSION_ARG}" == "true" ]]; then
             flags+=(--build-arg "VERSION=${TAG}")
+          fi
+          # The server tells an installed app which releases it serves, from
+          # its own and the one before it.
+          if [[ "${IMAGE}" == "publira" ]]; then
+            flags+=(--build-arg "PREVIOUS_RELEASE=${PREVIOUS}")
           fi
           # The image the final stage starts FROM, as the OCI base annotations
           # on the image's manifest, which is how the scan job tells the base

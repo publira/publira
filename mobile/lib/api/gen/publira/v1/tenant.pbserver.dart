@@ -35,6 +35,8 @@ abstract class TenantServiceBase extends $pb.GeneratedService {
           $pb.ServerContext ctx, $1.GetTenantAnalyticsSettingsRequest request);
   $async.Future<$1.GetTenantCrawlerSettingsResponse> getTenantCrawlerSettings(
       $pb.ServerContext ctx, $1.GetTenantCrawlerSettingsRequest request);
+  $async.Future<$1.GetTenantAppSupportResponse> getTenantAppSupport(
+      $pb.ServerContext ctx, $1.GetTenantAppSupportRequest request);
 
   $pb.GeneratedMessage createRequest($core.String methodName) {
     switch (methodName) {
@@ -50,6 +52,8 @@ abstract class TenantServiceBase extends $pb.GeneratedService {
         return $1.GetTenantAnalyticsSettingsRequest();
       case 'GetTenantCrawlerSettings':
         return $1.GetTenantCrawlerSettingsRequest();
+      case 'GetTenantAppSupport':
+        return $1.GetTenantAppSupportRequest();
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }
@@ -75,6 +79,9 @@ abstract class TenantServiceBase extends $pb.GeneratedService {
       case 'GetTenantCrawlerSettings':
         return getTenantCrawlerSettings(
             ctx, request as $1.GetTenantCrawlerSettingsRequest);
+      case 'GetTenantAppSupport':
+        return getTenantAppSupport(
+            ctx, request as $1.GetTenantAppSupportRequest);
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }

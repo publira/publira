@@ -1532,6 +1532,121 @@ func (x *GetTenantCrawlerSettingsResponse) GetExcludedPaths() []string {
 	return nil
 }
 
+type GetTenantAppSupportRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Tenant        *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTenantAppSupportRequest) Reset() {
+	*x = GetTenantAppSupportRequest{}
+	mi := &file_publira_v1_tenant_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTenantAppSupportRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTenantAppSupportRequest) ProtoMessage() {}
+
+func (x *GetTenantAppSupportRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_v1_tenant_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTenantAppSupportRequest.ProtoReflect.Descriptor instead.
+func (*GetTenantAppSupportRequest) Descriptor() ([]byte, []int) {
+	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *GetTenantAppSupportRequest) GetTenant() *v1.TenantContext {
+	if x != nil {
+		return x.Tenant
+	}
+	return nil
+}
+
+// Which releases of the tenant's app the install serves, for an app to compare
+// with the release it was built from when it starts. Releases are written as
+// their versions without the Git tag's `v`, such as "1.2.0" or "1.0.0-rc.1",
+// and compare by SemVer precedence, so a prerelease comes before its release.
+//
+// An app is served when it was built from a release from oldest_app_release up
+// to install_release. One built from a release newer than install_release is
+// not, since nothing promises that an app works with an install older than its
+// own release. An empty field says nothing, and an app treats it, like a server
+// without this RPC, as serving it.
+type GetTenantAppSupportResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The release the install runs. Empty when the server was not built from a
+	// release, such as a development build.
+	InstallRelease string `protobuf:"bytes,1,opt,name=install_release,json=installRelease,proto3" json:"install_release,omitempty"`
+	// The oldest release an app can be built from and still be served. Every
+	// release keeps working with the release before it, prereleases aside, so
+	// that release is the oldest a 0.x install serves. From 1.0.0 on,
+	// publira.v1 only grows, so an install on 1.0.0 or later also serves every
+	// app built from 1.0.0 or later, and this is 1.0.0 wherever the release
+	// before is newer. Empty when install_release is empty, and when a 0.x
+	// server does not know the release before its own.
+	OldestAppRelease string `protobuf:"bytes,2,opt,name=oldest_app_release,json=oldestAppRelease,proto3" json:"oldest_app_release,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *GetTenantAppSupportResponse) Reset() {
+	*x = GetTenantAppSupportResponse{}
+	mi := &file_publira_v1_tenant_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTenantAppSupportResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTenantAppSupportResponse) ProtoMessage() {}
+
+func (x *GetTenantAppSupportResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_v1_tenant_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTenantAppSupportResponse.ProtoReflect.Descriptor instead.
+func (*GetTenantAppSupportResponse) Descriptor() ([]byte, []int) {
+	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *GetTenantAppSupportResponse) GetInstallRelease() string {
+	if x != nil {
+		return x.InstallRelease
+	}
+	return ""
+}
+
+func (x *GetTenantAppSupportResponse) GetOldestAppRelease() string {
+	if x != nil {
+		return x.OldestAppRelease
+	}
+	return ""
+}
+
 var File_publira_v1_tenant_proto protoreflect.FileDescriptor
 
 const file_publira_v1_tenant_proto_rawDesc = "" +
@@ -1645,14 +1760,20 @@ const file_publira_v1_tenant_proto_rawDesc = "" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\"{\n" +
 	" GetTenantCrawlerSettingsResponse\x120\n" +
 	"\x14excluded_user_agents\x18\x01 \x03(\tR\x12excludedUserAgents\x12%\n" +
-	"\x0eexcluded_paths\x18\x02 \x03(\tR\rexcludedPaths2\xc2\x05\n" +
+	"\x0eexcluded_paths\x18\x02 \x03(\tR\rexcludedPaths\"U\n" +
+	"\x1aGetTenantAppSupportRequest\x127\n" +
+	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\"t\n" +
+	"\x1bGetTenantAppSupportResponse\x12'\n" +
+	"\x0finstall_release\x18\x01 \x01(\tR\x0einstallRelease\x12,\n" +
+	"\x12oldest_app_release\x18\x02 \x01(\tR\x10oldestAppRelease2\xac\x06\n" +
 	"\rTenantService\x12J\n" +
 	"\tGetTenant\x12\x1c.publira.v1.GetTenantRequest\x1a\x1d.publira.v1.GetTenantResponse\"\x00\x12h\n" +
 	"\x13GetTenantLegalPages\x12&.publira.v1.GetTenantLegalPagesRequest\x1a'.publira.v1.GetTenantLegalPagesResponse\"\x00\x12\x86\x01\n" +
 	"\x1dGetTenantMobileAppAssociation\x120.publira.v1.GetTenantMobileAppAssociationRequest\x1a1.publira.v1.GetTenantMobileAppAssociationResponse\"\x00\x12z\n" +
 	"\x19GetTenantReaderIconPolicy\x12,.publira.v1.GetTenantReaderIconPolicyRequest\x1a-.publira.v1.GetTenantReaderIconPolicyResponse\"\x00\x12}\n" +
 	"\x1aGetTenantAnalyticsSettings\x12-.publira.v1.GetTenantAnalyticsSettingsRequest\x1a..publira.v1.GetTenantAnalyticsSettingsResponse\"\x00\x12w\n" +
-	"\x18GetTenantCrawlerSettings\x12+.publira.v1.GetTenantCrawlerSettingsRequest\x1a,.publira.v1.GetTenantCrawlerSettingsResponse\"\x00BKZIgithub.com/publira/publira/server/internal/proto/gen/publira/v1;publirav1b\x06proto3"
+	"\x18GetTenantCrawlerSettings\x12+.publira.v1.GetTenantCrawlerSettingsRequest\x1a,.publira.v1.GetTenantCrawlerSettingsResponse\"\x00\x12h\n" +
+	"\x13GetTenantAppSupport\x12&.publira.v1.GetTenantAppSupportRequest\x1a'.publira.v1.GetTenantAppSupportResponse\"\x00BKZIgithub.com/publira/publira/server/internal/proto/gen/publira/v1;publirav1b\x06proto3"
 
 var (
 	file_publira_v1_tenant_proto_rawDescOnce sync.Once
@@ -1666,7 +1787,7 @@ func file_publira_v1_tenant_proto_rawDescGZIP() []byte {
 	return file_publira_v1_tenant_proto_rawDescData
 }
 
-var file_publira_v1_tenant_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
+var file_publira_v1_tenant_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
 var file_publira_v1_tenant_proto_goTypes = []any{
 	(*GetTenantRequest)(nil),                      // 0: publira.v1.GetTenantRequest
 	(*GetTenantLegalPagesRequest)(nil),            // 1: publira.v1.GetTenantLegalPagesRequest
@@ -1689,62 +1810,67 @@ var file_publira_v1_tenant_proto_goTypes = []any{
 	(*GetTenantAnalyticsSettingsResponse)(nil),    // 18: publira.v1.GetTenantAnalyticsSettingsResponse
 	(*GetTenantCrawlerSettingsRequest)(nil),       // 19: publira.v1.GetTenantCrawlerSettingsRequest
 	(*GetTenantCrawlerSettingsResponse)(nil),      // 20: publira.v1.GetTenantCrawlerSettingsResponse
-	(*v1.TenantContext)(nil),                      // 21: publira.types.v1.TenantContext
-	(*v1.TenantTheme)(nil),                        // 22: publira.types.v1.TenantTheme
-	(v1.CommentMode)(0),                           // 23: publira.types.v1.CommentMode
-	(v1.AgeVerification)(0),                       // 24: publira.types.v1.AgeVerification
-	(v1.AppPurchaseRoute)(0),                      // 25: publira.types.v1.AppPurchaseRoute
-	(*v1.TenantBrandMark)(nil),                    // 26: publira.types.v1.TenantBrandMark
-	(*v1.TenantThemePalette)(nil),                 // 27: publira.types.v1.TenantThemePalette
-	(v1.ReaderIconPolicy)(0),                      // 28: publira.types.v1.ReaderIconPolicy
-	(*v1.ReaderIconPreset)(nil),                   // 29: publira.types.v1.ReaderIconPreset
-	(v1.GoogleTagServingMode)(0),                  // 30: publira.types.v1.GoogleTagServingMode
-	(v1.GoogleTagConsentMode)(0),                  // 31: publira.types.v1.GoogleTagConsentMode
+	(*GetTenantAppSupportRequest)(nil),            // 21: publira.v1.GetTenantAppSupportRequest
+	(*GetTenantAppSupportResponse)(nil),           // 22: publira.v1.GetTenantAppSupportResponse
+	(*v1.TenantContext)(nil),                      // 23: publira.types.v1.TenantContext
+	(*v1.TenantTheme)(nil),                        // 24: publira.types.v1.TenantTheme
+	(v1.CommentMode)(0),                           // 25: publira.types.v1.CommentMode
+	(v1.AgeVerification)(0),                       // 26: publira.types.v1.AgeVerification
+	(v1.AppPurchaseRoute)(0),                      // 27: publira.types.v1.AppPurchaseRoute
+	(*v1.TenantBrandMark)(nil),                    // 28: publira.types.v1.TenantBrandMark
+	(*v1.TenantThemePalette)(nil),                 // 29: publira.types.v1.TenantThemePalette
+	(v1.ReaderIconPolicy)(0),                      // 30: publira.types.v1.ReaderIconPolicy
+	(*v1.ReaderIconPreset)(nil),                   // 31: publira.types.v1.ReaderIconPreset
+	(v1.GoogleTagServingMode)(0),                  // 32: publira.types.v1.GoogleTagServingMode
+	(v1.GoogleTagConsentMode)(0),                  // 33: publira.types.v1.GoogleTagConsentMode
 }
 var file_publira_v1_tenant_proto_depIdxs = []int32{
-	21, // 0: publira.v1.GetTenantRequest.tenant:type_name -> publira.types.v1.TenantContext
-	21, // 1: publira.v1.GetTenantLegalPagesRequest.tenant:type_name -> publira.types.v1.TenantContext
+	23, // 0: publira.v1.GetTenantRequest.tenant:type_name -> publira.types.v1.TenantContext
+	23, // 1: publira.v1.GetTenantLegalPagesRequest.tenant:type_name -> publira.types.v1.TenantContext
 	2,  // 2: publira.v1.GetTenantLegalPagesResponse.terms_page:type_name -> publira.v1.TenantLegalPage
 	2,  // 3: publira.v1.GetTenantLegalPagesResponse.privacy_page:type_name -> publira.v1.TenantLegalPage
-	22, // 4: publira.v1.GetTenantResponse.theme:type_name -> publira.types.v1.TenantTheme
-	23, // 5: publira.v1.GetTenantResponse.comment_mode:type_name -> publira.types.v1.CommentMode
-	24, // 6: publira.v1.GetTenantResponse.age_verification:type_name -> publira.types.v1.AgeVerification
-	25, // 7: publira.v1.GetTenantResponse.app_purchase_route:type_name -> publira.types.v1.AppPurchaseRoute
+	24, // 4: publira.v1.GetTenantResponse.theme:type_name -> publira.types.v1.TenantTheme
+	25, // 5: publira.v1.GetTenantResponse.comment_mode:type_name -> publira.types.v1.CommentMode
+	26, // 6: publira.v1.GetTenantResponse.age_verification:type_name -> publira.types.v1.AgeVerification
+	27, // 7: publira.v1.GetTenantResponse.app_purchase_route:type_name -> publira.types.v1.AppPurchaseRoute
 	7,  // 8: publira.v1.GetTenantResponse.apple_sign_in:type_name -> publira.v1.TenantAppleSignIn
 	8,  // 9: publira.v1.GetTenantResponse.google_sign_in:type_name -> publira.v1.TenantGoogleSignIn
-	26, // 10: publira.v1.GetTenantResponse.brand_marks:type_name -> publira.types.v1.TenantBrandMark
-	27, // 11: publira.v1.GetTenantResponse.dark_theme:type_name -> publira.types.v1.TenantThemePalette
+	28, // 10: publira.v1.GetTenantResponse.brand_marks:type_name -> publira.types.v1.TenantBrandMark
+	29, // 11: publira.v1.GetTenantResponse.dark_theme:type_name -> publira.types.v1.TenantThemePalette
 	6,  // 12: publira.v1.GetTenantResponse.invoice:type_name -> publira.v1.TenantInvoiceDetails
 	5,  // 13: publira.v1.GetTenantResponse.payment_providers:type_name -> publira.v1.TenantPaymentProvider
-	21, // 14: publira.v1.GetTenantReaderIconPolicyRequest.tenant:type_name -> publira.types.v1.TenantContext
-	28, // 15: publira.v1.GetTenantReaderIconPolicyResponse.policy:type_name -> publira.types.v1.ReaderIconPolicy
-	29, // 16: publira.v1.GetTenantReaderIconPolicyResponse.presets:type_name -> publira.types.v1.ReaderIconPreset
-	21, // 17: publira.v1.GetTenantMobileAppAssociationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	23, // 14: publira.v1.GetTenantReaderIconPolicyRequest.tenant:type_name -> publira.types.v1.TenantContext
+	30, // 15: publira.v1.GetTenantReaderIconPolicyResponse.policy:type_name -> publira.types.v1.ReaderIconPolicy
+	31, // 16: publira.v1.GetTenantReaderIconPolicyResponse.presets:type_name -> publira.types.v1.ReaderIconPreset
+	23, // 17: publira.v1.GetTenantMobileAppAssociationRequest.tenant:type_name -> publira.types.v1.TenantContext
 	12, // 18: publira.v1.GetTenantMobileAppAssociationResponse.android:type_name -> publira.v1.TenantAndroidAppAssociation
 	13, // 19: publira.v1.GetTenantMobileAppAssociationResponse.ios:type_name -> publira.v1.TenantIosAppAssociation
-	21, // 20: publira.v1.GetTenantAnalyticsSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	30, // 21: publira.v1.TenantGoogleTag.serving_mode:type_name -> publira.types.v1.GoogleTagServingMode
-	31, // 22: publira.v1.TenantGoogleTag.consent_mode:type_name -> publira.types.v1.GoogleTagConsentMode
+	23, // 20: publira.v1.GetTenantAnalyticsSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	32, // 21: publira.v1.TenantGoogleTag.serving_mode:type_name -> publira.types.v1.GoogleTagServingMode
+	33, // 22: publira.v1.TenantGoogleTag.consent_mode:type_name -> publira.types.v1.GoogleTagConsentMode
 	16, // 23: publira.v1.GetTenantAnalyticsSettingsResponse.google_tag:type_name -> publira.v1.TenantGoogleTag
 	17, // 24: publira.v1.GetTenantAnalyticsSettingsResponse.site_verification:type_name -> publira.v1.TenantSiteVerification
-	21, // 25: publira.v1.GetTenantCrawlerSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	0,  // 26: publira.v1.TenantService.GetTenant:input_type -> publira.v1.GetTenantRequest
-	1,  // 27: publira.v1.TenantService.GetTenantLegalPages:input_type -> publira.v1.GetTenantLegalPagesRequest
-	11, // 28: publira.v1.TenantService.GetTenantMobileAppAssociation:input_type -> publira.v1.GetTenantMobileAppAssociationRequest
-	9,  // 29: publira.v1.TenantService.GetTenantReaderIconPolicy:input_type -> publira.v1.GetTenantReaderIconPolicyRequest
-	15, // 30: publira.v1.TenantService.GetTenantAnalyticsSettings:input_type -> publira.v1.GetTenantAnalyticsSettingsRequest
-	19, // 31: publira.v1.TenantService.GetTenantCrawlerSettings:input_type -> publira.v1.GetTenantCrawlerSettingsRequest
-	4,  // 32: publira.v1.TenantService.GetTenant:output_type -> publira.v1.GetTenantResponse
-	3,  // 33: publira.v1.TenantService.GetTenantLegalPages:output_type -> publira.v1.GetTenantLegalPagesResponse
-	14, // 34: publira.v1.TenantService.GetTenantMobileAppAssociation:output_type -> publira.v1.GetTenantMobileAppAssociationResponse
-	10, // 35: publira.v1.TenantService.GetTenantReaderIconPolicy:output_type -> publira.v1.GetTenantReaderIconPolicyResponse
-	18, // 36: publira.v1.TenantService.GetTenantAnalyticsSettings:output_type -> publira.v1.GetTenantAnalyticsSettingsResponse
-	20, // 37: publira.v1.TenantService.GetTenantCrawlerSettings:output_type -> publira.v1.GetTenantCrawlerSettingsResponse
-	32, // [32:38] is the sub-list for method output_type
-	26, // [26:32] is the sub-list for method input_type
-	26, // [26:26] is the sub-list for extension type_name
-	26, // [26:26] is the sub-list for extension extendee
-	0,  // [0:26] is the sub-list for field type_name
+	23, // 25: publira.v1.GetTenantCrawlerSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	23, // 26: publira.v1.GetTenantAppSupportRequest.tenant:type_name -> publira.types.v1.TenantContext
+	0,  // 27: publira.v1.TenantService.GetTenant:input_type -> publira.v1.GetTenantRequest
+	1,  // 28: publira.v1.TenantService.GetTenantLegalPages:input_type -> publira.v1.GetTenantLegalPagesRequest
+	11, // 29: publira.v1.TenantService.GetTenantMobileAppAssociation:input_type -> publira.v1.GetTenantMobileAppAssociationRequest
+	9,  // 30: publira.v1.TenantService.GetTenantReaderIconPolicy:input_type -> publira.v1.GetTenantReaderIconPolicyRequest
+	15, // 31: publira.v1.TenantService.GetTenantAnalyticsSettings:input_type -> publira.v1.GetTenantAnalyticsSettingsRequest
+	19, // 32: publira.v1.TenantService.GetTenantCrawlerSettings:input_type -> publira.v1.GetTenantCrawlerSettingsRequest
+	21, // 33: publira.v1.TenantService.GetTenantAppSupport:input_type -> publira.v1.GetTenantAppSupportRequest
+	4,  // 34: publira.v1.TenantService.GetTenant:output_type -> publira.v1.GetTenantResponse
+	3,  // 35: publira.v1.TenantService.GetTenantLegalPages:output_type -> publira.v1.GetTenantLegalPagesResponse
+	14, // 36: publira.v1.TenantService.GetTenantMobileAppAssociation:output_type -> publira.v1.GetTenantMobileAppAssociationResponse
+	10, // 37: publira.v1.TenantService.GetTenantReaderIconPolicy:output_type -> publira.v1.GetTenantReaderIconPolicyResponse
+	18, // 38: publira.v1.TenantService.GetTenantAnalyticsSettings:output_type -> publira.v1.GetTenantAnalyticsSettingsResponse
+	20, // 39: publira.v1.TenantService.GetTenantCrawlerSettings:output_type -> publira.v1.GetTenantCrawlerSettingsResponse
+	22, // 40: publira.v1.TenantService.GetTenantAppSupport:output_type -> publira.v1.GetTenantAppSupportResponse
+	34, // [34:41] is the sub-list for method output_type
+	27, // [27:34] is the sub-list for method input_type
+	27, // [27:27] is the sub-list for extension type_name
+	27, // [27:27] is the sub-list for extension extendee
+	0,  // [0:27] is the sub-list for field type_name
 }
 
 func init() { file_publira_v1_tenant_proto_init() }
@@ -1759,7 +1885,7 @@ func file_publira_v1_tenant_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_publira_v1_tenant_proto_rawDesc), len(file_publira_v1_tenant_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   21,
+			NumMessages:   23,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
