@@ -16,6 +16,7 @@ import 'package:publira/catalog/episode_cover.dart';
 import 'package:publira/catalog/eye_catch.dart';
 import 'package:publira/catalog/eye_catch_cover.dart';
 import 'package:publira/catalog/free_until_badge.dart';
+import 'package:publira/catalog/window_end_timer.dart';
 import 'package:publira/content_views/content_view_recorder.dart';
 import 'package:publira/content_views/content_view_repository.dart';
 import 'package:publira/follow/follow_control.dart';
@@ -443,13 +444,18 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
   /// Sets [_windowClose] for the soonest free window or campaign still open,
   /// or for none when no episode has one. A row is drawn free, discounted, or
   /// priced at build time, so without it a screen left open past the close
-  /// would keep saying the episode is free or cheaper than it is.
+  /// would keep saying the episode is free or cheaper than it is. A window the
+  /// free-after-publication rule opened never closes on its own, so it is no
+  /// candidate.
   void _scheduleWindowClose() {
     _windowClose?.cancel();
     final now = DateTime.now();
     DateTime? soonest;
     for (final episode in widget.detail.episodes) {
-      for (final end in [episode.freeUntil, episode.campaign?.endsAt]) {
+      for (final end in [
+        if (!episode.freeWindowIsOpenEnded) episode.freeUntil,
+        episode.campaign?.endsAt,
+      ]) {
         if (end != null &&
             end.isAfter(now) &&
             (soonest == null || end.isBefore(soonest))) {
@@ -462,25 +468,34 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
       return;
     }
     final closesAt = soonest;
-    _windowClose = Timer(closesAt.difference(now), () {
-      if (!mounted) {
-        return;
-      }
-      if (_sellsInStore &&
-          widget.detail.episodes.any(
-            (episode) =>
-                episode.storeProductId.isNotEmpty &&
-                episode.campaign?.endsAt == closesAt,
-          )) {
-        widget.onReloadCatalog();
-        return;
-      }
-      setState(_scheduleWindowClose);
-      final purchase = PurchaseScope.maybeOf(context)?.repository;
-      if (purchase != null) {
-        unawaited(_loadPurchase(purchase, _readerId));
-      }
-    });
+    _windowClose = windowEndTimer(
+      end: closesAt,
+      now: now,
+      onStep: () {
+        if (mounted) {
+          _scheduleWindowClose();
+        }
+      },
+      onEnd: () {
+        if (!mounted) {
+          return;
+        }
+        if (_sellsInStore &&
+            widget.detail.episodes.any(
+              (episode) =>
+                  episode.storeProductId.isNotEmpty &&
+                  episode.campaign?.endsAt == closesAt,
+            )) {
+          widget.onReloadCatalog();
+          return;
+        }
+        setState(_scheduleWindowClose);
+        final purchase = PurchaseScope.maybeOf(context)?.repository;
+        if (purchase != null) {
+          unawaited(_loadPurchase(purchase, _readerId));
+        }
+      },
+    );
   }
 
   @override

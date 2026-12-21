@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/app.dart';
+import 'package:publira/catalog/window_end_timer.dart';
 import 'package:publira/links/app_link.dart';
 import 'package:publira/models/episode_detail.dart';
 import 'package:publira/models/series_item.dart';
@@ -11,6 +12,7 @@ import 'support/fake_catalog_repository.dart';
 import 'support/fake_links.dart';
 import 'support/fake_purchase.dart';
 import 'support/pump_until.dart';
+import 'support/recording_timers.dart';
 
 void main() {
   final series = fixtureSeries.first;
@@ -25,6 +27,7 @@ void main() {
 
   late FakeCatalogRepository catalog;
   late FakeIncomingLinks incoming;
+  late FakePurchaseRepository purchases;
 
   /// The fixture series with a free window on its paid episode closing at
   /// [freeUntil].
@@ -56,6 +59,9 @@ void main() {
     );
     incoming = FakeIncomingLinks();
     addTearDown(incoming.close);
+    // A tenant that sells nothing in the app still prices its episodes, in
+    // the currency the purchases read answers.
+    purchases = FakePurchaseRepository(payments: false);
   });
 
   Future<void> pumpApp(WidgetTester tester, String location) async {
@@ -70,9 +76,7 @@ void main() {
         auth: fakeAuthController(),
         site: const PublicSite(host: 'localhost'),
         incomingLinks: incoming,
-        // A tenant that sells nothing in the app still prices its episodes,
-        // in the currency the purchases read answers.
-        purchases: FakePurchaseRepository(payments: false),
+        purchases: purchases,
         checkoutLauncher: FakeCheckoutLauncher(),
       ),
     );
@@ -133,6 +137,48 @@ void main() {
 
     expect(rowBadge, findsNothing);
     expect(find.text('¥500'), findsOneWidget);
+  });
+
+  testWidgets('a window the free-after rule opened arms no timer', (
+    tester,
+  ) async {
+    catalog.details[series.id] = windowed(ruleFreeUntil);
+    final delays = <Duration>[];
+    await recordingTimers(delays, () async {
+      await pumpApp(tester, AppRoutes.seriesDetailPath(series.id));
+      await pumpUntilFound(tester, rowBadge);
+    });
+
+    // Nothing else on the screen waits as long as a window's step does.
+    expect(delays.where((delay) => delay >= const Duration(hours: 1)), isEmpty);
+  });
+
+  testWidgets('a window far off is waited for in steps that read nothing', (
+    tester,
+  ) async {
+    catalog.details[series.id] = windowed(
+      DateTime.now().add(const Duration(days: 60)),
+    );
+    final delays = <Duration>[];
+    await recordingTimers(delays, () async {
+      await pumpApp(tester, AppRoutes.seriesDetailPath(series.id));
+      await pumpUntilFound(tester, rowBadge);
+      expect(delays, contains(windowEndTimerStep));
+      final reads = purchases.accessReads;
+
+      delays.clear();
+      await tester.pump(windowEndTimerStep);
+
+      expect(delays, contains(windowEndTimerStep));
+      expect(purchases.accessReads, reads);
+    });
+    expect(
+      find.descendant(
+        of: rowBadge,
+        matching: find.textContaining('Free until '),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a window that has closed leaves the row priced', (tester) async {

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/app.dart';
 import 'package:publira/auth/auth_session.dart';
+import 'package:publira/catalog/window_end_timer.dart';
 import 'package:publira/links/app_link.dart';
 import 'package:publira/models/episode_detail.dart';
 import 'package:publira/models/series_item.dart';
@@ -15,6 +16,7 @@ import 'support/fake_in_app_purchase.dart';
 import 'support/fake_links.dart';
 import 'support/fake_purchase.dart';
 import 'support/pump_until.dart';
+import 'support/recording_timers.dart';
 
 void main() {
   final series = fixtureSeries.first;
@@ -353,6 +355,37 @@ void main() {
       expect(gateCampaign, findsNothing);
       expect(
         find.descendant(of: buy, matching: find.text('Buy for ¥500')),
+        findsOne,
+      );
+    });
+
+    testWidgets('waits for a campaign far off in steps that reload nothing', (
+      tester,
+    ) async {
+      // On the store route the campaign's end reloads the episode, which a
+      // step short of it does not.
+      purchases.route = AppPurchaseRoute.store;
+      discount(campaignFor(const Duration(days: 60)));
+      final delays = <Duration>[];
+      await recordingTimers(delays, () async {
+        await pumpApp(tester, viewerPath, session: fakeSession);
+        await pumpUntilFound(tester, gateCampaign);
+        expect(delays, contains(windowEndTimerStep));
+
+        delays.clear();
+        await tester.pump(windowEndTimerStep);
+
+        expect(delays, contains(windowEndTimerStep));
+      });
+      expect(
+        find.descendant(of: buy, matching: find.text(r'Buy for $2.99')),
+        findsOne,
+      );
+      expect(
+        find.descendant(
+          of: gateCampaign,
+          matching: find.textContaining('Sale until '),
+        ),
         findsOne,
       );
     });
