@@ -101,7 +101,12 @@ export const readHelpLinkPolicy = async (): Promise<HelpLinkPolicy | null> => {
 
   try {
     const response = await apiClient.setup.checkSetupStatus({});
-    const policy = toHelpLinkPolicy(response.helpLinkPolicy);
+
+    // Before setup the server answers the official default, which no one has
+    // chosen yet, so there is no policy to follow.
+    const policy = response.setupCompleted
+      ? toHelpLinkPolicy(response.helpLinkPolicy)
+      : undefined;
 
     if (policy === undefined) {
       dropFailedCacheEntry();
