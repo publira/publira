@@ -283,8 +283,11 @@ export PUBLIRA_TENANT_URL_SCHEME=http
 # Secret decryption. The seeded platform SMTP settings name no password, but the
 # VAPID private key 250_web_push.sql seeds is sealed with this key, so changing
 # it means sealing that key again. 32 bytes, base64url, as the parser requires.
-export PUBLIRA_SECRET_ENCRYPTION_KEYS="${PUBLIRA_SECRET_ENCRYPTION_KEYS:-e2e:ZTJlLW9ubHktaW5zZWN1cmUtc2VjcmV0LWtleS0zMmI}"
-export PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID="${PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID:-e2e}"
+# Never inherited, the _FILE form included: the seeds open with this key alone,
+# and a process given both forms refuses to start.
+export PUBLIRA_SECRET_ENCRYPTION_KEYS="e2e:ZTJlLW9ubHktaW5zZWN1cmUtc2VjcmV0LWtleS0zMmI"
+export PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID=e2e
+unset PUBLIRA_SECRET_ENCRYPTION_KEYS_FILE
 
 # The format the server and the worker log in. The `server-logs` teardown reads
 # their records as `time=… level=… msg=…`, so an inherited json is overridden.
