@@ -323,6 +323,22 @@ describe("label actions", () => {
     expect(mockUpdateTag).toHaveBeenCalledWith("label-TENANT001-LABEL001");
   });
 
+  it("a name one character over the limit is refused as too long, not as missing", async () => {
+    const formData = renameFormData();
+
+    formData.set("name", "n".repeat(256));
+
+    const { updateLabelAction } = await import("./actions");
+    const result = await updateLabelAction(null, formData);
+
+    expect(result).toEqual({
+      message: "Label name must be 255 characters or fewer.",
+      mode: "update",
+      ok: false,
+    });
+    expect(mockUpdateLabel).not.toHaveBeenCalled();
+  });
+
   it("a rejected rename clears no cache", async () => {
     mockUpdateLabel.mockResolvedValueOnce({
       message: "The label could not be updated.",

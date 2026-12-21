@@ -1,6 +1,9 @@
 import type { EyeCatchVariantItem } from "#components/eye-catch/types";
 import type { LabelDeletionReference } from "#lib/label";
 
+/** What the API accepts as a label's name, in code points. */
+export const LABEL_NAME_MAX_LENGTH = 255;
+
 export interface LabelListItem {
   /** The primary key an edit addresses the label by. */
   id: string;

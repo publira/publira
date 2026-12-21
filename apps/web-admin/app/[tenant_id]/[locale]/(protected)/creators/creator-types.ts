@@ -1,5 +1,8 @@
 import type { CreatorDeletionReference } from "#lib/creator";
 
+/** What the API accepts as an Author's name, in code points. */
+export const CREATOR_NAME_MAX_LENGTH = 255;
+
 export interface CreatorListItem {
   /** The primary key an edit addresses the creator by. */
   id: string;

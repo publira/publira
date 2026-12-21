@@ -9,6 +9,7 @@ import * as ImageCropDialog from "#components/image-crop/crop-dialog";
 import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
 
+import { CREATOR_NAME_MAX_LENGTH } from "../creator-types";
 import type { CreatorActionState, CreatorListItem } from "../creator-types";
 import * as CreatorIcon from "./creator-icon-controls";
 
@@ -48,6 +49,7 @@ export const CreatorForm = async ({
           <Field.Content>
             <Input
               defaultValue={initialCreator?.name}
+              maxLength={CREATOR_NAME_MAX_LENGTH}
               name="name"
               placeholder={t("admin.creators.form.name_placeholder")}
               required

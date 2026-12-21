@@ -30,6 +30,7 @@ import {
 import { imageUploadFileSchema } from "#lib/image-upload";
 import { getMessagesFor } from "#lib/messages";
 
+import { CREATOR_NAME_MAX_LENGTH } from "../creator-types";
 import type {
   CreatorActionState,
   CreatorDeleteActionState,
@@ -46,7 +47,13 @@ const creatorCommonSchema = async (locale: Locale) => {
     clearIconImage: flagOneFormSchema,
     iconImage: imageFile.optional(),
     iconImageCrop: optionalCropRectFormSchema(t("admin.image_crop.invalid")),
-    name: requiredTrimmedString(t("admin.creators.validation.name_required")),
+    name: requiredTrimmedString(
+      t("admin.creators.validation.name_required"),
+      CREATOR_NAME_MAX_LENGTH,
+      t("admin.creators.validation.name_too_long", {
+        count: String(CREATOR_NAME_MAX_LENGTH),
+      })
+    ),
     profileText: optionalTrimmedString(10_000),
     tenantId: requiredTrimmedString(
       t("admin.creators.validation.tenant_missing")

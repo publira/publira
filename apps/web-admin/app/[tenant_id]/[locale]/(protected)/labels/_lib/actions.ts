@@ -33,6 +33,7 @@ import { getMessagesFor } from "#lib/messages";
 import { promotionCodesCacheTag } from "#lib/promotion-code";
 import { seriesListCacheTag } from "#lib/series";
 
+import { LABEL_NAME_MAX_LENGTH } from "../label-types";
 import type {
   LabelActionState,
   LabelDeleteActionState,
@@ -47,7 +48,13 @@ const labelCommonSchema = async (locale: Locale) => {
 
   return z.object({
     eyeCatchImage: imageFile.optional(),
-    name: requiredTrimmedString(t("admin.labels.validation.name_required")),
+    name: requiredTrimmedString(
+      t("admin.labels.validation.name_required"),
+      LABEL_NAME_MAX_LENGTH,
+      t("admin.labels.validation.name_too_long", {
+        count: String(LABEL_NAME_MAX_LENGTH),
+      })
+    ),
     tenantId: requiredTrimmedString(
       t("admin.labels.validation.tenant_missing")
     ),
