@@ -4,13 +4,15 @@
 
 import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { HelpLinkPolicy } from "./settings_pb";
+import { file_publira_platform_v1_settings } from "./settings_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file publira/platform/v1/setup.proto.
  */
 export const file_publira_platform_v1_setup: GenFile = /*@__PURE__*/
-  fileDesc("Ch9wdWJsaXJhL3BsYXRmb3JtL3YxL3NldHVwLnByb3RvEhNwdWJsaXJhLnBsYXRmb3JtLnYxIhkKF0NoZWNrU2V0dXBTdGF0dXNSZXF1ZXN0IksKGENoZWNrU2V0dXBTdGF0dXNSZXNwb25zZRIXCg9zZXR1cF9jb21wbGV0ZWQYASABKAgSFgoOZGVmYXVsdF9sb2NhbGUYAiABKAkilQEKGENyZWF0ZUluaXRpYWxVc2VyUmVxdWVzdBIMCgRuYW1lGAEgASgJEg0KBWVtYWlsGAIgASgJEhAKCHBhc3N3b3JkGAMgASgJEhYKDmRlZmF1bHRfbG9jYWxlGAQgASgJEhgKEGRlZmF1bHRfY3VycmVuY3kYBSABKAkSGAoQZGVmYXVsdF90aW1lem9uZRgGIAEoCSIbChlDcmVhdGVJbml0aWFsVXNlclJlc3BvbnNlMv8BChRQbGF0Zm9ybVNldHVwU2VydmljZRJxChBDaGVja1NldHVwU3RhdHVzEiwucHVibGlyYS5wbGF0Zm9ybS52MS5DaGVja1NldHVwU3RhdHVzUmVxdWVzdBotLnB1YmxpcmEucGxhdGZvcm0udjEuQ2hlY2tTZXR1cFN0YXR1c1Jlc3BvbnNlIgASdAoRQ3JlYXRlSW5pdGlhbFVzZXISLS5wdWJsaXJhLnBsYXRmb3JtLnYxLkNyZWF0ZUluaXRpYWxVc2VyUmVxdWVzdBouLnB1YmxpcmEucGxhdGZvcm0udjEuQ3JlYXRlSW5pdGlhbFVzZXJSZXNwb25zZSIAQl1aW2dpdGh1Yi5jb20vcHVibGlyYS9wdWJsaXJhL3NlcnZlci9pbnRlcm5hbC9wcm90by9nZW4vcHVibGlyYS9wbGF0Zm9ybS92MTtwdWJsaXJhc3BsYXRmb3JtdjFiBnByb3RvMw");
+  fileDesc("Ch9wdWJsaXJhL3BsYXRmb3JtL3YxL3NldHVwLnByb3RvEhNwdWJsaXJhLnBsYXRmb3JtLnYxIhkKF0NoZWNrU2V0dXBTdGF0dXNSZXF1ZXN0IooBChhDaGVja1NldHVwU3RhdHVzUmVzcG9uc2USFwoPc2V0dXBfY29tcGxldGVkGAEgASgIEhYKDmRlZmF1bHRfbG9jYWxlGAIgASgJEj0KEGhlbHBfbGlua19wb2xpY3kYAyABKAsyIy5wdWJsaXJhLnBsYXRmb3JtLnYxLkhlbHBMaW5rUG9saWN5ItQBChhDcmVhdGVJbml0aWFsVXNlclJlcXVlc3QSDAoEbmFtZRgBIAEoCRINCgVlbWFpbBgCIAEoCRIQCghwYXNzd29yZBgDIAEoCRIWCg5kZWZhdWx0X2xvY2FsZRgEIAEoCRIYChBkZWZhdWx0X2N1cnJlbmN5GAUgASgJEhgKEGRlZmF1bHRfdGltZXpvbmUYBiABKAkSPQoQaGVscF9saW5rX3BvbGljeRgHIAEoCzIjLnB1YmxpcmEucGxhdGZvcm0udjEuSGVscExpbmtQb2xpY3kiGwoZQ3JlYXRlSW5pdGlhbFVzZXJSZXNwb25zZTL/AQoUUGxhdGZvcm1TZXR1cFNlcnZpY2UScQoQQ2hlY2tTZXR1cFN0YXR1cxIsLnB1YmxpcmEucGxhdGZvcm0udjEuQ2hlY2tTZXR1cFN0YXR1c1JlcXVlc3QaLS5wdWJsaXJhLnBsYXRmb3JtLnYxLkNoZWNrU2V0dXBTdGF0dXNSZXNwb25zZSIAEnQKEUNyZWF0ZUluaXRpYWxVc2VyEi0ucHVibGlyYS5wbGF0Zm9ybS52MS5DcmVhdGVJbml0aWFsVXNlclJlcXVlc3QaLi5wdWJsaXJhLnBsYXRmb3JtLnYxLkNyZWF0ZUluaXRpYWxVc2VyUmVzcG9uc2UiAEJdWltnaXRodWIuY29tL3B1YmxpcmEvcHVibGlyYS9zZXJ2ZXIvaW50ZXJuYWwvcHJvdG8vZ2VuL3B1YmxpcmEvcGxhdGZvcm0vdjE7cHVibGlyYXNwbGF0Zm9ybXYxYgZwcm90bzM", [file_publira_platform_v1_settings]);
 
 /**
  * @generated from message publira.platform.v1.CheckSetupStatusRequest
@@ -49,6 +51,17 @@ export type CheckSetupStatusResponse = Message<"publira.platform.v1.CheckSetupSt
    * @generated from field: string default_locale = 2;
    */
   defaultLocale: string;
+
+  /**
+   * Where the Platform Console's Help links lead, for the screens a visitor
+   * reaches without signing in, as PlatformSettings.help_link_policy answers
+   * it for the rest. Absent until the platform is set up, for the same reason
+   * as default_locale: the console then has no saved choice to apply, which
+   * is not the same as a platform that saved HELP_LINK_MODE_OFFICIAL.
+   *
+   * @generated from field: publira.platform.v1.HelpLinkPolicy help_link_policy = 3;
+   */
+  helpLinkPolicy?: HelpLinkPolicy | undefined;
 };
 
 /**
@@ -109,6 +122,17 @@ export type CreateInitialUserRequest = Message<"publira.platform.v1.CreateInitia
    * @generated from field: string default_timezone = 6;
    */
   defaultTimezone: string;
+
+  /**
+   * Where the Platform Console's Help links lead, as
+   * UpdatePlatformSettingsRequest takes it: a policy it refuses is
+   * INVALID_ARGUMENT and creates nothing. Absent, or a mode of
+   * HELP_LINK_MODE_UNSPECIFIED, keeps the stored policy, which is
+   * HELP_LINK_MODE_OFFICIAL on a platform that has saved none.
+   *
+   * @generated from field: publira.platform.v1.HelpLinkPolicy help_link_policy = 7;
+   */
+  helpLinkPolicy?: HelpLinkPolicy | undefined;
 };
 
 /**

@@ -2,7 +2,6 @@ package platformapi
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"strings"
 
@@ -14,6 +13,7 @@ import (
 	"github.com/publira/publira/server/internal/dberr"
 	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/fielderr"
+	"github.com/publira/publira/server/internal/locale"
 	"github.com/publira/publira/server/internal/platformconfig"
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/publicid"
@@ -30,35 +30,46 @@ func (s *platformServer) CheckSetupStatus(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to count platform users", err)
 	}
-	defaultLocale, err := savedDefaultLocale(ctx, queries)
+	saved, err := savedSignedOutSettings(ctx, queries)
 	if err != nil {
-		return nil, s.internalError(ctx, "failed to resolve the saved platform default locale", err)
+		return nil, s.internalError(ctx, "failed to resolve the saved platform settings", err)
 	}
 	return &publirasplatformv1.CheckSetupStatusResponse{
-		DefaultLocale:  defaultLocale,
+		DefaultLocale:  saved.GetDefaultLocale(),
+		HelpLinkPolicy: saved.GetHelpLinkPolicy(),
 		SetupCompleted: count > 0,
 	}, nil
 }
 
-// savedDefaultLocale reports the platform's stored default locale, or "" when
-// the settings row does not exist yet.
+// savedSignedOutSettings reports the stored platform settings a screen without
+// a session renders with, the default locale and the Help link policy, or
+// neither when the settings row does not exist yet.
 //
-// Only the absent row answers "". The caller is an unauthenticated visitor on
-// the setup screen, where a platform that has saved nothing is the normal
-// state, and the console has to tell "the platform saved ja" from "nobody has
-// saved anything" because only the second is a reason to fall back to what the
-// visitor's browser asked for. A row that exists and names no supported locale
-// is neither: it is the same data fault GetPlatformSettings reports, and
-// answering "" would report it as a platform that never chose a language.
-func savedDefaultLocale(ctx context.Context, q Querier) (string, error) {
-	saved, err := platformconfig.DefaultLocale(ctx, q)
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", nil
+// Only the absent row answers neither. The caller is an unauthenticated
+// visitor on the setup screen, where a platform that has saved nothing is the
+// normal state, and the console has to tell "the platform saved ja" from
+// "nobody has saved anything" because only the second is a reason to fall back
+// to what the visitor's browser asked for, or to link to no documentation of
+// anyone's choosing. A row that exists and names no supported locale or Help
+// link mode is neither: it is the same data fault GetPlatformSettings reports,
+// and answering nothing would report it as a platform that never chose.
+func savedSignedOutSettings(ctx context.Context, q Querier) (*publirasplatformv1.CheckSetupStatusResponse, error) {
+	config, saved, err := platformconfig.Get(ctx, q)
+	if err != nil || !saved {
+		return nil, err
 	}
+	defaultLocale, err := locale.Resolve(config.DefaultLocale)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
-	return saved, nil
+	helpLink, err := platformconfig.HelpLink(config)
+	if err != nil {
+		return nil, err
+	}
+	return &publirasplatformv1.CheckSetupStatusResponse{
+		DefaultLocale:  defaultLocale,
+		HelpLinkPolicy: helpLinkPolicyToProto(helpLink),
+	}, nil
 }
 
 func (s *platformServer) CreateInitialUser(
@@ -92,6 +103,7 @@ func (s *platformServer) CreateInitialUser(
 		DefaultLocale:   req.DefaultLocale,
 		DefaultTimezone: req.DefaultTimezone,
 		DefaultCurrency: req.DefaultCurrency,
+		HelpLink:        helpLinkPolicyFromProto(req.GetHelpLinkPolicy()),
 	}.Validate()
 	if err != nil {
 		reason := "invalid_locale"
@@ -100,6 +112,8 @@ func (s *platformServer) CreateInitialUser(
 			reason = "invalid_timezone"
 		case platformconfig.FieldDefaultCurrency:
 			reason = "invalid_currency"
+		case platformconfig.FieldHelpLinkMode, platformconfig.FieldHelpLinkBaseURL:
+			reason = "invalid_help_link_policy"
 		}
 		auth.AuditEvent(ctx, "platform_initial_setup", "failure", "", "", reason)
 		return nil, rpcerrors.FromFieldError(err)
@@ -179,8 +193,8 @@ func (s *platformServer) CreateInitialUser(
 		return nil, s.internalDBError(ctx, "failed to create initial platform user role", err, "platform_user_id", userID.String())
 	}
 
-	// The chosen locale, time zone, and currency become the platform defaults
-	// in the same transaction, so a platform that has an administrator always
+	// The chosen locale, time zone, currency, and Help link policy become the
+	// platform settings in the same transaction, so a platform that has an administrator always
 	// has a language to render in.
 	if _, err := platformconfig.SaveInitial(ctx, txq, defaults, revalidate.RecordSiteDrop); err != nil {
 		if errors.Is(err, platformconfig.ErrDefaultCurrencyLocked) {

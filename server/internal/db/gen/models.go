@@ -828,13 +828,15 @@ type PlatformAuditLog struct {
 }
 
 type PlatformConfig struct {
-	Singleton       bool      `json:"singleton"`
-	DefaultTimezone string    `json:"default_timezone"`
-	DefaultLocale   string    `json:"default_locale"`
-	CreatedAt       time.Time `json:"created_at"`
-	UpdatedAt       time.Time `json:"updated_at"`
-	Revision        int64     `json:"revision"`
-	DefaultCurrency string    `json:"default_currency"`
+	Singleton       bool           `json:"singleton"`
+	DefaultTimezone string         `json:"default_timezone"`
+	DefaultLocale   string         `json:"default_locale"`
+	CreatedAt       time.Time      `json:"created_at"`
+	UpdatedAt       time.Time      `json:"updated_at"`
+	Revision        int64          `json:"revision"`
+	DefaultCurrency string         `json:"default_currency"`
+	HelpLinkMode    string         `json:"help_link_mode"`
+	HelpLinkBaseUrl sql.NullString `json:"help_link_base_url"`
 }
 
 type PlatformNotification struct {

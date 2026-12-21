@@ -21,13 +21,44 @@ func platformSettingsFromConfig(config dbmodels.PlatformConfig, currencyLocked b
 	if err != nil {
 		return nil, err
 	}
+	helpLink, err := platformconfig.HelpLink(config)
+	if err != nil {
+		return nil, err
+	}
 	return &publirasplatformv1.PlatformSettings{
 		DefaultTimezone:       tenanttz.Resolve(config.DefaultTimezone, nil),
 		DefaultLocale:         defaultLocale,
 		Revision:              config.Revision,
 		DefaultCurrency:       config.DefaultCurrency,
 		DefaultCurrencyLocked: currencyLocked,
+		HelpLinkPolicy:        helpLinkPolicyToProto(helpLink),
 	}, nil
+}
+
+var helpLinkModes = map[publirasplatformv1.HelpLinkMode]platformconfig.HelpLinkMode{
+	publirasplatformv1.HelpLinkMode_HELP_LINK_MODE_OFFICIAL: platformconfig.HelpLinkOfficial,
+	publirasplatformv1.HelpLinkMode_HELP_LINK_MODE_CUSTOM:   platformconfig.HelpLinkCustom,
+	publirasplatformv1.HelpLinkMode_HELP_LINK_MODE_DISABLED: platformconfig.HelpLinkDisabled,
+}
+
+func helpLinkPolicyToProto(p platformconfig.HelpLinkPolicy) *publirasplatformv1.HelpLinkPolicy {
+	for mode, stored := range helpLinkModes {
+		if stored == p.Mode {
+			return &publirasplatformv1.HelpLinkPolicy{Mode: mode, CustomBaseUrl: p.BaseURL}
+		}
+	}
+	return nil
+}
+
+// helpLinkPolicyFromProto answers the policy a request asks to save, or nil
+// for one that keeps the stored policy. A mode this build does not know
+// reaches [platformconfig.HelpLinkPolicy.Validate] as no mode, which refuses
+// it.
+func helpLinkPolicyFromProto(p *publirasplatformv1.HelpLinkPolicy) *platformconfig.HelpLinkPolicy {
+	if p.GetMode() == publirasplatformv1.HelpLinkMode_HELP_LINK_MODE_UNSPECIFIED {
+		return nil
+	}
+	return &platformconfig.HelpLinkPolicy{Mode: helpLinkModes[p.GetMode()], BaseURL: p.GetCustomBaseUrl()}
 }
 
 func (s *platformServer) GetPlatformSettings(
@@ -92,6 +123,7 @@ func (s *platformServer) UpdatePlatformSettings(
 		DefaultTimezone:  req.GetDefaultTimezone(),
 		DefaultLocale:    req.GetDefaultLocale(),
 		DefaultCurrency:  req.GetDefaultCurrency(),
+		HelpLink:         helpLinkPolicyFromProto(req.GetHelpLinkPolicy()),
 		ExpectedRevision: &expectedRevision,
 	}
 	if _, err := params.Validate(); err != nil {

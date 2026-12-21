@@ -4,6 +4,33 @@ package publira.platform.v1;
 
 option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1";
 
+// Where the Platform Console's Help links lead.
+enum HelpLinkMode {
+  // Not a mode a policy is saved in. A request that sends it keeps the saved
+  // policy, and a response never carries it.
+  HELP_LINK_MODE_UNSPECIFIED = 0;
+  // Publira's own documentation.
+  HELP_LINK_MODE_OFFICIAL = 1;
+  // The documentation under HelpLinkPolicy.custom_base_url, such as a fork's.
+  HELP_LINK_MODE_CUSTOM = 2;
+  // No Help links at all.
+  HELP_LINK_MODE_DISABLED = 3;
+}
+
+// The installation-wide choice of where the Platform Console's Help links
+// lead. The console appends the display language, the documentation version,
+// and the screen's own path to the base it resolves.
+message HelpLinkPolicy {
+  HelpLinkMode mode = 1;
+  // The documentation base of HELP_LINK_MODE_CUSTOM, and empty in every other
+  // mode: an absolute http or https URL, or a path on the console's own host
+  // such as /help. A protocol-relative URL, a URL that carries credentials, a
+  // query, or a fragment, and a value with whitespace or a backslash are
+  // INVALID_ARGUMENT on help_link_policy.custom_base_url, and so is a base sent
+  // with any other mode, or none sent with this one.
+  string custom_base_url = 2;
+}
+
 // Platform-wide settings that are not tied to a single tenant. Email/SMTP has its
 // own service (PlatformEmailSettingsService); everything else lands here.
 message PlatformSettings {
@@ -28,6 +55,10 @@ message PlatformSettings {
   // payment settings of its own, has a purchase, so that
   // UpdatePlatformSettings refuses to change it.
   bool default_currency_locked = 5;
+  // Where the Platform Console's Help links lead. Never absent in a response:
+  // a platform that has saved no policy of its own answers
+  // HELP_LINK_MODE_OFFICIAL.
+  HelpLinkPolicy help_link_policy = 6;
 }
 
 message GetPlatformSettingsRequest {}
@@ -56,6 +87,11 @@ message UpdatePlatformSettingsRequest {
   // that does not show it saves nothing over it. A change is FAILED_PRECONDITION while
   // PlatformSettings.default_currency_locked is true.
   string default_currency = 4;
+  // Absent, or a mode of HELP_LINK_MODE_UNSPECIFIED, keeps the saved policy,
+  // so a screen that does not show it saves nothing over it. A policy the
+  // server refuses is INVALID_ARGUMENT, naming the field below
+  // help_link_policy, and saves nothing.
+  HelpLinkPolicy help_link_policy = 5;
 }
 
 message UpdatePlatformSettingsResponse {

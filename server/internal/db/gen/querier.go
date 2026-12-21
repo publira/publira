@@ -2176,7 +2176,7 @@ type Querier interface {
 	// row stood for.
 	InsertPlatformSearchConfig(ctx context.Context, arg InsertPlatformSearchConfigParams) (PlatformSearchConfig, error)
 	// Creates the settings row with the platform default time zone, locale, and
-	// currency.
+	// currency, and the Help link policy.
 	// No ON CONFLICT clause: LockPlatformConfig has nothing to lock when the row is
 	// absent, so a losing racer must fail on the primary key rather than overwrite
 	// the row the winner just created.
@@ -5661,10 +5661,9 @@ type Querier interface {
 	// saved configuration in the same write; otherwise it stays where it is until
 	// the worker has built the index the save names.
 	UpdatePlatformSearchConfig(ctx context.Context, arg UpdatePlatformSearchConfigParams) (PlatformSearchConfig, error)
-	// Writes the platform default time zone, locale, and currency over the
-	// existing row. The
-	// revision moves with every write, which is what makes a save based on an
-	// earlier read detectable.
+	// Writes the platform default time zone, locale, and currency, and the Help
+	// link policy, over the existing row. The revision moves with every write,
+	// which is what makes a save based on an earlier read detectable.
 	UpdatePlatformSettings(ctx context.Context, arg UpdatePlatformSettingsParams) (PlatformConfig, error)
 	// Writes every value over the existing row. The revision moves with every
 	// write, which is what makes a save based on an earlier read detectable.

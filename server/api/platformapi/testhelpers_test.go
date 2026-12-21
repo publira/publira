@@ -161,14 +161,14 @@ func integrationTenantColumns() []string {
 }
 
 func platformConfigColumns() []string {
-	return []string{"singleton", "default_timezone", "default_locale", "created_at", "updated_at", "revision", "default_currency"}
+	return []string{"singleton", "default_timezone", "default_locale", "created_at", "updated_at", "revision", "default_currency", "help_link_mode", "help_link_base_url"}
 }
 
 // platformConfigRow answers a settings row read with the given values, in
 // testPlatformCurrency. The revision is the version a save states it is based
 // on.
 func platformConfigRow(defaultTimezone, defaultLocale string, revision int64, now time.Time) *sqlmock.Rows {
-	return sqlmock.NewRows(platformConfigColumns()).AddRow(true, defaultTimezone, defaultLocale, now, now, revision, testPlatformCurrency)
+	return sqlmock.NewRows(platformConfigColumns()).AddRow(true, defaultTimezone, defaultLocale, now, now, revision, testPlatformCurrency, "official", nil)
 }
 
 // testPlatformCurrency is the default currency platformConfigRow stores.

@@ -4,6 +4,8 @@ package publira.platform.v1;
 
 option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1";
 
+import "publira/platform/v1/settings.proto";
+
 message CheckSetupStatusRequest {}
 
 message CheckSetupStatusResponse {
@@ -18,6 +20,12 @@ message CheckSetupStatusResponse {
   // first operator, so before that there is no saved language to report and
   // the setup screen negotiates one from Accept-Language instead.
   string default_locale = 2;
+  // Where the Platform Console's Help links lead, for the screens a visitor
+  // reaches without signing in, as PlatformSettings.help_link_policy answers
+  // it for the rest. Absent until the platform is set up, for the same reason
+  // as default_locale: the console then has no saved choice to apply, which
+  // is not the same as a platform that saved HELP_LINK_MODE_OFFICIAL.
+  HelpLinkPolicy help_link_policy = 3;
 }
 
 message CreateInitialUserRequest {
@@ -41,6 +49,12 @@ message CreateInitialUserRequest {
   // INVALID_ARGUMENT and creates nothing. Empty keeps the stored zone, which is
   // UTC on a platform that has saved none.
   string default_timezone = 6;
+  // Where the Platform Console's Help links lead, as
+  // UpdatePlatformSettingsRequest takes it: a policy it refuses is
+  // INVALID_ARGUMENT and creates nothing. Absent, or a mode of
+  // HELP_LINK_MODE_UNSPECIFIED, keeps the stored policy, which is
+  // HELP_LINK_MODE_OFFICIAL on a platform that has saved none.
+  HelpLinkPolicy help_link_policy = 7;
 }
 
 message CreateInitialUserResponse {}
