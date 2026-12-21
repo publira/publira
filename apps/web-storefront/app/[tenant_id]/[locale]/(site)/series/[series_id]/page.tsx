@@ -76,6 +76,7 @@ import {
   EpisodeReadMarkPlaceholder,
   EpisodeReadMarker,
 } from "./_components/episode-read-state";
+import { EpisodeReadStateErrorCatch } from "./_components/episode-read-state-error-catch";
 import { SeriesCheckoutNotice } from "./_components/series-checkout-notice";
 import {
   ReadingActionLink,
@@ -701,14 +702,18 @@ const SeriesDetailContent = async (
                       className="group flex items-center gap-3 py-3 has-data-finished:text-muted-foreground"
                       href={`/series/${series.publicId}/episodes/${episode.publicId}`}
                     >
-                      <Suspense fallback={<EpisodeReadMarkPlaceholder />}>
-                        <EpisodeReadMark
-                          episodePublicId={episode.publicId}
-                          episodes={episodes}
-                          seriesId={series.id}
-                          tenantId={tenantId}
-                        />
-                      </Suspense>
+                      <EpisodeReadStateErrorCatch
+                        fallback={<EpisodeReadMarkPlaceholder />}
+                      >
+                        <Suspense fallback={<EpisodeReadMarkPlaceholder />}>
+                          <EpisodeReadMark
+                            episodePublicId={episode.publicId}
+                            episodes={episodes}
+                            seriesId={series.id}
+                            tenantId={tenantId}
+                          />
+                        </Suspense>
+                      </EpisodeReadStateErrorCatch>
                       {/* An episode without artwork of its own shows the work's,
                         so no row is left with a gap where its picture would
                         be. */}
@@ -772,13 +777,15 @@ const SeriesDetailContent = async (
                                 timeZone={timeZone}
                               />
                             </span>
-                            <Suspense fallback={null}>
-                              <EpisodeReadMarker
-                                episodePublicId={episode.publicId}
-                                seriesId={series.id}
-                                tenantId={tenantId}
-                              />
-                            </Suspense>
+                            <EpisodeReadStateErrorCatch fallback={null}>
+                              <Suspense fallback={null}>
+                                <EpisodeReadMarker
+                                  episodePublicId={episode.publicId}
+                                  seriesId={series.id}
+                                  tenantId={tenantId}
+                                />
+                              </Suspense>
+                            </EpisodeReadStateErrorCatch>
                           </span>
                           <span className="shrink-0 tabular-nums">
                             {formatDate(episode.publishedAt, {
