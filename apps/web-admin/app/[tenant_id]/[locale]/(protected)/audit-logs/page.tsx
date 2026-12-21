@@ -53,7 +53,7 @@ import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
 
 import { ActorFilterCombobox } from "./_components/actor-filter-combobox";
 import { AuditActionSelect } from "./_components/audit-action-select";
-import { AuditLogRows } from "./_components/audit-log-rows";
+import { AuditLogList } from "./_components/audit-log-list";
 import { parseAuditLogFilters } from "./_lib/search-params";
 
 const pageSize = 20;
@@ -216,27 +216,25 @@ const AuditLogsContent = async ({
 
   const linkActor = linkedActor(filters, actorKey);
 
-  const previousHref = result.previousToken
-    ? buildQueryString({
-        action: filters.action,
-        actor: linkActor.actor,
-        actor_public_id: linkActor.actorPublicId,
-        from: filters.from,
-        to: filters.to,
-        token: result.previousToken,
-      })
-    : "";
+  const pageHref = (token: string) =>
+    buildQueryString({
+      action: filters.action,
+      actor: linkActor.actor,
+      actor_public_id: linkActor.actorPublicId,
+      from: filters.from,
+      to: filters.to,
+      token,
+    });
 
-  const nextHref = result.nextToken
-    ? buildQueryString({
-        action: filters.action,
-        actor: linkActor.actor,
-        actor_public_id: linkActor.actorPublicId,
-        from: filters.from,
-        to: filters.to,
-        token: result.nextToken,
-      })
-    : "";
+  const previousHref = result.previousToken
+    ? pageHref(result.previousToken)
+    : undefined;
+
+  const nextHref = result.nextToken ? pageHref(result.nextToken) : undefined;
+
+  const filtered = Boolean(
+    filters.action || filters.actor || filters.from || filters.to
+  );
 
   const appliedActor = filters.actor
     ? appliedAuditActor(
@@ -361,78 +359,15 @@ const AuditLogsContent = async ({
 
       <div className="grid gap-4">
         {result.ok ? (
-          <>
-            <Table.Root>
-              <Table.Header>
-                <Table.Row>
-                  <Table.Head className="w-44">
-                    <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                      <Message message="admin.audit.columns.created_at" />
-                    </Suspense>
-                  </Table.Head>
-                  <Table.Head className="w-56">
-                    <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                      <Message message="admin.audit.columns.actor" />
-                    </Suspense>
-                  </Table.Head>
-                  <Table.Head>
-                    <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                      <Message message="admin.audit.columns.action" />
-                    </Suspense>
-                  </Table.Head>
-                  <Table.Head className="w-32">
-                    <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                      <Message message="admin.audit.columns.outcome" />
-                    </Suspense>
-                  </Table.Head>
-                </Table.Row>
-              </Table.Header>
-              <Table.Body>
-                {result.auditLogs.length === 0 ? (
-                  <Table.EmptyRow colSpan={4}>
-                    <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                      <Message message="admin.audit.empty" />
-                    </Suspense>
-                  </Table.EmptyRow>
-                ) : (
-                  <AuditLogRows
-                    auditLogs={result.auditLogs}
-                    locale={locale}
-                    timeZone={timeZone}
-                  />
-                )}
-              </Table.Body>
-            </Table.Root>
-
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-sm text-muted-foreground">
-                <Suspense fallback={<SkeletonLine className="h-4 w-56" />}>
-                  <Message
-                    message="admin.audit.pagination_description"
-                    values={{
-                      count: pageSize,
-                    }}
-                  />
-                </Suspense>
-              </p>
-              <div className="flex gap-2">
-                {previousHref ? (
-                  <Suspense fallback={<SkeletonButton className="w-40" />}>
-                    <LinkButton href={previousHref} variant="outline">
-                      <Message message="admin.common.previous" />
-                    </LinkButton>
-                  </Suspense>
-                ) : null}
-                {nextHref ? (
-                  <Suspense fallback={<SkeletonButton className="w-40" />}>
-                    <LinkButton href={nextHref} variant="outline">
-                      <Message message="admin.common.next" />
-                    </LinkButton>
-                  </Suspense>
-                ) : null}
-              </div>
-            </div>
-          </>
+          <AuditLogList
+            auditLogs={result.auditLogs}
+            filtered={filtered}
+            locale={locale}
+            nextHref={nextHref}
+            pageSize={pageSize}
+            previousHref={previousHref}
+            timeZone={timeZone}
+          />
         ) : (
           <SectionError.Root>
             <SectionError.Heading>
