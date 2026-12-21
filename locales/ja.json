@@ -7856,7 +7856,12 @@
       "time_left_minutes": "残り{$minutes :integer}分",
       "title": "購入済み一覧",
       "series_bundle_title": "残りの{$count :integer}話",
-      "tip": "チップ"
+      "tip": "チップ",
+      "refund_requested": "返金依頼済み",
+      "refund_requested_note": "{$amount}の返金を依頼済みです。決済事業者が返金を確定すると完了します。",
+      "refunded_note": "決済事業者が{$amount}を返金しました。",
+      "revoked_note": "この購入ではもう閲覧できません。もう一度読むには、改めて購入するか、閲覧できるチケットや購読を利用してください。",
+      "access_ended_at": "{$date}に閲覧終了"
     },
     "ranking": {
       "empty": "ランキングはまだ集計されていません。",
@@ -8050,8 +8055,10 @@
         "excluded": "最新の話のため、無料チケットでは読めません。",
         "guest": "このシリーズは待てば無料です。ログインすると無料チケットでこの話を読めます。",
         "state_failed": "このシリーズの無料チケットを確認できませんでした。",
-        "use_failed": "無料チケットを使えませんでした。しばらくしてからもう一度お試しください。"
-      }
+        "use_failed": "無料チケットを使えませんでした。しばらくしてからもう一度お試しください。",
+        "ready_title": "無料チケットでこのエピソードを読めます"
+      },
+      "access_until": "{$date}まで閲覧可能"
     },
     "auth": {
       "check_spam": "メールが届かない場合は、迷惑メールフォルダもご確認ください。",

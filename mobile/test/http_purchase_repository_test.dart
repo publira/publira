@@ -1451,12 +1451,14 @@ void main() {
           ..revokedAt = '2026-01-11T12:00:00Z',
         purchase('purchase-canceled', active: false)
           ..revokedAt = '2026-01-12T12:00:00Z',
+        purchase('purchase-requested', active: false)
+          ..refundRequestedAmount = 500
+          ..revokedAt = '2026-01-12T12:00:00Z',
         purchase('purchase-active', active: true),
       ];
 
-      final [refunded, canceled, active] = (await repository().listMyPurchases(
-        locale: 'en',
-      )).purchases;
+      final [refunded, canceled, requested, active] =
+          (await repository().listMyPurchases(locale: 'en')).purchases;
 
       expect(refunded.refundedAmount, 500);
       expect(refunded.refundedAt?.toUtc(), DateTime.utc(2026, 1, 11, 12));
@@ -1465,6 +1467,14 @@ void main() {
       expect(canceled.refundedAt, isNull);
       expect(canceled.revokedAt?.toUtc(), DateTime.utc(2026, 1, 12, 12));
       expect(canceled.status, MyPurchaseStatus.canceled);
+      expect(canceled.refundRequestedAmount, 0);
+      expect(canceled.refundPending, isFalse);
+      // A refund staff asked for is still a revocation to the export, and
+      // only the amount waiting tells it apart from a dispute.
+      expect(requested.refundRequestedAmount, 500);
+      expect(requested.status, MyPurchaseStatus.canceled);
+      expect(requested.refundPending, isTrue);
+      expect(refunded.refundPending, isFalse);
       expect(active.revokedAt, isNull);
       expect(active.status, MyPurchaseStatus.active);
     });

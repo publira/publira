@@ -33,7 +33,7 @@ void main() {
   final pages = find.byKey(const ValueKey('episode-page-view'));
   final use = find.byKey(const ValueKey('episode-wait-free-use'));
   final buy = find.byKey(ValueKey('episode-buy-$paidEpisodeId'));
-  final ready = find.byKey(const ValueKey('wait-free-ready'));
+  final ready = find.text('Your free ticket opens this episode');
   final recharging = find.byKey(const ValueKey('wait-free-recharging'));
 
   late FakeCatalogRepository catalog;
@@ -105,10 +105,17 @@ void main() {
       await pumpApp(tester, session: fakeSession);
       await pumpUntilFound(tester, use);
 
+      // The ticket heads the gate in place of why the episode is closed,
+      // which a reader holding the ticket would take as a refusal.
       expect(ready, findsOneWidget);
       expect(
         find.textContaining('Your free ticket for this series is ready.'),
         findsOneWidget,
+      );
+      expect(find.text('This episode is paid'), findsNothing);
+      expect(
+        find.textContaining('can be read once it is purchased'),
+        findsNothing,
       );
       expect(waitFree.stateReads, [series.internalId]);
       // The ticket opens it for nothing, so it is offered before the price.
@@ -164,6 +171,9 @@ void main() {
         find.textContaining('Your next free ticket is ready in 5:0'),
         findsOneWidget,
       );
+      // No ticket opens it yet, so the gate still says why it is closed.
+      expect(ready, findsNothing);
+      expect(find.text('This episode is paid'), findsOneWidget);
       expect(use, findsNothing);
       expect(buy, findsOneWidget);
     });

@@ -1256,7 +1256,8 @@ List<RankedSeriesItem> fixtureRankedSeries() {
 /// Each names the next free episode after it, and one [access] withholds also
 /// carries the preview of its first two pages, the way the API answers then.
 /// A locked one opens its first [previewPageCount] pages as a preview. Each
-/// offers the tenant's [tipAmounts] and credits [creators].
+/// offers the tenant's [tipAmounts] and credits [creators]. An entitled one
+/// ends at [entitlementEndsAt].
 Map<String, EpisodeDetail> fixtureEpisodes({
   EpisodeAccess access = EpisodeAccess.free,
   int pageCount = 3,
@@ -1265,6 +1266,7 @@ Map<String, EpisodeDetail> fixtureEpisodes({
   EpisodePurchaseSurface paidSurface = EpisodePurchaseSurface.all,
   EpisodeEntitlementSource entitlementSource =
       EpisodeEntitlementSource.unspecified,
+  DateTime? entitlementEndsAt,
   bool rented = false,
   EpisodeCampaign? campaign,
   String storeProductId = '',
@@ -1297,6 +1299,7 @@ Map<String, EpisodeDetail> fixtureEpisodes({
         seriesEyeCatchVariants: item.eyeCatchVariants,
         access: access,
         entitlementSource: entitlementSource,
+        entitlementEndsAt: entitlementEndsAt,
         previousEpisode: index == 0
             ? null
             : fixtureNeighbor(episodes[index - 1]),

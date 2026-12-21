@@ -7856,7 +7856,12 @@
       "time_left_minutes": "{$minutes :integer} min left",
       "title": "Purchases",
       "series_bundle_title": "Remaining episodes ({$count :integer})",
-      "tip": "Tip"
+      "tip": "Tip",
+      "refund_requested": "Refund requested",
+      "refund_requested_note": "A refund of {$amount} has been requested. It is complete once the payment provider confirms it.",
+      "refunded_note": "The payment provider has refunded {$amount}.",
+      "revoked_note": "This purchase no longer opens anything to read. To read again, buy it again, or use a ticket or a subscription that opens it.",
+      "access_ended_at": "Access ended {$date}"
     },
     "ranking": {
       "empty": "No ranking has been computed yet.",
@@ -8050,8 +8055,10 @@
         "excluded": "This is one of the newest episodes, which a free ticket cannot open.",
         "guest": "This series is free if you wait: sign in to read this episode with a free ticket.",
         "state_failed": "Your free ticket for this series could not be checked.",
-        "use_failed": "Your free ticket could not be used. Try again in a moment."
-      }
+        "use_failed": "Your free ticket could not be used. Try again in a moment.",
+        "ready_title": "Your free ticket opens this episode"
+      },
+      "access_until": "Readable until {$date}"
     },
     "auth": {
       "check_spam": "If the email does not arrive, check your spam folder.",

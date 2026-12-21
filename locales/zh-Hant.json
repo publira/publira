@@ -7856,7 +7856,12 @@
       "time_left_minutes": "剩餘{$minutes :integer}分鐘",
       "title": "已購買",
       "series_bundle_title": "剩餘的{$count :integer}章",
-      "tip": "打賞"
+      "tip": "打賞",
+      "refund_requested": "已申請退款",
+      "refund_requested_note": "已申請退款{$amount}。支付服務商確認退款後即完成。",
+      "refunded_note": "支付服務商已退款{$amount}。",
+      "revoked_note": "此購買已無法用於閱讀。如需再次閱讀，請重新購買，或使用可閱讀的閱讀券或訂閱。",
+      "access_ended_at": "{$date}閱讀已結束"
     },
     "ranking": {
       "empty": "尚未產生排行榜。",
@@ -8050,8 +8055,10 @@
         "excluded": "這是最新的章節之一，無法使用免費券閱讀。",
         "guest": "本系列等待即可免費閱讀：登入後可使用免費券閱讀本章。",
         "state_failed": "無法確認您在本系列的免費券。",
-        "use_failed": "無法使用免費券。請稍後再試。"
-      }
+        "use_failed": "無法使用免費券。請稍後再試。",
+        "ready_title": "可使用免費券閱讀本章"
+      },
+      "access_until": "可閱讀至{$date}"
     },
     "auth": {
       "check_spam": "如果沒有收到郵件，請查看垃圾郵件資料夾。",

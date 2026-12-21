@@ -112,6 +112,17 @@ String formatCountdown(Duration remaining) {
       '${twoDigits(seconds % 60)}';
 }
 
+/// What using the ready ticket [offer] at [now] opens the episode until.
+String waitFreeReadyMessage(
+  AppMessages messages,
+  WaitFreeReady offer,
+  DateTime now,
+) => messages.viewerWaitFreeReady(
+  date: messages.formatDateTimeWithWeekday(
+    now.add(Duration(hours: offer.accessHours)),
+  ),
+);
+
 /// The sentence a locked episode's gate says about [offer], under why the
 /// body is closed.
 ///
@@ -186,13 +197,9 @@ class _WaitFreeNoticeState extends State<WaitFreeNotice> {
         messages.viewerWaitFreeExcluded,
       ),
       WaitFreeGuest() => ('wait-free-guest', messages.viewerWaitFreeGuest),
-      WaitFreeReady(:final accessHours) => (
+      final WaitFreeReady offer => (
         'wait-free-ready',
-        messages.viewerWaitFreeReady(
-          date: messages.formatDateTimeWithWeekday(
-            widget.now().add(Duration(hours: accessHours)),
-          ),
-        ),
+        waitFreeReadyMessage(messages, offer, widget.now()),
       ),
       WaitFreeRecharging(:final nextAvailableAt) => (
         'wait-free-recharging',
