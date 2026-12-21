@@ -3,6 +3,7 @@ import {
   ConnectError,
   ErrorInfoSchema,
 } from "@publira/api-client/errors";
+import { getTenantDomainCandidates } from "@publira/utils/request-host";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockGetTenantByDomain, mockReadTagRevalidatedAt } = vi.hoisted(() => ({
@@ -23,6 +24,35 @@ vi.mock("@publira/api-client/admin/client", () => ({
 vi.mock("@publira/next-cache-handlers/tags", () => ({
   readTagRevalidatedAt: mockReadTagRevalidatedAt,
 }));
+
+const NORMALIZED_TENANT_ID = "018f0e6a-1000-7000-8000-000000000002";
+const LEGACY_TENANT_ID = "018f0e6a-1000-7000-8000-000000000003";
+
+/**
+ * Answers the first candidate a tenant's console host is stored as, in the
+ * order the request lists them, the way `GetTenantByDomain` does.
+ */
+const storeConsoleHosts = (stored: Record<string, string>) => {
+  mockGetTenantByDomain.mockImplementation(
+    ({ domains = [] }: { domains?: string[] }) => {
+      const tenantId = domains
+        .map((domain) => stored[domain])
+        .find((id) => id !== undefined);
+
+      return tenantId === undefined
+        ? Promise.reject(new ConnectError("tenant not found", Code.NotFound))
+        : Promise.resolve({ defaultLocale: "en", tenantId });
+    }
+  );
+};
+
+const resolveHost = async (host: string) => {
+  const { resolveTenantRouting } = await import("./tenant");
+
+  return resolveTenantRouting(
+    getTenantDomainCandidates(new Headers({ Host: host }))
+  );
+};
 
 describe("tenant", () => {
   beforeEach(async () => {
@@ -315,5 +345,55 @@ describe("tenant", () => {
     await expect(resolveTenantRouting(["admin.paused.example"])).resolves.toBe(
       SUSPENDED_TENANT
     );
+  });
+
+  describe("a request for a fully qualified host", () => {
+    it("reaches the tenant whose console host is stored without the dot", async () => {
+      storeConsoleHosts({ "admin.shop.example:3080": NORMALIZED_TENANT_ID });
+
+      await expect(resolveHost("admin.shop.example.:3080")).resolves.toEqual({
+        defaultLocale: "en",
+        tenantId: NORMALIZED_TENANT_ID,
+      });
+      expect(mockGetTenantByDomain).toHaveBeenCalledWith({
+        domains: ["admin.shop.example.:3080", "admin.shop.example:3080"],
+      });
+    });
+
+    it("prefers a console host still stored with its dot", async () => {
+      storeConsoleHosts({
+        "console.shop.example": NORMALIZED_TENANT_ID,
+        "console.shop.example.": LEGACY_TENANT_ID,
+      });
+
+      await expect(resolveHost("console.shop.example.")).resolves.toEqual({
+        defaultLocale: "en",
+        tenantId: LEGACY_TENANT_ID,
+      });
+    });
+
+    it("looks up an undotted console host as it is", async () => {
+      storeConsoleHosts({
+        "console.shop.example": NORMALIZED_TENANT_ID,
+        "console.shop.example.": LEGACY_TENANT_ID,
+      });
+
+      await expect(resolveHost("console.shop.example")).resolves.toEqual({
+        defaultLocale: "en",
+        tenantId: NORMALIZED_TENANT_ID,
+      });
+      expect(mockGetTenantByDomain).toHaveBeenCalledWith({
+        domains: ["console.shop.example"],
+      });
+    });
+
+    it("resolves an unknown dotted console host to no tenant", async () => {
+      storeConsoleHosts({ "console.shop.example": NORMALIZED_TENANT_ID });
+
+      await expect(resolveHost("console.unknown.example.")).resolves.toEqual({
+        defaultLocale: null,
+        tenantId: null,
+      });
+    });
   });
 });

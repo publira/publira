@@ -175,6 +175,44 @@ describe("getTenantDomainCandidates", () => {
     ).toEqual(["store.example:8443"]);
   });
 
+  it("follows a dotted host with its undotted form", () => {
+    expect(
+      getTenantDomainCandidates(new Headers({ Host: "Shop.Example." }))
+    ).toEqual(["shop.example.", "shop.example"]);
+  });
+
+  it("keeps the port in both forms of a dotted host", () => {
+    expect(
+      getTenantDomainCandidates(new Headers({ Host: "shop.example.:3080" }))
+    ).toEqual(["shop.example.:3080", "shop.example:3080"]);
+  });
+
+  it("follows the dotted host the edge named, not the one it was sent to", () => {
+    expect(
+      getTenantDomainCandidates(
+        new Headers({
+          Forwarded: "host=Shop.Example.:8443",
+          Host: "web-storefront:3000",
+        })
+      )
+    ).toEqual(["shop.example.:8443", "shop.example:8443"]);
+  });
+
+  it("names no other host for a lone dot", () => {
+    expect(getTenantDomainCandidates(new Headers({ Host: "." }))).toEqual([
+      ".",
+    ]);
+  });
+
+  it("does not read the colons of a bracketed IPv6 address as a port", () => {
+    expect(getTenantDomainCandidates(new Headers({ Host: "[::1]" }))).toEqual([
+      "[::1]",
+    ]);
+    expect(
+      getTenantDomainCandidates(new Headers({ Host: "[::1]:3000" }))
+    ).toEqual(["[::1]:3000"]);
+  });
+
   it("returns an empty array when no header is present", () => {
     expect(getTenantDomainCandidates(new Headers())).toEqual([]);
   });

@@ -81,7 +81,35 @@ const normalizeRequestHost = (value: string): string => {
   return host;
 };
 
-/** The stored tenant domains {@link getRequestHost} can match. */
+/**
+ * The host without the trailing dot of a fully qualified name, keeping its
+ * port, or `null` when it has no such dot or nothing is left without it.
+ */
+const undottedHost = (host: string): string | null => {
+  const colon = host.lastIndexOf(":");
+  // The colon of a bracketed IPv6 address is not a port's.
+  const hasPort = colon !== -1 && !host.slice(colon).includes("]");
+  const name = hasPort ? host.slice(0, colon) : host;
+  const port = hasPort ? host.slice(colon) : "";
+
+  if (!name.endsWith(".") || name.length === 1) {
+    return null;
+  }
+
+  return name.slice(0, -1) + port;
+};
+
+/**
+ * The stored tenant domains {@link getRequestHost} can match, in the order
+ * the domain lookup tries them.
+ *
+ * A fully qualified name such as `shop.example.` names the same host as
+ * `shop.example`, which is the form a tenant's host is stored in, so a host
+ * with a trailing dot is followed by the same host without it. The host as
+ * the request spelled it comes first: a row stored before hosts were
+ * normalized can still hold the dotted form, and that row is the one the
+ * request was sent to.
+ */
 export const getTenantDomainCandidates = (headers: HeadersLike): string[] => {
   const host = getRequestHost(headers);
 
@@ -91,5 +119,11 @@ export const getTenantDomainCandidates = (headers: HeadersLike): string[] => {
 
   const normalized = normalizeRequestHost(host);
 
-  return normalized.length > 0 ? [normalized] : [];
+  if (normalized.length === 0) {
+    return [];
+  }
+
+  const undotted = undottedHost(normalized);
+
+  return undotted === null ? [normalized] : [normalized, undotted];
 };
