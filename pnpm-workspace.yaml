@@ -65,7 +65,7 @@ overrides:
 # it adds to <head>. The patch holds hydration until the runtime has caught up.
 # Drop it once Next.js does that itself (#8000).
 patchedDependencies:
-  next@16.5.3: patches/next@16.5.3.patch
+  next: patches/next.patch
 savePrefix: ""
 
 ghReleaseTools:
