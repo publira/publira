@@ -34,13 +34,15 @@ vi.mock("@dnd-kit/react", () => ({
   DragDropProvider: ({ children }: { children: ReactNode }) => children,
 }));
 
-vi.mock("@dnd-kit/react/sortable", () => ({
-  useSortable: () => ({
+const useSortable = vi.hoisted(() =>
+  vi.fn(() => ({
     handleRef: vi.fn(),
     isDragging: false,
     ref: vi.fn(),
-  }),
-}));
+  }))
+);
+
+vi.mock("@dnd-kit/react/sortable", () => ({ useSortable }));
 
 const firstEpisode: EpisodeItem = {
   availability: "",
@@ -87,6 +89,7 @@ const renderList = (
 
 afterEach(() => {
   cleanup();
+  useSortable.mockClear();
 });
 
 describe("EpisodesSortableList", () => {
@@ -102,6 +105,14 @@ describe("EpisodesSortableList", () => {
     ).toBe("/series/SERIES001/episodes/EPISODE001");
   });
 
+  it("makes each of an editor's rows a draggable", () => {
+    renderList(true);
+
+    expect(useSortable).toHaveBeenCalledWith(
+      expect.objectContaining({ disabled: false, id: "EPISODE001-ID" })
+    );
+  });
+
   it("offers an auditor only to view each episode", () => {
     renderList(false);
 
@@ -111,6 +122,20 @@ describe("EpisodesSortableList", () => {
     expect(
       screen.getByRole("link", { name: "View" }).getAttribute("href")
     ).toBe("/series/SERIES001/episodes/EPISODE001");
+  });
+
+  it("lists an auditor's episodes as plain rows rather than draggables", () => {
+    renderList(false);
+
+    expect(useSortable).not.toHaveBeenCalled();
+
+    const row = screen.getByRole("listitem");
+
+    expect(row.hasAttribute("aria-disabled")).toBe(false);
+    expect(row.hasAttribute("tabindex")).toBe(false);
+    expect(screen.getByRole("list", { name: "Episodes" }).contains(row)).toBe(
+      true
+    );
   });
 
   it("marks a priced episode that opens pages before a purchase", () => {
