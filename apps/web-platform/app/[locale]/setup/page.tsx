@@ -1,10 +1,15 @@
 import * as AuthScreen from "@publira/layouts/auth-screen";
 import { FormMessage } from "@publira/ui-components/form-message";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
 import { isSetupCompleted } from "#lib/setup";
@@ -65,7 +70,14 @@ const SetupPage = () => (
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthScreen.Header>
-        <AuthScreen.Title>Publira</AuthScreen.Title>
+        <AuthScreen.TitleRow>
+          <AuthScreen.Title>Publira</AuthScreen.Title>
+          <Suspense fallback={<SkeletonButton size="icon" />}>
+            <ConsoleHelpLink href="/operations/platform-console#the-first-operator">
+              <Message message="platform.auth.setup.title" />
+            </ConsoleHelpLink>
+          </Suspense>
+        </AuthScreen.TitleRow>
         <AuthScreen.Tagline>
           <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
             <Message message="platform.auth.setup.title" />

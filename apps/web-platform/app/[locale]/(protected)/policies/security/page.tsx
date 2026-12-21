@@ -1,9 +1,14 @@
 import * as ConsolePage from "@publira/layouts/admin/console-page";
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
 import { getPlatformPolicy } from "#lib/platform-policy";
@@ -50,11 +55,18 @@ const SecurityPage = () => (
   <ConsolePage.Root>
     <ConsolePage.Header>
       <ConsolePage.Heading>
-        <ConsolePage.Title>
-          <Suspense fallback={<SkeletonLine className="h-8 w-24" />}>
-            <Message message="platform.policy.security.heading" />
+        <ConsolePage.TitleRow>
+          <ConsolePage.Title>
+            <Suspense fallback={<SkeletonLine className="h-8 w-24" />}>
+              <Message message="platform.policy.security.heading" />
+            </Suspense>
+          </ConsolePage.Title>
+          <Suspense fallback={<SkeletonButton size="icon" />}>
+            <ConsoleHelpLink href="/operations/platform-policies#security">
+              <Message message="platform.policy.security.heading" />
+            </ConsoleHelpLink>
           </Suspense>
-        </ConsolePage.Title>
+        </ConsolePage.TitleRow>
         <ConsolePage.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
             <Message message="platform.policy.security.page_description" />

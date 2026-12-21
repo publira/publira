@@ -11,6 +11,7 @@ import {
 import type { Metadata } from "next";
 import { Fragment, Suspense } from "react";
 
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import * as Reauthentication from "#components/reauthentication";
 import { getMessages } from "#lib/get-messages";
@@ -197,11 +198,18 @@ const RateLimitsPage = () => (
   <ConsolePage.Root>
     <ConsolePage.Header>
       <ConsolePage.Heading>
-        <ConsolePage.Title>
-          <Suspense fallback={<SkeletonLine className="h-8 w-32" />}>
-            <Message message="platform.policy.rate_limits.heading" />
+        <ConsolePage.TitleRow>
+          <ConsolePage.Title>
+            <Suspense fallback={<SkeletonLine className="h-8 w-32" />}>
+              <Message message="platform.policy.rate_limits.heading" />
+            </Suspense>
+          </ConsolePage.Title>
+          <Suspense fallback={<SkeletonButton size="icon" />}>
+            <ConsoleHelpLink href="/operations/platform-policies#rate-limits">
+              <Message message="platform.policy.rate_limits.heading" />
+            </ConsoleHelpLink>
           </Suspense>
-        </ConsolePage.Title>
+        </ConsolePage.TitleRow>
         <ConsolePage.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
             <Message message="platform.policy.rate_limits.page_description" />

@@ -9156,6 +9156,7 @@
       "custom_label": "사용자 지정 URL",
       "disabled_description": "도움말 링크를 표시하지 않습니다.",
       "disabled_label": "사용 안 함",
+      "link_label": "{#screen}이 화면{/screen} 도움말(새 탭에서 열림)",
       "mode_legend": "도움말 링크",
       "mode_required": "도움말 링크가 연결될 곳을 선택해 주세요.",
       "official_description": "Publira 공식 문서로 연결합니다.",

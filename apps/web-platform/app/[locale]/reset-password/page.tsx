@@ -1,8 +1,9 @@
 import * as AuthScreen from "@publira/layouts/auth-screen";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
 
@@ -18,7 +19,14 @@ const ResetPasswordPage = () => (
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthScreen.Header>
-        <AuthScreen.Title>Publira</AuthScreen.Title>
+        <AuthScreen.TitleRow>
+          <AuthScreen.Title>Publira</AuthScreen.Title>
+          <Suspense fallback={<SkeletonButton size="icon" />}>
+            <ConsoleHelpLink href="/operations/platform-console#an-operators-own-account">
+              <Message message="platform.auth.reset_password.description" />
+            </ConsoleHelpLink>
+          </Suspense>
+        </AuthScreen.TitleRow>
         <AuthScreen.Tagline>
           <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
             <Message message="platform.auth.reset_password.description" />

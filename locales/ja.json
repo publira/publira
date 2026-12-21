@@ -9156,6 +9156,7 @@
       "custom_label": "カスタムURL",
       "disabled_description": "ヘルプリンクを表示しません。",
       "disabled_label": "無効",
+      "link_label": "{#screen}この画面{/screen}のヘルプ (新しいタブで開きます)",
       "mode_legend": "ヘルプリンク",
       "mode_required": "ヘルプリンクのリンク先を選んでください。",
       "official_description": "Publiraの公式ドキュメントにリンクします。",

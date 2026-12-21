@@ -9156,6 +9156,7 @@
       "custom_label": "自定义URL",
       "disabled_description": "不显示帮助链接。",
       "disabled_label": "禁用",
+      "link_label": "{#screen}此界面{/screen}的帮助（在新标签页中打开）",
       "mode_legend": "帮助链接",
       "mode_required": "请选择帮助链接的目标。",
       "official_description": "链接到Publira的官方文档。",

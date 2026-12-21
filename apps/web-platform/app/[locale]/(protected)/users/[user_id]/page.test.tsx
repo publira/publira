@@ -40,6 +40,12 @@ vi.mock("./_lib/actions", () => ({
   unsuspendEndUserAction: vi.fn(),
 }));
 
+// The Help link reads the platform's Help policy through a cached read,
+// which needs the Cache Components runtime; its own tests cover it.
+vi.mock("#components/console-help-link", () => ({
+  ConsoleHelpLink: () => null,
+}));
+
 vi.mock("next/link", () => ({
   default: ({ children, href, ...props }: React.ComponentProps<"a">) => (
     <a href={href} {...props}>

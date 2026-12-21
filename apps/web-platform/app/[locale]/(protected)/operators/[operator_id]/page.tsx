@@ -21,6 +21,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { ConsoleHelpLink } from "#components/console-help-link";
 import * as DangerConfirmButton from "#components/danger-confirm-button";
 import { Message } from "#components/message";
 import * as Reauthentication from "#components/reauthentication";
@@ -151,16 +152,28 @@ const OperatorDetailContent = async ({
     <>
       <ConsolePage.Header>
         <ConsolePage.Heading>
-          <ConsolePage.Title>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-              <Message
-                message="platform.operators.detail_title"
-                values={{
-                  name: operator.name,
-                }}
-              />
+          <ConsolePage.TitleRow>
+            <ConsolePage.Title>
+              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                <Message
+                  message="platform.operators.detail_title"
+                  values={{
+                    name: operator.name,
+                  }}
+                />
+              </Suspense>
+            </ConsolePage.Title>
+            <Suspense fallback={<SkeletonButton size="icon" />}>
+              <ConsoleHelpLink href="/operations/platform-console#managing-operators">
+                <Message
+                  message="platform.operators.detail_title"
+                  values={{
+                    name: operator.name,
+                  }}
+                />
+              </ConsoleHelpLink>
             </Suspense>
-          </ConsolePage.Title>
+          </ConsolePage.TitleRow>
           <ConsolePage.Description>
             <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
               <Message message="platform.operators.detail_description" />

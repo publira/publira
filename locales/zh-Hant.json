@@ -9156,6 +9156,7 @@
       "custom_label": "自訂URL",
       "disabled_description": "不顯示說明連結。",
       "disabled_label": "停用",
+      "link_label": "{#screen}此畫面{/screen}的說明（在新分頁中開啟）",
       "mode_legend": "說明連結",
       "mode_required": "請選擇說明連結的目標。",
       "official_description": "連結至Publira的官方文件。",

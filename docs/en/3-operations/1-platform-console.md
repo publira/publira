@@ -92,6 +92,10 @@ On the same screen:
 
 Neither can be done to your own account.
 
+## Notifications
+
+The bell in the console's header counts the notifications addressed to you that you have not read, and lists the newest of them. **View all** opens **Notifications**, which lists every one, newest first, with a link to the tenant one is about. Every operator is notified when a scheduled episode could not be published, when a tenant was deleted, and when deleting a tenant stopped on an error. **Mark as read** marks one notification, and **Mark all as read** marks every one.
+
 ## An operator's own account
 
 **Account settings**, in the account menu of the console's header, changes your email address. A confirmation link is mailed to both the current and the new address. Each link opens a screen with **Confirm the change**, and the change takes effect once it has been chosen on both.
