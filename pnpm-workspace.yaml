@@ -57,6 +57,15 @@ minimumReleaseAgeExclude:
 # keeps. Drop this once both accept ^11.
 overrides:
   minimatch@10: 11.0.18
+
+# experimental.externalBrowserRuntime has React write its runtime as an async
+# script after the app's own, so hydration can start before the runtime has put
+# the streamed boundaries in place. React then renders those again on the
+# client and leaves the metadata they streamed behind in <body>, beside the copy
+# it adds to <head>. The patch holds hydration until the runtime has caught up.
+# Drop it once Next.js does that itself (#8000).
+patchedDependencies:
+  next@16.5.3: patches/next@16.5.3.patch
 savePrefix: ""
 
 ghReleaseTools:

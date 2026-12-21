@@ -1,3 +1,5 @@
+import { setTimeout } from "node:timers/promises";
+
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
@@ -35,6 +37,40 @@ const expectCanonical = async (page: Page, href: string): Promise<void> => {
     "href",
     href
   );
+};
+
+/**
+ * Holds React's external browser runtime, the script that puts each streamed
+ * boundary in place, until well after the app's own scripts have run. Nothing
+ * orders it before them, and a page that hydrated without it would render its
+ * streamed boundaries again on the client, metadata included.
+ *
+ * Returns whether the runtime was found, so a test fails rather than passing
+ * without having held anything back.
+ */
+const holdBackExternalBrowserRuntime = async (
+  page: Page
+): Promise<() => boolean> => {
+  let heldBack = false;
+
+  await page.route(
+    (url) =>
+      url.pathname.startsWith("/_next/static/chunks/") &&
+      url.pathname.endsWith(".js"),
+    async (route) => {
+      const response = await route.fetch();
+      const body = await response.text();
+
+      if (body.includes("installFizzInstrObserver")) {
+        heldBack = true;
+        await setTimeout(2000);
+      }
+
+      await route.fulfill({ body, response });
+    }
+  );
+
+  return () => heldBack;
 };
 
 /** Every supported locale and `x-default`, each at its absolute address. */
@@ -98,6 +134,23 @@ test.describe("web-storefront canonical and language alternate links", () => {
       en: `${SEED_ORIGIN}/privacy`,
       "x-default": `${SEED_ORIGIN}/privacy`,
     });
+  });
+
+  test("a page whose streamed boundaries are put in place after its scripts run still names one canonical URL", async ({
+    page,
+  }) => {
+    const errors: Error[] = [];
+    page.on("pageerror", (error) => {
+      errors.push(error);
+    });
+    const heldBack = await holdBackExternalBrowserRuntime(page);
+
+    await page.goto(storefrontPath("/ranking"));
+
+    expect(heldBack()).toBe(true);
+    await expectCanonical(page, `${SEED_ORIGIN}/ranking`);
+    await expect(page.locator('meta[property="og:image"]')).toHaveCount(1);
+    expect(errors).toEqual([]);
   });
 
   test("the tenant default locale is canonical at the unprefixed URL", async ({
