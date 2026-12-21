@@ -869,6 +869,7 @@ class HttpPurchaseRepository implements PurchaseRepository {
       listPrice: purchase.listPrice,
       promotionCode: purchase.promotionCode.trim(),
       refundedAmount: purchase.refundedAmount,
+      refundRequestedAmount: purchase.refundRequestedAmount,
       purchasedAt: _readInstant(purchase.purchasedAt),
       expiresAt: _readInstant(purchase.expiresAt),
       refundedAt: _readInstant(purchase.refundedAt),

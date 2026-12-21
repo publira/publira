@@ -78,6 +78,7 @@ class MyPurchase {
     this.promotionCode = '',
     this.kind = PurchaseKind.purchase,
     this.refundedAmount = 0,
+    this.refundRequestedAmount = 0,
     this.purchasedAt,
     this.expiresAt,
     this.refundedAt,
@@ -181,6 +182,21 @@ class MyPurchase {
   /// What has been refunded to the reader so far, in the same unit as
   /// [price].
   final int refundedAmount;
+
+  /// What of a refund the tenant's staff asked the payment provider for the
+  /// provider has yet to report, in the same unit as [price], and 0 while no
+  /// such refund waits. Asking for everything not refunded yet revokes the
+  /// purchase at once, so [revokedAt] is set beside it, where a refund in
+  /// part leaves the purchase open meanwhile. Once the provider reports it,
+  /// it counts in [refundedAmount] instead. 0 as well from a server of
+  /// v0.9.2 or earlier, which does not say.
+  final int refundRequestedAmount;
+
+  /// Whether the purchase stopped opening its episode while a refund staff
+  /// asked for waits for the payment provider, which is not yet the refund
+  /// [MyPurchaseStatus.refunded] marks, nor a revocation for another reason.
+  bool get refundPending =>
+      status == MyPurchaseStatus.canceled && refundRequestedAmount > 0;
 
   /// When the refunds reached [price], and `null` until they do.
   final DateTime? refundedAt;

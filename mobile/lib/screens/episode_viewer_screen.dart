@@ -936,8 +936,17 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
             lock: _paymentLock,
           )
         : null;
+    // A ready ticket opens the body for nothing, so the gate leads with it
+    // rather than with why the body is closed, which a reader holding the
+    // ticket would read as a refusal. A checkout the reader just cancelled is
+    // still said first, with the ticket under it.
+    final ticketLeads =
+        waitFree is WaitFreeReady &&
+        widget.checkout != CheckoutOutcome.cancelled;
     final String message;
-    if (widget.checkout == CheckoutOutcome.cancelled) {
+    if (waitFree is WaitFreeReady && ticketLeads) {
+      message = waitFreeReadyMessage(messages, waitFree, DateTime.now());
+    } else if (widget.checkout == CheckoutOutcome.cancelled) {
       message = messages.purchaseCancelled;
     } else if (soldOnWeb) {
       message = signedIn
@@ -1015,11 +1024,15 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
               endsAt: campaign.endsAt,
               alignment: WrapAlignment.center,
             ),
-      title: afterPreview
+      title: ticketLeads
+          ? messages.viewerWaitFreeReadyTitle
+          : afterPreview
           ? messages.viewerPreviewEndedTitle
           : messages.viewerLockedTitle,
       message: message,
       notice: switch ((waitFree, coinSection)) {
+        (_, final coinSection?) when ticketLeads => coinSection,
+        (_, null) when ticketLeads => null,
         (null, null) => null,
         (final waitFree?, null) => WaitFreeNotice(
           offer: waitFree,

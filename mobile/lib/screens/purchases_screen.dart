@@ -458,10 +458,16 @@ class _PurchaseRow extends StatelessWidget {
           price: messages.formatPrice(purchase.price, purchase.currency),
         ),
       // A refunded or canceled purchase closed before its reading period
-      // ran out, so neither the period nor its end says when it stopped.
+      // ran out, so neither the period nor its end says when it stopped: the
+      // revocation does.
       ...switch (status) {
         _ when opensNothing => const [],
-        MyPurchaseStatus.refunded || MyPurchaseStatus.canceled => const [],
+        MyPurchaseStatus.refunded || MyPurchaseStatus.canceled => [
+          if (purchase.revokedAt case final revokedAt?)
+            messages.purchasesAccessEndedAt(
+              date: messages.formatDateTime(revokedAt),
+            ),
+        ],
         _ when expiresAt == null => [messages.purchasesNoExpiry],
         MyPurchaseStatus.active => [
           messages.purchasesReadableUntil(
@@ -507,8 +513,10 @@ class _PurchaseRow extends StatelessWidget {
       'google_play' => messages.purchasesStoreReceiptGooglePlay,
       _ => null,
     };
-    return ListTile(
-      key: ValueKey('purchase-row-${purchase.id}'),
+    // The notes run the full width of the row under the tile rather than in
+    // the column beside the mark, and the whole row is what opens the
+    // purchase, so they are read before the reader follows it.
+    final tile = ListTile(
       // A pack is of no series, so its details are the only line under it.
       isThreeLine: hasSeries,
       title: AutospacedText(
@@ -552,20 +560,33 @@ class _PurchaseRow extends StatelessWidget {
       // is marked on them.
       trailing: opensNothing && status == MyPurchaseStatus.active
           ? null
-          : _PurchaseState(status: status),
-      // A volume and the rest of a series open several episodes, which the
-      // series lists, a tip leads back to the episode it was given on, and a
-      // pack has nothing to open.
-      onTap: coinPack
-          ? null
-          : () => context.pushInTab(
-              purchase.item == PurchasedItem.episode || tip
-                  ? AppRoutes.episodeViewerPath(
-                      purchase.seriesId,
-                      purchase.episodeId,
-                    )
-                  : AppRoutes.seriesDetailPath(purchase.seriesId),
-            ),
+          : _PurchaseState(purchase: purchase),
+    );
+    return MergeSemantics(
+      child: InkWell(
+        key: ValueKey('purchase-row-${purchase.id}'),
+        // A volume and the rest of a series open several episodes, which the
+        // series lists, a tip leads back to the episode it was given on, and a
+        // pack has nothing to open.
+        onTap: coinPack
+            ? null
+            : () => context.pushInTab(
+                purchase.item == PurchasedItem.episode || tip
+                    ? AppRoutes.episodeViewerPath(
+                        purchase.seriesId,
+                        purchase.episodeId,
+                      )
+                    : AppRoutes.seriesDetailPath(purchase.seriesId),
+              ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            tile,
+            _PurchaseNotes(purchase: purchase),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -634,25 +655,31 @@ class _RentalTimeLeftState extends State<_RentalTimeLeft> {
 
 /// Whether a purchase still opens its episode, and why not when it does not,
 /// in a word and in a colour, so an ended rental does not read as something
-/// the reader can open, nor a refund as a rental that ran out.
+/// the reader can open, nor a refund as a rental that ran out. A purchase
+/// revoked while a refund staff asked for waits is marked as that rather than
+/// as refunded, which the payment provider has not said yet, or as canceled
+/// like one a dispute revoked.
 class _PurchaseState extends StatelessWidget {
-  const _PurchaseState({required this.status});
+  const _PurchaseState({required this.purchase});
 
-  final MyPurchaseStatus status;
+  final MyPurchase purchase;
 
   @override
   Widget build(BuildContext context) {
     final messages = AppMessages.of(context);
     final colors = Theme.of(context).colorScheme;
+    final status = purchase.status;
     final isActive = status == MyPurchaseStatus.active;
     return Chip(
       key: ValueKey(switch (status) {
+        _ when purchase.refundPending => 'purchase-refund-requested',
         MyPurchaseStatus.active => 'purchase-readable',
         MyPurchaseStatus.expired => 'purchase-expired',
         MyPurchaseStatus.refunded => 'purchase-refunded',
         MyPurchaseStatus.canceled => 'purchase-canceled',
       }),
       label: AutospacedText(switch (status) {
+        _ when purchase.refundPending => messages.purchasesRefundRequested,
         MyPurchaseStatus.active => messages.purchasesReadable,
         MyPurchaseStatus.expired => messages.purchasesExpired,
         MyPurchaseStatus.refunded => messages.purchasesRefunded,
@@ -666,6 +693,76 @@ class _PurchaseState extends StatelessWidget {
       ),
       side: BorderSide.none,
       visualDensity: VisualDensity.compact,
+    );
+  }
+}
+
+/// What the row's details and its mark cannot say, said before the reader taps
+/// the row: a refund staff asked for that the payment provider has yet to
+/// report, apart from what the provider has reported refunded, and, on a
+/// purchase that no longer opens what it bought, that reading again takes a
+/// new way in. A refund in part leaves the purchase readable, so the amount
+/// waiting is said on a readable purchase too.
+class _PurchaseNotes extends StatelessWidget {
+  const _PurchaseNotes({required this.purchase});
+
+  final MyPurchase purchase;
+
+  @override
+  Widget build(BuildContext context) {
+    final messages = AppMessages.of(context);
+    // An amount needs the currency it was paid in, which a row of coins does
+    // not name; nothing is refunded on one anyway.
+    final priced = purchase.currency.isNotEmpty;
+    final revoked =
+        purchase.revokedAt != null &&
+        purchase.item != PurchasedItem.coinPack &&
+        purchase.item != PurchasedItem.tip;
+    final notes = [
+      if (priced && purchase.refundRequestedAmount > 0)
+        (
+          'purchase-refund-requested-note-${purchase.id}',
+          messages.purchasesRefundRequestedNote(
+            amount: messages.formatPrice(
+              purchase.refundRequestedAmount,
+              purchase.currency,
+            ),
+          ),
+        ),
+      if (priced && purchase.refundedAmount > 0)
+        (
+          'purchase-refunded-note-${purchase.id}',
+          messages.purchasesRefundedNote(
+            amount: messages.formatPrice(
+              purchase.refundedAmount,
+              purchase.currency,
+            ),
+          ),
+        ),
+      if (revoked)
+        ('purchase-revoked-note-${purchase.id}', messages.purchasesRevokedNote),
+    ];
+    if (notes.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final theme = Theme.of(context);
+    return Padding(
+      // In line with the tile's own text, and clear of the divider under it.
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (key, text) in notes)
+            AutospacedText(
+              key: ValueKey(key),
+              text,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

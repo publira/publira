@@ -1541,7 +1541,40 @@ void main() {
         find.byKey(const ValueKey('episode-reaction-press')),
         findsOneWidget,
       );
+      // The read names no end, which an older server and a grant with none
+      // both answer, so nothing is said of one.
+      expect(
+        find.byKey(const ValueKey('episode-end-access-until')),
+        findsNothing,
+      );
     });
+
+    for (final source in [
+      EpisodeEntitlementSource.purchase,
+      EpisodeEntitlementSource.accessTicket,
+    ]) {
+      testWidgets('a reader entitled by ${source.name} is told until when '
+          'their own access lasts', (tester) async {
+        catalog.episodes = fixtureEpisodes(
+          access: EpisodeAccess.entitled,
+          entitlementSource: source,
+          entitlementEndsAt: DateTime(2099, 3, 4, 15, 30),
+        );
+        react(readerCredited: false);
+        await pumpApp(tester, session: fakeSession);
+        await turnToEnd(tester);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('episode-end-access-until')),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('Readable until Wed, Mar 4 3:30'),
+          findsOneWidget,
+        );
+      });
+    }
 
     testWidgets('a subscriber is told their plan opens the episode', (
       tester,

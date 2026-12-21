@@ -3449,6 +3449,11 @@ final class AppMessages {
     return _format('mobile.purchase.subscription_unavailable');
   }
 
+  /// `mobile.purchases.access_ended_at`
+  String purchasesAccessEndedAt({required String date}) {
+    return _format('mobile.purchases.access_ended_at', {'date': date});
+  }
+
   /// `mobile.purchases.account_description`
   String get purchasesAccountDescription {
     return _format('mobile.purchases.account_description');
@@ -3545,9 +3550,26 @@ final class AppMessages {
     return _format('mobile.purchases.readable_until', {'date': date});
   }
 
+  /// `mobile.purchases.refund_requested`
+  String get purchasesRefundRequested {
+    return _format('mobile.purchases.refund_requested');
+  }
+
+  /// `mobile.purchases.refund_requested_note`
+  String purchasesRefundRequestedNote({required String amount}) {
+    return _format('mobile.purchases.refund_requested_note', {
+      'amount': amount,
+    });
+  }
+
   /// `mobile.purchases.refunded`
   String get purchasesRefunded {
     return _format('mobile.purchases.refunded');
+  }
+
+  /// `mobile.purchases.refunded_note`
+  String purchasesRefundedNote({required String amount}) {
+    return _format('mobile.purchases.refunded_note', {'amount': amount});
   }
 
   /// `mobile.purchases.registration_number`
@@ -3558,6 +3580,11 @@ final class AppMessages {
   /// `mobile.purchases.rental`
   String get purchasesRental {
     return _format('mobile.purchases.rental');
+  }
+
+  /// `mobile.purchases.revoked_note`
+  String get purchasesRevokedNote {
+    return _format('mobile.purchases.revoked_note');
   }
 
   /// `mobile.purchases.series_bundle_title`
@@ -4733,6 +4760,11 @@ final class AppMessages {
     return _format('mobile.verify_email.verifying');
   }
 
+  /// `mobile.viewer.access_until`
+  String viewerAccessUntil({required String date}) {
+    return _format('mobile.viewer.access_until', {'date': date});
+  }
+
   /// `mobile.viewer.age_restricted.add_birth_date`
   String get viewerAgeRestrictedAddBirthDate {
     return _format('mobile.viewer.age_restricted.add_birth_date');
@@ -4976,6 +5008,11 @@ final class AppMessages {
   /// `mobile.viewer.wait_free.ready`
   String viewerWaitFreeReady({required String date}) {
     return _format('mobile.viewer.wait_free.ready', {'date': date});
+  }
+
+  /// `mobile.viewer.wait_free.ready_title`
+  String get viewerWaitFreeReadyTitle {
+    return _format('mobile.viewer.wait_free.ready_title');
   }
 
   /// `mobile.viewer.wait_free.recharging`
@@ -5728,6 +5765,7 @@ const _jaSources = <String, String>{
   'mobile.purchase.subscription_failed': '購読の手続きを開始できませんでした。時間をおいて再試行してください。',
   'mobile.purchase.subscription_unavailable':
       '現在このプランはアプリで購読できません。時間をおいて再試行してください。',
+  'mobile.purchases.access_ended_at': '{\$date}に閲覧終了',
   'mobile.purchases.account_description':
       'この端末に保存していないエピソードも含め、購入したエピソードとパックを確認できます。',
   'mobile.purchases.canceled': '取り消し済み',
@@ -5748,9 +5786,15 @@ const _jaSources = <String, String>{
   'mobile.purchases.purchased_at': '{\$date}に購入',
   'mobile.purchases.readable': '閲覧可能',
   'mobile.purchases.readable_until': '{\$date}まで閲覧可能',
+  'mobile.purchases.refund_requested': '返金依頼済み',
+  'mobile.purchases.refund_requested_note':
+      '{\$amount}の返金を依頼済みです。決済事業者が返金を確定すると完了します。',
   'mobile.purchases.refunded': '返金済み',
+  'mobile.purchases.refunded_note': '決済事業者が{\$amount}を返金しました。',
   'mobile.purchases.registration_number': '登録番号{\$number}',
   'mobile.purchases.rental': 'レンタル',
+  'mobile.purchases.revoked_note':
+      'この購入ではもう閲覧できません。もう一度読むには、改めて購入するか、閲覧できるチケットや購読を利用してください。',
   'mobile.purchases.series_bundle_title': '残りの{\$count :integer}話',
   'mobile.purchases.sign_in_prompt': 'ログインすると、購入したエピソードを確認できます。',
   'mobile.purchases.store_receipt_app_store': 'この購入の領収書はApp Storeが発行しています。',
@@ -6013,6 +6057,7 @@ const _jaSources = <String, String>{
   'mobile.verify_email.title': 'メール確認',
   'mobile.verify_email.verified': 'メールアドレスの確認が完了しました。ログインしてください。',
   'mobile.verify_email.verifying': 'メールアドレスを確認しています…',
+  'mobile.viewer.access_until': '{\$date}まで閲覧可能',
   'mobile.viewer.age_restricted.add_birth_date': '生年月日を登録する',
   'mobile.viewer.age_restricted.guest':
       'この作品を開くには年齢の確認が必要です。生年月日を登録したアカウントでログインしてください。',
@@ -6069,6 +6114,7 @@ const _jaSources = <String, String>{
   'mobile.viewer.wait_free.excluded': '最新の話のため、無料チケットでは読めません。',
   'mobile.viewer.wait_free.guest': 'このシリーズは待てば無料です。ログインすると無料チケットでこの話を読めます。',
   'mobile.viewer.wait_free.ready': 'このシリーズの無料チケットが使えます。使うとこの話を{\$date}まで読めます。',
+  'mobile.viewer.wait_free.ready_title': '無料チケットでこのエピソードを読めます',
   'mobile.viewer.wait_free.recharging': '次の無料チケットはあと{\$time}で使えるようになります。',
   'mobile.viewer.wait_free.state_failed': 'このシリーズの無料チケットを確認できませんでした。',
   'mobile.viewer.wait_free.use': '無料チケットで読む',
@@ -6954,6 +7000,7 @@ const _enSources = <String, String>{
       'Could not start the subscription. Try again later.',
   'mobile.purchase.subscription_unavailable':
       'This plan cannot be subscribed to in the app right now. Try again later.',
+  'mobile.purchases.access_ended_at': 'Access ended {\$date}',
   'mobile.purchases.account_description':
       'Episodes and packs you bought, including episodes not saved on this device.',
   'mobile.purchases.canceled': 'Canceled',
@@ -6975,9 +7022,16 @@ const _enSources = <String, String>{
   'mobile.purchases.purchased_at': 'Purchased {\$date}',
   'mobile.purchases.readable': 'Readable',
   'mobile.purchases.readable_until': 'Readable until {\$date}',
+  'mobile.purchases.refund_requested': 'Refund requested',
+  'mobile.purchases.refund_requested_note':
+      'A refund of {\$amount} has been requested. It is complete once the payment provider confirms it.',
   'mobile.purchases.refunded': 'Refunded',
+  'mobile.purchases.refunded_note':
+      'The payment provider has refunded {\$amount}.',
   'mobile.purchases.registration_number': 'Registration number {\$number}',
   'mobile.purchases.rental': 'Rental',
+  'mobile.purchases.revoked_note':
+      'This purchase no longer opens anything to read. To read again, buy it again, or use a ticket or a subscription that opens it.',
   'mobile.purchases.series_bundle_title':
       'Remaining episodes ({\$count :integer})',
   'mobile.purchases.sign_in_prompt': 'Sign in to see the episodes you bought.',
@@ -7288,6 +7342,7 @@ const _enSources = <String, String>{
   'mobile.verify_email.verified':
       'Your email address has been confirmed. You can sign in now.',
   'mobile.verify_email.verifying': 'Confirming your email address…',
+  'mobile.viewer.access_until': 'Readable until {\$date}',
   'mobile.viewer.age_restricted.add_birth_date': 'Add your date of birth',
   'mobile.viewer.age_restricted.guest':
       'Your age is checked before this work opens. Sign in with an account that has your date of birth.',
@@ -7353,6 +7408,7 @@ const _enSources = <String, String>{
       'This series is free if you wait: sign in to read this episode with a free ticket.',
   'mobile.viewer.wait_free.ready':
       'Your free ticket for this series is ready. Using it opens this episode until {\$date}.',
+  'mobile.viewer.wait_free.ready_title': 'Your free ticket opens this episode',
   'mobile.viewer.wait_free.recharging':
       'Your next free ticket is ready in {\$time}.',
   'mobile.viewer.wait_free.state_failed':
@@ -8109,6 +8165,7 @@ const _koSources = <String, String>{
   'mobile.purchase.subscription_failed': '구독을 시작할 수 없습니다. 잠시 후 다시 시도해 주세요.',
   'mobile.purchase.subscription_unavailable':
       '현재 이 플랜은 앱에서 구독할 수 없습니다. 잠시 후 다시 시도해 주세요.',
+  'mobile.purchases.access_ended_at': '{\$date}에 열람 종료',
   'mobile.purchases.account_description':
       '이 기기에 저장하지 않은 에피소드까지 포함해 구매한 에피소드와 팩을 확인할 수 있습니다.',
   'mobile.purchases.canceled': '취소됨',
@@ -8129,9 +8186,15 @@ const _koSources = <String, String>{
   'mobile.purchases.purchased_at': '{\$date}에 구매',
   'mobile.purchases.readable': '열람 가능',
   'mobile.purchases.readable_until': '{\$date}까지 열람 가능',
+  'mobile.purchases.refund_requested': '환불 요청됨',
+  'mobile.purchases.refund_requested_note':
+      '{\$amount} 환불을 요청했습니다. 결제 사업자가 환불을 확정하면 완료됩니다.',
   'mobile.purchases.refunded': '환불됨',
+  'mobile.purchases.refunded_note': '결제 사업자가 환불한 금액: {\$amount}',
   'mobile.purchases.registration_number': '등록번호 {\$number}',
   'mobile.purchases.rental': '대여',
+  'mobile.purchases.revoked_note':
+      '이 구매로는 더 이상 열람할 수 없습니다. 다시 읽으려면 다시 구매하거나, 열람할 수 있는 이용권이나 구독을 이용해 주세요.',
   'mobile.purchases.series_bundle_title': '남은 {\$count :integer}화',
   'mobile.purchases.sign_in_prompt': '로그인하면 구매한 에피소드를 볼 수 있습니다.',
   'mobile.purchases.store_receipt_app_store': '이 구매의 영수증은 App Store에서 발행했습니다.',
@@ -8396,6 +8459,7 @@ const _koSources = <String, String>{
   'mobile.verify_email.title': '이메일 확인',
   'mobile.verify_email.verified': '이메일 주소 확인이 완료되었습니다. 이제 로그인하실 수 있습니다.',
   'mobile.verify_email.verifying': '이메일 주소를 확인하고 있습니다…',
+  'mobile.viewer.access_until': '{\$date}까지 열람 가능',
   'mobile.viewer.age_restricted.add_birth_date': '생년월일 등록하기',
   'mobile.viewer.age_restricted.guest':
       '이 작품을 열려면 나이 확인이 필요합니다. 생년월일을 등록한 계정으로 로그인해 주세요.',
@@ -8454,6 +8518,7 @@ const _koSources = <String, String>{
       '이 시리즈는 기다리면 무료입니다. 로그인하면 무료 이용권으로 이 에피소드를 읽을 수 있습니다.',
   'mobile.viewer.wait_free.ready':
       '이 시리즈의 무료 이용권을 사용할 수 있습니다. 사용하면 이 에피소드를 {\$date}까지 읽을 수 있습니다.',
+  'mobile.viewer.wait_free.ready_title': '무료 이용권으로 이 에피소드를 읽을 수 있습니다',
   'mobile.viewer.wait_free.recharging': '다음 무료 이용권은 {\$time} 후에 사용할 수 있습니다.',
   'mobile.viewer.wait_free.state_failed': '이 시리즈의 무료 이용권을 확인할 수 없습니다.',
   'mobile.viewer.wait_free.use': '무료 이용권으로 읽기',
@@ -9127,6 +9192,7 @@ const _zhHansSources = <String, String>{
   'mobile.purchase.subscribe': '订阅',
   'mobile.purchase.subscription_failed': '无法开始订阅。请稍后再试。',
   'mobile.purchase.subscription_unavailable': '此方案目前无法在应用内订阅。请稍后再试。',
+  'mobile.purchases.access_ended_at': '{\$date}阅读已结束',
   'mobile.purchases.account_description': '查看您购买的章节和套餐，包括未保存在此设备上的章节。',
   'mobile.purchases.canceled': '已取消',
   'mobile.purchases.coin_pack_title':
@@ -9145,9 +9211,13 @@ const _zhHansSources = <String, String>{
   'mobile.purchases.purchased_at': '{\$date}购买',
   'mobile.purchases.readable': '可阅读',
   'mobile.purchases.readable_until': '可阅读至{\$date}',
+  'mobile.purchases.refund_requested': '已申请退款',
+  'mobile.purchases.refund_requested_note': '已申请退款{\$amount}。支付服务商确认退款后即完成。',
   'mobile.purchases.refunded': '已退款',
+  'mobile.purchases.refunded_note': '支付服务商已退款{\$amount}。',
   'mobile.purchases.registration_number': '登记编号{\$number}',
   'mobile.purchases.rental': '租阅',
+  'mobile.purchases.revoked_note': '此购买已无法用于阅读。如需再次阅读，请重新购买，或使用可阅读的阅读券或订阅。',
   'mobile.purchases.series_bundle_title': '剩余的{\$count :integer}章',
   'mobile.purchases.sign_in_prompt': '登录后即可查看您购买的章节。',
   'mobile.purchases.store_receipt_app_store': '此购买的收据由App Store开具。',
@@ -9391,6 +9461,7 @@ const _zhHansSources = <String, String>{
   'mobile.verify_email.title': '邮箱地址确认',
   'mobile.verify_email.verified': '您的邮箱地址已确认。现在可以登录了。',
   'mobile.verify_email.verifying': '正在确认您的邮箱地址…',
+  'mobile.viewer.access_until': '可阅读至{\$date}',
   'mobile.viewer.age_restricted.add_birth_date': '登记出生日期',
   'mobile.viewer.age_restricted.guest': '打开本作品前需要核对年龄。请使用已登记出生日期的账户登录。',
   'mobile.viewer.age_restricted.no_birth_date': '打开本作品前需要核对年龄。您的账户尚未登记出生日期。',
@@ -9439,6 +9510,7 @@ const _zhHansSources = <String, String>{
   'mobile.viewer.wait_free.excluded': '这是最新的章节之一，无法使用免费券阅读。',
   'mobile.viewer.wait_free.guest': '本系列等待即可免费阅读：登录后可使用免费券阅读本章。',
   'mobile.viewer.wait_free.ready': '您可以使用本系列的免费券。使用后可阅读本章至{\$date}。',
+  'mobile.viewer.wait_free.ready_title': '可使用免费券阅读本章',
   'mobile.viewer.wait_free.recharging': '下一张免费券将在{\$time}后可用。',
   'mobile.viewer.wait_free.state_failed': '无法确认您在本系列的免费券。',
   'mobile.viewer.wait_free.use': '使用免费券免费阅读',
@@ -10114,6 +10186,7 @@ const _zhHantSources = <String, String>{
   'mobile.purchase.subscribe': '訂閱',
   'mobile.purchase.subscription_failed': '無法開始訂閱。請稍後再試。',
   'mobile.purchase.subscription_unavailable': '此方案目前無法在應用程式內訂閱。請稍後再試。',
+  'mobile.purchases.access_ended_at': '{\$date}閱讀已結束',
   'mobile.purchases.account_description': '查看您購買的章節和套餐，包括未儲存在此裝置上的章節。',
   'mobile.purchases.canceled': '已取消',
   'mobile.purchases.coin_pack_title':
@@ -10132,9 +10205,13 @@ const _zhHantSources = <String, String>{
   'mobile.purchases.purchased_at': '{\$date}購買',
   'mobile.purchases.readable': '可閱讀',
   'mobile.purchases.readable_until': '可閱讀至{\$date}',
+  'mobile.purchases.refund_requested': '已申請退款',
+  'mobile.purchases.refund_requested_note': '已申請退款{\$amount}。支付服務商確認退款後即完成。',
   'mobile.purchases.refunded': '已退款',
+  'mobile.purchases.refunded_note': '支付服務商已退款{\$amount}。',
   'mobile.purchases.registration_number': '登記編號{\$number}',
   'mobile.purchases.rental': '租閱',
+  'mobile.purchases.revoked_note': '此購買已無法用於閱讀。如需再次閱讀，請重新購買，或使用可閱讀的閱讀券或訂閱。',
   'mobile.purchases.series_bundle_title': '剩餘的{\$count :integer}章',
   'mobile.purchases.sign_in_prompt': '登入後即可查看您購買的章節。',
   'mobile.purchases.store_receipt_app_store': '此購買的收據由App Store開立。',
@@ -10378,6 +10455,7 @@ const _zhHantSources = <String, String>{
   'mobile.verify_email.title': '電子郵件地址確認',
   'mobile.verify_email.verified': '您的電子郵件地址已確認。現在可以登入了。',
   'mobile.verify_email.verifying': '正在確認您的電子郵件地址…',
+  'mobile.viewer.access_until': '可閱讀至{\$date}',
   'mobile.viewer.age_restricted.add_birth_date': '登錄出生日期',
   'mobile.viewer.age_restricted.guest': '開啟本作品前需要核對年齡。請使用已登錄出生日期的帳戶登入。',
   'mobile.viewer.age_restricted.no_birth_date': '開啟本作品前需要核對年齡。您的帳戶尚未登錄出生日期。',
@@ -10426,6 +10504,7 @@ const _zhHantSources = <String, String>{
   'mobile.viewer.wait_free.excluded': '這是最新的章節之一，無法使用免費券閱讀。',
   'mobile.viewer.wait_free.guest': '本系列等待即可免費閱讀：登入後可使用免費券閱讀本章。',
   'mobile.viewer.wait_free.ready': '您可以使用本系列的免費券。使用後可閱讀本章至{\$date}。',
+  'mobile.viewer.wait_free.ready_title': '可使用免費券閱讀本章',
   'mobile.viewer.wait_free.recharging': '下一張免費券將在{\$time}後可用。',
   'mobile.viewer.wait_free.state_failed': '無法確認您在本系列的免費券。',
   'mobile.viewer.wait_free.use': '使用免費券免費閱讀',

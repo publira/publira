@@ -80,7 +80,12 @@ class EpisodeEndPanel extends StatelessWidget {
       _ => null,
     };
     // A purchase, the reader's own credit, and a plan open the body alike, so
-    // the author and the subscriber are told which this is.
+    // the author and the subscriber are told which this is. A purchase and a
+    // ticket say until when they open it: the reader's own end, which the
+    // terms the episode is sold on today do not tell. One whose end the read
+    // does not name says nothing, since a server that does not say and a copy
+    // read off the device leave it unnamed as well as a grant with no end.
+    final endsAt = detail.entitlementEndsAt;
     final access = switch (detail.entitlementSource) {
       EpisodeEntitlementSource.creator => (
         'episode-end-creator-access',
@@ -89,6 +94,13 @@ class EpisodeEndPanel extends StatelessWidget {
       EpisodeEntitlementSource.subscription => (
         'episode-end-plan-access',
         messages.purchaseIncludedInPlan,
+      ),
+      EpisodeEntitlementSource.purchase ||
+      EpisodeEntitlementSource.accessTicket when endsAt != null => (
+        'episode-end-access-until',
+        messages.viewerAccessUntil(
+          date: messages.formatDateTimeWithWeekday(endsAt),
+        ),
       ),
       _ => null,
     };

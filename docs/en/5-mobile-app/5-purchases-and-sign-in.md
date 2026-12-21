@@ -2,7 +2,7 @@
 title: In-app purchase and sign-in
 description: What a tenant's app needs to sell episodes through the App Store and Google Play, and to sign readers in with Apple, Google, and passkeys.
 published: 2026-10-06
-updated: 2026-11-15
+updated: 2026-12-21
 ---
 
 Selling episodes and signing in with Apple or Google are set up once for the whole tenant, in the tenant console, and the site and the app share that setup. This page covers what is particular to the app: the parts of each store's and each provider's console that only the app needs, and how the app decides what to offer. The app's build needs nothing for either beyond the [manifest](./1-app-manifest.md) and [App links](./4-app-links.md), except the Google client named in the manifest for Google sign-in on iOS.
@@ -17,6 +17,8 @@ Under **Payments** › **Payment methods**, two settings decide what the app off
 - **How the app sells episodes**, in the **In-app purchase** section, decides how the app sells an episode it may sell. **Web checkout** opens the site's checkout in the phone's browser and brings the reader back to the episode once paid. **In-app purchase** sells with the store's own payment sheet, and the store charges the reader and keeps its commission.
 
 A rented episode is offered both ways on **Web checkout**, as on the site: **Buy for** the price and **Rent for** the rental period at the rental price, and the episode list names both prices. **In-app purchase** sells the permanent copy alone, so the app offers no rental there. Either way, **Purchases** in the app marks a rental as one and shows the time it has left.
+
+A purchase that no longer opens its episode says so in **Purchases** before the reader taps it: when access ended, and that reading again takes a new purchase, a ticket, or a subscription. One refunded in full from the tenant console shows **Refund requested**, with the amount, until the payment provider confirms the refund, and **Refunded**, with what the provider refunded, once it has. A refund in part leaves the purchase **Readable** and says what of it is still waiting. One revoked for another reason, such as a dispute the reader raised with their bank, shows **Canceled**.
 
 A series' volumes and the rest of a series are sold through **Web checkout** too, as on the site. The series screen lists each volume on sale with its cover, how many episodes it holds, its price, and **Buy volume**, and above the episode list offers **Buy remaining episodes** for every episode the reader does not own yet, less the series' bundle discount. Both open the site's checkout in the phone's browser and bring the reader back to the series, which says the payment is being confirmed until it is. Neither has a store product, so with **In-app purchase** the app names each volume as sold on the website and does not offer the rest of the series. **Purchases** lists a volume and the rest of a series as purchases of their own, and opens the series from either.
 

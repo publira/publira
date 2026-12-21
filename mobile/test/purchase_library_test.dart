@@ -33,6 +33,7 @@ void main() {
     DateTime? expiresAt,
     String? episodeTitle,
     int refundedAmount = 0,
+    int refundRequestedAmount = 0,
     DateTime? refundedAt,
     DateTime? revokedAt,
     PurchaseTax? tax,
@@ -56,6 +57,7 @@ void main() {
     isActive: isActive,
     kind: kind,
     refundedAmount: refundedAmount,
+    refundRequestedAmount: refundRequestedAmount,
     purchasedAt: DateTime.utc(2026, 1, 10, 12),
     expiresAt: expiresAt,
     refundedAt: refundedAt,
@@ -434,10 +436,137 @@ void main() {
         findsOne,
       );
       expect(find.text('Expired'), findsNothing);
-      // Neither closed when a reading period did, so neither names one.
+      // Neither closed when a reading period did, so neither names one: each
+      // says when it stopped opening the episode instead.
       expect(find.textContaining('No expiry'), findsNothing);
       expect(find.textContaining('Ended '), findsNothing);
       expect(find.textContaining('Readable until '), findsNothing);
+      for (final row in [refunded, canceled]) {
+        expect(
+          find.descendant(
+            of: row,
+            matching: find.textContaining('Access ended '),
+          ),
+          findsOne,
+        );
+        expect(
+          find.descendant(
+            of: row,
+            matching: find.textContaining('To read again, buy it again'),
+          ),
+          findsOne,
+        );
+      }
+      expect(
+        find.byKey(const ValueKey('purchase-refunded-note-purchase-refunded')),
+        findsOne,
+      );
+      expect(find.text('The payment provider has refunded ¥500.'), findsOne);
+      // A dispute revoked the other, and no refund waits on it.
+      expect(find.text('Refund requested'), findsNothing);
+      expect(find.textContaining('has been requested'), findsNothing);
+    });
+
+    testWidgets('tells a refund staff asked for from a settled one', (
+      tester,
+    ) async {
+      purchases.pages = [
+        [
+          purchase(
+            'purchase-requested',
+            isActive: false,
+            refundRequestedAmount: 500,
+            revokedAt: DateTime.utc(2026, 1, 11, 12),
+          ),
+          purchase(
+            'purchase-in-part',
+            refundedAmount: 100,
+            refundRequestedAmount: 200,
+          ),
+        ],
+      ];
+      await openPurchases(tester);
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('purchases-list')),
+      );
+
+      final requested = find.byKey(
+        const ValueKey('purchase-row-purchase-requested'),
+      );
+      expect(
+        find.descendant(of: requested, matching: find.text('Refund requested')),
+        findsOne,
+      );
+      expect(
+        find.descendant(of: requested, matching: find.text('Canceled')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: requested,
+          matching: find.text(
+            'A refund of ¥500 has been requested. It is complete once the '
+            'payment provider confirms it.',
+          ),
+        ),
+        findsOne,
+      );
+      expect(
+        find.descendant(
+          of: requested,
+          matching: find.textContaining('Access ended '),
+        ),
+        findsOne,
+      );
+      expect(
+        find.descendant(
+          of: requested,
+          matching: find.textContaining('To read again, buy it again'),
+        ),
+        findsOne,
+      );
+      expect(
+        find.descendant(
+          of: requested,
+          matching: find.textContaining('has refunded'),
+        ),
+        findsNothing,
+      );
+
+      // A refund in part leaves the purchase open, and says both what the
+      // provider refunded and what still waits on it.
+      final inPart = find.byKey(
+        const ValueKey('purchase-row-purchase-in-part'),
+      );
+      expect(
+        find.descendant(of: inPart, matching: find.text('Readable')),
+        findsOne,
+      );
+      expect(
+        find.descendant(
+          of: inPart,
+          matching: find.text(
+            'A refund of ¥200 has been requested. It is complete once the '
+            'payment provider confirms it.',
+          ),
+        ),
+        findsOne,
+      );
+      expect(
+        find.descendant(
+          of: inPart,
+          matching: find.text('The payment provider has refunded ¥100.'),
+        ),
+        findsOne,
+      );
+      expect(
+        find.descendant(
+          of: inPart,
+          matching: find.textContaining('To read again'),
+        ),
+        findsNothing,
+      );
     });
 
     testWidgets('names the date a readable rental ends', (tester) async {
