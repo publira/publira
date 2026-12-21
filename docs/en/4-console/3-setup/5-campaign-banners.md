@@ -2,7 +2,7 @@
 title: Campaign banners
 description: Schedule the image banners at the top of the site's top page and the app's catalog, and put them in the order readers see them.
 published: 2026-10-18
-updated: 2026-10-20
+updated: 2026-12-21
 ---
 
 **Campaign banners**, under **Site**, puts a campaign in front of readers who have not gone looking for it: a discount on a series, a new serialization, a fair on another site. A banner is an image that links somewhere, shown for a window you set. The site shows the banners on air at the top of its top page, and the app at the top of its catalog screen.
@@ -62,7 +62,7 @@ Each row is headed by the banner's alternative text, with its link under it, or 
 
 ## Ordering
 
-The site and the app show the banners on air in the order of the list. A new banner goes to the end. To move one, drag it by its handle, or focus the handle and use the arrow keys. The order is saved as soon as a banner is dropped.
+The site and the app show the banners on air in the order of the list. A new banner goes to the end. To move one, drag it by its handle. From the keyboard, focus the handle and press Space or Enter to pick the banner up, move it with the arrow keys, then press Space or Enter again to drop it, or Escape to put it back. The order is saved as soon as a banner is dropped.
 
 If someone else reorders the list at the same time, your move is refused with "The banner order changed somewhere else. Reload the page and try again."
 
