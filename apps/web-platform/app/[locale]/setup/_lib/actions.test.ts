@@ -158,6 +158,113 @@ describe("setupAction", () => {
     );
   });
 
+  it("saves the Help links choice posted with the form", async () => {
+    mockCreateInitialUser.mockResolvedValueOnce({ ok: true });
+
+    const { setupAction } = await import("./actions");
+
+    await expect(
+      setupAction(
+        null,
+        setupFormData({
+          help_link_custom_base_url: "https://docs.example.com",
+          help_link_mode: "custom",
+        })
+      )
+    ).rejects.toThrow("NEXT_REDIRECT:/login?setup=done");
+    expect(mockCreateInitialUser).toHaveBeenCalledWith(
+      expect.objectContaining({
+        helpLinkPolicy: {
+          customBaseUrl: "https://docs.example.com",
+          mode: "custom",
+        },
+      })
+    );
+  });
+
+  it("sends no Help links choice when the read-only fields posted none", async () => {
+    mockCreateInitialUser.mockResolvedValueOnce({ ok: true });
+
+    const { setupAction } = await import("./actions");
+
+    await expect(setupAction(null, setupFormData())).rejects.toThrow(
+      "NEXT_REDIRECT:/login?setup=done"
+    );
+    expect(mockCreateInitialUser).toHaveBeenCalledWith(
+      expect.objectContaining({ helpLinkPolicy: undefined })
+    );
+  });
+
+  it("places a Help links base it refuses beside its field without calling the API", async () => {
+    mockGetInitialLocaleCandidate.mockResolvedValue("en");
+
+    const { setupAction } = await import("./actions");
+
+    const result = await setupAction(
+      null,
+      setupFormData({ help_link_mode: "custom" })
+    );
+
+    expect(result).toMatchObject({
+      fieldErrors: {
+        helpLinkCustomBaseUrl: "Enter the documentation base address.",
+      },
+      ok: false,
+    });
+    expect(mockCreateInitialUser).not.toHaveBeenCalled();
+  });
+
+  it("places a refused Help links base beside its field when another field fails too", async () => {
+    mockGetInitialLocaleCandidate.mockResolvedValue("en");
+
+    const { setupAction } = await import("./actions");
+
+    const result = await setupAction(
+      null,
+      setupFormData({
+        default_currency: "",
+        help_link_custom_base_url: "//docs.example.com",
+        help_link_mode: "custom",
+      })
+    );
+
+    expect(result).toMatchObject({
+      fieldErrors: {
+        helpLinkCustomBaseUrl: expect.stringMatching(
+          /^Enter an absolute HTTP or HTTPS URL/u
+        ),
+      },
+      message: "Select a currency.",
+      ok: false,
+    });
+    expect(mockCreateInitialUser).not.toHaveBeenCalled();
+  });
+
+  it("places a Help links base the server refuses beside its field", async () => {
+    mockCreateInitialUser.mockResolvedValueOnce({
+      alreadyCompleted: false,
+      helpLinkCustomBaseUrlError: "refused",
+      message: "refused",
+      ok: false,
+    });
+
+    const { setupAction } = await import("./actions");
+
+    const result = await setupAction(
+      null,
+      setupFormData({
+        help_link_custom_base_url: "https://docs.example.com",
+        help_link_mode: "custom",
+      })
+    );
+
+    expect(result).toEqual({
+      fieldErrors: { helpLinkCustomBaseUrl: "refused" },
+      message: "refused",
+      ok: false,
+    });
+  });
+
   it("rejects a currency left unchosen without calling the API", async () => {
     mockGetInitialLocaleCandidate.mockResolvedValue("en");
 

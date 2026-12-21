@@ -8,7 +8,7 @@ import {
 } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
 import { isValidTimeZone } from "@publira/utils";
-import { toFormErrorMessage } from "@publira/utils/field-errors";
+import { toFieldErrors, toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 import { cookies } from "next/headers";
@@ -22,6 +22,11 @@ import {
 } from "#lib/auth-input";
 import { assertSameOrigin } from "#lib/csrf";
 import { requiredTrimmedString } from "#lib/form-schemas";
+import { helpLinkPolicyFormSchema } from "#lib/help-link-policy";
+import {
+  HELP_LINK_CUSTOM_BASE_URL_ERROR,
+  HELP_LINK_FIELD_NAMES,
+} from "#lib/help-link-policy-shared";
 import { getInitialLocaleCandidate } from "#lib/initial-locale";
 import { getMessagesFor } from "#lib/messages";
 import { platformSettingsCacheTag } from "#lib/platform-settings";
@@ -101,7 +106,23 @@ export const setupAction = async (
   await assertSameOrigin();
   const locale = await resolveSetupScreenLocale();
 
-  const schema = await setupFormSchema(locale);
+  const [schema, helpLinkSchema] = await Promise.all([
+    setupFormSchema(locale),
+    helpLinkPolicyFormSchema(locale),
+  ]);
+
+  // Parsed on its own so a refused base can be placed beside its field; a
+  // form whose Help links fields are read-only posts neither, which keeps the
+  // stored policy.
+  const parsedHelpLink = helpLinkSchema.safeParse(
+    toFormDataInput(formData, {
+      helpLinkCustomBaseUrl: {
+        kind: "value",
+        name: HELP_LINK_FIELD_NAMES.customBaseUrl,
+      },
+      helpLinkMode: { kind: "value", name: HELP_LINK_FIELD_NAMES.mode },
+    })
+  );
 
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
@@ -115,9 +136,22 @@ export const setupAction = async (
     })
   );
 
+  // A refused base is marked beside its field even when another field fails
+  // too, so one submission shows every field the operator still has to fix.
   if (!parsed.success) {
     return {
+      fieldErrors: parsedHelpLink.success
+        ? undefined
+        : toFieldErrors(parsedHelpLink.error),
       message: toFormErrorMessage(parsed.error, { locale }),
+      ok: false,
+    };
+  }
+
+  if (!parsedHelpLink.success) {
+    return {
+      fieldErrors: toFieldErrors(parsedHelpLink.error),
+      message: toFormErrorMessage(parsedHelpLink.error, { locale }),
       ok: false,
     };
   }
@@ -139,6 +173,7 @@ export const setupAction = async (
     locale,
     name,
     password,
+    helpLinkPolicy: parsedHelpLink.data,
   });
 
   if (!result.ok) {
@@ -147,7 +182,17 @@ export const setupAction = async (
       redirect("/login");
     }
 
-    return { message: result.message, ok: false };
+    return {
+      fieldErrors:
+        result.helpLinkCustomBaseUrlError === undefined
+          ? undefined
+          : {
+              [HELP_LINK_CUSTOM_BASE_URL_ERROR]:
+                result.helpLinkCustomBaseUrlError,
+            },
+      message: result.message,
+      ok: false,
+    };
   }
 
   updateTag(platformSetupStatusCacheTag);

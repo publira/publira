@@ -11,6 +11,7 @@ import { getPlatformSettings } from "#lib/platform-settings";
 
 import { PlatformDefaultCurrencyForm } from "./_components/platform-default-currency-form";
 import { PlatformDefaultLocaleForm } from "./_components/platform-default-locale-form";
+import { PlatformHelpLinksForm } from "./_components/platform-help-links-form";
 import { PlatformTimezoneForm } from "./_components/platform-timezone-form";
 
 export const generateMetadata = async (): Promise<Metadata> => {
@@ -98,12 +99,23 @@ const GeneralSettingsContent = async () => {
           locked={settingsResult.ok && settingsResult.defaultCurrencyLocked}
         />
       </Suspense>
+      <Suspense fallback={<SettingsFormSkeleton />}>
+        <PlatformHelpLinksForm
+          initialHelpLinkPolicy={
+            settingsResult.ok ? settingsResult.helpLinkPolicy : undefined
+          }
+          loadErrorMessage={
+            settingsResult.ok ? undefined : settingsResult.message
+          }
+        />
+      </Suspense>
     </div>
   );
 };
 
 const GeneralSettingsContentSkeleton = () => (
   <div className="grid gap-6">
+    <SettingsFormSkeleton />
     <SettingsFormSkeleton />
     <SettingsFormSkeleton />
     <SettingsFormSkeleton />

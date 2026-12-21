@@ -261,7 +261,7 @@ for (const locale of DOCS_LOCALES) {
           locale,
           element: [
             docsSection(page, t("platform.settings.default_locale_title")),
-            docsSection(page, t("platform.settings.default_currency_title")),
+            docsSection(page, t("platform.settings.help_links_title")),
           ],
           page: "operations/platform-policies",
           subject: "general",

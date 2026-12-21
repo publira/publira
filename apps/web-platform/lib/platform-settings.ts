@@ -1,4 +1,7 @@
-import { rethrowUnclassifiedRpcError } from "@publira/api-client/errors";
+import {
+  rethrowUnclassifiedRpcError,
+  rpcErrorHasFieldViolation,
+} from "@publira/api-client/errors";
 import { parseLocale } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import { DEFAULT_TIME_ZONE } from "@publira/utils";
@@ -14,6 +17,12 @@ import {
 } from "./api-client";
 import { verifyPlatformSession } from "./auth-session";
 import { rethrowUnauthenticatedRpcError } from "./auth-shared";
+import {
+  HELP_LINK_CUSTOM_BASE_URL_VIOLATION,
+  toHelpLinkPolicy,
+  toHelpLinkPolicyMessage,
+} from "./help-link-policy";
+import type { HelpLinkPolicy } from "./help-link-policy-shared";
 import { getLocale } from "./locale";
 import { getMessagesFor } from "./messages";
 import { platformSettingsFailureMessage } from "./settings-error";
@@ -29,6 +38,12 @@ export type GetPlatformSettingsResult =
       defaultCurrencyLocked: boolean;
       defaultLocale: Locale;
       defaultTimezone: string;
+      /**
+       * Where the Platform Console's Help links lead. Absent when the response
+       * carries no policy this build knows, which leaves the screen nothing to
+       * start the choice on.
+       */
+      helpLinkPolicy?: HelpLinkPolicy;
       ok: true;
     }
   | {
@@ -53,6 +68,15 @@ export type UpdatePlatformDefaultLocaleResult =
 export type UpdatePlatformDefaultCurrencyResult =
   | { defaultCurrency: string; ok: true }
   | { message: string; ok: false };
+
+export type UpdatePlatformHelpLinkPolicyResult =
+  | { helpLinkPolicy: HelpLinkPolicy; ok: true }
+  | {
+      /** A message for the custom base field, when the server refused it. */
+      customBaseUrlError?: string;
+      message: string;
+      ok: false;
+    };
 
 /**
  * Tag the cached read carries, so `updateTag` in the Server Action makes the
@@ -121,6 +145,7 @@ const getPlatformSettingsForLocale = async (
       defaultCurrencyLocked: response.settings?.defaultCurrencyLocked ?? false,
       defaultTimezone:
         response.settings?.defaultTimezone.trim() || DEFAULT_TIME_ZONE,
+      helpLinkPolicy: toHelpLinkPolicy(response.settings?.helpLinkPolicy),
       ok: true,
     };
   } catch (error) {
@@ -474,6 +499,89 @@ export const updatePlatformDefaultCurrency = async (
 };
 
 /**
+ * Save where the Platform Console's Help links lead.
+ *
+ * `UpdatePlatformSettings` requires the language and the time zone, so the
+ * stored ones are sent back with the policy, as the other saves on the screen
+ * do; the currency is left out, which keeps the stored one.
+ *
+ * A response that carries no policy is a server that did not save one, as a
+ * release before the policy existed answers, so it is reported as a failure
+ * rather than as the choice the operator made.
+ */
+export const updatePlatformHelpLinkPolicy = async (
+  helpLinkPolicy: HelpLinkPolicy,
+  locale: Locale
+): Promise<UpdatePlatformHelpLinkPolicyResult> => {
+  const [t, sessionId] = await Promise.all([
+    getMessagesFor(locale),
+    resolveAccessToken(),
+  ]);
+
+  if (!sessionId) {
+    return {
+      message: t("errors.rpc.unauthenticated"),
+      ok: false,
+    };
+  }
+
+  try {
+    const stored = await readStoredPlatformSettings(sessionId);
+
+    if (!stored) {
+      return {
+        message: t("platform.settings.help_links_save_failed"),
+        ok: false,
+      };
+    }
+
+    const response = await apiClient.settings.updatePlatformSettings(
+      {
+        defaultLocale: stored.defaultLocale,
+        defaultTimezone: stored.defaultTimezone,
+        expectedRevision: stored.revision,
+        helpLinkPolicy: toHelpLinkPolicyMessage(helpLinkPolicy),
+      },
+      buildSessionHeaders(sessionId)
+    );
+
+    const saved = toHelpLinkPolicy(response.settings?.helpLinkPolicy);
+
+    if (saved === undefined) {
+      return {
+        message: t("platform.settings.help_links_save_failed"),
+        ok: false,
+      };
+    }
+
+    return { helpLinkPolicy: saved, ok: true };
+  } catch (error) {
+    rethrowUnauthenticatedRpcError(error);
+    rethrowUnclassifiedRpcError(error);
+
+    const message = await platformSettingsFailureMessage(
+      error,
+      locale,
+      t("platform.settings.help_links_save_failed"),
+      {
+        fields: [
+          {
+            field: HELP_LINK_CUSTOM_BASE_URL_VIOLATION,
+            key: "platform.help_links.custom_base_url_invalid",
+          },
+          { field: "help_link_policy.mode" },
+        ],
+        preconditionMessage: t("platform.settings.save_conflict"),
+      }
+    );
+
+    return rpcErrorHasFieldViolation(error, HELP_LINK_CUSTOM_BASE_URL_VIOLATION)
+      ? { customBaseUrlError: message, ok: false, message }
+      : { message, ok: false };
+  }
+};
+
+/**
  * What the initial setup screen knows about the stored default currency:
  *
  * - `saved`: the currency `publiractl setup` saved, and whether it is locked
@@ -559,6 +667,57 @@ export const getPlatformCurrencyForSetup =
 
     if ((await hasSavedSettings()) === false) {
       return { state: "none" };
+    }
+
+    dropFailedCacheEntry();
+
+    return { state: "failed" };
+  };
+
+/**
+ * What the initial setup screen knows about the stored Help link policy:
+ *
+ * - `saved`: the policy the platform has stored, which is the official
+ *   documentation on one that has chosen none
+ * - `none`: the platform has saved no settings at all, so the operator chooses
+ * - `failed`: settings are saved but their policy could not be read, so the
+ *   screen cannot say which choice it would be replacing
+ */
+export type PlatformHelpLinkPolicyForSetup =
+  | { helpLinkPolicy: HelpLinkPolicy; state: "saved" }
+  | { state: "failed" }
+  | { state: "none" };
+
+/**
+ * The stored Help link policy, for the initial setup screen to start on, so
+ * confirming the form keeps it. One that could not be read is not offered for
+ * change: the fields post nothing, which keeps what is stored.
+ *
+ * `CheckSetupStatus` carries the policy once a settings row exists and answers
+ * no language before that, and it needs no session, which the screen has none
+ * of.
+ */
+export const getPlatformHelpLinkPolicyForSetup =
+  async (): Promise<PlatformHelpLinkPolicyForSetup> => {
+    "use cache";
+    cacheLife(SHARED_READ_CACHE_LIFE);
+    cacheTag(platformSettingsCacheTag);
+
+    try {
+      const status = await apiClient.setup.checkSetupStatus({});
+
+      if (status.defaultLocale.trim() === "") {
+        return { state: "none" };
+      }
+
+      const helpLinkPolicy = toHelpLinkPolicy(status.helpLinkPolicy);
+
+      if (helpLinkPolicy !== undefined) {
+        return { helpLinkPolicy, state: "saved" };
+      }
+    } catch {
+      // A `"use cache"` scope cannot rethrow; a failed read is the `failed`
+      // state below.
     }
 
     dropFailedCacheEntry();
