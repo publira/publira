@@ -3,6 +3,7 @@ import {
   ConnectError,
   ErrorInfoSchema,
 } from "@publira/api-client/errors";
+import { getTenantDomainCandidates } from "@publira/utils/request-host";
 import { describe, expect, it, vi } from "vitest";
 
 import { createTenantResolver, SUSPENDED_TENANT } from "./tenant-resolution";
@@ -337,5 +338,92 @@ describe("createTenantResolver", () => {
 
     expect(getTenantByDomain).toHaveBeenCalledOnce();
     expect(readRevalidatedAt).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * A domain lookup over `stored`, answering the first candidate a tenant holds
+ * in the order the request lists them, the way `GetTenantByDomain` does.
+ */
+const storedHostLookup = (stored: Record<string, string>) =>
+  vi.fn().mockImplementation(({ domains = [] }: { domains?: string[] }) => {
+    const tenantId = domains
+      .map((domain) => stored[domain])
+      .find((id) => id !== undefined);
+
+    return tenantId === undefined
+      ? Promise.reject(new ConnectError("tenant not found", Code.NotFound))
+      : Promise.resolve({
+          defaultLocale: "en",
+          supportedLocales: ["en"],
+          tenantId,
+        });
+  });
+
+const NORMALIZED_TENANT_ID = "018f0e6a-1000-7000-8000-000000000002";
+const LEGACY_TENANT_ID = "018f0e6a-1000-7000-8000-000000000003";
+
+const resolveHost = async (stored: Record<string, string>, host: string) => {
+  const getTenantByDomain = storedHostLookup(stored);
+
+  const resolver = createTenantResolver(
+    { domain: { getTenantByDomain } },
+    { max: 10, ttl: 10_000 }
+  );
+
+  const tenant = await resolver(
+    getTenantDomainCandidates(new Headers({ Host: host }))
+  );
+
+  return { getTenantByDomain, tenant };
+};
+
+describe("resolving a request for a fully qualified host", () => {
+  it("reaches the tenant whose host is stored without the dot", async () => {
+    const { getTenantByDomain, tenant } = await resolveHost(
+      { "shop.example:3080": NORMALIZED_TENANT_ID },
+      "shop.example.:3080"
+    );
+
+    expect(tenant).toMatchObject({ tenantId: NORMALIZED_TENANT_ID });
+    expect(getTenantByDomain).toHaveBeenCalledWith({
+      domains: ["shop.example.:3080", "shop.example:3080"],
+    });
+  });
+
+  it("prefers a host still stored with its dot", async () => {
+    const { tenant } = await resolveHost(
+      {
+        "shop.example": NORMALIZED_TENANT_ID,
+        "shop.example.": LEGACY_TENANT_ID,
+      },
+      "shop.example."
+    );
+
+    expect(tenant).toMatchObject({ tenantId: LEGACY_TENANT_ID });
+  });
+
+  it("looks up an undotted host as it is", async () => {
+    const { getTenantByDomain, tenant } = await resolveHost(
+      {
+        "shop.example": NORMALIZED_TENANT_ID,
+        "shop.example.": LEGACY_TENANT_ID,
+      },
+      "shop.example"
+    );
+
+    expect(tenant).toMatchObject({ tenantId: NORMALIZED_TENANT_ID });
+    expect(getTenantByDomain).toHaveBeenCalledWith({
+      domains: ["shop.example"],
+    });
+  });
+
+  it("resolves an unknown dotted host to no tenant", async () => {
+    const { tenant } = await resolveHost(
+      { "shop.example": NORMALIZED_TENANT_ID },
+      "unknown.example."
+    );
+
+    expect(tenant).toBeNull();
   });
 });
