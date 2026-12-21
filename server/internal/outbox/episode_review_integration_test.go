@@ -3,6 +3,7 @@ package outbox_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"strings"
 	"testing"
@@ -114,7 +115,7 @@ func (e episodeReviewReturnedEnv) notificationCount(t *testing.T, ctx context.Co
 
 // The member of staff who submitted the episode is told, in the console's bell
 // and by mail, and the mail carries the comment and a link to the episode in
-// the console. A redelivered event files no second row.
+// the console. A redelivered event files no second row and sends no second mail.
 func TestEpisodeReviewReturnedNotificationTellsTheSubmitter(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -131,8 +132,8 @@ func TestEpisodeReviewReturnedNotificationTellsTheSubmitter(t *testing.T) {
 	if got := env.notificationCount(t, ctx, submitter.ID); got != 1 {
 		t.Fatalf("bell rows for the submitter = %d, want 1", got)
 	}
-	if got := mailer.recipients(); len(got) != 2 || got[0] != "editor@aoto.example.com" || got[1] != "editor@aoto.example.com" {
-		t.Fatalf("mailed %v, want the submitter on each delivery", got)
+	if got := mailer.recipients(); len(got) != 1 || got[0] != "editor@aoto.example.com" {
+		t.Fatalf("mailed %v, want the submitter once", got)
 	}
 	sent := mailer.sent[0].email
 	if !strings.Contains(sent.Subject, "The First Night") {
@@ -147,6 +148,34 @@ func TestEpisodeReviewReturnedNotificationTellsTheSubmitter(t *testing.T) {
 		if !strings.Contains(sent.Text, fragment) {
 			t.Errorf("the mail does not carry %q:\n%s", fragment, sent.Text)
 		}
+	}
+}
+
+// A send that fails leaves the mail owed, so the retry sends it, and a delivery
+// after that sends nothing more.
+func TestEpisodeReviewReturnedNotificationRetriesAFailedMail(t *testing.T) {
+	t.Parallel()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	env, submitter := newEpisodeReviewReturnedEnvOn(t, ctx, testutil.StartIsolatedPostgres(t), "OBRRTY", "tenant_editor")
+	mailer := &recordingMailer{fail: errors.New("smtp unavailable")}
+	handler := env.handler(mailer)
+	if err := handler(ctx, env.event(t)); err == nil {
+		t.Fatal("episode review returned handler succeeded with the relay down")
+	}
+	mailer.fail = nil
+	for range 2 {
+		if err := handler(ctx, env.event(t)); err != nil {
+			t.Fatalf("episode review returned handler: %v", err)
+		}
+	}
+
+	if got := env.notificationCount(t, ctx, submitter.ID); got != 1 {
+		t.Fatalf("bell rows for the submitter = %d, want 1", got)
+	}
+	if got := mailer.recipients(); len(got) != 1 || got[0] != "editor@aoto.example.com" {
+		t.Fatalf("mailed %v, want the submitter once", got)
 	}
 }
 

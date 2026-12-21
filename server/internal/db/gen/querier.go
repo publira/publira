@@ -1707,6 +1707,10 @@ type Querier interface {
 	// left out as the revenue report leaves it out. The days to the first purchase
 	// are elapsed time, 24 hours a day, from the moment the account was created.
 	GetSignUpFunnel(ctx context.Context, arg GetSignUpFunnelParams) (GetSignUpFunnelRow, error)
+	// Worker mail: the row a member of staff holds under one subject, and whether
+	// they were mailed about it, for a notice mailed to one member of staff that
+	// a redelivery of its event must not mail again.
+	GetStaffNotificationEmailed(ctx context.Context, arg GetStaffNotificationEmailedParams) (GetStaffNotificationEmailedRow, error)
 	GetStorePurchaseByTransaction(ctx context.Context, arg GetStorePurchaseByTransactionParams) (Purchase, error)
 	// The subscription a store's own ID is recorded as, whose it is, the plan it
 	// is recorded on, and the status it is recorded in.

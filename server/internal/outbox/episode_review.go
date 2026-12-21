@@ -54,7 +54,9 @@ type episodeReviewReturnedNotificationBody struct {
 
 // NewEpisodeReviewReturnedNotificationHandler files the bell's row for the
 // submitter, then mails them. The row is written first and written once per
-// round, so a mail that fails and is retried finds it already there.
+// round, so a mail that fails and is retried finds it already there, and it
+// records the mail once the relay accepts it, so a redelivered event mails
+// nobody twice.
 func NewEpisodeReviewReturnedNotificationHandler(cfg EmailHandlerConfig) Handler {
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
@@ -97,14 +99,20 @@ func NewEpisodeReviewReturnedNotificationHandler(cfg EmailHandlerConfig) Handler
 			return Permanent(fmt.Errorf("resolve default locale of tenant %s: %w", tenantID, err))
 		}
 
+		var filed dbmodels.GetStaffNotificationEmailedRow
 		held, err := HoldEpisode(ctx, cfg.DB, tenantID, notice.EpisodePublicID, func(q *dbmodels.Queries) error {
-			return fileEpisodeReviewReturnedNotification(ctx, q, tenantID, reviewID, notice)
+			var err error
+			filed, err = fileEpisodeReviewReturnedNotification(ctx, q, tenantID, reviewID, notice)
+			return err
 		})
 		if err != nil {
 			return err
 		}
 		if !held {
 			logDroppedEvent(ctx, cfg.Logger, event, reviewID.String(), "review_not_found")
+			return nil
+		}
+		if filed.Emailed {
 			return nil
 		}
 
@@ -116,7 +124,16 @@ func NewEpisodeReviewReturnedNotificationHandler(cfg EmailHandlerConfig) Handler
 		if err != nil {
 			return fmt.Errorf("resolve smtp settings: %w", err)
 		}
-		return deliverEmail(ctx, cfg, settings, notice.RecipientEmail.String, staffEpisodeReviewReturnedEmailRequest(ctx, queries, tenant, notice, episodeURL, tenantLocale))
+		if err := deliverEmail(ctx, cfg, settings, notice.RecipientEmail.String, staffEpisodeReviewReturnedEmailRequest(ctx, queries, tenant, notice, episodeURL, tenantLocale)); err != nil {
+			return err
+		}
+		if err := queries.MarkNotificationEmailed(ctx, dbmodels.MarkNotificationEmailedParams{
+			TenantID: tenantID,
+			ID:       filed.ID,
+		}); err != nil {
+			return fmt.Errorf("mark episode review returned notification emailed: %w", err)
+		}
+		return nil
 	}
 }
 
@@ -144,8 +161,9 @@ func staffEpisodeReviewReturnedEmailRequest(
 	}
 }
 
-// fileEpisodeReviewReturnedNotification writes the bell's row. Its subject is
-// the round, so a submitter whose episode is sent back twice has a row for each
+// fileEpisodeReviewReturnedNotification writes the bell's row and reads it
+// back, with whether an earlier delivery already mailed it. Its subject is the
+// round, so a submitter whose episode is sent back twice has a row for each
 // return.
 func fileEpisodeReviewReturnedNotification(
 	ctx context.Context,
@@ -153,7 +171,8 @@ func fileEpisodeReviewReturnedNotification(
 	tenantID uuid.UUID,
 	reviewID uuid.UUID,
 	notice dbmodels.GetReturnedEpisodeReviewNoticeRow,
-) error {
+) (dbmodels.GetStaffNotificationEmailedRow, error) {
+	var filed dbmodels.GetStaffNotificationEmailedRow
 	body, err := json.Marshal(episodeReviewReturnedNotificationBody{
 		EpisodeID:    notice.EpisodePublicID,
 		EpisodeTitle: notice.EpisodeTitle,
@@ -161,15 +180,15 @@ func fileEpisodeReviewReturnedNotification(
 		SeriesTitle:  notice.SeriesTitle,
 	})
 	if err != nil {
-		return Permanent(fmt.Errorf("encode episode review returned notification body: %w", err))
+		return filed, Permanent(fmt.Errorf("encode episode review returned notification body: %w", err))
 	}
 	category, err := NotificationCategoryFor(NotificationTypeEpisodeReviewReturned)
 	if err != nil {
-		return Permanent(err)
+		return filed, Permanent(err)
 	}
 	notificationID, err := uuid.NewV7()
 	if err != nil {
-		return fmt.Errorf("allocate notification id: %w", err)
+		return filed, fmt.Errorf("allocate notification id: %w", err)
 	}
 	if err := queries.CreateStaffNotification(ctx, dbmodels.CreateStaffNotificationParams{
 		ID:               notificationID,
@@ -180,9 +199,20 @@ func fileEpisodeReviewReturnedNotification(
 		Payload:          body,
 		Category:         category,
 	}); err != nil {
-		return fmt.Errorf("insert episode review returned notification: %w", err)
+		return filed, fmt.Errorf("insert episode review returned notification: %w", err)
 	}
-	return nil
+	// The insert keeps the row an earlier delivery filed, under that
+	// delivery's id.
+	filed, err = queries.GetStaffNotificationEmailed(ctx, dbmodels.GetStaffNotificationEmailedParams{
+		TenantID:         tenantID,
+		UserID:           notice.RecipientUserID.UUID,
+		NotificationType: NotificationTypeEpisodeReviewReturned,
+		SubjectKey:       EpisodeReviewSubjectKey(reviewID),
+	})
+	if err != nil {
+		return filed, fmt.Errorf("read back episode review returned notification: %w", err)
+	}
+	return filed, nil
 }
 
 // episodeReviewReturnedIDs takes the tenant from the event row and checks the

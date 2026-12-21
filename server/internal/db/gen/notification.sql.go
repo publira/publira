@@ -397,6 +397,44 @@ func (q *Queries) DeleteNotificationsBySubjects(ctx context.Context, arg DeleteN
 	return result.RowsAffected()
 }
 
+const GetStaffNotificationEmailed = `-- name: GetStaffNotificationEmailed :one
+SELECT
+    id,
+    (emailed_at IS NOT NULL)::boolean AS emailed
+FROM notifications
+WHERE tenant_id = $1
+    AND user_id = $2
+    AND notification_type = $3
+    AND subject_key = $4
+`
+
+type GetStaffNotificationEmailedParams struct {
+	TenantID         uuid.UUID `json:"tenant_id"`
+	UserID           uuid.UUID `json:"user_id"`
+	NotificationType string    `json:"notification_type"`
+	SubjectKey       string    `json:"subject_key"`
+}
+
+type GetStaffNotificationEmailedRow struct {
+	ID      uuid.UUID `json:"id"`
+	Emailed bool      `json:"emailed"`
+}
+
+// Worker mail: the row a member of staff holds under one subject, and whether
+// they were mailed about it, for a notice mailed to one member of staff that
+// a redelivery of its event must not mail again.
+func (q *Queries) GetStaffNotificationEmailed(ctx context.Context, arg GetStaffNotificationEmailedParams) (GetStaffNotificationEmailedRow, error) {
+	row := q.db.QueryRowContext(ctx, GetStaffNotificationEmailed,
+		arg.TenantID,
+		arg.UserID,
+		arg.NotificationType,
+		arg.SubjectKey,
+	)
+	var i GetStaffNotificationEmailedRow
+	err := row.Scan(&i.ID, &i.Emailed)
+	return i, err
+}
+
 const ListNotificationEmailRecipients = `-- name: ListNotificationEmailRecipients :many
 SELECT n.id AS notification_id,
     n.user_id,
