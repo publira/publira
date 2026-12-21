@@ -14,14 +14,27 @@ const windowEndTimerStep = Duration(hours: 24);
 ///
 /// [onStep] arms the next step, as a rule by asking again which end is the
 /// soonest; nothing a screen shows has changed by then, so it reads nothing.
+/// A step that fires after [end] calls [onEnd] instead: a device asleep, or a
+/// browser tab in the background, holds a timer past its delay, and a screen
+/// asking again which end is the soonest would pass over one already gone.
+///
+/// [clock] answers the current time, the device's unless a test stands its
+/// own in for it.
 Timer windowEndTimer({
   required DateTime end,
-  required DateTime now,
   required void Function() onEnd,
   required void Function() onStep,
+  DateTime Function() clock = DateTime.now,
 }) {
-  final remaining = end.difference(now);
-  return remaining > windowEndTimerStep
-      ? Timer(windowEndTimerStep, onStep)
-      : Timer(remaining, onEnd);
+  final remaining = end.difference(clock());
+  if (remaining <= windowEndTimerStep) {
+    return Timer(remaining, onEnd);
+  }
+  return Timer(windowEndTimerStep, () {
+    if (clock().isBefore(end)) {
+      onStep();
+    } else {
+      onEnd();
+    }
+  });
 }

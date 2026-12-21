@@ -470,7 +470,6 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
     final closesAt = soonest;
     _windowClose = windowEndTimer(
       end: closesAt,
-      now: now,
       onStep: () {
         if (mounted) {
           _scheduleWindowClose();

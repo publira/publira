@@ -579,7 +579,6 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
     final ended = soonest;
     _campaignEnd = windowEndTimer(
       end: ended,
-      now: now,
       onStep: () {
         if (mounted) {
           _scheduleCampaignEnd(detail);
