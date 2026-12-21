@@ -186,7 +186,7 @@ func setupTenantCreate(f *commandFlags) func(context.Context, *commandEnv) error
 		}
 		defer tx.Rollback() //nolint:errcheck
 
-		created, err := platformtenants.Create(ctx, tx, env.logger, auditlog.SystemPlatformActor, creation)
+		created, err := platformtenants.Create(ctx, tx, env.logger, auditlog.SystemPlatformActor, creation, nil)
 		if err != nil {
 			return tenantError(err)
 		}

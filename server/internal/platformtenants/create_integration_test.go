@@ -22,6 +22,12 @@ import (
 // and commits.
 func create(t *testing.T, pg *testutil.PostgresEnv, actor auditlog.PlatformActor, p CreateParams) (Created, error) {
 	t.Helper()
+	return createCharging(t, pg, actor, p, nil)
+}
+
+// createCharging is create with the charge an adapter passes to Create.
+func createCharging(t *testing.T, pg *testutil.PostgresEnv, actor auditlog.PlatformActor, p CreateParams, charge func(context.Context) error) (Created, error) {
+	t.Helper()
 	c, err := p.Validate()
 	if err != nil {
 		t.Fatalf("Validate: %v", err)
@@ -32,7 +38,7 @@ func create(t *testing.T, pg *testutil.PostgresEnv, actor auditlog.PlatformActor
 		t.Fatalf("BeginTx: %v", err)
 	}
 	defer tx.Rollback() //nolint:errcheck
-	created, err := Create(ctx, tx, nil, actor, c)
+	created, err := Create(ctx, tx, nil, actor, c, charge)
 	if err != nil {
 		return Created{}, err
 	}
@@ -244,6 +250,52 @@ func TestCreateRefusesAHostAnotherTenantServes(t *testing.T) {
 	}
 }
 
+// The charge comes after the host check and before the first write: a
+// creation refused for a host in use is never charged, and one whose charge is
+// refused writes nothing.
+func TestCreateChargesOnlyACreationItsHostsAllow(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+	if _, err := create(t, pg, auditlog.SystemPlatformActor, CreateParams{Name: "Taken", Domain: "taken.example.com", DefaultLocale: "en"}); err != nil {
+		t.Fatalf("Create Taken: %v", err)
+	}
+
+	charges := 0
+	counting := func(context.Context) error {
+		charges++
+		return nil
+	}
+	params := CreateParams{Name: "New", Domain: "taken.example.com", DefaultLocale: "en", InitialAdminEmails: []string{"admin@example.com"}}
+	_, err := createCharging(t, pg, auditlog.SystemPlatformActor, params, counting)
+	var conflict *fielderr.Conflict
+	if !errors.As(err, &conflict) {
+		t.Fatalf("Create on a host in use: err = %v, want *fielderr.Conflict", err)
+	}
+	if charges != 0 {
+		t.Fatalf("charges after a host in use = %d, want none", charges)
+	}
+
+	params.Domain = "new.example.com"
+	errRefused := errors.New("refused")
+	if _, err := createCharging(t, pg, auditlog.SystemPlatformActor, params, func(context.Context) error { return errRefused }); !errors.Is(err, errRefused) {
+		t.Fatalf("Create with a refused charge: err = %v, want the charge's error", err)
+	}
+	var tenants int
+	if err := pg.DB.QueryRowContext(context.Background(), "SELECT COUNT(*) FROM tenants").Scan(&tenants); err != nil {
+		t.Fatalf("count tenants: %v", err)
+	}
+	if tenants != 1 {
+		t.Fatalf("tenant rows after a refused charge = %d, want only Taken", tenants)
+	}
+
+	if _, err := createCharging(t, pg, auditlog.SystemPlatformActor, params, counting); err != nil {
+		t.Fatalf("Create on a free host: %v", err)
+	}
+	if charges != 1 {
+		t.Fatalf("charges after a creation = %d, want one", charges)
+	}
+}
+
 // A host is stored in the form a request names it in, which is the form the
 // storefront looks it up by and the form publiractl finds it by.
 func TestCreateStoresTheHostsAsARequestNamesThem(t *testing.T) {
@@ -338,7 +390,7 @@ func TestCreateRefusesAHostAConcurrentCreateTakes(t *testing.T) {
 	defer first.Rollback() //nolint:errcheck
 	if _, err := Create(ctx, first, nil, auditlog.SystemPlatformActor, validate(CreateParams{
 		Name: "First", Domain: "admin.comics.example.com", DefaultLocale: "en",
-	})); err != nil {
+	}), nil); err != nil {
 		t.Fatalf("Create first: %v", err)
 	}
 
@@ -351,7 +403,7 @@ func TestCreateRefusesAHostAConcurrentCreateTakes(t *testing.T) {
 			return
 		}
 		defer tx.Rollback() //nolint:errcheck
-		if _, err := Create(ctx, tx, nil, auditlog.SystemPlatformActor, secondCreation); err != nil {
+		if _, err := Create(ctx, tx, nil, auditlog.SystemPlatformActor, secondCreation, nil); err != nil {
 			second <- err
 			return
 		}

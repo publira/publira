@@ -980,7 +980,7 @@ func (r *setupRun) tenantStep(ctx context.Context) error {
 		return fmt.Errorf("begin: %w", err)
 	}
 	defer tx.Rollback() //nolint:errcheck
-	created, err := platformtenants.Create(ctx, tx, r.env.logger, auditlog.SystemPlatformActor, creation)
+	created, err := platformtenants.Create(ctx, tx, r.env.logger, auditlog.SystemPlatformActor, creation, nil)
 	if err != nil {
 		return named(err, setupTenantFlags)
 	}
