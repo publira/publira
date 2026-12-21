@@ -421,6 +421,14 @@ type purchasePageRow struct {
 	// store is the store that charged the reader, NULL for every other
 	// purchase.
 	store sql.NullString
+	// revocationReason is why the purchase was revoked, NULL while it is not,
+	// and staffRefundRequestedAmount the refund in part staff asked for that
+	// the provider has yet to report, NULL while none waits.
+	revocationReason           sql.NullString
+	staffRefundRequestedAmount sql.NullInt32
+	// disputed is whether a dispute has been reported on the purchase's
+	// payment, open, won, or lost.
+	disputed bool
 }
 
 func mapPurchaseDescRows(rows []dbmodels.ListMyPurchasesDescRow) []purchasePageRow {
@@ -462,6 +470,9 @@ func mapPurchaseDescRows(rows []dbmodels.ListMyPurchasesDescRow) []purchasePageR
 			listPrice:                   row.ListPrice,
 			promotionCode:               row.PromotionCode,
 			store:                       row.Store,
+			revocationReason:            row.RevocationReason,
+			staffRefundRequestedAmount:  row.StaffRefundRequestedAmount,
+			disputed:                    row.Disputed,
 		})
 	}
 	return mapped
@@ -506,6 +517,9 @@ func mapPurchaseAscRows(rows []dbmodels.ListMyPurchasesAscRow) []purchasePageRow
 			listPrice:                   row.ListPrice,
 			promotionCode:               row.PromotionCode,
 			store:                       row.Store,
+			revocationReason:            row.RevocationReason,
+			staffRefundRequestedAmount:  row.StaffRefundRequestedAmount,
+			disputed:                    row.Disputed,
 		})
 	}
 	return mapped
@@ -573,21 +587,22 @@ func purchaseItemFromRow(row purchasePageRow, coinName string, now time.Time) (*
 	}
 
 	item := &publirav1.MyPurchase{
-		Id:                 row.id.String(),
-		Currency:           row.currency,
-		ExpiresAt:          expiresAt,
-		IsActive:           isActive,
-		Kind:               kind,
-		PriceAtPurchase:    row.priceAtPurchase,
-		PurchasedAt:        row.purchasedAt.UTC().Format(time.RFC3339),
-		RefundedAmount:     row.refundedAmount.Int32,
-		RefundedAt:         refundedAt,
-		RevokedAt:          revokedAt,
-		CoinsSpent:         row.coinsSpent,
-		ListPrice:          row.listPrice,
-		PromotionCode:      row.promotionCode,
-		Store:              row.store.String, //nolint:staticcheck // sent beside in_app_purchase_store until the release that may remove it
-		InAppPurchaseStore: protomapper.InAppPurchaseStoreFromStored(row.store.String),
+		Id:                    row.id.String(),
+		Currency:              row.currency,
+		ExpiresAt:             expiresAt,
+		IsActive:              isActive,
+		Kind:                  kind,
+		PriceAtPurchase:       row.priceAtPurchase,
+		PurchasedAt:           row.purchasedAt.UTC().Format(time.RFC3339),
+		RefundedAmount:        row.refundedAmount.Int32,
+		RefundedAt:            refundedAt,
+		RevokedAt:             revokedAt,
+		CoinsSpent:            row.coinsSpent,
+		ListPrice:             row.listPrice,
+		PromotionCode:         row.promotionCode,
+		Store:                 row.store.String, //nolint:staticcheck // sent beside in_app_purchase_store until the release that may remove it
+		InAppPurchaseStore:    protomapper.InAppPurchaseStoreFromStored(row.store.String),
+		RefundRequestedAmount: refundRequestedAmount(row),
 	}
 	// A purchase paid with coins records what its coins were worth, and what
 	// a refund of their pack took back of that, as the tenant's sale. The
@@ -596,6 +611,7 @@ func purchaseItemFromRow(row purchasePageRow, coinName string, now time.Time) (*
 		item.PriceAtPurchase = 0
 		item.RefundedAmount = 0
 		item.ListPrice = 0
+		item.RefundRequestedAmount = 0
 	} else if row.taxAmount.Valid && row.taxRateBps.Valid {
 		item.TaxRateBps = new(row.taxRateBps.Int32)
 		item.TaxAmount = new(row.taxAmount.Int32)
@@ -644,6 +660,29 @@ func purchaseItemFromRow(row purchasePageRow, coinName string, now time.Time) (*
 		}
 	}
 	return item, nil
+}
+
+// refundRequestedAmount is what of a refund staff asked the provider for the
+// provider has yet to report. Staff's refund of the whole payment revokes the
+// purchase before the provider is asked and stays a revocation of staff's
+// until the provider reports the refund in full, so it waits for whatever the
+// provider has not reported refunded yet; a refund in part records its amount
+// instead. A revocation for any other reason has no refund waiting, which is
+// why the revocation alone does not tell a pending refund. Neither does staff's
+// own once a dispute has been reported on the payment: a refund the provider
+// then refuses or fails leaves the revocation in place for the dispute, and
+// the reader's bank, not the refund, settles the money.
+func refundRequestedAmount(row purchasePageRow) int32 {
+	switch {
+	case row.disputed:
+		return 0
+	case row.staffRefundRequestedAmount.Valid:
+		return row.staffRefundRequestedAmount.Int32
+	case row.revocationReason.String == "staff" && !row.refundedAt.Valid:
+		return max(row.priceAtPurchase-row.refundedAmount.Int32, 0)
+	default:
+		return 0
+	}
 }
 
 // namesCoins reports whether a purchase is answered with the tenant's word for

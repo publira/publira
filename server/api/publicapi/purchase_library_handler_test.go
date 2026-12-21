@@ -72,6 +72,9 @@ func TestPurchaseListReturnsOnlySessionUsersPurchases(t *testing.T) {
 			int32(500),
 			"",
 			nil,
+			nil,
+			nil,
+			false,
 		))
 
 	client := publirav1connect.NewPurchaseServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -119,7 +122,7 @@ func TestPurchaseListReportsTheTaxOfAPurchase(t *testing.T) {
 			uuid.Must(uuid.NewV7()), "EPISODE001", "Episode title", "ja", int32(3),
 			nil, nil, nil, nil, nil, nil, int32(0), nil, nil, nil, nil,
 			uuid.Must(uuid.NewV7()), "SERIES001", "Series title", "ja",
-			int32(1000), "", store,
+			int32(1000), "", store, nil, nil, false,
 		}
 	}
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyPurchasesDesc)).
@@ -210,6 +213,9 @@ func TestPurchaseListReportsAFullyRefundedPurchase(t *testing.T) {
 			int32(500),
 			"",
 			nil,
+			"refund",
+			nil,
+			false,
 		))
 
 	client := publirav1connect.NewPurchaseServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -231,6 +237,9 @@ func TestPurchaseListReportsAFullyRefundedPurchase(t *testing.T) {
 	}
 	if want := now.Add(-time.Hour).Format(time.RFC3339); purchase.RevokedAt != want {
 		t.Fatalf("revoked_at = %q, want %q", purchase.RevokedAt, want)
+	}
+	if purchase.RefundRequestedAmount != 0 {
+		t.Fatalf("refund_requested_amount = %d for a refund the provider reported, want 0", purchase.RefundRequestedAmount)
 	}
 	assertPublicExpectations(t, mock)
 }
@@ -284,6 +293,9 @@ func TestPurchaseListReportsAPurchaseRevokedWithoutARefund(t *testing.T) {
 			int32(500),
 			"",
 			nil,
+			"dispute",
+			nil,
+			true,
 		))
 
 	client := publirav1connect.NewPurchaseServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -302,6 +314,9 @@ func TestPurchaseListReportsAPurchaseRevokedWithoutARefund(t *testing.T) {
 	}
 	if want := now.Add(-time.Hour).Format(time.RFC3339); purchase.RevokedAt != want || purchase.RefundedAt != "" {
 		t.Fatalf("revoked_at = %q, refunded_at = %q, want %q and none", purchase.RevokedAt, purchase.RefundedAt, want)
+	}
+	if purchase.RefundRequestedAmount != 0 {
+		t.Fatalf("refund_requested_amount = %d for a disputed purchase, want 0", purchase.RefundRequestedAmount)
 	}
 	assertPublicExpectations(t, mock)
 }
@@ -355,6 +370,9 @@ func TestPurchaseListReportsAPartlyRefundedPurchase(t *testing.T) {
 			int32(500),
 			"",
 			nil,
+			nil,
+			nil,
+			false,
 		))
 
 	client := publirav1connect.NewPurchaseServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -376,6 +394,81 @@ func TestPurchaseListReportsAPartlyRefundedPurchase(t *testing.T) {
 	}
 	if purchase.RevokedAt != "" {
 		t.Fatalf("revoked_at = %q, want none", purchase.RevokedAt)
+	}
+	assertPublicExpectations(t, mock)
+}
+
+// A refund staff asked for waits for the provider to report it, and the reader
+// is told so apart from the access it ended and from what the provider has
+// refunded: a refund of the whole payment revokes the purchase at once and
+// waits for what the provider has not refunded yet, a refund in part leaves it
+// open and waits for its own amount, and once the provider reports the refund
+// in full, or a dispute is reported on the payment, nothing waits any more.
+func TestPurchaseListReportsARefundStaffAskedFor(t *testing.T) {
+	tenantID := uuid.Must(uuid.NewV7())
+	userID := uuid.Must(uuid.NewV7())
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	testServer, mock := newTestPublicServer(t)
+	expectTenantScope(mock, tenantID, now)
+	expectTenantLookup(mock, tenantID, "TENANT", now)
+	expectAuthSession(mock, tenantID, userID, now)
+
+	row := func(purchasedAt time.Time, revokedAt, refundedAmount, refundedAt, reason, requested any, disputed bool) []driver.Value {
+		return []driver.Value{
+			uuid.Must(uuid.NewV7()), "purchase", int32(500), "USD", nil, revokedAt, refundedAmount, refundedAt, purchasedAt,
+			nil, nil, int32(0),
+			uuid.Must(uuid.NewV7()), "EPISODE001", "Episode title", "ja", int32(3),
+			nil, nil, nil, nil, nil, nil, int32(0), nil, nil, nil, nil,
+			uuid.Must(uuid.NewV7()), "SERIES001", "Series title", "ja",
+			int32(500), "", nil, reason, requested, disputed,
+		}
+	}
+	revokedAt := now.Add(-time.Hour)
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyPurchasesDesc)).
+		WithArgs("ja", tenantID, userID, purchaseKindsArg(), "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(21)).
+		WillReturnRows(purchaseRows().
+			// Staff asked for the whole payment back; the provider has reported nothing yet.
+			AddRow(row(now, revokedAt, nil, nil, "staff", nil, false)...).
+			// Staff asked for what an earlier refund in part left.
+			AddRow(row(now.Add(-time.Hour), revokedAt, int32(200), nil, "staff", nil, false)...).
+			// The provider has reported staff's refund in full.
+			AddRow(row(now.Add(-2*time.Hour), revokedAt, int32(500), revokedAt, "staff", nil, false)...).
+			// Staff asked for 150 back of a purchase that stays open.
+			AddRow(row(now.Add(-3*time.Hour), nil, int32(100), nil, nil, int32(150), false)...).
+			// A dispute was reported after staff asked, and keeps staff's
+			// revocation whether or not the refund goes through.
+			AddRow(row(now.Add(-4*time.Hour), revokedAt, nil, nil, "staff", nil, true)...))
+
+	client := publirav1connect.NewPurchaseServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
+	response, err := client.ListMyPurchases(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.ListMyPurchasesRequest{
+		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+	})
+	if err != nil {
+		t.Fatalf("ListMyPurchases: %v", err)
+	}
+	if len(response.Purchases) != 5 {
+		t.Fatalf("purchase count = %d, want 5", len(response.Purchases))
+	}
+	wantRevokedAt := revokedAt.Format(time.RFC3339)
+	for i, want := range []struct {
+		requested, refunded int32
+		refundedAt          string
+		revokedAt           string
+		active              bool
+	}{
+		{requested: 500, revokedAt: wantRevokedAt},
+		{requested: 300, refunded: 200, revokedAt: wantRevokedAt},
+		{refunded: 500, refundedAt: wantRevokedAt, revokedAt: wantRevokedAt},
+		{requested: 150, refunded: 100, active: true},
+		{revokedAt: wantRevokedAt},
+	} {
+		got := response.Purchases[i]
+		if got.RefundRequestedAmount != want.requested || got.RefundedAmount != want.refunded || got.RefundedAt != want.refundedAt {
+			t.Errorf("purchase %d: refund requested %d, refunded %d at %q, want %d, %d at %q", i, got.RefundRequestedAmount, got.RefundedAmount, got.RefundedAt, want.requested, want.refunded, want.refundedAt)
+		}
+		if got.RevokedAt != want.revokedAt || got.IsActive != want.active {
+			t.Errorf("purchase %d: revoked_at %q, is_active %t, want %q and %t", i, got.RevokedAt, got.IsActive, want.revokedAt, want.active)
+		}
 	}
 	assertPublicExpectations(t, mock)
 }
@@ -604,7 +697,7 @@ func purchaseKindsArg() driver.Value {
 
 func purchaseRows() *sqlmock.Rows {
 	return sqlmock.NewRows([]string{
-		"id", "kind", "price_at_purchase", "currency", "expires_at", "revoked_at", "refunded_amount", "refunded_at", "purchased_at", "tax_rate_bps", "tax_amount", "coins_spent", "episode_id", "episode_public_id", "episode_title", "episode_title_locale", "episode_order_index", "volume_id", "volume_public_id", "volume_title", "volume_order_index", "series_bundle_id", "series_bundle_discount_percent", "series_bundle_episode_count", "coin_pack_id", "coin_pack_public_id", "coin_pack_coins", "coin_pack_bonus_coins", "series_id", "series_public_id", "series_title", "series_title_locale", "list_price", "promotion_code", "store",
+		"id", "kind", "price_at_purchase", "currency", "expires_at", "revoked_at", "refunded_amount", "refunded_at", "purchased_at", "tax_rate_bps", "tax_amount", "coins_spent", "episode_id", "episode_public_id", "episode_title", "episode_title_locale", "episode_order_index", "volume_id", "volume_public_id", "volume_title", "volume_order_index", "series_bundle_id", "series_bundle_discount_percent", "series_bundle_episode_count", "coin_pack_id", "coin_pack_public_id", "coin_pack_coins", "coin_pack_bonus_coins", "series_id", "series_public_id", "series_title", "series_title_locale", "list_price", "promotion_code", "store", "revocation_reason", "staff_refund_requested_amount", "disputed",
 	})
 }
 
@@ -645,6 +738,9 @@ func addPurchaseRow(rows *sqlmock.Rows, id uuid.UUID, purchasedAt time.Time) *sq
 		int32(500),
 		"",
 		nil,
+		nil,
+		nil,
+		false,
 	)
 }
 
