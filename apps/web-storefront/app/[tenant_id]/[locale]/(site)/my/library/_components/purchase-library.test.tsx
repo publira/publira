@@ -79,6 +79,7 @@ const purchase = (overrides: Partial<PurchaseItem> = {}): PurchaseItem => ({
   priceAtPurchase: 1100,
   promotionCode: "",
   purchasedAt: "2026-10-01T09:00:00Z",
+  refundRequestedAmount: 0,
   refundedAmount: 0,
   refundedAt: "",
   revokedAt: "",
@@ -187,6 +188,92 @@ describe("PurchaseLibrary", () => {
     expect(
       screen.getByRole("link", { name: "Next page" }).getAttribute("href")
     ).toBe("/my/library?token=NEXT");
+  });
+
+  it("marks a full refund staff asked for as requested until the provider confirms it, and says reading again takes a new way in", async () => {
+    await renderLibrary({
+      purchases: [
+        purchase({
+          isActive: false,
+          refundRequestedAmount: 1100,
+          revokedAt: "2026-10-02T09:00:00Z",
+        }),
+      ],
+    });
+
+    const card = screen.getByText("#3 The Harbor").closest("article");
+
+    expect(card?.textContent).toContain("Refund requested");
+    expect(card?.textContent).toContain(
+      "A refund of ¥1,100 has been requested. It is complete once the payment provider confirms it."
+    );
+    expect(card?.textContent).not.toContain("Refunded");
+    expect(card?.textContent).not.toContain("Canceled");
+    expect(card?.textContent).not.toContain("No expiry");
+    expect(card?.textContent).toContain("Access ended");
+
+    const text = card?.textContent ?? "";
+
+    expect(
+      text.indexOf(
+        "This purchase no longer opens anything to read. To read again, buy it again, or use a ticket or a subscription that opens it."
+      )
+    ).toBeGreaterThan(-1);
+    expect(
+      text.indexOf("This purchase no longer opens anything to read.")
+    ).toBeLessThan(text.lastIndexOf("Open episode"));
+  });
+
+  it("marks a refund the provider confirmed as refunded, with what it refunded", async () => {
+    await renderLibrary({
+      purchases: [
+        purchase({
+          isActive: false,
+          refundedAmount: 1100,
+          refundedAt: "2026-10-03T09:00:00Z",
+          revokedAt: "2026-10-02T09:00:00Z",
+        }),
+      ],
+    });
+
+    const card = screen.getByText("#3 The Harbor").closest("article");
+
+    expect(card?.textContent).toContain("Refunded");
+    expect(card?.textContent).toContain(
+      "The payment provider has refunded ¥1,100."
+    );
+    expect(card?.textContent).not.toContain("Refund requested");
+  });
+
+  it("marks a purchase revoked with no refund waiting as canceled", async () => {
+    await renderLibrary({
+      purchases: [
+        purchase({ isActive: false, revokedAt: "2026-10-02T09:00:00Z" }),
+      ],
+    });
+
+    const card = screen.getByText("#3 The Harbor").closest("article");
+
+    expect(card?.textContent).toContain("Canceled");
+    expect(card?.textContent).not.toContain("Refund requested");
+    expect(card?.textContent).toContain(
+      "This purchase no longer opens anything to read."
+    );
+  });
+
+  it("keeps a purchase refunded in part readable, and says what of the refund waits", async () => {
+    await renderLibrary({
+      purchases: [purchase({ refundRequestedAmount: 300 })],
+    });
+
+    const card = screen.getByText("#3 The Harbor").closest("article");
+
+    expect(card?.textContent).toContain("Readable");
+    expect(card?.textContent).toContain("No expiry");
+    expect(card?.textContent).toContain("A refund of ¥300 has been requested.");
+    expect(card?.textContent).not.toContain(
+      "This purchase no longer opens anything to read."
+    );
   });
 
   it("says a download that could not be read whole failed", async () => {

@@ -478,6 +478,7 @@ const EpisodeContent = async (
                     episodePublicId={episode.publicId}
                     seriesPublicId={series.publicId}
                     tenantId={tenantId}
+                    timeZone={timeZone}
                   />
                 </Suspense>
                 {publishedAt ? (

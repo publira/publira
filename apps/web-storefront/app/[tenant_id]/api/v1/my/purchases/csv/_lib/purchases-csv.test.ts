@@ -24,6 +24,7 @@ const purchase = (overrides: Partial<PurchaseItem> = {}): PurchaseItem => ({
   priceAtPurchase: 499,
   promotionCode: "",
   purchasedAt: "2026-10-01T09:00:00Z",
+  refundRequestedAmount: 0,
   refundedAmount: 0,
   refundedAt: "",
   revokedAt: "",

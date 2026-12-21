@@ -6408,7 +6408,8 @@
         "coin_pay": "Pay {$count :integer} {$coin_name}",
         "coin_rent": "Rent for {$period} ({$count :integer} {$coin_name})",
         "coin_pack_buy": ".input {$count :integer}\n.input {$bonus :integer}\n.match $bonus\n0 {{Buy {$count} {$coin_name} for {$price}}}\n* {{Buy {$count} {$coin_name} (including {$bonus} bonus) for {$price}}}",
-        "coin_packs": "Buy {$coin_name}"
+        "coin_packs": "Buy {$coin_name}",
+        "wait_free_ready_title": "Your free ticket opens this episode"
       },
       "images_empty": "The pages of this episode have not been published yet.",
       "navigation": {
@@ -6442,7 +6443,7 @@
         "start_failed": "Could not start the tip. Try again later.",
         "thanks": "Thank you for your tip. It goes to the Authors of this episode."
       },
-      "reading_period": "Viewing period",
+      "reading_period": "Viewing period after purchase",
       "reading_period_hours": ".input {$hours :integer}\n.match $hours\none {{{$hours} hour}}\n* {{{$hours} hours}}",
       "reading_period_unlimited": "Unlimited",
       "scheduled_at": "Scheduled",
@@ -6472,7 +6473,9 @@
       "coin_price_changed": "The price of this episode in {$coin_name} has changed. Check the new price and try again.",
       "coin_pay_error": "Could not pay with {$coin_name}. Please try again later.",
       "checkout_paid": "Amount paid",
-      "checkout_paid_error": "Could not show the amount paid"
+      "checkout_paid_error": "Could not show the amount paid",
+      "access_until": "Readable until {$date}",
+      "access_no_expiry": "Readable with no expiry"
     },
     "errors": {
       "not_found_description": "The page may have been removed, or its URL may have changed. Open the home page.",
@@ -6571,7 +6574,12 @@
       "title": "Purchases",
       "open_series": "Open series",
       "series_bundle_title": "Remaining episodes ({$count :integer})",
-      "coins_spent": "{$count :integer} {$coin_name}"
+      "coins_spent": "{$count :integer} {$coin_name}",
+      "refund_requested": "Refund requested",
+      "refund_requested_note": "A refund of {$amount} has been requested. It is complete once the payment provider confirms it.",
+      "refunded_note": "The payment provider has refunded {$amount}.",
+      "revoked_note": "This purchase no longer opens anything to read. To read again, buy it again, or use a ticket or a subscription that opens it.",
+      "access_ended_at": "Access ended"
     },
     "my": {
       "creators_empty": "No authors are credited on a published series yet.",

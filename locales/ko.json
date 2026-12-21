@@ -6408,7 +6408,8 @@
         "coin_pay": "{$count :integer} {$coin_name}(으)로 구매",
         "coin_rent": "{$period} 대여 ({$count :integer} {$coin_name})",
         "coin_pack_buy": ".input {$count :integer}\n.input {$bonus :integer}\n.match $bonus\n0 {{{$count} {$coin_name}을(를) {$price}에 구매}}\n* {{{$count} {$coin_name}(보너스 {$bonus} 포함)을(를) {$price}에 구매}}",
-        "coin_packs": "{$coin_name} 구매"
+        "coin_packs": "{$coin_name} 구매",
+        "wait_free_ready_title": "무료 이용권으로 이 에피소드를 읽을 수 있습니다"
       },
       "images_empty": "이 에피소드의 페이지는 아직 공개되지 않았습니다.",
       "navigation": {
@@ -6442,7 +6443,7 @@
         "start_failed": "팁 보내기를 시작할 수 없습니다. 잠시 후 다시 시도해 주세요.",
         "thanks": "팁을 보내 주셔서 감사합니다. 이 에피소드의 작가에게 전달됩니다."
       },
-      "reading_period": "열람 기한",
+      "reading_period": "구매 후 열람 기한",
       "reading_period_hours": "{$hours :integer}시간",
       "reading_period_unlimited": "제한 없음",
       "scheduled_at": "공개 예정",
@@ -6472,7 +6473,9 @@
       "coin_price_changed": "이 에피소드의 {$coin_name} 가격이 변경되었습니다. 새 가격을 확인하고 다시 시도해 주세요.",
       "coin_pay_error": "{$coin_name}(으)로 결제하지 못했습니다. 잠시 후 다시 시도해 주세요.",
       "checkout_paid": "결제 금액",
-      "checkout_paid_error": "결제 금액을 표시할 수 없습니다"
+      "checkout_paid_error": "결제 금액을 표시할 수 없습니다",
+      "access_until": "{$date}까지 열람 가능",
+      "access_no_expiry": "기한 없이 열람 가능"
     },
     "errors": {
       "not_found_description": "해당 페이지가 삭제되었거나 URL이 변경되었을 수 있습니다.",
@@ -6571,7 +6574,12 @@
       "title": "구매 목록",
       "open_series": "시리즈 열기",
       "series_bundle_title": "남은 {$count :integer}화",
-      "coins_spent": "{$count :integer} {$coin_name}"
+      "coins_spent": "{$count :integer} {$coin_name}",
+      "refund_requested": "환불 요청됨",
+      "refund_requested_note": "{$amount} 환불을 요청했습니다. 결제 사업자가 환불을 확정하면 완료됩니다.",
+      "refunded_note": "결제 사업자가 환불한 금액: {$amount}",
+      "revoked_note": "이 구매로는 더 이상 열람할 수 없습니다. 다시 읽으려면 다시 구매하거나, 열람할 수 있는 이용권이나 구독을 이용해 주세요.",
+      "access_ended_at": "열람 종료"
     },
     "my": {
       "creators_empty": "공개 중인 시리즈에 연결된 작가가 아직 없습니다.",

@@ -2,7 +2,7 @@
 title: Selling episodes
 description: Price an episode, record the tax its price includes, take payment through Stripe, PAY.JP, PayPay, or Paidy, choose where episodes are sold, and handle refunds.
 published: 2026-10-06
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 Selling an episode on the site takes three things that have to agree: the episode's price in the tenant console, an account with a payment provider, and a webhook through which the provider tells the install that a reader has paid. The provider charges the reader, but only the webhook opens the episode, so a setup with any of the three wrong takes the reader's money and leaves the episode locked. This page walks through all three, in the order they are set up, and ends with a test purchase that proves they agree.
@@ -438,8 +438,8 @@ A purchase of an episode paid with coins shows **Paid with coins** where the oth
 
 **Refund** asks the provider the reader paid through to give back the **Amount to refund**, in the tenant's currency, once you have written a reason; the reason is recorded in the audit log with the refund. The amount starts at all that is left to refund, and the dialog says, as you change it, whether the episode stays open to the reader or closes.
 
-- **All that is left** closes the episode to the reader at once, and the purchase shows **Refund requested** until the provider reports the refund through the webhook, when it shows **Refunded**. A refund the provider refuses, or one that fails after the provider accepted it, opens the episode to the reader again.
-- **Less than that** leaves the episode open to the reader. The purchase shows **Refund requested**, with the amount beside it, until the provider reports the refund, when it shows **Partly refunded** and the amount is added to what has been refunded. Until then the purchase can be refunded again only for that same amount, which is how you ask again when the request did not reach the provider. A refund the provider refuses takes the request back. Once the provider has reported it, refund the rest to close the episode, as above.
+- **All that is left** closes the episode to the reader at once, and the purchase shows **Refund requested** until the provider reports the refund through the webhook, when it shows **Refunded**. A refund the provider refuses, or one that fails after the provider accepted it, opens the episode to the reader again. Until the provider reports it, the reader's **Purchase history** marks the purchase **Refund requested** as well, with the amount waiting, and says that reading the episode again takes a new purchase.
+- **Less than that** leaves the episode open to the reader. The purchase shows **Refund requested**, with the amount beside it, until the provider reports the refund, when it shows **Partly refunded** and the amount is added to what has been refunded. Until then the purchase can be refunded again only for that same amount, which is how you ask again when the request did not reach the provider. A refund the provider refuses takes the request back. Once the provider has reported it, refund the rest to close the episode, as above. Meanwhile **Purchases** on the reader's account keeps the purchase on their **Bookshelf** as **Readable**, and says what of the refund is waiting.
 
 The console offers no refund for a purchase made in the app, one the reader disputed with their bank, or one paid through a provider the tenant no longer takes payments through: refund those where the reader paid. Nor does it offer one for a purchase paid with coins, which took no payment: the money is the pack's, and refunding the pack is what takes it back.
 

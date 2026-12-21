@@ -2224,6 +2224,11 @@ export const getEpisodeViewer = async (
 ): Promise<
   CachedReadResult<{
     access: EpisodeAccessState;
+    /**
+     * RFC3339 instant the reader stops being entitled, empty where a grant
+     * they hold has no end, and beside anything but `entitled`.
+     */
+    entitlementEndsAt: string;
     /** Set only beside `entitled`. */
     entitlementSource?: EpisodeEntitlementSourceState;
     images: EpisodeImageItem[];
@@ -2259,7 +2264,12 @@ export const getEpisodeViewer = async (
   if (!sessionId) {
     return {
       ok: true,
-      value: { access: "locked", images: [], previewPages: [] },
+      value: {
+        access: "locked",
+        entitlementEndsAt: "",
+        images: [],
+        previewPages: [],
+      },
     };
   }
 
@@ -2283,7 +2293,12 @@ export const getEpisodeViewer = async (
     if (isRpcError(error, Code.PermissionDenied)) {
       return {
         ok: true,
-        value: { access: "locked", images: [], previewPages: [] },
+        value: {
+          access: "locked",
+          entitlementEndsAt: "",
+          images: [],
+          previewPages: [],
+        },
       };
     }
 
@@ -2311,6 +2326,7 @@ export const getEpisodeViewer = async (
     ok: true,
     value: {
       access: toEpisodeAccessState(response.access, response.episode.price),
+      entitlementEndsAt: response.entitlementEndsAt ?? "",
       entitlementSource: toEpisodeEntitlementSource(response.entitlementSource),
       images: mapEpisodeImages(response.images),
       previewPages: mapEpisodeImages(response.previewPages),

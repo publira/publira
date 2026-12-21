@@ -818,6 +818,55 @@ describe("EpisodeAccessGate", () => {
       ).toBe(props.episodeId);
     });
 
+    it("Head the gate with a ready ticket instead of saying the episode is closed", () => {
+      render(
+        <EpisodeAccessGate
+          {...props}
+          acceptsPayments
+          waitFree={{ accessHours: 72, kind: "ready" }}
+        />
+      );
+
+      expect(
+        screen.getByText("storefront.episode.gate.wait_free_ready_title")
+      ).toBeDefined();
+      expect(
+        screen.queryByText("storefront.episode.gate.signed_in_title")
+      ).toBeNull();
+      expect(
+        screen.queryByText(
+          "storefront.episode.gate.signed_in_payable_description"
+        )
+      ).toBeNull();
+    });
+
+    it("Say when a recharging ticket is ready before why the episode is closed", () => {
+      render(
+        <EpisodeAccessGate
+          {...props}
+          acceptsPayments
+          waitFree={{
+            accessHours: 72,
+            kind: "recharging",
+            nextAvailableAt: Temporal.Now.instant()
+              .add({ hours: 5 })
+              .toString(),
+          }}
+        />
+      );
+
+      const text = document.body.textContent;
+
+      expect(
+        text.indexOf("storefront.episode.gate.wait_free_recharging_in")
+      ).toBeLessThan(
+        text.indexOf("storefront.episode.gate.signed_in_payable_description")
+      );
+      expect(
+        screen.getByText("storefront.episode.gate.signed_in_title")
+      ).toBeDefined();
+    });
+
     it("Count down to a ticket that is still recharging", () => {
       render(
         <EpisodeAccessGate

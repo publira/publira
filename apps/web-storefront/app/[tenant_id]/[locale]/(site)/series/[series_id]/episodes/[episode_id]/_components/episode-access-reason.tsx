@@ -1,4 +1,5 @@
 import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { formatDateTime } from "@publira/utils";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -11,8 +12,10 @@ import { getLocale } from "#lib/locale";
  * Says beside the price that the body is open because the reader is credited
  * on it or holds a staff role, which `entitled` alone does not tell apart from
  * a purchase. A purchase and a ticket are what a reader expects to open a paid
- * episode, so they get no line. It shares the body's private read and cache
- * entry, so a failure is the body's to report.
+ * episode, so they get no reason; they get the reader's own end instead,
+ * since the viewing period beside it is what a purchase made now would give,
+ * which says nothing about what the reader already holds. It shares the body's
+ * private read and cache entry, so a failure is the body's to report.
  */
 export const EpisodeAccessReason = async ({
   access,
@@ -20,6 +23,7 @@ export const EpisodeAccessReason = async ({
   episodePublicId,
   seriesPublicId,
   tenantId,
+  timeZone,
 }: {
   /** The anonymous read's answer; a body free to everyone needs no reason. */
   access: EpisodeAccessState;
@@ -27,6 +31,8 @@ export const EpisodeAccessReason = async ({
   episodePublicId: string;
   seriesPublicId: string;
   tenantId: string;
+  /** The tenant's time zone, which the end of the reader's access is in. */
+  timeZone: string;
 }) => {
   if (access === "free") {
     return null;
@@ -76,5 +82,32 @@ export const EpisodeAccessReason = async ({
     );
   }
 
-  return null;
+  const source = viewer.value?.entitlementSource;
+
+  if (source !== "purchase" && source !== "access_ticket") {
+    return null;
+  }
+
+  const endsAt = viewer.value?.entitlementEndsAt ?? "";
+
+  return (
+    <span className="tabular-nums">
+      <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+        {endsAt ? (
+          <Message
+            message="storefront.episode.access_until"
+            values={{
+              date: formatDateTime(endsAt, {
+                fallback: "-",
+                locale,
+                timeZone,
+              }),
+            }}
+          />
+        ) : (
+          <Message message="storefront.episode.access_no_expiry" />
+        )}
+      </Suspense>
+    </span>
+  );
 };

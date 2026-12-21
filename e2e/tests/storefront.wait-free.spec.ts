@@ -92,6 +92,12 @@ test.describe("web-storefront wait-for-free", () => {
       WEB_STOREFRONT_WAIT_FREE_BASE_URL
     );
 
+    // The ready ticket heads the gate: the episode is not closed to a reader
+    // who holds one.
+    await expect(
+      page.getByText("Your free ticket opens this episode")
+    ).toBeVisible();
+    await expect(page.getByText("You cannot read this episode")).toHaveCount(0);
     await expect(
       page.getByText(
         "Your free ticket for this series is ready. It opens this episode for 72 hours."
@@ -106,6 +112,8 @@ test.describe("web-storefront wait-for-free", () => {
       )
     ).toBeVisible();
     await expect(ticketButton(page)).toHaveCount(0);
+    // The reader's own end, apart from the viewing period a purchase gives.
+    await expect(page.getByText(/^Readable until /u)).toBeVisible();
 
     // The ticket is spent, so the next episode counts down to the moment the
     // next one is ready, 23 hours from now.
