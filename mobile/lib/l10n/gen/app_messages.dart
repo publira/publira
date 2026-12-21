@@ -800,6 +800,26 @@ final class AppMessages {
     return _format('mobile.announcements.unread_shown', {'count': count});
   }
 
+  /// `mobile.app_update.description`
+  String get appUpdateDescription {
+    return _format('mobile.app_update.description');
+  }
+
+  /// `mobile.app_update.downloads`
+  String get appUpdateDownloads {
+    return _format('mobile.app_update.downloads');
+  }
+
+  /// `mobile.app_update.open_store`
+  String get appUpdateOpenStore {
+    return _format('mobile.app_update.open_store');
+  }
+
+  /// `mobile.app_update.title`
+  String get appUpdateTitle {
+    return _format('mobile.app_update.title');
+  }
+
   /// `mobile.auth.check_spam`
   String get authCheckSpam {
     return _format('mobile.auth.check_spam');
@@ -5191,6 +5211,11 @@ const _jaSources = <String, String>{
   'mobile.announcements.title': 'お知らせ',
   'mobile.announcements.unread': '未読',
   'mobile.announcements.unread_shown': '表示中のうち未読{\$count}件',
+  'mobile.app_update.description':
+      'このバージョンのアプリはご利用いただけなくなりました。インストールしたストアから最新バージョンにアップデートしてください。',
+  'mobile.app_update.downloads': 'ダウンロードしたエピソードはこの端末に残り、オフラインでも読めます。',
+  'mobile.app_update.open_store': 'ストアを開く',
+  'mobile.app_update.title': 'アプリをアップデートしてください',
   'mobile.auth.check_spam': 'メールが届かない場合は、迷惑メールフォルダもご確認ください。',
   'mobile.auth.email_disposable_domain':
       'このサイトでは使い捨てメールサービスのアドレスは使えません。別のメールアドレスを入力してください。',
@@ -6320,6 +6345,12 @@ const _enSources = <String, String>{
   'mobile.announcements.title': 'Announcements',
   'mobile.announcements.unread': 'Unread',
   'mobile.announcements.unread_shown': '{\$count} unread among those shown',
+  'mobile.app_update.description':
+      'This version of the app can no longer be used. Update it to the latest version from the store you installed it from.',
+  'mobile.app_update.downloads':
+      'Episodes you downloaded stay on this device and can still be read offline.',
+  'mobile.app_update.open_store': 'Open the store',
+  'mobile.app_update.title': 'Update the app',
   'mobile.auth.check_spam':
       'If the email does not arrive, check your spam folder.',
   'mobile.auth.email_disposable_domain':
@@ -7576,6 +7607,11 @@ const _koSources = <String, String>{
   'mobile.announcements.title': '공지사항',
   'mobile.announcements.unread': '읽지 않음',
   'mobile.announcements.unread_shown': '표시된 항목 중 읽지 않음 {\$count}개',
+  'mobile.app_update.description':
+      '이 버전의 앱은 더 이상 이용할 수 없습니다. 설치한 스토어에서 최신 버전으로 업데이트해 주세요.',
+  'mobile.app_update.downloads': '다운로드한 에피소드는 이 기기에 남아 있으며 오프라인으로도 읽을 수 있습니다.',
+  'mobile.app_update.open_store': '스토어 열기',
+  'mobile.app_update.title': '앱을 업데이트해 주세요',
   'mobile.auth.check_spam': '메일이 도착하지 않으면 스팸함도 확인해 주세요.',
   'mobile.auth.email_disposable_domain':
       '이 사이트에서는 일회용 이메일 서비스의 주소를 사용할 수 없습니다. 다른 이메일 주소를 입력해 주세요.',
@@ -8667,6 +8703,10 @@ const _zhHansSources = <String, String>{
   'mobile.announcements.title': '公告',
   'mobile.announcements.unread': '未读',
   'mobile.announcements.unread_shown': '已显示的公告中有{\$count}条未读',
+  'mobile.app_update.description': '此版本的应用已无法使用。请从安装应用的商店更新到最新版本。',
+  'mobile.app_update.downloads': '已下载的章节会保留在此设备上，仍可离线阅读。',
+  'mobile.app_update.open_store': '打开商店',
+  'mobile.app_update.title': '请更新应用',
   'mobile.auth.check_spam': '如果没有收到邮件，请查看垃圾邮件文件夹。',
   'mobile.auth.email_disposable_domain': '本站不接受一次性邮箱服务的地址。请使用其他电子邮件地址。',
   'mobile.auth.email_invalid': '请输入有效的邮箱地址。',
@@ -9659,6 +9699,10 @@ const _zhHantSources = <String, String>{
   'mobile.announcements.title': '公告',
   'mobile.announcements.unread': '未讀',
   'mobile.announcements.unread_shown': '已顯示的公告中有{\$count}則未讀',
+  'mobile.app_update.description': '此版本的應用程式已無法使用。請從安裝應用程式的商店更新至最新版本。',
+  'mobile.app_update.downloads': '已下載的章節會保留在此裝置上，仍可離線閱讀。',
+  'mobile.app_update.open_store': '開啟商店',
+  'mobile.app_update.title': '請更新應用程式',
   'mobile.auth.check_spam': '如果沒有收到郵件，請查看垃圾郵件資料夾。',
   'mobile.auth.email_disposable_domain': '本站不接受拋棄式信箱服務的地址。請使用其他電子郵件地址。',
   'mobile.auth.email_invalid': '請輸入有效的電子郵件地址。',

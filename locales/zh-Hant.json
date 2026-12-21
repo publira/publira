@@ -8388,6 +8388,12 @@
     "tenant_suspended": {
       "description": "請過一段時間再試。",
       "title": "此應用程式目前無法使用"
+    },
+    "app_update": {
+      "description": "此版本的應用程式已無法使用。請從安裝應用程式的商店更新至最新版本。",
+      "downloads": "已下載的章節會保留在此裝置上，仍可離線閱讀。",
+      "open_store": "開啟商店",
+      "title": "請更新應用程式"
     }
   },
   "platform": {

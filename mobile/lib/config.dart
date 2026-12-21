@@ -14,6 +14,7 @@ class AppConfig {
     this.firebase,
     this.googleIosClientId = '',
     this.sessionToken,
+    this.release = '',
   });
 
   factory AppConfig.fromEnvironment() {
@@ -31,6 +32,7 @@ class AppConfig {
         'PUBLIRA_GOOGLE_IOS_CLIENT_ID',
       ),
       sessionToken: _givenSessionToken,
+      release: const String.fromEnvironment('PUBLIRA_RELEASE'),
     );
   }
 
@@ -73,6 +75,11 @@ class AppConfig {
   /// release build. `pnpm screenshot:mobile` gives it so every launch starts
   /// as the reader it names.
   final String? sessionToken;
+
+  /// The Publira release the app was built from, which `pnpm build:mobile`
+  /// gives from the checkout. Empty for every other build, which no install
+  /// then turns away.
+  final String release;
 
   /// Resolves an `image_url` from the API against [baseUrl]. The API
   /// hands out a host-relative path, and keeps the media token it may carry in

@@ -66,6 +66,7 @@ Future<void> main(List<String> arguments) async {
       request,
       manifest,
       Platform.environment,
+      release: checkoutRelease(mobileDirectory.parent),
       // Flutter runs in mobile/, so that is where it reads a relative path.
       readDefineFile: (path) => File(
         File(path).isAbsolute ? path : '${mobileDirectory.path}/$path',
