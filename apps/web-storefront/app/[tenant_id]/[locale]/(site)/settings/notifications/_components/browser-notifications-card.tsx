@@ -161,13 +161,14 @@ export const BrowserNotificationsCard = ({
     };
   }, [locale, ownerKey, tenantId]);
 
-  const turnOn = async (): Promise<void> => {
+  /** Whether the browser ended up subscribed and registered to this reader. */
+  const subscribeAndRegister = async (): Promise<boolean> => {
     const subscription = await subscribeToPush(vapidPublicKey);
 
     if (subscription === "denied") {
       setErrorMessage(t("storefront.settings.browser_notifications_denied"));
 
-      return;
+      return false;
     }
 
     if (subscription === "dismissed") {
@@ -176,7 +177,7 @@ export const BrowserNotificationsCard = ({
       // reader can actually do, and pressing it asks them once more.
       setErrorMessage(t("storefront.settings.browser_notifications_failed"));
 
-      return;
+      return false;
     }
 
     // Past this point the browser holds a subscription, and every way out that
@@ -188,7 +189,7 @@ export const BrowserNotificationsCard = ({
       await subscription.unsubscribe();
       setErrorMessage(t("storefront.settings.browser_notifications_failed"));
 
-      return;
+      return false;
     }
 
     let result: Awaited<ReturnType<typeof registerBrowserPushAction>>;
@@ -204,10 +205,34 @@ export const BrowserNotificationsCard = ({
       await subscription.unsubscribe();
       setErrorMessage(result.message);
 
+      return false;
+    }
+
+    return true;
+  };
+
+  const turnOn = async (): Promise<void> => {
+    // Recorded before the subscription exists, not once the server has
+    // registered it. The site chrome's owner check streams in after this card
+    // and can run while the registration is on its way; a subscription recorded
+    // for no one is one it gives back, in the browser alone, which leaves the
+    // server's row behind with no subscription for turning off to unregister.
+    recordPushSubscriptionOwner(tenantId, ownerKey);
+    let registered: boolean;
+
+    try {
+      registered = await subscribeAndRegister();
+    } catch (error) {
+      forgetPushSubscriptionOwner(tenantId);
+      throw error;
+    }
+
+    if (!registered) {
+      forgetPushSubscriptionOwner(tenantId);
+
       return;
     }
 
-    recordPushSubscriptionOwner(tenantId, ownerKey);
     setState("on");
   };
 

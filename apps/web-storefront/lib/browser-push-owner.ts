@@ -30,8 +30,9 @@ const storageKey = (tenantId: string): string =>
   `publira.push-subscription-owner.${tenantId}`;
 
 /**
- * Record that this browser's subscription is registered to the reader
- * `ownerKey` names, the value `pushSubscriptionOwnerKey` gives for them.
+ * Record that this browser's subscription is registered, or is being
+ * registered, to the reader `ownerKey` names, the value
+ * `pushSubscriptionOwnerKey` gives for them.
  */
 export const recordPushSubscriptionOwner = (
   tenantId: string,
