@@ -11,6 +11,7 @@ import { getActionLocale } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import { requiredRecordId, requiredTrimmedString } from "#lib/form-schemas";
+import { imageUploadFileSchema } from "#lib/image-upload";
 import { getMessagesFor } from "#lib/messages";
 import {
   deleteReaderIconPreset,
@@ -20,19 +21,6 @@ import {
   uploadReaderIconPreset,
 } from "#lib/reader-icon-settings";
 import { TENANT_READER_ICON_POLICIES } from "#lib/reader-icon-settings-shared";
-
-/**
- * The most a preset upload may weigh, which is what the API holds a reader's
- * own icon upload to. `next.config.ts` admits a Server Action body one MiB
- * larger, for the multipart framing around it.
- */
-const PRESET_IMAGE_MAX_BYTES = 10 * 1024 * 1024;
-
-const PRESET_IMAGE_CONTENT_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]);
 
 const tenantIdSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
@@ -55,16 +43,7 @@ const uploadSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
   return z.object({
-    icon: z
-      .custom<File>((value) => value instanceof File, {
-        error: t("admin.settings.image.file_required"),
-      })
-      .refine((file) => file.size <= PRESET_IMAGE_MAX_BYTES, {
-        error: t("admin.settings.image.too_large"),
-      })
-      .refine((file) => PRESET_IMAGE_CONTENT_TYPES.has(file.type), {
-        error: t("admin.settings.image.unsupported_type"),
-      }),
+    icon: imageUploadFileSchema(t),
     tenantId: await tenantIdSchema(locale),
   });
 };

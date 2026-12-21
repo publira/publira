@@ -22,6 +22,7 @@ import {
 } from "#lib/brand-marks";
 import { assertSameOrigin } from "#lib/csrf";
 import { requiredTrimmedString } from "#lib/form-schemas";
+import { imageUploadFileSchema } from "#lib/image-upload";
 import type { AdminMessageAccessor, AdminMessageKey } from "#lib/messages";
 import { getMessagesFor } from "#lib/messages";
 import {
@@ -146,48 +147,13 @@ const THEME_COLOR_LABEL_KEYS = {
     "admin.settings.theme.colors.warning_foreground.label",
 } as const satisfies Record<keyof TenantThemeColors, AdminMessageKey>;
 
-/**
- * The icon, the logo, and the sign-in image accept the same file. They differ
- * in how the server normalizes what it is given — a square crop for the icon,
- * the source aspect ratio kept for the logo and the sign-in image, each within
- * its own dimensions — not in what it takes, so the three are one schema rather
- * than three that have to be kept identical by hand.
- *
- * The Go server re-checks all of this and stays the authority. Checking size and
- * type here keeps a rejected file from being read into memory and shipped over
- * the RPC first — the `accept` attribute constrains the file picker, not a
- * request someone posts directly.
- */
-const BRANDING_IMAGE_MAX_BYTES = 10 * 1024 * 1024;
-
-const BRANDING_IMAGE_CONTENT_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]);
-
-const brandingImageFileSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
-
-  return z
-    .custom<File>((value) => value instanceof File, {
-      error: t("admin.settings.image.file_required"),
-    })
-    .refine((file) => file.size <= BRANDING_IMAGE_MAX_BYTES, {
-      error: t("admin.settings.image.too_large"),
-    })
-    .refine((file) => BRANDING_IMAGE_CONTENT_TYPES.has(file.type), {
-      error: t("admin.settings.image.unsupported_type"),
-    });
-};
-
 /** Upload and delete share one Action, told apart by `intent`. */
 const tenantIconSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
   return z.discriminatedUnion("intent", [
     z.object({
-      icon: await brandingImageFileSchema(locale),
+      icon: imageUploadFileSchema(t),
       intent: z.literal("upload"),
       tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
     }),
@@ -205,7 +171,7 @@ const tenantLogoSchema = async (locale: Locale) => {
   return z.discriminatedUnion("intent", [
     z.object({
       intent: z.literal("upload"),
-      logo: await brandingImageFileSchema(locale),
+      logo: imageUploadFileSchema(t),
       tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
     }),
     z.object({
@@ -221,7 +187,7 @@ const tenantSignInImageSchema = async (locale: Locale) => {
 
   return z.discriminatedUnion("intent", [
     z.object({
-      image: await brandingImageFileSchema(locale),
+      image: imageUploadFileSchema(t),
       intent: z.literal("upload"),
       tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
     }),
@@ -251,7 +217,7 @@ const tenantBrandMarkSchema = async (locale: Locale) => {
     z.object({
       kind,
       tenantId,
-      image: await brandingImageFileSchema(locale),
+      image: imageUploadFileSchema(t),
       intent: z.literal("upload"),
       termsAccepted: z.literal("true", {
         error: t("admin.settings.brand_marks.terms_required"),

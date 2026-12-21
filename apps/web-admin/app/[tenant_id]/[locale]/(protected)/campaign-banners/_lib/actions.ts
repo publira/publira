@@ -33,12 +33,12 @@ import {
   checkboxOnFormSchema,
   jsonRecordIdArrayFormSchema,
   optionalCropRectFormSchema,
-  optionalFileFormSchema,
   optionalTrimmedString,
   requiredRecordId,
   requiredSiteLinkFormSchema,
   requiredTrimmedString,
 } from "#lib/form-schemas";
+import { imageUploadFileSchema } from "#lib/image-upload";
 import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
 import { readTenantTimeZone } from "#lib/tenant-timezone";
@@ -69,7 +69,7 @@ const bannerFieldsSchema = async (locale: Locale) => {
       t("admin.campaign_banners.validation.alt_text_too_long")
     ),
     endsAt: optionalTrimmedString(),
-    image: optionalFileFormSchema,
+    image: imageUploadFileSchema(t).optional(),
     linkUrl: requiredSiteLinkFormSchema(
       t("admin.campaign_banners.validation.link_required"),
       CAMPAIGN_BANNER_LINK_MAX_LENGTH,
@@ -170,18 +170,16 @@ export const createCampaignBannerAction = async (
     return { message: window.message, ok: false };
   }
 
-  const imageData = new Uint8Array(await image.arrayBuffer());
-
-  const result = await withAdminSessionReauth(() =>
+  const result = await withAdminSessionReauth(async () =>
     createCampaignBanner(
       {
         altText,
-        imageData,
         linkUrl,
         published,
         tenantId,
         endsAt: window.endsAt,
-        imageContentType: image.type || undefined,
+        imageContentType: image.type,
+        imageData: new Uint8Array(await image.arrayBuffer()),
         startsAt: window.startsAt,
       },
       locale
@@ -298,7 +296,7 @@ export const updateCampaignBannerImageAction = async (
   ]);
 
   const parsed = z
-    .object({ id, tenantId, image: optionalFileFormSchema })
+    .object({ id, tenantId, image: imageUploadFileSchema(t).optional() })
     .safeParse(
       toFormDataInput(formData, {
         ...rowFormFields,
@@ -319,8 +317,6 @@ export const updateCampaignBannerImageAction = async (
     };
   }
 
-  const imageData = new Uint8Array(await image.arrayBuffer());
-
   const result = await withAdminSessionReauth(async () => {
     const current = await readCampaignBannerForWrite(
       { id: parsed.data.id, tenantId: parsed.data.tenantId },
@@ -338,12 +334,12 @@ export const updateCampaignBannerImageAction = async (
       {
         altText,
         endsAt,
-        imageData,
         linkUrl,
         published,
         startsAt,
         id: parsed.data.id,
-        imageContentType: image.type || undefined,
+        imageContentType: image.type,
+        imageData: new Uint8Array(await image.arrayBuffer()),
         tenantId: parsed.data.tenantId,
       },
       locale
@@ -478,7 +474,7 @@ export const uploadCampaignBannerAspectImageAction = async (
     .object({
       id,
       tenantId,
-      aspectImage: optionalFileFormSchema,
+      aspectImage: imageUploadFileSchema(t).optional(),
       crop: optionalCropRectFormSchema(t("admin.image_crop.invalid")),
       variantType: requiredTrimmedString(
         t("admin.eye_catch.aspect.variant_type_missing")
@@ -503,16 +499,14 @@ export const uploadCampaignBannerAspectImageAction = async (
     return { message: t("admin.eye_catch.aspect.image_required"), ok: false };
   }
 
-  const imageData = new Uint8Array(await aspectImage.arrayBuffer());
-
-  const result = await withAdminSessionReauth(() =>
+  const result = await withAdminSessionReauth(async () =>
     uploadCampaignBannerAspectImage(
       {
         crop,
-        imageData,
         variantType,
         id: parsed.data.id,
-        imageContentType: aspectImage.type || undefined,
+        imageContentType: aspectImage.type,
+        imageData: new Uint8Array(await aspectImage.arrayBuffer()),
         tenantId: parsed.data.tenantId,
       },
       locale

@@ -475,6 +475,102 @@ describe("deleteLabelAction", () => {
   });
 });
 
+/** Only the reported size matters to the schema, so the bytes stay cheap. */
+const oversizedImage = () => {
+  const file = imageFile();
+  Object.defineProperty(file, "size", { value: 10 * 1024 * 1024 + 1 });
+
+  return file;
+};
+
+describe("the label eye-catch upload", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  const uploads = [
+    {
+      name: "createLabelAction",
+      api: mockCreateLabel,
+      run: async (actions: typeof import("./actions"), file: File) =>
+        await actions.createLabelAction(
+          null,
+          eyeCatchFormData({ eye_catch_image: file, name: "Label" })
+        ),
+    },
+    {
+      name: "updateLabelEyeCatchAction",
+      api: mockSaveLabelEyeCatchImage,
+      run: async (actions: typeof import("./actions"), file: File) =>
+        await actions.updateLabelEyeCatchAction(
+          null,
+          eyeCatchFormData({ eye_catch_image: file })
+        ),
+    },
+    {
+      name: "uploadLabelEyeCatchAspectImageAction",
+      api: mockUploadLabelEyeCatchAspectImage,
+      run: async (actions: typeof import("./actions"), file: File) =>
+        await actions.uploadLabelEyeCatchAspectImageAction(
+          null,
+          eyeCatchFormData({ aspect_image: file, variant_type: "square" })
+        ),
+    },
+  ];
+
+  it.each(uploads)(
+    "$name refuses an image over 10MB without reading it or calling the API",
+    async ({ api, run }) => {
+      const file = oversizedImage();
+      const arrayBuffer = vi.spyOn(file, "arrayBuffer");
+
+      const result = await run(await import("./actions"), file);
+
+      expect(result).toMatchObject({
+        message: "The image must be 10MB or smaller.",
+        ok: false,
+      });
+      expect(arrayBuffer).not.toHaveBeenCalled();
+      expect(api).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(uploads)(
+    "$name refuses a format other than JPEG, PNG, or WebP without calling the API",
+    async ({ api, run }) => {
+      const file = new File(["<svg></svg>"], "image.svg", {
+        type: "image/svg+xml",
+      });
+
+      const result = await run(await import("./actions"), file);
+
+      expect(result).toMatchObject({
+        message: "Select a JPEG, PNG, or WebP image.",
+        ok: false,
+      });
+      expect(api).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(uploads)(
+    "$name reads the image only once the session is confirmed",
+    async (upload) => {
+      upload.api.mockResolvedValueOnce({ message: "Refused.", ok: false });
+      const file = imageFile();
+      const arrayBuffer = vi.spyOn(file, "arrayBuffer");
+
+      await upload.run(await import("./actions"), file);
+
+      expect(arrayBuffer).toHaveBeenCalledOnce();
+      expect(arrayBuffer.mock.invocationCallOrder[0]).toBeGreaterThan(
+        mockGetAccessToken.mock.invocationCallOrder[0] ?? Infinity
+      );
+    }
+  );
+});
+
 describe("a request from another origin", () => {
   beforeEach(() => {
     vi.clearAllMocks();

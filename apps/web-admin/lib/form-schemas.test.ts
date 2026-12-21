@@ -4,6 +4,7 @@ import {
   boundedIntFormSchema,
   checkboxOnFormSchema,
   flagOneFormSchema,
+  imageFileFormSchema,
   jsonRecordIdArrayFormSchema,
   jsonStringArrayFormSchema,
   nonNegativeIntFormSchema,
@@ -332,6 +333,48 @@ describe("trimmedStringListFormSchema", () => {
       "a",
       "b",
     ]);
+  });
+});
+
+describe("imageFileFormSchema", () => {
+  const schema = imageFileFormSchema({
+    contentTypes: new Set(["image/png"]),
+    maxBytes: 4,
+    messages: {
+      required: "Select an image.",
+      tooLarge: "Too large.",
+      unsupportedType: "Not a PNG.",
+    },
+  });
+
+  const issues = (value: File | string) =>
+    schema.safeParse(value).error?.issues.map((issue) => issue.message);
+
+  it("accepts a file of an accepted type within the limit", () => {
+    const file = new File([new Uint8Array(4)], "a.png", { type: "image/png" });
+
+    expect(schema.parse(file)).toBe(file);
+  });
+
+  it("refuses a file over the limit", () => {
+    expect(
+      issues(new File([new Uint8Array(5)], "a.png", { type: "image/png" }))
+    ).toEqual(["Too large."]);
+  });
+
+  it("refuses a type it was not given, including none at all", () => {
+    expect(
+      issues(new File([new Uint8Array(1)], "a.gif", { type: "image/gif" }))
+    ).toEqual(["Not a PNG."]);
+    expect(issues(new File([new Uint8Array(1)], "a"))).toEqual(["Not a PNG."]);
+  });
+
+  it("refuses a value that is not a file", () => {
+    expect(issues("a.png")).toEqual(["Select an image."]);
+  });
+
+  it("leaves an optional field that was not posted alone", () => {
+    expect(schema.optional().parse(undefined)).toBeUndefined();
   });
 });
 

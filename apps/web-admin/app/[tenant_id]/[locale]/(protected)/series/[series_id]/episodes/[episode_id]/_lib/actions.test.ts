@@ -1830,6 +1830,14 @@ describe("episode actions", () => {
 const image = (name = "cover.png") =>
   new File([new Uint8Array([1, 2, 3])], name, { type: "image/png" });
 
+/** Only the reported size matters to the schema, so the bytes stay cheap. */
+const oversizedImage = () => {
+  const file = image();
+  Object.defineProperty(file, "size", { value: 10 * 1024 * 1024 + 1 });
+
+  return file;
+};
+
 describe("episode eye-catch actions", () => {
   const episodeId = "018f0e6a-4000-7000-8000-000000000001";
 
@@ -2094,6 +2102,81 @@ describe("episode eye-catch actions", () => {
       });
       expect(mockUploadEpisodeEyeCatchAspectImage).not.toHaveBeenCalled();
     });
+  });
+  describe("the episode eye-catch upload", () => {
+    const uploads = [
+      {
+        name: "updateEpisodeEyeCatchAction",
+        api: mockUploadEpisodeEyeCatchImage,
+        run: async (actions: typeof import("./actions"), file: File) =>
+          await actions.updateEpisodeEyeCatchAction(
+            null,
+            eyeCatchFormData({
+              clear_eye_catch_image: "0",
+              eye_catch_image: file,
+            })
+          ),
+      },
+      {
+        name: "uploadEpisodeEyeCatchAspectImageAction",
+        api: mockUploadEpisodeEyeCatchAspectImage,
+        run: async (actions: typeof import("./actions"), file: File) =>
+          await actions.uploadEpisodeEyeCatchAspectImageAction(
+            null,
+            eyeCatchFormData({ aspect_image: file, variant_type: "landscape" })
+          ),
+      },
+    ];
+
+    it.each(uploads)(
+      "$name refuses an image over 10MB without reading it or calling the API",
+      async ({ api, run }) => {
+        const file = oversizedImage();
+        const arrayBuffer = vi.spyOn(file, "arrayBuffer");
+
+        const result = await run(await import("./actions"), file);
+
+        expect(result).toMatchObject({
+          message: "The image must be 10MB or smaller.",
+          ok: false,
+        });
+        expect(arrayBuffer).not.toHaveBeenCalled();
+        expect(api).not.toHaveBeenCalled();
+      }
+    );
+
+    it.each(uploads)(
+      "$name refuses a format other than JPEG, PNG, or WebP without calling the API",
+      async ({ api, run }) => {
+        const file = new File(["<svg></svg>"], "image.svg", {
+          type: "image/svg+xml",
+        });
+
+        const result = await run(await import("./actions"), file);
+
+        expect(result).toMatchObject({
+          message: "Select a JPEG, PNG, or WebP image.",
+          ok: false,
+        });
+        expect(api).not.toHaveBeenCalled();
+      }
+    );
+
+    it.each(uploads)(
+      "$name reads the image only once the session is confirmed",
+      async (upload) => {
+        upload.api.mockResolvedValueOnce({ message: "Refused.", ok: false });
+        const file = image();
+        const arrayBuffer = vi.spyOn(file, "arrayBuffer");
+
+        await upload.run(await import("./actions"), file);
+
+        expect(arrayBuffer).toHaveBeenCalledOnce();
+        expect(arrayBuffer.mock.invocationCallOrder[0]).toBeGreaterThan(
+          mockGetAccessToken.mock.invocationCallOrder[0] ?? Infinity
+        );
+      }
+    );
   });
 });
 

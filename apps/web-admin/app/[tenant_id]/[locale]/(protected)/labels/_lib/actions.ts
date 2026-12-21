@@ -16,11 +16,11 @@ import { assertSameOrigin } from "#lib/csrf";
 import {
   flagOneFormSchema,
   optionalCropRectFormSchema,
-  optionalFileFormSchema,
   optionalTrimmedString,
   requiredRecordId,
   requiredTrimmedString,
 } from "#lib/form-schemas";
+import { imageUploadFileSchema } from "#lib/image-upload";
 import {
   createLabel,
   deleteLabel,
@@ -43,7 +43,7 @@ const labelCommonSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
   return z.object({
-    eyeCatchImage: optionalFileFormSchema,
+    eyeCatchImage: imageUploadFileSchema(t).optional(),
     name: requiredTrimmedString(t("admin.labels.validation.name_required")),
     tenantId: requiredTrimmedString(
       t("admin.labels.validation.tenant_missing")
@@ -72,7 +72,7 @@ const labelEyeCatchSchema = async (locale: Locale) => {
   return z.object({
     clearEyeCatchImage: flagOneFormSchema,
     currentEyeCatchImageUpdatedAt: optionalTrimmedString(),
-    eyeCatchImage: optionalFileFormSchema,
+    eyeCatchImage: imageUploadFileSchema(t).optional(),
     id: requiredRecordId(t("admin.labels.validation.id_missing")),
     publicId: requiredTrimmedString(t("admin.labels.validation.id_missing")),
     tenantId: requiredTrimmedString(
@@ -107,7 +107,7 @@ const toEyeCatchImage = async (file: File | undefined) => {
   }
 
   return {
-    eyeCatchImageContentType: file.type || undefined,
+    eyeCatchImageContentType: file.type,
     eyeCatchImageData: new Uint8Array(await file.arrayBuffer()),
   };
 };
@@ -127,14 +127,10 @@ export const createLabelAction = async (
 
   const { eyeCatchImage, name, tenantId } = parsed.data;
 
-  const { eyeCatchImageContentType, eyeCatchImageData } =
-    await toEyeCatchImage(eyeCatchImage);
-
-  const result = await withAdminSessionReauth(() =>
+  const result = await withAdminSessionReauth(async () =>
     createLabel(
       {
-        eyeCatchImageContentType,
-        eyeCatchImageData,
+        ...(await toEyeCatchImage(eyeCatchImage)),
         name,
         tenantId,
       },
@@ -241,12 +237,9 @@ export const updateLabelEyeCatchAction = async (
     tenantId,
   } = parsed.data;
 
-  const { eyeCatchImageContentType, eyeCatchImageData } =
-    await toEyeCatchImage(eyeCatchImage);
-
   // A form submitted with neither an image nor the removal has nothing to
   // save, as the genre eye-catch tab answers it.
-  if (!(eyeCatchImageData || clearEyeCatchImage)) {
+  if (!(eyeCatchImage || clearEyeCatchImage)) {
     return {
       message: t("admin.labels.eye_catch_updated"),
       mode: "update",
@@ -254,13 +247,23 @@ export const updateLabelEyeCatchAction = async (
     };
   }
 
-  const image =
-    clearEyeCatchImage || !eyeCatchImageData
-      ? null
-      : { contentType: eyeCatchImageContentType, data: eyeCatchImageData };
+  const upload = clearEyeCatchImage ? undefined : eyeCatchImage;
 
-  const result = await withAdminSessionReauth(() =>
-    saveLabelEyeCatchImage({ id, image, publicId, tenantId }, locale)
+  const result = await withAdminSessionReauth(async () =>
+    saveLabelEyeCatchImage(
+      {
+        image: upload
+          ? {
+              contentType: upload.type,
+              data: new Uint8Array(await upload.arrayBuffer()),
+            }
+          : null,
+        id,
+        publicId,
+        tenantId,
+      },
+      locale
+    )
   );
 
   if (!result.ok) {
@@ -271,12 +274,12 @@ export const updateLabelEyeCatchAction = async (
   // read that shows it drops what it holds before either of them can return.
   updateLabelTags(tenantId, result.label.publicId);
 
-  if (image && (result.label.eyeCatchImageVariants?.length ?? 0) === 0) {
+  if (upload && (result.label.eyeCatchImageVariants?.length ?? 0) === 0) {
     return toFailure(t("admin.labels.eye_catch_variants_missing"), "update");
   }
 
   if (
-    image &&
+    upload &&
     currentEyeCatchImageUpdatedAt.length > 0 &&
     result.label.eyeCatchImageUpdatedAt === currentEyeCatchImageUpdatedAt
   ) {
@@ -417,7 +420,7 @@ export const uploadLabelEyeCatchAspectImageAction = async (
   ]);
 
   const parsed = schema
-    .extend({ aspectImage: optionalFileFormSchema })
+    .extend({ aspectImage: imageUploadFileSchema(t).optional() })
     .safeParse(
       toFormDataInput(formData, {
         ...eyeCatchAspectFormFields,
@@ -435,15 +438,13 @@ export const uploadLabelEyeCatchAspectImageAction = async (
     return toAspectFailure(t("admin.eye_catch.aspect.image_required"));
   }
 
-  const imageData = new Uint8Array(await aspectImage.arrayBuffer());
-
-  const result = await withAdminSessionReauth(() =>
+  const result = await withAdminSessionReauth(async () =>
     uploadLabelEyeCatchAspectImage(
       {
-        imageContentType: aspectImage.type || undefined,
+        imageContentType: aspectImage.type,
+        imageData: new Uint8Array(await aspectImage.arrayBuffer()),
         crop,
         id,
-        imageData,
         tenantId,
         variantType,
       },

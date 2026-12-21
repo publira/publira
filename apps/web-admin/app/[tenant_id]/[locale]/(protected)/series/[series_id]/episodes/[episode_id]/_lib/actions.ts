@@ -62,12 +62,12 @@ import {
   jsonStringArrayFormSchema,
   nonNegativeIntFormSchema,
   optionalCropRectFormSchema,
-  optionalFileFormSchema,
   optionalTrimmedString,
   requiredRecordId,
   requiredTrimmedString,
   spreadStartPageFormSchema,
 } from "#lib/form-schemas";
+import { imageUploadFileSchema } from "#lib/image-upload";
 import { getMessagesFor } from "#lib/messages";
 import {
   parseCampaignPrice,
@@ -1191,7 +1191,7 @@ export const updateEpisodeEyeCatchAction = async (
     .extend({
       clearEyeCatchImage: flagOneFormSchema,
       currentEyeCatchImageUpdatedAt: optionalTrimmedString(),
-      eyeCatchImage: optionalFileFormSchema,
+      eyeCatchImage: imageUploadFileSchema(t).optional(),
     })
     .safeParse(
       toFormDataInput(formData, {
@@ -1230,14 +1230,12 @@ export const updateEpisodeEyeCatchAction = async (
       return toFailure(t("admin.series.episodes.eye_catch.choice_required"));
     }
 
-    const imageData = new Uint8Array(await eyeCatchImage.arrayBuffer());
-
-    const result = await withAdminSessionReauth(() =>
+    const result = await withAdminSessionReauth(async () =>
       uploadEpisodeEyeCatchImage(
         {
-          imageContentType: eyeCatchImage.type || undefined,
+          imageContentType: eyeCatchImage.type,
+          imageData: new Uint8Array(await eyeCatchImage.arrayBuffer()),
           episodeId,
-          imageData,
           tenantId,
         },
         locale
@@ -1285,7 +1283,7 @@ export const uploadEpisodeEyeCatchAspectImageAction = async (
 
   const parsed = base
     .extend({
-      aspectImage: optionalFileFormSchema,
+      aspectImage: imageUploadFileSchema(t).optional(),
       crop: optionalCropRectFormSchema(t("admin.image_crop.invalid")),
       variantType: requiredTrimmedString(
         t("admin.eye_catch.aspect.variant_type_missing")
@@ -1310,15 +1308,13 @@ export const uploadEpisodeEyeCatchAspectImageAction = async (
     return toFailure(t("admin.eye_catch.aspect.image_required"));
   }
 
-  const imageData = new Uint8Array(await aspectImage.arrayBuffer());
-
-  const result = await withAdminSessionReauth(() =>
+  const result = await withAdminSessionReauth(async () =>
     uploadEpisodeEyeCatchAspectImage(
       {
-        imageContentType: aspectImage.type || undefined,
+        imageContentType: aspectImage.type,
+        imageData: new Uint8Array(await aspectImage.arrayBuffer()),
         crop,
         episodeId,
-        imageData,
         tenantId,
         variantType,
       },

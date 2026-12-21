@@ -26,9 +26,8 @@ const nextConfig: NextConfig = {
     // Unmatched URLs skip the [tenant_id] layout tree.
     globalNotFound: true,
     // The console's image uploads reach their Server Actions as an image of up
-    // to 10 MiB: a branding image (`BRANDING_IMAGE_MAX_BYTES` in
-    // `branding/_lib/actions.ts`), and an eye-catch or an author icon, which
-    // publira server holds to the same size. Both limits below apply to the
+    // to 10 MiB (`IMAGE_UPLOAD_MAX_BYTES` in `lib/image-upload.ts`), which
+    // publira server holds every one of them to. Both limits below apply to the
     // whole body, so each sits one MiB above the image to hold the multipart
     // framing and the fields sent beside it. `proxy.ts` runs ahead of those
     // pages, and Next.js buffers each body it sees up to
