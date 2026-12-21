@@ -800,6 +800,53 @@ test.describe("web-storefront episode reading", () => {
     ).toBeVisible();
   });
 
+  test("an episode a guest returns to draws its pages again on the page they left", async ({
+    page,
+  }) => {
+    // The route a reader leaves is kept hidden rather than unmounted, and the
+    // viewer it shows again has to draw pages it released while hidden. No
+    // reading position is saved for a guest, so the page they come back to is
+    // the one that kept state holds.
+    const progress = readingProgress(page).filter({ visible: true });
+
+    const expectBackWhereLeft = async (leftOn: string | null) => {
+      await expect(
+        page.getByRole("heading", { level: 1, name: VIEWER_EPISODE_TITLE })
+      ).toBeVisible();
+      await expect(progress).toHaveAttribute("aria-valuetext", leftOn ?? "");
+      await expect(
+        pageCanvas(page, lastPageNamed(leftOn)),
+        "the page on screen is drawn rather than the body's error"
+      ).toHaveAttribute("data-page-status", "loaded");
+      await expect(page.getByText("Could not show the episode")).toHaveCount(0);
+    };
+
+    const openNextEpisode = async () => {
+      await page.getByRole("link", { name: NEXT_EPISODE_TITLE }).click();
+      await expect(
+        page.getByRole("heading", { level: 1, name: NEXT_EPISODE_TITLE })
+      ).toBeVisible();
+      await expect(
+        page.locator(
+          `canvas[aria-label="${episodePageLabel(NEXT_EPISODE_TITLE, 1)}"]`
+        )
+      ).toHaveAttribute("data-page-status", "loaded");
+    };
+
+    await page.goto(storefrontPath(VIEWER_EPISODE_PATH));
+    await expectFirstPageDrawn(page);
+    await turnPages(page, 2);
+    const leftOn = await readingProgressText(page);
+
+    await openNextEpisode();
+    await page.goBack();
+    await expectBackWhereLeft(leftOn);
+
+    await openNextEpisode();
+    await page.getByRole("link", { name: VIEWER_EPISODE_TITLE }).click();
+    await expectBackWhereLeft(leftOn);
+  });
+
   test("the next episode opened while offline arrives once the connection returns", async ({
     page,
   }) => {
