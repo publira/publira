@@ -753,7 +753,7 @@ export const deleteSeriesAction = async (
   }
 
   if (target.series.id !== id) {
-    return { message: t("admin.series.validation.id_missing"), ok: false };
+    return { message: t("admin.series.delete.screen_mismatch"), ok: false };
   }
 
   const { title } = target.series;

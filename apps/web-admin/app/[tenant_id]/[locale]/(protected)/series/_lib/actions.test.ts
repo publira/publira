@@ -1830,7 +1830,8 @@ describe("deleteSeriesAction", () => {
     );
 
     expect(result).toEqual({
-      message: "The series ID to update is missing.",
+      message:
+        "This screen no longer matches the series. Reload the page and try again.",
       ok: false,
     });
     expect(mockDeleteSeries).not.toHaveBeenCalled();

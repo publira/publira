@@ -3085,6 +3085,7 @@
         "failed": "无法删除系列。请稍后再试。",
         "not_found": "该系列已被删除。请返回系列列表。",
         "title_mismatch": "输入的标题与本系列标题不一致。",
+        "screen_mismatch": "此页面已与该系列不一致。请重新加载页面后重试。",
         "view_episodes": "查看本系列的章节",
         "view_volumes": "查看本系列的卷",
         "view_subscription_plans": "查看订阅方案",
