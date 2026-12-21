@@ -171,18 +171,24 @@ func (s *platformServer) CreateTenant(
 	if err != nil {
 		return nil, err
 	}
+	// A new tenant has no users yet, so every initial administrator is sent an
+	// invitation, and each one is charged once the hosts are cleared and before
+	// the tenant is written. The limits are read before the transaction opens,
+	// while no connection or lock is held.
+	mail, err := s.mail.Resolve(ctx, mailguard.PlatformScope)
+	if err != nil {
+		return nil, err
+	}
+	charge := func(ctx context.Context) error {
+		return mail.AllowEach(ctx, creation.InitialAdminEmails())
+	}
+
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to begin create tenant transaction", err)
 	}
 	defer tx.Rollback() //nolint:errcheck
 
-	// A new tenant has no users yet, so every initial administrator is sent an
-	// invitation, and each one is charged once the hosts are cleared and before
-	// the tenant is written.
-	charge := func(ctx context.Context) error {
-		return s.mail.AllowEach(ctx, mailguard.PlatformScope, creation.InitialAdminEmails())
-	}
 	created, err := platformtenants.Create(ctx, tx, s.logger, actor, creation, charge)
 	if err != nil {
 		return nil, s.tenantError(ctx, "failed to create tenant", err)

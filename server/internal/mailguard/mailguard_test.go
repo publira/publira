@@ -280,6 +280,40 @@ func TestGuardAllowEachGivesBackWhatARefusedBatchSpent(t *testing.T) {
 	}
 }
 
+// countingPolicy answers policy and counts the reads.
+type countingPolicy struct {
+	policy platformpolicy.Policy
+	reads  int
+}
+
+func (c *countingPolicy) Policy(context.Context) (platformpolicy.Policy, error) {
+	c.reads++
+	return c.policy, nil
+}
+
+// A caller that charges inside a transaction reads the limits beforehand, so
+// the charge itself reads nothing.
+func TestResolvedChargesUnderTheLimitsItRead(t *testing.T) {
+	policy := platformpolicy.Defaults()
+	policy.MailRequestsPerAddress = platformpolicy.HourDay{PerHour: 1, PerDay: 100}
+	source := &countingPolicy{policy: policy}
+	guard := New(testutil.Limiter(), source, slog.Default())
+
+	resolved, err := guard.Resolve(callFrom(t, testSource), testScope)
+	if err != nil {
+		t.Fatalf("Resolve = %v", err)
+	}
+	if err := resolved.AllowEach(callFrom(t, testSource), []string{testAddress}); err != nil {
+		t.Fatalf("AllowEach within the allowance = %v, want it allowed", err)
+	}
+	if err := resolved.AllowEach(callFrom(t, testSource), []string{testAddress}); connect.CodeOf(err) != connect.CodeResourceExhausted {
+		t.Fatalf("AllowEach past the mailbox allowance = %v, want resource_exhausted", err)
+	}
+	if source.reads != 1 {
+		t.Fatalf("policy reads = %d, want only Resolve's", source.reads)
+	}
+}
+
 func TestRulesPairAnHourlyBurstWithADailyBudget(t *testing.T) {
 	rules := Rules(platformpolicy.HourDay{PerHour: 5, PerDay: 20})
 
@@ -324,5 +358,8 @@ func TestGuardRefusesWhenThePolicyCannotBeResolved(t *testing.T) {
 
 	if err := guard.Allow(callFrom(t, testSource), testScope, testAddress); connect.CodeOf(err) != connect.CodeInternal {
 		t.Fatalf("Allow = %v, want internal", err)
+	}
+	if _, err := guard.Resolve(callFrom(t, testSource), testScope); connect.CodeOf(err) != connect.CodeInternal {
+		t.Fatalf("Resolve = %v, want internal", err)
 	}
 }
