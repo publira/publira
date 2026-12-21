@@ -435,6 +435,19 @@ WHERE n.tenant_id = sqlc.arg('tenant_id')
 ORDER BY n.user_id
 LIMIT sqlc.arg('page_size');
 
+-- name: GetStaffNotificationEmailed :one
+-- Worker mail: the row a member of staff holds under one subject, and whether
+-- they were mailed about it, for a notice mailed to one member of staff that
+-- a redelivery of its event must not mail again.
+SELECT
+    id,
+    (emailed_at IS NOT NULL)::boolean AS emailed
+FROM notifications
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id')
+    AND notification_type = sqlc.arg('notification_type')
+    AND subject_key = sqlc.arg('subject_key');
+
 -- name: MarkNotificationEmailed :exec
 -- Worker mail: records that a row's recipient was mailed about it, once the
 -- relay accepted the mail.
