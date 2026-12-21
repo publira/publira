@@ -46,11 +46,8 @@ const fillPeriod = async (
   scope: Locator | Page,
   period: ReturnType<typeof scheduledPeriod>
 ) => {
-  await fillDateTime(
-    scope.getByLabel("Starts", { exact: true }),
-    period.startsAt
-  );
-  await fillDateTime(scope.getByLabel("Ends", { exact: true }), period.endsAt);
+  await fillDateTime(scope.getByLabel(/^Starts\W*$/u), period.startsAt);
+  await fillDateTime(scope.getByLabel(/^Ends\W*$/u), period.endsAt);
   await expectPeriodInputsAligned(scope);
 };
 

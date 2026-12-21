@@ -205,23 +205,33 @@ export const EpisodeFreeWindowsSection = ({
 
       <ActionForm.Fieldset className="grid gap-4 sm:grid-cols-2">
         <Field.Root>
-          <Field.Label>
+          <Field.Label required>
             <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
               <Message message="admin.series.episodes.free_windows.starts_at" />
             </Suspense>
           </Field.Label>
           <Field.Content>
-            <InstantInput name="starts_at" step={60} timeZone={timeZone} />
+            <InstantInput
+              name="starts_at"
+              required
+              step={60}
+              timeZone={timeZone}
+            />
           </Field.Content>
         </Field.Root>
         <Field.Root>
-          <Field.Label>
+          <Field.Label required>
             <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
               <Message message="admin.series.episodes.free_windows.ends_at" />
             </Suspense>
           </Field.Label>
           <Field.Content>
-            <InstantInput name="ends_at" step={60} timeZone={timeZone} />
+            <InstantInput
+              name="ends_at"
+              required
+              step={60}
+              timeZone={timeZone}
+            />
             {timeZone ? (
               <Field.Description>
                 <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>

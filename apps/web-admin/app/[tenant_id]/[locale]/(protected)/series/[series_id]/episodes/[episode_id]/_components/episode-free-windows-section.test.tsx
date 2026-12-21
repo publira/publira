@@ -81,6 +81,19 @@ const renderSection = (freeWindows: readonly EpisodeFreeWindowItem[]) =>
   );
 
 describe("EpisodeFreeWindowsSection", () => {
+  // The Action refuses a period without either end, so the browser asks for
+  // both before the form is sent.
+  it("asks for both ends of the free window", () => {
+    renderSection([]);
+
+    expect(screen.getByLabelText<HTMLInputElement>(/^Starts/u).required).toBe(
+      true
+    );
+    expect(screen.getByLabelText<HTMLInputElement>(/^Ends/u).required).toBe(
+      true
+    );
+  });
+
   it("offers Delete on a period scheduled by hand", () => {
     renderSection([freeWindow({})]);
 

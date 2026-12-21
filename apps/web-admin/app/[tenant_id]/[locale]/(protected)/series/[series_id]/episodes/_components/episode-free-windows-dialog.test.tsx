@@ -79,6 +79,19 @@ describe("EpisodeFreeWindowsDialog", () => {
     cleanup();
   });
 
+  // The Action refuses a period without either end, so the browser asks for
+  // both before the form is sent.
+  it("asks for both ends of the free window", () => {
+    openDialog(["EP1-ID"]);
+
+    expect(screen.getByLabelText<HTMLInputElement>(/^Starts/u).required).toBe(
+      true
+    );
+    expect(screen.getByLabelText<HTMLInputElement>(/^Ends/u).required).toBe(
+      true
+    );
+  });
+
   it("starts on the checked episodes and posts them", () => {
     openDialog(["EP1-ID", "EP2-ID"]);
 

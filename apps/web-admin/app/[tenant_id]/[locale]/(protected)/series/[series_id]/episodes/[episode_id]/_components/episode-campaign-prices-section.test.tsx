@@ -1,0 +1,76 @@
+// @vitest-environment jsdom
+
+import { bindMessages } from "@publira/i18n";
+import type { MessageKey, MessageValues } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
+import * as Toast from "@publira/ui-components/toast";
+import { cleanup, render as renderBase, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
+
+import { EpisodeCampaignPricesSection } from "./episode-campaign-prices-section";
+
+const render = (ui: ReactNode) =>
+  renderBase(ui, {
+    wrapper: ({ children }) => (
+      <AdminLocaleTestProvider locale="en">
+        <Toast.Provider>
+          {children}
+          <Toast.Stack aria-label="Action results">
+            <Toast.Close aria-label="Close" />
+          </Toast.Stack>
+        </Toast.Provider>
+      </AdminLocaleTestProvider>
+    ),
+  });
+
+vi.mock("#components/message", () => ({
+  Message: ({
+    message,
+    values,
+  }: {
+    message: MessageKey<SharedMessages>;
+    values?: MessageValues;
+  }) => bindMessages(sharedCatalog("en"), "en")(message, values),
+}));
+
+vi.mock("#lib/get-messages", () => ({
+  getMessages: () => Promise.resolve(bindMessages(sharedCatalog("en"), "en")),
+}));
+
+afterEach(() => {
+  cleanup();
+});
+
+describe("EpisodeCampaignPricesSection", () => {
+  // The Action refuses a campaign without either end, so the browser asks for
+  // both before the form is sent, as it does for the price.
+  it("asks for both ends of the campaign period", () => {
+    render(
+      <EpisodeCampaignPricesSection
+        campaignPrices={[]}
+        createAction={() => Promise.resolve(null)}
+        currency="JPY"
+        deleteAction={() => Promise.resolve(null)}
+        episodeId="018f0e6a-3000-7000-8000-000000000001"
+        episodePrice={100}
+        episodePublicId="EPISODE001"
+        locale="en"
+        now={Temporal.Instant.from("2026-10-11T00:00:00Z")}
+        seriesPublicId="SERIES001"
+        tenantId="TENANT001"
+        timeZone="UTC"
+      />
+    );
+
+    expect(screen.getByLabelText<HTMLInputElement>(/^Starts/u).required).toBe(
+      true
+    );
+    expect(screen.getByLabelText<HTMLInputElement>(/^Ends/u).required).toBe(
+      true
+    );
+  });
+});
