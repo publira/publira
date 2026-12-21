@@ -23,10 +23,11 @@ export const READER_RECORDS_EMPTY = {
   publicId: "RrecMMBRAAA2",
 } as const;
 
-/** The buyer's purchase. */
+/** The buyer's purchase, and the provider the console says it was paid through. */
 export const READER_RECORDS_PURCHASE = {
   episodeTitle: "Seed Episode 001-10",
   id: "018f1180-0002-7000-8000-000000000001",
+  paidThrough: "Stripe",
 } as const;
 
 /** The buyer's ticket. */

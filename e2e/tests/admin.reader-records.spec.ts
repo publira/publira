@@ -64,6 +64,12 @@ test.describe("web-admin reader purchases and tickets", () => {
     await expect(purchase).toHaveCount(1);
     await expect(purchase.getByText("Active")).toBeVisible();
     await expect(
+      purchase.getByRole("cell", {
+        exact: true,
+        name: READER_RECORDS_PURCHASE.paidThrough,
+      })
+    ).toBeVisible();
+    await expect(
       purchase.getByRole("link", {
         exact: true,
         name: READER_RECORDS_PURCHASE.episodeTitle,

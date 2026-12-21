@@ -495,6 +495,8 @@ WHERE t.public_id = 'RntlTNNTAAA1';
 
 -- The tipper's copy of episode 1, which opens it to them, and the tip they
 -- gave on it, at instants that stay the same in the documentation's shots.
+-- Both were paid through a Stripe checkout of their own, as the suite's
+-- purchases and tips are.
 INSERT INTO purchases (
     id,
     user_id,
@@ -503,7 +505,10 @@ INSERT INTO purchases (
     price_at_purchase,
     currency,
     purchased_at,
-    tenant_id
+    tenant_id,
+    provider,
+    provider_checkout_id,
+    provider_payment_id
 )
 SELECT
     p.id,
@@ -513,7 +518,10 @@ SELECT
     p.price,
     'JPY',
     p.purchased_at,
-    e.tenant_id
+    e.tenant_id,
+    'stripe',
+    p.checkout_id,
+    p.payment_id
 FROM episodes e
 JOIN users u ON u.tenant_id = e.tenant_id AND u.public_id = 'RntlMMBRAAA9'
 CROSS JOIN (
@@ -522,15 +530,19 @@ CROSS JOIN (
             '018f1100-000d-7000-8000-000000000001'::uuid,
             'purchase',
             300,
-            '2026-02-01T09:00:00Z'::timestamptz
+            '2026-02-01T09:00:00Z'::timestamptz,
+            'cs_rentals_e2e_1',
+            'pi_rentals_e2e_1'
         ),
         (
             '018f1100-000d-7000-8000-000000000002'::uuid,
             'tip',
             300,
-            '2026-02-01T09:30:00Z'::timestamptz
+            '2026-02-01T09:30:00Z'::timestamptz,
+            'cs_rentals_e2e_2',
+            'pi_rentals_e2e_2'
         )
-) AS p(id, kind, price, purchased_at)
+) AS p(id, kind, price, purchased_at, checkout_id, payment_id)
 WHERE e.public_id = 'RntlEPSDAAA1';
 
 -- A neighbouring tenant that holds a code of its own, which a reader of this
