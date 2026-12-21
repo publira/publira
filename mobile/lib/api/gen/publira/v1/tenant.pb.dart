@@ -2128,6 +2128,165 @@ class GetTenantCrawlerSettingsResponse extends $pb.GeneratedMessage {
   $pb.PbList<$core.String> get excludedPaths => $_getList(1);
 }
 
+class GetTenantAppSupportRequest extends $pb.GeneratedMessage {
+  factory GetTenantAppSupportRequest({
+    $0.TenantContext? tenant,
+  }) {
+    final result = GetTenantAppSupportRequest._();
+    if (tenant != null) result.tenant = tenant;
+    return result;
+  }
+
+  GetTenantAppSupportRequest._();
+
+  factory GetTenantAppSupportRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetTenantAppSupportRequest()..mergeFromBuffer(data, registry);
+  factory GetTenantAppSupportRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetTenantAppSupportRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetTenantAppSupportRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'publira.v1'),
+      createEmptyInstance: GetTenantAppSupportRequest.$_createMessage)
+    ..aOM<$0.TenantContext>(1, _omitFieldNames ? '' : 'tenant',
+        subBuilder: $0.TenantContext.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetTenantAppSupportRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetTenantAppSupportRequest copyWith(
+          void Function(GetTenantAppSupportRequest) updates) =>
+      super.copyWith(
+              (message) => updates(message as GetTenantAppSupportRequest))
+          as GetTenantAppSupportRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetTenantAppSupportRequest() / GetTenantAppSupportRequest.new instead')
+  static GetTenantAppSupportRequest create() => GetTenantAppSupportRequest._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      GetTenantAppSupportRequest._();
+  @$core.override
+  GetTenantAppSupportRequest createEmptyInstance() =>
+      GetTenantAppSupportRequest._();
+  @$core.pragma('dart2js:noInline')
+  static GetTenantAppSupportRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetTenantAppSupportRequest>(
+          GetTenantAppSupportRequest.$_createMessage);
+  static GetTenantAppSupportRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $0.TenantContext get tenant => $_getN(0);
+  @$pb.TagNumber(1)
+  set tenant($0.TenantContext value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasTenant() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearTenant() => $_clearField(1);
+  @$pb.TagNumber(1)
+  $0.TenantContext ensureTenant() => $_ensure(0);
+}
+
+/// Which releases of the tenant's app the install serves, for an app to compare
+/// with the release it was built from when it starts. Releases are written as
+/// their versions without the Git tag's `v`, such as "1.2.0" or "1.0.0-rc.1",
+/// and compare by SemVer precedence, so a prerelease comes before its release.
+///
+/// An app is served when it was built from a release from oldest_app_release up
+/// to install_release. One built from a release newer than install_release is
+/// not, since nothing promises that an app works with an install older than its
+/// own release. An empty field says nothing, and an app treats it, like a server
+/// without this RPC, as serving it.
+class GetTenantAppSupportResponse extends $pb.GeneratedMessage {
+  factory GetTenantAppSupportResponse({
+    $core.String? installRelease,
+    $core.String? oldestAppRelease,
+  }) {
+    final result = GetTenantAppSupportResponse._();
+    if (installRelease != null) result.installRelease = installRelease;
+    if (oldestAppRelease != null) result.oldestAppRelease = oldestAppRelease;
+    return result;
+  }
+
+  GetTenantAppSupportResponse._();
+
+  factory GetTenantAppSupportResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetTenantAppSupportResponse()..mergeFromBuffer(data, registry);
+  factory GetTenantAppSupportResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetTenantAppSupportResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetTenantAppSupportResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'publira.v1'),
+      createEmptyInstance: GetTenantAppSupportResponse.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'installRelease')
+    ..aOS(2, _omitFieldNames ? '' : 'oldestAppRelease')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetTenantAppSupportResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetTenantAppSupportResponse copyWith(
+          void Function(GetTenantAppSupportResponse) updates) =>
+      super.copyWith(
+              (message) => updates(message as GetTenantAppSupportResponse))
+          as GetTenantAppSupportResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetTenantAppSupportResponse() / GetTenantAppSupportResponse.new instead')
+  static GetTenantAppSupportResponse create() =>
+      GetTenantAppSupportResponse._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      GetTenantAppSupportResponse._();
+  @$core.override
+  GetTenantAppSupportResponse createEmptyInstance() =>
+      GetTenantAppSupportResponse._();
+  @$core.pragma('dart2js:noInline')
+  static GetTenantAppSupportResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetTenantAppSupportResponse>(
+          GetTenantAppSupportResponse.$_createMessage);
+  static GetTenantAppSupportResponse? _defaultInstance;
+
+  /// The release the install runs. Empty when the server was not built from a
+  /// release, such as a development build.
+  @$pb.TagNumber(1)
+  $core.String get installRelease => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set installRelease($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasInstallRelease() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearInstallRelease() => $_clearField(1);
+
+  /// The oldest release an app can be built from and still be served. Every
+  /// release keeps working with the release before it, prereleases aside, so
+  /// that release is the oldest a 0.x install serves. From 1.0.0 on,
+  /// publira.v1 only grows, so an install on 1.0.0 or later also serves every
+  /// app built from 1.0.0 or later, and this is 1.0.0 wherever the release
+  /// before is newer. Empty when install_release is empty, and when a 0.x
+  /// server does not know the release before its own.
+  @$pb.TagNumber(2)
+  $core.String get oldestAppRelease => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set oldestAppRelease($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasOldestAppRelease() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearOldestAppRelease() => $_clearField(2);
+}
+
 class TenantServiceApi {
   final $pb.RpcClient _client;
 
@@ -2174,6 +2333,10 @@ class TenantServiceApi {
           'GetTenantCrawlerSettings',
           request,
           GetTenantCrawlerSettingsResponse());
+  $async.Future<GetTenantAppSupportResponse> getTenantAppSupport(
+          $pb.ClientContext? ctx, GetTenantAppSupportRequest request) =>
+      _client.invoke<GetTenantAppSupportResponse>(ctx, 'TenantService',
+          'GetTenantAppSupport', request, GetTenantAppSupportResponse());
 }
 
 const $core.bool _omitFieldNames =

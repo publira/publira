@@ -693,6 +693,49 @@ final $typed_data.Uint8List getTenantCrawlerSettingsResponseDescriptor =
         '50cxgBIAMoCVISZXhjbHVkZWRVc2VyQWdlbnRzEiUKDmV4Y2x1ZGVkX3BhdGhzGAIgAygJUg1l'
         'eGNsdWRlZFBhdGhz');
 
+@$core.Deprecated('Use getTenantAppSupportRequestDescriptor instead')
+const GetTenantAppSupportRequest$json = {
+  '1': 'GetTenantAppSupportRequest',
+  '2': [
+    {
+      '1': 'tenant',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.publira.types.v1.TenantContext',
+      '10': 'tenant'
+    },
+  ],
+};
+
+/// Descriptor for `GetTenantAppSupportRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getTenantAppSupportRequestDescriptor =
+    $convert.base64Decode(
+        'ChpHZXRUZW5hbnRBcHBTdXBwb3J0UmVxdWVzdBI3CgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLn'
+        'R5cGVzLnYxLlRlbmFudENvbnRleHRSBnRlbmFudA==');
+
+@$core.Deprecated('Use getTenantAppSupportResponseDescriptor instead')
+const GetTenantAppSupportResponse$json = {
+  '1': 'GetTenantAppSupportResponse',
+  '2': [
+    {'1': 'install_release', '3': 1, '4': 1, '5': 9, '10': 'installRelease'},
+    {
+      '1': 'oldest_app_release',
+      '3': 2,
+      '4': 1,
+      '5': 9,
+      '10': 'oldestAppRelease'
+    },
+  ],
+};
+
+/// Descriptor for `GetTenantAppSupportResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getTenantAppSupportResponseDescriptor =
+    $convert.base64Decode(
+        'ChtHZXRUZW5hbnRBcHBTdXBwb3J0UmVzcG9uc2USJwoPaW5zdGFsbF9yZWxlYXNlGAEgASgJUg'
+        '5pbnN0YWxsUmVsZWFzZRIsChJvbGRlc3RfYXBwX3JlbGVhc2UYAiABKAlSEG9sZGVzdEFwcFJl'
+        'bGVhc2U=');
+
 const $core.Map<$core.String, $core.dynamic> TenantServiceBase$json = {
   '1': 'TenantService',
   '2': [
@@ -725,6 +768,11 @@ const $core.Map<$core.String, $core.dynamic> TenantServiceBase$json = {
       '1': 'GetTenantCrawlerSettings',
       '2': '.publira.v1.GetTenantCrawlerSettingsRequest',
       '3': '.publira.v1.GetTenantCrawlerSettingsResponse'
+    },
+    {
+      '1': 'GetTenantAppSupport',
+      '2': '.publira.v1.GetTenantAppSupportRequest',
+      '3': '.publira.v1.GetTenantAppSupportResponse'
     },
   ],
 };
@@ -768,6 +816,8 @@ const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>>
       GetTenantCrawlerSettingsRequest$json,
   '.publira.v1.GetTenantCrawlerSettingsResponse':
       GetTenantCrawlerSettingsResponse$json,
+  '.publira.v1.GetTenantAppSupportRequest': GetTenantAppSupportRequest$json,
+  '.publira.v1.GetTenantAppSupportResponse': GetTenantAppSupportResponse$json,
 };
 
 /// Descriptor for `TenantService`. Decode as a `google.protobuf.ServiceDescriptorProto`.
@@ -784,4 +834,6 @@ final $typed_data.Uint8List tenantServiceDescriptor = $convert.base64Decode(
     '5hbnRBbmFseXRpY3NTZXR0aW5nc1JlcXVlc3QaLi5wdWJsaXJhLnYxLkdldFRlbmFudEFuYWx5'
     'dGljc1NldHRpbmdzUmVzcG9uc2USdQoYR2V0VGVuYW50Q3Jhd2xlclNldHRpbmdzEisucHVibG'
     'lyYS52MS5HZXRUZW5hbnRDcmF3bGVyU2V0dGluZ3NSZXF1ZXN0GiwucHVibGlyYS52MS5HZXRU'
-    'ZW5hbnRDcmF3bGVyU2V0dGluZ3NSZXNwb25zZQ==');
+    'ZW5hbnRDcmF3bGVyU2V0dGluZ3NSZXNwb25zZRJmChNHZXRUZW5hbnRBcHBTdXBwb3J0EiYucH'
+    'VibGlyYS52MS5HZXRUZW5hbnRBcHBTdXBwb3J0UmVxdWVzdBonLnB1YmxpcmEudjEuR2V0VGVu'
+    'YW50QXBwU3VwcG9ydFJlc3BvbnNl');

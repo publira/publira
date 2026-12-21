@@ -86,6 +86,7 @@ jobs:
       contents: read
     outputs:
       version: ${{ steps.version.outputs.version }}
+      previous: ${{ steps.previous.outputs.version }}
     steps:
       # Every branch with its history, so main is there to compare against.
       - name: Setup / Checkout
@@ -124,6 +125,20 @@ jobs:
           node scripts/release-version.ts check "${version}"
           echo "version=${version}" >> "${GITHUB_OUTPUT}"
 
+      # The release this one keeps working with, which the server tells an
+      # installed app is the oldest it serves while the public API is held to
+      # two releases side by side. Prereleases aside, whether or not the tag is
+      # one, as Two releases side by side in docs/en/2-deployments/10-releases.md
+      # leaves them out.
+      - name: Find the release before it
+        id: previous
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          previous="$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' --exclude '*-*' "${TAG}^" 2> /dev/null || true)"
+          echo "Release before it: ${previous:-none}"
+          echo "version=${previous#v}" >> "${GITHUB_OUTPUT}"
+
   # The release's images, pushed before the Release exists, so an operator
   # who reads a fresh Release can already pull its tag.
   images:
@@ -139,6 +154,7 @@ jobs:
     uses: ./.github/workflows/release-images.yml
     with:
       version: ${{ needs.version.outputs.version }}
+      previous: ${{ needs.version.outputs.previous }}
 
   # The Upgrade notes, written with the root package's dependencies installed
   # by a job that can only read: nothing that install or the Markdown parser

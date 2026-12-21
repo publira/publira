@@ -75,11 +75,13 @@ COPY server/ ./
 
 # The build context carries no .git, so Go cannot stamp VCS information by
 # itself and telemetry would report every image as "dev". VERSION is passed
-# in and linked into internal/buildinfo instead.
+# in and linked into internal/buildinfo instead, and PREVIOUS_RELEASE beside
+# it, the release before it, which the server answers to an installed app.
 ARG VERSION=dev
+ARG PREVIOUS_RELEASE=
 
 RUN CGO_ENABLED=1 go build -trimpath \
-  -ldflags="-s -w -X github.com/publira/publira/server/internal/buildinfo.version=${VERSION}" \
+  -ldflags="-s -w -X github.com/publira/publira/server/internal/buildinfo.version=${VERSION} -X github.com/publira/publira/server/internal/buildinfo.previousRelease=${PREVIOUS_RELEASE}" \
   -o /out/publira ./cmd/publira
 
 # The Debian release matches the builder's, because the libvips the builder
