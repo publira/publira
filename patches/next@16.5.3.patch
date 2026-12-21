@@ -1,8 +1,8 @@
 diff --git a/dist/client/app-index.js b/dist/client/app-index.js
-index a4764bbc7fd7c499152e4c5cbfc71746c267f076..e5bd9f307caea9aa7f22d0966d681134a9a4986e 100644
+index a4764bbc7fd7c499152e4c5cbfc71746c267f076..89b283bdb75781b330e9cf2e1ef08c13b6f01646 100644
 --- a/dist/client/app-index.js
 +++ b/dist/client/app-index.js
-@@ -305,6 +305,60 @@ const reactRootOptions = {
+@@ -305,6 +305,61 @@ const reactRootOptions = {
      onCaughtError: _errorboundarycallbacks.onCaughtError,
      onUncaughtError: _errorboundarycallbacks.onUncaughtError
  };
@@ -21,13 +21,14 @@ index a4764bbc7fd7c499152e4c5cbfc71746c267f076..e5bd9f307caea9aa7f22d0966d681134
 + * instruction, which shows that it runs and will apply the rest before React's
 + * own `DOMContentLoaded` retries; until the document has been parsed with no
 + * instruction left to apply; or until `load`, by which time the runtime has
-+ * either run or failed to load.
++ * either run or failed to load. A document that has already loaded is not
++ * waited for at all.
 + */ function waitForExternalBrowserRuntime() {
 +    return new Promise((resolve)=>{
 +        function isSettled() {
 +            return document.readyState !== 'loading' && document.querySelector(EXTERNAL_RUNTIME_INSTRUCTION_SELECTOR) === null;
 +        }
-+        if (isSettled()) {
++        if (document.readyState === 'complete' || isSettled()) {
 +            resolve();
 +            return;
 +        }
@@ -63,7 +64,7 @@ index a4764bbc7fd7c499152e4c5cbfc71746c267f076..e5bd9f307caea9aa7f22d0966d681134
  async function hydrate(instrumentationModules) {
      let staticIndicatorState;
      let webSocket;
-@@ -366,6 +420,9 @@ async function hydrate(instrumentationModules) {
+@@ -366,6 +421,9 @@ async function hydrate(instrumentationModules) {
          }
          _client.default.createRoot(appElement, reactRootOptions).render(element);
      } else {
@@ -74,10 +75,10 @@ index a4764bbc7fd7c499152e4c5cbfc71746c267f076..e5bd9f307caea9aa7f22d0966d681134
              _client.default.hydrateRoot(appElement, reactEl, {
                  ...reactRootOptions,
 diff --git a/dist/esm/client/app-index.js b/dist/esm/client/app-index.js
-index 714ac91da2c75534bdb6dbdbbcc7fbcf09c62063..703d76285710d54b2f49d21748b9322201077fbf 100644
+index 714ac91da2c75534bdb6dbdbbcc7fbcf09c62063..bacc91144b5380379d06bb9504d80103f38502eb 100644
 --- a/dist/esm/client/app-index.js
 +++ b/dist/esm/client/app-index.js
-@@ -296,6 +296,60 @@ const reactRootOptions = {
+@@ -296,6 +296,61 @@ const reactRootOptions = {
      onCaughtError,
      onUncaughtError
  };
@@ -96,13 +97,14 @@ index 714ac91da2c75534bdb6dbdbbcc7fbcf09c62063..703d76285710d54b2f49d21748b93222
 + * instruction, which shows that it runs and will apply the rest before React's
 + * own `DOMContentLoaded` retries; until the document has been parsed with no
 + * instruction left to apply; or until `load`, by which time the runtime has
-+ * either run or failed to load.
++ * either run or failed to load. A document that has already loaded is not
++ * waited for at all.
 + */ function waitForExternalBrowserRuntime() {
 +    return new Promise((resolve)=>{
 +        function isSettled() {
 +            return document.readyState !== 'loading' && document.querySelector(EXTERNAL_RUNTIME_INSTRUCTION_SELECTOR) === null;
 +        }
-+        if (isSettled()) {
++        if (document.readyState === 'complete' || isSettled()) {
 +            resolve();
 +            return;
 +        }
@@ -138,7 +140,7 @@ index 714ac91da2c75534bdb6dbdbbcc7fbcf09c62063..703d76285710d54b2f49d21748b93222
  export async function hydrate(instrumentationModules) {
      let staticIndicatorState;
      let webSocket;
-@@ -357,6 +411,9 @@ export async function hydrate(instrumentationModules) {
+@@ -357,6 +412,9 @@ export async function hydrate(instrumentationModules) {
          }
          ReactDOMClient.createRoot(appElement, reactRootOptions).render(element);
      } else {
