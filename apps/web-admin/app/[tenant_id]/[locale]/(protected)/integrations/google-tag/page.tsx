@@ -4,6 +4,7 @@ import { createPlaceholderStaticParams } from "@publira/utils/next-static-params
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
@@ -91,6 +92,10 @@ const IntegrationsGoogleTagPage = () => (
                 <Message message="admin.integrations.google_tag_description" />
               </Suspense>
             </ConsolePage.Description>
+            <HelpLink
+              screen="admin.integrations.google_tag_title"
+              topic="/integrations/google-tag"
+            />
           </ConsolePage.Heading>
         </ConsolePage.Header>
         <ConsolePage.Content>

@@ -5,6 +5,7 @@ import { createPlaceholderStaticParams } from "@publira/utils/next-static-params
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
 import {
@@ -78,6 +79,7 @@ const NotificationsPage = ({ searchParams }: NotificationsPageProps) => (
             <Message message="admin.notifications.page_description" />
           </Suspense>
         </ConsolePage.Description>
+        <HelpLink screen="admin.notifications.title" topic="/notifications" />
       </ConsolePage.Heading>
     </ConsolePage.Header>
     <ConsolePage.Content>

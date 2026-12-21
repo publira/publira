@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
 
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { getTenantAdminInvitationState } from "#lib/admin-auth";
 import type { TenantAdminInvitationState } from "#lib/admin-auth";
@@ -156,6 +157,10 @@ const AcceptInvitePage = ({ searchParams }: AcceptInvitePageProps) => (
             <Message message="admin.auth.accept_invite.description" />
           </Suspense>
         </AuthScreen.Tagline>
+        <HelpLink
+          screen="admin.auth.accept_invite.title"
+          topic="/accept-invite"
+        />
       </AuthScreen.Header>
 
       <Suspense fallback={<AcceptInviteFallback />}>

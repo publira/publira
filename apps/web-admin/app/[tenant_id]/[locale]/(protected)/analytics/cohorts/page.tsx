@@ -15,6 +15,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
@@ -492,6 +493,10 @@ const CohortsPage = ({ searchParams }: CohortsPageProps) => (
             <Message message="admin.analytics.cohorts.page_description" />
           </Suspense>
         </ConsolePage.Description>
+        <HelpLink
+          screen="admin.analytics.cohorts.title"
+          topic="/analytics/cohorts"
+        />
       </ConsolePage.Heading>
     </ConsolePage.Header>
     <ConsolePage.Content>

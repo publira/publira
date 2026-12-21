@@ -27,6 +27,7 @@ import { z } from "zod";
 
 import { EyeCatchAspectImages } from "#components/eye-catch/aspect-images";
 import { FlashToast } from "#components/flash-toast";
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import {
   canWriteCatalogue,
@@ -1481,6 +1482,10 @@ const EditEpisodePage = ({ params, searchParams }: EditEpisodePageProps) => (
             <EditEpisodeDescription searchParams={searchParams} />
           </Suspense>
         </ConsolePage.Description>
+        <HelpLink
+          screen="admin.series.episodes.edit_title"
+          topic="/series/[series_id]/episodes/[episode_id]"
+        />
       </ConsolePage.Heading>
       <ConsolePage.Actions>
         <Suspense

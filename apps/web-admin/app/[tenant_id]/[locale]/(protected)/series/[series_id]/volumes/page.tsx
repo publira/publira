@@ -19,6 +19,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
@@ -179,6 +180,10 @@ const SeriesVolumesPage = ({ params }: SeriesVolumesPageProps) => (
             <Message message="admin.series.volumes.page_description" />
           </Suspense>
         </ConsolePage.Description>
+        <HelpLink
+          screen="admin.series.volumes.title"
+          topic="/series/[series_id]/volumes"
+        />
       </ConsolePage.Heading>
       <ConsolePage.Actions>
         <Suspense fallback={<SkeletonButton className="w-32" />}>

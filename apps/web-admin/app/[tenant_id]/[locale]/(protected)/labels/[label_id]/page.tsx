@@ -20,6 +20,7 @@ import { z } from "zod";
 
 import { EyeCatchAspectImages } from "#components/eye-catch/aspect-images";
 import { FlashToast } from "#components/flash-toast";
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
@@ -287,6 +288,7 @@ const EditLabelPage = ({ params, searchParams }: EditLabelPageProps) => (
             <EditLabelDescription searchParams={searchParams} />
           </Suspense>
         </ConsolePage.Description>
+        <HelpLink screen="admin.labels.edit_title" topic="/labels/[label_id]" />
       </ConsolePage.Heading>
       <ConsolePage.Actions>
         <Suspense fallback={<SkeletonButton className="w-32" />}>

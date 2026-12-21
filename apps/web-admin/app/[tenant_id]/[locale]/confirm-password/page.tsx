@@ -14,6 +14,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
 import { getTenantId } from "#lib/tenant-id";
@@ -193,6 +194,10 @@ const ConfirmPasswordPage = ({
             <Message message="admin.auth.confirm_password.eyebrow" />
           </Suspense>
         </AuthScreen.Tagline>
+        <HelpLink
+          screen="admin.auth.confirm_password.title"
+          topic="/confirm-password"
+        />
       </AuthScreen.Header>
 
       <Suspense fallback={<ConfirmPasswordFallback />}>

@@ -5,6 +5,7 @@ import { createPlaceholderStaticParams } from "@publira/utils/next-static-params
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { getAdminCurrentUser, isTenantAdminRole } from "#lib/admin-auth";
@@ -139,6 +140,10 @@ const PolicySettingsPage = () => (
             <Message message="admin.settings.policy_description" />
           </Suspense>
         </ConsolePage.Description>
+        <HelpLink
+          screen="admin.settings.policy_title"
+          topic="/settings/policy"
+        />
       </ConsolePage.Heading>
     </ConsolePage.Header>
     <ConsolePage.Content>

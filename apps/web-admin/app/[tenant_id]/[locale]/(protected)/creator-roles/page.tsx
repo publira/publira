@@ -4,6 +4,7 @@ import { createPlaceholderStaticParams } from "@publira/utils/next-static-params
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { isSignedInTenantEditor } from "#lib/auth-session";
@@ -71,6 +72,7 @@ const CreatorRolesPage = () => (
             <Message message="admin.creator_roles.page_description" />
           </Suspense>
         </ConsolePage.Description>
+        <HelpLink screen="admin.creator_roles.title" topic="/creator-roles" />
       </ConsolePage.Heading>
     </ConsolePage.Header>
     <ConsolePage.Content>

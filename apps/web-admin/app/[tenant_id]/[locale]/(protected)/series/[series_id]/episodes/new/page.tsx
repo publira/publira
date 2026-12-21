@@ -11,6 +11,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import {
   TenantEditorRoute,
@@ -195,6 +196,10 @@ const NewEpisodePage = ({ params }: Pick<NewEpisodePageProps, "params">) => (
                 <Message message="admin.series.episodes.new_description" />
               </Suspense>
             </ConsolePage.Description>
+            <HelpLink
+              screen="admin.series.episodes.new_title"
+              topic="/series/[series_id]/episodes/new"
+            />
           </ConsolePage.Heading>
           <ConsolePage.Actions>
             <Suspense fallback={<SkeletonLine className="h-10 w-56" />}>

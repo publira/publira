@@ -13,6 +13,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { CursorPageEmptyState } from "#components/cursor-page-empty-state";
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import * as PaginationFooter from "#components/pagination-controls";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
@@ -341,6 +342,10 @@ const EpisodesPage = ({ searchParams }: EpisodesPageProps) => (
             <Message message="admin.analytics.episodes.page_description" />
           </Suspense>
         </ConsolePage.Description>
+        <HelpLink
+          screen="admin.analytics.episodes.title"
+          topic="/analytics/episodes"
+        />
       </ConsolePage.Heading>
     </ConsolePage.Header>
     <ConsolePage.Content>

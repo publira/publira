@@ -15,6 +15,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 
 import { FlashToast } from "#components/flash-toast";
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
@@ -262,6 +263,10 @@ const EditVolumePage = ({ params }: EditVolumePageProps) => (
             <EditVolumeDescription />
           </Suspense>
         </ConsolePage.Description>
+        <HelpLink
+          screen="admin.series.volumes.edit_title"
+          topic="/series/[series_id]/volumes/[volume_id]"
+        />
       </ConsolePage.Heading>
       <ConsolePage.Actions>
         <Suspense fallback={<SkeletonLine className="h-9 w-36" />}>

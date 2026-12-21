@@ -15,6 +15,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { getMessages } from "#lib/get-messages";
@@ -183,6 +184,7 @@ const CalendarPage = ({ searchParams }: CalendarPageProps) => (
             <Message message="admin.calendar.page_description" />
           </Suspense>
         </ConsolePage.Description>
+        <HelpLink screen="admin.calendar.title" topic="/calendar" />
       </ConsolePage.Heading>
     </ConsolePage.Header>
     <ConsolePage.Content>

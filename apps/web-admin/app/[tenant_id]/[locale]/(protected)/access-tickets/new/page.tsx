@@ -11,6 +11,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { TicketForm } from "#components/access-ticket-form";
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import {
   TenantAdminRoute,
@@ -89,6 +90,10 @@ const NewAccessTicketPage = () => (
                 <Message message="admin.access_tickets.new_description" />
               </Suspense>
             </ConsolePage.Description>
+            <HelpLink
+              screen="admin.access_tickets.new_title"
+              topic="/access-tickets/new"
+            />
           </ConsolePage.Heading>
           <ConsolePage.Actions>
             <Suspense fallback={<SkeletonButton className="w-32" />}>

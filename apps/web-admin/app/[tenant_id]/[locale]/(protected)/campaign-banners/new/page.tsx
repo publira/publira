@@ -10,6 +10,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import {
   TenantEditorRoute,
@@ -78,6 +79,10 @@ const NewCampaignBannerPage = () => (
                 <Message message="admin.campaign_banners.new_description" />
               </Suspense>
             </ConsolePage.Description>
+            <HelpLink
+              screen="admin.campaign_banners.new_title"
+              topic="/campaign-banners/new"
+            />
           </ConsolePage.Heading>
           <ConsolePage.Actions>
             <Suspense fallback={<SkeletonButton className="w-32" />}>

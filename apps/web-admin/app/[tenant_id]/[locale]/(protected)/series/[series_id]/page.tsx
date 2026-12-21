@@ -24,6 +24,7 @@ import { z } from "zod";
 
 import { EyeCatchAspectImages } from "#components/eye-catch/aspect-images";
 import { FlashToast } from "#components/flash-toast";
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
@@ -593,6 +594,10 @@ const EditSeriesPage = ({ params, searchParams }: EditSeriesPageProps) => (
             <EditSeriesDescription searchParams={searchParams} />
           </Suspense>
         </ConsolePage.Description>
+        <HelpLink
+          screen="admin.series.edit_title"
+          topic="/series/[series_id]"
+        />
       </ConsolePage.Heading>
       <ConsolePage.Actions>
         <Suspense fallback={<SkeletonButton className="w-32" />}>

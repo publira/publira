@@ -18,6 +18,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import * as GroupNav from "#components/group-nav";
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { TenantAdminOnly } from "#components/tenant-role-gate";
@@ -564,6 +565,10 @@ const AudiencePage = ({ searchParams }: AudiencePageProps) => (
             <Message message="admin.analytics.audience.page_description" />
           </Suspense>
         </ConsolePage.Description>
+        <HelpLink
+          screen="admin.analytics.audience.title"
+          topic="/analytics/audience"
+        />
       </ConsolePage.Heading>
     </ConsolePage.Header>
     <ConsolePage.Content>

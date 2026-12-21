@@ -19,6 +19,7 @@ import { z } from "zod";
 
 import { EyeCatchAspectImages } from "#components/eye-catch/aspect-images";
 import { FlashToast } from "#components/flash-toast";
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
@@ -255,6 +256,10 @@ const EditCampaignBannerPage = ({
             <EditCampaignBannerDescription searchParams={searchParams} />
           </Suspense>
         </ConsolePage.Description>
+        <HelpLink
+          screen="admin.campaign_banners.edit_title"
+          topic="/campaign-banners/[campaign_banner_id]"
+        />
       </ConsolePage.Heading>
       <ConsolePage.Actions>
         <Suspense fallback={<SkeletonButton className="w-32" />}>

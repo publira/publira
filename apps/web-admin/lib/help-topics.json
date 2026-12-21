@@ -1,0 +1,546 @@
+{
+  "locales": ["en", "ja", "ko", "zh-Hans", "zh-Hant"],
+  "topics": {
+    "/": {
+      "page": "4-console/6-reports-and-royalties.md",
+      "section": {
+        "en": "dashboard",
+        "ja": "ダッシュボード",
+        "ko": "대시보드",
+        "zh-Hans": "仪表盘",
+        "zh-Hant": "儀表板"
+      }
+    },
+    "/accept-invite": {
+      "page": "4-console/3-setup/6-members.md",
+      "section": {
+        "en": "inviting-a-member",
+        "ja": "メンバーの招待",
+        "ko": "멤버-초대하기",
+        "zh-Hans": "邀请成员",
+        "zh-Hant": "邀請成員"
+      }
+    },
+    "/access-tickets": {
+      "page": "4-console/2-readers/4-access-tickets.md"
+    },
+    "/access-tickets/new": {
+      "page": "4-console/2-readers/4-access-tickets.md",
+      "section": {
+        "en": "issuing-a-ticket",
+        "ja": "チケットの発行",
+        "ko": "이용권-발급하기",
+        "zh-Hans": "发放阅读券",
+        "zh-Hant": "發放閱讀券"
+      }
+    },
+    "/analytics/audience": {
+      "page": "4-console/6-reports-and-royalties.md",
+      "section": {
+        "en": "audience",
+        "ja": "読者の反応",
+        "ko": "독자-반응",
+        "zh-Hans": "读者反响",
+        "zh-Hant": "讀者反應"
+      }
+    },
+    "/analytics/cohorts": {
+      "page": "4-console/6-reports-and-royalties.md",
+      "section": {
+        "en": "cohorts-and-funnel",
+        "ja": "コホートとファネル",
+        "ko": "코호트와-퍼널",
+        "zh-Hans": "同期群与漏斗",
+        "zh-Hant": "同期群與漏斗"
+      }
+    },
+    "/analytics/episodes": {
+      "page": "4-console/6-reports-and-royalties.md",
+      "section": {
+        "en": "episodes",
+        "ja": "エピソード",
+        "ko": "에피소드",
+        "zh-Hans": "章节",
+        "zh-Hant": "章節"
+      }
+    },
+    "/analytics/episodes/[series_id]/[episode_id]": {
+      "page": "4-console/6-reports-and-royalties.md",
+      "section": {
+        "en": "drop-off",
+        "ja": "離脱",
+        "ko": "이탈",
+        "zh-Hans": "流失",
+        "zh-Hant": "流失"
+      }
+    },
+    "/analytics/revenue": {
+      "page": "4-console/6-reports-and-royalties.md",
+      "section": {
+        "en": "revenue",
+        "ja": "売上",
+        "ko": "매출",
+        "zh-Hans": "销售额",
+        "zh-Hant": "銷售額"
+      }
+    },
+    "/announcements": {
+      "page": "4-console/3-setup/4-announcements.md"
+    },
+    "/announcements/[announcement_id]/edit": {
+      "page": "4-console/3-setup/4-announcements.md"
+    },
+    "/announcements/new": {
+      "page": "4-console/3-setup/4-announcements.md",
+      "section": {
+        "en": "creating-an-announcement",
+        "ja": "お知らせの作成",
+        "ko": "공지사항-작성하기",
+        "zh-Hans": "创建公告",
+        "zh-Hant": "建立公告"
+      }
+    },
+    "/audit-logs": {
+      "page": "4-console/3-setup/8-audit-log.md"
+    },
+    "/branding": {
+      "page": "4-console/3-setup/2-branding.md"
+    },
+    "/calendar": {
+      "page": "4-console/1-catalog/2-episodes.md",
+      "section": {
+        "en": "what-goes-out-when",
+        "ja": "公開予定の確認",
+        "ko": "언제-무엇이-공개되는지",
+        "zh-Hans": "何时发布什么",
+        "zh-Hant": "何時發布什麼"
+      }
+    },
+    "/campaign-banners": {
+      "page": "4-console/3-setup/5-campaign-banners.md"
+    },
+    "/campaign-banners/[campaign_banner_id]": {
+      "page": "4-console/3-setup/5-campaign-banners.md"
+    },
+    "/campaign-banners/new": {
+      "page": "4-console/3-setup/5-campaign-banners.md",
+      "section": {
+        "en": "creating-a-banner",
+        "ja": "バナーの作成",
+        "ko": "배너-만들기",
+        "zh-Hans": "创建横幅",
+        "zh-Hant": "建立橫幅"
+      }
+    },
+    "/coins": {
+      "page": "4-console/9-coins.md"
+    },
+    "/comments": {
+      "page": "4-console/2-readers/2-comments.md"
+    },
+    "/confirm-email": {
+      "page": "4-console/3-setup/9-your-account.md",
+      "section": {
+        "en": "changing-your-email-address",
+        "ja": "メールアドレスの変更",
+        "ko": "이메일-주소-변경하기",
+        "zh-Hans": "更改电子邮件地址",
+        "zh-Hant": "變更電子郵件地址"
+      }
+    },
+    "/confirm-password": {
+      "page": "4-console/index.md",
+      "section": {
+        "en": "signing-in",
+        "ja": "ログイン",
+        "ko": "로그인",
+        "zh-Hans": "登录",
+        "zh-Hant": "登入"
+      }
+    },
+    "/contact-messages": {
+      "page": "4-console/2-readers/3-contact-messages.md"
+    },
+    "/contact-messages/[contact_message_id]": {
+      "page": "4-console/2-readers/3-contact-messages.md",
+      "section": {
+        "en": "answering-a-message",
+        "ja": "メッセージへの回答",
+        "ko": "메시지에-답변하기",
+        "zh-Hans": "答复消息",
+        "zh-Hant": "答覆訊息"
+      }
+    },
+    "/creator-roles": {
+      "page": "4-console/1-catalog/4-authors.md",
+      "section": {
+        "en": "author-roles",
+        "ja": "著者の役割",
+        "ko": "작가-역할",
+        "zh-Hans": "作者角色",
+        "zh-Hant": "作者角色"
+      }
+    },
+    "/creators": {
+      "page": "4-console/1-catalog/4-authors.md",
+      "section": {
+        "en": "authors",
+        "ja": "著者",
+        "ko": "작가",
+        "zh-Hans": "作者",
+        "zh-Hant": "作者"
+      }
+    },
+    "/creators/[creator_id]": {
+      "page": "4-console/1-catalog/4-authors.md",
+      "section": {
+        "en": "authors",
+        "ja": "著者",
+        "ko": "작가",
+        "zh-Hans": "作者",
+        "zh-Hant": "作者"
+      }
+    },
+    "/creators/new": {
+      "page": "4-console/1-catalog/4-authors.md",
+      "section": {
+        "en": "authors",
+        "ja": "著者",
+        "ko": "작가",
+        "zh-Hans": "作者",
+        "zh-Hant": "作者"
+      }
+    },
+    "/forgot-password": {
+      "page": "4-console/index.md",
+      "section": {
+        "en": "signing-in",
+        "ja": "ログイン",
+        "ko": "로그인",
+        "zh-Hans": "登录",
+        "zh-Hant": "登入"
+      }
+    },
+    "/genres": {
+      "page": "4-console/1-catalog/5-genres.md"
+    },
+    "/genres/[genre_id]": {
+      "page": "4-console/1-catalog/5-genres.md",
+      "section": {
+        "en": "naming-a-genre-in-each-language",
+        "ja": "言語ごとのジャンル名",
+        "ko": "언어별로-장르-이름-짓기",
+        "zh-Hans": "用各语言为题材命名",
+        "zh-Hant": "以各語言為類型命名"
+      }
+    },
+    "/integrations/api-keys-and-webhooks": {
+      "page": "4-console/10-api-keys-and-webhooks.md"
+    },
+    "/integrations/app-links": {
+      "page": "5-mobile-app/4-app-links.md"
+    },
+    "/integrations/email": {
+      "page": "4-console/3-setup/7-email.md"
+    },
+    "/integrations/google-tag": {
+      "page": "4-console/8-google-tag.md"
+    },
+    "/integrations/mobile-push": {
+      "page": "5-mobile-app/3-push-notifications.md",
+      "section": {
+        "en": "give-the-tenant-console-the-sending-credentials",
+        "ja": "テナント管理画面に送信用の認証情報を登録する",
+        "ko": "테넌트-콘솔에-발송용-자격-증명-넘겨주기",
+        "zh-Hans": "向租户控制台提供发送凭据",
+        "zh-Hant": "將傳送用的認證資訊交給租戶主控台"
+      }
+    },
+    "/integrations/payment": {
+      "page": "4-console/4-selling-episodes.md",
+      "section": {
+        "en": "choosing-a-payment-provider",
+        "ja": "決済プロバイダーの選択",
+        "ko": "결제-제공자-선택",
+        "zh-Hans": "选择支付服务商",
+        "zh-Hant": "選擇付款服務商"
+      }
+    },
+    "/integrations/sign-in": {
+      "page": "4-console/7-sign-in.md"
+    },
+    "/labels": {
+      "page": "4-console/1-catalog/3-labels.md"
+    },
+    "/labels/[label_id]": {
+      "page": "4-console/1-catalog/3-labels.md"
+    },
+    "/labels/new": {
+      "page": "4-console/1-catalog/3-labels.md",
+      "section": {
+        "en": "creating-a-label",
+        "ja": "レーベルの作成",
+        "ko": "레이블-만들기",
+        "zh-Hans": "创建书系",
+        "zh-Hant": "建立書系"
+      }
+    },
+    "/login": {
+      "page": "4-console/index.md",
+      "section": {
+        "en": "signing-in",
+        "ja": "ログイン",
+        "ko": "로그인",
+        "zh-Hans": "登录",
+        "zh-Hant": "登入"
+      }
+    },
+    "/members": {
+      "page": "4-console/3-setup/6-members.md"
+    },
+    "/mfa": {
+      "page": "4-console/index.md",
+      "section": {
+        "en": "signing-in",
+        "ja": "ログイン",
+        "ko": "로그인",
+        "zh-Hans": "登录",
+        "zh-Hant": "登入"
+      }
+    },
+    "/notifications": {
+      "page": "4-console/3-setup/9-your-account.md",
+      "section": {
+        "en": "notifications",
+        "ja": "通知",
+        "ko": "알림",
+        "zh-Hans": "通知",
+        "zh-Hant": "通知"
+      }
+    },
+    "/pages": {
+      "page": "4-console/3-setup/3-pages.md"
+    },
+    "/pages/[page_id]": {
+      "page": "4-console/3-setup/3-pages.md",
+      "section": {
+        "en": "writing-and-publishing",
+        "ja": "書き方と公開",
+        "ko": "작성과-공개",
+        "zh-Hans": "撰写和发布",
+        "zh-Hant": "撰寫與發布"
+      }
+    },
+    "/pages/new": {
+      "page": "4-console/3-setup/3-pages.md",
+      "section": {
+        "en": "creating-a-page",
+        "ja": "ページの作成",
+        "ko": "페이지-만들기",
+        "zh-Hans": "创建页面",
+        "zh-Hant": "建立頁面"
+      }
+    },
+    "/promotion-codes": {
+      "page": "4-console/4-selling-episodes.md",
+      "section": {
+        "en": "promotion-codes",
+        "ja": "プロモーションコード",
+        "ko": "프로모션-코드",
+        "zh-Hans": "优惠码",
+        "zh-Hant": "促銷代碼"
+      }
+    },
+    "/promotion-codes/new": {
+      "page": "4-console/4-selling-episodes.md",
+      "section": {
+        "en": "creating-a-code",
+        "ja": "コードの作成",
+        "ko": "코드-만들기",
+        "zh-Hans": "创建优惠码",
+        "zh-Hant": "建立代碼"
+      }
+    },
+    "/purchases": {
+      "page": "4-console/4-selling-episodes.md",
+      "section": {
+        "en": "refunding-from-the-console",
+        "ja": "管理画面からの返金",
+        "ko": "콘솔에서-환불",
+        "zh-Hans": "从控制台退款",
+        "zh-Hant": "從主控台退款"
+      }
+    },
+    "/readers": {
+      "page": "4-console/2-readers/1-accounts.md"
+    },
+    "/readers/[reader_id]": {
+      "page": "4-console/2-readers/1-accounts.md",
+      "section": {
+        "en": "the-reader-page",
+        "ja": "読者のページ",
+        "ko": "독자-페이지",
+        "zh-Hans": "读者页面",
+        "zh-Hant": "讀者頁面"
+      }
+    },
+    "/reconciliation": {
+      "page": "4-console/4-selling-episodes.md",
+      "section": {
+        "en": "reconciling-with-the-provider",
+        "ja": "決済プロバイダーとの照合",
+        "ko": "결제-제공자와의-대사",
+        "zh-Hans": "与支付服务商对账",
+        "zh-Hant": "與付款服務商對帳"
+      }
+    },
+    "/royalties": {
+      "page": "4-console/6-reports-and-royalties.md",
+      "section": {
+        "en": "reading-the-open-month",
+        "ja": "未締めの月を確認する",
+        "ko": "마감-전-월-보기",
+        "zh-Hans": "查看未结算月份",
+        "zh-Hant": "查看未結算的月份"
+      }
+    },
+    "/royalties/settings": {
+      "page": "4-console/6-reports-and-royalties.md",
+      "section": {
+        "en": "closing-months-automatically",
+        "ja": "月を自動で締める",
+        "ko": "월-자동-마감",
+        "zh-Hans": "自动结算月份",
+        "zh-Hant": "自動結算月份"
+      }
+    },
+    "/royalties/statements": {
+      "page": "4-console/6-reports-and-royalties.md",
+      "section": {
+        "en": "closing-a-month",
+        "ja": "月を締める",
+        "ko": "월-마감",
+        "zh-Hans": "结算月份",
+        "zh-Hant": "結算月份"
+      }
+    },
+    "/royalties/statements/[period]": {
+      "page": "4-console/6-reports-and-royalties.md",
+      "section": {
+        "en": "closing-a-month",
+        "ja": "月を締める",
+        "ko": "월-마감",
+        "zh-Hans": "结算月份",
+        "zh-Hant": "結算月份"
+      }
+    },
+    "/series": {
+      "page": "4-console/1-catalog/1-series.md"
+    },
+    "/series/[series_id]": {
+      "page": "4-console/1-catalog/1-series.md"
+    },
+    "/series/[series_id]/episodes": {
+      "page": "4-console/1-catalog/2-episodes.md"
+    },
+    "/series/[series_id]/episodes/[episode_id]": {
+      "page": "4-console/1-catalog/2-episodes.md"
+    },
+    "/series/[series_id]/episodes/new": {
+      "page": "4-console/1-catalog/2-episodes.md",
+      "section": {
+        "en": "creating-an-episode",
+        "ja": "エピソードの作成",
+        "ko": "에피소드-만들기",
+        "zh-Hans": "创建章节",
+        "zh-Hant": "建立章節"
+      }
+    },
+    "/series/[series_id]/volumes": {
+      "page": "4-console/1-catalog/1-series.md",
+      "section": {
+        "en": "volumes",
+        "ja": "巻",
+        "ko": "권",
+        "zh-Hans": "卷",
+        "zh-Hant": "卷"
+      }
+    },
+    "/series/[series_id]/volumes/[volume_id]": {
+      "page": "4-console/1-catalog/1-series.md",
+      "section": {
+        "en": "volumes",
+        "ja": "巻",
+        "ko": "권",
+        "zh-Hans": "卷",
+        "zh-Hant": "卷"
+      }
+    },
+    "/series/new": {
+      "page": "4-console/1-catalog/1-series.md",
+      "section": {
+        "en": "creating-a-series",
+        "ja": "シリーズの作成",
+        "ko": "시리즈-만들기",
+        "zh-Hans": "创建系列",
+        "zh-Hant": "建立系列"
+      }
+    },
+    "/settings": {
+      "page": "4-console/3-setup/1-settings.md",
+      "section": {
+        "en": "general",
+        "ja": "基本情報",
+        "ko": "기본-정보",
+        "zh-Hans": "常规",
+        "zh-Hant": "一般"
+      }
+    },
+    "/settings/account": {
+      "page": "4-console/3-setup/9-your-account.md"
+    },
+    "/settings/policy": {
+      "page": "4-console/3-setup/1-settings.md",
+      "section": {
+        "en": "limits-and-retention",
+        "ja": "制限と保持",
+        "ko": "제한-및-보존",
+        "zh-Hans": "限制与保留",
+        "zh-Hant": "限制與保留"
+      }
+    },
+    "/settings/reader-icons": {
+      "page": "4-console/3-setup/1-settings.md",
+      "section": {
+        "en": "reader-icons",
+        "ja": "読者のアイコン",
+        "ko": "독자-아이콘",
+        "zh-Hans": "读者头像",
+        "zh-Hant": "讀者頭像"
+      }
+    },
+    "/subscription-plans": {
+      "page": "4-console/5-subscription-plans.md"
+    },
+    "/subscription-plans/[subscription_plan_id]": {
+      "page": "4-console/5-subscription-plans.md",
+      "section": {
+        "en": "changing-unpublishing-and-deleting-a-plan",
+        "ja": "プランの変更非公開削除",
+        "ko": "플랜-변경-비공개-삭제",
+        "zh-Hans": "更改取消发布和删除方案",
+        "zh-Hant": "變更取消發布與刪除方案"
+      }
+    },
+    "/subscription-plans/new": {
+      "page": "4-console/5-subscription-plans.md",
+      "section": {
+        "en": "creating-a-plan",
+        "ja": "プランの作成",
+        "ko": "플랜-만들기",
+        "zh-Hans": "创建方案",
+        "zh-Hant": "建立方案"
+      }
+    }
+  }
+}

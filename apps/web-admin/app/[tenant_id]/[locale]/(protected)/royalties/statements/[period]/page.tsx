@@ -24,6 +24,7 @@ import { z } from "zod";
 
 import { CursorPageEmptyState } from "#components/cursor-page-empty-state";
 import { FlashToast } from "#components/flash-toast";
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import * as PaginationFooter from "#components/pagination-controls";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
@@ -307,6 +308,10 @@ const RoyaltyStatementPage = ({
                 <Message message="admin.royalties.statement.page_description" />
               </Suspense>
             </ConsolePage.Description>
+            <HelpLink
+              screen="admin.royalties.statement.title"
+              topic="/royalties/statements/[period]"
+            />
           </ConsolePage.Heading>
           <ConsolePage.Actions>
             <Suspense fallback={<SkeletonButton className="w-40" />}>

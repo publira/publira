@@ -14,6 +14,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 
 import { FlashToast } from "#components/flash-toast";
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { SubscriptionPlanBilling } from "#components/subscription-plan-billing";
@@ -181,6 +182,10 @@ const EditSubscriptionPlanPage = ({
                 <Message message="admin.subscription_plans.edit_description" />
               </Suspense>
             </ConsolePage.Description>
+            <HelpLink
+              screen="admin.subscription_plans.edit_title"
+              topic="/subscription-plans/[subscription_plan_id]"
+            />
           </ConsolePage.Heading>
           <ConsolePage.Actions>
             <Suspense fallback={<SkeletonButton className="w-32" />}>

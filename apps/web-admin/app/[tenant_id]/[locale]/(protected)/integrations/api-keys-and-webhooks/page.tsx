@@ -6,6 +6,7 @@ import { createPlaceholderStaticParams } from "@publira/utils/next-static-params
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
@@ -165,6 +166,10 @@ const ApiKeysAndWebhooksPage = ({
                 <Message message="admin.integrations.api_keys_description" />
               </Suspense>
             </ConsolePage.Description>
+            <HelpLink
+              screen="admin.integrations.api_keys_title"
+              topic="/integrations/api-keys-and-webhooks"
+            />
           </ConsolePage.Heading>
         </ConsolePage.Header>
         <ConsolePage.Content>

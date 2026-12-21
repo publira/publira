@@ -14,6 +14,10 @@ The Display language switcher in the console header is `components/locale-switch
 
 Every reorderable list is built from `#components/sortable-list`: `SortableList` around the rows, `SortableItem` for each one, and `SortableItemHandle` inside it carrying that row's own accessible name ("Reorder {$name}"). `withItemMoved` from the same module turns a drop into the next order, and returns the array it was given when the drop moved nothing.
 
+## Every screen links to its documentation
+
+Every `page.tsx` renders `<HelpLink>` from `#components/help-link` as the last child of its `ConsolePage.Heading`, or of `AuthScreen.Header` on a signed-out screen, naming its route as `topic` and its title as `screen`. `lib/help-topics.json` names the page under `docs/<locale>/` that covers the screen and, where the screen is one part of that page, the anchor of its heading in each locale. A screen no page covers yet gets its instructions, in every locale, in the same pull request. `pnpm help-links:check` fails on a screen without a link or a target, and on a target the documentation does not have.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

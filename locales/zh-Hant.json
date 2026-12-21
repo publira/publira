@@ -1740,6 +1740,10 @@
       "reorder_failed": "無法調整類型順序。請稍後再試。",
       "reorder_conflict": "類型順序已在別處發生變動。請重新載入頁面後再試。"
     },
+    "help": {
+      "link": "說明",
+      "link_label": "{$screen}的說明（在新分頁中開啟）"
+    },
     "labels": {
       "detail_error": "無法顯示該書系",
       "title": "書系",

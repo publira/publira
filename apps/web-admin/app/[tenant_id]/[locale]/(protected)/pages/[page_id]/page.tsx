@@ -25,6 +25,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 
 import { FlashToast } from "#components/flash-toast";
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
@@ -410,6 +411,7 @@ const EditPagePage = ({ params, searchParams }: EditPagePageProps) => (
             <EditPageDescription />
           </Suspense>
         </ConsolePage.Description>
+        <HelpLink screen="admin.pages.edit_title" topic="/pages/[page_id]" />
       </ConsolePage.Heading>
       <ConsolePage.Actions>
         <Suspense fallback={<SkeletonButton className="w-32" />}>

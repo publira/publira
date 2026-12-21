@@ -18,6 +18,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 
 import { EyeCatchAspectImages } from "#components/eye-catch/aspect-images";
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
@@ -227,6 +228,7 @@ const EditGenrePage = ({ params, searchParams }: EditGenrePageProps) => (
             <EditGenreDescription searchParams={searchParams} />
           </Suspense>
         </ConsolePage.Description>
+        <HelpLink screen="admin.genres.edit_title" topic="/genres/[genre_id]" />
       </ConsolePage.Heading>
       <ConsolePage.Actions>
         <Suspense fallback={<SkeletonButton className="w-32" />}>

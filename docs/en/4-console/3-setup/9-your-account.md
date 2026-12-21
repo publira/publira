@@ -1,8 +1,8 @@
 ---
 title: Your account
-description: Change the email address you sign in to the console with, and protect your account with two-step verification, a passkey, and recovery codes.
+description: Change the email address you sign in to the console with, protect your account with two-step verification, a passkey, and recovery codes, and read the notifications the console sends you.
 published: 2026-10-07
-updated: 2026-12-17
+updated: 2026-12-21
 ---
 
 Every member of staff, whatever their role, manages their own console account from **Account settings**, in the account menu at the top of the console. It has two cards: **Change the email address** and **Two-step verification**.
@@ -124,3 +124,16 @@ The first of them you make shows **Confirm it's you**. Answer it in one of these
 ![Confirm it's you, opened by Create API key: the Password field above Cancel and Continue.](./your-account-confirm-its-you.png)
 
 The change then goes ahead as you submitted it. **Cancel** leaves it unmade. For the next fifteen minutes the console does not ask again, until you sign out. A wrong password counts toward the same limit as the one **Change the email address** asks for, and a wrong code or passkey toward the same lock as a wrong code at sign-in. Each time you confirm it's you, and each refusal, is recorded in the tenant's [audit log](./8-audit-log.md).
+
+## Notifications
+
+The bell at the top of the console counts the notifications addressed to you that you have not read, and opens a list of the five newest. Choosing one opens what it is about: the episode, the comments waiting for approval or reported, or the announcements. **View all** opens **Notifications**, which lists every one of them, newest first, each as **Unread** or **Read** with its **Date and time**. **Mark as read** on a row marks that one, and **Mark all as read** marks every one of them.
+
+| Notification | Who gets it, and when |
+| --- | --- |
+| **An episode was published** | Every member of staff, when a scheduled episode goes out at its scheduled time |
+| **An episode could not be published** | Every member of staff, when an episode did not go out at its scheduled time. Open the episode and publish it again |
+| **An episode was returned for changes** | The member of staff who submitted the episode for review, when a Tenant admin returns it. It is mailed to them as well |
+| **Comments are waiting for approval** | Every member of staff, when readers' comments on an episode wait in the [approval queue](../2-readers/2-comments.md#working-the-approval-queue). Further comments on the same episode within the hour add no notification of their own |
+| **Comments were reported** | Every member of staff, when readers [report comments](../2-readers/2-comments.md#reported-comments) on an episode, again once per episode within the hour |
+| **An announcement was posted** | Your account, like a reader's, when an [announcement](./4-announcements.md) it is addressed to is delivered |

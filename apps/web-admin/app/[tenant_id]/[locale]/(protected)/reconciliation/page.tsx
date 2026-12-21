@@ -13,6 +13,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { FlashToast } from "#components/flash-toast";
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
@@ -194,6 +195,10 @@ const ReconciliationPage = ({ searchParams }: ReconciliationPageProps) => (
                 <Message message="admin.reconciliation.page_description" />
               </Suspense>
             </ConsolePage.Description>
+            <HelpLink
+              screen="admin.reconciliation.title"
+              topic="/reconciliation"
+            />
           </ConsolePage.Heading>
         </ConsolePage.Header>
         <ConsolePage.Content>

@@ -23,6 +23,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { TenantAdminOnly } from "#components/tenant-role-gate";
@@ -504,6 +505,10 @@ const DropOffPage = ({ params, searchParams }: DropOffPageProps) => (
             <Message message="admin.analytics.drop_off.page_description" />
           </Suspense>
         </ConsolePage.Description>
+        <HelpLink
+          screen="admin.analytics.drop_off.title"
+          topic="/analytics/episodes/[series_id]/[episode_id]"
+        />
       </ConsolePage.Heading>
       <ConsolePage.Actions>
         <Suspense fallback={<SkeletonButton className="w-32" />}>

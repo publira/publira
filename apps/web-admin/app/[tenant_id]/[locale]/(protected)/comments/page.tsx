@@ -6,6 +6,7 @@ import { createPlaceholderStaticParams } from "@publira/utils/next-static-params
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
@@ -193,6 +194,7 @@ const CommentsPage = ({ searchParams }: CommentsPageProps) => (
             <Message message="admin.comments.page_description" />
           </Suspense>
         </ConsolePage.Description>
+        <HelpLink screen="admin.comments.title" topic="/comments" />
       </ConsolePage.Heading>
     </ConsolePage.Header>
     <ConsolePage.Content>

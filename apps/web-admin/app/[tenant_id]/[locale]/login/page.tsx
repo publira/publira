@@ -14,6 +14,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { AuthScreenTenantName } from "#components/auth-screen-tenant-name";
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
 import { getTenantId } from "#lib/tenant-id";
@@ -158,6 +159,7 @@ const LoginPage = ({ searchParams }: LoginPageProps) => (
             <Message message="admin.auth.login.eyebrow" />
           </Suspense>
         </AuthScreen.Tagline>
+        <HelpLink screen="admin.auth.login.title" topic="/login" />
       </AuthScreen.Header>
 
       <Suspense fallback={<LoginPageFallback />}>

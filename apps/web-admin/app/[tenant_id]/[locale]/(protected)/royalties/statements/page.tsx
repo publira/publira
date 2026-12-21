@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
@@ -109,6 +110,10 @@ const RoyaltyStatementsPage = ({
                 <Message message="admin.royalties.statements.page_description" />
               </Suspense>
             </ConsolePage.Description>
+            <HelpLink
+              screen="admin.royalties.statements.title"
+              topic="/royalties/statements"
+            />
           </ConsolePage.Heading>
           <ConsolePage.Actions>
             <Suspense fallback={<SkeletonButton className="w-32" />}>

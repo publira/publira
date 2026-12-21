@@ -8,6 +8,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { FlashToast } from "#components/flash-toast";
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { TenantEditorOnly } from "#components/tenant-role-gate";
 import { isSignedInTenantEditor } from "#lib/auth-session";
@@ -76,6 +77,7 @@ const CreatorPage = ({ searchParams }: CreatorPageProps) => (
             <Message message="admin.creators.page_description" />
           </Suspense>
         </ConsolePage.Description>
+        <HelpLink screen="admin.creators.title" topic="/creators" />
       </ConsolePage.Heading>
       <Suspense fallback={null}>
         <TenantEditorOnly>

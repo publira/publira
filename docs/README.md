@@ -131,3 +131,5 @@ pnpm docs:check
 ```
 
 It enforces every rule above that a program can, and `pnpm preflight` and CI's `Check` job run it. What it cannot judge — whether a page belongs here at all, and whether a change is one a reader should notice in `updated` — is left to review.
+
+The tenant console's **Help** links name a page, and often the anchor of a heading on it in each locale, in [`apps/web-admin/lib/help-topics.json`](../apps/web-admin/lib/help-topics.json). A change that renames, moves, or removes such a page, or rewords such a heading in any locale, updates the entries that name it. `pnpm help-links:check`, which `pnpm preflight` and the `Check` job run too, fails on an entry left pointing at nothing.

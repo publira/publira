@@ -4,6 +4,7 @@ import { createPlaceholderStaticParams } from "@publira/utils/next-static-params
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
@@ -372,6 +373,10 @@ const IntegrationsPaymentPage = () => (
                 <Message message="admin.integrations.payment_description" />
               </Suspense>
             </ConsolePage.Description>
+            <HelpLink
+              screen="admin.integrations.payment_title"
+              topic="/integrations/payment"
+            />
           </ConsolePage.Heading>
         </ConsolePage.Header>
         <ConsolePage.Content>

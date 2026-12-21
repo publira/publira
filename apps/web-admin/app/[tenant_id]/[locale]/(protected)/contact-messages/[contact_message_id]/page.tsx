@@ -19,6 +19,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 
 import { FlashToast } from "#components/flash-toast";
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
@@ -207,6 +208,10 @@ const ContactMessageDetailPage = ({
                 <Message message="admin.contact_messages.detail_description" />
               </Suspense>
             </ConsolePage.Description>
+            <HelpLink
+              screen="admin.contact_messages.detail_title"
+              topic="/contact-messages/[contact_message_id]"
+            />
           </ConsolePage.Heading>
           <ConsolePage.Actions>
             <Suspense fallback={<SkeletonButton className="w-32" />}>

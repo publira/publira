@@ -11,6 +11,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { isTenantAdminRole } from "#lib/admin-auth";
@@ -470,6 +471,7 @@ const SettingsPage = ({ searchParams }: SettingsPageProps) => (
             <Message message="admin.settings.basic_description" />
           </Suspense>
         </ConsolePage.Description>
+        <HelpLink screen="admin.settings.basic_title" topic="/settings" />
       </ConsolePage.Heading>
     </ConsolePage.Header>
     <ConsolePage.Content>

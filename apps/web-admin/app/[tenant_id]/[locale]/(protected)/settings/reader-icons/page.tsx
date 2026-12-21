@@ -5,6 +5,7 @@ import { createPlaceholderStaticParams } from "@publira/utils/next-static-params
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { getAdminCurrentUser, isTenantAdminRole } from "#lib/admin-auth";
@@ -98,6 +99,10 @@ const ReaderIconSettingsPage = () => (
             <Message message="admin.settings.reader_icons_description" />
           </Suspense>
         </ConsolePage.Description>
+        <HelpLink
+          screen="admin.settings.reader_icons_title"
+          topic="/settings/reader-icons"
+        />
       </ConsolePage.Heading>
     </ConsolePage.Header>
     <ConsolePage.Content>

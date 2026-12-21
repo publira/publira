@@ -8,6 +8,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { FlashToast } from "#components/flash-toast";
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { TenantEditorOnly } from "#components/tenant-role-gate";
 import { listAnnouncements } from "#lib/announcement";
@@ -85,6 +86,7 @@ const AnnouncementsPage = ({ searchParams }: AnnouncementsPageProps) => (
             <Message message="admin.announcements.page_description" />
           </Suspense>
         </ConsolePage.Description>
+        <HelpLink screen="admin.announcements.title" topic="/announcements" />
       </ConsolePage.Heading>
       <Suspense fallback={null}>
         <TenantEditorOnly>

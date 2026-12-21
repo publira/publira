@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { TenantEditorOnly } from "#components/tenant-role-gate";
 import {
@@ -68,6 +69,10 @@ const CampaignBannerPage = () => (
             <Message message="admin.campaign_banners.page_description" />
           </Suspense>
         </ConsolePage.Description>
+        <HelpLink
+          screen="admin.campaign_banners.title"
+          topic="/campaign-banners"
+        />
       </ConsolePage.Heading>
       <Suspense fallback={null}>
         <TenantEditorOnly>

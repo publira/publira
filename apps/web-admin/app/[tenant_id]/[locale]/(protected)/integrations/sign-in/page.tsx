@@ -4,6 +4,7 @@ import { createPlaceholderStaticParams } from "@publira/utils/next-static-params
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
@@ -128,6 +129,10 @@ const IntegrationsSignInPage = () => (
                 <Message message="admin.integrations.sign_in_description" />
               </Suspense>
             </ConsolePage.Description>
+            <HelpLink
+              screen="admin.integrations.sign_in_title"
+              topic="/integrations/sign-in"
+            />
           </ConsolePage.Heading>
         </ConsolePage.Header>
         <ConsolePage.Content>

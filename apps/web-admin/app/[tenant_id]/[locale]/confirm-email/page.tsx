@@ -11,6 +11,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
 import { getTenantId } from "#lib/tenant-id";
@@ -189,6 +190,10 @@ const ConfirmEmailPage = ({ params, searchParams }: ConfirmEmailPageProps) => (
             <Message message="admin.auth.confirm_email.processing" />
           </Suspense>
         </AuthScreen.Tagline>
+        <HelpLink
+          screen="admin.auth.confirm_email.title"
+          topic="/confirm-email"
+        />
       </AuthScreen.Header>
 
       <Suspense fallback={<ConfirmEmailFallback />}>

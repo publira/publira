@@ -14,6 +14,7 @@ import { Suspense } from "react";
 
 import { CursorPageEmptyState } from "#components/cursor-page-empty-state";
 import { FlashToast } from "#components/flash-toast";
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import * as PaginationFooter from "#components/pagination-controls";
 import { TenantEditorOnly } from "#components/tenant-role-gate";
@@ -191,6 +192,10 @@ const SeriesEpisodesChrome = async ({
         <ConsolePage.Description>
           <Message message="admin.series.episodes.list_description" />
         </ConsolePage.Description>
+        <HelpLink
+          screen="admin.series.episodes.title"
+          topic="/series/[series_id]/episodes"
+        />
       </ConsolePage.Heading>
       <ConsolePage.Actions>
         <div className="flex flex-wrap gap-2">

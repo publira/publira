@@ -4,6 +4,7 @@ import { createPlaceholderStaticParams } from "@publira/utils/next-static-params
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
@@ -92,6 +93,10 @@ const IntegrationsMobilePushPage = () => (
                 <Message message="admin.integrations.mobile_push_description" />
               </Suspense>
             </ConsolePage.Description>
+            <HelpLink
+              screen="admin.integrations.mobile_push_title"
+              topic="/integrations/mobile-push"
+            />
           </ConsolePage.Heading>
         </ConsolePage.Header>
         <ConsolePage.Content>

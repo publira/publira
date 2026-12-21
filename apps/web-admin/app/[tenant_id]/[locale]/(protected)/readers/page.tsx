@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { FlashToast } from "#components/flash-toast";
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
@@ -130,6 +131,7 @@ const ReadersPage = ({ searchParams }: ReadersPageProps) => (
                 <Message message="admin.readers.page_description" />
               </Suspense>
             </ConsolePage.Description>
+            <HelpLink screen="admin.readers.title" topic="/readers" />
           </ConsolePage.Heading>
         </ConsolePage.Header>
         <ConsolePage.Content>

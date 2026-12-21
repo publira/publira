@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { AuthScreenTenantName } from "#components/auth-screen-tenant-name";
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { buildLoginPath } from "#lib/admin-auth-shared";
 import { getMessages } from "#lib/get-messages";
@@ -79,6 +80,7 @@ const MfaPage = () => (
             <Message message="admin.auth.mfa.title" />
           </Suspense>
         </AuthScreen.Tagline>
+        <HelpLink screen="admin.auth.mfa.title" topic="/mfa" />
       </AuthScreen.Header>
 
       <Suspense fallback={<MfaPageFallback />}>

@@ -10,6 +10,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
@@ -94,6 +95,10 @@ const RoyaltyCloseSettingsPage = () => (
                 <Message message="admin.royalties.close_settings.page_description" />
               </Suspense>
             </ConsolePage.Description>
+            <HelpLink
+              screen="admin.royalties.close_settings.title"
+              topic="/royalties/settings"
+            />
           </ConsolePage.Heading>
           <ConsolePage.Actions>
             <Suspense fallback={<SkeletonButton className="w-32" />}>

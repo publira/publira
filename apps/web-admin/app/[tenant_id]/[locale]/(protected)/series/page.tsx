@@ -8,6 +8,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { FlashToast } from "#components/flash-toast";
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { TenantEditorOnly } from "#components/tenant-role-gate";
 import { isSignedInTenantEditor } from "#lib/auth-session";
@@ -117,6 +118,7 @@ const SeriesPage = ({ searchParams }: SeriesPageProps) => (
             <Message message="admin.series.page_description" />
           </Suspense>
         </ConsolePage.Description>
+        <HelpLink screen="admin.series.title" topic="/series" />
       </ConsolePage.Heading>
       <Suspense fallback={null}>
         <TenantEditorOnly>

@@ -4,6 +4,7 @@ import { createPlaceholderStaticParams } from "@publira/utils/next-static-params
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { getAdminCurrentUser, isTenantAdminRole } from "#lib/admin-auth";
@@ -72,6 +73,10 @@ const IntegrationsAppLinksPage = () => (
             <Message message="admin.integrations.app_links_description" />
           </Suspense>
         </ConsolePage.Description>
+        <HelpLink
+          screen="admin.integrations.app_links_title"
+          topic="/integrations/app-links"
+        />
       </ConsolePage.Heading>
     </ConsolePage.Header>
     <ConsolePage.Content>

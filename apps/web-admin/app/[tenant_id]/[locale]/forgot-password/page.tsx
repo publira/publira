@@ -13,6 +13,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
 import { getTenantId } from "#lib/tenant-id";
@@ -140,6 +141,10 @@ const ForgotPasswordPage = ({
             <Message message="admin.auth.forgot_password.description" />
           </Suspense>
         </AuthScreen.Tagline>
+        <HelpLink
+          screen="admin.auth.forgot_password.title"
+          topic="/forgot-password"
+        />
       </AuthScreen.Header>
 
       <Suspense fallback={<ForgotPasswordFallback />}>

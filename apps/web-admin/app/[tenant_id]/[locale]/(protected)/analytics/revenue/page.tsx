@@ -18,6 +18,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import * as GroupNav from "#components/group-nav";
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
@@ -729,6 +730,10 @@ const RevenuePage = ({ searchParams }: RevenuePageProps) => (
                 <Message message="admin.analytics.revenue.page_description" />
               </Suspense>
             </ConsolePage.Description>
+            <HelpLink
+              screen="admin.analytics.revenue.title"
+              topic="/analytics/revenue"
+            />
           </ConsolePage.Heading>
         </ConsolePage.Header>
         <ConsolePage.Content>

@@ -10,6 +10,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import {
   TenantEditorRoute,
@@ -77,6 +78,7 @@ const NewPagePage = () => (
                 <Message message="admin.pages.new_description" />
               </Suspense>
             </ConsolePage.Description>
+            <HelpLink screen="admin.pages.new_title" topic="/pages/new" />
           </ConsolePage.Heading>
           <ConsolePage.Actions>
             <Suspense fallback={<SkeletonButton className="w-32" />}>
