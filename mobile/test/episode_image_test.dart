@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' as ui;
 
@@ -345,6 +346,160 @@ void main() {
 
     expect(imageCache.currentSize, 0);
   });
+
+  group('the screens either side of the one on display', () {
+    // Portrait, so every page has a screen of its own.
+    setUp(() {
+      final view =
+          TestWidgetsFlutterBinding.instance.platformDispatcher.views.first;
+      view.physicalSize = const Size(600, 1000);
+      view.devicePixelRatio = 1;
+    });
+    tearDown(
+      () => TestWidgetsFlutterBinding.instance.platformDispatcher.views.first
+          .reset(),
+    );
+
+    testWidgets('are requested before the reader turns to them', (
+      tester,
+    ) async {
+      final requested = <String>{};
+      final client = EpisodeImageClient(
+        httpClient: MockClient((request) async {
+          requested.add(request.url.pathSegments.last);
+          return http.Response.bytes(
+            _png,
+            200,
+            headers: const {'content-type': 'image/png'},
+          );
+        }),
+      );
+
+      await _pumpReader(
+        tester,
+        client: client,
+        headers: headers,
+        pages: _pages(4),
+        initialPageIndex: 1,
+      );
+      await _waitFor(tester, () => requested.length >= 3);
+
+      expect(requested, {'PAGE0001', 'PAGE0002', 'PAGE0003'});
+
+      await tester.tap(find.byKey(const ValueKey('episode-next-page')));
+      await tester.pump();
+      await _waitFor(tester, () => requested.contains('PAGE0004'));
+
+      expect(requested, contains('PAGE0004'));
+    });
+
+    testWidgets('are released when the reader closes', (tester) async {
+      final client = EpisodeImageClient(
+        httpClient: MockClient(
+          (_) async => http.Response.bytes(
+            _png,
+            200,
+            headers: const {'content-type': 'image/png'},
+          ),
+        ),
+      );
+
+      await _pumpReader(
+        tester,
+        client: client,
+        headers: headers,
+        pages: _pages(2),
+      );
+      await _waitFor(tester, () => imageCache.currentSize >= 2);
+      expect(imageCache.currentSize, 2);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+
+      expect(imageCache.currentSize, 0);
+      expect(imageCache.liveImageCount, 0);
+    });
+
+    testWidgets('are released while still loading when the reader closes', (
+      tester,
+    ) async {
+      // Only the page on display answers, so the one either side of it is
+      // still pending when the reader goes away.
+      final held = Completer<http.Response>();
+      final client = EpisodeImageClient(
+        httpClient: MockClient((request) async {
+          if (request.url.pathSegments.last != 'PAGE0001') {
+            return held.future;
+          }
+          return http.Response.bytes(
+            _png,
+            200,
+            headers: const {'content-type': 'image/png'},
+          );
+        }),
+      );
+
+      await _pumpReader(
+        tester,
+        client: client,
+        headers: headers,
+        pages: _pages(2),
+      );
+      await _drawnImage(tester);
+      expect(imageCache.pendingImageCount, 1);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+
+      expect(imageCache.pendingImageCount, 0);
+      expect(imageCache.currentSize, 0);
+
+      // An answer arriving after the reader closed is not cached either.
+      held.complete(
+        http.Response.bytes(
+          _png,
+          200,
+          headers: const {'content-type': 'image/png'},
+        ),
+      );
+      await _waitFor(
+        tester,
+        () => false,
+        timeout: const Duration(milliseconds: 200),
+      );
+
+      expect(imageCache.currentSize, 0);
+    });
+  });
+}
+
+/// [count] pages, numbered from 1 in their ids and URLs.
+List<EpisodeImageItem> _pages(int count) => [
+  for (var number = 1; number <= count; number++)
+    EpisodeImageItem(
+      id: 'PAGE${number.toString().padLeft(4, '0')}',
+      url: Uri.parse(
+        'http://images.test/images/episodes/PAGE${number.toString().padLeft(4, '0')}',
+      ),
+      displayOrder: number,
+      width: 4,
+      height: 4,
+    ),
+];
+
+/// Lets real asynchronous work run until [done] holds, or [timeout] passes.
+Future<void> _waitFor(
+  WidgetTester tester,
+  bool Function() done, {
+  Duration timeout = const Duration(seconds: 10),
+}) async {
+  final end = DateTime.now().add(timeout);
+  while (!done() && DateTime.now().isBefore(end)) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump();
+  }
 }
 
 /// Passes every request through and records whether it was ever closed.
@@ -370,15 +525,22 @@ Future<void> _pumpReader(
   required EpisodeImageClient client,
   required Map<String, String> headers,
   EpisodeImageItem? page,
+  List<EpisodeImageItem>? pages,
+  int initialPageIndex = 0,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppMessages.supportedLocales,
-      home: EpisodeReader(
-        images: [page ?? _page],
-        imageHeaders: headers,
-        imageClient: client,
+      // The progress slider along the bottom, shown once there is more than
+      // one page, is drawn on a Material.
+      home: Material(
+        child: EpisodeReader(
+          images: pages ?? [page ?? _page],
+          imageHeaders: headers,
+          imageClient: client,
+          initialPageIndex: initialPageIndex,
+        ),
       ),
     ),
   );

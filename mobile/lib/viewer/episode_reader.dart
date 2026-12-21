@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/api/episode_image_client.dart';
@@ -444,8 +445,20 @@ class _ReaderPagerState extends State<_ReaderPager> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _resolveNeighbours();
+  }
+
+  @override
   void didUpdateWidget(covariant _ReaderPager oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.screen != oldWidget.screen ||
+        widget.images != oldWidget.images ||
+        !mapEquals(widget.headers, oldWidget.headers) ||
+        widget.client != oldWidget.client) {
+      _resolveNeighbours();
+    }
     final scrub = widget.scrubScreen;
     if (scrub != null) {
       if (oldWidget.scrubScreen == null) {
@@ -539,6 +552,35 @@ class _ReaderPagerState extends State<_ReaderPager> {
         1,
       )
       ..scaleByDouble(_doubleTapScale, _doubleTapScale, _doubleTapScale, 1);
+  }
+
+  /// Starts the fetch, decryption, and decode of the pages on the screens
+  /// either side of the one on display, so a turn finds them in the image
+  /// cache instead of waiting behind a spinner.
+  ///
+  /// They are resolved under the provider the page itself builds, so the
+  /// page shares the entry and the reader's eviction on close reaches it,
+  /// still loading or not. A failure is left in that entry for the page to
+  /// show, with its retry, once it is turned to.
+  void _resolveNeighbours() {
+    for (final screen in [widget.screen - 1, widget.screen + 1]) {
+      if (screen < 0 || screen >= widget.spreads.length) {
+        continue;
+      }
+      for (final page in widget.spreads.pagesAt(screen)) {
+        unawaited(
+          precacheImage(
+            EpisodeImage(
+              widget.images[page].url,
+              headers: widget.headers,
+              client: widget.client,
+            ),
+            context,
+            onError: (_, _) {},
+          ),
+        );
+      }
+    }
   }
 
   Widget _page(int index, Size viewport) => EpisodePage(
