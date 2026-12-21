@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { getMessages } from "#lib/get-messages";
 import type { TenantBrandingImageVariant } from "#lib/tenant-branding-image";
 
@@ -12,11 +14,14 @@ import { TenantBrandLogo } from "./tenant-brand-logo";
  * around it keep rendering.
  */
 export const AdminBrandLogo = async ({
+  children,
   className,
   priority,
   tenantName,
   variant,
 }: {
+  /** What stands in for the logo when its image does not load. */
+  children?: ReactNode;
   className?: string;
   priority?: boolean;
   tenantName: string;
@@ -30,6 +35,8 @@ export const AdminBrandLogo = async ({
       className={className}
       priority={priority}
       variant={variant}
-    />
+    >
+      {children}
+    </TenantBrandLogo>
   );
 };

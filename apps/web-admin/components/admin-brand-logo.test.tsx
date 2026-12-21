@@ -2,6 +2,7 @@
 
 import { sharedCatalog } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminBrandLogo } from "./admin-brand-logo";
@@ -14,13 +15,18 @@ vi.mock("#lib/locale", () => ({
 vi.mock("./tenant-brand-logo", () => ({
   TenantBrandLogo: ({
     alt,
+    children,
     variant,
   }: {
     alt: string;
+    children?: ReactNode;
     variant: { url: string };
   }) => (
-    // oxlint-disable-next-line next/no-img-element -- next/image needs a loader
-    <img alt={alt} src={variant.url} />
+    <>
+      {/* oxlint-disable-next-line next/no-img-element -- next/image needs a loader */}
+      <img alt={alt} src={variant.url} />
+      <div data-testid="logo-fallback">{children}</div>
+    </>
   ),
 }));
 
@@ -43,5 +49,19 @@ describe("AdminBrandLogo", () => {
     render(await AdminBrandLogo({ tenantName: "Acme Publishing", variant }));
 
     expect(screen.getByAltText("Acme Publishing logo")).toBeDefined();
+  });
+
+  it("hands its children to the logo as what stands in for its image", async () => {
+    render(
+      await AdminBrandLogo({
+        children: <p>Acme Publishing</p>,
+        tenantName: "Acme Publishing",
+        variant,
+      })
+    );
+
+    expect(screen.getByTestId("logo-fallback").textContent).toBe(
+      "Acme Publishing"
+    );
   });
 });

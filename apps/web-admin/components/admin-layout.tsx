@@ -100,8 +100,8 @@ export const AdminUser = async () => {
 
 /**
  * The sidebar names the tenant either way: as its own mark when it has one,
- * and as the brand text when it does not. The platform name never appears in
- * tenant chrome.
+ * and as the brand text when it does not or its image does not load. The
+ * platform name never appears in tenant chrome.
  */
 export const AdminSidebarBrandMark = async () => {
   const [tenantName, logoVariant] = await Promise.all([
@@ -109,16 +109,22 @@ export const AdminSidebarBrandMark = async () => {
     getConsoleLogo(),
   ]);
 
+  const brandName = (
+    <ConsoleSidebar.BrandName>{tenantName}</ConsoleSidebar.BrandName>
+  );
+
   return logoVariant ? (
     <Suspense fallback={<Skeleton className="h-8 w-[10rem]" />}>
       <AdminBrandLogo
         className="h-8 max-w-[10rem]"
         tenantName={tenantName}
         variant={logoVariant}
-      />
+      >
+        {brandName}
+      </AdminBrandLogo>
     </Suspense>
   ) : (
-    <ConsoleSidebar.BrandName>{tenantName}</ConsoleSidebar.BrandName>
+    brandName
   );
 };
 
