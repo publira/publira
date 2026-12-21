@@ -326,6 +326,38 @@ func TestRunOnceStopsQuietlyForATenantDeletedDuringThePass(t *testing.T) {
 	}
 }
 
+// A tenant deleted during the pass and written again under the same ID, as a
+// seed that starts a tenant over does, is back by the time anything reads it.
+// The write that failed while it was gone still tells the pass that it was
+// deleted, so the pass stops for it as quietly as for one that stays deleted.
+func TestRunOnceStopsQuietlyForATenantWrittenAgainDuringThePass(t *testing.T) {
+	queries := &stubQueries{
+		due: []dbmodels.ListSeriesPublicationsDueAcrossTenantsRow{
+			{ID: uuid.Must(uuid.NewV7()), TenantID: uuid.Must(uuid.NewV7()), PublicID: "SERIESBACK01"},
+		},
+		insertErr: map[string]error{
+			outbox.EventTypeCatalogIndexSync: &pgconn.PgError{Code: "23503", ConstraintName: "outbox_events_tenant_id_fkey"},
+		},
+	}
+	reval := &stubRevalidator{}
+	var logs bytes.Buffer
+
+	newStubRunnerLogging(queries, reval, slog.New(slog.NewTextHandler(&logs, nil))).RunOnce(context.Background())
+
+	if strings.Contains(logs.String(), "level=ERROR") {
+		t.Errorf("log = %q, want no error for a tenant deleted during the pass", logs.String())
+	}
+	if !strings.Contains(logs.String(), "msg=\"stopped applying the series publications of a tenant deleted during the pass\"") {
+		t.Errorf("log = %q, want the tenant's pass stopped", logs.String())
+	}
+	if len(queries.marked) != 0 {
+		t.Errorf("series marked = %v, want none", queries.marked)
+	}
+	if len(reval.calls) != 0 {
+		t.Errorf("revalidations = %d, want none", len(reval.calls))
+	}
+}
+
 // A write the pass queues that fails while its tenant still exists is a
 // failure an operator has to see, and leaves the publication owed.
 func TestRunOnceReportsAFailedWriteForATenantThatStillExists(t *testing.T) {

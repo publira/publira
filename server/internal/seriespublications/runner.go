@@ -47,6 +47,7 @@ import (
 
 	"github.com/publira/publira/server/internal/catalogindex"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/dberr"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/tenantwebhooks"
 )
@@ -60,7 +61,6 @@ type Queries interface {
 	outbox.SeriesPublicationQuerier
 	ListSeriesPublicationsDueAcrossTenants(ctx context.Context) ([]dbmodels.ListSeriesPublicationsDueAcrossTenantsRow, error)
 	MarkSeriesPublicationRevalidated(ctx context.Context, arg dbmodels.MarkSeriesPublicationRevalidatedParams) error
-	GetTenantByID(ctx context.Context, id uuid.UUID) (dbmodels.Tenant, error)
 }
 
 // WebhookQueries is what the transaction that owes a publication's webhooks
@@ -183,7 +183,7 @@ func (r *Runner) applyTenant(ctx context.Context, tenantID uuid.UUID, rows []dbm
 	announced := make([]dbmodels.ListSeriesPublicationsDueAcrossTenantsRow, 0, len(rows))
 	for _, row := range rows {
 		if err := r.announceEpisodes(ctx, tenantID, row); err != nil {
-			if r.tenantDeleted(ctx, tenantID) {
+			if tenantDeleted(err) {
 				r.logger.InfoContext(ctx, "stopped applying the series publications of a tenant deleted during the pass",
 					"tenant_id", tenantID.String(),
 				)
@@ -237,12 +237,17 @@ func (r *Runner) applyTenant(ctx context.Context, tenantID uuid.UUID, rows []dbm
 	}
 }
 
-// tenantDeleted reports whether tenantID no longer exists. A tenant that
-// cannot be read for any other reason is taken to exist, so the failure that
-// led here is still reported.
-func (r *Runner) tenantDeleted(ctx context.Context, tenantID uuid.UUID) bool {
-	_, err := r.queries.GetTenantByID(ctx, tenantID)
-	return errors.Is(err, sql.ErrNoRows)
+// tenantDeleted reports whether err is a write the pass queued failing because
+// its tenant was gone at that moment. The violation itself says so: reading
+// the tenant again afterwards would find it when it was written again under
+// the same ID in between, as a seed that starts a tenant over does.
+//
+// Outside the transaction that holds the series, the only rows the pass
+// inserts are outbox events. The writes inside it cannot meet a deleted
+// tenant: the series it holds references the tenant, and neither can be
+// deleted until the transaction ends.
+func tenantDeleted(err error) bool {
+	return dberr.ForeignKeyViolationConstraint(err) == "outbox_events_tenant_id_fkey"
 }
 
 // announceEpisodes dates the episodes published while the series was not
