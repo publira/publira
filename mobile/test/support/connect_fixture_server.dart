@@ -1214,6 +1214,15 @@ class ConnectFixtureServer {
   bool acceptsAppStorePayments;
   bool acceptsGooglePlayPayments;
 
+  /// What `GetTenant` answers for the store listings of the tenant's app,
+  /// empty where it saved none.
+  String appStoreUrl = '';
+  String googlePlayUrl = '';
+
+  /// What `GetTenantAppSupport` answers, or `null` to act out an install
+  /// older than the call, which has no such procedure.
+  pb.GetTenantAppSupportResponse? appSupport;
+
   /// The status and Connect code `StartStorePurchase` answers an intent it
   /// would otherwise open with, so a test can refuse one.
   int storeStartStatus = HttpStatus.ok;
@@ -2542,8 +2551,22 @@ class ConnectFixtureServer {
           acceptsGooglePlayPayments: acceptsGooglePlayPayments ? true : null,
           appleSignIn: appleSignIn,
           googleSignIn: googleSignIn,
+          appStoreUrl: appStoreUrl,
+          googlePlayUrl: googlePlayUrl,
         ),
       );
+      return;
+    }
+
+    if (path.endsWith('/GetTenantAppSupport')) {
+      recorded.decode(pb.GetTenantAppSupportRequest());
+      final answer = appSupport;
+      if (answer == null) {
+        request.response.statusCode = HttpStatus.notFound;
+        await request.response.close();
+        return;
+      }
+      await _writeMessage(request, answer);
       return;
     }
 

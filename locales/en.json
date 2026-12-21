@@ -8388,6 +8388,12 @@
     "tenant_suspended": {
       "description": "Please try again a little later.",
       "title": "This app is unavailable right now"
+    },
+    "app_update": {
+      "description": "This version of the app can no longer be used. Update it to the latest version from the store you installed it from.",
+      "downloads": "Episodes you downloaded stay on this device and can still be read offline.",
+      "open_store": "Open the store",
+      "title": "Update the app"
     }
   },
   "platform": {

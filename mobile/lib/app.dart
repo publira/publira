@@ -69,6 +69,9 @@ import 'package:publira/push/push_messaging.dart';
 import 'package:publira/push/push_scope.dart';
 import 'package:publira/router.dart';
 import 'package:publira/settings/age_rating_confirmation.dart';
+import 'package:publira/tenant/app_support.dart';
+import 'package:publira/tenant/app_update_screen.dart';
+import 'package:publira/tenant/http_app_support_repository.dart';
 import 'package:publira/tenant/tenant_availability.dart';
 import 'package:publira/tenant/tenant_brand.dart';
 import 'package:publira/tenant/tenant_brand_controller.dart';
@@ -129,6 +132,7 @@ class PubliraApp extends StatefulWidget {
     this.browser,
     this.tenantBrand,
     this.tenantAvailability,
+    this.appSupport,
     this.screenCaptures,
   });
 
@@ -343,6 +347,16 @@ class PubliraApp extends StatefulWidget {
         imageRequestHeaders: resolved.publicImageRequestHeaders,
       ),
       tenantAvailability: availability,
+      appSupport: AppSupport(
+        release: resolved.release,
+        repository: HttpAppSupportRepository(
+          client: client,
+          tenants: tenants,
+          store: deviceInAppPurchaseStore(),
+          applicationId: () =>
+              PackageInfo.fromPlatform().then((info) => info.packageName),
+        ),
+      ),
       // Only the app's own Android and iOS sources report a screenshot.
       screenCaptures:
           !kIsWeb &&
@@ -587,6 +601,15 @@ class PubliraApp extends StatefulWidget {
   /// suspends itself.
   final TenantAvailability? tenantAvailability;
 
+  /// Whether the install serves the release the app was built from, which
+  /// every screen gives way to one asking the reader to update while it does
+  /// not.
+  ///
+  /// [PubliraApp.fromConfig] always supplies one. It is nullable for the
+  /// direct constructor, which a widget test uses to build the app that every
+  /// install serves, or to inject one it answers itself.
+  final AppSupport? appSupport;
+
   /// The screenshots the episode viewer answers with a notice.
   ///
   /// [PubliraApp.fromConfig] supplies one everywhere but the web. It is
@@ -670,7 +693,9 @@ class _PubliraAppState extends State<PubliraApp> with WidgetsBindingObserver {
     widget.tenantSupportedLocales?.addListener(_onTenantLocalesChanged);
     widget.tenantBrand?.addListener(_onTenantBrandChanged);
     widget.tenantAvailability?.addListener(_onTenantAvailabilityChanged);
+    widget.appSupport?.addListener(_onAppSupportChanged);
     unawaited(_restore());
+    unawaited(widget.appSupport?.check());
     unawaited(widget.storePurchaser?.start());
     unawaited(widget.storeSubscriber?.start());
     unawaited(widget.tenantBrand?.start());
@@ -800,6 +825,11 @@ class _PubliraAppState extends State<PubliraApp> with WidgetsBindingObserver {
       );
       widget.tenantAvailability?.addListener(_onTenantAvailabilityChanged);
     }
+    if (widget.appSupport != oldWidget.appSupport) {
+      oldWidget.appSupport?.removeListener(_onAppSupportChanged);
+      widget.appSupport?.addListener(_onAppSupportChanged);
+      unawaited(widget.appSupport?.check());
+    }
     if (widget.legalPageAgreements != oldWidget.legalPageAgreements) {
       oldWidget.legalPageAgreements?.removeListener(
         _onLegalPageAgreementsChanged,
@@ -815,6 +845,7 @@ class _PubliraAppState extends State<PubliraApp> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    widget.appSupport?.removeListener(_onAppSupportChanged);
     widget.tenantAvailability?.removeListener(_onTenantAvailabilityChanged);
     widget.tenantBrand?.removeListener(_onTenantBrandChanged);
     widget.tenantSupportedLocales?.removeListener(_onTenantLocalesChanged);
@@ -847,13 +878,15 @@ class _PubliraAppState extends State<PubliraApp> with WidgetsBindingObserver {
   /// banner pinned in the meantime would otherwise go unseen. It is also when
   /// a reader who read offline is most likely to be back on a network, and
   /// when a store transaction the server could not take is sent again, and
-  /// when a session that expired while the app was suspended is let go.
+  /// when a session that expired while the app was suspended is let go, and
+  /// when the install may have been upgraded past the app's release.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) {
       return;
     }
     widget.auth.expireIfPast();
+    unawaited(widget.appSupport?.check());
     final availability = widget.tenantAvailability;
     if (availability != null && availability.suspended) {
       // Nothing else can be read until the tenant is served again, and coming
@@ -894,6 +927,11 @@ class _PubliraAppState extends State<PubliraApp> with WidgetsBindingObserver {
 
   /// The API refused the tenant as suspended, or served it again.
   void _onTenantAvailabilityChanged() {
+    setState(() {});
+  }
+
+  /// The install answered whether it serves the app's release.
+  void _onAppSupportChanged() {
     setState(() {});
   }
 
@@ -1086,6 +1124,7 @@ class _PubliraAppState extends State<PubliraApp> with WidgetsBindingObserver {
     final site = widget.site;
     final brand = widget.tenantBrand?.brand;
     final availability = widget.tenantAvailability;
+    final support = widget.appSupport;
     Widget app = MaterialApp.router(
       title: brand?.name ?? '',
       scaffoldMessengerKey: _messengerKey,
@@ -1100,12 +1139,19 @@ class _PubliraAppState extends State<PubliraApp> with WidgetsBindingObserver {
       routerConfig: widget.router,
       // In place of the navigator rather than over it, so the screens a
       // resumed tenant comes back to are built again and read afresh, not left
-      // showing the refusals they were answered with.
-      builder: availability == null
+      // showing the refusals they were answered with. A suspension comes
+      // first: updating the app would not bring the tenant back.
+      builder: availability == null && support == null
           ? null
-          : (context, child) => availability.suspended
-                ? TenantUnavailableScreen(availability: availability)
-                : child ?? const SizedBox.shrink(),
+          : (context, child) {
+              if (availability != null && availability.suspended) {
+                return TenantUnavailableScreen(availability: availability);
+              }
+              if (support != null && !support.served) {
+                return AppUpdateScreen(support: support);
+              }
+              return child ?? const SizedBox.shrink();
+            },
     );
     if (site != null) {
       app = LinkScope(

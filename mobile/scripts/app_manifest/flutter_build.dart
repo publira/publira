@@ -25,6 +25,10 @@ const baseUrlDefine = 'PUBLIRA_BASE_URL';
 /// one the tenant answers before it offers Google sign-in on iOS.
 const googleIosClientIdDefine = 'PUBLIRA_GOOGLE_IOS_CLIENT_ID';
 
+/// The Publira release the checkout carries, which the app compares with the
+/// releases the install says it serves.
+const releaseDefine = 'PUBLIRA_RELEASE';
+
 /// The define a screenshot build starts signed in with, which would sign
 /// every reader of a tenant's app in as the account the token belongs to.
 const sessionTokenDefine = 'PUBLIRA_SESSION_TOKEN';
@@ -80,9 +84,10 @@ class BuildException implements Exception {
   String toString() => problems.join('\n');
 }
 
-/// The arguments after `flutter` that build [request] for [manifest], with
-/// the address the app connects to read from [environment] and every file
-/// given as `--dart-define-from-file` read through [readDefineFile].
+/// The arguments after `flutter` that build [request] for [manifest] from the
+/// checkout of [release], with the address the app connects to read from
+/// [environment] and every file given as `--dart-define-from-file` read
+/// through [readDefineFile].
 ///
 /// A production build is refused without the address, since the app's default
 /// is a loopback stack no reader's device has. Every problem is reported at
@@ -91,6 +96,7 @@ List<String> flutterBuildArguments(
   BuildRequest request,
   AppManifest manifest,
   Map<String, String> environment, {
+  required String release,
   required String Function(String path) readDefineFile,
 }) {
   final problems = <String>[];
@@ -130,6 +136,7 @@ List<String> flutterBuildArguments(
     tenantHostDefine,
     baseUrlDefine,
     googleIosClientIdDefine,
+    releaseDefine,
     sessionTokenDefine,
   ]) {
     for (final source in given[name] ?? const <String>{}) {
@@ -138,6 +145,7 @@ List<String> flutterBuildArguments(
           '$source is the manifest\'s tenant.host; leave it out',
         googleIosClientIdDefine =>
           '$source is the manifest\'s ios.googleSignInClientId; leave it out',
+        releaseDefine => '$source is the checkout\'s release; leave it out',
         sessionTokenDefine =>
           '$source signs every reader in as one account; leave it out',
         _ => '$source is read from the environment; export $name instead',
@@ -189,11 +197,32 @@ List<String> flutterBuildArguments(
       defaultBuildFlavor,
     ],
     '--dart-define=$tenantHostDefine=${manifest.tenantHost}',
+    if (release.isNotEmpty) '--dart-define=$releaseDefine=$release',
     if (baseUrl.isNotEmpty) '--dart-define=$baseUrlDefine=$baseUrl',
     if (manifest.iosGoogleSignInClientId case final clientId?)
       '--dart-define=$googleIosClientIdDefine=$clientId',
     ...request.flutterArguments,
   ];
+}
+
+/// The release the checkout at [repository] carries: the `version` of its
+/// root `package.json`, which a release commit sets. Empty where there is
+/// none to read.
+String checkoutRelease(Directory repository) {
+  final Object? manifest;
+  try {
+    manifest = jsonDecode(
+      File('${repository.path}/package.json').readAsStringSync(),
+    );
+  } on FileSystemException {
+    return '';
+  } on FormatException {
+    return '';
+  }
+  return switch (manifest) {
+    {'version': final String version} => version.trim(),
+    _ => '',
+  };
 }
 
 /// The names the define file [contents] sets, read as Flutter reads a

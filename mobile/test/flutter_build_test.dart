@@ -14,6 +14,9 @@ const _manifest = AppManifest(
 
 const _addresses = {'PUBLIRA_BASE_URL': 'https://reader.example.com'};
 
+/// The release the checkout a build runs in carries.
+const _release = '1.2.0';
+
 /// The define files a build may name, by path.
 const _defineFiles = {
   'firebase.json': '{"PUBLIRA_FIREBASE_PROJECT_ID": "reader"}',
@@ -31,6 +34,7 @@ List<String> _build(
   }),
   _manifest,
   environment,
+  release: _release,
   readDefineFile: (path) =>
       defineFiles[path] ??
       (throw FileSystemException('Cannot open file', path)),
@@ -105,6 +109,7 @@ void main() {
         '--flavor',
         'production',
         '--dart-define=PUBLIRA_TENANT_HOST=reader.example.com',
+        '--dart-define=PUBLIRA_RELEASE=1.2.0',
         '--dart-define=PUBLIRA_BASE_URL=https://reader.example.com',
       ]);
     });
@@ -120,6 +125,7 @@ void main() {
           'build',
           'ipa',
           '--dart-define=PUBLIRA_TENANT_HOST=reader.example.com',
+          '--dart-define=PUBLIRA_RELEASE=1.2.0',
           '--dart-define=PUBLIRA_BASE_URL=https://reader.example.com',
           '--flavor=production',
           '--dart-define=PUBLIRA_FIREBASE_PROJECT_ID=reader',
@@ -157,6 +163,7 @@ void main() {
         'build',
         'apk',
         '--dart-define=PUBLIRA_TENANT_HOST=reader.example.com',
+        '--dart-define=PUBLIRA_RELEASE=1.2.0',
         '--flavor',
         'dev',
         '--debug',
@@ -191,6 +198,7 @@ void main() {
             iosGoogleSignInClientId: '1234-abc.apps.googleusercontent.com',
           ),
           _addresses,
+          release: _release,
           readDefineFile: (path) => fail('read $path'),
         ),
         contains(
@@ -210,6 +218,7 @@ void main() {
           '--dart-define',
           'PUBLIRA_BASE_URL=https://other.example',
           '--dart-define=PUBLIRA_GOOGLE_IOS_CLIENT_ID=1-a.apps.googleusercontent.com',
+          '--dart-define=PUBLIRA_RELEASE=9.9.9',
         ]),
         [
           "--dart-define=PUBLIRA_TENANT_HOST is the manifest's tenant.host; "
@@ -218,7 +227,55 @@ void main() {
               'export PUBLIRA_BASE_URL instead',
           "--dart-define=PUBLIRA_GOOGLE_IOS_CLIENT_ID is the manifest's "
               'ios.googleSignInClientId; leave it out',
+          "--dart-define=PUBLIRA_RELEASE is the checkout's release; leave it "
+              'out',
         ],
+      );
+    });
+  });
+
+  group("the checkout's release", () {
+    late Directory checkout;
+
+    setUp(() {
+      checkout = Directory.systemTemp.createTempSync('checkout');
+    });
+
+    tearDown(() {
+      checkout.deleteSync(recursive: true);
+    });
+
+    test('is the version of the root package.json', () {
+      File(
+        '${checkout.path}/package.json',
+      ).writeAsStringSync('{"name": "publira", "version": "1.0.0-rc.1"}');
+
+      expect(checkoutRelease(checkout), '1.0.0-rc.1');
+    });
+
+    test('is empty where there is no version to read', () {
+      expect(checkoutRelease(checkout), isEmpty);
+
+      File(
+        '${checkout.path}/package.json',
+      ).writeAsStringSync('{"name": "publira"}');
+      expect(checkoutRelease(checkout), isEmpty);
+    });
+
+    test('is left out of a build that has none', () {
+      expect(
+        flutterBuildArguments(
+          const BuildRequest(
+            manifestPath: 'app.yaml',
+            target: 'apk',
+            flutterArguments: [],
+          ),
+          _manifest,
+          _addresses,
+          release: '',
+          readDefineFile: (path) => fail('read $path'),
+        ),
+        isNot(contains(startsWith('--dart-define=PUBLIRA_RELEASE'))),
       );
     });
   });

@@ -37,6 +37,9 @@ dependencies:
   # The runtime of the API messages buf generates into lib/api/gen/ from
   # proto/; buf.gen.yaml pins the plugin that writes them.
   protobuf: 6.1.0
+  # Compares the release the app was built from with the ones the install
+  # serves (see lib/tenant/app_support.dart).
+  pub_semver: 2.2.1
   # The QR code two-step verification is set up from on another device (see
   # lib/screens/two_step_verification_screen.dart).
   qr: 4.0.1

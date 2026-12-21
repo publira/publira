@@ -174,6 +174,7 @@ The command checks the manifest and the arguments, reports every problem before 
 | `ios.googleSignInClientId` | Passed as `--dart-define=PUBLIRA_GOOGLE_IOS_CLIENT_ID` when the manifest names one; giving the define as well is refused |
 | `--flavor` | `production` when no flavor is named; `--flavor dev` builds the development app under the same manifest |
 | `tenant.host` | Passed as `--dart-define=PUBLIRA_TENANT_HOST`, so the app asks the API about the tenant whose links it claims. Giving the define as well is refused |
+| The checkout's release | The `version` of the root `package.json`, passed as `--dart-define=PUBLIRA_RELEASE`, so the app can tell when the install no longer serves it. Giving the define as well is refused |
 | `PUBLIRA_BASE_URL` | Passed as the define of the same name. A production build requires it, as an `https://` origin with no path, query, or fragment; a development build without it keeps the defaults of [Connecting to the public API](#connecting-to-the-public-api). Giving the defines as well is refused |
 | `PUBLIRA_ANDROID_KEYSTORE` | Resolved from the directory where you run pnpm and passed on to Gradle |
 | `PUBLIRA_IOS_DEVELOPMENT_TEAM` | Checked as a Team ID and generated into `App.xcconfig` |
@@ -330,6 +331,7 @@ Use `--dart-define` to switch the test API and tenant host.
 | `PUBLIRA_BASE_URL` | `http://127.0.0.1:8000` | The origin the app asks for the public API under `/rpc` and for images under `/images`: the tenant's site, or `publira server` itself, on its one port |
 | `PUBLIRA_TENANT_HOST` | `localhost:3080` | Host passed to `GetTenantByDomain`; the development seed stores `localhost` on the edge port, `3080` in the Dev Container. Sent with the image requests as `X-Forwarded-Host`. A production build must pass the manifest's `tenant.host` |
 | `PUBLIRA_GOOGLE_IOS_CLIENT_ID` | Unset | The Google iOS client whose URL scheme the build registered; `pnpm build:mobile` passes the manifest's `ios.googleSignInClientId` |
+| `PUBLIRA_RELEASE` | Unset | The release the app was built from, compared with the releases `GetTenantAppSupport` says the install serves; `pnpm build:mobile` passes the checkout's. Unset, no install turns the app away |
 | `PUBLIRA_LIVE_API` | Unset | Whether integration tests run their live group against the actual API |
 
 The Debug and Profile entitlements append `?mode=developer` so a locally hosted association file can be tried; Release does not.

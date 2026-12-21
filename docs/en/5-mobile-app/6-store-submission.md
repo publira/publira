@@ -2,7 +2,7 @@
 title: Submitting to the stores
 description: List a tenant's app on the App Store and Google Play, and give each store's review what it asks the publisher for.
 published: 2026-10-06
-updated: 2026-12-08
+updated: 2026-12-21
 ---
 
 The app is listed under the publisher's own developer accounts, and each store reviews it before readers can install it. Most of what a review asks for is about the publisher rather than the code: who runs the service, what data it keeps, and an account the reviewer can sign in with. This page lists what to prepare, then the steps in each store.
@@ -62,6 +62,6 @@ Everything is sent over HTTPS to the install, at the address the app was built w
 
 ## Once the app is listed
 
-Enter each store listing's address under **Payments** › **Payment methods** › **Where episodes are sold**, as the **App Store address** and the **Google Play address**. An episode sold in the app alone sends a reader on the web to these addresses.
+Enter each store listing's address under **Payments** › **Payment methods** › **Where episodes are sold**, as the **App Store address** and the **Google Play address**. An episode sold in the app alone sends a reader on the web to these addresses, and an app the install no longer serves, once it has been upgraded past the release the app was built from, asks the reader to update it and opens the address for its store. Without the App Store address, the iPhone app asks the reader to update without a way to the listing; the Android app opens its Google Play listing either way.
 
 A later release repeats only part of this: build both apps from the checkout of the release the install now runs, with a higher build number, and submit each as a new version. The manifest, the keys, the Firebase project, and everything in the tenant console stay as they are.
