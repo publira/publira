@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
 
+import { LABEL_NAME_MAX_LENGTH } from "../label-types";
 import type { LabelActionState, LabelListItem } from "../label-types";
 
 interface LabelFormProps {
@@ -47,6 +48,7 @@ export const LabelForm = async ({
           <Field.Content>
             <Input
               defaultValue={initialLabel?.name}
+              maxLength={LABEL_NAME_MAX_LENGTH}
               name="name"
               placeholder={t("admin.labels.form.name_placeholder")}
               required

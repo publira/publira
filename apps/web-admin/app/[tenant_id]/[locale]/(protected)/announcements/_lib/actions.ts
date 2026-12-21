@@ -36,6 +36,10 @@ import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
 import { readTenantTimeZone } from "#lib/tenant-timezone";
 
+import {
+  ANNOUNCEMENT_BODY_MAX_LENGTH,
+  ANNOUNCEMENT_TITLE_MAX_LENGTH,
+} from "../announcement-types";
 import type {
   AnnouncementAudienceCondition,
   AnnouncementFieldErrors,
@@ -72,8 +76,10 @@ const translationsSchema = (t: AdminMessageAccessor) =>
     .array(
       z.object({
         body: optionalTrimmedString(
-          2000,
-          t("admin.announcements.validation.body_required")
+          ANNOUNCEMENT_BODY_MAX_LENGTH,
+          t("admin.announcements.validation.body_too_long", {
+            count: String(ANNOUNCEMENT_BODY_MAX_LENGTH),
+          })
         ),
         locale: z
           .string()
@@ -84,8 +90,10 @@ const translationsSchema = (t: AdminMessageAccessor) =>
           )
           .transform((value) => parseLocale(value) ?? ""),
         title: optionalTrimmedString(
-          120,
-          t("admin.announcements.validation.title_required")
+          ANNOUNCEMENT_TITLE_MAX_LENGTH,
+          t("admin.announcements.validation.title_too_long", {
+            count: String(ANNOUNCEMENT_TITLE_MAX_LENGTH),
+          })
         ),
       })
     )

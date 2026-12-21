@@ -86,6 +86,24 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+describe("createCreatorAction", () => {
+  it("refuses a name one character over the limit as too long, not as missing", async () => {
+    const { createCreatorAction } = await import("./actions");
+
+    const result = await createCreatorAction(
+      null,
+      formData({ name: "n".repeat(256) })
+    );
+
+    expect(result).toEqual({
+      message: "Name must be 255 characters or fewer.",
+      mode: "create",
+      ok: false,
+    });
+    expect(mockCreateCreator).not.toHaveBeenCalled();
+  });
+});
+
 describe("linkCreatorAccountAction", () => {
   it("links the chosen reader and names them in the answer", async () => {
     mockLinkCreatorAccount.mockResolvedValueOnce({

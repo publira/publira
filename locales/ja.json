@@ -845,8 +845,10 @@
       },
       "validation": {
         "body_required": "本文は必須です。",
+        "body_too_long": "本文は{$count}文字以内で入力してください。",
         "tenant_missing": "テナントIDが指定されていません。",
         "title_required": "タイトルは必須です。",
+        "title_too_long": "タイトルは{$count}文字以内で入力してください。",
         "translation_incomplete": "{$language}のタイトルと本文を両方入力するか、両方とも空にしてください。",
         "locale_invalid": "対応している言語を選んでください。",
         "link_invalid": "リンク先は /、http://、https:// のいずれかで始めてください。",
@@ -1433,6 +1435,7 @@
       },
       "validation": {
         "name_required": "名前は必須です。",
+        "name_too_long": "名前は{$count}文字以内で入力してください。",
         "tenant_missing": "テナントIDが指定されていません。",
         "id_missing": "更新対象の著者IDが見つかりません。"
       },
@@ -1784,6 +1787,7 @@
       },
       "validation": {
         "name_required": "レーベル名は必須です。",
+        "name_too_long": "レーベル名は{$count}文字以内で入力してください。",
         "tenant_missing": "テナントIDが指定されていません。",
         "id_missing": "更新対象のレーベルIDが見つかりません。"
       },

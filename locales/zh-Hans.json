@@ -845,8 +845,10 @@
       },
       "validation": {
         "body_required": "正文为必填项。",
+        "body_too_long": "正文请控制在{$count}个字符以内。",
         "tenant_missing": "缺少租户ID。",
         "title_required": "标题为必填项。",
+        "title_too_long": "标题请控制在{$count}个字符以内。",
         "translation_incomplete": "请同时填写{$language}的标题和正文，或将两者都留空。",
         "locale_invalid": "请选择支持的语言。",
         "link_invalid": "链接必须以 / 或http(s):// 开头。",
@@ -1433,6 +1435,7 @@
       },
       "validation": {
         "name_required": "姓名为必填项。",
+        "name_too_long": "姓名请控制在{$count}个字符以内。",
         "tenant_missing": "缺少租户ID。",
         "id_missing": "缺少要更新的作者ID。"
       },
@@ -1784,6 +1787,7 @@
       },
       "validation": {
         "name_required": "书系名称为必填项。",
+        "name_too_long": "书系名称请控制在{$count}个字符以内。",
         "tenant_missing": "缺少租户ID。",
         "id_missing": "缺少要更新的书系ID。"
       },

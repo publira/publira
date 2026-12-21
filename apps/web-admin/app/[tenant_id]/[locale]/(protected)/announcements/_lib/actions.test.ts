@@ -168,6 +168,32 @@ describe("createAnnouncementAction", () => {
     expect(mockCreateAnnouncement).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [
+      "a title",
+      { body: "Down from 22:00.", locale: "", title: "t".repeat(121) },
+      "The title must be 120 characters or fewer.",
+    ],
+    [
+      "a body",
+      { body: "b".repeat(2001), locale: "", title: "Maintenance" },
+      "The body must be 2000 characters or fewer.",
+    ],
+  ])(
+    "refuses %s one character over its limit as too long, not as missing",
+    async (_label, tab, message) => {
+      const { createAnnouncementAction } = await import("./actions");
+
+      const state = await createAnnouncementAction(
+        null,
+        announcementFormData([tab])
+      );
+
+      expect(state).toEqual({ message, ok: false });
+      expect(mockCreateAnnouncement).not.toHaveBeenCalled();
+    }
+  );
+
   it("refuses a language with a title and no body, naming the language", async () => {
     const { createAnnouncementAction } = await import("./actions");
 

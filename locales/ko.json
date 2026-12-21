@@ -845,8 +845,10 @@
       },
       "validation": {
         "body_required": "본문은 필수입니다.",
+        "body_too_long": "본문은 {$count}자 이내로 입력하세요.",
         "tenant_missing": "테넌트 ID를 찾을 수 없습니다.",
         "title_required": "제목은 필수입니다.",
+        "title_too_long": "제목은 {$count}자 이내로 입력하세요.",
         "translation_incomplete": "{$language}의 제목과 본문을 모두 입력하거나 모두 비워 두세요.",
         "locale_invalid": "지원하는 언어를 선택하세요.",
         "link_invalid": "링크는 / 또는 http(s)://로 시작해야 합니다.",
@@ -1433,6 +1435,7 @@
       },
       "validation": {
         "name_required": "이름은 필수입니다.",
+        "name_too_long": "이름은 {$count}자 이내로 입력하세요.",
         "tenant_missing": "테넌트 ID를 찾을 수 없습니다.",
         "id_missing": "변경할 작가 ID를 찾을 수 없습니다."
       },
@@ -1784,6 +1787,7 @@
       },
       "validation": {
         "name_required": "레이블 이름은 필수입니다.",
+        "name_too_long": "레이블 이름은 {$count}자 이내로 입력하세요.",
         "tenant_missing": "테넌트 ID를 찾을 수 없습니다.",
         "id_missing": "변경할 레이블 ID를 찾을 수 없습니다."
       },

@@ -13,6 +13,10 @@ import { TimeZoneUnavailableMessage } from "#components/time-zone-unavailable";
 import { getMessages } from "#lib/get-messages";
 import type { TenantLocales } from "#lib/tenant-locales";
 
+import {
+  ANNOUNCEMENT_BODY_MAX_LENGTH,
+  ANNOUNCEMENT_TITLE_MAX_LENGTH,
+} from "../announcement-types";
 import type {
   AnnouncementItem,
   AnnouncementTranslation,
@@ -93,7 +97,7 @@ const AnnouncementTranslationFields = ({
         <Field.Content>
           <Input
             defaultValue={initial?.title}
-            maxLength={120}
+            maxLength={ANNOUNCEMENT_TITLE_MAX_LENGTH}
             name="title"
             placeholder={placeholders.title}
             required={required}
@@ -111,7 +115,7 @@ const AnnouncementTranslationFields = ({
         <Field.Content>
           <Textarea
             defaultValue={initial?.body}
-            maxLength={2000}
+            maxLength={ANNOUNCEMENT_BODY_MAX_LENGTH}
             name="body"
             placeholder={placeholders.body}
             required={required}

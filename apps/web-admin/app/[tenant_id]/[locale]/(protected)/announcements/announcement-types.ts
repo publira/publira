@@ -2,6 +2,10 @@ import type { Locale } from "@publira/i18n";
 
 import type { CursorPageTokens } from "#lib/cursor-page";
 
+/** The longest title and body one language of an announcement takes. */
+export const ANNOUNCEMENT_TITLE_MAX_LENGTH = 120;
+export const ANNOUNCEMENT_BODY_MAX_LENGTH = 2000;
+
 /**
  * Which readers an announcement's notification reaches: those whose
  * notification preferences take announcements, or every reader whatever their

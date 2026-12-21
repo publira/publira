@@ -845,8 +845,10 @@
       },
       "validation": {
         "body_required": "The body is required.",
+        "body_too_long": "The body must be {$count} characters or fewer.",
         "tenant_missing": "The tenant ID is missing.",
         "title_required": "The title is required.",
+        "title_too_long": "The title must be {$count} characters or fewer.",
         "translation_incomplete": "Enter both a title and a body in {$language}, or leave both empty.",
         "locale_invalid": "Choose a supported language.",
         "link_invalid": "The link must start with / or http(s)://.",
@@ -1433,6 +1435,7 @@
       },
       "validation": {
         "name_required": "Name is required.",
+        "name_too_long": "Name must be {$count} characters or fewer.",
         "tenant_missing": "Tenant ID is missing.",
         "id_missing": "The author ID to update is missing."
       },
@@ -1784,6 +1787,7 @@
       },
       "validation": {
         "name_required": "Label name is required.",
+        "name_too_long": "Label name must be {$count} characters or fewer.",
         "tenant_missing": "Tenant ID is missing.",
         "id_missing": "The label ID to update is missing."
       },
