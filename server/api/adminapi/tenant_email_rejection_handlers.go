@@ -94,12 +94,15 @@ func (s *adminServer) UpdateTenantEmailRejectionSettings(
 	defer tx.Rollback() //nolint:errcheck
 	txq := dbmodels.New(tx)
 
-	settings, err := emailrejection.Update(ctx, txq, tenant.ID, input, req.ExpectedRevision)
+	settings, changed, err := emailrejection.Update(ctx, txq, tenant.ID, input, req.ExpectedRevision)
 	if err != nil {
 		if errors.Is(err, emailrejection.ErrRevisionConflict) {
 			return nil, rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, err, rpcerrors.ReasonTenantSettingsChanged)
 		}
 		return nil, s.internalDBError(ctx, "failed to update tenant email rejection settings", err, "tenant_id", tenant.ID.String())
+	}
+	if !changed {
+		return s.tenantEmailRejectionSettingsResponse(ctx, settings)
 	}
 	if err := auditlog.WriteTenant(ctx, txq, s.logger, auditlog.TenantEntry{
 		TenantID:    tenant.ID,
@@ -117,7 +120,13 @@ func (s *adminServer) UpdateTenantEmailRejectionSettings(
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit tenant email rejection settings", err, "tenant_id", tenant.ID.String())
 	}
+	return s.tenantEmailRejectionSettingsResponse(ctx, settings)
+}
 
+func (s *adminServer) tenantEmailRejectionSettingsResponse(
+	ctx context.Context,
+	settings emailrejection.Settings,
+) (*publiraadminv1.UpdateTenantEmailRejectionSettingsResponse, error) {
 	available, err := s.disposableDomainListAvailable(ctx)
 	if err != nil {
 		return nil, err

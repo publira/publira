@@ -26,11 +26,13 @@ import (
 	"github.com/publira/publira/server/internal/signin/signintest"
 )
 
-// memoryQueries keeps one tenant's rows the way the upserts would.
+// memoryQueries keeps one tenant's rows the way the upserts would, and counts
+// the upserts.
 type memoryQueries struct {
-	config dbmodels.TenantConfig
-	apple  *dbmodels.TenantAppleSignInConfig
-	google *dbmodels.TenantGoogleSignInConfig
+	config  dbmodels.TenantConfig
+	apple   *dbmodels.TenantAppleSignInConfig
+	google  *dbmodels.TenantGoogleSignInConfig
+	upserts int
 }
 
 func (m *memoryQueries) GetTenantConfigByTenantID(context.Context, uuid.UUID) (dbmodels.TenantConfig, error) {
@@ -51,7 +53,16 @@ func (m *memoryQueries) GetTenantGoogleSignInConfig(context.Context, uuid.UUID) 
 	return *m.google, nil
 }
 
+func (m *memoryQueries) LockTenantAppleSignInConfig(ctx context.Context, tenantID uuid.UUID) (dbmodels.TenantAppleSignInConfig, error) {
+	return m.GetTenantAppleSignInConfig(ctx, tenantID)
+}
+
+func (m *memoryQueries) LockTenantGoogleSignInConfig(ctx context.Context, tenantID uuid.UUID) (dbmodels.TenantGoogleSignInConfig, error) {
+	return m.GetTenantGoogleSignInConfig(ctx, tenantID)
+}
+
 func (m *memoryQueries) UpsertTenantAppleSignInConfig(_ context.Context, arg dbmodels.UpsertTenantAppleSignInConfigParams) (dbmodels.TenantAppleSignInConfig, error) {
+	m.upserts++
 	m.apple = &dbmodels.TenantAppleSignInConfig{
 		TenantID:            arg.TenantID,
 		Enabled:             arg.Enabled,
@@ -65,6 +76,7 @@ func (m *memoryQueries) UpsertTenantAppleSignInConfig(_ context.Context, arg dbm
 }
 
 func (m *memoryQueries) UpsertTenantGoogleSignInConfig(_ context.Context, arg dbmodels.UpsertTenantGoogleSignInConfigParams) (dbmodels.TenantGoogleSignInConfig, error) {
+	m.upserts++
 	m.google = &dbmodels.TenantGoogleSignInConfig{
 		TenantID:    arg.TenantID,
 		Enabled:     arg.Enabled,
@@ -89,7 +101,7 @@ func TestSettingsStoreTheAppleKeySealedAndAnswerOnlyItsHint(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	keyPEM := signintest.PrivateKeyPEM(t)
 
-	cfg, err := settings.Update(context.Background(), tenantID, signin.UpdateInput{
+	cfg, _, err := settings.Update(context.Background(), tenantID, signin.UpdateInput{
 		Apple: signin.AppleUpdate{
 			Enabled:              true,
 			ServicesID:           servicesID,
@@ -128,7 +140,7 @@ func TestSettingsStoreTheAppleKeySealedAndAnswerOnlyItsHint(t *testing.T) {
 	}
 
 	// A request that says nothing about the key keeps it.
-	kept, err := settings.Update(context.Background(), tenantID, signin.UpdateInput{
+	kept, _, err := settings.Update(context.Background(), tenantID, signin.UpdateInput{
 		Apple: signin.AppleUpdate{Enabled: true, ServicesID: servicesID, TeamID: "TEAM123456", KeyID: "KEY1234567"},
 	})
 	if err != nil {
@@ -136,6 +148,80 @@ func TestSettingsStoreTheAppleKeySealedAndAnswerOnlyItsHint(t *testing.T) {
 	}
 	if kept.Apple.PrivateKeyHint != cfg.Apple.PrivateKeyHint || kept.Google.Enabled {
 		t.Fatalf("kept = %+v", kept)
+	}
+}
+
+// A save that leaves every value as it was writes nothing and says so, which
+// is what keeps it out of the audit log. A key sent again is stored sealed
+// anew, so it is a change even when it is the key already stored.
+func TestSettingsUpdateReportsWhetherItChangedAnything(t *testing.T) {
+	queries := &memoryQueries{}
+	settings := signin.NewSettings(queries, newManager(t))
+	tenantID := uuid.Must(uuid.NewV7())
+	keyPEM := signintest.PrivateKeyPEM(t)
+	kept := signin.UpdateInput{
+		Apple:  signin.AppleUpdate{Enabled: true, ServicesID: servicesID, TeamID: "TEAM123456", KeyID: "KEY1234567"},
+		Google: signin.GoogleUpdate{Enabled: true, WebClientID: webClientID},
+	}
+	replaced := kept
+	replaced.Apple.PrivateKey, replaced.Apple.PrivateKeyUpdateMode = keyPEM, secretupdate.Replace
+
+	// Nothing saved yet reads as both providers off, so saving that is no change.
+	if _, changed, err := settings.Update(context.Background(), tenantID, signin.UpdateInput{}); err != nil || changed {
+		t.Fatalf("Update of the defaults: changed = %t, err = %v, want unchanged", changed, err)
+	}
+	if queries.upserts != 0 {
+		t.Fatalf("upserts = %d after a save of the defaults, want 0", queries.upserts)
+	}
+
+	for _, step := range []struct {
+		name    string
+		input   signin.UpdateInput
+		changed bool
+	}{
+		{name: "first save", input: replaced, changed: true},
+		{name: "same values, key kept", input: kept, changed: false},
+		{name: "same values, key sent again", input: replaced, changed: true},
+		{name: "Google client changed", input: func() signin.UpdateInput {
+			in := kept
+			in.Google.IOSClientID = iosClientID
+			return in
+		}(), changed: true},
+	} {
+		before := queries.upserts
+		cfg, changed, err := settings.Update(context.Background(), tenantID, step.input)
+		if err != nil {
+			t.Fatalf("%s: Update: %v", step.name, err)
+		}
+		if changed != step.changed {
+			t.Fatalf("%s: changed = %t, want %t", step.name, changed, step.changed)
+		}
+		if wrote := queries.upserts != before; wrote != step.changed {
+			t.Fatalf("%s: wrote = %t, want %t", step.name, wrote, step.changed)
+		}
+		if !cfg.Apple.Ready || cfg.Apple.PrivateKeyHint != secrethint.PrivateKey(keyPEM) {
+			t.Fatalf("%s: apple = %+v, want the stored key answered", step.name, cfg.Apple)
+		}
+	}
+}
+
+// Update writes the Apple and Google rows together, so a tenant whose Apple row
+// the lock did not find is compared as having no Google row either, even when
+// a concurrent first save committed one before it was read.
+func TestSettingsUpdateWithoutAnAppleRowComparesAgainstNoGoogleRow(t *testing.T) {
+	queries := &memoryQueries{google: &dbmodels.TenantGoogleSignInConfig{
+		Enabled:     true,
+		WebClientID: sql.NullString{String: webClientID, Valid: true},
+	}}
+	settings := signin.NewSettings(queries, newManager(t))
+	_, changed, err := settings.Update(context.Background(), uuid.Must(uuid.NewV7()), signin.UpdateInput{
+		Google: signin.GoogleUpdate{Enabled: true, WebClientID: webClientID},
+	})
+	if err != nil {
+		t.Fatalf("Update: %v", err)
+	}
+	if !changed || queries.upserts != 2 {
+		t.Fatalf("changed = %t, upserts = %d, want the save written as a change", changed, queries.upserts)
 	}
 }
 
@@ -204,7 +290,7 @@ func TestSettingsRefuseWhatCannotSignIn(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			settings := signin.NewSettings(&memoryQueries{}, newManager(t))
-			if _, err := settings.Update(context.Background(), uuid.Must(uuid.NewV7()), tc.input); !errors.Is(err, tc.want) {
+			if _, _, err := settings.Update(context.Background(), uuid.Must(uuid.NewV7()), tc.input); !errors.Is(err, tc.want) {
 				t.Fatalf("Update error = %v, want %v", err, tc.want)
 			}
 		})
@@ -216,7 +302,7 @@ func TestSettingsRefuseWhatCannotSignIn(t *testing.T) {
 func TestAppleIsReadyOnlyWithAClientToSignInWith(t *testing.T) {
 	queries := &memoryQueries{}
 	settings := signin.NewSettings(queries, newManager(t))
-	cfg, err := settings.Update(context.Background(), uuid.Must(uuid.NewV7()), signin.UpdateInput{
+	cfg, _, err := settings.Update(context.Background(), uuid.Must(uuid.NewV7()), signin.UpdateInput{
 		Apple: signin.AppleUpdate{Enabled: true, TeamID: "TEAM123456", KeyID: "KEY1234567", PrivateKey: signintest.PrivateKeyPEM(t), PrivateKeyUpdateMode: secretupdate.Replace},
 	})
 	if err != nil {
@@ -235,19 +321,19 @@ func TestSettingsClearTheAppleKey(t *testing.T) {
 
 	stored := apple
 	stored.PrivateKey, stored.PrivateKeyUpdateMode = signintest.PrivateKeyPEM(t), secretupdate.Replace
-	if _, err := settings.Update(context.Background(), tenantID, signin.UpdateInput{Apple: stored}); err != nil {
+	if _, _, err := settings.Update(context.Background(), tenantID, signin.UpdateInput{Apple: stored}); err != nil {
 		t.Fatalf("Update storing the key: %v", err)
 	}
 
 	// Clearing the key of an enabled provider would leave it nothing to sign with.
 	cleared := apple
 	cleared.PrivateKeyUpdateMode = secretupdate.Clear
-	if _, err := settings.Update(context.Background(), tenantID, signin.UpdateInput{Apple: cleared}); !errors.Is(err, signin.ErrAppleCredentialsRequired) {
+	if _, _, err := settings.Update(context.Background(), tenantID, signin.UpdateInput{Apple: cleared}); !errors.Is(err, signin.ErrAppleCredentialsRequired) {
 		t.Fatalf("Update clearing the key of an enabled provider error = %v, want %v", err, signin.ErrAppleCredentialsRequired)
 	}
 
 	cleared.Enabled = false
-	cfg, err := settings.Update(context.Background(), tenantID, signin.UpdateInput{Apple: cleared})
+	cfg, _, err := settings.Update(context.Background(), tenantID, signin.UpdateInput{Apple: cleared})
 	if err != nil {
 		t.Fatalf("Update clearing the key: %v", err)
 	}
@@ -262,7 +348,7 @@ func TestSettingsClearTheAppleKey(t *testing.T) {
 	}
 
 	// A later save that enables it without a key has no stored key to keep.
-	if _, err := settings.Update(context.Background(), tenantID, signin.UpdateInput{Apple: apple}); !errors.Is(err, signin.ErrAppleCredentialsRequired) {
+	if _, _, err := settings.Update(context.Background(), tenantID, signin.UpdateInput{Apple: apple}); !errors.Is(err, signin.ErrAppleCredentialsRequired) {
 		t.Fatalf("Update enabling without a key error = %v, want %v", err, signin.ErrAppleCredentialsRequired)
 	}
 }
@@ -302,7 +388,7 @@ func TestLoadAppleCredentialsAnswerTheKeyWhileAppleIsOff(t *testing.T) {
 	settings := signin.NewSettings(&memoryQueries{}, newManager(t))
 	tenantID := uuid.Must(uuid.NewV7())
 	keyPEM := signintest.PrivateKeyPEM(t)
-	cfg, err := settings.Update(context.Background(), tenantID, signin.UpdateInput{
+	cfg, _, err := settings.Update(context.Background(), tenantID, signin.UpdateInput{
 		Apple: signin.AppleUpdate{TeamID: "TEAM123456", KeyID: "KEY1234567", PrivateKey: keyPEM, PrivateKeyUpdateMode: secretupdate.Replace},
 	})
 	if err != nil {
@@ -325,7 +411,7 @@ func TestSettingsWithoutASecretManagerNeitherStoreNorLoadTheKey(t *testing.T) {
 	queries := &memoryQueries{}
 	settings := signin.NewSettings(queries, nil)
 	tenantID := uuid.Must(uuid.NewV7())
-	_, err := settings.Update(context.Background(), tenantID, signin.UpdateInput{
+	_, _, err := settings.Update(context.Background(), tenantID, signin.UpdateInput{
 		Apple: signin.AppleUpdate{TeamID: "TEAM123456", KeyID: "KEY1234567", PrivateKey: signintest.PrivateKeyPEM(t), PrivateKeyUpdateMode: secretupdate.Replace},
 	})
 	if !errors.Is(err, signin.ErrSecretManagerUnavailable) {

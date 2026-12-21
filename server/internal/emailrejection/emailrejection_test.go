@@ -185,3 +185,51 @@ func TestCheckReportsAFailedRead(t *testing.T) {
 		t.Fatalf("Check error = %v, want %v", err, failure)
 	}
 }
+
+// raceWriter stands for a tenant whose settings row the lock did not find,
+// while a concurrent first save committed its entries before they were read.
+type raceWriter struct {
+	fakeQuerier
+	inserted bool
+}
+
+func (w *raceWriter) LockTenantEmailRejectionSettings(context.Context, uuid.UUID) (dbmodels.TenantEmailRejectionSetting, error) {
+	return dbmodels.TenantEmailRejectionSetting{}, sql.ErrNoRows
+}
+
+func (w *raceWriter) InsertTenantEmailRejectionSettings(_ context.Context, arg dbmodels.InsertTenantEmailRejectionSettingsParams) (dbmodels.TenantEmailRejectionSetting, error) {
+	w.inserted = true
+	return dbmodels.TenantEmailRejectionSetting{TenantID: arg.TenantID, RejectDisposableDomains: arg.RejectDisposableDomains, Revision: 1}, nil
+}
+
+func (w *raceWriter) UpsertTenantEmailRejectionSettings(context.Context, dbmodels.UpsertTenantEmailRejectionSettingsParams) (dbmodels.TenantEmailRejectionSetting, error) {
+	return dbmodels.TenantEmailRejectionSetting{}, errors.New("unexpected upsert")
+}
+
+func (w *raceWriter) UpdateTenantEmailRejectionSettings(context.Context, dbmodels.UpdateTenantEmailRejectionSettingsParams) (dbmodels.TenantEmailRejectionSetting, error) {
+	return dbmodels.TenantEmailRejectionSetting{}, errors.New("unexpected update")
+}
+
+func (w *raceWriter) DeleteTenantEmailRejectionEntries(context.Context, uuid.UUID) error {
+	return nil
+}
+
+func (w *raceWriter) InsertTenantEmailRejectionEntries(context.Context, dbmodels.InsertTenantEmailRejectionEntriesParams) error {
+	return nil
+}
+
+// A tenant without a settings row has no entries, so a first save of a list
+// is a change even when a concurrent first save of the same list committed
+// after the lock: the insert it goes on to make is what refuses one of the two
+// as a conflict.
+func TestUpdateWithoutARowComparesAgainstNoEntries(t *testing.T) {
+	q := &raceWriter{fakeQuerier: fakeQuerier{entries: []string{"blocked.example"}}}
+	revision := int64(0)
+	_, changed, err := Update(context.Background(), q, uuid.New(), Settings{Entries: []string{"blocked.example"}}, &revision)
+	if err != nil {
+		t.Fatalf("Update: %v", err)
+	}
+	if !changed || !q.inserted {
+		t.Fatalf("changed = %t, inserted = %t, want the save written as a change", changed, q.inserted)
+	}
+}

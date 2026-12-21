@@ -5,6 +5,13 @@ SELECT *
 FROM tenant_apple_sign_in_config
 WHERE tenant_id = sqlc.arg('tenant_id');
 
+-- name: LockTenantAppleSignInConfig :one
+-- Returns no rows for a tenant that has saved nothing.
+SELECT *
+FROM tenant_apple_sign_in_config
+WHERE tenant_id = sqlc.arg('tenant_id')
+FOR UPDATE;
+
 -- name: UpsertTenantAppleSignInConfig :one
 INSERT INTO tenant_apple_sign_in_config (
         tenant_id,
@@ -40,6 +47,13 @@ RETURNING *;
 SELECT *
 FROM tenant_google_sign_in_config
 WHERE tenant_id = sqlc.arg('tenant_id');
+
+-- name: LockTenantGoogleSignInConfig :one
+-- Returns no rows for a tenant that has saved nothing.
+SELECT *
+FROM tenant_google_sign_in_config
+WHERE tenant_id = sqlc.arg('tenant_id')
+FOR UPDATE;
 
 -- name: UpsertTenantGoogleSignInConfig :one
 INSERT INTO tenant_google_sign_in_config (

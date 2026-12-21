@@ -122,12 +122,15 @@ func (s *adminServer) UpdateTenantSignInSettings(
 	defer tx.Rollback() //nolint:errcheck
 	txq := dbmodels.New(tx)
 
-	cfg, err := signin.NewSettings(txq, s.encryptor).Update(ctx, tenant.ID, input)
+	cfg, changed, err := signin.NewSettings(txq, s.encryptor).Update(ctx, tenant.ID, input)
 	if err != nil {
 		if mapped := mapSignInSettingsUpdateError(err); mapped != nil {
 			return nil, mapped
 		}
 		return nil, s.internalDBError(ctx, "failed to update tenant sign-in settings", err, "tenant_id", tenant.ID.String())
+	}
+	if !changed {
+		return &publiraadminv1.UpdateTenantSignInSettingsResponse{Settings: tenantSignInSettingsToProto(cfg)}, nil
 	}
 	if err := auditlog.WriteTenant(ctx, txq, s.logger, auditlog.TenantEntry{
 		TenantID:    tenant.ID,

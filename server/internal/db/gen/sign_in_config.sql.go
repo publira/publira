@@ -59,6 +59,53 @@ func (q *Queries) GetTenantGoogleSignInConfig(ctx context.Context, tenantID uuid
 	return i, err
 }
 
+const LockTenantAppleSignInConfig = `-- name: LockTenantAppleSignInConfig :one
+SELECT tenant_id, enabled, services_id, team_id, key_id, private_key_encrypted, private_key_hint, created_at, updated_at
+FROM tenant_apple_sign_in_config
+WHERE tenant_id = $1
+FOR UPDATE
+`
+
+// Returns no rows for a tenant that has saved nothing.
+func (q *Queries) LockTenantAppleSignInConfig(ctx context.Context, tenantID uuid.UUID) (TenantAppleSignInConfig, error) {
+	row := q.db.QueryRowContext(ctx, LockTenantAppleSignInConfig, tenantID)
+	var i TenantAppleSignInConfig
+	err := row.Scan(
+		&i.TenantID,
+		&i.Enabled,
+		&i.ServicesID,
+		&i.TeamID,
+		&i.KeyID,
+		&i.PrivateKeyEncrypted,
+		&i.PrivateKeyHint,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const LockTenantGoogleSignInConfig = `-- name: LockTenantGoogleSignInConfig :one
+SELECT tenant_id, enabled, web_client_id, ios_client_id, created_at, updated_at
+FROM tenant_google_sign_in_config
+WHERE tenant_id = $1
+FOR UPDATE
+`
+
+// Returns no rows for a tenant that has saved nothing.
+func (q *Queries) LockTenantGoogleSignInConfig(ctx context.Context, tenantID uuid.UUID) (TenantGoogleSignInConfig, error) {
+	row := q.db.QueryRowContext(ctx, LockTenantGoogleSignInConfig, tenantID)
+	var i TenantGoogleSignInConfig
+	err := row.Scan(
+		&i.TenantID,
+		&i.Enabled,
+		&i.WebClientID,
+		&i.IosClientID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const UpsertTenantAppleSignInConfig = `-- name: UpsertTenantAppleSignInConfig :one
 INSERT INTO tenant_apple_sign_in_config (
         tenant_id,
