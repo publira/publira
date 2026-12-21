@@ -22,6 +22,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { CursorPageEmptyState } from "#components/cursor-page-empty-state";
 import { FlashToast } from "#components/flash-toast";
 import { Message } from "#components/message";
@@ -297,11 +298,18 @@ const RoyaltyStatementPage = ({
       <TenantAdminRoute>
         <ConsolePage.Header>
           <ConsolePage.Heading>
-            <ConsolePage.Title>
-              <Suspense fallback={<SkeletonLine className="h-7 w-32" />}>
-                <Message message="admin.royalties.statement.title" />
+            <ConsolePage.TitleRow>
+              <ConsolePage.Title>
+                <Suspense fallback={<SkeletonLine className="h-7 w-32" />}>
+                  <Message message="admin.royalties.statement.title" />
+                </Suspense>
+              </ConsolePage.Title>
+              <Suspense fallback={<SkeletonButton size="icon" />}>
+                <ConsoleHelpLink href="/console/reports-and-royalties#closing-a-month">
+                  <Message message="admin.royalties.statement.title" />
+                </ConsoleHelpLink>
               </Suspense>
-            </ConsolePage.Title>
+            </ConsolePage.TitleRow>
             <ConsolePage.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
                 <Message message="admin.royalties.statement.page_description" />

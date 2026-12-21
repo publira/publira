@@ -18,6 +18,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { EyeCatchAspectImages } from "#components/eye-catch/aspect-images";
 import { FlashToast } from "#components/flash-toast";
 import { Message } from "#components/message";
@@ -277,11 +278,18 @@ const EditLabelPage = ({ params, searchParams }: EditLabelPageProps) => (
   <ConsolePage.Root>
     <ConsolePage.Header>
       <ConsolePage.Heading>
-        <ConsolePage.Title>
-          <Suspense fallback={<SkeletonLine className="h-7 w-64" />}>
-            <EditLabelTitle searchParams={searchParams} />
+        <ConsolePage.TitleRow>
+          <ConsolePage.Title>
+            <Suspense fallback={<SkeletonLine className="h-7 w-64" />}>
+              <EditLabelTitle searchParams={searchParams} />
+            </Suspense>
+          </ConsolePage.Title>
+          <Suspense fallback={<SkeletonButton size="icon" />}>
+            <ConsoleHelpLink href="/console/catalog/labels">
+              <Message message="admin.labels.edit_title" />
+            </ConsoleHelpLink>
           </Suspense>
-        </ConsolePage.Title>
+        </ConsolePage.TitleRow>
         <ConsolePage.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
             <EditLabelDescription searchParams={searchParams} />

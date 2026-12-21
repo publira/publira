@@ -17,6 +17,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { EyeCatchAspectImages } from "#components/eye-catch/aspect-images";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
@@ -217,11 +218,18 @@ const EditGenrePage = ({ params, searchParams }: EditGenrePageProps) => (
   <ConsolePage.Root>
     <ConsolePage.Header>
       <ConsolePage.Heading>
-        <ConsolePage.Title>
-          <Suspense fallback={<SkeletonLine className="h-7 w-64" />}>
-            <EditGenreTitle searchParams={searchParams} />
+        <ConsolePage.TitleRow>
+          <ConsolePage.Title>
+            <Suspense fallback={<SkeletonLine className="h-7 w-64" />}>
+              <EditGenreTitle searchParams={searchParams} />
+            </Suspense>
+          </ConsolePage.Title>
+          <Suspense fallback={<SkeletonButton size="icon" />}>
+            <ConsoleHelpLink href="/console/catalog/genres#naming-a-genre-in-each-language">
+              <Message message="admin.genres.edit_title" />
+            </ConsoleHelpLink>
           </Suspense>
-        </ConsolePage.Title>
+        </ConsolePage.TitleRow>
         <ConsolePage.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
             <EditGenreDescription searchParams={searchParams} />

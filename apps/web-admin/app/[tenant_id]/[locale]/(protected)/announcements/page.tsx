@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { FlashToast } from "#components/flash-toast";
 import { Message } from "#components/message";
 import { TenantEditorOnly } from "#components/tenant-role-gate";
@@ -75,11 +76,18 @@ const AnnouncementsPage = ({ searchParams }: AnnouncementsPageProps) => (
   <ConsolePage.Root>
     <ConsolePage.Header>
       <ConsolePage.Heading>
-        <ConsolePage.Title>
-          <Suspense fallback={<SkeletonLine className="h-7 w-24" />}>
-            <Message message="admin.announcements.title" />
+        <ConsolePage.TitleRow>
+          <ConsolePage.Title>
+            <Suspense fallback={<SkeletonLine className="h-7 w-24" />}>
+              <Message message="admin.announcements.title" />
+            </Suspense>
+          </ConsolePage.Title>
+          <Suspense fallback={<SkeletonButton size="icon" />}>
+            <ConsoleHelpLink href="/console/setup/announcements">
+              <Message message="admin.announcements.title" />
+            </ConsoleHelpLink>
           </Suspense>
-        </ConsolePage.Title>
+        </ConsolePage.TitleRow>
         <ConsolePage.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
             <Message message="admin.announcements.page_description" />

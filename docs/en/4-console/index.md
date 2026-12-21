@@ -2,10 +2,12 @@
 title: Tenant console
 description: The console a publisher's staff run their site from, who may use which part of it, and how to sign in.
 published: 2026-10-06
-updated: 2026-11-15
+updated: 2026-12-21
 ---
 
 Every tenant has a console of its own, where the publisher's staff manage the works on its site, its readers, and the site's settings. These pages are for those staff. They assume the tenant already exists and that you have been given access to it, as [A tenant's staff](../3-operations/3-tenant-staff.md) describes from the operator's side.
+
+Every screen of the console, the sign-in screens included, has a button with a question mark in a circle at the right end of its title's row. It opens the part of these pages that covers that screen in a new tab, in the language the console is shown in and for the release the install runs, so the screen stays as you left it.
 
 ## Signing in
 

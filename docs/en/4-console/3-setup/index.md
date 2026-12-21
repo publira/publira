@@ -2,7 +2,7 @@
 title: Setting up the tenant
 description: Take a new tenant to a site that carries the publisher's name, look, legal pages, and staff, in the order the console needs them.
 published: 2026-10-07
-updated: 2026-11-02
+updated: 2026-12-21
 ---
 
 A new tenant starts as a bare site. It has the operator's choice of language and time zone, Publira's default colors, no logo, no pages, no comments, and only the administrators the operator invited. These pages take a Tenant admin through making it the publisher's own. Most of the screens involved are in the sidebar's **Administration** group. The site's pages, announcements, and campaign banners are under **Site**, and the tenant's own mail server is under **Integrations** › **Email**.
@@ -44,4 +44,4 @@ A Tenant admin changes every setting these pages describe, and an Editor changes
 - [Members](./6-members.md): inviting staff, changing their roles, and removing them.
 - [Email](./7-email.md): sending the tenant's mail through its own SMTP server, and receiving readers' replies to contact messages in the console.
 - [Audit log](./8-audit-log.md): what the console records about what its staff did.
-- [Your account](./9-your-account.md): changing your email address, and two-step verification.
+- [Your account](./9-your-account.md): changing your email address, two-step verification, and your notifications.

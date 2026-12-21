@@ -1740,6 +1740,9 @@
       "reorder_failed": "장르 순서를 변경하지 못했습니다. 잠시 후 다시 시도해 주세요.",
       "reorder_conflict": "다른 곳에서 장르 순서가 변경되었습니다. 페이지를 새로 고친 뒤 다시 시도해 주세요."
     },
+    "help": {
+      "link_label": "{#screen}이 화면{/screen} 도움말(새 탭에서 열림)"
+    },
     "labels": {
       "detail_error": "레이블을 표시할 수 없습니다",
       "title": "레이블",

@@ -71,6 +71,10 @@
       "types": "./dist/form-message/index.d.mts",
       "default": "./dist/form-message/index.mjs"
     },
+    "./help-link": {
+      "types": "./dist/help-link/index.d.mts",
+      "default": "./dist/help-link/index.mjs"
+    },
     "./identifier": {
       "types": "./dist/identifier/index.d.mts",
       "default": "./dist/identifier/index.mjs"

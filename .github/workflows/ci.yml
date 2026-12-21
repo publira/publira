@@ -160,6 +160,7 @@ jobs:
               - 'docs/**'
               - '**/*.md'
               - 'scripts/check-docs.ts'
+              - 'scripts/check-help-links.ts'
               - 'scripts/half-width-parentheses.ts'
               - 'scripts/json-value.ts'
               # A script holds the commands a page quotes from it.
@@ -731,6 +732,12 @@ jobs:
 
       - name: Validate / Docs and Markdown links
         run: pnpm docs:check
+
+      # Here rather than in the web-admin tests: a heading reworded in any
+      # locale's docs/ breaks the link that names it, and a change to docs/
+      # alone starts this job but not those tests.
+      - name: Validate / Help links
+        run: pnpm help-links:check
 
       - name: Validate / Typecheck
         run: pnpm typecheck

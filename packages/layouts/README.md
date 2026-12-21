@@ -28,12 +28,12 @@ The shell `web-admin` and `web-platform` share: a sidebar, a 48px header, and th
 | `admin/console-sidebar` | `ConsoleSidebar` | `Root`, `Brand` / `BrandName`, `Context`, and its navigation — `Navigation`, `NavigationSection` / `NavigationTitle`, `NavigationItems` / `NavigationItem` / `NavigationItemIcon` / `NavigationItemHeading` / `NavigationItemLabel`, and `NavigationItemSkeleton`, which stands in for an item while its label loads |
 | `admin/console-header` | `ConsoleHeader` | `Root`, `Context` / `Text` / `Label`, `Actions`, and the skeletons `Skeleton` and `UserSkeleton` |
 | `admin/console-user-menu` | `ConsoleUserMenu` | The account menu in the header's actions: `Root`, `Trigger` / `Initial`, `Content`, `Identity` / `Name` / `PublicId` / `Role`, `Separator`, `AccountLink`, `Logout` / `LogoutButton` |
-| `admin/console-page` | `ConsolePage` | A page: `Root`, `Header` / `Heading` / `Title` / `Description` / `Context`, `Actions`, `Content` |
+| `admin/console-page` | `ConsolePage` | A page: `Root`, `Header` / `Heading` / `TitleRow` / `Title` / `Description` / `Context`, `Actions`, `Content` |
 | `admin/console-section` | `ConsoleSection` | A section of a page: `Stack`, the column several sections sit in, then `Root`, `Header` / `Heading` / `Title` / `Description`, `Actions` |
 
 ### `@publira/layouts/auth-screen` — the authentication screens
 
-The `AuthScreen` namespace: `Root`, `Main`, `Panel`, `Pattern`, `Header`, `Title`, `Tagline`, `Body`, `Text`, `Note`, `Footer`. The split the sign-in, sign-up, password, verification, and invitation screens of all three apps are laid out in: the form in `AuthScreen.Main`, and from `lg` up a second half in `AuthScreen.Panel`, which `AuthScreen.Pattern` fills with fixed geometry.
+The `AuthScreen` namespace: `Root`, `Main`, `Panel`, `Pattern`, `Header`, `TitleRow`, `Title`, `Tagline`, `Body`, `Text`, `Note`, `Footer`. The split the sign-in, sign-up, password, verification, and invitation screens of all three apps are laid out in: the form in `AuthScreen.Main`, and from `lg` up a second half in `AuthScreen.Panel`, which `AuthScreen.Pattern` fills with fixed geometry.
 
 ### `@publira/layouts/navigation`
 

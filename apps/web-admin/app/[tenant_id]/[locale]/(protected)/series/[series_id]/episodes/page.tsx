@@ -2,7 +2,11 @@ import * as ConsolePage from "@publira/layouts/admin/console-page";
 import { LinkButton } from "@publira/ui-components/button";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import {
   createPlaceholderStaticParams,
   guardPlaceholder,
@@ -12,6 +16,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { CursorPageEmptyState } from "#components/cursor-page-empty-state";
 import { FlashToast } from "#components/flash-toast";
 import { Message } from "#components/message";
@@ -185,9 +190,16 @@ const SeriesEpisodesChrome = async ({
     <>
       <ConsolePage.Heading>
         <ConsolePage.Context>{`Series ${series_id}`}</ConsolePage.Context>
-        <ConsolePage.Title>
-          <Message message="admin.series.episodes.list_title" />
-        </ConsolePage.Title>
+        <ConsolePage.TitleRow>
+          <ConsolePage.Title>
+            <Message message="admin.series.episodes.list_title" />
+          </ConsolePage.Title>
+          <Suspense fallback={<SkeletonButton size="icon" />}>
+            <ConsoleHelpLink href="/console/catalog/episodes">
+              <Message message="admin.series.episodes.title" />
+            </ConsoleHelpLink>
+          </Suspense>
+        </ConsolePage.TitleRow>
         <ConsolePage.Description>
           <Message message="admin.series.episodes.list_description" />
         </ConsolePage.Description>

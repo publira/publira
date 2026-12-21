@@ -15,6 +15,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
@@ -229,11 +230,18 @@ const RoyaltiesPage = ({ searchParams }: RoyaltiesPageProps) => (
       <TenantAdminRoute>
         <ConsolePage.Header>
           <ConsolePage.Heading>
-            <ConsolePage.Title>
-              <Suspense fallback={<SkeletonLine className="h-7 w-32" />}>
-                <Message message="admin.royalties.title" />
+            <ConsolePage.TitleRow>
+              <ConsolePage.Title>
+                <Suspense fallback={<SkeletonLine className="h-7 w-32" />}>
+                  <Message message="admin.royalties.title" />
+                </Suspense>
+              </ConsolePage.Title>
+              <Suspense fallback={<SkeletonButton size="icon" />}>
+                <ConsoleHelpLink href="/console/reports-and-royalties#reading-the-open-month">
+                  <Message message="admin.royalties.title" />
+                </ConsoleHelpLink>
               </Suspense>
-            </ConsolePage.Title>
+            </ConsolePage.TitleRow>
             <ConsolePage.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-96" />}>
                 <Message message="admin.royalties.page_description" />

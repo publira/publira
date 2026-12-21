@@ -10,6 +10,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import {
   TenantEditorRoute,
@@ -68,11 +69,18 @@ const NewCampaignBannerPage = () => (
       <TenantEditorRoute>
         <ConsolePage.Header>
           <ConsolePage.Heading>
-            <ConsolePage.Title>
-              <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
-                <Message message="admin.campaign_banners.new_title" />
+            <ConsolePage.TitleRow>
+              <ConsolePage.Title>
+                <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
+                  <Message message="admin.campaign_banners.new_title" />
+                </Suspense>
+              </ConsolePage.Title>
+              <Suspense fallback={<SkeletonButton size="icon" />}>
+                <ConsoleHelpLink href="/console/setup/campaign-banners#creating-a-banner">
+                  <Message message="admin.campaign_banners.new_title" />
+                </ConsoleHelpLink>
               </Suspense>
-            </ConsolePage.Title>
+            </ConsolePage.TitleRow>
             <ConsolePage.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
                 <Message message="admin.campaign_banners.new_description" />

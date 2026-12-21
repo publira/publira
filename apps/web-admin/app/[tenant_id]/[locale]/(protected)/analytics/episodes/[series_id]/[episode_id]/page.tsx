@@ -23,6 +23,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { TenantAdminOnly } from "#components/tenant-role-gate";
@@ -494,11 +495,18 @@ const DropOffPage = ({ params, searchParams }: DropOffPageProps) => (
             <DropOffContext params={params} />
           </Suspense>
         </ConsolePage.Context>
-        <ConsolePage.Title>
-          <Suspense fallback={<SkeletonLine className="h-7 w-32" />}>
-            <Message message="admin.analytics.drop_off.title" />
+        <ConsolePage.TitleRow>
+          <ConsolePage.Title>
+            <Suspense fallback={<SkeletonLine className="h-7 w-32" />}>
+              <Message message="admin.analytics.drop_off.title" />
+            </Suspense>
+          </ConsolePage.Title>
+          <Suspense fallback={<SkeletonButton size="icon" />}>
+            <ConsoleHelpLink href="/console/reports-and-royalties#drop-off">
+              <Message message="admin.analytics.drop_off.title" />
+            </ConsoleHelpLink>
           </Suspense>
-        </ConsolePage.Title>
+        </ConsolePage.TitleRow>
         <ConsolePage.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-96" />}>
             <Message message="admin.analytics.drop_off.page_description" />

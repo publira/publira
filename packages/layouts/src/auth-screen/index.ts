@@ -10,4 +10,5 @@ export {
   AuthScreenTagline as Tagline,
   AuthScreenText as Text,
   AuthScreenTitle as Title,
+  AuthScreenTitleRow as TitleRow,
 } from "./auth-screen";

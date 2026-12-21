@@ -128,6 +128,7 @@ describe("CI path filters", () => {
   for (const [name, entry] of [
     ["check", "scripts/generate-locale-registry.ts"],
     ["check_docs", "scripts/check-docs.ts"],
+    ["check_docs", "scripts/check-help-links.ts"],
     ["scan_go", "scripts/go-vulns.ts"],
     ["scan_dependencies", "scripts/dependency-vulns.ts"],
   ] as const) {

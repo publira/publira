@@ -1,11 +1,16 @@
 import * as AuthScreen from "@publira/layouts/auth-screen";
 import { FormMessage } from "@publira/ui-components/form-message";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
 
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { getTenantAdminInvitationState } from "#lib/admin-auth";
 import type { TenantAdminInvitationState } from "#lib/admin-auth";
@@ -146,11 +151,18 @@ const AcceptInvitePage = ({ searchParams }: AcceptInvitePageProps) => (
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthScreen.Header>
-        <AuthScreen.Title>
-          <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
-            <Message message="admin.auth.accept_invite.title" />
+        <AuthScreen.TitleRow>
+          <AuthScreen.Title>
+            <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
+              <Message message="admin.auth.accept_invite.title" />
+            </Suspense>
+          </AuthScreen.Title>
+          <Suspense fallback={<SkeletonButton size="icon" />}>
+            <ConsoleHelpLink href="/console/setup/members#inviting-a-member">
+              <Message message="admin.auth.accept_invite.title" />
+            </ConsoleHelpLink>
           </Suspense>
-        </AuthScreen.Title>
+        </AuthScreen.TitleRow>
         <AuthScreen.Tagline>
           <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
             <Message message="admin.auth.accept_invite.description" />

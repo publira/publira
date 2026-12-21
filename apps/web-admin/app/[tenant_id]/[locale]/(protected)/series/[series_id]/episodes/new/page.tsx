@@ -1,7 +1,11 @@
 import * as ConsolePage from "@publira/layouts/admin/console-page";
 import { LinkButton } from "@publira/ui-components/button";
 import * as SectionError from "@publira/ui-components/section-error";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import {
   createPlaceholderStaticParams,
   guardPlaceholder,
@@ -11,6 +15,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import {
   TenantEditorRoute,
@@ -185,11 +190,18 @@ const NewEpisodePage = ({ params }: Pick<NewEpisodePageProps, "params">) => (
                 <NewEpisodeContext params={params} />
               </Suspense>
             </ConsolePage.Context>
-            <ConsolePage.Title>
-              <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
-                <Message message="admin.series.episodes.new_title" />
+            <ConsolePage.TitleRow>
+              <ConsolePage.Title>
+                <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
+                  <Message message="admin.series.episodes.new_title" />
+                </Suspense>
+              </ConsolePage.Title>
+              <Suspense fallback={<SkeletonButton size="icon" />}>
+                <ConsoleHelpLink href="/console/catalog/episodes#creating-an-episode">
+                  <Message message="admin.series.episodes.new_title" />
+                </ConsoleHelpLink>
               </Suspense>
-            </ConsolePage.Title>
+            </ConsolePage.TitleRow>
             <ConsolePage.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
                 <Message message="admin.series.episodes.new_description" />

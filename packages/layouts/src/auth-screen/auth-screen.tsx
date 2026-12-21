@@ -18,7 +18,10 @@ import type { JSX, ReactNode } from "react";
  * <AuthScreen.Root>
  *   <AuthScreen.Main>
  *     <AuthScreen.Header>
- *       <AuthScreen.Title>Seed Publishing</AuthScreen.Title>
+ *       <AuthScreen.TitleRow>
+ *         <AuthScreen.Title>Seed Publishing</AuthScreen.Title>
+ *         {help}
+ *       </AuthScreen.TitleRow>
  *       <AuthScreen.Tagline>Stories, one episode at a time</AuthScreen.Tagline>
  *     </AuthScreen.Header>
  *     <AuthScreen.Body>{form}</AuthScreen.Body>
@@ -90,6 +93,20 @@ export const AuthScreenHeader = ({
 }: {
   children: ReactNode;
 }): JSX.Element => <header className="grid gap-2">{children}</header>;
+
+/**
+ * The heading with what stands in its row, such as a Help link: a row, so the
+ * control is read as part of the heading and not of the tagline below,
+ * and spread across the column, so a control used now and then sits at the
+ * row's far end instead of wherever the heading happens to end.
+ */
+export const AuthScreenTitleRow = ({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element => (
+  <div className="flex items-center justify-between gap-2">{children}</div>
+);
 
 /**
  * The one heading the screen leads with, in the serif face both shells already

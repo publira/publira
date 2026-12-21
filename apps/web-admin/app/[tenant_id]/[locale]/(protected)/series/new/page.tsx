@@ -10,6 +10,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import {
   TenantEditorRoute,
@@ -138,11 +139,18 @@ const NewSeriesPage = () => (
       <TenantEditorRoute>
         <ConsolePage.Header>
           <ConsolePage.Heading>
-            <ConsolePage.Title>
-              <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
-                <Message message="admin.series.new_title" />
+            <ConsolePage.TitleRow>
+              <ConsolePage.Title>
+                <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
+                  <Message message="admin.series.new_title" />
+                </Suspense>
+              </ConsolePage.Title>
+              <Suspense fallback={<SkeletonButton size="icon" />}>
+                <ConsoleHelpLink href="/console/catalog/series#creating-a-series">
+                  <Message message="admin.series.new_title" />
+                </ConsoleHelpLink>
               </Suspense>
-            </ConsolePage.Title>
+            </ConsolePage.TitleRow>
           </ConsolePage.Heading>
           <ConsolePage.Actions>
             <Suspense fallback={<SkeletonButton className="w-32" />}>

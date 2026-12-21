@@ -1740,6 +1740,9 @@
       "reorder_failed": "无法调整题材顺序。请稍后再试。",
       "reorder_conflict": "题材顺序已在别处发生变化。请重新加载页面后再试。"
     },
+    "help": {
+      "link_label": "{#screen}此界面{/screen}的帮助（在新标签页中打开）"
+    },
     "labels": {
       "detail_error": "无法显示该书系",
       "title": "书系",
