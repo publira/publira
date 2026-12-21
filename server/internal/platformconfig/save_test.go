@@ -2,11 +2,13 @@ package platformconfig
 
 import (
 	"errors"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/publira/publira/server/internal/fielderr"
+	localegen "github.com/publira/publira/server/internal/locale/gen"
 )
 
 func TestValidateReadsTheDefaultCurrencyAsAnISOCode(t *testing.T) {
@@ -46,12 +48,11 @@ var currentISO4217Codes = strings.Fields(`
 	XTS XUA XXX YER ZAR ZMW ZWG
 `)
 
-// Every current code that names a currency is saved, the ones newer than
-// golang.org/x/text's table among them: the Platform Console offers MRU, SLE,
-// VES, XCG, and ZWG, so a refusal would turn away a currency the operator was
-// given to choose.
-func TestValidateAcceptsEveryCurrentISOCurrency(t *testing.T) {
-	for _, code := range currentISO4217Codes {
+// Every currency the compiled price formats carry is saved: the Platform
+// Console offers the currencies of the runtime the tables are generated from,
+// so a refusal would turn away a currency the operator was given to choose.
+func TestValidateAcceptsEveryCompiledCurrency(t *testing.T) {
+	for _, code := range slices.Sorted(maps.Keys(localegen.CurrencyDigits)) {
 		if codesThatAreNotCurrencies[code] {
 			continue
 		}
@@ -69,6 +70,29 @@ func TestValidateAcceptsEveryCurrentISOCurrency(t *testing.T) {
 			}
 			if initial.DefaultCurrency != code {
 				t.Fatalf("InitialParams.Validate(%q) currency = %q, want %q", strings.ToLower(code), initial.DefaultCurrency, code)
+			}
+		})
+	}
+}
+
+// A code no compiled price format carries is refused even when ISO 4217 has
+// or had it: a withdrawn currency, or a current one the runtime the tables are
+// generated from does not know yet. A price in it could be written neither in
+// mail nor in a reader's data export.
+func TestValidateRefusesACodeNoPriceCanBeFormattedIn(t *testing.T) {
+	for _, code := range []string{"DEM", "FRF", "BYR", "VED"} {
+		t.Run(code, func(t *testing.T) {
+			if _, ok := localegen.CurrencyDigits[code]; ok {
+				t.Fatalf("the compiled tables carry %s", code)
+			}
+			_, err := SaveParams{DefaultTimezone: "UTC", DefaultLocale: "en", DefaultCurrency: code}.Validate()
+			var invalid *fielderr.Invalid
+			if !errors.As(err, &invalid) || invalid.Field != FieldDefaultCurrency {
+				t.Fatalf("SaveParams.Validate(%q) error = %v, want an invalid %s", code, err, FieldDefaultCurrency)
+			}
+			_, err = InitialParams{DefaultLocale: "en", DefaultCurrency: strings.ToLower(code)}.Validate()
+			if !errors.As(err, &invalid) || invalid.Field != FieldDefaultCurrency {
+				t.Fatalf("InitialParams.Validate(%q) error = %v, want an invalid %s", strings.ToLower(code), err, FieldDefaultCurrency)
 			}
 		})
 	}
