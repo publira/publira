@@ -9,6 +9,7 @@ const {
   mockUpdatePlatformDefaultCurrency,
   mockUpdatePlatformDefaultLocale,
   mockUpdatePlatformDefaultTimezone,
+  mockUpdatePlatformHelpLinkPolicy,
   mockUpdateTag,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
@@ -17,6 +18,7 @@ const {
   mockUpdatePlatformDefaultCurrency: vi.fn(),
   mockUpdatePlatformDefaultLocale: vi.fn(),
   mockUpdatePlatformDefaultTimezone: vi.fn(),
+  mockUpdatePlatformHelpLinkPolicy: vi.fn(),
   mockUpdateTag: vi.fn(),
 }));
 
@@ -52,6 +54,7 @@ vi.mock("#lib/platform-settings", () => ({
   updatePlatformDefaultCurrency: mockUpdatePlatformDefaultCurrency,
   updatePlatformDefaultLocale: mockUpdatePlatformDefaultLocale,
   updatePlatformDefaultTimezone: mockUpdatePlatformDefaultTimezone,
+  updatePlatformHelpLinkPolicy: mockUpdatePlatformHelpLinkPolicy,
 }));
 
 const timezoneFormData = (defaultTimezone: string): FormData => {
@@ -73,6 +76,16 @@ const currencyFormData = (defaultCurrency?: string): FormData => {
 
   if (defaultCurrency !== undefined) {
     formData.set("default_currency", defaultCurrency);
+  }
+
+  return formData;
+};
+
+const helpLinksFormData = (fields: Record<string, string>): FormData => {
+  const formData = new FormData();
+
+  for (const [name, value] of Object.entries(fields)) {
+    formData.set(name, value);
   }
 
   return formData;
@@ -367,6 +380,101 @@ describe("updatePlatformDefaultCurrencyAction", () => {
   });
 });
 
+describe("updatePlatformHelpLinkPolicyAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockResolveAccessToken.mockResolvedValue("session-token");
+    mockGetPlatformLocale.mockResolvedValue("en");
+  });
+
+  it("saves a custom base and updates cache tags", async () => {
+    mockUpdatePlatformHelpLinkPolicy.mockResolvedValueOnce({
+      helpLinkPolicy: { customBaseUrl: "/help", mode: "custom" },
+      ok: true,
+    });
+
+    const { updatePlatformHelpLinkPolicyAction } = await import("./actions");
+
+    const result = await updatePlatformHelpLinkPolicyAction(
+      null,
+      helpLinksFormData({
+        help_link_custom_base_url: " /help ",
+        help_link_mode: "custom",
+      })
+    );
+
+    expect(result).toEqual({ message: "Help links saved.", ok: true });
+    expect(mockUpdatePlatformHelpLinkPolicy).toHaveBeenCalledWith(
+      { customBaseUrl: "/help", mode: "custom" },
+      "en"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith("platform:settings");
+    expect(mockUpdateTag).toHaveBeenCalledWith("platform:audit-logs");
+  });
+
+  it("places a base it refuses beside its field without a round trip", async () => {
+    const { updatePlatformHelpLinkPolicyAction } = await import("./actions");
+
+    const result = await updatePlatformHelpLinkPolicyAction(
+      null,
+      helpLinksFormData({
+        help_link_custom_base_url: "//docs.example.com",
+        help_link_mode: "custom",
+      })
+    );
+
+    expect(result).toMatchObject({
+      fieldErrors: {
+        helpLinkCustomBaseUrl:
+          "Enter an absolute HTTP or HTTPS URL, or a path on this host such as /help, without a user name, a password, a query, or a fragment.",
+      },
+      ok: false,
+    });
+    expect(mockUpdatePlatformHelpLinkPolicy).not.toHaveBeenCalled();
+  });
+
+  it("places a base the server refuses beside its field", async () => {
+    mockUpdatePlatformHelpLinkPolicy.mockResolvedValueOnce({
+      customBaseUrlError: "refused",
+      message: "refused",
+      ok: false,
+    });
+
+    const { updatePlatformHelpLinkPolicyAction } = await import("./actions");
+
+    const result = await updatePlatformHelpLinkPolicyAction(
+      null,
+      helpLinksFormData({
+        help_link_custom_base_url: "https://docs.example.com",
+        help_link_mode: "custom",
+      })
+    );
+
+    expect(result).toEqual({
+      fieldErrors: { helpLinkCustomBaseUrl: "refused" },
+      message: "refused",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("saves nothing when no mode is posted", async () => {
+    const { updatePlatformHelpLinkPolicyAction } = await import("./actions");
+
+    const result = await updatePlatformHelpLinkPolicyAction(
+      null,
+      helpLinksFormData({})
+    );
+
+    expect(result).toEqual({
+      message: "Choose where Help links lead.",
+      ok: false,
+    });
+    expect(mockUpdatePlatformHelpLinkPolicy).not.toHaveBeenCalled();
+  });
+});
+
 describe("the same-origin check", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -400,6 +508,14 @@ describe("the same-origin check", () => {
           currencyFormData("JPY")
         ),
     },
+    {
+      action: "updatePlatformHelpLinkPolicyAction",
+      run: async (actions: typeof import("./actions")) =>
+        await actions.updatePlatformHelpLinkPolicyAction(
+          null,
+          helpLinksFormData({ help_link_mode: "disabled" })
+        ),
+    },
   ])(
     "$action refuses a cross-origin submission before saving anything",
     async ({ run }) => {
@@ -409,6 +525,7 @@ describe("the same-origin check", () => {
       expect(mockUpdatePlatformDefaultTimezone).not.toHaveBeenCalled();
       expect(mockUpdatePlatformDefaultLocale).not.toHaveBeenCalled();
       expect(mockUpdatePlatformDefaultCurrency).not.toHaveBeenCalled();
+      expect(mockUpdatePlatformHelpLinkPolicy).not.toHaveBeenCalled();
       expect(mockUpdateTag).not.toHaveBeenCalled();
     }
   );

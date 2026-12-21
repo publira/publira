@@ -3,6 +3,7 @@ import {
   Code,
   ConnectError,
 } from "@publira/api-client/errors";
+import { HelpLinkMode } from "@publira/api-client/platform/settings";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createInitialUser, isSetupCompleted } from "./setup";
@@ -294,6 +295,60 @@ describe("createInitialUser", () => {
         },
       }
     );
+  });
+
+  it("sends the chosen Help link policy", async () => {
+    mockCreateInitialUser.mockResolvedValueOnce({});
+
+    await createInitialUser({
+      defaultLocale: "en",
+      defaultTimezone: "UTC",
+      email: "admin@example.com",
+      helpLinkPolicy: { customBaseUrl: "/help", mode: "custom" },
+      locale: "en",
+      name: "Admin",
+      password: "password",
+    });
+
+    expect(mockCreateInitialUser).toHaveBeenCalledWith(
+      expect.objectContaining({
+        helpLinkPolicy: { customBaseUrl: "/help", mode: HelpLinkMode.CUSTOM },
+      }),
+      expect.anything()
+    );
+  });
+
+  it("places a Help links base the server refuses beside its field", async () => {
+    mockCreateInitialUser.mockRejectedValueOnce(
+      new ConnectError("refused", Code.InvalidArgument, undefined, [
+        {
+          desc: BadRequestSchema,
+          value: {
+            fieldViolations: [{ field: "help_link_policy.custom_base_url" }],
+          },
+        },
+      ])
+    );
+
+    const message =
+      "Enter an absolute HTTP or HTTPS URL, or a path on this host such as /help, without a user name, a password, a query, or a fragment.";
+
+    await expect(
+      createInitialUser({
+        defaultLocale: "en",
+        defaultTimezone: "UTC",
+        email: "admin@example.com",
+        helpLinkPolicy: { customBaseUrl: "https://x", mode: "custom" },
+        locale: "en",
+        name: "Admin",
+        password: "password",
+      })
+    ).resolves.toEqual({
+      alreadyCompleted: false,
+      helpLinkCustomBaseUrlError: message,
+      ok: false,
+      message,
+    });
   });
 
   it("sends an empty currency, which keeps the stored one, when none was chosen", async () => {

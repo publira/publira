@@ -36,6 +36,11 @@ const savedDefaultCurrency = (): string =>
 const savedDefaultTimezone = (): string =>
   querySql("SELECT default_timezone FROM platform_config WHERE singleton");
 
+const savedHelpLinks = (): string =>
+  querySql(
+    "SELECT help_link_mode || ' ' || coalesce(help_link_base_url, '') FROM platform_config WHERE singleton"
+  );
+
 /**
  * Platform Console initial setup: `/setup` → `CreateInitialUser` → the console.
  *
@@ -71,7 +76,7 @@ test.describe("web-platform initial setup", () => {
     applyScenarioSql(PLATFORM_SETUP_SCENARIO);
   });
 
-  test("the form creates the first operator and saves the language, time zone, and currency it chose, refusing a currency the lock keeps", async ({
+  test("the form creates the first operator and saves the language, time zone, currency, and Help links it chose, refusing a currency the lock keeps", async ({
     page,
   }) => {
     const response = await page.goto(platformUrl("/setup"));
@@ -126,6 +131,28 @@ test.describe("web-platform initial setup", () => {
       .getByRole("option", { exact: true, name: SETUP_DEFAULT_LOCALE_LABEL })
       .click();
 
+    // Help links start on the official documentation, since nothing is saved,
+    // and the base address is asked for only once Custom URL is chosen.
+    await expect(
+      page.getByRole("radio", { name: "Official documentation" })
+    ).toBeChecked();
+    await page.getByRole("radio", { name: "Custom URL" }).click();
+
+    const helpLinkBase = page.getByRole("textbox", {
+      name: /^Documentation base address/u,
+    });
+
+    // A protocol-relative address is another host to a browser, so it is
+    // refused beside the field before anything is created.
+    await fillField(helpLinkBase, "//docs.example.com");
+    await page.getByRole("button", { name: "Create administrator" }).click();
+    await expect(helpLinkBase).toHaveAttribute("aria-invalid", "true");
+    await expect(helpLinkBase).toHaveAccessibleDescription(
+      /Enter an absolute HTTP or HTTPS URL, or a path on this host such as \/help/u
+    );
+
+    await fillField(helpLinkBase, "/help");
+
     const chooseCurrency = async (label: string): Promise<void> => {
       await fillField(currencyInput, label);
       await page.getByRole("option", { exact: true, name: label }).click();
@@ -152,6 +179,7 @@ test.describe("web-platform initial setup", () => {
     expect(savedDefaultLocale()).toBe(SETUP_DEFAULT_LOCALE_CODE);
     expect(savedDefaultCurrency()).toBe(SETUP_DEFAULT_CURRENCY_CODE);
     expect(savedDefaultTimezone()).toBe(SETUP_TIMEZONE);
+    expect(savedHelpLinks()).toBe("custom /help");
 
     // A fresh document rather than the Action's client-side redirect: `<html
     // lang>` is written by the inline script in the root layout, which only runs

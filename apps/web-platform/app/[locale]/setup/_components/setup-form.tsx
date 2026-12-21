@@ -11,12 +11,17 @@ import { PASSWORD_MIN_LENGTH } from "@publira/utils/password";
 import { Suspense } from "react";
 
 import { CurrencyCombobox } from "#components/currency-combobox";
+import { HelpLinkFields } from "#components/help-link-fields";
 import { Message } from "#components/message";
 import { currencyItems } from "#lib/currency-items";
 import { getMessages } from "#lib/get-messages";
+import { OFFICIAL_HELP_LINK_POLICY } from "#lib/help-link-policy-shared";
 import { getInitialLocaleCandidate } from "#lib/initial-locale";
 import { getLocale } from "#lib/locale";
-import { getPlatformCurrencyForSetup } from "#lib/platform-settings";
+import {
+  getPlatformCurrencyForSetup,
+  getPlatformHelpLinkPolicyForSetup,
+} from "#lib/platform-settings";
 
 import { setupAction } from "../_lib/actions";
 import { SetupTimezoneCombobox } from "./setup-timezone-combobox";
@@ -24,12 +29,14 @@ import { SetupTimezoneCombobox } from "./setup-timezone-combobox";
 export const SetupForm = async () => {
   // Nothing is stored yet, so the header decides which option opens selected.
   // The saved value is whatever the operator submits from this list.
-  const [locale, t, initialDefaultLocale, storedCurrency] = await Promise.all([
-    getLocale(),
-    getMessages(),
-    getInitialLocaleCandidate(),
-    getPlatformCurrencyForSetup(),
-  ]);
+  const [locale, t, initialDefaultLocale, storedCurrency, storedHelpLinks] =
+    await Promise.all([
+      getLocale(),
+      getMessages(),
+      getInitialLocaleCandidate(),
+      getPlatformCurrencyForSetup(),
+      getPlatformHelpLinkPolicyForSetup(),
+    ]);
 
   // The currency starts on the one `publiractl setup` saved, so confirming
   // the form keeps it; on a platform with no settings, the operator chooses
@@ -40,6 +47,11 @@ export const SetupForm = async () => {
 
   const currencyLocked = savedCurrency?.defaultCurrencyLocked ?? false;
   const currencyUnread = storedCurrency.state === "failed";
+
+  // The Help links choice starts on the stored policy for the same reason, and
+  // on the official documentation where nothing is stored. One that could not
+  // be read is read-only and posts nothing, which keeps it.
+  const helpLinksUnread = storedHelpLinks.state === "failed";
 
   const localeItems = getLocales().map((value) => ({
     label: getLocaleLabel(value),
@@ -223,6 +235,22 @@ export const SetupForm = async () => {
           ) : null}
         </Field.Content>
       </Field.Root>
+
+      <HelpLinkFields
+        disabled={helpLinksUnread}
+        initialPolicy={
+          storedHelpLinks.state === "saved"
+            ? storedHelpLinks.helpLinkPolicy
+            : OFFICIAL_HELP_LINK_POLICY
+        }
+      />
+      {helpLinksUnread ? (
+        <FormMessage variant="destructive">
+          <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+            <Message message="platform.auth.setup.help_links_load_failed" />
+          </Suspense>
+        </FormMessage>
+      ) : null}
 
       <ActionForm.Submit className="mt-2 w-full">
         <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>

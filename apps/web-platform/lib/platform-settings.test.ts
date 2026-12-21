@@ -5,6 +5,7 @@ import {
   ErrorInfoSchema,
   RPC_ERROR_REASON,
 } from "@publira/api-client/errors";
+import { HelpLinkMode } from "@publira/api-client/platform/settings";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
@@ -91,6 +92,48 @@ describe("platform-settings", () => {
       publicId: "usr_1",
       role: "platform_super_admin",
     });
+  });
+
+  it("returns the saved Help link policy with the settings", async () => {
+    mockGetPlatformSettingsApi.mockResolvedValueOnce({
+      settings: {
+        defaultCurrency: "USD",
+        defaultLocale: "en",
+        defaultTimezone: "UTC",
+        helpLinkPolicy: {
+          customBaseUrl: "https://docs.example.com/fork",
+          mode: HelpLinkMode.CUSTOM,
+        },
+      },
+    });
+
+    const { getPlatformSettings } = await import("./platform-settings");
+
+    await expect(getPlatformSettings()).resolves.toMatchObject({
+      helpLinkPolicy: {
+        customBaseUrl: "https://docs.example.com/fork",
+        mode: "custom",
+      },
+      ok: true,
+    });
+  });
+
+  it("leaves the Help link policy out when the response carries none it knows", async () => {
+    mockGetPlatformSettingsApi.mockResolvedValueOnce({
+      settings: {
+        defaultCurrency: "USD",
+        defaultLocale: "en",
+        defaultTimezone: "UTC",
+        helpLinkPolicy: { customBaseUrl: "", mode: HelpLinkMode.UNSPECIFIED },
+      },
+    });
+
+    const { getPlatformSettings } = await import("./platform-settings");
+
+    const result = await getPlatformSettings();
+
+    expect(result.ok).toBe(true);
+    expect(result.ok && result.helpLinkPolicy).toBeUndefined();
   });
 
   it("returns the default time zone, locale, and currency when loading succeeds", async () => {
@@ -698,6 +741,232 @@ describe("platform-settings", () => {
         await import("./platform-settings");
 
       await expect(getPlatformCurrencyForSetup()).resolves.toEqual({
+        state: "failed",
+      });
+    });
+  });
+
+  describe("updatePlatformHelpLinkPolicy", () => {
+    it("sends the policy with the stored locale, time zone, and revision", async () => {
+      mockGetPlatformSettingsApi.mockResolvedValueOnce(stored(false));
+      mockUpdatePlatformSettingsApi.mockResolvedValueOnce({
+        settings: {
+          defaultCurrency: "USD",
+          defaultLocale: "ja",
+          defaultTimezone: "Asia/Tokyo",
+          helpLinkPolicy: { customBaseUrl: "/help", mode: HelpLinkMode.CUSTOM },
+          revision: BigInt(savedRevision),
+        },
+      });
+
+      const { updatePlatformHelpLinkPolicy } =
+        await import("./platform-settings");
+
+      const result = await updatePlatformHelpLinkPolicy(
+        { customBaseUrl: "/help", mode: "custom" },
+        "en"
+      );
+
+      expect(result).toEqual({
+        helpLinkPolicy: { customBaseUrl: "/help", mode: "custom" },
+        ok: true,
+      });
+      // No currency: the API keeps the stored one when a save names none.
+      expect(mockUpdatePlatformSettingsApi).toHaveBeenCalledWith(
+        {
+          defaultLocale: "ja",
+          defaultTimezone: "Asia/Tokyo",
+          expectedRevision: BigInt(storedRevision),
+          helpLinkPolicy: {
+            customBaseUrl: "/help",
+            mode: HelpLinkMode.CUSTOM,
+          },
+        },
+        { headers: { Authorization: "Bearer session-token" } }
+      );
+    });
+
+    it("sends no base with a mode other than Custom URL", async () => {
+      mockGetPlatformSettingsApi.mockResolvedValueOnce(stored(false));
+      mockUpdatePlatformSettingsApi.mockResolvedValueOnce({
+        settings: {
+          helpLinkPolicy: { customBaseUrl: "", mode: HelpLinkMode.DISABLED },
+        },
+      });
+
+      const { updatePlatformHelpLinkPolicy } =
+        await import("./platform-settings");
+
+      await expect(
+        updatePlatformHelpLinkPolicy(
+          { customBaseUrl: "/help", mode: "disabled" },
+          "en"
+        )
+      ).resolves.toEqual({
+        helpLinkPolicy: { customBaseUrl: "", mode: "disabled" },
+        ok: true,
+      });
+      expect(mockUpdatePlatformSettingsApi).toHaveBeenCalledWith(
+        expect.objectContaining({
+          helpLinkPolicy: { customBaseUrl: "", mode: HelpLinkMode.DISABLED },
+        }),
+        expect.anything()
+      );
+    });
+
+    it("reports a save whose response carries no policy as failed", async () => {
+      mockGetPlatformSettingsApi.mockResolvedValueOnce(stored(false));
+      mockUpdatePlatformSettingsApi.mockResolvedValueOnce({
+        settings: {
+          defaultCurrency: "USD",
+          defaultLocale: "ja",
+          defaultTimezone: "Asia/Tokyo",
+          revision: BigInt(savedRevision),
+        },
+      });
+
+      const { updatePlatformHelpLinkPolicy } =
+        await import("./platform-settings");
+
+      await expect(
+        updatePlatformHelpLinkPolicy(
+          { customBaseUrl: "", mode: "disabled" },
+          "en"
+        )
+      ).resolves.toEqual({
+        message:
+          "Could not save the Help links setting. Please try again later.",
+        ok: false,
+      });
+    });
+
+    it("places a refused base beside its field", async () => {
+      mockGetPlatformSettingsApi.mockResolvedValueOnce(stored(false));
+      mockUpdatePlatformSettingsApi.mockRejectedValueOnce(
+        new ConnectError(
+          "invalid help link base",
+          Code.InvalidArgument,
+          undefined,
+          [
+            {
+              desc: BadRequestSchema,
+              value: {
+                fieldViolations: [
+                  { field: "help_link_policy.custom_base_url" },
+                ],
+              },
+            },
+          ]
+        )
+      );
+
+      const { updatePlatformHelpLinkPolicy } =
+        await import("./platform-settings");
+
+      const message =
+        "Enter an absolute HTTP or HTTPS URL, or a path on this host such as /help, without a user name, a password, a query, or a fragment.";
+
+      await expect(
+        updatePlatformHelpLinkPolicy(
+          { customBaseUrl: "https://docs.example.com:bad", mode: "custom" },
+          "en"
+        )
+      ).resolves.toEqual({ customBaseUrlError: message, ok: false, message });
+    });
+
+    it("asks for a reload when the server refuses the save as stale", async () => {
+      mockGetPlatformSettingsApi.mockResolvedValueOnce(stored(false));
+      mockUpdatePlatformSettingsApi.mockRejectedValueOnce(
+        new ConnectError("revision mismatch", Code.FailedPrecondition)
+      );
+
+      const { updatePlatformHelpLinkPolicy } =
+        await import("./platform-settings");
+
+      await expect(
+        updatePlatformHelpLinkPolicy(
+          { customBaseUrl: "", mode: "official" },
+          "en"
+        )
+      ).resolves.toEqual({
+        message:
+          "Another session changed the platform settings, so nothing was saved. Reload the screen and try again.",
+        ok: false,
+      });
+    });
+
+    it("saves nothing when the read before the save fails", async () => {
+      mockGetPlatformSettingsApi.mockResolvedValueOnce({ settings: undefined });
+
+      const { updatePlatformHelpLinkPolicy } =
+        await import("./platform-settings");
+
+      await expect(
+        updatePlatformHelpLinkPolicy(
+          { customBaseUrl: "", mode: "official" },
+          "en"
+        )
+      ).resolves.toMatchObject({ ok: false });
+      expect(mockUpdatePlatformSettingsApi).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("getPlatformHelpLinkPolicyForSetup", () => {
+    it("reads the stored policy without a session", async () => {
+      mockCheckSetupStatusApi.mockResolvedValueOnce({
+        defaultLocale: "en",
+        helpLinkPolicy: { customBaseUrl: "", mode: HelpLinkMode.DISABLED },
+        setupCompleted: false,
+      });
+
+      const { getPlatformHelpLinkPolicyForSetup } =
+        await import("./platform-settings");
+
+      await expect(getPlatformHelpLinkPolicyForSetup()).resolves.toEqual({
+        helpLinkPolicy: { customBaseUrl: "", mode: "disabled" },
+        state: "saved",
+      });
+      expect(mockVerifyPlatformSession).not.toHaveBeenCalled();
+      expect(mockCacheTag).toHaveBeenCalledWith("platform:settings");
+    });
+
+    it("answers that nothing is saved when the platform has no settings row", async () => {
+      mockCheckSetupStatusApi.mockResolvedValueOnce({
+        defaultLocale: "",
+        setupCompleted: false,
+      });
+
+      const { getPlatformHelpLinkPolicyForSetup } =
+        await import("./platform-settings");
+
+      await expect(getPlatformHelpLinkPolicyForSetup()).resolves.toEqual({
+        state: "none",
+      });
+    });
+
+    it("reports a failed read when settings are saved but carry no policy", async () => {
+      mockCheckSetupStatusApi.mockResolvedValueOnce({
+        defaultLocale: "en",
+        setupCompleted: false,
+      });
+
+      const { getPlatformHelpLinkPolicyForSetup } =
+        await import("./platform-settings");
+
+      await expect(getPlatformHelpLinkPolicyForSetup()).resolves.toEqual({
+        state: "failed",
+      });
+    });
+
+    it("reports a failed read when the status cannot be read", async () => {
+      mockCheckSetupStatusApi.mockRejectedValueOnce(
+        new ConnectError("platform api unavailable", Code.Unavailable)
+      );
+
+      const { getPlatformHelpLinkPolicyForSetup } =
+        await import("./platform-settings");
+
+      await expect(getPlatformHelpLinkPolicyForSetup()).resolves.toEqual({
         state: "failed",
       });
     });

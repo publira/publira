@@ -15,6 +15,11 @@ import { cacheLife, cacheTag } from "next/cache";
 
 import { apiClient, buildInitialSetupHeaders } from "./api-client";
 import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
+import {
+  HELP_LINK_CUSTOM_BASE_URL_VIOLATION,
+  toHelpLinkPolicyMessage,
+} from "./help-link-policy";
+import type { HelpLinkPolicy } from "./help-link-policy-shared";
 import { getMessagesFor } from "./messages";
 import { passwordRefusalMessage } from "./password-refusal";
 import { platformSetupStatusCacheTag } from "./setup-status";
@@ -157,6 +162,8 @@ export type SetupResult =
       message: string;
       /** Setup already ran; the caller sends the operator to login instead. */
       alreadyCompleted: boolean;
+      /** A message for the Help links base field, when the server refused it. */
+      helpLinkCustomBaseUrlError?: string;
     };
 
 export interface CreateInitialUserInput {
@@ -171,6 +178,11 @@ export interface CreateInitialUserInput {
   /** IANA zone every tenant created without one starts on. */
   defaultTimezone: string;
   email: string;
+  /**
+   * Where the Platform Console's Help links lead. Absent keeps the stored
+   * policy, which is how one that could not be read is left as it is.
+   */
+  helpLinkPolicy?: HelpLinkPolicy;
   /** Locale the failure copy is rendered in, not the value being saved. */
   locale: Locale;
   name: string;
@@ -182,6 +194,7 @@ export const createInitialUser = async ({
   defaultLocale,
   defaultTimezone,
   email,
+  helpLinkPolicy,
   locale,
   name,
   password,
@@ -189,12 +202,16 @@ export const createInitialUser = async ({
   try {
     await apiClient.setup.createInitialUser(
       {
-        defaultCurrency: defaultCurrency ?? "",
         defaultLocale,
         defaultTimezone,
         email,
         name,
         password,
+        defaultCurrency: defaultCurrency ?? "",
+        helpLinkPolicy:
+          helpLinkPolicy === undefined
+            ? undefined
+            : toHelpLinkPolicyMessage(helpLinkPolicy),
       },
       await buildInitialSetupHeaders()
     );
@@ -224,21 +241,36 @@ export const createInitialUser = async ({
       overrides["invalid-argument"] = t("platform.auth.setup.timezone_invalid");
     }
 
+    const helpLinkBaseRefused = rpcErrorHasFieldViolation(
+      error,
+      HELP_LINK_CUSTOM_BASE_URL_VIOLATION
+    );
+
+    if (helpLinkBaseRefused) {
+      overrides["invalid-argument"] = t(
+        "platform.help_links.custom_base_url_invalid"
+      );
+    }
+
     const passwordRefusal = passwordRefusalMessage(t, error, "password");
 
     if (passwordRefusal) {
       overrides["invalid-argument"] = passwordRefusal;
     }
 
+    const message = rpcErrorMessage(
+      error,
+      t("platform.auth.errors.setup_failed"),
+      { locale, overrides }
+    );
+
     return {
       // `already_exists` is only ever raised here for "setup already completed"
       // (`server/api/platformapi/setup_handlers.go`).
       alreadyCompleted: rpcErrorDisposition(error) === "conflict",
-      message: rpcErrorMessage(error, t("platform.auth.errors.setup_failed"), {
-        locale,
-        overrides,
-      }),
+      helpLinkCustomBaseUrlError: helpLinkBaseRefused ? message : undefined,
       ok: false,
+      message,
     };
   }
 };

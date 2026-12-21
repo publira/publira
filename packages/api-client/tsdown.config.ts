@@ -41,6 +41,7 @@ export default defineConfig({
     "src/email/renderer.ts",
     "src/platform/auth.ts",
     "src/platform/client.ts",
+    "src/platform/settings.ts",
     "src/platform/types.ts",
   ],
   format: "esm",

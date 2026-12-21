@@ -2,7 +2,7 @@
 title: Platform defaults and policies
 description: Choose the defaults, security settings, rate limits, community limits, and retention periods every tenant inherits, and what a tenant can change for itself.
 published: 2026-10-06
-updated: 2026-12-17
+updated: 2026-12-21
 ---
 
 An install runs on a handful of settings that no tenant owns: the language, time zone, and currency new tenants start from, the limits that keep one reader or one address from overwhelming the platform, and how long expiring records are kept. This page says what each group protects against, how to change it, and which parts a tenant's administrators can change for their own tenant.
@@ -16,6 +16,7 @@ Each group can be set from the Platform Console or from `publiractl`, run the wa
 | Group | Platform Console | `publiractl` |
 | --- | --- | --- |
 | The default language, time zone, and currency | **General**, under **Platform** | `platform set`, `platform show` |
+| Where the Platform Console's Help links lead | **General**, under **Platform** | None |
 | Two-step verification, whether tenants may issue coins, and the disposable email domain list | **Security**, under **Policies** | `policy set`, `policy show` |
 | The sign-in, password, purchase, ticket, mail, reader action, page view, API key, and anonymous read limits | **Rate limits**, under **Policies** | `policy set`, `policy show` |
 | The comment, report, rating, contact, viewer, and notification settings limits | **Community**, under **Policies** | `policy set`, `policy show` |
@@ -23,7 +24,7 @@ Each group can be set from the Platform Console or from `publiractl`, run the wa
 
 ![The Platform Console's sidebar: General under Platform, Email, Storage, Search, and Web Push under Services, and Security, Rate limits, Community, and Retention under Policies.](./platform-policies-sidebar.png)
 
-Both write through the same code. A `set` command changes only the values its flags name and keeps the rest, and a page in the Platform Console saves every value on it at once. A save that changes nothing is not recorded; any other save is recorded in **Audit logs** as **Updated platform settings**, **Updated the platform policy**, or **Updated the retention defaults**. The **Security**, **Rate limits**, **Community**, and **Retention** pages do not overwrite a save they have not seen: if someone saved that page after you opened it, the Platform Console refuses with "Another operator changed these settings, so nothing was saved. Reload and try again." **Security**, **Rate limits**, and **Community** are saved as one policy, so a save of any one of them refuses a stale copy of the others too, and keeps the values the other two show as they are stored. The three forms on **General settings** do not check this: each saves its own value over whatever is stored, and keeps the other values as stored. `publiractl` reads the stored values just before it writes them, and if another save lands between the two, it exits `1`, after which running the same command again applies its flags over that save.
+Both write through the same code. A `set` command changes only the values its flags name and keeps the rest, and a page in the Platform Console saves every value on it at once. A save that changes nothing is not recorded; any other save is recorded in **Audit logs** as **Updated platform settings**, **Updated the platform policy**, or **Updated the retention defaults**. The **Security**, **Rate limits**, **Community**, and **Retention** pages do not overwrite a save they have not seen: if someone saved that page after you opened it, the Platform Console refuses with "Another operator changed these settings, so nothing was saved. Reload and try again." **Security**, **Rate limits**, and **Community** are saved as one policy, so a save of any one of them refuses a stale copy of the others too, and keeps the values the other two show as they are stored. The four forms on **General settings** do not check this: each saves its own value over whatever is stored, and keeps the other values as stored. `publiractl` reads the stored values just before it writes them, and if another save lands between the two, it exits `1`, after which running the same command again applies its flags over that save.
 
 An Operator or a Super admin can save these pages. An Auditor sees the same forms and has the save refused.
 
@@ -31,15 +32,23 @@ Until a policy is saved, the **Setup status** card on the Platform Console's das
 
 ## Platform defaults
 
-**General settings** holds three values, each with its own save button.
+**General settings** holds four values, each with its own save button.
 
-![General settings: Default language with Save default language, Default time zone with Save default time zone, and Default currency, read-only because a tenant that sells in it has a purchase, with Save default currency.](./platform-policies-general.png)
+![General settings: Default language with Save default language, Default time zone with Save default time zone, Default currency, read-only because a tenant that sells in it has a purchase, with Save default currency, and Help links with Official documentation chosen and Save Help links.](./platform-policies-general.png)
 
 **Default language** is the language the Platform Console is shown in to an operator who has not chosen one, its sign-in screen included, and the language of the mail the Platform Console sends its operators, such as a password reset. It does not decide any tenant's language: every tenant is given its own default language when it is created, as [Tenants](./2-tenants.md#before-you-create-a-tenant) describes. The first operator chose this value on the setup screen.
 
 **Default time zone** is the time zone a new tenant starts on when it is created without one, and the one the Platform Console shows and counts dates in. A tenant keeps the time zone it was created on, so changing the default moves only tenants created afterwards. A tenant's administrators change its time zone from the tenant console. The first operator chose this value on the setup screen, which offered the time zone of their browser.
 
 **Default currency** is the currency every tenant whose administrators have not saved **Payment settings** sells in, so it is the currency that tenant's prices are entered and shown in. A tenant that saves its payment settings keeps the currency saved there, and the default no longer reaches it. Find it in the list by its name or by its ISO 4217 code, such as `EUR`. It cannot change once a tenant that sells in it has sold anything: the field is then read-only and says why, and `publiractl` refuses the change too, until each such tenant has saved its payment settings with a currency of its own. `publiractl setup` and the Platform Console's setup screen ask for it when the install is set up, which is the time to choose it.
+
+**Help links** is where the Help links in the Platform Console lead. Choose one of:
+
+- **Official documentation**: Publira's own documentation. An install that has saved no choice uses this.
+- **Custom URL**: documentation you host, such as the documentation of a fork, under the **Documentation base address** you enter. The address is an absolute `http` or `https` URL, such as `https://docs.example.com`, or a path on the Platform Console's own host, such as `/help`, for an install whose operators cannot reach the official documentation and whose edge serves a copy there. It cannot include a user name, a password, a query, or a fragment, and an address the Platform Console refuses is explained beside the field, leaving the saved choice as it was.
+- **Disabled**: no Help links.
+
+The first operator chose this value on the setup screen, which started on **Official documentation**. Only the Platform Console changes it: `publiractl` has no command for it.
 
 From the command line:
 

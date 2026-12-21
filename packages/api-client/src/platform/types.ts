@@ -26,7 +26,10 @@ export type {
   TestPlatformSearchConnectionResponse,
 } from "../gen/publira/platform/v1/search_pb.js";
 
-export type { PlatformSettings } from "../gen/publira/platform/v1/settings_pb.js";
+export type {
+  HelpLinkPolicy,
+  PlatformSettings,
+} from "../gen/publira/platform/v1/settings_pb.js";
 
 export type {
   PlatformStorageCheck,

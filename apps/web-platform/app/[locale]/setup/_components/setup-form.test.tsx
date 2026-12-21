@@ -5,8 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SetupForm } from "./setup-form";
 
-const { mockGetPlatformCurrencyForSetup } = vi.hoisted(() => ({
+const {
+  mockGetPlatformCurrencyForSetup,
+  mockGetPlatformHelpLinkPolicyForSetup,
+} = vi.hoisted(() => ({
   mockGetPlatformCurrencyForSetup: vi.fn(),
+  mockGetPlatformHelpLinkPolicyForSetup: vi.fn(),
 }));
 
 vi.mock("#lib/initial-locale", () => ({
@@ -15,11 +19,13 @@ vi.mock("#lib/initial-locale", () => ({
 
 vi.mock("#lib/platform-settings", () => ({
   getPlatformCurrencyForSetup: mockGetPlatformCurrencyForSetup,
+  getPlatformHelpLinkPolicyForSetup: mockGetPlatformHelpLinkPolicyForSetup,
 }));
 
 vi.mock("../_lib/actions", () => ({ setupAction: vi.fn() }));
 
 vi.mock("#components/client-message", () => ({
+  ClientMessage: ({ message }: { message: string }) => message,
   useClientMessages: () => (message: string) => message,
 }));
 
@@ -51,7 +57,19 @@ const postedTimezone = (container: HTMLElement) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockGetPlatformCurrencyForSetup.mockResolvedValue({ state: "none" });
+  mockGetPlatformHelpLinkPolicyForSetup.mockResolvedValue({ state: "none" });
 });
+
+const helpLinkMode = (name: string) =>
+  screen.getByRole<HTMLElement>("radio", { name });
+
+/** What submitting the form would post under `name`. */
+const posted = (container: HTMLElement, name: string) => {
+  const form = container.querySelector("form");
+
+  return form ? new FormData(form).getAll(name) : [];
+};
 
 afterEach(() => {
   cleanup();
@@ -138,6 +156,56 @@ describe("SetupForm time zone", () => {
     expect(postedTimezone(container)?.value).toBe("America/Los_Angeles");
     expect(
       screen.getByText("platform.auth.setup.default_timezone_help")
+    ).toBeDefined();
+  });
+});
+
+describe("SetupForm Help links", () => {
+  it("starts on the official documentation when nothing is saved", async () => {
+    render(await SetupForm());
+
+    expect(
+      helpLinkMode("platform.help_links.official_label").getAttribute(
+        "aria-checked"
+      )
+    ).toBe("true");
+    expect(
+      screen.queryByText("platform.help_links.custom_base_url_label")
+    ).toBeNull();
+  });
+
+  it("starts on the saved policy, its base included", async () => {
+    mockGetPlatformHelpLinkPolicyForSetup.mockResolvedValue({
+      helpLinkPolicy: { customBaseUrl: "/help", mode: "custom" },
+      state: "saved",
+    });
+
+    const { container } = render(await SetupForm());
+
+    expect(
+      helpLinkMode("platform.help_links.custom_label").getAttribute(
+        "aria-checked"
+      )
+    ).toBe("true");
+    expect(posted(container, "help_link_mode")).toEqual(["custom"]);
+    expect(posted(container, "help_link_custom_base_url")).toEqual(["/help"]);
+  });
+
+  it("shows a policy it could not read read-only with the reason, and posts none", async () => {
+    mockGetPlatformHelpLinkPolicyForSetup.mockResolvedValue({
+      state: "failed",
+    });
+
+    const { container } = render(await SetupForm());
+
+    expect(
+      helpLinkMode("platform.help_links.official_label").getAttribute(
+        "aria-disabled"
+      )
+    ).toBe("true");
+    expect(posted(container, "help_link_mode")).toEqual([]);
+    expect(
+      screen.getByText("platform.auth.setup.help_links_load_failed")
     ).toBeDefined();
   });
 });

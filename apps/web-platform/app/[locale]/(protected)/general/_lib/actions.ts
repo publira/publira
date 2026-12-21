@@ -4,7 +4,7 @@ import { getLocales } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
 import { isValidTimeZone } from "@publira/utils";
-import { toFormErrorMessage } from "@publira/utils/field-errors";
+import { toFieldErrors, toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 import { z } from "zod";
@@ -12,6 +12,11 @@ import { z } from "zod";
 import { platformAuditLogsCacheTag } from "#lib/audit-logs";
 import { withPlatformSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
+import { helpLinkPolicyFormSchema } from "#lib/help-link-policy";
+import {
+  HELP_LINK_CUSTOM_BASE_URL_ERROR,
+  HELP_LINK_FIELD_NAMES,
+} from "#lib/help-link-policy-shared";
 import { getPlatformLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import {
@@ -19,6 +24,7 @@ import {
   updatePlatformDefaultCurrency,
   updatePlatformDefaultLocale,
   updatePlatformDefaultTimezone,
+  updatePlatformHelpLinkPolicy,
 } from "#lib/platform-settings";
 import { platformSetupStatusCacheTag } from "#lib/setup-status";
 
@@ -198,6 +204,67 @@ export const updatePlatformDefaultCurrencyAction = async (
 
   return {
     message: t("platform.settings.default_currency_saved"),
+    ok: true,
+  };
+};
+
+export const updatePlatformHelpLinkPolicyAction = async (
+  _prevState: ActionForm.State,
+  formData: FormData
+): Promise<ActionForm.State> => {
+  await assertSameOrigin();
+  const { locale, t } = await loadActionCatalog();
+  const schema = await helpLinkPolicyFormSchema(locale);
+
+  const parsed = schema.safeParse(
+    toFormDataInput(formData, {
+      helpLinkCustomBaseUrl: {
+        kind: "value",
+        name: HELP_LINK_FIELD_NAMES.customBaseUrl,
+      },
+      helpLinkMode: { kind: "value", name: HELP_LINK_FIELD_NAMES.mode },
+    })
+  );
+
+  if (!parsed.success) {
+    return {
+      fieldErrors: toFieldErrors(parsed.error),
+      message: toFormErrorMessage(parsed.error, { locale }),
+      ok: false,
+    };
+  }
+
+  // The form always posts a mode, so one missing is a request the form did
+  // not build, and there is nothing to save.
+  if (parsed.data === undefined) {
+    return {
+      message: t("platform.help_links.mode_required"),
+      ok: false,
+    };
+  }
+
+  const helpLinkPolicy = parsed.data;
+
+  const result = await withPlatformSessionReauth(() =>
+    updatePlatformHelpLinkPolicy(helpLinkPolicy, locale)
+  );
+
+  if (!result.ok) {
+    return {
+      fieldErrors:
+        result.customBaseUrlError === undefined
+          ? undefined
+          : { [HELP_LINK_CUSTOM_BASE_URL_ERROR]: result.customBaseUrlError },
+      message: result.message,
+      ok: false,
+    };
+  }
+
+  updateTag(platformSettingsCacheTag);
+  updateTag(platformAuditLogsCacheTag);
+
+  return {
+    message: t("platform.settings.help_links_saved"),
     ok: true,
   };
 };
