@@ -293,6 +293,21 @@ describe("EpisodeTitleForm drafts", () => {
     expect(window.localStorage.getItem(DRAFT_KEY)).toBeNull();
   });
 
+  it("leaves alone a draft another tab keeps over a newer saved title", () => {
+    renderForm();
+
+    act(() => {
+      keepDraft("Episode 1 — Noon", "Episode 1 — Morning");
+      window.dispatchEvent(new StorageEvent("storage", { key: DRAFT_KEY }));
+    });
+
+    expect(titleInput().value).toBe(SAVED_TITLE);
+    expect(keptDraft()).toEqual({
+      base: "Episode 1 — Morning",
+      title: "Episode 1 — Noon",
+    });
+  });
+
   it("ignores a kept value it cannot read", () => {
     window.localStorage.setItem(DRAFT_KEY, "Episode 1 — Dusk");
 

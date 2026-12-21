@@ -55,6 +55,17 @@ const parseTitleDraft = (stored: string | null): TitleDraft | null => {
   }
 };
 
+/**
+ * Whether `value` is what `savedTitle` already is: the update trims the title,
+ * so whitespace around the saved one is no change to keep.
+ */
+const isSavedAs = (value: string, savedTitle: string) =>
+  value.trim() === savedTitle;
+
+/** Whether `draft` was typed over another title than `savedTitle`, or keeps nothing. */
+const isStaleDraft = (draft: TitleDraft, savedTitle: string) =>
+  draft.base !== savedTitle || isSavedAs(draft.title, savedTitle);
+
 const noDraftOnServer = () => null;
 
 /**
@@ -129,12 +140,8 @@ export const EpisodeTitleField = ({
   const [savedTitle, setSavedTitle] = useState(initialTitle);
   const [leavingTo, setLeavingTo] = useState<string | null>(null);
 
-  // The update trims the title, so whitespace around the saved one is no
-  // change to keep.
-  const isSaved = (value: string) => value.trim() === savedTitle;
-
-  const stale =
-    draft !== null && (draft.base !== savedTitle || isSaved(draft.title));
+  const isSaved = (value: string) => isSavedAs(value, savedTitle);
+  const stale = draft !== null && isStaleDraft(draft, savedTitle);
 
   const restored = typed === null && !closed && draft !== null && !stale;
 
@@ -153,11 +160,17 @@ export const EpisodeTitleField = ({
     }
   });
 
+  // Only what the field finds when it mounts — such as the draft its own
+  // update left before redirecting — is known to be behind the episode. A
+  // draft another tab writes later is stale here only because this tab's
+  // saved title is the older one, so it is left alone.
   useEffect(() => {
-    if (stale && typed === null) {
+    const found = parseTitleDraft(readFormDraft(draftKey));
+
+    if (found !== null && isStaleDraft(found, initialTitle)) {
       removeFormDraft(draftKey);
     }
-  }, [draftKey, stale, typed]);
+  }, [draftKey, initialTitle]);
 
   // `beforeunload` covers a reload, a closed tab, and a link out of the
   // console; a link to another of its routes, such as another language's tab,
