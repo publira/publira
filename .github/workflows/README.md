@@ -243,6 +243,7 @@ Implementation:
 | `Test / Bootstrap (PostgreSQL <major>)` | `pnpm e2e:bootstrap` on [each PostgreSQL major](#postgresql-majors): empty volume, `pnpm run setup`, DB restart, `pnpm dev:all`. | [`e2e/bootstrap/README.md`](../../e2e/bootstrap/README.md) |
 | `Test / Routing` | `pnpm e2e:routing`: host, `/rpc`, and `/images` connectivity on Traefik, nginx, and Caddy. | [`e2e/routing/README.md`](../../e2e/routing/README.md) |
 | `Test / Deploy` | `pnpm check:deploy`, which also runs the checkout's `publiractl env generate` against `.env.example` and renders the Compose file from the release archive extracted away from the checkout, then `pnpm verify:docker:full` and `pnpm smoke:deploy`: the deployment Compose file brought up from that archive with every image, set up, and reached through its edge, including an image resized through libvips. | [`infra/deploy/README.md`](../../infra/deploy/README.md) |
+| `Test / Upgrade` | `pnpm verify:docker:full` and `pnpm smoke:upgrade`: a Compose install of the newest release, from the archive and the images it published and seeded with its own development seed, upgraded to the images built from the change with the commands of the upgrade runbook, which [`scripts/smoke-upgrade-compose.sh`](../../scripts/smoke-upgrade-compose.sh) runs and the runbook quotes; the `upgrade` Playwright group checks every step where the two releases run together, the finished upgrade, and the previous release restored from the runbook's backup. | [`e2e/README.md`](../../e2e/README.md#rolling-upgrade), [`docs/README.md`](../../docs/README.md#commands-a-script-runs) |
 | `Build` | `pnpm build` for Web and `pnpm build:server` for Go; on `main`, saves the `build` Go build cache every job that builds the server restores. | This file |
 | `Cache / Prune Go build` | On `main` only: deletes every Go build cache entry on `main` but the newest of each kind. | This file |
 | `Cache / Prune Playwright browsers` | On `main` only: deletes every Playwright browser cache entry on `main` but the newest. | This file |
@@ -281,10 +282,10 @@ A push to a pull request cancels the `CI` run still going for its previous commi
 | Trigger | Host CI | Docker |
 | --- | --- | --- |
 | `pull_request` to main / `merge_group` / `push` to main | Only matching jobs through path filters. | Representatives of changed roles only; all targets when `docker_core` changes. |
-| `schedule` (daily at 03:00 UTC) | Only `Test / Bootstrap` and `Test / Deploy`. | Every target (nightly full). |
+| `schedule` (daily at 03:00 UTC) | Only `Test / Bootstrap`, `Test / Deploy`, and `Test / Upgrade`. | Every target (nightly full). |
 | `workflow_dispatch` | Every job. | Select `verify` (representatives) or `full` (all targets) through `docker_mode`. |
 
-Nightly full builds find cross-service drift that filters cannot catch. Host CI does not run nightly except **Test / Bootstrap** and **Test / Deploy**, which monitor rarely changed paths such as `compose.yaml` and `infra/deploy/compose.yaml`.
+Nightly full builds find cross-service drift that filters cannot catch. Host CI does not run nightly except **Test / Bootstrap**, **Test / Deploy**, and **Test / Upgrade**, which monitor rarely changed paths such as `compose.yaml` and `infra/deploy/compose.yaml`: the nightly run is what upgrades the previous release to a `main` whose `server/` or `apps/` changed.
 
 ## Path filters
 
@@ -312,6 +313,7 @@ For **every job**, changes to `.github/workflows/ci.yml` and `scripts/ci-plan-jo
 | `Test / Bootstrap` | `compose.yaml`, db, bootstrap, apps, packages, server, `package.json`, build inputs, storage init and seed |
 | `Test / Routing` | `compose.yaml`, `.devcontainer/**`, `infra/proxy/**`, `e2e/routing/**` |
 | `Test / Deploy` | `infra/deploy/**`, `infra/proxy/caddy/**`, `infra/docker/**`, `.dockerignore`, its two scripts and `scripts/package-deploy.sh`, `package.json`, and `server/cmd/publiractl/**` and `server/internal/deployenv/**`, whose `.env` generator the check runs |
+| `Test / Upgrade` | `db/**`, `proto/**`, `infra/deploy/**`, `infra/proxy/caddy/**`, `infra/docker/**`, `.dockerignore`, `scripts/package-deploy.sh`, `scripts/smoke-upgrade-compose.sh`, Playwright configuration, `e2e/tests/*.upgrade.spec.ts`, and `package.json`, which a release pull request changes; and, through the separate `test_upgrade_docs` filter, the page the upgrade follows, `docs/en/2-deployments/8-upgrading.md` |
 | `Build` | apps, packages, server, and build inputs |
 | `Docker` | The [role mapping for change detection](../../infra/docker/README.md#role-mapping-for-change-detection) |
 
@@ -464,6 +466,7 @@ A finding below high is printed in the log as `below high:` and passes. An entry
    | `Test / Bootstrap (PostgreSQL <major>)` | `pnpm e2e:bootstrap`, with `PUBLIRA_TEST_POSTGRES_IMAGE` set as for `Test / Restore` (`PUBLIRA_BOOTSTRAP_SKIP_DEV=1` if `pnpm dev:all` cannot stop) |
    | `Test / Routing` | `pnpm e2e:routing` |
    | `Test / Deploy` | `pnpm check:deploy`, then `pnpm verify:docker:full` and `pnpm smoke:deploy` |
+   | `Test / Upgrade` | `pnpm verify:docker:full`, then `pnpm smoke:upgrade` |
    | `Build` | `pnpm build` / `pnpm build:server` |
    | `Docker / <target>` | The exact CI `pnpm build:docker:…` line, or `pnpm verify:docker` |
 

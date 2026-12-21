@@ -56,6 +56,7 @@ This always tears down app processes and compose volumes, including on failure o
 | `pnpm e2e:search` | The full lifecycle on the OpenSearch search backend, running the `search` group alone; see [Catalog search on OpenSearch](#catalog-search-on-opensearch). |
 | `pnpm e2e:tracing` | The full lifecycle with every process tracing into a Jaeger of the stack's own, running the `tracing` group alone; see [Trace propagation](#trace-propagation). |
 | `pnpm e2e:restore` | Build, then back the seeded stack up and restore it into empty services as the backup runbook says, running the `restore` group on the restore; see [Backup and restore](#backup-and-restore). |
+| `pnpm smoke:upgrade` | Upgrade a Compose install of the newest release to the images `pnpm verify:docker:full` built, running the `upgrade` group at every step; see [Rolling upgrade](#rolling-upgrade). |
 | `pnpm test:e2e:lib` | Verify `PUBLIRA_E2E_RUN_DIR` isolation and compose-project locks (no Docker required; also run by `pnpm e2e`). |
 | `pnpm down:e2e` | Stop applications and remove compose resources, including volumes. |
 
@@ -142,6 +143,7 @@ Every project belongs to one of eight groups, and CI runs each group as a job of
 | `performance` | `viewer-performance` | A machine with nothing else running on it. |
 | `tracing` | `trace-propagation` | Every process tracing into the stack's Jaeger, which `PUBLIRA_E2E_TRACING=on` starts and no other group's stack runs. |
 | `restore` | `restore` | The services `scripts/backup-and-restore.sh` restored from a backup of the seed, which no other group's stack is. |
+| `upgrade` | `upgrade` | The Compose install `scripts/smoke-upgrade-compose.sh` upgrades, seeded with the previous release's development seed, which is not the E2E stack at all. |
 | `search` | `catalog-search`, `platform-search-settings` | The OpenSearch backend `pnpm e2e:search` starts and saves. |
 
 `PUBLIRA_E2E_GROUP` runs one group alone, through `pnpm e2e` or `pnpm test:e2e`; a name that is not a group fails the run before any test starts:
@@ -150,9 +152,9 @@ Every project belongs to one of eight groups, and CI runs each group as a job of
 PUBLIRA_E2E_GROUP=exclusive pnpm e2e
 ```
 
-A dependency between projects of two groups only orders work on a stack they share, so a group run drops it and keeps the dependencies inside the group. A project therefore must not need anything a project of another group leaves behind. Without `PUBLIRA_E2E_GROUP`, every group but `tracing` and `restore` runs on one stack, ordered by the whole graph described below.
+A dependency between projects of two groups only orders work on a stack they share, so a group run drops it and keeps the dependencies inside the group. A project therefore must not need anything a project of another group leaves behind. Without `PUBLIRA_E2E_GROUP`, every group but `tracing`, `restore`, and `upgrade` runs on one stack, ordered by the whole graph described below.
 
-`server-logs` belongs to every group. It is the teardown of every other project, so it reads the logs once everything before it has finished — in a run of the whole graph, in a group run, and in each shard of one.
+`server-logs` belongs to every group but `upgrade`, whose processes log to Docker rather than under `.run/logs/`. It is the teardown of every other project, so it reads the logs once everything before it has finished — in a run of the whole graph, in a group run, and in each shard of one.
 
 ### Order on one stack
 
@@ -225,6 +227,10 @@ The same variable chooses the image of the Go integration tests, the [bootstrap 
 ## Backup and restore
 
 `pnpm e2e:restore` builds the stack's processes and the `publiractl` image, `publira/publiractl:local`, and runs [`scripts/backup-and-restore.sh`](../scripts/backup-and-restore.sh) on them. The script seeds the stack with its bucket named `publira-images`, takes a backup with the commands of [Backup and restore](../docs/en/2-deployments/9-backup-and-restore.md), replaces PostgreSQL, RustFS, and Valkey with empty ones, restores the backup with the page's commands, and fails when a plain `pg_dump` of the restored database differs from one of the backup restored with its owners, grants, and policies, or the objects in the restored bucket differ from the ones backed up. It then starts the processes, waits for their readiness, runs the page's `db version` and `storage test`, and runs the `restore` group (`tests/backup.restore.spec.ts`): the tenant console's sign-in, a series' cover, and an episode's pages.
+
+## Rolling upgrade
+
+`pnpm smoke:upgrade` runs [`scripts/smoke-upgrade-compose.sh`](../scripts/smoke-upgrade-compose.sh) on the images `pnpm verify:docker:full` built. The script installs the newest release from the Compose archive and the images it published, adds that release's development seed and the `010_multi_tenant` scenario, and upgrades the install to the built images with the commands of [Upgrading](../docs/en/2-deployments/8-upgrading.md#on-the-docker-compose-install) while it keeps serving. It runs the `upgrade` group (`tests/rolling.upgrade.spec.ts`) at every step where the two releases run together — the previous release's processes on the migrated schema, either set of processes replaced first, the web apps rolled back — and once every process is replaced, then goes back to the previous release from the page's backup and runs the group again. The group signs the tenant console's administrator and the site's reader in, loads a series' cover and an episode's pages, reads the reader's purchases, checks that neither seeded tenant reaches the other's readers or series, and has the reader follow a series named for the step, expecting the follows of every step the database still holds. The release is chosen as `PUBLIRA_UPGRADE_SMOKE_FROM`, or the newest release tag without one.
 
 ## Readiness and failures
 
@@ -354,5 +360,7 @@ Job: **Test / E2E** (`.github/workflows/ci.yml`)
 Job: **Test / E2E Search** runs `pnpm e2e:search`. Its path filter is the OpenSearch backend and its wiring — the search packages under `server/`, `db/query/catalog_index.sql`, `infra/docker/opensearch/**`, the E2E compose file, lifecycle scripts, `package.json`, Playwright configuration, `tests/catalog.search.spec.ts`, `tests/platform.search-settings.spec.ts` and the Platform Console screen it drives, the helpers under `src/`, and `db/seeds/**`, whose rows the OpenSearch-only cases search for — and its failure artifact is `e2e-search-artifacts`.
 
 Job: **Test / Restore** runs `pnpm e2e:restore` once on each PostgreSQL major, as `Test / Restore (PostgreSQL 18)` and `Test / Restore (PostgreSQL 19)`; its path filter is in [the workflow overview](../.github/workflows/README.md#path-filters), and its failure artifact is `restore-artifacts-postgres-<major>`.
+
+Job: **Test / Upgrade** runs `pnpm verify:docker:full` and `pnpm smoke:upgrade`, on its path filter, every night, and on a release pull request; its failure artifact is `upgrade-artifacts`.
 
 See [the workflow overview](../.github/workflows/README.md) for job layout, filters, and failure triage.
