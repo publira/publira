@@ -4,7 +4,11 @@ import { LinkButton } from "@publira/ui-components/button";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import { FormMessage } from "@publira/ui-components/form-message";
 import * as SectionError from "@publira/ui-components/section-error";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import { formatDateTime, formatPlainYearMonth } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
@@ -141,14 +145,14 @@ const StatementContent = async ({
           <SectionError.Description>{result.message}</SectionError.Description>
         </SectionError.Heading>
         <SectionError.Actions>
-          <LinkButton
-            render={<Link href="/royalties/statements" />}
-            variant="outline"
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+          <Suspense fallback={<SkeletonButton className="w-32" />}>
+            <LinkButton
+              render={<Link href="/royalties/statements" />}
+              variant="outline"
+            >
               <Message message="admin.royalties.statement.back_to_list" />
-            </Suspense>
-          </LinkButton>
+            </LinkButton>
+          </Suspense>
         </SectionError.Actions>
       </SectionError.Root>
     );
@@ -191,14 +195,14 @@ const StatementContent = async ({
             </ConsoleSection.Description>
           </ConsoleSection.Heading>
           <ConsoleSection.Actions>
-            <LinkButton
-              href={royaltyStatementCsvPath(statement.period)}
-              variant="outline"
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+            <Suspense fallback={<SkeletonButton className="w-32" />}>
+              <LinkButton
+                href={royaltyStatementCsvPath(statement.period)}
+                variant="outline"
+              >
                 <Message message="admin.royalties.export.button" />
-              </Suspense>
-            </LinkButton>
+              </LinkButton>
+            </Suspense>
           </ConsoleSection.Actions>
         </ConsoleSection.Header>
         {exportTooLarge ? (
@@ -305,14 +309,14 @@ const RoyaltyStatementPage = ({
             </ConsolePage.Description>
           </ConsolePage.Heading>
           <ConsolePage.Actions>
-            <LinkButton
-              render={<Link href="/royalties/statements" />}
-              variant="outline"
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+            <Suspense fallback={<SkeletonButton className="w-40" />}>
+              <LinkButton
+                render={<Link href="/royalties/statements" />}
+                variant="outline"
+              >
                 <Message message="admin.royalties.statement.back_to_list" />
-              </Suspense>
-            </LinkButton>
+              </LinkButton>
+            </Suspense>
           </ConsolePage.Actions>
         </ConsolePage.Header>
         <ConsolePage.Content>

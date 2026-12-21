@@ -4,7 +4,11 @@ import { LinkButton } from "@publira/ui-components/button";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -54,16 +58,19 @@ const ForgotPasswordPageContent = async ({
         </Suspense>
       </AuthScreen.Note>
       <div className="flex flex-wrap gap-3">
-        <LinkButton render={<Link href="/login" />}>
-          <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+        <Suspense fallback={<SkeletonButton className="w-36" />}>
+          <LinkButton render={<Link href="/login" />}>
             <Message message="admin.auth.forgot_password.to_login" />
-          </Suspense>
-        </LinkButton>
-        <LinkButton render={<Link href="/forgot-password" />} variant="outline">
-          <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+          </LinkButton>
+        </Suspense>
+        <Suspense fallback={<SkeletonButton className="w-48" />}>
+          <LinkButton
+            render={<Link href="/forgot-password" />}
+            variant="outline"
+          >
             <Message message="admin.auth.forgot_password.try_another_email" />
-          </Suspense>
-        </LinkButton>
+          </LinkButton>
+        </Suspense>
       </div>
     </AuthScreen.Body>
   ) : (
@@ -92,24 +99,24 @@ const ForgotPasswordPageContent = async ({
             </Field.Content>
           </Field.Root>
 
-          <ActionForm.Submit className="justify-self-start">
-            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+          <Suspense fallback={<SkeletonButton className="w-48" />}>
+            <ActionForm.Submit className="justify-self-start">
               <Message message="admin.auth.forgot_password.submit" />
-            </Suspense>
-          </ActionForm.Submit>
+            </ActionForm.Submit>
+          </Suspense>
         </ActionForm.Root>
       </AuthScreen.Body>
 
       <AuthScreen.Footer>
         <p>
-          <Link
-            className="text-primary underline underline-offset-4"
-            href="/login"
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+          <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+            <Link
+              className="text-primary underline underline-offset-4"
+              href="/login"
+            >
               <Message message="admin.auth.forgot_password.to_login" />
-            </Suspense>
-          </Link>
+            </Link>
+          </Suspense>
         </p>
       </AuthScreen.Footer>
     </>

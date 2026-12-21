@@ -2,7 +2,11 @@ import * as AuthScreen from "@publira/layouts/auth-screen";
 import * as ActionForm from "@publira/ui-components/action-form";
 import { LinkButton } from "@publira/ui-components/button";
 import { FormMessage } from "@publira/ui-components/form-message";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -103,11 +107,14 @@ const ConfirmationBody = ({ outcome }: { outcome: ConfirmEmailOutcome }) => (
         <ConfirmEmailHelp outcome={outcome} />
       </Suspense>
     </AuthScreen.Note>
-    <LinkButton className="justify-self-start" render={<Link href="/login" />}>
-      <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+    <Suspense fallback={<SkeletonButton className="w-36" />}>
+      <LinkButton
+        className="justify-self-start"
+        render={<Link href="/login" />}
+      >
         <Message message="admin.auth.confirm_email.to_login" />
-      </Suspense>
-    </LinkButton>
+      </LinkButton>
+    </Suspense>
   </AuthScreen.Body>
 );
 
@@ -130,11 +137,11 @@ const ConfirmationPrompt = async ({ token }: { token: string }) => {
         <input name="tenant_id" type="hidden" value={tenantId} />
         <input name="token" type="hidden" value={token} />
 
-        <ActionForm.Submit className="justify-self-start">
-          <Suspense fallback={<SkeletonLine className="h-4 w-36" />}>
+        <Suspense fallback={<SkeletonButton className="w-44" />}>
+          <ActionForm.Submit className="justify-self-start">
             <Message message="admin.auth.confirm_email.submit" />
-          </Suspense>
-        </ActionForm.Submit>
+          </ActionForm.Submit>
+        </Suspense>
       </ActionForm.Root>
     </AuthScreen.Body>
   );

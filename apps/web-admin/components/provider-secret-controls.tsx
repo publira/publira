@@ -1,5 +1,5 @@
 import * as Field from "@publira/ui-components/field";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -24,17 +24,17 @@ export const ProviderSecretControls = ({
     <ProviderCredential.While mode="keep">
       <div className="flex flex-wrap items-center gap-3">
         <ProviderCredential.Hint />
-        <ProviderCredential.ModeButton mode="replace">
-          <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        <Suspense fallback={<SkeletonButton className="w-24" />}>
+          <ProviderCredential.ModeButton mode="replace">
             <Message message="admin.settings.credentials.secret_change" />
-          </Suspense>
-        </ProviderCredential.ModeButton>
-        {required ? null : (
-          <ProviderCredential.ModeButton mode="clear">
-            <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-              <Message message="admin.settings.credentials.secret_remove" />
-            </Suspense>
           </ProviderCredential.ModeButton>
+        </Suspense>
+        {required ? null : (
+          <Suspense fallback={<SkeletonButton className="w-24" />}>
+            <ProviderCredential.ModeButton mode="clear">
+              <Message message="admin.settings.credentials.secret_remove" />
+            </ProviderCredential.ModeButton>
+          </Suspense>
         )}
       </div>
     </ProviderCredential.While>
@@ -42,11 +42,11 @@ export const ProviderSecretControls = ({
       <div className="flex flex-wrap items-center gap-3">
         <ProviderCredential.SecretInput />
         {configured ? (
-          <ProviderCredential.ModeButton mode="keep">
-            <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+          <Suspense fallback={<SkeletonButton className="w-36" />}>
+            <ProviderCredential.ModeButton mode="keep">
               <Message message="admin.settings.credentials.secret_change_cancel" />
-            </Suspense>
-          </ProviderCredential.ModeButton>
+            </ProviderCredential.ModeButton>
+          </Suspense>
         ) : null}
       </div>
     </ProviderCredential.While>
@@ -57,11 +57,11 @@ export const ProviderSecretControls = ({
             <Message message="admin.settings.credentials.secret_removed" />
           </Suspense>
         </p>
-        <ProviderCredential.ModeButton mode="keep">
-          <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+        <Suspense fallback={<SkeletonButton className="w-36" />}>
+          <ProviderCredential.ModeButton mode="keep">
             <Message message="admin.settings.credentials.secret_remove_cancel" />
-          </Suspense>
-        </ProviderCredential.ModeButton>
+          </ProviderCredential.ModeButton>
+        </Suspense>
       </div>
     </ProviderCredential.While>
   </>

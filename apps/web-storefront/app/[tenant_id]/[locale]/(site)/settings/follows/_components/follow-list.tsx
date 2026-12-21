@@ -58,18 +58,18 @@ export const FollowList = async ({
     <ListPagination.Root
       aria-label={t("storefront.settings.follows_pagination_aria")}
     >
-      <ListPagination.Step
-        href={previousToken ? followsListHref(previousToken) : ""}
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <ListPagination.Step
+          href={previousToken ? followsListHref(previousToken) : ""}
+        >
           <Message message="storefront.common.previous_page" />
-        </Suspense>
-      </ListPagination.Step>
-      <ListPagination.Step href={nextToken ? followsListHref(nextToken) : ""}>
-        <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        </ListPagination.Step>
+      </Suspense>
+      <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        <ListPagination.Step href={nextToken ? followsListHref(nextToken) : ""}>
           <Message message="storefront.common.next_page" />
-        </Suspense>
-      </ListPagination.Step>
+        </ListPagination.Step>
+      </Suspense>
     </ListPagination.Root>
   );
 

@@ -5,7 +5,11 @@ import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
 import * as PasswordInput from "@publira/ui-components/password-input";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -124,11 +128,11 @@ const LoginForm = ({
                 placeholder="••••••••"
                 required
               />
-              <PasswordInput.Toggle>
-                <Suspense fallback={null}>
+              <Suspense fallback={null}>
+                <PasswordInput.Toggle>
                   <Message message="storefront.common.show_password" />
-                </Suspense>
-              </PasswordInput.Toggle>
+                </PasswordInput.Toggle>
+              </Suspense>
             </PasswordInput.Root>
           </Field.Content>
         </Field.Root>
@@ -151,11 +155,11 @@ const LoginForm = ({
           </FormMessage>
         ) : null}
 
-        <Button className="justify-self-start" type="submit">
-          <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        <Suspense fallback={<SkeletonButton className="w-24" />}>
+          <Button className="justify-self-start" type="submit">
             <Message message="storefront.auth.login.submit" />
-          </Suspense>
-        </Button>
+          </Button>
+        </Suspense>
       </form>
 
       <Suspense fallback={null}>
@@ -164,18 +168,16 @@ const LoginForm = ({
             <LocaleField />
             <TenantIdField />
             <input name="returnTo" type="hidden" value={returnToPath} />
-            <ActionForm.Submit className="w-full" variant="outline">
-              <ActionForm.Idle>
-                <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+            <Suspense fallback={<SkeletonButton className="w-full" />}>
+              <ActionForm.Submit className="w-full" variant="outline">
+                <ActionForm.Idle>
                   <Message message="storefront.auth.login.passkey_submit" />
-                </Suspense>
-              </ActionForm.Idle>
-              <ActionForm.Pending>
-                <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+                </ActionForm.Idle>
+                <ActionForm.Pending>
                   <Message message="storefront.auth.login.passkey_pending" />
-                </Suspense>
-              </ActionForm.Pending>
-            </ActionForm.Submit>
+                </ActionForm.Pending>
+              </ActionForm.Submit>
+            </Suspense>
           </PasskeySignIn>
         </SocialSignInButtons>
       </Suspense>

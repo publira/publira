@@ -134,14 +134,14 @@ export const CheckoutNotice = ({
           <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
             <Message message="storefront.episode.checkout_charged" />
           </Suspense>{" "}
-          <LocaleLink
-            className="underline underline-offset-4"
-            href="/my/library"
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+            <LocaleLink
+              className="underline underline-offset-4"
+              href="/my/library"
+            >
               <Message message="storefront.episode.checkout_view_purchases" />
-            </Suspense>
-          </LocaleLink>
+            </LocaleLink>
+          </Suspense>
         </span>
       </output>
     );

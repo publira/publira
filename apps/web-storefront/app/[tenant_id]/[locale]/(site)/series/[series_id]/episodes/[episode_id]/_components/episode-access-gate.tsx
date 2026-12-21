@@ -1,7 +1,7 @@
 import type { Locale } from "@publira/i18n";
 import { Button, LinkButton } from "@publira/ui-components/button";
 import { QrCode, toQrCodePath } from "@publira/ui-components/qr-code";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import {
   formatDateTimeWithWeekday,
   formatDuration,
@@ -132,11 +132,11 @@ const AppStoreLinks = ({
           {...toQrCodePath(appStoreUrl)}
           className="hidden size-32 md:block"
         />
-        <StoreLink badge={appStoreBadge} href={appStoreUrl} variant={variant}>
-          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <Suspense fallback={<SkeletonButton className="w-36" size="lg" />}>
+          <StoreLink badge={appStoreBadge} href={appStoreUrl} variant={variant}>
             <Message message="storefront.episode.gate.app_store" />
-          </Suspense>
-        </StoreLink>
+          </StoreLink>
+        </Suspense>
       </div>
     ) : null}
     {googlePlayUrl ? (
@@ -145,15 +145,15 @@ const AppStoreLinks = ({
           {...toQrCodePath(googlePlayUrl)}
           className="hidden size-32 md:block"
         />
-        <StoreLink
-          badge={googlePlayBadge}
-          href={googlePlayUrl}
-          variant={variant}
-        >
-          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <Suspense fallback={<SkeletonButton className="w-36" size="lg" />}>
+          <StoreLink
+            badge={googlePlayBadge}
+            href={googlePlayUrl}
+            variant={variant}
+          >
             <Message message="storefront.episode.gate.google_play" />
-          </Suspense>
-        </StoreLink>
+          </StoreLink>
+        </Suspense>
       </div>
     ) : null}
   </div>
@@ -290,11 +290,11 @@ const WaitFreeTicketForm = ({
       <input name="seriesPublicId" type="hidden" value={seriesPublicId} />
       <input name="episodePublicId" type="hidden" value={episodePublicId} />
       <input name="episodeId" type="hidden" value={episodeId} />
-      <Button size="lg" type="submit" variant={variant}>
-        <Suspense fallback={<SkeletonLine className="h-4 w-36" />}>
+      <Suspense fallback={<SkeletonButton className="w-48" size="lg" />}>
+        <Button size="lg" type="submit" variant={variant}>
           <Message message="storefront.episode.gate.wait_free_use" />
-        </Suspense>
-      </Button>
+        </Button>
+      </Suspense>
     </form>
   </div>
 );
@@ -730,18 +730,18 @@ const CoinSection = ({
           </CoinPackCheckoutForm>
         ) : null}
         {offer.needed > ZERO && !pack && offer.packsOnSale ? (
-          <LinkButton
-            render={<LocaleLink href="/my/coins" />}
-            size="lg"
-            variant="outline"
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+          <Suspense fallback={<SkeletonButton className="w-40" size="lg" />}>
+            <LinkButton
+              render={<LocaleLink href="/my/coins" />}
+              size="lg"
+              variant="outline"
+            >
               <Message
                 message="storefront.episode.gate.coin_packs"
                 values={{ coin_name: coinName }}
               />
-            </Suspense>
-          </LinkButton>
+            </LinkButton>
+          </Suspense>
         ) : null}
       </div>
       {pack ? (
@@ -1054,19 +1054,19 @@ export const EpisodeAccessGate = ({
     );
   } else if (!signedIn) {
     accessAction = (
-      <LinkButton
-        render={
-          <LocaleLink
-            href={episodeLoginHref(seriesPublicId, episodePublicId)}
-          />
-        }
-        size="lg"
-        variant="secondary"
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-36" />}>
+      <Suspense fallback={<SkeletonButton className="w-48" size="lg" />}>
+        <LinkButton
+          render={
+            <LocaleLink
+              href={episodeLoginHref(seriesPublicId, episodePublicId)}
+            />
+          }
+          size="lg"
+          variant="secondary"
+        >
           <Message message="storefront.episode.gate.login" />
-        </Suspense>
-      </LinkButton>
+        </LinkButton>
+      </Suspense>
     );
   }
 
@@ -1145,24 +1145,24 @@ export const EpisodeAccessGate = ({
         <div className="flex flex-wrap justify-center gap-3">
           {accessAction}
           {subscribable ? (
+            <Suspense fallback={<SkeletonButton className="w-36" size="lg" />}>
+              <LinkButton
+                render={<LocaleLink href="/plans" />}
+                size="lg"
+                variant="outline"
+              >
+                <Message message="storefront.episode.gate.subscribe" />
+              </LinkButton>
+            </Suspense>
+          ) : null}
+          <Suspense fallback={<SkeletonButton className="w-36" />}>
             <LinkButton
-              render={<LocaleLink href="/plans" />}
-              size="lg"
+              render={<LocaleLink href={`/series/${seriesPublicId}`} />}
               variant="outline"
             >
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-                <Message message="storefront.episode.gate.subscribe" />
-              </Suspense>
-            </LinkButton>
-          ) : null}
-          <LinkButton
-            render={<LocaleLink href={`/series/${seriesPublicId}`} />}
-            variant="outline"
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
               <Message message="storefront.episode.to_series_detail" />
-            </Suspense>
-          </LinkButton>
+            </LinkButton>
+          </Suspense>
         </div>
         <PromotionCode.Field subject="episode">
           <input name="tenantId" type="hidden" value={tenantId} />
@@ -1174,21 +1174,21 @@ export const EpisodeAccessGate = ({
           ))}
         </PromotionCode.Field>
         {nextFreeEpisode ? (
-          <LinkButton
-            render={
-              <LocaleLink
-                href={episodePath(seriesPublicId, nextFreeEpisode.publicId)}
-              />
-            }
-            variant="link"
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+          <Suspense fallback={<SkeletonButton className="w-48" />}>
+            <LinkButton
+              render={
+                <LocaleLink
+                  href={episodePath(seriesPublicId, nextFreeEpisode.publicId)}
+                />
+              }
+              variant="link"
+            >
               <Message
                 message="storefront.episode.gate.next_free_episode"
                 values={{ number: nextFreeEpisode.orderIndex }}
               />
-            </Suspense>
-          </LinkButton>
+            </LinkButton>
+          </Suspense>
         ) : null}
       </div>
     </div>

@@ -4,7 +4,7 @@ import { Button } from "@publira/ui-components/button";
 import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import Image from "next/image";
 import { Suspense } from "react";
 
@@ -110,13 +110,13 @@ export const TenantLogoForm = async ({
           {preview ? (
             <ActionForm.Fieldset>
               <ConfirmDialog.Root>
-                <ConfirmDialog.Trigger
-                  render={<Button type="button" variant="outline" />}
-                >
-                  <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                <Suspense fallback={<SkeletonButton className="w-20" />}>
+                  <ConfirmDialog.Trigger
+                    render={<Button type="button" variant="outline" />}
+                  >
                     <Message message="admin.settings.delete" />
-                  </Suspense>
-                </ConfirmDialog.Trigger>
+                  </ConfirmDialog.Trigger>
+                </Suspense>
                 <ConfirmDialog.Content>
                   <ConfirmDialog.Header>
                     <ConfirmDialog.Title>
@@ -135,39 +135,35 @@ export const TenantLogoForm = async ({
                     </ConfirmDialog.Description>
                   </ConfirmDialog.Header>
                   <ConfirmDialog.Footer>
-                    <ConfirmDialog.Cancel>
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-12" />}
-                      >
+                    <Suspense fallback={<SkeletonButton className="w-20" />}>
+                      <ConfirmDialog.Cancel>
                         <Message message="admin.common.cancel" />
-                      </Suspense>
-                    </ConfirmDialog.Cancel>
-                    <ConfirmDialog.Action
-                      form={FORM_ID}
-                      name="intent"
-                      value="delete"
-                    >
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-12" />}
+                      </ConfirmDialog.Cancel>
+                    </Suspense>
+                    <Suspense fallback={<SkeletonButton className="w-20" />}>
+                      <ConfirmDialog.Action
+                        form={FORM_ID}
+                        name="intent"
+                        value="delete"
                       >
                         <Message message="admin.settings.delete_action" />
-                      </Suspense>
-                    </ConfirmDialog.Action>
+                      </ConfirmDialog.Action>
+                    </Suspense>
                   </ConfirmDialog.Footer>
                 </ConfirmDialog.Content>
               </ConfirmDialog.Root>
             </ActionForm.Fieldset>
           ) : null}
-          <ActionForm.Submit name="intent" value="upload">
-            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+          <Suspense fallback={<SkeletonButton className="w-32" />}>
+            <ActionForm.Submit name="intent" value="upload">
               <ActionForm.Idle>
                 <Message message="admin.settings.logo.submit" />
               </ActionForm.Idle>
               <ActionForm.Pending>
                 <Message message="admin.settings.saving" />
               </ActionForm.Pending>
-            </Suspense>
-          </ActionForm.Submit>
+            </ActionForm.Submit>
+          </Suspense>
         </div>
       </ActionForm.Root>
     </ConsoleSection.Root>

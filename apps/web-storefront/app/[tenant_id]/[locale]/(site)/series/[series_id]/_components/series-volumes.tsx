@@ -2,7 +2,11 @@ import type { Locale } from "@publira/i18n";
 import { ExternalLinkIcon } from "@publira/icons";
 import { LinkButton } from "@publira/ui-components/button";
 import * as SectionError from "@publira/ui-components/section-error";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import { formatPrice } from "@publira/utils";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
@@ -56,17 +60,17 @@ const VolumeBuyForm = ({
     <input name="seriesPublicId" type="hidden" value={seriesPublicId} />
     <input name="volumeId" type="hidden" value={volumeId} />
     <PaymentProviderChoice.Input />
-    <PromotionCode.CheckoutSubmit
-      currency={currency}
-      locale={locale}
-      sale={volumeId}
-      taxIncluded={taxIncluded}
-      variant="outline"
-    >
-      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+    <Suspense fallback={<SkeletonButton className="w-32" />}>
+      <PromotionCode.CheckoutSubmit
+        currency={currency}
+        locale={locale}
+        sale={volumeId}
+        taxIncluded={taxIncluded}
+        variant="outline"
+      >
         <Message message="storefront.series.volume_buy" />
-      </Suspense>
-    </PromotionCode.CheckoutSubmit>
+      </PromotionCode.CheckoutSubmit>
+    </Suspense>
   </form>
 );
 

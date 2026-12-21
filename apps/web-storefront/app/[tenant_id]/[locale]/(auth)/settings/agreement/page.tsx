@@ -1,6 +1,10 @@
 import * as AuthScreen from "@publira/layouts/auth-screen";
 import * as ActionForm from "@publira/ui-components/action-form";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -110,18 +114,16 @@ const AgreementForm = async ({
 
       <LegalPagesConsentField pages={pages} />
 
-      <ActionForm.Submit className="justify-self-start">
-        <ActionForm.Idle>
-          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+      <Suspense fallback={<SkeletonButton className="w-32" />}>
+        <ActionForm.Submit className="justify-self-start">
+          <ActionForm.Idle>
             <Message message="storefront.auth.agreement.submit" />
-          </Suspense>
-        </ActionForm.Idle>
-        <ActionForm.Pending>
-          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+          </ActionForm.Idle>
+          <ActionForm.Pending>
             <Message message="storefront.auth.agreement.submitting" />
-          </Suspense>
-        </ActionForm.Pending>
-      </ActionForm.Submit>
+          </ActionForm.Pending>
+        </ActionForm.Submit>
+      </Suspense>
     </ActionForm.Root>
   );
 };
@@ -139,14 +141,14 @@ const AgreementSignOut = async () => {
       signOut={logoutAction.bind(null, tenantId, locale)}
       tenantId={tenantId}
     >
-      <button
-        className="cursor-pointer text-primary underline underline-offset-4"
-        type="submit"
-      >
-        <Suspense fallback={<SkeletonLine className="inline-block h-4 w-16" />}>
+      <Suspense fallback={<SkeletonLine className="inline-block h-4 w-16" />}>
+        <button
+          className="cursor-pointer text-primary underline underline-offset-4"
+          type="submit"
+        >
           <Message message="storefront.nav.logout" />
-        </Suspense>
-      </button>
+        </button>
+      </Suspense>
     </SignOutForm>
   );
 };

@@ -4,7 +4,11 @@ import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import { LinkButton } from "@publira/ui-components/button";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import { formatPlainYearMonth } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
@@ -89,33 +93,37 @@ const CalendarContent = async ({
           </ConsoleSection.Description>
         </ConsoleSection.Heading>
         <ConsoleSection.Actions>
-          <LinkButton
-            render={
-              <Link href={`/calendar?month=${shiftCalendarMonth(month, -1)}`} />
-            }
-            variant="outline"
-          >
-            <ChevronLeftIcon aria-hidden="true" className="size-4" />
-            <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+          <Suspense fallback={<SkeletonButton className="w-28" />}>
+            <LinkButton
+              render={
+                <Link
+                  href={`/calendar?month=${shiftCalendarMonth(month, -1)}`}
+                />
+              }
+              variant="outline"
+            >
+              <ChevronLeftIcon aria-hidden="true" className="size-4" />
               <Message message="admin.calendar.previous_month" />
-            </Suspense>
-          </LinkButton>
-          <LinkButton render={<Link href="/calendar" />} variant="outline">
-            <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+            </LinkButton>
+          </Suspense>
+          <Suspense fallback={<SkeletonButton className="w-24" />}>
+            <LinkButton render={<Link href="/calendar" />} variant="outline">
               <Message message="admin.calendar.this_month" />
-            </Suspense>
-          </LinkButton>
-          <LinkButton
-            render={
-              <Link href={`/calendar?month=${shiftCalendarMonth(month, 1)}`} />
-            }
-            variant="outline"
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+            </LinkButton>
+          </Suspense>
+          <Suspense fallback={<SkeletonButton className="w-28" />}>
+            <LinkButton
+              render={
+                <Link
+                  href={`/calendar?month=${shiftCalendarMonth(month, 1)}`}
+                />
+              }
+              variant="outline"
+            >
               <Message message="admin.calendar.next_month" />
-            </Suspense>
-            <ChevronRightIcon aria-hidden="true" className="size-4" />
-          </LinkButton>
+              <ChevronRightIcon aria-hidden="true" className="size-4" />
+            </LinkButton>
+          </Suspense>
         </ConsoleSection.Actions>
       </ConsoleSection.Header>
       {result.ok ? (

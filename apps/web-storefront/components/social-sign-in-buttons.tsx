@@ -1,5 +1,5 @@
 import { Button } from "@publira/ui-components/button";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import Image from "next/image";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
@@ -92,23 +92,23 @@ export const SocialSignInButtons = async ({
       {clients.apple ? (
         <form action={startSocialSignInAction}>
           <SignInFields provider="apple" returnTo={returnTo} />
-          <Button className="w-full" type="submit" variant="outline">
-            {appleMark ? <SignInMark variant={appleMark} /> : null}
-            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+          <Suspense fallback={<SkeletonButton className="w-full" />}>
+            <Button className="w-full" type="submit" variant="outline">
+              {appleMark ? <SignInMark variant={appleMark} /> : null}
               <Message message="storefront.auth.social.continue_with_apple" />
-            </Suspense>
-          </Button>
+            </Button>
+          </Suspense>
         </form>
       ) : null}
       {clients.google ? (
         <form action={startSocialSignInAction}>
           <SignInFields provider="google" returnTo={returnTo} />
-          <Button className="w-full" type="submit" variant="outline">
-            {googleMark ? <SignInMark variant={googleMark} /> : null}
-            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+          <Suspense fallback={<SkeletonButton className="w-full" />}>
+            <Button className="w-full" type="submit" variant="outline">
+              {googleMark ? <SignInMark variant={googleMark} /> : null}
               <Message message="storefront.auth.social.continue_with_google" />
-            </Suspense>
-          </Button>
+            </Button>
+          </Suspense>
         </form>
       ) : null}
       {children}

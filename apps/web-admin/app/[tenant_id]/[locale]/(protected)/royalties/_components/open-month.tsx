@@ -3,7 +3,7 @@ import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import { Button } from "@publira/ui-components/button";
 import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 import * as EmptyState from "@publira/ui-components/empty-state";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import {
   formatDateTime,
   formatPlainDate,
@@ -185,11 +185,11 @@ export const OpenMonth = ({
               <Message message="admin.royalties.export.open_month_note" />
             </Suspense>
           </p>
-          <Button disabled type="button" variant="outline">
-            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+          <Suspense fallback={<SkeletonButton className="w-32" />}>
+            <Button disabled type="button" variant="outline">
               <Message message="admin.royalties.export.button" />
-            </Suspense>
-          </Button>
+            </Button>
+          </Suspense>
         </ConsoleSection.Actions>
       </ConsoleSection.Header>
       <RoyaltyFigures currency={currency} locale={locale} totals={totals} />

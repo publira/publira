@@ -5,7 +5,11 @@ import { LinkButton } from "@publira/ui-components/button";
 import * as Chart from "@publira/ui-components/chart";
 import * as FigureLine from "@publira/ui-components/figure-line";
 import * as SectionError from "@publira/ui-components/section-error";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import { formatPlainDate, formatPrice } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
@@ -637,37 +641,46 @@ const RevenueContent = async ({
           </ConsoleSection.Heading>
           <ConsoleSection.Actions>
             <GroupNav.Root aria-label={t("admin.analytics.revenue.group_aria")}>
-              <GroupNav.Link current={group === "day"} href={groupHref("day")}>
-                <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+              <Suspense
+                fallback={<SkeletonButton className="w-18" size="sm" />}
+              >
+                <GroupNav.Link
+                  current={group === "day"}
+                  href={groupHref("day")}
+                >
                   <Message message="admin.analytics.revenue.group_day" />
-                </Suspense>
-              </GroupNav.Link>
-              <GroupNav.Link
-                current={group === "series"}
-                href={groupHref("series")}
-              >
-                <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
-                  <Message message="admin.analytics.revenue.group_series" />
-                </Suspense>
-              </GroupNav.Link>
-              <GroupNav.Link
-                current={group === "episode"}
-                href={groupHref("episode")}
-              >
-                <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
-                  <Message message="admin.analytics.revenue.group_episode" />
-                </Suspense>
-              </GroupNav.Link>
-            </GroupNav.Root>
-            <LinkButton
-              href={statsCsvPath({ group, kind: "revenue" }, dates)}
-              size="sm"
-              variant="outline"
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-                <Message message="admin.analytics.export.button" />
+                </GroupNav.Link>
               </Suspense>
-            </LinkButton>
+              <Suspense
+                fallback={<SkeletonButton className="w-18" size="sm" />}
+              >
+                <GroupNav.Link
+                  current={group === "series"}
+                  href={groupHref("series")}
+                >
+                  <Message message="admin.analytics.revenue.group_series" />
+                </GroupNav.Link>
+              </Suspense>
+              <Suspense
+                fallback={<SkeletonButton className="w-18" size="sm" />}
+              >
+                <GroupNav.Link
+                  current={group === "episode"}
+                  href={groupHref("episode")}
+                >
+                  <Message message="admin.analytics.revenue.group_episode" />
+                </GroupNav.Link>
+              </Suspense>
+            </GroupNav.Root>
+            <Suspense fallback={<SkeletonButton className="w-30" size="sm" />}>
+              <LinkButton
+                href={statsCsvPath({ group, kind: "revenue" }, dates)}
+                size="sm"
+                variant="outline"
+              >
+                <Message message="admin.analytics.export.button" />
+              </LinkButton>
+            </Suspense>
           </ConsoleSection.Actions>
         </ConsoleSection.Header>
         <ExportTooLargeNotice searchParams={sp} />

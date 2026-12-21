@@ -1,5 +1,5 @@
 import * as SectionError from "@publira/ui-components/section-error";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -80,21 +80,28 @@ export const EpisodeReactionControl = async ({
   if (!result.signedIn) {
     return (
       <EpisodeReaction.Root size={size}>
-        <EpisodeReaction.Login
-          href={buildLoginPath(locale, defaultLocale, returnTo)}
-          ratingCount={ratingCount}
+        <Suspense
+          fallback={
+            <SkeletonButton
+              className={size === "sm" ? "w-16" : "w-20"}
+              size={size}
+            />
+          }
         >
-          <EpisodeReaction.Name>
-            <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+          <EpisodeReaction.Login
+            href={buildLoginPath(locale, defaultLocale, returnTo)}
+            ratingCount={ratingCount}
+          >
+            <EpisodeReaction.Name>
               <EpisodeReaction.NameIdle>
                 <Message message="storefront.episode.reaction.login_aria" />
               </EpisodeReaction.NameIdle>
               <EpisodeReaction.NameReaders message="storefront.episode.reaction.count_aria" />
-            </Suspense>
-          </EpisodeReaction.Name>
-          <EpisodeReaction.Heart />
-          <EpisodeReaction.Count />
-        </EpisodeReaction.Login>
+            </EpisodeReaction.Name>
+            <EpisodeReaction.Heart />
+            <EpisodeReaction.Count />
+          </EpisodeReaction.Login>
+        </Suspense>
       </EpisodeReaction.Root>
     );
   }
@@ -111,9 +118,16 @@ export const EpisodeReactionControl = async ({
         <input name="returnTo" type="hidden" value={returnTo} />
         <input name="seriesPublicId" type="hidden" value={seriesPublicId} />
         <input name="tenantId" type="hidden" value={tenantId} />
-        <EpisodeReaction.Submit>
-          <EpisodeReaction.Name>
-            <Suspense fallback={<SkeletonLine className="h-4 w-52" />}>
+        <Suspense
+          fallback={
+            <SkeletonButton
+              className={size === "sm" ? "w-16" : "w-20"}
+              size={size}
+            />
+          }
+        >
+          <EpisodeReaction.Submit>
+            <EpisodeReaction.Name>
               <EpisodeReaction.NameIdle>
                 <Message message="storefront.episode.reaction.press_aria" />
               </EpisodeReaction.NameIdle>
@@ -122,11 +136,11 @@ export const EpisodeReactionControl = async ({
                 <Message message="storefront.episode.reaction.max_aria" />
               </EpisodeReaction.NameDone>
               <EpisodeReaction.NameReaders message="storefront.episode.reaction.count_aria" />
-            </Suspense>
-          </EpisodeReaction.Name>
-          <EpisodeReaction.Heart />
-          <EpisodeReaction.Count />
-        </EpisodeReaction.Submit>
+            </EpisodeReaction.Name>
+            <EpisodeReaction.Heart />
+            <EpisodeReaction.Count />
+          </EpisodeReaction.Submit>
+        </Suspense>
         <EpisodeReaction.Error />
       </EpisodeReaction.Form>
     </EpisodeReaction.Root>

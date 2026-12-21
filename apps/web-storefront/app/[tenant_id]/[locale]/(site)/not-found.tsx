@@ -1,5 +1,5 @@
 import { LinkButton } from "@publira/ui-components/button";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { LocaleLink } from "#components/locale-link";
@@ -39,11 +39,11 @@ const NotFound = () => (
       </Suspense>
     </p>
     <div className="mt-2">
-      <LinkButton render={<LocaleLink href="/" />} variant="outline">
-        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+      <Suspense fallback={<SkeletonButton className="w-32" />}>
+        <LinkButton render={<LocaleLink href="/" />} variant="outline">
           <Message message="storefront.common.back_to_top" />
-        </Suspense>
-      </LinkButton>
+        </LinkButton>
+      </Suspense>
     </div>
   </div>
 );

@@ -6,7 +6,7 @@ import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
 import { RadioGroup } from "@publira/ui-components/radio-group";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import * as CredentialsEnabled from "#components/credentials-enabled";
@@ -325,20 +325,20 @@ export const TenantStorePaymentSettingsForm = ({
                             type="text"
                             value={settings.appStore.privateKeyHint}
                           />
-                          <SecretKey.ModeButton mode="replace">
-                            <Suspense
-                              fallback={<SkeletonLine className="h-4 w-16" />}
-                            >
+                          <Suspense
+                            fallback={<SkeletonButton className="w-24" />}
+                          >
+                            <SecretKey.ModeButton mode="replace">
                               <Message message="admin.settings.store_payment.key_change" />
-                            </Suspense>
-                          </SecretKey.ModeButton>
-                          <SecretKey.ModeButton mode="clear">
-                            <Suspense
-                              fallback={<SkeletonLine className="h-4 w-16" />}
-                            >
+                            </SecretKey.ModeButton>
+                          </Suspense>
+                          <Suspense
+                            fallback={<SkeletonButton className="w-24" />}
+                          >
+                            <SecretKey.ModeButton mode="clear">
                               <Message message="admin.settings.store_payment.key_clear" />
-                            </Suspense>
-                          </SecretKey.ModeButton>
+                            </SecretKey.ModeButton>
+                          </Suspense>
                         </div>
                         <ActionForm.FieldError name="privateKey" />
                         <Field.Description>
@@ -384,13 +384,13 @@ export const TenantStorePaymentSettingsForm = ({
                         <ActionForm.FieldError name="privateKey" />
                         {settings.appStore.privateKeyConfigured ? (
                           <div>
-                            <SecretKey.ModeButton mode="keep">
-                              <Suspense
-                                fallback={<SkeletonLine className="h-4 w-24" />}
-                              >
+                            <Suspense
+                              fallback={<SkeletonButton className="w-32" />}
+                            >
+                              <SecretKey.ModeButton mode="keep">
                                 <Message message="admin.settings.store_payment.key_change_cancel" />
-                              </Suspense>
-                            </SecretKey.ModeButton>
+                              </SecretKey.ModeButton>
+                            </Suspense>
                           </div>
                         ) : null}
                       </Field.Content>
@@ -414,13 +414,13 @@ export const TenantStorePaymentSettingsForm = ({
                               <Message message="admin.settings.store_payment.key_cleared" />
                             </Suspense>
                           </p>
-                          <SecretKey.ModeButton mode="keep">
-                            <Suspense
-                              fallback={<SkeletonLine className="h-4 w-24" />}
-                            >
+                          <Suspense
+                            fallback={<SkeletonButton className="w-32" />}
+                          >
+                            <SecretKey.ModeButton mode="keep">
                               <Message message="admin.settings.store_payment.key_clear_cancel" />
-                            </Suspense>
-                          </SecretKey.ModeButton>
+                            </SecretKey.ModeButton>
+                          </Suspense>
                         </div>
                         <ActionForm.FieldError name="privateKey" />
                       </Field.Content>
@@ -512,20 +512,20 @@ export const TenantStorePaymentSettingsForm = ({
                             type="text"
                             value={settings.googlePlay.serviceAccountKeyHint}
                           />
-                          <SecretKey.ModeButton mode="replace">
-                            <Suspense
-                              fallback={<SkeletonLine className="h-4 w-16" />}
-                            >
+                          <Suspense
+                            fallback={<SkeletonButton className="w-24" />}
+                          >
+                            <SecretKey.ModeButton mode="replace">
                               <Message message="admin.settings.store_payment.key_change" />
-                            </Suspense>
-                          </SecretKey.ModeButton>
-                          <SecretKey.ModeButton mode="clear">
-                            <Suspense
-                              fallback={<SkeletonLine className="h-4 w-16" />}
-                            >
+                            </SecretKey.ModeButton>
+                          </Suspense>
+                          <Suspense
+                            fallback={<SkeletonButton className="w-24" />}
+                          >
+                            <SecretKey.ModeButton mode="clear">
                               <Message message="admin.settings.store_payment.key_clear" />
-                            </Suspense>
-                          </SecretKey.ModeButton>
+                            </SecretKey.ModeButton>
+                          </Suspense>
                         </div>
                         <ActionForm.FieldError name="serviceAccountKey" />
                         <Field.Description>
@@ -571,13 +571,13 @@ export const TenantStorePaymentSettingsForm = ({
                         <ActionForm.FieldError name="serviceAccountKey" />
                         {settings.googlePlay.serviceAccountKeyConfigured ? (
                           <div>
-                            <SecretKey.ModeButton mode="keep">
-                              <Suspense
-                                fallback={<SkeletonLine className="h-4 w-24" />}
-                              >
+                            <Suspense
+                              fallback={<SkeletonButton className="w-32" />}
+                            >
+                              <SecretKey.ModeButton mode="keep">
                                 <Message message="admin.settings.store_payment.key_change_cancel" />
-                              </Suspense>
-                            </SecretKey.ModeButton>
+                              </SecretKey.ModeButton>
+                            </Suspense>
                           </div>
                         ) : null}
                       </Field.Content>
@@ -601,13 +601,13 @@ export const TenantStorePaymentSettingsForm = ({
                               <Message message="admin.settings.store_payment.key_cleared" />
                             </Suspense>
                           </p>
-                          <SecretKey.ModeButton mode="keep">
-                            <Suspense
-                              fallback={<SkeletonLine className="h-4 w-24" />}
-                            >
+                          <Suspense
+                            fallback={<SkeletonButton className="w-32" />}
+                          >
+                            <SecretKey.ModeButton mode="keep">
                               <Message message="admin.settings.store_payment.key_clear_cancel" />
-                            </Suspense>
-                          </SecretKey.ModeButton>
+                            </SecretKey.ModeButton>
+                          </Suspense>
                         </div>
                         <ActionForm.FieldError name="serviceAccountKey" />
                       </Field.Content>
@@ -693,16 +693,16 @@ export const TenantStorePaymentSettingsForm = ({
         ) : null}
 
         <div className="flex flex-wrap gap-3">
-          <ActionForm.Submit disabled={fieldsDisabled}>
-            <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+          <Suspense fallback={<SkeletonButton className="w-56" />}>
+            <ActionForm.Submit disabled={fieldsDisabled}>
               <ActionForm.Idle>
                 <Message message="admin.settings.store_payment.submit" />
               </ActionForm.Idle>
               <ActionForm.Pending>
                 <Message message="admin.settings.saving" />
               </ActionForm.Pending>
-            </Suspense>
-          </ActionForm.Submit>
+            </ActionForm.Submit>
+          </Suspense>
         </div>
       </ActionForm.Root>
     </ConsoleSection.Root>

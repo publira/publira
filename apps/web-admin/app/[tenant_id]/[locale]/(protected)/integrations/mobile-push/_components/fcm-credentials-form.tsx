@@ -4,7 +4,7 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { cn, formatDateTime } from "@publira/utils";
 import { Suspense } from "react";
 
@@ -156,8 +156,8 @@ export const FcmCredentialsForm = ({
       </ActionForm.Fieldset>
 
       <div className="flex justify-end">
-        <ActionForm.Submit disabled={Boolean(loadErrorMessage)}>
-          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <Suspense fallback={<SkeletonButton className="w-32" />}>
+          <ActionForm.Submit disabled={Boolean(loadErrorMessage)}>
             <ActionForm.Idle>
               {settings.configured ? (
                 <Message message="admin.settings.mobile_push.replace" />
@@ -168,8 +168,8 @@ export const FcmCredentialsForm = ({
             <ActionForm.Pending>
               <Message message="admin.settings.saving" />
             </ActionForm.Pending>
-          </Suspense>
-        </ActionForm.Submit>
+          </ActionForm.Submit>
+        </Suspense>
       </div>
     </ActionForm.Root>
   </ConsoleSection.Root>

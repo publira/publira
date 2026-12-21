@@ -4,7 +4,7 @@ import { StatusChip } from "@publira/ui-components/badge";
 import { LinkButton } from "@publira/ui-components/button";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import { formatDateTime } from "@publira/utils";
 import Link from "next/link";
@@ -86,20 +86,22 @@ const CommentReportStatusFilter = ({
 }) => (
   <nav aria-label={ariaLabel} className="flex flex-wrap gap-2">
     {statusOptions.map((option) => (
-      <LinkButton
-        href={option.href}
+      <Suspense
+        fallback={<SkeletonButton className="w-26" size="sm" />}
         key={option.status || "all"}
-        size="sm"
-        variant={option.status === status ? "default" : "outline"}
       >
-        <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+        <LinkButton
+          href={option.href}
+          size="sm"
+          variant={option.status === status ? "default" : "outline"}
+        >
           {option.status === "" ? (
             <Message message="admin.comments.reports.filter_all" />
           ) : (
             <CommentReportStatusMessage status={option.status} />
           )}
-        </Suspense>
-      </LinkButton>
+        </LinkButton>
+      </Suspense>
     ))}
   </nav>
 );

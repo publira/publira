@@ -1,7 +1,7 @@
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
 import { FormMessage } from "@publira/ui-components/form-message";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -189,11 +189,11 @@ export const CommunityLimitsForm = ({
         <FormMessage variant="destructive">{loadErrorMessage}</FormMessage>
       ) : null}
       <div className="mt-2 flex justify-end">
-        <ActionForm.Submit disabled={Boolean(loadErrorMessage)}>
-          <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+        <Suspense fallback={<SkeletonButton className="w-20" />}>
+          <ActionForm.Submit disabled={Boolean(loadErrorMessage)}>
             <Message message="platform.policy.community.save" />
-          </Suspense>
-        </ActionForm.Submit>
+          </ActionForm.Submit>
+        </Suspense>
       </div>
     </ActionForm.Root>
   </ConsoleSection.Root>

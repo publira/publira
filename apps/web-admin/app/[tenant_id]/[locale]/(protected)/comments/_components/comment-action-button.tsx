@@ -1,5 +1,5 @@
 import * as ActionForm from "@publira/ui-components/action-form";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -45,11 +45,11 @@ export const CommentActionButton = ({
     <input name="comment_id" type="hidden" value={commentId} />
     <SettledToast />
     <CommentMovedToast />
-    <ActionForm.Submit
-      size="sm"
-      variant={action === "approve" ? "default" : "outline"}
-    >
-      <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+    <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
+      <ActionForm.Submit
+        size="sm"
+        variant={action === "approve" ? "default" : "outline"}
+      >
         {action === "approve" ? (
           <>
             <ActionForm.Idle>
@@ -69,7 +69,7 @@ export const CommentActionButton = ({
             </ActionForm.Pending>
           </>
         )}
-      </Suspense>
-    </ActionForm.Submit>
+      </ActionForm.Submit>
+    </Suspense>
   </ActionForm.Root>
 );

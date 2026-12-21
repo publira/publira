@@ -166,14 +166,14 @@ const SearchResults = async ({
 
       {kind !== "all" && (
         <p>
-          <LocaleLink
-            className="text-sm text-primary underline underline-offset-4"
-            href={searchPageHref({ query })}
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+          <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+            <LocaleLink
+              className="text-sm text-primary underline underline-offset-4"
+              href={searchPageHref({ query })}
+            >
               <Message message="storefront.search.back_to_all" />
-            </Suspense>
-          </LocaleLink>
+            </LocaleLink>
+          </Suspense>
         </p>
       )}
     </div>

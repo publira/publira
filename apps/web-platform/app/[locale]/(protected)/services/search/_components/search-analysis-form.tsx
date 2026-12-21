@@ -5,7 +5,7 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import { Button } from "@publira/ui-components/button";
 import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 import * as Field from "@publira/ui-components/field";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Tabs from "@publira/ui-components/tabs";
 import { Textarea } from "@publira/ui-components/textarea";
 import { formatList } from "@publira/utils";
@@ -100,16 +100,16 @@ const DefinitionEditor = ({
 );
 
 const SaveButton = () => (
-  <ActionForm.Submit name="intent" value="replace">
-    <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+  <Suspense fallback={<SkeletonButton className="w-40" />}>
+    <ActionForm.Submit name="intent" value="replace">
       <ActionForm.Idle>
         <Message message="platform.search.analysis.save" />
       </ActionForm.Idle>
       <ActionForm.Pending>
         <Message message="platform.search.analysis.saving" />
       </ActionForm.Pending>
-    </Suspense>
-  </ActionForm.Submit>
+    </ActionForm.Submit>
+  </Suspense>
 );
 
 /**
@@ -218,13 +218,13 @@ const SharedAnalysisForm = ({
         {settings.defaultAnalysis ? null : (
           <ActionForm.Fieldset>
             <ConfirmDialog.Root>
-              <ConfirmDialog.Trigger
-                render={<Button type="button" variant="outline" />}
-              >
-                <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+              <Suspense fallback={<SkeletonButton className="w-32" />}>
+                <ConfirmDialog.Trigger
+                  render={<Button type="button" variant="outline" />}
+                >
                   <Message message="platform.search.analysis.reset" />
-                </Suspense>
-              </ConfirmDialog.Trigger>
+                </ConfirmDialog.Trigger>
+              </Suspense>
               <ConfirmDialog.Content>
                 <ConfirmDialog.Header>
                   <ConfirmDialog.Title>
@@ -239,20 +239,20 @@ const SharedAnalysisForm = ({
                   </ConfirmDialog.Description>
                 </ConfirmDialog.Header>
                 <ConfirmDialog.Footer>
-                  <ConfirmDialog.Cancel>
-                    <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                  <Suspense fallback={<SkeletonButton className="w-20" />}>
+                    <ConfirmDialog.Cancel>
                       <Message message="platform.common.cancel" />
-                    </Suspense>
-                  </ConfirmDialog.Cancel>
-                  <ConfirmDialog.Action
-                    form={SHARED_FORM_ID}
-                    name="intent"
-                    value="default"
-                  >
-                    <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                    </ConfirmDialog.Cancel>
+                  </Suspense>
+                  <Suspense fallback={<SkeletonButton className="w-32" />}>
+                    <ConfirmDialog.Action
+                      form={SHARED_FORM_ID}
+                      name="intent"
+                      value="default"
+                    >
                       <Message message="platform.search.analysis.reset_confirm" />
-                    </Suspense>
-                  </ConfirmDialog.Action>
+                    </ConfirmDialog.Action>
+                  </Suspense>
                 </ConfirmDialog.Footer>
               </ConfirmDialog.Content>
             </ConfirmDialog.Root>
@@ -337,13 +337,13 @@ const LocaleAnalysisForm = ({
           {own === undefined ? null : (
             <ActionForm.Fieldset>
               <ConfirmDialog.Root>
-                <ConfirmDialog.Trigger
-                  render={<Button type="button" variant="outline" />}
-                >
-                  <Suspense fallback={<SkeletonLine className="h-4 w-36" />}>
+                <Suspense fallback={<SkeletonButton className="w-44" />}>
+                  <ConfirmDialog.Trigger
+                    render={<Button type="button" variant="outline" />}
+                  >
                     <Message message="platform.search.analysis.use_shared" />
-                  </Suspense>
-                </ConfirmDialog.Trigger>
+                  </ConfirmDialog.Trigger>
+                </Suspense>
                 <ConfirmDialog.Content>
                   <ConfirmDialog.Header>
                     <ConfirmDialog.Title>
@@ -368,24 +368,20 @@ const LocaleAnalysisForm = ({
                     </ConfirmDialog.Description>
                   </ConfirmDialog.Header>
                   <ConfirmDialog.Footer>
-                    <ConfirmDialog.Cancel>
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-12" />}
-                      >
+                    <Suspense fallback={<SkeletonButton className="w-20" />}>
+                      <ConfirmDialog.Cancel>
                         <Message message="platform.common.cancel" />
-                      </Suspense>
-                    </ConfirmDialog.Cancel>
-                    <ConfirmDialog.Action
-                      form={formId}
-                      name="intent"
-                      value="shared"
-                    >
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-32" />}
+                      </ConfirmDialog.Cancel>
+                    </Suspense>
+                    <Suspense fallback={<SkeletonButton className="w-40" />}>
+                      <ConfirmDialog.Action
+                        form={formId}
+                        name="intent"
+                        value="shared"
                       >
                         <Message message="platform.search.analysis.use_shared_confirm" />
-                      </Suspense>
-                    </ConfirmDialog.Action>
+                      </ConfirmDialog.Action>
+                    </Suspense>
                   </ConfirmDialog.Footer>
                 </ConfirmDialog.Content>
               </ConfirmDialog.Root>
@@ -438,11 +434,11 @@ export const SearchAnalysisForm = ({
         another. */}
     <Tabs.Root className="sm:max-w-3xl" defaultValue={SHARED_TAB}>
       <Tabs.List className="flex-wrap">
-        <Tabs.Tab value={SHARED_TAB}>
-          <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+        <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+          <Tabs.Tab value={SHARED_TAB}>
             <Message message="platform.search.analysis.shared_tab" />
-          </Suspense>
-        </Tabs.Tab>
+          </Tabs.Tab>
+        </Suspense>
         {getLocales().map((code) => (
           <Tabs.Tab key={code} value={code}>
             <span lang={code}>{getLocaleLabel(code)}</span>

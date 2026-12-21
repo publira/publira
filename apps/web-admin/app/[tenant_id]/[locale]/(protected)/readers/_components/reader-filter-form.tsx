@@ -3,7 +3,7 @@ import { Button, LinkButton } from "@publira/ui-components/button";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
 import { Select } from "@publira/ui-components/select";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -75,16 +75,16 @@ export const ReaderFilterForm = async ({
       </Field.Root>
 
       <div className="flex items-end gap-2">
-        <Button type="submit">
-          <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        <Suspense fallback={<SkeletonButton className="w-24" />}>
+          <Button type="submit">
             <Message message="admin.readers.filter.apply" />
-          </Suspense>
-        </Button>
-        <LinkButton href="/readers" variant="outline">
-          <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+          </Button>
+        </Suspense>
+        <Suspense fallback={<SkeletonButton className="w-24" />}>
+          <LinkButton href="/readers" variant="outline">
             <Message message="admin.readers.filter.reset" />
-          </Suspense>
-        </LinkButton>
+          </LinkButton>
+        </Suspense>
       </div>
     </form>
   );

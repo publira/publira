@@ -110,18 +110,18 @@ const LabelsPagination = ({
 }) => (
   <Suspense fallback={<ListPagination.Skeleton />}>
     <LabelsPaginationNav>
-      <ListPagination.Step
-        href={previousToken ? labelsListHref(previousToken) : ""}
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <ListPagination.Step
+          href={previousToken ? labelsListHref(previousToken) : ""}
+        >
           <Message message="storefront.common.previous_page" />
-        </Suspense>
-      </ListPagination.Step>
-      <ListPagination.Step href={nextToken ? labelsListHref(nextToken) : ""}>
-        <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        </ListPagination.Step>
+      </Suspense>
+      <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        <ListPagination.Step href={nextToken ? labelsListHref(nextToken) : ""}>
           <Message message="storefront.common.next_page" />
-        </Suspense>
-      </ListPagination.Step>
+        </ListPagination.Step>
+      </Suspense>
     </LabelsPaginationNav>
   </Suspense>
 );
@@ -194,14 +194,14 @@ const LabelsListData = async ({
           />
         ) : (
           <p>
-            <LocaleLink
-              className="text-sm text-primary underline underline-offset-4"
-              href={labelsListHref("")}
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+            <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+              <LocaleLink
+                className="text-sm text-primary underline underline-offset-4"
+                href={labelsListHref("")}
+              >
                 <Message message="storefront.labels.first_page" />
-              </Suspense>
-            </LocaleLink>
+              </LocaleLink>
+            </Suspense>
           </p>
         )}
       </div>

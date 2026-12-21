@@ -3,7 +3,7 @@ import { Button, LinkButton } from "@publira/ui-components/button";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -66,18 +66,18 @@ export const PurchaseFilterForm = async ({
         </p>
         {exportPeriod.ok ? (
           <div className="grid max-w-xs justify-items-end gap-1">
-            <LinkButton
-              href={purchasesCsvPath({
-                endDate: exportPeriod.end,
-                startDate: exportPeriod.start,
-              })}
-              size="sm"
-              variant="outline"
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+            <Suspense fallback={<SkeletonButton className="w-30" size="sm" />}>
+              <LinkButton
+                href={purchasesCsvPath({
+                  endDate: exportPeriod.end,
+                  startDate: exportPeriod.start,
+                })}
+                size="sm"
+                variant="outline"
+              >
                 <Message message="admin.purchases.export.button" />
-              </Suspense>
-            </LinkButton>
+              </LinkButton>
+            </Suspense>
             {narrowed ? (
               <p className="text-right text-xs text-muted-foreground">
                 <Suspense fallback={<SkeletonLine className="h-4 w-56" />}>
@@ -150,16 +150,16 @@ export const PurchaseFilterForm = async ({
         </Field.Root>
 
         <div className="flex items-end gap-2">
-          <Button type="submit">
-            <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+          <Suspense fallback={<SkeletonButton className="w-24" />}>
+            <Button type="submit">
               <Message message="admin.purchases.filter.apply" />
-            </Suspense>
-          </Button>
-          <LinkButton href="/purchases" variant="outline">
-            <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+            </Button>
+          </Suspense>
+          <Suspense fallback={<SkeletonButton className="w-24" />}>
+            <LinkButton href="/purchases" variant="outline">
               <Message message="admin.purchases.filter.reset" />
-            </Suspense>
-          </LinkButton>
+            </LinkButton>
+          </Suspense>
         </div>
       </form>
     </section>

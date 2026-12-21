@@ -5,7 +5,11 @@ import { Button, LinkButton } from "@publira/ui-components/button";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
 import * as SectionError from "@publira/ui-components/section-error";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import type { Metadata } from "next";
 import Form from "next/form";
@@ -425,18 +429,18 @@ const AuditLogsContent = async ({
           />
         </Suspense>
         {exportPeriod.ok ? (
-          <LinkButton
-            href={buildAuditLogCsvPath({
-              ...filters,
-              createdFrom: exportPeriod.start,
-              createdTo: exportPeriod.end,
-            })}
-            variant="outline"
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+          <Suspense fallback={<SkeletonButton className="w-32" />}>
+            <LinkButton
+              href={buildAuditLogCsvPath({
+                ...filters,
+                createdFrom: exportPeriod.start,
+                createdTo: exportPeriod.end,
+              })}
+              variant="outline"
+            >
               <Message message="platform.audit.export.button" />
-            </Suspense>
-          </LinkButton>
+            </LinkButton>
+          </Suspense>
         ) : (
           <p className="max-w-xs text-sm text-muted-foreground">
             <Suspense fallback={<SkeletonLine className="h-4 w-56" />}>

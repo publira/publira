@@ -1,6 +1,6 @@
 import type { Locale } from "@publira/i18n";
 import { LinkButton } from "@publira/ui-components/button";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 
@@ -51,19 +51,19 @@ export const EpisodeAgeGate = ({
       <Message message="storefront.episode.age_gate.guest_description" />
     );
     ageAction = (
-      <LinkButton
-        render={
-          <LocaleLink
-            href={episodeLoginHref(seriesPublicId, episodePublicId)}
-          />
-        }
-        size="lg"
-        variant="secondary"
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-36" />}>
+      <Suspense fallback={<SkeletonButton className="w-48" size="lg" />}>
+        <LinkButton
+          render={
+            <LocaleLink
+              href={episodeLoginHref(seriesPublicId, episodePublicId)}
+            />
+          }
+          size="lg"
+          variant="secondary"
+        >
           <Message message="storefront.episode.gate.login" />
-        </Suspense>
-      </LinkButton>
+        </LinkButton>
+      </Suspense>
     );
   } else if (hasBirthDate) {
     closedBecause = (
@@ -74,15 +74,15 @@ export const EpisodeAgeGate = ({
       <Message message="storefront.episode.age_gate.no_birth_date_description" />
     );
     ageAction = (
-      <LinkButton
-        render={<LocaleLink href="/settings" />}
-        size="lg"
-        variant="secondary"
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+      <Suspense fallback={<SkeletonButton className="w-52" size="lg" />}>
+        <LinkButton
+          render={<LocaleLink href="/settings" />}
+          size="lg"
+          variant="secondary"
+        >
           <Message message="storefront.episode.age_gate.add_birth_date" />
-        </Suspense>
-      </LinkButton>
+        </LinkButton>
+      </Suspense>
     );
   }
 
@@ -111,14 +111,14 @@ export const EpisodeAgeGate = ({
       </div>
       <div className="flex flex-wrap justify-center gap-3">
         {ageAction}
-        <LinkButton
-          render={<LocaleLink href={`/series/${seriesPublicId}`} />}
-          variant="outline"
-        >
-          <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+        <Suspense fallback={<SkeletonButton className="w-36" />}>
+          <LinkButton
+            render={<LocaleLink href={`/series/${seriesPublicId}`} />}
+            variant="outline"
+          >
             <Message message="storefront.episode.to_series_detail" />
-          </Suspense>
-        </LinkButton>
+          </LinkButton>
+        </Suspense>
       </div>
     </div>
   );

@@ -2,7 +2,7 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
 import { Select } from "@publira/ui-components/select";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -53,11 +53,11 @@ export const MemberInviteForm = ({ tenantId }: { tenantId: string }) => (
       </Field.Root>
     </ActionForm.Fieldset>
     <div className="flex justify-end">
-      <ActionForm.Submit>
-        <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+      <Suspense fallback={<SkeletonButton className="w-28" />}>
+        <ActionForm.Submit>
           <Message message="admin.members.invite_action" />
-        </Suspense>
-      </ActionForm.Submit>
+        </ActionForm.Submit>
+      </Suspense>
     </div>
   </ActionForm.Root>
 );

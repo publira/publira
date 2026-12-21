@@ -1,7 +1,7 @@
 import * as ActionForm from "@publira/ui-components/action-form";
 import { Button } from "@publira/ui-components/button";
 import * as Dialog from "@publira/ui-components/dialog";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -48,18 +48,18 @@ export const PromotionCodeDeleteButton = ({
       <input name="list_token" type="hidden" value={listToken} />
       <ActionForm.Fieldset className="grid justify-start">
         <Dialog.Root>
-          <Dialog.Trigger
-            render={<Button type="button" variant="destructive" />}
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+          <Suspense fallback={<SkeletonButton className="w-20" />}>
+            <Dialog.Trigger
+              render={<Button type="button" variant="destructive" />}
+            >
               <ActionForm.Idle>
                 <Message message="admin.promotion_codes.delete" />
               </ActionForm.Idle>
               <ActionForm.Pending>
                 <Message message="admin.promotion_codes.deleting" />
               </ActionForm.Pending>
-            </Suspense>
-          </Dialog.Trigger>
+            </Dialog.Trigger>
+          </Suspense>
           <Dialog.Portal>
             <Dialog.Backdrop className="z-50" />
             <Dialog.Viewport>
@@ -80,22 +80,22 @@ export const PromotionCodeDeleteButton = ({
                   </Dialog.Description>
                 </Dialog.Header>
                 <Dialog.Footer>
-                  <Dialog.Close
-                    render={<Button type="button" variant="outline" />}
-                  >
-                    <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                  <Suspense fallback={<SkeletonButton className="w-20" />}>
+                    <Dialog.Close
+                      render={<Button type="button" variant="outline" />}
+                    >
                       <Message message="admin.common.cancel" />
-                    </Suspense>
-                  </Dialog.Close>
-                  <Dialog.Close
-                    form={formId}
-                    render={<Button variant="destructive" />}
-                    type="submit"
-                  >
-                    <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                    </Dialog.Close>
+                  </Suspense>
+                  <Suspense fallback={<SkeletonButton className="w-20" />}>
+                    <Dialog.Close
+                      form={formId}
+                      render={<Button variant="destructive" />}
+                      type="submit"
+                    >
                       <Message message="admin.promotion_codes.delete_confirm_action" />
-                    </Suspense>
-                  </Dialog.Close>
+                    </Dialog.Close>
+                  </Suspense>
                 </Dialog.Footer>
               </Dialog.Popup>
             </Dialog.Viewport>

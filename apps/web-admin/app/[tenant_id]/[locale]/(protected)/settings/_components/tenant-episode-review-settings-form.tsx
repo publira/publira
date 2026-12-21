@@ -3,7 +3,7 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import { Checkbox } from "@publira/ui-components/checkbox";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -96,16 +96,16 @@ export const TenantEpisodeReviewSettingsForm = ({
         ) : null}
 
         <div className="mt-2 flex justify-end gap-2">
-          <ActionForm.Submit disabled={fieldsDisabled}>
-            <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+          <Suspense fallback={<SkeletonButton className="w-56" />}>
+            <ActionForm.Submit disabled={fieldsDisabled}>
               <ActionForm.Idle>
                 <Message message="admin.settings.episode_review.submit" />
               </ActionForm.Idle>
               <ActionForm.Pending>
                 <Message message="admin.settings.saving" />
               </ActionForm.Pending>
-            </Suspense>
-          </ActionForm.Submit>
+            </ActionForm.Submit>
+          </Suspense>
         </div>
       </ActionForm.Root>
     </ConsoleSection.Root>

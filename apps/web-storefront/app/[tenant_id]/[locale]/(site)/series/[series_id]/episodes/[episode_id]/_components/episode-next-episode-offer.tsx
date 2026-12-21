@@ -1,5 +1,5 @@
 import { LinkButton } from "@publira/ui-components/button";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { EpisodePrice } from "#components/episode-price";
@@ -88,39 +88,39 @@ export const EpisodeNextEpisodeOffer = async ({
         </span>
       </span>
       <span className="flex flex-wrap justify-center gap-3">
-        <LinkButton
-          aria-describedby={factsId}
-          className="after:absolute after:inset-0"
-          render={
-            <LocaleLink
-              href={episodePath(series.publicId, nextEpisode.publicId)}
-            />
-          }
-          variant="secondary"
-        >
-          <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+        <Suspense fallback={<SkeletonButton className="w-36" />}>
+          <LinkButton
+            aria-describedby={factsId}
+            className="after:absolute after:inset-0"
+            render={
+              <LocaleLink
+                href={episodePath(series.publicId, nextEpisode.publicId)}
+              />
+            }
+            variant="secondary"
+          >
             <Message message="storefront.episode.navigation.next" />
-          </Suspense>
-        </LinkButton>
+          </LinkButton>
+        </Suspense>
         {freeEpisode ? (
           // Positioned, so it sits above the next episode's stretched hit area
           // rather than under it.
-          <LinkButton
-            className="relative"
-            render={
-              <LocaleLink
-                href={episodePath(series.publicId, freeEpisode.publicId)}
-              />
-            }
-            variant="outline"
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+          <Suspense fallback={<SkeletonButton className="w-48" />}>
+            <LinkButton
+              className="relative"
+              render={
+                <LocaleLink
+                  href={episodePath(series.publicId, freeEpisode.publicId)}
+                />
+              }
+              variant="outline"
+            >
               <Message
                 message="storefront.episode.end.next_free_episode"
                 values={{ number: freeEpisode.orderIndex }}
               />
-            </Suspense>
-          </LinkButton>
+            </LinkButton>
+          </Suspense>
         ) : null}
       </span>
     </div>

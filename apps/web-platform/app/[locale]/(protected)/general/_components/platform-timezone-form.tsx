@@ -3,7 +3,7 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import * as Combobox from "@publira/ui-components/combobox";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -83,11 +83,11 @@ export const PlatformTimezoneForm = ({
         ) : null}
 
         <div className="mt-2 flex justify-end gap-2">
-          <ActionForm.Submit disabled={hasLoadError}>
-            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+          <Suspense fallback={<SkeletonButton className="w-32" />}>
+            <ActionForm.Submit disabled={hasLoadError}>
               <Message message="platform.settings.default_timezone_save" />
-            </Suspense>
-          </ActionForm.Submit>
+            </ActionForm.Submit>
+          </Suspense>
         </div>
       </ActionForm.Root>
     </ConsoleSection.Root>

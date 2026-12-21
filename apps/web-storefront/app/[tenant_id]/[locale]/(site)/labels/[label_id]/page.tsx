@@ -156,20 +156,20 @@ const LabelSeriesPagination = ({
 }) => (
   <Suspense fallback={<ListPagination.Skeleton />}>
     <LabelSeriesPaginationNav>
-      <ListPagination.Step
-        href={previousToken ? labelDetailHref(labelId, previousToken) : ""}
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <ListPagination.Step
+          href={previousToken ? labelDetailHref(labelId, previousToken) : ""}
+        >
           <Message message="storefront.common.previous_page" />
-        </Suspense>
-      </ListPagination.Step>
-      <ListPagination.Step
-        href={nextToken ? labelDetailHref(labelId, nextToken) : ""}
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        </ListPagination.Step>
+      </Suspense>
+      <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        <ListPagination.Step
+          href={nextToken ? labelDetailHref(labelId, nextToken) : ""}
+        >
           <Message message="storefront.common.next_page" />
-        </Suspense>
-      </ListPagination.Step>
+        </ListPagination.Step>
+      </Suspense>
     </LabelSeriesPaginationNav>
   </Suspense>
 );
@@ -216,14 +216,14 @@ const LabelRelatedSeries = async ({
           />
         ) : (
           <p>
-            <LocaleLink
-              className="text-sm text-primary underline underline-offset-4"
-              href={labelDetailHref(label.id, "")}
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+            <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+              <LocaleLink
+                className="text-sm text-primary underline underline-offset-4"
+                href={labelDetailHref(label.id, "")}
+              >
                 <Message message="storefront.labels.series_first_page" />
-              </Suspense>
-            </LocaleLink>
+              </LocaleLink>
+            </Suspense>
           </p>
         )}
       </div>
@@ -354,14 +354,14 @@ const LabelDetailContent = async ({
       </section>
 
       <p>
-        <LocaleLink
-          className="text-sm text-primary underline underline-offset-4"
-          href="/labels"
-        >
-          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+        <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+          <LocaleLink
+            className="text-sm text-primary underline underline-offset-4"
+            href="/labels"
+          >
             <Message message="storefront.labels.back_to_list" />
-          </Suspense>
-        </LocaleLink>
+          </LocaleLink>
+        </Suspense>
       </p>
     </div>
   );

@@ -5,7 +5,11 @@ import { LinkButton } from "@publira/ui-components/button";
 import * as Chart from "@publira/ui-components/chart";
 import * as FigureLine from "@publira/ui-components/figure-line";
 import * as SectionError from "@publira/ui-components/section-error";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import { formatPlainDate } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
@@ -481,31 +485,40 @@ const AudienceContent = async ({
             <GroupNav.Root
               aria-label={t("admin.analytics.audience.group_aria")}
             >
-              <GroupNav.Link current={group === "day"} href={groupHref("day")}>
-                <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
-                  <Message message="admin.analytics.audience.group_day" />
-                </Suspense>
-              </GroupNav.Link>
-              <GroupNav.Link
-                current={group === "series"}
-                href={groupHref("series")}
+              <Suspense
+                fallback={<SkeletonButton className="w-18" size="sm" />}
               >
-                <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                <GroupNav.Link
+                  current={group === "day"}
+                  href={groupHref("day")}
+                >
+                  <Message message="admin.analytics.audience.group_day" />
+                </GroupNav.Link>
+              </Suspense>
+              <Suspense
+                fallback={<SkeletonButton className="w-18" size="sm" />}
+              >
+                <GroupNav.Link
+                  current={group === "series"}
+                  href={groupHref("series")}
+                >
                   <Message message="admin.analytics.audience.group_series" />
-                </Suspense>
-              </GroupNav.Link>
+                </GroupNav.Link>
+              </Suspense>
             </GroupNav.Root>
             {/* The export is a tenant admin's, whichever report it writes. */}
             <TenantAdminOnly>
-              <LinkButton
-                href={statsCsvPath({ group, kind: "audience" }, dates)}
-                size="sm"
-                variant="outline"
+              <Suspense
+                fallback={<SkeletonButton className="w-30" size="sm" />}
               >
-                <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                <LinkButton
+                  href={statsCsvPath({ group, kind: "audience" }, dates)}
+                  size="sm"
+                  variant="outline"
+                >
                   <Message message="admin.analytics.export.button" />
-                </Suspense>
-              </LinkButton>
+                </LinkButton>
+              </Suspense>
             </TenantAdminOnly>
           </ConsoleSection.Actions>
         </ConsoleSection.Header>

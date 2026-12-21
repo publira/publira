@@ -1,6 +1,6 @@
 import { Badge } from "@publira/ui-components/badge";
 import { LinkButton } from "@publira/ui-components/button";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -80,17 +80,17 @@ export const ConfigurationAction = ({
   state: ConfigurationState | "unavailable";
 }) =>
   state === "needs_setup" ? (
-    <LinkButton render={<Link href={href} />} size="sm">
-      <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+    <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
+      <LinkButton render={<Link href={href} />} size="sm">
         <Message message="platform.configuration.actions.set_up" />
-      </Suspense>
-    </LinkButton>
+      </LinkButton>
+    </Suspense>
   ) : (
-    <LinkButton render={<Link href={href} />} size="sm" variant="outline">
-      <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+    <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
+      <LinkButton render={<Link href={href} />} size="sm" variant="outline">
         <Message message="platform.configuration.actions.manage" />
-      </Suspense>
-    </LinkButton>
+      </LinkButton>
+    </Suspense>
   );
 
 export const ConfigurationRow = ({

@@ -1,5 +1,5 @@
 import * as ActionForm from "@publira/ui-components/action-form";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -23,15 +23,15 @@ export const WebhookDeliveryResendButton = ({
   >
     <input name="tenant_id" type="hidden" value={tenantId} />
     <input name="delivery_id" type="hidden" value={deliveryId} />
-    <ActionForm.Submit aria-label={ariaLabel} size="sm" variant="outline">
-      <Suspense fallback={<SkeletonLine className="h-4 w-14" />}>
+    <Suspense fallback={<SkeletonButton className="w-20" size="sm" />}>
+      <ActionForm.Submit aria-label={ariaLabel} size="sm" variant="outline">
         <ActionForm.Idle>
           <Message message="admin.settings.webhooks.deliveries.resend" />
         </ActionForm.Idle>
         <ActionForm.Pending>
           <Message message="admin.settings.webhooks.deliveries.resending" />
         </ActionForm.Pending>
-      </Suspense>
-    </ActionForm.Submit>
+      </ActionForm.Submit>
+    </Suspense>
   </ActionForm.Root>
 );

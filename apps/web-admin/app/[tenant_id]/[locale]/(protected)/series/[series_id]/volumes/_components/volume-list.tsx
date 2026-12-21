@@ -2,7 +2,11 @@ import type { Locale } from "@publira/i18n";
 import { LinkButton } from "@publira/ui-components/button";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -139,24 +143,24 @@ const VolumeRow = ({
     id={volume.id}
     label={volume.title}
   >
-    <Sortable.ItemHandle>
-      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+    <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+      <Sortable.ItemHandle>
         <Message
           message="admin.series.volumes.reorder_action"
           values={{ title: volume.title }}
         />
-      </Suspense>
-    </Sortable.ItemHandle>
+      </Sortable.ItemHandle>
+    </Suspense>
     <VolumeSummary currency={currency} locale={locale} volume={volume} />
-    <LinkButton
-      render={<Link href={volumePath(seriesPublicId, volume)} />}
-      size="sm"
-      variant="outline"
-    >
-      <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+    <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
+      <LinkButton
+        render={<Link href={volumePath(seriesPublicId, volume)} />}
+        size="sm"
+        variant="outline"
+      >
         <Message message="admin.series.volumes.edit_action" />
-      </Suspense>
-    </LinkButton>
+      </LinkButton>
+    </Suspense>
   </Sortable.Item>
 );
 
@@ -174,15 +178,15 @@ const ReadOnlyVolumeRow = ({
 }) => (
   <li className="flex items-start justify-between gap-4 border border-border bg-background px-4 py-3">
     <VolumeSummary currency={currency} locale={locale} volume={volume} />
-    <LinkButton
-      render={<Link href={volumePath(seriesPublicId, volume)} />}
-      size="sm"
-      variant="outline"
-    >
-      <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+    <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
+      <LinkButton
+        render={<Link href={volumePath(seriesPublicId, volume)} />}
+        size="sm"
+        variant="outline"
+      >
         <Message message="admin.common.view_action" />
-      </Suspense>
-    </LinkButton>
+      </LinkButton>
+    </Suspense>
   </li>
 );
 

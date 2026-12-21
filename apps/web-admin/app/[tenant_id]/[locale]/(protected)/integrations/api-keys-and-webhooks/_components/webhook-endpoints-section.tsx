@@ -2,7 +2,7 @@ import type { Locale } from "@publira/i18n";
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
 import { FormMessage } from "@publira/ui-components/form-message";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -77,16 +77,16 @@ const WebhookEndpointCreateForm = async ({
       </ActionForm.Fieldset>
 
       <div className="flex justify-end">
-        <ActionForm.Submit disabled={disabled || atLimit}>
-          <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+        <Suspense fallback={<SkeletonButton className="w-36" />}>
+          <ActionForm.Submit disabled={disabled || atLimit}>
             <ActionForm.Idle>
               <Message message="admin.settings.webhooks.add" />
             </ActionForm.Idle>
             <ActionForm.Pending>
               <Message message="admin.settings.webhooks.adding" />
             </ActionForm.Pending>
-          </Suspense>
-        </ActionForm.Submit>
+          </ActionForm.Submit>
+        </Suspense>
       </div>
 
       <IssuedSecret.Root>

@@ -1,5 +1,5 @@
 import { LinkButton } from "@publira/ui-components/button";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { LocaleLink } from "#components/locale-link";
@@ -29,23 +29,23 @@ export const ReadingActionLink = ({
   isContinuation: boolean;
   seriesPublicId: string;
 }) => (
-  <LinkButton
-    render={
-      <LocaleLink
-        href={`/series/${seriesPublicId}/episodes/${episodePublicId}`}
-      />
-    }
-    size="lg"
-    variant="secondary"
-  >
-    <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+  <Suspense fallback={<SkeletonButton className="w-44" size="lg" />}>
+    <LinkButton
+      render={
+        <LocaleLink
+          href={`/series/${seriesPublicId}/episodes/${episodePublicId}`}
+        />
+      }
+      size="lg"
+      variant="secondary"
+    >
       {isContinuation ? (
         <Message message="storefront.series.continue_reading" />
       ) : (
         <Message message="storefront.series.read_from_first" />
       )}
-    </Suspense>
-  </LinkButton>
+    </LinkButton>
+  </Suspense>
 );
 
 /**

@@ -2,7 +2,7 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import { Checkbox } from "@publira/ui-components/checkbox";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -118,16 +118,16 @@ export const ApiKeyCreateForm = async ({
       </ActionForm.Fieldset>
 
       <div className="flex justify-end">
-        <ActionForm.Submit disabled={disabled}>
-          <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+        <Suspense fallback={<SkeletonButton className="w-36" />}>
+          <ActionForm.Submit disabled={disabled}>
             <ActionForm.Idle>
               <Message message="admin.settings.api_keys.create" />
             </ActionForm.Idle>
             <ActionForm.Pending>
               <Message message="admin.settings.api_keys.creating" />
             </ActionForm.Pending>
-          </Suspense>
-        </ActionForm.Submit>
+          </ActionForm.Submit>
+        </Suspense>
       </div>
 
       <IssuedSecret.Root>

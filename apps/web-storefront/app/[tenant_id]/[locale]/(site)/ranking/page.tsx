@@ -3,7 +3,11 @@ import { ChevronDownIcon, ChevronUpIcon } from "@publira/icons";
 import { Badge } from "@publira/ui-components/badge";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import { cn, formatDateTime } from "@publira/utils";
 import type { CachedReadResult } from "@publira/utils/cached-read";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
@@ -415,28 +419,28 @@ const RankingPagination = ({
 }) => (
   <Suspense fallback={<ListPagination.Skeleton />}>
     <RankingPaginationNav>
-      <ListPagination.Step
-        href={
-          previousToken
-            ? rankingHref({ genre, period, rating, token: previousToken })
-            : ""
-        }
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <ListPagination.Step
+          href={
+            previousToken
+              ? rankingHref({ genre, period, rating, token: previousToken })
+              : ""
+          }
+        >
           <Message message="storefront.common.previous_page" />
-        </Suspense>
-      </ListPagination.Step>
-      <ListPagination.Step
-        href={
-          nextToken
-            ? rankingHref({ genre, period, rating, token: nextToken })
-            : ""
-        }
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        </ListPagination.Step>
+      </Suspense>
+      <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        <ListPagination.Step
+          href={
+            nextToken
+              ? rankingHref({ genre, period, rating, token: nextToken })
+              : ""
+          }
+        >
           <Message message="storefront.common.next_page" />
-        </Suspense>
-      </ListPagination.Step>
+        </ListPagination.Step>
+      </Suspense>
     </RankingPaginationNav>
   </Suspense>
 );
@@ -500,14 +504,14 @@ const RankingChart = async ({
           </p>
           {previousToken || nextToken ? null : (
             <p>
-              <LocaleLink
-                className="text-sm text-primary underline-offset-4 hover:underline"
-                href={rankingHref({ genre, period, rating })}
-              >
-                <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+              <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+                <LocaleLink
+                  className="text-sm text-primary underline-offset-4 hover:underline"
+                  href={rankingHref({ genre, period, rating })}
+                >
                   <Message message="storefront.ranking.first_page" />
-                </Suspense>
-              </LocaleLink>
+                </LocaleLink>
+              </Suspense>
             </p>
           )}
         </div>
@@ -636,11 +640,11 @@ const RankingAgeRatingConfirmation = ({
     </AgeRatingGate.Heading>
     <AgeRatingGate.Actions>
       <AgeRatingGate.Confirm />
-      <AgeRatingGate.Back href={rankingHref({ period, rating: "all" })}>
-        <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+      <Suspense fallback={<SkeletonButton className="w-48" />}>
+        <AgeRatingGate.Back href={rankingHref({ period, rating: "all" })}>
           <Message message="storefront.ranking.back_to_all_ages" />
-        </Suspense>
-      </AgeRatingGate.Back>
+        </AgeRatingGate.Back>
+      </Suspense>
     </AgeRatingGate.Actions>
   </AgeRatingGate.Root>
 );

@@ -3,7 +3,7 @@ import { Checkbox } from "@publira/ui-components/checkbox";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Textarea } from "@publira/ui-components/textarea";
 import { Suspense } from "react";
 
@@ -327,22 +327,20 @@ export const SubscriptionPlanForm = async ({
       </ActionForm.Fieldset>
 
       <div className="flex justify-end">
-        <ActionForm.Submit>
-          <ActionForm.Idle>
-            <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+        <Suspense fallback={<SkeletonButton className="w-36" />}>
+          <ActionForm.Submit>
+            <ActionForm.Idle>
               {initialPlan ? (
                 <Message message="admin.subscription_plans.form.update" />
               ) : (
                 <Message message="admin.subscription_plans.form.create" />
               )}
-            </Suspense>
-          </ActionForm.Idle>
-          <ActionForm.Pending>
-            <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+            </ActionForm.Idle>
+            <ActionForm.Pending>
               <Message message="admin.subscription_plans.form.submitting" />
-            </Suspense>
-          </ActionForm.Pending>
-        </ActionForm.Submit>
+            </ActionForm.Pending>
+          </ActionForm.Submit>
+        </Suspense>
       </div>
     </ActionForm.Root>
   );

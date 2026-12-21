@@ -42,16 +42,16 @@ export const CoinDisclosures = ({
               </Suspense>
             </dt>
             <dd>
-              <a
-                className="text-primary underline underline-offset-4"
-                href={termsUrl}
-                rel="noopener noreferrer"
-                target="_blank"
-              >
-                <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                <a
+                  className="text-primary underline underline-offset-4"
+                  href={termsUrl}
+                  rel="noopener noreferrer"
+                  target="_blank"
+                >
                   <Message message="storefront.coins.terms_link" />
-                </Suspense>
-              </a>
+                </a>
+              </Suspense>
             </dd>
           </>
         ) : null}

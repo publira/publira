@@ -1,5 +1,5 @@
 import * as ActionForm from "@publira/ui-components/action-form";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -25,15 +25,15 @@ export const UnsuspendReaderButton = ({
     <input name="tenant_id" type="hidden" value={tenantId} />
     <input name="public_id" type="hidden" value={publicId} />
     <input name="reader_id" type="hidden" value={readerId} />
-    <ActionForm.Submit variant="outline">
-      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+    <Suspense fallback={<SkeletonButton className="w-32" />}>
+      <ActionForm.Submit variant="outline">
         <ActionForm.Idle>
           <Message message="admin.readers.unsuspend" />
         </ActionForm.Idle>
         <ActionForm.Pending>
           <Message message="admin.readers.unsuspending" />
         </ActionForm.Pending>
-      </Suspense>
-    </ActionForm.Submit>
+      </ActionForm.Submit>
+    </Suspense>
   </ActionForm.Root>
 );

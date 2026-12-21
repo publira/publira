@@ -4,7 +4,11 @@ import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
 import * as PasswordInput from "@publira/ui-components/password-input";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -42,14 +46,14 @@ const LoginPageFallback = () => (
 );
 
 const ForgotPasswordLink = () => (
-  <Link
-    className="text-primary underline underline-offset-4"
-    href="/forgot-password"
-  >
-    <Suspense fallback={<SkeletonLine className="h-4 w-36" />}>
+  <Suspense fallback={<SkeletonLine className="h-4 w-36" />}>
+    <Link
+      className="text-primary underline underline-offset-4"
+      href="/forgot-password"
+    >
       <Message message="admin.auth.login.forgot_password" />
-    </Suspense>
-  </Link>
+    </Link>
+  </Suspense>
 );
 
 const LoginPageContent = async ({
@@ -97,11 +101,11 @@ const LoginPageContent = async ({
                 placeholder="••••••••"
                 required
               />
-              <PasswordInput.Toggle>
-                <Suspense fallback={null}>
+              <Suspense fallback={null}>
+                <PasswordInput.Toggle>
                   <Message message="admin.common.show_password" />
-                </Suspense>
-              </PasswordInput.Toggle>
+                </PasswordInput.Toggle>
+              </Suspense>
             </PasswordInput.Root>
           </Field.Content>
         </Field.Root>
@@ -130,11 +134,11 @@ const LoginPageContent = async ({
           </FormMessage>
         ) : null}
 
-        <ActionForm.Submit className="justify-self-start">
-          <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        <Suspense fallback={<SkeletonButton className="w-24" />}>
+          <ActionForm.Submit className="justify-self-start">
             <Message message="admin.auth.login.submit" />
-          </Suspense>
-        </ActionForm.Submit>
+          </ActionForm.Submit>
+        </Suspense>
       </ActionForm.Root>
     </AuthScreen.Body>
   );

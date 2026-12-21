@@ -1,6 +1,6 @@
 import * as ConsolePage from "@publira/layouts/admin/console-page";
 import { LinkButton } from "@publira/ui-components/button";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -62,11 +62,11 @@ const NotFound = () => (
         </ConsolePage.Description>
       </ConsolePage.Heading>
       <ConsolePage.Actions>
-        <LinkButton render={<Link href="/" />} variant="outline">
-          <Suspense fallback={<SkeletonLine className="h-4 w-36" />}>
+        <Suspense fallback={<SkeletonButton className="w-44" />}>
+          <LinkButton render={<Link href="/" />} variant="outline">
             <Message message="platform.common.back_to_dashboard" />
-          </Suspense>
-        </LinkButton>
+          </LinkButton>
+        </Suspense>
       </ConsolePage.Actions>
     </ConsolePage.Header>
   </ConsolePage.Root>

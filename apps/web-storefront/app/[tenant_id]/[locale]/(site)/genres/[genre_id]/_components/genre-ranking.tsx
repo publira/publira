@@ -63,18 +63,18 @@ export const GenreRanking = ({
             <Message message="storefront.genres.ranking_heading" />
           </Suspense>
         </h2>
-        <LocaleLink
-          className="text-sm text-primary underline underline-offset-4"
-          href={rankingHref({
-            genre: genreId,
-            period: "weekly",
-            rating: "all",
-          })}
-        >
-          <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+          <LocaleLink
+            className="text-sm text-primary underline underline-offset-4"
+            href={rankingHref({
+              genre: genreId,
+              period: "weekly",
+              rating: "all",
+            })}
+          >
             <Message message="storefront.genres.ranking_link" />
-          </Suspense>
-        </LocaleLink>
+          </LocaleLink>
+        </Suspense>
       </div>
       <div className="mt-6">
         <ol className="grid grid-cols-3 gap-x-4 gap-y-6 sm:grid-cols-6">

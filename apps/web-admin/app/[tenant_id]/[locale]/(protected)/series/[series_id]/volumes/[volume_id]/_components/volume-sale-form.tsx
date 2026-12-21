@@ -1,6 +1,6 @@
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -71,25 +71,23 @@ export const VolumeSaleForm = ({
               </p>
             ) : null}
           </div>
-          <ActionForm.Submit
-            disabled={!volume.published && isEmpty}
-            variant={volume.published ? "outline" : "default"}
-          >
-            <ActionForm.Idle>
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+          <Suspense fallback={<SkeletonButton className="w-32" />}>
+            <ActionForm.Submit
+              disabled={!volume.published && isEmpty}
+              variant={volume.published ? "outline" : "default"}
+            >
+              <ActionForm.Idle>
                 {volume.published ? (
                   <Message message="admin.series.volumes.sale.unpublish" />
                 ) : (
                   <Message message="admin.series.volumes.sale.publish" />
                 )}
-              </Suspense>
-            </ActionForm.Idle>
-            <ActionForm.Pending>
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+              </ActionForm.Idle>
+              <ActionForm.Pending>
                 <Message message="admin.series.volumes.form.submitting" />
-              </Suspense>
-            </ActionForm.Pending>
-          </ActionForm.Submit>
+              </ActionForm.Pending>
+            </ActionForm.Submit>
+          </Suspense>
         </div>
       </ActionForm.Root>
     </ConsoleSection.Root>

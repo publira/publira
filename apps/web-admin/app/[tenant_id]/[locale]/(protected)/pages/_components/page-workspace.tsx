@@ -6,7 +6,7 @@ import { Checkbox } from "@publira/ui-components/checkbox";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import { Suspense } from "react";
 
@@ -185,11 +185,14 @@ const PublicationStatus = ({
               type="hidden"
               value={page.locale ?? ""}
             />
-            <ActionForm.Submit className="justify-self-start" variant="outline">
-              <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+            <Suspense fallback={<SkeletonButton className="w-28" />}>
+              <ActionForm.Submit
+                className="justify-self-start"
+                variant="outline"
+              >
                 <Message message="admin.pages.workspace.unpublish" />
-              </Suspense>
-            </ActionForm.Submit>
+              </ActionForm.Submit>
+            </Suspense>
           </ActionForm.Root>
         ) : null}
       </div>
@@ -362,18 +365,16 @@ export const PageWorkspace = ({
             </ActionForm.Fieldset>
 
             <div className="flex justify-end">
-              <ActionForm.Submit>
-                <ActionForm.Idle>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+              <Suspense fallback={<SkeletonButton className="w-28" />}>
+                <ActionForm.Submit>
+                  <ActionForm.Idle>
                     <Message message="admin.pages.workspace.save" />
-                  </Suspense>
-                </ActionForm.Idle>
-                <ActionForm.Pending>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+                  </ActionForm.Idle>
+                  <ActionForm.Pending>
                     <Message message="admin.pages.workspace.saving" />
-                  </Suspense>
-                </ActionForm.Pending>
-              </ActionForm.Submit>
+                  </ActionForm.Pending>
+                </ActionForm.Submit>
+              </Suspense>
             </div>
           </PageDraft.SaveForm>
         </ConsoleSection.Root>
@@ -457,13 +458,13 @@ export const PageWorkspace = ({
                     </Table.Cell>
                     <Table.Cell>
                       <div className="flex flex-wrap gap-2">
-                        <PageDraft.VersionLoadButton versionId={version.id}>
-                          <Suspense
-                            fallback={<SkeletonLine className="h-4 w-24" />}
-                          >
+                        <Suspense
+                          fallback={<SkeletonButton className="w-32" />}
+                        >
+                          <PageDraft.VersionLoadButton versionId={version.id}>
                             <Message message="admin.pages.workspace.load" />
-                          </Suspense>
-                        </PageDraft.VersionLoadButton>
+                          </PageDraft.VersionLoadButton>
+                        </Suspense>
 
                         <PagePublishForm
                           asksReadersToAgree={asksReadersToAgree}
@@ -501,16 +502,16 @@ export const PageWorkspace = ({
                             type="hidden"
                             value={version.id}
                           />
-                          <ActionForm.Submit
-                            className="justify-self-start"
-                            variant="outline"
+                          <Suspense
+                            fallback={<SkeletonButton className="w-44" />}
                           >
-                            <Suspense
-                              fallback={<SkeletonLine className="h-4 w-36" />}
+                            <ActionForm.Submit
+                              className="justify-self-start"
+                              variant="outline"
                             >
                               <Message message="admin.pages.workspace.rollback" />
-                            </Suspense>
-                          </ActionForm.Submit>
+                            </ActionForm.Submit>
+                          </Suspense>
                         </ActionForm.Root>
                       </div>
                     </Table.Cell>

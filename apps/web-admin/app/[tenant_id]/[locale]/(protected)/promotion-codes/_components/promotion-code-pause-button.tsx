@@ -1,5 +1,5 @@
 import * as ActionForm from "@publira/ui-components/action-form";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -33,34 +33,28 @@ export const PromotionCodePauseButton = ({
     <input name="promotion_code_id" type="hidden" value={codeId} />
     <input name="paused" type="hidden" value={paused ? "0" : "1"} />
     <SettledToast />
-    <ActionForm.Submit variant="outline">
-      {paused ? (
-        <>
-          <ActionForm.Idle>
-            <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+    <Suspense fallback={<SkeletonButton className="w-24" />}>
+      <ActionForm.Submit variant="outline">
+        {paused ? (
+          <>
+            <ActionForm.Idle>
               <Message message="admin.promotion_codes.resume" />
-            </Suspense>
-          </ActionForm.Idle>
-          <ActionForm.Pending>
-            <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+            </ActionForm.Idle>
+            <ActionForm.Pending>
               <Message message="admin.promotion_codes.resuming" />
-            </Suspense>
-          </ActionForm.Pending>
-        </>
-      ) : (
-        <>
-          <ActionForm.Idle>
-            <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+            </ActionForm.Pending>
+          </>
+        ) : (
+          <>
+            <ActionForm.Idle>
               <Message message="admin.promotion_codes.pause" />
-            </Suspense>
-          </ActionForm.Idle>
-          <ActionForm.Pending>
-            <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+            </ActionForm.Idle>
+            <ActionForm.Pending>
               <Message message="admin.promotion_codes.pausing" />
-            </Suspense>
-          </ActionForm.Pending>
-        </>
-      )}
-    </ActionForm.Submit>
+            </ActionForm.Pending>
+          </>
+        )}
+      </ActionForm.Submit>
+    </Suspense>
   </ActionForm.Root>
 );

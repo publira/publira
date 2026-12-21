@@ -2,7 +2,11 @@ import { Badge } from "@publira/ui-components/badge";
 import { LinkButton } from "@publira/ui-components/button";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import { formatDate, formatWeekdayName } from "@publira/utils";
 import type { CachedReadResult } from "@publira/utils/cached-read";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
@@ -329,14 +333,14 @@ const GenresSection = async () => {
             <Message message="storefront.top.genres_heading" />
           </Suspense>
         </h2>
-        <LocaleLink
-          className="text-sm text-primary underline underline-offset-4"
-          href="/genres"
-        >
-          <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+          <LocaleLink
+            className="text-sm text-primary underline underline-offset-4"
+            href="/genres"
+          >
             <Message message="storefront.top.view_all" />
-          </Suspense>
-        </LocaleLink>
+          </LocaleLink>
+        </Suspense>
       </div>
       <div className="mt-4">
         <GenreChips genres={result.value} />
@@ -546,22 +550,22 @@ const FeaturedWorkSection = async () => {
                 />
               </Suspense>
             </p>
-            <LinkButton
-              render={
-                <LocaleLink
-                  href={`/series/${featured.seriesId}/episodes/${latestEpisode.episodeId}`}
-                />
-              }
-              size="lg"
-              variant="secondary"
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+            <Suspense fallback={<SkeletonButton className="w-40" size="lg" />}>
+              <LinkButton
+                render={
+                  <LocaleLink
+                    href={`/series/${featured.seriesId}/episodes/${latestEpisode.episodeId}`}
+                  />
+                }
+                size="lg"
+                variant="secondary"
+              >
                 <Message
                   message="storefront.top.read_episode"
                   values={{ number: latestEpisode.orderIndex }}
                 />
-              </Suspense>
-            </LinkButton>
+              </LinkButton>
+            </Suspense>
           </div>
         )}
       </section>
@@ -726,14 +730,14 @@ const PopularSeriesSection = async () => {
             )}
           </Suspense>
         </h2>
-        <LocaleLink
-          className="text-sm text-primary underline underline-offset-4"
-          href={ranked ? "/ranking" : "/series"}
-        >
-          <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+          <LocaleLink
+            className="text-sm text-primary underline underline-offset-4"
+            href={ranked ? "/ranking" : "/series"}
+          >
             <Message message="storefront.top.view_all" />
-          </Suspense>
-        </LocaleLink>
+          </LocaleLink>
+        </Suspense>
       </div>
       <div className="mt-6">
         <PopularSeriesShelf result={result} />

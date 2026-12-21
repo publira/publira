@@ -106,14 +106,14 @@ const LoginPage = ({ searchParams }: PageProps<"/[locale]/login">) => (
 
       <AuthScreen.Footer>
         <p>
-          <Link
-            className="text-primary underline underline-offset-4"
-            href="/reset-password"
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-36" />}>
+          <Suspense fallback={<SkeletonLine className="h-4 w-36" />}>
+            <Link
+              className="text-primary underline underline-offset-4"
+              href="/reset-password"
+            >
               <Message message="platform.auth.login.forgot_password" />
-            </Suspense>
-          </Link>
+            </Link>
+          </Suspense>
         </p>
       </AuthScreen.Footer>
     </AuthScreen.Main>

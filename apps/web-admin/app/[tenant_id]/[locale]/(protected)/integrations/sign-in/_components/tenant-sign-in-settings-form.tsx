@@ -6,7 +6,7 @@ import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import * as Identifier from "@publira/ui-components/identifier";
 import { Input } from "@publira/ui-components/input";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import * as CredentialsEnabled from "#components/credentials-enabled";
@@ -575,20 +575,20 @@ export const TenantSignInSettingsForm = ({
                               type="text"
                               value={settings.apple.privateKeyHint}
                             />
-                            <SecretKey.ModeButton mode="replace">
-                              <Suspense
-                                fallback={<SkeletonLine className="h-4 w-16" />}
-                              >
+                            <Suspense
+                              fallback={<SkeletonButton className="w-24" />}
+                            >
+                              <SecretKey.ModeButton mode="replace">
                                 <Message message="admin.settings.sign_in.key_change" />
-                              </Suspense>
-                            </SecretKey.ModeButton>
-                            <SecretKey.ModeButton mode="clear">
-                              <Suspense
-                                fallback={<SkeletonLine className="h-4 w-16" />}
-                              >
+                              </SecretKey.ModeButton>
+                            </Suspense>
+                            <Suspense
+                              fallback={<SkeletonButton className="w-24" />}
+                            >
+                              <SecretKey.ModeButton mode="clear">
                                 <Message message="admin.settings.sign_in.key_clear" />
-                              </Suspense>
-                            </SecretKey.ModeButton>
+                              </SecretKey.ModeButton>
+                            </Suspense>
                           </div>
                           <ActionForm.FieldError name="privateKey" />
                           <Field.Description>
@@ -634,15 +634,13 @@ export const TenantSignInSettingsForm = ({
                           <ActionForm.FieldError name="privateKey" />
                           {settings.apple.privateKeyConfigured ? (
                             <div>
-                              <SecretKey.ModeButton mode="keep">
-                                <Suspense
-                                  fallback={
-                                    <SkeletonLine className="h-4 w-24" />
-                                  }
-                                >
+                              <Suspense
+                                fallback={<SkeletonButton className="w-32" />}
+                              >
+                                <SecretKey.ModeButton mode="keep">
                                   <Message message="admin.settings.sign_in.key_change_cancel" />
-                                </Suspense>
-                              </SecretKey.ModeButton>
+                                </SecretKey.ModeButton>
+                              </Suspense>
                             </div>
                           ) : null}
                         </Field.Content>
@@ -666,13 +664,13 @@ export const TenantSignInSettingsForm = ({
                                 <Message message="admin.settings.sign_in.key_cleared" />
                               </Suspense>
                             </p>
-                            <SecretKey.ModeButton mode="keep">
-                              <Suspense
-                                fallback={<SkeletonLine className="h-4 w-24" />}
-                              >
+                            <Suspense
+                              fallback={<SkeletonButton className="w-32" />}
+                            >
+                              <SecretKey.ModeButton mode="keep">
                                 <Message message="admin.settings.sign_in.key_clear_cancel" />
-                              </Suspense>
-                            </SecretKey.ModeButton>
+                              </SecretKey.ModeButton>
+                            </Suspense>
                           </div>
                           <ActionForm.FieldError name="privateKey" />
                         </Field.Content>
@@ -846,16 +844,16 @@ export const TenantSignInSettingsForm = ({
         ) : null}
 
         <div className="flex flex-wrap gap-3">
-          <ActionForm.Submit disabled={fieldsDisabled}>
-            <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+          <Suspense fallback={<SkeletonButton className="w-56" />}>
+            <ActionForm.Submit disabled={fieldsDisabled}>
               <ActionForm.Idle>
                 <Message message="admin.settings.sign_in.submit" />
               </ActionForm.Idle>
               <ActionForm.Pending>
                 <Message message="admin.settings.saving" />
               </ActionForm.Pending>
-            </Suspense>
-          </ActionForm.Submit>
+            </ActionForm.Submit>
+          </Suspense>
         </div>
       </ActionForm.Root>
     </ConsoleSection.Root>

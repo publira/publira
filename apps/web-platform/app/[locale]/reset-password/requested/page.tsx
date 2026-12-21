@@ -1,7 +1,7 @@
 import * as AuthScreen from "@publira/layouts/auth-screen";
 import { LinkButton } from "@publira/ui-components/button";
 import { FormMessage } from "@publira/ui-components/form-message";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -74,19 +74,19 @@ const ResetPasswordRequestedPage = () => (
         </AuthScreen.Note>
 
         <div className="flex flex-wrap gap-3">
-          <LinkButton render={<Link href="/login" />}>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+          <Suspense fallback={<SkeletonButton className="w-40" />}>
+            <LinkButton render={<Link href="/login" />}>
               <Message message="platform.auth.reset_password_requested.to_login" />
-            </Suspense>
-          </LinkButton>
-          <LinkButton
-            render={<Link href="/reset-password" />}
-            variant="outline"
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+            </LinkButton>
+          </Suspense>
+          <Suspense fallback={<SkeletonButton className="w-48" />}>
+            <LinkButton
+              render={<Link href="/reset-password" />}
+              variant="outline"
+            >
               <Message message="platform.auth.reset_password_requested.try_another_email" />
-            </Suspense>
-          </LinkButton>
+            </LinkButton>
+          </Suspense>
         </div>
       </AuthScreen.Body>
     </AuthScreen.Main>

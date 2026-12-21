@@ -3,7 +3,7 @@ import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import { LinkButton } from "@publira/ui-components/button";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import { formatDateTime } from "@publira/utils";
 import Link from "next/link";
@@ -180,22 +180,24 @@ export const ReaderPurchases = async ({
                   <PurchaseStatusChip now={now} purchase={purchase} />
                 </Table.Cell>
                 <Table.Cell>
-                  <LinkButton
-                    aria-label={t("admin.readers.purchases_view_aria", {
-                      item: purchasedItemLabel(purchase, t),
-                    })}
-                    render={
-                      <Link
-                        href={`/purchases?purchase=${encodeURIComponent(purchase.id)}`}
-                      />
-                    }
-                    size="sm"
-                    variant="outline"
+                  <Suspense
+                    fallback={<SkeletonButton className="w-16" size="sm" />}
                   >
-                    <Suspense fallback={<SkeletonLine className="h-4 w-10" />}>
+                    <LinkButton
+                      aria-label={t("admin.readers.purchases_view_aria", {
+                        item: purchasedItemLabel(purchase, t),
+                      })}
+                      render={
+                        <Link
+                          href={`/purchases?purchase=${encodeURIComponent(purchase.id)}`}
+                        />
+                      }
+                      size="sm"
+                      variant="outline"
+                    >
                       <Message message="admin.common.view_action" />
-                    </Suspense>
-                  </LinkButton>
+                    </LinkButton>
+                  </Suspense>
                 </Table.Cell>
               </Table.Row>
             ))}

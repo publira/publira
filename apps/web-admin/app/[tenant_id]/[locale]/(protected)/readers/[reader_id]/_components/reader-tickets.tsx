@@ -4,7 +4,7 @@ import { StatusChip } from "@publira/ui-components/badge";
 import * as Dialog from "@publira/ui-components/dialog";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -90,11 +90,13 @@ export const ReaderTickets = async ({
         {readerId ? (
           <ConsoleSection.Actions>
             <IssueTicketDialog.Root>
-              <IssueTicketDialog.Trigger>
-                <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+              <Suspense
+                fallback={<SkeletonButton className="w-30" size="sm" />}
+              >
+                <IssueTicketDialog.Trigger>
                   <Message message="admin.access_tickets.new_action" />
-                </Suspense>
-              </IssueTicketDialog.Trigger>
+                </IssueTicketDialog.Trigger>
+              </Suspense>
               <IssueTicketDialog.Popup>
                 <Dialog.Header>
                   <Dialog.Title className="text-lg font-semibold">

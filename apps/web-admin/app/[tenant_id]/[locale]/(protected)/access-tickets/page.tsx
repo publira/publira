@@ -1,6 +1,6 @@
 import * as ConsolePage from "@publira/layouts/admin/console-page";
 import { LinkButton } from "@publira/ui-components/button";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
@@ -146,14 +146,14 @@ const AccessTicketsPage = ({ searchParams }: AccessTicketsPageProps) => (
             </ConsolePage.Description>
           </ConsolePage.Heading>
           <ConsolePage.Actions>
-            <LinkButton
-              render={<Link href="/access-tickets/new" />}
-              variant="outline"
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+            <Suspense fallback={<SkeletonButton className="w-36" />}>
+              <LinkButton
+                render={<Link href="/access-tickets/new" />}
+                variant="outline"
+              >
                 <Message message="admin.access_tickets.new_action" />
-              </Suspense>
-            </LinkButton>
+              </LinkButton>
+            </Suspense>
           </ConsolePage.Actions>
         </ConsolePage.Header>
         <ConsolePage.Content>

@@ -3,7 +3,7 @@ import * as ConsolePage from "@publira/layouts/admin/console-page";
 import { StatusChip } from "@publira/ui-components/badge";
 import { LinkButton } from "@publira/ui-components/button";
 import * as SectionError from "@publira/ui-components/section-error";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -158,15 +158,17 @@ const OperatorsContent = async ({
                   </StatusChip>
                 </Table.Cell>
                 <Table.Cell>
-                  <LinkButton
-                    render={<Link href={`/operators/${operator.publicId}`} />}
-                    size="sm"
-                    variant="outline"
+                  <Suspense
+                    fallback={<SkeletonButton className="w-38" size="sm" />}
                   >
-                    <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                    <LinkButton
+                      render={<Link href={`/operators/${operator.publicId}`} />}
+                      size="sm"
+                      variant="outline"
+                    >
                       <Message message="platform.common.detail" />
-                    </Suspense>
-                  </LinkButton>
+                    </LinkButton>
+                  </Suspense>
                 </Table.Cell>
               </Table.Row>
             ))}
@@ -198,11 +200,11 @@ const OperatorsPage = ({ searchParams }: OperatorsPageProps) => (
         </ConsolePage.Description>
       </ConsolePage.Heading>
       <ConsolePage.Actions>
-        <LinkButton render={<Link href="/operators/new" />}>
-          <Suspense fallback={<SkeletonLine className="h-4 w-36" />}>
+        <Suspense fallback={<SkeletonButton className="w-44" />}>
+          <LinkButton render={<Link href="/operators/new" />}>
             <Message message="platform.operators.add" />
-          </Suspense>
-        </LinkButton>
+          </LinkButton>
+        </Suspense>
       </ConsolePage.Actions>
     </ConsolePage.Header>
     <ConsolePage.Content>

@@ -9,7 +9,7 @@ import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
 import * as SectionError from "@publira/ui-components/section-error";
 import { Select } from "@publira/ui-components/select";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import { formatDate, formatDateTime } from "@publira/utils";
 import { Suspense } from "react";
@@ -222,13 +222,13 @@ const TenantMemberRoleForm = ({
   tenantId: string;
 }) => (
   <TenantMemberRoleDialog.Root>
-    <Dialog.Trigger
-      render={<Button size="sm" type="button" variant="outline" />}
-    >
-      <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+    <Suspense fallback={<SkeletonButton className="w-26" size="sm" />}>
+      <Dialog.Trigger
+        render={<Button size="sm" type="button" variant="outline" />}
+      >
         <Message message="platform.tenants.change_role" />
-      </Suspense>
-    </Dialog.Trigger>
+      </Dialog.Trigger>
+    </Suspense>
     <Dialog.Portal>
       <Dialog.Backdrop />
       <Dialog.Viewport>
@@ -295,23 +295,23 @@ const TenantMemberRoleForm = ({
             </Field.Root>
 
             <Dialog.Footer>
-              <Dialog.Close render={<Button type="button" variant="outline" />}>
-                <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+              <Suspense fallback={<SkeletonButton className="w-20" />}>
+                <Dialog.Close
+                  render={<Button type="button" variant="outline" />}
+                >
                   <Message message="platform.common.cancel" />
-                </Suspense>
-              </Dialog.Close>
-              <ActionForm.Submit variant="outline">
-                <ActionForm.Idle>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                </Dialog.Close>
+              </Suspense>
+              <Suspense fallback={<SkeletonButton className="w-28" />}>
+                <ActionForm.Submit variant="outline">
+                  <ActionForm.Idle>
                     <Message message="platform.tenants.change_role_submit" />
-                  </Suspense>
-                </ActionForm.Idle>
-                <ActionForm.Pending>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                  </ActionForm.Idle>
+                  <ActionForm.Pending>
                     <Message message="platform.tenants.change_role_updating" />
-                  </Suspense>
-                </ActionForm.Pending>
-              </ActionForm.Submit>
+                  </ActionForm.Pending>
+                </ActionForm.Submit>
+              </Suspense>
             </Dialog.Footer>
           </ActionForm.Root>
         </Dialog.Popup>
@@ -345,20 +345,18 @@ const TenantMemberDeleteButton = ({
       <input name="member_user_id" type="hidden" value={userId} />
       <ActionForm.Fieldset>
         <ConfirmDialog.Root>
-          <ConfirmDialog.Trigger
-            render={<Button size="sm" type="button" variant="destructive" />}
-          >
-            <ActionForm.Idle>
-              <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+          <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
+            <ConfirmDialog.Trigger
+              render={<Button size="sm" type="button" variant="destructive" />}
+            >
+              <ActionForm.Idle>
                 <Message message="platform.tenants.delete_member" />
-              </Suspense>
-            </ActionForm.Idle>
-            <ActionForm.Pending>
-              <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+              </ActionForm.Idle>
+              <ActionForm.Pending>
                 <Message message="platform.tenants.delete_member_pending" />
-              </Suspense>
-            </ActionForm.Pending>
-          </ConfirmDialog.Trigger>
+              </ActionForm.Pending>
+            </ConfirmDialog.Trigger>
+          </Suspense>
           <ConfirmDialog.Content>
             <ConfirmDialog.Header>
               <ConfirmDialog.Title>
@@ -373,16 +371,16 @@ const TenantMemberDeleteButton = ({
               </ConfirmDialog.Description>
             </ConfirmDialog.Header>
             <ConfirmDialog.Footer>
-              <ConfirmDialog.Cancel>
-                <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+              <Suspense fallback={<SkeletonButton className="w-20" />}>
+                <ConfirmDialog.Cancel>
                   <Message message="platform.common.cancel" />
-                </Suspense>
-              </ConfirmDialog.Cancel>
-              <ConfirmDialog.Action form={formId}>
-                <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                </ConfirmDialog.Cancel>
+              </Suspense>
+              <Suspense fallback={<SkeletonButton className="w-20" />}>
+                <ConfirmDialog.Action form={formId}>
                   <Message message="platform.tenants.delete_member_action" />
-                </Suspense>
-              </ConfirmDialog.Action>
+                </ConfirmDialog.Action>
+              </Suspense>
             </ConfirmDialog.Footer>
           </ConfirmDialog.Content>
         </ConfirmDialog.Root>
@@ -419,11 +417,11 @@ const TenantInvitationActions = ({
       >
         <input name="tenant_id" type="hidden" value={tenantId} />
         <input name="invitation_id" type="hidden" value={invitation.id} />
-        <ActionForm.Submit disabled={!canResend} size="sm" variant="outline">
-          <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        <Suspense fallback={<SkeletonButton className="w-22" size="sm" />}>
+          <ActionForm.Submit disabled={!canResend} size="sm" variant="outline">
             <Message message="platform.tenants.resend_invite" />
-          </Suspense>
-        </ActionForm.Submit>
+          </ActionForm.Submit>
+        </Suspense>
       </ActionForm.Root>
       <ActionForm.Root
         action={cancelTenantAdminInvitationAction}
@@ -434,20 +432,20 @@ const TenantInvitationActions = ({
         <input name="invitation_id" type="hidden" value={invitation.id} />
         <ActionForm.Fieldset disabled={!canCancel}>
           <ConfirmDialog.Root>
-            <ConfirmDialog.Trigger
-              render={<Button size="sm" type="button" variant="destructive" />}
-            >
-              <ActionForm.Idle>
-                <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+            <Suspense fallback={<SkeletonButton className="w-22" size="sm" />}>
+              <ConfirmDialog.Trigger
+                render={
+                  <Button size="sm" type="button" variant="destructive" />
+                }
+              >
+                <ActionForm.Idle>
                   <Message message="platform.tenants.cancel_invite" />
-                </Suspense>
-              </ActionForm.Idle>
-              <ActionForm.Pending>
-                <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+                </ActionForm.Idle>
+                <ActionForm.Pending>
                   <Message message="platform.tenants.cancel_invite_pending" />
-                </Suspense>
-              </ActionForm.Pending>
-            </ConfirmDialog.Trigger>
+                </ActionForm.Pending>
+              </ConfirmDialog.Trigger>
+            </Suspense>
             <ConfirmDialog.Content>
               <ConfirmDialog.Header>
                 <ConfirmDialog.Title>
@@ -462,16 +460,16 @@ const TenantInvitationActions = ({
                 </ConfirmDialog.Description>
               </ConfirmDialog.Header>
               <ConfirmDialog.Footer>
-                <ConfirmDialog.Cancel>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                <Suspense fallback={<SkeletonButton className="w-20" />}>
+                  <ConfirmDialog.Cancel>
                     <Message message="platform.common.cancel" />
-                  </Suspense>
-                </ConfirmDialog.Cancel>
-                <ConfirmDialog.Action form={cancelFormId}>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+                  </ConfirmDialog.Cancel>
+                </Suspense>
+                <Suspense fallback={<SkeletonButton className="w-24" />}>
+                  <ConfirmDialog.Action form={cancelFormId}>
                     <Message message="platform.tenants.cancel_invite_action" />
-                  </Suspense>
-                </ConfirmDialog.Action>
+                  </ConfirmDialog.Action>
+                </Suspense>
               </ConfirmDialog.Footer>
             </ConfirmDialog.Content>
           </ConfirmDialog.Root>
@@ -630,18 +628,16 @@ export const TenantMembersManager = async ({
           </Field.Root>
 
           <div className="flex justify-end">
-            <ActionForm.Submit variant="outline">
-              <ActionForm.Idle>
-                <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+            <Suspense fallback={<SkeletonButton className="w-28" />}>
+              <ActionForm.Submit variant="outline">
+                <ActionForm.Idle>
                   <Message message="platform.tenants.invite_admin" />
-                </Suspense>
-              </ActionForm.Idle>
-              <ActionForm.Pending>
-                <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                </ActionForm.Idle>
+                <ActionForm.Pending>
                   <Message message="platform.tenants.invite_admin_pending" />
-                </Suspense>
-              </ActionForm.Pending>
-            </ActionForm.Submit>
+                </ActionForm.Pending>
+              </ActionForm.Submit>
+            </Suspense>
           </div>
         </ActionForm.Root>
       </ConsoleSection.Root>
@@ -865,18 +861,16 @@ export const TenantMembersManager = async ({
             </Field.Content>
           </Field.Root>
           <div className="flex justify-end">
-            <ActionForm.Submit variant="outline">
-              <ActionForm.Idle>
-                <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+            <Suspense fallback={<SkeletonButton className="w-20" />}>
+              <ActionForm.Submit variant="outline">
+                <ActionForm.Idle>
                   <Message message="platform.tenants.add_member_submit" />
-                </Suspense>
-              </ActionForm.Idle>
-              <ActionForm.Pending>
-                <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+                </ActionForm.Idle>
+                <ActionForm.Pending>
                   <Message message="platform.tenants.add_member_pending" />
-                </Suspense>
-              </ActionForm.Pending>
-            </ActionForm.Submit>
+                </ActionForm.Pending>
+              </ActionForm.Submit>
+            </Suspense>
           </div>
         </ActionForm.Root>
       </ConsoleSection.Root>

@@ -3,7 +3,11 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import {
   parseRouteParams,
@@ -257,25 +261,21 @@ const PayForm = async ({ params }: Pick<PayPageProps, "params">) => {
       <LocaleField />
       <TenantIdField />
       <BuyerFields />
-      <ActionForm.Submit className="justify-self-start">
-        <ActionForm.Idle>
-          <BrowserCheckoutForm.Launch>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+      <Suspense fallback={<SkeletonButton className="w-40" />}>
+        <ActionForm.Submit className="justify-self-start">
+          <ActionForm.Idle>
+            <BrowserCheckoutForm.Launch>
               <Message message="storefront.pay.submit" />
-            </Suspense>
-          </BrowserCheckoutForm.Launch>
-          <BrowserCheckoutForm.Retry>
-            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+            </BrowserCheckoutForm.Launch>
+            <BrowserCheckoutForm.Retry>
               <Message message="storefront.pay.retry" />
-            </Suspense>
-          </BrowserCheckoutForm.Retry>
-        </ActionForm.Idle>
-        <ActionForm.Pending>
-          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+            </BrowserCheckoutForm.Retry>
+          </ActionForm.Idle>
+          <ActionForm.Pending>
             <Message message="storefront.pay.submitting" />
-          </Suspense>
-        </ActionForm.Pending>
-      </ActionForm.Submit>
+          </ActionForm.Pending>
+        </ActionForm.Submit>
+      </Suspense>
     </BrowserCheckoutForm.Root>
   );
 };

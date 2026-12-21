@@ -2,7 +2,7 @@ import type { Locale } from "@publira/i18n";
 import { Button, LinkButton } from "@publira/ui-components/button";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatPrice } from "@publira/utils";
 import { Suspense } from "react";
 
@@ -246,14 +246,14 @@ export const PlanList = async () => {
           <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
             <HeldPlan planName={held.plan.name} store={held.store} />
           </Suspense>{" "}
-          <LocaleLink
-            className="text-primary underline underline-offset-4"
-            href="/my"
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+            <LocaleLink
+              className="text-primary underline underline-offset-4"
+              href="/my"
+            >
               <Message message="storefront.plans.to_my_page" />
-            </Suspense>
-          </LocaleLink>
+            </LocaleLink>
+          </Suspense>
         </p>
       ) : null}
       {sells ? null : (
@@ -299,28 +299,32 @@ export const PlanList = async () => {
                 <LocaleField />
                 <input name="tenantId" type="hidden" value={tenantId} />
                 <input name="planId" type="hidden" value={plan.id} />
-                <Button size="lg" type="submit" variant="secondary">
-                  <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                <Suspense
+                  fallback={<SkeletonButton className="w-36" size="lg" />}
+                >
+                  <Button size="lg" type="submit" variant="secondary">
                     <Message message="storefront.plans.subscribe" />
-                  </Suspense>
-                </Button>
+                  </Button>
+                </Suspense>
               </form>
             ) : null}
             {sells && !signedIn ? (
               <div>
-                <LinkButton
-                  render={
-                    <LocaleLink
-                      href={`/login?returnTo=${encodeURIComponent(plansPath())}`}
-                    />
-                  }
-                  size="lg"
-                  variant="secondary"
+                <Suspense
+                  fallback={<SkeletonButton className="w-48" size="lg" />}
                 >
-                  <Suspense fallback={<SkeletonLine className="h-4 w-36" />}>
+                  <LinkButton
+                    render={
+                      <LocaleLink
+                        href={`/login?returnTo=${encodeURIComponent(plansPath())}`}
+                      />
+                    }
+                    size="lg"
+                    variant="secondary"
+                  >
                     <Message message="storefront.plans.login_to_subscribe" />
-                  </Suspense>
-                </LinkButton>
+                  </LinkButton>
+                </Suspense>
               </div>
             ) : null}
           </li>

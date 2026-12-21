@@ -1,6 +1,6 @@
 import * as ConsolePage from "@publira/layouts/admin/console-page";
 import { LinkButton } from "@publira/ui-components/button";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
@@ -122,14 +122,14 @@ const SeriesPage = ({ searchParams }: SeriesPageProps) => (
         <TenantEditorOnly>
           <ConsolePage.Actions>
             <div className="flex flex-wrap gap-2">
-              <LinkButton
-                render={<Link href="/series/new" />}
-                variant="outline"
-              >
-                <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+              <Suspense fallback={<SkeletonButton className="w-32" />}>
+                <LinkButton
+                  render={<Link href="/series/new" />}
+                  variant="outline"
+                >
                   <Message message="admin.series.new_action" />
-                </Suspense>
-              </LinkButton>
+                </LinkButton>
+              </Suspense>
               <Suspense fallback={null}>
                 <SeriesImportAction />
               </Suspense>

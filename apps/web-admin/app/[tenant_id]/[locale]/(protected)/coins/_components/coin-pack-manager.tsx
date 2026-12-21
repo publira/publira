@@ -4,7 +4,7 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import { StatusChip } from "@publira/ui-components/badge";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -57,16 +57,16 @@ const CoinPackSaleChip = ({ available }: { available: boolean }) => (
 );
 
 const CoinPackSaveButton = () => (
-  <ActionForm.Submit size="sm" variant="outline">
-    <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+  <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
+    <ActionForm.Submit size="sm" variant="outline">
       <ActionForm.Idle>
         <Message message="admin.coins.packs.save_action" />
       </ActionForm.Idle>
       <ActionForm.Pending>
         <Message message="admin.coins.packs.saving" />
       </ActionForm.Pending>
-    </Suspense>
-  </ActionForm.Submit>
+    </ActionForm.Submit>
+  </Suspense>
 );
 
 /**
@@ -89,14 +89,14 @@ const CoinPackRow = ({
     label={title}
   >
     <div className="flex flex-wrap items-center gap-3">
-      <Sortable.ItemHandle>
-        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <Sortable.ItemHandle>
           <Message
             message="admin.coins.packs.reorder_action"
             values={{ pack: title }}
           />
-        </Suspense>
-      </Sortable.ItemHandle>
+        </Sortable.ItemHandle>
+      </Suspense>
       <p className="text-sm font-medium tabular-nums">{title}</p>
       <p className="text-sm text-muted-foreground tabular-nums">
         {formatTenantAmount(pack.price, {
@@ -283,16 +283,18 @@ export const CoinPackManager = (props: CoinPackManagerProps) => {
             <ActionForm.Fieldset className="grid gap-4 sm:grid-cols-[repeat(3,minmax(0,1fr))_auto_auto] sm:items-end">
               <CoinPackFields coinName={coinName} currency={currency} />
               <div className="flex h-10 items-center">
-                <ActionForm.Submit size="sm">
-                  <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+                <Suspense
+                  fallback={<SkeletonButton className="w-22" size="sm" />}
+                >
+                  <ActionForm.Submit size="sm">
                     <ActionForm.Idle>
                       <Message message="admin.coins.packs.create_action" />
                     </ActionForm.Idle>
                     <ActionForm.Pending>
                       <Message message="admin.coins.packs.creating" />
                     </ActionForm.Pending>
-                  </Suspense>
-                </ActionForm.Submit>
+                  </ActionForm.Submit>
+                </Suspense>
               </div>
             </ActionForm.Fieldset>
           </ActionForm.Root>

@@ -1,6 +1,10 @@
 import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -130,18 +134,16 @@ const ContactPage = () => (
         </Field.Content>
       </Field.Root>
 
-      <ActionForm.Submit className="justify-self-start">
-        <ActionForm.Idle>
-          <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+      <Suspense fallback={<SkeletonButton className="w-20" />}>
+        <ActionForm.Submit className="justify-self-start">
+          <ActionForm.Idle>
             <Message message="storefront.contact.submit" />
-          </Suspense>
-        </ActionForm.Idle>
-        <ActionForm.Pending>
-          <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+          </ActionForm.Idle>
+          <ActionForm.Pending>
             <Message message="storefront.contact.submitting" />
-          </Suspense>
-        </ActionForm.Pending>
-      </ActionForm.Submit>
+          </ActionForm.Pending>
+        </ActionForm.Submit>
+      </Suspense>
     </ActionForm.Root>
   </div>
 );

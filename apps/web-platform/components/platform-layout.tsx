@@ -63,17 +63,17 @@ export const PlatformUser = async () => {
           </ConsoleUserMenu.Role>
         </ConsoleUserMenu.Identity>
         <ConsoleUserMenu.Separator />
-        <ConsoleUserMenu.AccountLink href="/account">
-          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+        <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+          <ConsoleUserMenu.AccountLink href="/account">
             <Message message="platform.shell.account_settings" />
-          </Suspense>
-        </ConsoleUserMenu.AccountLink>
+          </ConsoleUserMenu.AccountLink>
+        </Suspense>
         <ConsoleUserMenu.Logout action={logoutAction}>
-          <ConsoleUserMenu.LogoutButton>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+            <ConsoleUserMenu.LogoutButton>
               <Message message="platform.shell.logout" />
-            </Suspense>
-          </ConsoleUserMenu.LogoutButton>
+            </ConsoleUserMenu.LogoutButton>
+          </Suspense>
         </ConsoleUserMenu.Logout>
       </ConsoleUserMenu.Content>
     </ConsoleUserMenu.Root>
@@ -165,11 +165,11 @@ export const PlatformNotificationBell = async () => {
           </Suspense>
         </NotificationBell.Header>
         {notificationContent}
-        <NotificationBell.More href="/notifications">
-          <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+          <NotificationBell.More href="/notifications">
             <Message message="platform.notifications.menu_more" />
-          </Suspense>
-        </NotificationBell.More>
+          </NotificationBell.More>
+        </Suspense>
       </NotificationBell.Content>
     </NotificationBell.Root>
   );

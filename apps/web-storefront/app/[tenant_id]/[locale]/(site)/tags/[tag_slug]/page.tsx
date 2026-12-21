@@ -146,28 +146,28 @@ const TagSeriesPagination = ({
 }) => (
   <Suspense fallback={<ListPagination.Skeleton />}>
     <TagSeriesPaginationNav>
-      <ListPagination.Step
-        href={
-          previousToken
-            ? tagDetailHref(tagSlug, { ...query, token: previousToken })
-            : ""
-        }
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <ListPagination.Step
+          href={
+            previousToken
+              ? tagDetailHref(tagSlug, { ...query, token: previousToken })
+              : ""
+          }
+        >
           <Message message="storefront.common.previous_page" />
-        </Suspense>
-      </ListPagination.Step>
-      <ListPagination.Step
-        href={
-          nextToken
-            ? tagDetailHref(tagSlug, { ...query, token: nextToken })
-            : ""
-        }
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        </ListPagination.Step>
+      </Suspense>
+      <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        <ListPagination.Step
+          href={
+            nextToken
+              ? tagDetailHref(tagSlug, { ...query, token: nextToken })
+              : ""
+          }
+        >
           <Message message="storefront.common.next_page" />
-        </Suspense>
-      </ListPagination.Step>
+        </ListPagination.Step>
+      </Suspense>
     </TagSeriesPaginationNav>
   </Suspense>
 );
@@ -229,14 +229,14 @@ const TagSeries = async ({
           </EmptyState.Root>
           {isNarrowedTagSeries(query) && (
             <p>
-              <LocaleLink
-                className="text-sm text-primary underline underline-offset-4"
-                href={tagDetailPath(tagSlug)}
-              >
-                <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+              <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+                <LocaleLink
+                  className="text-sm text-primary underline underline-offset-4"
+                  href={tagDetailPath(tagSlug)}
+                >
                   <Message message="storefront.series.filter_clear" />
-                </Suspense>
-              </LocaleLink>
+                </LocaleLink>
+              </Suspense>
             </p>
           )}
         </div>
@@ -264,14 +264,14 @@ const TagSeries = async ({
           />
         ) : (
           <p>
-            <LocaleLink
-              className="text-sm text-primary underline underline-offset-4"
-              href={tagDetailHref(tagSlug, { ...query, token: "" })}
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+            <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+              <LocaleLink
+                className="text-sm text-primary underline underline-offset-4"
+                href={tagDetailHref(tagSlug, { ...query, token: "" })}
+              >
                 <Message message="storefront.tags.series_first_page" />
-              </Suspense>
-            </LocaleLink>
+              </LocaleLink>
+            </Suspense>
           </p>
         )}
       </div>
@@ -372,14 +372,14 @@ const TagDetailContent = async ({
       </Suspense>
 
       <p>
-        <LocaleLink
-          className="text-sm text-primary underline underline-offset-4"
-          href="/series"
-        >
-          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+        <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+          <LocaleLink
+            className="text-sm text-primary underline underline-offset-4"
+            href="/series"
+          >
             <Message message="storefront.series.back_to_list" />
-          </Suspense>
-        </LocaleLink>
+          </LocaleLink>
+        </Suspense>
       </p>
     </div>
   );

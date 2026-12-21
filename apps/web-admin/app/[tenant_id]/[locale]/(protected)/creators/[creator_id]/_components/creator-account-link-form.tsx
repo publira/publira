@@ -1,6 +1,6 @@
 import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -47,16 +47,16 @@ export const CreatorAccountLinkForm = ({
       </Field.Root>
     </ActionForm.Fieldset>
     <div className="flex justify-end">
-      <ActionForm.Submit>
-        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+      <Suspense fallback={<SkeletonButton className="w-32" />}>
+        <ActionForm.Submit>
           <ActionForm.Idle>
             <Message message="admin.creators.accounts.link" />
           </ActionForm.Idle>
           <ActionForm.Pending>
             <Message message="admin.creators.accounts.linking" />
           </ActionForm.Pending>
-        </Suspense>
-      </ActionForm.Submit>
+        </ActionForm.Submit>
+      </Suspense>
     </div>
   </ActionForm.Root>
 );

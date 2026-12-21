@@ -1,6 +1,6 @@
 import { LinkButton } from "@publira/ui-components/button";
 import * as EmptyState from "@publira/ui-components/empty-state";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 
@@ -34,19 +34,19 @@ export const RankingAgeGate = ({
       <Message message="storefront.ranking.age_gate.guest_description" />
     );
     ageAction = (
-      <LinkButton
-        render={
-          <LocaleLink
-            href={`/login?returnTo=${encodeURIComponent(rankingHref({ period, rating }))}`}
-          />
-        }
-        size="lg"
-        variant="secondary"
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+      <Suspense fallback={<SkeletonButton className="w-32" size="lg" />}>
+        <LinkButton
+          render={
+            <LocaleLink
+              href={`/login?returnTo=${encodeURIComponent(rankingHref({ period, rating }))}`}
+            />
+          }
+          size="lg"
+          variant="secondary"
+        >
           <Message message="storefront.ranking.age_gate.login" />
-        </Suspense>
-      </LinkButton>
+        </LinkButton>
+      </Suspense>
     );
   } else if (hasBirthDate) {
     closedBecause = (
@@ -57,15 +57,15 @@ export const RankingAgeGate = ({
       <Message message="storefront.ranking.age_gate.no_birth_date_description" />
     );
     ageAction = (
-      <LinkButton
-        render={<LocaleLink href="/settings" />}
-        size="lg"
-        variant="secondary"
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+      <Suspense fallback={<SkeletonButton className="w-52" size="lg" />}>
+        <LinkButton
+          render={<LocaleLink href="/settings" />}
+          size="lg"
+          variant="secondary"
+        >
           <Message message="storefront.ranking.age_gate.add_birth_date" />
-        </Suspense>
-      </LinkButton>
+        </LinkButton>
+      </Suspense>
     );
   }
 
@@ -86,16 +86,16 @@ export const RankingAgeGate = ({
       <EmptyState.Actions>
         <div className="flex flex-wrap justify-center gap-3">
           {ageAction}
-          <LinkButton
-            render={
-              <LocaleLink href={rankingHref({ period, rating: "all" })} />
-            }
-            variant="outline"
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+          <Suspense fallback={<SkeletonButton className="w-48" />}>
+            <LinkButton
+              render={
+                <LocaleLink href={rankingHref({ period, rating: "all" })} />
+              }
+              variant="outline"
+            >
               <Message message="storefront.ranking.back_to_all_ages" />
-            </Suspense>
-          </LinkButton>
+            </LinkButton>
+          </Suspense>
         </div>
       </EmptyState.Actions>
     </EmptyState.Root>

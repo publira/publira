@@ -3,7 +3,7 @@ import type { Locale } from "@publira/i18n";
 import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Textarea } from "@publira/ui-components/textarea";
 import { Suspense } from "react";
 
@@ -407,40 +407,34 @@ export const AnnouncementForm = async ({
         </AnnouncementAudience.Root>
 
         <div className="flex justify-end">
-          <ActionForm.Submit>
-            <ActionForm.Idle>
-              <AnnouncementSchedule.WhileImmediate>
-                <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+          <Suspense fallback={<SkeletonButton className="w-48" />}>
+            <ActionForm.Submit>
+              <ActionForm.Idle>
+                <AnnouncementSchedule.WhileImmediate>
                   <Message message="admin.announcements.form.submit" />
-                </Suspense>
-              </AnnouncementSchedule.WhileImmediate>
-              <AnnouncementSchedule.WhileScheduled>
-                <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+                </AnnouncementSchedule.WhileImmediate>
+                <AnnouncementSchedule.WhileScheduled>
                   {announcement ? (
                     <Message message="admin.announcements.form.save" />
                   ) : (
                     <Message message="admin.announcements.form.submit_schedule" />
                   )}
-                </Suspense>
-              </AnnouncementSchedule.WhileScheduled>
-            </ActionForm.Idle>
-            <ActionForm.Pending>
-              <AnnouncementSchedule.WhileImmediate>
-                <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                </AnnouncementSchedule.WhileScheduled>
+              </ActionForm.Idle>
+              <ActionForm.Pending>
+                <AnnouncementSchedule.WhileImmediate>
                   <Message message="admin.announcements.form.submitting" />
-                </Suspense>
-              </AnnouncementSchedule.WhileImmediate>
-              <AnnouncementSchedule.WhileScheduled>
-                <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                </AnnouncementSchedule.WhileImmediate>
+                <AnnouncementSchedule.WhileScheduled>
                   {announcement ? (
                     <Message message="admin.announcements.form.saving" />
                   ) : (
                     <Message message="admin.announcements.form.submitting" />
                   )}
-                </Suspense>
-              </AnnouncementSchedule.WhileScheduled>
-            </ActionForm.Pending>
-          </ActionForm.Submit>
+                </AnnouncementSchedule.WhileScheduled>
+              </ActionForm.Pending>
+            </ActionForm.Submit>
+          </Suspense>
         </div>
       </AnnouncementSchedule.Root>
     </ActionForm.Root>

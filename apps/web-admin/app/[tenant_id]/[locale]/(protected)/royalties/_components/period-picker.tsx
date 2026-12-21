@@ -1,7 +1,7 @@
 import { Button } from "@publira/ui-components/button";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -35,10 +35,10 @@ export const PeriodPicker = ({ maxPeriod, period }: PeriodPickerProps) => (
         />
       </Field.Content>
     </Field.Root>
-    <Button type="submit" variant="outline">
-      <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+    <Suspense fallback={<SkeletonButton className="w-20" />}>
+      <Button type="submit" variant="outline">
         <Message message="admin.royalties.open.picker_submit" />
-      </Suspense>
-    </Button>
+      </Button>
+    </Suspense>
   </form>
 );

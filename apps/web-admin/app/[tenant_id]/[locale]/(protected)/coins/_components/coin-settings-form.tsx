@@ -4,7 +4,7 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import { Checkbox } from "@publira/ui-components/checkbox";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Textarea } from "@publira/ui-components/textarea";
 import { Suspense } from "react";
 
@@ -345,16 +345,16 @@ export const CoinSettingsForm = ({
         </ActionForm.Fieldset>
 
         <div className="flex flex-wrap gap-3">
-          <ActionForm.Submit>
-            <Suspense fallback={<SkeletonLine className="h-4 w-36" />}>
+          <Suspense fallback={<SkeletonButton className="w-44" />}>
+            <ActionForm.Submit>
               <ActionForm.Idle>
                 <Message message="admin.coins.settings.submit" />
               </ActionForm.Idle>
               <ActionForm.Pending>
                 <Message message="admin.settings.saving" />
               </ActionForm.Pending>
-            </Suspense>
-          </ActionForm.Submit>
+            </ActionForm.Submit>
+          </Suspense>
         </div>
       </ActionForm.Root>
     </ConsoleSection.Root>

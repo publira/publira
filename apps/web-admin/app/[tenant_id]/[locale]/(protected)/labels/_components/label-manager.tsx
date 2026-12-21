@@ -2,7 +2,7 @@ import type { Locale } from "@publira/i18n";
 import { LinkButton } from "@publira/ui-components/button";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -100,18 +100,18 @@ const LabelListBody = async ({
             <Table.Cell className="font-medium">{label.name}</Table.Cell>
             <Table.Cell>
               <div className="flex flex-wrap gap-2">
-                <LinkButton
-                  render={<Link href={`/labels/${label.publicId}`} />}
-                  variant="outline"
-                >
-                  <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                <Suspense fallback={<SkeletonButton className="w-40" />}>
+                  <LinkButton
+                    render={<Link href={`/labels/${label.publicId}`} />}
+                    variant="outline"
+                  >
                     {canEdit ? (
                       <Message message="admin.labels.edit_action" />
                     ) : (
                       <Message message="admin.common.view_action" />
                     )}
-                  </Suspense>
-                </LinkButton>
+                  </LinkButton>
+                </Suspense>
               </div>
             </Table.Cell>
           </Table.Row>

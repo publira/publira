@@ -3,7 +3,11 @@ import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import { LinkButton } from "@publira/ui-components/button";
 import * as FigureLine from "@publira/ui-components/figure-line";
 import * as SectionError from "@publira/ui-components/section-error";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -199,16 +203,16 @@ const Page = () => (
         </ConsolePage.Description>
       </ConsolePage.Heading>
       <ConsolePage.Actions>
-        <LinkButton render={<Link href="/audit-logs" />} variant="outline">
-          <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+        <Suspense fallback={<SkeletonButton className="w-36" />}>
+          <LinkButton render={<Link href="/audit-logs" />} variant="outline">
             <Message message="platform.dashboard.view_audit" />
-          </Suspense>
-        </LinkButton>
-        <LinkButton render={<Link href="/tenants" />}>
-          <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+          </LinkButton>
+        </Suspense>
+        <Suspense fallback={<SkeletonButton className="w-36" />}>
+          <LinkButton render={<Link href="/tenants" />}>
             <Message message="platform.dashboard.view_tenants" />
-          </Suspense>
-        </LinkButton>
+          </LinkButton>
+        </Suspense>
       </ConsolePage.Actions>
     </ConsolePage.Header>
     <ConsolePage.Content>

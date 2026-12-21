@@ -4,7 +4,7 @@ import { Button } from "@publira/ui-components/button";
 import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -198,20 +198,16 @@ export const ReaderIconPolicyForm = ({
                     </ConfirmDialog.Description>
                   </ConfirmDialog.Header>
                   <ConfirmDialog.Footer>
-                    <ConfirmDialog.Cancel>
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-12" />}
-                      >
+                    <Suspense fallback={<SkeletonButton className="w-20" />}>
+                      <ConfirmDialog.Cancel>
                         <Message message="admin.common.cancel" />
-                      </Suspense>
-                    </ConfirmDialog.Cancel>
-                    <ConfirmDialog.Action form={FORM_ID}>
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-24" />}
-                      >
+                      </ConfirmDialog.Cancel>
+                    </Suspense>
+                    <Suspense fallback={<SkeletonButton className="w-32" />}>
+                      <ConfirmDialog.Action form={FORM_ID}>
                         <Message message="admin.settings.reader_icons.policy.confirm_action" />
-                      </Suspense>
-                    </ConfirmDialog.Action>
+                      </ConfirmDialog.Action>
+                    </Suspense>
                   </ConfirmDialog.Footer>
                 </ConfirmDialog.Content>
               </ConfirmDialog.Root>
@@ -243,20 +239,16 @@ export const ReaderIconPolicyForm = ({
                     </ConfirmDialog.Description>
                   </ConfirmDialog.Header>
                   <ConfirmDialog.Footer>
-                    <ConfirmDialog.Cancel>
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-12" />}
-                      >
+                    <Suspense fallback={<SkeletonButton className="w-20" />}>
+                      <ConfirmDialog.Cancel>
                         <Message message="admin.common.cancel" />
-                      </Suspense>
-                    </ConfirmDialog.Cancel>
-                    <ConfirmDialog.Action form={FORM_ID}>
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-24" />}
-                      >
+                      </ConfirmDialog.Cancel>
+                    </Suspense>
+                    <Suspense fallback={<SkeletonButton className="w-32" />}>
+                      <ConfirmDialog.Action form={FORM_ID}>
                         <Message message="admin.settings.reader_icons.policy.confirm_action" />
-                      </Suspense>
-                    </ConfirmDialog.Action>
+                      </ConfirmDialog.Action>
+                    </Suspense>
                   </ConfirmDialog.Footer>
                 </ConfirmDialog.Content>
               </ConfirmDialog.Root>

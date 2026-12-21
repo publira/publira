@@ -4,7 +4,7 @@ import { Button } from "@publira/ui-components/button";
 import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 import * as Field from "@publira/ui-components/field";
 import * as SectionError from "@publira/ui-components/section-error";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Tabs from "@publira/ui-components/tabs";
 import { DEFAULT_TENANT_THEME_FONT_FAMILIES } from "@publira/utils/theme-css-variables";
 import type {
@@ -643,13 +643,13 @@ const DarkThemeSettingsForm = ({
           {saved ? (
             <ActionForm.Fieldset>
               <ConfirmDialog.Root>
-                <ConfirmDialog.Trigger
-                  render={<Button type="button" variant="outline" />}
-                >
-                  <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                <Suspense fallback={<SkeletonButton className="w-20" />}>
+                  <ConfirmDialog.Trigger
+                    render={<Button type="button" variant="outline" />}
+                  >
                     <Message message="admin.settings.delete" />
-                  </Suspense>
-                </ConfirmDialog.Trigger>
+                  </ConfirmDialog.Trigger>
+                </Suspense>
                 <ConfirmDialog.Content>
                   <ConfirmDialog.Header>
                     <ConfirmDialog.Title>
@@ -668,35 +668,31 @@ const DarkThemeSettingsForm = ({
                     </ConfirmDialog.Description>
                   </ConfirmDialog.Header>
                   <ConfirmDialog.Footer>
-                    <ConfirmDialog.Cancel>
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-12" />}
-                      >
+                    <Suspense fallback={<SkeletonButton className="w-20" />}>
+                      <ConfirmDialog.Cancel>
                         <Message message="admin.common.cancel" />
-                      </Suspense>
-                    </ConfirmDialog.Cancel>
-                    <ConfirmDialog.Action form={DELETE_DARK_THEME_FORM_ID}>
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-12" />}
-                      >
+                      </ConfirmDialog.Cancel>
+                    </Suspense>
+                    <Suspense fallback={<SkeletonButton className="w-20" />}>
+                      <ConfirmDialog.Action form={DELETE_DARK_THEME_FORM_ID}>
                         <Message message="admin.settings.delete_action" />
-                      </Suspense>
-                    </ConfirmDialog.Action>
+                      </ConfirmDialog.Action>
+                    </Suspense>
                   </ConfirmDialog.Footer>
                 </ConfirmDialog.Content>
               </ConfirmDialog.Root>
             </ActionForm.Fieldset>
           ) : null}
-          <ActionForm.Submit>
-            <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+          <Suspense fallback={<SkeletonButton className="w-36" />}>
+            <ActionForm.Submit>
               <ActionForm.Idle>
                 <Message message="admin.settings.theme.dark.submit" />
               </ActionForm.Idle>
               <ActionForm.Pending>
                 <Message message="admin.settings.saving" />
               </ActionForm.Pending>
-            </Suspense>
-          </ActionForm.Submit>
+            </ActionForm.Submit>
+          </Suspense>
         </div>
       </ActionForm.Root>
 
@@ -725,21 +721,21 @@ export const ThemeSettingsForm = ({
   >
     <Tabs.Root defaultValue="light">
       <Tabs.List>
-        <Tabs.Tab value="light">
-          <Suspense fallback={<SkeletonLine className="h-4 w-10" />}>
+        <Suspense fallback={<SkeletonLine className="h-4 w-10" />}>
+          <Tabs.Tab value="light">
             <Message message="admin.settings.theme.tabs.light" />
-          </Suspense>
-        </Tabs.Tab>
-        <Tabs.Tab value="dark">
-          <Suspense fallback={<SkeletonLine className="h-4 w-10" />}>
+          </Tabs.Tab>
+        </Suspense>
+        <Suspense fallback={<SkeletonLine className="h-4 w-10" />}>
+          <Tabs.Tab value="dark">
             <Message message="admin.settings.theme.tabs.dark" />
-          </Suspense>
-        </Tabs.Tab>
-        <Tabs.Tab value="preview">
-          <Suspense fallback={<SkeletonLine className="h-4 w-14" />}>
+          </Tabs.Tab>
+        </Suspense>
+        <Suspense fallback={<SkeletonLine className="h-4 w-14" />}>
+          <Tabs.Tab value="preview">
             <Message message="admin.settings.theme.tabs.preview" />
-          </Suspense>
-        </Tabs.Tab>
+          </Tabs.Tab>
+        </Suspense>
       </Tabs.List>
 
       <Tabs.Panel value="light">
@@ -831,16 +827,16 @@ export const ThemeSettingsForm = ({
             </ActionForm.Fieldset>
 
             <div className="flex justify-end">
-              <ActionForm.Submit>
-                <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+              <Suspense fallback={<SkeletonButton className="w-36" />}>
+                <ActionForm.Submit>
                   <ActionForm.Idle>
                     <Message message="admin.settings.theme.submit" />
                   </ActionForm.Idle>
                   <ActionForm.Pending>
                     <Message message="admin.settings.saving" />
                   </ActionForm.Pending>
-                </Suspense>
-              </ActionForm.Submit>
+                </ActionForm.Submit>
+              </Suspense>
             </div>
           </ActionForm.Root>
         </ConsoleSection.Stack>

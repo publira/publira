@@ -2,7 +2,11 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import { Button } from "@publira/ui-components/button";
 import * as Dialog from "@publira/ui-components/dialog";
 import * as Field from "@publira/ui-components/field";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import { Suspense, useId } from "react";
 
 import { Message } from "#components/message";
@@ -55,16 +59,16 @@ export const CommentReasonDialog = ({
       <CommentMovedToast />
       <ActionForm.Fieldset className="grid">
         <CommentReasonDialogRoot>
-          <Dialog.Trigger
-            render={
-              <Button
-                size="sm"
-                type="button"
-                variant={action === "purge" ? "destructive" : "outline"}
-              />
-            }
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+          <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
+            <Dialog.Trigger
+              render={
+                <Button
+                  size="sm"
+                  type="button"
+                  variant={action === "purge" ? "destructive" : "outline"}
+                />
+              }
+            >
               {action === "hide" ? (
                 <>
                   <ActionForm.Idle>
@@ -84,8 +88,8 @@ export const CommentReasonDialog = ({
                   </ActionForm.Pending>
                 </>
               )}
-            </Suspense>
-          </Dialog.Trigger>
+            </Dialog.Trigger>
+          </Suspense>
           <Dialog.Portal>
             <Dialog.Backdrop />
             <Dialog.Viewport>
@@ -134,18 +138,18 @@ export const CommentReasonDialog = ({
                 <CommentReasonRefusal />
 
                 <Dialog.Footer>
-                  <Dialog.Close
-                    render={<Button type="button" variant="outline" />}
-                  >
-                    <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                  <Suspense fallback={<SkeletonButton className="w-20" />}>
+                    <Dialog.Close
+                      render={<Button type="button" variant="outline" />}
+                    >
                       <Message message="admin.common.cancel" />
-                    </Suspense>
-                  </Dialog.Close>
-                  <ActionForm.Submit
-                    form={formId}
-                    variant={action === "purge" ? "destructive" : "default"}
-                  >
-                    <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                    </Dialog.Close>
+                  </Suspense>
+                  <Suspense fallback={<SkeletonButton className="w-20" />}>
+                    <ActionForm.Submit
+                      form={formId}
+                      variant={action === "purge" ? "destructive" : "default"}
+                    >
                       {action === "hide" ? (
                         <>
                           <ActionForm.Idle>
@@ -165,8 +169,8 @@ export const CommentReasonDialog = ({
                           </ActionForm.Pending>
                         </>
                       )}
-                    </Suspense>
-                  </ActionForm.Submit>
+                    </ActionForm.Submit>
+                  </Suspense>
                 </Dialog.Footer>
               </Dialog.Popup>
             </Dialog.Viewport>

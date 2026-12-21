@@ -1,6 +1,6 @@
 import * as AuthScreen from "@publira/layouts/auth-screen";
 import * as ActionForm from "@publira/ui-components/action-form";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -54,45 +54,45 @@ const MfaEnrollStart = ({ tenantId }: { tenantId: string }) => (
         <input name="tenant_id" type="hidden" value={tenantId} />
         <MfaEnrollment.Started />
 
-        <ActionForm.Submit className="justify-self-start">
-          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+        <Suspense fallback={<SkeletonButton className="w-40" />}>
+          <ActionForm.Submit className="justify-self-start">
             <ActionForm.Idle>
               <Message message="admin.auth.mfa.enroll_start" />
             </ActionForm.Idle>
             <ActionForm.Pending>
               <Message message="admin.auth.mfa.enroll_starting" />
             </ActionForm.Pending>
-          </Suspense>
-        </ActionForm.Submit>
+          </ActionForm.Submit>
+        </Suspense>
       </ActionForm.Root>
 
       <PasskeyEnrollForm>
         <input name="tenant_id" type="hidden" value={tenantId} />
         <MfaEnrollSteps.Confirmed />
 
-        <ActionForm.Submit className="justify-self-start" variant="outline">
-          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+        <Suspense fallback={<SkeletonButton className="w-40" />}>
+          <ActionForm.Submit className="justify-self-start" variant="outline">
             <ActionForm.Idle>
               <Message message="admin.auth.mfa.passkey_enroll_submit" />
             </ActionForm.Idle>
             <ActionForm.Pending>
               <Message message="admin.auth.mfa.passkey_waiting" />
             </ActionForm.Pending>
-          </Suspense>
-        </ActionForm.Submit>
+          </ActionForm.Submit>
+        </Suspense>
       </PasskeyEnrollForm>
     </AuthScreen.Body>
 
     <AuthScreen.Footer>
       <p>
-        <Link
-          className="text-primary underline underline-offset-4"
-          href="/login"
-        >
-          <Suspense fallback={<SkeletonLine className="h-4 w-36" />}>
+        <Suspense fallback={<SkeletonLine className="h-4 w-36" />}>
+          <Link
+            className="text-primary underline underline-offset-4"
+            href="/login"
+          >
             <Message message="admin.auth.mfa.back_to_login" />
-          </Suspense>
-        </Link>
+          </Link>
+        </Suspense>
       </p>
     </AuthScreen.Footer>
   </>
@@ -112,16 +112,16 @@ const MfaEnrollConfirm = ({ tenantId }: { tenantId: string }) => (
 
       <MfaCodeField accepts="authenticator" />
 
-      <ActionForm.Submit className="justify-self-start">
-        <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+      <Suspense fallback={<SkeletonButton className="w-40" />}>
+        <ActionForm.Submit className="justify-self-start">
           <ActionForm.Idle>
             <Message message="admin.auth.mfa.enroll_confirm_submit" />
           </ActionForm.Idle>
           <ActionForm.Pending>
             <Message message="admin.auth.mfa.enroll_confirm_submitting" />
           </ActionForm.Pending>
-        </Suspense>
-      </ActionForm.Submit>
+        </ActionForm.Submit>
+      </Suspense>
     </ActionForm.Root>
   </AuthScreen.Body>
 );
@@ -141,19 +141,13 @@ export const MfaEnrollFlow = ({
     done={
       <AuthScreen.Body>
         <MfaRecoveryCodes />
-        <MfaEnrollSteps.DoneLink
-          nextPath={nextPath}
-          signedIn={
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-              <Message message="admin.auth.mfa.continue_to_console" />
-            </Suspense>
-          }
-          signedOut={
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-              <Message message="admin.auth.mfa.back_to_login" />
-            </Suspense>
-          }
-        />
+        <Suspense fallback={<SkeletonButton className="w-40" />}>
+          <MfaEnrollSteps.DoneLink
+            nextPath={nextPath}
+            signedIn={<Message message="admin.auth.mfa.continue_to_console" />}
+            signedOut={<Message message="admin.auth.mfa.back_to_login" />}
+          />
+        </Suspense>
       </AuthScreen.Body>
     }
     enroll={

@@ -3,7 +3,7 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
 import * as PasswordInput from "@publira/ui-components/password-input";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 
@@ -53,21 +53,21 @@ export const LoginForm = ({
               placeholder="••••••••"
               required
             />
-            <PasswordInput.Toggle>
-              <Suspense fallback={null}>
+            <Suspense fallback={null}>
+              <PasswordInput.Toggle>
                 <Message message="platform.common.show_password" />
-              </Suspense>
-            </PasswordInput.Toggle>
+              </PasswordInput.Toggle>
+            </Suspense>
           </PasswordInput.Root>
         </Field.Content>
       </Field.Root>
 
       {flash}
-      <ActionForm.Submit className="justify-self-start">
-        <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+      <Suspense fallback={<SkeletonButton className="w-24" />}>
+        <ActionForm.Submit className="justify-self-start">
           <Message message="platform.auth.login.submit" />
-        </Suspense>
-      </ActionForm.Submit>
+        </ActionForm.Submit>
+      </Suspense>
     </ActionForm.Root>
   </AuthScreen.Body>
 );

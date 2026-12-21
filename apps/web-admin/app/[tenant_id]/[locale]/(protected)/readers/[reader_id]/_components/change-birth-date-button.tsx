@@ -3,7 +3,7 @@ import { Button } from "@publira/ui-components/button";
 import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -44,18 +44,18 @@ export const ChangeBirthDateButton = ({
       <input name="reader_id" type="hidden" value={readerId} />
       <ActionForm.Fieldset>
         <ConfirmDialog.Root>
-          <ConfirmDialog.Trigger
-            render={<Button size="sm" type="button" variant="outline" />}
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+          <Suspense fallback={<SkeletonButton className="w-22" size="sm" />}>
+            <ConfirmDialog.Trigger
+              render={<Button size="sm" type="button" variant="outline" />}
+            >
               <ActionForm.Idle>
                 <Message message="admin.readers.birth_date_change" />
               </ActionForm.Idle>
               <ActionForm.Pending>
                 <Message message="admin.readers.birth_date_saving" />
               </ActionForm.Pending>
-            </Suspense>
-          </ConfirmDialog.Trigger>
+            </ConfirmDialog.Trigger>
+          </Suspense>
           <ConfirmDialog.Content>
             <ConfirmDialog.Header>
               <ConfirmDialog.Title>
@@ -89,16 +89,16 @@ export const ChangeBirthDateButton = ({
               </Field.Content>
             </Field.Root>
             <ConfirmDialog.Footer>
-              <ConfirmDialog.Cancel>
-                <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+              <Suspense fallback={<SkeletonButton className="w-20" />}>
+                <ConfirmDialog.Cancel>
                   <Message message="admin.common.cancel" />
-                </Suspense>
-              </ConfirmDialog.Cancel>
-              <ConfirmDialog.Action form={formId} variant="default">
-                <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                </ConfirmDialog.Cancel>
+              </Suspense>
+              <Suspense fallback={<SkeletonButton className="w-20" />}>
+                <ConfirmDialog.Action form={formId} variant="default">
                   <Message message="admin.readers.birth_date_confirm_action" />
-                </Suspense>
-              </ConfirmDialog.Action>
+                </ConfirmDialog.Action>
+              </Suspense>
             </ConfirmDialog.Footer>
           </ConfirmDialog.Content>
         </ConfirmDialog.Root>

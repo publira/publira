@@ -3,7 +3,11 @@ import { Button } from "@publira/ui-components/button";
 import * as Dialog from "@publira/ui-components/dialog";
 import * as Field from "@publira/ui-components/field";
 import { RadioGroup } from "@publira/ui-components/radio-group";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import { Textarea } from "@publira/ui-components/textarea";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
@@ -121,27 +125,25 @@ export const CommentReportButton = ({
       <input name="tenantId" type="hidden" value={tenantId} />
       <UntilActionSucceeds>
         <Dialog.Root>
-          <Dialog.Trigger
-            render={
-              <Button
-                aria-label={ariaLabel}
-                size="sm"
-                type="button"
-                variant="ghost"
-              />
-            }
-          >
-            <ActionForm.Idle>
-              <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+          <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
+            <Dialog.Trigger
+              render={
+                <Button
+                  aria-label={ariaLabel}
+                  size="sm"
+                  type="button"
+                  variant="ghost"
+                />
+              }
+            >
+              <ActionForm.Idle>
                 <Message message="storefront.episode.comments.report" />
-              </Suspense>
-            </ActionForm.Idle>
-            <ActionForm.Pending>
-              <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+              </ActionForm.Idle>
+              <ActionForm.Pending>
                 <Message message="storefront.episode.comments.reporting" />
-              </Suspense>
-            </ActionForm.Pending>
-          </Dialog.Trigger>
+              </ActionForm.Pending>
+            </Dialog.Trigger>
+          </Suspense>
           <Dialog.Portal>
             <Dialog.Backdrop />
             <Dialog.Viewport>
@@ -185,29 +187,23 @@ export const CommentReportButton = ({
                 </Suspense>
 
                 <Dialog.Footer>
-                  <Dialog.Close
-                    render={<Button type="button" variant="outline" />}
-                  >
-                    <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                  <Suspense fallback={<SkeletonButton className="w-20" />}>
+                    <Dialog.Close
+                      render={<Button type="button" variant="outline" />}
+                    >
                       <Message message="storefront.common.cancel" />
-                    </Suspense>
-                  </Dialog.Close>
-                  <ActionForm.Submit form={formId}>
-                    <ActionForm.Idle>
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-20" />}
-                      >
+                    </Dialog.Close>
+                  </Suspense>
+                  <Suspense fallback={<SkeletonButton className="w-28" />}>
+                    <ActionForm.Submit form={formId}>
+                      <ActionForm.Idle>
                         <Message message="storefront.episode.comments.report_confirm" />
-                      </Suspense>
-                    </ActionForm.Idle>
-                    <ActionForm.Pending>
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-16" />}
-                      >
+                      </ActionForm.Idle>
+                      <ActionForm.Pending>
                         <Message message="storefront.episode.comments.reporting" />
-                      </Suspense>
-                    </ActionForm.Pending>
-                  </ActionForm.Submit>
+                      </ActionForm.Pending>
+                    </ActionForm.Submit>
+                  </Suspense>
                 </Dialog.Footer>
               </Dialog.Popup>
             </Dialog.Viewport>

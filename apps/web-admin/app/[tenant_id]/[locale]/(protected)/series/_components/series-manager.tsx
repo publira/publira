@@ -6,7 +6,7 @@ import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import * as SectionError from "@publira/ui-components/section-error";
 import { Select } from "@publira/ui-components/select";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import { formatDateTime } from "@publira/utils";
 import { Suspense } from "react";
@@ -191,16 +191,16 @@ const SeriesFiltersForm = ({
       <SeriesLabelFilter filters={filters} labels={labels} locale={locale} />
     </Suspense>
     <div className="flex gap-2">
-      <Button type="submit">
-        <Suspense fallback={<SkeletonLine className="h-4 w-10" />}>
+      <Suspense fallback={<SkeletonButton className="w-18" />}>
+        <Button type="submit">
           <Message message="admin.series.filter.apply" />
-        </Suspense>
-      </Button>
-      <LinkButton href="/series" variant="outline">
-        <Suspense fallback={<SkeletonLine className="h-4 w-10" />}>
+        </Button>
+      </Suspense>
+      <Suspense fallback={<SkeletonButton className="w-18" />}>
+        <LinkButton href="/series" variant="outline">
           <Message message="admin.series.filter.reset" />
-        </Suspense>
-      </LinkButton>
+        </LinkButton>
+      </Suspense>
     </div>
   </form>
 );
@@ -458,23 +458,26 @@ const SeriesListBody = ({
             </Table.Cell>
             <Table.Cell>
               <div className="flex flex-wrap gap-2">
-                <LinkButton href={`/series/${item.publicId}`} variant="outline">
-                  <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                <Suspense fallback={<SkeletonButton className="w-40" />}>
+                  <LinkButton
+                    href={`/series/${item.publicId}`}
+                    variant="outline"
+                  >
                     {canEdit ? (
                       <Message message="admin.series.edit_action" />
                     ) : (
                       <Message message="admin.common.view_action" />
                     )}
-                  </Suspense>
-                </LinkButton>
-                <LinkButton
-                  href={`/series/${item.publicId}/episodes`}
-                  variant="outline"
-                >
-                  <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                  </LinkButton>
+                </Suspense>
+                <Suspense fallback={<SkeletonButton className="w-40" />}>
+                  <LinkButton
+                    href={`/series/${item.publicId}/episodes`}
+                    variant="outline"
+                  >
                     <Message message="admin.series.episodes_action" />
-                  </Suspense>
-                </LinkButton>
+                  </LinkButton>
+                </Suspense>
               </div>
             </Table.Cell>
           </Table.Row>

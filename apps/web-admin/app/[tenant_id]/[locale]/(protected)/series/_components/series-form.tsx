@@ -4,7 +4,7 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Textarea } from "@publira/ui-components/textarea";
 import Link from "next/link";
 import { Fragment, Suspense } from "react";
@@ -200,14 +200,14 @@ const LabelField = ({
           {canCreateLabel ? (
             <>
               {" "}
-              <Link
-                className="text-primary underline underline-offset-4"
-                href="/labels/new"
-              >
-                <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                <Link
+                  className="text-primary underline underline-offset-4"
+                  href="/labels/new"
+                >
                   <Message message="admin.series.form.label_create" />
-                </Suspense>
-              </Link>
+                </Link>
+              </Suspense>
             </>
           ) : null}
         </Field.Description>
@@ -818,22 +818,20 @@ export const SeriesForm = ({
           </ActionForm.Fieldset>
 
           <div className="flex justify-end">
-            <SubmitGate.Submit>
-              <ActionForm.Idle>
-                <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+            <Suspense fallback={<SkeletonButton className="w-36" />}>
+              <SubmitGate.Submit>
+                <ActionForm.Idle>
                   {mode === "update" ? (
                     <Message message="admin.series.form.update" />
                   ) : (
                     <Message message="admin.series.form.create" />
                   )}
-                </Suspense>
-              </ActionForm.Idle>
-              <ActionForm.Pending>
-                <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                </ActionForm.Idle>
+                <ActionForm.Pending>
                   <Message message="admin.series.form.submitting" />
-                </Suspense>
-              </ActionForm.Pending>
-            </SubmitGate.Submit>
+                </ActionForm.Pending>
+              </SubmitGate.Submit>
+            </Suspense>
           </div>
         </SubmitGate.Root>
       </Fragment>

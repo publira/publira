@@ -6,7 +6,11 @@ import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
 import * as SectionError from "@publira/ui-components/section-error";
 import { Select } from "@publira/ui-components/select";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import {
   endOfDayIsoString,
@@ -361,20 +365,20 @@ const UsersFilterForm = async ({
           name="limit"
           placeholder={t("platform.users.page_size_20")}
         />
-        <Button type="submit">
-          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+        <Suspense fallback={<SkeletonButton className="w-40" />}>
+          <Button type="submit">
             <Message message="platform.common.filter" />
-          </Suspense>
-        </Button>
+          </Button>
+        </Suspense>
         {hasFilter ? (
-          <Link
-            className="flex h-10 items-center rounded-control px-3 py-2 text-sm text-muted-foreground underline-offset-4 hover:underline"
-            href="/users"
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+            <Link
+              className="flex h-10 items-center rounded-control px-3 py-2 text-sm text-muted-foreground underline-offset-4 hover:underline"
+              href="/users"
+            >
               <Message message="platform.common.clear" />
-            </Suspense>
-          </Link>
+            </Link>
+          </Suspense>
         ) : null}
       </Form>
       {tenantMessages.map((message) => (
@@ -484,15 +488,17 @@ const UsersTableSection = async ({
                   </Badge>
                 </Table.Cell>
                 <Table.Cell>
-                  <LinkButton
-                    render={<Link href={`/users/${user.publicId}`} />}
-                    size="sm"
-                    variant="outline"
+                  <Suspense
+                    fallback={<SkeletonButton className="w-38" size="sm" />}
                   >
-                    <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                    <LinkButton
+                      render={<Link href={`/users/${user.publicId}`} />}
+                      size="sm"
+                      variant="outline"
+                    >
                       <Message message="platform.common.detail" />
-                    </Suspense>
-                  </LinkButton>
+                    </LinkButton>
+                  </Suspense>
                 </Table.Cell>
               </Table.Row>
             ))

@@ -3,7 +3,7 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import { Badge } from "@publira/ui-components/badge";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import { formatDateTime } from "@publira/utils";
 import { Suspense } from "react";
@@ -93,11 +93,11 @@ const InvitationActions = ({
       >
         <input name="tenant_id" type="hidden" value={tenantId} />
         <input name="invitation_id" type="hidden" value={invitation.id} />
-        <ActionForm.Submit variant="outline">
-          <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        <Suspense fallback={<SkeletonButton className="w-24" />}>
+          <ActionForm.Submit variant="outline">
             <Message message="admin.members.resend_action" />
-          </Suspense>
-        </ActionForm.Submit>
+          </ActionForm.Submit>
+        </Suspense>
       </ActionForm.Root>
       <InvitationCancelButton
         email={invitation.email}

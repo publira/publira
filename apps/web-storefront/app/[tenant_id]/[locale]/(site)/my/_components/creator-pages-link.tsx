@@ -52,13 +52,13 @@ export const CreatorPagesLink = async () => {
   }
 
   return (
-    <LocaleLink
-      className="inline-flex rounded-md border border-border bg-background px-4 py-2 text-sm font-medium hover:bg-muted"
-      href={creatorPageHref(first.id)}
-    >
-      <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+    <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+      <LocaleLink
+        className="inline-flex rounded-md border border-border bg-background px-4 py-2 text-sm font-medium hover:bg-muted"
+        href={creatorPageHref(first.id)}
+      >
         <Message message="storefront.my.to_creator_pages" />
-      </Suspense>
-    </LocaleLink>
+      </LocaleLink>
+    </Suspense>
   );
 };

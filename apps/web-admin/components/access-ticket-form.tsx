@@ -2,7 +2,7 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import * as Combobox from "@publira/ui-components/combobox";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Textarea } from "@publira/ui-components/textarea";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
@@ -221,18 +221,16 @@ export const TicketForm = async ({
         </ActionForm.Fieldset>
 
         <div className="flex justify-end">
-          <SubmitGate.Submit>
-            <ActionForm.Idle>
-              <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+          <Suspense fallback={<SkeletonButton className="w-36" />}>
+            <SubmitGate.Submit>
+              <ActionForm.Idle>
                 <Message message="admin.access_tickets.form.submit" />
-              </Suspense>
-            </ActionForm.Idle>
-            <ActionForm.Pending>
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+              </ActionForm.Idle>
+              <ActionForm.Pending>
                 <Message message="admin.access_tickets.form.submitting" />
-              </Suspense>
-            </ActionForm.Pending>
-          </SubmitGate.Submit>
+              </ActionForm.Pending>
+            </SubmitGate.Submit>
+          </Suspense>
         </div>
       </SubmitGate.Root>
     </ActionForm.Root>

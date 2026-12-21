@@ -3,7 +3,11 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
 import * as PasswordInput from "@publira/ui-components/password-input";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import { PASSWORD_MIN_LENGTH } from "@publira/utils/password";
 import { Suspense } from "react";
 
@@ -106,11 +110,11 @@ export const SignupForm = () => (
                 name="password"
                 placeholder="••••••••"
               />
-              <PasswordInput.Toggle>
-                <Suspense fallback={null}>
+              <Suspense fallback={null}>
+                <PasswordInput.Toggle>
                   <Message message="storefront.common.show_password" />
-                </Suspense>
-              </PasswordInput.Toggle>
+                </PasswordInput.Toggle>
+              </Suspense>
             </PasswordInput.Root>
             <Field.Description>
               <Suspense fallback={<SkeletonLine className="h-3 w-40" />}>
@@ -136,11 +140,11 @@ export const SignupForm = () => (
                 name="confirmPassword"
                 placeholder="••••••••"
               />
-              <PasswordInput.Toggle>
-                <Suspense fallback={null}>
+              <Suspense fallback={null}>
+                <PasswordInput.Toggle>
                   <Message message="storefront.common.show_password" />
-                </Suspense>
-              </PasswordInput.Toggle>
+                </PasswordInput.Toggle>
+              </Suspense>
             </PasswordInput.Root>
           </Field.Content>
         </Field.Root>
@@ -149,18 +153,16 @@ export const SignupForm = () => (
           <ConsentField />
         </Suspense>
 
-        <ActionForm.Submit className="justify-self-start">
-          <ActionForm.Idle>
-            <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        <Suspense fallback={<SkeletonButton className="w-24" />}>
+          <ActionForm.Submit className="justify-self-start">
+            <ActionForm.Idle>
               <Message message="storefront.auth.signup.submit" />
-            </Suspense>
-          </ActionForm.Idle>
-          <ActionForm.Pending>
-            <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+            </ActionForm.Idle>
+            <ActionForm.Pending>
               <Message message="storefront.auth.signup.submitting" />
-            </Suspense>
-          </ActionForm.Pending>
-        </ActionForm.Submit>
+            </ActionForm.Pending>
+          </ActionForm.Submit>
+        </Suspense>
       </ActionForm.Root>
 
       <Suspense fallback={null}>

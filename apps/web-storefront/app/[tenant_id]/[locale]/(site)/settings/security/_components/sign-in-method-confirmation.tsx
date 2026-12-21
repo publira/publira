@@ -3,7 +3,7 @@ import { Button } from "@publira/ui-components/button";
 import * as Dialog from "@publira/ui-components/dialog";
 import * as Field from "@publira/ui-components/field";
 import * as PasswordInput from "@publira/ui-components/password-input";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import type { ReactElement, ReactNode } from "react";
 import { Suspense } from "react";
 
@@ -122,26 +122,26 @@ export const CurrentPasswordField = () => (
           placeholder="••••••••"
           required
         />
-        <PasswordInput.Toggle>
-          <Suspense fallback={null}>
+        <Suspense fallback={null}>
+          <PasswordInput.Toggle>
             <Message message="storefront.common.show_password" />
-          </Suspense>
-        </PasswordInput.Toggle>
+          </PasswordInput.Toggle>
+        </Suspense>
       </PasswordInput.Root>
     </Field.Content>
   </Field.Root>
 );
 
 export const CancelButton = () => (
-  <Dialog.Close
-    render={
-      <Button type="button" variant="outline">
-        <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+  <Suspense fallback={<SkeletonButton className="w-20" />}>
+    <Dialog.Close
+      render={
+        <Button type="button" variant="outline">
           <Message message="storefront.settings.cancel" />
-        </Suspense>
-      </Button>
-    }
-  />
+        </Button>
+      }
+    />
+  </Suspense>
 );
 
 /** The button that sends the reader to `provider` to confirm with. */
@@ -152,19 +152,19 @@ export const ProviderConfirmButton = ({
   name?: string;
   provider: SignInProvider;
 }) => (
-  <button
-    className={confirmButtonClassName}
-    name={name}
-    type="submit"
-    value={provider}
-  >
-    <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+  <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+    <button
+      className={confirmButtonClassName}
+      name={name}
+      type="submit"
+      value={provider}
+    >
       <Message
         message="storefront.settings.confirm_with_provider"
         values={{ provider: SIGN_IN_PROVIDER_NAMES[provider] }}
       />
-    </Suspense>
-  </button>
+    </button>
+  </Suspense>
 );
 
 /**
@@ -225,11 +225,11 @@ export const StepConfirmation = ({
             begin={beginPasskeyConfirmationAction}
             confirm={passkeyAction}
           >
-            <PasskeyConfirmation.Submit className={confirmButtonClassName}>
-              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+            <Suspense fallback={<SkeletonButton className="w-40" />}>
+              <PasskeyConfirmation.Submit className={confirmButtonClassName}>
                 <Message message="storefront.settings.confirm_with_passkey" />
-              </Suspense>
-            </PasskeyConfirmation.Submit>
+              </PasskeyConfirmation.Submit>
+            </Suspense>
             <PasskeyConfirmation.Message />
           </PasskeyConfirmation.Root>
         </form>

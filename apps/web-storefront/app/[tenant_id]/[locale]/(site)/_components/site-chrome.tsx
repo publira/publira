@@ -1,6 +1,10 @@
 import { UserIcon } from "@publira/icons";
 import * as SiteLayout from "@publira/layouts/site-layout";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import { readHostCookie } from "@publira/web-session/cookie-name";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
@@ -122,8 +126,8 @@ const StorefrontNotificationBell = async ({
 
   return (
     <NotificationBell.Root>
-      <NotificationBell.Trigger unreadCount={unread.unreadCount}>
-        <Suspense fallback={null}>
+      <Suspense fallback={<SkeletonButton size="icon" />}>
+        <NotificationBell.Trigger unreadCount={unread.unreadCount}>
           {unread.unreadCount > 0 ? (
             <Message
               message="storefront.nav.notifications_unread"
@@ -132,8 +136,8 @@ const StorefrontNotificationBell = async ({
           ) : (
             <Message message="storefront.nav.notifications_none" />
           )}
-        </Suspense>
-      </NotificationBell.Trigger>
+        </NotificationBell.Trigger>
+      </Suspense>
       <NotificationBell.Content>
         <NotificationBell.Header unreadCount={unread.unreadCount}>
           <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
@@ -141,11 +145,11 @@ const StorefrontNotificationBell = async ({
           </Suspense>
         </NotificationBell.Header>
         {notificationContent}
-        <NotificationBell.More href={moreHref}>
-          <Suspense fallback={<Skeleton className="h-4 w-16" />}>
+        <Suspense fallback={<Skeleton className="h-4 w-16" />}>
+          <NotificationBell.More href={moreHref}>
             <Message message="storefront.notifications.menu_more" />
-          </Suspense>
-        </NotificationBell.More>
+          </NotificationBell.More>
+        </Suspense>
       </NotificationBell.Content>
     </NotificationBell.Root>
   );
@@ -251,20 +255,20 @@ const HeaderActions = async () => {
   if (!hasSession) {
     return (
       <SiteLayout.HeaderWideControls>
-        <SiteLayout.SecondaryAction
-          href={withLocalePrefix(locale, defaultLocale, "/login")}
-        >
-          <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+        <Suspense fallback={<SkeletonButton className="w-20" />}>
+          <SiteLayout.SecondaryAction
+            href={withLocalePrefix(locale, defaultLocale, "/login")}
+          >
             <Message message="storefront.nav.login" />
-          </Suspense>
-        </SiteLayout.SecondaryAction>
-        <SiteLayout.PrimaryAction
-          href={withLocalePrefix(locale, defaultLocale, "/signup")}
-        >
-          <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+          </SiteLayout.SecondaryAction>
+        </Suspense>
+        <Suspense fallback={<SkeletonButton className="w-24" />}>
+          <SiteLayout.PrimaryAction
+            href={withLocalePrefix(locale, defaultLocale, "/signup")}
+          >
             <Message message="storefront.nav.signup" />
-          </Suspense>
-        </SiteLayout.PrimaryAction>
+          </SiteLayout.PrimaryAction>
+        </Suspense>
       </SiteLayout.HeaderWideControls>
     );
   }
@@ -294,31 +298,31 @@ const HeaderActions = async () => {
             >
               <AccountMenuName />
             </Suspense>
-            <SiteLayout.UserMenuMyPageLink
-              href={withLocalePrefix(locale, defaultLocale, "/my")}
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+            <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+              <SiteLayout.UserMenuMyPageLink
+                href={withLocalePrefix(locale, defaultLocale, "/my")}
+              >
                 <Message message="storefront.nav.my_page" />
-              </Suspense>
-            </SiteLayout.UserMenuMyPageLink>
-            <SiteLayout.UserMenuAnnouncementsLink
-              href={withLocalePrefix(locale, defaultLocale, "/announcements")}
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+              </SiteLayout.UserMenuMyPageLink>
+            </Suspense>
+            <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+              <SiteLayout.UserMenuAnnouncementsLink
+                href={withLocalePrefix(locale, defaultLocale, "/announcements")}
+              >
                 <Message message="storefront.nav.announcements" />
-              </Suspense>
-            </SiteLayout.UserMenuAnnouncementsLink>
+              </SiteLayout.UserMenuAnnouncementsLink>
+            </Suspense>
             <SiteLayout.UserMenuSeparator />
             <SignOutForm
               locale={locale}
               signOut={logoutAction.bind(null, tenantId, locale)}
               tenantId={tenantId}
             >
-              <SiteLayout.UserMenuLogoutButton>
-                <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+              <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+                <SiteLayout.UserMenuLogoutButton>
                   <Message message="storefront.nav.logout" />
-                </Suspense>
-              </SiteLayout.UserMenuLogoutButton>
+                </SiteLayout.UserMenuLogoutButton>
+              </Suspense>
             </SignOutForm>
           </SiteLayout.UserMenuContent>
         </SiteLayout.UserMenu>
@@ -387,20 +391,20 @@ const SiteNav = async () => {
 
   return (
     <SiteLayout.Nav>
-      <SiteLayout.NavLink
-        href={withLocalePrefix(locale, defaultLocale, "/labels")}
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+      <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+        <SiteLayout.NavLink
+          href={withLocalePrefix(locale, defaultLocale, "/labels")}
+        >
           <Message message="storefront.nav.labels" />
-        </Suspense>
-      </SiteLayout.NavLink>
-      <SiteLayout.NavLink
-        href={withLocalePrefix(locale, defaultLocale, "/genres")}
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-14" />}>
+        </SiteLayout.NavLink>
+      </Suspense>
+      <Suspense fallback={<SkeletonLine className="h-4 w-14" />}>
+        <SiteLayout.NavLink
+          href={withLocalePrefix(locale, defaultLocale, "/genres")}
+        >
           <Message message="storefront.nav.genres" />
-        </Suspense>
-      </SiteLayout.NavLink>
+        </SiteLayout.NavLink>
+      </Suspense>
     </SiteLayout.Nav>
   );
 };
@@ -425,11 +429,11 @@ const CatalogSearchCloseButton = async () => {
  */
 const SiteSearch = ({ id }: { id: string }) => (
   <CatalogSearchDialog.Root>
-    <CatalogSearchDialog.Trigger>
-      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+    <Suspense fallback={<SkeletonButton className="w-full" />}>
+      <CatalogSearchDialog.Trigger>
         <Message message="storefront.nav.search_label" />
-      </Suspense>
-    </CatalogSearchDialog.Trigger>
+      </CatalogSearchDialog.Trigger>
+    </Suspense>
     <CatalogSearchDialog.Popup>
       <CatalogSearchDialog.Title>
         <Suspense fallback={null}>
@@ -507,20 +511,20 @@ const MobileNavigationAccountActions = async () => {
 
   return (
     <SiteLayout.MobileNavigationActions>
-      <SiteLayout.MobileNavigationSecondaryAction
-        href={withLocalePrefix(locale, defaultLocale, "/login")}
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+      <Suspense fallback={<SkeletonButton className="w-20" />}>
+        <SiteLayout.MobileNavigationSecondaryAction
+          href={withLocalePrefix(locale, defaultLocale, "/login")}
+        >
           <Message message="storefront.nav.login" />
-        </Suspense>
-      </SiteLayout.MobileNavigationSecondaryAction>
-      <SiteLayout.MobileNavigationPrimaryAction
-        href={withLocalePrefix(locale, defaultLocale, "/signup")}
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        </SiteLayout.MobileNavigationSecondaryAction>
+      </Suspense>
+      <Suspense fallback={<SkeletonButton className="w-24" />}>
+        <SiteLayout.MobileNavigationPrimaryAction
+          href={withLocalePrefix(locale, defaultLocale, "/signup")}
+        >
           <Message message="storefront.nav.signup" />
-        </Suspense>
-      </SiteLayout.MobileNavigationPrimaryAction>
+        </SiteLayout.MobileNavigationPrimaryAction>
+      </Suspense>
     </SiteLayout.MobileNavigationActions>
   );
 };
@@ -538,20 +542,20 @@ const MobileNavigationLinks = async () => {
 
   return (
     <SiteLayout.MobileNavigationLinks>
-      <SiteLayout.MobileNavigationLink
-        href={withLocalePrefix(locale, defaultLocale, "/labels")}
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+      <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+        <SiteLayout.MobileNavigationLink
+          href={withLocalePrefix(locale, defaultLocale, "/labels")}
+        >
           <Message message="storefront.nav.labels" />
-        </Suspense>
-      </SiteLayout.MobileNavigationLink>
-      <SiteLayout.MobileNavigationLink
-        href={withLocalePrefix(locale, defaultLocale, "/genres")}
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-14" />}>
+        </SiteLayout.MobileNavigationLink>
+      </Suspense>
+      <Suspense fallback={<SkeletonLine className="h-4 w-14" />}>
+        <SiteLayout.MobileNavigationLink
+          href={withLocalePrefix(locale, defaultLocale, "/genres")}
+        >
           <Message message="storefront.nav.genres" />
-        </Suspense>
-      </SiteLayout.MobileNavigationLink>
+        </SiteLayout.MobileNavigationLink>
+      </Suspense>
     </SiteLayout.MobileNavigationLinks>
   );
 };

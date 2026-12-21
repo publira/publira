@@ -94,20 +94,20 @@ const AnnouncementsPagination = ({
 }) => (
   <Suspense fallback={<ListPagination.Skeleton />}>
     <AnnouncementsPaginationNav>
-      <ListPagination.Step
-        href={previousToken ? announcementsListHref(previousToken) : ""}
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <ListPagination.Step
+          href={previousToken ? announcementsListHref(previousToken) : ""}
+        >
           <Message message="storefront.common.previous_page" />
-        </Suspense>
-      </ListPagination.Step>
-      <ListPagination.Step
-        href={nextToken ? announcementsListHref(nextToken) : ""}
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        </ListPagination.Step>
+      </Suspense>
+      <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        <ListPagination.Step
+          href={nextToken ? announcementsListHref(nextToken) : ""}
+        >
           <Message message="storefront.common.next_page" />
-        </Suspense>
-      </ListPagination.Step>
+        </ListPagination.Step>
+      </Suspense>
     </AnnouncementsPaginationNav>
   </Suspense>
 );
@@ -143,14 +143,14 @@ const AnnouncementsEmptyState = ({
           </Suspense>
         </p>
         {previousToken || nextToken ? null : (
-          <LocaleLink
-            className="mt-4 inline-flex text-sm text-primary underline-offset-4 hover:underline"
-            href={announcementsListHref("")}
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+          <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+            <LocaleLink
+              className="mt-4 inline-flex text-sm text-primary underline-offset-4 hover:underline"
+              href={announcementsListHref("")}
+            >
               <Message message="storefront.announcements.first_page" />
-            </Suspense>
-          </LocaleLink>
+            </LocaleLink>
+          </Suspense>
         )}
       </div>
       {previousToken || nextToken ? (
@@ -230,14 +230,14 @@ const AnnouncementsSection = async ({
             <form action={markAllAnnouncementsAsReadAction}>
               <LocaleField />
               <input name="tenantId" type="hidden" value={tenantId} />
-              <button
-                className="inline-flex rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted"
-                type="submit"
-              >
-                <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                <button
+                  className="inline-flex rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted"
+                  type="submit"
+                >
                   <Message message="storefront.common.mark_all_read" />
-                </Suspense>
-              </button>
+                </button>
+              </Suspense>
             </form>
           ) : null}
         </div>
@@ -282,16 +282,14 @@ const AnnouncementsSection = async ({
 
                 if (!hasSession || announcement.isRead) {
                   return (
-                    <LocaleLink
-                      className="inline-flex rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
-                      href={announcement.linkUrl}
-                    >
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-16" />}
+                    <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+                      <LocaleLink
+                        className="inline-flex rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
+                        href={announcement.linkUrl}
                       >
                         <Message message="storefront.announcements.open_link" />
-                      </Suspense>
-                    </LocaleLink>
+                      </LocaleLink>
+                    </Suspense>
                   );
                 }
 
@@ -304,16 +302,14 @@ const AnnouncementsSection = async ({
                       type="hidden"
                       value={announcement.id}
                     />
-                    <button
-                      className="inline-flex rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
-                      type="submit"
-                    >
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-32" />}
+                    <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                      <button
+                        className="inline-flex rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
+                        type="submit"
                       >
                         <Message message="storefront.announcements.open_and_mark_read" />
-                      </Suspense>
-                    </button>
+                      </button>
+                    </Suspense>
                   </form>
                 );
               })();
@@ -382,16 +378,16 @@ const AnnouncementsSection = async ({
                           type="hidden"
                           value={announcement.id}
                         />
-                        <button
-                          className="inline-flex rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted"
-                          type="submit"
+                        <Suspense
+                          fallback={<SkeletonLine className="h-4 w-16" />}
                         >
-                          <Suspense
-                            fallback={<SkeletonLine className="h-4 w-16" />}
+                          <button
+                            className="inline-flex rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted"
+                            type="submit"
                           >
                             <Message message="storefront.common.mark_read" />
-                          </Suspense>
-                        </button>
+                          </button>
+                        </Suspense>
                       </form>
                     ) : null}
                     {linkAction}

@@ -67,28 +67,32 @@ const CreatorPagination = ({
 }) => (
   <Suspense fallback={<ListPagination.Skeleton />}>
     <CreatorPaginationNav>
-      <ListPagination.Step
-        href={
-          previousToken
-            ? searchPageHref({ query, kind: "creators", token: previousToken })
-            : ""
-        }
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <ListPagination.Step
+          href={
+            previousToken
+              ? searchPageHref({
+                  query,
+                  kind: "creators",
+                  token: previousToken,
+                })
+              : ""
+          }
+        >
           <Message message="storefront.common.previous_page" />
-        </Suspense>
-      </ListPagination.Step>
-      <ListPagination.Step
-        href={
-          nextToken
-            ? searchPageHref({ query, kind: "creators", token: nextToken })
-            : ""
-        }
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        </ListPagination.Step>
+      </Suspense>
+      <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        <ListPagination.Step
+          href={
+            nextToken
+              ? searchPageHref({ query, kind: "creators", token: nextToken })
+              : ""
+          }
+        >
           <Message message="storefront.common.next_page" />
-        </Suspense>
-      </ListPagination.Step>
+        </ListPagination.Step>
+      </Suspense>
     </CreatorPaginationNav>
   </Suspense>
 );
@@ -175,14 +179,14 @@ export const CreatorResults = async ({
           />
         ) : (
           <p>
-            <LocaleLink
-              className="text-sm text-primary underline underline-offset-4"
-              href={searchPageHref({ kind: "creators", query })}
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+            <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+              <LocaleLink
+                className="text-sm text-primary underline underline-offset-4"
+                href={searchPageHref({ kind: "creators", query })}
+              >
                 <Message message="storefront.search.creators_first_page" />
-              </Suspense>
-            </LocaleLink>
+              </LocaleLink>
+            </Suspense>
           </p>
         )}
       </div>
@@ -217,14 +221,14 @@ export const CreatorResults = async ({
       {overview ? (
         nextToken && (
           <p>
-            <LocaleLink
-              className="text-sm text-primary underline underline-offset-4"
-              href={searchPageHref({ kind: "creators", query })}
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+              <LocaleLink
+                className="text-sm text-primary underline underline-offset-4"
+                href={searchPageHref({ kind: "creators", query })}
+              >
                 <Message message="storefront.search.creators_show_all" />
-              </Suspense>
-            </LocaleLink>
+              </LocaleLink>
+            </Suspense>
           </p>
         )
       ) : (

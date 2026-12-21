@@ -1,7 +1,7 @@
 import type { Locale } from "@publira/i18n";
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -49,16 +49,16 @@ const MfaStartForm = ({
     <MfaEnrollment.Started />
     <MfaConfirmationField factors={factors} />
     <div className="flex justify-end">
-      <ActionForm.Submit>
-        <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+      <Suspense fallback={<SkeletonButton className="w-48" />}>
+        <ActionForm.Submit>
           <ActionForm.Idle>
             <Message message="admin.settings.mfa.enable_submit" />
           </ActionForm.Idle>
           <ActionForm.Pending>
             <Message message="admin.auth.mfa.enroll_starting" />
           </ActionForm.Pending>
-        </Suspense>
-      </ActionForm.Submit>
+        </ActionForm.Submit>
+      </Suspense>
     </div>
   </MfaConfirmedForm>
 );
@@ -74,16 +74,16 @@ const MfaConfirmForm = ({ tenantId }: { tenantId: string }) => (
     <MfaEnrollment.Secret />
     <MfaCodeField accepts="authenticator" />
     <div className="flex justify-end">
-      <ActionForm.Submit>
-        <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+      <Suspense fallback={<SkeletonButton className="w-48" />}>
+        <ActionForm.Submit>
           <ActionForm.Idle>
             <Message message="admin.auth.mfa.enroll_confirm_submit" />
           </ActionForm.Idle>
           <ActionForm.Pending>
             <Message message="admin.auth.mfa.enroll_confirm_submitting" />
           </ActionForm.Pending>
-        </Suspense>
-      </ActionForm.Submit>
+        </ActionForm.Submit>
+      </Suspense>
     </div>
   </ActionForm.Root>
 );
@@ -110,16 +110,16 @@ const MfaRegenerateForm = ({ tenantId }: { tenantId: string }) => (
     </div>
     <MfaCodeField accepts="authenticator" />
     <div className="flex justify-end">
-      <ActionForm.Submit variant="outline">
-        <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+      <Suspense fallback={<SkeletonButton className="w-48" />}>
+        <ActionForm.Submit variant="outline">
           <ActionForm.Idle>
             <Message message="admin.settings.mfa.regenerate_submit" />
           </ActionForm.Idle>
           <ActionForm.Pending>
             <Message message="admin.settings.mfa.regenerate_submitting" />
           </ActionForm.Pending>
-        </Suspense>
-      </ActionForm.Submit>
+        </ActionForm.Submit>
+      </Suspense>
     </div>
   </ActionForm.Root>
 );
@@ -160,16 +160,16 @@ const MfaDisableForm = ({
     </div>
     <MfaCodeField accepts="authenticator_or_recovery" />
     <div className="flex justify-end">
-      <ActionForm.Submit variant="destructive">
-        <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+      <Suspense fallback={<SkeletonButton className="w-48" />}>
+        <ActionForm.Submit variant="destructive">
           <ActionForm.Idle>
             <Message message="admin.settings.mfa.disable_submit" />
           </ActionForm.Idle>
           <ActionForm.Pending>
             <Message message="admin.settings.mfa.disable_submitting" />
           </ActionForm.Pending>
-        </Suspense>
-      </ActionForm.Submit>
+        </ActionForm.Submit>
+      </Suspense>
     </div>
   </ActionForm.Root>
 );

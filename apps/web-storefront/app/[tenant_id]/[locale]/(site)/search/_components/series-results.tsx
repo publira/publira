@@ -78,38 +78,38 @@ const SeriesPagination = ({
 }) => (
   <Suspense fallback={<ListPagination.Skeleton />}>
     <SeriesPaginationNav>
-      <ListPagination.Step
-        href={
-          previousToken
-            ? searchPageHref({
-                filters,
-                query,
-                kind: "series",
-                token: previousToken,
-              })
-            : ""
-        }
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <ListPagination.Step
+          href={
+            previousToken
+              ? searchPageHref({
+                  filters,
+                  query,
+                  kind: "series",
+                  token: previousToken,
+                })
+              : ""
+          }
+        >
           <Message message="storefront.common.previous_page" />
-        </Suspense>
-      </ListPagination.Step>
-      <ListPagination.Step
-        href={
-          nextToken
-            ? searchPageHref({
-                filters,
-                query,
-                kind: "series",
-                token: nextToken,
-              })
-            : ""
-        }
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        </ListPagination.Step>
+      </Suspense>
+      <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        <ListPagination.Step
+          href={
+            nextToken
+              ? searchPageHref({
+                  filters,
+                  query,
+                  kind: "series",
+                  token: nextToken,
+                })
+              : ""
+          }
+        >
           <Message message="storefront.common.next_page" />
-        </Suspense>
-      </ListPagination.Step>
+        </ListPagination.Step>
+      </Suspense>
     </SeriesPaginationNav>
   </Suspense>
 );
@@ -208,14 +208,14 @@ export const SeriesResults = async ({
           />
         ) : (
           <p>
-            <LocaleLink
-              className="text-sm text-primary underline underline-offset-4"
-              href={searchPageHref({ filters, query, kind: "series" })}
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+            <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+              <LocaleLink
+                className="text-sm text-primary underline underline-offset-4"
+                href={searchPageHref({ filters, query, kind: "series" })}
+              >
                 <Message message="storefront.search.series_first_page" />
-              </Suspense>
-            </LocaleLink>
+              </LocaleLink>
+            </Suspense>
           </p>
         )}
       </div>
@@ -263,14 +263,14 @@ export const SeriesResults = async ({
       {overview ? (
         nextToken && (
           <p>
-            <LocaleLink
-              className="text-sm text-primary underline underline-offset-4"
-              href={searchPageHref({ kind: "series", query })}
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+              <LocaleLink
+                className="text-sm text-primary underline underline-offset-4"
+                href={searchPageHref({ kind: "series", query })}
+              >
                 <Message message="storefront.search.series_show_all" />
-              </Suspense>
-            </LocaleLink>
+              </LocaleLink>
+            </Suspense>
           </p>
         )
       ) : (

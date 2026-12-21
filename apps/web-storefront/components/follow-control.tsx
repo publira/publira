@@ -1,7 +1,11 @@
 import * as ActionForm from "@publira/ui-components/action-form";
 import { LinkButton } from "@publira/ui-components/button";
 import * as SectionError from "@publira/ui-components/section-error";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import Link from "next/link";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
@@ -86,14 +90,14 @@ export const FollowControl = async ({
 
   if (!result.signedIn) {
     return (
-      <FollowLoginLink
-        aria-label={t("storefront.follow.login_aria", { name: targetName })}
-        href={buildLoginPath(locale, defaultLocale, returnTo)}
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+      <Suspense fallback={<SkeletonButton className="w-24" size="lg" />}>
+        <FollowLoginLink
+          aria-label={t("storefront.follow.login_aria", { name: targetName })}
+          href={buildLoginPath(locale, defaultLocale, returnTo)}
+        >
           <Message message="storefront.follow.follow" />
-        </Suspense>
-      </FollowLoginLink>
+        </FollowLoginLink>
+      </Suspense>
     );
   }
 
@@ -105,34 +109,30 @@ export const FollowControl = async ({
       targetKind={targetKind}
       tenantId={tenantId}
     >
-      <FollowButton.Follow
-        aria-label={t("storefront.follow.follow_aria", { name: targetName })}
-      >
-        <ActionForm.Idle>
-          <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+      <Suspense fallback={<SkeletonButton className="w-28" size="lg" />}>
+        <FollowButton.Follow
+          aria-label={t("storefront.follow.follow_aria", { name: targetName })}
+        >
+          <ActionForm.Idle>
             <Message message="storefront.follow.follow" />
-          </Suspense>
-        </ActionForm.Idle>
-        <ActionForm.Pending>
-          <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+          </ActionForm.Idle>
+          <ActionForm.Pending>
             <Message message="storefront.follow.pending" />
-          </Suspense>
-        </ActionForm.Pending>
-      </FollowButton.Follow>
-      <FollowButton.Unfollow
-        aria-label={t("storefront.follow.unfollow_aria", { name: targetName })}
-      >
-        <ActionForm.Idle>
-          <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+          </ActionForm.Pending>
+        </FollowButton.Follow>
+        <FollowButton.Unfollow
+          aria-label={t("storefront.follow.unfollow_aria", {
+            name: targetName,
+          })}
+        >
+          <ActionForm.Idle>
             <Message message="storefront.follow.unfollow" />
-          </Suspense>
-        </ActionForm.Idle>
-        <ActionForm.Pending>
-          <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+          </ActionForm.Idle>
+          <ActionForm.Pending>
             <Message message="storefront.follow.pending" />
-          </Suspense>
-        </ActionForm.Pending>
-      </FollowButton.Unfollow>
+          </ActionForm.Pending>
+        </FollowButton.Unfollow>
+      </Suspense>
     </FollowButton.Root>
   );
 };

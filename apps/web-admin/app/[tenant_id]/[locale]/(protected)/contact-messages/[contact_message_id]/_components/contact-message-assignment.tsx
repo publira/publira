@@ -4,7 +4,7 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Select } from "@publira/ui-components/select";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -129,16 +129,16 @@ export const ContactMessageAssignment = async ({
                 type="hidden"
                 value={self.userId}
               />
-              <ActionForm.Submit variant="outline">
-                <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+              <Suspense fallback={<SkeletonButton className="w-32" />}>
+                <ActionForm.Submit variant="outline">
                   <ActionForm.Idle>
                     <Message message="admin.contact_messages.assignment.assign_to_me" />
                   </ActionForm.Idle>
                   <ActionForm.Pending>
                     <Message message="admin.contact_messages.assignment.assigning" />
                   </ActionForm.Pending>
-                </Suspense>
-              </ActionForm.Submit>
+                </ActionForm.Submit>
+              </Suspense>
             </ActionForm.Root>
           </ConsoleSection.Actions>
         ) : null}
@@ -176,16 +176,16 @@ export const ContactMessageAssignment = async ({
         ) : null}
 
         <div className="flex justify-end">
-          <ActionForm.Submit disabled={Boolean(assigneesErrorMessage)}>
-            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+          <Suspense fallback={<SkeletonButton className="w-32" />}>
+            <ActionForm.Submit disabled={Boolean(assigneesErrorMessage)}>
               <ActionForm.Idle>
                 <Message message="admin.contact_messages.assignment.submit" />
               </ActionForm.Idle>
               <ActionForm.Pending>
                 <Message message="admin.contact_messages.assignment.assigning" />
               </ActionForm.Pending>
-            </Suspense>
-          </ActionForm.Submit>
+            </ActionForm.Submit>
+          </Suspense>
         </div>
       </ActionForm.Root>
     </ConsoleSection.Root>

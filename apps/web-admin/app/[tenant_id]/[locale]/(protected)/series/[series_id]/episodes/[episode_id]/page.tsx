@@ -7,7 +7,11 @@ import { LinkButton } from "@publira/ui-components/button";
 import { Fieldset } from "@publira/ui-components/fieldset";
 import { FormMessage } from "@publira/ui-components/form-message";
 import * as SectionError from "@publira/ui-components/section-error";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import {
   parseRouteParams,
@@ -285,23 +289,23 @@ const EditEpisodeActions = async ({ params }: EditEpisodeSectionProps) => {
 
   return (
     <div className="flex gap-2">
-      <LinkButton
-        render={<Link href={`/series/${seriesId}/episodes`} />}
-        variant="outline"
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-          <Message message="admin.series.episodes.back_to_list" />
-        </Suspense>
-      </LinkButton>
-      <TenantEditorOnly>
+      <Suspense fallback={<SkeletonButton className="w-40" />}>
         <LinkButton
-          render={<Link href={`/series/${seriesId}/episodes/new`} />}
+          render={<Link href={`/series/${seriesId}/episodes`} />}
           variant="outline"
         >
-          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-            <Message message="admin.series.episodes.new_action" />
-          </Suspense>
+          <Message message="admin.series.episodes.back_to_list" />
         </LinkButton>
+      </Suspense>
+      <TenantEditorOnly>
+        <Suspense fallback={<SkeletonButton className="w-40" />}>
+          <LinkButton
+            render={<Link href={`/series/${seriesId}/episodes/new`} />}
+            variant="outline"
+          >
+            <Message message="admin.series.episodes.new_action" />
+          </LinkButton>
+        </Suspense>
       </TenantEditorOnly>
     </div>
   );

@@ -1,6 +1,6 @@
 import { LinkButton } from "@publira/ui-components/button";
 import * as SectionError from "@publira/ui-components/section-error";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import {
   parseRouteParams,
   routeParamString,
@@ -65,11 +65,14 @@ export const EditAnnouncementFormData = async ({
           <SectionError.Description>{result.message}</SectionError.Description>
         </SectionError.Heading>
         <SectionError.Actions>
-          <LinkButton render={<Link href="/announcements" />} variant="outline">
-            <Suspense fallback={<SkeletonLine className="h-5 w-24" />}>
+          <Suspense fallback={<SkeletonButton className="w-32" />}>
+            <LinkButton
+              render={<Link href="/announcements" />}
+              variant="outline"
+            >
               <Message message="admin.announcements.back_to_list" />
-            </Suspense>
-          </LinkButton>
+            </LinkButton>
+          </Suspense>
         </SectionError.Actions>
       </SectionError.Root>
     );

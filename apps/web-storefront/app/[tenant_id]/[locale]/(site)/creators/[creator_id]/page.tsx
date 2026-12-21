@@ -204,20 +204,22 @@ const CreatorSeriesPagination = ({
 }) => (
   <Suspense fallback={<ListPagination.Skeleton />}>
     <CreatorSeriesPaginationNav>
-      <ListPagination.Step
-        href={previousToken ? creatorDetailHref(creatorId, previousToken) : ""}
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <ListPagination.Step
+          href={
+            previousToken ? creatorDetailHref(creatorId, previousToken) : ""
+          }
+        >
           <Message message="storefront.common.previous_page" />
-        </Suspense>
-      </ListPagination.Step>
-      <ListPagination.Step
-        href={nextToken ? creatorDetailHref(creatorId, nextToken) : ""}
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        </ListPagination.Step>
+      </Suspense>
+      <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        <ListPagination.Step
+          href={nextToken ? creatorDetailHref(creatorId, nextToken) : ""}
+        >
           <Message message="storefront.common.next_page" />
-        </Suspense>
-      </ListPagination.Step>
+        </ListPagination.Step>
+      </Suspense>
     </CreatorSeriesPaginationNav>
   </Suspense>
 );
@@ -264,14 +266,14 @@ const CreatorRelatedSeries = async ({
           />
         ) : (
           <p>
-            <LocaleLink
-              className="text-sm text-primary underline underline-offset-4"
-              href={creatorDetailHref(creator.id, "")}
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+            <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+              <LocaleLink
+                className="text-sm text-primary underline underline-offset-4"
+                href={creatorDetailHref(creator.id, "")}
+              >
                 <Message message="storefront.creators.series_first_page" />
-              </Suspense>
-            </LocaleLink>
+              </LocaleLink>
+            </Suspense>
           </p>
         )}
       </div>
@@ -435,14 +437,14 @@ const CreatorDetailContent = async ({
       </section>
 
       <p>
-        <LocaleLink
-          className="text-sm text-primary underline underline-offset-4"
-          href="/creators"
-        >
-          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+        <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+          <LocaleLink
+            className="text-sm text-primary underline underline-offset-4"
+            href="/creators"
+          >
             <Message message="storefront.creators.back_to_list" />
-          </Suspense>
-        </LocaleLink>
+          </LocaleLink>
+        </Suspense>
       </p>
     </div>
   );

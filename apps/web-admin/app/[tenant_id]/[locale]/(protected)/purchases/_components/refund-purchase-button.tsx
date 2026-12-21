@@ -3,7 +3,7 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import { Button } from "@publira/ui-components/button";
 import * as Dialog from "@publira/ui-components/dialog";
 import * as Field from "@publira/ui-components/field";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatPrice } from "@publira/utils";
 import { Suspense } from "react";
 
@@ -71,18 +71,18 @@ export const RefundPurchaseButton = ({
           key={bounds ? `${bounds.left}-${bounds.requested}` : "whole"}
         >
           <Dialog.Root>
-            <Dialog.Trigger
-              render={<Button type="button" variant="destructive" />}
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+            <Suspense fallback={<SkeletonButton className="w-24" />}>
+              <Dialog.Trigger
+                render={<Button type="button" variant="destructive" />}
+              >
                 <ActionForm.Idle>
                   <Message message="admin.purchases.refund" />
                 </ActionForm.Idle>
                 <ActionForm.Pending>
                   <Message message="admin.purchases.refunding" />
                 </ActionForm.Pending>
-              </Suspense>
-            </Dialog.Trigger>
+              </Dialog.Trigger>
+            </Suspense>
             <Dialog.Portal>
               <Dialog.Backdrop className="z-50" />
               <Dialog.Viewport>
@@ -172,22 +172,18 @@ export const RefundPurchaseButton = ({
                   </Field.Root>
 
                   <Dialog.Footer>
-                    <Dialog.Close
-                      render={<Button type="button" variant="outline" />}
-                    >
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-12" />}
+                    <Suspense fallback={<SkeletonButton className="w-20" />}>
+                      <Dialog.Close
+                        render={<Button type="button" variant="outline" />}
                       >
                         <Message message="admin.common.cancel" />
-                      </Suspense>
-                    </Dialog.Close>
-                    <RefundDraft.ConfirmButton formId={formId}>
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-12" />}
-                      >
+                      </Dialog.Close>
+                    </Suspense>
+                    <Suspense fallback={<SkeletonButton className="w-20" />}>
+                      <RefundDraft.ConfirmButton formId={formId}>
                         <Message message="admin.purchases.refund_confirm_action" />
-                      </Suspense>
-                    </RefundDraft.ConfirmButton>
+                      </RefundDraft.ConfirmButton>
+                    </Suspense>
                   </Dialog.Footer>
                 </Dialog.Popup>
               </Dialog.Viewport>
