@@ -6,6 +6,7 @@ import { cacheTag } from "next/cache";
 
 import { getMessagesFor } from "./messages";
 import { publicApiClient } from "./public-api";
+import { seriesListCacheTag, seriesPublicationListCacheTag } from "./series";
 
 export type ListTagSuggestionsResult =
   | { ok: true; tagNames: string[] }
@@ -18,8 +19,10 @@ export type ListTagSuggestionsResult =
  * There is no admin RPC for this: a tag has no console of its own, it exists
  * because a series carries it, and `ListPublishedTags` is the one list of them.
  * That read needs no session, so it goes through the public API and is cached
- * for everyone rather than per operator — filed under the tag every series save
- * already drops, so a tag coined on one series is offered on the next.
+ * for everyone rather than per operator. It is filed under the series list's
+ * tags: the console's series Actions clear one of them, so a tag coined on one
+ * series is offered on the next form the operator opens, and `publira server`
+ * drops the other when a series changes without this app.
  *
  * A walk that runs out of budget keeps the tags it did read. The control is a
  * free-text input whose suggestions can never be the whole vocabulary anyway —
@@ -32,7 +35,8 @@ export const listTagSuggestions = async (
   locale: Locale
 ): Promise<ListTagSuggestionsResult> => {
   "use cache";
-  cacheTag(`tenant:${tenantId}:series:list`);
+  cacheTag(seriesListCacheTag(tenantId));
+  cacheTag(seriesPublicationListCacheTag(tenantId));
 
   const tagNames: string[] = [];
 

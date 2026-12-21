@@ -52,13 +52,15 @@ describe("listTagSuggestions", () => {
     expect(mockListPublishedTags).toHaveBeenCalledTimes(2);
   });
 
-  // A save that coins a tag drops this tag, so the next series is offered it.
-  it("files the suggestions under the tenant series list tag", async () => {
+  // A series save in the console clears the first tag and `publira server`
+  // drops the second, so a tag coined on one series is offered on the next.
+  it("files the suggestions under the series list's tags", async () => {
     mockListPublishedTags.mockResolvedValue({ nextToken: "", tags: [] });
 
     const { listTagSuggestions } = await import("./tag");
     await listTagSuggestions("TENANT001", "en");
 
+    expect(mockCacheTag).toHaveBeenCalledWith("series-list-TENANT001");
     expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:series:list");
   });
 
