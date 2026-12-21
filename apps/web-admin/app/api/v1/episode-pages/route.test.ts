@@ -298,6 +298,35 @@ describe("POST /api/v1/episode-pages", () => {
     expect(mockRevalidateTag).not.toHaveBeenCalled();
   });
 
+  it("expires the episode's tags when the API call failed without an answer, and says so", async () => {
+    mockUploadEpisodePages.mockResolvedValueOnce({
+      message: "Could not connect to the server. Please try again later.",
+      ok: false,
+      outcomeUnknown: true,
+    });
+
+    const { response } = await upload(
+      pagesForm({
+        pages: new File(["a"], "1.png", { type: "image/png" }),
+        upload_mode: "pages",
+      })
+    );
+
+    expect(response.status).toBe(422);
+    expect(await response.json()).toEqual({
+      message: "Could not connect to the server. Please try again later.",
+      ok: false,
+      outcomeUnknown: true,
+    });
+    expect(mockRevalidateTag).toHaveBeenCalledWith(`episodes-${TENANT_ID}`, {
+      expire: 0,
+    });
+    expect(mockRevalidateTag).toHaveBeenCalledWith(
+      `episode-${TENANT_ID}-${EPISODE_ID}`,
+      { expire: 0 }
+    );
+  });
+
   it("names the login page when the API rejects the session during the upload", async () => {
     mockUploadEpisodePages.mockRejectedValueOnce(
       new ConnectError("session expired", Code.Unauthenticated)

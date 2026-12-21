@@ -65,10 +65,13 @@ export const EPISODE_PAGE_REPLACE_MAX_BYTES =
 /**
  * What the upload answers with. `location` is set when the session was
  * rejected and names the login page to go to, which a `fetch` cannot be
- * redirected to without posting the files there again.
+ * redirected to without posting the files there again. `outcomeUnknown` is
+ * set when the route's call to the API failed without an answer, so the pages
+ * may have been added all the same.
  */
 export interface EpisodePagesUploadResponse {
   location?: string;
   message: string;
   ok: boolean;
+  outcomeUnknown?: true;
 }
