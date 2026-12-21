@@ -71,9 +71,13 @@ import { SeriesTranslationDeleteButton } from "./_components/series-translation-
 import { SeriesWaitFreeForm } from "./_components/series-wait-free-form";
 
 export const generateMetadata = async (): Promise<Metadata> => {
-  const t = await getMessages();
+  const [t, canEdit] = await Promise.all([getMessages(), canEditSeries()]);
 
-  return { title: t("admin.series.edit_title") };
+  return {
+    title: canEdit
+      ? t("admin.series.edit_title")
+      : t("admin.series.view_title"),
+  };
 };
 
 export const generateStaticParams = () =>
@@ -121,27 +125,58 @@ const resolveActiveTab = async (
   searchParams: EditSeriesPageProps["searchParams"]
 ): Promise<"basic" | "eye-catch"> => parseEditTab(await searchParams);
 
+/**
+ * Whether the operator may change the series. A tenant auditor is shown the
+ * same screen with every control disabled, so its heading and description say
+ * it is being read, as the **View** link that led here does, rather than
+ * edited.
+ */
+const canEditSeries = async (): Promise<boolean> =>
+  isSignedInTenantEditor(await getTenantId());
+
 const EditSeriesTitle = async ({
   searchParams,
 }: Pick<EditSeriesPageProps, "searchParams">) => {
-  const activeTab = await resolveActiveTab(searchParams);
+  const [activeTab, canEdit] = await Promise.all([
+    resolveActiveTab(searchParams),
+    canEditSeries(),
+  ]);
 
-  return activeTab === "eye-catch" ? (
-    <Message message="admin.series.eye_catch_title" />
-  ) : (
+  if (activeTab === "eye-catch") {
+    return canEdit ? (
+      <Message message="admin.series.eye_catch_title" />
+    ) : (
+      <Message message="admin.series.eye_catch_view_title" />
+    );
+  }
+
+  return canEdit ? (
     <Message message="admin.series.edit_title" />
+  ) : (
+    <Message message="admin.series.view_title" />
   );
 };
 
 const EditSeriesDescription = async ({
   searchParams,
 }: Pick<EditSeriesPageProps, "searchParams">) => {
-  const activeTab = await resolveActiveTab(searchParams);
+  const [activeTab, canEdit] = await Promise.all([
+    resolveActiveTab(searchParams),
+    canEditSeries(),
+  ]);
 
-  return activeTab === "eye-catch" ? (
-    <Message message="admin.series.eye_catch_description" />
-  ) : (
+  if (activeTab === "eye-catch") {
+    return canEdit ? (
+      <Message message="admin.series.eye_catch_description" />
+    ) : (
+      <Message message="admin.series.eye_catch_view_description" />
+    );
+  }
+
+  return canEdit ? (
     <Message message="admin.series.edit_description" />
+  ) : (
+    <Message message="admin.series.view_description" />
   );
 };
 
