@@ -23,11 +23,11 @@ import { assertSameOrigin } from "#lib/csrf";
 import {
   flagOneFormSchema,
   optionalCropRectFormSchema,
-  optionalFileFormSchema,
   optionalTrimmedString,
   requiredRecordId,
   requiredTrimmedString,
 } from "#lib/form-schemas";
+import { imageUploadFileSchema } from "#lib/image-upload";
 import { getMessagesFor } from "#lib/messages";
 
 import type {
@@ -37,11 +37,14 @@ import type {
 } from "../creator-types";
 
 const creatorCommonSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
+  const [t, imageFile] = await Promise.all([
+    getMessagesFor(locale),
+    imageUploadFileSchema(locale),
+  ]);
 
   return z.object({
     clearIconImage: flagOneFormSchema,
-    iconImage: optionalFileFormSchema,
+    iconImage: imageFile.optional(),
     iconImageCrop: optionalCropRectFormSchema(t("admin.image_crop.invalid")),
     name: requiredTrimmedString(t("admin.creators.validation.name_required")),
     profileText: optionalTrimmedString(10_000),
@@ -86,7 +89,7 @@ const toIconImage = async (file: File | undefined) => {
   }
 
   return {
-    iconImageContentType: file.type || undefined,
+    iconImageContentType: file.type,
     iconImageData: new Uint8Array(await file.arrayBuffer()),
   };
 };
@@ -105,14 +108,12 @@ export const createCreatorAction = async (
   }
 
   const { iconImage, iconImageCrop, name, profileText, tenantId } = parsed.data;
-  const { iconImageContentType, iconImageData } = await toIconImage(iconImage);
 
-  const result = await withAdminSessionReauth(() =>
+  const result = await withAdminSessionReauth(async () =>
     createCreator(
       {
-        iconImageContentType,
+        ...(await toIconImage(iconImage)),
         iconImageCrop,
-        iconImageData,
         name,
         profileText,
         tenantId,
@@ -163,15 +164,12 @@ export const updateCreatorAction = async (
     tenantId,
   } = parsed.data;
 
-  const { iconImageContentType, iconImageData } = await toIconImage(iconImage);
-
-  const result = await withAdminSessionReauth(() =>
+  const result = await withAdminSessionReauth(async () =>
     updateCreator(
       {
+        ...(await toIconImage(iconImage)),
         clearIconImage,
-        iconImageContentType,
         iconImageCrop,
-        iconImageData,
         id,
         name,
         profileText,

@@ -195,6 +195,34 @@ export const optionalFileFormSchema = z.custom<File | undefined>(
   (value) => value === undefined || value instanceof File
 );
 
+export interface ImageFileFormSchemaOptions {
+  contentTypes: ReadonlySet<string>;
+  maxBytes: number;
+  messages: { required: string; tooLarge: string; unsupportedType: string };
+}
+
+/**
+ * One uploaded image, held to a size and a set of content types before the
+ * Action reads it. The API re-checks both and stays the authority; checking
+ * here keeps a file it would refuse from being read into memory and shipped
+ * over the RPC first, since the `accept` attribute constrains the file picker,
+ * not a request someone posts directly. `.optional()` lets the field be left
+ * empty.
+ */
+export const imageFileFormSchema = ({
+  contentTypes,
+  maxBytes,
+  messages,
+}: ImageFileFormSchemaOptions): z.ZodType<File, unknown> =>
+  z
+    .custom<File>((value) => value instanceof File, {
+      error: messages.required,
+    })
+    .refine((file) => file.size <= maxBytes, { error: messages.tooLarge })
+    .refine((file) => contentTypes.has(file.type), {
+      error: messages.unsupportedType,
+    });
+
 export const fileListFormSchema = z.array(z.instanceof(File));
 
 export const trimmedStringListFormSchema = z

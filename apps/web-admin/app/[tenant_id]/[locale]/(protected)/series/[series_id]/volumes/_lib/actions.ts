@@ -15,12 +15,12 @@ import {
   flagOneFormSchema,
   isFormText,
   jsonRecordIdArrayFormSchema,
-  optionalFileFormSchema,
   optionalAbsoluteUrlFormSchema,
   optionalTrimmedString,
   requiredRecordId,
   requiredTrimmedString,
 } from "#lib/form-schemas";
+import { imageUploadFileSchema } from "#lib/image-upload";
 import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
 import { parseTenantPrice, rawPriceFormSchema } from "#lib/price-action";
@@ -597,15 +597,16 @@ export const updateVolumeCoverAction = async (
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
 
-  const [t, base] = await Promise.all([
+  const [t, base, imageFile] = await Promise.all([
     getMessagesFor(locale),
     volumeFieldsSchema(locale),
+    imageUploadFileSchema(locale),
   ]);
 
   const parsed = base
     .extend({
       clearCoverImage: flagOneFormSchema,
-      coverImage: optionalFileFormSchema,
+      coverImage: imageFile.optional(),
       currentCoverImageUpdatedAt: optionalTrimmedString(),
     })
     .safeParse(
@@ -654,14 +655,12 @@ export const updateVolumeCoverAction = async (
     };
   }
 
-  const imageData = new Uint8Array(await coverImage.arrayBuffer());
-
-  const result = await withAdminSessionReauth(() =>
+  const result = await withAdminSessionReauth(async () =>
     uploadVolumeCoverImage(
       {
-        imageContentType: coverImage.type || undefined,
+        imageContentType: coverImage.type,
+        imageData: new Uint8Array(await coverImage.arrayBuffer()),
         id,
-        imageData,
         tenantId,
       },
       locale

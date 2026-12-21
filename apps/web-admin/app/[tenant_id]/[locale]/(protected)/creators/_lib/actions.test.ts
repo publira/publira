@@ -11,6 +11,7 @@ const {
   mockUpdateCreator,
   mockUpdateTag,
   mockVerifyAdminSession,
+  mockWithAdminSessionReauth,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
   mockCreateCreator: vi.fn(),
@@ -22,6 +23,7 @@ const {
   mockUpdateCreator: vi.fn(),
   mockUpdateTag: vi.fn(),
   mockVerifyAdminSession: vi.fn(),
+  mockWithAdminSessionReauth: vi.fn(<T>(run: () => Promise<T>) => run()),
 }));
 
 vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));
@@ -34,7 +36,7 @@ vi.mock("#lib/action-messages", () => ({
 
 vi.mock("#lib/auth-session", () => ({
   verifyAdminSession: mockVerifyAdminSession,
-  withAdminSessionReauth: <T>(run: () => Promise<T>) => run(),
+  withAdminSessionReauth: mockWithAdminSessionReauth,
 }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
@@ -61,7 +63,7 @@ const readerOne = {
   status: "active",
 };
 
-const formData = (fields: Record<string, string>): FormData => {
+const formData = (fields: Record<string, string | File>): FormData => {
   const data = new FormData();
   data.set("tenant_id", "TENANT001");
   data.set("creator_id", creatorId);
@@ -287,6 +289,93 @@ describe("deleteCreatorAction", () => {
     expect(mockDeleteCreator).not.toHaveBeenCalled();
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
+});
+
+const pngFile = () =>
+  new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], "icon.png", {
+    type: "image/png",
+  });
+
+/** Only the reported size matters to the schema, so the bytes stay cheap. */
+const oversizedPngFile = () => {
+  const file = pngFile();
+  Object.defineProperty(file, "size", { value: 10 * 1024 * 1024 + 1 });
+
+  return file;
+};
+
+const svgFile = () =>
+  new File(["<svg></svg>"], "icon.svg", { type: "image/svg+xml" });
+
+describe("the author icon upload", () => {
+  const uploads = [
+    [
+      "createCreatorAction",
+      (actions: typeof import("./actions")) => actions.createCreatorAction,
+      mockCreateCreator,
+    ],
+    [
+      "updateCreatorAction",
+      (actions: typeof import("./actions")) => actions.updateCreatorAction,
+      mockUpdateCreator,
+    ],
+  ] as const;
+
+  it.each(uploads)(
+    "%s refuses an image over 10MB without reading it or calling the API",
+    async (_name, pick, api) => {
+      const file = oversizedPngFile();
+      const arrayBuffer = vi.spyOn(file, "arrayBuffer");
+      const action = pick(await import("./actions"));
+
+      const result = await action(
+        null,
+        formData({ icon_image: file, name: "Mina Sato" })
+      );
+
+      expect(result).toMatchObject({
+        message: "The image must be 10MB or smaller.",
+        ok: false,
+      });
+      expect(arrayBuffer).not.toHaveBeenCalled();
+      expect(api).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(uploads)(
+    "%s refuses a format other than JPEG, PNG, or WebP without calling the API",
+    async (_name, pick, api) => {
+      const action = pick(await import("./actions"));
+
+      const result = await action(
+        null,
+        formData({ icon_image: svgFile(), name: "Mina Sato" })
+      );
+
+      expect(result).toMatchObject({
+        message: "Select a JPEG, PNG, or WebP image.",
+        ok: false,
+      });
+      expect(api).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(uploads)(
+    "%s reads the image only once the session is confirmed",
+    async (_name, pick, api) => {
+      api.mockResolvedValueOnce({ message: "Refused.", ok: false });
+      const file = pngFile();
+      const arrayBuffer = vi.spyOn(file, "arrayBuffer");
+      const action = pick(await import("./actions"));
+
+      await action(null, formData({ icon_image: file, name: "Mina Sato" }));
+
+      expect(arrayBuffer).toHaveBeenCalledOnce();
+      expect(arrayBuffer.mock.invocationCallOrder[0]).toBeGreaterThan(
+        mockWithAdminSessionReauth.mock.invocationCallOrder[0] ?? Infinity
+      );
+    }
+  );
 });
 
 describe("a request from another origin", () => {

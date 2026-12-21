@@ -20,7 +20,6 @@ import {
   isFormText,
   jsonRecordIdArrayFormSchema,
   optionalCropRectFormSchema,
-  optionalFileFormSchema,
   optionalTrimmedString,
   requiredRecordId,
   requiredTrimmedString,
@@ -34,6 +33,7 @@ import {
   updateGenre,
   uploadGenreEyeCatchAspectImage,
 } from "#lib/genre";
+import { imageUploadFileSchema } from "#lib/image-upload";
 import { getMessagesFor } from "#lib/messages";
 
 import type { GenreReorderResult } from "../genre-types";
@@ -166,20 +166,26 @@ const genreRowSchema = async (locale: Locale) =>
     tenantId: await tenantIdSchema(locale),
   });
 
-const genreEyeCatchSchema = async (locale: Locale) =>
-  z.object({
+const genreEyeCatchSchema = async (locale: Locale) => {
+  const imageFile = await imageUploadFileSchema(locale);
+
+  return z.object({
     clearEyeCatchImage: flagOneFormSchema,
     currentEyeCatchImageUpdatedAt: optionalTrimmedString(),
-    eyeCatchImage: optionalFileFormSchema,
+    eyeCatchImage: imageFile.optional(),
     id: await idSchema(locale),
     tenantId: await tenantIdSchema(locale),
   });
+};
 
 const genreEyeCatchAspectSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
+  const [t, imageFile] = await Promise.all([
+    getMessagesFor(locale),
+    imageUploadFileSchema(locale),
+  ]);
 
   return z.object({
-    aspectImage: optionalFileFormSchema,
+    aspectImage: imageFile.optional(),
     crop: optionalCropRectFormSchema(t("admin.image_crop.invalid")),
     id: await idSchema(locale),
     tenantId: await tenantIdSchema(locale),
@@ -471,22 +477,20 @@ export const updateGenreEyeCatchAction = async (
     tenantId,
   } = parsed.data;
 
-  const eyeCatchImageData = eyeCatchImage
-    ? new Uint8Array(await eyeCatchImage.arrayBuffer())
-    : undefined;
-
   // `UpdateGenre` without a name needs an eye-catch change to save, and a
   // form submitted with neither has nothing to save.
-  if (!(eyeCatchImageData || clearEyeCatchImage)) {
+  if (!(eyeCatchImage || clearEyeCatchImage)) {
     return { message: t("admin.genres.eye_catch_updated"), ok: true };
   }
 
-  const result = await withAdminSessionReauth(() =>
+  const result = await withAdminSessionReauth(async () =>
     updateGenre(
       {
-        eyeCatchImageContentType: eyeCatchImage?.type || undefined,
+        eyeCatchImageContentType: eyeCatchImage?.type,
+        eyeCatchImageData: eyeCatchImage
+          ? new Uint8Array(await eyeCatchImage.arrayBuffer())
+          : undefined,
         clearEyeCatchImage,
-        eyeCatchImageData,
         id,
         tenantId,
       },
@@ -503,7 +507,7 @@ export const updateGenreEyeCatchAction = async (
   updateTag(genresCacheTag(tenantId));
 
   if (
-    eyeCatchImageData &&
+    eyeCatchImage &&
     !clearEyeCatchImage &&
     result.genre.eyeCatchImageVariants.length === 0
   ) {
@@ -514,7 +518,7 @@ export const updateGenreEyeCatchAction = async (
   }
 
   if (
-    eyeCatchImageData &&
+    eyeCatchImage &&
     !clearEyeCatchImage &&
     currentEyeCatchImageUpdatedAt.length > 0 &&
     result.genre.eyeCatchImageUpdatedAt === currentEyeCatchImageUpdatedAt
@@ -565,15 +569,13 @@ export const uploadGenreEyeCatchAspectImageAction = async (
     };
   }
 
-  const imageData = new Uint8Array(await aspectImage.arrayBuffer());
-
-  const result = await withAdminSessionReauth(() =>
+  const result = await withAdminSessionReauth(async () =>
     uploadGenreEyeCatchAspectImage(
       {
-        imageContentType: aspectImage.type || undefined,
+        imageContentType: aspectImage.type,
+        imageData: new Uint8Array(await aspectImage.arrayBuffer()),
         crop,
         id,
-        imageData,
         tenantId,
         variantType,
       },

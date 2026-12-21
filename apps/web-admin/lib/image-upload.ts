@@ -1,0 +1,34 @@
+import type { Locale } from "@publira/i18n";
+
+import { imageFileFormSchema } from "./form-schemas";
+import { getMessagesFor } from "./messages";
+
+/**
+ * The most one image a console form uploads may weigh: publira server holds a
+ * branding image, an eye-catch, a cover, a banner, an author icon, and a reader
+ * icon preset each to 10 MiB. `next.config.ts` admits a Server Action body one
+ * MiB larger, for the multipart framing and the fields sent beside the image.
+ */
+export const IMAGE_UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
+
+/** The formats every image input of the console offers in its `accept`. */
+export const IMAGE_UPLOAD_CONTENT_TYPES: ReadonlySet<string> = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+]);
+
+/** The one image a console form uploads, held to the limits above. */
+export const imageUploadFileSchema = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
+  return imageFileFormSchema({
+    contentTypes: IMAGE_UPLOAD_CONTENT_TYPES,
+    maxBytes: IMAGE_UPLOAD_MAX_BYTES,
+    messages: {
+      required: t("admin.settings.image.file_required"),
+      tooLarge: t("admin.settings.image.too_large"),
+      unsupportedType: t("admin.settings.image.unsupported_type"),
+    },
+  });
+};

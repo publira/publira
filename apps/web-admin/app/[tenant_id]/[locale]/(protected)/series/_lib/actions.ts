@@ -27,7 +27,6 @@ import {
   isFormText,
   nonNegativeIntFormSchema,
   optionalCropRectFormSchema,
-  optionalFileFormSchema,
   optionalTrimmedString,
   recordIdListFormSchema,
   requiredRecordId,
@@ -35,6 +34,7 @@ import {
   spreadStartPageFormSchema,
   trimmedStringListFormSchema,
 } from "#lib/form-schemas";
+import { imageUploadFileSchema } from "#lib/image-upload";
 import { getMessagesFor } from "#lib/messages";
 import { promotionCodesCacheTag } from "#lib/promotion-code";
 import { purchasesCacheTag } from "#lib/purchase";
@@ -146,7 +146,10 @@ const scheduleWeekdaysFormSchema = z
  * display zone.
  */
 const seriesCommonSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
+  const [t, imageFile] = await Promise.all([
+    getMessagesFor(locale),
+    imageUploadFileSchema(locale),
+  ]);
 
   return z.object({
     ageRating: z.enum(SERIES_AGE_RATING_VALUES, {
@@ -169,7 +172,7 @@ const seriesCommonSchema = async (locale: Locale) => {
     creatorCredits: creatorCreditListFormSchema(
       t("admin.series.validation.creator_credits_invalid")
     ),
-    eyeCatchImage: optionalFileFormSchema,
+    eyeCatchImage: imageFile.optional(),
     genreIds: recordIdListFormSchema,
     isPublished: checkboxOnFormSchema,
     labelId: requiredRecordId(t("admin.series.validation.label_required")),
@@ -257,12 +260,15 @@ const seriesUpdateSchema = async (locale: Locale) => {
  * the series, which the image RPCs leave as it is stored.
  */
 const seriesEyeCatchSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
+  const [t, imageFile] = await Promise.all([
+    getMessagesFor(locale),
+    imageUploadFileSchema(locale),
+  ]);
 
   return z.object({
     clearEyeCatchImage: flagOneFormSchema,
     currentEyeCatchImageUpdatedAt: optionalTrimmedString(),
-    eyeCatchImage: optionalFileFormSchema,
+    eyeCatchImage: imageFile.optional(),
     id: requiredRecordId(t("admin.series.validation.id_missing")),
     publicId: requiredTrimmedString(t("admin.series.validation.id_missing")),
     tenantId: requiredTrimmedString(
@@ -320,7 +326,7 @@ const toEyeCatchImage = async (file: File | undefined) => {
   }
 
   return {
-    eyeCatchImageContentType: file.type || undefined,
+    eyeCatchImageContentType: file.type,
     eyeCatchImageData: new Uint8Array(await file.arrayBuffer()),
   };
 };
@@ -379,15 +385,10 @@ export const createSeriesAction = async (
     return schedule;
   }
 
-  const { eyeCatchImageContentType, eyeCatchImageData } = await toEyeCatchImage(
-    parsed.data.eyeCatchImage
-  );
-
-  const result = await withAdminSessionReauth(() =>
+  const result = await withAdminSessionReauth(async () =>
     createSeries(
       {
-        eyeCatchImageContentType,
-        eyeCatchImageData,
+        ...(await toEyeCatchImage(parsed.data.eyeCatchImage)),
         ageRating: parsed.data.ageRating,
         availability: parsed.data.availability,
         bundleDiscountPercent: parsed.data.bundleDiscountPercent,
@@ -455,15 +456,10 @@ export const updateSeriesAction = async (
     return schedule;
   }
 
-  const { eyeCatchImageContentType, eyeCatchImageData } = await toEyeCatchImage(
-    parsed.data.eyeCatchImage
-  );
-
-  const result = await withAdminSessionReauth(() =>
+  const result = await withAdminSessionReauth(async () =>
     updateSeries(
       {
-        eyeCatchImageContentType,
-        eyeCatchImageData,
+        ...(await toEyeCatchImage(parsed.data.eyeCatchImage)),
         ageRating: parsed.data.ageRating,
         availability: parsed.data.availability,
         bundleDiscountPercent: parsed.data.bundleDiscountPercent,
@@ -564,20 +560,27 @@ export const updateSeriesEyeCatchAction = async (
     tenantId,
   } = parsed.data;
 
-  const { eyeCatchImageContentType, eyeCatchImageData } =
-    await toEyeCatchImage(eyeCatchImage);
-
-  if (!clearEyeCatchImage && !eyeCatchImageData) {
+  if (!(clearEyeCatchImage || eyeCatchImage)) {
     return toFailure(t("admin.series.eye_catch_choice_required"), "update");
   }
 
-  const image =
-    clearEyeCatchImage || !eyeCatchImageData
-      ? null
-      : { contentType: eyeCatchImageContentType, data: eyeCatchImageData };
+  const upload = clearEyeCatchImage ? undefined : eyeCatchImage;
 
-  const result = await withAdminSessionReauth(() =>
-    saveSeriesEyeCatchImage({ id, image, publicId, tenantId }, locale)
+  const result = await withAdminSessionReauth(async () =>
+    saveSeriesEyeCatchImage(
+      {
+        image: upload
+          ? {
+              contentType: upload.type,
+              data: new Uint8Array(await upload.arrayBuffer()),
+            }
+          : null,
+        id,
+        publicId,
+        tenantId,
+      },
+      locale
+    )
   );
 
   if (!result.ok) {
@@ -589,12 +592,12 @@ export const updateSeriesEyeCatchAction = async (
   updateTag(seriesCacheTag(tenantId, result.series.publicId));
   updateTag(seriesListCacheTag(tenantId));
 
-  if (image && (result.series.eyeCatchImageVariants?.length ?? 0) === 0) {
+  if (upload && (result.series.eyeCatchImageVariants?.length ?? 0) === 0) {
     return toFailure(t("admin.series.eye_catch_variants_missing"), "update");
   }
 
   if (
-    image &&
+    upload &&
     currentEyeCatchImageUpdatedAt.length > 0 &&
     result.series.eyeCatchImageUpdatedAt === currentEyeCatchImageUpdatedAt
   ) {
@@ -814,19 +817,18 @@ export const uploadSeriesEyeCatchAspectImageAction = async (
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
 
-  const [t, schema] = await Promise.all([
+  const [t, schema, imageFile] = await Promise.all([
     getMessagesFor(locale),
     eyeCatchAspectSchema(locale),
+    imageUploadFileSchema(locale),
   ]);
 
-  const parsed = schema
-    .extend({ aspectImage: optionalFileFormSchema })
-    .safeParse(
-      toFormDataInput(formData, {
-        ...eyeCatchAspectFormFields,
-        aspectImage: { kind: "file", name: "aspect_image" },
-      })
-    );
+  const parsed = schema.extend({ aspectImage: imageFile.optional() }).safeParse(
+    toFormDataInput(formData, {
+      ...eyeCatchAspectFormFields,
+      aspectImage: { kind: "file", name: "aspect_image" },
+    })
+  );
 
   if (!parsed.success) {
     return toAspectFailure(toFormErrorMessage(parsed.error, { locale }));
@@ -838,15 +840,13 @@ export const uploadSeriesEyeCatchAspectImageAction = async (
     return toAspectFailure(t("admin.eye_catch.aspect.image_required"));
   }
 
-  const imageData = new Uint8Array(await aspectImage.arrayBuffer());
-
-  const result = await withAdminSessionReauth(() =>
+  const result = await withAdminSessionReauth(async () =>
     uploadSeriesEyeCatchAspectImage(
       {
-        imageContentType: aspectImage.type || undefined,
+        imageContentType: aspectImage.type,
+        imageData: new Uint8Array(await aspectImage.arrayBuffer()),
         crop,
         id,
-        imageData,
         tenantId,
         variantType,
       },
