@@ -181,7 +181,9 @@ test.describe("admin list reordering", () => {
     ]);
   });
 
-  test("moves a page image ahead of the one before it", async ({ page }) => {
+  test("moves a page image ahead of the one before it, and puts it back on Escape", async ({
+    page,
+  }) => {
     const suffix = uniqueSuffix();
 
     const seriesId = trackSeries(
@@ -219,6 +221,21 @@ test.describe("admin list reordering", () => {
     await reorderWithKeyboard(page, "Reorder page 2", "ArrowLeft");
     await reordered;
 
+    await expect
+      .poll(async () => await imageSizesInOrder(page))
+      .toEqual([uploaded[1], uploaded[0]]);
+
+    await page.reload();
+    await expect
+      .poll(async () => await imageSizesInOrder(page))
+      .toEqual([uploaded[1], uploaded[0]]);
+
+    // Escape puts a page that was picked up and moved back where it was, and
+    // the order survives a reload because nothing was written.
+    await page.getByRole("button", { name: "Reorder page 2" }).focus();
+    await page.keyboard.press("Space");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("Escape");
     await expect
       .poll(async () => await imageSizesInOrder(page))
       .toEqual([uploaded[1], uploaded[0]]);

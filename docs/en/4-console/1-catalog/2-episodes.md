@@ -2,7 +2,7 @@
 title: Episodes
 description: Create an episode, add, replace, and delete its pages, import a series and its episodes from a ZIP, change its title in each language, its price, its reading period, its rental, and its preview pages, set its layout and preview its pages, give it a cover image of its own, set its credits and where it is shown and sold, give it free reading periods and campaign prices, publish it now or on time, see what goes out when on the calendar, and delete an episode nothing has to keep.
 published: 2026-10-07
-updated: 2026-12-16
+updated: 2026-12-21
 ---
 
 An episode is what a reader opens and pays for: a run of page images with a title, a price, and a time it is published at. Episodes live inside their series. On the **Series** list, choose **Episodes** on the series' row to open them.
@@ -15,7 +15,7 @@ An episode is made of page images, whether the work is a comic or not. Novels wr
 
 ## The order of episodes
 
-Episodes are listed, and numbered on the site, in the series' order. A new episode goes to the end. To move one, drag it by its handle, or focus the handle and use the arrow keys. The list shows twenty episodes to a page, and an episode can be moved only within its page.
+Episodes are listed, and numbered on the site, in the series' order. A new episode goes to the end. To move one, drag it by its handle. From the keyboard, focus the handle and press Space or Enter to pick the episode up, move it with the arrow keys, then press Space or Enter again to drop it, or Escape to put it back. The list shows twenty episodes to a page, and an episode can be moved only within its page.
 
 The site numbers each episode by its position, **Episode** followed by the number, counting the episodes readers cannot see yet. Keep drafts and scheduled episodes at the end of the order, so that the published ones are numbered without gaps.
 
@@ -77,7 +77,7 @@ Choose **Add page images**, **Add a ZIP**, or **Add an ePub** to upload. Each im
 
 ![The Add comic pages section: the series and episode the pages go to, the Upload method buttons, the Page images picker with its formats and limits, and Add page images.](./episodes-add-pages.png)
 
-**Registered page images** shows the pages in order. Drag a page by its handle, or focus the handle and use the arrow keys, to move it. Under each page:
+**Registered page images** shows the pages in order. Drag a page by its handle to move it. From the keyboard, focus the handle and press Space or Enter to pick the page up, move it with the arrow keys, then press Space or Enter again to drop it, or Escape to put it back. Under each page:
 
 - **Replace** puts a new image in the page's place. Choose one JPEG, PNG, GIF, or WebP image of up to 20 MB under **New page image**, and choose **Replace page**. Every other page stays where it is.
 - **Delete** takes the page out of the episode once **Delete page** confirms it. The pages after it move up one place. A deleted page cannot be brought back; add its image again to restore it.
