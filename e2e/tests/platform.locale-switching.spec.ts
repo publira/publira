@@ -108,7 +108,9 @@ test.describe("web-platform display language", () => {
     const response = await page.goto(platformUrl("/login"));
 
     expect(response?.status(), await page.content()).toBe(200);
-    await expect(page.getByText("Platform Console sign-in")).toBeVisible();
+    await expect(
+      page.getByText("Platform Console sign-in", { exact: true })
+    ).toBeVisible();
     await expect(
       page.getByRole("button", { exact: true, name: "Sign in" })
     ).toBeVisible();
@@ -140,7 +142,7 @@ test.describe("web-platform display language", () => {
       await visitor.goto(platformUrl("/login"));
 
       await expect(
-        visitor.getByText("プラットフォーム管理画面ログイン")
+        visitor.getByText("プラットフォーム管理画面ログイン", { exact: true })
       ).toBeVisible();
       await expect(
         visitor.getByRole("button", { exact: true, name: "ログイン" })

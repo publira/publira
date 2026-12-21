@@ -185,7 +185,9 @@ test.describe("web-platform initial setup", () => {
     // lang>` is written by the inline script in the root layout, which only runs
     // on a real navigation.
     await page.goto(platformUrl("/login"));
-    await expect(page.getByText("Platform Console sign-in")).toBeVisible();
+    await expect(
+      page.getByText("Platform Console sign-in", { exact: true })
+    ).toBeVisible();
     await expectDocumentLocale(page, SETUP_DEFAULT_LOCALE_LABEL);
 
     await fillLoginForm(page, SETUP_OPERATOR);
