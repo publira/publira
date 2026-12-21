@@ -2,7 +2,7 @@ import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Switch } from "@publira/ui-components/switch";
 import { Suspense } from "react";
 
@@ -166,18 +166,16 @@ export const SeriesWaitFreeForm = ({
       </ActionForm.Fieldset>
 
       <div className="mt-2 flex justify-end gap-2">
-        <ActionForm.Submit>
-          <ActionForm.Idle>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+        <Suspense fallback={<SkeletonButton className="w-40" />}>
+          <ActionForm.Submit>
+            <ActionForm.Idle>
               <Message message="admin.series.wait_free.submit" />
-            </Suspense>
-          </ActionForm.Idle>
-          <ActionForm.Pending>
-            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+            </ActionForm.Idle>
+            <ActionForm.Pending>
               <Message message="admin.series.form.submitting" />
-            </Suspense>
-          </ActionForm.Pending>
-        </ActionForm.Submit>
+            </ActionForm.Pending>
+          </ActionForm.Submit>
+        </Suspense>
       </div>
     </ActionForm.Root>
   </ConsoleSection.Root>

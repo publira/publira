@@ -1,7 +1,11 @@
 import { LinkButton } from "@publira/ui-components/button";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import { formatDateTime } from "@publira/utils";
 import { Suspense } from "react";
 
@@ -118,26 +122,28 @@ export const EpisodeComments = async ({
     <ListPagination.Root
       aria-label={t("storefront.episode.comments.pagination_aria")}
     >
-      <ListPagination.Step
-        href={
-          page.previousToken
-            ? episodeCommentsHref(episodePath, page.previousToken)
-            : ""
-        }
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <ListPagination.Step
+          href={
+            page.previousToken
+              ? episodeCommentsHref(episodePath, page.previousToken)
+              : ""
+          }
+        >
           <Message message="storefront.common.previous_page" />
-        </Suspense>
-      </ListPagination.Step>
-      <ListPagination.Step
-        href={
-          page.nextToken ? episodeCommentsHref(episodePath, page.nextToken) : ""
-        }
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        </ListPagination.Step>
+      </Suspense>
+      <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        <ListPagination.Step
+          href={
+            page.nextToken
+              ? episodeCommentsHref(episodePath, page.nextToken)
+              : ""
+          }
+        >
           <Message message="storefront.common.next_page" />
-        </Suspense>
-      </ListPagination.Step>
+        </ListPagination.Step>
+      </Suspense>
     </ListPagination.Root>
   );
 
@@ -159,18 +165,18 @@ export const EpisodeComments = async ({
             <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
               <Message message="storefront.episode.comments.sign_in_prompt" />
             </Suspense>
-            <LinkButton
-              render={
-                <LocaleLink
-                  href={episodeLoginHref(seriesPublicId, episodePublicId)}
-                />
-              }
-              variant="outline"
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+            <Suspense fallback={<SkeletonButton className="w-24" />}>
+              <LinkButton
+                render={
+                  <LocaleLink
+                    href={episodeLoginHref(seriesPublicId, episodePublicId)}
+                  />
+                }
+                variant="outline"
+              >
                 <Message message="storefront.episode.comments.sign_in" />
-              </Suspense>
-            </LinkButton>
+              </LinkButton>
+            </Suspense>
           </p>
         )
       }

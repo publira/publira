@@ -1,5 +1,5 @@
 import * as ActionForm from "@publira/ui-components/action-form";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -26,11 +26,11 @@ export const GenreCreateForm = ({
       />
     </ActionForm.Fieldset>
     <div className="flex justify-end">
-      <ActionForm.Submit>
-        <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+      <Suspense fallback={<SkeletonButton className="w-40" />}>
+        <ActionForm.Submit>
           <Message message="admin.genres.create_action" />
-        </Suspense>
-      </ActionForm.Submit>
+        </ActionForm.Submit>
+      </Suspense>
     </div>
   </ActionForm.Root>
 );

@@ -1,5 +1,5 @@
 import * as ActionForm from "@publira/ui-components/action-form";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { LocaleField } from "#components/locale-field";
@@ -30,18 +30,16 @@ export const MarkNotificationAsReadButton = ({
     <LocaleField />
     <input name="tenantId" type="hidden" value={tenantId} />
     <input name="notificationId" type="hidden" value={notificationId} />
-    <ActionForm.Submit aria-label={ariaLabel} size="sm" variant="outline">
-      <ActionForm.Idle>
-        <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+    <Suspense fallback={<SkeletonButton className="w-26" size="sm" />}>
+      <ActionForm.Submit aria-label={ariaLabel} size="sm" variant="outline">
+        <ActionForm.Idle>
           <Message message="storefront.common.mark_read" />
-        </Suspense>
-      </ActionForm.Idle>
-      <ActionForm.Pending>
-        <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        </ActionForm.Idle>
+        <ActionForm.Pending>
           <Message message="storefront.common.updating" />
-        </Suspense>
-      </ActionForm.Pending>
-    </ActionForm.Submit>
+        </ActionForm.Pending>
+      </ActionForm.Submit>
+    </Suspense>
   </ActionForm.Root>
 );
 
@@ -57,17 +55,15 @@ export const MarkAllNotificationsAsReadButton = ({
   >
     <LocaleField />
     <input name="tenantId" type="hidden" value={tenantId} />
-    <ActionForm.Submit size="sm" variant="outline">
-      <ActionForm.Idle>
-        <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+    <Suspense fallback={<SkeletonButton className="w-34" size="sm" />}>
+      <ActionForm.Submit size="sm" variant="outline">
+        <ActionForm.Idle>
           <Message message="storefront.common.mark_all_read" />
-        </Suspense>
-      </ActionForm.Idle>
-      <ActionForm.Pending>
-        <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        </ActionForm.Idle>
+        <ActionForm.Pending>
           <Message message="storefront.common.updating" />
-        </Suspense>
-      </ActionForm.Pending>
-    </ActionForm.Submit>
+        </ActionForm.Pending>
+      </ActionForm.Submit>
+    </Suspense>
   </ActionForm.Root>
 );

@@ -1,7 +1,7 @@
 import * as ActionForm from "@publira/ui-components/action-form";
 import { Button } from "@publira/ui-components/button";
 import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -40,18 +40,18 @@ export const MemberRemoveButton = ({
       <SettledToast />
       <ActionForm.Fieldset className="grid">
         <ConfirmDialog.Root>
-          <ConfirmDialog.Trigger
-            render={<Button size="sm" type="button" variant="destructive" />}
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+          <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
+            <ConfirmDialog.Trigger
+              render={<Button size="sm" type="button" variant="destructive" />}
+            >
               <ActionForm.Idle>
                 <Message message="admin.members.remove_action" />
               </ActionForm.Idle>
               <ActionForm.Pending>
                 <Message message="admin.members.removing" />
               </ActionForm.Pending>
-            </Suspense>
-          </ConfirmDialog.Trigger>
+            </ConfirmDialog.Trigger>
+          </Suspense>
           <ConfirmDialog.Content>
             <ConfirmDialog.Header>
               <ConfirmDialog.Title>
@@ -69,16 +69,16 @@ export const MemberRemoveButton = ({
               </ConfirmDialog.Description>
             </ConfirmDialog.Header>
             <ConfirmDialog.Footer>
-              <ConfirmDialog.Cancel>
-                <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+              <Suspense fallback={<SkeletonButton className="w-20" />}>
+                <ConfirmDialog.Cancel>
                   <Message message="admin.common.cancel" />
-                </Suspense>
-              </ConfirmDialog.Cancel>
-              <ConfirmDialog.Action form={formId}>
-                <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                </ConfirmDialog.Cancel>
+              </Suspense>
+              <Suspense fallback={<SkeletonButton className="w-20" />}>
+                <ConfirmDialog.Action form={formId}>
                   <Message message="admin.members.remove_confirm_action" />
-                </Suspense>
-              </ConfirmDialog.Action>
+                </ConfirmDialog.Action>
+              </Suspense>
             </ConfirmDialog.Footer>
           </ConfirmDialog.Content>
         </ConfirmDialog.Root>

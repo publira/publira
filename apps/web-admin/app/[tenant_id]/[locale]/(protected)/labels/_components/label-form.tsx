@@ -1,7 +1,7 @@
 import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -79,22 +79,20 @@ export const LabelForm = async ({
       </ActionForm.Fieldset>
 
       <div className="mt-2 flex justify-end gap-2">
-        <ActionForm.Submit>
-          <ActionForm.Idle>
-            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <Suspense fallback={<SkeletonButton className="w-32" />}>
+          <ActionForm.Submit>
+            <ActionForm.Idle>
               {isUpdate ? (
                 <Message message="admin.labels.form.update" />
               ) : (
                 <Message message="admin.labels.form.create" />
               )}
-            </Suspense>
-          </ActionForm.Idle>
-          <ActionForm.Pending>
-            <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+            </ActionForm.Idle>
+            <ActionForm.Pending>
               <Message message="admin.labels.form.submitting" />
-            </Suspense>
-          </ActionForm.Pending>
-        </ActionForm.Submit>
+            </ActionForm.Pending>
+          </ActionForm.Submit>
+        </Suspense>
       </div>
     </ActionForm.Root>
   );

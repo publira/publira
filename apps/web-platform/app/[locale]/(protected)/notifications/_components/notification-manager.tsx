@@ -2,7 +2,7 @@ import type { Locale } from "@publira/i18n";
 import { StatusChip } from "@publira/ui-components/badge";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import { formatDateTime } from "@publira/utils";
 import Link from "next/link";
@@ -175,14 +175,16 @@ const renderNotificationListBody = ({
             </Table.Cell>
             <Table.Cell>
               {item.isRead ? null : (
-                <MarkNotificationAsReadButton
-                  aria-label={markReadAriaLabel(item.title)}
-                  notificationId={item.id}
+                <Suspense
+                  fallback={<SkeletonButton className="w-26" size="sm" />}
                 >
-                  <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                  <MarkNotificationAsReadButton
+                    aria-label={markReadAriaLabel(item.title)}
+                    notificationId={item.id}
+                  >
                     <Message message="platform.notifications.mark_read" />
-                  </Suspense>
-                </MarkNotificationAsReadButton>
+                  </MarkNotificationAsReadButton>
+                </Suspense>
               )}
             </Table.Cell>
           </Table.Row>
@@ -214,11 +216,11 @@ export const NotificationManager = async ({
     <div className="grid gap-4">
       {hasUnread && !listErrorMessage ? (
         <div className="flex justify-end">
-          <MarkAllNotificationsAsReadButton>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+          <Suspense fallback={<SkeletonButton className="w-38" size="sm" />}>
+            <MarkAllNotificationsAsReadButton>
               <Message message="platform.notifications.mark_all_read" />
-            </Suspense>
-          </MarkAllNotificationsAsReadButton>
+            </MarkAllNotificationsAsReadButton>
+          </Suspense>
         </div>
       ) : null}
 

@@ -1,5 +1,9 @@
 import { LinkButton } from "@publira/ui-components/button";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import { searchParamCursorToken } from "@publira/utils/search-params";
 import type { Metadata } from "next";
@@ -121,14 +125,14 @@ const CreatorPageContent = async ({
           </p>
         </CreatorHeading>
         <p>
-          <LinkButton
-            render={<LocaleLink href={creatorCommentsHref(creator.id)} />}
-            variant="outline"
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+          <Suspense fallback={<SkeletonButton className="w-28" />}>
+            <LinkButton
+              render={<LocaleLink href={creatorCommentsHref(creator.id)} />}
+              variant="outline"
+            >
               <Message message="storefront.my_creator.comments.link" />
-            </Suspense>
-          </LinkButton>
+            </LinkButton>
+          </Suspense>
         </p>
       </section>
 
@@ -172,14 +176,14 @@ const CreatorPageContent = async ({
       ) : null}
 
       <p>
-        <LocaleLink
-          className="text-sm text-primary underline underline-offset-4"
-          href="/my"
-        >
-          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+        <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+          <LocaleLink
+            className="text-sm text-primary underline underline-offset-4"
+            href="/my"
+          >
             <Message message="storefront.my.title" />
-          </Suspense>
-        </LocaleLink>
+          </LocaleLink>
+        </Suspense>
       </p>
     </div>
   );

@@ -9,7 +9,11 @@ import * as Field from "@publira/ui-components/field";
 import { Fieldset } from "@publira/ui-components/fieldset";
 import { Input } from "@publira/ui-components/input";
 import * as SectionError from "@publira/ui-components/section-error";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import { formatDateTime } from "@publira/utils";
 import {
   parseRouteParams,
@@ -114,11 +118,11 @@ const TenantLoadError = ({ message }: { message: string }) => (
       <SectionError.Description>{message}</SectionError.Description>
     </SectionError.Heading>
     <SectionError.Actions>
-      <LinkButton render={<Link href="/tenants" />} variant="outline">
-        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+      <Suspense fallback={<SkeletonButton className="w-32" />}>
+        <LinkButton render={<Link href="/tenants" />} variant="outline">
           <Message message="platform.common.back_to_list" />
-        </Suspense>
-      </LinkButton>
+        </LinkButton>
+      </Suspense>
     </SectionError.Actions>
   </SectionError.Root>
 );
@@ -135,13 +139,13 @@ const DeleteTenantForm = ({
   tenantName: string;
 }) => (
   <DeleteTenantDialog.Root name={tenantName}>
-    <Dialog.Trigger
-      render={<Button type="button" variant="destructiveFilled" />}
-    >
-      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+    <Suspense fallback={<SkeletonButton className="w-32" />}>
+      <Dialog.Trigger
+        render={<Button type="button" variant="destructiveFilled" />}
+      >
         <Message message="platform.tenants.delete" />
-      </Suspense>
-    </Dialog.Trigger>
+      </Dialog.Trigger>
+    </Suspense>
     <Dialog.Portal>
       <Dialog.Backdrop />
       <Dialog.Viewport>
@@ -184,23 +188,23 @@ const DeleteTenantForm = ({
             </Field.Root>
 
             <Dialog.Footer>
-              <Dialog.Close render={<Button type="button" variant="outline" />}>
-                <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+              <Suspense fallback={<SkeletonButton className="w-20" />}>
+                <Dialog.Close
+                  render={<Button type="button" variant="outline" />}
+                >
                   <Message message="platform.common.cancel" />
-                </Suspense>
-              </Dialog.Close>
-              <DeleteTenantDialog.Submit>
-                <ActionForm.Idle>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                </Dialog.Close>
+              </Suspense>
+              <Suspense fallback={<SkeletonButton className="w-28" />}>
+                <DeleteTenantDialog.Submit>
+                  <ActionForm.Idle>
                     <Message message="platform.tenants.delete_action" />
-                  </Suspense>
-                </ActionForm.Idle>
-                <ActionForm.Pending>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                  </ActionForm.Idle>
+                  <ActionForm.Pending>
                     <Message message="platform.tenants.delete_pending" />
-                  </Suspense>
-                </ActionForm.Pending>
-              </DeleteTenantDialog.Submit>
+                  </ActionForm.Pending>
+                </DeleteTenantDialog.Submit>
+              </Suspense>
             </Dialog.Footer>
           </ActionForm.Root>
         </Dialog.Popup>
@@ -271,23 +275,23 @@ const TenantDetailContent = async ({
           </ConsolePage.Description>
         </ConsolePage.Heading>
         <ConsolePage.Actions>
-          <LinkButton render={<Link href="/tenants" />} variant="outline">
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+          <Suspense fallback={<SkeletonButton className="w-40" />}>
+            <LinkButton render={<Link href="/tenants" />} variant="outline">
               <Message message="platform.common.back_to_list" />
-            </Suspense>
-          </LinkButton>
-          <LinkButton
-            render={
-              <Link
-                href={`/audit-logs?tenant_id=${encodeURIComponent(tenant.publicId)}`}
-              />
-            }
-            variant="outline"
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+            </LinkButton>
+          </Suspense>
+          <Suspense fallback={<SkeletonButton className="w-40" />}>
+            <LinkButton
+              render={
+                <Link
+                  href={`/audit-logs?tenant_id=${encodeURIComponent(tenant.publicId)}`}
+                />
+              }
+              variant="outline"
+            >
               <Message message="platform.tenants.update_audit" />
-            </Suspense>
-          </LinkButton>
+            </LinkButton>
+          </Suspense>
           {tenant.status === "suspended" || isDeleting ? (
             <ActionForm.Root
               action={resumeTenantAction}
@@ -295,20 +299,20 @@ const TenantDetailContent = async ({
               showSuccess={false}
             >
               <input name="tenant_id" type="hidden" value={tenant.id} />
-              <ActionForm.Submit disabled={isDeleting}>
-                <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+              <Suspense fallback={<SkeletonButton className="w-40" />}>
+                <ActionForm.Submit disabled={isDeleting}>
                   <Message message="platform.tenants.resume" />
-                </Suspense>
-              </ActionForm.Submit>
+                </ActionForm.Submit>
+              </Suspense>
             </ActionForm.Root>
           ) : (
             <DangerConfirmButton.Root action={suspendTenantAction}>
               <input name="tenant_id" type="hidden" value={tenant.id} />
-              <DangerConfirmButton.Trigger>
-                <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+              <Suspense fallback={<SkeletonButton className="w-40" />}>
+                <DangerConfirmButton.Trigger>
                   <Message message="platform.tenants.suspend" />
-                </Suspense>
-              </DangerConfirmButton.Trigger>
+                </DangerConfirmButton.Trigger>
+              </Suspense>
               <ConfirmDialog.Content>
                 <ConfirmDialog.Header>
                   <ConfirmDialog.Title>
@@ -326,16 +330,16 @@ const TenantDetailContent = async ({
                   </ConfirmDialog.Description>
                 </ConfirmDialog.Header>
                 <ConfirmDialog.Footer>
-                  <ConfirmDialog.Cancel>
-                    <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                  <Suspense fallback={<SkeletonButton className="w-20" />}>
+                    <ConfirmDialog.Cancel>
                       <Message message="platform.common.cancel" />
-                    </Suspense>
-                  </ConfirmDialog.Cancel>
-                  <DangerConfirmButton.Action>
-                    <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                    </ConfirmDialog.Cancel>
+                  </Suspense>
+                  <Suspense fallback={<SkeletonButton className="w-20" />}>
+                    <DangerConfirmButton.Action>
                       <Message message="platform.tenants.suspend_action" />
-                    </Suspense>
-                  </DangerConfirmButton.Action>
+                    </DangerConfirmButton.Action>
+                  </Suspense>
                 </ConfirmDialog.Footer>
               </ConfirmDialog.Content>
             </DangerConfirmButton.Root>

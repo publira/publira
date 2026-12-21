@@ -4,6 +4,9 @@ import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
 import type { ComponentPropsWithoutRef, JSX } from "react";
 
+import { BUTTON_BOX } from "./button-box";
+import type { ButtonSize } from "./button-box";
+
 /**
  * A filled control moves its fill one step on hover instead of fading out.
  * `opacity` takes the label down with the fill and lands the button on the
@@ -28,7 +31,7 @@ const HOVER_FILL_INK = cn(
 );
 
 interface ButtonVariants {
-  size?: "icon" | "lg" | "md" | "sm" | null;
+  size?: ButtonSize | null;
   variant?:
     | "default"
     | "destructive"
@@ -41,12 +44,7 @@ interface ButtonVariants {
     | null;
 }
 
-/**
- * Every size grows to 44px where the pointer is coarse, the smallest target a
- * fingertip lands on reliably. Only the height moves: a label already makes a
- * button wider than that, and the width a mouse sees stays the width the
- * layout was drawn at.
- */
+/** Each size is its {@link BUTTON_BOX} and the padding around the label. */
 export const buttonVariants: (props?: ButtonVariants) => string = cva(
   "inline-flex items-center justify-center gap-2 rounded-control text-sm font-medium whitespace-nowrap transition-colors duration-state ease-state focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 data-disabled:pointer-events-none data-disabled:opacity-50",
   {
@@ -56,10 +54,10 @@ export const buttonVariants: (props?: ButtonVariants) => string = cva(
     },
     variants: {
       size: {
-        icon: "size-9 pointer-coarse:size-11",
-        lg: "h-10 px-6 pointer-coarse:h-11",
-        md: "h-9 px-4 pointer-coarse:h-11",
-        sm: "h-8 px-3 pointer-coarse:h-11",
+        icon: BUTTON_BOX.icon,
+        lg: cn(BUTTON_BOX.lg, "px-6"),
+        md: cn(BUTTON_BOX.md, "px-4"),
+        sm: cn(BUTTON_BOX.sm, "px-3"),
       },
       variant: {
         default: cn("bg-primary text-primary-foreground", HOVER_FILL_PRIMARY),

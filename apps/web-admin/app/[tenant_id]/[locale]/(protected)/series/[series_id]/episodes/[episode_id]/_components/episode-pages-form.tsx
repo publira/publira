@@ -1,7 +1,7 @@
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -68,21 +68,21 @@ export const EpisodePagesForm = async ({
               </Field.Label>
               <Field.Content>
                 <div className="flex flex-wrap gap-2">
-                  <EpisodePages.ModeButton mode="pages">
-                    <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                  <Suspense fallback={<SkeletonButton className="w-32" />}>
+                    <EpisodePages.ModeButton mode="pages">
                       <Message message="admin.series.episodes.pages.select_images" />
-                    </Suspense>
-                  </EpisodePages.ModeButton>
-                  <EpisodePages.ModeButton mode="zip">
-                    <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                    </EpisodePages.ModeButton>
+                  </Suspense>
+                  <Suspense fallback={<SkeletonButton className="w-28" />}>
+                    <EpisodePages.ModeButton mode="zip">
                       <Message message="admin.series.episodes.pages.select_zip" />
-                    </Suspense>
-                  </EpisodePages.ModeButton>
-                  <EpisodePages.ModeButton mode="epub">
-                    <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                    </EpisodePages.ModeButton>
+                  </Suspense>
+                  <Suspense fallback={<SkeletonButton className="w-28" />}>
+                    <EpisodePages.ModeButton mode="epub">
                       <Message message="admin.series.episodes.pages.select_epub" />
-                    </Suspense>
-                  </EpisodePages.ModeButton>
+                    </EpisodePages.ModeButton>
+                  </Suspense>
                 </div>
               </Field.Content>
             </Field.Root>
@@ -153,9 +153,9 @@ export const EpisodePagesForm = async ({
           </ActionForm.Fieldset>
 
           <div className="mt-2 flex justify-end gap-2">
-            <ActionForm.Submit>
-              <ActionForm.Idle>
-                <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+            <Suspense fallback={<SkeletonButton className="w-36" />}>
+              <ActionForm.Submit>
+                <ActionForm.Idle>
                   <EpisodePages.While mode="pages">
                     <Message message="admin.series.episodes.pages.submit_image" />
                   </EpisodePages.While>
@@ -165,14 +165,12 @@ export const EpisodePagesForm = async ({
                   <EpisodePages.While mode="epub">
                     <Message message="admin.series.episodes.pages.submit_epub" />
                   </EpisodePages.While>
-                </Suspense>
-              </ActionForm.Idle>
-              <ActionForm.Pending>
-                <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                </ActionForm.Idle>
+                <ActionForm.Pending>
                   <Message message="admin.series.episodes.pages.adding" />
-                </Suspense>
-              </ActionForm.Pending>
-            </ActionForm.Submit>
+                </ActionForm.Pending>
+              </ActionForm.Submit>
+            </Suspense>
           </div>
         </EpisodePages.Root>
       </EpisodePages.UploadForm>

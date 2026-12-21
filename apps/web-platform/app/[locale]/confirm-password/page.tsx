@@ -4,7 +4,11 @@ import { LinkButton } from "@publira/ui-components/button";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import * as PasswordInput from "@publira/ui-components/password-input";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import { PASSWORD_MIN_LENGTH } from "@publira/utils/password";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -45,16 +49,16 @@ const FailureState = ({ reason }: { reason: "expired" | "invalid" }) => (
       </Suspense>
     </AuthScreen.Note>
     <div className="flex flex-wrap gap-3">
-      <LinkButton render={<Link href="/reset-password" />}>
-        <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+      <Suspense fallback={<SkeletonButton className="w-40" />}>
+        <LinkButton render={<Link href="/reset-password" />}>
           <Message message="platform.auth.confirm_password.request_again" />
-        </Suspense>
-      </LinkButton>
-      <LinkButton render={<Link href="/login" />} variant="outline">
-        <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+        </LinkButton>
+      </Suspense>
+      <Suspense fallback={<SkeletonButton className="w-36" />}>
+        <LinkButton render={<Link href="/login" />} variant="outline">
           <Message message="platform.auth.confirm_password.to_login" />
-        </Suspense>
-      </LinkButton>
+        </LinkButton>
+      </Suspense>
     </div>
   </AuthScreen.Body>
 );
@@ -114,11 +118,11 @@ const ConfirmPasswordPageContent = async ({
                 placeholder="••••••••"
                 required
               />
-              <PasswordInput.Toggle>
-                <Suspense fallback={null}>
+              <Suspense fallback={null}>
+                <PasswordInput.Toggle>
                   <Message message="platform.common.show_password" />
-                </Suspense>
-              </PasswordInput.Toggle>
+                </PasswordInput.Toggle>
+              </Suspense>
             </PasswordInput.Root>
             <Field.Description>
               <Suspense fallback={<SkeletonLine className="h-3 w-40" />}>
@@ -145,20 +149,20 @@ const ConfirmPasswordPageContent = async ({
                 placeholder="••••••••"
                 required
               />
-              <PasswordInput.Toggle>
-                <Suspense fallback={null}>
+              <Suspense fallback={null}>
+                <PasswordInput.Toggle>
                   <Message message="platform.common.show_password" />
-                </Suspense>
-              </PasswordInput.Toggle>
+                </PasswordInput.Toggle>
+              </Suspense>
             </PasswordInput.Root>
           </Field.Content>
         </Field.Root>
 
-        <ActionForm.Submit className="justify-self-start">
-          <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+        <Suspense fallback={<SkeletonButton className="w-48" />}>
+          <ActionForm.Submit className="justify-self-start">
             <Message message="platform.auth.confirm_password.submit" />
-          </Suspense>
-        </ActionForm.Submit>
+          </ActionForm.Submit>
+        </Suspense>
       </ActionForm.Root>
     </AuthScreen.Body>
   );

@@ -22,6 +22,12 @@ export const TabsList = ({
 
 export type TabsTabProps = BaseTabs.Tab.Props;
 
+/**
+ * Unlike a button, a tab renders with its siblings while its label loads: the
+ * `<Suspense>` for the label goes inside it, not around it. A tab that mounts
+ * after the tabs beside it is matched with the wrong panel, and two tabs show
+ * as selected.
+ */
 export const TabsTab = ({ className, ...props }: TabsTabProps): JSX.Element => (
   <BaseTabs.Tab
     {...props}

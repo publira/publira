@@ -1,7 +1,7 @@
 import * as ActionForm from "@publira/ui-components/action-form";
 import { Button } from "@publira/ui-components/button";
 import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -92,31 +92,31 @@ export const PagePublishForm = ({
             </ConfirmDialog.Header>
             {/* Three buttons do not fit the dialog's width in a row, so they stack, the choice that asks on top. */}
             <ConfirmDialog.Footer className="sm:flex-col-reverse">
-              <ConfirmDialog.Cancel>
-                <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+              <Suspense fallback={<SkeletonButton className="w-20" />}>
+                <ConfirmDialog.Cancel>
                   <Message message="admin.common.cancel" />
-                </Suspense>
-              </ConfirmDialog.Cancel>
-              <ConfirmDialog.Action
-                form={formId}
-                name="require_agreement"
-                value="false"
-                variant="outline"
-              >
-                <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+                </ConfirmDialog.Cancel>
+              </Suspense>
+              <Suspense fallback={<SkeletonButton className="w-36" />}>
+                <ConfirmDialog.Action
+                  form={formId}
+                  name="require_agreement"
+                  value="false"
+                  variant="outline"
+                >
                   <Message message="admin.pages.workspace.publish_agreement.correction" />
-                </Suspense>
-              </ConfirmDialog.Action>
-              <ConfirmDialog.Action
-                form={formId}
-                name="require_agreement"
-                value="true"
-                variant="default"
-              >
-                <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+                </ConfirmDialog.Action>
+              </Suspense>
+              <Suspense fallback={<SkeletonButton className="w-48" />}>
+                <ConfirmDialog.Action
+                  form={formId}
+                  name="require_agreement"
+                  value="true"
+                  variant="default"
+                >
                   <Message message="admin.pages.workspace.publish_agreement.require" />
-                </Suspense>
-              </ConfirmDialog.Action>
+                </ConfirmDialog.Action>
+              </Suspense>
             </ConfirmDialog.Footer>
           </ConfirmDialog.Content>
         </ConfirmDialog.Root>

@@ -1,7 +1,7 @@
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Textarea } from "@publira/ui-components/textarea";
 import { Suspense } from "react";
 
@@ -81,16 +81,16 @@ export const ContactMessageStaffNote = ({
       </ActionForm.Fieldset>
 
       <div className="flex justify-end">
-        <ActionForm.Submit>
-          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <Suspense fallback={<SkeletonButton className="w-32" />}>
+          <ActionForm.Submit>
             <ActionForm.Idle>
               <Message message="admin.contact_messages.staff_note.submit" />
             </ActionForm.Idle>
             <ActionForm.Pending>
               <Message message="admin.contact_messages.staff_note.saving" />
             </ActionForm.Pending>
-          </Suspense>
-        </ActionForm.Submit>
+          </ActionForm.Submit>
+        </Suspense>
       </div>
     </ActionForm.Root>
   </ConsoleSection.Root>

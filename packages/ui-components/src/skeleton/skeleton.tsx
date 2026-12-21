@@ -1,6 +1,9 @@
 import { cn } from "@publira/utils";
 import type { ComponentPropsWithoutRef, JSX } from "react";
 
+import { BUTTON_BOX } from "../button/button-box";
+import type { ButtonSize } from "../button/button-box";
+
 type DivProps = ComponentPropsWithoutRef<"div">;
 
 export const Skeleton = ({ className, ...props }: DivProps): JSX.Element => (
@@ -32,6 +35,36 @@ export const SkeletonLine = ({
     aria-hidden
     className={cn(
       "inline-block rounded-control bg-muted align-middle motion-safe:animate-pulse",
+      className
+    )}
+  />
+);
+
+export type SkeletonButtonProps = ComponentPropsWithoutRef<"span"> & {
+  size?: ButtonSize | null;
+};
+
+/**
+ * The skeleton for a whole button or a link drawn as one, while its label
+ * loads.
+ *
+ * A button whose label has not arrived can still be pressed, by someone who
+ * cannot tell what it does, so the `<Suspense>` boundary goes around the
+ * button and this stands in for all of it. It takes the button's height at
+ * every pointer type and its corner radius; its width is the caller's, such
+ * as `w-full` for a full-width button.
+ */
+export const SkeletonButton = ({
+  className,
+  size,
+  ...props
+}: SkeletonButtonProps): JSX.Element => (
+  <span
+    {...props}
+    aria-hidden
+    className={cn(
+      "inline-block shrink-0 rounded-control bg-muted align-middle motion-safe:animate-pulse",
+      BUTTON_BOX[size ?? "md"],
       className
     )}
   />

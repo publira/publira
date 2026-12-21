@@ -1,6 +1,6 @@
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import * as ImageCropDialog from "#components/image-crop/crop-dialog";
@@ -153,27 +153,25 @@ export const EyeCatchAspectImages = ({
 
                 <div className="grid gap-2">
                   <EyeCatchAspect.FileInput />
-                  <EyeCatchAspect.Adjust>
-                    <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                  <Suspense
+                    fallback={<SkeletonButton className="w-26" size="sm" />}
+                  >
+                    <EyeCatchAspect.Adjust>
                       <Message message="admin.image_crop.adjust" />
-                    </Suspense>
-                  </EyeCatchAspect.Adjust>
-                  <EyeCatchAspect.Upload>
-                    <ActionForm.Idle>
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-16" />}
-                      >
+                    </EyeCatchAspect.Adjust>
+                  </Suspense>
+                  <Suspense
+                    fallback={<SkeletonButton className="w-22" size="sm" />}
+                  >
+                    <EyeCatchAspect.Upload>
+                      <ActionForm.Idle>
                         <Message message="admin.eye_catch.aspect.upload" />
-                      </Suspense>
-                    </ActionForm.Idle>
-                    <ActionForm.Pending>
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-20" />}
-                      >
+                      </ActionForm.Idle>
+                      <ActionForm.Pending>
                         <Message message="admin.eye_catch.aspect.uploading" />
-                      </Suspense>
-                    </ActionForm.Pending>
-                  </EyeCatchAspect.Upload>
+                      </ActionForm.Pending>
+                    </EyeCatchAspect.Upload>
+                  </Suspense>
                 </div>
 
                 <EyeCatchAspect.CropDialog>

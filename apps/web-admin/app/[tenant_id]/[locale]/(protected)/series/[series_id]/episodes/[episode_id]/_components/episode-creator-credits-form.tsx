@@ -1,5 +1,5 @@
 import * as ActionForm from "@publira/ui-components/action-form";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -73,18 +73,16 @@ export const EpisodeCreatorCreditsForm = ({
           />
         </ActionForm.Fieldset>
         <div className="flex justify-end">
-          <SubmitGate.Submit>
-            <ActionForm.Idle>
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+          <Suspense fallback={<SkeletonButton className="w-32" />}>
+            <SubmitGate.Submit>
+              <ActionForm.Idle>
                 <Message message="admin.series.episodes.credits.save" />
-              </Suspense>
-            </ActionForm.Idle>
-            <ActionForm.Pending>
-              <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+              </ActionForm.Idle>
+              <ActionForm.Pending>
                 <Message message="admin.series.episodes.credits.saving" />
-              </Suspense>
-            </ActionForm.Pending>
-          </SubmitGate.Submit>
+              </ActionForm.Pending>
+            </SubmitGate.Submit>
+          </Suspense>
         </div>
       </SubmitGate.Root>
     </ActionForm.Root>

@@ -2,7 +2,7 @@ import type { Locale } from "@publira/i18n";
 import { LinkButton } from "@publira/ui-components/button";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import Image from "next/image";
 import Link from "next/link";
@@ -139,18 +139,18 @@ const CreatorListBody = async ({
             </Table.Cell>
             <Table.Cell>
               <div className="flex flex-wrap gap-2">
-                <LinkButton
-                  render={<Link href={`/creators/${creator.publicId}`} />}
-                  variant="outline"
-                >
-                  <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                <Suspense fallback={<SkeletonButton className="w-40" />}>
+                  <LinkButton
+                    render={<Link href={`/creators/${creator.publicId}`} />}
+                    variant="outline"
+                  >
                     {canEdit ? (
                       <Message message="admin.creators.edit_action" />
                     ) : (
                       <Message message="admin.common.view_action" />
                     )}
-                  </Suspense>
-                </LinkButton>
+                  </LinkButton>
+                </Suspense>
               </div>
             </Table.Cell>
           </Table.Row>

@@ -2,7 +2,7 @@ import { LinkButton } from "@publira/ui-components/button";
 import * as FigureLine from "@publira/ui-components/figure-line";
 import { FormMessage } from "@publira/ui-components/form-message";
 import * as SectionError from "@publira/ui-components/section-error";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatDate, formatPlainYearMonth, formatPrice } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import {
@@ -369,15 +369,15 @@ const StatementDownload = async (props: StatementPageProps) => {
   const { creatorId, locale, period } = result.request;
 
   return (
-    <LinkButton
-      className="shrink-0"
-      href={`${statementCsvPath(creatorId, period)}?${new URLSearchParams({ locale })}`}
-      variant="outline"
-    >
-      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+    <Suspense fallback={<SkeletonButton className="w-32" />}>
+      <LinkButton
+        className="shrink-0"
+        href={`${statementCsvPath(creatorId, period)}?${new URLSearchParams({ locale })}`}
+        variant="outline"
+      >
         <Message message="storefront.my_creator.download_csv" />
-      </Suspense>
-    </LinkButton>
+      </LinkButton>
+    </Suspense>
   );
 };
 
@@ -431,28 +431,28 @@ const StatementLinesSection = async (props: StatementPageProps) => {
       {previousToken || nextToken ? (
         <Suspense fallback={<ListPagination.Skeleton />}>
           <LinesPaginationNav>
-            <ListPagination.Step
-              href={
-                previousToken
-                  ? creatorStatementHref(creatorId, period, previousToken)
-                  : ""
-              }
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+            <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+              <ListPagination.Step
+                href={
+                  previousToken
+                    ? creatorStatementHref(creatorId, period, previousToken)
+                    : ""
+                }
+              >
                 <Message message="storefront.common.previous_page" />
-              </Suspense>
-            </ListPagination.Step>
-            <ListPagination.Step
-              href={
-                nextToken
-                  ? creatorStatementHref(creatorId, period, nextToken)
-                  : ""
-              }
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+              </ListPagination.Step>
+            </Suspense>
+            <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+              <ListPagination.Step
+                href={
+                  nextToken
+                    ? creatorStatementHref(creatorId, period, nextToken)
+                    : ""
+                }
+              >
                 <Message message="storefront.common.next_page" />
-              </Suspense>
-            </ListPagination.Step>
+              </ListPagination.Step>
+            </Suspense>
           </LinesPaginationNav>
         </Suspense>
       ) : null}
@@ -468,17 +468,17 @@ const StatementBackLink = async (props: StatementPageProps) => {
   }
 
   return (
-    <LocaleLink
-      className="text-sm text-primary underline underline-offset-4"
-      href={creatorPageHref(creator.value.id)}
-    >
-      <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+    <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+      <LocaleLink
+        className="text-sm text-primary underline underline-offset-4"
+        href={creatorPageHref(creator.value.id)}
+      >
         <Message
           message="storefront.my_creator.back_to_creator"
           values={{ name: creator.value.name }}
         />
-      </Suspense>
-    </LocaleLink>
+      </LocaleLink>
+    </Suspense>
   );
 };
 

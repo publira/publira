@@ -5,7 +5,7 @@ import * as EmptyState from "@publira/ui-components/empty-state";
 import * as Field from "@publira/ui-components/field";
 import * as SectionError from "@publira/ui-components/section-error";
 import { Select } from "@publira/ui-components/select";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import { formatDate } from "@publira/utils";
 import Link from "next/link";
@@ -103,11 +103,11 @@ const MemberRoleForm = ({
           />
         </Field.Root>
       </ActionForm.Fieldset>
-      <ActionForm.Submit variant="outline">
-        <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+      <Suspense fallback={<SkeletonButton className="w-28" />}>
+        <ActionForm.Submit variant="outline">
           <Message message="admin.members.role_submit" />
-        </Suspense>
-      </ActionForm.Submit>
+        </ActionForm.Submit>
+      </Suspense>
     </div>
   </ActionForm.Root>
 );

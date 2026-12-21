@@ -7,7 +7,7 @@ import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import * as Identifier from "@publira/ui-components/identifier";
 import { Input } from "@publira/ui-components/input";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -42,13 +42,13 @@ const GatewayPath = ({ gatewayPath }: { gatewayPath: string }) => {
       </Identifier.Root>
       <ActionForm.Fieldset>
         <ConfirmDialog.Root>
-          <ConfirmDialog.Trigger
-            render={<Button size="sm" type="button" variant="outline" />}
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+          <Suspense fallback={<SkeletonButton className="w-26" size="sm" />}>
+            <ConfirmDialog.Trigger
+              render={<Button size="sm" type="button" variant="outline" />}
+            >
               <Message message="admin.settings.google_tag.gateway_path_regenerate" />
-            </Suspense>
-          </ConfirmDialog.Trigger>
+            </ConfirmDialog.Trigger>
+          </Suspense>
           <ConfirmDialog.Content>
             <ConfirmDialog.Header>
               <ConfirmDialog.Title>
@@ -63,20 +63,20 @@ const GatewayPath = ({ gatewayPath }: { gatewayPath: string }) => {
               </ConfirmDialog.Description>
             </ConfirmDialog.Header>
             <ConfirmDialog.Footer>
-              <ConfirmDialog.Cancel>
-                <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+              <Suspense fallback={<SkeletonButton className="w-20" />}>
+                <ConfirmDialog.Cancel>
                   <Message message="admin.common.cancel" />
-                </Suspense>
-              </ConfirmDialog.Cancel>
-              <ConfirmDialog.Action
-                form={FORM_ID}
-                name="regenerate_gateway_path"
-                value="on"
-              >
-                <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                </ConfirmDialog.Cancel>
+              </Suspense>
+              <Suspense fallback={<SkeletonButton className="w-28" />}>
+                <ConfirmDialog.Action
+                  form={FORM_ID}
+                  name="regenerate_gateway_path"
+                  value="on"
+                >
                   <Message message="admin.settings.google_tag.gateway_path_regenerate_action" />
-                </Suspense>
-              </ConfirmDialog.Action>
+                </ConfirmDialog.Action>
+              </Suspense>
             </ConfirmDialog.Footer>
           </ConfirmDialog.Content>
         </ConfirmDialog.Root>
@@ -497,16 +497,16 @@ export const GoogleTagForm = ({
           ) : null}
 
           <div className="flex flex-wrap gap-3">
-            <ActionForm.Submit disabled={settings === undefined}>
-              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+            <Suspense fallback={<SkeletonButton className="w-40" />}>
+              <ActionForm.Submit disabled={settings === undefined}>
                 <ActionForm.Idle>
                   <Message message="admin.settings.google_tag.submit" />
                 </ActionForm.Idle>
                 <ActionForm.Pending>
                   <Message message="admin.settings.saving" />
                 </ActionForm.Pending>
-              </Suspense>
-            </ActionForm.Submit>
+              </ActionForm.Submit>
+            </Suspense>
           </div>
         </ActionForm.Root>
         <aside className="grid gap-3">

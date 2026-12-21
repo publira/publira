@@ -1,6 +1,6 @@
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 
@@ -83,18 +83,16 @@ export const EpisodeScheduleForm = ({
       </ActionForm.Fieldset>
 
       <div className="mt-2 flex justify-end gap-2">
-        <ActionForm.Submit>
-          <ActionForm.Idle>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+        <Suspense fallback={<SkeletonButton className="w-40" />}>
+          <ActionForm.Submit>
+            <ActionForm.Idle>
               <Message message="admin.series.episodes.schedule_update" />
-            </Suspense>
-          </ActionForm.Idle>
-          <ActionForm.Pending>
-            <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+            </ActionForm.Idle>
+            <ActionForm.Pending>
               <Message message="admin.series.episodes.updating" />
-            </Suspense>
-          </ActionForm.Pending>
-        </ActionForm.Submit>
+            </ActionForm.Pending>
+          </ActionForm.Submit>
+        </Suspense>
       </div>
     </ActionForm.Root>
     {children}

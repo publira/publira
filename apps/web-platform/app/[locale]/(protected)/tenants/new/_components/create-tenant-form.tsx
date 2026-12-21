@@ -1,7 +1,11 @@
 import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { AdminDomainPreview } from "#components/admin-domain-preview";
@@ -106,11 +110,11 @@ export const CreateTenantForm = () => (
     </Field.Root>
 
     <div className="mt-2 flex gap-3">
-      <ActionForm.Submit>
-        <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+      <Suspense fallback={<SkeletonButton className="w-20" />}>
+        <ActionForm.Submit>
           <Message message="platform.common.create" />
-        </Suspense>
-      </ActionForm.Submit>
+        </ActionForm.Submit>
+      </Suspense>
     </div>
   </ActionForm.Root>
 );

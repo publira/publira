@@ -2,7 +2,7 @@ import type { Locale } from "@publira/i18n";
 import { Button, LinkButton } from "@publira/ui-components/button";
 import * as Field from "@publira/ui-components/field";
 import { Select } from "@publira/ui-components/select";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -97,16 +97,16 @@ export const TicketFilterForm = async ({
         </Field.Root>
 
         <div className="flex items-end gap-2">
-          <Button type="submit">
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+          <Suspense fallback={<SkeletonButton className="w-40" />}>
+            <Button type="submit">
               <Message message="admin.access_tickets.filter.apply" />
-            </Suspense>
-          </Button>
-          <LinkButton href="/access-tickets" variant="outline">
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+            </Button>
+          </Suspense>
+          <Suspense fallback={<SkeletonButton className="w-40" />}>
+            <LinkButton href="/access-tickets" variant="outline">
               <Message message="admin.access_tickets.filter.reset" />
-            </Suspense>
-          </LinkButton>
+            </LinkButton>
+          </Suspense>
         </div>
       </form>
     </section>

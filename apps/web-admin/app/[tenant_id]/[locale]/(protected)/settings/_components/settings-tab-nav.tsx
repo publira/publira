@@ -1,4 +1,4 @@
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import * as GroupNav from "#components/group-nav";
@@ -14,29 +14,29 @@ export const SettingsTabNav = async ({ current }: SettingsTabNavProps) => {
 
   return (
     <GroupNav.Root aria-label={t("admin.settings.tabs_aria")}>
-      <GroupNav.Link current={current === "basic"} href="/settings" size="md">
-        <Suspense fallback={<SkeletonLine className="h-5 w-16" />}>
+      <Suspense fallback={<SkeletonButton className="w-24" />}>
+        <GroupNav.Link current={current === "basic"} href="/settings" size="md">
           <Message message="admin.settings.tabs.basic" />
-        </Suspense>
-      </GroupNav.Link>
-      <GroupNav.Link
-        current={current === "policy"}
-        href="/settings/policy"
-        size="md"
-      >
-        <Suspense fallback={<SkeletonLine className="h-5 w-32" />}>
+        </GroupNav.Link>
+      </Suspense>
+      <Suspense fallback={<SkeletonButton className="w-40" />}>
+        <GroupNav.Link
+          current={current === "policy"}
+          href="/settings/policy"
+          size="md"
+        >
           <Message message="admin.settings.tabs.policy" />
-        </Suspense>
-      </GroupNav.Link>
-      <GroupNav.Link
-        current={current === "reader-icons"}
-        href="/settings/reader-icons"
-        size="md"
-      >
-        <Suspense fallback={<SkeletonLine className="h-5 w-24" />}>
+        </GroupNav.Link>
+      </Suspense>
+      <Suspense fallback={<SkeletonButton className="w-32" />}>
+        <GroupNav.Link
+          current={current === "reader-icons"}
+          href="/settings/reader-icons"
+          size="md"
+        >
           <Message message="admin.settings.tabs.reader_icons" />
-        </Suspense>
-      </GroupNav.Link>
+        </GroupNav.Link>
+      </Suspense>
     </GroupNav.Root>
   );
 };

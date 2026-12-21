@@ -3,7 +3,7 @@ import { Badge } from "@publira/ui-components/badge";
 import { LinkButton } from "@publira/ui-components/button";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import { Suspense } from "react";
 
@@ -151,15 +151,15 @@ const PageListBody = async ({
               {formatPageDateTime(page.updatedAt, locale, timeZone)}
             </Table.Cell>
             <Table.Cell>
-              <LinkButton href={`/pages/${page.id}`} variant="outline">
-                <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+              <Suspense fallback={<SkeletonButton className="w-40" />}>
+                <LinkButton href={`/pages/${page.id}`} variant="outline">
                   {canEdit ? (
                     <Message message="admin.pages.edit_action" />
                   ) : (
                     <Message message="admin.common.view_action" />
                   )}
-                </Suspense>
-              </LinkButton>
+                </LinkButton>
+              </Suspense>
             </Table.Cell>
           </Table.Row>
         ))}

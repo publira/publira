@@ -2,7 +2,7 @@ import type { Locale } from "@publira/i18n";
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import { formatDateTime } from "@publira/utils";
 import { Suspense } from "react";
@@ -82,30 +82,30 @@ export const WebhookDeliveriesSection = async ({
     <GroupNav.Root
       aria-label={t("admin.settings.webhooks.deliveries.filter_aria")}
     >
-      <GroupNav.Link
-        current={status === ""}
-        href={deliveryListQuery({ keysToken }, "")}
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-8" />}>
+      <Suspense fallback={<SkeletonButton className="w-14" size="sm" />}>
+        <GroupNav.Link
+          current={status === ""}
+          href={deliveryListQuery({ keysToken }, "")}
+        >
           <Message message="admin.settings.webhooks.deliveries.filter_all" />
-        </Suspense>
-      </GroupNav.Link>
-      <GroupNav.Link
-        current={status === "failed"}
-        href={deliveryListQuery({ keysToken }, "failed")}
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+        </GroupNav.Link>
+      </Suspense>
+      <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
+        <GroupNav.Link
+          current={status === "failed"}
+          href={deliveryListQuery({ keysToken }, "failed")}
+        >
           <Message message="admin.settings.webhooks.deliveries.filter_failed" />
-        </Suspense>
-      </GroupNav.Link>
-      <GroupNav.Link
-        current={status === "dead"}
-        href={deliveryListQuery({ keysToken }, "dead")}
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-10" />}>
+        </GroupNav.Link>
+      </Suspense>
+      <Suspense fallback={<SkeletonButton className="w-16" size="sm" />}>
+        <GroupNav.Link
+          current={status === "dead"}
+          href={deliveryListQuery({ keysToken }, "dead")}
+        >
           <Message message="admin.settings.webhooks.deliveries.filter_dead" />
-        </Suspense>
-      </GroupNav.Link>
+        </GroupNav.Link>
+      </Suspense>
     </GroupNav.Root>
   );
 

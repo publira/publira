@@ -40,14 +40,14 @@ const AcceptInviteDeadEnd = ({ children }: { children: ReactNode }) => (
     </AuthScreen.Body>
     <AuthScreen.Footer>
       <p>
-        <Link
-          className="text-primary underline underline-offset-4"
-          href="/login"
-        >
-          <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+        <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+          <Link
+            className="text-primary underline underline-offset-4"
+            href="/login"
+          >
             <Message message="admin.auth.confirm_email.to_login" />
-          </Suspense>
-        </Link>
+          </Link>
+        </Suspense>
       </p>
     </AuthScreen.Footer>
   </>

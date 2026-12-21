@@ -4,7 +4,7 @@ import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
 import { RadioGroup } from "@publira/ui-components/radio-group";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -175,16 +175,16 @@ export const TenantCommentSettingsForm = ({
         ) : null}
 
         <div className="mt-2 flex justify-end gap-2">
-          <ActionForm.Submit disabled={fieldsDisabled}>
-            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+          <Suspense fallback={<SkeletonButton className="w-48" />}>
+            <ActionForm.Submit disabled={fieldsDisabled}>
               <ActionForm.Idle>
                 <Message message="admin.settings.comments.submit" />
               </ActionForm.Idle>
               <ActionForm.Pending>
                 <Message message="admin.settings.saving" />
               </ActionForm.Pending>
-            </Suspense>
-          </ActionForm.Submit>
+            </ActionForm.Submit>
+          </Suspense>
         </div>
       </ActionForm.Root>
     </ConsoleSection.Root>

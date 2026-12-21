@@ -1,7 +1,7 @@
 import type { Locale } from "@publira/i18n";
 import { Button, LinkButton } from "@publira/ui-components/button";
 import * as SectionError from "@publira/ui-components/section-error";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatDate } from "@publira/utils";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
@@ -58,11 +58,11 @@ const PlanSection = ({ children }: { children: ReactNode }) => (
  * a running plan has left to take.
  */
 const SeePlansLink = () => (
-  <LinkButton render={<LocaleLink href="/plans" />} variant="secondary">
-    <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+  <Suspense fallback={<SkeletonButton className="w-28" />}>
+    <LinkButton render={<LocaleLink href="/plans" />} variant="secondary">
       <Message message="storefront.my.to_plans" />
-    </Suspense>
-  </LinkButton>
+    </LinkButton>
+  </Suspense>
 );
 
 /**
@@ -175,31 +175,31 @@ const ManageSubscription = ({
 }) => {
   if (store === "app_store") {
     return (
-      <LinkButton
-        href={APP_STORE_SUBSCRIPTIONS_URL}
-        rel="noopener noreferrer"
-        target="_blank"
-        variant="outline"
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+      <Suspense fallback={<SkeletonButton className="w-48" />}>
+        <LinkButton
+          href={APP_STORE_SUBSCRIPTIONS_URL}
+          rel="noopener noreferrer"
+          target="_blank"
+          variant="outline"
+        >
           <Message message="storefront.my.manage_in_app_store" />
-        </Suspense>
-      </LinkButton>
+        </LinkButton>
+      </Suspense>
     );
   }
 
   if (store === "google_play") {
     return (
-      <LinkButton
-        href={GOOGLE_PLAY_SUBSCRIPTIONS_URL}
-        rel="noopener noreferrer"
-        target="_blank"
-        variant="outline"
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+      <Suspense fallback={<SkeletonButton className="w-48" />}>
+        <LinkButton
+          href={GOOGLE_PLAY_SUBSCRIPTIONS_URL}
+          rel="noopener noreferrer"
+          target="_blank"
+          variant="outline"
+        >
           <Message message="storefront.my.manage_in_google_play" />
-        </Suspense>
-      </LinkButton>
+        </LinkButton>
+      </Suspense>
     );
   }
 
@@ -209,11 +209,11 @@ const ManageSubscription = ({
       <input name="tenantId" type="hidden" value={tenantId} />
       {/* Changing a card or reading an invoice is occasional, so the
         portal stays outlined rather than taking the page's Shu. */}
-      <Button type="submit" variant="outline">
-        <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+      <Suspense fallback={<SkeletonButton className="w-36" />}>
+        <Button type="submit" variant="outline">
           <Message message="storefront.my.manage_billing" />
-        </Suspense>
-      </Button>
+        </Button>
+      </Suspense>
     </form>
   );
 };

@@ -2,7 +2,11 @@ import * as AuthScreen from "@publira/layouts/auth-screen";
 import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -97,18 +101,16 @@ const TwoStepForm = ({ method }: { method: MfaMethod }) => (
           </Field.Root>
         </ActionForm.Fieldset>
 
-        <ActionForm.Submit className="justify-self-start">
-          <ActionForm.Idle>
-            <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        <Suspense fallback={<SkeletonButton className="w-24" />}>
+          <ActionForm.Submit className="justify-self-start">
+            <ActionForm.Idle>
               <Message message="storefront.auth.two_step.submit" />
-            </Suspense>
-          </ActionForm.Idle>
-          <ActionForm.Pending>
-            <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+            </ActionForm.Idle>
+            <ActionForm.Pending>
               <Message message="storefront.auth.two_step.submitting" />
-            </Suspense>
-          </ActionForm.Pending>
-        </ActionForm.Submit>
+            </ActionForm.Pending>
+          </ActionForm.Submit>
+        </Suspense>
       </ActionForm.Root>
     </AuthScreen.Body>
 

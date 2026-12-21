@@ -1,6 +1,6 @@
 import { LinkButton } from "@publira/ui-components/button";
 import * as SectionError from "@publira/ui-components/section-error";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 
@@ -100,14 +100,17 @@ export const CoinsSection = async () => {
           locale={locale}
           timeZone={timeZone}
         />
-        <LinkButton render={<LocaleLink href="/my/coins" />} variant="outline">
-          <Suspense fallback={<SkeletonLine className="h-4 w-36" />}>
+        <Suspense fallback={<SkeletonButton className="w-44" />}>
+          <LinkButton
+            render={<LocaleLink href="/my/coins" />}
+            variant="outline"
+          >
             <Message
               message="storefront.my.to_coins"
               values={{ coin_name: coinName }}
             />
-          </Suspense>
-        </LinkButton>
+          </LinkButton>
+        </Suspense>
       </div>
     </CoinsFrame>
   );

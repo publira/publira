@@ -6,7 +6,7 @@ import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
 import { Select } from "@publira/ui-components/select";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Fragment, Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -143,33 +143,27 @@ export const EmailSettingsForm = ({
                 <SmtpPassword.While mode="keep">
                   <div className="flex flex-wrap items-center gap-3">
                     <SmtpPassword.Masked />
-                    <SmtpPassword.ModeButton mode="replace">
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-16" />}
-                      >
+                    <Suspense fallback={<SkeletonButton className="w-24" />}>
+                      <SmtpPassword.ModeButton mode="replace">
                         <Message message="platform.settings.password_change" />
-                      </Suspense>
-                    </SmtpPassword.ModeButton>
-                    <SmtpPassword.ModeButton mode="clear">
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-16" />}
-                      >
+                      </SmtpPassword.ModeButton>
+                    </Suspense>
+                    <Suspense fallback={<SkeletonButton className="w-24" />}>
+                      <SmtpPassword.ModeButton mode="clear">
                         <Message message="platform.settings.password_remove" />
-                      </Suspense>
-                    </SmtpPassword.ModeButton>
+                      </SmtpPassword.ModeButton>
+                    </Suspense>
                   </div>
                 </SmtpPassword.While>
                 <SmtpPassword.While mode="replace">
                   <div className="flex flex-wrap items-center gap-3">
                     <SmtpPassword.Input />
                     <SmtpPassword.Stored>
-                      <SmtpPassword.ModeButton mode="keep">
-                        <Suspense
-                          fallback={<SkeletonLine className="h-4 w-16" />}
-                        >
+                      <Suspense fallback={<SkeletonButton className="w-24" />}>
+                        <SmtpPassword.ModeButton mode="keep">
                           <Message message="platform.settings.password_undo" />
-                        </Suspense>
-                      </SmtpPassword.ModeButton>
+                        </SmtpPassword.ModeButton>
+                      </Suspense>
                     </SmtpPassword.Stored>
                   </div>
                 </SmtpPassword.While>
@@ -182,13 +176,11 @@ export const EmailSettingsForm = ({
                         <Message message="platform.settings.password_removed" />
                       </Suspense>
                     </p>
-                    <SmtpPassword.ModeButton mode="keep">
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-24" />}
-                      >
+                    <Suspense fallback={<SkeletonButton className="w-32" />}>
+                      <SmtpPassword.ModeButton mode="keep">
                         <Message message="platform.settings.password_remove_cancel" />
-                      </Suspense>
-                    </SmtpPassword.ModeButton>
+                      </SmtpPassword.ModeButton>
+                    </Suspense>
                   </div>
                 </SmtpPassword.While>
                 <ActionForm.FieldError name="password" />
@@ -276,19 +268,19 @@ export const EmailSettingsForm = ({
 
       <div className="flex flex-wrap gap-3">
         <Dialog.Root>
-          <Dialog.Trigger
-            render={
-              <Button
-                disabled={initialSettings === undefined}
-                type="button"
-                variant="outline"
-              />
-            }
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+          <Suspense fallback={<SkeletonButton className="w-36" />}>
+            <Dialog.Trigger
+              render={
+                <Button
+                  disabled={initialSettings === undefined}
+                  type="button"
+                  variant="outline"
+                />
+              }
+            >
               <Message message="platform.settings.smtp_test" />
-            </Suspense>
-          </Dialog.Trigger>
+            </Dialog.Trigger>
+          </Suspense>
           <Dialog.Portal>
             <Dialog.Backdrop />
             <Dialog.Viewport>
@@ -330,31 +322,23 @@ export const EmailSettingsForm = ({
                   </div>
 
                   <Dialog.Footer>
-                    <Dialog.Close
-                      render={<Button type="button" variant="outline" />}
-                    >
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-12" />}
+                    <Suspense fallback={<SkeletonButton className="w-20" />}>
+                      <Dialog.Close
+                        render={<Button type="button" variant="outline" />}
                       >
                         <Message message="platform.settings.smtp_test_close" />
-                      </Suspense>
-                    </Dialog.Close>
-                    <SmtpTest.Submit>
-                      <ActionForm.Idle>
-                        <Suspense
-                          fallback={<SkeletonLine className="h-4 w-20" />}
-                        >
+                      </Dialog.Close>
+                    </Suspense>
+                    <Suspense fallback={<SkeletonButton className="w-28" />}>
+                      <SmtpTest.Submit>
+                        <ActionForm.Idle>
                           <Message message="platform.settings.smtp_test_submit" />
-                        </Suspense>
-                      </ActionForm.Idle>
-                      <ActionForm.Pending>
-                        <Suspense
-                          fallback={<SkeletonLine className="h-4 w-20" />}
-                        >
+                        </ActionForm.Idle>
+                        <ActionForm.Pending>
                           <Message message="platform.settings.smtp_test_pending" />
-                        </Suspense>
-                      </ActionForm.Pending>
-                    </SmtpTest.Submit>
+                        </ActionForm.Pending>
+                      </SmtpTest.Submit>
+                    </Suspense>
                   </Dialog.Footer>
                 </SmtpTest.Root>
               </Dialog.Popup>
@@ -362,11 +346,11 @@ export const EmailSettingsForm = ({
           </Dialog.Portal>
         </Dialog.Root>
 
-        <ActionForm.Submit disabled={initialSettings === undefined}>
-          <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+        <Suspense fallback={<SkeletonButton className="w-20" />}>
+          <ActionForm.Submit disabled={initialSettings === undefined}>
             <Message message="platform.common.save" />
-          </Suspense>
-        </ActionForm.Submit>
+          </ActionForm.Submit>
+        </Suspense>
       </div>
     </ActionForm.Root>
   </ConsoleSection.Root>

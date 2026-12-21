@@ -1,6 +1,10 @@
 import * as AuthScreen from "@publira/layouts/auth-screen";
 import * as ActionForm from "@publira/ui-components/action-form";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import { cn } from "@publira/utils";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -123,11 +127,11 @@ const ConfirmationPrompt = ({ token }: { token: string }) => (
     <ActionForm.Root action={confirmEmailAction} className="grid gap-4">
       <input name="token" type="hidden" value={token} />
 
-      <ActionForm.Submit className="justify-self-start">
-        <Suspense fallback={<SkeletonLine className="h-4 w-36" />}>
+      <Suspense fallback={<SkeletonButton className="w-44" />}>
+        <ActionForm.Submit className="justify-self-start">
           <Message message="platform.auth.confirm_email.submit" />
-        </Suspense>
-      </ActionForm.Submit>
+        </ActionForm.Submit>
+      </Suspense>
     </ActionForm.Root>
   </AuthScreen.Body>
 );

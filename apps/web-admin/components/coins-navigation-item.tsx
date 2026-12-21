@@ -1,6 +1,5 @@
 import { WalletIcon } from "@publira/icons";
 import * as ConsoleSidebar from "@publira/layouts/admin/console-sidebar";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { getCoinSettings } from "#lib/coins";
@@ -26,17 +25,19 @@ export const CoinsNavigationItem = async () => {
   }
 
   return allowed ? (
-    <ConsoleSidebar.NavigationItem href="/coins">
-      <ConsoleSidebar.NavigationItemIcon>
-        <WalletIcon className="size-4" />
-      </ConsoleSidebar.NavigationItemIcon>
-      <ConsoleSidebar.NavigationItemHeading>
-        <ConsoleSidebar.NavigationItemLabel>
-          <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+    <Suspense
+      fallback={<ConsoleSidebar.NavigationItemSkeleton className="w-12" />}
+    >
+      <ConsoleSidebar.NavigationItem href="/coins">
+        <ConsoleSidebar.NavigationItemIcon>
+          <WalletIcon className="size-4" />
+        </ConsoleSidebar.NavigationItemIcon>
+        <ConsoleSidebar.NavigationItemHeading>
+          <ConsoleSidebar.NavigationItemLabel>
             <Message message="admin.nav.coins_label" />
-          </Suspense>
-        </ConsoleSidebar.NavigationItemLabel>
-      </ConsoleSidebar.NavigationItemHeading>
-    </ConsoleSidebar.NavigationItem>
+          </ConsoleSidebar.NavigationItemLabel>
+        </ConsoleSidebar.NavigationItemHeading>
+      </ConsoleSidebar.NavigationItem>
+    </Suspense>
   ) : null;
 };

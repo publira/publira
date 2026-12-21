@@ -1,7 +1,11 @@
 import { Badge } from "@publira/ui-components/badge";
 import type { BadgeTone } from "@publira/ui-components/badge";
 import * as EmptyState from "@publira/ui-components/empty-state";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import {
   formatDate,
   formatDuration,
@@ -309,11 +313,11 @@ const SeriesAgeRatingConfirmation = ({
     </AgeRatingGate.Heading>
     <AgeRatingGate.Actions>
       <AgeRatingGate.Confirm />
-      <AgeRatingGate.Back href="/">
-        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+      <Suspense fallback={<SkeletonButton className="w-32" />}>
+        <AgeRatingGate.Back href="/">
           <Message message="storefront.common.back_to_top" />
-        </Suspense>
-      </AgeRatingGate.Back>
+        </AgeRatingGate.Back>
+      </Suspense>
     </AgeRatingGate.Actions>
   </AgeRatingGate.Root>
 );
@@ -816,14 +820,14 @@ const SeriesDetailContent = async (
           </SectionErrorBoundary>
 
           <p>
-            <LocaleLink
-              className="text-sm text-primary underline underline-offset-4"
-              href="/series"
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+              <LocaleLink
+                className="text-sm text-primary underline underline-offset-4"
+                href="/series"
+              >
                 <Message message="storefront.series.back_to_list" />
-              </Suspense>
-            </LocaleLink>
+              </LocaleLink>
+            </Suspense>
           </p>
         </div>
       )}

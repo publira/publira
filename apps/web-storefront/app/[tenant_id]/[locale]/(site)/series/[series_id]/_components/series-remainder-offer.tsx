@@ -1,7 +1,7 @@
 import type { Locale } from "@publira/i18n";
 import { Button } from "@publira/ui-components/button";
 import * as SectionError from "@publira/ui-components/section-error";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatPercent, formatPrice } from "@publira/utils";
 import { Suspense } from "react";
 
@@ -91,8 +91,8 @@ export const SeriesRemainderOffer = async ({
             <input name="tenantId" type="hidden" value={tenantId} />
             <input name="seriesId" type="hidden" value={seriesId} />
             <input name="seriesPublicId" type="hidden" value={seriesPublicId} />
-            <Button type="submit" variant="outline">
-              <Suspense fallback={<SkeletonLine className="h-4 w-56" />}>
+            <Suspense fallback={<SkeletonButton className="w-64" />}>
+              <Button type="submit" variant="outline">
                 {sales.taxIncluded ? (
                   <Message
                     message="storefront.series.remainder_buy_tax_included"
@@ -104,8 +104,8 @@ export const SeriesRemainderOffer = async ({
                     values={buyValues}
                   />
                 )}
-              </Suspense>
-            </Button>
+              </Button>
+            </Suspense>
           </form>
           {remainder.discountPercent > 0 ? (
             <p className="text-sm text-muted-foreground">

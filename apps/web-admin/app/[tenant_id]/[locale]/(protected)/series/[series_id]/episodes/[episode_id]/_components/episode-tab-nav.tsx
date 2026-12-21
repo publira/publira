@@ -1,4 +1,4 @@
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import * as GroupNav from "#components/group-nav";
@@ -21,20 +21,24 @@ export const EpisodeTabNav = async ({
 
   return (
     <GroupNav.Root aria-label={t("admin.series.episodes.tabs_aria")}>
-      <GroupNav.Link current={current === "basic"} href={episodePath} size="md">
-        <Suspense fallback={<SkeletonLine className="h-5 w-28" />}>
+      <Suspense fallback={<SkeletonButton className="w-36" />}>
+        <GroupNav.Link
+          current={current === "basic"}
+          href={episodePath}
+          size="md"
+        >
           <Message message="admin.series.episodes.basic_tab" />
-        </Suspense>
-      </GroupNav.Link>
-      <GroupNav.Link
-        current={current === "eye-catch"}
-        href={`${episodePath}?tab=eye-catch`}
-        size="md"
-      >
-        <Suspense fallback={<SkeletonLine className="h-5 w-24" />}>
+        </GroupNav.Link>
+      </Suspense>
+      <Suspense fallback={<SkeletonButton className="w-32" />}>
+        <GroupNav.Link
+          current={current === "eye-catch"}
+          href={`${episodePath}?tab=eye-catch`}
+          size="md"
+        >
           <Message message="admin.series.episodes.eye_catch_tab" />
-        </Suspense>
-      </GroupNav.Link>
+        </GroupNav.Link>
+      </Suspense>
     </GroupNav.Root>
   );
 };

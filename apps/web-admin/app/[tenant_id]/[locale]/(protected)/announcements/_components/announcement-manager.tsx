@@ -4,7 +4,7 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import { LinkButton } from "@publira/ui-components/button";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import { formatDateTime } from "@publira/utils";
 import Link from "next/link";
@@ -186,16 +186,16 @@ const StatusCell = ({
       </Suspense>
     </span>
     {canEdit && !announcement.deliveredAt ? (
-      <LinkButton
-        className="justify-self-start"
-        render={<Link href={`/announcements/${announcement.id}/edit`} />}
-        size="sm"
-        variant="outline"
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-10" />}>
+      <Suspense fallback={<SkeletonButton className="w-16" size="sm" />}>
+        <LinkButton
+          className="justify-self-start"
+          render={<Link href={`/announcements/${announcement.id}/edit`} />}
+          size="sm"
+          variant="outline"
+        >
           <Message message="admin.announcements.edit_action" />
-        </Suspense>
-      </LinkButton>
+        </LinkButton>
+      </Suspense>
     ) : null}
   </div>
 );
@@ -242,11 +242,11 @@ const BannerCell = ({
           <input name="tenant_id" type="hidden" value={tenantId} />
           <input name="announcement_id" type="hidden" value={announcement.id} />
           <SettledToast />
-          <ActionForm.Submit className="justify-self-start" variant="outline">
-            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+          <Suspense fallback={<SkeletonButton className="w-32" />}>
+            <ActionForm.Submit className="justify-self-start" variant="outline">
               <Message message="admin.announcements.unpin_action" />
-            </Suspense>
-          </ActionForm.Submit>
+            </ActionForm.Submit>
+          </Suspense>
         </ActionForm.Root>
       ) : null}
     </div>

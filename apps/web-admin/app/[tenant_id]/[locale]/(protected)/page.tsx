@@ -6,7 +6,11 @@ import { LinkButton } from "@publira/ui-components/button";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as FigureLine from "@publira/ui-components/figure-line";
 import * as SectionError from "@publira/ui-components/section-error";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import { formatDateTime } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
@@ -105,12 +109,12 @@ const QueueHeading = () => (
       </ConsoleSection.Description>
     </ConsoleSection.Heading>
     <ConsoleSection.Actions>
-      <LinkButton render={<Link href="/calendar" />} variant="outline">
-        <CalendarIcon aria-hidden="true" className="size-4" />
-        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+      <Suspense fallback={<SkeletonButton className="w-32" />}>
+        <LinkButton render={<Link href="/calendar" />} variant="outline">
+          <CalendarIcon aria-hidden="true" className="size-4" />
           <Message message="admin.dashboard.calendar_link" />
-        </Suspense>
-      </LinkButton>
+        </LinkButton>
+      </Suspense>
     </ConsoleSection.Actions>
   </ConsoleSection.Header>
 );

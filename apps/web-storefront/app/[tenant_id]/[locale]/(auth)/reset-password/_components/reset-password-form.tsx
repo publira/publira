@@ -2,7 +2,7 @@ import * as AuthScreen from "@publira/layouts/auth-screen";
 import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { LocaleField } from "#components/locale-field";
@@ -38,18 +38,16 @@ export const ResetPasswordForm = () => (
             />
           </Field.Content>
         </Field.Root>
-        <ActionForm.Submit className="justify-self-start">
-          <ActionForm.Idle>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+        <Suspense fallback={<SkeletonButton className="w-40" />}>
+          <ActionForm.Submit className="justify-self-start">
+            <ActionForm.Idle>
               <Message message="storefront.auth.reset_password.submit" />
-            </Suspense>
-          </ActionForm.Idle>
-          <ActionForm.Pending>
-            <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+            </ActionForm.Idle>
+            <ActionForm.Pending>
               <Message message="storefront.auth.reset_password.submitting" />
-            </Suspense>
-          </ActionForm.Pending>
-        </ActionForm.Submit>
+            </ActionForm.Pending>
+          </ActionForm.Submit>
+        </Suspense>
       </ActionForm.Root>
     </AuthScreen.Body>
 

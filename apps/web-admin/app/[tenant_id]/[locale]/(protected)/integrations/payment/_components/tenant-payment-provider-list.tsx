@@ -8,7 +8,7 @@ import * as Card from "@publira/ui-components/card";
 import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -233,17 +233,17 @@ const RemoveProviderForm = ({
       <SettledToast />
       <ActionForm.Fieldset disabled={disabled}>
         <ConfirmDialog.Root>
-          <ConfirmDialog.Trigger
-            render={<Button size="sm" type="button" variant="outline" />}
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+          <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
+            <ConfirmDialog.Trigger
+              render={<Button size="sm" type="button" variant="outline" />}
+            >
               {retired ? (
                 <Message message="admin.settings.payment.delete" />
               ) : (
                 <Message message="admin.settings.payment.remove" />
               )}
-            </Suspense>
-          </ConfirmDialog.Trigger>
+            </ConfirmDialog.Trigger>
+          </Suspense>
           <ConfirmDialog.Content>
             <ConfirmDialog.Header>
               <ConfirmDialog.Title>
@@ -278,20 +278,20 @@ const RemoveProviderForm = ({
               </ConfirmDialog.Description>
             </ConfirmDialog.Header>
             <ConfirmDialog.Footer>
-              <ConfirmDialog.Cancel>
-                <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+              <Suspense fallback={<SkeletonButton className="w-20" />}>
+                <ConfirmDialog.Cancel>
                   <Message message="admin.common.cancel" />
-                </Suspense>
-              </ConfirmDialog.Cancel>
-              <ConfirmDialog.Action form={formId}>
-                <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                </ConfirmDialog.Cancel>
+              </Suspense>
+              <Suspense fallback={<SkeletonButton className="w-20" />}>
+                <ConfirmDialog.Action form={formId}>
                   {retired ? (
                     <Message message="admin.settings.payment.delete" />
                   ) : (
                     <Message message="admin.settings.payment.remove" />
                   )}
-                </Suspense>
-              </ConfirmDialog.Action>
+                </ConfirmDialog.Action>
+              </Suspense>
             </ConfirmDialog.Footer>
           </ConfirmDialog.Content>
         </ConfirmDialog.Root>
@@ -432,8 +432,8 @@ const ProviderCard = ({
             </ActionForm.Fieldset>
 
             <div className="flex flex-wrap gap-3">
-              <ActionForm.Submit disabled={disabled}>
-                <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+              <Suspense fallback={<SkeletonButton className="w-20" />}>
+                <ActionForm.Submit disabled={disabled}>
                   <ActionForm.Idle>
                     {settings.retired ? (
                       <Message message="admin.settings.payment.restore" />
@@ -444,8 +444,8 @@ const ProviderCard = ({
                   <ActionForm.Pending>
                     <Message message="admin.settings.saving" />
                   </ActionForm.Pending>
-                </Suspense>
-              </ActionForm.Submit>
+                </ActionForm.Submit>
+              </Suspense>
             </div>
           </ActionForm.Root>
         </Card.Content>
@@ -630,16 +630,16 @@ const AddProviderForm = ({
       </ActionForm.Fieldset>
 
       <div className="flex flex-wrap gap-3">
-        <ActionForm.Submit disabled={disabled}>
-          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <Suspense fallback={<SkeletonButton className="w-32" />}>
+          <ActionForm.Submit disabled={disabled}>
             <ActionForm.Idle>
               <Message message="admin.settings.payment.add_submit" />
             </ActionForm.Idle>
             <ActionForm.Pending>
               <Message message="admin.settings.payment.adding" />
             </ActionForm.Pending>
-          </Suspense>
-        </ActionForm.Submit>
+          </ActionForm.Submit>
+        </Suspense>
       </div>
     </ActionForm.Root>
   </section>

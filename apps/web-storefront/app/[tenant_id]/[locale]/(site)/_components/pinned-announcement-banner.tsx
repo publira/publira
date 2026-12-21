@@ -65,13 +65,13 @@ export const PinnedAnnouncementBanner = async () => {
         <SiteLayout.BannerDescription>
           <span lang={announcement.locale}>{announcement.body}</span>
         </SiteLayout.BannerDescription>
-        <SiteLayout.BannerLink
-          href={withLocalePrefix(locale, defaultLocale, destination)}
-        >
-          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+          <SiteLayout.BannerLink
+            href={withLocalePrefix(locale, defaultLocale, destination)}
+          >
             <Message message="storefront.announcements.banner_link" />
-          </Suspense>
-        </SiteLayout.BannerLink>
+          </SiteLayout.BannerLink>
+        </Suspense>
       </SiteLayout.BannerContent>
       <SiteLayout.BannerActions>
         <form action={dismissAnnouncementBannerAction}>

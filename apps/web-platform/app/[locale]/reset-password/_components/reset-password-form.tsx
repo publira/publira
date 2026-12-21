@@ -2,7 +2,7 @@ import * as AuthScreen from "@publira/layouts/auth-screen";
 import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -33,24 +33,24 @@ export const ResetPasswordForm = () => (
             />
           </Field.Content>
         </Field.Root>
-        <ActionForm.Submit className="justify-self-start">
-          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+        <Suspense fallback={<SkeletonButton className="w-40" />}>
+          <ActionForm.Submit className="justify-self-start">
             <Message message="platform.auth.reset_password.submit" />
-          </Suspense>
-        </ActionForm.Submit>
+          </ActionForm.Submit>
+        </Suspense>
       </ActionForm.Root>
     </AuthScreen.Body>
 
     <AuthScreen.Footer>
       <p>
-        <Link
-          className="text-primary underline underline-offset-4"
-          href="/login"
-        >
-          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+        <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+          <Link
+            className="text-primary underline underline-offset-4"
+            href="/login"
+          >
             <Message message="platform.auth.reset_password.to_login" />
-          </Suspense>
-        </Link>
+          </Link>
+        </Suspense>
       </p>
     </AuthScreen.Footer>
   </>

@@ -3,7 +3,7 @@ import { StatusChip } from "@publira/ui-components/badge";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as Identifier from "@publira/ui-components/identifier";
 import * as SectionError from "@publira/ui-components/section-error";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatDateTime, formatPlainDate } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -165,14 +165,14 @@ const FindingItem = ({
             </Suspense>
           </dt>
           <dd className={valueClassName}>
-            <Link
-              className="font-medium underline-offset-4 hover:underline"
-              href={`/purchases?purchase=${finding.purchaseId}`}
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+              <Link
+                className="font-medium underline-offset-4 hover:underline"
+                href={`/purchases?purchase=${finding.purchaseId}`}
+              >
                 <Message message="admin.reconciliation.findings.open_purchase" />
-              </Suspense>
-            </Link>
+              </Link>
+            </Suspense>
           </dd>
         </>
       ) : null}
@@ -298,82 +298,82 @@ export const ReconciliationFindings = async ({
         <GroupNav.Root
           aria-label={t("admin.reconciliation.findings.kind_aria")}
         >
-          <GroupNav.Link
-            current={kind === ""}
-            href={filterHref({ kind: "", mode })}
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-10" />}>
+          <Suspense fallback={<SkeletonButton className="w-16" size="sm" />}>
+            <GroupNav.Link
+              current={kind === ""}
+              href={filterHref({ kind: "", mode })}
+            >
               <Message message="admin.reconciliation.findings.every_kind" />
-            </Suspense>
-          </GroupNav.Link>
-          <GroupNav.Link
-            current={kind === "record_unmatched"}
-            href={filterHref({ kind: "record_unmatched", mode })}
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+            </GroupNav.Link>
+          </Suspense>
+          <Suspense fallback={<SkeletonButton className="w-30" size="sm" />}>
+            <GroupNav.Link
+              current={kind === "record_unmatched"}
+              href={filterHref({ kind: "record_unmatched", mode })}
+            >
               <Message message="admin.reconciliation.kind.record_unmatched" />
-            </Suspense>
-          </GroupNav.Link>
-          <GroupNav.Link
-            current={kind === "purchase_unmatched"}
-            href={filterHref({ kind: "purchase_unmatched", mode })}
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+            </GroupNav.Link>
+          </Suspense>
+          <Suspense fallback={<SkeletonButton className="w-30" size="sm" />}>
+            <GroupNav.Link
+              current={kind === "purchase_unmatched"}
+              href={filterHref({ kind: "purchase_unmatched", mode })}
+            >
               <Message message="admin.reconciliation.kind.purchase_unmatched" />
-            </Suspense>
-          </GroupNav.Link>
-          <GroupNav.Link
-            current={kind === "amount_mismatch"}
-            href={filterHref({ kind: "amount_mismatch", mode })}
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+            </GroupNav.Link>
+          </Suspense>
+          <Suspense fallback={<SkeletonButton className="w-30" size="sm" />}>
+            <GroupNav.Link
+              current={kind === "amount_mismatch"}
+              href={filterHref({ kind: "amount_mismatch", mode })}
+            >
               <Message message="admin.reconciliation.kind.amount_mismatch" />
-            </Suspense>
-          </GroupNav.Link>
-          <GroupNav.Link
-            current={kind === "held_refund"}
-            href={filterHref({ kind: "held_refund", mode })}
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+            </GroupNav.Link>
+          </Suspense>
+          <Suspense fallback={<SkeletonButton className="w-30" size="sm" />}>
+            <GroupNav.Link
+              current={kind === "held_refund"}
+              href={filterHref({ kind: "held_refund", mode })}
+            >
               <Message message="admin.reconciliation.kind.held_refund" />
-            </Suspense>
-          </GroupNav.Link>
-          <GroupNav.Link
-            current={kind === "held_dispute"}
-            href={filterHref({ kind: "held_dispute", mode })}
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+            </GroupNav.Link>
+          </Suspense>
+          <Suspense fallback={<SkeletonButton className="w-30" size="sm" />}>
+            <GroupNav.Link
+              current={kind === "held_dispute"}
+              href={filterHref({ kind: "held_dispute", mode })}
+            >
               <Message message="admin.reconciliation.kind.held_dispute" />
-            </Suspense>
-          </GroupNav.Link>
+            </GroupNav.Link>
+          </Suspense>
         </GroupNav.Root>
         <GroupNav.Root
           aria-label={t("admin.reconciliation.findings.mode_aria")}
         >
-          <GroupNav.Link
-            current={mode === ""}
-            href={filterHref({ kind, mode: "" })}
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+          <Suspense fallback={<SkeletonButton className="w-22" size="sm" />}>
+            <GroupNav.Link
+              current={mode === ""}
+              href={filterHref({ kind, mode: "" })}
+            >
               <Message message="admin.reconciliation.findings.every_mode" />
-            </Suspense>
-          </GroupNav.Link>
-          <GroupNav.Link
-            current={mode === "live"}
-            href={filterHref({ kind, mode: "live" })}
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+            </GroupNav.Link>
+          </Suspense>
+          <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
+            <GroupNav.Link
+              current={mode === "live"}
+              href={filterHref({ kind, mode: "live" })}
+            >
               <Message message="admin.reconciliation.findings.live" />
-            </Suspense>
-          </GroupNav.Link>
-          <GroupNav.Link
-            current={mode === "test"}
-            href={filterHref({ kind, mode: "test" })}
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+            </GroupNav.Link>
+          </Suspense>
+          <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
+            <GroupNav.Link
+              current={mode === "test"}
+              href={filterHref({ kind, mode: "test" })}
+            >
               <Message message="admin.reconciliation.findings.test" />
-            </Suspense>
-          </GroupNav.Link>
+            </GroupNav.Link>
+          </Suspense>
         </GroupNav.Root>
       </div>
 

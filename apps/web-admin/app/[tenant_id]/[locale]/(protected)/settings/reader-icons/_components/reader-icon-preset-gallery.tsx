@@ -5,7 +5,7 @@ import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
 import * as SectionError from "@publira/ui-components/section-error";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -202,16 +202,16 @@ export const ReaderIconPresetGallery = async ({
         ) : null}
 
         <div className="flex justify-end gap-2">
-          <ActionForm.Submit disabled={uploadDisabled}>
-            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+          <Suspense fallback={<SkeletonButton className="w-32" />}>
+            <ActionForm.Submit disabled={uploadDisabled}>
               <ActionForm.Idle>
                 <Message message="admin.settings.reader_icons.presets.submit" />
               </ActionForm.Idle>
               <ActionForm.Pending>
                 <Message message="admin.settings.reader_icons.presets.uploading" />
               </ActionForm.Pending>
-            </Suspense>
-          </ActionForm.Submit>
+            </ActionForm.Submit>
+          </Suspense>
         </div>
       </ActionForm.Root>
     </ConsoleSection.Root>

@@ -1,5 +1,5 @@
 import * as ActionForm from "@publira/ui-components/action-form";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { LocaleField } from "#components/locale-field";
@@ -33,18 +33,16 @@ export const UnfollowButton = ({
     <input name="targetKind" type="hidden" value={targetKind} />
     <input name="tenantId" type="hidden" value={tenantId} />
     <UntilActionSucceeds>
-      <ActionForm.Submit aria-label={ariaLabel} size="sm" variant="outline">
-        <ActionForm.Idle>
-          <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+      <Suspense fallback={<SkeletonButton className="w-22" size="sm" />}>
+        <ActionForm.Submit aria-label={ariaLabel} size="sm" variant="outline">
+          <ActionForm.Idle>
             <Message message="storefront.follow.unfollow" />
-          </Suspense>
-        </ActionForm.Idle>
-        <ActionForm.Pending>
-          <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+          </ActionForm.Idle>
+          <ActionForm.Pending>
             <Message message="storefront.follow.pending" />
-          </Suspense>
-        </ActionForm.Pending>
-      </ActionForm.Submit>
+          </ActionForm.Pending>
+        </ActionForm.Submit>
+      </Suspense>
     </UntilActionSucceeds>
   </ActionForm.Root>
 );

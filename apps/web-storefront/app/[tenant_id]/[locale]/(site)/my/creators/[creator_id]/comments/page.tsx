@@ -136,17 +136,17 @@ const CreatorCommentsBackLink = async (props: CreatorCommentsPageProps) => {
   }
 
   return (
-    <LocaleLink
-      className="text-sm text-primary underline underline-offset-4"
-      href={creatorPageHref(creator.value.id)}
-    >
-      <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+    <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+      <LocaleLink
+        className="text-sm text-primary underline underline-offset-4"
+        href={creatorPageHref(creator.value.id)}
+      >
         <Message
           message="storefront.my_creator.back_to_creator"
           values={{ name: creator.value.name }}
         />
-      </Suspense>
-    </LocaleLink>
+      </LocaleLink>
+    </Suspense>
   );
 };
 
@@ -285,22 +285,24 @@ const CreatorCommentList = async (props: CreatorCommentsPageProps) => {
         <ListPagination.Root
           aria-label={t("storefront.my_creator.comments.pagination_aria")}
         >
-          <ListPagination.Step
-            href={
-              previousToken ? creatorCommentsHref(creatorId, previousToken) : ""
-            }
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+          <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+            <ListPagination.Step
+              href={
+                previousToken
+                  ? creatorCommentsHref(creatorId, previousToken)
+                  : ""
+              }
+            >
               <Message message="storefront.common.previous_page" />
-            </Suspense>
-          </ListPagination.Step>
-          <ListPagination.Step
-            href={nextToken ? creatorCommentsHref(creatorId, nextToken) : ""}
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+            </ListPagination.Step>
+          </Suspense>
+          <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+            <ListPagination.Step
+              href={nextToken ? creatorCommentsHref(creatorId, nextToken) : ""}
+            >
               <Message message="storefront.common.next_page" />
-            </Suspense>
-          </ListPagination.Step>
+            </ListPagination.Step>
+          </Suspense>
         </ListPagination.Root>
       ) : null}
     </>

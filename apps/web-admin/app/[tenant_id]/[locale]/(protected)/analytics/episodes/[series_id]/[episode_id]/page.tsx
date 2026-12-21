@@ -5,7 +5,11 @@ import { LinkButton } from "@publira/ui-components/button";
 import * as Chart from "@publira/ui-components/chart";
 import * as FigureLine from "@publira/ui-components/figure-line";
 import * as SectionError from "@publira/ui-components/section-error";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import { formatPercent, formatPlainDate } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
@@ -384,23 +388,25 @@ const DropOffContent = async ({ params, searchParams }: DropOffPageProps) => {
           {/* The export is a tenant admin's, whichever report it writes. */}
           <TenantAdminOnly>
             <ConsoleSection.Actions>
-              <LinkButton
-                href={statsCsvPath(
-                  {
-                    episodeId,
-                    episodePublicId: episode_id,
-                    kind: "drop_off",
-                    seriesPublicId: series_id,
-                  },
-                  { end: period.end, start: period.start }
-                )}
-                size="sm"
-                variant="outline"
+              <Suspense
+                fallback={<SkeletonButton className="w-30" size="sm" />}
               >
-                <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                <LinkButton
+                  href={statsCsvPath(
+                    {
+                      episodeId,
+                      episodePublicId: episode_id,
+                      kind: "drop_off",
+                      seriesPublicId: series_id,
+                    },
+                    { end: period.end, start: period.start }
+                  )}
+                  size="sm"
+                  variant="outline"
+                >
                   <Message message="admin.analytics.export.button" />
-                </Suspense>
-              </LinkButton>
+                </LinkButton>
+              </Suspense>
             </ConsoleSection.Actions>
           </TenantAdminOnly>
         </ConsoleSection.Header>
@@ -500,14 +506,14 @@ const DropOffPage = ({ params, searchParams }: DropOffPageProps) => (
         </ConsolePage.Description>
       </ConsolePage.Heading>
       <ConsolePage.Actions>
-        <LinkButton
-          render={<Link href="/analytics/episodes" />}
-          variant="outline"
-        >
-          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <Suspense fallback={<SkeletonButton className="w-32" />}>
+          <LinkButton
+            render={<Link href="/analytics/episodes" />}
+            variant="outline"
+          >
             <Message message="admin.analytics.drop_off.back" />
-          </Suspense>
-        </LinkButton>
+          </LinkButton>
+        </Suspense>
       </ConsolePage.Actions>
     </ConsolePage.Header>
     <ConsolePage.Content>

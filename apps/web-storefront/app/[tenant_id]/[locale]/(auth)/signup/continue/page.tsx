@@ -1,6 +1,10 @@
 import * as AuthScreen from "@publira/layouts/auth-screen";
 import * as ActionForm from "@publira/ui-components/action-form";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -73,18 +77,16 @@ const ContinueSignUpPage = () => (
             <ConsentField />
           </Suspense>
 
-          <ActionForm.Submit className="justify-self-start">
-            <ActionForm.Idle>
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+          <Suspense fallback={<SkeletonButton className="w-32" />}>
+            <ActionForm.Submit className="justify-self-start">
+              <ActionForm.Idle>
                 <Message message="storefront.auth.social.continue.submit" />
-              </Suspense>
-            </ActionForm.Idle>
-            <ActionForm.Pending>
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+              </ActionForm.Idle>
+              <ActionForm.Pending>
                 <Message message="storefront.auth.signup.submitting" />
-              </Suspense>
-            </ActionForm.Pending>
-          </ActionForm.Submit>
+              </ActionForm.Pending>
+            </ActionForm.Submit>
+          </Suspense>
         </ActionForm.Root>
       </AuthScreen.Body>
 

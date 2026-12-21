@@ -1,5 +1,5 @@
 import type { Locale } from "@publira/i18n";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 
@@ -54,11 +54,11 @@ const EpisodeAgeRatingConfirmation = ({
     </AgeRatingGate.Heading>
     <AgeRatingGate.Actions>
       <AgeRatingGate.Confirm />
-      <AgeRatingGate.Back href={`/series/${series.publicId}`}>
-        <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+      <Suspense fallback={<SkeletonButton className="w-36" />}>
+        <AgeRatingGate.Back href={`/series/${series.publicId}`}>
           <Message message="storefront.episode.to_series_detail" />
-        </Suspense>
-      </AgeRatingGate.Back>
+        </AgeRatingGate.Back>
+      </Suspense>
     </AgeRatingGate.Actions>
   </AgeRatingGate.Root>
 );

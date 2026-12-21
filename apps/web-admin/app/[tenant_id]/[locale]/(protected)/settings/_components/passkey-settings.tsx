@@ -5,7 +5,7 @@ import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 import * as Dialog from "@publira/ui-components/dialog";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatDateTime } from "@publira/utils";
 import type { FormatDateTimeOptions } from "@publira/utils";
 import { Suspense, useId } from "react";
@@ -83,18 +83,18 @@ const PasskeyRenameButton = ({
       <SettledToast />
       <ActionForm.Fieldset className="grid">
         <Dialog.Root>
-          <Dialog.Trigger
-            render={<Button size="sm" type="button" variant="outline" />}
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+          <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
+            <Dialog.Trigger
+              render={<Button size="sm" type="button" variant="outline" />}
+            >
               <ActionForm.Idle>
                 <Message message="admin.settings.mfa.passkey_rename" />
               </ActionForm.Idle>
               <ActionForm.Pending>
                 <Message message="admin.settings.mfa.passkey_name_submitting" />
               </ActionForm.Pending>
-            </Suspense>
-          </Dialog.Trigger>
+            </Dialog.Trigger>
+          </Suspense>
           <Dialog.Portal>
             <Dialog.Backdrop />
             <Dialog.Viewport>
@@ -110,18 +110,22 @@ const PasskeyRenameButton = ({
                   <PasskeyNameField defaultValue={passkey.name} form={formId} />
                 </div>
                 <Dialog.Footer>
-                  <Dialog.Close
-                    render={<Button type="button" variant="outline" />}
-                  >
-                    <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                  <Suspense fallback={<SkeletonButton className="w-20" />}>
+                    <Dialog.Close
+                      render={<Button type="button" variant="outline" />}
+                    >
                       <Message message="admin.common.cancel" />
-                    </Suspense>
-                  </Dialog.Close>
-                  <Dialog.Close form={formId} render={<Button />} type="submit">
-                    <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                    </Dialog.Close>
+                  </Suspense>
+                  <Suspense fallback={<SkeletonButton className="w-20" />}>
+                    <Dialog.Close
+                      form={formId}
+                      render={<Button />}
+                      type="submit"
+                    >
                       <Message message="admin.settings.mfa.passkey_name_submit" />
-                    </Suspense>
-                  </Dialog.Close>
+                    </Dialog.Close>
+                  </Suspense>
                 </Dialog.Footer>
               </Dialog.Popup>
             </Dialog.Viewport>
@@ -163,18 +167,18 @@ const PasskeyRemoveButton = ({
       <MfaSettingsOutcome.Report />
       <ActionForm.Fieldset className="grid">
         <ConfirmDialog.Root>
-          <ConfirmDialog.Trigger
-            render={<Button size="sm" type="button" variant="destructive" />}
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+          <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
+            <ConfirmDialog.Trigger
+              render={<Button size="sm" type="button" variant="destructive" />}
+            >
               <ActionForm.Idle>
                 <Message message="admin.settings.mfa.passkey_remove" />
               </ActionForm.Idle>
               <ActionForm.Pending>
                 <Message message="admin.settings.mfa.passkey_removing" />
               </ActionForm.Pending>
-            </Suspense>
-          </ConfirmDialog.Trigger>
+            </ConfirmDialog.Trigger>
+          </Suspense>
           <ConfirmDialog.Content>
             <ConfirmDialog.Header>
               <ConfirmDialog.Title>
@@ -192,16 +196,16 @@ const PasskeyRemoveButton = ({
               <MfaConfirmationField factors={factors} form={formId} />
             </div>
             <ConfirmDialog.Footer>
-              <ConfirmDialog.Cancel>
-                <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+              <Suspense fallback={<SkeletonButton className="w-20" />}>
+                <ConfirmDialog.Cancel>
                   <Message message="admin.common.cancel" />
-                </Suspense>
-              </ConfirmDialog.Cancel>
-              <ConfirmDialog.Action form={formId}>
-                <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                </ConfirmDialog.Cancel>
+              </Suspense>
+              <Suspense fallback={<SkeletonButton className="w-20" />}>
+                <ConfirmDialog.Action form={formId}>
                   <Message message="admin.settings.mfa.passkey_remove_confirm_action" />
-                </Suspense>
-              </ConfirmDialog.Action>
+                </ConfirmDialog.Action>
+              </Suspense>
             </ConfirmDialog.Footer>
           </ConfirmDialog.Content>
         </ConfirmDialog.Root>
@@ -277,16 +281,16 @@ const PasskeyAddStep = ({
     <PasskeyAddition.Added />
     <MfaConfirmationField factors={factors} />
     <div className="flex justify-end">
-      <ActionForm.Submit variant="outline">
-        <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+      <Suspense fallback={<SkeletonButton className="w-40" />}>
+        <ActionForm.Submit variant="outline">
           <ActionForm.Idle>
             <Message message="admin.settings.mfa.passkey_add_submit" />
           </ActionForm.Idle>
           <ActionForm.Pending>
             <Message message="admin.auth.mfa.passkey_waiting" />
           </ActionForm.Pending>
-        </Suspense>
-      </ActionForm.Submit>
+        </ActionForm.Submit>
+      </Suspense>
     </div>
   </PasskeyAddition.AddForm>
 );
@@ -312,21 +316,21 @@ const PasskeyNameStep = ({ tenantId }: { tenantId: string }) => (
     </p>
     <PasskeyNameField />
     <div className="flex justify-end gap-2">
-      <PasskeyAddition.SkipNaming>
-        <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+      <Suspense fallback={<SkeletonButton className="w-20" />}>
+        <PasskeyAddition.SkipNaming>
           <Message message="admin.settings.mfa.passkey_name_skip" />
-        </Suspense>
-      </PasskeyAddition.SkipNaming>
-      <ActionForm.Submit variant="outline">
-        <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+        </PasskeyAddition.SkipNaming>
+      </Suspense>
+      <Suspense fallback={<SkeletonButton className="w-20" />}>
+        <ActionForm.Submit variant="outline">
           <ActionForm.Idle>
             <Message message="admin.settings.mfa.passkey_name_submit" />
           </ActionForm.Idle>
           <ActionForm.Pending>
             <Message message="admin.settings.mfa.passkey_name_submitting" />
           </ActionForm.Pending>
-        </Suspense>
-      </ActionForm.Submit>
+        </ActionForm.Submit>
+      </Suspense>
     </div>
   </ActionForm.Root>
 );
@@ -352,16 +356,16 @@ const PasskeyRegenerateStep = ({ tenantId }: { tenantId: string }) => (
       </p>
     </div>
     <div className="flex justify-end">
-      <ActionForm.Submit variant="outline">
-        <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+      <Suspense fallback={<SkeletonButton className="w-48" />}>
+        <ActionForm.Submit variant="outline">
           <ActionForm.Idle>
             <Message message="admin.settings.mfa.regenerate_passkey_submit" />
           </ActionForm.Idle>
           <ActionForm.Pending>
             <Message message="admin.auth.mfa.passkey_waiting" />
           </ActionForm.Pending>
-        </Suspense>
-      </ActionForm.Submit>
+        </ActionForm.Submit>
+      </Suspense>
     </div>
   </PasskeyRegenerateForm>
 );

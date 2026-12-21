@@ -6,7 +6,7 @@ import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 import * as Dialog from "@publira/ui-components/dialog";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatDateTime } from "@publira/utils";
 import Image from "next/image";
 import { Suspense } from "react";
@@ -189,16 +189,16 @@ export const TenantBrandMarkCard = async ({
               {/* A record naming any other page was not accepted from this
                   dialog, so it is not offered as the owner's guidelines. */}
               {mark.termsUrl === guidelineUrl ? (
-                <a
-                  className="justify-self-start text-sm text-primary underline underline-offset-4"
-                  href={guidelineUrl}
-                  rel="noreferrer"
-                  target="_blank"
-                >
-                  <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                  <a
+                    className="justify-self-start text-sm text-primary underline underline-offset-4"
+                    href={guidelineUrl}
+                    rel="noreferrer"
+                    target="_blank"
+                  >
                     <Message message="admin.settings.brand_marks.accepted_terms" />
-                  </Suspense>
-                </a>
+                  </a>
+                </Suspense>
               ) : null}
             </div>
           ) : (
@@ -214,16 +214,18 @@ export const TenantBrandMarkCard = async ({
                 the popup's fields join it through `form=`, so the upload
                 submits a form that is still mounted while the popup closes. */}
             <Dialog.Root>
-              <Dialog.Trigger
-                render={
-                  <Button
-                    size="sm"
-                    type="button"
-                    variant={mark ? "outline" : "default"}
-                  />
-                }
+              <Suspense
+                fallback={<SkeletonButton className="w-22" size="sm" />}
               >
-                <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+                <Dialog.Trigger
+                  render={
+                    <Button
+                      size="sm"
+                      type="button"
+                      variant={mark ? "outline" : "default"}
+                    />
+                  }
+                >
                   <ActionForm.Idle>
                     {mark ? (
                       <Message message="admin.settings.brand_marks.replace" />
@@ -234,8 +236,8 @@ export const TenantBrandMarkCard = async ({
                   <ActionForm.Pending>
                     <Message message="admin.settings.saving" />
                   </ActionForm.Pending>
-                </Suspense>
-              </Dialog.Trigger>
+                </Dialog.Trigger>
+              </Suspense>
               <Dialog.Portal>
                 <Dialog.Backdrop />
                 <Dialog.Viewport>
@@ -259,18 +261,18 @@ export const TenantBrandMarkCard = async ({
                       </Dialog.Header>
 
                       <div className="mt-4 grid gap-4">
-                        <a
-                          className="justify-self-start text-sm text-primary underline underline-offset-4"
-                          href={guidelineUrl}
-                          rel="noreferrer"
-                          target="_blank"
+                        <Suspense
+                          fallback={<SkeletonLine className="h-4 w-48" />}
                         >
-                          <Suspense
-                            fallback={<SkeletonLine className="h-4 w-48" />}
+                          <a
+                            className="justify-self-start text-sm text-primary underline underline-offset-4"
+                            href={guidelineUrl}
+                            rel="noreferrer"
+                            target="_blank"
                           >
                             <BrandMarkGuideline kind={kind} />
-                          </Suspense>
-                        </a>
+                          </a>
+                        </Suspense>
                         <BrandMarkConsent.Accept form={formId}>
                           <Suspense
                             fallback={<SkeletonLine className="h-4 w-64" />}
@@ -308,22 +310,22 @@ export const TenantBrandMarkCard = async ({
                       </div>
 
                       <Dialog.Footer>
-                        <Dialog.Close
-                          render={<Button type="button" variant="outline" />}
+                        <Suspense
+                          fallback={<SkeletonButton className="w-20" />}
                         >
-                          <Suspense
-                            fallback={<SkeletonLine className="h-4 w-12" />}
+                          <Dialog.Close
+                            render={<Button type="button" variant="outline" />}
                           >
                             <Message message="admin.common.cancel" />
-                          </Suspense>
-                        </Dialog.Close>
-                        <BrandMarkConsent.Submit form={formId}>
-                          <Suspense
-                            fallback={<SkeletonLine className="h-4 w-24" />}
-                          >
+                          </Dialog.Close>
+                        </Suspense>
+                        <Suspense
+                          fallback={<SkeletonButton className="w-32" />}
+                        >
+                          <BrandMarkConsent.Submit form={formId}>
                             <Message message="admin.settings.brand_marks.submit" />
-                          </Suspense>
-                        </BrandMarkConsent.Submit>
+                          </BrandMarkConsent.Submit>
+                        </Suspense>
                       </Dialog.Footer>
                     </BrandMarkConsent.Root>
                   </Dialog.Popup>
@@ -333,13 +335,17 @@ export const TenantBrandMarkCard = async ({
 
             {mark ? (
               <ConfirmDialog.Root>
-                <ConfirmDialog.Trigger
-                  render={<Button size="sm" type="button" variant="outline" />}
+                <Suspense
+                  fallback={<SkeletonButton className="w-18" size="sm" />}
                 >
-                  <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                  <ConfirmDialog.Trigger
+                    render={
+                      <Button size="sm" type="button" variant="outline" />
+                    }
+                  >
                     <Message message="admin.settings.delete" />
-                  </Suspense>
-                </ConfirmDialog.Trigger>
+                  </ConfirmDialog.Trigger>
+                </Suspense>
                 <ConfirmDialog.Content>
                   <ConfirmDialog.Header>
                     <ConfirmDialog.Title>
@@ -358,24 +364,20 @@ export const TenantBrandMarkCard = async ({
                     </ConfirmDialog.Description>
                   </ConfirmDialog.Header>
                   <ConfirmDialog.Footer>
-                    <ConfirmDialog.Cancel>
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-12" />}
-                      >
+                    <Suspense fallback={<SkeletonButton className="w-20" />}>
+                      <ConfirmDialog.Cancel>
                         <Message message="admin.common.cancel" />
-                      </Suspense>
-                    </ConfirmDialog.Cancel>
-                    <ConfirmDialog.Action
-                      form={formId}
-                      name="intent"
-                      value="delete"
-                    >
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-12" />}
+                      </ConfirmDialog.Cancel>
+                    </Suspense>
+                    <Suspense fallback={<SkeletonButton className="w-20" />}>
+                      <ConfirmDialog.Action
+                        form={formId}
+                        name="intent"
+                        value="delete"
                       >
                         <Message message="admin.settings.delete_action" />
-                      </Suspense>
-                    </ConfirmDialog.Action>
+                      </ConfirmDialog.Action>
+                    </Suspense>
                   </ConfirmDialog.Footer>
                 </ConfirmDialog.Content>
               </ConfirmDialog.Root>

@@ -1,5 +1,5 @@
 import * as ActionForm from "@publira/ui-components/action-form";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -38,11 +38,11 @@ export const CommentReportDecisionButton = ({
     <input name="resolution" type="hidden" value={resolution} />
     <SettledToast />
     <CommentMovedToast />
-    <ActionForm.Submit
-      size="sm"
-      variant={resolution === "resolved" ? "default" : "outline"}
-    >
-      <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+    <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
+      <ActionForm.Submit
+        size="sm"
+        variant={resolution === "resolved" ? "default" : "outline"}
+      >
         {resolution === "resolved" ? (
           <>
             <ActionForm.Idle>
@@ -62,7 +62,7 @@ export const CommentReportDecisionButton = ({
             </ActionForm.Pending>
           </>
         )}
-      </Suspense>
-    </ActionForm.Submit>
+      </ActionForm.Submit>
+    </Suspense>
   </ActionForm.Root>
 );

@@ -2,7 +2,7 @@ import type { Locale } from "@publira/i18n";
 import { LinkButton } from "@publira/ui-components/button";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -156,19 +156,21 @@ export const CreatorCredits = async ({
                   )}
                 </Table.Cell>
                 <Table.Cell>
-                  <LinkButton
-                    render={<Link href={creditHref(credit)} />}
-                    size="sm"
-                    variant="outline"
+                  <Suspense
+                    fallback={<SkeletonButton className="w-26" size="sm" />}
                   >
-                    <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                    <LinkButton
+                      render={<Link href={creditHref(credit)} />}
+                      size="sm"
+                      variant="outline"
+                    >
                       {credit.episode ? (
                         <Message message="admin.creators.credits.open_episode" />
                       ) : (
                         <Message message="admin.creators.credits.open_series" />
                       )}
-                    </Suspense>
-                  </LinkButton>
+                    </LinkButton>
+                  </Suspense>
                 </Table.Cell>
               </Table.Row>
             ))}

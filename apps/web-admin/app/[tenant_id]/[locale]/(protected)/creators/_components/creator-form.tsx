@@ -1,7 +1,7 @@
 import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Textarea } from "@publira/ui-components/textarea";
 import { Suspense } from "react";
 
@@ -96,11 +96,13 @@ export const CreatorForm = async ({
             <Field.Content>
               <CreatorIcon.Preview />
               <CreatorIcon.FileInput />
-              <CreatorIcon.Adjust>
-                <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+              <Suspense
+                fallback={<SkeletonButton className="w-30" size="sm" />}
+              >
+                <CreatorIcon.Adjust>
                   <Message message="admin.image_crop.adjust" />
-                </Suspense>
-              </CreatorIcon.Adjust>
+                </CreatorIcon.Adjust>
+              </Suspense>
               {isUpdate && iconImageUrl ? (
                 <CreatorIcon.Clear>
                   <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
@@ -127,22 +129,20 @@ export const CreatorForm = async ({
       </ActionForm.Fieldset>
 
       <div className="mt-2 flex justify-end gap-2">
-        <ActionForm.Submit>
-          <ActionForm.Idle>
-            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <Suspense fallback={<SkeletonButton className="w-32" />}>
+          <ActionForm.Submit>
+            <ActionForm.Idle>
               {isUpdate ? (
                 <Message message="admin.creators.form.update" />
               ) : (
                 <Message message="admin.creators.form.create" />
               )}
-            </Suspense>
-          </ActionForm.Idle>
-          <ActionForm.Pending>
-            <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+            </ActionForm.Idle>
+            <ActionForm.Pending>
               <Message message="admin.creators.form.submitting" />
-            </Suspense>
-          </ActionForm.Pending>
-        </ActionForm.Submit>
+            </ActionForm.Pending>
+          </ActionForm.Submit>
+        </Suspense>
       </div>
     </ActionForm.Root>
   );

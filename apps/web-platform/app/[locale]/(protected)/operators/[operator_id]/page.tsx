@@ -5,7 +5,11 @@ import { LinkButton } from "@publira/ui-components/button";
 import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 import * as Field from "@publira/ui-components/field";
 import * as SectionError from "@publira/ui-components/section-error";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import { formatDateTime } from "@publira/utils";
 import {
   parseRouteParams,
@@ -90,11 +94,11 @@ const OperatorLoadError = ({ message }: { message: string }) => (
       <SectionError.Description>{message}</SectionError.Description>
     </SectionError.Heading>
     <SectionError.Actions>
-      <LinkButton render={<Link href="/operators" />} variant="outline">
-        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+      <Suspense fallback={<SkeletonButton className="w-32" />}>
+        <LinkButton render={<Link href="/operators" />} variant="outline">
           <Message message="platform.common.back_to_list" />
-        </Suspense>
-      </LinkButton>
+        </LinkButton>
+      </Suspense>
     </SectionError.Actions>
   </SectionError.Root>
 );
@@ -164,11 +168,11 @@ const OperatorDetailContent = async ({
           </ConsolePage.Description>
         </ConsolePage.Heading>
         <ConsolePage.Actions>
-          <LinkButton render={<Link href="/operators" />} variant="outline">
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+          <Suspense fallback={<SkeletonButton className="w-40" />}>
+            <LinkButton render={<Link href="/operators" />} variant="outline">
               <Message message="platform.common.back_to_list" />
-            </Suspense>
-          </LinkButton>
+            </LinkButton>
+          </Suspense>
           {canUnsuspend ? (
             <DangerConfirmButton.Root action={unsuspendOperatorAction}>
               <input name="operator_id" type="hidden" value={operator.id} />

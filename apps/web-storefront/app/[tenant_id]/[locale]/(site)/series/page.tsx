@@ -136,24 +136,24 @@ const SeriesPagination = ({
 }) => (
   <Suspense fallback={<ListPagination.Skeleton />}>
     <SeriesPaginationNav>
-      <ListPagination.Step
-        href={
-          previousToken
-            ? seriesListHref({ ...query, token: previousToken })
-            : ""
-        }
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <ListPagination.Step
+          href={
+            previousToken
+              ? seriesListHref({ ...query, token: previousToken })
+              : ""
+          }
+        >
           <Message message="storefront.common.previous_page" />
-        </Suspense>
-      </ListPagination.Step>
-      <ListPagination.Step
-        href={nextToken ? seriesListHref({ ...query, token: nextToken }) : ""}
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        </ListPagination.Step>
+      </Suspense>
+      <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        <ListPagination.Step
+          href={nextToken ? seriesListHref({ ...query, token: nextToken }) : ""}
+        >
           <Message message="storefront.common.next_page" />
-        </Suspense>
-      </ListPagination.Step>
+        </ListPagination.Step>
+      </Suspense>
     </SeriesPaginationNav>
   </Suspense>
 );
@@ -212,14 +212,14 @@ const SeriesListData = async ({
             </EmptyState.Description>
           </EmptyState.Root>
           <p>
-            <LocaleLink
-              className="text-sm text-primary underline underline-offset-4"
-              href="/series"
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+            <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+              <LocaleLink
+                className="text-sm text-primary underline underline-offset-4"
+                href="/series"
+              >
                 <Message message="storefront.series.filter_clear" />
-              </Suspense>
-            </LocaleLink>
+              </LocaleLink>
+            </Suspense>
           </p>
         </div>
       ) : (
@@ -253,14 +253,14 @@ const SeriesListData = async ({
           />
         ) : (
           <p>
-            <LocaleLink
-              className="text-sm text-primary underline underline-offset-4"
-              href={seriesListHref({ ...query, token: "" })}
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+            <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+              <LocaleLink
+                className="text-sm text-primary underline underline-offset-4"
+                href={seriesListHref({ ...query, token: "" })}
+              >
                 <Message message="storefront.series.first_page" />
-              </Suspense>
-            </LocaleLink>
+              </LocaleLink>
+            </Suspense>
           </p>
         )}
       </div>

@@ -1,5 +1,5 @@
 import * as ActionForm from "@publira/ui-components/action-form";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import { Skeleton, SkeletonButton } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -18,20 +18,20 @@ const MarkNotificationAsReadSubmit = async ({ label }: { label: string }) => {
   const t = await getMessages();
 
   return (
-    <ActionForm.Submit
-      aria-label={t("admin.notifications.mark_read_aria", { label })}
-      size="sm"
-      variant="outline"
-    >
-      <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+    <Suspense fallback={<SkeletonButton className="w-22" size="sm" />}>
+      <ActionForm.Submit
+        aria-label={t("admin.notifications.mark_read_aria", { label })}
+        size="sm"
+        variant="outline"
+      >
         <ActionForm.Idle>
           <Message message="admin.notifications.mark_read" />
         </ActionForm.Idle>
         <ActionForm.Pending>
           <Message message="admin.notifications.updating" />
         </ActionForm.Pending>
-      </Suspense>
-    </ActionForm.Submit>
+      </ActionForm.Submit>
+    </Suspense>
   );
 };
 
@@ -66,15 +66,15 @@ export const MarkAllNotificationsAsReadButton = ({
     className="grid justify-items-end gap-1"
   >
     <input name="tenant_id" type="hidden" value={tenantId} />
-    <ActionForm.Submit size="sm" variant="outline">
-      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+    <Suspense fallback={<SkeletonButton className="w-30" size="sm" />}>
+      <ActionForm.Submit size="sm" variant="outline">
         <ActionForm.Idle>
           <Message message="admin.notifications.mark_all_read" />
         </ActionForm.Idle>
         <ActionForm.Pending>
           <Message message="admin.notifications.updating" />
         </ActionForm.Pending>
-      </Suspense>
-    </ActionForm.Submit>
+      </ActionForm.Submit>
+    </Suspense>
   </ActionForm.Root>
 );

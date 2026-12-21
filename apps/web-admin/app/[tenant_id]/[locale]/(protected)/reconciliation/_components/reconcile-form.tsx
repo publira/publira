@@ -1,7 +1,7 @@
 import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -77,16 +77,16 @@ export const ReconcileForm = ({
             />
           </Field.Content>
         </Field.Root>
-        <ActionForm.Submit>
-          <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+        <Suspense fallback={<SkeletonButton className="w-28" />}>
+          <ActionForm.Submit>
             <ActionForm.Idle>
               <Message message="admin.reconciliation.reconcile" />
             </ActionForm.Idle>
             <ActionForm.Pending>
               <Message message="admin.reconciliation.reconciling" />
             </ActionForm.Pending>
-          </Suspense>
-        </ActionForm.Submit>
+          </ActionForm.Submit>
+        </Suspense>
       </ActionForm.Fieldset>
     </ActionForm.Root>
   </section>

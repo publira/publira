@@ -2,7 +2,11 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import { Button } from "@publira/ui-components/button";
 import * as Dialog from "@publira/ui-components/dialog";
 import * as Field from "@publira/ui-components/field";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import { Textarea } from "@publira/ui-components/textarea";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
@@ -88,11 +92,11 @@ export const EpisodeCommentDialog = ({
   tenantId: string;
 }) => (
   <Dialog.Root defaultOpen={initialOpen}>
-    <Dialog.Trigger render={<Button type="button" variant="outline" />}>
-      <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+    <Suspense fallback={<SkeletonButton className="w-28" />}>
+      <Dialog.Trigger render={<Button type="button" variant="outline" />}>
         <Message message="storefront.episode.comments.title" />
-      </Suspense>
-    </Dialog.Trigger>
+      </Dialog.Trigger>
+    </Suspense>
     <EpisodeDialogPortal>
       <Dialog.Backdrop />
       <Dialog.Viewport>
@@ -122,18 +126,16 @@ export const EpisodeCommentDialog = ({
               <Suspense fallback={<EpisodeCommentBodyFieldSkeleton />}>
                 <EpisodeCommentBodyField />
               </Suspense>
-              <ActionForm.Submit className="justify-self-start">
-                <ActionForm.Idle>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+              <Suspense fallback={<SkeletonButton className="w-32" />}>
+                <ActionForm.Submit className="justify-self-start">
+                  <ActionForm.Idle>
                     <Message message="storefront.episode.comments.submit" />
-                  </Suspense>
-                </ActionForm.Idle>
-                <ActionForm.Pending>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+                  </ActionForm.Idle>
+                  <ActionForm.Pending>
                     <Message message="storefront.episode.comments.posting" />
-                  </Suspense>
-                </ActionForm.Pending>
-              </ActionForm.Submit>
+                  </ActionForm.Pending>
+                </ActionForm.Submit>
+              </Suspense>
             </ActionForm.Root>
           )}
 
@@ -143,14 +145,14 @@ export const EpisodeCommentDialog = ({
             {children}
           </div>
 
-          <Dialog.Close
-            className="justify-self-end"
-            render={<Button type="button" variant="outline" />}
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+          <Suspense fallback={<SkeletonButton className="w-20" />}>
+            <Dialog.Close
+              className="justify-self-end"
+              render={<Button type="button" variant="outline" />}
+            >
               <Message message="storefront.common.close" />
-            </Suspense>
-          </Dialog.Close>
+            </Dialog.Close>
+          </Suspense>
         </Dialog.Popup>
       </Dialog.Viewport>
     </EpisodeDialogPortal>

@@ -1,3 +1,5 @@
+import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { cn } from "@publira/utils";
 import Link from "next/link";
 import type { JSX, ReactNode } from "react";
 
@@ -102,3 +104,18 @@ export const ConsoleSidebarNavigationItemLabel = ({
 }: {
   children: ReactNode;
 }): JSX.Element => <span className="truncate">{children}</span>;
+
+/**
+ * A navigation item while its label loads: the row's padding around a line of
+ * its text, at either pointer, so the sidebar does not move when the item
+ * replaces it. The width is the caller's, about that of the label.
+ */
+export const ConsoleSidebarNavigationItemSkeleton = ({
+  className,
+}: {
+  className?: string;
+}): JSX.Element => (
+  <SkeletonLine
+    className={cn("mx-3 my-2 h-5 pointer-coarse:my-3", className)}
+  />
+);

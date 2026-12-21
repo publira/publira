@@ -3,7 +3,7 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
 import * as PasswordInput from "@publira/ui-components/password-input";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -78,11 +78,11 @@ export const EmailChangeForm = () => (
               placeholder="••••••••"
               required
             />
-            <PasswordInput.Toggle>
-              <Suspense fallback={null}>
+            <Suspense fallback={null}>
+              <PasswordInput.Toggle>
                 <Message message="platform.common.show_password" />
-              </Suspense>
-            </PasswordInput.Toggle>
+              </PasswordInput.Toggle>
+            </Suspense>
           </PasswordInput.Root>
           <Field.Description>
             <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>
@@ -93,11 +93,11 @@ export const EmailChangeForm = () => (
       </Field.Root>
 
       <div className="mt-2 flex justify-end gap-2">
-        <ActionForm.Submit>
-          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+        <Suspense fallback={<SkeletonButton className="w-40" />}>
+          <ActionForm.Submit>
             <Message message="platform.settings.email_change_submit" />
-          </Suspense>
-        </ActionForm.Submit>
+          </ActionForm.Submit>
+        </Suspense>
       </div>
     </ActionForm.Root>
   </ConsoleSection.Root>

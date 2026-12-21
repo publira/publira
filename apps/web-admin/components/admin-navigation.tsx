@@ -94,18 +94,20 @@ export const AdminNavigation = () => (
   <ConsoleSidebar.Navigation hrefs={hrefs}>
     <ConsoleSidebar.NavigationSection>
       <ConsoleSidebar.NavigationItems>
-        <ConsoleSidebar.NavigationItem href="/">
-          <ConsoleSidebar.NavigationItemIcon>
-            <DashboardIcon className="size-4" />
-          </ConsoleSidebar.NavigationItemIcon>
-          <ConsoleSidebar.NavigationItemHeading>
-            <ConsoleSidebar.NavigationItemLabel>
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <Suspense
+          fallback={<ConsoleSidebar.NavigationItemSkeleton className="w-24" />}
+        >
+          <ConsoleSidebar.NavigationItem href="/">
+            <ConsoleSidebar.NavigationItemIcon>
+              <DashboardIcon className="size-4" />
+            </ConsoleSidebar.NavigationItemIcon>
+            <ConsoleSidebar.NavigationItemHeading>
+              <ConsoleSidebar.NavigationItemLabel>
                 <Message message="admin.nav.dashboard_label" />
-              </Suspense>
-            </ConsoleSidebar.NavigationItemLabel>
-          </ConsoleSidebar.NavigationItemHeading>
-        </ConsoleSidebar.NavigationItem>
+              </ConsoleSidebar.NavigationItemLabel>
+            </ConsoleSidebar.NavigationItemHeading>
+          </ConsoleSidebar.NavigationItem>
+        </Suspense>
       </ConsoleSidebar.NavigationItems>
     </ConsoleSidebar.NavigationSection>
     <ConsoleSidebar.NavigationSection>
@@ -115,78 +117,90 @@ export const AdminNavigation = () => (
         </Suspense>
       </ConsoleSidebar.NavigationTitle>
       <ConsoleSidebar.NavigationItems>
-        <ConsoleSidebar.NavigationItem href="/series">
-          <ConsoleSidebar.NavigationItemIcon>
-            <CollectionIcon className="size-4" />
-          </ConsoleSidebar.NavigationItemIcon>
-          <ConsoleSidebar.NavigationItemHeading>
-            <ConsoleSidebar.NavigationItemLabel>
-              <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+        <Suspense
+          fallback={<ConsoleSidebar.NavigationItemSkeleton className="w-20" />}
+        >
+          <ConsoleSidebar.NavigationItem href="/series">
+            <ConsoleSidebar.NavigationItemIcon>
+              <CollectionIcon className="size-4" />
+            </ConsoleSidebar.NavigationItemIcon>
+            <ConsoleSidebar.NavigationItemHeading>
+              <ConsoleSidebar.NavigationItemLabel>
                 <Message message="admin.nav.series_label" />
-              </Suspense>
-            </ConsoleSidebar.NavigationItemLabel>
-          </ConsoleSidebar.NavigationItemHeading>
-        </ConsoleSidebar.NavigationItem>
-        <ConsoleSidebar.NavigationItem href="/calendar">
-          <ConsoleSidebar.NavigationItemIcon>
-            <CalendarIcon className="size-4" />
-          </ConsoleSidebar.NavigationItemIcon>
-          <ConsoleSidebar.NavigationItemHeading>
-            <ConsoleSidebar.NavigationItemLabel>
-              <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+              </ConsoleSidebar.NavigationItemLabel>
+            </ConsoleSidebar.NavigationItemHeading>
+          </ConsoleSidebar.NavigationItem>
+        </Suspense>
+        <Suspense
+          fallback={<ConsoleSidebar.NavigationItemSkeleton className="w-16" />}
+        >
+          <ConsoleSidebar.NavigationItem href="/calendar">
+            <ConsoleSidebar.NavigationItemIcon>
+              <CalendarIcon className="size-4" />
+            </ConsoleSidebar.NavigationItemIcon>
+            <ConsoleSidebar.NavigationItemHeading>
+              <ConsoleSidebar.NavigationItemLabel>
                 <Message message="admin.nav.calendar_label" />
-              </Suspense>
-            </ConsoleSidebar.NavigationItemLabel>
-          </ConsoleSidebar.NavigationItemHeading>
-        </ConsoleSidebar.NavigationItem>
-        <ConsoleSidebar.NavigationItem href="/labels">
-          <ConsoleSidebar.NavigationItemIcon>
-            <TagIcon className="size-4" />
-          </ConsoleSidebar.NavigationItemIcon>
-          <ConsoleSidebar.NavigationItemHeading>
-            <ConsoleSidebar.NavigationItemLabel>
-              <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+              </ConsoleSidebar.NavigationItemLabel>
+            </ConsoleSidebar.NavigationItemHeading>
+          </ConsoleSidebar.NavigationItem>
+        </Suspense>
+        <Suspense
+          fallback={<ConsoleSidebar.NavigationItemSkeleton className="w-16" />}
+        >
+          <ConsoleSidebar.NavigationItem href="/labels">
+            <ConsoleSidebar.NavigationItemIcon>
+              <TagIcon className="size-4" />
+            </ConsoleSidebar.NavigationItemIcon>
+            <ConsoleSidebar.NavigationItemHeading>
+              <ConsoleSidebar.NavigationItemLabel>
                 <Message message="admin.nav.labels_label" />
-              </Suspense>
-            </ConsoleSidebar.NavigationItemLabel>
-          </ConsoleSidebar.NavigationItemHeading>
-        </ConsoleSidebar.NavigationItem>
-        <ConsoleSidebar.NavigationItem href="/creators">
-          <ConsoleSidebar.NavigationItemIcon>
-            <PenLineIcon className="size-4" />
-          </ConsoleSidebar.NavigationItemIcon>
-          <ConsoleSidebar.NavigationItemHeading>
-            <ConsoleSidebar.NavigationItemLabel>
-              <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+              </ConsoleSidebar.NavigationItemLabel>
+            </ConsoleSidebar.NavigationItemHeading>
+          </ConsoleSidebar.NavigationItem>
+        </Suspense>
+        <Suspense
+          fallback={<ConsoleSidebar.NavigationItemSkeleton className="w-12" />}
+        >
+          <ConsoleSidebar.NavigationItem href="/creators">
+            <ConsoleSidebar.NavigationItemIcon>
+              <PenLineIcon className="size-4" />
+            </ConsoleSidebar.NavigationItemIcon>
+            <ConsoleSidebar.NavigationItemHeading>
+              <ConsoleSidebar.NavigationItemLabel>
                 <Message message="admin.nav.creators_label" />
-              </Suspense>
-            </ConsoleSidebar.NavigationItemLabel>
-          </ConsoleSidebar.NavigationItemHeading>
-        </ConsoleSidebar.NavigationItem>
-        <ConsoleSidebar.NavigationItem href="/creator-roles">
-          <ConsoleSidebar.NavigationItemIcon>
-            <IdCardIcon className="size-4" />
-          </ConsoleSidebar.NavigationItemIcon>
-          <ConsoleSidebar.NavigationItemHeading>
-            <ConsoleSidebar.NavigationItemLabel>
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+              </ConsoleSidebar.NavigationItemLabel>
+            </ConsoleSidebar.NavigationItemHeading>
+          </ConsoleSidebar.NavigationItem>
+        </Suspense>
+        <Suspense
+          fallback={<ConsoleSidebar.NavigationItemSkeleton className="w-24" />}
+        >
+          <ConsoleSidebar.NavigationItem href="/creator-roles">
+            <ConsoleSidebar.NavigationItemIcon>
+              <IdCardIcon className="size-4" />
+            </ConsoleSidebar.NavigationItemIcon>
+            <ConsoleSidebar.NavigationItemHeading>
+              <ConsoleSidebar.NavigationItemLabel>
                 <Message message="admin.nav.creator_roles_label" />
-              </Suspense>
-            </ConsoleSidebar.NavigationItemLabel>
-          </ConsoleSidebar.NavigationItemHeading>
-        </ConsoleSidebar.NavigationItem>
-        <ConsoleSidebar.NavigationItem href="/genres">
-          <ConsoleSidebar.NavigationItemIcon>
-            <ShapesIcon className="size-4" />
-          </ConsoleSidebar.NavigationItemIcon>
-          <ConsoleSidebar.NavigationItemHeading>
-            <ConsoleSidebar.NavigationItemLabel>
-              <Suspense fallback={<SkeletonLine className="h-4 w-14" />}>
+              </ConsoleSidebar.NavigationItemLabel>
+            </ConsoleSidebar.NavigationItemHeading>
+          </ConsoleSidebar.NavigationItem>
+        </Suspense>
+        <Suspense
+          fallback={<ConsoleSidebar.NavigationItemSkeleton className="w-14" />}
+        >
+          <ConsoleSidebar.NavigationItem href="/genres">
+            <ConsoleSidebar.NavigationItemIcon>
+              <ShapesIcon className="size-4" />
+            </ConsoleSidebar.NavigationItemIcon>
+            <ConsoleSidebar.NavigationItemHeading>
+              <ConsoleSidebar.NavigationItemLabel>
                 <Message message="admin.nav.genres_label" />
-              </Suspense>
-            </ConsoleSidebar.NavigationItemLabel>
-          </ConsoleSidebar.NavigationItemHeading>
-        </ConsoleSidebar.NavigationItem>
+              </ConsoleSidebar.NavigationItemLabel>
+            </ConsoleSidebar.NavigationItemHeading>
+          </ConsoleSidebar.NavigationItem>
+        </Suspense>
       </ConsoleSidebar.NavigationItems>
     </ConsoleSidebar.NavigationSection>
     <ConsoleSidebar.NavigationSection>
@@ -196,42 +210,48 @@ export const AdminNavigation = () => (
         </Suspense>
       </ConsoleSidebar.NavigationTitle>
       <ConsoleSidebar.NavigationItems>
-        <ConsoleSidebar.NavigationItem href="/pages">
-          <ConsoleSidebar.NavigationItemIcon>
-            <FileTextIcon className="size-4" />
-          </ConsoleSidebar.NavigationItemIcon>
-          <ConsoleSidebar.NavigationItemHeading>
-            <ConsoleSidebar.NavigationItemLabel>
-              <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        <Suspense
+          fallback={<ConsoleSidebar.NavigationItemSkeleton className="w-16" />}
+        >
+          <ConsoleSidebar.NavigationItem href="/pages">
+            <ConsoleSidebar.NavigationItemIcon>
+              <FileTextIcon className="size-4" />
+            </ConsoleSidebar.NavigationItemIcon>
+            <ConsoleSidebar.NavigationItemHeading>
+              <ConsoleSidebar.NavigationItemLabel>
                 <Message message="admin.nav.pages_label" />
-              </Suspense>
-            </ConsoleSidebar.NavigationItemLabel>
-          </ConsoleSidebar.NavigationItemHeading>
-        </ConsoleSidebar.NavigationItem>
-        <ConsoleSidebar.NavigationItem href="/announcements">
-          <ConsoleSidebar.NavigationItemIcon>
-            <MegaphoneIcon className="size-4" />
-          </ConsoleSidebar.NavigationItemIcon>
-          <ConsoleSidebar.NavigationItemHeading>
-            <ConsoleSidebar.NavigationItemLabel>
-              <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+              </ConsoleSidebar.NavigationItemLabel>
+            </ConsoleSidebar.NavigationItemHeading>
+          </ConsoleSidebar.NavigationItem>
+        </Suspense>
+        <Suspense
+          fallback={<ConsoleSidebar.NavigationItemSkeleton className="w-20" />}
+        >
+          <ConsoleSidebar.NavigationItem href="/announcements">
+            <ConsoleSidebar.NavigationItemIcon>
+              <MegaphoneIcon className="size-4" />
+            </ConsoleSidebar.NavigationItemIcon>
+            <ConsoleSidebar.NavigationItemHeading>
+              <ConsoleSidebar.NavigationItemLabel>
                 <Message message="admin.nav.announcements_label" />
-              </Suspense>
-            </ConsoleSidebar.NavigationItemLabel>
-          </ConsoleSidebar.NavigationItemHeading>
-        </ConsoleSidebar.NavigationItem>
-        <ConsoleSidebar.NavigationItem href="/campaign-banners">
-          <ConsoleSidebar.NavigationItemIcon>
-            <ImageIcon className="size-4" />
-          </ConsoleSidebar.NavigationItemIcon>
-          <ConsoleSidebar.NavigationItemHeading>
-            <ConsoleSidebar.NavigationItemLabel>
-              <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+              </ConsoleSidebar.NavigationItemLabel>
+            </ConsoleSidebar.NavigationItemHeading>
+          </ConsoleSidebar.NavigationItem>
+        </Suspense>
+        <Suspense
+          fallback={<ConsoleSidebar.NavigationItemSkeleton className="w-28" />}
+        >
+          <ConsoleSidebar.NavigationItem href="/campaign-banners">
+            <ConsoleSidebar.NavigationItemIcon>
+              <ImageIcon className="size-4" />
+            </ConsoleSidebar.NavigationItemIcon>
+            <ConsoleSidebar.NavigationItemHeading>
+              <ConsoleSidebar.NavigationItemLabel>
                 <Message message="admin.nav.campaign_banners_label" />
-              </Suspense>
-            </ConsoleSidebar.NavigationItemLabel>
-          </ConsoleSidebar.NavigationItemHeading>
-        </ConsoleSidebar.NavigationItem>
+              </ConsoleSidebar.NavigationItemLabel>
+            </ConsoleSidebar.NavigationItemHeading>
+          </ConsoleSidebar.NavigationItem>
+        </Suspense>
       </ConsoleSidebar.NavigationItems>
     </ConsoleSidebar.NavigationSection>
     <ConsoleSidebar.NavigationSection>
@@ -243,65 +263,79 @@ export const AdminNavigation = () => (
       <ConsoleSidebar.NavigationItems>
         <Suspense fallback={null}>
           <TenantAdminOnly>
-            <ConsoleSidebar.NavigationItem href="/readers">
-              <ConsoleSidebar.NavigationItemIcon>
-                <UserIcon className="size-4" />
-              </ConsoleSidebar.NavigationItemIcon>
-              <ConsoleSidebar.NavigationItemHeading>
-                <ConsoleSidebar.NavigationItemLabel>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+            <Suspense
+              fallback={
+                <ConsoleSidebar.NavigationItemSkeleton className="w-16" />
+              }
+            >
+              <ConsoleSidebar.NavigationItem href="/readers">
+                <ConsoleSidebar.NavigationItemIcon>
+                  <UserIcon className="size-4" />
+                </ConsoleSidebar.NavigationItemIcon>
+                <ConsoleSidebar.NavigationItemHeading>
+                  <ConsoleSidebar.NavigationItemLabel>
                     <Message message="admin.nav.readers_label" />
-                  </Suspense>
-                </ConsoleSidebar.NavigationItemLabel>
-              </ConsoleSidebar.NavigationItemHeading>
-            </ConsoleSidebar.NavigationItem>
+                  </ConsoleSidebar.NavigationItemLabel>
+                </ConsoleSidebar.NavigationItemHeading>
+              </ConsoleSidebar.NavigationItem>
+            </Suspense>
           </TenantAdminOnly>
         </Suspense>
-        <ConsoleSidebar.NavigationItem href="/comments">
-          <ConsoleSidebar.NavigationItemIcon>
-            <CommentIcon className="size-4" />
-          </ConsoleSidebar.NavigationItemIcon>
-          <ConsoleSidebar.NavigationItemHeading>
-            <ConsoleSidebar.NavigationItemLabel>
-              <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+        <Suspense
+          fallback={<ConsoleSidebar.NavigationItemSkeleton className="w-20" />}
+        >
+          <ConsoleSidebar.NavigationItem href="/comments">
+            <ConsoleSidebar.NavigationItemIcon>
+              <CommentIcon className="size-4" />
+            </ConsoleSidebar.NavigationItemIcon>
+            <ConsoleSidebar.NavigationItemHeading>
+              <ConsoleSidebar.NavigationItemLabel>
                 <Message message="admin.nav.comments_label" />
-              </Suspense>
-            </ConsoleSidebar.NavigationItemLabel>
-            {/* The queue size rides on the entry itself so a backlog is
+              </ConsoleSidebar.NavigationItemLabel>
+              {/* The queue size rides on the entry itself so a backlog is
                 visible from whichever screen the operator happens to be on. */}
-            <PendingCommentBadgeErrorCatch>
-              <Suspense fallback={null}>
-                <PendingCommentBadge />
-              </Suspense>
-            </PendingCommentBadgeErrorCatch>
-          </ConsoleSidebar.NavigationItemHeading>
-        </ConsoleSidebar.NavigationItem>
+              <PendingCommentBadgeErrorCatch>
+                <Suspense fallback={null}>
+                  <PendingCommentBadge />
+                </Suspense>
+              </PendingCommentBadgeErrorCatch>
+            </ConsoleSidebar.NavigationItemHeading>
+          </ConsoleSidebar.NavigationItem>
+        </Suspense>
         <Suspense fallback={null}>
           <TenantAdminOnly>
-            <ConsoleSidebar.NavigationItem href="/contact-messages">
-              <ConsoleSidebar.NavigationItemIcon>
-                <MailIcon className="size-4" />
-              </ConsoleSidebar.NavigationItemIcon>
-              <ConsoleSidebar.NavigationItemHeading>
-                <ConsoleSidebar.NavigationItemLabel>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+            <Suspense
+              fallback={
+                <ConsoleSidebar.NavigationItemSkeleton className="w-28" />
+              }
+            >
+              <ConsoleSidebar.NavigationItem href="/contact-messages">
+                <ConsoleSidebar.NavigationItemIcon>
+                  <MailIcon className="size-4" />
+                </ConsoleSidebar.NavigationItemIcon>
+                <ConsoleSidebar.NavigationItemHeading>
+                  <ConsoleSidebar.NavigationItemLabel>
                     <Message message="admin.nav.contact_messages_label" />
-                  </Suspense>
-                </ConsoleSidebar.NavigationItemLabel>
-              </ConsoleSidebar.NavigationItemHeading>
-            </ConsoleSidebar.NavigationItem>
-            <ConsoleSidebar.NavigationItem href="/access-tickets">
-              <ConsoleSidebar.NavigationItemIcon>
-                <TicketIcon className="size-4" />
-              </ConsoleSidebar.NavigationItemIcon>
-              <ConsoleSidebar.NavigationItemHeading>
-                <ConsoleSidebar.NavigationItemLabel>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+                  </ConsoleSidebar.NavigationItemLabel>
+                </ConsoleSidebar.NavigationItemHeading>
+              </ConsoleSidebar.NavigationItem>
+            </Suspense>
+            <Suspense
+              fallback={
+                <ConsoleSidebar.NavigationItemSkeleton className="w-28" />
+              }
+            >
+              <ConsoleSidebar.NavigationItem href="/access-tickets">
+                <ConsoleSidebar.NavigationItemIcon>
+                  <TicketIcon className="size-4" />
+                </ConsoleSidebar.NavigationItemIcon>
+                <ConsoleSidebar.NavigationItemHeading>
+                  <ConsoleSidebar.NavigationItemLabel>
                     <Message message="admin.nav.access_tickets_label" />
-                  </Suspense>
-                </ConsoleSidebar.NavigationItemLabel>
-              </ConsoleSidebar.NavigationItemHeading>
-            </ConsoleSidebar.NavigationItem>
+                  </ConsoleSidebar.NavigationItemLabel>
+                </ConsoleSidebar.NavigationItemHeading>
+              </ConsoleSidebar.NavigationItem>
+            </Suspense>
           </TenantAdminOnly>
         </Suspense>
       </ConsoleSidebar.NavigationItems>
@@ -315,56 +349,66 @@ export const AdminNavigation = () => (
       <ConsoleSidebar.NavigationItems>
         <Suspense fallback={null}>
           <TenantAdminOnly>
-            <ConsoleSidebar.NavigationItem href="/analytics/revenue">
-              <ConsoleSidebar.NavigationItemIcon>
-                <TrendingUpIcon className="size-4" />
-              </ConsoleSidebar.NavigationItemIcon>
-              <ConsoleSidebar.NavigationItemHeading>
-                <ConsoleSidebar.NavigationItemLabel>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+            <Suspense
+              fallback={
+                <ConsoleSidebar.NavigationItemSkeleton className="w-16" />
+              }
+            >
+              <ConsoleSidebar.NavigationItem href="/analytics/revenue">
+                <ConsoleSidebar.NavigationItemIcon>
+                  <TrendingUpIcon className="size-4" />
+                </ConsoleSidebar.NavigationItemIcon>
+                <ConsoleSidebar.NavigationItemHeading>
+                  <ConsoleSidebar.NavigationItemLabel>
                     <Message message="admin.nav.revenue_label" />
-                  </Suspense>
-                </ConsoleSidebar.NavigationItemLabel>
-              </ConsoleSidebar.NavigationItemHeading>
-            </ConsoleSidebar.NavigationItem>
+                  </ConsoleSidebar.NavigationItemLabel>
+                </ConsoleSidebar.NavigationItemHeading>
+              </ConsoleSidebar.NavigationItem>
+            </Suspense>
           </TenantAdminOnly>
         </Suspense>
-        <ConsoleSidebar.NavigationItem href="/analytics/audience">
-          <ConsoleSidebar.NavigationItemIcon>
-            <HeartIcon className="size-4" />
-          </ConsoleSidebar.NavigationItemIcon>
-          <ConsoleSidebar.NavigationItemHeading>
-            <ConsoleSidebar.NavigationItemLabel>
-              <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        <Suspense
+          fallback={<ConsoleSidebar.NavigationItemSkeleton className="w-16" />}
+        >
+          <ConsoleSidebar.NavigationItem href="/analytics/audience">
+            <ConsoleSidebar.NavigationItemIcon>
+              <HeartIcon className="size-4" />
+            </ConsoleSidebar.NavigationItemIcon>
+            <ConsoleSidebar.NavigationItemHeading>
+              <ConsoleSidebar.NavigationItemLabel>
                 <Message message="admin.nav.audience_label" />
-              </Suspense>
-            </ConsoleSidebar.NavigationItemLabel>
-          </ConsoleSidebar.NavigationItemHeading>
-        </ConsoleSidebar.NavigationItem>
-        <ConsoleSidebar.NavigationItem href="/analytics/episodes">
-          <ConsoleSidebar.NavigationItemIcon>
-            <BookOpenIcon className="size-4" />
-          </ConsoleSidebar.NavigationItemIcon>
-          <ConsoleSidebar.NavigationItemHeading>
-            <ConsoleSidebar.NavigationItemLabel>
-              <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+              </ConsoleSidebar.NavigationItemLabel>
+            </ConsoleSidebar.NavigationItemHeading>
+          </ConsoleSidebar.NavigationItem>
+        </Suspense>
+        <Suspense
+          fallback={<ConsoleSidebar.NavigationItemSkeleton className="w-16" />}
+        >
+          <ConsoleSidebar.NavigationItem href="/analytics/episodes">
+            <ConsoleSidebar.NavigationItemIcon>
+              <BookOpenIcon className="size-4" />
+            </ConsoleSidebar.NavigationItemIcon>
+            <ConsoleSidebar.NavigationItemHeading>
+              <ConsoleSidebar.NavigationItemLabel>
                 <Message message="admin.nav.episodes_label" />
-              </Suspense>
-            </ConsoleSidebar.NavigationItemLabel>
-          </ConsoleSidebar.NavigationItemHeading>
-        </ConsoleSidebar.NavigationItem>
-        <ConsoleSidebar.NavigationItem href="/analytics/cohorts">
-          <ConsoleSidebar.NavigationItemIcon>
-            <ChartIcon className="size-4" />
-          </ConsoleSidebar.NavigationItemIcon>
-          <ConsoleSidebar.NavigationItemHeading>
-            <ConsoleSidebar.NavigationItemLabel>
-              <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+              </ConsoleSidebar.NavigationItemLabel>
+            </ConsoleSidebar.NavigationItemHeading>
+          </ConsoleSidebar.NavigationItem>
+        </Suspense>
+        <Suspense
+          fallback={<ConsoleSidebar.NavigationItemSkeleton className="w-16" />}
+        >
+          <ConsoleSidebar.NavigationItem href="/analytics/cohorts">
+            <ConsoleSidebar.NavigationItemIcon>
+              <ChartIcon className="size-4" />
+            </ConsoleSidebar.NavigationItemIcon>
+            <ConsoleSidebar.NavigationItemHeading>
+              <ConsoleSidebar.NavigationItemLabel>
                 <Message message="admin.nav.cohorts_label" />
-              </Suspense>
-            </ConsoleSidebar.NavigationItemLabel>
-          </ConsoleSidebar.NavigationItemHeading>
-        </ConsoleSidebar.NavigationItem>
+              </ConsoleSidebar.NavigationItemLabel>
+            </ConsoleSidebar.NavigationItemHeading>
+          </ConsoleSidebar.NavigationItem>
+        </Suspense>
       </ConsoleSidebar.NavigationItems>
     </ConsoleSidebar.NavigationSection>
     {/* Royalties is a tenant admin's alone, so the section title goes with it
@@ -378,18 +422,22 @@ export const AdminNavigation = () => (
             </Suspense>
           </ConsoleSidebar.NavigationTitle>
           <ConsoleSidebar.NavigationItems>
-            <ConsoleSidebar.NavigationItem href="/royalties">
-              <ConsoleSidebar.NavigationItemIcon>
-                <CoinsIcon className="size-4" />
-              </ConsoleSidebar.NavigationItemIcon>
-              <ConsoleSidebar.NavigationItemHeading>
-                <ConsoleSidebar.NavigationItemLabel>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+            <Suspense
+              fallback={
+                <ConsoleSidebar.NavigationItemSkeleton className="w-20" />
+              }
+            >
+              <ConsoleSidebar.NavigationItem href="/royalties">
+                <ConsoleSidebar.NavigationItemIcon>
+                  <CoinsIcon className="size-4" />
+                </ConsoleSidebar.NavigationItemIcon>
+                <ConsoleSidebar.NavigationItemHeading>
+                  <ConsoleSidebar.NavigationItemLabel>
                     <Message message="admin.nav.royalties_label" />
-                  </Suspense>
-                </ConsoleSidebar.NavigationItemLabel>
-              </ConsoleSidebar.NavigationItemHeading>
-            </ConsoleSidebar.NavigationItem>
+                  </ConsoleSidebar.NavigationItemLabel>
+                </ConsoleSidebar.NavigationItemHeading>
+              </ConsoleSidebar.NavigationItem>
+            </Suspense>
           </ConsoleSidebar.NavigationItems>
         </ConsoleSidebar.NavigationSection>
       </TenantAdminOnly>
@@ -405,66 +453,86 @@ export const AdminNavigation = () => (
             </Suspense>
           </ConsoleSidebar.NavigationTitle>
           <ConsoleSidebar.NavigationItems>
-            <ConsoleSidebar.NavigationItem href="/purchases">
-              <ConsoleSidebar.NavigationItemIcon>
-                <ReceiptIcon className="size-4" />
-              </ConsoleSidebar.NavigationItemIcon>
-              <ConsoleSidebar.NavigationItemHeading>
-                <ConsoleSidebar.NavigationItemLabel>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+            <Suspense
+              fallback={
+                <ConsoleSidebar.NavigationItemSkeleton className="w-20" />
+              }
+            >
+              <ConsoleSidebar.NavigationItem href="/purchases">
+                <ConsoleSidebar.NavigationItemIcon>
+                  <ReceiptIcon className="size-4" />
+                </ConsoleSidebar.NavigationItemIcon>
+                <ConsoleSidebar.NavigationItemHeading>
+                  <ConsoleSidebar.NavigationItemLabel>
                     <Message message="admin.nav.purchases_label" />
-                  </Suspense>
-                </ConsoleSidebar.NavigationItemLabel>
-              </ConsoleSidebar.NavigationItemHeading>
-            </ConsoleSidebar.NavigationItem>
-            <ConsoleSidebar.NavigationItem href="/reconciliation">
-              <ConsoleSidebar.NavigationItemIcon>
-                <ScaleIcon className="size-4" />
-              </ConsoleSidebar.NavigationItemIcon>
-              <ConsoleSidebar.NavigationItemHeading>
-                <ConsoleSidebar.NavigationItemLabel>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                  </ConsoleSidebar.NavigationItemLabel>
+                </ConsoleSidebar.NavigationItemHeading>
+              </ConsoleSidebar.NavigationItem>
+            </Suspense>
+            <Suspense
+              fallback={
+                <ConsoleSidebar.NavigationItemSkeleton className="w-24" />
+              }
+            >
+              <ConsoleSidebar.NavigationItem href="/reconciliation">
+                <ConsoleSidebar.NavigationItemIcon>
+                  <ScaleIcon className="size-4" />
+                </ConsoleSidebar.NavigationItemIcon>
+                <ConsoleSidebar.NavigationItemHeading>
+                  <ConsoleSidebar.NavigationItemLabel>
                     <Message message="admin.nav.reconciliation_label" />
-                  </Suspense>
-                </ConsoleSidebar.NavigationItemLabel>
-              </ConsoleSidebar.NavigationItemHeading>
-            </ConsoleSidebar.NavigationItem>
-            <ConsoleSidebar.NavigationItem href="/promotion-codes">
-              <ConsoleSidebar.NavigationItemIcon>
-                <TicketPercentIcon className="size-4" />
-              </ConsoleSidebar.NavigationItemIcon>
-              <ConsoleSidebar.NavigationItemHeading>
-                <ConsoleSidebar.NavigationItemLabel>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+                  </ConsoleSidebar.NavigationItemLabel>
+                </ConsoleSidebar.NavigationItemHeading>
+              </ConsoleSidebar.NavigationItem>
+            </Suspense>
+            <Suspense
+              fallback={
+                <ConsoleSidebar.NavigationItemSkeleton className="w-28" />
+              }
+            >
+              <ConsoleSidebar.NavigationItem href="/promotion-codes">
+                <ConsoleSidebar.NavigationItemIcon>
+                  <TicketPercentIcon className="size-4" />
+                </ConsoleSidebar.NavigationItemIcon>
+                <ConsoleSidebar.NavigationItemHeading>
+                  <ConsoleSidebar.NavigationItemLabel>
                     <Message message="admin.nav.promotion_codes_label" />
-                  </Suspense>
-                </ConsoleSidebar.NavigationItemLabel>
-              </ConsoleSidebar.NavigationItemHeading>
-            </ConsoleSidebar.NavigationItem>
-            <ConsoleSidebar.NavigationItem href="/subscription-plans">
-              <ConsoleSidebar.NavigationItemIcon>
-                <RepeatIcon className="size-4" />
-              </ConsoleSidebar.NavigationItemIcon>
-              <ConsoleSidebar.NavigationItemHeading>
-                <ConsoleSidebar.NavigationItemLabel>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+                  </ConsoleSidebar.NavigationItemLabel>
+                </ConsoleSidebar.NavigationItemHeading>
+              </ConsoleSidebar.NavigationItem>
+            </Suspense>
+            <Suspense
+              fallback={
+                <ConsoleSidebar.NavigationItemSkeleton className="w-28" />
+              }
+            >
+              <ConsoleSidebar.NavigationItem href="/subscription-plans">
+                <ConsoleSidebar.NavigationItemIcon>
+                  <RepeatIcon className="size-4" />
+                </ConsoleSidebar.NavigationItemIcon>
+                <ConsoleSidebar.NavigationItemHeading>
+                  <ConsoleSidebar.NavigationItemLabel>
                     <Message message="admin.nav.subscription_plans_label" />
-                  </Suspense>
-                </ConsoleSidebar.NavigationItemLabel>
-              </ConsoleSidebar.NavigationItemHeading>
-            </ConsoleSidebar.NavigationItem>
-            <ConsoleSidebar.NavigationItem href="/integrations/payment">
-              <ConsoleSidebar.NavigationItemIcon>
-                <CreditCardIcon className="size-4" />
-              </ConsoleSidebar.NavigationItemIcon>
-              <ConsoleSidebar.NavigationItemHeading>
-                <ConsoleSidebar.NavigationItemLabel>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                  </ConsoleSidebar.NavigationItemLabel>
+                </ConsoleSidebar.NavigationItemHeading>
+              </ConsoleSidebar.NavigationItem>
+            </Suspense>
+            <Suspense
+              fallback={
+                <ConsoleSidebar.NavigationItemSkeleton className="w-24" />
+              }
+            >
+              <ConsoleSidebar.NavigationItem href="/integrations/payment">
+                <ConsoleSidebar.NavigationItemIcon>
+                  <CreditCardIcon className="size-4" />
+                </ConsoleSidebar.NavigationItemIcon>
+                <ConsoleSidebar.NavigationItemHeading>
+                  <ConsoleSidebar.NavigationItemLabel>
                     <Message message="admin.nav.payment_label" />
-                  </Suspense>
-                </ConsoleSidebar.NavigationItemLabel>
-              </ConsoleSidebar.NavigationItemHeading>
-            </ConsoleSidebar.NavigationItem>
+                  </ConsoleSidebar.NavigationItemLabel>
+                </ConsoleSidebar.NavigationItemHeading>
+              </ConsoleSidebar.NavigationItem>
+            </Suspense>
             <Suspense fallback={null}>
               <CoinsNavigationItem />
             </Suspense>
@@ -481,82 +549,104 @@ export const AdminNavigation = () => (
       <ConsoleSidebar.NavigationItems>
         <Suspense fallback={null}>
           <TenantAdminOnly>
-            <ConsoleSidebar.NavigationItem href="/integrations/email">
-              <ConsoleSidebar.NavigationItemIcon>
-                <SendIcon className="size-4" />
-              </ConsoleSidebar.NavigationItemIcon>
-              <ConsoleSidebar.NavigationItemHeading>
-                <ConsoleSidebar.NavigationItemLabel>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+            <Suspense
+              fallback={
+                <ConsoleSidebar.NavigationItemSkeleton className="w-16" />
+              }
+            >
+              <ConsoleSidebar.NavigationItem href="/integrations/email">
+                <ConsoleSidebar.NavigationItemIcon>
+                  <SendIcon className="size-4" />
+                </ConsoleSidebar.NavigationItemIcon>
+                <ConsoleSidebar.NavigationItemHeading>
+                  <ConsoleSidebar.NavigationItemLabel>
                     <Message message="admin.nav.email_label" />
-                  </Suspense>
-                </ConsoleSidebar.NavigationItemLabel>
-              </ConsoleSidebar.NavigationItemHeading>
-            </ConsoleSidebar.NavigationItem>
-            <ConsoleSidebar.NavigationItem href="/integrations/mobile-push">
-              <ConsoleSidebar.NavigationItemIcon>
-                <BellIcon className="size-4" />
-              </ConsoleSidebar.NavigationItemIcon>
-              <ConsoleSidebar.NavigationItemHeading>
-                <ConsoleSidebar.NavigationItemLabel>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                  </ConsoleSidebar.NavigationItemLabel>
+                </ConsoleSidebar.NavigationItemHeading>
+              </ConsoleSidebar.NavigationItem>
+            </Suspense>
+            <Suspense
+              fallback={
+                <ConsoleSidebar.NavigationItemSkeleton className="w-24" />
+              }
+            >
+              <ConsoleSidebar.NavigationItem href="/integrations/mobile-push">
+                <ConsoleSidebar.NavigationItemIcon>
+                  <BellIcon className="size-4" />
+                </ConsoleSidebar.NavigationItemIcon>
+                <ConsoleSidebar.NavigationItemHeading>
+                  <ConsoleSidebar.NavigationItemLabel>
                     <Message message="admin.nav.mobile_push_label" />
-                  </Suspense>
-                </ConsoleSidebar.NavigationItemLabel>
-              </ConsoleSidebar.NavigationItemHeading>
-            </ConsoleSidebar.NavigationItem>
+                  </ConsoleSidebar.NavigationItemLabel>
+                </ConsoleSidebar.NavigationItemHeading>
+              </ConsoleSidebar.NavigationItem>
+            </Suspense>
           </TenantAdminOnly>
         </Suspense>
-        <ConsoleSidebar.NavigationItem href="/integrations/app-links">
-          <ConsoleSidebar.NavigationItemIcon>
-            <LinkIcon className="size-4" />
-          </ConsoleSidebar.NavigationItemIcon>
-          <ConsoleSidebar.NavigationItemHeading>
-            <ConsoleSidebar.NavigationItemLabel>
-              <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+        <Suspense
+          fallback={<ConsoleSidebar.NavigationItemSkeleton className="w-20" />}
+        >
+          <ConsoleSidebar.NavigationItem href="/integrations/app-links">
+            <ConsoleSidebar.NavigationItemIcon>
+              <LinkIcon className="size-4" />
+            </ConsoleSidebar.NavigationItemIcon>
+            <ConsoleSidebar.NavigationItemHeading>
+              <ConsoleSidebar.NavigationItemLabel>
                 <Message message="admin.nav.app_links_label" />
-              </Suspense>
-            </ConsoleSidebar.NavigationItemLabel>
-          </ConsoleSidebar.NavigationItemHeading>
-        </ConsoleSidebar.NavigationItem>
+              </ConsoleSidebar.NavigationItemLabel>
+            </ConsoleSidebar.NavigationItemHeading>
+          </ConsoleSidebar.NavigationItem>
+        </Suspense>
         <Suspense fallback={null}>
           <TenantAdminOnly>
-            <ConsoleSidebar.NavigationItem href="/integrations/sign-in">
-              <ConsoleSidebar.NavigationItemIcon>
-                <KeyRoundIcon className="size-4" />
-              </ConsoleSidebar.NavigationItemIcon>
-              <ConsoleSidebar.NavigationItemHeading>
-                <ConsoleSidebar.NavigationItemLabel>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+            <Suspense
+              fallback={
+                <ConsoleSidebar.NavigationItemSkeleton className="w-16" />
+              }
+            >
+              <ConsoleSidebar.NavigationItem href="/integrations/sign-in">
+                <ConsoleSidebar.NavigationItemIcon>
+                  <KeyRoundIcon className="size-4" />
+                </ConsoleSidebar.NavigationItemIcon>
+                <ConsoleSidebar.NavigationItemHeading>
+                  <ConsoleSidebar.NavigationItemLabel>
                     <Message message="admin.nav.sign_in_label" />
-                  </Suspense>
-                </ConsoleSidebar.NavigationItemLabel>
-              </ConsoleSidebar.NavigationItemHeading>
-            </ConsoleSidebar.NavigationItem>
-            <ConsoleSidebar.NavigationItem href="/integrations/google-tag">
-              <ConsoleSidebar.NavigationItemIcon>
-                <ActivityIcon className="size-4" />
-              </ConsoleSidebar.NavigationItemIcon>
-              <ConsoleSidebar.NavigationItemHeading>
-                <ConsoleSidebar.NavigationItemLabel>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                  </ConsoleSidebar.NavigationItemLabel>
+                </ConsoleSidebar.NavigationItemHeading>
+              </ConsoleSidebar.NavigationItem>
+            </Suspense>
+            <Suspense
+              fallback={
+                <ConsoleSidebar.NavigationItemSkeleton className="w-20" />
+              }
+            >
+              <ConsoleSidebar.NavigationItem href="/integrations/google-tag">
+                <ConsoleSidebar.NavigationItemIcon>
+                  <ActivityIcon className="size-4" />
+                </ConsoleSidebar.NavigationItemIcon>
+                <ConsoleSidebar.NavigationItemHeading>
+                  <ConsoleSidebar.NavigationItemLabel>
                     <Message message="admin.nav.google_tag_label" />
-                  </Suspense>
-                </ConsoleSidebar.NavigationItemLabel>
-              </ConsoleSidebar.NavigationItemHeading>
-            </ConsoleSidebar.NavigationItem>
-            <ConsoleSidebar.NavigationItem href="/integrations/api-keys-and-webhooks">
-              <ConsoleSidebar.NavigationItemIcon>
-                <WebhookIcon className="size-4" />
-              </ConsoleSidebar.NavigationItemIcon>
-              <ConsoleSidebar.NavigationItemHeading>
-                <ConsoleSidebar.NavigationItemLabel>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                  </ConsoleSidebar.NavigationItemLabel>
+                </ConsoleSidebar.NavigationItemHeading>
+              </ConsoleSidebar.NavigationItem>
+            </Suspense>
+            <Suspense
+              fallback={
+                <ConsoleSidebar.NavigationItemSkeleton className="w-32" />
+              }
+            >
+              <ConsoleSidebar.NavigationItem href="/integrations/api-keys-and-webhooks">
+                <ConsoleSidebar.NavigationItemIcon>
+                  <WebhookIcon className="size-4" />
+                </ConsoleSidebar.NavigationItemIcon>
+                <ConsoleSidebar.NavigationItemHeading>
+                  <ConsoleSidebar.NavigationItemLabel>
                     <Message message="admin.nav.api_keys_label" />
-                  </Suspense>
-                </ConsoleSidebar.NavigationItemLabel>
-              </ConsoleSidebar.NavigationItemHeading>
-            </ConsoleSidebar.NavigationItem>
+                  </ConsoleSidebar.NavigationItemLabel>
+                </ConsoleSidebar.NavigationItemHeading>
+              </ConsoleSidebar.NavigationItem>
+            </Suspense>
           </TenantAdminOnly>
         </Suspense>
       </ConsoleSidebar.NavigationItems>
@@ -570,60 +660,72 @@ export const AdminNavigation = () => (
       <ConsoleSidebar.NavigationItems>
         <Suspense fallback={null}>
           <TenantAdminOnly>
-            <ConsoleSidebar.NavigationItem href="/members">
-              <ConsoleSidebar.NavigationItemIcon>
-                <UsersIcon className="size-4" />
-              </ConsoleSidebar.NavigationItemIcon>
-              <ConsoleSidebar.NavigationItemHeading>
-                <ConsoleSidebar.NavigationItemLabel>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+            <Suspense
+              fallback={
+                <ConsoleSidebar.NavigationItemSkeleton className="w-16" />
+              }
+            >
+              <ConsoleSidebar.NavigationItem href="/members">
+                <ConsoleSidebar.NavigationItemIcon>
+                  <UsersIcon className="size-4" />
+                </ConsoleSidebar.NavigationItemIcon>
+                <ConsoleSidebar.NavigationItemHeading>
+                  <ConsoleSidebar.NavigationItemLabel>
                     <Message message="admin.nav.members_label" />
-                  </Suspense>
-                </ConsoleSidebar.NavigationItemLabel>
-              </ConsoleSidebar.NavigationItemHeading>
-            </ConsoleSidebar.NavigationItem>
+                  </ConsoleSidebar.NavigationItemLabel>
+                </ConsoleSidebar.NavigationItemHeading>
+              </ConsoleSidebar.NavigationItem>
+            </Suspense>
           </TenantAdminOnly>
         </Suspense>
-        <ConsoleSidebar.NavigationItem href="/branding">
-          <ConsoleSidebar.NavigationItemIcon>
-            <PaletteIcon className="size-4" />
-          </ConsoleSidebar.NavigationItemIcon>
-          <ConsoleSidebar.NavigationItemHeading>
-            <ConsoleSidebar.NavigationItemLabel>
-              <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+        <Suspense
+          fallback={<ConsoleSidebar.NavigationItemSkeleton className="w-20" />}
+        >
+          <ConsoleSidebar.NavigationItem href="/branding">
+            <ConsoleSidebar.NavigationItemIcon>
+              <PaletteIcon className="size-4" />
+            </ConsoleSidebar.NavigationItemIcon>
+            <ConsoleSidebar.NavigationItemHeading>
+              <ConsoleSidebar.NavigationItemLabel>
                 <Message message="admin.nav.branding_label" />
-              </Suspense>
-            </ConsoleSidebar.NavigationItemLabel>
-          </ConsoleSidebar.NavigationItemHeading>
-        </ConsoleSidebar.NavigationItem>
+              </ConsoleSidebar.NavigationItemLabel>
+            </ConsoleSidebar.NavigationItemHeading>
+          </ConsoleSidebar.NavigationItem>
+        </Suspense>
         <Suspense fallback={null}>
           <TenantAdminOnly>
-            <ConsoleSidebar.NavigationItem href="/audit-logs">
-              <ConsoleSidebar.NavigationItemIcon>
-                <ScrollTextIcon className="size-4" />
-              </ConsoleSidebar.NavigationItemIcon>
-              <ConsoleSidebar.NavigationItemHeading>
-                <ConsoleSidebar.NavigationItemLabel>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+            <Suspense
+              fallback={
+                <ConsoleSidebar.NavigationItemSkeleton className="w-16" />
+              }
+            >
+              <ConsoleSidebar.NavigationItem href="/audit-logs">
+                <ConsoleSidebar.NavigationItemIcon>
+                  <ScrollTextIcon className="size-4" />
+                </ConsoleSidebar.NavigationItemIcon>
+                <ConsoleSidebar.NavigationItemHeading>
+                  <ConsoleSidebar.NavigationItemLabel>
                     <Message message="admin.nav.audit_label" />
-                  </Suspense>
-                </ConsoleSidebar.NavigationItemLabel>
-              </ConsoleSidebar.NavigationItemHeading>
-            </ConsoleSidebar.NavigationItem>
+                  </ConsoleSidebar.NavigationItemLabel>
+                </ConsoleSidebar.NavigationItemHeading>
+              </ConsoleSidebar.NavigationItem>
+            </Suspense>
           </TenantAdminOnly>
         </Suspense>
-        <ConsoleSidebar.NavigationItem href="/settings">
-          <ConsoleSidebar.NavigationItemIcon>
-            <SettingsIcon className="size-4" />
-          </ConsoleSidebar.NavigationItemIcon>
-          <ConsoleSidebar.NavigationItemHeading>
-            <ConsoleSidebar.NavigationItemLabel>
-              <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+        <Suspense
+          fallback={<ConsoleSidebar.NavigationItemSkeleton className="w-12" />}
+        >
+          <ConsoleSidebar.NavigationItem href="/settings">
+            <ConsoleSidebar.NavigationItemIcon>
+              <SettingsIcon className="size-4" />
+            </ConsoleSidebar.NavigationItemIcon>
+            <ConsoleSidebar.NavigationItemHeading>
+              <ConsoleSidebar.NavigationItemLabel>
                 <Message message="admin.nav.settings_label" />
-              </Suspense>
-            </ConsoleSidebar.NavigationItemLabel>
-          </ConsoleSidebar.NavigationItemHeading>
-        </ConsoleSidebar.NavigationItem>
+              </ConsoleSidebar.NavigationItemLabel>
+            </ConsoleSidebar.NavigationItemHeading>
+          </ConsoleSidebar.NavigationItem>
+        </Suspense>
       </ConsoleSidebar.NavigationItems>
     </ConsoleSidebar.NavigationSection>
   </ConsoleSidebar.Navigation>

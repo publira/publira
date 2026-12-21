@@ -5,6 +5,7 @@ export {
   ConsoleSidebarNavigationItemHeading as NavigationItemHeading,
   ConsoleSidebarNavigationItemIcon as NavigationItemIcon,
   ConsoleSidebarNavigationItemLabel as NavigationItemLabel,
+  ConsoleSidebarNavigationItemSkeleton as NavigationItemSkeleton,
   ConsoleSidebarNavigationItems as NavigationItems,
   ConsoleSidebarNavigationSection as NavigationSection,
   ConsoleSidebarNavigationTitle as NavigationTitle,

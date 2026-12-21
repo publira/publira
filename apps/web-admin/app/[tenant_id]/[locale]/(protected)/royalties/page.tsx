@@ -3,7 +3,11 @@ import * as ConsolePage from "@publira/layouts/admin/console-page";
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import { LinkButton } from "@publira/ui-components/button";
 import * as SectionError from "@publira/ui-components/section-error";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import { DEFAULT_TIME_ZONE } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
@@ -146,14 +150,14 @@ const PreviewContent = ({
         </SectionError.Description>
       </SectionError.Heading>
       <SectionError.Actions>
-        <LinkButton
-          render={<Link href="/royalties/statements" />}
-          variant="outline"
-        >
-          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <Suspense fallback={<SkeletonButton className="w-32" />}>
+          <LinkButton
+            render={<Link href="/royalties/statements" />}
+            variant="outline"
+          >
             <Message message="admin.royalties.statements_link" />
-          </Suspense>
-        </LinkButton>
+          </LinkButton>
+        </Suspense>
       </SectionError.Actions>
     </SectionError.Root>
   );
@@ -237,22 +241,22 @@ const RoyaltiesPage = ({ searchParams }: RoyaltiesPageProps) => (
             </ConsolePage.Description>
           </ConsolePage.Heading>
           <ConsolePage.Actions>
-            <LinkButton
-              render={<Link href="/royalties/statements" />}
-              variant="outline"
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+            <Suspense fallback={<SkeletonButton className="w-32" />}>
+              <LinkButton
+                render={<Link href="/royalties/statements" />}
+                variant="outline"
+              >
                 <Message message="admin.royalties.statements_link" />
-              </Suspense>
-            </LinkButton>
-            <LinkButton
-              render={<Link href="/royalties/settings" />}
-              variant="outline"
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+              </LinkButton>
+            </Suspense>
+            <Suspense fallback={<SkeletonButton className="w-32" />}>
+              <LinkButton
+                render={<Link href="/royalties/settings" />}
+                variant="outline"
+              >
                 <Message message="admin.royalties.close_settings_link" />
-              </Suspense>
-            </LinkButton>
+              </LinkButton>
+            </Suspense>
           </ConsolePage.Actions>
         </ConsolePage.Header>
         <ConsolePage.Content>

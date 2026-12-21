@@ -1,5 +1,5 @@
 import * as ActionForm from "@publira/ui-components/action-form";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -52,18 +52,16 @@ export const EpisodeReviewSubmitForm = ({
     </p>
 
     <div className="flex justify-end gap-2">
-      <ActionForm.Submit variant="outline">
-        <ActionForm.Idle>
-          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+      <Suspense fallback={<SkeletonButton className="w-40" />}>
+        <ActionForm.Submit variant="outline">
+          <ActionForm.Idle>
             <Message message="admin.series.episodes.review.submit" />
-          </Suspense>
-        </ActionForm.Idle>
-        <ActionForm.Pending>
-          <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+          </ActionForm.Idle>
+          <ActionForm.Pending>
             <Message message="admin.series.episodes.review.submitting" />
-          </Suspense>
-        </ActionForm.Pending>
-      </ActionForm.Submit>
+          </ActionForm.Pending>
+        </ActionForm.Submit>
+      </Suspense>
     </div>
   </ActionForm.Root>
 );

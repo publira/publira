@@ -176,14 +176,14 @@ const AnnouncementDetailBody = async (
   return (
     <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
       <section className="grid gap-4 border border-border bg-card p-6">
-        <LocaleLink
-          className="text-sm text-primary underline-offset-4 hover:underline"
-          href="/announcements"
-        >
-          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+        <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+          <LocaleLink
+            className="text-sm text-primary underline-offset-4 hover:underline"
+            href="/announcements"
+          >
             <Message message="storefront.announcements.back_to_list" />
-          </Suspense>
-        </LocaleLink>
+          </LocaleLink>
+        </Suspense>
         <AnnouncementFallbackNotice
           language={fallbackLanguage(locale, announcement.locale)}
         />
@@ -208,14 +208,14 @@ const AnnouncementDetailBody = async (
           </p>
           {linkUrl ? (
             <div>
-              <LocaleLink
-                className="inline-flex rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
-                href={linkUrl}
-              >
-                <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+              <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+                <LocaleLink
+                  className="inline-flex rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
+                  href={linkUrl}
+                >
                   <Message message="storefront.announcements.open_link" />
-                </Suspense>
-              </LocaleLink>
+                </LocaleLink>
+              </Suspense>
             </div>
           ) : null}
         </article>

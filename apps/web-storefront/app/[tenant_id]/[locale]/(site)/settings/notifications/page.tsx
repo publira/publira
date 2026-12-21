@@ -56,14 +56,14 @@ const NotificationsSection = async () => {
         <NotificationPreferencesGrid initialCells={preferences} />
 
         <div className="flex justify-end">
-          <button
-            className="inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
-            type="submit"
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+          <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+            <button
+              className="inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
+              type="submit"
+            >
               <Message message="storefront.settings.save" />
-            </Suspense>
-          </button>
+            </button>
+          </Suspense>
         </div>
       </form>
     </section>

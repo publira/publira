@@ -1,5 +1,9 @@
 import { LinkButton } from "@publira/ui-components/button";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -99,15 +103,15 @@ const GenreRow = ({
       <GenreRenameForm genre={genre} tenantId={tenantId} />
     </div>
     <div className="flex flex-wrap items-start gap-2">
-      <LinkButton
-        render={<Link href={`/genres/${genre.publicId}`} />}
-        size="sm"
-        variant="outline"
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+      <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
+        <LinkButton
+          render={<Link href={`/genres/${genre.publicId}`} />}
+          size="sm"
+          variant="outline"
+        >
           <Message message="admin.genres.edit_action" />
-        </Suspense>
-      </LinkButton>
+        </LinkButton>
+      </Suspense>
       <GenreDeleteButton id={genre.id} name={genre.name} tenantId={tenantId} />
     </div>
   </Sortable.Item>
@@ -120,15 +124,15 @@ const ReadOnlyGenreRow = ({ genre }: { genre: GenreListItem }) => (
       <GenreThumbnail genre={genre} />
       <p className="text-sm font-medium">{genre.name}</p>
     </div>
-    <LinkButton
-      render={<Link href={`/genres/${genre.publicId}`} />}
-      size="sm"
-      variant="outline"
-    >
-      <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+    <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
+      <LinkButton
+        render={<Link href={`/genres/${genre.publicId}`} />}
+        size="sm"
+        variant="outline"
+      >
         <Message message="admin.common.view_action" />
-      </Suspense>
-    </LinkButton>
+      </LinkButton>
+    </Suspense>
   </li>
 );
 

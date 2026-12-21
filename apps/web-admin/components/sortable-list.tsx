@@ -319,6 +319,11 @@ const SortableItem = ({
  * icon. Its role description is set here because dnd-kit only fills one in
  * when the element has none, and its own is English.
  *
+ * Unlike other buttons, the grip renders with its row while its name loads:
+ * the `<Suspense>` for the name goes inside it, not around it. dnd-kit makes
+ * the row itself the thing dragged, and gives it the role of a button, when
+ * the row registers before its handle does.
+ *
  * The grip is the height of its own icon, which leaves it above the middle of
  * a row built around a taller control. Such a row gives it that control's
  * height through `className`, so the grip lines up with the field beside it

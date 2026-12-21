@@ -3,7 +3,11 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
 import * as PasswordInput from "@publira/ui-components/password-input";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import { formatDate } from "@publira/utils";
 import { Suspense } from "react";
 
@@ -95,18 +99,16 @@ const MfaStartForm = ({ tenantId }: { tenantId: string }) => (
     <input name="tenantId" type="hidden" value={tenantId} />
     <MfaSettings.EnrollmentStarted />
     <div className="flex justify-end">
-      <ActionForm.Submit>
-        <ActionForm.Idle>
-          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+      <Suspense fallback={<SkeletonButton className="w-32" />}>
+        <ActionForm.Submit>
+          <ActionForm.Idle>
             <Message message="storefront.settings.mfa_enable" />
-          </Suspense>
-        </ActionForm.Idle>
-        <ActionForm.Pending>
-          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+          </ActionForm.Idle>
+          <ActionForm.Pending>
             <Message message="storefront.settings.mfa_enable_starting" />
-          </Suspense>
-        </ActionForm.Pending>
-      </ActionForm.Submit>
+          </ActionForm.Pending>
+        </ActionForm.Submit>
+      </Suspense>
     </div>
   </ActionForm.Root>
 );
@@ -125,18 +127,16 @@ const MfaConfirmForm = ({ tenantId }: { tenantId: string }) => (
       <MfaCodeField accepts="authenticator" />
     </ActionForm.Fieldset>
     <div className="flex justify-end">
-      <ActionForm.Submit>
-        <ActionForm.Idle>
-          <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+      <Suspense fallback={<SkeletonButton className="w-48" />}>
+        <ActionForm.Submit>
+          <ActionForm.Idle>
             <Message message="storefront.settings.mfa_confirm" />
-          </Suspense>
-        </ActionForm.Idle>
-        <ActionForm.Pending>
-          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+          </ActionForm.Idle>
+          <ActionForm.Pending>
             <Message message="storefront.settings.mfa_confirming" />
-          </Suspense>
-        </ActionForm.Pending>
-      </ActionForm.Submit>
+          </ActionForm.Pending>
+        </ActionForm.Submit>
+      </Suspense>
     </div>
   </ActionForm.Root>
 );
@@ -166,18 +166,16 @@ const MfaRegenerateForm = ({ tenantId }: { tenantId: string }) => (
       <MfaCodeField accepts="authenticator" />
     </ActionForm.Fieldset>
     <div className="flex justify-end">
-      <ActionForm.Submit variant="outline">
-        <ActionForm.Idle>
-          <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+      <Suspense fallback={<SkeletonButton className="w-48" />}>
+        <ActionForm.Submit variant="outline">
+          <ActionForm.Idle>
             <Message message="storefront.settings.mfa_regenerate" />
-          </Suspense>
-        </ActionForm.Idle>
-        <ActionForm.Pending>
-          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+          </ActionForm.Idle>
+          <ActionForm.Pending>
             <Message message="storefront.settings.mfa_regenerating" />
-          </Suspense>
-        </ActionForm.Pending>
-      </ActionForm.Submit>
+          </ActionForm.Pending>
+        </ActionForm.Submit>
+      </Suspense>
     </div>
   </ActionForm.Root>
 );
@@ -218,29 +216,27 @@ const MfaDisableWithPasswordForm = ({ tenantId }: { tenantId: string }) => (
               placeholder="••••••••"
               required
             />
-            <PasswordInput.Toggle>
-              <Suspense fallback={null}>
+            <Suspense fallback={null}>
+              <PasswordInput.Toggle>
                 <Message message="storefront.common.show_password" />
-              </Suspense>
-            </PasswordInput.Toggle>
+              </PasswordInput.Toggle>
+            </Suspense>
           </PasswordInput.Root>
         </Field.Content>
       </Field.Root>
       <MfaCodeField accepts="authenticator_or_recovery" />
     </ActionForm.Fieldset>
     <div className="flex justify-end">
-      <ActionForm.Submit variant="destructive">
-        <ActionForm.Idle>
-          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+      <Suspense fallback={<SkeletonButton className="w-32" />}>
+        <ActionForm.Submit variant="destructive">
+          <ActionForm.Idle>
             <Message message="storefront.settings.mfa_disable" />
-          </Suspense>
-        </ActionForm.Idle>
-        <ActionForm.Pending>
-          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+          </ActionForm.Idle>
+          <ActionForm.Pending>
             <Message message="storefront.settings.mfa_disabling" />
-          </Suspense>
-        </ActionForm.Pending>
-      </ActionForm.Submit>
+          </ActionForm.Pending>
+        </ActionForm.Submit>
+      </Suspense>
     </div>
   </ActionForm.Root>
 );
@@ -294,35 +290,35 @@ const MfaDisableWithoutPasswordForm = async ({
       >
         <div className="flex flex-wrap justify-end gap-2">
           {canConfirmWithPasskey ? (
-            <PasskeyConfirmation.Submit className={providerButtonClassName}>
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+            <Suspense fallback={<SkeletonButton className="w-32" />}>
+              <PasskeyConfirmation.Submit className={providerButtonClassName}>
                 <Message message="storefront.settings.mfa_disable_with_passkey" />
-              </Suspense>
-            </PasskeyConfirmation.Submit>
+              </PasskeyConfirmation.Submit>
+            </Suspense>
           ) : null}
           {canConfirmWithApple ? (
-            <button
-              className={providerButtonClassName}
-              name="provider"
-              type="submit"
-              value="apple"
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+              <button
+                className={providerButtonClassName}
+                name="provider"
+                type="submit"
+                value="apple"
+              >
                 <Message message="storefront.settings.mfa_disable_with_apple" />
-              </Suspense>
-            </button>
+              </button>
+            </Suspense>
           ) : null}
           {canConfirmWithGoogle ? (
-            <button
-              className={providerButtonClassName}
-              name="provider"
-              type="submit"
-              value="google"
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+              <button
+                className={providerButtonClassName}
+                name="provider"
+                type="submit"
+                value="google"
+              >
                 <Message message="storefront.settings.mfa_disable_with_google" />
-              </Suspense>
-            </button>
+              </button>
+            </Suspense>
           ) : null}
         </div>
         <PasskeyConfirmation.Message />

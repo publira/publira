@@ -3,7 +3,7 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -90,11 +90,11 @@ export const WebPushSettingsForm = ({
       </Field.Root>
 
       <div className="flex justify-end">
-        <ActionForm.Submit disabled={Boolean(loadErrorMessage)}>
-          <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+        <Suspense fallback={<SkeletonButton className="w-20" />}>
+          <ActionForm.Submit disabled={Boolean(loadErrorMessage)}>
             <Message message="platform.webpush.save" />
-          </Suspense>
-        </ActionForm.Submit>
+          </ActionForm.Submit>
+        </Suspense>
       </div>
     </ActionForm.Root>
   </ConsoleSection.Root>

@@ -1,6 +1,6 @@
 import * as ActionForm from "@publira/ui-components/action-form";
 import { LinkButton } from "@publira/ui-components/button";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -49,26 +49,24 @@ export const PromotionCodeEditForm = ({
     </ActionForm.Fieldset>
 
     <div className="flex justify-end gap-2">
-      <LinkButton
-        render={<Link href={cancelHref} scroll={false} />}
-        variant="outline"
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+      <Suspense fallback={<SkeletonButton className="w-20" />}>
+        <LinkButton
+          render={<Link href={cancelHref} scroll={false} />}
+          variant="outline"
+        >
           <Message message="admin.common.cancel" />
-        </Suspense>
-      </LinkButton>
-      <ActionForm.Submit>
-        <ActionForm.Idle>
-          <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+        </LinkButton>
+      </Suspense>
+      <Suspense fallback={<SkeletonButton className="w-20" />}>
+        <ActionForm.Submit>
+          <ActionForm.Idle>
             <Message message="admin.promotion_codes.save" />
-          </Suspense>
-        </ActionForm.Idle>
-        <ActionForm.Pending>
-          <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+          </ActionForm.Idle>
+          <ActionForm.Pending>
             <Message message="admin.promotion_codes.saving" />
-          </Suspense>
-        </ActionForm.Pending>
-      </ActionForm.Submit>
+          </ActionForm.Pending>
+        </ActionForm.Submit>
+      </Suspense>
     </div>
   </ActionForm.Root>
 );

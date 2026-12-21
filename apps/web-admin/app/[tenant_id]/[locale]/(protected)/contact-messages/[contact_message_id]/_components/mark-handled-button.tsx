@@ -1,5 +1,5 @@
 import * as ActionForm from "@publira/ui-components/action-form";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -28,15 +28,15 @@ export const MarkHandledButton = ({
     <input name="tenant_id" type="hidden" value={tenantId} />
     <input name="contact_message_id" type="hidden" value={contactMessageId} />
     <input name="public_id" type="hidden" value={publicId} />
-    <ActionForm.Submit>
-      <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+    <Suspense fallback={<SkeletonButton className="w-36" />}>
+      <ActionForm.Submit>
         <ActionForm.Idle>
           <Message message="admin.contact_messages.mark_handled" />
         </ActionForm.Idle>
         <ActionForm.Pending>
           <Message message="admin.contact_messages.marking_handled" />
         </ActionForm.Pending>
-      </Suspense>
-    </ActionForm.Submit>
+      </ActionForm.Submit>
+    </Suspense>
   </ActionForm.Root>
 );

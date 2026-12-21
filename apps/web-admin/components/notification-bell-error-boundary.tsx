@@ -1,4 +1,8 @@
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
 
@@ -8,11 +12,11 @@ import { NotificationBellErrorCatch } from "./notification-bell-error-catch";
 
 const NotificationBellErrorFallback = () => (
   <NotificationBell.Menu>
-    <NotificationBell.Trigger unreadCount={0}>
-      <Suspense fallback={null}>
+    <Suspense fallback={<SkeletonButton size="icon" />}>
+      <NotificationBell.Trigger unreadCount={0}>
         <Message message="admin.shell.notifications_none" />
-      </Suspense>
-    </NotificationBell.Trigger>
+      </NotificationBell.Trigger>
+    </Suspense>
     <NotificationBell.Content>
       <NotificationBell.Header unreadCount={0}>
         <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
@@ -24,11 +28,11 @@ const NotificationBellErrorFallback = () => (
           <Message message="admin.notifications.list_failed" />
         </Suspense>
       </NotificationBell.Error>
-      <NotificationBell.More href="/notifications">
-        <Suspense fallback={<Skeleton className="h-4 w-16" />}>
+      <Suspense fallback={<Skeleton className="h-4 w-16" />}>
+        <NotificationBell.More href="/notifications">
           <Message message="admin.notifications.menu_more" />
-        </Suspense>
-      </NotificationBell.More>
+        </NotificationBell.More>
+      </Suspense>
     </NotificationBell.Content>
   </NotificationBell.Menu>
 );

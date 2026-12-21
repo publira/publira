@@ -5,7 +5,11 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Select } from "@publira/ui-components/select";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -90,11 +94,11 @@ export const PlatformDefaultLocaleForm = async ({
         ) : null}
 
         <div className="mt-2 flex justify-end gap-2">
-          <ActionForm.Submit disabled={hasLoadError}>
-            <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+          <Suspense fallback={<SkeletonButton className="w-24" />}>
+            <ActionForm.Submit disabled={hasLoadError}>
               <Message message="platform.settings.default_locale_save" />
-            </Suspense>
-          </ActionForm.Submit>
+            </ActionForm.Submit>
+          </Suspense>
         </div>
       </ActionForm.Root>
     </ConsoleSection.Root>

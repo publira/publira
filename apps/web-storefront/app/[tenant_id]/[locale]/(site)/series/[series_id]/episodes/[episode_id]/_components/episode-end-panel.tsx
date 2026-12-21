@@ -317,14 +317,14 @@ export const EpisodeEndPanel = async ({
       )}
 
       <p>
-        <LocaleLink
-          className="text-sm text-primary underline underline-offset-4"
-          href={`/series/${series.publicId}`}
-        >
-          <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+        <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+          <LocaleLink
+            className="text-sm text-primary underline underline-offset-4"
+            href={`/series/${series.publicId}`}
+          >
             <Message message="storefront.episode.end.back_to_series" />
-          </Suspense>
-        </LocaleLink>
+          </LocaleLink>
+        </Suspense>
       </p>
     </div>
   );

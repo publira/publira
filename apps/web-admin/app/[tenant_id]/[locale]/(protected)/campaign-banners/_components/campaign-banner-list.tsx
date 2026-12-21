@@ -1,6 +1,10 @@
 import type { Locale } from "@publira/i18n";
 import { LinkButton } from "@publira/ui-components/button";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import { formatDateTime } from "@publira/utils";
 import Image from "next/image";
 import Link from "next/link";
@@ -180,15 +184,15 @@ const CampaignBannerRow = ({
       timeZone={timeZone}
     />
     <div className="flex flex-wrap items-start gap-2">
-      <LinkButton
-        render={<Link href={`/campaign-banners/${banner.publicId}`} />}
-        size="sm"
-        variant="outline"
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+      <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
+        <LinkButton
+          render={<Link href={`/campaign-banners/${banner.publicId}`} />}
+          size="sm"
+          variant="outline"
+        >
           <Message message="admin.campaign_banners.edit_action" />
-        </Suspense>
-      </LinkButton>
+        </LinkButton>
+      </Suspense>
       <CampaignBannerDeleteButton
         altText={banner.altText}
         id={banner.id}
@@ -218,15 +222,15 @@ const ReadOnlyCampaignBannerRow = ({
       now={now}
       timeZone={timeZone}
     />
-    <LinkButton
-      render={<Link href={`/campaign-banners/${banner.publicId}`} />}
-      size="sm"
-      variant="outline"
-    >
-      <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+    <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
+      <LinkButton
+        render={<Link href={`/campaign-banners/${banner.publicId}`} />}
+        size="sm"
+        variant="outline"
+      >
         <Message message="admin.common.view_action" />
-      </Suspense>
-    </LinkButton>
+      </LinkButton>
+    </Suspense>
   </li>
 );
 

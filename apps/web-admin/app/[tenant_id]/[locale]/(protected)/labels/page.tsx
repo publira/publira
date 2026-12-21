@@ -1,6 +1,6 @@
 import * as ConsolePage from "@publira/layouts/admin/console-page";
 import { LinkButton } from "@publira/ui-components/button";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
@@ -80,11 +80,14 @@ const LabelPage = ({ searchParams }: LabelPageProps) => (
       <Suspense fallback={null}>
         <TenantEditorOnly>
           <ConsolePage.Actions>
-            <LinkButton render={<Link href="/labels/new" />} variant="outline">
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+            <Suspense fallback={<SkeletonButton className="w-32" />}>
+              <LinkButton
+                render={<Link href="/labels/new" />}
+                variant="outline"
+              >
                 <Message message="admin.labels.new_action" />
-              </Suspense>
-            </LinkButton>
+              </LinkButton>
+            </Suspense>
           </ConsolePage.Actions>
         </TenantEditorOnly>
       </Suspense>

@@ -1,7 +1,7 @@
 import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -54,16 +54,16 @@ export const GenreRenameForm = ({ genre, tenantId }: GenreRenameFormProps) => (
           </Field.Content>
         </Field.Root>
       </ActionForm.Fieldset>
-      <ActionForm.Submit size="sm" variant="outline">
-        <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+      <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
+        <ActionForm.Submit size="sm" variant="outline">
           <ActionForm.Idle>
             <Message message="admin.genres.save_action" />
           </ActionForm.Idle>
           <ActionForm.Pending>
             <Message message="admin.genres.saving" />
           </ActionForm.Pending>
-        </Suspense>
-      </ActionForm.Submit>
+        </ActionForm.Submit>
+      </Suspense>
       <p className="text-xs text-muted-foreground">
         <Suspense fallback={<SkeletonLine className="h-3 w-24" />}>
           <Message

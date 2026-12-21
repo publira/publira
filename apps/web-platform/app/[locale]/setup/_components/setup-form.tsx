@@ -6,7 +6,7 @@ import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
 import * as PasswordInput from "@publira/ui-components/password-input";
 import { Select } from "@publira/ui-components/select";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { PASSWORD_MIN_LENGTH } from "@publira/utils/password";
 import { Suspense } from "react";
 
@@ -108,11 +108,11 @@ export const SetupForm = async () => {
               placeholder="••••••••"
               required
             />
-            <PasswordInput.Toggle>
-              <Suspense fallback={null}>
+            <Suspense fallback={null}>
+              <PasswordInput.Toggle>
                 <Message message="platform.common.show_password" />
-              </Suspense>
-            </PasswordInput.Toggle>
+              </PasswordInput.Toggle>
+            </Suspense>
           </PasswordInput.Root>
           <Field.Description>
             <Suspense fallback={<SkeletonLine className="h-3 w-40" />}>
@@ -139,11 +139,11 @@ export const SetupForm = async () => {
               placeholder="••••••••"
               required
             />
-            <PasswordInput.Toggle>
-              <Suspense fallback={null}>
+            <Suspense fallback={null}>
+              <PasswordInput.Toggle>
                 <Message message="platform.common.show_password" />
-              </Suspense>
-            </PasswordInput.Toggle>
+              </PasswordInput.Toggle>
+            </Suspense>
           </PasswordInput.Root>
         </Field.Content>
       </Field.Root>
@@ -252,11 +252,11 @@ export const SetupForm = async () => {
         </FormMessage>
       ) : null}
 
-      <ActionForm.Submit className="mt-2 w-full">
-        <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+      <Suspense fallback={<SkeletonButton className="w-full" />}>
+        <ActionForm.Submit className="mt-2 w-full">
           <Message message="platform.auth.setup.submit" />
-        </Suspense>
-      </ActionForm.Submit>
+        </ActionForm.Submit>
+      </Suspense>
     </ActionForm.Root>
   );
 };

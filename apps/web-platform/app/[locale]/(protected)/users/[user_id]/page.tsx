@@ -6,7 +6,11 @@ import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 import * as Field from "@publira/ui-components/field";
 import * as Identifier from "@publira/ui-components/identifier";
 import * as SectionError from "@publira/ui-components/section-error";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import { formatDate } from "@publira/utils";
 import {
   parseRouteParams,
@@ -166,11 +170,11 @@ const UserDetailContent = async ({
           </ConsolePage.Description>
         </ConsolePage.Heading>
         <ConsolePage.Actions>
-          <LinkButton render={<Link href="/users" />} variant="outline">
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+          <Suspense fallback={<SkeletonButton className="w-40" />}>
+            <LinkButton render={<Link href="/users" />} variant="outline">
               <Message message="platform.common.back_to_list" />
-            </Suspense>
-          </LinkButton>
+            </LinkButton>
+          </Suspense>
           {canUnsuspend ? (
             <DangerConfirmButton.Root action={unsuspendEndUserAction}>
               <input name="user_id" type="hidden" value={user.id} />

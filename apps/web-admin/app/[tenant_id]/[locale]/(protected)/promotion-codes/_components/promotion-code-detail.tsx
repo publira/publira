@@ -1,7 +1,7 @@
 import type { Locale } from "@publira/i18n";
 import { LinkButton } from "@publira/ui-components/button";
 import * as SectionError from "@publira/ui-components/section-error";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { DEFAULT_TIME_ZONE, formatDateTime } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -206,23 +206,23 @@ export const PromotionCodeDetail = async ({
         </dl>
 
         <div className="flex flex-wrap items-start gap-2">
-          <LinkButton
-            render={
-              <Link
-                href={promotionCodeListQuery({
-                  code: code.id,
-                  edit: true,
-                  token: params.token,
-                })}
-                scroll={false}
-              />
-            }
-            variant="outline"
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-10" />}>
+          <Suspense fallback={<SkeletonButton className="w-18" />}>
+            <LinkButton
+              render={
+                <Link
+                  href={promotionCodeListQuery({
+                    code: code.id,
+                    edit: true,
+                    token: params.token,
+                  })}
+                  scroll={false}
+                />
+              }
+              variant="outline"
+            >
               <Message message="admin.promotion_codes.edit" />
-            </Suspense>
-          </LinkButton>
+            </LinkButton>
+          </Suspense>
           {/* A code past its end opens nothing however it is set, so it has
               nothing to pause; its window can still be moved with Edit. */}
           {ended ? null : (

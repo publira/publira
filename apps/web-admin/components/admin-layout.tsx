@@ -81,17 +81,17 @@ export const AdminUser = async () => {
           </ConsoleUserMenu.Role>
         </ConsoleUserMenu.Identity>
         <ConsoleUserMenu.Separator />
-        <ConsoleUserMenu.AccountLink href="/settings/account">
-          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+        <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+          <ConsoleUserMenu.AccountLink href="/settings/account">
             <Message message="admin.shell.account_settings" />
-          </Suspense>
-        </ConsoleUserMenu.AccountLink>
+          </ConsoleUserMenu.AccountLink>
+        </Suspense>
         <ConsoleUserMenu.Logout action={logoutAction.bind(null, tenantId)}>
-          <ConsoleUserMenu.LogoutButton>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+            <ConsoleUserMenu.LogoutButton>
               <Message message="admin.shell.logout" />
-            </Suspense>
-          </ConsoleUserMenu.LogoutButton>
+            </ConsoleUserMenu.LogoutButton>
+          </Suspense>
         </ConsoleUserMenu.Logout>
       </ConsoleUserMenu.Content>
     </ConsoleUserMenu.Root>

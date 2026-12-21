@@ -1,7 +1,7 @@
 import * as ConsolePage from "@publira/layouts/admin/console-page";
 import { LinkButton } from "@publira/ui-components/button";
 import * as SectionError from "@publira/ui-components/section-error";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import {
   parseRouteParams,
@@ -183,14 +183,14 @@ const EditSubscriptionPlanPage = ({
             </ConsolePage.Description>
           </ConsolePage.Heading>
           <ConsolePage.Actions>
-            <LinkButton
-              render={<Link href="/subscription-plans" />}
-              variant="outline"
-            >
-              <Suspense fallback={<SkeletonLine className="h-5 w-24" />}>
+            <Suspense fallback={<SkeletonButton className="w-32" />}>
+              <LinkButton
+                render={<Link href="/subscription-plans" />}
+                variant="outline"
+              >
                 <Message message="admin.subscription_plans.back_to_list" />
-              </Suspense>
-            </LinkButton>
+              </LinkButton>
+            </Suspense>
           </ConsolePage.Actions>
         </ConsolePage.Header>
         <ConsolePage.Content>

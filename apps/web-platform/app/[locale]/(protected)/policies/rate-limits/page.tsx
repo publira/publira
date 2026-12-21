@@ -3,7 +3,11 @@ import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
 import { LinkButton } from "@publira/ui-components/button";
 import { FormMessage } from "@publira/ui-components/form-message";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import type { Metadata } from "next";
 import { Fragment, Suspense } from "react";
 
@@ -85,70 +89,70 @@ const GroupLinks = () => (
     </span>
     <ul className="flex flex-wrap gap-2">
       <li>
-        <LinkButton
-          href={`#${RATE_LIMIT_GROUP_IDS.signIn}`}
-          size="sm"
-          variant="outline"
-        >
-          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <Suspense fallback={<SkeletonButton className="w-30" size="sm" />}>
+          <LinkButton
+            href={`#${RATE_LIMIT_GROUP_IDS.signIn}`}
+            size="sm"
+            variant="outline"
+          >
             <Message message="platform.policy.rate_limits.group.sign_in.title" />
-          </Suspense>
-        </LinkButton>
+          </LinkButton>
+        </Suspense>
       </li>
       <li>
-        <LinkButton
-          href={`#${RATE_LIMIT_GROUP_IDS.readerActivity}`}
-          size="sm"
-          variant="outline"
-        >
-          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <Suspense fallback={<SkeletonButton className="w-30" size="sm" />}>
+          <LinkButton
+            href={`#${RATE_LIMIT_GROUP_IDS.readerActivity}`}
+            size="sm"
+            variant="outline"
+          >
             <Message message="platform.policy.rate_limits.group.reader_activity.title" />
-          </Suspense>
-        </LinkButton>
+          </LinkButton>
+        </Suspense>
       </li>
       <li>
-        <LinkButton
-          href={`#${RATE_LIMIT_GROUP_IDS.purchases}`}
-          size="sm"
-          variant="outline"
-        >
-          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <Suspense fallback={<SkeletonButton className="w-30" size="sm" />}>
+          <LinkButton
+            href={`#${RATE_LIMIT_GROUP_IDS.purchases}`}
+            size="sm"
+            variant="outline"
+          >
             <Message message="platform.policy.rate_limits.group.purchases.title" />
-          </Suspense>
-        </LinkButton>
+          </LinkButton>
+        </Suspense>
       </li>
       <li>
-        <LinkButton
-          href={`#${RATE_LIMIT_GROUP_IDS.email}`}
-          size="sm"
-          variant="outline"
-        >
-          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <Suspense fallback={<SkeletonButton className="w-30" size="sm" />}>
+          <LinkButton
+            href={`#${RATE_LIMIT_GROUP_IDS.email}`}
+            size="sm"
+            variant="outline"
+          >
             <Message message="platform.policy.rate_limits.group.email.title" />
-          </Suspense>
-        </LinkButton>
+          </LinkButton>
+        </Suspense>
       </li>
       <li>
-        <LinkButton
-          href={`#${RATE_LIMIT_GROUP_IDS.api}`}
-          size="sm"
-          variant="outline"
-        >
-          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <Suspense fallback={<SkeletonButton className="w-30" size="sm" />}>
+          <LinkButton
+            href={`#${RATE_LIMIT_GROUP_IDS.api}`}
+            size="sm"
+            variant="outline"
+          >
             <Message message="platform.policy.rate_limits.group.api.title" />
-          </Suspense>
-        </LinkButton>
+          </LinkButton>
+        </Suspense>
       </li>
       <li>
-        <LinkButton
-          href={`#${RATE_LIMIT_GROUP_IDS.anonymousReads}`}
-          size="sm"
-          variant="outline"
-        >
-          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <Suspense fallback={<SkeletonButton className="w-30" size="sm" />}>
+          <LinkButton
+            href={`#${RATE_LIMIT_GROUP_IDS.anonymousReads}`}
+            size="sm"
+            variant="outline"
+          >
             <Message message="platform.policy.rate_limits.group.anonymous.title" />
-          </Suspense>
-        </LinkButton>
+          </LinkButton>
+        </Suspense>
       </li>
     </ul>
   </nav>
@@ -179,11 +183,11 @@ const Content = async () => {
         <FormMessage variant="destructive">{result.message}</FormMessage>
       )}
       <RateLimitsForm.SaveBar>
-        <ActionForm.Submit disabled={disabled}>
-          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <Suspense fallback={<SkeletonButton className="w-32" />}>
+          <ActionForm.Submit disabled={disabled}>
             <Message message="platform.policy.rate_limits.save" />
-          </Suspense>
-        </ActionForm.Submit>
+          </ActionForm.Submit>
+        </Suspense>
       </RateLimitsForm.SaveBar>
     </RateLimitsForm.Root>
   );

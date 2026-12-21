@@ -157,16 +157,16 @@ const ContactMessageListBody = ({
         {messages.map((message) => (
           <Table.Row key={message.publicId}>
             <Table.Cell>
-              <Link
-                className="font-medium underline-offset-4 hover:underline"
-                href={`/contact-messages/${message.publicId}`}
-              >
-                {message.subject || (
-                  <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                <Link
+                  className="font-medium underline-offset-4 hover:underline"
+                  href={`/contact-messages/${message.publicId}`}
+                >
+                  {message.subject || (
                     <Message message="admin.contact_messages.subject_none" />
-                  </Suspense>
-                )}
-              </Link>
+                  )}
+                </Link>
+              </Suspense>
             </Table.Cell>
             <Table.Cell>
               <ContactMessageSender message={message} />

@@ -3,7 +3,7 @@ import * as Combobox from "@publira/ui-components/combobox";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -372,18 +372,16 @@ export const PromotionCodeForm = async ({
       </p>
 
       <div className="flex justify-end">
-        <ActionForm.Submit>
-          <ActionForm.Idle>
-            <Suspense fallback={<SkeletonLine className="h-4 w-36" />}>
+        <Suspense fallback={<SkeletonButton className="w-44" />}>
+          <ActionForm.Submit>
+            <ActionForm.Idle>
               <Message message="admin.promotion_codes.form.submit" />
-            </Suspense>
-          </ActionForm.Idle>
-          <ActionForm.Pending>
-            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+            </ActionForm.Idle>
+            <ActionForm.Pending>
               <Message message="admin.promotion_codes.form.submitting" />
-            </Suspense>
-          </ActionForm.Pending>
-        </ActionForm.Submit>
+            </ActionForm.Pending>
+          </ActionForm.Submit>
+        </Suspense>
       </div>
     </ActionForm.Root>
   );

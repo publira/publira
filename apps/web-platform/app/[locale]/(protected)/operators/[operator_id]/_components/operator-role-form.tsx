@@ -1,7 +1,11 @@
 import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { Select } from "@publira/ui-components/select";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -59,11 +63,11 @@ export const OperatorRoleForm = async ({
       </div>
       {disabled ? null : (
         <div className="mt-4 flex justify-end">
-          <ActionForm.Submit variant="outline">
-            <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+          <Suspense fallback={<SkeletonButton className="w-24" />}>
+            <ActionForm.Submit variant="outline">
               <Message message="platform.common.save" />
-            </Suspense>
-          </ActionForm.Submit>
+            </ActionForm.Submit>
+          </Suspense>
         </div>
       )}
     </ActionForm.Root>

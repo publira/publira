@@ -4,7 +4,7 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import { StatusChip } from "@publira/ui-components/badge";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { DEFAULT_TIME_ZONE, formatDateTime } from "@publira/utils";
 import { Suspense } from "react";
 
@@ -258,18 +258,16 @@ export const EpisodeCampaignPricesSection = ({
         </ActionForm.Fieldset>
 
         <div className="flex justify-end gap-2">
-          <ActionForm.Submit>
-            <ActionForm.Idle>
-              <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+          <Suspense fallback={<SkeletonButton className="w-48" />}>
+            <ActionForm.Submit>
+              <ActionForm.Idle>
                 <Message message="admin.series.episodes.campaign_prices.add" />
-              </Suspense>
-            </ActionForm.Idle>
-            <ActionForm.Pending>
-              <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+              </ActionForm.Idle>
+              <ActionForm.Pending>
                 <Message message="admin.series.episodes.campaign_prices.adding" />
-              </Suspense>
-            </ActionForm.Pending>
-          </ActionForm.Submit>
+              </ActionForm.Pending>
+            </ActionForm.Submit>
+          </Suspense>
         </div>
       </ActionForm.Root>
     ) : (

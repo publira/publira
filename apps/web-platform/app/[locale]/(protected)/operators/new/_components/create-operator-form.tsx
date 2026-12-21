@@ -3,7 +3,11 @@ import { LinkButton } from "@publira/ui-components/button";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
 import { Select } from "@publira/ui-components/select";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -75,16 +79,16 @@ export const CreateOperatorForm = async () => {
       </Field.Root>
 
       <div className="mt-2 flex gap-3">
-        <ActionForm.Submit>
-          <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+        <Suspense fallback={<SkeletonButton className="w-20" />}>
+          <ActionForm.Submit>
             <Message message="platform.common.add" />
-          </Suspense>
-        </ActionForm.Submit>
-        <LinkButton render={<Link href="/operators" />} variant="outline">
-          <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+          </ActionForm.Submit>
+        </Suspense>
+        <Suspense fallback={<SkeletonButton className="w-28" />}>
+          <LinkButton render={<Link href="/operators" />} variant="outline">
             <Message message="platform.operators.cancel" />
-          </Suspense>
-        </LinkButton>
+          </LinkButton>
+        </Suspense>
       </div>
     </ActionForm.Root>
   );

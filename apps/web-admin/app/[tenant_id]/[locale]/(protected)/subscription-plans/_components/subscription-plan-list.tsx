@@ -2,7 +2,7 @@ import type { Locale } from "@publira/i18n";
 import { LinkButton } from "@publira/ui-components/button";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -137,17 +137,19 @@ export const SubscriptionPlanList = ({
             </Table.Cell>
             <Table.Cell>
               <div className="flex flex-wrap items-start gap-2">
-                <LinkButton
-                  render={
-                    <Link href={`/subscription-plans/${plan.publicId}`} />
-                  }
-                  size="sm"
-                  variant="outline"
+                <Suspense
+                  fallback={<SkeletonButton className="w-18" size="sm" />}
                 >
-                  <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                  <LinkButton
+                    render={
+                      <Link href={`/subscription-plans/${plan.publicId}`} />
+                    }
+                    size="sm"
+                    variant="outline"
+                  >
                     <Message message="admin.subscription_plans.edit_action" />
-                  </Suspense>
-                </LinkButton>
+                  </LinkButton>
+                </Suspense>
                 <SubscriptionPlanDeleteButton
                   id={plan.id}
                   name={plan.name}

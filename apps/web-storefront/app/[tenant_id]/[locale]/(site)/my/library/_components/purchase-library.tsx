@@ -2,7 +2,7 @@ import type { Locale } from "@publira/i18n";
 import { LinkButton } from "@publira/ui-components/button";
 import { FormMessage } from "@publira/ui-components/form-message";
 import * as SectionError from "@publira/ui-components/section-error";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatDateTime, formatPrice } from "@publira/utils";
 import { Suspense } from "react";
 
@@ -64,18 +64,20 @@ const PurchasePagination = async ({
 
   return (
     <ListPagination.Root aria-label={t("storefront.library.pagination_aria")}>
-      <ListPagination.Step
-        href={previousToken ? purchasesListHref(previousToken) : ""}
-      >
-        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+        <ListPagination.Step
+          href={previousToken ? purchasesListHref(previousToken) : ""}
+        >
           <Message message="storefront.common.previous_page" />
-        </Suspense>
-      </ListPagination.Step>
-      <ListPagination.Step href={nextToken ? purchasesListHref(nextToken) : ""}>
-        <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        </ListPagination.Step>
+      </Suspense>
+      <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+        <ListPagination.Step
+          href={nextToken ? purchasesListHref(nextToken) : ""}
+        >
           <Message message="storefront.common.next_page" />
-        </Suspense>
-      </ListPagination.Step>
+        </ListPagination.Step>
+      </Suspense>
     </ListPagination.Root>
   );
 };
@@ -509,14 +511,14 @@ export const PurchaseLibrary = ({
             </Suspense>
           </p>
           {hasOtherPage ? null : (
-            <LocaleLink
-              className="mt-4 inline-flex text-sm text-primary underline-offset-4 hover:underline"
-              href={purchasesListHref("")}
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+            <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+              <LocaleLink
+                className="mt-4 inline-flex text-sm text-primary underline-offset-4 hover:underline"
+                href={purchasesListHref("")}
+              >
                 <Message message="storefront.library.first_page" />
-              </Suspense>
-            </LocaleLink>
+              </LocaleLink>
+            </Suspense>
           )}
         </section>
       ) : null}
@@ -532,14 +534,14 @@ export const PurchaseLibrary = ({
               <Message message="storefront.library.empty_description" />
             </Suspense>
           </p>
-          <LocaleLink
-            className="mt-4 inline-flex text-sm text-primary underline-offset-4 hover:underline"
-            href="/series"
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+          <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+            <LocaleLink
+              className="mt-4 inline-flex text-sm text-primary underline-offset-4 hover:underline"
+              href="/series"
+            >
               <Message message="storefront.common.find_series" />
-            </Suspense>
-          </LocaleLink>
+            </LocaleLink>
+          </Suspense>
         </section>
       ) : null}
       {downloadFailed ? (
@@ -551,14 +553,14 @@ export const PurchaseLibrary = ({
       ) : null}
       {!listErrorMessage && purchases.length > 0 ? (
         <div className="flex justify-end">
-          <LinkButton
-            href={`${PURCHASES_CSV_PATH}?${new URLSearchParams({ locale })}`}
-            variant="outline"
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+          <Suspense fallback={<SkeletonButton className="w-40" />}>
+            <LinkButton
+              href={`${PURCHASES_CSV_PATH}?${new URLSearchParams({ locale })}`}
+              variant="outline"
+            >
               <Message message="storefront.library.download_csv" />
-            </Suspense>
-          </LinkButton>
+            </LinkButton>
+          </Suspense>
         </div>
       ) : null}
       {activePurchases.length > 0 ? (

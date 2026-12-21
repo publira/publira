@@ -5,7 +5,11 @@ import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
 import * as SectionError from "@publira/ui-components/section-error";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
@@ -265,21 +269,21 @@ const AuditLogsContent = async ({
             </Suspense>
           </p>
           {exportPeriod.ok ? (
-            <LinkButton
-              href={auditLogCsvPath({
-                action: filters.action,
-                actor: linkActor.actor,
-                actorPublicId: linkActor.actorPublicId,
-                end: exportPeriod.end,
-                start: exportPeriod.start,
-              })}
-              size="sm"
-              variant="outline"
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+            <Suspense fallback={<SkeletonButton className="w-30" size="sm" />}>
+              <LinkButton
+                href={auditLogCsvPath({
+                  action: filters.action,
+                  actor: linkActor.actor,
+                  actorPublicId: linkActor.actorPublicId,
+                  end: exportPeriod.end,
+                  start: exportPeriod.start,
+                })}
+                size="sm"
+                variant="outline"
+              >
                 <Message message="admin.audit.export.button" />
-              </Suspense>
-            </LinkButton>
+              </LinkButton>
+            </Suspense>
           ) : (
             <p className="max-w-xs text-sm text-muted-foreground">
               <Suspense fallback={<SkeletonLine className="h-4 w-56" />}>
@@ -340,16 +344,16 @@ const AuditLogsContent = async ({
           </Field.Root>
 
           <div className="flex items-end gap-2">
-            <Button type="submit">
-              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+            <Suspense fallback={<SkeletonButton className="w-40" />}>
+              <Button type="submit">
                 <Message message="admin.audit.filter.apply" />
-              </Suspense>
-            </Button>
-            <LinkButton href="/audit-logs" variant="outline">
-              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+              </Button>
+            </Suspense>
+            <Suspense fallback={<SkeletonButton className="w-40" />}>
+              <LinkButton href="/audit-logs" variant="outline">
                 <Message message="admin.audit.filter.reset" />
-              </Suspense>
-            </LinkButton>
+              </LinkButton>
+            </Suspense>
           </div>
         </form>
       </section>
@@ -412,18 +416,18 @@ const AuditLogsContent = async ({
               </p>
               <div className="flex gap-2">
                 {previousHref ? (
-                  <LinkButton href={previousHref} variant="outline">
-                    <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                  <Suspense fallback={<SkeletonButton className="w-40" />}>
+                    <LinkButton href={previousHref} variant="outline">
                       <Message message="admin.common.previous" />
-                    </Suspense>
-                  </LinkButton>
+                    </LinkButton>
+                  </Suspense>
                 ) : null}
                 {nextHref ? (
-                  <LinkButton href={nextHref} variant="outline">
-                    <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                  <Suspense fallback={<SkeletonButton className="w-40" />}>
+                    <LinkButton href={nextHref} variant="outline">
                       <Message message="admin.common.next" />
-                    </Suspense>
-                  </LinkButton>
+                    </LinkButton>
+                  </Suspense>
                 ) : null}
               </div>
             </div>

@@ -1,7 +1,11 @@
 import * as ConsolePage from "@publira/layouts/admin/console-page";
 import { Button, LinkButton } from "@publira/ui-components/button";
 import * as Drawer from "@publira/ui-components/drawer";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import { DEFAULT_TIME_ZONE } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
@@ -120,13 +124,13 @@ const PromotionCodesContent = async ({
                 )}
               </Suspense>
             </Drawer.Title>
-            <Drawer.Close
-              render={<Button size="sm" type="button" variant="outline" />}
-            >
-              <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+            <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
+              <Drawer.Close
+                render={<Button size="sm" type="button" variant="outline" />}
+              >
                 <Message message="admin.promotion_codes.close" />
-              </Suspense>
-            </Drawer.Close>
+              </Drawer.Close>
+            </Suspense>
           </Drawer.Header>
           <Suspense fallback={<PromotionCodeDetailSkeleton />}>
             <PromotionCodeDetail
@@ -161,11 +165,11 @@ const PromotionCodesPage = ({ searchParams }: PromotionCodesPageProps) => (
             </ConsolePage.Description>
           </ConsolePage.Heading>
           <ConsolePage.Actions>
-            <LinkButton render={<Link href="/promotion-codes/new" />}>
-              <Suspense fallback={<SkeletonLine className="h-5 w-36" />}>
+            <Suspense fallback={<SkeletonButton className="w-44" />}>
+              <LinkButton render={<Link href="/promotion-codes/new" />}>
                 <Message message="admin.promotion_codes.new_action" />
-              </Suspense>
-            </LinkButton>
+              </LinkButton>
+            </Suspense>
           </ConsolePage.Actions>
         </ConsolePage.Header>
         <ConsolePage.Content>

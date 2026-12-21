@@ -2,7 +2,7 @@ import { Button, LinkButton } from "@publira/ui-components/button";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 
@@ -66,16 +66,16 @@ export const PeriodForm = ({
       </Field.Root>
       {children}
       <div className="flex gap-2">
-        <Button type="submit">
-          <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+        <Suspense fallback={<SkeletonButton className="w-20" />}>
+          <Button type="submit">
             <Message message="admin.analytics.period.apply" />
-          </Suspense>
-        </Button>
-        <LinkButton href={resetHref} variant="outline">
-          <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+          </Button>
+        </Suspense>
+        <Suspense fallback={<SkeletonButton className="w-20" />}>
+          <LinkButton href={resetHref} variant="outline">
             <Message message="admin.analytics.period.reset" />
-          </Suspense>
-        </LinkButton>
+          </LinkButton>
+        </Suspense>
       </div>
     </form>
     {period.ok ? null : (
