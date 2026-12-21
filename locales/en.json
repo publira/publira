@@ -2524,10 +2524,13 @@
           "failed": "Could not update the title. Please try again later.",
           "error": "Could not display the title",
           "discard": "Discard changes",
+          "leave_confirm": "Leave",
+          "leave_description": "The title you have not saved is not kept in this browser and is lost if you leave.",
+          "leave_title": "Leave this page?",
           "restored": "Restored the title you had not saved. It is not saved until you update the title.",
           "saved": "Saved.",
           "unsaved": "Not saved. Kept in this browser until you update the title or discard the changes.",
-          "unsaved_not_kept": "Not saved. This browser cannot keep the changes, so they are lost if you leave this page."
+          "unsaved_not_kept": "Not saved, and not kept in this browser, so the changes are lost if you leave this page."
         },
         "pricing": {
           "title": "Price and reading period",

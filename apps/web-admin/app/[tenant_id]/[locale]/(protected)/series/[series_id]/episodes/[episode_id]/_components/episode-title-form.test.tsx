@@ -7,18 +7,26 @@ import type { SharedMessages } from "@publira/i18n/catalog";
 import type * as ActionForm from "@publira/ui-components/action-form";
 import { Fieldset } from "@publira/ui-components/fieldset";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
 
 import { EpisodeTitleForm } from "./episode-title-form";
+
+const push = vi.fn();
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 vi.mock("#components/message", () => ({
   Message: ({
@@ -191,13 +199,43 @@ describe("EpisodeTitleForm", () => {
 const titleInput = () =>
   screen.getByRole<HTMLInputElement>("textbox", { name: /Title/u });
 
+const SAVED_TITLE = "Episode 1 — A beginning morning";
+
+const keepDraft = (title: string, base = SAVED_TITLE, key = DRAFT_KEY) => {
+  window.localStorage.setItem(key, JSON.stringify({ base, title }));
+};
+
+/** The draft kept under {@link DRAFT_KEY}, as the field stores it. */
+const keptDraft = () =>
+  z
+    .object({ base: z.string(), title: z.string() })
+    .parse(JSON.parse(window.localStorage.getItem(DRAFT_KEY) ?? "null"));
+
+const NOT_KEPT =
+  "Not saved, and not kept in this browser, so the changes are lost if you leave this page.";
+
+const leaving = () => {
+  const unload = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(unload);
+
+  return unload.defaultPrevented;
+};
+
 describe("EpisodeTitleForm drafts", () => {
-  it("keeps a title typed and not saved in the browser", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    push.mockClear();
+  });
+
+  it("keeps a title typed and not saved in the browser, with the title it was typed over", () => {
     renderForm();
 
     fireEvent.change(titleInput(), { target: { value: "Episode 1 — Dusk" } });
 
-    expect(window.localStorage.getItem(DRAFT_KEY)).toBe("Episode 1 — Dusk");
+    expect(keptDraft()).toEqual({
+      base: SAVED_TITLE,
+      title: "Episode 1 — Dusk",
+    });
     expect(
       screen.getByText(
         "Not saved. Kept in this browser until you update the title or discard the changes."
@@ -206,7 +244,7 @@ describe("EpisodeTitleForm drafts", () => {
   });
 
   it("puts a kept title back into the field after a reload, without saving it", () => {
-    window.localStorage.setItem(DRAFT_KEY, "Episode 1 — Dusk");
+    keepDraft("Episode 1 — Dusk");
     const action = vi.fn(() => Promise.resolve(null));
 
     renderForm(action);
@@ -221,7 +259,7 @@ describe("EpisodeTitleForm drafts", () => {
   });
 
   it("sends the restored title when the operator updates the title", async () => {
-    window.localStorage.setItem(DRAFT_KEY, "Episode 1 — Dusk");
+    keepDraft("Episode 1 — Dusk");
 
     const action = vi.fn((_prevState: ActionForm.State, _formData: FormData) =>
       Promise.resolve(null)
@@ -236,20 +274,48 @@ describe("EpisodeTitleForm drafts", () => {
     expect(action.mock.calls[0]?.[1].get("title")).toBe("Episode 1 — Dusk");
   });
 
+  it("drops a kept title once the episode holds another title, as it does after an update redirects", () => {
+    keepDraft("Episode 1 — Dusk", "Episode 1 — Before");
+
+    renderForm();
+
+    expect(titleInput().value).toBe(SAVED_TITLE);
+    expect(screen.getByText("Saved.")).toBeTruthy();
+    expect(window.localStorage.getItem(DRAFT_KEY)).toBeNull();
+  });
+
+  it("drops a kept title that differs from the saved one only by whitespace the update trims", () => {
+    keepDraft(`  ${SAVED_TITLE} `);
+
+    renderForm();
+
+    expect(titleInput().value).toBe(SAVED_TITLE);
+    expect(window.localStorage.getItem(DRAFT_KEY)).toBeNull();
+  });
+
+  it("ignores a kept value it cannot read", () => {
+    window.localStorage.setItem(DRAFT_KEY, "Episode 1 — Dusk");
+
+    renderForm();
+
+    expect(titleInput().value).toBe(SAVED_TITLE);
+  });
+
   it("offers no draft kept under another operator's, tenant's, episode's, or language's key", () => {
-    window.localStorage.setItem(
-      "publira:web-admin:draft:episode-title:STAFF002:TENANT001:EP001:",
-      "Someone else's title"
+    keepDraft(
+      "Someone else's title",
+      SAVED_TITLE,
+      "publira:web-admin:draft:episode-title:STAFF002:TENANT001:EP001:"
     );
 
     renderForm();
 
-    expect(titleInput().value).toBe("Episode 1 — A beginning morning");
+    expect(titleInput().value).toBe(SAVED_TITLE);
     expect(screen.getByText("Saved.")).toBeTruthy();
   });
 
   it("leaves a kept title out of a field the operator cannot edit", () => {
-    window.localStorage.setItem(DRAFT_KEY, "Episode 1 — Dusk");
+    keepDraft("Episode 1 — Dusk");
 
     render(
       <Fieldset disabled>
@@ -258,7 +324,7 @@ describe("EpisodeTitleForm drafts", () => {
           draftKey={DRAFT_KEY}
           episodeId="EP001-ID"
           episodePublicId="EP001"
-          initialTitle="Episode 1 — A beginning morning"
+          initialTitle={SAVED_TITLE}
           seriesPublicId="SERIES001"
           tenantId="TENANT001"
         />
@@ -266,8 +332,8 @@ describe("EpisodeTitleForm drafts", () => {
       { wrapper }
     );
 
-    expect(titleInput().value).toBe("Episode 1 — A beginning morning");
-    expect(window.localStorage.getItem(DRAFT_KEY)).toBe("Episode 1 — Dusk");
+    expect(titleInput().value).toBe(SAVED_TITLE);
+    expect(keptDraft()).toMatchObject({ title: "Episode 1 — Dusk" });
   });
 
   it("forgets the kept title once the title is updated", async () => {
@@ -297,16 +363,16 @@ describe("EpisodeTitleForm drafts", () => {
         "Could not update the title. Please try again later."
       )
     ).toBeTruthy();
-    expect(window.localStorage.getItem(DRAFT_KEY)).toBe("Episode 1 — Dusk");
+    expect(keptDraft()).toMatchObject({ title: "Episode 1 — Dusk" });
   });
 
   it("puts the saved title back and forgets the draft when the changes are discarded", () => {
-    window.localStorage.setItem(DRAFT_KEY, "Episode 1 — Dusk");
+    keepDraft("Episode 1 — Dusk");
 
     renderForm();
     fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
 
-    expect(titleInput().value).toBe("Episode 1 — A beginning morning");
+    expect(titleInput().value).toBe(SAVED_TITLE);
     expect(window.localStorage.getItem(DRAFT_KEY)).toBeNull();
     expect(screen.getByText("Saved.")).toBeTruthy();
     expect(
@@ -318,46 +384,30 @@ describe("EpisodeTitleForm drafts", () => {
     renderForm();
 
     fireEvent.change(titleInput(), { target: { value: "Episode 1 — Dusk" } });
-    fireEvent.change(titleInput(), {
-      target: { value: "Episode 1 — A beginning morning" },
-    });
+    fireEvent.change(titleInput(), { target: { value: SAVED_TITLE } });
 
     expect(window.localStorage.getItem(DRAFT_KEY)).toBeNull();
     expect(screen.getByText("Saved.")).toBeTruthy();
   });
 
   it("asks before leaving only while the browser cannot keep the changes", () => {
-    const setItem = vi
-      .spyOn(Storage.prototype, "setItem")
-      .mockImplementation(() => {
-        throw new DOMException(
-          "The quota has been exceeded.",
-          "QuotaExceededError"
-        );
-      });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException(
+        "The quota has been exceeded.",
+        "QuotaExceededError"
+      );
+    });
 
-    try {
-      renderForm();
+    renderForm();
 
-      fireEvent.change(titleInput(), { target: { value: "Episode 1 — Dusk" } });
+    fireEvent.change(titleInput(), { target: { value: "Episode 1 — Dusk" } });
 
-      expect(
-        screen.getByText(
-          "Not saved. This browser cannot keep the changes, so they are lost if you leave this page."
-        )
-      ).toBeTruthy();
-      const unload = new Event("beforeunload", { cancelable: true });
-      window.dispatchEvent(unload);
-      expect(unload.defaultPrevented).toBe(true);
+    expect(screen.getByText(NOT_KEPT)).toBeTruthy();
+    expect(leaving()).toBe(true);
 
-      fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
 
-      const afterDiscard = new Event("beforeunload", { cancelable: true });
-      window.dispatchEvent(afterDiscard);
-      expect(afterDiscard.defaultPrevented).toBe(false);
-    } finally {
-      setItem.mockRestore();
-    }
+    expect(leaving()).toBe(false);
   });
 
   it("does not ask before leaving while the changes are kept", () => {
@@ -365,9 +415,95 @@ describe("EpisodeTitleForm drafts", () => {
 
     fireEvent.change(titleInput(), { target: { value: "Episode 1 — Dusk" } });
 
-    const unload = new Event("beforeunload", { cancelable: true });
-    window.dispatchEvent(unload);
-    expect(unload.defaultPrevented).toBe(false);
+    expect(leaving()).toBe(false);
+  });
+
+  it("stops promising to keep the changes once another tab replaces the draft", () => {
+    renderForm();
+
+    fireEvent.change(titleInput(), { target: { value: "Episode 1 — Dusk" } });
+    act(() => {
+      keepDraft("Episode 1 — Noon");
+      window.dispatchEvent(new StorageEvent("storage", { key: DRAFT_KEY }));
+    });
+
+    expect(titleInput().value).toBe("Episode 1 — Dusk");
+    expect(screen.getByText(NOT_KEPT)).toBeTruthy();
+    expect(leaving()).toBe(true);
+  });
+
+  it("holds a link to another route until the operator chooses to leave, while the changes are not kept", async () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException(
+        "The quota has been exceeded.",
+        "QuotaExceededError"
+      );
+    });
+
+    render(
+      <>
+        <Link href="/series/SERIES001/episodes/EP001?locale=ja">日本語</Link>
+        <EpisodeTitleForm
+          action={() => Promise.resolve(null)}
+          draftKey={DRAFT_KEY}
+          episodeId="EP001-ID"
+          episodePublicId="EP001"
+          initialTitle={SAVED_TITLE}
+          seriesPublicId="SERIES001"
+          tenantId="TENANT001"
+        />
+      </>,
+      { wrapper }
+    );
+
+    fireEvent.change(titleInput(), { target: { value: "Episode 1 — Dusk" } });
+
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    screen.getByRole("link", { name: "日本語" }).dispatchEvent(click);
+
+    expect(click.defaultPrevented).toBe(true);
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Leave this page?",
+    });
+
+    expect(
+      screen.getByText(
+        "The title you have not saved is not kept in this browser and is lost if you leave."
+      )
+    ).toBeTruthy();
+    expect(push).not.toHaveBeenCalled();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Leave" }));
+
+    expect(push).toHaveBeenCalledWith(
+      "/series/SERIES001/episodes/EP001?locale=ja"
+    );
+  });
+
+  it("lets a link through while the changes are kept", () => {
+    render(
+      <>
+        <Link href="/series/SERIES001/episodes/EP001?locale=ja">日本語</Link>
+        <EpisodeTitleForm
+          action={() => Promise.resolve(null)}
+          draftKey={DRAFT_KEY}
+          episodeId="EP001-ID"
+          episodePublicId="EP001"
+          initialTitle={SAVED_TITLE}
+          seriesPublicId="SERIES001"
+          tenantId="TENANT001"
+        />
+      </>,
+      { wrapper }
+    );
+
+    fireEvent.change(titleInput(), { target: { value: "Episode 1 — Dusk" } });
+
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    screen.getByRole("link", { name: "日本語" }).dispatchEvent(click);
+
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("reports nothing saved for a language the episode has no title in yet", () => {
