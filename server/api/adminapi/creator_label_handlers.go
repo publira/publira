@@ -451,10 +451,8 @@ func (s *adminServer) CreateCreator(
 	if err != nil {
 		return nil, err
 	}
-	if strings.TrimSpace(req.Name) == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "name is required")
-	}
-	if err := refuseTextOverBound(req.Name, maxCatalogTitleRunes, "name"); err != nil {
+	name, err := normalizeCatalogLine(req.Name, "name")
+	if err != nil {
 		return nil, err
 	}
 	if err := refuseTextOverBound(req.ProfileText, maxCatalogProseRunes, "profile_text"); err != nil {
@@ -484,7 +482,7 @@ func (s *adminServer) CreateCreator(
 			ID:          creatorID,
 			TenantID:    tenant.ID,
 			PublicID:    publicID,
-			Name:        req.Name,
+			Name:        name,
 			ProfileText: sql.NullString{String: req.ProfileText, Valid: strings.TrimSpace(req.ProfileText) != ""},
 			IconImageID: uuid.NullUUID{},
 		})
@@ -556,10 +554,8 @@ func (s *adminServer) UpdateCreator(
 	if err != nil {
 		return nil, err
 	}
-	if strings.TrimSpace(req.Name) == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "name is required")
-	}
-	if err := refuseTextOverBound(req.Name, maxCatalogTitleRunes, "name"); err != nil {
+	name, err := normalizeCatalogLine(req.Name, "name")
+	if err != nil {
 		return nil, err
 	}
 	if err := refuseTextOverBound(req.ProfileText, maxCatalogProseRunes, "profile_text"); err != nil {
@@ -611,7 +607,7 @@ func (s *adminServer) UpdateCreator(
 	err = s.queriesFor(txCtx).UpdateCreator(txCtx, dbmodels.UpdateCreatorParams{
 		TenantID:    tenant.ID,
 		ID:          current.ID,
-		Name:        req.Name,
+		Name:        name,
 		ProfileText: sql.NullString{String: req.ProfileText, Valid: strings.TrimSpace(req.ProfileText) != ""},
 		IconImageID: iconImageID,
 	})
@@ -683,10 +679,8 @@ func (s *adminServer) CreateLabel(
 	if err != nil {
 		return nil, err
 	}
-	if strings.TrimSpace(req.Name) == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "name is required")
-	}
-	if err := refuseTextOverBound(req.Name, maxCatalogTitleRunes, "name"); err != nil {
+	name, err := normalizeCatalogLine(req.Name, "name")
+	if err != nil {
 		return nil, err
 	}
 	eyeCatchVariants, err := s.eyeCatchVariants(req.EyeCatchImageData, req.EyeCatchImageContentType)
@@ -711,7 +705,7 @@ func (s *adminServer) CreateLabel(
 			ID:              labelID,
 			TenantID:        tenant.ID,
 			PublicID:        publicID,
-			Name:            req.Name,
+			Name:            name,
 			EyeCatchImageID: uuid.NullUUID{},
 		})
 	})
@@ -780,10 +774,8 @@ func (s *adminServer) UpdateLabel(
 	if err != nil {
 		return nil, err
 	}
-	if strings.TrimSpace(req.Name) == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "name is required")
-	}
-	if err := refuseTextOverBound(req.Name, maxCatalogTitleRunes, "name"); err != nil {
+	name, err := normalizeCatalogLine(req.Name, "name")
+	if err != nil {
 		return nil, err
 	}
 	if req.ClearEyeCatchImage && len(req.EyeCatchImageData) > 0 {
@@ -827,7 +819,7 @@ func (s *adminServer) UpdateLabel(
 		}
 		eyeCatchImageID = newEyeCatchImageID
 	}
-	err = s.queriesFor(txCtx).UpdateLabel(txCtx, dbmodels.UpdateLabelParams{TenantID: tenant.ID, ID: current.ID, Name: req.Name, EyeCatchImageID: eyeCatchImageID})
+	err = s.queriesFor(txCtx).UpdateLabel(txCtx, dbmodels.UpdateLabelParams{TenantID: tenant.ID, ID: current.ID, Name: name, EyeCatchImageID: eyeCatchImageID})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to update label", err, "tenant_id", tenant.ID.String(), "label_id", current.ID.String())
 	}

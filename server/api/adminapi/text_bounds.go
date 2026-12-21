@@ -2,6 +2,7 @@ package adminapi
 
 import (
 	"fmt"
+	"strings"
 	"unicode/utf8"
 
 	"connectrpc.com/connect/v2"
@@ -28,4 +29,19 @@ func refuseTextOverBound(value string, maxRunes int, field string) error {
 		return rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, fmt.Errorf("%s must be at most %d characters", field, maxRunes), field)
 	}
 	return nil
+}
+
+// normalizeCatalogLine answers a title or a name as it is stored: trimmed of
+// surrounding white space, which a client other than the tenant console may
+// send. It refuses with a field violation on field a value that is empty once
+// trimmed, or longer than a title or a name may be.
+func normalizeCatalogLine(value, field string) (string, error) {
+	trimmed := strings.TrimSpace(value)
+	if trimmed == "" {
+		return "", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, fmt.Errorf("%s is required", field), field)
+	}
+	if err := refuseTextOverBound(trimmed, maxCatalogTitleRunes, field); err != nil {
+		return "", err
+	}
+	return trimmed, nil
 }

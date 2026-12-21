@@ -656,7 +656,8 @@ func (x *CreditedEpisode) GetTitle() string {
 type CreateCreatorRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
-	// Required, at most 255 characters.
+	// Stored trimmed of surrounding white space. Required, and at most 255
+	// characters once trimmed.
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// At most 10,000 characters.
 	ProfileText          string `protobuf:"bytes,3,opt,name=profile_text,json=profileText,proto3" json:"profile_text,omitempty"`
@@ -788,7 +789,8 @@ func (x *CreateCreatorResponse) GetCreator() *v1.Creator {
 type UpdateCreatorRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
-	// Required, at most 255 characters.
+	// Stored trimmed of surrounding white space. Required, and at most 255
+	// characters once trimmed.
 	Name string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
 	// At most 10,000 characters.
 	ProfileText          string `protobuf:"bytes,4,opt,name=profile_text,json=profileText,proto3" json:"profile_text,omitempty"`
