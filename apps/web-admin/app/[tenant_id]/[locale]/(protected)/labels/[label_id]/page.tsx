@@ -19,6 +19,7 @@ import { FlashToast } from "#components/flash-toast";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
+  canWriteCatalogue,
   TenantAdminOnly,
   TenantEditorFieldset,
 } from "#components/tenant-role-gate";
@@ -53,9 +54,13 @@ const editLabelParamsSchema = z.object({
 });
 
 export const generateMetadata = async (): Promise<Metadata> => {
-  const t = await getMessages();
+  const [t, canWrite] = await Promise.all([getMessages(), canWriteCatalogue()]);
 
-  return { title: t("admin.labels.edit_title") };
+  return {
+    title: canWrite
+      ? t("admin.labels.edit_title")
+      : t("admin.labels.view_title"),
+  };
 };
 
 export const generateStaticParams = () =>
@@ -75,24 +80,46 @@ const resolveActiveTab = async (
 const EditLabelTitle = async ({
   searchParams,
 }: Pick<EditLabelPageProps, "searchParams">) => {
-  const activeTab = await resolveActiveTab(searchParams);
+  const [activeTab, canWrite] = await Promise.all([
+    resolveActiveTab(searchParams),
+    canWriteCatalogue(),
+  ]);
 
-  return activeTab === "eye-catch" ? (
-    <Message message="admin.labels.eye_catch_title" />
-  ) : (
+  if (activeTab === "eye-catch") {
+    return canWrite ? (
+      <Message message="admin.labels.eye_catch_title" />
+    ) : (
+      <Message message="admin.labels.eye_catch_view_title" />
+    );
+  }
+
+  return canWrite ? (
     <Message message="admin.labels.edit_title" />
+  ) : (
+    <Message message="admin.labels.view_title" />
   );
 };
 
 const EditLabelDescription = async ({
   searchParams,
 }: Pick<EditLabelPageProps, "searchParams">) => {
-  const activeTab = await resolveActiveTab(searchParams);
+  const [activeTab, canWrite] = await Promise.all([
+    resolveActiveTab(searchParams),
+    canWriteCatalogue(),
+  ]);
 
-  return activeTab === "eye-catch" ? (
-    <Message message="admin.labels.eye_catch_description" />
-  ) : (
+  if (activeTab === "eye-catch") {
+    return canWrite ? (
+      <Message message="admin.labels.eye_catch_description" />
+    ) : (
+      <Message message="admin.labels.eye_catch_view_description" />
+    );
+  }
+
+  return canWrite ? (
     <Message message="admin.labels.edit_description" />
+  ) : (
+    <Message message="admin.labels.view_description" />
   );
 };
 

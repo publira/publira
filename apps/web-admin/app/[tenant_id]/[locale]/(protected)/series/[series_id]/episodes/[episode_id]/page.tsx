@@ -25,6 +25,7 @@ import { EyeCatchAspectImages } from "#components/eye-catch/aspect-images";
 import { FlashToast } from "#components/flash-toast";
 import { Message } from "#components/message";
 import {
+  canWriteCatalogue,
   TenantAdminOnly,
   TenantEditorFieldset,
   TenantEditorOnly,
@@ -112,9 +113,13 @@ import {
 } from "./_lib/actions";
 
 export const generateMetadata = async (): Promise<Metadata> => {
-  const t = await getMessages();
+  const [t, canWrite] = await Promise.all([getMessages(), canWriteCatalogue()]);
 
-  return { title: t("admin.series.episodes.edit_title") };
+  return {
+    title: canWrite
+      ? t("admin.series.episodes.edit_title")
+      : t("admin.series.episodes.view_title"),
+  };
 };
 
 export const generateStaticParams = () =>
@@ -208,24 +213,46 @@ const resolveActiveTab = async (
 ): Promise<EditTab> => parseEditTab(await searchParams);
 
 const EditEpisodeTitle = async ({ searchParams }: EditEpisodeTabProps) => {
-  const activeTab = await resolveActiveTab(searchParams);
+  const [activeTab, canWrite] = await Promise.all([
+    resolveActiveTab(searchParams),
+    canWriteCatalogue(),
+  ]);
 
-  return activeTab === "eye-catch" ? (
-    <Message message="admin.series.episodes.eye_catch_title" />
-  ) : (
+  if (activeTab === "eye-catch") {
+    return canWrite ? (
+      <Message message="admin.series.episodes.eye_catch_title" />
+    ) : (
+      <Message message="admin.series.episodes.eye_catch_view_title" />
+    );
+  }
+
+  return canWrite ? (
     <Message message="admin.series.episodes.edit_title" />
+  ) : (
+    <Message message="admin.series.episodes.view_title" />
   );
 };
 
 const EditEpisodeDescription = async ({
   searchParams,
 }: EditEpisodeTabProps) => {
-  const activeTab = await resolveActiveTab(searchParams);
+  const [activeTab, canWrite] = await Promise.all([
+    resolveActiveTab(searchParams),
+    canWriteCatalogue(),
+  ]);
 
-  return activeTab === "eye-catch" ? (
-    <Message message="admin.series.episodes.eye_catch_description" />
-  ) : (
+  if (activeTab === "eye-catch") {
+    return canWrite ? (
+      <Message message="admin.series.episodes.eye_catch_description" />
+    ) : (
+      <Message message="admin.series.episodes.eye_catch_view_description" />
+    );
+  }
+
+  return canWrite ? (
     <Message message="admin.series.episodes.edit_description" />
+  ) : (
+    <Message message="admin.series.episodes.view_description" />
   );
 };
 

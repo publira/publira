@@ -16,7 +16,10 @@ import { z } from "zod";
 import { EyeCatchAspectImages } from "#components/eye-catch/aspect-images";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
-import { TenantEditorFieldset } from "#components/tenant-role-gate";
+import {
+  canWriteCatalogue,
+  TenantEditorFieldset,
+} from "#components/tenant-role-gate";
 import { parseEditTab } from "#lib/edit-tab-search-params";
 import { getGenre } from "#lib/genre";
 import { getMessages } from "#lib/get-messages";
@@ -43,9 +46,13 @@ const editGenreParamsSchema = z.object({
 });
 
 export const generateMetadata = async (): Promise<Metadata> => {
-  const t = await getMessages();
+  const [t, canWrite] = await Promise.all([getMessages(), canWriteCatalogue()]);
 
-  return { title: t("admin.genres.edit_title") };
+  return {
+    title: canWrite
+      ? t("admin.genres.edit_title")
+      : t("admin.genres.view_title"),
+  };
 };
 
 export const generateStaticParams = () =>
@@ -65,24 +72,46 @@ const resolveActiveTab = async (
 const EditGenreTitle = async ({
   searchParams,
 }: Pick<EditGenrePageProps, "searchParams">) => {
-  const activeTab = await resolveActiveTab(searchParams);
+  const [activeTab, canWrite] = await Promise.all([
+    resolveActiveTab(searchParams),
+    canWriteCatalogue(),
+  ]);
 
-  return activeTab === "eye-catch" ? (
-    <Message message="admin.genres.eye_catch_title" />
-  ) : (
+  if (activeTab === "eye-catch") {
+    return canWrite ? (
+      <Message message="admin.genres.eye_catch_title" />
+    ) : (
+      <Message message="admin.genres.eye_catch_view_title" />
+    );
+  }
+
+  return canWrite ? (
     <Message message="admin.genres.edit_title" />
+  ) : (
+    <Message message="admin.genres.view_title" />
   );
 };
 
 const EditGenreDescription = async ({
   searchParams,
 }: Pick<EditGenrePageProps, "searchParams">) => {
-  const activeTab = await resolveActiveTab(searchParams);
+  const [activeTab, canWrite] = await Promise.all([
+    resolveActiveTab(searchParams),
+    canWriteCatalogue(),
+  ]);
 
-  return activeTab === "eye-catch" ? (
-    <Message message="admin.genres.eye_catch_description" />
-  ) : (
+  if (activeTab === "eye-catch") {
+    return canWrite ? (
+      <Message message="admin.genres.eye_catch_description" />
+    ) : (
+      <Message message="admin.genres.eye_catch_view_description" />
+    );
+  }
+
+  return canWrite ? (
     <Message message="admin.genres.edit_description" />
+  ) : (
+    <Message message="admin.genres.view_description" />
   );
 };
 
