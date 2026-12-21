@@ -9,6 +9,7 @@ import { formatDateTime } from "@publira/utils";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useOptimistic, useTransition } from "react";
+import type { ReactNode } from "react";
 
 import { useAdminLocale } from "#components/admin-locale-context";
 import { ClientMessage, useClientMessages } from "#components/client-message";
@@ -28,9 +29,9 @@ import { EpisodeStatusPrice } from "./episode-status-price";
 
 interface EpisodesSortableListProps {
   /**
-   * Whether the operator may write the episodes. Without it the rows can be
-   * neither reordered nor picked for a bulk action, and each offers only to
-   * view its episode.
+   * Whether the operator may write the episodes. Without it the list is the
+   * episodes in their order, neither reordered nor picked for a bulk action,
+   * and each row offers only to view its episode.
    */
   canEdit: boolean;
   /**
@@ -83,6 +84,101 @@ const EpisodeReviewStateBadge = ({
   return null;
 };
 
+const ROW_CLASS_NAME =
+  "flex items-center justify-between gap-3 border border-border bg-background px-4 py-3";
+
+interface EpisodeSummaryProps {
+  currency: string | null;
+  episode: EpisodeItem;
+  reviewRequired: boolean;
+  seriesAvailability: SurfaceAvailabilityValue;
+  timeZone: string;
+}
+
+/**
+ * What a row says of its episode: its position and title, what it is shown
+ * on, its status and price, and what it waits on.
+ */
+const EpisodeSummary = ({
+  currency,
+  episode,
+  reviewRequired,
+  seriesAvailability,
+  timeZone,
+}: EpisodeSummaryProps) => {
+  const locale = useAdminLocale();
+
+  return (
+    <div className="grid flex-1 gap-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-sm font-medium">
+          {episode.orderIndex}. {episode.title}
+        </p>
+        <EpisodeAvailabilityBadge
+          override={episode.availability}
+          seriesAvailability={seriesAvailability}
+        />
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-xs text-muted-foreground">
+          <EpisodeStatusPrice
+            currency={currency}
+            price={episode.price}
+            status={episode.status}
+          />
+        </p>
+        <EpisodeReviewStateBadge
+          state={pendingEpisodeReviewState(episode, reviewRequired)}
+        />
+        {/* A free episode opens its whole body, whatever count it holds. */}
+        {episode.price > 0 && episode.previewPageCount > 0 ? (
+          <Badge tone="muted" variant="outline">
+            <ClientMessage
+              message="admin.series.episodes.preview_page_count_mark"
+              values={{ count: episode.previewPageCount }}
+            />
+          </Badge>
+        ) : null}
+      </div>
+      {episode.status === "scheduled" && episode.scheduledAt ? (
+        <p className="text-xs text-yellow-600 dark:text-yellow-400">
+          <ClientMessage
+            message="admin.series.episodes.scheduled_at"
+            values={{
+              date: formatDateTime(episode.scheduledAt, {
+                locale,
+                timeZone,
+              }),
+            }}
+          />
+        </p>
+      ) : null}
+    </div>
+  );
+};
+
+/** The link that opens the episode, named by what the operator may do there. */
+const EpisodeLink = ({
+  children,
+  episode,
+  seriesPublicId,
+}: {
+  children: ReactNode;
+  episode: EpisodeItem;
+  seriesPublicId: string;
+}) => (
+  <div className="flex items-center gap-2">
+    <LinkButton
+      render={
+        <Link href={`/series/${seriesPublicId}/episodes/${episode.publicId}`} />
+      }
+      variant="outline"
+    >
+      {children}
+    </LinkButton>
+  </div>
+);
+
 export const EpisodesSortableList = ({
   canEdit,
   currency,
@@ -94,7 +190,6 @@ export const EpisodesSortableList = ({
   reviewRequired,
   timeZone,
 }: EpisodesSortableListProps) => {
-  const locale = useAdminLocale();
   const t = useClientMessages();
   const tenantId = useTenantId();
   const { selectedIds, selectMany, toggle } = useEpisodeSelection();
@@ -191,25 +286,50 @@ export const EpisodesSortableList = ({
     [optimisticItems, setOptimisticItems, startTransition, submitReorder]
   );
 
+  // A row is a draggable only where it can be moved: dnd-kit makes a row with
+  // no handle its own activator, and a disabled one carries `aria-disabled`,
+  // which closes the link inside it to assistive technology.
+  if (!canEdit) {
+    return (
+      <ul
+        aria-label={t("admin.series.episodes.list_title")}
+        className="grid gap-3"
+      >
+        {episodes.map((episode) => (
+          <li className={ROW_CLASS_NAME} key={episode.id}>
+            <EpisodeSummary
+              currency={currency}
+              episode={episode}
+              reviewRequired={reviewRequired}
+              seriesAvailability={seriesAvailability}
+              timeZone={timeZone}
+            />
+            <EpisodeLink episode={episode} seriesPublicId={seriesPublicId}>
+              <ClientMessage message="admin.common.view_action" />
+            </EpisodeLink>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
   return (
     <div className="grid gap-3">
-      {canEdit ? (
-        <div className="flex items-center gap-2">
-          <Checkbox
-            {...selectionCheckboxProps(allOnPageSelected, someOnPageSelected)}
-            id="episode-select-page"
-            onCheckedChange={(checked) => {
-              selectMany(pageIds, checked);
-            }}
-          />
-          <label
-            className="text-xs text-muted-foreground"
-            htmlFor="episode-select-page"
-          >
-            {t("admin.series.episodes.select_page")}
-          </label>
-        </div>
-      ) : null}
+      <div className="flex items-center gap-2">
+        <Checkbox
+          {...selectionCheckboxProps(allOnPageSelected, someOnPageSelected)}
+          id="episode-select-page"
+          onCheckedChange={(checked) => {
+            selectMany(pageIds, checked);
+          }}
+        />
+        <label
+          className="text-xs text-muted-foreground"
+          htmlFor="episode-select-page"
+        >
+          {t("admin.series.episodes.select_page")}
+        </label>
+      </div>
       <Sortable.Root
         aria-label={t("admin.series.episodes.list_title")}
         className="grid gap-3"
@@ -217,95 +337,38 @@ export const EpisodesSortableList = ({
       >
         {optimisticItems.map((episode, index) => (
           <Sortable.Item
-            className="flex items-center justify-between gap-3 border border-border bg-background px-4 py-3"
-            disabled={isPending || !canEdit}
+            className={ROW_CLASS_NAME}
+            disabled={isPending}
             id={episode.id}
             index={index}
             key={episode.id}
             label={episode.title}
           >
-            {canEdit ? (
-              <>
-                <Checkbox
-                  aria-label={t("admin.series.episodes.select_episode", {
-                    title: episode.title,
-                  })}
-                  checked={selectedIds.has(episode.id)}
-                  onCheckedChange={(checked) => {
-                    toggle(episode.id, checked);
-                  }}
-                />
-                <Sortable.ItemHandle>
-                  <ClientMessage
-                    message="admin.series.episodes.reorder_action"
-                    values={{ title: episode.title }}
-                  />
-                </Sortable.ItemHandle>
-              </>
-            ) : null}
-
-            <div className="grid flex-1 gap-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-sm font-medium">
-                  {episode.orderIndex}. {episode.title}
-                </p>
-                <EpisodeAvailabilityBadge
-                  override={episode.availability}
-                  seriesAvailability={seriesAvailability}
-                />
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-xs text-muted-foreground">
-                  <EpisodeStatusPrice
-                    currency={currency}
-                    price={episode.price}
-                    status={episode.status}
-                  />
-                </p>
-                <EpisodeReviewStateBadge
-                  state={pendingEpisodeReviewState(episode, reviewRequired)}
-                />
-                {/* A free episode opens its whole body, whatever count it holds. */}
-                {episode.price > 0 && episode.previewPageCount > 0 ? (
-                  <Badge tone="muted" variant="outline">
-                    <ClientMessage
-                      message="admin.series.episodes.preview_page_count_mark"
-                      values={{ count: episode.previewPageCount }}
-                    />
-                  </Badge>
-                ) : null}
-              </div>
-              {episode.status === "scheduled" && episode.scheduledAt ? (
-                <p className="text-xs text-yellow-600 dark:text-yellow-400">
-                  <ClientMessage
-                    message="admin.series.episodes.scheduled_at"
-                    values={{
-                      date: formatDateTime(episode.scheduledAt, {
-                        locale,
-                        timeZone,
-                      }),
-                    }}
-                  />
-                </p>
-              ) : null}
-            </div>
-
-            <div className="flex items-center gap-2">
-              <LinkButton
-                render={
-                  <Link
-                    href={`/series/${seriesPublicId}/episodes/${episode.publicId}`}
-                  />
-                }
-                variant="outline"
-              >
-                {canEdit ? (
-                  <ClientMessage message="admin.series.episodes.edit_action" />
-                ) : (
-                  <ClientMessage message="admin.common.view_action" />
-                )}
-              </LinkButton>
-            </div>
+            <Checkbox
+              aria-label={t("admin.series.episodes.select_episode", {
+                title: episode.title,
+              })}
+              checked={selectedIds.has(episode.id)}
+              onCheckedChange={(checked) => {
+                toggle(episode.id, checked);
+              }}
+            />
+            <Sortable.ItemHandle>
+              <ClientMessage
+                message="admin.series.episodes.reorder_action"
+                values={{ title: episode.title }}
+              />
+            </Sortable.ItemHandle>
+            <EpisodeSummary
+              currency={currency}
+              episode={episode}
+              reviewRequired={reviewRequired}
+              seriesAvailability={seriesAvailability}
+              timeZone={timeZone}
+            />
+            <EpisodeLink episode={episode} seriesPublicId={seriesPublicId}>
+              <ClientMessage message="admin.series.episodes.edit_action" />
+            </EpisodeLink>
           </Sortable.Item>
         ))}
       </Sortable.Root>

@@ -170,6 +170,27 @@ test.describe("tenant roles in the console", () => {
       })
     ).toHaveCount(0);
 
+    // The series' episodes are listed with nothing to pick or reorder them by,
+    // and each one opens from its row.
+    await page.goto(
+      adminUrl(`/series/${SEED_TENANT.series.publicId}/episodes`)
+    );
+
+    const episodeRow = page
+      .getByRole("list", { exact: true, name: "Episodes" })
+      .getByRole("listitem")
+      .filter({ hasText: SEED_TENANT.series.freeEpisodeTitle });
+
+    await expect(episodeRow).not.toHaveAttribute("aria-disabled");
+    await expect(page.getByRole("button", { name: /^Reorder /u })).toHaveCount(
+      0
+    );
+    await episodeRow.getByRole("link", { exact: true, name: "View" }).click();
+    await expect(page).toHaveURL(adminUrl(EPISODE_PATH));
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Episode details" })
+    ).toBeVisible();
+
     // A screen whose whole purpose is to write is not there at all.
     await expectNotFound(page, "/series/new");
 
