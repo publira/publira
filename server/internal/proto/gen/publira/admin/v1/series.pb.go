@@ -304,7 +304,8 @@ func (x *EpisodeTranslation) GetUpdatedAt() string {
 type CreateSeriesRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
-	// Required, at most 255 characters.
+	// Stored trimmed of surrounding white space. Required, and at most 255
+	// characters once trimmed.
 	Title string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
 	// At most 10,000 characters.
 	Synopsis    string `protobuf:"bytes,3,opt,name=synopsis,proto3" json:"synopsis,omitempty"`
@@ -739,7 +740,8 @@ func (x *SeriesScheduleWeekdays) GetWeekdays() []int32 {
 type UpdateSeriesRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
-	// Required where it is written, at most 255 characters.
+	// Stored trimmed of surrounding white space. Required where it is written,
+	// and at most 255 characters once trimmed.
 	Title string `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
 	// Empty, sent explicitly, clears the synopsis. At most 10,000 characters.
 	Synopsis    *string `protobuf:"bytes,4,opt,name=synopsis,proto3,oneof" json:"synopsis,omitempty"`
@@ -2131,8 +2133,9 @@ type UpdateEpisodeTitleRequest struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	Tenant    *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	EpisodeId string                 `protobuf:"bytes,2,opt,name=episode_id,json=episodeId,proto3" json:"episode_id,omitempty"`
-	// Stored as it is sent. A title of nothing but white space, or of more than
-	// 255 characters, is invalid_argument, as it is to CreateEpisode.
+	// Stored trimmed of surrounding white space. A title of nothing but white
+	// space, or of more than 255 characters once trimmed, is invalid_argument,
+	// as it is to CreateEpisode.
 	Title string `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
 	// The locale title is written in. A locale the episode has no translation in
 	// yet gets one. Empty means the tenant's default locale; a locale the tenant
@@ -2906,7 +2909,8 @@ func (x *ReorderEpisodesResponse) GetEpisodes() []*v1.Episode {
 type CreateEpisodeRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
-	// Required, at most 255 characters.
+	// Stored trimmed of surrounding white space. Required, and at most 255
+	// characters once trimmed.
 	Title string `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
 	// Position in the series. 0 appends after the current last episode, so a
 	// client paging through ListEpisodes does not have to find the end itself.

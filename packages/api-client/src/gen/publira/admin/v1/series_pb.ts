@@ -146,7 +146,8 @@ export type CreateSeriesRequest = Message<"publira.admin.v1.CreateSeriesRequest"
   tenant?: TenantContext | undefined;
 
   /**
-   * Required, at most 255 characters.
+   * Stored trimmed of surrounding white space. Required, and at most 255
+   * characters once trimmed.
    *
    * @generated from field: string title = 2;
    */
@@ -438,7 +439,8 @@ export type UpdateSeriesRequest = Message<"publira.admin.v1.UpdateSeriesRequest"
   tenant?: TenantContext | undefined;
 
   /**
-   * Required where it is written, at most 255 characters.
+   * Stored trimmed of surrounding white space. Required where it is written,
+   * and at most 255 characters once trimmed.
    *
    * @generated from field: string title = 3;
    */
@@ -1276,8 +1278,9 @@ export type UpdateEpisodeTitleRequest = Message<"publira.admin.v1.UpdateEpisodeT
   episodeId: string;
 
   /**
-   * Stored as it is sent. A title of nothing but white space, or of more than
-   * 255 characters, is invalid_argument, as it is to CreateEpisode.
+   * Stored trimmed of surrounding white space. A title of nothing but white
+   * space, or of more than 255 characters once trimmed, is invalid_argument,
+   * as it is to CreateEpisode.
    *
    * @generated from field: string title = 3;
    */
@@ -1676,7 +1679,8 @@ export type CreateEpisodeRequest = Message<"publira.admin.v1.CreateEpisodeReques
   tenant?: TenantContext | undefined;
 
   /**
-   * Required, at most 255 characters.
+   * Stored trimmed of surrounding white space. Required, and at most 255
+   * characters once trimmed.
    *
    * @generated from field: string title = 3;
    */

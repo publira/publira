@@ -615,10 +615,8 @@ func (s *adminServer) CreateEpisode(
 	if err != nil {
 		return nil, err
 	}
-	if strings.TrimSpace(req.Title) == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "title is required")
-	}
-	if err := refuseTextOverBound(req.Title, maxCatalogTitleRunes, "title"); err != nil {
+	title, err := normalizeCatalogLine(req.Title, "title")
+	if err != nil {
 		return nil, err
 	}
 	translationLocale, err := offeredLocale(req.Locale, tenant)
@@ -739,7 +737,7 @@ func (s *adminServer) CreateEpisode(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to create episode", err, "tenant_id", tenant.ID.String(), "series_id", seriesID.String())
 	}
-	if err := s.upsertEpisodeTranslation(txCtx, tenant.ID, base.ID, translationLocale, req.Title); err != nil {
+	if err := s.upsertEpisodeTranslation(txCtx, tenant.ID, base.ID, translationLocale, title); err != nil {
 		return nil, err
 	}
 	// A time schedules the episode even when it has already passed: a new
@@ -808,7 +806,7 @@ func (s *adminServer) CreateEpisode(
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit create episode", err, "tenant_id", tenant.ID.String(), "episode_id", base.ID.String())
 	}
-	episode := &publirattypesv1.Episode{Id: base.ID.String(), PublicId: base.PublicID, Title: req.Title, OrderIndex: base.OrderIndex, Price: listing.Price, Status: listing.Status, PreviewPageCount: listing.PreviewPageCount}
+	episode := &publirattypesv1.Episode{Id: base.ID.String(), PublicId: base.PublicID, Title: title, OrderIndex: base.OrderIndex, Price: listing.Price, Status: listing.Status, PreviewPageCount: listing.PreviewPageCount}
 	if listing.ReadingPeriodHours.Valid {
 		episode.ReadingPeriodHours = listing.ReadingPeriodHours.Int32
 	}
@@ -1538,10 +1536,8 @@ func (s *adminServer) UpdateEpisodeTitle(
 	if err != nil {
 		return nil, err
 	}
-	if strings.TrimSpace(req.Title) == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "title is required")
-	}
-	if err := refuseTextOverBound(req.Title, maxCatalogTitleRunes, "title"); err != nil {
+	title, err := normalizeCatalogLine(req.Title, "title")
+	if err != nil {
 		return nil, err
 	}
 	translationLocale, err := offeredLocale(req.Locale, tenant)
@@ -1562,7 +1558,7 @@ func (s *adminServer) UpdateEpisodeTitle(
 			}
 			return nil, s.internalDBError(ctx, "failed to find episode for title update", err, "tenant_id", tenant.ID.String(), "episode_id", episodeID.String())
 		}
-		if err := s.upsertEpisodeTranslation(txCtx, tenant.ID, episodeID, translationLocale, req.Title); err != nil {
+		if err := s.upsertEpisodeTranslation(txCtx, tenant.ID, episodeID, translationLocale, title); err != nil {
 			return nil, err
 		}
 		if err := s.reopenEpisodeReview(txCtx, tenant.ID, episodeID); err != nil {

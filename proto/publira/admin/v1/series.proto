@@ -55,7 +55,8 @@ message CreateSeriesRequest {
   reserved "label_public_id", "genre_public_ids";
 
   publira.types.v1.TenantContext tenant = 1;
-  // Required, at most 255 characters.
+  // Stored trimmed of surrounding white space. Required, and at most 255
+  // characters once trimmed.
   string title = 2;
   // At most 10,000 characters.
   string synopsis = 3;
@@ -179,7 +180,8 @@ message UpdateSeriesRequest {
   reserved "public_id", "label_public_id", "genre_public_ids";
 
   publira.types.v1.TenantContext tenant = 1;
-  // Required where it is written, at most 255 characters.
+  // Stored trimmed of surrounding white space. Required where it is written,
+  // and at most 255 characters once trimmed.
   string title = 3;
   // Empty, sent explicitly, clears the synopsis. At most 10,000 characters.
   optional string synopsis = 4;
@@ -482,8 +484,9 @@ message GetEpisodeResponse {
 message UpdateEpisodeTitleRequest {
   publira.types.v1.TenantContext tenant = 1;
   string episode_id = 2;
-  // Stored as it is sent. A title of nothing but white space, or of more than
-  // 255 characters, is invalid_argument, as it is to CreateEpisode.
+  // Stored trimmed of surrounding white space. A title of nothing but white
+  // space, or of more than 255 characters once trimmed, is invalid_argument,
+  // as it is to CreateEpisode.
   string title = 3;
   // The locale title is written in. A locale the episode has no translation in
   // yet gets one. Empty means the tenant's default locale; a locale the tenant
@@ -619,7 +622,8 @@ message CreateEpisodeRequest {
   reserved 2;
   reserved "series_public_id";
   publira.types.v1.TenantContext tenant = 1;
-  // Required, at most 255 characters.
+  // Stored trimmed of surrounding white space. Required, and at most 255
+  // characters once trimmed.
   string title = 3;
   // Position in the series. 0 appends after the current last episode, so a
   // client paging through ListEpisodes does not have to find the end itself.

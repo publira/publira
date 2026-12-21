@@ -127,7 +127,8 @@ export type CreateLabelRequest = Message<"publira.admin.v1.CreateLabelRequest"> 
   tenant?: TenantContext | undefined;
 
   /**
-   * Required, at most 255 characters.
+   * Stored trimmed of surrounding white space. Required, and at most 255
+   * characters once trimmed.
    *
    * @generated from field: string name = 2;
    */
@@ -178,7 +179,8 @@ export type UpdateLabelRequest = Message<"publira.admin.v1.UpdateLabelRequest"> 
   tenant?: TenantContext | undefined;
 
   /**
-   * Required, at most 255 characters.
+   * Stored trimmed of surrounding white space. Required, and at most 255
+   * characters once trimmed.
    *
    * @generated from field: string name = 3;
    */

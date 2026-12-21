@@ -518,10 +518,8 @@ func (s *adminServer) CreateSeries(
 	if err != nil {
 		return nil, err
 	}
-	if strings.TrimSpace(req.Title) == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "title is required")
-	}
-	if err := refuseTextOverBound(req.Title, maxCatalogTitleRunes, "title"); err != nil {
+	title, err := normalizeCatalogLine(req.Title, "title")
+	if err != nil {
 		return nil, err
 	}
 	if err := refuseTextOverBound(req.Synopsis, maxCatalogProseRunes, "synopsis"); err != nil {
@@ -611,7 +609,7 @@ func (s *adminServer) CreateSeries(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to create series", err, "tenant_id", tenant.ID.String())
 	}
-	if err := s.upsertSeriesTranslation(txCtx, tenant.ID, base.ID, translationLocale, req.Title, new(storedSynopsis(req.Synopsis))); err != nil {
+	if err := s.upsertSeriesTranslation(txCtx, tenant.ID, base.ID, translationLocale, title, new(storedSynopsis(req.Synopsis))); err != nil {
 		return nil, err
 	}
 	_, err = s.queriesFor(txCtx).CreateSeriesListing(txCtx, dbmodels.CreateSeriesListingParams{
@@ -756,11 +754,10 @@ func (s *adminServer) UpdateSeries(
 	if err != nil {
 		return nil, err
 	}
-	if writes.title && strings.TrimSpace(req.Title) == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "title is required")
-	}
+	var title string
 	if writes.title {
-		if err := refuseTextOverBound(req.Title, maxCatalogTitleRunes, "title"); err != nil {
+		title, err = normalizeCatalogLine(req.Title, "title")
+		if err != nil {
 			return nil, err
 		}
 	}
@@ -917,7 +914,7 @@ func (s *adminServer) UpdateSeries(
 	}
 	switch {
 	case writes.title:
-		if err := s.upsertSeriesTranslation(txCtx, tenant.ID, current.ID, translationLocale, req.Title, synopsis); err != nil {
+		if err := s.upsertSeriesTranslation(txCtx, tenant.ID, current.ID, translationLocale, title, synopsis); err != nil {
 			return nil, err
 		}
 	case synopsis != nil:

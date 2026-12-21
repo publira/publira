@@ -111,7 +111,8 @@ message CreditedEpisode {
 
 message CreateCreatorRequest {
   publira.types.v1.TenantContext tenant = 1;
-  // Required, at most 255 characters.
+  // Stored trimmed of surrounding white space. Required, and at most 255
+  // characters once trimmed.
   string name = 2;
   // At most 10,000 characters.
   string profile_text = 3;
@@ -130,7 +131,8 @@ message UpdateCreatorRequest {
   publira.types.v1.TenantContext tenant = 1;
   reserved 2;
   reserved "public_id";
-  // Required, at most 255 characters.
+  // Stored trimmed of surrounding white space. Required, and at most 255
+  // characters once trimmed.
   string name = 3;
   // At most 10,000 characters.
   string profile_text = 4;
