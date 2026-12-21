@@ -729,8 +729,12 @@ WHERE s.tenant_id = $1
 LIMIT 1;
 
 -- name: CountPublishedSeriesForTenant :one
--- For the tenant dashboard.
+-- For the tenant dashboard: the series readers can see now. A series saved
+-- with a future publication time is is_published at once, so published_at
+-- leaves it out until that time, as the reader-facing queries do.
 SELECT COUNT(*)::int AS published_series_count
 FROM series
 WHERE tenant_id = $1
-    AND is_published = true;
+    AND is_published = true
+    AND published_at IS NOT NULL
+    AND published_at <= NOW();

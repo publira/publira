@@ -36,6 +36,9 @@ export const GetDashboardRequestSchema: GenMessage<GetDashboardRequest> = /*@__P
  */
 export type DashboardStats = Message<"publira.admin.v1.DashboardStats"> & {
   /**
+   * Series readers can see now: a series scheduled for a later publication
+   * time is not counted until that time.
+   *
    * @generated from field: int32 published_series_count = 1;
    */
   publishedSeriesCount: number;

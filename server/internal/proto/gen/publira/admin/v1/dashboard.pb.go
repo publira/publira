@@ -67,10 +67,12 @@ func (x *GetDashboardRequest) GetTenant() *v1.TenantContext {
 }
 
 type DashboardStats struct {
-	state                 protoimpl.MessageState `protogen:"open.v1"`
-	PublishedSeriesCount  int32                  `protobuf:"varint,1,opt,name=published_series_count,json=publishedSeriesCount,proto3" json:"published_series_count,omitempty"`
-	DraftEpisodeCount     int32                  `protobuf:"varint,2,opt,name=draft_episode_count,json=draftEpisodeCount,proto3" json:"draft_episode_count,omitempty"`
-	ScheduledEpisodeCount int32                  `protobuf:"varint,3,opt,name=scheduled_episode_count,json=scheduledEpisodeCount,proto3" json:"scheduled_episode_count,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Series readers can see now: a series scheduled for a later publication
+	// time is not counted until that time.
+	PublishedSeriesCount  int32 `protobuf:"varint,1,opt,name=published_series_count,json=publishedSeriesCount,proto3" json:"published_series_count,omitempty"`
+	DraftEpisodeCount     int32 `protobuf:"varint,2,opt,name=draft_episode_count,json=draftEpisodeCount,proto3" json:"draft_episode_count,omitempty"`
+	ScheduledEpisodeCount int32 `protobuf:"varint,3,opt,name=scheduled_episode_count,json=scheduledEpisodeCount,proto3" json:"scheduled_episode_count,omitempty"`
 	// Scheduled episodes waiting for a Tenant admin's review decision.
 	InReviewEpisodeCount int32 `protobuf:"varint,4,opt,name=in_review_episode_count,json=inReviewEpisodeCount,proto3" json:"in_review_episode_count,omitempty"`
 	unknownFields        protoimpl.UnknownFields
