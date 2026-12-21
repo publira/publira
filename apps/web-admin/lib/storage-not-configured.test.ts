@@ -20,6 +20,7 @@ const {
   mockUploadEpisodeEyeCatchAspectImage,
   mockUploadEpisodeEyeCatchImage,
   mockUploadEpisodeImages,
+  mockUploadGenreEyeCatchAspectImage,
   mockUploadLabelEyeCatchAspectImage,
   mockUploadSeriesEyeCatchAspectImage,
   mockUploadTenantIcon,
@@ -36,6 +37,7 @@ const {
   mockUploadEpisodeEyeCatchAspectImage: vi.fn(),
   mockUploadEpisodeEyeCatchImage: vi.fn(),
   mockUploadEpisodeImages: vi.fn(),
+  mockUploadGenreEyeCatchAspectImage: vi.fn(),
   mockUploadLabelEyeCatchAspectImage: vi.fn(),
   mockUploadSeriesEyeCatchAspectImage: vi.fn(),
   mockUploadTenantIcon: vi.fn(),
@@ -62,6 +64,9 @@ vi.mock("./api", () => ({
     creator: {
       createCreator: mockCreateCreator,
       updateCreator: mockUpdateCreator,
+    },
+    genre: {
+      uploadGenreEyeCatchAspectImage: mockUploadGenreEyeCatchAspectImage,
     },
     label: {
       createLabel: mockCreateLabel,
@@ -240,7 +245,8 @@ const surfaces: UploadSurface[] = [
     },
   },
   {
-    fallback: "Could not save the series. Please try again later.",
+    fallback:
+      "Register a cover image first. Individual ratios can be replaced once the cover image exists.",
     name: "series eye-catch aspect ratio",
     rpc: mockUploadSeriesEyeCatchAspectImage,
     upload: async (locale) => {
@@ -334,7 +340,8 @@ const surfaces: UploadSurface[] = [
     },
   },
   {
-    fallback: "Could not save the label. Please try again later.",
+    fallback:
+      "Register a cover image first. Individual ratios can be replaced once the cover image exists.",
     name: "label eye-catch aspect ratio",
     rpc: mockUploadLabelEyeCatchAspectImage,
     upload: async (locale) => {
@@ -343,6 +350,25 @@ const surfaces: UploadSurface[] = [
       return uploadLabelEyeCatchAspectImage(
         {
           id: "LABEL001",
+          imageData: image,
+          tenantId: "TENANT001",
+          variantType: "square",
+        },
+        locale
+      );
+    },
+  },
+  {
+    fallback:
+      "Register a cover image first. Individual ratios can be replaced once the cover image exists.",
+    name: "genre eye-catch aspect ratio",
+    rpc: mockUploadGenreEyeCatchAspectImage,
+    upload: async (locale) => {
+      const { uploadGenreEyeCatchAspectImage } = await import("./genre");
+
+      return uploadGenreEyeCatchAspectImage(
+        {
+          id: "GENRE001",
           imageData: image,
           tenantId: "TENANT001",
           variantType: "square",

@@ -117,7 +117,9 @@ const invalidArgumentMessage = async (
 const mapErrorToMessage = async (
   cause: unknown,
   fallbackMessage: string,
-  locale: Locale
+  locale: Locale,
+  /** What any other failed precondition means for this write. */
+  preconditionMessage?: string
 ): Promise<string> => {
   const t = await getMessagesFor(locale);
 
@@ -127,7 +129,7 @@ const mapErrorToMessage = async (
       "invalid-argument": await invalidArgumentMessage(cause, locale),
       precondition: mentionsStorageNotConfigured(cause)
         ? t("admin.errors.storage_not_configured")
-        : undefined,
+        : preconditionMessage,
     },
   });
 };
@@ -724,10 +726,12 @@ export const uploadLabelEyeCatchAspectImage = async (
     }
 
     return {
+      // A label with no eye-catch yet has no ratio to replace.
       message: await mapErrorToMessage(
         error,
         t("admin.labels.save_failed"),
-        locale
+        locale,
+        t("admin.eye_catch.aspect.eye_catch_required")
       ),
       ok: false,
     };
