@@ -25,6 +25,7 @@ import {
 import { getTenantId } from "#lib/tenant-id";
 
 import { AccountIconField } from "./_components/account-icon-field";
+import { DeleteAccountConsequences } from "./_components/delete-account-consequences";
 import { SettingsFlash } from "./_components/settings-flash";
 import { deleteAccountAction, updateProfileAction } from "./_lib/actions";
 import { requestDataExportAction } from "./_lib/data-export-actions";
@@ -196,8 +197,9 @@ const ProfileSectionFallback = () => (
 );
 
 /**
- * The deletion control with the confirmation the account can give. A failed
- * read leaves the password form.
+ * The deletion control with the confirmation the account can give, and what
+ * deleting the account takes from the reader. A failed read leaves the
+ * password form.
  */
 const DeleteAccountControl = async () => {
   const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
@@ -221,7 +223,11 @@ const DeleteAccountControl = async () => {
       canConfirmWithPasskey={mine?.hasPasskey ?? false}
       deleteAction={deleteAccountAction}
       hasPassword={mine?.hasPassword ?? true}
-    />
+    >
+      <Suspense fallback={<SkeletonLine className="mt-2 h-16 w-full" />}>
+        <DeleteAccountConsequences />
+      </Suspense>
+    </DeleteAccountModal>
   );
 };
 

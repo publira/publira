@@ -86,6 +86,18 @@ export interface SubscriptionItem {
   store: "app_store" | "google_play" | null;
 }
 
+/**
+ * The stores' own pages for the subscriptions on the reader's account. A
+ * store subscription is changed and canceled there, outside this site.
+ */
+export const storeSubscriptionsUrls: Record<
+  NonNullable<SubscriptionItem["store"]>,
+  string
+> = {
+  app_store: "https://apps.apple.com/account/subscriptions",
+  google_play: "https://play.google.com/store/account/subscriptions",
+};
+
 export type GetMySubscriptionResult =
   | { ok: true; subscription: SubscriptionItem | null }
   | { message: string; ok: false; requiresSignIn: boolean };

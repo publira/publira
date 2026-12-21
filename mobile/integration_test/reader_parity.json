@@ -931,6 +931,14 @@
       ]
     },
     {
+      "name": "What deleting the account takes from the reader, said before they confirm: their plan by what bills it, their coins, what they bought, and their reading records",
+      "web": {
+        "routes": ["[locale]/(site)/settings"],
+        "rpcs": ["GetMySubscription", "GetCoinBalance"]
+      },
+      "exception": "Not in the app yet: #7912."
+    },
+    {
       "name": "Account settings: the icon, uploaded, replaced, and removed",
       "web": { "rpcs": ["UploadMyIcon", "DeleteMyIcon"] },
       "mobile": {
