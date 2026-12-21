@@ -34,6 +34,7 @@ import {
   isSignedInTenantEditor,
   isSignedInTenantEditorButNotAdmin,
   redirectToLoginIfSessionRejected,
+  verifyAdminSession,
 } from "#lib/auth-session";
 import { listAllCreators } from "#lib/creator";
 import { listCreatorRoles } from "#lib/creator-roles";
@@ -47,6 +48,7 @@ import {
 import { listEpisodeCampaignPrices } from "#lib/episode-campaign-price";
 import { listEpisodeFreeWindows } from "#lib/episode-free-window";
 import { listEpisodeReviews } from "#lib/episode-review";
+import { formDraftKey } from "#lib/form-draft";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
@@ -284,11 +286,13 @@ const EpisodeTitleSection = async ({
 }: Pick<EditEpisodePageProps, "params" | "searchParams">) => {
   const context = await resolveEditEpisodeContext(params);
 
-  const [episodeResult, tenantLocales, rawSearchParams] = await Promise.all([
-    loadEpisode(context),
-    findTenantLocales(context.tenantId),
-    searchParams,
-  ]);
+  const [episodeResult, tenantLocales, rawSearchParams, operator] =
+    await Promise.all([
+      loadEpisode(context),
+      findTenantLocales(context.tenantId),
+      searchParams,
+      verifyAdminSession(context.tenantId),
+    ]);
 
   if (!episodeResult.ok) {
     return (
@@ -316,6 +320,13 @@ const EpisodeTitleSection = async ({
   return (
     <EpisodeTitleForm
       action={updateEpisodeTitleAction}
+      draftKey={formDraftKey(
+        "episode-title",
+        operator.publicId,
+        context.tenantId,
+        context.episodeId,
+        shownLocale ?? ""
+      )}
       episodeId={episodeResult.episode.id}
       episodePublicId={context.episodeId}
       initialTitle={title}

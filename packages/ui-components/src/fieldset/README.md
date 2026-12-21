@@ -26,9 +26,13 @@ export const Example = ({ isPending }: { isPending: boolean }) => (
 ## Subpath import
 
 ```tsx
-import { Fieldset } from "@publira/ui-components/fieldset";
+import { Fieldset, useFieldsetDisabled } from "@publira/ui-components/fieldset";
 ```
 
 ## Components
 
 - `Fieldset` - The group; `disabled` closes every control inside it
+
+## Hooks
+
+- `useFieldsetDisabled()` - Whether an enclosing `Fieldset` is closed, for a control that has to know before the operator reaches it, such as one that would otherwise fill itself in

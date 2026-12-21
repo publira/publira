@@ -2,7 +2,7 @@
 title: Episodes
 description: Create an episode, add, replace, and delete its pages, import a series and its episodes from a ZIP, change its title in each language, its price, its reading period, its rental, and its preview pages, set its layout and preview its pages, give it a cover image of its own, set its credits and where it is shown and sold, give it free reading periods and campaign prices, publish it now or on time, see what goes out when on the calendar, and delete an episode nothing has to keep.
 published: 2026-10-07
-updated: 2026-12-16
+updated: 2026-12-21
 ---
 
 An episode is what a reader opens and pays for: a run of page images with a title, a price, and a time it is published at. Episodes live inside their series. On the **Series** list, choose **Episodes** on the series' row to open them.
@@ -43,7 +43,9 @@ Choose **Create episode**. The episode is created with the Authors credited on t
 
 **Title**, at the top of the episode's edit screen, holds the episode's title in each language the site offers. **Languages** has a tab for each of them, and the field below holds the title in the one selected. Change it and choose **Update title**. The site and the app show the new title as soon as it is saved. A title cannot be left empty.
 
-![The Title section of an episode: the Languages tabs with English selected and the other languages marked as not added, the Title field holding the episode's English title, and Update title.](./episodes-title.png)
+![The Title section of an episode: the Languages tabs with English selected and the other languages marked as not added, the Title field holding the episode's English title with Saved. below it, and Update title.](./episodes-title.png)
+
+The line below the field says whether the title it holds is saved. A title you change and do not save is kept in the browser you typed it in, so a reload or a closed tab does not lose it: open the episode again and the field holds it, with a note that it is not saved yet. It is kept for you alone, for that episode and that language, and only **Update title** saves it. **Discard changes** puts the saved title back. A browser that cannot keep it, as some private windows cannot, says so below the field, and asks before you leave the screen.
 
 A language the episode has no title in yet is marked **(not added)**. Its tab opens the field empty: enter the title and choose **Add translation**. Until then, readers of the site and the app in that language see the episode's title in another language. **Delete this translation**, beside the tabs, removes the selected language's title, but not the last one an episode has.
 

@@ -99,6 +99,32 @@ test.describe("admin episode editing", () => {
       renamed
     );
 
+    // A title typed and not saved survives a reload, and discarding it puts
+    // the saved one back.
+    await fillField(
+      page.getByRole("textbox", { name: "Title" }),
+      `E2E Episode Editing Unsaved ${suffix}`
+    );
+    await expect(
+      page.getByText(
+        "Not saved. Kept in this browser until you update the title or discard the changes."
+      )
+    ).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue(
+      `E2E Episode Editing Unsaved ${suffix}`
+    );
+    await expect(
+      page.getByText(
+        "Restored the title you had not saved. It is not saved until you update the title."
+      )
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Discard changes" }).click();
+    await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue(
+      renamed
+    );
+    await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
+
     // Replacing the second page leaves the first and the third where they
     // were. 2000x1900 RGB noise is about 11 MB, which no compression shrinks.
     const [firstBefore, secondBefore, thirdBefore] = await Promise.all(

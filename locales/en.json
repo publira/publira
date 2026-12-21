@@ -2522,7 +2522,12 @@
           "update": "Update title",
           "updated": "Title updated.",
           "failed": "Could not update the title. Please try again later.",
-          "error": "Could not display the title"
+          "error": "Could not display the title",
+          "discard": "Discard changes",
+          "restored": "Restored the title you had not saved. It is not saved until you update the title.",
+          "saved": "Saved.",
+          "unsaved": "Not saved. Kept in this browser until you update the title or discard the changes.",
+          "unsaved_not_kept": "Not saved. This browser cannot keep the changes, so they are lost if you leave this page."
         },
         "pricing": {
           "title": "Price and reading period",
