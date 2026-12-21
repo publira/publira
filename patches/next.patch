@@ -1,0 +1,152 @@
+diff --git a/dist/client/app-index.js b/dist/client/app-index.js
+index a4764bbc7fd7c499152e4c5cbfc71746c267f076..89b283bdb75781b330e9cf2e1ef08c13b6f01646 100644
+--- a/dist/client/app-index.js
++++ b/dist/client/app-index.js
+@@ -305,6 +305,61 @@ const reactRootOptions = {
+     onCaughtError: _errorboundarycallbacks.onCaughtError,
+     onUncaughtError: _errorboundarycallbacks.onUncaughtError
+ };
++// The instruction templates React's external browser runtime applies. It
++// removes each one once it has applied it.
++const EXTERNAL_RUNTIME_INSTRUCTION_SELECTOR = 'template[data-rci],template[data-rri],template[data-rsi],template[data-rxi]';
++/**
++ * React writes its external browser runtime as an `async` script after the
++ * bootstrap scripts, so the runtime can run after hydration has started. Once
++ * the document has been parsed, React takes a boundary the runtime has not
++ * completed yet for one the server could not finish (error #419) and renders
++ * it again on the client, which leaves the server's copy of the metadata it
++ * hoisted behind in `<body>` beside the one the client adds to `<head>`.
++ *
++ * Hydration therefore waits for the runtime: until it has applied an
++ * instruction, which shows that it runs and will apply the rest before React's
++ * own `DOMContentLoaded` retries; until the document has been parsed with no
++ * instruction left to apply; or until `load`, by which time the runtime has
++ * either run or failed to load. A document that has already loaded is not
++ * waited for at all.
++ */ function waitForExternalBrowserRuntime() {
++    return new Promise((resolve)=>{
++        function isSettled() {
++            return document.readyState !== 'loading' && document.querySelector(EXTERNAL_RUNTIME_INSTRUCTION_SELECTOR) === null;
++        }
++        if (document.readyState === 'complete' || isSettled()) {
++            resolve();
++            return;
++        }
++        const observer = new MutationObserver((records)=>{
++            for (const record of records){
++                for (const node of record.removedNodes){
++                    if (node.nodeType === Node.ELEMENT_NODE && node.matches(EXTERNAL_RUNTIME_INSTRUCTION_SELECTOR)) {
++                        settle();
++                        return;
++                    }
++                }
++            }
++        });
++        function onDOMContentLoaded() {
++            if (isSettled()) {
++                settle();
++            }
++        }
++        function settle() {
++            observer.disconnect();
++            document.removeEventListener('DOMContentLoaded', onDOMContentLoaded);
++            window.removeEventListener('load', settle);
++            resolve();
++        }
++        observer.observe(document.documentElement, {
++            childList: true,
++            subtree: true
++        });
++        document.addEventListener('DOMContentLoaded', onDOMContentLoaded);
++        window.addEventListener('load', settle);
++    });
++}
+ async function hydrate(instrumentationModules) {
+     let staticIndicatorState;
+     let webSocket;
+@@ -366,6 +421,9 @@ async function hydrate(instrumentationModules) {
+         }
+         _client.default.createRoot(appElement, reactRootOptions).render(element);
+     } else {
++        if (process.env.__NEXT_EXTERNAL_BROWSER_RUNTIME) {
++            await waitForExternalBrowserRuntime();
++        }
+         _react.default.startTransition(()=>{
+             _client.default.hydrateRoot(appElement, reactEl, {
+                 ...reactRootOptions,
+diff --git a/dist/esm/client/app-index.js b/dist/esm/client/app-index.js
+index 714ac91da2c75534bdb6dbdbbcc7fbcf09c62063..bacc91144b5380379d06bb9504d80103f38502eb 100644
+--- a/dist/esm/client/app-index.js
++++ b/dist/esm/client/app-index.js
+@@ -296,6 +296,61 @@ const reactRootOptions = {
+     onCaughtError,
+     onUncaughtError
+ };
++// The instruction templates React's external browser runtime applies. It
++// removes each one once it has applied it.
++const EXTERNAL_RUNTIME_INSTRUCTION_SELECTOR = 'template[data-rci],template[data-rri],template[data-rsi],template[data-rxi]';
++/**
++ * React writes its external browser runtime as an `async` script after the
++ * bootstrap scripts, so the runtime can run after hydration has started. Once
++ * the document has been parsed, React takes a boundary the runtime has not
++ * completed yet for one the server could not finish (error #419) and renders
++ * it again on the client, which leaves the server's copy of the metadata it
++ * hoisted behind in `<body>` beside the one the client adds to `<head>`.
++ *
++ * Hydration therefore waits for the runtime: until it has applied an
++ * instruction, which shows that it runs and will apply the rest before React's
++ * own `DOMContentLoaded` retries; until the document has been parsed with no
++ * instruction left to apply; or until `load`, by which time the runtime has
++ * either run or failed to load. A document that has already loaded is not
++ * waited for at all.
++ */ function waitForExternalBrowserRuntime() {
++    return new Promise((resolve)=>{
++        function isSettled() {
++            return document.readyState !== 'loading' && document.querySelector(EXTERNAL_RUNTIME_INSTRUCTION_SELECTOR) === null;
++        }
++        if (document.readyState === 'complete' || isSettled()) {
++            resolve();
++            return;
++        }
++        const observer = new MutationObserver((records)=>{
++            for (const record of records){
++                for (const node of record.removedNodes){
++                    if (node.nodeType === Node.ELEMENT_NODE && node.matches(EXTERNAL_RUNTIME_INSTRUCTION_SELECTOR)) {
++                        settle();
++                        return;
++                    }
++                }
++            }
++        });
++        function onDOMContentLoaded() {
++            if (isSettled()) {
++                settle();
++            }
++        }
++        function settle() {
++            observer.disconnect();
++            document.removeEventListener('DOMContentLoaded', onDOMContentLoaded);
++            window.removeEventListener('load', settle);
++            resolve();
++        }
++        observer.observe(document.documentElement, {
++            childList: true,
++            subtree: true
++        });
++        document.addEventListener('DOMContentLoaded', onDOMContentLoaded);
++        window.addEventListener('load', settle);
++    });
++}
+ export async function hydrate(instrumentationModules) {
+     let staticIndicatorState;
+     let webSocket;
+@@ -357,6 +412,9 @@ export async function hydrate(instrumentationModules) {
+         }
+         ReactDOMClient.createRoot(appElement, reactRootOptions).render(element);
+     } else {
++        if (process.env.__NEXT_EXTERNAL_BROWSER_RUNTIME) {
++            await waitForExternalBrowserRuntime();
++        }
+         React.startTransition(()=>{
+             ReactDOMClient.hydrateRoot(appElement, reactEl, {
+                 ...reactRootOptions,
