@@ -148,13 +148,21 @@ func Update(ctx context.Context, q Writer, tenantID uuid.UUID, settings Settings
 	if expectedRevision != nil && current.Revision != *expectedRevision {
 		return Settings{}, false, ErrRevisionConflict
 	}
-	currentEntries, err := q.ListTenantEmailRejectionEntries(ctx, tenantID)
-	if err != nil {
-		return Settings{}, false, fmt.Errorf("read the email rejection entries: %w", err)
+	// Entries are only ever written beside the settings row, so a tenant
+	// without one has none. Reading them anyway could see those of a concurrent
+	// first save that committed after the lock found no row, and take this save
+	// for one that changes nothing instead of refusing it as that save's
+	// conflict.
+	var currentEntries []string
+	if stored {
+		currentEntries, err = q.ListTenantEmailRejectionEntries(ctx, tenantID)
+		if err != nil {
+			return Settings{}, false, fmt.Errorf("read the email rejection entries: %w", err)
+		}
+		// Sorted here rather than trusted to the query's ORDER BY, whose
+		// collation need not order the entries as NormalizeEntries does.
+		slices.Sort(currentEntries)
 	}
-	// Sorted here rather than trusted to the query's ORDER BY, whose collation
-	// need not order the entries as NormalizeEntries does.
-	slices.Sort(currentEntries)
 	if current.RejectDisposableDomains == settings.RejectDisposableDomains && slices.Equal(currentEntries, entries) {
 		return Settings{RejectDisposableDomains: current.RejectDisposableDomains, Entries: entries, Revision: current.Revision}, false, nil
 	}

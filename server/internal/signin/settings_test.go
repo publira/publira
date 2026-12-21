@@ -205,6 +205,26 @@ func TestSettingsUpdateReportsWhetherItChangedAnything(t *testing.T) {
 	}
 }
 
+// Update writes the Apple and Google rows together, so a tenant whose Apple row
+// the lock did not find is compared as having no Google row either, even when
+// a concurrent first save committed one before it was read.
+func TestSettingsUpdateWithoutAnAppleRowComparesAgainstNoGoogleRow(t *testing.T) {
+	queries := &memoryQueries{google: &dbmodels.TenantGoogleSignInConfig{
+		Enabled:     true,
+		WebClientID: sql.NullString{String: webClientID, Valid: true},
+	}}
+	settings := signin.NewSettings(queries, newManager(t))
+	_, changed, err := settings.Update(context.Background(), uuid.Must(uuid.NewV7()), signin.UpdateInput{
+		Google: signin.GoogleUpdate{Enabled: true, WebClientID: webClientID},
+	})
+	if err != nil {
+		t.Fatalf("Update: %v", err)
+	}
+	if !changed || queries.upserts != 2 {
+		t.Fatalf("changed = %t, upserts = %d, want the save written as a change", changed, queries.upserts)
+	}
+}
+
 func TestSettingsRefuseWhatCannotSignIn(t *testing.T) {
 	keyPEM := signintest.PrivateKeyPEM(t)
 	for _, tc := range []struct {

@@ -347,8 +347,8 @@ type settingsRows struct {
 }
 
 // load reads the provider rows, locked when lock is set. A tenant with no row
-// has nothing to lock, and its first save inserts the row, which the upsert
-// does safely on its own.
+// has nothing to lock, and its first save inserts the rows, which the upserts
+// do safely on their own.
 func (s *Settings) load(ctx context.Context, tenantID uuid.UUID, lock bool) (settingsRows, error) {
 	getApple, getGoogle := s.queries.GetTenantAppleSignInConfig, s.queries.GetTenantGoogleSignInConfig
 	if lock {
@@ -363,7 +363,14 @@ func (s *Settings) load(ctx context.Context, tenantID uuid.UUID, lock bool) (set
 		return settingsRows{}, err
 	}
 	rows.apple, err = getApple(ctx, tenantID)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	switch {
+	case lock && errors.Is(err, sql.ErrNoRows):
+		// Update writes the two rows together, so a tenant without the Apple
+		// row has no Google row either. Reading it anyway could see the one a
+		// concurrent first save committed after the Apple row was found
+		// missing, and compare against a mix of the two saves.
+		return rows, nil
+	case err != nil && !errors.Is(err, sql.ErrNoRows):
 		return settingsRows{}, err
 	}
 	rows.google, err = getGoogle(ctx, tenantID)
