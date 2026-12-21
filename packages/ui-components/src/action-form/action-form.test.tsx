@@ -1,17 +1,19 @@
 // @vitest-environment jsdom
 
 import {
+  act,
   cleanup,
   fireEvent,
   render,
   screen,
   waitFor,
 } from "@testing-library/react";
-import { useActionState } from "react";
+import { Suspense, use, useActionState } from "react";
 import { createPortal } from "react-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import * as ActionForm from ".";
+import { SkeletonButton } from "../skeleton";
 
 afterEach(cleanup);
 
@@ -52,6 +54,9 @@ const saveName = (
     name: String(formData.get("name")).trim(),
     ok: true,
   });
+
+/** A label that suspends until its copy arrives, as a catalog string does. */
+const SuspendedCopy = ({ copy }: { copy: Promise<string> }) => use(copy);
 
 /** Reads the name the Action saved, the way a control seeded from it would. */
 const SavedName = () => {
@@ -189,6 +194,33 @@ describe("ActionForm", () => {
 
     expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
     expect(screen.queryByText("Saving...")).toBeNull();
+  });
+
+  it("renders no submit control while its label is suspended, only the skeleton in its place", async () => {
+    const copy = Promise.withResolvers<string>();
+
+    const { container } = await act(() =>
+      render(
+        <ActionForm.Root action={succeed}>
+          <Suspense fallback={<SkeletonButton className="w-24" />}>
+            <ActionForm.Submit>
+              <SuspendedCopy copy={copy.promise} />
+            </ActionForm.Submit>
+          </Suspense>
+        </ActionForm.Root>
+      )
+    );
+
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(container.querySelector('span[aria-hidden="true"]')).not.toBeNull();
+
+    await act(async () => {
+      copy.resolve("Delete series");
+      await copy.promise;
+    });
+
+    expect(screen.getByRole("button", { name: "Delete series" })).toBeTruthy();
+    expect(container.querySelector('span[aria-hidden="true"]')).toBeNull();
   });
 
   it("sends the fields to a control's own formAction and keeps them", async () => {

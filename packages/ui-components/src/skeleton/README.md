@@ -37,11 +37,30 @@ import { Suspense } from "react";
 </AdminPageTitle>;
 ```
 
+### Use `SkeletonButton` for a control whose label loads
+
+A button or a link whose label is a catalog string is not rendered until the label is there: the `<Suspense>` boundary goes around the whole control, and `SkeletonButton` stands in for it. `size` takes the button's sizes (`sm`, `md`, `lg`, `icon`, `md` when omitted), and the skeleton takes that button's height at every pointer type and its corner radius. The width comes from the call site, such as `w-full` for a full-width button.
+
+```tsx
+import * as ActionForm from "@publira/ui-components/action-form";
+import { SkeletonButton } from "@publira/ui-components/skeleton";
+import { Suspense } from "react";
+
+<Suspense fallback={<SkeletonButton className="w-24" size="sm" />}>
+  <ActionForm.Submit size="sm">
+    <Message message="admin.settings.save" />
+  </ActionForm.Submit>
+</Suspense>;
+```
+
+A text link falls back to a `SkeletonLine` in place of the whole link.
+
 ## Subpath import
 
 ```tsx
 import {
   Skeleton,
+  SkeletonButton,
   SkeletonCard,
   SkeletonLine,
   SkeletonText,
