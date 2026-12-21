@@ -53,7 +53,9 @@ export const ConsolePageHeading = ({
   children,
 }: {
   children: ReactNode;
-}): JSX.Element => <div className="grid gap-1">{children}</div>;
+}): JSX.Element => (
+  <div className="grid min-w-0 gap-1 sm:flex-1">{children}</div>
+);
 
 /**
  * What the screen below is part of, when the reader needs it to place the page
@@ -68,14 +70,19 @@ export const ConsolePageContext = ({
 }): JSX.Element => <p className="text-sm text-muted-foreground">{children}</p>;
 
 /**
- * The title with what stands beside it, such as a Help link: a row, so the
- * control is read as part of the heading and not of the description below.
+ * The title with what stands in its row, such as a Help link: a row, so the
+ * control is read as part of the heading and not of the description below,
+ * and spread across the heading, so a control used now and then sits at the
+ * row's far end in the same place on every screen instead of wherever the
+ * title happens to end.
  */
 export const ConsolePageTitleRow = ({
   children,
 }: {
   children: ReactNode;
-}): JSX.Element => <div className="flex items-center gap-1">{children}</div>;
+}): JSX.Element => (
+  <div className="flex items-center justify-between gap-2">{children}</div>
+);
 
 export const ConsolePageTitle = ({
   children,

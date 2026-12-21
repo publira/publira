@@ -95,14 +95,18 @@ export const AuthScreenHeader = ({
 }): JSX.Element => <header className="grid gap-2">{children}</header>;
 
 /**
- * The heading with what stands beside it, such as a Help link: a row, so the
- * control is read as part of the heading and not of the tagline below.
+ * The heading with what stands in its row, such as a Help link: a row, so the
+ * control is read as part of the heading and not of the tagline below,
+ * and spread across the column, so a control used now and then sits at the
+ * row's far end instead of wherever the heading happens to end.
  */
 export const AuthScreenTitleRow = ({
   children,
 }: {
   children: ReactNode;
-}): JSX.Element => <div className="flex items-center gap-1">{children}</div>;
+}): JSX.Element => (
+  <div className="flex items-center justify-between gap-2">{children}</div>
+);
 
 /**
  * The one heading the screen leads with, in the serif face both shells already
