@@ -11,6 +11,8 @@ message GetDashboardRequest {
 }
 
 message DashboardStats {
+  // Series readers can see now: a series scheduled for a later publication
+  // time is not counted until that time.
   int32 published_series_count = 1;
   int32 draft_episode_count = 2;
   int32 scheduled_episode_count = 3;

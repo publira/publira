@@ -256,7 +256,9 @@ type Querier interface {
 	// Count the platform administrators. Zero means the platform has not been
 	// set up yet.
 	CountPlatformUsers(ctx context.Context) (int32, error)
-	// For the tenant dashboard.
+	// For the tenant dashboard: the series readers can see now. A series saved
+	// with a future publication time is is_published at once, so published_at
+	// leaves it out until that time, as the reader-facing queries do.
 	CountPublishedSeriesForTenant(ctx context.Context, tenantID uuid.UUID) (int32, error)
 	CountReaderIconPresets(ctx context.Context, tenantID uuid.UUID) (int32, error)
 	// The readers of the tenant who hold coins that have not expired, which keeps
