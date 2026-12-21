@@ -43,8 +43,11 @@ const CountSuspendedTenants = `-- name: CountSuspendedTenants :one
 SELECT COUNT(*)::int
 FROM tenants
 WHERE status = 'suspended'
+    AND deletion_requested_at IS NULL
 `
 
+// A tenant marked for deletion stays suspended until the worker erases it, and
+// is left out here as the Tenants list's suspended filter leaves it out.
 func (q *Queries) CountSuspendedTenants(ctx context.Context) (int32, error) {
 	row := q.db.QueryRowContext(ctx, CountSuspendedTenants)
 	var column_1 int32

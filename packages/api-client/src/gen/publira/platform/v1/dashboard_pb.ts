@@ -83,16 +83,23 @@ export const DashboardRecentEventSchema: GenMessage<DashboardRecentEvent> = /*@_
  */
 export type GetDashboardSummaryResponse = Message<"publira.platform.v1.GetDashboardSummaryResponse"> & {
   /**
+   * Every tenant, a tenant marked for deletion included until it is erased.
+   *
    * @generated from field: int32 total_tenants = 1;
    */
   totalTenants: number;
 
   /**
+   * Tenants in the active state.
+   *
    * @generated from field: int32 active_tenants = 2;
    */
   activeTenants: number;
 
   /**
+   * Suspended tenants not marked for deletion: a tenant waiting to be erased
+   * is counted in total_tenants alone.
+   *
    * @generated from field: int32 suspended_tenants = 3;
    */
   suspendedTenants: number;

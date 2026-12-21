@@ -154,10 +154,14 @@ func (x *DashboardRecentEvent) GetTargetName() string {
 }
 
 type GetDashboardSummaryResponse struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	TotalTenants     int32                  `protobuf:"varint,1,opt,name=total_tenants,json=totalTenants,proto3" json:"total_tenants,omitempty"`
-	ActiveTenants    int32                  `protobuf:"varint,2,opt,name=active_tenants,json=activeTenants,proto3" json:"active_tenants,omitempty"`
-	SuspendedTenants int32                  `protobuf:"varint,3,opt,name=suspended_tenants,json=suspendedTenants,proto3" json:"suspended_tenants,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Every tenant, a tenant marked for deletion included until it is erased.
+	TotalTenants int32 `protobuf:"varint,1,opt,name=total_tenants,json=totalTenants,proto3" json:"total_tenants,omitempty"`
+	// Tenants in the active state.
+	ActiveTenants int32 `protobuf:"varint,2,opt,name=active_tenants,json=activeTenants,proto3" json:"active_tenants,omitempty"`
+	// Suspended tenants not marked for deletion: a tenant waiting to be erased
+	// is counted in total_tenants alone.
+	SuspendedTenants int32 `protobuf:"varint,3,opt,name=suspended_tenants,json=suspendedTenants,proto3" json:"suspended_tenants,omitempty"`
 	// End users in the inactive state, counted as pending.
 	PendingEndUsers int32                   `protobuf:"varint,4,opt,name=pending_end_users,json=pendingEndUsers,proto3" json:"pending_end_users,omitempty"`
 	RecentEvents    []*DashboardRecentEvent `protobuf:"bytes,5,rep,name=recent_events,json=recentEvents,proto3" json:"recent_events,omitempty"`
