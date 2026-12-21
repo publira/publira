@@ -143,14 +143,14 @@ const VolumeRow = ({
     id={volume.id}
     label={volume.title}
   >
-    <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-      <Sortable.ItemHandle>
+    <Sortable.ItemHandle>
+      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
         <Message
           message="admin.series.volumes.reorder_action"
           values={{ title: volume.title }}
         />
-      </Sortable.ItemHandle>
-    </Suspense>
+      </Suspense>
+    </Sortable.ItemHandle>
     <VolumeSummary currency={currency} locale={locale} volume={volume} />
     <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
       <LinkButton

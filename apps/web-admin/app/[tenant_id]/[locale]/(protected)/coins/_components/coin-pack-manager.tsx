@@ -89,14 +89,14 @@ const CoinPackRow = ({
     label={title}
   >
     <div className="flex flex-wrap items-center gap-3">
-      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-        <Sortable.ItemHandle>
+      <Sortable.ItemHandle>
+        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
           <Message
             message="admin.coins.packs.reorder_action"
             values={{ pack: title }}
           />
-        </Sortable.ItemHandle>
-      </Suspense>
+        </Suspense>
+      </Sortable.ItemHandle>
       <p className="text-sm font-medium tabular-nums">{title}</p>
       <p className="text-sm text-muted-foreground tabular-nums">
         {formatTenantAmount(pack.price, {

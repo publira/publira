@@ -721,21 +721,21 @@ export const ThemeSettingsForm = ({
   >
     <Tabs.Root defaultValue="light">
       <Tabs.List>
-        <Suspense fallback={<SkeletonLine className="h-4 w-10" />}>
-          <Tabs.Tab value="light">
+        <Tabs.Tab value="light">
+          <Suspense fallback={<SkeletonLine className="h-4 w-10" />}>
             <Message message="admin.settings.theme.tabs.light" />
-          </Tabs.Tab>
-        </Suspense>
-        <Suspense fallback={<SkeletonLine className="h-4 w-10" />}>
-          <Tabs.Tab value="dark">
+          </Suspense>
+        </Tabs.Tab>
+        <Tabs.Tab value="dark">
+          <Suspense fallback={<SkeletonLine className="h-4 w-10" />}>
             <Message message="admin.settings.theme.tabs.dark" />
-          </Tabs.Tab>
-        </Suspense>
-        <Suspense fallback={<SkeletonLine className="h-4 w-14" />}>
-          <Tabs.Tab value="preview">
+          </Suspense>
+        </Tabs.Tab>
+        <Tabs.Tab value="preview">
+          <Suspense fallback={<SkeletonLine className="h-4 w-14" />}>
             <Message message="admin.settings.theme.tabs.preview" />
-          </Tabs.Tab>
-        </Suspense>
+          </Suspense>
+        </Tabs.Tab>
       </Tabs.List>
 
       <Tabs.Panel value="light">

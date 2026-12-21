@@ -90,14 +90,14 @@ const GenreRow = ({
   >
     {/* The height of the name field beside it, so the grip is level with the
         row's first line rather than above it. */}
-    <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-      <Sortable.ItemHandle className="h-10">
+    <Sortable.ItemHandle className="h-10">
+      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
         <Message
           message="admin.genres.reorder_action"
           values={{ name: genre.name }}
         />
-      </Sortable.ItemHandle>
-    </Suspense>
+      </Suspense>
+    </Sortable.ItemHandle>
     <div className="flex flex-1 items-start gap-3">
       <GenreThumbnail genre={genre} />
       <GenreRenameForm genre={genre} tenantId={tenantId} />

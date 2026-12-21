@@ -38,14 +38,14 @@ const CreatorRoleRow = ({
     {/* The height of the name field beside it, so the grip and the position
         are level with the row's first line. */}
     <div className="flex h-10 items-center gap-2 sm:w-28">
-      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-        <Sortable.ItemHandle className="h-full">
+      <Sortable.ItemHandle className="h-full">
+        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
           <Message
             message="admin.creator_roles.reorder_action"
             values={{ name: creatorRole.name }}
           />
-        </Sortable.ItemHandle>
-      </Suspense>
+        </Suspense>
+      </Sortable.ItemHandle>
       <p className="text-xs text-muted-foreground">
         <CreatorRolePriority />
       </p>

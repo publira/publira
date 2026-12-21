@@ -162,8 +162,8 @@ const CampaignBannerRow = ({
     id={banner.id}
     label={banner.altText || banner.linkUrl}
   >
-    <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-      <Sortable.ItemHandle>
+    <Sortable.ItemHandle>
+      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
         {banner.altText ? (
           <Message
             message="admin.campaign_banners.reorder_action_named"
@@ -175,8 +175,8 @@ const CampaignBannerRow = ({
             values={{ link: banner.linkUrl }}
           />
         )}
-      </Sortable.ItemHandle>
-    </Suspense>
+      </Suspense>
+    </Sortable.ItemHandle>
     <CampaignBannerSummary
       banner={banner}
       locale={locale}

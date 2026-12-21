@@ -670,91 +670,91 @@ const PasskeyAddStep = ({
   tenantId: string;
 }) => (
   <div className="flex justify-end">
-    <ConfirmationDialog
-      description={
-        confirmations.hasPassword ? (
-          <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-            <Message message="storefront.settings.passkey_add_confirm_description" />
+    <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+      <ConfirmationDialog
+        description={
+          confirmations.hasPassword ? (
+            <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+              <Message message="storefront.settings.passkey_add_confirm_description" />
+            </Suspense>
+          ) : (
+            <PasswordlessDescription confirmations={confirmations} />
+          )
+        }
+        title={
+          <Suspense fallback={<SkeletonLine className="h-5 w-32" />}>
+            <Message message="storefront.settings.passkey_add" />
           </Suspense>
-        ) : (
-          <PasswordlessDescription confirmations={confirmations} />
-        )
-      }
-      title={
-        <Suspense fallback={<SkeletonLine className="h-5 w-32" />}>
-          <Message message="storefront.settings.passkey_add" />
-        </Suspense>
-      }
-      trigger={
-        <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+        }
+        trigger={
           <button className={linkedAccountButtonClassName} type="button">
             <Message message="storefront.settings.passkey_add" />
           </button>
-        </Suspense>
-      }
-    >
-      {confirmations.hasPassword ? (
-        <PasskeyAddition.AddForm>
-          <LocaleField />
-          <input name="tenantId" type="hidden" value={tenantId} />
-          <PasskeyAddition.Added />
-          <ActionForm.Fieldset>
-            <CurrentPasswordField />
-          </ActionForm.Fieldset>
-          <div className="flex flex-wrap justify-end gap-2">
-            <CancelButton />
-            <Suspense fallback={<SkeletonButton className="w-36" />}>
-              <PasskeyAddSubmit>
-                <Message message="storefront.settings.passkey_add" />
-              </PasskeyAddSubmit>
-            </Suspense>
-          </div>
-        </PasskeyAddition.AddForm>
-      ) : (
-        <div className="grid gap-3">
-          {confirmations.passkey ? (
-            <PasskeyAddition.AddForm confirmWith="passkey">
-              <LocaleField />
-              <input name="tenantId" type="hidden" value={tenantId} />
-              <input
-                name="returnTo"
-                type="hidden"
-                value={SECURITY_SETTINGS_RETURN_TO}
-              />
-              <PasskeyAddition.Added />
-              <Suspense fallback={<SkeletonButton className="w-40" />}>
-                <PasskeyAddSubmit
-                  className={confirmButtonClassName}
-                  variant="outline"
-                >
-                  <Message message="storefront.settings.confirm_with_passkey" />
+        }
+      >
+        {confirmations.hasPassword ? (
+          <PasskeyAddition.AddForm>
+            <LocaleField />
+            <input name="tenantId" type="hidden" value={tenantId} />
+            <PasskeyAddition.Added />
+            <ActionForm.Fieldset>
+              <CurrentPasswordField />
+            </ActionForm.Fieldset>
+            <div className="flex flex-wrap justify-end gap-2">
+              <CancelButton />
+              <Suspense fallback={<SkeletonButton className="w-36" />}>
+                <PasskeyAddSubmit>
+                  <Message message="storefront.settings.passkey_add" />
                 </PasskeyAddSubmit>
               </Suspense>
-            </PasskeyAddition.AddForm>
-          ) : null}
-          {confirmations.providers.length > 0 ? (
-            <form
-              action={confirmPasskeyChangeWithProviderAction}
-              className="grid gap-3"
-            >
-              <LocaleField />
-              <input name="tenantId" type="hidden" value={tenantId} />
-              <input name="intent" type="hidden" value="passkey_add" />
-              {confirmations.providers.map((provider) => (
-                <ProviderConfirmButton
-                  key={provider}
-                  name="provider"
-                  provider={provider}
+            </div>
+          </PasskeyAddition.AddForm>
+        ) : (
+          <div className="grid gap-3">
+            {confirmations.passkey ? (
+              <PasskeyAddition.AddForm confirmWith="passkey">
+                <LocaleField />
+                <input name="tenantId" type="hidden" value={tenantId} />
+                <input
+                  name="returnTo"
+                  type="hidden"
+                  value={SECURITY_SETTINGS_RETURN_TO}
                 />
-              ))}
-            </form>
-          ) : null}
-          <div className="flex justify-end">
-            <CancelButton />
+                <PasskeyAddition.Added />
+                <Suspense fallback={<SkeletonButton className="w-40" />}>
+                  <PasskeyAddSubmit
+                    className={confirmButtonClassName}
+                    variant="outline"
+                  >
+                    <Message message="storefront.settings.confirm_with_passkey" />
+                  </PasskeyAddSubmit>
+                </Suspense>
+              </PasskeyAddition.AddForm>
+            ) : null}
+            {confirmations.providers.length > 0 ? (
+              <form
+                action={confirmPasskeyChangeWithProviderAction}
+                className="grid gap-3"
+              >
+                <LocaleField />
+                <input name="tenantId" type="hidden" value={tenantId} />
+                <input name="intent" type="hidden" value="passkey_add" />
+                {confirmations.providers.map((provider) => (
+                  <ProviderConfirmButton
+                    key={provider}
+                    name="provider"
+                    provider={provider}
+                  />
+                ))}
+              </form>
+            ) : null}
+            <div className="flex justify-end">
+              <CancelButton />
+            </div>
           </div>
-        </div>
-      )}
-    </ConfirmationDialog>
+        )}
+      </ConfirmationDialog>
+    </Suspense>
   </div>
 );
 

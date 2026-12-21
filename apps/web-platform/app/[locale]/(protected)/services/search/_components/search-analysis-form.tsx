@@ -434,11 +434,11 @@ export const SearchAnalysisForm = ({
         another. */}
     <Tabs.Root className="sm:max-w-3xl" defaultValue={SHARED_TAB}>
       <Tabs.List className="flex-wrap">
-        <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
-          <Tabs.Tab value={SHARED_TAB}>
+        <Tabs.Tab value={SHARED_TAB}>
+          <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
             <Message message="platform.search.analysis.shared_tab" />
-          </Tabs.Tab>
-        </Suspense>
+          </Suspense>
+        </Tabs.Tab>
         {getLocales().map((code) => (
           <Tabs.Tab key={code} value={code}>
             <span lang={code}>{getLocaleLabel(code)}</span>
