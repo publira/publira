@@ -1186,6 +1186,12 @@ const (
 // and which both logins may select from. A site this server was given no
 // SiteDB for is never looked up, so its hosts are not found rather than
 // answered as the other site's login.
+//
+// Each candidate host is looked up in every role before the next candidate
+// is, so a host stored exactly as the request spelled it wins over one stored
+// in another spelling, whichever of the tenant's hosts each of them is: a
+// request for `shop.example.` reaches the tenant whose image domain was stored
+// as `shop.example.`, not another tenant whose domain is `shop.example`.
 func (h *Handler) resolveTenantFromHost(ctx context.Context, r *http.Request) (dbmodels.Tenant, hostKind, error) {
 	type lookup struct {
 		resolve func(context.Context, []string) (dbmodels.Tenant, error)
@@ -1201,15 +1207,16 @@ func (h *Handler) resolveTenantFromHost(ctx context.Context, r *http.Request) (d
 	if h.public.Resolver != nil {
 		lookups = append(lookups, lookup{h.public.Resolver.GetTenantByImageDomains, imageHost})
 	}
-	candidates := requestmeta.HostCandidatesFromRequest(r)
-	for _, l := range lookups {
-		tenant, err := l.resolve(ctx, candidates)
-		if err == nil {
-			tracing.SetTenant(ctx, tenant.PublicID)
-			return tenant, l.kind, nil
-		}
-		if !errors.Is(err, sql.ErrNoRows) {
-			return dbmodels.Tenant{}, storefrontHost, err
+	for _, candidate := range requestmeta.HostCandidatesFromRequest(r) {
+		for _, l := range lookups {
+			tenant, err := l.resolve(ctx, []string{candidate})
+			if err == nil {
+				tracing.SetTenant(ctx, tenant.PublicID)
+				return tenant, l.kind, nil
+			}
+			if !errors.Is(err, sql.ErrNoRows) {
+				return dbmodels.Tenant{}, storefrontHost, err
+			}
 		}
 	}
 	return dbmodels.Tenant{}, storefrontHost, sql.ErrNoRows
