@@ -1,9 +1,10 @@
 -- Scenario: a member whose own account the settings E2E may rewrite
 --
 -- `storefront.member-settings.spec.ts` renames the reader, sets and removes
--- their icon, saves their notification preferences, submits an email change,
--- changes their password, follows a series, and asks for and downloads an
--- archive of their data. The dev seed member cannot absorb that: `storefront.auth` signs
+-- their icon, saves their notification preferences, registers a browser for
+-- push notifications, submits an email change, changes their password, follows
+-- a series, and asks for and downloads an archive of their data. The dev seed
+-- member cannot absorb that: `storefront.auth` signs
 -- in with its address, `announcements.pagination` reads its announcement list,
 -- and both run beside this suite under `workers: 3`.
 --
@@ -60,6 +61,12 @@ DELETE FROM series_follows
 WHERE user_id IN (SELECT id FROM users WHERE public_id = 'MsetMMBRAAA1');
 
 DELETE FROM creator_follows
+WHERE user_id IN (SELECT id FROM users WHERE public_id = 'MsetMMBRAAA1');
+
+-- The browser notification switch starts with no web push device: the suite
+-- registers one and asserts the count, so a device an earlier attempt left
+-- behind would fail the retry before it touched the switch.
+DELETE FROM user_push_devices
 WHERE user_id IN (SELECT id FROM users WHERE public_id = 'MsetMMBRAAA1');
 
 DELETE FROM user_email_change_tokens

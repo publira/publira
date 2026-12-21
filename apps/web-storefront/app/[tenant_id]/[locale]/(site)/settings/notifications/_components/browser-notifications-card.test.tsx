@@ -9,7 +9,10 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { recordPushSubscriptionOwner } from "#lib/browser-push-owner";
+import {
+  giveBackPushSubscriptionNotOwnedBy,
+  recordPushSubscriptionOwner,
+} from "#lib/browser-push-owner";
 import { renderWithClientMessages } from "#lib/render-with-client-messages";
 
 import { BrowserNotificationsCard } from "./browser-notifications-card";
@@ -231,6 +234,51 @@ describe("BrowserNotificationsCard", () => {
     });
     expect(subscription.unsubscribe).not.toHaveBeenCalled();
     expect(window.localStorage.getItem(OWNER_STORAGE_KEY)).toBe(OWNER_KEY);
+  });
+
+  it("keeps the subscription it is registering from the site chrome's check that runs meanwhile", async () => {
+    const subscription = givenBackOnUnsubscribe();
+    const registration = Promise.withResolvers<{ ok: true }>();
+    mockSubscribe.mockImplementation(() => {
+      mockReadSubscription.mockResolvedValue(subscription);
+
+      return Promise.resolve(subscription);
+    });
+    mockRegisterAction.mockReturnValue(registration.promise);
+    window.localStorage.clear();
+
+    await renderCard();
+    await toggle(false);
+    await waitFor(() => {
+      expect(mockRegisterAction).toHaveBeenCalled();
+    });
+
+    // The header's check streams in after the card, so it can first run while
+    // the registration is still on its way.
+    await giveBackPushSubscriptionNotOwnedBy(TENANT_ID, OWNER_KEY);
+    await act(() => {
+      registration.resolve({ ok: true });
+    });
+
+    expect(await findSwitch(true)).toBeTruthy();
+    expect(subscription.unsubscribe).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(OWNER_STORAGE_KEY)).toBe(OWNER_KEY);
+  });
+
+  it("forgets for whom when the browser ends up not registered", async () => {
+    const subscription = { endpoint: ENDPOINT, unsubscribe: vi.fn() };
+    mockSubscribe.mockResolvedValue(subscription);
+    mockRegisterAction.mockResolvedValue({
+      message: "Sign in to continue.",
+      ok: false,
+    });
+    window.localStorage.clear();
+
+    await renderCard();
+    await toggle(false);
+
+    expect(await screen.findByText("Sign in to continue.")).toBeTruthy();
+    expect(window.localStorage.getItem(OWNER_STORAGE_KEY)).toBeNull();
   });
 
   it("settles back to off and points at browser settings when permission is refused", async () => {
