@@ -296,12 +296,12 @@ For **every job**, changes to `.github/workflows/ci.yml` and `scripts/ci-plan-jo
 | Job | Watched paths |
 | --- | --- |
 | `Lint and Format` | Every path (including documentation); oxfmt ignores unsupported and configured-ignored files. |
-| `Check` | `apps/**`, `locales/**`, `packages/**`, `e2e/**`, `server/**`, `db/**`, `proto/**`, generator config, and package / lock / turbo config; and, through the separate `check_docs` filter, `docs/**`, every Markdown file, every shell script, which may hold commands a page quotes, and a deletion or a rename of any file |
+| `Check` | `apps/**`, `locales/**`, `packages/**`, `e2e/**`, `server/**`, `db/**`, `proto/**`, generator config, package / lock / turbo config, `scripts/generate-locale-registry.ts` and every module it imports, and the generated code the job compares under `mobile/lib/api/gen/` and `mobile/lib/l10n/gen/`; and, through the separate `check_docs` filter, `docs/**`, every Markdown file, `scripts/check-docs.ts` and every module it imports, every shell script, which may hold commands a page quotes, and a deletion or a rename of any file |
 | `Lint / Go` | `server/**`, `scripts/check-go-mod-tidy.sh` |
 | `Scan / Go` | `server/**`, `scripts/check-go-vulns.sh`, `scripts/go-vulns.ts` and the `scripts/json-value.ts` it imports, and `scan.yml`, which defines the job |
 | `Scan / Dependencies` | `pnpm-lock.yaml`, `mobile/pubspec.lock`, `osv-scanner.toml`, `scripts/check-dependency-vulns.sh`, `scripts/dependency-vulns.ts` and the `scripts/json-value.ts` it imports, the root `package.json`, which pins the TOML parser the script uses, and `scan.yml`, which defines the job |
 | `Test / Go` | `server/**`, `db/**`, `proto/**`, generator config, `infra/docker/opensearch/**` and `infra/docker/elasticsearch/**`, `scripts/go-test-share.sh`, and `apps/web-admin/lib/episode-pages-upload.ts`, whose limit a server test holds to `episodeimages.MaxUploadBytes`; and, through the separate `test_go_docs` filter, the routing contract `infra/proxy/README.md`, whose allowances the server's read limits are tested against |
-| `Test / TypeScript` | apps, locales, packages, `scripts/*.ts`, package / lock / turbo config |
+| `Test / TypeScript` | apps, locales, packages, `scripts/*.ts`, `buf.gen.yaml`, which the path filter test reads, package / lock / turbo config |
 | `Test / Bash` | Every tracked Bash file, `scripts/dev-env.sh`, `scripts/dev-env/**`, `e2e/scripts/**`, and the root `package.json` |
 | `Test / DB Migrations` | `db/**`, `sqlc.yaml` |
 | `Test / Mobile`, `Test / Mobile Android` | `mobile/**`, `package.json`, `scripts/setup-flutter.sh`, the Flutter and Android setup actions |
