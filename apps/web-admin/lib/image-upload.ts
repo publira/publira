@@ -1,5 +1,7 @@
+import type { Locale } from "@publira/i18n";
+
 import { imageFileFormSchema } from "./form-schemas";
-import type { AdminMessageAccessor } from "./messages";
+import { getMessagesFor } from "./messages";
 
 /**
  * The most one image a console form uploads may weigh: publira server holds a
@@ -17,8 +19,10 @@ export const IMAGE_UPLOAD_CONTENT_TYPES: ReadonlySet<string> = new Set([
 ]);
 
 /** The one image a console form uploads, held to the limits above. */
-export const imageUploadFileSchema = (t: AdminMessageAccessor) =>
-  imageFileFormSchema({
+export const imageUploadFileSchema = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
+  return imageFileFormSchema({
     contentTypes: IMAGE_UPLOAD_CONTENT_TYPES,
     maxBytes: IMAGE_UPLOAD_MAX_BYTES,
     messages: {
@@ -27,3 +31,4 @@ export const imageUploadFileSchema = (t: AdminMessageAccessor) =>
       unsupportedType: t("admin.settings.image.unsupported_type"),
     },
   });
+};

@@ -167,22 +167,25 @@ const genreRowSchema = async (locale: Locale) =>
   });
 
 const genreEyeCatchSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
+  const imageFile = await imageUploadFileSchema(locale);
 
   return z.object({
     clearEyeCatchImage: flagOneFormSchema,
     currentEyeCatchImageUpdatedAt: optionalTrimmedString(),
-    eyeCatchImage: imageUploadFileSchema(t).optional(),
+    eyeCatchImage: imageFile.optional(),
     id: await idSchema(locale),
     tenantId: await tenantIdSchema(locale),
   });
 };
 
 const genreEyeCatchAspectSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
+  const [t, imageFile] = await Promise.all([
+    getMessagesFor(locale),
+    imageUploadFileSchema(locale),
+  ]);
 
   return z.object({
-    aspectImage: imageUploadFileSchema(t).optional(),
+    aspectImage: imageFile.optional(),
     crop: optionalCropRectFormSchema(t("admin.image_crop.invalid")),
     id: await idSchema(locale),
     tenantId: await tenantIdSchema(locale),

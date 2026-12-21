@@ -37,11 +37,14 @@ import type {
 } from "../creator-types";
 
 const creatorCommonSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
+  const [t, imageFile] = await Promise.all([
+    getMessagesFor(locale),
+    imageUploadFileSchema(locale),
+  ]);
 
   return z.object({
     clearIconImage: flagOneFormSchema,
-    iconImage: imageUploadFileSchema(t).optional(),
+    iconImage: imageFile.optional(),
     iconImageCrop: optionalCropRectFormSchema(t("admin.image_crop.invalid")),
     name: requiredTrimmedString(t("admin.creators.validation.name_required")),
     profileText: optionalTrimmedString(10_000),

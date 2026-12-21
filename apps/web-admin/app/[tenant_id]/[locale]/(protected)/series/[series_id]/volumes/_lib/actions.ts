@@ -597,15 +597,16 @@ export const updateVolumeCoverAction = async (
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
 
-  const [t, base] = await Promise.all([
+  const [t, base, imageFile] = await Promise.all([
     getMessagesFor(locale),
     volumeFieldsSchema(locale),
+    imageUploadFileSchema(locale),
   ]);
 
   const parsed = base
     .extend({
       clearCoverImage: flagOneFormSchema,
-      coverImage: imageUploadFileSchema(t).optional(),
+      coverImage: imageFile.optional(),
       currentCoverImageUpdatedAt: optionalTrimmedString(),
     })
     .safeParse(

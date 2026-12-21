@@ -61,7 +61,10 @@ const idSchema = async (locale: Locale) => {
 
 /** The fields a create and an update both post, held to the API's rules. */
 const bannerFieldsSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
+  const [t, imageFile] = await Promise.all([
+    getMessagesFor(locale),
+    imageUploadFileSchema(locale),
+  ]);
 
   return z.object({
     altText: optionalTrimmedString(
@@ -69,7 +72,7 @@ const bannerFieldsSchema = async (locale: Locale) => {
       t("admin.campaign_banners.validation.alt_text_too_long")
     ),
     endsAt: optionalTrimmedString(),
-    image: imageUploadFileSchema(t).optional(),
+    image: imageFile.optional(),
     linkUrl: requiredSiteLinkFormSchema(
       t("admin.campaign_banners.validation.link_required"),
       CAMPAIGN_BANNER_LINK_MAX_LENGTH,
@@ -289,14 +292,15 @@ export const updateCampaignBannerImageAction = async (
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
 
-  const [t, id, tenantId] = await Promise.all([
+  const [t, id, tenantId, imageFile] = await Promise.all([
     getMessagesFor(locale),
     idSchema(locale),
     tenantIdSchema(locale),
+    imageUploadFileSchema(locale),
   ]);
 
   const parsed = z
-    .object({ id, tenantId, image: imageUploadFileSchema(t).optional() })
+    .object({ id, tenantId, image: imageFile.optional() })
     .safeParse(
       toFormDataInput(formData, {
         ...rowFormFields,
@@ -464,17 +468,18 @@ export const uploadCampaignBannerAspectImageAction = async (
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
 
-  const [t, id, tenantId] = await Promise.all([
+  const [t, id, tenantId, imageFile] = await Promise.all([
     getMessagesFor(locale),
     idSchema(locale),
     tenantIdSchema(locale),
+    imageUploadFileSchema(locale),
   ]);
 
   const parsed = z
     .object({
       id,
       tenantId,
-      aspectImage: imageUploadFileSchema(t).optional(),
+      aspectImage: imageFile.optional(),
       crop: optionalCropRectFormSchema(t("admin.image_crop.invalid")),
       variantType: requiredTrimmedString(
         t("admin.eye_catch.aspect.variant_type_missing")

@@ -149,11 +149,14 @@ const THEME_COLOR_LABEL_KEYS = {
 
 /** Upload and delete share one Action, told apart by `intent`. */
 const tenantIconSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
+  const [t, imageFile] = await Promise.all([
+    getMessagesFor(locale),
+    imageUploadFileSchema(locale),
+  ]);
 
   return z.discriminatedUnion("intent", [
     z.object({
-      icon: imageUploadFileSchema(t),
+      icon: imageFile,
       intent: z.literal("upload"),
       tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
     }),
@@ -166,12 +169,15 @@ const tenantIconSchema = async (locale: Locale) => {
 
 /** Upload and delete share one Action, told apart by `intent`. */
 const tenantLogoSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
+  const [t, imageFile] = await Promise.all([
+    getMessagesFor(locale),
+    imageUploadFileSchema(locale),
+  ]);
 
   return z.discriminatedUnion("intent", [
     z.object({
       intent: z.literal("upload"),
-      logo: imageUploadFileSchema(t),
+      logo: imageFile,
       tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
     }),
     z.object({
@@ -183,11 +189,14 @@ const tenantLogoSchema = async (locale: Locale) => {
 
 /** Upload and delete share one Action, told apart by `intent`. */
 const tenantSignInImageSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
+  const [t, imageFile] = await Promise.all([
+    getMessagesFor(locale),
+    imageUploadFileSchema(locale),
+  ]);
 
   return z.discriminatedUnion("intent", [
     z.object({
-      image: imageUploadFileSchema(t),
+      image: imageFile,
       intent: z.literal("upload"),
       tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
     }),
@@ -205,7 +214,10 @@ const tenantSignInImageSchema = async (locale: Locale) => {
  * sent first.
  */
 const tenantBrandMarkSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
+  const [t, imageFile] = await Promise.all([
+    getMessagesFor(locale),
+    imageUploadFileSchema(locale),
+  ]);
 
   const kind = z.enum(BRAND_MARK_KINDS, {
     error: t("admin.settings.brand_marks.kind_invalid"),
@@ -217,7 +229,7 @@ const tenantBrandMarkSchema = async (locale: Locale) => {
     z.object({
       kind,
       tenantId,
-      image: imageUploadFileSchema(t),
+      image: imageFile,
       intent: z.literal("upload"),
       termsAccepted: z.literal("true", {
         error: t("admin.settings.brand_marks.terms_required"),

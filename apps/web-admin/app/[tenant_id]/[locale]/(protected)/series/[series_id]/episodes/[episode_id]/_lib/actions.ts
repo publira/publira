@@ -1182,16 +1182,17 @@ export const updateEpisodeEyeCatchAction = async (
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
 
-  const [t, base] = await Promise.all([
+  const [t, base, imageFile] = await Promise.all([
     getMessagesFor(locale),
     eyeCatchTargetSchema(locale),
+    imageUploadFileSchema(locale),
   ]);
 
   const parsed = base
     .extend({
       clearEyeCatchImage: flagOneFormSchema,
       currentEyeCatchImageUpdatedAt: optionalTrimmedString(),
-      eyeCatchImage: imageUploadFileSchema(t).optional(),
+      eyeCatchImage: imageFile.optional(),
     })
     .safeParse(
       toFormDataInput(formData, {
@@ -1276,14 +1277,15 @@ export const uploadEpisodeEyeCatchAspectImageAction = async (
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
 
-  const [t, base] = await Promise.all([
+  const [t, base, imageFile] = await Promise.all([
     getMessagesFor(locale),
     eyeCatchTargetSchema(locale),
+    imageUploadFileSchema(locale),
   ]);
 
   const parsed = base
     .extend({
-      aspectImage: imageUploadFileSchema(t).optional(),
+      aspectImage: imageFile.optional(),
       crop: optionalCropRectFormSchema(t("admin.image_crop.invalid")),
       variantType: requiredTrimmedString(
         t("admin.eye_catch.aspect.variant_type_missing")

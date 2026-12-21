@@ -39,14 +39,11 @@ const policySchema = async (locale: Locale) => {
   });
 };
 
-const uploadSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
-
-  return z.object({
-    icon: imageUploadFileSchema(t),
+const uploadSchema = async (locale: Locale) =>
+  z.object({
+    icon: await imageUploadFileSchema(locale),
     tenantId: await tenantIdSchema(locale),
   });
-};
 
 const deleteSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);

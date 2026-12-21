@@ -40,10 +40,13 @@ import type {
 } from "../label-types";
 
 const labelCommonSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
+  const [t, imageFile] = await Promise.all([
+    getMessagesFor(locale),
+    imageUploadFileSchema(locale),
+  ]);
 
   return z.object({
-    eyeCatchImage: imageUploadFileSchema(t).optional(),
+    eyeCatchImage: imageFile.optional(),
     name: requiredTrimmedString(t("admin.labels.validation.name_required")),
     tenantId: requiredTrimmedString(
       t("admin.labels.validation.tenant_missing")
@@ -67,12 +70,15 @@ const labelUpdateSchema = async (locale: Locale) => {
  * eye-catch RPCs leave as it is stored.
  */
 const labelEyeCatchSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
+  const [t, imageFile] = await Promise.all([
+    getMessagesFor(locale),
+    imageUploadFileSchema(locale),
+  ]);
 
   return z.object({
     clearEyeCatchImage: flagOneFormSchema,
     currentEyeCatchImageUpdatedAt: optionalTrimmedString(),
-    eyeCatchImage: imageUploadFileSchema(t).optional(),
+    eyeCatchImage: imageFile.optional(),
     id: requiredRecordId(t("admin.labels.validation.id_missing")),
     publicId: requiredTrimmedString(t("admin.labels.validation.id_missing")),
     tenantId: requiredTrimmedString(
@@ -414,19 +420,18 @@ export const uploadLabelEyeCatchAspectImageAction = async (
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
 
-  const [t, schema] = await Promise.all([
+  const [t, schema, imageFile] = await Promise.all([
     getMessagesFor(locale),
     eyeCatchAspectSchema(locale),
+    imageUploadFileSchema(locale),
   ]);
 
-  const parsed = schema
-    .extend({ aspectImage: imageUploadFileSchema(t).optional() })
-    .safeParse(
-      toFormDataInput(formData, {
-        ...eyeCatchAspectFormFields,
-        aspectImage: { kind: "file", name: "aspect_image" },
-      })
-    );
+  const parsed = schema.extend({ aspectImage: imageFile.optional() }).safeParse(
+    toFormDataInput(formData, {
+      ...eyeCatchAspectFormFields,
+      aspectImage: { kind: "file", name: "aspect_image" },
+    })
+  );
 
   if (!parsed.success) {
     return toAspectFailure(toFormErrorMessage(parsed.error, { locale }));

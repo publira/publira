@@ -146,7 +146,10 @@ const scheduleWeekdaysFormSchema = z
  * display zone.
  */
 const seriesCommonSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
+  const [t, imageFile] = await Promise.all([
+    getMessagesFor(locale),
+    imageUploadFileSchema(locale),
+  ]);
 
   return z.object({
     ageRating: z.enum(SERIES_AGE_RATING_VALUES, {
@@ -169,7 +172,7 @@ const seriesCommonSchema = async (locale: Locale) => {
     creatorCredits: creatorCreditListFormSchema(
       t("admin.series.validation.creator_credits_invalid")
     ),
-    eyeCatchImage: imageUploadFileSchema(t).optional(),
+    eyeCatchImage: imageFile.optional(),
     genreIds: recordIdListFormSchema,
     isPublished: checkboxOnFormSchema,
     labelId: requiredRecordId(t("admin.series.validation.label_required")),
@@ -257,12 +260,15 @@ const seriesUpdateSchema = async (locale: Locale) => {
  * the series, which the image RPCs leave as it is stored.
  */
 const seriesEyeCatchSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
+  const [t, imageFile] = await Promise.all([
+    getMessagesFor(locale),
+    imageUploadFileSchema(locale),
+  ]);
 
   return z.object({
     clearEyeCatchImage: flagOneFormSchema,
     currentEyeCatchImageUpdatedAt: optionalTrimmedString(),
-    eyeCatchImage: imageUploadFileSchema(t).optional(),
+    eyeCatchImage: imageFile.optional(),
     id: requiredRecordId(t("admin.series.validation.id_missing")),
     publicId: requiredTrimmedString(t("admin.series.validation.id_missing")),
     tenantId: requiredTrimmedString(
@@ -811,19 +817,18 @@ export const uploadSeriesEyeCatchAspectImageAction = async (
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
 
-  const [t, schema] = await Promise.all([
+  const [t, schema, imageFile] = await Promise.all([
     getMessagesFor(locale),
     eyeCatchAspectSchema(locale),
+    imageUploadFileSchema(locale),
   ]);
 
-  const parsed = schema
-    .extend({ aspectImage: imageUploadFileSchema(t).optional() })
-    .safeParse(
-      toFormDataInput(formData, {
-        ...eyeCatchAspectFormFields,
-        aspectImage: { kind: "file", name: "aspect_image" },
-      })
-    );
+  const parsed = schema.extend({ aspectImage: imageFile.optional() }).safeParse(
+    toFormDataInput(formData, {
+      ...eyeCatchAspectFormFields,
+      aspectImage: { kind: "file", name: "aspect_image" },
+    })
+  );
 
   if (!parsed.success) {
     return toAspectFailure(toFormErrorMessage(parsed.error, { locale }));
