@@ -154,10 +154,11 @@ func TestEpisodeReviewReturnedNotificationTellsTheSubmitter(t *testing.T) {
 // A send that fails leaves the mail owed, so the retry sends it, and a delivery
 // after that sends nothing more.
 func TestEpisodeReviewReturnedNotificationRetriesAFailedMail(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env, submitter := newEpisodeReviewReturnedEnv(t, ctx, "OBRRTY", "tenant_editor")
+	env, submitter := newEpisodeReviewReturnedEnvOn(t, ctx, testutil.StartIsolatedPostgres(t), "OBRRTY", "tenant_editor")
 	mailer := &recordingMailer{fail: errors.New("smtp unavailable")}
 	handler := env.handler(mailer)
 	if err := handler(ctx, env.event(t)); err == nil {
