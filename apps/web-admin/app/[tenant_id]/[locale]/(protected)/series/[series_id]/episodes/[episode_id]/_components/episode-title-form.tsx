@@ -3,12 +3,13 @@ import type { Locale } from "@publira/i18n";
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
-import { Input } from "@publira/ui-components/input";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 
 import { Message } from "#components/message";
+
+import { EpisodeTitleField } from "./episode-title-field";
 
 interface EpisodeTitleFormProps {
   /** Shown between the heading and the form: the episode's language tabs. */
@@ -17,6 +18,11 @@ interface EpisodeTitleFormProps {
     prevState: ActionForm.State,
     formData: FormData
   ) => Promise<ActionForm.State>;
+  /**
+   * Where the title the operator has typed and not saved is kept, from
+   * `formDraftKey`: one per operator, tenant, episode, and language.
+   */
+  draftKey: string;
   episodeId: string;
   episodePublicId: string;
   /**
@@ -64,6 +70,7 @@ const EpisodeTitleDescription = ({
 export const EpisodeTitleForm = ({
   action,
   children,
+  draftKey,
   episodeId,
   episodePublicId,
   initialTitle,
@@ -112,11 +119,9 @@ export const EpisodeTitleForm = ({
             </Suspense>
           </Field.Label>
           <Field.Content>
-            <Input
-              defaultValue={initialTitle}
-              name="title"
-              required
-              type="text"
+            <EpisodeTitleField
+              draftKey={draftKey}
+              initialTitle={initialTitle}
             />
           </Field.Content>
         </Field.Root>

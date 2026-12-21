@@ -1,3 +1,3 @@
-export { Fieldset } from "./fieldset";
+export { Fieldset, useFieldsetDisabled } from "./fieldset";
 
 export type { FieldsetProps } from "./fieldset";
