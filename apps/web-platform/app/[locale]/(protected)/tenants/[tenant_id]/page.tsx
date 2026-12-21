@@ -26,6 +26,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 
 import { AdminDomainPreview } from "#components/admin-domain-preview";
+import { ConsoleHelpLink } from "#components/console-help-link";
 import * as DangerConfirmButton from "#components/danger-confirm-button";
 import { ImageDomainPreview } from "#components/image-domain-preview";
 import { Message } from "#components/message";
@@ -258,16 +259,28 @@ const TenantDetailContent = async ({
     <>
       <ConsolePage.Header>
         <ConsolePage.Heading>
-          <ConsolePage.Title>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-              <Message
-                message="platform.tenants.detail_title"
-                values={{
-                  name: tenant.name,
-                }}
-              />
+          <ConsolePage.TitleRow>
+            <ConsolePage.Title>
+              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                <Message
+                  message="platform.tenants.detail_title"
+                  values={{
+                    name: tenant.name,
+                  }}
+                />
+              </Suspense>
+            </ConsolePage.Title>
+            <Suspense fallback={<SkeletonButton size="icon" />}>
+              <ConsoleHelpLink href="/operations/tenants#changing-a-tenant">
+                <Message
+                  message="platform.tenants.detail_title"
+                  values={{
+                    name: tenant.name,
+                  }}
+                />
+              </ConsoleHelpLink>
             </Suspense>
-          </ConsolePage.Title>
+          </ConsolePage.TitleRow>
           <ConsolePage.Description>
             <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
               <Message message="platform.tenants.detail_description" />

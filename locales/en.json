@@ -9156,6 +9156,7 @@
       "custom_label": "Custom URL",
       "disabled_description": "Show no Help links.",
       "disabled_label": "Disabled",
+      "link_label": "Help for {#screen}this screen{/screen} (opens in a new tab)",
       "mode_legend": "Help links",
       "mode_required": "Choose where Help links lead.",
       "official_description": "Link to Publira's own documentation.",

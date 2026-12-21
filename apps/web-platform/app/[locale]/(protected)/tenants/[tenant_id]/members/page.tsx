@@ -18,6 +18,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
@@ -184,14 +185,24 @@ const TenantMembersContent = async ({
     <>
       <ConsolePage.Header>
         <ConsolePage.Heading>
-          <ConsolePage.Title>
-            <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
-              <Message
-                message="platform.tenants.members_title"
-                values={{ name: tenant.name }}
-              />
+          <ConsolePage.TitleRow>
+            <ConsolePage.Title>
+              <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
+                <Message
+                  message="platform.tenants.members_title"
+                  values={{ name: tenant.name }}
+                />
+              </Suspense>
+            </ConsolePage.Title>
+            <Suspense fallback={<SkeletonButton size="icon" />}>
+              <ConsoleHelpLink href="/operations/tenant-staff">
+                <Message
+                  message="platform.tenants.members_title"
+                  values={{ name: tenant.name }}
+                />
+              </ConsoleHelpLink>
             </Suspense>
-          </ConsolePage.Title>
+          </ConsolePage.TitleRow>
           <ConsolePage.Description>
             <Suspense fallback={<SkeletonLine className="h-4 w-56" />}>
               <Message message="platform.tenants.members_description" />

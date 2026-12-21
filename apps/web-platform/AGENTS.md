@@ -12,6 +12,10 @@ No value this app reads is changed only by its own Actions, so every read signed
 
 The Display language switcher in the console header is `components/locale-switcher.tsx`, its Server Action is `lib/locale-action.ts`, and `components/locale-switcher-root.tsx` refreshes the route once the Action settles.
 
+## Every screen links to its documentation
+
+Every `page.tsx` renders `<ConsoleHelpLink>` from `#components/console-help-link` at the end of its title's row, after the `ConsolePage.Title` in a `ConsolePage.TitleRow`, or the `AuthScreen.Title` in an `AuthScreen.TitleRow` on a signed-out screen, inside a `<Suspense>` whose fallback is `<SkeletonButton size="icon" />`. Its `href` is the English page on the website that covers the screen, below `/docs/<version>`, with the anchor of the screen's heading where the screen is one part of the page (`/operations/tenants#creating-a-tenant`), and its child is the `<Message>` of the screen's title, or of the tagline that names a signed-out screen. `lib/help-anchors.json` gives that anchor in each translation, since a translated heading has an anchor of its own. The link follows the Help policy saved in the platform's settings, and shows nothing before setup, when the policy cannot be read, or when it turns Help off. A screen no page covers yet gets its instructions, in every locale, in the same pull request. `pnpm help-links:check` fails on a screen without a link, on a link outside the title's row, and on a page or an anchor the documentation does not have in some locale.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

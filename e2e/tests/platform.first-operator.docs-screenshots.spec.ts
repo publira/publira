@@ -13,6 +13,7 @@ import {
   platformNotificationsTag,
   platformOperatorsTag,
   platformSettingsTag,
+  platformSetupStatusTag,
   revalidatePlatformTags,
 } from "../src/revalidate";
 import { PLATFORM_SETUP_SCENARIO } from "../src/scenarios/platform-setup";
@@ -53,6 +54,7 @@ const restoreOperators = async (): Promise<void> => {
     platformNotificationsTag,
     platformOperatorsTag,
     platformSettingsTag,
+    platformSetupStatusTag,
   ]);
 };
 
@@ -67,8 +69,17 @@ for (const locale of DOCS_LOCALES) {
       emptyPlatformOperators();
 
       try {
+        // Emptying the operators undoes setup behind the console's back, and
+        // the console's cached read of a set-up platform would put a Help link
+        // on the screen.
+        await revalidatePlatformTags([platformSetupStatusTag]);
         await setDocsLocale(page, WEB_PLATFORM_BASE_URL, locale);
-        await page.goto("/setup");
+        // The old read answers once more after revalidation, so the screen is
+        // loaded again until it has no Help link, the screen's only link.
+        await expect(async () => {
+          await page.goto("/setup");
+          await expect(page.getByRole("main").getByRole("link")).toHaveCount(0);
+        }).toPass();
 
         await expect(
           page.getByRole("button", {

@@ -86,6 +86,12 @@ export const platformStorageSettingsTag = "platform:storage-settings";
 /** The tag web-platform holds the general settings (locale, zone) under. */
 export const platformSettingsTag = "platform:settings";
 
+/**
+ * The tag web-platform holds `CheckSetupStatus` under, which carries whether
+ * the platform is set up and the Help links policy it follows.
+ */
+export const platformSetupStatusTag = "platform:setup-status";
+
 /** The tag web-platform holds every operator read under. */
 export const platformOperatorsTag = "platform:operators";
 

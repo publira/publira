@@ -5,6 +5,10 @@ import { applyScenarioSql, emptyPlatformOperators, querySql } from "../src/db";
 import { fillField } from "../src/forms";
 import { expectDocumentLocale } from "../src/locale";
 import {
+  platformSetupStatusTag,
+  revalidatePlatformTags,
+} from "../src/revalidate";
+import {
   PLATFORM_SETUP_SCENARIO,
   SETUP_DEFAULT_CURRENCY_CODE,
   SETUP_DEFAULT_CURRENCY_LABEL,
@@ -68,8 +72,11 @@ test.describe.configure({ mode: "serial" });
 test.describe("web-platform initial setup", () => {
   test.use({ locale: "en-US", timezoneId: SETUP_TIMEZONE });
 
-  test.beforeAll(() => {
+  test.beforeAll(async () => {
     emptyPlatformOperators();
+    // The console would otherwise keep reading the platform as set up, and
+    // show the Help link its policy leads to, until the read expired.
+    await revalidatePlatformTags([platformSetupStatusTag]);
   });
 
   test.afterAll(() => {
@@ -185,7 +192,9 @@ test.describe("web-platform initial setup", () => {
     // lang>` is written by the inline script in the root layout, which only runs
     // on a real navigation.
     await page.goto(platformUrl("/login"));
-    await expect(page.getByText("Platform Console sign-in")).toBeVisible();
+    await expect(
+      page.getByText("Platform Console sign-in", { exact: true })
+    ).toBeVisible();
     await expectDocumentLocale(page, SETUP_DEFAULT_LOCALE_LABEL);
 
     await fillLoginForm(page, SETUP_OPERATOR);

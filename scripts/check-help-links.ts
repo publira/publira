@@ -1,14 +1,15 @@
 /**
- * Fail when a tenant console screen has no Help link, or a Help link leads to
- * a page or a section the documentation does not have.
+ * Fail when a screen of the tenant console or the Platform Console has no Help
+ * link, or a Help link leads to a page or a section the documentation does not
+ * have.
  *
  *     node scripts/check-help-links.ts
  *
- * A screen is a `page.tsx` under `[tenant_id]/[locale]`, and it renders one
- * `<ConsoleHelpLink>` beside its title, in the `TitleRow` of `ConsolePage` or
- * `AuthScreen`. Its `href` is the English page on the website and, where the
- * screen is one part of a page, the anchor of its heading there;
- * `apps/web-admin/lib/help-anchors.json` gives that anchor in each translation.
+ * A screen is a `page.tsx` under the console's `[locale]` segment, and it
+ * renders one `<ConsoleHelpLink>` beside its title, in the `TitleRow` of
+ * `ConsolePage` or `AuthScreen`. Its `href` is the English page on the website
+ * and, where the screen is one part of a page, the anchor of its heading there;
+ * the console's `lib/help-anchors.json` gives that anchor in each translation.
  * A new screen therefore fails here until it has a link, and so does a page
  * that is renamed or a heading that is reworded, in any locale, under a link
  * that still names it.
@@ -19,9 +20,29 @@ import path from "node:path";
 
 import { headingAnchors } from "./check-docs.ts";
 
-const APP_ROOT = "apps/web-admin/app/[tenant_id]/[locale]";
-const ANCHORS_PATH = "apps/web-admin/lib/help-anchors.json";
 const DOCS = "docs";
+
+/** A console whose every screen links to its documentation. */
+interface HelpConsole {
+  name: string;
+  /** The directory whose every `page.tsx` below it is a screen. */
+  appRoot: string;
+  /** Its anchors, in the form of `HelpAnchors`. */
+  anchorsPath: string;
+}
+
+const CONSOLES: readonly HelpConsole[] = [
+  {
+    anchorsPath: "apps/web-admin/lib/help-anchors.json",
+    appRoot: "apps/web-admin/app/[tenant_id]/[locale]",
+    name: "tenant console",
+  },
+  {
+    anchorsPath: "apps/web-platform/lib/help-anchors.json",
+    appRoot: "apps/web-platform/app/[locale]",
+    name: "Platform Console",
+  },
+];
 
 export interface HelpAnchors {
   locales: string[];
@@ -210,9 +231,9 @@ export const findProblems = async (
   return problems;
 };
 
-const takeInventory = async (): Promise<Inventory> => {
+const takeInventory = async (appRoot: string): Promise<Inventory> => {
   const docEntries = await readdir(DOCS, { withFileTypes: true });
-  const pages = await listFiles(APP_ROOT, (name) => name === "page.tsx");
+  const pages = await listFiles(appRoot, (name) => name === "page.tsx");
 
   const documents = await listFiles(path.join(DOCS, "en"), (name) =>
     name.endsWith(".md")
@@ -222,7 +243,7 @@ const takeInventory = async (): Promise<Inventory> => {
     await Promise.all(
       pages.map(
         async (page) =>
-          [page, await readFile(path.join(APP_ROOT, page), "utf-8")] as const
+          [page, await readFile(path.join(appRoot, page), "utf-8")] as const
       )
     )
   );
@@ -254,29 +275,39 @@ const takeInventory = async (): Promise<Inventory> => {
   };
 };
 
-const main = async (): Promise<void> => {
+const checkConsole = async ({
+  anchorsPath,
+  appRoot,
+  name,
+}: HelpConsole): Promise<boolean> => {
   // SAFETY: help-anchors.json is this repository's own file, kept in this
   // form; a missing field fails the check below rather than passing it.
-  const help = JSON.parse(await readFile(ANCHORS_PATH, "utf-8")) as HelpAnchors;
-  const problems = await findProblems(help, await takeInventory());
+  const help = JSON.parse(await readFile(anchorsPath, "utf-8")) as HelpAnchors;
+  const problems = await findProblems(help, await takeInventory(appRoot));
 
-  if (problems.length > 0) {
-    for (const problem of problems) {
-      console.error(
-        process.env.GITHUB_ACTIONS
-          ? `::error file=${ANCHORS_PATH}::${problem}`
-          : `${ANCHORS_PATH}: ${problem}`
-      );
-    }
-
-    process.exitCode = 1;
-
-    return;
+  for (const problem of problems) {
+    console.error(
+      process.env.GITHUB_ACTIONS
+        ? `::error file=${anchorsPath}::${problem}`
+        : `${anchorsPath}: ${problem}`
+    );
   }
 
-  console.log(
-    `${ANCHORS_PATH}: every tenant console screen has a Help link to a page and section the documentation has, in every locale.`
-  );
+  if (problems.length === 0) {
+    console.log(
+      `${anchorsPath}: every ${name} screen has a Help link to a page and section the documentation has, in every locale.`
+    );
+  }
+
+  return problems.length === 0;
+};
+
+const main = async (): Promise<void> => {
+  const passed = await Promise.all(CONSOLES.map(checkConsole));
+
+  if (passed.includes(false)) {
+    process.exitCode = 1;
+  }
 };
 
 if (process.argv[1] === import.meta.filename) {

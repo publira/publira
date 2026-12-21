@@ -10,6 +10,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
 
@@ -172,7 +173,14 @@ const ConfirmEmailPage = ({
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthScreen.Header>
-        <AuthScreen.Title>Publira</AuthScreen.Title>
+        <AuthScreen.TitleRow>
+          <AuthScreen.Title>Publira</AuthScreen.Title>
+          <Suspense fallback={<SkeletonButton size="icon" />}>
+            <ConsoleHelpLink href="/operations/platform-console#an-operators-own-account">
+              <Message message="platform.auth.confirm_email.title" />
+            </ConsoleHelpLink>
+          </Suspense>
+        </AuthScreen.TitleRow>
         <AuthScreen.Tagline>
           <Suspense fallback={<SkeletonLine className="h-4 w-44" />}>
             <Message message="platform.auth.confirm_email.title" />

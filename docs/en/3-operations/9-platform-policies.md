@@ -48,6 +48,13 @@ Until a policy is saved, the **Setup status** card on the Platform Console's das
 - **Custom URL**: documentation you host, such as the documentation of a fork, under the **Documentation base address** you enter. The address is an absolute `http` or `https` URL, such as `https://docs.example.com`, or a path on the Platform Console's own host, such as `/help`, for an install whose operators cannot reach the official documentation and whose edge serves a copy there. It cannot include a user name, a password, a query, or a fragment, and an address the Platform Console refuses is explained beside the field, leaving the saved choice as it was.
 - **Disabled**: no Help links.
 
+Every screen of the Platform Console, the sign-in and password screens included, has a button with a question mark in a circle at the right end of its title's row. It opens the part of the documentation about that screen in a new tab, so the screen and anything typed into it stay as they are, in the language the console is shown in and for the release the install runs. The release is named by its minor version, such as `v0.9`, or `next` for a prerelease, and the language by its code, such as `en`, `ja`, `ko`, `zh-Hans`, or `zh-Hant`.
+
+- Under **Official documentation**, the Tenants screen's link opens `https://www.publira.dev/docs/v0.9/operations/tenants` in English, and `https://www.publira.dev/ja/docs/v0.9/operations/tenants` in Japanese.
+- Under **Custom URL**, the base address is followed by the language, the release, and the page, so a base of `https://docs.example.com` opens `https://docs.example.com/en/v0.9/operations/tenants`. A link to a section ends with the anchor of its heading in that language, as on the official documentation. Lay the documentation you host out that way, one tree per language. The console never sends an operator to the official documentation instead, so a page your copy is missing answers whatever your host answers for a missing page.
+
+Before the install is set up, and while the saved choice cannot be read, the screens show no such button.
+
 The first operator chose this value on the setup screen, which started on **Official documentation**. Only the Platform Console changes it: `publiractl` has no command for it.
 
 From the command line:

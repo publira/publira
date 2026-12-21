@@ -1,0 +1,105 @@
+{
+  "locales": ["en", "ja", "ko", "zh-Hans", "zh-Hant"],
+  "anchors": {
+    "/operations/platform-console": {
+      "adding-an-operator": {
+        "ja": "オペレーターを追加する",
+        "ko": "운영자-추가",
+        "zh-Hans": "添加运营人员",
+        "zh-Hant": "新增營運人員"
+      },
+      "an-operators-own-account": {
+        "ja": "オペレーター自身のアカウント",
+        "ko": "운영자-자신의-계정",
+        "zh-Hans": "运营人员自己的账户",
+        "zh-Hant": "營運人員自己的帳戶"
+      },
+      "managing-operators": {
+        "ja": "オペレーターの管理",
+        "ko": "운영자-관리",
+        "zh-Hans": "管理运营人员",
+        "zh-Hant": "管理營運人員"
+      },
+      "notifications": {
+        "ja": "通知",
+        "ko": "알림",
+        "zh-Hans": "通知",
+        "zh-Hant": "通知"
+      },
+      "the-first-operator": {
+        "ja": "最初のオペレーター",
+        "ko": "첫-번째-운영자",
+        "zh-Hans": "第一个运营人员",
+        "zh-Hant": "第一位營運人員"
+      },
+      "two-step-verification": {
+        "ja": "2段階認証",
+        "ko": "2단계-인증",
+        "zh-Hans": "两步验证",
+        "zh-Hant": "兩步驟驗證"
+      }
+    },
+    "/operations/platform-policies": {
+      "community": {
+        "ja": "コミュニティ",
+        "ko": "커뮤니티",
+        "zh-Hans": "社区",
+        "zh-Hant": "社群"
+      },
+      "platform-defaults": {
+        "ja": "プラットフォームの既定値",
+        "ko": "플랫폼-기본값",
+        "zh-Hans": "平台默认值",
+        "zh-Hant": "平台預設值"
+      },
+      "rate-limits": {
+        "ja": "レート制限",
+        "ko": "요청-제한",
+        "zh-Hans": "速率限制",
+        "zh-Hant": "速率限制"
+      },
+      "retention": {
+        "ja": "保持期間",
+        "ko": "보존-기간",
+        "zh-Hans": "保留期限",
+        "zh-Hant": "保留期限"
+      },
+      "security": {
+        "ja": "セキュリティ",
+        "ko": "보안",
+        "zh-Hans": "安全",
+        "zh-Hant": "安全性"
+      }
+    },
+    "/operations/security/audit-logs": {
+      "the-platform-consoles-log": {
+        "ja": "プラットフォーム管理画面のログ",
+        "ko": "플랫폼-콘솔의-로그",
+        "zh-Hans": "平台控制台的日志",
+        "zh-Hant": "平台主控台的記錄"
+      }
+    },
+    "/operations/tenants": {
+      "changing-a-tenant": {
+        "ja": "テナントを変更する",
+        "ko": "테넌트-변경",
+        "zh-Hans": "更改租户",
+        "zh-Hant": "變更租戶"
+      },
+      "creating-a-tenant": {
+        "ja": "テナントを作成する",
+        "ko": "테넌트-만들기",
+        "zh-Hans": "创建租户",
+        "zh-Hant": "建立租戶"
+      }
+    },
+    "/operations/users": {
+      "suspending-and-deleting-an-account": {
+        "ja": "アカウントを停止または削除する",
+        "ko": "계정-정지와-삭제",
+        "zh-Hans": "暂停和删除账户",
+        "zh-Hant": "暫停與刪除帳戶"
+      }
+    }
+  }
+}

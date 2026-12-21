@@ -1,9 +1,14 @@
 import * as AuthScreen from "@publira/layouts/auth-screen";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { buildLoginPath } from "#lib/auth-shared";
 import { getMessages } from "#lib/get-messages";
@@ -55,7 +60,14 @@ const MfaPage = () => (
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthScreen.Header>
-        <AuthScreen.Title>Publira</AuthScreen.Title>
+        <AuthScreen.TitleRow>
+          <AuthScreen.Title>Publira</AuthScreen.Title>
+          <Suspense fallback={<SkeletonButton size="icon" />}>
+            <ConsoleHelpLink href="/operations/platform-console#two-step-verification">
+              <Message message="platform.auth.mfa.title" />
+            </ConsoleHelpLink>
+          </Suspense>
+        </AuthScreen.TitleRow>
         <AuthScreen.Tagline>
           <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
             <Message message="platform.auth.mfa.title" />
