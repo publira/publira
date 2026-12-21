@@ -274,6 +274,54 @@ func TestTenantAdminCreateReadsThePasswordFromStdin(t *testing.T) {
 	}
 }
 
+// A password typed at the prompt is asked for twice, and two that differ
+// create no account.
+func TestTenantAdminCreateConfirmsATypedPassword(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+	t.Setenv("PUBLIRA_PLATFORM_DB_URL", pg.PlatformURL)
+	tenant := pg.SeedTenant(t, "TENANTAAAAAA", "tenant-a.example.com", "Tenant A")
+	args := []string{"admin", "create", "--tenant", "tenant-a.example.com", "--email", "owner@tenant-a.example.com", "--name", "Owner"}
+	accounts := func() int {
+		t.Helper()
+		var n int
+		if err := pg.DB.QueryRowContext(context.Background(),
+			`SELECT count(*) FROM users WHERE tenant_id = $1 AND email = 'owner@tenant-a.example.com'`, tenant.ID,
+		).Scan(&n); err != nil {
+			t.Fatalf("count the users: %v", err)
+		}
+		return n
+	}
+
+	var stdout, stderr bytes.Buffer
+	code := runGroup(t.Context(), &tenantGroup, args, terminalConsole(&stderr, "", testSecretValue, testSecretValue+"x"), &stdout)
+	if code != 1 || !strings.Contains(stderr.String(), "the two passwords do not match") {
+		t.Fatalf("exit code = %d, stderr = %q; want 1 and the mismatch", code, stderr.String())
+	}
+	if !strings.Contains(stderr.String(), "password again: ") {
+		t.Fatalf("stderr = %q, want the second prompt", stderr.String())
+	}
+	if n := accounts(); n != 0 || stdout.Len() != 0 {
+		t.Fatalf("accounts = %d, stdout = %q; want none created", n, stdout.String())
+	}
+
+	stdout.Reset()
+	stderr.Reset()
+	code = runGroup(t.Context(), &tenantGroup, args, terminalConsole(&stderr, "", testSecretValue, testSecretValue), &stdout)
+	if code != 0 || !strings.HasPrefix(stdout.String(), "Created tenant_admin ") {
+		t.Fatalf("exit code = %d, stdout = %q\n%s", code, stdout.String(), stderr.String())
+	}
+	var hash string
+	if err := pg.DB.QueryRowContext(context.Background(),
+		`SELECT password_hash FROM users WHERE tenant_id = $1 AND email = 'owner@tenant-a.example.com'`, tenant.ID,
+	).Scan(&hash); err != nil {
+		t.Fatalf("read the user: %v", err)
+	}
+	if !auth.VerifyPassword(testSecretValue, hash) {
+		t.Fatal("the stored hash does not verify the password typed twice")
+	}
+}
+
 // Each refusal names the flag for the field the Connect adapter names, and
 // nothing is written.
 func TestTenantCommandsNameTheRefusedFlag(t *testing.T) {
