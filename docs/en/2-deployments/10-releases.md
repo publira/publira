@@ -1,11 +1,11 @@
 ---
 title: Releases
-description: What a version number tells you, what each kind of release may change, how 0.x differs, which releases run side by side, which releases receive fixes, and how to verify what a release publishes.
+description: What a version number tells you, what each kind of release may change, how 0.x differs, which releases run side by side, how long an installed app keeps working, which releases receive fixes, and how to verify what a release publishes.
 published: 2026-10-11
-updated: 2026-12-15
+updated: 2026-12-21
 ---
 
-Publira is released as tags of the repository named `vMAJOR.MINOR.PATCH`, starting at `v0.1.0`. Each one is published with its release notes on the repository's [Releases](https://github.com/publira/publira/releases) page, and its images are pushed under the release's version, the tag without its `v`, and no other tag: `v0.1.0` is pulled as `ghcr.io/publira/<name>:0.1.0`. There is no `latest` and no `0.1`, so an install moves to a new release only when you change the version it runs. The release also carries the [Docker Compose](./3-docker-compose.md) install as `publira-deploy-<version>.tar.gz`: the Compose file, its `.env.example` naming the release's images, and the proxy's `Caddyfile`, as they are in the repository at the tag. The images and the archive are signed by the workflow that publishes them, as [Verify a release](#verify-a-release) describes. This page says what the number of a release tells you before you upgrade to it, which releases run side by side, which releases receive fixes, and how to verify what you pull.
+Publira is released as tags of the repository named `vMAJOR.MINOR.PATCH`, starting at `v0.1.0`. Each one is published with its release notes on the repository's [Releases](https://github.com/publira/publira/releases) page, and its images are pushed under the release's version, the tag without its `v`, and no other tag: `v0.1.0` is pulled as `ghcr.io/publira/<name>:0.1.0`. There is no `latest` and no `0.1`, so an install moves to a new release only when you change the version it runs. The release also carries the [Docker Compose](./3-docker-compose.md) install as `publira-deploy-<version>.tar.gz`: the Compose file, its `.env.example` naming the release's images, and the proxy's `Caddyfile`, as they are in the repository at the tag. The images and the archive are signed by the workflow that publishes them, as [Verify a release](#verify-a-release) describes. This page says what the number of a release tells you before you upgrade to it, which releases run side by side, how long the apps your readers installed keep working, which releases receive fixes, and how to verify what you pull.
 
 ## What the number tells you
 
@@ -25,7 +25,8 @@ A change breaks an install when an install that works stops working once it is u
 - a change to [what the edge has to do](./4-edge/index.md#what-the-edge-has-to-do) that something the install already serves depends on;
 - a process or a service the install did not run before, when something it already serves depends on it;
 - a migration that keeps a busy table from being written while it runs, such as an index built without `CONCURRENTLY`;
-- a change to the search index, which then has to be rebuilt.
+- a change to the search index, which then has to be rebuilt;
+- retiring a version of the [public API](#installed-apps-and-the-public-api), which the apps your readers installed still call.
 
 What the upgrade itself takes care of, and what only a new capability needs, breaks nothing:
 
@@ -48,6 +49,21 @@ Every release works with the release right before it, prereleases aside, whateve
 - The processes of the earlier release keep working on the schema and the roles that the later release's `db migrate` and `db roles` leave. A release drops or renames a table, a column, or a grant only once the release before it no longer reads it.
 
 So an upgrade to the next release can keep the install serving, with its processes replaced one copy at a time, and what the new release adds works once every process runs it. The promise reaches one release: between releases further apart, stop the processes before you upgrade, or upgrade one release at a time.
+
+## Installed apps and the public API
+
+A tenant's [mobile app](../5-mobile-app/index.md) is not replaced when the install upgrades. Each reader updates it when the store offers the update, and some never do, so apps built from earlier releases keep calling the install long after it has moved on. They call it through the public API, `publira.v1`: the API the tenant's site calls from the browser, and that anything else built on the install's `/rpc/publira.v1.` calls too.
+
+From `1.0.0`, the public API only grows for as long as it is `publira.v1`:
+
+- **An app built from any `1.x` release keeps working with every later `1.x` release.** Nothing the public API answered in a `1.x` release is taken out of it: every call keeps answering, every field keeps being sent with the meaning it had, and what a `1.x` app sends is still accepted.
+- **What is replaced stays.** A call or a field that a newer one takes over keeps working beside it, so an app built before the replacement does not need it.
+- **What is added reaches an older app as something it does not know.** An app ignores a field added after it was built, and reads a value added to a set of choices as no choice at all.
+- **Removing anything takes a new version of the API, in a major release.** The major release that brings `publira.v2` keeps serving `publira.v1` beside it, so the apps built against `publira.v1` keep working on it. Retiring `publira.v1` breaks those apps, so it is a [change that breaks an install](#changes-that-break-an-install), made in a later major release whose Upgrade notes name it.
+
+The promise runs one way. Nothing promises that an app works with an install older than the release it was built from: build it from the release the install runs, as the [mobile app](../5-mobile-app/index.md#before-you-start) pages ask, and upgrade the install before you publish an app built from a newer release.
+
+The promise starts at `1.0.0`. Before it, the public API is held only to [Two releases side by side](#two-releases-side-by-side), so an app built from a `0.x` release can stop working once the install is two releases past it, and a reader keeps it working by updating it. Publish a new build of the app with every upgrade until then.
 
 ## Patch releases
 
