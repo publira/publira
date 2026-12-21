@@ -6396,7 +6396,8 @@
         "coin_pay": "{$count :integer}{$coin_name}で購入",
         "coin_rent": "{$period}レンタル ({$count :integer}{$coin_name})",
         "coin_pack_buy": ".input {$count :integer}\n.input {$bonus :integer}\n.match $bonus\n0 {{{$count}{$coin_name}を{$price}で購入}}\n* {{{$count}{$coin_name} (うちボーナス{$bonus}) を{$price}で購入}}",
-        "coin_packs": "{$coin_name}を購入"
+        "coin_packs": "{$coin_name}を購入",
+        "wait_free_ready_title": "無料チケットでこのエピソードを読めます"
       },
       "images_empty": "本文画像はまだ公開されていません。",
       "navigation": {
@@ -6430,7 +6431,7 @@
         "start_failed": "チップの手続きを開始できませんでした。時間をおいて再試行してください。",
         "thanks": "チップをありがとうございます。このエピソードの著者に届けます。"
       },
-      "reading_period": "閲覧期限",
+      "reading_period": "購入後の閲覧期限",
       "reading_period_hours": "{$hours :integer}時間",
       "reading_period_unlimited": "制限なし",
       "scheduled_at": "公開予定",
@@ -6460,7 +6461,9 @@
       "coin_price_changed": "このエピソードの{$coin_name}での価格が変わりました。新しい価格を確認して、もう一度お試しください。",
       "coin_pay_error": "{$coin_name}で支払えませんでした。時間をおいて再試行してください。",
       "checkout_paid": "お支払い金額",
-      "checkout_paid_error": "お支払い金額を表示できませんでした"
+      "checkout_paid_error": "お支払い金額を表示できませんでした",
+      "access_until": "{$date}まで閲覧可能",
+      "access_no_expiry": "期限なしで閲覧可能"
     },
     "errors": {
       "not_found_description": "お探しのページは削除されたか、URLが変更された可能性があります。ホームを開いてください。",
@@ -6559,7 +6562,12 @@
       "title": "購入済み一覧",
       "open_series": "シリーズを開く",
       "series_bundle_title": "残りの{$count :integer}話",
-      "coins_spent": "{$count :integer}{$coin_name}"
+      "coins_spent": "{$count :integer}{$coin_name}",
+      "refund_requested": "返金依頼済み",
+      "refund_requested_note": "{$amount}の返金を依頼済みです。決済事業者が返金を確定すると完了します。",
+      "refunded_note": "決済事業者が{$amount}を返金しました。",
+      "revoked_note": "この購入ではもう閲覧できません。もう一度読むには、改めて購入するか、閲覧できるチケットや購読を利用してください。",
+      "access_ended_at": "閲覧終了"
     },
     "my": {
       "creators_empty": "公開中シリーズに紐づく著者はまだいません。",

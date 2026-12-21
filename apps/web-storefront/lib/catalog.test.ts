@@ -1238,7 +1238,12 @@ describe("catalog.getEpisodeViewer", () => {
       getEpisodeViewer("TENANT_001", "SERIES_001", "EP_010", "", "en")
     ).resolves.toEqual({
       ok: true,
-      value: { access: "locked", images: [], previewPages: [] },
+      value: {
+        access: "locked",
+        entitlementEndsAt: "",
+        images: [],
+        previewPages: [],
+      },
     });
     expect(mockGetEpisodeDetail).not.toHaveBeenCalled();
   });
@@ -1256,6 +1261,7 @@ describe("catalog.getEpisodeViewer", () => {
   it("Valid ticket returns entitled image with session", async () => {
     mockGetEpisodeDetail.mockResolvedValueOnce({
       access: EpisodeAccess.ENTITLED,
+      entitlementEndsAt: "2026-04-01T00:00:00Z",
       entitlementSource: EpisodeEntitlementSource.ACCESS_TICKET,
       episode: {
         orderIndex: 10,
@@ -1302,6 +1308,7 @@ describe("catalog.getEpisodeViewer", () => {
       ok: true,
       value: {
         access: "entitled",
+        entitlementEndsAt: "2026-04-01T00:00:00Z",
         entitlementSource: "access_ticket",
         images: [
           {
@@ -1383,6 +1390,7 @@ describe("catalog.getEpisodeViewer", () => {
       ok: true,
       value: {
         access: "entitled",
+        entitlementEndsAt: "",
         entitlementSource: "creator",
         images: [],
         previewPages: [],
@@ -1411,6 +1419,7 @@ describe("catalog.getEpisodeViewer", () => {
       ok: true,
       value: {
         access: "entitled",
+        entitlementEndsAt: "",
         entitlementSource: "staff",
         images: [],
         previewPages: [],
@@ -1445,7 +1454,12 @@ describe("catalog.getEpisodeViewer", () => {
       )
     ).resolves.toEqual({
       ok: true,
-      value: { access: "locked", images: [], previewPages: [] },
+      value: {
+        access: "locked",
+        entitlementEndsAt: "",
+        images: [],
+        previewPages: [],
+      },
     });
   });
 
@@ -1464,7 +1478,12 @@ describe("catalog.getEpisodeViewer", () => {
       )
     ).resolves.toEqual({
       ok: true,
-      value: { access: "locked", images: [], previewPages: [] },
+      value: {
+        access: "locked",
+        entitlementEndsAt: "",
+        images: [],
+        previewPages: [],
+      },
     });
   });
 

@@ -74,6 +74,12 @@ export interface PurchaseItem {
    */
   promotionCode: string;
   purchasedAt: string;
+  /**
+   * What the tenant's staff asked the payment provider to refund that the
+   * provider has yet to report, in the same unit as priceAtPurchase; 0 while
+   * no such refund waits. Once reported, it counts in `refundedAmount`.
+   */
+  refundRequestedAmount: number;
   /** What has been refunded so far, in the same unit as priceAtPurchase. */
   refundedAmount: number;
   /** Set once the refunds reach the price; empty until then. */
@@ -145,6 +151,7 @@ type RawPurchase = Pick<
   | "priceAtPurchase"
   | "promotionCode"
   | "purchasedAt"
+  | "refundRequestedAmount"
   | "refundedAmount"
   | "refundedAt"
   | "revokedAt"
@@ -257,6 +264,7 @@ const mapPurchase = (purchase: RawPurchase): PurchaseItem => ({
   priceAtPurchase: purchase.priceAtPurchase ?? 0,
   promotionCode: purchase.promotionCode ?? "",
   purchasedAt: purchase.purchasedAt ?? "",
+  refundRequestedAmount: purchase.refundRequestedAmount ?? 0,
   refundedAmount: purchase.refundedAmount ?? 0,
   refundedAt: purchase.refundedAt ?? "",
   revokedAt: purchase.revokedAt ?? "",

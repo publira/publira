@@ -275,7 +275,7 @@ describe("listMyPurchases", () => {
     ]);
   });
 
-  it("keeps what was refunded on each purchase, and when it was refunded and revoked", async () => {
+  it("keeps what was refunded and what waits to be on each purchase, and when it was refunded and revoked", async () => {
     mockListMyPurchases.mockResolvedValueOnce({
       nextToken: "",
       previousToken: "",
@@ -286,7 +286,12 @@ describe("listMyPurchases", () => {
           refundedAt: "2026-10-02T09:00:00Z",
           revokedAt: "2026-10-02T09:00:00Z",
         },
-        { id: "PURCHASE02" },
+        {
+          id: "PURCHASE02",
+          refundRequestedAmount: 499,
+          revokedAt: "2026-10-03T09:00:00Z",
+        },
+        { id: "PURCHASE03" },
       ],
     });
 
@@ -294,11 +299,19 @@ describe("listMyPurchases", () => {
 
     expect(result.purchases).toEqual([
       expect.objectContaining({
+        refundRequestedAmount: 0,
         refundedAmount: 499,
         refundedAt: "2026-10-02T09:00:00Z",
         revokedAt: "2026-10-02T09:00:00Z",
       }),
       expect.objectContaining({
+        refundRequestedAmount: 499,
+        refundedAmount: 0,
+        refundedAt: "",
+        revokedAt: "2026-10-03T09:00:00Z",
+      }),
+      expect.objectContaining({
+        refundRequestedAmount: 0,
         refundedAmount: 0,
         refundedAt: "",
         revokedAt: "",

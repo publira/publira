@@ -205,6 +205,55 @@ const ClosedBecause = ({
 };
 
 /**
+ * Why the body is closed, as a line of the gate: an episode the reader's coins
+ * can pay for counts as one the site sells them.
+ */
+const GateReason = ({
+  coinOffer,
+  payable,
+  signedIn,
+  soldInApp,
+}: {
+  coinOffer?: CoinOffer;
+  payable: boolean;
+  signedIn: boolean;
+  soldInApp: boolean;
+}) => (
+  <p className="text-sm text-muted-foreground">
+    <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+      <ClosedBecause
+        payable={payable || offersCoinPayment(coinOffer)}
+        signedIn={signedIn}
+        soldInApp={soldInApp}
+      />
+    </Suspense>
+  </p>
+);
+
+/**
+ * Where the gate says why the episode is closed: under its title, after the
+ * countdown of a ticket still recharging, which is what the reader can do
+ * about it, or nowhere beside a ready ticket, which opens the episode.
+ */
+const closedBecausePlacement = (
+  waitFree: WaitFreeOffer | undefined
+): "after_ticket" | "none" | "title" => {
+  switch (waitFree?.kind) {
+    case "ready": {
+      return "none";
+    }
+
+    case "recharging": {
+      return "after_ticket";
+    }
+
+    default: {
+      return "title";
+    }
+  }
+};
+
+/**
  * The reader's ticket is ready: what it does, and the control that spends it.
  */
 const WaitFreeTicketForm = ({
@@ -808,17 +857,24 @@ const WaitFreeSection = ({
 
 /**
  * What the gate opens with: that the preview has ended, where the reader has
- * just turned its pages, and otherwise why the episode is closed to them.
+ * just turned its pages, that their ready ticket opens the episode, and
+ * otherwise why the episode is closed to them.
  */
 const GateTitle = ({
   previewEnded,
   signedIn,
+  ticketReady,
 }: {
   previewEnded: boolean;
   signedIn: boolean;
+  ticketReady: boolean;
 }) => {
   if (previewEnded) {
     return <Message message="storefront.episode.gate.preview_ended_title" />;
+  }
+
+  if (ticketReady) {
+    return <Message message="storefront.episode.gate.wait_free_ready_title" />;
   }
 
   return signedIn ? (
@@ -843,6 +899,11 @@ const GateTitle = ({
  * costs the reader nothing, so it takes the Shu from the purchase. A ticket
  * still recharging counts down to the moment it is ready and then offers
  * itself, without taking the Shu from an action already on screen.
+ *
+ * Either one comes before why the episode is closed, because it is what the
+ * reader can do about it: a ready ticket heads the gate in place of that
+ * reason, since the episode is not closed to a reader who holds one, and a
+ * recharging one says when it is ready before the reason is given.
  *
  * A plan the tenant sells that opens the episode is offered beside the
  * purchase, as a link to the plan page rather than a checkout of its own: the
@@ -969,6 +1030,7 @@ export const EpisodeAccessGate = ({
   );
 
   const ticketReady = waitFree?.kind === "ready";
+  const reasonAt = closedBecausePlacement(waitFree);
   const shuTaken = ticketReady || coinsCarryShu(coinOffer);
 
   let accessAction: ReactNode = null;
@@ -1008,23 +1070,28 @@ export const EpisodeAccessGate = ({
     );
   }
 
+  const closedBecause = (
+    <GateReason
+      coinOffer={coinOffer}
+      payable={payable}
+      signedIn={signedIn}
+      soldInApp={soldInApp}
+    />
+  );
+
   const gate = (
     <div className="grid gap-6">
       <div className="grid gap-2">
         <p className="font-serif text-xl leading-tight">
           <Suspense fallback={<SkeletonLine className="mx-auto h-5 w-64" />}>
-            <GateTitle previewEnded={previewEnded} signedIn={signedIn} />
-          </Suspense>
-        </p>
-        <p className="text-sm text-muted-foreground">
-          <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-            <ClosedBecause
-              payable={payable || offersCoinPayment(coinOffer)}
+            <GateTitle
+              previewEnded={previewEnded}
               signedIn={signedIn}
-              soldInApp={soldInApp}
+              ticketReady={ticketReady}
             />
           </Suspense>
         </p>
+        {reasonAt === "title" ? closedBecause : null}
       </div>
       <div className="grid justify-items-center gap-6">
         {waitFree ? (
@@ -1038,6 +1105,7 @@ export const EpisodeAccessGate = ({
             timeZone={timeZone}
           />
         ) : null}
+        {reasonAt === "after_ticket" ? closedBecause : null}
         {payable && currency && campaign ? (
           <p className="text-sm tabular-nums">
             <CampaignPrice

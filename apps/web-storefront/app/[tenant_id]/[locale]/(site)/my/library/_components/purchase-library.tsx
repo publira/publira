@@ -3,7 +3,7 @@ import { LinkButton } from "@publira/ui-components/button";
 import { FormMessage } from "@publira/ui-components/form-message";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
-import { formatDateTime } from "@publira/utils";
+import { formatDateTime, formatPrice } from "@publira/utils";
 import { Suspense } from "react";
 
 import * as ListPagination from "#components/list-pagination";
@@ -163,6 +163,165 @@ const PurchaseKindLabel = ({
   }
 };
 
+/**
+ * Where the purchase stands, in the words its badge uses. A refund staff asked
+ * for revokes the purchase before the payment provider reports it, so a
+ * purchase revoked with a refund still waiting is `refund_requested`, told
+ * apart from one the provider has refunded and from one revoked for another
+ * reason, such as a dispute with the reader's bank. A pack of coins and a tip
+ * open nothing to read, so neither is readable or expired.
+ */
+const purchaseStatus = (
+  purchase: PurchaseItem
+):
+  | "canceled"
+  | "expired"
+  | "readable"
+  | "refund_requested"
+  | "refunded"
+  | undefined => {
+  if (purchase.refundedAt) {
+    return "refunded";
+  }
+
+  if (purchase.revokedAt) {
+    return purchase.refundRequestedAmount > 0 ? "refund_requested" : "canceled";
+  }
+
+  if (purchase.item.kind === "coin_pack" || purchase.kind === "tip") {
+    return undefined;
+  }
+
+  return purchase.isActive ? "readable" : "expired";
+};
+
+const MUTED_BADGE =
+  "rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground";
+
+const PurchaseStatusBadge = ({ purchase }: { purchase: PurchaseItem }) => {
+  switch (purchaseStatus(purchase)) {
+    case "refunded": {
+      return (
+        <span className={MUTED_BADGE}>
+          <Suspense fallback={<SkeletonLine className="h-3 w-14" />}>
+            <Message message="storefront.library.refunded" />
+          </Suspense>
+        </span>
+      );
+    }
+
+    case "refund_requested": {
+      return (
+        <span className={MUTED_BADGE}>
+          <Suspense fallback={<SkeletonLine className="h-3 w-24" />}>
+            <Message message="storefront.library.refund_requested" />
+          </Suspense>
+        </span>
+      );
+    }
+
+    case "canceled": {
+      return (
+        <span className={MUTED_BADGE}>
+          <Suspense fallback={<SkeletonLine className="h-3 w-14" />}>
+            <Message message="storefront.library.canceled" />
+          </Suspense>
+        </span>
+      );
+    }
+
+    case "readable": {
+      return (
+        <span className="rounded-full bg-success/15 px-2 py-1 text-xs font-medium text-success">
+          <Suspense fallback={<SkeletonLine className="h-3 w-14" />}>
+            <Message message="storefront.library.readable" />
+          </Suspense>
+        </span>
+      );
+    }
+
+    case "expired": {
+      return (
+        <span className={MUTED_BADGE}>
+          <Suspense fallback={<SkeletonLine className="h-3 w-14" />}>
+            <Message message="storefront.library.expired" />
+          </Suspense>
+        </span>
+      );
+    }
+
+    default: {
+      return null;
+    }
+  }
+};
+
+/**
+ * What the badge alone cannot say, above the link to what was bought, so a
+ * reader learns it before following the link: a refund staff asked for that
+ * the payment provider has yet to report, apart from what the provider has
+ * reported refunded, and, on a purchase that no longer opens anything, that
+ * reading again takes a new way in. A refund in part leaves the purchase
+ * readable, so its pending amount is said on a readable purchase too.
+ */
+const PurchaseNotes = ({
+  locale,
+  opensNothing,
+  purchase,
+}: {
+  locale: Locale;
+  opensNothing: boolean;
+  purchase: PurchaseItem;
+}) => {
+  const { currency, refundRequestedAmount, refundedAmount, revokedAt } =
+    purchase;
+
+  const revoked = Boolean(revokedAt) && !opensNothing;
+
+  if (refundRequestedAmount <= 0 && refundedAmount <= 0 && !revoked) {
+    return null;
+  }
+
+  return (
+    <div className="mt-4 grid gap-1 text-sm">
+      {refundRequestedAmount > 0 ? (
+        <p>
+          <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+            <Message
+              message="storefront.library.refund_requested_note"
+              values={{
+                amount: formatPrice(refundRequestedAmount, {
+                  currency,
+                  locale,
+                }),
+              }}
+            />
+          </Suspense>
+        </p>
+      ) : null}
+      {refundedAmount > 0 ? (
+        <p>
+          <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+            <Message
+              message="storefront.library.refunded_note"
+              values={{
+                amount: formatPrice(refundedAmount, { currency, locale }),
+              }}
+            />
+          </Suspense>
+        </p>
+      ) : null}
+      {revoked ? (
+        <p className="text-muted-foreground">
+          <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+            <Message message="storefront.library.revoked_note" />
+          </Suspense>
+        </p>
+      ) : null}
+    </div>
+  );
+};
+
 const PurchaseCard = async ({
   issuer,
   purchase,
@@ -205,29 +364,7 @@ const PurchaseCard = async ({
             )}
           </h3>
         </div>
-        {purchase.refundedAt ? (
-          <span className="rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground">
-            {t("storefront.library.refunded")}
-          </span>
-        ) : null}
-        {!purchase.refundedAt && purchase.revokedAt ? (
-          <span className="rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground">
-            {t("storefront.library.canceled")}
-          </span>
-        ) : null}
-        {purchase.refundedAt || purchase.revokedAt || opensNothing ? null : (
-          <span
-            className={
-              purchase.isActive
-                ? "rounded-full bg-success/15 px-2 py-1 text-xs font-medium text-success"
-                : "rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground"
-            }
-          >
-            {purchase.isActive
-              ? t("storefront.library.readable")
-              : t("storefront.library.expired")}
-          </span>
-        )}
+        <PurchaseStatusBadge purchase={purchase} />
       </div>
       <dl className="mt-4 grid gap-2 text-sm text-muted-foreground sm:grid-cols-4">
         {isCoinPack ? null : (
@@ -268,7 +405,23 @@ const PurchaseCard = async ({
             )}
           </dd>
         </div>
-        {opensNothing ? null : (
+        {opensNothing || !purchase.revokedAt ? null : (
+          <div>
+            <dt>
+              <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                <Message message="storefront.library.access_ended_at" />
+              </Suspense>
+            </dt>
+            <dd className="mt-1 text-foreground">
+              {formatDateTime(purchase.revokedAt, {
+                fallback: "-",
+                locale,
+                timeZone,
+              })}
+            </dd>
+          </div>
+        )}
+        {opensNothing || purchase.revokedAt ? null : (
           <div>
             <dt>{t("storefront.library.expires_at")}</dt>
             <dd className="mt-1 text-foreground">
@@ -288,6 +441,11 @@ const PurchaseCard = async ({
           t={t}
         />
       </dl>
+      <PurchaseNotes
+        locale={locale}
+        opensNothing={opensNothing}
+        purchase={purchase}
+      />
       {href ? (
         <div className="mt-4">
           <LocaleLink

@@ -48,6 +48,7 @@ const props = {
   episodePublicId: "EP_010",
   seriesPublicId: "SERIES_001",
   tenantId: "TENANT_001",
+  timeZone: "Asia/Tokyo",
 };
 
 const renderAccessReason = async (access: EpisodeAccessState = "locked") =>
@@ -93,25 +94,42 @@ describe("EpisodeAccessReason", () => {
     ).toBeTruthy();
   });
 
-  it("says nothing to a reader who bought the episode", async () => {
-    mockGetEpisodeViewer.mockResolvedValueOnce({
-      ok: true,
-      value: { access: "entitled", entitlementSource: "purchase", images: [] },
-    });
-
-    const { container } = await renderAccessReason();
-
-    expect(container.textContent).toBe("");
-  });
-
-  it("says nothing to a reader holding a ticket", async () => {
+  it("tells a reader who bought the episode for good that it has no expiry", async () => {
     mockGetEpisodeViewer.mockResolvedValueOnce({
       ok: true,
       value: {
         access: "entitled",
+        entitlementEndsAt: "",
+        entitlementSource: "purchase",
+        images: [],
+      },
+    });
+
+    const { container } = await renderAccessReason();
+
+    expect(container.textContent).toBe("Readable with no expiry");
+  });
+
+  it("tells a reader holding a ticket when it ends, in the tenant's time zone", async () => {
+    mockGetEpisodeViewer.mockResolvedValueOnce({
+      ok: true,
+      value: {
+        access: "entitled",
+        entitlementEndsAt: "2026-12-24T15:00:00Z",
         entitlementSource: "access_ticket",
         images: [],
       },
+    });
+
+    const { container } = await renderAccessReason();
+
+    expect(container.textContent).toMatch(/^Readable until .*Dec.*25/u);
+  });
+
+  it("says nothing of when a subscription ends", async () => {
+    mockGetEpisodeViewer.mockResolvedValueOnce({
+      ok: true,
+      value: { access: "entitled", entitlementEndsAt: "", images: [] },
     });
 
     const { container } = await renderAccessReason();

@@ -6396,7 +6396,8 @@
         "coin_pay": "使用{$count :integer}{$coin_name}購買",
         "coin_rent": "租閱{$period}（{$count :integer}{$coin_name}）",
         "coin_pack_buy": ".input {$count :integer}\n.input {$bonus :integer}\n.match $bonus\n0 {{以{$price}購買{$count}{$coin_name}}}\n* {{以{$price}購買{$count}{$coin_name}（含贈送{$bonus}）}}",
-        "coin_packs": "購買{$coin_name}"
+        "coin_packs": "購買{$coin_name}",
+        "wait_free_ready_title": "可使用免費券閱讀本章"
       },
       "images_empty": "本章的頁面尚未發布。",
       "navigation": {
@@ -6430,7 +6431,7 @@
         "start_failed": "無法開始打賞。請稍後再試。",
         "thanks": "感謝您的打賞。打賞將送達本章節的作者。"
       },
-      "reading_period": "閱讀期限",
+      "reading_period": "購買後閱讀期限",
       "reading_period_hours": "{$hours :integer}小時",
       "reading_period_unlimited": "無期限",
       "scheduled_at": "預約發布",
@@ -6460,7 +6461,9 @@
       "coin_price_changed": "本章的{$coin_name}價格已變更。請確認新價格後再試。",
       "coin_pay_error": "無法使用{$coin_name}支付。請稍後再試。",
       "checkout_paid": "支付金額",
-      "checkout_paid_error": "無法顯示支付金額"
+      "checkout_paid_error": "無法顯示支付金額",
+      "access_until": "可閱讀至{$date}",
+      "access_no_expiry": "可無限期閱讀"
     },
     "errors": {
       "not_found_description": "該頁面可能已被刪除，或其網址已變更。",
@@ -6559,7 +6562,12 @@
       "title": "已購買",
       "open_series": "開啟系列",
       "series_bundle_title": "剩餘的{$count :integer}章",
-      "coins_spent": "{$count :integer}{$coin_name}"
+      "coins_spent": "{$count :integer}{$coin_name}",
+      "refund_requested": "已申請退款",
+      "refund_requested_note": "已申請退款{$amount}。支付服務商確認退款後即完成。",
+      "refunded_note": "支付服務商已退款{$amount}。",
+      "revoked_note": "此購買已無法用於閱讀。如需再次閱讀，請重新購買，或使用可閱讀的閱讀券或訂閱。",
+      "access_ended_at": "閱讀結束"
     },
     "my": {
       "creators_empty": "還沒有作者署名於已發布的系列。",
