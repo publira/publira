@@ -314,13 +314,16 @@ describe("updateGenreEyeCatchAction", () => {
     expect(result).toEqual({ message: "Cover image updated.", ok: true });
   });
 
-  it("calls no API when neither an image nor the removal was sent", async () => {
+  it("refuses a save with neither an image nor the removal without calling the API", async () => {
     const { updateGenreEyeCatchAction } = await import("./actions");
     const result = await updateGenreEyeCatchAction(null, eyeCatchFormData());
 
     expect(mockUpdateGenre).not.toHaveBeenCalled();
     expect(mockUpdateTag).not.toHaveBeenCalled();
-    expect(result).toEqual({ message: "Cover image updated.", ok: true });
+    expect(result).toEqual({
+      message: "Select an image or choose to remove it.",
+      ok: false,
+    });
   });
 
   it("clears the genre list the storefront and the console read", async () => {

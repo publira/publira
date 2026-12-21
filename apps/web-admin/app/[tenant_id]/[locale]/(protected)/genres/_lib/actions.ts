@@ -477,10 +477,8 @@ export const updateGenreEyeCatchAction = async (
     tenantId,
   } = parsed.data;
 
-  // `UpdateGenre` without a name needs an eye-catch change to save, and a
-  // form submitted with neither has nothing to save.
   if (!(eyeCatchImage || clearEyeCatchImage)) {
-    return { message: t("admin.genres.eye_catch_updated"), ok: true };
+    return { message: t("admin.genres.eye_catch_choice_required"), ok: false };
   }
 
   const result = await withAdminSessionReauth(async () =>
