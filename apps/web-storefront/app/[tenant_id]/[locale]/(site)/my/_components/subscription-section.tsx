@@ -16,6 +16,7 @@ import {
   getMySubscription,
   holdsSubscription,
   listSubscriptionPlans,
+  storeSubscriptionsUrls,
 } from "#lib/subscriptions";
 import type { SubscriptionItem } from "#lib/subscriptions";
 import { getTenantDisplayTimeZone, getTenantSiteInfo } from "#lib/tenant";
@@ -28,16 +29,6 @@ import { openBillingPortalAction } from "../_lib/actions";
  * landmark a reader can jump to and a test can scope to.
  */
 const PLAN_HEADING_ID = "plan-heading";
-
-/**
- * The stores' own pages for the subscriptions on the reader's account. A
- * store subscription is changed and canceled there, outside this site.
- */
-const APP_STORE_SUBSCRIPTIONS_URL =
-  "https://apps.apple.com/account/subscriptions";
-
-const GOOGLE_PLAY_SUBSCRIPTIONS_URL =
-  "https://play.google.com/store/account/subscriptions";
 
 const PlanSection = ({ children }: { children: ReactNode }) => (
   <section
@@ -177,7 +168,7 @@ const ManageSubscription = ({
     return (
       <Suspense fallback={<SkeletonButton className="w-48" />}>
         <LinkButton
-          href={APP_STORE_SUBSCRIPTIONS_URL}
+          href={storeSubscriptionsUrls.app_store}
           rel="noopener noreferrer"
           target="_blank"
           variant="outline"
@@ -192,7 +183,7 @@ const ManageSubscription = ({
     return (
       <Suspense fallback={<SkeletonButton className="w-48" />}>
         <LinkButton
-          href={GOOGLE_PLAY_SUBSCRIPTIONS_URL}
+          href={storeSubscriptionsUrls.google_play}
           rel="noopener noreferrer"
           target="_blank"
           variant="outline"

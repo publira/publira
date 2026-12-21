@@ -3,6 +3,7 @@
 import * as PasswordInput from "@publira/ui-components/password-input";
 import { cn } from "@publira/utils";
 import { useCallback, useState } from "react";
+import type { ReactNode } from "react";
 
 import { ClientMessage } from "#components/client-message";
 import { LocaleField } from "#components/locale-field";
@@ -19,6 +20,8 @@ interface DeleteAccountModalProps {
   canConfirmWithGoogle: boolean;
   /** Whether the account holds a passkey to confirm with. */
   canConfirmWithPasskey: boolean;
+  /** What deleting the account takes from the reader, shown under the title. */
+  children: ReactNode;
   deleteAction: (formData: FormData) => Promise<void>;
   /**
    * False for an account a provider sign-in created, which confirms with a
@@ -51,6 +54,7 @@ export const DeleteAccountModal = ({
   canConfirmWithApple,
   canConfirmWithGoogle,
   canConfirmWithPasskey,
+  children,
   deleteAction,
   hasPassword,
 }: DeleteAccountModalProps) => {
@@ -73,7 +77,7 @@ export const DeleteAccountModal = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
           <dialog
             aria-labelledby="delete-account-modal-title"
-            className="relative m-0 w-full max-w-md rounded-surface border border-border bg-card p-6 shadow-floating open:flex open:flex-col"
+            className="relative m-0 max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-surface border border-border bg-card p-6 shadow-floating open:flex open:flex-col"
             open
           >
             <h3
@@ -82,7 +86,8 @@ export const DeleteAccountModal = ({
             >
               <ClientMessage message="storefront.settings.delete_confirm_title" />
             </h3>
-            <p className="mt-2 text-sm text-muted-foreground">
+            {children}
+            <p className="mt-4 text-sm text-muted-foreground">
               {hasPassword ? (
                 <ClientMessage message="storefront.settings.delete_confirm_description" />
               ) : null}
