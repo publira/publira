@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	"golang.org/x/text/currency"
 
 	"github.com/publira/publira/server/internal/auditlog"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
@@ -161,37 +160,32 @@ func SaveInitial(ctx context.Context, q *dbmodels.Queries, p InitialParams, reva
 }
 
 // normalizeCurrency answers the ISO 4217 code value names, upper-cased, or
-// empty for a blank. Three letters are not enough: a code no currency has is
-// one no price can be charged in, and once a tenant that inherits it has sold,
-// [ErrDefaultCurrencyLocked] keeps the typo from being corrected. The same
-// holds for an ISO 4217 code that is not a currency, so
-// [codesThatAreNotCurrencies] are refused too.
+// empty for a blank. Three letters are not enough: a code no price can be
+// written in is one no price can be charged in, and once a tenant that inherits
+// it has sold, [ErrDefaultCurrencyLocked] keeps it from being corrected. So a
+// code is accepted only when [locale.CurrencyDigits] carries it, which is when
+// mail and a reader's data export can format a price in it, and an ISO 4217
+// code that is not a currency is refused even then.
 func normalizeCurrency(value string) (string, error) {
 	value = strings.TrimSpace(value)
 	if value == "" {
 		return "", nil
 	}
-	if len(value) != 3 {
-		return "", errInvalidCurrency
-	}
 	code := strings.ToUpper(value)
 	if codesThatAreNotCurrencies[code] {
 		return "", errInvalidCurrency
 	}
-	if codesMissingFromParseISO[code] {
-		return code, nil
-	}
-	unit, err := currency.ParseISO(value)
-	if err != nil {
+	if _, err := locale.CurrencyDigits(code); err != nil {
 		return "", errInvalidCurrency
 	}
-	return unit.String(), nil
+	return code, nil
 }
 
 // codesThatAreNotCurrencies are the ISO 4217 codes that name no currency a
 // price can be charged in: ISO 4217's own placeholders, the precious metals,
-// the units of account, and the funds. [currency.ParseISO] accepts them, and
-// the Platform Console lists XDR and XSU among the runtime's currencies.
+// the units of account, and the funds. The runtime the compiled tables are
+// generated from carries XDR and XSU, and the Platform Console lists them, so
+// the tables alone would let them through.
 var codesThatAreNotCurrencies = map[string]bool{
 	"XXX": true, // no currency
 	"XTS": true, // reserved for testing
@@ -216,20 +210,6 @@ var codesThatAreNotCurrencies = map[string]bool{
 	"USN": true, // US Dollar (next day)
 	"UYI": true, // Uruguay Peso en Unidades Indexadas
 	"UYW": true, // Unidad Previsional
-}
-
-// codesMissingFromParseISO are the current ISO 4217 codes [currency.ParseISO]
-// refuses. Its table is derived from CLDR 32, which predates them, while the
-// Platform Console offers the currencies of the runtime's ICU data, which
-// carries most of them: without this set a currency the console lists would be
-// one the server refuses to save.
-var codesMissingFromParseISO = map[string]bool{
-	"MRU": true, // Mauritanian ouguiya
-	"SLE": true, // Sierra Leonean leone
-	"VED": true, // Venezuelan bolívar digital
-	"VES": true, // Venezuelan bolívar soberano
-	"XCG": true, // Caribbean guilder
-	"ZWG": true, // Zimbabwe Gold
 }
 
 // Saved is the settings row a save leaves stored.
