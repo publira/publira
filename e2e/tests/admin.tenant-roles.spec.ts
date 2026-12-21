@@ -115,9 +115,12 @@ test.describe("tenant roles in the console", () => {
       page.getByRole("link", { exact: true, name: "Edit" })
     ).toHaveCount(0);
 
-    // A series opens as the form an editor sees, every control of it closed
-    // under a notice saying why.
+    // A series opens as the form an editor sees, headed as one being read,
+    // every control of it closed under a notice saying why.
     await page.getByRole("link", { name: "View" }).first().click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Series details" })
+    ).toBeVisible();
     await expect(page.getByText(EDITOR_ONLY_NOTICE)).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Title" })).toBeDisabled();
     await expect(
@@ -189,6 +192,13 @@ test.describe("tenant roles in the console", () => {
     await expect(
       page.getByRole("link", { exact: true, name: "Edit" }).first()
     ).toBeVisible();
+
+    // The series it opens is headed as one being edited, its form open.
+    await page.getByRole("link", { exact: true, name: "Edit" }).first().click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Edit series" })
+    ).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Title" })).toBeEnabled();
 
     // The tenant's settings are read like any member of staff reads them, and
     // only an administrator may change them.
