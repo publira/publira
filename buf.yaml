@@ -10,7 +10,8 @@ modules:
 # It lets a field's presence change, which reads an older client's empty value
 # as "not sent", so FIELD_SAME_CARDINALITY is added for that. Deleting an RPC
 # passes on purpose: one the release before no longer calls may go, and no rule
-# can tell that apart from one it still calls.
+# can tell that apart from one it still calls. From 1.0.0 the script holds the
+# public API to more, since nothing may go from it.
 breaking:
   use:
     - WIRE_JSON

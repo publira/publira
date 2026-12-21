@@ -2,7 +2,7 @@
 title: Mobile app
 description: Building, signing, and publishing a tenant's own iOS and Android app.
 published: 2026-10-06
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 Every tenant can publish the Publira reader app under its own name: its own launcher name and store listings, its own push notifications, and links to its site that open in the app. These pages are for whoever builds and publishes that app, whether the operator or the publisher's own staff, and they assume no knowledge of the Flutter code it is built from.
@@ -14,7 +14,7 @@ The app is built from the repository rather than downloaded. One checkout builds
 - **The tenant's site is in service.** The app reads everything from the tenant's public site, and the stores check the links it claims against that same host. [Deployments](../2-deployments/index.md) covers bringing an install into service.
 - **An Apple Developer Program membership and a Google Play Console developer account** for the publisher the app is published under. Both are paid and take time to approve, so apply first.
 - **A Firebase project** for push notifications. It is free.
-- **A checkout of the release the install runs**, so the app and the API it calls are from the same release.
+- **A checkout of the release the install runs**, so the app and the API it calls are from the same release. Readers who do not update the app keep using it as the install upgrades, for as long as [Installed apps and the public API](../2-deployments/10-releases.md#installed-apps-and-the-public-api) promises.
 - **A machine that builds the app.** Android builds on Linux, macOS, or Windows; iOS builds only on a Mac with Xcode. Both need the Flutter SDK at the version the repository pins, as the [prerequisites](https://github.com/publira/publira/blob/main/mobile/README.md#prerequisites) describe. The repository's Dev Container installs Flutter, and `pnpm install:android` adds the Android SDK and a JDK to it.
 
 After cloning, run `pnpm install --frozen-lockfile` from the repository root. Run `pnpm install:mobile` to prepare the app or `pnpm run setup` to set up the full development environment.

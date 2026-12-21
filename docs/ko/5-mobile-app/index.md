@@ -2,8 +2,8 @@
 title: 모바일 앱
 description: 테넌트 자체의 iOS 및 Android 앱을 빌드하고, 서명하고, 게시합니다.
 published: 2026-11-03
-updated: 2026-12-20
-source_updated: 2026-12-20
+updated: 2026-12-21
+source_updated: 2026-12-21
 ---
 
 모든 테넌트는 Publira 독자용 앱을 자체 이름으로 게시할 수 있습니다. 자체 런처 이름과 스토어 등록 정보, 자체 푸시 알림, 그리고 앱에서 열리는 사이트 링크를 갖춘 앱입니다. 이 페이지들은 운영자든 출판사의 스태프든 그 앱을 빌드하고 게시하는 사람을 위한 것이며, 앱의 바탕이 되는 Flutter 코드에 대한 지식을 전제로 하지 않습니다.
@@ -15,7 +15,7 @@ source_updated: 2026-12-20
 - **테넌트의 사이트가 서비스 중이어야 합니다.** 앱은 모든 것을 테넌트의 공개 사이트에서 읽어 오며, 스토어는 앱이 주장하는 링크를 같은 호스트와 대조해 확인합니다. 설치 환경을 서비스에 투입하는 방법은 [배포](../2-deployments/index.md)에서 다룹니다.
 - 앱을 게시하는 출판사 명의의 **Apple Developer Program 멤버십과 Google Play Console 개발자 계정**. 둘 다 유료이며 승인에 시간이 걸리므로 먼저 신청하세요.
 - 푸시 알림을 위한 **Firebase 프로젝트**. 무료입니다.
-- 앱과 앱이 호출하는 API가 같은 릴리스가 되도록, **설치 환경이 실행 중인 릴리스의 체크아웃**.
+- 앱과 앱이 호출하는 API가 같은 릴리스가 되도록, **설치 환경이 실행 중인 릴리스의 체크아웃**. 앱을 업데이트하지 않는 독자도 설치 환경이 업그레이드된 뒤 계속 앱을 사용할 수 있으며, 그 기간은 [설치된 앱과 공개 API](../2-deployments/10-releases.md#설치된-앱과-공개-api)에서 설명하는 보장을 따릅니다.
 - **앱을 빌드할 컴퓨터.** Android는 Linux, macOS, Windows에서 빌드되며, iOS는 Xcode가 있는 Mac에서만 빌드됩니다. 둘 다 [사전 요구 사항](https://github.com/publira/publira/blob/main/mobile/README.md#prerequisites)에서 설명하듯 리포지토리가 고정한 버전의 Flutter SDK가 필요합니다. 리포지토리의 Dev Container에는 Flutter가 설치되며, `pnpm install:android`로 Android SDK와 JDK를 추가할 수 있습니다.
 
 클론한 뒤 리포지토리 루트에서 `pnpm install --frozen-lockfile`을 실행하세요. 앱을 준비하려면 `pnpm install:mobile`를, 전체 개발 환경을 설정하려면 `pnpm run setup`을 실행하세요.

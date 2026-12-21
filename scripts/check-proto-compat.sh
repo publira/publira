@@ -4,7 +4,8 @@
 #
 # The web apps and `publira server` of a release work with those of the release
 # before it, in either direction, so what a branch changes in proto/ has to keep
-# accepting and answering what the newest release sends and reads. The tags are
+# accepting and answering what the newest release sends and reads. From 1.0.0
+# the public API keeps more than that, as proto/README.md describes. The tags are
 # read from the repository the releases are published from rather than from the
 # local clone, so the check runs the same from a shallow CI checkout, from a
 # fork, and from a clone that never fetched them. CI runs this script in `Check`.
@@ -32,5 +33,20 @@ if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
 fi
 
 buf breaking --against "${repository}#tag=${previous}" "${format[@]}"
+
+# From 1.0.0 the public API only grows: a reader's installed app stays on the
+# release it was built from, so nothing that publira.v1, or a publira.types.v1
+# message it carries, sent or read in a 1.x release may go, even once the newer
+# releases stop using it. buf.yaml lets a reserved field, an enum value, an RPC,
+# and a service go, which is enough for the processes released together, so the
+# public packages are held to the rules below as well. Each release compared
+# with the one before holds every 1.x release to the API of 1.0.0. Before 1.0.0,
+# publira.v1 is held to buf.yaml alone.
+if [[ "${previous}" != v0.* ]]; then
+  public_api_rules='{"version":"v2","modules":[{"path":"proto"}],"breaking":{"use":["FIELD_NO_DELETE","ENUM_VALUE_NO_DELETE","RPC_NO_DELETE","PACKAGE_SERVICE_NO_DELETE"]}}'
+  buf breaking --against "${repository}#tag=${previous}" \
+    --config "${public_api_rules}" \
+    --path proto/publira/v1 --path proto/publira/types/v1 "${format[@]}"
+fi
 
 echo "proto/: compatible with ${previous}."

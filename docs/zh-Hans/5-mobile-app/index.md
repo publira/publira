@@ -2,8 +2,8 @@
 title: 移动应用
 description: 构建、签名并发布租户自己的iOS和Android应用。
 published: 2026-11-03
-updated: 2026-12-20
-source_updated: 2026-12-20
+updated: 2026-12-21
+source_updated: 2026-12-21
 ---
 
 每个租户都可以用自己的名义发布Publira读者应用：使用自己的启动器名称和商店页面、自己的推送通知，以及在应用中打开的网站链接。这些页面面向构建和发布该应用的人，无论是运营人员还是出版社自己的工作人员，并且不要求了解构建它所用的Flutter代码。
@@ -15,7 +15,7 @@ source_updated: 2026-12-20
 - **租户的网站已投入使用**。应用从租户的公开网站读取所有内容，商店也会根据同一主机检查应用声明的链接。[部署](../2-deployments/index.md)介绍如何让安装实例投入使用。
 - **Apple Developer Program会员资格和Google Play Console开发者账户**，属于发布该应用的出版社。两者都是付费的，审批也需要时间，所以请先申请。
 - **一个Firebase项目**，用于推送通知。它是免费的。
-- **安装实例所运行版本的检出**，以便应用和它调用的API来自同一个版本。
+- **安装实例所运行版本的检出**，以便应用和它调用的API来自同一个版本。不更新应用的读者在安装实例升级后也能继续使用它，期限以[已安装的应用与公开API](../2-deployments/10-releases.md#已安装的应用与公开api)所述的保证为准。
 - **一台用于构建应用的机器**。Android可以在Linux、macOS或Windows上构建；iOS只能在装有Xcode的Mac上构建。两者都需要代码仓库所固定版本的Flutter SDK，具体见[前提条件](https://github.com/publira/publira/blob/main/mobile/README.md#prerequisites)。代码仓库的Dev Container会安装Flutter，`pnpm install:android`会向其中添加Android SDK和JDK。
 
 克隆后，在仓库根目录运行`pnpm install --frozen-lockfile`。运行`pnpm install:mobile`准备应用，或运行`pnpm run setup`设置完整的开发环境。
