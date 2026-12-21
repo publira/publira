@@ -1741,7 +1741,6 @@
       "reorder_conflict": "The genre order changed somewhere else. Reload the page and try again."
     },
     "help": {
-      "link": "Help",
       "link_label": "Help for {$screen} (opens in a new tab)"
     },
     "labels": {

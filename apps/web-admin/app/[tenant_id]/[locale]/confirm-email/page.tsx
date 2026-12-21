@@ -180,20 +180,22 @@ const ConfirmEmailPage = ({ params, searchParams }: ConfirmEmailPageProps) => (
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthScreen.Header>
-        <AuthScreen.Title>
-          <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
-            <Message message="admin.auth.confirm_email.title" />
-          </Suspense>
-        </AuthScreen.Title>
+        <AuthScreen.TitleRow>
+          <AuthScreen.Title>
+            <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
+              <Message message="admin.auth.confirm_email.title" />
+            </Suspense>
+          </AuthScreen.Title>
+          <HelpLink
+            screen="admin.auth.confirm_email.title"
+            topic="/confirm-email"
+          />
+        </AuthScreen.TitleRow>
         <AuthScreen.Tagline>
           <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
             <Message message="admin.auth.confirm_email.processing" />
           </Suspense>
         </AuthScreen.Tagline>
-        <HelpLink
-          screen="admin.auth.confirm_email.title"
-          topic="/confirm-email"
-        />
       </AuthScreen.Header>
 
       <Suspense fallback={<ConfirmEmailFallback />}>

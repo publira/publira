@@ -172,20 +172,22 @@ const EditSubscriptionPlanPage = ({
       <TenantAdminRoute>
         <ConsolePage.Header>
           <ConsolePage.Heading>
-            <ConsolePage.Title>
-              <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
-                <Message message="admin.subscription_plans.edit_title" />
-              </Suspense>
-            </ConsolePage.Title>
+            <ConsolePage.TitleRow>
+              <ConsolePage.Title>
+                <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
+                  <Message message="admin.subscription_plans.edit_title" />
+                </Suspense>
+              </ConsolePage.Title>
+              <HelpLink
+                screen="admin.subscription_plans.edit_title"
+                topic="/subscription-plans/[subscription_plan_id]"
+              />
+            </ConsolePage.TitleRow>
             <ConsolePage.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-96" />}>
                 <Message message="admin.subscription_plans.edit_description" />
               </Suspense>
             </ConsolePage.Description>
-            <HelpLink
-              screen="admin.subscription_plans.edit_title"
-              topic="/subscription-plans/[subscription_plan_id]"
-            />
           </ConsolePage.Heading>
           <ConsolePage.Actions>
             <Suspense fallback={<SkeletonButton className="w-32" />}>

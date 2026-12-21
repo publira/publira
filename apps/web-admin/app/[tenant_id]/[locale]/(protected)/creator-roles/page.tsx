@@ -62,17 +62,19 @@ const CreatorRolesPage = () => (
   <ConsolePage.Root>
     <ConsolePage.Header>
       <ConsolePage.Heading>
-        <ConsolePage.Title>
-          <Suspense fallback={<SkeletonLine className="h-7 w-40" />}>
-            <Message message="admin.creator_roles.title" />
-          </Suspense>
-        </ConsolePage.Title>
+        <ConsolePage.TitleRow>
+          <ConsolePage.Title>
+            <Suspense fallback={<SkeletonLine className="h-7 w-40" />}>
+              <Message message="admin.creator_roles.title" />
+            </Suspense>
+          </ConsolePage.Title>
+          <HelpLink screen="admin.creator_roles.title" topic="/creator-roles" />
+        </ConsolePage.TitleRow>
         <ConsolePage.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
             <Message message="admin.creator_roles.page_description" />
           </Suspense>
         </ConsolePage.Description>
-        <HelpLink screen="admin.creator_roles.title" topic="/creator-roles" />
       </ConsolePage.Heading>
     </ConsolePage.Header>
     <ConsolePage.Content>

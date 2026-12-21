@@ -1741,7 +1741,6 @@
       "reorder_conflict": "题材顺序已在别处发生变化。请重新加载页面后再试。"
     },
     "help": {
-      "link": "帮助",
       "link_label": "{$screen}的帮助（在新标签页中打开）"
     },
     "labels": {

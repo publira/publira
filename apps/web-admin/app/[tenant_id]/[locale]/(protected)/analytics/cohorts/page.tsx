@@ -483,20 +483,22 @@ const CohortsPage = ({ searchParams }: CohortsPageProps) => (
   <ConsolePage.Root>
     <ConsolePage.Header>
       <ConsolePage.Heading>
-        <ConsolePage.Title>
-          <Suspense fallback={<SkeletonLine className="h-7 w-32" />}>
-            <Message message="admin.analytics.cohorts.title" />
-          </Suspense>
-        </ConsolePage.Title>
+        <ConsolePage.TitleRow>
+          <ConsolePage.Title>
+            <Suspense fallback={<SkeletonLine className="h-7 w-32" />}>
+              <Message message="admin.analytics.cohorts.title" />
+            </Suspense>
+          </ConsolePage.Title>
+          <HelpLink
+            screen="admin.analytics.cohorts.title"
+            topic="/analytics/cohorts"
+          />
+        </ConsolePage.TitleRow>
         <ConsolePage.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-96" />}>
             <Message message="admin.analytics.cohorts.page_description" />
           </Suspense>
         </ConsolePage.Description>
-        <HelpLink
-          screen="admin.analytics.cohorts.title"
-          topic="/analytics/cohorts"
-        />
       </ConsolePage.Heading>
     </ConsolePage.Header>
     <ConsolePage.Content>

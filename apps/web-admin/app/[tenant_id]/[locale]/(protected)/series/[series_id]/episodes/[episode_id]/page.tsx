@@ -1472,20 +1472,22 @@ const EditEpisodePage = ({ params, searchParams }: EditEpisodePageProps) => (
             <EditEpisodeContextLine params={params} />
           </Suspense>
         </ConsolePage.Context>
-        <ConsolePage.Title>
-          <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
-            <EditEpisodeTitle searchParams={searchParams} />
-          </Suspense>
-        </ConsolePage.Title>
+        <ConsolePage.TitleRow>
+          <ConsolePage.Title>
+            <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
+              <EditEpisodeTitle searchParams={searchParams} />
+            </Suspense>
+          </ConsolePage.Title>
+          <HelpLink
+            screen="admin.series.episodes.edit_title"
+            topic="/series/[series_id]/episodes/[episode_id]"
+          />
+        </ConsolePage.TitleRow>
         <ConsolePage.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
             <EditEpisodeDescription searchParams={searchParams} />
           </Suspense>
         </ConsolePage.Description>
-        <HelpLink
-          screen="admin.series.episodes.edit_title"
-          topic="/series/[series_id]/episodes/[episode_id]"
-        />
       </ConsolePage.Heading>
       <ConsolePage.Actions>
         <Suspense

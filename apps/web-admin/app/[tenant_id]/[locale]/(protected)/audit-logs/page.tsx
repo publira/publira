@@ -458,17 +458,19 @@ const AuditLogsPage = ({ searchParams }: AuditLogsPageProps) => (
       <TenantAdminRoute>
         <ConsolePage.Header>
           <ConsolePage.Heading>
-            <ConsolePage.Title>
-              <Suspense fallback={<SkeletonLine className="h-7 w-32" />}>
-                <Message message="admin.audit.title" />
-              </Suspense>
-            </ConsolePage.Title>
+            <ConsolePage.TitleRow>
+              <ConsolePage.Title>
+                <Suspense fallback={<SkeletonLine className="h-7 w-32" />}>
+                  <Message message="admin.audit.title" />
+                </Suspense>
+              </ConsolePage.Title>
+              <HelpLink screen="admin.audit.title" topic="/audit-logs" />
+            </ConsolePage.TitleRow>
             <ConsolePage.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-96" />}>
                 <Message message="admin.audit.page_description" />
               </Suspense>
             </ConsolePage.Description>
-            <HelpLink screen="admin.audit.title" topic="/audit-logs" />
           </ConsolePage.Heading>
         </ConsolePage.Header>
         <ConsolePage.Content>

@@ -184,20 +184,22 @@ const ConfirmPasswordPage = ({
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthScreen.Header>
-        <AuthScreen.Title>
-          <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
-            <Message message="admin.auth.confirm_password.title" />
-          </Suspense>
-        </AuthScreen.Title>
+        <AuthScreen.TitleRow>
+          <AuthScreen.Title>
+            <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
+              <Message message="admin.auth.confirm_password.title" />
+            </Suspense>
+          </AuthScreen.Title>
+          <HelpLink
+            screen="admin.auth.confirm_password.title"
+            topic="/confirm-password"
+          />
+        </AuthScreen.TitleRow>
         <AuthScreen.Tagline>
           <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
             <Message message="admin.auth.confirm_password.eyebrow" />
           </Suspense>
         </AuthScreen.Tagline>
-        <HelpLink
-          screen="admin.auth.confirm_password.title"
-          topic="/confirm-password"
-        />
       </AuthScreen.Header>
 
       <Suspense fallback={<ConfirmPasswordFallback />}>

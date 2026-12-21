@@ -63,20 +63,22 @@ const IntegrationsAppLinksPage = () => (
   <ConsolePage.Root>
     <ConsolePage.Header>
       <ConsolePage.Heading>
-        <ConsolePage.Title>
-          <Suspense fallback={<SkeletonLine className="h-7 w-24" />}>
-            <Message message="admin.integrations.app_links_title" />
-          </Suspense>
-        </ConsolePage.Title>
+        <ConsolePage.TitleRow>
+          <ConsolePage.Title>
+            <Suspense fallback={<SkeletonLine className="h-7 w-24" />}>
+              <Message message="admin.integrations.app_links_title" />
+            </Suspense>
+          </ConsolePage.Title>
+          <HelpLink
+            screen="admin.integrations.app_links_title"
+            topic="/integrations/app-links"
+          />
+        </ConsolePage.TitleRow>
         <ConsolePage.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
             <Message message="admin.integrations.app_links_description" />
           </Suspense>
         </ConsolePage.Description>
-        <HelpLink
-          screen="admin.integrations.app_links_title"
-          topic="/integrations/app-links"
-        />
       </ConsolePage.Heading>
     </ConsolePage.Header>
     <ConsolePage.Content>

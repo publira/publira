@@ -230,17 +230,19 @@ const RoyaltiesPage = ({ searchParams }: RoyaltiesPageProps) => (
       <TenantAdminRoute>
         <ConsolePage.Header>
           <ConsolePage.Heading>
-            <ConsolePage.Title>
-              <Suspense fallback={<SkeletonLine className="h-7 w-32" />}>
-                <Message message="admin.royalties.title" />
-              </Suspense>
-            </ConsolePage.Title>
+            <ConsolePage.TitleRow>
+              <ConsolePage.Title>
+                <Suspense fallback={<SkeletonLine className="h-7 w-32" />}>
+                  <Message message="admin.royalties.title" />
+                </Suspense>
+              </ConsolePage.Title>
+              <HelpLink screen="admin.royalties.title" topic="/royalties" />
+            </ConsolePage.TitleRow>
             <ConsolePage.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-96" />}>
                 <Message message="admin.royalties.page_description" />
               </Suspense>
             </ConsolePage.Description>
-            <HelpLink screen="admin.royalties.title" topic="/royalties" />
           </ConsolePage.Heading>
           <ConsolePage.Actions>
             <Suspense fallback={<SkeletonButton className="w-32" />}>

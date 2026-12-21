@@ -217,17 +217,19 @@ const PurchasesPage = ({ searchParams }: PurchasesPageProps) => (
       <TenantAdminRoute>
         <ConsolePage.Header>
           <ConsolePage.Heading>
-            <ConsolePage.Title>
-              <Suspense fallback={<SkeletonLine className="h-7 w-32" />}>
-                <Message message="admin.purchases.title" />
-              </Suspense>
-            </ConsolePage.Title>
+            <ConsolePage.TitleRow>
+              <ConsolePage.Title>
+                <Suspense fallback={<SkeletonLine className="h-7 w-32" />}>
+                  <Message message="admin.purchases.title" />
+                </Suspense>
+              </ConsolePage.Title>
+              <HelpLink screen="admin.purchases.title" topic="/purchases" />
+            </ConsolePage.TitleRow>
             <ConsolePage.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-96" />}>
                 <Message message="admin.purchases.page_description" />
               </Suspense>
             </ConsolePage.Description>
-            <HelpLink screen="admin.purchases.title" topic="/purchases" />
           </ConsolePage.Heading>
         </ConsolePage.Header>
         <ConsolePage.Content>

@@ -149,17 +149,19 @@ const LoginPage = ({ searchParams }: LoginPageProps) => (
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthScreen.Header>
-        <AuthScreen.Title>
-          <Suspense fallback={<SkeletonLine className="h-7 w-40" />}>
-            <AuthScreenTenantName />
-          </Suspense>
-        </AuthScreen.Title>
+        <AuthScreen.TitleRow>
+          <AuthScreen.Title>
+            <Suspense fallback={<SkeletonLine className="h-7 w-40" />}>
+              <AuthScreenTenantName />
+            </Suspense>
+          </AuthScreen.Title>
+          <HelpLink screen="admin.auth.login.title" topic="/login" />
+        </AuthScreen.TitleRow>
         <AuthScreen.Tagline>
           <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
             <Message message="admin.auth.login.eyebrow" />
           </Suspense>
         </AuthScreen.Tagline>
-        <HelpLink screen="admin.auth.login.title" topic="/login" />
       </AuthScreen.Header>
 
       <Suspense fallback={<LoginPageFallback />}>

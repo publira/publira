@@ -16,7 +16,7 @@ Every reorderable list is built from `#components/sortable-list`: `SortableList`
 
 ## Every screen links to its documentation
 
-Every `page.tsx` renders `<HelpLink>` from `#components/help-link` as the last child of its `ConsolePage.Heading`, or of `AuthScreen.Header` on a signed-out screen, naming its route as `topic` and its title as `screen`. `lib/help-topics.json` names the page under `docs/<locale>/` that covers the screen and, where the screen is one part of that page, the anchor of its heading in each locale. A screen no page covers yet gets its instructions, in every locale, in the same pull request. `pnpm help-links:check` fails on a screen without a link or a target, and on a target the documentation does not have.
+Every `page.tsx` renders `<HelpLink>` from `#components/help-link` beside its title, after the `ConsolePage.Title` in a `ConsolePage.TitleRow`, or the `AuthScreen.Title` in an `AuthScreen.TitleRow` on a signed-out screen, naming its route as `topic` and its title as `screen`. `lib/help-topics.json` names the page under `docs/<locale>/` that covers the screen and, where the screen is one part of that page, the anchor of its heading in each locale. A screen no page covers yet gets its instructions, in every locale, in the same pull request. `pnpm help-links:check` fails on a screen without a link or a target, on a link outside the title's row, and on a target the documentation does not have.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

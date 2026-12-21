@@ -172,17 +172,19 @@ const CoinsPage = () => (
       <TenantAdminRoute>
         <ConsolePage.Header>
           <ConsolePage.Heading>
-            <ConsolePage.Title>
-              <Suspense fallback={<SkeletonLine className="h-7 w-20" />}>
-                <Message message="admin.coins.title" />
-              </Suspense>
-            </ConsolePage.Title>
+            <ConsolePage.TitleRow>
+              <ConsolePage.Title>
+                <Suspense fallback={<SkeletonLine className="h-7 w-20" />}>
+                  <Message message="admin.coins.title" />
+                </Suspense>
+              </ConsolePage.Title>
+              <HelpLink screen="admin.coins.title" topic="/coins" />
+            </ConsolePage.TitleRow>
             <ConsolePage.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
                 <Message message="admin.coins.page_description" />
               </Suspense>
             </ConsolePage.Description>
-            <HelpLink screen="admin.coins.title" topic="/coins" />
           </ConsolePage.Heading>
         </ConsolePage.Header>
         <ConsolePage.Content>

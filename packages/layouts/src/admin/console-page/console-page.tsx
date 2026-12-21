@@ -17,7 +17,10 @@ import type { JSX, ReactNode } from "react";
  *   <ConsolePage.Header>
  *     <ConsolePage.Heading>
  *       <ConsolePage.Context>Series SR01</ConsolePage.Context>
- *       <ConsolePage.Title>Title</ConsolePage.Title>
+ *       <ConsolePage.TitleRow>
+ *         <ConsolePage.Title>Title</ConsolePage.Title>
+ *         {help}
+ *       </ConsolePage.TitleRow>
  *       <ConsolePage.Description>Description</ConsolePage.Description>
  *     </ConsolePage.Heading>
  *     <ConsolePage.Actions>{actions}</ConsolePage.Actions>
@@ -63,6 +66,16 @@ export const ConsolePageContext = ({
 }: {
   children: ReactNode;
 }): JSX.Element => <p className="text-sm text-muted-foreground">{children}</p>;
+
+/**
+ * The title with what stands beside it, such as a Help link: a row, so the
+ * control is read as part of the heading and not of the description below.
+ */
+export const ConsolePageTitleRow = ({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element => <div className="flex items-center gap-1">{children}</div>;
 
 export const ConsolePageTitle = ({
   children,

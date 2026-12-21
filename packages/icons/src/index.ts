@@ -58,6 +58,8 @@ export { Heading3Icon } from "./heading-3-icon";
 
 export { HeartIcon } from "./heart-icon";
 
+export { HelpIcon } from "./help-icon";
+
 export { IdCardIcon } from "./id-card-icon";
 
 export { ImageIcon } from "./image-icon";

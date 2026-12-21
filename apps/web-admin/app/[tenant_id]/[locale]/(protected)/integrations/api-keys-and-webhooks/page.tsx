@@ -156,20 +156,22 @@ const ApiKeysAndWebhooksPage = ({
       <TenantAdminRoute>
         <ConsolePage.Header>
           <ConsolePage.Heading>
-            <ConsolePage.Title>
-              <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
-                <Message message="admin.integrations.api_keys_title" />
-              </Suspense>
-            </ConsolePage.Title>
+            <ConsolePage.TitleRow>
+              <ConsolePage.Title>
+                <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
+                  <Message message="admin.integrations.api_keys_title" />
+                </Suspense>
+              </ConsolePage.Title>
+              <HelpLink
+                screen="admin.integrations.api_keys_title"
+                topic="/integrations/api-keys-and-webhooks"
+              />
+            </ConsolePage.TitleRow>
             <ConsolePage.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-96" />}>
                 <Message message="admin.integrations.api_keys_description" />
               </Suspense>
             </ConsolePage.Description>
-            <HelpLink
-              screen="admin.integrations.api_keys_title"
-              topic="/integrations/api-keys-and-webhooks"
-            />
           </ConsolePage.Heading>
         </ConsolePage.Header>
         <ConsolePage.Content>

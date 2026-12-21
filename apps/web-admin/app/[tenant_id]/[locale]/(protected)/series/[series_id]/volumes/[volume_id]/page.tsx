@@ -253,20 +253,22 @@ const EditVolumePage = ({ params }: EditVolumePageProps) => (
   <ConsolePage.Root>
     <ConsolePage.Header>
       <ConsolePage.Heading>
-        <ConsolePage.Title>
-          <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
-            <EditVolumeTitle />
-          </Suspense>
-        </ConsolePage.Title>
+        <ConsolePage.TitleRow>
+          <ConsolePage.Title>
+            <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
+              <EditVolumeTitle />
+            </Suspense>
+          </ConsolePage.Title>
+          <HelpLink
+            screen="admin.series.volumes.edit_title"
+            topic="/series/[series_id]/volumes/[volume_id]"
+          />
+        </ConsolePage.TitleRow>
         <ConsolePage.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
             <EditVolumeDescription />
           </Suspense>
         </ConsolePage.Description>
-        <HelpLink
-          screen="admin.series.volumes.edit_title"
-          topic="/series/[series_id]/volumes/[volume_id]"
-        />
       </ConsolePage.Heading>
       <ConsolePage.Actions>
         <Suspense fallback={<SkeletonLine className="h-9 w-36" />}>

@@ -186,20 +186,22 @@ const NewEpisodePage = ({ params }: Pick<NewEpisodePageProps, "params">) => (
                 <NewEpisodeContext params={params} />
               </Suspense>
             </ConsolePage.Context>
-            <ConsolePage.Title>
-              <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
-                <Message message="admin.series.episodes.new_title" />
-              </Suspense>
-            </ConsolePage.Title>
+            <ConsolePage.TitleRow>
+              <ConsolePage.Title>
+                <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
+                  <Message message="admin.series.episodes.new_title" />
+                </Suspense>
+              </ConsolePage.Title>
+              <HelpLink
+                screen="admin.series.episodes.new_title"
+                topic="/series/[series_id]/episodes/new"
+              />
+            </ConsolePage.TitleRow>
             <ConsolePage.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
                 <Message message="admin.series.episodes.new_description" />
               </Suspense>
             </ConsolePage.Description>
-            <HelpLink
-              screen="admin.series.episodes.new_title"
-              topic="/series/[series_id]/episodes/new"
-            />
           </ConsolePage.Heading>
           <ConsolePage.Actions>
             <Suspense fallback={<SkeletonLine className="h-10 w-56" />}>

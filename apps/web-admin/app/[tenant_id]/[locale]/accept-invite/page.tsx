@@ -147,20 +147,22 @@ const AcceptInvitePage = ({ searchParams }: AcceptInvitePageProps) => (
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthScreen.Header>
-        <AuthScreen.Title>
-          <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
-            <Message message="admin.auth.accept_invite.title" />
-          </Suspense>
-        </AuthScreen.Title>
+        <AuthScreen.TitleRow>
+          <AuthScreen.Title>
+            <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
+              <Message message="admin.auth.accept_invite.title" />
+            </Suspense>
+          </AuthScreen.Title>
+          <HelpLink
+            screen="admin.auth.accept_invite.title"
+            topic="/accept-invite"
+          />
+        </AuthScreen.TitleRow>
         <AuthScreen.Tagline>
           <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
             <Message message="admin.auth.accept_invite.description" />
           </Suspense>
         </AuthScreen.Tagline>
-        <HelpLink
-          screen="admin.auth.accept_invite.title"
-          topic="/accept-invite"
-        />
       </AuthScreen.Header>
 
       <Suspense fallback={<AcceptInviteFallback />}>

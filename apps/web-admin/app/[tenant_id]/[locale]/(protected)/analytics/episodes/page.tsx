@@ -332,20 +332,22 @@ const EpisodesPage = ({ searchParams }: EpisodesPageProps) => (
   <ConsolePage.Root>
     <ConsolePage.Header>
       <ConsolePage.Heading>
-        <ConsolePage.Title>
-          <Suspense fallback={<SkeletonLine className="h-7 w-40" />}>
-            <Message message="admin.analytics.episodes.title" />
-          </Suspense>
-        </ConsolePage.Title>
+        <ConsolePage.TitleRow>
+          <ConsolePage.Title>
+            <Suspense fallback={<SkeletonLine className="h-7 w-40" />}>
+              <Message message="admin.analytics.episodes.title" />
+            </Suspense>
+          </ConsolePage.Title>
+          <HelpLink
+            screen="admin.analytics.episodes.title"
+            topic="/analytics/episodes"
+          />
+        </ConsolePage.TitleRow>
         <ConsolePage.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-96" />}>
             <Message message="admin.analytics.episodes.page_description" />
           </Suspense>
         </ConsolePage.Description>
-        <HelpLink
-          screen="admin.analytics.episodes.title"
-          topic="/analytics/episodes"
-        />
       </ConsolePage.Heading>
     </ConsolePage.Header>
     <ConsolePage.Content>

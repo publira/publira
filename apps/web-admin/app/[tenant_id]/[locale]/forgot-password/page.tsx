@@ -131,20 +131,22 @@ const ForgotPasswordPage = ({
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthScreen.Header>
-        <AuthScreen.Title>
-          <Suspense fallback={<SkeletonLine className="h-7 w-40" />}>
-            <Message message="admin.auth.forgot_password.title" />
-          </Suspense>
-        </AuthScreen.Title>
+        <AuthScreen.TitleRow>
+          <AuthScreen.Title>
+            <Suspense fallback={<SkeletonLine className="h-7 w-40" />}>
+              <Message message="admin.auth.forgot_password.title" />
+            </Suspense>
+          </AuthScreen.Title>
+          <HelpLink
+            screen="admin.auth.forgot_password.title"
+            topic="/forgot-password"
+          />
+        </AuthScreen.TitleRow>
         <AuthScreen.Tagline>
           <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
             <Message message="admin.auth.forgot_password.description" />
           </Suspense>
         </AuthScreen.Tagline>
-        <HelpLink
-          screen="admin.auth.forgot_password.title"
-          topic="/forgot-password"
-        />
       </AuthScreen.Header>
 
       <Suspense fallback={<ForgotPasswordFallback />}>

@@ -8,7 +8,8 @@
  * `docs/<locale>/` that covers it and, where the screen is one part of a page,
  * the anchor of its heading in each locale. A screen is a `page.tsx` under
  * `[tenant_id]/[locale]`, named by its route without the route groups, and it
- * renders the `<HelpLink>` naming that route. A new screen therefore fails here
+ * renders the `<HelpLink>` naming that route, beside its title in the
+ * `TitleRow` of `ConsolePage` or `AuthScreen`. A new screen therefore fails here
  * until it has a link and a target, and so does a page that is renamed or a
  * heading that is reworded, in any locale, under a link that still names it.
  */
@@ -44,6 +45,20 @@ export interface Inventory {
 
 const HELP_LINK_TOPIC = /<HelpLink\b[^>]*?\btopic="(?<topic>[^"]*)"/gu;
 
+const TITLE_ROW_OPEN = /<(?:ConsolePage|AuthScreen)\.TitleRow>/gu;
+
+/** Whether the source opens a `TitleRow` before `index` and leaves it open. */
+const insideTitleRow = (source: string, index: number): boolean => {
+  const opening = [...source.slice(0, index).matchAll(TITLE_ROW_OPEN)].at(-1);
+
+  return (
+    opening !== undefined &&
+    !source
+      .slice(opening.index + opening[0].length, index)
+      .includes(opening[0].replace("<", "</"))
+  );
+};
+
 const ROUTE_GROUP = /^\(.*\)$/u;
 
 /** `(protected)/labels/new/page.tsx` → `/labels/new`. */
@@ -74,9 +89,8 @@ const sameMembers = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && a.every((member) => b.includes(member));
 
 const checkScreen = (route: string, source: string): string[] => {
-  const topics = [...source.matchAll(HELP_LINK_TOPIC)].map(
-    (match) => match.groups?.topic
-  );
+  const links = [...source.matchAll(HELP_LINK_TOPIC)];
+  const topics = links.map((match) => match.groups?.topic);
 
   if (topics.length === 0) {
     return [
@@ -89,6 +103,12 @@ const checkScreen = (route: string, source: string): string[] => {
 
     return [
       `The screen ${route} renders <HelpLink> for ${named}. It renders one, naming topic="${route}".`,
+    ];
+  }
+
+  if (!insideTitleRow(source, links[0]?.index ?? 0)) {
+    return [
+      `The screen ${route} renders <HelpLink> outside a TitleRow. Put it beside the title, in ConsolePage.TitleRow or AuthScreen.TitleRow.`,
     ];
   }
 

@@ -11,15 +11,23 @@ const documentation = new Map([
   [`ja/${LABELS_PAGE}`, ["レーベルの作成", "サイトでの表示"]],
 ]);
 
+const titleRow = (link: string): string =>
+  `<ConsolePage.TitleRow><ConsolePage.Title>Labels</ConsolePage.Title>${link}</ConsolePage.TitleRow>`;
+
 const inventory = (overrides: Partial<Inventory> = {}): Inventory => ({
   docLocales: ["en", "ja"],
   headings: (locale, page) =>
     Promise.resolve(documentation.get(`${locale}/${page}`) ?? null),
   screens: new Map([
-    ["/labels", '<HelpLink screen="admin.labels.title" topic="/labels" />'],
+    [
+      "/labels",
+      titleRow('<HelpLink screen="admin.labels.title" topic="/labels" />'),
+    ],
     [
       "/labels/new",
-      '<HelpLink screen="admin.labels.new_title" topic="/labels/new" />',
+      titleRow(
+        '<HelpLink screen="admin.labels.new_title" topic="/labels/new" />'
+      ),
     ],
   ]),
   ...overrides,
@@ -72,6 +80,26 @@ describe("findProblems", () => {
 
     assert.equal(problems.length, 1);
     assert.match(problems[0] ?? "", /naming topic="\/labels\/new"/u);
+  });
+
+  it("reports a Help link outside the title's row", async () => {
+    const screens = new Map(inventory().screens);
+    screens.set(
+      "/labels/new",
+      `${titleRow("")}<ConsolePage.Description>New</ConsolePage.Description><HelpLink screen="admin.labels.new_title" topic="/labels/new" />`
+    );
+    screens.set(
+      "/labels",
+      '<AuthScreen.TitleRow><HelpLink screen="admin.labels.title" topic="/labels" /></AuthScreen.TitleRow>'
+    );
+
+    const problems = await findProblems(help(), inventory({ screens }));
+
+    assert.equal(problems.length, 1);
+    assert.match(
+      problems[0] ?? "",
+      /\/labels\/new renders <HelpLink> outside a TitleRow/u
+    );
   });
 
   it("reports a topic no screen has", async () => {

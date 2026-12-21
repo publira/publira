@@ -397,20 +397,22 @@ const ReaderDetailPage = ({ params, searchParams }: ReaderDetailPageProps) => (
       <TenantAdminRoute>
         <ConsolePage.Header>
           <ConsolePage.Heading>
-            <ConsolePage.Title>
-              <Suspense fallback={<SkeletonLine className="h-7 w-32" />}>
-                <Message message="admin.readers.detail_title" />
-              </Suspense>
-            </ConsolePage.Title>
+            <ConsolePage.TitleRow>
+              <ConsolePage.Title>
+                <Suspense fallback={<SkeletonLine className="h-7 w-32" />}>
+                  <Message message="admin.readers.detail_title" />
+                </Suspense>
+              </ConsolePage.Title>
+              <HelpLink
+                screen="admin.readers.detail_title"
+                topic="/readers/[reader_id]"
+              />
+            </ConsolePage.TitleRow>
             <ConsolePage.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-96" />}>
                 <Message message="admin.readers.detail_description" />
               </Suspense>
             </ConsolePage.Description>
-            <HelpLink
-              screen="admin.readers.detail_title"
-              topic="/readers/[reader_id]"
-            />
           </ConsolePage.Heading>
           <ConsolePage.Actions>
             <Suspense fallback={<SkeletonButton className="w-32" />}>

@@ -170,20 +170,22 @@ const SeriesVolumesPage = ({ params }: SeriesVolumesPageProps) => (
   <ConsolePage.Root>
     <ConsolePage.Header>
       <ConsolePage.Heading>
-        <ConsolePage.Title>
-          <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
-            <Message message="admin.series.volumes.title" />
-          </Suspense>
-        </ConsolePage.Title>
+        <ConsolePage.TitleRow>
+          <ConsolePage.Title>
+            <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
+              <Message message="admin.series.volumes.title" />
+            </Suspense>
+          </ConsolePage.Title>
+          <HelpLink
+            screen="admin.series.volumes.title"
+            topic="/series/[series_id]/volumes"
+          />
+        </ConsolePage.TitleRow>
         <ConsolePage.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
             <Message message="admin.series.volumes.page_description" />
           </Suspense>
         </ConsolePage.Description>
-        <HelpLink
-          screen="admin.series.volumes.title"
-          topic="/series/[series_id]/volumes"
-        />
       </ConsolePage.Heading>
       <ConsolePage.Actions>
         <Suspense fallback={<SkeletonButton className="w-32" />}>

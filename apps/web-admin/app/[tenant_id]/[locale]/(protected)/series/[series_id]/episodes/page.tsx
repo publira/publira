@@ -186,16 +186,18 @@ const SeriesEpisodesChrome = async ({
     <>
       <ConsolePage.Heading>
         <ConsolePage.Context>{`Series ${series_id}`}</ConsolePage.Context>
-        <ConsolePage.Title>
-          <Message message="admin.series.episodes.list_title" />
-        </ConsolePage.Title>
+        <ConsolePage.TitleRow>
+          <ConsolePage.Title>
+            <Message message="admin.series.episodes.list_title" />
+          </ConsolePage.Title>
+          <HelpLink
+            screen="admin.series.episodes.title"
+            topic="/series/[series_id]/episodes"
+          />
+        </ConsolePage.TitleRow>
         <ConsolePage.Description>
           <Message message="admin.series.episodes.list_description" />
         </ConsolePage.Description>
-        <HelpLink
-          screen="admin.series.episodes.title"
-          topic="/series/[series_id]/episodes"
-        />
       </ConsolePage.Heading>
       <ConsolePage.Actions>
         <div className="flex flex-wrap gap-2">

@@ -324,12 +324,14 @@ const DashboardPage = () => (
   <ConsolePage.Root>
     <ConsolePage.Header>
       <ConsolePage.Heading>
-        <ConsolePage.Title>
-          <Suspense fallback={<SkeletonLine className="h-7 w-40" />}>
-            <Message message="admin.dashboard.title" />
-          </Suspense>
-        </ConsolePage.Title>
-        <HelpLink screen="admin.dashboard.title" topic="/" />
+        <ConsolePage.TitleRow>
+          <ConsolePage.Title>
+            <Suspense fallback={<SkeletonLine className="h-7 w-40" />}>
+              <Message message="admin.dashboard.title" />
+            </Suspense>
+          </ConsolePage.Title>
+          <HelpLink screen="admin.dashboard.title" topic="/" />
+        </ConsolePage.TitleRow>
       </ConsolePage.Heading>
     </ConsolePage.Header>
     <ConsolePage.Content>

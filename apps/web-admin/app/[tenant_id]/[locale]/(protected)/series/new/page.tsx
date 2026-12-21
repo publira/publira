@@ -139,12 +139,14 @@ const NewSeriesPage = () => (
       <TenantEditorRoute>
         <ConsolePage.Header>
           <ConsolePage.Heading>
-            <ConsolePage.Title>
-              <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
-                <Message message="admin.series.new_title" />
-              </Suspense>
-            </ConsolePage.Title>
-            <HelpLink screen="admin.series.new_title" topic="/series/new" />
+            <ConsolePage.TitleRow>
+              <ConsolePage.Title>
+                <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
+                  <Message message="admin.series.new_title" />
+                </Suspense>
+              </ConsolePage.Title>
+              <HelpLink screen="admin.series.new_title" topic="/series/new" />
+            </ConsolePage.TitleRow>
           </ConsolePage.Heading>
           <ConsolePage.Actions>
             <Suspense fallback={<SkeletonButton className="w-32" />}>

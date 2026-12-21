@@ -119,20 +119,22 @@ const IntegrationsSignInPage = () => (
       <TenantAdminRoute>
         <ConsolePage.Header>
           <ConsolePage.Heading>
-            <ConsolePage.Title>
-              <Suspense fallback={<SkeletonLine className="h-7 w-24" />}>
-                <Message message="admin.integrations.sign_in_title" />
-              </Suspense>
-            </ConsolePage.Title>
+            <ConsolePage.TitleRow>
+              <ConsolePage.Title>
+                <Suspense fallback={<SkeletonLine className="h-7 w-24" />}>
+                  <Message message="admin.integrations.sign_in_title" />
+                </Suspense>
+              </ConsolePage.Title>
+              <HelpLink
+                screen="admin.integrations.sign_in_title"
+                topic="/integrations/sign-in"
+              />
+            </ConsolePage.TitleRow>
             <ConsolePage.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
                 <Message message="admin.integrations.sign_in_description" />
               </Suspense>
             </ConsolePage.Description>
-            <HelpLink
-              screen="admin.integrations.sign_in_title"
-              topic="/integrations/sign-in"
-            />
           </ConsolePage.Heading>
         </ConsolePage.Header>
         <ConsolePage.Content>

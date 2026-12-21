@@ -76,17 +76,19 @@ const AnnouncementsPage = ({ searchParams }: AnnouncementsPageProps) => (
   <ConsolePage.Root>
     <ConsolePage.Header>
       <ConsolePage.Heading>
-        <ConsolePage.Title>
-          <Suspense fallback={<SkeletonLine className="h-7 w-24" />}>
-            <Message message="admin.announcements.title" />
-          </Suspense>
-        </ConsolePage.Title>
+        <ConsolePage.TitleRow>
+          <ConsolePage.Title>
+            <Suspense fallback={<SkeletonLine className="h-7 w-24" />}>
+              <Message message="admin.announcements.title" />
+            </Suspense>
+          </ConsolePage.Title>
+          <HelpLink screen="admin.announcements.title" topic="/announcements" />
+        </ConsolePage.TitleRow>
         <ConsolePage.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
             <Message message="admin.announcements.page_description" />
           </Suspense>
         </ConsolePage.Description>
-        <HelpLink screen="admin.announcements.title" topic="/announcements" />
       </ConsolePage.Heading>
       <Suspense fallback={null}>
         <TenantEditorOnly>

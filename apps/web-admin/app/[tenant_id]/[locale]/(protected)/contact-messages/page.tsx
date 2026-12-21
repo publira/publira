@@ -122,20 +122,22 @@ const ContactMessagesPage = ({ searchParams }: ContactMessagesPageProps) => (
       <TenantAdminRoute>
         <ConsolePage.Header>
           <ConsolePage.Heading>
-            <ConsolePage.Title>
-              <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
-                <Message message="admin.contact_messages.title" />
-              </Suspense>
-            </ConsolePage.Title>
+            <ConsolePage.TitleRow>
+              <ConsolePage.Title>
+                <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
+                  <Message message="admin.contact_messages.title" />
+                </Suspense>
+              </ConsolePage.Title>
+              <HelpLink
+                screen="admin.contact_messages.title"
+                topic="/contact-messages"
+              />
+            </ConsolePage.TitleRow>
             <ConsolePage.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-96" />}>
                 <Message message="admin.contact_messages.page_description" />
               </Suspense>
             </ConsolePage.Description>
-            <HelpLink
-              screen="admin.contact_messages.title"
-              topic="/contact-messages"
-            />
           </ConsolePage.Heading>
         </ConsolePage.Header>
         <ConsolePage.Content>

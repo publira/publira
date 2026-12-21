@@ -69,17 +69,19 @@ const NotificationsPage = ({ searchParams }: NotificationsPageProps) => (
   <ConsolePage.Root>
     <ConsolePage.Header>
       <ConsolePage.Heading>
-        <ConsolePage.Title>
-          <Suspense fallback={<SkeletonLine className="h-7 w-24" />}>
-            <Message message="admin.notifications.title" />
-          </Suspense>
-        </ConsolePage.Title>
+        <ConsolePage.TitleRow>
+          <ConsolePage.Title>
+            <Suspense fallback={<SkeletonLine className="h-7 w-24" />}>
+              <Message message="admin.notifications.title" />
+            </Suspense>
+          </ConsolePage.Title>
+          <HelpLink screen="admin.notifications.title" topic="/notifications" />
+        </ConsolePage.TitleRow>
         <ConsolePage.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-96" />}>
             <Message message="admin.notifications.page_description" />
           </Suspense>
         </ConsolePage.Description>
-        <HelpLink screen="admin.notifications.title" topic="/notifications" />
       </ConsolePage.Heading>
     </ConsolePage.Header>
     <ConsolePage.Content>

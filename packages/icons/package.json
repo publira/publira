@@ -131,6 +131,10 @@
       "types": "./dist/heart-icon.d.mts",
       "default": "./dist/heart-icon.mjs"
     },
+    "./help-icon": {
+      "types": "./dist/help-icon.d.mts",
+      "default": "./dist/help-icon.mjs"
+    },
     "./id-card-icon": {
       "types": "./dist/id-card-icon.d.mts",
       "default": "./dist/id-card-icon.mjs"

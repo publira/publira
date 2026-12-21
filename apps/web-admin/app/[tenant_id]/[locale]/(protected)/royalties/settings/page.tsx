@@ -85,20 +85,22 @@ const RoyaltyCloseSettingsPage = () => (
       <TenantAdminRoute>
         <ConsolePage.Header>
           <ConsolePage.Heading>
-            <ConsolePage.Title>
-              <Suspense fallback={<SkeletonLine className="h-7 w-32" />}>
-                <Message message="admin.royalties.close_settings.title" />
-              </Suspense>
-            </ConsolePage.Title>
+            <ConsolePage.TitleRow>
+              <ConsolePage.Title>
+                <Suspense fallback={<SkeletonLine className="h-7 w-32" />}>
+                  <Message message="admin.royalties.close_settings.title" />
+                </Suspense>
+              </ConsolePage.Title>
+              <HelpLink
+                screen="admin.royalties.close_settings.title"
+                topic="/royalties/settings"
+              />
+            </ConsolePage.TitleRow>
             <ConsolePage.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
                 <Message message="admin.royalties.close_settings.page_description" />
               </Suspense>
             </ConsolePage.Description>
-            <HelpLink
-              screen="admin.royalties.close_settings.title"
-              topic="/royalties/settings"
-            />
           </ConsolePage.Heading>
           <ConsolePage.Actions>
             <Suspense fallback={<SkeletonButton className="w-32" />}>

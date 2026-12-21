@@ -67,17 +67,19 @@ const LabelPage = ({ searchParams }: LabelPageProps) => (
   <ConsolePage.Root>
     <ConsolePage.Header>
       <ConsolePage.Heading>
-        <ConsolePage.Title>
-          <Suspense fallback={<SkeletonLine className="h-7 w-40" />}>
-            <Message message="admin.labels.title" />
-          </Suspense>
-        </ConsolePage.Title>
+        <ConsolePage.TitleRow>
+          <ConsolePage.Title>
+            <Suspense fallback={<SkeletonLine className="h-7 w-40" />}>
+              <Message message="admin.labels.title" />
+            </Suspense>
+          </ConsolePage.Title>
+          <HelpLink screen="admin.labels.title" topic="/labels" />
+        </ConsolePage.TitleRow>
         <ConsolePage.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
             <Message message="admin.labels.page_description" />
           </Suspense>
         </ConsolePage.Description>
-        <HelpLink screen="admin.labels.title" topic="/labels" />
       </ConsolePage.Heading>
       <Suspense fallback={null}>
         <TenantEditorOnly>

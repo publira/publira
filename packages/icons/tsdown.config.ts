@@ -38,6 +38,7 @@ const config: UserConfig = defineConfig({
     "src/heading-2-icon.tsx",
     "src/heading-3-icon.tsx",
     "src/heart-icon.tsx",
+    "src/help-icon.tsx",
     "src/id-card-icon.tsx",
     "src/image-icon.tsx",
     "src/italic-icon.tsx",

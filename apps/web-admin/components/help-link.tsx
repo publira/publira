@@ -1,9 +1,9 @@
-import { ExternalLinkIcon } from "@publira/icons";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { HelpIcon } from "@publira/icons";
+import { LinkButton } from "@publira/ui-components/button";
+import { SkeletonButton } from "@publira/ui-components/skeleton";
 import type { JSX } from "react";
 import { Suspense } from "react";
 
-import { Message } from "#components/message";
 import type { AdminMessageKey } from "#components/message";
 import { getMessages } from "#lib/get-messages";
 import { helpUrl } from "#lib/help";
@@ -16,7 +16,7 @@ interface HelpLinkProps {
   topic: HelpTopic;
 }
 
-const HelpLinkAnchor = async ({
+const HelpLinkButton = async ({
   screen,
   topic,
 }: HelpLinkProps): Promise<JSX.Element> => {
@@ -25,25 +25,25 @@ const HelpLinkAnchor = async ({
   // A new tab, so the screen and whatever is typed on it stay open. No
   // referrer: the console's URL names the tenant and the record being edited.
   return (
-    <a
+    <LinkButton
       aria-label={t("admin.help.link_label", { screen: t(screen) })}
-      className="inline-flex items-center gap-1 justify-self-start text-sm text-primary underline-offset-4 hover:underline"
       href={helpUrl(topic, locale)}
       rel="noreferrer"
+      size="icon"
       target="_blank"
+      variant="ghost"
     >
-      <Message message="admin.help.link" />
-      <ExternalLinkIcon aria-hidden className="size-3.5" />
-    </a>
+      <HelpIcon aria-hidden className="size-5 text-muted-foreground" />
+    </LinkButton>
   );
 };
 
 /**
- * The screen's Help link, under its title in the page header, opening the
- * documentation of the task the screen is for.
+ * The screen's Help link, beside its title, opening the documentation of the
+ * task the screen is for.
  */
 export const HelpLink = (props: HelpLinkProps): JSX.Element => (
-  <Suspense fallback={<SkeletonLine className="h-5 w-12" />}>
-    <HelpLinkAnchor {...props} />
+  <Suspense fallback={<SkeletonButton size="icon" />}>
+    <HelpLinkButton {...props} />
   </Suspense>
 );

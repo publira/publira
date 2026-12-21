@@ -67,17 +67,19 @@ const CreatorPage = ({ searchParams }: CreatorPageProps) => (
   <ConsolePage.Root>
     <ConsolePage.Header>
       <ConsolePage.Heading>
-        <ConsolePage.Title>
-          <Suspense fallback={<SkeletonLine className="h-7 w-40" />}>
-            <Message message="admin.creators.title" />
-          </Suspense>
-        </ConsolePage.Title>
+        <ConsolePage.TitleRow>
+          <ConsolePage.Title>
+            <Suspense fallback={<SkeletonLine className="h-7 w-40" />}>
+              <Message message="admin.creators.title" />
+            </Suspense>
+          </ConsolePage.Title>
+          <HelpLink screen="admin.creators.title" topic="/creators" />
+        </ConsolePage.TitleRow>
         <ConsolePage.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
             <Message message="admin.creators.page_description" />
           </Suspense>
         </ConsolePage.Description>
-        <HelpLink screen="admin.creators.title" topic="/creators" />
       </ConsolePage.Heading>
       <Suspense fallback={null}>
         <TenantEditorOnly>

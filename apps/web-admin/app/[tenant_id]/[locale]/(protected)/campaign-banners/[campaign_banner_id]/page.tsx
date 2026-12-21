@@ -246,20 +246,22 @@ const EditCampaignBannerPage = ({
   <ConsolePage.Root>
     <ConsolePage.Header>
       <ConsolePage.Heading>
-        <ConsolePage.Title>
-          <Suspense fallback={<SkeletonLine className="h-7 w-64" />}>
-            <EditCampaignBannerTitle searchParams={searchParams} />
-          </Suspense>
-        </ConsolePage.Title>
+        <ConsolePage.TitleRow>
+          <ConsolePage.Title>
+            <Suspense fallback={<SkeletonLine className="h-7 w-64" />}>
+              <EditCampaignBannerTitle searchParams={searchParams} />
+            </Suspense>
+          </ConsolePage.Title>
+          <HelpLink
+            screen="admin.campaign_banners.edit_title"
+            topic="/campaign-banners/[campaign_banner_id]"
+          />
+        </ConsolePage.TitleRow>
         <ConsolePage.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
             <EditCampaignBannerDescription searchParams={searchParams} />
           </Suspense>
         </ConsolePage.Description>
-        <HelpLink
-          screen="admin.campaign_banners.edit_title"
-          topic="/campaign-banners/[campaign_banner_id]"
-        />
       </ConsolePage.Heading>
       <ConsolePage.Actions>
         <Suspense fallback={<SkeletonButton className="w-32" />}>

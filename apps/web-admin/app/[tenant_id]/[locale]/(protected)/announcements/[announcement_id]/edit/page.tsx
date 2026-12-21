@@ -58,20 +58,22 @@ const EditAnnouncementPage = ({ params }: EditAnnouncementPageProps) => (
       <TenantEditorRoute>
         <ConsolePage.Header>
           <ConsolePage.Heading>
-            <ConsolePage.Title>
-              <Suspense fallback={<SkeletonLine className="h-7 w-64" />}>
-                <Message message="admin.announcements.edit_title" />
-              </Suspense>
-            </ConsolePage.Title>
+            <ConsolePage.TitleRow>
+              <ConsolePage.Title>
+                <Suspense fallback={<SkeletonLine className="h-7 w-64" />}>
+                  <Message message="admin.announcements.edit_title" />
+                </Suspense>
+              </ConsolePage.Title>
+              <HelpLink
+                screen="admin.announcements.edit_title"
+                topic="/announcements/[announcement_id]/edit"
+              />
+            </ConsolePage.TitleRow>
             <ConsolePage.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
                 <Message message="admin.announcements.edit_description" />
               </Suspense>
             </ConsolePage.Description>
-            <HelpLink
-              screen="admin.announcements.edit_title"
-              topic="/announcements/[announcement_id]/edit"
-            />
           </ConsolePage.Heading>
           <ConsolePage.Actions>
             <Suspense fallback={<SkeletonButton className="w-32" />}>

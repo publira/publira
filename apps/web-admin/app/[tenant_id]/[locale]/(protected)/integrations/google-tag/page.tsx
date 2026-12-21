@@ -82,20 +82,22 @@ const IntegrationsGoogleTagPage = () => (
       <TenantAdminRoute>
         <ConsolePage.Header>
           <ConsolePage.Heading>
-            <ConsolePage.Title>
-              <Suspense fallback={<SkeletonLine className="h-7 w-24" />}>
-                <Message message="admin.integrations.google_tag_title" />
-              </Suspense>
-            </ConsolePage.Title>
+            <ConsolePage.TitleRow>
+              <ConsolePage.Title>
+                <Suspense fallback={<SkeletonLine className="h-7 w-24" />}>
+                  <Message message="admin.integrations.google_tag_title" />
+                </Suspense>
+              </ConsolePage.Title>
+              <HelpLink
+                screen="admin.integrations.google_tag_title"
+                topic="/integrations/google-tag"
+              />
+            </ConsolePage.TitleRow>
             <ConsolePage.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
                 <Message message="admin.integrations.google_tag_description" />
               </Suspense>
             </ConsolePage.Description>
-            <HelpLink
-              screen="admin.integrations.google_tag_title"
-              topic="/integrations/google-tag"
-            />
           </ConsolePage.Heading>
         </ConsolePage.Header>
         <ConsolePage.Content>

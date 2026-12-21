@@ -312,20 +312,22 @@ const EditCreatorPage = ({ params, searchParams }: EditCreatorPageProps) => (
   <ConsolePage.Root>
     <ConsolePage.Header>
       <ConsolePage.Heading>
-        <ConsolePage.Title>
-          <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
-            <EditCreatorTitle />
-          </Suspense>
-        </ConsolePage.Title>
+        <ConsolePage.TitleRow>
+          <ConsolePage.Title>
+            <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
+              <EditCreatorTitle />
+            </Suspense>
+          </ConsolePage.Title>
+          <HelpLink
+            screen="admin.creators.edit_title"
+            topic="/creators/[creator_id]"
+          />
+        </ConsolePage.TitleRow>
         <ConsolePage.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
             <EditCreatorDescription />
           </Suspense>
         </ConsolePage.Description>
-        <HelpLink
-          screen="admin.creators.edit_title"
-          topic="/creators/[creator_id]"
-        />
       </ConsolePage.Heading>
       <ConsolePage.Actions>
         <Suspense fallback={<SkeletonButton className="w-32" />}>

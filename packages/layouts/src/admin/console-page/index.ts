@@ -7,4 +7,5 @@ export {
   ConsolePageHeading as Heading,
   ConsolePage as Root,
   ConsolePageTitle as Title,
+  ConsolePageTitleRow as TitleRow,
 } from "./console-page";
