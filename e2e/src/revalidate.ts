@@ -1,4 +1,8 @@
-import { WEB_STOREFRONT_INTERNAL_URL, WEB_PLATFORM_INTERNAL_URL } from "./urls";
+import {
+  WEB_ADMIN_INTERNAL_URL,
+  WEB_PLATFORM_INTERNAL_URL,
+  WEB_STOREFRONT_INTERNAL_URL,
+} from "./urls";
 
 const revalidateTags = async (
   app: string,
@@ -60,6 +64,16 @@ export const revalidatePlatformTags = (
 ): Promise<void> =>
   revalidateTags("web-platform", WEB_PLATFORM_INTERNAL_URL, tags);
 
+/**
+ * Drop web-admin cache tags after a spec wrote a tenant's rows straight to
+ * Postgres, for the reason {@link revalidateStorefrontTags} gives: the tenant
+ * console reads them through `"use cache"`, so a scenario seed that writes a
+ * tenant again leaves the console showing it as an earlier test left it. The
+ * same stale-while-revalidate caveat applies.
+ */
+export const revalidateAdminTags = (tags: readonly string[]): Promise<void> =>
+  revalidateTags("web-admin", WEB_ADMIN_INTERNAL_URL, tags);
+
 /** The tag web-platform holds the SMTP settings under. */
 export const platformEmailSettingsTag = "platform:email-settings";
 
@@ -112,7 +126,10 @@ export const episodeCommentsTag = (
 export const tenantSeriesDetailTag = (tenantId: string): string =>
   `tenant:${tenantId}:series:detail`;
 
-/** The tag one series and its episodes carry on top of that one. */
+/**
+ * The tag one series and its episodes carry on top of that one, which the
+ * tenant console's read of the series carries too.
+ */
 export const tenantSeriesTag = (
   tenantId: string,
   seriesPublicId: string

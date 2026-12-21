@@ -8,6 +8,7 @@ import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import { uploadEpisodePages } from "../src/episode-pages";
 import { fillField } from "../src/forms";
 import { takePaymentsThroughPayjpFirst } from "../src/payment-providers";
+import { revalidateAdminTags, tenantSeriesTag } from "../src/revalidate";
 import {
   EPISODE_RENTALS_ADMIN,
   EPISODE_RENTALS_CAMPAIGN,
@@ -147,12 +148,22 @@ const pay = async (
   );
 };
 
+/**
+ * What the gate says to a reader the episode is not open to. React streams the
+ * episode body into a hidden `<div>` before it moves it into place, and a
+ * search of the whole page finds that copy as well.
+ */
+const lockedMessage = (page: Page) =>
+  page
+    .getByRole("region", { name: "Episode body" })
+    .getByText("You cannot read this episode");
+
 /** The episode's first page drawn, which only a reader it is open to sees. */
 const expectEpisodeOpen = async (page: Page, title: string) => {
   await expect(
     page.locator(`canvas[aria-label="${episodePageLabel(title, 1)}"]`)
   ).toBeVisible();
-  await expect(page.getByText("You cannot read this episode")).toHaveCount(0);
+  await expect(lockedMessage(page)).toHaveCount(0);
 };
 
 /** Open one of the series' episodes and find it readable. */
@@ -271,6 +282,14 @@ test.describe("web-storefront checkout", () => {
 
   test.beforeAll(async ({ browser }) => {
     applyScenarioSql(EPISODE_RENTALS_SCENARIO);
+    // The seed writes the series back without the console, which would go on
+    // showing it as a previous attempt of the group saved it.
+    await revalidateAdminTags([
+      tenantSeriesTag(
+        EPISODE_RENTALS_TENANT.id,
+        EPISODE_RENTALS_SERIES.publicId
+      ),
+    ]);
 
     // The pages are what proves the checkout opened an episode.
     for (const { publicId } of [
@@ -309,7 +328,7 @@ test.describe("web-storefront checkout", () => {
       WEB_STOREFRONT_RENTALS_BASE_URL
     );
 
-    await expect(page.getByText("You cannot read this episode")).toBeVisible();
+    await expect(lockedMessage(page)).toBeVisible();
     // The tenant holds no promotion code yet, so the gate offers no field.
     await expect(
       page.getByRole("textbox", { name: "Promotion code" })
@@ -365,7 +384,7 @@ test.describe("web-storefront checkout", () => {
     await expect(
       page.getByText("The purchase was cancelled. You have not been charged.")
     ).toBeVisible();
-    await expect(page.getByText("You cannot read this episode")).toBeVisible();
+    await expect(lockedMessage(page)).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Buy for ¥300" })
     ).toBeVisible();
@@ -514,7 +533,7 @@ test.describe("web-storefront checkout", () => {
 
     const path = `${episodeRentalsSeriesPath}/episodes/${episode.publicId}`;
     await page.goto(`${WEB_STOREFRONT_RENTALS_BASE_URL}${path}`);
-    await expect(page.getByText("You cannot read this episode")).toBeVisible();
+    await expect(lockedMessage(page)).toBeVisible();
     await expect(page.getByText(CAMPAIGN_UNTIL).first()).toBeVisible();
     await page.getByRole("button", { name: "Buy for ¥150" }).click();
 
@@ -573,7 +592,7 @@ test.describe("web-storefront checkout", () => {
     await page.goto(
       `${WEB_STOREFRONT_RENTALS_BASE_URL}${episodeRentalsSeriesPath}/episodes/${fourth.publicId}`
     );
-    await expect(page.getByText("You cannot read this episode")).toBeVisible();
+    await expect(lockedMessage(page)).toBeVisible();
 
     const card = await libraryCard(page);
     await expect(
@@ -596,7 +615,14 @@ test.describe("web-storefront checkout", () => {
         WEB_ADMIN_RENTALS_BASE_URL
       );
       const { bundleDiscountPercent } = seriesFormFields(admin);
-      await expect(bundleDiscountPercent).toHaveValue("10");
+      // A revalidated tag is served stale once while it refreshes, so the
+      // first load of a retry can still show what the last attempt saved.
+      await expect(async () => {
+        await admin.reload();
+        await expect(bundleDiscountPercent).toHaveValue("10", {
+          timeout: 2000,
+        });
+      }).toPass({ timeout: 30_000 });
       await fillField(bundleDiscountPercent, "25");
       await admin.getByRole("button", { name: "Update series" }).click();
       await expect(admin.getByText("Series updated.")).toBeVisible({
@@ -986,9 +1012,7 @@ test.describe("web-storefront checkout", () => {
 
       expect(purchaseCount(reader.publicId)).toBe(0);
       await page.goto(`${WEB_STOREFRONT_RENTALS_BASE_URL}${path}`);
-      await expect(
-        page.getByText("You cannot read this episode")
-      ).toBeVisible();
+      await expect(lockedMessage(page)).toBeVisible();
     });
   });
 });
