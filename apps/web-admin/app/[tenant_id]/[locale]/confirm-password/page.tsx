@@ -14,7 +14,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { HelpLink } from "#components/help-link";
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
 import { getTenantId } from "#lib/tenant-id";
@@ -190,10 +190,11 @@ const ConfirmPasswordPage = ({
               <Message message="admin.auth.confirm_password.title" />
             </Suspense>
           </AuthScreen.Title>
-          <HelpLink
-            screen="admin.auth.confirm_password.title"
-            topic="/confirm-password"
-          />
+          <Suspense fallback={<SkeletonButton size="icon" />}>
+            <ConsoleHelpLink href="/console#signing-in">
+              <Message message="admin.auth.confirm_password.title" />
+            </ConsoleHelpLink>
+          </Suspense>
         </AuthScreen.TitleRow>
         <AuthScreen.Tagline>
           <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>

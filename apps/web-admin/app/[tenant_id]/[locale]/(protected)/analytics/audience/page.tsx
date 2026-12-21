@@ -17,8 +17,8 @@ import { searchParamEnum } from "@publira/utils/search-params";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { ConsoleHelpLink } from "#components/console-help-link";
 import * as GroupNav from "#components/group-nav";
-import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { TenantAdminOnly } from "#components/tenant-role-gate";
@@ -561,10 +561,11 @@ const AudiencePage = ({ searchParams }: AudiencePageProps) => (
               <Message message="admin.analytics.audience.title" />
             </Suspense>
           </ConsolePage.Title>
-          <HelpLink
-            screen="admin.analytics.audience.title"
-            topic="/analytics/audience"
-          />
+          <Suspense fallback={<SkeletonButton size="icon" />}>
+            <ConsoleHelpLink href="/console/reports-and-royalties#audience">
+              <Message message="admin.analytics.audience.title" />
+            </ConsoleHelpLink>
+          </Suspense>
         </ConsolePage.TitleRow>
         <ConsolePage.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-96" />}>

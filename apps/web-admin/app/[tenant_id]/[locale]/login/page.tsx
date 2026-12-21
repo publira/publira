@@ -14,7 +14,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { AuthScreenTenantName } from "#components/auth-screen-tenant-name";
-import { HelpLink } from "#components/help-link";
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
 import { getTenantId } from "#lib/tenant-id";
@@ -155,7 +155,11 @@ const LoginPage = ({ searchParams }: LoginPageProps) => (
               <AuthScreenTenantName />
             </Suspense>
           </AuthScreen.Title>
-          <HelpLink screen="admin.auth.login.title" topic="/login" />
+          <Suspense fallback={<SkeletonButton size="icon" />}>
+            <ConsoleHelpLink href="/console#signing-in">
+              <Message message="admin.auth.login.title" />
+            </ConsoleHelpLink>
+          </Suspense>
         </AuthScreen.TitleRow>
         <AuthScreen.Tagline>
           <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>

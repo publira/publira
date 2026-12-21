@@ -10,7 +10,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { HelpLink } from "#components/help-link";
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import {
   TenantEditorRoute,
@@ -69,10 +69,11 @@ const NewAnnouncementPage = () => (
                   <Message message="admin.announcements.new_title" />
                 </Suspense>
               </ConsolePage.Title>
-              <HelpLink
-                screen="admin.announcements.new_title"
-                topic="/announcements/new"
-              />
+              <Suspense fallback={<SkeletonButton size="icon" />}>
+                <ConsoleHelpLink href="/console/setup/announcements#creating-an-announcement">
+                  <Message message="admin.announcements.new_title" />
+                </ConsoleHelpLink>
+              </Suspense>
             </ConsolePage.TitleRow>
             <ConsolePage.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>

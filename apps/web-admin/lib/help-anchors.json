@@ -1,0 +1,277 @@
+{
+  "locales": ["en", "ja", "ko", "zh-Hans", "zh-Hant"],
+  "anchors": {
+    "/console": {
+      "signing-in": {
+        "ja": "ログイン",
+        "ko": "로그인",
+        "zh-Hans": "登录",
+        "zh-Hant": "登入"
+      }
+    },
+    "/console/catalog/authors": {
+      "author-roles": {
+        "ja": "著者の役割",
+        "ko": "작가-역할",
+        "zh-Hans": "作者角色",
+        "zh-Hant": "作者角色"
+      },
+      "authors": {
+        "ja": "著者",
+        "ko": "작가",
+        "zh-Hans": "作者",
+        "zh-Hant": "作者"
+      }
+    },
+    "/console/catalog/episodes": {
+      "creating-an-episode": {
+        "ja": "エピソードの作成",
+        "ko": "에피소드-만들기",
+        "zh-Hans": "创建章节",
+        "zh-Hant": "建立章節"
+      },
+      "what-goes-out-when": {
+        "ja": "公開予定の確認",
+        "ko": "언제-무엇이-공개되는지",
+        "zh-Hans": "何时发布什么",
+        "zh-Hant": "何時發布什麼"
+      }
+    },
+    "/console/catalog/genres": {
+      "naming-a-genre-in-each-language": {
+        "ja": "言語ごとのジャンル名",
+        "ko": "언어별로-장르-이름-짓기",
+        "zh-Hans": "用各语言为题材命名",
+        "zh-Hant": "以各語言為類型命名"
+      }
+    },
+    "/console/catalog/labels": {
+      "creating-a-label": {
+        "ja": "レーベルの作成",
+        "ko": "레이블-만들기",
+        "zh-Hans": "创建书系",
+        "zh-Hant": "建立書系"
+      }
+    },
+    "/console/catalog/series": {
+      "creating-a-series": {
+        "ja": "シリーズの作成",
+        "ko": "시리즈-만들기",
+        "zh-Hans": "创建系列",
+        "zh-Hant": "建立系列"
+      },
+      "volumes": {
+        "ja": "巻",
+        "ko": "권",
+        "zh-Hans": "卷",
+        "zh-Hant": "卷"
+      }
+    },
+    "/console/readers/access-tickets": {
+      "issuing-a-ticket": {
+        "ja": "チケットの発行",
+        "ko": "이용권-발급하기",
+        "zh-Hans": "发放阅读券",
+        "zh-Hant": "發放閱讀券"
+      }
+    },
+    "/console/readers/accounts": {
+      "the-reader-page": {
+        "ja": "読者のページ",
+        "ko": "독자-페이지",
+        "zh-Hans": "读者页面",
+        "zh-Hant": "讀者頁面"
+      }
+    },
+    "/console/readers/contact-messages": {
+      "answering-a-message": {
+        "ja": "メッセージへの回答",
+        "ko": "메시지에-답변하기",
+        "zh-Hans": "答复消息",
+        "zh-Hant": "答覆訊息"
+      }
+    },
+    "/console/reports-and-royalties": {
+      "audience": {
+        "ja": "読者の反応",
+        "ko": "독자-반응",
+        "zh-Hans": "读者反响",
+        "zh-Hant": "讀者反應"
+      },
+      "closing-a-month": {
+        "ja": "月を締める",
+        "ko": "월-마감",
+        "zh-Hans": "结算月份",
+        "zh-Hant": "結算月份"
+      },
+      "closing-months-automatically": {
+        "ja": "月を自動で締める",
+        "ko": "월-자동-마감",
+        "zh-Hans": "自动结算月份",
+        "zh-Hant": "自動結算月份"
+      },
+      "cohorts-and-funnel": {
+        "ja": "コホートとファネル",
+        "ko": "코호트와-퍼널",
+        "zh-Hans": "同期群与漏斗",
+        "zh-Hant": "同期群與漏斗"
+      },
+      "dashboard": {
+        "ja": "ダッシュボード",
+        "ko": "대시보드",
+        "zh-Hans": "仪表盘",
+        "zh-Hant": "儀表板"
+      },
+      "drop-off": {
+        "ja": "離脱",
+        "ko": "이탈",
+        "zh-Hans": "流失",
+        "zh-Hant": "流失"
+      },
+      "episodes": {
+        "ja": "エピソード",
+        "ko": "에피소드",
+        "zh-Hans": "章节",
+        "zh-Hant": "章節"
+      },
+      "reading-the-open-month": {
+        "ja": "未締めの月を確認する",
+        "ko": "마감-전-월-보기",
+        "zh-Hans": "查看未结算月份",
+        "zh-Hant": "查看未結算的月份"
+      },
+      "revenue": {
+        "ja": "売上",
+        "ko": "매출",
+        "zh-Hans": "销售额",
+        "zh-Hant": "銷售額"
+      }
+    },
+    "/console/selling-episodes": {
+      "choosing-a-payment-provider": {
+        "ja": "決済プロバイダーの選択",
+        "ko": "결제-제공자-선택",
+        "zh-Hans": "选择支付服务商",
+        "zh-Hant": "選擇付款服務商"
+      },
+      "creating-a-code": {
+        "ja": "コードの作成",
+        "ko": "코드-만들기",
+        "zh-Hans": "创建优惠码",
+        "zh-Hant": "建立代碼"
+      },
+      "promotion-codes": {
+        "ja": "プロモーションコード",
+        "ko": "프로모션-코드",
+        "zh-Hans": "优惠码",
+        "zh-Hant": "促銷代碼"
+      },
+      "reconciling-with-the-provider": {
+        "ja": "決済プロバイダーとの照合",
+        "ko": "결제-제공자와의-대사",
+        "zh-Hans": "与支付服务商对账",
+        "zh-Hant": "與付款服務商對帳"
+      },
+      "refunding-from-the-console": {
+        "ja": "管理画面からの返金",
+        "ko": "콘솔에서-환불",
+        "zh-Hans": "从控制台退款",
+        "zh-Hant": "從主控台退款"
+      }
+    },
+    "/console/setup/announcements": {
+      "creating-an-announcement": {
+        "ja": "お知らせの作成",
+        "ko": "공지사항-작성하기",
+        "zh-Hans": "创建公告",
+        "zh-Hant": "建立公告"
+      }
+    },
+    "/console/setup/campaign-banners": {
+      "creating-a-banner": {
+        "ja": "バナーの作成",
+        "ko": "배너-만들기",
+        "zh-Hans": "创建横幅",
+        "zh-Hant": "建立橫幅"
+      }
+    },
+    "/console/setup/members": {
+      "inviting-a-member": {
+        "ja": "メンバーの招待",
+        "ko": "멤버-초대하기",
+        "zh-Hans": "邀请成员",
+        "zh-Hant": "邀請成員"
+      }
+    },
+    "/console/setup/pages": {
+      "creating-a-page": {
+        "ja": "ページの作成",
+        "ko": "페이지-만들기",
+        "zh-Hans": "创建页面",
+        "zh-Hant": "建立頁面"
+      },
+      "writing-and-publishing": {
+        "ja": "書き方と公開",
+        "ko": "작성과-공개",
+        "zh-Hans": "撰写和发布",
+        "zh-Hant": "撰寫與發布"
+      }
+    },
+    "/console/setup/settings": {
+      "general": {
+        "ja": "基本情報",
+        "ko": "기본-정보",
+        "zh-Hans": "常规",
+        "zh-Hant": "一般"
+      },
+      "limits-and-retention": {
+        "ja": "制限と保持",
+        "ko": "제한-및-보존",
+        "zh-Hans": "限制与保留",
+        "zh-Hant": "限制與保留"
+      },
+      "reader-icons": {
+        "ja": "読者のアイコン",
+        "ko": "독자-아이콘",
+        "zh-Hans": "读者头像",
+        "zh-Hant": "讀者頭像"
+      }
+    },
+    "/console/setup/your-account": {
+      "changing-your-email-address": {
+        "ja": "メールアドレスの変更",
+        "ko": "이메일-주소-변경하기",
+        "zh-Hans": "更改电子邮件地址",
+        "zh-Hant": "變更電子郵件地址"
+      },
+      "notifications": {
+        "ja": "通知",
+        "ko": "알림",
+        "zh-Hans": "通知",
+        "zh-Hant": "通知"
+      }
+    },
+    "/console/subscription-plans": {
+      "changing-unpublishing-and-deleting-a-plan": {
+        "ja": "プランの変更非公開削除",
+        "ko": "플랜-변경-비공개-삭제",
+        "zh-Hans": "更改取消发布和删除方案",
+        "zh-Hant": "變更取消發布與刪除方案"
+      },
+      "creating-a-plan": {
+        "ja": "プランの作成",
+        "ko": "플랜-만들기",
+        "zh-Hans": "创建方案",
+        "zh-Hant": "建立方案"
+      }
+    },
+    "/mobile-app/push-notifications": {
+      "give-the-tenant-console-the-sending-credentials": {
+        "ja": "テナント管理画面に送信用の認証情報を登録する",
+        "ko": "테넌트-콘솔에-발송용-자격-증명-넘겨주기",
+        "zh-Hans": "向租户控制台提供发送凭据",
+        "zh-Hant": "將傳送用的認證資訊交給租戶主控台"
+      }
+    }
+  }
+}

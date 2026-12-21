@@ -22,9 +22,9 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { CursorPageEmptyState } from "#components/cursor-page-empty-state";
 import { FlashToast } from "#components/flash-toast";
-import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import * as PaginationFooter from "#components/pagination-controls";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
@@ -304,10 +304,11 @@ const RoyaltyStatementPage = ({
                   <Message message="admin.royalties.statement.title" />
                 </Suspense>
               </ConsolePage.Title>
-              <HelpLink
-                screen="admin.royalties.statement.title"
-                topic="/royalties/statements/[period]"
-              />
+              <Suspense fallback={<SkeletonButton size="icon" />}>
+                <ConsoleHelpLink href="/console/reports-and-royalties#closing-a-month">
+                  <Message message="admin.royalties.statement.title" />
+                </ConsoleHelpLink>
+              </Suspense>
             </ConsolePage.TitleRow>
             <ConsolePage.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>

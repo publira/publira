@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { HelpLink } from "#components/help-link";
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import {
   TenantAdminRoute,
@@ -52,10 +52,11 @@ const NewSubscriptionPlanPage = () => (
                   <Message message="admin.subscription_plans.new_title" />
                 </Suspense>
               </ConsolePage.Title>
-              <HelpLink
-                screen="admin.subscription_plans.new_title"
-                topic="/subscription-plans/new"
-              />
+              <Suspense fallback={<SkeletonButton size="icon" />}>
+                <ConsoleHelpLink href="/console/subscription-plans#creating-a-plan">
+                  <Message message="admin.subscription_plans.new_title" />
+                </ConsoleHelpLink>
+              </Suspense>
             </ConsolePage.TitleRow>
             <ConsolePage.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-96" />}>

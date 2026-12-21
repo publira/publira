@@ -13,7 +13,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { HelpLink } from "#components/help-link";
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
 import { getTenantId } from "#lib/tenant-id";
@@ -137,10 +137,11 @@ const ForgotPasswordPage = ({
               <Message message="admin.auth.forgot_password.title" />
             </Suspense>
           </AuthScreen.Title>
-          <HelpLink
-            screen="admin.auth.forgot_password.title"
-            topic="/forgot-password"
-          />
+          <Suspense fallback={<SkeletonButton size="icon" />}>
+            <ConsoleHelpLink href="/console#signing-in">
+              <Message message="admin.auth.forgot_password.title" />
+            </ConsoleHelpLink>
+          </Suspense>
         </AuthScreen.TitleRow>
         <AuthScreen.Tagline>
           <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>

@@ -2,12 +2,16 @@ import * as ConsolePage from "@publira/layouts/admin/console-page";
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { HelpLink } from "#components/help-link";
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
@@ -178,7 +182,11 @@ const CoinsPage = () => (
                   <Message message="admin.coins.title" />
                 </Suspense>
               </ConsolePage.Title>
-              <HelpLink screen="admin.coins.title" topic="/coins" />
+              <Suspense fallback={<SkeletonButton size="icon" />}>
+                <ConsoleHelpLink href="/console/coins">
+                  <Message message="admin.coins.title" />
+                </ConsoleHelpLink>
+              </Suspense>
             </ConsolePage.TitleRow>
             <ConsolePage.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>

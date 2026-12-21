@@ -75,6 +75,7 @@ import { Input } from "@publira/ui-components/input";
 - [Fieldset](./src/fieldset) - a group of fields closed as one
 - [FormActions](./src/form-actions) - the form action area
 - [FormMessage](./src/form-message) - a form message
+- [HelpLink](./src/help-link) - the question mark beside a screen's title that opens its documentation
 - [Input](./src/input) - a text input
 - [OfflineNotice](./src/offline-notice) - the floating notice shown while the connection is gone
 - [QrCode / toQrCodePath](./src/qr-code) - a QR code for a camera to read

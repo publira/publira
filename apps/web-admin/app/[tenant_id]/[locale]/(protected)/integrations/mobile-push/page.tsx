@@ -1,10 +1,14 @@
 import * as ConsolePage from "@publira/layouts/admin/console-page";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { HelpLink } from "#components/help-link";
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
@@ -89,10 +93,11 @@ const IntegrationsMobilePushPage = () => (
                   <Message message="admin.integrations.mobile_push_title" />
                 </Suspense>
               </ConsolePage.Title>
-              <HelpLink
-                screen="admin.integrations.mobile_push_title"
-                topic="/integrations/mobile-push"
-              />
+              <Suspense fallback={<SkeletonButton size="icon" />}>
+                <ConsoleHelpLink href="/mobile-app/push-notifications#give-the-tenant-console-the-sending-credentials">
+                  <Message message="admin.integrations.mobile_push_title" />
+                </ConsoleHelpLink>
+              </Suspense>
             </ConsolePage.TitleRow>
             <ConsolePage.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>

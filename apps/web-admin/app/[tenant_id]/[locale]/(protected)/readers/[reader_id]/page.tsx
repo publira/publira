@@ -19,8 +19,8 @@ import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import { z } from "zod";
 
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { FlashToast } from "#components/flash-toast";
-import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
@@ -403,10 +403,11 @@ const ReaderDetailPage = ({ params, searchParams }: ReaderDetailPageProps) => (
                   <Message message="admin.readers.detail_title" />
                 </Suspense>
               </ConsolePage.Title>
-              <HelpLink
-                screen="admin.readers.detail_title"
-                topic="/readers/[reader_id]"
-              />
+              <Suspense fallback={<SkeletonButton size="icon" />}>
+                <ConsoleHelpLink href="/console/readers/accounts#the-reader-page">
+                  <Message message="admin.readers.detail_title" />
+                </ConsoleHelpLink>
+              </Suspense>
             </ConsolePage.TitleRow>
             <ConsolePage.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-96" />}>

@@ -1,29 +1,25 @@
 import type { Locale } from "@publira/i18n";
 
 import manifest from "../package.json" with { type: "json" };
-import help from "./help-topics.json" with { type: "json" };
+import help from "./help-anchors.json" with { type: "json" };
 
 /**
- * A console screen, named by its route below `[tenant_id]/[locale]` without
- * the route group, such as `/labels` or `/series/[series_id]`.
- * `scripts/check-help-links.ts` holds every `page.tsx` to an entry in
- * `help-topics.json` and to the `HelpLink` naming it.
+ * A page of the documentation as the website serves it in English, below
+ * `/docs/<version>`, with the anchor of a heading on it when the link leads to
+ * one section: `/console/catalog/labels#creating-a-label`.
  */
-export type HelpTopic = keyof typeof help.topics;
+export type DocumentationPath = `/${string}`;
 
-interface HelpTarget {
-  /** The page under `docs/<locale>/`, as `docs/README.md` names it. */
-  page: string;
-  /**
-   * The anchor of the screen's heading on that page, per documentation
-   * locale: a translated heading has an anchor of its own.
-   */
-  section?: Readonly<Record<string, string>>;
-}
+/**
+ * The anchor each translation gives an English heading, by page: a
+ * translated heading has an anchor of its own. `scripts/check-help-links.ts`
+ * holds every `ConsoleHelpLink` to a page and an anchor every locale has.
+ */
+const anchors: Readonly<
+  Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>
+> = help.anchors;
 
 const DOCUMENTATION_ORIGIN = "https://www.publira.dev";
-
-const ENTRY_NUMBER = /^[1-9]\d*-/u;
 
 /**
  * The version segment of the documentation for a release: `v0.9` for every
@@ -38,42 +34,34 @@ export const documentationVersion = (version: string): string => {
     : "next";
 };
 
-/** `4-console/1-catalog/3-labels.md` → `/console/catalog/labels`. */
-const pagePath = (page: string): string =>
-  page
-    .replace(/\.md$/u, "")
-    .split("/")
-    .filter((segment) => segment !== "index")
-    .map((segment) => `/${segment.replace(ENTRY_NUMBER, "")}`)
-    .join("");
-
 const isDocumentationLocale = (locale: string): boolean =>
   help.locales.includes(locale);
 
 /**
- * Where a screen's Help link leads: its page, and its section when it has
- * one, in the console's display language and in the documentation of the
- * release this build is. English has no locale segment on the website, and a
- * display language the documentation is not written in reads English.
+ * Where a documentation path leads in the console's display language and in
+ * the documentation of the release this build is. English has no locale
+ * segment on the website, and a display language the documentation is not
+ * written in reads English.
  */
-export const helpUrl = (
-  topic: HelpTopic,
+export const documentationUrl = (
+  path: DocumentationPath,
   locale: Locale,
   version: string = manifest.version
 ): string => {
-  const target: HelpTarget = help.topics[topic];
+  const [page = path, section] = path.split("#");
   const language = isDocumentationLocale(locale) ? locale : "en";
   const prefix = language === "en" ? "" : `/${language}`;
 
   const url = new URL(
-    `${prefix}/docs/${documentationVersion(version)}${pagePath(target.page)}`,
+    `${prefix}/docs/${documentationVersion(version)}${page}`,
     DOCUMENTATION_ORIGIN
   );
 
-  const section = target.section?.[language];
-
   if (section) {
-    url.hash = section;
+    url.hash =
+      language === "en"
+        ? section
+        : (anchors[page]?.[section]?.[language] ?? "");
   }
 
   return url.href;

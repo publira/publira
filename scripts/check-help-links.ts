@@ -4,14 +4,14 @@
  *
  *     node scripts/check-help-links.ts
  *
- * `apps/web-admin/lib/help-topics.json` names, for every screen, the page under
- * `docs/<locale>/` that covers it and, where the screen is one part of a page,
- * the anchor of its heading in each locale. A screen is a `page.tsx` under
- * `[tenant_id]/[locale]`, named by its route without the route groups, and it
- * renders the `<HelpLink>` naming that route, beside its title in the
- * `TitleRow` of `ConsolePage` or `AuthScreen`. A new screen therefore fails here
- * until it has a link and a target, and so does a page that is renamed or a
- * heading that is reworded, in any locale, under a link that still names it.
+ * A screen is a `page.tsx` under `[tenant_id]/[locale]`, and it renders one
+ * `<ConsoleHelpLink>` beside its title, in the `TitleRow` of `ConsolePage` or
+ * `AuthScreen`. Its `href` is the English page on the website and, where the
+ * screen is one part of a page, the anchor of its heading there;
+ * `apps/web-admin/lib/help-anchors.json` gives that anchor in each translation.
+ * A new screen therefore fails here until it has a link, and so does a page
+ * that is renamed or a heading that is reworded, in any locale, under a link
+ * that still names it.
  */
 
 import { readdir, readFile } from "node:fs/promises";
@@ -20,32 +20,41 @@ import path from "node:path";
 import { headingAnchors } from "./check-docs.ts";
 
 const APP_ROOT = "apps/web-admin/app/[tenant_id]/[locale]";
-const TOPICS_PATH = "apps/web-admin/lib/help-topics.json";
+const ANCHORS_PATH = "apps/web-admin/lib/help-anchors.json";
 const DOCS = "docs";
 
-interface Target {
-  page: string;
-  section?: Record<string, string>;
-}
-
-export interface HelpTopics {
+export interface HelpAnchors {
   locales: string[];
-  topics: Record<string, Target>;
+  /** By page, the anchor of an English heading in each other locale. */
+  anchors: Record<string, Record<string, Record<string, string>>>;
 }
 
 /** What the check reads from the checkout, gathered before it judges any. */
 export interface Inventory {
   /** Each documentation locale's tree, as the directories under `docs/`. */
   docLocales: string[];
-  /** The headings' anchors of `docs/<locale>/<page>`, or `null` without one. */
-  headings: (locale: string, page: string) => Promise<string[] | null>;
-  /** Every screen's route, with the source of its `page.tsx`. */
+  /** Each page the website serves, by its path, with its file under a tree. */
+  documents: Map<string, string>;
+  /** The headings' anchors of `docs/<locale>/<file>`, or `null` without one. */
+  headings: (locale: string, file: string) => Promise<string[] | null>;
+  /** Every screen's `page.tsx`, below the app root, with its source. */
   screens: Map<string, string>;
 }
 
-const HELP_LINK_TOPIC = /<HelpLink\b[^>]*?\btopic="(?<topic>[^"]*)"/gu;
+const HELP_LINK_HREF = /<ConsoleHelpLink\b[^>]*?\bhref="(?<href>[^"]*)"/gu;
 
 const TITLE_ROW_OPEN = /<(?:ConsolePage|AuthScreen)\.TitleRow>/gu;
+
+const ENTRY_NUMBER = /^[1-9]\d*-/u;
+
+/** `4-console/1-catalog/3-labels.md` → `/console/catalog/labels`. */
+export const documentPath = (file: string): string =>
+  file
+    .replace(/\.md$/u, "")
+    .split("/")
+    .filter((segment) => segment !== "index")
+    .map((segment) => `/${segment.replace(ENTRY_NUMBER, "")}`)
+    .join("");
 
 /** Whether the source opens a `TitleRow` before `index` and leaves it open. */
 const insideTitleRow = (source: string, index: number): boolean => {
@@ -59,24 +68,17 @@ const insideTitleRow = (source: string, index: number): boolean => {
   );
 };
 
-const ROUTE_GROUP = /^\(.*\)$/u;
-
-/** `(protected)/labels/new/page.tsx` → `/labels/new`. */
-export const screenRoute = (file: string): string =>
-  `/${file
-    .split("/")
-    .slice(0, -1)
-    .filter((segment) => !ROUTE_GROUP.test(segment))
-    .join("/")}`;
-
-const listPages = async (directory: string): Promise<string[]> => {
+const listFiles = async (
+  directory: string,
+  accept: (name: string) => boolean
+): Promise<string[]> => {
   const entries = await readdir(directory, {
     recursive: true,
     withFileTypes: true,
   });
 
   return entries
-    .filter((entry) => entry.isFile() && entry.name === "page.tsx")
+    .filter((entry) => entry.isFile() && accept(entry.name))
     .map((entry) =>
       path
         .relative(directory, path.join(entry.parentPath, entry.name))
@@ -88,77 +90,83 @@ const listPages = async (directory: string): Promise<string[]> => {
 const sameMembers = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && a.every((member) => b.includes(member));
 
-const checkScreen = (route: string, source: string): string[] => {
-  const links = [...source.matchAll(HELP_LINK_TOPIC)];
-  const topics = links.map((match) => match.groups?.topic);
+/** The screen's one `href`, or why it has none. */
+const screenLink = (
+  screen: string,
+  source: string
+): { href: string } | { problem: string } => {
+  const links = [...source.matchAll(HELP_LINK_HREF)];
 
-  if (topics.length === 0) {
-    return [
-      `The screen ${route} renders no <HelpLink>. Put one in its page header, naming topic="${route}".`,
-    ];
+  if (links.length !== 1) {
+    return {
+      problem: `${screen} renders ${links.length} <ConsoleHelpLink>. It renders one, beside its title, naming the documentation that covers the screen.`,
+    };
   }
 
-  if (topics.length > 1 || topics[0] !== route) {
-    const named = topics.map((topic) => JSON.stringify(topic)).join(", ");
+  const [link] = links;
 
-    return [
-      `The screen ${route} renders <HelpLink> for ${named}. It renders one, naming topic="${route}".`,
-    ];
+  if (!link || !insideTitleRow(source, link.index)) {
+    return {
+      problem: `${screen} renders <ConsoleHelpLink> outside a TitleRow. Put it beside the title, in ConsolePage.TitleRow or AuthScreen.TitleRow.`,
+    };
   }
 
-  if (!insideTitleRow(source, links[0]?.index ?? 0)) {
-    return [
-      `The screen ${route} renders <HelpLink> outside a TitleRow. Put it beside the title, in ConsolePage.TitleRow or AuthScreen.TitleRow.`,
-    ];
-  }
-
-  return [];
+  return { href: link.groups?.href ?? "" };
 };
 
-const checkTarget = async (
-  route: string,
-  target: Target,
-  locales: readonly string[],
+const checkLink = async (
+  screen: string,
+  href: string,
+  help: HelpAnchors,
   inventory: Inventory
 ): Promise<string[]> => {
-  const problems: string[] = [];
+  const [page = href, section] = href.split("#");
+  const file = inventory.documents.get(page);
 
-  if (target.section && !sameMembers(Object.keys(target.section), locales)) {
-    problems.push(
-      `The section of ${route} names an anchor for ${Object.keys(target.section).join(", ")}. It names one for each of ${locales.join(", ")}.`
-    );
+  if (file === undefined) {
+    return [
+      `${screen} leads to ${page}, which is no page of ${DOCS}/en/. Name the page's path on the website, such as /console/catalog/labels.`,
+    ];
   }
 
-  const pages = await Promise.all(
-    locales.map(
+  const found = await Promise.all(
+    help.locales.map(
       async (locale) =>
-        [locale, await inventory.headings(locale, target.page)] as const
+        [locale, await inventory.headings(locale, file)] as const
     )
   );
 
-  for (const [locale, anchors] of pages) {
+  return found.flatMap(([locale, anchors]) => {
     if (!anchors) {
-      problems.push(
-        `${route} leads to ${DOCS}/${locale}/${target.page}, which does not exist.`
-      );
-      continue;
+      return [
+        `${screen} leads to ${DOCS}/${locale}/${file}, which does not exist.`,
+      ];
     }
 
-    const anchor = target.section?.[locale];
-
-    if (anchor !== undefined && !anchors.includes(anchor)) {
-      problems.push(
-        `${route} leads to #${anchor} on ${DOCS}/${locale}/${target.page}, which no heading there produces. Name the anchor of the screen's heading on that page: ${anchors.join(", ")}.`
-      );
+    if (section === undefined) {
+      return [];
     }
-  }
 
-  return problems;
+    const anchor =
+      locale === "en" ? section : help.anchors[page]?.[section]?.[locale];
+
+    if (anchor === undefined) {
+      return [
+        `${screen} leads to #${section} on ${page}, which names no anchor for ${locale}. Add it under anchors["${page}"]["${section}"]["${locale}"].`,
+      ];
+    }
+
+    return anchors.includes(anchor)
+      ? []
+      : [
+          `${screen} leads to #${anchor} on ${DOCS}/${locale}/${file}, which no heading there produces. Name the anchor of the screen's heading on that page: ${anchors.join(", ")}.`,
+        ];
+  });
 };
 
-/** Every way the screens and the topics disagree, as a sentence each. */
+/** Every way the screens, the anchors, and the documentation disagree. */
 export const findProblems = async (
-  help: HelpTopics,
+  help: HelpAnchors,
   inventory: Inventory
 ): Promise<string[]> => {
   const problems: string[] = [];
@@ -169,26 +177,34 @@ export const findProblems = async (
     );
   }
 
-  for (const [route, source] of inventory.screens) {
-    if (!Object.hasOwn(help.topics, route)) {
-      problems.push(
-        `The screen ${route} has no topic. Add it with the page, and the section where the screen is one part of a page, that covers it.`
-      );
-    }
+  const links: { href: string; screen: string }[] = [];
 
-    problems.push(...checkScreen(route, source));
+  for (const [screen, source] of inventory.screens) {
+    const link = screenLink(screen, source);
+
+    if ("problem" in link) {
+      problems.push(link.problem);
+    } else {
+      links.push({ href: link.href, screen });
+    }
   }
 
-  const targets = Object.entries(help.topics).map(([route, target]) =>
-    inventory.screens.has(route)
-      ? checkTarget(route, target, help.locales, inventory)
-      : [
-          `The topic ${route} names no screen under ${APP_ROOT}. Remove it, or rename it after the screen's route.`,
-        ]
+  const checked = await Promise.all(
+    links.map(({ href, screen }) => checkLink(screen, href, help, inventory))
   );
 
-  for (const found of await Promise.all(targets)) {
-    problems.push(...found);
+  problems.push(...checked.flat());
+
+  const used = new Set(links.map(({ href }) => href));
+
+  for (const [page, sections] of Object.entries(help.anchors)) {
+    for (const section of Object.keys(sections)) {
+      if (!used.has(`${page}#${section}`)) {
+        problems.push(
+          `The anchors of ${page}#${section} serve no <ConsoleHelpLink>. Remove them.`
+        );
+      }
+    }
   }
 
   return problems;
@@ -196,16 +212,17 @@ export const findProblems = async (
 
 const takeInventory = async (): Promise<Inventory> => {
   const docEntries = await readdir(DOCS, { withFileTypes: true });
-  const pages = await listPages(APP_ROOT);
+  const pages = await listFiles(APP_ROOT, (name) => name === "page.tsx");
+
+  const documents = await listFiles(path.join(DOCS, "en"), (name) =>
+    name.endsWith(".md")
+  );
 
   const screens = new Map(
     await Promise.all(
       pages.map(
         async (page) =>
-          [
-            screenRoute(page),
-            await readFile(path.join(APP_ROOT, page), "utf-8"),
-          ] as const
+          [page, await readFile(path.join(APP_ROOT, page), "utf-8")] as const
       )
     )
   );
@@ -216,19 +233,20 @@ const takeInventory = async (): Promise<Inventory> => {
     docLocales: docEntries
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name),
-    headings: (locale, page) => {
-      const file = path.join(DOCS, locale, page);
-      const cached = cache.get(file);
+    documents: new Map(documents.map((file) => [documentPath(file), file])),
+    headings: (locale, file) => {
+      const target = path.join(DOCS, locale, file);
+      const cached = cache.get(target);
 
       if (cached) {
         return cached;
       }
 
-      const read = readFile(file, "utf-8")
+      const read = readFile(target, "utf-8")
         .then(headingAnchors)
         .catch(() => null);
 
-      cache.set(file, read);
+      cache.set(target, read);
 
       return read;
     },
@@ -237,17 +255,17 @@ const takeInventory = async (): Promise<Inventory> => {
 };
 
 const main = async (): Promise<void> => {
-  // SAFETY: help-topics.json is this repository's own file, kept in this form;
-  // a missing field fails the check below rather than passing it.
-  const help = JSON.parse(await readFile(TOPICS_PATH, "utf-8")) as HelpTopics;
+  // SAFETY: help-anchors.json is this repository's own file, kept in this
+  // form; a missing field fails the check below rather than passing it.
+  const help = JSON.parse(await readFile(ANCHORS_PATH, "utf-8")) as HelpAnchors;
   const problems = await findProblems(help, await takeInventory());
 
   if (problems.length > 0) {
     for (const problem of problems) {
       console.error(
         process.env.GITHUB_ACTIONS
-          ? `::error file=${TOPICS_PATH}::${problem}`
-          : `${TOPICS_PATH}: ${problem}`
+          ? `::error file=${ANCHORS_PATH}::${problem}`
+          : `${ANCHORS_PATH}: ${problem}`
       );
     }
 
@@ -257,7 +275,7 @@ const main = async (): Promise<void> => {
   }
 
   console.log(
-    `${TOPICS_PATH}: every tenant console screen has a Help link to a page and section the documentation has, in every locale.`
+    `${ANCHORS_PATH}: every tenant console screen has a Help link to a page and section the documentation has, in every locale.`
   );
 };
 

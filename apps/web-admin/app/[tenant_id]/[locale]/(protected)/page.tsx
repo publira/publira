@@ -18,7 +18,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { HelpLink } from "#components/help-link";
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
@@ -330,7 +330,11 @@ const DashboardPage = () => (
               <Message message="admin.dashboard.title" />
             </Suspense>
           </ConsolePage.Title>
-          <HelpLink screen="admin.dashboard.title" topic="/" />
+          <Suspense fallback={<SkeletonButton size="icon" />}>
+            <ConsoleHelpLink href="/console/reports-and-royalties#dashboard">
+              <Message message="admin.dashboard.title" />
+            </ConsoleHelpLink>
+          </Suspense>
         </ConsolePage.TitleRow>
       </ConsolePage.Heading>
     </ConsolePage.Header>

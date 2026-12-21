@@ -1,11 +1,11 @@
 import * as ConsolePage from "@publira/layouts/admin/console-page";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { HelpLink } from "#components/help-link";
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
 import {
@@ -75,7 +75,11 @@ const NotificationsPage = ({ searchParams }: NotificationsPageProps) => (
               <Message message="admin.notifications.title" />
             </Suspense>
           </ConsolePage.Title>
-          <HelpLink screen="admin.notifications.title" topic="/notifications" />
+          <Suspense fallback={<SkeletonButton size="icon" />}>
+            <ConsoleHelpLink href="/console/setup/your-account#notifications">
+              <Message message="admin.notifications.title" />
+            </ConsoleHelpLink>
+          </Suspense>
         </ConsolePage.TitleRow>
         <ConsolePage.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-96" />}>

@@ -3,7 +3,11 @@ import type { Locale } from "@publira/i18n";
 import * as ConsolePage from "@publira/layouts/admin/console-page";
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as SectionError from "@publira/ui-components/section-error";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import { searchParamEnum } from "@publira/utils/search-params";
 import type { SearchParamValue } from "@publira/utils/search-params";
@@ -11,7 +15,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { z } from "zod";
 
-import { HelpLink } from "#components/help-link";
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { isTenantAdminRole } from "#lib/admin-auth";
@@ -467,7 +471,11 @@ const SettingsPage = ({ searchParams }: SettingsPageProps) => (
               <Message message="admin.settings.title" />
             </Suspense>
           </ConsolePage.Title>
-          <HelpLink screen="admin.settings.basic_title" topic="/settings" />
+          <Suspense fallback={<SkeletonButton size="icon" />}>
+            <ConsoleHelpLink href="/console/setup/settings#general">
+              <Message message="admin.settings.basic_title" />
+            </ConsoleHelpLink>
+          </Suspense>
         </ConsolePage.TitleRow>
         <ConsolePage.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>

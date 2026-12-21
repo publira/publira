@@ -1741,7 +1741,7 @@
       "reorder_conflict": "ほかの場所でジャンルの並び順が変更されました。ページを再読み込みしてからもう一度お試しください。"
     },
     "help": {
-      "link_label": "{$screen}のヘルプ (新しいタブで開きます)"
+      "link_label": "{#screen}この画面{/screen}のヘルプ (新しいタブで開きます)"
     },
     "labels": {
       "detail_error": "レーベルを表示できませんでした",

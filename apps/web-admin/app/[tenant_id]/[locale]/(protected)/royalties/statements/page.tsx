@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { HelpLink } from "#components/help-link";
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
@@ -106,10 +106,11 @@ const RoyaltyStatementsPage = ({
                   <Message message="admin.royalties.statements.title" />
                 </Suspense>
               </ConsolePage.Title>
-              <HelpLink
-                screen="admin.royalties.statements.title"
-                topic="/royalties/statements"
-              />
+              <Suspense fallback={<SkeletonButton size="icon" />}>
+                <ConsoleHelpLink href="/console/reports-and-royalties#closing-a-month">
+                  <Message message="admin.royalties.statements.title" />
+                </ConsoleHelpLink>
+              </Suspense>
             </ConsolePage.TitleRow>
             <ConsolePage.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-96" />}>

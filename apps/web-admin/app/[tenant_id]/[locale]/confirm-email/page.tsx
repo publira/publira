@@ -11,7 +11,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { HelpLink } from "#components/help-link";
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
 import { getTenantId } from "#lib/tenant-id";
@@ -186,10 +186,11 @@ const ConfirmEmailPage = ({ params, searchParams }: ConfirmEmailPageProps) => (
               <Message message="admin.auth.confirm_email.title" />
             </Suspense>
           </AuthScreen.Title>
-          <HelpLink
-            screen="admin.auth.confirm_email.title"
-            topic="/confirm-email"
-          />
+          <Suspense fallback={<SkeletonButton size="icon" />}>
+            <ConsoleHelpLink href="/console/setup/your-account#changing-your-email-address">
+              <Message message="admin.auth.confirm_email.title" />
+            </ConsoleHelpLink>
+          </Suspense>
         </AuthScreen.TitleRow>
         <AuthScreen.Tagline>
           <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>

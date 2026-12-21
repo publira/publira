@@ -18,9 +18,9 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { EyeCatchAspectImages } from "#components/eye-catch/aspect-images";
 import { FlashToast } from "#components/flash-toast";
-import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
@@ -284,10 +284,11 @@ const EditLabelPage = ({ params, searchParams }: EditLabelPageProps) => (
               <EditLabelTitle searchParams={searchParams} />
             </Suspense>
           </ConsolePage.Title>
-          <HelpLink
-            screen="admin.labels.edit_title"
-            topic="/labels/[label_id]"
-          />
+          <Suspense fallback={<SkeletonButton size="icon" />}>
+            <ConsoleHelpLink href="/console/catalog/labels">
+              <Message message="admin.labels.edit_title" />
+            </ConsoleHelpLink>
+          </Suspense>
         </ConsolePage.TitleRow>
         <ConsolePage.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>

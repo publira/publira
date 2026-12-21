@@ -25,9 +25,9 @@ import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { EyeCatchAspectImages } from "#components/eye-catch/aspect-images";
 import { FlashToast } from "#components/flash-toast";
-import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import {
   canWriteCatalogue,
@@ -1478,10 +1478,11 @@ const EditEpisodePage = ({ params, searchParams }: EditEpisodePageProps) => (
               <EditEpisodeTitle searchParams={searchParams} />
             </Suspense>
           </ConsolePage.Title>
-          <HelpLink
-            screen="admin.series.episodes.edit_title"
-            topic="/series/[series_id]/episodes/[episode_id]"
-          />
+          <Suspense fallback={<SkeletonButton size="icon" />}>
+            <ConsoleHelpLink href="/console/catalog/episodes">
+              <Message message="admin.series.episodes.edit_title" />
+            </ConsoleHelpLink>
+          </Suspense>
         </ConsolePage.TitleRow>
         <ConsolePage.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>

@@ -24,8 +24,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { FlashToast } from "#components/flash-toast";
-import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
@@ -407,7 +407,11 @@ const EditPagePage = ({ params, searchParams }: EditPagePageProps) => (
               <EditPageTitle />
             </Suspense>
           </ConsolePage.Title>
-          <HelpLink screen="admin.pages.edit_title" topic="/pages/[page_id]" />
+          <Suspense fallback={<SkeletonButton size="icon" />}>
+            <ConsoleHelpLink href="/console/setup/pages#writing-and-publishing">
+              <Message message="admin.pages.edit_title" />
+            </ConsoleHelpLink>
+          </Suspense>
         </ConsolePage.TitleRow>
         <ConsolePage.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>

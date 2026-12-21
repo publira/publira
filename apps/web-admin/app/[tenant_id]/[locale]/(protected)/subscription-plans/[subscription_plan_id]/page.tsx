@@ -13,8 +13,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { FlashToast } from "#components/flash-toast";
-import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { SubscriptionPlanBilling } from "#components/subscription-plan-billing";
@@ -178,10 +178,11 @@ const EditSubscriptionPlanPage = ({
                   <Message message="admin.subscription_plans.edit_title" />
                 </Suspense>
               </ConsolePage.Title>
-              <HelpLink
-                screen="admin.subscription_plans.edit_title"
-                topic="/subscription-plans/[subscription_plan_id]"
-              />
+              <Suspense fallback={<SkeletonButton size="icon" />}>
+                <ConsoleHelpLink href="/console/subscription-plans#changing-unpublishing-and-deleting-a-plan">
+                  <Message message="admin.subscription_plans.edit_title" />
+                </ConsoleHelpLink>
+              </Suspense>
             </ConsolePage.TitleRow>
             <ConsolePage.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-96" />}>

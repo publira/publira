@@ -22,9 +22,9 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { ConsoleHelpLink } from "#components/console-help-link";
 import { EyeCatchAspectImages } from "#components/eye-catch/aspect-images";
 import { FlashToast } from "#components/flash-toast";
-import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
@@ -590,10 +590,11 @@ const EditSeriesPage = ({ params, searchParams }: EditSeriesPageProps) => (
               <EditSeriesTitle searchParams={searchParams} />
             </Suspense>
           </ConsolePage.Title>
-          <HelpLink
-            screen="admin.series.edit_title"
-            topic="/series/[series_id]"
-          />
+          <Suspense fallback={<SkeletonButton size="icon" />}>
+            <ConsoleHelpLink href="/console/catalog/series">
+              <Message message="admin.series.edit_title" />
+            </ConsoleHelpLink>
+          </Suspense>
         </ConsolePage.TitleRow>
         <ConsolePage.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>

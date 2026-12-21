@@ -1741,7 +1741,7 @@
       "reorder_conflict": "The genre order changed somewhere else. Reload the page and try again."
     },
     "help": {
-      "link_label": "Help for {$screen} (opens in a new tab)"
+      "link_label": "Help for {#screen}this screen{/screen} (opens in a new tab)"
     },
     "labels": {
       "detail_error": "Could not display the label",

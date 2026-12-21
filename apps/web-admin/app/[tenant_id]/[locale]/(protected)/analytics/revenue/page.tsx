@@ -17,8 +17,8 @@ import { searchParamEnum } from "@publira/utils/search-params";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { ConsoleHelpLink } from "#components/console-help-link";
 import * as GroupNav from "#components/group-nav";
-import { HelpLink } from "#components/help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
@@ -726,10 +726,11 @@ const RevenuePage = ({ searchParams }: RevenuePageProps) => (
                   <Message message="admin.analytics.revenue.title" />
                 </Suspense>
               </ConsolePage.Title>
-              <HelpLink
-                screen="admin.analytics.revenue.title"
-                topic="/analytics/revenue"
-              />
+              <Suspense fallback={<SkeletonButton size="icon" />}>
+                <ConsoleHelpLink href="/console/reports-and-royalties#revenue">
+                  <Message message="admin.analytics.revenue.title" />
+                </ConsoleHelpLink>
+              </Suspense>
             </ConsolePage.TitleRow>
             <ConsolePage.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-96" />}>
