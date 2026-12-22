@@ -6073,13 +6073,17 @@
       "list_error": "공지사항 목록을 표시할 수 없습니다",
       "list_failed": "공지사항을 불러오지 못했습니다.",
       "list_heading": "공지사항 목록",
+      "mark_all_read_failed": "모두 읽음으로 표시하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+      "mark_read_aria": "{$title}을(를) 읽음으로 표시",
+      "mark_read_failed": "읽음으로 표시하지 못했습니다. 잠시 후 다시 시도해 주세요.",
       "open_and_mark_read": "열고 읽음으로 표시",
+      "open_and_mark_read_aria": "{$title}을(를) 열고 읽음으로 표시",
       "open_link": "링크 열기",
       "page_empty": "이 페이지에는 표시할 공지사항이 없습니다.",
       "pagination_aria": "공지사항 목록 페이지 이동",
       "read_failed": "공지사항을 불러오지 못했습니다.",
       "title": "공지사항",
-      "unread_on_page": "이 페이지의 읽지 않음 {$count}건"
+      "unread_on_page": "이 페이지의 읽지 않음 {$count :integer}건"
     },
     "auth": {
       "confirm_email": {

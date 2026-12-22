@@ -129,7 +129,7 @@ test.describe("web-storefront member announcements", () => {
     await page
       .locator("article")
       .first()
-      .getByRole("button", { name: "Open and mark as read" })
+      .getByRole("button", { name: `Open ${opened} and mark it as read` })
       .click();
     await expect(page).toHaveURL(/\/series$/u);
 

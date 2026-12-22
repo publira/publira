@@ -8,7 +8,6 @@ import type { ReactNode } from "react";
 import { Suspense } from "react";
 
 import * as ListPagination from "#components/list-pagination";
-import { LocaleField } from "#components/locale-field";
 import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
@@ -25,10 +24,9 @@ import { getTenantId } from "#lib/tenant-id";
 
 import { AnnouncementFallbackNotice } from "./_components/announcement-fallback-notice";
 import {
-  markAllAnnouncementsAsReadAction,
-  markAnnouncementAsReadAction,
-  markAnnouncementAsReadAndNavigateAction,
-} from "./_lib/actions";
+  AnnouncementActions,
+  MarkAllAnnouncementsAsReadButton,
+} from "./_components/announcement-read-actions";
 import {
   announcementsListHref,
   parseAnnouncementsListSearchParams,
@@ -218,7 +216,7 @@ const AnnouncementsSection = async ({
               <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
                 <Message
                   message="storefront.announcements.unread_on_page"
-                  values={{ count: String(unreadCount) }}
+                  values={{ count: unreadCount }}
                 />
               </Suspense>
             </span>
@@ -227,18 +225,7 @@ const AnnouncementsSection = async ({
             // Offered on every non-empty page: the unread count above covers
             // this page only, so a page with nothing unread can still sit in
             // front of unread announcements further down the list.
-            <form action={markAllAnnouncementsAsReadAction}>
-              <LocaleField />
-              <input name="tenantId" type="hidden" value={tenantId} />
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-                <button
-                  className="inline-flex rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted"
-                  type="submit"
-                >
-                  <Message message="storefront.common.mark_all_read" />
-                </button>
-              </Suspense>
-            </form>
+            <MarkAllAnnouncementsAsReadButton tenantId={tenantId} />
           ) : null}
         </div>
       </div>
@@ -274,127 +261,69 @@ const AnnouncementsSection = async ({
       {result.announcements.length > 0 ? (
         <div className="grid gap-6">
           <div className="grid gap-3">
-            {result.announcements.map((announcement) => {
-              const linkAction = (() => {
-                if (!announcement.linkUrl) {
-                  return null;
-                }
-
-                if (!hasSession || announcement.isRead) {
-                  return (
-                    <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-                      <LocaleLink
-                        className="inline-flex rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
-                        href={announcement.linkUrl}
-                      >
-                        <Message message="storefront.announcements.open_link" />
-                      </LocaleLink>
-                    </Suspense>
-                  );
-                }
-
-                return (
-                  <form action={markAnnouncementAsReadAndNavigateAction}>
-                    <LocaleField />
-                    <input name="tenantId" type="hidden" value={tenantId} />
-                    <input
-                      name="announcementId"
-                      type="hidden"
-                      value={announcement.id}
-                    />
-                    <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                      <button
-                        className="inline-flex rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
-                        type="submit"
-                      >
-                        <Message message="storefront.announcements.open_and_mark_read" />
-                      </button>
-                    </Suspense>
-                  </form>
-                );
-              })();
-
-              return (
-                <article
-                  className="rounded-xl border border-border/70 bg-background p-4"
-                  key={announcement.id}
-                >
-                  <div className="mb-2 flex items-center justify-between gap-3">
-                    <h3 className="font-medium" lang={announcement.locale}>
-                      <LocaleLink
-                        className="underline-offset-4 hover:underline"
-                        href={`/announcements/${announcement.id}`}
-                      >
-                        {announcement.title}
-                      </LocaleLink>
-                    </h3>
-                    <div className="flex items-center gap-2">
-                      {hasSession ? (
-                        <span
-                          className={
-                            announcement.isRead
-                              ? "rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground"
-                              : "rounded-full bg-info px-2 py-1 text-xs font-medium text-info-foreground"
-                          }
-                        >
-                          <Suspense
-                            fallback={<SkeletonLine className="h-4 w-8" />}
-                          >
-                            {announcement.isRead ? (
-                              <Message message="storefront.common.read" />
-                            ) : (
-                              <Message message="storefront.common.unread" />
-                            )}
-                          </Suspense>
-                        </span>
-                      ) : null}
-                      <span className="text-xs text-muted-foreground">
-                        {formatDateTime(announcement.createdAt, {
-                          fallback: "-",
-                          locale,
-                          timeZone,
-                        })}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="grid gap-2">
-                    <AnnouncementFallbackNotice
-                      language={fallbackLanguage(locale, announcement.locale)}
-                    />
-                    <p
-                      className="text-sm text-muted-foreground"
-                      lang={announcement.locale}
+            {result.announcements.map((announcement) => (
+              <article
+                className="rounded-xl border border-border/70 bg-background p-4"
+                key={announcement.id}
+              >
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <h3 className="font-medium" lang={announcement.locale}>
+                    <LocaleLink
+                      className="underline-offset-4 hover:underline"
+                      href={`/announcements/${announcement.id}`}
                     >
-                      {announcement.body}
-                    </p>
-                  </div>
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    {hasSession && !announcement.isRead ? (
-                      <form action={markAnnouncementAsReadAction}>
-                        <LocaleField />
-                        <input name="tenantId" type="hidden" value={tenantId} />
-                        <input
-                          name="announcementId"
-                          type="hidden"
-                          value={announcement.id}
-                        />
+                      {announcement.title}
+                    </LocaleLink>
+                  </h3>
+                  <div className="flex items-center gap-2">
+                    {hasSession ? (
+                      <span
+                        className={
+                          announcement.isRead
+                            ? "rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground"
+                            : "rounded-full bg-info px-2 py-1 text-xs font-medium text-info-foreground"
+                        }
+                      >
                         <Suspense
-                          fallback={<SkeletonLine className="h-4 w-16" />}
+                          fallback={<SkeletonLine className="h-4 w-8" />}
                         >
-                          <button
-                            className="inline-flex rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted"
-                            type="submit"
-                          >
-                            <Message message="storefront.common.mark_read" />
-                          </button>
+                          {announcement.isRead ? (
+                            <Message message="storefront.common.read" />
+                          ) : (
+                            <Message message="storefront.common.unread" />
+                          )}
                         </Suspense>
-                      </form>
+                      </span>
                     ) : null}
-                    {linkAction}
+                    <span className="text-xs text-muted-foreground">
+                      {formatDateTime(announcement.createdAt, {
+                        fallback: "-",
+                        locale,
+                        timeZone,
+                      })}
+                    </span>
                   </div>
-                </article>
-              );
-            })}
+                </div>
+                <div className="grid gap-2">
+                  <AnnouncementFallbackNotice
+                    language={fallbackLanguage(locale, announcement.locale)}
+                  />
+                  <p
+                    className="text-sm text-muted-foreground"
+                    lang={announcement.locale}
+                  >
+                    {announcement.body}
+                  </p>
+                </div>
+                <div className="mt-3 flex flex-wrap items-start gap-2">
+                  <AnnouncementActions
+                    announcement={announcement}
+                    hasSession={hasSession}
+                    tenantId={tenantId}
+                  />
+                </div>
+              </article>
+            ))}
           </div>
           <AnnouncementsPagination
             nextToken={nextToken}

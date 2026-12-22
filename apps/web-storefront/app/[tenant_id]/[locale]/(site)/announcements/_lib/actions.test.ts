@@ -93,9 +93,12 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.resetModules();
   mockRequirePublicSession.mockResolvedValue("session-token");
-  mockMarkAnnouncementAsRead.mockResolvedValue(true);
-  mockMarkAllAnnouncementsAsRead.mockResolvedValue(2);
-  mockGetMyAnnouncement.mockResolvedValue(announcement("/series/SR01"));
+  mockMarkAnnouncementAsRead.mockResolvedValue({ ok: true });
+  mockMarkAllAnnouncementsAsRead.mockResolvedValue({ ok: true });
+  mockGetMyAnnouncement.mockResolvedValue({
+    ok: true,
+    value: announcement("/series/SR01"),
+  });
 });
 
 describe("markAnnouncementAsReadAction", () => {
@@ -103,8 +106,8 @@ describe("markAnnouncementAsReadAction", () => {
     const { markAnnouncementAsReadAction } = await import("./actions");
 
     await expect(
-      markAnnouncementAsReadAction(announcementForm())
-    ).resolves.toBeUndefined();
+      markAnnouncementAsReadAction(null, announcementForm())
+    ).resolves.toEqual({ message: "", ok: true });
     expect(mockRequirePublicSession).toHaveBeenCalledWith(
       "en",
       "/announcements",
@@ -113,6 +116,7 @@ describe("markAnnouncementAsReadAction", () => {
     expect(mockMarkAnnouncementAsRead).toHaveBeenCalledWith(
       tenantId,
       announcementId,
+      "en",
       "session-token"
     );
     expect(mockUpdateTag.mock.calls).toEqual([[announcementsTag]]);
@@ -124,7 +128,7 @@ describe("markAnnouncementAsReadAction", () => {
     const { markAnnouncementAsReadAction } = await import("./actions");
 
     await expect(
-      markAnnouncementAsReadAction(announcementForm())
+      markAnnouncementAsReadAction(null, announcementForm())
     ).rejects.toThrow("NEXT_REDIRECT:/en/login?returnTo=/announcements");
     expect(mockMarkAnnouncementAsRead).not.toHaveBeenCalled();
     expect(mockUpdateTag).not.toHaveBeenCalled();
@@ -137,13 +141,15 @@ describe("markAnnouncementAsReadAction", () => {
       { announcementId: "A".repeat(65) },
     ],
     ["a form that names no tenant", { tenantId: "" }],
-    ["a form that names no supported locale", { locale: "xx" }],
-  ])("marks nothing for %s", async (_label, values) => {
+  ])("answers %s with a message and marks nothing", async (_label, values) => {
     const { markAnnouncementAsReadAction } = await import("./actions");
 
     await expect(
-      markAnnouncementAsReadAction(announcementForm(values))
-    ).resolves.toBeUndefined();
+      markAnnouncementAsReadAction(null, announcementForm(values))
+    ).resolves.toEqual({
+      message: "Please check the information you entered.",
+      ok: false,
+    });
     expect(mockRequirePublicSession).not.toHaveBeenCalled();
     expect(mockMarkAnnouncementAsRead).not.toHaveBeenCalled();
     expect(mockUpdateTag).not.toHaveBeenCalled();
@@ -155,9 +161,35 @@ describe("markAnnouncementAsReadAction", () => {
     const { markAnnouncementAsReadAction } = await import("./actions");
 
     await expect(
-      markAnnouncementAsReadAction(announcementForm())
+      markAnnouncementAsReadAction(null, announcementForm())
     ).rejects.toThrow("bug");
     expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("returns the reason the API refused and clears nothing", async () => {
+    mockMarkAnnouncementAsRead.mockResolvedValueOnce({
+      message: "refused",
+      ok: false,
+    });
+
+    const { markAnnouncementAsReadAction } = await import("./actions");
+
+    await expect(
+      markAnnouncementAsReadAction(null, announcementForm())
+    ).resolves.toEqual({
+      message: "refused",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("refuses a form that names no supported locale", async () => {
+    const { markAnnouncementAsReadAction } = await import("./actions");
+
+    await expect(
+      markAnnouncementAsReadAction(null, announcementForm({ locale: "xx" }))
+    ).rejects.toThrow("names no supported locale");
+    expect(mockMarkAnnouncementAsRead).not.toHaveBeenCalled();
   });
 });
 
@@ -166,8 +198,8 @@ describe("markAllAnnouncementsAsReadAction", () => {
     const { markAllAnnouncementsAsReadAction } = await import("./actions");
 
     await expect(
-      markAllAnnouncementsAsReadAction(inboxForm())
-    ).resolves.toBeUndefined();
+      markAllAnnouncementsAsReadAction(null, inboxForm())
+    ).resolves.toEqual({ message: "", ok: true });
     expect(mockRequirePublicSession).toHaveBeenCalledWith(
       "en",
       "/announcements",
@@ -175,6 +207,7 @@ describe("markAllAnnouncementsAsReadAction", () => {
     );
     expect(mockMarkAllAnnouncementsAsRead).toHaveBeenCalledWith(
       tenantId,
+      "en",
       "session-token"
     );
     expect(mockUpdateTag.mock.calls).toEqual([[announcementsTag]]);
@@ -185,35 +218,64 @@ describe("markAllAnnouncementsAsReadAction", () => {
 
     const { markAllAnnouncementsAsReadAction } = await import("./actions");
 
-    await expect(markAllAnnouncementsAsReadAction(inboxForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/login?returnTo=/announcements"
-    );
-    expect(mockMarkAllAnnouncementsAsRead).not.toHaveBeenCalled();
-    expect(mockUpdateTag).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ["a form that names no tenant", { tenantId: "" }],
-    ["a form that names no supported locale", { locale: "xx" }],
-  ])("marks nothing for %s", async (_label, values) => {
-    const { markAllAnnouncementsAsReadAction } = await import("./actions");
-
     await expect(
-      markAllAnnouncementsAsReadAction(inboxForm(values))
-    ).resolves.toBeUndefined();
+      markAllAnnouncementsAsReadAction(null, inboxForm())
+    ).rejects.toThrow("NEXT_REDIRECT:/en/login?returnTo=/announcements");
     expect(mockMarkAllAnnouncementsAsRead).not.toHaveBeenCalled();
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
+
+  it.each([["a form that names no tenant", { tenantId: "" }]])(
+    "answers %s with a message and marks nothing",
+    async (_label, values) => {
+      const { markAllAnnouncementsAsReadAction } = await import("./actions");
+
+      await expect(
+        markAllAnnouncementsAsReadAction(null, inboxForm(values))
+      ).resolves.toEqual({
+        message: "Please check the information you entered.",
+        ok: false,
+      });
+      expect(mockMarkAllAnnouncementsAsRead).not.toHaveBeenCalled();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+    }
+  );
 
   it("clears nothing when the API's failure propagates", async () => {
     mockMarkAllAnnouncementsAsRead.mockRejectedValueOnce(new Error("bug"));
 
     const { markAllAnnouncementsAsReadAction } = await import("./actions");
 
-    await expect(markAllAnnouncementsAsReadAction(inboxForm())).rejects.toThrow(
-      "bug"
-    );
+    await expect(
+      markAllAnnouncementsAsReadAction(null, inboxForm())
+    ).rejects.toThrow("bug");
     expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("returns the reason the API refused and clears nothing", async () => {
+    mockMarkAllAnnouncementsAsRead.mockResolvedValueOnce({
+      message: "refused",
+      ok: false,
+    });
+
+    const { markAllAnnouncementsAsReadAction } = await import("./actions");
+
+    await expect(
+      markAllAnnouncementsAsReadAction(null, inboxForm())
+    ).resolves.toEqual({
+      message: "refused",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("refuses a form that names no supported locale", async () => {
+    const { markAllAnnouncementsAsReadAction } = await import("./actions");
+
+    await expect(
+      markAllAnnouncementsAsReadAction(null, inboxForm({ locale: "xx" }))
+    ).rejects.toThrow("names no supported locale");
+    expect(mockMarkAllAnnouncementsAsRead).not.toHaveBeenCalled();
   });
 });
 
@@ -223,7 +285,7 @@ describe("markAnnouncementAsReadAndNavigateAction", () => {
       await import("./actions");
 
     await expect(
-      markAnnouncementAsReadAndNavigateAction(announcementForm())
+      markAnnouncementAsReadAndNavigateAction(null, announcementForm())
     ).rejects.toThrow("NEXT_REDIRECT:/en/series/SR01");
     expect(mockGetMyAnnouncement).toHaveBeenCalledWith(
       tenantId,
@@ -234,21 +296,23 @@ describe("markAnnouncementAsReadAndNavigateAction", () => {
     expect(mockMarkAnnouncementAsRead).toHaveBeenCalledWith(
       tenantId,
       announcementId,
+      "en",
       "session-token"
     );
     expect(mockUpdateTag.mock.calls).toEqual([[announcementsTag]]);
   });
 
   it("opens an external link unchanged", async () => {
-    mockGetMyAnnouncement.mockResolvedValueOnce(
-      announcement("https://publisher.example/spring")
-    );
+    mockGetMyAnnouncement.mockResolvedValueOnce({
+      ok: true,
+      value: announcement("https://publisher.example/spring"),
+    });
 
     const { markAnnouncementAsReadAndNavigateAction } =
       await import("./actions");
 
     await expect(
-      markAnnouncementAsReadAndNavigateAction(announcementForm())
+      markAnnouncementAsReadAndNavigateAction(null, announcementForm())
     ).rejects.toThrow("NEXT_REDIRECT:https://publisher.example/spring");
   });
 
@@ -258,29 +322,36 @@ describe("markAnnouncementAsReadAndNavigateAction", () => {
   ])(
     "marks an announcement with %s read and stays on the inbox",
     async (_label, linkUrl) => {
-      mockGetMyAnnouncement.mockResolvedValueOnce(announcement(linkUrl));
+      mockGetMyAnnouncement.mockResolvedValueOnce({
+        ok: true,
+        value: announcement(linkUrl),
+      });
 
       const { markAnnouncementAsReadAndNavigateAction } =
         await import("./actions");
 
       await expect(
-        markAnnouncementAsReadAndNavigateAction(announcementForm())
-      ).resolves.toBeUndefined();
+        markAnnouncementAsReadAndNavigateAction(null, announcementForm())
+      ).resolves.toEqual({ message: "", ok: true });
       expect(mockMarkAnnouncementAsRead).toHaveBeenCalledOnce();
       expect(mockUpdateTag.mock.calls).toEqual([[announcementsTag]]);
       expect(mockRedirect).not.toHaveBeenCalled();
     }
   );
 
-  it("marks nothing for an announcement the reader cannot read", async () => {
-    mockGetMyAnnouncement.mockResolvedValueOnce(null);
+  it("says an announcement the reader cannot read was not found and marks nothing", async () => {
+    mockGetMyAnnouncement.mockResolvedValueOnce({ ok: true, value: null });
 
     const { markAnnouncementAsReadAndNavigateAction } =
       await import("./actions");
 
     await expect(
-      markAnnouncementAsReadAndNavigateAction(announcementForm())
-    ).resolves.toBeUndefined();
+      markAnnouncementAsReadAndNavigateAction(null, announcementForm())
+    ).resolves.toEqual({
+      message:
+        "The requested item could not be found. Go back and open it from the list.",
+      ok: false,
+    });
     expect(mockMarkAnnouncementAsRead).not.toHaveBeenCalled();
     expect(mockUpdateTag).not.toHaveBeenCalled();
     expect(mockRedirect).not.toHaveBeenCalled();
@@ -293,7 +364,7 @@ describe("markAnnouncementAsReadAndNavigateAction", () => {
       await import("./actions");
 
     await expect(
-      markAnnouncementAsReadAndNavigateAction(announcementForm())
+      markAnnouncementAsReadAndNavigateAction(null, announcementForm())
     ).rejects.toThrow("NEXT_REDIRECT:/en/login?returnTo=/announcements");
     expect(mockGetMyAnnouncement).not.toHaveBeenCalled();
     expect(mockMarkAnnouncementAsRead).not.toHaveBeenCalled();
@@ -302,13 +373,16 @@ describe("markAnnouncementAsReadAndNavigateAction", () => {
   it.each([
     ["an empty announcement ID", { announcementId: "" }],
     ["a form that names no tenant", { tenantId: "" }],
-  ])("reads nothing for %s", async (_label, values) => {
+  ])("answers %s with a message and reads nothing", async (_label, values) => {
     const { markAnnouncementAsReadAndNavigateAction } =
       await import("./actions");
 
     await expect(
-      markAnnouncementAsReadAndNavigateAction(announcementForm(values))
-    ).resolves.toBeUndefined();
+      markAnnouncementAsReadAndNavigateAction(null, announcementForm(values))
+    ).resolves.toEqual({
+      message: "Please check the information you entered.",
+      ok: false,
+    });
     expect(mockGetMyAnnouncement).not.toHaveBeenCalled();
     expect(mockMarkAnnouncementAsRead).not.toHaveBeenCalled();
   });
@@ -320,9 +394,56 @@ describe("markAnnouncementAsReadAndNavigateAction", () => {
       await import("./actions");
 
     await expect(
-      markAnnouncementAsReadAndNavigateAction(announcementForm())
+      markAnnouncementAsReadAndNavigateAction(null, announcementForm())
     ).rejects.toThrow("bug");
     expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  it("returns the reason the API refused and clears nothing", async () => {
+    mockMarkAnnouncementAsRead.mockResolvedValueOnce({
+      message: "refused",
+      ok: false,
+    });
+
+    const { markAnnouncementAsReadAndNavigateAction } =
+      await import("./actions");
+
+    await expect(
+      markAnnouncementAsReadAndNavigateAction(null, announcementForm())
+    ).resolves.toEqual({
+      message: "refused",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("refuses a form that names no supported locale", async () => {
+    const { markAnnouncementAsReadAndNavigateAction } =
+      await import("./actions");
+
+    await expect(
+      markAnnouncementAsReadAndNavigateAction(
+        null,
+        announcementForm({ locale: "xx" })
+      )
+    ).rejects.toThrow("names no supported locale");
+    expect(mockMarkAnnouncementAsRead).not.toHaveBeenCalled();
+  });
+
+  it("returns why the announcement could not be read and marks nothing", async () => {
+    mockGetMyAnnouncement.mockResolvedValueOnce({
+      message: "unreachable",
+      ok: false,
+    });
+
+    const { markAnnouncementAsReadAndNavigateAction } =
+      await import("./actions");
+
+    await expect(
+      markAnnouncementAsReadAndNavigateAction(null, announcementForm())
+    ).resolves.toEqual({ message: "unreachable", ok: false });
+    expect(mockMarkAnnouncementAsRead).not.toHaveBeenCalled();
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 });
@@ -334,7 +455,7 @@ describe("a request from another origin", () => {
       async () => {
         const { markAnnouncementAsReadAction } = await import("./actions");
 
-        return markAnnouncementAsReadAction(announcementForm());
+        return markAnnouncementAsReadAction(null, announcementForm());
       },
     ],
     [
@@ -342,7 +463,7 @@ describe("a request from another origin", () => {
       async () => {
         const { markAllAnnouncementsAsReadAction } = await import("./actions");
 
-        return markAllAnnouncementsAsReadAction(inboxForm());
+        return markAllAnnouncementsAsReadAction(null, inboxForm());
       },
     ],
     [
@@ -351,7 +472,10 @@ describe("a request from another origin", () => {
         const { markAnnouncementAsReadAndNavigateAction } =
           await import("./actions");
 
-        return markAnnouncementAsReadAndNavigateAction(announcementForm());
+        return markAnnouncementAsReadAndNavigateAction(
+          null,
+          announcementForm()
+        );
       },
     ],
   ])("%s is refused before anything is sent", async (_name, run) => {

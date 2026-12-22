@@ -1,5 +1,7 @@
 "use server";
 
+import type * as ActionForm from "@publira/ui-components/action-form";
+import { validationErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
@@ -17,11 +19,19 @@ import {
   withPublicSessionReauth,
 } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
-import { localeFormSchema } from "#lib/locale-form";
+import {
+  LOCALE_FIELD_NAME,
+  localeFormSchema,
+  requireFormLocale,
+} from "#lib/locale-form";
+import { getMessagesFor } from "#lib/messages";
 import { toSafeOperatorLinkUrl } from "#lib/operator-link";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
 
 const ANNOUNCEMENTS_RETURN_TO = "/announcements";
+
+/** No copy: the page's unread marks and count show the write went through. */
+const MARKED_AS_READ: ActionForm.State = { message: "", ok: true };
 
 const announcementIdFormSchema = z.string().trim().min(1).max(64);
 
@@ -43,9 +53,11 @@ const markAnnouncementAsReadAndNavigateFormSchema = z.object({
 });
 
 export const markAnnouncementAsReadAction = async (
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<void> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
+  const submittedLocale = requireFormLocale(formData.get(LOCALE_FIELD_NAME));
 
   const parsed = markAnnouncementAsReadFormSchema.safeParse(
     toFormDataInput(formData, {
@@ -56,7 +68,7 @@ export const markAnnouncementAsReadAction = async (
   );
 
   if (!parsed.success) {
-    return;
+    return { message: validationErrorMessage(submittedLocale), ok: false };
   }
 
   const { announcementId, locale, tenantId } = parsed.data;
@@ -67,26 +79,35 @@ export const markAnnouncementAsReadAction = async (
     tenantId
   );
 
-  await withPublicSessionReauth(
+  const result = await withPublicSessionReauth(
     locale,
     ANNOUNCEMENTS_RETURN_TO,
-    () => markAnnouncementAsRead(tenantId, announcementId, accessToken),
+    () => markAnnouncementAsRead(tenantId, announcementId, locale, accessToken),
     tenantId
   );
+
+  if (!result.ok) {
+    return result;
+  }
+
   updateTag(announcementsCacheTag(tenantId));
+
+  return MARKED_AS_READ;
 };
 
 export const markAllAnnouncementsAsReadAction = async (
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<void> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
+  const submittedLocale = requireFormLocale(formData.get(LOCALE_FIELD_NAME));
 
   const parsed = markAllAnnouncementsAsReadFormSchema.safeParse(
     toFormDataInput(formData, { locale: "value", tenantId: "value" })
   );
 
   if (!parsed.success) {
-    return;
+    return { message: validationErrorMessage(submittedLocale), ok: false };
   }
 
   const { locale, tenantId } = parsed.data;
@@ -97,19 +118,28 @@ export const markAllAnnouncementsAsReadAction = async (
     tenantId
   );
 
-  await withPublicSessionReauth(
+  const result = await withPublicSessionReauth(
     locale,
     ANNOUNCEMENTS_RETURN_TO,
-    () => markAllAnnouncementsAsRead(tenantId, accessToken),
+    () => markAllAnnouncementsAsRead(tenantId, locale, accessToken),
     tenantId
   );
+
+  if (!result.ok) {
+    return result;
+  }
+
   updateTag(announcementsCacheTag(tenantId));
+
+  return MARKED_AS_READ;
 };
 
 export const markAnnouncementAsReadAndNavigateAction = async (
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<void> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
+  const submittedLocale = requireFormLocale(formData.get(LOCALE_FIELD_NAME));
 
   const parsed = markAnnouncementAsReadAndNavigateFormSchema.safeParse(
     toFormDataInput(formData, {
@@ -120,7 +150,7 @@ export const markAnnouncementAsReadAndNavigateAction = async (
   );
 
   if (!parsed.success) {
-    return;
+    return { message: validationErrorMessage(submittedLocale), ok: false };
   }
 
   const { announcementId, locale, tenantId } = parsed.data;
@@ -131,29 +161,42 @@ export const markAnnouncementAsReadAndNavigateAction = async (
     tenantId
   );
 
-  const announcement = await withPublicSessionReauth(
+  const read = await withPublicSessionReauth(
     locale,
     ANNOUNCEMENTS_RETURN_TO,
     () => getMyAnnouncement(tenantId, announcementId, locale, accessToken),
     tenantId
   );
 
-  if (!announcement) {
-    return;
+  if (!read.ok) {
+    return read;
   }
 
-  await withPublicSessionReauth(
+  const announcement = read.value;
+
+  if (!announcement) {
+    const t = await getMessagesFor(locale);
+
+    return { message: t("errors.rpc.not-found"), ok: false };
+  }
+
+  const result = await withPublicSessionReauth(
     locale,
     ANNOUNCEMENTS_RETURN_TO,
-    () => markAnnouncementAsRead(tenantId, announcementId, accessToken),
+    () => markAnnouncementAsRead(tenantId, announcementId, locale, accessToken),
     tenantId
   );
+
+  if (!result.ok) {
+    return result;
+  }
+
   updateTag(announcementsCacheTag(tenantId));
 
   const linkUrl = toSafeOperatorLinkUrl(announcement.linkUrl);
 
   if (!linkUrl) {
-    return;
+    return MARKED_AS_READ;
   }
 
   // An operator writes `/series/SR01`, not `/ja/series/SR01`: the destination

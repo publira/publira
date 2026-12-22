@@ -272,14 +272,17 @@ describe("web-storefront announcements", () => {
     await expect(
       getMyAnnouncement(tenantId, announcementId, "en")
     ).resolves.toEqual({
-      body: "Body",
-      createdAt: "2026-04-05T10:00:00Z",
-      id: announcementId,
-      isRead: false,
-      linkUrl: "/series/S001",
-      locale: "ja",
-      publishedLocales: ["en", "ja"],
-      title: "Announcement",
+      ok: true,
+      value: {
+        body: "Body",
+        createdAt: "2026-04-05T10:00:00Z",
+        id: announcementId,
+        isRead: false,
+        linkUrl: "/series/S001",
+        locale: "ja",
+        publishedLocales: ["en", "ja"],
+        title: "Announcement",
+      },
     });
     expect(mockGetAnnouncement).toHaveBeenCalledWith(
       { announcementId, locale: "en", tenant: { tenantId } },
@@ -306,7 +309,10 @@ describe("web-storefront announcements", () => {
 
     await expect(
       getMyAnnouncement(`  ${tenantId}  `, `  ${announcementId}  `, "en")
-    ).resolves.toMatchObject({ id: announcementId });
+    ).resolves.toMatchObject({
+      ok: true,
+      value: { id: announcementId },
+    });
     expect(mockGetAnnouncement).toHaveBeenCalledWith(
       { announcementId, locale: "en", tenant: { tenantId } },
       expect.anything()
@@ -318,9 +324,15 @@ describe("web-storefront announcements", () => {
 
     await expect(
       getMyAnnouncement("TENANT001", announcementId, "en")
-    ).resolves.toBeNull();
-    await expect(getMyAnnouncement(tenantId, "N001", "en")).resolves.toBeNull();
-    await expect(getMyAnnouncement(tenantId, "   ", "en")).resolves.toBeNull();
+    ).resolves.toEqual({ ok: true, value: null });
+    await expect(getMyAnnouncement(tenantId, "N001", "en")).resolves.toEqual({
+      ok: true,
+      value: null,
+    });
+    await expect(getMyAnnouncement(tenantId, "   ", "en")).resolves.toEqual({
+      ok: true,
+      value: null,
+    });
     expect(mockGetAnnouncement).not.toHaveBeenCalled();
     expect(mockResolveAccessToken).not.toHaveBeenCalled();
   });
@@ -331,7 +343,7 @@ describe("web-storefront announcements", () => {
 
     await expect(
       getMyAnnouncement(tenantId, announcementId, "en")
-    ).resolves.toBeNull();
+    ).resolves.toEqual({ ok: true, value: null });
     expect(mockGetAnnouncement).not.toHaveBeenCalled();
   });
 
@@ -343,7 +355,7 @@ describe("web-storefront announcements", () => {
 
     await expect(
       getMyAnnouncement(tenantId, "33333333-3333-4333-8333-333333333333", "en")
-    ).resolves.toBeNull();
+    ).resolves.toEqual({ ok: true, value: null });
     expect(mockListAnnouncements).not.toHaveBeenCalled();
   });
 
@@ -353,10 +365,10 @@ describe("web-storefront announcements", () => {
 
     await expect(
       getMyAnnouncement(tenantId, announcementId, "en")
-    ).resolves.toBeNull();
+    ).resolves.toEqual({ ok: true, value: null });
   });
 
-  it("getMyAnnouncement: null when the API cannot be reached", async () => {
+  it("getMyAnnouncement: says the read failed when the API cannot be reached", async () => {
     const { getMyAnnouncement } = await importAnnouncements();
     mockGetAnnouncement.mockRejectedValueOnce(
       new ConnectError("upstream is down", Code.Unavailable)
@@ -364,7 +376,10 @@ describe("web-storefront announcements", () => {
 
     await expect(
       getMyAnnouncement(tenantId, announcementId, "en")
-    ).resolves.toBeNull();
+    ).resolves.toEqual({
+      message: "Could not connect to the server. Please try again later.",
+      ok: false,
+    });
   });
 
   it("getMyAnnouncement: a rejected session is thrown as unauthenticated, not as a bug", async () => {
@@ -394,29 +409,86 @@ describe("web-storefront announcements", () => {
     );
   });
 
-  it("markAnnouncementAsRead: false if no session", async () => {
-    const { markAnnouncementAsRead } = await importAnnouncements();
-    mockResolveAccessToken.mockResolvedValueOnce("");
+  it.each(["markAnnouncementAsRead", "markAllAnnouncementsAsRead"] as const)(
+    "%s: asks a reader with no session to sign in again without calling the API",
+    async (name) => {
+      const lib = await importAnnouncements();
+      mockResolveAccessToken.mockResolvedValueOnce("");
 
-    await expect(markAnnouncementAsRead("TENANT001", "N001")).resolves.toBe(
-      false
-    );
-  });
+      await expect(
+        name === "markAnnouncementAsRead"
+          ? lib.markAnnouncementAsRead(tenantId, announcementId, "en")
+          : lib.markAllAnnouncementsAsRead(tenantId, "en")
+      ).resolves.toEqual({
+        message: "Your session is no longer valid. Please sign in again.",
+        ok: false,
+      });
+      expect(mockMarkAnnouncementAsRead).not.toHaveBeenCalled();
+      expect(mockMarkAllAnnouncementsAsRead).not.toHaveBeenCalled();
+    }
+  );
 
-  it("markAnnouncementAsRead: true on API success", async () => {
+  it("markAnnouncementAsRead: marks the announcement it is given", async () => {
     const { markAnnouncementAsRead } = await importAnnouncements();
     mockMarkAnnouncementAsRead.mockResolvedValueOnce({ marked: true });
 
-    await expect(markAnnouncementAsRead("TENANT001", "N001")).resolves.toBe(
-      true
+    await expect(
+      markAnnouncementAsRead(tenantId, announcementId, "en")
+    ).resolves.toEqual({ ok: true });
+    expect(mockMarkAnnouncementAsRead).toHaveBeenCalledWith(
+      { announcementId, tenant: { tenantId } },
+      expect.anything()
     );
   });
 
-  it("markAllAnnouncementsAsRead: Return count", async () => {
+  it("markAllAnnouncementsAsRead: succeeds when nothing was left to mark", async () => {
     const { markAllAnnouncementsAsRead } = await importAnnouncements();
-    mockMarkAllAnnouncementsAsRead.mockResolvedValueOnce({ markedCount: 3 });
+    mockMarkAllAnnouncementsAsRead.mockResolvedValueOnce({ markedCount: 0 });
 
-    await expect(markAllAnnouncementsAsRead("TENANT001")).resolves.toBe(3);
+    await expect(markAllAnnouncementsAsRead(tenantId, "en")).resolves.toEqual({
+      ok: true,
+    });
+  });
+
+  it("the mark-as-read writes say why the API refused them", async () => {
+    const { markAllAnnouncementsAsRead, markAnnouncementAsRead } =
+      await importAnnouncements();
+
+    const refusal = new ConnectError("slow down", Code.ResourceExhausted);
+    mockMarkAnnouncementAsRead.mockRejectedValueOnce(refusal);
+    mockMarkAllAnnouncementsAsRead.mockRejectedValueOnce(refusal);
+
+    const refused = {
+      message:
+        "Too many requests in a short time. Please wait a moment and try again.",
+      ok: false,
+    };
+
+    await expect(
+      markAnnouncementAsRead(tenantId, announcementId, "en")
+    ).resolves.toEqual(refused);
+    await expect(markAllAnnouncementsAsRead(tenantId, "en")).resolves.toEqual(
+      refused
+    );
+  });
+
+  it.each([
+    ["a rejected session", Code.Unauthenticated],
+    ["a failure it cannot explain", Code.Internal],
+  ])("the mark-as-read writes throw %s", async (_label, code) => {
+    const { markAllAnnouncementsAsRead, markAnnouncementAsRead } =
+      await importAnnouncements();
+
+    const error = new ConnectError("boom", code);
+    mockMarkAnnouncementAsRead.mockRejectedValueOnce(error);
+    mockMarkAllAnnouncementsAsRead.mockRejectedValueOnce(error);
+
+    await expect(
+      markAnnouncementAsRead(tenantId, announcementId, "en")
+    ).rejects.toBe(error);
+    await expect(markAllAnnouncementsAsRead(tenantId, "en")).rejects.toBe(
+      error
+    );
   });
 });
 

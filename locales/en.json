@@ -6073,13 +6073,17 @@
       "list_error": "Could not display the announcements",
       "list_failed": "Could not load the announcements. Please try again later.",
       "list_heading": "Announcements",
+      "mark_all_read_failed": "Could not mark everything as read. Please try again later.",
+      "mark_read_aria": "Mark {$title} as read",
+      "mark_read_failed": "Could not mark it as read. Please try again later.",
       "open_and_mark_read": "Open and mark as read",
+      "open_and_mark_read_aria": "Open {$title} and mark it as read",
       "open_link": "Open link",
       "page_empty": "There are no announcements on this page.",
       "pagination_aria": "Announcements pagination",
       "read_failed": "Could not load the announcement. Please try again later.",
       "title": "Announcements",
-      "unread_on_page": "{$count} unread on this page"
+      "unread_on_page": "{$count :integer} unread on this page"
     },
     "auth": {
       "confirm_email": {
