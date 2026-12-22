@@ -73,12 +73,6 @@ export const viewerPageLabel = (page: number): string =>
   episodePageLabel(VIEWER_EPISODE_TITLE, page);
 
 /**
- * The accessible name of the region the viewer lays its pages out in, from
- * `storefront.episode.viewer.pages`.
- */
-export const VIEWER_PAGES_LABEL = "Comic pages";
-
-/**
  * The accessible name of the reader's progress slider, from
  * `storefront.episode.viewer.progress`. Its `aria-valuetext` names the pages on
  * screen and the page count, as "Pages 2-3 of 8".

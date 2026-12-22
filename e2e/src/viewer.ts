@@ -4,7 +4,6 @@ import type { Locator, Page } from "@playwright/test";
 import {
   episodePageLabel,
   VIEWER_EPISODE_TITLE,
-  VIEWER_PAGES_LABEL,
 } from "./scenarios/viewer-pages";
 
 /** How many forward turns reach the end of any episode the seeds hold. */
@@ -18,9 +17,10 @@ const TURN_SETTLE_MS = 1000;
  * into a hidden `<div>` before it moves it into place, and a search of the
  * whole page finds the canvases of that copy as well. A role locator leaves
  * hidden elements out, so what is looked for inside the region is found once.
+ * The class tells the region apart instead of its name, which is translated.
  */
 const viewerPages = (page: Page): Locator =>
-  page.getByRole("region", { exact: true, name: VIEWER_PAGES_LABEL });
+  page.getByRole("region").and(page.locator(".pcv-viewport"));
 
 /** The canvas the viewer lays out for one page of an episode. */
 export const episodePageCanvas = (
