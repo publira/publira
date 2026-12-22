@@ -145,6 +145,21 @@ describe("changePasswordAction", () => {
     expect(lastNotice()).toBe("password_change_failed");
   });
 
+  it("says the current password was wrong", async () => {
+    mockChangePublicPassword.mockResolvedValueOnce({
+      ok: false,
+      wrongPassword: true,
+    });
+
+    const { changePasswordAction } = await importActions();
+    await expect(changePasswordAction(changePasswordForm())).rejects.toThrow(
+      /NEXT_REDIRECT/u
+    );
+
+    expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
+    expect(lastNotice()).toBe("confirm_wrong_password");
+  });
+
   it.each([
     ["too_short", "password_too_short"],
     ["too_long", "password_too_long"],
@@ -480,7 +495,21 @@ describe("requestEmailChangeAction", () => {
     expect(lastNotice()).toBe("email_disposable_domain");
   });
 
-  it("keeps the general failure for a refusal that is not of the address", async () => {
+  it("says the current password was wrong", async () => {
+    mockRequestPublicEmailChange.mockResolvedValueOnce({
+      ok: false,
+      wrongPassword: true,
+    });
+    const { requestEmailChangeAction } = await importActions();
+
+    await expect(
+      requestEmailChangeAction(emailChangeForm({ currentPassword }))
+    ).rejects.toThrow(/NEXT_REDIRECT/u);
+
+    expect(lastNotice()).toBe("confirm_wrong_password");
+  });
+
+  it("keeps the general failure for a refusal of neither the address nor the password", async () => {
     mockRequestPublicEmailChange.mockResolvedValueOnce({ ok: false });
     const { requestEmailChangeAction } = await importActions();
 

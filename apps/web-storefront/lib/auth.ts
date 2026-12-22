@@ -1237,13 +1237,22 @@ export const confirmPublicPasswordReset = async (
 };
 
 /**
+ * Whether the API refused the password in `field`, which a reader confirms a
+ * change to their account with, as not the account's.
+ */
+const isWrongPasswordError = (cause: unknown, field: string): boolean =>
+  rpcErrorDisposition(cause) === "invalid-argument" &&
+  rpcErrorHasFieldViolation(cause, field);
+
+/**
  * What became of a password change: the session that replaces the one it
  * ended, or a refusal, with `passwordRefusal` naming the new password when
- * that is what the API refused.
+ * that is what the API refused, and `wrongPassword` set when it was the
+ * current one.
  */
 export type PasswordChangeOutcome =
   | { ok: true; session: PublicSession }
-  | { ok: false; passwordRefusal?: PasswordRefusal };
+  | { ok: false; passwordRefusal?: PasswordRefusal; wrongPassword?: true };
 
 /**
  * Change the signed-in reader's password and hand back the session that
@@ -1296,6 +1305,10 @@ export const changePublicPassword = async (
     }
 
     rethrowUnclassifiedRpcError(error);
+
+    if (isWrongPasswordError(error, "current_password")) {
+      return { ok: false, wrongPassword: true };
+    }
 
     return {
       ok: false,
@@ -1401,13 +1414,21 @@ const confirmationFields = (confirmation: AccountConfirmation) =>
     ? { password: confirmation.password }
     : freshConfirmationFields(confirmation);
 
+/**
+ * Whether the API took an email change, and, when it did not, whether it
+ * refused the new address or the password confirming the change.
+ */
+export type EmailChangeOutcome =
+  | { ok: true }
+  | { ok: false; emailRefusal?: EmailRefusal; wrongPassword?: true };
+
 export const requestPublicEmailChange = async (
   tenantId: string,
   currentEmail: string,
   newEmail: string,
   confirmation: AccountConfirmation,
   accessToken?: string
-): Promise<EmailSubmissionOutcome> => {
+): Promise<EmailChangeOutcome> => {
   const sid = await resolveAccessToken(accessToken);
 
   if (!sid) {
@@ -1434,6 +1455,10 @@ export const requestPublicEmailChange = async (
     }
 
     rethrowUnclassifiedRpcError(error);
+
+    if (isWrongPasswordError(error, "current_password")) {
+      return { ok: false, wrongPassword: true };
+    }
 
     return { emailRefusal: emailRefusalOf(error, "new_email"), ok: false };
   }
@@ -1774,9 +1799,14 @@ export const deleteMyIcon = async (
 /**
  * What became of an account deletion. `last_tenant_admin` is the tenant's last
  * active tenant admin, whom the API keeps so someone can still sign in to the
- * console; every other refusal is `failed`.
+ * console; `wrong_password` is a confirming password that is not the
+ * account's; every other refusal is `failed`.
  */
-export type DeleteMeOutcome = "deleted" | "failed" | "last_tenant_admin";
+export type DeleteMeOutcome =
+  | "deleted"
+  | "failed"
+  | "last_tenant_admin"
+  | "wrong_password";
 
 export const deleteMe = async (
   tenantId: string,
@@ -1813,6 +1843,10 @@ export const deleteMe = async (
       rpcErrorHasReason(error, RPC_ERROR_REASON.lastTenantAdmin)
     ) {
       return "last_tenant_admin";
+    }
+
+    if (isWrongPasswordError(error, "password")) {
+      return "wrong_password";
     }
 
     return "failed";

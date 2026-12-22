@@ -8,6 +8,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { accountCacheTag, deleteMe, updateMe } from "#lib/auth";
+import type { DeleteMeOutcome } from "#lib/auth";
 import {
   birthDateFormSchema,
   passkeyCredentialFormSchema,
@@ -28,7 +29,7 @@ import {
   settingsFormNotice,
   settingsNoticePath,
 } from "#lib/settings-notice";
-import type { SettingsScreen } from "#lib/settings-notice";
+import type { SettingsNotice, SettingsScreen } from "#lib/settings-notice";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
 
 import { parseDeleteAccountForm } from "./settings-form";
@@ -129,6 +130,15 @@ export const updateProfileAction = async (
   redirect(successPath);
 };
 
+const DELETE_REFUSAL_NOTICES = {
+  failed: "delete_failed",
+  last_tenant_admin: "delete_last_tenant_admin",
+  wrong_password: "confirm_wrong_password",
+} as const satisfies Record<
+  Exclude<DeleteMeOutcome, "deleted">,
+  SettingsNotice
+>;
+
 /**
  * Delete the account of a reader who confirms with their password. A refusal
  * returns to the settings screen with the reason; a deletion signs them out
@@ -179,9 +189,7 @@ export const deleteAccountAction = async (
       locale,
       tenantId,
       SETTINGS_RETURN_TO,
-      outcome === "last_tenant_admin"
-        ? "delete_last_tenant_admin"
-        : "delete_failed"
+      DELETE_REFUSAL_NOTICES[outcome]
     );
 
     redirect(errorPath);

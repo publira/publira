@@ -261,6 +261,7 @@ describe("deleteAccountAction", () => {
 
   it.each([
     ["a deletion the API refused", "failed", "delete_failed"],
+    ["a wrong password", "wrong_password", "confirm_wrong_password"],
     [
       "the tenant's last admin",
       "last_tenant_admin",
