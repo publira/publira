@@ -624,10 +624,10 @@ packages:
     dependency: "direct main"
     description:
       name: messageformat
-      sha256: a3eef4a62299e82eb9474666b11d326622288f20faa28c3994fe4c1d9014995c
+      sha256: "8f751c940455f4595498fc6ab46ac38251c4d898eceadb5bd12a57e816d9b154"
       url: "https://pub.dev"
     source: hosted
-    version: "0.1.0"
+    version: "0.2.0"
   meta:
     dependency: transitive
     description:
