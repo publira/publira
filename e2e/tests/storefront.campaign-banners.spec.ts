@@ -4,13 +4,20 @@ import { SEED_TENANT } from "../src/scenarios/multi-tenant";
 import { storefrontPath } from "../src/urls";
 
 /**
- * Where the three banners `db/seeds/dev/100_campaign_banners.sql` publishes
- * link, in the order the operator put them in.
+ * The three banners `db/seeds/dev/100_campaign_banners.sql` publishes, in the
+ * order the operator put them in: the alternative text that names each link,
+ * and where it leads.
  */
-const SEEDED_BANNER_LINKS = [
-  `/series/${SEED_TENANT.series.publicId}`,
-  `/labels/${SEED_TENANT.labelId}`,
-  "/series?free=1",
+const SEEDED_BANNERS = [
+  {
+    link: `/series/${SEED_TENANT.series.publicId}`,
+    name: `Read ${SEED_TENANT.series.title}`,
+  },
+  {
+    link: `/labels/${SEED_TENANT.labelId}`,
+    name: `Browse ${SEED_TENANT.labelName}`,
+  },
+  { link: "/series?free=1", name: "Browse series with free episodes" },
 ] as const;
 
 test.describe("web-storefront campaign banners", () => {
@@ -20,9 +27,9 @@ test.describe("web-storefront campaign banners", () => {
     await page.goto(storefrontPath("/"));
 
     const campaigns = page.getByRole("region", { name: "Campaigns" });
-    await expect(
-      campaigns.getByRole("link", { name: "Campaign banner" })
-    ).toHaveCount(SEEDED_BANNER_LINKS.length);
+    await expect(campaigns.getByRole("link")).toHaveCount(
+      SEEDED_BANNERS.length
+    );
     await expect
       .poll(() =>
         campaigns
@@ -31,7 +38,17 @@ test.describe("web-storefront campaign banners", () => {
             links.map((link) => link.getAttribute("href"))
           )
       )
-      .toEqual(SEEDED_BANNER_LINKS.map((link) => storefrontPath(link)));
+      .toEqual(SEEDED_BANNERS.map(({ link }) => storefrontPath(link)));
+
+    // The image is all a banner's link holds, so its alternative text is what
+    // tells one link from the next in a list of names.
+    await Promise.all(
+      SEEDED_BANNERS.map(({ link, name }) =>
+        expect(
+          campaigns.getByRole("link", { exact: true, name })
+        ).toHaveAttribute("href", storefrontPath(link))
+      )
+    );
 
     // The band stands above the work the page opens with.
     const bandBottom = await campaigns.evaluate(
@@ -98,7 +115,7 @@ test.describe("web-storefront campaign banners", () => {
     await expect(centred).toBeInViewport();
     await centred.click();
     await expect(page).toHaveURL(
-      new RegExp(`${storefrontPath(SEEDED_BANNER_LINKS[0])}$`, "u")
+      new RegExp(`${storefrontPath(SEEDED_BANNERS[0].link)}$`, "u")
     );
   });
 });

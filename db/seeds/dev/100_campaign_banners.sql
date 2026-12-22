@@ -10,6 +10,10 @@
 -- recorded as applied, which is what a save through the console records for a
 -- start it stores in the past.
 --
+-- The artwork carries no lettering, so each alternative text says where its
+-- banner leads instead: it is the whole name of the banner's link, and without
+-- one all three links would share the clients' generic name.
+--
 -- Only the landscape ratio is stored, at the three widths an upload is cut to:
 -- it is the ratio the site's band and the console's list draw, and a banner's
 -- image is otherwise stored the way an eye-catch is (`060_images.sql`). The
@@ -20,10 +24,10 @@ CREATE TEMP TABLE seed_campaign_banner ON COMMIT DROP AS
 SELECT *
 FROM (
     VALUES
-        (1, 'SeedBNNRAAA1', '/series/SeedSERSAAA1'),
-        (2, 'SeedBNNRAAA2', '/labels/SeedLABLAAA1'),
-        (3, 'SeedBNNRAAA3', '/series?free=1')
-) AS b (banner_no, public_id, link_url);
+        (1, 'SeedBNNRAAA1', '/series/SeedSERSAAA1', 'Read Seed Series 001'),
+        (2, 'SeedBNNRAAA2', '/labels/SeedLABLAAA1', 'Browse Seed Label 01'),
+        (3, 'SeedBNNRAAA3', '/series?free=1', 'Browse series with free episodes')
+) AS b (banner_no, public_id, link_url, alt_text);
 
 -- The widths `imageproc` cuts the landscape ratio to, with the heights they
 -- scale to. `file_size_bytes` is nominal, as it is for the eye-catches.
@@ -46,6 +50,7 @@ INSERT INTO campaign_banners (
     tenant_id,
     public_id,
     link_url,
+    alt_text,
     starts_at,
     ends_at,
     display_order,
@@ -58,6 +63,7 @@ SELECT
     ts.id,
     b.public_id,
     b.link_url,
+    b.alt_text,
     NOW() - INTERVAL '1 day',
     NOW() + INTERVAL '10 years',
     b.banner_no,
@@ -70,6 +76,7 @@ ON CONFLICT (id) DO UPDATE
 SET tenant_id = EXCLUDED.tenant_id,
     public_id = EXCLUDED.public_id,
     link_url = EXCLUDED.link_url,
+    alt_text = EXCLUDED.alt_text,
     starts_at = EXCLUDED.starts_at,
     ends_at = EXCLUDED.ends_at,
     display_order = EXCLUDED.display_order,
