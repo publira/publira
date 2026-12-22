@@ -109,8 +109,13 @@ Widget _coveredButton({
 
 /// A window-high list of forty rows built from a `children:` list, whose rows
 /// a finder matches only while they are on screen.
-Widget _longList({required void Function(int index) onRowTapped}) {
+Widget _longList({
+  required void Function(int index) onRowTapped,
+  ThemeData? theme,
+}) {
   return MaterialApp(
+    theme: theme,
+    themeAnimationStyle: AnimationStyle.noAnimation,
     home: Scaffold(
       body: ListView(
         key: const ValueKey('long-list'),
@@ -256,6 +261,38 @@ void main() {
 
       await tapVisible(tester, target, scrollable: list);
 
+      expect(tapped, 38);
+    });
+
+    testWidgets('is tapped after the list replaces its scroll position', (
+      tester,
+    ) async {
+      // A list depends on the theme for its scroll physics, and answers a
+      // change of it with a new position. The app's theme changes this way
+      // when the tenant's brand arrives after the screen is drawn.
+      final theme = ValueNotifier(ThemeData(colorSchemeSeed: Colors.blue));
+      addTearDown(theme.dispose);
+      await tester.pumpWidget(
+        ValueListenableBuilder<ThemeData>(
+          valueListenable: theme,
+          builder: (context, theme, _) =>
+              _longList(onRowTapped: (index) => tapped = index, theme: theme),
+        ),
+      );
+      final target = find.byKey(const ValueKey('row-38'));
+      expect(
+        find.byKey(const ValueKey('row-38'), skipOffstage: false),
+        findsNothing,
+      );
+      final before = tester.state<ScrollableState>(list).position;
+
+      onNextFrame(
+        tester,
+        () => theme.value = ThemeData(colorSchemeSeed: Colors.red),
+      );
+      await tapVisible(tester, target, scrollable: list);
+
+      expect(tester.state<ScrollableState>(list).position, isNot(same(before)));
       expect(tapped, 38);
     });
 
