@@ -8751,6 +8751,7 @@
         "processing_failed": "无法完成登录。请稍后再试。",
         "reset_done": "密码已重设。请使用新密码登录。",
         "session_revoked": "您的会话已过期。请重新登录。",
+        "setup_done": "管理员账户已创建。请使用该账户登录。",
         "submit": "登录",
         "title": "登录"
       },

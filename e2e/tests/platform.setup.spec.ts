@@ -183,6 +183,11 @@ test.describe("web-platform initial setup", () => {
     await page.waitForURL(
       (url) => url.pathname === "/login" && url.search === "?setup=done"
     );
+    await expect(
+      page.getByText(
+        "Your administrator account has been created. Sign in with it."
+      )
+    ).toBeVisible();
     expect(savedDefaultLocale()).toBe(SETUP_DEFAULT_LOCALE_CODE);
     expect(savedDefaultCurrency()).toBe(SETUP_DEFAULT_CURRENCY_CODE);
     expect(savedDefaultTimezone()).toBe(SETUP_TIMEZONE);

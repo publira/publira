@@ -8751,6 +8751,7 @@
         "processing_failed": "無法完成登入。請稍後再試。",
         "reset_done": "密碼已重設。請使用新密碼登入。",
         "session_revoked": "您的登入狀態已過期。請重新登入。",
+        "setup_done": "管理員帳戶已建立。請使用該帳戶登入。",
         "submit": "登入",
         "title": "登入"
       },

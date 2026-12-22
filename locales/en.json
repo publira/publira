@@ -8751,6 +8751,7 @@
         "processing_failed": "Could not sign you in. Please try again later.",
         "reset_done": "Your password has been reset. Sign in with the new password.",
         "session_revoked": "Your session has expired. Please sign in again.",
+        "setup_done": "Your administrator account has been created. Sign in with it.",
         "submit": "Sign in",
         "title": "Sign in"
       },

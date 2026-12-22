@@ -10,6 +10,7 @@ describe("parseLoginSearchParams", () => {
       nextPath: "/operators",
       passwordResetDone: true,
       sessionRevoked: false,
+      setupDone: false,
     });
   });
 
@@ -23,6 +24,7 @@ describe("parseLoginSearchParams", () => {
       nextPath: "/",
       passwordResetDone: false,
       sessionRevoked: false,
+      setupDone: false,
     });
   });
 
@@ -33,7 +35,13 @@ describe("parseLoginSearchParams", () => {
       nextPath: "/tenants",
       passwordResetDone: false,
       sessionRevoked: true,
+      setupDone: false,
     });
+  });
+
+  it("reads the finished first-run setup and ignores any other setup value", () => {
+    expect(parseLoginSearchParams({ setup: "done" }).setupDone).toBe(true);
+    expect(parseLoginSearchParams({ setup: "nope" }).setupDone).toBe(false);
   });
 
   it("ignores an unknown reason", () => {
@@ -41,6 +49,7 @@ describe("parseLoginSearchParams", () => {
       nextPath: "/",
       passwordResetDone: false,
       sessionRevoked: false,
+      setupDone: false,
     });
   });
 });
