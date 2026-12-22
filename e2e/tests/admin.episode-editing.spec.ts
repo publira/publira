@@ -56,6 +56,12 @@ test.describe("admin episode editing", () => {
     const editPath = `${WEB_ADMIN_BASE_URL}/series/${seriesId}/episodes/${episodeId}`;
 
     await page.goto(editPath);
+    // Above the heading, and as the target of the page upload form.
+    await expect(
+      page.getByText(
+        `E2E Episode Editing Series ${suffix} › E2E Episode Editing ${suffix}`
+      )
+    ).toHaveCount(2);
     await attachFiles(
       page.locator('input[name="pages"]'),
       [1, 2, 3].map((number) => ({

@@ -76,9 +76,9 @@ const renderForm = async () =>
   render(
     await EpisodePagesForm({
       episodeId: "EP001-ID",
-      episodePublicId: "EP001",
+      episodeTitle: "Chapter 1",
       seriesId: "SERIES001-ID",
-      seriesPublicId: "SERIES001",
+      seriesTitle: "Moonlit Harbor",
     })
   );
 
@@ -91,15 +91,15 @@ const renderBothForms = async () => {
   const [first, second] = await Promise.all([
     EpisodePagesForm({
       episodeId: "EP001-ID",
-      episodePublicId: "EP001",
+      episodeTitle: "Chapter 1",
       seriesId: "SERIES001-ID",
-      seriesPublicId: "SERIES001",
+      seriesTitle: "Moonlit Harbor",
     }),
     EpisodePagesForm({
       episodeId: "EP002-ID",
-      episodePublicId: "EP002",
+      episodeTitle: "Chapter 2",
       seriesId: "SERIES001-ID",
-      seriesPublicId: "SERIES001",
+      seriesTitle: "Moonlit Harbor",
     }),
   ]);
 
@@ -140,6 +140,12 @@ describe("EpisodePagesForm", () => {
     expect(
       screen.getByRole("button", { name: "Add page images" })
     ).toBeTruthy();
+  });
+
+  it("names the series and the episode the pages go to by their titles", async () => {
+    await renderForm();
+
+    expect(screen.getByText("Moonlit Harbor › Chapter 1")).toBeTruthy();
   });
 
   it("changes the input attributes and the wording when switching between ZIP and ePub", async () => {

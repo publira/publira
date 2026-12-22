@@ -11,17 +11,17 @@ import * as EpisodePages from "./episode-pages-upload-controls";
 
 interface EpisodePagesFormProps {
   seriesId: string;
-  seriesPublicId: string;
+  seriesTitle: string;
   episodeId: string;
-  episodePublicId: string;
+  episodeTitle: string;
 }
 
 /** Awaits the catalog for the progress bar's name, which is an attribute rather than a node. */
 export const EpisodePagesForm = async ({
   seriesId,
-  seriesPublicId,
+  seriesTitle,
   episodeId,
-  episodePublicId,
+  episodeTitle,
 }: EpisodePagesFormProps) => {
   const t = await getMessages();
 
@@ -55,7 +55,12 @@ export const EpisodePagesForm = async ({
               </Field.Label>
               <Field.Content>
                 <p className="text-sm text-muted-foreground">
-                  Series: {seriesPublicId} / Episode: {episodePublicId}
+                  <Suspense fallback={<SkeletonLine className="h-4 w-56" />}>
+                    <Message
+                      message="admin.series.episodes.context"
+                      values={{ episode: episodeTitle, series: seriesTitle }}
+                    />
+                  </Suspense>
                 </p>
               </Field.Content>
             </Field.Root>

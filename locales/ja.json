@@ -2468,6 +2468,7 @@
       "not_found": "対象のシリーズが見つかりませんでした。ページを再読み込みして、もう一度お試しください。",
       "episodes": {
         "title": "エピソード",
+        "context": "{$series} › {$episode}",
         "list_title": "エピソード一覧",
         "list_description": "シリーズ配下のエピソードを管理します。",
         "new_title": "エピソード新規作成",
