@@ -2,7 +2,7 @@
 title: Scheduled and maintenance jobs
 description: What publira worker does on its own schedule, how it catches up after downtime, how it retries outgoing mail, push, and cache revalidation, and when to run a job by hand with publiractl job.
 published: 2026-10-07
-updated: 2026-12-16
+updated: 2026-12-22
 ---
 
 Everything an install does without a request is done by `publira worker`: it publishes the episodes scheduled for now, tells the web apps which cached pages a change made stale, sends mail and push notifications, rebuilds the statistics and rankings, and deletes what has passed its retention period. Nothing else has to run on a timer, and no host cron or Kubernetes CronJob is needed. This page says what runs when, how to tell which job is behind a symptom, and how to run one by hand with `publiractl job`.
@@ -140,7 +140,8 @@ A worker that was stopped, or that ran without a working database, does nothing 
 | --- | --- |
 | The outbox | Sends every entry that was waiting. An entry a stopped worker was in the middle of is picked up again after 15 minutes |
 | Scheduled publication | Publishes every episode whose time passed, and notifies its followers |
-| Free reading periods, the tenant day rollover, pinned announcements, scheduled series | Mark stale every page whose boundary passed in the meantime, and take down every banner whose time ran out |
+| Free reading periods, the tenant day rollover, pinned announcements, scheduled series, campaign banners, campaign prices | Mark stale every page and banner whose boundary passed in the meantime, and take off the banner every announcement whose **Stop showing at** time passed |
+| Coin expiry | Writes the coin history entry of every grant that expired with coins unspent, dated when the grant expired |
 | Free after publication | Opens every episode whose day passed in the meantime, from that day |
 | Scheduled announcements | Delivers every announcement whose time passed, and notifies its readers |
 | The statistics and ranking chain | Rebuilds every day each tenant missed, in order, except the days whose analytics events have already passed their retention period, or were purged under a shorter period saved before: those are logged as missing and skipped, and cannot be rebuilt |
@@ -273,4 +274,4 @@ Every job can be run again, and alongside the worker's own pass of it:
 
 The one exception is timing: do not run `purge-orphan-images`, `purge-data-exports`, or `erase-tenants` while a backup of the bucket is being copied, as [Backup and restore](../2-deployments/9-backup-and-restore.md#1-stop-the-worker) describes.
 
-The publication, free reading period, day rollover, and pinned announcement jobs have no command of their own. To make them act, get the worker running.
+The jobs on the `ticker` queue, listed under [Workers that take some of the jobs](#workers-that-take-some-of-the-jobs), have no command of their own. To make them act, get a worker that takes the queue running.
