@@ -80,6 +80,19 @@ describe("EpisodeCampaignPricesDialog", () => {
     cleanup();
   });
 
+  // The Action refuses a period without either end, so the browser asks for
+  // both before the form is sent.
+  it("asks for both ends of the campaign period", () => {
+    openDialog(["EP1-ID"]);
+
+    expect(screen.getByLabelText<HTMLInputElement>(/^Starts/u).required).toBe(
+      true
+    );
+    expect(screen.getByLabelText<HTMLInputElement>(/^Ends/u).required).toBe(
+      true
+    );
+  });
+
   it("posts the checked episodes with the price in the tenant's currency", () => {
     openDialog(["EP1-ID", "EP2-ID"]);
 

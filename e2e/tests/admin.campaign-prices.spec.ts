@@ -52,11 +52,8 @@ const fillCampaign = async (scope: Locator, price: number) => {
     scope.getByRole("spinbutton", { name: /Campaign price/u }),
     String(price)
   );
-  await fillDateTime(
-    scope.getByLabel("Starts", { exact: true }),
-    period.startsAt
-  );
-  await fillDateTime(scope.getByLabel("Ends", { exact: true }), period.endsAt);
+  await fillDateTime(scope.getByLabel(/^Starts\W*$/u), period.startsAt);
+  await fillDateTime(scope.getByLabel(/^Ends\W*$/u), period.endsAt);
   await expectPeriodInputsAligned(scope);
 };
 

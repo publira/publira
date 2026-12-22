@@ -831,8 +831,8 @@ export const expectPeriodInputsAligned = async (
   scope: Locator | Page
 ): Promise<void> => {
   const [startsBox, endsBox] = await Promise.all([
-    scope.getByLabel("Starts", { exact: true }).boundingBox(),
-    scope.getByLabel("Ends", { exact: true }).boundingBox(),
+    scope.getByLabel(/^Starts\W*$/u).boundingBox(),
+    scope.getByLabel(/^Ends\W*$/u).boundingBox(),
   ]);
 
   expect(startsBox?.y).toBe(endsBox?.y);
