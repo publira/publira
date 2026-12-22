@@ -30,7 +30,8 @@ SELECT
     eiv.file_size_bytes,
     eiv.width,
     eiv.height
-FROM episode_images ei
+FROM episodes e
+    CROSS JOIN LATERAL episode_pages(e.id) ei
 JOIN LATERAL (
     SELECT content_type, file_size_bytes, width, height
     FROM episode_image_variants
@@ -38,10 +39,11 @@ JOIN LATERAL (
     ORDER BY width DESC
     LIMIT 1
 ) eiv ON true
-WHERE ei.tenant_id = sqlc.arg('tenant_id')
-    AND ei.episode_id = sqlc.arg('episode_id')
+WHERE e.tenant_id = sqlc.arg('tenant_id')
+    AND e.id = sqlc.arg('episode_id')
 ORDER BY ei.display_order ASC,
-    ei.created_at ASC;
+    ei.created_at ASC,
+    ei.id ASC;
 
 -- name: ListEpisodeImagesByEpisodePublicIDForTenant :many
 SELECT
@@ -54,9 +56,9 @@ SELECT
     eiv.file_size_bytes,
     eiv.width,
     eiv.height
-FROM episode_images ei
-    JOIN episodes e ON e.id = ei.episode_id
+FROM episodes e
     JOIN series s ON s.id = e.series_id
+    CROSS JOIN LATERAL episode_pages(e.id) ei
 JOIN LATERAL (
     SELECT content_type, file_size_bytes, width, height
     FROM episode_image_variants
@@ -67,7 +69,8 @@ JOIN LATERAL (
 WHERE s.tenant_id = $1
     AND e.public_id = $2
 ORDER BY ei.display_order ASC,
-    ei.created_at ASC;
+    ei.created_at ASC,
+    ei.id ASC;
 
 -- name: GetEpisodeImageAccessByIDForUser :one
 SELECT ei.id,
@@ -192,7 +195,8 @@ SELECT
     eiv.file_size_bytes,
     eiv.width,
     eiv.height
-FROM episode_images ei
+FROM episodes e
+    CROSS JOIN LATERAL episode_pages(e.id) ei
 JOIN LATERAL (
     SELECT content_type, file_size_bytes, width, height
     FROM episode_image_variants
@@ -200,9 +204,9 @@ JOIN LATERAL (
     ORDER BY width DESC
     LIMIT 1
 ) eiv ON true
-WHERE ei.tenant_id = sqlc.arg('tenant_id')
-    AND ei.episode_id = sqlc.arg('episode_id')
-    AND episode_page_in_preview(ei.episode_id, ei.id)
+WHERE e.tenant_id = sqlc.arg('tenant_id')
+    AND e.id = sqlc.arg('episode_id')
+    AND episode_page_in_preview(e.id, ei.id)
 ORDER BY ei.display_order ASC,
     ei.created_at ASC,
     ei.id ASC;
@@ -213,17 +217,14 @@ ORDER BY ei.display_order ASC,
 -- each with the size of its smallest stored rendition, which is the one
 -- image-server renders the preview from.
 --
--- A page is an image row with at least one stored rendition. An upload writes
--- the row before its renditions and outside a transaction, so a failed one can
--- leave a row with none; ListEpisodeImagesByEpisodeID never shows such a row
--- to a reader, and neither does this. GetEpisodePreviewImageByIDForTenant
--- counts pages the same way and in the same order, so the pages this lists
--- are the pages that route serves.
+-- GetEpisodePreviewImageByIDForTenant counts the same pages in the same order,
+-- so the pages this lists are the pages that route serves.
 SELECT ei.id,
     ei.display_order,
     eiv.width,
     eiv.height
-FROM episode_images ei
+FROM episodes e
+    CROSS JOIN LATERAL episode_pages(e.id) ei
 JOIN LATERAL (
     SELECT width, height
     FROM episode_image_variants
@@ -231,8 +232,8 @@ JOIN LATERAL (
     ORDER BY width ASC
     LIMIT 1
 ) eiv ON true
-WHERE ei.tenant_id = sqlc.arg('tenant_id')
-    AND ei.episode_id = sqlc.arg('episode_id')
+WHERE e.tenant_id = sqlc.arg('tenant_id')
+    AND e.id = sqlc.arg('episode_id')
 ORDER BY ei.display_order ASC,
     ei.created_at ASC,
     ei.id ASC
@@ -242,9 +243,8 @@ LIMIT sqlc.arg('page_count')::int4;
 -- One page's preview source: the smallest stored rendition of a page that is
 -- among the first `page_count` of its episode. A later page is no row at all,
 -- so the preview route cannot be walked through a whole body. Pages are
--- counted as ListEpisodePreviewImagesByEpisodeID counts them, skipping an
--- image row that has no rendition, so the two agree on which pages open the
--- body.
+-- counted as ListEpisodePreviewImagesByEpisodeID counts them, so the two agree
+-- on which pages open the body.
 --
 -- Neither the price nor the age rule is read: the preview is unreadable by
 -- construction, so anyone who may see the episode at all may hold it. Whether
@@ -273,13 +273,7 @@ WHERE ei.id = sqlc.arg('id')
     AND s.tenant_id = sqlc.arg('tenant_id')
     AND ei.id IN (
         SELECT opening.id
-        FROM episode_images opening
-        WHERE opening.episode_id = ei.episode_id
-            AND EXISTS (
-                SELECT 1
-                FROM episode_image_variants rendition
-                WHERE rendition.episode_image_id = opening.id
-            )
+        FROM episode_pages(ei.episode_id) opening
         ORDER BY opening.display_order ASC,
             opening.created_at ASC,
             opening.id ASC
@@ -296,9 +290,10 @@ WHERE tenant_id = sqlc.arg('tenant_id')
 -- name: CountEpisodeImagesByEpisodeID :one
 -- How many pages the body has, which bounds where its spreads may start.
 SELECT COUNT(*)::int4 AS page_count
-FROM episode_images
-WHERE tenant_id = sqlc.arg('tenant_id')
-    AND episode_id = sqlc.arg('episode_id');
+FROM episodes e
+    CROSS JOIN LATERAL episode_pages(e.id)
+WHERE e.tenant_id = sqlc.arg('tenant_id')
+    AND e.id = sqlc.arg('episode_id');
 
 -- name: UpdateEpisodeImageDisplayOrderByIDForEpisode :execrows
 -- Answers the rows it moved, so a reorder that finds a page gone is refused
