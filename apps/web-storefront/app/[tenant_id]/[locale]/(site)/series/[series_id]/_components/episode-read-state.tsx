@@ -12,14 +12,16 @@ import type { SeriesProgressItem } from "#lib/reading-progress";
 import { resolveContinueOffer } from "../_lib/continue-offer";
 
 /**
- * Where this reader stands in the series, or nowhere when that could not be
- * established.
+ * Where this reader stands in the series, or nowhere when the API answered
+ * that it could not say.
  *
- * A failure ends here rather than propagating. Every row of the episode list
- * reads the same request-memoized answer, so a failure that threw would take
- * the whole list down over a decoration on one of its rows; the reading action
- * above the list makes the same read and answers a failure by pointing at the
- * first episode.
+ * Only that answer ends here. A failure `getMySeriesProgress` could not
+ * classify is thrown on, to the `EpisodeReadStateErrorCatch` the page puts
+ * around each mark with the empty mark as its fallback. Every row of the
+ * episode list reads the same request-memoized answer, so the catch keeps the
+ * failure to the decoration on each row rather than taking the list down,
+ * while the reading action above the list, which makes the same read, replaces
+ * its button with the failure and says so.
  */
 const readSeriesProgress = async (
   tenantId: string,
@@ -30,25 +32,15 @@ const readSeriesProgress = async (
   progress: SeriesProgressItem | null;
   signedIn: boolean;
 }> => {
-  const empty = {
-    finishedEpisodePublicIds: [],
-    progress: null,
-    signedIn: false,
-  };
+  const result = await getMySeriesProgress(tenantId, seriesId, locale);
 
-  try {
-    const result = await getMySeriesProgress(tenantId, seriesId, locale);
-
-    return result.ok
-      ? {
-          finishedEpisodePublicIds: result.finishedEpisodePublicIds,
-          progress: result.progress,
-          signedIn: result.signedIn,
-        }
-      : empty;
-  } catch {
-    return empty;
-  }
+  return result.ok
+    ? {
+        finishedEpisodePublicIds: result.finishedEpisodePublicIds,
+        progress: result.progress,
+        signedIn: result.signedIn,
+      }
+    : { finishedEpisodePublicIds: [], progress: null, signedIn: false };
 };
 
 /** The width the mark keeps whether or not a dot lands in it. */

@@ -55,11 +55,15 @@ export const ReadingActionLink = ({
  * `<Suspense>`: the series detail around it stays on the shared public cache
  * and its static shell is unchanged.
  *
- * A failed read leaves the button pointing at the first episode rather than
- * replacing it with an error. The action is public and complete without the
- * private read — what the failure costs is the reader's place in the series,
- * and a page that answers "start here" is a better answer than one whose only
- * action has become a notice.
+ * A failure the API answers with leaves the button pointing at the first
+ * episode rather than replacing it with an error. The action is public and
+ * complete without the private read — what the failure costs is the reader's
+ * place in the series, and a page that answers "start here" is a better answer
+ * than one whose only action has become a notice. A failure
+ * `getMySeriesProgress` could not classify is not that answer: it is thrown on
+ * to the `SectionErrorBoundary` the page wraps this in, which replaces the
+ * button with the failure and its error ID, so an unexpected failure is
+ * reported rather than passed off as a reader with no place to resume.
  */
 export const SeriesReadingAction = async ({
   episodes,
