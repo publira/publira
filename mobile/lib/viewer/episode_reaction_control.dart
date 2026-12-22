@@ -3,6 +3,7 @@ import 'package:publira/api/error_details.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_repository.dart';
+import 'package:publira/catalog/catalog_states.dart';
 import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/models/episode_detail.dart';
@@ -220,29 +221,34 @@ class _EpisodeReactionControlState extends State<EpisodeReactionControl> {
             label: AutospacedText(messages.viewerReactionSignIn),
           )
         else
-          FilledButton.icon(
-            key: const ValueKey('episode-reaction-press'),
-            onPressed:
-                _loading ||
-                    _submitting ||
-                    atMaximum ||
-                    refusedAsCredited ||
-                    refusedAsStaff
-                ? null
-                : _react,
-            icon: Icon(
-              reaction?.score == 0 || reaction == null
-                  ? Icons.favorite_border
-                  : Icons.favorite,
-            ),
-            label: AutospacedText(
-              _submitting
-                  ? messages.viewerReactionSubmitting
-                  : reaction != null && reaction.allowsMultiplePresses
-                  ? messages.viewerReactionScore(
-                      score: messages.formatInteger(reaction.score),
-                    )
-                  : messages.viewerReactionPress,
+          RetryHold(
+            key: ObjectKey(error),
+            wait: failureRetryAfter(error),
+            builder: (context, held) => FilledButton.icon(
+              key: const ValueKey('episode-reaction-press'),
+              onPressed:
+                  held ||
+                      _loading ||
+                      _submitting ||
+                      atMaximum ||
+                      refusedAsCredited ||
+                      refusedAsStaff
+                  ? null
+                  : _react,
+              icon: Icon(
+                reaction?.score == 0 || reaction == null
+                    ? Icons.favorite_border
+                    : Icons.favorite,
+              ),
+              label: AutospacedText(
+                _submitting
+                    ? messages.viewerReactionSubmitting
+                    : reaction != null && reaction.allowsMultiplePresses
+                    ? messages.viewerReactionScore(
+                        score: messages.formatInteger(reaction.score),
+                      )
+                    : messages.viewerReactionPress,
+              ),
             ),
           ),
         const SizedBox(height: 8),
@@ -262,7 +268,11 @@ class _EpisodeReactionControlState extends State<EpisodeReactionControl> {
                 ? messages.viewerReactionReaderCredited
                 : refusedAsStaff
                 ? messages.viewerReactionReaderIsStaff
-                : messages.viewerReactionFailed,
+                : catalogFailureCopy(
+                    messages,
+                    error,
+                    messages.viewerReactionFailed,
+                  ),
             textAlign: TextAlign.center,
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),

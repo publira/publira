@@ -161,8 +161,8 @@ class CreatorPagesHeader extends StatelessWidget {
   }
 }
 
-/// What a failed `CreatorService` read says: the transport and the session
-/// in the app's shared words, a page the reader may no longer read as
+/// What a failed `CreatorService` read says: the transport, the session, and a
+/// rate limit in the app's shared words, a page the reader may no longer read as
 /// [CreatorFailureKind.unavailable] is, and anything else as [fallback].
 String creatorFailureCopy(
   AppMessages messages,
@@ -171,6 +171,7 @@ String creatorFailureCopy(
 }) => switch (failure.kind) {
   CreatorFailureKind.network => messages.errorsRpcUnavailable,
   CreatorFailureKind.sessionExpired => messages.errorsRpcUnauthenticated,
+  CreatorFailureKind.rateLimited => messages.errorsRpcRateLimited,
   CreatorFailureKind.unavailable => messages.creatorPagesNotFound,
   CreatorFailureKind.unexpected => fallback,
 };

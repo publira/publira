@@ -15,6 +15,7 @@ import 'support/fake_catalog_repository.dart';
 import 'support/fake_links.dart';
 import 'support/fake_page_repository.dart';
 import 'support/pump_until.dart';
+import 'support/rate_limit.dart';
 
 void main() {
   final seriesId = fixtureSeries.first.id;
@@ -161,6 +162,21 @@ void main() {
     await pumpUntilFound(tester, find.byKey(const ValueKey('page-not-found')));
 
     expect(find.text('This page is no longer available.'), findsOneWidget);
+  });
+
+  testWidgets('holds the retry of a rate-limited page back', (tester) async {
+    pages.getFailure = const PageFailure(
+      PageFailureKind.rateLimited,
+      retryAfter: rateLimitWait,
+    );
+    await openPage(tester, '/privacy');
+    await pumpUntilFound(tester, find.byKey(const ValueKey('page-retry')));
+
+    expect(find.text(rateLimitCopy), findsOneWidget);
+    await expectHeldForRateLimit(
+      tester,
+      find.byKey(const ValueKey('page-retry')),
+    );
   });
 
   testWidgets('offers a retry when the page could not be read', (tester) async {

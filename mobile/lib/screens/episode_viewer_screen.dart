@@ -682,7 +682,7 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
               message: _errorCopy(messages, snapshot.error),
               action: RetryHold(
                 key: ObjectKey(snapshot.error),
-                wait: catalogRetryAfter(snapshot.error),
+                wait: failureRetryAfter(snapshot.error),
                 builder: (context, held) => FilledButton(
                   onPressed: held ? null : _reload,
                   child: AutospacedText(messages.commonRetry),
@@ -1284,6 +1284,8 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
             _reload();
           case PurchaseFailureKind.network:
             report(messages.errorsRpcUnavailable);
+          case PurchaseFailureKind.rateLimited:
+            report(messages.errorsRpcRateLimited);
           case PurchaseFailureKind.storeUnavailable:
             report(messages.purchaseStoreUnavailable);
           case PurchaseFailureKind.notSold || PurchaseFailureKind.gone:
@@ -1299,7 +1301,6 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
               PurchaseFailureKind.promotionCodeNotApplicable ||
               PurchaseFailureKind.promotionCodeNotInApp ||
               PurchaseFailureKind.promotionCodeRateLimited ||
-              PurchaseFailureKind.rateLimited ||
               PurchaseFailureKind.serverFault ||
               PurchaseFailureKind.unexpected:
             report(messages.purchaseSubscriptionFailed);

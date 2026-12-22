@@ -11,6 +11,7 @@ import 'support/fake_auth.dart';
 import 'support/fake_catalog_repository.dart';
 import 'support/fake_page_repository.dart';
 import 'support/pump_until.dart';
+import 'support/rate_limit.dart';
 
 void main() {
   late GoRouter router;
@@ -147,6 +148,21 @@ void main() {
     await pumpUntilFound(tester, find.byKey(const ValueKey('pages-empty')));
 
     expect(find.text('This site has not published any pages.'), findsOneWidget);
+  });
+
+  testWidgets('holds the retry of a rate-limited list back', (tester) async {
+    pages.listPagesFailure = const PageFailure(
+      PageFailureKind.rateLimited,
+      retryAfter: rateLimitWait,
+    );
+    await pumpApp(tester, initialLocation: AppRoutes.accountPages);
+    await pumpUntilFound(tester, find.byKey(const ValueKey('pages-retry')));
+
+    expect(find.text(rateLimitCopy), findsOneWidget);
+    await expectHeldForRateLimit(
+      tester,
+      find.byKey(const ValueKey('pages-retry')),
+    );
   });
 
   testWidgets('offers a retry when the list could not be read', (tester) async {

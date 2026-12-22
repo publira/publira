@@ -244,7 +244,7 @@ class _DetailMessage extends StatelessWidget {
             const SizedBox(height: 16),
             RetryHold(
               key: ObjectKey(failure),
-              wait: catalogRetryAfter(failure),
+              wait: failureRetryAfter(failure),
               builder: (context, held) => FilledButton(
                 onPressed: held ? null : onAction,
                 child: AutospacedText(actionLabel),

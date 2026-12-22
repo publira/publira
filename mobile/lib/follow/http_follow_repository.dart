@@ -183,6 +183,13 @@ class HttpFollowRepository implements FollowRepository {
     if (error.isUnavailable) {
       return FollowFailure(FollowFailureKind.network, message: error.message);
     }
+    if (error.code == 'resource_exhausted') {
+      return FollowFailure(
+        FollowFailureKind.rateLimited,
+        message: error.message,
+        retryAfter: error.retryAfter,
+      );
+    }
     return switch (error.code) {
       'unauthenticated' => FollowFailure(
         FollowFailureKind.sessionExpired,

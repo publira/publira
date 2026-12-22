@@ -20,6 +20,7 @@ import 'support/fake_catalog_repository.dart';
 import 'support/fake_notification_repository.dart';
 import 'support/fake_push.dart';
 import 'support/pump_until.dart';
+import 'support/rate_limit.dart';
 import 'support/session_refusal.dart';
 import 'support/tooltip.dart';
 
@@ -524,6 +525,24 @@ void main() {
       await pumpUntilRouteSettled(
         tester,
         find.byKey(const ValueKey('notifications-empty')),
+      );
+    });
+
+    testWidgets('holds the retry of a rate-limited inbox back', (tester) async {
+      repository.listFailure = const NotificationFailure(
+        NotificationFailureKind.rateLimited,
+        retryAfter: rateLimitWait,
+      );
+      await pumpApp(tester, initialLocation: AppRoutes.notifications);
+      await pumpUntilRouteSettled(
+        tester,
+        find.byKey(const ValueKey('notifications-error')),
+      );
+
+      expect(find.text(rateLimitCopy), findsOne);
+      await expectHeldForRateLimit(
+        tester,
+        find.byKey(const ValueKey('notifications-retry')),
       );
     });
 

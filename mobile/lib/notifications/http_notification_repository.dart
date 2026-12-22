@@ -158,6 +158,13 @@ class HttpNotificationRepository implements NotificationRepository {
         message: error.message,
       );
     }
+    if (error.code == 'resource_exhausted') {
+      return NotificationFailure(
+        NotificationFailureKind.rateLimited,
+        message: error.message,
+        retryAfter: error.retryAfter,
+      );
+    }
     return NotificationFailure(
       error.code == 'unauthenticated'
           ? NotificationFailureKind.sessionExpired

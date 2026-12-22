@@ -12,6 +12,7 @@ import 'support/fake_catalog_repository.dart';
 import 'support/fake_creator_repository.dart';
 import 'support/fake_links.dart';
 import 'support/pump_until.dart';
+import 'support/rate_limit.dart';
 
 void main() {
   const harbor = MyCreator(
@@ -244,6 +245,26 @@ void main() {
 
       expect(entry, findsNothing);
     });
+  });
+
+  testWidgets("holds the retry of an Author's rate-limited pages back", (
+    tester,
+  ) async {
+    creators.failure = const CreatorFailure(
+      CreatorFailureKind.rateLimited,
+      retryAfter: rateLimitWait,
+    );
+    await pumpApp(tester, AppRoutes.accountCreatorPages);
+    await pumpUntilFound(
+      tester,
+      find.byKey(const ValueKey('creator-pages-retry')),
+    );
+
+    expect(find.text(rateLimitCopy), findsOneWidget);
+    await expectHeldForRateLimit(
+      tester,
+      find.byKey(const ValueKey('creator-pages-retry')),
+    );
   });
 
   group("an Author's page", () {

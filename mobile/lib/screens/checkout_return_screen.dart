@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:publira/catalog/catalog_states.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/purchase/purchase_failure.dart';
 import 'package:publira/purchase/purchase_repository.dart';
@@ -134,11 +135,14 @@ class _CheckoutReturnScreenState extends State<CheckoutReturnScreen> {
             );
           }
           return _ReturnMessage(
-            message:
-                error is PurchaseFailure &&
-                    error.kind == PurchaseFailureKind.network
-                ? messages.errorsRpcUnavailable
-                : messages.viewerLoadFailed,
+            message: switch (error) {
+              PurchaseFailure(kind: PurchaseFailureKind.network) =>
+                messages.errorsRpcUnavailable,
+              PurchaseFailure(kind: PurchaseFailureKind.rateLimited) =>
+                messages.errorsRpcRateLimited,
+              _ => messages.viewerLoadFailed,
+            },
+            failure: error,
             actionLabel: messages.commonRetry,
             onAction: _resolve,
           );
@@ -153,11 +157,15 @@ class _ReturnMessage extends StatelessWidget {
     required this.message,
     required this.actionLabel,
     required this.onAction,
+    this.failure,
   });
 
   final String message;
   final String actionLabel;
   final VoidCallback onAction;
+
+  /// The failure [message] reports, whose rate limit holds [onAction] back.
+  final Object? failure;
 
   @override
   Widget build(BuildContext context) {
@@ -170,9 +178,13 @@ class _ReturnMessage extends StatelessWidget {
           children: [
             AutospacedText(message, textAlign: TextAlign.center),
             const SizedBox(height: 16),
-            FilledButton(
-              onPressed: onAction,
-              child: AutospacedText(actionLabel),
+            RetryHold(
+              key: ObjectKey(failure),
+              wait: failureRetryAfter(failure),
+              builder: (context, held) => FilledButton(
+                onPressed: held ? null : onAction,
+                child: AutospacedText(actionLabel),
+              ),
             ),
           ],
         ),

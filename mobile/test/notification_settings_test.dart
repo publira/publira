@@ -11,6 +11,7 @@ import 'package:publira/router.dart';
 import 'support/fake_auth.dart';
 import 'support/fake_catalog_repository.dart';
 import 'support/pump_until.dart';
+import 'support/rate_limit.dart';
 
 void main() {
   late FakeAuthRepository repository;
@@ -363,6 +364,26 @@ void main() {
           matching: find.text(
             'Could not connect to the server. Please try again later.',
           ),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a rate-limited change says to wait', (tester) async {
+      repository.updateNotificationSettingsFailure = const AuthFailure(
+        AuthFailureKind.rateLimited,
+      );
+      await pumpApp(tester);
+      await showRow(tester, cellSwitch(commentsInbox));
+
+      await tester.tap(cellSwitch(commentsInbox));
+      await tester.pumpAndSettle();
+
+      expect(cellValue(tester, commentsInbox), isTrue);
+      expect(
+        find.descendant(
+          of: preferencesFailure,
+          matching: find.text(rateLimitCopy),
         ),
         findsOneWidget,
       );

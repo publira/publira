@@ -96,6 +96,8 @@ class _BuyCoinPackButtonState extends State<BuyCoinPackButton> {
           break;
         case PurchaseFailureKind.network:
           say(messages.errorsRpcUnavailable);
+        case PurchaseFailureKind.rateLimited:
+          say(messages.errorsRpcRateLimited);
         case PurchaseFailureKind.storeUnavailable:
           say(messages.purchaseStoreUnavailable);
         case PurchaseFailureKind.notSold || PurchaseFailureKind.gone:
@@ -112,7 +114,6 @@ class _BuyCoinPackButtonState extends State<BuyCoinPackButton> {
             PurchaseFailureKind.promotionCodeNotApplicable ||
             PurchaseFailureKind.promotionCodeNotInApp ||
             PurchaseFailureKind.promotionCodeRateLimited ||
-            PurchaseFailureKind.rateLimited ||
             PurchaseFailureKind.serverFault ||
             PurchaseFailureKind.unexpected:
           say(messages.purchaseStartFailed);
