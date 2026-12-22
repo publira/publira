@@ -379,6 +379,7 @@ const throwMyAnnouncementFailure = (
 /**
  * Session-authorized get-by-id. A form-supplied `linkUrl` is not a substitute.
  *
+ * `null` is a missing row, and `ok: false` a failure the API classified.
  * A session the API rejects is thrown as an `Unauthenticated` `ConnectError`,
  * rebuilt here outside the cache scope, so `withPublicSessionReauth` sends the
  * reader to sign in again; an unexpected failure is thrown as a plain error.
@@ -388,7 +389,7 @@ export const getMyAnnouncement = async (
   announcementId: string,
   locale: Locale,
   sessionId?: string
-): Promise<MyAnnouncementDetail | null> => {
+): Promise<CachedReadResult<MyAnnouncementDetail | null>> => {
   const result = await readMyAnnouncementFor(
     tenantId,
     announcementId,
@@ -397,13 +398,11 @@ export const getMyAnnouncement = async (
   );
 
   if ("value" in result) {
-    return result.value;
+    return { ok: true, value: result.value };
   }
 
-  // A read the API could not answer leaves the action that asked nothing to
-  // open, the same as a missing row: it simply does not navigate.
   if (result.failure === "unavailable") {
-    return null;
+    return { message: result.message, ok: false };
   }
 
   return throwMyAnnouncementFailure(result.failure);
@@ -507,19 +506,28 @@ export const getAnnouncementForReader = async (
   return throwMyAnnouncementFailure(result.failure);
 };
 
+/** Whether the write went through, and what to tell the reader when it did not. */
+export type MarkAnnouncementsResult =
+  | { message: string; ok: false }
+  | { ok: true };
+
 export const markAnnouncementAsRead = async (
   tenantId: string,
   announcementId: string,
+  locale: Locale,
   sessionId?: string
-): Promise<boolean> => {
-  const sid = await resolveAccessToken(sessionId);
+): Promise<MarkAnnouncementsResult> => {
+  const [t, sid] = await Promise.all([
+    getMessagesFor(locale),
+    resolveAccessToken(sessionId),
+  ]);
 
   if (!sid) {
-    return false;
+    return { message: t("errors.rpc.unauthenticated"), ok: false };
   }
 
   try {
-    const response = await apiClient.auth.markAnnouncementAsRead(
+    await apiClient.auth.markAnnouncementAsRead(
       {
         announcementId,
         tenant: { tenantId },
@@ -527,7 +535,7 @@ export const markAnnouncementAsRead = async (
       buildSessionHeaders(sid)
     );
 
-    return Boolean(response.marked);
+    return { ok: true };
   } catch (error) {
     if (isUnauthenticatedRpcError(error)) {
       throw error;
@@ -535,29 +543,40 @@ export const markAnnouncementAsRead = async (
 
     rethrowUnclassifiedRpcError(error);
 
-    return false;
+    return {
+      message: rpcErrorMessage(
+        error,
+        t("storefront.announcements.mark_read_failed"),
+        { locale }
+      ),
+      ok: false,
+    };
   }
 };
 
 export const markAllAnnouncementsAsRead = async (
   tenantId: string,
+  locale: Locale,
   sessionId?: string
-): Promise<number> => {
-  const sid = await resolveAccessToken(sessionId);
+): Promise<MarkAnnouncementsResult> => {
+  const [t, sid] = await Promise.all([
+    getMessagesFor(locale),
+    resolveAccessToken(sessionId),
+  ]);
 
   if (!sid) {
-    return 0;
+    return { message: t("errors.rpc.unauthenticated"), ok: false };
   }
 
   try {
-    const response = await apiClient.auth.markAllAnnouncementsAsRead(
+    await apiClient.auth.markAllAnnouncementsAsRead(
       {
         tenant: { tenantId },
       },
       buildSessionHeaders(sid)
     );
 
-    return response.markedCount;
+    return { ok: true };
   } catch (error) {
     if (isUnauthenticatedRpcError(error)) {
       throw error;
@@ -565,7 +584,14 @@ export const markAllAnnouncementsAsRead = async (
 
     rethrowUnclassifiedRpcError(error);
 
-    return 0;
+    return {
+      message: rpcErrorMessage(
+        error,
+        t("storefront.announcements.mark_all_read_failed"),
+        { locale }
+      ),
+      ok: false,
+    };
   }
 };
 

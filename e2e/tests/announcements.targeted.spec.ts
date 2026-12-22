@@ -81,7 +81,9 @@ test.describe("web-storefront targeted announcements", () => {
 
     const row = announcementArticle(page, targeted.title);
     await expect(row.getByText("Unread", { exact: true })).toBeVisible();
-    await row.getByRole("button", { name: "Mark as read" }).click();
+    await row
+      .getByRole("button", { name: `Mark ${targeted.title} as read` })
+      .click();
     await expect(row.getByText("Read", { exact: true })).toBeVisible();
   });
 

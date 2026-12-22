@@ -6068,13 +6068,17 @@
       "list_error": "お知らせ一覧を表示できませんでした",
       "list_failed": "お知らせの取得に失敗しました。時間をおいて再試行してください。",
       "list_heading": "お知らせ一覧",
+      "mark_all_read_failed": "一括既読に失敗しました。時間をおいて再試行してください。",
+      "mark_read_aria": "{$title}を既読にする",
+      "mark_read_failed": "既読への更新に失敗しました。時間をおいて再試行してください。",
       "open_and_mark_read": "開いて既読にする",
+      "open_and_mark_read_aria": "{$title}を開いて既読にする",
       "open_link": "遷移先を開く",
       "page_empty": "このページに表示できるお知らせがありません。",
       "pagination_aria": "お知らせ一覧ページング",
       "read_failed": "お知らせの取得に失敗しました。時間をおいて再試行してください。",
       "title": "お知らせ",
-      "unread_on_page": "このページの未読{$count}件"
+      "unread_on_page": "このページの未読{$count :integer}件"
     },
     "auth": {
       "confirm_email": {

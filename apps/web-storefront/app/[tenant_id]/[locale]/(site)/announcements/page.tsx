@@ -1,5 +1,10 @@
+import { LinkButton } from "@publira/ui-components/button";
 import * as SectionError from "@publira/ui-components/section-error";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import { formatDateTime } from "@publira/utils";
 import { readHostCookie } from "@publira/web-session/cookie-name";
 import type { Metadata } from "next";
@@ -8,7 +13,6 @@ import type { ReactNode } from "react";
 import { Suspense } from "react";
 
 import * as ListPagination from "#components/list-pagination";
-import { LocaleField } from "#components/locale-field";
 import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
@@ -25,10 +29,10 @@ import { getTenantId } from "#lib/tenant-id";
 
 import { AnnouncementFallbackNotice } from "./_components/announcement-fallback-notice";
 import {
-  markAllAnnouncementsAsReadAction,
-  markAnnouncementAsReadAction,
-  markAnnouncementAsReadAndNavigateAction,
-} from "./_lib/actions";
+  MarkAllAnnouncementsAsReadButton,
+  MarkAnnouncementAsReadButton,
+  OpenAndMarkAnnouncementAsReadButton,
+} from "./_components/announcement-read-actions";
 import {
   announcementsListHref,
   parseAnnouncementsListSearchParams,
@@ -218,7 +222,7 @@ const AnnouncementsSection = async ({
               <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
                 <Message
                   message="storefront.announcements.unread_on_page"
-                  values={{ count: String(unreadCount) }}
+                  values={{ count: unreadCount }}
                 />
               </Suspense>
             </span>
@@ -227,18 +231,7 @@ const AnnouncementsSection = async ({
             // Offered on every non-empty page: the unread count above covers
             // this page only, so a page with nothing unread can still sit in
             // front of unread announcements further down the list.
-            <form action={markAllAnnouncementsAsReadAction}>
-              <LocaleField />
-              <input name="tenantId" type="hidden" value={tenantId} />
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-                <button
-                  className="inline-flex rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted"
-                  type="submit"
-                >
-                  <Message message="storefront.common.mark_all_read" />
-                </button>
-              </Suspense>
-            </form>
+            <MarkAllAnnouncementsAsReadButton tenantId={tenantId} />
           ) : null}
         </div>
       </div>
@@ -282,35 +275,29 @@ const AnnouncementsSection = async ({
 
                 if (!hasSession || announcement.isRead) {
                   return (
-                    <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-                      <LocaleLink
-                        className="inline-flex rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
-                        href={announcement.linkUrl}
+                    <Suspense
+                      fallback={<SkeletonButton className="w-22" size="sm" />}
+                    >
+                      <LinkButton
+                        render={<LocaleLink href={announcement.linkUrl} />}
+                        size="sm"
                       >
                         <Message message="storefront.announcements.open_link" />
-                      </LocaleLink>
+                      </LinkButton>
                     </Suspense>
                   );
                 }
 
                 return (
-                  <form action={markAnnouncementAsReadAndNavigateAction}>
-                    <LocaleField />
-                    <input name="tenantId" type="hidden" value={tenantId} />
-                    <input
-                      name="announcementId"
-                      type="hidden"
-                      value={announcement.id}
+                  <Suspense
+                    fallback={<SkeletonButton className="w-42" size="sm" />}
+                  >
+                    <OpenAndMarkAnnouncementAsReadButton
+                      announcementId={announcement.id}
+                      tenantId={tenantId}
+                      title={announcement.title}
                     />
-                    <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                      <button
-                        className="inline-flex rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
-                        type="submit"
-                      >
-                        <Message message="storefront.announcements.open_and_mark_read" />
-                      </button>
-                    </Suspense>
-                  </form>
+                  </Suspense>
                 );
               })();
 
@@ -368,27 +355,17 @@ const AnnouncementsSection = async ({
                       {announcement.body}
                     </p>
                   </div>
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <div className="mt-3 flex flex-wrap items-start gap-2">
                     {hasSession && !announcement.isRead ? (
-                      <form action={markAnnouncementAsReadAction}>
-                        <LocaleField />
-                        <input name="tenantId" type="hidden" value={tenantId} />
-                        <input
-                          name="announcementId"
-                          type="hidden"
-                          value={announcement.id}
+                      <Suspense
+                        fallback={<SkeletonButton className="w-26" size="sm" />}
+                      >
+                        <MarkAnnouncementAsReadButton
+                          announcementId={announcement.id}
+                          tenantId={tenantId}
+                          title={announcement.title}
                         />
-                        <Suspense
-                          fallback={<SkeletonLine className="h-4 w-16" />}
-                        >
-                          <button
-                            className="inline-flex rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted"
-                            type="submit"
-                          >
-                            <Message message="storefront.common.mark_read" />
-                          </button>
-                        </Suspense>
-                      </form>
+                      </Suspense>
                     ) : null}
                     {linkAction}
                   </div>
