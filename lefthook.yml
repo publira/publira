@@ -21,5 +21,8 @@ pre-commit:
 
 commit-msg:
   jobs:
-    - name: agent-trailer
-      run: node scripts/check-agent-trailer.ts {1}
+    - name: commitlint
+      run: pnpm exec commitlint --edit {1}
+      env:
+        # Makes the preset ask a coding agent for its Assisted-by trailer.
+        PUBLIRA_LOCAL_COMMIT: "1"

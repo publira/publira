@@ -121,6 +121,8 @@
     "wait:routing": "bash e2e/routing/scripts/wait-ready.sh"
   },
   "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@publira/commitlint-config": "0.1.1",
     "@publira/intl": "catalog:",
     "@types/mdast": "4.0.4",
     "buf": "gh-release:bufbuild/buf@1.76.0",
