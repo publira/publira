@@ -284,14 +284,44 @@ JOIN (
     VALUES ('AnlyEPSDAAA1', 300), ('AnlyEPSDAAA2', 500), ('AnlyEPSDAAA3', 250)
 ) AS el(episode_public_id, price) ON el.episode_public_id = e.public_id;
 
--- The four pages of the episode the drop-off is read on. Only the count is
--- read, so the rows name no stored image.
+-- The four pages of the episode the drop-off is read on. An image row counts as
+-- a page once it has a rendition, so each has one; no screen draws the pages, so
+-- the objects the renditions name are not stored.
 INSERT INTO episode_images (id, tenant_id, episode_id, display_order)
 SELECT
     ('018f11c0-0009-7000-8000-' || lpad(page.n::text, 12, '0'))::uuid,
     e.tenant_id,
     e.id,
     page.n
+FROM episodes e
+CROSS JOIN generate_series(1, 4) AS page(n)
+WHERE e.public_id = 'AnlyEPSDAAA1';
+
+INSERT INTO episode_image_variants (
+    id,
+    tenant_id,
+    episode_image_id,
+    label,
+    storage_provider,
+    object_key,
+    content_type,
+    file_size_bytes,
+    width,
+    height
+)
+SELECT
+    ('018f11c0-000a-7000-8000-' || lpad(page.n::text, 12, '0'))::uuid,
+    e.tenant_id,
+    ('018f11c0-0009-7000-8000-' || lpad(page.n::text, 12, '0'))::uuid,
+    'original',
+    's3',
+    'tenants/AnlyTNNTAAA1/episodes/AnlyEPSDAAA1/page-'
+        || lpad(page.n::text, 2, '0')
+        || '-original.jpg',
+    'image/jpeg',
+    120000,
+    1050,
+    1500
 FROM episodes e
 CROSS JOIN generate_series(1, 4) AS page(n)
 WHERE e.public_id = 'AnlyEPSDAAA1';
