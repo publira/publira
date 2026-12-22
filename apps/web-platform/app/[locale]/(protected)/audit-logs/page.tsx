@@ -29,6 +29,7 @@ import type {
   AuditLogsPathInput,
   ListPlatformAuditLogsInput,
   ListPlatformAuditLogsResult,
+  PlatformAuditLogSummary,
 } from "#lib/audit-logs";
 import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
 import {
@@ -92,19 +93,6 @@ const buildEmptyMessage = async (
   return hasFilter
     ? t("platform.audit.empty_filtered")
     : t("platform.audit.empty");
-};
-
-const getSummaryText = async (
-  result: ListPlatformAuditLogsResult,
-  locale: Locale
-): Promise<string> => {
-  if (!result.ok) {
-    return "-";
-  }
-
-  const t = await getMessagesFor(locale);
-
-  return t("platform.audit.showing", { count: result.auditLogs.length });
 };
 
 /**
@@ -238,24 +226,21 @@ const AuditLogsFilters = async ({
 };
 
 const AuditLogsPagination = async ({
+  count,
   nextHref,
   previousHref,
-  result,
 }: {
+  count: number;
   nextHref?: string;
   previousHref?: string;
-  result: ListPlatformAuditLogsResult;
 }) => {
-  const locale = await getLocale();
-
-  const [t, summaryText] = await Promise.all([
-    getMessagesFor(locale),
-    getSummaryText(result, locale),
-  ]);
+  const t = await getMessages();
 
   return (
     <div className="flex items-center justify-between gap-3">
-      <p className="text-xs text-muted-foreground">{summaryText}</p>
+      <p className="text-xs text-muted-foreground">
+        {t("platform.audit.showing", { count })}
+      </p>
       <PaginationControls
         aria-label={t("platform.audit.pagination_aria")}
         nextHref={nextHref}
@@ -296,23 +281,19 @@ const readAuditLogs = async (
 };
 
 const AuditLogsTableBody = async ({
+  auditLogs,
   hasFilter,
   locale,
-  result,
   timeZone,
 }: {
+  auditLogs: PlatformAuditLogSummary[];
   hasFilter: boolean;
   locale: Locale;
-  result: ListPlatformAuditLogsResult;
   timeZone: string;
 }) => {
-  if (!result.ok) {
-    return <Table.Body />;
-  }
-
   const emptyMessage = await buildEmptyMessage(hasFilter, locale);
 
-  if (result.auditLogs.length === 0) {
+  if (auditLogs.length === 0) {
     return (
       <Table.Body>
         <Table.Row>
@@ -326,11 +307,7 @@ const AuditLogsTableBody = async ({
 
   return (
     <Table.Body>
-      <AuditLogRows
-        auditLogs={result.auditLogs}
-        locale={locale}
-        timeZone={timeZone}
-      />
+      <AuditLogRows auditLogs={auditLogs} locale={locale} timeZone={timeZone} />
     </Table.Body>
   );
 };
@@ -462,7 +439,50 @@ const AuditLogsContent = async ({
         </FormMessage>
       ) : null}
 
-      {result.ok ? null : (
+      {result.ok ? (
+        <>
+          <Table.Root>
+            <Table.Header>
+              <Table.Row>
+                <Table.Head>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                    <Message message="platform.audit.columns.at" />
+                  </Suspense>
+                </Table.Head>
+                <Table.Head>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                    <Message message="platform.audit.columns.actor" />
+                  </Suspense>
+                </Table.Head>
+                <Table.Head>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                    <Message message="platform.audit.columns.action" />
+                  </Suspense>
+                </Table.Head>
+                <Table.Head>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                    <Message message="platform.audit.columns.target" />
+                  </Suspense>
+                </Table.Head>
+              </Table.Row>
+            </Table.Header>
+            <AuditLogsTableBody
+              auditLogs={result.auditLogs}
+              hasFilter={hasFilter}
+              locale={locale}
+              timeZone={timeZone}
+            />
+          </Table.Root>
+
+          <Suspense fallback={<SkeletonLine className="ml-auto h-8 w-40" />}>
+            <AuditLogsPagination
+              count={result.auditLogs.length}
+              nextHref={nextHref}
+              previousHref={previousHref}
+            />
+          </Suspense>
+        </>
+      ) : (
         <SectionError.Root>
           <SectionError.Heading>
             <SectionError.Title>
@@ -476,47 +496,6 @@ const AuditLogsContent = async ({
           </SectionError.Heading>
         </SectionError.Root>
       )}
-
-      <Table.Root>
-        <Table.Header>
-          <Table.Row>
-            <Table.Head>
-              <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
-                <Message message="platform.audit.columns.at" />
-              </Suspense>
-            </Table.Head>
-            <Table.Head>
-              <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
-                <Message message="platform.audit.columns.actor" />
-              </Suspense>
-            </Table.Head>
-            <Table.Head>
-              <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
-                <Message message="platform.audit.columns.action" />
-              </Suspense>
-            </Table.Head>
-            <Table.Head>
-              <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
-                <Message message="platform.audit.columns.target" />
-              </Suspense>
-            </Table.Head>
-          </Table.Row>
-        </Table.Header>
-        <AuditLogsTableBody
-          hasFilter={hasFilter}
-          locale={locale}
-          result={result}
-          timeZone={timeZone}
-        />
-      </Table.Root>
-
-      <Suspense fallback={<SkeletonLine className="ml-auto h-8 w-40" />}>
-        <AuditLogsPagination
-          nextHref={nextHref}
-          previousHref={previousHref}
-          result={result}
-        />
-      </Suspense>
     </div>
   );
 };

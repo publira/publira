@@ -86,7 +86,93 @@ const OperatorsContent = async ({
 
   return (
     <div className="grid gap-4">
-      {result.ok ? null : (
+      {result.ok ? (
+        <>
+          <Table.Root>
+            <Table.Header>
+              <Table.Row>
+                <Table.Head>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                    <Message message="platform.operators.columns_name" />
+                  </Suspense>
+                </Table.Head>
+                <Table.Head>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                    <Message message="platform.operators.columns_email" />
+                  </Suspense>
+                </Table.Head>
+                <Table.Head className="w-48">
+                  <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                    <Message message="platform.operators.columns_role" />
+                  </Suspense>
+                </Table.Head>
+                <Table.Head className="w-36">
+                  <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                    <Message message="platform.operators.columns_status" />
+                  </Suspense>
+                </Table.Head>
+                <Table.Head className="w-24" />
+              </Table.Row>
+            </Table.Header>
+            <Table.Body>
+              {result.operators.length === 0 ? (
+                <Table.Row>
+                  <Table.Cell className="text-muted-foreground" colSpan={5}>
+                    <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                      <Message message="platform.operators.empty" />
+                    </Suspense>
+                  </Table.Cell>
+                </Table.Row>
+              ) : null}
+              {result.operators.map((operator) => (
+                <Table.Row key={operator.publicId || operator.email}>
+                  <Table.Cell className="font-medium">
+                    {operator.name}
+                  </Table.Cell>
+                  <Table.Cell>{operator.email}</Table.Cell>
+                  <Table.Cell>
+                    <OperatorRoleCell locale={locale} role={operator.role} />
+                  </Table.Cell>
+                  <Table.Cell>
+                    <StatusChip
+                      status={
+                        operator.status === "active" ? "success" : "warning"
+                      }
+                      variant="outline"
+                    >
+                      <OperatorStatusCell
+                        locale={locale}
+                        status={operator.status}
+                      />
+                    </StatusChip>
+                  </Table.Cell>
+                  <Table.Cell>
+                    <Suspense
+                      fallback={<SkeletonButton className="w-38" size="sm" />}
+                    >
+                      <LinkButton
+                        render={
+                          <Link href={`/operators/${operator.publicId}`} />
+                        }
+                        size="sm"
+                        variant="outline"
+                      >
+                        <Message message="platform.common.detail" />
+                      </LinkButton>
+                    </Suspense>
+                  </Table.Cell>
+                </Table.Row>
+              ))}
+            </Table.Body>
+          </Table.Root>
+
+          <PaginationControls
+            aria-label={t("platform.operators.pagination_aria")}
+            nextHref={nextHref}
+            previousHref={previousHref}
+          />
+        </>
+      ) : (
         <SectionError.Root>
           <SectionError.Heading>
             <SectionError.Title>
@@ -100,87 +186,6 @@ const OperatorsContent = async ({
           </SectionError.Heading>
         </SectionError.Root>
       )}
-
-      <Table.Root>
-        <Table.Header>
-          <Table.Row>
-            <Table.Head>
-              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                <Message message="platform.operators.columns_name" />
-              </Suspense>
-            </Table.Head>
-            <Table.Head>
-              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                <Message message="platform.operators.columns_email" />
-              </Suspense>
-            </Table.Head>
-            <Table.Head className="w-48">
-              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                <Message message="platform.operators.columns_role" />
-              </Suspense>
-            </Table.Head>
-            <Table.Head className="w-36">
-              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                <Message message="platform.operators.columns_status" />
-              </Suspense>
-            </Table.Head>
-            <Table.Head className="w-24" />
-          </Table.Row>
-        </Table.Header>
-        <Table.Body>
-          {result.ok && result.operators.length === 0 ? (
-            <Table.Row>
-              <Table.Cell className="text-muted-foreground" colSpan={5}>
-                <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                  <Message message="platform.operators.empty" />
-                </Suspense>
-              </Table.Cell>
-            </Table.Row>
-          ) : null}
-          {result.ok &&
-            result.operators.map((operator) => (
-              <Table.Row key={operator.publicId || operator.email}>
-                <Table.Cell className="font-medium">{operator.name}</Table.Cell>
-                <Table.Cell>{operator.email}</Table.Cell>
-                <Table.Cell>
-                  <OperatorRoleCell locale={locale} role={operator.role} />
-                </Table.Cell>
-                <Table.Cell>
-                  <StatusChip
-                    status={
-                      operator.status === "active" ? "success" : "warning"
-                    }
-                    variant="outline"
-                  >
-                    <OperatorStatusCell
-                      locale={locale}
-                      status={operator.status}
-                    />
-                  </StatusChip>
-                </Table.Cell>
-                <Table.Cell>
-                  <Suspense
-                    fallback={<SkeletonButton className="w-38" size="sm" />}
-                  >
-                    <LinkButton
-                      render={<Link href={`/operators/${operator.publicId}`} />}
-                      size="sm"
-                      variant="outline"
-                    >
-                      <Message message="platform.common.detail" />
-                    </LinkButton>
-                  </Suspense>
-                </Table.Cell>
-              </Table.Row>
-            ))}
-        </Table.Body>
-      </Table.Root>
-
-      <PaginationControls
-        aria-label={t("platform.operators.pagination_aria")}
-        nextHref={nextHref}
-        previousHref={previousHref}
-      />
     </div>
   );
 };
