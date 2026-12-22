@@ -936,7 +936,11 @@
         "routes": ["[locale]/(site)/settings"],
         "rpcs": ["GetMySubscription", "GetCoinBalance"]
       },
-      "exception": "Not in the app yet: #7912."
+      "mobile": {
+        "routes": ["/account/delete"],
+        "rpcs": ["GetMySubscription", "GetCoinBalance"]
+      },
+      "tests": ["deleting the account signs the device out for good"]
     },
     {
       "name": "Account settings: the icon, uploaded, replaced, and removed",

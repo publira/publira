@@ -13,8 +13,10 @@ import 'package:publira/api/episode_page_store.dart';
 import 'package:publira/api/gen/publira/types/v1/types.pb.dart' as pb;
 import 'package:publira/api/gen/publira/v1/auth.pb.dart' as pb;
 import 'package:publira/api/gen/publira/v1/catalog.pb.dart' as pb;
+import 'package:publira/api/gen/publira/v1/coin.pb.dart' as pb;
 import 'package:publira/api/gen/publira/v1/notification.pb.dart' as pb;
 import 'package:publira/api/gen/publira/v1/page.pb.dart' as pb;
+import 'package:publira/api/gen/publira/v1/subscription.pb.dart' as pb;
 import 'package:publira/api/gen/publira/v1/tenant.pb.dart' as pb;
 import 'package:publira/api/image_cipher.dart';
 import 'package:publira/api/tenant_resolver.dart';
@@ -2379,6 +2381,13 @@ void main() {
       tester,
     ) async {
       await withFailureScreenshot(tester, 'fixture-account-delete', () async {
+        server
+          ..mySubscription = pb.Subscription(
+            plan: pb.SubscriptionPlan(name: 'Unlimited'),
+            status: pb.SubscriptionStatus.SUBSCRIPTION_STATUS_ACTIVE,
+            store: pb.InAppPurchaseStore.IN_APP_PURCHASE_STORE_GOOGLE_PLAY,
+          )
+          ..coinBalance = pb.CoinBalance(coins: Int64(120), coinName: 'Points');
         await pumpApp(tester, initialLocation: AppRoutes.signIn);
         await pumpUntilRouteSettled(
           tester,
@@ -2399,6 +2408,14 @@ void main() {
         await pumpUntilRouteSettled(
           tester,
           find.byKey(const ValueKey('delete-account-submit')),
+        );
+        expect(
+          find.byKey(const ValueKey('delete-account-manage-subscription')),
+          findsOneWidget,
+        );
+        expect(
+          find.text('Your balance of 120 Points is lost.'),
+          findsOneWidget,
         );
         await typeText(
           tester,

@@ -2256,6 +2256,64 @@ final class AppMessages {
     return _format('mobile.delete_account.confirm_with_provider');
   }
 
+  /// `mobile.delete_account.consequence_coins`
+  String deleteAccountConsequenceCoins({
+    required String coinName,
+    required num count,
+  }) {
+    return _format('mobile.delete_account.consequence_coins', {
+      'coin_name': coinName,
+      'count': count,
+    });
+  }
+
+  /// `mobile.delete_account.consequence_downloads`
+  String get deleteAccountConsequenceDownloads {
+    return _format('mobile.delete_account.consequence_downloads');
+  }
+
+  /// `mobile.delete_account.consequence_purchases`
+  String get deleteAccountConsequencePurchases {
+    return _format('mobile.delete_account.consequence_purchases');
+  }
+
+  /// `mobile.delete_account.consequence_records`
+  String get deleteAccountConsequenceRecords {
+    return _format('mobile.delete_account.consequence_records');
+  }
+
+  /// `mobile.delete_account.consequence_subscription`
+  String get deleteAccountConsequenceSubscription {
+    return _format('mobile.delete_account.consequence_subscription');
+  }
+
+  /// `mobile.delete_account.consequence_subscription_app_store`
+  String get deleteAccountConsequenceSubscriptionAppStore {
+    return _format('mobile.delete_account.consequence_subscription_app_store');
+  }
+
+  /// `mobile.delete_account.consequence_subscription_canceled`
+  String get deleteAccountConsequenceSubscriptionCanceled {
+    return _format('mobile.delete_account.consequence_subscription_canceled');
+  }
+
+  /// `mobile.delete_account.consequence_subscription_google_play`
+  String get deleteAccountConsequenceSubscriptionGooglePlay {
+    return _format(
+      'mobile.delete_account.consequence_subscription_google_play',
+    );
+  }
+
+  /// `mobile.delete_account.consequence_subscription_unknown`
+  String get deleteAccountConsequenceSubscriptionUnknown {
+    return _format('mobile.delete_account.consequence_subscription_unknown');
+  }
+
+  /// `mobile.delete_account.consequences_lead`
+  String get deleteAccountConsequencesLead {
+    return _format('mobile.delete_account.consequences_lead');
+  }
+
   /// `mobile.delete_account.deleted`
   String get deleteAccountDeleted {
     return _format('mobile.delete_account.deleted');
@@ -5531,6 +5589,24 @@ const _jaSources = <String, String>{
       'このアカウントにはパスワードがありません。パスキーで確認するか、連携しているアカウントでもう一度ログインして確認してください。',
   'mobile.delete_account.confirm_with_provider':
       'このアカウントにはパスワードがありません。連携しているアカウントでもう一度ログインして確認してください。',
+  'mobile.delete_account.consequence_coins':
+      '{\$coin_name}の残高{\$count :integer}は失われます。',
+  'mobile.delete_account.consequence_downloads':
+      'このアカウントでこの端末に保存したエピソードは削除され、オフラインで読めなくなります。',
+  'mobile.delete_account.consequence_purchases': '購入した作品は読めなくなり、返金もされません。',
+  'mobile.delete_account.consequence_records':
+      '読書履歴やフォロー、評価、コメントは完全に削除されます。手元に残す場合は、先にアカウント画面に戻り、「データのダウンロード」からリクエストしてください。',
+  'mobile.delete_account.consequence_subscription':
+      'ご利用中のプランはすぐに解約され、支払い済みの期間分は返金されません。',
+  'mobile.delete_account.consequence_subscription_app_store':
+      'ご利用中のプランはApp Store経由で請求されているため、退会しても解約されません。先にApp Storeで解約しないと、請求が続きます。',
+  'mobile.delete_account.consequence_subscription_canceled':
+      '解約済みのプランは期間の終わりを待たずにすぐ終了し、残りの期間分は返金されません。',
+  'mobile.delete_account.consequence_subscription_google_play':
+      'ご利用中のプランはGoogle Play経由で請求されているため、退会しても解約されません。先にGoogle Playで解約しないと、請求が続きます。',
+  'mobile.delete_account.consequence_subscription_unknown':
+      'サイトで請求されているプランは退会と同時に解約されますが、アプリで登録したプランは解約されません。先にApp StoreまたはGoogle Playで解約しないと、請求が続きます。',
+  'mobile.delete_account.consequences_lead': '退会すると、次のようになります。',
   'mobile.delete_account.deleted': 'アカウントを削除しました。ご利用ありがとうございました。',
   'mobile.delete_account.description':
       '退会するとアカウント情報にアクセスできなくなります。この操作は取り消せません。',
@@ -6724,6 +6800,25 @@ const _enSources = <String, String>{
       'Your account has no password. Confirm with a passkey, or sign in again with a linked account.',
   'mobile.delete_account.confirm_with_provider':
       'Your account has no password. Sign in again with a linked account to confirm.',
+  'mobile.delete_account.consequence_coins':
+      'Your balance of {\$count :integer} {\$coin_name} is lost.',
+  'mobile.delete_account.consequence_downloads':
+      'The episodes saved on this device for your account are deleted, so you can no longer read them offline.',
+  'mobile.delete_account.consequence_purchases':
+      'You can no longer read what you bought, and none of it is refunded.',
+  'mobile.delete_account.consequence_records':
+      'Your reading history, follows, ratings, and comments are deleted for good. To keep a copy, go back and request one under Download your data on the Account screen first.',
+  'mobile.delete_account.consequence_subscription':
+      'Your plan is canceled at once, and the period you have already paid for is not refunded.',
+  'mobile.delete_account.consequence_subscription_app_store':
+      'Your plan is billed through the App Store, and deleting your account does not cancel it. Cancel it in the App Store first, or you will go on being billed.',
+  'mobile.delete_account.consequence_subscription_canceled':
+      'Your plan, which you have already canceled, ends at once instead of at the end of its period, and the time left is not refunded.',
+  'mobile.delete_account.consequence_subscription_google_play':
+      'Your plan is billed through Google Play, and deleting your account does not cancel it. Cancel it in Google Play first, or you will go on being billed.',
+  'mobile.delete_account.consequence_subscription_unknown':
+      'Deleting your account cancels a plan billed on the site, but not one you subscribed to in the app. Cancel that one in the App Store or Google Play first, or you will go on being billed.',
+  'mobile.delete_account.consequences_lead': 'Once your account is deleted:',
   'mobile.delete_account.deleted':
       'Your account has been deleted. Thank you for using the site.',
   'mobile.delete_account.description':
@@ -7936,6 +8031,25 @@ const _koSources = <String, String>{
       '이 계정에는 비밀번호가 없습니다. 패스키로 확인하거나 연결된 계정으로 다시 로그인하여 확인해 주세요.',
   'mobile.delete_account.confirm_with_provider':
       '이 계정에는 비밀번호가 없습니다. 연결된 계정으로 다시 로그인하여 확인해 주세요.',
+  'mobile.delete_account.consequence_coins':
+      '{\$count :integer} {\$coin_name}의 잔액이 사라집니다.',
+  'mobile.delete_account.consequence_downloads':
+      '이 계정으로 이 기기에 저장한 에피소드가 삭제되어 오프라인에서 읽을 수 없게 됩니다.',
+  'mobile.delete_account.consequence_purchases':
+      '구매한 작품을 더 이상 읽을 수 없으며, 환불되지 않습니다.',
+  'mobile.delete_account.consequence_records':
+      '읽은 기록, 팔로우, 평가, 댓글이 영구적으로 삭제됩니다. 사본을 보관하려면 먼저 계정 화면으로 돌아가 데이터 다운로드에서 요청해 주세요.',
+  'mobile.delete_account.consequence_subscription':
+      '이용 중인 플랜은 즉시 해지되며, 이미 결제한 기간은 환불되지 않습니다.',
+  'mobile.delete_account.consequence_subscription_app_store':
+      '이용 중인 플랜은 App Store를 통해 결제되므로 계정을 삭제해도 해지되지 않습니다. 먼저 App Store에서 해지하지 않으면 결제가 계속됩니다.',
+  'mobile.delete_account.consequence_subscription_canceled':
+      '이미 해지한 플랜은 기간이 끝나기를 기다리지 않고 즉시 종료되며, 남은 기간은 환불되지 않습니다.',
+  'mobile.delete_account.consequence_subscription_google_play':
+      '이용 중인 플랜은 Google Play를 통해 결제되므로 계정을 삭제해도 해지되지 않습니다. 먼저 Google Play에서 해지하지 않으면 결제가 계속됩니다.',
+  'mobile.delete_account.consequence_subscription_unknown':
+      '사이트에서 결제되는 플랜은 계정을 삭제하면 해지되지만, 앱에서 구독한 플랜은 해지되지 않습니다. 먼저 App Store 또는 Google Play에서 해지하지 않으면 결제가 계속됩니다.',
+  'mobile.delete_account.consequences_lead': '계정을 삭제하면 다음과 같이 됩니다.',
   'mobile.delete_account.deleted': '계정을 삭제했습니다. 그동안 이용해 주셔서 감사합니다.',
   'mobile.delete_account.description':
       '계정을 삭제하면 계정에 다시 접근할 수 없습니다. 이 작업은 되돌릴 수 없습니다.',
@@ -9004,6 +9118,23 @@ const _zhHansSources = <String, String>{
   'mobile.delete_account.confirm_with_passkey_or_provider':
       '您的账户没有密码。请使用通行密钥确认，或使用关联的账户重新登录以确认。',
   'mobile.delete_account.confirm_with_provider': '您的账户没有密码。请使用关联的账户重新登录以确认。',
+  'mobile.delete_account.consequence_coins':
+      '您余额中的{\$count :integer}{\$coin_name}将作废。',
+  'mobile.delete_account.consequence_downloads':
+      '此设备上为您的账户保存的章节将被删除，您将无法再离线阅读。',
+  'mobile.delete_account.consequence_purchases': '您将无法再阅读已购买的内容，且不予退款。',
+  'mobile.delete_account.consequence_records':
+      '您的阅读记录、关注、评分和评论将被永久删除。如需保留副本，请先返回账户页面，在“下载您的数据”中申请。',
+  'mobile.delete_account.consequence_subscription': '您的方案将立即取消，已支付的期间不予退款。',
+  'mobile.delete_account.consequence_subscription_app_store':
+      '您的方案通过App Store结算，注销账户不会取消该方案。请先在App Store中取消，否则将继续扣费。',
+  'mobile.delete_account.consequence_subscription_canceled':
+      '您已取消的方案将立即结束，而不是在期间结束时结束，剩余期间不予退款。',
+  'mobile.delete_account.consequence_subscription_google_play':
+      '您的方案通过Google Play结算，注销账户不会取消该方案。请先在Google Play中取消，否则将继续扣费。',
+  'mobile.delete_account.consequence_subscription_unknown':
+      '注销账户会取消在网站上结算的方案，但不会取消您在应用中订阅的方案。请先在App Store或Google Play中取消，否则将继续扣费。',
+  'mobile.delete_account.consequences_lead': '注销账户后：',
   'mobile.delete_account.deleted': '您的账户已注销。感谢您的使用。',
   'mobile.delete_account.description': '注销账户会永久取消您对它的访问权限，且无法撤销。',
   'mobile.delete_account.failed': '无法注销您的账户。请检查您输入的内容。',
@@ -10004,6 +10135,23 @@ const _zhHantSources = <String, String>{
   'mobile.delete_account.confirm_with_passkey_or_provider':
       '您的帳戶沒有密碼。請使用通行金鑰確認，或使用已連結的帳戶重新登入以確認。',
   'mobile.delete_account.confirm_with_provider': '您的帳戶沒有密碼。請使用已連結的帳戶重新登入以確認。',
+  'mobile.delete_account.consequence_coins':
+      '您餘額中的{\$count :integer}{\$coin_name}將作廢。',
+  'mobile.delete_account.consequence_downloads':
+      '此裝置上為您的帳戶儲存的章節將被刪除，您將無法再離線閱讀。',
+  'mobile.delete_account.consequence_purchases': '您將無法再閱讀已購買的內容，且不予退款。',
+  'mobile.delete_account.consequence_records':
+      '您的閱讀記錄、追蹤、評分和留言將被永久刪除。如需保留副本，請先返回帳戶頁面，在「下載您的資料」中申請。',
+  'mobile.delete_account.consequence_subscription': '您的方案將立即取消，已支付的期間不予退款。',
+  'mobile.delete_account.consequence_subscription_app_store':
+      '您的方案透過App Store結算，刪除帳戶不會取消該方案。請先在App Store中取消，否則將繼續扣款。',
+  'mobile.delete_account.consequence_subscription_canceled':
+      '您已取消的方案將立即結束，而不是在期間結束時結束，剩餘期間不予退款。',
+  'mobile.delete_account.consequence_subscription_google_play':
+      '您的方案透過Google Play結算，刪除帳戶不會取消該方案。請先在Google Play中取消，否則將繼續扣款。',
+  'mobile.delete_account.consequence_subscription_unknown':
+      '刪除帳戶會取消在網站上結算的方案，但不會取消您在應用程式中訂閱的方案。請先在App Store或Google Play中取消，否則將繼續扣款。',
+  'mobile.delete_account.consequences_lead': '刪除帳戶後：',
   'mobile.delete_account.deleted': '您的帳戶已刪除。感謝您的使用。',
   'mobile.delete_account.description': '刪除帳戶會永久取消您對它的存取權限，且無法復原。',
   'mobile.delete_account.failed': '無法刪除您的帳戶。請檢查您輸入的內容。',

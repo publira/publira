@@ -669,6 +669,19 @@ class PurchaseScope extends InheritedWidget {
   /// the store route offers no plan on.
   final StoreSubscriber? storeSubscriber;
 
+  /// Opens the page of [store]'s where the reader changes or cancels the
+  /// subscriptions it bills, on [productId] where the store can be, and
+  /// answers whether it was handed to something that can show it.
+  Future<bool> openStoreSubscriptions(
+    InAppPurchaseStore store,
+    String productId,
+  ) async {
+    final url =
+        await storeSubscriber?.manageUrl(store, productId) ??
+        storeSubscriptionsUrl(store);
+    return await launcher?.open(url) ?? false;
+  }
+
   /// `null` when this run offers no purchase at all, which is what a widget
   /// test that does not care about buying builds.
   static PurchaseScope? maybeOf(BuildContext context) {
