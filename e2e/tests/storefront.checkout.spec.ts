@@ -28,7 +28,6 @@ import {
   episodeRentalPath,
   episodeRentalsSeriesPath,
 } from "../src/scenarios/episode-rentals";
-import { episodePageLabel } from "../src/scenarios/viewer-pages";
 import { apiServerLogLines } from "../src/server-log";
 import { signInAsMember } from "../src/storefront";
 import { registerStripeWebhook } from "../src/stripe";
@@ -37,7 +36,7 @@ import {
   WEB_ADMIN_RENTALS_BASE_URL,
   WEB_STOREFRONT_RENTALS_BASE_URL,
 } from "../src/urls";
-import { turnToEndPage } from "../src/viewer";
+import { episodePageCanvas, turnToEndPage } from "../src/viewer";
 import {
   subscribeWebhookReceiver,
   webhookReceiverDeliveries,
@@ -163,9 +162,7 @@ const lockedMessage = (page: Page) =>
 
 /** The episode's first page drawn, which only a reader it is open to sees. */
 const expectEpisodeOpen = async (page: Page, title: string) => {
-  await expect(
-    page.locator(`canvas[aria-label="${episodePageLabel(title, 1)}"]`)
-  ).toBeVisible();
+  await expect(episodePageCanvas(page, title, 1)).toBeVisible();
   await expect(lockedMessage(page)).toHaveCount(0);
 };
 

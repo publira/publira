@@ -3,16 +3,14 @@ import { expect, test } from "@playwright/test";
 import { freezeClock } from "../src/clock";
 import { MISSING_PUBLIC_ID, SEED_TENANT } from "../src/scenarios/multi-tenant";
 import { RANKING_ENTRY_COUNT } from "../src/scenarios/ranking";
-import {
-  VIEWER_EPISODE_PATH,
-  viewerPageLabel,
-} from "../src/scenarios/viewer-pages";
+import { VIEWER_EPISODE_PATH } from "../src/scenarios/viewer-pages";
 import {
   expectElementScreenshot,
   expectScreenshot,
   SCREENSHOT_VIEWPORTS,
 } from "../src/screenshots";
 import { storefrontPath } from "../src/urls";
+import { viewerPageCanvas } from "../src/viewer";
 
 /**
  * What the public site looks like, at a phone width, a tablet width, and a desktop width.
@@ -283,9 +281,10 @@ test.describe("web-storefront screenshots", () => {
 
         // The canvas reports the page it has drawn, so the shot waits for
         // pixels rather than for the element that will hold them.
-        await expect(
-          page.locator(`canvas[aria-label="${viewerPageLabel(1)}"]`)
-        ).toHaveAttribute("data-page-status", "loaded");
+        await expect(viewerPageCanvas(page, 1)).toHaveAttribute(
+          "data-page-status",
+          "loaded"
+        );
 
         await expectScreenshot(page, viewport, "episode-comic");
       });

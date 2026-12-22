@@ -16,16 +16,15 @@ import {
 } from "../src/scenarios/episode-preview";
 import {
   VIEWER_PROGRESS_LABEL,
-  episodePageLabel,
   showsLastPage,
 } from "../src/scenarios/viewer-pages";
 import { storefrontPath } from "../src/urls";
-import { turnToEndPage } from "../src/viewer";
+import { episodePageCanvas, turnToEndPage } from "../src/viewer";
 
 const { previewPageCount, title } = EPISODE_PREVIEW_EPISODE;
 
 const pageCanvas = (page: Page, pageNumber: number) =>
-  page.locator(`canvas[aria-label="${episodePageLabel(title, pageNumber)}"]`);
+  episodePageCanvas(page, title, pageNumber);
 
 const readingProgress = (page: Page) => page.getByLabel(VIEWER_PROGRESS_LABEL);
 

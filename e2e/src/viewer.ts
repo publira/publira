@@ -1,11 +1,44 @@
 import { expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
+import {
+  episodePageLabel,
+  VIEWER_EPISODE_TITLE,
+  VIEWER_PAGES_LABEL,
+} from "./scenarios/viewer-pages";
+
 /** How many forward turns reach the end of any episode the seeds hold. */
 const TURN_LIMIT = 12;
 
 /** How long one turn has to settle before another key press is worth trying. */
 const TURN_SETTLE_MS = 1000;
+
+/**
+ * The region the viewer lays its pages out in. React streams the episode body
+ * into a hidden `<div>` before it moves it into place, and a search of the
+ * whole page finds the canvases of that copy as well. A role locator leaves
+ * hidden elements out, so what is looked for inside the region is found once.
+ */
+const viewerPages = (page: Page): Locator =>
+  page.getByRole("region", { exact: true, name: VIEWER_PAGES_LABEL });
+
+/** The canvas the viewer lays out for one page of an episode. */
+export const episodePageCanvas = (
+  page: Page,
+  episodeTitle: string,
+  pageNumber: number
+): Locator =>
+  viewerPages(page).locator(
+    `canvas[aria-label="${episodePageLabel(episodeTitle, pageNumber)}"]`
+  );
+
+/** The same, for the episode the viewer suites open. */
+export const viewerPageCanvas = (page: Page, pageNumber: number): Locator =>
+  episodePageCanvas(page, VIEWER_EPISODE_TITLE, pageNumber);
+
+/** The first canvas the viewer has drawn, whichever page it holds. */
+export const drawnPageCanvas = (page: Page): Locator =>
+  viewerPages(page).locator('canvas[data-page-status="loaded"]').first();
 
 /**
  * Bring the viewer's controls out, which is what makes the toolbar reachable:
@@ -48,9 +81,7 @@ export const turnToEndPage = async (
     // The reader fetches and draws its pages in the browser, so a drawn page is
     // also the proof that the key presses below reach a listener at all. On a
     // cold first navigation they would otherwise be spent before it hydrates.
-    await expect(
-      page.locator('canvas[data-page-status="loaded"]').first()
-    ).toBeVisible();
+    await expect(drawnPageCanvas(page)).toBeVisible();
   }
 
   try {

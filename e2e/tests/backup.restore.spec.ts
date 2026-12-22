@@ -2,11 +2,9 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsSeedAdmin } from "../src/admin";
 import { SEED_TENANT } from "../src/scenarios/multi-tenant";
-import {
-  VIEWER_EPISODE_PATH,
-  viewerPageLabel,
-} from "../src/scenarios/viewer-pages";
+import { VIEWER_EPISODE_PATH } from "../src/scenarios/viewer-pages";
 import { storefrontPath } from "../src/urls";
+import { viewerPageCanvas } from "../src/viewer";
 
 /**
  * The last item of "Verify a restore" in
@@ -47,8 +45,9 @@ test.describe("a restored install", () => {
   test("the tenant site shows an episode's pages", async ({ page }) => {
     await page.goto(storefrontPath(VIEWER_EPISODE_PATH));
 
-    await expect(
-      page.locator(`canvas[aria-label="${viewerPageLabel(1)}"]`)
-    ).toHaveAttribute("data-page-status", "loaded");
+    await expect(viewerPageCanvas(page, 1)).toHaveAttribute(
+      "data-page-status",
+      "loaded"
+    );
   });
 });

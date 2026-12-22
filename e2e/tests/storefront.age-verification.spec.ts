@@ -11,12 +11,12 @@ import {
   AGE_VERIFICATION_SCENARIO,
   AGE_VERIFICATION_UNDECLARED,
 } from "../src/scenarios/age-verification";
-import { episodePageLabel } from "../src/scenarios/viewer-pages";
 import { signInAsMember } from "../src/storefront";
 import {
   storefrontPath,
   WEB_STOREFRONT_AGE_VERIFICATION_BASE_URL,
 } from "../src/urls";
+import { episodePageCanvas } from "../src/viewer";
 
 /**
  * An `r18` body on a tenant that verifies ages. The birth date on the reader's
@@ -29,9 +29,7 @@ const episodeUrl = `${WEB_STOREFRONT_AGE_VERIFICATION_BASE_URL}${storefrontPath(
 
 /** The canvas the viewer lays out for the episode's first page. */
 const firstPage = (page: Page) =>
-  page.locator(
-    `canvas[aria-label="${episodePageLabel(AGE_VERIFICATION_EPISODE.title, 1)}"]`
-  );
+  episodePageCanvas(page, AGE_VERIFICATION_EPISODE.title, 1);
 
 /** The browser's own interstitial, which a stopped reader must never meet. */
 const ratingConfirmation = (page: Page) =>

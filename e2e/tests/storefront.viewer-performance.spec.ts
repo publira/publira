@@ -8,6 +8,7 @@ import {
   viewerPageLabel,
 } from "../src/scenarios/viewer-pages";
 import { storefrontPath } from "../src/urls";
+import { viewerPageCanvas } from "../src/viewer";
 
 /**
  * Rendering budget for the canvas reader.
@@ -232,9 +233,10 @@ const readOneSpread = async (page: Page) => {
   await page.addInitScript(installViewerMetrics, VIEWER_PROGRESS_LABEL);
   await page.goto(storefrontPath(VIEWER_EPISODE_PATH));
 
-  await expect(
-    page.locator(`canvas[aria-label="${viewerPageLabel(1)}"]`)
-  ).toHaveAttribute("data-page-status", "loaded");
+  await expect(viewerPageCanvas(page, 1)).toHaveAttribute(
+    "data-page-status",
+    "loaded"
+  );
   await page.waitForFunction(
     () =>
       window.__publiraViewerMetrics?.firstPageDrawnMs !== undefined &&

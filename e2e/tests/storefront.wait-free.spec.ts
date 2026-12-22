@@ -3,7 +3,6 @@ import type { Page } from "@playwright/test";
 
 import { applyScenarioSql } from "../src/db";
 import { uploadEpisodePages } from "../src/episode-pages";
-import { episodePageLabel } from "../src/scenarios/viewer-pages";
 import {
   WAIT_FREE_EPISODES,
   WAIT_FREE_MEMBER,
@@ -13,6 +12,7 @@ import {
 } from "../src/scenarios/wait-free";
 import { signInAsMember } from "../src/storefront";
 import { WEB_STOREFRONT_WAIT_FREE_BASE_URL } from "../src/urls";
+import { episodePageCanvas } from "../src/viewer";
 
 const waitFreeUrl = (pathname: string): string =>
   `${WEB_STOREFRONT_WAIT_FREE_BASE_URL}${pathname}`;
@@ -107,9 +107,7 @@ test.describe("web-storefront wait-for-free", () => {
 
     await expect(page).toHaveURL(new RegExp(`${firstPath}$`, "u"));
     await expect(
-      page.locator(
-        `canvas[aria-label="${episodePageLabel(WAIT_FREE_EPISODES.first.title, 1)}"]`
-      )
+      episodePageCanvas(page, WAIT_FREE_EPISODES.first.title, 1)
     ).toBeVisible();
     await expect(ticketButton(page)).toHaveCount(0);
     // The reader's own end, apart from the viewing period a purchase gives.

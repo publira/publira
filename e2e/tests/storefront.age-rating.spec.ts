@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { SEED_TENANT } from "../src/scenarios/multi-tenant";
 import { storefrontDocument } from "../src/storefront";
 import { storefrontPath } from "../src/urls";
+import { drawnPageCanvas } from "../src/viewer";
 
 /**
  * Public site age rating confirmation.
@@ -85,9 +86,7 @@ test.describe("web-storefront age rating confirmation", () => {
     await page.goto(storefrontPath(episodePath));
     await page.getByRole("button", { name: "I am 15 or older" }).click();
 
-    await expect(
-      page.locator('canvas[data-page-status="loaded"]').first()
-    ).toBeVisible();
+    await expect(drawnPageCanvas(page)).toBeVisible();
 
     // `page.request` carries the browser's cookies, the confirmation included.
     const confirmed = await page.request.get(page.url());

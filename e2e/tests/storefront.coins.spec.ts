@@ -23,7 +23,6 @@ import {
   STOREFRONT_COINS_SERIES,
   STOREFRONT_COINS_TENANT_ID,
 } from "../src/scenarios/storefront-coins";
-import { episodePageLabel } from "../src/scenarios/viewer-pages";
 import { signInAsMember } from "../src/storefront";
 import {
   STRIPE_BASE_URL,
@@ -31,6 +30,7 @@ import {
   WEB_STOREFRONT_COINS_BASE_URL,
   WEB_STOREFRONT_COINS_OFF_BASE_URL,
 } from "../src/urls";
+import { episodePageCanvas } from "../src/viewer";
 import {
   subscribeWebhookReceiver,
   webhookReceiverDeliveries,
@@ -86,7 +86,7 @@ const gateTitle = (page: Page) =>
   page.getByText("You cannot read this episode");
 
 const firstPage = (page: Page, episodeTitle: string) =>
-  page.locator(`canvas[aria-label="${episodePageLabel(episodeTitle, 1)}"]`);
+  episodePageCanvas(page, episodeTitle, 1);
 
 const payButton = (page: Page) =>
   page.getByRole("button", { name: "Pay 30 Points" });

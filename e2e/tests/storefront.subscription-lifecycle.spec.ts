@@ -18,7 +18,6 @@ import {
   SUBSCRIPTION_LIFECYCLE_SCENARIO,
   SUBSCRIPTION_LIFECYCLE_TENANT_NAME,
 } from "../src/scenarios/subscription-lifecycle";
-import { episodePageLabel } from "../src/scenarios/viewer-pages";
 import { signInAsMember } from "../src/storefront";
 import {
   changeStripeSubscription,
@@ -30,6 +29,7 @@ import {
   WEB_ADMIN_SUBSCRIPTION_LIFECYCLE_BASE_URL,
   WEB_STOREFRONT_SUBSCRIPTION_LIFECYCLE_BASE_URL,
 } from "../src/urls";
+import { episodePageCanvas } from "../src/viewer";
 
 /**
  * What becomes of a reader's subscription after its first payment, against
@@ -153,9 +153,7 @@ const subscribe = async (page: Page, reader: Reader): Promise<string> => {
 const expectEpisodeOpen = async (page: Page) => {
   await page.goto(storefrontUrl(episodePath));
   await expect(
-    page.locator(
-      `canvas[aria-label="${episodePageLabel(SUBSCRIPTION_LIFECYCLE_EPISODE.title, 1)}"]`
-    )
+    episodePageCanvas(page, SUBSCRIPTION_LIFECYCLE_EPISODE.title, 1)
   ).toBeVisible();
   await expect(page.getByText("You cannot read this episode")).toHaveCount(0);
 };

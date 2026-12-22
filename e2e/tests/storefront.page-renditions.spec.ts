@@ -5,9 +5,9 @@ import {
   VIEWER_EPISODE_PATH,
   VIEWER_PAGE_STORED_WIDTH,
   viewerPageImageId,
-  viewerPageLabel,
 } from "../src/scenarios/viewer-pages";
 import { storefrontPath } from "../src/urls";
+import { viewerPageCanvas } from "../src/viewer";
 
 const firstPageImagePath = `/images/episodes/${viewerPageImageId(1)}`;
 
@@ -30,9 +30,10 @@ const recordFirstPageWidths = (page: Page): number[] => {
 };
 
 const expectFirstPageDrawn = (page: Page): Promise<void> =>
-  expect(
-    page.locator(`canvas[aria-label="${viewerPageLabel(1)}"]`)
-  ).toHaveAttribute("data-page-status", "loaded");
+  expect(viewerPageCanvas(page, 1)).toHaveAttribute(
+    "data-page-status",
+    "loaded"
+  );
 
 test.describe("web-storefront page renditions", () => {
   test.describe("on a phone", () => {
