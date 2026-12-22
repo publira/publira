@@ -115,6 +115,28 @@ void main() {
       expect(catalog.labelListRequests, [(limit: 10, token: '')]);
     });
 
+    testWidgets('announces each label and author card as one button', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pumpApp(tester);
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('catalog-creators')),
+      );
+
+      for (final (card, label) in [
+        ('catalog-labels-label-1', 'Label 01'),
+        ('catalog-creators-creator-1', 'Author 01\n1 published series'),
+      ]) {
+        expect(
+          tester.getSemantics(find.byKey(ValueKey(card))),
+          isSemantics(label: label, isButton: true, hasTapAction: true),
+        );
+      }
+      semantics.dispose();
+    });
+
     testWidgets('opens the author or the label behind a card', (tester) async {
       await pumpApp(tester);
       await pumpUntilFound(

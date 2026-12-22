@@ -408,59 +408,65 @@ class SeriesShelfCard extends StatelessWidget {
     final subtitle = this.subtitle;
     final rated =
         AppMessages.of(context).seriesAgeRatingLabel(series.ageRating) != null;
-    return SizedBox(
-      width: _shelfCardWidth,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Stack(
+    return MergeSemantics(
+      // A button the way a ListTile row is, which InkWell alone does not say.
+      child: Semantics(
+        button: true,
+        child: SizedBox(
+          width: _shelfCardWidth,
+          child: InkWell(
+            onTap: onTap,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                EyeCatchCover(
-                  kind: 'series',
-                  id: series.id,
-                  variants: series.eyeCatchVariants,
-                  requestHeaders: series.imageRequestHeaders,
-                  preferredTypes: const [eyeCatchPortrait],
-                  aspectRatio: _shelfCardAspectRatio,
+                Stack(
+                  children: [
+                    EyeCatchCover(
+                      kind: 'series',
+                      id: series.id,
+                      variants: series.eyeCatchVariants,
+                      requestHeaders: series.imageRequestHeaders,
+                      preferredTypes: const [eyeCatchPortrait],
+                      aspectRatio: _shelfCardAspectRatio,
+                    ),
+                    if (rank != null) _RankBadge(rank),
+                    // The opposite corner from the position, which is drawn on
+                    // the left whichever way the text runs.
+                    if (rated)
+                      Positioned(
+                        top: 4,
+                        right: 4,
+                        child: AgeRatingBadge(
+                          key: ValueKey('series-card-age-rating-${series.id}'),
+                          rating: series.ageRating,
+                        ),
+                      ),
+                  ],
                 ),
-                if (rank != null) _RankBadge(rank),
-                // The opposite corner from the position, which is drawn on
-                // the left whichever way the text runs.
-                if (rated)
-                  Positioned(
-                    top: 4,
-                    right: 4,
-                    child: AgeRatingBadge(
-                      key: ValueKey('series-card-age-rating-${series.id}'),
-                      rating: series.ageRating,
+                const SizedBox(height: 8),
+                Flexible(
+                  child: AutospacedText(
+                    series.title,
+                    locale: series.textLocale,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ),
+                if (subtitle != null)
+                  Flexible(
+                    child: DefaultTextStyle.merge(
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      child: subtitle,
                     ),
                   ),
               ],
             ),
-            const SizedBox(height: 8),
-            Flexible(
-              child: AutospacedText(
-                series.title,
-                locale: series.textLocale,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodyMedium,
-              ),
-            ),
-            if (subtitle != null)
-              Flexible(
-                child: DefaultTextStyle.merge(
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                  child: subtitle,
-                ),
-              ),
-          ],
+          ),
         ),
       ),
     );
@@ -475,7 +481,9 @@ class _RankBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final messages = AppMessages.of(context);
     final theme = Theme.of(context);
+    final position = messages.formatInteger(rank);
     return Positioned(
       top: 4,
       left: 4,
@@ -487,7 +495,10 @@ class _RankBadge extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           child: AutospacedText(
-            AppMessages.of(context).formatInteger(rank),
+            position,
+            // The figure alone is what fits the badge, and a screen reader is
+            // told what it counts.
+            semanticsLabel: messages.rankingRankPosition(rank: position),
             style: theme.textTheme.labelMedium?.copyWith(
               color: theme.colorScheme.onPrimary,
               fontWeight: FontWeight.bold,

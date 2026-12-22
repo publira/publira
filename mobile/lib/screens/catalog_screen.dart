@@ -538,36 +538,42 @@ class _NameCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final subtitle = this.subtitle;
-    return SizedBox(
-      width: _nameCardWidth,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          children: [
-            SizedBox.square(dimension: _nameArtworkSize, child: artwork),
-            const SizedBox(height: 8),
-            Flexible(
-              child: AutospacedText(
-                name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium,
-              ),
-            ),
-            if (subtitle != null)
-              Flexible(
-                child: AutospacedText(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+    return MergeSemantics(
+      // A button the way a ListTile row is, which InkWell alone does not say.
+      child: Semantics(
+        button: true,
+        child: SizedBox(
+          width: _nameCardWidth,
+          child: InkWell(
+            onTap: onTap,
+            child: Column(
+              children: [
+                SizedBox.square(dimension: _nameArtworkSize, child: artwork),
+                const SizedBox(height: 8),
+                Flexible(
+                  child: AutospacedText(
+                    name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium,
                   ),
                 ),
-              ),
-          ],
+                if (subtitle != null)
+                  Flexible(
+                    child: AutospacedText(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );

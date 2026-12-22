@@ -105,6 +105,30 @@ void main() {
     expect(catalog.rankedSeriesAgeRatings, [SeriesAgeRating.all]);
   });
 
+  testWidgets('announces each shelf card as one button with its position', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pumpLoadedApp(tester);
+
+    for (final (card, label) in [
+      ('catalog-ranking-series-kitchen', 'No. 3\nThe Little Kitchen'),
+      ('catalog-new-arrivals-series-kitchen', 'The Little Kitchen'),
+      // The credit line is part of the same button.
+      (
+        'catalog-new-arrivals-SeedSERSAAA1',
+        'Seed Series 001\n'
+            'Story Seed Author 001 / Art Seed Author 002 and Seed Author 003',
+      ),
+    ]) {
+      expect(
+        tester.getSemantics(find.byKey(ValueKey(card))),
+        isSemantics(label: label, isButton: true, hasTapAction: true),
+      );
+    }
+    semantics.dispose();
+  });
+
   testWidgets('a tenant the ranking batch has not run for is shown no chart', (
     tester,
   ) async {
