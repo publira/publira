@@ -9,6 +9,7 @@ import { Suspense } from "react";
 
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
+import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
   TenantAdminRoute,
   TenantRoleRouteSkeleton,
@@ -93,9 +94,17 @@ const SubscriptionPlansPage = () => (
           </ConsolePage.Actions>
         </ConsolePage.Header>
         <ConsolePage.Content>
-          <Suspense fallback={<Table.Skeleton />}>
-            <SubscriptionPlanListData />
-          </Suspense>
+          <SectionErrorBoundary
+            title={
+              <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+                <Message message="admin.subscription_plans.list_error" />
+              </Suspense>
+            }
+          >
+            <Suspense fallback={<Table.Skeleton />}>
+              <SubscriptionPlanListData />
+            </Suspense>
+          </SectionErrorBoundary>
         </ConsolePage.Content>
       </TenantAdminRoute>
     </Suspense>

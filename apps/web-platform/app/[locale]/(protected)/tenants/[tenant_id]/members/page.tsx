@@ -20,6 +20,7 @@ import { z } from "zod";
 
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
+import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getPlatformDisplayTimeZone } from "#lib/platform-settings";
@@ -253,9 +254,17 @@ const TenantMembersPage = ({
   searchParams,
 }: TenantMembersPageProps) => (
   <ConsolePage.Root>
-    <Suspense fallback={<TenantMembersSkeleton />}>
-      <TenantMembersContent params={params} searchParams={searchParams} />
-    </Suspense>
+    <SectionErrorBoundary
+      title={
+        <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+          <Message message="platform.tenants.members_load_failed" />
+        </Suspense>
+      }
+    >
+      <Suspense fallback={<TenantMembersSkeleton />}>
+        <TenantMembersContent params={params} searchParams={searchParams} />
+      </Suspense>
+    </SectionErrorBoundary>
   </ConsolePage.Root>
 );
 

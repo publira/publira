@@ -10,6 +10,7 @@ import { Suspense } from "react";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { FlashToast } from "#components/flash-toast";
 import { Message } from "#components/message";
+import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
   TenantAdminRoute,
   TenantRoleRouteSkeleton,
@@ -166,9 +167,17 @@ const AccessTicketsPage = ({ searchParams }: AccessTicketsPageProps) => (
         </ConsolePage.Header>
         <ConsolePage.Content>
           <FlashToast message="admin.access_tickets.issued" />
-          <Suspense fallback={<Table.Skeleton />}>
-            <TicketManagerData searchParams={searchParams} />
-          </Suspense>
+          <SectionErrorBoundary
+            title={
+              <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+                <Message message="admin.access_tickets.list_error" />
+              </Suspense>
+            }
+          >
+            <Suspense fallback={<Table.Skeleton />}>
+              <TicketManagerData searchParams={searchParams} />
+            </Suspense>
+          </SectionErrorBoundary>
         </ConsolePage.Content>
       </TenantAdminRoute>
     </Suspense>

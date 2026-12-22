@@ -1260,6 +1260,7 @@
       "back_to_dashboard": "返回儀表板",
       "editor_only": "只有編輯或租戶管理員才能變更此內容。您只有唯讀權限。",
       "error_id": "錯誤ID：",
+      "form_error": "無法顯示表單",
       "next": "下一頁",
       "page_empty_description": "它們可能在您瀏覽本頁期間被刪除。請前往相鄰的頁面。",
       "page_empty_title": "本頁沒有可顯示的{$item}。",
@@ -2507,6 +2508,7 @@
         "image_list_description": "拖曳控點即可調整順序。使用鍵盤時，聚焦控點後按空白鍵或Enter鍵拿起頁面，用方向鍵移動，再按一次空白鍵或Enter鍵放到新位置，按Esc鍵取消。可用頁面下方的按鈕替換或刪除頁面。",
         "image_list_empty": "尚未新增任何頁面圖片。",
         "list_error": "無法顯示章節",
+        "bulk_actions_error": "無法顯示批次操作",
         "empty_title": "該系列還沒有章節。",
         "empty_description": "目前還沒有章節。請先建立一個。",
         "drag_description": "拖曳控點即可調整順序。使用鍵盤時，聚焦控點後按空白鍵或Enter鍵拿起章節，用方向鍵移動，再按一次空白鍵或Enter鍵放到新位置，按Esc鍵取消。",
@@ -9113,6 +9115,7 @@
       "help_links_title": "說明連結",
       "host": "主機",
       "load_failed": "無法載入平台設定。請稍後再試。",
+      "section_error": "無法顯示設定",
       "locale_required": "請選擇語言。",
       "locale_save_failed": "無法儲存預設語言。請稍後再試。",
       "mfa": {

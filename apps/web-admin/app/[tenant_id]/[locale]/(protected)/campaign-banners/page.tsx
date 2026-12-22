@@ -9,6 +9,7 @@ import { Suspense } from "react";
 
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
+import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { TenantEditorOnly } from "#components/tenant-role-gate";
 import {
   isSignedInTenantEditor,
@@ -93,9 +94,17 @@ const CampaignBannerPage = () => (
       </Suspense>
     </ConsolePage.Header>
     <ConsolePage.Content>
-      <Suspense fallback={<Table.Skeleton />}>
-        <CampaignBannerManagerData />
-      </Suspense>
+      <SectionErrorBoundary
+        title={
+          <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+            <Message message="admin.campaign_banners.list_error" />
+          </Suspense>
+        }
+      >
+        <Suspense fallback={<Table.Skeleton />}>
+          <CampaignBannerManagerData />
+        </Suspense>
+      </SectionErrorBoundary>
     </ConsolePage.Content>
   </ConsolePage.Root>
 );

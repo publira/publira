@@ -12,6 +12,7 @@ import { Suspense } from "react";
 
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
+import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { isSignedInTenantEditor } from "#lib/auth-session";
 import { listGenres } from "#lib/genre";
 import { getMessages } from "#lib/get-messages";
@@ -88,9 +89,17 @@ const GenrePage = () => (
       </ConsolePage.Heading>
     </ConsolePage.Header>
     <ConsolePage.Content>
-      <Suspense fallback={<GenreManagerSkeleton />}>
-        <GenreManagerData />
-      </Suspense>
+      <SectionErrorBoundary
+        title={
+          <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+            <Message message="admin.genres.list_error" />
+          </Suspense>
+        }
+      >
+        <Suspense fallback={<GenreManagerSkeleton />}>
+          <GenreManagerData />
+        </Suspense>
+      </SectionErrorBoundary>
     </ConsolePage.Content>
   </ConsolePage.Root>
 );

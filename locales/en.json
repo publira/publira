@@ -1260,6 +1260,7 @@
       "back_to_dashboard": "Back to dashboard",
       "editor_only": "Only an editor or a tenant admin can change this. You have read-only access.",
       "error_id": "Error ID:",
+      "form_error": "Could not display the form",
       "next": "Next",
       "page_empty_description": "They may have been deleted while you were looking at this page. Move to the pages around it.",
       "page_empty_title": "No {$item} to show on this page.",
@@ -2507,6 +2508,7 @@
         "image_list_description": "Reorder pages by dragging a handle. From the keyboard, focus a handle and press Space or Enter to pick the page up, move it with the arrow keys, then press Space or Enter again to drop it in its new place, or Escape to cancel. Replace or delete a page with the buttons under it.",
         "image_list_empty": "No page images have been registered yet. Add them with the form on this page.",
         "list_error": "Could not display episodes",
+        "bulk_actions_error": "Could not display the bulk actions",
         "empty_title": "This series has no episodes yet.",
         "empty_description": "There are no episodes yet. Create one first.",
         "drag_description": "Reorder episodes by dragging a handle. From the keyboard, focus a handle and press Space or Enter to pick the episode up, move it with the arrow keys, then press Space or Enter again to drop it in its new place, or Escape to cancel.",
@@ -9113,6 +9115,7 @@
       "help_links_title": "Help links",
       "host": "Host",
       "load_failed": "Could not load platform settings. Please try again later.",
+      "section_error": "Could not display the settings",
       "locale_required": "Select a language.",
       "locale_save_failed": "Could not save the default language. Please try again later.",
       "mfa": {

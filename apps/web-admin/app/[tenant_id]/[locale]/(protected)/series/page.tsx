@@ -10,6 +10,7 @@ import { Suspense } from "react";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { FlashToast } from "#components/flash-toast";
 import { Message } from "#components/message";
+import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { TenantEditorOnly } from "#components/tenant-role-gate";
 import { isSignedInTenantEditor } from "#lib/auth-session";
 import { DEFAULT_PAGE_SIZE } from "#lib/cursor-page";
@@ -148,9 +149,17 @@ const SeriesPage = ({ searchParams }: SeriesPageProps) => (
     </ConsolePage.Header>
     <ConsolePage.Content>
       <FlashToast keyName="deleted" message="admin.series.delete.deleted" />
-      <Suspense fallback={<Table.Skeleton />}>
-        <SeriesManagerData searchParams={searchParams} />
-      </Suspense>
+      <SectionErrorBoundary
+        title={
+          <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+            <Message message="admin.series.list_error" />
+          </Suspense>
+        }
+      >
+        <Suspense fallback={<Table.Skeleton />}>
+          <SeriesManagerData searchParams={searchParams} />
+        </Suspense>
+      </SectionErrorBoundary>
     </ConsolePage.Content>
   </ConsolePage.Root>
 );

@@ -10,6 +10,7 @@ import { Suspense } from "react";
 
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
+import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { getMessages } from "#lib/get-messages";
 import {
   getPlatformStorageSettings,
@@ -69,9 +70,17 @@ const PlatformStorageSettingsPage = () => (
       </ConsolePage.Heading>
     </ConsolePage.Header>
     <ConsolePage.Content>
-      <Suspense fallback={<FormSkeleton />}>
-        <StorageSettingsSection />
-      </Suspense>
+      <SectionErrorBoundary
+        title={
+          <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+            <Message message="platform.settings.section_error" />
+          </Suspense>
+        }
+      >
+        <Suspense fallback={<FormSkeleton />}>
+          <StorageSettingsSection />
+        </Suspense>
+      </SectionErrorBoundary>
     </ConsolePage.Content>
   </ConsolePage.Root>
 );

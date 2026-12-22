@@ -7,6 +7,7 @@ import { Suspense } from "react";
 
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
+import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
 import {
   cursorPageHrefs,
@@ -89,9 +90,17 @@ const NotificationsPage = ({ searchParams }: NotificationsPageProps) => (
       </ConsolePage.Heading>
     </ConsolePage.Header>
     <ConsolePage.Content>
-      <Suspense fallback={<Table.Skeleton />}>
-        <NotificationManagerData searchParams={searchParams} />
-      </Suspense>
+      <SectionErrorBoundary
+        title={
+          <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+            <Message message="admin.notifications.list_error" />
+          </Suspense>
+        }
+      >
+        <Suspense fallback={<Table.Skeleton />}>
+          <NotificationManagerData searchParams={searchParams} />
+        </Suspense>
+      </SectionErrorBoundary>
     </ConsolePage.Content>
   </ConsolePage.Root>
 );
