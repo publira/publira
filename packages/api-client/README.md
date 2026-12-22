@@ -69,11 +69,7 @@ The `transport` option of the three `create*ApiClient` functions picks the wire 
 | `"connect"` (the default) | The Connect protocol over `fetch`, for code that also runs in a browser |
 | `"grpc"` | gRPC over HTTP/2, for Node.js only. Every server-side client of the Next.js apps uses it |
 
-A client created with `"grpc"` sends all of its calls over one HTTP/2 session, which `createApiGrpcTransport` in `src/grpc-session.ts` configures:
-
-- A unary call whose stream the API refused before processing it is sent once more, mutations included. A streaming call is not retried.
-- The session is closed after 60 seconds without a call, before the API closes the idle connection itself.
-- `maxSessionMemory` is raised from Node's 10 MB to the largest value Node takes, so that a large upload in flight does not fail the calls that start beside it.
+`createApiGrpcTransport` in [`src/grpc-session.ts`](src/grpc-session.ts) sets up the HTTP/2 session a `"grpc"` client sends its calls over, and documents how it retries a refused call, closes an idle session, and limits its memory.
 
 ## Walking a cursor list
 
