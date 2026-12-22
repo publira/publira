@@ -135,7 +135,7 @@ describe("issueAccessTicketAction", () => {
     expect(mockRedirect).toHaveBeenCalledWith("/access-tickets?created=1");
   });
 
-  it("names the active ticket the pair already has instead of reporting a new one", async () => {
+  it("says the pair already has an active ticket instead of reporting a new one", async () => {
     mockIssueAccessTicket.mockResolvedValueOnce({
       created: false,
       ok: true,
@@ -147,10 +147,10 @@ describe("issueAccessTicketAction", () => {
 
     expect(result).toEqual({
       message:
-        "The same user and episode already have an active ticket (TICKET000001). Its expiry and note were left as they were; to change them, revoke it from the list and issue a new one.",
+        "The same user and episode already have an active ticket. Its expiry and note were left as they were; to change them, revoke it from the list and issue a new one.",
       ok: false,
     });
-    // The message points at the list, which has to show the named ticket.
+    // The message points at the list, which has to show that ticket.
     expect(mockUpdateTag).toHaveBeenCalledWith("access-tickets-TENANT001");
     expect(mockRedirect).not.toHaveBeenCalled();
   });
@@ -167,7 +167,7 @@ describe("issueAccessTicketAction", () => {
 
     expect(result).toEqual({
       message:
-        "An expired ticket for the same user and episode (TICKET000001) has not been revoked. Revoke it from the list before setting a new expiry.",
+        "An expired ticket for the same user and episode has not been revoked. Revoke it from the list before setting a new expiry.",
       ok: false,
     });
     expect(mockRedirect).not.toHaveBeenCalled();
@@ -201,7 +201,7 @@ describe("issueAccessTicketInPlaceAction", () => {
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 
-  it("names the ticket the pair already has, as the ticket screen does", async () => {
+  it("says the pair already has a ticket, as the ticket screen does", async () => {
     mockIssueAccessTicket.mockResolvedValueOnce({
       created: false,
       ok: true,
@@ -214,7 +214,7 @@ describe("issueAccessTicketInPlaceAction", () => {
     const result = await issueAccessTicketInPlaceAction(null, issueFormData());
 
     expect(result).toMatchObject({ ok: false });
-    expect(result?.message).toContain("TICKET000001");
+    expect(result?.message).toContain("already have an active ticket");
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 });

@@ -18,7 +18,6 @@ const SEED_TICKET = {
 const SEED_TICKETED_EPISODE = {
   episodePublicId: "SeedEPSDAA1A",
   episodeTitle: "Seed Episode 001-10",
-  ticketPublicId: "SeedTCKTAAA1",
 } as const;
 
 /** Fills the Issue a ticket form for the seed member and submits it. */
@@ -81,11 +80,11 @@ test.describe("web-admin access tickets", () => {
     await expect(
       page.getByRole("heading", { name: "Access tickets" })
     ).toBeVisible();
-    await expect(page.getByText("SeedTCKTAAA1")).toBeVisible();
     await expect(
       page
         .getByRole("row")
-        .filter({ hasText: "SeedTCKTAAA1" })
+        .filter({ hasText: SEED_TICKET.memberEmail })
+        .filter({ hasText: SEED_TICKETED_EPISODE.episodeTitle })
         .getByText("Active")
     ).toBeVisible();
 
@@ -114,7 +113,7 @@ test.describe("web-admin access tickets", () => {
     );
   });
 
-  test("issuing a ticket the pair already has names the active one instead of issuing", async ({
+  test("issuing a ticket the pair already has says so instead of issuing", async ({
     page,
   }) => {
     await signInAsSeedAdmin(page, "/access-tickets");
@@ -126,7 +125,7 @@ test.describe("web-admin access tickets", () => {
 
     await expect(
       page.getByText(
-        `The same user and episode already have an active ticket (${SEED_TICKETED_EPISODE.ticketPublicId}).`,
+        "The same user and episode already have an active ticket.",
         { exact: false }
       )
     ).toBeVisible();
