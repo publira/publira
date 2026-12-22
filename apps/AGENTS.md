@@ -112,7 +112,7 @@ The normalization every boundary needs lives in `@publira/utils`, so a screen wr
 | `searchParams` | `@publira/utils/search-params`: `searchParamString` / `searchParamStringArray` / `searchParamEnum` / `searchParamNumber` / `searchParamBoolean` / `searchParamDate`, and `searchParamCursorToken` for every list's cursor token |
 | Dynamic segments | `@publira/utils/route-params`: `routeParamString` / `routeParamStringArray` / `parseRouteParams` — compose a schema for the whole `params` object, then `notFound()` when parse returns `null` |
 | `FormData` | `@publira/utils/form-data`: `toFormDataInput(formData, fields)`, declaring each field as `value` / `values` / `file` / `files` |
-| `safeParse` failure → Action state | `@publira/utils/field-errors`: `toFieldErrors`, `toFormErrorMessage`, `validationErrorMessage` / `VALIDATION_ERROR_MESSAGE` |
+| `safeParse` failure → Action state | `@publira/utils/field-errors`: `toFieldErrors`, `toFormErrorMessage`, `validationErrorMessage` |
 
 The `searchParams` factories encode the failure decision above in one place: passing `fallback` gives a schema that never fails and resolves to that explicit safe default, and omitting it gives a schema that reports an issue so the page can `notFound()`. The `routeParamString` / `routeParamStringArray` factories have no fallback: a failed parse is `notFound()`, the same outcome as a missing record. Do not re-add a local `z.preprocess` that only trims and length-checks — extend the shared schema instead, and keep genuinely screen-specific rules (which action values exist, which sort keys a table has) at the call site.
 
@@ -539,7 +539,7 @@ No lint covers this. The `*.error-boundary` e2e specs measure it: each stops `pu
 
 ## UI locale
 
-The UI renders in `ja` or `en`. No i18n library is added.
+The UI renders in every locale `locales/index.json` registers. `@publira/intl` looks up and formats the messages; no other i18n library is added.
 
 **Nothing turns a missing value into a locale.** `parseLocale` and `parseLocaleCookie` answer `undefined` for anything that is not one of `getLocales()`, and every API that renders copy — `loadMessages`, `sharedCatalog`, `sharedMessage`, `sharedRpcErrorMessage`, `formatDateTime`, `validationErrorMessage`, `toFormErrorMessage`, `rpcErrorMessage` — takes a required `Locale`. There is no repository-wide default to fall back on, and adding one back — under any name — is forbidden: a fixed `ja` shows Japanese to an English reader and hides the failure that produced it.
 
@@ -687,7 +687,7 @@ Barrel vs subpath is existing drift, not a rule — follow whatever the surround
 
 - **Missing icon** → wrap it in `packages/icons` (component, `exports` subpath, `tsdown` entry, `index.ts` re-export, test). Steps: `packages/icons/README.md`.
 - **Sizing** → lucide is always `viewBox="0 0 24 24"` at `strokeWidth={2}`. Pick a `size-*` / `h-* w-*` class that suits the layout and leave the rest at lucide's defaults. Do not carry dimensions or stroke widths over from markup you are deleting.
-- **A genuine non-icon SVG** (decorative artwork, a chart, a generated image) is a real exception. Add its path to the grep step's exclusions in `.github/workflows/ci.yml`, with a comment saying why — the same way the `Date` boundary exemptions are handled in `oxlint.config.ts`.
+- **A genuine non-icon SVG** (decorative artwork, a chart, a generated image) is a real exception. Add its path to the override that turns `publira/no-jsx-svg` off in `oxlint.config.ts`, with a comment saying why — the same way the `Date` boundary exemptions are handled there.
 
 ## Reorderable lists: dnd-kit, dragged by a handle
 

@@ -179,8 +179,8 @@ export default defineConfig({
        * resettable element, so the reset React runs after a form Action
        * settles replaces its children with a single text node. React keeps
        * rendering into the nodes that reset detached, and every message after
-       * the first stops reaching the document. See AGENTS.md "Live regions in
-       * a form".
+       * the first stops reaching the document. See apps/AGENTS.md "Live
+       * regions in a form".
        */
       files: ["packages/ui-components/src/form-message/form-message.tsx"],
       rules: {
@@ -241,7 +241,7 @@ export default defineConfig({
        * `PATH_LOCALE_LANG_SCRIPT` in `web-storefront`, constants built from
        * `getLocales` and the locale cookie names in `@publira/i18n`. No
        * request-derived value reaches either, and the script writes an
-       * attribute rather than markup. See AGENTS.md "UI locale".
+       * attribute rather than markup. See apps/AGENTS.md "UI locale".
        *
        * `web-platform` rewrites onto `/[locale]/...`, so its document lives
        * one directory deep, at `app/[locale]/layout.tsx`, which `*` matches
@@ -298,8 +298,8 @@ export default defineConfig({
        * script finds no locale keeps naming none. A `lang` the document is not
        * written in tells a screen reader to pronounce the page in the wrong
        * language, which is worse for the reader this rule protects than an
-       * absent one, and it is what AGENTS.md means by not misreporting an
-       * unresolved locale as a language.
+       * absent one, and it is what apps/AGENTS.md means by not misreporting
+       * an unresolved locale as a language.
        */
       files: [
         "apps/web-platform/app/*/layout.tsx",
@@ -330,7 +330,7 @@ export default defineConfig({
       /**
        * `packages/icons` is the one place allowed to touch `lucide-react`: it
        * is the wrapper that gives every icon the same props and the same
-       * import path. See AGENTS.md "Icons".
+       * import path. See apps/AGENTS.md "Icons".
        */
       files: ["packages/icons/src/**/*.{ts,tsx}"],
       rules: {
@@ -345,7 +345,8 @@ export default defineConfig({
      * Date/time must go through Temporal (`@publira/utils`), not `Date`.
      * `new Date(str)` reads zone-less input in the host zone and `getTime()`
      * comparisons hide that, so the same value means different instants per
-     * browser and per server. See AGENTS.md "Date and time".
+     * browser and per server. See the coding-standards skill, "Date and
+     * time".
      */
     "no-restricted-globals": [
       "error",
@@ -365,7 +366,7 @@ export default defineConfig({
     /**
      * Icons come from `@publira/icons`, never straight from `lucide-react`.
      * The wrapper is what keeps one icon set, one prop shape, and one import
-     * path across the apps. See AGENTS.md "Icons".
+     * path across the apps. See apps/AGENTS.md "Icons".
      */
     "no-restricted-imports": [
       "error",

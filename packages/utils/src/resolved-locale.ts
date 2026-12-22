@@ -53,7 +53,7 @@ interface ResolvedLocaleCookieOptions {
  *
  * `httpOnly` is off for the same reason the chosen locale's is: the inline
  * `<head>` script and the client error boundary read it from `document.cookie`,
- * which is the whole point of writing it. It holds a two-letter code the
+ * which is the whole point of writing it. It holds a locale code the
  * console itself published, so it discloses nothing, and no server path reads
  * it back — the server resolves the setting directly.
  */
