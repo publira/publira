@@ -28,14 +28,22 @@ type fieldFlags[T any] struct {
 
 var errNotAWholeNumber = errors.New("must be a whole number")
 
+func parseWholeNumber(v string) (int32, error) {
+	parsed, err := strconv.ParseInt(strings.TrimSpace(v), 10, 32)
+	if err != nil {
+		return 0, errNotAWholeNumber
+	}
+	return int32(parsed), nil
+}
+
 func declareFieldFlags[T any](f *commandFlags, fields []fieldFlag[T]) *fieldFlags[T] {
 	declared := &fieldFlags[T]{flags: make(map[string]string, len(fields))}
 	for _, field := range fields {
 		declared.flags[field.field] = "--" + field.flag
 		f.Func(field.flag, field.usage, func(v string) error {
-			value, err := strconv.ParseInt(strings.TrimSpace(v), 10, 32)
+			value, err := parseWholeNumber(v)
 			if err != nil {
-				return errNotAWholeNumber
+				return err
 			}
 			declared.edit(func(settings *T) { field.set(settings, int(value)) })
 			return nil

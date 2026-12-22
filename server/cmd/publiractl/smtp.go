@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strconv"
 	"strings"
 
 	"github.com/publira/publira/server/internal/auditlog"
@@ -54,9 +53,8 @@ func smtpError(err error, test bool) error {
 func setupSMTPSet(f *commandFlags) func(context.Context, *commandEnv) error {
 	host := f.String("host", "", "the SMTP server's host")
 	var port int32
-	f.Func("port", "the SMTP server's port `number`", func(v string) error {
-		parsed, err := strconv.ParseInt(v, 10, 32)
-		port = int32(parsed)
+	f.Func("port", "the SMTP server's port `number`", func(v string) (err error) {
+		port, err = parseWholeNumber(v)
 		return err
 	})
 	encryption := f.String("encryption", "", "how the connection is encrypted, one of tls, starttls, none")

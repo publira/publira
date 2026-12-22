@@ -162,8 +162,8 @@ func TestSMTPSetNamesTheRefusedFlag(t *testing.T) {
 	}
 
 	code, _, stderr := smtpCommand(t, "", args("--port", "twenty-five")...)
-	if code != 2 || !strings.HasPrefix(stderr, `publiractl: invalid value "twenty-five" for flag --port:`) {
-		t.Fatalf("a malformed port: exit code = %d, stderr = %q; want a usage error naming --port", code, stderr)
+	if code != 1 || stderr != "publiractl: --port: must be a whole number\n" {
+		t.Fatalf("a malformed port: exit code = %d, stderr = %q; want 1 naming --port", code, stderr)
 	}
 
 	var rows int
@@ -388,17 +388,18 @@ func TestSMTPSetReadsThePasswordFromAVariable(t *testing.T) {
 		name  string
 		stdin string
 		args  []string
+		code  int
 		want  string
 	}{
-		{name: "with a file", args: []string{"--password-env", "SMTP_PASSWORD", "--password-file", writeSecretFile(t, "other")}, want: "--password-file and --password-env cannot be given together"},
-		{name: "with stdin", stdin: "other", args: []string{"--password-env", "SMTP_PASSWORD", "--password-stdin"}, want: "--password-stdin and --password-env cannot be given together"},
-		{name: "unset", args: []string{"--password-env", "UNSET_SMTP_PASSWORD"}, want: "--password-env names UNSET_SMTP_PASSWORD, which is not set"},
-		{name: "empty", args: []string{"--password-env", "EMPTY_SMTP_PASSWORD"}, want: "--password-env names EMPTY_SMTP_PASSWORD, which is empty"},
+		{name: "with a file", code: 2, args: []string{"--password-env", "SMTP_PASSWORD", "--password-file", writeSecretFile(t, "other")}, want: "--password-file and --password-env cannot be given together"},
+		{name: "with stdin", code: 2, stdin: "other", args: []string{"--password-env", "SMTP_PASSWORD", "--password-stdin"}, want: "--password-stdin and --password-env cannot be given together"},
+		{name: "unset", code: 1, args: []string{"--password-env", "UNSET_SMTP_PASSWORD"}, want: "--password-env names UNSET_SMTP_PASSWORD, which is not set"},
+		{name: "empty", code: 1, args: []string{"--password-env", "EMPTY_SMTP_PASSWORD"}, want: "--password-env names EMPTY_SMTP_PASSWORD, which is empty"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			code, _, stderr := smtpCommand(t, tc.stdin, smtpSetArgs(server, tc.args...)...)
-			if code != 2 || !strings.HasPrefix(stderr, "publiractl: "+tc.want+"\n") {
-				t.Fatalf("exit code = %d, stderr = %q; want 2 and %q", code, stderr, tc.want)
+			if code != tc.code || !strings.HasPrefix(stderr, "publiractl: "+tc.want+"\n") {
+				t.Fatalf("exit code = %d, stderr = %q; want %d and %q", code, stderr, tc.code, tc.want)
 			}
 			if strings.Contains(stderr, testSecretValue) {
 				t.Fatalf("stderr = %q, which holds the variable's value", stderr)

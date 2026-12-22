@@ -66,6 +66,53 @@ func (f *commandFlags) given() map[string]bool {
 	return given
 }
 
+var errNotABoolean = errors.New("must be true or false")
+
+// deferredValue is a flag's value that accepts whatever it is given and hands
+// its first refusal to refuse. The flag package reports a refused value and an
+// undeclared flag through the same untyped error, and only the second is a
+// usage error.
+type deferredValue struct {
+	flag.Value
+	refuse func(error)
+}
+
+func (v *deferredValue) IsBoolFlag() bool {
+	b, ok := v.Value.(interface{ IsBoolFlag() bool })
+	return ok && b.IsBoolFlag()
+}
+
+func (v *deferredValue) Set(s string) error {
+	err := v.Value.Set(s)
+	if err == nil {
+		return nil
+	}
+	// The flag package's own types say only "parse error".
+	if v.IsBoolFlag() {
+		err = errNotABoolean
+	} else if getter, ok := v.Value.(flag.Getter); ok {
+		if _, ok := getter.Get().(int); ok {
+			err = errNotAWholeNumber
+		}
+	}
+	v.refuse(err)
+	return nil
+}
+
+// deferRefusals makes f.Parse read past a value a declared flag refuses, and
+// returns what reports the first one, naming its flag as a refused save does.
+func (f *commandFlags) deferRefusals() func() error {
+	var refused error
+	f.VisitAll(func(fl *flag.Flag) {
+		fl.Value = &deferredValue{Value: fl.Value, refuse: func(err error) {
+			if refused == nil {
+				refused = fmt.Errorf("--%s: %w", fl.Name, err)
+			}
+		}}
+	})
+	return func() error { return refused }
+}
+
 // commandEnv is what every command runs with. Its logger writes to stderr; a
 // command whose log is its output, as db's and job's are, logs to stdout
 // instead.
@@ -122,7 +169,8 @@ func refuseUnbound(secrets any, db *sql.DB) {
 }
 
 // runGroup dispatches args through g. It exits 0 on success, 1 on a failure
-// the command reports, and 2 on a usage error, with the usage text on stderr.
+// the command reports, a flag value it cannot read included, and 2 on a usage
+// error, with the usage text on stderr.
 func runGroup(ctx context.Context, g *commandGroup, args []string, con console, stdout io.Writer) int {
 	stderr := con.stderr
 	if len(args) == 0 {
@@ -160,6 +208,7 @@ func runCommand(ctx context.Context, g *commandGroup, c *command, args []string,
 	f.SetOutput(io.Discard)
 	run := c.setup(f)
 	usage := commandUsage(name, c, f)
+	refused := f.deferRefusals()
 	err := f.Parse(args)
 	if errors.Is(err, flag.ErrHelp) {
 		_, _ = io.WriteString(stderr, usage)
@@ -180,6 +229,9 @@ func runCommand(ctx context.Context, g *commandGroup, c *command, args []string,
 	}
 	if err := f.checkSecretSources(); err != nil {
 		return usageError(stderr, err.Error(), usage)
+	}
+	if err := cmp.Or(refused(), f.checkSecretVariables()); err != nil {
+		return commandError(stderr, err)
 	}
 
 	logger, err := logging.New(stderr, slog.LevelInfo)
@@ -295,7 +347,7 @@ func commandUsage(name string, c *command, f *commandFlags) string {
 
 // flagSpellings are the places the flag package names a flag in its errors,
 // always with one dash.
-var flagSpellings = []string{"flag provided but not defined: -", "flag needs an argument: -", " for flag -", " for -"}
+var flagSpellings = []string{"flag provided but not defined: -", "flag needs an argument: -"}
 
 // flagError is what f.Parse refused, naming the flag with the two dashes the
 // usage and every other message spell it with.
