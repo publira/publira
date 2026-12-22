@@ -1,6 +1,7 @@
 import * as ConsolePage from "@publira/layouts/admin/console-page";
 import { LinkButton } from "@publira/ui-components/button";
 import * as SectionError from "@publira/ui-components/section-error";
+import * as SectionErrorCatch from "@publira/ui-components/section-error-fallback";
 import {
   Skeleton,
   SkeletonButton,
@@ -36,6 +37,7 @@ import { getTenantPurchaseSettings } from "#lib/tenant-purchase-settings";
 import { readTenantTimeZone } from "#lib/tenant-timezone";
 
 import { EpisodeForm } from "../_components/episode-form";
+import { SeriesTitle } from "../_components/series-title";
 import { createEpisodeAction } from "../_lib/actions";
 
 export const generateMetadata = async (): Promise<Metadata> => {
@@ -71,7 +73,13 @@ const NewEpisodeContext = async ({
 }: Pick<NewEpisodePageProps, "params">) => {
   const seriesId = await resolveSeriesId(params);
 
-  return `Series ${seriesId}`;
+  return (
+    <SectionErrorCatch.Root fallback={seriesId}>
+      <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+        <SeriesTitle seriesPublicId={seriesId} />
+      </Suspense>
+    </SectionErrorCatch.Root>
+  );
 };
 
 const NewEpisodeActions = async ({

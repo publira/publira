@@ -7,6 +7,7 @@ import { LinkButton } from "@publira/ui-components/button";
 import { Fieldset } from "@publira/ui-components/fieldset";
 import { FormMessage } from "@publira/ui-components/form-message";
 import * as SectionError from "@publira/ui-components/section-error";
+import * as SectionErrorCatch from "@publira/ui-components/section-error-fallback";
 import {
   Skeleton,
   SkeletonButton,
@@ -78,6 +79,7 @@ import {
 
 import { EpisodeAvailabilityForm } from "./_components/episode-availability-form";
 import { EpisodeCampaignPricesSection } from "./_components/episode-campaign-prices-section";
+import { EpisodeContext } from "./_components/episode-context";
 import { EpisodeCreatorCreditsForm } from "./_components/episode-creator-credits-form";
 import { EpisodeDeleteDialog } from "./_components/episode-delete-dialog";
 import { EpisodeEyeCatchForm } from "./_components/episode-eye-catch-form";
@@ -305,7 +307,22 @@ const EditEpisodeTabNav = async ({
 const EditEpisodeContextLine = async ({ params }: EditEpisodeSectionProps) => {
   const { episodeId, seriesId } = await resolveEditEpisodeContext(params);
 
-  return `Series ${seriesId}, episode ${episodeId}`;
+  return (
+    <SectionErrorCatch.Root
+      fallback={
+        <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>
+          <Message
+            message="admin.series.episodes.context"
+            values={{ episode: episodeId, series: seriesId }}
+          />
+        </Suspense>
+      }
+    >
+      <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>
+        <EpisodeContext episodePublicId={episodeId} seriesPublicId={seriesId} />
+      </Suspense>
+    </SectionErrorCatch.Root>
+  );
 };
 
 const EditEpisodeActions = async ({ params }: EditEpisodeSectionProps) => {
@@ -1022,9 +1039,9 @@ const EpisodePagesSection = async ({ params }: EditEpisodeSectionProps) => {
   return (
     <EpisodePagesForm
       episodeId={episodeResult.episode.id}
-      episodePublicId={context.episodeId}
+      episodeTitle={episodeResult.episode.title}
       seriesId={seriesResult.series.id}
-      seriesPublicId={context.seriesId}
+      seriesTitle={seriesResult.series.title}
     />
   );
 };

@@ -2468,6 +2468,7 @@
       "not_found": "해당 시리즈를 찾을 수 없습니다. 페이지를 새로 고친 뒤 다시 시도해 주세요.",
       "episodes": {
         "title": "에피소드",
+        "context": "{$series} › {$episode}",
         "list_title": "에피소드 목록",
         "list_description": "이 시리즈의 에피소드를 관리합니다.",
         "new_title": "에피소드 신규 등록",

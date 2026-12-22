@@ -2468,6 +2468,7 @@
       "not_found": "找不到该系列。请重新加载页面后再试。",
       "episodes": {
         "title": "章节",
+        "context": "{$series} › {$episode}",
         "list_title": "章节",
         "list_description": "管理该系列中的章节。",
         "new_title": "创建章节",

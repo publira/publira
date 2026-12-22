@@ -1,0 +1,115 @@
+// @vitest-environment jsdom
+
+import { bindMessages } from "@publira/i18n";
+import type { MessageKey } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
+import { cleanup, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { renderResolvedServerComponent } from "#lib/render-resolved-server-component";
+
+import NewEpisodePage from "./page";
+
+const { mockGetSeries } = vi.hoisted(() => ({ mockGetSeries: vi.fn() }));
+
+vi.mock("#lib/series", () => ({ getSeries: mockGetSeries }));
+
+vi.mock("#lib/locale", async () => {
+  const { loadAdminMessages } = await import("#lib/messages");
+
+  return { getLocale: () => Promise.resolve("en"), loadAdminMessages };
+});
+
+vi.mock("#lib/tenant-id", () => ({
+  getTenantId: () => Promise.resolve("TENANT001"),
+}));
+
+vi.mock("#lib/auth-session", () => ({
+  isSignedInTenantEditor: () => Promise.resolve(true),
+  redirectToLoginIfSessionRejected: () => Promise.resolve(),
+}));
+
+vi.mock("#lib/tenant-timezone", () => ({
+  readTenantTimeZone: () => Promise.resolve("UTC"),
+}));
+
+vi.mock("#lib/public-api", () => ({
+  getTenantCurrency: () => Promise.resolve("JPY"),
+}));
+
+vi.mock("#lib/tenant-purchase-settings", () => ({
+  getTenantPurchaseSettings: () => Promise.resolve({ ok: false }),
+}));
+
+vi.mock("#components/message", () => ({
+  Message: ({ message }: { message: MessageKey<SharedMessages> }) =>
+    bindMessages(sharedCatalog("en"), "en")(message),
+}));
+
+vi.mock("#components/tenant-role-gate", () => ({
+  TenantEditorRoute: ({ children }: { children: ReactNode }) => children,
+  TenantRoleRouteSkeleton: () => null,
+}));
+
+// The Help link reads the platform's Help policy through a cached read,
+// which needs the Cache Components runtime; its own tests cover it.
+vi.mock("#components/console-help-link", () => ({
+  ConsoleHelpLink: () => null,
+}));
+
+vi.mock("../_components/episode-form", () => ({ EpisodeForm: () => null }));
+
+// Its Actions are `"use server"`, so the module cannot be evaluated here.
+vi.mock("../_lib/actions", () => ({ createEpisodeAction: vi.fn() }));
+
+const renderPage = () =>
+  renderResolvedServerComponent(
+    NewEpisodePage({
+      params: Promise.resolve({
+        locale: "en",
+        series_id: "SERIES001",
+        tenant_id: "TENANT001",
+      }),
+    })
+  );
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe("NewEpisodePage", () => {
+  it("names the series by its title above the heading", async () => {
+    mockGetSeries.mockResolvedValue({
+      ok: true,
+      series: { id: "SERIES001-ID", title: "Moonlit Harbor" },
+    });
+
+    await renderPage();
+
+    expect(screen.getByText("Moonlit Harbor")).toBeTruthy();
+  });
+
+  it("names the series by its public ID when the read reports a failure", async () => {
+    mockGetSeries.mockResolvedValue({ message: "Unavailable", ok: false });
+
+    await renderPage();
+
+    expect(screen.getByText("SERIES001")).toBeTruthy();
+  });
+
+  it("names the series by its public ID when the read throws", async () => {
+    // React reports what the boundary caught.
+    vi.spyOn(console, "error").mockReturnValue();
+    mockGetSeries.mockRejectedValue(new Error("internal"));
+
+    await renderPage();
+
+    expect(screen.getByText("SERIES001")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Create episode" })
+    ).toBeTruthy();
+  });
+});

@@ -2468,6 +2468,7 @@
       "not_found": "The series could not be found. Reload the page and try again.",
       "episodes": {
         "title": "Episodes",
+        "context": "{$series} › {$episode}",
         "list_title": "Episodes",
         "list_description": "Manage episodes in this series.",
         "new_title": "Create episode",

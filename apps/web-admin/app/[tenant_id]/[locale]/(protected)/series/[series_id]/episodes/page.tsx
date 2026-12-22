@@ -2,6 +2,7 @@ import * as ConsolePage from "@publira/layouts/admin/console-page";
 import { LinkButton } from "@publira/ui-components/button";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
+import * as SectionErrorCatch from "@publira/ui-components/section-error-fallback";
 import {
   Skeleton,
   SkeletonButton,
@@ -53,6 +54,7 @@ import { EpisodeCreditsRangeDialog } from "./_components/episode-credits-range-d
 import { EpisodeFreeWindowsDialog } from "./_components/episode-free-windows-dialog";
 import { EpisodeSelectionProvider } from "./_components/episode-selection";
 import { EpisodesSortableList } from "./_components/episodes-sortable-list";
+import { SeriesTitle } from "./_components/series-title";
 import {
   createSeriesCampaignPricesAction,
   createSeriesFreeWindowsAction,
@@ -190,7 +192,13 @@ const SeriesEpisodesChrome = async ({
   return (
     <>
       <ConsolePage.Heading>
-        <ConsolePage.Context>{`Series ${series_id}`}</ConsolePage.Context>
+        <ConsolePage.Context>
+          <SectionErrorCatch.Root fallback={series_id}>
+            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+              <SeriesTitle seriesPublicId={series_id} />
+            </Suspense>
+          </SectionErrorCatch.Root>
+        </ConsolePage.Context>
         <ConsolePage.TitleRow>
           <ConsolePage.Title>
             <Message message="admin.series.episodes.list_title" />
