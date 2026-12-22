@@ -2,7 +2,7 @@
 title: Settings
 description: Set the site's copy, time zone, languages, reader comments, review before publishing, author pages, age verification, legal pages, reader sign-up, refused email addresses, crawler exclusions, search engine verification codes, and the tax and invoice details, tighten the platform's limits for the tenant, and choose what readers can show as their icon.
 published: 2026-10-07
-updated: 2026-12-17
+updated: 2026-12-22
 ---
 
 **Settings**, under **Administration**, has three tabs. **General** holds what the tenant decides about its own site. **Limits and retention** holds the values the operator sets for every tenant, which a tenant may change within bounds. **Reader icons** holds what readers can show as their icon, and the icons the tenant offers them to pick from.
@@ -76,7 +76,7 @@ A series can set its own **Comments** choice on its form, which then applies to 
 
 **Require review before publishing**, off on a new tenant, makes every episode wait for a Tenant admin's approval before it is published. With it on, saving an episode's publication time submits the episode for review, and it is published at that time only once a Tenant admin approves it; a Tenant admin can also return it with a comment saying what to fix. While it is on, only a Tenant admin can change a published episode's pages, title, price, layout, cover image, credits, or **Shown on** and **Sold on**. [Review before publishing](../1-catalog/2-episodes.md#review-before-publishing) describes the round on the episode's edit screen.
 
-Turning it on submits every scheduled episode for review, so none of them goes out until it is approved. Turning it off lets every scheduled episode be published at its time, whether it was in review, returned, or approved. Choose **Save the review setting** to save.
+Turning it on submits every scheduled episode for review, so none of them goes out until it is approved. Turning it off lets every scheduled episode be published at its time, whether it was in review, returned, or approved. Choose **Save the review setting** to save. Either way the console asks first, saying what happens to the scheduled episodes: choose **Save and require review** or **Save and stop requiring review** to go ahead.
 
 ### Author pages
 
@@ -200,6 +200,8 @@ Each group on these forms starts with **Use the platform default** ticked, and s
 
 - A community limit can only be made stricter than the platform's: a lower count, or a longer duplicate comment window. A looser value is refused with a message that names the setting. If the operator later tightens the platform's limit below the tenant's, the platform's applies.
 - A retention period can be longer or shorter than the platform's default, from 1 to 36500 days. **Content events** start at 30 days instead, and a shorter period is refused: the site's recommendations are built from the last 28 whole days of them.
+
+Saving a period shorter than the one in effect deletes records at the next purge, and they cannot be restored, so the console asks first with "Delete older records?" and names the kinds of record affected. Choose **Save and delete** to go ahead. Ticking **Use the platform default** asks as well when the platform's period is the shorter one. A save that shortens nothing is made without asking.
 
 If someone else saved the same form after you opened it, your save is refused with "These settings were changed elsewhere while this page was open. Reload the page and enter the change again."
 

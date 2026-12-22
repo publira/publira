@@ -18,16 +18,36 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
-import type { TenantRetentionPeriods } from "#lib/tenant-retention-settings";
+import type {
+  TenantRetentionOverrides,
+  TenantRetentionPeriods,
+} from "#lib/tenant-retention-settings";
 
 import { TenantRetentionSettingsForm } from "./tenant-retention-settings-form";
 
-const { save } = vi.hoisted(() => ({
-  save: { current: Promise.withResolvers<ActionForm.State>() },
-}));
+/** The answer the mocked Action gives, and the form it was submitted. */
+interface PendingSubmission {
+  current: PromiseWithResolvers<ActionForm.State>;
+  formData?: FormData;
+}
+
+const { save } = vi.hoisted(() => {
+  const submission: PendingSubmission = {
+    current: Promise.withResolvers<ActionForm.State>(),
+  };
+
+  return { save: submission };
+});
 
 vi.mock("../_lib/actions", () => ({
-  updateTenantRetentionSettingsAction: () => save.current.promise,
+  updateTenantRetentionSettingsAction: (
+    _state: ActionForm.State,
+    formData: FormData
+  ) => {
+    save.formData = formData;
+
+    return save.current.promise;
+  },
 }));
 
 vi.mock("#components/message", () => ({
@@ -64,9 +84,42 @@ const group = (legend: string) =>
 
 const withdrawnComments = () => group("Withdrawn comments");
 
+const renderPeriods = (overrides: TenantRetentionOverrides) =>
+  renderForm(
+    <TenantRetentionSettingsForm
+      canEdit
+      overrides={overrides}
+      platformDefaults={platformDefaults}
+      revision={4n}
+      tenantId="TENANT001"
+    />
+  );
+
+const toggleDefault = (legend: string) => {
+  fireEvent.click(
+    group(legend).getByRole("checkbox", { name: "Use the platform default" })
+  );
+};
+
+const enterDays = (legend: string, days: string) => {
+  fireEvent.change(
+    group(legend).getByRole("spinbutton", { name: "Days kept" }),
+    { target: { value: days } }
+  );
+};
+
+const pressSave = () => {
+  fireEvent.click(
+    screen.getByRole("button", { name: "Save the retention periods" })
+  );
+};
+
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  save.current.resolve(null);
   save.current = Promise.withResolvers<ActionForm.State>();
+  save.formData = undefined;
 });
 
 describe("TenantRetentionSettingsForm", () => {
@@ -310,5 +363,131 @@ describe("TenantRetentionSettingsForm", () => {
     expect(await screen.findByText("Could not save.")).toBeTruthy();
     expect(days.matches(":disabled")).toBe(false);
     expect(days.value).toBe("30");
+  });
+
+  it("names what a shorter period deletes, and sends nothing until confirmed", async () => {
+    await renderPeriods({});
+
+    toggleDefault("Withdrawn comments");
+    enterDays("Withdrawn comments", "30");
+    toggleDefault("Weekly ranking snapshots");
+    enterDays("Weekly ranking snapshots", "500");
+    pressSave();
+
+    const dialog = within(await screen.findByRole("alertdialog"));
+    expect(dialog.getByText("Withdrawn comments")).toBeDefined();
+    expect(dialog.queryByText("Content events")).toBeNull();
+    expect(dialog.queryByText("Weekly ranking snapshots")).toBeNull();
+    expect(save.formData).toBeUndefined();
+
+    fireEvent.click(dialog.getByRole("button", { name: "Save and delete" }));
+
+    await waitFor(() => {
+      expect(save.formData?.get("withdrawn_comment_days")).toBe("30");
+    });
+    expect(save.formData?.get("weekly_ranking_snapshot_days")).toBe("500");
+  });
+
+  it("sends nothing when the confirmation is dismissed", async () => {
+    await renderPeriods({ withdrawnCommentDays: 60 });
+
+    enterDays("Withdrawn comments", "30");
+    pressSave();
+
+    const dialog = within(await screen.findByRole("alertdialog"));
+    fireEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+    });
+    expect(save.formData).toBeUndefined();
+  });
+
+  it("saves a longer period without asking", async () => {
+    await renderPeriods({ withdrawnCommentDays: 30 });
+
+    enterDays("Withdrawn comments", "60");
+    pressSave();
+
+    await waitFor(() => {
+      expect(save.formData?.get("withdrawn_comment_days")).toBe("60");
+    });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("asks before returning a longer period to the platform default", async () => {
+    await renderPeriods({ withdrawnCommentDays: 365 });
+
+    toggleDefault("Withdrawn comments");
+    pressSave();
+
+    expect(await screen.findByRole("alertdialog")).toBeDefined();
+    expect(save.formData).toBeUndefined();
+  });
+
+  // The Action reads an emptied entry as no override.
+  it("asks before an emptied entry returns a longer period to the platform default", async () => {
+    await renderPeriods({ withdrawnCommentDays: 365 });
+
+    enterDays("Withdrawn comments", "");
+    pressSave();
+
+    expect(await screen.findByRole("alertdialog")).toBeDefined();
+    expect(save.formData).toBeUndefined();
+  });
+
+  it("returns a shorter period to the platform default without asking", async () => {
+    await renderPeriods({ withdrawnCommentDays: 30 });
+
+    toggleDefault("Withdrawn comments");
+    pressSave();
+
+    await waitFor(() => {
+      expect(save.formData).toBeDefined();
+    });
+    expect(save.formData?.has("withdrawn_comment_days")).toBe(false);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("reports an entry the browser refuses instead of asking about it", async () => {
+    await renderPeriods({ contentEventDays: 60 });
+
+    enterDays("Content events", "7");
+    pressSave();
+
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(save.formData).toBeUndefined();
+  });
+
+  it("stops asking once the shorter period is stored", async () => {
+    const { rerender } = render(
+      <TenantRetentionSettingsForm
+        canEdit
+        overrides={{ withdrawnCommentDays: 60 }}
+        platformDefaults={platformDefaults}
+        revision={4n}
+        tenantId="TENANT001"
+      />,
+      { wrapper: EnglishConsole }
+    );
+
+    enterDays("Withdrawn comments", "30");
+    await act(() => {
+      rerender(
+        <TenantRetentionSettingsForm
+          canEdit
+          overrides={{ withdrawnCommentDays: 30 }}
+          platformDefaults={platformDefaults}
+          revision={5n}
+          tenantId="TENANT001"
+        />
+      );
+    });
+    pressSave();
+
+    await waitFor(() => {
+      expect(save.formData?.get("withdrawn_comment_days")).toBe("30");
+    });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 });
