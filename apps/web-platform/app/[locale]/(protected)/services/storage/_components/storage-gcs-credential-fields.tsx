@@ -40,6 +40,8 @@ const isCredentialMode = (value: string): value is GcsCredentialMode =>
   value === "ambient" || value === "service_account_key";
 
 interface StorageGcsCredentialFieldsProps {
+  /** Called on every edit to the credential the connection test sends. */
+  onCredentialChange: () => void;
   settings: Pick<PlatformStorageSettings, "hasServiceAccountKey">;
 }
 
@@ -53,6 +55,7 @@ interface StorageGcsCredentialFieldsProps {
  * puts a newly stored key back behind "Replace key".
  */
 export const StorageGcsCredentialFields = ({
+  onCredentialChange,
   settings,
 }: StorageGcsCredentialFieldsProps) => {
   const hasStoredKey = settings.hasServiceAccountKey;
@@ -60,19 +63,25 @@ export const StorageGcsCredentialFields = ({
   const [mode, setMode] = useState(() => gcsCredentialMode(settings));
   const [isReplacing, setIsReplacing] = useState(!hasStoredKey);
 
-  const handleModeChange = useCallback((value: string) => {
-    if (isCredentialMode(value)) {
-      setMode(value);
-    }
-  }, []);
+  const handleModeChange = useCallback(
+    (value: string) => {
+      if (isCredentialMode(value)) {
+        setMode(value);
+        onCredentialChange();
+      }
+    },
+    [onCredentialChange]
+  );
 
   const handleStartReplace = useCallback(() => {
     setIsReplacing(true);
-  }, []);
+    onCredentialChange();
+  }, [onCredentialChange]);
 
   const handleKeepStored = useCallback(() => {
     setIsReplacing(false);
-  }, []);
+    onCredentialChange();
+  }, [onCredentialChange]);
 
   const keepsStoredKey = hasStoredKey && !isReplacing;
 
@@ -113,6 +122,7 @@ export const StorageGcsCredentialFields = ({
                   <Input
                     accept="application/json,.json"
                     name="service_account_key"
+                    onChange={onCredentialChange}
                     required
                     type="file"
                   />
