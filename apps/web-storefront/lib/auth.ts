@@ -1082,7 +1082,9 @@ export const signupPublic = async ({
 /**
  * Activates the account the link's token stands for, or `false` when the API
  * refused it. The RPC spends the token, so only the confirm screen's Action
- * calls it. A failure no screen copy describes reaches the error boundary.
+ * calls it. A failure the reader cannot act on — the API unreachable, or a
+ * failure no screen copy describes — reaches the error boundary, where
+ * reloading offers the same link again.
  */
 export const verifyPublicEmail = async (
   token: string,
@@ -1099,7 +1101,9 @@ export const verifyPublicEmail = async (
 
     return Boolean(response.verified);
   } catch (error) {
-    rethrowUnclassifiedRpcError(error);
+    if (!isRejectedRequestRpcError(error)) {
+      throw error;
+    }
 
     return false;
   }

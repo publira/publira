@@ -1919,6 +1919,16 @@ describe("web-storefront auth", () => {
     );
   });
 
+  it("verifyPublicEmail: lets an unreachable API reach the error boundary instead of refusing the link", async () => {
+    const { verifyPublicEmail } = await importAuth();
+    const failure = new ConnectError("down", Code.Unavailable);
+    mockVerifyUserEmail.mockRejectedValueOnce(failure);
+
+    await expect(verifyPublicEmail("token_abc", "TENANT001")).rejects.toBe(
+      failure
+    );
+  });
+
   it("confirmPublicEmailChange: returns the API's answer", async () => {
     const { confirmPublicEmailChange } = await importAuth();
     mockConfirmEmailChange.mockResolvedValueOnce({
