@@ -36,14 +36,6 @@ export interface TenantInboundEmailSettings {
   ready: boolean;
 }
 
-export const emptyTenantInboundEmailSettings: TenantInboundEmailSettings = {
-  domain: "",
-  enabled: false,
-  fields: [],
-  provider: "",
-  ready: false,
-};
-
 export type InboundEmailSettingsStatus =
   | "disabled"
   | "incomplete"

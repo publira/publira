@@ -17,16 +17,12 @@ import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getTenantCommunityLimitSettings } from "#lib/tenant-community-limits";
-import type { TenantCommunityLimits } from "#lib/tenant-community-limits";
 import { getTenantId } from "#lib/tenant-id";
 import { getTenantRetentionSettings } from "#lib/tenant-retention-settings";
-import type { TenantRetentionPeriods } from "#lib/tenant-retention-settings";
 
 import { SettingsTabNav } from "../_components/settings-tab-nav";
 import { TenantCommunityLimitsForm } from "./_components/tenant-community-limits-form";
 import { TenantRetentionSettingsForm } from "./_components/tenant-retention-settings-form";
-
-const NO_REVISION = 0n;
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getMessages();
@@ -36,28 +32,6 @@ export const generateMetadata = async (): Promise<Metadata> => {
 
 export const generateStaticParams = () =>
   createPlaceholderStaticParams("tenant_id");
-
-/**
- * What a form shows when its read failed. Its controls are closed then, so
- * these figures only keep the fields from rendering empty.
- */
-const unreadableCommunityLimits: TenantCommunityLimits = {
-  commentPost: { perDay: 1, perMinute: 1 },
-  commentReport: { perDay: 1, perMinute: 1 },
-  contactMessagePerAccount: { perDay: 1, perHour: 1 },
-  contactMessagePerClient: { perDay: 1, perHour: 1 },
-  duplicateCommentWindowMinutes: 1,
-  episodeRating: { perDay: 1, perMinute: 1 },
-  notificationSettings: { perDay: 1, perMinute: 1 },
-  viewerPreferences: { perDay: 1, perMinute: 1 },
-};
-
-const unreadableRetentionPeriods: TenantRetentionPeriods = {
-  contentEventDays: 1,
-  dailyRankingSnapshotDays: 1,
-  weeklyRankingSnapshotDays: 1,
-  withdrawnCommentDays: 1,
-};
 
 const PolicyFormsSkeleton = () => (
   <ConsoleSection.Stack>
@@ -99,31 +73,19 @@ const PolicyForms = async () => {
     <ConsoleSection.Stack>
       <TenantCommunityLimitsForm
         canEdit={canEdit}
+        initialSettings={communityResult.ok ? communityResult : undefined}
         loadErrorMessage={
           communityResult.ok ? undefined : communityResult.message
         }
-        overrides={communityResult.ok ? communityResult.overrides : {}}
-        platformDefaults={
-          communityResult.ok
-            ? communityResult.platformDefaults
-            : unreadableCommunityLimits
-        }
-        revision={communityResult.ok ? communityResult.revision : NO_REVISION}
         tenantId={tenantId}
       />
 
       <TenantRetentionSettingsForm
         canEdit={canEdit}
+        initialSettings={retentionResult.ok ? retentionResult : undefined}
         loadErrorMessage={
           retentionResult.ok ? undefined : retentionResult.message
         }
-        overrides={retentionResult.ok ? retentionResult.overrides : {}}
-        platformDefaults={
-          retentionResult.ok
-            ? retentionResult.platformDefaults
-            : unreadableRetentionPeriods
-        }
-        revision={retentionResult.ok ? retentionResult.revision : NO_REVISION}
         tenantId={tenantId}
       />
     </ConsoleSection.Stack>

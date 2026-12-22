@@ -19,10 +19,7 @@ import {
   isSignedInTenantAdmin,
   redirectToLoginIfSessionRejected,
 } from "#lib/auth-session";
-import {
-  emptyTenantFcmSettings,
-  getTenantFcmSettings,
-} from "#lib/fcm-settings";
+import { getTenantFcmSettings } from "#lib/fcm-settings";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getTenantId } from "#lib/tenant-id";
@@ -74,7 +71,7 @@ const FcmCredentialsSection = async () => {
     <FcmCredentialsForm
       loadErrorMessage={result.ok ? undefined : result.message}
       locale={locale}
-      settings={result.ok ? result.settings : emptyTenantFcmSettings}
+      settings={result.ok ? result.settings : undefined}
       tenantId={tenantId}
       timeZone={timeZone}
     />

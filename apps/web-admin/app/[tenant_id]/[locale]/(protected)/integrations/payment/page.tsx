@@ -24,7 +24,6 @@ import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import {
-  emptyTenantPaymentSettings,
   getTenantPaymentSettings,
   listPaymentProviders,
   listTenantPaymentProviders,
@@ -105,9 +104,9 @@ const SettingsPaymentSingleProviderForm = async ({
     <TenantPaymentSettingsForm
       canEdit={canEdit}
       initialSettings={
-        paymentSettingsResult.ok
+        paymentSettingsResult.ok && !providersErrorMessage
           ? paymentSettingsResult.settings
-          : emptyTenantPaymentSettings
+          : undefined
       }
       loadErrorMessage={
         paymentSettingsResult.ok
@@ -174,11 +173,7 @@ const SettingsPaymentForm = async () => {
   return (
     <TenantPaymentProviderList
       canEdit={canEdit}
-      held={
-        heldResult.ok
-          ? heldResult.held
-          : { currency: "", currencyLocked: false, providers: [] }
-      }
+      held={heldResult.ok && providersResult.ok ? heldResult.held : undefined}
       loadErrorMessage={loadErrorMessage}
       locale={locale}
       providers={providers}
@@ -313,7 +308,7 @@ const SettingsTipForm = async () => {
   let loadErrorMessage: string | undefined;
 
   if (!purchaseSettingsResult.ok) {
-    loadErrorMessage = t("admin.settings.tips.load_failed");
+    loadErrorMessage = purchaseSettingsResult.message;
   } else if (!currency) {
     loadErrorMessage = t("admin.settings.tips.currency_unavailable");
   }

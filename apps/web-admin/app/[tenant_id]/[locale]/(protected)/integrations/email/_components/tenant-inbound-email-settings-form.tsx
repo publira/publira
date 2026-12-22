@@ -419,26 +419,22 @@ const InboundEmailWebhookNote = ({
   }
 };
 
-interface TenantInboundEmailSettingsFormProps {
+interface InboundEmailSettingsFieldsProps {
   canEdit: boolean;
-  initialSettings: TenantInboundEmailSettings;
-  loadErrorMessage?: string;
   providers: InboundEmailProvider[];
-  tenantId: string;
+  settings: TenantInboundEmailSettings;
   /** The storefront origin, when the tenant's domain is known. */
   webhookOrigin?: string;
 }
 
-export const TenantInboundEmailSettingsForm = ({
+/** Where the stored settings stand, and the fields that open on them. */
+const InboundEmailSettingsFields = ({
   canEdit,
-  initialSettings: settings,
-  loadErrorMessage,
   providers,
-  tenantId,
+  settings,
   webhookOrigin,
-}: TenantInboundEmailSettingsFormProps) => {
+}: InboundEmailSettingsFieldsProps) => {
   const status = inboundEmailSettingsStatus(settings);
-  const fieldsDisabled = !canEdit || Boolean(loadErrorMessage);
 
   const initialProvider =
     providers.find((provider) => provider.id === settings.provider)?.id ??
@@ -463,282 +459,310 @@ export const TenantInboundEmailSettingsForm = ({
     : undefined;
 
   return (
-    <ConsoleSection.Root>
-      <ConsoleSection.Header>
-        <ConsoleSection.Heading>
-          <ConsoleSection.Title>
-            <Suspense fallback={<SkeletonLine className="h-5 w-32" />}>
-              <Message message="admin.settings.inbound_email.title" />
-            </Suspense>
-          </ConsoleSection.Title>
-          <ConsoleSection.Description>
-            <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
-              <Message message="admin.settings.inbound_email.description" />
-            </Suspense>
-          </ConsoleSection.Description>
-        </ConsoleSection.Heading>
-      </ConsoleSection.Header>
-      <ActionForm.Root
-        action={updateTenantInboundEmailSettingsAction}
-        className="grid gap-5 sm:max-w-3xl"
+    <>
+      <div className="flex flex-wrap items-center gap-3">
+        <StatusChip status={statusTone[status]}>
+          <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+            <InboundEmailStatusLabel status={status} />
+          </Suspense>
+        </StatusChip>
+        <p className="text-sm text-muted-foreground">
+          <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+            <InboundEmailStatusDescription status={status} />
+          </Suspense>
+        </p>
+      </div>
+
+      {/* A save refreshes the settings; keying on them remounts the fields
+          on what the API stored, behind the new hints. */}
+      <ActionForm.Fieldset
+        className="grid gap-5"
+        disabled={!canEdit}
+        key={[
+          settings.provider,
+          settings.enabled,
+          settings.domain,
+          settings.ready,
+          ...settings.fields.map(
+            (field) => `${field.name}=${field.configured}:${field.hint}`
+          ),
+        ].join(":")}
       >
-        <Reauthentication.Request />
-        <input name="tenant_id" type="hidden" value={tenantId} />
-
-        {loadErrorMessage ? null : (
-          <div className="flex flex-wrap items-center gap-3">
-            <StatusChip status={statusTone[status]}>
-              <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-                <InboundEmailStatusLabel status={status} />
-              </Suspense>
-            </StatusChip>
-            <p className="text-sm text-muted-foreground">
-              <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-                <InboundEmailStatusDescription status={status} />
-              </Suspense>
-            </p>
-          </div>
-        )}
-
-        {/* A save refreshes the settings; keying on them remounts the fields
-            on what the API stored, behind the new hints. */}
-        <ActionForm.Fieldset
-          className="grid gap-5"
-          disabled={fieldsDisabled}
-          key={[
-            settings.provider,
-            settings.enabled,
-            settings.domain,
-            settings.ready,
-            ...settings.fields.map(
-              (field) => `${field.name}=${field.configured}:${field.hint}`
-            ),
-          ].join(":")}
+        <ProviderChoice.Root
+          credentialsProvider={credentialsProvider}
+          initialProvider={initialProvider}
         >
-          <ProviderChoice.Root
-            credentialsProvider={credentialsProvider}
-            initialProvider={initialProvider}
-          >
+          <Field.Root>
+            <Field.Label>
+              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                <Message message="admin.settings.inbound_email.provider" />
+              </Suspense>
+            </Field.Label>
+            <Field.Content>
+              <ProviderChoice.Select providers={providers} />
+              <Field.Description>
+                <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>
+                  <Message message="admin.settings.inbound_email.provider_description" />
+                </Suspense>
+              </Field.Description>
+              <ProviderChoice.ChangeNotice>
+                <FormMessage variant="warning">
+                  <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+                    <Message
+                      message="admin.settings.inbound_email.provider_change_warning"
+                      values={{ provider: credentialsProviderName }}
+                    />
+                  </Suspense>
+                </FormMessage>
+              </ProviderChoice.ChangeNotice>
+            </Field.Content>
+          </Field.Root>
+
+          <ProviderEnabled.Root initialEnabled={settings.enabled}>
             <Field.Root>
               <Field.Label>
-                <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                  <Message message="admin.settings.inbound_email.provider" />
+                <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+                  <Message message="admin.settings.inbound_email.enabled" />
                 </Suspense>
               </Field.Label>
               <Field.Content>
-                <ProviderChoice.Select providers={providers} />
+                <ProviderEnabled.Checkbox>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+                    <Message message="admin.settings.inbound_email.enabled_checkbox" />
+                  </Suspense>
+                </ProviderEnabled.Checkbox>
                 <Field.Description>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>
-                    <Message message="admin.settings.inbound_email.provider_description" />
+                  <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+                    <Message message="admin.settings.inbound_email.enabled_description" />
                   </Suspense>
                 </Field.Description>
-                <ProviderChoice.ChangeNotice>
-                  <FormMessage variant="warning">
-                    <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-                      <Message
-                        message="admin.settings.inbound_email.provider_change_warning"
-                        values={{ provider: credentialsProviderName }}
-                      />
-                    </Suspense>
-                  </FormMessage>
-                </ProviderChoice.ChangeNotice>
               </Field.Content>
             </Field.Root>
 
-            <ProviderEnabled.Root initialEnabled={settings.enabled}>
-              <Field.Root>
-                <Field.Label>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-                    <Message message="admin.settings.inbound_email.enabled" />
-                  </Suspense>
-                </Field.Label>
-                <Field.Content>
-                  <ProviderEnabled.Checkbox>
-                    <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-                      <Message message="admin.settings.inbound_email.enabled_checkbox" />
-                    </Suspense>
-                  </ProviderEnabled.Checkbox>
-                  <Field.Description>
-                    <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-                      <Message message="admin.settings.inbound_email.enabled_description" />
-                    </Suspense>
-                  </Field.Description>
-                </Field.Content>
-              </Field.Root>
+            <Field.Root>
+              <ProviderEnabled.RequiredLabel>
+                <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+                  <Message message="admin.settings.inbound_email.domain" />
+                </Suspense>
+              </ProviderEnabled.RequiredLabel>
+              <Field.Content>
+                <ProviderEnabled.RequiredInput
+                  autoComplete="off"
+                  defaultValue={settings.domain}
+                  name="domain"
+                  placeholder="reply.example.com"
+                  spellCheck={false}
+                  type="text"
+                />
+                <ActionForm.FieldError name="domain" />
+              </Field.Content>
+              <Field.Description>
+                <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+                  <Message message="admin.settings.inbound_email.domain_description" />
+                </Suspense>
+              </Field.Description>
+              {providers.map((provider) => (
+                <ProviderChoice.Panel key={provider.id} provider={provider.id}>
+                  <InboundEmailDomainNote provider={provider.id} />
+                </ProviderChoice.Panel>
+              ))}
+            </Field.Root>
 
-              <Field.Root>
-                <ProviderEnabled.RequiredLabel>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
-                    <Message message="admin.settings.inbound_email.domain" />
-                  </Suspense>
-                </ProviderEnabled.RequiredLabel>
-                <Field.Content>
-                  <ProviderEnabled.RequiredInput
-                    autoComplete="off"
-                    defaultValue={settings.domain}
-                    name="domain"
-                    placeholder="reply.example.com"
-                    spellCheck={false}
-                    type="text"
-                  />
-                  <ActionForm.FieldError name="domain" />
-                </Field.Content>
-                <Field.Description>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-                    <Message message="admin.settings.inbound_email.domain_description" />
-                  </Suspense>
-                </Field.Description>
-                {providers.map((provider) => (
+            {providers.map((provider) => (
+              <ProviderChoice.Panel key={provider.id} provider={provider.id}>
+                {provider.fields.map((field) => {
+                  const state = stateOf(provider.id, field.name);
+
+                  return (
+                    <ProviderCredential.Root
+                      configured={Boolean(state?.configured)}
+                      disabled={!canEdit}
+                      hint={state?.hint ?? ""}
+                      key={field.name}
+                      name={field.name}
+                      required={field.required}
+                    >
+                      <Field.Root>
+                        <ProviderCredential.Label>
+                          <Suspense
+                            fallback={<SkeletonLine className="h-4 w-32" />}
+                          >
+                            <InboundEmailCredentialName
+                              field={field.name}
+                              provider={provider.id}
+                            />
+                          </Suspense>
+                        </ProviderCredential.Label>
+                        <Field.Content>
+                          {field.secret ? (
+                            <ProviderSecretControls
+                              configured={Boolean(state?.configured)}
+                              required={field.required}
+                            />
+                          ) : (
+                            <ProviderCredential.TextInput />
+                          )}
+                          <ActionForm.FieldError
+                            name={`credential_${field.name}`}
+                          />
+                        </Field.Content>
+                        <InboundEmailCredentialSource
+                          field={field.name}
+                          provider={provider.id}
+                        />
+                        {field.secret ? <ProviderSecretDescription /> : null}
+                      </Field.Root>
+                    </ProviderCredential.Root>
+                  );
+                })}
+              </ProviderChoice.Panel>
+            ))}
+          </ProviderEnabled.Root>
+
+          {/* The URL is shown before the settings are ready: Resend's
+                signing secret, one of the fields that makes them ready, only
+                exists once the URL is registered there. */}
+          {webhookOrigin
+            ? providers.map((provider) => {
+                const webhookUrl = inboundEmailWebhookUrl(
+                  webhookOrigin,
+                  provider
+                );
+
+                return (
                   <ProviderChoice.Panel
                     key={provider.id}
                     provider={provider.id}
                   >
-                    <InboundEmailDomainNote provider={provider.id} />
-                  </ProviderChoice.Panel>
-                ))}
-              </Field.Root>
-
-              {providers.map((provider) => (
-                <ProviderChoice.Panel key={provider.id} provider={provider.id}>
-                  {provider.fields.map((field) => {
-                    const state = stateOf(provider.id, field.name);
-
-                    return (
-                      <ProviderCredential.Root
-                        configured={Boolean(state?.configured)}
-                        disabled={fieldsDisabled}
-                        hint={state?.hint ?? ""}
-                        key={field.name}
-                        name={field.name}
-                        required={field.required}
-                      >
-                        <Field.Root>
-                          <ProviderCredential.Label>
-                            <Suspense
-                              fallback={<SkeletonLine className="h-4 w-32" />}
-                            >
-                              <InboundEmailCredentialName
-                                field={field.name}
-                                provider={provider.id}
-                              />
-                            </Suspense>
-                          </ProviderCredential.Label>
-                          <Field.Content>
-                            {field.secret ? (
-                              <ProviderSecretControls
-                                configured={Boolean(state?.configured)}
-                                required={field.required}
-                              />
-                            ) : (
-                              <ProviderCredential.TextInput />
-                            )}
-                            <ActionForm.FieldError
-                              name={`credential_${field.name}`}
-                            />
-                          </Field.Content>
-                          <InboundEmailCredentialSource
-                            field={field.name}
-                            provider={provider.id}
-                          />
-                          {field.secret ? <ProviderSecretDescription /> : null}
-                        </Field.Root>
-                      </ProviderCredential.Root>
-                    );
-                  })}
-                </ProviderChoice.Panel>
-              ))}
-            </ProviderEnabled.Root>
-
-            {/* The URL is shown before the settings are ready: Resend's
-                signing secret, one of the fields that makes them ready, only
-                exists once the URL is registered there. */}
-            {webhookOrigin
-              ? providers.map((provider) => {
-                  const webhookUrl = inboundEmailWebhookUrl(
-                    webhookOrigin,
-                    provider
-                  );
-
-                  return (
-                    <ProviderChoice.Panel
-                      key={provider.id}
-                      provider={provider.id}
-                    >
-                      <Field.Root>
-                        <Field.Label>
+                    <Field.Root>
+                      <Field.Label>
+                        <Suspense
+                          fallback={<SkeletonLine className="h-4 w-24" />}
+                        >
+                          <Message message="admin.settings.inbound_email.webhook_url" />
+                        </Suspense>
+                      </Field.Label>
+                      <Field.Content>
+                        <Identifier.Root>
+                          <Identifier.Value>{webhookUrl}</Identifier.Value>
+                          <InboundEmailWebhookUrlCopy value={webhookUrl} />
+                        </Identifier.Root>
+                        <Field.Description>
                           <Suspense
-                            fallback={<SkeletonLine className="h-4 w-24" />}
+                            fallback={<SkeletonLine className="h-4 w-3/4" />}
                           >
-                            <Message message="admin.settings.inbound_email.webhook_url" />
+                            <InboundEmailWebhookNote provider={provider} />
                           </Suspense>
-                        </Field.Label>
-                        <Field.Content>
-                          <Identifier.Root>
-                            <Identifier.Value>{webhookUrl}</Identifier.Value>
-                            <InboundEmailWebhookUrlCopy value={webhookUrl} />
-                          </Identifier.Root>
-                          <Field.Description>
-                            <Suspense
-                              fallback={<SkeletonLine className="h-4 w-3/4" />}
-                            >
-                              <InboundEmailWebhookNote provider={provider} />
-                            </Suspense>
-                          </Field.Description>
-                        </Field.Content>
-                      </Field.Root>
-                    </ProviderChoice.Panel>
-                  );
-                })
-              : null}
+                        </Field.Description>
+                      </Field.Content>
+                    </Field.Root>
+                  </ProviderChoice.Panel>
+                );
+              })
+            : null}
 
-            {replyAddress ? (
-              <Field.Root>
-                <Field.Label>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
-                    <Message message="admin.settings.inbound_email.reply_address" />
+          {replyAddress ? (
+            <Field.Root>
+              <Field.Label>
+                <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+                  <Message message="admin.settings.inbound_email.reply_address" />
+                </Suspense>
+              </Field.Label>
+              <Field.Content>
+                <Identifier.Root>
+                  <Identifier.Value>{replyAddress}</Identifier.Value>
+                  <InboundEmailReplyAddressCopy value={replyAddress} />
+                </Identifier.Root>
+                <Field.Description>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+                    <Message message="admin.settings.inbound_email.reply_address_description" />
                   </Suspense>
-                </Field.Label>
-                <Field.Content>
-                  <Identifier.Root>
-                    <Identifier.Value>{replyAddress}</Identifier.Value>
-                    <InboundEmailReplyAddressCopy value={replyAddress} />
-                  </Identifier.Root>
-                  <Field.Description>
-                    <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-                      <Message message="admin.settings.inbound_email.reply_address_description" />
-                    </Suspense>
-                  </Field.Description>
-                </Field.Content>
-              </Field.Root>
-            ) : null}
-          </ProviderChoice.Root>
-        </ActionForm.Fieldset>
-
-        {canEdit ? null : (
-          <FormMessage variant="destructive">
-            <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-              <Message message="admin.settings.admin_only" />
-            </Suspense>
-          </FormMessage>
-        )}
-
-        {loadErrorMessage ? (
-          <FormMessage variant="destructive">{loadErrorMessage}</FormMessage>
-        ) : null}
-
-        <div className="flex flex-wrap gap-3">
-          <Suspense fallback={<SkeletonButton className="w-20" />}>
-            <ActionForm.Submit disabled={fieldsDisabled}>
-              <ActionForm.Idle>
-                <Message message="admin.settings.save" />
-              </ActionForm.Idle>
-              <ActionForm.Pending>
-                <Message message="admin.settings.saving" />
-              </ActionForm.Pending>
-            </ActionForm.Submit>
-          </Suspense>
-        </div>
-      </ActionForm.Root>
-    </ConsoleSection.Root>
+                </Field.Description>
+              </Field.Content>
+            </Field.Root>
+          ) : null}
+        </ProviderChoice.Root>
+      </ActionForm.Fieldset>
+    </>
   );
 };
+
+interface TenantInboundEmailSettingsFormProps {
+  canEdit: boolean;
+  /** The saved settings, absent when they or the providers could not be read. */
+  initialSettings?: TenantInboundEmailSettings;
+  loadErrorMessage?: string;
+  providers: InboundEmailProvider[];
+  tenantId: string;
+  /** The storefront origin, when the tenant's domain is known. */
+  webhookOrigin?: string;
+}
+
+export const TenantInboundEmailSettingsForm = ({
+  canEdit,
+  initialSettings,
+  loadErrorMessage,
+  providers,
+  tenantId,
+  webhookOrigin,
+}: TenantInboundEmailSettingsFormProps) => (
+  <ConsoleSection.Root>
+    <ConsoleSection.Header>
+      <ConsoleSection.Heading>
+        <ConsoleSection.Title>
+          <Suspense fallback={<SkeletonLine className="h-5 w-32" />}>
+            <Message message="admin.settings.inbound_email.title" />
+          </Suspense>
+        </ConsoleSection.Title>
+        <ConsoleSection.Description>
+          <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+            <Message message="admin.settings.inbound_email.description" />
+          </Suspense>
+        </ConsoleSection.Description>
+      </ConsoleSection.Heading>
+    </ConsoleSection.Header>
+    <ActionForm.Root
+      action={updateTenantInboundEmailSettingsAction}
+      className="grid gap-5 sm:max-w-3xl"
+    >
+      <Reauthentication.Request />
+      <input name="tenant_id" type="hidden" value={tenantId} />
+
+      {initialSettings ? (
+        <InboundEmailSettingsFields
+          canEdit={canEdit}
+          providers={providers}
+          settings={initialSettings}
+          webhookOrigin={webhookOrigin}
+        />
+      ) : null}
+
+      {canEdit ? null : (
+        <FormMessage variant="destructive">
+          <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+            <Message message="admin.settings.admin_only" />
+          </Suspense>
+        </FormMessage>
+      )}
+
+      {loadErrorMessage ? (
+        <FormMessage variant="destructive">{loadErrorMessage}</FormMessage>
+      ) : null}
+
+      <div className="flex flex-wrap gap-3">
+        <Suspense fallback={<SkeletonButton className="w-20" />}>
+          <ActionForm.Submit
+            disabled={!canEdit || initialSettings === undefined}
+          >
+            <ActionForm.Idle>
+              <Message message="admin.settings.save" />
+            </ActionForm.Idle>
+            <ActionForm.Pending>
+              <Message message="admin.settings.saving" />
+            </ActionForm.Pending>
+          </ActionForm.Submit>
+        </Suspense>
+      </div>
+    </ActionForm.Root>
+  </ConsoleSection.Root>
+);

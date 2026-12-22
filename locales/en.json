@@ -4363,7 +4363,6 @@
         "amounts_add": "Add an amount",
         "submit": "Save tip settings",
         "saved": "The tip settings were saved.",
-        "load_failed": "Could not load the tip settings. Please try again later.",
         "save_failed": "Could not save the tip settings. Please try again later.",
         "currency_unavailable": "The tenant's currency could not be read, so tip amounts cannot be entered right now.",
         "currency_changed": "The tenant's currency changed after this form was opened. Reload the page and enter the tip amounts again.",

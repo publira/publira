@@ -47,10 +47,7 @@ export type {
   TenantPaymentSettings,
 } from "./payment-settings-shared";
 
-export {
-  emptyTenantPaymentSettings,
-  paymentSettingsStatus,
-} from "./payment-settings-shared";
+export { paymentSettingsStatus } from "./payment-settings-shared";
 
 /** A change to one credential field; `value` is read only on a replace. */
 export interface PaymentCredentialFieldUpdate {

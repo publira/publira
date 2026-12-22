@@ -1,26 +1,31 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  emptyTenantInboundEmailSettings,
   inboundEmailSettingsStatus,
   inboundEmailWebhookUrl,
   inboundReplyAddressPattern,
 } from "./inbound-email-settings-shared";
 import type { TenantInboundEmailSettings } from "./inbound-email-settings-shared";
 
+const unsetSettings: TenantInboundEmailSettings = {
+  domain: "",
+  enabled: false,
+  fields: [],
+  provider: "",
+  ready: false,
+};
+
 const settings = (
   overrides: Partial<TenantInboundEmailSettings>
 ): TenantInboundEmailSettings => ({
-  ...emptyTenantInboundEmailSettings,
+  ...unsetSettings,
   provider: "sendgrid",
   ...overrides,
 });
 
 describe("inboundEmailSettingsStatus", () => {
   it("is unset while nothing is stored", () => {
-    expect(inboundEmailSettingsStatus(emptyTenantInboundEmailSettings)).toBe(
-      "unset"
-    );
+    expect(inboundEmailSettingsStatus(unsetSettings)).toBe("unset");
   });
 
   it("is disabled once a domain or a credential is stored with it off", () => {

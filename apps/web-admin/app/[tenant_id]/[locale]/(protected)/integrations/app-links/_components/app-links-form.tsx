@@ -17,11 +17,164 @@ interface AppLinksFormProps {
     prevState: ActionForm.State,
     formData: FormData
   ) => Promise<ActionForm.State>;
-  association: TenantMobileAppAssociation;
+  /** The stored identities, absent when the read failed. */
+  association?: TenantMobileAppAssociation;
   canEdit: boolean;
   loadErrorMessage?: string;
   tenantId: string;
 }
+
+/** The fields of both platforms, opening on the stored identities. */
+const AppLinksFields = ({
+  association: { android, ios },
+  canEdit,
+}: {
+  association: TenantMobileAppAssociation;
+  canEdit: boolean;
+}) => (
+  <ActionForm.Fieldset className="grid gap-5">
+    {/* Keyed by what is stored, so a save the API normalized reseeds it. */}
+    <AppLinksPlatform.Root
+      disabled={!canEdit}
+      initialEnabled={android !== undefined}
+      key={`android:${JSON.stringify(android ?? null)}`}
+    >
+      <AppLinksPlatform.Legend>
+        <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+          <Message message="admin.settings.app_links.android_legend" />
+        </Suspense>
+      </AppLinksPlatform.Legend>
+      <AppLinksPlatform.Toggle name="android_enabled">
+        <Suspense fallback={<SkeletonLine className="h-4 w-56" />}>
+          <Message message="admin.settings.app_links.android_enabled" />
+        </Suspense>
+      </AppLinksPlatform.Toggle>
+      <AppLinksPlatform.Fields>
+        <Field.Root>
+          <Field.Label required>
+            <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+              <Message message="admin.settings.app_links.application_id" />
+            </Suspense>
+          </Field.Label>
+          <Field.Content>
+            <RetainedInput
+              autoCapitalize="off"
+              autoComplete="off"
+              defaultValue={android?.applicationId ?? ""}
+              name="android_application_id"
+              placeholder="com.example.reader"
+              required
+              spellCheck={false}
+              type="text"
+            />
+          </Field.Content>
+          <Field.Description>
+            <Suspense fallback={<SkeletonLine className="h-3 w-72" />}>
+              <Message message="admin.settings.app_links.application_id_description" />
+            </Suspense>
+          </Field.Description>
+        </Field.Root>
+
+        <Field.Root>
+          <Field.Label required>
+            <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>
+              <Message message="admin.settings.app_links.fingerprints" />
+            </Suspense>
+          </Field.Label>
+          <Field.Content>
+            <RetainedTextarea
+              autoCapitalize="characters"
+              autoComplete="off"
+              className="tabular-nums"
+              defaultValue={(android?.sha256CertFingerprints ?? []).join("\n")}
+              name="android_fingerprints"
+              required
+              rows={5}
+              spellCheck={false}
+            />
+          </Field.Content>
+          <Field.Description>
+            <Suspense fallback={<SkeletonLine className="h-3 w-full" />}>
+              <Message
+                message="admin.settings.app_links.fingerprints_description"
+                values={{ max: String(MAX_ANDROID_CERT_FINGERPRINTS) }}
+              />
+            </Suspense>
+          </Field.Description>
+        </Field.Root>
+      </AppLinksPlatform.Fields>
+    </AppLinksPlatform.Root>
+
+    <AppLinksPlatform.Root
+      disabled={!canEdit}
+      initialEnabled={ios !== undefined}
+      key={`ios:${JSON.stringify(ios ?? null)}`}
+    >
+      <AppLinksPlatform.Legend>
+        <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+          <Message message="admin.settings.app_links.ios_legend" />
+        </Suspense>
+      </AppLinksPlatform.Legend>
+      <AppLinksPlatform.Toggle name="ios_enabled">
+        <Suspense fallback={<SkeletonLine className="h-4 w-56" />}>
+          <Message message="admin.settings.app_links.ios_enabled" />
+        </Suspense>
+      </AppLinksPlatform.Toggle>
+      <AppLinksPlatform.Fields>
+        <Field.Root>
+          <Field.Label required>
+            <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+              <Message message="admin.settings.app_links.team_id" />
+            </Suspense>
+          </Field.Label>
+          <Field.Content>
+            <RetainedInput
+              autoCapitalize="characters"
+              autoComplete="off"
+              defaultValue={ios?.teamId ?? ""}
+              maxLength={10}
+              name="ios_team_id"
+              placeholder="ABCDE12345"
+              required
+              spellCheck={false}
+              type="text"
+            />
+          </Field.Content>
+          <Field.Description>
+            <Suspense fallback={<SkeletonLine className="h-3 w-72" />}>
+              <Message message="admin.settings.app_links.team_id_description" />
+            </Suspense>
+          </Field.Description>
+        </Field.Root>
+
+        <Field.Root>
+          <Field.Label required>
+            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+              <Message message="admin.settings.app_links.bundle_identifier" />
+            </Suspense>
+          </Field.Label>
+          <Field.Content>
+            <RetainedInput
+              autoCapitalize="off"
+              autoComplete="off"
+              defaultValue={ios?.bundleIdentifier ?? ""}
+              name="ios_bundle_identifier"
+              placeholder="com.example.reader"
+              required
+              spellCheck={false}
+              type="text"
+            />
+          </Field.Content>
+          <Field.Description>
+            <Suspense fallback={<SkeletonLine className="h-3 w-72" />}>
+              <Message message="admin.settings.app_links.bundle_identifier_description" />
+            </Suspense>
+          </Field.Description>
+        </Field.Root>
+      </AppLinksPlatform.Fields>
+    </AppLinksPlatform.Root>
+  </ActionForm.Fieldset>
+);
 
 export const AppLinksForm = ({
   action,
@@ -29,199 +182,51 @@ export const AppLinksForm = ({
   canEdit,
   loadErrorMessage,
   tenantId,
-}: AppLinksFormProps) => {
-  const { android, ios } = association;
-  // A failed read has nothing to seed the fields with, and a save from there
-  // would clear what is stored.
-  const locked = !canEdit || Boolean(loadErrorMessage);
+}: AppLinksFormProps) => (
+  <ConsoleSection.Root>
+    <ConsoleSection.Header>
+      <ConsoleSection.Heading>
+        <ConsoleSection.Description>
+          <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+            <Message message="admin.settings.app_links.description" />
+          </Suspense>
+        </ConsoleSection.Description>
+      </ConsoleSection.Heading>
+    </ConsoleSection.Header>
 
-  return (
-    <ConsoleSection.Root>
-      <ConsoleSection.Header>
-        <ConsoleSection.Heading>
-          <ConsoleSection.Description>
-            <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
-              <Message message="admin.settings.app_links.description" />
-            </Suspense>
-          </ConsoleSection.Description>
-        </ConsoleSection.Heading>
-      </ConsoleSection.Header>
+    {loadErrorMessage ? (
+      <FormMessage className="sm:max-w-3xl" variant="destructive">
+        {loadErrorMessage}
+      </FormMessage>
+    ) : null}
 
-      {loadErrorMessage ? (
-        <FormMessage className="sm:max-w-3xl" variant="destructive">
-          {loadErrorMessage}
-        </FormMessage>
+    <ActionForm.Root action={action} className="grid gap-5 sm:max-w-3xl">
+      <input name="tenant_id" type="hidden" value={tenantId} />
+
+      {association ? (
+        <AppLinksFields association={association} canEdit={canEdit} />
       ) : null}
 
-      <ActionForm.Root action={action} className="grid gap-5 sm:max-w-3xl">
-        <input name="tenant_id" type="hidden" value={tenantId} />
-
-        <ActionForm.Fieldset className="grid gap-5">
-          {/* Keyed by what is stored, so a save the API normalized reseeds it. */}
-          <AppLinksPlatform.Root
-            disabled={locked}
-            initialEnabled={android !== undefined}
-            key={`android:${JSON.stringify(android ?? null)}`}
-          >
-            <AppLinksPlatform.Legend>
-              <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-                <Message message="admin.settings.app_links.android_legend" />
-              </Suspense>
-            </AppLinksPlatform.Legend>
-            <AppLinksPlatform.Toggle name="android_enabled">
-              <Suspense fallback={<SkeletonLine className="h-4 w-56" />}>
-                <Message message="admin.settings.app_links.android_enabled" />
-              </Suspense>
-            </AppLinksPlatform.Toggle>
-            <AppLinksPlatform.Fields>
-              <Field.Root>
-                <Field.Label required>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
-                    <Message message="admin.settings.app_links.application_id" />
-                  </Suspense>
-                </Field.Label>
-                <Field.Content>
-                  <RetainedInput
-                    autoCapitalize="off"
-                    autoComplete="off"
-                    defaultValue={android?.applicationId ?? ""}
-                    name="android_application_id"
-                    placeholder="com.example.reader"
-                    required
-                    spellCheck={false}
-                    type="text"
-                  />
-                </Field.Content>
-                <Field.Description>
-                  <Suspense fallback={<SkeletonLine className="h-3 w-72" />}>
-                    <Message message="admin.settings.app_links.application_id_description" />
-                  </Suspense>
-                </Field.Description>
-              </Field.Root>
-
-              <Field.Root>
-                <Field.Label required>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>
-                    <Message message="admin.settings.app_links.fingerprints" />
-                  </Suspense>
-                </Field.Label>
-                <Field.Content>
-                  <RetainedTextarea
-                    autoCapitalize="characters"
-                    autoComplete="off"
-                    className="tabular-nums"
-                    defaultValue={(android?.sha256CertFingerprints ?? []).join(
-                      "\n"
-                    )}
-                    name="android_fingerprints"
-                    required
-                    rows={5}
-                    spellCheck={false}
-                  />
-                </Field.Content>
-                <Field.Description>
-                  <Suspense fallback={<SkeletonLine className="h-3 w-full" />}>
-                    <Message
-                      message="admin.settings.app_links.fingerprints_description"
-                      values={{ max: String(MAX_ANDROID_CERT_FINGERPRINTS) }}
-                    />
-                  </Suspense>
-                </Field.Description>
-              </Field.Root>
-            </AppLinksPlatform.Fields>
-          </AppLinksPlatform.Root>
-
-          <AppLinksPlatform.Root
-            disabled={locked}
-            initialEnabled={ios !== undefined}
-            key={`ios:${JSON.stringify(ios ?? null)}`}
-          >
-            <AppLinksPlatform.Legend>
-              <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
-                <Message message="admin.settings.app_links.ios_legend" />
-              </Suspense>
-            </AppLinksPlatform.Legend>
-            <AppLinksPlatform.Toggle name="ios_enabled">
-              <Suspense fallback={<SkeletonLine className="h-4 w-56" />}>
-                <Message message="admin.settings.app_links.ios_enabled" />
-              </Suspense>
-            </AppLinksPlatform.Toggle>
-            <AppLinksPlatform.Fields>
-              <Field.Root>
-                <Field.Label required>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
-                    <Message message="admin.settings.app_links.team_id" />
-                  </Suspense>
-                </Field.Label>
-                <Field.Content>
-                  <RetainedInput
-                    autoCapitalize="characters"
-                    autoComplete="off"
-                    defaultValue={ios?.teamId ?? ""}
-                    maxLength={10}
-                    name="ios_team_id"
-                    placeholder="ABCDE12345"
-                    required
-                    spellCheck={false}
-                    type="text"
-                  />
-                </Field.Content>
-                <Field.Description>
-                  <Suspense fallback={<SkeletonLine className="h-3 w-72" />}>
-                    <Message message="admin.settings.app_links.team_id_description" />
-                  </Suspense>
-                </Field.Description>
-              </Field.Root>
-
-              <Field.Root>
-                <Field.Label required>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                    <Message message="admin.settings.app_links.bundle_identifier" />
-                  </Suspense>
-                </Field.Label>
-                <Field.Content>
-                  <RetainedInput
-                    autoCapitalize="off"
-                    autoComplete="off"
-                    defaultValue={ios?.bundleIdentifier ?? ""}
-                    name="ios_bundle_identifier"
-                    placeholder="com.example.reader"
-                    required
-                    spellCheck={false}
-                    type="text"
-                  />
-                </Field.Content>
-                <Field.Description>
-                  <Suspense fallback={<SkeletonLine className="h-3 w-72" />}>
-                    <Message message="admin.settings.app_links.bundle_identifier_description" />
-                  </Suspense>
-                </Field.Description>
-              </Field.Root>
-            </AppLinksPlatform.Fields>
-          </AppLinksPlatform.Root>
-        </ActionForm.Fieldset>
-
-        {canEdit ? null : (
-          <FormMessage variant="destructive">
-            <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-              <Message message="admin.settings.admin_only" />
-            </Suspense>
-          </FormMessage>
-        )}
-
-        <div className="flex justify-end">
-          <Suspense fallback={<SkeletonButton className="w-36" />}>
-            <ActionForm.Submit disabled={locked}>
-              <ActionForm.Idle>
-                <Message message="admin.settings.app_links.submit" />
-              </ActionForm.Idle>
-              <ActionForm.Pending>
-                <Message message="admin.settings.saving" />
-              </ActionForm.Pending>
-            </ActionForm.Submit>
+      {canEdit ? null : (
+        <FormMessage variant="destructive">
+          <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+            <Message message="admin.settings.admin_only" />
           </Suspense>
-        </div>
-      </ActionForm.Root>
-    </ConsoleSection.Root>
-  );
-};
+        </FormMessage>
+      )}
+
+      <div className="flex justify-end">
+        <Suspense fallback={<SkeletonButton className="w-36" />}>
+          <ActionForm.Submit disabled={!canEdit || association === undefined}>
+            <ActionForm.Idle>
+              <Message message="admin.settings.app_links.submit" />
+            </ActionForm.Idle>
+            <ActionForm.Pending>
+              <Message message="admin.settings.saving" />
+            </ActionForm.Pending>
+          </ActionForm.Submit>
+        </Suspense>
+      </div>
+    </ActionForm.Root>
+  </ConsoleSection.Root>
+);

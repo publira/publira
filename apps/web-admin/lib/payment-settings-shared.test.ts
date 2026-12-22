@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  emptyTenantPaymentSettings,
   paymentProviderCurrencies,
   paymentProviderStatus,
   paymentSettingsStatus,
@@ -14,10 +13,19 @@ import type {
   TenantPaymentSettings,
 } from "./payment-settings-shared";
 
+const unsetSettings: TenantPaymentSettings = {
+  currency: "",
+  currencyLocked: false,
+  enabled: false,
+  fields: [],
+  provider: "",
+  ready: false,
+};
+
 const settings = (
   overrides: Partial<TenantPaymentSettings>
 ): TenantPaymentSettings => ({
-  ...emptyTenantPaymentSettings,
+  ...unsetSettings,
   ...overrides,
 });
 
@@ -82,7 +90,7 @@ describe("paymentSettingsStatus", () => {
   });
 
   it("reports it as unconfigured when there is nothing", () => {
-    expect(paymentSettingsStatus(emptyTenantPaymentSettings)).toBe("unset");
+    expect(paymentSettingsStatus(unsetSettings)).toBe("unset");
   });
 });
 

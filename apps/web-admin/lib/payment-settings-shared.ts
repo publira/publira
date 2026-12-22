@@ -36,21 +36,12 @@ export interface TenantPaymentSettings {
   ready: boolean;
   /**
    * ISO 4217 code of the currency the tenant sells in, the platform's default
-   * before one is saved. Empty only while the settings could not be read.
+   * before one is saved.
    */
   currency: string;
   /** Whether the tenant has a purchase, which keeps the currency as it is. */
   currencyLocked: boolean;
 }
-
-export const emptyTenantPaymentSettings: TenantPaymentSettings = {
-  currency: "",
-  currencyLocked: false,
-  enabled: false,
-  fields: [],
-  provider: "",
-  ready: false,
-};
 
 /** One payment provider the tenant holds, without its secrets. */
 export interface TenantPaymentProviderSettings {

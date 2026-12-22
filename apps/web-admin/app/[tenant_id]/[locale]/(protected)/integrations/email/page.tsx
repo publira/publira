@@ -23,7 +23,6 @@ import {
 import { getTenantEmailSettings } from "#lib/email-settings";
 import { getMessages } from "#lib/get-messages";
 import {
-  emptyTenantInboundEmailSettings,
   getTenantInboundEmailSettings,
   listInboundEmailProviders,
 } from "#lib/inbound-email-settings";
@@ -143,9 +142,9 @@ const SettingsInboundEmailForm = async () => {
         currentUserResult.ok ? currentUserResult.user.role : undefined
       )}
       initialSettings={
-        settingsResult.ok
+        settingsResult.ok && providersResult.ok
           ? settingsResult.settings
-          : emptyTenantInboundEmailSettings
+          : undefined
       }
       loadErrorMessage={loadErrorMessage}
       providers={providersResult.ok ? providersResult.providers : []}

@@ -642,9 +642,106 @@ const AddProviderForm = ({
   </section>
 );
 
-interface TenantPaymentProviderListProps {
+interface HeldProvidersProps {
   canEdit: boolean;
   held: TenantPaymentProviders;
+  /** The operator's locale, which the currencies are named in. */
+  locale: Locale;
+  /** Every provider the server registers. */
+  providers: PaymentProvider[];
+  tenantId: string;
+  /** The storefront origin, when the tenant's domain is known. */
+  webhookOrigin?: string;
+}
+
+/** A card per provider the tenant holds, and the form that adds another. */
+const HeldProviders = ({
+  canEdit,
+  held,
+  locale,
+  providers,
+  tenantId,
+  webhookOrigin,
+}: HeldProvidersProps) => {
+  const cards = held.providers.map((settings) => ({
+    provider: providers.find((candidate) => candidate.id === settings.provider),
+    settings,
+  }));
+
+  const addable = providers.filter(
+    (provider) =>
+      !held.providers.some((settings) => settings.provider === provider.id)
+  );
+
+  const planProviderId = subscriptionPlanProvider(held, providers);
+
+  const planProvider = providers.find(
+    (provider) => provider.id === planProviderId
+  );
+
+  return (
+    <div className="grid gap-6 sm:max-w-3xl">
+      {cards.length === 0 ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <StatusChip status="muted">
+            <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+              <Message message="admin.settings.payment.status.unset" />
+            </Suspense>
+          </StatusChip>
+          <p className="text-sm text-muted-foreground">
+            <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+              <Message message="admin.settings.payment.providers_unset" />
+            </Suspense>
+          </p>
+        </div>
+      ) : (
+        <div className="grid gap-4">
+          {cards.map(({ provider, settings }) =>
+            provider ? (
+              <ProviderCard
+                canEdit={canEdit}
+                disabled={!canEdit}
+                held={held}
+                key={settings.provider}
+                locale={locale}
+                planProvider={planProvider}
+                provider={provider}
+                registered={providers}
+                settings={settings}
+                tenantId={tenantId}
+                webhookOrigin={webhookOrigin}
+              />
+            ) : (
+              <UnavailableProviderCard
+                canEdit={canEdit}
+                disabled={!canEdit}
+                key={settings.provider}
+                settings={settings}
+                tenantId={tenantId}
+              />
+            )
+          )}
+        </div>
+      )}
+      {addable.length > 0 ? (
+        <AddProviderForm
+          addable={addable}
+          disabled={!canEdit}
+          held={held}
+          locale={locale}
+          registered={providers}
+          tenantId={tenantId}
+          webhookOrigin={webhookOrigin}
+        />
+      ) : null}
+    </div>
+  );
+};
+
+interface TenantPaymentProviderListProps {
+  canEdit: boolean;
+  /** What the tenant holds, absent when it or `providers` could not be read. */
+  held?: TenantPaymentProviders;
   loadErrorMessage?: string;
   /** The operator's locale, which the currencies are named in. */
   locale: Locale;
@@ -668,109 +765,44 @@ export const TenantPaymentProviderList = ({
   providers,
   tenantId,
   webhookOrigin,
-}: TenantPaymentProviderListProps) => {
-  const disabled = !canEdit || Boolean(loadErrorMessage);
-
-  const cards = held.providers.map((settings) => ({
-    provider: providers.find((candidate) => candidate.id === settings.provider),
-    settings,
-  }));
-
-  const addable = providers.filter(
-    (provider) =>
-      !held.providers.some((settings) => settings.provider === provider.id)
-  );
-
-  const planProviderId = subscriptionPlanProvider(held, providers);
-
-  const planProvider = providers.find(
-    (provider) => provider.id === planProviderId
-  );
-
-  return (
-    <ConsoleSection.Root>
-      <ConsoleSection.Header>
-        <ConsoleSection.Heading>
-          <ConsoleSection.Title>
-            <Suspense fallback={<SkeletonLine className="h-5 w-40" />}>
-              <Message message="admin.settings.payment.title" />
-            </Suspense>
-          </ConsoleSection.Title>
-          <ConsoleSection.Description>
-            <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
-              <Message message="admin.settings.payment.providers_description" />
-            </Suspense>
-          </ConsoleSection.Description>
-        </ConsoleSection.Heading>
-      </ConsoleSection.Header>
-
-      {canEdit ? null : (
-        <FormMessage variant="destructive">
-          <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-            <Message message="admin.settings.admin_only" />
+}: TenantPaymentProviderListProps) => (
+  <ConsoleSection.Root>
+    <ConsoleSection.Header>
+      <ConsoleSection.Heading>
+        <ConsoleSection.Title>
+          <Suspense fallback={<SkeletonLine className="h-5 w-40" />}>
+            <Message message="admin.settings.payment.title" />
           </Suspense>
-        </FormMessage>
-      )}
+        </ConsoleSection.Title>
+        <ConsoleSection.Description>
+          <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+            <Message message="admin.settings.payment.providers_description" />
+          </Suspense>
+        </ConsoleSection.Description>
+      </ConsoleSection.Heading>
+    </ConsoleSection.Header>
 
-      {loadErrorMessage ? (
-        <FormMessage variant="destructive">{loadErrorMessage}</FormMessage>
-      ) : (
-        <div className="grid gap-6 sm:max-w-3xl">
-          {cards.length === 0 ? (
-            <div className="flex flex-wrap items-center gap-3">
-              <StatusChip status="muted">
-                <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-                  <Message message="admin.settings.payment.status.unset" />
-                </Suspense>
-              </StatusChip>
-              <p className="text-sm text-muted-foreground">
-                <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-                  <Message message="admin.settings.payment.providers_unset" />
-                </Suspense>
-              </p>
-            </div>
-          ) : (
-            <div className="grid gap-4">
-              {cards.map(({ provider, settings }) =>
-                provider ? (
-                  <ProviderCard
-                    canEdit={canEdit}
-                    disabled={disabled}
-                    held={held}
-                    key={settings.provider}
-                    locale={locale}
-                    planProvider={planProvider}
-                    provider={provider}
-                    registered={providers}
-                    settings={settings}
-                    tenantId={tenantId}
-                    webhookOrigin={webhookOrigin}
-                  />
-                ) : (
-                  <UnavailableProviderCard
-                    canEdit={canEdit}
-                    disabled={disabled}
-                    key={settings.provider}
-                    settings={settings}
-                    tenantId={tenantId}
-                  />
-                )
-              )}
-            </div>
-          )}
-          {addable.length > 0 ? (
-            <AddProviderForm
-              addable={addable}
-              disabled={disabled}
-              held={held}
-              locale={locale}
-              registered={providers}
-              tenantId={tenantId}
-              webhookOrigin={webhookOrigin}
-            />
-          ) : null}
-        </div>
-      )}
-    </ConsoleSection.Root>
-  );
-};
+    {canEdit ? null : (
+      <FormMessage variant="destructive">
+        <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+          <Message message="admin.settings.admin_only" />
+        </Suspense>
+      </FormMessage>
+    )}
+
+    {loadErrorMessage ? (
+      <FormMessage variant="destructive">{loadErrorMessage}</FormMessage>
+    ) : null}
+
+    {held ? (
+      <HeldProviders
+        canEdit={canEdit}
+        held={held}
+        locale={locale}
+        providers={providers}
+        tenantId={tenantId}
+        webhookOrigin={webhookOrigin}
+      />
+    ) : null}
+  </ConsoleSection.Root>
+);

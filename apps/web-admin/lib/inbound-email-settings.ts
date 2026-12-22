@@ -42,7 +42,6 @@ export type {
 } from "./inbound-email-settings-shared";
 
 export {
-  emptyTenantInboundEmailSettings,
   inboundEmailSettingsStatus,
   inboundReplyAddressPattern,
 } from "./inbound-email-settings-shared";

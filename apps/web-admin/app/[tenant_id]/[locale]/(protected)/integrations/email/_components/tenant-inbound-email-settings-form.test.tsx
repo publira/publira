@@ -15,7 +15,6 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
-import { emptyTenantInboundEmailSettings } from "#lib/inbound-email-settings-shared";
 import type {
   InboundEmailProvider,
   TenantInboundEmailSettings,
@@ -49,6 +48,14 @@ vi.mock("#components/message", () => ({
     values?: MessageValues;
   }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
+
+const unsetSettings: TenantInboundEmailSettings = {
+  domain: "",
+  enabled: false,
+  fields: [],
+  provider: "",
+  ready: false,
+};
 
 const resend: InboundEmailProvider = {
   displayName: "Resend",
@@ -187,7 +194,7 @@ describe("TenantInboundEmailSettingsForm", () => {
     render(
       <TenantInboundEmailSettingsForm
         canEdit
-        initialSettings={emptyTenantInboundEmailSettings}
+        initialSettings={unsetSettings}
         providers={providers}
         tenantId="TENANT001"
       />
@@ -269,7 +276,7 @@ describe("TenantInboundEmailSettingsForm", () => {
     render(
       <TenantInboundEmailSettingsForm
         canEdit
-        initialSettings={emptyTenantInboundEmailSettings}
+        initialSettings={unsetSettings}
         providers={providers}
         tenantId="TENANT001"
         webhookOrigin="https://comics.example"
@@ -301,7 +308,7 @@ describe("TenantInboundEmailSettingsForm", () => {
     render(
       <TenantInboundEmailSettingsForm
         canEdit
-        initialSettings={emptyTenantInboundEmailSettings}
+        initialSettings={unsetSettings}
         providers={providers}
         tenantId="TENANT001"
         webhookOrigin="https://comics.example"
@@ -335,7 +342,7 @@ describe("TenantInboundEmailSettingsForm", () => {
     render(
       <TenantInboundEmailSettingsForm
         canEdit
-        initialSettings={emptyTenantInboundEmailSettings}
+        initialSettings={unsetSettings}
         providers={providers}
         tenantId="TENANT001"
         webhookOrigin="https://comics.example"
@@ -367,7 +374,7 @@ describe("TenantInboundEmailSettingsForm", () => {
     render(
       <TenantInboundEmailSettingsForm
         canEdit
-        initialSettings={emptyTenantInboundEmailSettings}
+        initialSettings={unsetSettings}
         providers={providers}
         tenantId="TENANT001"
         webhookOrigin="https://comics.example"
@@ -467,7 +474,7 @@ describe("TenantInboundEmailSettingsForm", () => {
     render(
       <TenantInboundEmailSettingsForm
         canEdit
-        initialSettings={emptyTenantInboundEmailSettings}
+        initialSettings={unsetSettings}
         providers={providers}
         tenantId="TENANT001"
       />
@@ -580,14 +587,14 @@ describe("TenantInboundEmailSettingsForm", () => {
     ).toBeDefined();
   });
 
-  it("blocks editing and shows the reason when the read fails", () => {
+  it("shows the reason and no field when the read fails", () => {
     render(
       <TenantInboundEmailSettingsForm
         canEdit
-        initialSettings={emptyTenantInboundEmailSettings}
         loadErrorMessage="Could not load the inbound email settings. Please try again later."
-        providers={[]}
+        providers={[resend]}
         tenantId="TENANT001"
+        webhookOrigin="https://comics.example"
       />
     );
 
@@ -597,6 +604,8 @@ describe("TenantInboundEmailSettingsForm", () => {
       )
     ).toBeDefined();
     expect(screen.queryByText("Not set")).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
     expect(
       screen.getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled
     ).toBe(true);
