@@ -86,7 +86,13 @@ const expectNotFound = async (page: Page, pathname: string): Promise<void> => {
   ).toBeVisible();
 };
 
-const EPISODE_PATH = `/series/${SEED_TENANT.series.publicId}/episodes/${SEED_TENANT.series.freeEpisodeId}`;
+/**
+ * The seeded series, opened by its path: the series the list shows first may be
+ * one another spec created and deletes while this one is opening it.
+ */
+const SERIES_PATH = `/series/${SEED_TENANT.series.publicId}`;
+
+const EPISODE_PATH = `${SERIES_PATH}/episodes/${SEED_TENANT.series.freeEpisodeId}`;
 
 /** The episode opens headed and titled as one being edited, its form open. */
 const expectEditableEpisode = async (page: Page): Promise<void> => {
@@ -129,7 +135,7 @@ test.describe("tenant roles in the console", () => {
 
     // A series opens as the form an editor sees, headed as one being read,
     // every control of it closed under a notice saying why.
-    await page.getByRole("link", { name: "View" }).first().click();
+    await page.goto(adminUrl(SERIES_PATH));
     await expect(
       page.getByRole("heading", { level: 1, name: "Series details" })
     ).toBeVisible();
@@ -172,9 +178,7 @@ test.describe("tenant roles in the console", () => {
 
     // The series' episodes are listed with nothing to pick or reorder them by,
     // and each one opens from its row.
-    await page.goto(
-      adminUrl(`/series/${SEED_TENANT.series.publicId}/episodes`)
-    );
+    await page.goto(adminUrl(`${SERIES_PATH}/episodes`));
 
     const episodeRow = page
       .getByRole("list", { exact: true, name: "Episodes" })
@@ -226,8 +230,8 @@ test.describe("tenant roles in the console", () => {
       page.getByRole("link", { exact: true, name: "Edit" }).first()
     ).toBeVisible();
 
-    // The series it opens is headed as one being edited, its form open.
-    await page.getByRole("link", { exact: true, name: "Edit" }).first().click();
+    // A series is headed as one being edited, its form open.
+    await page.goto(adminUrl(SERIES_PATH));
     await expect(
       page.getByRole("heading", { level: 1, name: "Edit series" })
     ).toBeVisible();
