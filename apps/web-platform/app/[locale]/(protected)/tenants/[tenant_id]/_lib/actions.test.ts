@@ -322,7 +322,7 @@ describe("tenant detail actions", () => {
     expect(clearedTags()).toEqual(["platform:tenants", "platform:audit-logs"]);
   });
 
-  it("adding or removing a member re-renders the screen and clears the end users and the dashboard", async () => {
+  it("adding or removing a member re-renders the screen and clears the end users, the dashboard, and the audit log", async () => {
     mockAddPlatformTenantMember.mockResolvedValueOnce({ ok: true });
     mockRemovePlatformTenantMember.mockResolvedValueOnce({ ok: true });
 
@@ -345,13 +345,17 @@ describe("tenant detail actions", () => {
       })
     );
 
-    const expected = ["platform:users", "platform:dashboard"];
+    const expected = [
+      "platform:users",
+      "platform:dashboard",
+      "platform:audit-logs",
+    ];
 
     expect(clearedTags()).toEqual([...expected, ...expected]);
     expect(mockRefresh).toHaveBeenCalledTimes(2);
   });
 
-  it("changing a member's role re-renders the screen and clears no tag", async () => {
+  it("changing a member's role re-renders the screen and clears the audit log", async () => {
     mockUpdatePlatformTenantMemberRole.mockResolvedValueOnce({ ok: true });
 
     const { updateTenantMemberRoleAction } = await import("./actions");
@@ -371,7 +375,7 @@ describe("tenant detail actions", () => {
       "tenant_admin",
       expect.any(String)
     );
-    expect(clearedTags()).toEqual([]);
+    expect(clearedTags()).toEqual(["platform:audit-logs"]);
     expect(mockRefresh).toHaveBeenCalledOnce();
   });
 

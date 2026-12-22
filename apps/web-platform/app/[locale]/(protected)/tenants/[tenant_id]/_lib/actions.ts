@@ -403,6 +403,7 @@ export const addTenantMemberAction = async (
   refresh();
   updateTag(platformEndUsersCacheTag);
   updateTag(platformDashboardCacheTag);
+  updateTag(platformAuditLogsCacheTag);
 
   if (!result.ok) {
     return { message: result.message, ok: false };
@@ -454,6 +455,7 @@ export const updateTenantMemberRoleAction = async (
   }
 
   refresh();
+  updateTag(platformAuditLogsCacheTag);
 
   if (!result.ok) {
     return { message: result.message, ok: false };
@@ -495,6 +497,7 @@ export const removeTenantMemberAction = async (
   refresh();
   updateTag(platformEndUsersCacheTag);
   updateTag(platformDashboardCacheTag);
+  updateTag(platformAuditLogsCacheTag);
 
   if (!result.ok) {
     return { message: result.message, ok: false };
