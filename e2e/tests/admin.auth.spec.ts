@@ -70,7 +70,7 @@ test.describe("web-admin auth", () => {
     expect(await currentSession(page)).toBeTruthy();
   });
 
-  test("a wrong password neither signs in nor issues a cookie", async ({
+  test("a wrong password neither signs in nor issues a cookie, and keeps the address entered", async ({
     page,
   }) => {
     await page.goto(adminUrl("/login?next=%2Fseries"));
@@ -81,6 +81,9 @@ test.describe("web-admin auth", () => {
 
     await expectLoginPage(page);
     await expect(statusMessage(page)).toContainText(LOGIN_FAILED_MESSAGE);
+    await expect(page.getByLabel(/Email address/u)).toHaveValue(
+      SEED_ADMIN.email
+    );
     expect(await currentSession(page)).toBeUndefined();
   });
 
