@@ -7871,7 +7871,9 @@
         "continue": "決済ページへ進む",
         "label": "支払い方法",
         "methods": {
+          "paidy": "カード不要のあと払い",
           "payjp": "カード",
+          "paypay": "PayPayアプリまたはウェブサイト",
           "stripe": "カードなど"
         }
       },

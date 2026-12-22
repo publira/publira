@@ -7871,7 +7871,9 @@
         "continue": "Go to the payment page",
         "label": "Pay with",
         "methods": {
+          "paidy": "Pay later, no card needed",
           "payjp": "Cards",
+          "paypay": "PayPay app or website",
           "stripe": "Cards and more"
         }
       },

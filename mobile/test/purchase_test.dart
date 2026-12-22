@@ -216,22 +216,31 @@ void main() {
         tester.widget<RadioListTile<String>>(finder);
 
     testWidgets('names each provider and what it takes', (tester) async {
+      purchases.providers = const [
+        ...fakeTwoPaymentProviders,
+        PaymentProvider(id: 'paypay', displayName: 'PayPay'),
+        PaymentProvider(id: 'paidy', displayName: 'Paidy'),
+      ];
       await pumpApp(tester, session: fakeSession);
       await openSheet(tester);
 
       expect(find.text('Pay with'), findsOne);
-      expect(
-        find.descendant(of: payjp, matching: find.text('PAY.JP')),
-        findsOne,
-      );
-      expect(
-        find.descendant(of: payjp, matching: find.text('Cards')),
-        findsOne,
-      );
-      expect(
-        find.descendant(of: stripe, matching: find.text('Cards and more')),
-        findsOne,
-      );
+      for (final (id, name, takes) in [
+        ('payjp', 'PAY.JP', 'Cards'),
+        ('stripe', 'Stripe', 'Cards and more'),
+        ('paypay', 'PayPay', 'PayPay app or website'),
+        ('paidy', 'Paidy', 'Pay later, no card needed'),
+      ]) {
+        final option = find.byKey(ValueKey('payment-provider-$id'));
+        expect(
+          find.descendant(of: option, matching: find.text(name)),
+          findsOne,
+        );
+        expect(
+          find.descendant(of: option, matching: find.text(takes)),
+          findsOne,
+        );
+      }
       expect(purchases.checkouts, isEmpty);
     });
 

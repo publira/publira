@@ -7871,7 +7871,9 @@
         "continue": "결제 페이지로 이동",
         "label": "결제 수단",
         "methods": {
+          "paidy": "카드 없이 나중에 결제",
           "payjp": "카드",
+          "paypay": "PayPay 앱 또는 웹사이트",
           "stripe": "카드 등"
         }
       },

@@ -234,7 +234,9 @@ class _PaymentProviderSheetState extends State<PaymentProviderSheet> {
   /// provider this build does not know, such as one an operator added in a
   /// fork, is named alone.
   static String? _methods(AppMessages messages, String id) => switch (id) {
+    'paidy' => messages.purchasePaymentProviderMethodsPaidy,
     'payjp' => messages.purchasePaymentProviderMethodsPayjp,
+    'paypay' => messages.purchasePaymentProviderMethodsPaypay,
     'stripe' => messages.purchasePaymentProviderMethodsStripe,
     _ => null,
   };

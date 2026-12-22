@@ -3314,9 +3314,19 @@ final class AppMessages {
     return _format('mobile.purchase.payment_provider.label');
   }
 
+  /// `mobile.purchase.payment_provider.methods.paidy`
+  String get purchasePaymentProviderMethodsPaidy {
+    return _format('mobile.purchase.payment_provider.methods.paidy');
+  }
+
   /// `mobile.purchase.payment_provider.methods.payjp`
   String get purchasePaymentProviderMethodsPayjp {
     return _format('mobile.purchase.payment_provider.methods.payjp');
+  }
+
+  /// `mobile.purchase.payment_provider.methods.paypay`
+  String get purchasePaymentProviderMethodsPaypay {
+    return _format('mobile.purchase.payment_provider.methods.paypay');
   }
 
   /// `mobile.purchase.payment_provider.methods.stripe`
@@ -5825,7 +5835,9 @@ const _jaSources = <String, String>{
   'mobile.purchase.not_sold_in_app': '現在、このエピソードはアプリで購入できません。時間をおいて再試行してください。',
   'mobile.purchase.payment_provider.continue': '決済ページへ進む',
   'mobile.purchase.payment_provider.label': '支払い方法',
+  'mobile.purchase.payment_provider.methods.paidy': 'カード不要のあと払い',
   'mobile.purchase.payment_provider.methods.payjp': 'カード',
+  'mobile.purchase.payment_provider.methods.paypay': 'PayPayアプリまたはウェブサイト',
   'mobile.purchase.payment_provider.methods.stripe': 'カードなど',
   'mobile.purchase.plan_billing_day':
       '.input {\$count :integer}\n.match \$count\n1 {{1日ごとに{\$price}}}\n* {{{\$count}日ごとに{\$price}}}',
@@ -7078,7 +7090,9 @@ const _enSources = <String, String>{
       'This episode cannot be bought in the app right now. Try again later.',
   'mobile.purchase.payment_provider.continue': 'Go to the payment page',
   'mobile.purchase.payment_provider.label': 'Pay with',
+  'mobile.purchase.payment_provider.methods.paidy': 'Pay later, no card needed',
   'mobile.purchase.payment_provider.methods.payjp': 'Cards',
+  'mobile.purchase.payment_provider.methods.paypay': 'PayPay app or website',
   'mobile.purchase.payment_provider.methods.stripe': 'Cards and more',
   'mobile.purchase.plan_billing_day':
       '.input {\$count :integer}\n.match \$count\n1 {{{\$price} a day}}\n* {{{\$price} every {\$count} days}}',
@@ -8278,7 +8292,9 @@ const _koSources = <String, String>{
       '지금은 앱에서 이 에피소드를 구매할 수 없습니다. 잠시 후 다시 시도해 주세요.',
   'mobile.purchase.payment_provider.continue': '결제 페이지로 이동',
   'mobile.purchase.payment_provider.label': '결제 수단',
+  'mobile.purchase.payment_provider.methods.paidy': '카드 없이 나중에 결제',
   'mobile.purchase.payment_provider.methods.payjp': '카드',
+  'mobile.purchase.payment_provider.methods.paypay': 'PayPay 앱 또는 웹사이트',
   'mobile.purchase.payment_provider.methods.stripe': '카드 등',
   'mobile.purchase.plan_billing_day':
       '.input {\$count :integer}\n.match \$count\n1 {{1일마다 {\$price}}}\n* {{{\$count}일마다 {\$price}}}',
@@ -9337,7 +9353,9 @@ const _zhHansSources = <String, String>{
   'mobile.purchase.not_sold_in_app': '目前无法在应用中购买该章节。请稍后再试。',
   'mobile.purchase.payment_provider.continue': '前往付款页面',
   'mobile.purchase.payment_provider.label': '支付方式',
+  'mobile.purchase.payment_provider.methods.paidy': '先买后付，无需银行卡',
   'mobile.purchase.payment_provider.methods.payjp': '银行卡',
+  'mobile.purchase.payment_provider.methods.paypay': 'PayPay应用或网站',
   'mobile.purchase.payment_provider.methods.stripe': '银行卡等',
   'mobile.purchase.plan_billing_day':
       '.input {\$count :integer}\n.match \$count\n1 {{每天{\$price}}}\n* {{每{\$count}天{\$price}}}',
@@ -10354,7 +10372,9 @@ const _zhHantSources = <String, String>{
   'mobile.purchase.not_sold_in_app': '目前無法在應用程式中購買該章節。請稍後再試。',
   'mobile.purchase.payment_provider.continue': '前往付款頁面',
   'mobile.purchase.payment_provider.label': '付款方式',
+  'mobile.purchase.payment_provider.methods.paidy': '先買後付，免用信用卡',
   'mobile.purchase.payment_provider.methods.payjp': '信用卡',
+  'mobile.purchase.payment_provider.methods.paypay': 'PayPay應用程式或網站',
   'mobile.purchase.payment_provider.methods.stripe': '信用卡等',
   'mobile.purchase.plan_billing_day':
       '.input {\$count :integer}\n.match \$count\n1 {{每天{\$price}}}\n* {{每{\$count}天{\$price}}}',
