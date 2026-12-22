@@ -157,14 +157,14 @@ describe("getPlatformDashboardSummary", () => {
     });
   });
 
-  it("returns an unclassified failure as a value instead of throwing inside the cache scope", async () => {
+  it("throws an error it cannot classify only outside the cache scope", async () => {
     mockGetDashboardSummary.mockRejectedValueOnce(
       new ConnectError("boom", Code.Internal)
     );
 
-    await expect(getPlatformDashboardSummary()).resolves.toMatchObject({
-      ok: false,
-    });
+    await expect(getPlatformDashboardSummary()).rejects.toThrow(
+      "Could not load the dashboard. Please try again later."
+    );
     // Dropped, so the dashboard comes back as soon as the API does.
     expect(mockCacheLife).toHaveBeenLastCalledWith({
       expire: 0,

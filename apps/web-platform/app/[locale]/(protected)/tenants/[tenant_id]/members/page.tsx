@@ -31,6 +31,7 @@ import {
 } from "#lib/tenants";
 
 import { TenantSectionNav } from "../_components/tenant-section-nav";
+import { readTenantTitleName } from "../_lib/tenant-title-name";
 import { TenantMembersManager } from "./_components/tenant-members-manager";
 import { tenantConsoleOrigin } from "./_lib/console-origin";
 import {
@@ -62,10 +63,7 @@ export const generateMetadata = async ({
     return { title: t("platform.tenants.members_heading") };
   }
 
-  const tenantResult = await getPlatformTenant(parsedParams.tenant_id);
-
-  const name =
-    tenantResult.ok && tenantResult.tenant ? tenantResult.tenant.name : "";
+  const name = await readTenantTitleName(parsedParams.tenant_id);
 
   return {
     title: name

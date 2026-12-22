@@ -1,4 +1,5 @@
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
+import { rpcErrorDisposition } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
 import { cacheLife, cacheTag } from "next/cache";
@@ -9,6 +10,8 @@ import {
   withServiceHeaders,
 } from "./api-client";
 import { verifyPlatformSession } from "./auth-session";
+import type { CachedRead } from "./cached-read";
+import { settleCachedRead } from "./cached-read";
 import { getLocale } from "./locale";
 import { getMessagesFor } from "./messages";
 
@@ -54,7 +57,7 @@ export const platformDashboardCacheTag = "platform:dashboard";
 const getPlatformDashboardSummaryForLocale = async (
   locale: Locale,
   recentEventsLimit: number
-): Promise<GetPlatformDashboardSummaryResult> => {
+): Promise<CachedRead<GetPlatformDashboardSummaryResult>> => {
   "use cache";
   cacheLife(SHARED_READ_CACHE_LIFE);
   cacheTag(platformDashboardCacheTag);
@@ -84,7 +87,7 @@ const getPlatformDashboardSummaryForLocale = async (
   } catch (error) {
     // A `"use cache"` scope cannot rethrow: the fill would fail the whole
     // request. The entry is dropped instead, so the dashboard comes back as
-    // soon as the API does.
+    // soon as the API does, and an unexpected failure is thrown by the caller.
     dropFailedCacheEntry();
     const t = await getMessagesFor(locale);
 
@@ -93,6 +96,7 @@ const getPlatformDashboardSummaryForLocale = async (
         locale,
       }),
       ok: false,
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
@@ -108,8 +112,10 @@ export const getPlatformDashboardSummary = async (
 ): Promise<GetPlatformDashboardSummaryResult> => {
   await verifyPlatformSession();
 
-  return getPlatformDashboardSummaryForLocale(
-    await getLocale(),
-    normalizeRecentEventsLimit(input.recentEventsLimit)
+  return settleCachedRead(
+    await getPlatformDashboardSummaryForLocale(
+      await getLocale(),
+      normalizeRecentEventsLimit(input.recentEventsLimit)
+    )
   );
 };

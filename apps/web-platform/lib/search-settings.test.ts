@@ -293,13 +293,18 @@ describe("getPlatformSearchSettings", () => {
     expect(mockGetPlatformSearchSettings).not.toHaveBeenCalled();
   });
 
-  it("returns a failure as a value instead of throwing inside the cache scope", async () => {
+  it("throws an error it cannot classify only outside the cache scope", async () => {
     mockGetPlatformSearchSettings.mockRejectedValueOnce(
       new ConnectError("boom", Code.Internal)
     );
 
-    await expect(getPlatformSearchSettings()).resolves.toMatchObject({
-      ok: false,
+    await expect(getPlatformSearchSettings()).rejects.toThrow(
+      "Could not load the search settings. Reload the screen and try again."
+    );
+    expect(mockCacheLife).toHaveBeenLastCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
     });
   });
 

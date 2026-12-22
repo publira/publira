@@ -82,4 +82,19 @@ describe("listTagSuggestions", () => {
       stale: 0,
     });
   });
+
+  it("throws an error it cannot classify only outside the cache scope", async () => {
+    mockListPublishedTags.mockRejectedValueOnce(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    const { listTagSuggestions } = await import("./tag");
+
+    await expect(listTagSuggestions("TENANT001", "en")).rejects.toThrow(Error);
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
+  });
 });

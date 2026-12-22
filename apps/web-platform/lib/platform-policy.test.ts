@@ -123,12 +123,14 @@ describe("getPlatformPolicy", () => {
     expect(mockGetPlatformPolicy).not.toHaveBeenCalled();
   });
 
-  it("returns a failure as a value and keeps it out of the cache", async () => {
+  it("throws an error it cannot classify only outside the cache scope", async () => {
     mockGetPlatformPolicy.mockRejectedValueOnce(
       new ConnectError("boom", Code.Internal)
     );
 
-    await expect(getPlatformPolicy()).resolves.toMatchObject({ ok: false });
+    await expect(getPlatformPolicy()).rejects.toThrow(
+      "Could not load policy settings. Reload and try again."
+    );
     expect(mockCacheLife).toHaveBeenCalledWith(droppedEntry);
   });
 
@@ -572,14 +574,14 @@ describe("getPlatformRetentionDefaults", () => {
     expect(mockGetPlatformRetentionDefaults).not.toHaveBeenCalled();
   });
 
-  it("returns a failure as a value and keeps it out of the cache", async () => {
+  it("throws an error it cannot classify only outside the cache scope", async () => {
     mockGetPlatformRetentionDefaults.mockRejectedValueOnce(
       new ConnectError("boom", Code.Internal)
     );
 
-    await expect(getPlatformRetentionDefaults()).resolves.toMatchObject({
-      ok: false,
-    });
+    await expect(getPlatformRetentionDefaults()).rejects.toThrow(
+      "Could not load policy settings. Reload and try again."
+    );
     expect(mockCacheLife).toHaveBeenCalledWith(droppedEntry);
   });
 });

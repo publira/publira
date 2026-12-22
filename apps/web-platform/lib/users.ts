@@ -1,5 +1,6 @@
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  rpcErrorDisposition,
   isMissingResourceRpcError,
   rethrowUnclassifiedRpcError,
 } from "@publira/api-client/errors";
@@ -17,6 +18,8 @@ import {
 } from "./api-client";
 import { verifyPlatformSession } from "./auth-session";
 import { rethrowUnauthenticatedRpcError } from "./auth-shared";
+import type { CachedRead } from "./cached-read";
+import { settleCachedRead } from "./cached-read";
 import { getLocale } from "./locale";
 import { getMessagesFor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
@@ -181,7 +184,7 @@ interface ListPlatformEndUsersQuery {
 const listPlatformEndUsersForLocale = async (
   locale: Locale,
   query: ListPlatformEndUsersQuery
-): Promise<ListPlatformEndUsersResult> => {
+): Promise<CachedRead<ListPlatformEndUsersResult>> => {
   "use cache";
   cacheLife(SHARED_READ_CACHE_LIFE);
   cacheTag(platformEndUsersCacheTag);
@@ -201,7 +204,7 @@ const listPlatformEndUsersForLocale = async (
   } catch (error) {
     // A `"use cache"` scope cannot rethrow: the fill would fail the whole
     // request. The entry is dropped instead, so the list comes back as soon
-    // as the API does.
+    // as the API does, and an unexpected failure is thrown by the caller.
     dropFailedCacheEntry();
     const t = await getMessagesFor(locale);
 
@@ -213,6 +216,7 @@ const listPlatformEndUsersForLocale = async (
       ok: false,
       previousToken: "",
       users: [],
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
@@ -228,16 +232,18 @@ export const listPlatformEndUsers = async (
 ): Promise<ListPlatformEndUsersResult> => {
   await verifyPlatformSession();
 
-  return listPlatformEndUsersForLocale(await getLocale(), {
-    createdAfter: input.createdAfter ?? "",
-    createdBefore: input.createdBefore ?? "",
-    email: input.email?.trim() ?? "",
-    limit: Math.max(1, input.limit ?? 20),
-    status: input.status ?? "",
-    tenantId: input.tenantId?.trim() ?? "",
-    token: input.token ?? "",
-    userIds: normalizeUserIds(input),
-  });
+  return settleCachedRead(
+    await listPlatformEndUsersForLocale(await getLocale(), {
+      createdAfter: input.createdAfter ?? "",
+      createdBefore: input.createdBefore ?? "",
+      email: input.email?.trim() ?? "",
+      limit: Math.max(1, input.limit ?? 20),
+      status: input.status ?? "",
+      tenantId: input.tenantId?.trim() ?? "",
+      token: input.token ?? "",
+      userIds: normalizeUserIds(input),
+    })
+  );
 };
 
 export type SearchPlatformTenantFilterOptionsResult =
@@ -256,7 +262,7 @@ export type SearchPlatformTenantFilterOptionsResult =
 const searchPlatformTenantFilterOptionsForLocale = async (
   locale: Locale,
   normalized: string
-): Promise<SearchPlatformTenantFilterOptionsResult> => {
+): Promise<CachedRead<SearchPlatformTenantFilterOptionsResult>> => {
   "use cache";
   cacheLife(SHARED_READ_CACHE_LIFE);
   cacheTag(platformTenantsCacheTag);
@@ -307,7 +313,7 @@ const searchPlatformTenantFilterOptionsForLocale = async (
   } catch (error) {
     // A `"use cache"` scope cannot rethrow: the fill would fail the whole
     // request. The entry is dropped instead, so the suggestions come back as
-    // soon as the API does.
+    // soon as the API does, and an unexpected failure is thrown by the caller.
     dropFailedCacheEntry();
     const t = await getMessagesFor(locale);
 
@@ -320,6 +326,7 @@ const searchPlatformTenantFilterOptionsForLocale = async (
       ),
       ok: false,
       tenants: [],
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
@@ -339,9 +346,11 @@ export const searchPlatformTenantFilterOptions = async (
     return { hasMore: false, ok: true, tenants: [] };
   }
 
-  return searchPlatformTenantFilterOptionsForLocale(
-    await getLocale(),
-    normalized
+  return settleCachedRead(
+    await searchPlatformTenantFilterOptionsForLocale(
+      await getLocale(),
+      normalized
+    )
   );
 };
 
@@ -352,7 +361,7 @@ export type GetPlatformEndUserResult =
 const getPlatformEndUserForLocale = async (
   locale: Locale,
   publicId: string
-): Promise<GetPlatformEndUserResult> => {
+): Promise<CachedRead<GetPlatformEndUserResult>> => {
   "use cache";
   cacheLife(SHARED_READ_CACHE_LIFE);
   cacheTag(platformEndUsersCacheTag);
@@ -376,7 +385,7 @@ const getPlatformEndUserForLocale = async (
 
     // A `"use cache"` scope cannot rethrow: the fill would fail the whole
     // request. The entry is dropped instead, so the user comes back as soon
-    // as the API does.
+    // as the API does, and an unexpected failure is thrown by the caller.
     dropFailedCacheEntry();
     const t = await getMessagesFor(locale);
 
@@ -385,6 +394,7 @@ const getPlatformEndUserForLocale = async (
         locale,
       }),
       ok: false,
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
@@ -404,7 +414,9 @@ export const getPlatformEndUser = async (
     return { ok: true, user: null };
   }
 
-  return getPlatformEndUserForLocale(await getLocale(), normalizedPublicId);
+  return settleCachedRead(
+    await getPlatformEndUserForLocale(await getLocale(), normalizedPublicId)
+  );
 };
 
 export type PlatformEndUserStatusChangeResult =

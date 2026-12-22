@@ -198,6 +198,24 @@ describe("listEpisodeCampaignPrices", () => {
     ).rejects.toBe(redirect);
     expect(mockListEpisodeCampaignPrices).not.toHaveBeenCalled();
   });
+
+  it("throws an error it cannot classify only outside the cache scope", async () => {
+    mockListEpisodeCampaignPrices.mockRejectedValueOnce(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    const { listEpisodeCampaignPrices } =
+      await import("./episode-campaign-price");
+
+    await expect(
+      listEpisodeCampaignPrices({ episodeId: "EPISODE-ID" })
+    ).rejects.toThrow(Error);
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
+  });
 });
 
 describe("createEpisodeCampaignPrice", () => {

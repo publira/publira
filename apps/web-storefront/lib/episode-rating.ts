@@ -17,7 +17,8 @@ import {
   resolveAccessToken,
 } from "./api-client";
 import { applyCacheTag, tenantEpisodeRatingsTag } from "./cache-tags";
-import { applyOutsideChangeCacheLife } from "./cached-read";
+import type { CachedRead } from "./cached-read";
+import { applyOutsideChangeCacheLife, settleCachedRead } from "./cached-read";
 import type { EpisodeReactionMode } from "./episode-rating-state";
 import { MAX_EPISODE_REACTION_SCORE } from "./episode-rating-state";
 import { getMessagesFor } from "./messages";
@@ -40,15 +41,6 @@ export type {
  * `OUTSIDE_CHANGE_CACHE_LIFE`.
  */
 export const episodeRatingsCacheTag = tenantEpisodeRatingsTag;
-
-const isUnexpectedError = (cause: unknown): boolean =>
-  rpcErrorDisposition(cause) === "unexpected";
-
-const throwIfUnexpected = (unexpected: boolean, message: string): void => {
-  if (unexpected) {
-    throw new Error(message);
-  }
-};
 
 const toScore = (score: number | undefined): number => {
   if (score === undefined || score < 0) {
@@ -86,16 +78,12 @@ export type EpisodeRatingStatusResult =
     }
   | { message: string; ok: false };
 
-type CachedEpisodeRatingStatusResult = EpisodeRatingStatusResult & {
-  unexpected: boolean;
-};
-
 const readMyEpisodeRating = async (
   tenantId: string,
   episodeId: string,
   locale: Locale,
   sessionId: string
-): Promise<CachedEpisodeRatingStatusResult> => {
+): Promise<CachedRead<EpisodeRatingStatusResult>> => {
   "use cache: private";
   applyCacheTag(episodeRatingsCacheTag(tenantId));
   applyOutsideChangeCacheLife();
@@ -109,7 +97,6 @@ const readMyEpisodeRating = async (
       readerIsStaff: false,
       score: 0,
       signedIn: false,
-      unexpected: false,
     };
   }
 
@@ -133,7 +120,6 @@ const readMyEpisodeRating = async (
       readerIsStaff: response.readerIsStaff ?? false,
       score: toScore(response.score),
       signedIn: true,
-      unexpected: false,
     };
   } catch (error) {
     dropFailedCacheEntry();
@@ -147,7 +133,6 @@ const readMyEpisodeRating = async (
         readerIsStaff: false,
         score: 0,
         signedIn: false,
-        unexpected: false,
       };
     }
 
@@ -158,7 +143,7 @@ const readMyEpisodeRating = async (
         { locale }
       ),
       ok: false,
-      unexpected: isUnexpectedError(error),
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
@@ -180,19 +165,11 @@ export const getMyEpisodeRating = async (
   episodeId: string,
   locale: Locale
 ): Promise<EpisodeRatingStatusResult> => {
-  const [{ unexpected, ...result }, t] = await Promise.all([
-    resolveAccessToken().then((accessToken) =>
-      readMyEpisodeRating(tenantId, episodeId, locale, accessToken)
-    ),
-    getMessagesFor(locale),
-  ]);
+  const accessToken = await resolveAccessToken();
 
-  throwIfUnexpected(
-    unexpected,
-    result.ok ? t("storefront.episode.reaction.status_failed") : result.message
+  return settleCachedRead(
+    await readMyEpisodeRating(tenantId, episodeId, locale, accessToken)
   );
-
-  return result;
 };
 
 /**

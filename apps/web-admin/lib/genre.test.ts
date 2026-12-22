@@ -292,13 +292,11 @@ describe("listGenres", () => {
     ]);
   });
 
-  it("reports an unclassifiable failure as a message rather than throwing from the cache scope", async () => {
+  it("throws an error it cannot classify only outside the cache scope", async () => {
     mockListGenres.mockRejectedValue(new Error("boom"));
 
     const { listGenres } = await import("./genre");
-    const result = await listGenres();
-
-    expect(result).toMatchObject({ genres: [], ok: false });
+    await expect(listGenres()).rejects.toThrow(Error);
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,

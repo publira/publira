@@ -287,6 +287,19 @@ describe("listPlatformEndUsers", () => {
     await expect(listPlatformEndUsers()).rejects.toThrow(/NEXT_REDIRECT/u);
     expect(mockListEndUsers).not.toHaveBeenCalled();
   });
+
+  it("throws an error it cannot classify only outside the cache scope", async () => {
+    mockListEndUsers.mockRejectedValueOnce(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    await expect(listPlatformEndUsers()).rejects.toThrow(Error);
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
+  });
 });
 
 describe("getPlatformEndUser", () => {
@@ -347,13 +360,18 @@ describe("getPlatformEndUser", () => {
     expect(mockGetEndUser).not.toHaveBeenCalled();
   });
 
-  it("returns a failure as a value instead of throwing inside the cache scope", async () => {
+  it("throws an error it cannot classify only outside the cache scope", async () => {
     mockGetEndUser.mockRejectedValueOnce(
       new ConnectError("boom", Code.Internal)
     );
 
-    await expect(getPlatformEndUser("USER000001")).resolves.toMatchObject({
-      ok: false,
+    await expect(getPlatformEndUser("USER000001")).rejects.toThrow(
+      "Could not load the user. Please try again later."
+    );
+    expect(mockCacheLife).toHaveBeenLastCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
     });
   });
 
@@ -536,7 +554,7 @@ describe("searchPlatformTenantFilterOptions", () => {
     });
   });
 
-  it("returns an unclassified GetTenant failure as a value instead of throwing inside the cache scope", async () => {
+  it("throws a GetTenant error it cannot classify only outside the cache scope", async () => {
     mockListTenants.mockResolvedValueOnce({
       nextToken: "",
       tenants: [{ name: "Nearby", publicId: "tenant_near" }],
@@ -547,7 +565,14 @@ describe("searchPlatformTenantFilterOptions", () => {
 
     await expect(
       searchPlatformTenantFilterOptions("abcdefghijkl")
-    ).resolves.toMatchObject({ ok: false, tenants: [] });
+    ).rejects.toThrow(
+      "Could not load tenant suggestions. Please try again later."
+    );
+    expect(mockCacheLife).toHaveBeenLastCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
   });
 });
 

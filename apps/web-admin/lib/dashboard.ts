@@ -1,10 +1,13 @@
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
+import { rpcErrorDisposition } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
 import { cacheTag } from "next/cache";
 
 import { verifyAdminPageSession } from "./admin-page-session";
 import { apiClient, withServiceHeaders } from "./api";
+import type { CachedRead } from "./cached-read";
+import { settleCachedRead } from "./cached-read";
 import { episodePublicationCacheTag, episodesCacheTag } from "./episode";
 import type { EpisodeReviewStateValue } from "./episode-review-state";
 import { toEpisodeReviewStateValue } from "./episode-review-state-enum";
@@ -55,7 +58,7 @@ const mapErrorToMessage = async (
 const getDashboardForTenant = async (
   tenantId: string,
   locale: Locale
-): Promise<GetDashboardResult> => {
+): Promise<CachedRead<GetDashboardResult>> => {
   "use cache";
   cacheTag(tenantDashboardCacheTag(tenantId));
   cacheTag(episodesCacheTag(tenantId));
@@ -88,12 +91,13 @@ const getDashboardForTenant = async (
   } catch (error) {
     // A `"use cache"` scope cannot rethrow: the fill would fail the whole
     // request. The entry is dropped instead, so the answer comes back as soon
-    // as the API does.
+    // as the API does, and an unexpected failure is thrown by the caller.
     dropFailedCacheEntry();
 
     return {
       message: await mapErrorToMessage(error, locale),
       ok: false,
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
@@ -107,5 +111,5 @@ const getDashboardForTenant = async (
 export const getDashboard = async (): Promise<GetDashboardResult> => {
   const { locale, tenantId } = await verifyAdminPageSession();
 
-  return getDashboardForTenant(tenantId, locale);
+  return settleCachedRead(await getDashboardForTenant(tenantId, locale));
 };

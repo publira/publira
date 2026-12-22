@@ -2,6 +2,7 @@ import type { Genre } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import type { RpcErrorMessageOverrides } from "@publira/api-client/error-messages";
 import {
+  rpcErrorDisposition,
   Code,
   rethrowUnclassifiedRpcError,
   rpcErrorCode,
@@ -16,6 +17,8 @@ import { cacheTag } from "next/cache";
 import { rethrowUnauthenticatedRpcError } from "./admin-auth-shared";
 import { verifyAdminPageSession } from "./admin-page-session";
 import { apiClient, withServiceHeaders, withSessionHeaders } from "./api";
+import type { CachedRead } from "./cached-read";
+import { settleCachedRead } from "./cached-read";
 import { CATALOG_NAME_MAX_LENGTH } from "./catalog-name";
 import type { CropRect } from "./crop-rect";
 import {
@@ -197,7 +200,7 @@ const mapGenre = (genre: RawGenre): GenreItem => ({
 const listGenresForTenant = async (
   tenantId: string,
   locale: Locale
-): Promise<ListGenresResult> => {
+): Promise<CachedRead<ListGenresResult>> => {
   "use cache";
   cacheTag(genresCacheTag(tenantId));
 
@@ -243,7 +246,7 @@ const listGenresForTenant = async (
   } catch (error) {
     // A `"use cache"` scope cannot rethrow: the fill would fail the whole
     // request. The entry is dropped instead, so the list comes back as soon
-    // as the API does.
+    // as the API does, and an unexpected failure is thrown by the caller.
     dropFailedCacheEntry();
 
     return {
@@ -254,6 +257,7 @@ const listGenresForTenant = async (
         locale
       ),
       ok: false,
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
@@ -276,7 +280,7 @@ const listGenresForTenant = async (
 export const listGenres = async (): Promise<ListGenresResult> => {
   const { locale, tenantId } = await verifyAdminPageSession();
 
-  return listGenresForTenant(tenantId, locale);
+  return settleCachedRead(await listGenresForTenant(tenantId, locale));
 };
 
 /**

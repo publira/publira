@@ -1,6 +1,7 @@
 import type { SeriesFreeAfterSettings as RpcSeriesFreeAfterSettings } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  rpcErrorDisposition,
   rethrowUnclassifiedRpcError,
   rpcErrorHasFieldViolation,
 } from "@publira/api-client/errors";
@@ -11,6 +12,8 @@ import { cacheTag } from "next/cache";
 import { rethrowUnauthenticatedRpcError } from "./admin-auth-shared";
 import { verifyAdminPageSession } from "./admin-page-session";
 import { apiClient, withServiceHeaders, withSessionHeaders } from "./api";
+import type { CachedRead } from "./cached-read";
+import { settleCachedRead } from "./cached-read";
 import { getMessagesFor } from "./messages";
 import { MAX_FREE_AFTER_DAYS } from "./series-free-after-shared";
 import type { SeriesFreeAfterSettings } from "./series-free-after-shared";
@@ -88,7 +91,7 @@ const mapUpdateErrorToMessage = async (
 const getSeriesFreeAfterSettingsForTenant = async (
   input: { seriesId: string; tenantId: string },
   locale: Locale
-): Promise<SeriesFreeAfterSettingsResult> => {
+): Promise<CachedRead<SeriesFreeAfterSettingsResult>> => {
   "use cache";
   cacheTag(seriesFreeAfterSettingsCacheTag(input.tenantId, input.seriesId));
 
@@ -112,7 +115,7 @@ const getSeriesFreeAfterSettingsForTenant = async (
   } catch (error) {
     // A `"use cache"` scope cannot rethrow: the fill would fail the whole
     // request. The entry is dropped instead, so the answer comes back as soon
-    // as the API does.
+    // as the API does, and an unexpected failure is thrown by the caller.
     dropFailedCacheEntry();
 
     return {
@@ -125,6 +128,7 @@ const getSeriesFreeAfterSettingsForTenant = async (
         }
       ),
       ok: false,
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
@@ -141,7 +145,9 @@ export const getSeriesFreeAfterSettings = async (input: {
 }): Promise<SeriesFreeAfterSettingsResult> => {
   const { locale, tenantId } = await verifyAdminPageSession();
 
-  return getSeriesFreeAfterSettingsForTenant({ ...input, tenantId }, locale);
+  return settleCachedRead(
+    await getSeriesFreeAfterSettingsForTenant({ ...input, tenantId }, locale)
+  );
 };
 
 /** Saves the whole rule, and answers it as the API stored it. */

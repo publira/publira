@@ -209,13 +209,18 @@ describe("getPlatformStorageSettings", () => {
     expect(mockGetPlatformStorageSettings).not.toHaveBeenCalled();
   });
 
-  it("returns a failure as a value instead of throwing inside the cache scope", async () => {
+  it("throws an error it cannot classify only outside the cache scope", async () => {
     mockGetPlatformStorageSettings.mockRejectedValueOnce(
       new ConnectError("boom", Code.Internal)
     );
 
-    await expect(getPlatformStorageSettings()).resolves.toMatchObject({
-      ok: false,
+    await expect(getPlatformStorageSettings()).rejects.toThrow(
+      "Could not load the storage settings. Reload the screen and try again."
+    );
+    expect(mockCacheLife).toHaveBeenLastCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
     });
   });
 });

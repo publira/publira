@@ -207,6 +207,21 @@ describe("listSeries", () => {
     // An API key's series write reaches the list through this one.
     expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:series:list");
   });
+
+  it("throws an error it cannot classify only outside the cache scope", async () => {
+    mockListSeries.mockRejectedValueOnce(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    const { listSeries } = await import("./series");
+
+    await expect(listSeries({ token: "current-page" })).rejects.toThrow(Error);
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
+  });
 });
 
 describe("listAllSeries", () => {
@@ -329,6 +344,21 @@ describe("listAllSeries", () => {
 
     expect(mockCacheTag).toHaveBeenCalledWith(seriesListCacheTag("TENANT001"));
     expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:series:list");
+  });
+
+  it("throws an error it cannot classify only outside the cache scope", async () => {
+    mockListSeries.mockRejectedValueOnce(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    const { listAllSeries } = await import("./series");
+
+    await expect(listAllSeries()).rejects.toThrow(Error);
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
   });
 });
 
@@ -1153,6 +1183,21 @@ describe("getSeries", () => {
       message: "Could not connect to the server. Please try again later.",
       ok: false,
     });
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
+  });
+
+  it("throws an error it cannot classify only outside the cache scope", async () => {
+    mockGetSeries.mockRejectedValueOnce(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    const { getSeries } = await import("./series");
+
+    await expect(getSeries({ publicId: "SERIES001" })).rejects.toThrow(Error);
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,

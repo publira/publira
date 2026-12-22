@@ -18,7 +18,8 @@ import {
   rethrowUnauthenticatedRpcError,
 } from "./admin-auth-shared";
 import { apiClient, withSessionHeaders } from "./api";
-import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
+import type { CachedRead } from "./cached-read";
+import { OUTSIDE_CHANGE_CACHE_LIFE, settleCachedRead } from "./cached-read";
 import type { CursorPageOptions } from "./cursor-page";
 import {
   cursorPageRequest,
@@ -45,20 +46,6 @@ const mapErrorMessage = (
   fallback: string,
   locale: Locale
 ): string => rpcErrorMessage(cause, fallback, { locale });
-
-const isUnexpectedError = (cause: unknown): boolean =>
-  rpcErrorDisposition(cause) === "unexpected";
-
-/**
- * A `"use cache"` fill must not throw. Classify inside the cache scope, return
- * the failure as a value, then throw here so an unexpected error still reaches
- * the boundary with the fill already committed.
- */
-const throwIfUnexpected = (unexpected: boolean, message: string): void => {
-  if (unexpected) {
-    throw new Error(message);
-  }
-};
 
 /** The generated `AdminNotification` fields {@link mapNotification} reads. */
 type RawNotification = Pick<
@@ -87,20 +74,12 @@ const mapNotification = async (
   };
 };
 
-type CachedListNotificationsResult = ListNotificationsResult & {
-  unexpected: boolean;
-};
-
-type CachedUnreadCountResult = CountUnreadNotificationsResult & {
-  unexpected: boolean;
-};
-
 const readNotificationList = async (
   tenantId: string,
   options: CursorPageOptions,
   locale: Locale,
   sessionId: string
-): Promise<CachedListNotificationsResult> => {
+): Promise<CachedRead<ListNotificationsResult>> => {
   "use cache: private";
   cacheTag(notificationsCacheTag(tenantId));
   cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
@@ -116,7 +95,6 @@ const readNotificationList = async (
       notifications: [],
       ok: false,
       requiresSignIn: true,
-      unexpected: false,
     };
   }
 
@@ -139,7 +117,6 @@ const readNotificationList = async (
       ...cursorPageTokens(response),
       notifications,
       ok: true,
-      unexpected: false,
     };
   } catch (error) {
     dropFailedCacheEntry();
@@ -154,7 +131,7 @@ const readNotificationList = async (
       notifications: [],
       ok: false,
       requiresSignIn: isUnauthenticatedError(error),
-      unexpected: isUnexpectedError(error),
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
@@ -163,7 +140,7 @@ const readUnreadNotificationCount = async (
   tenantId: string,
   locale: Locale,
   sessionId: string
-): Promise<CachedUnreadCountResult> => {
+): Promise<CachedRead<CountUnreadNotificationsResult>> => {
   "use cache: private";
   cacheTag(notificationsCacheTag(tenantId));
   cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
@@ -177,7 +154,6 @@ const readUnreadNotificationCount = async (
       message: t("errors.rpc.unauthenticated"),
       ok: false,
       requiresSignIn: true,
-      unexpected: false,
       unreadCount: 0,
     };
   }
@@ -190,7 +166,6 @@ const readUnreadNotificationCount = async (
 
     return {
       ok: true,
-      unexpected: false,
       unreadCount: response.unreadCount ?? 0,
     };
   } catch (error) {
@@ -204,7 +179,7 @@ const readUnreadNotificationCount = async (
       ),
       ok: false,
       requiresSignIn: isUnauthenticatedError(error),
-      unexpected: isUnexpectedError(error),
+      unexpected: rpcErrorDisposition(error) === "unexpected",
       unreadCount: 0,
     };
   }
@@ -220,21 +195,15 @@ export const listNotifications = async (
   tenantId: string,
   locale: Locale,
   options: CursorPageOptions = {}
-): Promise<ListNotificationsResult> => {
-  const sessionId = await getAccessToken();
-
-  const [{ unexpected, ...result }, t] = await Promise.all([
-    readNotificationList(tenantId, options, locale, sessionId),
-    getMessagesFor(locale),
-  ]);
-
-  throwIfUnexpected(
-    unexpected,
-    result.ok ? t("admin.notifications.list_failed") : result.message
+): Promise<ListNotificationsResult> =>
+  settleCachedRead(
+    await readNotificationList(
+      tenantId,
+      options,
+      locale,
+      await getAccessToken()
+    )
   );
-
-  return result;
-};
 
 /**
  * Unread count for the header bell. A classified failure is an empty bell, not
@@ -244,21 +213,10 @@ export const listNotifications = async (
 export const countUnreadNotifications = async (
   tenantId: string,
   locale: Locale
-): Promise<CountUnreadNotificationsResult> => {
-  const sessionId = await getAccessToken();
-
-  const [{ unexpected, ...result }, t] = await Promise.all([
-    readUnreadNotificationCount(tenantId, locale, sessionId),
-    getMessagesFor(locale),
-  ]);
-
-  throwIfUnexpected(
-    unexpected,
-    result.ok ? t("admin.notifications.count_failed") : result.message
+): Promise<CountUnreadNotificationsResult> =>
+  settleCachedRead(
+    await readUnreadNotificationCount(tenantId, locale, await getAccessToken())
   );
-
-  return result;
-};
 
 export const markNotificationAsRead = async (
   input: {

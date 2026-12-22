@@ -186,4 +186,19 @@ describe("listEpisodePublications", () => {
     await expect(listEpisodePublications(PERIOD)).rejects.toBe(redirect);
     expect(mockListEpisodesByPublicationDate).not.toHaveBeenCalled();
   });
+
+  it("throws an error it cannot classify only outside the cache scope", async () => {
+    mockListEpisodesByPublicationDate.mockRejectedValueOnce(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    const { listEpisodePublications } = await import("./publishing-calendar");
+
+    await expect(listEpisodePublications(PERIOD)).rejects.toThrow(Error);
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
+  });
 });

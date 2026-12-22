@@ -1,5 +1,6 @@
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  rpcErrorDisposition,
   rethrowUnclassifiedRpcError,
   rpcErrorHasFieldViolation,
 } from "@publira/api-client/errors";
@@ -24,6 +25,8 @@ import {
 } from "./api-client";
 import { verifyPlatformSession } from "./auth-session";
 import { rethrowUnauthenticatedRpcError } from "./auth-shared";
+import type { CachedRead } from "./cached-read";
+import { settleCachedRead } from "./cached-read";
 import { getLocale } from "./locale";
 import { getMessagesFor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
@@ -336,12 +339,13 @@ export const toPlatformRetentionDefaults = (
 /**
  * A failed read, as a value: a `"use cache"` scope cannot rethrow, because the
  * fill would fail the whole request. The entry is dropped instead, so the
- * screen comes back as soon as the API does.
+ * screen comes back as soon as the API does, and an unexpected failure is
+ * thrown by the caller.
  */
 const readFailure = async (
   cause: unknown,
   locale: Locale
-): Promise<{ message: string; ok: false }> => {
+): Promise<CachedRead<{ message: string; ok: false }>> => {
   dropFailedCacheEntry();
   const t = await getMessagesFor(locale);
 
@@ -350,12 +354,13 @@ const readFailure = async (
       locale,
     }),
     ok: false,
+    unexpected: rpcErrorDisposition(cause) === "unexpected",
   };
 };
 
 const getPlatformPolicyForLocale = async (
   locale: Locale
-): Promise<GetPlatformSettingsRowResult<PlatformPolicy>> => {
+): Promise<CachedRead<GetPlatformSettingsRowResult<PlatformPolicy>>> => {
   "use cache";
   cacheLife(SHARED_READ_CACHE_LIFE);
   cacheTag(platformPolicyCacheTag);
@@ -387,12 +392,14 @@ export const getPlatformPolicy = async (): Promise<
 > => {
   await verifyPlatformSession();
 
-  return getPlatformPolicyForLocale(await getLocale());
+  return settleCachedRead(await getPlatformPolicyForLocale(await getLocale()));
 };
 
 const getPlatformRetentionDefaultsForLocale = async (
   locale: Locale
-): Promise<GetPlatformSettingsRowResult<PlatformRetentionDefaults>> => {
+): Promise<
+  CachedRead<GetPlatformSettingsRowResult<PlatformRetentionDefaults>>
+> => {
   "use cache";
   cacheLife(SHARED_READ_CACHE_LIFE);
   cacheTag(platformRetentionDefaultsCacheTag);
@@ -422,7 +429,9 @@ export const getPlatformRetentionDefaults = async (): Promise<
 > => {
   await verifyPlatformSession();
 
-  return getPlatformRetentionDefaultsForLocale(await getLocale());
+  return settleCachedRead(
+    await getPlatformRetentionDefaultsForLocale(await getLocale())
+  );
 };
 
 /** The request field `UpdatePlatformPolicy` names when it refuses the requirement. */

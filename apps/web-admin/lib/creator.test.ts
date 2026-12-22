@@ -174,6 +174,23 @@ describe("listCreators", () => {
       stale: 0,
     });
   });
+
+  it("throws an error it cannot classify only outside the cache scope", async () => {
+    mockListCreators.mockRejectedValueOnce(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    const { listCreators } = await import("./creator");
+
+    await expect(listCreators({ token: "current-page" })).rejects.toThrow(
+      Error
+    );
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
+  });
 });
 
 describe("getCreator", () => {
@@ -662,6 +679,21 @@ describe("listAllCreators", () => {
     const result = await listAllCreators();
 
     expect(result).toMatchObject({ creators: [], ok: false });
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
+  });
+
+  it("throws an error it cannot classify only outside the cache scope", async () => {
+    mockListCreators.mockRejectedValueOnce(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    const { listAllCreators } = await import("./creator");
+
+    await expect(listAllCreators()).rejects.toThrow(Error);
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,

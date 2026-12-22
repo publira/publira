@@ -1,5 +1,6 @@
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  rpcErrorDisposition,
   rethrowUnclassifiedRpcError,
   rpcErrorHasFieldViolation,
 } from "@publira/api-client/errors";
@@ -24,6 +25,8 @@ import {
 } from "./api-client";
 import { verifyPlatformSession } from "./auth-session";
 import { rethrowUnauthenticatedRpcError } from "./auth-shared";
+import type { CachedRead } from "./cached-read";
+import { settleCachedRead } from "./cached-read";
 import { getLocale, getPlatformLocale } from "./locale";
 import type { PlatformMessageKey } from "./locale";
 import { getMessagesFor } from "./messages";
@@ -474,7 +477,7 @@ const writeFailure = async (
 
 const getPlatformSearchSettingsForLocale = async (
   locale: Locale
-): Promise<GetPlatformSearchSettingsResult> => {
+): Promise<CachedRead<GetPlatformSearchSettingsResult>> => {
   "use cache";
   cacheTag(platformSearchSettingsCacheTag);
 
@@ -499,7 +502,7 @@ const getPlatformSearchSettingsForLocale = async (
   } catch (error) {
     // A `"use cache"` scope cannot rethrow: the fill would fail the whole
     // request. The entry is dropped instead, so the settings come back as
-    // soon as the API does.
+    // soon as the API does, and an unexpected failure is thrown by the caller.
     dropFailedCacheEntry();
     const t = await getMessagesFor(locale);
 
@@ -508,6 +511,7 @@ const getPlatformSearchSettingsForLocale = async (
         locale,
       }),
       ok: false,
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
@@ -521,7 +525,7 @@ const readPlatformSearchSettings = async (
 ): Promise<GetPlatformSearchSettingsResult> => {
   await verifyPlatformSession();
 
-  return getPlatformSearchSettingsForLocale(locale);
+  return settleCachedRead(await getPlatformSearchSettingsForLocale(locale));
 };
 
 /**

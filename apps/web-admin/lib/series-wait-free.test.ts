@@ -135,6 +135,23 @@ describe("getSeriesWaitFreeSettings", () => {
     ).rejects.toBe(redirect);
     expect(mockGetSeriesWaitFreeSettings).not.toHaveBeenCalled();
   });
+
+  it("throws an error it cannot classify only outside the cache scope", async () => {
+    mockGetSeriesWaitFreeSettings.mockRejectedValueOnce(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    const { getSeriesWaitFreeSettings } = await import("./series-wait-free");
+
+    await expect(
+      getSeriesWaitFreeSettings({ seriesId: SERIES_ID })
+    ).rejects.toThrow(Error);
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
+  });
 });
 
 describe("updateSeriesWaitFreeSettings", () => {

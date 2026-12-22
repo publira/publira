@@ -1,5 +1,6 @@
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  rpcErrorDisposition,
   isMissingResourceRpcError,
   rethrowUnclassifiedRpcError,
 } from "@publira/api-client/errors";
@@ -19,6 +20,8 @@ import {
 } from "./api-client";
 import { verifyPlatformSession } from "./auth-session";
 import { rethrowUnauthenticatedRpcError } from "./auth-shared";
+import type { CachedRead } from "./cached-read";
+import { settleCachedRead } from "./cached-read";
 import { getLocale } from "./locale";
 import { getMessagesFor } from "./messages";
 import type { PlatformMessageAccessor } from "./messages";
@@ -106,7 +109,7 @@ const listPlatformOperatorsForLocale = async (
   locale: Locale,
   limit: number,
   token: string
-): Promise<ListPlatformOperatorsResult> => {
+): Promise<CachedRead<ListPlatformOperatorsResult>> => {
   "use cache";
   cacheLife(SHARED_READ_CACHE_LIFE);
   cacheTag(platformOperatorsCacheTag);
@@ -126,7 +129,7 @@ const listPlatformOperatorsForLocale = async (
   } catch (error) {
     // A `"use cache"` scope cannot rethrow: the fill would fail the whole
     // request. The entry is dropped instead, so the list comes back as soon
-    // as the API does.
+    // as the API does, and an unexpected failure is thrown by the caller.
     dropFailedCacheEntry();
     const t = await getMessagesFor(locale);
 
@@ -138,6 +141,7 @@ const listPlatformOperatorsForLocale = async (
       ok: false,
       operators: [],
       previousToken: "",
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
@@ -153,10 +157,12 @@ export const listPlatformOperators = async (
 ): Promise<ListPlatformOperatorsResult> => {
   await verifyPlatformSession();
 
-  return listPlatformOperatorsForLocale(
-    await getLocale(),
-    input.limit ?? 20,
-    input.token ?? ""
+  return settleCachedRead(
+    await listPlatformOperatorsForLocale(
+      await getLocale(),
+      input.limit ?? 20,
+      input.token ?? ""
+    )
   );
 };
 
@@ -166,7 +172,7 @@ export type ListAllPlatformOperatorsResult =
 
 const listAllPlatformOperatorsForLocale = async (
   locale: Locale
-): Promise<ListAllPlatformOperatorsResult> => {
+): Promise<CachedRead<ListAllPlatformOperatorsResult>> => {
   "use cache";
   cacheLife(SHARED_READ_CACHE_LIFE);
   cacheTag(platformOperatorsCacheTag);
@@ -210,7 +216,7 @@ const listAllPlatformOperatorsForLocale = async (
   } catch (error) {
     // A `"use cache"` scope cannot rethrow: the fill would fail the whole
     // request. The entry is dropped instead, so the list comes back as soon
-    // as the API does.
+    // as the API does, and an unexpected failure is thrown by the caller.
     dropFailedCacheEntry();
 
     return {
@@ -219,6 +225,7 @@ const listAllPlatformOperatorsForLocale = async (
       }),
       ok: false,
       operators: [],
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
@@ -232,7 +239,9 @@ export const listAllPlatformOperators =
   async (): Promise<ListAllPlatformOperatorsResult> => {
     await verifyPlatformSession();
 
-    return listAllPlatformOperatorsForLocale(await getLocale());
+    return settleCachedRead(
+      await listAllPlatformOperatorsForLocale(await getLocale())
+    );
   };
 
 export const createPlatformOperator = async (
@@ -349,7 +358,7 @@ export const unsuspendPlatformOperator = (
 const getPlatformOperatorForLocale = async (
   locale: Locale,
   publicId: string
-): Promise<GetPlatformOperatorResult> => {
+): Promise<CachedRead<GetPlatformOperatorResult>> => {
   "use cache";
   cacheLife(SHARED_READ_CACHE_LIFE);
   cacheTag(platformOperatorsCacheTag);
@@ -371,7 +380,7 @@ const getPlatformOperatorForLocale = async (
 
     // A `"use cache"` scope cannot rethrow: the fill would fail the whole
     // request. The entry is dropped instead, so the operator comes back as
-    // soon as the API does.
+    // soon as the API does, and an unexpected failure is thrown by the caller.
     dropFailedCacheEntry();
     const t = await getMessagesFor(locale);
 
@@ -380,6 +389,7 @@ const getPlatformOperatorForLocale = async (
         locale,
       }),
       ok: false,
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
@@ -402,7 +412,9 @@ export const getPlatformOperator = async (
     return { ok: true, operator: null };
   }
 
-  return getPlatformOperatorForLocale(await getLocale(), parsed.data.publicId);
+  return settleCachedRead(
+    await getPlatformOperatorForLocale(await getLocale(), parsed.data.publicId)
+  );
 };
 
 export interface UpdatePlatformOperatorRoleInput {
