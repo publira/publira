@@ -148,6 +148,27 @@ describe("OpenMonth", () => {
     expect(screen.getByText("$29.50")).toBeDefined();
   });
 
+  it("groups the digits of a line's sale count", () => {
+    render(
+      <OpenMonth
+        creatorSubtotals={[]}
+        withholdingRateBps={null}
+        closeState={{ kind: "ready" }}
+        currency="JPY"
+        endsAt="2026-08-31T15:00:00Z"
+        lines={[line(1, "ARTIST", "Aki", { saleCount: 12_345 })]}
+        locale="en"
+        period="2026-08"
+        startsAt="2026-07-31T15:00:00Z"
+        tenantId="TENANT001"
+        timeZone="Asia/Tokyo"
+        totals={totals}
+      />
+    );
+
+    expect(screen.getByRole("cell", { name: "12,345" })).toBeDefined();
+  });
+
   it("states a start the closed month before it set in another zone", () => {
     // March was closed in Asia/Tokyo and the zone then changed to UTC, so
     // April starts where March ended rather than at its own UTC midnight.

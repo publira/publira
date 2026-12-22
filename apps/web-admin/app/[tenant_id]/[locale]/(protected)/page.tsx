@@ -12,7 +12,7 @@ import {
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatDateTime } from "@publira/utils";
+import { formatCount, formatDateTime } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -193,7 +193,9 @@ const DashboardContent = async () => {
               <Message message="admin.dashboard.published_series" />
             </Suspense>
           </FigureLine.Label>
-          <FigureLine.Value>{stats.publishedSeriesCount}</FigureLine.Value>
+          <FigureLine.Value>
+            {formatCount(stats.publishedSeriesCount, { locale })}
+          </FigureLine.Value>
         </FigureLine.Figure>
         <FigureLine.Figure>
           <FigureLine.Label>
@@ -201,7 +203,9 @@ const DashboardContent = async () => {
               <Message message="admin.dashboard.draft_episodes" />
             </Suspense>
           </FigureLine.Label>
-          <FigureLine.Value>{stats.draftEpisodeCount}</FigureLine.Value>
+          <FigureLine.Value>
+            {formatCount(stats.draftEpisodeCount, { locale })}
+          </FigureLine.Value>
         </FigureLine.Figure>
         <FigureLine.Figure>
           <FigureLine.Label>
@@ -209,7 +213,9 @@ const DashboardContent = async () => {
               <Message message="admin.dashboard.scheduled_episodes" />
             </Suspense>
           </FigureLine.Label>
-          <FigureLine.Value>{stats.scheduledEpisodeCount}</FigureLine.Value>
+          <FigureLine.Value>
+            {formatCount(stats.scheduledEpisodeCount, { locale })}
+          </FigureLine.Value>
         </FigureLine.Figure>
         {reviewRequired ? (
           <FigureLine.Figure>
@@ -218,7 +224,9 @@ const DashboardContent = async () => {
                 <Message message="admin.dashboard.in_review_episodes" />
               </Suspense>
             </FigureLine.Label>
-            <FigureLine.Value>{stats.inReviewEpisodeCount}</FigureLine.Value>
+            <FigureLine.Value>
+              {formatCount(stats.inReviewEpisodeCount, { locale })}
+            </FigureLine.Value>
           </FigureLine.Figure>
         ) : null}
       </FigureLine.Root>

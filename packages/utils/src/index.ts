@@ -38,6 +38,8 @@ export {
 } from "./format-date-time";
 
 export {
+  formatBasisPoints,
+  formatCount,
   formatPercent,
   currencyDisplayName,
   currencyFractionDigits,

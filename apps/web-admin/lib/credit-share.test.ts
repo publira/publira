@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  formatShareBps,
   isCreditShareTotalSavable,
   shareBpsToPercentText,
   sharePercentToBps,
@@ -45,13 +44,6 @@ describe("shareBpsToPercentText", () => {
     for (const bps of [0, 1, 99, 1234, 3333, 9999, 10_000]) {
       expect(sharePercentToBps(shareBpsToPercentText(bps))).toBe(bps);
     }
-  });
-});
-
-describe("formatShareBps", () => {
-  it("formats in the viewer's locale with up to two decimals", () => {
-    expect(formatShareBps(3333, "en")).toBe("33.33%");
-    expect(formatShareBps(5000, "en")).toBe("50%");
   });
 });
 

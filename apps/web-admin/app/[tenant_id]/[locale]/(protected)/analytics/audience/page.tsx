@@ -11,7 +11,7 @@ import {
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatPlainDate } from "@publira/utils";
+import { formatCount, formatPlainDate } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import { searchParamEnum } from "@publira/utils/search-params";
 import type { Metadata } from "next";
@@ -35,7 +35,7 @@ import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
 import { ExportTooLargeNotice } from "../_components/export-too-large-notice";
 import { PeriodForm } from "../_components/period-form";
 import { SortHead } from "../_components/sort-head";
-import { formatCount, formatRating } from "../_lib/format";
+import { formatRating } from "../_lib/format";
 import {
   parsePeriodSearchParams,
   resolveAnalyticsPeriod,
@@ -282,14 +282,22 @@ const AudienceTable = ({
                   {row.seriesTitle}
                 </Table.Cell>
               )}
-              <Table.Cell>{formatCount(row.followerCount, locale)}</Table.Cell>
-              <Table.Cell>{formatCount(row.followedCount, locale)}</Table.Cell>
               <Table.Cell>
-                {formatCount(row.unfollowedCount, locale)}
+                {formatCount(row.followerCount, { locale })}
               </Table.Cell>
-              <Table.Cell>{formatCount(row.viewCount, locale)}</Table.Cell>
-              <Table.Cell>{formatCount(row.completeCount, locale)}</Table.Cell>
-              <Table.Cell>{formatCount(row.reactionCount, locale)}</Table.Cell>
+              <Table.Cell>
+                {formatCount(row.followedCount, { locale })}
+              </Table.Cell>
+              <Table.Cell>
+                {formatCount(row.unfollowedCount, { locale })}
+              </Table.Cell>
+              <Table.Cell>{formatCount(row.viewCount, { locale })}</Table.Cell>
+              <Table.Cell>
+                {formatCount(row.completeCount, { locale })}
+              </Table.Cell>
+              <Table.Cell>
+                {formatCount(row.reactionCount, { locale })}
+              </Table.Cell>
               {group === "series" ? (
                 <Table.Cell>
                   {row.ratingAverage === null ? (
@@ -302,7 +310,9 @@ const AudienceTable = ({
                 </Table.Cell>
               ) : null}
               {group === "series" ? (
-                <Table.Cell>{formatCount(row.ratingCount, locale)}</Table.Cell>
+                <Table.Cell>
+                  {formatCount(row.ratingCount, { locale })}
+                </Table.Cell>
               ) : null}
             </Table.Row>
           ))
@@ -413,7 +423,7 @@ const AudienceContent = async ({
               </Suspense>
             </FigureLine.Label>
             <FigureLine.Value>
-              {formatCount(daily.totals.followerCount, locale)}
+              {formatCount(daily.totals.followerCount, { locale })}
             </FigureLine.Value>
           </FigureLine.Figure>
           <FigureLine.Figure>
@@ -423,7 +433,7 @@ const AudienceContent = async ({
               </Suspense>
             </FigureLine.Label>
             <FigureLine.Value>
-              {formatCount(daily.totals.viewCount, locale)}
+              {formatCount(daily.totals.viewCount, { locale })}
             </FigureLine.Value>
           </FigureLine.Figure>
           <FigureLine.Figure>
@@ -433,7 +443,7 @@ const AudienceContent = async ({
               </Suspense>
             </FigureLine.Label>
             <FigureLine.Value>
-              {formatCount(daily.totals.completeCount, locale)}
+              {formatCount(daily.totals.completeCount, { locale })}
             </FigureLine.Value>
           </FigureLine.Figure>
           <FigureLine.Figure>
@@ -443,7 +453,7 @@ const AudienceContent = async ({
               </Suspense>
             </FigureLine.Label>
             <FigureLine.Value>
-              {formatCount(daily.totals.reactionCount, locale)}
+              {formatCount(daily.totals.reactionCount, { locale })}
             </FigureLine.Value>
           </FigureLine.Figure>
         </FigureLine.Root>

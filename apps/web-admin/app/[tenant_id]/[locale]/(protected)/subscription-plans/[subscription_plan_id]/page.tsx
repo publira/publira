@@ -2,6 +2,7 @@ import * as ConsolePage from "@publira/layouts/admin/console-page";
 import { LinkButton } from "@publira/ui-components/button";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
+import { formatCount } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import {
   parseRouteParams,
@@ -143,7 +144,9 @@ const EditSubscriptionPlanContent = async ({
           <dt className="text-muted-foreground">
             <Message message="admin.subscription_plans.columns.subscribers" />
           </dt>
-          <dd className="tabular-nums">{plan.subscriberCount}</dd>
+          <dd className="tabular-nums">
+            {formatCount(plan.subscriberCount, { locale })}
+          </dd>
         </div>
         <div className="grid gap-1">
           <dt className="text-muted-foreground">

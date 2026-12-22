@@ -1,3 +1,5 @@
+import { formatCount } from "@publira/utils";
+
 import { countPendingComments } from "#lib/comment";
 import { getLocale, loadAdminMessages } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
@@ -33,7 +35,7 @@ export const PendingCommentBadge = async () => {
 
   return (
     <span className="text-xs font-medium text-secondary tabular-nums">
-      <span aria-hidden="true">{count}</span>
+      <span aria-hidden="true">{formatCount(count, { locale })}</span>
       <span className="sr-only">
         {t("admin.nav.comments_pending", { count })}
       </span>

@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   currencyDisplayName,
   currencyFractionDigits,
+  formatBasisPoints,
+  formatCount,
   formatPercent,
   formatPrice,
   listSupportedCurrencies,
@@ -47,6 +49,37 @@ describe("formatPercent", () => {
 
   it("follows the locale rather than the host environment", () => {
     expect(formatPercent(0.625, { locale: "ja" })).toBe("62.5%");
+  });
+});
+
+describe("formatBasisPoints", () => {
+  it("renders basis points as a percentage", () => {
+    expect(formatBasisPoints(3333, { locale: "en" })).toBe("33.33%");
+    expect(formatBasisPoints(1021, { locale: "ja" })).toBe("10.21%");
+    expect(formatBasisPoints(5, { locale: "en" })).toBe("0.05%");
+  });
+
+  it("leaves out fraction digits the value does not have", () => {
+    expect(formatBasisPoints(0, { locale: "en" })).toBe("0%");
+    expect(formatBasisPoints(1250, { locale: "en" })).toBe("12.5%");
+    expect(formatBasisPoints(10_000, { locale: "en" })).toBe("100%");
+  });
+});
+
+describe("formatCount", () => {
+  it("groups the digits", () => {
+    expect(formatCount(12_345, { locale: "en" })).toBe("12,345");
+    expect(formatCount(1_234_567, { locale: "ja" })).toBe("1,234,567");
+  });
+
+  it("renders zero rather than treating it as absent", () => {
+    expect(formatCount(0, { locale: "en" })).toBe("0");
+  });
+
+  it("keeps every digit of a bigint past what a float holds exactly", () => {
+    expect(formatCount(9_007_199_254_740_993n, { locale: "en" })).toBe(
+      "9,007,199,254,740,993"
+    );
   });
 });
 

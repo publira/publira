@@ -6,7 +6,7 @@ import * as FigureLine from "@publira/ui-components/figure-line";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatPercent, formatPlainDate } from "@publira/utils";
+import { formatCount, formatPercent, formatPlainDate } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -29,8 +29,6 @@ import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { getTenantId } from "#lib/tenant-id";
-
-import { formatCount } from "../_lib/format";
 
 type EpisodesPageProps = PageProps<"/[tenant_id]/[locale]/analytics/episodes">;
 
@@ -186,7 +184,7 @@ const EpisodesContent = async ({
               </Suspense>
             </FigureLine.Label>
             <FigureLine.Value>
-              {formatCount(result.totalCompleteCount, locale)}
+              {formatCount(result.totalCompleteCount, { locale })}
             </FigureLine.Value>
           </FigureLine.Figure>
           <FigureLine.Figure>
@@ -196,7 +194,7 @@ const EpisodesContent = async ({
               </Suspense>
             </FigureLine.Label>
             <FigureLine.Value>
-              {formatCount(result.totalMemberViewCount, locale)}
+              {formatCount(result.totalMemberViewCount, { locale })}
             </FigureLine.Value>
           </FigureLine.Figure>
           <FigureLine.Figure>
@@ -292,10 +290,10 @@ const EpisodesContent = async ({
                     </Link>
                   </Table.Cell>
                   <Table.Cell>
-                    {formatCount(item.completeCount, locale)}
+                    {formatCount(item.completeCount, { locale })}
                   </Table.Cell>
                   <Table.Cell>
-                    {formatCount(item.memberViewCount, locale)}
+                    {formatCount(item.memberViewCount, { locale })}
                   </Table.Cell>
                   <Table.Cell>
                     <ReadThroughRateCell

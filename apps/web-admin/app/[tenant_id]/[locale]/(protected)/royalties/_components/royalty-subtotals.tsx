@@ -1,12 +1,11 @@
-import { toIntlLocale } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
+import { formatBasisPoints } from "@publira/utils";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
-import { formatShareBps } from "#lib/credit-share";
 import { formatTenantAmount } from "#lib/price";
 import type { RoyaltyCreatorSubtotal } from "#lib/royalty-lines";
 
@@ -70,10 +69,7 @@ export const RoyaltySubtotals = ({
                   <Message
                     message="admin.royalties.subtotals.withholding_note"
                     values={{
-                      rate: formatShareBps(
-                        withholdingRateBps,
-                        toIntlLocale(locale)
-                      ),
+                      rate: formatBasisPoints(withholdingRateBps, { locale }),
                     }}
                   />
                 </>

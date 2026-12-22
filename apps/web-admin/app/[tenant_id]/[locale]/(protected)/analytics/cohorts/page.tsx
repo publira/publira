@@ -12,7 +12,7 @@ import {
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatPercent, formatPlainDate } from "@publira/utils";
+import { formatCount, formatPercent, formatPlainDate } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import { searchParamString } from "@publira/utils/search-params";
 import type { Metadata } from "next";
@@ -41,7 +41,7 @@ import { getTenantId } from "#lib/tenant-id";
 import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
 
 import { PeriodForm } from "../_components/period-form";
-import { formatCount, formatDays } from "../_lib/format";
+import { formatDays } from "../_lib/format";
 import {
   parsePeriodSearchParams,
   resolveAnalyticsPeriod,
@@ -201,7 +201,7 @@ const CohortTable = ({
           <Table.Cell className="whitespace-nowrap">
             {formatPlainDate(cohort.weekStart, { locale })}
           </Table.Cell>
-          <Table.Cell>{formatCount(cohort.cohortSize, locale)}</Table.Cell>
+          <Table.Cell>{formatCount(cohort.cohortSize, { locale })}</Table.Cell>
           {cohortCells(cohort).map((cell) => (
             <CohortWeekCell cell={cell} key={cell.week} locale={locale} />
           ))}
@@ -228,7 +228,7 @@ const FunnelStep = ({
 }) => (
   <Table.Row>
     <Table.Cell className="font-medium">{children}</Table.Cell>
-    <Table.Cell>{formatCount(count, locale)}</Table.Cell>
+    <Table.Cell>{formatCount(count, { locale })}</Table.Cell>
     <Table.Cell>
       {signedUp > ZERO ? (
         formatPercent(Number(count) / Number(signedUp), { locale })

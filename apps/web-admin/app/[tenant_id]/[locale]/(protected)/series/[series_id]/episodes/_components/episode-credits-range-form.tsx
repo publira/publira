@@ -1,14 +1,16 @@
 "use client";
 
 import { toIntlLocale } from "@publira/i18n";
+import type { Locale } from "@publira/i18n";
 import { Button } from "@publira/ui-components/button";
 import type * as Combobox from "@publira/ui-components/combobox";
 import * as Dialog from "@publira/ui-components/dialog";
+import { formatBasisPoints } from "@publira/utils";
 import { useActionState, useCallback, useMemo, useState } from "react";
 
 import { useAdminLocale } from "#components/admin-locale-context";
 import { useClientMessages } from "#components/client-message";
-import { formatShareBps, sharePercentToBps } from "#lib/credit-share";
+import { sharePercentToBps } from "#lib/credit-share";
 import type { AdminClientMessageAccessor } from "#lib/messages";
 import { useTenantId } from "#lib/use-tenant-id";
 
@@ -116,7 +118,7 @@ const creditSelectionPreview = (input: {
   creatorRoles: CreditPickerOption[];
   creators: CreditPickerOption[];
   from: CreditPair;
-  intlLocale: string;
+  locale: Locale;
   operation: CreditOperation;
   publishedHeld: boolean;
   replaceSame: boolean;
@@ -152,10 +154,9 @@ const creditSelectionPreview = (input: {
       count,
       creator: optionName(input.creators, input.credit.creatorId),
       role: optionName(input.creatorRoles, input.credit.roleId),
-      share: formatShareBps(
-        toSetShareBps(input.shareText) ?? 0,
-        input.intlLocale
-      ),
+      share: formatBasisPoints(toSetShareBps(input.shareText) ?? 0, {
+        locale: input.locale,
+      }),
     });
   }
 
@@ -296,7 +297,7 @@ export const EpisodeCreditsRangeForm = ({
     shareText,
     t,
     to,
-    intlLocale: toIntlLocale(locale),
+    locale,
     selectedCount: selected.length,
   });
 

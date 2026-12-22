@@ -1,9 +1,8 @@
-import { toIntlLocale } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import * as Identifier from "@publira/ui-components/identifier";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
-import { formatDateTime } from "@publira/utils";
+import { formatBasisPoints, formatDateTime } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -15,7 +14,6 @@ import {
 } from "#components/purchase-status";
 import { PurchasedItemName } from "#components/purchased-item-name";
 import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
-import { formatShareBps } from "#lib/credit-share";
 import { getMessagesFor } from "#lib/messages";
 import { formatTenantAmount, readCurrency } from "#lib/price";
 import type { PurchaseItem } from "#lib/purchase";
@@ -306,10 +304,7 @@ export const PurchaseDetail = async ({
                       currency,
                       locale,
                     }),
-                    rate: formatShareBps(
-                      purchase.taxRateBps,
-                      toIntlLocale(locale)
-                    ),
+                    rate: formatBasisPoints(purchase.taxRateBps, { locale }),
                   }}
                 />
               </Suspense>

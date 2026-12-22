@@ -11,7 +11,7 @@ import {
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatPlainDate, formatPrice } from "@publira/utils";
+import { formatCount, formatPlainDate, formatPrice } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import { searchParamEnum } from "@publira/utils/search-params";
 import type { Metadata } from "next";
@@ -45,7 +45,6 @@ import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
 import { ExportTooLargeNotice } from "../_components/export-too-large-notice";
 import { PeriodForm } from "../_components/period-form";
 import { SortHead } from "../_components/sort-head";
-import { formatCount } from "../_lib/format";
 import {
   parsePeriodSearchParams,
   resolveAnalyticsPeriod,
@@ -366,7 +365,9 @@ const RevenueTable = ({
                   {row.episodeTitle}
                 </Table.Cell>
               ) : null}
-              <Table.Cell>{formatCount(row.purchaseCount, locale)}</Table.Cell>
+              <Table.Cell>
+                {formatCount(row.purchaseCount, { locale })}
+              </Table.Cell>
               <Table.Cell>{amount(row.grossAmount)}</Table.Cell>
               <Table.Cell>{amount(row.refundedAmount)}</Table.Cell>
               {subscriptionCells ? (
@@ -498,7 +499,7 @@ const RevenueContent = async ({
               </Suspense>
             </FigureLine.Label>
             <FigureLine.Value>
-              {formatCount(daily.totals.purchaseCount, locale)}
+              {formatCount(daily.totals.purchaseCount, { locale })}
             </FigureLine.Value>
           </FigureLine.Figure>
           <FigureLine.Figure>
