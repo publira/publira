@@ -1,10 +1,20 @@
 // @vitest-environment jsdom
 
+import { setTimeout } from "node:timers/promises";
+
 import { bindMessages } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { RateEpisodeActionState } from "#lib/episode-rating-actions";
 
 import * as EpisodeReaction from "./episode-reaction";
 
@@ -26,11 +36,13 @@ vi.mock("./client-message", () => ({
 }));
 
 const { rateEpisodeAction } = vi.hoisted(() => ({
-  rateEpisodeAction: vi.fn(() => {
-    const { promise } = Promise.withResolvers<never>();
-
-    return promise;
-  }),
+  rateEpisodeAction:
+    vi.fn<
+      (
+        previousState: RateEpisodeActionState,
+        formData: FormData
+      ) => Promise<RateEpisodeActionState>
+    >(),
 }));
 
 vi.mock("#lib/episode-rating-actions", () => ({
@@ -87,9 +99,40 @@ const SignedInReaction = ({
   </EpisodeReaction.Root>
 );
 
+/** Let the current task end, and React commit what it queued. */
+const nextTask = () =>
+  act(async () => {
+    await setTimeout(0);
+  });
+
+/**
+ * Hold the next request open until the test answers it. Every request a test
+ * makes has to be answered: React entangles all pending Actions, so one left
+ * open keeps the Actions of the tests after it from committing.
+ */
+const holdRequest = () => {
+  const { promise, resolve } = Promise.withResolvers<RateEpisodeActionState>();
+  rateEpisodeAction.mockReturnValueOnce(promise);
+
+  return async (state: RateEpisodeActionState) => {
+    resolve(state);
+    await nextTask();
+  };
+};
+
+/** Two clicks in a browser are two tasks, so each press ends its own. */
+const press = async () => {
+  fireEvent.click(screen.getByRole("button"));
+  await nextTask();
+};
+
+/** The `presses` value of each request sent so far, in order. */
+const sentPresses = () =>
+  rateEpisodeAction.mock.calls.map(([, formData]) => formData.get("presses"));
+
 afterEach(() => {
   cleanup();
-  rateEpisodeAction.mockClear();
+  rateEpisodeAction.mockReset();
 });
 
 describe("EpisodeReaction.Login", () => {
@@ -136,57 +179,100 @@ describe("EpisodeReaction.Skeleton", () => {
 
 describe("EpisodeReaction.Form", () => {
   it("names a first press in single mode, then fills the control and counts the reader once", async () => {
+    const answer = holdRequest();
     render(<SignedInReaction mode="single" ratingCount={3n} score={0} />);
 
-    const button = screen.getByRole("button", {
-      name: "React to this episode. Readers who reacted: 3",
-    });
+    expect(
+      screen.getByRole("button", {
+        name: "React to this episode. Readers who reacted: 3",
+      })
+    ).toBeDefined();
 
-    fireEvent.click(button);
-
+    await press();
     expect(
       screen.getByRole("button", {
         name: "You have reacted to this episode. Readers who reacted: 4",
       })
     ).toBeDefined();
-    await Promise.resolve();
-    expect(rateEpisodeAction).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(
+    await press();
+    await answer({ ok: true, ratingCount: 4n, score: 5 });
+    expect(
       screen.getByRole("button", {
         name: "You have reacted to this episode. Readers who reacted: 4",
       })
-    );
-    await Promise.resolve();
-    expect(rateEpisodeAction).toHaveBeenCalledTimes(1);
+    ).toBeDefined();
+    expect(sentPresses()).toEqual(["1"]);
   });
 
-  it("takes five presses to the ceiling in multiple mode and counts the reader once", async () => {
+  it("sends the first of five presses at once and the four made meanwhile as one request in multiple mode", async () => {
+    const answerFirst = holdRequest();
+    const answerSecond = holdRequest();
     render(<SignedInReaction mode="multiple" ratingCount={10n} score={0} />);
 
-    fireEvent.click(screen.getByRole("button"));
+    await press();
     expect(
       screen.getByRole("button", {
         name: "React to this episode, 1 of 5. Readers who reacted: 11",
       })
     ).toBeDefined();
+    expect(sentPresses()).toEqual(["1"]);
 
-    fireEvent.click(screen.getByRole("button"));
-    fireEvent.click(screen.getByRole("button"));
-    fireEvent.click(screen.getByRole("button"));
-    fireEvent.click(screen.getByRole("button"));
-
+    await press();
+    await press();
+    await press();
+    await press();
     expect(
       screen.getByRole("button", {
         name: "You have reacted to this episode. Readers who reacted: 11",
       })
     ).toBeDefined();
 
-    await Promise.resolve();
-    expect(rateEpisodeAction).toHaveBeenCalledTimes(1);
+    // A press at the ceiling adds nothing to the next request.
+    await press();
+    expect(sentPresses()).toEqual(["1"]);
 
-    fireEvent.click(screen.getByRole("button"));
-    await Promise.resolve();
-    expect(rateEpisodeAction).toHaveBeenCalledTimes(1);
+    await answerFirst({ ok: true, ratingCount: 11n, score: 1 });
+    expect(sentPresses()).toEqual(["1", "4"]);
+
+    // Another reader reacted meanwhile, so the count shown is the answer's.
+    await answerSecond({ ok: true, ratingCount: 12n, score: 5 });
+    expect(
+      screen.getByRole("button", {
+        name: "You have reacted to this episode. Readers who reacted: 12",
+      })
+    ).toBeDefined();
+    expect(rateEpisodeAction).toHaveBeenCalledTimes(2);
+  });
+
+  it("sends the presses made during a request that is refused, then the next press on its own", async () => {
+    const answerFirst = holdRequest();
+    const answerSecond = holdRequest();
+    const answerThird = holdRequest();
+    render(<SignedInReaction mode="multiple" ratingCount={10n} score={0} />);
+
+    await press();
+    await press();
+    await press();
+
+    await answerFirst({ message: "Try again later.", ok: false });
+    expect(sentPresses()).toEqual(["1", "2"]);
+
+    await answerSecond({ ok: true, ratingCount: 11n, score: 2 });
+    expect(
+      screen.getByRole("button", {
+        name: "React to this episode, 2 of 5. Readers who reacted: 11",
+      })
+    ).toBeDefined();
+
+    await press();
+    expect(sentPresses()).toEqual(["1", "2", "1"]);
+
+    await answerThird({ ok: true, ratingCount: 11n, score: 3 });
+    expect(
+      screen.getByRole("button", {
+        name: "React to this episode, 3 of 5. Readers who reacted: 11",
+      })
+    ).toBeDefined();
   });
 });

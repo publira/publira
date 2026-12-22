@@ -9,7 +9,6 @@ import { cn } from "@publira/utils";
 import Link from "next/link";
 import {
   createContext,
-  startTransition,
   use,
   useActionState,
   useId,
@@ -21,10 +20,7 @@ import type { ReactNode } from "react";
 
 import type { RateEpisodeActionState } from "#lib/episode-rating-actions";
 import { rateEpisodeAction } from "#lib/episode-rating-actions";
-import type {
-  EpisodeReactionMode,
-  EpisodeReactionState,
-} from "#lib/episode-rating-state";
+import type { EpisodeReactionMode } from "#lib/episode-rating-state";
 import {
   applyReactionPress,
   MAX_EPISODE_REACTION_SCORE,
@@ -212,8 +208,10 @@ const EpisodeReactionLogin = ({
 };
 
 /**
- * The signed-in control. Presses are optimistic and batched into one request
- * so a burst in `multiple` mode is one `presses` value rather than a race.
+ * The signed-in control. Presses are optimistic: the first is sent at once, and
+ * those made while a request is in flight go together in the next one, so a
+ * burst in `multiple` mode does not spend the reader's rating allowance press
+ * by press.
  *
  * The caller composes what the form posts besides `presses` — the locale, the
  * episode, and where a rejected session returns to — next to the submit slot.
@@ -229,8 +227,22 @@ const EpisodeReactionForm = ({
   ratingCount: bigint;
   score: number;
 }) => {
+  const queuedPressesRef = useRef(0);
+
   const [state, formAction] = useActionState<RateEpisodeActionState, FormData>(
-    rateEpisodeAction,
+    (previousState, formData) => {
+      const presses = queuedPressesRef.current;
+
+      // An earlier run in the queue already sent this press.
+      if (presses === 0) {
+        return previousState;
+      }
+
+      queuedPressesRef.current = 0;
+      formData.set("presses", String(presses));
+
+      return rateEpisodeAction(previousState, formData);
+    },
     null
   );
 
@@ -241,10 +253,6 @@ const EpisodeReactionForm = ({
   const [optimistic, addOptimistic] = useOptimistic(confirmed, (current) =>
     applyReactionPress(current, mode)
   );
-
-  const displayRef = useRef<EpisodeReactionState | null>(null);
-  const queuedPressesRef = useRef(0);
-  const flushPromiseRef = useRef<Promise<void> | null>(null);
 
   const face = useMemo(
     (): EpisodeReactionFace => ({
@@ -260,49 +268,17 @@ const EpisodeReactionForm = ({
   return (
     <EpisodeReactionFaceContext value={face}>
       <form
-        action={async (formData) => {
-          const current = displayRef.current ?? {
-            ratingCount: optimistic.ratingCount,
-            score: optimistic.score,
-          };
-
-          if (current.score >= MAX_EPISODE_REACTION_SCORE) {
-            if (flushPromiseRef.current) {
-              await flushPromiseRef.current;
-            }
-
+        action={(formData) => {
+          if (optimistic.score >= MAX_EPISODE_REACTION_SCORE) {
             return;
           }
 
-          const next = applyReactionPress(current, mode);
-          displayRef.current = next;
           addOptimistic(1);
           queuedPressesRef.current += 1;
-
-          if (flushPromiseRef.current) {
-            await flushPromiseRef.current;
-
-            return;
-          }
-
-          const flush = (async () => {
-            await Promise.resolve();
-            const presses = queuedPressesRef.current;
-            queuedPressesRef.current = 0;
-            displayRef.current = null;
-            flushPromiseRef.current = null;
-            formData.set("presses", String(Math.max(1, presses)));
-            startTransition(() => {
-              formAction(formData);
-            });
-          })();
-
-          flushPromiseRef.current = flush;
-          await flush;
+          formAction(formData);
         }}
         className="grid justify-items-start gap-2"
       >
-        <input name="presses" type="hidden" value="1" />
         {children}
       </form>
     </EpisodeReactionFaceContext>
