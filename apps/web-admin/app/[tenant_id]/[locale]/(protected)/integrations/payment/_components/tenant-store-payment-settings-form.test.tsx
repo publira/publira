@@ -111,6 +111,7 @@ const posted = (name: string) => {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   action.current = () => Promise.resolve(null);
 });
 
@@ -140,44 +141,40 @@ describe("TenantStorePaymentSettingsForm", () => {
     expect(posted("app_purchase_route")).toBe("external_checkout");
   });
 
-  it("shows the URL App Store Server Notifications are sent to", async () => {
+  it.each([
+    [
+      "Copy the App Store Server Notifications URL",
+      "https://shop.example.com/api/v1/webhook/payment/app-store",
+    ],
+    [
+      "Copy the service account",
+      "publira@example-project.iam.gserviceaccount.com",
+    ],
+    [
+      "Copy the Google Play real-time developer notifications URL",
+      "https://shop.example.com/api/v1/webhook/payment/google-play",
+    ],
+  ])("offers %s to an operator who is not an admin", async (name, value) => {
+    const writeText = vi.fn(() => Promise.resolve());
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
     await renderForm(
       <TenantStorePaymentSettingsForm
-        canEdit
+        canEdit={false}
+        googlePlayNotificationUrl="https://shop.example.com/api/v1/webhook/payment/google-play"
         tenantId="TENANT001"
         initialSettings={readySettings}
         notificationUrl="https://shop.example.com/api/v1/webhook/payment/app-store"
       />
     );
 
-    const url = screen.getByLabelText<HTMLInputElement>(
-      "App Store Server Notifications URL"
-    );
+    expect(screen.getByText(value)).toBeDefined();
 
-    expect(url.value).toBe(
-      "https://shop.example.com/api/v1/webhook/payment/app-store"
-    );
-    expect(url.readOnly).toBe(true);
-  });
-
-  it("shows the URL Google Play real-time developer notifications are pushed to", async () => {
-    await renderForm(
-      <TenantStorePaymentSettingsForm
-        canEdit
-        googlePlayNotificationUrl="https://shop.example.com/api/v1/webhook/payment/google-play"
-        tenantId="TENANT001"
-        initialSettings={readySettings}
-      />
-    );
-
-    const url = screen.getByLabelText<HTMLInputElement>(
-      "Google Play real-time developer notifications URL"
-    );
-
-    expect(url.value).toBe(
-      "https://shop.example.com/api/v1/webhook/payment/google-play"
-    );
-    expect(url.readOnly).toBe(true);
+    const copy = screen.getByRole("button", { name });
+    expect(copy.matches(":disabled")).toBe(false);
+    await act(() => {
+      fireEvent.click(copy);
+    });
+    expect(writeText).toHaveBeenCalledWith(value);
   });
 
   it("leaves the notification URLs out while the tenant has no domain", async () => {
@@ -239,10 +236,8 @@ describe("TenantStorePaymentSettingsForm", () => {
       screen.getByRole<HTMLInputElement>("textbox", { name: "Bundle ID" }).value
     ).toBe("com.example.reader");
     expect(
-      screen.getByRole<HTMLInputElement>("textbox", {
-        name: "Service account",
-      }).value
-    ).toBe("publira@example-project.iam.gserviceaccount.com");
+      screen.getByText("publira@example-project.iam.gserviceaccount.com")
+    ).toBeDefined();
     expect(posted("private_key_mode")).toBe("keep");
     expect(
       screen

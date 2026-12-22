@@ -4,6 +4,7 @@ import { StatusChip } from "@publira/ui-components/badge";
 import type { BadgeTone } from "@publira/ui-components/badge";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
+import * as Identifier from "@publira/ui-components/identifier";
 import { Input } from "@publira/ui-components/input";
 import { RadioGroup } from "@publira/ui-components/radio-group";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
@@ -20,6 +21,11 @@ import type {
 } from "#lib/store-payment-settings-shared";
 
 import { updateTenantStorePaymentSettingsAction } from "../_lib/actions";
+import {
+  AppStoreNotificationUrlCopy,
+  GooglePlayNotificationUrlCopy,
+  ServiceAccountEmailCopy,
+} from "./payment-copy";
 
 const statusTone: Record<StoreStatus, BadgeTone> = {
   disabled: "muted",
@@ -173,73 +179,73 @@ export const TenantStorePaymentSettingsForm = ({
         {settings === undefined ? null : (
           // A save refreshes the settings; keying on them remounts the fields
           // on what the API stored instead of changing a mounted default.
-          <ActionForm.Fieldset
-            className="grid gap-8"
-            disabled={fieldsDisabled}
-            key={JSON.stringify(settings)}
-          >
-            <Field.Root>
-              <Field.Label>
-                <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-                  <Message message="admin.settings.store_payment.route" />
-                </Suspense>
-              </Field.Label>
-              <Field.Content>
-                <RadioGroup
-                  defaultValue={settings.appPurchaseRoute}
-                  items={[
-                    {
-                      description: (
-                        <Suspense
-                          fallback={<SkeletonLine className="h-3 w-64" />}
-                        >
-                          <Message message="admin.settings.store_payment.routes.external_checkout_description" />
-                        </Suspense>
-                      ),
-                      label: (
-                        <Suspense
-                          fallback={<SkeletonLine className="h-4 w-28" />}
-                        >
-                          <Message message="admin.settings.store_payment.routes.external_checkout" />
-                        </Suspense>
-                      ),
-                      value: "external_checkout",
-                    },
-                    {
-                      description: (
-                        <Suspense
-                          fallback={<SkeletonLine className="h-3 w-64" />}
-                        >
-                          <Message message="admin.settings.store_payment.routes.store_description" />
-                          {storeRouteAvailable ? null : (
-                            <>
-                              {" "}
-                              <Message message="admin.settings.store_payment.routes.store_unavailable" />
-                            </>
-                          )}
-                        </Suspense>
-                      ),
-                      disabled: !storeRouteAvailable,
-                      label: (
-                        <Suspense
-                          fallback={<SkeletonLine className="h-4 w-28" />}
-                        >
-                          <Message message="admin.settings.store_payment.routes.store" />
-                        </Suspense>
-                      ),
-                      value: "store",
-                    },
-                  ]}
-                  name="app_purchase_route"
-                />
-                <Field.Description>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-                    <Message message="admin.settings.store_payment.route_description" />
+          // What the operator copies into a store's console sits outside the
+          // fieldsets, which are disabled for one without edit access.
+          <div className="grid gap-8" key={JSON.stringify(settings)}>
+            <ActionForm.Fieldset disabled={fieldsDisabled}>
+              <Field.Root>
+                <Field.Label>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+                    <Message message="admin.settings.store_payment.route" />
                   </Suspense>
-                </Field.Description>
-                <ActionForm.FieldError name="appPurchaseRoute" />
-              </Field.Content>
-            </Field.Root>
+                </Field.Label>
+                <Field.Content>
+                  <RadioGroup
+                    defaultValue={settings.appPurchaseRoute}
+                    items={[
+                      {
+                        description: (
+                          <Suspense
+                            fallback={<SkeletonLine className="h-3 w-64" />}
+                          >
+                            <Message message="admin.settings.store_payment.routes.external_checkout_description" />
+                          </Suspense>
+                        ),
+                        label: (
+                          <Suspense
+                            fallback={<SkeletonLine className="h-4 w-28" />}
+                          >
+                            <Message message="admin.settings.store_payment.routes.external_checkout" />
+                          </Suspense>
+                        ),
+                        value: "external_checkout",
+                      },
+                      {
+                        description: (
+                          <Suspense
+                            fallback={<SkeletonLine className="h-3 w-64" />}
+                          >
+                            <Message message="admin.settings.store_payment.routes.store_description" />
+                            {storeRouteAvailable ? null : (
+                              <>
+                                {" "}
+                                <Message message="admin.settings.store_payment.routes.store_unavailable" />
+                              </>
+                            )}
+                          </Suspense>
+                        ),
+                        disabled: !storeRouteAvailable,
+                        label: (
+                          <Suspense
+                            fallback={<SkeletonLine className="h-4 w-28" />}
+                          >
+                            <Message message="admin.settings.store_payment.routes.store" />
+                          </Suspense>
+                        ),
+                        value: "store",
+                      },
+                    ]}
+                    name="app_purchase_route"
+                  />
+                  <Field.Description>
+                    <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+                      <Message message="admin.settings.store_payment.route_description" />
+                    </Suspense>
+                  </Field.Description>
+                  <ActionForm.FieldError name="appPurchaseRoute" />
+                </Field.Content>
+              </Field.Root>
+            </ActionForm.Fieldset>
 
             <CredentialsEnabled.Root initialEnabled={settings.appStore.enabled}>
               <fieldset className="grid gap-5">
@@ -255,178 +261,187 @@ export const TenantStorePaymentSettingsForm = ({
                     ready: settings.appStore.ready,
                   })}
                 />
-                <CredentialsEnabled.Checkbox name="app_store_enabled">
-                  <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-                    <Message message="admin.settings.store_payment.app_store.enabled" />
-                  </Suspense>
-                </CredentialsEnabled.Checkbox>
-                <Field.Root>
-                  <CredentialsEnabled.Label>
-                    <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
-                      <Message message="admin.settings.store_payment.app_store.issuer_id" />
-                    </Suspense>
-                  </CredentialsEnabled.Label>
-                  <Field.Content>
-                    <Input
-                      autoComplete="off"
-                      defaultValue={settings.appStore.issuerId}
-                      name="issuer_id"
-                      placeholder="57246542-96fe-1a63-e053-0824d011072a"
-                      spellCheck={false}
-                      type="text"
-                    />
-                    <ActionForm.FieldError name="issuerId" />
-                    <Field.Description>
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-3/4" />}
-                      >
-                        <Message message="admin.settings.store_payment.app_store.issuer_id_description" />
-                      </Suspense>
-                    </Field.Description>
-                  </Field.Content>
-                </Field.Root>
-                <Field.Root>
-                  <CredentialsEnabled.Label>
-                    <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-                      <Message message="admin.settings.store_payment.app_store.key_id" />
-                    </Suspense>
-                  </CredentialsEnabled.Label>
-                  <Field.Content>
-                    <Input
-                      autoComplete="off"
-                      defaultValue={settings.appStore.keyId}
-                      name="key_id"
-                      placeholder="2X9R4HXF34"
-                      spellCheck={false}
-                      type="text"
-                    />
-                    <ActionForm.FieldError name="keyId" />
-                  </Field.Content>
-                </Field.Root>
-                <SecretKey.Root
-                  accept=".p8"
-                  configured={settings.appStore.privateKeyConfigured}
-                  name="private_key"
+                <ActionForm.Fieldset
+                  className="grid gap-5"
+                  disabled={fieldsDisabled}
                 >
-                  <SecretKey.While mode="keep">
-                    <Field.Root>
-                      <Field.Label>
+                  <CredentialsEnabled.Checkbox name="app_store_enabled">
+                    <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+                      <Message message="admin.settings.store_payment.app_store.enabled" />
+                    </Suspense>
+                  </CredentialsEnabled.Checkbox>
+                  <Field.Root>
+                    <CredentialsEnabled.Label>
+                      <Suspense
+                        fallback={<SkeletonLine className="h-4 w-20" />}
+                      >
+                        <Message message="admin.settings.store_payment.app_store.issuer_id" />
+                      </Suspense>
+                    </CredentialsEnabled.Label>
+                    <Field.Content>
+                      <Input
+                        autoComplete="off"
+                        defaultValue={settings.appStore.issuerId}
+                        name="issuer_id"
+                        placeholder="57246542-96fe-1a63-e053-0824d011072a"
+                        spellCheck={false}
+                        type="text"
+                      />
+                      <ActionForm.FieldError name="issuerId" />
+                      <Field.Description>
                         <Suspense
-                          fallback={<SkeletonLine className="h-4 w-28" />}
+                          fallback={<SkeletonLine className="h-4 w-3/4" />}
                         >
-                          <Message message="admin.settings.store_payment.app_store.private_key" />
+                          <Message message="admin.settings.store_payment.app_store.issuer_id_description" />
                         </Suspense>
-                      </Field.Label>
-                      <Field.Content>
-                        <div className="flex flex-wrap items-center gap-3">
-                          <Input
-                            disabled
-                            readOnly
-                            type="text"
-                            value={settings.appStore.privateKeyHint}
-                          />
+                      </Field.Description>
+                    </Field.Content>
+                  </Field.Root>
+                  <Field.Root>
+                    <CredentialsEnabled.Label>
+                      <Suspense
+                        fallback={<SkeletonLine className="h-4 w-16" />}
+                      >
+                        <Message message="admin.settings.store_payment.app_store.key_id" />
+                      </Suspense>
+                    </CredentialsEnabled.Label>
+                    <Field.Content>
+                      <Input
+                        autoComplete="off"
+                        defaultValue={settings.appStore.keyId}
+                        name="key_id"
+                        placeholder="2X9R4HXF34"
+                        spellCheck={false}
+                        type="text"
+                      />
+                      <ActionForm.FieldError name="keyId" />
+                    </Field.Content>
+                  </Field.Root>
+                  <SecretKey.Root
+                    accept=".p8"
+                    configured={settings.appStore.privateKeyConfigured}
+                    name="private_key"
+                  >
+                    <SecretKey.While mode="keep">
+                      <Field.Root>
+                        <Field.Label>
                           <Suspense
-                            fallback={<SkeletonButton className="w-24" />}
+                            fallback={<SkeletonLine className="h-4 w-28" />}
                           >
-                            <SecretKey.ModeButton mode="replace">
-                              <Message message="admin.settings.store_payment.key_change" />
-                            </SecretKey.ModeButton>
+                            <Message message="admin.settings.store_payment.app_store.private_key" />
                           </Suspense>
+                        </Field.Label>
+                        <Field.Content>
+                          <div className="flex flex-wrap items-center gap-3">
+                            <Input
+                              disabled
+                              readOnly
+                              type="text"
+                              value={settings.appStore.privateKeyHint}
+                            />
+                            <Suspense
+                              fallback={<SkeletonButton className="w-24" />}
+                            >
+                              <SecretKey.ModeButton mode="replace">
+                                <Message message="admin.settings.store_payment.key_change" />
+                              </SecretKey.ModeButton>
+                            </Suspense>
+                            <Suspense
+                              fallback={<SkeletonButton className="w-24" />}
+                            >
+                              <SecretKey.ModeButton mode="clear">
+                                <Message message="admin.settings.store_payment.key_clear" />
+                              </SecretKey.ModeButton>
+                            </Suspense>
+                          </div>
+                          <ActionForm.FieldError name="privateKey" />
+                          <Field.Description>
+                            <Suspense
+                              fallback={<SkeletonLine className="h-4 w-3/4" />}
+                            >
+                              <Message message="admin.settings.store_payment.app_store.private_key_description" />
+                            </Suspense>
+                          </Field.Description>
+                        </Field.Content>
+                      </Field.Root>
+                    </SecretKey.While>
+                    <SecretKey.While mode="replace">
+                      <Field.Root>
+                        <CredentialsEnabled.Label>
                           <Suspense
-                            fallback={<SkeletonButton className="w-24" />}
+                            fallback={<SkeletonLine className="h-4 w-28" />}
                           >
-                            <SecretKey.ModeButton mode="clear">
-                              <Message message="admin.settings.store_payment.key_clear" />
-                            </SecretKey.ModeButton>
+                            <Message message="admin.settings.store_payment.app_store.private_key" />
                           </Suspense>
-                        </div>
-                        <ActionForm.FieldError name="privateKey" />
-                        <Field.Description>
+                        </CredentialsEnabled.Label>
+                        <Field.Content>
+                          <SecretKey.File />
+                          <Field.Description>
+                            <Suspense
+                              fallback={<SkeletonLine className="h-4 w-3/4" />}
+                            >
+                              <Message message="admin.settings.store_payment.app_store.private_key_description" />
+                            </Suspense>
+                          </Field.Description>
+                        </Field.Content>
+                      </Field.Root>
+                      <Field.Root>
+                        <Field.Label>
                           <Suspense
-                            fallback={<SkeletonLine className="h-4 w-3/4" />}
+                            fallback={<SkeletonLine className="h-4 w-32" />}
                           >
-                            <Message message="admin.settings.store_payment.app_store.private_key_description" />
+                            <Message message="admin.settings.store_payment.key_text" />
                           </Suspense>
-                        </Field.Description>
-                      </Field.Content>
-                    </Field.Root>
-                  </SecretKey.While>
-                  <SecretKey.While mode="replace">
-                    <Field.Root>
-                      <CredentialsEnabled.Label>
-                        <Suspense
-                          fallback={<SkeletonLine className="h-4 w-28" />}
-                        >
-                          <Message message="admin.settings.store_payment.app_store.private_key" />
-                        </Suspense>
-                      </CredentialsEnabled.Label>
-                      <Field.Content>
-                        <SecretKey.File />
-                        <Field.Description>
+                        </Field.Label>
+                        <Field.Content>
+                          <SecretKey.Text />
+                          <ActionForm.FieldError name="privateKey" />
+                          {settings.appStore.privateKeyConfigured ? (
+                            <div>
+                              <Suspense
+                                fallback={<SkeletonButton className="w-32" />}
+                              >
+                                <SecretKey.ModeButton mode="keep">
+                                  <Message message="admin.settings.store_payment.key_change_cancel" />
+                                </SecretKey.ModeButton>
+                              </Suspense>
+                            </div>
+                          ) : null}
+                        </Field.Content>
+                      </Field.Root>
+                    </SecretKey.While>
+                    <SecretKey.While mode="clear">
+                      <Field.Root>
+                        <Field.Label>
                           <Suspense
-                            fallback={<SkeletonLine className="h-4 w-3/4" />}
+                            fallback={<SkeletonLine className="h-4 w-28" />}
                           >
-                            <Message message="admin.settings.store_payment.app_store.private_key_description" />
+                            <Message message="admin.settings.store_payment.app_store.private_key" />
                           </Suspense>
-                        </Field.Description>
-                      </Field.Content>
-                    </Field.Root>
-                    <Field.Root>
-                      <Field.Label>
-                        <Suspense
-                          fallback={<SkeletonLine className="h-4 w-32" />}
-                        >
-                          <Message message="admin.settings.store_payment.key_text" />
-                        </Suspense>
-                      </Field.Label>
-                      <Field.Content>
-                        <SecretKey.Text />
-                        <ActionForm.FieldError name="privateKey" />
-                        {settings.appStore.privateKeyConfigured ? (
-                          <div>
+                        </Field.Label>
+                        <Field.Content>
+                          <div className="flex flex-wrap items-center gap-3">
+                            <p className="text-sm text-foreground">
+                              <Suspense
+                                fallback={<SkeletonLine className="h-4 w-48" />}
+                              >
+                                <Message message="admin.settings.store_payment.key_cleared" />
+                              </Suspense>
+                            </p>
                             <Suspense
                               fallback={<SkeletonButton className="w-32" />}
                             >
                               <SecretKey.ModeButton mode="keep">
-                                <Message message="admin.settings.store_payment.key_change_cancel" />
+                                <Message message="admin.settings.store_payment.key_clear_cancel" />
                               </SecretKey.ModeButton>
                             </Suspense>
                           </div>
-                        ) : null}
-                      </Field.Content>
-                    </Field.Root>
-                  </SecretKey.While>
-                  <SecretKey.While mode="clear">
-                    <Field.Root>
-                      <Field.Label>
-                        <Suspense
-                          fallback={<SkeletonLine className="h-4 w-28" />}
-                        >
-                          <Message message="admin.settings.store_payment.app_store.private_key" />
-                        </Suspense>
-                      </Field.Label>
-                      <Field.Content>
-                        <div className="flex flex-wrap items-center gap-3">
-                          <p className="text-sm text-foreground">
-                            <Suspense
-                              fallback={<SkeletonLine className="h-4 w-48" />}
-                            >
-                              <Message message="admin.settings.store_payment.key_cleared" />
-                            </Suspense>
-                          </p>
-                          <Suspense
-                            fallback={<SkeletonButton className="w-32" />}
-                          >
-                            <SecretKey.ModeButton mode="keep">
-                              <Message message="admin.settings.store_payment.key_clear_cancel" />
-                            </SecretKey.ModeButton>
-                          </Suspense>
-                        </div>
-                        <ActionForm.FieldError name="privateKey" />
-                      </Field.Content>
-                    </Field.Root>
-                  </SecretKey.While>
-                </SecretKey.Root>
+                          <ActionForm.FieldError name="privateKey" />
+                        </Field.Content>
+                      </Field.Root>
+                    </SecretKey.While>
+                  </SecretKey.Root>
+                </ActionForm.Fieldset>
                 <Field.Root>
                   <Field.Label>
                     <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
@@ -454,7 +469,10 @@ export const TenantStorePaymentSettingsForm = ({
                       </Suspense>
                     </Field.Label>
                     <Field.Content>
-                      <ReadOnlyValue value={notificationUrl} />
+                      <Identifier.Root>
+                        <Identifier.Value>{notificationUrl}</Identifier.Value>
+                        <AppStoreNotificationUrlCopy value={notificationUrl} />
+                      </Identifier.Root>
                       <Field.Description>
                         <Suspense
                           fallback={<SkeletonLine className="h-4 w-3/4" />}
@@ -485,135 +503,140 @@ export const TenantStorePaymentSettingsForm = ({
                     ready: settings.googlePlay.ready,
                   })}
                 />
-                <CredentialsEnabled.Checkbox name="google_play_enabled">
-                  <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-                    <Message message="admin.settings.store_payment.google_play.enabled" />
-                  </Suspense>
-                </CredentialsEnabled.Checkbox>
-                <SecretKey.Root
-                  accept=".json,application/json"
-                  configured={settings.googlePlay.serviceAccountKeyConfigured}
-                  name="service_account_key"
+                <ActionForm.Fieldset
+                  className="grid gap-5"
+                  disabled={fieldsDisabled}
                 >
-                  <SecretKey.While mode="keep">
-                    <Field.Root>
-                      <Field.Label>
-                        <Suspense
-                          fallback={<SkeletonLine className="h-4 w-40" />}
-                        >
-                          <Message message="admin.settings.store_payment.google_play.service_account_key" />
-                        </Suspense>
-                      </Field.Label>
-                      <Field.Content>
-                        <div className="flex flex-wrap items-center gap-3">
-                          <Input
-                            disabled
-                            readOnly
-                            type="text"
-                            value={settings.googlePlay.serviceAccountKeyHint}
-                          />
+                  <CredentialsEnabled.Checkbox name="google_play_enabled">
+                    <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+                      <Message message="admin.settings.store_payment.google_play.enabled" />
+                    </Suspense>
+                  </CredentialsEnabled.Checkbox>
+                  <SecretKey.Root
+                    accept=".json,application/json"
+                    configured={settings.googlePlay.serviceAccountKeyConfigured}
+                    name="service_account_key"
+                  >
+                    <SecretKey.While mode="keep">
+                      <Field.Root>
+                        <Field.Label>
                           <Suspense
-                            fallback={<SkeletonButton className="w-24" />}
+                            fallback={<SkeletonLine className="h-4 w-40" />}
                           >
-                            <SecretKey.ModeButton mode="replace">
-                              <Message message="admin.settings.store_payment.key_change" />
-                            </SecretKey.ModeButton>
+                            <Message message="admin.settings.store_payment.google_play.service_account_key" />
                           </Suspense>
+                        </Field.Label>
+                        <Field.Content>
+                          <div className="flex flex-wrap items-center gap-3">
+                            <Input
+                              disabled
+                              readOnly
+                              type="text"
+                              value={settings.googlePlay.serviceAccountKeyHint}
+                            />
+                            <Suspense
+                              fallback={<SkeletonButton className="w-24" />}
+                            >
+                              <SecretKey.ModeButton mode="replace">
+                                <Message message="admin.settings.store_payment.key_change" />
+                              </SecretKey.ModeButton>
+                            </Suspense>
+                            <Suspense
+                              fallback={<SkeletonButton className="w-24" />}
+                            >
+                              <SecretKey.ModeButton mode="clear">
+                                <Message message="admin.settings.store_payment.key_clear" />
+                              </SecretKey.ModeButton>
+                            </Suspense>
+                          </div>
+                          <ActionForm.FieldError name="serviceAccountKey" />
+                          <Field.Description>
+                            <Suspense
+                              fallback={<SkeletonLine className="h-4 w-3/4" />}
+                            >
+                              <Message message="admin.settings.store_payment.google_play.service_account_key_description" />
+                            </Suspense>
+                          </Field.Description>
+                        </Field.Content>
+                      </Field.Root>
+                    </SecretKey.While>
+                    <SecretKey.While mode="replace">
+                      <Field.Root>
+                        <CredentialsEnabled.Label>
                           <Suspense
-                            fallback={<SkeletonButton className="w-24" />}
+                            fallback={<SkeletonLine className="h-4 w-40" />}
                           >
-                            <SecretKey.ModeButton mode="clear">
-                              <Message message="admin.settings.store_payment.key_clear" />
-                            </SecretKey.ModeButton>
+                            <Message message="admin.settings.store_payment.google_play.service_account_key" />
                           </Suspense>
-                        </div>
-                        <ActionForm.FieldError name="serviceAccountKey" />
-                        <Field.Description>
+                        </CredentialsEnabled.Label>
+                        <Field.Content>
+                          <SecretKey.File />
+                          <Field.Description>
+                            <Suspense
+                              fallback={<SkeletonLine className="h-4 w-3/4" />}
+                            >
+                              <Message message="admin.settings.store_payment.google_play.service_account_key_description" />
+                            </Suspense>
+                          </Field.Description>
+                        </Field.Content>
+                      </Field.Root>
+                      <Field.Root>
+                        <Field.Label>
                           <Suspense
-                            fallback={<SkeletonLine className="h-4 w-3/4" />}
+                            fallback={<SkeletonLine className="h-4 w-32" />}
                           >
-                            <Message message="admin.settings.store_payment.google_play.service_account_key_description" />
+                            <Message message="admin.settings.store_payment.key_text" />
                           </Suspense>
-                        </Field.Description>
-                      </Field.Content>
-                    </Field.Root>
-                  </SecretKey.While>
-                  <SecretKey.While mode="replace">
-                    <Field.Root>
-                      <CredentialsEnabled.Label>
-                        <Suspense
-                          fallback={<SkeletonLine className="h-4 w-40" />}
-                        >
-                          <Message message="admin.settings.store_payment.google_play.service_account_key" />
-                        </Suspense>
-                      </CredentialsEnabled.Label>
-                      <Field.Content>
-                        <SecretKey.File />
-                        <Field.Description>
+                        </Field.Label>
+                        <Field.Content>
+                          <SecretKey.Text />
+                          <ActionForm.FieldError name="serviceAccountKey" />
+                          {settings.googlePlay.serviceAccountKeyConfigured ? (
+                            <div>
+                              <Suspense
+                                fallback={<SkeletonButton className="w-32" />}
+                              >
+                                <SecretKey.ModeButton mode="keep">
+                                  <Message message="admin.settings.store_payment.key_change_cancel" />
+                                </SecretKey.ModeButton>
+                              </Suspense>
+                            </div>
+                          ) : null}
+                        </Field.Content>
+                      </Field.Root>
+                    </SecretKey.While>
+                    <SecretKey.While mode="clear">
+                      <Field.Root>
+                        <Field.Label>
                           <Suspense
-                            fallback={<SkeletonLine className="h-4 w-3/4" />}
+                            fallback={<SkeletonLine className="h-4 w-40" />}
                           >
-                            <Message message="admin.settings.store_payment.google_play.service_account_key_description" />
+                            <Message message="admin.settings.store_payment.google_play.service_account_key" />
                           </Suspense>
-                        </Field.Description>
-                      </Field.Content>
-                    </Field.Root>
-                    <Field.Root>
-                      <Field.Label>
-                        <Suspense
-                          fallback={<SkeletonLine className="h-4 w-32" />}
-                        >
-                          <Message message="admin.settings.store_payment.key_text" />
-                        </Suspense>
-                      </Field.Label>
-                      <Field.Content>
-                        <SecretKey.Text />
-                        <ActionForm.FieldError name="serviceAccountKey" />
-                        {settings.googlePlay.serviceAccountKeyConfigured ? (
-                          <div>
+                        </Field.Label>
+                        <Field.Content>
+                          <div className="flex flex-wrap items-center gap-3">
+                            <p className="text-sm text-foreground">
+                              <Suspense
+                                fallback={<SkeletonLine className="h-4 w-48" />}
+                              >
+                                <Message message="admin.settings.store_payment.key_cleared" />
+                              </Suspense>
+                            </p>
                             <Suspense
                               fallback={<SkeletonButton className="w-32" />}
                             >
                               <SecretKey.ModeButton mode="keep">
-                                <Message message="admin.settings.store_payment.key_change_cancel" />
+                                <Message message="admin.settings.store_payment.key_clear_cancel" />
                               </SecretKey.ModeButton>
                             </Suspense>
                           </div>
-                        ) : null}
-                      </Field.Content>
-                    </Field.Root>
-                  </SecretKey.While>
-                  <SecretKey.While mode="clear">
-                    <Field.Root>
-                      <Field.Label>
-                        <Suspense
-                          fallback={<SkeletonLine className="h-4 w-40" />}
-                        >
-                          <Message message="admin.settings.store_payment.google_play.service_account_key" />
-                        </Suspense>
-                      </Field.Label>
-                      <Field.Content>
-                        <div className="flex flex-wrap items-center gap-3">
-                          <p className="text-sm text-foreground">
-                            <Suspense
-                              fallback={<SkeletonLine className="h-4 w-48" />}
-                            >
-                              <Message message="admin.settings.store_payment.key_cleared" />
-                            </Suspense>
-                          </p>
-                          <Suspense
-                            fallback={<SkeletonButton className="w-32" />}
-                          >
-                            <SecretKey.ModeButton mode="keep">
-                              <Message message="admin.settings.store_payment.key_clear_cancel" />
-                            </SecretKey.ModeButton>
-                          </Suspense>
-                        </div>
-                        <ActionForm.FieldError name="serviceAccountKey" />
-                      </Field.Content>
-                    </Field.Root>
-                  </SecretKey.While>
-                </SecretKey.Root>
+                          <ActionForm.FieldError name="serviceAccountKey" />
+                        </Field.Content>
+                      </Field.Root>
+                    </SecretKey.While>
+                  </SecretKey.Root>
+                </ActionForm.Fieldset>
                 {settings.googlePlay.serviceAccountEmail ? (
                   <Field.Root>
                     <Field.Label>
@@ -624,9 +647,14 @@ export const TenantStorePaymentSettingsForm = ({
                       </Suspense>
                     </Field.Label>
                     <Field.Content>
-                      <ReadOnlyValue
-                        value={settings.googlePlay.serviceAccountEmail}
-                      />
+                      <Identifier.Root>
+                        <Identifier.Value>
+                          {settings.googlePlay.serviceAccountEmail}
+                        </Identifier.Value>
+                        <ServiceAccountEmailCopy
+                          value={settings.googlePlay.serviceAccountEmail}
+                        />
+                      </Identifier.Root>
                       <Field.Description>
                         <Suspense
                           fallback={<SkeletonLine className="h-4 w-3/4" />}
@@ -664,7 +692,14 @@ export const TenantStorePaymentSettingsForm = ({
                       </Suspense>
                     </Field.Label>
                     <Field.Content>
-                      <ReadOnlyValue value={googlePlayNotificationUrl} />
+                      <Identifier.Root>
+                        <Identifier.Value>
+                          {googlePlayNotificationUrl}
+                        </Identifier.Value>
+                        <GooglePlayNotificationUrlCopy
+                          value={googlePlayNotificationUrl}
+                        />
+                      </Identifier.Root>
                       <Field.Description>
                         <Suspense
                           fallback={<SkeletonLine className="h-4 w-3/4" />}
@@ -677,7 +712,7 @@ export const TenantStorePaymentSettingsForm = ({
                 ) : null}
               </fieldset>
             </CredentialsEnabled.Root>
-          </ActionForm.Fieldset>
+          </div>
         )}
 
         {canEdit ? null : (

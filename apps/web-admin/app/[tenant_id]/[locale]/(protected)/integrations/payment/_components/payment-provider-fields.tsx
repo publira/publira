@@ -1,7 +1,7 @@
 import type { Locale } from "@publira/i18n";
 import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
-import { Input } from "@publira/ui-components/input";
+import * as Identifier from "@publira/ui-components/identifier";
 import { Select } from "@publira/ui-components/select";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { currencyDisplayName } from "@publira/utils";
@@ -20,6 +20,8 @@ import type {
   PaymentCredentialFieldState,
   PaymentProvider,
 } from "#lib/payment-settings-shared";
+
+import { PaymentWebhookUrlCopy } from "./payment-copy";
 
 /**
  * A credential's name in the console's own catalogs. A field no catalog names
@@ -384,36 +386,42 @@ export const PaymentCredentialFields = ({
     );
   });
 
-/** The URL to register with `provider` as where it sends its notifications. */
+/**
+ * The URL to register with `provider` as where it sends its notifications. It
+ * is copied into the provider's dashboard rather than saved here, so a form
+ * places it outside the fieldset an operator without edit access sees disabled.
+ */
 export const PaymentWebhookUrlField = ({
   provider,
   webhookOrigin,
 }: {
   provider: PaymentProvider;
   webhookOrigin: string;
-}) => (
-  <Field.Root>
-    <Field.Label>
-      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-        <Message message="admin.settings.payment.webhook_url" />
-      </Suspense>
-    </Field.Label>
-    <Field.Content>
-      <Input
-        disabled
-        readOnly
-        type="text"
-        value={`${webhookOrigin}${provider.webhookPath}`}
-      />
-      <Field.Description>
-        <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-          <Message
-            message="admin.settings.payment.webhook_url_description"
-            values={{ provider: provider.displayName }}
-          />
+}) => {
+  const webhookUrl = `${webhookOrigin}${provider.webhookPath}`;
+
+  return (
+    <Field.Root>
+      <Field.Label>
+        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+          <Message message="admin.settings.payment.webhook_url" />
         </Suspense>
-      </Field.Description>
-      <PaymentWebhookNote provider={provider.id} />
-    </Field.Content>
-  </Field.Root>
-);
+      </Field.Label>
+      <Field.Content>
+        <Identifier.Root>
+          <Identifier.Value>{webhookUrl}</Identifier.Value>
+          <PaymentWebhookUrlCopy value={webhookUrl} />
+        </Identifier.Root>
+        <Field.Description>
+          <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+            <Message
+              message="admin.settings.payment.webhook_url_description"
+              values={{ provider: provider.displayName }}
+            />
+          </Suspense>
+        </Field.Description>
+        <PaymentWebhookNote provider={provider.id} />
+      </Field.Content>
+    </Field.Root>
+  );
+};

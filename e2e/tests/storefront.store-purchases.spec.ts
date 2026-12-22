@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import { fillField } from "../src/forms";
+import { shownWebhookUrl } from "../src/payment-providers";
 import {
   STORE_PURCHASES_ADMIN,
   STORE_PURCHASES_APP,
@@ -100,12 +101,8 @@ const sellThroughTheStores = async (page: Page): Promise<StoreAccounts> => {
   ).toBeVisible();
 
   return {
-    appStoreNotificationURL: await page
-      .getByLabel("App Store Server Notifications URL")
-      .inputValue(),
-    googlePlayNotificationURL: await page
-      .getByLabel("Google Play real-time developer notifications URL")
-      .inputValue(),
+    appStoreNotificationURL: await shownWebhookUrl(page, "app-store"),
+    googlePlayNotificationURL: await shownWebhookUrl(page, "google-play"),
     serviceAccountEmail: serviceAccount.clientEmail,
   };
 };

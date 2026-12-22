@@ -252,10 +252,10 @@ for (const locale of DOCS_LOCALES) {
             provider
           );
           await expect(
-            settings.getByRole("textbox", {
-              name: t("admin.settings.payment.webhook_url"),
-            })
-          ).toHaveValue(new RegExp(`/webhook/payment/${webhookPath}$`, "u"));
+            settings.getByText(
+              new RegExp(`/webhook/payment/${webhookPath}$`, "u")
+            )
+          ).toBeVisible();
 
           await expectDocsScreenshot(page, {
             element: settings,

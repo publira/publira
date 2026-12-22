@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 
 import { signInAsAdmin } from "./admin";
 import { fillField } from "./forms";
+import { shownWebhookUrl } from "./payment-providers";
 import { formMessage, signInAsPlatformOperator } from "./platform";
 import { revalidatePlatformTags } from "./revalidate";
 import { PLATFORM_TENANT_COINS_OPERATOR } from "./scenarios/platform-tenant-coins";
@@ -69,7 +70,7 @@ export const takePaymentsThroughStripe = async (
 
   const webhookSecret = await registerStripeWebhook(
     secretKey,
-    await page.getByLabel("Webhook URL").inputValue()
+    await shownWebhookUrl(page, "stripe")
   );
 
   await fillField(page.getByLabel(/^Webhook signing secret/u), webhookSecret);

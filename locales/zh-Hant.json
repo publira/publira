@@ -4185,6 +4185,7 @@
         "webhook_url_payjp_description": "PAY.JP傳送的每則通知都會附上上方儲存的Webhook權杖，未附上該權杖的通知將被拒絕。",
         "webhook_url_paypay_description": "PayPay的通知不附簽章，因此收到的每則通知都會用上方的Key從PayPay的API重新讀取付款加以確認。",
         "webhook_url_paidy_description": "Paidy的通知不附簽章，因此收到的每則通知都會用上方的密鑰從Paidy的API重新讀取付款加以確認。儲存的是測試密鑰時，請將此URL設定為測試用的Webhook URL，Paidy只會將測試付款的通知傳送到那裡。",
+        "copy_webhook_url": "複製webhook URL",
         "saved": "付款設定已儲存。",
         "load_failed": "無法載入付款設定。請稍後再試。",
         "save_failed": "無法儲存付款設定。請稍後再試。",
@@ -4304,7 +4305,8 @@
           "bundle_identifier": "Bundle ID",
           "bundle_identifier_description": "在「應用程式連結」中設定的iOS應用程式。請在該處變更。",
           "notification_url": "App Store伺服器通知URL",
-          "notification_url_description": "請在App Store Connect的「App資訊」中，將此URL同時填入App Store伺服器通知（第2版）的正式環境伺服器URL與沙盒伺服器URL。Apple通知的續訂、取消與退款會透過它同步到訂閱與購買。"
+          "notification_url_description": "請在App Store Connect的「App資訊」中，將此URL同時填入App Store伺服器通知（第2版）的正式環境伺服器URL與沙盒伺服器URL。Apple通知的續訂、取消與退款會透過它同步到訂閱與購買。",
+          "copy_notification_url": "複製App Store伺服器通知URL"
         },
         "google_play": {
           "title": "Google Play",
@@ -4313,10 +4315,12 @@
           "service_account_key_description": "選擇服務帳戶的JSON金鑰檔案，或貼上其內容。",
           "service_account_email": "服務帳戶",
           "service_account_email_description": "請在Play Console的「使用者和權限」中邀請此帳戶存取你的應用程式。",
+          "copy_service_account_email": "複製服務帳戶",
           "package_name": "套件名稱",
           "package_name_description": "在「應用程式連結」中設定的Android應用程式ID。請在該處變更。",
           "notification_url": "Google Play即時開發人員通知URL",
-          "notification_url_description": "請在Google Cloud中，為Play Console「營利設定」中指定的Pub/Sub主題新增推送訂閱：啟用驗證，以上方的服務帳戶推送到此URL。Google Play通知的續訂、取消與退款會透過它同步到訂閱與購買。"
+          "notification_url_description": "請在Google Cloud中，為Play Console「營利設定」中指定的Pub/Sub主題新增推送訂閱：啟用驗證，以上方的服務帳戶推送到此URL。Google Play通知的續訂、取消與退款會透過它同步到訂閱與購買。",
+          "copy_notification_url": "複製Google Play即時開發人員通知URL"
         },
         "app_identity_unset": "未設定",
         "key_file": "金鑰檔案",
@@ -4768,6 +4772,7 @@
         "gateway_tag_id": "代碼ID",
         "gateway_tag_id_unset": "請先儲存代碼管理工具容器ID或GA4評估ID。",
         "gateway_tag_id_description": "閘道向Google轉送時所對應的代碼：設定了代碼管理工具容器時為該容器，否則為GA4評估ID。請在Google代碼管理工具中，用上方的路徑為此代碼設定Google代碼閘道。",
+        "gateway_tag_id_copy": "複製代碼ID",
         "consent_mode": "讀者同意",
         "consent_modes": {
           "not_required": {

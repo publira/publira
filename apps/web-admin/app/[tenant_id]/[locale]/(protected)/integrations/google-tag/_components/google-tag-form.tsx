@@ -16,6 +16,7 @@ import type { TenantAnalyticsSettings } from "#lib/tenant-analytics-settings-sha
 
 import { updateGoogleTagAction } from "../_lib/actions";
 import { GatewayPathCopy } from "./gateway-path-copy";
+import { GatewayTagIdCopy } from "./gateway-tag-id-copy";
 import * as GoogleTagMode from "./google-tag-controls";
 
 const FORM_ID = "google-tag-form";
@@ -331,7 +332,10 @@ export const GoogleTagForm = ({
                     </Field.Label>
                     <Field.Content>
                       {tagId ? (
-                        <Identifier.Value>{tagId}</Identifier.Value>
+                        <Identifier.Root>
+                          <Identifier.Value>{tagId}</Identifier.Value>
+                          <GatewayTagIdCopy value={tagId} />
+                        </Identifier.Root>
                       ) : (
                         <p className="text-sm text-muted-foreground">
                           <Suspense

@@ -4185,6 +4185,7 @@
         "webhook_url_payjp_description": "PAY.JPはすべての通知に上で保存したWebhookトークンを付けて送ります。トークンが付いていない通知は受け付けません。",
         "webhook_url_paypay_description": "PayPayは通知に署名を付けません。届いた通知はどれも、上のキーでPayPayのAPIから決済を読み直して確かめます。",
         "webhook_url_paidy_description": "Paidyは通知に署名を付けません。届いた通知はどれも、上のシークレットキーでPaidyのAPIから決済を読み直して確かめます。テスト用のキーを保存したときは、このURLをテスト用のWebhook URLとして登録してください。Paidyはテスト決済の通知をそちらにだけ送ります。",
+        "copy_webhook_url": "Webhook URLをコピー",
         "saved": "決済設定を保存しました。",
         "load_failed": "決済設定の取得に失敗しました。時間をおいて再試行してください。",
         "save_failed": "決済設定の保存に失敗しました。時間をおいて再試行してください。",
@@ -4304,7 +4305,8 @@
           "bundle_identifier": "Bundle ID",
           "bundle_identifier_description": "「アプリリンク」で設定したiOSアプリです。変更はそちらで行います。",
           "notification_url": "App Store Server NotificationsのURL",
-          "notification_url_description": "App Store Connectの「App情報」で、App Store Server Notifications (バージョン2) の本番環境とサンドボックス環境の両方のサーバーURLにこのURLを入力してください。Appleが通知した更新、解約、返金が、ここでサブスクリプションと購入に反映されます。"
+          "notification_url_description": "App Store Connectの「App情報」で、App Store Server Notifications (バージョン2) の本番環境とサンドボックス環境の両方のサーバーURLにこのURLを入力してください。Appleが通知した更新、解約、返金が、ここでサブスクリプションと購入に反映されます。",
+          "copy_notification_url": "App Store Server NotificationsのURLをコピー"
         },
         "google_play": {
           "title": "Google Play",
@@ -4313,10 +4315,12 @@
           "service_account_key_description": "サービスアカウントのJSONキーファイルを選ぶか、その内容を貼り付けてください。",
           "service_account_email": "サービスアカウント",
           "service_account_email_description": "Play Consoleの「ユーザーと権限」で、このアカウントをアプリに招待してください。",
+          "copy_service_account_email": "サービスアカウントをコピー",
           "package_name": "パッケージ名",
           "package_name_description": "「アプリリンク」で設定したAndroidのアプリケーションIDです。変更はそちらで行います。",
           "notification_url": "Google Playリアルタイムデベロッパー通知のURL",
-          "notification_url_description": "Google Cloudで、Play Consoleの「収益化のセットアップ」に指定したPub/Subトピックにpushサブスクリプションを追加してください。エンドポイントはこのURLにし、認証を有効にして上のサービスアカウントを指定します。Google Playが通知した更新、解約、返金が、ここでサブスクリプションと購入に反映されます。"
+          "notification_url_description": "Google Cloudで、Play Consoleの「収益化のセットアップ」に指定したPub/Subトピックにpushサブスクリプションを追加してください。エンドポイントはこのURLにし、認証を有効にして上のサービスアカウントを指定します。Google Playが通知した更新、解約、返金が、ここでサブスクリプションと購入に反映されます。",
+          "copy_notification_url": "Google Playリアルタイムデベロッパー通知のURLをコピー"
         },
         "app_identity_unset": "未設定",
         "key_file": "キーファイル",
@@ -4768,6 +4772,7 @@
         "gateway_tag_id": "タグID",
         "gateway_tag_id_unset": "先にタグマネージャーのコンテナIDかGA4の測定IDを保存してください。",
         "gateway_tag_id_description": "ゲートウェイがGoogleに転送する先のタグです。タグマネージャーのコンテナがあればそのID、なければGA4の測定IDです。Googleタグマネージャーで、このタグのGoogleタグゲートウェイを上のパスで設定してください。",
+        "gateway_tag_id_copy": "タグIDをコピー",
         "consent_mode": "読者の同意",
         "consent_modes": {
           "not_required": {

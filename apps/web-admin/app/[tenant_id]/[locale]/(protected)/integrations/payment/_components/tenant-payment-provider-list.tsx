@@ -423,13 +423,13 @@ const ProviderCard = ({
                   stored={settings.fields}
                 />
               </ProviderEnabled.Root>
-              {webhookOrigin ? (
-                <PaymentWebhookUrlField
-                  provider={provider}
-                  webhookOrigin={webhookOrigin}
-                />
-              ) : null}
             </ActionForm.Fieldset>
+            {webhookOrigin ? (
+              <PaymentWebhookUrlField
+                provider={provider}
+                webhookOrigin={webhookOrigin}
+              />
+            ) : null}
 
             <div className="flex flex-wrap gap-3">
               <Suspense fallback={<SkeletonButton className="w-20" />}>
@@ -568,15 +568,12 @@ const AddProviderForm = ({
 
       {/* An addition takes the provider out of the select; keying on the
           ones left starts the form over on the first of them. */}
-      <ActionForm.Fieldset
-        className="grid gap-5"
-        disabled={disabled}
+      <ProviderChoice.Root
+        credentialsProvider=""
+        initialProvider={addable[0]?.id ?? ""}
         key={addable.map((provider) => provider.id).join(":")}
       >
-        <ProviderChoice.Root
-          credentialsProvider=""
-          initialProvider={addable[0]?.id ?? ""}
-        >
+        <ActionForm.Fieldset className="grid gap-5" disabled={disabled}>
           <Field.Root>
             <Field.Label>
               <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
@@ -615,19 +612,19 @@ const AddProviderForm = ({
               </ProviderChoice.Panel>
             ))}
           </ProviderEnabled.Root>
+        </ActionForm.Fieldset>
 
-          {webhookOrigin
-            ? addable.map((provider) => (
-                <ProviderChoice.Panel key={provider.id} provider={provider.id}>
-                  <PaymentWebhookUrlField
-                    provider={provider}
-                    webhookOrigin={webhookOrigin}
-                  />
-                </ProviderChoice.Panel>
-              ))
-            : null}
-        </ProviderChoice.Root>
-      </ActionForm.Fieldset>
+        {webhookOrigin
+          ? addable.map((provider) => (
+              <ProviderChoice.Panel key={provider.id} provider={provider.id}>
+                <PaymentWebhookUrlField
+                  provider={provider}
+                  webhookOrigin={webhookOrigin}
+                />
+              </ProviderChoice.Panel>
+            ))
+          : null}
+      </ProviderChoice.Root>
 
       <div className="flex flex-wrap gap-3">
         <Suspense fallback={<SkeletonButton className="w-32" />}>

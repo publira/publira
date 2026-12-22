@@ -179,6 +179,11 @@ describe("GoogleTagForm", () => {
       );
     });
     expect(writeText).toHaveBeenCalledWith("/_abcdefghijklmnop");
+
+    await act(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Copy the tag ID" }));
+    });
+    expect(writeText).toHaveBeenLastCalledWith("GTM-XYZ789");
   });
 
   it("regenerates the gateway path only once the operator confirms", async () => {

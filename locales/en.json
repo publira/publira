@@ -4185,6 +4185,7 @@
         "webhook_url_payjp_description": "PAY.JP sends every notification with the webhook token stored above, and one that does not carry it is refused.",
         "webhook_url_paypay_description": "PayPay signs no notification, so each one is checked by reading its payment back from PayPay's API with the key above.",
         "webhook_url_paidy_description": "Paidy signs no notification, so each one is checked by reading its payment back from Paidy's API with the secret key above. For test keys, register this URL as the test webhook URL, which is the only place Paidy sends the notifications of test payments.",
+        "copy_webhook_url": "Copy the webhook URL",
         "saved": "The payment settings were saved.",
         "load_failed": "Could not load the payment settings. Please try again later.",
         "save_failed": "Could not save the payment settings. Please try again later.",
@@ -4304,7 +4305,8 @@
           "bundle_identifier": "Bundle ID",
           "bundle_identifier_description": "The iOS app named under App links. Change it there.",
           "notification_url": "App Store Server Notifications URL",
-          "notification_url_description": "Enter this URL as both the Production and the Sandbox Server URL for App Store Server Notifications (Version 2) in App Store Connect, under App Information. Renewals, cancellations, and refunds Apple reports there keep subscriptions and purchases in step."
+          "notification_url_description": "Enter this URL as both the Production and the Sandbox Server URL for App Store Server Notifications (Version 2) in App Store Connect, under App Information. Renewals, cancellations, and refunds Apple reports there keep subscriptions and purchases in step.",
+          "copy_notification_url": "Copy the App Store Server Notifications URL"
         },
         "google_play": {
           "title": "Google Play",
@@ -4313,10 +4315,12 @@
           "service_account_key_description": "Choose the JSON key file of a service account, or paste its contents.",
           "service_account_email": "Service account",
           "service_account_email_description": "Invite this account to your app under Users and permissions in the Play Console.",
+          "copy_service_account_email": "Copy the service account",
           "package_name": "Package name",
           "package_name_description": "The Android application ID named under App links. Change it there.",
           "notification_url": "Google Play real-time developer notifications URL",
-          "notification_url_description": "In Google Cloud, add a push subscription to the Pub/Sub topic named under Monetization setup in the Play Console: push to this URL, with authentication, as the service account above. Renewals, cancellations, and refunds Google Play reports there keep subscriptions and purchases in step."
+          "notification_url_description": "In Google Cloud, add a push subscription to the Pub/Sub topic named under Monetization setup in the Play Console: push to this URL, with authentication, as the service account above. Renewals, cancellations, and refunds Google Play reports there keep subscriptions and purchases in step.",
+          "copy_notification_url": "Copy the Google Play real-time developer notifications URL"
         },
         "app_identity_unset": "Not set",
         "key_file": "Key file",
@@ -4768,6 +4772,7 @@
         "gateway_tag_id": "Tag ID",
         "gateway_tag_id_unset": "Save a Tag Manager container ID or a GA4 measurement ID first.",
         "gateway_tag_id_description": "The tag the gateway forwards to Google for: the Tag Manager container when one is set, and the GA4 measurement ID otherwise. In Google Tag Manager, set up Google tag gateway for this tag with the path above.",
+        "gateway_tag_id_copy": "Copy the tag ID",
         "consent_mode": "Reader consent",
         "consent_modes": {
           "not_required": {

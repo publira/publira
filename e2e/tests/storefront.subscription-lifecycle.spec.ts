@@ -9,6 +9,7 @@ import { uploadEpisodePages } from "../src/episode-pages";
 import { fillField } from "../src/forms";
 import { clearMessagesTo, linkFrom, waitForMessageTo } from "../src/mail";
 import type { Message } from "../src/mail";
+import { shownWebhookUrl } from "../src/payment-providers";
 import {
   SUBSCRIPTION_LIFECYCLE_ADMIN,
   SUBSCRIPTION_LIFECYCLE_EPISODE,
@@ -79,7 +80,7 @@ const takePaymentsThroughStripe = async (page: Page): Promise<string> => {
 
   const webhookSecret = await registerStripeWebhook(
     secretKey,
-    await page.getByLabel("Webhook URL").inputValue()
+    await shownWebhookUrl(page, "stripe")
   );
 
   await fillField(page.getByLabel(/^Webhook signing secret/u), webhookSecret);

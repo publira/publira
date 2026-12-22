@@ -5,6 +5,7 @@ import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
 import {
+  act,
   cleanup,
   fireEvent,
   render as renderBase,
@@ -163,6 +164,7 @@ const render = (ui: ReactNode) =>
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   action.current = () => Promise.resolve(null);
 });
 
@@ -312,9 +314,7 @@ describe("TenantPaymentSettingsForm", () => {
       )
     ).toBeDefined();
     expect(
-      screen.getByDisplayValue(
-        "https://comics.example/api/v1/webhook/payment/payjp"
-      )
+      screen.getByText("https://comics.example/api/v1/webhook/payment/payjp")
     ).toBeDefined();
     expect(
       screen.getByText(
@@ -364,9 +364,7 @@ describe("TenantPaymentSettingsForm", () => {
       )
     ).toBeDefined();
     expect(
-      screen.getByDisplayValue(
-        "https://comics.example/api/v1/webhook/payment/paypay"
-      )
+      screen.getByText("https://comics.example/api/v1/webhook/payment/paypay")
     ).toBeDefined();
     expect(
       screen.getByText(
@@ -412,9 +410,7 @@ describe("TenantPaymentSettingsForm", () => {
       )
     ).toBeDefined();
     expect(
-      screen.getByDisplayValue(
-        "https://comics.example/api/v1/webhook/payment/paidy"
-      )
+      screen.getByText("https://comics.example/api/v1/webhook/payment/paidy")
     ).toBeDefined();
     expect(
       screen.getByText(
@@ -436,9 +432,7 @@ describe("TenantPaymentSettingsForm", () => {
     );
 
     expect(
-      screen.getByDisplayValue(
-        "https://comics.example/api/v1/webhook/payment/stripe"
-      )
+      screen.getByText("https://comics.example/api/v1/webhook/payment/stripe")
     ).toBeDefined();
     expect(
       screen.queryByText(
@@ -461,7 +455,7 @@ describe("TenantPaymentSettingsForm", () => {
     expect(screen.getByLabelText(/^public_key/u)).toBeDefined();
     expect(screen.queryByDisplayValue("sk_test_••••••••KLMN")).toBeNull();
     expect(
-      screen.getByDisplayValue(
+      screen.getByText(
         "https://comics.example/api/v1/webhook/payment/examplepay"
       )
     ).toBeDefined();
@@ -611,6 +605,30 @@ describe("TenantPaymentSettingsForm", () => {
         "Only a tenant administrator can change this setting. You have read-only access."
       )
     ).toBeDefined();
+  });
+
+  it("copies the webhook URL for someone who is not a tenant admin", async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    render(
+      <TenantPaymentSettingsForm
+        locale="en"
+        providers={providers}
+        canEdit={false}
+        tenantId="TENANT001"
+        initialSettings={readySettings}
+        webhookOrigin="https://comics.example"
+      />
+    );
+
+    const copy = screen.getByRole("button", { name: "Copy the webhook URL" });
+    expect(copy.matches(":disabled")).toBe(false);
+    await act(() => {
+      fireEvent.click(copy);
+    });
+    expect(writeText).toHaveBeenCalledWith(
+      "https://comics.example/api/v1/webhook/payment/stripe"
+    );
   });
 
   it("blocks editing and shows the reason when the fetch fails", () => {
