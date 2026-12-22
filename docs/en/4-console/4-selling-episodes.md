@@ -2,7 +2,7 @@
 title: Selling episodes
 description: Price an episode, record the tax its price includes, take payment through Stripe, PAY.JP, PayPay, or Paidy, choose where episodes are sold, and handle refunds.
 published: 2026-10-06
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 Selling an episode on the site takes three things that have to agree: the episode's price in the tenant console, an account with a payment provider, and a webhook through which the provider tells the install that a reader has paid. The provider charges the reader, but only the webhook opens the episode, so a setup with any of the three wrong takes the reader's money and leaves the episode locked. This page walks through all three, in the order they are set up, and ends with a test purchase that proves they agree.
@@ -329,7 +329,7 @@ A tip paid in the provider's test mode, from the App Store sandbox, or by a Play
 
 ## Promotion codes
 
-A promotion code of the tenant's own is a word a reader enters when they buy an episode or a volume, for a discount on it. The install takes the discount off before the payment provider or the store is reached, so the provider or the store charges the discounted price without being told about the code: a code works with Stripe, PAY.JP, the App Store, and Google Play alike, and nothing is set up for it in any of them. The codes are issued under **Payments** › **Promotion codes**, which only a Tenant admin sees.
+A promotion code of the tenant's own is a word a reader enters when they buy an episode or a volume, for a discount on it. The install takes the discount off before the payment provider or the store is reached, so the provider or the store charges the discounted price without being told about the code: a code works with every payment provider, the App Store, and Google Play alike, and nothing is set up for it in any of them. The codes are issued under **Payments** › **Promotion codes**, which only a Tenant admin sees.
 
 ### What a code holds
 

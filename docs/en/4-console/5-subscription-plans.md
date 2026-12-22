@@ -2,12 +2,12 @@
 title: Subscription plans
 description: Sell readers a plan billed every period through Stripe that opens the whole catalog, some labels, or some series, and see what a subscriber does on the site.
 published: 2026-10-25
-updated: 2026-12-08
+updated: 2026-12-22
 ---
 
 A subscription plan lets a reader pay every period, through Stripe, and read every episode the plan covers without buying each one. Selling one takes three things that have to agree, the same three a sale of an episode takes: a recurring Price in the tenant's Stripe account, a plan in the tenant console that names it, and the webhook through which Stripe tells the install that a reader subscribed, paid, renewed, fell behind, or canceled. Stripe bills the reader, but only the webhook opens the plan's episodes to them and closes them again, so a setup with any of the three wrong takes the reader's money and leaves the episodes locked, or leaves them open to a reader who has stopped paying. This page walks through all three in that order, and ends with a test subscription that proves they agree.
 
-Every plan is sold through Stripe on the site, so a tenant needs Stripe among its payment providers to create one; PAY.JP beside it sells everything but the plans. A plan can also name the subscription the tenant's app sells it as in the App Store and in Google Play, as [Creating a plan](#creating-a-plan) describes. The tenant's app sends a reader who wants a plan to the site's plan page when it sells through **Web checkout**, as [In-app purchase and sign-in](../5-mobile-app/5-purchases-and-sign-in.md#selling-episodes-in-the-app) describes.
+Every plan is sold through Stripe on the site, so a tenant needs Stripe among its payment providers to create one; any other provider beside it sells everything but the plans. A plan can also name the subscription the tenant's app sells it as in the App Store and in Google Play, as [Creating a plan](#creating-a-plan) describes. The tenant's app sends a reader who wants a plan to the site's plan page when it sells through **Web checkout**, as [In-app purchase and sign-in](../5-mobile-app/5-purchases-and-sign-in.md#selling-episodes-in-the-app) describes.
 
 **Payments** › **Subscription plans** is for a **Tenant admin**; an Editor or an Auditor does not see that screen.
 
