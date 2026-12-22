@@ -1,5 +1,6 @@
 import type { Locale } from "@publira/i18n";
 import * as ActionForm from "@publira/ui-components/action-form";
+import { Button, buttonVariants } from "@publira/ui-components/button";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
 import * as PasswordInput from "@publira/ui-components/password-input";
@@ -37,9 +38,6 @@ import { SECURITY_SETTINGS_RETURN_TO } from "../_lib/security-path";
 import * as MfaSettings from "./mfa-settings";
 
 const MFA_HEADING_ID = "two-step-verification-heading";
-
-const providerButtonClassName =
-  "inline-flex rounded-md border border-border bg-background px-4 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50";
 
 /** `placeholder` is an attribute rather than a node, so the input waits for the catalog alone. */
 const MfaCodeInput = async ({ accepts }: { accepts: MfaCodeAccepts }) => {
@@ -291,33 +289,35 @@ const MfaDisableWithoutPasswordForm = async ({
         <div className="flex flex-wrap justify-end gap-2">
           {canConfirmWithPasskey ? (
             <Suspense fallback={<SkeletonButton className="w-32" />}>
-              <PasskeyConfirmation.Submit className={providerButtonClassName}>
+              <PasskeyConfirmation.Submit
+                className={buttonVariants({ variant: "outline" })}
+              >
                 <Message message="storefront.settings.mfa_disable_with_passkey" />
               </PasskeyConfirmation.Submit>
             </Suspense>
           ) : null}
           {canConfirmWithApple ? (
-            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-              <button
-                className={providerButtonClassName}
+            <Suspense fallback={<SkeletonButton className="w-24" />}>
+              <Button
                 name="provider"
                 type="submit"
                 value="apple"
+                variant="outline"
               >
                 <Message message="storefront.settings.mfa_disable_with_apple" />
-              </button>
+              </Button>
             </Suspense>
           ) : null}
           {canConfirmWithGoogle ? (
-            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-              <button
-                className={providerButtonClassName}
+            <Suspense fallback={<SkeletonButton className="w-24" />}>
+              <Button
                 name="provider"
                 type="submit"
                 value="google"
+                variant="outline"
               >
                 <Message message="storefront.settings.mfa_disable_with_google" />
-              </button>
+              </Button>
             </Suspense>
           ) : null}
         </div>

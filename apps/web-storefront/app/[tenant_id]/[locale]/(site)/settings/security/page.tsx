@@ -1,6 +1,12 @@
 import type { Locale } from "@publira/i18n";
 import * as ActionForm from "@publira/ui-components/action-form";
+import {
+  Button,
+  buttonVariants,
+  LinkButton,
+} from "@publira/ui-components/button";
 import { FormMessage } from "@publira/ui-components/form-message";
+import { Input } from "@publira/ui-components/input";
 import * as PasswordInput from "@publira/ui-components/password-input";
 import {
   Skeleton,
@@ -39,7 +45,6 @@ import {
   CancelButton,
   ConfirmationDialog,
   confirmationsFor,
-  confirmButtonClassName,
   CurrentPasswordField,
   PasswordlessDescription,
   ProviderConfirmButton,
@@ -69,12 +74,6 @@ export const generateMetadata = async (): Promise<Metadata> => {
 
   return { title: t("storefront.settings.tab_security") };
 };
-
-const fieldClassName =
-  "w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
-
-const submitClassName =
-  "inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90";
 
 /**
  * Both forms here ask an account with a password for it, so the two fields
@@ -123,9 +122,8 @@ const EmailAddressFields = () => (
           <Message message="storefront.settings.email_current_label" />
         </Suspense>
       </label>
-      <input
+      <Input
         autoComplete="email"
-        className={fieldClassName}
         id="currentEmail"
         name="currentEmail"
         placeholder="current@example.com"
@@ -140,9 +138,8 @@ const EmailAddressFields = () => (
           <Message message="storefront.settings.email_new_label" />
         </Suspense>
       </label>
-      <input
+      <Input
         autoComplete="email"
-        className={fieldClassName}
         id="newEmail"
         name="newEmail"
         placeholder="new@example.com"
@@ -169,7 +166,6 @@ const PasswordEmailChangeForm = ({ tenantId }: { tenantId: string }) => (
       <PasswordInput.Root>
         <PasswordInput.Control
           autoComplete="current-password"
-          className={fieldClassName}
           id="currentPassword"
           name="currentPassword"
           placeholder="********"
@@ -189,10 +185,10 @@ const PasswordEmailChangeForm = ({ tenantId }: { tenantId: string }) => (
     </div>
 
     <div className="flex justify-end">
-      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-        <button className={submitClassName} type="submit">
+      <Suspense fallback={<SkeletonButton className="w-24" />}>
+        <Button type="submit">
           <Message message="storefront.settings.email_change_submit" />
-        </button>
+        </Button>
       </Suspense>
     </div>
   </form>
@@ -260,33 +256,23 @@ const PasswordlessEmailChangeForm = async ({
         <div className="flex flex-wrap justify-end gap-2">
           {canConfirmWithPasskey ? (
             <Suspense fallback={<SkeletonButton className="w-32" />}>
-              <PasskeyConfirmation.Submit className={submitClassName}>
+              <PasskeyConfirmation.Submit className={buttonVariants()}>
                 <Message message="storefront.settings.email_change_with_passkey" />
               </PasskeyConfirmation.Submit>
             </Suspense>
           ) : null}
           {canConfirmWithApple ? (
-            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-              <button
-                className={submitClassName}
-                name="provider"
-                type="submit"
-                value="apple"
-              >
+            <Suspense fallback={<SkeletonButton className="w-24" />}>
+              <Button name="provider" type="submit" value="apple">
                 <Message message="storefront.settings.email_change_with_apple" />
-              </button>
+              </Button>
             </Suspense>
           ) : null}
           {canConfirmWithGoogle ? (
-            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-              <button
-                className={submitClassName}
-                name="provider"
-                type="submit"
-                value="google"
-              >
+            <Suspense fallback={<SkeletonButton className="w-24" />}>
+              <Button name="provider" type="submit" value="google">
                 <Message message="storefront.settings.email_change_with_google" />
-              </button>
+              </Button>
             </Suspense>
           ) : null}
         </div>
@@ -347,10 +333,10 @@ const PasswordSetSection = () => (
       </Suspense>
     </p>
     <div className="flex justify-end">
-      <Suspense fallback={<SkeletonLine className="h-9 w-56" />}>
-        <LocaleLink className={submitClassName} href="/reset-password">
+      <Suspense fallback={<SkeletonButton className="w-56" />}>
+        <LinkButton render={<LocaleLink href="/reset-password" />}>
           <Message message="storefront.settings.password_set_link" />
-        </LocaleLink>
+        </LinkButton>
       </Suspense>
     </div>
   </section>
@@ -392,7 +378,6 @@ const PasswordChangeSection = async () => {
           <PasswordInput.Root>
             <PasswordInput.Control
               autoComplete="current-password"
-              className={fieldClassName}
               id="passwordChangeCurrent"
               name="currentPassword"
               placeholder="********"
@@ -416,7 +401,6 @@ const PasswordChangeSection = async () => {
             <PasswordInput.Control
               aria-describedby="passwordChangeNewRequirement"
               autoComplete="new-password"
-              className={fieldClassName}
               id="passwordChangeNew"
               name="newPassword"
               placeholder="********"
@@ -453,7 +437,6 @@ const PasswordChangeSection = async () => {
           <PasswordInput.Root>
             <PasswordInput.Control
               autoComplete="new-password"
-              className={fieldClassName}
               id="passwordChangeConfirm"
               name="confirmPassword"
               placeholder="********"
@@ -468,10 +451,10 @@ const PasswordChangeSection = async () => {
         </div>
 
         <div className="flex justify-end">
-          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-            <button className={submitClassName} type="submit">
+          <Suspense fallback={<SkeletonButton className="w-24" />}>
+            <Button type="submit">
               <Message message="storefront.settings.password_change_submit" />
-            </button>
+            </Button>
           </Suspense>
         </div>
       </form>
@@ -485,9 +468,6 @@ const PasswordChangeSectionFallback = () => (
     <Skeleton className="h-56 w-full" />
   </section>
 );
-
-const linkedAccountButtonClassName =
-  "inline-flex rounded-md border border-border bg-background px-4 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50";
 
 /**
  * The Apple and Google accounts the reader signs in with, and a way to link
@@ -590,17 +570,17 @@ const LinkedAccountsSection = async () => {
                     { provider: name }
                   )}
                   trigger={
-                    <button
+                    <Button
                       aria-label={t(
                         "storefront.settings.linked_account_unlink_aria",
                         { provider: name }
                       )}
-                      className={linkedAccountButtonClassName}
                       disabled={keepsLast}
                       type="button"
+                      variant="outline"
                     >
                       {t("storefront.settings.linked_account_unlink")}
-                    </button>
+                    </Button>
                   }
                 >
                   <StepConfirmation
@@ -622,16 +602,16 @@ const LinkedAccountsSection = async () => {
                   <LocaleField />
                   <input name="tenantId" type="hidden" value={tenantId} />
                   <input name="provider" type="hidden" value={provider} />
-                  <button
+                  <Button
                     aria-label={t(
                       "storefront.settings.linked_account_link_aria",
                       { provider: name }
                     )}
-                    className={linkedAccountButtonClassName}
                     type="submit"
+                    variant="outline"
                   >
                     {t("storefront.settings.linked_account_link")}
-                  </button>
+                  </Button>
                 </form>
               )}
             </li>
@@ -678,7 +658,7 @@ const PasskeyAddStep = ({
   tenantId: string;
 }) => (
   <div className="flex justify-end">
-    <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+    <Suspense fallback={<SkeletonButton className="w-28" />}>
       <ConfirmationDialog
         description={
           confirmations.hasPassword ? (
@@ -695,9 +675,9 @@ const PasskeyAddStep = ({
           </Suspense>
         }
         trigger={
-          <button className={linkedAccountButtonClassName} type="button">
+          <Button type="button" variant="outline">
             <Message message="storefront.settings.passkey_add" />
-          </button>
+          </Button>
         }
       >
         {confirmations.hasPassword ? (
@@ -730,10 +710,7 @@ const PasskeyAddStep = ({
                 />
                 <PasskeyAddition.Added />
                 <Suspense fallback={<SkeletonButton className="w-40" />}>
-                  <PasskeyAddSubmit
-                    className={confirmButtonClassName}
-                    variant="outline"
-                  >
+                  <PasskeyAddSubmit className="w-full" variant="outline">
                     <Message message="storefront.settings.confirm_with_passkey" />
                   </PasskeyAddSubmit>
                 </Suspense>
@@ -782,10 +759,10 @@ const PasskeyResumeStep = ({ tenantId }: { tenantId: string }) => (
       <form action={discardPendingPasskeyRegistrationAction}>
         <LocaleField />
         <input name="tenantId" type="hidden" value={tenantId} />
-        <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
-          <button className={linkedAccountButtonClassName} type="submit">
+        <Suspense fallback={<SkeletonButton className="w-20" />}>
+          <Button type="submit" variant="outline">
             <Message message="storefront.settings.cancel" />
-          </button>
+          </Button>
         </Suspense>
       </form>
       <PasskeyAddition.AddForm confirmWith="pending">
@@ -822,13 +799,7 @@ const PasskeyNameStep = ({ tenantId }: { tenantId: string }) => (
           <Message message="storefront.settings.passkey_name_label" />
         </Suspense>
       </label>
-      <input
-        autoComplete="off"
-        className={fieldClassName}
-        id="passkeyName"
-        maxLength={64}
-        name="name"
-      />
+      <Input autoComplete="off" id="passkeyName" maxLength={64} name="name" />
       <p className="text-xs text-muted-foreground">
         <Suspense fallback={<SkeletonLine className="h-3 w-3/4" />}>
           <Message message="storefront.settings.passkey_name_description" />
@@ -837,7 +808,9 @@ const PasskeyNameStep = ({ tenantId }: { tenantId: string }) => (
     </div>
     <div className="flex flex-wrap justify-end gap-2">
       <Suspense fallback={<SkeletonButton className="w-20" />}>
-        <PasskeyAddition.SkipNaming className={linkedAccountButtonClassName}>
+        <PasskeyAddition.SkipNaming
+          className={buttonVariants({ variant: "outline" })}
+        >
           <Message message="storefront.settings.passkey_name_skip" />
         </PasskeyAddition.SkipNaming>
       </Suspense>
@@ -945,16 +918,16 @@ const PasskeysSection = async () => {
                     name,
                   })}
                   trigger={
-                    <button
+                    <Button
                       aria-label={t("storefront.settings.passkey_remove_aria", {
                         name,
                       })}
-                      className={linkedAccountButtonClassName}
                       disabled={keepsLast}
                       type="button"
+                      variant="outline"
                     >
                       {t("storefront.settings.passkey_remove")}
-                    </button>
+                    </Button>
                   }
                 >
                   <StepConfirmation

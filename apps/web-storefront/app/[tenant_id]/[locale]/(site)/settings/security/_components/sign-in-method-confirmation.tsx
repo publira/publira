@@ -1,9 +1,10 @@
 import * as ActionForm from "@publira/ui-components/action-form";
-import { Button } from "@publira/ui-components/button";
+import { Button, buttonVariants } from "@publira/ui-components/button";
 import * as Dialog from "@publira/ui-components/dialog";
 import * as Field from "@publira/ui-components/field";
 import * as PasswordInput from "@publira/ui-components/password-input";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
+import { cn } from "@publira/utils";
 import type { ReactElement, ReactNode } from "react";
 import { Suspense } from "react";
 
@@ -52,9 +53,6 @@ export const confirmationsFor = async (
     ),
   };
 };
-
-export const confirmButtonClassName =
-  "inline-flex w-full justify-center rounded-md border border-border bg-background px-4 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50";
 
 /**
  * The dialog a step is confirmed in, opened by `trigger`. A step that
@@ -152,18 +150,19 @@ export const ProviderConfirmButton = ({
   name?: string;
   provider: SignInProvider;
 }) => (
-  <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-    <button
-      className={confirmButtonClassName}
+  <Suspense fallback={<SkeletonButton className="w-full" />}>
+    <Button
+      className="w-full"
       name={name}
       type="submit"
       value={provider}
+      variant="outline"
     >
       <Message
         message="storefront.settings.confirm_with_provider"
         values={{ provider: SIGN_IN_PROVIDER_NAMES[provider] }}
       />
-    </button>
+    </Button>
   </Suspense>
 );
 
@@ -226,7 +225,9 @@ export const StepConfirmation = ({
             confirm={passkeyAction}
           >
             <Suspense fallback={<SkeletonButton className="w-40" />}>
-              <PasskeyConfirmation.Submit className={confirmButtonClassName}>
+              <PasskeyConfirmation.Submit
+                className={cn(buttonVariants({ variant: "outline" }), "w-full")}
+              >
                 <Message message="storefront.settings.confirm_with_passkey" />
               </PasskeyConfirmation.Submit>
             </Suspense>

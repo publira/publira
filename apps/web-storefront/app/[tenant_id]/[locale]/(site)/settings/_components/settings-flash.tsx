@@ -36,7 +36,7 @@ export const SettingsFlash = async ({
 
   return (
     <p
-      className={`rounded-md border px-4 py-3 text-sm ${
+      className={`rounded-control border px-4 py-3 text-sm ${
         success
           ? "border-success/30 bg-success/10 text-success"
           : "border-destructive/30 bg-destructive/10 text-destructive"

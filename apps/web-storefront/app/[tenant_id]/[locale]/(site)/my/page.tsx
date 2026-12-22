@@ -1,4 +1,9 @@
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import { LinkButton } from "@publira/ui-components/button";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -70,26 +75,23 @@ const MyPage = ({ searchParams }: MyPageProps) => (
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Suspense fallback={<SkeletonLine className="h-9 w-32" />}>
-            <LocaleLink
-              className="inline-flex rounded-md border border-border bg-background px-4 py-2 text-sm font-medium hover:bg-muted"
-              href="/my/library"
+          <Suspense fallback={<SkeletonButton className="w-32" />}>
+            <LinkButton
+              render={<LocaleLink href="/my/library" />}
+              variant="outline"
             >
               <Message message="storefront.my.to_library" />
-            </LocaleLink>
+            </LinkButton>
           </Suspense>
           {/* No skeleton: most readers are no Author, and the link is not
             there for them. */}
           <Suspense fallback={null}>
             <CreatorPagesLink />
           </Suspense>
-          <Suspense fallback={<SkeletonLine className="h-9 w-28" />}>
-            <LocaleLink
-              className="inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
-              href="/settings"
-            >
+          <Suspense fallback={<SkeletonButton className="w-28" />}>
+            <LinkButton render={<LocaleLink href="/settings" />}>
               <Message message="storefront.my.to_settings" />
-            </LocaleLink>
+            </LinkButton>
           </Suspense>
         </div>
       </div>

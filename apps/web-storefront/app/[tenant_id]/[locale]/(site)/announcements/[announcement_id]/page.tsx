@@ -1,5 +1,10 @@
 import type { Locale } from "@publira/i18n";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import { LinkButton } from "@publira/ui-components/button";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import { formatDateTime } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import {
@@ -208,13 +213,12 @@ const AnnouncementDetailBody = async (
           </p>
           {linkUrl ? (
             <div>
-              <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-                <LocaleLink
-                  className="inline-flex rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
-                  href={linkUrl}
-                >
+              <Suspense
+                fallback={<SkeletonButton className="w-24" size="sm" />}
+              >
+                <LinkButton render={<LocaleLink href={linkUrl} />} size="sm">
                   <Message message="storefront.announcements.open_link" />
-                </LocaleLink>
+                </LinkButton>
               </Suspense>
             </div>
           ) : null}

@@ -1,3 +1,4 @@
+import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatDateTime } from "@publira/utils";
@@ -87,26 +88,36 @@ export const NotificationList = async ({
   // the only way out is the first page (`proto/README.md`).
   const emptyState = token ? (
     <div className="grid gap-6">
-      <div className="rounded-xl border border-dashed border-border/70 bg-muted/20 p-5 text-center text-sm text-muted-foreground">
-        <p>{t("storefront.notifications.page_empty")}</p>
+      <EmptyState.Root>
+        <EmptyState.Heading>
+          <EmptyState.Title>
+            {t("storefront.notifications.page_empty")}
+          </EmptyState.Title>
+        </EmptyState.Heading>
         {previousToken || nextToken ? null : (
-          <LocaleLink
-            className="mt-4 inline-flex text-sm text-primary underline-offset-4 hover:underline"
-            href={notificationsListHref("")}
-          >
-            {t("storefront.notifications.first_page")}
-          </LocaleLink>
+          <EmptyState.Actions>
+            <LocaleLink
+              className="text-sm text-primary underline-offset-4 hover:underline"
+              href={notificationsListHref("")}
+            >
+              {t("storefront.notifications.first_page")}
+            </LocaleLink>
+          </EmptyState.Actions>
         )}
-      </div>
+      </EmptyState.Root>
       {previousToken || nextToken ? pagination : null}
     </div>
   ) : (
-    <div className="rounded-xl border border-dashed border-border/70 bg-muted/20 p-5 text-sm text-muted-foreground">
-      <p className="font-medium text-foreground">
-        {t("storefront.notifications.empty_title")}
-      </p>
-      <p className="mt-1">{t("storefront.notifications.empty_description")}</p>
-    </div>
+    <EmptyState.Root>
+      <EmptyState.Heading>
+        <EmptyState.Title>
+          {t("storefront.notifications.empty_title")}
+        </EmptyState.Title>
+        <EmptyState.Description>
+          {t("storefront.notifications.empty_description")}
+        </EmptyState.Description>
+      </EmptyState.Heading>
+    </EmptyState.Root>
   );
 
   return (
@@ -142,7 +153,7 @@ export const NotificationList = async ({
           <div className="grid gap-3">
             {notifications.map((item) => (
               <article
-                className="rounded-xl border border-border/70 bg-background p-4"
+                className="border border-border/70 bg-background p-4"
                 key={item.id}
               >
                 <div className="mb-2 flex items-center justify-between gap-3">

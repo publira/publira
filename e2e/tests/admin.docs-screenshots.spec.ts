@@ -805,7 +805,9 @@ test.describe("web-admin two-step verification documentation screenshots", () =>
       await expectDocsScreenshot(page, {
         locale,
         element: card,
-        mask: [recoveryCodes],
+        // The list is covered whole rather than code by code: a glyph of a
+        // code can reach past its own box, and the codes differ every run.
+        mask: [page.getByRole("list").filter({ has: recoveryCodes })],
         page: "console/setup/your-account",
         subject: "recovery-codes",
       });

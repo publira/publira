@@ -1,5 +1,6 @@
 import type { Locale } from "@publira/i18n";
 import { Button, LinkButton } from "@publira/ui-components/button";
+import { Input } from "@publira/ui-components/input";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatDate, formatPlainDate } from "@publira/utils";
 import type { Metadata } from "next";
@@ -102,13 +103,7 @@ const BirthDateRow = async ({
       <label className="text-sm font-medium" htmlFor="birthDate">
         {t("storefront.settings.birth_date_label")}
       </label>
-      <input
-        autoComplete="bday"
-        className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
-        id="birthDate"
-        name="birthDate"
-        type="date"
-      />
+      <Input autoComplete="bday" id="birthDate" name="birthDate" type="date" />
       <p className="text-xs text-muted-foreground">
         {t("storefront.settings.birth_date_help")}
       </p>
@@ -158,8 +153,7 @@ const ProfileSection = async () => {
           <label htmlFor="name" className="text-sm font-medium">
             {t("storefront.settings.name_label")}
           </label>
-          <input
-            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+          <Input
             defaultValue={displayName}
             id="name"
             maxLength={100}
@@ -181,12 +175,7 @@ const ProfileSection = async () => {
         />
 
         <div className="flex justify-end">
-          <button
-            className="inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
-            type="submit"
-          >
-            {t("storefront.settings.save")}
-          </button>
+          <Button type="submit">{t("storefront.settings.save")}</Button>
         </div>
       </form>
     </section>

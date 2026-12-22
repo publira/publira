@@ -1,3 +1,4 @@
+import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatDateTime } from "@publira/utils";
@@ -121,11 +122,15 @@ const AnnouncementsEmptyState = ({
 }) => {
   if (!token) {
     return (
-      <div className="rounded-xl border border-dashed border-border/70 bg-muted/20 p-5 text-sm text-muted-foreground">
-        <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>
-          <Message message="storefront.announcements.list_empty" />
-        </Suspense>
-      </div>
+      <EmptyState.Root>
+        <EmptyState.Heading>
+          <EmptyState.Title>
+            <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+              <Message message="storefront.announcements.list_empty" />
+            </Suspense>
+          </EmptyState.Title>
+        </EmptyState.Heading>
+      </EmptyState.Root>
     );
   }
 
@@ -134,23 +139,27 @@ const AnnouncementsEmptyState = ({
   // the only way out is the first page (`proto/README.md`).
   return (
     <div className="grid gap-6">
-      <div className="rounded-xl border border-dashed border-border/70 bg-muted/20 p-5 text-center text-sm text-muted-foreground">
-        <p>
-          <Suspense fallback={<SkeletonLine className="mx-auto h-4 w-56" />}>
-            <Message message="storefront.announcements.page_empty" />
-          </Suspense>
-        </p>
+      <EmptyState.Root>
+        <EmptyState.Heading>
+          <EmptyState.Title>
+            <Suspense fallback={<SkeletonLine className="h-5 w-56" />}>
+              <Message message="storefront.announcements.page_empty" />
+            </Suspense>
+          </EmptyState.Title>
+        </EmptyState.Heading>
         {previousToken || nextToken ? null : (
-          <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
-            <LocaleLink
-              className="mt-4 inline-flex text-sm text-primary underline-offset-4 hover:underline"
-              href={announcementsListHref("")}
-            >
-              <Message message="storefront.announcements.first_page" />
-            </LocaleLink>
-          </Suspense>
+          <EmptyState.Actions>
+            <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+              <LocaleLink
+                className="text-sm text-primary underline-offset-4 hover:underline"
+                href={announcementsListHref("")}
+              >
+                <Message message="storefront.announcements.first_page" />
+              </LocaleLink>
+            </Suspense>
+          </EmptyState.Actions>
         )}
-      </div>
+      </EmptyState.Root>
       {previousToken || nextToken ? (
         <AnnouncementsPagination
           nextToken={nextToken}
@@ -263,7 +272,7 @@ const AnnouncementsSection = async ({
           <div className="grid gap-3">
             {result.announcements.map((announcement) => (
               <article
-                className="rounded-xl border border-border/70 bg-background p-4"
+                className="border border-border/70 bg-background p-4"
                 key={announcement.id}
               >
                 <div className="mb-2 flex items-center justify-between gap-3">

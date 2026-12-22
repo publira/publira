@@ -27,7 +27,7 @@ const NotificationBellSkeleton = () => (
     aria-hidden="true"
     className="inline-flex size-9 items-center justify-center pointer-coarse:size-11"
   >
-    <SkeletonLine className="size-5 rounded" />
+    <SkeletonLine className="size-5" />
   </span>
 );
 

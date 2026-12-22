@@ -77,7 +77,7 @@ export const MfaEnrollmentSecretText = () => {
   const enrollment = use(MfaEnrollmentContext);
 
   return (
-    <code className="block font-mono text-sm tracking-wider break-all text-foreground">
+    <code className="block font-mono text-sm break-all text-foreground">
       {enrollment?.secret}
     </code>
   );
