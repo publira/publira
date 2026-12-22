@@ -2,7 +2,7 @@
 title: Object storage
 description: Choose the bucket every uploaded image is kept in, how Publira signs in to it, and how images are delivered and cached.
 published: 2026-10-06
-updated: 2026-12-19
+updated: 2026-12-22
 ---
 
 Every image the install keeps — covers, episode pages, author photos, each tenant's logo — is stored in one bucket shared by every tenant: an S3-compatible one, or a Google Cloud Storage bucket reached through Cloud Storage's own API. `publiractl setup` saved that bucket. This page explains each of its settings, how to test them, and how to change them later, and how the stored images reach readers.
@@ -114,7 +114,7 @@ publiractl storage show
 
 ### When a change takes effect
 
-Every process reads the settings again every 30 seconds, so a save reaches all of them within a minute, with no restart. Each save and each test is recorded in **Audit logs**.
+Every process reads the settings again every 30 seconds, so a save reaches all of them within 30 seconds, with no restart. Each save and each test is recorded in **Audit logs**.
 
 ### Moving to another bucket
 
@@ -132,7 +132,7 @@ Nothing in the install touches the old bucket after the save. Keep it until the 
 
 ### Rotating the access key
 
-Issue a new key with your provider, save it with `storage set` or **Replace access key**, test it, and only then revoke the old key. The processes move onto the new one within a minute, so revoking the old key sooner leaves a window in which uploads and image reads fail. A saved service account key is rotated the same way: create a new key for the service account, save it with `storage set --service-account-key-file` or **Replace key**, test it, and then delete the old one.
+Issue a new key with your provider, save it with `storage set` or **Replace access key**, test it, and only then revoke the old key. The processes move onto the new one within 30 seconds of the save, so revoking the old key sooner leaves a window in which uploads and image reads fail. Work that began before then, such as an upload of several pages, finishes with the old key, so let it end first as well. A saved service account key is rotated the same way: create a new key for the service account, save it with `storage set --service-account-key-file` or **Replace key**, test it, and then delete the old one.
 
 ## How images reach readers
 

@@ -83,7 +83,7 @@ Saving **PostgreSQL**, or `publiractl search set --engine sql`, moves the search
 
 ### When the change reaches every process
 
-`publira server` and `publira worker` read the settings again every 30 seconds, so a move reaches every instance within a minute, with no restart. Each save and each test is recorded in **Audit logs**.
+`publira server` and `publira worker` read the settings again every 30 seconds, so a move reaches every instance within 30 seconds, with no restart. Each save and each test is recorded in **Audit logs**.
 
 ## Text analysis
 
