@@ -31,15 +31,18 @@ import {
   VIEWER_EPISODE_TITLE,
   VIEWER_PAGE_COUNT,
   VIEWER_PROGRESS_LABEL,
-  episodePageLabel,
   lastPageNamed,
   showsLastPage,
   viewerPageImageId,
-  viewerPageLabel,
 } from "../src/scenarios/viewer-pages";
 import { signInAsMember } from "../src/storefront";
 import { storefrontPath, WEB_STOREFRONT_BASE_URL } from "../src/urls";
-import { revealViewerControls, turnToEndPage } from "../src/viewer";
+import {
+  episodePageCanvas,
+  revealViewerControls,
+  turnToEndPage,
+  viewerPageCanvas,
+} from "../src/viewer";
 
 const seriesPath = `/series/${SEED_TENANT.series.publicId}`;
 
@@ -236,7 +239,7 @@ const episodeReadReported = (page: Page): Promise<Response> =>
   );
 
 const pageCanvas = (page: Page, pageNumber: number) =>
-  page.locator(`canvas[aria-label="${viewerPageLabel(pageNumber)}"]`);
+  viewerPageCanvas(page, pageNumber);
 
 const expectFirstPageDrawn = (page: Page): Promise<void> =>
   expect(pageCanvas(page, 1)).toHaveAttribute("data-page-status", "loaded");
@@ -827,9 +830,7 @@ test.describe("web-storefront episode reading", () => {
         page.getByRole("heading", { level: 1, name: NEXT_EPISODE_TITLE })
       ).toBeVisible();
       await expect(
-        page.locator(
-          `canvas[aria-label="${episodePageLabel(NEXT_EPISODE_TITLE, 1)}"]`
-        )
+        episodePageCanvas(page, NEXT_EPISODE_TITLE, 1)
       ).toHaveAttribute("data-page-status", "loaded");
     };
 
@@ -1015,9 +1016,7 @@ test.describe("web-storefront episode reading", () => {
     // The paid last episode is gated, so its pages are read on a free one.
     await page.goto(storefrontPath(FREE_LAST_EPISODE_PATH));
     await expect(
-      page.locator(
-        `canvas[aria-label="${episodePageLabel(FREE_LAST_EPISODE_TITLE, 1)}"]`
-      )
+      episodePageCanvas(page, FREE_LAST_EPISODE_TITLE, 1)
     ).toHaveAttribute("data-page-status", "loaded");
 
     await expect(

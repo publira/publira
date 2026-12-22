@@ -18,7 +18,6 @@ import {
   STOREFRONT_SUBSCRIPTIONS_SCENARIO,
   STOREFRONT_SUBSCRIPTIONS_SERIES,
 } from "../src/scenarios/storefront-subscriptions";
-import { episodePageLabel } from "../src/scenarios/viewer-pages";
 import { signInAsMember } from "../src/storefront";
 import { createStripePrice, registerStripeWebhook } from "../src/stripe";
 import {
@@ -26,6 +25,7 @@ import {
   WEB_ADMIN_SUBSCRIPTIONS_BASE_URL,
   WEB_STOREFRONT_SUBSCRIPTIONS_BASE_URL,
 } from "../src/urls";
+import { episodePageCanvas } from "../src/viewer";
 
 /**
  * A reader subscribing to a plan of a label through Stripe Checkout, against
@@ -205,9 +205,7 @@ test.describe("web-storefront subscriptions", () => {
 
     await page.goto(storefrontUrl(episodePath));
     await expect(
-      page.locator(
-        `canvas[aria-label="${episodePageLabel(STOREFRONT_SUBSCRIPTIONS_EPISODE.title, 1)}"]`
-      )
+      episodePageCanvas(page, STOREFRONT_SUBSCRIPTIONS_EPISODE.title, 1)
     ).toBeVisible();
     await expect(page.getByText("You cannot read this episode")).toHaveCount(0);
 

@@ -16,13 +16,13 @@ import {
   PAYJP_CHECKOUT_READER,
   PAYJP_CHECKOUT_SCENARIO,
 } from "../src/scenarios/payjp-checkout";
-import { episodePageLabel } from "../src/scenarios/viewer-pages";
 import { signInAsMember } from "../src/storefront";
 import {
   PAYJP_BASE_URL,
   WEB_ADMIN_PAYJP_BASE_URL,
   WEB_STOREFRONT_PAYJP_BASE_URL,
 } from "../src/urls";
+import { episodePageCanvas } from "../src/viewer";
 
 /**
  * A reader buying an episode through PAY.JP, against the stack's stand-in for
@@ -128,9 +128,7 @@ test.describe("web-storefront PAY.JP checkout", () => {
         url.searchParams.get("checkout") === "success"
     );
     await expect(
-      page.locator(
-        `canvas[aria-label="${episodePageLabel(PAYJP_CHECKOUT_EPISODE.title, 1)}"]`
-      )
+      episodePageCanvas(page, PAYJP_CHECKOUT_EPISODE.title, 1)
     ).toBeVisible();
     await expect(page.getByText("You cannot read this episode")).toHaveCount(0);
     expect(purchasesOf(PAYJP_CHECKOUT_READER.email)).toBe(1);

@@ -18,13 +18,13 @@ import {
   PAYPAY_CHECKOUT_SCENARIO,
   PAYPAY_CHECKOUT_TENANT,
 } from "../src/scenarios/paypay-checkout";
-import { episodePageLabel } from "../src/scenarios/viewer-pages";
 import { signInAsMember } from "../src/storefront";
 import {
   PAYPAY_BASE_URL,
   WEB_ADMIN_PAYPAY_BASE_URL,
   WEB_STOREFRONT_PAYPAY_BASE_URL,
 } from "../src/urls";
+import { episodePageCanvas } from "../src/viewer";
 
 /**
  * A reader buying an episode through PayPay, against the stack's stand-in for
@@ -137,9 +137,7 @@ test.describe("web-storefront PayPay checkout", () => {
         url.searchParams.get("checkout") === "success"
     );
     await expect(
-      page.locator(
-        `canvas[aria-label="${episodePageLabel(PAYPAY_CHECKOUT_EPISODE.title, 1)}"]`
-      )
+      episodePageCanvas(page, PAYPAY_CHECKOUT_EPISODE.title, 1)
     ).toBeVisible();
     await expect(page.getByText("You cannot read this episode")).toHaveCount(0);
     expect(purchasesOf(PAYPAY_CHECKOUT_READER.email)).toBe(1);

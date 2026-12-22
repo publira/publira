@@ -11,6 +11,7 @@ import {
   tapViewerControlsOut,
 } from "../src/tablet";
 import { storefrontPath } from "../src/urls";
+import { drawnPageCanvas } from "../src/viewer";
 
 /**
  * The storefront on a tablet, driven by touch: the project runs these under an
@@ -96,9 +97,7 @@ test.describe("web-storefront comic viewer on a tablet", () => {
     page,
   }) => {
     await page.goto(storefrontPath(VIEWER_EPISODE_PATH));
-    await expect(
-      page.locator('canvas[data-page-status="loaded"]').first()
-    ).toBeVisible();
+    await expect(drawnPageCanvas(page)).toBeVisible();
 
     await tapViewerControlsOut(page);
     const toolbar = page.locator(".pcv-toolbar");
@@ -132,9 +131,7 @@ test.describe("web-storefront comic viewer on a tablet", () => {
     page,
   }) => {
     await page.goto(storefrontPath(VIEWER_EPISODE_PATH));
-    await expect(
-      page.locator('canvas[data-page-status="loaded"]').first()
-    ).toBeVisible();
+    await expect(drawnPageCanvas(page)).toBeVisible();
 
     const currentSlot = page
       .locator('.pcv-viewport [data-rail-slot="current"] [data-view-mode]')

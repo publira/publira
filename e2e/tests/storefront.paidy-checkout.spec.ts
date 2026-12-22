@@ -20,12 +20,12 @@ import {
   PAIDY_CHECKOUT_READERS,
   PAIDY_CHECKOUT_SCENARIO,
 } from "../src/scenarios/paidy-checkout";
-import { episodePageLabel } from "../src/scenarios/viewer-pages";
 import { signInAsMember } from "../src/storefront";
 import {
   WEB_ADMIN_PAIDY_BASE_URL,
   WEB_STOREFRONT_PAIDY_BASE_URL,
 } from "../src/urls";
+import { episodePageCanvas } from "../src/viewer";
 
 /**
  * Readers buying an episode through Paidy, against the stack's stand-in for
@@ -173,9 +173,7 @@ test.describe("web-storefront Paidy checkout", () => {
 
     await page.waitForURL(backOnEpisode("success"));
     await expect(
-      page.locator(
-        `canvas[aria-label="${episodePageLabel(PAIDY_CHECKOUT_EPISODE.title, 1)}"]`
-      )
+      episodePageCanvas(page, PAIDY_CHECKOUT_EPISODE.title, 1)
     ).toBeVisible();
     await expect(page.getByText("You cannot read this episode")).toHaveCount(0);
     expect(purchasesOf(PAIDY_CHECKOUT_READERS.payer.email)).toBe(1);

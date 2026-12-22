@@ -8,13 +8,10 @@ import {
 } from "../src/scenarios/creator-reader";
 import { SEED_MEMBER } from "../src/scenarios/member-announcements";
 import { SEED_TENANT } from "../src/scenarios/multi-tenant";
-import {
-  VIEWER_EPISODE_PATH,
-  episodePageLabel,
-} from "../src/scenarios/viewer-pages";
+import { VIEWER_EPISODE_PATH } from "../src/scenarios/viewer-pages";
 import { signInAsMember } from "../src/storefront";
 import { WEB_STOREFRONT_BASE_URL } from "../src/urls";
-import { turnToEndPage } from "../src/viewer";
+import { episodePageCanvas, turnToEndPage } from "../src/viewer";
 
 const paidEpisodePath = `/series/${SEED_TENANT.series.publicId}/episodes/${SEED_TENANT.series.paidEpisodeId}`;
 
@@ -22,9 +19,7 @@ const CREATOR_ACCESS = "Open to you as its author";
 
 /** The canvas the viewer lays out for the paid episode's first page. */
 const paidFirstPage = (page: Page) =>
-  page.locator(
-    `canvas[aria-label="${episodePageLabel(SEED_TENANT.series.paidEpisodeTitle, 1)}"]`
-  );
+  episodePageCanvas(page, SEED_TENANT.series.paidEpisodeTitle, 1);
 
 const endPage = (page: Page) =>
   page.getByRole("region", { exact: true, name: "The end" });

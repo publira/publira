@@ -9,9 +9,9 @@ import {
   STAFF_READER_MEMBER,
   STAFF_READER_SCENARIO,
 } from "../src/scenarios/staff-reader";
-import { episodePageLabel } from "../src/scenarios/viewer-pages";
 import { signInAsMember } from "../src/storefront";
 import { WEB_STOREFRONT_BASE_URL } from "../src/urls";
+import { episodePageCanvas } from "../src/viewer";
 
 const paidEpisodePath = `/series/${SEED_TENANT.series.publicId}/episodes/${SEED_TENANT.series.paidEpisodeId}`;
 
@@ -20,9 +20,7 @@ const STAFF_ACCESS =
 
 /** The canvas the viewer lays out for the paid episode's first page. */
 const paidFirstPage = (page: Page) =>
-  page.locator(
-    `canvas[aria-label="${episodePageLabel(SEED_TENANT.series.paidEpisodeTitle, 1)}"]`
-  );
+  episodePageCanvas(page, SEED_TENANT.series.paidEpisodeTitle, 1);
 
 /**
  * What the storefront shows on the priced `Seed Episode 001-10` to a member of

@@ -28,7 +28,6 @@ import {
   episodeRentalPath,
   episodeRentalsSeriesPath,
 } from "../src/scenarios/episode-rentals";
-import { episodePageLabel } from "../src/scenarios/viewer-pages";
 import { apiServerLogLines } from "../src/server-log";
 import { signInAsMember } from "../src/storefront";
 import { registerStripeWebhook } from "../src/stripe";
@@ -37,7 +36,7 @@ import {
   WEB_ADMIN_RENTALS_BASE_URL,
   WEB_STOREFRONT_RENTALS_BASE_URL,
 } from "../src/urls";
-import { turnToEndPage } from "../src/viewer";
+import { episodePageCanvas, turnToEndPage } from "../src/viewer";
 import {
   subscribeWebhookReceiver,
   webhookReceiverDeliveries,
@@ -161,11 +160,17 @@ const lockedMessage = (page: Page) =>
     .getByRole("region", { name: "Episode body" })
     .getByText("You cannot read this episode");
 
+/**
+ * What the episode says to a reader back from paying, once it names the amount.
+ * That part streams in after the rest, so it is looked for inside the notice
+ * for the reason {@link lockedMessage} gives.
+ */
+const paidNotice = (page: Page) =>
+  page.getByRole("status").filter({ hasText: "Amount paid" });
+
 /** The episode's first page drawn, which only a reader it is open to sees. */
 const expectEpisodeOpen = async (page: Page, title: string) => {
-  await expect(
-    page.locator(`canvas[aria-label="${episodePageLabel(title, 1)}"]`)
-  ).toBeVisible();
+  await expect(episodePageCanvas(page, title, 1)).toBeVisible();
   await expect(lockedMessage(page)).toHaveCount(0);
 };
 
@@ -774,9 +779,10 @@ test.describe("web-storefront checkout", () => {
         // page offers no code input of its own.
         await expect(page.getByLabel("Add promotion code")).toHaveCount(0);
         await payAndReturn(page, EPISODE_RENTALS_EPISODE.title, "¥150");
-        await expect(page.getByText("Amount paid")).toBeVisible();
+        const notice = paidNotice(page);
+        await expect(notice).toBeVisible();
         await expect(
-          page.getByText(`Code ${code}`, { exact: true })
+          notice.getByText(`Code ${code}`, { exact: true })
         ).toBeVisible();
 
         const card = await libraryCard(page);

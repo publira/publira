@@ -6,13 +6,12 @@ import { openStorefrontLocaleMenu } from "../src/locale";
 import { SEED_MEMBER } from "../src/scenarios/member-announcements";
 import { SEED_TENANT } from "../src/scenarios/multi-tenant";
 import {
-  episodePageLabel,
   showsLastPage,
   VIEWER_PROGRESS_LABEL,
 } from "../src/scenarios/viewer-pages";
 import { signInAsMember } from "../src/storefront";
 import { WEB_STOREFRONT_BASE_URL } from "../src/urls";
-import { revealViewerControls } from "../src/viewer";
+import { episodePageCanvas, revealViewerControls } from "../src/viewer";
 
 const paidEpisodePath = `/series/${SEED_TENANT.series.publicId}/episodes/${SEED_TENANT.series.paidEpisodeId}`;
 
@@ -101,9 +100,10 @@ test.describe("web-storefront controls for a reader with records", () => {
       EPISODE_PATH,
       WEB_STOREFRONT_BASE_URL
     );
-    await expect(
-      page.locator(`canvas[aria-label="${episodePageLabel(EPISODE_TITLE, 1)}"]`)
-    ).toHaveAttribute("data-page-status", "loaded");
+    await expect(episodePageCanvas(page, EPISODE_TITLE, 1)).toHaveAttribute(
+      "data-page-status",
+      "loaded"
+    );
     await expect(readingProgress(page)).toHaveAttribute(
       "aria-valuetext",
       showsLastPage(1)
