@@ -13,7 +13,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/config v1.34.2
 	github.com/aws/aws-sdk-go-v2/credentials v1.22.2
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.119.2
-	github.com/aws/smithy-go v1.31.2
+	github.com/aws/smithy-go v1.32.0
 	github.com/cenkalti/backoff/v7 v7.0.3
 	github.com/go-webauthn/webauthn v0.18.2
 	github.com/golang-jwt/jwt/v5 v5.4.0
