@@ -34,6 +34,7 @@ import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
 
 import { ExportTooLargeNotice } from "../_components/export-too-large-notice";
 import { PeriodForm } from "../_components/period-form";
+import { SortFields } from "../_components/sort-fields";
 import { SortHead } from "../_components/sort-head";
 import { formatCount, formatRating } from "../_lib/format";
 import {
@@ -46,7 +47,9 @@ import {
   sortRows,
   sortSearchParams,
 } from "../_lib/sort";
-import type { SortColumns, SortState, SortValue } from "../_lib/sort";
+import type { SortColumns, SortState } from "../_lib/sort";
+import { audienceValue } from "./_lib/audience-value";
+import type { AudienceColumn } from "./_lib/audience-value";
 
 type AudiencePageProps = PageProps<"/[tenant_id]/[locale]/analytics/audience">;
 
@@ -60,18 +63,6 @@ export const generateMetadata = async (): Promise<Metadata> => {
 
 export const generateStaticParams = () =>
   createPlaceholderStaticParams("tenant_id");
-
-type AudienceColumn =
-  | "completions"
-  | "date"
-  | "followed"
-  | "followers"
-  | "rating"
-  | "rating_count"
-  | "reactions"
-  | "series"
-  | "unfollowed"
-  | "views";
 
 const figureColumns = {
   completions: "desc",
@@ -102,58 +93,6 @@ const audienceTables: Record<
 const audienceGroups = ["day", "series"] as const;
 
 const groupSchema = searchParamEnum(audienceGroups, { fallback: "day" });
-
-const audienceValue = (
-  row: AudienceStatsItem,
-  column: AudienceColumn
-): SortValue => {
-  switch (column) {
-    case "completions": {
-      return row.completeCount;
-    }
-
-    case "date": {
-      return row.date;
-    }
-
-    case "followed": {
-      return row.followedCount;
-    }
-
-    case "followers": {
-      return row.followerCount;
-    }
-
-    case "rating": {
-      // An unrated series sorts below every rated one, whichever way.
-      return row.ratingAverage ?? 0;
-    }
-
-    case "rating_count": {
-      return row.ratingCount;
-    }
-
-    case "reactions": {
-      return row.reactionCount;
-    }
-
-    case "series": {
-      return row.seriesTitle;
-    }
-
-    case "unfollowed": {
-      return row.unfollowedCount;
-    }
-
-    case "views": {
-      return row.viewCount;
-    }
-
-    default: {
-      return column satisfies never;
-    }
-  }
-};
 
 const AudienceSkeleton = () => (
   <ConsoleSection.Stack>
@@ -333,6 +272,7 @@ const AudienceContent = async ({
       {group === "day" ? null : (
         <input name="group" type="hidden" value={group} />
       )}
+      <SortFields sort={sort} />
     </PeriodForm>
   );
 

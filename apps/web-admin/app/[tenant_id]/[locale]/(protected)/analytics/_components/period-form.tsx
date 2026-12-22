@@ -12,8 +12,8 @@ import type { AnalyticsPeriod } from "../_lib/period";
 
 interface PeriodFormProps {
   /**
-   * The hidden fields that carry the rest of the screen's state — the
-   * breakdown, the sort — so choosing a period keeps them.
+   * The fields that carry the rest of the screen's state — the breakdown, the
+   * sort, the series — so choosing a period keeps them.
    */
   children?: ReactNode;
   period: AnalyticsPeriod;
