@@ -47,6 +47,7 @@ import 'package:publira/viewer/episode_end_panel.dart';
 import 'package:publira/viewer/episode_gate_frame.dart';
 import 'package:publira/viewer/episode_read_recorder.dart';
 import 'package:publira/viewer/episode_reader.dart';
+import 'package:publira/viewer/filled_button_on_black.dart';
 import 'package:publira/viewer/reading_position.dart';
 import 'package:publira/viewer/screen_capture_notice.dart';
 import 'package:publira/wait_free/wait_free_offer.dart';
@@ -670,7 +671,7 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
             title: messages.viewerTitle,
             body: const Center(
               key: ValueKey('episode-viewer-loading'),
-              child: CircularProgressIndicator(),
+              child: CircularProgressIndicator(color: Colors.white),
             ),
           );
         }
@@ -684,6 +685,7 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
                 key: ObjectKey(snapshot.error),
                 wait: failureRetryAfter(snapshot.error),
                 builder: (context, held) => FilledButton(
+                  style: filledButtonOnBlack,
                   onPressed: held ? null : _reload,
                   child: AutospacedText(messages.commonRetry),
                 ),

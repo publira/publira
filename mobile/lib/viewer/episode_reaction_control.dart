@@ -11,6 +11,7 @@ import 'package:publira/models/series_item.dart';
 import 'package:publira/navigation/app_tabs.dart';
 import 'package:publira/router.dart';
 import 'package:publira/typography/autospaced_text.dart';
+import 'package:publira/viewer/filled_button_on_black.dart';
 
 /// The one-way reaction a reader can give after finishing an episode.
 ///
@@ -216,6 +217,10 @@ class _EpisodeReactionControlState extends State<EpisodeReactionControl> {
         if (!signedIn)
           OutlinedButton.icon(
             key: const ValueKey('episode-reaction-sign-in'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.white,
+              side: const BorderSide(color: Colors.white24),
+            ),
             onPressed: () => context.pushInTab(AppRoutes.signIn),
             icon: const Icon(Icons.favorite_border),
             label: AutospacedText(messages.viewerReactionSignIn),
@@ -226,6 +231,7 @@ class _EpisodeReactionControlState extends State<EpisodeReactionControl> {
             wait: failureRetryAfter(error),
             builder: (context, held) => FilledButton.icon(
               key: const ValueKey('episode-reaction-press'),
+              style: filledButtonOnBlack,
               onPressed:
                   held ||
                       _loading ||
@@ -274,7 +280,9 @@ class _EpisodeReactionControlState extends State<EpisodeReactionControl> {
                     messages.viewerReactionFailed,
                   ),
             textAlign: TextAlign.center,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+            // The theme's error colour is chosen against the theme's own
+            // background, so the viewer's errors are set in white.
+            style: const TextStyle(color: Colors.white),
           ),
         ],
         const SizedBox(height: 24),
