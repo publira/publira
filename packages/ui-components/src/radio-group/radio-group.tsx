@@ -1,9 +1,7 @@
 "use client";
 
-import {
-  Radio as BaseRadio,
-  RadioGroup as BaseRadioGroup,
-} from "@base-ui/react";
+import { Radio as BaseRadio } from "@base-ui/react/radio";
+import { RadioGroup as BaseRadioGroup } from "@base-ui/react/radio-group";
 import { cn } from "@publira/utils";
 import type { JSX, ReactNode } from "react";
 import { useId } from "react";
@@ -19,14 +17,12 @@ interface RadioGroupItem {
 
 export type RadioGroupProps = Omit<BaseRadioGroup.Props<string>, "children"> & {
   className?: string;
-  itemClassName?: string;
   items: readonly RadioGroupItem[];
 };
 
 export const RadioGroup = ({
   className,
   disabled,
-  itemClassName,
   items,
   ...props
 }: RadioGroupProps): JSX.Element => {
@@ -51,10 +47,7 @@ export const RadioGroup = ({
         return (
           <label
             key={item.value}
-            className={cn(
-              "flex cursor-pointer items-start gap-3 rounded-control border border-input bg-card px-3 py-2 text-sm transition-colors duration-state ease-state hover:bg-muted has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50",
-              itemClassName
-            )}
+            className="flex cursor-pointer items-start gap-3 rounded-control border border-input bg-card px-3 py-2 text-sm transition-colors duration-state ease-state hover:bg-muted has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50"
           >
             <BaseRadio.Root
               aria-describedby={item.description ? descriptionId : undefined}

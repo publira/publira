@@ -1,19 +1,16 @@
 "use client";
 
-import { Switch as BaseSwitch } from "@base-ui/react";
+import { Switch as BaseSwitch } from "@base-ui/react/switch";
 import { cn } from "@publira/utils";
 import type { JSX } from "react";
 
 import { useFieldsetDisabled } from "../fieldset/fieldset";
 
-export type SwitchProps = BaseSwitch.Root.Props & {
-  thumbClassName?: string;
-};
+export type SwitchProps = BaseSwitch.Root.Props;
 
 export const Switch = ({
   className,
   disabled,
-  thumbClassName,
   ...props
 }: SwitchProps): JSX.Element => {
   const fieldsetDisabled = useFieldsetDisabled();
@@ -27,12 +24,7 @@ export const Switch = ({
         className
       )}
     >
-      <BaseSwitch.Thumb
-        className={cn(
-          "pointer-events-none block size-4 translate-x-0.5 rounded-control bg-card transition-transform duration-state ease-state data-[checked]:translate-x-4 data-[checked]:bg-primary-foreground motion-reduce:transition-none",
-          thumbClassName
-        )}
-      />
+      <BaseSwitch.Thumb className="pointer-events-none block size-4 translate-x-0.5 rounded-control bg-card transition-transform duration-state ease-state data-[checked]:translate-x-4 data-[checked]:bg-primary-foreground motion-reduce:transition-none" />
     </BaseSwitch.Root>
   );
 };
