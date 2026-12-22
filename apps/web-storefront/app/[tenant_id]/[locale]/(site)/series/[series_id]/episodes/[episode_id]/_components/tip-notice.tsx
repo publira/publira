@@ -2,9 +2,9 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { ReturnNoticeCleaner } from "#components/return-notice-cleaner";
 
 import type { PurchaseSearchParams } from "../_lib/purchase-search-params";
-import { TipReturnCleaner } from "./tip-return-cleaner";
 
 const TipOutcome = ({ tip }: { tip: PurchaseSearchParams["tip"] }) => {
   if (tip === "success") {
@@ -39,6 +39,8 @@ const TipOutcome = ({ tip }: { tip: PurchaseSearchParams["tip"] }) => {
   );
 };
 
+const RETURN_PARAMS = ["tip", "session_id"] as const;
+
 /**
  * What the episode says to a reader coming back from tipping its Authors. It
  * says it once: the query is taken off the URL, so a reload or a shared link
@@ -48,6 +50,6 @@ export const TipNotice = ({ tip }: { tip: PurchaseSearchParams["tip"] }) =>
   tip ? (
     <>
       <TipOutcome tip={tip} />
-      <TipReturnCleaner />
+      <ReturnNoticeCleaner params={RETURN_PARAMS} />
     </>
   ) : null;

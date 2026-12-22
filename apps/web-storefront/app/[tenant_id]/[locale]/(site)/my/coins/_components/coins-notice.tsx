@@ -2,28 +2,18 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { ReturnNoticeCleaner } from "#components/return-notice-cleaner";
 
 import { parseCoinsSearchParams } from "../_lib/search-params";
-import type { CoinsPageSearchParams } from "../_lib/search-params";
+import type {
+  CoinsPageSearchParams,
+  CoinsSearchParams,
+} from "../_lib/search-params";
 
-/**
- * What `/my/coins` says to a reader coming back from buying a pack. A reader
- * who arrived any other way sees nothing.
- *
- * A paid checkout is worded as a payment still being confirmed: the coins are
- * granted by the payment provider's notification, so the balance may not show
- * them on this very request.
- */
-export const CoinsNotice = async ({
+const CoinsOutcome = ({
+  checkout,
   coinName,
-  searchParams,
-}: {
-  /** The tenant's word for its coins in the reader's locale. */
-  coinName: string;
-  searchParams: CoinsPageSearchParams;
-}) => {
-  const { checkout } = parseCoinsSearchParams(await searchParams);
-
+}: Pick<CoinsSearchParams, "checkout"> & { coinName: string }) => {
   if (checkout === "success") {
     return (
       <output className="block rounded-control border border-success px-4 py-3 text-sm text-success">
@@ -74,4 +64,32 @@ export const CoinsNotice = async ({
   }
 
   return null;
+};
+
+const RETURN_PARAMS = ["checkout", "coin_pack", "session_id"] as const;
+
+/**
+ * What `/my/coins` says to a reader coming back from buying a pack. A reader
+ * who arrived any other way sees nothing.
+ *
+ * A paid checkout is worded as a payment still being confirmed: the coins are
+ * granted by the payment provider's notification, so the balance may not show
+ * them on this very request.
+ */
+export const CoinsNotice = async ({
+  coinName,
+  searchParams,
+}: {
+  /** The tenant's word for its coins in the reader's locale. */
+  coinName: string;
+  searchParams: CoinsPageSearchParams;
+}) => {
+  const { checkout } = parseCoinsSearchParams(await searchParams);
+
+  return checkout ? (
+    <>
+      <CoinsOutcome checkout={checkout} coinName={coinName} />
+      <ReturnNoticeCleaner params={RETURN_PARAMS} />
+    </>
+  ) : null;
 };
