@@ -329,7 +329,7 @@ A tip paid in the provider's test mode, from the App Store sandbox, or by a Play
 
 ## Promotion codes
 
-A promotion code of the tenant's own is a word a reader enters when they buy an episode or a volume, for a discount on it. The install takes the discount off before the payment provider or the store is reached, so the provider or the store charges the discounted price without being told about the code: a code works with Stripe, PAY.JP, the App Store, and Google Play alike, and nothing is set up for it in any of them. The codes are issued under **Payments** › **Promotion codes**, which only a Tenant admin sees.
+A promotion code of the tenant's own is a word a reader enters when they buy an episode or a volume, for a discount on it. The install takes the discount off before the payment provider or the store is reached, so the provider or the store charges the discounted price without being told about the code: a code works with every payment provider, the App Store, and Google Play alike, and nothing is set up for it in any of them. The codes are issued under **Payments** › **Promotion codes**, which only a Tenant admin sees.
 
 ### What a code holds
 

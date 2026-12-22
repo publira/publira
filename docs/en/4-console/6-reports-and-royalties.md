@@ -2,7 +2,7 @@
 title: Reports and royalties
 description: Read the Dashboard and the Analytics screens, close a month of royalties into a statement for each Author with the tax and withholding it states, and export it as CSV.
 published: 2026-10-07
-updated: 2026-12-18
+updated: 2026-12-22
 ---
 
 Several screens in the console turn what happens on the site into numbers. **Dashboard** shows where the catalog's publishing stands. Under **Analytics**, **Revenue** shows what sold, **Audience** how readers followed, read, and reacted to each series, **Episodes** how far members read each episode and the page at which readers leave it, and **Cohorts** how the readers who signed up each week kept coming back and how many of them bought. **Royalties** under **Reports** works out what the tenant owes each Author for a month of sales, then closes that month into a statement that never changes.
@@ -187,7 +187,7 @@ The sales of a month are:
 
 Every amount is in the tenant's currency, and a closed statement keeps the currency it was closed in. A purchase paid in another currency, which happens only when a reader completes a payment started before the tenant changed its currency, opens the episode but is not a sale on the statement.
 
-Nothing else is a sale. A purchase of a pack of coins is not one: its money is the sales its coins make as they are spent. Access tickets, **Free if you wait**, free reading periods, and an Author reading their own episode open an episode without one. A purchase from the App Store sandbox or a Play license tester, and one made with Stripe's or PAY.JP's test keys, is a test and is left out. So is a tip paid in any of those ways.
+Nothing else is a sale. A purchase of a pack of coins is not one: its money is the sales its coins make as they are spent. Access tickets, **Free if you wait**, free reading periods, and an Author reading their own episode open an episode without one. A purchase from the App Store sandbox or a Play license tester, and one made with a payment provider's test keys or in its sandbox, is a test and is left out. So is a tip paid in any of those ways.
 
 A purchase that is refunded in full drops out of the month it was bought in. A partial refund leaves the sale in, and its amount is taken off under **Refunded**. On a purchase a promotion code discounted, what is taken off is the same share of the price before the code as the refund is of what the reader paid: refunding half of a ¥400 payment for a ¥500 episode takes ¥250 off, rounded down to the smallest unit of the currency. Either way, while the month of the purchase is open, the refund counts against that month, not the month of the refund.
 
