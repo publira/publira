@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -75,6 +76,65 @@ func TestWebPushClientSignsTheSubjectAsConfigured(t *testing.T) {
 			}
 			if sub, err := claims.GetSubject(); err != nil || sub != subject {
 				t.Fatalf("sub = %q, %v; want %q", sub, err, subject)
+			}
+		})
+	}
+}
+
+// A gone endpoint has its device row deleted, so only the answers that say the
+// subscription itself is over may report one: a payload refused, a rate limit,
+// or a failing push service leaves the subscription in place.
+func TestWebPushClientMapsTheAnswerOfThePushService(t *testing.T) {
+	privateKey, publicKey, err := webpush.GenerateVAPIDKeys()
+	if err != nil {
+		t.Fatalf("GenerateVAPIDKeys: %v", err)
+	}
+	browserKey, err := ecdh.P256().GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatalf("GenerateKey: %v", err)
+	}
+
+	for _, tt := range []struct {
+		status int
+		gone   bool
+		// failure is what the error of an answer that is neither a delivery
+		// nor a gone endpoint reads.
+		failure string
+	}{
+		{status: http.StatusCreated},
+		{status: http.StatusNotFound, gone: true},
+		{status: http.StatusGone, gone: true},
+		{status: http.StatusRequestEntityTooLarge, failure: "push: Web Push returned HTTP 413"},
+		{status: http.StatusTooManyRequests, failure: "push: Web Push returned HTTP 429"},
+		{status: http.StatusInternalServerError, failure: "push: Web Push returned HTTP 500"},
+	} {
+		t.Run(strconv.Itoa(tt.status), func(t *testing.T) {
+			server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(tt.status)
+			}))
+			defer server.Close()
+
+			client, err := NewWebPushClient(WebPushConfig{VAPIDPublicKey: publicKey, VAPIDPrivateKey: privateKey, Subscriber: "mailto:push@example.test", HTTPClient: server.Client()})
+			if err != nil {
+				t.Fatalf("NewWebPushClient: %v", err)
+			}
+			err = client.Send(context.Background(), WebPushSubscription{
+				Endpoint: server.URL,
+				P256dh:   base64.RawURLEncoding.EncodeToString(browserKey.PublicKey().Bytes()),
+				Auth:     base64.RawURLEncoding.EncodeToString(make([]byte, 16)),
+			}, WebPushMessage{Title: "New episode"})
+			if errors.Is(err, ErrEndpointGone) != tt.gone {
+				t.Fatalf("Send = %v, want a gone endpoint: %t", err, tt.gone)
+			}
+			if tt.gone {
+				return
+			}
+			got := ""
+			if err != nil {
+				got = err.Error()
+			}
+			if got != tt.failure {
+				t.Fatalf("Send = %q, want %q", got, tt.failure)
 			}
 		})
 	}

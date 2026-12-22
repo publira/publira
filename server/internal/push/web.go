@@ -157,7 +157,9 @@ func (c *WebPushClient) Send(ctx context.Context, subscription WebPushSubscripti
 		return fmt.Errorf("push: send Web Push: %w", err)
 	}
 	defer response.Body.Close() //nolint:errcheck
-	if response.StatusCode == 410 {
+	// RFC 8030 section 7.3 requires 404 for an expired subscription, and push
+	// services answer 410 for one as well.
+	if response.StatusCode == http.StatusNotFound || response.StatusCode == http.StatusGone {
 		return ErrEndpointGone
 	}
 	if response.StatusCode < 200 || response.StatusCode >= 300 {

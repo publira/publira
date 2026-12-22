@@ -21,7 +21,7 @@ import { unregisterBrowserPushAction } from "#lib/push-actions";
  * there while the cookie lived on — and a subscription kept after that would
  * go on delivering to whoever signs in next. A row left behind is not
  * permanent: the server drops it the first time the push service answers
- * `410 Gone` for the endpoint given back here.
+ * `404 Not Found` or `410 Gone` for the endpoint given back here.
  *
  * Every failure is swallowed, which is the same allowance signing out already
  * has for revoking the session upstream: the cookie is cleared either way, and
