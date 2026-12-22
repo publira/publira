@@ -1728,6 +1728,7 @@
         "name": "장르 이름",
         "name_placeholder": "예: 판타지",
         "names_description": "{$language} 이름은 필수입니다. 독자의 언어로 된 이름이 없으면 이 이름이 표시되며, 슬러그도 이 이름에서 만들어집니다.",
+        "names_unavailable": "언어를 불러오지 못해 지금은 기본 언어 이름만 편집할 수 있습니다. 다른 언어 이름은 잠시 후 페이지를 새로 고치면 편집할 수 있습니다.",
         "eye_catch_update": "커버 이미지 변경",
         "submitting": "보내는 중..."
       },

@@ -1728,6 +1728,7 @@
         "name": "题材名称",
         "name_placeholder": "示例：奇幻",
         "names_description": "{$language}名称为必填项。读者的语言没有名称时显示此名称，Slug也由此名称生成。",
+        "names_unavailable": "无法加载语言，目前只能编辑默认语言的名称。请稍后重新加载页面，以编辑其他语言的名称。",
         "eye_catch_update": "更新封面图",
         "submitting": "正在提交…"
       },

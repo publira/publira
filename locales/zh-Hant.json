@@ -1728,6 +1728,7 @@
         "name": "類型名稱",
         "name_placeholder": "範例：奇幻",
         "names_description": "{$language}名稱為必填。讀者的語言沒有名稱時會顯示此名稱，Slug也由此名稱產生。",
+        "names_unavailable": "無法載入語言，目前只能編輯預設語言的名稱。請稍後重新載入頁面，以編輯其他語言的名稱。",
         "eye_catch_update": "更新封面圖",
         "submitting": "正在送出…"
       },

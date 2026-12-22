@@ -64,6 +64,9 @@ describe("GenreNamesForm", () => {
 
     expect(nameField("日本語").value).toBe("Fantaji");
     expect(nameField("English").value).toBe("Fantasy");
+    expect(
+      screen.queryByText(/Could not load the site's languages/u)
+    ).toBeNull();
   });
 
   it("shows no field for a language the site does not offer, even one the genre has a name in", () => {
@@ -96,7 +99,7 @@ describe("GenreNamesForm", () => {
     expect(second?.required).toBe(false);
   });
 
-  it("names the genre in the default language alone when the site's languages cannot be read", () => {
+  it("names the genre in the default language alone when the site's languages cannot be read, and says why", () => {
     render(
       <GenreNamesForm
         genre={genre}
@@ -112,5 +115,10 @@ describe("GenreNamesForm", () => {
 
     expect(field.value).toBe("Fantaji");
     expect(field.name).toBe("name");
+    expect(
+      screen.getByText(
+        "Could not load the site's languages, so only the name in the default language can be edited for now. Reload the page later to edit the names in the other languages."
+      )
+    ).not.toBeNull();
   });
 });
