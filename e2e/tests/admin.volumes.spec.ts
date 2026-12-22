@@ -127,7 +127,11 @@ test.describe("admin volumes", () => {
     await page.getByRole("button", { name: "Update volume" }).click();
     await expect(page.getByText("Volume updated.")).toBeVisible();
 
+    // No episode can be taken out from the first sale on, so it asks first.
     await page.getByRole("button", { name: "Put on sale" }).click();
+    const confirmation = page.getByRole("alertdialog");
+    await expect(confirmation).toContainText("but not taken out");
+    await confirmation.getByRole("button", { name: "Put on sale" }).click();
     await expect(page.getByText("The volume is on sale.")).toBeVisible();
 
     // Read back from the API rather than from what the forms still held.

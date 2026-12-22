@@ -2,7 +2,7 @@
 title: Series
 description: Create a series, give it a title and synopsis in each of the site's languages, decide when and where it is shown, set its age rating, reading direction, comments, cover image, Free if you wait, and Free after publication, and sell its episodes in volumes with links to where their printed books are sold, and delete a series that holds nothing.
 published: 2026-10-07
-updated: 2026-12-17
+updated: 2026-12-22
 ---
 
 A series is the work a reader follows: it has a title, a synopsis, a cover, a label, and its Authors, and it holds the episodes readers open. **Series**, in the sidebar's **Catalog** group, lists the tenant's series, newest first, twenty to a page. **Serialization status**, **Age rating**, and **Label** above the list narrow it.
@@ -203,7 +203,7 @@ While the volume is on sale, the series page lists its links under the volume, b
 
 ### Putting a volume on sale
 
-Under **Sale**, **Put on sale** offers the volume to readers, and **Take off sale** stops offering it. A volume holding no episodes cannot be put on sale. Taking a volume off sale takes back nothing a reader already bought.
+Under **Sale**, **Put on sale** offers the volume to readers, and **Take off sale** stops offering it. A volume holding no episodes cannot be put on sale. Taking a volume off sale takes back nothing a reader already bought. The first time a volume goes on sale, a dialog asks for confirmation, because from then on [the episodes it holds cannot be taken out](#choosing-the-episodes). Putting it on sale again later asks nothing.
 
 A volume is sold only where every one of its episodes can be bought, since buying it buys each of them: if one of its episodes is sold on the site alone under **Sold on**, so is the volume. [Selling episodes](../4-selling-episodes.md#where-episodes-are-sold) describes where episodes are sold.
 
