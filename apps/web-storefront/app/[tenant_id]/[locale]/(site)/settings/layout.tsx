@@ -23,6 +23,7 @@ const SettingsTabsSection = async () => {
 
   return (
     <SettingsTabs
+      aria-label={t("storefront.settings.tabs_aria")}
       labels={{
         basic: t("storefront.settings.tab_basic"),
         follows: t("storefront.settings.tab_follows"),

@@ -26,7 +26,13 @@ const isTabActive = (pathname: string, href: string): boolean => {
  * The labels arrive resolved: the active tab is decided from the pathname, a
  * client-only value, so the copy cannot be a server-rendered node here.
  */
-export const SettingsTabs = ({ labels }: { labels: Record<TabId, string> }) => {
+export const SettingsTabs = ({
+  "aria-label": ariaLabel,
+  labels,
+}: {
+  "aria-label": string;
+  labels: Record<TabId, string>;
+}) => {
   // The tabs compare against bare `/settings*` paths, so the tenant id and the
   // locale come off first: a prerendered shell reports the rewritten pathname
   // while the browser reports the public one, and only the bare form is the
@@ -35,13 +41,14 @@ export const SettingsTabs = ({ labels }: { labels: Record<TabId, string> }) => {
   const pathname = toBarePathname(currentPathname);
 
   return (
-    <nav className="flex gap-1 overflow-x-auto">
+    <nav aria-label={ariaLabel} className="flex gap-1 overflow-x-auto">
       {tabs.map((tab) => {
         const active = isTabActive(pathname, tab.href);
 
         return (
           <LocaleLink
             key={tab.id}
+            aria-current={active ? "page" : undefined}
             href={tab.href}
             className={`border-b-2 px-4 py-3 text-sm font-medium whitespace-nowrap transition-colors ${
               active

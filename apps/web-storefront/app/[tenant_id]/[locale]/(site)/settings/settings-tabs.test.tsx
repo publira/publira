@@ -44,37 +44,49 @@ afterEach(() => {
   cleanup();
 });
 
+const renderTabs = (pathname: string) => {
+  mockUsePathname.mockReturnValue(pathname);
+  render(<SettingsTabs aria-label="Settings sections" labels={labels} />);
+};
+
+const currentTabNames = () =>
+  screen
+    .getAllByRole("link", { current: "page" })
+    .map((link) => link.textContent);
+
 describe("SettingsTabs", () => {
   it("Provide navigation to follow list", () => {
-    mockUsePathname.mockReturnValue("/settings");
-    render(<SettingsTabs labels={labels} />);
+    renderTabs("/settings");
 
     expect(
       screen.getByRole("link", { name: "Follows" }).getAttribute("href")
     ).toBe("/settings/follows");
   });
 
-  it("Make only the follow tab selected in the follow list", () => {
-    mockUsePathname.mockReturnValue("/settings/follows");
-    render(<SettingsTabs labels={labels} />);
+  it("names the navigation", () => {
+    renderTabs("/settings");
 
-    const follows = screen.getByRole("link", { name: "Follows" });
-    const basic = screen.getByRole("link", { name: "General" });
-    expect(follows.className).toContain("border-primary");
-    expect(basic.className).toContain("border-transparent");
+    expect(
+      screen.getByRole("navigation", { name: "Settings sections" })
+    ).toBeTruthy();
+  });
+
+  it.each([
+    ["/settings", "General"],
+    ["/settings/follows", "Follows"],
+    ["/settings/notifications", "Notifications"],
+    ["/settings/security", "Security"],
+  ])("marks only the open tab as the current page on %s", (pathname, name) => {
+    renderTabs(pathname);
+
+    expect(currentTabNames()).toEqual([name]);
   });
 
   // A prerendered shell reports the rewritten pathname, so the selected tab
   // must not depend on which of the two shapes `usePathname()` returns.
   it("The selected tab does not change even after rewriting the path", () => {
-    mockUsePathname.mockReturnValue(
-      "/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/en/settings/follows"
-    );
-    render(<SettingsTabs labels={labels} />);
+    renderTabs("/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/en/settings/follows");
 
-    const follows = screen.getByRole("link", { name: "Follows" });
-    const basic = screen.getByRole("link", { name: "General" });
-    expect(follows.className).toContain("border-primary");
-    expect(basic.className).toContain("border-transparent");
+    expect(currentTabNames()).toEqual(["Follows"]);
   });
 });
