@@ -57,10 +57,19 @@ export const StorageBackendFields = ({
   testAction,
 }: StorageBackendFieldsProps) => {
   const [backend, setBackend] = useState(() => settings.backend);
+  // Moves with every edit to a value the connection test sends, and remounts
+  // the test with it: a result describes the values it was run with, so one
+  // left beside other values would vouch for a store nobody tested.
+  const [testedValues, setTestedValues] = useState(0);
+
+  const handleTestedValueChange = useCallback(() => {
+    setTestedValues((version) => version + 1);
+  }, []);
 
   const handleBackendChange = useCallback((value: string) => {
     if (isStorageBackend(value)) {
       setBackend(value);
+      setTestedValues((version) => version + 1);
     }
   }, []);
 
@@ -89,6 +98,7 @@ export const StorageBackendFields = ({
             defaultValue={settings.bucket}
             disabled={disabled}
             name="bucket"
+            onChange={handleTestedValueChange}
             placeholder="publira-media"
             required
             spellCheck={false}
@@ -111,6 +121,7 @@ export const StorageBackendFields = ({
               defaultValue={settings.region}
               disabled={disabled}
               name="region"
+              onChange={handleTestedValueChange}
               placeholder="us-east-1"
               required
               spellCheck={false}
@@ -133,6 +144,7 @@ export const StorageBackendFields = ({
             defaultValue={settings.publicBaseUrl}
             disabled={disabled}
             name="public_base_url"
+            onChange={handleTestedValueChange}
             placeholder="https://media.example.com"
             spellCheck={false}
             type="url"
@@ -163,6 +175,7 @@ export const StorageBackendFields = ({
                   defaultValue={settings.endpoint}
                   disabled={disabled}
                   name="endpoint"
+                  onChange={handleTestedValueChange}
                   placeholder="https://s3.example.com"
                   spellCheck={false}
                   type="url"
@@ -179,6 +192,7 @@ export const StorageBackendFields = ({
                   defaultChecked={settings.forcePathStyle}
                   disabled={disabled}
                   name="force_path_style"
+                  onCheckedChange={handleTestedValueChange}
                 />
                 <Field.Label>
                   <ClientMessage message="platform.storage.form.force_path_style" />
@@ -190,15 +204,19 @@ export const StorageBackendFields = ({
             </Field.Root>
           </fieldset>
 
-          <StorageCredentialFields settings={settings} />
+          <StorageCredentialFields
+            onCredentialChange={handleTestedValueChange}
+            settings={settings}
+          />
         </>
       ) : (
-        <StorageGcsCredentialFields settings={settings} />
+        <StorageGcsCredentialFields
+          onCredentialChange={handleTestedValueChange}
+          settings={settings}
+        />
       )}
 
-      {/* A result describes the store it was run against, so choosing the
-          other store clears it. */}
-      <StorageConnectionTest action={testAction} key={backend} />
+      <StorageConnectionTest action={testAction} key={testedValues} />
     </>
   );
 };

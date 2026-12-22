@@ -57,6 +57,8 @@ const secretHelp = (hasStored: boolean, keepsStored: boolean) => {
 };
 
 interface StorageCredentialFieldsProps {
+  /** Called on every edit to the credential the connection test sends. */
+  onCredentialChange: () => void;
   settings: Pick<PlatformStorageSettings, "accessKeyId" | "hasSecretAccessKey">;
 }
 
@@ -70,6 +72,7 @@ interface StorageCredentialFieldsProps {
  * puts a newly stored key back behind "Replace access key".
  */
 export const StorageCredentialFields = ({
+  onCredentialChange,
   settings,
 }: StorageCredentialFieldsProps) => {
   const hasStoredKey = Boolean(
@@ -79,19 +82,25 @@ export const StorageCredentialFields = ({
   const [mode, setMode] = useState(() => storageCredentialMode(settings));
   const [isReplacing, setIsReplacing] = useState(!hasStoredKey);
 
-  const handleModeChange = useCallback((value: string) => {
-    if (isCredentialMode(value)) {
-      setMode(value);
-    }
-  }, []);
+  const handleModeChange = useCallback(
+    (value: string) => {
+      if (isCredentialMode(value)) {
+        setMode(value);
+        onCredentialChange();
+      }
+    },
+    [onCredentialChange]
+  );
 
   const handleStartReplace = useCallback(() => {
     setIsReplacing(true);
-  }, []);
+    onCredentialChange();
+  }, [onCredentialChange]);
 
   const handleKeepStored = useCallback(() => {
     setIsReplacing(false);
-  }, []);
+    onCredentialChange();
+  }, [onCredentialChange]);
 
   const keepsStoredKey = hasStoredKey && !isReplacing;
 
@@ -119,6 +128,7 @@ export const StorageCredentialFields = ({
                 defaultValue={settings.accessKeyId}
                 key={keepsStoredKey ? "stored" : "editable"}
                 name="access_key_id"
+                onChange={onCredentialChange}
                 readOnly={keepsStoredKey}
                 required
                 spellCheck={false}
@@ -150,6 +160,7 @@ export const StorageCredentialFields = ({
                   <Input
                     autoComplete="new-password"
                     name="secret_access_key"
+                    onChange={onCredentialChange}
                     required
                     spellCheck={false}
                     type="password"

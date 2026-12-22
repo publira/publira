@@ -79,6 +79,36 @@ const renderForm = async (settings: PlatformStorageSettings) => {
   return rendered;
 };
 
+const runPassingTest = async () => {
+  actions.testPlatformStorageConnectionAction.mockResolvedValue({
+    checks: [{ detail: "", label: "Upload", status: "succeeded" }],
+    message: "The connection works.",
+    ok: true,
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Test connection" }));
+  await screen.findByRole("list", { name: "Connection test steps" });
+};
+
+// jsdom's validation does not see a file a test puts on an input, so the
+// required key file would hold every submission back.
+const chooseKey = (name: string) => {
+  const input =
+    screen.getByLabelText<HTMLInputElement>(/^Service account key/u);
+
+  input.required = false;
+
+  fireEvent.change(input, {
+    target: { files: [new File(["{}"], name)] },
+  });
+};
+
+const expectNoTestResult = () => {
+  expect(
+    screen.queryByRole("list", { name: "Connection test steps" })
+  ).toBeNull();
+  expect(screen.queryByText("The connection works.")).toBeNull();
+};
+
 beforeEach(async () => {
   state.t = await getMessagesFor("en");
 });
@@ -191,5 +221,155 @@ describe("StorageSettingsForm", () => {
       "type",
       "file"
     );
+  });
+
+  it.each<[string, Partial<PlatformStorageSettings>, () => void]>([
+    [
+      "the bucket",
+      {},
+      () => {
+        fireEvent.change(screen.getByLabelText(/^Bucket/u), {
+          target: { value: "publira-media-2" },
+        });
+      },
+    ],
+    [
+      "the region",
+      {},
+      () => {
+        fireEvent.change(screen.getByLabelText(/^Region/u), {
+          target: { value: "eu-west-1" },
+        });
+      },
+    ],
+    [
+      "the public base URL",
+      {},
+      () => {
+        fireEvent.change(screen.getByLabelText(/Public base URL/u), {
+          target: { value: "https://cdn.platform.example" },
+        });
+      },
+    ],
+    [
+      "the endpoint",
+      {},
+      () => {
+        fireEvent.change(screen.getByLabelText(/^Endpoint/u), {
+          target: { value: "https://s3.example.com" },
+        });
+      },
+    ],
+    [
+      "the addressing style",
+      {},
+      () => {
+        fireEvent.click(
+          screen.getByRole("checkbox", { name: /Use path-style addressing/u })
+        );
+      },
+    ],
+    [
+      "the store",
+      {},
+      () => {
+        fireEvent.click(
+          screen.getByRole("radio", { name: "Google Cloud Storage" })
+        );
+      },
+    ],
+    [
+      "the S3 credential mode",
+      {},
+      () => {
+        fireEvent.click(
+          screen.getByRole("radio", { name: /Use an access key/u })
+        );
+      },
+    ],
+    [
+      "the saved access key",
+      { accessKeyId: "AKIAEXAMPLE", hasSecretAccessKey: true },
+      () => {
+        fireEvent.click(
+          screen.getByRole("button", { name: "Replace access key" })
+        );
+      },
+    ],
+    [
+      "the Cloud Storage credential mode",
+      { backend: "gcs", region: "" },
+      () => {
+        fireEvent.click(
+          screen.getByRole("radio", { name: /Use a service account key/u })
+        );
+      },
+    ],
+    [
+      "the saved service account key",
+      { backend: "gcs", hasServiceAccountKey: true, region: "" },
+      () => {
+        fireEvent.click(screen.getByRole("button", { name: "Replace key" }));
+      },
+    ],
+  ])(
+    "drops a connection test result once %s it was run with changes",
+    async (_value, settings, change) => {
+      await renderForm({ ...storedSettings, ...settings });
+      await runPassingTest();
+
+      change();
+
+      expectNoTestResult();
+    }
+  );
+
+  it("drops a connection test result once a replacement access key is edited or given up", async () => {
+    await renderForm({
+      ...storedSettings,
+      accessKeyId: "AKIAEXAMPLE",
+      hasSecretAccessKey: true,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Replace access key" }));
+    fireEvent.change(screen.getByLabelText(/^Secret access key/u), {
+      target: { value: "secret-1" },
+    });
+
+    await runPassingTest();
+    fireEvent.change(screen.getByLabelText(/^Access key ID/u), {
+      target: { value: "AKIAEXAMPLE2" },
+    });
+    expectNoTestResult();
+
+    await runPassingTest();
+    fireEvent.change(screen.getByLabelText(/^Secret access key/u), {
+      target: { value: "secret-2" },
+    });
+    expectNoTestResult();
+
+    await runPassingTest();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Keep saved access key" })
+    );
+    expectNoTestResult();
+  });
+
+  it("drops a connection test result once a replacement service account key is chosen or given up", async () => {
+    await renderForm({
+      ...storedSettings,
+      backend: "gcs",
+      hasServiceAccountKey: true,
+      region: "",
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Replace key" }));
+
+    chooseKey("key-1.json");
+    await runPassingTest();
+    chooseKey("key-2.json");
+    expectNoTestResult();
+
+    await runPassingTest();
+    fireEvent.click(screen.getByRole("button", { name: "Keep saved key" }));
+    expectNoTestResult();
   });
 });
