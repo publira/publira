@@ -184,6 +184,7 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
       failure = switch (error.kind) {
         AuthFailureKind.network => _Failure.network,
         AuthFailureKind.rateLimited => _Failure.rateLimited,
+        AuthFailureKind.wrongPassword => _Failure.wrongPassword,
         AuthFailureKind.emailRefused => _Failure.emailRefused,
         AuthFailureKind.emailDisposableDomain => _Failure.emailDisposableDomain,
         _ => _Failure.failed,
@@ -407,6 +408,7 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
     return switch (failure) {
       _Failure.network => messages.errorsRpcUnavailable,
       _Failure.rateLimited => messages.errorsRpcRateLimited,
+      _Failure.wrongPassword => messages.stepConfirmationWrongPassword,
       _Failure.emailRefused => messages.authEmailRefused,
       _Failure.emailDisposableDomain => messages.authEmailDisposableDomain,
       _Failure.passkeyCancelled => messages.passkeysConfirmCancelled,
@@ -422,6 +424,7 @@ enum _Failure {
   failed,
   network,
   rateLimited,
+  wrongPassword,
 
   /// The tenant does not accept the new address.
   emailRefused,

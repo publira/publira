@@ -1055,14 +1055,14 @@ void main() {
     expect((await auth.refresh(changed)).userName, stored.userName);
   });
 
-  test('changePassword maps a wrong current password to invalidInput', () {
+  test('changePassword maps a wrong current password to wrongPassword', () {
     expect(
       () => auth.changePassword(
         stored,
         currentPassword: 'mistyped-password',
         newPassword: 'replaced-password',
       ),
-      failsWith(AuthFailureKind.invalidInput),
+      failsWith(AuthFailureKind.wrongPassword),
     );
   });
 
@@ -1208,7 +1208,7 @@ void main() {
     );
   });
 
-  test('requestEmailChange maps a wrong password to invalidInput', () {
+  test('requestEmailChange maps a wrong password to wrongPassword', () {
     expect(
       () => auth.requestEmailChange(
         stored,
@@ -1216,7 +1216,7 @@ void main() {
         newEmail: 'moved@example.com',
         currentPassword: 'mistyped-password',
       ),
-      failsWith(AuthFailureKind.invalidInput),
+      failsWith(AuthFailureKind.wrongPassword),
     );
   });
 
@@ -1284,10 +1284,10 @@ void main() {
     );
   });
 
-  test('deleteAccount maps a wrong password to invalidInput', () async {
+  test('deleteAccount maps a wrong password to wrongPassword', () async {
     await expectLater(
       () => auth.deleteAccount(stored, password: 'mistyped-password'),
-      failsWith(AuthFailureKind.invalidInput),
+      failsWith(AuthFailureKind.wrongPassword),
     );
     expect(server.memberDeleted, isFalse);
   });

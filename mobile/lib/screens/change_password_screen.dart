@@ -301,6 +301,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     return switch (failure) {
       AuthFailureKind.network => messages.errorsRpcUnavailable,
       AuthFailureKind.rateLimited => messages.errorsRpcRateLimited,
+      AuthFailureKind.wrongPassword => messages.stepConfirmationWrongPassword,
       _ => messages.changePasswordFailed,
     };
   }

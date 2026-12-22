@@ -205,6 +205,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
       failure = switch (error.kind) {
         AuthFailureKind.network => _Failure.network,
         AuthFailureKind.rateLimited => _Failure.rateLimited,
+        AuthFailureKind.wrongPassword => _Failure.wrongPassword,
         AuthFailureKind.lastTenantAdmin => _Failure.lastTenantAdmin,
         _ => _Failure.failed,
       };
@@ -389,6 +390,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
     return switch (failure) {
       _Failure.network => messages.errorsRpcUnavailable,
       _Failure.rateLimited => messages.errorsRpcRateLimited,
+      _Failure.wrongPassword => messages.stepConfirmationWrongPassword,
       _Failure.lastTenantAdmin => messages.deleteAccountLastTenantAdmin,
       _Failure.passkeyCancelled => messages.passkeysConfirmCancelled,
       _Failure.passkeyFailed => messages.passkeysConfirmFailed,
@@ -404,6 +406,7 @@ enum _Failure {
   failed,
   network,
   rateLimited,
+  wrongPassword,
   lastTenantAdmin,
 
   /// The reader closed the passkey sheet, or let it time out.

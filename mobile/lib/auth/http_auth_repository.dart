@@ -1970,6 +1970,10 @@ class HttpAuthRepository implements AuthRepository {
         AuthFailureKind.sessionExpired,
         message: error.message,
       ),
+      'invalid_argument'
+          when error.fieldViolations.contains('current_password') ||
+              error.fieldViolations.contains('password') =>
+        AuthFailure(AuthFailureKind.wrongPassword, message: error.message),
       'invalid_argument' || 'already_exists' => AuthFailure(
         AuthFailureKind.invalidInput,
         message: error.message,

@@ -2153,13 +2153,7 @@ class ConnectFixtureServer {
         return;
       }
       if (body.password != memberCurrentPassword) {
-        await _writeError(
-          request,
-          HttpStatus.badRequest,
-          'invalid_argument',
-          'invalid password',
-          details: [badRequestDetail('password')],
-        );
+        await _writeWrongPassword(request, 'password');
         return;
       }
       if (!await _writeUnlessMfaCodeRefused(
@@ -5093,8 +5087,12 @@ class ConnectFixtureServer {
     }
     final current = body.currentPassword.trim();
     final next = body.newPassword.trim();
-    if (current != memberCurrentPassword || next.isEmpty || next == current) {
+    if (next.isEmpty || next == current) {
       await _writeInvalidArgument(request, 'invalid password change');
+      return;
+    }
+    if (current != memberCurrentPassword) {
+      await _writeWrongPassword(request, 'current_password');
       return;
     }
     if (!await _writeUnlessPasswordAccepted(
@@ -5153,7 +5151,7 @@ class ConnectFixtureServer {
         return;
       }
     } else if (body.currentPassword.trim() != memberCurrentPassword) {
-      await _writeInvalidArgument(request, 'invalid email change');
+      await _writeWrongPassword(request, 'current_password');
       return;
     }
     if (next == takenEmail) {
@@ -5330,7 +5328,7 @@ class ConnectFixtureServer {
         return;
       }
     } else if (body.password.trim() != memberCurrentPassword) {
-      await _writeInvalidArgument(request, 'invalid password');
+      await _writeWrongPassword(request, 'password');
       return;
     }
     if (memberIsLastTenantAdmin) {
@@ -5384,13 +5382,7 @@ class ConnectFixtureServer {
       return _writeUnlessConfirmedWithPasskey(request, passkeyCredentialJson);
     }
     if (password != memberCurrentPassword) {
-      await _writeError(
-        request,
-        HttpStatus.badRequest,
-        'invalid_argument',
-        'invalid password',
-        details: [badRequestDetail('password')],
-      );
+      await _writeWrongPassword(request, 'password');
       return false;
     }
     return true;
@@ -5464,6 +5456,17 @@ class ConnectFixtureServer {
 
   Future<void> _writeInvalidArgument(HttpRequest request, String message) =>
       _writeError(request, HttpStatus.badRequest, 'invalid_argument', message);
+
+  /// Refuses the current password sent on [field] as the API does where it is
+  /// not the account's.
+  Future<void> _writeWrongPassword(HttpRequest request, String field) =>
+      _writeError(
+        request,
+        HttpStatus.badRequest,
+        'invalid_argument',
+        'invalid password',
+        details: [badRequestDetail(field)],
+      );
 
   /// Refuses [password], sent on [field] to be set as an account's, as the
   /// API's `CheckNewPassword` does: fewer than 8 characters or more than 72

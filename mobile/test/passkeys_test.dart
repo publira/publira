@@ -342,7 +342,7 @@ void main() {
     testWidgets('asks for the password before beginning, and a wrong one '
         'adds nothing', (tester) async {
       repository.stepConfirmationFailure = const AuthFailure(
-        AuthFailureKind.invalidInput,
+        AuthFailureKind.wrongPassword,
       );
       await pumpApp(tester, initialLocation: AppRoutes.accountPasskeys);
       await pumpUntilFound(tester, addButton);

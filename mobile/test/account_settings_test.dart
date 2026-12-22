@@ -266,10 +266,7 @@ void main() {
         find.byKey(const ValueKey('change-password-error')),
       );
 
-      expect(
-        find.text('Could not change your password. Check what you entered.'),
-        findsOneWidget,
-      );
+      expect(find.text('The password is incorrect.'), findsOneWidget);
       expect(auth.accessToken, fakeSession.accessToken);
       expect(auth.isSignedIn, isTrue);
     });
@@ -460,12 +457,7 @@ void main() {
         find.byKey(const ValueKey('change-email-error')),
       );
 
-      expect(
-        find.text(
-          'Could not request the email change. Check what you entered.',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('The password is incorrect.'), findsOneWidget);
     });
 
     for (final (kind, copy) in [
@@ -754,10 +746,7 @@ void main() {
         find.byKey(const ValueKey('delete-account-error')),
       );
 
-      expect(
-        find.text('Could not delete your account. Check what you entered.'),
-        findsOneWidget,
-      );
+      expect(find.text('The password is incorrect.'), findsOneWidget);
       expect(repository.deleted, isFalse);
       expect(auth.isSignedIn, isTrue);
       expect(store.session, isNotNull);

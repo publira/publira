@@ -284,7 +284,7 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
     final code = _codeController.text.trim();
     await _turnOff(
       (auth) => auth.disableMfa(password: password, code: code),
-      (kind) => kind == AuthFailureKind.invalidInput
+      (kind) => kind == AuthFailureKind.wrongPassword
           ? _Failure.wrongPassword
           : _Failure.disableFailed,
     );

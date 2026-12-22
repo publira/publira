@@ -145,11 +145,11 @@ void main() {
 
       await expectLater(
         auth.beginPasskeyRegistration(member, wrong),
-        failsWith(AuthFailureKind.invalidInput),
+        failsWith(AuthFailureKind.wrongPassword),
       );
       await expectLater(
         auth.deletePasskey(member, 'passkey-a', wrong),
-        failsWith(AuthFailureKind.invalidInput),
+        failsWith(AuthFailureKind.wrongPassword),
       );
       expect(server.memberPasskeys.single.id, 'passkey-a');
     });

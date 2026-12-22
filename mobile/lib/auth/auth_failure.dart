@@ -17,10 +17,14 @@ enum AuthFailureKind {
   sessionExpired,
 
   /// The API would not take what the form sent — an address that is not one,
-  /// a birth date that is not a past calendar date, or a current password that
-  /// is not the account's. The form is the only place that can say which field
-  /// it was.
+  /// or a birth date that is not a past calendar date. The form is the only
+  /// place that can say which field it was.
   invalidInput,
+
+  /// The current password a signed-in reader confirmed a change to the account
+  /// with is not the account's: a field violation on `current_password` or
+  /// `password`. The session goes on.
+  wrongPassword,
 
   /// The API would not set a new password with fewer characters than it
   /// takes: a field violation with the reason `PASSWORD_TOO_SHORT` on the

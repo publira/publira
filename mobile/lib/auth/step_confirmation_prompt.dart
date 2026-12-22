@@ -77,13 +77,14 @@ String? refusedConfirmationCopy(
   StepConfirmation confirmation,
   AuthFailure failure,
 ) {
-  if (failure.kind != AuthFailureKind.invalidInput) {
-    return null;
-  }
-  return switch (confirmation) {
-    ConfirmedByPassword() => messages.stepConfirmationWrongPassword,
-    ConfirmedByPasskey() => messages.passkeysConfirmFailed,
-    ConfirmedBySignIn() => messages.stepConfirmationUnconfirmed,
+  return switch ((confirmation, failure.kind)) {
+    (ConfirmedByPassword(), AuthFailureKind.wrongPassword) =>
+      messages.stepConfirmationWrongPassword,
+    (ConfirmedByPasskey(), AuthFailureKind.invalidInput) =>
+      messages.passkeysConfirmFailed,
+    (ConfirmedBySignIn(), AuthFailureKind.invalidInput) =>
+      messages.stepConfirmationUnconfirmed,
+    _ => null,
   };
 }
 
