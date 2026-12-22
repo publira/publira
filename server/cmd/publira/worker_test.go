@@ -6,7 +6,9 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -94,12 +96,10 @@ func TestWorkerQueuesNameRiversQueues(t *testing.T) {
 	}
 }
 
-// The worker drops an event registered as a message while its tenant is
-// suspended, and runs every other one. Moving a type between the two lists is
-// a decision about what a suspended tenant's readers and staff receive, so it
-// is pinned here rather than left to the order of the registrations.
-func TestWorkerDropsOnlyMessagesForASuspendedTenant(t *testing.T) {
-	cfg := workerConfig(slog.Default(), nil,
+// workerConfigWithoutDependencies registers every handler of the worker with
+// nothing for any of them to reach.
+func workerConfigWithoutDependencies() outbox.Config {
+	return workerConfig(slog.Default(), nil,
 		outbox.EmailHandlerConfig{}, outbox.PushHandlerConfig{}, outbox.StaffNotificationHandlerConfig{},
 		outbox.AnnouncementNotificationHandlerConfig{}, outbox.EpisodePublishedNotificationHandlerConfig{},
 		outbox.CommentApprovedNotificationHandlerConfig{},
@@ -107,6 +107,14 @@ func TestWorkerDropsOnlyMessagesForASuspendedTenant(t *testing.T) {
 		outbox.GooglePlayHandlerConfig{}, outbox.AppleSignInHandlerConfig{},
 		outbox.SubscriptionCancelHandlerConfig{},
 		nil, nil, nil, nil)
+}
+
+// The worker drops an event registered as a message while its tenant is
+// suspended, and runs every other one. Moving a type between the two lists is
+// a decision about what a suspended tenant's readers and staff receive, so it
+// is pinned here rather than left to the order of the registrations.
+func TestWorkerDropsOnlyMessagesForASuspendedTenant(t *testing.T) {
+	cfg := workerConfigWithoutDependencies()
 
 	messages := []string{
 		outbox.EventTypeReaderEmailVerificationEmail,
@@ -182,6 +190,45 @@ func TestWorkerDropsOnlyMessagesForASuspendedTenant(t *testing.T) {
 	}
 }
 
+// The README's tables of event types are where an operator looks up what a row
+// of outbox_events is for, so they list every registered type once and no
+// other.
+func TestReadmeListsTheRegisteredEventTypes(t *testing.T) {
+	readme, err := os.ReadFile("README.md")
+	if err != nil {
+		t.Fatalf("read the README: %v", err)
+	}
+	listed := map[string]int{}
+	inTable := false
+	for line := range strings.Lines(string(readme)) {
+		cells := strings.Split(line, "|")
+		if len(cells) < 3 {
+			inTable = false
+			continue
+		}
+		cell := strings.TrimSpace(cells[1])
+		switch {
+		case cell == "Event type":
+			inTable = true
+		case inTable && strings.HasPrefix(cell, "`"):
+			listed[strings.Trim(cell, "`")]++
+		}
+	}
+
+	for _, eventType := range workerConfigWithoutDependencies().Handlers.EventTypes() {
+		if eventType == outbox.EventTypeTest {
+			continue
+		}
+		if n := listed[eventType]; n != 1 {
+			t.Errorf("%s is registered and listed %d times in the README, want once", eventType, n)
+		}
+		delete(listed, eventType)
+	}
+	for eventType := range listed {
+		t.Errorf("%s is listed in the README and not registered", eventType)
+	}
+}
+
 // A worker started without a dependency an event needs — its database, the
 // SMTP client, a store's or a provider's client — leaves every pending event
 // waiting for an operator to start it with one, charging it no attempt, so
@@ -189,14 +236,7 @@ func TestWorkerDropsOnlyMessagesForASuspendedTenant(t *testing.T) {
 // an install may switch off for good, the cache revalidation and the search
 // index, are done instead: nothing on the other end would ever take them.
 func TestWorkerWithoutItsDependenciesBlocksEveryEvent(t *testing.T) {
-	cfg := workerConfig(slog.Default(), nil,
-		outbox.EmailHandlerConfig{}, outbox.PushHandlerConfig{}, outbox.StaffNotificationHandlerConfig{},
-		outbox.AnnouncementNotificationHandlerConfig{}, outbox.EpisodePublishedNotificationHandlerConfig{},
-		outbox.CommentApprovedNotificationHandlerConfig{},
-		outbox.DataExportReadyNotificationHandlerConfig{},
-		outbox.GooglePlayHandlerConfig{}, outbox.AppleSignInHandlerConfig{},
-		outbox.SubscriptionCancelHandlerConfig{},
-		nil, nil, nil, nil)
+	cfg := workerConfigWithoutDependencies()
 
 	switchedOff := []string{outbox.EventTypeNextCacheRevalidation, outbox.EventTypeCatalogIndexSync}
 	for _, eventType := range cfg.Handlers.EventTypes() {
@@ -228,14 +268,7 @@ func TestWorkerWithoutItsDependenciesBlocksEveryEvent(t *testing.T) {
 // other type takes the configured one. Which types have one is a decision about
 // how long each outage is waited out, so it is pinned here.
 func TestWorkerRetryBudgets(t *testing.T) {
-	cfg := workerConfig(slog.Default(), nil,
-		outbox.EmailHandlerConfig{}, outbox.PushHandlerConfig{}, outbox.StaffNotificationHandlerConfig{},
-		outbox.AnnouncementNotificationHandlerConfig{}, outbox.EpisodePublishedNotificationHandlerConfig{},
-		outbox.CommentApprovedNotificationHandlerConfig{},
-		outbox.DataExportReadyNotificationHandlerConfig{},
-		outbox.GooglePlayHandlerConfig{}, outbox.AppleSignInHandlerConfig{},
-		outbox.SubscriptionCancelHandlerConfig{},
-		nil, nil, nil, nil)
+	cfg := workerConfigWithoutDependencies()
 
 	const configured = 7
 	budgets := map[string]int{
