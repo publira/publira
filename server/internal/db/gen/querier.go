@@ -1204,9 +1204,8 @@ type Querier interface {
 	// One page's preview source: the smallest stored rendition of a page that is
 	// among the first `page_count` of its episode. A later page is no row at all,
 	// so the preview route cannot be walked through a whole body. Pages are
-	// counted as ListEpisodePreviewImagesByEpisodeID counts them, skipping an
-	// image row that has no rendition, so the two agree on which pages open the
-	// body.
+	// counted as ListEpisodePreviewImagesByEpisodeID counts them, so the two agree
+	// on which pages open the body.
 	//
 	// Neither the price nor the age rule is read: the preview is unreadable by
 	// construction, so anyone who may see the episode at all may hold it. Whether
@@ -2790,12 +2789,8 @@ type Querier interface {
 	// each with the size of its smallest stored rendition, which is the one
 	// image-server renders the preview from.
 	//
-	// A page is an image row with at least one stored rendition. An upload writes
-	// the row before its renditions and outside a transaction, so a failed one can
-	// leave a row with none; ListEpisodeImagesByEpisodeID never shows such a row
-	// to a reader, and neither does this. GetEpisodePreviewImageByIDForTenant
-	// counts pages the same way and in the same order, so the pages this lists
-	// are the pages that route serves.
+	// GetEpisodePreviewImageByIDForTenant counts the same pages in the same order,
+	// so the pages this lists are the pages that route serves.
 	ListEpisodePreviewImagesByEpisodeID(ctx context.Context, arg ListEpisodePreviewImagesByEpisodeIDParams) ([]ListEpisodePreviewImagesByEpisodeIDRow, error)
 	// The pages a priced episode's preview opens to every reader, in the shape and
 	// order ListEpisodeImagesByEpisodeID lists the whole body in. Which pages
@@ -5374,7 +5369,7 @@ type Querier interface {
 	// in the same statement, so a viewer that saves on its way out cannot write a
 	// position for an episode that was unpublished or a rental that has expired.
 	//
-	// The page count comes from the episode's own images rather than from the
+	// The page count comes from the episode's own pages rather than from the
 	// client: it is what the reader is allowed to be inside, and the caller has no
 	// standing to widen it.
 	//

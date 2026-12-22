@@ -3,7 +3,7 @@
 -- in the same statement, so a viewer that saves on its way out cannot write a
 -- position for an episode that was unpublished or a rental that has expired.
 --
--- The page count comes from the episode's own images rather than from the
+-- The page count comes from the episode's own pages rather than from the
 -- client: it is what the reader is allowed to be inside, and the caller has no
 -- standing to widen it.
 --
@@ -19,8 +19,7 @@ WITH readable AS (
     SELECT e.id,
         (
             SELECT COUNT(*)
-            FROM episode_images ei
-            WHERE ei.episode_id = e.id
+            FROM episode_pages(e.id)
         )::integer AS page_count
     FROM episodes e
     WHERE e.tenant_id = sqlc.arg('tenant_id')

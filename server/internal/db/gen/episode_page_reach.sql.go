@@ -18,8 +18,7 @@ SELECT e.id,
     e.public_id,
     (
         SELECT count(*)
-        FROM episode_images ei
-        WHERE ei.episode_id = e.id
+        FROM episode_pages(e.id)
     )::integer AS page_count
 FROM episodes e
 WHERE e.tenant_id = $1
