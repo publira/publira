@@ -15,9 +15,8 @@ import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  AnnouncementActions,
   MarkAllAnnouncementsAsReadButton,
-  MarkAnnouncementAsReadButton,
-  OpenAndMarkAnnouncementAsReadButton,
 } from "./announcement-read-actions";
 
 const { markAll, markOne, openAndMark } = vi.hoisted(() => ({
@@ -49,36 +48,48 @@ vi.mock("#lib/get-messages", () => ({
   getMessages: () => Promise.resolve(bindMessages(sharedCatalog("en"), "en")),
 }));
 
-vi.mock("#components/locale-context", () => ({ useLocale: () => "en" }));
+vi.mock("#components/locale-context", () => ({
+  useLocale: () => "en",
+  useTenantDefaultLocale: () => "en",
+}));
+
+vi.mock("next/link", () => ({
+  default: ({ children, href, ...props }: React.ComponentProps<"a">) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
+}));
 
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
-const rows = [
-  { announcementId: "a1", title: "Spring issue", tenantId },
-  { announcementId: "a2", title: "Site maintenance", tenantId },
+const announcements = [
+  { id: "a1", isRead: false, linkUrl: null, title: "Spring issue" },
+  { id: "a2", isRead: false, linkUrl: "/series", title: "Site maintenance" },
+  { id: "a3", isRead: true, linkUrl: "/labels", title: "New labels" },
 ];
 
 /**
- * The per-row controls are async Server Components, which the client renderer
- * cannot mount on its own: awaiting them hands `render` the elements.
+ * `AnnouncementActions` is an async Server Component, which the client renderer
+ * cannot mount on its own: awaiting it hands `render` the elements.
  */
-const renderList = async () => {
-  const controls = await Promise.all(
-    rows.map(async (row) => ({
-      id: row.announcementId,
-      mark: await MarkAnnouncementAsReadButton(row),
-      open: await OpenAndMarkAnnouncementAsReadButton(row),
+const renderList = async ({ hasSession = true } = {}) => {
+  const rows = await Promise.all(
+    announcements.map(async (announcement) => ({
+      actions: await AnnouncementActions({
+        announcement,
+        hasSession,
+        tenantId,
+      }),
+      id: announcement.id,
     }))
   );
 
   render(
     <>
       <MarkAllAnnouncementsAsReadButton tenantId={tenantId} />
-      {controls.map(({ id, mark, open }) => (
-        <React.Fragment key={id}>
-          {mark}
-          {open}
-        </React.Fragment>
+      {rows.map(({ actions, id }) => (
+        <React.Fragment key={id}>{actions}</React.Fragment>
       ))}
     </>
   );
@@ -111,7 +122,7 @@ const controls = [
 ];
 
 describe("the announcements list's mark-as-read controls", () => {
-  it("names each row's controls after its announcement", async () => {
+  it("names each unread row's controls after its announcement", async () => {
     await renderList();
 
     expect(
@@ -121,10 +132,27 @@ describe("the announcements list's mark-as-read controls", () => {
     ).toEqual([
       null,
       "Mark Spring issue as read",
-      "Open Spring issue and mark it as read",
       "Mark Site maintenance as read",
       "Open Site maintenance and mark it as read",
     ]);
+  });
+
+  it("leaves a read row its link alone", async () => {
+    await renderList();
+
+    const link = screen.getByRole("link", { name: "Open link" });
+    expect(link.getAttribute("href")).toBe("/labels");
+  });
+
+  it("offers a signed-out visitor the links and nothing to mark", async () => {
+    await renderList({ hasSession: false });
+
+    expect(
+      screen.getAllByRole("link").map((link) => link.getAttribute("href"))
+    ).toEqual(["/series", "/labels"]);
+    expect(
+      screen.queryByRole("button", { name: "Mark Spring issue as read" })
+    ).toBeNull();
   });
 
   it.each(controls)(

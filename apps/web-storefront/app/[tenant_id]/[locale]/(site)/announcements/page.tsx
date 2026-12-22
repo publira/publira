@@ -1,10 +1,5 @@
-import { LinkButton } from "@publira/ui-components/button";
 import * as SectionError from "@publira/ui-components/section-error";
-import {
-  Skeleton,
-  SkeletonButton,
-  SkeletonLine,
-} from "@publira/ui-components/skeleton";
+import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatDateTime } from "@publira/utils";
 import { readHostCookie } from "@publira/web-session/cookie-name";
 import type { Metadata } from "next";
@@ -29,9 +24,8 @@ import { getTenantId } from "#lib/tenant-id";
 
 import { AnnouncementFallbackNotice } from "./_components/announcement-fallback-notice";
 import {
+  AnnouncementActions,
   MarkAllAnnouncementsAsReadButton,
-  MarkAnnouncementAsReadButton,
-  OpenAndMarkAnnouncementAsReadButton,
 } from "./_components/announcement-read-actions";
 import {
   announcementsListHref,
@@ -267,111 +261,69 @@ const AnnouncementsSection = async ({
       {result.announcements.length > 0 ? (
         <div className="grid gap-6">
           <div className="grid gap-3">
-            {result.announcements.map((announcement) => {
-              const linkAction = (() => {
-                if (!announcement.linkUrl) {
-                  return null;
-                }
-
-                if (!hasSession || announcement.isRead) {
-                  return (
-                    <Suspense
-                      fallback={<SkeletonButton className="w-22" size="sm" />}
+            {result.announcements.map((announcement) => (
+              <article
+                className="rounded-xl border border-border/70 bg-background p-4"
+                key={announcement.id}
+              >
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <h3 className="font-medium" lang={announcement.locale}>
+                    <LocaleLink
+                      className="underline-offset-4 hover:underline"
+                      href={`/announcements/${announcement.id}`}
                     >
-                      <LinkButton
-                        render={<LocaleLink href={announcement.linkUrl} />}
-                        size="sm"
+                      {announcement.title}
+                    </LocaleLink>
+                  </h3>
+                  <div className="flex items-center gap-2">
+                    {hasSession ? (
+                      <span
+                        className={
+                          announcement.isRead
+                            ? "rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground"
+                            : "rounded-full bg-info px-2 py-1 text-xs font-medium text-info-foreground"
+                        }
                       >
-                        <Message message="storefront.announcements.open_link" />
-                      </LinkButton>
-                    </Suspense>
-                  );
-                }
-
-                return (
-                  <Suspense
-                    fallback={<SkeletonButton className="w-42" size="sm" />}
-                  >
-                    <OpenAndMarkAnnouncementAsReadButton
-                      announcementId={announcement.id}
-                      tenantId={tenantId}
-                      title={announcement.title}
-                    />
-                  </Suspense>
-                );
-              })();
-
-              return (
-                <article
-                  className="rounded-xl border border-border/70 bg-background p-4"
-                  key={announcement.id}
-                >
-                  <div className="mb-2 flex items-center justify-between gap-3">
-                    <h3 className="font-medium" lang={announcement.locale}>
-                      <LocaleLink
-                        className="underline-offset-4 hover:underline"
-                        href={`/announcements/${announcement.id}`}
-                      >
-                        {announcement.title}
-                      </LocaleLink>
-                    </h3>
-                    <div className="flex items-center gap-2">
-                      {hasSession ? (
-                        <span
-                          className={
-                            announcement.isRead
-                              ? "rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground"
-                              : "rounded-full bg-info px-2 py-1 text-xs font-medium text-info-foreground"
-                          }
+                        <Suspense
+                          fallback={<SkeletonLine className="h-4 w-8" />}
                         >
-                          <Suspense
-                            fallback={<SkeletonLine className="h-4 w-8" />}
-                          >
-                            {announcement.isRead ? (
-                              <Message message="storefront.common.read" />
-                            ) : (
-                              <Message message="storefront.common.unread" />
-                            )}
-                          </Suspense>
-                        </span>
-                      ) : null}
-                      <span className="text-xs text-muted-foreground">
-                        {formatDateTime(announcement.createdAt, {
-                          fallback: "-",
-                          locale,
-                          timeZone,
-                        })}
+                          {announcement.isRead ? (
+                            <Message message="storefront.common.read" />
+                          ) : (
+                            <Message message="storefront.common.unread" />
+                          )}
+                        </Suspense>
                       </span>
-                    </div>
-                  </div>
-                  <div className="grid gap-2">
-                    <AnnouncementFallbackNotice
-                      language={fallbackLanguage(locale, announcement.locale)}
-                    />
-                    <p
-                      className="text-sm text-muted-foreground"
-                      lang={announcement.locale}
-                    >
-                      {announcement.body}
-                    </p>
-                  </div>
-                  <div className="mt-3 flex flex-wrap items-start gap-2">
-                    {hasSession && !announcement.isRead ? (
-                      <Suspense
-                        fallback={<SkeletonButton className="w-26" size="sm" />}
-                      >
-                        <MarkAnnouncementAsReadButton
-                          announcementId={announcement.id}
-                          tenantId={tenantId}
-                          title={announcement.title}
-                        />
-                      </Suspense>
                     ) : null}
-                    {linkAction}
+                    <span className="text-xs text-muted-foreground">
+                      {formatDateTime(announcement.createdAt, {
+                        fallback: "-",
+                        locale,
+                        timeZone,
+                      })}
+                    </span>
                   </div>
-                </article>
-              );
-            })}
+                </div>
+                <div className="grid gap-2">
+                  <AnnouncementFallbackNotice
+                    language={fallbackLanguage(locale, announcement.locale)}
+                  />
+                  <p
+                    className="text-sm text-muted-foreground"
+                    lang={announcement.locale}
+                  >
+                    {announcement.body}
+                  </p>
+                </div>
+                <div className="mt-3 flex flex-wrap items-start gap-2">
+                  <AnnouncementActions
+                    announcement={announcement}
+                    hasSession={hasSession}
+                    tenantId={tenantId}
+                  />
+                </div>
+              </article>
+            ))}
           </div>
           <AnnouncementsPagination
             nextToken={nextToken}

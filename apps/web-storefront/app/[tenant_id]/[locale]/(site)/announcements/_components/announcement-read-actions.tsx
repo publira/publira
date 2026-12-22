@@ -1,9 +1,12 @@
 import * as ActionForm from "@publira/ui-components/action-form";
+import { LinkButton } from "@publira/ui-components/button";
 import { SkeletonButton } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { LocaleField } from "#components/locale-field";
+import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
+import type { MemberAnnouncementItem } from "#lib/announcements";
 import { getMessages } from "#lib/get-messages";
 
 import {
@@ -12,75 +15,93 @@ import {
   markAnnouncementAsReadAndNavigateAction,
 } from "../_lib/actions";
 
-interface AnnouncementReadButtonProps {
-  announcementId: string;
+/**
+ * What a reader can do with one announcement: mark it read while it is unread
+ * and they are signed in, and follow its link.
+ */
+export const AnnouncementActions = async ({
+  announcement,
+  hasSession,
+  tenantId,
+}: {
+  announcement: Pick<
+    MemberAnnouncementItem,
+    "id" | "isRead" | "linkUrl" | "title"
+  >;
+  hasSession: boolean;
   tenantId: string;
-  /** The announcement's title, which tells each row's control apart. */
-  title: string;
-}
+}) => {
+  const { id, isRead, linkUrl, title } = announcement;
 
-export const MarkAnnouncementAsReadButton = async ({
-  announcementId,
-  tenantId,
-  title,
-}: AnnouncementReadButtonProps) => {
+  if (!hasSession || isRead) {
+    return linkUrl ? (
+      <Suspense fallback={<SkeletonButton className="w-22" size="sm" />}>
+        <LinkButton render={<LocaleLink href={linkUrl} />} size="sm">
+          <Message message="storefront.announcements.open_link" />
+        </LinkButton>
+      </Suspense>
+    ) : null;
+  }
+
   const t = await getMessages();
 
   return (
-    <ActionForm.Root
-      action={markAnnouncementAsReadAction}
-      className="grid justify-items-start gap-1"
-      showSuccess={false}
-    >
-      <LocaleField />
-      <input name="tenantId" type="hidden" value={tenantId} />
-      <input name="announcementId" type="hidden" value={announcementId} />
-      <ActionForm.Submit
-        aria-label={t("storefront.announcements.mark_read_aria", { title })}
-        size="sm"
-        variant="outline"
+    <>
+      <ActionForm.Root
+        action={markAnnouncementAsReadAction}
+        className="grid justify-items-start gap-1"
+        showSuccess={false}
       >
-        <ActionForm.Idle>
-          <Message message="storefront.common.mark_read" />
-        </ActionForm.Idle>
-        <ActionForm.Pending>
-          <Message message="storefront.common.updating" />
-        </ActionForm.Pending>
-      </ActionForm.Submit>
-    </ActionForm.Root>
-  );
-};
-
-export const OpenAndMarkAnnouncementAsReadButton = async ({
-  announcementId,
-  tenantId,
-  title,
-}: AnnouncementReadButtonProps) => {
-  const t = await getMessages();
-
-  return (
-    <ActionForm.Root
-      action={markAnnouncementAsReadAndNavigateAction}
-      className="grid justify-items-start gap-1"
-      showSuccess={false}
-    >
-      <LocaleField />
-      <input name="tenantId" type="hidden" value={tenantId} />
-      <input name="announcementId" type="hidden" value={announcementId} />
-      <ActionForm.Submit
-        aria-label={t("storefront.announcements.open_and_mark_read_aria", {
-          title,
-        })}
-        size="sm"
-      >
-        <ActionForm.Idle>
-          <Message message="storefront.announcements.open_and_mark_read" />
-        </ActionForm.Idle>
-        <ActionForm.Pending>
-          <Message message="storefront.common.updating" />
-        </ActionForm.Pending>
-      </ActionForm.Submit>
-    </ActionForm.Root>
+        <LocaleField />
+        <input name="tenantId" type="hidden" value={tenantId} />
+        <input name="announcementId" type="hidden" value={id} />
+        <Suspense fallback={<SkeletonButton className="w-26" size="sm" />}>
+          <ActionForm.Submit
+            aria-label={t("storefront.announcements.mark_read_aria", {
+              title,
+            })}
+            size="sm"
+            variant="outline"
+          >
+            <ActionForm.Idle>
+              <Message message="storefront.common.mark_read" />
+            </ActionForm.Idle>
+            <ActionForm.Pending>
+              <Message message="storefront.common.updating" />
+            </ActionForm.Pending>
+          </ActionForm.Submit>
+        </Suspense>
+      </ActionForm.Root>
+      {linkUrl ? (
+        <ActionForm.Root
+          action={markAnnouncementAsReadAndNavigateAction}
+          className="grid justify-items-start gap-1"
+          showSuccess={false}
+        >
+          <LocaleField />
+          <input name="tenantId" type="hidden" value={tenantId} />
+          <input name="announcementId" type="hidden" value={id} />
+          <Suspense fallback={<SkeletonButton className="w-42" size="sm" />}>
+            <ActionForm.Submit
+              aria-label={t(
+                "storefront.announcements.open_and_mark_read_aria",
+                {
+                  title,
+                }
+              )}
+              size="sm"
+            >
+              <ActionForm.Idle>
+                <Message message="storefront.announcements.open_and_mark_read" />
+              </ActionForm.Idle>
+              <ActionForm.Pending>
+                <Message message="storefront.common.updating" />
+              </ActionForm.Pending>
+            </ActionForm.Submit>
+          </Suspense>
+        </ActionForm.Root>
+      ) : null}
+    </>
   );
 };
 
