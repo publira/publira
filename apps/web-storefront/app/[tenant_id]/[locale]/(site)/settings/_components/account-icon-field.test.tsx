@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
+import { redirect } from "next/navigation";
+import { Component } from "react";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as AccountIconModule from "#lib/account-icon";
@@ -67,6 +70,37 @@ const pick = async (file: File) => {
 
 const png = () =>
   new File([new Uint8Array([1, 2, 3])], "icon.png", { type: "image/png" });
+
+interface RedirectCatcherProps {
+  children: ReactNode;
+}
+
+interface RedirectCatcherState {
+  digest: string | null;
+}
+
+/** Stands in for the boundary Next.js follows a redirect from. */
+class RedirectCatcher extends Component<
+  RedirectCatcherProps,
+  RedirectCatcherState
+> {
+  static getDerivedStateFromError(error: { digest?: string }) {
+    return { digest: error.digest ?? "" };
+  }
+
+  constructor(props: RedirectCatcherProps) {
+    super(props);
+    this.state = { digest: null };
+  }
+
+  render() {
+    return this.state.digest === null ? (
+      this.props.children
+    ) : (
+      <p>{this.state.digest}</p>
+    );
+  }
+}
 
 /** The form the Action was called with. */
 const sentForm = (action: typeof mockUploadIcon): FormData => {
@@ -228,6 +262,38 @@ describe("AccountIconField", () => {
         "Could not update your icon. Please try again later."
       )
     ).toBeTruthy();
+  });
+
+  it("hands the redirect the Action answers with to Next.js", async () => {
+    // React reports the error the boundary caught.
+    const reported = vi.spyOn(console, "error").mockReturnValue();
+    mockRemoveIcon.mockImplementationOnce(() =>
+      redirect("/login?returnTo=%2Fsettings")
+    );
+    await renderWithClientMessages(
+      <RedirectCatcher>
+        <AccountIconField
+          choice={UPLOAD}
+          iconPresetId={null}
+          icon={ICON}
+          locale="en"
+          tenantId={TENANT_ID}
+        />
+      </RedirectCatcher>
+    );
+
+    const remove = await screen.findByRole("button", { name: "Remove icon" });
+    await act(() => {
+      fireEvent.click(remove);
+    });
+
+    expect(
+      await screen.findByText(/NEXT_REDIRECT.*\/login\?returnTo=%2Fsettings/u)
+    ).toBeTruthy();
+    expect(
+      screen.queryByText("Could not remove your icon. Please try again later.")
+    ).toBeNull();
+    reported.mockRestore();
   });
 
   it("removes the icon in the reader's language", async () => {

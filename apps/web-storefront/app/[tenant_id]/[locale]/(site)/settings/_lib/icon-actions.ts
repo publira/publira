@@ -16,10 +16,17 @@ import {
 } from "#lib/auth";
 import type { IconChangeOutcome } from "#lib/auth";
 import { tenantIdFormSchema } from "#lib/auth-input";
+import {
+  requirePublicSession,
+  withPublicSessionReauth,
+} from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
 import { getMessagesFor } from "#lib/messages";
 import type { StorefrontMessageKey } from "#lib/messages";
+import type { SettingsScreen } from "#lib/settings-notice";
+
+const SETTINGS_RETURN_TO = "/settings" satisfies SettingsScreen;
 
 /** What the settings screen shows: the outcome in the reader's language. */
 export interface IconActionResult {
@@ -114,6 +121,12 @@ export const uploadIconAction = async (
 
   const { icon, locale, tenantId } = parsed.data;
 
+  const accessToken = await requirePublicSession(
+    locale,
+    SETTINGS_RETURN_TO,
+    tenantId
+  );
+
   // The screen has already checked the file, so this answers a submission that
   // did not come from it, before the bytes are sent on to the API.
   const problem = checkAccountIconFile(icon);
@@ -122,10 +135,17 @@ export const uploadIconAction = async (
     return { message: t(FILE_PROBLEM_MESSAGES[problem]), ok: false };
   }
 
-  const outcome = await uploadMyIcon(tenantId, {
+  const upload = {
     contentType: icon.type,
     data: new Uint8Array(await icon.arrayBuffer()),
-  });
+  };
+
+  const outcome = await withPublicSessionReauth(
+    locale,
+    SETTINGS_RETURN_TO,
+    () => uploadMyIcon(tenantId, upload, accessToken),
+    tenantId
+  );
 
   return settle(
     outcome,
@@ -165,7 +185,18 @@ export const selectIconAction = async (
 
   const { locale, presetId, tenantId } = parsed.data;
 
-  const outcome = await selectMyIcon(tenantId, presetId);
+  const accessToken = await requirePublicSession(
+    locale,
+    SETTINGS_RETURN_TO,
+    tenantId
+  );
+
+  const outcome = await withPublicSessionReauth(
+    locale,
+    SETTINGS_RETURN_TO,
+    () => selectMyIcon(tenantId, presetId, accessToken),
+    tenantId
+  );
 
   // The preset was deleted after the screen listed it.
   if (!outcome.ok && outcome.refusal === "not-found") {
@@ -207,8 +238,21 @@ export const removeIconAction = async (
 
   const { locale, tenantId } = parsed.data;
 
+  const accessToken = await requirePublicSession(
+    locale,
+    SETTINGS_RETURN_TO,
+    tenantId
+  );
+
+  const outcome = await withPublicSessionReauth(
+    locale,
+    SETTINGS_RETURN_TO,
+    () => deleteMyIcon(tenantId, accessToken),
+    tenantId
+  );
+
   return settle(
-    await deleteMyIcon(tenantId),
+    outcome,
     { locale, tenantId },
     {
       done: "storefront.settings.icon_removed",
