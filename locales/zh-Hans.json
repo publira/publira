@@ -4363,7 +4363,6 @@
         "amounts_add": "添加金额",
         "submit": "保存打赏设置",
         "saved": "打赏设置已保存。",
-        "load_failed": "无法加载打赏设置。请稍后再试。",
         "save_failed": "无法保存打赏设置。请稍后再试。",
         "currency_unavailable": "无法读取租户的货币，因此目前无法输入打赏金额。",
         "currency_changed": "打开此表单后，租户的货币已更改。请重新加载页面并重新输入打赏金额。",

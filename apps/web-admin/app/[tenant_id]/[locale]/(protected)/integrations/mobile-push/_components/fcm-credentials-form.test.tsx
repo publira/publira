@@ -14,8 +14,6 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { emptyTenantFcmSettings } from "#lib/fcm-settings";
-
 import { FcmCredentialsForm } from "./fcm-credentials-form";
 
 const { save } = vi.hoisted(() => ({
@@ -52,13 +50,50 @@ afterEach(() => {
 });
 
 describe("FcmCredentialsForm", () => {
+  it("shows the reason and no field when the read fails", () => {
+    render(
+      <FcmCredentialsForm
+        loadErrorMessage="Could not load the mobile push settings. Please try again later."
+        locale="en"
+        tenantId="TENANT001"
+        timeZone="UTC"
+      />
+    );
+
+    expect(
+      screen.getByText(
+        "Could not load the mobile push settings. Please try again later."
+      )
+    ).toBeDefined();
+    expect(
+      screen.queryByText(
+        bindMessages(
+          sharedCatalog("en"),
+          "en"
+        )("admin.settings.mobile_push.unconfigured")
+      )
+    ).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByLabelText(/Service account key file/u)).toBeNull();
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", {
+        name: "Save the credentials",
+      }).disabled
+    ).toBe(true);
+  });
+
   // The Action carries what the form held when it was submitted, so a change
   // made while it is in flight would sit under the success message unsaved.
   it("closes the credentials while their save is in flight", async () => {
     render(
       <FcmCredentialsForm
         locale="en"
-        settings={emptyTenantFcmSettings}
+        settings={{
+          clientEmail: "",
+          configured: false,
+          projectId: "",
+          updatedAt: "",
+        }}
         tenantId="TENANT001"
         timeZone="UTC"
       />

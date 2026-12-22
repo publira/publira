@@ -53,7 +53,7 @@ const AppLinksSection = async () => {
   return (
     <AppLinksForm
       action={updateAppLinksAction}
-      association={result.ok ? result.association : {}}
+      association={result.ok ? result.association : undefined}
       canEdit={isTenantAdminRole(
         currentUserResult.ok ? currentUserResult.user.role : undefined
       )}

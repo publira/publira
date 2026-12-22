@@ -30,7 +30,7 @@ const useAppLinksPlatform = (): AppLinksPlatformState => {
 interface AppLinksPlatformProps {
   /** `AppLinksPlatformLegend`, `AppLinksPlatformToggle`, and `AppLinksPlatformFields`. */
   children: ReactNode;
-  /** No edit rights, or a failed read. */
+  /** No edit rights. */
   disabled: boolean;
   initialEnabled: boolean;
 }

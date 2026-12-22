@@ -36,7 +36,7 @@ const action = () => Promise.resolve(null);
 
 const renderForm = (
   props: Partial<Parameters<typeof AppLinksForm>[0]> & {
-    association: TenantMobileAppAssociation;
+    association: TenantMobileAppAssociation | undefined;
   }
 ) =>
   render(
@@ -120,9 +120,9 @@ describe("AppLinksForm", () => {
     expect(isDisabled(control("Application ID"))).toBe(true);
   });
 
-  it("closes every control while the stored identities could not be read", () => {
+  it("shows the reason and no field while the stored identities could not be read", () => {
     renderForm({
-      association: {},
+      association: undefined,
       loadErrorMessage: "Could not load the app links. Please try again later.",
     });
 
@@ -134,9 +134,8 @@ describe("AppLinksForm", () => {
         name: "Save the app links",
       }).disabled
     ).toBe(true);
-    expect(
-      platform("Android").getByRole("checkbox").getAttribute("aria-disabled")
-    ).toBe("true");
+    expect(screen.queryByRole("group", { name: "Android" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "iOS" })).toBeNull();
   });
 
   it("tells an operator without edit rights why the form is read-only", () => {

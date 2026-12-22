@@ -16,7 +16,6 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
-import { emptyTenantPaymentSettings } from "#lib/payment-settings-shared";
 import type {
   PaymentProvider,
   TenantPaymentSettings,
@@ -142,15 +141,24 @@ const readySettings: TenantPaymentSettings = {
   ready: true,
 };
 
+const unsetSettings: TenantPaymentSettings = {
+  currency: "",
+  currencyLocked: false,
+  enabled: false,
+  fields: [],
+  provider: "",
+  ready: false,
+};
+
 const incompleteSettings: TenantPaymentSettings = {
-  ...emptyTenantPaymentSettings,
+  ...unsetSettings,
   enabled: true,
   fields: stripeFields("", ""),
   provider: "stripe",
 };
 
 const disabledSettings: TenantPaymentSettings = {
-  ...emptyTenantPaymentSettings,
+  ...unsetSettings,
   fields: stripeFields("sk_test_••••••••KLMN", "whsec_••••••••WXYZ"),
   provider: "stripe",
 };
@@ -194,7 +202,7 @@ describe("TenantPaymentSettingsForm", () => {
         providers={[stripe]}
         canEdit
         tenantId="TENANT001"
-        initialSettings={emptyTenantPaymentSettings}
+        initialSettings={unsetSettings}
       />
     );
 
@@ -290,7 +298,7 @@ describe("TenantPaymentSettingsForm", () => {
         canEdit
         tenantId="TENANT001"
         initialSettings={{
-          ...emptyTenantPaymentSettings,
+          ...unsetSettings,
           fields: [
             { configured: false, hint: "", name: "secret_key" },
             { configured: false, hint: "", name: "webhook_token" },
@@ -331,7 +339,7 @@ describe("TenantPaymentSettingsForm", () => {
         canEdit
         tenantId="TENANT001"
         initialSettings={{
-          ...emptyTenantPaymentSettings,
+          ...unsetSettings,
           currency: "JPY",
           fields: [
             { configured: false, hint: "", name: "api_key" },
@@ -381,7 +389,7 @@ describe("TenantPaymentSettingsForm", () => {
         canEdit
         tenantId="TENANT001"
         initialSettings={{
-          ...emptyTenantPaymentSettings,
+          ...unsetSettings,
           currency: "JPY",
           fields: [
             { configured: true, hint: "pk_test_4242", name: "public_key" },
@@ -631,14 +639,13 @@ describe("TenantPaymentSettingsForm", () => {
     );
   });
 
-  it("blocks editing and shows the reason when the fetch fails", () => {
+  it("shows the reason and no field when the read fails", () => {
     render(
       <TenantPaymentSettingsForm
         locale="en"
         providers={[]}
         canEdit
         tenantId="TENANT001"
-        initialSettings={emptyTenantPaymentSettings}
         loadErrorMessage="You do not have permission to perform this action. Go back or use an account that does."
       />
     );
@@ -648,6 +655,9 @@ describe("TenantPaymentSettingsForm", () => {
         "You do not have permission to perform this action. Go back or use an account that does."
       )
     ).toBeDefined();
+    expect(screen.queryByText("Not set")).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
     expect(
       screen.getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled
     ).toBe(true);

@@ -33,13 +33,6 @@ export type TenantFcmSettingsResult =
   | { ok: true; settings: TenantFcmSettings }
   | { ok: false; message: string; requiresSignIn?: boolean };
 
-export const emptyTenantFcmSettings: TenantFcmSettings = {
-  clientEmail: "",
-  configured: false,
-  projectId: "",
-  updatedAt: "",
-};
-
 export const tenantFcmSettingsCacheTag = (tenantId: string): string =>
   `tenant:${tenantId.trim()}:fcm-settings`;
 
@@ -62,7 +55,7 @@ const toTenantFcmSettings = (
         projectId: settings.projectId,
         updatedAt: settings.updatedAt,
       }
-    : emptyTenantFcmSettings;
+    : { clientEmail: "", configured: false, projectId: "", updatedAt: "" };
 
 const getTenantFcmSettingsForSession = async (
   tenantId: string,

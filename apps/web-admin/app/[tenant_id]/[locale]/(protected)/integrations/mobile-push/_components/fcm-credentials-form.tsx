@@ -21,7 +21,8 @@ const valueClassName = cn("min-w-0 text-sm break-all");
 interface FcmCredentialsFormProps {
   loadErrorMessage?: string;
   locale: Locale;
-  settings: TenantFcmSettings;
+  /** What is stored, absent when the read failed. */
+  settings?: TenantFcmSettings;
   tenantId: string;
   timeZone: string;
 }
@@ -46,7 +47,7 @@ export const FcmCredentialsForm = ({
           </Suspense>
         </ConsoleSection.Description>
       </ConsoleSection.Heading>
-      {!loadErrorMessage && settings.configured ? (
+      {settings?.configured ? (
         <ConsoleSection.Actions>
           <FcmCredentialsDeleteButton tenantId={tenantId} />
         </ConsoleSection.Actions>
@@ -58,22 +59,22 @@ export const FcmCredentialsForm = ({
         {loadErrorMessage}
       </FormMessage>
     ) : null}
-    {!loadErrorMessage && settings.configured ? (
+    {settings?.configured ? (
       <FormMessage className="sm:max-w-3xl" variant="success">
         <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
           <Message message="admin.settings.mobile_push.configured" />
         </Suspense>
       </FormMessage>
     ) : null}
-    {loadErrorMessage || settings.configured ? null : (
+    {settings && !settings.configured ? (
       <FormMessage className="sm:max-w-3xl" variant="warning">
         <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
           <Message message="admin.settings.mobile_push.unconfigured" />
         </Suspense>
       </FormMessage>
-    )}
+    ) : null}
 
-    {!loadErrorMessage && settings.configured ? (
+    {settings?.configured ? (
       <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-[12rem_minmax(0,1fr)]">
         <dt className={labelClassName}>
           <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
@@ -107,59 +108,59 @@ export const FcmCredentialsForm = ({
       <Reauthentication.Request />
       <input name="tenant_id" type="hidden" value={tenantId} />
 
-      <ActionForm.Fieldset className="grid gap-5">
-        <Field.Root>
-          <Field.Label required>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-              <Message message="admin.settings.mobile_push.project_id" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Input
-              autoComplete="off"
-              defaultValue={settings.projectId}
-              disabled={Boolean(loadErrorMessage)}
-              name="project_id"
-              required
-              spellCheck={false}
-              type="text"
-            />
-          </Field.Content>
-          <Field.Description>
-            <Suspense fallback={<SkeletonLine className="h-3 w-64" />}>
-              <Message message="admin.settings.mobile_push.project_id_description" />
-            </Suspense>
-          </Field.Description>
-        </Field.Root>
+      {settings ? (
+        <ActionForm.Fieldset className="grid gap-5">
+          <Field.Root>
+            <Field.Label required>
+              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                <Message message="admin.settings.mobile_push.project_id" />
+              </Suspense>
+            </Field.Label>
+            <Field.Content>
+              <Input
+                autoComplete="off"
+                defaultValue={settings.projectId}
+                name="project_id"
+                required
+                spellCheck={false}
+                type="text"
+              />
+            </Field.Content>
+            <Field.Description>
+              <Suspense fallback={<SkeletonLine className="h-3 w-64" />}>
+                <Message message="admin.settings.mobile_push.project_id_description" />
+              </Suspense>
+            </Field.Description>
+          </Field.Root>
 
-        <Field.Root>
-          <Field.Label required>
-            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-              <Message message="admin.settings.mobile_push.key_file" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Input
-              accept="application/json,.json"
-              disabled={Boolean(loadErrorMessage)}
-              name="service_account_file"
-              required
-              type="file"
-            />
-          </Field.Content>
-          <Field.Description>
-            <Suspense fallback={<SkeletonLine className="h-3 w-64" />}>
-              <Message message="admin.settings.mobile_push.key_file_description" />
-            </Suspense>
-          </Field.Description>
-        </Field.Root>
-      </ActionForm.Fieldset>
+          <Field.Root>
+            <Field.Label required>
+              <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+                <Message message="admin.settings.mobile_push.key_file" />
+              </Suspense>
+            </Field.Label>
+            <Field.Content>
+              <Input
+                accept="application/json,.json"
+                name="service_account_file"
+                required
+                type="file"
+              />
+            </Field.Content>
+            <Field.Description>
+              <Suspense fallback={<SkeletonLine className="h-3 w-64" />}>
+                <Message message="admin.settings.mobile_push.key_file_description" />
+              </Suspense>
+            </Field.Description>
+          </Field.Root>
+        </ActionForm.Fieldset>
+      ) : null}
 
       <div className="flex justify-end">
         <Suspense fallback={<SkeletonButton className="w-32" />}>
-          <ActionForm.Submit disabled={Boolean(loadErrorMessage)}>
+          <ActionForm.Submit disabled={settings === undefined}>
             <ActionForm.Idle>
-              {settings.configured ? (
+              {settings?.configured ? (
                 <Message message="admin.settings.mobile_push.replace" />
               ) : (
                 <Message message="admin.settings.mobile_push.save" />

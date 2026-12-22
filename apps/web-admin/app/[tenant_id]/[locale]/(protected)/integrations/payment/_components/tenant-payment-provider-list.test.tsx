@@ -636,7 +636,6 @@ describe("TenantPaymentProviderList", () => {
     render(
       <TenantPaymentProviderList
         canEdit
-        held={holding([])}
         loadErrorMessage="Could not load the payment settings. Please try again later."
         locale="en"
         providers={registered}
@@ -650,5 +649,6 @@ describe("TenantPaymentProviderList", () => {
       )
     ).toBeDefined();
     expect(screen.queryByRole("region", { name: "Add a provider" })).toBeNull();
+    expect(screen.queryByText("Not set")).toBeNull();
   });
 });

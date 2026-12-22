@@ -88,9 +88,7 @@ const renderPeriods = (overrides: TenantRetentionOverrides) =>
   renderForm(
     <TenantRetentionSettingsForm
       canEdit
-      overrides={overrides}
-      platformDefaults={platformDefaults}
-      revision={4n}
+      initialSettings={{ overrides, platformDefaults, revision: 4n }}
       tenantId="TENANT001"
     />
   );
@@ -127,9 +125,7 @@ describe("TenantRetentionSettingsForm", () => {
     await renderForm(
       <TenantRetentionSettingsForm
         canEdit
-        overrides={{}}
-        platformDefaults={platformDefaults}
-        revision={0n}
+        initialSettings={{ platformDefaults, overrides: {}, revision: 0n }}
         tenantId="TENANT001"
       />
     );
@@ -151,9 +147,7 @@ describe("TenantRetentionSettingsForm", () => {
     await renderForm(
       <TenantRetentionSettingsForm
         canEdit
-        overrides={{}}
-        platformDefaults={platformDefaults}
-        revision={0n}
+        initialSettings={{ platformDefaults, overrides: {}, revision: 0n }}
         tenantId="TENANT001"
       />
     );
@@ -171,9 +165,11 @@ describe("TenantRetentionSettingsForm", () => {
     await renderForm(
       <TenantRetentionSettingsForm
         canEdit
-        overrides={{ withdrawnCommentDays: 30 }}
-        platformDefaults={platformDefaults}
-        revision={4n}
+        initialSettings={{
+          platformDefaults,
+          overrides: { withdrawnCommentDays: 30 },
+          revision: 4n,
+        }}
         tenantId="TENANT001"
       />
     );
@@ -197,9 +193,11 @@ describe("TenantRetentionSettingsForm", () => {
     await renderForm(
       <TenantRetentionSettingsForm
         canEdit
-        overrides={{ contentEventDays: 7 }}
-        platformDefaults={platformDefaults}
-        revision={4n}
+        initialSettings={{
+          platformDefaults,
+          overrides: { contentEventDays: 7 },
+          revision: 4n,
+        }}
         tenantId="TENANT001"
       />
     );
@@ -218,9 +216,11 @@ describe("TenantRetentionSettingsForm", () => {
     await renderForm(
       <TenantRetentionSettingsForm
         canEdit
-        overrides={{ withdrawnCommentDays: 30 }}
-        platformDefaults={platformDefaults}
-        revision={4n}
+        initialSettings={{
+          platformDefaults,
+          overrides: { withdrawnCommentDays: 30 },
+          revision: 4n,
+        }}
         tenantId="TENANT001"
       />
     );
@@ -240,25 +240,22 @@ describe("TenantRetentionSettingsForm", () => {
     ).toBe(true);
   });
 
-  it("closes every control while the stored periods could not be read", async () => {
+  it("shows the reason and no period while the stored ones could not be read", async () => {
     await renderForm(
       <TenantRetentionSettingsForm
         canEdit
         loadErrorMessage="Could not load the retention periods. Please try again later."
-        overrides={{}}
-        platformDefaults={platformDefaults}
-        revision={0n}
         tenantId="TENANT001"
       />
     );
 
     expect(
-      withdrawnComments()
-        .getByRole<HTMLInputElement>("spinbutton", {
-          name: "Days kept",
-        })
-        .matches(":disabled")
-    ).toBe(true);
+      screen.getByText(
+        "Could not load the retention periods. Please try again later."
+      )
+    ).toBeTruthy();
+    expect(screen.queryByText(/Platform default/u)).toBeNull();
+    expect(screen.queryByRole("spinbutton")).toBeNull();
     expect(
       screen
         .getByRole<HTMLButtonElement>("button", {
@@ -275,9 +272,6 @@ describe("TenantRetentionSettingsForm", () => {
       <TenantRetentionSettingsForm
         canEdit
         loadErrorMessage="Could not load the retention periods. Please try again later."
-        overrides={{}}
-        platformDefaults={platformDefaults}
-        revision={0n}
         tenantId="TENANT001"
       />,
       { wrapper: EnglishConsole }
@@ -288,9 +282,11 @@ describe("TenantRetentionSettingsForm", () => {
       rerender(
         <TenantRetentionSettingsForm
           canEdit
-          overrides={{ withdrawnCommentDays: 30 }}
-          platformDefaults={platformDefaults}
-          revision={4n}
+          initialSettings={{
+            platformDefaults,
+            overrides: { withdrawnCommentDays: 30 },
+            revision: 4n,
+          }}
           tenantId="TENANT001"
         />
       );
@@ -313,9 +309,7 @@ describe("TenantRetentionSettingsForm", () => {
     await renderForm(
       <TenantRetentionSettingsForm
         canEdit={false}
-        overrides={{}}
-        platformDefaults={platformDefaults}
-        revision={0n}
+        initialSettings={{ platformDefaults, overrides: {}, revision: 0n }}
         tenantId="TENANT001"
       />
     );
@@ -340,9 +334,11 @@ describe("TenantRetentionSettingsForm", () => {
     await renderForm(
       <TenantRetentionSettingsForm
         canEdit
-        overrides={{ withdrawnCommentDays: 30 }}
-        platformDefaults={platformDefaults}
-        revision={4n}
+        initialSettings={{
+          platformDefaults,
+          overrides: { withdrawnCommentDays: 30 },
+          revision: 4n,
+        }}
         tenantId="TENANT001"
       />
     );
@@ -463,9 +459,11 @@ describe("TenantRetentionSettingsForm", () => {
     const { rerender } = render(
       <TenantRetentionSettingsForm
         canEdit
-        overrides={{ withdrawnCommentDays: 60 }}
-        platformDefaults={platformDefaults}
-        revision={4n}
+        initialSettings={{
+          platformDefaults,
+          overrides: { withdrawnCommentDays: 60 },
+          revision: 4n,
+        }}
         tenantId="TENANT001"
       />,
       { wrapper: EnglishConsole }
@@ -476,9 +474,11 @@ describe("TenantRetentionSettingsForm", () => {
       rerender(
         <TenantRetentionSettingsForm
           canEdit
-          overrides={{ withdrawnCommentDays: 30 }}
-          platformDefaults={platformDefaults}
-          revision={5n}
+          initialSettings={{
+            platformDefaults,
+            overrides: { withdrawnCommentDays: 30 },
+            revision: 5n,
+          }}
           tenantId="TENANT001"
         />
       );

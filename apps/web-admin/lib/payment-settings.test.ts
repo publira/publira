@@ -263,12 +263,21 @@ describe("payment-settings", () => {
       settings: { enabled: false, fields: [], provider: "", ready: false },
     });
 
-    const { emptyTenantPaymentSettings, getTenantPaymentSettings } =
-      await import("./payment-settings");
+    const { getTenantPaymentSettings } = await import("./payment-settings");
 
     const result = await getTenantPaymentSettings("TENANT001", "en");
 
-    expect(result).toEqual({ ok: true, settings: emptyTenantPaymentSettings });
+    expect(result).toEqual({
+      ok: true,
+      settings: {
+        currency: "",
+        currencyLocked: false,
+        enabled: false,
+        fields: [],
+        provider: "",
+        ready: false,
+      },
+    });
   });
 
   it("returns an error when there is no session", async () => {

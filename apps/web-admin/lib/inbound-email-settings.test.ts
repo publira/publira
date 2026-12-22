@@ -167,14 +167,20 @@ describe("inbound-email-settings", () => {
       },
     });
 
-    const { emptyTenantInboundEmailSettings, getTenantInboundEmailSettings } =
+    const { getTenantInboundEmailSettings } =
       await import("./inbound-email-settings");
 
     const result = await getTenantInboundEmailSettings("TENANT001", "en");
 
     expect(result).toEqual({
       ok: true,
-      settings: emptyTenantInboundEmailSettings,
+      settings: {
+        domain: "",
+        enabled: false,
+        fields: [],
+        provider: "",
+        ready: false,
+      },
     });
   });
 
