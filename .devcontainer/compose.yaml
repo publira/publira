@@ -44,7 +44,7 @@ services:
 
   app:
     init: true
-    image: ghcr.io/publira/base-images/publira-dev:2026.12.21@sha256:15ccea1ad47a7e0d39f6864e9ca94d636aff6615158e0fe273cd35d0a3fa483e
+    image: ghcr.io/publira/base-images/publira-dev:2026.12.22@sha256:6f023cba26329a42ffc97a376c38e2d2b21ce7618b6020b3cccb62b510780aad
     command: sleep infinity
     volumes:
       # Keep Claude Code login, configuration, and local state across rebuilds.
