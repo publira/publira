@@ -21,10 +21,13 @@ const (
 	ReasonWrongProduct = "SEARCH_TEST_WRONG_PRODUCT"
 )
 
-// ErrNotSaved is what a test of the saved settings finds when there are none.
+// ErrNotSaved is what a test of the saved settings finds when there are none,
+// and the search runs on the SQL engine by default.
 var ErrNotSaved = errors.New("platform search settings are not saved")
 
-var errSQLHasNothingToTest = errors.New("the sql engine connects to nothing beside the database, so there is nothing to test")
+// ErrSQLHasNothingToTest is what a test finds when the settings name the SQL
+// engine.
+var ErrSQLHasNothingToTest = errors.New("the sql engine connects to nothing beside the database, so there is nothing to test")
 
 // Result is what a connection test found.
 type Result struct {
@@ -71,7 +74,7 @@ type Tester struct {
 func (t Tester) Test(ctx context.Context, q Querier, actor auditlog.PlatformActor, p TestParams) (Result, error) {
 	settings := Normalize(p.Settings)
 	if !settings.Engine.HasIndex() && settings.Engine.Known() {
-		return Result{}, &fielderr.Invalid{Field: FieldEngine, Err: errSQLHasNothingToTest}
+		return Result{}, &fielderr.Invalid{Field: FieldEngine, Err: ErrSQLHasNothingToTest}
 	}
 	if err := Validate(settings); err != nil {
 		return Result{}, err
@@ -98,7 +101,7 @@ func (t Tester) TestSaved(ctx context.Context, q Querier, actor auditlog.Platfor
 	}
 	stored := FromConfig(saved)
 	if !stored.Engine.HasIndex() {
-		return Result{}, &fielderr.Invalid{Field: FieldEngine, Err: errSQLHasNothingToTest}
+		return Result{}, &fielderr.Invalid{Field: FieldEngine, Err: ErrSQLHasNothingToTest}
 	}
 	password, err := t.password(stored.Settings, secretupdate.Unchanged, "", stored.Settings, saved.PasswordEncrypted.String)
 	if err != nil {

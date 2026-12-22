@@ -25,7 +25,7 @@ var searchGroup = commandGroup{
 	commands: []command{
 		{name: "set", summary: "Save the flags given over the catalog search engine, keeping every other setting", setup: setupSearchSet},
 		{name: "show", summary: "Print the saved search engine and the one the search answers from, without the password", setup: setupSearchShow},
-		{name: "test", summary: "Ask the saved search engine what it is and which plugins every node has", setup: setupSearchTest},
+		{name: "test", summary: "Ask the saved search engine what it is and which plugins every node has, or say that the search runs on sql", setup: setupSearchTest},
 		{
 			name:    "reindex",
 			summary: "Rebuild the catalog index into a new index and move the alias onto it, or rewrite one tenant's documents in place",
@@ -298,11 +298,25 @@ func setupSearchTest(_ *commandFlags) func(context.Context, *commandEnv) error {
 		switch {
 		case errors.Is(err, platformsearch.ErrSecretManagerUnavailable):
 			return errNoEncryptionKeys
+		case errors.Is(err, platformsearch.ErrNotSaved):
+			return printSQLSearchTest(env.stdout, "sql, the default, as no search engine is saved")
+		case errors.Is(err, platformsearch.ErrSQLHasNothingToTest):
+			return printSQLSearchTest(env.stdout, "sql, as saved")
 		case err != nil:
 			return err
 		}
 		return printSearchTest(env.stdout, result)
 	}
+}
+
+// printSQLSearchTest prints what a test covers on the SQL engine. It is no
+// failure: the settings were read from the one service this engine needs.
+func printSQLSearchTest(w io.Writer, engine string) error {
+	var b strings.Builder
+	fmt.Fprintf(&b, "Engine:\t%s\n", engine)
+	b.WriteString("Checked:\tthe search settings, read from the database\n")
+	b.WriteString("Not applicable:\tthe connection, product, version, and plugins of an external engine, as sql connects to nothing beside the database\n")
+	return printTable(w, b.String())
 }
 
 // printSearchTest prints what a connection test found, and refuses a test that

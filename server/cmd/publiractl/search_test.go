@@ -59,6 +59,44 @@ func TestSearchReindexRefusesTheSQLEngine(t *testing.T) {
 	}
 }
 
+// An install on sql has a working search whether it saved that engine or never
+// saved one, so the test names the engine and succeeds either way.
+func TestSearchTestNamesTheSQLEngine(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+	t.Setenv("PUBLIRA_PLATFORM_DB_URL", pg.PlatformURL)
+
+	check := func(engine string) {
+		t.Helper()
+		stdout := mustSearchCommand(t, "", "test")
+		for _, want := range []string{engine, "Checked:", "read from the database", "Not applicable:", "external engine"} {
+			if !strings.Contains(stdout, want) {
+				t.Fatalf("test = %q, want it to contain %q", stdout, want)
+			}
+		}
+	}
+	check("sql, the default, as no search engine is saved")
+	mustSearchCommand(t, "", "set", "--engine", "sql")
+	check("sql, as saved")
+}
+
+// An engine that does not answer fails the test, which names the reason
+// rather than the engine the search still answers from.
+func TestSearchTestFailsOnAnEngineThatDoesNotAnswer(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+	t.Setenv("PUBLIRA_PLATFORM_DB_URL", pg.PlatformURL)
+
+	mustSearchCommand(t, "", "set", "--engine", "opensearch", "--url", "http://"+testutil.UnreachableAddr(t))
+	code, stdout, stderr := searchCommand(t, "", "test")
+	if code != 1 || !strings.Contains(stderr, platformsearch.ReasonUnreachable) {
+		t.Fatalf("exit code = %d, stderr = %q; want 1 and %s", code, stderr, platformsearch.ReasonUnreachable)
+	}
+	if strings.Contains(stdout, "sql") {
+		t.Fatalf("stdout = %q, want the sql engine left out", stdout)
+	}
+}
+
 func TestSearchSetSavesTheEngineAndReindexMovesTheSearchOntoIt(t *testing.T) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
