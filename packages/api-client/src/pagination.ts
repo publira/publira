@@ -8,9 +8,6 @@ export interface CursorPageOptions {
   pageSize?: number;
 }
 
-/** Options for {@link findByPublicIdWithToken}. */
-export type PublicIdLookupOptions = CursorPageOptions;
-
 export type FetchCursorPage<T> = (
   token: string,
   limit: number
@@ -101,36 +98,4 @@ export const forEachPageWithToken = async <T>(
   }
 
   return "max-rows";
-};
-
-/**
- * Find one record by `publicId` across a cursor-paginated list RPC.
- *
- * Built on {@link forEachPageWithToken}; stops at the first match.
- * Returns `null` when no match is found **or** when the walk stops early on a
- * budget / repeated-token bound — callers cannot tell those apart from a
- * missing record. Prefer a dedicated `Get*` RPC when correctness matters.
- */
-export const findByPublicIdWithToken = async <T extends { publicId: string }>(
-  publicId: string,
-  fetchPage: FetchCursorPage<T>,
-  options?: PublicIdLookupOptions
-): Promise<T | null> => {
-  let match: T | null = null;
-
-  await forEachPageWithToken(
-    fetchPage,
-    (items) => {
-      const found = items.find((item) => item.publicId === publicId);
-
-      if (found) {
-        match = found;
-
-        return false;
-      }
-    },
-    options
-  );
-
-  return match;
 };

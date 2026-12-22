@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { findByPublicIdWithToken, forEachPageWithToken } from "./pagination";
+import { forEachPageWithToken } from "./pagination";
 
 describe("forEachPageWithToken", () => {
   it("follows the tokens, hands each page to onPage, and returns completed", async () => {
@@ -115,100 +115,6 @@ describe("forEachPageWithToken", () => {
 
     expect(fetchPage).toHaveBeenCalledWith("", 2);
     expect(onPage).toHaveBeenCalledWith([{ id: "1" }, { id: "2" }]);
-    expect(fetchPage).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("findByPublicIdWithToken", () => {
-  it("follows the tokens and returns the item whose publicId matches", async () => {
-    const fetchPage = vi
-      .fn()
-      .mockResolvedValueOnce({
-        items: [{ publicId: "first" }],
-        nextToken: "page-2",
-      })
-      .mockResolvedValueOnce({
-        items: [{ publicId: "target" }],
-        nextToken: "",
-      });
-
-    await expect(findByPublicIdWithToken("target", fetchPage)).resolves.toEqual(
-      { publicId: "target" }
-    );
-    expect(fetchPage).toHaveBeenNthCalledWith(1, "", 100);
-    expect(fetchPage).toHaveBeenNthCalledWith(2, "page-2", 100);
-  });
-
-  it("a repeated token stops the scan", async () => {
-    const fetchPage = vi.fn().mockResolvedValue({
-      items: [{ publicId: "other" }],
-      nextToken: "page-2",
-    });
-
-    await expect(
-      findByPublicIdWithToken("target", fetchPage)
-    ).resolves.toBeNull();
-    expect(fetchPage).toHaveBeenCalledTimes(2);
-  });
-
-  it("the caller can set the page size", async () => {
-    const fetchPage = vi.fn().mockResolvedValue({ items: [], nextToken: "" });
-
-    await findByPublicIdWithToken("target", fetchPage, { pageSize: 20 });
-
-    expect(fetchPage).toHaveBeenCalledWith("", 20);
-  });
-
-  it("the page limit stops the scan even while the tokens keep changing", async () => {
-    let page = 0;
-
-    const fetchPage = vi.fn().mockImplementation(() => {
-      page += 1;
-
-      return { items: [], nextToken: `page-${page}` };
-    });
-
-    await expect(
-      findByPublicIdWithToken("target", fetchPage, { maxPages: 3 })
-    ).resolves.toBeNull();
-    expect(fetchPage).toHaveBeenCalledTimes(3);
-  });
-
-  it("a maxRows below pageSize caps the limit at the remaining rows", async () => {
-    const fetchPage = vi.fn().mockResolvedValue({
-      items: Array.from({ length: 50 }, (_, index) => ({
-        publicId: `item-${index}`,
-      })),
-      nextToken: "page-2",
-    });
-
-    await expect(
-      findByPublicIdWithToken("target", fetchPage, {
-        maxRows: 50,
-        pageSize: 100,
-      })
-    ).resolves.toBeNull();
-    expect(fetchPage).toHaveBeenCalledWith("", 50);
-    expect(fetchPage).toHaveBeenCalledTimes(1);
-  });
-
-  it("a match past maxRows is not returned even when the response exceeds the limit", async () => {
-    const fetchPage = vi.fn().mockResolvedValue({
-      items: [
-        { publicId: "first" },
-        { publicId: "second" },
-        { publicId: "target" },
-      ],
-      nextToken: "page-2",
-    });
-
-    await expect(
-      findByPublicIdWithToken("target", fetchPage, {
-        maxRows: 2,
-        pageSize: 100,
-      })
-    ).resolves.toBeNull();
-    expect(fetchPage).toHaveBeenCalledWith("", 2);
     expect(fetchPage).toHaveBeenCalledTimes(1);
   });
 });
