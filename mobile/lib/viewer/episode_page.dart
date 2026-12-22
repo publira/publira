@@ -77,7 +77,7 @@ class _EpisodePageState extends State<EpisodePage> {
             }
             return const Center(
               key: ValueKey('episode-page-loading'),
-              child: CircularProgressIndicator(),
+              child: CircularProgressIndicator(color: Colors.white),
             );
           },
           errorBuilder: (context, error, stackTrace) => _PageError(

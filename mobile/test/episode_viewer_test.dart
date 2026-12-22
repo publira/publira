@@ -20,6 +20,7 @@ import 'package:publira/models/episode_detail.dart';
 import 'package:publira/models/series_item.dart';
 import 'package:publira/offline/offline_library.dart';
 import 'package:publira/router.dart';
+import 'package:publira/tenant/tenant_brand.dart';
 import 'package:publira/tenant/tenant_brand_controller.dart';
 import 'package:publira/viewer/episode_reaction_control.dart';
 import 'package:publira/viewer/episode_reader.dart';
@@ -1430,6 +1431,113 @@ void main() {
       },
     );
   }
+
+  group('under the light theme of a tenant whose colours are dark', () {
+    final signIn = find.byKey(const ValueKey('episode-reaction-sign-in'));
+    final press = find.byKey(const ValueKey('episode-reaction-press'));
+
+    Future<void> pumpDarkTenant(
+      WidgetTester tester, {
+      AuthSession? session,
+    }) async {
+      final brand = TenantBrandController(
+        tenantHost: 'seed.example.com',
+        repository: FakeTenantBrandRepository(
+          brand: TenantBrand(
+            name: 'Seed Tenant',
+            palette: TenantPalette.fromWire(const {
+              'primaryColor': '#1a1a2e',
+              'destructiveColor': '#7f1d1d',
+            }),
+          ),
+        ),
+      );
+      addTearDown(brand.dispose);
+      await brand.start();
+      await pumpApp(tester, session: session, tenantBrand: brand);
+      await turnToEnd(tester);
+      final theme = Theme.of(tester.element(endPanel));
+      expect(theme.brightness, Brightness.light);
+      expect(theme.colorScheme.primary, const Color(0xFF1A1A2E));
+      expect(theme.colorScheme.error, const Color(0xFF7F1D1D));
+    }
+
+    /// The colours the text and the icon under [finder] are painted in.
+    List<Color> paintedIn(WidgetTester tester, Finder finder) => [
+      for (final text in tester.widgetList<RichText>(
+        find.descendant(of: finder, matching: find.byType(RichText)),
+      ))
+        text.text.style!.color!,
+    ];
+
+    /// How far [color] stands out from the reader's black, as WCAG 2 counts
+    /// it.
+    double contrastOnBlack(Color color) =>
+        (Color.alphaBlend(color, Colors.black).computeLuminance() + 0.05) /
+        0.05;
+
+    testWidgets('the sign-in button reads on the black reader', (tester) async {
+      await pumpDarkTenant(tester);
+
+      final colors = paintedIn(tester, signIn);
+      // The label and the icon beside it.
+      expect(colors, hasLength(2));
+      for (final color in colors) {
+        expect(contrastOnBlack(color), greaterThan(4.5));
+      }
+      final border = tester
+          .widget<Material>(
+            find.descendant(of: signIn, matching: find.byType(Material)),
+          )
+          .shape;
+      expect(
+        border,
+        isA<OutlinedBorder>().having(
+          (shape) => shape.side.color,
+          'the outline the panel\'s other buttons have',
+          Colors.white24,
+        ),
+      );
+    });
+
+    testWidgets('a reaction that failed says so legibly', (tester) async {
+      catalog.pressError = const CatalogFailure(CatalogFailureKind.network);
+      await pumpDarkTenant(tester, session: fakeSession);
+      await tester.pumpAndSettle();
+      tester.widget<FilledButton>(press).onPressed!();
+      await tester.pumpAndSettle();
+
+      final colors = paintedIn(
+        tester,
+        find.byKey(const ValueKey('episode-reaction-error')),
+      );
+      expect(colors, hasLength(1));
+      expect(contrastOnBlack(colors.single), greaterThan(4.5));
+    });
+
+    testWidgets('a reaction already given still reads on its button', (
+      tester,
+    ) async {
+      catalog.reactions = {
+        fixtureInternalId(episodeId): const EpisodeReaction(
+          score: 5,
+          ratingCount: 1,
+          allowsMultiplePresses: false,
+        ),
+      };
+      await pumpDarkTenant(tester, session: fakeSession);
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<FilledButton>(press).onPressed, isNull);
+      final colors = paintedIn(tester, press);
+      expect(colors, hasLength(2));
+      for (final color in colors) {
+        // Dimmed as a disabled button is, so held to WCAG's floor for large
+        // text and graphics rather than for body text.
+        expect(contrastOnBlack(color), greaterThan(3));
+      }
+    });
+  });
 
   group('a reaction that failed', () {
     final press = find.byKey(const ValueKey('episode-reaction-press'));
