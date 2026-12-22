@@ -675,6 +675,7 @@ export const uploadGenreEyeCatchAspectImage = async (
     }
 
     return {
+      // A genre with no eye-catch yet has no ratio to replace.
       message: await mapErrorToMessage(
         error,
         t("admin.genres.save_failed"),
@@ -682,7 +683,7 @@ export const uploadGenreEyeCatchAspectImage = async (
         {
           precondition: mentionsStorageNotConfigured(error)
             ? t("admin.errors.storage_not_configured")
-            : undefined,
+            : t("admin.eye_catch.aspect.eye_catch_required"),
         }
       ),
       ok: false,

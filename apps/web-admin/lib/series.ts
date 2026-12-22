@@ -298,7 +298,9 @@ const invalidArgumentMessage = async (
 const mapErrorToMessage = async (
   cause: unknown,
   fallbackMessage: string,
-  locale: Locale
+  locale: Locale,
+  /** What any other failed precondition means for this write. */
+  preconditionMessage?: string
 ): Promise<string> => {
   const t = await getMessagesFor(locale);
 
@@ -316,7 +318,7 @@ const mapErrorToMessage = async (
       "not-found": t("admin.series.not_found"),
       precondition: mentionsStorageNotConfigured(cause)
         ? t("admin.errors.storage_not_configured")
-        : undefined,
+        : preconditionMessage,
     },
   });
 };
@@ -1406,10 +1408,12 @@ export const uploadSeriesEyeCatchAspectImage = async (
     }
 
     return {
+      // A series with no eye-catch yet has no ratio to replace.
       message: await mapErrorToMessage(
         error,
         t("admin.series.save_failed"),
-        locale
+        locale,
+        t("admin.eye_catch.aspect.eye_catch_required")
       ),
       ok: false,
     };
