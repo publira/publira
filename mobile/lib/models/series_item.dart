@@ -432,6 +432,17 @@ class EpisodeItem {
   /// Whether a free window still holds the episode open at [now].
   bool isFreeAt(DateTime now) => freeUntil?.isAfter(now) ?? false;
 
+  /// The [freeUntil] the API reports for a window a series'
+  /// free-after-publication rule opened. Such a window has no end of its own:
+  /// it lasts for as long as the rule covers the episode.
+  static final ruleFreeUntil = DateTime.utc(9999, 12, 31);
+
+  /// Whether the free window open on the episode is one the
+  /// free-after-publication rule opened, whose [freeUntil] is no end a reader
+  /// can wait for or a screen can schedule anything at.
+  bool get freeWindowIsOpenEnded =>
+      freeUntil?.isAtSameMomentAs(ruleFreeUntil) ?? false;
+
   /// The campaign price open on the episode when the API answered, or `null`
   /// when none was. It is `null` on a copy saved on the device, which offers
   /// nothing to buy.

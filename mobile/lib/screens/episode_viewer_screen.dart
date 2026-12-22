@@ -13,6 +13,7 @@ import 'package:publira/catalog/catalog_repository.dart';
 import 'package:publira/catalog/catalog_states.dart';
 import 'package:publira/catalog/creator_credits.dart';
 import 'package:publira/catalog/free_until_badge.dart';
+import 'package:publira/catalog/window_end_timer.dart';
 import 'package:publira/coins/coin_gate_section.dart';
 import 'package:publira/coins/coin_repository.dart';
 import 'package:publira/coins/coin_shop.dart';
@@ -576,26 +577,34 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
       return;
     }
     final ended = soonest;
-    _campaignEnd = Timer(soonest.difference(now), () {
-      if (mounted) {
-        if (ended == detail.episode.campaign?.endsAt &&
-            detail.episode.storeProductId.isNotEmpty &&
-            _bodyLocked) {
-          _promotion = const NoPromotionCode();
-          _reload();
-          return;
-        }
-        setState(() {
-          // A code was quoted against the campaign's price, and the checkout
-          // now takes it off the regular one, so the quote names nothing the
-          // reader would be charged.
-          if (ended == detail.episode.campaign?.endsAt) {
-            _promotion = const NoPromotionCode();
-          }
+    _campaignEnd = windowEndTimer(
+      end: ended,
+      onStep: () {
+        if (mounted) {
           _scheduleCampaignEnd(detail);
-        });
-      }
-    });
+        }
+      },
+      onEnd: () {
+        if (mounted) {
+          if (ended == detail.episode.campaign?.endsAt &&
+              detail.episode.storeProductId.isNotEmpty &&
+              _bodyLocked) {
+            _promotion = const NoPromotionCode();
+            _reload();
+            return;
+          }
+          setState(() {
+            // A code was quoted against the campaign's price, and the checkout
+            // now takes it off the regular one, so the quote names nothing the
+            // reader would be charged.
+            if (ended == detail.episode.campaign?.endsAt) {
+              _promotion = const NoPromotionCode();
+            }
+            _scheduleCampaignEnd(detail);
+          });
+        }
+      },
+    );
   }
 
   /// A read that fails answers as an account holding no date. The gate then
