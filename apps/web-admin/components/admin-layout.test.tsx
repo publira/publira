@@ -6,7 +6,14 @@ import { bindMessages } from "@publira/i18n";
 import type { Locale, MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getAdminCurrentUser } from "../lib/admin-auth";
@@ -16,6 +23,7 @@ import { getLocale } from "../lib/locale";
 import { logoutAction } from "../lib/logout-action";
 import { getTenantName } from "../lib/public-api";
 import { renderServerComponent } from "../lib/render-server-component";
+import type { TenantBrandingImageVariant } from "../lib/tenant-branding-image";
 import { getTenantThemeLogo } from "../lib/theme-settings";
 import {
   AdminHeaderBrand,
@@ -28,14 +36,27 @@ import {
 import { AdminLocaleSwitcher } from "./locale-switcher";
 
 // `admin-brand-logo.test.tsx` covers how the alternative text is resolved.
-// All that matters here is that the logo appears in both the header and the
-// sidebar.
-vi.mock("./admin-brand-logo", () => ({
-  AdminBrandLogo: ({ tenantName }: { tenantName: string }) => (
-    // oxlint-disable-next-line next/no-img-element -- stub for the real logo
-    <img alt={`${tenantName} logo`} src="/images/tenants/logo-1" />
-  ),
-}));
+// All that matters here is where the logo appears, and what stands in for it
+// when its image does not load.
+vi.mock("./admin-brand-logo", async () => {
+  const { TenantBrandLogo } = await import("./tenant-brand-logo");
+
+  return {
+    AdminBrandLogo: ({
+      children,
+      tenantName,
+      variant,
+    }: {
+      children?: ReactNode;
+      tenantName: string;
+      variant: TenantBrandingImageVariant;
+    }) => (
+      <TenantBrandLogo alt={`${tenantName} logo`} variant={variant}>
+        {children}
+      </TenantBrandLogo>
+    ),
+  };
+});
 
 vi.mock("./message", () => ({
   Message: ({
@@ -231,6 +252,16 @@ describe("the tenant chrome", () => {
     expect(screen.getAllByText("Acme Publishing").length).toBeGreaterThan(0);
     expect(screen.queryByText("Publira")).toBeNull();
     expect(screen.queryByText("Admin Console")).toBeNull();
+  });
+
+  it("names the tenant in the sidebar heading when the logo does not load", async () => {
+    vi.mocked(getTenantThemeLogo).mockResolvedValue(logo);
+
+    render(await AdminSidebarBrandMark());
+    fireEvent.error(screen.getByAltText("Acme Publishing logo"));
+
+    expect(screen.queryByAltText("Acme Publishing logo")).toBeNull();
+    expect(screen.getByText("Acme Publishing")).toBeDefined();
   });
 
   it("makes the tenant name the brand and hides the product name when there is no logo", async () => {
