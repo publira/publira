@@ -27,8 +27,9 @@ interface PageUploadOptions {
   /** What a send that failed without an answer from the route says. */
   failed: string;
   /**
-   * What a send cut off on the way says: the pages may have changed before the
-   * connection went, so it asks the operator to check them first.
+   * What a send whose outcome is unknown says — cut off on the way, or failed
+   * between the route and the API: the pages may have changed all the same, so
+   * it asks the operator to check them first.
    */
   interrupted: string;
   /** The most the files in the form may add up to. */
@@ -87,6 +88,12 @@ export const usePageUploadAction = ({
 
     if (!result) {
       return { message: failed, ok: false };
+    }
+
+    if (result.outcomeUnknown) {
+      router.refresh();
+
+      return { message: interrupted, ok: false };
     }
 
     if (result.location) {

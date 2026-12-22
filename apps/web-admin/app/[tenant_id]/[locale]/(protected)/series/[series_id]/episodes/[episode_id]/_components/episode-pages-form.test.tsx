@@ -249,6 +249,39 @@ describe("EpisodePagesForm", () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
+  it("shows the refusal the API answered with and keeps the screen as it is", async () => {
+    stubUpload({ message: "The ePub could not be parsed.", ok: false }, 422);
+    await renderForm();
+
+    fireEvent.submit(formOf(fileInput()));
+
+    expect(
+      await screen.findByText("The ePub could not be parsed.")
+    ).toBeTruthy();
+    expect(mockRefresh).not.toHaveBeenCalled();
+  });
+
+  it("reads the pages again and asks for a check when the route lost the API's answer", async () => {
+    stubUpload(
+      {
+        message: "Could not connect to the server. Please try again later.",
+        ok: false,
+        outcomeUnknown: true,
+      },
+      422
+    );
+    await renderForm();
+
+    fireEvent.submit(formOf(fileInput()));
+
+    expect(
+      await screen.findByText(
+        /some of them may have been added\. Check the registered page images/u
+      )
+    ).toBeTruthy();
+    expect(mockRefresh).toHaveBeenCalledOnce();
+  });
+
   it("goes to the login page the route names when the session was rejected", async () => {
     stubUpload(
       {

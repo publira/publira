@@ -52,6 +52,7 @@ const {
   mockUpdateEpisodeTitle,
   mockUploadEpisodeEyeCatchAspectImage,
   mockUploadEpisodeEyeCatchImage,
+  mockUploadEpisodeImages,
 } = vi.hoisted(() => ({
   mockBulkEditEpisodeCredits: vi.fn(),
   mockCacheLife: vi.fn(),
@@ -75,6 +76,7 @@ const {
   mockUpdateEpisodeTitle: vi.fn(),
   mockUploadEpisodeEyeCatchAspectImage: vi.fn(),
   mockUploadEpisodeEyeCatchImage: vi.fn(),
+  mockUploadEpisodeImages: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({
@@ -108,6 +110,7 @@ vi.mock("./api", () => ({
       updateEpisodeTitle: mockUpdateEpisodeTitle,
       uploadEpisodeEyeCatchAspectImage: mockUploadEpisodeEyeCatchAspectImage,
       uploadEpisodeEyeCatchImage: mockUploadEpisodeEyeCatchImage,
+      uploadEpisodeImages: mockUploadEpisodeImages,
     },
   },
   withServiceHeaders: () => ({
@@ -1637,6 +1640,50 @@ describe("replaceEpisodeImage", () => {
     expect(result).toEqual({
       message:
         "The image could not be used. Choose a JPEG, PNG, GIF, or WebP image of up to 20MB.",
+      ok: false,
+    });
+  });
+});
+
+const uploadPages = async () => {
+  const { uploadEpisodePages } = await import("./episode");
+
+  return uploadEpisodePages(
+    {
+      episodeId: "EPISODE001-ID",
+      pages: [new File(["png"], "page-1.png", { type: "image/png" })],
+      tenantId: "TENANT001",
+    },
+    "en"
+  );
+};
+
+describe("uploadEpisodePages", () => {
+  it.each([
+    ["unavailable", Code.Unavailable],
+    ["deadline_exceeded", Code.DeadlineExceeded],
+  ])(
+    "says the pages may have been added when the call fails with %s",
+    async (_name, code) => {
+      mockUploadEpisodeImages.mockRejectedValue(
+        new ConnectError("upstream gone", code)
+      );
+
+      await expect(uploadPages()).resolves.toEqual({
+        message: expect.any(String),
+        ok: false,
+        outcomeUnknown: true,
+      });
+    }
+  );
+
+  it("says nothing of an unknown outcome when the API refuses the pages", async () => {
+    mockUploadEpisodeImages.mockRejectedValue(
+      new ConnectError("data: unsupported image", Code.InvalidArgument)
+    );
+
+    await expect(uploadPages()).resolves.toEqual({
+      message: expect.any(String),
       ok: false,
     });
   });

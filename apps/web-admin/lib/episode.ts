@@ -181,7 +181,15 @@ export type UpdateEpisodeLayoutResult =
 
 export type UploadEpisodePagesResult =
   | { ok: true; uploadedCount: number }
-  | { ok: false; message: string };
+  | {
+      ok: false;
+      message: string;
+      /**
+       * Set when the call to the API failed without its answer, so the pages
+       * may have been added all the same.
+       */
+      outcomeUnknown?: true;
+    };
 
 export type ListEpisodeImagesResult =
   | { ok: true; images: EpisodeImageItem[] }
@@ -1342,10 +1350,11 @@ export const uploadEpisodePages = async (
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
-    return {
-      message: await mapEpisodeUploadErrorMessage(error, locale),
-      ok: false,
-    };
+    const message = await mapEpisodeUploadErrorMessage(error, locale);
+
+    return rpcErrorDisposition(error) === "unavailable"
+      ? { message, ok: false, outcomeUnknown: true }
+      : { message, ok: false };
   }
 };
 

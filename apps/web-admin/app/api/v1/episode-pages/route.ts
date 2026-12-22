@@ -144,7 +144,7 @@ const addPages = async (
     throw error;
   }
 
-  if (!result.ok) {
+  if (!result.ok && !result.outcomeUnknown) {
     return refuse(result.message, 422);
   }
 
@@ -152,6 +152,13 @@ const addPages = async (
   // stale; `updateTag` would say the same, but it is for Server Actions only.
   revalidateTag(episodesCacheTag(tenantId), { expire: 0 });
   revalidateTag(episodeCacheTag(tenantId, input.episodeId), { expire: 0 });
+
+  if (!result.ok) {
+    return respond(
+      { message: result.message, ok: false, outcomeUnknown: true },
+      422
+    );
+  }
 
   return respond(
     { message: t("admin.series.episodes.pages_uploaded"), ok: true },
@@ -166,7 +173,9 @@ const addPages = async (
  * and the declared length must be within
  * {@link EPISODE_PAGES_UPLOAD_BODY_MAX_BYTES} — all before the body is read,
  * which is what this route is for. The answer is JSON for the screen's `fetch`;
- * a success expires the episode's tags, and the screen refreshes itself.
+ * a success expires the episode's tags, and so does a call to the API that
+ * failed without an answer, since the pages may be in; the screen refreshes
+ * itself after either.
  */
 export const POST = (request: NextRequest) =>
   handlePageUpload(
