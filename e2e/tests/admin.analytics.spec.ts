@@ -178,6 +178,39 @@ test.describe("admin analytics", () => {
       ]);
   });
 
+  for (const { path, query, screen } of [
+    {
+      path: "/analytics/revenue",
+      query: { group: "series", order: "asc", sort: "gross" },
+      screen: "Revenue",
+    },
+    {
+      path: "/analytics/audience",
+      query: { group: "series", order: "asc", sort: "views" },
+      screen: "Audience",
+    },
+    {
+      path: `/analytics/episodes/${ANALYTICS_SERIES.first.publicId}/${ANALYTICS_EPISODES.first.publicId}`,
+      query: { order: "desc", sort: "left" },
+      screen: "Drop-off",
+    },
+  ]) {
+    test(`applying a period on ${screen} keeps the table's sort`, async ({
+      page,
+    }) => {
+      await signIn(page, `${path}${weekQuery(query)}`);
+      await fillField(
+        page.getByLabel("From", { exact: true }),
+        ANALYTICS_WEEK.to
+      );
+      await page.getByRole("button", { exact: true, name: "Apply" }).click();
+
+      await expect
+        .poll(() => Object.fromEntries(new URL(page.url()).searchParams))
+        .toEqual({ ...query, from: ANALYTICS_WEEK.to, to: ANALYTICS_WEEK.to });
+    });
+  }
+
   test("a period that cannot be reported is refused next to the form", async ({
     page,
   }) => {

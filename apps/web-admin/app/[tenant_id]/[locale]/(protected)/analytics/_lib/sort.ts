@@ -81,12 +81,13 @@ export const sortSearchParams = <C extends string>(
 
 /**
  * A cell's value: a title, or a figure — an `int64` count or amount as
- * `bigint`, a rating or a rate as `number`.
+ * `bigint`, a rating or a rate as `number` — or `null` for a cell that has
+ * none.
  */
-export type SortValue = bigint | number | string;
+export type SortValue = bigint | null | number | string;
 
 /** Whether a cell holds a figure rather than a title. */
-const isFigure = (value: SortValue): value is bigint | number =>
+const isFigure = (value: bigint | number | string): value is bigint | number =>
   typeof value !== "string";
 
 /** The order of two figures, exact for a `bigint` past 2^53. */
@@ -100,8 +101,9 @@ const compareFigures = (a: bigint | number, b: bigint | number): number => {
 
 /**
  * `rows` ordered by `state`. Titles are compared the way `locale` orders words
- * and figures as numbers. The sort is stable, so rows that tie keep the order
- * the API answered them in.
+ * and figures as numbers. A row without a value comes last in either order,
+ * since it is neither the lowest nor the highest. The sort is stable, so rows
+ * that tie keep the order the API answered them in.
  */
 export const sortRows = <T, C extends string>(
   rows: readonly T[],
@@ -118,6 +120,10 @@ export const sortRows = <T, C extends string>(
   return rows.toSorted((left, right) => {
     const a = value(left, state.column);
     const b = value(right, state.column);
+
+    if (a === null || b === null) {
+      return Number(a === null) - Number(b === null);
+    }
 
     const compared =
       isFigure(a) && isFigure(b)

@@ -44,6 +44,7 @@ import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
 
 import { ExportTooLargeNotice } from "../_components/export-too-large-notice";
 import { PeriodForm } from "../_components/period-form";
+import { SortFields } from "../_components/sort-fields";
 import { SortHead } from "../_components/sort-head";
 import { formatCount } from "../_lib/format";
 import {
@@ -401,12 +402,22 @@ const RevenueContent = async ({
   const { from, to } = parsePeriodSearchParams(sp);
   const period = resolveAnalyticsPeriod({ from, to }, timeZone);
   const group = groupSchema.parse(sp.group);
+  // Whether this period has subscription payments says nothing of the next one,
+  // so the form keeps a sort by their columns either way.
+  const formColumns = revenueSortColumns(group, true);
 
   const form = (
     <PeriodForm period={period} resetHref={PATH} timeZone={timeZone}>
       {group === "day" ? null : (
         <input name="group" type="hidden" value={group} />
       )}
+      <SortFields
+        sort={parseSortSearchParams(
+          sp,
+          formColumns.columns,
+          formColumns.fallback
+        )}
+      />
     </PeriodForm>
   );
 

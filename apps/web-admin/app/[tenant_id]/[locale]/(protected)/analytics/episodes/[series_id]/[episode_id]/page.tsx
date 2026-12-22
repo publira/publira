@@ -40,6 +40,7 @@ import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
 
 import { ExportTooLargeNotice } from "../../../_components/export-too-large-notice";
 import { PeriodForm } from "../../../_components/period-form";
+import { SortFields } from "../../../_components/sort-fields";
 import { SortHead } from "../../../_components/sort-head";
 import { formatCount } from "../../../_lib/format";
 import {
@@ -215,7 +216,9 @@ const DropOffContent = async ({ params, searchParams }: DropOffPageProps) => {
   const sort = parseSortSearchParams(sp, dropOffColumns, "page");
 
   const form = (
-    <PeriodForm period={period} resetHref={path} timeZone={timeZone} />
+    <PeriodForm period={period} resetHref={path} timeZone={timeZone}>
+      <SortFields sort={sort} />
+    </PeriodForm>
   );
 
   if (!period.ok) {
