@@ -1320,7 +1320,7 @@ describe("web-storefront auth", () => {
     }
   );
 
-  it("changePublicPassword: names no refusal for a wrong current password", async () => {
+  it("changePublicPassword: reports a wrong current password", async () => {
     const { changePublicPassword } = await importAuth();
     mockChangePassword.mockRejectedValueOnce(
       passwordLengthError("current_password", "")
@@ -1328,7 +1328,7 @@ describe("web-storefront auth", () => {
 
     await expect(
       changePublicPassword("TENANT001", "wrong-pass", "new-pass", "sid_001")
-    ).resolves.toEqual({ ok: false });
+    ).resolves.toEqual({ ok: false, wrongPassword: true });
   });
 
   it("requestPublicEmailChange: confirms an account without a password with a passkey", async () => {
@@ -1377,6 +1377,22 @@ describe("web-storefront auth", () => {
         { password: "pw" }
       )
     ).resolves.toEqual({ emailRefusal: "disposable_domain", ok: false });
+  });
+
+  it("requestPublicEmailChange: reports a wrong current password", async () => {
+    const { requestPublicEmailChange } = await importAuth();
+    mockRequestEmailChange.mockRejectedValueOnce(
+      passwordLengthError("current_password", "")
+    );
+
+    await expect(
+      requestPublicEmailChange(
+        "TENANT001",
+        "old@example.com",
+        "new@example.com",
+        { password: "wrong-pass" }
+      )
+    ).resolves.toEqual({ ok: false, wrongPassword: true });
   });
 
   it("requestPublicEmailChange: false if no session", async () => {
@@ -1795,6 +1811,15 @@ describe("web-storefront auth", () => {
     await expect(deleteMe("TENANT001", { password: "pw" })).resolves.toBe(
       "last_tenant_admin"
     );
+  });
+
+  it("deleteMe: reports a wrong password", async () => {
+    const { deleteMe } = await importAuth();
+    mockDeleteMe.mockRejectedValueOnce(passwordLengthError("password", ""));
+
+    await expect(
+      deleteMe("TENANT001", { password: "wrong-pass" })
+    ).resolves.toBe("wrong_password");
   });
 
   it("deleteMe: any other refusal fails without a reason", async () => {

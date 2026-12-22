@@ -605,11 +605,7 @@ test.describe("web-storefront member settings", () => {
       .getByRole("button", { name: "Send confirmation emails" })
       .click();
 
-    await expectFlash(
-      page,
-      "alert",
-      "Could not request the email change. Please check what you entered."
-    );
+    await expectFlash(page, "alert", "The password is incorrect.");
     await expect(page).toHaveURL(/\/settings\/security/u);
     expect(memberField("email")).toBe(MEMBER_SETTINGS_MEMBER.email);
     expect(emailChangeTokenCount()).toBe("0");
@@ -631,11 +627,7 @@ test.describe("web-storefront member settings", () => {
       .fill(MEMBER_SETTINGS_NEW_PASSWORD);
     await section.getByRole("button", { name: "Change password" }).click();
 
-    await expectFlash(
-      page,
-      "alert",
-      "Could not change your password. Please check what you entered."
-    );
+    await expectFlash(page, "alert", "The password is incorrect.");
     await expect(page).toHaveURL(/\/settings\/security/u);
     expect(memberField("password_hash")).toBe(storedHash);
   });

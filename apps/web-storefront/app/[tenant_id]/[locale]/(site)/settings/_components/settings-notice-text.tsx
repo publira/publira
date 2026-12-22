@@ -123,6 +123,10 @@ const CredentialNoticeText = ({
   notice: (typeof CREDENTIAL_NOTICES)[number];
 }) => {
   switch (notice) {
+    case "confirm_wrong_password": {
+      return <Message message="storefront.settings.confirm_wrong_password" />;
+    }
+
     case "email_change_failed": {
       return <Message message="storefront.settings.email_change_failed" />;
     }

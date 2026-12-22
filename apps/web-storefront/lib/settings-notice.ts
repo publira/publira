@@ -52,8 +52,9 @@ export const NOTIFICATION_NOTICES = [
 
 export const isNotificationNotice = isOneOf(NOTIFICATION_NOTICES);
 
-/** The email address and the password. */
+/** The email address, the password, and a password that confirms a change. */
 export const CREDENTIAL_NOTICES = [
+  "confirm_wrong_password",
   "email_change_failed",
   "email_change_requested",
   "email_disposable_domain",

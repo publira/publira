@@ -131,7 +131,9 @@ export const requestEmailChangeAction = async (
       locale,
       tenantId,
       SECURITY_SETTINGS_RETURN_TO,
-      emailRefusalNotice(emailChange.emailRefusal, "email_change_failed")
+      emailChange.wrongPassword
+        ? "confirm_wrong_password"
+        : emailRefusalNotice(emailChange.emailRefusal, "email_change_failed")
     );
 
     redirect(errorPath);
@@ -425,7 +427,12 @@ export const changePasswordAction = async (
       locale,
       tenantId,
       SECURITY_SETTINGS_RETURN_TO,
-      passwordRefusalNotice(changed.passwordRefusal, "password_change_failed")
+      changed.wrongPassword
+        ? "confirm_wrong_password"
+        : passwordRefusalNotice(
+            changed.passwordRefusal,
+            "password_change_failed"
+          )
     );
 
     redirect(errorPath);
