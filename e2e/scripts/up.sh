@@ -9,6 +9,9 @@ set -euo pipefail
 # shellcheck source=lib.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
 
+# Before the lease is taken: the way out of a refusal is another port, which
+# names another run directory, and the lease would refuse that one in turn.
+require_free_host_service_ports "$@"
 ensure_run_dirs
 acquire_e2e_lock
 
