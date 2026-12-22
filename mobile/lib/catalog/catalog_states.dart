@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:publira/api/retry_after.dart';
 import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/typography/autospaced_text.dart';
@@ -28,12 +29,10 @@ String catalogFailureCopy(
   };
 }
 
-/// How long a retry of [error] is held back: the wait a rate limit asked for,
-/// and `null` for any other failure.
-Duration? catalogRetryAfter(Object? error) =>
-    error is CatalogFailure && error.kind == CatalogFailureKind.rateLimited
-    ? error.retryAfter
-    : null;
+/// How long a retry of [error] is held back: the wait the refusal asked for,
+/// and `null` for a failure that named none.
+Duration? failureRetryAfter(Object? error) =>
+    error is RetryAfterFailure ? error.retryAfter : null;
 
 /// Holds a retry back while the wait a rate limit asked for runs, so a press
 /// before it has passed is not refused again, spending the allowance the
@@ -117,7 +116,7 @@ class CatalogMessage extends StatelessWidget {
               const SizedBox(height: 16),
               RetryHold(
                 key: ObjectKey(failure),
-                wait: catalogRetryAfter(failure),
+                wait: failureRetryAfter(failure),
                 builder: (context, held) => FilledButton(
                   key: actionKey,
                   onPressed: held ? null : onAction,
@@ -165,7 +164,7 @@ class RetryRow extends StatelessWidget {
           const SizedBox(height: 8),
           RetryHold(
             key: ObjectKey(failure),
-            wait: catalogRetryAfter(failure),
+            wait: failureRetryAfter(failure),
             builder: (context, held) => TextButton(
               key: ValueKey('$sectionKey-retry'),
               onPressed: held ? null : onRetry,

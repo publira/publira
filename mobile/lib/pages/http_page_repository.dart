@@ -100,6 +100,13 @@ class HttpPageRepository implements PageRepository {
     if (error.isUnavailable) {
       return PageFailure(PageFailureKind.network, message: error.message);
     }
+    if (error.code == 'resource_exhausted') {
+      return PageFailure(
+        PageFailureKind.rateLimited,
+        message: error.message,
+        retryAfter: error.retryAfter,
+      );
+    }
     return switch (error.code) {
       'not_found' || 'invalid_argument' => PageFailure(
         PageFailureKind.notFound,

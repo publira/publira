@@ -179,6 +179,13 @@ class HttpAnnouncementRepository implements AnnouncementRepository {
         message: error.message,
       );
     }
+    if (error.code == 'resource_exhausted') {
+      return AnnouncementFailure(
+        AnnouncementFailureKind.rateLimited,
+        message: error.message,
+        retryAfter: error.retryAfter,
+      );
+    }
     return AnnouncementFailure(switch (error.code) {
       'unauthenticated' => AnnouncementFailureKind.sessionExpired,
       // A malformed id names no announcement either.

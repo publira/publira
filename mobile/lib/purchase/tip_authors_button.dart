@@ -151,6 +151,8 @@ class _TipAuthorsButtonState extends State<TipAuthorsButton> {
           break;
         case PurchaseFailureKind.network:
           tell(messages.errorsRpcUnavailable);
+        case PurchaseFailureKind.rateLimited:
+          tell(messages.errorsRpcRateLimited);
         case PurchaseFailureKind.storeUnavailable:
           tell(messages.purchaseStoreUnavailable);
         case PurchaseFailureKind.notSold:
@@ -167,7 +169,6 @@ class _TipAuthorsButtonState extends State<TipAuthorsButton> {
             PurchaseFailureKind.promotionCodeNotApplicable ||
             PurchaseFailureKind.promotionCodeNotInApp ||
             PurchaseFailureKind.promotionCodeRateLimited ||
-            PurchaseFailureKind.rateLimited ||
             PurchaseFailureKind.serverFault ||
             PurchaseFailureKind.unexpected:
           tell(messages.tipStartFailed);

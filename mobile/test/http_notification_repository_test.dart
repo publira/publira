@@ -10,6 +10,7 @@ import 'package:publira/notifications/http_notification_repository.dart';
 import 'package:publira/notifications/notification_failure.dart';
 
 import 'support/connect_fixture_server.dart';
+import 'support/rate_limit.dart';
 
 void main() {
   /// One `NotificationItem` as the API answers it.
@@ -218,5 +219,20 @@ void main() {
         ),
       ),
     );
+  });
+
+  test('a rate limit carries the wait the API named', () async {
+    final client = rateLimitedClient();
+    final limited = HttpNotificationRepository(
+      client: client,
+      tenants: TenantResolver(client: client, tenantHost: 'localhost'),
+    );
+    final refused = failsRateLimited<NotificationFailure>(
+      NotificationFailureKind.rateLimited,
+      (failure) => failure.kind,
+    );
+
+    await expectLater(limited.list(), refused);
+    await expectLater(limited.markRead('n-1'), refused);
   });
 }

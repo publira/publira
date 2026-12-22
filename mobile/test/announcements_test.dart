@@ -21,6 +21,7 @@ import 'support/fake_catalog_repository.dart';
 import 'support/fake_links.dart';
 import 'support/fake_page_repository.dart';
 import 'support/pump_until.dart';
+import 'support/rate_limit.dart';
 import 'support/session_refusal.dart';
 import 'support/tap.dart';
 
@@ -455,6 +456,24 @@ void main() {
       );
 
       expect(repository.listTokens, ['', '20']);
+    });
+
+    testWidgets('holds the retry of a rate-limited list back', (tester) async {
+      repository.listFailure = const AnnouncementFailure(
+        AnnouncementFailureKind.rateLimited,
+        retryAfter: rateLimitWait,
+      );
+      await pumpApp(tester, initialLocation: AppRoutes.announcements);
+      await pumpUntilRouteSettled(
+        tester,
+        find.byKey(const ValueKey('announcements-retry')),
+      );
+
+      expect(find.text(rateLimitCopy), findsOne);
+      await expectHeldForRateLimit(
+        tester,
+        find.byKey(const ValueKey('announcements-retry')),
+      );
     });
 
     testWidgets('offers a retry when the list cannot be read', (tester) async {

@@ -19,6 +19,7 @@ import 'package:publira/creator/http_creator_repository.dart';
 import 'package:publira/models/my_creator.dart';
 
 import 'support/proto_response.dart';
+import 'support/rate_limit.dart';
 
 void main() {
   const tenantId = 'TENANT000001';
@@ -322,4 +323,19 @@ void main() {
       );
     });
   }
+
+  test('a rate limit carries the wait the API named', () async {
+    final client = rateLimitedClient();
+    final limited = HttpCreatorRepository(
+      config: config,
+      client: client,
+      tenants: TenantResolver(client: client, tenantHost: 'localhost'),
+    );
+    final refused = failsRateLimited<CreatorFailure>(
+      CreatorFailureKind.rateLimited,
+      (failure) => failure.kind,
+    );
+
+    await expectLater(limited.listMyCreators(), refused);
+  });
 }

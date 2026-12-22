@@ -1,3 +1,5 @@
+import 'package:publira/api/retry_after.dart';
+
 /// Why a purchase call did not go through.
 enum PurchaseFailureKind {
   /// DNS, refused connection, timeout, or Connect `unavailable`.
@@ -61,9 +63,10 @@ enum PurchaseFailureKind {
   /// The reader has entered promotion codes too many times in a short while.
   promotionCodeRateLimited,
 
-  /// The server refused to confirm a transaction the store has charged
-  /// because the reader's allowance of calls is used up for a while. Sending
-  /// it again once the allowance is back gets past it.
+  /// Connect `resource_exhausted`: the API, or an edge in front of it, has
+  /// answered as many calls as it allows for now, and one sent again before
+  /// [PurchaseFailure.retryAfter] has passed is refused the same way. A
+  /// transaction the store has charged is confirmed once the allowance is back.
   rateLimited,
 
   /// The server failed on its own while confirming a transaction the store
@@ -76,7 +79,7 @@ enum PurchaseFailureKind {
 
 /// A failed purchase call. [kind] is what the UI switches on; [message] is
 /// diagnostic only and must not be shown as user-facing copy.
-class PurchaseFailure implements Exception {
+class PurchaseFailure implements RetryAfterFailure {
   const PurchaseFailure(this.kind, {this.message = '', this.retryAfter});
 
   final PurchaseFailureKind kind;
@@ -84,6 +87,7 @@ class PurchaseFailure implements Exception {
 
   /// How long the server asked to be left before the call is sent again, read
   /// from its `Retry-After`, or `null` when it named no wait.
+  @override
   final Duration? retryAfter;
 
   @override

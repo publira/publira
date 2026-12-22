@@ -327,6 +327,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       return CatalogMessage(
         key: const ValueKey('notifications-error'),
         message: _failureCopy(messages, failure, messages.notificationsFailed),
+        failure: failure,
         actionKey: const ValueKey('notifications-retry'),
         actionLabel: messages.commonRetry,
         onAction: _readFirstPage,
@@ -377,6 +378,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               moreFailure,
                               messages.notificationsFailed,
                             ),
+                      failure: moreFailure,
                       onRetry: () {
                         setState(() {
                           _moreFailure = null;
@@ -406,6 +408,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       NotificationFailureKind.network => messages.errorsRpcUnavailable,
       NotificationFailureKind.sessionExpired =>
         messages.errorsRpcUnauthenticated,
+      NotificationFailureKind.rateLimited => messages.errorsRpcRateLimited,
       NotificationFailureKind.unexpected => fallback,
     };
   }

@@ -887,6 +887,13 @@ class HttpPurchaseRepository implements PurchaseRepository {
         message: error.message,
       );
     }
+    if (error.code == 'resource_exhausted') {
+      return PurchaseFailure(
+        PurchaseFailureKind.rateLimited,
+        message: error.message,
+        retryAfter: error.retryAfter,
+      );
+    }
     return switch (error.code) {
       'unauthenticated' => PurchaseFailure(
         PurchaseFailureKind.sessionExpired,
@@ -918,7 +925,6 @@ class HttpPurchaseRepository implements PurchaseRepository {
   /// with it.
   PurchaseFailure _toConfirmationFailure(ConnectException error) {
     final kind = switch (error.code) {
-      'resource_exhausted' => PurchaseFailureKind.rateLimited,
       'internal' || 'unknown' => PurchaseFailureKind.serverFault,
       _ => _toFailure(error).kind,
     };

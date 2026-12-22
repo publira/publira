@@ -249,6 +249,10 @@ class _BuyEpisodeButtonState extends State<BuyEpisodeButton> {
           messenger.showSnackBar(
             SnackBar(content: AutospacedText(messages.errorsRpcUnavailable)),
           );
+        case PurchaseFailureKind.rateLimited:
+          messenger.showSnackBar(
+            SnackBar(content: AutospacedText(messages.errorsRpcRateLimited)),
+          );
         case PurchaseFailureKind.storeUnavailable:
           messenger.showSnackBar(
             SnackBar(
@@ -271,7 +275,6 @@ class _BuyEpisodeButtonState extends State<BuyEpisodeButton> {
             PurchaseFailureKind.otherAccount ||
             PurchaseFailureKind.transactionRefused ||
             PurchaseFailureKind.promotionCodeRateLimited ||
-            PurchaseFailureKind.rateLimited ||
             PurchaseFailureKind.serverFault ||
             PurchaseFailureKind.unexpected:
           messenger.showSnackBar(

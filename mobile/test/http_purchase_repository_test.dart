@@ -16,6 +16,7 @@ import 'package:publira/purchase/purchase_failure.dart';
 import 'package:publira/purchase/purchase_repository.dart';
 
 import 'support/connect_fixture_server.dart';
+import 'support/rate_limit.dart';
 
 void main() {
   const seriesId = ConnectFixtureServer.seedSeriesId;
@@ -1760,5 +1761,24 @@ void main() {
         failsWith(PurchaseFailureKind.sessionExpired),
       );
     });
+  });
+
+  test('a rate limit carries the wait the API named', () async {
+    final client = rateLimitedClient();
+    final limited = HttpPurchaseRepository(
+      client: client,
+      tenants: TenantResolver(client: client, tenantHost: 'localhost'),
+    );
+    final refused = failsRateLimited<PurchaseFailure>(
+      PurchaseFailureKind.rateLimited,
+      (failure) => failure.kind,
+    );
+
+    await expectLater(
+      limited.startEpisodeCheckout(paidEpisodeId, locale: 'en'),
+      refused,
+    );
+    await expectLater(limited.listMyPurchases(locale: 'en'), refused);
+    await expectLater(limited.seriesOfEpisode(paidEpisodeId), refused);
   });
 }

@@ -19,6 +19,7 @@ import 'support/fake_catalog_repository.dart';
 import 'support/fake_links.dart';
 import 'support/fake_purchase.dart';
 import 'support/pump_until.dart';
+import 'support/rate_limit.dart';
 import 'support/session_refusal.dart';
 import 'support/text_locale.dart';
 
@@ -931,6 +932,24 @@ void main() {
       );
 
       expect(find.byKey(const ValueKey('purchases-list')), findsNothing);
+    });
+
+    testWidgets('holds the retry of a rate-limited list back', (tester) async {
+      purchases.listFailure = const PurchaseFailure(
+        PurchaseFailureKind.rateLimited,
+        retryAfter: rateLimitWait,
+      );
+      await openPurchases(tester);
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('purchases-error')),
+      );
+
+      expect(find.text(rateLimitCopy), findsOne);
+      await expectHeldForRateLimit(
+        tester,
+        find.byKey(const ValueKey('purchases-retry')),
+      );
     });
 
     testWidgets('offers a retry after a page it could not read', (

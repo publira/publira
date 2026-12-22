@@ -207,6 +207,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
       reportFailure(switch (failure.kind) {
         PurchaseFailureKind.network => messages.errorsRpcUnavailable,
         PurchaseFailureKind.sessionExpired => messages.errorsRpcUnauthenticated,
+        PurchaseFailureKind.rateLimited => messages.errorsRpcRateLimited,
         _ => messages.purchasesExportFailed,
       });
     } on PlatformException {
@@ -306,6 +307,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
       return CatalogMessage(
         key: const ValueKey('purchases-error'),
         message: _failureCopy(messages, failure),
+        failure: failure,
         actionKey: const ValueKey('purchases-retry'),
         actionLabel: messages.commonRetry,
         onAction: _readFirstPage,
@@ -350,10 +352,12 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
               _readMore();
             }
             if (index == purchases.length) {
-              return _PurchasesPageFooter(
+              return PageFooter(
+                sectionKey: 'purchases-more',
                 message: _moreFailure == null
                     ? null
                     : _failureCopy(messages, _moreFailure!),
+                failure: _moreFailure,
                 onRetry: () {
                   setState(() {
                     _moreFailure = null;
@@ -373,6 +377,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     return switch (failure.kind) {
       PurchaseFailureKind.network => messages.errorsRpcUnavailable,
       PurchaseFailureKind.sessionExpired => messages.errorsRpcUnauthenticated,
+      PurchaseFailureKind.rateLimited => messages.errorsRpcRateLimited,
       PurchaseFailureKind.alreadyPurchased ||
       PurchaseFailureKind.gone ||
       PurchaseFailureKind.storeUnavailable ||
@@ -387,7 +392,6 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
       PurchaseFailureKind.promotionCodeNotApplicable ||
       PurchaseFailureKind.promotionCodeNotInApp ||
       PurchaseFailureKind.promotionCodeRateLimited ||
-      PurchaseFailureKind.rateLimited ||
       PurchaseFailureKind.serverFault ||
       PurchaseFailureKind.unexpected => messages.purchasesFailed,
     };
@@ -762,38 +766,6 @@ class _PurchaseNotes extends StatelessWidget {
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// The page under the list: a spinner while it is being read, and what went
-/// wrong when it could not be.
-class _PurchasesPageFooter extends StatelessWidget {
-  const _PurchasesPageFooter({required this.message, required this.onRetry});
-
-  /// What went wrong reading the page, and `null` while it is still on its
-  /// way.
-  final String? message;
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final message = this.message;
-    if (message == null) {
-      return const Padding(
-        key: ValueKey('purchases-more-loading'),
-        padding: EdgeInsets.all(16),
-        child: Center(child: CircularProgressIndicator()),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: RetryRow(
-        sectionKey: 'purchases-more',
-        message: message,
-        onRetry: onRetry,
       ),
     );
   }

@@ -8,6 +8,7 @@ import 'package:publira/api/gen/publira/v1/auth.pb.dart' as pb;
 import 'package:publira/api/tenant_resolver.dart';
 
 import 'support/connect_fixture_server.dart';
+import 'support/rate_limit.dart';
 
 void main() {
   /// One `AnnouncementItem` as the API answers it.
@@ -224,5 +225,21 @@ void main() {
       repository().list(locale: 'en'),
       failsWith(AnnouncementFailureKind.network),
     );
+  });
+
+  test('a rate limit carries the wait the API named', () async {
+    final client = rateLimitedClient();
+    final limited = HttpAnnouncementRepository(
+      client: client,
+      tenants: TenantResolver(client: client, tenantHost: 'localhost'),
+    );
+    final refused = failsRateLimited<AnnouncementFailure>(
+      AnnouncementFailureKind.rateLimited,
+      (failure) => failure.kind,
+    );
+
+    await expectLater(limited.list(locale: 'en'), refused);
+    await expectLater(limited.get('a-1', locale: 'en'), refused);
+    await expectLater(limited.markRead('a-1'), refused);
   });
 }

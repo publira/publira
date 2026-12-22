@@ -987,6 +987,8 @@ class _PlanSectionState extends State<_PlanSection> {
           report(messages.accountBillingUnavailable);
         case PurchaseFailureKind.network:
           report(messages.errorsRpcUnavailable);
+        case PurchaseFailureKind.rateLimited:
+          report(messages.errorsRpcRateLimited);
         case PurchaseFailureKind.alreadyPurchased ||
             PurchaseFailureKind.gone ||
             PurchaseFailureKind.storeUnavailable ||
@@ -1000,7 +1002,6 @@ class _PlanSectionState extends State<_PlanSection> {
             PurchaseFailureKind.promotionCodeNotApplicable ||
             PurchaseFailureKind.promotionCodeNotInApp ||
             PurchaseFailureKind.promotionCodeRateLimited ||
-            PurchaseFailureKind.rateLimited ||
             PurchaseFailureKind.serverFault ||
             PurchaseFailureKind.unexpected:
           report(messages.accountBillingFailed);
@@ -2021,9 +2022,11 @@ class _NotificationSettingsSectionState
         _saving = false;
         _failure = (
           at: at,
-          message: failure.kind == AuthFailureKind.network
-              ? messages.errorsRpcUnavailable
-              : messages.accountNotificationPreferencesUpdateFailed,
+          message: switch (failure.kind) {
+            AuthFailureKind.network => messages.errorsRpcUnavailable,
+            AuthFailureKind.rateLimited => messages.errorsRpcRateLimited,
+            _ => messages.accountNotificationPreferencesUpdateFailed,
+          },
         );
       });
     }

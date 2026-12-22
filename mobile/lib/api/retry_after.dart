@@ -13,3 +13,10 @@ Duration? retryAfterOf(Map<String, String> headers) {
   final seconds = int.tryParse(value);
   return seconds == null ? null : Duration(seconds: seconds);
 }
+
+/// A failure that can name how long to wait before asking again, which is what
+/// holds back the retry offered beside it.
+abstract interface class RetryAfterFailure implements Exception {
+  /// `null` when the refusal named no wait.
+  Duration? get retryAfter;
+}

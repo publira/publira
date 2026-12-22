@@ -34,6 +34,7 @@ import 'support/fake_purchase.dart';
 import 'support/fake_screen_captures.dart';
 import 'support/fake_tenant_brand.dart';
 import 'support/pump_until.dart';
+import 'support/rate_limit.dart';
 import 'support/tap.dart';
 
 void main() {
@@ -1429,6 +1430,71 @@ void main() {
       },
     );
   }
+
+  group('a reaction that failed', () {
+    final press = find.byKey(const ValueKey('episode-reaction-press'));
+
+    Future<void> pumpControl(WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          supportedLocales: AppMessages.supportedLocales,
+          localizationsDelegates: appLocalizationsDelegates,
+          home: AuthScope(
+            controller: fakeAuthController(session: fakeSession),
+            child: CatalogScope(
+              repository: catalog,
+              child: Scaffold(
+                body: EpisodeReactionControl(
+                  episode: fixtureDetails()[seriesId]!.episodes.first,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('for a rate limit says to wait and holds the button back', (
+      tester,
+    ) async {
+      catalog.pressError = const CatalogFailure(
+        CatalogFailureKind.rateLimited,
+        retryAfter: rateLimitWait,
+      );
+      await pumpControl(tester);
+
+      await tester.tap(press);
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text(rateLimitCopy), findsOneWidget);
+      await expectHeldForRateLimit(tester, press);
+
+      catalog.pressError = null;
+      await tester.tap(press);
+      await tester.pumpAndSettle();
+
+      expect(catalog.reactions[fixtureInternalId(episodeId)]?.score, 5);
+      expect(find.text(rateLimitCopy), findsNothing);
+    });
+
+    testWidgets('without reaching the API says so and offers another press', (
+      tester,
+    ) async {
+      catalog.pressError = const CatalogFailure(CatalogFailureKind.network);
+      await pumpControl(tester);
+
+      await tester.tap(press);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Could not connect to the server. Please try again later.'),
+        findsOneWidget,
+      );
+      expect(tester.widget<FilledButton>(press).onPressed, isNotNull);
+    });
+  });
 
   testWidgets('a reaction response from a signed-out reader is discarded', (
     tester,

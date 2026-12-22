@@ -313,6 +313,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
           failure,
           messages.announcementsFailed,
         ),
+        failure: failure,
         actionKey: const ValueKey('announcements-retry'),
         actionLabel: messages.commonRetry,
         onAction: _readFirstPage,
@@ -383,6 +384,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                         moreFailure,
                         messages.announcementsFailed,
                       ),
+                failure: moreFailure,
                 onRetry: () {
                   setState(() {
                     _moreFailure = null;

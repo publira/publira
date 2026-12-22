@@ -164,6 +164,7 @@ class _FollowControlState extends State<FollowControl> {
     return switch (failure.kind) {
       FollowFailureKind.network => messages.errorsRpcUnavailable,
       FollowFailureKind.sessionExpired => messages.errorsRpcUnauthenticated,
+      FollowFailureKind.rateLimited => messages.errorsRpcRateLimited,
       FollowFailureKind.gone => messages.errorsRpcNotFound,
       FollowFailureKind.unexpected => messages.followFailed,
     };

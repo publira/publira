@@ -138,6 +138,7 @@ class _AnnouncementScreenState extends State<AnnouncementScreen> {
           failure,
           messages.announcementsDetailFailed,
         ),
+        failure: failure,
         actionKey: const ValueKey('announcement-retry'),
         actionLabel: messages.commonRetry,
         onAction: _read,
@@ -236,6 +237,7 @@ String announcementFailureCopy(
   return switch (failure.kind) {
     AnnouncementFailureKind.network => messages.errorsRpcUnavailable,
     AnnouncementFailureKind.sessionExpired => messages.errorsRpcUnauthenticated,
+    AnnouncementFailureKind.rateLimited => messages.errorsRpcRateLimited,
     AnnouncementFailureKind.notFound ||
     AnnouncementFailureKind.unexpected => fallback,
   };

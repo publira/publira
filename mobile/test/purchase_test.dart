@@ -18,6 +18,7 @@ import 'support/fake_catalog_repository.dart';
 import 'support/fake_links.dart';
 import 'support/fake_purchase.dart';
 import 'support/pump_until.dart';
+import 'support/rate_limit.dart';
 
 void main() {
   final seriesId = fixtureSeries.first.id;
@@ -159,6 +160,20 @@ void main() {
       await tester.tap(buy);
       await pumpUntilFound(tester, pages);
 
+      expect(launcher.opened, isEmpty);
+    });
+
+    testWidgets('tells a reader whose checkout was rate limited to wait', (
+      tester,
+    ) async {
+      purchases.checkoutFailure = const PurchaseFailure(
+        PurchaseFailureKind.rateLimited,
+      );
+      await pumpApp(tester, session: fakeSession);
+      await pumpUntilFound(tester, buy);
+
+      await tester.tap(buy);
+      await pumpUntilFound(tester, find.text(rateLimitCopy));
       expect(launcher.opened, isEmpty);
     });
 
@@ -426,6 +441,25 @@ void main() {
       );
 
       expect(find.text('Episode not found (gone)'), findsOneWidget);
+    });
+
+    testWidgets('a rate limit holds the retry back', (tester) async {
+      purchases.seriesFailure = const PurchaseFailure(
+        PurchaseFailureKind.rateLimited,
+        retryAfter: rateLimitWait,
+      );
+      incoming.initialUri = returnLink('success');
+      await pumpApp(tester, session: fakeSession);
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('checkout-return-error')),
+      );
+
+      expect(find.text(rateLimitCopy), findsOneWidget);
+      await expectHeldForRateLimit(
+        tester,
+        find.widgetWithText(FilledButton, 'Retry'),
+      );
     });
 
     testWidgets('an unreachable API offers a retry', (tester) async {

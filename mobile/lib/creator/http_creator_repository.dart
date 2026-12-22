@@ -284,6 +284,13 @@ class HttpCreatorRepository implements CreatorRepository {
     if (error.isUnavailable) {
       return CreatorFailure(CreatorFailureKind.network, message: error.message);
     }
+    if (error.code == 'resource_exhausted') {
+      return CreatorFailure(
+        CreatorFailureKind.rateLimited,
+        message: error.message,
+        retryAfter: error.retryAfter,
+      );
+    }
     return switch (error.code) {
       'unauthenticated' => CreatorFailure(
         CreatorFailureKind.sessionExpired,

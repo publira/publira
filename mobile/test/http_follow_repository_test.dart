@@ -10,6 +10,7 @@ import 'package:publira/follow/http_follow_repository.dart';
 import 'package:publira/models/follow.dart';
 
 import 'support/connect_fixture_server.dart';
+import 'support/rate_limit.dart';
 
 void main() {
   const seriesId = ConnectFixtureServer.seedSeriesId;
@@ -303,5 +304,27 @@ void main() {
         ),
       ),
     );
+  });
+
+  test('a rate limit carries the wait the API named', () async {
+    final client = rateLimitedClient();
+    final limited = HttpFollowRepository(
+      client: client,
+      tenants: TenantResolver(client: client, tenantHost: 'localhost'),
+    );
+    final refused = failsRateLimited<FollowFailure>(
+      FollowFailureKind.rateLimited,
+      (failure) => failure.kind,
+    );
+
+    await expectLater(
+      limited.isFollowing(FollowTargetKind.series, seriesId),
+      refused,
+    );
+    await expectLater(
+      limited.follow(FollowTargetKind.series, seriesId),
+      refused,
+    );
+    await expectLater(limited.listMyFollows(), refused);
   });
 }

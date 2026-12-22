@@ -84,9 +84,13 @@ class _PublishedPagesScreenState extends State<PublishedPagesScreen> {
     if (failure != null) {
       return CatalogMessage(
         key: const ValueKey('pages-error'),
-        message: failure.kind == PageFailureKind.network
-            ? messages.errorsRpcUnavailable
-            : messages.pagesListLoadFailed,
+        message: switch (failure.kind) {
+          PageFailureKind.network => messages.errorsRpcUnavailable,
+          PageFailureKind.rateLimited => messages.errorsRpcRateLimited,
+          PageFailureKind.notFound ||
+          PageFailureKind.unexpected => messages.pagesListLoadFailed,
+        },
+        failure: failure,
         actionKey: const ValueKey('pages-retry'),
         actionLabel: messages.commonRetry,
         onAction: _read,

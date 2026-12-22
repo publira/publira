@@ -10,6 +10,7 @@ import 'package:publira/pages/page_failure.dart';
 import 'package:publira/pages/published_page.dart';
 
 import 'support/connect_fixture_server.dart';
+import 'support/rate_limit.dart';
 
 void main() {
   late ConnectFixtureServer server;
@@ -146,5 +147,20 @@ void main() {
       '/blank',
       '/legal/privacy',
     });
+  });
+
+  test('a rate limit carries the wait the API named', () async {
+    final client = rateLimitedClient();
+    final limited = HttpPageRepository(
+      client: client,
+      tenants: TenantResolver(client: client, tenantHost: 'localhost'),
+    );
+    final refused = failsRateLimited<PageFailure>(
+      PageFailureKind.rateLimited,
+      (failure) => failure.kind,
+    );
+
+    await expectLater(limited.get('/legal/terms', locale: 'en'), refused);
+    await expectLater(limited.list(locale: 'en'), refused);
   });
 }

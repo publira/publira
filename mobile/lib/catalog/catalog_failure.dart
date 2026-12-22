@@ -1,4 +1,5 @@
 import 'package:publira/api/error_details.dart';
+import 'package:publira/api/retry_after.dart';
 
 /// Why a catalog read did not produce data.
 enum CatalogFailureKind {
@@ -29,7 +30,7 @@ enum CatalogFailureKind {
 
 /// A failed catalog read. [kind] is what the UI switches on; [message] is
 /// diagnostic only and must not be shown as user-facing copy.
-class CatalogFailure implements Exception {
+class CatalogFailure implements RetryAfterFailure {
   const CatalogFailure(
     this.kind, {
     this.message = '',
@@ -52,6 +53,7 @@ class CatalogFailure implements Exception {
 
   /// How long a [CatalogFailureKind.rateLimited] refusal asked the app to wait
   /// before asking again, or `null` when it named no wait.
+  @override
   final Duration? retryAfter;
 
   /// Whether the API refused the request because the tenant is suspended,

@@ -225,6 +225,7 @@ class _FollowsListState extends State<FollowsList> {
       return CatalogMessage(
         key: const ValueKey('follows-error'),
         message: _failureCopy(messages, failure),
+        failure: failure,
         actionKey: const ValueKey('follows-retry'),
         actionLabel: messages.commonRetry,
         onAction: _readFirstPage,
@@ -259,10 +260,12 @@ class _FollowsListState extends State<FollowsList> {
           _readMore();
         }
         if (index == rows) {
-          return _FollowsPageFooter(
+          return PageFooter(
+            sectionKey: 'follows-more',
             message: _moreFailure == null
                 ? null
                 : _failureCopy(messages, _moreFailure!),
+            failure: _moreFailure,
             onRetry: () {
               setState(() {
                 _moreFailure = null;
@@ -285,6 +288,7 @@ class _FollowsListState extends State<FollowsList> {
     return switch (failure.kind) {
       FollowFailureKind.network => messages.errorsRpcUnavailable,
       FollowFailureKind.sessionExpired => messages.errorsRpcUnauthenticated,
+      FollowFailureKind.rateLimited => messages.errorsRpcRateLimited,
       FollowFailureKind.gone ||
       FollowFailureKind.unexpected => messages.followsFailed,
     };
@@ -340,38 +344,6 @@ class _FollowRow extends StatelessWidget {
         isSeries
             ? AppRoutes.seriesDetailPath(follow.targetId)
             : AppRoutes.creatorDetailPath(follow.targetId),
-      ),
-    );
-  }
-}
-
-/// The page under the list, at the bottom of it: a spinner while that page is
-/// being read, and what went wrong when it could not be.
-class _FollowsPageFooter extends StatelessWidget {
-  const _FollowsPageFooter({required this.message, required this.onRetry});
-
-  /// What went wrong reading the page, and `null` while it is still on its
-  /// way.
-  final String? message;
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final message = this.message;
-    if (message == null) {
-      return const Padding(
-        key: ValueKey('follows-more-loading'),
-        padding: EdgeInsets.all(16),
-        child: Center(child: CircularProgressIndicator()),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: RetryRow(
-        sectionKey: 'follows-more',
-        message: message,
-        onRetry: onRetry,
       ),
     );
   }

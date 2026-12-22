@@ -18,6 +18,7 @@ import 'support/fake_auth.dart';
 import 'support/fake_catalog_repository.dart';
 import 'support/fake_follow_repository.dart';
 import 'support/pump_until.dart';
+import 'support/rate_limit.dart';
 import 'support/session_refusal.dart';
 import 'support/text_locale.dart';
 
@@ -201,6 +202,25 @@ void main() {
         matching: find.text('Unfollow'),
       );
       expect(button, findsOne);
+    });
+
+    testWidgets('tells a reader whose follow was rate limited to wait', (
+      tester,
+    ) async {
+      follows.writeFailure = const FollowFailure(FollowFailureKind.rateLimited);
+      await openSeries(tester, session: fakeSession);
+      final control = find.byKey(
+        ValueKey('follow-${fixtureInternalId(series.id)}'),
+      );
+      await pumpUntilFound(tester, control);
+
+      await tester.tap(control);
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('follow-failure')),
+      );
+
+      expect(find.text(rateLimitCopy), findsOne);
     });
 
     testWidgets('says why a follow the reader asked for did not happen', (
@@ -573,6 +593,21 @@ void main() {
       follows.listFailure = null;
       await tester.tap(find.byKey(const ValueKey('follows-retry')));
       await pumpUntilFound(tester, find.text(series.title));
+    });
+
+    testWidgets('holds the retry of a rate-limited list back', (tester) async {
+      follows.listFailure = const FollowFailure(
+        FollowFailureKind.rateLimited,
+        retryAfter: rateLimitWait,
+      );
+      await openFollows(tester);
+      await pumpUntilFound(tester, find.byKey(const ValueKey('follows-error')));
+
+      expect(find.text(rateLimitCopy), findsOne);
+      await expectHeldForRateLimit(
+        tester,
+        find.byKey(const ValueKey('follows-retry')),
+      );
     });
 
     testWidgets('shows a reader whose session was refused signed out', (

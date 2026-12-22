@@ -129,6 +129,8 @@ class _BuyBundleButtonState extends State<BuyBundleButton> {
           break;
         case PurchaseFailureKind.network:
           report(messages.errorsRpcUnavailable);
+        case PurchaseFailureKind.rateLimited:
+          report(messages.errorsRpcRateLimited);
         case PurchaseFailureKind.promotionCodeInvalid ||
             PurchaseFailureKind.promotionCodeExpired ||
             PurchaseFailureKind.promotionCodeExhausted ||
@@ -141,7 +143,6 @@ class _BuyBundleButtonState extends State<BuyBundleButton> {
             PurchaseFailureKind.otherAccount ||
             PurchaseFailureKind.transactionRefused ||
             PurchaseFailureKind.promotionCodeRateLimited ||
-            PurchaseFailureKind.rateLimited ||
             PurchaseFailureKind.serverFault ||
             PurchaseFailureKind.unexpected:
           report(messages.purchaseStartFailed);
