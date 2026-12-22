@@ -36,7 +36,11 @@ const stringAt = (value: JsonValue | undefined, where: string): string => {
   return value;
 };
 
-/** Every pattern in a filter, aliases and change-type entries flattened. */
+/**
+ * Every pattern in a filter that applies to an edited file, aliases flattened.
+ * A change-type entry such as `deleted|renamed: '**'` counts only when it names
+ * `modified`: any other type leaves an edit to the file unmatched.
+ */
 const patternsOf = (value: JsonValue): string[] => {
   if (isJsonString(value)) {
     return [value];
@@ -46,8 +50,12 @@ const patternsOf = (value: JsonValue): string[] => {
     return value.flatMap(patternsOf);
   }
 
-  // A change-type entry such as `deleted|renamed: '**'`.
-  return Object.values(objectAt(value, "a filter entry")).flatMap(patternsOf);
+  return Object.entries(objectAt(value, "a filter entry")).flatMap(
+    ([types, patterns]) =>
+      types.split("|").some((type) => type.trim() === "modified")
+        ? patternsOf(patterns)
+        : []
+  );
 };
 
 /** The filters `Detect changes` hands to dorny/paths-filter, by name. */
@@ -77,7 +85,7 @@ const readFilters = (): Map<string, string[]> => {
   );
 };
 
-/** Whether a change to `file` alone sets the filter's output. */
+/** Whether an edit to `file` alone sets the filter's output. */
 const covers = (filter: string[], file: string): boolean => {
   const excluded = filter
     .filter((pattern) => pattern.startsWith("!"))
@@ -142,6 +150,19 @@ describe("CI path filters", () => {
       );
     });
   }
+
+  it("counts a change-type entry only when it applies to an edited file", () => {
+    const file = "scripts/check-docs.ts";
+
+    assert.equal(
+      covers(patternsOf(["docs/**", { "deleted|renamed": "**" }]), file),
+      false
+    );
+    assert.equal(
+      covers(patternsOf(["docs/**", { "added|modified": "scripts/*" }]), file),
+      true
+    );
+  });
 
   it("starts check for a change to the code buf generates", () => {
     const filter = filters.get("check");
