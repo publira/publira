@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import { PaidPrice } from "#components/paid-price";
+import { ReturnNoticeCleaner } from "#components/return-notice-cleaner";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
@@ -50,6 +51,16 @@ const CheckoutPaid = async ({
   );
 };
 
+interface CheckoutNoticeProps {
+  checkout: PurchaseSearchParams["checkout"];
+  /** The tenant's word for its coins in the reader's locale. */
+  coinName: string;
+  /** The public id of the pack the reader comes back from buying, or empty. */
+  coinPack: PurchaseSearchParams["coin_pack"];
+  episodePublicId: string;
+  tenantId: string;
+}
+
 /**
  * What the episode says to a reader coming back from the payment provider.
  * The three outcomes are one state of one thing, so they are decided here
@@ -70,21 +81,13 @@ const CheckoutPaid = async ({
  * named, and is told about the coins rather than the episode: the episode is
  * still theirs to pay for with them once the pack's payment is confirmed.
  */
-export const CheckoutNotice = ({
+const CheckoutOutcome = ({
   checkout,
   coinName,
   coinPack,
   episodePublicId,
   tenantId,
-}: {
-  checkout: PurchaseSearchParams["checkout"];
-  /** The tenant's word for its coins in the reader's locale. */
-  coinName: string;
-  /** The public id of the pack the reader comes back from buying, or empty. */
-  coinPack: PurchaseSearchParams["coin_pack"];
-  episodePublicId: string;
-  tenantId: string;
-}) => {
+}: CheckoutNoticeProps) => {
   if (coinPack && checkout === "success") {
     return (
       <output className="block rounded-control border border-success px-4 py-3 text-sm text-success">
@@ -172,3 +175,17 @@ export const CheckoutNotice = ({
 
   return null;
 };
+
+const RETURN_PARAMS = ["checkout", "coin_pack", "session_id"] as const;
+
+/**
+ * The checkout's outcome, said once. `session_id` has done its work by the
+ * time this is on screen: the reads it keys ran for the render that shows it.
+ */
+export const CheckoutNotice = (props: CheckoutNoticeProps) =>
+  props.checkout ? (
+    <>
+      <CheckoutOutcome {...props} />
+      <ReturnNoticeCleaner params={RETURN_PARAMS} />
+    </>
+  ) : null;

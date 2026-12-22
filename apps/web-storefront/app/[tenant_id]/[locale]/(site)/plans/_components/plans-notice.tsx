@@ -2,23 +2,12 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { ReturnNoticeCleaner } from "#components/return-notice-cleaner";
 
 import { parsePlansSearchParams } from "../_lib/search-params";
+import type { PlansSearchParams } from "../_lib/search-params";
 
-/**
- * What the plan page says to a reader coming back to it: from Stripe's
- * checkout they left without paying, or from a checkout that could not be
- * started. A reader who arrived any other way sees nothing.
- *
- * It reads the query, so it sits in a `<Suspense>` of its own.
- */
-export const PlansNotice = async ({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) => {
-  const { subscription } = parsePlansSearchParams(await searchParams);
-
+const PlansOutcome = ({ subscription }: PlansSearchParams) => {
   if (subscription === "cancelled") {
     return (
       <output className="block rounded-control border border-warning px-4 py-3 text-sm text-warning">
@@ -56,4 +45,28 @@ export const PlansNotice = async ({
   }
 
   return null;
+};
+
+const RETURN_PARAMS = ["subscription"] as const;
+
+/**
+ * What the plan page says to a reader coming back to it: from Stripe's
+ * checkout they left without paying, or from a checkout that could not be
+ * started. A reader who arrived any other way sees nothing.
+ *
+ * It reads the query, so it sits in a `<Suspense>` of its own.
+ */
+export const PlansNotice = async ({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) => {
+  const { subscription } = parsePlansSearchParams(await searchParams);
+
+  return subscription ? (
+    <>
+      <PlansOutcome subscription={subscription} />
+      <ReturnNoticeCleaner params={RETURN_PARAMS} />
+    </>
+  ) : null;
 };

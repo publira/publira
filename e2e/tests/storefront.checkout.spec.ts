@@ -196,6 +196,20 @@ const volumeCard = (page: Page) =>
 const PAYMENT_CONFIRMING =
   "We are confirming your payment. The episodes open once the purchase is applied.";
 
+/**
+ * Find the notice a return from the payment page is worded in, and find it
+ * said once: the address holds the page's path alone, and a reload says
+ * nothing.
+ */
+const expectNoticeOnce = async (page: Page, notice: string, path: string) => {
+  await expect(page.getByText(notice)).toBeVisible();
+  await expect(page).toHaveURL(`${WEB_STOREFRONT_RENTALS_BASE_URL}${path}`);
+
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByText(notice)).toHaveCount(0);
+};
+
 /** How every page writes the end of the campaign on episode 4. */
 const CAMPAIGN_UNTIL = "Sale until Sun, Mar 30, 3:00 PM";
 
@@ -381,9 +395,11 @@ test.describe("web-storefront checkout", () => {
         url.pathname.endsWith(episodeRentalPath) &&
         url.searchParams.get("checkout") === "cancelled"
     );
-    await expect(
-      page.getByText("The purchase was cancelled. You have not been charged.")
-    ).toBeVisible();
+    await expectNoticeOnce(
+      page,
+      "The purchase was cancelled. You have not been charged.",
+      episodeRentalPath
+    );
     await expect(lockedMessage(page)).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Buy for ¥300" })
@@ -650,7 +666,7 @@ test.describe("web-storefront checkout", () => {
       .click();
 
     await pay(page, "4 items", "¥637", episodeRentalsSeriesPath);
-    await expect(page.getByText(PAYMENT_CONFIRMING)).toBeVisible();
+    await expectNoticeOnce(page, PAYMENT_CONFIRMING, episodeRentalsSeriesPath);
     await expect(
       page.getByRole("button", { name: /^Buy remaining episodes/u })
     ).toHaveCount(0);
