@@ -1,5 +1,6 @@
 import type { EpisodePublication } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
+import { rpcErrorDisposition } from "@publira/api-client/errors";
 import { forEachPageWithToken } from "@publira/api-client/pagination";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
@@ -7,6 +8,8 @@ import { cacheTag } from "next/cache";
 
 import { verifyAdminPageSession } from "./admin-page-session";
 import { apiClient, withServiceHeaders } from "./api";
+import type { CachedRead } from "./cached-read";
+import { settleCachedRead } from "./cached-read";
 import { tenantDashboardCacheTag } from "./dashboard";
 import { episodePublicationCacheTag, episodesCacheTag } from "./episode";
 import { getMessagesFor } from "./messages";
@@ -58,7 +61,7 @@ const mapEpisodePublication = (
 const listEpisodePublicationsForTenant = async (
   input: { endDate: string; startDate: string; tenantId: string },
   locale: Locale
-): Promise<ListEpisodePublicationsResult> => {
+): Promise<CachedRead<ListEpisodePublicationsResult>> => {
   "use cache";
   cacheTag(tenantDashboardCacheTag(input.tenantId));
   cacheTag(episodesCacheTag(input.tenantId));
@@ -106,7 +109,7 @@ const listEpisodePublicationsForTenant = async (
   } catch (error) {
     // A `"use cache"` scope cannot rethrow: the fill would fail the whole
     // request. The entry is dropped instead, so the answer comes back as soon
-    // as the API does.
+    // as the API does, and an unexpected failure is thrown by the caller.
     dropFailedCacheEntry();
 
     return {
@@ -114,6 +117,7 @@ const listEpisodePublicationsForTenant = async (
         locale,
       }),
       ok: false,
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
@@ -130,5 +134,7 @@ export const listEpisodePublications = async (input: {
 }): Promise<ListEpisodePublicationsResult> => {
   const { locale, tenantId } = await verifyAdminPageSession();
 
-  return listEpisodePublicationsForTenant({ ...input, tenantId }, locale);
+  return settleCachedRead(
+    await listEpisodePublicationsForTenant({ ...input, tenantId }, locale)
+  );
 };

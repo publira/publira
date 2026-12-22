@@ -15,7 +15,8 @@ import {
   resolveAccessToken,
 } from "./api-client";
 import { applyCacheTag } from "./cache-tags";
-import { applyOutsideChangeCacheLife } from "./cached-read";
+import type { CachedRead } from "./cached-read";
+import { applyOutsideChangeCacheLife, settleCachedRead } from "./cached-read";
 import { getSeriesDetail } from "./catalog";
 import { getPublishedCreatorDetail } from "./creators";
 import { followsCacheTag, toFollowTargetKind } from "./follow";
@@ -60,10 +61,6 @@ export type ListMyFollowsResult =
       requiresSignIn: boolean;
     };
 
-type CachedListMyFollowsResult = ListMyFollowsResult & {
-  unexpected: boolean;
-};
-
 export interface ListMyFollowsInput {
   limit?: number;
   /** UI locale the failure wording belongs to; part of the cache key. */
@@ -80,9 +77,6 @@ const emptyFollowPage: Pick<
   previousToken: "",
 };
 
-const isUnexpectedError = (cause: unknown): boolean =>
-  rpcErrorDisposition(cause) === "unexpected";
-
 /**
  * Only an expired or missing session sends the reader back through login.
  * `InvalidArgument` is not a session problem here: a cursor token can pass
@@ -91,12 +85,6 @@ const isUnexpectedError = (cause: unknown): boolean =>
  */
 const isSignInRequiredError = (cause: unknown): boolean =>
   isRpcError(cause, Code.Unauthenticated);
-
-const throwIfUnexpected = (unexpected: boolean, message: string): void => {
-  if (unexpected) {
-    throw new Error(message);
-  }
-};
 
 const mapMyFollow = (item: RawMyFollow): FollowListEntry | null => {
   const publicId = item.targetPublicId?.trim() ?? "";
@@ -143,7 +131,7 @@ const readFollowList = async (
   tenantId: string,
   input: ListMyFollowsInput,
   sessionId: string
-): Promise<CachedListMyFollowsResult> => {
+): Promise<CachedRead<ListMyFollowsResult>> => {
   "use cache: private";
   applyCacheTag(followsCacheTag(tenantId));
   applyOutsideChangeCacheLife();
@@ -157,7 +145,6 @@ const readFollowList = async (
       message: t("errors.rpc.unauthenticated"),
       ok: false,
       requiresSignIn: true,
-      unexpected: false,
     };
   }
 
@@ -181,7 +168,6 @@ const readFollowList = async (
       nextToken: response.nextToken ?? "",
       ok: true,
       previousToken: response.previousToken ?? "",
-      unexpected: false,
     };
   } catch (error) {
     dropFailedCacheEntry();
@@ -193,7 +179,7 @@ const readFollowList = async (
       }),
       ok: false,
       requiresSignIn: isSignInRequiredError(error),
-      unexpected: isUnexpectedError(error),
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
@@ -202,19 +188,9 @@ export const listMyFollows = async (
   tenantId: string,
   input: ListMyFollowsInput
 ): Promise<ListMyFollowsResult> => {
-  const [{ unexpected, ...result }, t] = await Promise.all([
-    resolveAccessToken().then((accessToken) =>
-      readFollowList(tenantId, input, accessToken)
-    ),
-    getMessagesFor(input.locale),
-  ]);
+  const accessToken = await resolveAccessToken();
 
-  throwIfUnexpected(
-    unexpected,
-    result.ok ? t("storefront.settings.follows_failed") : result.message
-  );
-
-  return result;
+  return settleCachedRead(await readFollowList(tenantId, input, accessToken));
 };
 
 /**

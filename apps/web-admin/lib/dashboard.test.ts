@@ -143,16 +143,14 @@ describe("dashboard", () => {
     });
   });
 
-  it("reports an RPC error it cannot classify instead of throwing from the cache scope", async () => {
+  it("throws an error it cannot classify only outside the cache scope", async () => {
     mockGetDashboardApi.mockRejectedValueOnce(
       new ConnectError("boom", Code.Internal)
     );
 
     const { getDashboard } = await import("./dashboard");
 
-    const result = await getDashboard();
-
-    expect(result.ok).toBe(false);
+    await expect(getDashboard()).rejects.toThrow(Error);
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,

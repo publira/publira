@@ -5,6 +5,7 @@ import { LinkButton } from "@publira/ui-components/button";
 import * as Chart from "@publira/ui-components/chart";
 import * as FigureLine from "@publira/ui-components/figure-line";
 import * as SectionError from "@publira/ui-components/section-error";
+import * as SectionErrorCatch from "@publira/ui-components/section-error-fallback";
 import {
   Skeleton,
   SkeletonButton,
@@ -491,9 +492,11 @@ const DropOffPage = ({ params, searchParams }: DropOffPageProps) => (
     <ConsolePage.Header>
       <ConsolePage.Heading>
         <ConsolePage.Context>
-          <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
-            <DropOffContext params={params} />
-          </Suspense>
+          <SectionErrorCatch.Root fallback={null}>
+            <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+              <DropOffContext params={params} />
+            </Suspense>
+          </SectionErrorCatch.Root>
         </ConsolePage.Context>
         <ConsolePage.TitleRow>
           <ConsolePage.Title>

@@ -1,5 +1,6 @@
 import { smtpTestFailureErrorMessage } from "@publira/api-client/error-messages";
 import {
+  rpcErrorDisposition,
   rethrowUnclassifiedRpcError,
   rpcErrorHasFieldViolation,
 } from "@publira/api-client/errors";
@@ -17,6 +18,8 @@ import {
 } from "./api-client";
 import { verifyPlatformSession } from "./auth-session";
 import { rethrowUnauthenticatedRpcError } from "./auth-shared";
+import type { CachedRead } from "./cached-read";
+import { settleCachedRead } from "./cached-read";
 import type { PlatformSmtpSettings } from "./email-settings-shared";
 import { getLocale } from "./locale";
 import { getMessagesFor } from "./messages";
@@ -167,7 +170,7 @@ export const platformEmailSettingsCacheTag = "platform:email-settings";
 
 const getPlatformEmailSettingsForLocale = async (
   locale: Locale
-): Promise<PlatformSmtpSettingsResult> => {
+): Promise<CachedRead<PlatformSmtpSettingsResult>> => {
   "use cache";
   cacheLife(SHARED_READ_CACHE_LIFE);
   cacheTag(platformEmailSettingsCacheTag);
@@ -182,12 +185,13 @@ const getPlatformEmailSettingsForLocale = async (
   } catch (error) {
     // A `"use cache"` scope cannot rethrow: the fill would fail the whole
     // request. The entry is dropped instead, so the settings come back as
-    // soon as the API does.
+    // soon as the API does, and an unexpected failure is thrown by the caller.
     dropFailedCacheEntry();
 
     return {
       message: await parseErrorMessage(error, locale),
       ok: false,
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
@@ -203,7 +207,9 @@ export const getPlatformEmailSettings =
   async (): Promise<PlatformSmtpSettingsResult> => {
     await verifyPlatformSession();
 
-    return getPlatformEmailSettingsForLocale(await getLocale());
+    return settleCachedRead(
+      await getPlatformEmailSettingsForLocale(await getLocale())
+    );
   };
 
 export const updatePlatformEmailSettings = async (

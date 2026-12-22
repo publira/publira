@@ -1,6 +1,7 @@
 import type { AdminEpisodeFreeWindow } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  rpcErrorDisposition,
   Code,
   rethrowUnclassifiedRpcError,
   rpcErrorCode,
@@ -14,6 +15,8 @@ import { cacheTag } from "next/cache";
 import { rethrowUnauthenticatedRpcError } from "./admin-auth-shared";
 import { verifyAdminPageSession } from "./admin-page-session";
 import { apiClient, withServiceHeaders, withSessionHeaders } from "./api";
+import type { CachedRead } from "./cached-read";
+import { settleCachedRead } from "./cached-read";
 import { episodePublicationCacheTag, episodesCacheTag } from "./episode";
 import { getMessagesFor } from "./messages";
 import { getAccessToken } from "./session";
@@ -121,7 +124,7 @@ const mapCreateErrorToMessage = async (
 const listEpisodeFreeWindowsForTenant = async (
   input: { episodeId: string; tenantId: string },
   locale: Locale
-): Promise<ListEpisodeFreeWindowsResult> => {
+): Promise<CachedRead<ListEpisodeFreeWindowsResult>> => {
   "use cache";
   cacheTag(episodeFreeWindowsCacheTag(input.tenantId));
   // The rows carry the episode's title, which an episode write can change.
@@ -174,7 +177,7 @@ const listEpisodeFreeWindowsForTenant = async (
   } catch (error) {
     // A `"use cache"` scope cannot rethrow: the fill would fail the whole
     // request. The entry is dropped instead, so the answer comes back as soon
-    // as the API does.
+    // as the API does, and an unexpected failure is thrown by the caller.
     dropFailedCacheEntry();
 
     return {
@@ -184,6 +187,7 @@ const listEpisodeFreeWindowsForTenant = async (
         { locale }
       ),
       ok: false,
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
@@ -200,7 +204,9 @@ export const listEpisodeFreeWindows = async (input: {
 }): Promise<ListEpisodeFreeWindowsResult> => {
   const { locale, tenantId } = await verifyAdminPageSession();
 
-  return listEpisodeFreeWindowsForTenant({ ...input, tenantId }, locale);
+  return settleCachedRead(
+    await listEpisodeFreeWindowsForTenant({ ...input, tenantId }, locale)
+  );
 };
 
 export const createEpisodeFreeWindow = async (

@@ -179,13 +179,18 @@ describe("getPlatformEmailSettings", () => {
     expect(mockGetPlatformEmailSettings).not.toHaveBeenCalled();
   });
 
-  it("returns a failure as a value instead of throwing inside the cache scope", async () => {
+  it("throws an error it cannot classify only outside the cache scope", async () => {
     mockGetPlatformEmailSettings.mockRejectedValueOnce(
       new ConnectError("boom", Code.Internal)
     );
 
-    await expect(getPlatformEmailSettings()).resolves.toMatchObject({
-      ok: false,
+    await expect(getPlatformEmailSettings()).rejects.toThrow(
+      "The request failed. Please try again later."
+    );
+    expect(mockCacheLife).toHaveBeenLastCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
     });
   });
 });

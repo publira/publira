@@ -170,7 +170,7 @@ const listCreatorsForTenant = async (
   tenantId: string,
   locale: Locale,
   options: CursorPageOptions
-): Promise<ListCreatorsResult> => {
+): Promise<CachedRead<ListCreatorsResult>> => {
   "use cache";
   cacheTag(`creators-${tenantId}`);
 
@@ -194,7 +194,7 @@ const listCreatorsForTenant = async (
   } catch (error) {
     // A `"use cache"` scope cannot rethrow: the fill would fail the whole
     // request. The entry is dropped instead, so the answer comes back as soon
-    // as the API does.
+    // as the API does, and an unexpected failure is thrown by the caller.
     dropFailedCacheEntry();
 
     return {
@@ -206,6 +206,7 @@ const listCreatorsForTenant = async (
         locale
       ),
       ok: false,
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
@@ -215,21 +216,15 @@ export const listCreators = async (
 ): Promise<ListCreatorsResult> => {
   const { locale, tenantId } = await verifyAdminPageSession();
 
-  return listCreatorsForTenant(tenantId, locale, options);
+  return settleCachedRead(
+    await listCreatorsForTenant(tenantId, locale, options)
+  );
 };
 
-/**
- * The cached body of {@link listAllCreators}, keyed on the tenant and locale it is given.
- *
- * Exported for a Server Action, which cannot read the `[tenant_id]` segment
- * and is given the tenant by the client: it calls `verifyAdminSession` with
- * that tenant first, because the service credential this reads with answers
- * for any tenant.
- */
-export const listAllCreatorsForTenant = async (
+const readAllCreatorsForTenant = async (
   tenantId: string,
   locale: Locale
-): Promise<ListCreatorsResult> => {
+): Promise<CachedRead<ListCreatorsResult>> => {
   "use cache";
   cacheTag(`creators-${tenantId}`);
 
@@ -284,7 +279,7 @@ export const listAllCreatorsForTenant = async (
   } catch (error) {
     // A `"use cache"` scope cannot rethrow: the fill would fail the whole
     // request. The entry is dropped instead, so the answer comes back as soon
-    // as the API does.
+    // as the API does, and an unexpected failure is thrown by the caller.
     dropFailedCacheEntry();
 
     return {
@@ -296,9 +291,24 @@ export const listAllCreatorsForTenant = async (
         locale
       ),
       ok: false,
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
+
+/**
+ * {@link listAllCreators} for the tenant and locale it is given.
+ *
+ * Exported for a Server Action, which cannot read the `[tenant_id]` segment
+ * and is given the tenant by the client: it calls `verifyAdminSession` with
+ * that tenant first, because the service credential this reads with answers
+ * for any tenant.
+ */
+export const listAllCreatorsForTenant = async (
+  tenantId: string,
+  locale: Locale
+): Promise<ListCreatorsResult> =>
+  settleCachedRead(await readAllCreatorsForTenant(tenantId, locale));
 
 /**
  * Every creator in the tenant for combobox pickers (series form, etc.).

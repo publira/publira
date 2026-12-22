@@ -1,8 +1,10 @@
 import { getLocaleLabel } from "@publira/i18n";
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import { FormMessage } from "@publira/ui-components/form-message";
+import * as SectionErrorCatch from "@publira/ui-components/section-error-fallback";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
+import type { ReactNode } from "react";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -403,6 +405,51 @@ const PoliciesRow = async () => {
 };
 
 /**
+ * A row whose read threw stands as unavailable, the same as one whose read
+ * answered a failure, so the other rows and the rest of the Dashboard stay.
+ */
+const RowBoundary = ({
+  children,
+  href,
+  name,
+  necessity,
+}: {
+  children: ReactNode;
+  href: string;
+  name: ReactNode;
+  necessity: ReactNode;
+}) => (
+  <SectionErrorCatch.Root
+    fallback={
+      <ConfigurationRow
+        action={<ConfigurationAction href={href} state="unavailable" />}
+        details={
+          <>
+            <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+              <Message message="platform.common.retry_later" />
+            </Suspense>
+            <SectionErrorCatch.Digest>
+              <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                <Message message="platform.common.error_id" />
+              </Suspense>
+            </SectionErrorCatch.Digest>
+          </>
+        }
+        name={
+          <Suspense fallback={<SkeletonLine className="h-4 w-36" />}>
+            {name}
+          </Suspense>
+        }
+        necessity={necessity}
+        status={<ConfigurationStatusBadge state="unavailable" />}
+      />
+    }
+  >
+    <Suspense fallback={<ConfigurationRowSkeleton />}>{children}</Suspense>
+  </SectionErrorCatch.Root>
+);
+
+/**
  * Whether each setting the platform needs, or can do without, is in place, with
  * a way into the screen that configures it.
  */
@@ -422,9 +469,11 @@ export const SetupStatusSection = () => (
         </ConsoleSection.Description>
       </ConsoleSection.Heading>
     </ConsoleSection.Header>
-    <Suspense fallback={<Skeleton className="h-9 w-full" />}>
-      <ConfigurationSummary />
-    </Suspense>
+    <SectionErrorCatch.Root fallback={null}>
+      <Suspense fallback={<Skeleton className="h-9 w-full" />}>
+        <ConfigurationSummary />
+      </Suspense>
+    </SectionErrorCatch.Root>
     <Table.Root>
       <Table.Header>
         <Table.Row>
@@ -447,24 +496,48 @@ export const SetupStatusSection = () => (
         </Table.Row>
       </Table.Header>
       <Table.Body>
-        <Suspense fallback={<ConfigurationRowSkeleton />}>
+        <RowBoundary
+          href="/general"
+          name={<Message message="platform.configuration.general.name" />}
+          necessity={<RequiredNecessity />}
+        >
           <GeneralRow />
-        </Suspense>
-        <Suspense fallback={<ConfigurationRowSkeleton />}>
+        </RowBoundary>
+        <RowBoundary
+          href="/services/email"
+          name={<Message message="platform.configuration.email.name" />}
+          necessity={<RequiredNecessity />}
+        >
           <EmailRow />
-        </Suspense>
-        <Suspense fallback={<ConfigurationRowSkeleton />}>
+        </RowBoundary>
+        <RowBoundary
+          href="/services/storage"
+          name={<Message message="platform.configuration.storage.name" />}
+          necessity={<RequiredNecessity />}
+        >
           <StorageRow />
-        </Suspense>
-        <Suspense fallback={<ConfigurationRowSkeleton />}>
+        </RowBoundary>
+        <RowBoundary
+          href="/services/search"
+          name={<Message message="platform.configuration.search.name" />}
+          necessity={<OptionalNecessity />}
+        >
           <SearchRow />
-        </Suspense>
-        <Suspense fallback={<ConfigurationRowSkeleton />}>
+        </RowBoundary>
+        <RowBoundary
+          href="/services/webpush"
+          name={<Message message="platform.configuration.webpush.name" />}
+          necessity={<OptionalNecessity />}
+        >
           <WebPushRow />
-        </Suspense>
-        <Suspense fallback={<ConfigurationRowSkeleton />}>
+        </RowBoundary>
+        <RowBoundary
+          href="/policies/security"
+          name={<Message message="platform.configuration.policies.name" />}
+          necessity={<OptionalNecessity />}
+        >
           <PoliciesRow />
-        </Suspense>
+        </RowBoundary>
       </Table.Body>
     </Table.Root>
   </ConsoleSection.Root>

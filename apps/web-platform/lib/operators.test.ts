@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   deactivatePlatformOperator,
   getPlatformOperator,
+  listAllPlatformOperators,
   listPlatformOperators,
   platformOperatorsCacheTag,
   suspendPlatformOperator,
@@ -190,14 +191,33 @@ describe("listPlatformOperators", () => {
     });
   });
 
-  it("returns an unclassified failure as a value instead of throwing inside the cache scope", async () => {
+  it("throws an error it cannot classify only outside the cache scope", async () => {
     mockListOperators.mockRejectedValueOnce(
       new ConnectError("boom", Code.Internal)
     );
 
-    await expect(listPlatformOperators()).resolves.toMatchObject({
-      ok: false,
-      operators: [],
+    await expect(listPlatformOperators()).rejects.toThrow(
+      "Could not load operators. Please try again later."
+    );
+    expect(mockCacheLife).toHaveBeenLastCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
+  });
+});
+
+describe("listAllPlatformOperators", () => {
+  it("throws an error it cannot classify only outside the cache scope", async () => {
+    mockListOperators.mockRejectedValueOnce(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    await expect(listAllPlatformOperators()).rejects.toThrow(Error);
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
     });
   });
 });
@@ -293,13 +313,18 @@ describe("getPlatformOperator", () => {
     });
   });
 
-  it("returns an unclassified failure as a value instead of throwing inside the cache scope", async () => {
+  it("throws an error it cannot classify only outside the cache scope", async () => {
     mockGetOperator.mockRejectedValueOnce(
       new ConnectError("boom", Code.Internal)
     );
 
-    await expect(getPlatformOperator("OPERATOR001")).resolves.toMatchObject({
-      ok: false,
+    await expect(getPlatformOperator("OPERATOR001")).rejects.toThrow(
+      "Could not load the operator. Please try again later."
+    );
+    expect(mockCacheLife).toHaveBeenLastCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
     });
   });
 });

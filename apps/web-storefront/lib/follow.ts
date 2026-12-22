@@ -15,7 +15,8 @@ import {
   resolveAccessToken,
 } from "./api-client";
 import { applyCacheTag, tenantFollowsTag } from "./cache-tags";
-import { applyOutsideChangeCacheLife } from "./cached-read";
+import type { CachedRead } from "./cached-read";
+import { applyOutsideChangeCacheLife, settleCachedRead } from "./cached-read";
 import { getMessagesFor } from "./messages";
 
 /** Public catalog follow targets this app exposes on detail pages. */
@@ -56,19 +57,6 @@ export type FollowStatusResult =
   | { isFollowing: boolean; ok: true; signedIn: boolean }
   | { message: string; ok: false };
 
-type CachedFollowStatusResult = FollowStatusResult & {
-  unexpected: boolean;
-};
-
-const isUnexpectedError = (cause: unknown): boolean =>
-  rpcErrorDisposition(cause) === "unexpected";
-
-const throwIfUnexpected = (unexpected: boolean, message: string): void => {
-  if (unexpected) {
-    throw new Error(message);
-  }
-};
-
 const followTargetMessage = (kind: FollowTargetKind, targetId: string) => ({
   id: targetId,
   type: toFollowTargetType(kind),
@@ -85,7 +73,7 @@ const readFollowStatus = async (
   targetId: string,
   locale: Locale,
   sessionId: string
-): Promise<CachedFollowStatusResult> => {
+): Promise<CachedRead<FollowStatusResult>> => {
   "use cache: private";
   applyCacheTag(followsCacheTag(tenantId));
   applyOutsideChangeCacheLife();
@@ -95,7 +83,6 @@ const readFollowStatus = async (
       isFollowing: false,
       ok: true,
       signedIn: false,
-      unexpected: false,
     };
   }
 
@@ -115,7 +102,6 @@ const readFollowStatus = async (
       isFollowing: response.isFollowing ?? false,
       ok: true,
       signedIn: true,
-      unexpected: false,
     };
   } catch (error) {
     dropFailedCacheEntry();
@@ -125,7 +111,6 @@ const readFollowStatus = async (
         isFollowing: false,
         ok: true,
         signedIn: false,
-        unexpected: false,
       };
     }
 
@@ -134,7 +119,7 @@ const readFollowStatus = async (
         locale,
       }),
       ok: false,
-      unexpected: isUnexpectedError(error),
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
@@ -152,19 +137,11 @@ export const getMyFollowStatus = async (
   targetId: string,
   locale: Locale
 ): Promise<FollowStatusResult> => {
-  const [{ unexpected, ...result }, t] = await Promise.all([
-    resolveAccessToken().then((accessToken) =>
-      readFollowStatus(tenantId, targetKind, targetId, locale, accessToken)
-    ),
-    getMessagesFor(locale),
-  ]);
+  const accessToken = await resolveAccessToken();
 
-  throwIfUnexpected(
-    unexpected,
-    result.ok ? t("storefront.follow.status_failed") : result.message
+  return settleCachedRead(
+    await readFollowStatus(tenantId, targetKind, targetId, locale, accessToken)
   );
-
-  return result;
 };
 
 export const followTarget = async (input: {

@@ -185,7 +185,11 @@ describe("platform-settings", () => {
   it("words a failed read in the operator's locale, so ja is Japanese", async () => {
     mockGetLocale.mockResolvedValue("ja");
     mockGetPlatformSettingsApi.mockResolvedValueOnce({
-      settings: { defaultLocale: "fr", defaultTimezone: "UTC" },
+      settings: {
+        defaultCurrency: "JPY",
+        defaultLocale: "fr",
+        defaultTimezone: "UTC",
+      },
     });
 
     const { getPlatformSettings } = await import("./platform-settings");
@@ -214,6 +218,21 @@ describe("platform-settings", () => {
     expect(result).not.toHaveProperty("defaultLocale");
   });
 
+  it("throws an error it cannot classify only outside the cache scope", async () => {
+    mockGetPlatformSettingsApi.mockRejectedValueOnce(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    const { getPlatformSettings } = await import("./platform-settings");
+
+    await expect(getPlatformSettings()).rejects.toThrow(Error);
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
+  });
+
   it("treats a settings row with no currency as a failed read", async () => {
     mockGetPlatformSettingsApi.mockResolvedValueOnce({
       settings: {
@@ -233,7 +252,11 @@ describe("platform-settings", () => {
 
   it("treats a locale this build does not serve as a failed read", async () => {
     mockGetPlatformSettingsApi.mockResolvedValueOnce({
-      settings: { defaultLocale: "fr", defaultTimezone: "UTC" },
+      settings: {
+        defaultCurrency: "JPY",
+        defaultLocale: "fr",
+        defaultTimezone: "UTC",
+      },
     });
 
     const { getPlatformSettings } = await import("./platform-settings");

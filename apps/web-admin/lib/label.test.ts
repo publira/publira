@@ -171,6 +171,21 @@ describe("listLabels", () => {
       stale: 0,
     });
   });
+
+  it("throws an error it cannot classify only outside the cache scope", async () => {
+    mockListLabels.mockRejectedValueOnce(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    const { listLabels } = await import("./label");
+
+    await expect(listLabels({ token: "current-page" })).rejects.toThrow(Error);
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
+  });
 });
 
 describe("getLabel", () => {
@@ -294,6 +309,19 @@ describe("getLabel", () => {
       stale: 0,
     });
   });
+
+  it("throws an error it cannot classify only outside the cache scope", async () => {
+    mockGetLabel.mockRejectedValueOnce(new ConnectError("boom", Code.Internal));
+
+    const { getLabel } = await import("./label");
+
+    await expect(getLabel({ publicId: "LABEL001" })).rejects.toThrow(Error);
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
+  });
 });
 
 describe("listAllLabels", () => {
@@ -401,6 +429,21 @@ describe("listAllLabels", () => {
     const result = await listAllLabels();
 
     expect(result).toMatchObject({ labels: [], ok: false });
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
+  });
+
+  it("throws an error it cannot classify only outside the cache scope", async () => {
+    mockListLabels.mockRejectedValueOnce(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    const { listAllLabels } = await import("./label");
+
+    await expect(listAllLabels()).rejects.toThrow(Error);
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,

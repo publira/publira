@@ -2,6 +2,7 @@ import type { CreatorRole } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import type { RpcErrorMessageOverrides } from "@publira/api-client/error-messages";
 import {
+  rpcErrorDisposition,
   RPC_ERROR_METADATA,
   RPC_ERROR_REASON,
   rethrowUnclassifiedRpcError,
@@ -15,6 +16,8 @@ import { cacheTag } from "next/cache";
 import { rethrowUnauthenticatedRpcError } from "./admin-auth-shared";
 import { verifyAdminPageSession } from "./admin-page-session";
 import { apiClient, withServiceHeaders, withSessionHeaders } from "./api";
+import type { CachedRead } from "./cached-read";
+import { settleCachedRead } from "./cached-read";
 import { CREATOR_ROLE_NAME_MAX_LENGTH } from "./creator-roles-shared";
 import { getMessagesFor } from "./messages";
 import { getAccessToken } from "./session";
@@ -89,18 +92,10 @@ const mapCreatorRole = (creatorRole: RawCreatorRole): CreatorRoleItem => ({
   publicId: creatorRole.publicId ?? "",
 });
 
-/**
- * The cached body of {@link listCreatorRoles}, keyed on the tenant and locale it is given.
- *
- * Exported for a Server Action, which cannot read the `[tenant_id]` segment
- * and is given the tenant by the client: it calls `verifyAdminSession` with
- * that tenant first, because the service credential this reads with answers
- * for any tenant.
- */
-export const listCreatorRolesForTenant = async (
+const readCreatorRolesForTenant = async (
   tenantId: string,
   locale: Locale
-): Promise<ListCreatorRolesResult> => {
+): Promise<CachedRead<ListCreatorRolesResult>> => {
   "use cache";
   cacheTag(creatorRolesCacheTag(tenantId));
 
@@ -146,7 +141,7 @@ export const listCreatorRolesForTenant = async (
   } catch (error) {
     // A `"use cache"` scope cannot rethrow: the fill would fail the whole
     // request. The entry is dropped instead, so the answer comes back as soon
-    // as the API does.
+    // as the API does, and an unexpected failure is thrown by the caller.
     dropFailedCacheEntry();
 
     return {
@@ -157,9 +152,24 @@ export const listCreatorRolesForTenant = async (
         locale
       ),
       ok: false,
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
+
+/**
+ * {@link listCreatorRoles} for the tenant and locale it is given.
+ *
+ * Exported for a Server Action, which cannot read the `[tenant_id]` segment
+ * and is given the tenant by the client: it calls `verifyAdminSession` with
+ * that tenant first, because the service credential this reads with answers
+ * for any tenant.
+ */
+export const listCreatorRolesForTenant = async (
+  tenantId: string,
+  locale: Locale
+): Promise<ListCreatorRolesResult> =>
+  settleCachedRead(await readCreatorRolesForTenant(tenantId, locale));
 
 /**
  * Every creator role of the tenant, in the tenant's own priority order.

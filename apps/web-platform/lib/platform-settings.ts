@@ -1,4 +1,5 @@
 import {
+  rpcErrorDisposition,
   rethrowUnclassifiedRpcError,
   rpcErrorHasFieldViolation,
 } from "@publira/api-client/errors";
@@ -17,6 +18,8 @@ import {
 } from "./api-client";
 import { verifyPlatformSession } from "./auth-session";
 import { rethrowUnauthenticatedRpcError } from "./auth-shared";
+import type { CachedRead } from "./cached-read";
+import { settleCachedRead } from "./cached-read";
 import {
   HELP_LINK_CUSTOM_BASE_URL_VIOLATION,
   toHelpLinkPolicy,
@@ -110,7 +113,7 @@ const parseErrorMessage = (
 
 const getPlatformSettingsForLocale = async (
   locale: Locale
-): Promise<GetPlatformSettingsResult> => {
+): Promise<CachedRead<GetPlatformSettingsResult>> => {
   "use cache";
   cacheLife(SHARED_READ_CACHE_LIFE);
   cacheTag(platformSettingsCacheTag);
@@ -152,7 +155,7 @@ const getPlatformSettingsForLocale = async (
     // A `"use cache"` scope cannot rethrow: the fill would fail the whole
     // request. A failed read stands in with the fallback zone, so the entry is
     // dropped too: the console would keep formatting timestamps with the
-    // stand-in after the API recovers.
+    // stand-in after the API recovers, and an unexpected failure is thrown by the caller.
     dropFailedCacheEntry();
     const t = await getMessagesFor(locale);
 
@@ -164,6 +167,7 @@ const getPlatformSettingsForLocale = async (
         locale
       ),
       ok: false,
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
@@ -179,7 +183,9 @@ export const getPlatformSettings =
   async (): Promise<GetPlatformSettingsResult> => {
     await verifyPlatformSession();
 
-    return getPlatformSettingsForLocale(await getLocale());
+    return settleCachedRead(
+      await getPlatformSettingsForLocale(await getLocale())
+    );
   };
 
 /**

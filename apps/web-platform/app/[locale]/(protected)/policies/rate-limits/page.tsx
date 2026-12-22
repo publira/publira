@@ -14,6 +14,7 @@ import { Fragment, Suspense } from "react";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import * as Reauthentication from "#components/reauthentication";
+import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { getMessages } from "#lib/get-messages";
 import { getPlatformPolicy } from "#lib/platform-policy";
 import type { PlatformRateLimits } from "#lib/platform-policy";
@@ -223,9 +224,17 @@ const RateLimitsPage = () => (
       </ConsolePage.Heading>
     </ConsolePage.Header>
     <ConsolePage.Content>
-      <Suspense fallback={<FormSkeleton />}>
-        <Content />
-      </Suspense>
+      <SectionErrorBoundary
+        title={
+          <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+            <Message message="platform.settings.section_error" />
+          </Suspense>
+        }
+      >
+        <Suspense fallback={<FormSkeleton />}>
+          <Content />
+        </Suspense>
+      </SectionErrorBoundary>
     </ConsolePage.Content>
   </ConsolePage.Root>
 );

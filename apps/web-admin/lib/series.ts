@@ -10,6 +10,7 @@ import {
 import type { Series } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  rpcErrorDisposition,
   Code,
   isMissingResourceRpcError,
   RPC_ERROR_REASON,
@@ -28,6 +29,8 @@ import { cacheTag } from "next/cache";
 import { rethrowUnauthenticatedRpcError } from "./admin-auth-shared";
 import { verifyAdminPageSession } from "./admin-page-session";
 import { apiClient, withServiceHeaders, withSessionHeaders } from "./api";
+import type { CachedRead } from "./cached-read";
+import { settleCachedRead } from "./cached-read";
 import { toSeriesTranslations } from "./catalog-translation";
 import type { SeriesTranslationItem } from "./catalog-translation";
 import type { CropRect } from "./crop-rect";
@@ -539,7 +542,7 @@ const listSeriesForTenant = async (
   tenantId: string,
   locale: Locale,
   options: ListSeriesOptions
-): Promise<ListSeriesResult> => {
+): Promise<CachedRead<ListSeriesResult>> => {
   "use cache";
   cacheTag(seriesListCacheTag(tenantId));
   cacheTag(seriesPublicationListCacheTag(tenantId));
@@ -577,7 +580,7 @@ const listSeriesForTenant = async (
   } catch (error) {
     // A `"use cache"` scope cannot rethrow: the fill would fail the whole
     // request. The entry is dropped instead, so the answer comes back as soon
-    // as the API does.
+    // as the API does, and an unexpected failure is thrown by the caller.
     dropFailedCacheEntry();
 
     return {
@@ -589,6 +592,7 @@ const listSeriesForTenant = async (
       ),
       ok: false,
       series: [],
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
@@ -605,13 +609,13 @@ export const listSeries = async (
 ): Promise<ListSeriesResult> => {
   const { locale, tenantId } = await verifyAdminPageSession();
 
-  return listSeriesForTenant(tenantId, locale, options);
+  return settleCachedRead(await listSeriesForTenant(tenantId, locale, options));
 };
 
 const listAllSeriesForTenant = async (
   tenantId: string,
   locale: Locale
-): Promise<ListSeriesResult> => {
+): Promise<CachedRead<ListSeriesResult>> => {
   "use cache";
   cacheTag(seriesListCacheTag(tenantId));
   cacheTag(seriesPublicationListCacheTag(tenantId));
@@ -667,7 +671,7 @@ const listAllSeriesForTenant = async (
   } catch (error) {
     // A `"use cache"` scope cannot rethrow: the fill would fail the whole
     // request. The entry is dropped instead, so the answer comes back as soon
-    // as the API does.
+    // as the API does, and an unexpected failure is thrown by the caller.
     dropFailedCacheEntry();
 
     return {
@@ -679,6 +683,7 @@ const listAllSeriesForTenant = async (
       ),
       ok: false,
       series: [],
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
@@ -697,24 +702,16 @@ const listAllSeriesForTenant = async (
 export const listAllSeries = async (): Promise<ListSeriesResult> => {
   const { locale, tenantId } = await verifyAdminPageSession();
 
-  return listAllSeriesForTenant(tenantId, locale);
+  return settleCachedRead(await listAllSeriesForTenant(tenantId, locale));
 };
 
-/**
- * The cached body of {@link getSeries}, keyed on the tenant and locale it is given.
- *
- * Exported for a Server Action, which cannot read the `[tenant_id]` segment
- * and is given the tenant by the client: it calls `verifyAdminSession` with
- * that tenant first, because the service credential this reads with answers
- * for any tenant.
- */
-export const getSeriesForTenant = async (
+const readSeriesForTenant = async (
   input: {
     tenantId: string;
     publicId: string;
   },
   locale: Locale
-): Promise<GetSeriesResult> => {
+): Promise<CachedRead<GetSeriesResult>> => {
   "use cache";
   cacheTag(seriesCacheTag(input.tenantId, input.publicId));
   cacheTag(seriesListCacheTag(input.tenantId));
@@ -780,7 +777,7 @@ export const getSeriesForTenant = async (
 
     // A `"use cache"` scope cannot rethrow: the fill would fail the whole
     // request. The entry is dropped instead, so the answer comes back as soon
-    // as the API does.
+    // as the API does, and an unexpected failure is thrown by the caller.
     dropFailedCacheEntry();
 
     return {
@@ -790,9 +787,27 @@ export const getSeriesForTenant = async (
         locale
       ),
       ok: false,
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
+
+/**
+ * {@link getSeries} for the tenant and locale it is given.
+ *
+ * Exported for a Server Action, which cannot read the `[tenant_id]` segment
+ * and is given the tenant by the client: it calls `verifyAdminSession` with
+ * that tenant first, because the service credential this reads with answers
+ * for any tenant.
+ */
+export const getSeriesForTenant = async (
+  input: {
+    tenantId: string;
+    publicId: string;
+  },
+  locale: Locale
+): Promise<GetSeriesResult> =>
+  settleCachedRead(await readSeriesForTenant(input, locale));
 
 export const getSeries = async (input: {
   publicId: string;

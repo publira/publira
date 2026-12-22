@@ -281,15 +281,14 @@ describe("listPlatformTenants", () => {
     });
   });
 
-  it("returns an unclassified failure as a value instead of throwing inside the cache scope", async () => {
+  it("throws an error it cannot classify only outside the cache scope", async () => {
     mockListTenants.mockRejectedValueOnce(
       new ConnectError("boom", Code.Internal)
     );
 
-    await expect(listPlatformTenants()).resolves.toMatchObject({
-      ok: false,
-      tenants: [],
-    });
+    await expect(listPlatformTenants()).rejects.toThrow(
+      "Could not load tenants. Please try again later."
+    );
     expect(mockCacheLife).toHaveBeenLastCalledWith({
       expire: 0,
       revalidate: 0,
@@ -1098,6 +1097,21 @@ describe("tenant admin invitations", () => {
         status: "canceled",
       },
       ok: true,
+    });
+  });
+});
+
+describe("getPlatformTenant", () => {
+  it("throws an error it cannot classify only outside the cache scope", async () => {
+    mockGetTenant.mockRejectedValueOnce(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    await expect(getPlatformTenant("tenant_bluemaple")).rejects.toThrow(Error);
+    expect(mockCacheLife).toHaveBeenLastCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
     });
   });
 });

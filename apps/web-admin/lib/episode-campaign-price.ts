@@ -1,6 +1,7 @@
 import type { AdminEpisodeCampaignPrice } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  rpcErrorDisposition,
   Code,
   rethrowUnclassifiedRpcError,
   rpcErrorCode,
@@ -14,6 +15,8 @@ import { cacheTag } from "next/cache";
 import { rethrowUnauthenticatedRpcError } from "./admin-auth-shared";
 import { verifyAdminPageSession } from "./admin-page-session";
 import { apiClient, withServiceHeaders, withSessionHeaders } from "./api";
+import type { CachedRead } from "./cached-read";
+import { settleCachedRead } from "./cached-read";
 import { episodePublicationCacheTag, episodesCacheTag } from "./episode";
 import { getMessagesFor } from "./messages";
 import { getAccessToken } from "./session";
@@ -131,7 +134,7 @@ const mapCreateErrorToMessage = async (
 const listEpisodeCampaignPricesForTenant = async (
   input: { episodeId: string; tenantId: string },
   locale: Locale
-): Promise<ListEpisodeCampaignPricesResult> => {
+): Promise<CachedRead<ListEpisodeCampaignPricesResult>> => {
   "use cache";
   cacheTag(episodeCampaignPricesCacheTag(input.tenantId));
   // The rows carry the episode's title, which an episode write can change.
@@ -183,7 +186,7 @@ const listEpisodeCampaignPricesForTenant = async (
   } catch (error) {
     // A `"use cache"` scope cannot rethrow: the fill would fail the whole
     // request. The entry is dropped instead, so the answer comes back as soon
-    // as the API does.
+    // as the API does, and an unexpected failure is thrown by the caller.
     dropFailedCacheEntry();
 
     return {
@@ -193,6 +196,7 @@ const listEpisodeCampaignPricesForTenant = async (
         { locale }
       ),
       ok: false,
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
@@ -209,7 +213,9 @@ export const listEpisodeCampaignPrices = async (input: {
 }): Promise<ListEpisodeCampaignPricesResult> => {
   const { locale, tenantId } = await verifyAdminPageSession();
 
-  return listEpisodeCampaignPricesForTenant({ ...input, tenantId }, locale);
+  return settleCachedRead(
+    await listEpisodeCampaignPricesForTenant({ ...input, tenantId }, locale)
+  );
 };
 
 export const createEpisodeCampaignPrice = async (

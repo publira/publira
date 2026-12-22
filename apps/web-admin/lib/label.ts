@@ -1,6 +1,7 @@
 import type { Label } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  rpcErrorDisposition,
   Code,
   isMissingResourceRpcError,
   RPC_ERROR_REASON,
@@ -19,6 +20,8 @@ import { z } from "zod";
 import { rethrowUnauthenticatedRpcError } from "./admin-auth-shared";
 import { verifyAdminPageSession } from "./admin-page-session";
 import { apiClient, withServiceHeaders, withSessionHeaders } from "./api";
+import type { CachedRead } from "./cached-read";
+import { settleCachedRead } from "./cached-read";
 import type { CropRect } from "./crop-rect";
 import type { CursorPageOptions, CursorPageTokens } from "./cursor-page";
 import {
@@ -172,7 +175,7 @@ const listLabelsForTenant = async (
   tenantId: string,
   locale: Locale,
   options: CursorPageOptions
-): Promise<ListLabelsResult> => {
+): Promise<CachedRead<ListLabelsResult>> => {
   "use cache";
   cacheTag(`labels-${tenantId}`);
 
@@ -195,7 +198,7 @@ const listLabelsForTenant = async (
   } catch (error) {
     // A `"use cache"` scope cannot rethrow: the fill would fail the whole
     // request. The entry is dropped instead, so the answer comes back as soon
-    // as the API does.
+    // as the API does, and an unexpected failure is thrown by the caller.
     dropFailedCacheEntry();
 
     return {
@@ -207,6 +210,7 @@ const listLabelsForTenant = async (
         locale
       ),
       ok: false,
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
@@ -223,13 +227,13 @@ export const listLabels = async (
 ): Promise<ListLabelsResult> => {
   const { locale, tenantId } = await verifyAdminPageSession();
 
-  return listLabelsForTenant(tenantId, locale, options);
+  return settleCachedRead(await listLabelsForTenant(tenantId, locale, options));
 };
 
 const listAllLabelsForTenant = async (
   tenantId: string,
   locale: Locale
-): Promise<ListLabelsResult> => {
+): Promise<CachedRead<ListLabelsResult>> => {
   "use cache";
   cacheTag(`labels-${tenantId}`);
 
@@ -284,7 +288,7 @@ const listAllLabelsForTenant = async (
   } catch (error) {
     // A `"use cache"` scope cannot rethrow: the fill would fail the whole
     // request. The entry is dropped instead, so the answer comes back as soon
-    // as the API does.
+    // as the API does, and an unexpected failure is thrown by the caller.
     dropFailedCacheEntry();
 
     return {
@@ -296,6 +300,7 @@ const listAllLabelsForTenant = async (
         locale
       ),
       ok: false,
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
@@ -314,7 +319,7 @@ const listAllLabelsForTenant = async (
 export const listAllLabels = async (): Promise<ListLabelsResult> => {
   const { locale, tenantId } = await verifyAdminPageSession();
 
-  return listAllLabelsForTenant(tenantId, locale);
+  return settleCachedRead(await listAllLabelsForTenant(tenantId, locale));
 };
 
 export const createLabel = async (
@@ -576,21 +581,13 @@ const getLabelInputSchema = z.object({
   tenantId: z.string().trim().min(1).max(255),
 });
 
-/**
- * The cached body of {@link getLabel}, keyed on the tenant and locale it is given.
- *
- * Exported for a Server Action, which cannot read the `[tenant_id]` segment
- * and is given the tenant by the client: it calls `verifyAdminSession` with
- * that tenant first, because the service credential this reads with answers
- * for any tenant.
- */
-export const getLabelForTenant = async (
+const readLabelForTenant = async (
   input: {
     tenantId: string;
     publicId: string;
   },
   locale: Locale
-): Promise<GetLabelResult> => {
+): Promise<CachedRead<GetLabelResult>> => {
   "use cache";
   const parsed = getLabelInputSchema.safeParse(input);
 
@@ -635,7 +632,7 @@ export const getLabelForTenant = async (
 
     // A `"use cache"` scope cannot rethrow: the fill would fail the whole
     // request. The entry is dropped instead, so the answer comes back as soon
-    // as the API does.
+    // as the API does, and an unexpected failure is thrown by the caller.
     dropFailedCacheEntry();
 
     return {
@@ -645,9 +642,27 @@ export const getLabelForTenant = async (
         locale
       ),
       ok: false,
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
+
+/**
+ * {@link getLabel} for the tenant and locale it is given.
+ *
+ * Exported for a Server Action, which cannot read the `[tenant_id]` segment
+ * and is given the tenant by the client: it calls `verifyAdminSession` with
+ * that tenant first, because the service credential this reads with answers
+ * for any tenant.
+ */
+export const getLabelForTenant = async (
+  input: {
+    tenantId: string;
+    publicId: string;
+  },
+  locale: Locale
+): Promise<GetLabelResult> =>
+  settleCachedRead(await readLabelForTenant(input, locale));
 
 export const getLabel = async (input: {
   publicId: string;

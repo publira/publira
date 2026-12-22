@@ -1,5 +1,6 @@
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  rpcErrorDisposition,
   isMissingResourceRpcError,
   RPC_ERROR_REASON,
   rethrowUnclassifiedRpcError,
@@ -23,6 +24,8 @@ import {
 } from "./api-client";
 import { verifyPlatformSession } from "./auth-session";
 import { rethrowUnauthenticatedRpcError } from "./auth-shared";
+import type { CachedRead } from "./cached-read";
+import { settleCachedRead } from "./cached-read";
 import { getLocale, getPlatformLocale } from "./locale";
 import { getMessagesFor } from "./messages";
 import type { PlatformMessageAccessor } from "./messages";
@@ -180,7 +183,7 @@ interface ListPlatformTenantsQuery {
 const listPlatformTenantsForLocale = async (
   locale: Locale,
   query: ListPlatformTenantsQuery
-): Promise<ListPlatformTenantsResult> => {
+): Promise<CachedRead<ListPlatformTenantsResult>> => {
   "use cache";
   cacheLife(SHARED_READ_CACHE_LIFE);
   cacheTag(platformTenantsCacheTag);
@@ -208,7 +211,7 @@ const listPlatformTenantsForLocale = async (
   } catch (error) {
     // A `"use cache"` scope cannot rethrow: the fill would fail the whole
     // request. The entry is dropped instead, so the list comes back as soon
-    // as the API does.
+    // as the API does, and an unexpected failure is thrown by the caller.
     dropFailedCacheEntry();
     const { t } = await loadTenantCopy(locale);
 
@@ -220,6 +223,7 @@ const listPlatformTenantsForLocale = async (
       ok: false,
       previousToken: "",
       tenants: [],
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
@@ -235,12 +239,14 @@ export const listPlatformTenants = async (
 ): Promise<ListPlatformTenantsResult> => {
   await verifyPlatformSession();
 
-  return listPlatformTenantsForLocale(await getLocale(), {
-    limit: input.limit ?? 20,
-    name: input.name ?? "",
-    status: input.status ?? "",
-    token: input.token ?? "",
-  });
+  return settleCachedRead(
+    await listPlatformTenantsForLocale(await getLocale(), {
+      limit: input.limit ?? 20,
+      name: input.name ?? "",
+      status: input.status ?? "",
+      token: input.token ?? "",
+    })
+  );
 };
 
 /** The generated `Tenant` fields {@link mapTenant} reads. */
@@ -276,7 +282,7 @@ const mapTenant = (tenant?: RawTenant): PlatformTenantDetail | null => {
 const getPlatformTenantForLocale = async (
   locale: Locale,
   publicId: string
-): Promise<GetPlatformTenantResult> => {
+): Promise<CachedRead<GetPlatformTenantResult>> => {
   "use cache";
   cacheLife(SHARED_READ_CACHE_LIFE);
   cacheTag(platformTenantsCacheTag);
@@ -297,7 +303,7 @@ const getPlatformTenantForLocale = async (
 
     // A `"use cache"` scope cannot rethrow: the fill would fail the whole
     // request. The entry is dropped instead, so the tenant comes back as soon
-    // as the API does.
+    // as the API does, and an unexpected failure is thrown by the caller.
     dropFailedCacheEntry();
     const { t } = await loadTenantCopy(locale);
 
@@ -306,6 +312,7 @@ const getPlatformTenantForLocale = async (
         locale,
       }),
       ok: false,
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
@@ -326,7 +333,7 @@ const readPlatformTenant = async (
     return { ok: true, tenant: null };
   }
 
-  return getPlatformTenantForLocale(locale, normalized);
+  return settleCachedRead(await getPlatformTenantForLocale(locale, normalized));
 };
 
 /**

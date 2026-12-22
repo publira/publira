@@ -51,6 +51,7 @@ import {
   updateTenantDomainAction,
   updateTenantNameAction,
 } from "./_lib/actions";
+import { readTenantTitleName } from "./_lib/tenant-title-name";
 
 interface TenantDetailPageProps {
   params: Promise<{
@@ -72,10 +73,7 @@ export const generateMetadata = async ({
     return { title: t("platform.tenants.heading") };
   }
 
-  const tenantResult = await getPlatformTenant(parsedParams.tenant_id);
-
-  const name =
-    tenantResult.ok && tenantResult.tenant ? tenantResult.tenant.name : "";
+  const name = await readTenantTitleName(parsedParams.tenant_id);
 
   return {
     title: name

@@ -248,6 +248,26 @@ describe("listEpisodes", () => {
     expect(mockCacheTag).toHaveBeenCalledWith("episodes-TENANT001");
     expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:series:detail");
   });
+
+  it("throws an error it cannot classify only outside the cache scope", async () => {
+    mockListEpisodes.mockRejectedValueOnce(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    const { listEpisodes } = await import("./episode");
+
+    await expect(
+      listEpisodes({
+        seriesId: "SERIES001",
+        token: "current-page",
+      })
+    ).rejects.toThrow(Error);
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
+  });
 });
 
 describe("listAllEpisodes", () => {
@@ -307,6 +327,23 @@ describe("listAllEpisodes", () => {
     expect(result).toMatchObject({
       episodes: [],
       ok: false,
+    });
+  });
+
+  it("throws an error it cannot classify only outside the cache scope", async () => {
+    mockListEpisodes.mockRejectedValueOnce(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    const { listAllEpisodes } = await import("./episode");
+
+    await expect(listAllEpisodes({ seriesId: "SERIES001" })).rejects.toThrow(
+      Error
+    );
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
     });
   });
 });
@@ -532,6 +569,26 @@ describe("getEpisode", () => {
     expect(mockCacheTag).toHaveBeenCalledWith(
       episodeCacheTag("TENANT001", "EPISODE001-ID")
     );
+  });
+
+  it("throws an error it cannot classify only outside the cache scope", async () => {
+    mockGetEpisode.mockRejectedValueOnce(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    const { getEpisode } = await import("./episode");
+
+    await expect(
+      getEpisode({
+        publicId: "EPISODE001",
+        seriesPublicId: "SERIES001",
+      })
+    ).rejects.toThrow(Error);
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
   });
 });
 
@@ -2145,15 +2202,15 @@ describe("listEpisodeCredits", () => {
     expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:series:detail");
   });
 
-  it("reports a failed read as a message and drops the entry", async () => {
+  it("throws an error it cannot classify only outside the cache scope", async () => {
     mockListEpisodeCredits.mockRejectedValue(
       new ConnectError("boom", Code.Internal)
     );
 
     const { listEpisodeCredits } = await import("./episode");
-    const result = await listEpisodeCredits({ episodeId: "EP01" });
-
-    expect(result.ok).toBe(false);
+    await expect(listEpisodeCredits({ episodeId: "EP01" })).rejects.toThrow(
+      Error
+    );
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,

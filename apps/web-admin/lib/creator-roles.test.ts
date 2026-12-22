@@ -184,6 +184,21 @@ describe("listCreatorRoles", () => {
       stale: 0,
     });
   });
+
+  it("throws an error it cannot classify only outside the cache scope", async () => {
+    mockListCreatorRoles.mockRejectedValueOnce(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    const { listCreatorRoles } = await import("./creator-roles");
+
+    await expect(listCreatorRoles()).rejects.toThrow(Error);
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
+  });
 });
 
 describe("deleteCreatorRole", () => {
