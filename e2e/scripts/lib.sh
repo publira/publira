@@ -329,6 +329,7 @@ else
     [[ "${PUBLIRA_E2E_OPENSEARCH_PORT}" != "9201" ]] ||
     [[ "${PUBLIRA_E2E_JAEGER_OTLP_PORT}" != "4319" ]] ||
     [[ "${PUBLIRA_E2E_JAEGER_QUERY_PORT}" != "16687" ]] ||
+    [[ "${PUBLIRA_E2E_BROWSER_PORT}" != "3090" ]] ||
     [[ "${PUBLIRA_E2E_EDGE_PORT}" != "3080" ]]; then
     _e2e_uses_default_stack=0
   fi
@@ -337,7 +338,7 @@ else
   else
     # Directory name encodes the override set so start/stop/wait in one session
     # share state, while a different port set gets its own directory.
-    export PUBLIRA_E2E_RUN_DIR="${PUBLIRA_E2E_DIR}/.run/${COMPOSE_PROJECT_NAME}-pg${PUBLIRA_E2E_POSTGRES_PORT}-rd${PUBLIRA_E2E_REDIS_PORT}-s3${PUBLIRA_E2E_RUSTFS_PORT}-mp${PUBLIRA_E2E_MAILPIT_SMTP_PORT}-${PUBLIRA_E2E_MAILPIT_HTTP_PORT}-h${PUBLIRA_E2E_WEB_STOREFRONT_PORT}-a${PUBLIRA_E2E_WEB_ADMIN_PORT}-p${PUBLIRA_E2E_WEB_PLATFORM_PORT}-api${PUBLIRA_E2E_PUBLIC_API_PORT}-w${PUBLIRA_E2E_WORKER_PORT}-er${PUBLIRA_E2E_EMAIL_RENDERER_PORT}-sp${PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT}-st${PUBLIRA_E2E_STRIPE_PORT}-pd${PUBLIRA_E2E_PAIDY_PORT}-pj${PUBLIRA_E2E_PAYJP_PORT}-pp${PUBLIRA_E2E_PAYPAY_PORT}-sr${PUBLIRA_E2E_STORES_PORT}-gt${PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT}-wr${PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT}-${PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT}-os${PUBLIRA_E2E_OPENSEARCH_PORT}-jg${PUBLIRA_E2E_JAEGER_OTLP_PORT}-${PUBLIRA_E2E_JAEGER_QUERY_PORT}-edge${PUBLIRA_E2E_EDGE_PORT}"
+    export PUBLIRA_E2E_RUN_DIR="${PUBLIRA_E2E_DIR}/.run/${COMPOSE_PROJECT_NAME}-pg${PUBLIRA_E2E_POSTGRES_PORT}-rd${PUBLIRA_E2E_REDIS_PORT}-s3${PUBLIRA_E2E_RUSTFS_PORT}-mp${PUBLIRA_E2E_MAILPIT_SMTP_PORT}-${PUBLIRA_E2E_MAILPIT_HTTP_PORT}-h${PUBLIRA_E2E_WEB_STOREFRONT_PORT}-a${PUBLIRA_E2E_WEB_ADMIN_PORT}-p${PUBLIRA_E2E_WEB_PLATFORM_PORT}-api${PUBLIRA_E2E_PUBLIC_API_PORT}-w${PUBLIRA_E2E_WORKER_PORT}-er${PUBLIRA_E2E_EMAIL_RENDERER_PORT}-sp${PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT}-st${PUBLIRA_E2E_STRIPE_PORT}-pd${PUBLIRA_E2E_PAIDY_PORT}-pj${PUBLIRA_E2E_PAYJP_PORT}-pp${PUBLIRA_E2E_PAYPAY_PORT}-sr${PUBLIRA_E2E_STORES_PORT}-gt${PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT}-wr${PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT}-${PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT}-os${PUBLIRA_E2E_OPENSEARCH_PORT}-jg${PUBLIRA_E2E_JAEGER_OTLP_PORT}-${PUBLIRA_E2E_JAEGER_QUERY_PORT}-br${PUBLIRA_E2E_BROWSER_PORT}-edge${PUBLIRA_E2E_EDGE_PORT}"
   fi
   unset _e2e_uses_default_stack
 fi
@@ -466,8 +467,9 @@ require_no_foreign_owned_stack() {
 # another compose project already publishes, and returns 0. Such a stack touches
 # neither this project's lease nor its containers, yet `pnpm setup:e2e:db` would still
 # migrate and re-seed the Postgres behind PUBLIRA_E2E_POSTGRES_PORT. Only the
-# containerized services are covered; the app ports belong to host processes
-# docker cannot see, and start-apps.sh checks those against the listening
+# services that publish a port are covered. Docker lists no port for the edge
+# and the browser, which use the host's network, nor for the apps, which are
+# host processes: up.sh and start-apps.sh check those against the listening
 # sockets.
 e2e_find_foreign_port_publisher() {
   local port project
@@ -523,6 +525,44 @@ require_no_foreign_stack() {
     e2e_err "port ${PUBLIRA_E2E_STACK_PORT} is published by compose project ${PUBLIRA_E2E_STACK_PORT_PROJECT}; wait or set COMPOSE_PROJECT_NAME and PUBLIRA_E2E_*_PORT"
     exit 1
   fi
+}
+
+e2e_port_is_listening() {
+  local port="$1"
+  ss -ltn 2> /dev/null | grep -E ":${port}\\b" > /dev/null ||
+    netstat -ltn 2> /dev/null | grep -E ":${port}\\b" > /dev/null
+}
+
+# True while this compose project's container for the service runs on the port,
+# which its command line names.
+e2e_host_service_is_running() {
+  local service="$1" port="$2"
+  docker ps --no-trunc \
+    --filter "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME}" \
+    --filter "label=com.docker.compose.service=${service}" \
+    --format '{{.Command}}' 2> /dev/null | grep -E "\\b${port}\\b" > /dev/null
+}
+
+# Refuse to start the edge or the browser on a port something else listens on.
+# The browser's healthcheck only opens a connection to the port, so another
+# stack's browser would pass it and render this run's screenshots. Takes the
+# services up.sh was given, none meaning every one of them.
+require_free_host_service_ports() {
+  local service variable port
+  for service in traefik browser; do
+    if [[ $# -gt 0 && " $* " != *" ${service} "* ]]; then
+      continue
+    fi
+    case "${service}" in
+      traefik) variable=PUBLIRA_E2E_EDGE_PORT ;;
+      browser) variable=PUBLIRA_E2E_BROWSER_PORT ;;
+    esac
+    port="${!variable}"
+    if e2e_port_is_listening "${port}" && ! e2e_host_service_is_running "${service}" "${port}"; then
+      e2e_err "port ${port}, which the ${service} service listens on, is already in use; free it or override ${variable}"
+      exit 1
+    fi
+  done
 }
 
 # True while nothing holds the compose-project lock.

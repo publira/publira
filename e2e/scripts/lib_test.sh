@@ -47,6 +47,8 @@ stack_env() {
     -u PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT \
     -u PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT \
     -u PUBLIRA_E2E_EDGE_PORT \
+    -u PUBLIRA_E2E_BROWSER_PORT \
+    -u PUBLIRA_E2E_BROWSER_WS_ENDPOINT \
     -u PUBLIRA_E2E_OPENSEARCH_PORT \
     -u PUBLIRA_E2E_SEARCH_BACKEND \
     -u PUBLIRA_E2E_OPENSEARCH_URL \
@@ -102,6 +104,15 @@ elif [[ "${edge_override_dir}" != *"-edge3081" ]]; then
   fail "PUBLIRA_E2E_EDGE_PORT override dir ${edge_override_dir} does not encode edge3081"
 else
   pass "PUBLIRA_E2E_EDGE_PORT override isolates RUN_DIR"
+fi
+
+browser_override_dir="$(compute_run_dir PUBLIRA_E2E_BROWSER_PORT=3091)"
+if [[ "${browser_override_dir}" == "${default_run_dir}" ]]; then
+  fail "PUBLIRA_E2E_BROWSER_PORT override still uses ${browser_override_dir}"
+elif [[ "${browser_override_dir}" != *"-br3091-"* ]]; then
+  fail "PUBLIRA_E2E_BROWSER_PORT override dir ${browser_override_dir} does not encode br3091"
+else
+  pass "PUBLIRA_E2E_BROWSER_PORT override isolates RUN_DIR"
 fi
 
 mailpit_override_dir="$(compute_run_dir PUBLIRA_E2E_MAILPIT_SMTP_PORT=1027)"
@@ -537,11 +548,12 @@ cleanup_groups
 stub_dir="$(mktemp -d "${TMPDIR:-/tmp}/publira-e2e-libtest-docker.XXXXXX")"
 cat > "${stub_dir}/docker" << 'STUB'
 #!/usr/bin/env bash
-# Answers the two `docker ps` queries lib.sh makes.
+# Answers the three `docker ps` queries lib.sh makes.
 # PUBLIRA_STUB_STACK_PRESENT=1 gives the compose project containers, whose
 # run-directory label is PUBLIRA_STUB_STACK_RUN_DIR — empty for containers these
 # scripts did not create. PUBLIRA_STUB_PORT_PROJECT is the compose project
-# publishing the queried port. Any other command, such as the `compose down`
+# publishing the queried port, and PUBLIRA_STUB_SERVICE_COMMAND the command line
+# of the project's container for the queried service. Any other command, such as the `compose down`
 # and `rm` of a teardown, is appended to PUBLIRA_STUB_LOG and does nothing.
 set -euo pipefail
 if [[ "${1:-}" != "ps" ]]; then
@@ -554,6 +566,12 @@ for arg in "$@"; do
   if [[ "${arg}" == publish=* ]]; then
     if [[ -n "${PUBLIRA_STUB_PORT_PROJECT:-}" ]]; then
       printf '%s\n' "${PUBLIRA_STUB_PORT_PROJECT}"
+    fi
+    exit 0
+  fi
+  if [[ "${arg}" == label=com.docker.compose.service=* ]]; then
+    if [[ -n "${PUBLIRA_STUB_SERVICE_COMMAND:-}" ]]; then
+      printf '%s\n' "${PUBLIRA_STUB_SERVICE_COMMAND}"
     fi
     exit 0
   fi
@@ -927,8 +945,78 @@ else
 fi
 rm -f "${teardown_log}"
 
+# The edge and the browser listen on the host's network, where docker reports no
+# published port: up.sh reads the listening sockets instead.
+held_port="$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')"
+python3 -c "import socket, time; s = socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); s.bind(('127.0.0.1', ${held_port})); s.listen(); time.sleep(300)" &
+held_port_pid=$!
+cleanup_port_checks() {
+  kill "${held_port_pid}" 2> /dev/null || true
+  cleanup_stack_checks
+}
+trap cleanup_port_checks EXIT
+for _ in $(seq 1 50); do
+  port_listening "${held_port}" && break
+  sleep 0.1
+done
+port_listening "${held_port}" || fail "the stand-in never listened on ${held_port}"
+
+up_log="${lease_root}/up.log"
+
+# up.sh as `pnpm up:e2e` runs it, for the named services, with the stub recording
+# what it starts. NAME=value arguments come first, then `--` and the services.
+up_with_stub() {
+  local -a overrides=()
+  while [[ "$1" != "--" ]]; do
+    overrides+=("$1")
+    shift
+  done
+  shift
+  : > "${up_log}"
+  stack_env \
+    PUBLIRA_E2E_RUN_DIR="${lease_a}" \
+    COMPOSE_PROJECT_NAME="${stack_project}" \
+    PUBLIRA_STUB_LOG="${up_log}" \
+    "${overrides[@]}" \
+    bash "${PUBLIRA_E2E_SCRIPTS_DIR}/up.sh" "$@"
+}
+
+for host_service in traefik:PUBLIRA_E2E_EDGE_PORT browser:PUBLIRA_E2E_BROWSER_PORT; do
+  service="${host_service%%:*}"
+  variable="${host_service#*:}"
+
+  if up_with_stub "${variable}=${held_port}" -- "${service}" > "${lock_err}" 2>&1; then
+    fail "up started ${service} on a port something else listens on"
+    release_stack_lease "${lease_a}"
+  elif [[ -s "${up_log}" ]]; then
+    fail "a refused up still ran: $(cat "${up_log}")"
+  elif [[ -e "${PUBLIRA_E2E_DIR}/.run/locks/${stack_project}.lease" ]]; then
+    fail "a refused up kept the lease of the compose project"
+    release_stack_lease "${lease_a}"
+  elif grep -q "port ${held_port}, .* override ${variable}" "${lock_err}"; then
+    pass "up refuses a port in use for ${service} and names it"
+  else
+    fail "${service} port refusal does not name the port and its variable: $(cat "${lock_err}")"
+  fi
+
+  if up_with_stub "${variable}=${held_port}" PUBLIRA_STUB_SERVICE_COMMAND="${service} --port ${held_port}" -- "${service}" \
+    > "${lock_err}" 2>&1 && grep -q "compose .* up -d" "${up_log}"; then
+    pass "up joins this stack's own ${service}"
+  else
+    fail "up refused the port of this stack's own ${service}: $(cat "${lock_err}")"
+  fi
+  release_stack_lease "${lease_a}"
+
+  if up_with_stub "${variable}=${held_port}" -- postgres > "${lock_err}" 2>&1 && grep -q "compose .* up -d" "${up_log}"; then
+    pass "up without ${service} ignores its port"
+  else
+    fail "up without ${service} was refused for its port: $(cat "${lock_err}")"
+  fi
+  release_stack_lease "${lease_a}"
+done
+
 trap - EXIT
-cleanup_stack_checks
+cleanup_port_checks
 
 # run.sh copied beside stub phases and a stub lib.sh, so it runs its real
 # traps without a stack. The signal arrives while db-setup.sh runs, and bash
