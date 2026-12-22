@@ -20,7 +20,6 @@ import {
   listPlatformTenantAdminInvitations,
   listPlatformTenantMembers,
   listPlatformTenants,
-  platformTenantCacheTag,
   platformTenantsCacheTag,
   resendPlatformTenantAdminInvitation,
   removePlatformTenantMember,
@@ -997,14 +996,14 @@ describe("tenant admin invitations", () => {
     });
   });
 
-  it("returns an unclassified failure as a value instead of throwing inside the cache scope", async () => {
+  it("rethrows a failure it cannot classify", async () => {
     mockListTenantAdminInvitations.mockRejectedValueOnce(
       new ConnectError("boom", Code.Internal)
     );
 
     await expect(
       listPlatformTenantAdminInvitations({ tenantId })
-    ).resolves.toMatchObject({ invitations: [], ok: false });
+    ).rejects.toThrow("boom");
   });
 
   it("creates an invitation", async () => {
@@ -1115,7 +1114,7 @@ describe("tenant cache tags", () => {
     expect(mockCacheLife).toHaveBeenCalledWith("minutes");
   });
 
-  it("files a tenant's detail under the tenants tag and its internal ID's", async () => {
+  it("files a tenant's detail under the tenants tag", async () => {
     mockGetTenant.mockResolvedValueOnce({
       tenant: { id: tenantId, publicId: "tenant_bluemaple" },
     });
@@ -1123,34 +1122,18 @@ describe("tenant cache tags", () => {
     await getPlatformTenant("tenant_bluemaple");
 
     expect(mockCacheTag).toHaveBeenCalledWith("platform:tenants");
-    expect(mockCacheTag).toHaveBeenCalledWith(`platform:tenants:${tenantId}`);
   });
 
-  it("files a tenant's members under the tenants tag and the tenant's own", async () => {
+  // An invitation is accepted in the tenant's own console, which clears no tag
+  // here, so a cached page would keep offering to resend it.
+  it("caches neither a tenant's members nor its invitations", async () => {
     mockListTenantMembers.mockResolvedValueOnce({ members: [] });
-
-    await listPlatformTenantMembers({ tenantId });
-
-    expect(mockCacheTag).toHaveBeenCalledWith(
-      platformTenantsCacheTag,
-      platformTenantCacheTag(tenantId)
-    );
-    // Refreshed after a minute: tenant admins change their members from
-    // their own console, which clears no tag here.
-    expect(mockCacheLife).toHaveBeenCalledWith("minutes");
-  });
-
-  it("files a tenant's invitations under the tenants tag and the tenant's own", async () => {
     mockListTenantAdminInvitations.mockResolvedValueOnce({ invitations: [] });
 
+    await listPlatformTenantMembers({ tenantId });
     await listPlatformTenantAdminInvitations({ tenantId });
 
-    expect(mockCacheTag).toHaveBeenCalledWith(
-      platformTenantsCacheTag,
-      platformTenantCacheTag(tenantId)
-    );
-    // Refreshed after a minute: an invitee accepts from a link, and a
-    // pending invitation expires with time.
-    expect(mockCacheLife).toHaveBeenCalledWith("minutes");
+    expect(mockCacheTag).not.toHaveBeenCalled();
+    expect(mockCacheLife).not.toHaveBeenCalled();
   });
 });

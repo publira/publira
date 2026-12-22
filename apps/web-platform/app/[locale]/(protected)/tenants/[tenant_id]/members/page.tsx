@@ -31,6 +31,7 @@ import {
 
 import { TenantSectionNav } from "../_components/tenant-section-nav";
 import { TenantMembersManager } from "./_components/tenant-members-manager";
+import { tenantConsoleOrigin } from "./_lib/console-origin";
 import {
   buildMemberInvitationsPath,
   buildMembersPath,
@@ -222,6 +223,7 @@ const TenantMembersContent = async ({
           <TenantSectionNav current="members" tenantId={tenant.publicId} />
 
           <TenantMembersManager
+            consoleOrigin={tenantConsoleOrigin(tenant)}
             invitationErrorMessage={
               invitationsResult.ok ? undefined : invitationsResult.message
             }

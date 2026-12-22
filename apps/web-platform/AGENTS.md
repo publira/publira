@@ -6,7 +6,7 @@ Conventions for `web-platform` alone.
 
 `web-platform` has no tenant segment, so a shared read is keyed on the locale and the record alone. A page read resolves the locale from the `[locale]` root parameter: `listPlatformTenants()` awaits `verifyPlatformSession()`, resolves the locale with `getLocale()`, and calls `listPlatformTenantsForLocale(locale, query)`. A Server Action and a Route Handler cannot read that parameter, so they resolve the cookie with `getPlatformLocale()` — an Action passes it into the write, and the audit-log CSV export calls `getPlatformTenantForCookieLocale()`.
 
-No value this app reads is changed only by its own Actions, so every read signed with `withServiceHeaders()` uses `SHARED_READ_CACHE_LIFE` rather than the default cache profile.
+No value this app reads is changed only by its own Actions, so every cached read signed with `withServiceHeaders()` uses `SHARED_READ_CACHE_LIFE` rather than the default cache profile. The first visit after a quiet spell is still shown an entry up to an hour old, so a read whose stale answer would have the operator repeat something is not cached at all: `listPlatformTenantMembers()` and `listPlatformTenantAdminInvitations()` call the API on every request, since an accepted invitation shown as pending invites a resend.
 
 ## Switching the display language
 

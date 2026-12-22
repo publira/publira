@@ -32,11 +32,34 @@ const seedTenantUser = (
   `);
 };
 
+/**
+ * What accepting the tenant's invitations in its own console writes, which the
+ * Platform Console is not told about.
+ */
+const acceptInvitations = (tenantPublicId: string): void => {
+  runSql(`
+    UPDATE tenant_admin_invitations
+    SET accepted_at = NOW()
+    WHERE tenant_id = (
+      SELECT id FROM tenants WHERE public_id = ${quoteSqlLiteral(tenantPublicId)}
+    );
+  `);
+};
+
 const statusMessage = (page: Page, text: string): Locator =>
   page.getByRole("status").filter({ hasText: text });
 
 const rowFor = (page: Page, email: string): Locator =>
   page.locator("tr", { hasText: email });
+
+const expectAccepted = async (page: Page, email: string): Promise<void> => {
+  await expect(
+    rowFor(page, email).getByText("Accepted", { exact: true })
+  ).toBeVisible();
+  await expect(
+    rowFor(page, email).getByRole("button", { exact: true, name: "Resend" })
+  ).toBeDisabled();
+};
 
 /**
  * The Members screen resolves the tenant its URL names once, then addresses the
@@ -152,5 +175,54 @@ test.describe("platform tenant members", () => {
     await expect(
       rowFor(page, email).getByText("Canceled", { exact: true })
     ).toBeVisible();
+  });
+
+  const inviteAdmin = async (page: Page, email: string): Promise<void> => {
+    await page.goto(platformUrl(`/tenants/${tenantPublicId}/members`));
+    await fillField(
+      page.getByRole("textbox", { name: /^Email address to invite/u }),
+      email
+    );
+    await page
+      .getByRole("button", { exact: true, name: "Invite admin" })
+      .click();
+    await expect(
+      rowFor(page, email).getByText("Pending", { exact: true })
+    ).toBeVisible();
+  };
+
+  test("shows an invitation accepted a moment ago as accepted when Members is opened again", async ({
+    page,
+  }) => {
+    const email = `invitee-${uniqueSuffix()}@example.com`;
+    await inviteAdmin(page, email);
+
+    acceptInvitations(tenantPublicId);
+
+    // Through the console's own navigation, which a cached screen would answer.
+    const sections = page.getByRole("main");
+    await sections.getByRole("link", { exact: true, name: "Profile" }).click();
+    await expect(page).toHaveURL(platformUrl(`/tenants/${tenantPublicId}`));
+    await sections.getByRole("link", { exact: true, name: "Members" }).click();
+
+    await expectAccepted(page, email);
+  });
+
+  test("refuses to resend an invitation accepted since the screen was opened", async ({
+    page,
+  }) => {
+    const email = `invitee-${uniqueSuffix()}@example.com`;
+    await inviteAdmin(page, email);
+
+    acceptInvitations(tenantPublicId);
+
+    await rowFor(page, email)
+      .getByRole("button", { exact: true, name: "Resend" })
+      .click();
+
+    await expect(
+      rowFor(page, email).getByText("This invitation cannot be resent.")
+    ).toBeVisible();
+    await expectAccepted(page, email);
   });
 });

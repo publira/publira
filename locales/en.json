@@ -9268,6 +9268,7 @@
       "invitations_pagination_aria": "Invitation pagination",
       "invitations_title": "Invitations",
       "invite_admin": "Invite admin",
+      "invite_admin_console": "Before you invite anyone, open {#link}{$url}{/link} (opens in a new tab) and check that the tenant's sign-in screen appears. The invitation links there.",
       "invite_admin_description": "Existing users receive admin access immediately. Unregistered addresses get an invitation link.",
       "invite_admin_email": "Email address to invite",
       "invite_admin_pending": "Inviting...",

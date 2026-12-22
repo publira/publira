@@ -4,7 +4,7 @@ import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
 import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
-import { updateTag } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
 
 import { platformAuditLogsCacheTag } from "#lib/audit-logs";
@@ -28,7 +28,6 @@ import {
   cancelPlatformTenantAdminInvitation,
   createPlatformTenantAdminInvitation,
   deletePlatformTenant,
-  platformTenantCacheTag,
   platformTenantsCacheTag,
   removePlatformTenantMember,
   resendPlatformTenantAdminInvitation,
@@ -401,7 +400,7 @@ export const addTenantMemberAction = async (
     return result;
   }
 
-  updateTag(platformTenantCacheTag(parsed.data.tenantId));
+  refresh();
   updateTag(platformEndUsersCacheTag);
   updateTag(platformDashboardCacheTag);
 
@@ -454,7 +453,7 @@ export const updateTenantMemberRoleAction = async (
     return result;
   }
 
-  updateTag(platformTenantCacheTag(parsed.data.tenantId));
+  refresh();
 
   if (!result.ok) {
     return { message: result.message, ok: false };
@@ -493,7 +492,7 @@ export const removeTenantMemberAction = async (
     removePlatformTenantMember(parsed.data.tenantId, parsed.data.userId, locale)
   );
 
-  updateTag(platformTenantCacheTag(parsed.data.tenantId));
+  refresh();
   updateTag(platformEndUsersCacheTag);
   updateTag(platformDashboardCacheTag);
 
@@ -544,7 +543,7 @@ export const createTenantAdminInvitationAction = async (
     return result;
   }
 
-  updateTag(platformTenantCacheTag(parsed.data.tenantId));
+  refresh();
   updateTag(platformEndUsersCacheTag);
   updateTag(platformDashboardCacheTag);
   updateTag(platformAuditLogsCacheTag);
@@ -597,7 +596,10 @@ export const resendTenantAdminInvitationAction = async (
     )
   );
 
-  updateTag(platformTenantCacheTag(parsed.data.tenantId));
+  // The invitations are read uncached, so there is no tag to clear. A refusal
+  // re-renders the row too: an invitation accepted since the screen was opened
+  // then shows as accepted, with nothing left to resend.
+  refresh();
   updateTag(platformAuditLogsCacheTag);
 
   if (!result.ok) {
@@ -641,7 +643,7 @@ export const cancelTenantAdminInvitationAction = async (
     )
   );
 
-  updateTag(platformTenantCacheTag(parsed.data.tenantId));
+  refresh();
   updateTag(platformAuditLogsCacheTag);
 
   if (!result.ok) {

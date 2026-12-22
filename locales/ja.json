@@ -9268,6 +9268,7 @@
       "invitations_pagination_aria": "招待一覧のページ送り",
       "invitations_title": "招待一覧",
       "invite_admin": "管理者を招待",
+      "invite_admin_console": "招待メールのリンク先は{#link}{$url}{/link} (新しいタブで開きます) です。招待する前に開いて、テナントのログイン画面が表示されることを確認してください。",
       "invite_admin_description": "既存ユーザーなら即時に管理者権限を付与し、未登録メールには招待リンクを送信します。",
       "invite_admin_email": "招待するメールアドレス",
       "invite_admin_pending": "招待中...",

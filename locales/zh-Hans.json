@@ -9268,6 +9268,7 @@
       "invitations_pagination_aria": "邀请分页",
       "invitations_title": "邀请",
       "invite_admin": "邀请管理员",
+      "invite_admin_console": "邀请邮件中的链接指向{#link}{$url}{/link}（在新标签页中打开）。发出邀请前，请先打开它，确认租户的登录页面能够显示。",
       "invite_admin_description": "已有用户会立即获得管理员权限。未注册的地址将收到邀请链接。",
       "invite_admin_email": "要邀请的邮箱地址",
       "invite_admin_pending": "正在邀请…",
