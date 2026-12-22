@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"log/slog"
 	"time"
 
 	"connectrpc.com/connect/v2"
@@ -255,9 +254,7 @@ func (s *apiServer) episodeReadPage(
 
 // fillEpisodeReadEyeCatches puts both eye-catches a history row draws onto
 // it: its series', and the episode's own that stands in front of it. Several
-// rows of a page often name one series, so its variants are read once. Either
-// read failing leaves the row its titles, the way a series list keeps its
-// cards when their variants are unavailable.
+// rows of a page often name one series, so its variants are read once.
 func (s *apiServer) fillEpisodeReadEyeCatches(
 	ctx context.Context,
 	images protomapper.ImageOrigin,
@@ -277,14 +274,13 @@ func (s *apiServer) fillEpisodeReadEyeCatches(
 		seen[row.SeriesEyeCatchImageID.UUID] = struct{}{}
 		imageIDs = append(imageIDs, row.SeriesEyeCatchImageID.UUID)
 	}
-	variantsByImageID, err := s.seriesEyeCatchVariantsByImageIDs(ctx, tenantID, images, imageIDs)
+	variantsByImageID, err := s.ownerImageVariants(ctx, seriesImages, images, tenantID, imageIDs)
 	if err != nil {
-		slog.WarnContext(ctx, "eye catch variants unavailable", "error", err)
-	} else {
-		for i, row := range rows {
-			if row.SeriesEyeCatchImageID.Valid {
-				items[i].Series.EyeCatchImageVariants = variantsByImageID[row.SeriesEyeCatchImageID.UUID]
-			}
+		return err
+	}
+	for i, row := range rows {
+		if row.SeriesEyeCatchImageID.Valid {
+			items[i].Series.EyeCatchImageVariants = variantsByImageID[row.SeriesEyeCatchImageID.UUID]
 		}
 	}
 

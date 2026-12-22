@@ -2,7 +2,6 @@ package publicapi
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -343,31 +342,6 @@ func TestCatalogListPublishedLabelsRejectsATokenFromTheOtherFilter(t *testing.T)
 			assertPublicExpectations(t, mock)
 		})
 	}
-}
-
-func TestCatalogListPublishedLabelsVariantLookupErrorIsReturned(t *testing.T) {
-	testServer, mock := newTestPublicServer(t)
-	tenantID := uuid.Must(uuid.NewV7())
-	labelID := uuid.Must(uuid.NewV7())
-	imageID := uuid.Must(uuid.NewV7())
-	now := time.Now().UTC().Truncate(time.Microsecond)
-	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
-
-	rows := labelColumns().AddRow(labelID, "LABEL001", "Label", now, imageID, now, int32(0))
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedLabelsDesc)).
-		WithArgs("web", tenantID, false, uuid.NullUUID{}, false, sqlmock.AnyArg(), defaultLabelPageSize+1).
-		WillReturnRows(rows)
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListLabelImageVariantsByImageIDs)).
-		WillReturnError(errors.New(`pq: relation "label_image_variants" does not exist`))
-
-	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
-	_, err := client.ListPublishedLabels(context.Background(), newLabelListRequest(tenantID))
-	if connect.CodeOf(err) != connect.CodeInternal {
-		t.Fatalf("ListPublishedLabels code = %v, want %v", connect.CodeOf(err), connect.CodeInternal)
-	}
-
-	assertPublicExpectations(t, mock)
 }
 
 func labelDetailColumns() *sqlmock.Rows {

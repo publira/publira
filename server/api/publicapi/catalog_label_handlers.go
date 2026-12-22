@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"log/slog"
 	"time"
 
 	"connectrpc.com/connect/v2"
@@ -64,13 +63,11 @@ func (s *apiServer) GetPublishedLabelDetail(
 
 	label := publishedLabelFromRow(row)
 	if row.EyeCatchImageID.Valid {
-		variants, variantErr := s.labelEyeCatchVariantsByImageIDs(ctx, tenant.ID, images, []uuid.UUID{row.EyeCatchImageID.UUID})
-		if variantErr != nil {
-			// Variants decorate the label; the page itself is still usable.
-			slog.WarnContext(ctx, "label eye catch variants unavailable", "error", variantErr)
-		} else if imageVariants, ok := variants[row.EyeCatchImageID.UUID]; ok {
-			label.EyeCatchImageVariants = imageVariants
+		variants, err := s.ownerImageVariants(ctx, labelImages, images, tenant.ID, []uuid.UUID{row.EyeCatchImageID.UUID})
+		if err != nil {
+			return nil, err
 		}
+		label.EyeCatchImageVariants = variants[row.EyeCatchImageID.UUID]
 	}
 
 	series, previousToken, nextToken, err := s.publishedLabelSeriesPage(

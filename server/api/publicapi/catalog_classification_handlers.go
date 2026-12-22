@@ -3,7 +3,6 @@ package publicapi
 import (
 	"context"
 	"database/sql"
-	"log/slog"
 	"strconv"
 
 	"connectrpc.com/connect/v2"
@@ -13,7 +12,6 @@ import (
 	"github.com/publira/publira/server/internal/contentranking"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 )
 
@@ -159,10 +157,9 @@ func (s *apiServer) genreFeaturedSeries(
 			imageIDs = append(imageIDs, row.EyeCatchImageID.UUID)
 		}
 	}
-	variantsByImageID, err := s.seriesEyeCatchVariantsByImageIDs(ctx, tenantID, images, imageIDs)
+	variantsByImageID, err := s.ownerImageVariants(ctx, seriesImages, images, tenantID, imageIDs)
 	if err != nil {
-		// Variants decorate the tiles; a frame without them shows the title.
-		slog.WarnContext(ctx, "eye catch variants unavailable", "error", err)
+		return nil, err
 	}
 
 	featured := make(map[uuid.UUID][]*publirav1.PublishedGenreFeaturedSeries, len(genres))
@@ -238,7 +235,7 @@ func (s *apiServer) ListPublishedGenres(
 			imageIDs = append(imageIDs, row.eyeCatchImageID.UUID)
 		}
 	}
-	eyeCatches, err := s.genreEyeCatchVariantsByImageIDs(ctx, tenant.ID, images, imageIDs)
+	eyeCatches, err := s.ownerImageVariants(ctx, genreImages, images, tenant.ID, imageIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -283,36 +280,6 @@ func (s *apiServer) ListPublishedGenres(
 
 	bindSurfaceTokens(surface, &res.PreviousToken, &res.NextToken)
 	return res, nil
-}
-
-func (s *apiServer) genreEyeCatchVariantsByImageIDs(
-	ctx context.Context,
-	tenantID uuid.UUID,
-	images protomapper.ImageOrigin,
-	imageIDs []uuid.UUID,
-) (map[uuid.UUID][]*publirattypesv1.SeriesEyeCatchVariant, error) {
-	if len(imageIDs) == 0 {
-		return map[uuid.UUID][]*publirattypesv1.SeriesEyeCatchVariant{}, nil
-	}
-
-	rows, err := s.queriesFor(ctx).ListGenreImageVariantsByImageIDs(ctx, dbmodels.ListGenreImageVariantsByImageIDsParams{TenantID: tenantID, ImageIds: imageIDs})
-	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to list genre image variants", err, "image_count", len(imageIDs))
-	}
-
-	mapped := make(map[uuid.UUID][]*publirattypesv1.SeriesEyeCatchVariant, len(imageIDs))
-	for _, row := range rows {
-		mapped[row.GenreImageID] = append(mapped[row.GenreImageID], &publirattypesv1.SeriesEyeCatchVariant{
-			Label:         row.Label,
-			VariantType:   row.VariantType,
-			Url:           protomapper.EyeCatchVariantURL(images, "genres", row.GenreImageID, row.VariantType, row.Width, row.ID),
-			ContentType:   row.ContentType,
-			Width:         row.Width,
-			Height:        row.Height,
-			FileSizeBytes: row.FileSizeBytes,
-		})
-	}
-	return mapped, nil
 }
 
 // tagCursorKeys is the decoded tag cursor. A tag has no id of its own in the

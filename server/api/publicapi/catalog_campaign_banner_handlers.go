@@ -6,15 +6,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/publira/publira/server/api/protomapper"
-	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 )
-
-// campaignBannerImagePath is the image route a banner's image is served from,
-// the one the admin API files it under.
-const campaignBannerImagePath = "campaign-banners"
 
 func (s *apiServer) ListCampaignBanners(
 	ctx context.Context,
@@ -38,7 +31,7 @@ func (s *apiServer) ListCampaignBanners(
 	for _, row := range rows {
 		imageIDs = append(imageIDs, row.ImageID.UUID)
 	}
-	variants, err := s.campaignBannerImageVariantsByImageIDs(ctx, tenant.ID, images, imageIDs)
+	variants, err := s.ownerImageVariants(ctx, campaignBannerImages, images, tenant.ID, imageIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -54,34 +47,4 @@ func (s *apiServer) ListCampaignBanners(
 		})
 	}
 	return &publirav1.ListCampaignBannersResponse{Banners: banners}, nil
-}
-
-func (s *apiServer) campaignBannerImageVariantsByImageIDs(
-	ctx context.Context,
-	tenantID uuid.UUID,
-	images protomapper.ImageOrigin,
-	imageIDs []uuid.UUID,
-) (map[uuid.UUID][]*publirattypesv1.SeriesEyeCatchVariant, error) {
-	if len(imageIDs) == 0 {
-		return map[uuid.UUID][]*publirattypesv1.SeriesEyeCatchVariant{}, nil
-	}
-
-	rows, err := s.queriesFor(ctx).ListCampaignBannerImageVariantsByImageIDs(ctx, dbmodels.ListCampaignBannerImageVariantsByImageIDsParams{TenantID: tenantID, ImageIds: imageIDs})
-	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to list campaign banner image variants", err, "image_count", len(imageIDs))
-	}
-
-	mapped := make(map[uuid.UUID][]*publirattypesv1.SeriesEyeCatchVariant, len(imageIDs))
-	for _, row := range rows {
-		mapped[row.CampaignBannerImageID] = append(mapped[row.CampaignBannerImageID], &publirattypesv1.SeriesEyeCatchVariant{
-			Label:         row.Label,
-			VariantType:   row.VariantType,
-			Url:           protomapper.EyeCatchVariantURL(images, campaignBannerImagePath, row.CampaignBannerImageID, row.VariantType, row.Width, row.ID),
-			ContentType:   row.ContentType,
-			Width:         row.Width,
-			Height:        row.Height,
-			FileSizeBytes: row.FileSizeBytes,
-		})
-	}
-	return mapped, nil
 }
