@@ -1,4 +1,10 @@
 export {
+  AccountMenuLogout as UserMenuLogout,
+  AccountMenuLogoutButton as UserMenuLogoutButton,
+  AccountMenuSeparator as UserMenuSeparator,
+} from "../account-menu";
+
+export {
   SiteLayoutBanner as Banner,
   SiteLayoutBannerActions as BannerActions,
   SiteLayoutBannerContent as BannerContent,
@@ -54,9 +60,6 @@ export {
   SiteLayoutUserMenuAccount as UserMenuAccount,
   SiteLayoutUserMenuAnnouncementsLink as UserMenuAnnouncementsLink,
   SiteLayoutUserMenuContent as UserMenuContent,
-  SiteLayoutUserMenuLogout as UserMenuLogout,
-  SiteLayoutUserMenuLogoutButton as UserMenuLogoutButton,
   SiteLayoutUserMenuMyPageLink as UserMenuMyPageLink,
-  SiteLayoutUserMenuSeparator as UserMenuSeparator,
   SiteLayoutUserMenuTrigger as UserMenuTrigger,
 } from "./site-layout-user-menu";

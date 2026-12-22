@@ -271,7 +271,9 @@ test.describe("web-admin operator settings", () => {
 
     await openAdminUserMenu(page);
     await expect(
-      page.getByText(ADMIN_OPERATOR_SETTINGS_ADMIN.name)
+      page
+        .getByRole("menu")
+        .getByRole("group", { name: ADMIN_OPERATOR_SETTINGS_ADMIN.name })
     ).toBeVisible();
     await expect(
       page.getByText(ADMIN_OPERATOR_SETTINGS_ADMIN.publicId)

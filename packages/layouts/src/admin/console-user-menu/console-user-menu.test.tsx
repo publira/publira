@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import type { AnchorHTMLAttributes } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -55,6 +61,19 @@ describe("ConsoleUserMenu slots", () => {
         .getByRole("menuitem", { name: "Account settings" })
         .getAttribute("href")
     ).toBe("/settings/account");
+  });
+
+  it("names the operator as the label of the group that holds every item", () => {
+    renderMenu();
+    fireEvent.click(screen.getByRole("button", { name: /account menu/iu }));
+
+    const menu = screen.getByRole("menu");
+    const group = within(menu).getByRole("group", { name: /Taylor Morgan/u });
+
+    expect([...menu.children]).toEqual([group]);
+    expect(within(group).getAllByRole("menuitem")).toEqual(
+      within(menu).getAllByRole("menuitem")
+    );
   });
 
   it("renders the sign-out slot inside a Server Action form", () => {
