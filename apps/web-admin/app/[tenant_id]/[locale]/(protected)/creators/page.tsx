@@ -10,6 +10,7 @@ import { Suspense } from "react";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { FlashToast } from "#components/flash-toast";
 import { Message } from "#components/message";
+import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { TenantEditorOnly } from "#components/tenant-role-gate";
 import { isSignedInTenantEditor } from "#lib/auth-session";
 import { listCreators } from "#lib/creator";
@@ -102,9 +103,17 @@ const CreatorPage = ({ searchParams }: CreatorPageProps) => (
     </ConsolePage.Header>
     <ConsolePage.Content>
       <FlashToast keyName="deleted" message="admin.creators.delete.deleted" />
-      <Suspense fallback={<Table.Skeleton />}>
-        <CreatorManagerData searchParams={searchParams} />
-      </Suspense>
+      <SectionErrorBoundary
+        title={
+          <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+            <Message message="admin.creators.list_error" />
+          </Suspense>
+        }
+      >
+        <Suspense fallback={<Table.Skeleton />}>
+          <CreatorManagerData searchParams={searchParams} />
+        </Suspense>
+      </SectionErrorBoundary>
     </ConsolePage.Content>
   </ConsolePage.Root>
 );

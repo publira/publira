@@ -13,6 +13,7 @@ import { Suspense } from "react";
 import { TicketForm } from "#components/access-ticket-form";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
+import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
   TenantAdminRoute,
   TenantRoleRouteSkeleton,
@@ -110,9 +111,17 @@ const NewAccessTicketPage = () => (
           </ConsolePage.Actions>
         </ConsolePage.Header>
         <ConsolePage.Content>
-          <Suspense fallback={<NewAccessTicketFormSkeleton />}>
-            <NewAccessTicketFormData />
-          </Suspense>
+          <SectionErrorBoundary
+            title={
+              <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+                <Message message="admin.common.form_error" />
+              </Suspense>
+            }
+          >
+            <Suspense fallback={<NewAccessTicketFormSkeleton />}>
+              <NewAccessTicketFormData />
+            </Suspense>
+          </SectionErrorBoundary>
         </ConsolePage.Content>
       </TenantAdminRoute>
     </Suspense>

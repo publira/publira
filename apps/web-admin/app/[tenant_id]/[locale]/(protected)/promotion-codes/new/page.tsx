@@ -13,6 +13,7 @@ import { Suspense } from "react";
 
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
+import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
   TenantAdminRoute,
   TenantRoleRouteSkeleton,
@@ -141,9 +142,17 @@ const NewPromotionCodePage = () => (
           </ConsolePage.Actions>
         </ConsolePage.Header>
         <ConsolePage.Content>
-          <Suspense fallback={<NewPromotionCodeFormSkeleton />}>
-            <NewPromotionCodeFormData />
-          </Suspense>
+          <SectionErrorBoundary
+            title={
+              <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+                <Message message="admin.common.form_error" />
+              </Suspense>
+            }
+          >
+            <Suspense fallback={<NewPromotionCodeFormSkeleton />}>
+              <NewPromotionCodeFormData />
+            </Suspense>
+          </SectionErrorBoundary>
         </ConsolePage.Content>
       </TenantAdminRoute>
     </Suspense>

@@ -25,6 +25,7 @@ import { ConsoleHelpLink } from "#components/console-help-link";
 import * as DangerConfirmButton from "#components/danger-confirm-button";
 import { Message } from "#components/message";
 import * as Reauthentication from "#components/reauthentication";
+import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { verifyPlatformSession } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
@@ -390,9 +391,17 @@ const OperatorDetailContent = async ({
 // painted before `params` resolves; only the header and body stream in.
 const OperatorDetailPage = ({ params }: OperatorDetailPageProps) => (
   <ConsolePage.Root>
-    <Suspense fallback={<OperatorDetailSkeleton />}>
-      <OperatorDetailContent params={params} />
-    </Suspense>
+    <SectionErrorBoundary
+      title={
+        <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+          <Message message="platform.operators.load_one_failed" />
+        </Suspense>
+      }
+    >
+      <Suspense fallback={<OperatorDetailSkeleton />}>
+        <OperatorDetailContent params={params} />
+      </Suspense>
+    </SectionErrorBoundary>
   </ConsolePage.Root>
 );
 

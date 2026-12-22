@@ -10,6 +10,7 @@ import { Suspense } from "react";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { FlashToast } from "#components/flash-toast";
 import { Message } from "#components/message";
+import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { TenantEditorOnly } from "#components/tenant-role-gate";
 import { listAnnouncements } from "#lib/announcement";
 import {
@@ -114,9 +115,17 @@ const AnnouncementsPage = ({ searchParams }: AnnouncementsPageProps) => (
       <FlashToast keyName="scheduled" message="admin.announcements.scheduled" />
       <FlashToast keyName="updated" message="admin.announcements.updated" />
       <FlashToast keyName="deleted" message="admin.announcements.deleted" />
-      <Suspense fallback={<Table.Skeleton />}>
-        <AnnouncementManagerData searchParams={searchParams} />
-      </Suspense>
+      <SectionErrorBoundary
+        title={
+          <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+            <Message message="admin.announcements.list_error" />
+          </Suspense>
+        }
+      >
+        <Suspense fallback={<Table.Skeleton />}>
+          <AnnouncementManagerData searchParams={searchParams} />
+        </Suspense>
+      </SectionErrorBoundary>
     </ConsolePage.Content>
   </ConsolePage.Root>
 );

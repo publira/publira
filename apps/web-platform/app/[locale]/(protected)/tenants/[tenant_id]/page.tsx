@@ -31,6 +31,7 @@ import * as DangerConfirmButton from "#components/danger-confirm-button";
 import { ImageDomainPreview } from "#components/image-domain-preview";
 import { Message } from "#components/message";
 import * as Reauthentication from "#components/reauthentication";
+import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { TenantDomainCautions } from "#components/tenant-domain-cautions";
 import { verifyPlatformSession } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
@@ -562,9 +563,17 @@ const TenantDetailContent = async ({
 // painted before `params` resolves; only the header and body stream in.
 const TenantDetailPage = ({ params }: TenantDetailPageProps) => (
   <ConsolePage.Root>
-    <Suspense fallback={<TenantDetailSkeleton />}>
-      <TenantDetailContent params={params} />
-    </Suspense>
+    <SectionErrorBoundary
+      title={
+        <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+          <Message message="platform.tenants.load_one_failed" />
+        </Suspense>
+      }
+    >
+      <Suspense fallback={<TenantDetailSkeleton />}>
+        <TenantDetailContent params={params} />
+      </Suspense>
+    </SectionErrorBoundary>
   </ConsolePage.Root>
 );
 

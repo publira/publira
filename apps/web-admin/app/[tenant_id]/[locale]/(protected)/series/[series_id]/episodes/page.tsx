@@ -21,6 +21,7 @@ import { CursorPageEmptyState } from "#components/cursor-page-empty-state";
 import { FlashToast } from "#components/flash-toast";
 import { Message } from "#components/message";
 import * as PaginationFooter from "#components/pagination-controls";
+import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { TenantEditorOnly } from "#components/tenant-role-gate";
 import {
   isSignedInTenantAdmin,
@@ -213,7 +214,17 @@ const SeriesEpisodesChrome = async ({
               >
                 <Message message="admin.series.episodes.new_action" />
               </LinkButton>
-              <SeriesEpisodeBulkActions params={params} />
+              <SectionErrorBoundary
+                title={
+                  <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+                    <Message message="admin.series.episodes.bulk_actions_error" />
+                  </Suspense>
+                }
+              >
+                <Suspense fallback={null}>
+                  <SeriesEpisodeBulkActions params={params} />
+                </Suspense>
+              </SectionErrorBoundary>
             </TenantEditorOnly>
           </Suspense>
           <LinkButton
@@ -416,9 +427,17 @@ const SeriesEpisodesPage = ({
           could not be displayed and that nothing is registered at once, and
           offers a create button for a list nobody managed to read.
         */}
-        <Suspense fallback={<SeriesEpisodesListSkeleton />}>
-          <SeriesEpisodesData params={params} searchParams={searchParams} />
-        </Suspense>
+        <SectionErrorBoundary
+          title={
+            <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+              <Message message="admin.series.episodes.list_error" />
+            </Suspense>
+          }
+        >
+          <Suspense fallback={<SeriesEpisodesListSkeleton />}>
+            <SeriesEpisodesData params={params} searchParams={searchParams} />
+          </Suspense>
+        </SectionErrorBoundary>
       </ConsolePage.Content>
     </ConsolePage.Root>
   </EpisodeSelectionProvider>

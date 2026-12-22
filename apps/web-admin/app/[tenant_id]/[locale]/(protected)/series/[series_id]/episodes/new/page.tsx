@@ -17,6 +17,7 @@ import { Suspense } from "react";
 
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
+import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
   TenantEditorRoute,
   TenantRoleRouteSkeleton,
@@ -215,9 +216,17 @@ const NewEpisodePage = ({ params }: Pick<NewEpisodePageProps, "params">) => (
           </ConsolePage.Actions>
         </ConsolePage.Header>
         <ConsolePage.Content>
-          <Suspense fallback={<NewEpisodeFormSkeleton />}>
-            <NewEpisodeFormData params={params} />
-          </Suspense>
+          <SectionErrorBoundary
+            title={
+              <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+                <Message message="admin.common.form_error" />
+              </Suspense>
+            }
+          >
+            <Suspense fallback={<NewEpisodeFormSkeleton />}>
+              <NewEpisodeFormData params={params} />
+            </Suspense>
+          </SectionErrorBoundary>
         </ConsolePage.Content>
       </TenantEditorRoute>
     </Suspense>

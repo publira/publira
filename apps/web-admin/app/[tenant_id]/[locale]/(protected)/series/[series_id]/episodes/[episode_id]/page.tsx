@@ -29,6 +29,7 @@ import { ConsoleHelpLink } from "#components/console-help-link";
 import { EyeCatchAspectImages } from "#components/eye-catch/aspect-images";
 import { FlashToast } from "#components/flash-toast";
 import { Message } from "#components/message";
+import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
   canWriteCatalogue,
   TenantAdminOnly,
@@ -211,6 +212,28 @@ const EpisodeSectionError = ({
       <SectionError.Description>{message}</SectionError.Description>
     </SectionError.Heading>
   </SectionError.Root>
+);
+
+/**
+ * What keeps a failure no copy describes to the one section that met it, under
+ * the title {@link EpisodeSectionError} gives the failures that have copy.
+ */
+const EpisodeSectionBoundary = ({
+  children,
+  title,
+}: {
+  children: ReactNode;
+  title: ReactNode;
+}) => (
+  <SectionErrorBoundary
+    title={
+      <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+        {title}
+      </Suspense>
+    }
+  >
+    {children}
+  </SectionErrorBoundary>
 );
 
 const resolveActiveTab = async (
@@ -1344,14 +1367,18 @@ const EditEpisodeTabContent = async ({
     return (
       <TenantEditorFieldset>
         <div className="grid gap-6">
-          <Suspense fallback={null}>
-            <PublishedEpisodeNotice params={params} />
-          </Suspense>
-          <Suspense fallback={<Skeleton className="h-96" />}>
-            <PublishedEpisodeFieldset params={params}>
-              <EpisodeEyeCatchSection params={params} />
-            </PublishedEpisodeFieldset>
-          </Suspense>
+          <EpisodeSectionBoundary
+            title={<Message message="admin.series.episodes.eye_catch.error" />}
+          >
+            <Suspense fallback={null}>
+              <PublishedEpisodeNotice params={params} />
+            </Suspense>
+            <Suspense fallback={<Skeleton className="h-96" />}>
+              <PublishedEpisodeFieldset params={params}>
+                <EpisodeEyeCatchSection params={params} />
+              </PublishedEpisodeFieldset>
+            </Suspense>
+          </EpisodeSectionBoundary>
         </div>
       </TenantEditorFieldset>
     );
@@ -1361,54 +1388,102 @@ const EditEpisodeTabContent = async ({
     <>
       <TenantEditorFieldset>
         <div className="grid gap-6">
-          <Suspense fallback={null}>
-            <PublishedEpisodeNotice params={params} />
-          </Suspense>
-          <Suspense fallback={<Skeleton className="h-40" />}>
-            <PublishedEpisodeFieldset params={params}>
-              <EpisodeTitleSection
-                params={params}
-                searchParams={searchParams}
-              />
-            </PublishedEpisodeFieldset>
-          </Suspense>
-          <Suspense fallback={<Skeleton className="h-40" />}>
-            <PublishedEpisodeFieldset params={params}>
-              <EpisodePricingSection params={params} />
-            </PublishedEpisodeFieldset>
-          </Suspense>
-          <Suspense fallback={<Skeleton className="h-40" />}>
-            <EpisodeScheduleSection params={params} />
-          </Suspense>
-          <Suspense fallback={null}>
-            <EpisodeReviewSectionData params={params} />
-          </Suspense>
-          <Suspense fallback={<Skeleton className="h-40" />}>
-            <PublishedEpisodeFieldset params={params}>
-              <EpisodeAvailabilitySection params={params} />
-            </PublishedEpisodeFieldset>
-          </Suspense>
-          <Suspense fallback={<Skeleton className="h-40" />}>
-            <PublishedEpisodeFieldset params={params}>
-              <EpisodePurchaseAvailabilitySection params={params} />
-            </PublishedEpisodeFieldset>
-          </Suspense>
-          <Suspense fallback={<Skeleton className="h-40" />}>
-            <EpisodeFreeWindowsSectionData params={params} />
-          </Suspense>
-          <Suspense fallback={<Skeleton className="h-40" />}>
-            <EpisodeCampaignPricesSectionData params={params} />
-          </Suspense>
-          <Suspense fallback={<Skeleton className="h-48" />}>
-            <PublishedEpisodeFieldset params={params}>
-              <EpisodeCreditsSection params={params} />
-            </PublishedEpisodeFieldset>
-          </Suspense>
-          <Suspense fallback={<Skeleton className="h-40" />}>
-            <PublishedEpisodeFieldset params={params}>
-              <EpisodePagesSection params={params} />
-            </PublishedEpisodeFieldset>
-          </Suspense>
+          <EpisodeSectionBoundary
+            title={<Message message="admin.series.episodes.rename.error" />}
+          >
+            <Suspense fallback={null}>
+              <PublishedEpisodeNotice params={params} />
+            </Suspense>
+            <Suspense fallback={<Skeleton className="h-40" />}>
+              <PublishedEpisodeFieldset params={params}>
+                <EpisodeTitleSection
+                  params={params}
+                  searchParams={searchParams}
+                />
+              </PublishedEpisodeFieldset>
+            </Suspense>
+          </EpisodeSectionBoundary>
+          <EpisodeSectionBoundary
+            title={<Message message="admin.series.episodes.pricing.error" />}
+          >
+            <Suspense fallback={<Skeleton className="h-40" />}>
+              <PublishedEpisodeFieldset params={params}>
+                <EpisodePricingSection params={params} />
+              </PublishedEpisodeFieldset>
+            </Suspense>
+          </EpisodeSectionBoundary>
+          <EpisodeSectionBoundary
+            title={<Message message="admin.series.episodes.schedule_error" />}
+          >
+            <Suspense fallback={<Skeleton className="h-40" />}>
+              <EpisodeScheduleSection params={params} />
+            </Suspense>
+          </EpisodeSectionBoundary>
+          <EpisodeSectionBoundary
+            title={<Message message="admin.series.episodes.review.error" />}
+          >
+            <Suspense fallback={null}>
+              <EpisodeReviewSectionData params={params} />
+            </Suspense>
+          </EpisodeSectionBoundary>
+          <EpisodeSectionBoundary
+            title={
+              <Message message="admin.series.episodes.availability.error" />
+            }
+          >
+            <Suspense fallback={<Skeleton className="h-40" />}>
+              <PublishedEpisodeFieldset params={params}>
+                <EpisodeAvailabilitySection params={params} />
+              </PublishedEpisodeFieldset>
+            </Suspense>
+          </EpisodeSectionBoundary>
+          <EpisodeSectionBoundary
+            title={
+              <Message message="admin.series.episodes.purchase_availability.error" />
+            }
+          >
+            <Suspense fallback={<Skeleton className="h-40" />}>
+              <PublishedEpisodeFieldset params={params}>
+                <EpisodePurchaseAvailabilitySection params={params} />
+              </PublishedEpisodeFieldset>
+            </Suspense>
+          </EpisodeSectionBoundary>
+          <EpisodeSectionBoundary
+            title={
+              <Message message="admin.series.episodes.free_windows.list_error" />
+            }
+          >
+            <Suspense fallback={<Skeleton className="h-40" />}>
+              <EpisodeFreeWindowsSectionData params={params} />
+            </Suspense>
+          </EpisodeSectionBoundary>
+          <EpisodeSectionBoundary
+            title={
+              <Message message="admin.series.episodes.campaign_prices.list_error" />
+            }
+          >
+            <Suspense fallback={<Skeleton className="h-40" />}>
+              <EpisodeCampaignPricesSectionData params={params} />
+            </Suspense>
+          </EpisodeSectionBoundary>
+          <EpisodeSectionBoundary
+            title={<Message message="admin.series.episodes.credits_error" />}
+          >
+            <Suspense fallback={<Skeleton className="h-48" />}>
+              <PublishedEpisodeFieldset params={params}>
+                <EpisodeCreditsSection params={params} />
+              </PublishedEpisodeFieldset>
+            </Suspense>
+          </EpisodeSectionBoundary>
+          <EpisodeSectionBoundary
+            title={<Message message="admin.series.episodes.pages_error" />}
+          >
+            <Suspense fallback={<Skeleton className="h-40" />}>
+              <PublishedEpisodeFieldset params={params}>
+                <EpisodePagesSection params={params} />
+              </PublishedEpisodeFieldset>
+            </Suspense>
+          </EpisodeSectionBoundary>
 
           <section className="grid gap-3 border border-border p-4">
             <h2 className="text-sm font-medium">
@@ -1416,19 +1491,29 @@ const EditEpisodeTabContent = async ({
                 <Message message="admin.series.episodes.image_list_title" />
               </Suspense>
             </h2>
-            <Suspense fallback={null}>
-              <EpisodeImageListDescription params={params} />
-            </Suspense>
-            <Suspense fallback={<Skeleton className="h-32" />}>
-              <EpisodeImageList params={params} />
-            </Suspense>
+            <EpisodeSectionBoundary
+              title={
+                <Message message="admin.series.episodes.image_list_error" />
+              }
+            >
+              <Suspense fallback={null}>
+                <EpisodeImageListDescription params={params} />
+              </Suspense>
+              <Suspense fallback={<Skeleton className="h-32" />}>
+                <EpisodeImageList params={params} />
+              </Suspense>
+            </EpisodeSectionBoundary>
           </section>
 
-          <Suspense fallback={<Skeleton className="h-40" />}>
-            <PublishedEpisodeFieldset params={params}>
-              <EpisodeReadingLayoutSection params={params} />
-            </PublishedEpisodeFieldset>
-          </Suspense>
+          <EpisodeSectionBoundary
+            title={<Message message="admin.series.episodes.layout.error" />}
+          >
+            <Suspense fallback={<Skeleton className="h-40" />}>
+              <PublishedEpisodeFieldset params={params}>
+                <EpisodeReadingLayoutSection params={params} />
+              </PublishedEpisodeFieldset>
+            </Suspense>
+          </EpisodeSectionBoundary>
         </div>
       </TenantEditorFieldset>
 
@@ -1449,15 +1534,23 @@ const EditEpisodeTabContent = async ({
             </ConsoleSection.Description>
           </ConsoleSection.Heading>
         </ConsoleSection.Header>
-        <Suspense fallback={<Skeleton className="h-[min(70svh,40rem)]" />}>
-          <EpisodePreviewSection params={params} />
-        </Suspense>
+        <EpisodeSectionBoundary
+          title={<Message message="admin.series.episodes.preview.error" />}
+        >
+          <Suspense fallback={<Skeleton className="h-[min(70svh,40rem)]" />}>
+            <EpisodePreviewSection params={params} />
+          </Suspense>
+        </EpisodeSectionBoundary>
       </ConsoleSection.Root>
 
       <TenantAdminOnly>
-        <Suspense fallback={<Skeleton className="h-24" />}>
-          <EpisodeDeleteSection params={params} />
-        </Suspense>
+        <EpisodeSectionBoundary
+          title={<Message message="admin.series.episodes.delete.error" />}
+        >
+          <Suspense fallback={<Skeleton className="h-24" />}>
+            <EpisodeDeleteSection params={params} />
+          </Suspense>
+        </EpisodeSectionBoundary>
       </TenantAdminOnly>
     </>
   );

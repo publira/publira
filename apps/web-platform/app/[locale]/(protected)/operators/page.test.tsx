@@ -1,10 +1,15 @@
 // @vitest-environment jsdom
 
+import { bindMessages } from "@publira/i18n";
+import type { MessageKey } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { listPlatformOperators } from "#lib/operators";
 import type { PlatformOperatorSummary } from "#lib/operators";
+import { renderResolvedServerComponent } from "#lib/render-resolved-server-component";
 import { renderServerComponent } from "#lib/render-server-component";
 
 import OperatorsPage from "./page";
@@ -17,6 +22,11 @@ vi.mock("#lib/locale", async () => {
 
 vi.mock("#lib/operators", () => ({
   listPlatformOperators: vi.fn(),
+}));
+
+vi.mock("#components/message", () => ({
+  Message: ({ message }: { message: MessageKey<SharedMessages> }) =>
+    bindMessages(sharedCatalog("en"), "en")(message),
 }));
 
 // The Help link reads the platform's Help policy through a cached read,
@@ -53,6 +63,7 @@ const renderPage = () =>
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
 });
 
 describe("OperatorsPage", () => {
@@ -88,5 +99,24 @@ describe("OperatorsPage", () => {
     expect(screen.getByText("The service is unavailable.")).toBeDefined();
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.queryByRole("navigation")).toBeNull();
+  });
+
+  it("keeps the heading when the read throws", async () => {
+    // React reports what the boundary caught.
+    vi.spyOn(console, "error").mockReturnValue();
+    vi.mocked(listPlatformOperators).mockRejectedValue(new Error("internal"));
+
+    await renderResolvedServerComponent(
+      OperatorsPage({
+        params: Promise.resolve({ locale: "en" }),
+        searchParams: Promise.resolve({}),
+      })
+    );
+
+    expect(screen.getByText("Could not display operators")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeDefined();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Operators" })
+    ).toBeDefined();
   });
 });

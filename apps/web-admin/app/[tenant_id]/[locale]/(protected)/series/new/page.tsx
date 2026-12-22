@@ -12,6 +12,7 @@ import { Suspense } from "react";
 
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
+import { SectionErrorBoundary } from "#components/section-error-boundary";
 import {
   TenantEditorRoute,
   TenantRoleRouteSkeleton,
@@ -161,9 +162,17 @@ const NewSeriesPage = () => (
           </ConsolePage.Actions>
         </ConsolePage.Header>
         <ConsolePage.Content>
-          <Suspense fallback={<NewSeriesFormSkeleton />}>
-            <NewSeriesFormData />
-          </Suspense>
+          <SectionErrorBoundary
+            title={
+              <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+                <Message message="admin.common.form_error" />
+              </Suspense>
+            }
+          >
+            <Suspense fallback={<NewSeriesFormSkeleton />}>
+              <NewSeriesFormData />
+            </Suspense>
+          </SectionErrorBoundary>
         </ConsolePage.Content>
       </TenantEditorRoute>
     </Suspense>
