@@ -170,6 +170,12 @@ test.describe("Purchases", () => {
       `${PURCHASES_SERIES.title} (${PURCHASES_SERIES.publicId})`,
       PURCHASES_SERIES.title
     );
+    // Picking a series loads its episodes through a Server Action. Apply leaves
+    // the page, and leaving before the server has read that request makes
+    // Next.js log it as an error.
+    await expect(
+      page.getByRole("combobox", { name: /Episode/u })
+    ).toBeEnabled();
     await fillField(page.getByLabel("From"), PURCHASES.googlePlay.purchasedOn);
     await fillField(page.getByLabel("To"), PURCHASES.stripe.purchasedOn);
     await page.getByRole("button", { exact: true, name: "Apply" }).click();
