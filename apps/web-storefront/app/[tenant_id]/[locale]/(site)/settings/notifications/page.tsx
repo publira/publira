@@ -1,4 +1,5 @@
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { LocaleField } from "#components/locale-field";
@@ -13,6 +14,7 @@ import {
   requirePublicSession,
   withPublicSessionReauth,
 } from "#lib/auth-session";
+import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { pushSubscriptionOwnerKey } from "#lib/push-subscription-owner";
 import { getTenantWebPushPublicKey } from "#lib/tenant";
@@ -22,6 +24,12 @@ import { SettingsFlash } from "../_components/settings-flash";
 import { BrowserNotificationsCard } from "./_components/browser-notifications-card";
 import { NotificationPreferencesGrid } from "./_components/notification-preferences-grid";
 import { updateNotificationSettingsAction } from "./_lib/actions";
+
+export const generateMetadata = async (): Promise<Metadata> => {
+  const t = await getMessages();
+
+  return { title: t("storefront.settings.tab_notifications") };
+};
 
 const NOTIFICATION_SETTINGS_RETURN_TO = "/settings/notifications";
 

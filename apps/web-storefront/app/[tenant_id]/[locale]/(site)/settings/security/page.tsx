@@ -9,6 +9,7 @@ import {
 } from "@publira/ui-components/skeleton";
 import { formatDate } from "@publira/utils";
 import { PASSWORD_MIN_LENGTH } from "@publira/utils/password";
+import type { Metadata } from "next";
 import { cache, Suspense } from "react";
 import type { ReactNode } from "react";
 
@@ -18,6 +19,7 @@ import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { listMyIdentities, listMyPasskeys } from "#lib/auth";
 import { withPublicSessionReauth } from "#lib/auth-session";
+import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { readPendingPasskeyRegistration } from "#lib/pending-passkey-registration";
@@ -61,6 +63,12 @@ import {
   discardPendingPasskeyRegistrationAction,
 } from "./_lib/passkey-actions";
 import { SECURITY_SETTINGS_RETURN_TO } from "./_lib/security-path";
+
+export const generateMetadata = async (): Promise<Metadata> => {
+  const t = await getMessages();
+
+  return { title: t("storefront.settings.tab_security") };
+};
 
 const fieldClassName =
   "w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
