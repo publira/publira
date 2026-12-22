@@ -16,6 +16,7 @@ export type SelectProps = Omit<
   BaseSelect.Root.Props<string>,
   "children" | "items" | "multiple" | "onValueChange"
 > & {
+  "aria-label"?: string;
   className?: string;
   items: readonly SelectItem[];
   onValueChange?: (
@@ -26,6 +27,7 @@ export type SelectProps = Omit<
 };
 
 export const Select = ({
+  "aria-label": ariaLabel,
   className,
   id,
   items,
@@ -64,6 +66,7 @@ export const Select = ({
           pushed past its edge: `anywhere`, unlike `break-word`, also lowers the
           width a grid column gives the trigger. */}
       <BaseSelect.Trigger
+        aria-label={ariaLabel}
         className={cn(
           "flex h-fit min-h-10 w-full items-center justify-between gap-2 rounded-control border border-input bg-card px-3 py-2 text-left text-sm text-foreground transition-colors duration-state ease-state focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-muted-foreground",
           className

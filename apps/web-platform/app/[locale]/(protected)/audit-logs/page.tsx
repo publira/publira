@@ -193,6 +193,7 @@ const AuditLogsFilters = async ({
         />
       </label>
       <ActorFilterSelect
+        aria-label={t("platform.audit.columns.actor")}
         allActorsLabel={t("platform.audit.all_actors")}
         defaultActorId={defaultActorId}
         operators={operators.operators.map((operator) => ({

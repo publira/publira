@@ -43,7 +43,7 @@ test.describe("web-platform on a tablet", () => {
     // The list is newest-first and other suites on the same stack add tenants
     // of their own, so the seeded one is only on the first page once searched.
     await fillField(
-      page.getByRole("searchbox", { name: "Search by tenant name or ID" }),
+      page.getByRole("searchbox", { name: "Search tenants" }),
       SEED_TENANT.name
     );
     await page.getByRole("button", { name: "Filter" }).tap();

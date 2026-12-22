@@ -59,11 +59,11 @@ const READER = {
   tenantPublicId: "tenant_00001",
 } satisfies PlatformEndUserSummary;
 
-const renderPage = () =>
+const renderPage = (searchParams: Record<string, string> = {}) =>
   renderServerComponent(
     <UsersPage
       params={Promise.resolve({ locale: "en" })}
-      searchParams={Promise.resolve({})}
+      searchParams={Promise.resolve(searchParams)}
     />
   );
 
@@ -72,6 +72,31 @@ afterEach(() => {
 });
 
 describe("UsersPage", () => {
+  it("names every filter, telling the two ends of the period apart", async () => {
+    vi.mocked(listPlatformEndUsers).mockResolvedValue({
+      nextToken: "",
+      ok: true,
+      previousToken: "",
+      users: [],
+    });
+
+    // The tenant select is drawn once the address names a tenant.
+    await renderPage({ tenant_id: "44444444-4444-4444-8444-444444444444" });
+
+    expect(
+      screen.getByRole("textbox", { name: "Email address" })
+    ).toBeDefined();
+    expect(
+      screen.getByRole("searchbox", { name: "Search tenants" })
+    ).toBeDefined();
+    expect(screen.getByLabelText("Registered from")).toBeDefined();
+    expect(screen.getByLabelText("Registered to")).toBeDefined();
+
+    for (const name of ["Status", "Tenant", "Users per page"]) {
+      expect(screen.getByRole("combobox", { name })).toBeDefined();
+    }
+  });
+
   it("shows the list and its pager once the read succeeds", async () => {
     vi.mocked(listPlatformEndUsers).mockResolvedValue({
       nextToken: "",

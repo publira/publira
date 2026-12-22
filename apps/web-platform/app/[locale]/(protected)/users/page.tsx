@@ -72,8 +72,8 @@ const UsersTableSkeleton = () => (
       <Skeleton className="h-10 w-64" />
       <Skeleton className="h-10 w-44" />
       <Skeleton className="h-10 w-56" />
-      <Skeleton className="h-10 w-44" />
-      <Skeleton className="h-10 w-44" />
+      <Skeleton className="h-10 w-72" />
+      <Skeleton className="h-10 w-72" />
     </div>
     <Table.Skeleton />
   </div>
@@ -299,6 +299,7 @@ const UsersFilterForm = async ({
           type="email"
         />
         <Select
+          aria-label={t("platform.common.status")}
           className="w-44"
           defaultValue={filters.status || undefined}
           items={[
@@ -324,24 +325,36 @@ const UsersFilterForm = async ({
         />
         {tenantItems.length > 0 ? (
           <TenantFilterSelect
+            aria-label={t("platform.users.columns_tenant")}
             defaultTenantId={tenantId}
             placeholder={t("platform.users.select_tenant")}
             tenants={tenantItems}
           />
         ) : null}
-        <Input
-          className="w-44"
-          defaultValue={filters.createdFrom}
-          name="created_from"
-          type="date"
-        />
-        <Input
-          className="w-44"
-          defaultValue={filters.createdTo}
-          name="created_to"
-          type="date"
-        />
+        <label className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+            <Message message="platform.users.registered_from" />
+          </Suspense>
+          <Input
+            className="w-44"
+            defaultValue={filters.createdFrom}
+            name="created_from"
+            type="date"
+          />
+        </label>
+        <label className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+            <Message message="platform.users.registered_to" />
+          </Suspense>
+          <Input
+            className="w-44"
+            defaultValue={filters.createdTo}
+            name="created_to"
+            type="date"
+          />
+        </label>
         <Select
+          aria-label={t("platform.users.page_size")}
           className="w-32"
           defaultValue={String(filters.limit)}
           items={[
