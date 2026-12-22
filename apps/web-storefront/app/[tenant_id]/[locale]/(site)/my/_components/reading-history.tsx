@@ -105,7 +105,7 @@ export const ReadingHistorySection = async ({
                 key={read.episode.publicId}
                 rating={read.series.ageRating}
               >
-                <li className="flex items-center gap-4 rounded-xl border border-border/70 bg-background p-4">
+                <li className="flex items-center gap-4 border border-border/70 bg-background p-4">
                   <EyeCatchThumbnail
                     // The series title is right beside it in the row, so the
                     // artwork adds nothing a reader has not already been given.

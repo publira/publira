@@ -1,4 +1,9 @@
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import { Button } from "@publira/ui-components/button";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -64,13 +69,10 @@ const NotificationsSection = async () => {
         <NotificationPreferencesGrid initialCells={preferences} />
 
         <div className="flex justify-end">
-          <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
-            <button
-              className="inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
-              type="submit"
-            >
+          <Suspense fallback={<SkeletonButton className="w-20" />}>
+            <Button type="submit">
               <Message message="storefront.settings.save" />
-            </button>
+            </Button>
           </Suspense>
         </div>
       </form>

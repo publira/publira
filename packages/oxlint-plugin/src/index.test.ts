@@ -46,12 +46,60 @@ describe("the publira oxlint plugin", () => {
       },
       {
         code: '<div className="rounded-[1.75rem]" />;',
-        errors: [{ data: { match: "rounded-[" }, messageId: "radius" }],
+        errors: [{ data: { match: "rounded-[1.75rem]" }, messageId: "radius" }],
+      },
+      ...[
+        "rounded",
+        "rounded-sm",
+        "rounded-md",
+        "rounded-xl",
+        "rounded-t-surface",
+        "rounded-control-lg",
+      ].map((match) => ({
+        code: `<div className="border ${match} p-4" />;`,
+        errors: [{ column: 23, data: { match }, messageId: "radius" }],
+      })),
+      ...[
+        "shadow",
+        "shadow-2xs",
+        "shadow-xs",
+        "shadow-[0_0_0_9999px_rgba(0,0,0,0.5)]",
+        "shadow-black/50",
+        "drop-shadow-lg",
+        "inset-shadow-sm",
+        "text-shadow-md",
+      ].map((match) => ({
+        code: `<div className="border ${match}" />;`,
+        errors: [{ column: 23, data: { match }, messageId: "shadow" }],
+      })),
+      ...["tracking-tight", "tracking-wider", "-tracking-[0.1em]"].map(
+        (match) => ({
+          code: `<h2 className="text-xl ${match}">Title</h2>;`,
+          errors: [{ column: 23, data: { match }, messageId: "tracking" }],
+        })
+      ),
+      {
+        // A variant in front of a class does not change what it sets.
+        code: '<div className="hover:shadow-md [&_h1]:tracking-tight md:rounded" />;',
+        errors: [
+          { data: { match: "shadow-md" }, messageId: "shadow" },
+          { data: { match: "tracking-tight" }, messageId: "tracking" },
+          { data: { match: "rounded" }, messageId: "radius" },
+        ],
+      },
+      {
+        // A class put together from a size names none of the radii.
+        code: `const box = \`rounded-\${size} border\`;`,
+        errors: [{ data: { match: "rounded-" }, messageId: "radius" }],
       },
       {
         code: '<p className="text-xs tracking-[0.2em] uppercase">Label</p>;',
         errors: [
-          { column: 22, data: { match: "tracking-[" }, messageId: "tracking" },
+          {
+            column: 22,
+            data: { match: "tracking-[0.2em]" },
+            messageId: "tracking",
+          },
           { column: 39, data: { match: "uppercase" }, messageId: "eyebrow" },
         ],
       },
@@ -88,6 +136,13 @@ describe("the publira oxlint plugin", () => {
     ],
     valid: [
       '<div className="rounded-control rounded-surface shadow-floating" />;',
+      '<div className="rounded-full md:rounded-none hover:shadow-none" />;',
+      '<div className="rounded-control! data-open:shadow-floating!" />;',
+      // The property a transition runs on is not a shadow, nor is a theme
+      // variable a class, nor a module path.
+      '<div className="transition-shadow duration-state" />;',
+      '<div style={{ boxShadow: "var(--shadow-floating)" }} />;',
+      'import { box } from "./rounded-box";',
       // The face is what makes source readable, so the element decides: it is
       // allowed where the element says the text is code, however the class
       // reaches it.

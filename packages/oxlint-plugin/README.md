@@ -7,7 +7,7 @@ The repository's own oxlint rules. The root `oxlint.config.ts` loads `src/index.
 | Rule | Fails on | Where |
 | --- | --- | --- |
 | `publira/no-jsx-svg` | An `<svg>` element in JSX | Everywhere, except the paths an `oxlint.config.ts` override lists with their reasons |
-| `publira/design-tokens` | `rounded-2xl`, `rounded-3xl`, `rounded-[`, `shadow-(sm\|md\|lg\|xl\|2xl)`, `uppercase`, `tracking-[`, and a `font-mono` written anywhere but on a `<code>` or `<pre>` element, in a string or template literal | `apps/` and `packages/`, except test files |
+| `publira/design-tokens` | Every `rounded` class but `rounded-control`, `rounded-surface`, `rounded-full`, and `rounded-none`, every `shadow` class but `shadow-floating` and `shadow-none`, every `tracking-*`, `uppercase`, and a `font-mono` written anywhere but on a `<code>` or `<pre>` element, in a string or template literal | `apps/` and `packages/`, except test files |
 
 Why each rule exists is in the **Icons** and **Radius, shadow, and the face data is set in** sections of [`apps/AGENTS.md`](../../apps/AGENTS.md).
 

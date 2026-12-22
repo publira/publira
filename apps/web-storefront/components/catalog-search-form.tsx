@@ -247,7 +247,7 @@ export const CatalogSearchForm = async ({
             </label>
             <input
               autoComplete="off"
-              className="h-14 w-full min-w-0 bg-transparent pr-14 pl-12 text-base text-foreground placeholder:text-muted-foreground focus-visible:shadow-[inset_0_-2px_0_0_var(--color-ring)] focus-visible:outline-none"
+              className="h-14 w-full min-w-0 border-y-2 border-transparent bg-transparent pr-14 pl-12 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-b-ring focus-visible:outline-none"
               defaultValue={defaultQuery}
               enterKeyHint="search"
               id={`${id}-keyword`}

@@ -20,7 +20,7 @@ export const MfaRecoveryCodeList = () => {
             set in the monospace face that tells `1` from `l` and `0` from `O`
             apart — the one place a console still wants one.
           */}
-          <code className="font-mono text-sm tracking-wider">{code}</code>
+          <code className="font-mono text-sm">{code}</code>
         </li>
       ))}
     </ul>

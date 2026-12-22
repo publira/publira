@@ -242,9 +242,11 @@ export const ImageCropFrame = ({
 
       {frame ? (
         <div className="pointer-events-none absolute inset-0">
+          {/* Its ring reaches past every edge of the image, and dims what the
+              cut leaves out. */}
           <button
             aria-label={t("admin.image_crop.move")}
-            className="pointer-events-auto absolute cursor-grab touch-none shadow-[0_0_0_9999px_rgba(0,0,0,0.5)] outline-2 outline-white focus-visible:outline-4 focus-visible:outline-blue-400 active:cursor-grabbing"
+            className="pointer-events-auto absolute cursor-grab touch-none ring-[9999px] ring-black/50 outline-2 outline-white focus-visible:outline-4 focus-visible:outline-blue-400 active:cursor-grabbing"
             onKeyDown={handleFrameKeyDown}
             onLostPointerCapture={endDrag}
             onPointerCancel={endDrag}

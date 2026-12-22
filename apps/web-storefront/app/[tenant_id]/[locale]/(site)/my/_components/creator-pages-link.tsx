@@ -1,4 +1,5 @@
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { LinkButton } from "@publira/ui-components/button";
+import { SkeletonButton } from "@publira/ui-components/skeleton";
 import { unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 
@@ -52,13 +53,13 @@ export const CreatorPagesLink = async () => {
   }
 
   return (
-    <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
-      <LocaleLink
-        className="inline-flex rounded-md border border-border bg-background px-4 py-2 text-sm font-medium hover:bg-muted"
-        href={creatorPageHref(first.id)}
+    <Suspense fallback={<SkeletonButton className="w-28" />}>
+      <LinkButton
+        render={<LocaleLink href={creatorPageHref(first.id)} />}
+        variant="outline"
       >
         <Message message="storefront.my.to_creator_pages" />
-      </LocaleLink>
+      </LinkButton>
     </Suspense>
   );
 };

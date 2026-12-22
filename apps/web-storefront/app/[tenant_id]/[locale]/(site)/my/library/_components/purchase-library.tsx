@@ -348,7 +348,7 @@ const PurchaseCard = async ({
     : t("storefront.library.no_expiry");
 
   return (
-    <article className="rounded-xl border border-border/70 bg-background p-4">
+    <article className="border border-border/70 bg-background p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           {purchase.series.title ? (

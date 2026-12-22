@@ -58,9 +58,9 @@ const EXTENSIONS = [
 const CONTENT_CLASS_NAME = cn(
   "min-h-72 px-3 py-2 text-sm leading-7 text-foreground outline-none",
   "[&>*+*]:mt-4",
-  "[&_h1]:text-3xl [&_h1]:font-semibold [&_h1]:tracking-tight",
-  "[&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:tracking-tight",
-  "[&_h3,&_h4,&_h5,&_h6]:text-xl [&_h3,&_h4,&_h5,&_h6]:font-semibold [&_h3,&_h4,&_h5,&_h6]:tracking-tight",
+  "[&_h1]:text-3xl [&_h1]:font-semibold",
+  "[&_h2]:text-2xl [&_h2]:font-semibold",
+  "[&_h3,&_h4,&_h5,&_h6]:text-xl [&_h3,&_h4,&_h5,&_h6]:font-semibold",
   "[&_ol]:list-decimal [&_ol]:space-y-1 [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-6",
   "[&_li[data-checked]]:flex [&_li[data-checked]]:gap-2 [&_ul[data-type=taskList]]:list-none [&_ul[data-type=taskList]]:pl-0",
   "[&_blockquote]:border-l-4 [&_blockquote]:border-border [&_blockquote]:pl-4 [&_blockquote]:text-muted-foreground",

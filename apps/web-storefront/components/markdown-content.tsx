@@ -127,7 +127,7 @@ const markdownComponents: Components = {
     }
 
     return (
-      <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[0.95em]">
+      <code className="rounded-control bg-muted px-1.5 py-0.5 font-mono text-[0.95em]">
         {children}
       </code>
     );
