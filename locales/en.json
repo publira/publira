@@ -3210,8 +3210,10 @@
         },
         "sale": {
           "title": "Sale",
-          "description": "A volume on sale can be bought wherever every one of its episodes can be bought. Taking it off sale takes back nothing a reader already bought.",
+          "description": "A volume on sale can be bought wherever every one of its episodes can be bought. Taking it off sale takes back nothing a reader already bought. Once a volume has been on sale, its episodes can be added to and reordered, but not taken out.",
           "publish": "Put on sale",
+          "confirm_title": "Put this volume on sale?",
+          "confirm_description": "Once a volume has been on sale, its episodes can be added to and reordered, but not taken out, even after it is taken off sale.",
           "unpublish": "Take off sale",
           "published": "The volume is on sale.",
           "unpublished": "The volume was taken off sale.",
