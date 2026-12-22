@@ -6502,10 +6502,9 @@
         "start_failed": "チップの手続きを開始できませんでした。時間をおいて再試行してください。",
         "thanks": "チップをありがとうございます。このエピソードの著者に届けます。"
       },
-      "reading_period": "購入後の閲覧期限",
-      "reading_period_hours": "{$hours :integer}時間",
-      "reading_period_unlimited": "制限なし",
-      "scheduled_at": "公開予定",
+      "reading_period_hours": "購入後の閲覧期限は{$hours :integer}時間",
+      "reading_period_unlimited": "購入後の閲覧期限なし",
+      "scheduled_at": "{$date}公開予定",
       "staff_access": "スタッフとして閲覧できます。読者にはここに購入の案内が表示されます。",
       "to_series_detail": "シリーズを開く",
       "viewer": {
