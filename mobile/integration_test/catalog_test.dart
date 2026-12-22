@@ -2423,7 +2423,8 @@ void main() {
           find.byKey(const ValueKey('delete-account-password')),
           ConnectFixtureServer.memberPassword,
         );
-        await tapReachable(
+        // The keyboard the password field opened can cover the button.
+        await tapVisible(
           tester,
           find.byKey(const ValueKey('delete-account-submit')),
         );

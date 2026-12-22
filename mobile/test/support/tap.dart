@@ -115,9 +115,11 @@ Future<void> _scrollUntilMatched(
   Finder finder,
   Finder scrollable,
 ) async {
-  final position = tester.state<ScrollableState>(scrollable).position;
   for (final forward in [false, true]) {
     while (finder.evaluate().isEmpty) {
+      // Read again for every step: the frame the last one pumped can replace
+      // the list's position, which disposes the one read before it.
+      final position = tester.state<ScrollableState>(scrollable).position;
       final limit = forward
           ? position.maxScrollExtent
           : position.minScrollExtent;
