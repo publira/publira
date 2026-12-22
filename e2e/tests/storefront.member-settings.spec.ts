@@ -13,7 +13,11 @@ import {
   MEMBER_SETTINGS_SCENARIO,
   MEMBER_SETTINGS_SERIES,
 } from "../src/scenarios/member-settings";
-import { expectSessionRevokedFlash } from "../src/session";
+import {
+  bumpUserCredentialsVersion,
+  expectSessionRevokedFlash,
+  fillLoginForm,
+} from "../src/session";
 import {
   openStorefrontUserMenu,
   signInAsMember,
@@ -311,6 +315,27 @@ test.describe("web-storefront member settings", () => {
       page.getByRole("button", { name: "Upload icon" })
     ).toBeVisible();
     expect(memberField("icon_image_id")).toBe("");
+  });
+
+  test("picking an icon after the session has ended leads to sign-in and back to the settings screen", async ({
+    page,
+  }) => {
+    await signIn(page, "/settings");
+    await expect(
+      page.getByRole("button", { name: "Upload icon" })
+    ).toBeVisible();
+
+    bumpUserCredentialsVersion(MEMBER_SETTINGS_MEMBER.email);
+    await page.locator('input[type="file"]').setInputFiles(ICON_FIXTURE);
+
+    await expectSessionRevokedFlash(page);
+    expect(memberField("icon_image_id")).toBe("");
+
+    await fillLoginForm(page, MEMBER_SETTINGS_MEMBER);
+    await expect(page).toHaveURL(storefrontUrl("/settings"));
+    await expect(
+      page.getByRole("button", { name: "Upload icon" })
+    ).toBeVisible();
   });
 
   test("the basic settings screen asks for the reader's data and downloads it once the worker has built it", async ({

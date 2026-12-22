@@ -1,6 +1,7 @@
 import {
   isAccountSuspendedRpcError,
   isExpectedNullableRpcError,
+  isLegalPageAgreementRequiredRpcError,
   isRejectedRequestRpcError,
   isSignUpClosedRpcError,
   isUnauthenticatedRpcError,
@@ -1684,9 +1685,9 @@ export interface IconUpload {
  * every other refusal keeps its disposition so it is worded the way the shared
  * RPC copy words it.
  *
- * A session the API turns away is one of those refusals rather than a throw:
- * the change is sent by a `fetch` from the settings screen, which shows the
- * outcome where the reader made it instead of following a redirect.
+ * A session the API turns away, and a reader who owes an agreement to the
+ * tenant's terms, are thrown rather than answered here: the caller sends both
+ * to another screen through `withPublicSessionReauth`.
  */
 export type IconChangeOutcome =
   | { me: MeInfo | null; ok: true }
@@ -1696,13 +1697,22 @@ export type IconChangeOutcome =
         | "image"
         | "not-allowed"
         | "storage-not-configured"
-        | RpcErrorDisposition;
+        | Exclude<RpcErrorDisposition, "unauthenticated">;
     };
 
 const iconChangeRefusal = (
   cause: unknown
 ): Extract<IconChangeOutcome, { ok: false }> => {
   rethrowUnclassifiedRpcError(cause);
+
+  const refusal = rpcErrorDisposition(cause);
+
+  if (
+    refusal === "unauthenticated" ||
+    isLegalPageAgreementRequiredRpcError(cause)
+  ) {
+    throw cause;
+  }
 
   if (
     rpcErrorHasFieldViolation(cause, "icon_data") ||
@@ -1719,7 +1729,7 @@ const iconChangeRefusal = (
     return { ok: false, refusal: "not-allowed" };
   }
 
-  return { ok: false, refusal: rpcErrorDisposition(cause) };
+  return { ok: false, refusal };
 };
 
 /**
@@ -1729,18 +1739,12 @@ const iconChangeRefusal = (
 export const uploadMyIcon = async (
   tenantId: string,
   { contentType, data }: IconUpload,
-  accessToken?: string
+  accessToken: string
 ): Promise<IconChangeOutcome> => {
-  const sid = await resolveAccessToken(accessToken);
-
-  if (!sid) {
-    return { ok: false, refusal: "unauthenticated" };
-  }
-
   try {
     const response = await apiClient.auth.uploadMyIcon(
       { iconContentType: contentType, iconData: data, tenant: { tenantId } },
-      buildSessionHeaders(sid)
+      buildSessionHeaders(accessToken)
     );
 
     return { me: response.user ? toMeInfo(response.user) : null, ok: true };
@@ -1753,18 +1757,12 @@ export const uploadMyIcon = async (
 export const selectMyIcon = async (
   tenantId: string,
   presetId: string,
-  accessToken?: string
+  accessToken: string
 ): Promise<IconChangeOutcome> => {
-  const sid = await resolveAccessToken(accessToken);
-
-  if (!sid) {
-    return { ok: false, refusal: "unauthenticated" };
-  }
-
   try {
     const response = await apiClient.auth.selectMyIcon(
       { presetId, tenant: { tenantId } },
-      buildSessionHeaders(sid)
+      buildSessionHeaders(accessToken)
     );
 
     return { me: response.user ? toMeInfo(response.user) : null, ok: true };
@@ -1776,18 +1774,12 @@ export const selectMyIcon = async (
 /** Leave the signed-in reader's account with no icon. */
 export const deleteMyIcon = async (
   tenantId: string,
-  accessToken?: string
+  accessToken: string
 ): Promise<IconChangeOutcome> => {
-  const sid = await resolveAccessToken(accessToken);
-
-  if (!sid) {
-    return { ok: false, refusal: "unauthenticated" };
-  }
-
   try {
     const response = await apiClient.auth.deleteMyIcon(
       { tenant: { tenantId } },
-      buildSessionHeaders(sid)
+      buildSessionHeaders(accessToken)
     );
 
     return { me: response.user ? toMeInfo(response.user) : null, ok: true };

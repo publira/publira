@@ -155,6 +155,11 @@ const NOTIFICATION_CELLS_UNSAVED = {
 
 const ICON_URL = "/images/users/U001/icon/original.png";
 
+const ICON_UPLOAD = {
+  contentType: "image/png",
+  data: new Uint8Array([1]),
+};
+
 /** An account as the API answers it once an icon is set. */
 const ICON_USER = {
   birthDate: "",
@@ -1584,7 +1589,7 @@ describe("web-storefront auth", () => {
     const data = new Uint8Array([1, 2, 3]);
 
     await expect(
-      uploadMyIcon("TENANT001", { contentType: "image/png", data })
+      uploadMyIcon("TENANT001", { contentType: "image/png", data }, "sid_001")
     ).resolves.toMatchObject({
       me: { icon: { url: ICON_URL } },
       ok: true,
@@ -1613,10 +1618,7 @@ describe("web-storefront auth", () => {
       );
 
       await expect(
-        uploadMyIcon("TENANT001", {
-          contentType: "image/png",
-          data: new Uint8Array([1]),
-        })
+        uploadMyIcon("TENANT001", ICON_UPLOAD, "sid_001")
       ).resolves.toEqual({ ok: false, refusal });
     }
   );
@@ -1633,10 +1635,7 @@ describe("web-storefront auth", () => {
     );
 
     await expect(
-      uploadMyIcon("TENANT001", {
-        contentType: "image/png",
-        data: new Uint8Array([1]),
-      })
+      uploadMyIcon("TENANT001", ICON_UPLOAD, "sid_001")
     ).resolves.toEqual({ ok: false, refusal: "storage-not-configured" });
   });
 
@@ -1647,10 +1646,7 @@ describe("web-storefront auth", () => {
     );
 
     await expect(
-      uploadMyIcon("TENANT001", {
-        contentType: "image/png",
-        data: new Uint8Array([1]),
-      })
+      uploadMyIcon("TENANT001", ICON_UPLOAD, "sid_001")
     ).resolves.toEqual({ ok: false, refusal: "rate-limited" });
   });
 
@@ -1660,24 +1656,8 @@ describe("web-storefront auth", () => {
     mockUploadMyIcon.mockRejectedValueOnce(thrown);
 
     await expect(
-      uploadMyIcon("TENANT001", {
-        contentType: "image/png",
-        data: new Uint8Array([1]),
-      })
+      uploadMyIcon("TENANT001", ICON_UPLOAD, "sid_001")
     ).rejects.toBe(thrown);
-  });
-
-  it("uploadMyIcon: refuses without asking when the browser holds no session", async () => {
-    const { uploadMyIcon } = await importAuth();
-    mockResolveAccessToken.mockResolvedValueOnce("");
-
-    await expect(
-      uploadMyIcon("TENANT001", {
-        contentType: "image/png",
-        data: new Uint8Array([1]),
-      })
-    ).resolves.toEqual({ ok: false, refusal: "unauthenticated" });
-    expect(mockUploadMyIcon).not.toHaveBeenCalled();
   });
 
   it("uploadMyIcon: names a change the tenant's icon policy no longer allows", async () => {
@@ -1692,10 +1672,7 @@ describe("web-storefront auth", () => {
     );
 
     await expect(
-      uploadMyIcon("TENANT001", {
-        contentType: "image/png",
-        data: new Uint8Array([1]),
-      })
+      uploadMyIcon("TENANT001", ICON_UPLOAD, "sid_001")
     ).resolves.toEqual({ ok: false, refusal: "not-allowed" });
   });
 
@@ -1706,7 +1683,7 @@ describe("web-storefront auth", () => {
     });
 
     await expect(
-      selectMyIcon("TENANT001", "PRESET_001")
+      selectMyIcon("TENANT001", "PRESET_001", "sid_001")
     ).resolves.toMatchObject({
       me: { icon: { url: ICON_URL }, iconPresetId: "PRESET_001" },
       ok: true,
@@ -1723,21 +1700,12 @@ describe("web-storefront auth", () => {
       new ConnectError("gone", Code.NotFound)
     );
 
-    await expect(selectMyIcon("TENANT001", "PRESET_001")).resolves.toEqual({
+    await expect(
+      selectMyIcon("TENANT001", "PRESET_001", "sid_001")
+    ).resolves.toEqual({
       ok: false,
       refusal: "not-found",
     });
-  });
-
-  it("selectMyIcon: refuses without asking when the browser holds no session", async () => {
-    const { selectMyIcon } = await importAuth();
-    mockResolveAccessToken.mockResolvedValueOnce("");
-
-    await expect(selectMyIcon("TENANT001", "PRESET_001")).resolves.toEqual({
-      ok: false,
-      refusal: "unauthenticated",
-    });
-    expect(mockSelectMyIcon).not.toHaveBeenCalled();
   });
 
   it("deleteMyIcon: answers the account with no icon", async () => {
@@ -1746,7 +1714,7 @@ describe("web-storefront auth", () => {
       user: { ...ICON_USER, iconImageVariants: [] },
     });
 
-    await expect(deleteMyIcon("TENANT001")).resolves.toMatchObject({
+    await expect(deleteMyIcon("TENANT001", "sid_001")).resolves.toMatchObject({
       me: { icon: null },
       ok: true,
     });
@@ -1756,16 +1724,30 @@ describe("web-storefront auth", () => {
     );
   });
 
-  it("deleteMyIcon: hands an expired session back as a refusal", async () => {
-    const { deleteMyIcon } = await importAuth();
-    mockDeleteMyIcon.mockRejectedValueOnce(
-      new ConnectError("expired", Code.Unauthenticated)
-    );
+  it.each([
+    ["an ended session", new ConnectError("expired", Code.Unauthenticated)],
+    [
+      "an agreement the reader owes",
+      new ConnectError("agree first", Code.FailedPrecondition, undefined, [
+        {
+          desc: ErrorInfoSchema,
+          value: { domain: "publira", reason: "LEGAL_PAGE_AGREEMENT_REQUIRED" },
+        },
+      ]),
+    ],
+  ])("the icon changes throw %s", async (_name, thrown) => {
+    const { deleteMyIcon, selectMyIcon, uploadMyIcon } = await importAuth();
+    mockUploadMyIcon.mockRejectedValueOnce(thrown);
+    mockSelectMyIcon.mockRejectedValueOnce(thrown);
+    mockDeleteMyIcon.mockRejectedValueOnce(thrown);
 
-    await expect(deleteMyIcon("TENANT001")).resolves.toEqual({
-      ok: false,
-      refusal: "unauthenticated",
-    });
+    await expect(
+      uploadMyIcon("TENANT001", ICON_UPLOAD, "sid_001")
+    ).rejects.toBe(thrown);
+    await expect(
+      selectMyIcon("TENANT001", "PRESET_001", "sid_001")
+    ).rejects.toBe(thrown);
+    await expect(deleteMyIcon("TENANT001", "sid_001")).rejects.toBe(thrown);
   });
 
   it("updateMe: expected error is null", async () => {

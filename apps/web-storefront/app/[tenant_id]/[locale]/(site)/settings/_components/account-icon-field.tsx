@@ -4,6 +4,7 @@ import type { Locale } from "@publira/i18n";
 import { UserIcon } from "@publira/icons";
 import { Button } from "@publira/ui-components/button";
 import { FormMessage } from "@publira/ui-components/form-message";
+import { unstable_rethrow } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import type { ChangeEvent } from "react";
 
@@ -76,7 +77,11 @@ export const AccountIconField = ({
     startTransition(async () => {
       try {
         setOutcome(await send());
-      } catch {
+      } catch (error) {
+        // A redirect the Action answers with, such as the one to sign in again,
+        // arrives as a throw too.
+        unstable_rethrow(error);
+
         // An Action that never answered, or a failure it could not word. The
         // reader is told the one thing they can act on: try again.
         setOutcome({ message: failed, ok: false });
