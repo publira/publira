@@ -26,6 +26,15 @@ extension InboxNotificationCopy on AppMessages {
     final payload = notification.payload;
     switch (notification.kind) {
       case InboxNotificationKind.episodePublished:
+        // The series-only subject is a phrase written to sit mid-sentence in
+        // the comment copy, so starting this sentence with it would start it
+        // in lower case; a series title alone has a sentence of its own.
+        final seriesTitle = payload.seriesTitle;
+        if (seriesTitle != null && payload.episodeTitle == null) {
+          return notificationsEpisodePublishedDescriptionSeries(
+            seriesTitle: seriesTitle,
+          );
+        }
         return notificationsEpisodePublishedDescription(
           subject:
               _episodeSubject(payload) ??

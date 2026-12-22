@@ -7801,6 +7801,7 @@
       "data_export_ready_title": "Your data is ready",
       "empty": "You have no notifications yet. When an episode you follow is published, it appears here.",
       "episode_published_description": "{$subject} is now available.",
+      "episode_published_description_series": "A new episode of “{$series_title}” is now available.",
       "episode_published_subject_unknown": "A new episode",
       "episode_published_title": "A new episode has been published",
       "episode_subject": "“{$episode_title}”",

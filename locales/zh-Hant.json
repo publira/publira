@@ -7801,6 +7801,7 @@
       "data_export_ready_title": "您的資料已準備好",
       "empty": "您還沒有收到任何通知。您追蹤的作品有新章節發布時，會顯示在這裡。",
       "episode_published_description": "{$subject}現已上線。",
+      "episode_published_description_series": "《{$series_title}》的新章節現已上線。",
       "episode_published_subject_unknown": "新章節",
       "episode_published_title": "有新章節發布",
       "episode_subject": "《{$episode_title}》",

@@ -2899,6 +2899,16 @@ final class AppMessages {
     });
   }
 
+  /// `mobile.notifications.episode_published_description_series`
+  String notificationsEpisodePublishedDescriptionSeries({
+    required String seriesTitle,
+  }) {
+    return _format(
+      'mobile.notifications.episode_published_description_series',
+      {'series_title': seriesTitle},
+    );
+  }
+
   /// `mobile.notifications.episode_published_subject_unknown`
   String get notificationsEpisodePublishedSubjectUnknown {
     return _format('mobile.notifications.episode_published_subject_unknown');
@@ -5663,6 +5673,8 @@ const _jaSources = <String, String>{
   'mobile.notifications.data_export_ready_title': 'データの準備ができました',
   'mobile.notifications.empty': '通知はまだありません。フォロー中の作品のエピソードが公開されると、ここに表示されます。',
   'mobile.notifications.episode_published_description': '{\$subject}が公開されました。',
+  'mobile.notifications.episode_published_description_series':
+      '「{\$series_title}」の新しいエピソードが公開されました。',
   'mobile.notifications.episode_published_subject_unknown': '新しいエピソード',
   'mobile.notifications.episode_published_title': '新しいエピソードが公開されました',
   'mobile.notifications.episode_subject': '「{\$episode_title}」',
@@ -6876,6 +6888,8 @@ const _enSources = <String, String>{
       'You have no notifications yet. When an episode you follow is published, it appears here.',
   'mobile.notifications.episode_published_description':
       '{\$subject} is now available.',
+  'mobile.notifications.episode_published_description_series':
+      'A new episode of “{\$series_title}” is now available.',
   'mobile.notifications.episode_published_subject_unknown': 'A new episode',
   'mobile.notifications.episode_published_title':
       'A new episode has been published',
@@ -8071,6 +8085,8 @@ const _koSources = <String, String>{
   'mobile.notifications.empty': '아직 알림이 없습니다. 팔로우 중인 작품의 에피소드가 공개되면 여기에 표시됩니다.',
   'mobile.notifications.episode_published_description':
       '{\$subject}이(가) 공개되었습니다.',
+  'mobile.notifications.episode_published_description_series':
+      '“{\$series_title}”의 새 에피소드가 공개되었습니다.',
   'mobile.notifications.episode_published_subject_unknown': '새 에피소드',
   'mobile.notifications.episode_published_title': '새 에피소드가 공개되었습니다',
   'mobile.notifications.episode_subject': '“{\$episode_title}”',
@@ -9120,6 +9136,8 @@ const _zhHansSources = <String, String>{
   'mobile.notifications.data_export_ready_title': '您的数据已准备好',
   'mobile.notifications.empty': '您还没有收到任何通知。您关注的作品有新章节发布时，会显示在这里。',
   'mobile.notifications.episode_published_description': '{\$subject}现已上线。',
+  'mobile.notifications.episode_published_description_series':
+      '《{\$series_title}》的新章节现已上线。',
   'mobile.notifications.episode_published_subject_unknown': '新章节',
   'mobile.notifications.episode_published_title': '有新章节发布',
   'mobile.notifications.episode_subject': '《{\$episode_title}》',
@@ -10118,6 +10136,8 @@ const _zhHantSources = <String, String>{
   'mobile.notifications.data_export_ready_title': '您的資料已準備好',
   'mobile.notifications.empty': '您還沒有收到任何通知。您追蹤的作品有新章節發布時，會顯示在這裡。',
   'mobile.notifications.episode_published_description': '{\$subject}現已上線。',
+  'mobile.notifications.episode_published_description_series':
+      '《{\$series_title}》的新章節現已上線。',
   'mobile.notifications.episode_published_subject_unknown': '新章節',
   'mobile.notifications.episode_published_title': '有新章節發布',
   'mobile.notifications.episode_subject': '《{\$episode_title}》',

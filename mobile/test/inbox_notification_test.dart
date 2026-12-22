@@ -142,6 +142,21 @@ void main() {
       );
     });
 
+    test(
+      'starts the sentence with a capital when only the series is known',
+      () {
+        final row = notification(
+          InboxNotificationKind.episodePublished,
+          '{"series_title":"Seed Series"}',
+        );
+
+        expect(
+          messages.notificationDescription(row),
+          'A new episode of “Seed Series” is now available.',
+        );
+      },
+    );
+
     test('names the series before its episode in Japanese', () {
       final ja = AppMessages.forLocale(const Locale('ja'))!;
       final published = notification(
