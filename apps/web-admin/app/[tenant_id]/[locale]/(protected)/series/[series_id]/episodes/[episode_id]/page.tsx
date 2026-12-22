@@ -943,7 +943,13 @@ const EpisodeCreditsSection = async ({ params }: EditEpisodeSectionProps) => {
     <EpisodeCreatorCreditsForm
       action={replaceEpisodeCreditsAction}
       creatorRoles={creatorRolesResult.creatorRoles}
+      creatorRolesErrorMessage={
+        creatorRolesResult.ok ? undefined : creatorRolesResult.message
+      }
       creators={creatorsResult.creators}
+      creatorsErrorMessage={
+        creatorsResult.ok ? undefined : creatorsResult.message
+      }
       episodeId={episodeResult.episode.id}
       episodePublicId={context.episodeId}
       initialCredits={creditsResult.credits}
