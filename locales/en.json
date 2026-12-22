@@ -3089,6 +3089,7 @@
         "failed": "Could not delete the series. Please try again later.",
         "not_found": "This series has already been deleted. Go back to the series list.",
         "title_mismatch": "The title entered is not this series' title.",
+        "screen_mismatch": "This screen no longer matches the series. Reload the page and try again.",
         "view_episodes": "View its episodes",
         "view_volumes": "View its volumes",
         "view_subscription_plans": "View subscription plans",
