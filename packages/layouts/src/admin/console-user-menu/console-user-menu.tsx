@@ -1,11 +1,9 @@
 import { Menu } from "@base-ui/react/menu";
-import { LogoutIcon, SettingsIcon, UserIcon } from "@publira/icons";
+import { SettingsIcon, UserIcon } from "@publira/icons";
 import { StatusChip } from "@publira/ui-components/badge";
-import Link from "next/link";
 import type { JSX, ReactNode } from "react";
 
-const itemClassName =
-  "flex w-full cursor-default items-center gap-2 rounded-control px-3 py-2 text-left text-sm text-foreground outline-hidden select-none data-highlighted:bg-muted data-highlighted:text-foreground pointer-coarse:py-3";
+import { AccountMenuLinkItem } from "../../account-menu";
 
 export const ConsoleUserMenu = ({
   children,
@@ -58,18 +56,25 @@ export const ConsoleUserMenuContent = ({
       sideOffset={8}
     >
       <Menu.Popup className="w-64 max-w-[calc(100vw-2rem)] origin-[var(--transform-origin)] rounded-surface border border-border bg-popover p-1.5 text-popover-foreground shadow-floating outline-hidden">
-        {children}
+        <Menu.Group>{children}</Menu.Group>
       </Menu.Popup>
     </Menu.Positioner>
   </Menu.Portal>
 );
 
+/**
+ * Who the menu belongs to. It labels the group `ConsoleUserMenuContent` puts
+ * around every item, because a screen reader moves through a menu by its items
+ * and reads a group's label on entering it, never the text beside the items.
+ */
 export const ConsoleUserMenuIdentity = ({
   children,
 }: {
   children: ReactNode;
 }): JSX.Element => (
-  <div className="grid justify-items-start gap-1 px-3 py-2">{children}</div>
+  <Menu.GroupLabel className="grid justify-items-start gap-1 px-3 py-2">
+    {children}
+  </Menu.GroupLabel>
 );
 
 export const ConsoleUserMenuName = ({
@@ -98,10 +103,6 @@ export const ConsoleUserMenuRole = ({
   children: ReactNode;
 }): JSX.Element => <StatusChip status="info">{children}</StatusChip>;
 
-export const ConsoleUserMenuSeparator = (): JSX.Element => (
-  <Menu.Separator className="my-1.5 h-px bg-border" />
-);
-
 export const ConsoleUserMenuAccountLink = ({
   children,
   href,
@@ -109,44 +110,8 @@ export const ConsoleUserMenuAccountLink = ({
   children: ReactNode;
   href: string;
 }): JSX.Element => (
-  <Menu.LinkItem
-    className={itemClassName}
-    closeOnClick
-    render={<Link href={href} />}
-  >
+  <AccountMenuLinkItem href={href}>
     <SettingsIcon aria-hidden="true" className="size-4 text-muted-foreground" />
     {children}
-  </Menu.LinkItem>
-);
-
-export const ConsoleUserMenuLogout = ({
-  action,
-  children,
-}: {
-  action: (formData: FormData) => void | Promise<void>;
-  children: ReactNode;
-}): JSX.Element => <form action={action}>{children}</form>;
-
-/**
- * The sign-out control itself, so the caller writes its accessible name and its
- * visible label on the button rather than handing them to the form around it.
- */
-export const ConsoleUserMenuLogoutButton = ({
-  "aria-label": ariaLabel,
-  children,
-}: {
-  "aria-label"?: string;
-  children: ReactNode;
-}): JSX.Element => (
-  // The item stays mounted through the submit: closing the menu on click would
-  // unmount the form the Action is submitting.
-  <Menu.Item
-    className={itemClassName}
-    closeOnClick={false}
-    nativeButton
-    render={<button aria-label={ariaLabel} type="submit" />}
-  >
-    <LogoutIcon aria-hidden="true" className="size-4 text-muted-foreground" />
-    {children}
-  </Menu.Item>
+  </AccountMenuLinkItem>
 );

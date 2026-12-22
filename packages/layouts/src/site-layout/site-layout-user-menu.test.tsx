@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import type { AnchorHTMLAttributes } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -58,11 +64,15 @@ describe("SiteLayout.UserMenu slots", () => {
     expect(screen.getByRole("menuitem", { name: "Sign out" })).toBeTruthy();
   });
 
-  it("names the account the menu belongs to, without offering it as an item", () => {
+  it("names the account as the label of the group that holds every item, without offering it as an item", () => {
     renderMenu();
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
 
-    expect(screen.getByText("Reader One")).toBeTruthy();
+    const menu = screen.getByRole("menu");
+    const group = within(menu).getByRole("group", { name: "Reader One" });
+
+    expect([...menu.children]).toEqual([group]);
+    expect(within(group).getAllByRole("menuitem")).toHaveLength(3);
     expect(screen.queryByRole("menuitem", { name: "Reader One" })).toBeNull();
   });
 

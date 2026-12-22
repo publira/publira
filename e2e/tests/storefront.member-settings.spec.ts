@@ -239,7 +239,9 @@ test.describe("web-storefront member settings", () => {
 
     await openStorefrontUserMenu(page);
     await expect(
-      page.getByRole("menu").getByText(MEMBER_SETTINGS_MEMBER.name)
+      page
+        .getByRole("menu")
+        .getByRole("group", { exact: true, name: MEMBER_SETTINGS_MEMBER.name })
     ).toBeVisible();
   });
 
