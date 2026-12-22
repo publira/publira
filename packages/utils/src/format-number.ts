@@ -2,9 +2,9 @@
  * Locale-aware formatting of the numbers the message catalog cannot format.
  *
  * The catalog's functions are `:integer`, `:number`, `:offset`, and `:string`
- * (see `locales/README.md`), so a count is formatted by the message, but a
- * percentage or a price reaches a message already rendered as a string, and it
- * is rendered here.
+ * (see `locales/README.md`), so a count inside a sentence is formatted by the
+ * message. A count outside one is rendered here, and so is a percentage or a
+ * price, which reaches a message already rendered as a string.
  */
 
 import { toIntlLocale } from "@publira/i18n";
@@ -60,6 +60,56 @@ export const formatPercent = (
     toIntlLocale(options.locale),
     options.fractionDigits ?? 1
   ).format(ratio);
+
+const basisPointsFormatterCache = new Map<string, Intl.NumberFormat>();
+
+/** 10000 basis points are 100%. */
+const BASIS_POINTS_PER_WHOLE = 10_000;
+
+/**
+ * Format a rate or a share the API stores in basis points (`3333`) as a
+ * percentage (`33.33%`). The fraction digits are the ones the value has, up to
+ * the two a basis point can carry, so `1000` is `10%`.
+ */
+export const formatBasisPoints = (
+  bps: number,
+  options: { locale: Locale }
+): string => {
+  const intlLocale = toIntlLocale(options.locale);
+  let formatter = basisPointsFormatterCache.get(intlLocale);
+
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(intlLocale, {
+      maximumFractionDigits: 2,
+      style: "percent",
+    });
+    basisPointsFormatterCache.set(intlLocale, formatter);
+  }
+
+  return formatter.format(bps / BASIS_POINTS_PER_WHOLE);
+};
+
+const countFormatterCache = new Map<string, Intl.NumberFormat>();
+
+/**
+ * Format a count that stands on its own, in a figure or a table cell, with its
+ * digits grouped: `12345` is `12,345`. A count inside a sentence is formatted
+ * by the message instead (`:integer`).
+ */
+export const formatCount = (
+  count: bigint | number,
+  options: { locale: Locale }
+): string => {
+  const intlLocale = toIntlLocale(options.locale);
+  let formatter = countFormatterCache.get(intlLocale);
+
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(intlLocale);
+    countFormatterCache.set(intlLocale, formatter);
+  }
+
+  return formatter.format(count);
+};
 
 export interface FormatPriceOptions {
   /** ISO 4217 code of the currency the amount is in, as the API names it. */

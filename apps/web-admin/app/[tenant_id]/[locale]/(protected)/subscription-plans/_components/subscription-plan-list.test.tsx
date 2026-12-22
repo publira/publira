@@ -103,6 +103,7 @@ describe("SubscriptionPlanList", () => {
             publicId: "PLAN0003",
             scope: "series",
             seriesIds: ["018f0e6a-7000-7000-8000-000000000201"],
+            subscriberCount: 12_345,
           }),
         ]}
         tenantId="TENANT001"
@@ -126,6 +127,7 @@ describe("SubscriptionPlanList", () => {
     const yearly = rowOf("One series a year");
     expect(yearly.getByText("¥980 a year")).toBeTruthy();
     expect(yearly.getByText("1 series")).toBeTruthy();
+    expect(yearly.getByRole("cell", { name: "12,345" })).toBeTruthy();
   });
 
   it("names the stores whose app sells each plan", () => {

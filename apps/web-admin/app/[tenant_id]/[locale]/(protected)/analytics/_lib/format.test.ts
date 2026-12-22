@@ -1,13 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatCount, formatDays, formatRating } from "./format";
-
-describe("formatCount", () => {
-  it("groups the digits the way the locale does", () => {
-    expect(formatCount(12_345, "en")).toBe("12,345");
-    expect(formatCount(0, "ja")).toBe("0");
-  });
-});
+import { formatDays, formatRating } from "./format";
 
 describe("formatRating", () => {
   it("keeps the one decimal of the scale", () => {

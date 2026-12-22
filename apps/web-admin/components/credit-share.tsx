@@ -1,17 +1,13 @@
 "use client";
 
-import { toIntlLocale } from "@publira/i18n";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
+import { formatBasisPoints } from "@publira/utils";
 
 import { useAdminLocale } from "#components/admin-locale-context";
 import { ClientMessage } from "#components/client-message";
-import {
-  MAX_CREDIT_SHARE_BPS,
-  formatShareBps,
-  sharePercentToBps,
-} from "#lib/credit-share";
+import { MAX_CREDIT_SHARE_BPS, sharePercentToBps } from "#lib/credit-share";
 import type { CreditShareTotal } from "#lib/credit-share";
 
 /**
@@ -66,8 +62,7 @@ export const CreditShareInput = ({
  */
 export const CreditShareSummary = ({ total }: { total: CreditShareTotal }) => {
   const locale = useAdminLocale();
-  const intlLocale = toIntlLocale(locale);
-  const format = (bps: number) => formatShareBps(bps, intlLocale);
+  const format = (bps: number) => formatBasisPoints(bps, { locale });
 
   if (total.hasInvalid) {
     return (

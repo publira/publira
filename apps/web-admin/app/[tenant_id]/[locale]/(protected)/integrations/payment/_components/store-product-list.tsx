@@ -5,7 +5,7 @@ import * as Identifier from "@publira/ui-components/identifier";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatPrice } from "@publira/utils";
+import { formatCount, formatPrice } from "@publira/utils";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -150,7 +150,7 @@ export const StoreProductList = async ({
                 <Table.Cell className="text-right">
                   {product.coinPack || product.tip
                     ? null
-                    : product.episodeCount}
+                    : formatCount(product.episodeCount, { locale })}
                 </Table.Cell>
               </Table.Row>
             ))}

@@ -1,4 +1,4 @@
-import { getLocaleLabel, toIntlLocale } from "@publira/i18n";
+import { getLocaleLabel } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import * as ActionForm from "@publira/ui-components/action-form";
 import { LinkButton } from "@publira/ui-components/button";
@@ -6,7 +6,7 @@ import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatDateTime } from "@publira/utils";
+import { formatCount, formatDateTime } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -55,10 +55,7 @@ const readerCountOf = (
   announcement: AnnouncementItem,
   value: bigint,
   locale: Locale
-): string =>
-  announcement.deliveredAt
-    ? new Intl.NumberFormat(toIntlLocale(locale)).format(value)
-    : "—";
+): string => (announcement.deliveredAt ? formatCount(value, { locale }) : "—");
 
 /**
  * Whether the site is showing this announcement as a banner, and until when.

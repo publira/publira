@@ -1,11 +1,10 @@
-import { toIntlLocale } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import { LinkButton } from "@publira/ui-components/button";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatDateTime, formatPlainDate } from "@publira/utils";
+import { formatCount, formatDateTime, formatPlainDate } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -41,9 +40,7 @@ const countOf = (
   value: bigint,
   locale: Locale
 ): string =>
-  run.status === "succeeded"
-    ? new Intl.NumberFormat(toIntlLocale(locale)).format(value)
-    : "-";
+  run.status === "succeeded" ? formatCount(value, { locale }) : "-";
 
 export const ReconciliationList = async ({
   detailHref,

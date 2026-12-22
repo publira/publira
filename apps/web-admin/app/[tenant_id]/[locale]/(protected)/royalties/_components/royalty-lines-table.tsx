@@ -1,13 +1,15 @@
-import { toIntlLocale } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatPlainYearMonth } from "@publira/utils";
+import {
+  formatBasisPoints,
+  formatCount,
+  formatPlainYearMonth,
+} from "@publira/utils";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
 import type { AdminMessageKey } from "#components/message";
-import { formatShareBps } from "#lib/credit-share";
 import { formatTenantAmount } from "#lib/price";
 import { groupRoyaltyLinesByCreator } from "#lib/royalty-lines";
 import type { RoyaltyLine, RoyaltyLineSource } from "#lib/royalty-lines";
@@ -77,8 +79,6 @@ export const RoyaltyLinesTable = ({
   lines,
   locale,
 }: RoyaltyLinesTableProps) => {
-  const intlLocale = toIntlLocale(locale);
-
   // A tenant that never set a rate has no line with one, and keeps the
   // columns it always had.
   const withTax = lines.some(
@@ -191,7 +191,9 @@ export const RoyaltyLinesTable = ({
                   <Message message="admin.royalties.lines.no_role" />
                 )}
               </Table.Cell>
-              <Table.Cell className="text-right">{line.saleCount}</Table.Cell>
+              <Table.Cell className="text-right">
+                {formatCount(line.saleCount, { locale })}
+              </Table.Cell>
               <Table.Cell className="text-right">
                 {formatTenantAmount(line.grossAmount, { currency, locale })}
               </Table.Cell>
@@ -199,7 +201,7 @@ export const RoyaltyLinesTable = ({
                 {formatTenantAmount(line.refundedAmount, { currency, locale })}
               </Table.Cell>
               <Table.Cell className="text-right">
-                {formatShareBps(line.shareBps, intlLocale)}
+                {formatBasisPoints(line.shareBps, { locale })}
               </Table.Cell>
               <Table.Cell className="text-right">
                 {formatTenantAmount(line.payoutAmount, { currency, locale })}
@@ -210,7 +212,7 @@ export const RoyaltyLinesTable = ({
                     {line.taxRateBps === null ? (
                       <Message message="admin.royalties.lines.no_tax_rate" />
                     ) : (
-                      formatShareBps(line.taxRateBps, intlLocale)
+                      formatBasisPoints(line.taxRateBps, { locale })
                     )}
                   </Table.Cell>
                   <Table.Cell className="text-right">

@@ -11,7 +11,7 @@ import {
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatPercent, formatPlainDate } from "@publira/utils";
+import { formatCount, formatPercent, formatPlainDate } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import {
   parseRouteParams,
@@ -42,7 +42,6 @@ import { ExportTooLargeNotice } from "../../../_components/export-too-large-noti
 import { PeriodForm } from "../../../_components/period-form";
 import { SortFields } from "../../../_components/sort-fields";
 import { SortHead } from "../../../_components/sort-head";
-import { formatCount } from "../../../_lib/format";
 import {
   parsePeriodSearchParams,
   resolveAnalyticsPeriod,
@@ -318,7 +317,7 @@ const DropOffContent = async ({ params, searchParams }: DropOffPageProps) => {
               </Suspense>
             </FigureLine.Label>
             <FigureLine.Value>
-              {formatCount(firstReaders, locale)}
+              {formatCount(firstReaders, { locale })}
             </FigureLine.Value>
           </FigureLine.Figure>
           <FigureLine.Figure>
@@ -328,7 +327,7 @@ const DropOffContent = async ({ params, searchParams }: DropOffPageProps) => {
               </Suspense>
             </FigureLine.Label>
             <FigureLine.Value>
-              {formatCount(lastPage?.readerCount ?? 0, locale)}
+              {formatCount(lastPage?.readerCount ?? 0, { locale })}
             </FigureLine.Value>
           </FigureLine.Figure>
           <FigureLine.Figure>
@@ -338,7 +337,7 @@ const DropOffContent = async ({ params, searchParams }: DropOffPageProps) => {
               </Suspense>
             </FigureLine.Label>
             <FigureLine.Value>
-              {formatCount(result.pageCount, locale)}
+              {formatCount(result.pageCount, { locale })}
             </FigureLine.Value>
           </FigureLine.Figure>
         </FigureLine.Root>
@@ -467,7 +466,7 @@ const DropOffContent = async ({ params, searchParams }: DropOffPageProps) => {
                     </Suspense>
                   </Table.Cell>
                   <Table.Cell>
-                    {formatCount(row.readerCount, locale)}
+                    {formatCount(row.readerCount, { locale })}
                   </Table.Cell>
                   <Table.Cell>
                     <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
@@ -478,7 +477,9 @@ const DropOffContent = async ({ params, searchParams }: DropOffPageProps) => {
                       />
                     </Suspense>
                   </Table.Cell>
-                  <Table.Cell>{formatCount(row.leftCount, locale)}</Table.Cell>
+                  <Table.Cell>
+                    {formatCount(row.leftCount, { locale })}
+                  </Table.Cell>
                 </Table.Row>
               ))
             )}

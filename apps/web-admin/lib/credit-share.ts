@@ -48,13 +48,6 @@ export const shareBpsToPercentText = (bps: number): string => {
   return `${whole}.${String(fraction).padStart(2, "0").replace(/0$/u, "")}`;
 };
 
-/** A share for display, in the viewer's locale: `33.33%`. */
-export const formatShareBps = (bps: number, intlLocale: string): string =>
-  new Intl.NumberFormat(intlLocale, {
-    maximumFractionDigits: 2,
-    style: "percent",
-  }).format(bps / MAX_CREDIT_SHARE_BPS);
-
 export interface CreditShareTotal {
   /** Some box holds text that is not a share, so no total can be trusted. */
   hasInvalid: boolean;
