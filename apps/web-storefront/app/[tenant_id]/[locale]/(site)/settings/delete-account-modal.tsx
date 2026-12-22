@@ -1,8 +1,9 @@
 "use client";
 
+import { Button, buttonVariants } from "@publira/ui-components/button";
+import * as Dialog from "@publira/ui-components/dialog";
 import * as PasswordInput from "@publira/ui-components/password-input";
 import { cn } from "@publira/utils";
-import { useCallback, useState } from "react";
 import type { ReactNode } from "react";
 
 import { ClientMessage } from "#components/client-message";
@@ -30,8 +31,10 @@ interface DeleteAccountModalProps {
   hasPassword: boolean;
 }
 
-const confirmButtonClassName = cn(
-  "inline-flex w-full justify-center rounded-md border border-border bg-background px-4 py-2 text-sm font-medium hover:bg-muted"
+const CancelButton = () => (
+  <Dialog.Close render={<Button type="button" variant="outline" />}>
+    <ClientMessage message="storefront.settings.cancel" />
+  </Dialog.Close>
 );
 
 const ProviderConfirmFields = ({
@@ -59,35 +62,21 @@ export const DeleteAccountModal = ({
   hasPassword,
 }: DeleteAccountModalProps) => {
   const tenantId = useTenantId();
-  const [open, setOpen] = useState(false);
-  const openModal = useCallback(() => setOpen(true), []);
-  const closeModal = useCallback(() => setOpen(false), []);
 
   return (
-    <>
-      <button
-        className="inline-flex rounded-md bg-destructive px-4 py-2 text-sm font-medium text-destructive-foreground hover:opacity-90"
-        onClick={openModal}
-        type="button"
-      >
+    <Dialog.Root>
+      <Dialog.Trigger render={<Button type="button" variant="destructive" />}>
         <ClientMessage message="storefront.settings.delete_open" />
-      </button>
-
-      {open ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-          <dialog
-            aria-labelledby="delete-account-modal-title"
-            className="relative m-0 max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-surface border border-border bg-card p-6 shadow-floating open:flex open:flex-col"
-            open
-          >
-            <h3
-              className="text-lg font-semibold text-destructive"
-              id="delete-account-modal-title"
-            >
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Backdrop />
+        <Dialog.Viewport>
+          <Dialog.Popup className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
+            <Dialog.Title className="text-lg font-semibold text-destructive">
               <ClientMessage message="storefront.settings.delete_confirm_title" />
-            </h3>
+            </Dialog.Title>
             {children}
-            <p className="mt-4 text-sm text-muted-foreground">
+            <Dialog.Description className="mt-4 text-sm text-muted-foreground">
               {hasPassword ? (
                 <ClientMessage message="storefront.settings.delete_confirm_description" />
               ) : null}
@@ -97,7 +86,7 @@ export const DeleteAccountModal = ({
               {hasPassword || canConfirmWithPasskey ? null : (
                 <ClientMessage message="storefront.settings.delete_confirm_with_provider" />
               )}
-            </p>
+            </Dialog.Description>
 
             {hasPassword ? (
               <form action={deleteAction} className="mt-5 space-y-4">
@@ -126,21 +115,12 @@ export const DeleteAccountModal = ({
                   </PasswordInput.Root>
                 </div>
 
-                <div className="flex justify-end gap-2 pt-2">
-                  <button
-                    className="inline-flex rounded-md border border-border bg-background px-4 py-2 text-sm font-medium hover:bg-muted"
-                    onClick={closeModal}
-                    type="button"
-                  >
-                    <ClientMessage message="storefront.settings.cancel" />
-                  </button>
-                  <button
-                    className="inline-flex rounded-md bg-destructive px-4 py-2 text-sm font-medium text-destructive-foreground hover:opacity-90"
-                    type="submit"
-                  >
+                <Dialog.Footer>
+                  <CancelButton />
+                  <Button type="submit" variant="destructive">
                     <ClientMessage message="storefront.settings.delete_submit" />
-                  </button>
-                </div>
+                  </Button>
+                </Dialog.Footer>
               </form>
             ) : (
               <div className="mt-5 space-y-3">
@@ -154,7 +134,10 @@ export const DeleteAccountModal = ({
                       confirm={deleteAccountWithPasskeyAction}
                     >
                       <PasskeyConfirmation.Submit
-                        className={confirmButtonClassName}
+                        className={cn(
+                          buttonVariants({ variant: "outline" }),
+                          "w-full"
+                        )}
                       >
                         <ClientMessage message="storefront.settings.delete_with_passkey" />
                       </PasskeyConfirmation.Submit>
@@ -168,9 +151,9 @@ export const DeleteAccountModal = ({
                       provider="apple"
                       tenantId={tenantId}
                     />
-                    <button className={confirmButtonClassName} type="submit">
+                    <Button className="w-full" type="submit" variant="outline">
                       <ClientMessage message="storefront.settings.delete_with_apple" />
-                    </button>
+                    </Button>
                   </form>
                 ) : null}
                 {canConfirmWithGoogle ? (
@@ -179,9 +162,9 @@ export const DeleteAccountModal = ({
                       provider="google"
                       tenantId={tenantId}
                     />
-                    <button className={confirmButtonClassName} type="submit">
+                    <Button className="w-full" type="submit" variant="outline">
                       <ClientMessage message="storefront.settings.delete_with_google" />
-                    </button>
+                    </Button>
                   </form>
                 ) : null}
                 {canConfirmWithApple ||
@@ -191,20 +174,14 @@ export const DeleteAccountModal = ({
                     <ClientMessage message="storefront.settings.delete_no_provider" />
                   </p>
                 )}
-                <div className="flex justify-end pt-2">
-                  <button
-                    className="inline-flex rounded-md border border-border bg-background px-4 py-2 text-sm font-medium hover:bg-muted"
-                    onClick={closeModal}
-                    type="button"
-                  >
-                    <ClientMessage message="storefront.settings.cancel" />
-                  </button>
-                </div>
+                <Dialog.Footer>
+                  <CancelButton />
+                </Dialog.Footer>
               </div>
             )}
-          </dialog>
-        </div>
-      ) : null}
-    </>
+          </Dialog.Popup>
+        </Dialog.Viewport>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 };
