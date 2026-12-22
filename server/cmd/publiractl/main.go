@@ -5,15 +5,17 @@
 // Every word is looked up in one tree of command groups, rootGroup, which also
 // gives each level its usage text and every command its exit status. The first
 // argument names a group, or setup. db applies db/migrations to the database
-// PUBLIRA_DB_URL names, creates the login roles every process connects as, and
-// reports its schema version. job runs one of the worker's maintenance jobs by
+// PUBLIRA_DB_URL names, creates the login roles every process connects as,
+// reports its schema version, seals every stored secret again with the primary
+// encryption key, and derives their hints again. job runs one of the worker's maintenance jobs by
 // hand: the second argument names the job, which is configured through
 // environment variables, rebuilds, purges, or closes a period of data once, and
 // exits.
 //
 // The settings and provisioning groups change what the Platform Console
 // changes. They connect as PUBLIRA_PLATFORM_DB_URL, take a secret only from a
-// masked prompt, stdin, or a file, and file their audit entries under
+// masked prompt, stdin, a file, or an environment variable a flag names, never
+// as an argument, and file their audit entries under
 // auditlog.SystemPlatformActor. setup runs them in order, asking for what an
 // install needs to serve its first tenant.
 package main

@@ -20,7 +20,7 @@ var platformGroup = commandGroup{
 	name:    "platform",
 	summary: "Save the platform's default locale, the time zone new tenants start on, and the currency of a tenant with no payment settings",
 	commands: []command{
-		{name: "set", summary: "Save the flags given over the platform defaults, keeping the other value", setup: setupPlatformSet},
+		{name: "set", summary: "Save the flags given over the platform defaults, keeping every other value", setup: setupPlatformSet},
 		{name: "show", summary: "Print the platform defaults", setup: setupPlatformShow},
 	},
 }
