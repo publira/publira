@@ -95,17 +95,45 @@ func (g *Guard) Allow(ctx context.Context, scope, address string) error {
 // of them or none. When one is refused, everything the request spent is given
 // back, since none of its mail is sent.
 func (g *Guard) AllowEach(ctx context.Context, scope string, addresses []string) error {
-	policy, err := g.resolve(ctx, scope)
+	resolved, err := g.Resolve(ctx, scope)
 	if err != nil {
 		return err
 	}
+	return resolved.AllowEach(ctx, addresses)
+}
+
+// Resolved is a guard with its limits already read, for one scope.
+//
+// The limits are a database read, and a caller that charges inside a
+// transaction — once its own checks have passed and before its first write —
+// reads them first: a charge that waited for a second connection of the pool
+// while its transaction held one, and the locks it took, could wait on the
+// very transactions that wait on it.
+type Resolved struct {
+	guard  *Guard
+	policy platformpolicy.Policy
+	scope  string
+}
+
+// Resolve reads the limits of scope, and answers what [Guard.AllowEach] does
+// when they cannot be read.
+func (g *Guard) Resolve(ctx context.Context, scope string) (Resolved, error) {
+	policy, err := g.resolve(ctx, scope)
+	if err != nil {
+		return Resolved{}, err
+	}
+	return Resolved{guard: g, policy: policy, scope: scope}, nil
+}
+
+// AllowEach is [Guard.AllowEach] under the limits r read.
+func (r Resolved) AllowEach(ctx context.Context, addresses []string) error {
 	var spent []ratelimit.Decision
 	for _, address := range addresses {
-		decisions, err := g.charge(ctx, policy, scope, address)
+		decisions, err := r.guard.charge(ctx, r.policy, r.scope, address)
 		spent = append(spent, decisions...)
 		if err != nil {
 			for _, decision := range spent {
-				g.limiter.Refund(ctx, decision)
+				r.guard.limiter.Refund(ctx, decision)
 			}
 			return err
 		}

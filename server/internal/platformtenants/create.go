@@ -165,7 +165,12 @@ type Created struct {
 // A domain, admin domain, or image domain another tenant serves, as its
 // domain, its console host, or its image host, is refused with a
 // [*fielderr.Conflict]; anything else is a failure of the database.
-func Create(ctx context.Context, tx *sql.Tx, logger *slog.Logger, actor auditlog.PlatformActor, c Creation) (Created, error) {
+//
+// charge, when it is not nil, is called once those hosts are cleared and
+// before the first write, and an error it returns is returned as it is. An
+// adapter that mails the initial administrators spends its mail allowance
+// there, so a creation refused for a host in use spends none of it.
+func Create(ctx context.Context, tx *sql.Tx, logger *slog.Logger, actor auditlog.PlatformActor, c Creation, charge func(context.Context) error) (Created, error) {
 	q := dbmodels.New(tx)
 
 	tenantID, err := uuid.NewV7()
@@ -183,6 +188,11 @@ func Create(ctx context.Context, tx *sql.Tx, logger *slog.Logger, actor auditlog
 	}
 	if err := checkHosts(ctx, q, tenantID, c.domain, c.adminDomain, c.imageDomain); err != nil {
 		return Created{}, err
+	}
+	if charge != nil {
+		if err := charge(ctx); err != nil {
+			return Created{}, err
+		}
 	}
 
 	tenant, err := publicid.InsertTx(ctx, tx, func(publicID string) (dbmodels.Tenant, error) {

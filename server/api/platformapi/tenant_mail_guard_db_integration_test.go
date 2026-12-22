@@ -170,3 +170,38 @@ func TestDBCreateTenantInitialAdminMailStopsAtTheAddressLimit(t *testing.T) {
 		t.Fatalf("queued invitation mails = %d, want the one the allowance paid for", got)
 	}
 }
+
+// A creation refused for a host another tenant serves sends no invitation, so
+// it spends no allowance: the address it named can still be invited by the
+// next creation.
+func TestDBCreateTenantRefusedForAHostInUseSpendsNoMailAllowance(t *testing.T) {
+	t.Parallel()
+
+	ts, pg := newDBIntegrationEnvWithMailGuard(t, mailGuardWith(platformpolicy.HourDay{PerHour: 1, PerDay: 100}, platformpolicy.HourDay{PerHour: 1, PerDay: 100}))
+	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
+	pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
+	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+
+	createTenant := func(domain string) error {
+		_, err := client.CreateTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.CreateTenantRequest{
+			DefaultLocale:      "en",
+			Name:               domain,
+			Domain:             domain,
+			InitialAdminEmails: []string{"admin@example.com"},
+		})
+		return err
+	}
+
+	for attempt := 1; attempt <= 2; attempt++ {
+		if err := createTenant("tenant-a.example.com"); connect.CodeOf(err) != connect.CodeAlreadyExists {
+			t.Fatalf("CreateTenant on a host in use, attempt %d: code = %v, want already_exists (err=%v)", attempt, connect.CodeOf(err), err)
+		}
+	}
+
+	if err := createTenant("tenant-b.example.com"); err != nil {
+		t.Fatalf("CreateTenant on a free host after the refusals: %v", err)
+	}
+	if got := countOutboxEvents(t, pg, outbox.EventTypeTenantAdminInvitationEmail); got != 1 {
+		t.Fatalf("queued invitation mails = %d, want the created tenant's one", got)
+	}
+}
