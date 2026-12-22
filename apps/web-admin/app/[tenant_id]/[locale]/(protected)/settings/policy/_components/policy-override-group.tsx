@@ -32,12 +32,24 @@ const usePolicyOverride = () => {
 const PolicyOverrideGroup = ({
   children,
   initialUseDefault,
+  onUseDefaultChange,
 }: {
   children: ReactNode;
   initialUseDefault: boolean;
+  onUseDefaultChange?: (useDefault: boolean) => void;
 }) => {
   const [useDefault, setUseDefault] = useState(initialUseDefault);
-  const context = useMemo(() => ({ setUseDefault, useDefault }), [useDefault]);
+
+  const context = useMemo(
+    () => ({
+      setUseDefault: (next: boolean) => {
+        setUseDefault(next);
+        onUseDefaultChange?.(next);
+      },
+      useDefault,
+    }),
+    [onUseDefaultChange, useDefault]
+  );
 
   return (
     <PolicyOverrideContext value={context}>

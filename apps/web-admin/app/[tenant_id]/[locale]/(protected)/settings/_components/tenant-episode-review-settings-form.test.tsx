@@ -90,7 +90,7 @@ describe("TenantEpisodeReviewSettingsForm", () => {
     expect(requiredBox().ariaChecked).toBe(checked);
   });
 
-  it("posts review on once the box is ticked", async () => {
+  it("asks before turning review on, and posts it once confirmed", async () => {
     await renderCard(
       <TenantEpisodeReviewSettingsForm
         canEdit
@@ -102,10 +102,67 @@ describe("TenantEpisodeReviewSettingsForm", () => {
     fireEvent.click(requiredBox());
     fireEvent.click(submitButton());
 
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog.textContent).toContain(
+      "Saving submits every scheduled episode for review"
+    );
+    expect(save.formData).toBeUndefined();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save and require review" })
+    );
+
     await waitFor(() => {
       expect(save.formData?.get("episode_review_required")).toBe("on");
     });
     expect(save.formData?.get("tenant_id")).toBe("TENANT001");
+  });
+
+  it("asks before turning review off, and posts it once confirmed", async () => {
+    await renderCard(
+      <TenantEpisodeReviewSettingsForm
+        canEdit
+        initialEpisodeReviewRequired
+        tenantId="TENANT001"
+      />
+    );
+
+    fireEvent.click(requiredBox());
+    fireEvent.click(submitButton());
+
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog.textContent).toContain(
+      "Saving lets every scheduled episode be published at its time"
+    );
+    expect(save.formData).toBeUndefined();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save and stop requiring review" })
+    );
+
+    await waitFor(() => {
+      expect(save.formData).toBeDefined();
+    });
+    expect(save.formData?.has("episode_review_required")).toBe(false);
+  });
+
+  it("saves without asking when the box is back where it was", async () => {
+    await renderCard(
+      <TenantEpisodeReviewSettingsForm
+        canEdit
+        initialEpisodeReviewRequired
+        tenantId="TENANT001"
+      />
+    );
+
+    fireEvent.click(requiredBox());
+    fireEvent.click(requiredBox());
+    fireEvent.click(submitButton());
+
+    await waitFor(() => {
+      expect(save.formData?.get("episode_review_required")).toBe("on");
+    });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
   it("stays read-only for someone who is not a tenant admin", async () => {

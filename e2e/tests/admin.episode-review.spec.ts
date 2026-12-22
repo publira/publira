@@ -63,6 +63,10 @@ const turnReviewOn = async (admin: Page): Promise<void> => {
   await expect(required).toHaveAttribute("aria-checked", "false");
   await required.click();
   await admin.getByRole("button", { name: "Save the review setting" }).click();
+  await admin
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Save and require review" })
+    .click();
   await expect(admin.getByText("The review setting was saved.")).toBeVisible();
 };
 

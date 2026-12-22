@@ -3592,6 +3592,12 @@
         "required_label": "發布前必須審核",
         "required_description": "儲存章節的發布時間即會提交審核，只有在租戶管理員核准後才會在該時間發布。開啟後，所有已預約的章節都會提交審核；關閉後，所有已預約的章節都會按時發布。開啟期間，只有租戶管理員才能變更已發布章節的頁面、標題、價格、版面、封面圖、署名以及顯示位置和販售位置。",
         "load_error_hint": "此時儲存會覆蓋已儲存的設定，請先重新載入頁面，再進行修改。",
+        "confirm_on_title": "要將所有已預約的章節提交審核嗎？",
+        "confirm_on_description": "儲存後，所有已預約的章節都會提交審核，在租戶管理員核准之前不會發布。",
+        "confirm_on_action": "儲存並要求審核",
+        "confirm_off_title": "要不經審核就發布已預約的章節嗎？",
+        "confirm_off_description": "儲存後，所有已預約的章節都會按時發布，包括仍在審核中或已退回的章節。",
+        "confirm_off_action": "儲存並取消審核要求",
         "submit": "儲存審核設定",
         "saved": "審核設定已儲存。",
         "load_failed": "無法載入審核設定。請稍後再試。",
@@ -4890,6 +4896,9 @@
           "load_failed": "無法載入保留期限。請稍後再試。",
           "save_failed": "無法儲存保留期限。請稍後再試。",
           "load_error_hint": "此時儲存會覆蓋已儲存的期限。請先重新載入頁面再進行變更。",
+          "confirm_title": "要刪除較早的記錄嗎？",
+          "confirm_description": "儲存後，以下記錄的保留期限會縮短。超出新期限的記錄將在下次清除時刪除，且無法復原。",
+          "confirm_action": "儲存並刪除",
           "validation": {
             "days_invalid": "請為{$setting}輸入1至36500之間的整數天數。",
             "content_event_days_invalid": "請為{$setting}輸入30至36500之間的整數天數。推薦和統計是根據這些事件產生的，因此至少保留30天。"

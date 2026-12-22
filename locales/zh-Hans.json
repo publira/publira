@@ -3592,6 +3592,12 @@
         "required_label": "发布前必须审核",
         "required_description": "保存章节的发布时间即会提交审核，只有在租户管理员批准后才会在该时间发布。开启后，所有已预约的章节都会提交审核；关闭后，所有已预约的章节都会按时发布。开启期间，只有租户管理员才能更改已发布章节的页面、标题、价格、布局、封面图、署名以及显示位置和销售位置。",
         "load_error_hint": "此时保存会覆盖已保存的设置，请先重新加载页面，然后再修改。",
+        "confirm_on_title": "要将所有已预约的章节提交审核吗？",
+        "confirm_on_description": "保存后，所有已预约的章节都会提交审核，在租户管理员批准之前不会发布。",
+        "confirm_on_action": "保存并要求审核",
+        "confirm_off_title": "要不经审核就发布已预约的章节吗？",
+        "confirm_off_description": "保存后，所有已预约的章节都会按时发布，包括仍在审核中或已退回的章节。",
+        "confirm_off_action": "保存并取消审核要求",
         "submit": "保存审核设置",
         "saved": "审核设置已保存。",
         "load_failed": "无法加载审核设置。请稍后再试。",
@@ -4890,6 +4896,9 @@
           "load_failed": "无法加载保留期限。请稍后重试。",
           "save_failed": "无法保存保留期限。请稍后重试。",
           "load_error_hint": "此时保存会覆盖已保存的期限。请先重新加载页面再进行更改。",
+          "confirm_title": "要删除较早的记录吗？",
+          "confirm_description": "保存后，以下记录的保留期限会缩短。超出新期限的记录将在下次清除时删除，且无法恢复。",
+          "confirm_action": "保存并删除",
           "validation": {
             "days_invalid": "请为{$setting}输入1至36500之间的整数天数。",
             "content_event_days_invalid": "请为{$setting}输入30至36500之间的整数天数。推荐和统计基于这些事件生成，因此至少保留30天。"

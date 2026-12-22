@@ -103,6 +103,11 @@ test.describe("tenant policy settings", () => {
     await page
       .getByRole("button", { name: "Save the retention periods" })
       .click();
+    // Shorter than the platform's period, so the next purge deletes more.
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Save and delete" })
+      .click();
     await expect(page.getByText(RETENTION_SAVED)).toBeVisible();
 
     expect(savedWithdrawnCommentDays()).toBe("30");
