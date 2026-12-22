@@ -135,7 +135,7 @@ String? appLocationFor(
   if (uri.scheme != 'https' && !(allowHttp && uri.scheme == 'http')) {
     return null;
   }
-  if (!_hostMatches(uri.host, tenantHost)) {
+  if (!hostMatches(uri.host, tenantHost)) {
     return null;
   }
   return _openableLocation(
@@ -219,7 +219,7 @@ String stripLocalePrefix(String pathname) {
 /// `android:host` of the App Links filters, the `applinks:` associated
 /// domain), and the link only picks an in-app path whose content comes
 /// from the pinned tenant whatever port it named.
-bool _hostMatches(String incomingHost, String tenantHost) {
+bool hostMatches(String incomingHost, String tenantHost) {
   final configured = tenantHost.trim().toLowerCase();
   if (configured.isEmpty) {
     return false;

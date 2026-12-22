@@ -70,14 +70,7 @@ TenantLinkDestination? tenantLinkDestination(
     if (location != null) {
       return InAppDestination(location);
     }
-    final page = site.uriFor(bare, locale: locale);
-    return SitePathDestination(
-      path: bare,
-      url: page.replace(
-        query: path.hasQuery ? path.query : null,
-        fragment: path.hasFragment ? path.fragment : null,
-      ),
-    );
+    return _sitePathDestination(path, site: site, locale: locale);
   }
   if (!trimmed.startsWith('https://') && !trimmed.startsWith('http://')) {
     return null;
@@ -92,8 +85,28 @@ TenantLinkDestination? tenantLinkDestination(
   if (location != null) {
     return InAppDestination(location);
   }
-  if (url.host.toLowerCase() == site.host.split(':').first.toLowerCase()) {
-    return SitePathDestination(path: stripLocalePrefix(url.path), url: url);
+  if (hostMatches(url.host, site.host)) {
+    return _sitePathDestination(url, site: site, locale: locale);
   }
   return ExternalDestination(url);
+}
+
+/// The page [link] names on [site], rebuilt on the site's own origin in
+/// [locale]: a path and a full URL of the same page open the same address,
+/// whatever scheme, port, or locale prefix the tenant typed.
+SitePathDestination _sitePathDestination(
+  Uri link, {
+  required PublicSite site,
+  required String locale,
+}) {
+  final path = stripLocalePrefix(link.path);
+  return SitePathDestination(
+    path: path,
+    url: site
+        .uriFor(path, locale: locale)
+        .replace(
+          query: link.hasQuery ? link.query : null,
+          fragment: link.hasFragment ? link.fragment : null,
+        ),
+  );
 }

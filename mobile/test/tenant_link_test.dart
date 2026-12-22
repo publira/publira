@@ -50,8 +50,31 @@ void main() {
       ));
       expect(sitePath('https://shop.example/ko/privacy'), (
         '/privacy',
-        Uri.parse('https://shop.example/ko/privacy'),
+        Uri.parse('https://shop.example/privacy'),
       ));
+    });
+
+    test('opens a full URL on the tenant host as the path it names', () {
+      final about = ('/about', Uri.parse('https://shop.example/en/about'));
+      expect(sitePath('/ja/about', locale: 'en'), about);
+      for (final written in [
+        'http://shop.example/ja/about',
+        'https://shop.example/about',
+        'https://SHOP.example:8443/ko/about',
+      ]) {
+        expect(sitePath(written, locale: 'en'), about, reason: written);
+      }
+      expect(sitePath('http://shop.example/ja/legal/terms?tab=faq#fees'), (
+        '/legal/terms',
+        Uri.parse('https://shop.example/legal/terms?tab=faq#fees'),
+      ));
+    });
+
+    test('takes a longer host name for another site', () {
+      expect(
+        external('https://shop.example.evil.test/about'),
+        Uri.parse('https://shop.example.evil.test/about'),
+      );
     });
 
     test('hands another site to the browser', () {
