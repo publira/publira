@@ -145,14 +145,9 @@ const buildUsersPageHrefs = (
 };
 
 const buildSummaryText = async (
-  result: ListPlatformEndUsersResult,
   usersLength: number,
   locale: Locale
 ): Promise<string> => {
-  if (!result.ok) {
-    return "-";
-  }
-
   const t = await getMessagesFor(locale);
 
   return t("platform.users.showing", { count: String(usersLength) });
@@ -407,14 +402,12 @@ const UsersTableSection = async ({
   emptyCause,
   hideEmptyMessage = false,
   locale,
-  result,
   timeZone,
   users,
 }: {
   emptyCause: EmptyListCause;
   hideEmptyMessage?: boolean;
   locale: Locale;
-  result: ListPlatformEndUsersResult;
   timeZone: string;
   users: PlatformEndUserSummary[];
 }) => {
@@ -448,62 +441,57 @@ const UsersTableSection = async ({
         </Table.Row>
       </Table.Header>
       <Table.Body>
-        {result.ok && users.length === 0 && !hideEmptyMessage ? (
+        {users.length === 0 && !hideEmptyMessage ? (
           <Table.Row>
             <Table.Cell className="text-muted-foreground" colSpan={5}>
               {await buildEmptyMessage(emptyCause, locale)}
             </Table.Cell>
           </Table.Row>
         ) : null}
-        {result.ok
-          ? users.map((user) => (
-              <Table.Row key={user.publicId}>
-                <Table.Cell className="font-medium">
-                  {user.name || t("platform.common.unset")}
-                </Table.Cell>
-                <Table.Cell>
-                  {user.tenantPublicId ? (
-                    <Link
-                      className="underline-offset-4 hover:underline"
-                      href={`/tenants/${user.tenantPublicId}`}
-                    >
-                      {user.tenantName || user.tenantPublicId}
-                    </Link>
-                  ) : (
-                    t("platform.users.no_tenant")
-                  )}
-                </Table.Cell>
-                <Table.Cell>
-                  {formatDate(user.createdAt, {
-                    fallback: t("platform.common.unset"),
-                    locale,
-                    timeZone,
-                  })}
-                </Table.Cell>
-                <Table.Cell>
-                  <Badge
-                    tone={getEndUserStatusTone(user.status)}
-                    variant="outline"
-                  >
-                    <EndUserStatusCell locale={locale} status={user.status} />
-                  </Badge>
-                </Table.Cell>
-                <Table.Cell>
-                  <Suspense
-                    fallback={<SkeletonButton className="w-38" size="sm" />}
-                  >
-                    <LinkButton
-                      render={<Link href={`/users/${user.publicId}`} />}
-                      size="sm"
-                      variant="outline"
-                    >
-                      <Message message="platform.common.detail" />
-                    </LinkButton>
-                  </Suspense>
-                </Table.Cell>
-              </Table.Row>
-            ))
-          : null}
+        {users.map((user) => (
+          <Table.Row key={user.publicId}>
+            <Table.Cell className="font-medium">
+              {user.name || t("platform.common.unset")}
+            </Table.Cell>
+            <Table.Cell>
+              {user.tenantPublicId ? (
+                <Link
+                  className="underline-offset-4 hover:underline"
+                  href={`/tenants/${user.tenantPublicId}`}
+                >
+                  {user.tenantName || user.tenantPublicId}
+                </Link>
+              ) : (
+                t("platform.users.no_tenant")
+              )}
+            </Table.Cell>
+            <Table.Cell>
+              {formatDate(user.createdAt, {
+                fallback: t("platform.common.unset"),
+                locale,
+                timeZone,
+              })}
+            </Table.Cell>
+            <Table.Cell>
+              <Badge tone={getEndUserStatusTone(user.status)} variant="outline">
+                <EndUserStatusCell locale={locale} status={user.status} />
+              </Badge>
+            </Table.Cell>
+            <Table.Cell>
+              <Suspense
+                fallback={<SkeletonButton className="w-38" size="sm" />}
+              >
+                <LinkButton
+                  render={<Link href={`/users/${user.publicId}`} />}
+                  size="sm"
+                  variant="outline"
+                >
+                  <Message message="platform.common.detail" />
+                </LinkButton>
+              </Suspense>
+            </Table.Cell>
+          </Table.Row>
+        ))}
       </Table.Body>
     </Table.Root>
   );
@@ -599,8 +587,6 @@ const UsersContent = async ({
         token: filters.token || undefined,
       });
 
-  const users = result.ok ? result.users : [];
-
   const emptyCause = emptyListCause(filters, tenantId);
 
   const { nextHref, previousHref } = buildUsersPageHrefs(
@@ -619,7 +605,30 @@ const UsersContent = async ({
         tenantMessages={tenantMessages}
       />
 
-      {result.ok ? null : (
+      {result.ok ? (
+        <>
+          <UsersTableSection
+            emptyCause={emptyCause}
+            hideEmptyMessage={pendingTenantPick}
+            locale={locale}
+            timeZone={timeZone}
+            users={result.users}
+          />
+
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs text-muted-foreground">
+              {pendingTenantPick
+                ? "-"
+                : await buildSummaryText(result.users.length, locale)}
+            </p>
+            <PaginationControls
+              aria-label={t("platform.users.pagination_aria")}
+              nextHref={nextHref}
+              previousHref={previousHref}
+            />
+          </div>
+        </>
+      ) : (
         <SectionError.Root>
           <SectionError.Heading>
             <SectionError.Title>
@@ -633,28 +642,6 @@ const UsersContent = async ({
           </SectionError.Heading>
         </SectionError.Root>
       )}
-
-      <UsersTableSection
-        emptyCause={emptyCause}
-        hideEmptyMessage={pendingTenantPick}
-        locale={locale}
-        result={result}
-        timeZone={timeZone}
-        users={users}
-      />
-
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-muted-foreground">
-          {pendingTenantPick
-            ? "-"
-            : await buildSummaryText(result, users.length, locale)}
-        </p>
-        <PaginationControls
-          aria-label={t("platform.users.pagination_aria")}
-          nextHref={nextHref}
-          previousHref={previousHref}
-        />
-      </div>
     </div>
   );
 };

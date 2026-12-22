@@ -146,7 +146,85 @@ const TenantsContent = async ({
         ) : null}
       </Form>
 
-      {result.ok ? null : (
+      {result.ok ? (
+        <>
+          <Table.Root>
+            <Table.Header>
+              <Table.Row>
+                <Table.Head>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                    <Message message="platform.tenants.columns_tenant" />
+                  </Suspense>
+                </Table.Head>
+                <Table.Head className="w-40">
+                  <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                    <Message message="platform.tenants.columns_status" />
+                  </Suspense>
+                </Table.Head>
+                <Table.Head className="w-52">
+                  <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                    <Message message="platform.tenants.columns_created" />
+                  </Suspense>
+                </Table.Head>
+                <Table.Head className="w-40" />
+              </Table.Row>
+            </Table.Header>
+            <Table.Body>
+              {result.tenants.length === 0 ? (
+                <Table.Row>
+                  <Table.Cell className="text-muted-foreground" colSpan={4}>
+                    {filters.name || filters.status
+                      ? t("platform.tenants.empty_filtered")
+                      : t("platform.tenants.empty")}
+                  </Table.Cell>
+                </Table.Row>
+              ) : null}
+              {result.tenants.map((tenant) => (
+                <Table.Row key={tenant.publicId}>
+                  <Table.Cell className="font-medium">{tenant.name}</Table.Cell>
+                  <Table.Cell>
+                    <Badge
+                      tone={getTenantStatusTone(tenant.status)}
+                      variant="outline"
+                    >
+                      <TenantStatusCell
+                        locale={locale}
+                        status={tenant.status}
+                      />
+                    </Badge>
+                  </Table.Cell>
+                  <Table.Cell>
+                    {formatDateTime(tenant.createdAt, {
+                      fallback: t("platform.common.unset"),
+                      locale,
+                      timeZone,
+                    })}
+                  </Table.Cell>
+                  <Table.Cell>
+                    <Suspense
+                      fallback={<SkeletonButton className="w-38" size="sm" />}
+                    >
+                      <LinkButton
+                        render={<Link href={`/tenants/${tenant.publicId}`} />}
+                        size="sm"
+                        variant="outline"
+                      >
+                        <Message message="platform.common.detail" />
+                      </LinkButton>
+                    </Suspense>
+                  </Table.Cell>
+                </Table.Row>
+              ))}
+            </Table.Body>
+          </Table.Root>
+
+          <PaginationControls
+            aria-label={t("platform.tenants.pagination_aria")}
+            nextHref={nextHref}
+            previousHref={previousHref}
+          />
+        </>
+      ) : (
         <SectionError.Root>
           <SectionError.Heading>
             <SectionError.Title>
@@ -160,80 +238,6 @@ const TenantsContent = async ({
           </SectionError.Heading>
         </SectionError.Root>
       )}
-
-      <Table.Root>
-        <Table.Header>
-          <Table.Row>
-            <Table.Head>
-              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                <Message message="platform.tenants.columns_tenant" />
-              </Suspense>
-            </Table.Head>
-            <Table.Head className="w-40">
-              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                <Message message="platform.tenants.columns_status" />
-              </Suspense>
-            </Table.Head>
-            <Table.Head className="w-52">
-              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                <Message message="platform.tenants.columns_created" />
-              </Suspense>
-            </Table.Head>
-            <Table.Head className="w-40" />
-          </Table.Row>
-        </Table.Header>
-        <Table.Body>
-          {result.ok && result.tenants.length === 0 ? (
-            <Table.Row>
-              <Table.Cell className="text-muted-foreground" colSpan={4}>
-                {filters.name || filters.status
-                  ? t("platform.tenants.empty_filtered")
-                  : t("platform.tenants.empty")}
-              </Table.Cell>
-            </Table.Row>
-          ) : null}
-          {result.ok &&
-            result.tenants.map((tenant) => (
-              <Table.Row key={tenant.publicId}>
-                <Table.Cell className="font-medium">{tenant.name}</Table.Cell>
-                <Table.Cell>
-                  <Badge
-                    tone={getTenantStatusTone(tenant.status)}
-                    variant="outline"
-                  >
-                    <TenantStatusCell locale={locale} status={tenant.status} />
-                  </Badge>
-                </Table.Cell>
-                <Table.Cell>
-                  {formatDateTime(tenant.createdAt, {
-                    fallback: t("platform.common.unset"),
-                    locale,
-                    timeZone,
-                  })}
-                </Table.Cell>
-                <Table.Cell>
-                  <Suspense
-                    fallback={<SkeletonButton className="w-38" size="sm" />}
-                  >
-                    <LinkButton
-                      render={<Link href={`/tenants/${tenant.publicId}`} />}
-                      size="sm"
-                      variant="outline"
-                    >
-                      <Message message="platform.common.detail" />
-                    </LinkButton>
-                  </Suspense>
-                </Table.Cell>
-              </Table.Row>
-            ))}
-        </Table.Body>
-      </Table.Root>
-
-      <PaginationControls
-        aria-label={t("platform.tenants.pagination_aria")}
-        nextHref={nextHref}
-        previousHref={previousHref}
-      />
     </div>
   );
 };

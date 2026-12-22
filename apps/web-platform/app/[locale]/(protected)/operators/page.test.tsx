@@ -1,0 +1,92 @@
+// @vitest-environment jsdom
+
+import { cleanup, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { listPlatformOperators } from "#lib/operators";
+import type { PlatformOperatorSummary } from "#lib/operators";
+import { renderServerComponent } from "#lib/render-server-component";
+
+import OperatorsPage from "./page";
+
+vi.mock("#lib/locale", async () => {
+  const { loadPlatformMessages } = await import("#lib/messages");
+
+  return { getLocale: () => Promise.resolve("en"), loadPlatformMessages };
+});
+
+vi.mock("#lib/operators", () => ({
+  listPlatformOperators: vi.fn(),
+}));
+
+// The Help link reads the platform's Help policy through a cached read,
+// which needs the Cache Components runtime; its own tests cover it.
+vi.mock("#components/console-help-link", () => ({
+  ConsoleHelpLink: () => null,
+}));
+
+vi.mock("next/link", () => ({
+  default: ({ children, href, ...props }: React.ComponentProps<"a">) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
+}));
+
+const OPERATOR = {
+  createdAt: "2026-01-02T03:04:05Z",
+  email: "avery.quinn@example.com",
+  id: "11111111-1111-4111-8111-111111111111",
+  name: "Avery Quinn",
+  publicId: "operator_001",
+  role: "platform_super_admin",
+  status: "active",
+} satisfies PlatformOperatorSummary;
+
+const renderPage = () =>
+  renderServerComponent(
+    <OperatorsPage
+      params={Promise.resolve({ locale: "en" })}
+      searchParams={Promise.resolve({})}
+    />
+  );
+
+afterEach(() => {
+  cleanup();
+});
+
+describe("OperatorsPage", () => {
+  it("shows the list and its pager once the read succeeds", async () => {
+    vi.mocked(listPlatformOperators).mockResolvedValue({
+      nextToken: "",
+      ok: true,
+      previousToken: "",
+      operators: [OPERATOR],
+    });
+
+    await renderPage();
+
+    expect(screen.getByRole("table")).toBeDefined();
+    expect(
+      screen.getByRole("navigation", { name: "Operator list pagination" })
+    ).toBeDefined();
+    expect(screen.queryByText("Could not display operators")).toBeNull();
+  });
+
+  it("replaces the list with its error when the read fails", async () => {
+    vi.mocked(listPlatformOperators).mockResolvedValue({
+      message: "The service is unavailable.",
+      nextToken: "",
+      ok: false,
+      previousToken: "",
+      operators: [],
+    });
+
+    await renderPage();
+
+    expect(screen.getByText("Could not display operators")).toBeDefined();
+    expect(screen.getByText("The service is unavailable.")).toBeDefined();
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.queryByRole("navigation")).toBeNull();
+  });
+});
