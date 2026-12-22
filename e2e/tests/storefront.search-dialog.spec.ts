@@ -14,7 +14,9 @@ const KEYWORD = "Seed";
 
 /**
  * Whether the element that holds focus draws something to say so: a ring,
- * which the design writes as a box shadow, or the browser's own outline.
+ * which the design writes as a box shadow, a border in the ring's color, which
+ * is how the dialog's keyword field underlines itself, or the browser's own
+ * outline.
  */
 const focusIsVisible = (page: Page): Promise<boolean> =>
   page.evaluate(() => {
@@ -26,7 +28,21 @@ const focusIsVisible = (page: Page): Promise<boolean> =>
 
     const style = getComputedStyle(element);
 
-    return style.boxShadow !== "none" || style.outlineStyle !== "none";
+    // Read off an element, so that it comes back in the notation the border's
+    // color does.
+    const probe = document.createElement("span");
+    probe.style.color = "var(--color-ring)";
+    document.body.append(probe);
+    const ringColor = getComputedStyle(probe).color;
+    probe.remove();
+
+    return (
+      style.boxShadow !== "none" ||
+      style.outlineStyle !== "none" ||
+      (style.borderBottomStyle !== "none" &&
+        style.borderBottomWidth !== "0px" &&
+        style.borderBottomColor === ringColor)
+    );
   });
 
 /**
