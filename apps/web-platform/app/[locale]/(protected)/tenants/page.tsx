@@ -116,6 +116,7 @@ const TenantsContent = async ({
         key={`${filters.name}::${filters.status}`}
       >
         <Input
+          aria-label={t("platform.tenants.search")}
           className="w-64"
           defaultValue={filters.name}
           name="name"
@@ -123,6 +124,7 @@ const TenantsContent = async ({
           type="search"
         />
         <Select
+          aria-label={t("platform.common.status")}
           className="w-44"
           defaultValue={filters.status || undefined}
           items={statusSelectItems}

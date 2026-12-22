@@ -42,6 +42,7 @@ Follows the props of Base UI's `Select.Root`, except for:
 - `items` (required): the options, each a `{ label, value }` whose `value` is a string and whose `label` is any `ReactNode`. The component renders the trigger, the popup, and one item per entry itself, so it takes no `children`.
 - `placeholder`: shown in the trigger while nothing is selected.
 - `onValueChange`: called with the selected item's `value`, never `null`.
+- `aria-label`: the trigger's accessible name, for a select with no visible label, such as one in a filter bar. Inside a `Field`, `Field.Label` names it instead.
 - `className`: applied to the trigger.
 - `multiple`: not accepted; the component selects a single value.
 

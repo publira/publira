@@ -85,6 +85,22 @@ afterEach(() => {
 });
 
 describe("AuditLogsPage", () => {
+  it("names every filter", async () => {
+    vi.mocked(listPlatformAuditLogs).mockResolvedValue({
+      nextToken: "",
+      ok: true,
+      previousToken: "",
+      auditLogs: [],
+    });
+
+    await renderPage();
+
+    expect(screen.getByLabelText("From")).toBeDefined();
+    expect(screen.getByLabelText("To")).toBeDefined();
+    expect(screen.getByRole("combobox", { name: "Actor" })).toBeDefined();
+    expect(screen.getByRole("combobox", { name: "Action" })).toBeDefined();
+  });
+
   it("shows the list and its pager once the read succeeds", async () => {
     vi.mocked(listPlatformAuditLogs).mockResolvedValue({
       nextToken: "",

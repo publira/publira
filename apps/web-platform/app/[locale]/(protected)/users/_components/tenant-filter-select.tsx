@@ -11,10 +11,12 @@ import type { PlatformTenantFilterOption } from "#lib/users";
  * tenant back by to show it.
  */
 export const TenantFilterSelect = ({
+  "aria-label": ariaLabel,
   defaultTenantId,
   placeholder,
   tenants,
 }: {
+  "aria-label": string;
   defaultTenantId: string;
   placeholder: string;
   tenants: readonly PlatformTenantFilterOption[];
@@ -25,6 +27,7 @@ export const TenantFilterSelect = ({
   return (
     <>
       <Select
+        aria-label={ariaLabel}
         className="w-56"
         defaultValue={defaultTenantId || undefined}
         items={tenants.map((tenant) => ({

@@ -65,6 +65,22 @@ afterEach(() => {
 });
 
 describe("TenantsPage", () => {
+  it("names every filter", async () => {
+    vi.mocked(listPlatformTenants).mockResolvedValue({
+      nextToken: "",
+      ok: true,
+      previousToken: "",
+      tenants: [],
+    });
+
+    await renderPage();
+
+    expect(
+      screen.getByRole("searchbox", { name: "Search tenants" })
+    ).toBeDefined();
+    expect(screen.getByRole("combobox", { name: "Status" })).toBeDefined();
+  });
+
   it("shows the list and its pager once the read succeeds", async () => {
     vi.mocked(listPlatformTenants).mockResolvedValue({
       nextToken: "",
@@ -96,7 +112,9 @@ describe("TenantsPage", () => {
     expect(screen.getByText("Could not display tenants")).toBeDefined();
     expect(screen.getByText("The service is unavailable.")).toBeDefined();
     expect(screen.getByRole("button", { name: "Filter" })).toBeDefined();
-    expect(screen.getByRole("searchbox")).toBeDefined();
+    expect(
+      screen.getByRole("searchbox", { name: "Search tenants" })
+    ).toBeDefined();
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.queryByRole("navigation")).toBeNull();
   });

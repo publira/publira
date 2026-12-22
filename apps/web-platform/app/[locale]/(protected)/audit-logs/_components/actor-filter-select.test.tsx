@@ -10,18 +10,20 @@ vi.mock("@publira/ui-components/select", () => ({
   // One native select stands in for the Base UI one, which renders its
   // choice only once its popup has opened.
   Select: ({
+    "aria-label": ariaLabel,
     defaultValue,
     items,
     name,
     onValueChange,
   }: {
+    "aria-label": string;
     defaultValue?: string;
     items: readonly { label: ReactNode; value: string }[];
     name: string;
     onValueChange: (value: string) => void;
   }) => (
     <select
-      aria-label="Actor"
+      aria-label={ariaLabel}
       defaultValue={defaultValue}
       name={name}
       onChange={(event) => onValueChange(event.target.value)}
@@ -58,6 +60,7 @@ describe("ActorFilterSelect", () => {
     const { container, getByLabelText } = render(
       <form>
         <ActorFilterSelect
+          aria-label="Actor"
           allActorsLabel="All actors"
           defaultActorId={OPERATOR_A}
           operators={operators}
@@ -84,6 +87,7 @@ describe("ActorFilterSelect", () => {
     const { container, getByLabelText } = render(
       <form>
         <ActorFilterSelect
+          aria-label="Actor"
           allActorsLabel="All actors"
           defaultActorId={OPERATOR_A}
           operators={operators}
@@ -100,6 +104,7 @@ describe("ActorFilterSelect", () => {
     const { container } = render(
       <form>
         <ActorFilterSelect
+          aria-label="Actor"
           allActorsLabel="All actors"
           defaultActorId=""
           operators={operators}

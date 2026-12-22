@@ -16,10 +16,12 @@ export interface AuditActorOption {
  * primary key and as `actor_user_public_id` by public ID beside it.
  */
 export const ActorFilterSelect = ({
+  "aria-label": ariaLabel,
   allActorsLabel,
   defaultActorId,
   operators,
 }: {
+  "aria-label": string;
   /** The choice that drops the actor filter alone. */
   allActorsLabel: string;
   defaultActorId: string;
@@ -31,6 +33,7 @@ export const ActorFilterSelect = ({
   return (
     <>
       <Select
+        aria-label={ariaLabel}
         className="w-56"
         defaultValue={defaultActorId}
         items={[

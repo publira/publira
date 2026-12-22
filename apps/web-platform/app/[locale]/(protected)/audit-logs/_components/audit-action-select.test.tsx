@@ -45,6 +45,12 @@ const openOptionLabels = async () => {
 };
 
 describe("AuditActionSelect", () => {
+  it("is named by what it filters, whatever is chosen", async () => {
+    await renderInForm("");
+
+    expect(screen.getByRole("combobox", { name: "Action" })).toBeDefined();
+  });
+
   it("submits the applied action under the label that names it", async () => {
     const [option] = await getAuditActionOptions("en");
 
