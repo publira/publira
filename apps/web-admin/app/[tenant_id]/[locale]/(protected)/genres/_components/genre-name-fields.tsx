@@ -1,6 +1,7 @@
 import { getLocaleLabel } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import * as Field from "@publira/ui-components/field";
+import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
@@ -21,7 +22,7 @@ interface GenreNameFieldsProps {
   /**
    * The languages the site offers, or `null` when they cannot be read: a field
    * for a language the site does not offer would only save into a refusal, so
-   * the form then names the genre in the default language alone.
+   * the form then names the genre in the default language alone, and says so.
    */
   tenantLocales: TenantLocales | null;
   /** The genre a form edits; absent on the form that creates one. */
@@ -93,6 +94,11 @@ export const GenreNameFields = ({
             required
             savedName={genre?.name ?? ""}
           />
+          <FormMessage variant="warning">
+            <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+              <Message message="admin.genres.form.names_unavailable" />
+            </Suspense>
+          </FormMessage>
         </Field.Content>
       </Field.Root>
     );
