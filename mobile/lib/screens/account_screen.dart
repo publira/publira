@@ -1029,13 +1029,10 @@ class _PlanSectionState extends State<_PlanSection> {
       _opening = true;
     });
     try {
-      final url =
-          await purchase.storeSubscriber?.manageUrl(
-            store,
-            subscription.productId,
-          ) ??
-          storeSubscriptionsUrl(store);
-      if (await purchase.launcher!.open(url)) {
+      if (await purchase.openStoreSubscriptions(
+        store,
+        subscription.productId,
+      )) {
         _portalOpened = true;
       } else {
         messenger.showSnackBar(
