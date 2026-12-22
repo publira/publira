@@ -412,7 +412,9 @@ test.describe("admin reporting screens", () => {
 
     await expect(form.action).toHaveText("Episode published");
     await expect(
-      page.getByText("No audit log entry matches these filters.")
+      page.getByText(
+        "No entry matches these filters. Widen them, or reset the filters."
+      )
     ).toBeVisible();
     await page.screenshot({
       path: testInfo.outputPath("episode-published-audit-filter.png"),
@@ -514,7 +516,9 @@ test.describe("admin reporting screens", () => {
       auditLogsUrl({ ...januaryRange, actor: BOUNDARY_ADMIN.publicId })
     );
     await expect(
-      page.getByText("No audit log entry matches these filters.")
+      page.getByText(
+        "No entry matches these filters. Widen them, or reset the filters."
+      )
     ).toBeVisible();
     await expect(auditRows(page, BOUNDARY_AUDIT.targetIdPrefix)).toHaveCount(0);
 
