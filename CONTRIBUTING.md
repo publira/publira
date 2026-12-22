@@ -237,6 +237,8 @@ When a CI run is red, [`.github/workflows/README.md`](.github/workflows/README.m
 - **`pre-commit`** formats the staged files with oxfmt and adds the result to the commit, and rejects staged Go files that `gofmt -l` reports.
 - **`commit-msg`** rejects a co-author trailer that names an AI coding agent.
 
+A missing `Assisted-by` trailer is beyond `commit-msg`, which cannot tell an agent's commit from a person's. In a Claude Code session, the `PreToolUse` hook in [`.claude/settings.json`](.claude/settings.json) denies a `git commit` that does not disclose the model in use; [`scripts/claude-commit-trailer.ts`](scripts/claude-commit-trailer.ts) states which commits it cannot see.
+
 The hooks are a shortcut, not the gate: linting, type checks, and tests run only in the commands under [Verifying a change](#verifying-a-change) and in CI. Skip them for one commit with `LEFTHOOK=0 git commit` or `git commit --no-verify`.
 
 ## Language
