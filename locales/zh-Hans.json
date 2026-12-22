@@ -7347,7 +7347,9 @@
     "payment_provider": {
       "label": "支付方式",
       "methods": {
+        "paidy": "先买后付，无需银行卡",
         "payjp": "银行卡",
+        "paypay": "PayPay应用或网站",
         "stripe": "银行卡等"
       }
     },

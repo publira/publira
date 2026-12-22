@@ -34,6 +34,18 @@ const PAYJP: PaymentProviderOption = {
   subscriptions: false,
 };
 
+const PAYPAY: PaymentProviderOption = {
+  displayName: "PayPay",
+  id: "paypay",
+  subscriptions: false,
+};
+
+const PAIDY: PaymentProviderOption = {
+  displayName: "Paidy",
+  id: "paidy",
+  subscriptions: false,
+};
+
 const renderChoice = (
   providers: readonly PaymentProviderOption[],
   tenantId = "tenant-1"
@@ -59,17 +71,20 @@ const postedProviders = () =>
 
 describe("PaymentProviderChoice", () => {
   it("offers each provider by name, with what the known ones take", () => {
-    renderChoice([STRIPE, PAYJP]);
+    const providers = [STRIPE, PAYJP, PAYPAY, PAIDY];
+    renderChoice(providers);
 
     expect(screen.getByText("storefront.payment_provider.label")).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Stripe" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "PAY.JP" })).toBeTruthy();
-    expect(
-      screen.getByText("storefront.payment_provider.methods.stripe")
-    ).toBeTruthy();
-    expect(
-      screen.getByText("storefront.payment_provider.methods.payjp")
-    ).toBeTruthy();
+
+    for (const { displayName, id } of providers) {
+      const describedBy = screen
+        .getByRole("radio", { name: displayName })
+        .getAttribute("aria-describedby");
+
+      expect(document.querySelector(`[id="${describedBy}"]`)?.textContent).toBe(
+        `storefront.payment_provider.methods.${id}`
+      );
+    }
   });
 
   it("names a provider this site does not know by its name alone", () => {
@@ -130,10 +145,7 @@ describe("PaymentProviderChoice", () => {
     fireEvent.click(screen.getByRole("radio", { name: "PAY.JP" }));
     first.unmount();
 
-    renderChoice([
-      STRIPE,
-      { displayName: "PayPay", id: "paypay", subscriptions: false },
-    ]);
+    renderChoice([STRIPE, PAYPAY]);
 
     await waitFor(() => {
       expect(postedProviders()).toEqual(["stripe", "stripe"]);

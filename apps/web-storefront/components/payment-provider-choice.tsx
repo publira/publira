@@ -81,8 +81,16 @@ const PaymentProviderChoiceRoot = ({
  */
 const providerMethodsKey = (id: string): StorefrontClientMessageKey | null => {
   switch (id) {
+    case "paidy": {
+      return "storefront.payment_provider.methods.paidy";
+    }
+
     case "payjp": {
       return "storefront.payment_provider.methods.payjp";
+    }
+
+    case "paypay": {
+      return "storefront.payment_provider.methods.paypay";
     }
 
     case "stripe": {
