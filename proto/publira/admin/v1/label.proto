@@ -123,7 +123,7 @@ message UploadLabelEyeCatchImageRequest {
   publira.types.v1.TenantContext tenant = 1;
   // The label's primary key (Label.id).
   string label_id = 2;
-  // image/jpeg, image/png, or image/webp, at most 10 MB.
+  // image/jpeg, image/png, or image/webp, at most 10 MiB.
   bytes image_data = 3;
   // Empty is detected from image_data.
   string image_content_type = 4;

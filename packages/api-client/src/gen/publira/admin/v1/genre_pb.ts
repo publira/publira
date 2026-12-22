@@ -90,9 +90,10 @@ export type CreateGenreRequest = Message<"publira.admin.v1.CreateGenreRequest"> 
   tenant?: TenantContext | undefined;
 
   /**
-   * The genre's first name, in `locale`. The slug is derived from it, so a
-   * name that collides with an existing genre's slug on nothing but case or
-   * spacing is refused with already_exists.
+   * The genre's first name, in `locale`. Stored trimmed of surrounding white
+   * space. Required, and at most 50 Unicode code points once trimmed. The slug
+   * is derived from it, so a name that collides with an existing genre's slug
+   * on nothing but case or spacing is refused with already_exists.
    *
    * @generated from field: string name = 2;
    */
@@ -156,14 +157,14 @@ export type UpdateGenreRequest = Message<"publira.admin.v1.UpdateGenreRequest"> 
   tenant?: TenantContext | undefined;
 
   /**
-   * The name in `locale`. A locale the genre has no name in yet gets one.
-   * A save that changes the name a reader in the tenant's default locale is
-   * shown re-derives the slug from it, and is refused with already_exists
-   * when another genre holds that slug; any other save keeps the slug. The
-   * public_id does not move, so whatever addresses this genre keeps
-   * addressing it. Empty, alongside eye_catch_image_data or
-   * clear_eye_catch_image, leaves every name the genre has as it is; empty
-   * otherwise is invalid_argument.
+   * The name in `locale`, at most 50 Unicode code points once trimmed. A
+   * locale the genre has no name in yet gets one. A save that changes the name
+   * a reader in the tenant's default locale is shown re-derives the slug from
+   * it, and is refused with already_exists when another genre holds that slug;
+   * any other save keeps the slug. The public_id does not move, so whatever
+   * addresses this genre keeps addressing it. Empty, alongside
+   * eye_catch_image_data or clear_eye_catch_image, leaves every name the genre
+   * has as it is; empty otherwise is invalid_argument.
    *
    * @generated from field: string name = 3;
    */

@@ -17,8 +17,8 @@ export const file_publira_platform_v1_dashboard: GenFile = /*@__PURE__*/
  */
 export type GetDashboardSummaryRequest = Message<"publira.platform.v1.GetDashboardSummaryRequest"> & {
   /**
-   * Maximum number of recent_events to return. Zero or less falls back to the
-   * default count.
+   * Maximum number of recent_events to return. Zero or less falls back to 10,
+   * and a value above 50 returns at most 50.
    *
    * @generated from field: int32 recent_events_limit = 1;
    */

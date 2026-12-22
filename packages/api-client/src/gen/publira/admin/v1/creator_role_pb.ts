@@ -91,9 +91,11 @@ export type CreateCreatorRoleRequest = Message<"publira.admin.v1.CreateCreatorRo
   tenant?: TenantContext | undefined;
 
   /**
-   * A name another role of the tenant already holds is refused with
-   * already_exists, and two names that differ only in case are the same name:
-   * a list of choices where both appear offers the same choice twice.
+   * Stored trimmed of surrounding white space. Required, and at most 50
+   * Unicode code points once trimmed. A name another role of the tenant
+   * already holds is refused with already_exists, and two names that differ
+   * only in case are the same name: a list of choices where both appear offers
+   * the same choice twice.
    *
    * @generated from field: string name = 2;
    */
@@ -136,7 +138,8 @@ export type UpdateCreatorRoleRequest = Message<"publira.admin.v1.UpdateCreatorRo
   tenant?: TenantContext | undefined;
 
   /**
-   * The public_id does not move, so every credit keeps the role it names.
+   * Held to the bounds of CreateCreatorRoleRequest.name. The public_id does not
+   * move, so every credit keeps the role it names.
    *
    * @generated from field: string name = 3;
    */

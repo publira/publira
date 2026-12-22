@@ -82,7 +82,8 @@ message CreateSeriesRequest {
   publira.types.v1.SeriesAgeRating age_rating = 15;
   // Tag names as the editor typed them. A name used for the first time creates
   // the tag; one that matches an existing tag's slug resolves to it, keeping
-  // the name that tag was created under. At most 20 per series.
+  // the name that tag was created under. At most 20 per series, each at most
+  // 50 Unicode code points once trimmed.
   repeated string tag_names = 17;
   // Who the series is credited to. The order given is the order within a role,
   // so an editor decides which of two artists is named first.
@@ -210,7 +211,8 @@ message UpdateSeriesRequest {
   optional publira.types.v1.SeriesAgeRating age_rating = 15;
   // The whole tag list: what this field holds is what the series carries
   // afterwards, and an empty field clears it. A tag the last series here lets
-  // go of is deleted, because nothing else keeps a tag alive.
+  // go of is deleted, because nothing else keeps a tag alive. The names are
+  // held to the bounds of CreateSeriesRequest.tag_names.
   repeated string tag_names = 17;
   // Likewise the whole credit list, replacing every credit the series had.
   repeated SeriesCreatorCredit creator_credits = 18;
@@ -1054,7 +1056,7 @@ message UploadSeriesEyeCatchAspectImageResponse {
 message UploadSeriesEyeCatchImageRequest {
   publira.types.v1.TenantContext tenant = 1;
   string series_id = 2;
-  // image/jpeg, image/png, or image/webp, at most 10 MB.
+  // image/jpeg, image/png, or image/webp, at most 10 MiB.
   bytes image_data = 3;
   // Empty is detected from image_data.
   string image_content_type = 4;
@@ -1082,7 +1084,7 @@ message DeleteSeriesEyeCatchImageResponse {
 message UploadEpisodeEyeCatchImageRequest {
   publira.types.v1.TenantContext tenant = 1;
   string episode_id = 2;
-  // image/jpeg, image/png, or image/webp, at most 10 MB.
+  // image/jpeg, image/png, or image/webp, at most 10 MiB.
   bytes image_data = 3;
   // Empty is detected from image_data.
   string image_content_type = 4;
@@ -1586,7 +1588,7 @@ message ReorderVolumesResponse {
 message UploadVolumeCoverImageRequest {
   publira.types.v1.TenantContext tenant = 1;
   string volume_id = 2;
-  // image/jpeg, image/png, or image/webp, at most 10 MB.
+  // image/jpeg, image/png, or image/webp, at most 10 MiB.
   bytes image_data = 3;
   // Empty is detected from image_data.
   string image_content_type = 4;
@@ -1631,10 +1633,10 @@ service AdminSeriesService {
   // An upload carries at most 128 MiB, its archive or its images taken
   // together, and a larger one is invalid_argument: a whole episode's pages
   // fit in one ZIP or ePub of that size, and an episode of larger pages goes
-  // up in several requests. The images an archive unpacks to add up to at
-  // most 256 MiB, and an archive past that is invalid_argument too. A request
-  // past what such an upload takes in the JSON encoding is resource_exhausted,
-  // refused while it is read.
+  // up in several requests. An archive unpacks to at most 1000 images, adding
+  // up to at most 256 MiB, and one past either bound is invalid_argument too.
+  // A request past what such an upload takes in the JSON encoding is
+  // resource_exhausted, refused while it is read.
   //
   // Minimum role: tenant_editor.
   rpc UploadEpisodeImages(UploadEpisodeImagesRequest) returns (UploadEpisodeImagesResponse) {}
