@@ -7262,8 +7262,7 @@
       "tab_follows": "追蹤",
       "tab_notifications": "通知",
       "tab_security": "安全性",
-      "tabs_aria": "設定頁面",
-      "title": "設定"
+      "tabs_aria": "設定頁面"
     },
     "unsubscribe": {
       "account_gone": "接收此郵件的帳號已不存在，今後不會再收到郵件。",

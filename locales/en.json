@@ -7262,8 +7262,7 @@
       "tab_follows": "Follows",
       "tab_notifications": "Notifications",
       "tab_security": "Security",
-      "tabs_aria": "Settings sections",
-      "title": "Settings"
+      "tabs_aria": "Settings sections"
     },
     "unsubscribe": {
       "account_gone": "The account this email was sent to no longer exists, so no more emails will reach it.",

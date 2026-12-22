@@ -1,9 +1,11 @@
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
+import { getMessages } from "#lib/get-messages";
 
 import { CoinsSection } from "./_components/coins-section";
 import { CreatorPagesLink } from "./_components/creator-pages-link";
@@ -20,6 +22,12 @@ import {
   RecommendedSeriesSkeleton,
 } from "./_components/recommendations";
 import { SubscriptionSection } from "./_components/subscription-section";
+
+export const generateMetadata = async (): Promise<Metadata> => {
+  const t = await getMessages();
+
+  return { title: t("storefront.my.title") };
+};
 
 type MyPageProps = PageProps<"/[tenant_id]/[locale]/my">;
 

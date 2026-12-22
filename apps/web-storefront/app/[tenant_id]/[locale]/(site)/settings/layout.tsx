@@ -1,6 +1,5 @@
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
-import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -11,12 +10,6 @@ import { SettingsTabs } from "./settings-tabs";
 
 export const generateStaticParams = () =>
   createPlaceholderStaticParams("tenant_id");
-
-export const generateMetadata = async (): Promise<Metadata> => {
-  const t = await getMessages();
-
-  return { title: t("storefront.settings.title") };
-};
 
 const SettingsTabsSection = async () => {
   const t = await getMessages();

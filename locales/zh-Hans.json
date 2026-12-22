@@ -7262,8 +7262,7 @@
       "tab_follows": "关注",
       "tab_notifications": "通知",
       "tab_security": "安全",
-      "tabs_aria": "设置页面",
-      "title": "设置"
+      "tabs_aria": "设置页面"
     },
     "unsubscribe": {
       "account_gone": "接收此邮件的账号已不存在，今后不会再收到邮件。",

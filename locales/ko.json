@@ -7262,8 +7262,7 @@
       "tab_follows": "팔로우",
       "tab_notifications": "알림",
       "tab_security": "보안",
-      "tabs_aria": "설정 화면",
-      "title": "설정"
+      "tabs_aria": "설정 화면"
     },
     "unsubscribe": {
       "account_gone": "이 이메일을 받은 계정이 더 이상 존재하지 않으므로 앞으로 이메일이 발송되지 않습니다.",

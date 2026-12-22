@@ -13,6 +13,7 @@ import {
   MEMBER_SETTINGS_SCENARIO,
   MEMBER_SETTINGS_SERIES,
 } from "../src/scenarios/member-settings";
+import { SEED_TENANT } from "../src/scenarios/multi-tenant";
 import {
   bumpUserCredentialsVersion,
   expectSessionRevokedFlash,
@@ -36,13 +37,13 @@ const ICON_FIXTURE = path.join(
   "../fixtures/eye-catch/square-1200x1200.jpg"
 );
 
-/** Every screen the member area keeps behind a session. */
-const MEMBER_PATHS = [
-  "/my",
-  "/settings",
-  "/settings/follows",
-  "/settings/notifications",
-  "/settings/security",
+/** Every screen the member area keeps behind a session, and the name it is titled with. */
+const MEMBER_SCREENS = [
+  ["/my", "My Page"],
+  ["/settings", "General"],
+  ["/settings/follows", "Follows"],
+  ["/settings/notifications", "Notifications"],
+  ["/settings/security", "Security"],
 ] as const;
 
 const signIn = (page: Page, returnTo: string): Promise<void> =>
@@ -762,8 +763,8 @@ test.describe("web-storefront member settings", () => {
     ).toBeVisible();
   });
 
-  for (const memberPath of MEMBER_PATHS) {
-    test(`${memberPath} redirects to login while signed out and returns after signing in`, async ({
+  for (const [memberPath, screenName] of MEMBER_SCREENS) {
+    test(`${memberPath} redirects to login while signed out and returns to the screen titled ${screenName} after signing in`, async ({
       page,
     }) => {
       await page.goto(storefrontUrl(memberPath));
@@ -774,6 +775,7 @@ test.describe("web-storefront member settings", () => {
 
       await signIn(page, memberPath);
       await expect(page).toHaveURL(new RegExp(`${memberPath}/?$`, "u"));
+      await expect(page).toHaveTitle(`${screenName} | ${SEED_TENANT.name}`);
     });
   }
 });

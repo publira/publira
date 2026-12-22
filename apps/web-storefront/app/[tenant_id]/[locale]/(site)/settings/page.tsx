@@ -2,6 +2,7 @@ import type { Locale } from "@publira/i18n";
 import { Button, LinkButton } from "@publira/ui-components/button";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatDate, formatPlainDate } from "@publira/utils";
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { LocaleField } from "#components/locale-field";
@@ -11,6 +12,7 @@ import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { getMe, listMyIdentities } from "#lib/auth";
 import { withPublicSessionReauth } from "#lib/auth-session";
 import { getMyDataExport } from "#lib/data-export";
+import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import {
@@ -30,6 +32,12 @@ import { SettingsFlash } from "./_components/settings-flash";
 import { deleteAccountAction, updateProfileAction } from "./_lib/actions";
 import { requestDataExportAction } from "./_lib/data-export-actions";
 import { DeleteAccountModal } from "./delete-account-modal";
+
+export const generateMetadata = async (): Promise<Metadata> => {
+  const t = await getMessages();
+
+  return { title: t("storefront.settings.tab_basic") };
+};
 
 const SETTINGS_RETURN_TO = "/settings";
 
