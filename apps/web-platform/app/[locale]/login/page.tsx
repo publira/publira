@@ -22,13 +22,15 @@ export const generateMetadata = async (): Promise<Metadata> => {
   return { title: t("platform.auth.login.title") };
 };
 
-/** The notices the query asks for: a revoked session, a finished reset. */
+/** The notices the query asks for: a revoked session, a finished reset or setup. */
 const LoginFlash = ({
   passwordResetDone,
   sessionRevoked,
+  setupDone,
 }: {
   passwordResetDone: boolean;
   sessionRevoked: boolean;
+  setupDone: boolean;
 }) => (
   <>
     {sessionRevoked ? (
@@ -43,6 +45,14 @@ const LoginFlash = ({
       <FormMessage variant="success">
         <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
           <Message message="platform.auth.login.reset_done" />
+        </Suspense>
+      </FormMessage>
+    ) : null}
+
+    {setupDone ? (
+      <FormMessage variant="success">
+        <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+          <Message message="platform.auth.login.setup_done" />
         </Suspense>
       </FormMessage>
     ) : null}
@@ -63,7 +73,7 @@ const LoginFormContent = async ({
 }: {
   searchParams: PageProps<"/[locale]/login">["searchParams"];
 }) => {
-  const { nextPath, passwordResetDone, sessionRevoked } =
+  const { nextPath, passwordResetDone, sessionRevoked, setupDone } =
     parseLoginSearchParams(await searchParams);
 
   return (
@@ -72,6 +82,7 @@ const LoginFormContent = async ({
         <LoginFlash
           passwordResetDone={passwordResetDone}
           sessionRevoked={sessionRevoked}
+          setupDone={setupDone}
         />
       }
       nextField={<input name="next" type="hidden" value={nextPath} />}

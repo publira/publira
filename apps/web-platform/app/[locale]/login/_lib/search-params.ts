@@ -9,18 +9,21 @@ interface ParseLoginSearchParamsInput {
   next?: SearchParamValue;
   reason?: SearchParamValue;
   reset?: SearchParamValue;
+  setup?: SearchParamValue;
 }
 
 export interface LoginSearchParams {
   nextPath: string;
   passwordResetDone: boolean;
   sessionRevoked: boolean;
+  setupDone: boolean;
 }
 
 const loginSearchParamsSchema = z.object({
   next: nextPathSearchParamSchema,
   reason: searchParamEnum([SESSION_REVOKED_REASON], { fallback: "" }),
   reset: searchParamEnum(["done"], { fallback: "" }),
+  setup: searchParamEnum(["done"], { fallback: "" }),
 });
 
 export const parseLoginSearchParams = (
@@ -32,5 +35,6 @@ export const parseLoginSearchParams = (
     nextPath: parsed.next,
     passwordResetDone: parsed.reset === "done",
     sessionRevoked: parsed.reason === SESSION_REVOKED_REASON,
+    setupDone: parsed.setup === "done",
   };
 };
