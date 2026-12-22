@@ -7,6 +7,19 @@ import type { JSX, ReactNode } from "react";
 
 import { FLOATING_FADE } from "../motion";
 
+/**
+ * A toast floats over whatever the screen holds there, so its tint is mixed
+ * into the popover surface: an alpha tint such as `bg-success/10` would let the
+ * text and the controls behind it show through its own title.
+ */
+const TINT_SUCCESS = cn(
+  "bg-[color-mix(in_oklab,var(--color-success)_10%,var(--color-popover))]"
+);
+
+const TINT_DESTRUCTIVE = cn(
+  "bg-[color-mix(in_oklab,var(--color-destructive)_10%,var(--color-popover))]"
+);
+
 export const useToastManager: typeof BaseToast.useToastManager =
   BaseToast.useToastManager;
 
@@ -32,10 +45,14 @@ export const ToastRoot = ({
     className={cn(
       "pointer-events-auto rounded-surface border border-border bg-popover px-4 py-3 text-popover-foreground shadow-floating",
       FLOATING_FADE,
-      props.toast?.type === "success" &&
-        "border-success/40 bg-success/10 text-success",
-      props.toast?.type === "destructive" &&
-        "border-destructive/40 bg-destructive/10 text-destructive",
+      props.toast?.type === "success" && [
+        "border-success/40 text-success",
+        TINT_SUCCESS,
+      ],
+      props.toast?.type === "destructive" && [
+        "border-destructive/40 text-destructive",
+        TINT_DESTRUCTIVE,
+      ],
       className
     )}
   />
