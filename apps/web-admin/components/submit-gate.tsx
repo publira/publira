@@ -42,12 +42,24 @@ const SubmitGate = ({
 const useSetSubmittable = () =>
   useSubmitGateContext("useSetSubmittable").setSubmittable;
 
-/** The form's submit control, closed while a control says it cannot be submitted. */
-const SubmitGateSubmit = ({ children }: { children: ReactNode }) => {
+/**
+ * The form's submit control, closed while a control says it cannot be
+ * submitted. `disabled` closes it for a reason the server composing the form
+ * knows, whatever its controls say.
+ */
+const SubmitGateSubmit = ({
+  children,
+  disabled = false,
+}: {
+  children: ReactNode;
+  disabled?: boolean;
+}) => {
   const { submittable } = useSubmitGateContext("SubmitGateSubmit");
 
   return (
-    <ActionForm.Submit disabled={!submittable}>{children}</ActionForm.Submit>
+    <ActionForm.Submit disabled={disabled || !submittable}>
+      {children}
+    </ActionForm.Submit>
   );
 };
 

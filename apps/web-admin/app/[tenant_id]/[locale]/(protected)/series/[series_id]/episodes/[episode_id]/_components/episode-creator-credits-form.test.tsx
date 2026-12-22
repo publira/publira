@@ -12,6 +12,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
@@ -88,34 +89,50 @@ const teamCredits: EpisodeCreatorCredit[] = [
   },
 ];
 
-const renderForm = (
+const creatorRoles = [{ id: "ROLE001", name: "Artist" }];
+
+const creators = [
+  { id: "CREATOR001", name: "Guest" },
+  { id: "CREATOR002", name: "Colorist" },
+];
+
+const creditsForm = (
   initialCredits: EpisodeCreatorCredit[] = [guestCredit],
   action: () => Promise<EpisodeEditActionState> = () => Promise.resolve(null),
-  { sharesLocked = false }: { sharesLocked?: boolean } = {}
-) =>
-  render(
-    <EpisodeCreatorCreditsForm
-      action={action}
-      creatorRoles={[{ id: "ROLE001", name: "Artist" }]}
-      creators={[
-        { id: "CREATOR001", name: "Guest" },
-        { id: "CREATOR002", name: "Colorist" },
-      ]}
-      episodeId="EP001-ID"
-      episodePublicId="EP001"
-      initialCredits={initialCredits}
-      seriesPublicId="SERIES001"
-      sharesLocked={sharesLocked}
-      tenantId="TENANT001"
-    />,
-    {
-      wrapper: ({ children }) => (
-        <AdminLocaleTestProvider locale="en">
-          {children}
-        </AdminLocaleTestProvider>
-      ),
-    }
-  );
+  {
+    sharesLocked = false,
+    ...lists
+  }: Partial<
+    Pick<
+      ComponentProps<typeof EpisodeCreatorCreditsForm>,
+      | "creatorRoles"
+      | "creatorRolesErrorMessage"
+      | "creators"
+      | "creatorsErrorMessage"
+      | "sharesLocked"
+    >
+  > = {}
+) => (
+  <EpisodeCreatorCreditsForm
+    action={action}
+    creatorRoles={creatorRoles}
+    creators={creators}
+    episodeId="EP001-ID"
+    episodePublicId="EP001"
+    initialCredits={initialCredits}
+    seriesPublicId="SERIES001"
+    sharesLocked={sharesLocked}
+    tenantId="TENANT001"
+    {...lists}
+  />
+);
+
+const renderForm = (...args: Parameters<typeof creditsForm>) =>
+  render(creditsForm(...args), {
+    wrapper: ({ children }) => (
+      <AdminLocaleTestProvider locale="en">{children}</AdminLocaleTestProvider>
+    ),
+  });
 
 const postedCredits = () =>
   // SAFETY: the form writes the field as the JSON of its credit rows.
@@ -222,6 +239,52 @@ describe("EpisodeCreatorCreditsForm", () => {
         expect(control.matches(":disabled")).toBe(true);
       }
     });
+  });
+
+  it.each([
+    {
+      list: "author",
+      lists: { creators: [], creatorsErrorMessage: "Could not load authors." },
+      message: "Could not load authors.",
+    },
+    {
+      list: "role",
+      lists: {
+        creatorRoles: [],
+        creatorRolesErrorMessage: "Could not load author roles.",
+      },
+      message: "Could not load author roles.",
+    },
+  ])(
+    "says the $list list could not be loaded and closes the credits and the save",
+    ({ lists, message }) => {
+      const action = vi.fn(() => Promise.resolve(null));
+      renderForm([guestCredit], action, lists);
+
+      expect(screen.getByText(message)).toBeDefined();
+
+      for (const control of submittedControls()) {
+        expect(control.matches(":disabled")).toBe(true);
+      }
+
+      expect(saveButton().disabled).toBe(true);
+
+      fireEvent.click(saveButton());
+
+      expect(action).not.toHaveBeenCalled();
+    }
+  );
+
+  it("opens the save again once a refresh reads the list", () => {
+    const { rerender } = renderForm(undefined, undefined, {
+      creators: [],
+      creatorsErrorMessage: "Could not load authors.",
+    });
+
+    rerender(creditsForm());
+
+    expect(screen.queryByText("Could not load authors.")).toBeNull();
+    expect(saveButton().disabled).toBe(false);
   });
 
   describe("with the shares locked, as an editor sees it", () => {

@@ -1,4 +1,5 @@
 import * as ActionForm from "@publira/ui-components/action-form";
+import { FormMessage } from "@publira/ui-components/form-message";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
@@ -18,7 +19,9 @@ import type {
 export const EpisodeCreatorCreditsForm = ({
   action,
   creatorRoles,
+  creatorRolesErrorMessage,
   creators,
+  creatorsErrorMessage,
   episodeId,
   episodePublicId,
   initialCredits,
@@ -31,7 +34,9 @@ export const EpisodeCreatorCreditsForm = ({
     formData: FormData
   ) => Promise<EpisodeEditActionState>;
   creatorRoles: CreatorRoleOption[];
+  creatorRolesErrorMessage?: string;
   creators: CreatorOption[];
+  creatorsErrorMessage?: string;
   episodeId: string;
   episodePublicId: string;
   initialCredits: EpisodeCreatorCredit[];
@@ -39,52 +44,68 @@ export const EpisodeCreatorCreditsForm = ({
   /** See `EpisodeCreatorCreditsField`. */
   sharesLocked: boolean;
   tenantId: string;
-}) => (
-  <section className="grid gap-3 border border-border p-4">
-    <h2 className="text-sm font-medium">
-      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-        <Message message="admin.series.episodes.credits.title" />
-      </Suspense>
-    </h2>
-    <p className="text-xs text-muted-foreground">
-      <Suspense fallback={<SkeletonLine className="h-3 w-full" />}>
-        <Message message="admin.series.episodes.credits.description" />
-      </Suspense>
-    </p>
-    <p className="text-xs text-muted-foreground">
-      <Suspense fallback={<SkeletonLine className="h-3 w-full" />}>
-        <Message message="admin.series.form.creators_share_description" />
-      </Suspense>
-    </p>
-    <ActionForm.Root action={action} className="grid gap-3">
-      <input name="tenant_id" type="hidden" value={tenantId} />
-      <input name="series_public_id" type="hidden" value={seriesPublicId} />
-      <input name="episode_id" type="hidden" value={episodeId} />
-      <input name="episode_public_id" type="hidden" value={episodePublicId} />
-      {/* The stored shares already passed the server's cap, so the form opens
+}) => {
+  // Without either list a row cannot say who it credits or in what role, so
+  // the credits are closed until both can be read.
+  const closed = Boolean(creatorsErrorMessage || creatorRolesErrorMessage);
+
+  return (
+    <section className="grid gap-3 border border-border p-4">
+      <h2 className="text-sm font-medium">
+        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+          <Message message="admin.series.episodes.credits.title" />
+        </Suspense>
+      </h2>
+      <p className="text-xs text-muted-foreground">
+        <Suspense fallback={<SkeletonLine className="h-3 w-full" />}>
+          <Message message="admin.series.episodes.credits.description" />
+        </Suspense>
+      </p>
+      <p className="text-xs text-muted-foreground">
+        <Suspense fallback={<SkeletonLine className="h-3 w-full" />}>
+          <Message message="admin.series.form.creators_share_description" />
+        </Suspense>
+      </p>
+      <ActionForm.Root action={action} className="grid gap-3">
+        <input name="tenant_id" type="hidden" value={tenantId} />
+        <input name="series_public_id" type="hidden" value={seriesPublicId} />
+        <input name="episode_id" type="hidden" value={episodeId} />
+        <input name="episode_public_id" type="hidden" value={episodePublicId} />
+        {/* The stored shares already passed the server's cap, so the form opens
           submittable. */}
-      <SubmitGate.Root initialSubmittable>
-        <ActionForm.Fieldset className="grid gap-3">
-          <EpisodeCreatorCreditsField
-            creatorRoles={creatorRoles}
-            creators={creators}
-            initialCredits={initialCredits}
-            sharesLocked={sharesLocked}
-          />
-        </ActionForm.Fieldset>
-        <div className="flex justify-end">
-          <Suspense fallback={<SkeletonButton className="w-32" />}>
-            <SubmitGate.Submit>
-              <ActionForm.Idle>
-                <Message message="admin.series.episodes.credits.save" />
-              </ActionForm.Idle>
-              <ActionForm.Pending>
-                <Message message="admin.series.episodes.credits.saving" />
-              </ActionForm.Pending>
-            </SubmitGate.Submit>
-          </Suspense>
-        </div>
-      </SubmitGate.Root>
-    </ActionForm.Root>
-  </section>
-);
+        <SubmitGate.Root initialSubmittable>
+          {creatorsErrorMessage ? (
+            <FormMessage variant="destructive">
+              {creatorsErrorMessage}
+            </FormMessage>
+          ) : null}
+          {creatorRolesErrorMessage ? (
+            <FormMessage variant="destructive">
+              {creatorRolesErrorMessage}
+            </FormMessage>
+          ) : null}
+          <ActionForm.Fieldset className="grid gap-3" disabled={closed}>
+            <EpisodeCreatorCreditsField
+              creatorRoles={creatorRoles}
+              creators={creators}
+              initialCredits={initialCredits}
+              sharesLocked={sharesLocked}
+            />
+          </ActionForm.Fieldset>
+          <div className="flex justify-end">
+            <Suspense fallback={<SkeletonButton className="w-32" />}>
+              <SubmitGate.Submit disabled={closed}>
+                <ActionForm.Idle>
+                  <Message message="admin.series.episodes.credits.save" />
+                </ActionForm.Idle>
+                <ActionForm.Pending>
+                  <Message message="admin.series.episodes.credits.saving" />
+                </ActionForm.Pending>
+              </SubmitGate.Submit>
+            </Suspense>
+          </div>
+        </SubmitGate.Root>
+      </ActionForm.Root>
+    </section>
+  );
+};
