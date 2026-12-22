@@ -607,7 +607,7 @@ class FakeAuthRepository implements AuthRepository {
   }) async {
     mfaDisables.add((confirmation: password, code: code));
     if (password != this.password) {
-      throw const AuthFailure(AuthFailureKind.invalidInput);
+      throw const AuthFailure(AuthFailureKind.wrongPassword);
     }
     _disableMfa(code);
   }
@@ -1139,7 +1139,10 @@ class FakeAuthRepository implements AuthRepository {
     if (failure != null) {
       throw failure;
     }
-    if (currentPassword != password || newPassword == currentPassword) {
+    if (currentPassword != password) {
+      throw const AuthFailure(AuthFailureKind.wrongPassword);
+    }
+    if (newPassword == currentPassword) {
       throw const AuthFailure(AuthFailureKind.invalidInput);
     }
     password = newPassword;
@@ -1164,8 +1167,11 @@ class FakeAuthRepository implements AuthRepository {
     if (failure != null) {
       throw failure;
     }
-    if (currentPassword != password || currentEmail != email) {
+    if (currentEmail != email) {
       throw const AuthFailure(AuthFailureKind.invalidInput);
+    }
+    if (currentPassword != password) {
+      throw const AuthFailure(AuthFailureKind.wrongPassword);
     }
   }
 
@@ -1275,7 +1281,7 @@ class FakeAuthRepository implements AuthRepository {
       throw failure;
     }
     if (password != this.password) {
-      throw const AuthFailure(AuthFailureKind.invalidInput);
+      throw const AuthFailure(AuthFailureKind.wrongPassword);
     }
     deleted = true;
     refreshFailure = const AuthFailure(AuthFailureKind.sessionExpired);

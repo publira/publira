@@ -67,8 +67,10 @@ abstract class AuthRepository {
   /// [confirmation] has confirmed the account.
   ///
   /// Throws [AuthFailure]; [AuthFailureKind.lastSignInMethod] where it is the
-  /// last way an account without a password or a passkey signs in, and
-  /// [AuthFailureKind.invalidInput] where [confirmation] does not verify.
+  /// last way an account without a password or a passkey signs in,
+  /// [AuthFailureKind.wrongPassword] for a wrong password, and
+  /// [AuthFailureKind.invalidInput] where another [confirmation] does not
+  /// verify.
   Future<void> unlinkIdentity(
     AuthSession session,
     IdentityProvider provider,
@@ -115,7 +117,8 @@ abstract class AuthRepository {
   /// over.
   ///
   /// Throws [AuthFailure]; [AuthFailureKind.passkeyLimit] once the account
-  /// holds as many as it may, and [AuthFailureKind.invalidInput] where
+  /// holds as many as it may, [AuthFailureKind.wrongPassword] for a wrong
+  /// password, and [AuthFailureKind.invalidInput] where another
   /// [confirmation] does not verify.
   Future<String> beginPasskeyRegistration(
     AuthSession session,
@@ -147,7 +150,9 @@ abstract class AuthRepository {
   ///
   /// Throws [AuthFailure]; [AuthFailureKind.lastSignInMethod] where it is the
   /// last way an account without a password or a linked provider signs in,
-  /// and [AuthFailureKind.invalidInput] where [confirmation] does not verify.
+  /// [AuthFailureKind.wrongPassword] for a wrong password, and
+  /// [AuthFailureKind.invalidInput] where another [confirmation] does not
+  /// verify.
   Future<void> deletePasskey(
     AuthSession session,
     String id,
@@ -207,7 +212,7 @@ abstract class AuthRepository {
   /// confirm it.
   ///
   /// Throws [AuthFailure]; a wrong [password] is
-  /// [AuthFailureKind.invalidInput] and a wrong [code]
+  /// [AuthFailureKind.wrongPassword] and a wrong [code]
   /// [AuthFailureKind.mfaInvalidCode].
   Future<void> disableMfa(
     AuthSession session, {
@@ -438,7 +443,7 @@ abstract class AuthRepository {
   /// signed in while every other one has to sign in again.
   ///
   /// Throws [AuthFailure]; a wrong [currentPassword] is
-  /// [AuthFailureKind.invalidInput], not a rejected session.
+  /// [AuthFailureKind.wrongPassword], not a rejected session.
   Future<AuthSession> changePassword(
     AuthSession session, {
     required String currentPassword,
@@ -448,8 +453,9 @@ abstract class AuthRepository {
   /// Asks to move the account behind [session] from [currentEmail] to
   /// [newEmail], which the API answers by mailing a confirmation link to each.
   ///
-  /// Throws [AuthFailure]; a wrong [currentPassword] and an address another
-  /// account holds are both [AuthFailureKind.invalidInput].
+  /// Throws [AuthFailure]; [AuthFailureKind.wrongPassword] for a wrong
+  /// [currentPassword], and [AuthFailureKind.invalidInput] for an address
+  /// another account holds.
   Future<void> requestEmailChange(
     AuthSession session, {
     required String currentEmail,
@@ -518,7 +524,7 @@ abstract class AuthRepository {
   /// the reader asking.
   ///
   /// Throws [AuthFailure]; a wrong [password] is
-  /// [AuthFailureKind.invalidInput].
+  /// [AuthFailureKind.wrongPassword].
   Future<void> deleteAccount(AuthSession session, {required String password});
 
   /// Deletes the account behind [session], which has no password, once a

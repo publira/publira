@@ -201,7 +201,7 @@ void main() {
           password: 'not-the-password',
           code: ConnectFixtureServer.mfaCode,
         ),
-        failsWith(AuthFailureKind.invalidInput),
+        failsWith(AuthFailureKind.wrongPassword),
       );
       await expectLater(
         auth.disableMfa(
