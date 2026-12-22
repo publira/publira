@@ -2387,6 +2387,7 @@ void main() {
             status: pb.SubscriptionStatus.SUBSCRIPTION_STATUS_ACTIVE,
             store: pb.InAppPurchaseStore.IN_APP_PURCHASE_STORE_GOOGLE_PLAY,
           )
+          ..coinSettings = pb.CoinSettings(coinName: 'Points')
           ..coinBalance = pb.CoinBalance(coins: Int64(120), coinName: 'Points');
         await pumpApp(tester, initialLocation: AppRoutes.signIn);
         await pumpUntilRouteSettled(
