@@ -160,6 +160,14 @@ const lockedMessage = (page: Page) =>
     .getByRole("region", { name: "Episode body" })
     .getByText("You cannot read this episode");
 
+/**
+ * What the episode says to a reader back from paying, once it names the amount.
+ * That part streams in after the rest, so it is looked for inside the notice
+ * for the reason {@link lockedMessage} gives.
+ */
+const paidNotice = (page: Page) =>
+  page.getByRole("status").filter({ hasText: "Amount paid" });
+
 /** The episode's first page drawn, which only a reader it is open to sees. */
 const expectEpisodeOpen = async (page: Page, title: string) => {
   await expect(episodePageCanvas(page, title, 1)).toBeVisible();
@@ -771,9 +779,10 @@ test.describe("web-storefront checkout", () => {
         // page offers no code input of its own.
         await expect(page.getByLabel("Add promotion code")).toHaveCount(0);
         await payAndReturn(page, EPISODE_RENTALS_EPISODE.title, "¥150");
-        await expect(page.getByText("Amount paid")).toBeVisible();
+        const notice = paidNotice(page);
+        await expect(notice).toBeVisible();
         await expect(
-          page.getByText(`Code ${code}`, { exact: true })
+          notice.getByText(`Code ${code}`, { exact: true })
         ).toBeVisible();
 
         const card = await libraryCard(page);
