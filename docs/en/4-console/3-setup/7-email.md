@@ -2,7 +2,7 @@
 title: Email
 description: Send the tenant's mail through the publisher's own SMTP server, and receive readers' replies to contact messages back in the console.
 published: 2026-10-07
-updated: 2026-12-18
+updated: 2026-12-22
 ---
 
 The tenant sends mail to its readers and its staff: address confirmations, password resets, purchase receipts, invitations, replies to contact messages. Until a Tenant admin sets up a server of the tenant's own, all of it goes out through the platform's mail server, from the platform's address, which the operator chooses. **Integrations** › **Email** sends it through the publisher's own SMTP server instead, from an address on the publisher's domain.
@@ -22,7 +22,7 @@ With the tenant's own server turned on, it sends every mail the tenant sends:
 - To readers whose subscription to a plan ends, whoever ended it: a notice naming the plan and the day the subscription ended, as [What a reader sees](../5-subscription-plans.md#what-a-reader-sees) describes. It goes out whatever the reader's notification settings say.
 - To readers whose notification settings take them by email: a new episode of what they follow, the notice that their comment is now public, and announcements, as [What readers see](./4-announcements.md#what-readers-see) describes for an announcement.
 - Replies to readers' contact messages.
-- To staff: invitations to new Tenant admins, the console's password resets and email address changes, and the notice of a new contact message, which goes to the Tenant admins.
+- To staff: invitations to new members of any role, the console's password resets and email address changes, and the notice of a new contact message, which goes to the Tenant admins.
 
 ## Before you start
 

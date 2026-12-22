@@ -2,7 +2,7 @@
 title: Members
 description: Invite the publisher's staff to the console with the role each of them needs, change it, and remove them when they leave.
 published: 2026-10-07
-updated: 2026-11-25
+updated: 2026-12-22
 ---
 
 **Members**, under **Administration**, lists everyone who can sign in to this console, and is where a Tenant admin brings staff in, changes their roles, and takes them out again. Only a Tenant admin sees it.
@@ -14,7 +14,7 @@ A member of staff is an account on the tenant's site that also holds a console r
 | Role | What it may do |
 | --- | --- |
 | **Tenant admin** | Everything in the console, this screen included |
-| **Editor** | The catalog, the site's pages and announcements, and comment moderation |
+| **Editor** | The catalog, the site's pages, announcements, and campaign banners, and comment moderation |
 | **Auditor** | See what an Editor works on, and the tenant's settings, without changing any of it |
 
 [Tenant console](../index.md#roles) lists what each role covers. Keep the number of Tenant admins small: a Tenant admin can replace the tenant's payment and mail credentials, suspend and delete its readers' accounts, and change its staff.
