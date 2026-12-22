@@ -7,7 +7,10 @@ import { seriesFormFields, signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import { uploadEpisodePages } from "../src/episode-pages";
 import { fillField } from "../src/forms";
-import { takePaymentsThroughPayjpFirst } from "../src/payment-providers";
+import {
+  shownWebhookUrl,
+  takePaymentsThroughPayjpFirst,
+} from "../src/payment-providers";
 import { revalidateAdminTags, tenantSeriesTag } from "../src/revalidate";
 import {
   EPISODE_RENTALS_ADMIN,
@@ -100,7 +103,7 @@ const takePaymentsThroughStripe = async (
 
   const account = {
     secretKey: await secretKey.inputValue(),
-    webhookURL: await page.getByLabel("Webhook URL").inputValue(),
+    webhookURL: await shownWebhookUrl(page, "stripe"),
   };
 
   const webhookSecret = await registerStripeWebhook(

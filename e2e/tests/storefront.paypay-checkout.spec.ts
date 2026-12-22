@@ -8,6 +8,7 @@ import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import { uploadEpisodePages } from "../src/episode-pages";
 import { fillField } from "../src/forms";
 import { waitForWorkerToLetGo } from "../src/outbox";
+import { shownWebhookUrl } from "../src/payment-providers";
 import { registerPaypayMerchant } from "../src/paypay";
 import {
   PAYPAY_CHECKOUT_ADMIN,
@@ -61,7 +62,7 @@ const takePaymentsThroughPaypay = async (page: Page) => {
     apiKey: `a_${randomUUID().replaceAll("-", "")}`,
     apiSecret: randomUUID(),
     merchantId: String(Temporal.Now.instant().epochMilliseconds),
-    webhookURL: await page.getByLabel("Webhook URL").inputValue(),
+    webhookURL: await shownWebhookUrl(page, "paypay"),
   };
 
   await registerPaypayMerchant(merchant);

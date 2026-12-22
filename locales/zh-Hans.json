@@ -4185,6 +4185,7 @@
         "webhook_url_payjp_description": "PAY.JP发送的每条通知都会附带上方保存的Webhook令牌，未附带该令牌的通知将被拒绝。",
         "webhook_url_paypay_description": "PayPay的通知不带签名，因此收到的每条通知都会用上方的Key从PayPay的API重新读取付款加以核实。",
         "webhook_url_paidy_description": "Paidy的通知不带签名，因此收到的每条通知都会用上方的密钥从Paidy的API重新读取付款加以核实。保存的是测试密钥时，请将此URL登记为测试用的Webhook URL，Paidy只会把测试付款的通知发送到那里。",
+        "copy_webhook_url": "复制webhook URL",
         "saved": "支付设置已保存。",
         "load_failed": "无法加载支付设置。请稍后再试。",
         "save_failed": "无法保存支付设置。请稍后再试。",
@@ -4304,7 +4305,8 @@
           "bundle_identifier": "Bundle ID",
           "bundle_identifier_description": "在“应用链接”中设置的iOS应用。请在那里修改。",
           "notification_url": "App Store服务器通知URL",
-          "notification_url_description": "请在App Store Connect的“App信息”中，将此URL同时填入App Store服务器通知（版本2）的生产服务器URL和沙盒服务器URL。Apple通知的续订、取消和退款会通过它同步到订阅和购买。"
+          "notification_url_description": "请在App Store Connect的“App信息”中，将此URL同时填入App Store服务器通知（版本2）的生产服务器URL和沙盒服务器URL。Apple通知的续订、取消和退款会通过它同步到订阅和购买。",
+          "copy_notification_url": "复制App Store服务器通知URL"
         },
         "google_play": {
           "title": "Google Play",
@@ -4313,10 +4315,12 @@
           "service_account_key_description": "选择服务账户的JSON密钥文件，或粘贴其内容。",
           "service_account_email": "服务账户",
           "service_account_email_description": "请在Play Console的“用户和权限”中邀请此账户访问您的应用。",
+          "copy_service_account_email": "复制服务账户",
           "package_name": "软件包名称",
           "package_name_description": "在“应用链接”中设置的Android应用ID。请在那里修改。",
           "notification_url": "Google Play实时开发者通知URL",
-          "notification_url_description": "请在Google Cloud中，为Play Console“创收设置”中指定的Pub/Sub主题添加推送订阅：启用身份验证，以上方的服务账户推送到此URL。Google Play通知的续订、取消和退款会通过它同步到订阅和购买。"
+          "notification_url_description": "请在Google Cloud中，为Play Console“创收设置”中指定的Pub/Sub主题添加推送订阅：启用身份验证，以上方的服务账户推送到此URL。Google Play通知的续订、取消和退款会通过它同步到订阅和购买。",
+          "copy_notification_url": "复制Google Play实时开发者通知URL"
         },
         "app_identity_unset": "未设置",
         "key_file": "密钥文件",
@@ -4768,6 +4772,7 @@
         "gateway_tag_id": "代码ID",
         "gateway_tag_id_unset": "请先保存跟踪代码管理器容器ID或GA4衡量ID。",
         "gateway_tag_id_description": "网关向Google转发时所对应的代码：设置了跟踪代码管理器容器时为该容器，否则为GA4衡量ID。请在Google跟踪代码管理器中，用上面的路径为此代码设置Google代码网关。",
+        "gateway_tag_id_copy": "复制代码ID",
         "consent_mode": "读者同意",
         "consent_modes": {
           "not_required": {

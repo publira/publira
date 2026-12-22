@@ -62,3 +62,16 @@ export const takePaymentsThroughPayjpFirst = async (
   `);
   await revalidateStorefrontTags([tenantSiteTag(tenant.id)]);
 };
+
+/**
+ * The URL the console shows for registering with `sender`, a payment provider
+ * or a store by the last segment of its webhook path, read off the screen the
+ * way an administrator copies it.
+ */
+export const shownWebhookUrl = async (
+  page: Page,
+  sender: string
+): Promise<string> =>
+  (await page
+    .getByText(new RegExp(`/api/v1/webhook/payment/${sender}$`, "u"))
+    .textContent()) ?? "";

@@ -4185,6 +4185,7 @@
         "webhook_url_payjp_description": "PAY.JP는 모든 알림에 위에 저장한 웹훅 토큰을 붙여 보냅니다. 토큰이 붙어 있지 않은 알림은 받지 않습니다.",
         "webhook_url_paypay_description": "PayPay는 알림에 서명을 붙이지 않습니다. 도착한 알림은 모두 위의 키로 PayPay API에서 결제를 다시 읽어 확인합니다.",
         "webhook_url_paidy_description": "Paidy는 알림에 서명을 붙이지 않습니다. 도착한 알림은 모두 위의 시크릿 키로 Paidy API에서 결제를 다시 읽어 확인합니다. 테스트 키를 저장했다면 이 URL을 테스트용 웹훅 URL로 등록해 주세요. Paidy는 테스트 결제의 알림을 그곳으로만 보냅니다.",
+        "copy_webhook_url": "웹훅 URL 복사",
         "saved": "결제 설정을 저장했습니다.",
         "load_failed": "결제 설정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
         "save_failed": "결제 설정을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.",
@@ -4304,7 +4305,8 @@
           "bundle_identifier": "Bundle ID",
           "bundle_identifier_description": "'앱 링크'에서 설정한 iOS 앱입니다. 변경은 그곳에서 합니다.",
           "notification_url": "App Store Server Notifications URL",
-          "notification_url_description": "App Store Connect의 앱 정보에서 App Store Server Notifications(버전 2)의 프로덕션 서버 URL과 샌드박스 서버 URL 모두에 이 URL을 입력하세요. Apple이 알린 갱신, 해지, 환불이 이를 통해 구독과 구매에 반영됩니다."
+          "notification_url_description": "App Store Connect의 앱 정보에서 App Store Server Notifications(버전 2)의 프로덕션 서버 URL과 샌드박스 서버 URL 모두에 이 URL을 입력하세요. Apple이 알린 갱신, 해지, 환불이 이를 통해 구독과 구매에 반영됩니다.",
+          "copy_notification_url": "App Store Server Notifications URL 복사"
         },
         "google_play": {
           "title": "Google Play",
@@ -4313,10 +4315,12 @@
           "service_account_key_description": "서비스 계정의 JSON 키 파일을 선택하거나 내용을 붙여넣으세요.",
           "service_account_email": "서비스 계정",
           "service_account_email_description": "Play Console의 '사용자 및 권한'에서 이 계정을 앱에 초대하세요.",
+          "copy_service_account_email": "서비스 계정 복사",
           "package_name": "패키지 이름",
           "package_name_description": "'앱 링크'에서 설정한 Android 애플리케이션 ID입니다. 변경은 그곳에서 합니다.",
           "notification_url": "Google Play 실시간 개발자 알림 URL",
-          "notification_url_description": "Google Cloud에서 Play Console의 '수익 창출 설정'에 지정한 Pub/Sub 주제에 푸시 구독을 추가하고, 인증을 사용 설정하여 위의 서비스 계정으로 이 URL에 푸시하도록 설정하세요. Google Play가 알린 갱신, 해지, 환불이 이를 통해 구독과 구매에 반영됩니다."
+          "notification_url_description": "Google Cloud에서 Play Console의 '수익 창출 설정'에 지정한 Pub/Sub 주제에 푸시 구독을 추가하고, 인증을 사용 설정하여 위의 서비스 계정으로 이 URL에 푸시하도록 설정하세요. Google Play가 알린 갱신, 해지, 환불이 이를 통해 구독과 구매에 반영됩니다.",
+          "copy_notification_url": "Google Play 실시간 개발자 알림 URL 복사"
         },
         "app_identity_unset": "미설정",
         "key_file": "키 파일",
@@ -4768,6 +4772,7 @@
         "gateway_tag_id": "태그 ID",
         "gateway_tag_id_unset": "먼저 태그 관리자 컨테이너 ID나 GA4 측정 ID를 저장하세요.",
         "gateway_tag_id_description": "게이트웨이가 Google로 전달하는 대상 태그입니다. 태그 관리자 컨테이너가 있으면 그 ID, 없으면 GA4 측정 ID입니다. Google 태그 관리자에서 이 태그의 Google 태그 게이트웨이를 위 경로로 설정하세요.",
+        "gateway_tag_id_copy": "태그 ID 복사",
         "consent_mode": "독자 동의",
         "consent_modes": {
           "not_required": {

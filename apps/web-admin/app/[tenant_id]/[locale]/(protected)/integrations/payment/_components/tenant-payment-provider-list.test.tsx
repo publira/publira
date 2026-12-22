@@ -6,6 +6,7 @@ import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
 import * as Toast from "@publira/ui-components/toast";
 import {
+  act,
   cleanup,
   fireEvent,
   render as renderBase,
@@ -162,6 +163,7 @@ const addForm = () => screen.getByRole("region", { name: "Add a provider" });
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   actions.add.mockReset();
   actions.remove.mockReset();
   actions.save.mockReset();
@@ -195,7 +197,7 @@ describe("TenantPaymentProviderList", () => {
         .textContent
     ).toContain("PAY.JP");
     expect(
-      within(form).getByDisplayValue(
+      within(form).getByText(
         "https://comics.example/api/v1/webhook/payment/payjp"
       )
     ).toBeDefined();
@@ -244,7 +246,7 @@ describe("TenantPaymentProviderList", () => {
       within(stripeCard).getByDisplayValue("sk_test_••••••••KLMN")
     ).toBeDefined();
     expect(
-      within(stripeCard).getByDisplayValue(
+      within(stripeCard).getByText(
         "https://comics.example/api/v1/webhook/payment/stripe"
       )
     ).toBeDefined();
@@ -256,6 +258,33 @@ describe("TenantPaymentProviderList", () => {
     ).toContain("PAY.JP");
     expect(within(form).queryByDisplayValue("sk_test_••••••••KLMN")).toBeNull();
     expect(document.body.textContent).not.toContain("deletes the credentials");
+  });
+
+  it("copies each provider's webhook URL for someone who is not a tenant admin", async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    render(
+      <TenantPaymentProviderList
+        canEdit={false}
+        held={holding([readyStripe])}
+        locale="en"
+        providers={registered}
+        tenantId="TENANT001"
+        webhookOrigin="https://comics.example"
+      />
+    );
+
+    const copy = within(card("Stripe")).getByRole("button", {
+      name: "Copy the webhook URL",
+    });
+
+    expect(copy.matches(":disabled")).toBe(false);
+    await act(() => {
+      fireEvent.click(copy);
+    });
+    expect(writeText).toHaveBeenLastCalledWith(
+      "https://comics.example/api/v1/webhook/payment/stripe"
+    );
   });
 
   it("offers no addition once the tenant holds every provider", () => {

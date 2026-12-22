@@ -65,7 +65,7 @@ source_updated: 2026-12-19
 
 **Google代码网关**就是Google所说的面向广告客户的Google代码网关（Google tag gateway for advertisers）：代码从网站自己域名上的一个路径加载，也把数据发送到该路径，Publira再把到达那里的内容转发给Google。通常由网站所有者在自己的CDN或负载均衡器上进行这项设置。Publira网站的域名由Publira提供服务，因此这部分由Publira完成，剩下的只是把该路径告诉Google Tag Manager。
 
-![保存后的Google代码网关模式：网关路径及其复制按钮和重新生成路径、代码ID，以及可选的服务器容器URL。](./google-tag-gateway.png)
+![保存后的Google代码网关模式：网关路径及其复制按钮和重新生成路径、代码ID及其复制按钮，以及可选的服务器容器URL。](./google-tag-gateway.png)
 
 - **网关路径**是提供代码的路径，例如`/_k7m2qx4pzwd3rt6v`。在此模式下第一次保存表单时，Publira会生成它，因此它绝不会与网站的页面冲突，也不会与其他任何网站共用。租户切换到其他模式时它会保留，因此切换回来时，代码仍在原来的位置提供。
 - **代码ID**是网关代为转发给Google的代码：设置了**跟踪代码管理器容器ID**时就是它，否则是**GA4衡量ID**。容器涵盖它触发的所有代码，因此两者都填写的网站只需针对容器设置一次。

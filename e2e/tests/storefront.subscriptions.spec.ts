@@ -7,6 +7,7 @@ import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, runSql } from "../src/db";
 import { uploadEpisodePages } from "../src/episode-pages";
 import { fillField } from "../src/forms";
+import { shownWebhookUrl } from "../src/payment-providers";
 import {
   STOREFRONT_SUBSCRIPTIONS_ADMIN,
   STOREFRONT_SUBSCRIPTIONS_EPISODE,
@@ -69,7 +70,7 @@ const takePaymentsThroughStripe = async (page: Page): Promise<string> => {
 
   const webhookSecret = await registerStripeWebhook(
     secretKey,
-    await page.getByLabel("Webhook URL").inputValue()
+    await shownWebhookUrl(page, "stripe")
   );
 
   await fillField(page.getByLabel(/^Webhook signing secret/u), webhookSecret);

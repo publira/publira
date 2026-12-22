@@ -64,7 +64,7 @@ Where the data goes depends on which ID loads Google Analytics:
 
 **Google tag gateway** is what Google calls Google tag gateway for advertisers: the tag is loaded from, and sends its data to, a path on the site's own domain, and Publira forwards what arrives there to Google. Ordinarily a site's owner sets this up on their own CDN or load balancer. A Publira site's domain is served by Publira, so Publira does that part, and what is left is to tell Google Tag Manager about the path.
 
-![The Google tag gateway mode once saved: the Gateway path with a button to copy it and Generate a new path, the Tag ID, and the optional Server container URL.](./google-tag-gateway.png)
+![The Google tag gateway mode once saved: the Gateway path with a button to copy it and Generate a new path, the Tag ID with a button to copy it, and the optional Server container URL.](./google-tag-gateway.png)
 
 - **Gateway path** is the path the tag is served from, such as `/_k7m2qx4pzwd3rt6v`. Publira generates it the first time the form is saved in this mode, so it never collides with a page of the site and is not shared with any other site. It stays when the tenant switches to another mode, so switching back serves the tag where it was served before.
 - **Tag ID** is the tag the gateway forwards to Google for: the **Tag Manager container ID** when one is set, and the **GA4 measurement ID** otherwise. A container covers every tag it fires, so a site with both is set up once, for the container.

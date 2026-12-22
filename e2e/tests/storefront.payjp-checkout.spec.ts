@@ -8,6 +8,7 @@ import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import { uploadEpisodePages } from "../src/episode-pages";
 import { fillField } from "../src/forms";
 import { registerPayjpWebhook } from "../src/payjp";
+import { shownWebhookUrl } from "../src/payment-providers";
 import {
   PAYJP_CHECKOUT_ADMIN,
   PAYJP_CHECKOUT_EPISODE,
@@ -59,7 +60,7 @@ const takePaymentsThroughPayjp = async (page: Page) => {
 
   const webhookToken = await registerPayjpWebhook(
     secretKey,
-    await page.getByLabel("Webhook URL").inputValue()
+    await shownWebhookUrl(page, "payjp")
   );
 
   await fillField(page.getByLabel(/^Webhook token/u), webhookToken);

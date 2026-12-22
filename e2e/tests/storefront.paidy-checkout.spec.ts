@@ -12,6 +12,7 @@ import {
   paidyRefunds,
   routePaidyCheckout,
 } from "../src/paidy";
+import { shownWebhookUrl } from "../src/payment-providers";
 import {
   PAIDY_CHECKOUT_ADMIN,
   PAIDY_CHECKOUT_EPISODE,
@@ -70,7 +71,7 @@ const takePaymentsThroughPaidy = async (page: Page): Promise<PaidyAccount> => {
   await fillField(page.getByLabel(/^Public key/u), `pk_${account}`);
   const secretKey = `sk_${account}`;
   await fillField(page.getByLabel(/^Secret key/u), secretKey);
-  const webhookUrl = await page.getByLabel("Webhook URL").inputValue();
+  const webhookUrl = await shownWebhookUrl(page, "paidy");
   await page.getByRole("button", { exact: true, name: "Add provider" }).click();
   await expect(page.getByText("Paidy was added.")).toBeVisible();
 

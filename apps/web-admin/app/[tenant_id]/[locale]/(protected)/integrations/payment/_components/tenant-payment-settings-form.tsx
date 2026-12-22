@@ -168,9 +168,9 @@ export const TenantPaymentSettingsForm = ({
 
         {/* A save refreshes the settings; keying on them remounts the fields
             on what the API stored, behind the new hints. */}
-        <ActionForm.Fieldset
-          className="grid gap-5"
-          disabled={fieldsDisabled}
+        <ProviderChoice.Root
+          credentialsProvider={credentialsProvider}
+          initialProvider={initialProvider}
           key={[
             settings.provider,
             settings.currency,
@@ -182,10 +182,7 @@ export const TenantPaymentSettingsForm = ({
             ),
           ].join(":")}
         >
-          <ProviderChoice.Root
-            credentialsProvider={credentialsProvider}
-            initialProvider={initialProvider}
-          >
+          <ActionForm.Fieldset className="grid gap-5" disabled={fieldsDisabled}>
             <Field.Root>
               <Field.Label>
                 <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
@@ -245,22 +242,19 @@ export const TenantPaymentSettingsForm = ({
                 </ProviderChoice.Panel>
               ))}
             </ProviderEnabled.Root>
+          </ActionForm.Fieldset>
 
-            {webhookOrigin
-              ? providers.map((provider) => (
-                  <ProviderChoice.Panel
-                    key={provider.id}
-                    provider={provider.id}
-                  >
-                    <PaymentWebhookUrlField
-                      provider={provider}
-                      webhookOrigin={webhookOrigin}
-                    />
-                  </ProviderChoice.Panel>
-                ))
-              : null}
-          </ProviderChoice.Root>
-        </ActionForm.Fieldset>
+          {webhookOrigin
+            ? providers.map((provider) => (
+                <ProviderChoice.Panel key={provider.id} provider={provider.id}>
+                  <PaymentWebhookUrlField
+                    provider={provider}
+                    webhookOrigin={webhookOrigin}
+                  />
+                </ProviderChoice.Panel>
+              ))
+            : null}
+        </ProviderChoice.Root>
 
         {canEdit ? null : (
           <FormMessage variant="destructive">

@@ -7,6 +7,7 @@ import { expect, test } from "@playwright/test";
 import { selectComboboxOption, signInAsAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
 import { fillField } from "../src/forms";
+import { shownWebhookUrl } from "../src/payment-providers";
 import {
   PURCHASES,
   PURCHASES_ADMIN,
@@ -75,7 +76,7 @@ const takePaymentsThroughStripe = async (page: Page): Promise<string> => {
 
   const webhookSecret = await registerStripeWebhook(
     secretKey,
-    await page.getByLabel("Webhook URL").inputValue()
+    await shownWebhookUrl(page, "stripe")
   );
 
   await fillField(page.getByLabel(/^Webhook signing secret/u), webhookSecret);
