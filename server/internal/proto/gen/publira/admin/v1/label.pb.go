@@ -739,7 +739,7 @@ type UploadLabelEyeCatchImageRequest struct {
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	// The label's primary key (Label.id).
 	LabelId string `protobuf:"bytes,2,opt,name=label_id,json=labelId,proto3" json:"label_id,omitempty"`
-	// image/jpeg, image/png, or image/webp, at most 10 MB.
+	// image/jpeg, image/png, or image/webp, at most 10 MiB.
 	ImageData []byte `protobuf:"bytes,3,opt,name=image_data,json=imageData,proto3" json:"image_data,omitempty"`
 	// Empty is detected from image_data.
 	ImageContentType string `protobuf:"bytes,4,opt,name=image_content_type,json=imageContentType,proto3" json:"image_content_type,omitempty"`

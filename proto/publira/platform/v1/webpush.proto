@@ -35,7 +35,8 @@ message GetPlatformWebPushSettingsResponse {
 }
 
 message UpdatePlatformWebPushSubjectRequest {
-  // A mailto: URI with an address, or an absolute https: URL.
+  // A mailto: URI with an address, or an absolute https: URL, at most 2048
+  // bytes once trimmed of surrounding white space.
   string subject = 1;
   // Required: the revision the request was derived from, as read from
   // PlatformWebPushSettings.revision. 0 generates the key pair, and is refused

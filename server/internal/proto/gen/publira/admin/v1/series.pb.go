@@ -331,7 +331,8 @@ type CreateSeriesRequest struct {
 	AgeRating        v1.SeriesAgeRating `protobuf:"varint,15,opt,name=age_rating,json=ageRating,proto3,enum=publira.types.v1.SeriesAgeRating" json:"age_rating,omitempty"`
 	// Tag names as the editor typed them. A name used for the first time creates
 	// the tag; one that matches an existing tag's slug resolves to it, keeping
-	// the name that tag was created under. At most 20 per series.
+	// the name that tag was created under. At most 20 per series, each at most
+	// 50 Unicode code points once trimmed.
 	TagNames []string `protobuf:"bytes,17,rep,name=tag_names,json=tagNames,proto3" json:"tag_names,omitempty"`
 	// Who the series is credited to. The order given is the order within a role,
 	// so an editor decides which of two artists is named first.
@@ -770,7 +771,8 @@ type UpdateSeriesRequest struct {
 	AgeRating      *v1.SeriesAgeRating     `protobuf:"varint,15,opt,name=age_rating,json=ageRating,proto3,enum=publira.types.v1.SeriesAgeRating,oneof" json:"age_rating,omitempty"`
 	// The whole tag list: what this field holds is what the series carries
 	// afterwards, and an empty field clears it. A tag the last series here lets
-	// go of is deleted, because nothing else keeps a tag alive.
+	// go of is deleted, because nothing else keeps a tag alive. The names are
+	// held to the bounds of CreateSeriesRequest.tag_names.
 	TagNames []string `protobuf:"bytes,17,rep,name=tag_names,json=tagNames,proto3" json:"tag_names,omitempty"`
 	// Likewise the whole credit list, replacing every credit the series had.
 	CreatorCredits []*SeriesCreatorCredit `protobuf:"bytes,18,rep,name=creator_credits,json=creatorCredits,proto3" json:"creator_credits,omitempty"`
@@ -5439,7 +5441,7 @@ type UploadSeriesEyeCatchImageRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Tenant   *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	SeriesId string                 `protobuf:"bytes,2,opt,name=series_id,json=seriesId,proto3" json:"series_id,omitempty"`
-	// image/jpeg, image/png, or image/webp, at most 10 MB.
+	// image/jpeg, image/png, or image/webp, at most 10 MiB.
 	ImageData []byte `protobuf:"bytes,3,opt,name=image_data,json=imageData,proto3" json:"image_data,omitempty"`
 	// Empty is detected from image_data.
 	ImageContentType string `protobuf:"bytes,4,opt,name=image_content_type,json=imageContentType,proto3" json:"image_content_type,omitempty"`
@@ -5655,7 +5657,7 @@ type UploadEpisodeEyeCatchImageRequest struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	Tenant    *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	EpisodeId string                 `protobuf:"bytes,2,opt,name=episode_id,json=episodeId,proto3" json:"episode_id,omitempty"`
-	// image/jpeg, image/png, or image/webp, at most 10 MB.
+	// image/jpeg, image/png, or image/webp, at most 10 MiB.
 	ImageData []byte `protobuf:"bytes,3,opt,name=image_data,json=imageData,proto3" json:"image_data,omitempty"`
 	// Empty is detected from image_data.
 	ImageContentType string `protobuf:"bytes,4,opt,name=image_content_type,json=imageContentType,proto3" json:"image_content_type,omitempty"`
@@ -9068,7 +9070,7 @@ type UploadVolumeCoverImageRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Tenant   *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	VolumeId string                 `protobuf:"bytes,2,opt,name=volume_id,json=volumeId,proto3" json:"volume_id,omitempty"`
-	// image/jpeg, image/png, or image/webp, at most 10 MB.
+	// image/jpeg, image/png, or image/webp, at most 10 MiB.
 	ImageData []byte `protobuf:"bytes,3,opt,name=image_data,json=imageData,proto3" json:"image_data,omitempty"`
 	// Empty is detected from image_data.
 	ImageContentType string `protobuf:"bytes,4,opt,name=image_content_type,json=imageContentType,proto3" json:"image_content_type,omitempty"`

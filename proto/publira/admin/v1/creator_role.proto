@@ -27,9 +27,11 @@ message ListCreatorRolesResponse {
 
 message CreateCreatorRoleRequest {
   publira.types.v1.TenantContext tenant = 1;
-  // A name another role of the tenant already holds is refused with
-  // already_exists, and two names that differ only in case are the same name:
-  // a list of choices where both appear offers the same choice twice.
+  // Stored trimmed of surrounding white space. Required, and at most 50
+  // Unicode code points once trimmed. A name another role of the tenant
+  // already holds is refused with already_exists, and two names that differ
+  // only in case are the same name: a list of choices where both appear offers
+  // the same choice twice.
   string name = 2;
 }
 
@@ -42,7 +44,8 @@ message UpdateCreatorRoleRequest {
   publira.types.v1.TenantContext tenant = 1;
   reserved 2;
   reserved "public_id";
-  // The public_id does not move, so every credit keeps the role it names.
+  // Held to the bounds of CreateCreatorRoleRequest.name. The public_id does not
+  // move, so every credit keeps the role it names.
   string name = 3;
   // The creator role's primary key (CreatorRole.id).
   string creator_role_id = 4;

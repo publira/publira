@@ -23,8 +23,8 @@ const (
 
 type GetDashboardSummaryRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Maximum number of recent_events to return. Zero or less falls back to the
-	// default count.
+	// Maximum number of recent_events to return. Zero or less falls back to 10,
+	// and a value above 50 returns at most 50.
 	RecentEventsLimit int32 `protobuf:"varint,1,opt,name=recent_events_limit,json=recentEventsLimit,proto3" json:"recent_events_limit,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache

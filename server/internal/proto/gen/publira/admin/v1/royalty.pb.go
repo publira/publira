@@ -1522,8 +1522,10 @@ func (x *ExportRoyaltyStatementRequest) GetPeriod() string {
 type ExportRoyaltyStatementResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The statement as CSV: UTF-8 with a byte order mark, CRLF line endings,
-	// RFC 4180 quoting. A header row, then one row per line in line order, with
-	// no summary row; the totals are those of GetRoyaltyStatement. Columns:
+	// RFC 4180 quoting, and a field a spreadsheet would read as a formula
+	// written with a leading apostrophe. A header row, then one row per line in
+	// line order, with no summary row; the totals are those of
+	// GetRoyaltyStatement. Columns:
 	//
 	//	period            YYYY-MM
 	//	creator_id        the creator's ID, as closed

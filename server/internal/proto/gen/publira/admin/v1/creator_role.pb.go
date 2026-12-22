@@ -152,9 +152,11 @@ func (x *ListCreatorRolesResponse) GetNextToken() string {
 type CreateCreatorRoleRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
-	// A name another role of the tenant already holds is refused with
-	// already_exists, and two names that differ only in case are the same name:
-	// a list of choices where both appear offers the same choice twice.
+	// Stored trimmed of surrounding white space. Required, and at most 50
+	// Unicode code points once trimmed. A name another role of the tenant
+	// already holds is refused with already_exists, and two names that differ
+	// only in case are the same name: a list of choices where both appear offers
+	// the same choice twice.
 	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -252,7 +254,8 @@ func (x *CreateCreatorRoleResponse) GetCreatorRole() *v1.CreatorRole {
 type UpdateCreatorRoleRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
-	// The public_id does not move, so every credit keeps the role it names.
+	// Held to the bounds of CreateCreatorRoleRequest.name. The public_id does not
+	// move, so every credit keeps the role it names.
 	Name string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
 	// The creator role's primary key (CreatorRole.id).
 	CreatorRoleId string `protobuf:"bytes,4,opt,name=creator_role_id,json=creatorRoleId,proto3" json:"creator_role_id,omitempty"`

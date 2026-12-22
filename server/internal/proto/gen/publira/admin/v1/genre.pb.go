@@ -151,9 +151,10 @@ func (x *ListGenresResponse) GetNextToken() string {
 type CreateGenreRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
-	// The genre's first name, in `locale`. The slug is derived from it, so a
-	// name that collides with an existing genre's slug on nothing but case or
-	// spacing is refused with already_exists.
+	// The genre's first name, in `locale`. Stored trimmed of surrounding white
+	// space. Required, and at most 50 Unicode code points once trimmed. The slug
+	// is derived from it, so a name that collides with an existing genre's slug
+	// on nothing but case or spacing is refused with already_exists.
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// Cropped into every ratio of the eye-catch. Empty leaves the genre without
 	// one.
@@ -279,14 +280,14 @@ func (x *CreateGenreResponse) GetGenre() *v1.Genre {
 type UpdateGenreRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
-	// The name in `locale`. A locale the genre has no name in yet gets one.
-	// A save that changes the name a reader in the tenant's default locale is
-	// shown re-derives the slug from it, and is refused with already_exists
-	// when another genre holds that slug; any other save keeps the slug. The
-	// public_id does not move, so whatever addresses this genre keeps
-	// addressing it. Empty, alongside eye_catch_image_data or
-	// clear_eye_catch_image, leaves every name the genre has as it is; empty
-	// otherwise is invalid_argument.
+	// The name in `locale`, at most 50 Unicode code points once trimmed. A
+	// locale the genre has no name in yet gets one. A save that changes the name
+	// a reader in the tenant's default locale is shown re-derives the slug from
+	// it, and is refused with already_exists when another genre holds that slug;
+	// any other save keeps the slug. The public_id does not move, so whatever
+	// addresses this genre keeps addressing it. Empty, alongside
+	// eye_catch_image_data or clear_eye_catch_image, leaves every name the genre
+	// has as it is; empty otherwise is invalid_argument.
 	Name string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
 	// Replaces the whole eye-catch. Empty keeps the one the genre has.
 	EyeCatchImageData        []byte `protobuf:"bytes,4,opt,name=eye_catch_image_data,json=eyeCatchImageData,proto3" json:"eye_catch_image_data,omitempty"`

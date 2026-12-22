@@ -188,7 +188,8 @@ func (x *GetPlatformWebPushSettingsResponse) GetSettings() *PlatformWebPushSetti
 
 type UpdatePlatformWebPushSubjectRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// A mailto: URI with an address, or an absolute https: URL.
+	// A mailto: URI with an address, or an absolute https: URL, at most 2048
+	// bytes once trimmed of surrounding white space.
 	Subject string `protobuf:"bytes,1,opt,name=subject,proto3" json:"subject,omitempty"`
 	// Required: the revision the request was derived from, as read from
 	// PlatformWebPushSettings.revision. 0 generates the key pair, and is refused

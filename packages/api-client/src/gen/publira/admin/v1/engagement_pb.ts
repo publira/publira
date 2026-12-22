@@ -1262,11 +1262,13 @@ export const ExportStatsRequestSchema: GenMessage<ExportStatsRequest> = /*@__PUR
 export type ExportStatsResponse = Message<"publira.admin.v1.ExportStatsResponse"> & {
   /**
    * The report as CSV: UTF-8 with a byte order mark, CRLF line endings,
-   * RFC 4180 quoting. A header row, then every row the report's RPC answers,
-   * in its order and over all of its pages, with no summary row; the totals
-   * are those of that RPC. Counts and amounts are integers, an amount in the
-   * minor unit of currency with no currency symbol. The IDs are public IDs,
-   * and a title is in the tenant's default locale. Columns, by kind:
+   * RFC 4180 quoting, and a field a spreadsheet would read as a formula
+   * written with a leading apostrophe. A header row, then every row the
+   * report's RPC answers, in its order and over all of its pages, with no
+   * summary row; the totals are those of that RPC. Counts and amounts are
+   * integers, an amount in the minor unit of currency with no currency symbol.
+   * The IDs are public IDs, and a title is in the tenant's default locale.
+   * Columns, by kind:
    *
    *   REVENUE_BY_DAY        date, purchase_count, gross_amount,
    *                         refunded_amount, net_amount,

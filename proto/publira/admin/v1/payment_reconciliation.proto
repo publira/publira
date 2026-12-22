@@ -189,9 +189,10 @@ message ExportPurchasesRequest {
 
 message ExportPurchasesResponse {
   // The purchases and refunds of the period as CSV: UTF-8 with a byte order
-  // mark, CRLF line endings, RFC 4180 quoting. A header row, then one row per
-  // purchase made in the period and one per refund dated in it, in the order
-  // of the purchases they are about, with the columns
+  // mark, CRLF line endings, RFC 4180 quoting, and a field a spreadsheet would
+  // read as a formula written with a leading apostrophe. A header row, then
+  // one row per purchase made in the period and one per refund dated in it, in
+  // the order of the purchases they are about, with the columns
   //
   //   row_type, purchase_id, occurred_at, purchased_at, amount, currency,
   //   kind, item_type, item_id, provider, provider_checkout_id,

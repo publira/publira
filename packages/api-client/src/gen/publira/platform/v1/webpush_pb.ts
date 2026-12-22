@@ -102,7 +102,8 @@ export const GetPlatformWebPushSettingsResponseSchema: GenMessage<GetPlatformWeb
  */
 export type UpdatePlatformWebPushSubjectRequest = Message<"publira.platform.v1.UpdatePlatformWebPushSubjectRequest"> & {
   /**
-   * A mailto: URI with an address, or an absolute https: URL.
+   * A mailto: URI with an address, or an absolute https: URL, at most 2048
+   * bytes once trimmed of surrounding white space.
    *
    * @generated from field: string subject = 1;
    */

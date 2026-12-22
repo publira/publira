@@ -228,7 +228,8 @@ export type CreateSeriesRequest = Message<"publira.admin.v1.CreateSeriesRequest"
   /**
    * Tag names as the editor typed them. A name used for the first time creates
    * the tag; one that matches an existing tag's slug resolves to it, keeping
-   * the name that tag was created under. At most 20 per series.
+   * the name that tag was created under. At most 20 per series, each at most
+   * 50 Unicode code points once trimmed.
    *
    * @generated from field: repeated string tag_names = 17;
    */
@@ -527,7 +528,8 @@ export type UpdateSeriesRequest = Message<"publira.admin.v1.UpdateSeriesRequest"
   /**
    * The whole tag list: what this field holds is what the series carries
    * afterwards, and an empty field clears it. A tag the last series here lets
-   * go of is deleted, because nothing else keeps a tag alive.
+   * go of is deleted, because nothing else keeps a tag alive. The names are
+   * held to the bounds of CreateSeriesRequest.tag_names.
    *
    * @generated from field: repeated string tag_names = 17;
    */
@@ -2936,7 +2938,7 @@ export type UploadSeriesEyeCatchImageRequest = Message<"publira.admin.v1.UploadS
   seriesId: string;
 
   /**
-   * image/jpeg, image/png, or image/webp, at most 10 MB.
+   * image/jpeg, image/png, or image/webp, at most 10 MiB.
    *
    * @generated from field: bytes image_data = 3;
    */
@@ -3036,7 +3038,7 @@ export type UploadEpisodeEyeCatchImageRequest = Message<"publira.admin.v1.Upload
   episodeId: string;
 
   /**
-   * image/jpeg, image/png, or image/webp, at most 10 MB.
+   * image/jpeg, image/png, or image/webp, at most 10 MiB.
    *
    * @generated from field: bytes image_data = 3;
    */
@@ -4735,7 +4737,7 @@ export type UploadVolumeCoverImageRequest = Message<"publira.admin.v1.UploadVolu
   volumeId: string;
 
   /**
-   * image/jpeg, image/png, or image/webp, at most 10 MB.
+   * image/jpeg, image/png, or image/webp, at most 10 MiB.
    *
    * @generated from field: bytes image_data = 3;
    */
@@ -4963,10 +4965,10 @@ export const AdminSeriesService: GenService<{
    * An upload carries at most 128 MiB, its archive or its images taken
    * together, and a larger one is invalid_argument: a whole episode's pages
    * fit in one ZIP or ePub of that size, and an episode of larger pages goes
-   * up in several requests. The images an archive unpacks to add up to at
-   * most 256 MiB, and an archive past that is invalid_argument too. A request
-   * past what such an upload takes in the JSON encoding is resource_exhausted,
-   * refused while it is read.
+   * up in several requests. An archive unpacks to at most 1000 images, adding
+   * up to at most 256 MiB, and one past either bound is invalid_argument too.
+   * A request past what such an upload takes in the JSON encoding is
+   * resource_exhausted, refused while it is read.
    *
    * Minimum role: tenant_editor.
    *
