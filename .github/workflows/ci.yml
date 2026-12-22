@@ -2,11 +2,11 @@ name: CI
 
 env:
   # renovate: datasource=github-tags depName=flutter/flutter versioning=semver
-  FLUTTER_VERSION: 3.50.3
+  FLUTTER_VERSION: 3.50.4
   # The commit the tag names, which scripts/setup-flutter.sh checks the clone
   # against.
   # renovate: datasource=github-tags depName=flutter/flutter versioning=semver
-  FLUTTER_COMMIT: 3.50.3@493b58a7f990b9f69491a0116208c713946ece77
+  FLUTTER_COMMIT: 3.50.4@fd84ba6db81a704a5cc59ea539c3ecc244c930b3
 
 on:
   pull_request:
