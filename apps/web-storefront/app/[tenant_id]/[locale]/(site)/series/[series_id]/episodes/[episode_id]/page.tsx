@@ -503,7 +503,6 @@ const EpisodeContent = async (
                 ) : null}
                 <span className="tabular-nums">
                   <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-                    <Message message="storefront.episode.reading_period" />{" "}
                     {episode.readingPeriodHours > 0 ? (
                       <Message
                         message="storefront.episode.reading_period_hours"
@@ -517,9 +516,11 @@ const EpisodeContent = async (
                 {scheduledAt ? (
                   <span className="tabular-nums">
                     <Suspense fallback={<SkeletonLine className="h-4 w-44" />}>
-                      <Message message="storefront.episode.scheduled_at" />
-                    </Suspense>{" "}
-                    {scheduledAt}
+                      <Message
+                        message="storefront.episode.scheduled_at"
+                        values={{ date: scheduledAt }}
+                      />
+                    </Suspense>
                   </span>
                 ) : null}
               </p>

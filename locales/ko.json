@@ -6502,10 +6502,9 @@
         "start_failed": "팁 보내기를 시작할 수 없습니다. 잠시 후 다시 시도해 주세요.",
         "thanks": "팁을 보내 주셔서 감사합니다. 이 에피소드의 작가에게 전달됩니다."
       },
-      "reading_period": "구매 후 열람 기한",
-      "reading_period_hours": "{$hours :integer}시간",
-      "reading_period_unlimited": "제한 없음",
-      "scheduled_at": "공개 예정",
+      "reading_period_hours": "구매 후 열람 기한: {$hours :integer}시간",
+      "reading_period_unlimited": "구매 후 열람 기한 없음",
+      "scheduled_at": "{$date} 공개 예정",
       "staff_access": "스태프로서 열람할 수 있습니다. 독자에게는 여기에 구매 안내가 표시됩니다.",
       "to_series_detail": "시리즈 상세로 이동",
       "viewer": {
