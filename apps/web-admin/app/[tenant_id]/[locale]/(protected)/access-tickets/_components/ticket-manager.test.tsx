@@ -131,6 +131,40 @@ describe("TicketManager", () => {
     expect(screen.getByText("Revoke id-TICKET001")).toBeDefined();
   });
 
+  it("names the reader, the episode, and the series without their public IDs", async () => {
+    const { container } = render(
+      await TicketManager({
+        locale: "en",
+        pageSize: 20,
+        tenantId: "TENANT001",
+        tickets: [ticket("TICKET001")],
+        timeZone: "UTC",
+      })
+    );
+
+    expect(screen.getByText("Reader")).toBeDefined();
+    expect(screen.getByText("reader@example.com")).toBeDefined();
+    expect(screen.getByText("Episode 1")).toBeDefined();
+    expect(screen.getByText("Series A")).toBeDefined();
+    expect(container.textContent).not.toMatch(/USER001|EPISODE001|SERIES001/u);
+    // The mocked Revoke button prints the ticket's key, which holds its ID.
+    expect(screen.queryByText("TICKET001")).toBeNull();
+  });
+
+  it("shows a reader without a name by email address, once", async () => {
+    render(
+      await TicketManager({
+        locale: "en",
+        pageSize: 20,
+        tenantId: "TENANT001",
+        tickets: [{ ...ticket("TICKET001"), userName: "" }],
+        timeZone: "UTC",
+      })
+    );
+
+    expect(screen.getAllByText("reader@example.com")).toHaveLength(1);
+  });
+
   it("renders the per-row actions and the pager on a later page", async () => {
     render(
       await TicketManager({

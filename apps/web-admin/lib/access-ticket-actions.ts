@@ -104,27 +104,20 @@ const listEpisodeOptionsSchema = async (locale: Locale) => {
 };
 
 const existingTicketMessage = async (
-  publicId: string,
   status: string,
   locale: Locale
 ): Promise<string> => {
   const t = await getMessagesFor(locale);
 
   if (status === "active") {
-    return t("admin.access_tickets.existing_active", {
-      id: publicId,
-    });
+    return t("admin.access_tickets.existing_active");
   }
 
   if (status === "expired") {
-    return t("admin.access_tickets.existing_expired", {
-      id: publicId,
-    });
+    return t("admin.access_tickets.existing_expired");
   }
 
-  return t("admin.access_tickets.existing_ticket", {
-    id: publicId,
-  });
+  return t("admin.access_tickets.existing_ticket");
 };
 
 /**
@@ -190,11 +183,7 @@ const issueTicketFromForm = async (
 
     return {
       state: {
-        message: await existingTicketMessage(
-          result.ticket.publicId,
-          result.ticket.status,
-          locale
-        ),
+        message: await existingTicketMessage(result.ticket.status, locale),
         ok: false,
       },
     };

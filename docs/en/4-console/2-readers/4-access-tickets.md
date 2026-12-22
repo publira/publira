@@ -2,7 +2,7 @@
 title: Access tickets
 description: Open a paid episode to one reader without payment with an access ticket, and revoke it.
 published: 2026-10-21
-updated: 2026-12-16
+updated: 2026-12-22
 ---
 
 An access ticket opens one episode to one reader without payment, on the site and in the app, until it expires or is revoked. Use one where the reader should read without buying: a reviewer or a member of the press, a prize, or a reader whose purchase went wrong and who should not have to wait for a refund and a new purchase. Only a Tenant admin sees **Access tickets**.
@@ -24,7 +24,7 @@ To issue a ticket to a reader whose page you have open, choose **Issue a ticket*
 
 A reader and an episode have one ticket from the staff at a time:
 
-- If they already have an active one, nothing new is issued, and the existing ticket keeps its expiry and note. The console says so and names that ticket. To change a ticket's expiry or note, revoke it from the list and issue a new one.
+- If they already have an active one, nothing new is issued, and the existing ticket keeps its expiry and note. The console says so. To change a ticket's expiry or note, revoke it from the list and issue a new one.
 - If they have an expired one, the console asks you to revoke it from the list first.
 
 ## Revoking a ticket

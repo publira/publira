@@ -93,7 +93,7 @@ const TicketListBody = ({
               <Message message="admin.access_tickets.columns.user" />
             </Suspense>
           </Table.Head>
-          <Table.Head>
+          <Table.Head className="min-w-40">
             <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
               <Message message="admin.access_tickets.columns.episode" />
             </Suspense>
@@ -124,15 +124,12 @@ const TicketListBody = ({
         {tickets.map((ticket) => (
           <Table.Row key={ticket.publicId}>
             <Table.Cell>
-              <div className="grid gap-1">
+              <div className="grid justify-items-start gap-1">
                 <StatusChip status={ticketStatusTone(ticket.status)}>
                   <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
                     <TicketStatusLabel status={ticket.status} />
                   </Suspense>
                 </StatusChip>
-                <span className="text-xs text-muted-foreground">
-                  {ticket.publicId}
-                </span>
                 {ticket.status === "revoked" ? (
                   <span className="text-xs text-muted-foreground">
                     <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
@@ -154,22 +151,20 @@ const TicketListBody = ({
             <Table.Cell>
               <div className="grid gap-0.5">
                 <span className="font-medium">
-                  {ticket.userName || ticket.userPublicId}
+                  {ticket.userName || ticket.userEmail}
                 </span>
-                <span className="text-xs text-muted-foreground">
-                  {ticket.userEmail || ticket.userPublicId}
-                </span>
+                {ticket.userName ? (
+                  <span className="text-xs text-muted-foreground">
+                    {ticket.userEmail}
+                  </span>
+                ) : null}
               </div>
             </Table.Cell>
             <Table.Cell>
               <div className="grid gap-0.5">
-                <span className="font-medium">
-                  {ticket.episodeTitle || ticket.episodePublicId}
-                </span>
+                <span className="font-medium">{ticket.episodeTitle}</span>
                 <span className="text-xs text-muted-foreground">
-                  {ticket.seriesTitle
-                    ? `${ticket.seriesTitle} / ${ticket.episodePublicId}`
-                    : ticket.episodePublicId}
+                  {ticket.seriesTitle}
                 </span>
               </div>
             </Table.Cell>
