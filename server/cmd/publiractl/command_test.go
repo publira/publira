@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -206,7 +207,8 @@ func TestRunGroupUsageErrors(t *testing.T) {
 		// The flag package spells every flag with one dash, whichever it was given.
 		{name: "unknown flag given with one dash", args: []string{"save", "-port", "25"}, want: "flag provided but not defined: --port", usage: "Usage: publiractl example save [flags]"},
 		{name: "flag with no value", args: []string{"save", "--host"}, want: "flag needs an argument: --host", usage: "Usage: publiractl example save [flags]"},
-		{name: "malformed boolean", args: []string{"save", "--password-stdin=maybe"}, want: `invalid boolean value "maybe" for --password-stdin: parse error`, usage: "Usage: publiractl example save [flags]"},
+		// What the command line is refused for comes before what a value is.
+		{name: "unknown flag after a malformed value", args: []string{"save", "--password-stdin=maybe", "--port", "25"}, want: "flag provided but not defined: --port", usage: "Usage: publiractl example save [flags]"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
@@ -219,6 +221,39 @@ func TestRunGroupUsageErrors(t *testing.T) {
 			}
 			if !strings.Contains(stderr.String(), tc.usage) {
 				t.Fatalf("stderr = %q, want %q", stderr.String(), tc.usage)
+			}
+		})
+	}
+}
+
+// A value no flag can read exits 1 naming the flag, whether the flag parses it,
+// reads a file it names, or is checked once the command runs, and before the
+// command connects to anything.
+func TestAFlagValueThatCannotBeReadExitsOne(t *testing.T) {
+	t.Setenv("PUBLIRA_PLATFORM_DB_URL", "postgres://nobody@127.0.0.1:1/none")
+	missing := filepath.Join(t.TempDir(), "missing.json")
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{args: []string{"policy", "set", "--duplicate-comment-window-minutes", "ten"}, want: "--duplicate-comment-window-minutes: must be a whole number"},
+		{args: []string{"policy", "set", "--tenant-coins-allowed=maybe"}, want: "--tenant-coins-allowed: must be true or false"},
+		{args: []string{"retention", "set", "--content-event-days", "1.5"}, want: "--content-event-days: must be a whole number"},
+		{args: []string{"smtp", "set", "--port", "abc"}, want: "--port: must be a whole number"},
+		{args: []string{"smtp", "set", "--port", "abc", "--host", "smtp.example.com", "--password-stdin=maybe"}, want: "--port: must be a whole number"},
+		{args: []string{"smtp", "set", "--password-stdin=maybe"}, want: "--password-stdin: must be true or false"},
+		{args: []string{"outbox", "list", "--limit", "many"}, want: "--limit: must be a whole number"},
+		{args: []string{"search", "set", "--locale-analysis-file", "english.json"}, want: "--locale-analysis-file: give a language and a file as LOCALE=FILE"},
+		{args: []string{"search", "set", "--locale-analysis-file", "en=" + missing}, want: "--locale-analysis-file: read the analysis of en: open " + missing + ": no such file or directory"},
+	} {
+		t.Run(strings.Join(tc.args[:3], " "), func(t *testing.T) {
+			var stdout, stderr bytes.Buffer
+			code := runGroup(t.Context(), &rootGroup, tc.args, pipedConsole("", &stderr), &stdout)
+			if code != 1 {
+				t.Fatalf("exit code = %d, want 1\n%s", code, stderr.String())
+			}
+			if got, want := stderr.String(), "publiractl: "+tc.want+"\n"; got != want {
+				t.Fatalf("stderr = %q, want %q", got, want)
 			}
 		})
 	}

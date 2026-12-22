@@ -243,8 +243,8 @@ func TestSecretFileFlagRefusesAnEmptyPath(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	tg := &testGroup{}
 	code := runGroup(t.Context(), tg.group(), []string{"save", "--host", "example.com", "--password-file="}, pipedConsole("", &stderr), &stdout)
-	if code != 2 || !strings.HasPrefix(stderr.String(), `publiractl: invalid value "" for flag --password-file: names no file`) {
-		t.Fatalf("exit code = %d, stderr = %q; want a usage error naming --password-file", code, stderr.String())
+	if code != 1 || stderr.String() != "publiractl: --password-file: names no file\n" {
+		t.Fatalf("exit code = %d, stderr = %q; want 1 naming --password-file", code, stderr.String())
 	}
 	if tg.wrote {
 		t.Fatal("the command ran")
@@ -280,6 +280,9 @@ func TestSecretSourcesAllowSeveralVariables(t *testing.T) {
 	if err := f.checkSecretSources(); err != nil {
 		t.Fatalf("two secrets from variables: %v", err)
 	}
+	if err := f.checkSecretVariables(); err != nil {
+		t.Fatalf("two variables holding secrets: %v", err)
+	}
 }
 
 // A variable that holds nothing is refused before the command runs, as an
@@ -300,7 +303,7 @@ func TestSecretVariableRefusesAnUnsetOrEmptyOne(t *testing.T) {
 			if err := f.Parse([]string{"--password-env", tc.variable}); err != nil {
 				t.Fatalf("Parse: %v", err)
 			}
-			if err := f.checkSecretSources(); err == nil || err.Error() != tc.want {
+			if err := f.checkSecretVariables(); err == nil || err.Error() != tc.want {
 				t.Fatalf("error = %v, want %q", err, tc.want)
 			}
 		})
@@ -313,8 +316,8 @@ func TestSecretEnvFlagRefusesAnEmptyName(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	tg := &testGroup{}
 	code := runGroup(t.Context(), tg.group(), []string{"save", "--host", "example.com", "--password-env="}, pipedConsole("", &stderr), &stdout)
-	if code != 2 || !strings.HasPrefix(stderr.String(), `publiractl: invalid value "" for flag --password-env: names no variable`) {
-		t.Fatalf("exit code = %d, stderr = %q; want a usage error naming --password-env", code, stderr.String())
+	if code != 1 || stderr.String() != "publiractl: --password-env: names no variable\n" {
+		t.Fatalf("exit code = %d, stderr = %q; want 1 naming --password-env", code, stderr.String())
 	}
 	if tg.wrote {
 		t.Fatal("the command ran")

@@ -823,11 +823,9 @@ func (r *setupRun) smtpStep(ctx context.Context) error {
 	if port, err = r.value(ctx, "port", "SMTP port", flags.smtpPort, port, true); err != nil {
 		return err
 	}
-	parsed, err := strconv.ParseInt(strings.TrimSpace(port), 10, 32)
-	if err != nil {
-		return fmt.Errorf("--port: %w", errNotAWholeNumber)
+	if settings.Port, err = parseWholeNumber(port); err != nil {
+		return fmt.Errorf("--port: %w", err)
 	}
-	settings.Port = int32(parsed)
 	if settings.Encryption, err = r.value(ctx, "encryption", "SMTP encryption (tls, starttls, none)", flags.smtp.Encryption, base.Encryption, true); err != nil {
 		return err
 	}

@@ -452,6 +452,17 @@ func TestSetupNamesTheRecoveryForARefusedTestMessage(t *testing.T) {
 	}
 }
 
+func TestSetupRefusesAPortThatIsNotAWholeNumber(t *testing.T) {
+	env := startSetupEnv(t)
+	args := append(withoutFlags(env.everyFlag(t), "--port"), "--port", "abc", "--non-interactive", "--generate-admin-password")
+
+	var stderr bytes.Buffer
+	code, _ := runSetup(t, pipedConsole("", &stderr), args...)
+	if code != 1 || !strings.HasSuffix(stderr.String(), "publiractl: --port: must be a whole number\n") {
+		t.Fatalf("exit code = %d, stderr = %q; want 1 naming --port", code, stderr.String())
+	}
+}
+
 func TestSetupRefusesMismatchedAdministratorPasswords(t *testing.T) {
 	env := startSetupEnv(t)
 	var stderr bytes.Buffer

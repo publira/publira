@@ -228,24 +228,12 @@ func (s *secret) refusal(err error, field string, named func(error) error) error
 
 // checkSecretSources refuses a secret given through more than one of its
 // flags, more than one secret on stdin, which a single stream cannot tell
-// apart, and a variable that holds no secret. Any number of secrets can each
-// come from a file or a variable.
+// apart. Any number of secrets can each come from a file or a variable.
 func (f *commandFlags) checkSecretSources() error {
 	var fromStdin []string
 	for _, s := range f.secrets {
 		if flags := s.sources(); len(flags) > 1 {
 			return fmt.Errorf("%s cannot be given together", strings.Join(flags, " and "))
-		}
-		// The variable is checked here rather than when the secret is read, so
-		// a command refuses it before it has written anything. Only its name
-		// is reported, never what it holds.
-		if s.env != "" {
-			switch value, ok := os.LookupEnv(s.env); {
-			case !ok:
-				return fmt.Errorf("--%s-env names %s, which is not set", s.name, s.env)
-			case dropLineBreak([]byte(value)) == "":
-				return fmt.Errorf("--%s-env names %s, which is empty", s.name, s.env)
-			}
 		}
 		if s.fromStdin {
 			fromStdin = append(fromStdin, "--"+s.name+"-stdin")
@@ -253,6 +241,24 @@ func (f *commandFlags) checkSecretSources() error {
 	}
 	if len(fromStdin) > 1 {
 		return fmt.Errorf("only one secret can be read from stdin per invocation, got %s", strings.Join(fromStdin, " and "))
+	}
+	return nil
+}
+
+// checkSecretVariables refuses a variable that holds no secret. It runs before
+// the command does rather than when the secret is read, so nothing has been
+// written yet. Only the variable's name is reported, never what it holds.
+func (f *commandFlags) checkSecretVariables() error {
+	for _, s := range f.secrets {
+		if s.env == "" {
+			continue
+		}
+		switch value, ok := os.LookupEnv(s.env); {
+		case !ok:
+			return fmt.Errorf("--%s-env names %s, which is not set", s.name, s.env)
+		case dropLineBreak([]byte(value)) == "":
+			return fmt.Errorf("--%s-env names %s, which is empty", s.name, s.env)
+		}
 	}
 	return nil
 }

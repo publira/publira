@@ -281,6 +281,11 @@ func TestSearchSetSavesAnAnalysisFileAndReindexBuildsIt(t *testing.T) {
 	if code != 1 || !strings.Contains(stderr, "cannot both be given") {
 		t.Fatalf("set with both analysis flags: exit code = %d, stderr = %q", code, stderr)
 	}
+	absent := filepath.Join(t.TempDir(), "absent.json")
+	code, _, stderr = searchCommand(t, "", append(settings, "--analysis-file", absent)...)
+	if code != 1 || !strings.Contains(stderr, "--analysis-file") || !strings.Contains(stderr, absent) {
+		t.Fatalf("set with no such file: exit code = %d, stderr = %q, want 1 naming --analysis-file and the file", code, stderr)
+	}
 	missing := write("missing.json", `{"analyzer": {"written_form": {"type": "standard"}}}`)
 	code, _, stderr = searchCommand(t, "", append(settings, "--analysis-file", missing)...)
 	if code != 1 || !strings.Contains(stderr, "--analysis-file") || !strings.Contains(stderr, "alternate_form") {
@@ -350,7 +355,7 @@ func TestSearchSetSavesALanguagesAnalysisFile(t *testing.T) {
 	refused := write("refused.json", `{"analyzer": {"written_form": {"type": "custom", "tokenizer": "no_such_tokenizer"}, "alternate_form": {"type": "standard"}}, "normalizer": {"exact_match": {"type": "custom"}}}`)
 
 	code, _, stderr := searchCommand(t, "", append(settings, "--locale-analysis-file", english)...)
-	if code == 0 || !strings.Contains(stderr, "LOCALE=FILE") {
+	if code != 1 || !strings.Contains(stderr, "LOCALE=FILE") {
 		t.Fatalf("set with no locale: exit code = %d, stderr = %q, want the form of the flag named", code, stderr)
 	}
 	code, _, stderr = searchCommand(t, "", append(settings, "--locale-analysis-file", "en="+english, "--locale-analysis-file", "ko="+refused)...)
