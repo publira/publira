@@ -41,4 +41,3 @@ import { RadioGroup } from "@publira/ui-components/radio-group";
 | --- | --- | --- |
 | `items` | `readonly { value: string; label: ReactNode; description?: ReactNode; disabled?: boolean }[]` | The options, in the order they are offered |
 | `className` | `string` | Classes for the group |
-| `itemClassName` | `string` | Classes for each option's row |
