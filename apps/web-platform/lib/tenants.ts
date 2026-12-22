@@ -169,14 +169,6 @@ export type ListPlatformTenantsResult =
 /** The tag every tenant read is filed under, and every tenant write clears. */
 export const platformTenantsCacheTag = "platform:tenants";
 
-/**
- * The tag the reads of one tenant carry as well, so a write that touches only
- * its members or invitations leaves every other tenant cached. It is keyed by
- * the tenant's internal ID, which is what those writes carry.
- */
-export const platformTenantCacheTag = (tenantId: string): string =>
-  `platform:tenants:${tenantId}`;
-
 /** What {@link listPlatformTenantsForLocale} is keyed on besides the locale. */
 interface ListPlatformTenantsQuery {
   limit: number;
@@ -295,10 +287,6 @@ const getPlatformTenantForLocale = async (
       withServiceHeaders()
     );
 
-    if (response.tenant) {
-      cacheTag(platformTenantCacheTag(response.tenant.id));
-    }
-
     return { ok: true, tenant: mapTenant(response.tenant) };
   } catch (error) {
     // The caller turns `tenant: null` into `notFound()`. Anything else is not
@@ -386,24 +374,32 @@ export type ListPlatformTenantMembersResult =
       previousToken: string;
     };
 
-/** What a page of a tenant's members or invitations is keyed on. */
-interface TenantPageQuery {
-  limit: number;
-  tenantId: string;
-  token: string;
-}
+/*
+ * A tenant's members and invitations are not cached, unlike the tenant itself.
+ *
+ * An invitee accepts, and a tenant admin changes the staff, in the tenant's
+ * own console, which clears no tag here. A cached page answers its next visitor
+ * with the old entry while it refetches, however old that entry is, so the
+ * operator would be shown an accepted invitation as pending and offered to
+ * send it again.
+ */
 
-const listPlatformTenantMembersForLocale = async (
-  locale: Locale,
-  query: TenantPageQuery
+/**
+ * One page of a tenant's members, read with the service credential like
+ * {@link listPlatformTenants}.
+ */
+export const listPlatformTenantMembers = async (
+  input: ListPlatformTenantMembersInput
 ): Promise<ListPlatformTenantMembersResult> => {
-  "use cache";
-  cacheLife(SHARED_READ_CACHE_LIFE);
-  cacheTag(platformTenantsCacheTag, platformTenantCacheTag(query.tenantId));
+  await verifyPlatformSession();
 
   try {
     const response = await apiClient.tenants.listTenantMembers(
-      query,
+      {
+        limit: input.limit ?? 20,
+        tenantId: input.tenantId.trim(),
+        token: input.token ?? "",
+      },
       withServiceHeaders()
     );
 
@@ -421,11 +417,8 @@ const listPlatformTenantMembersForLocale = async (
       previousToken: response.previousToken ?? "",
     };
   } catch (error) {
-    // A `"use cache"` scope cannot rethrow: the fill would fail the whole
-    // request. The entry is dropped instead, so the members come back as
-    // soon as the API does.
-    dropFailedCacheEntry();
-    const { t } = await loadTenantCopy(locale);
+    rethrowUnclassifiedRpcError(error);
+    const { locale, t } = await loadTenantCopy(await getLocale());
 
     return {
       members: [],
@@ -439,24 +432,6 @@ const listPlatformTenantMembersForLocale = async (
       previousToken: "",
     };
   }
-};
-
-/**
- * One page of a tenant's members.
- *
- * Read with the service credential: the list is the same for every operator,
- * so one entry per page serves all of them.
- */
-export const listPlatformTenantMembers = async (
-  input: ListPlatformTenantMembersInput
-): Promise<ListPlatformTenantMembersResult> => {
-  await verifyPlatformSession();
-
-  return listPlatformTenantMembersForLocale(await getLocale(), {
-    limit: input.limit ?? 20,
-    tenantId: input.tenantId.trim(),
-    token: input.token ?? "",
-  });
 };
 
 export type PlatformTenantStatusChangeResult =
@@ -762,17 +737,22 @@ const mapInvitation = (
   status: invitation.status,
 });
 
-const listPlatformTenantAdminInvitationsForLocale = async (
-  locale: Locale,
-  query: TenantPageQuery
+/**
+ * One page of a tenant's invitations, whichever console sent them and whichever
+ * role they grant, read uncached like {@link listPlatformTenantMembers}.
+ */
+export const listPlatformTenantAdminInvitations = async (
+  input: ListPlatformTenantAdminInvitationsInput
 ): Promise<ListPlatformTenantAdminInvitationsResult> => {
-  "use cache";
-  cacheLife(SHARED_READ_CACHE_LIFE);
-  cacheTag(platformTenantsCacheTag, platformTenantCacheTag(query.tenantId));
+  await verifyPlatformSession();
 
   try {
     const response = await apiClient.tenants.listTenantAdminInvitations(
-      query,
+      {
+        limit: input.limit ?? 20,
+        tenantId: input.tenantId.trim(),
+        token: input.token ?? "",
+      },
       withServiceHeaders()
     );
 
@@ -785,11 +765,8 @@ const listPlatformTenantAdminInvitationsForLocale = async (
       previousToken: response.previousToken ?? "",
     };
   } catch (error) {
-    // A `"use cache"` scope cannot rethrow: the fill would fail the whole
-    // request. The entry is dropped instead, so the invitations come back as
-    // soon as the API does.
-    dropFailedCacheEntry();
-    const { t } = await loadTenantCopy(locale);
+    rethrowUnclassifiedRpcError(error);
+    const { locale, t } = await loadTenantCopy(await getLocale());
 
     return {
       invitations: [],
@@ -803,23 +780,6 @@ const listPlatformTenantAdminInvitationsForLocale = async (
       previousToken: "",
     };
   }
-};
-
-/**
- * One page of a tenant's invitations, whichever console sent them and whichever
- * role they grant, read with the service credential like
- * {@link listPlatformTenantMembers}.
- */
-export const listPlatformTenantAdminInvitations = async (
-  input: ListPlatformTenantAdminInvitationsInput
-): Promise<ListPlatformTenantAdminInvitationsResult> => {
-  await verifyPlatformSession();
-
-  return listPlatformTenantAdminInvitationsForLocale(await getLocale(), {
-    limit: input.limit ?? 20,
-    tenantId: input.tenantId.trim(),
-    token: input.token ?? "",
-  });
 };
 
 export const createPlatformTenantAdminInvitation = async (

@@ -9268,6 +9268,7 @@
       "invitations_pagination_aria": "邀請分頁",
       "invitations_title": "邀請",
       "invite_admin": "邀請管理員",
+      "invite_admin_console": "邀請郵件中的連結指向{#link}{$url}{/link}（在新分頁中開啟）。寄出邀請前，請先開啟它，確認租戶的登入畫面能夠顯示。",
       "invite_admin_description": "既有使用者會立即取得管理員權限。未註冊的地址將收到邀請連結。",
       "invite_admin_email": "要邀請的電子郵件地址",
       "invite_admin_pending": "正在邀請…",

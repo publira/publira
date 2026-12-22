@@ -87,6 +87,7 @@ const renderManager = async (
     await TenantMembersManager({
       invitations,
       tenantId,
+      consoleOrigin: "https://admin.tenant.example",
       locale: "en",
       members: [member],
       timeZone: "UTC",
@@ -121,6 +122,17 @@ const isDisabled = (element: HTMLElement) =>
   element.getAttribute("aria-disabled") === "true";
 
 describe("TenantMembersManager", () => {
+  it("links to the tenant's console beside the invitation form", async () => {
+    await renderManager();
+
+    const link = screen.getByRole("link", {
+      name: "https://admin.tenant.example",
+    });
+
+    expect(link.getAttribute("href")).toBe("https://admin.tenant.example");
+    expect(link.getAttribute("target")).toBe("_blank");
+  });
+
   it("closes the role dialog once the role is saved", async () => {
     actions.updateTenantMemberRoleAction.mockResolvedValue({
       message: "Role updated.",

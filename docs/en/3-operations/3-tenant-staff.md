@@ -2,7 +2,7 @@
 title: A tenant's staff
 description: Give a tenant's staff access to its console, choose their roles, remove a two-step verification a member lost, and recover a tenant that lost its last administrator.
 published: 2026-10-06
-updated: 2026-12-14
+updated: 2026-12-22
 ---
 
 A tenant's staff are the people who sign in to its console. This page covers how they get there from the operator's side: inviting the first administrator, the roles staff hold, and what to do when a tenant has no administrator left. Once a tenant has an administrator, that administrator manages the rest of the staff from **Members** in the tenant console, as [Members](../4-console/3-setup/6-members.md) describes, and the operator is needed again only when something goes wrong.
@@ -42,7 +42,9 @@ An invitation is mailed to an address and makes it a Tenant admin when accepted.
 - **Platform Console**: open the tenant from **Tenants**, choose **Members**, enter the address under **Invite a tenant admin**, and choose **Invite admin**.
 - **publiractl**: `publiractl tenant invite create --tenant comics.example.com --email editor-in-chief@comics.example.com`
 
-![A tenant's Members screen in the Platform Console: the Profile and Members tabs, and Invite a tenant admin with Email address to invite and Invite admin.](./tenant-staff-invite-admin.png)
+![A tenant's Members screen in the Platform Console: the Profile and Members tabs, and Invite a tenant admin with a link to the tenant's console, Email address to invite, and Invite admin.](./tenant-staff-invite-admin.png)
+
+Before you invite anyone, open the link to the tenant's console above the form and check that its sign-in screen appears. The invitation links to the same host, so while the host's DNS, certificate, or routing is not ready, the invitee cannot open it. When you create a tenant whose console host is not ready yet, leave **Initial admin emails (optional, multiple allowed)** empty and invite its administrator here afterwards.
 
 The invitee is mailed a link to the tenant's console, in the tenant's default language. On it they enter their **Full name** and a **Password**, choose **Accept invitation**, and sign in. The link is valid for 24 hours.
 
@@ -58,7 +60,7 @@ An invitation sent from the Platform Console or `publiractl` can only make a Ten
 
 **Invitations**, on the same **Members** screen, lists every invitation of the tenant, the ones its own administrators sent from the tenant console included, with the **Role** accepting it grants and its status: **Pending**, **Accepted**, **Canceled**, or **Expired**.
 
-- **Resend**, on a pending or an expired invitation, mails it again with a new link, valid for another 24 hours. The previous link stops working.
+- **Resend**, on a pending or an expired invitation, mails it again with a new link, valid for another 24 hours. The previous link stops working. An invitation that was accepted after you opened the screen is not mailed again, and the list then shows it as **Accepted**.
 - **Cancel**, on a pending invitation, withdraws it, and its link stops working.
 
 ![Invitations: an Editor's that expired, a Tenant admin's that was canceled, and a Tenant admin's that expired, each with its role, when it was created and when it expires, Resend, and Cancel.](./tenant-staff-invitations.png)

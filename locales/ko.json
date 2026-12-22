@@ -9268,6 +9268,7 @@
       "invitations_pagination_aria": "초대 목록 페이지 이동",
       "invitations_title": "초대 목록",
       "invite_admin": "관리자 초대",
+      "invite_admin_console": "초대 메일은 {#link}{$url}{/link}(새 탭에서 열림)로 연결됩니다. 초대하기 전에 열어서 테넌트의 로그인 화면이 표시되는지 확인하세요.",
       "invite_admin_description": "기존 사용자에게는 즉시 관리자 권한을 부여하고, 등록되지 않은 주소로는 초대 링크를 보냅니다.",
       "invite_admin_email": "초대할 이메일 주소",
       "invite_admin_pending": "초대 중...",

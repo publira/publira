@@ -10,6 +10,7 @@ const {
   mockCreatePlatformTenantAdminInvitation,
   mockDeletePlatformTenant,
   mockGetPlatformLocale,
+  mockRefresh,
   mockRemovePlatformTenantMember,
   mockResendPlatformTenantAdminInvitation,
   mockResolveAccessToken,
@@ -25,6 +26,7 @@ const {
   mockCreatePlatformTenantAdminInvitation: vi.fn(),
   mockDeletePlatformTenant: vi.fn(),
   mockGetPlatformLocale: vi.fn(),
+  mockRefresh: vi.fn(),
   mockRemovePlatformTenantMember: vi.fn(),
   mockResendPlatformTenantAdminInvitation: vi.fn(),
   mockResolveAccessToken: vi.fn(),
@@ -42,7 +44,10 @@ vi.mock("#lib/step-up", async (importOriginal) => ({
   hasStepUpToken: () => Promise.resolve(true),
 }));
 
-vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));
+vi.mock("next/cache", () => ({
+  refresh: mockRefresh,
+  updateTag: mockUpdateTag,
+}));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
@@ -61,7 +66,6 @@ vi.mock("#lib/tenants", () => ({
   cancelPlatformTenantAdminInvitation: mockCancelPlatformTenantAdminInvitation,
   createPlatformTenantAdminInvitation: mockCreatePlatformTenantAdminInvitation,
   deletePlatformTenant: mockDeletePlatformTenant,
-  platformTenantCacheTag: (tenantId: string) => `platform:tenants:${tenantId}`,
   platformTenantsCacheTag: "platform:tenants",
   removePlatformTenantMember: mockRemovePlatformTenantMember,
   resendPlatformTenantAdminInvitation: mockResendPlatformTenantAdminInvitation,
@@ -318,7 +322,7 @@ describe("tenant detail actions", () => {
     expect(clearedTags()).toEqual(["platform:tenants", "platform:audit-logs"]);
   });
 
-  it("adding or removing a member clears that tenant, the end users, and the dashboard", async () => {
+  it("adding or removing a member re-renders the screen and clears the end users and the dashboard", async () => {
     mockAddPlatformTenantMember.mockResolvedValueOnce({ ok: true });
     mockRemovePlatformTenantMember.mockResolvedValueOnce({ ok: true });
 
@@ -341,16 +345,13 @@ describe("tenant detail actions", () => {
       })
     );
 
-    const expected = [
-      "platform:tenants:01a0deb5-0000-7000-8000-000000000002",
-      "platform:users",
-      "platform:dashboard",
-    ];
+    const expected = ["platform:users", "platform:dashboard"];
 
     expect(clearedTags()).toEqual([...expected, ...expected]);
+    expect(mockRefresh).toHaveBeenCalledTimes(2);
   });
 
-  it("changing a member's role clears only that tenant", async () => {
+  it("changing a member's role re-renders the screen and clears no tag", async () => {
     mockUpdatePlatformTenantMemberRole.mockResolvedValueOnce({ ok: true });
 
     const { updateTenantMemberRoleAction } = await import("./actions");
@@ -370,9 +371,8 @@ describe("tenant detail actions", () => {
       "tenant_admin",
       expect.any(String)
     );
-    expect(clearedTags()).toEqual([
-      "platform:tenants:01a0deb5-0000-7000-8000-000000000002",
-    ]);
+    expect(clearedTags()).toEqual([]);
+    expect(mockRefresh).toHaveBeenCalledOnce();
   });
 
   it("inviting an admin also clears the end users and the dashboard, since an existing account is granted the role at once", async () => {
@@ -392,14 +392,14 @@ describe("tenant detail actions", () => {
     );
 
     expect(clearedTags()).toEqual([
-      "platform:tenants:01a0deb5-0000-7000-8000-000000000002",
       "platform:users",
       "platform:dashboard",
       "platform:audit-logs",
     ]);
+    expect(mockRefresh).toHaveBeenCalledOnce();
   });
 
-  it("resending or canceling an invitation clears that tenant and the audit log", async () => {
+  it("resending or canceling an invitation re-renders the screen and clears the audit log", async () => {
     mockResendPlatformTenantAdminInvitation.mockResolvedValueOnce({ ok: true });
     mockCancelPlatformTenantAdminInvitation.mockResolvedValueOnce({ ok: true });
 
@@ -416,12 +416,29 @@ describe("tenant detail actions", () => {
     await resendTenantAdminInvitationAction(null, formData(invitation));
     await cancelTenantAdminInvitationAction(null, formData(invitation));
 
-    const expected = [
-      "platform:tenants:01a0deb5-0000-7000-8000-000000000002",
+    expect(clearedTags()).toEqual([
       "platform:audit-logs",
-    ];
+      "platform:audit-logs",
+    ]);
+    expect(mockRefresh).toHaveBeenCalledTimes(2);
+  });
 
-    expect(clearedTags()).toEqual([...expected, ...expected]);
+  it("re-renders the invitations when a resend is refused, so an accepted one stops offering it", async () => {
+    const refusal = { message: "This invitation cannot be resent.", ok: false };
+    mockResendPlatformTenantAdminInvitation.mockResolvedValueOnce(refusal);
+
+    const { resendTenantAdminInvitationAction } = await import("./actions");
+
+    await expect(
+      resendTenantAdminInvitationAction(
+        null,
+        formData({
+          invitation_id: "01a0deb5-0000-7000-8000-000000000004",
+          tenant_id: "01a0deb5-0000-7000-8000-000000000002",
+        })
+      )
+    ).resolves.toEqual(refusal);
+    expect(mockRefresh).toHaveBeenCalledOnce();
   });
 
   it("clears nothing for a submission that fails validation", async () => {

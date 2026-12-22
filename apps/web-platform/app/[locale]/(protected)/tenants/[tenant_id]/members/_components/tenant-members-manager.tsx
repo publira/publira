@@ -1,4 +1,5 @@
 import type { Locale } from "@publira/i18n";
+import { formatRichMessage } from "@publira/intl/react";
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
 import { Badge } from "@publira/ui-components/badge";
@@ -19,6 +20,7 @@ import { Message } from "#components/message";
 import { PaginationControls } from "#components/pagination-controls";
 import * as Reauthentication from "#components/reauthentication";
 import { getMessagesFor } from "#lib/messages";
+import type { PlatformMessageAccessor } from "#lib/messages";
 import type {
   PlatformTenantAdminInvitation,
   PlatformTenantMemberSummary,
@@ -37,6 +39,8 @@ import * as TenantMemberRemovals from "./tenant-member-removals";
 import * as TenantMemberRoleDialog from "./tenant-member-role-dialog";
 
 interface TenantMembersManagerProps {
+  /** Where the tenant's console is served, or `null` for no host at all. */
+  consoleOrigin: string | null;
   invitationErrorMessage?: string;
   invitations: PlatformTenantAdminInvitation[];
   invitationsNextHref?: string;
@@ -573,7 +577,27 @@ const TenantInvitationsTable = ({
   </Table.Root>
 );
 
+const consoleNotice = (t: PlatformMessageAccessor, consoleOrigin: string) =>
+  formatRichMessage(
+    t,
+    "platform.tenants.invite_admin_console",
+    {
+      link: (children) => (
+        <a
+          className="break-all text-primary underline underline-offset-4"
+          href={consoleOrigin}
+          rel="noreferrer"
+          target="_blank"
+        >
+          {children}
+        </a>
+      ),
+    },
+    { url: consoleOrigin }
+  );
+
 export const TenantMembersManager = async ({
+  consoleOrigin,
   invitationErrorMessage,
   invitations,
   invitationsNextHref,
@@ -605,6 +629,11 @@ export const TenantMembersManager = async ({
             </ConsoleSection.Description>
           </ConsoleSection.Heading>
         </ConsoleSection.Header>
+        {consoleOrigin ? (
+          <p className="text-sm text-muted-foreground">
+            {consoleNotice(t, consoleOrigin)}
+          </p>
+        ) : null}
         <ActionForm.Root
           action={createTenantAdminInvitationAction}
           className="grid gap-4"
