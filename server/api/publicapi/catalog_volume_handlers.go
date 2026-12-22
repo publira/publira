@@ -59,16 +59,9 @@ func (s *apiServer) seriesVolumes(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list the bookstore links of the series' volumes", err, "tenant_id", tenantID.String(), "series_id", seriesID.String())
 	}
-	covers := map[uuid.UUID][]*publirattypesv1.SeriesEyeCatchVariant{}
-	if len(coverIDs) > 0 {
-		coverRows, err := queries.ListVolumeCoverImageVariantsByImageIDs(ctx, dbmodels.ListVolumeCoverImageVariantsByImageIDsParams{
-			TenantID: tenantID,
-			ImageIds: coverIDs,
-		})
-		if err != nil {
-			return nil, s.internalDBError(ctx, "failed to list the covers of the series' volumes", err, "tenant_id", tenantID.String(), "series_id", seriesID.String())
-		}
-		covers = protomapper.VolumeCoverVariants(images, coverRows)
+	covers, err := s.ownerImageVariants(ctx, volumeCoverImages, images, tenantID, coverIDs)
+	if err != nil {
+		return nil, err
 	}
 
 	listed := make(map[string]struct{}, len(episodes))
