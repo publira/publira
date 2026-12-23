@@ -139,7 +139,7 @@ case "${event}" in
     if flag FILTER_SCAN_GO; then scan_go=true; fi
     if flag FILTER_SCAN_DEPENDENCIES; then scan_dependencies=true; fi
     if flag FILTER_TEST_GO || flag FILTER_TEST_GO_DOCS; then test_go=true; fi
-    if flag FILTER_TEST_TS; then test_ts=true; fi
+    if flag FILTER_TEST_TS || flag FILTER_TEST_TS_DOCS; then test_ts=true; fi
     if flag FILTER_TEST_BASH; then test_bash=true; fi
     if flag FILTER_TEST_DB_MIGRATIONS; then test_db_migrations=true; fi
     if flag FILTER_TEST_MOBILE; then test_mobile=true; fi
