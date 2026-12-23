@@ -78,7 +78,7 @@ score = Σ over changed files ( coefficient(path) × significant_lines(file) )
 | Path or kind | Coefficient |
 | --- | --- |
 | Generated and vendored (`linguist-generated` / `linguist-vendored` in `.gitattributes`), `pnpm-lock.yaml`, `mobile/pubspec.lock`, `skills-lock.json`, `.devcontainer/devcontainer-lock.json` | 0 |
-| Fixtures, test data, snapshots, `locales/*.json` | 0.2 |
+| Fixtures, test data, snapshots, `locales/*.json`, the vector sources of the committed images (`assets/**/*.svg`) | 0.2 |
 | Markdown and other documentation | 0.3 |
 | Tests (`*_test.go`, `*.test.ts`, `*.test.tsx`, `*.spec.ts`, `*.spec.tsx`, `*_test.dart`, `e2e/**`, `mobile/test/**`, `mobile/integration_test/**`) | 0.5 |
 | Workflows and configuration (YAML, JSON, TOML, XML, and the mobile platform property files) | 0.7 |
