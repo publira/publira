@@ -607,7 +607,7 @@ Run it before `aggregate-content-stats` for the same day. A late projection stil
 
 ## aggregate-content-stats
 
-Fully rebuilds `content_daily_stats` for one calendar day across every tenant. Views, completions and ratings come from `content_events`; `purchase_count` from the Phase 0 `purchases` table and `comment_count` from `episode_comments`, which are the tables that own those facts.
+Fully rebuilds `content_daily_stats` for one calendar day across every tenant. Views, completions and ratings come from `content_events`; `purchase_count` from the `purchases` table and `comment_count` from `episode_comments`, which are the tables that own those facts.
 
 A day is the tenant's own: the window runs from that tenant's local midnight to the next, resolved from `tenants.timezone` (falling back to `platform_config.default_timezone`). So one run covers different instants for tenants in different zones, and a tenant whose stored zone cannot be loaded fails on its own without stopping the rest.
 
