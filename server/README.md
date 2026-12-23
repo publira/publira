@@ -22,16 +22,14 @@ server/
 
 - Serving the API for multi-tenant operation
 - Business logic for content submission and publication
-- Full rebuilds of the daily content statistics
-- Purging view events past their retention window
-- The scheduled publication job (transition into the published state)
+- Recurring jobs that act on schedules and maintain stored data
 - Authentication and security foundations
 
 ## Implementation rules
 
 1. Schema-first development: change `proto/` or the golang-migrate files under `db/migrations/` (`.up.sql` / `.down.sql`) first, then run `pnpm generate`
 2. Keep `cmd/` thin and put the implementation in `internal/`
-3. The background worker (`publira worker`, in `cmd/publira`) is a long-lived process separated from the API, where River executes every recurring job — the Outbox drain, the periodic jobs that promote due episodes, apply free window boundaries, turn over each tenant's calendar day, and expire pinned announcements, and the maintenance jobs that rebuild and purge stored data. Running it is all the scheduling a deployment needs. `cmd/publiractl` runs one of those maintenance jobs by hand as `publiractl job <kind>`
+3. The background worker (`publira worker`, in `cmd/publira`) is a long-lived process separated from the API, where River executes every recurring job — the Outbox drain, the [periodic jobs](cmd/publira/README.md#periodic-jobs) that act when a scheduled time passes, and the [maintenance jobs](cmd/publira/README.md#maintenance-jobs) that look after stored data. Running it is all the scheduling a deployment needs. [`publiractl job <kind>`](cmd/publiractl/README.md#job) runs a maintenance job by hand
 
 ## Development commands
 
@@ -74,8 +72,8 @@ pnpm test:server
 
 ## Entrypoint details
 
-- `publira server` (the API and image delivery) and `publira worker` (Outbox drain / scheduled publishing / free window boundaries / tenant day roll / pinned announcement expiry / scheduled maintenance): [cmd/publira/README.md](cmd/publira/README.md)
-- publiractl (manual runs of the maintenance jobs: backfills, recovery, dry-run purges): [cmd/publiractl/README.md](cmd/publiractl/README.md)
+- `publira server` (the API and image delivery) and `publira worker` (the Outbox drain and every recurring job): [cmd/publira/README.md](cmd/publira/README.md)
+- `publiractl` (the command that operates an install): [cmd/publiractl/README.md](cmd/publiractl/README.md)
 
 ## Where the design is explained
 
