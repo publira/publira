@@ -98,6 +98,15 @@ export type ListPagesResult = CursorPageTokens &
       }
   );
 
+export type ListPublishedPagesResult =
+  | { ok: true; pages: PageItem[] }
+  | {
+      ok: false;
+      message: string;
+      /** The API rejected the session — the page raises the login redirect. */
+      requiresSignIn: boolean;
+    };
+
 /**
  * `notFound: true` is the "there is nothing to show here" failure the edit
  * screen turns into `notFound()`. It carries no message: the screen is replaced
@@ -108,15 +117,6 @@ export type ListPagesResult = CursorPageTokens &
  * scope, where a thrown `notFound()` is not observable by the caller.
  * The interrupt has to be raised by the caller, outside the cache scope.
  */
-export type ListPublishedPagesResult =
-  | { ok: true; pages: PageItem[] }
-  | {
-      ok: false;
-      message: string;
-      /** The API rejected the session — the page raises the login redirect. */
-      requiresSignIn: boolean;
-    };
-
 export type GetPageResult =
   | { ok: true; page: PageItem }
   | { notFound: true; ok: false }
@@ -128,6 +128,7 @@ export type GetPageResult =
       requiresSignIn?: boolean;
     };
 
+/** `notFound: true` means what it does in {@link GetPageResult}. */
 export type ListPageTranslationsResult =
   | { ok: true; translations: PageTranslationItem[] }
   | { notFound: true; ok: false }
