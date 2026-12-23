@@ -98,8 +98,9 @@ describe("tenant-purchase-settings", () => {
     expect(mockCacheLife).not.toHaveBeenCalled();
   });
 
-  // A server of the release before tips answers none.
-  it("reads tips a server does not answer as off with no amounts", async () => {
+  // The API always answers the tips. Reading none as off would open the card on
+  // a value nobody stored.
+  it("reports an answer without the tips as a failed read", async () => {
     mockGetTenantPurchaseSettingsApi.mockResolvedValueOnce({
       settings: { purchaseAvailability: SurfaceAvailability.ALL },
     });
@@ -109,9 +110,10 @@ describe("tenant-purchase-settings", () => {
 
     const result = await getTenantPurchaseSettings("TENANT001", "en");
 
-    expect(result).toMatchObject({
-      ok: true,
-      settings: { tips: { amounts: [], enabled: false } },
+    expect(result).toEqual({
+      message:
+        "Could not load where episodes are sold. Please try again later.",
+      ok: false,
     });
   });
 
@@ -120,7 +122,10 @@ describe("tenant-purchase-settings", () => {
   // stored.
   it("reports a default that names no surface", async () => {
     mockGetTenantPurchaseSettingsApi.mockResolvedValueOnce({
-      settings: { purchaseAvailability: SurfaceAvailability.UNSPECIFIED },
+      settings: {
+        purchaseAvailability: SurfaceAvailability.UNSPECIFIED,
+        tips: { amounts: [], enabled: false },
+      },
     });
 
     const { getTenantPurchaseSettings } =
@@ -202,6 +207,7 @@ describe("tenant-purchase-settings", () => {
         appStoreUrl: "",
         googlePlayUrl: "https://play.google.com/store/apps/details?id=a.b",
         purchaseAvailability: SurfaceAvailability.WEB,
+        tips: { amounts: [], enabled: false },
       },
     });
 
@@ -404,7 +410,10 @@ describe("tenant-purchase-settings", () => {
       new ConnectError("not implemented", Code.Unimplemented)
     );
     mockGetTenantPurchaseSettingsApi.mockResolvedValueOnce({
-      settings: { purchaseAvailability: SurfaceAvailability.ALL },
+      settings: {
+        purchaseAvailability: SurfaceAvailability.ALL,
+        tips: { amounts: [], enabled: false },
+      },
     });
     mockUpdateTenantPurchaseSettingsApi.mockRejectedValueOnce(
       fieldViolation("settings.tips.amounts")
@@ -426,7 +435,10 @@ describe("tenant-purchase-settings", () => {
 
   it("words a failure the API gave no reason for as the tips'", async () => {
     mockUpdateTenantTipSettingsApi.mockResolvedValueOnce({
-      settings: { purchaseAvailability: SurfaceAvailability.UNSPECIFIED },
+      settings: {
+        purchaseAvailability: SurfaceAvailability.UNSPECIFIED,
+        tips: { amounts: [], enabled: false },
+      },
     });
 
     const { updateTenantTipSettings } =

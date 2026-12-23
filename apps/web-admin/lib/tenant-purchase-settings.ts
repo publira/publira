@@ -74,9 +74,10 @@ type RawTenantPurchaseSettings = Pick<
 >;
 
 /**
- * The API never answers the unspecified value, so one that names no surface is
- * a read that said nothing, not the tenant's choice: reported, a form would
- * otherwise open on a value the next save writes over the stored one.
+ * The API never answers the unspecified value and always answers the tips, so
+ * an answer missing either is a read that said nothing, not the tenant's
+ * choice: a form would otherwise open on a value the next save writes over the
+ * stored one.
  */
 const toTenantPurchaseSettings = (
   settings: RawTenantPurchaseSettings | undefined
@@ -85,18 +86,17 @@ const toTenantPurchaseSettings = (
     settings?.purchaseAvailability
   );
 
-  if (!purchaseAvailability) {
+  if (!purchaseAvailability || !settings?.tips) {
     return;
   }
 
   return {
     purchaseAvailability,
-    appStoreUrl: settings?.appStoreUrl ?? "",
-    googlePlayUrl: settings?.googlePlayUrl ?? "",
-    // A server of the release before tips answers none, which is tips off.
+    appStoreUrl: settings.appStoreUrl,
+    googlePlayUrl: settings.googlePlayUrl,
     tips: {
-      amounts: [...(settings?.tips?.amounts ?? [])],
-      enabled: settings?.tips?.enabled ?? false,
+      amounts: [...settings.tips.amounts],
+      enabled: settings.tips.enabled,
     },
   };
 };

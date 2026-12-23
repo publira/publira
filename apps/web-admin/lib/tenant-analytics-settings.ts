@@ -117,14 +117,17 @@ const toRpcServingMode = (
 };
 
 /**
- * A server of the release before this one has no consent mode and answers
- * `GOOGLE_TAG_CONSENT_MODE_UNSPECIFIED`, and the storefront it serves runs the
- * tag without asking, so the answer reads as `not_required`.
+ * `GOOGLE_TAG_CONSENT_MODE_UNSPECIFIED` resolves to nothing, as an unspecified
+ * serving mode does: the API never answers it on a read.
  */
 const toConsentMode = (
   mode: RpcGoogleTagConsentMode | undefined
-): GoogleTagConsentMode => {
+): GoogleTagConsentMode | undefined => {
   switch (mode) {
+    case RpcGoogleTagConsentMode.NOT_REQUIRED: {
+      return "not_required";
+    }
+
     case RpcGoogleTagConsentMode.OPT_IN: {
       return "opt_in";
     }
@@ -134,7 +137,7 @@ const toConsentMode = (
     }
 
     default: {
-      return "not_required";
+      return undefined;
     }
   }
 };
@@ -160,20 +163,21 @@ const toRpcConsentMode = (
 const toTenantAnalyticsSettings = (
   settings: RawTenantAnalyticsSettings | undefined
 ): TenantAnalyticsSettings | undefined => {
+  const consentMode = toConsentMode(settings?.consentMode);
   const servingMode = toServingMode(settings?.servingMode);
 
-  if (servingMode === undefined) {
+  if (consentMode === undefined || servingMode === undefined) {
     return undefined;
   }
 
   return {
-    consentMode: toConsentMode(settings?.consentMode),
+    consentMode,
+    servingMode,
     enforceScriptCsp: settings?.enforceScriptCsp,
     ga4MeasurementId: settings?.ga4MeasurementId ?? "",
     gatewayPath: settings?.gatewayPath ?? "",
     gtmContainerId: settings?.gtmContainerId ?? "",
     serverContainerUrl: settings?.serverContainerUrl ?? "",
-    servingMode,
   };
 };
 

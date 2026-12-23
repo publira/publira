@@ -1,9 +1,7 @@
 import type { TenantTaxSettings as RpcTenantTaxSettings } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
-  Code,
   rethrowUnclassifiedRpcError,
-  rpcErrorCode,
   rpcErrorDisposition,
   rpcErrorHasFieldViolation,
 } from "@publira/api-client/errors";
@@ -125,13 +123,6 @@ const getTenantTaxSettingsForSession = async (
     return { ok: true, settings: toTenantTaxSettings(response.settings) };
   } catch (error) {
     dropFailedCacheEntry();
-
-    // The previous release's server has no such RPC, and an install may run
-    // it beside this console while it upgrades. That costs this card alone,
-    // closed as for any read that failed, rather than the settings page.
-    if (rpcErrorCode(error) === Code.Unimplemented) {
-      return { message: t("admin.settings.tax.load_failed"), ok: false };
-    }
 
     return {
       message: rpcErrorMessage(error, t("admin.settings.tax.load_failed"), {

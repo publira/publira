@@ -131,28 +131,6 @@ describe("tenant-site-verification", () => {
     });
   });
 
-  it("reports the previous release's server, which has no such RPC, as a failed read rather than throwing", async () => {
-    mockGetTenantSiteVerificationApi.mockRejectedValueOnce(
-      new ConnectError("not implemented", Code.Unimplemented)
-    );
-
-    const { getTenantSiteVerification } =
-      await import("./tenant-site-verification");
-
-    await expect(getTenantSiteVerification("TENANT001", "en")).resolves.toEqual(
-      {
-        message:
-          "Could not load the verification codes. Please try again later.",
-        ok: false,
-      }
-    );
-    expect(mockCacheLife).toHaveBeenCalledWith({
-      expire: 0,
-      revalidate: 0,
-      stale: 0,
-    });
-  });
-
   // The cache fill itself must not throw, or the request fails before any
   // boundary can render; the exported read throws once outside the scope.
   it("throws an error it cannot classify only outside the cache scope", async () => {

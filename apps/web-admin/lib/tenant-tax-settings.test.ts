@@ -116,21 +116,6 @@ describe("tenant-tax-settings", () => {
     expect(mockCacheLife).toHaveBeenCalledWith(DROPPED);
   });
 
-  it("reports the previous release's server, which has no such RPC, as a failed read rather than throwing", async () => {
-    mockGetTenantTaxSettingsApi.mockRejectedValueOnce(
-      new ConnectError("not implemented", Code.Unimplemented)
-    );
-
-    const { getTenantTaxSettings } = await import("./tenant-tax-settings");
-
-    await expect(getTenantTaxSettings("TENANT001", "en")).resolves.toEqual({
-      message:
-        "Could not load the tax and invoice settings. Please try again later.",
-      ok: false,
-    });
-    expect(mockCacheLife).toHaveBeenCalledWith(DROPPED);
-  });
-
   it("throws an error it cannot classify only outside the cache scope", async () => {
     mockGetTenantTaxSettingsApi.mockRejectedValueOnce(
       new ConnectError("boom", Code.Internal)

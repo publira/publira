@@ -728,18 +728,34 @@ describe("theme-settings", () => {
     });
   });
 
-  // A server of the release before this console has no GetTenantDarkTheme, and
-  // the rest of the branding screen has to stay usable against it.
-  it("answers a dark palette read the server does not implement without throwing", async () => {
+  it("reports a dark palette read the API refuses as a failed read", async () => {
     mockGetTenantDarkThemeApi.mockRejectedValueOnce(
-      new ConnectError("not implemented", Code.Unimplemented)
+      new ConnectError("theme unavailable", Code.Unavailable)
     );
 
     const { getTenantDarkThemeSettings } = await import("./theme-settings");
 
-    await expect(
-      getTenantDarkThemeSettings("TENANT001", "en")
-    ).resolves.toMatchObject({ ok: false, requiresSignIn: false });
+    const result = await getTenantDarkThemeSettings("TENANT001", "en");
+
+    expect(result).toMatchObject({ ok: false, requiresSignIn: false });
+    expect(result).not.toHaveProperty("unexpected");
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
+  });
+
+  it("throws a dark palette read it cannot classify only outside the cache scope", async () => {
+    mockGetTenantDarkThemeApi.mockRejectedValueOnce(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    const { getTenantDarkThemeSettings } = await import("./theme-settings");
+
+    await expect(getTenantDarkThemeSettings("TENANT001", "en")).rejects.toThrow(
+      Error
+    );
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,

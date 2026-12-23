@@ -374,17 +374,11 @@ export const updateTenantThemeSettings = async (
   }
 };
 
-/**
- * The read never throws, unlike the light palette's: a server of the release
- * before this console answers `GetTenantDarkTheme` with `unimplemented`, and the
- * branding screen has to keep the light palette, the images, and the marks
- * editable while only the dark palette is unavailable.
- */
 const getTenantDarkThemeSettingsForSession = async (
   tenantId: string,
   locale: Locale,
   sessionId: string
-): Promise<TenantDarkThemeSettingsResult> => {
+): Promise<CachedRead<TenantDarkThemeSettingsResult>> => {
   "use cache: private";
 
   cacheTag(tenantThemeCacheTag(tenantId));
@@ -421,18 +415,25 @@ const getTenantDarkThemeSettingsForSession = async (
       ),
       ok: false,
       requiresSignIn: isUnauthenticatedError(error),
+      unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
 
+/**
+ * A failure the API classifies is worded inside the dark palette's own card,
+ * which leaves the light palette, the images, and the marks editable.
+ */
 export const getTenantDarkThemeSettings = async (
   tenantId: string,
   locale: Locale
 ): Promise<TenantDarkThemeSettingsResult> =>
-  getTenantDarkThemeSettingsForSession(
-    tenantId,
-    locale,
-    await getAccessToken()
+  settleCachedRead(
+    await getTenantDarkThemeSettingsForSession(
+      tenantId,
+      locale,
+      await getAccessToken()
+    )
   );
 
 export const updateTenantDarkThemeSettings = async (
