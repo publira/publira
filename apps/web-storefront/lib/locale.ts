@@ -24,11 +24,10 @@ export { tenantLocalePath } from "./tenant-locale-path";
  * is part of the cache key of anything rendered under it: `"use cache"` scopes
  * may call this directly, the way `getTenantId()` is called.
  *
- * An unsupported segment is a 404 rather than a silent fall back to `ja`.
- * `proxy.ts` redirects a locale-less path to the default locale, so the only
- * way to arrive here with something else is a URL that names a locale this
- * site does not serve — and answering it with Japanese content under a
- * foreign prefix would hand crawlers a duplicate of every page.
+ * An unsupported segment is a 404 rather than a silent fall back to some other
+ * locale, which would hand crawlers a duplicate of every page under a foreign
+ * prefix. A locale-less path is not such a case: `proxy.ts` rewrites it onto
+ * the tenant's default locale, so it arrives here with that segment.
  *
  * Note: `next/root-params` is not available in Server Actions or Route
  * Handlers. Actions take the locale as a bound argument or a form field; see
