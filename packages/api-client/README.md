@@ -75,20 +75,6 @@ The `transport` option of the three `create*ApiClient` functions picks the wire 
 
 `@publira/api-client/pagination` walks a cursor list RPC page by page from an app. The defaults are `pageSize = 100`, `maxPages = 100`, and `maxRows = 10_000`, and `forEachPageWithToken` resolves to why it stopped: `completed` / `stopped-by-callback` / `max-pages` / `max-rows` / `repeated-token`.
 
-### Looking one record up
-
-To find a resource by `publicId` when it has no single-record RPC:
-
-```ts
-import { findByPublicIdWithToken } from "@publira/api-client/pagination";
-
-const item = await findByPublicIdWithToken(publicId, async (token, limit) => {
-  const response = await client.listItems({ limit, token });
-  return { items: response.items, nextToken: response.nextToken };
-});
-// A null item does not prove the record is absent (the walk may have hit a limit)
-```
-
 ### Aggregating, and stopping early
 
 Use `forEachPageWithToken` to aggregate a list or to stop once you have enough. Returning `false` from `onPage` skips the next page.
