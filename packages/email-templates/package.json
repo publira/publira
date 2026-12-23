@@ -1,6 +1,6 @@
 {
   "name": "@publira/email-templates",
-  "version": "0.9.2",
+  "version": "0.10.0",
   "private": true,
   "files": [
     "dist"
