@@ -126,16 +126,14 @@ In `GATEWAY` mode, `proxy.ts` answers `/<gateway path>/…` itself (`lib/google-
 
 ### Episode viewer (Canvas)
 
-`@publira/comic-viewer` draws the episode body on a Canvas and owns fetching, decoding, and prefetching the pages. It emits no `<img>`. What this app supplies sits under `app/[tenant_id]/[locale]/(site)/series/[series_id]/episodes/[episode_id]/`:
+`@publira/comic-viewer` draws the episode body on a Canvas and owns fetching, decoding, and prefetching the pages. It emits no `<img>`. [`@publira/comic-viewer-shell`](../../packages/comic-viewer-shell/README.md) is the layout around it that this app shares with `web-admin`: it also turns the episode's body images into the viewer's page list, and holds the fetch plugin, which sets the `Accept` the pages are requested with and decrypts an `X-Publira-Image-Encryption` response in the browser. What this app supplies sits under `app/[tenant_id]/[locale]/(site)/series/[series_id]/episodes/[episode_id]/`:
 
 | File | What it holds |
 | --- | --- |
-| `_lib/viewer-pages.ts` | The episode's body images as the viewer's page list |
-| `_lib/viewer-fetch.ts` | The fetch plugin: the `Accept` the pages are requested with, and decrypting an `X-Publira-Image-Encryption` response in the browser |
 | `_lib/viewer-layout.ts` | `VIEWER_HEIGHT_CLASS`, the height the reader and the body skeleton share |
-| `_components/episode-comic-viewer.tsx` | The toolbar, the paging and full-screen controls, and the per-page reload |
+| `_components/episode-comic-viewer.tsx` | The toolbar, the paging, wide-viewer, and full-screen controls, and the per-page reload |
 
-Paging and full screen are the only on-screen controls; zooming and resetting are the library's own gestures.
+Zooming and resetting have no on-screen control; they are the library's own gestures.
 
 Which read supplies the pages depends on the episode's access, and so does the token their URLs carry:
 
@@ -144,7 +142,7 @@ Which read supplies the pages depends on the episode's access, and so does the t
 | Free | `getEpisodeDetail()` in `lib/catalog.ts` — `"use cache"`, one entry shared by every reader, revalidated after 15 minutes and expiring after an hour | A media token naming no reader: the same bytes for every reader of that episode until it rotates the next day |
 | Entitled | `getEpisodeViewer()` in `lib/catalog.ts` — `"use cache: private"`, one entry per reader | A media token naming that reader, which expires 15 minutes after the read. A page refused after that is fetched again at the URL `renewEpisodeImageUrls()` in `lib/catalog.ts` reads past the cache, through the episode route's `renewEpisodePageUrlsAction` |
 
-`_lib/viewer-fetch.ts` derives the decryption key from that token and its subject, the same way for both, and decrypting a free body therefore needs no session. A page whose stream cannot be reversed fails on its own and keeps the reader's reload control; the rest of the body still draws.
+The shell's fetch plugin derives the decryption key from that token and its subject, the same way for both, and decrypting a free body therefore needs no session. A page whose stream cannot be reversed fails on its own and keeps the reader's reload control; the rest of the body still draws.
 
 The server encrypts every body it serves, free and entitled alike. A page that still arrives as an ordinary image is passed through untouched, which is what answers a reader a rolling deploy is still routing to an instance it has not replaced yet. What each body is bound to on the server side, and the `Cache-Control` it keeps, is in the [server README](../../server/README.md#image-delivery-manael).
 
