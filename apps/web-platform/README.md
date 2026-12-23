@@ -12,7 +12,7 @@ The cross-tenant operations console for platform operators. Its responsibilities
 - Login device cookie: `__Host-publira_web_platform_login_device` (`lib/login-device-cookie.ts`), the token a right password earns so the next password sign-in from the same browser is rate-limited on its own. Signing out leaves it in place
 - Reset request cookie: `__Host-publira_web_platform_reset_password_email` (`app/[locale]/reset-password/_lib/requested-email-cookie.ts`), the address a password reset was just requested for, which `/reset-password/requested` names. It lasts one minute and is written under the prefixed name alone
 - Roles: `platform_super_admin`, `platform_operator`, `platform_auditor` (`server/internal/auth/roles.go`; their permissions are in `server/cmd/publira/README.md`)
-- Screens are guarded in `app/[locale]/(protected)/layout.tsx`
+- `proxy.ts` checks the session cookie locally: that it decrypts and has not expired. The API checks the session itself, for the console shell (`PlatformUser` in `components/platform-layout.tsx`) and for each read a signed-in screen makes, which either sends the operator's access token or, when it uses the service credential, awaits `verifyPlatformSession()` first. `app/[locale]/(protected)/layout.tsx` draws the shell and guards nothing itself
 
 ### Shared layout (app shell)
 

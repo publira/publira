@@ -43,8 +43,9 @@ const isMatchingReferer = (value: string, host: string): boolean => {
  *
  * Compares the request's advertised origin with the host the request was sent
  * to, as `getRequestHost` reads it, rather than a fixed deployment allowlist.
- * Route Handlers are outside this guard because web-platform only exposes
- * GET-only health checks.
+ * A Route Handler that changes something with the session cookie has to call it
+ * too; the revalidation endpoint checks `X-Revalidate-Token` instead of the
+ * session, and the remaining handlers are GET-only.
  */
 export const assertSameOrigin = async (): Promise<void> => {
   const requestHeaders = await headers();
