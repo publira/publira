@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"log/slog"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -296,7 +297,11 @@ func TestDBConfirmStoreSubscriptionNeverWritesAnOlderAnswerOverANewerOne(t *test
 	transaction := env.putAppStoreSubscription("2000000500000008", intent, appstore.SubscriptionStatusActive, time.Now().Add(30*24*time.Hour))
 
 	answering := make(chan struct{})
-	release := make(chan struct{})
+	released := make(chan struct{})
+	release := sync.OnceFunc(func() { close(released) })
+	// Released however the test ends, so that the server it closes is not left
+	// waiting for the first confirmation.
+	defer release()
 	// Only the first answer is held; a sync.Once would hold every later one
 	// until the first returned.
 	var held atomic.Bool
@@ -304,7 +309,7 @@ func TestDBConfirmStoreSubscriptionNeverWritesAnOlderAnswerOverANewerOne(t *test
 	env.appStore.answeringStatuses = func() {
 		if held.CompareAndSwap(false, true) {
 			close(answering)
-			<-release
+			<-released
 		}
 	}
 	env.appStore.mu.Unlock()
@@ -331,7 +336,7 @@ func TestDBConfirmStoreSubscriptionNeverWritesAnOlderAnswerOverANewerOne(t *test
 		second <- err
 	}()
 	testutil.WaitForBlockedCall(t, env.pg.DB, second)
-	close(release)
+	release()
 
 	for name, done := range map[string]chan error{"first": first, "second": second} {
 		if err := <-done; err != nil {
