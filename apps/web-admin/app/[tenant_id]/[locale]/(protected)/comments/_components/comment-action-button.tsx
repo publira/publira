@@ -27,7 +27,7 @@ interface CommentActionButtonProps {
 }
 
 /**
- * The Action drops the comment cache tag itself, so the list and the
+ * The Action re-renders the route with `refresh()`, so the list and the
  * navigation badge both come back updated, and success is a toast because the
  * row it would sit under has changed.
  */
