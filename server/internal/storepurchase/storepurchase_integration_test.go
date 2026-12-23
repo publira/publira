@@ -3,7 +3,6 @@ package storepurchase_test
 import (
 	"context"
 	"testing"
-	"time"
 
 	"github.com/google/uuid"
 
@@ -74,11 +73,7 @@ func TestRecordRefundWaitsForTheConfirmationOfTheSameTransaction(t *testing.T) {
 		refunded <- result{applied: applied, err: err}
 	}()
 
-	select {
-	case r := <-refunded:
-		t.Fatalf("the refund finished while the confirmation was open: %+v", r)
-	case <-time.After(500 * time.Millisecond):
-	}
+	testutil.WaitForBlockedCall(t, pg.DB, refunded)
 	if err := confirmation.Commit(); err != nil {
 		t.Fatalf("commit confirmation: %v", err)
 	}

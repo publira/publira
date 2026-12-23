@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"slices"
 	"testing"
-	"time"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
@@ -244,11 +243,7 @@ func TestDBDeleteCreatorWaitsForACreditBeingWritten(t *testing.T) {
 	deleted := make(chan error, 1)
 	go func() { deleted <- f.delete(f.admin, creator) }()
 
-	select {
-	case err := <-deleted:
-		t.Fatalf("DeleteCreator did not wait for the credit being written: %v", err)
-	case <-time.After(500 * time.Millisecond):
-	}
+	testutil.WaitForBlockedCall(t, f.env.PG.DB, deleted)
 	if err := tx.Commit(); err != nil {
 		t.Fatalf("commit: %v", err)
 	}

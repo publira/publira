@@ -472,11 +472,7 @@ func TestTheTenantWriteLockWaitsOutAWriteInFlight(t *testing.T) {
 		unlock, err := catalogindex.LockTenantWrites(ctx, erasure, tenant.ID)
 		locked <- lockResult{unlock, err}
 	}()
-	select {
-	case <-locked:
-		t.Fatal("LockTenantWrites returned while a write of the tenant was in flight")
-	case <-time.After(500 * time.Millisecond):
-	}
+	testutil.WaitForBlockedCall(t, pg.DB, locked)
 	close(inFlight.release)
 	if err := <-synced; err != nil {
 		t.Fatalf("Sync: %v", err)

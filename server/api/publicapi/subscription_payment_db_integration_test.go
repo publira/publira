@@ -461,13 +461,7 @@ func TestDBProcessPaymentWebhookAppliesARefundRacingItsPayment(t *testing.T) {
 	payload, headers := f.stripe.Refunded(t, f.credentials, paymentprovidertest.Refund{PaymentID: "pi_racing", Currency: "JPY", AmountRefunded: 300})
 	delivered := make(chan error, 1)
 	go func() { delivered <- f.deliver(t, payload, headers) }()
-	deadline := time.Now().Add(30 * time.Second)
-	for f.countRows(t, "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND database = (SELECT oid FROM pg_database WHERE datname = current_database())") == 0 {
-		if time.Now().After(deadline) {
-			t.Fatal("the refund never waited for the payment's lock")
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
+	testutil.WaitForBlockedCall(t, f.pg.DB, delivered)
 	if err := tx.Commit(); err != nil {
 		t.Fatalf("commit the payment: %v", err)
 	}

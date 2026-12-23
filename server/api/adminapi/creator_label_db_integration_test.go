@@ -6,7 +6,6 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
-	"time"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
@@ -666,13 +665,7 @@ func (e *adminDBEnv) renameBehindAConcurrentWrite(t *testing.T, table, write str
 	renamed := make(chan error, 1)
 	go func() { renamed <- rename() }()
 
-	deadline := time.Now().Add(10 * time.Second)
-	for e.countRows(t, "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query LIKE '%"+table+"%' AND datname = current_database()") == 0 {
-		if time.Now().After(deadline) {
-			t.Fatalf("the rename never waited on the %s row", table)
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
+	testutil.WaitForBlockedCall(t, e.PG.DB, renamed)
 	if err := writing.Commit(); err != nil {
 		t.Fatalf("commit the concurrent write: %v", err)
 	}

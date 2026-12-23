@@ -330,9 +330,7 @@ func TestDBConfirmStoreSubscriptionNeverWritesAnOlderAnswerOverANewerOne(t *test
 		_, err := env.confirmAppStoreSubscription(t, env.token, transaction)
 		second <- err
 	}()
-	// Long enough for the second confirmation to have asked and recorded, had
-	// it not waited for the first.
-	time.Sleep(500 * time.Millisecond)
+	testutil.WaitForBlockedCall(t, env.pg.DB, second)
 	close(release)
 
 	for name, done := range map[string]chan error{"first": first, "second": second} {
@@ -371,13 +369,7 @@ func TestDBConfirmStoreSubscriptionLocksInTheOrderAnAccountDeletionDoes(t *testi
 		_, err := env.confirmAppStoreSubscription(t, env.token, transaction)
 		confirmed <- err
 	}()
-	deadline := time.Now().Add(10 * time.Second)
-	for env.count(t, "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND database = (SELECT oid FROM pg_database WHERE datname = current_database())") == 0 {
-		if time.Now().After(deadline) {
-			t.Fatal("the confirmation never waited for the reader's lock")
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
+	testutil.WaitForBlockedCall(t, env.pg.DB, confirmed)
 
 	if _, err := deletion.ExecContext(ctx, "DELETE FROM users WHERE tenant_id = $1 AND id = $2", env.tenant.ID, env.reader.ID); err != nil {
 		t.Fatalf("delete the reader while the confirmation waits: %v", err)

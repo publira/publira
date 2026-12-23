@@ -412,11 +412,7 @@ func TestDBCloseWaitsForAnAuthorBeingDeleted(t *testing.T) {
 		closed <- err
 	}()
 
-	select {
-	case err := <-closed:
-		t.Fatalf("the close did not wait for the Author being deleted: %v", err)
-	case <-time.After(500 * time.Millisecond):
-	}
+	testutil.WaitForBlockedCall(t, pg.DB, closed)
 	if err := tx.Commit(); err != nil {
 		t.Fatalf("commit: %v", err)
 	}

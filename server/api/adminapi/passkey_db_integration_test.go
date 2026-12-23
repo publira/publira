@@ -4,7 +4,6 @@ import (
 	"context"
 	"strings"
 	"testing"
-	"time"
 
 	"connectrpc.com/connect/v2"
 
@@ -730,11 +729,7 @@ func TestAdminPasskeyRegistrationWaitsForARemovalOfTheLastFactor(t *testing.T) {
 		})
 		finished <- result{resp, err}
 	}()
-	select {
-	case got := <-finished:
-		t.Fatalf("FinishPasskeyRegistration = %+v, %v before the removal committed, want it to wait", got.resp, got.err)
-	case <-time.After(500 * time.Millisecond):
-	}
+	testutil.WaitForBlockedCall(t, env.PG.DB, finished)
 	for _, statement := range []string{
 		"DELETE FROM user_webauthn_credentials WHERE user_id = $1",
 		"DELETE FROM user_mfa_recovery_codes WHERE user_id = $1",
@@ -882,11 +877,7 @@ func TestAdminPasskeyBeginWaitsForAConcurrentBegin(t *testing.T) {
 		})
 		begun <- err
 	}()
-	select {
-	case err := <-begun:
-		t.Fatalf("BeginPasskeyVerification = %v while another begin held the lock, want it to wait", err)
-	case <-time.After(500 * time.Millisecond):
-	}
+	testutil.WaitForBlockedCall(t, env.PG.DB, begun)
 	if err := concurrent.Commit(); err != nil {
 		t.Fatalf("Commit: %v", err)
 	}

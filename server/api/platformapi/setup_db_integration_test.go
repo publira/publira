@@ -456,12 +456,7 @@ func TestDBConcurrentInitialSetupLeavesOneOperator(t *testing.T) {
 		})
 	}
 
-	for countRows(t, pg, "SELECT COUNT(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND database = (SELECT oid FROM pg_database WHERE datname = current_database())") < len(requests) {
-		if ctx.Err() != nil {
-			t.Fatal("both setups never reached the setup lock")
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
+	testutil.WaitForBlockedBackends(t, pg.DB, len(requests))
 	if _, err := holder.ExecContext(ctx, setupLockQuery("pg_advisory_unlock")); err != nil {
 		t.Fatalf("release the setup lock: %v", err)
 	}

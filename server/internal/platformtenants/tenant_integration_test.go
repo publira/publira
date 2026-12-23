@@ -361,7 +361,7 @@ func TestRenameKeepsTheHostsAConcurrentUpdateWrites(t *testing.T) {
 		renamed <- tx.Commit()
 	}()
 
-	waitForHostsLock(t, pg, renamed)
+	testutil.WaitForBlockedCall(t, pg.DB, renamed)
 	if err := move.Commit(); err != nil {
 		t.Fatalf("Commit move: %v", err)
 	}

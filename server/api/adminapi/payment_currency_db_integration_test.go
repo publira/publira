@@ -213,11 +213,7 @@ func TestDBAPriceCheckWaitsForACurrencyChange(t *testing.T) {
 		defer write.Rollback() //nolint:errcheck
 		checked <- paymentsettings.CheckPriceCurrency(ctx, dbmodels.New(write), tenant.Tenant.ID, before)
 	}()
-	select {
-	case err := <-checked:
-		t.Fatalf("the check returned %v while the change was in progress, want it to wait", err)
-	case <-time.After(300 * time.Millisecond):
-	}
+	testutil.WaitForBlockedCall(t, env.PG.DB, checked)
 	if err := change.Commit(); err != nil {
 		t.Fatalf("commit the change: %v", err)
 	}

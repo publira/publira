@@ -114,10 +114,6 @@ func TestUpdateEpisodePublishScheduleTakesBackAPublicationCommittedWhileItWaits(
 		t.Fatalf("begin the save's transaction: %v", err)
 	}
 	defer func() { _ = save.Rollback() }()
-	var savePID int
-	if err := save.QueryRowContext(ctx, "SELECT pg_backend_pid()").Scan(&savePID); err != nil {
-		t.Fatalf("read the save's backend: %v", err)
-	}
 	type result struct {
 		saved dbmodels.UpdateEpisodePublishScheduleByIDForTenantRow
 		err   error
@@ -134,24 +130,7 @@ func TestUpdateEpisodePublishScheduleTakesBackAPublicationCommittedWhileItWaits(
 	}()
 
 	// The job commits only once the save is waiting on the listing it holds.
-	for {
-		var waiting bool
-		if err := pg.DB.QueryRowContext(ctx, `
-			SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE pid = $1 AND wait_event_type = 'Lock')
-		`, savePID).Scan(&waiting); err != nil {
-			t.Fatalf("read whether the save waits: %v", err)
-		}
-		if waiting {
-			break
-		}
-		select {
-		case got := <-done:
-			t.Fatalf("the save finished before the job committed: %+v", got)
-		case <-ctx.Done():
-			t.Fatal("the save never waited on the job")
-		case <-time.After(10 * time.Millisecond):
-		}
-	}
+	testutil.WaitForBlockedCall(t, pg.DB, done)
 	if err := job.Commit(); err != nil {
 		t.Fatalf("commit the job: %v", err)
 	}

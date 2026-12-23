@@ -845,7 +845,7 @@ func (e *adminDBEnv) afterConcurrentSuspension(t *testing.T, caller adminDBTenan
 
 	result := make(chan error, 1)
 	go func() { result <- call() }()
-	e.waitForBlockedBackend(t)
+	testutil.WaitForBlockedCall(t, e.PG.DB, result)
 	if err := tx.Commit(); err != nil {
 		t.Fatalf("Commit: %v", err)
 	}

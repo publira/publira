@@ -46,34 +46,6 @@ func seedTaggedSeries(t *testing.T, pg *testutil.PostgresEnv) (tenantID, firstSe
 	return tenant.ID, first.ID, second.ID, tagID
 }
 
-// waitForBlockedBackend waits until some other session is waiting on a lock,
-// which is how the test knows the sweep has reached the row the other save
-// holds instead of racing past it.
-func waitForBlockedBackend(t *testing.T, pg *testutil.PostgresEnv) {
-	t.Helper()
-
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-
-	deadline := time.Now().Add(20 * time.Second)
-	for time.Now().Before(deadline) {
-		var blocked int
-		if err := pg.DB.QueryRowContext(ctx, `
-			SELECT count(*)
-			FROM pg_stat_activity
-			WHERE pid <> pg_backend_pid()
-				AND wait_event_type = 'Lock'
-		`).Scan(&blocked); err != nil {
-			t.Fatalf("read pg_stat_activity: %v", err)
-		}
-		if blocked > 0 {
-			return
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
-	t.Fatal("no session ever waited on a lock; the sweep did not reach the tag the other save holds")
-}
-
 func TestUnusedTagSweepKeepsATagAnotherSaveTookWhileItWaited(t *testing.T) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
@@ -149,7 +121,7 @@ func TestUnusedTagSweepKeepsATagAnotherSaveTookWhileItWaited(t *testing.T) {
 		locked <- lockResult{ids: ids, err: rows.Err()}
 	}()
 
-	waitForBlockedBackend(t, pg)
+	testutil.WaitForBlockedCall(t, pg.DB, locked)
 	if err := taking.Commit(); err != nil {
 		t.Fatalf("commit the taking transaction: %v", err)
 	}

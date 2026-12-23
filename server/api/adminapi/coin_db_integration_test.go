@@ -895,7 +895,7 @@ func TestDBReorderCoinPacksSeesAMoveItWaitedFor(t *testing.T) {
 			[]string{first.GetId(), second.GetId(), third.GetId()},
 		)
 	}()
-	f.env.waitForBlockedBackend(t)
+	testutil.WaitForBlockedCall(t, f.env.PG.DB, done)
 	if err := holder.Commit(); err != nil {
 		t.Fatalf("commit the move: %v", err)
 	}

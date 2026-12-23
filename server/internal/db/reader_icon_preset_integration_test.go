@@ -87,7 +87,7 @@ func TestPickingAPresetWhileItIsDeletedDoesNotDeadlock(t *testing.T) {
 			} else {
 				// The pick holds the account and waits on the preset; the
 				// clear below must not wait on the account in turn.
-				waitForBlockedBackend(t, pg)
+				testutil.WaitForBlockedCall(t, pg.DB, picked)
 			}
 
 			cleared, err := deletes.ClearReaderIconPresetElections(ctx, dbmodels.ClearReaderIconPresetElectionsParams{

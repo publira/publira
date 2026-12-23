@@ -90,11 +90,7 @@ func TestHoldEpisodeWaitsForADeletionThatBeganFirst(t *testing.T) {
 		done <- result{held: held, filed: filed, err: err}
 	}()
 
-	select {
-	case r := <-done:
-		t.Fatalf("the hold returned %+v while the deletion held the listing", r)
-	case <-time.After(500 * time.Millisecond):
-	}
+	testutil.WaitForBlockedCall(t, env.pg.DB, done)
 	env.finishDeletion(t, ctx, deletion)
 
 	r := <-done

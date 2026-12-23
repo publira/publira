@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"slices"
 	"testing"
-	"time"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
@@ -236,11 +235,7 @@ func TestDBDeletePageWaitsForAnAgreementBeingWritten(t *testing.T) {
 	deleted := make(chan error, 1)
 	go func() { deleted <- f.delete(f.admin, page) }()
 
-	select {
-	case err := <-deleted:
-		t.Fatalf("DeletePage did not wait for the agreement being written: %v", err)
-	case <-time.After(500 * time.Millisecond):
-	}
+	testutil.WaitForBlockedCall(t, f.env.PG.DB, deleted)
 	if err := tx.Commit(); err != nil {
 		t.Fatalf("commit: %v", err)
 	}

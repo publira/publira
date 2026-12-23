@@ -3,6 +3,7 @@ package revalidate
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -10,7 +11,9 @@ import (
 	"regexp"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/DATA-DOG/go-sqlmock"
@@ -321,60 +324,83 @@ func TestSendMarksTheInvalidationDoneOnceEveryAppAnswered(t *testing.T) {
 	}
 }
 
+// roundTripFunc is a transport that answers in the test's own goroutines, where
+// a synctest bubble sees an attempt that waits: it cannot see one waiting on a
+// network connection.
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) { return f(req) }
+
 // A console save must not wait on an app that never answers, and the row it
 // recorded is what makes the drop happen anyway.
 func TestSendReturnsWhileAnAppHangs(t *testing.T) {
-	release := make(chan struct{})
-	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
-		<-release
-	}))
-	t.Cleanup(server.Close)
-	// Released before the server is closed: cleanups run in reverse, and Close
-	// waits for the request this handler is still holding.
-	t.Cleanup(func() { close(release) })
-	setInternalURLs(t, server.URL, server.URL, server.URL)
+	setInternalURLs(t, "http://web-storefront:3000", "http://web-admin:3000", "http://web-platform:3000")
+	client := newTestClient(t)
 
-	db, mock, err := sqlmock.New()
-	if err != nil {
-		t.Fatalf("sqlmock.New: %v", err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-	mock.ExpectExec("app.current_tenant_id")
+	synctest.Test(t, func(t *testing.T) {
+		var asked atomic.Int32
+		client.httpClient.Transport = roundTripFunc(func(req *http.Request) (*http.Response, error) {
+			asked.Add(1)
+			<-req.Context().Done()
+			return nil, req.Context().Err()
+		})
+		db, mock, err := sqlmock.New()
+		if err != nil {
+			t.Fatalf("sqlmock.New: %v", err)
+		}
+		defer db.Close() //nolint:errcheck
+		mock.ExpectExec("app.current_tenant_id")
 
-	requester := NewRequester(RequesterConfig{Client: newTestClient(t), DB: db, Logger: quietLogger()})
-	started := time.Now()
-	requester.Send(context.Background(), Owed{
-		eventID:  uuid.Must(uuid.NewV7()),
-		tenantID: uuid.Must(uuid.NewV7()),
-		tags:     []string{"tenant:t:site"},
+		requester := NewRequester(RequesterConfig{Client: client, DB: db, Logger: quietLogger()})
+		started := time.Now()
+		requester.Send(context.Background(), Owed{
+			eventID:  uuid.Must(uuid.NewV7()),
+			tenantID: uuid.Must(uuid.NewV7()),
+			tags:     []string{"tenant:t:site"},
+		})
+		// The bubble's clock moves only while everything in it waits.
+		if elapsed := time.Since(started); elapsed != 0 {
+			t.Fatalf("Send() took %s, want it to return without waiting on the app", elapsed)
+		}
+		synctest.Wait()
+		if got := asked.Load(); got != 3 {
+			t.Fatalf("apps asked = %d, want all 3", got)
+		}
+
+		// The attempt gives up on the apps, so nothing is completed: the row
+		// stays pending and the worker is what retries it. The connection the
+		// completion would take is still expected.
+		time.Sleep(defaultSendTimeout)
+		synctest.Wait()
+		if mock.ExpectationsWereMet() == nil {
+			t.Fatal("the invalidation was completed, want it left pending for the worker")
+		}
 	})
-	if elapsed := time.Since(started); elapsed > time.Second {
-		t.Fatalf("Send() took %s, want it to return without waiting on the app", elapsed)
-	}
-
-	// Nothing was sent, so nothing is completed: the row stays pending and the
-	// worker is what retries it. The connection the completion would take is
-	// still expected.
-	time.Sleep(100 * time.Millisecond)
-	if mock.ExpectationsWereMet() == nil {
-		t.Fatal("the invalidation was completed, want it left pending for the worker")
-	}
 }
 
 // A requester with no database cannot complete what it sends, so it does not
 // send: the drain the record is waiting on is the one that drops the tags.
 func TestSendLeavesEverythingToTheWorkerWithoutADatabase(t *testing.T) {
-	apps := newRecordingApps(t, func(http.ResponseWriter) {}, "web-admin", "web-storefront", "web-platform")
+	setInternalURLs(t, "http://web-storefront:3000", "http://web-admin:3000", "http://web-platform:3000")
+	client := newTestClient(t)
 
-	requester := NewRequester(RequesterConfig{Client: newTestClient(t), Logger: quietLogger()})
-	requester.Send(context.Background(), Owed{
-		eventID:  uuid.Must(uuid.NewV7()),
-		tenantID: uuid.Must(uuid.NewV7()),
-		tags:     []string{"tenant:t:site"},
+	synctest.Test(t, func(t *testing.T) {
+		var asked atomic.Int32
+		client.httpClient.Transport = roundTripFunc(func(*http.Request) (*http.Response, error) {
+			asked.Add(1)
+			return nil, errors.New("no app is expected to be asked")
+		})
+
+		requester := NewRequester(RequesterConfig{Client: client, Logger: quietLogger()})
+		requester.Send(context.Background(), Owed{
+			eventID:  uuid.Must(uuid.NewV7()),
+			tenantID: uuid.Must(uuid.NewV7()),
+			tags:     []string{"tenant:t:site"},
+		})
+
+		synctest.Wait()
+		if got := asked.Load(); got != 0 {
+			t.Fatalf("revalidate requests = %d, want none", got)
+		}
 	})
-
-	time.Sleep(100 * time.Millisecond)
-	if calls := apps.calls(); calls != 0 {
-		t.Fatalf("revalidate requests = %d, want none", calls)
-	}
 }

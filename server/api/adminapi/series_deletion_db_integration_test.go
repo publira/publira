@@ -318,11 +318,7 @@ func TestDBDeleteSeriesHoldsOffANewPromotionCode(t *testing.T) {
 		created <- err
 	}()
 
-	select {
-	case err := <-created:
-		t.Fatalf("CreatePromotionCode did not wait for the series lock: %v", err)
-	case <-time.After(500 * time.Millisecond):
-	}
+	testutil.WaitForBlockedCall(t, f.env.PG.DB, created)
 	if _, err := tx.ExecContext(ctx, "DELETE FROM series WHERE id = $1", series.ID); err != nil {
 		t.Fatalf("delete the series: %v", err)
 	}

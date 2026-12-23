@@ -3,7 +3,6 @@ package adminapi
 import (
 	"context"
 	"testing"
-	"time"
 
 	"connectrpc.com/connect/v2"
 
@@ -223,11 +222,7 @@ func TestAdminMfaEnrollmentStartSeesAPasskeyRegisteredMeanwhile(t *testing.T) {
 		_, err := env.authClient().StartMfaEnrollment(ctx, &publiraadminv1.AdminAuthServiceStartMfaEnrollmentRequest{Tenant: tenant.tenantContext()})
 		started <- err
 	}()
-	select {
-	case err := <-started:
-		t.Fatalf("StartMfaEnrollment = %v before the registration committed, want it to wait", err)
-	case <-time.After(500 * time.Millisecond):
-	}
+	testutil.WaitForBlockedCall(t, env.PG.DB, started)
 	if err := registration.Commit(); err != nil {
 		t.Fatalf("Commit: %v", err)
 	}

@@ -1132,26 +1132,9 @@ func TestDBProcessPaymentWebhookWaitsForAnAccountDeletionInProgress(t *testing.T
 	delivered := make(chan error, 1)
 	go func() { delivered <- f.deliver(t, payload, headers) }()
 
-	// The webhook is waiting on the deletion once some session waits for an
-	// advisory lock. Without that lock it would commit here with the reader on
-	// the row, and the delete below would leave it naming no one.
-	for {
-		select {
-		case err := <-delivered:
-			t.Fatalf("the webhook finished during the deletion (err=%v), want it to wait", err)
-		case <-ctx.Done():
-			t.Fatal("the webhook never waited on the deletion")
-		default:
-		}
-		var waiting int
-		if err := f.pg.DB.QueryRowContext(ctx, "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND database = (SELECT oid FROM pg_database WHERE datname = current_database())").Scan(&waiting); err != nil {
-			t.Fatalf("read pg_locks: %v", err)
-		}
-		if waiting > 0 {
-			break
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
+	// Without the lock the webhook would commit here with the reader on the
+	// row, and the delete below would leave it naming no one.
+	testutil.WaitForBlockedCall(t, f.pg.DB, delivered)
 
 	if _, err := deletion.ExecContext(ctx, "DELETE FROM users WHERE id = $1", f.reader.ID); err != nil {
 		t.Fatalf("delete the account: %v", err)

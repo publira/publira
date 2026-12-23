@@ -51,7 +51,7 @@ func TestUpdateRoleKeepsAnAdminWhenTwoAdminsDemoteEachOther(t *testing.T) {
 		secondResult <- err
 	}()
 
-	waitForAdvisoryLockWaiter(t, pg)
+	testutil.WaitForBlockedCall(t, pg.DB, secondResult)
 	if err := firstTx.Commit(); err != nil {
 		t.Fatalf("Commit: %v", err)
 	}
@@ -104,7 +104,7 @@ func TestUpdateRoleKeepsAnAdminWhenThePlatformRemovesTheOther(t *testing.T) {
 		demotion <- err
 	}()
 
-	waitForAdvisoryLockWaiter(t, pg)
+	testutil.WaitForBlockedCall(t, pg.DB, demotion)
 	if err := platformTx.Commit(); err != nil {
 		t.Fatalf("Commit: %v", err)
 	}
@@ -155,7 +155,7 @@ func TestAddGivesOneRoleWhenTwoAddsOfOneUserRace(t *testing.T) {
 		secondResult <- err
 	}()
 
-	waitForAdvisoryLockWaiter(t, pg)
+	testutil.WaitForBlockedCall(t, pg.DB, secondResult)
 	if err := firstTx.Commit(); err != nil {
 		t.Fatalf("Commit: %v", err)
 	}
@@ -197,23 +197,4 @@ func TestFindByEmailReportsTheHighestRole(t *testing.T) {
 	if member.Role != auth.RoleTenantEditor {
 		t.Fatalf("Role = %q, want %q", member.Role, auth.RoleTenantEditor)
 	}
-}
-
-func waitForAdvisoryLockWaiter(t *testing.T, pg *testutil.PostgresEnv) {
-	t.Helper()
-
-	deadline := time.Now().Add(10 * time.Second)
-	for time.Now().Before(deadline) {
-		var waiting int
-		if err := pg.DB.QueryRowContext(context.Background(),
-			"SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted",
-		).Scan(&waiting); err != nil {
-			t.Fatalf("read pg_locks: %v", err)
-		}
-		if waiting > 0 {
-			return
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-	t.Fatal("the second change never waited for the administrator lock")
 }

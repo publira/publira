@@ -443,9 +443,9 @@ func TestDBRefundPurchaseInPartKeepsWaitingThroughAnotherRefund(t *testing.T) {
 // keylessRefunds stands in for a provider whose API takes no idempotency key,
 // as Paidy's does not: it remembers the key of each refund it made, reads that
 // record before asking for another, and asks the API under a key of its own
-// each time. Between the read and the request it waits for a second refund to
-// arrive, for at most overlapWindow, so that two refunds the server lets
-// overlap both read no refund and both ask for one.
+// each time. It holds the first refund between the read and the request until
+// release is called, so that a second one the server lets overlap reads no
+// refund either and both ask for one.
 type keylessRefunds struct {
 	paymentprovider.Provider
 
@@ -453,18 +453,18 @@ type keylessRefunds struct {
 	made     map[string]bool
 	calls    int
 	entered  chan struct{}
-	overlap  chan struct{}
-	overlaps sync.Once
+	released chan struct{}
+	release  func()
 }
 
-const overlapWindow = time.Second
-
 func newKeylessRefunds(provider paymentprovider.Provider) *keylessRefunds {
+	released := make(chan struct{})
 	return &keylessRefunds{
 		Provider: provider,
 		made:     make(map[string]bool),
 		entered:  make(chan struct{}, 2),
-		overlap:  make(chan struct{}),
+		released: released,
+		release:  sync.OnceFunc(func() { close(released) }),
 	}
 }
 
@@ -474,15 +474,11 @@ func (p *keylessRefunds) Refund(ctx context.Context, credentials paymentprovider
 	call, made := p.calls, p.made[req.IdempotencyKey]
 	p.mu.Unlock()
 	p.entered <- struct{}{}
-	if call == 2 {
-		p.overlaps.Do(func() { close(p.overlap) })
-	}
 	if made {
 		return true, nil
 	}
-	select {
-	case <-p.overlap:
-	case <-time.After(overlapWindow):
+	if call == 1 {
+		<-p.released
 	}
 	key := req.IdempotencyKey
 	req.IdempotencyKey = fmt.Sprintf("%s/%d", key, call)
@@ -509,6 +505,10 @@ func TestDBRefundPurchaseInPartRefundsOnceThroughAProviderThatTakesNoKey(t *test
 	})
 	purchaseID := f.seedPurchase(t, purchaseSeed{reader: f.alice, episode: f.episodeA, purchasedAt: time.Now().Add(-time.Hour), paymentID: "pi_keyless"})
 
+	// Released however the test ends, so that the server it closes is not left
+	// waiting for the first request.
+	defer provider.release()
+
 	results := make(chan error, 2)
 	refund := func() {
 		_, err := f.refundInPart(purchaseID, 200)
@@ -519,6 +519,8 @@ func TestDBRefundPurchaseInPartRefundsOnceThroughAProviderThatTakesNoKey(t *test
 	// reached the provider, so that it is a retry of the first.
 	<-provider.entered
 	go refund()
+	testutil.WaitForBlockedCall(t, f.env.PG.DB, results)
+	provider.release()
 	for range 2 {
 		if err := <-results; err != nil {
 			t.Fatalf("RefundPurchaseInPart: %v", err)
