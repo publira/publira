@@ -404,6 +404,12 @@ test.describe("admin reporting screens", () => {
     page,
   }, testInfo) => {
     await signInAsSeedAdmin(page, "/audit-logs");
+    // The seeded range holds no publication, whereas the days the suite runs on
+    // hold one for every episode another spec has published in this tenant.
+    await page.goto(
+      auditLogsUrl({ from: REPORTING_AUDIT.from, to: REPORTING_AUDIT.to })
+    );
+    await expect(auditRows(page)).toHaveCount(AUDIT_PAGE_SIZE);
     const form = auditFilterForm(page);
 
     await selectOption(page, form.action, "Episode published");
@@ -411,6 +417,8 @@ test.describe("admin reporting screens", () => {
     await page.waitForURL(/[?&]action=episode_published/u);
 
     await expect(form.action).toHaveText("Episode published");
+    await expect(form.from).toHaveValue(REPORTING_AUDIT.from);
+    await expect(form.to).toHaveValue(REPORTING_AUDIT.to);
     await expect(
       page.getByText(
         "No entry matches these filters. Widen them, or reset the filters."
