@@ -26,7 +26,7 @@ Nothing here reads request state. `cookies()`, `headers()`, and `next/root-param
 | `parseLocaleCookie` | The same for a cookie **value** (trimmed). It does not call `cookies()` |
 | `negotiateInitialLocale` | The locale to open on for an `Accept-Language` header, for a screen with no identified reader and therefore no stored preference |
 | `getLocaleLabel` | The display name for the locale switcher: the autonym, a language's own name for itself |
-| `toIntlLocale` | The BCP 47 tag for `Intl` (`ja` becomes `ja-JP`). `<html lang>` keeps the short code |
+| `toIntlLocale` | The BCP 47 tag for `Intl` (`ja` becomes `ja-JP`). `<html lang>` keeps the locale code |
 
 `src/accept-language.test.ts` is the specification of what `negotiateInitialLocale` does with a header, and `src/i18n.test.ts` of the rest.
 
@@ -64,6 +64,8 @@ const message = sharedRpcErrorMessage(disposition, locale);
 
 ### Resolving a locale on the server
 
+The reader's own choice comes first, then the default the app has stored. `Accept-Language` is only for a console that has stored none yet, such as a platform before its setup. `readStoredLocale` stands for the app's own read of that default. It throws when the read fails, so that a failure is not taken for an unset default.
+
 ```ts
 import {
   LOCALE_COOKIE_NAME,
@@ -76,6 +78,11 @@ const cookieStore = await cookies();
 const chosen = parseLocaleCookie(cookieStore.get(LOCALE_COOKIE_NAME)?.value);
 if (chosen) {
   return chosen;
+}
+
+const stored = await readStoredLocale();
+if (stored) {
+  return stored;
 }
 
 const requestHeaders = await headers();

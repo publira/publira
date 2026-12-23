@@ -137,7 +137,7 @@ export const parseLocaleCookie = (
   value: string | null | undefined
 ): Locale | undefined => parseLocale(value?.trim());
 
-/** BCP 47 tag for `Intl.DateTimeFormat`. `<html lang>` stays `ja` / `en`. */
+/** BCP 47 tag for `Intl.DateTimeFormat`. `<html lang>` keeps the locale code. */
 export const toIntlLocale = (locale: Locale): string => getIntlLocale(locale);
 
 /** Display name configured for a supported locale. */
