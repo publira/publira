@@ -4,7 +4,7 @@ The package that provides the ConnectRPC TypeScript API clients.
 
 ## Usage
 
-Read `baseUrl` from a server-only environment variable, not from a client-exposed one (`NEXT_PUBLIC_*`).
+`baseUrl` is the `/rpc` base URL on `publira server`, which serves the public, admin, and platform APIs alike. The apps read it from `PUBLIRA_GRPC_URL`; keep it in a server-only environment variable like that one, never in a client-exposed one (`NEXT_PUBLIC_*`).
 
 The public API client:
 
@@ -12,8 +12,9 @@ The public API client:
 import { createPublicApiClient } from "@publira/api-client/public/client";
 
 const client = createPublicApiClient({
-  baseUrl: process.env.PUBLIRA_API_BASE_URL ?? "http://localhost:8080",
+  baseUrl: process.env.PUBLIRA_GRPC_URL ?? "http://localhost:8000/rpc",
   tenantId,
+  transport: "grpc",
 });
 
 await client.catalog.getSeriesDetail({
@@ -31,8 +32,9 @@ import { createAdminApiClient } from "@publira/api-client/admin/client";
 import { buildBearerHeaders } from "@publira/web-session";
 
 const client = createAdminApiClient({
-  baseUrl: process.env.PUBLIRA_ADMIN_API_BASE_URL ?? "http://localhost:8081",
+  baseUrl: process.env.PUBLIRA_GRPC_URL ?? "http://localhost:8000/rpc",
   tenantId: () => currentTenantId,
+  transport: "grpc",
 });
 
 await client.auth.getMe(
@@ -57,6 +59,17 @@ import type { Tenant } from "@publira/api-client/platform/types";
 import type { LoginRequest } from "@publira/api-client/public/auth";
 import type { MyPurchase } from "@publira/api-client/public/types";
 ```
+
+## Transport
+
+The `transport` option of the three `create*ApiClient` functions picks the wire protocol, and `baseUrl` is the same for both.
+
+| `transport` | What it is for |
+| --- | --- |
+| `"connect"` (the default) | The Connect protocol over `fetch`, for code that also runs in a browser |
+| `"grpc"` | gRPC over HTTP/2, for Node.js only. Every server-side client of the Next.js apps uses it |
+
+`createApiGrpcTransport` in [`src/grpc-session.ts`](src/grpc-session.ts) sets up the HTTP/2 session a `"grpc"` client sends its calls over, and documents how it retries a refused call, closes an idle session, and limits its memory.
 
 ## Walking a cursor list
 
@@ -164,18 +177,21 @@ import {
 | --- | --- |
 | `rpcErrorCode(error)` | `Code \| null`; `null` when the error did not come from an RPC |
 | `isRpcError(error, ...codes)` | Whether it matches any of the given `Code`s |
-| `rpcErrorDisposition(error)` | The handling category the `Code`s roll up into (`not-found` / `forbidden` / `unauthenticated` / `invalid-argument` / `conflict` / `precondition` / `unavailable` / `unexpected`) |
+| `rpcErrorDisposition(error)` | The handling category the `Code`s roll up into (`not-found` / `forbidden` / `unauthenticated` / `invalid-argument` / `conflict` / `precondition` / `rate-limited` / `unavailable` / `unexpected`) |
 | `isMissingResourceRpcError(error)` | `not_found` or `permission_denied`; "there is nothing to show", the equivalent of a 404 |
 | `isUnauthenticatedRpcError(error)` | `unauthenticated`; send the user to re-authenticate |
 | `isExpectedNullableRpcError(error)` | The union of the two above: where a read with a session may return `null` |
 | `isTenantSuspendedRpcError(error)` | `failed_precondition` with the reason `TENANT_SUSPENDED`; the tenant is not served until it is resumed, so never remember it the way a missing record is |
 | `isAccountSuspendedRpcError(error)` | `failed_precondition` with the reason `ACCOUNT_SUSPENDED`; a sign-in proved an account that is suspended, so say so rather than that the credentials were wrong |
+| `isSignUpClosedRpcError(error)` | `failed_precondition` with the reason `SIGN_UP_CLOSED`; the tenant takes no new reader accounts, so show its notice rather than a failure |
+| `isLegalPageAgreementRequiredRpcError(error)` | `failed_precondition` with the reason `LEGAL_PAGE_AGREEMENT_REQUIRED`; the reader has not agreed to the terms of service or privacy policy in force, so send them to agree |
 | `isRejectedRequestRpcError(error)` | The range where the server rejected the request itself; a form may show it as a message |
 | `rethrowUnclassifiedRpcError(error)` | Rethrows only what cannot be classified. Call it first in a `catch` that turns errors into messages |
 | `rpcErrorRawMessage(error)` | The server's body with the `[code]` prefix stripped. **Only for passing through wording written for an operator** |
 | `rpcErrorHasFieldViolation(error, field, reason?)` | Type-safe check for a `google.rpc.BadRequest` request field, optionally narrowed to one of `RPC_FIELD_VIOLATION_REASON` |
 | `rpcErrorHasReason(error, reason)` | Type-safe check for a Publira `google.rpc.ErrorInfo` reason |
 | `rpcErrorReasonMetadataNumber(error, reason, key)` | Numeric `ErrorInfo` metadata for a Publira reason, or `null` |
+| `exportTooLargeMaxRows(error)` | The most rows a CSV file holds when the API refused an export with the reason `EXPORT_TOO_LARGE`, or `null` for any other error |
 | `RPC_ERROR_REASON` | The constants for the `ErrorInfo` reasons Publira sends |
 | `RPC_FIELD_VIOLATION_REASON` | The constants for the `BadRequest` field-violation reasons Publira sends |
 | `RPC_ERROR_METADATA` | The constants for the `ErrorInfo` metadata keys Publira sends |
@@ -185,31 +201,30 @@ try {
   return { ok: true, series: await fetchSeries() };
 } catch (error) {
   rethrowUnclassifiedRpcError(error);
-  return { message: rpcErrorMessage(error, genericMessage), ok: false };
+  return {
+    message: rpcErrorMessage(error, genericMessage, { locale }),
+    ok: false,
+  };
 }
 ```
 
-The copy is collected in `rpcErrorMessage(error, fallback, options?)` from `@publira/api-client/error-messages`. So that the same RPC error reads the same across all three apps, the shared table lives in the repo-root `locales/*.json` (`errors.rpc.*`).
+The copy is collected in `rpcErrorMessage(error, fallback, { locale, overrides? })` from `@publira/api-client/error-messages`. So that the same RPC error reads the same across all three apps, the shared table lives in the repo-root `locales/*.json` (`errors.rpc.*`). `locale` is the UI locale that table is read in, and `fallback` words the categories it has no copy for, `precondition` and `unexpected`. Take `fallback` and every override from the catalog too.
 
 ```ts
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 
 return {
-  message: rpcErrorMessage(
-    error,
-    "著者の保存に失敗しました。時間をおいて再試行してください。",
-    {
-      locale,
-      overrides: {
-        "invalid-argument": "画像の設定を確認してください。",
-      },
-    }
-  ),
+  message: rpcErrorMessage(error, t("admin.creators.accounts.link_failed"), {
+    locale,
+    overrides: {
+      precondition: t("admin.creators.accounts.reader_not_active"),
+    },
+  }),
   ok: false,
 };
 ```
 
-`rpcErrorCode()` in `src/errors.ts` is the one place in the repository that reads a message body, and `src/errors.test.ts` is the specification of what each helper answers.
+`src/errors.test.ts` is the specification of what each helper answers.
 
 ## Working rules
 
