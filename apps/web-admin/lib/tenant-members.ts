@@ -12,7 +12,7 @@ import {
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
-import { cacheTag } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 
 import {
   isUnauthenticatedError,
@@ -20,7 +20,7 @@ import {
 } from "./admin-auth-shared";
 import { apiClient, withSessionHeaders } from "./api";
 import type { CachedRead } from "./cached-read";
-import { settleCachedRead } from "./cached-read";
+import { OUTSIDE_CHANGE_CACHE_LIFE, settleCachedRead } from "./cached-read";
 import type { CursorPageOptions, CursorPageTokens } from "./cursor-page";
 import {
   cursorPageRequest,
@@ -169,6 +169,7 @@ const listTenantMembersForSession = async (
 ): Promise<CachedRead<ListTenantMembersResult>> => {
   "use cache: private";
   cacheTag(tenantMembersCacheTag(tenantId));
+  cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 
   const t = await getMessagesFor(locale);
 
@@ -235,6 +236,7 @@ const listTenantAdminInvitationsForSession = async (
 ): Promise<CachedRead<ListTenantAdminInvitationsResult>> => {
   "use cache: private";
   cacheTag(tenantAdminInvitationsCacheTag(tenantId));
+  cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 
   const t = await getMessagesFor(locale);
 

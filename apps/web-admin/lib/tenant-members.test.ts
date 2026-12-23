@@ -141,7 +141,7 @@ describe("listTenantMembers", () => {
       { headers: { Authorization: "Bearer session-token" } }
     );
     expect(mockCacheTag).toHaveBeenCalledWith("tenant-members-TENANT001");
-    expect(mockCacheLife).not.toHaveBeenCalled();
+    expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
   });
 
   it("asks for a sign-in when the API rejects the session", async () => {
@@ -241,7 +241,7 @@ describe("listTenantAdminInvitations", () => {
     expect(mockCacheTag).toHaveBeenCalledWith(
       "tenant-admin-invitations-TENANT001"
     );
-    expect(mockCacheLife).not.toHaveBeenCalled();
+    expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
   });
 
   it("asks for a sign-in without calling the API when there is no session", async () => {

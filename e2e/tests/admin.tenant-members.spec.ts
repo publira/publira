@@ -218,6 +218,7 @@ test.describe("tenant members", () => {
     browser,
     page,
   }) => {
+    await page.clock.install();
     await signIn(page, TENANT_MEMBERS_ADMIN, MEMBERS_PATH);
     await invite(page, TENANT_MEMBERS_INVITEE.email, "Tenant admin");
     await expect(
@@ -228,6 +229,11 @@ test.describe("tenant members", () => {
     const row = invitationRow(page, TENANT_MEMBERS_INVITEE.email);
     await expect(row.getByText("Pending")).toBeVisible();
     await expect(row.getByText("Tenant admin", { exact: true })).toBeVisible();
+
+    await page.getByRole("link", { exact: true, name: "Dashboard" }).click();
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Publishing queue" })
+    ).toBeVisible();
 
     await acceptInvitation(
       browser,
@@ -240,7 +246,11 @@ test.describe("tenant members", () => {
       }
     );
 
-    await openMembers(page);
+    // Nothing tells this browser that the invitee accepted, so its router may
+    // show the lists it already holds until they are a minute old.
+    await page.clock.fastForward("01:01");
+    await page.getByRole("link", { exact: true, name: "Members" }).click();
+    await expect(page).toHaveURL(adminUrl(MEMBERS_PATH));
     await expect(
       invitationRow(page, TENANT_MEMBERS_INVITEE.email).getByText("Accepted")
     ).toBeVisible();
