@@ -114,6 +114,7 @@ Top-level keys are separated by reader. Copy appearing in only one app belongs u
 | `errors` | Error copy shared by all three apps |
 | `locale` | Display-language switcher UI (shared by `web-platform` and `web-admin`) |
 | `email` | The mail the Go server words and sends, laid out as HTML by `@publira/email-templates` |
+| `checkout` | The line-item names the Go server sends to the payment provider when it starts a checkout |
 | `platform` | Screen copy for `web-platform` (the platform console) |
 | `admin` | Screen copy for `web-admin` (the tenant administration console) |
 | `storefront` | Screen copy for `web-storefront` (the tenant-facing public site) |
@@ -134,7 +135,7 @@ Use import attributes (`with { type: "json" }`) for JSON imports in generated fi
 
 ### Go
 
-The server reads no catalog file at runtime. `scripts/generate-locale-registry.ts` compiles the `email` namespace into `server/internal/locale/gen/messages.go`, which holds every locale's messages as their MessageFormat 2 source, and writes each locale's `intl` tag into `server/internal/locale/gen/locales.go`. `locale.Message` formats a message with [`github.com/kaptinlin/messageformat-go`](https://pkg.go.dev/github.com/kaptinlin/messageformat-go) in that tag. A variable with no value, or any other error the library reports, is an error rather than the fallback text MessageFormat would write in its place.
+The server reads no catalog file at runtime. `scripts/generate-locale-registry.ts` compiles the `email` and `checkout` namespaces into `server/internal/locale/gen/messages.go`, which holds every locale's messages as their MessageFormat 2 source, and writes each locale's `intl` tag into `server/internal/locale/gen/locales.go`. `locale.Message` formats a message with [`github.com/kaptinlin/messageformat-go`](https://pkg.go.dev/github.com/kaptinlin/messageformat-go) in that tag. A variable with no value, or any other error the library reports, is an error rather than the fallback text MessageFormat would write in its place.
 
 ```go
 subject, err := locale.Message(code, "email.reader_password_reset.subject", map[string]any{
@@ -144,6 +145,8 @@ subject, err := locale.Message(code, "email.reader_password_reset.subject", map[
 
 The same generator writes `server/internal/locale/gen/datetime.go`, the pattern `Intl.DateTimeFormat` uses at `dateStyle: "medium"` and `timeStyle: "short"` in each locale — its separators, month names, and the hour and day period each hour of the day is written as. `locale.FormatDateTime` renders an instant with it, in the display time zone it is given, so the server words a moment the way the web apps do.
 
+It also writes `server/internal/locale/gen/currency.go`: the group and decimal separators of each locale, the text each locale writes before and after an amount in each currency, and how many digits the minor unit of each currency has. `locale.FormatPrice` writes a price with them, so a price in a mail reads the way it does on a screen.
+
 ### Flutter
 
 The app reads no catalog file at runtime. `scripts/generate-locale-registry.ts` compiles the `mobile` and `errors` namespaces into `mobile/lib/l10n/gen/app_messages.dart`: a typed class whose members are the keys, whose parameters are the variables of each message, and which holds every locale's messages as their MessageFormat 2 source. Each member formats its source with [`package:messageformat`](https://pub.dev/packages/messageformat) in the catalog's `intl` locale. `pnpm locales:check` fails when that file is behind the catalogs. The Localization section of [`mobile/README.md`](../mobile/README.md#localization) covers how the app reads it, and `resolveAppLocale` in `mobile/lib/l10n/locale_negotiation.dart` documents how it resolves its locale.
@@ -151,13 +154,13 @@ The app reads no catalog file at runtime. `scripts/generate-locale-registry.ts` 
 ## Adding a key
 
 1. Add the same key to every locale JSON file (do not use an empty string even when a translation is not ready)
-2. Run `pnpm locales:generate` when the key is under `email`, `mobile` or `errors`, which the Go and Flutter catalogs are compiled from
+2. Run `pnpm locales:generate` when the key is under `email`, `checkout`, `mobile`, or `errors`, which the Go and Flutter catalogs are compiled from
 3. Confirm that `pnpm locales:check` passes (it checks every leaf against the message syntax and policy above, and that generated files are current)
-4. Confirm that `pnpm typecheck --filter @publira/i18n` passes (the `ExactCatalog` tests run from the `packages/i18n` tests)
+4. Confirm that `pnpm typecheck --filter @publira/i18n` passes (it runs the `ExactCatalog` type checks, which fail when the locale files differ in their keys)
 
 ## Adding a locale
 
-`index.json` is the only hand-maintained list. The TypeScript static import map, the Go allowlist, the Go catalog and date format, and the Flutter catalog are generated, so do not edit them individually.
+`index.json` is the only hand-maintained list. The TypeScript static import map, the Go allowlist, the Go catalog and its date and currency formats, and the Flutter catalog are generated, so do not edit them individually.
 
 1. Add `<code>.json` to this directory with the same keys as every existing catalog
 2. Add `{ "code": "<code>", "label": "…", "intl": "…" }` to `locales` in `index.json`
