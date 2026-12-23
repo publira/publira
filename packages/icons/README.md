@@ -31,10 +31,11 @@ Wrap an icon that lucide already has. It takes five changes, and copying an exis
 
    ```tsx
    import { ChevronDown } from "lucide-react";
+   import type { JSX } from "react";
 
    import type { IconProps } from "./types";
 
-   export const ChevronDownIcon = (props: IconProps) => (
+   export const ChevronDownIcon = (props: IconProps): JSX.Element => (
      <ChevronDown {...props} />
    );
    ```
