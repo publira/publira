@@ -22,6 +22,7 @@ A template is reached by ID rather than imported; `TEMPLATE_IDS` is the whole li
 | `reader_email_changed_notice` | to the previous address once the change completes | `tenant_name`, `previous_email`, `new_email` |
 | `reader_password_reset` | reader password reset | `tenant_name`, `reset_url`, `expires_at` |
 | `reader_password_changed_notice` | to a reader whose password was changed | `tenant_name`, `email`, `reset_url` |
+| `reader_sign_in_method_changed_notice` | to a reader, when a passkey is added to or removed from their account, or a provider they sign in with is unlinked | `tenant_name`, `change`, `provider_name`, `email`, `settings_url` |
 | `reader_signup_attempt_notice` | to an address a sign-up tried to reuse | `tenant_name`, `email`, `account_state`, `action_url` |
 | `admin_console_email_change_confirmation` | admin console address change | `tenant_name`, `confirm_url`, `recipient_kind`, `current_email`, `new_email`, `expires_at` |
 | `admin_console_email_changed_notice` | admin console, to the previous address | `tenant_name`, `previous_email`, `new_email` |
@@ -37,7 +38,8 @@ A template is reached by ID rather than imported; `TEMPLATE_IDS` is the whole li
 | `platform_console_password_reset` | platform console password reset | `reset_url`, `expires_at` |
 | `staff_contact_message_notice` | to the tenant's staff, when a reader sends a message through the contact form | `tenant_name`, `sender_name`, `reply_to_email`, `subject`, `body`, `received_at` |
 | `staff_contact_reply` | to a reader, with the answer a member of staff wrote in the console | `tenant_name`, `body`, `original_subject`, `original_body`, `original_received_at` |
-| `purchase_receipt` | to a reader, for an episode they bought on the site | `tenant_name`, `series_title`, `episode_title`, `amount`, `currency`, `purchased_at`, `expires_at`, `is_test`, `library_url` |
+| `staff_episode_review_returned` | to the member of staff who submitted an episode for review, when a Tenant admin returns it | `tenant_name`, `series_title`, `episode_title`, `comment`, `episode_url` |
+| `purchase_receipt` | to a reader, for a purchase they made on the site | `tenant_name`, `series_title`, `episode_title`, `volume_title`, `series_bundle_episode_count`, `coin_pack_coins`, `coin_pack_bonus_coins`, `coin_name`, `coins_expire_at`, `is_tip`, `amount`, `currency`, `tax_amount`, `tax_rate_bps`, `invoice_legal_name`, `invoice_registration_number`, `purchased_at`, `expires_at`, `is_test`, `library_url` |
 | `purchase_refund_notice` | to a reader, whatever their email cells say, when a refund the payment provider made on their purchase is recorded | `tenant_name`, `series_title`, `episode_title`, `volume_title`, `series_bundle_episode_count`, `coin_pack_coins`, `coin_pack_bonus_coins`, `coin_name`, `is_tip`, `amount`, `refunded_total`, `price`, `currency`, `closed`, `is_test`, `library_url` |
 | `subscription_started` | to a reader, whatever their email cells say, when the first invoice of a subscription they took out on the site is paid | `tenant_name`, `plan_name`, `amount`, `currency`, `period_start`, `period_end`, `is_test`, `my_page_url` |
 | `subscription_renewed` | to a reader, whatever their email cells say, when an invoice of a subscription they took out on the site is paid for a new period after the first | `tenant_name`, `plan_name`, `amount`, `currency`, `period_start`, `period_end`, `is_test`, `my_page_url` |
@@ -54,11 +56,15 @@ Template IDs and variable names are snake_case. The copy lives under `email.*` i
 
 `role` is the console role the invitation grants — `tenant_admin`, `tenant_editor`, or `tenant_auditor` — and the copy names it.
 
-`change` names what changed among a console account's second factors: `totp_enabled`, `totp_disabled`, `passkey_registered`, `passkey_removed`, or `recovery_codes_regenerated`, the platform console taking all but the two passkey ones. `changed_at` (RFC3339) is when, displayed in the `timeZone` zone.
+In the two consoles' mails, `change` names what changed among a console account's second factors: `totp_enabled`, `totp_disabled`, `passkey_registered`, `passkey_removed`, or `recovery_codes_regenerated`, the platform console taking all but the two passkey ones. `changed_at` (RFC3339) is when, displayed in the `timeZone` zone.
+
+In `reader_sign_in_method_changed_notice`, `change` is `passkey_added`, `passkey_removed`, or `identity_unlinked`. `provider_name` is the name of the provider unlinked, and the empty string for a passkey.
 
 `recipient_kind` is `current_email` or `new_email` — both sides of an address change confirm, and the sender says which side it is addressing.
 
-`amount` is the price paid, an integer in the minor unit of `currency` (an ISO 4217 code), and is written with `formatPrice` from `@publira/utils`. `expires_at` is the empty string for a purchase with no reading period, and the line naming it is then left out. `is_test` is `true` for a purchase paid in the payment provider's test mode, and the mail then says no money was charged.
+`purchase_receipt` and `purchase_refund_notice` name one thing bought: an episode by `episode_title`, a volume by `volume_title`, the rest of a series by `series_bundle_episode_count`, the number of episodes it held, or a pack of coins by `coin_pack_coins`. The others are empty or 0. `coin_pack_bonus_coins` and `coin_name`, the tenant's word for its coins, are filled in for a pack alone, and `series_title` is empty for one. `is_tip` is `true` for a tip to the Authors of the episode `episode_title` names.
+
+In `purchase_receipt`, `amount` is the price paid, an integer in the minor unit of `currency` (an ISO 4217 code), and is written with `formatPrice` from `@publira/utils`. `expires_at` is the empty string for a purchase with no reading period, and the line naming it is then left out. `is_test` is `true` for a purchase paid in the payment provider's test mode, and the mail then says no money was charged. `coins_expire_at` (RFC3339) is when a pack's coins stop being spendable, and empty for any other purchase. `tax_amount` is the tax `amount` includes, in the minor unit of `currency`, and `tax_rate_bps` its rate in basis points, both 0 for a purchase that recorded no rate. `invoice_legal_name` and `invoice_registration_number` are what the tenant issues invoices under, each empty where the tenant has entered none. The mail leaves out the line of each of these that is empty or 0.
 
 In `purchase_refund_notice`, `amount` is what this refund returned, `refunded_total` what every refund of the purchase adds up to with it, and `price` the price paid, all in the minor unit of `currency`; the total is stated only once it differs from `amount`. `closed` is `true` once the refunds reach the price, and the mail then says what the purchase opened is closed, or that a pack's remaining coins were taken back; a tip's mail says nothing of either.
 
@@ -68,7 +74,9 @@ In `subscription_payment_failed`, `amount` is what the invoice asks for, in the 
 
 In `subscription_ended`, `ended_at` (RFC3339) is when the payment provider ended the subscription, which the mail gives as the day it ended and the plan's episodes with it, and `plans_url` is the site's subscription plans page, where the reader may subscribe again.
 
-`settings_url` is the reader's notification settings on the site, where they choose which of these mails they receive. `sent_to_everyone` is `true` for an announcement the tenant sent to every reader whatever their settings; the mail then says so and takes no `settings_url`.
+In `staff_episode_review_returned`, `comment` is what the Tenant admin wrote on returning the episode, quoted with its line breaks, and `episode_url` opens the episode in the console.
+
+In the mails a reader's email cell governs, `settings_url` is the reader's notification settings on the site, where they choose which of these mails they receive. In `reader_sign_in_method_changed_notice` it is their security settings, and in `reader_data_export_ready` their account settings, where they download the archive. `sent_to_everyone` is `true` for an announcement the tenant sent to every reader whatever their settings; the mail then says so and takes no `settings_url`.
 
 `account_state` is `confirmed` or `unconfirmed`, and it picks both the copy and what `action_url` is expected to point at: the reset form for an account that can be signed into, the resend form for one whose address is still waiting to be confirmed.
 
