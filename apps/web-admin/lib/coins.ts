@@ -6,8 +6,6 @@ import type {
 } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
-  Code,
-  isRpcError,
   RPC_ERROR_METADATA,
   RPC_ERROR_REASON,
   rethrowUnclassifiedRpcError,
@@ -784,70 +782,6 @@ export const readCoinPacksForWrite = async (
   }
 };
 
-const sameIds = (a: readonly string[], b: readonly string[]): boolean =>
-  a.length === b.length && a.every((id, index) => id === b[index]);
-
-/**
- * The reorder of a server of the release before, which has no
- * `ReorderCoinPacks`: every pack whose position moved is saved with the
- * position it now holds, and its other fields as stored. Nothing holds the
- * packs between the comparison and the writes, and a write that fails leaves
- * the others made.
- */
-const reorderCoinPacksOneByOne = async (
-  input: { tenantId: string; ids: string[]; expectedIds: string[] },
-  locale: Locale
-): Promise<RetireCoinPackResult> => {
-  const [t, current] = await Promise.all([
-    getMessagesFor(locale),
-    readCoinPacksForWrite(input.tenantId, locale),
-  ]);
-
-  if (!current.ok) {
-    return { message: current.message, ok: false };
-  }
-
-  const currentIds = current.packs.map((pack) => pack.id);
-
-  if (
-    !sameIds(currentIds, input.expectedIds) ||
-    !sameIds(currentIds.toSorted(), input.ids.toSorted())
-  ) {
-    return { message: t("admin.coins.packs.reorder_changed"), ok: false };
-  }
-
-  const byId = new Map(current.packs.map((pack) => [pack.id, pack]));
-
-  const moved = input.ids.flatMap((id, sortOrder) => {
-    const pack = byId.get(id);
-
-    return pack && pack.sortOrder !== sortOrder ? [{ pack, sortOrder }] : [];
-  });
-
-  // Each pack is a write of its own, so the moves are sent together. The
-  // price is the stored one, in whatever currency it was set in, so it is
-  // written unchecked, and only the position changes.
-  const results = await Promise.all(
-    moved.map(({ pack, sortOrder }) =>
-      updateCoinPack(
-        {
-          coinName: "",
-          id: pack.id,
-          pack: { ...pack, currency: "", sortOrder },
-          tenantId: input.tenantId,
-        },
-        locale
-      )
-    )
-  );
-
-  if (results.some((result) => !result.ok)) {
-    return { message: t("admin.coins.packs.reorder_failed"), ok: false };
-  }
-
-  return { ok: true };
-};
-
 /**
  * Puts the packs in the order `ids` names, in one write that changes only
  * their positions. `expectedIds` is the order the screen was showing: the API
@@ -882,10 +816,6 @@ export const reorderCoinPacks = async (
 
     return { ok: true };
   } catch (error) {
-    if (isRpcError(error, Code.Unimplemented)) {
-      return reorderCoinPacksOneByOne(input, locale);
-    }
-
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 

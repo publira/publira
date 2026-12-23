@@ -11,18 +11,14 @@ const {
   mockCacheTag,
   mockGetAccessToken,
   mockGetTenantCoinSettingsApi,
-  mockListCoinPacksApi,
   mockReorderCoinPacksApi,
-  mockUpdateCoinPackApi,
   mockUpdateTenantCoinSettingsApi,
 } = vi.hoisted(() => ({
   mockCacheLife: vi.fn(),
   mockCacheTag: vi.fn(),
   mockGetAccessToken: vi.fn(),
   mockGetTenantCoinSettingsApi: vi.fn(),
-  mockListCoinPacksApi: vi.fn(),
   mockReorderCoinPacksApi: vi.fn(),
-  mockUpdateCoinPackApi: vi.fn(),
   mockUpdateTenantCoinSettingsApi: vi.fn(),
 }));
 
@@ -39,9 +35,7 @@ vi.mock("./api", () => ({
   apiClient: {
     coins: {
       getTenantCoinSettings: mockGetTenantCoinSettingsApi,
-      listCoinPacks: mockListCoinPacksApi,
       reorderCoinPacks: mockReorderCoinPacksApi,
-      updateCoinPack: mockUpdateCoinPackApi,
       updateTenantCoinSettings: mockUpdateTenantCoinSettingsApi,
     },
   },
@@ -68,18 +62,6 @@ const storedSettings = {
   selling: true,
   termsUrl: "https://example.com/terms",
 };
-
-const storedPack = (id: string, sortOrder: number, extra = {}) => ({
-  bonusCoins: 0,
-  coins: 50,
-  currency: "JPY",
-  id,
-  onSale: true,
-  price: 500,
-  sold: false,
-  sortOrder,
-  ...extra,
-});
 
 const updateInput = (enabled: boolean) => ({
   coinName: "Points",
@@ -230,8 +212,6 @@ describe("coins", () => {
       },
       { headers: { Authorization: "Bearer session-token" } }
     );
-    expect(mockListCoinPacksApi).not.toHaveBeenCalled();
-    expect(mockUpdateCoinPackApi).not.toHaveBeenCalled();
   });
 
   it("asks for a reload when the API refuses an order drawn from a list someone else has changed since", async () => {
@@ -255,90 +235,24 @@ describe("coins", () => {
         "The packs were changed elsewhere. Reload the page and try again.",
       ok: false,
     });
-    expect(mockUpdateCoinPackApi).not.toHaveBeenCalled();
   });
 
-  describe("against a server of the release before, which answers ReorderCoinPacks with unimplemented", () => {
-    beforeEach(() => {
-      mockReorderCoinPacksApi.mockRejectedValueOnce(
-        new ConnectError("not implemented", Code.Unimplemented)
-      );
-    });
+  it("rethrows an unimplemented answer instead of wording it as a failed reorder", async () => {
+    const error = new ConnectError("not implemented", Code.Unimplemented);
+    mockReorderCoinPacksApi.mockRejectedValueOnce(error);
 
-    it("saves only the packs whose position moved, with the rest of each as stored", async () => {
-      mockListCoinPacksApi.mockResolvedValueOnce({
-        packs: [
-          storedPack(PACK_ONE, 0),
-          storedPack(PACK_TWO, 1, { sold: true }),
-          storedPack(PACK_THREE, 2),
-        ],
-      });
-      mockUpdateCoinPackApi.mockImplementation(({ coinPackId, pack }) =>
-        Promise.resolve({ pack: { ...pack, id: coinPackId } })
-      );
+    const { reorderCoinPacks } = await import("./coins");
 
-      const { reorderCoinPacks } = await import("./coins");
-
-      const result = await reorderCoinPacks(
-        {
-          expectedIds: [PACK_ONE, PACK_TWO, PACK_THREE],
-          ids: [PACK_TWO, PACK_ONE, PACK_THREE],
-          tenantId: "TENANT001",
-        },
-        "en"
-      );
-
-      expect(result).toEqual({ ok: true });
-      expect(mockUpdateCoinPackApi).toHaveBeenCalledTimes(2);
-      expect(mockUpdateCoinPackApi).toHaveBeenCalledWith(
-        {
-          coinPackId: PACK_TWO,
-          // A sold pack keeps its price, so the currency it was set in is not
-          // checked against the tenant's again.
-          pack: {
-            bonusCoins: 0,
-            coins: 50,
-            currency: "",
-            onSale: true,
-            price: 500,
-            sortOrder: 0,
-          },
-          tenant: { tenantId: "TENANT001" },
-        },
-        { headers: { Authorization: "Bearer session-token" } }
-      );
-      expect(mockUpdateCoinPackApi).toHaveBeenCalledWith(
-        expect.objectContaining({
-          coinPackId: PACK_ONE,
-          pack: expect.objectContaining({ sortOrder: 1 }),
-        }),
-        expect.anything()
-      );
-    });
-
-    it("refuses an order drawn from a list someone else has changed since", async () => {
-      mockListCoinPacksApi.mockResolvedValueOnce({
-        packs: [storedPack(PACK_ONE, 0), storedPack(PACK_THREE, 1)],
-      });
-
-      const { reorderCoinPacks } = await import("./coins");
-
-      const result = await reorderCoinPacks(
+    await expect(
+      reorderCoinPacks(
         {
           expectedIds: [PACK_ONE, PACK_TWO],
           ids: [PACK_TWO, PACK_ONE],
           tenantId: "TENANT001",
         },
         "en"
-      );
-
-      expect(result).toEqual({
-        message:
-          "The packs were changed elsewhere. Reload the page and try again.",
-        ok: false,
-      });
-      expect(mockUpdateCoinPackApi).not.toHaveBeenCalled();
-    });
+      )
+    ).rejects.toBe(error);
   });
 
   it("names the state the coins are in, and the word for them a reader of a locale sees", async () => {
