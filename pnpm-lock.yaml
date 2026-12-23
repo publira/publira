@@ -385,11 +385,11 @@ importers:
   apps/email-renderer:
     dependencies:
       '@connectrpc/connect':
-        specifier: 2.4.1
-        version: 2.4.1(@bufbuild/protobuf@2.17.0)
+        specifier: 2.4.2
+        version: 2.4.2(@bufbuild/protobuf@2.17.0)
       '@connectrpc/connect-node':
-        specifier: 2.4.1
-        version: 2.4.1(@bufbuild/protobuf@2.17.0)(@connectrpc/connect@2.4.1(@bufbuild/protobuf@2.17.0))
+        specifier: 2.4.2
+        version: 2.4.2(@bufbuild/protobuf@2.17.0)(@connectrpc/connect@2.4.2(@bufbuild/protobuf@2.17.0))
       '@publira/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
@@ -830,14 +830,14 @@ importers:
         specifier: 2.17.0
         version: 2.17.0
       '@connectrpc/connect':
-        specifier: 2.4.1
-        version: 2.4.1(@bufbuild/protobuf@2.17.0)
+        specifier: 2.4.2
+        version: 2.4.2(@bufbuild/protobuf@2.17.0)
       '@connectrpc/connect-node':
-        specifier: 2.4.1
-        version: 2.4.1(@bufbuild/protobuf@2.17.0)(@connectrpc/connect@2.4.1(@bufbuild/protobuf@2.17.0))
+        specifier: 2.4.2
+        version: 2.4.2(@bufbuild/protobuf@2.17.0)(@connectrpc/connect@2.4.2(@bufbuild/protobuf@2.17.0))
       '@connectrpc/connect-web':
-        specifier: 2.4.1
-        version: 2.4.1(@bufbuild/protobuf@2.17.0)(@connectrpc/connect@2.4.1(@bufbuild/protobuf@2.17.0))
+        specifier: 2.4.2
+        version: 2.4.2(@bufbuild/protobuf@2.17.0)(@connectrpc/connect@2.4.2(@bufbuild/protobuf@2.17.0))
       '@opentelemetry/api':
         specifier: 'catalog:'
         version: 1.10.0
@@ -1553,21 +1553,21 @@ packages:
     resolution: {integrity: sha512-3tg5Ea8vNvA1a1oBoyTcRXNJwVWZec9LBxud8XYmljNeYtya2ZToaGUyFlAfctiHIHDmf1Ijq5F8zXmnEY9r2w==}
     engines: {node: '>=22.12.0'}
 
-  '@connectrpc/connect-node@2.4.1':
-    resolution: {integrity: sha512-5fq5fnDwO/MK5geNMqPm3pGw3Ayumz6mBqkucqAhSV9rxC2ZMvQOXLLl3jRAikGW3juZl3HV2ll1UXCaTRklWA==}
+  '@connectrpc/connect-node@2.4.2':
+    resolution: {integrity: sha512-8ZTsZQC19CuwoG/lLDtfmTU/xKq1aZ+KCA4zcI022A7id8e2TAaSFFEWUA7Y3UpYN0uDEVcnVf0+UwKtHE5oow==}
     engines: {node: '>=22'}
     peerDependencies:
       '@bufbuild/protobuf': ^2.7.0
-      '@connectrpc/connect': 2.4.1
+      '@connectrpc/connect': 2.4.2
 
-  '@connectrpc/connect-web@2.4.1':
-    resolution: {integrity: sha512-qN6zu6WfL4rGUf+1EoMzU+TwV8UlBq2HDhXw/5DKAzmTQn1uLcPWBH29gi1wfB7Q17Yu3Lj+fAPXkjw6dsvD2Q==}
+  '@connectrpc/connect-web@2.4.2':
+    resolution: {integrity: sha512-HTWIF8yQkJJ0vK1bBNfVultO7dnmKkc3xuG6ByOhqtCld3BEfntAJzFDRInDEDgey3+kh1s/87EV8sfWCdWRjg==}
     peerDependencies:
       '@bufbuild/protobuf': ^2.7.0
-      '@connectrpc/connect': 2.4.1
+      '@connectrpc/connect': 2.4.2
 
-  '@connectrpc/connect@2.4.1':
-    resolution: {integrity: sha512-Ks663P4Zr4+VEkiw5MNW0egdpZ7u6XBN2SIeWilzQr83/wgoxc4N2tILJhFdj7HH4i3XfrTZwvkK9OTiiuk7RA==}
+  '@connectrpc/connect@2.4.2':
+    resolution: {integrity: sha512-ohZcxVOCxUsBfb7j6odZFsJivykWRkqCQLv76tOlBp+3ni35SRiIqLcFZoUjB1NmzHLzuYNE5lzx5Q2Jg0QEqg==}
     peerDependencies:
       '@bufbuild/protobuf': ^2.7.0
 
@@ -7118,17 +7118,17 @@ snapshots:
       conventional-commits-parser: 7.1.6
       picocolors: 1.1.1
 
-  '@connectrpc/connect-node@2.4.1(@bufbuild/protobuf@2.17.0)(@connectrpc/connect@2.4.1(@bufbuild/protobuf@2.17.0))':
+  '@connectrpc/connect-node@2.4.2(@bufbuild/protobuf@2.17.0)(@connectrpc/connect@2.4.2(@bufbuild/protobuf@2.17.0))':
     dependencies:
       '@bufbuild/protobuf': 2.17.0
-      '@connectrpc/connect': 2.4.1(@bufbuild/protobuf@2.17.0)
+      '@connectrpc/connect': 2.4.2(@bufbuild/protobuf@2.17.0)
 
-  '@connectrpc/connect-web@2.4.1(@bufbuild/protobuf@2.17.0)(@connectrpc/connect@2.4.1(@bufbuild/protobuf@2.17.0))':
+  '@connectrpc/connect-web@2.4.2(@bufbuild/protobuf@2.17.0)(@connectrpc/connect@2.4.2(@bufbuild/protobuf@2.17.0))':
     dependencies:
       '@bufbuild/protobuf': 2.17.0
-      '@connectrpc/connect': 2.4.1(@bufbuild/protobuf@2.17.0)
+      '@connectrpc/connect': 2.4.2(@bufbuild/protobuf@2.17.0)
 
-  '@connectrpc/connect@2.4.1(@bufbuild/protobuf@2.17.0)':
+  '@connectrpc/connect@2.4.2(@bufbuild/protobuf@2.17.0)':
     dependencies:
       '@bufbuild/protobuf': 2.17.0
 
