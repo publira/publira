@@ -11,8 +11,9 @@ import type { PaymentProviderOption } from "#lib/payment-providers";
 import { useWebStorage, writeWebStorage } from "#lib/web-storage";
 
 /**
- * Per-tenant key: the public site serves every tenant from one origin, and the
- * providers one tenant sells through are not another's.
+ * A host resolves to one tenant, so `localStorage` already keeps each tenant's
+ * choice apart without the tenant ID. The ID stays in the key because renaming
+ * the key would lose the choices readers have stored.
  */
 const storageKey = (tenantId: string): string =>
   `publira.payment-provider.${tenantId}`;

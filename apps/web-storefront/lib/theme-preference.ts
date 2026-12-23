@@ -5,9 +5,9 @@
 export type ThemePreference = "dark" | "light" | "system";
 
 /**
- * One key for every tenant: the inline script that applies it runs before
- * anything names the tenant, and light or dark is a choice about the reader's
- * own screen rather than a statement on one site.
+ * The key carries no tenant ID because the inline script that reads it runs
+ * before anything names the tenant. A host resolves to one tenant, so
+ * `localStorage` still keeps the choice made on each tenant's site apart.
  */
 export const THEME_PREFERENCE_STORAGE_KEY = "publira.theme";
 
