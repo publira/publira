@@ -509,8 +509,9 @@ func (p *Provider) ParseNotification(ctx context.Context, payload []byte, header
 		}
 		return purchaseCompletedEvent(&event)
 	case stripego.EventTypeCheckoutSessionExpired, stripego.EventTypeCheckoutSessionAsyncPaymentFailed:
-		// An abandoned subscription checkout leaves nothing to record: its
-		// idempotency key moves on by the hour rather than by the expiry.
+		// An abandoned subscription checkout leaves nothing to record: the
+		// reader's next start reads their latest checkout back from the
+		// provider, and learns there that it expired.
 		mode, err := sessionMode(&event)
 		if err != nil {
 			return nil, err
