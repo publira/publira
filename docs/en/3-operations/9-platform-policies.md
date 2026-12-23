@@ -2,7 +2,7 @@
 title: Platform defaults and policies
 description: Choose the defaults, security settings, rate limits, community limits, and retention periods every tenant inherits, and what a tenant can change for itself.
 published: 2026-10-06
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 An install runs on a handful of settings that no tenant owns: the language, time zone, and currency new tenants start from, the limits that keep one reader or one address from overwhelming the platform, and how long expiring records are kept. This page says what each group protects against, how to change it, and which parts a tenant's administrators can change for their own tenant.
@@ -73,7 +73,7 @@ publiractl platform set --default-locale en --default-timezone America/New_York 
 
 ![The Require multi-factor authentication for tenant administrators checkbox on Security.](./platform-policies-mfa-required.png)
 
-It applies to every tenant at once and only to the **Admin** role; editors and auditors are never asked. It takes effect at each administrator's next sign-in, not on sessions already open. An administrator cannot turn their authenticator off while it is their last second factor: they add a passkey in the tenant console first. The tenant's site does not turn it off for them at all, since it cannot see their passkeys, so they turn it off in the console.
+It applies to every tenant at once and only to the **Tenant admin** role; editors and auditors are never asked. It takes effect at each administrator's next sign-in, not on sessions already open. An administrator cannot turn their authenticator off while it is their last second factor: they add a passkey in the tenant console first. The tenant's site does not turn it off for them at all, since it cannot see their passkeys, so they turn it off in the console.
 
 The Platform Console's own operators are not covered by this setting; the next one is theirs.
 
