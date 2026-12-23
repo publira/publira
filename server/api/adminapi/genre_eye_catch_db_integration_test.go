@@ -6,7 +6,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"connectrpc.com/connect/v2"
 
@@ -418,13 +417,7 @@ func TestDBUpdateGenreRenameAfterAConcurrentClearKeepsTheClear(t *testing.T) {
 
 	// The rename has to be waiting on the row before the clear commits, or the
 	// two would simply run one after the other.
-	deadline := time.Now().Add(10 * time.Second)
-	for env.countRows(t, "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query LIKE '%genres%' AND datname = current_database()") == 0 {
-		if time.Now().After(deadline) {
-			t.Fatal("the rename never waited on the genre row")
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
+	testutil.WaitForBlockedCall(t, env.PG.DB, renamed)
 	if err := clearing.Commit(); err != nil {
 		t.Fatalf("commit the clear: %v", err)
 	}

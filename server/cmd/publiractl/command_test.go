@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/publira/publira/server/config"
 	"github.com/publira/publira/server/internal/secretcrypto"
@@ -375,27 +374,7 @@ func runDuringAConcurrentSave(t *testing.T, pg *testutil.PostgresEnv, table stri
 		code, _, stderr := run()
 		done <- result{code, stderr}
 	}()
-	deadline := time.Now().Add(10 * time.Second)
-	for {
-		var waiting int
-		if err := pg.DB.QueryRowContext(ctx,
-			"SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query LIKE '%"+table+"%' AND datname = current_database()",
-		).Scan(&waiting); err != nil {
-			t.Fatalf("read pg_stat_activity: %v", err)
-		}
-		if waiting > 0 {
-			break
-		}
-		select {
-		case r := <-done:
-			t.Fatalf("the command ended without waiting on the %s row: exit code = %d\n%s", table, r.code, r.stderr)
-		default:
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("the command never waited on the %s row", table)
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
+	testutil.WaitForBlockedCall(t, pg.DB, done)
 	if err := concurrent.Commit(); err != nil {
 		t.Fatalf("commit the concurrent save: %v", err)
 	}

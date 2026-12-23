@@ -342,10 +342,6 @@ func TestSimultaneousReportsBothCountTowardsTheThreshold(t *testing.T) {
 		t.Fatalf("begin the second report: %v", err)
 	}
 	defer func() { _ = second.Rollback() }()
-	var secondPID int
-	if err := second.QueryRowContext(ctx, "SELECT pg_backend_pid()").Scan(&secondPID); err != nil {
-		t.Fatalf("read the second report's backend: %v", err)
-	}
 	type result struct {
 		hidden bool
 		err    error
@@ -357,24 +353,7 @@ func TestSimultaneousReportsBothCountTowardsTheThreshold(t *testing.T) {
 	}()
 
 	// The first report commits only once the second is waiting on the comment.
-	for {
-		var waiting bool
-		if err := pg.DB.QueryRowContext(ctx, `
-			SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE pid = $1 AND wait_event_type = 'Lock')
-		`, secondPID).Scan(&waiting); err != nil {
-			t.Fatalf("read whether the second report waits: %v", err)
-		}
-		if waiting {
-			break
-		}
-		select {
-		case got := <-done:
-			t.Fatalf("the second report finished before the first committed: %+v", got)
-		case <-ctx.Done():
-			t.Fatal("the second report never waited on the first")
-		case <-time.After(10 * time.Millisecond):
-		}
-	}
+	testutil.WaitForBlockedCall(t, pg.DB, done)
 	if err := first.Commit(); err != nil {
 		t.Fatalf("commit the first report: %v", err)
 	}

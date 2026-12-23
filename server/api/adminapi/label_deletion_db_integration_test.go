@@ -259,11 +259,7 @@ func TestDBDeleteLabelHoldsOffANewPromotionCode(t *testing.T) {
 		created <- err
 	}()
 
-	select {
-	case err := <-created:
-		t.Fatalf("CreatePromotionCode did not wait for the label lock: %v", err)
-	case <-time.After(500 * time.Millisecond):
-	}
+	testutil.WaitForBlockedCall(t, f.env.PG.DB, created)
 	if _, err := tx.ExecContext(ctx, "DELETE FROM labels WHERE id = $1", label.ID); err != nil {
 		t.Fatalf("delete the label: %v", err)
 	}

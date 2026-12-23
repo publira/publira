@@ -44,11 +44,12 @@ func RunConcurrently(t *testing.T, n int, request func() error) {
 }
 
 // WaitForBlockedBackend waits until a connection to this database is waiting on
-// a lock. A case that holds a row itself uses it to know the request it started
-// has reached that row rather than merely been dispatched, which is what makes
-// "the row changed while the request waited" a step rather than a race.
-// pg_stat_activity lists the whole cluster, so the query keeps to this database:
-// a test running in parallel on a database of its own waits on locks too.
+// a lock, a row's or an advisory one. A case that holds the lock itself uses it
+// to know the request it started has reached that lock rather than merely been
+// dispatched, which is what makes "the row changed while the request waited" a
+// step rather than a race. pg_stat_activity lists the whole cluster, so the
+// query keeps to this database: a test running in parallel on a database of its
+// own waits on locks too.
 func WaitForBlockedBackend(t *testing.T, db *sql.DB) {
 	t.Helper()
 
@@ -56,12 +57,35 @@ func WaitForBlockedBackend(t *testing.T, db *sql.DB) {
 }
 
 // WaitForBlockedBackends is WaitForBlockedBackend for n requests queued behind
-// the same held row, so a case can release them into the lock together only
-// once every one of them has got past whatever it does before taking it.
+// the same held lock, so a case can release them into it together only once
+// every one of them has got past whatever it does before taking it.
 func WaitForBlockedBackends(t *testing.T, db *sql.DB, n int) {
 	t.Helper()
 
-	deadline := time.Now().Add(10 * time.Second)
+	waitForBlockedBackends(t, db, n, func() {})
+}
+
+// WaitForBlockedCall is WaitForBlockedBackend for a call that sends its result
+// on finished. A call that no longer takes the lock finishes instead of
+// waiting, and the test fails with that result as soon as it does.
+func WaitForBlockedCall[T any](t *testing.T, db *sql.DB, finished <-chan T) {
+	t.Helper()
+
+	waitForBlockedBackends(t, db, 1, func() {
+		t.Helper()
+
+		select {
+		case result := <-finished:
+			t.Fatalf("the call finished without waiting on a lock: %+v", result)
+		default:
+		}
+	})
+}
+
+func waitForBlockedBackends(t *testing.T, db *sql.DB, n int, checkFinished func()) {
+	t.Helper()
+
+	deadline := time.Now().Add(30 * time.Second)
 	blocked := 0
 	for time.Now().Before(deadline) {
 		if err := db.QueryRow(`
@@ -74,7 +98,8 @@ func WaitForBlockedBackends(t *testing.T, db *sql.DB, n int) {
 		if blocked >= n {
 			return
 		}
+		checkFinished()
 		time.Sleep(10 * time.Millisecond)
 	}
-	t.Fatalf("%d of %d connections reached the held row before the timeout", blocked, n)
+	t.Fatalf("%d of %d connections were waiting on a lock at the timeout", blocked, n)
 }

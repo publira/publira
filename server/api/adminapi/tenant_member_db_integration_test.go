@@ -6,7 +6,6 @@ import (
 	"errors"
 	"sync"
 	"testing"
-	"time"
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
@@ -744,7 +743,7 @@ func (e *adminDBEnv) promoteWhileGrantWaits(t *testing.T, tenant adminDBTenant, 
 		defer close(done)
 		grantErr = grant()
 	}()
-	e.waitForBlockedBackend(t)
+	testutil.WaitForBlockedCall(t, e.PG.DB, done)
 
 	if _, err := holder.ExecContext(ctx, `
 		INSERT INTO tenant_user_roles (id, tenant_id, user_id, role) VALUES ($1, $2, $3, $4)
@@ -826,36 +825,6 @@ func (e *adminDBEnv) seedAdminInvitation(t *testing.T, tenant adminDBTenant, ema
 	`, uuid.Must(uuid.NewV7()), tenant.Tenant.ID, email, auth.HashToken(token)); err != nil {
 		t.Fatalf("insert invitation: %v", err)
 	}
-}
-
-// waitForBlockedBackend waits until another session of this database is
-// waiting on a lock, so the test knows the request reached the row it holds
-// instead of racing past it. Tests running in parallel wait on locks in
-// databases of their own, which pg_stat_activity lists as well.
-func (e *adminDBEnv) waitForBlockedBackend(t *testing.T) {
-	t.Helper()
-
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-
-	deadline := time.Now().Add(20 * time.Second)
-	for time.Now().Before(deadline) {
-		var blocked int
-		if err := e.PG.DB.QueryRowContext(ctx, `
-			SELECT count(*)
-			FROM pg_stat_activity
-			WHERE pid <> pg_backend_pid()
-				AND wait_event_type = 'Lock'
-				AND datname = current_database()
-		`).Scan(&blocked); err != nil {
-			t.Fatalf("read pg_stat_activity: %v", err)
-		}
-		if blocked > 0 {
-			return
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
-	t.Fatal("no session ever waited on a lock")
 }
 
 // A double-submitted form sends the same acceptance twice at once: the second
@@ -963,7 +932,7 @@ func TestDBAcceptanceRacingASignUpAnswersAlreadyExists(t *testing.T) {
 		defer close(done)
 		_, racingErr = accept()
 	}()
-	env.waitForBlockedBackend(t)
+	testutil.WaitForBlockedCall(t, env.PG.DB, done)
 	if err := signUp.Commit(); err != nil {
 		t.Fatalf("commit the sign-up: %v", err)
 	}

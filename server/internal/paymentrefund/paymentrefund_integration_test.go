@@ -42,31 +42,6 @@ func beginOn(db *sql.DB) func(context.Context) (*sql.Tx, error) {
 	return func(ctx context.Context) (*sql.Tx, error) { return db.BeginTx(ctx, nil) }
 }
 
-// waitForAdvisoryLockWaiter returns once a session is waiting for the lock of
-// a payment's refund, which is the second refund queued behind the first.
-func waitForAdvisoryLockWaiter(t *testing.T, pg *testutil.PostgresEnv) {
-	t.Helper()
-
-	deadline := time.Now().Add(10 * time.Second)
-	for time.Now().Before(deadline) {
-		var waiting bool
-		if err := pg.DB.QueryRowContext(context.Background(), `
-			SELECT EXISTS (
-				SELECT 1 FROM pg_stat_activity
-				WHERE wait_event_type = 'Lock' AND wait_event = 'advisory'
-					AND query LIKE '%payment-refund:%'
-			)
-		`).Scan(&waiting); err != nil {
-			t.Fatalf("read pg_stat_activity: %v", err)
-		}
-		if waiting {
-			return
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-	t.Fatal("no refund waited for the lock")
-}
-
 // A refund of a payment sent while another refund of it is at the provider
 // reaches the provider only once that one has been answered, even from the
 // other API's login, as the console and the storefront's notifications do.
@@ -89,7 +64,7 @@ func TestSendHoldsARefundBackWhileAnotherOfThePaymentIsAtTheProvider(t *testing.
 		_, err := Send(t.Context(), beginOn(public), tenantID, provider, nil, req)
 		second <- err
 	}()
-	waitForAdvisoryLockWaiter(t, pg)
+	testutil.WaitForBlockedCall(t, pg.DB, second)
 	select {
 	case <-provider.entered:
 		t.Fatal("the second refund reached the provider while the first was there")

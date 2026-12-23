@@ -368,24 +368,7 @@ func TestRunOnceOwesNoWebhookForAnEpisodeWithdrawnWhileTheSeriesIsPublished(t *t
 		passed <- New(ticker, queries, nil, nil).announceEpisodes(ctx, tenant.ID, due[0])
 	}()
 	// The pass waits on the listing the save holds before the save commits.
-	for {
-		var waiting int
-		if err := pg.DB.QueryRowContext(ctx,
-			"SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'",
-		).Scan(&waiting); err != nil {
-			t.Fatalf("read the waiting backends: %v", err)
-		}
-		if waiting > 0 {
-			break
-		}
-		select {
-		case err := <-passed:
-			t.Fatalf("announceEpisodes returned %v without waiting on the listing the save holds", err)
-		case <-ctx.Done():
-			t.Fatal("the pass never waited on the listing the save holds")
-		case <-time.After(10 * time.Millisecond):
-		}
-	}
+	testutil.WaitForBlockedCall(t, pg.DB, passed)
 	if err := save.Commit(); err != nil {
 		t.Fatalf("commit the save: %v", err)
 	}

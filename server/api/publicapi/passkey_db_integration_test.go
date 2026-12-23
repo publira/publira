@@ -276,21 +276,7 @@ func (e *passkeyDBEnv) finishSignInsAtOnce(t *testing.T, lock string, args []any
 			_, errs[i] = e.finishSignIn(e.tenant, assertion)
 		})
 	}
-	for waiting := 0; waiting < len(assertions); {
-		if ctx.Err() != nil {
-			t.Fatalf("requests waiting on the lock = %d, want %d", waiting, len(assertions))
-		}
-		time.Sleep(20 * time.Millisecond)
-		if err := e.PG.DB.QueryRowContext(ctx, `
-			SELECT count(*)
-			FROM pg_stat_activity
-			WHERE pid <> pg_backend_pid()
-				AND wait_event_type = 'Lock'
-				AND datname = current_database()
-		`).Scan(&waiting); err != nil {
-			t.Fatalf("read pg_stat_activity: %v", err)
-		}
-	}
+	testutil.WaitForBlockedBackends(t, e.PG.DB, len(assertions))
 	if err := holder.Rollback(); err != nil {
 		t.Fatalf("release the lock: %v", err)
 	}

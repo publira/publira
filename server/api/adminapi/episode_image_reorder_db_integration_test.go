@@ -24,21 +24,6 @@ func pagedDBEpisode(t *testing.T, env *adminDBEnv, tenant adminDBTenant) (string
 	return episodeID, episodePageIDs(t, env, tenant, episodeID)
 }
 
-// waitForEpisodeImageLockWait returns once a statement of the server is
-// waiting on a lock, so the transaction that holds it commits only after the
-// reorder has started behind it.
-func waitForEpisodeImageLockWait(t *testing.T, env *adminDBEnv, table string) {
-	t.Helper()
-
-	deadline := time.Now().Add(10 * time.Second)
-	for env.countRows(t, "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query LIKE '%' || $1 || '%' AND datname = current_database()", table) == 0 {
-		if time.Now().After(deadline) {
-			t.Fatalf("the reorder never waited on a lock of %s", table)
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-}
-
 // Two reorders of one episode run one after the other, so the pages end in
 // the order one of them asked for rather than a mix of both.
 func TestDBReorderEpisodeImagesConcurrentReordersLeaveOneOrder(t *testing.T) {
@@ -118,7 +103,7 @@ func TestDBReorderEpisodeImagesWaitsForTheEpisodeLock(t *testing.T) {
 		reordered <- err
 	}()
 
-	waitForEpisodeImageLockWait(t, env, "episodes")
+	testutil.WaitForBlockedCall(t, env.PG.DB, reordered)
 	if _, err := holding.ExecContext(ctx, "DELETE FROM episode_images WHERE id = $1", pages[1]); err != nil {
 		t.Fatalf("delete a page: %v", err)
 	}
@@ -161,7 +146,7 @@ func TestDBReorderEpisodeImagesRefusesAPageDeletedAfterItsListing(t *testing.T) 
 		reordered <- err
 	}()
 
-	waitForEpisodeImageLockWait(t, env, "episode_images")
+	testutil.WaitForBlockedCall(t, env.PG.DB, reordered)
 	if err := deleting.Commit(); err != nil {
 		t.Fatalf("commit the delete: %v", err)
 	}

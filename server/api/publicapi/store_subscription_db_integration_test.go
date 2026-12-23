@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"log/slog"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -296,7 +297,11 @@ func TestDBConfirmStoreSubscriptionNeverWritesAnOlderAnswerOverANewerOne(t *test
 	transaction := env.putAppStoreSubscription("2000000500000008", intent, appstore.SubscriptionStatusActive, time.Now().Add(30*24*time.Hour))
 
 	answering := make(chan struct{})
-	release := make(chan struct{})
+	released := make(chan struct{})
+	release := sync.OnceFunc(func() { close(released) })
+	// Released however the test ends, so that the server it closes is not left
+	// waiting for the first confirmation.
+	defer release()
 	// Only the first answer is held; a sync.Once would hold every later one
 	// until the first returned.
 	var held atomic.Bool
@@ -304,7 +309,7 @@ func TestDBConfirmStoreSubscriptionNeverWritesAnOlderAnswerOverANewerOne(t *test
 	env.appStore.answeringStatuses = func() {
 		if held.CompareAndSwap(false, true) {
 			close(answering)
-			<-release
+			<-released
 		}
 	}
 	env.appStore.mu.Unlock()
@@ -330,10 +335,8 @@ func TestDBConfirmStoreSubscriptionNeverWritesAnOlderAnswerOverANewerOne(t *test
 		_, err := env.confirmAppStoreSubscription(t, env.token, transaction)
 		second <- err
 	}()
-	// Long enough for the second confirmation to have asked and recorded, had
-	// it not waited for the first.
-	time.Sleep(500 * time.Millisecond)
-	close(release)
+	testutil.WaitForBlockedCall(t, env.pg.DB, second)
+	release()
 
 	for name, done := range map[string]chan error{"first": first, "second": second} {
 		if err := <-done; err != nil {
@@ -371,13 +374,7 @@ func TestDBConfirmStoreSubscriptionLocksInTheOrderAnAccountDeletionDoes(t *testi
 		_, err := env.confirmAppStoreSubscription(t, env.token, transaction)
 		confirmed <- err
 	}()
-	deadline := time.Now().Add(10 * time.Second)
-	for env.count(t, "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND database = (SELECT oid FROM pg_database WHERE datname = current_database())") == 0 {
-		if time.Now().After(deadline) {
-			t.Fatal("the confirmation never waited for the reader's lock")
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
+	testutil.WaitForBlockedCall(t, env.pg.DB, confirmed)
 
 	if _, err := deletion.ExecContext(ctx, "DELETE FROM users WHERE tenant_id = $1 AND id = $2", env.tenant.ID, env.reader.ID); err != nil {
 		t.Fatalf("delete the reader while the confirmation waits: %v", err)
