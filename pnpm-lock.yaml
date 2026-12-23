@@ -334,8 +334,8 @@ importers:
         specifier: 2.0.2
         version: 2.0.2
       osv-scanner:
-        specifier: gh-release:google/osv-scanner@2.8.0
-        version: gh-release:google/osv-scanner@2.8.0
+        specifier: gh-release:google/osv-scanner@2.8.1
+        version: gh-release:google/osv-scanner@2.8.1
       oxfmt:
         specifier: 0.83.0
         version: 0.83.0
@@ -5555,7 +5555,7 @@ packages:
   orderedmap@2.1.1:
     resolution: {integrity: sha512-TvAWxi0nDe1j/rtMcWcIj94+Ffe6n7zhow33h40SKxmsmozs6dz/e+EajymfoFcHd7sxNn8yHM8839uixMOV6g==}
 
-  osv-scanner@gh-release:google/osv-scanner@2.8.0:
+  osv-scanner@gh-release:google/osv-scanner@2.8.1:
     resolution:
       type: variations
       variants:
@@ -5563,9 +5563,9 @@ packages:
             archive: file
             bin:
               osv-scanner: osv-scanner
-            integrity: sha256-jvL4ZF5InYgBz6ZYxue6yipR6JchcKCegL7dTMt2hJQ=
+            integrity: sha256-V/X3KNHS5f50w46ekA085wcxayBjYM/Dp5jrmX0YOx8=
             type: binary
-            url: https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_linux_amd64
+            url: https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64
           targets:
             - cpu: x64
               os: linux
@@ -5576,9 +5576,9 @@ packages:
             archive: file
             bin:
               osv-scanner: osv-scanner
-            integrity: sha256-7A+oClQ9fZMrnbwujatcz2g6EMojbd5RBwUJuwSkP2M=
+            integrity: sha256-iDqb0WW4N+kqdF7IfXowfWY0IACfVT0aeEFaOZp9Y/w=
             type: binary
-            url: https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_linux_arm64
+            url: https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_arm64
           targets:
             - cpu: arm64
               os: linux
@@ -5589,9 +5589,9 @@ packages:
             archive: file
             bin:
               osv-scanner: osv-scanner
-            integrity: sha256-UGYUcr6TWGxCfpvLKFZjVw4UmPH6ZSTj3lOc9v4jt4Q=
+            integrity: sha256-pMn0iSJO9eBpb7e7TYW6zfJLZoEHrwwHL5EpjWhmLEU=
             type: binary
-            url: https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_darwin_amd64
+            url: https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_darwin_amd64
           targets:
             - cpu: x64
               os: darwin
@@ -5599,13 +5599,13 @@ packages:
             archive: file
             bin:
               osv-scanner: osv-scanner
-            integrity: sha256-Q9riz9RePM3e71AhigmKibNeb3Kq1QC5QJXOpY+tPug=
+            integrity: sha256-k8MqWFR2f+DZmlBl7ggtnZ9iogSZs9ri0NfSHmLYT+U=
             type: binary
-            url: https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_darwin_arm64
+            url: https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_darwin_arm64
           targets:
             - cpu: arm64
               os: darwin
-    version: 2.8.0
+    version: 2.8.1
     hasBin: true
 
   own-keys@1.0.2:
@@ -10633,7 +10633,7 @@ snapshots:
 
   orderedmap@2.1.1: {}
 
-  osv-scanner@gh-release:google/osv-scanner@2.8.0: {}
+  osv-scanner@gh-release:google/osv-scanner@2.8.1: {}
 
   own-keys@1.0.2:
     dependencies:
