@@ -2084,9 +2084,9 @@ type Querier interface {
 	// A retried write does nothing once its ID is taken, as InsertPlatformAuditLog
 	// does.
 	InsertAuditLog(ctx context.Context, arg InsertAuditLogParams) error
-	// Engagement / recommend query skeleton.
-	// Later issues fill handlers and batches; these queries pin the index-backed
-	// shapes so sqlc generates now and EXPLAIN stays checkable.
+	// Engagement queries: the content_events log and the projections that file into
+	// it, the daily stats and read-through report, the recommendation features, the
+	// ranking snapshots, and the ranked, recommended, and related series lists.
 	//
 	// Expected plans (empty table may still seq-scan; SET enable_seqscan = off
 	// in the integration test to confirm the index is eligible):
@@ -2199,16 +2199,6 @@ type Querier interface {
 	InsertPlatformWebPushKeyPair(ctx context.Context, arg InsertPlatformWebPushKeyPairParams) (int64, error)
 	// Idempotent projection from a SoT row (purchases.id, access_tickets.id).
 	InsertProjectedSourceEvent(ctx context.Context, arg InsertProjectedSourceEventParams) (ContentEvent, error)
-	// Ratings are append-only, like every other content_events row: a member who
-	// changes their score inserts another event instead of updating the previous
-	// one, so the history stays reconstructable and nothing has to be deleted.
-	// Which score "counts" is therefore a read-side decision, not a write-side one
-	// (see ListLatestContentRatingsByEntity). There is deliberately no debounce
-	// bucket here: a rating is an explicit act, not a page load.
-	//
-	// episode_id NULL rates the series itself; set, it rates that episode, and
-	// series_id must still be the episode's own series. Both are resolved by the
-	// server from the catalog row, never taken from client input.
 	// One press of the rating control, carrying the points it added rather than
 	// the score the reader now stands at: the day's rating_sum is what readers gave
 	// that day, and episode_ratings is where the score they stand at lives.
@@ -4953,9 +4943,9 @@ type Querier interface {
 	// the episode resolves its owning series. A retry is a no-op after the source
 	// unique index has accepted the first event.
 	//
-	// The Phase 0 daily purchase aggregate reads purchases directly. Do not mix
-	// this projection into that aggregate until its source contract moves to
-	// content_events, or purchases will be counted twice.
+	// The daily stats rebuild (internal/contentstats) counts purchases from the
+	// purchases table directly. Do not add these events to that count, or every
+	// purchase will be counted twice.
 	ProjectPurchaseContentEvent(ctx context.Context, arg ProjectPurchaseContentEventParams) (ContentEvent, error)
 	// Projects a store purchase the way ProjectPurchaseContentEvent projects a
 	// provider one, found by the purchase's own ID since a store purchase has no
@@ -5773,7 +5763,7 @@ type Querier interface {
 	// who re-rates is counted on both days, and a member who never re-rates is
 	// counted on neither day after the first. Summing rating_sum / rating_count
 	// across a date range therefore averages ratings *given* in that range, not
-	// the ratings an item currently holds (ListLatestContentRatingsByEntity).
+	// the scores readers currently stand at, which episode_ratings holds.
 	UpsertContentDailyStats(ctx context.Context, arg UpsertContentDailyStatsParams) (ContentDailyStat, error)
 	UpsertContentRankingSnapshot(ctx context.Context, arg UpsertContentRankingSnapshotParams) (ContentRankingSnapshot, error)
 	UpsertEpisodeListing(ctx context.Context, arg UpsertEpisodeListingParams) (EpisodeListing, error)
