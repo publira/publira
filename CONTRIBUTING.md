@@ -16,17 +16,21 @@ This page answers three questions for a first-time contributor: what to install,
 ├── server/             # [Go] Backend system (single module)
 │   ├── cmd/
 │   │   ├── publira/          # The long-lived processes (`publira server` serves the API and image delivery, `publira worker` runs the Outbox drain and every scheduled job)
-│   │   └── publiractl/       # The command that operates an install (`publiractl db migrate` applies the migrations, `publiractl db roles` creates the login roles, `publiractl job <kind>` runs a maintenance job by hand, `publiractl policy` and `publiractl retention` change the platform policy and the retention defaults, `publiractl smtp` saves and tests the platform's SMTP settings, `publiractl storage` saves and tests the platform's object store, `publiractl tenant` creates and manages a tenant, `publiractl webpush` turns on Web Push)
+│   │   └── publiractl/       # The command that operates an install, from its database to its tenants
 │   └── internal/
 │       ├── db/gen/     # sqlc generated code (DB/Go)
 │       └── proto/gen/  # buf generated code (Go)
 ├── infra/
+│   ├── deploy/         # What an install is made of, and the Compose file that runs one on a single host
 │   ├── docker/         # Production Dockerfiles (per role, built from the repository root)
 │   └── proxy/          # Edge routing, written for Traefik, nginx, and Caddy
 ├── mobile/             # [Flutter] Mobile app (iOS/Android)
 ├── proto/              # Protocol Buffers schema definitions
 ├── locales/            # Shared UI messages (JSON, read by Go / Web / Flutter alike)
 ├── assets/             # Vector sources for the JPEGs the repository commits, and where each renders to
+├── docs/               # User documentation the website publishes, one directory per locale
+├── scripts/            # Repository checks, code generators, and development tooling
+├── skills/             # Agent skills this repository owns
 └── db/                 # PostgreSQL migrations and queries
 ```
 

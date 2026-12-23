@@ -91,7 +91,7 @@ The edge routes only the hosts it is given, so a seeded tenant's two hosts are l
 | `publira_platform` | LOGIN, member of `publira_rls_bypass` | Login user for the platform API; reaches every tenant |
 | `publira_content_stats` | LOGIN, member of `publira_rls_bypass` | Login user for the daily stats batches; aggregates across every tenant |
 | `publira_outbox` | LOGIN, member of `publira_rls_bypass` | Login user for the worker's Outbox drain; claims pending rows across every tenant, and owns River's schema |
-| `publira_ticker` | LOGIN, member of `publira_rls_bypass` | Login user for the three ticker batches; publishes, applies free windows, and rolls days across every tenant |
+| `publira_ticker` | LOGIN, member of `publira_rls_bypass` | Login user for the worker's [periodic jobs](../../server/cmd/publira/README.md#periodic-jobs); acts on due schedules across every tenant |
 | `publira_admin` | LOGIN | Login user for the admin API; RLS enabled (tenant-scoped) |
 | `publira_public` | LOGIN | Login user for the public API; RLS enabled (tenant-scoped) |
 
