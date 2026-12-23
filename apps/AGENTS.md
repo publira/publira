@@ -189,7 +189,7 @@ The same rules apply to all three apps:
 | Session-scoped read that may resolve to `null` | `isExpectedNullableRpcError()` |
 | Tenant suspended | `isTenantSuspendedRpcError()`. Only the proxy's host lookup acts on it, with the page `@publira/utils/suspended-tenant` writes; never cache it, since resuming the tenant serves it again at once |
 | Form submission the server rejected | `isRejectedRequestRpcError()` |
-| Any `catch` that turns an error into a message | `rethrowUnclassifiedRpcError(error)` first, then `rpcErrorMessage(error, fallback, options?)` |
+| Any `catch` that turns an error into a message | `rethrowUnclassifiedRpcError(error)` first, then `rpcErrorMessage(error, fallback, { locale })` |
 
 - Take the wording from `rpcErrorMessage`'s shared table and override only the categories a screen genuinely words differently. Do not build a per-file mapping table. `{ locale }` is required, so the shared categories always follow the UI locale; a `catch` that cannot name one has a locale to resolve before it has an error to report.
 - When one `Code` covers multiple actionable cases, choose wording with `rpcErrorHasFieldViolation()` (`google.rpc.BadRequest`) or `rpcErrorHasReason()` (`google.rpc.ErrorInfo`) after `rpcErrorDisposition()` has selected the category. Never read the server message. Details are unavailable after a `"use cache"` serialization boundary, so complete detail-based wording inside that scope.
@@ -443,46 +443,14 @@ This is a known Next.js behaviour, not something these apps configured. Two open
 
 The escape is the same in both: the error leaves the app render, and `base-server` falls back to `getFallbackErrorComponents()`. What that returns decides the ending — the pages-router `/_error` component when one exists, and otherwise the 21-byte plain-text body, because `NextNodeServer.getFallbackErrorComponents()` returns `null` outside dev. These apps are app-router-only in production, so they land on the plain-text row. Check both issues before re-investigating, and do not open a third.
 
-The apps sit on the good side of that line by construction: every read crosses the network, so a failure that is left to throw lands after the flush, and the cached-read rule above keeps it from throwing at all. The bare 500 is what a bug that throws synchronously at the top of a component gets. That last row is a property of the tenant route structure, not something to work around per route — a minimal reproduction showed the same throw producing Next.js's `__next_error__` document only when the root layout sits above the top-level dynamic segment, which is not this app's shape. Do not add per-route escape hatches (a `connection()` call, a `try` / `catch` around a component body) to chase it.
+The apps sit on the good side of that line by construction: every read crosses the network, so a failure that is left to throw lands after the flush, and this section's rule keeps a cached read from throwing at all. The bare 500 is what a bug that throws synchronously at the top of a component gets. That last row is a property of the tenant route structure, not something to work around per route — a minimal reproduction showed the same throw producing Next.js's `__next_error__` document only when the root layout sits above the top-level dynamic segment, which is not this app's shape. Do not add per-route escape hatches (a `connection()` call, a `try` / `catch` around a component body) to chase it.
 
-## A component with one call site lives beside it
-
-A component that only one route renders goes in that route's own `_components/`, reached with a relative import. `#components/` is for the ones more than one route uses — `<Message>`, `<LocaleLink>`, the notification bell.
-
-Where a component sits is what says how far a change to it reaches. Putting a single-use component in `#components/` claims an audience it does not have, so the next reader has to search for the call sites before touching it; putting a shared one under a route hides it from the routes that should have reused it. Move a component up when its second call site appears, not in anticipation of one.
-
-No lint covers this.
-
-## A layout is named after the segment it governs
-
-The default export of a `layout.tsx` takes the name of its own segment or route group — `RootLayout` for the root, `AuthLayout` under `(auth)`, `ProtectedLayout` under `(protected)`, `SettingsLayout` under `settings/` — because that name is the only thing that says which of an app's several layouts a reader is looking at.
-
-Do not prefix it with something every route in the app already is. `web-storefront` and `web-admin` are tenant-scoped end to end, so a `Tenant` in front of a layout's name distinguishes it from nothing, and the two it leaves behind — a `(site)` layout and an `(auth)` layout both called `TenantLayout` — are indistinguishable in a stack trace, in a Next.js overlay, and in the editor's symbol list.
-
-When the segment's name is already taken in that file — `(site)`'s layout wants to be `SiteLayout`, which is a `@publira/layouts` compound component it renders — move the chrome into a component of its own, in the segment's `_components/`, rather than inventing a longer name for the layout. The layout file is then the segment's providers and nothing else, which is the shape `web-admin`'s `(protected)/layout.tsx` already has.
-
-No lint covers this.
-
-## A dynamic segment is named `<resource>_id`
-
-A dynamic route segment names the resource it identifies and nothing more: `[series_id]`, `[creator_id]`, `[reader_id]`, never `[creator_public_id]`. The name never reaches a URL — it lives only in the directory, the `PageProps` type argument, the `createPlaceholderStaticParams` arguments, and the key of the schema that parses `params` — and the value of a segment in a URL is a public id by definition, so `public` there lengthens the longest token in the tree without telling a reader anything.
-
-The shortening stops at the segment. The `public_id` column and proto field and the `publicId` properties in `lib/` stay one word across DB, API, and client, which is what keeps a grep for the concept complete, and a `FormData` field or search parameter such as `creator_public_id` still names the identifier it submits.
-
-No lint covers this: nothing can tell a route segment from any other identifier, so review enforces it.
-
-## Never use `instant = false`
-
-`export const instant = false` opts a segment out of Cache Components' static-shell validation. It is an escape hatch for codebases that cannot yet fix a blocking read, and it has no place in a product being built from scratch — **do not add it to any segment**, and do not treat an existing occurrence as licence to add another.
-
-When the validation reports `blocking-prerender-dynamic`, the fix is the one it names: move the data access inside `<Suspense>` so the route keeps a non-empty static shell. A page whose whole body is one read becomes a `<Suspense>` with a skeleton around an async content component, which is also what lets a failed read render a fallback at all.
-
-One consequence to know about, rather than to work around with the escape hatch: the HTTP status of a `notFound()` raised inside `<Suspense>` depends on when it runs. A lookup that depends on the path alone runs while the route is prerendered, and the response carries 404. One that awaits request data first — `searchParams`, `cookies()` — runs after the shell has been committed with a 200, so a missing record renders `not-found.tsx` without a 404. Where that status matters, the lookup has to come before the request data, not behind a blocking page body.
+### Return the failure instead of throwing it
 
 | Inside a `"use cache"` function | Do |
 | --- | --- |
 | The record is missing / not visible | Return the "nothing" value (`null`, `[]`) — that is an answer, and it is cacheable |
-| The fetch failed | `return cachedReadFailure(rpcErrorMessage(error, fallback))` from `@publira/utils/cached-read` |
+| The fetch failed | `return cachedReadFailure(rpcErrorMessage(error, fallback, { locale }))` from `@publira/utils/cached-read` |
 | The fetch failed and the caller has nothing to say about it (site chrome) | `dropFailedCacheEntry()`, then return the default (`null`) |
 | The fetch failed and the caller tells failures apart | Classify here and return the verdict — a message, a flag, a string union — never the caught error or an object holding it |
 | Anything at all | Never `throw`, and never `notFound()` — raise those in the caller, outside the cache scope |
@@ -520,6 +488,40 @@ try {
   return { message: "取得できませんでした。", ok: false };
 }
 ```
+
+## A component with one call site lives beside it
+
+A component that only one route renders goes in that route's own `_components/`, reached with a relative import. `#components/` is for the ones more than one route uses — `<Message>`, `<LocaleLink>`, the notification bell.
+
+Where a component sits is what says how far a change to it reaches. Putting a single-use component in `#components/` claims an audience it does not have, so the next reader has to search for the call sites before touching it; putting a shared one under a route hides it from the routes that should have reused it. Move a component up when its second call site appears, not in anticipation of one.
+
+No lint covers this.
+
+## A layout is named after the segment it governs
+
+The default export of a `layout.tsx` takes the name of its own segment or route group — `RootLayout` for the root, `AuthLayout` under `(auth)`, `ProtectedLayout` under `(protected)`, `SettingsLayout` under `settings/` — because that name is the only thing that says which of an app's several layouts a reader is looking at.
+
+Do not prefix it with something every route in the app already is. `web-storefront` and `web-admin` are tenant-scoped end to end, so a `Tenant` in front of a layout's name distinguishes it from nothing, and the two it leaves behind — a `(site)` layout and an `(auth)` layout both called `TenantLayout` — are indistinguishable in a stack trace, in a Next.js overlay, and in the editor's symbol list.
+
+When the segment's name is already taken in that file — `(site)`'s layout wants to be `SiteLayout`, which is a `@publira/layouts` compound component it renders — move the chrome into a component of its own, in the segment's `_components/`, rather than inventing a longer name for the layout. The layout file is then the segment's providers and nothing else, which is the shape `web-admin`'s `(protected)/layout.tsx` already has.
+
+No lint covers this.
+
+## A dynamic segment is named `<resource>_id`
+
+A dynamic route segment names the resource it identifies and nothing more: `[series_id]`, `[creator_id]`, `[reader_id]`, never `[creator_public_id]`. The name never reaches a URL — it lives only in the directory, the `PageProps` type argument, the `createPlaceholderStaticParams` arguments, and the key of the schema that parses `params` — and the value of a segment in a URL is a public id by definition, so `public` there lengthens the longest token in the tree without telling a reader anything.
+
+The shortening stops at the segment. The `public_id` column and proto field and the `publicId` properties in `lib/` stay one word across DB, API, and client, which is what keeps a grep for the concept complete, and a `FormData` field or search parameter such as `creator_public_id` still names the identifier it submits.
+
+No lint covers this: nothing can tell a route segment from any other identifier, so review enforces it.
+
+## Never use `instant = false`
+
+`export const instant = false` opts a segment out of Cache Components' static-shell validation. It is an escape hatch for codebases that cannot yet fix a blocking read, and it has no place in a product being built from scratch — **do not add it to any segment**, and do not treat an existing occurrence as licence to add another.
+
+When the validation reports `blocking-prerender-dynamic`, the fix is the one it names: move the data access inside `<Suspense>` so the route keeps a non-empty static shell. A page whose whole body is one read becomes a `<Suspense>` with a skeleton around an async content component, which is also what lets a failed read render a fallback at all.
+
+One consequence to know about, rather than to work around with the escape hatch: the HTTP status of a `notFound()` raised inside `<Suspense>` depends on when it runs. A lookup that depends on the path alone runs while the route is prerendered, and the response carries 404. One that awaits request data first — `searchParams`, `cookies()` — runs after the shell has been committed with a 200, so a missing record renders `not-found.tsx` without a 404. Where that status matters, the lookup has to come before the request data, not behind a blocking page body.
 
 ## `proxy.ts` must not throw
 
