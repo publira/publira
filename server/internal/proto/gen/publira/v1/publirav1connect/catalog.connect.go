@@ -42,6 +42,9 @@ const (
 	// CatalogServiceListPublishedSeriesProcedure is the procedure name of the CatalogService's
 	// ListPublishedSeries RPC.
 	CatalogServiceListPublishedSeriesProcedure = "/publira.v1.CatalogService/ListPublishedSeries"
+	// CatalogServiceListPublishedEpisodesProcedure is the procedure name of the CatalogService's
+	// ListPublishedEpisodes RPC.
+	CatalogServiceListPublishedEpisodesProcedure = "/publira.v1.CatalogService/ListPublishedEpisodes"
 	// CatalogServiceGetSeriesDetailProcedure is the procedure name of the CatalogService's
 	// GetSeriesDetail RPC.
 	CatalogServiceGetSeriesDetailProcedure = "/publira.v1.CatalogService/GetSeriesDetail"
@@ -202,6 +205,13 @@ var (
 			Procedure:  CatalogServiceListPublishedSeriesProcedure,
 		}
 	})
+	catalogServiceListPublishedEpisodesSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_v1_catalog_proto.Services().ByName("CatalogService").Methods().ByName("ListPublishedEpisodes"),
+			Procedure:  CatalogServiceListPublishedEpisodesProcedure,
+		}
+	})
 	catalogServiceGetSeriesDetailSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -337,6 +347,12 @@ type CatalogServiceClient interface {
 	// whose published series are all kept off the calling surface is left out.
 	ListPublishedLabels(context.Context, *v1.ListPublishedLabelsRequest) (*v1.ListPublishedLabelsResponse, error)
 	ListPublishedSeries(context.Context, *v1.ListPublishedSeriesRequest) (*v1.ListPublishedSeriesResponse, error)
+	// The published episodes of the whole catalogue, most recently published
+	// first, whichever series they belong to. An episode whose series is
+	// unpublished, or that the calling surface may not show, is left out. The
+	// answer is the same for every reader; GetSeriesEpisodeAccess says what one
+	// reader may open.
+	ListPublishedEpisodes(context.Context, *v1.ListPublishedEpisodesRequest) (*v1.ListPublishedEpisodesResponse, error)
 	GetSeriesDetail(context.Context, *v1.GetSeriesDetailRequest) (*v1.GetSeriesDetailResponse, error)
 	// The access state GetEpisodeDetail would answer for each published episode
 	// of one series, for the caller. It is separate from GetSeriesDetail so that
@@ -467,6 +483,12 @@ type CatalogServiceHandler interface {
 	// whose published series are all kept off the calling surface is left out.
 	ListPublishedLabels(context.Context, *v1.ListPublishedLabelsRequest) (*v1.ListPublishedLabelsResponse, error)
 	ListPublishedSeries(context.Context, *v1.ListPublishedSeriesRequest) (*v1.ListPublishedSeriesResponse, error)
+	// The published episodes of the whole catalogue, most recently published
+	// first, whichever series they belong to. An episode whose series is
+	// unpublished, or that the calling surface may not show, is left out. The
+	// answer is the same for every reader; GetSeriesEpisodeAccess says what one
+	// reader may open.
+	ListPublishedEpisodes(context.Context, *v1.ListPublishedEpisodesRequest) (*v1.ListPublishedEpisodesResponse, error)
 	GetSeriesDetail(context.Context, *v1.GetSeriesDetailRequest) (*v1.GetSeriesDetailResponse, error)
 	// The access state GetEpisodeDetail would answer for each published episode
 	// of one series, for the caller. It is separate from GetSeriesDetail so that
@@ -591,6 +613,7 @@ func RegisterCatalogServiceHandler(server *connect.Server, svc CatalogServiceHan
 	server.Register(
 		connect.Method{Spec: catalogServiceListPublishedLabelsSpec(), Handler: adapter.listPublishedLabels},
 		connect.Method{Spec: catalogServiceListPublishedSeriesSpec(), Handler: adapter.listPublishedSeries},
+		connect.Method{Spec: catalogServiceListPublishedEpisodesSpec(), Handler: adapter.listPublishedEpisodes},
 		connect.Method{Spec: catalogServiceGetSeriesDetailSpec(), Handler: adapter.getSeriesDetail},
 		connect.Method{Spec: catalogServiceGetSeriesEpisodeAccessSpec(), Handler: adapter.getSeriesEpisodeAccess},
 		connect.Method{Spec: catalogServiceGetEpisodeDetailSpec(), Handler: adapter.getEpisodeDetail},
@@ -621,6 +644,10 @@ func (UnimplementedCatalogServiceHandler) ListPublishedLabels(context.Context, *
 
 func (UnimplementedCatalogServiceHandler) ListPublishedSeries(context.Context, *v1.ListPublishedSeriesRequest) (*v1.ListPublishedSeriesResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.v1.CatalogService.ListPublishedSeries is not implemented")
+}
+
+func (UnimplementedCatalogServiceHandler) ListPublishedEpisodes(context.Context, *v1.ListPublishedEpisodesRequest) (*v1.ListPublishedEpisodesResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.v1.CatalogService.ListPublishedEpisodes is not implemented")
 }
 
 func (UnimplementedCatalogServiceHandler) GetSeriesDetail(context.Context, *v1.GetSeriesDetailRequest) (*v1.GetSeriesDetailResponse, error) {
@@ -710,6 +737,14 @@ func (c *catalogServiceClient) ListPublishedLabels(ctx context.Context, req *v1.
 func (c *catalogServiceClient) ListPublishedSeries(ctx context.Context, req *v1.ListPublishedSeriesRequest) (*v1.ListPublishedSeriesResponse, error) {
 	var res v1.ListPublishedSeriesResponse
 	if err := c.client.CallUnary(ctx, catalogServiceListPublishedSeriesSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *catalogServiceClient) ListPublishedEpisodes(ctx context.Context, req *v1.ListPublishedEpisodesRequest) (*v1.ListPublishedEpisodesResponse, error) {
+	var res v1.ListPublishedEpisodesResponse
+	if err := c.client.CallUnary(ctx, catalogServiceListPublishedEpisodesSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -879,6 +914,18 @@ func (h catalogServiceHandler) listPublishedSeries(ctx context.Context, _ connec
 		return err
 	}
 	res, err := h.svc.ListPublishedSeries(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h catalogServiceHandler) listPublishedEpisodes(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ListPublishedEpisodesRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListPublishedEpisodes(ctx, &req)
 	if err != nil {
 		return err
 	}

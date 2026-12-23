@@ -110,6 +110,40 @@ message ListPublishedSeriesResponse {
   string next_token = 3;
 }
 
+// One published episode, and the series it belongs to.
+message PublishedEpisode {
+  publira.types.v1.Series series = 1;
+  publira.types.v1.Episode episode = 2;
+}
+
+// Cursor pagination. Field shape and token rules: proto/README.md.
+message ListPublishedEpisodesRequest {
+  publira.types.v1.TenantContext tenant = 1;
+  // Max items in one page. <= 0 or > 100 falls back to 20.
+  int32 limit = 2;
+  // Opaque token from a previous response. Empty for the first page.
+  string token = 3;
+  // Keep only the latest episode of each series: of those the calling surface
+  // may show, the one published last. A token carries this filter, so sending
+  // it with the other value is invalid_argument.
+  bool latest_per_series = 4;
+  // The client making the read. Unspecified is answered as the web storefront.
+  publira.types.v1.ClientSurface surface = 5;
+  // The reader's locale. Every series and episode title and synopsis in the
+  // answer is that of the translation in this locale, else the tenant's default
+  // locale's, else the oldest one. Empty means the tenant's default locale.
+  string locale = 6;
+}
+
+message ListPublishedEpisodesResponse {
+  // Most recently published first.
+  repeated PublishedEpisode episodes = 1;
+  // Token for the previous page. Empty on the first page.
+  string previous_token = 2;
+  // Token for the next page. Empty on the last page.
+  string next_token = 3;
+}
+
 message GetSeriesDetailRequest {
   publira.types.v1.TenantContext tenant = 1;
   string public_id = 2;
@@ -1070,6 +1104,12 @@ service CatalogService {
   // whose published series are all kept off the calling surface is left out.
   rpc ListPublishedLabels(ListPublishedLabelsRequest) returns (ListPublishedLabelsResponse) {}
   rpc ListPublishedSeries(ListPublishedSeriesRequest) returns (ListPublishedSeriesResponse) {}
+  // The published episodes of the whole catalogue, most recently published
+  // first, whichever series they belong to. An episode whose series is
+  // unpublished, or that the calling surface may not show, is left out. The
+  // answer is the same for every reader; GetSeriesEpisodeAccess says what one
+  // reader may open.
+  rpc ListPublishedEpisodes(ListPublishedEpisodesRequest) returns (ListPublishedEpisodesResponse) {}
   rpc GetSeriesDetail(GetSeriesDetailRequest) returns (GetSeriesDetailResponse) {}
   // The access state GetEpisodeDetail would answer for each published episode
   // of one series, for the caller. It is separate from GetSeriesDetail so that

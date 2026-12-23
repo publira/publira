@@ -291,6 +291,43 @@ func (s *apiServer) activeSeriesRowsInOrder(
 	return ordered, nil
 }
 
+// publishedSeriesByID loads the card of every series ids names, once each
+// however often it is named, keyed by the series' id. A series the surface no
+// longer shows is absent.
+func (s *apiServer) publishedSeriesByID(
+	ctx context.Context,
+	images protomapper.ImageOrigin,
+	tenantID uuid.UUID,
+	surface string,
+	locale string,
+	ids []uuid.UUID,
+) (map[uuid.UUID]*publirattypesv1.Series, error) {
+	unique := make([]uuid.UUID, 0, len(ids))
+	seen := make(map[uuid.UUID]struct{}, len(ids))
+	for _, id := range ids {
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		unique = append(unique, id)
+	}
+
+	rows, err := s.activeSeriesRowsInOrder(ctx, tenantID, surface, locale, unique)
+	if err != nil {
+		return nil, s.internalDBError(ctx, "failed to list the series of a page of episodes", err, "tenant_id", tenantID.String())
+	}
+	items, err := s.publishedSeriesItems(ctx, tenantID, images, rows)
+	if err != nil {
+		return nil, err
+	}
+
+	byID := make(map[uuid.UUID]*publirattypesv1.Series, len(rows))
+	for i, row := range rows {
+		byID[row.ID] = items[i]
+	}
+	return byID, nil
+}
+
 type creatorJSON struct {
 	ID                     string     `json:"id"`
 	PublicID               string     `json:"public_id"`

@@ -3347,7 +3347,20 @@ type Querier interface {
 	// ListPublishedEpisodeSurfaces for an episode named by its public ID, which is
 	// how the approval of a comment names it.
 	ListPublishedEpisodeSurfacesByPublicID(ctx context.Context, arg ListPublishedEpisodeSurfacesByPublicIDParams) ([]string, error)
+	// ListPublishedEpisodesDesc read backwards from a token.
+	ListPublishedEpisodesAsc(ctx context.Context, arg ListPublishedEpisodesAscParams) ([]ListPublishedEpisodesAscRow, error)
 	ListPublishedEpisodesBySeries(ctx context.Context, arg ListPublishedEpisodesBySeriesParams) ([]ListPublishedEpisodesBySeriesRow, error)
+	// The published episodes of a tenant's whole catalogue, in the order they were
+	// published. The keyset is (published_at, episode_id), and each direction has
+	// its own query. cursor rules: proto/README.md.
+	//
+	// Both queries compare the publication time as the CASE that
+	// idx_episode_listings_tenant_publication indexes, and key on el.episode_id
+	// rather than e.id, so a page reads the index in order and stops at its limit
+	// instead of sorting every episode the tenant has published.
+	// latest_per_series keeps the episode of each series that no other one the
+	// calling surface may show was published after.
+	ListPublishedEpisodesDesc(ctx context.Context, arg ListPublishedEpisodesDescParams) ([]ListPublishedEpisodesDescRow, error)
 	// The public genre list: the tenant's whole genre list, in the order the
 	// console put it in, each genre named in the translation genre_translation_for
 	// picks for the reader's locale and carrying how many of its series are

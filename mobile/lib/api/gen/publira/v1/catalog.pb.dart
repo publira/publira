@@ -538,6 +538,304 @@ class ListPublishedSeriesResponse extends $pb.GeneratedMessage {
   void clearNextToken() => $_clearField(3);
 }
 
+/// One published episode, and the series it belongs to.
+class PublishedEpisode extends $pb.GeneratedMessage {
+  factory PublishedEpisode({
+    $0.Series? series,
+    $0.Episode? episode,
+  }) {
+    final result = PublishedEpisode._();
+    if (series != null) result.series = series;
+    if (episode != null) result.episode = episode;
+    return result;
+  }
+
+  PublishedEpisode._();
+
+  factory PublishedEpisode.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      PublishedEpisode()..mergeFromBuffer(data, registry);
+  factory PublishedEpisode.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      PublishedEpisode()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'PublishedEpisode',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'publira.v1'),
+      createEmptyInstance: PublishedEpisode.$_createMessage)
+    ..aOM<$0.Series>(1, _omitFieldNames ? '' : 'series',
+        subBuilder: $0.Series.$_createMessage)
+    ..aOM<$0.Episode>(2, _omitFieldNames ? '' : 'episode',
+        subBuilder: $0.Episode.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PublishedEpisode clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PublishedEpisode copyWith(void Function(PublishedEpisode) updates) =>
+      super.copyWith((message) => updates(message as PublishedEpisode))
+          as PublishedEpisode;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use PublishedEpisode() / PublishedEpisode.new instead')
+  static PublishedEpisode create() => PublishedEpisode._();
+  static $pb.GeneratedMessage $_createMessage() => PublishedEpisode._();
+  @$core.override
+  PublishedEpisode createEmptyInstance() => PublishedEpisode._();
+  @$core.pragma('dart2js:noInline')
+  static PublishedEpisode getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<PublishedEpisode>(
+          PublishedEpisode.$_createMessage);
+  static PublishedEpisode? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $0.Series get series => $_getN(0);
+  @$pb.TagNumber(1)
+  set series($0.Series value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSeries() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSeries() => $_clearField(1);
+  @$pb.TagNumber(1)
+  $0.Series ensureSeries() => $_ensure(0);
+
+  @$pb.TagNumber(2)
+  $0.Episode get episode => $_getN(1);
+  @$pb.TagNumber(2)
+  set episode($0.Episode value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasEpisode() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearEpisode() => $_clearField(2);
+  @$pb.TagNumber(2)
+  $0.Episode ensureEpisode() => $_ensure(1);
+}
+
+/// Cursor pagination. Field shape and token rules: proto/README.md.
+class ListPublishedEpisodesRequest extends $pb.GeneratedMessage {
+  factory ListPublishedEpisodesRequest({
+    $0.TenantContext? tenant,
+    $core.int? limit,
+    $core.String? token,
+    $core.bool? latestPerSeries,
+    $0.ClientSurface? surface,
+    $core.String? locale,
+  }) {
+    final result = ListPublishedEpisodesRequest._();
+    if (tenant != null) result.tenant = tenant;
+    if (limit != null) result.limit = limit;
+    if (token != null) result.token = token;
+    if (latestPerSeries != null) result.latestPerSeries = latestPerSeries;
+    if (surface != null) result.surface = surface;
+    if (locale != null) result.locale = locale;
+    return result;
+  }
+
+  ListPublishedEpisodesRequest._();
+
+  factory ListPublishedEpisodesRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ListPublishedEpisodesRequest()..mergeFromBuffer(data, registry);
+  factory ListPublishedEpisodesRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ListPublishedEpisodesRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListPublishedEpisodesRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'publira.v1'),
+      createEmptyInstance: ListPublishedEpisodesRequest.$_createMessage)
+    ..aOM<$0.TenantContext>(1, _omitFieldNames ? '' : 'tenant',
+        subBuilder: $0.TenantContext.$_createMessage)
+    ..aI(2, _omitFieldNames ? '' : 'limit')
+    ..aOS(3, _omitFieldNames ? '' : 'token')
+    ..aOB(4, _omitFieldNames ? '' : 'latestPerSeries')
+    ..aE<$0.ClientSurface>(5, _omitFieldNames ? '' : 'surface',
+        enumValues: $0.ClientSurface.values)
+    ..aOS(6, _omitFieldNames ? '' : 'locale')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListPublishedEpisodesRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListPublishedEpisodesRequest copyWith(
+          void Function(ListPublishedEpisodesRequest) updates) =>
+      super.copyWith(
+              (message) => updates(message as ListPublishedEpisodesRequest))
+          as ListPublishedEpisodesRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use ListPublishedEpisodesRequest() / ListPublishedEpisodesRequest.new instead')
+  static ListPublishedEpisodesRequest create() =>
+      ListPublishedEpisodesRequest._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      ListPublishedEpisodesRequest._();
+  @$core.override
+  ListPublishedEpisodesRequest createEmptyInstance() =>
+      ListPublishedEpisodesRequest._();
+  @$core.pragma('dart2js:noInline')
+  static ListPublishedEpisodesRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ListPublishedEpisodesRequest>(
+          ListPublishedEpisodesRequest.$_createMessage);
+  static ListPublishedEpisodesRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $0.TenantContext get tenant => $_getN(0);
+  @$pb.TagNumber(1)
+  set tenant($0.TenantContext value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasTenant() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearTenant() => $_clearField(1);
+  @$pb.TagNumber(1)
+  $0.TenantContext ensureTenant() => $_ensure(0);
+
+  /// Max items in one page. <= 0 or > 100 falls back to 20.
+  @$pb.TagNumber(2)
+  $core.int get limit => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set limit($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasLimit() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearLimit() => $_clearField(2);
+
+  /// Opaque token from a previous response. Empty for the first page.
+  @$pb.TagNumber(3)
+  $core.String get token => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set token($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasToken() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearToken() => $_clearField(3);
+
+  /// Keep only the latest episode of each series: of those the calling surface
+  /// may show, the one published last. A token carries this filter, so sending
+  /// it with the other value is invalid_argument.
+  @$pb.TagNumber(4)
+  $core.bool get latestPerSeries => $_getBF(3);
+  @$pb.TagNumber(4)
+  set latestPerSeries($core.bool value) => $_setBool(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasLatestPerSeries() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearLatestPerSeries() => $_clearField(4);
+
+  /// The client making the read. Unspecified is answered as the web storefront.
+  @$pb.TagNumber(5)
+  $0.ClientSurface get surface => $_getN(4);
+  @$pb.TagNumber(5)
+  set surface($0.ClientSurface value) => $_setField(5, value);
+  @$pb.TagNumber(5)
+  $core.bool hasSurface() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearSurface() => $_clearField(5);
+
+  /// The reader's locale. Every series and episode title and synopsis in the
+  /// answer is that of the translation in this locale, else the tenant's default
+  /// locale's, else the oldest one. Empty means the tenant's default locale.
+  @$pb.TagNumber(6)
+  $core.String get locale => $_getSZ(5);
+  @$pb.TagNumber(6)
+  set locale($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasLocale() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearLocale() => $_clearField(6);
+}
+
+class ListPublishedEpisodesResponse extends $pb.GeneratedMessage {
+  factory ListPublishedEpisodesResponse({
+    $core.Iterable<PublishedEpisode>? episodes,
+    $core.String? previousToken,
+    $core.String? nextToken,
+  }) {
+    final result = ListPublishedEpisodesResponse._();
+    if (episodes != null) result.episodes.addAll(episodes);
+    if (previousToken != null) result.previousToken = previousToken;
+    if (nextToken != null) result.nextToken = nextToken;
+    return result;
+  }
+
+  ListPublishedEpisodesResponse._();
+
+  factory ListPublishedEpisodesResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ListPublishedEpisodesResponse()..mergeFromBuffer(data, registry);
+  factory ListPublishedEpisodesResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ListPublishedEpisodesResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListPublishedEpisodesResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'publira.v1'),
+      createEmptyInstance: ListPublishedEpisodesResponse.$_createMessage)
+    ..pPM<PublishedEpisode>(1, _omitFieldNames ? '' : 'episodes',
+        subBuilder: PublishedEpisode.$_createMessage)
+    ..aOS(2, _omitFieldNames ? '' : 'previousToken')
+    ..aOS(3, _omitFieldNames ? '' : 'nextToken')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListPublishedEpisodesResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListPublishedEpisodesResponse copyWith(
+          void Function(ListPublishedEpisodesResponse) updates) =>
+      super.copyWith(
+              (message) => updates(message as ListPublishedEpisodesResponse))
+          as ListPublishedEpisodesResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use ListPublishedEpisodesResponse() / ListPublishedEpisodesResponse.new instead')
+  static ListPublishedEpisodesResponse create() =>
+      ListPublishedEpisodesResponse._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      ListPublishedEpisodesResponse._();
+  @$core.override
+  ListPublishedEpisodesResponse createEmptyInstance() =>
+      ListPublishedEpisodesResponse._();
+  @$core.pragma('dart2js:noInline')
+  static ListPublishedEpisodesResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ListPublishedEpisodesResponse>(
+          ListPublishedEpisodesResponse.$_createMessage);
+  static ListPublishedEpisodesResponse? _defaultInstance;
+
+  /// Most recently published first.
+  @$pb.TagNumber(1)
+  $pb.PbList<PublishedEpisode> get episodes => $_getList(0);
+
+  /// Token for the previous page. Empty on the first page.
+  @$pb.TagNumber(2)
+  $core.String get previousToken => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set previousToken($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasPreviousToken() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearPreviousToken() => $_clearField(2);
+
+  /// Token for the next page. Empty on the last page.
+  @$pb.TagNumber(3)
+  $core.String get nextToken => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set nextToken($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasNextToken() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearNextToken() => $_clearField(3);
+}
+
 class GetSeriesDetailRequest extends $pb.GeneratedMessage {
   factory GetSeriesDetailRequest({
     $0.TenantContext? tenant,
@@ -13355,6 +13653,16 @@ class CatalogServiceApi {
           $pb.ClientContext? ctx, ListPublishedSeriesRequest request) =>
       _client.invoke<ListPublishedSeriesResponse>(ctx, 'CatalogService',
           'ListPublishedSeries', request, ListPublishedSeriesResponse());
+
+  /// The published episodes of the whole catalogue, most recently published
+  /// first, whichever series they belong to. An episode whose series is
+  /// unpublished, or that the calling surface may not show, is left out. The
+  /// answer is the same for every reader; GetSeriesEpisodeAccess says what one
+  /// reader may open.
+  $async.Future<ListPublishedEpisodesResponse> listPublishedEpisodes(
+          $pb.ClientContext? ctx, ListPublishedEpisodesRequest request) =>
+      _client.invoke<ListPublishedEpisodesResponse>(ctx, 'CatalogService',
+          'ListPublishedEpisodes', request, ListPublishedEpisodesResponse());
   $async.Future<GetSeriesDetailResponse> getSeriesDetail(
           $pb.ClientContext? ctx, GetSeriesDetailRequest request) =>
       _client.invoke<GetSeriesDetailResponse>(ctx, 'CatalogService',
