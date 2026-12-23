@@ -19,7 +19,6 @@ import (
 
 	"github.com/publira/publira/server/internal/paymentprovider/paypay"
 	"github.com/publira/publira/server/internal/secretcrypto"
-	"github.com/publira/publira/server/internal/secretcrypto/secretcryptotest"
 	"github.com/publira/publira/server/internal/secrethint"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -172,30 +171,11 @@ func hints(t *testing.T, db *sql.DB, tenantID uuid.UUID) map[string]string {
 	return out
 }
 
-// Secrets the previous release stored, unbound, open for the hint to be
-// derived as well as the ones bound to what they are stored for.
 func TestRunDerivesEveryHintAgain(t *testing.T) {
 	t.Parallel()
-	for _, tc := range []struct {
-		name   string
-		sealer func(t *testing.T) encrypter
-	}{
-		{name: "bound", sealer: func(t *testing.T) encrypter { return manager(t, "k1") }},
-		{name: "previous release", sealer: func(*testing.T) encrypter {
-			return secretcryptotest.V1Sealer{KeyID: "k1", Key: bytes.Repeat([]byte{'1'}, 32)}
-		}},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			testRunDerivesEveryHintAgain(t, tc.sealer(t))
-		})
-	}
-}
-
-func testRunDerivesEveryHintAgain(t *testing.T, seedSealer encrypter) {
 	pg := testutil.StartIsolatedPostgres(t)
-	s := seed(t, pg, seedSealer)
 	sealer := manager(t, "k1")
+	s := seed(t, pg, sealer)
 
 	report, err := Run(context.Background(), pg.DB, sealer, Options{BatchSize: 1})
 	if err != nil {

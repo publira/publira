@@ -425,17 +425,17 @@ func TestAppleCodeExchangeRetriesAKeyLookupTheDatabaseFailed(t *testing.T) {
 	}
 }
 
-// A value from before every value was bound opens only once the worker has
-// read that the install still allows it. A database that did not answer that
-// is retried, as any other, rather than taken for a value that will never
-// open.
-func TestAppleSignInHandlersRetryAValueWhoseRefusalCouldNotBeRead(t *testing.T) {
+// A revocation whose token is in a v1 envelope waits for publiractl db reseal,
+// which seals the token in the payload again. An authorization code expires
+// before anyone runs it.
+func TestAppleSignInHandlersOnAV1Envelope(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
 		name      string
 		eventType string
 		handler   func(outbox.AppleSignInHandlerConfig) outbox.Handler
 		payload   func(f *appleSignInFixture, sealed string) any
+		answers   func(error) bool
 	}{
 		{
 			name:      "code exchange",
@@ -449,6 +449,7 @@ func TestAppleSignInHandlersRetryAValueWhoseRefusalCouldNotBeRead(t *testing.T) 
 					CodeEncrypted: sealed,
 				}
 			},
+			answers: outbox.IsPermanent,
 		},
 		{
 			name:      "token revocation",
@@ -461,21 +462,20 @@ func TestAppleSignInHandlersRetryAValueWhoseRefusalCouldNotBeRead(t *testing.T) 
 					RefreshTokenEncrypted: sealed,
 				}
 			},
+			answers: outbox.IsBlocked,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			f := newAppleSignInFixture(t)
-			unanswered := errors.New("database did not answer")
-			f.encryptor.RefuseUnboundWhen(func(context.Context) (bool, error) { return false, unanswered })
 			sealed, err := secretcryptotest.V1Sealer{KeyID: "k1", Key: bytes.Repeat([]byte{4}, 32)}.EncryptString(secretcrypto.Binding{}, "owed-value")
 			if err != nil {
 				t.Fatalf("seal: %v", err)
 			}
 
 			err = tc.handler(f.handlerConfig(t))(context.Background(), f.event(t, tc.eventType, tc.payload(f, sealed)))
-			if err == nil || outbox.IsPermanent(err) || !errors.Is(err, secretcrypto.ErrUnboundUndecided) {
-				t.Fatalf("handle error = %v, want a retryable %v", err, secretcrypto.ErrUnboundUndecided)
+			if !tc.answers(err) || !errors.Is(err, secretcrypto.ErrUnboundRefused) {
+				t.Fatalf("handle error = %v, want %v, permanent for a code and blocked for a token", err, secretcrypto.ErrUnboundRefused)
 			}
 		})
 	}

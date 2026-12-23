@@ -29,11 +29,12 @@ import (
 // sign-in that reads one of them waits that long at most.
 const DefaultBatchSize = 500
 
-// Sealer opens a value with whichever configured key sealed it and seals one
-// with the primary key, each for the binding it is given.
-// [*secretcrypto.Manager] is one.
+// Sealer opens a value with whichever configured key sealed it, for the
+// binding it is given or, for a v1 envelope, for none, and seals one with the
+// primary key for a binding. [*secretcrypto.Manager] is one.
 type Sealer interface {
 	DecryptString(b secretcrypto.Binding, value string) (string, error)
+	DecryptUnbound(value string) (string, error)
 	EncryptString(b secretcrypto.Binding, plaintext string) (string, error)
 	EncryptedWithPrimary(value string) bool
 }
@@ -282,9 +283,9 @@ func SealedColumns(ctx context.Context, db *sql.DB) ([]Column, error) {
 }
 
 // RefusesUnbound reports whether db records that every value it stores is
-// sealed in a v2 envelope, after which [secretcrypto.Manager.DecryptString]
-// refuses a v1 envelope. Every app role may read the record, and none may
-// write it.
+// sealed in a v2 envelope, after which [Run] leaves a v1 envelope as it is.
+// The processes of v0.9.2 read the same record before they open one. Every app
+// role may read the record, and none may write it.
 func RefusesUnbound(db *sql.DB) secretcrypto.Refusal {
 	return func(ctx context.Context) (bool, error) {
 		var refused bool
@@ -392,6 +393,10 @@ func resealColumns(ctx context.Context, db *sql.DB, sealer Sealer, opts Options,
 	return report, nil
 }
 
+// errWrittenIn is a v1 envelope found once db records that it holds none.
+// Sealing it again would bind it to the row it was written into.
+var errWrittenIn = errors.New("a v1 envelope written in after every stored value was bound; enter the value again where it is saved")
+
 // refusing is a [Sealer] that opens no value of a kind db records that it
 // holds none of.
 type refusing struct {
@@ -401,13 +406,17 @@ type refusing struct {
 }
 
 func (s refusing) DecryptString(b secretcrypto.Binding, value string) (string, error) {
-	if s.unbound && strings.HasPrefix(value, secretcrypto.EnvelopeV1Prefix) {
-		return "", secretcrypto.ErrUnboundRefused
-	}
 	if s.plaintext && !secretcrypto.IsEncryptedEnvelope(value) {
 		return "", secretcrypto.ErrPlaintextRefused
 	}
 	return s.Sealer.DecryptString(b, value)
+}
+
+func (s refusing) DecryptUnbound(value string) (string, error) {
+	if s.unbound {
+		return "", errWrittenIn
+	}
+	return s.Sealer.DecryptUnbound(value)
 }
 
 func resealColumn(ctx context.Context, db *sql.DB, sealer Sealer, opts Options, c Column, report *Report) error {
@@ -630,7 +639,14 @@ func resealSecret(sealer Sealer, logger *slog.Logger, report *Report, c Column, 
 		logger.Warn("left a value whose binding is not known as it is", attrs...)
 		return stored, nil
 	}
-	plaintext, err := sealer.DecryptString(bound, stored)
+	unbound := strings.HasPrefix(stored, secretcrypto.EnvelopeV1Prefix)
+	var plaintext string
+	var err error
+	if unbound {
+		plaintext, err = sealer.DecryptUnbound(stored)
+	} else {
+		plaintext, err = sealer.DecryptString(bound, stored)
+	}
 	if err != nil {
 		count(func(c *Counts) { c.Unreadable++ })
 		logger.Warn("left a value that does not open as it is", append(attrs, "error", err)...)
@@ -648,7 +664,7 @@ func resealSecret(sealer Sealer, logger *slog.Logger, report *Report, c Column, 
 	if !enveloped {
 		logger.Warn("found a value that is not sealed", attrs...)
 	}
-	if !enveloped || strings.HasPrefix(stored, secretcrypto.EnvelopeV1Prefix) {
+	if !enveloped || unbound {
 		report.superseded++
 	}
 	return resealed, nil

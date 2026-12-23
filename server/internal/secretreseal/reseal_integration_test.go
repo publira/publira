@@ -266,7 +266,13 @@ func openFor(mgr *secretcrypto.Manager, bs bindings, value string) (string, erro
 			continue
 		}
 		tried[b] = true
-		p, err := mgr.DecryptString(b, value)
+		var p string
+		var err error
+		if strings.HasPrefix(value, secretcrypto.EnvelopeV1Prefix) {
+			p, err = mgr.DecryptUnbound(value)
+		} else {
+			p, err = mgr.DecryptString(b, value)
+		}
 		if err != nil {
 			continue
 		}
@@ -554,7 +560,7 @@ func TestRunLeavesAV1EnvelopeWrittenInAfterItsRecord(t *testing.T) {
 }
 
 // copyingSealer copies a v1 refresh token into a new revocation the first time
-// the run opens the reader's authenticator secret, as an unlink does while a
+// the run seals the reader's authenticator secret, as an unlink does while a
 // run is under way: user_mfa_totp is read after outbox_events, so the first
 // pass has already gone past the column the copy lands in.
 type copyingSealer struct {
@@ -566,7 +572,7 @@ type copyingSealer struct {
 	done   bool
 }
 
-func (s *copyingSealer) DecryptString(b secretcrypto.Binding, value string) (string, error) {
+func (s *copyingSealer) EncryptString(b secretcrypto.Binding, plaintext string) (string, error) {
 	if !s.done && b.Purpose == secretcrypto.PurposeTOTP {
 		s.done = true
 		exec(s.t, s.db, `INSERT INTO outbox_events (id, tenant_id, event_type, idempotency_key, payload)
@@ -577,7 +583,7 @@ func (s *copyingSealer) DecryptString(b secretcrypto.Binding, value string) (str
 				"refresh_token_encrypted": s.copied,
 			}))
 	}
-	return s.Sealer.DecryptString(b, value)
+	return s.Sealer.EncryptString(b, plaintext)
 }
 
 // A v1 envelope copied into a column the run has already read is sealed again

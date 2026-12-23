@@ -128,7 +128,6 @@ func buildServer(deps shared, roles serverRoles) (half, error) {
 	if err != nil {
 		return half{}, failed("failed to initialize db", err)
 	}
-	deps.secrets.RefuseUnboundWhen(secretreseal.RefusesUnbound(pools.leastPrivileged()))
 	deps.secrets.RefusePlaintextWhen(secretreseal.RefusesPlaintext(pools.leastPrivileged()))
 	built, err := assembleServer(deps, cfg, pools)
 	if err != nil {

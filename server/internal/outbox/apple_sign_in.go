@@ -148,7 +148,7 @@ func NewAppleSignInCodeExchangeHandler(cfg AppleSignInHandlerConfig) Handler {
 		settings := signin.NewSettings(queries, cfg.Encryptor)
 		code, err := signin.Open(cfg.Encryptor, secretcrypto.ForTenant(tenantID, secretcrypto.PurposeAppleSignInCode), payload.CodeEncrypted)
 		if err != nil {
-			return openFailure(fmt.Errorf("open the apple authorization code: %w", err))
+			return Permanent(fmt.Errorf("open the apple authorization code: %w", err))
 		}
 		creds, err := settings.LoadAppleCredentials(ctx, tenantID)
 		if err != nil {
@@ -221,7 +221,13 @@ func NewAppleSignInTokenRevokeHandler(cfg AppleSignInHandlerConfig) Handler {
 		settings := signin.NewSettings(dbmodels.New(cfg.DB), cfg.Encryptor)
 		refreshToken, err := signin.Open(cfg.Encryptor, secretcrypto.ForTenant(tenantID, secretcrypto.PurposeAppleRefreshToken), payload.RefreshTokenEncrypted)
 		if err != nil {
-			return openFailure(fmt.Errorf("open the apple refresh token: %w", err))
+			err = fmt.Errorf("open the apple refresh token: %w", err)
+			// The revocation is owed to the reader, and publiractl db reseal
+			// seals the token in the payload again.
+			if errors.Is(err, secretcrypto.ErrUnboundRefused) {
+				return Blocked(err)
+			}
+			return Permanent(err)
 		}
 		// A tenant without a usable key waits for one without spending an
 		// attempt: the revocation is owed to the reader, and a restored key can
@@ -248,15 +254,6 @@ func NewAppleSignInTokenRevokeHandler(cfg AppleSignInHandlerConfig) Handler {
 
 // isUnusableAppleKey reports a tenant whose key no retry can make usable:
 // none is stored, or it does not decrypt.
-// openFailure is a value that did not open: given up on, unless the worker
-// could not read whether it may open it, which a later attempt can.
-func openFailure(err error) error {
-	if errors.Is(err, secretcrypto.ErrUnboundUndecided) {
-		return err
-	}
-	return Permanent(err)
-}
-
 func isUnusableAppleKey(err error) bool {
 	return errors.Is(err, signin.ErrAppleNotConfigured) ||
 		errors.Is(err, signin.ErrDecryptFailed) ||

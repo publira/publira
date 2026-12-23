@@ -467,23 +467,21 @@ func pkcs8KeyPEM(t *testing.T, blockType string, key crypto.Signer) string {
 	return string(pem.EncodeToMemory(&pem.Block{Type: blockType, Bytes: der}))
 }
 
-// Open keeps a refusal that could not be read apart from a value that does not
-// open, so a caller retries the one and gives up on the other.
-func TestOpenKeepsAnUndecidedRefusalApart(t *testing.T) {
+// Open names a v1 envelope as well as the failure, so that a caller can tell a
+// credential publiractl db reseal makes usable from one nothing opens.
+func TestOpenNamesAV1Envelope(t *testing.T) {
 	key := bytes.Repeat([]byte{6}, 32)
 	mgr, err := secretcrypto.NewManager(map[string][]byte{"k1": key}, "k1")
 	if err != nil {
 		t.Fatalf("NewManager: %v", err)
 	}
-	unanswered := errors.New("database did not answer")
-	mgr.RefuseUnboundWhen(func(context.Context) (bool, error) { return false, unanswered })
 	sealed, err := secretcryptotest.V1Sealer{KeyID: "k1", Key: key}.EncryptString(secretcrypto.Binding{}, "token")
 	if err != nil {
 		t.Fatalf("seal: %v", err)
 	}
 
 	_, err = signin.Open(mgr, secretcrypto.ForPlatform(secretcrypto.PurposeAppleRefreshToken), sealed)
-	if !errors.Is(err, secretcrypto.ErrUnboundUndecided) || errors.Is(err, signin.ErrDecryptFailed) {
-		t.Fatalf("Open error = %v, want ErrUnboundUndecided and not ErrDecryptFailed", err)
+	if !errors.Is(err, signin.ErrDecryptFailed) || !errors.Is(err, secretcrypto.ErrUnboundRefused) {
+		t.Fatalf("Open error = %v, want ErrDecryptFailed and ErrUnboundRefused", err)
 	}
 }

@@ -45,7 +45,7 @@ type shared struct {
 	encryptor emailsettings.SecretManager
 	// secrets is the manager encryptor holds, and nil when the process has no
 	// keys, for a half to tell it where the install records that it refuses
-	// v1 envelopes once the half has a pool to read that on.
+	// values that are not sealed once the half has a pool to read that on.
 	secrets *secretcrypto.Manager
 }
 

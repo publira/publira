@@ -28,17 +28,6 @@ func sealV1(mgr *Manager, plaintext string) string {
 	return mgr.seal(envelopeV1, Binding{}, bytes.Repeat([]byte{3}, 12), plaintext)
 }
 
-// A v1 envelope is bound to nothing, so it opens whatever it is opened for.
-func TestDecryptStringOpensV1ForAnyBinding(t *testing.T) {
-	mgr := newManager(t)
-	sealed := sealV1(mgr, "secret")
-	for _, b := range []Binding{ForTenant(tenantA, PurposeWebhookSecret), ForTenant(tenantB, PurposeTOTP), ForPlatform(PurposePlatformSMTPPassword)} {
-		if got, err := mgr.DecryptString(b, sealed); err != nil || got != "secret" {
-			t.Fatalf("DecryptString(%+v) = %q, %v; want the secret", b, got, err)
-		}
-	}
-}
-
 func TestBoundEnvelopeOpensForItsBinding(t *testing.T) {
 	mgr := newManager(t)
 	b := ForTenant(tenantA, PurposePaymentCredentials.Field("stripe", "secret_key"))
@@ -99,8 +88,8 @@ func TestBoundEnvelopeDoesNotOpenUnderAnotherKeyID(t *testing.T) {
 		t.Fatalf("DecryptString = %v, want ErrDecryptFailed", err)
 	}
 	downgraded := strings.Replace(sealed, EnvelopeV2Prefix, EnvelopeV1Prefix, 1)
-	if _, err := mgr.DecryptString(b, downgraded); !errors.Is(err, ErrDecryptFailed) {
-		t.Fatalf("DecryptString of the envelope relabelled v1 = %v, want ErrDecryptFailed", err)
+	if _, err := mgr.DecryptUnbound(downgraded); !errors.Is(err, ErrDecryptFailed) {
+		t.Fatalf("DecryptUnbound of the envelope relabelled v1 = %v, want ErrDecryptFailed", err)
 	}
 }
 

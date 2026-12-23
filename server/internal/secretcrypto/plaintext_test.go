@@ -1,11 +1,24 @@
 package secretcrypto
 
 import (
+	"context"
 	"errors"
 	"testing"
 	"testing/synctest"
 	"time"
 )
+
+// refusal answers refused, and counts how often it was asked.
+type refusal struct {
+	refused bool
+	err     error
+	asked   int
+}
+
+func (r *refusal) ask(context.Context) (bool, error) {
+	r.asked++
+	return r.refused, r.err
+}
 
 func TestDecryptStringReturnsPlaintextWhileTheInstallHasNotRefusedIt(t *testing.T) {
 	mgr := newManager(t)
@@ -65,28 +78,26 @@ func TestDecryptStringRefusesPlaintextWithinAMinuteOfTheRecord(t *testing.T) {
 	})
 }
 
-// An install that resealed under a release that looked for v1 envelopes alone
-// refuses those, and still opens what that run passed over.
-func TestDecryptStringRefusesEachKindOnItsOwnRecord(t *testing.T) {
+// What the install records of plaintext says nothing about an envelope: a v1
+// envelope is refused and a v2 envelope opens whatever it answers.
+func TestDecryptStringOnAnEnvelopeDoesNotAsk(t *testing.T) {
 	mgr := newManager(t)
-	unbound, plaintext := &refusal{refused: true}, &refusal{}
-	mgr.RefuseUnboundWhen(unbound.ask)
-	mgr.RefusePlaintextWhen(plaintext.ask)
-	if _, err := mgr.DecryptString(testBinding, sealV1(mgr, "secret")); !errors.Is(err, ErrUnboundRefused) {
-		t.Fatalf("DecryptString of a v1 envelope error = %v, want ErrUnboundRefused", err)
-	}
-	if got, err := mgr.DecryptString(testBinding, "plain-text"); err != nil || got != "plain-text" {
-		t.Fatalf("DecryptString = %q, %v; want the value as it is", got, err)
-	}
-	plaintext.refused, plaintext.asked = true, 0
+	r := &refusal{}
+	mgr.RefusePlaintextWhen(r.ask)
 	sealed, err := mgr.EncryptString(testBinding, "secret")
 	if err != nil {
 		t.Fatalf("EncryptString: %v", err)
 	}
-	if got, err := mgr.DecryptString(testBinding, sealed); err != nil || got != "secret" {
-		t.Fatalf("DecryptString of a v2 envelope = %q, %v; want the secret", got, err)
+	for _, refused := range []bool{false, true} {
+		r.refused = refused
+		if _, err := mgr.DecryptString(testBinding, sealV1(mgr, "secret")); !errors.Is(err, ErrUnboundRefused) {
+			t.Fatalf("DecryptString of a v1 envelope error = %v, want ErrUnboundRefused", err)
+		}
+		if got, err := mgr.DecryptString(testBinding, sealed); err != nil || got != "secret" {
+			t.Fatalf("DecryptString of a v2 envelope = %q, %v; want the secret", got, err)
+		}
 	}
-	if plaintext.asked != 0 {
-		t.Fatalf("asked %d times, want never for an envelope", plaintext.asked)
+	if r.asked != 0 {
+		t.Fatalf("asked %d times, want never for an envelope", r.asked)
 	}
 }
