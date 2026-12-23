@@ -25,6 +25,8 @@ abstract class CatalogServiceBase extends $pb.GeneratedService {
       $pb.ServerContext ctx, $1.ListPublishedLabelsRequest request);
   $async.Future<$1.ListPublishedSeriesResponse> listPublishedSeries(
       $pb.ServerContext ctx, $1.ListPublishedSeriesRequest request);
+  $async.Future<$1.ListPublishedEpisodesResponse> listPublishedEpisodes(
+      $pb.ServerContext ctx, $1.ListPublishedEpisodesRequest request);
   $async.Future<$1.GetSeriesDetailResponse> getSeriesDetail(
       $pb.ServerContext ctx, $1.GetSeriesDetailRequest request);
   $async.Future<$1.GetSeriesEpisodeAccessResponse> getSeriesEpisodeAccess(
@@ -68,6 +70,8 @@ abstract class CatalogServiceBase extends $pb.GeneratedService {
         return $1.ListPublishedLabelsRequest();
       case 'ListPublishedSeries':
         return $1.ListPublishedSeriesRequest();
+      case 'ListPublishedEpisodes':
+        return $1.ListPublishedEpisodesRequest();
       case 'GetSeriesDetail':
         return $1.GetSeriesDetailRequest();
       case 'GetSeriesEpisodeAccess':
@@ -118,6 +122,9 @@ abstract class CatalogServiceBase extends $pb.GeneratedService {
       case 'ListPublishedSeries':
         return listPublishedSeries(
             ctx, request as $1.ListPublishedSeriesRequest);
+      case 'ListPublishedEpisodes':
+        return listPublishedEpisodes(
+            ctx, request as $1.ListPublishedEpisodesRequest);
       case 'GetSeriesDetail':
         return getSeriesDetail(ctx, request as $1.GetSeriesDetailRequest);
       case 'GetSeriesEpisodeAccess':

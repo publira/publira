@@ -23,6 +23,7 @@ import (
 var replicaProcedures = map[string]bool{
 	publirav1connect.CatalogServiceListPublishedLabelsProcedure:       true,
 	publirav1connect.CatalogServiceListPublishedSeriesProcedure:       true,
+	publirav1connect.CatalogServiceListPublishedEpisodesProcedure:     true,
 	publirav1connect.CatalogServiceGetSeriesDetailProcedure:           true,
 	publirav1connect.CatalogServiceGetEpisodeDetailProcedure:          true,
 	publirav1connect.CatalogServiceListPublishedCreatorsProcedure:     true,

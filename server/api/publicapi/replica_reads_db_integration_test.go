@@ -193,6 +193,10 @@ func TestDBReplicaProceduresWriteNothing(t *testing.T) {
 			_, err := client.ListPublishedSeries(ctx, &publirav1.ListPublishedSeriesRequest{Tenant: at, Surface: web})
 			return err
 		},
+		publirav1connect.CatalogServiceListPublishedEpisodesProcedure: func() error {
+			_, err := client.ListPublishedEpisodes(ctx, &publirav1.ListPublishedEpisodesRequest{Tenant: at, Surface: web})
+			return err
+		},
 		publirav1connect.CatalogServiceGetSeriesDetailProcedure: func() error {
 			_, err := client.GetSeriesDetail(ctx, &publirav1.GetSeriesDetailRequest{Tenant: at, PublicId: series.PublicID, Surface: web})
 			return err

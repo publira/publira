@@ -8,7 +8,6 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
-	"github.com/publira/publira/server/api/protomapper"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
@@ -73,7 +72,11 @@ func (s *apiServer) ListMyFollowUpdates(
 	}
 	rows, hasMore := pagination.Page(rows, limit, cursor.Direction)
 
-	seriesByID, err := s.followUpdateSeriesByID(ctx, images, tenant.ID, surface, readerLocale, rows)
+	seriesIDs := make([]uuid.UUID, 0, len(rows))
+	for _, row := range rows {
+		seriesIDs = append(seriesIDs, row.SeriesID)
+	}
+	seriesByID, err := s.publishedSeriesByID(ctx, images, tenant.ID, surface, readerLocale, seriesIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -162,40 +165,4 @@ func (s *apiServer) followUpdatePage(
 	}
 
 	return queries.ListMyFollowUpdatesDesc(ctx, params)
-}
-
-// followUpdateSeriesByID loads the series card for every series the page
-// names, once each, keyed by the identifier the scan rows carry.
-func (s *apiServer) followUpdateSeriesByID(
-	ctx context.Context,
-	images protomapper.ImageOrigin,
-	tenantID uuid.UUID,
-	surface string,
-	locale string,
-	rows []dbmodels.ListMyFollowUpdatesDescRow,
-) (map[uuid.UUID]*publirattypesv1.Series, error) {
-	ids := make([]uuid.UUID, 0, len(rows))
-	seen := make(map[uuid.UUID]struct{}, len(rows))
-	for _, row := range rows {
-		if _, ok := seen[row.SeriesID]; ok {
-			continue
-		}
-		seen[row.SeriesID] = struct{}{}
-		ids = append(ids, row.SeriesID)
-	}
-
-	seriesRows, err := s.activeSeriesRowsInOrder(ctx, tenantID, surface, locale, ids)
-	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to list follow update series", err, "tenant_id", tenantID.String())
-	}
-	seriesItems, err := s.publishedSeriesItems(ctx, tenantID, images, seriesRows)
-	if err != nil {
-		return nil, err
-	}
-
-	byID := make(map[uuid.UUID]*publirattypesv1.Series, len(seriesRows))
-	for i, seriesRow := range seriesRows {
-		byID[seriesRow.ID] = seriesItems[i]
-	}
-	return byID, nil
 }

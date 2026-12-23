@@ -911,9 +911,9 @@ export type Episode = Message<"publira.types.v1.Episode"> & {
    * the rule covers it.
    *
    * Set on the public reads that carry `price`: GetEpisodeDetail, the episodes
-   * GetSeriesDetail lists, GetMySeriesProgress and ListMyRecentSeries. Empty
-   * on the console's reads, and in the lists that carry an episode as a link
-   * without a price.
+   * GetSeriesDetail lists, ListPublishedEpisodes, GetMySeriesProgress and
+   * ListMyRecentSeries. Empty on the console's reads, and in the lists that
+   * carry an episode as a link without a price.
    *
    * @generated from field: string free_until = 16;
    */
@@ -923,9 +923,10 @@ export type Episode = Message<"publira.types.v1.Episode"> & {
    * The episode's own eye-catch, in the shape Series carries one. Empty when
    * the episode has none, which is not an error to show: the series' eye-catch
    * stands in for it. Set on GetEpisodeDetail, on the episodes GetSeriesDetail
-   * lists, on the member's own lists of episodes (ListMyEpisodeReads,
-   * ListMyRecentSeries and ListMyFollowUpdates), and on the console's episode
-   * reads and the episode writes that answer in their shape; empty elsewhere.
+   * lists, on ListPublishedEpisodes, on the member's own lists of episodes
+   * (ListMyEpisodeReads, ListMyRecentSeries and ListMyFollowUpdates), and on
+   * the console's episode reads and the episode writes that answer in their
+   * shape; empty elsewhere.
    *
    * @generated from field: string eye_catch_image_updated_at = 17;
    */

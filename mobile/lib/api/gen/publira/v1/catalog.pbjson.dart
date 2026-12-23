@@ -362,6 +362,94 @@ final $typed_data.Uint8List listPublishedSeriesResponseDescriptor =
         '50eXBlcy52MS5TZXJpZXNSBnNlcmllcxIlCg5wcmV2aW91c190b2tlbhgCIAEoCVINcHJldmlv'
         'dXNUb2tlbhIdCgpuZXh0X3Rva2VuGAMgASgJUgluZXh0VG9rZW4=');
 
+@$core.Deprecated('Use publishedEpisodeDescriptor instead')
+const PublishedEpisode$json = {
+  '1': 'PublishedEpisode',
+  '2': [
+    {
+      '1': 'series',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.publira.types.v1.Series',
+      '10': 'series'
+    },
+    {
+      '1': 'episode',
+      '3': 2,
+      '4': 1,
+      '5': 11,
+      '6': '.publira.types.v1.Episode',
+      '10': 'episode'
+    },
+  ],
+};
+
+/// Descriptor for `PublishedEpisode`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List publishedEpisodeDescriptor = $convert.base64Decode(
+    'ChBQdWJsaXNoZWRFcGlzb2RlEjAKBnNlcmllcxgBIAEoCzIYLnB1YmxpcmEudHlwZXMudjEuU2'
+    'VyaWVzUgZzZXJpZXMSMwoHZXBpc29kZRgCIAEoCzIZLnB1YmxpcmEudHlwZXMudjEuRXBpc29k'
+    'ZVIHZXBpc29kZQ==');
+
+@$core.Deprecated('Use listPublishedEpisodesRequestDescriptor instead')
+const ListPublishedEpisodesRequest$json = {
+  '1': 'ListPublishedEpisodesRequest',
+  '2': [
+    {
+      '1': 'tenant',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.publira.types.v1.TenantContext',
+      '10': 'tenant'
+    },
+    {'1': 'limit', '3': 2, '4': 1, '5': 5, '10': 'limit'},
+    {'1': 'token', '3': 3, '4': 1, '5': 9, '10': 'token'},
+    {'1': 'latest_per_series', '3': 4, '4': 1, '5': 8, '10': 'latestPerSeries'},
+    {
+      '1': 'surface',
+      '3': 5,
+      '4': 1,
+      '5': 14,
+      '6': '.publira.types.v1.ClientSurface',
+      '10': 'surface'
+    },
+    {'1': 'locale', '3': 6, '4': 1, '5': 9, '10': 'locale'},
+  ],
+};
+
+/// Descriptor for `ListPublishedEpisodesRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List listPublishedEpisodesRequestDescriptor = $convert.base64Decode(
+    'ChxMaXN0UHVibGlzaGVkRXBpc29kZXNSZXF1ZXN0EjcKBnRlbmFudBgBIAEoCzIfLnB1Ymxpcm'
+    'EudHlwZXMudjEuVGVuYW50Q29udGV4dFIGdGVuYW50EhQKBWxpbWl0GAIgASgFUgVsaW1pdBIU'
+    'CgV0b2tlbhgDIAEoCVIFdG9rZW4SKgoRbGF0ZXN0X3Blcl9zZXJpZXMYBCABKAhSD2xhdGVzdF'
+    'BlclNlcmllcxI5CgdzdXJmYWNlGAUgASgOMh8ucHVibGlyYS50eXBlcy52MS5DbGllbnRTdXJm'
+    'YWNlUgdzdXJmYWNlEhYKBmxvY2FsZRgGIAEoCVIGbG9jYWxl');
+
+@$core.Deprecated('Use listPublishedEpisodesResponseDescriptor instead')
+const ListPublishedEpisodesResponse$json = {
+  '1': 'ListPublishedEpisodesResponse',
+  '2': [
+    {
+      '1': 'episodes',
+      '3': 1,
+      '4': 3,
+      '5': 11,
+      '6': '.publira.v1.PublishedEpisode',
+      '10': 'episodes'
+    },
+    {'1': 'previous_token', '3': 2, '4': 1, '5': 9, '10': 'previousToken'},
+    {'1': 'next_token', '3': 3, '4': 1, '5': 9, '10': 'nextToken'},
+  ],
+};
+
+/// Descriptor for `ListPublishedEpisodesResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List listPublishedEpisodesResponseDescriptor =
+    $convert.base64Decode(
+        'Ch1MaXN0UHVibGlzaGVkRXBpc29kZXNSZXNwb25zZRI4CghlcGlzb2RlcxgBIAMoCzIcLnB1Ym'
+        'xpcmEudjEuUHVibGlzaGVkRXBpc29kZVIIZXBpc29kZXMSJQoOcHJldmlvdXNfdG9rZW4YAiAB'
+        'KAlSDXByZXZpb3VzVG9rZW4SHQoKbmV4dF90b2tlbhgDIAEoCVIJbmV4dFRva2Vu');
+
 @$core.Deprecated('Use getSeriesDetailRequestDescriptor instead')
 const GetSeriesDetailRequest$json = {
   '1': 'GetSeriesDetailRequest',
@@ -4216,6 +4304,11 @@ const $core.Map<$core.String, $core.dynamic> CatalogServiceBase$json = {
       '3': '.publira.v1.ListPublishedSeriesResponse'
     },
     {
+      '1': 'ListPublishedEpisodes',
+      '2': '.publira.v1.ListPublishedEpisodesRequest',
+      '3': '.publira.v1.ListPublishedEpisodesResponse'
+    },
+    {
       '1': 'GetSeriesDetail',
       '2': '.publira.v1.GetSeriesDetailRequest',
       '3': '.publira.v1.GetSeriesDetailResponse'
@@ -4325,10 +4418,14 @@ const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>>
   '.publira.types.v1.Genre': $0.Genre$json,
   '.publira.types.v1.GenreTranslation': $0.GenreTranslation$json,
   '.publira.types.v1.Tag': $0.Tag$json,
-  '.publira.v1.GetSeriesDetailRequest': GetSeriesDetailRequest$json,
-  '.publira.v1.GetSeriesDetailResponse': GetSeriesDetailResponse$json,
+  '.publira.v1.ListPublishedEpisodesRequest': ListPublishedEpisodesRequest$json,
+  '.publira.v1.ListPublishedEpisodesResponse':
+      ListPublishedEpisodesResponse$json,
+  '.publira.v1.PublishedEpisode': PublishedEpisode$json,
   '.publira.types.v1.Episode': $0.Episode$json,
   '.publira.types.v1.EpisodeReview': $0.EpisodeReview$json,
+  '.publira.v1.GetSeriesDetailRequest': GetSeriesDetailRequest$json,
+  '.publira.v1.GetSeriesDetailResponse': GetSeriesDetailResponse$json,
   '.publira.v1.WaitFreeRule': WaitFreeRule$json,
   '.publira.types.v1.Volume': $0.Volume$json,
   '.publira.types.v1.BookstoreLink': $0.BookstoreLink$json,
@@ -4400,41 +4497,43 @@ final $typed_data.Uint8List catalogServiceDescriptor = $convert.base64Decode(
     'N0UHVibGlzaGVkTGFiZWxzUmVxdWVzdBonLnB1YmxpcmEudjEuTGlzdFB1Ymxpc2hlZExhYmVs'
     'c1Jlc3BvbnNlEmYKE0xpc3RQdWJsaXNoZWRTZXJpZXMSJi5wdWJsaXJhLnYxLkxpc3RQdWJsaX'
     'NoZWRTZXJpZXNSZXF1ZXN0GicucHVibGlyYS52MS5MaXN0UHVibGlzaGVkU2VyaWVzUmVzcG9u'
-    'c2USWgoPR2V0U2VyaWVzRGV0YWlsEiIucHVibGlyYS52MS5HZXRTZXJpZXNEZXRhaWxSZXF1ZX'
-    'N0GiMucHVibGlyYS52MS5HZXRTZXJpZXNEZXRhaWxSZXNwb25zZRJvChZHZXRTZXJpZXNFcGlz'
-    'b2RlQWNjZXNzEikucHVibGlyYS52MS5HZXRTZXJpZXNFcGlzb2RlQWNjZXNzUmVxdWVzdBoqLn'
-    'B1YmxpcmEudjEuR2V0U2VyaWVzRXBpc29kZUFjY2Vzc1Jlc3BvbnNlEl0KEEdldEVwaXNvZGVE'
-    'ZXRhaWwSIy5wdWJsaXJhLnYxLkdldEVwaXNvZGVEZXRhaWxSZXF1ZXN0GiQucHVibGlyYS52MS'
-    '5HZXRFcGlzb2RlRGV0YWlsUmVzcG9uc2USbAoVTGlzdFB1Ymxpc2hlZENyZWF0b3JzEigucHVi'
-    'bGlyYS52MS5MaXN0UHVibGlzaGVkQ3JlYXRvcnNSZXF1ZXN0GikucHVibGlyYS52MS5MaXN0UH'
-    'VibGlzaGVkQ3JlYXRvcnNSZXNwb25zZRJ4ChlHZXRQdWJsaXNoZWRDcmVhdG9yRGV0YWlsEiwu'
-    'cHVibGlyYS52MS5HZXRQdWJsaXNoZWRDcmVhdG9yRGV0YWlsUmVxdWVzdBotLnB1YmxpcmEudj'
-    'EuR2V0UHVibGlzaGVkQ3JlYXRvckRldGFpbFJlc3BvbnNlEnIKF0dldFB1Ymxpc2hlZExhYmVs'
-    'RGV0YWlsEioucHVibGlyYS52MS5HZXRQdWJsaXNoZWRMYWJlbERldGFpbFJlcXVlc3QaKy5wdW'
-    'JsaXJhLnYxLkdldFB1Ymxpc2hlZExhYmVsRGV0YWlsUmVzcG9uc2USZgoTTGlzdFB1Ymxpc2hl'
-    'ZEdlbnJlcxImLnB1YmxpcmEudjEuTGlzdFB1Ymxpc2hlZEdlbnJlc1JlcXVlc3QaJy5wdWJsaX'
-    'JhLnYxLkxpc3RQdWJsaXNoZWRHZW5yZXNSZXNwb25zZRJgChFMaXN0UHVibGlzaGVkVGFncxIk'
-    'LnB1YmxpcmEudjEuTGlzdFB1Ymxpc2hlZFRhZ3NSZXF1ZXN0GiUucHVibGlyYS52MS5MaXN0UH'
-    'VibGlzaGVkVGFnc1Jlc3BvbnNlEmwKFVNlYXJjaFB1Ymxpc2hlZFNlcmllcxIoLnB1YmxpcmEu'
-    'djEuU2VhcmNoUHVibGlzaGVkU2VyaWVzUmVxdWVzdBopLnB1YmxpcmEudjEuU2VhcmNoUHVibG'
-    'lzaGVkU2VyaWVzUmVzcG9uc2UScgoXU2VhcmNoUHVibGlzaGVkQ3JlYXRvcnMSKi5wdWJsaXJh'
-    'LnYxLlNlYXJjaFB1Ymxpc2hlZENyZWF0b3JzUmVxdWVzdBorLnB1YmxpcmEudjEuU2VhcmNoUH'
-    'VibGlzaGVkQ3JlYXRvcnNSZXNwb25zZRJsChVTZWFyY2hQdWJsaXNoZWRMYWJlbHMSKC5wdWJs'
-    'aXJhLnYxLlNlYXJjaFB1Ymxpc2hlZExhYmVsc1JlcXVlc3QaKS5wdWJsaXJhLnYxLlNlYXJjaF'
-    'B1Ymxpc2hlZExhYmVsc1Jlc3BvbnNlEmwKFUxpc3RSZWNvbW1lbmRlZFNlcmllcxIoLnB1Ymxp'
-    'cmEudjEuTGlzdFJlY29tbWVuZGVkU2VyaWVzUmVxdWVzdBopLnB1YmxpcmEudjEuTGlzdFJlY2'
-    '9tbWVuZGVkU2VyaWVzUmVzcG9uc2UScgoXTGlzdE15UmVjb21tZW5kZWRTZXJpZXMSKi5wdWJs'
-    'aXJhLnYxLkxpc3RNeVJlY29tbWVuZGVkU2VyaWVzUmVxdWVzdBorLnB1YmxpcmEudjEuTGlzdE'
-    '15UmVjb21tZW5kZWRTZXJpZXNSZXNwb25zZRJdChBMaXN0UmFua2VkU2VyaWVzEiMucHVibGly'
-    'YS52MS5MaXN0UmFua2VkU2VyaWVzUmVxdWVzdBokLnB1YmxpcmEudjEuTGlzdFJhbmtlZFNlcm'
-    'llc1Jlc3BvbnNlEmAKEUxpc3RSZWxhdGVkU2VyaWVzEiQucHVibGlyYS52MS5MaXN0UmVsYXRl'
-    'ZFNlcmllc1JlcXVlc3QaJS5wdWJsaXJhLnYxLkxpc3RSZWxhdGVkU2VyaWVzUmVzcG9uc2USYw'
-    'oSTGlzdFNpdGVtYXBFbnRyaWVzEiUucHVibGlyYS52MS5MaXN0U2l0ZW1hcEVudHJpZXNSZXF1'
-    'ZXN0GiYucHVibGlyYS52MS5MaXN0U2l0ZW1hcEVudHJpZXNSZXNwb25zZRJsChVMaXN0U2l0ZW'
-    '1hcEZpbGVTdGFydHMSKC5wdWJsaXJhLnYxLkxpc3RTaXRlbWFwRmlsZVN0YXJ0c1JlcXVlc3Qa'
-    'KS5wdWJsaXJhLnYxLkxpc3RTaXRlbWFwRmlsZVN0YXJ0c1Jlc3BvbnNlEmYKE0xpc3RDYW1wYW'
-    'lnbkJhbm5lcnMSJi5wdWJsaXJhLnYxLkxpc3RDYW1wYWlnbkJhbm5lcnNSZXF1ZXN0GicucHVi'
-    'bGlyYS52MS5MaXN0Q2FtcGFpZ25CYW5uZXJzUmVzcG9uc2U=');
+    'c2USbAoVTGlzdFB1Ymxpc2hlZEVwaXNvZGVzEigucHVibGlyYS52MS5MaXN0UHVibGlzaGVkRX'
+    'Bpc29kZXNSZXF1ZXN0GikucHVibGlyYS52MS5MaXN0UHVibGlzaGVkRXBpc29kZXNSZXNwb25z'
+    'ZRJaCg9HZXRTZXJpZXNEZXRhaWwSIi5wdWJsaXJhLnYxLkdldFNlcmllc0RldGFpbFJlcXVlc3'
+    'QaIy5wdWJsaXJhLnYxLkdldFNlcmllc0RldGFpbFJlc3BvbnNlEm8KFkdldFNlcmllc0VwaXNv'
+    'ZGVBY2Nlc3MSKS5wdWJsaXJhLnYxLkdldFNlcmllc0VwaXNvZGVBY2Nlc3NSZXF1ZXN0GioucH'
+    'VibGlyYS52MS5HZXRTZXJpZXNFcGlzb2RlQWNjZXNzUmVzcG9uc2USXQoQR2V0RXBpc29kZURl'
+    'dGFpbBIjLnB1YmxpcmEudjEuR2V0RXBpc29kZURldGFpbFJlcXVlc3QaJC5wdWJsaXJhLnYxLk'
+    'dldEVwaXNvZGVEZXRhaWxSZXNwb25zZRJsChVMaXN0UHVibGlzaGVkQ3JlYXRvcnMSKC5wdWJs'
+    'aXJhLnYxLkxpc3RQdWJsaXNoZWRDcmVhdG9yc1JlcXVlc3QaKS5wdWJsaXJhLnYxLkxpc3RQdW'
+    'JsaXNoZWRDcmVhdG9yc1Jlc3BvbnNlEngKGUdldFB1Ymxpc2hlZENyZWF0b3JEZXRhaWwSLC5w'
+    'dWJsaXJhLnYxLkdldFB1Ymxpc2hlZENyZWF0b3JEZXRhaWxSZXF1ZXN0Gi0ucHVibGlyYS52MS'
+    '5HZXRQdWJsaXNoZWRDcmVhdG9yRGV0YWlsUmVzcG9uc2UScgoXR2V0UHVibGlzaGVkTGFiZWxE'
+    'ZXRhaWwSKi5wdWJsaXJhLnYxLkdldFB1Ymxpc2hlZExhYmVsRGV0YWlsUmVxdWVzdBorLnB1Ym'
+    'xpcmEudjEuR2V0UHVibGlzaGVkTGFiZWxEZXRhaWxSZXNwb25zZRJmChNMaXN0UHVibGlzaGVk'
+    'R2VucmVzEiYucHVibGlyYS52MS5MaXN0UHVibGlzaGVkR2VucmVzUmVxdWVzdBonLnB1Ymxpcm'
+    'EudjEuTGlzdFB1Ymxpc2hlZEdlbnJlc1Jlc3BvbnNlEmAKEUxpc3RQdWJsaXNoZWRUYWdzEiQu'
+    'cHVibGlyYS52MS5MaXN0UHVibGlzaGVkVGFnc1JlcXVlc3QaJS5wdWJsaXJhLnYxLkxpc3RQdW'
+    'JsaXNoZWRUYWdzUmVzcG9uc2USbAoVU2VhcmNoUHVibGlzaGVkU2VyaWVzEigucHVibGlyYS52'
+    'MS5TZWFyY2hQdWJsaXNoZWRTZXJpZXNSZXF1ZXN0GikucHVibGlyYS52MS5TZWFyY2hQdWJsaX'
+    'NoZWRTZXJpZXNSZXNwb25zZRJyChdTZWFyY2hQdWJsaXNoZWRDcmVhdG9ycxIqLnB1YmxpcmEu'
+    'djEuU2VhcmNoUHVibGlzaGVkQ3JlYXRvcnNSZXF1ZXN0GisucHVibGlyYS52MS5TZWFyY2hQdW'
+    'JsaXNoZWRDcmVhdG9yc1Jlc3BvbnNlEmwKFVNlYXJjaFB1Ymxpc2hlZExhYmVscxIoLnB1Ymxp'
+    'cmEudjEuU2VhcmNoUHVibGlzaGVkTGFiZWxzUmVxdWVzdBopLnB1YmxpcmEudjEuU2VhcmNoUH'
+    'VibGlzaGVkTGFiZWxzUmVzcG9uc2USbAoVTGlzdFJlY29tbWVuZGVkU2VyaWVzEigucHVibGly'
+    'YS52MS5MaXN0UmVjb21tZW5kZWRTZXJpZXNSZXF1ZXN0GikucHVibGlyYS52MS5MaXN0UmVjb2'
+    '1tZW5kZWRTZXJpZXNSZXNwb25zZRJyChdMaXN0TXlSZWNvbW1lbmRlZFNlcmllcxIqLnB1Ymxp'
+    'cmEudjEuTGlzdE15UmVjb21tZW5kZWRTZXJpZXNSZXF1ZXN0GisucHVibGlyYS52MS5MaXN0TX'
+    'lSZWNvbW1lbmRlZFNlcmllc1Jlc3BvbnNlEl0KEExpc3RSYW5rZWRTZXJpZXMSIy5wdWJsaXJh'
+    'LnYxLkxpc3RSYW5rZWRTZXJpZXNSZXF1ZXN0GiQucHVibGlyYS52MS5MaXN0UmFua2VkU2VyaW'
+    'VzUmVzcG9uc2USYAoRTGlzdFJlbGF0ZWRTZXJpZXMSJC5wdWJsaXJhLnYxLkxpc3RSZWxhdGVk'
+    'U2VyaWVzUmVxdWVzdBolLnB1YmxpcmEudjEuTGlzdFJlbGF0ZWRTZXJpZXNSZXNwb25zZRJjCh'
+    'JMaXN0U2l0ZW1hcEVudHJpZXMSJS5wdWJsaXJhLnYxLkxpc3RTaXRlbWFwRW50cmllc1JlcXVl'
+    'c3QaJi5wdWJsaXJhLnYxLkxpc3RTaXRlbWFwRW50cmllc1Jlc3BvbnNlEmwKFUxpc3RTaXRlbW'
+    'FwRmlsZVN0YXJ0cxIoLnB1YmxpcmEudjEuTGlzdFNpdGVtYXBGaWxlU3RhcnRzUmVxdWVzdBop'
+    'LnB1YmxpcmEudjEuTGlzdFNpdGVtYXBGaWxlU3RhcnRzUmVzcG9uc2USZgoTTGlzdENhbXBhaW'
+    'duQmFubmVycxImLnB1YmxpcmEudjEuTGlzdENhbXBhaWduQmFubmVyc1JlcXVlc3QaJy5wdWJs'
+    'aXJhLnYxLkxpc3RDYW1wYWlnbkJhbm5lcnNSZXNwb25zZQ==');
 
 const $core.Map<$core.String, $core.dynamic> EpisodeReadServiceBase$json = {
   '1': 'EpisodeReadService',

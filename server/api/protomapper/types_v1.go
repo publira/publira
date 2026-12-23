@@ -234,6 +234,29 @@ func EpisodeFromListMyRecentSeriesRow(row dbmodels.ListMyRecentSeriesDescRow) *p
 	return episode
 }
 
+// EpisodeFromListPublishedEpisodesRow maps an episode of the catalogue-wide
+// list. Backward pages arrive as ListPublishedEpisodesAscRow and are converted
+// to this identical row type by the caller.
+func EpisodeFromListPublishedEpisodesRow(row dbmodels.ListPublishedEpisodesDescRow) *publirattypesv1.Episode {
+	episode := &publirattypesv1.Episode{
+		Id:          row.EpisodeID.String(),
+		PublicId:    row.EpisodePublicID,
+		Title:       row.EpisodeTitle,
+		Locale:      row.EpisodeTitleLocale,
+		OrderIndex:  row.EpisodeOrderIndex,
+		Price:       row.Price,
+		Status:      row.Status,
+		PublishedAt: row.PublishedAt.UTC().Format(time.RFC3339),
+	}
+	if row.ReadingPeriodHours.Valid {
+		episode.ReadingPeriodHours = row.ReadingPeriodHours.Int32
+	}
+	if row.FreeUntil.Valid {
+		episode.FreeUntil = row.FreeUntil.Time.UTC().Format(time.RFC3339)
+	}
+	return episode
+}
+
 // SetEpisodeCampaign puts the campaign open on the episode onto it. The view
 // that answers it has a row with both columns or none.
 func SetEpisodeCampaign(episode *publirattypesv1.Episode, price sql.NullInt32, endsAt sql.NullTime) {
