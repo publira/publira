@@ -41,7 +41,7 @@ func runReconcilePayments(ctx context.Context, logger *slog.Logger, cfg *config.
 		return err
 	}
 	defer db.Close() //nolint:errcheck
-	refuseUnbound(secrets, db)
+	refuseUnsealed(secrets, db)
 
 	return maintenance.PaymentReconciliation{}.Run(ctx, maintenance.Deps{
 		DB:               db,

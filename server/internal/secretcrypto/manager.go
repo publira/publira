@@ -29,9 +29,9 @@ const (
 	// EnvelopeV2Prefix starts every value sealed for a [Binding], which only
 	// that binding opens.
 	EnvelopeV2Prefix = envelopePrefix + separator + envelopeV2 + separator
-	// EnvelopePrefix starts every envelope of either version, so a search for
-	// it finds every sealed value a column or a document holds.
-	EnvelopePrefix = envelopePrefix + separator + "v"
+	// EnvelopePrefix starts every envelope, one of a version only a later
+	// release knows included.
+	EnvelopePrefix = envelopePrefix + separator
 )
 
 var (
@@ -52,38 +52,46 @@ var (
 	// value's own: the same value may open once the question is answered, so a
 	// caller that would give up on a value that does not open retries instead.
 	ErrUnboundUndecided = errors.New("secretcrypto: could not read whether v1 envelopes are refused")
+	// ErrPlaintextRefused is a value in no envelope, opened on an install that
+	// records every value it stores as sealed.
+	ErrPlaintextRefused = errors.New("secretcrypto: a value that is not sealed is refused once every stored value is sealed")
+	// ErrPlaintextUndecided is to [ErrPlaintextRefused] what
+	// [ErrUnboundUndecided] is to [ErrUnboundRefused].
+	ErrPlaintextUndecided = errors.New("secretcrypto: could not read whether values that are not sealed are refused")
 )
 
-// UnboundRefusal reports whether the install refuses v1 envelopes, which it
-// does once it records that every value it stores is sealed as v2.
-type UnboundRefusal func(ctx context.Context) (bool, error)
+// Refusal reports whether the install refuses values of one kind, which it
+// does once it records that it stores none.
+type Refusal func(ctx context.Context) (bool, error)
 
 const (
-	// unboundRecheck is how long a v1 envelope opens on the last answer that
-	// the install has not refused them yet, so an install still holding them
+	// refusalRecheck is how long a value opens on the last answer that the
+	// install has not refused its kind yet, so an install still holding them
 	// asks once a minute rather than once for every value it opens, and an
 	// install that has just refused them does so within a minute without a
 	// restart.
-	unboundRecheck = time.Minute
-	// unboundTimeout bounds the question, which [Manager.DecryptString] asks
+	refusalRecheck = time.Minute
+	// refusalTimeout bounds the question, which [Manager.DecryptString] asks
 	// with no context of its caller's to bound it by.
-	unboundTimeout = 5 * time.Second
+	refusalTimeout = 5 * time.Second
 )
 
 type Manager struct {
 	primaryKeyID string
 	aeadByKeyID  map[string]cipher.AEAD
-	unbound      unboundGate
+	// unbound admits a v1 envelope, and plaintext a value in no envelope.
+	unbound   refusalGate
+	plaintext refusalGate
 }
 
-// unboundGate decides whether a v1 envelope opens. A refusal, once given,
-// stands for as long as the process runs: an install refuses v1 envelopes
-// only once it holds none, and seals nothing as v1 again.
-type unboundGate struct {
+// refusalGate decides whether a value of a kind an earlier release may have
+// stored opens. A refusal, once given, stands for as long as the process runs:
+// an install refuses a kind only once it holds none, and stores none again.
+type refusalGate struct {
 	mu      sync.Mutex
-	refusal UnboundRefusal
+	refusal Refusal
 	refused bool
-	// openUntil is when the last answer that v1 envelopes open runs out.
+	// openUntil is when the last answer that the values open runs out.
 	openUntil time.Time
 }
 
@@ -91,40 +99,53 @@ type unboundGate struct {
 // refusal reports that the install refuses them. Without it, a v1 envelope
 // opens as it did before. On a nil Manager, which opens nothing, it does
 // nothing.
-func (m *Manager) RefuseUnboundWhen(refusal UnboundRefusal) {
-	if m == nil {
-		return
+func (m *Manager) RefuseUnboundWhen(refusal Refusal) {
+	if m != nil {
+		m.unbound.refuseWhen(refusal)
 	}
-	m.unbound.mu.Lock()
-	defer m.unbound.mu.Unlock()
-	m.unbound.refusal = refusal
-	m.unbound.openUntil = time.Time{}
 }
 
-// admitUnbound reports whether a v1 envelope may be opened: nil while the
-// install has not refused them, and [ErrUnboundRefused] once it has. A
-// failure to ask refuses it too, since what it would open may be a value
+// RefusePlaintextWhen has [Manager.DecryptString] refuse a value in no
+// envelope once refusal reports that the install refuses them. Without it,
+// such a value is returned as it is. On a nil Manager, which opens nothing, it
+// does nothing.
+func (m *Manager) RefusePlaintextWhen(refusal Refusal) {
+	if m != nil {
+		m.plaintext.refuseWhen(refusal)
+	}
+}
+
+func (g *refusalGate) refuseWhen(refusal Refusal) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.refusal = refusal
+	g.openUntil = time.Time{}
+}
+
+// admit reports whether a value of the gate's kind may be opened: nil while
+// the install has not refused them, and errRefused once it has. A failure to
+// ask refuses it too, as errUndecided, since what it would open may be a value
 // written in from somewhere else.
-func (g *unboundGate) admitUnbound() error {
+func (g *refusalGate) admit(errRefused, errUndecided error) error {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if g.refused {
-		return ErrUnboundRefused
+		return errRefused
 	}
 	if g.refusal == nil || time.Now().Before(g.openUntil) {
 		return nil
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), unboundTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), refusalTimeout)
 	defer cancel()
 	refused, err := g.refusal(ctx)
 	if err != nil {
-		return fmt.Errorf("%w: %w", ErrUnboundUndecided, err)
+		return fmt.Errorf("%w: %w", errUndecided, err)
 	}
 	if refused {
 		g.refused = true
-		return ErrUnboundRefused
+		return errRefused
 	}
-	g.openUntil = time.Now().Add(unboundRecheck)
+	g.openUntil = time.Now().Add(refusalRecheck)
 	return nil
 }
 
@@ -198,18 +219,23 @@ func (m *Manager) seal(version string, b Binding, nonce []byte, plaintext string
 }
 
 // DecryptString opens value, sealed for b, with whichever configured key
-// sealed it, and returns a value that is no envelope as it is. A v2 envelope
-// sealed for any other binding does not open, and neither does a v1 envelope
-// once the install refuses them, as [Manager.RefuseUnboundWhen] asks.
+// sealed it. A v2 envelope sealed for any other binding does not open, and
+// neither does a v1 envelope once the install refuses them, as
+// [Manager.RefuseUnboundWhen] asks. A value that is no envelope is returned as
+// it is until the install refuses those, as [Manager.RefusePlaintextWhen]
+// asks, an empty one included.
 func (m *Manager) DecryptString(b Binding, value string) (string, error) {
-	if !IsEncryptedEnvelope(value) {
-		return value, nil
-	}
 	if m == nil {
 		return "", ErrUnavailable
 	}
 	if b.Purpose == "" {
 		return "", ErrNoPurpose
+	}
+	if !IsEncryptedEnvelope(value) {
+		if err := m.plaintext.admit(ErrPlaintextRefused, ErrPlaintextUndecided); err != nil {
+			return "", err
+		}
+		return value, nil
 	}
 
 	parts := strings.Split(value, separator)
@@ -220,7 +246,7 @@ func (m *Manager) DecryptString(b Binding, value string) (string, error) {
 	var additionalData []byte
 	switch version {
 	case envelopeV1:
-		if err := m.unbound.admitUnbound(); err != nil {
+		if err := m.unbound.admit(ErrUnboundRefused, ErrUnboundUndecided); err != nil {
 			return "", err
 		}
 	case envelopeV2:

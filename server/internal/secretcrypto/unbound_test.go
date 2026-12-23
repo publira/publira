@@ -76,7 +76,7 @@ func TestDecryptStringAsksAgainAfterAMinute(t *testing.T) {
 			t.Fatalf("DecryptString: %v", err)
 		}
 		r.refused = true
-		time.Sleep(unboundRecheck - time.Second)
+		time.Sleep(refusalRecheck - time.Second)
 		if _, err := mgr.DecryptString(testBinding, sealed); err != nil {
 			t.Fatalf("DecryptString within the minute: %v", err)
 		}

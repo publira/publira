@@ -159,12 +159,13 @@ func (e *commandEnv) secretManager() (*secretcrypto.Manager, error) {
 	return secretcrypto.NewManager(cfg.Encryption.Keys, cfg.Encryption.PrimaryKeyID)
 }
 
-// refuseUnbound has secrets refuse a v1 envelope once db records that every
-// stored value is sealed as v2, as the serving processes do. secrets is what a
-// command opens sealed values with, and nil when it was given no keys.
-func refuseUnbound(secrets any, db *sql.DB) {
+// refuseUnsealed has secrets refuse a v1 envelope, and a value in no envelope,
+// once db records that it stores none, as the serving processes do. secrets is
+// what a command opens sealed values with, and nil when it was given no keys.
+func refuseUnsealed(secrets any, db *sql.DB) {
 	if m, ok := secrets.(*secretcrypto.Manager); ok {
 		m.RefuseUnboundWhen(secretreseal.RefusesUnbound(db))
+		m.RefusePlaintextWhen(secretreseal.RefusesPlaintext(db))
 	}
 }
 

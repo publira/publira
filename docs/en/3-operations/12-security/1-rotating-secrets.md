@@ -2,7 +2,7 @@
 title: Rotating secrets
 description: Replace an install's secret encryption keys, a database role's password, and its signing keys and tokens without losing what they protect.
 published: 2026-10-21
-updated: 2026-12-18
+updated: 2026-12-23
 ---
 
 These procedures replace each secret that [Where each secret may go](./index.md#where-each-secret-may-go) names. Read them before you need them — each is easier to run on a quiet day than during an incident.
@@ -40,7 +40,7 @@ Run `publiractl db reseal` on the administrative login's connection, with the sa
 publiractl db reseal
 ```
 
-It opens every sealed value in the database with the keys in the list and seals each one that names a key other than the primary again with the primary key: the platform's and every tenant's credentials, the two-step verification secret of every member of staff and operator, the token each Sign in with Apple link holds, the Web Push private key, the signing secret of every webhook endpoint, and the ones that outbox entries carry to the worker. A value stored by a release from before every value was bound to the tenant and the setting it belongs to is sealed again as well, even one the primary key sealed, so that it opens nowhere else; it is counted under `RESEALED` on the primary key's line. The values themselves stay the same, so nobody is signed out and nobody has to enter anything again, and the install keeps serving while it runs: a save that arrives meanwhile waits for it, or it for the save, and neither is lost.
+It opens every sealed value in the database with the keys in the list and seals each one that names a key other than the primary again with the primary key: the platform's and every tenant's credentials, the two-step verification secret of every member of staff and operator, the token each Sign in with Apple link holds, the Web Push private key, the signing secret of every webhook endpoint, and the ones that outbox entries carry to the worker. A value stored by a release from before every value was bound to the tenant and the setting it belongs to is sealed again as well, even one the primary key sealed, so that it opens nowhere else; it is counted under `RESEALED` on the primary key's line. A value stored without being sealed at all, such as one written into the database by hand, is sealed too; it is counted on a line of its own, `(not sealed)`, and the log names its column and its row. The values themselves stay the same, so nobody is signed out and nobody has to enter anything again, and the install keeps serving while it runs: a save that arrives meanwhile waits for it, or it for the save, and neither is lost.
 
 It prints one line per key ID that a stored value names:
 
@@ -52,7 +52,7 @@ k2 (primary)  0         3           0
 
 `RESEALED` counts the values that key had sealed and the primary key now seals, `ON PRIMARY` the values the primary key had sealed already, and `UNREADABLE` the values no key in the list opens. To see the same table without writing anything, run `publiractl db reseal --dry-run`.
 
-When it runs without `--dry-run` and exits `0`, `db reseal` also records in the database that every stored value is bound to the tenant and the setting it belongs to. From then on, a value sealed the way earlier releases stored them no longer opens: the install stores none any more, so such a value can only have been written into the database from elsewhere, such as from a backup taken before. Every process refuses it within a minute, without a restart, and a later `db reseal` counts it under `UNREADABLE` and leaves it as it is; it has to be entered again where it was saved. An install upgraded from a release from before every value was bound can run `db reseal` for this alone, without rotating a key.
+When it runs without `--dry-run` and exits `0`, `db reseal` also records in the database that every stored value is sealed, and bound to the tenant and the setting it belongs to. From then on, a value that is not sealed, or that is sealed the way earlier releases stored them, no longer opens: the install stores none any more, so such a value can only have been written into the database from elsewhere, such as from a backup taken before. Every process refuses it within a minute, without a restart, and a later `db reseal` counts it under `UNREADABLE` and leaves it as it is; it has to be entered again where it was saved. An install that last ran `db reseal` on v0.9.2 or earlier, or never has, can run it for this alone, without rotating a key.
 
 On a [Docker Compose](../../2-deployments/3-docker-compose.md) install, the `publiractl` service already has the administrative connection and the keys from `.env`:
 

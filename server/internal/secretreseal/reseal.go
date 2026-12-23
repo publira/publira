@@ -1,9 +1,10 @@
-// Package secretreseal moves every sealed value the database holds onto the
-// primary encryption key. A value moves when it is saved again, and some never
+// Package secretreseal moves every secret the database holds onto the primary
+// encryption key. A value moves when it is saved again, and some never
 // are: a member of staff's authenticator secret, the refresh token of a Sign in
 // with Apple link, the Web Push key pair. Until every one of them has moved,
 // the key that sealed it cannot be taken out of the configuration, which is
-// what rotating a key after a leak is for.
+// what rotating a key after a leak is for. A value stored without being sealed
+// is sealed on the way, so that every stored secret can be said to be.
 package secretreseal
 
 import (
@@ -171,9 +172,14 @@ type Counts struct {
 // that names no key ID at all is counted under "".
 type Report struct {
 	Keys map[string]Counts
-	// unbound is the v1 envelopes a pass sealed again, or a dry run would
-	// have.
-	unbound int
+	// Plaintext is the values stored in no envelope: Resealed the ones a run
+	// sealed, or a dry run would have, and Unreadable the ones it left as they
+	// are, because their binding is not known or because db records that it
+	// holds none.
+	Plaintext Counts
+	// superseded is the v1 envelopes and the plaintext values a pass sealed,
+	// or a dry run would have.
+	superseded int
 }
 
 // addResealed adds what a later pass sealed again and left unreadable to r.
@@ -189,11 +195,13 @@ func (r *Report) addResealed(pass Report) {
 			total.Unreadable += c.Unreadable
 		})
 	}
+	r.Plaintext.Resealed += pass.Plaintext.Resealed
+	r.Plaintext.Unreadable += pass.Plaintext.Unreadable
 }
 
 // Unreadable is the number of values a run left as they are.
 func (r Report) Unreadable() int {
-	n := 0
+	n := r.Plaintext.Unreadable
 	for _, c := range r.Keys {
 		n += c.Unreadable
 	}
@@ -277,7 +285,7 @@ func SealedColumns(ctx context.Context, db *sql.DB) ([]Column, error) {
 // sealed in a v2 envelope, after which [secretcrypto.Manager.DecryptString]
 // refuses a v1 envelope. Every app role may read the record, and none may
 // write it.
-func RefusesUnbound(db *sql.DB) secretcrypto.UnboundRefusal {
+func RefusesUnbound(db *sql.DB) secretcrypto.Refusal {
 	return func(ctx context.Context) (bool, error) {
 		var refused bool
 		// Qualified, so that a temporary table of the same name, which any
@@ -287,24 +295,38 @@ func RefusesUnbound(db *sql.DB) secretcrypto.UnboundRefusal {
 	}
 }
 
+// RefusesPlaintext reports whether db records that every value it stores is
+// sealed, after which [secretcrypto.Manager.DecryptString] refuses one that is
+// not. It is a record of its own beside [RefusesUnbound]'s, which a run of an
+// earlier release wrote without looking for such a value.
+func RefusesPlaintext(db *sql.DB) secretcrypto.Refusal {
+	return func(ctx context.Context) (bool, error) {
+		var refused bool
+		err := db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM public.secret_seal_state WHERE plaintext_refused_at IS NOT NULL)`).Scan(&refused)
+		return refused, err
+	}
+}
+
 // Run opens every sealed value in every column [SealedColumns] lists and seals
 // the ones a key other than the primary sealed again with the primary key, in
-// place and with the same plaintext. A value no configured key opens is
-// logged, counted, and left as it is. It runs beside the serving processes:
+// place and with the same plaintext. A value stored in no envelope is logged,
+// counted, and sealed the same way. A value no configured key opens is logged,
+// counted, and left as it is. It runs beside the serving processes:
 // each batch locks the rows it rewrites until it commits, so a save that
 // arrives meanwhile waits for it rather than being overwritten by it.
 //
 // A run that writes and leaves no value unreadable records that db holds no v1
-// envelope, as [RefusesUnbound] reads: the processes of this release and
-// later seal none, so a v1 envelope that turns up afterwards was written in
-// from somewhere else. A run after that counts one as unreadable rather than
-// sealing it again for the row it was written into.
+// envelope and no value in no envelope, as [RefusesUnbound] and
+// [RefusesPlaintext] read: the processes of this release and later store
+// neither, so one that turns up afterwards was written in from somewhere else.
+// A run after that counts one as unreadable rather than sealing it for the row
+// it was written into.
 //
 // A value copied while a pass runs, as an unlink copies a link's Apple refresh
 // token into the outbox event that revokes it, can land in a column the pass
-// has already read. Every such copy is of a v1 envelope still stored, so the
-// run passes over every column again until a pass meets no v1 envelope, and
-// records the refusal only then.
+// has already read. Every such copy is of a value the run had yet to seal, so
+// the run passes over every column again until a pass meets none, and records
+// the refusals only then.
 func Run(ctx context.Context, db *sql.DB, sealer Sealer, opts Options) (Report, error) {
 	if opts.BatchSize <= 0 {
 		opts.BatchSize = DefaultBatchSize
@@ -320,19 +342,21 @@ func Run(ctx context.Context, db *sql.DB, sealer Sealer, opts Options) (Report, 
 	if err != nil {
 		return Report{}, fmt.Errorf("read whether v1 envelopes are refused: %w", err)
 	}
-	if refused {
-		sealer = refusingUnbound{sealer}
+	refusedPlaintext, err := RefusesPlaintext(db)(ctx)
+	if err != nil {
+		return Report{}, fmt.Errorf("read whether values that are not sealed are refused: %w", err)
 	}
+	sealer = refusing{Sealer: sealer, unbound: refused, plaintext: refusedPlaintext}
 	report, err := resealColumns(ctx, db, sealer, opts, columns)
 	if err != nil || opts.DryRun {
 		return report, err
 	}
-	for last, passes := report, 1; last.unbound > 0; passes++ {
+	for last, passes := report, 1; last.superseded > 0; passes++ {
 		if last.Unreadable() > 0 {
 			return report, nil
 		}
 		if passes == maxPasses {
-			return report, fmt.Errorf("each of %d passes sealed again a v1 envelope copied while it ran, so the refusal of them is not recorded; run db reseal again", passes)
+			return report, fmt.Errorf("each of %d passes sealed a value copied while it ran, so it is not recorded that every value is sealed; run db reseal again", passes)
 		}
 		if last, err = resealColumns(ctx, db, sealer, opts, columns); err != nil {
 			return report, err
@@ -342,14 +366,17 @@ func Run(ctx context.Context, db *sql.DB, sealer Sealer, opts Options) (Report, 
 	if report.Unreadable() > 0 {
 		return report, nil
 	}
-	if _, err := db.ExecContext(ctx, `INSERT INTO public.secret_seal_state DEFAULT VALUES ON CONFLICT (singleton) DO NOTHING`); err != nil {
-		return report, fmt.Errorf("record that every sealed value is bound: %w", err)
+	if _, err := db.ExecContext(ctx, `
+		INSERT INTO public.secret_seal_state AS state (plaintext_refused_at) VALUES (now())
+		ON CONFLICT (singleton) DO UPDATE SET plaintext_refused_at = EXCLUDED.plaintext_refused_at
+		WHERE state.plaintext_refused_at IS NULL`); err != nil {
+		return report, fmt.Errorf("record that every stored value is sealed and bound: %w", err)
 	}
 	return report, nil
 }
 
-// maxPasses bounds the passes a run makes to meet no v1 envelope. The first
-// seals every stored one again, and the second the copies taken from them
+// maxPasses bounds the passes a run makes to meet no v1 envelope and no
+// plaintext. The first seals every stored one, and the second the copies taken from them
 // while the first ran; a third meets one only if a copy was taken before the
 // first sealed its source and committed after the second read its column.
 const maxPasses = 3
@@ -365,14 +392,20 @@ func resealColumns(ctx context.Context, db *sql.DB, sealer Sealer, opts Options,
 	return report, nil
 }
 
-// refusingUnbound is a [Sealer] that opens no v1 envelope.
-type refusingUnbound struct {
+// refusing is a [Sealer] that opens no value of a kind db records that it
+// holds none of.
+type refusing struct {
 	Sealer
+	unbound   bool
+	plaintext bool
 }
 
-func (s refusingUnbound) DecryptString(b secretcrypto.Binding, value string) (string, error) {
-	if strings.HasPrefix(value, secretcrypto.EnvelopeV1Prefix) {
+func (s refusing) DecryptString(b secretcrypto.Binding, value string) (string, error) {
+	if s.unbound && strings.HasPrefix(value, secretcrypto.EnvelopeV1Prefix) {
 		return "", secretcrypto.ErrUnboundRefused
+	}
+	if s.plaintext && !secretcrypto.IsEncryptedEnvelope(value) {
+		return "", secretcrypto.ErrPlaintextRefused
 	}
 	return s.Sealer.DecryptString(b, value)
 }
@@ -393,23 +426,28 @@ func resealColumn(ctx context.Context, db *sql.DB, sealer Sealer, opts Options, 
 	case b.events != nil:
 		kind = "event_type"
 	}
-	// Rows are walked in key order, a batch at a time, and only those whose
-	// value holds an envelope are read. A dry run takes no lock.
+	// Every row of a column named for holding sealed values may hold one that
+	// was never sealed, so what such a row holds does not narrow the walk. An
+	// outbox payload holds one only under a member named the same way.
+	holds := column + " IS NOT NULL"
+	if !c.sealsEveryString() {
+		holds = column + `::text LIKE '%\` + sealedSuffix + `":%'`
+	}
+	// Rows are walked in key order, a batch at a time. A dry run takes no lock.
 	selectBatch := fmt.Sprintf(
 		`SELECT %[3]s::text AS row_key, %[5]s AS row_tenant, coalesce(%[6]s::text, '') AS row_kind, %[2]s::text AS row_value FROM %[1]s
-		 WHERE ($1::text IS NULL OR %[3]s > $1::text::%[4]s) AND %[2]s::text LIKE $2
-		 ORDER BY %[3]s LIMIT $3`,
-		table, column, key, c.KeyType, tenant, kind)
+		 WHERE ($1::text IS NULL OR %[3]s > $1::text::%[4]s) AND %[7]s
+		 ORDER BY %[3]s LIMIT $2`,
+		table, column, key, c.KeyType, tenant, kind, holds)
 	if !opts.DryRun {
 		selectBatch += " FOR UPDATE"
 	}
 	update := fmt.Sprintf(`UPDATE %[1]s SET %[2]s = $1::text::%[4]s WHERE %[3]s = $2::text::%[5]s`,
 		table, column, key, c.Type, c.KeyType)
-	pattern := "%" + secretcrypto.EnvelopePrefix + "%"
 
 	var after sql.NullString
 	for {
-		n, last, err := resealBatch(ctx, db, opts, selectBatch, update, pattern, after, func(r sealedRow) (string, bool, error) {
+		n, last, err := resealBatch(ctx, db, opts, selectBatch, update, after, func(r sealedRow) (string, bool, error) {
 			return resealValue(sealer, opts.Logger, report, c, b, r)
 		})
 		if err != nil {
@@ -429,7 +467,7 @@ func resealBatch(
 	ctx context.Context,
 	db *sql.DB,
 	opts Options,
-	selectBatch, update, pattern string,
+	selectBatch, update string,
 	after sql.NullString,
 	reseal func(sealedRow) (string, bool, error),
 ) (int, string, error) {
@@ -439,7 +477,7 @@ func resealBatch(
 	}
 	defer tx.Rollback() //nolint:errcheck
 
-	rows, err := tx.QueryContext(ctx, selectBatch, after, pattern, opts.BatchSize)
+	rows, err := tx.QueryContext(ctx, selectBatch, after, opts.BatchSize)
 	if err != nil {
 		return 0, "", err
 	}
@@ -479,20 +517,17 @@ func resealBatch(
 	return len(batch), batch[len(batch)-1].key, nil
 }
 
-// resealValue is value with every envelope in it sealed with the primary key,
-// and whether that changed anything. A text column holds one envelope; a jsonb
+// resealValue is value with every secret in it sealed with the primary key,
+// and whether that changed anything. A text column holds one secret; a jsonb
 // column holds one per sealed string value, as [Column.sealsEveryString] tells
-// them apart. b says what each envelope in r is sealed for.
+// them apart. b says what each secret in r is sealed for.
 func resealValue(sealer Sealer, logger *slog.Logger, report *Report, c Column, b binding, r sealedRow) (string, bool, error) {
 	rowKey, value := r.key, r.value
-	open := func(path, envelope string) (string, error) {
-		return resealEnvelope(sealer, logger, report, c, b, r, path, envelope)
+	reseal := func(path, stored string) (string, error) {
+		return resealSecret(sealer, logger, report, c, b, r, path, stored)
 	}
 	if !c.isDocument() {
-		if !secretcrypto.IsEncryptedEnvelope(value) {
-			return value, false, nil
-		}
-		resealed, err := open("", value)
+		resealed, err := reseal("", value)
 		if err != nil {
 			return "", false, err
 		}
@@ -505,7 +540,7 @@ func resealValue(sealer Sealer, logger *slog.Logger, report *Report, c Column, b
 	if err := decoder.Decode(&doc); err != nil {
 		return "", false, fmt.Errorf("decode the document of row %s: %w", rowKey, err)
 	}
-	doc, changed, err := resealDocument(doc, "$", c.sealsEveryString(), open)
+	doc, changed, err := resealDocument(doc, "$", c.sealsEveryString(), reseal)
 	if err != nil {
 		return "", false, err
 	}
@@ -521,22 +556,22 @@ func resealValue(sealer Sealer, logger *slog.Logger, report *Report, c Column, b
 	return strings.TrimSuffix(out.String(), "\n"), true, nil
 }
 
-// resealDocument walks a decoded JSON document and passes every sealed string
-// that is an envelope, with its JSON path, to open. A string is sealed when
-// sealed is true, which it is for the whole document of a column named for
-// holding sealed values and for whatever a member named that way holds.
-func resealDocument(node any, path string, sealed bool, open func(path, envelope string) (string, error)) (any, bool, error) {
+// resealDocument walks a decoded JSON document and passes every string that is
+// to be sealed, with its JSON path, to reseal. sealed says that node is, as the
+// whole document of a column named for holding sealed values is, and whatever a
+// member named that way holds.
+func resealDocument(node any, path string, sealed bool, reseal func(path, stored string) (string, error)) (any, bool, error) {
 	switch v := node.(type) {
 	case string:
-		if !sealed || !secretcrypto.IsEncryptedEnvelope(v) {
+		if !sealed {
 			return v, false, nil
 		}
-		resealed, err := open(path, v)
+		resealed, err := reseal(path, v)
 		return resealed, resealed != v, err
 	case map[string]any:
 		changed := false
 		for k, child := range v {
-			next, c, err := resealDocument(child, path+"."+k, sealed || strings.HasSuffix(k, sealedSuffix), open)
+			next, c, err := resealDocument(child, path+"."+k, sealed || strings.HasSuffix(k, sealedSuffix), reseal)
 			if err != nil {
 				return nil, false, err
 			}
@@ -547,7 +582,7 @@ func resealDocument(node any, path string, sealed bool, open func(path, envelope
 	case []any:
 		changed := false
 		for i, child := range v {
-			next, c, err := resealDocument(child, fmt.Sprintf("%s[%d]", path, i), sealed, open)
+			next, c, err := resealDocument(child, fmt.Sprintf("%s[%d]", path, i), sealed, reseal)
 			if err != nil {
 				return nil, false, err
 			}
@@ -560,40 +595,61 @@ func resealDocument(node any, path string, sealed bool, open func(path, envelope
 	}
 }
 
-// resealEnvelope opens envelope, the value at path in r, and returns it sealed
-// with the primary key for the same binding, or as it is when the primary key
-// sealed it already, when it does not open, or when what it is sealed for is
-// not known.
-func resealEnvelope(sealer Sealer, logger *slog.Logger, report *Report, c Column, b binding, r sealedRow, path, envelope string) (string, error) {
+// resealSecret opens stored, the value at path in r, and returns it sealed with
+// the primary key for the same binding, or as it is when the primary key sealed
+// it already, when it does not open, or when what it is sealed for is not
+// known. A blank value holds no secret, and is left as it is without being
+// counted.
+func resealSecret(sealer Sealer, logger *slog.Logger, report *Report, c Column, b binding, r sealedRow, path, stored string) (string, error) {
+	trimmed := strings.TrimSpace(stored)
+	if trimmed == "" {
+		return stored, nil
+	}
 	rowKey := r.key
-	keyID, _ := secretcrypto.EnvelopeKeyID(envelope)
-	attrs := []any{"column", c.String(), c.Key, rowKey, "key_id", keyID}
+	attrs := []any{"column", c.String(), c.Key, rowKey}
 	if path != "" {
 		attrs = append(attrs, "path", path)
 	}
+	enveloped := strings.HasPrefix(trimmed, secretcrypto.EnvelopePrefix)
+	count := func(add func(*Counts)) { add(&report.Plaintext) }
+	if enveloped {
+		keyID, _ := secretcrypto.EnvelopeKeyID(stored)
+		attrs = append(attrs, "key_id", keyID)
+		count = func(add func(*Counts)) { report.add(keyID, add) }
+	}
+	if enveloped && !secretcrypto.IsEncryptedEnvelope(stored) {
+		// Sealing it as plaintext would bury a later release's envelope in one
+		// that opens to it rather than to the secret.
+		count(func(c *Counts) { c.Unreadable++ })
+		logger.Warn("left a value in an envelope this release does not know as it is", attrs...)
+		return stored, nil
+	}
 	bound, ok := b.bindingOf(r, path)
 	if !ok {
-		report.add(keyID, func(c *Counts) { c.Unreadable++ })
-		logger.Warn("left a sealed value whose binding is not known as it is", attrs...)
-		return envelope, nil
+		count(func(c *Counts) { c.Unreadable++ })
+		logger.Warn("left a value whose binding is not known as it is", attrs...)
+		return stored, nil
 	}
-	plaintext, err := sealer.DecryptString(bound, envelope)
+	plaintext, err := sealer.DecryptString(bound, stored)
 	if err != nil {
-		report.add(keyID, func(c *Counts) { c.Unreadable++ })
-		logger.Warn("left a sealed value that does not open as it is", append(attrs, "error", err)...)
-		return envelope, nil
+		count(func(c *Counts) { c.Unreadable++ })
+		logger.Warn("left a value that does not open as it is", append(attrs, "error", err)...)
+		return stored, nil
 	}
-	if sealer.EncryptedWithPrimary(envelope) {
-		report.add(keyID, func(c *Counts) { c.Current++ })
-		return envelope, nil
+	if sealer.EncryptedWithPrimary(stored) {
+		count(func(c *Counts) { c.Current++ })
+		return stored, nil
 	}
 	resealed, err := sealer.EncryptString(bound, plaintext)
 	if err != nil {
 		return "", fmt.Errorf("seal the value of row %s with the primary key: %w", rowKey, err)
 	}
-	report.add(keyID, func(c *Counts) { c.Resealed++ })
-	if strings.HasPrefix(envelope, secretcrypto.EnvelopeV1Prefix) {
-		report.unbound++
+	count(func(c *Counts) { c.Resealed++ })
+	if !enveloped {
+		logger.Warn("found a value that is not sealed", attrs...)
+	}
+	if !enveloped || strings.HasPrefix(stored, secretcrypto.EnvelopeV1Prefix) {
+		report.superseded++
 	}
 	return resealed, nil
 }

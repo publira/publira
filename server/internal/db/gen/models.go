@@ -1380,8 +1380,9 @@ type RoyaltyUncarriedSubscriptionRefund struct {
 }
 
 type SecretSealState struct {
-	Singleton   bool      `json:"singleton"`
-	V1RefusedAt time.Time `json:"v1_refused_at"`
+	Singleton          bool         `json:"singleton"`
+	V1RefusedAt        time.Time    `json:"v1_refused_at"`
+	PlaintextRefusedAt sql.NullTime `json:"plaintext_refused_at"`
 }
 
 type Series struct {

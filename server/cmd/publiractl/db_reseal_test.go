@@ -133,9 +133,43 @@ func TestDBResealExitsOneOnAValueNoKeyOpens(t *testing.T) {
 	if want := "KEY ID  RESEALED  ON PRIMARY  UNREADABLE\nk0      0         0           1\n"; stdout != want {
 		t.Fatalf("reseal printed\n%s\nwant\n%s", stdout, want)
 	}
-	for _, want := range []string{"user_mfa_totp.secret_encrypted", "1 sealed values did not open"} {
+	for _, want := range []string{"user_mfa_totp.secret_encrypted", "1 stored secrets did not open"} {
 		if !strings.Contains(stderr, want) {
 			t.Fatalf("stderr does not name %q:\n%s", want, stderr)
 		}
+	}
+}
+
+func TestDBResealSealsAndReportsAValueStoredUnsealed(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+	t.Setenv("PUBLIRA_DB_URL", pg.URL)
+	ctx := context.Background()
+	tenant := pg.SeedTenant(t, "TENANT001", "tenant.example.com", "Tenant")
+	admin := pg.SeedTenantAdmin(t, tenant.ID, "ADMIN0000001", "admin@example.com", "Admin")
+	if _, err := pg.DB.ExecContext(ctx,
+		`INSERT INTO user_mfa_totp (user_id, tenant_id, secret_encrypted) VALUES ($1, $2, 'TOTPSECRET')`,
+		admin.ID, tenant.ID); err != nil {
+		t.Fatalf("seed user_mfa_totp: %v", err)
+	}
+
+	setResealKeys(t, "k1", "k1")
+	code, stdout, stderr := dbCommand(t, "reseal")
+	if code != 0 {
+		t.Fatalf("reseal: exit code = %d\n%s", code, stderr)
+	}
+	if want := "KEY ID        RESEALED  ON PRIMARY  UNREADABLE\n(not sealed)  1         0           0\n"; stdout != want {
+		t.Fatalf("reseal printed\n%s\nwant\n%s", stdout, want)
+	}
+
+	if _, err := pg.DB.ExecContext(ctx, `UPDATE user_mfa_totp SET secret_encrypted = 'WRITTENIN'`); err != nil {
+		t.Fatalf("update user_mfa_totp: %v", err)
+	}
+	code, stdout, stderr = dbCommand(t, "reseal")
+	if code != 1 {
+		t.Fatalf("second reseal: exit code = %d, want 1\n%s", code, stderr)
+	}
+	if want := "KEY ID        RESEALED  ON PRIMARY  UNREADABLE\n(not sealed)  0         0           1\n"; stdout != want {
+		t.Fatalf("second reseal printed\n%s\nwant\n%s", stdout, want)
 	}
 }

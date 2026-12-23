@@ -10,9 +10,10 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-// secret_seal_state is what refuses a v1 envelope, so every role that opens a
-// sealed value reads it, and none can take the refusal back: a connection that
-// can write a sealed value into a row could otherwise clear the record first.
+// secret_seal_state is what refuses a v1 envelope and a value that is not
+// sealed, so every role that opens a sealed value reads it, and none can take
+// the refusal back: a connection that can write a value into a row could
+// otherwise clear the record first.
 func TestAppRolesReadButCannotWriteTheSecretSealState(t *testing.T) {
 	pg := testutil.StartIsolatedPostgres(t)
 	t.Parallel()
@@ -20,7 +21,7 @@ func TestAppRolesReadButCannotWriteTheSecretSealState(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	if _, err := pg.DB.ExecContext(ctx, "INSERT INTO secret_seal_state DEFAULT VALUES"); err != nil {
+	if _, err := pg.DB.ExecContext(ctx, "INSERT INTO secret_seal_state (plaintext_refused_at) VALUES (now())"); err != nil {
 		t.Fatalf("record the refusal as the schema's owner: %v", err)
 	}
 
@@ -37,6 +38,9 @@ func TestAppRolesReadButCannotWriteTheSecretSealState(t *testing.T) {
 		}
 		if !refused {
 			t.Errorf("%s reads no refusal, want the one recorded", role)
+		}
+		if refused, err := secretreseal.RefusesPlaintext(conn)(ctx); err != nil || !refused {
+			t.Errorf("%s reads the refusal of unsealed values as %t, %v; want the one recorded", role, refused, err)
 		}
 		assertRefused(t, ctx, conn, role, "DELETE FROM secret_seal_state")
 		assertRefused(t, ctx, conn, role, "INSERT INTO secret_seal_state DEFAULT VALUES ON CONFLICT DO NOTHING")
@@ -55,7 +59,7 @@ func TestTheSecretSealStateIsNotShadowedByATemporaryTable(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	if _, err := pg.DB.ExecContext(ctx, "INSERT INTO secret_seal_state DEFAULT VALUES"); err != nil {
+	if _, err := pg.DB.ExecContext(ctx, "INSERT INTO secret_seal_state (plaintext_refused_at) VALUES (now())"); err != nil {
 		t.Fatalf("record the refusal as the schema's owner: %v", err)
 	}
 	admin := pg.OpenAdminDB(t)
@@ -71,5 +75,8 @@ func TestTheSecretSealStateIsNotShadowedByATemporaryTable(t *testing.T) {
 	}
 	if !refused {
 		t.Fatal("the temporary table answered that v1 envelopes still open")
+	}
+	if refused, err := secretreseal.RefusesPlaintext(admin)(ctx); err != nil || !refused {
+		t.Fatalf("the refusal of unsealed values = %t, %v; want the one recorded", refused, err)
 	}
 }

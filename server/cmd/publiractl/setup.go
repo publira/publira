@@ -222,7 +222,7 @@ func (r *setupRun) run(ctx context.Context) error {
 		return err
 	}
 	defer db.Close() //nolint:errcheck
-	refuseUnbound(secrets, db)
+	refuseUnsealed(secrets, db)
 	r.db = db
 
 	for _, step := range []func(context.Context) error{r.platformStep, r.storageStep, r.searchStep, r.smtpStep, r.webPushStep, r.tenantStep} {
