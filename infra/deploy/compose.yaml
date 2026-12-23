@@ -346,9 +346,9 @@ services:
 
   # Run by hand, never kept running: `docker compose run --rm publiractl <command>`.
   # The `db` commands connect as the superuser; every other command as the
-  # role it names. The role passwords are mounted as files for
-  # `db roles`, and the object store's secret key for `setup`, since
-  # publiractl never takes a secret from its environment.
+  # role it names. The role passwords, which `db roles` and `setup` store, and
+  # the object store's secret key, which `setup` stores, are mounted as files
+  # for the `--<name>-file` flag each is given through.
   publiractl:
     image: ${PUBLIRA_IMAGE_REGISTRY:?}/publiractl:${PUBLIRA_IMAGE_TAG:?}
     profiles: [publiractl]
