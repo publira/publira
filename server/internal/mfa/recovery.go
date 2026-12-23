@@ -14,7 +14,8 @@ const (
 
 	// recoveryCodeLength is the number of alphabet characters per code, split
 	// into two groups for reading aloud and copying by hand. Ten characters
-	// out of a 32-symbol alphabet is 50 bits, far past guessing.
+	// out of a 30-symbol alphabet is about 49 bits, far past guessing at a
+	// login.
 	recoveryCodeLength = 10
 	recoveryGroupSize  = 5
 
@@ -84,8 +85,10 @@ func NormalizeRecoveryCode(code string) string {
 	}, strings.TrimSpace(code))
 }
 
-// HashRecoveryCode hashes a code for storage with bcrypt, whose cost is paid
-// at most RecoveryCodeCount times on a login that uses one.
+// HashRecoveryCode hashes a code for storage with bcrypt, a slow hash, because
+// a code is short enough that a fast one would let whoever holds a leaked hash
+// find it by trying every code. The cost is paid at most RecoveryCodeCount
+// times on a login that uses one.
 func HashRecoveryCode(code string) (string, error) {
 	hash, err := bcrypt.GenerateFromPassword([]byte(NormalizeRecoveryCode(code)), bcrypt.DefaultCost)
 	if err != nil {
