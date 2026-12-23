@@ -40,6 +40,7 @@ The props types, hooks, and helpers of a tree are in the same namespace (`Field.
 | Subpath | Namespace | Parts | What it is |
 | --- | --- | --- | --- |
 | [`action-form`](./src/action-form) | `ActionForm` | `Root`, `Submit`, `Idle`, `Pending`, `Fieldset`, `FieldError`, `useState`, `useSettled` | a `<form>` around `useActionState`, for a Server Action |
+| [`auto-refresh`](./src/auto-refresh) | `AutoRefresh` | `Root`, `Button` | refreshes the route while a worker's job is unfinished, and offers a button once it has stopped |
 | [`card`](./src/card) | `Card` | `Root`, `Header`, `Title`, `Description`, `Content`, `Footer` | a card |
 | [`chart`](./src/chart) | `Chart` | `Root`, `Bars`, `StackedBars`, `Line`, `Steps`, `Legend`, `LegendItem`, `Axis`, `AxisLabel`, `Caption` | a small chart of one series of figures, or of two stacked, drawn as inline SVG |
 | [`combobox`](./src/combobox) | `Combobox` | `Root`, `Input`, `Popup`, `Empty`, `Items` | searchable single selection |

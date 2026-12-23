@@ -5730,6 +5730,8 @@
       "limit_reached": "Five periods are already waiting to be reconciled, the most there may be at once. Start this one once one of them has finished.",
       "list_error": "Could not display the reconciliations",
       "list_failed": "Could not load the reconciliations. Please try again later.",
+      "refresh_stopped": "This list has stopped refreshing on its own.",
+      "check_again": "Check again",
       "item_label": "reconciliations",
       "empty_title": "No reconciliations yet.",
       "empty_description": "Choose a period above and select Reconcile. A reconciliation runs against each payment provider and store that is ready.",
@@ -9571,11 +9573,13 @@
         "url": "URL",
         "index": "Index alias",
         "since": "Since",
-        "building": "The {$engine} index is being built for the saved settings. Until it's ready, the search keeps answering from {$serving}. This page checks again every few seconds.",
+        "building": "The {$engine} index is being built for the saved settings. Until it's ready, the search keeps answering from {$serving}. This page checks again on its own for the first few minutes.",
         "failed": "The {$engine} index couldn't be built, so the search is still answering from {$serving}. The build is tried again every 30 seconds. Fix the engine, or change the settings below.",
         "failed_at": "Last failed at {$time}.",
-        "rebuilding": "A new {$engine} index is being built with the saved text analysis. Until it's ready, the search keeps answering from the current index. This page checks again every few seconds.",
-        "rebuild_failed": "The new {$engine} index couldn't be built, so the search is still answering from the current index. The build is tried again every 30 seconds. Fix the engine, or change the settings below."
+        "rebuilding": "A new {$engine} index is being built with the saved text analysis. Until it's ready, the search keeps answering from the current index. This page checks again on its own for the first few minutes.",
+        "rebuild_failed": "The new {$engine} index couldn't be built, so the search is still answering from the current index. The build is tried again every 30 seconds. Fix the engine, or change the settings below.",
+        "refresh_stopped": "This page has stopped checking on its own.",
+        "check_again": "Check again"
       },
       "form": {
         "engine_legend": "Engine",

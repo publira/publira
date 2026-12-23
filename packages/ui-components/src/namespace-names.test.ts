@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import * as ActionForm from "./action-form";
+import * as AutoRefresh from "./auto-refresh";
 import * as Card from "./card";
 import * as Chart from "./chart";
 import * as Combobox from "./combobox";
@@ -25,6 +26,7 @@ import * as Toast from "./toast";
 
 const namespaces = {
   ActionForm,
+  AutoRefresh,
   Card,
   Chart,
   Combobox,
