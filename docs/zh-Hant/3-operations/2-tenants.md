@@ -2,8 +2,8 @@
 title: 租戶
 description: 建立租戶、選擇它的網域、主控台主機與圖片主機、之後變更它們，以及暫停或刪除租戶。
 published: 2026-11-03
-updated: 2026-11-28
-source_updated: 2026-11-28
+updated: 2026-12-23
+source_updated: 2026-12-23
 ---
 
 安裝實例服務的每個出版社都是一個租戶，在自己的網域上有一個公開網站，並在第二個主機名稱上有一個主控台。第一個租戶是由`publiractl setup`建立的。本頁說明如何新增下一個租戶，以及之後可以變更租戶的哪些內容。
@@ -80,6 +80,23 @@ publiractl tenant create \
 邀請由`publira worker`寄送，它必須在執行中，而且平台的SMTP設定必須已儲存。不寄送郵件的安裝實例，則改以`publiractl tenant admin create`為租戶建立第一位管理員，詳見[租戶的工作人員](./3-tenant-staff.md#不使用郵件建立帳戶)。
 
 管理員登入之後，租戶其餘的設定（網站、品牌形象、付款，以及其他工作人員）都從它的主控台進行。
+
+## 尋找租戶
+
+`publiractl`的其他指令以`--tenant`指定要操作的租戶，可以寫網域或公開ID。`publiractl tenant list`會印出這兩項，以及每個租戶的名稱、狀態與建立時間，最新建立的排在最前面：
+
+```bash
+publiractl tenant list --domain comics
+```
+
+`--name`只保留名稱中包含所給文字的租戶，`--domain`只保留網域中包含所給文字的租戶，兩者都不區分大小寫。兩者都指定時，會印出同時符合兩個條件的租戶；都不指定時，會印出所有租戶。`--domain`只查看網站所用的網域，不查看主控台主機或圖片主機。
+
+指令碼可以用`--format json`讀取清單。它會印出一個陣列，每個租戶對應一個物件，包含`public_id`、`name`、`status`、`domain`、`admin_domain`、`image_domain`、`timezone`、`default_locale`、`supported_locales`與`created_at`。沒有專屬主控台主機或圖片主機的租戶，其`admin_domain`或`image_domain`為`null`。沒有相符的租戶時，陣列為空，指令仍然成功，因此只需要一個租戶的指令碼要檢查得到了幾個：
+
+```bash
+publiractl tenant list --domain comics.example.com --format json |
+  jq -r 'if length == 1 then .[0].public_id else error("expected one tenant, got \(length)") end'
+```
 
 ## 變更租戶
 

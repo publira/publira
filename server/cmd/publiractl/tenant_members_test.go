@@ -490,7 +490,7 @@ func TestTenantUsageListsItsGroups(t *testing.T) {
 	if code := run(t.Context(), []string{"tenant"}, &stderr); code != 2 {
 		t.Fatalf("exit code = %d, want 2", code)
 	}
-	for _, want := range []string{"show", "update", "suspend", "resume", "member", "invite", "admin"} {
+	for _, want := range []string{"list", "show", "update", "suspend", "resume", "member", "invite", "admin"} {
 		if !regexp.MustCompile(`(?m)^  ` + want + `\s`).MatchString(stderr.String()) {
 			t.Fatalf("usage = %q, want %q", stderr.String(), want)
 		}

@@ -2,8 +2,8 @@
 title: テナント
 description: テナントを作成してドメイン、管理画面のホスト名、画像ホストを決める方法と、作成後の変更、停止、削除の方法を説明します。
 published: 2026-10-29
-updated: 2026-11-28
-source_updated: 2026-11-28
+updated: 2026-12-23
+source_updated: 2026-12-23
 ---
 
 インストールが受け持つ出版社は、1社ごとに1つのテナントになります。テナントは独自のドメインで公開サイトを公開し、別のホスト名で管理画面を開きます。最初のテナントは`publiractl setup`で作成済みです。このページでは、2つ目以降のテナントを追加する方法と、作成後にテナントの何を変更できるかを説明します。
@@ -88,6 +88,23 @@ publiractl tenant create \
 招待メールは`publira worker`が送ります。送るには、ワーカーが動いていて、プラットフォームのSMTP設定が保存されている必要があります。メールを送らないインストールでは、[テナントのスタッフ](./3-tenant-staff.md#メールを使わずにアカウントを作成する)で説明するとおり、代わりに`publiractl tenant admin create`でテナントの最初の管理者を作成します。
 
 管理者がログインしたら、サイト、ブランディング、決済、ほかのスタッフなど、テナントの残りの設定は管理画面から行います。
+
+## テナントを探す
+
+`publiractl`のほかのコマンドでは、操作するテナントを`--tenant`にドメインか公開IDで指定します。`publiractl tenant list`は、その両方をテナントの名前、ステータス、作成日時とともに、新しいものから順に表示します。
+
+```bash
+publiractl tenant list --domain comics
+```
+
+`--name`を指定すると名前に、`--domain`を指定するとドメインに、その文字列を含むテナントだけを表示します。大文字と小文字は区別しません。両方を指定すると、どちらにも一致するテナントだけを表示します。どちらも省略すると、すべてのテナントを表示します。`--domain`が調べるのはサイトを配信するドメインで、管理画面のホスト名や画像ホストは対象になりません。
+
+スクリプトから使うときは`--format json`を指定します。テナントごとに1つのオブジェクトを並べた配列を出力し、各オブジェクトには`public_id`、`name`、`status`、`domain`、`admin_domain`、`image_domain`、`timezone`、`default_locale`、`supported_locales`、`created_at`が入ります。管理画面のホスト名や画像ホストを個別に設定していないテナントでは、`admin_domain`や`image_domain`が`null`になります。一致するテナントがないときも、空の配列を出力してコマンドは成功します。テナントを1つに絞り込みたいスクリプトでは、件数を確認してください。
+
+```bash
+publiractl tenant list --domain comics.example.com --format json |
+  jq -r 'if length == 1 then .[0].public_id else error("expected one tenant, got \(length)") end'
+```
 
 ## テナントを変更する
 

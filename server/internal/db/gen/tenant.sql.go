@@ -817,6 +817,65 @@ func (q *Queries) ListTenantsMarkedForDeletion(ctx context.Context) ([]Tenant, e
 	return items, nil
 }
 
+const ListTenantsMatching = `-- name: ListTenantsMatching :many
+SELECT id, public_id, domain, name, created_at, status, admin_domain, timezone, default_locale, supported_locales, image_domain, deletion_requested_at
+FROM tenants
+WHERE (
+    $1::text IS NULL
+    OR strpos(lower(name), lower($1::text)) > 0
+  )
+  AND (
+    $2::text IS NULL
+    OR strpos(lower(domain), lower($2::text)) > 0
+  )
+ORDER BY created_at DESC, id DESC
+`
+
+type ListTenantsMatchingParams struct {
+	FilterName   sql.NullString `json:"filter_name"`
+	FilterDomain sql.NullString `json:"filter_domain"`
+}
+
+// Every tenant publiractl's tenant list prints, in the order of ListTenants.
+// Both filters match the characters given, as the name filter of ListTenants
+// does. It has no LIMIT: a script takes a single match for the tenant it meant,
+// so a list cut short would hide that there were others.
+func (q *Queries) ListTenantsMatching(ctx context.Context, arg ListTenantsMatchingParams) ([]Tenant, error) {
+	rows, err := q.db.QueryContext(ctx, ListTenantsMatching, arg.FilterName, arg.FilterDomain)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Tenant
+	for rows.Next() {
+		var i Tenant
+		if err := rows.Scan(
+			&i.ID,
+			&i.PublicID,
+			&i.Domain,
+			&i.Name,
+			&i.CreatedAt,
+			&i.Status,
+			&i.AdminDomain,
+			&i.Timezone,
+			&i.DefaultLocale,
+			pq.Array(&i.SupportedLocales),
+			&i.ImageDomain,
+			&i.DeletionRequestedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const LockTenantConfigByTenantID = `-- name: LockTenantConfigByTenantID :one
 SELECT tenant_id, created_at, updated_at, comment_mode, comment_auto_hide_report_threshold, episode_rating_mode, age_verification, purchase_availability, app_store_url, google_play_url, terms_page_id, privacy_page_id, android_application_id, android_sha256_cert_fingerprints, ios_team_id, ios_bundle_identifier, app_purchase_route, reader_icon_policy, creator_pages_enabled, creator_pages_show_sales, episode_review_required, invoice_legal_name, invoice_registration_number, withholding_rate_bps, tips_enabled, tip_amounts
 FROM tenant_config

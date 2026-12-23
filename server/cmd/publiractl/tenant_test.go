@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -244,5 +245,142 @@ func TestTenantDeleteMarksASuspendedTenantForTheWorker(t *testing.T) {
 	}
 	if code, stdout, _ := run("show", "--tenant", "TENANTAAAAAA"); code != 0 || !strings.Contains(stdout, "deleting") {
 		t.Fatalf("show = %d %q, want the tenant listed as deleting", code, stdout)
+	}
+}
+
+// listPublicIDs runs tenant list as a script does, and answers the public IDs
+// in the order they were printed.
+func listPublicIDs(t *testing.T, args ...string) []string {
+	t.Helper()
+	out := tenantCommand(t, "", append([]string{"list", "--format", "json"}, args...)...)
+	var listed []struct {
+		PublicID string `json:"public_id"`
+	}
+	if err := json.Unmarshal([]byte(out), &listed); err != nil {
+		t.Fatalf("tenant list printed %q: %v", out, err)
+	}
+	ids := make([]string, len(listed))
+	for i, tenant := range listed {
+		ids[i] = tenant.PublicID
+	}
+	return ids
+}
+
+func TestTenantListPrintsTheTenantsItsFiltersMatch(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+	t.Setenv("PUBLIRA_PLATFORM_DB_URL", pg.PlatformURL)
+	if got := tenantCommand(t, "", "list"); got != "PUBLIC ID  DOMAIN  NAME  STATUS  CREATED\n" {
+		t.Fatalf("list with no tenant = %q, want the header alone", got)
+	}
+
+	for i, tenant := range []struct{ publicID, domain, name string }{
+		{"TENANTAAAAAA", "comics.example.com", "Example Comics"},
+		{"TENANTBBBBBB", "novels.example.com", "Example <Novels> & Co"},
+		{"TENANTCCCCCC", "comics.example.net", "Other House"},
+	} {
+		seeded := pg.SeedTenant(t, tenant.publicID, tenant.domain, tenant.name)
+		if _, err := pg.DB.ExecContext(t.Context(), `UPDATE tenants SET created_at = '2026-01-01T00:00:00Z'::timestamptz + make_interval(days => $2) WHERE id = $1`, seeded.ID, i); err != nil {
+			t.Fatalf("date %s: %v", tenant.publicID, err)
+		}
+	}
+
+	want := "PUBLIC ID     DOMAIN              NAME                   STATUS  CREATED\n" +
+		"TENANTCCCCCC  comics.example.net  Other House            active  2026-01-03T00:00:00Z\n" +
+		"TENANTBBBBBB  novels.example.com  Example <Novels> & Co  active  2026-01-02T00:00:00Z\n" +
+		"TENANTAAAAAA  comics.example.com  Example Comics         active  2026-01-01T00:00:00Z\n"
+	if got := tenantCommand(t, "", "list"); got != want {
+		t.Fatalf("list = %q, want %q", got, want)
+	}
+
+	for _, tc := range []struct {
+		name string
+		args []string
+		want string
+	}{
+		{name: "one by name", args: []string{"--name", "other"}, want: "TENANTCCCCCC"},
+		{name: "several by domain", args: []string{"--domain", "COMICS."}, want: "TENANTCCCCCC,TENANTAAAAAA"},
+		{name: "both filters", args: []string{"--name", "example", "--domain", "comics"}, want: "TENANTAAAAAA"},
+		{name: "none", args: []string{"--name", "nobody"}, want: ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := strings.Join(listPublicIDs(t, tc.args...), ","); got != tc.want {
+				t.Fatalf("list %v = %q, want %q", tc.args, got, tc.want)
+			}
+		})
+	}
+	if got := platformActions(t, pg); got != "" {
+		t.Fatalf("audit actions = %s, want none", got)
+	}
+}
+
+func TestTenantListPrintsJSON(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+	t.Setenv("PUBLIRA_PLATFORM_DB_URL", pg.PlatformURL)
+	if got := tenantCommand(t, "", "list", "--format", "json"); got != "[]\n" {
+		t.Fatalf("list with no tenant = %q, want an empty array", got)
+	}
+
+	tenant := pg.SeedTenant(t, "TENANTAAAAAA", "tenant-a.example.com", "Comics & <Novels>")
+	if _, err := pg.DB.ExecContext(t.Context(), `UPDATE tenants SET
+			created_at = '2026-01-01T09:00:00+09:00', admin_domain = NULL, image_domain = 'images.example.com',
+			timezone = 'Asia/Tokyo', default_locale = 'en', supported_locales = '{en,ja}',
+			status = 'suspended', deletion_requested_at = now()
+		WHERE id = $1`, tenant.ID); err != nil {
+		t.Fatalf("change the tenant: %v", err)
+	}
+	want := `[
+  {
+    "public_id": "TENANTAAAAAA",
+    "name": "Comics & <Novels>",
+    "status": "deleting",
+    "domain": "tenant-a.example.com",
+    "admin_domain": null,
+    "image_domain": "images.example.com",
+    "timezone": "Asia/Tokyo",
+    "default_locale": "en",
+    "supported_locales": [
+      "en",
+      "ja"
+    ],
+    "created_at": "2026-01-01T00:00:00Z"
+  }
+]
+`
+	if got := tenantCommand(t, "", "list", "--format", "json"); got != want {
+		t.Fatalf("list = %s, want %s", got, want)
+	}
+}
+
+// Refused before a database is opened, so neither prints the whole install.
+func TestTenantListNamesTheRefusedFlag(t *testing.T) {
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{args: []string{"--format", "yaml"}, want: "publiractl: --format: must be table or json\n"},
+		{args: []string{"--name", ""}, want: "publiractl: --name: must not be blank\n"},
+		{args: []string{"--domain", " "}, want: "publiractl: --domain: must not be blank\n"},
+	} {
+		t.Run(strings.Join(tc.args, " "), func(t *testing.T) {
+			var stdout, stderr bytes.Buffer
+			code := runGroup(t.Context(), &tenantGroup, append([]string{"list"}, tc.args...), pipedConsole("", &stderr), &stdout)
+			if code != 1 || stderr.String() != tc.want || stdout.Len() != 0 {
+				t.Fatalf("exit code, stderr, stdout = %d, %q, %q; want 1, %q, nothing", code, stderr.String(), stdout.String(), tc.want)
+			}
+		})
+	}
+}
+
+func TestTenantListHelpNamesBothFormats(t *testing.T) {
+	var stderr bytes.Buffer
+	if code := run(t.Context(), []string{"tenant", "list", "-h"}, &stderr); code != 0 {
+		t.Fatalf("exit code = %d, want 0\n%s", code, stderr.String())
+	}
+	for _, want := range []string{"Usage: publiractl tenant list [flags]", "--name", "--domain", "--format", "table, or json", `(default "table")`} {
+		if !strings.Contains(stderr.String(), want) {
+			t.Fatalf("usage = %q, want %q", stderr.String(), want)
+		}
 	}
 }

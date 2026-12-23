@@ -58,6 +58,23 @@ WHERE (
 ORDER BY created_at ASC, id ASC
 LIMIT sqlc.arg('limit');
 
+-- name: ListTenantsMatching :many
+-- Every tenant publiractl's tenant list prints, in the order of ListTenants.
+-- Both filters match the characters given, as the name filter of ListTenants
+-- does. It has no LIMIT: a script takes a single match for the tenant it meant,
+-- so a list cut short would hide that there were others.
+SELECT *
+FROM tenants
+WHERE (
+    sqlc.narg('filter_name')::text IS NULL
+    OR strpos(lower(name), lower(sqlc.narg('filter_name')::text)) > 0
+  )
+  AND (
+    sqlc.narg('filter_domain')::text IS NULL
+    OR strpos(lower(domain), lower(sqlc.narg('filter_domain')::text)) > 0
+  )
+ORDER BY created_at DESC, id DESC;
+
 -- name: CreateTenant :one
 -- Tenant creation for platform administrators.
 -- default_locale and supported_locales have no column DEFAULT, so the caller
