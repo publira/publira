@@ -233,11 +233,13 @@ jobs:
               - '.github/actions/apt-install/**'
               - '.github/actions/go-setup/**'
               - '.github/actions/main-cache-save/**'
-            # The routing contract whose allowances the server's read limits
-            # are tested against, which test_go leaves out with the rest of
-            # the Markdown.
+            # The Markdown a server test reads, which test_go leaves out with the
+            # rest: the routing contract whose allowances the server's read
+            # limits are tested against, and the README whose tables list the
+            # event types the worker registers.
             test_go_docs:
               - 'infra/proxy/README.md'
+              - 'server/cmd/publira/README.md'
             test_ts:
               - *docs_excluded
               - 'apps/**'
