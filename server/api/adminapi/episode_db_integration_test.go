@@ -240,6 +240,70 @@ func TestDBReorderEpisodesPersistsNewOrder(t *testing.T) {
 	}
 }
 
+// Moving one episode writes the rows between its old place and its new one, and
+// leaves the rest of the series as it was.
+func TestDBReorderEpisodesWritesOnlyTheEpisodesThatMove(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	client := env.seriesClient()
+	seriesID := env.seriesID(t, createDBSeries(t, client, tenant, "Partial Reorder Host Series"))
+	ctx := testutil.WithBearer(context.Background(), tenant.token())
+
+	created := make([]string, 0, 5)
+	for _, title := range []string{"First", "Second", "Third", "Fourth", "Fifth"} {
+		resp, err := client.CreateEpisode(ctx, &publiraadminv1.CreateEpisodeRequest{
+			Tenant:   tenant.tenantContext(),
+			SeriesId: seriesID,
+			Title:    title,
+		})
+		if err != nil {
+			t.Fatalf("CreateEpisode %s: %v", title, err)
+		}
+		created = append(created, env.episodeID(t, resp.Episode.PublicId))
+	}
+
+	type storedEpisode struct {
+		orderIndex int
+		version    string
+	}
+	stored := func(id string) storedEpisode {
+		t.Helper()
+		var row storedEpisode
+		if err := env.PG.DB.QueryRowContext(context.Background(), `SELECT order_index, xmin::text FROM episodes WHERE id = $1`, id).Scan(&row.orderIndex, &row.version); err != nil {
+			t.Fatalf("read episode %s: %v", id, err)
+		}
+		return row
+	}
+	before := make(map[string]storedEpisode, len(created))
+	for _, id := range created {
+		before[id] = stored(id)
+	}
+
+	// The fourth episode moves up to second place.
+	desired := []string{created[0], created[3], created[1], created[2], created[4]}
+	if _, err := client.ReorderEpisodes(ctx, &publiraadminv1.ReorderEpisodesRequest{
+		Tenant:             tenant.tenantContext(),
+		SeriesId:           seriesID,
+		EpisodeIds:         desired,
+		ExpectedEpisodeIds: created,
+	}); err != nil {
+		t.Fatalf("ReorderEpisodes: %v", err)
+	}
+
+	for index, id := range desired {
+		after := stored(id)
+		if after.orderIndex != index+1 {
+			t.Errorf("episode at place %d: order_index = %d, want %d", index+1, after.orderIndex, index+1)
+		}
+		moved := created[index] != id
+		if written := after.version != before[id].version; written != moved {
+			t.Errorf("episode at place %d: row written = %t, want %t", index+1, written, moved)
+		}
+	}
+}
+
 func TestDBReorderEpisodesRejectsStaleExpectedOrder(t *testing.T) {
 	t.Parallel()
 

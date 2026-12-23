@@ -446,6 +446,13 @@ func listEpisodeIDs(rows []dbmodels.ListEpisodesBySeriesForTenantRow) []uuid.UUI
 	return ids
 }
 
+// maxReorderEpisodes bounds the episodes one ReorderEpisodes call names. The
+// call names every episode of its series, so a series longer than this cannot
+// be reordered at all: the bound sits well above maxBulkEpisodeCreditEpisodes,
+// whose callers can split a range, and both lists at this length still fit in
+// rpcmiddleware.DefaultReadMaxBytes.
+const maxReorderEpisodes = 10000
+
 // episodeOrderArg is the order a reorder asks for and the order it was
 // composed against.
 type episodeOrderArg struct {
@@ -454,6 +461,21 @@ type episodeOrderArg struct {
 }
 
 func parseEpisodeOrderArg(msg *publiraadminv1.ReorderEpisodesRequest) (episodeOrderArg, error) {
+	for _, list := range []struct {
+		field string
+		ids   []string
+	}{
+		{field: "episode_ids", ids: msg.EpisodeIds},
+		{field: "expected_episode_ids", ids: msg.ExpectedEpisodeIds},
+	} {
+		if len(list.ids) > maxReorderEpisodes {
+			return episodeOrderArg{}, rpcerrors.NewFieldViolationError(
+				connect.CodeInvalidArgument,
+				fmt.Errorf("%s must name at most %d episodes", list.field, maxReorderEpisodes),
+				list.field,
+			)
+		}
+	}
 	desired, err := recordIDsArg(msg.EpisodeIds, "episode_ids", "episode")
 	if err != nil {
 		return episodeOrderArg{}, err
@@ -535,15 +557,12 @@ func (s *adminServer) ReorderEpisodes(
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "episode order has changed")
 	}
 
-	for index, episodeID := range desired {
-		if err := q.UpdateEpisodeOrderIndexByIDForTenantAndSeries(ctx, dbmodels.UpdateEpisodeOrderIndexByIDForTenantAndSeriesParams{
-			TenantID:   tenant.ID,
-			SeriesID:   seriesID,
-			ID:         episodeID,
-			OrderIndex: int32(index + 1),
-		}); err != nil {
-			return nil, s.internalDBError(ctx, "failed to update episode order_index", err, "tenant_id", tenant.ID.String(), "series_id", seriesID.String(), "episode_id", episodeID.String())
-		}
+	if err := q.ReorderEpisodesForTenantAndSeries(ctx, dbmodels.ReorderEpisodesForTenantAndSeriesParams{
+		EpisodeIds: desired,
+		TenantID:   tenant.ID,
+		SeriesID:   seriesID,
+	}); err != nil {
+		return nil, s.internalDBError(ctx, "failed to update the episodes' order_index", err, "tenant_id", tenant.ID.String(), "series_id", seriesID.String())
 	}
 
 	updatedRows, err := q.ListEpisodesBySeriesForTenant(ctx, dbmodels.ListEpisodesBySeriesForTenantParams{

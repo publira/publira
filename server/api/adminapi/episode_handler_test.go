@@ -23,6 +23,7 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/google/uuid"
+	"github.com/lib/pq"
 
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
@@ -457,9 +458,7 @@ func TestReorderEpisodesSuccess(t *testing.T) {
 		),
 		ids[2], "EP003", 3,
 	))
-	expectUpdateEpisodeOrderIndex(mock, tenantID, testSeriesID, episodeTestID(3), 1)
-	expectUpdateEpisodeOrderIndex(mock, tenantID, testSeriesID, episodeTestID(2), 2)
-	expectUpdateEpisodeOrderIndex(mock, tenantID, testSeriesID, episodeTestID(1), 3)
+	expectReorderEpisodes(mock, tenantID, testSeriesID, episodeTestID(3), episodeTestID(2), episodeTestID(1))
 	expectListEpisodesBySeries(mock, tenantID, testSeriesID, addEpisodeRow(
 		addEpisodeRow(
 			addEpisodeRow(episodeColumns(), ids[2], "EP003", 1),
@@ -535,8 +534,8 @@ func TestReorderEpisodesRollsBackWhenUpdateFails(t *testing.T) {
 		addEpisodeRow(episodeColumns(), ids[0], "EP001", 1),
 		ids[1], "EP002", 2,
 	))
-	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateEpisodeOrderIndexByIDForTenantAndSeries)).
-		WithArgs(int32(1), tenantID, testSeriesID, episodeTestID(2)).
+	mock.ExpectExec(regexp.QuoteMeta(dbmodels.ReorderEpisodesForTenantAndSeries)).
+		WithArgs(tenantID, testSeriesID, pq.Array([]uuid.UUID{episodeTestID(2), episodeTestID(1)})).
 		WillReturnError(errors.New("order update failed"))
 	mock.ExpectRollback()
 
@@ -554,12 +553,22 @@ func TestReorderEpisodesRollsBackWhenUpdateFails(t *testing.T) {
 	assertExpectations(t, mock)
 }
 
+func newEpisodeIDs(count int) []string {
+	ids := make([]string, 0, count)
+	for range count {
+		ids = append(ids, uuid.Must(uuid.NewV7()).String())
+	}
+	return ids
+}
+
 func TestReorderEpisodesValidationAndBoundary(t *testing.T) {
 	tests := []struct {
 		name     string
 		request  *publiraadminv1.ReorderEpisodesRequest
 		setup    func(mock sqlmock.Sqlmock, tenantID uuid.UUID)
 		wantCode connect.Code
+		// wantField is the request field the refusal names, when it names one.
+		wantField string
 	}{
 		{
 			name: "expected-required",
@@ -579,6 +588,28 @@ func TestReorderEpisodesValidationAndBoundary(t *testing.T) {
 				ExpectedEpisodeIds: []string{episodeTestID(1).String(), episodeTestID(3).String()},
 			},
 			wantCode: connect.CodeInvalidArgument,
+		},
+		{
+			name: "too-many-desired",
+			request: &publiraadminv1.ReorderEpisodesRequest{
+				Tenant:             &publirattypesv1.TenantContext{TenantId: ""},
+				SeriesId:           testSeriesID.String(),
+				EpisodeIds:         newEpisodeIDs(maxReorderEpisodes + 1),
+				ExpectedEpisodeIds: []string{episodeTestID(1).String()},
+			},
+			wantCode:  connect.CodeInvalidArgument,
+			wantField: "episode_ids",
+		},
+		{
+			name: "too-many-expected",
+			request: &publiraadminv1.ReorderEpisodesRequest{
+				Tenant:             &publirattypesv1.TenantContext{TenantId: ""},
+				SeriesId:           testSeriesID.String(),
+				EpisodeIds:         []string{episodeTestID(1).String()},
+				ExpectedEpisodeIds: newEpisodeIDs(maxReorderEpisodes + 1),
+			},
+			wantCode:  connect.CodeInvalidArgument,
+			wantField: "expected_episode_ids",
 		},
 		{
 			name: "duplicate-desired",
@@ -626,6 +657,9 @@ func TestReorderEpisodesValidationAndBoundary(t *testing.T) {
 			_, err := client.ReorderEpisodes(testutil.WithBearer(context.Background(), sessionToken), req)
 			if connect.CodeOf(err) != tc.wantCode {
 				t.Fatalf("ReorderEpisodes code = %v, want %v (err=%v)", connect.CodeOf(err), tc.wantCode, err)
+			}
+			if tc.wantField != "" {
+				testutil.AssertFieldViolation(t, err, tc.wantCode, tc.wantField, "")
 			}
 			assertExpectations(t, mock)
 		})

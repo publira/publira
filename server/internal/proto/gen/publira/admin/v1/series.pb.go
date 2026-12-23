@@ -2796,7 +2796,8 @@ type ReorderEpisodesRequest struct {
 	Tenant   *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	SeriesId string                 `protobuf:"bytes,5,opt,name=series_id,json=seriesId,proto3" json:"series_id,omitempty"`
 	// Desired order after the write. Must be a permutation of
-	// expected_episode_ids.
+	// expected_episode_ids, and at most 10000 episodes, so a longer series
+	// cannot be reordered.
 	EpisodeIds []string `protobuf:"bytes,6,rep,name=episode_ids,json=episodeIds,proto3" json:"episode_ids,omitempty"`
 	// The series order the client read before composing episode_ids. The RPC
 	// locks the series, re-reads the current order, and rejects the write with

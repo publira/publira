@@ -88,8 +88,7 @@ func TestReorderEpisodesRevalidatesTheSeriesDetail(t *testing.T) {
 		addEpisodeRow(episodeColumns(), ids[0], "EP001", 1),
 		ids[1], "EP002", 2,
 	))
-	expectUpdateEpisodeOrderIndex(mock, tenantID, testSeriesID, ids[1], 1)
-	expectUpdateEpisodeOrderIndex(mock, tenantID, testSeriesID, ids[0], 2)
+	expectReorderEpisodes(mock, tenantID, testSeriesID, ids[1], ids[0])
 	expectListEpisodesBySeries(mock, tenantID, testSeriesID, addEpisodeRow(
 		addEpisodeRow(episodeColumns(), ids[1], "EP002", 1),
 		ids[0], "EP001", 2,

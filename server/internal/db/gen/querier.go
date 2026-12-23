@@ -5264,6 +5264,9 @@ type Querier interface {
 	// through its foreign key, which FOR UPDATE would wait on, so two replies would
 	// each wait for the other.
 	ReopenContactMessageByIDForTenant(ctx context.Context, arg ReopenContactMessageByIDForTenantParams) (bool, error)
+	// Numbers the series' episodes in the order given, the first at 1, and writes
+	// only the ones whose number changes.
+	ReorderEpisodesForTenantAndSeries(ctx context.Context, arg ReorderEpisodesForTenantAndSeriesParams) error
 	// Sets a held refund to the total that stays refunded once one of the refunds
 	// it counted has failed, the one place a held amount goes down. Nothing is
 	// held for the payment in the ordinary case, and nothing changes then.
@@ -5615,7 +5618,6 @@ type Querier interface {
 	// Both overrides are written together, and NULL returns a value to following
 	// the series.
 	UpdateEpisodeLayoutByIDForTenant(ctx context.Context, arg UpdateEpisodeLayoutByIDForTenantParams) error
-	UpdateEpisodeOrderIndexByIDForTenantAndSeries(ctx context.Context, arg UpdateEpisodeOrderIndexByIDForTenantAndSeriesParams) error
 	// A NULL reading period gives the permanent copy no expiry, and a NULL rental
 	// stops renting the episode. A NULL preview length keeps the stored one, so a
 	// console that does not send it leaves the preview as it was.

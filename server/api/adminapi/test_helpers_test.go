@@ -25,6 +25,7 @@ import (
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/google/uuid"
+	"github.com/lib/pq"
 
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
@@ -622,10 +623,10 @@ func expectListEpisodesBySeries(mock sqlmock.Sqlmock, tenantID, seriesID uuid.UU
 		WillReturnRows(rows)
 }
 
-func expectUpdateEpisodeOrderIndex(mock sqlmock.Sqlmock, tenantID, seriesID, episodeID uuid.UUID, orderIndex int32) {
-	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateEpisodeOrderIndexByIDForTenantAndSeries)).
-		WithArgs(orderIndex, tenantID, seriesID, episodeID).
-		WillReturnResult(sqlmock.NewResult(0, 1))
+func expectReorderEpisodes(mock sqlmock.Sqlmock, tenantID, seriesID uuid.UUID, order ...uuid.UUID) {
+	mock.ExpectExec(regexp.QuoteMeta(dbmodels.ReorderEpisodesForTenantAndSeries)).
+		WithArgs(tenantID, seriesID, pq.Array(order)).
+		WillReturnResult(sqlmock.NewResult(0, int64(len(order))))
 }
 
 // testSeriesID and testEpisodeID are what a request names SERIES001 and

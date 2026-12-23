@@ -1841,6 +1841,29 @@ func (q *Queries) MarkPublishedEpisodeAsRead(ctx context.Context, arg MarkPublis
 	return i, err
 }
 
+const ReorderEpisodesForTenantAndSeries = `-- name: ReorderEpisodesForTenantAndSeries :exec
+UPDATE episodes e
+SET order_index = o.ordinality::int4
+FROM unnest($3::uuid[]) WITH ORDINALITY AS o(episode_id, ordinality)
+WHERE e.tenant_id = $1
+    AND e.series_id = $2
+    AND e.id = o.episode_id
+    AND e.order_index <> o.ordinality
+`
+
+type ReorderEpisodesForTenantAndSeriesParams struct {
+	TenantID   uuid.UUID   `json:"tenant_id"`
+	SeriesID   uuid.UUID   `json:"series_id"`
+	EpisodeIds []uuid.UUID `json:"episode_ids"`
+}
+
+// Numbers the series' episodes in the order given, the first at 1, and writes
+// only the ones whose number changes.
+func (q *Queries) ReorderEpisodesForTenantAndSeries(ctx context.Context, arg ReorderEpisodesForTenantAndSeriesParams) error {
+	_, err := q.db.ExecContext(ctx, ReorderEpisodesForTenantAndSeries, arg.TenantID, arg.SeriesID, pq.Array(arg.EpisodeIds))
+	return err
+}
+
 const UpdateEpisodeAvailabilityByIDForTenant = `-- name: UpdateEpisodeAvailabilityByIDForTenant :exec
 UPDATE episodes
 SET availability = $1
@@ -1882,31 +1905,6 @@ func (q *Queries) UpdateEpisodeLayoutByIDForTenant(ctx context.Context, arg Upda
 		arg.ReadingDirection,
 		arg.SpreadStartIndex,
 		arg.TenantID,
-		arg.ID,
-	)
-	return err
-}
-
-const UpdateEpisodeOrderIndexByIDForTenantAndSeries = `-- name: UpdateEpisodeOrderIndexByIDForTenantAndSeries :exec
-UPDATE episodes e
-SET order_index = $1
-WHERE e.tenant_id = $2
-    AND e.series_id = $3
-    AND e.id = $4
-`
-
-type UpdateEpisodeOrderIndexByIDForTenantAndSeriesParams struct {
-	OrderIndex int32     `json:"order_index"`
-	TenantID   uuid.UUID `json:"tenant_id"`
-	SeriesID   uuid.UUID `json:"series_id"`
-	ID         uuid.UUID `json:"id"`
-}
-
-func (q *Queries) UpdateEpisodeOrderIndexByIDForTenantAndSeries(ctx context.Context, arg UpdateEpisodeOrderIndexByIDForTenantAndSeriesParams) error {
-	_, err := q.db.ExecContext(ctx, UpdateEpisodeOrderIndexByIDForTenantAndSeries,
-		arg.OrderIndex,
-		arg.TenantID,
-		arg.SeriesID,
 		arg.ID,
 	)
 	return err
