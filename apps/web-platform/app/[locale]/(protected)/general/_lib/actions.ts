@@ -119,9 +119,9 @@ export const updatePlatformDefaultTimezoneAction = async (
     return { message: result.message, ok: false };
   }
 
-  // The settings screen and the console's timestamps read the setting through a
-  // private cache, so without this the operator would keep seeing the previous
-  // zone in the same session.
+  // The settings screen and the console's timestamps read the zone from entries
+  // every operator shares, so without this all of them would keep being served
+  // the previous one until `SHARED_READ_CACHE_LIFE` has it refetched.
   updateTag(platformSettingsCacheTag);
   updateTag(platformAuditLogsCacheTag);
 
@@ -159,9 +159,10 @@ export const updatePlatformDefaultLocaleAction = async (
     return { message: result.message, ok: false };
   }
 
-  // The settings screen and the cookie-less `getPlatformLocale()` read the
-  // setting through a private cache, so without this the operator would keep
-  // seeing the previous language in the same session.
+  // The settings screen reads the language from an entry every operator shares,
+  // so without this all of them would keep being served the previous one until
+  // `SHARED_READ_CACHE_LIFE` has it refetched. The setup status, which the
+  // cookie-less `getPlatformLocale()` reads, reports the language too.
   updateTag(platformSettingsCacheTag);
   updateTag(platformSetupStatusCacheTag);
   updateTag(platformAuditLogsCacheTag);

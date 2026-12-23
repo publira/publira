@@ -82,9 +82,9 @@ export type UpdatePlatformHelpLinkPolicyResult =
     };
 
 /**
- * Tag the cached read carries, so `updateTag` in the Server Action makes the
- * saved value visible in the same session — both on the settings screen and on
- * the console screens that format their timestamps with it.
+ * Tag the shared settings reads carry, so `updateTag` in the Server Action
+ * replaces the saved value for every operator — both on the settings screen and
+ * on the console screens that format their timestamps with it.
  */
 export const platformSettingsCacheTag = "platform:settings";
 
