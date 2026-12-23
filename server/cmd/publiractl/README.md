@@ -475,7 +475,7 @@ Environment variables:
 
 ## tenant
 
-Does to a tenant what `PlatformTenantService` does from the Platform Console, through the same implementation — `internal/platformtenants` and `internal/tenantmembers` — so every command writes the rows the corresponding RPC writes. Every command but `create` names its tenant with `--tenant`, by public ID or by domain.
+Does to a tenant what `PlatformTenantService` does from the Platform Console, through the same implementation — `internal/platformtenants` and `internal/tenantmembers` — so every command writes the rows the corresponding RPC writes. Every command but `create` and `list` names its tenant with `--tenant`, by public ID or by domain.
 
 ```bash
 eval "$(pnpm --silent export:dev-env)"
@@ -493,6 +493,7 @@ go -C server run ./cmd/publiractl tenant admin create \
 | Command | RPC | What it does |
 | --- | --- | --- |
 | `tenant create` | `CreateTenant` | Creates a tenant on `--timezone`, or on the platform's default time zone without it, offering every `--supported-locale`, or its default language alone without one, with the default creator roles, and invites every `--initial-admin-email` |
+| `tenant list` | `ListTenants` | Prints every tenant, newest first, or with `--name` and `--domain` those whose name and domain contain the text given, in any letter case. `--format json` prints them [as an array](#listing-tenants-in-a-script) instead of a table |
 | `tenant show` | `GetTenant` | Prints the tenant |
 | `tenant update` | `UpdateTenant` | Replaces the `--name`, `--domain`, `--admin-domain`, or `--image-domain` it is given and keeps the rest; `--admin-domain ""` goes back to the default console host, and `--image-domain ""` serves the storefront images on the domain again |
 | `tenant suspend`, `tenant resume` | `SuspendTenant`, `ResumeTenant` | Stops serving the tenant, and serves it again. A tenant being deleted is not resumed |
@@ -533,6 +534,10 @@ Environment variables:
 
 - `PUBLIRA_PLATFORM_DB_URL`: the `publira_platform` connection the Platform Console's API writes with. Falls back to that role's development URL, never to `PUBLIRA_DB_URL`.
 - `PUBLIRA_REDIS_URL`: the Redis the servers keep their sign-in counts in, for `tenant member unlock-sign-in`.
+
+### Listing tenants in a script
+
+`tenant list --format json` prints one object per tenant, with `public_id`, `name`, `status` (`active`, `suspended`, or `deleting`), `domain`, `admin_domain` and `image_domain` (`null` on the default host), `timezone`, `default_locale`, `supported_locales`, and `created_at` in UTC. The array holds every match, and is empty, with exit status `0`, when there is none. A blank `--name` or `--domain` is refused rather than read as no filter.
 
 ## webpush
 

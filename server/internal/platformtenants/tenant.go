@@ -100,6 +100,36 @@ func Find(ctx context.Context, q dbmodels.Querier, ref string) (dbmodels.Tenant,
 	return found(q.GetTenantByDomains(ctx, domains))
 }
 
+// ListFilter narrows [List] to the tenants whose name and domain each contain
+// what it gives, whatever the letter case. A blank field narrows nothing.
+type ListFilter struct {
+	Name   string
+	Domain string
+}
+
+// List reads every tenant filter matches, the newest first.
+func List(ctx context.Context, q dbmodels.Querier, filter ListFilter) ([]dbmodels.Tenant, error) {
+	name, domain := strings.TrimSpace(filter.Name), strings.TrimSpace(filter.Domain)
+	// As in [Find], a domain matches in the form given and in the one it is
+	// stored in: a row stored before hosts were normalized can hold the first
+	// while another tenant holds the second.
+	domains := []string{}
+	if domain != "" {
+		domains = append(domains, domain)
+	}
+	if host, err := normalizeHost(domain); err == nil && host != domain {
+		domains = append(domains, host)
+	}
+	tenants, err := q.ListTenantsMatching(ctx, dbmodels.ListTenantsMatchingParams{
+		FilterName:    sql.NullString{String: name, Valid: name != ""},
+		FilterDomains: domains,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list tenants: %w", err)
+	}
+	return tenants, nil
+}
+
 func found(tenant dbmodels.Tenant, err error) (dbmodels.Tenant, error) {
 	if errors.Is(err, sql.ErrNoRows) {
 		return dbmodels.Tenant{}, ErrNotFound

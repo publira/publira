@@ -2,8 +2,8 @@
 title: 租户
 description: 创建租户，选择它的域名、控制台主机和图片主机，之后更改它们，以及暂停或删除租户。
 published: 2026-11-03
-updated: 2026-11-28
-source_updated: 2026-11-28
+updated: 2026-12-23
+source_updated: 2026-12-23
 ---
 
 安装实例服务的每个出版社都是一个租户，它在自己的域名上拥有公开网站，并在第二个主机名上拥有控制台。`publiractl setup`创建了第一个租户。本页添加下一个租户，并介绍租户创建之后可以更改的内容。
@@ -80,6 +80,23 @@ publiractl tenant create \
 邀请邮件由`publira worker`发送，它必须在运行，并且平台的SMTP设置必须已经保存。不发送邮件的安装实例请改用`publiractl tenant admin create`为租户创建第一个管理员，详见[租户的工作人员](./3-tenant-staff.md#不通过邮件创建账户)。
 
 管理员登录之后，租户的其余设置——它的网站、品牌形象、支付以及其他工作人员——都在其控制台中完成。
+
+## 查找租户
+
+`publiractl`的其他命令用`--tenant`指定要操作的租户，可以写域名或公开ID。`publiractl tenant list`会打印这两项，以及每个租户的名称、状态和创建时间，最新创建的排在最前：
+
+```bash
+publiractl tenant list --domain comics
+```
+
+`--name`只保留名称中包含所给文字的租户，`--domain`只保留域名中包含所给文字的租户，均不区分大小写。两者都指定时，打印同时符合两个条件的租户；都不指定时，打印所有租户。`--domain`只查看网站所用的域名，不查看控制台主机或图片主机。
+
+脚本可以用`--format json`读取列表。它会打印一个数组，每个租户对应一个对象，包含`public_id`、`name`、`status`、`domain`、`admin_domain`、`image_domain`、`timezone`、`default_locale`、`supported_locales`和`created_at`。没有专属控制台主机或图片主机的租户，其`admin_domain`或`image_domain`为`null`。没有匹配的租户时，数组为空，命令仍然成功，因此只需要一个租户的脚本要检查得到了几个：
+
+```bash
+publiractl tenant list --domain comics.example.com --format json |
+  jq -r 'if length == 1 then .[0].public_id else error("expected one tenant, got \(length)") end'
+```
 
 ## 更改租户
 

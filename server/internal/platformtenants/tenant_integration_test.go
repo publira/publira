@@ -97,6 +97,51 @@ func TestFindPrefersTheDomainAsItIsGiven(t *testing.T) {
 	}
 }
 
+// A part of a host is matched as it is given, and a whole one in whichever form
+// it is written. The characters LIKE reads as wildcards are ordinary here.
+func TestListMatchesAPartOfTheNameAndTheDomain(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+	pg.SeedTenant(t, "TENANTAAAAAA", "comics.example.com", "Example Comics")
+	pg.SeedTenant(t, "TENANTBBBBBB", "xn--bcher-kva.example.net", "100% Novels")
+	legacy := pg.SeedTenant(t, "TENANTCCCCCC", "legacy.example.org", "Legacy")
+	if _, err := pg.DB.ExecContext(t.Context(), `UPDATE tenants SET domain = 'bücher.example.net' WHERE id = $1`, legacy.ID); err != nil {
+		t.Fatalf("store the legacy domain: %v", err)
+	}
+	q := dbmodels.New(pg.DB)
+
+	for _, tc := range []struct {
+		name   string
+		filter ListFilter
+		want   []string
+	}{
+		{name: "blank filters", filter: ListFilter{Name: " ", Domain: " "}, want: []string{"TENANTAAAAAA", "TENANTBBBBBB", "TENANTCCCCCC"}},
+		{name: "name in another letter case", filter: ListFilter{Name: "COMICS"}, want: []string{"TENANTAAAAAA"}},
+		{name: "percent sign", filter: ListFilter{Name: "%"}, want: []string{"TENANTBBBBBB"}},
+		{name: "underscore", filter: ListFilter{Name: "_"}},
+		{name: "domain suffix", filter: ListFilter{Domain: ".example.com"}, want: []string{"TENANTAAAAAA"}},
+		{name: "domain with a trailing dot", filter: ListFilter{Domain: "Comics.Example.com."}, want: []string{"TENANTAAAAAA"}},
+		{name: "domain in Unicode", filter: ListFilter{Domain: "bücher.example.net"}, want: []string{"TENANTBBBBBB", "TENANTCCCCCC"}},
+		{name: "domain in ASCII", filter: ListFilter{Domain: "xn--bcher-kva.example.net"}, want: []string{"TENANTBBBBBB"}},
+		{name: "name of one and domain of another", filter: ListFilter{Name: "comics", Domain: "example.net"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tenants, err := List(t.Context(), q, tc.filter)
+			if err != nil {
+				t.Fatalf("List: %v", err)
+			}
+			var got []string
+			for _, tenant := range tenants {
+				got = append(got, tenant.PublicID)
+			}
+			slices.Sort(got)
+			if !slices.Equal(got, tc.want) {
+				t.Fatalf("List(%+v) = %v, want %v", tc.filter, got, tc.want)
+			}
+		})
+	}
+}
+
 func TestUpdateChangesOnlyTheFieldsItIsGiven(t *testing.T) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)

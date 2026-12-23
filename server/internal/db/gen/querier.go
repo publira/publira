@@ -4035,6 +4035,12 @@ type Querier interface {
 	ListTenantsDesc(ctx context.Context, arg ListTenantsDescParams) ([]Tenant, error)
 	// The tenants waiting to be erased, the longest waiting first.
 	ListTenantsMarkedForDeletion(ctx context.Context) ([]Tenant, error)
+	// Every tenant publiractl's tenant list prints, in the order of ListTenants.
+	// Both filters match the characters given, as the name filter of ListTenants
+	// does; filter_domains holds the forms one domain is written in, any of which
+	// matches, and is empty for no filter. It has no LIMIT: a script takes a single match for the tenant it meant,
+	// so a list cut short would hide that there were others.
+	ListTenantsMatching(ctx context.Context, arg ListTenantsMatchingParams) ([]Tenant, error)
 	// Every tenant that has turned its coins on, across every tenant: the ones
 	// whose storefronts change when the platform allows or forbids tenant coins.
 	ListTenantsWithCoinsEnabledAcrossTenants(ctx context.Context) ([]uuid.UUID, error)

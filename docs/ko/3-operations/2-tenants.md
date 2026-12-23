@@ -2,8 +2,8 @@
 title: 테넌트
 description: 테넌트를 만들고, 도메인, 콘솔 호스트, 이미지 호스트를 정하고, 나중에 바꾸고, 테넌트를 정지하거나 삭제하는 방법을 설명합니다.
 published: 2026-11-03
-updated: 2026-11-28
-source_updated: 2026-11-28
+updated: 2026-12-23
+source_updated: 2026-12-23
 ---
 
 설치 환경이 서비스하는 각 출판사는 테넌트이며, 자기 도메인의 공개 사이트와 두 번째 호스트 이름의 콘솔을 가집니다. 첫 번째 테넌트는 `publiractl setup`이 만들었습니다. 이 페이지에서는 다음 테넌트를 추가하는 방법과, 만든 뒤에 테넌트에서 바꿀 수 있는 것을 설명합니다.
@@ -80,6 +80,23 @@ publiractl tenant create \
 초대 메일은 `publira worker`가 보내므로, 워커가 실행 중이고 플랫폼의 SMTP 설정이 저장되어 있어야 합니다. 메일을 보내지 않는 설치 환경은 대신 `publiractl tenant admin create`로 테넌트의 첫 번째 관리자를 만들며, [테넌트의 스태프](./3-tenant-staff.md#메일-없이-계정-만들기)에서 설명합니다.
 
 관리자가 로그인한 뒤에는 사이트, 브랜딩, 결제, 다른 스태프 등 테넌트의 나머지 설정을 그 콘솔에서 합니다.
+
+## 테넌트 찾기
+
+`publiractl`의 다른 명령에는 작업할 테넌트를 `--tenant`에 도메인이나 공개 ID로 지정합니다. `publiractl tenant list`는 이 두 값을 각 테넌트의 이름, 상태, 만든 날짜와 함께 최근에 만든 것부터 출력합니다.
+
+```bash
+publiractl tenant list --domain comics
+```
+
+`--name`은 이름에, `--domain`은 도메인에 지정한 문자열이 들어 있는 테넌트만 남기며, 대소문자는 구분하지 않습니다. 둘 다 지정하면 두 조건에 모두 맞는 테넌트를, 둘 다 생략하면 모든 테넌트를 출력합니다. `--domain`은 사이트가 제공되는 도메인만 살펴보며, 콘솔 호스트나 이미지 호스트는 살펴보지 않습니다.
+
+스크립트에서는 `--format json`으로 목록을 읽습니다. 테넌트마다 객체가 하나씩 들어 있는 배열을 출력하며, 각 객체에는 다음 필드가 있습니다: `public_id`, `name`, `status`, `domain`, `admin_domain`, `image_domain`, `timezone`, `default_locale`, `supported_locales`, `created_at`. 별도의 콘솔 호스트나 이미지 호스트가 없는 테넌트는 `admin_domain`이나 `image_domain`이 `null`입니다. 일치하는 테넌트가 없으면 빈 배열을 출력하고 명령은 그대로 성공하므로, 테넌트 하나가 필요한 스크립트는 몇 개를 받았는지 확인합니다.
+
+```bash
+publiractl tenant list --domain comics.example.com --format json |
+  jq -r 'if length == 1 then .[0].public_id else error("expected one tenant, got \(length)") end'
+```
 
 ## 테넌트 변경
 

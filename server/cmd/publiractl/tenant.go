@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -32,6 +33,11 @@ var tenantGroup = commandGroup{
 			name:    "create",
 			summary: "Create a tenant with its default creator roles, and invite its first administrators",
 			setup:   setupTenantCreate,
+		},
+		{
+			name:    "list",
+			summary: "Print every tenant, or those a name or a domain matches, newest first",
+			setup:   setupTenantList,
 		},
 		{
 			name:    "show",
@@ -202,6 +208,97 @@ func setupTenantCreate(f *commandFlags) func(context.Context, *commandEnv) error
 		_, err = io.WriteString(env.stdout, out.String())
 		return err
 	}
+}
+
+// The values tenant list takes for --format.
+const (
+	listAsTable = "table"
+	listAsJSON  = "json"
+)
+
+// listedTenant is a tenant as tenant list prints it in JSON. Scripts read it,
+// so a field is added to it and never renamed or removed.
+type listedTenant struct {
+	PublicID string `json:"public_id"`
+	Name     string `json:"name"`
+	Status   string `json:"status"`
+	Domain   string `json:"domain"`
+	// AdminDomain and ImageDomain are null for a tenant on the default host.
+	AdminDomain      *string  `json:"admin_domain"`
+	ImageDomain      *string  `json:"image_domain"`
+	Timezone         string   `json:"timezone"`
+	DefaultLocale    string   `json:"default_locale"`
+	SupportedLocales []string `json:"supported_locales"`
+	CreatedAt        string   `json:"created_at"`
+}
+
+func setupTenantList(f *commandFlags) func(context.Context, *commandEnv) error {
+	var filter platformtenants.ListFilter
+	f.StringVar(&filter.Name, "name", "", "only the tenants whose name contains this, in any letter case")
+	f.StringVar(&filter.Domain, "domain", "", "only the tenants whose domain contains this, in any letter case")
+	format := f.String("format", listAsTable, "how to print them: "+listAsTable+", or "+listAsJSON+" for an array with one object per tenant, empty when none matches")
+	return func(ctx context.Context, env *commandEnv) error {
+		if *format != listAsTable && *format != listAsJSON {
+			return fmt.Errorf("--format: must be %s or %s", listAsTable, listAsJSON)
+		}
+		// A script whose variable is unset gives a blank filter, which would
+		// otherwise match every tenant.
+		given := f.given()
+		if given["name"] && strings.TrimSpace(filter.Name) == "" {
+			return errors.New("--name: must not be blank")
+		}
+		if given["domain"] && strings.TrimSpace(filter.Domain) == "" {
+			return errors.New("--domain: must not be blank")
+		}
+
+		db, err := env.openPlatformDB()
+		if err != nil {
+			return err
+		}
+		defer db.Close() //nolint:errcheck
+		tenants, err := platformtenants.List(ctx, dbmodels.New(db), filter)
+		if err != nil {
+			return err
+		}
+		if *format == listAsJSON {
+			return printTenantsJSON(env.stdout, tenants)
+		}
+		var b strings.Builder
+		b.WriteString("PUBLIC ID\tDOMAIN\tNAME\tSTATUS\tCREATED\n")
+		for _, t := range tenants {
+			fmt.Fprintf(&b, "%s\t%s\t%s\t%s\t%s\n", t.PublicID, t.Domain, t.Name, tenantstatus.Of(t), formatTime(t.CreatedAt))
+		}
+		return printTable(env.stdout, b.String())
+	}
+}
+
+func printTenantsJSON(w io.Writer, tenants []dbmodels.Tenant) error {
+	listed := make([]listedTenant, len(tenants))
+	for i, t := range tenants {
+		listed[i] = listedTenant{
+			PublicID:         t.PublicID,
+			Name:             t.Name,
+			Status:           tenantstatus.Of(t),
+			Domain:           t.Domain,
+			AdminDomain:      nullable(t.AdminDomain),
+			ImageDomain:      nullable(t.ImageDomain),
+			Timezone:         t.Timezone,
+			DefaultLocale:    t.DefaultLocale,
+			SupportedLocales: t.SupportedLocales,
+			CreatedAt:        formatTime(t.CreatedAt),
+		}
+	}
+	enc := json.NewEncoder(w)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", "  ")
+	return enc.Encode(listed)
+}
+
+func nullable(s sql.NullString) *string {
+	if !s.Valid {
+		return nil
+	}
+	return &s.String
 }
 
 func setupTenantShow(f *commandFlags) func(context.Context, *commandEnv) error {

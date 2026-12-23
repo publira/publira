@@ -2,7 +2,7 @@
 title: Tenants
 description: Create a tenant, choose its domain, console host, and image host, change them later, and suspend or delete a tenant.
 published: 2026-10-06
-updated: 2026-11-28
+updated: 2026-12-23
 ---
 
 Each publisher an install serves is a tenant, with a public site on its own domain and a console on a second host name. `publiractl setup` created the first one. This page adds the next, and covers what can be changed about a tenant afterwards.
@@ -79,6 +79,23 @@ publiractl tenant create \
 The invitations are mailed by `publira worker`, which has to be running, with the platform's SMTP settings saved. An install that sends no mail gives the tenant its first administrator with `publiractl tenant admin create` instead, as [A tenant's staff](./3-tenant-staff.md#creating-an-account-without-mail) describes.
 
 Once an administrator has signed in, the rest of the tenant's setup — its site, branding, payments, and other staff — is done from its console.
+
+## Finding a tenant
+
+The other `publiractl` commands take the tenant they act on as `--tenant`, by its domain or its public ID. `publiractl tenant list` prints both, with each tenant's name, status, and the date it was created, newest first:
+
+```bash
+publiractl tenant list --domain comics
+```
+
+`--name` keeps the tenants whose name contains the text you give, and `--domain` those whose domain does, in any letter case. Given both, it prints the tenants that match the two. Given neither, it prints every tenant. `--domain` looks at the domain a site is served on, not at its console host or its image host.
+
+A script reads the list with `--format json`, which prints an array with one object per tenant: `public_id`, `name`, `status`, `domain`, `admin_domain`, `image_domain`, `timezone`, `default_locale`, `supported_locales`, and `created_at`. `admin_domain` and `image_domain` are `null` for a tenant with no console host or image host of its own. When nothing matches, the array is empty and the command still succeeds, so a script that needs one tenant checks how many it got:
+
+```bash
+publiractl tenant list --domain comics.example.com --format json |
+  jq -r 'if length == 1 then .[0].public_id else error("expected one tenant, got \(length)") end'
+```
 
 ## Changing a tenant
 
