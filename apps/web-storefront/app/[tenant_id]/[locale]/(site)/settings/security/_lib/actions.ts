@@ -70,8 +70,6 @@ export const requestEmailChangeAction = async (
   formData: FormData
 ): Promise<void> => {
   await assertSameOrigin();
-  // The locale field falls back rather than failing, so a rejected submission
-  // is still worded in the reader's language.
   const submittedLocale = requireFormLocale(formData.get("locale"));
 
   const schema = await requestEmailChangeFormSchema(submittedLocale);
@@ -358,8 +356,6 @@ export const changePasswordAction = async (
   formData: FormData
 ): Promise<void> => {
   await assertSameOrigin();
-  // The locale field falls back rather than failing, so a rejected submission
-  // is still worded in the reader's language.
   const submittedLocale = requireFormLocale(formData.get("locale"));
 
   const schema = await changePasswordFormSchema(submittedLocale);

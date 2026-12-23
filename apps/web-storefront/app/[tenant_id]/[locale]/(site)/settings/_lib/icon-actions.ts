@@ -98,8 +98,6 @@ export const uploadIconAction = async (
   formData: FormData
 ): Promise<IconActionResult> => {
   await assertSameOrigin();
-  // The locale field falls back rather than failing, so a rejected submission
-  // is still worded in the reader's language.
   const submittedLocale = requireFormLocale(formData.get("locale"));
 
   const [t, schema] = await Promise.all([
