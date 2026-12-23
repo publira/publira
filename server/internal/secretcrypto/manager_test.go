@@ -152,14 +152,10 @@ func TestNilManagerDecryptEncryptedEnvelope(t *testing.T) {
 	}
 }
 
-func TestNilManagerDecryptLegacyPlaintext(t *testing.T) {
+func TestNilManagerDecryptPlaintext(t *testing.T) {
 	var mgr *Manager
-	got, err := mgr.DecryptString(testBinding, "legacy-plain-text")
-	if err != nil {
-		t.Fatalf("DecryptString: %v", err)
-	}
-	if got != "legacy-plain-text" {
-		t.Fatalf("DecryptString = %q, want legacy plaintext", got)
+	if _, err := mgr.DecryptString(testBinding, "plain-text"); !errors.Is(err, ErrUnavailable) {
+		t.Fatalf("DecryptString error = %v, want ErrUnavailable", err)
 	}
 }
 

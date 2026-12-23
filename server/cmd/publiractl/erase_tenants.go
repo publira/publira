@@ -50,7 +50,7 @@ func runEraseTenants(ctx context.Context, logger *slog.Logger, cfg *config.Confi
 		return err
 	}
 	defer db.Close() //nolint:errcheck
-	refuseUnbound(secrets, db)
+	refuseUnsealed(secrets, db)
 	deps.DB = db
 
 	storageConfig := platformstorage.Config{Queries: dbmodels.New(db), Logger: logger}

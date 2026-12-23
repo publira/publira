@@ -37,7 +37,7 @@ func runPurgeOrphanImages(ctx context.Context, logger *slog.Logger, cfg *config.
 		return err
 	}
 	defer db.Close() //nolint:errcheck
-	refuseUnbound(secrets, db)
+	refuseUnsealed(secrets, db)
 
 	// A platform with no object store saved fails the run with
 	// storage.ErrNotConfigured before any row is deleted.
