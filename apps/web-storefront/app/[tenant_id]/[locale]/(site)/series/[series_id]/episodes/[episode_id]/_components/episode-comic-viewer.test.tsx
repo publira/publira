@@ -570,6 +570,65 @@ describe("EpisodeComicViewer neighbouring episodes", () => {
     ).toBeDefined();
   });
 
+  it("hands the control over once the reader turns to the last spread", async () => {
+    await renderWithClientMessages(
+      <EpisodeComicViewer
+        nextEpisodeHref="/series/SR01/episodes/EP03"
+        pages={pages}
+        readingDirection="ltr"
+        spreadStartIndex={0}
+        wideViewerEnabled={false}
+      />
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { hidden: true, name: "Next page" })
+    );
+
+    expect(
+      await screen.findByRole("link", { hidden: true, name: "Next episode" })
+    ).toBeDefined();
+  });
+
+  it("hands the control over on the spread the end page shares with the last page", async () => {
+    await renderWithClientMessages(
+      <EpisodeComicViewer
+        endPage={<p>Leave a comment</p>}
+        initialPageIndex={pages.length - 1}
+        nextEpisodeHref="/series/SR01/episodes/EP03"
+        pages={pages}
+        readingDirection="ltr"
+        spreadStartIndex={1}
+        wideViewerEnabled={false}
+      />
+    );
+
+    expect(
+      screen.getByRole("link", { hidden: true, name: "Next episode" })
+    ).toBeDefined();
+  });
+
+  it("keeps the page-turn control on the last page while the end page is still ahead", async () => {
+    await renderWithClientMessages(
+      <EpisodeComicViewer
+        endPage={<p>Leave a comment</p>}
+        initialPageIndex={pages.length - 1}
+        nextEpisodeHref="/series/SR01/episodes/EP03"
+        pages={pages}
+        readingDirection="ltr"
+        spreadStartIndex={0}
+        wideViewerEnabled={false}
+      />
+    );
+
+    expect(
+      screen.getByRole("button", { hidden: true, name: "Next page" })
+    ).toBeDefined();
+    expect(
+      screen.queryByRole("link", { hidden: true, name: "Next episode" })
+    ).toBeNull();
+  });
+
   it("keeps the page-turn control where there is no episode to hand over to", async () => {
     await renderWithClientMessages(
       <EpisodeComicViewer

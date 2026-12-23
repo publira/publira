@@ -29,6 +29,8 @@ import { LocaleLink } from "#components/locale-link";
 import type { StorefrontClientMessageAccessor } from "#lib/messages";
 import { useWebStorage, writeWebStorage } from "#lib/web-storage";
 
+import { isLastPageVisible } from "../_lib/viewer-progress";
+
 const stopClick = (event: MouseEvent) => {
   event.stopPropagation();
 };
@@ -247,7 +249,19 @@ const EpisodeViewerPageNavigation = ({
   previousEpisodeHref?: string;
 }) => {
   const t = useClientMessages();
-  const { currentIndex, maxIndex, minIndex } = useViewerContext();
+
+  const { currentIndex, maxIndex, minIndex, spreadStartIndex, viewMode } =
+    useViewerContext();
+
+  // `currentIndex` is the page that opens the spread, so the last spread rests
+  // below `maxIndex`. `maxIndex` counts the end page, which `pageCount` of the
+  // viewer leaves out.
+  const isAtEnd = isLastPageVisible({
+    pageCount: maxIndex + 1,
+    currentIndex,
+    spreadStartIndex,
+    viewMode,
+  });
 
   const episodeLinkClassName = cn(
     buttonVariants({ variant: "outline" }),
@@ -271,7 +285,7 @@ const EpisodeViewerPageNavigation = ({
           aria-label={t("storefront.common.previous_page")}
         />
       )}
-      {nextEpisodeHref !== undefined && currentIndex >= maxIndex ? (
+      {nextEpisodeHref !== undefined && isAtEnd ? (
         <LocaleLink
           className={cn(episodeLinkClassName, "end-3")}
           href={nextEpisodeHref}
