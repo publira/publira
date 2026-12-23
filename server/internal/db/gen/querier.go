@@ -4037,7 +4037,8 @@ type Querier interface {
 	ListTenantsMarkedForDeletion(ctx context.Context) ([]Tenant, error)
 	// Every tenant publiractl's tenant list prints, in the order of ListTenants.
 	// Both filters match the characters given, as the name filter of ListTenants
-	// does. It has no LIMIT: a script takes a single match for the tenant it meant,
+	// does; filter_domains holds the forms one domain is written in, any of which
+	// matches, and is empty for no filter. It has no LIMIT: a script takes a single match for the tenant it meant,
 	// so a list cut short would hide that there were others.
 	ListTenantsMatching(ctx context.Context, arg ListTenantsMatchingParams) ([]Tenant, error)
 	// Every tenant that has turned its coins on, across every tenant: the ones
