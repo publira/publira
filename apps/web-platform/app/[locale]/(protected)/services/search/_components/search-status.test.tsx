@@ -111,7 +111,7 @@ describe("SearchStatus", () => {
 
     expect(
       screen.getByText(
-        "A new OpenSearch index is being built with the saved text analysis. Until it's ready, the search keeps answering from the current index. This page checks again every few seconds."
+        "A new OpenSearch index is being built with the saved text analysis. Until it's ready, the search keeps answering from the current index. This page checks again on its own for the first few minutes."
       )
     ).toBeTruthy();
     expect(screen.queryByText(/for the saved settings/u)).toBeNull();

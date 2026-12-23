@@ -6,6 +6,7 @@ export default defineConfig({
   dts: true,
   entry: [
     "src/action-form/index.ts",
+    "src/auto-refresh/index.ts",
     "src/badge/index.ts",
     "src/button/index.ts",
     "src/card/index.ts",

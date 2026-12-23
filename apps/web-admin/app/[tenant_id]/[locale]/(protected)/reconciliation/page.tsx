@@ -111,6 +111,10 @@ const ReconciliationContent = async ({
   const today = Temporal.Now.plainDateISO(timeZone);
   const { reconciliations } = listResult;
 
+  const unfinishedRunIds = reconciliations.flatMap((run) =>
+    isReconciliationUnfinished(run) ? [run.id] : []
+  );
+
   return (
     <div className="grid gap-6">
       {tenantTimeZone ? null : <TimeZoneFallbackNotice />}
@@ -120,6 +124,9 @@ const ReconciliationContent = async ({
         timeZone={timeZone}
         today={today.toString()}
       />
+      {unfinishedRunIds.length > 0 ? (
+        <RefreshWhileUnfinished runIds={unfinishedRunIds} />
+      ) : null}
       <ReconciliationList
         detailHref={(runId) =>
           reconciliationQuery({ run: runId, token: params.token })
@@ -141,9 +148,6 @@ const ReconciliationContent = async ({
         reconciliations={reconciliations}
         timeZone={timeZone}
       />
-      {reconciliations.some(isReconciliationUnfinished) ? (
-        <RefreshWhileUnfinished />
-      ) : null}
       {params.run ? (
         <UrlDrawer
           closeHref={reconciliationQuery({ token: params.token })}

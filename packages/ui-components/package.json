@@ -11,6 +11,10 @@
       "types": "./dist/action-form/index.d.mts",
       "default": "./dist/action-form/index.mjs"
     },
+    "./auto-refresh": {
+      "types": "./dist/auto-refresh/index.d.mts",
+      "default": "./dist/auto-refresh/index.mjs"
+    },
     "./badge": {
       "types": "./dist/badge/index.d.mts",
       "default": "./dist/badge/index.mjs"

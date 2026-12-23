@@ -161,9 +161,12 @@ export const SearchStatus = ({
         </FormMessage>
       ) : null}
 
-      {/* A failed build is retried on the worker's every pass, so a page left
-          open on the failure still notices an engine that was repaired. */}
-      {settings.buildState === "serving" ? null : <SearchBuildRefresh />}
+      {/* A failed build is retried on the worker's every pass, so the
+          page keeps asking after a failure and notices an engine that was
+          repaired. */}
+      {settings.buildState === "serving" ? null : (
+        <SearchBuildRefresh revision={settings.revision} />
+      )}
     </ConsoleSection.Root>
   );
 };
