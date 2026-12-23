@@ -78,7 +78,7 @@ e2e/bootstrap/
 
 The failing `[bootstrap] ERROR: …` message identifies the phase.
 
-1. **phase 1** — inspect the `db` image and volume in the root `compose.yaml` for the same class of regression as the data-directory change above.
+1. **phase 1** — a message about a port or a leftover volume names what to free or remove. For any other, check that the `db` image and volume in the root `compose.yaml` still agree: `publira-bootstrap_postgres-data` mounts at `/var/lib/postgresql`, `data_directory` lies below that mount (`/var/lib/postgresql/18/docker` for PostgreSQL 18), and `PG_VERSION` exists in it. Data outside the mount is lost when the container is recreated.
 2. **phase 2** — investigate migrations or seeds in `db/migrations/` and `db/seeds/` ([`../../db/AGENTS.md`](../../db/AGENTS.md)).
 3. **phase 3** — data did not persist to the volume. Check the DB mount / `data_directory` relationship, or the `rustfs-data` volume and sentinel object.
 4. **phase 4** — inspect the named service in `readiness failed: <name>` and `.run/logs/dev-all.log`.
