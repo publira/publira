@@ -7873,7 +7873,9 @@
         "continue": "前往付款頁面",
         "label": "付款方式",
         "methods": {
+          "paidy": "先買後付，免用信用卡",
           "payjp": "信用卡",
+          "paypay": "PayPay應用程式或網站",
           "stripe": "信用卡等"
         }
       },
