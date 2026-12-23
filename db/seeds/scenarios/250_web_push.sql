@@ -16,7 +16,7 @@ INSERT INTO platform_webpush_config (
 VALUES (
     TRUE,
     'BLA9H4ThVuX8uYA1HMTOe0q51POeLNEvc-TtqSb5TKuztJM_UfKKQLLfbpm9Kr7jzikhThqoipdhx0NQgzfBDs0',
-    'enc:v1:e2e:BXSdMuJJ2LrCPjOa:I6-tDXIz8sYzNmxyTYjZIanivgtEPmWYi6NhGXwOk1Re40biZhIbW_x490uwU-M8B1eowqfiHlf5yp4',
+    'enc:v2:e2e:s1lOgMDnF51fyKuu:FKuBP1HAnG85qaTaPWCusOhsqtvUgsx96xSjYIXpZCSniwHfm_PMdhaTPgVaNX3lq2XxDl5h2PORmMk',
     'mailto:e2e@publira.test'
 )
 ON CONFLICT (singleton) DO UPDATE

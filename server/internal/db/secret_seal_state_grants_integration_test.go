@@ -10,10 +10,10 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-// secret_seal_state is what refuses a v1 envelope and a value that is not
-// sealed, so every role that opens a sealed value reads it, and none can take
-// the refusal back: a connection that can write a value into a row could
-// otherwise clear the record first.
+// secret_seal_state is what refuses a value that is not sealed, and what the
+// processes of v0.9.2 refuse a v1 envelope by, so every role that opens a
+// sealed value reads it, and none can take the refusal back: a connection that
+// can write a value into a row could otherwise clear the record first.
 func TestAppRolesReadButCannotWriteTheSecretSealState(t *testing.T) {
 	pg := testutil.StartIsolatedPostgres(t)
 	t.Parallel()

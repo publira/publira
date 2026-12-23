@@ -325,7 +325,7 @@ REVOKE UPDATE, DELETE ON audit_logs, platform_audit_logs FROM publira_platform, 
 
 -- secret_seal_state records that every stored value is sealed for what it is
 -- stored for, and the processes read it to refuse a value that is not sealed,
--- or is sealed for nothing.
+-- those of v0.9.2 to refuse one that is sealed for nothing.
 -- Every app role that opens a sealed value reads it, and none writes it: a
 -- connection that can write sealed values could otherwise take the refusal
 -- back before writing one. `publiractl db reseal` writes it as the schema's

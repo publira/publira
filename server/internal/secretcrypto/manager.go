@@ -23,8 +23,8 @@ const (
 
 	// EnvelopeV1Prefix starts every value sealed unbound to what it is stored
 	// for, as releases before bound envelopes sealed every value.
-	// [Manager.DecryptString] still opens one until the install records that
-	// it holds none, and a save or publiractl db reseal seals it again as v2.
+	// [Manager.DecryptString] refuses one, and a save or publiractl db reseal
+	// seals it again as v2.
 	EnvelopeV1Prefix = envelopePrefix + separator + envelopeV1 + separator
 	// EnvelopeV2Prefix starts every value sealed for a [Binding], which only
 	// that binding opens.
@@ -43,20 +43,17 @@ var (
 	ErrDecryptFailed     = errors.New("secretcrypto: decrypt failed")
 	ErrUnavailable       = errors.New("secretcrypto: manager is not configured")
 	ErrNoPurpose         = errors.New("secretcrypto: a binding names no purpose")
-	// ErrUnboundRefused is a v1 envelope opened on an install that records
-	// every value it stores as sealed in a v2 envelope, where a v1 envelope can
-	// only have been written in from somewhere else.
-	ErrUnboundRefused = errors.New("secretcrypto: a v1 envelope is refused once every stored value is sealed as v2")
-	// ErrUnboundUndecided is a v1 envelope refused because whether the install
-	// refuses them could not be read. Unlike the other errors, it is not the
-	// value's own: the same value may open once the question is answered, so a
-	// caller that would give up on a value that does not open retries instead.
-	ErrUnboundUndecided = errors.New("secretcrypto: could not read whether v1 envelopes are refused")
+	// ErrUnboundRefused is a v1 envelope, which names nothing it was sealed
+	// for, so nothing tells a value stored where it is by an earlier release
+	// from one copied there from another row.
+	ErrUnboundRefused = errors.New("secretcrypto: a v1 envelope is refused until publiractl db reseal seals it again")
 	// ErrPlaintextRefused is a value in no envelope, opened on an install that
 	// records every value it stores as sealed.
 	ErrPlaintextRefused = errors.New("secretcrypto: a value that is not sealed is refused once every stored value is sealed")
-	// ErrPlaintextUndecided is to [ErrPlaintextRefused] what
-	// [ErrUnboundUndecided] is to [ErrUnboundRefused].
+	// ErrPlaintextUndecided is a value in no envelope refused because whether
+	// the install refuses them could not be read. Unlike the other errors, it is
+	// not the value's own: the same value may open once the question is
+	// answered.
 	ErrPlaintextUndecided = errors.New("secretcrypto: could not read whether values that are not sealed are refused")
 )
 
@@ -79,8 +76,7 @@ const (
 type Manager struct {
 	primaryKeyID string
 	aeadByKeyID  map[string]cipher.AEAD
-	// unbound admits a v1 envelope, and plaintext a value in no envelope.
-	unbound   refusalGate
+	// plaintext admits a value in no envelope.
 	plaintext refusalGate
 }
 
@@ -93,16 +89,6 @@ type refusalGate struct {
 	refused bool
 	// openUntil is when the last answer that the values open runs out.
 	openUntil time.Time
-}
-
-// RefuseUnboundWhen has [Manager.DecryptString] refuse a v1 envelope once
-// refusal reports that the install refuses them. Without it, a v1 envelope
-// opens as it did before. On a nil Manager, which opens nothing, it does
-// nothing.
-func (m *Manager) RefuseUnboundWhen(refusal Refusal) {
-	if m != nil {
-		m.unbound.refuseWhen(refusal)
-	}
 }
 
 // RefusePlaintextWhen has [Manager.DecryptString] refuse a value in no
@@ -219,11 +205,10 @@ func (m *Manager) seal(version string, b Binding, nonce []byte, plaintext string
 }
 
 // DecryptString opens value, sealed for b, with whichever configured key
-// sealed it. A v2 envelope sealed for any other binding does not open, and
-// neither does a v1 envelope once the install refuses them, as
-// [Manager.RefuseUnboundWhen] asks. A value that is no envelope is returned as
-// it is until the install refuses those, as [Manager.RefusePlaintextWhen]
-// asks, an empty one included.
+// sealed it. A v2 envelope sealed for any other binding does not open, and no
+// v1 envelope does. A value that is no envelope is returned as it is until the
+// install refuses those, as [Manager.RefusePlaintextWhen] asks, an empty one
+// included.
 func (m *Manager) DecryptString(b Binding, value string) (string, error) {
 	if m == nil {
 		return "", ErrUnavailable
@@ -237,21 +222,31 @@ func (m *Manager) DecryptString(b Binding, value string) (string, error) {
 		}
 		return value, nil
 	}
+	if strings.HasPrefix(value, EnvelopeV1Prefix) {
+		return "", ErrUnboundRefused
+	}
+	return m.open(value, b.additionalData)
+}
 
-	parts := strings.Split(value, separator)
-	if len(parts) != 5 || parts[0] != envelopePrefix {
+// DecryptUnbound opens value, a v1 envelope, with whichever configured key
+// sealed it. It is for publiractl db reseal alone, which binds what it opens
+// to where it is stored: anything else that opened a v1 envelope would accept
+// one copied from another tenant's row.
+func (m *Manager) DecryptUnbound(value string) (string, error) {
+	if m == nil {
+		return "", ErrUnavailable
+	}
+	if !strings.HasPrefix(value, EnvelopeV1Prefix) {
 		return "", ErrInvalidCiphertext
 	}
-	version := parts[1]
-	var additionalData []byte
-	switch version {
-	case envelopeV1:
-		if err := m.unbound.admit(ErrUnboundRefused, ErrUnboundUndecided); err != nil {
-			return "", err
-		}
-	case envelopeV2:
-		additionalData = b.additionalData(parts[2])
-	default:
+	return m.open(value, func(string) []byte { return nil })
+}
+
+// open opens an envelope of either version, whose additional data
+// additionalData derives from the ID of the key that sealed it.
+func (m *Manager) open(envelope string, additionalData func(keyID string) []byte) (string, error) {
+	parts := strings.Split(envelope, separator)
+	if len(parts) != 5 {
 		return "", ErrInvalidCiphertext
 	}
 
@@ -274,7 +269,7 @@ func (m *Manager) DecryptString(b Binding, value string) (string, error) {
 		return "", ErrInvalidCiphertext
 	}
 
-	plaintext, err := aead.Open(nil, nonce, ciphertext, additionalData)
+	plaintext, err := aead.Open(nil, nonce, ciphertext, additionalData(keyID))
 	if err != nil {
 		return "", ErrDecryptFailed
 	}

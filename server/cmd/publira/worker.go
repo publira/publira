@@ -262,7 +262,6 @@ func buildWorker(deps shared, queues workerQueues) (_ half, err error) {
 	}()
 	db := pools.outbox
 	encryptor := deps.encryptor
-	deps.secrets.RefuseUnboundWhen(secretreseal.RefusesUnbound(db))
 	deps.secrets.RefusePlaintextWhen(secretreseal.RefusesPlaintext(db))
 
 	var periodic []outbox.PeriodicRegistrar
