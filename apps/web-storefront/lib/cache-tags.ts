@@ -120,7 +120,8 @@ export const tenantReaderAccessTag = (tenantId: string) =>
 
 /**
  * The private read of the signed-in reader's purchases, which the library
- * lists. `readPurchaseList` says why no Action clears it.
+ * lists. An Action that records a purchase itself clears it;
+ * `readPurchaseList` says which purchases those are, and when the others show.
  */
 export const tenantPurchasesTag = (tenantId: string) =>
   `tenant:${normalized(tenantId)}:purchases`;

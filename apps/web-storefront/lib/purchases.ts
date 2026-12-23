@@ -281,12 +281,13 @@ const mapPurchase = (purchase: RawPurchase): PurchaseItem => ({
 /**
  * A private, paged list of the signed-in reader's purchases.
  *
- * The purchases this app records itself are an episode paid with coins and
- * a payment a provider's script took on the payment page, and the Actions
- * that record them clear {@link tenantPurchasesTag}. Every other checkout
- * Action only hands the reader to the payment provider, and the purchase is
- * recorded when the provider's notification reaches the API, so such a
- * purchase shows in the library once the private entry is a minute old
+ * The purchases this app records itself are an episode paid with coins, a
+ * checkout whose promotion code takes the whole price off, and a payment a
+ * provider's script took on the payment page, and the Actions that record
+ * them clear {@link tenantPurchasesTag}. Every other checkout Action only
+ * hands the reader to the payment provider, and the purchase is recorded when
+ * the provider's notification reaches the API, so such a purchase shows in the
+ * library once the private entry is a minute old
  * (`OUTSIDE_CHANGE_CACHE_LIFE`), or on a reload.
  */
 const readPurchaseList = async (

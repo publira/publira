@@ -25,11 +25,6 @@ import { applyCacheTag, tenantEpisodeCommentsTag } from "./cache-tags";
 import { getMessagesFor } from "./messages";
 import { localizedReadFailure } from "./read-failure";
 
-/**
- * One of this section's own failure sentences, in the reader's language. It is
- * the fallback `rpcErrorMessage` uses for the categories its shared table has
- * no wording for.
- */
 /** Rows one comment page asks the API for. The server caps this at 100. */
 const COMMENT_PAGE_SIZE = 20;
 
