@@ -124,7 +124,10 @@ describe("tenant-analytics-settings", () => {
     [GoogleTagServingMode.GATEWAY, "gateway"],
   ])("reads serving mode %s as %s", async (servingMode, expected) => {
     mockGetTenantAnalyticsSettingsApi.mockResolvedValueOnce({
-      settings: { servingMode },
+      settings: {
+        consentMode: GoogleTagConsentMode.NOT_REQUIRED,
+        servingMode,
+      },
     });
 
     const { getTenantAnalyticsSettings } =
@@ -142,9 +145,6 @@ describe("tenant-analytics-settings", () => {
     [GoogleTagConsentMode.NOT_REQUIRED, "not_required"],
     [GoogleTagConsentMode.OPT_IN, "opt_in"],
     [GoogleTagConsentMode.EXTERNAL, "external"],
-    // The server of the release before has no consent mode, and runs the tag
-    // without asking.
-    [GoogleTagConsentMode.UNSPECIFIED, "not_required"],
   ])("reads consent mode %s as %s", async (consentMode, expected) => {
     mockGetTenantAnalyticsSettingsApi.mockResolvedValueOnce({
       settings: { consentMode, servingMode: GoogleTagServingMode.GOOGLE },
@@ -165,7 +165,32 @@ describe("tenant-analytics-settings", () => {
   // let a save write a mode nobody picked.
   it("reports an answer that names no serving mode as a failed read", async () => {
     mockGetTenantAnalyticsSettingsApi.mockResolvedValueOnce({
-      settings: { servingMode: GoogleTagServingMode.UNSPECIFIED },
+      settings: {
+        consentMode: GoogleTagConsentMode.NOT_REQUIRED,
+        servingMode: GoogleTagServingMode.UNSPECIFIED,
+      },
+    });
+
+    const { getTenantAnalyticsSettings } =
+      await import("./tenant-analytics-settings");
+
+    const result = await getTenantAnalyticsSettings("TENANT001", "en");
+
+    expect(result).toEqual({
+      message:
+        "Could not load the Google tag settings. Please try again later.",
+      ok: false,
+      requiresSignIn: false,
+    });
+    expect(mockCacheLife).toHaveBeenCalledWith(UNREADABLE);
+  });
+
+  it("reports an answer that names no consent mode as a failed read", async () => {
+    mockGetTenantAnalyticsSettingsApi.mockResolvedValueOnce({
+      settings: {
+        consentMode: GoogleTagConsentMode.UNSPECIFIED,
+        servingMode: GoogleTagServingMode.GOOGLE,
+      },
     });
 
     const { getTenantAnalyticsSettings } =
