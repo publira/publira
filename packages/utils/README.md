@@ -233,7 +233,7 @@ if (!parsed.success) {
 }
 ```
 
-A screen whose ActionState has no per-field slot collapses the errors into one message with `toFormErrorMessage(parsed.error)`.
+A screen whose ActionState has no per-field slot collapses the errors into one message with `toFormErrorMessage(parsed.error, { locale })`.
 
 ## Wiring the `next/image` loader
 
