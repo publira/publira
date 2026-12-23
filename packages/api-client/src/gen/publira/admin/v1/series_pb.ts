@@ -1631,7 +1631,8 @@ export type ReorderEpisodesRequest = Message<"publira.admin.v1.ReorderEpisodesRe
 
   /**
    * Desired order after the write. Must be a permutation of
-   * expected_episode_ids.
+   * expected_episode_ids, and at most 10000 episodes, so a longer series
+   * cannot be reordered.
    *
    * @generated from field: repeated string episode_ids = 6;
    */

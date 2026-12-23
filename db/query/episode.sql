@@ -201,12 +201,16 @@ SELECT EXISTS (
             AND e.order_index = sqlc.arg('order_index')
     )::boolean AS taken;
 
--- name: UpdateEpisodeOrderIndexByIDForTenantAndSeries :exec
+-- name: ReorderEpisodesForTenantAndSeries :exec
+-- Numbers the series' episodes in the order given, the first at 1, and writes
+-- only the ones whose number changes.
 UPDATE episodes e
-SET order_index = sqlc.arg('order_index')
+SET order_index = o.ordinality::int4
+FROM unnest(sqlc.arg('episode_ids')::uuid[]) WITH ORDINALITY AS o(episode_id, ordinality)
 WHERE e.tenant_id = sqlc.arg('tenant_id')
     AND e.series_id = sqlc.arg('series_id')
-    AND e.id = sqlc.arg('id');
+    AND e.id = o.episode_id
+    AND e.order_index <> o.ordinality;
 
 -- name: LockEpisodeByIDForTenant :one
 -- Lock the episode row so two calls that rewrite a set hanging off it — its
