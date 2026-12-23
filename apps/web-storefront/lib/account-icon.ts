@@ -31,8 +31,9 @@ const isAcceptedContentType = (type: string): boolean =>
   ACCOUNT_ICON_CONTENT_TYPES.some((accepted) => accepted === type);
 
 /**
- * The checks that need nothing but the file's own metadata, which is all the
- * Route Handler has before it hands the bytes to the API.
+ * The checks that need nothing but the file's own metadata, so that they run
+ * both in the browser before the upload and in `uploadIconAction` before the
+ * bytes go to the API.
  */
 export const checkAccountIconFile = (file: {
   size: number;
