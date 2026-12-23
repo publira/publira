@@ -420,25 +420,9 @@ These are URLs reachable inside the private network, not the public ones meant f
 
 Each console has a secret of its own that `publira server` shares with it, sent as `Authorization: Bearer <token>`, so that the console can read data every one of its operators sees alike without an operator's session and cache the answer for all of them: `PUBLIRA_WEB_SERVICE_TOKEN`, the web service credential, is web-admin's and is recognized on the admin API alone, and `PUBLIRA_PLATFORM_SERVICE_TOKEN`, the platform service credential, is web-platform's and is recognized on the platform API alone. They are separate so that the tenant console's credential never reaches the platform API's reads, which span every tenant and carry the operators' and readers' email addresses. Each has to be at least 32 bytes, as `openssl rand -base64 32` makes it, and `publira server` refuses to start on a shorter one, naming the variable. An unset one is not recognized, and its API accepts operator sessions alone. The two set to one value are accepted, so that an install can move them apart a process at a time, and `publira server` logs a warning at startup while they are.
 
-On the admin API the web service credential runs as a service principal of the tenant the request names, with no user and no role, and only on these RPCs; any other answers `permission_denied`:
+On the admin API the web service credential runs as a service principal of the tenant the request names, with no user and no role. It is admitted only to the reads in `serviceProcedures` in [`api/adminapi/service_principal.go`](api/adminapi/service_principal.go), and any other RPC answers `permission_denied`. Every one of them answers the same to each operator of the tenant: they cover the tenant's catalog, unpublished series and episodes included, and its dashboard, and none of them writes, depends on the caller's role, or answers a credential that belongs to one user. The credential is not bound to a tenant, so whoever holds it can make these reads on any of them.
 
-- `AdminGenreService/ListGenres`
-- `AdminCreatorRoleService/ListCreatorRoles`
-- `AdminCreatorService/ListCreators`
-- `AdminLabelService/ListLabels`, `GetLabel`
-- `AdminSeriesService/ListSeries`, `GetSeries`, `ListEpisodes`, `ListEpisodesByPublicationDate`, `GetEpisode`, `ListEpisodeCredits`
-- `AdminDashboardService/GetDashboard`
-
-On the platform API the platform service credential runs as a service principal with no operator and no platform role, and only on these RPCs; any other behind the platform session answers `permission_denied`:
-
-- `PlatformTenantService/ListTenants`, `GetTenant`, `ListTenantMembers`, `ListTenantAdminInvitations`
-- `PlatformPolicyService/GetPlatformPolicy`, `GetPlatformRetentionDefaults`
-- `PlatformSettingsService/GetPlatformSettings`
-- `PlatformEmailSettingsService/GetPlatformEmailSettings`
-- `PlatformStorageSettingsService/GetPlatformStorageSettings`
-- `PlatformDashboardService/GetDashboardSummary`
-- `PlatformOperatorService/ListOperators`, `GetOperator`
-- `PlatformUserService/ListEndUsers`, `GetEndUser`
+On the platform API the platform service credential runs as a service principal with no operator and no platform role. It is admitted only to the reads in `serviceProcedures` in [`api/platformapi/service_principal.go`](api/platformapi/service_principal.go), and any other RPC behind the platform session answers `permission_denied`. Every one of them answers the same to each operator: they cover the tenants with their members and invitations, the platform's settings and policies, the dashboard, the operators, and the end users, and none of them writes, answers what belongs to one operator, or carries a stored secret. The email, storage, and search settings answer only whether their secret is set.
 
 `PlatformSetupService/CreateInitialUser`, which creates the first operator with the `platform_super_admin` role while the platform has none, takes the platform service credential as well, and is refused with `unauthenticated` to any caller without it. An install whose first operator has not been created yet, or that runs no Platform Console at all, would otherwise hand the platform to whoever reaches `publira server` first: the edge answers the Platform Console's API itself, but a caller on the private network, or an edge that forwards that API after all, reaches it. The Platform Console's setup screen sends it from its server. `CheckSetupStatus` stays open, since the setup screen asks it before anyone has signed in, and the screens a visitor reaches without signing in read the saved display language and Help link policy from it.
 
