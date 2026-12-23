@@ -84,8 +84,6 @@ const LOGIN_REFUSAL_NOTICES = {
 
 export const loginAction = async (formData: FormData): Promise<void> => {
   await assertSameOrigin();
-  // The locale field falls back rather than failing, so the rejection below can
-  // be worded in the reader's language even when the rest of the form is not.
   const submittedLocale = requireFormLocale(formData.get("locale"));
 
   const schema = await loginFormSchema(submittedLocale);

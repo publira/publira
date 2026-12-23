@@ -53,8 +53,6 @@ export const markNotificationAsReadAction = async (
   );
 
   if (!parsed.success) {
-    // The locale field parses on its own — it falls back rather than failing —
-    // so the rejection can still be worded in the reader's language.
     return {
       message: validationErrorMessage(submittedLocale),
       ok: false,

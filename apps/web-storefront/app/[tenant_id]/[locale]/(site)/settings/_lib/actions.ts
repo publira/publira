@@ -61,8 +61,6 @@ export const updateProfileAction = async (
   formData: FormData
 ): Promise<void> => {
   await assertSameOrigin();
-  // The locale field falls back rather than failing, so a rejected submission
-  // is still worded in the reader's language.
   const submittedLocale = requireFormLocale(formData.get("locale"));
 
   const schema = await updateProfileFormSchema(submittedLocale);
@@ -148,8 +146,6 @@ export const deleteAccountAction = async (
   formData: FormData
 ): Promise<void> => {
   await assertSameOrigin();
-  // The locale field falls back rather than failing, so a rejected submission
-  // is still worded in the reader's language.
   const submittedLocale = requireFormLocale(formData.get("locale"));
 
   const parsed = await parseDeleteAccountForm(submittedLocale, formData);

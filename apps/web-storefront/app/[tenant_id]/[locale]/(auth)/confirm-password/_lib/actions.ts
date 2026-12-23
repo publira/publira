@@ -73,8 +73,6 @@ export const confirmPasswordAction = async (
     token: "value",
   });
 
-  // The locale field falls back rather than failing, so a rejected submission
-  // is still worded in the reader's language.
   const submittedLocale = requireFormLocale(input.locale);
 
   const [t, schema] = await Promise.all([
