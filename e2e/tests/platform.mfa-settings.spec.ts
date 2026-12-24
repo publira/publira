@@ -12,8 +12,9 @@ import { totpCode } from "../src/totp";
 /**
  * A Platform Console operator managing their own two-step verification from
  * `/account`: turning it on, renewing the recovery codes, and turning it off
- * again. The recovery codes are shown only once, so the page the router keeps
- * for Back must not show them again.
+ * again, which a code from before the renewal cannot do. The recovery codes
+ * are shown only once, so the page the router keeps for Back must not show
+ * them again.
  *
  * The scenario switches the platform's requirement off as well, but this
  * suite runs with the parallel ones, before the sign-in suite switches it on.
@@ -86,15 +87,29 @@ test.describe("platform operator MFA account settings", () => {
     const renewed = (await recoveryCodes.first().textContent()) ?? "";
 
     // A recovery code may take the factor off, for an operator whose
-    // authenticator is gone.
-    await fillField(
-      page
-        .locator("form")
-        .filter({ hasText: "Turn off two-step verification" })
-        .getByLabel("Verification code"),
-      renewed
-    );
-    await page.getByRole("button", { exact: true, name: "Turn off" }).click();
+    // authenticator is gone, but not one the new batch replaced.
+    const turnOffForm = page
+      .locator("form")
+      .filter({ hasText: "Turn off two-step verification" });
+
+    const turnOffCode = turnOffForm.getByLabel("Verification code");
+
+    const turnOff = turnOffForm.getByRole("button", {
+      exact: true,
+      name: "Turn off",
+    });
+
+    await fillField(turnOffCode, issued);
+    await turnOff.click();
+    await expect(
+      turnOffForm.getByText(
+        "The code is incorrect. Check your authenticator app and try again."
+      )
+    ).toBeVisible();
+    await expect(page.getByText("Two-step verification is on.")).toBeVisible();
+
+    await fillField(turnOffCode, renewed);
+    await turnOff.click();
     await expect(
       page.getByText("Two-step verification has been turned off.")
     ).toBeVisible();
