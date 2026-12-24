@@ -222,6 +222,12 @@ const readingHistory = (page: Page) =>
 const historyEntry = (page: Page) =>
   readingHistory(page).getByRole("link", { name: VIEWER_EPISODE_TITLE });
 
+/** The row that entry is in, which says how far the reader got. */
+const historyRow = (page: Page) =>
+  readingHistory(page)
+    .getByRole("listitem")
+    .filter({ hasText: VIEWER_EPISODE_TITLE });
+
 /**
  * The viewer's report that the episode is finished, answered.
  *
@@ -391,10 +397,11 @@ test.describe("web-storefront episode reading", () => {
     clearEpisodeReadState();
     clearReadingPosition();
     await signInAsMember(page, SEED_MEMBER, "/my", WEB_STOREFRONT_BASE_URL);
+    await expect(readingHistory(page)).toBeVisible();
     await expect(
-      readingHistory(page).getByText("No reading history yet"),
-      "the reader has finished nothing yet"
-    ).toBeVisible();
+      historyEntry(page),
+      "the reader has not opened the episode yet"
+    ).toHaveCount(0);
 
     await page.goto(storefrontPath(VIEWER_EPISODE_PATH));
     await expectFirstPageDrawn(page);
@@ -407,6 +414,11 @@ test.describe("web-storefront episode reading", () => {
       "href",
       storefrontPath(VIEWER_EPISODE_PATH)
     );
+    await expect(
+      historyRow(page),
+      "the finished episode is not in progress as well"
+    ).toHaveCount(1);
+    await expect(historyRow(page)).toContainText("Finished");
 
     await page.goto(storefrontPath(seriesPath));
     await expect(
@@ -642,7 +654,7 @@ test.describe("web-storefront episode reading", () => {
     await expect(readingProgress(page)).toBeFocused();
   });
 
-  test("the series page and the home page offer the episode the member stopped in", async ({
+  test("the series page, the home page, and My Page offer the episode the member stopped in", async ({
     page,
   }) => {
     clearEpisodeReadState();
@@ -683,6 +695,20 @@ test.describe("web-storefront episode reading", () => {
         .getByRole("region", { name: "Continue reading" })
         .getByRole("link", { name: SEED_TENANT.series.title })
     ).toHaveAttribute("href", storefrontPath(VIEWER_EPISODE_PATH));
+
+    await page.goto(storefrontPath("/my"));
+    await expect(
+      readingHistory(page).getByRole("heading", { name: "In progress" })
+    ).toBeVisible();
+    await expect(historyRow(page)).toContainText(
+      `Page ${Number(savedPageIndex()) + 1} of ${VIEWER_PAGE_COUNT}`
+    );
+    await historyEntry(page).click();
+    await expect(page).toHaveURL(new RegExp(`${VIEWER_EPISODE_PATH}$`, "u"));
+    await expect(
+      readingProgress(page),
+      "the episode reopens where the reader left it"
+    ).not.toHaveAttribute("aria-valuetext", showsLastPage(1));
   });
 
   test("a page that fails to load is retried on its own", async ({ page }) => {

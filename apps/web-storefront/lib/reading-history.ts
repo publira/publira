@@ -5,7 +5,10 @@ import {
   rethrowUnclassifiedRpcError,
 } from "@publira/api-client/errors";
 import { ClientSurface } from "@publira/api-client/public/types";
-import type { MyEpisodeRead } from "@publira/api-client/public/types";
+import type {
+  MyEpisodeRead,
+  RecentSeries,
+} from "@publira/api-client/public/types";
 import type { Locale } from "@publira/i18n";
 
 import type { RestrictedAgeRating } from "./age-rating";
@@ -21,14 +24,36 @@ import { getMessagesFor } from "./messages";
 
 const defaultEpisodeReadsPageSize = 20;
 
-export interface EpisodeReadItem {
+/**
+ * The most series one `ListMyRecentSeries` page holds. Whether a series is in
+ * progress is only known once it is read, so the whole page is asked for and
+ * the series with nothing in progress are dropped from it.
+ */
+const recentSeriesPageSize = 100;
+
+/** What every row of the history draws, whichever list it is in. */
+interface ReadingHistoryEntry {
   episode: { orderIndex: number; publicId: string; title: string };
   /** The picture the row draws, from {@link toEpisodeRowEyeCatchImageVariants}. */
   eyeCatchImageVariants?: EyeCatchImageVariant[];
-  /** When the reader first finished the episode, as RFC 3339. */
-  readAt: string;
   series: { ageRating?: RestrictedAgeRating; publicId: string; title: string };
 }
+
+export interface EpisodeReadItem extends ReadingHistoryEntry {
+  /** When the reader first finished the episode, as RFC 3339. */
+  readAt: string;
+}
+
+export interface EpisodeInProgressItem extends ReadingHistoryEntry {
+  /** How many pages the episode held when the position was saved. */
+  pageCount: number;
+  /** The page the episode reopens on, counted from 1. */
+  pageNumber: number;
+}
+
+export type ListEpisodesInProgressResult =
+  | { episodes: EpisodeInProgressItem[]; ok: true }
+  | { message: string; ok: false };
 
 export type ListEpisodeReadsResult =
   | {
@@ -64,25 +89,48 @@ const emptyEpisodeReadPage: Pick<
 
 type RawEpisodeRead = Pick<MyEpisodeRead, "episode" | "readAt" | "series">;
 
-const mapEpisodeRead = (read: RawEpisodeRead): EpisodeReadItem => ({
+type RawRecentSeries = Pick<RecentSeries, "episode" | "position" | "series">;
+
+const mapHistoryEntry = ({
+  episode,
+  series,
+}: Pick<RawEpisodeRead, "episode" | "series">): ReadingHistoryEntry => ({
   episode: {
-    orderIndex: read.episode?.orderIndex ?? 0,
-    publicId: read.episode?.publicId ?? "",
-    title: read.episode?.title ?? "",
+    orderIndex: episode?.orderIndex ?? 0,
+    publicId: episode?.publicId ?? "",
+    title: episode?.title ?? "",
   },
-  eyeCatchImageVariants: toEpisodeRowEyeCatchImageVariants(
-    read.episode,
-    read.series
-  ),
-  readAt: read.readAt ?? "",
+  eyeCatchImageVariants: toEpisodeRowEyeCatchImageVariants(episode, series),
   series: withRestrictedAgeRating(
     {
-      publicId: read.series?.publicId ?? "",
-      title: read.series?.title ?? "",
+      publicId: series?.publicId ?? "",
+      title: series?.title ?? "",
     },
-    read.series?.ageRating
+    series?.ageRating
   ),
 });
+
+const mapEpisodeRead = (read: RawEpisodeRead): EpisodeReadItem => ({
+  ...mapHistoryEntry(read),
+  readAt: read.readAt ?? "",
+});
+
+/**
+ * The API offers an episode for every series the reader is in the middle of,
+ * and only a saved position says they opened it. The next episode after one
+ * they finished comes without a position, and so does an episode whose body
+ * they can no longer open.
+ */
+const mapEpisodeInProgress = (item: RawRecentSeries): EpisodeInProgressItem[] =>
+  item.position
+    ? [
+        {
+          ...mapHistoryEntry(item),
+          pageCount: item.position.pageCount,
+          pageNumber: item.position.pageIndex + 1,
+        },
+      ]
+    : [];
 
 /**
  * One page of the signed-in reader's reading history, most recently finished
@@ -147,6 +195,59 @@ export const listMyEpisodeReads = async (
       }),
       ok: false,
       requiresSignIn: isRpcError(error, Code.Unauthenticated),
+    };
+  }
+};
+
+/**
+ * The episodes the signed-in reader opened and has not finished, the most
+ * recently read series first and one episode a series: the one they were last
+ * reading, which is also the one Home and the series page offer to continue.
+ *
+ * Uncached for the reason {@link listMyEpisodeReads} is. A rejected session is
+ * an empty list, because that read reports it for the section they share.
+ */
+export const listMyEpisodesInProgress = async (
+  tenantId: string,
+  input: Pick<ListEpisodeReadsInput, "locale">
+): Promise<ListEpisodesInProgressResult> => {
+  const { locale } = input;
+  const sessionId = await resolveAccessToken();
+
+  if (!sessionId) {
+    return { episodes: [], ok: true };
+  }
+
+  try {
+    const response = await apiClient.episodeRead.listMyRecentSeries(
+      {
+        locale,
+        limit: recentSeriesPageSize,
+        surface: ClientSurface.WEB,
+        tenant: { tenantId },
+        token: "",
+      },
+      buildSessionHeaders(sessionId)
+    );
+
+    return {
+      episodes: (response.series ?? []).flatMap(mapEpisodeInProgress),
+      ok: true,
+    };
+  } catch (error) {
+    rethrowUnclassifiedRpcError(error);
+
+    if (isRpcError(error, Code.Unauthenticated)) {
+      return { episodes: [], ok: true };
+    }
+
+    const t = await getMessagesFor(locale);
+
+    return {
+      message: rpcErrorMessage(error, t("storefront.top.continue_failed"), {
+        locale,
+      }),
+      ok: false,
     };
   }
 };
