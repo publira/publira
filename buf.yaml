@@ -2,6 +2,9 @@ version: v2
 modules:
   - path: proto
     name: buf.build/publira/publira
+lint:
+  use:
+    - STANDARD
 # `scripts/check-proto-compat.sh` holds proto/ to the newest release with these
 # rules. Every client in the repository speaks binary Protobuf, but the server
 # answers the Connect protocol's JSON as well, where a field is known by its

@@ -2,6 +2,16 @@
 
 This directory contains Protobuf definitions and contract decisions shared by multiple RPCs. As specified in [buf.gen.yaml](../buf.gen.yaml), generated output goes to `server/internal/proto/gen` (Go / Connect) and `packages/api-client/src/gen` (TypeScript); regenerate both with `pnpm generate`.
 
+## Lint, format, and comments
+
+`pnpm proto:lint` runs `buf lint` with the rules in [`buf.yaml`](../buf.yaml) and fails on a file that `buf format` would change; `pnpm preflight` and the `Check` job run it. `pnpm buf format -w` writes the format.
+
+No rule reads what a comment says, so three spellings are the author's to keep:
+
+- An error code is written the way it goes over the wire, in lowercase: `invalid_argument`, not `INVALID_ARGUMENT` or `InvalidArgument`.
+- The timestamp format is `RFC 3339`, with the space.
+- A size counted in powers of 1024 is in `KiB` or `MiB`, not `KB` or `MB`.
+
 ## Compatibility with the previous release
 
 The web apps and `publira server` of a release work with those of the release before it, in either direction. An install replaces its processes one copy at a time, may bring up either side first, and may roll one of them back, so for a while the newer web apps call the older server, or the older web apps the newer one. A change to `proto/` is therefore made so that both pairs keep working: what the newest release sends still means what it meant, and what it reads still arrives. A contract that no release tag carries yet is not held to this, and changes freely until one does.

@@ -2,9 +2,9 @@ syntax = "proto3";
 
 package publira.admin.v1;
 
-option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1";
-
 import "publira/types/v1/types.proto";
+
+option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1";
 
 // A subscription plan is a recurring Price on the tenant's Stripe account and
 // what a reader who pays it may read. The storefront lists the published ones

@@ -2,9 +2,9 @@ syntax = "proto3";
 
 package publira.platform.v1;
 
-option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1";
-
 import "publira/platform/v1/email.proto";
+
+option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1";
 
 // The engine the public catalog searches find their hits through. Either way
 // the storefront reads what it shows from the database.
@@ -172,18 +172,19 @@ message UpdatePlatformSearchSettingsRequest {
   // Required: the revision the values in this request were derived from, as
   // read from PlatformSearchSettings.revision. Zero states that no
   // configuration is expected to exist yet. The write is refused with
-  // FAILED_PRECONDITION when the stored row moved on.
+  // failed_precondition when the stored row moved on.
   int64 expected_revision = 7;
   // REPLACE saves analysis, refused on the SQL engine; DEFAULT goes back to
   // the default; anything else keeps the saved one. A save to SQL keeps none.
   PlatformSearchAnalysisUpdateMode analysis_update_mode = 8;
   // The settings.analysis to build the catalog index with, as a JSON object
   // of at most 64 KiB defining the analyzers written_form and alternate_form
-  // and the normalizer exact_match. It is refused with INVALID_ARGUMENT, on
+  // and the normalizer exact_match. It is refused with invalid_argument, on
   // the field analysis, when it does not define every one of them or when the
   // engine refuses to create an index with it, with the engine's reason; the
   // check creates an empty index beside the alias and drops it again. An
-  // engine the check cannot reach is UNAVAILABLE. Either way nothing is saved.
+  // engine the check cannot reach answers unavailable. Either way nothing is
+  // saved.
   string analysis = 9;
   // Changes to the analysis of single languages' indices, at most one per
   // locale; a language this does not name keeps what its index is built from,

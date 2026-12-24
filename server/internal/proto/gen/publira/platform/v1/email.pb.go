@@ -312,7 +312,7 @@ type UpdatePlatformEmailSettingsRequest struct {
 	Port  int32                  `protobuf:"varint,2,opt,name=port,proto3" json:"port,omitempty"`
 	// Optional: empty names a relay that takes no credentials, which the worker
 	// sends through without authenticating. A password is refused without one
-	// with INVALID_ARGUMENT naming this field, and a username is refused without
+	// with invalid_argument naming this field, and a username is refused without
 	// a password, stored or given here.
 	Username string `protobuf:"bytes,3,opt,name=username,proto3" json:"username,omitempty"`
 	// SECRET_UPDATE_MODE_UNSPECIFIED and SECRET_UPDATE_MODE_UNCHANGED keep the
@@ -322,7 +322,7 @@ type UpdatePlatformEmailSettingsRequest struct {
 	PasswordUpdateMode SecretUpdateMode `protobuf:"varint,4,opt,name=password_update_mode,json=passwordUpdateMode,proto3,enum=publira.platform.v1.SecretUpdateMode" json:"password_update_mode,omitempty"`
 	Password           string           `protobuf:"bytes,5,opt,name=password,proto3" json:"password,omitempty"`
 	// One of the values publira.admin.v1.TenantEmailSettings.encryption lists.
-	// none is refused beside a username with INVALID_ARGUMENT naming this
+	// none is refused beside a username with invalid_argument naming this
 	// field, since the password would cross the network in clear; a relay that
 	// takes no credentials may use it.
 	Encryption  string `protobuf:"bytes,6,opt,name=encryption,proto3" json:"encryption,omitempty"`
@@ -330,7 +330,7 @@ type UpdatePlatformEmailSettingsRequest struct {
 	ReplyTo     string `protobuf:"bytes,8,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
 	// Required: the revision the values in this request were derived from, as
 	// read from PlatformEmailSettings.revision. Zero states that no settings are
-	// expected to exist yet. The write is refused with FAILED_PRECONDITION when
+	// expected to exist yet. The write is refused with failed_precondition when
 	// the stored row moved on, so a save that read the row before another
 	// session changed it cannot roll that change back, the password included.
 	ExpectedRevision int64 `protobuf:"varint,9,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
@@ -491,7 +491,7 @@ type SendPlatformSmtpTestEmailRequest struct {
 	PasswordUpdateMode SecretUpdateMode `protobuf:"varint,6,opt,name=password_update_mode,json=passwordUpdateMode,proto3,enum=publira.platform.v1.SecretUpdateMode" json:"password_update_mode,omitempty"`
 	Password           string           `protobuf:"bytes,7,opt,name=password,proto3" json:"password,omitempty"`
 	// One of the values publira.admin.v1.TenantEmailSettings.encryption lists.
-	// As in the save: none is refused beside a username with INVALID_ARGUMENT
+	// As in the save: none is refused beside a username with invalid_argument
 	// naming this field.
 	Encryption    string `protobuf:"bytes,8,opt,name=encryption,proto3" json:"encryption,omitempty"`
 	FromAddress   string `protobuf:"bytes,9,opt,name=from_address,json=fromAddress,proto3" json:"from_address,omitempty"`

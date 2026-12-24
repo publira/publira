@@ -110,9 +110,9 @@ type AdminPurchase struct {
 	Price int64 `protobuf:"varint,10,opt,name=price,proto3" json:"price,omitempty"`
 	// The ISO 4217 code, in capitals, of the currency the reader paid in.
 	Currency string `protobuf:"bytes,11,opt,name=currency,proto3" json:"currency,omitempty"`
-	// RFC3339.
+	// RFC 3339.
 	PurchasedAt string `protobuf:"bytes,12,opt,name=purchased_at,json=purchasedAt,proto3" json:"purchased_at,omitempty"`
-	// RFC3339; empty when the reading period does not run out.
+	// RFC 3339; empty when the reading period does not run out.
 	ExpiresAt string `protobuf:"bytes,13,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
 	// The payment provider the reader paid through, as its declaration names
 	// it ("stripe", "payjp"), or "coins" for a purchase paid with the tenant's
@@ -135,9 +135,9 @@ type AdminPurchase struct {
 	// were worth; the reader keeps the episode, so it never reaches price with
 	// refunded_at set.
 	RefundedAmount int64 `protobuf:"varint,17,opt,name=refunded_amount,json=refundedAmount,proto3" json:"refunded_amount,omitempty"`
-	// RFC3339; set once the refunded total reaches the price.
+	// RFC 3339; set once the refunded total reaches the price.
 	RefundedAt string `protobuf:"bytes,18,opt,name=refunded_at,json=refundedAt,proto3" json:"refunded_at,omitempty"`
-	// RFC3339; empty while the purchase still opens its episode, as long as its
+	// RFC 3339; empty while the purchase still opens its episode, as long as its
 	// reading period has not run out.
 	RevokedAt        string                   `protobuf:"bytes,19,opt,name=revoked_at,json=revokedAt,proto3" json:"revoked_at,omitempty"`
 	RevocationReason PurchaseRevocationReason `protobuf:"varint,20,opt,name=revocation_reason,json=revocationReason,proto3,enum=publira.admin.v1.PurchaseRevocationReason" json:"revocation_reason,omitempty"`
@@ -472,9 +472,9 @@ type ListPurchasesRequest struct {
 	// Only purchases by the reader whose account holds this address, matched
 	// whole but regardless of case.
 	ReaderEmail string `protobuf:"bytes,6,opt,name=reader_email,json=readerEmail,proto3" json:"reader_email,omitempty"`
-	// RFC3339. Only purchases made at or after this instant.
+	// RFC 3339. Only purchases made at or after this instant.
 	PurchasedFrom string `protobuf:"bytes,7,opt,name=purchased_from,json=purchasedFrom,proto3" json:"purchased_from,omitempty"`
-	// RFC3339. Only purchases made before this instant.
+	// RFC 3339. Only purchases made before this instant.
 	PurchasedTo string `protobuf:"bytes,8,opt,name=purchased_to,json=purchasedTo,proto3" json:"purchased_to,omitempty"`
 	// Only purchases of an episode, a volume, or the rest of this series, by
 	// primary key.

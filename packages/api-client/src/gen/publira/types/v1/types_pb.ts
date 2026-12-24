@@ -901,7 +901,7 @@ export type Episode = Message<"publira.types.v1.Episode"> & {
   id: string;
 
   /**
-   * RFC3339 end of the free window open on this episode, and empty when none
+   * RFC 3339 end of the free window open on this episode, and empty when none
    * is. It is what GetEpisodeDetailResponse.free_until reports for the same
    * episode, so a row in a list can say how long a priced episode stays free
    * without the episode being opened. `price` stays the stored price meanwhile,
@@ -967,7 +967,7 @@ export type Episode = Message<"publira.types.v1.Episode"> & {
 
   /**
    * The campaign price open on the episode: what its permanent copy sells for
-   * until `campaign_ends_at` (RFC3339), in the minor unit `price` is in, and
+   * until `campaign_ends_at` (RFC 3339), in the minor unit `price` is in, and
    * what StartEpisodeCheckout charges for it meanwhile. `price` stays the
    * stored price, because that is what the permanent copy costs again once the
    * campaign ends, and the rental keeps `rental_price`. A campaign price is
@@ -1078,14 +1078,14 @@ export type EpisodeReview = Message<"publira.types.v1.EpisodeReview"> & {
   state: EpisodeReviewState;
 
   /**
-   * RFC3339 instant the round was submitted.
+   * RFC 3339 instant the round was submitted.
    *
    * @generated from field: string submitted_at = 2;
    */
   submittedAt: string;
 
   /**
-   * RFC3339 instant the round was decided, and empty while it is in review.
+   * RFC 3339 instant the round was decided, and empty while it is in review.
    *
    * @generated from field: string decided_at = 3;
    */

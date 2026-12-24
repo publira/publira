@@ -81,7 +81,7 @@ export type PaymentReconciliation = Message<"publira.admin.v1.PaymentReconciliat
   failure: PaymentReconciliationFailure;
 
   /**
-   * RFC3339: when the run was started, and when it finished, which is empty
+   * RFC 3339: when the run was started, and when it finished, which is empty
    * until it has.
    *
    * @generated from field: string started_at = 8;
@@ -202,7 +202,7 @@ export type PaymentReconciliationFinding = Message<"publira.admin.v1.PaymentReco
   recordCurrency: string;
 
   /**
-   * RFC3339: when the purchase was made, the source took the payment, or the
+   * RFC 3339: when the purchase was made, the source took the payment, or the
    * hold arrived.
    *
    * @generated from field: string occurred_at = 12;
@@ -473,7 +473,7 @@ export type ExportPurchasesResponse = Message<"publira.admin.v1.ExportPurchasesR
    * `series_bundle`, or `coin_pack`, and item_id its UUID. The provider and
    * store columns are the IDs the purchase carries, which find it in the
    * provider's or the store's records. test is `true` for a payment of the
-   * source's test mode or sandbox. Times are RFC3339 in the tenant's time
+   * source's test mode or sandbox. Times are RFC 3339 in the tenant's time
    * zone.
    *
    * A purchase paid with coins or granted without a payment charged the

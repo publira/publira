@@ -2,9 +2,9 @@ syntax = "proto3";
 
 package publira.admin.v1;
 
-option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1";
-
 import "publira/types/v1/types.proto";
+
+option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1";
 
 // An event the worker POSTs to the endpoints that subscribed to it. The body
 // is a JSON object: `id`, the event's id, the same for every endpoint it goes

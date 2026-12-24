@@ -2,9 +2,9 @@ syntax = "proto3";
 
 package publira.email.v1;
 
-option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/email/v1;publiraemailv1";
-
 import "google/protobuf/struct.proto";
+
+option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/email/v1;publiraemailv1";
 
 message RenderEmailRequest {
   string template = 1;

@@ -64,7 +64,7 @@ export const PlatformWebPushSettingsSchema: GenMessage<PlatformWebPushSettings> 
 
 /**
  * Reading the settings writes nothing. While no key pair is stored, the answer
- * carries no public key and revision 0. It is refused with FAILED_PRECONDITION
+ * carries no public key and revision 0. It is refused with failed_precondition
  * when no key pair is stored and the server has no secret encryption keys to
  * seal one with.
  *
@@ -112,8 +112,8 @@ export type UpdatePlatformWebPushSubjectRequest = Message<"publira.platform.v1.U
   /**
    * Required: the revision the request was derived from, as read from
    * PlatformWebPushSettings.revision. 0 generates the key pair, and is refused
-   * with FAILED_PRECONDITION when a pair is already stored. Any other value is
-   * refused with FAILED_PRECONDITION when the stored row moved on.
+   * with failed_precondition when a pair is already stored. Any other value is
+   * refused with failed_precondition when the stored row moved on.
    *
    * @generated from field: int64 expected_revision = 2;
    */

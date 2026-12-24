@@ -64,14 +64,14 @@ export type AdminAccessTicket = Message<"publira.admin.v1.AdminAccessTicket"> & 
   userEmail: string;
 
   /**
-   * RFC3339; empty when the ticket does not expire.
+   * RFC 3339; empty when the ticket does not expire.
    *
    * @generated from field: string expires_at = 9;
    */
   expiresAt: string;
 
   /**
-   * RFC3339; empty while the ticket is active.
+   * RFC 3339; empty while the ticket is active.
    *
    * @generated from field: string revoked_at = 10;
    */
@@ -203,7 +203,7 @@ export type IssueAccessTicketRequest = Message<"publira.admin.v1.IssueAccessTick
   tenant?: TenantContext | undefined;
 
   /**
-   * RFC3339; empty for no expiry.
+   * RFC 3339; empty for no expiry.
    *
    * @generated from field: string expires_at = 4;
    */

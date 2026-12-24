@@ -4415,7 +4415,7 @@ func (x *ListEpisodeReviewsRequest) GetEpisodeId() string {
 type EpisodeReviewRound struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// RFC3339.
+	// RFC 3339.
 	SubmittedAt string `protobuf:"bytes,2,opt,name=submitted_at,json=submittedAt,proto3" json:"submitted_at,omitempty"`
 	// Who submitted the round, and who decided it. Both are empty for an account
 	// deleted since, and the decider while the round is in review.
@@ -4424,7 +4424,7 @@ type EpisodeReviewRound struct {
 	// EPISODE_REVIEW_STATE_IN_REVIEW while the round waits for a decision, else
 	// the decision: approved or returned.
 	State v1.EpisodeReviewState `protobuf:"varint,5,opt,name=state,proto3,enum=publira.types.v1.EpisodeReviewState" json:"state,omitempty"`
-	// RFC3339, and empty while the round is in review.
+	// RFC 3339, and empty while the round is in review.
 	DecidedAt             string `protobuf:"bytes,6,opt,name=decided_at,json=decidedAt,proto3" json:"decided_at,omitempty"`
 	DecidedByUserPublicId string `protobuf:"bytes,7,opt,name=decided_by_user_public_id,json=decidedByUserPublicId,proto3" json:"decided_by_user_public_id,omitempty"`
 	DecidedByName         string `protobuf:"bytes,8,opt,name=decided_by_name,json=decidedByName,proto3" json:"decided_by_name,omitempty"`
@@ -6023,7 +6023,7 @@ type AdminEpisodeFreeWindow struct {
 	EpisodePublicId string                 `protobuf:"bytes,2,opt,name=episode_public_id,json=episodePublicId,proto3" json:"episode_public_id,omitempty"`
 	EpisodeTitle    string                 `protobuf:"bytes,3,opt,name=episode_title,json=episodeTitle,proto3" json:"episode_title,omitempty"`
 	SeriesPublicId  string                 `protobuf:"bytes,4,opt,name=series_public_id,json=seriesPublicId,proto3" json:"series_public_id,omitempty"`
-	// RFC3339. The window covers starts_at up to but not including ends_at, so
+	// RFC 3339. The window covers starts_at up to but not including ends_at, so
 	// one window may begin at the instant another ends.
 	StartsAt  string `protobuf:"bytes,5,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
 	EndsAt    string `protobuf:"bytes,6,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
@@ -6150,7 +6150,7 @@ func (x *AdminEpisodeFreeWindow) GetRuleSeriesId() string {
 type CreateEpisodeFreeWindowRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
-	// RFC3339 both. ends_at must be after starts_at, and the period must not
+	// RFC 3339 both. ends_at must be after starts_at, and the period must not
 	// overlap a window the episode already has: an overlap is failed_precondition
 	// rather than a silently merged period.
 	StartsAt      string `protobuf:"bytes,3,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
@@ -6678,7 +6678,7 @@ type AdminEpisodeCampaignPrice struct {
 	SeriesPublicId  string                 `protobuf:"bytes,7,opt,name=series_public_id,json=seriesPublicId,proto3" json:"series_public_id,omitempty"`
 	// In the minor unit of the tenant currency, as Episode.price is.
 	Price int32 `protobuf:"varint,8,opt,name=price,proto3" json:"price,omitempty"`
-	// RFC3339 both. The campaign covers starts_at up to but not including
+	// RFC 3339 both. The campaign covers starts_at up to but not including
 	// ends_at, so one campaign may begin at the instant another ends.
 	StartsAt      string `protobuf:"bytes,9,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
 	EndsAt        string `protobuf:"bytes,10,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
@@ -6807,7 +6807,7 @@ type CreateEpisodeCampaignPriceRequest struct {
 	// The ISO 4217 code price was entered in, checked as
 	// UpdateEpisodePricingRequest.currency is. Empty states none.
 	Currency string `protobuf:"bytes,4,opt,name=currency,proto3" json:"currency,omitempty"`
-	// RFC3339 both, as CreateEpisodeFreeWindowRequest takes them: ends_at must
+	// RFC 3339 both, as CreateEpisodeFreeWindowRequest takes them: ends_at must
 	// be after starts_at and in the future, and the period must not overlap a
 	// campaign the episode already has, which is failed_precondition.
 	StartsAt      string `protobuf:"bytes,5,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`

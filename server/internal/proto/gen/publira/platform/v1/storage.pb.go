@@ -380,7 +380,7 @@ type UpdatePlatformStorageSettingsRequest struct {
 	// Required: the revision the values in this request were derived from, as
 	// read from PlatformStorageSettings.revision. Zero states that no
 	// configuration is expected to exist yet. The write is refused with
-	// FAILED_PRECONDITION when the stored row moved on, so a save that read one
+	// failed_precondition when the stored row moved on, so a save that read one
 	// field before another session changed it cannot roll that change back.
 	ExpectedRevision int64 `protobuf:"varint,9,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
 	// UNSPECIFIED saves an S3 configuration, which is what a client that

@@ -775,18 +775,19 @@ type UpdatePlatformSearchSettingsRequest struct {
 	// Required: the revision the values in this request were derived from, as
 	// read from PlatformSearchSettings.revision. Zero states that no
 	// configuration is expected to exist yet. The write is refused with
-	// FAILED_PRECONDITION when the stored row moved on.
+	// failed_precondition when the stored row moved on.
 	ExpectedRevision int64 `protobuf:"varint,7,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
 	// REPLACE saves analysis, refused on the SQL engine; DEFAULT goes back to
 	// the default; anything else keeps the saved one. A save to SQL keeps none.
 	AnalysisUpdateMode PlatformSearchAnalysisUpdateMode `protobuf:"varint,8,opt,name=analysis_update_mode,json=analysisUpdateMode,proto3,enum=publira.platform.v1.PlatformSearchAnalysisUpdateMode" json:"analysis_update_mode,omitempty"`
 	// The settings.analysis to build the catalog index with, as a JSON object
 	// of at most 64 KiB defining the analyzers written_form and alternate_form
-	// and the normalizer exact_match. It is refused with INVALID_ARGUMENT, on
+	// and the normalizer exact_match. It is refused with invalid_argument, on
 	// the field analysis, when it does not define every one of them or when the
 	// engine refuses to create an index with it, with the engine's reason; the
 	// check creates an empty index beside the alias and drops it again. An
-	// engine the check cannot reach is UNAVAILABLE. Either way nothing is saved.
+	// engine the check cannot reach answers unavailable. Either way nothing is
+	// saved.
 	Analysis string `protobuf:"bytes,9,opt,name=analysis,proto3" json:"analysis,omitempty"`
 	// Changes to the analysis of single languages' indices, at most one per
 	// locale; a language this does not name keeps what its index is built from,

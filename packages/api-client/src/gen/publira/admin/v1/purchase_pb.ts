@@ -99,14 +99,14 @@ export type AdminPurchase = Message<"publira.admin.v1.AdminPurchase"> & {
   currency: string;
 
   /**
-   * RFC3339.
+   * RFC 3339.
    *
    * @generated from field: string purchased_at = 12;
    */
   purchasedAt: string;
 
   /**
-   * RFC3339; empty when the reading period does not run out.
+   * RFC 3339; empty when the reading period does not run out.
    *
    * @generated from field: string expires_at = 13;
    */
@@ -158,14 +158,14 @@ export type AdminPurchase = Message<"publira.admin.v1.AdminPurchase"> & {
   refundedAmount: bigint;
 
   /**
-   * RFC3339; set once the refunded total reaches the price.
+   * RFC 3339; set once the refunded total reaches the price.
    *
    * @generated from field: string refunded_at = 18;
    */
   refundedAt: string;
 
   /**
-   * RFC3339; empty while the purchase still opens its episode, as long as its
+   * RFC 3339; empty while the purchase still opens its episode, as long as its
    * reading period has not run out.
    *
    * @generated from field: string revoked_at = 19;
@@ -326,14 +326,14 @@ export type ListPurchasesRequest = Message<"publira.admin.v1.ListPurchasesReques
   readerEmail: string;
 
   /**
-   * RFC3339. Only purchases made at or after this instant.
+   * RFC 3339. Only purchases made at or after this instant.
    *
    * @generated from field: string purchased_from = 7;
    */
   purchasedFrom: string;
 
   /**
-   * RFC3339. Only purchases made before this instant.
+   * RFC 3339. Only purchases made before this instant.
    *
    * @generated from field: string purchased_to = 8;
    */

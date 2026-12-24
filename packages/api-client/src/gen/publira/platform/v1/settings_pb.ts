@@ -30,7 +30,7 @@ export type HelpLinkPolicy = Message<"publira.platform.v1.HelpLinkPolicy"> & {
    * mode: an absolute http or https URL, or a path on the console's own host
    * such as /help. A protocol-relative URL, a URL that carries credentials, a
    * query, or a fragment, and a value with whitespace or a backslash are
-   * INVALID_ARGUMENT on help_link_policy.custom_base_url, and so is a base sent
+   * invalid_argument on help_link_policy.custom_base_url, and so is a base sent
    * with any other mode, or none sent with this one.
    *
    * @generated from field: string custom_base_url = 2;
@@ -167,7 +167,7 @@ export type UpdatePlatformSettingsRequest = Message<"publira.platform.v1.UpdateP
   /**
    * Required: the revision the values in this request were derived from, as
    * read from PlatformSettings.revision. Zero states that no settings row is
-   * expected to exist yet. The write is refused with FAILED_PRECONDITION when
+   * expected to exist yet. The write is refused with failed_precondition when
    * the stored row moved on, so a save that read one field before another
    * session changed it cannot roll that change back.
    *
@@ -179,9 +179,9 @@ export type UpdatePlatformSettingsRequest = Message<"publira.platform.v1.UpdateP
    * An ISO 4217 currency code; three letters that name no currency, and the
    * ISO 4217 codes that are not a currency a price can be charged in (XXX,
    * XTS, the precious metals, the units of account such as XDR, and the
-   * funds), are INVALID_ARGUMENT. Empty keeps the stored currency, so a screen
-   * that does not show it saves nothing over it. A change is FAILED_PRECONDITION while
-   * PlatformSettings.default_currency_locked is true.
+   * funds), are invalid_argument. Empty keeps the stored currency, so a screen
+   * that does not show it saves nothing over it. A change is
+   * failed_precondition while PlatformSettings.default_currency_locked is true.
    *
    * @generated from field: string default_currency = 4;
    */
@@ -190,7 +190,7 @@ export type UpdatePlatformSettingsRequest = Message<"publira.platform.v1.UpdateP
   /**
    * Absent, or a mode of HELP_LINK_MODE_UNSPECIFIED, keeps the saved policy,
    * so a screen that does not show it saves nothing over it. A policy the
-   * server refuses is INVALID_ARGUMENT, naming the field below
+   * server refuses is invalid_argument, naming the field below
    * help_link_policy, and saves nothing.
    *
    * @generated from field: publira.platform.v1.HelpLinkPolicy help_link_policy = 5;
@@ -269,9 +269,9 @@ export const HelpLinkModeSchema: GenEnum<HelpLinkMode> = /*@__PURE__*/
  */
 export const PlatformSettingsService: GenService<{
   /**
-   * NOT_FOUND while the platform has saved no settings, which is the state it
+   * not_found while the platform has saved no settings, which is the state it
    * starts in before the initial setup. A settings row that exists but cannot
-   * be read is INTERNAL.
+   * be read answers internal.
    *
    * @generated from rpc publira.platform.v1.PlatformSettingsService.GetPlatformSettings
    */

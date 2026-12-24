@@ -606,7 +606,7 @@ type MyCreatorStatement struct {
 	Period string `protobuf:"bytes,1,opt,name=period,proto3" json:"period,omitempty"`
 	// The IANA zone the month was cut in.
 	TimeZone string `protobuf:"bytes,2,opt,name=time_zone,json=timeZone,proto3" json:"time_zone,omitempty"`
-	// RFC3339.
+	// RFC 3339.
 	ClosedAt string `protobuf:"bytes,3,opt,name=closed_at,json=closedAt,proto3" json:"closed_at,omitempty"`
 	// The ISO 4217 code every amount is in: the tenant's at close.
 	Currency string `protobuf:"bytes,4,opt,name=currency,proto3" json:"currency,omitempty"`

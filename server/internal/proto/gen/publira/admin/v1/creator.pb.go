@@ -259,7 +259,7 @@ type CreatorAccount struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// birth_date is always empty here, as it is in ListReaders.
 	Reader *AdminReader `protobuf:"bytes,1,opt,name=reader,proto3" json:"reader,omitempty"`
-	// When the link was made, RFC3339.
+	// When the link was made, RFC 3339.
 	LinkedAt      string `protobuf:"bytes,2,opt,name=linked_at,json=linkedAt,proto3" json:"linked_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

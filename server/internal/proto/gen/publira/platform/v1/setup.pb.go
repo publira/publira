@@ -145,17 +145,17 @@ type CreateInitialUserRequest struct {
 	DefaultLocale string `protobuf:"bytes,4,opt,name=default_locale,json=defaultLocale,proto3" json:"default_locale,omitempty"`
 	// ISO 4217 code of the currency every tenant that has saved no payment
 	// settings of its own sells in, as UpdatePlatformSettingsRequest takes it:
-	// a code it refuses is INVALID_ARGUMENT and creates nothing. Empty keeps
+	// a code it refuses is invalid_argument and creates nothing. Empty keeps
 	// the stored currency, which is USD on a platform that has saved none.
 	DefaultCurrency string `protobuf:"bytes,5,opt,name=default_currency,json=defaultCurrency,proto3" json:"default_currency,omitempty"`
 	// IANA time zone every tenant created without one starts on, as
 	// UpdatePlatformSettingsRequest takes it: a name that is not a usable zone is
-	// INVALID_ARGUMENT and creates nothing. Empty keeps the stored zone, which is
+	// invalid_argument and creates nothing. Empty keeps the stored zone, which is
 	// UTC on a platform that has saved none.
 	DefaultTimezone string `protobuf:"bytes,6,opt,name=default_timezone,json=defaultTimezone,proto3" json:"default_timezone,omitempty"`
 	// Where the Platform Console's Help links lead, as
 	// UpdatePlatformSettingsRequest takes it: a policy it refuses is
-	// INVALID_ARGUMENT and creates nothing. Absent, or a mode of
+	// invalid_argument and creates nothing. Absent, or a mode of
 	// HELP_LINK_MODE_UNSPECIFIED, keeps the stored policy, which is
 	// HELP_LINK_MODE_OFFICIAL on a platform that has saved none.
 	HelpLinkPolicy *HelpLinkPolicy `protobuf:"bytes,7,opt,name=help_link_policy,json=helpLinkPolicy,proto3" json:"help_link_policy,omitempty"`

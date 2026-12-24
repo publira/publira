@@ -47,7 +47,7 @@ export type TenantFcmSettings = Message<"publira.admin.v1.TenantFcmSettings"> & 
   clientEmail: string;
 
   /**
-   * When the stored credentials were last saved, RFC3339. Empty while
+   * When the stored credentials were last saved, RFC 3339. Empty while
    * configured is false.
    *
    * @generated from field: string updated_at = 4;
@@ -98,7 +98,7 @@ export const GetTenantFcmSettingsResponseSchema: GenMessage<GetTenantFcmSettings
 
 /**
  * Saves credentials, replacing any already stored. Both fields are required,
- * and the request is refused with INVALID_ARGUMENT when the key is not a
+ * and the request is refused with invalid_argument when the key is not a
  * service account key or names a project other than project_id.
  *
  * @generated from message publira.admin.v1.SaveTenantFcmCredentialsRequest

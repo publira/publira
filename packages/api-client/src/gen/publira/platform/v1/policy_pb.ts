@@ -227,7 +227,7 @@ export type PlatformPolicy = Message<"publira.platform.v1.PlatformPolicy"> & {
    * sign-in answered; every attempt from a device that sends none shares ten
    * times as many between them. A sign-in whose password is right clears the
    * count of its source or device. An attempt past it is refused with
-   * RESOURCE_EXHAUSTED before any password is checked, whether or not the
+   * resource_exhausted before any password is checked, whether or not the
    * address belongs to an account.
    *
    * Like wait_free_ticket_use, UpdatePlatformPolicy keeps the saved value
@@ -254,7 +254,7 @@ export type PlatformPolicy = Message<"publira.platform.v1.PlatformPolicy"> & {
    * a session on a password alone and held at enrollment instead. A server
    * without a secret manager cannot seal an authenticator secret, so no
    * operator could enroll there, and switching it on there is refused with
-   * FAILED_PRECONDITION naming this field.
+   * failed_precondition naming this field.
    *
    * Like wait_free_ticket_use, UpdatePlatformPolicy keeps the saved value
    * when a request leaves it unset.
@@ -425,7 +425,7 @@ export type PlatformPolicy = Message<"publira.platform.v1.PlatformPolicy"> & {
    * How many page views one client may have ContentViewService
    * .RecordContentView record, counted per client address whether or not the
    * reader is signed in, since a view needs no account. A call past it is
-   * refused with RESOURCE_EXHAUSTED and records nothing.
+   * refused with resource_exhausted and records nothing.
    *
    * Like wait_free_ticket_use, UpdatePlatformPolicy keeps the saved value
    * when a request leaves it unset.
@@ -453,7 +453,7 @@ export type PlatformPolicy = Message<"publira.platform.v1.PlatformPolicy"> & {
    * such notification back from the provider's API on the tenant's
    * credentials, so this bounds what one client can spend of the tenant's
    * quota with the provider. A call past it is refused with
-   * RESOURCE_EXHAUSTED before the provider is asked anything.
+   * resource_exhausted before the provider is asked anything.
    *
    * Like wait_free_ticket_use, UpdatePlatformPolicy keeps the saved value
    * when a request leaves it unset.
@@ -560,12 +560,12 @@ export const PlatformPolicySchema: GenMessage<PlatformPolicy> = /*@__PURE__*/
 /**
  * The reads one client may make of a storefront in 10 seconds, counted per
  * address behind the edge and shared by every instance of the server. A call
- * past one is refused with RESOURCE_EXHAUSTED, and an image with 429. Calls a
+ * past one is refused with resource_exhausted, and an image with 429. Calls a
  * web app makes as itself are not counted.
  *
  * Each is at least what the sample edge configurations admit from one client
  * in 10 seconds, so that a reader behind such an edge is refused by the edge
- * first; a value below it is refused with INVALID_ARGUMENT naming its field.
+ * first; a value below it is refused with invalid_argument naming its field.
  *
  * @generated from message publira.platform.v1.AnonymousReadLimits
  */
@@ -657,7 +657,7 @@ export type UpdatePlatformPolicyRequest = Message<"publira.platform.v1.UpdatePla
   /**
    * Required: the revision the values in this request were derived from, as
    * read from GetPlatformPolicyResponse.revision. Zero states that nothing is
-   * expected to be saved yet. The write is refused with FAILED_PRECONDITION
+   * expected to be saved yet. The write is refused with failed_precondition
    * when the stored row moved on.
    *
    * @generated from field: int64 expected_revision = 2;
@@ -751,7 +751,7 @@ export type UpdatePlatformRetentionDefaultsRequest = Message<"publira.platform.v
    * Required: the revision the values in this request were derived from, as
    * read from GetPlatformRetentionDefaultsResponse.revision. Zero states that
    * nothing is expected to be saved yet. The write is refused with
-   * FAILED_PRECONDITION when the stored row moved on.
+   * failed_precondition when the stored row moved on.
    *
    * @generated from field: int64 expected_revision = 2;
    */

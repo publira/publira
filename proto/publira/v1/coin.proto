@@ -2,10 +2,10 @@ syntax = "proto3";
 
 package publira.v1;
 
-option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/v1;publirav1";
-
 import "publira/types/v1/types.proto";
 import "publira/v1/catalog.proto";
+
+option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/v1;publirav1";
 
 // What a prepaid instrument has to disclose wherever its coins are sold: who
 // issues them, the terms they are sold under, how to reach the issuer, and a
@@ -76,7 +76,7 @@ message CoinBalance {
   int64 coins = 1;
   // The tenant's word for its coins, as CoinSettings.coin_name gives it.
   string coin_name = 2;
-  // RFC3339: when the coins that expire first expire, and how many of the
+  // RFC 3339: when the coins that expire first expire, and how many of the
   // balance expire then. Empty and 0 while the balance is 0.
   string nearest_expiry_at = 3;
   int64 nearest_expiry_coins = 4;
@@ -125,7 +125,7 @@ message CoinTransaction {
   CoinTransactionKind kind = 2;
   // How many coins moved, always positive: kind says which way.
   int32 coins = 3;
-  // RFC3339. An expiry is dated when its grant expired.
+  // RFC 3339. An expiry is dated when its grant expired.
   string created_at = 4;
   // On a grant: when the coins it added expire.
   string expires_at = 5;

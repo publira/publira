@@ -2,10 +2,10 @@ syntax = "proto3";
 
 package publira.admin.v1;
 
-option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1";
-
 import "publira/types/v1/types.proto";
 import "publira/v1/catalog.proto";
+
+option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1";
 
 // Where a reconciliation stands. The worker runs one some seconds after it is
 // started, for as long as reading the source's records of the period takes.
@@ -80,7 +80,7 @@ message PaymentReconciliation {
   PaymentReconciliationStatus status = 6;
   // Set on a failed run.
   PaymentReconciliationFailure failure = 7;
-  // RFC3339: when the run was started, and when it finished, which is empty
+  // RFC 3339: when the run was started, and when it finished, which is empty
   // until it has.
   string started_at = 8;
   string finished_at = 9;
@@ -117,7 +117,7 @@ message PaymentReconciliationFinding {
   int64 record_amount = 9;
   int64 record_refunded_amount = 10;
   string record_currency = 11;
-  // RFC3339: when the purchase was made, the source took the payment, or the
+  // RFC 3339: when the purchase was made, the source took the payment, or the
   // hold arrived.
   string occurred_at = 12;
 }
@@ -207,7 +207,7 @@ message ExportPurchasesResponse {
   // `series_bundle`, or `coin_pack`, and item_id its UUID. The provider and
   // store columns are the IDs the purchase carries, which find it in the
   // provider's or the store's records. test is `true` for a payment of the
-  // source's test mode or sandbox. Times are RFC3339 in the tenant's time
+  // source's test mode or sandbox. Times are RFC 3339 in the tenant's time
   // zone.
   //
   // A purchase paid with coins or granted without a payment charged the

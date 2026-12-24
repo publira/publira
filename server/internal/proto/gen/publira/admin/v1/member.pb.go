@@ -33,7 +33,7 @@ type TenantMember struct {
 	Role string `protobuf:"bytes,4,opt,name=role,proto3" json:"role,omitempty"`
 	// One of the statuses publira.platform.v1.EndUser.status lists.
 	Status string `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`
-	// RFC3339
+	// RFC 3339
 	CreatedAt     string `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UserId        string `protobuf:"bytes,7,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -245,7 +245,7 @@ func (x *ListTenantMembersResponse) GetNextToken() string {
 }
 
 // Demoting the tenant's last active tenant_admin is refused with
-// FAILED_PRECONDITION and the ErrorInfo reason LAST_TENANT_ADMIN.
+// failed_precondition and the ErrorInfo reason LAST_TENANT_ADMIN.
 type UpdateTenantMemberRoleRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
@@ -353,7 +353,7 @@ func (x *UpdateTenantMemberRoleResponse) GetMember() *TenantMember {
 
 // Takes every console role away from the user, who stays a reader of the
 // tenant. Removing the tenant's last active tenant_admin is refused with
-// FAILED_PRECONDITION and the ErrorInfo reason LAST_TENANT_ADMIN.
+// failed_precondition and the ErrorInfo reason LAST_TENANT_ADMIN.
 type RemoveTenantMemberRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Tenant        *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
@@ -466,13 +466,13 @@ type TenantAdminInvitation struct {
 	// One of pending, accepted, canceled, expired. Every other field that names
 	// where an invitation to a tenant stands points here.
 	Status string `protobuf:"bytes,3,opt,name=status,proto3" json:"status,omitempty"`
-	// RFC3339
+	// RFC 3339
 	CreatedAt string `protobuf:"bytes,4,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	// RFC3339
+	// RFC 3339
 	ExpiresAt string `protobuf:"bytes,5,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
-	// RFC3339; empty until accepted.
+	// RFC 3339; empty until accepted.
 	AcceptedAt string `protobuf:"bytes,6,opt,name=accepted_at,json=acceptedAt,proto3" json:"accepted_at,omitempty"`
-	// RFC3339; empty unless canceled.
+	// RFC 3339; empty unless canceled.
 	CanceledAt string `protobuf:"bytes,7,opt,name=canceled_at,json=canceledAt,proto3" json:"canceled_at,omitempty"`
 	// The role accepting the invitation grants, one of the roles
 	// TenantMember.role lists.
@@ -694,7 +694,7 @@ func (x *ListTenantAdminInvitationsResponse) GetNextToken() string {
 
 // An address that already belongs to a user of the tenant is given the role at
 // once. For tenant_admin any role the user held is replaced; any other role is
-// refused with ALREADY_EXISTS when the user already holds one, since changing
+// refused with already_exists when the user already holds one, since changing
 // it is UpdateTenantMemberRole's. Inviting an address that has a pending
 // invitation sends it again, granting the role this request names.
 type CreateTenantAdminInvitationRequest struct {
@@ -818,9 +818,9 @@ func (x *CreateTenantAdminInvitationResponse) GetRoleGrantedImmediately() bool {
 }
 
 // Gives a user the tenant already has a console role. An address with no
-// account in the tenant is refused with NOT_FOUND, and one whose user already
-// holds a role with ALREADY_EXISTS: changing it is UpdateTenantMemberRole's.
-// An account that is suspended is refused with FAILED_PRECONDITION and the
+// account in the tenant is refused with not_found, and one whose user already
+// holds a role with already_exists: changing it is UpdateTenantMemberRole's.
+// An account that is suspended is refused with failed_precondition and the
 // ErrorInfo reason ACCOUNT_SUSPENDED, and one that is not active yet, whose
 // address was never confirmed, or whose password was not set by someone who
 // had proved the address, such as one chosen on a sign-up form, with

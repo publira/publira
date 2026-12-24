@@ -2,10 +2,10 @@ syntax = "proto3";
 
 package publira.v1;
 
-option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/v1;publirav1";
-
 import "publira/types/v1/types.proto";
 import "publira/v1/tenant.proto";
+
+option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/v1;publirav1";
 
 message LoginRequest {
   publira.types.v1.TenantContext tenant = 1;
@@ -236,7 +236,7 @@ message BeginPasskeyLoginResponse {
 message FinishPasskeyLoginRequest {
   publira.types.v1.TenantContext tenant = 1;
   // The PublicKeyCredential the authenticator asserted with, as its toJSON()
-  // serializes it. Unauthenticated, as a wrong password is, when the
+  // serializes it. unauthenticated, as a wrong password is, when the
   // assertion was made neither on the storefront's origin nor by the tenant's
   // Android app under a signing certificate the tenant saved, when it was not
   // made over a challenge BeginPasskeyLogin issued and no finish has spent,
@@ -355,7 +355,7 @@ message BeginPasskeyConfirmationResponse {
 message VerifyMfaRequest {
   publira.types.v1.TenantContext tenant = 1;
   // The token of the MfaChallenge Login or LoginWithIdToken answered.
-  // Unauthenticated when it is not one, has expired, has bought a session
+  // unauthenticated when it is not one, has expired, has bought a session
   // already, or names an account that is no longer active or has changed its
   // password since.
   string challenge_token = 2;

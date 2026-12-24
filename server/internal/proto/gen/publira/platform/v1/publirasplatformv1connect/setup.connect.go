@@ -57,7 +57,7 @@ type PlatformSetupServiceClient interface {
 	// Creates the first operator account, allowed only while no user exists.
 	// The request carries the platform service token as
 	// `Authorization: Bearer <token>`, which the Platform Console's setup screen
-	// sends from its server; without it the call is UNAUTHENTICATED, because
+	// sends from its server; without it the call is unauthenticated, because
 	// whoever reaches the server first, from the private network or through an
 	// edge that forwards the Platform Console's API after all, would otherwise
 	// claim the platform.
@@ -80,7 +80,7 @@ type PlatformSetupServiceHandler interface {
 	// Creates the first operator account, allowed only while no user exists.
 	// The request carries the platform service token as
 	// `Authorization: Bearer <token>`, which the Platform Console's setup screen
-	// sends from its server; without it the call is UNAUTHENTICATED, because
+	// sends from its server; without it the call is unauthenticated, because
 	// whoever reaches the server first, from the private network or through an
 	// edge that forwards the Platform Console's API after all, would otherwise
 	// claim the platform.

@@ -2,10 +2,10 @@ syntax = "proto3";
 
 package publira.admin.v1;
 
-option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1";
-
 import "publira/types/v1/types.proto";
 import "publira/v1/catalog.proto";
+
+option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1";
 
 // Why a purchase stopped opening its episode.
 enum PurchaseRevocationReason {
@@ -48,9 +48,9 @@ message AdminPurchase {
   int64 price = 10;
   // The ISO 4217 code, in capitals, of the currency the reader paid in.
   string currency = 11;
-  // RFC3339.
+  // RFC 3339.
   string purchased_at = 12;
-  // RFC3339; empty when the reading period does not run out.
+  // RFC 3339; empty when the reading period does not run out.
   string expires_at = 13;
   // The payment provider the reader paid through, as its declaration names
   // it ("stripe", "payjp"), or "coins" for a purchase paid with the tenant's
@@ -71,9 +71,9 @@ message AdminPurchase {
   // were worth; the reader keeps the episode, so it never reaches price with
   // refunded_at set.
   int64 refunded_amount = 17;
-  // RFC3339; set once the refunded total reaches the price.
+  // RFC 3339; set once the refunded total reaches the price.
   string refunded_at = 18;
-  // RFC3339; empty while the purchase still opens its episode, as long as its
+  // RFC 3339; empty while the purchase still opens its episode, as long as its
   // reading period has not run out.
   string revoked_at = 19;
   PurchaseRevocationReason revocation_reason = 20;
@@ -140,9 +140,9 @@ message ListPurchasesRequest {
   // Only purchases by the reader whose account holds this address, matched
   // whole but regardless of case.
   string reader_email = 6;
-  // RFC3339. Only purchases made at or after this instant.
+  // RFC 3339. Only purchases made at or after this instant.
   string purchased_from = 7;
-  // RFC3339. Only purchases made before this instant.
+  // RFC 3339. Only purchases made before this instant.
   string purchased_to = 8;
   // Only purchases of an episode, a volume, or the rest of this series, by
   // primary key.

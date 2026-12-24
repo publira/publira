@@ -106,7 +106,7 @@ export type CreateInitialUserRequest = Message<"publira.platform.v1.CreateInitia
   /**
    * ISO 4217 code of the currency every tenant that has saved no payment
    * settings of its own sells in, as UpdatePlatformSettingsRequest takes it:
-   * a code it refuses is INVALID_ARGUMENT and creates nothing. Empty keeps
+   * a code it refuses is invalid_argument and creates nothing. Empty keeps
    * the stored currency, which is USD on a platform that has saved none.
    *
    * @generated from field: string default_currency = 5;
@@ -116,7 +116,7 @@ export type CreateInitialUserRequest = Message<"publira.platform.v1.CreateInitia
   /**
    * IANA time zone every tenant created without one starts on, as
    * UpdatePlatformSettingsRequest takes it: a name that is not a usable zone is
-   * INVALID_ARGUMENT and creates nothing. Empty keeps the stored zone, which is
+   * invalid_argument and creates nothing. Empty keeps the stored zone, which is
    * UTC on a platform that has saved none.
    *
    * @generated from field: string default_timezone = 6;
@@ -126,7 +126,7 @@ export type CreateInitialUserRequest = Message<"publira.platform.v1.CreateInitia
   /**
    * Where the Platform Console's Help links lead, as
    * UpdatePlatformSettingsRequest takes it: a policy it refuses is
-   * INVALID_ARGUMENT and creates nothing. Absent, or a mode of
+   * invalid_argument and creates nothing. Absent, or a mode of
    * HELP_LINK_MODE_UNSPECIFIED, keeps the stored policy, which is
    * HELP_LINK_MODE_OFFICIAL on a platform that has saved none.
    *
@@ -176,7 +176,7 @@ export const PlatformSetupService: GenService<{
    * Creates the first operator account, allowed only while no user exists.
    * The request carries the platform service token as
    * `Authorization: Bearer <token>`, which the Platform Console's setup screen
-   * sends from its server; without it the call is UNAUTHENTICATED, because
+   * sends from its server; without it the call is unauthenticated, because
    * whoever reaches the server first, from the private network or through an
    * edge that forwards the Platform Console's API after all, would otherwise
    * claim the platform.

@@ -4205,7 +4205,7 @@ type UpdateTenantRetentionSettingsRequest struct {
 	// Required: the revision the values in this request were derived from, as
 	// read from GetTenantRetentionSettingsResponse.revision. Zero states that
 	// nothing is expected to be saved yet. The write is refused with
-	// FAILED_PRECONDITION when the stored row moved on.
+	// failed_precondition when the stored row moved on.
 	ExpectedRevision int64 `protobuf:"varint,3,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
@@ -4849,7 +4849,7 @@ type UpdateTenantEmailRejectionSettingsRequest struct {
 	// Optional for compatibility with the previous release's console. When
 	// present, the revision the settings were derived from, as read from
 	// GetTenantEmailRejectionSettingsResponse.revision. Zero states that no row
-	// is expected to be saved yet. The write is refused with FAILED_PRECONDITION
+	// is expected to be saved yet. The write is refused with failed_precondition
 	// when the stored row moved on.
 	ExpectedRevision *int64 `protobuf:"varint,3,opt,name=expected_revision,json=expectedRevision,proto3,oneof" json:"expected_revision,omitempty"`
 	unknownFields    protoimpl.UnknownFields
@@ -5779,7 +5779,7 @@ type UpdateTenantCrawlerSettingsRequest struct {
 	// Optional for compatibility with the previous release's console. When
 	// present, the revision the settings were derived from, as read from
 	// GetTenantCrawlerSettingsResponse.revision. Zero states that no row is
-	// expected to be saved yet. The write is refused with FAILED_PRECONDITION
+	// expected to be saved yet. The write is refused with failed_precondition
 	// when the stored row moved on.
 	ExpectedRevision *int64 `protobuf:"varint,3,opt,name=expected_revision,json=expectedRevision,proto3,oneof" json:"expected_revision,omitempty"`
 	unknownFields    protoimpl.UnknownFields
@@ -6142,7 +6142,7 @@ var File_publira_admin_v1_tenant_proto protoreflect.FileDescriptor
 
 const file_publira_admin_v1_tenant_proto_rawDesc = "" +
 	"\n" +
-	"\x1dpublira/admin/v1/tenant.proto\x12\x10publira.admin.v1\x1a\x1cpublira/admin/v1/email.proto\x1a\x1cpublira/types/v1/types.proto\x1a publira/platform/v1/policy.proto\"S\n" +
+	"\x1dpublira/admin/v1/tenant.proto\x12\x10publira.admin.v1\x1a\x1cpublira/admin/v1/email.proto\x1a publira/platform/v1/policy.proto\x1a\x1cpublira/types/v1/types.proto\"S\n" +
 	"\x18GetTenantTimezoneRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\"7\n" +
 	"\x19GetTenantTimezoneResponse\x12\x1a\n" +

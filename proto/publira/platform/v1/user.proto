@@ -48,7 +48,7 @@ message ListEndUsersRequest {
   // Max items in one page. <= 0 or > 100 falls back to 20.
   int32 limit = 1;
   // Filters.
-  string created_after = 3;  // RFC 3339
+  string created_after = 3; // RFC 3339
   // One of the statuses EndUser.status lists.
   string status = 4;
   string created_before = 5; // RFC 3339

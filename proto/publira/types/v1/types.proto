@@ -362,7 +362,7 @@ message Episode {
   // surface, because StartEpisodeCheckout refuses it anywhere else.
   SurfaceAvailability purchase_availability = 14;
   string id = 15;
-  // RFC3339 end of the free window open on this episode, and empty when none
+  // RFC 3339 end of the free window open on this episode, and empty when none
   // is. It is what GetEpisodeDetailResponse.free_until reports for the same
   // episode, so a row in a list can say how long a priced episode stays free
   // without the episode being opened. `price` stays the stored price meanwhile,
@@ -400,7 +400,7 @@ message Episode {
   // console's reads leave it empty.
   string locale = 21;
   // The campaign price open on the episode: what its permanent copy sells for
-  // until `campaign_ends_at` (RFC3339), in the minor unit `price` is in, and
+  // until `campaign_ends_at` (RFC 3339), in the minor unit `price` is in, and
   // what StartEpisodeCheckout charges for it meanwhile. `price` stays the
   // stored price, because that is what the permanent copy costs again once the
   // campaign ends, and the rental keeps `rental_price`. A campaign price is
@@ -474,9 +474,9 @@ enum EpisodeReviewState {
 // The latest round of an episode's review.
 message EpisodeReview {
   EpisodeReviewState state = 1;
-  // RFC3339 instant the round was submitted.
+  // RFC 3339 instant the round was submitted.
   string submitted_at = 2;
-  // RFC3339 instant the round was decided, and empty while it is in review.
+  // RFC 3339 instant the round was decided, and empty while it is in review.
   string decided_at = 3;
   // What the Tenant admin wrote with the decision: what to fix, on a return,
   // which always carries one. Empty when the decision came without one.

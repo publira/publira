@@ -708,6 +708,9 @@ jobs:
       - name: Validate / sqlc Generated Diff
         run: pnpm sqlc diff
 
+      - name: Validate / buf Lint and Format
+        run: pnpm proto:lint
+
       # buf has no `diff` subcommand, so regenerate and compare against the
       # committed tree. These are the same `buf generate` calls that `pnpm generate`
       # runs — `clean: true` lives in buf.gen.yaml so the recovery command below

@@ -333,6 +333,7 @@ Rules live in [`.golangci.yml`](.golangci.yml); the enabled set is golangci-lint
 If you touched `proto/**`, `db/migrations/**`, `db/query/**`, or `sqlc.yaml` / `buf.gen.yaml`:
 
 ```bash
+pnpm proto:lint                 # buf lint and buf format on proto/ (CI runs this)
 pnpm generate                        # sqlc generate + buf generate
 sqlc diff                       # must be clean (CI runs this)
 scripts/check-proto-compat.sh   # proto/ still serves the newest release (CI runs this)

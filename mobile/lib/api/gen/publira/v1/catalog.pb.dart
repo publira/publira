@@ -2014,7 +2014,7 @@ class GetEpisodeDetailResponse extends $pb.GeneratedMessage {
   @$pb.TagNumber(4)
   void clearAccess() => $_clearField(4);
 
-  /// RFC3339 end of the free window open on this episode, empty when none is.
+  /// RFC 3339 end of the free window open on this episode, empty when none is.
   /// A priced episode reads as free until this instant and is locked again
   /// afterwards, which is what a countdown on the reader's screen counts down
   /// to. An episode whose price is 0 carries no value here: it is not free
@@ -2130,7 +2130,7 @@ class GetEpisodeDetailResponse extends $pb.GeneratedMessage {
   @$pb.TagNumber(13)
   $pb.PbList<$core.int> get tipAmounts => $_getList(12);
 
-  /// RFC3339 instant at which the reader stops being entitled to the episode,
+  /// RFC 3339 instant at which the reader stops being entitled to the episode,
   /// so a client that keeps the body for reading offline knows when to stop
   /// opening it: the end of a rental (MyPurchase.expires_at), of a wait-for-free
   /// or other access ticket, of a bundle's reading period, or of the period a
@@ -10677,7 +10677,7 @@ class MyPurchase extends $pb.GeneratedMessage {
   @$pb.TagNumber(9)
   void clearRefundedAmount() => $_clearField(9);
 
-  /// RFC3339; set once refunded_amount reaches price_at_purchase. A purchase
+  /// RFC 3339; set once refunded_amount reaches price_at_purchase. A purchase
   /// refunded in full is never active.
   @$pb.TagNumber(10)
   $core.String get refundedAt => $_getSZ(9);
@@ -10688,7 +10688,7 @@ class MyPurchase extends $pb.GeneratedMessage {
   @$pb.TagNumber(10)
   void clearRefundedAt() => $_clearField(10);
 
-  /// RFC3339; set once the purchase stops opening its episode before its
+  /// RFC 3339; set once the purchase stops opening its episode before its
   /// reading period runs out: refunded in full, disputed with the reader's
   /// bank, or refunded by staff, which revokes it before the provider reports
   /// the refund. A purchase revoked here is never active.
@@ -13394,7 +13394,7 @@ class WaitFreeTicket extends $pb.GeneratedMessage {
   @$pb.TagNumber(1)
   void clearEpisodeId() => $_clearField(1);
 
-  /// RFC3339 instant the episode locks again.
+  /// RFC 3339 instant the episode locks again.
   @$pb.TagNumber(2)
   $core.String get expiresAt => $_getSZ(1);
   @$pb.TagNumber(2)
@@ -13459,7 +13459,7 @@ class GetMyTicketStateResponse extends $pb.GeneratedMessage {
           GetMyTicketStateResponse.$_createMessage);
   static GetMyTicketStateResponse? _defaultInstance;
 
-  /// RFC3339 instant the reader's next ticket on the series is ready, and empty
+  /// RFC 3339 instant the reader's next ticket on the series is ready, and empty
   /// when one is ready now.
   @$pb.TagNumber(1)
   $core.String get nextAvailableAt => $_getSZ(0);
@@ -13626,7 +13626,7 @@ class UseTicketResponse extends $pb.GeneratedMessage {
   @$pb.TagNumber(1)
   WaitFreeTicket ensureTicket() => $_ensure(0);
 
-  /// RFC3339 instant the reader's next ticket on the series is ready.
+  /// RFC 3339 instant the reader's next ticket on the series is ready.
   @$pb.TagNumber(2)
   $core.String get nextAvailableAt => $_getSZ(1);
   @$pb.TagNumber(2)
@@ -13673,7 +13673,7 @@ class CatalogServiceApi {
   /// read stays the same for every reader. Optional authentication: a guest and
   /// a bearer this server cannot verify are answered as a guest. Unpublished,
   /// cross-tenant, and missing series, and a series the calling surface may not
-  /// show, are all surfaced as NotFound.
+  /// show, are all surfaced as not_found.
   $async.Future<GetSeriesEpisodeAccessResponse> getSeriesEpisodeAccess(
           $pb.ClientContext? ctx, GetSeriesEpisodeAccessRequest request) =>
       _client.invoke<GetSeriesEpisodeAccessResponse>(ctx, 'CatalogService',
@@ -13681,7 +13681,7 @@ class CatalogServiceApi {
 
   /// Returns only currently published episodes in the requested tenant.
   /// Unpublished, cross-tenant, and missing episodes, and an episode the calling
-  /// surface may not show, are all surfaced as NotFound to prevent content
+  /// surface may not show, are all surfaced as not_found to prevent content
   /// existence leakage.
   $async.Future<GetEpisodeDetailResponse> getEpisodeDetail(
           $pb.ClientContext? ctx, GetEpisodeDetailRequest request) =>
@@ -13694,7 +13694,7 @@ class CatalogServiceApi {
 
   /// Returns a creator only when they have at least one currently published
   /// series in the requested tenant that the calling surface may show. Cross-tenant, unpublished, and missing
-  /// creators are all surfaced as NotFound so an unpublished creator cannot be
+  /// creators are all surfaced as not_found so an unpublished creator cannot be
   /// distinguished from one that does not exist.
   $async.Future<GetPublishedCreatorDetailResponse> getPublishedCreatorDetail(
           $pb.ClientContext? ctx, GetPublishedCreatorDetailRequest request) =>
@@ -13706,9 +13706,9 @@ class CatalogServiceApi {
           GetPublishedCreatorDetailResponse());
 
   /// Returns a label that belongs to the requested tenant. Cross-tenant and
-  /// missing labels are surfaced as NotFound so a foreign label cannot be
+  /// missing labels are surfaced as not_found so a foreign label cannot be
   /// distinguished from one that does not exist. A label ListPublishedLabels
-  /// leaves out for the calling surface is NotFound there too.
+  /// leaves out for the calling surface is not_found there too.
   $async.Future<GetPublishedLabelDetailResponse> getPublishedLabelDetail(
           $pb.ClientContext? ctx, GetPublishedLabelDetailRequest request) =>
       _client.invoke<GetPublishedLabelDetailResponse>(
@@ -13873,7 +13873,7 @@ class EpisodeReadServiceApi {
 
   /// Idempotently records that the authenticated member finished a currently
   /// published episode they may read. Unpublished, foreign, missing, and
-  /// inaccessible episodes are all surfaced as NotFound. resource_exhausted once
+  /// inaccessible episodes are all surfaced as not_found. resource_exhausted once
   /// the reader has spent the allowance PlatformPolicy.reading_progress sets,
   /// which SaveReadingPosition spends as well.
   $async.Future<MarkEpisodeAsReadResponse> markEpisodeAsRead(
@@ -13884,7 +13884,7 @@ class EpisodeReadServiceApi {
   /// Stores where the authenticated member stopped in an episode they may read.
   /// Saving the same page again changes nothing, and a page they went back to
   /// is accepted like any other. Unpublished, foreign, missing, and
-  /// inaccessible episodes are all surfaced as NotFound. resource_exhausted once
+  /// inaccessible episodes are all surfaced as not_found. resource_exhausted once
   /// the reader has spent the allowance MarkEpisodeAsRead spends.
   $async.Future<SaveReadingPositionResponse> saveReadingPosition(
           $pb.ClientContext? ctx, SaveReadingPositionRequest request) =>
@@ -13993,7 +13993,7 @@ class RatingServiceApi {
   /// the server reads rather than taking from the request.
   ///
   /// Body access is required here and not on GetMyEpisodeRating, because a
-  /// rating is given to something read. A locked episode is NotFound rather than
+  /// rating is given to something read. A locked episode is not_found rather than
   /// permission_denied, matching MarkEpisodeAsRead: publication, tenant, and
   /// entitlement failures share one answer so this RPC cannot be used to probe
   /// for content the reader may not have. A reader the tenant's age rule stops
@@ -14066,10 +14066,10 @@ class ContentViewServiceApi {
   ///
   /// Every call spends the calling client's allowance, PlatformPolicy's
   /// content_view_per_client, signed in or not, and one past it is refused with
-  /// RESOURCE_EXHAUSTED and records nothing.
+  /// resource_exhausted and records nothing.
   ///
   /// Cross-tenant, unpublished, and missing targets are all surfaced as
-  /// NotFound, matching FollowService and RatingService, so a view cannot be
+  /// not_found, matching FollowService and RatingService, so a view cannot be
   /// used to probe for hidden content.
   $async.Future<RecordContentViewResponse> recordContentView(
           $pb.ClientContext? ctx, RecordContentViewRequest request) =>
@@ -14190,7 +14190,7 @@ class WaitFreeServiceApi {
   ///   one of WaitFreeRule.excluded_episode_ids.
   /// - failed_precondition with ErrorInfo reason WAIT_FREE_NOT_RECHARGED while
   ///   the next ticket is not ready; its metadata next_available_at is the
-  ///   RFC3339 instant it will be.
+  ///   RFC 3339 instant it will be.
   /// - permission_denied with ErrorInfo reason AGE_RESTRICTED when the
   ///   tenant's age rule stops this reader from opening the series.
   ///

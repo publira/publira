@@ -335,7 +335,7 @@ export type MyCreatorStatement = Message<"publira.v1.MyCreatorStatement"> & {
   timeZone: string;
 
   /**
-   * RFC3339.
+   * RFC 3339.
    *
    * @generated from field: string closed_at = 3;
    */
