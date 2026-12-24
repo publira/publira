@@ -110,10 +110,12 @@ type Fixture struct {
 	key    *rsa.PrivateKey
 	cert   []byte
 
-	mu        sync.Mutex
-	requests  int
-	objects   map[string][]byte
-	confirmed []string
+	mu                 sync.Mutex
+	requests           int
+	objects            map[string][]byte
+	confirmed          []string
+	certificateStatus  int
+	confirmationStatus int
 }
 
 // NewFixture starts the fakes for as long as t lives. Its mail reaches the
@@ -125,10 +127,12 @@ func NewFixture(t testing.TB, action Action) *Fixture {
 		t.Fatalf("create signing certificate: %v", err)
 	}
 	f := &Fixture{
-		action:  action,
-		key:     signer.key,
-		cert:    signer.cert,
-		objects: map[string][]byte{},
+		action:             action,
+		key:                signer.key,
+		cert:               signer.cert,
+		objects:            map[string][]byte{},
+		certificateStatus:  http.StatusOK,
+		confirmationStatus: http.StatusOK,
 	}
 	f.server = httptest.NewServer(http.HandlerFunc(f.serve))
 	t.Cleanup(f.server.Close)
@@ -160,6 +164,7 @@ func (r rewriteTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 func (f *Fixture) serve(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	f.requests++
+	certificateStatus, confirmationStatus := f.certificateStatus, f.confirmationStatus
 	f.mu.Unlock()
 	host := r.Host
 	switch {
@@ -168,8 +173,13 @@ func (f *Fixture) serve(w http.ResponseWriter, r *http.Request) {
 			http.NotFound(w, r)
 			return
 		}
+		w.WriteHeader(certificateStatus)
 		_, _ = w.Write(f.cert)
 	case host == "sns."+Region+".amazonaws.com" && r.Method == http.MethodGet && r.URL.Query().Get("Action") == "ConfirmSubscription":
+		if confirmationStatus != http.StatusOK {
+			w.WriteHeader(confirmationStatus)
+			return
+		}
 		f.mu.Lock()
 		f.confirmed = append(f.confirmed, r.URL.Query().Get("Token"))
 		f.mu.Unlock()
@@ -195,6 +205,23 @@ func (f *Fixture) serve(w http.ResponseWriter, r *http.Request) {
 	default:
 		http.NotFound(w, r)
 	}
+}
+
+// AnswerCertificate makes the fake SNS answer status for its signing
+// certificate from now on. The certificate stays in the body, so that nothing
+// but the status keeps a message from verifying.
+func (f *Fixture) AnswerCertificate(status int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.certificateStatus = status
+}
+
+// AnswerConfirmation makes the fake SNS answer status to a subscription's
+// confirmation from now on. It confirms nothing unless status is 200.
+func (f *Fixture) AnswerConfirmation(status int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.confirmationStatus = status
 }
 
 // HoldObject makes the fake S3 answer raw under key in bucket.

@@ -1,6 +1,7 @@
 package ses_test
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -153,6 +154,30 @@ func TestParseWebhookConfirmsTheSubscriptionOfTheTenantsTopic(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("a confirmation whose subscribe URL is not on SNS is refused without fetching it", func(t *testing.T) {
+		f := sestest.NewFixture(t, sestest.ActionSNS)
+		message, _ := f.Confirmation(t, sestest.TopicARN)
+		message.SubscribeURL = strings.Replace(message.SubscribeURL, "https://sns.us-east-1.amazonaws.com/", "https://example.net/", 1)
+		f.Sign(t, &message)
+		payload, headers := f.Post(t, sestest.Token, message)
+		if _, err := parse(t, f, payload, headers); !errors.Is(err, inboundprovider.ErrMalformedRequest) {
+			t.Fatalf("ParseWebhook error = %v, want ErrMalformedRequest", err)
+		}
+		if n := f.Requests(); n != 1 {
+			t.Errorf("the provider made %d requests, want only the signing certificate's", n)
+		}
+	})
+
+	t.Run("a confirmation SNS answers 500 to is unavailable", func(t *testing.T) {
+		f := sestest.NewFixture(t, sestest.ActionSNS)
+		f.AnswerConfirmation(http.StatusInternalServerError)
+		message, _ := f.Confirmation(t, sestest.TopicARN)
+		payload, headers := f.Post(t, sestest.Token, message)
+		if _, err := parse(t, f, payload, headers); !errors.Is(err, inboundprovider.ErrProviderUnavailable) {
+			t.Fatalf("ParseWebhook error = %v, want ErrProviderUnavailable", err)
+		}
+	})
 
 	t.Run("an unsubscribe confirmation is ignored and not confirmed", func(t *testing.T) {
 		f := sestest.NewFixture(t, sestest.ActionSNS)
@@ -329,6 +354,53 @@ func TestParseWebhookRefusesWhatIsNotTheTenantsTopic(t *testing.T) {
 			t.Fatalf("ParseWebhook error = %v, want ErrInvalidSignature", err)
 		}
 	})
+}
+
+func TestParseWebhookTellsAMissingCertificateFromAnUnavailableOne(t *testing.T) {
+	cases := []struct {
+		status int
+		want   error
+	}{
+		{status: http.StatusNotFound, want: inboundprovider.ErrInvalidSignature},
+		{status: http.StatusServiceUnavailable, want: inboundprovider.ErrProviderUnavailable},
+	}
+	for _, tc := range cases {
+		t.Run(http.StatusText(tc.status), func(t *testing.T) {
+			f := sestest.NewFixture(t, sestest.ActionSNS)
+			f.AnswerCertificate(tc.status)
+			payload, headers := f.Post(t, sestest.Token, recorded(t, f, "received_sns_action.json"))
+			if _, err := parse(t, f, payload, headers); !errors.Is(err, tc.want) {
+				t.Fatalf("ParseWebhook error = %v, want %v", err, tc.want)
+			}
+		})
+	}
+}
+
+// The mail is well formed at either size, so only the limit refuses the larger
+// one.
+func TestParseWebhookBoundsTheMailItReadsFromS3(t *testing.T) {
+	const limit = 40 << 20
+	header := []byte("From: reader@example.net\r\n\r\n")
+	cases := []struct {
+		name string
+		size int
+		want error
+	}{
+		{name: "a mail of the largest size SES receives is read", size: limit},
+		{name: "a mail one byte larger is refused", size: limit + 1, want: inboundprovider.ErrMalformedRequest},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			f := sestest.NewFixture(t, sestest.ActionS3)
+			key := sestest.ObjectKeyPrefix + "large"
+			f.HoldObject(sestest.Bucket, key, append(bytes.Clone(header), bytes.Repeat([]byte("a"), tc.size-len(header))...))
+			notification := sestest.S3Notification(t, sestest.TopicARN, "large", sestest.Bucket, key, "contact+ABCDEFGHJKLM@reply.example.com")
+			payload, headers := f.Post(t, sestest.Token, f.Notification(t, sestest.TopicARN, notification))
+			if _, err := parse(t, f, payload, headers); !errors.Is(err, tc.want) {
+				t.Fatalf("ParseWebhook error = %v, want %v", err, tc.want)
+			}
+		})
+	}
 }
 
 func TestParseWebhookAnswersAMailItCannotReadFromS3AsUnavailable(t *testing.T) {
