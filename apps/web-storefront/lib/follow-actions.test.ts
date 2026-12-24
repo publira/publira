@@ -1,13 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endedSessionError,
+  runRealSessionReauthOnce,
+} from "#lib/auth-session.testing";
+
 const {
   mockAssertSameOrigin,
   mockFollowTarget,
+  mockRedirect,
   mockUnfollowTarget,
   mockUpdateTag,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
   mockFollowTarget: vi.fn(),
+  mockRedirect: vi.fn((path: string) => {
+    throw new Error(`NEXT_REDIRECT:${path}`);
+  }),
   mockUnfollowTarget: vi.fn(),
   mockUpdateTag: vi.fn(),
 }));
@@ -22,6 +31,10 @@ vi.mock("next/cache", () => ({
   updateTag: mockUpdateTag,
 }));
 
+vi.mock("next/headers", () => ({ cookies: () => ({ get: vi.fn() }) }));
+
+vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
+
 vi.mock("./follow", () => ({
   followTarget: mockFollowTarget,
   followTargetKinds: ["creator", "series"],
@@ -34,6 +47,12 @@ vi.mock("./auth-session", () => ({
 }));
 
 vi.mock("./csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
+
+vi.mock("./session", () => ({
+  resolveAccessToken: () => Promise.resolve("access-token"),
+}));
+
+vi.mock("./tenant", () => ({ getTenantDefaultLocale: () => "en" }));
 
 const formData = (values: Record<string, string>): FormData => {
   const data = new FormData();
@@ -219,8 +238,8 @@ describe("a request from another origin", () => {
       mockAssertSameOrigin.mockRejectedValueOnce(
         new Error("cross-origin request")
       );
-      mockFollowTarget.mockResolvedValueOnce({ isFollowing: true, ok: true });
-      mockUnfollowTarget.mockResolvedValueOnce({
+      mockFollowTarget.mockResolvedValue({ isFollowing: true, ok: true });
+      mockUnfollowTarget.mockResolvedValue({
         isFollowing: false,
         ok: true,
       });
@@ -244,6 +263,48 @@ describe("a request from another origin", () => {
       expect(mockFollowTarget).not.toHaveBeenCalled();
       expect(mockUnfollowTarget).not.toHaveBeenCalled();
       expect(mockUpdateTag).not.toHaveBeenCalled();
+    }
+  );
+});
+
+describe("a session the API turns away", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+  });
+
+  it.each([
+    ["follow", mockFollowTarget],
+    ["unfollow", mockUnfollowTarget],
+  ])(
+    "sends the reader who asked to %s to sign in and back to the screen",
+    async (intent, write) => {
+      write.mockRejectedValueOnce(endedSessionError());
+      await runRealSessionReauthOnce(mockWithPublicSessionReauth);
+
+      const { toggleFollowAction } = await import("./follow-actions");
+
+      await expect(
+        toggleFollowAction(
+          null,
+          formData({
+            intent,
+            tenantId,
+            locale: "en",
+            returnTo: "/series/SERIES01",
+            targetId: "5e000000-0000-4000-8000-000000000001",
+            targetKind: "series",
+          })
+        )
+      ).rejects.toThrow(
+        "NEXT_REDIRECT:/login?returnTo=%2Fseries%2FSERIES01&reason=session_revoked"
+      );
+      expect(mockWithPublicSessionReauth).toHaveBeenCalledExactlyOnceWith(
+        "en",
+        "/series/SERIES01",
+        expect.any(Function),
+        tenantId
+      );
     }
   );
 });

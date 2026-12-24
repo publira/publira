@@ -1,12 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockAssertSameOrigin, mockRateEpisode, mockUpdateTag } = vi.hoisted(
-  () => ({
+import {
+  endedSessionError,
+  runRealSessionReauthOnce,
+} from "#lib/auth-session.testing";
+
+const { mockAssertSameOrigin, mockRateEpisode, mockRedirect, mockUpdateTag } =
+  vi.hoisted(() => ({
     mockAssertSameOrigin: vi.fn(),
     mockRateEpisode: vi.fn(),
+    mockRedirect: vi.fn((path: string) => {
+      throw new Error(`NEXT_REDIRECT:${path}`);
+    }),
     mockUpdateTag: vi.fn(),
-  })
-);
+  }));
 
 const mockWithPublicSessionReauth = await vi.hoisted(async () => {
   const { createSessionReauthMock } = await import("#lib/auth-session.testing");
@@ -15,6 +22,10 @@ const mockWithPublicSessionReauth = await vi.hoisted(async () => {
 });
 
 vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));
+
+vi.mock("next/headers", () => ({ cookies: () => ({ get: vi.fn() }) }));
+
+vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
 vi.mock("./auth-session", () => ({
   withPublicSessionReauth: mockWithPublicSessionReauth,
@@ -32,6 +43,12 @@ vi.mock("./episode-rating", async () => {
     rateEpisode: mockRateEpisode,
   };
 });
+
+vi.mock("./session", () => ({
+  resolveAccessToken: () => Promise.resolve("access-token"),
+}));
+
+vi.mock("./tenant", () => ({ getTenantDefaultLocale: () => "en" }));
 
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const episodeId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
@@ -181,7 +198,7 @@ describe("a request from another origin", () => {
     mockAssertSameOrigin.mockRejectedValueOnce(
       new Error("cross-origin request")
     );
-    mockRateEpisode.mockResolvedValueOnce({
+    mockRateEpisode.mockResolvedValue({
       mode: "single",
       ok: true,
       ratingCount: 1n,
@@ -196,5 +213,24 @@ describe("a request from another origin", () => {
     expect(mockWithPublicSessionReauth).not.toHaveBeenCalled();
     expect(mockRateEpisode).not.toHaveBeenCalled();
     expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});
+
+describe("a session the API turns away", () => {
+  it("sends the reader to sign in and back to the episode", async () => {
+    mockRateEpisode.mockRejectedValueOnce(endedSessionError());
+    await runRealSessionReauthOnce(mockWithPublicSessionReauth);
+
+    const { rateEpisodeAction } = await import("./episode-rating-actions");
+
+    await expect(rateEpisodeAction(null, form())).rejects.toThrow(
+      "NEXT_REDIRECT:/login?returnTo=%2Fseries%2FSERIES01%2Fepisodes%2FEP01&reason=session_revoked"
+    );
+    expect(mockWithPublicSessionReauth).toHaveBeenCalledExactlyOnceWith(
+      "en",
+      returnTo,
+      expect.any(Function),
+      tenantId
+    );
   });
 });

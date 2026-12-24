@@ -1,13 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endedSessionError,
+  runRealSessionReauthOnce,
+} from "#lib/auth-session.testing";
+
 import type { PushDeviceResult } from "./push";
 
 const {
   mockAssertSameOrigin,
+  mockRedirect,
   mockRegisterWebPushDevice,
   mockUnregisterWebPushDevice,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
+  mockRedirect: vi.fn((path: string) => {
+    throw new Error(`NEXT_REDIRECT:${path}`);
+  }),
   mockRegisterWebPushDevice: vi.fn(),
   mockUnregisterWebPushDevice: vi.fn(),
 }));
@@ -17,6 +26,10 @@ const mockWithPublicSessionReauth = await vi.hoisted(async () => {
 
   return createSessionReauthMock();
 });
+
+vi.mock("next/headers", () => ({ cookies: () => ({ get: vi.fn() }) }));
+
+vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
 vi.mock("./push", () => ({
   registerWebPushDevice: mockRegisterWebPushDevice,
@@ -28,6 +41,12 @@ vi.mock("./auth-session", () => ({
 }));
 
 vi.mock("./csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
+
+vi.mock("./session", () => ({
+  resolveAccessToken: () => Promise.resolve("access-token"),
+}));
+
+vi.mock("./tenant", () => ({ getTenantDefaultLocale: () => "en" }));
 
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const endpoint = "https://push.test/subscriptions/abc";
@@ -179,5 +198,24 @@ describe("a request from another origin", () => {
     expect(mockWithPublicSessionReauth).not.toHaveBeenCalled();
     expect(mockRegisterWebPushDevice).not.toHaveBeenCalled();
     expect(mockUnregisterWebPushDevice).not.toHaveBeenCalled();
+  });
+});
+
+describe("a session the API turns away", () => {
+  it("sends the reader who registers a browser to sign in and back to the notification settings", async () => {
+    mockRegisterWebPushDevice.mockRejectedValueOnce(endedSessionError());
+    await runRealSessionReauthOnce(mockWithPublicSessionReauth);
+
+    const { registerBrowserPushAction } = await import("./push-actions");
+
+    await expect(registerBrowserPushAction(subscriptionInput)).rejects.toThrow(
+      "NEXT_REDIRECT:/login?returnTo=%2Fsettings%2Fnotifications&reason=session_revoked"
+    );
+    expect(mockWithPublicSessionReauth).toHaveBeenCalledExactlyOnceWith(
+      "en",
+      "/settings/notifications",
+      expect.any(Function),
+      tenantId
+    );
   });
 });

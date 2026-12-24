@@ -1,14 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endedSessionError,
+  runRealSessionReauthOnce,
+} from "#lib/auth-session.testing";
+
 const {
   mockAssertSameOrigin,
   mockPostEpisodeComment,
+  mockRedirect,
   mockReportEpisodeComment,
   mockUpdateTag,
   mockWithdrawEpisodeComment,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
   mockPostEpisodeComment: vi.fn(),
+  mockRedirect: vi.fn((path: string) => {
+    throw new Error(`NEXT_REDIRECT:${path}`);
+  }),
   mockReportEpisodeComment: vi.fn(),
   mockUpdateTag: vi.fn(),
   mockWithdrawEpisodeComment: vi.fn(),
@@ -21,6 +30,10 @@ const mockWithPublicSessionReauth = await vi.hoisted(async () => {
 });
 
 vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));
+
+vi.mock("next/headers", () => ({ cookies: () => ({ get: vi.fn() }) }));
+
+vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
 vi.mock("#lib/comments", () => ({
   EPISODE_COMMENT_REPORT_REASONS: ["spam", "abuse", "spoiler", "other"],
@@ -36,6 +49,12 @@ vi.mock("#lib/auth-session", () => ({
 }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
+
+vi.mock("#lib/session", () => ({
+  resolveAccessToken: () => Promise.resolve("access-token"),
+}));
+
+vi.mock("#lib/tenant", () => ({ getTenantDefaultLocale: () => "en" }));
 
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const episodeId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
@@ -86,6 +105,10 @@ const reportForm = (values: Record<string, string> = {}): FormData =>
     tenantId,
     ...values,
   });
+
+const importActions = () => import("./comment-actions");
+
+type ActionsModule = Awaited<ReturnType<typeof importActions>>;
 
 const signInRedirect = () => {
   mockWithPublicSessionReauth.mockImplementationOnce(
@@ -476,4 +499,44 @@ describe("a request from another origin", () => {
     expect(mockReportEpisodeComment).not.toHaveBeenCalled();
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
+});
+
+describe("a session the API turns away", () => {
+  it.each([
+    [
+      "postEpisodeCommentAction",
+      (loaded: ActionsModule) =>
+        loaded.postEpisodeCommentAction(null, postForm()),
+      mockPostEpisodeComment,
+    ],
+    [
+      "withdrawEpisodeCommentAction",
+      (loaded: ActionsModule) =>
+        loaded.withdrawEpisodeCommentAction(null, withdrawForm()),
+      mockWithdrawEpisodeComment,
+    ],
+    [
+      "reportEpisodeCommentAction",
+      (loaded: ActionsModule) =>
+        loaded.reportEpisodeCommentAction(null, reportForm()),
+      mockReportEpisodeComment,
+    ],
+  ])(
+    "%s sends the reader to sign in and back to the episode",
+    async (_name, run, write) => {
+      write.mockRejectedValueOnce(endedSessionError());
+      await runRealSessionReauthOnce(mockWithPublicSessionReauth);
+      const loaded = await importActions();
+
+      await expect(run(loaded)).rejects.toThrow(
+        "NEXT_REDIRECT:/login?returnTo=%2Fseries%2FSERIES_001%2Fepisodes%2FEP_001&reason=session_revoked"
+      );
+      expect(mockWithPublicSessionReauth).toHaveBeenCalledExactlyOnceWith(
+        "en",
+        returnTo,
+        expect.any(Function),
+        tenantId
+      );
+    }
+  );
 });
