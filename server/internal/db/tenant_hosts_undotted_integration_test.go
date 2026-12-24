@@ -16,10 +16,10 @@ import (
 
 // The migration that brings every stored tenant host that no other host is
 // the same as into the form the server writes one in.
-const tenantHostsUndottedVersion = 20261224004357
+const tenantHostsUndottedVersion = 20261224022857
 
 // The migration before it.
-const beforeTenantHostsUndottedVersion = 20261223155743
+const beforeTenantHostsUndottedVersion = 20261224011550
 
 type tenantHosts struct {
 	domain, admin, image string
