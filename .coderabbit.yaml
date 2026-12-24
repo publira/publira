@@ -110,25 +110,56 @@ reviews:
 
     - path: "**/*.md"
       instructions: |
-        Markdown this repository owns is written in English. Source of truth: the
-        "Documentation, test labels, and GitHub Issues: English" section of AGENTS.md.
+        Markdown this repository owns is written in English, except the translations
+        of the user documentation under docs/<locale>/ beside docs/en/. Source of
+        truth: the "Documentation, test labels, and GitHub Issues: English" section
+        of AGENTS.md.
 
-        - No Markdown file is kept in a second language. Flag any *.ja.md or other
-          translated copy, the root README included.
-        - Japanese README files that are still around are leftovers awaiting
-          translation, not a precedent. Never ask an English line to match the
-          Japanese entries surrounding it.
+        - Outside docs/<locale>/, no Markdown file is kept in a second language. Flag
+          any *.ja.md or other translated copy there, the root README included.
+        - docs/<locale>/ mirrors docs/en/ page for page in that locale's language.
+          Never flag a page there for not being in English or for being a translated
+          copy. "Languages" in docs/README.md states the rule, and pnpm docs:check
+          fails on a missing page and on a translation behind its English page.
+        - A Japanese README or passage that predates the rule is a leftover, not a
+          precedent. Never ask an English line to match the Japanese around it.
         - The "Output language" section of AGENTS.md sets the language of replies to
           the user, not the language of documents stored in the repository. Do not
           cite it to ask for Japanese prose in a Markdown file.
-        - Japanese stays where it is the subject rather than the prose: user-facing
-          UI strings, including the ones quoted in a code example, locales/*.json
-          values, and Japanese test fixtures.
+        - Outside docs/<locale>/, Japanese stays only where it is quoted as code
+          rather than written as prose, such as a UI string inside a code example.
+          Prose names a screen element by its English label from locales/en.json.
+        - Test fixtures, development seed rows, and the copy a test asserts are
+          English as well, with two exceptions: a scenario that switches locale, and
+          a test of how non-ASCII text is processed (width, collation,
+          normalization, truncation).
 
-    - path: "**/*.{test,spec}.{ts,tsx,go,dart}"
+    - path: "**/*.{test,spec}.{ts,tsx}"
       instructions: |
-        Prefer readable names, failure paths, and edge cases. Go DB integration should
-        follow internal/testutil / Testcontainers; flag tests that assume a shared local DB.
+        Vitest and Playwright tests. Prefer readable names, failure paths, and edge
+        cases.
+
+        - The labels of describe / it / test, the fixtures, and the copy a test
+          asserts are English. Non-English text belongs only in a scenario that
+          switches locale and in a test of how non-ASCII text is processed.
+
+    - path: "**/*_test.go"
+      instructions: |
+        Go tests. Prefer readable names, failure paths, and edge cases.
+
+        - DB integration tests follow server/internal/testutil (Testcontainers); flag
+          tests that assume a shared local DB.
+        - The labels of t.Run, the fixtures, and the copy a test asserts are English.
+          Non-English text belongs only in a scenario that switches locale and in a
+          test of how non-ASCII text is processed.
+
+    - path: "**/*_test.dart"
+      instructions: |
+        Flutter tests. Prefer readable names, failure paths, and edge cases.
+
+        - The labels of test / group / testWidgets, the fixtures, and the copy a test
+          asserts are English. Non-English text belongs only in a scenario that
+          switches locale and in a test of how non-ASCII text is processed.
 
   pre_merge_checks:
     title:
