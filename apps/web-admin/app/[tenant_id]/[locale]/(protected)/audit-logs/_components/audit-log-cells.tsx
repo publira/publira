@@ -1053,6 +1053,14 @@ const signInActionName = (action: string) => {
       return <Message message="admin.audit.actions.admin_password_changed" />;
     }
 
+    case "admin_password_reset": {
+      return <Message message="admin.audit.actions.admin_password_reset" />;
+    }
+
+    case "admin_email_changed": {
+      return <Message message="admin.audit.actions.admin_email_changed" />;
+    }
+
     case "admin_reauthenticated": {
       return <Message message="admin.audit.actions.admin_reauthenticated" />;
     }

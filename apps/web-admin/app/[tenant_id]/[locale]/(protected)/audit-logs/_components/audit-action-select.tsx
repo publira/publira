@@ -779,6 +779,14 @@ export const AuditActionSelect = ({ defaultValue }: AuditActionSelectProps) => {
               value: "admin_password_changed",
             },
             {
+              label: t("admin.audit.actions.admin_password_reset"),
+              value: "admin_password_reset",
+            },
+            {
+              label: t("admin.audit.actions.admin_email_changed"),
+              value: "admin_email_changed",
+            },
+            {
               label: t("admin.audit.actions.admin_reauthenticated"),
               value: "admin_reauthenticated",
             },

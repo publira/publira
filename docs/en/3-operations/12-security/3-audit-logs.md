@@ -2,7 +2,7 @@
 title: Audit logs
 description: What the Platform Console's audit log and a tenant's audit log record, who can read each, and what neither records.
 published: 2026-10-21
-updated: 2026-12-17
+updated: 2026-12-24
 ---
 
 An install keeps two audit logs that never share entries: the Platform Console's, for what operators and `publiractl` change, and each tenant's, for what its staff change in the tenant console. Neither has a retention period, as [How long entries are kept](#how-long-entries-are-kept) describes, and the database refuses every role Publira's processes connect as any change to an entry, save the one it makes itself when the account that acted is deleted and the entry keeps that account's name and public ID in its place. Either log can be [exported as CSV](#exporting-a-log) a period at a time.
@@ -15,7 +15,7 @@ An install keeps two audit logs that never share entries: the Platform Console's
 
 It records:
 
-- **Operators**: added, changed, suspended, reactivated, and deactivated; and each operator's own two-step verification: set up, a code asked for at sign-in, whether right or wrong, a sign-in with a recovery code, new recovery codes, and turning it off.
+- **Operators**: added, changed, suspended, reactivated, and deactivated; each operator's own password reset from the link mailed to them, and their own email address changed; and each operator's own two-step verification: set up, a code asked for at sign-in, whether right or wrong, a sign-in with a recovery code, new recovery codes, and turning it off.
 - **Platform settings and services**: each save of the general settings, the security and community policy, the retention defaults, the email, storage, and search settings, and the Web Push contact, and each test of the email, storage, and search connections, with its outcome.
 - **Tenants and their staff**: tenants created, changed, suspended, and resumed; administrators invited, and invitations resent and canceled; members added, created with a password, given a new role, and removed.
 - **Readers**: accounts suspended, restored, and deleted by an operator.

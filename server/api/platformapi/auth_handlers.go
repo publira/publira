@@ -38,8 +38,8 @@ func platformRoleRequiredError() error {
 	return connect.NewError(connect.CodePermissionDenied, "platform operator role required")
 }
 
-func (s *platformServer) platformRoles(ctx context.Context, platformUserID uuid.UUID) ([]string, error) {
-	roles, err := s.queriesFor(ctx).ListPlatformUserRoles(ctx, platformUserID)
+func (s *platformServer) platformRoles(ctx context.Context, queries Querier, platformUserID uuid.UUID) ([]string, error) {
+	roles, err := queries.ListPlatformUserRoles(ctx, platformUserID)
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list platform user roles", err, "platform_user_id", platformUserID.String())
 	}
@@ -92,7 +92,7 @@ func (s *platformServer) verifyPlatformSession(
 	if platformUser.Status != "active" || platformUser.CredentialsVersion != claims.CredentialsVersion {
 		return dbmodels.PlatformUser{}, "", nil, invalidSessionError()
 	}
-	roles, err := s.platformRoles(ctx, platformUser.ID)
+	roles, err := s.platformRoles(ctx, s.queriesFor(ctx), platformUser.ID)
 	if err != nil {
 		return dbmodels.PlatformUser{}, "", nil, err
 	}
@@ -232,7 +232,7 @@ func (s *platformServer) Login(
 		auth.AuditEvent(ctx, "platform_login", "failure", "", "", "user_lookup_failed")
 		return nil, s.internalDBError(ctx, "failed to get platform user for login", err)
 	}
-	roles, err := s.platformRoles(ctx, platformUser.ID)
+	roles, err := s.platformRoles(ctx, s.queriesFor(ctx), platformUser.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -404,9 +404,6 @@ func (s *platformServer) ChangePassword(
 				return nil, s.internalError(ctx, "failed to issue a platform session token", err, "platform_user_id", platformUser.ID.String())
 			}
 			return &publirattypesv1.AccessToken{Token: token, ExpiresAt: auth.FormatExpiresAt(expiresAt)}, nil
-		},
-		RecordChange: func(ctx context.Context, q dbmodels.Querier) error {
-			return s.writeOperatorEntry(ctx, q, platformActor{UserID: platformUser.ID, Role: role}, "operator_password_changed", platformUser.ID, "")
 		},
 	})
 	if err != nil {

@@ -30,6 +30,8 @@ describe("getAuditActionOptions", () => {
     ["operator_mfa_disabled", "Turned off two-step verification"],
     ["operator_mfa_reset", "Removed an operator's two-step verification"],
     ["operator_password_changed", "Changed the password"],
+    ["operator_password_reset", "Reset the password"],
+    ["operator_email_changed", "Changed the email address"],
     ["operator_reauthenticated", "Identity confirmed"],
   ])("offers %s in the action filter", async (value, label) => {
     const options = await getAuditActionOptions(en);

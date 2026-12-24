@@ -182,5 +182,7 @@ export const auditActions = [
   "admin_mfa_passkey_renamed",
   "admin_mfa_passkey_removed",
   "admin_password_changed",
+  "admin_password_reset",
+  "admin_email_changed",
   "admin_reauthenticated",
 ] as const;

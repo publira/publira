@@ -12,9 +12,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
-	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
-	"github.com/publira/publira/server/internal/clientip"
 	"github.com/publira/publira/server/internal/credentialflow"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailaddress"
@@ -138,8 +136,8 @@ func insertAdminOutboxEvent(
 // account holds none of the tenant staff roles. An empty answer means the
 // account may hold no console session at all: a reader of the tenant has a
 // password and an active status too, and nothing else tells them apart.
-func (s *adminServer) tenantRole(ctx context.Context, tenantID, userID uuid.UUID) (string, error) {
-	roles, err := s.queriesFor(ctx).ListTenantUserRoles(ctx, dbmodels.ListTenantUserRolesParams{TenantID: tenantID, UserID: userID})
+func (s *adminServer) tenantRole(ctx context.Context, queries Querier, tenantID, userID uuid.UUID) (string, error) {
+	roles, err := queries.ListTenantUserRoles(ctx, dbmodels.ListTenantUserRolesParams{TenantID: tenantID, UserID: userID})
 	if err != nil {
 		return "", s.internalDBError(ctx, "failed to list tenant user roles", err, "user_id", userID.String())
 	}
@@ -206,7 +204,7 @@ func (s *adminServer) Login(
 		auth.AuditEvent(ctx, "admin_login", "failure", tenant.PublicID, user.PublicID, "email_not_verified")
 		return nil, connect.NewError(connect.CodeUnauthenticated, "invalid credentials")
 	}
-	role, err := s.tenantRole(ctx, tenant.ID, user.ID)
+	role, err := s.tenantRole(ctx, s.queriesFor(ctx), tenant.ID, user.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -367,18 +365,6 @@ func (s *adminServer) ChangePassword(
 				return nil, s.internalError(ctx, "failed to issue an admin session token", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 			}
 			return &publirattypesv1.AccessToken{Token: token, ExpiresAt: auth.FormatExpiresAt(expiresAt)}, nil
-		},
-		RecordChange: func(ctx context.Context, q dbmodels.Querier) error {
-			return s.writeChangeAudit(ctx, q, auditlog.TenantEntry{
-				TenantID:    tenant.ID,
-				ActorUserID: user.ID,
-				ActorRole:   role,
-				Action:      "admin_password_changed",
-				TargetType:  "user",
-				TargetID:    user.PublicID,
-				Outcome:     auditlog.OutcomeSuccess,
-				ClientIP:    clientip.FromContext(ctx),
-			})
 		},
 	})
 	if err != nil {

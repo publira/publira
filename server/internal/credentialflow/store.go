@@ -51,6 +51,12 @@ type Store interface {
 	// takes every link answers an empty reason and nil.
 	AdmitPasswordReset(ctx context.Context, account Account) (reason string, err error)
 
+	// RecordChange writes, on q, the entry of the change action made to account
+	// in the audit log the API's console shows, so that the two commit
+	// together. Its error is answered as it is. An API that keeps no such log
+	// of its accounts writes nothing.
+	RecordChange(ctx context.Context, q dbmodels.Querier, action Action, account Account) error
+
 	// Audit records one entry of action on the API's audit trail. accountID
 	// is the account's public ID, empty before the account is known.
 	Audit(ctx context.Context, action Action, outcome Outcome, accountID, reason string)

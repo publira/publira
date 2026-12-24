@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 
+	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
@@ -146,6 +147,17 @@ func TestPlatformAuthVerifyPasswordResetTokenValid(t *testing.T) {
 	assertOperatorHandlerExpectations(t, mock)
 }
 
+// expectCredentialChangeEntry expects the audit entry of a change made from a
+// mailed link, filed by the operator on themselves under the role they hold.
+func expectCredentialChangeEntry(mock sqlmock.Sqlmock, operatorID uuid.UUID, action string) {
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPlatformUserRoles)).
+		WithArgs(operatorID).
+		WillReturnRows(sqlmock.NewRows([]string{"role"}).AddRow(rolePlatformOperator))
+	mock.ExpectExec(regexp.QuoteMeta(dbmodels.InsertPlatformAuditLog)).
+		WithArgs(sqlmock.AnyArg(), uuid.NullUUID{UUID: operatorID, Valid: true}, rolePlatformOperator, action, "operator", operatorID.String(), auditlog.OutcomeSuccess, nil, nil, uuid.NullUUID{}, nil, nil, nil, nil).
+		WillReturnResult(sqlmock.NewResult(0, 1))
+}
+
 func TestPlatformAuthConfirmPasswordResetSuccess(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	now := time.Now()
@@ -180,6 +192,7 @@ func TestPlatformAuthConfirmPasswordResetSuccess(t *testing.T) {
 		WithArgs(sqlmock.AnyArg(), nil, outbox.EventTypePlatformPasswordChangedNoticeEmail, sqlmock.AnyArg(),
 			outbox.PlatformPasswordChangedNoticeEmailIdempotencyKey(userID, 2), sqlmock.AnyArg()).
 		WillReturnRows(newOutboxEventRow(outbox.EventTypePlatformPasswordChangedNoticeEmail))
+	expectCredentialChangeEntry(mock, userID, "operator_password_reset")
 	mock.ExpectCommit()
 
 	resp, err := server.ConfirmPasswordReset(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
@@ -335,6 +348,7 @@ func TestPlatformAuthConfirmEmailChangeSuccess(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.InsertOutboxEvent)).
 		WithArgs(sqlmock.AnyArg(), nil, outbox.EventTypePlatformEmailChangedNoticeEmail, sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg()).
 		WillReturnRows(newOutboxEventRow(outbox.EventTypePlatformEmailChangedNoticeEmail))
+	expectCredentialChangeEntry(mock, userID, "operator_email_changed")
 	mock.ExpectCommit()
 
 	resp, err := server.ConfirmEmailChange(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{Token: "confirm-token"})

@@ -411,7 +411,7 @@ func (s *platformServer) operatorFromChallenge(
 	if user.Status != "active" || user.CredentialsVersion != challenge.CredentialsVersion {
 		return operatorMfaActor{}, invalidSessionError()
 	}
-	roles, err := s.platformRoles(ctx, user.ID)
+	roles, err := s.platformRoles(ctx, s.queriesFor(ctx), user.ID)
 	if err != nil {
 		return operatorMfaActor{}, err
 	}

@@ -360,6 +360,9 @@ func ConfirmEmailChange(ctx context.Context, store Store, token string) (EmailCh
 	if err := store.QueueEmailChangedNotice(ctx, txq, change.ID); err != nil {
 		return EmailChangeConfirmation{}, internal("old_email_notice_enqueue_failed", "failed to enqueue email changed notice email", err, changeKey...)
 	}
+	if err := store.RecordChange(ctx, txq, ActionEmailChangeConfirm, account); err != nil {
+		return EmailChangeConfirmation{}, fail("audit_entry_failed", err)
+	}
 	if err := tx.Commit(); err != nil {
 		return EmailChangeConfirmation{}, internal("transaction_commit_failed", "failed to commit email change confirmation transaction", err, changeKey...)
 	}

@@ -126,6 +126,9 @@ func ConfirmPasswordReset(ctx context.Context, store Store, token, newPassword s
 	if err := store.QueuePasswordChangedNotice(ctx, txq, account.ID, credentialsVersion); err != nil {
 		return internal("password_changed_notice_enqueue_failed", "failed to enqueue password changed notice email", err, accountKey...)
 	}
+	if err := store.RecordChange(ctx, txq, ActionPasswordResetConfirm, account); err != nil {
+		return fail("audit_entry_failed", err)
+	}
 	if err := tx.Commit(); err != nil {
 		return internal("transaction_commit_failed", "failed to commit password reset transaction", err, accountKey...)
 	}
