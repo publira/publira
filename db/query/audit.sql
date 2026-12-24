@@ -79,8 +79,48 @@ ON CONFLICT DO NOTHING;
 -- read from those alone: every other entry reads the tenant through its row.
 -- The action filter takes every name the action has been stored under, so
 -- that the entries written before a rename are listed with those after it.
+-- The page is chosen before any name is looked up, and target_id is cast to
+-- the key it holds rather than the key to text, so that each name is one
+-- primary key lookup however many readers the install has. The cast sits in a
+-- CASE because the other target types hold values that are not UUIDs.
 -- cursor rules: proto/README.md.
 -- name: ListPlatformAuditLogsDescAcrossTenants :many
+WITH page AS (
+    SELECT a.id,
+        a.actor_platform_user_id,
+        a.actor_role,
+        a.action,
+        a.target_type,
+        a.target_id,
+        a.outcome,
+        a.reason,
+        a.client_ip,
+        a.created_at,
+        a.tenant_id,
+        a.tenant_public_id,
+        a.tenant_name,
+        a.tenant_domain,
+        a.tenant_admin_domain
+    FROM platform_audit_logs a
+    WHERE (sqlc.narg('filter_actor_user_id')::uuid IS NULL OR a.actor_platform_user_id = sqlc.narg('filter_actor_user_id')::uuid)
+        AND (sqlc.narg('filter_tenant_id')::uuid IS NULL OR a.tenant_id = sqlc.narg('filter_tenant_id')::uuid)
+        AND (sqlc.narg('filter_actions')::text[] IS NULL OR a.action = ANY(sqlc.narg('filter_actions')::text[]))
+        AND (sqlc.narg('filter_created_from')::timestamptz IS NULL OR a.created_at >= sqlc.narg('filter_created_from')::timestamptz)
+        AND (sqlc.narg('filter_created_to')::timestamptz IS NULL OR a.created_at < sqlc.narg('filter_created_to')::timestamptz)
+        AND (
+            sqlc.narg('cursor_id')::uuid IS NULL
+            OR (
+                sqlc.arg('cursor_inclusive')::boolean
+                AND (a.created_at, a.id) <= (sqlc.narg('cursor_created_at')::timestamptz, sqlc.narg('cursor_id')::uuid)
+            )
+            OR (
+                NOT sqlc.arg('cursor_inclusive')::boolean
+                AND (a.created_at, a.id) < (sqlc.narg('cursor_created_at')::timestamptz, sqlc.narg('cursor_id')::uuid)
+            )
+        )
+    ORDER BY a.created_at DESC, a.id DESC
+    LIMIT sqlc.arg('limit')
+)
 SELECT a.id,
     a.actor_platform_user_id,
     a.actor_role,
@@ -110,37 +150,52 @@ SELECT a.id,
         WHEN a.target_type = 'tenant_admin_invitation' THEN COALESCE(target_inv.email::text, ''::text)
         ELSE ''::text
     END AS target_name
-FROM platform_audit_logs a
+FROM page a
     LEFT JOIN platform_users actor_pu ON actor_pu.id = a.actor_platform_user_id
-    LEFT JOIN platform_users target_pu ON target_pu.id::text = a.target_id
-    AND a.target_type = 'operator'
-    LEFT JOIN users target_u ON target_u.id::text = a.target_id
-    AND a.target_type = 'user'
-    LEFT JOIN tenants target_t ON target_t.id::text = a.target_id
-    AND a.target_type = 'tenant'
-    LEFT JOIN tenant_admin_invitations target_inv ON target_inv.id::text = a.target_id
-    AND a.target_type = 'tenant_admin_invitation'
+    LEFT JOIN platform_users target_pu ON target_pu.id = CASE WHEN a.target_type = 'operator' THEN a.target_id::uuid END
+    LEFT JOIN users target_u ON target_u.id = CASE WHEN a.target_type = 'user' THEN a.target_id::uuid END
+    LEFT JOIN tenants target_t ON target_t.id = CASE WHEN a.target_type = 'tenant' THEN a.target_id::uuid END
+    LEFT JOIN tenant_admin_invitations target_inv ON target_inv.id = CASE WHEN a.target_type = 'tenant_admin_invitation' THEN a.target_id::uuid END
     LEFT JOIN tenants entry_t ON entry_t.id = a.tenant_id
-WHERE (sqlc.narg('filter_actor_user_id')::uuid IS NULL OR a.actor_platform_user_id = sqlc.narg('filter_actor_user_id')::uuid)
-    AND (sqlc.narg('filter_tenant_id')::uuid IS NULL OR a.tenant_id = sqlc.narg('filter_tenant_id')::uuid)
-    AND (sqlc.narg('filter_actions')::text[] IS NULL OR a.action = ANY(sqlc.narg('filter_actions')::text[]))
-    AND (sqlc.narg('filter_created_from')::timestamptz IS NULL OR a.created_at >= sqlc.narg('filter_created_from')::timestamptz)
-    AND (sqlc.narg('filter_created_to')::timestamptz IS NULL OR a.created_at < sqlc.narg('filter_created_to')::timestamptz)
-    AND (
-        sqlc.narg('cursor_id')::uuid IS NULL
-        OR (
-            sqlc.arg('cursor_inclusive')::boolean
-            AND (a.created_at, a.id) <= (sqlc.narg('cursor_created_at')::timestamptz, sqlc.narg('cursor_id')::uuid)
-        )
-        OR (
-            NOT sqlc.arg('cursor_inclusive')::boolean
-            AND (a.created_at, a.id) < (sqlc.narg('cursor_created_at')::timestamptz, sqlc.narg('cursor_id')::uuid)
-        )
-    )
-ORDER BY a.created_at DESC, a.id DESC
-LIMIT sqlc.arg('limit');
+ORDER BY a.created_at DESC, a.id DESC;
 
 -- name: ListPlatformAuditLogsAscAcrossTenants :many
+WITH page AS (
+    SELECT a.id,
+        a.actor_platform_user_id,
+        a.actor_role,
+        a.action,
+        a.target_type,
+        a.target_id,
+        a.outcome,
+        a.reason,
+        a.client_ip,
+        a.created_at,
+        a.tenant_id,
+        a.tenant_public_id,
+        a.tenant_name,
+        a.tenant_domain,
+        a.tenant_admin_domain
+    FROM platform_audit_logs a
+    WHERE (sqlc.narg('filter_actor_user_id')::uuid IS NULL OR a.actor_platform_user_id = sqlc.narg('filter_actor_user_id')::uuid)
+        AND (sqlc.narg('filter_tenant_id')::uuid IS NULL OR a.tenant_id = sqlc.narg('filter_tenant_id')::uuid)
+        AND (sqlc.narg('filter_actions')::text[] IS NULL OR a.action = ANY(sqlc.narg('filter_actions')::text[]))
+        AND (sqlc.narg('filter_created_from')::timestamptz IS NULL OR a.created_at >= sqlc.narg('filter_created_from')::timestamptz)
+        AND (sqlc.narg('filter_created_to')::timestamptz IS NULL OR a.created_at < sqlc.narg('filter_created_to')::timestamptz)
+        AND (
+            sqlc.narg('cursor_id')::uuid IS NULL
+            OR (
+                sqlc.arg('cursor_inclusive')::boolean
+                AND (a.created_at, a.id) >= (sqlc.narg('cursor_created_at')::timestamptz, sqlc.narg('cursor_id')::uuid)
+            )
+            OR (
+                NOT sqlc.arg('cursor_inclusive')::boolean
+                AND (a.created_at, a.id) > (sqlc.narg('cursor_created_at')::timestamptz, sqlc.narg('cursor_id')::uuid)
+            )
+        )
+    ORDER BY a.created_at ASC, a.id ASC
+    LIMIT sqlc.arg('limit')
+)
 SELECT a.id,
     a.actor_platform_user_id,
     a.actor_role,
@@ -170,35 +225,14 @@ SELECT a.id,
         WHEN a.target_type = 'tenant_admin_invitation' THEN COALESCE(target_inv.email::text, ''::text)
         ELSE ''::text
     END AS target_name
-FROM platform_audit_logs a
+FROM page a
     LEFT JOIN platform_users actor_pu ON actor_pu.id = a.actor_platform_user_id
-    LEFT JOIN platform_users target_pu ON target_pu.id::text = a.target_id
-    AND a.target_type = 'operator'
-    LEFT JOIN users target_u ON target_u.id::text = a.target_id
-    AND a.target_type = 'user'
-    LEFT JOIN tenants target_t ON target_t.id::text = a.target_id
-    AND a.target_type = 'tenant'
-    LEFT JOIN tenant_admin_invitations target_inv ON target_inv.id::text = a.target_id
-    AND a.target_type = 'tenant_admin_invitation'
+    LEFT JOIN platform_users target_pu ON target_pu.id = CASE WHEN a.target_type = 'operator' THEN a.target_id::uuid END
+    LEFT JOIN users target_u ON target_u.id = CASE WHEN a.target_type = 'user' THEN a.target_id::uuid END
+    LEFT JOIN tenants target_t ON target_t.id = CASE WHEN a.target_type = 'tenant' THEN a.target_id::uuid END
+    LEFT JOIN tenant_admin_invitations target_inv ON target_inv.id = CASE WHEN a.target_type = 'tenant_admin_invitation' THEN a.target_id::uuid END
     LEFT JOIN tenants entry_t ON entry_t.id = a.tenant_id
-WHERE (sqlc.narg('filter_actor_user_id')::uuid IS NULL OR a.actor_platform_user_id = sqlc.narg('filter_actor_user_id')::uuid)
-    AND (sqlc.narg('filter_tenant_id')::uuid IS NULL OR a.tenant_id = sqlc.narg('filter_tenant_id')::uuid)
-    AND (sqlc.narg('filter_actions')::text[] IS NULL OR a.action = ANY(sqlc.narg('filter_actions')::text[]))
-    AND (sqlc.narg('filter_created_from')::timestamptz IS NULL OR a.created_at >= sqlc.narg('filter_created_from')::timestamptz)
-    AND (sqlc.narg('filter_created_to')::timestamptz IS NULL OR a.created_at < sqlc.narg('filter_created_to')::timestamptz)
-    AND (
-        sqlc.narg('cursor_id')::uuid IS NULL
-        OR (
-            sqlc.arg('cursor_inclusive')::boolean
-            AND (a.created_at, a.id) >= (sqlc.narg('cursor_created_at')::timestamptz, sqlc.narg('cursor_id')::uuid)
-        )
-        OR (
-            NOT sqlc.arg('cursor_inclusive')::boolean
-            AND (a.created_at, a.id) > (sqlc.narg('cursor_created_at')::timestamptz, sqlc.narg('cursor_id')::uuid)
-        )
-    )
-ORDER BY a.created_at ASC, a.id ASC
-LIMIT sqlc.arg('limit');
+ORDER BY a.created_at ASC, a.id ASC;
 
 -- Admin ListAuditLogs is (created_at, id) DESC. Forward uses the DESC query;
 -- backward uses ASC so the index can be scanned in reverse. The handler flips
