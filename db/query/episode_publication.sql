@@ -1,16 +1,3 @@
--- name: ListEpisodesReadyToPublishAcrossTenants :many
--- An episode its tenant's review has not cleared is not due, however long ago
--- its time passed: it waits for a Tenant admin rather than failing. One with
--- no pages waits the same way, for its first page, so that no reader is told
--- about an episode with nothing to read.
-SELECT el.episode_id
-FROM episode_listings el
-WHERE el.status = 'scheduled'
-    AND el.scheduled_at IS NOT NULL
-    AND el.scheduled_at <= NOW()
-    AND episode_review_cleared(el.tenant_id, el.review_approved_at)
-    AND episode_has_pages(el.tenant_id, el.episode_id);
-
 -- name: ListEpisodesReadyToPublishWithTenantInfoAcrossTenants :many
 SELECT el.episode_id,
     e.public_id AS episode_public_id,

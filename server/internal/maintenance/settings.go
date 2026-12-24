@@ -57,13 +57,13 @@ type ContentStatsAggregation struct {
 type RankingAggregation struct {
 	// Date is read the way ContentStatsAggregation.Date is.
 	Date      time.Time
-	ItemLimit int
+	ItemLimit int32
 }
 
 func LoadRankingAggregation() (RankingAggregation, error) {
 	// A zero or negative limit would write every snapshot as an empty
 	// leaderboard, which reads exactly like a tenant with no activity.
-	limit, err := positiveInt("PUBLIRA_CONTENT_RANKING_ITEM_LIMIT", contentranking.DefaultItemLimit)
+	limit, err := positiveInt32("PUBLIRA_CONTENT_RANKING_ITEM_LIMIT", contentranking.DefaultItemLimit)
 	if err != nil {
 		return RankingAggregation{}, err
 	}
@@ -74,13 +74,13 @@ func LoadRankingAggregation() (RankingAggregation, error) {
 type RecommendFeatureBuild struct {
 	// Date is read the way ContentStatsAggregation.Date is.
 	Date       time.Time
-	WindowDays int
+	WindowDays int32
 }
 
 func LoadRecommendFeatureBuild() (RecommendFeatureBuild, error) {
 	// A zero or negative window would put the window start after its end and
 	// build every snapshot from nothing, silently emptying both tables.
-	days, err := positiveInt("PUBLIRA_RECOMMEND_FEATURES_WINDOW_DAYS", recommendfeatures.DefaultWindowDays)
+	days, err := positiveInt32("PUBLIRA_RECOMMEND_FEATURES_WINDOW_DAYS", recommendfeatures.DefaultWindowDays)
 	if err != nil {
 		return RecommendFeatureBuild{}, err
 	}

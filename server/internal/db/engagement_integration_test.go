@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/publira/publira/server/internal/contentranking"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -241,35 +242,25 @@ func TestContentEventsSourceUniqueIsIdempotent(t *testing.T) {
 
 	seed := seedEngagementCatalog(t, ctx, pg.DB, "SRC00001")
 	queries := dbmodels.New(pg.DB)
-	sourceID := uuid.Must(uuid.NewV7())
+	pg.SeedPurchase(t, seed.tenantID, seed.userID, seed.episodeID, 100)
+	var sourceID uuid.UUID
+	if err := pg.DB.QueryRowContext(ctx, "SELECT id FROM purchases WHERE tenant_id = $1", seed.tenantID).Scan(&sourceID); err != nil {
+		t.Fatalf("find the seeded purchase: %v", err)
+	}
 
-	first, err := queries.InsertProjectedSourceEvent(ctx, dbmodels.InsertProjectedSourceEventParams{
-		ID:          uuid.Must(uuid.NewV7()),
-		TenantID:    seed.tenantID,
-		EventType:   "purchase",
-		UserID:      seed.userID,
-		SeriesID:    seed.seriesID,
-		EpisodeID:   seed.episodeID,
-		SourceTable: "purchases",
-		SourceID:    sourceID,
-		Payload:     emptyPayload(),
-		OccurredAt:  time.Now().UTC(),
+	first, err := queries.ProjectPurchaseContentEventByID(ctx, dbmodels.ProjectPurchaseContentEventByIDParams{
+		ID:         uuid.Must(uuid.NewV7()),
+		TenantID:   seed.tenantID,
+		PurchaseID: sourceID,
 	})
 	if err != nil {
 		t.Fatalf("first purchase projection: %v", err)
 	}
 
-	_, err = queries.InsertProjectedSourceEvent(ctx, dbmodels.InsertProjectedSourceEventParams{
-		ID:          uuid.Must(uuid.NewV7()),
-		TenantID:    seed.tenantID,
-		EventType:   "purchase",
-		UserID:      seed.userID,
-		SeriesID:    seed.seriesID,
-		EpisodeID:   seed.episodeID,
-		SourceTable: "purchases",
-		SourceID:    sourceID,
-		Payload:     emptyPayload(),
-		OccurredAt:  time.Now().UTC(),
+	_, err = queries.ProjectPurchaseContentEventByID(ctx, dbmodels.ProjectPurchaseContentEventByIDParams{
+		ID:         uuid.Must(uuid.NewV7()),
+		TenantID:   seed.tenantID,
+		PurchaseID: sourceID,
 	})
 	if !errors.Is(err, sql.ErrNoRows) {
 		t.Fatalf("duplicate projection error = %v, want sql.ErrNoRows", err)
@@ -463,20 +454,9 @@ func TestGetLatestContentRankingSnapshotExplainFiltersInTheIndex(t *testing.T) {
 	defer cancel()
 
 	seed := seedEngagementCatalog(t, ctx, pg.DB, "EXPRNK01")
-	statDate := time.Now().UTC().Truncate(24 * time.Hour)
-	if _, err := dbmodels.New(pg.DB).UpsertContentRankingSnapshot(ctx, dbmodels.UpsertContentRankingSnapshotParams{
-		ID:               uuid.Must(uuid.NewV7()),
-		TenantID:         seed.tenantID,
-		RankingKey:       "weekly",
-		PeriodStart:      statDate,
-		PeriodEnd:        statDate.Add(6 * 24 * time.Hour),
-		EntityType:       "series",
-		Surface:          sql.NullString{String: "web", Valid: true},
-		Items:            json.RawMessage(`[{"entity_id":"` + seed.seriesID.String() + `","score":1,"rank":1}]`),
-		AlgorithmVersion: 1,
-		ComputedAt:       time.Now().UTC(),
-	}); err != nil {
-		t.Fatalf("seed snapshot for explain: %v", err)
+	today := time.Now().UTC().Truncate(24 * time.Hour)
+	if _, _, err := contentranking.New(pg.DB).RunTenant(ctx, seed.tenantID, today, contentranking.DefaultItemLimit); err != nil {
+		t.Fatalf("rank the tenant for explain: %v", err)
 	}
 
 	tx, err := pg.DB.BeginTx(ctx, nil)
@@ -534,49 +514,54 @@ func TestGetLatestContentRankingSnapshotReadsTheNewestPeriod(t *testing.T) {
 	seed := seedEngagementCatalog(t, ctx, pg.DB, "LATRNK01")
 	q := dbmodels.New(pg.DB)
 	today := time.Now().UTC().Truncate(24 * time.Hour)
-	computedAt := time.Now().UTC().Truncate(time.Microsecond)
-	upsert := func(periodEnd time.Time, algorithmVersion int32, at time.Time) uuid.UUID {
+	ranker := contentranking.New(pg.DB)
+	rank := func(periodEnd time.Time) {
 		t.Helper()
-		row, err := q.UpsertContentRankingSnapshot(ctx, dbmodels.UpsertContentRankingSnapshotParams{
-			ID:               uuid.Must(uuid.NewV7()),
-			TenantID:         seed.tenantID,
-			RankingKey:       "weekly",
-			PeriodStart:      periodEnd.Add(-6 * 24 * time.Hour),
-			PeriodEnd:        periodEnd,
-			EntityType:       "series",
-			Surface:          sql.NullString{String: "web", Valid: true},
-			Items:            json.RawMessage(`[{"entity_id":"` + seed.seriesID.String() + `","score":1,"rank":1}]`),
-			AlgorithmVersion: algorithmVersion,
-			ComputedAt:       at,
-		})
-		if err != nil {
-			t.Fatalf("upsert snapshot ending %s: %v", periodEnd.Format(time.DateOnly), err)
+		if _, _, err := ranker.RunTenant(ctx, seed.tenantID, periodEnd, contentranking.DefaultItemLimit); err != nil {
+			t.Fatalf("rank the period ending %s: %v", periodEnd.Format(time.DateOnly), err)
 		}
-		return row.ID
 	}
-	latest := func() uuid.UUID {
+	latest := func() dbmodels.ContentRankingSnapshot {
 		t.Helper()
 		got, err := q.GetLatestContentRankingSnapshot(ctx, dbmodels.GetLatestContentRankingSnapshotParams{
 			TenantID:   seed.tenantID,
 			Surface:    "web",
-			RankingKey: "weekly",
+			RankingKey: contentranking.WeeklyRankingKey,
 			EntityType: "series",
 		})
 		if err != nil {
 			t.Fatalf("GetLatestContentRankingSnapshot: %v", err)
 		}
-		return got.ID
+		return got
 	}
 
-	current := upsert(today, 1, computedAt)
-	upsert(today.Add(-14*24*time.Hour), 1, computedAt.Add(time.Hour))
-	if got := latest(); got != current {
-		t.Fatalf("after a backfill of a past period, latest = %s, want the current period %s", got, current)
+	rank(today)
+	current := latest()
+	if !current.PeriodEnd.Equal(today) {
+		t.Fatalf("latest period ends %s, want %s", current.PeriodEnd.Format(time.DateOnly), today.Format(time.DateOnly))
+	}
+	rank(today.AddDate(0, 0, -14))
+	if got := latest(); got.ID != current.ID {
+		t.Fatalf("after a backfill of a past period, latest = %s, want the current period %s", got.ID, current.ID)
 	}
 
-	recomputed := upsert(today, 2, computedAt.Add(2*time.Hour))
-	if got := latest(); got != recomputed {
-		t.Fatalf("after a recomputation under a new algorithm version, latest = %s, want %s", got, recomputed)
+	// The job writes the one version its build carries, so the next one's
+	// snapshot is a copy of its row.
+	recomputed := uuid.Must(uuid.NewV7())
+	if _, err := pg.DB.ExecContext(ctx, `
+		INSERT INTO content_ranking_snapshots (
+			id, tenant_id, ranking_key, period_start, period_end, entity_type, genre_id,
+			surface, age_rating, items, algorithm_version, computed_at
+		)
+		SELECT $1, tenant_id, ranking_key, period_start, period_end, entity_type, genre_id,
+			surface, age_rating, items, algorithm_version + 1, computed_at + interval '1 hour'
+		FROM content_ranking_snapshots
+		WHERE id = $2
+	`, recomputed, current.ID); err != nil {
+		t.Fatalf("copy the current snapshot under the next algorithm version: %v", err)
+	}
+	if got := latest(); got.ID != recomputed {
+		t.Fatalf("after a recomputation under a new algorithm version, latest = %s, want %s", got.ID, recomputed)
 	}
 }
 
@@ -794,14 +779,12 @@ func TestContentEventsActorKeyAndTargetChecks(t *testing.T) {
 		t.Fatalf("rating score 6 error = %v (%s), want content_events_rating_score_check", err, checkName(err))
 	}
 
-	okRating, err := queries.InsertContentEvent(ctx, dbmodels.InsertContentEventParams{
+	okRating, err := queries.InsertRatingEvent(ctx, dbmodels.InsertRatingEventParams{
 		ID:          uuid.Must(uuid.NewV7()),
 		TenantID:    seed.tenantID,
-		EventType:   "rating",
-		UserID:      nullUUID(seed.userID),
-		SeriesID:    nullUUID(seed.seriesID),
-		RatingScore: sql.NullInt16{Int16: 5, Valid: true},
-		Payload:     emptyPayload(),
+		UserID:      seed.userID,
+		SeriesID:    seed.seriesID,
+		RatingScore: 5,
 		OccurredAt:  time.Now().UTC(),
 	})
 	if err != nil {
@@ -809,90 +792,6 @@ func TestContentEventsActorKeyAndTargetChecks(t *testing.T) {
 	}
 	if okRating.RatingScore.Int16 != 5 {
 		t.Fatalf("rating_score = %d, want 5", okRating.RatingScore.Int16)
-	}
-}
-
-func TestEngagementSnapshotQueriesRoundTrip(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
-
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-
-	seed := seedEngagementCatalog(t, ctx, pg.DB, "SNP00001")
-	queries := dbmodels.New(pg.DB)
-	statDate := time.Date(2026, 8, 15, 0, 0, 0, 0, time.UTC)
-
-	stats, err := queries.UpsertContentDailyStats(ctx, dbmodels.UpsertContentDailyStatsParams{
-		ID:                uuid.Must(uuid.NewV7()),
-		TenantID:          seed.tenantID,
-		StatDate:          statDate,
-		EntityType:        "episode",
-		EntityID:          seed.episodeID,
-		ViewCount:         10,
-		UniqueViewerCount: 4,
-		PurchaseCount:     1,
-		RatingCount:       2,
-		RatingSum:         8,
-		FavoriteCount:     0,
-		CommentCount:      3,
-	})
-	if err != nil {
-		t.Fatalf("upsert daily stats: %v", err)
-	}
-	if stats.ViewCount != 10 {
-		t.Fatalf("view_count = %d, want 10", stats.ViewCount)
-	}
-	if stats.CommentCount != 3 {
-		t.Fatalf("comment_count = %d, want 3", stats.CommentCount)
-	}
-
-	userFeat, err := queries.UpsertUserRecommendFeatures(ctx, dbmodels.UpsertUserRecommendFeaturesParams{
-		TenantID:       seed.tenantID,
-		UserID:         seed.userID,
-		Features:       json.RawMessage(`{"recent_series":[]}`),
-		FeatureVersion: 1,
-		ComputedAt:     time.Now().UTC(),
-	})
-	if err != nil {
-		t.Fatalf("upsert user features: %v", err)
-	}
-	if userFeat.FeatureVersion != 1 {
-		t.Fatalf("user feature_version = %d, want 1", userFeat.FeatureVersion)
-	}
-
-	itemFeat, err := queries.UpsertItemRecommendFeatures(ctx, dbmodels.UpsertItemRecommendFeaturesParams{
-		TenantID:       seed.tenantID,
-		EntityType:     "series",
-		EntityID:       seed.seriesID,
-		Features:       json.RawMessage(`{"view_7d":10}`),
-		FeatureVersion: 1,
-		ComputedAt:     time.Now().UTC(),
-	})
-	if err != nil {
-		t.Fatalf("upsert item features: %v", err)
-	}
-	if itemFeat.EntityType != "series" {
-		t.Fatalf("item entity_type = %q, want series", itemFeat.EntityType)
-	}
-
-	snapshot, err := queries.UpsertContentRankingSnapshot(ctx, dbmodels.UpsertContentRankingSnapshotParams{
-		ID:               uuid.Must(uuid.NewV7()),
-		TenantID:         seed.tenantID,
-		RankingKey:       "weekly_series",
-		PeriodStart:      statDate,
-		PeriodEnd:        statDate.Add(6 * 24 * time.Hour),
-		EntityType:       "series",
-		Surface:          sql.NullString{String: "web", Valid: true},
-		Items:            json.RawMessage(`[{"entity_id":"` + seed.seriesID.String() + `","score":1,"rank":1}]`),
-		AlgorithmVersion: 1,
-		ComputedAt:       time.Now().UTC(),
-	})
-	if err != nil {
-		t.Fatalf("upsert ranking snapshot: %v", err)
-	}
-	if snapshot.RankingKey != "weekly_series" {
-		t.Fatalf("ranking_key = %q, want weekly_series", snapshot.RankingKey)
 	}
 }
 
@@ -1061,27 +960,22 @@ func insertSeriesView(ctx context.Context, db *sql.DB, tenantID, userID, seriesI
 	return id, err
 }
 
-// upsertReadThroughStats files one episode's day with only the two columns the
+// insertReadThroughStats files one episode's day with only the two columns the
 // read-through report reads.
-func upsertReadThroughStats(
+func insertReadThroughStats(
 	t *testing.T,
 	ctx context.Context,
-	queries *dbmodels.Queries,
+	db *sql.DB,
 	tenantID, episodeID uuid.UUID,
 	statDate time.Time,
 	completeCount, memberViewCount int64,
 ) {
 	t.Helper()
-	if _, err := queries.UpsertContentDailyStats(ctx, dbmodels.UpsertContentDailyStatsParams{
-		ID:              uuid.Must(uuid.NewV7()),
-		TenantID:        tenantID,
-		StatDate:        statDate,
-		EntityType:      "episode",
-		EntityID:        episodeID,
-		CompleteCount:   completeCount,
-		MemberViewCount: memberViewCount,
-	}); err != nil {
-		t.Fatalf("upsert read-through stats: %v", err)
+	if _, err := db.ExecContext(ctx, `
+		INSERT INTO content_daily_stats (id, tenant_id, stat_date, entity_type, entity_id, complete_count, member_view_count)
+		VALUES ($1, $2, $3, 'episode', $4, $5, $6)
+	`, uuid.Must(uuid.NewV7()), tenantID, statDate, episodeID, completeCount, memberViewCount); err != nil {
+		t.Fatalf("insert read-through stats: %v", err)
 	}
 }
 
@@ -1102,17 +996,17 @@ func TestEpisodeReadThroughSumsTheWindowAndPagesByCompletions(t *testing.T) {
 	periodEnd := time.Date(2026, 8, 12, 0, 0, 0, 0, time.UTC)
 
 	// Two days inside the window sum; the day after it must not.
-	upsertReadThroughStats(t, ctx, queries, seed.tenantID, seed.episodeID, periodStart, 4, 10)
-	upsertReadThroughStats(t, ctx, queries, seed.tenantID, seed.episodeID, periodEnd, 3, 6)
-	upsertReadThroughStats(t, ctx, queries, seed.tenantID, seed.episodeID, periodEnd.AddDate(0, 0, 1), 99, 99)
-	upsertReadThroughStats(t, ctx, queries, seed.tenantID, secondEpisode, periodStart, 2, 8)
-	upsertReadThroughStats(t, ctx, queries, seed.tenantID, thirdEpisode, periodStart, 1, 0)
-	upsertReadThroughStats(t, ctx, queries, other.tenantID, other.episodeID, periodStart, 50, 50)
+	insertReadThroughStats(t, ctx, pg.DB, seed.tenantID, seed.episodeID, periodStart, 4, 10)
+	insertReadThroughStats(t, ctx, pg.DB, seed.tenantID, seed.episodeID, periodEnd, 3, 6)
+	insertReadThroughStats(t, ctx, pg.DB, seed.tenantID, seed.episodeID, periodEnd.AddDate(0, 0, 1), 99, 99)
+	insertReadThroughStats(t, ctx, pg.DB, seed.tenantID, secondEpisode, periodStart, 2, 8)
+	insertReadThroughStats(t, ctx, pg.DB, seed.tenantID, thirdEpisode, periodStart, 1, 0)
+	insertReadThroughStats(t, ctx, pg.DB, other.tenantID, other.episodeID, periodStart, 50, 50)
 
 	// Deleting an episode leaves its daily rows behind; the list drops it, so
 	// the totals must too.
 	_, deletedEpisode := mustInsertSeriesAndEpisode(t, ctx, pg.DB, seed.tenantID, "SERRTH4", "EPRTH4")
-	upsertReadThroughStats(t, ctx, queries, seed.tenantID, deletedEpisode, periodStart, 20, 40)
+	insertReadThroughStats(t, ctx, pg.DB, seed.tenantID, deletedEpisode, periodStart, 20, 40)
 	if _, err := pg.DB.ExecContext(ctx, `DELETE FROM episodes WHERE id = $1`, deletedEpisode); err != nil {
 		t.Fatalf("delete episode: %v", err)
 	}

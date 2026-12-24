@@ -345,3 +345,11 @@ FROM genres g
 WHERE g.tenant_id = $1
     AND g.public_id = $2
 LIMIT 1;
+
+-- Every genre of the tenant, the ones no series carries included, so that the
+-- ranking build writes each a snapshot even when it has nothing to rank.
+-- name: ListGenreIDsForTenant :many
+SELECT id
+FROM genres
+WHERE tenant_id = sqlc.arg('tenant_id')
+ORDER BY id;

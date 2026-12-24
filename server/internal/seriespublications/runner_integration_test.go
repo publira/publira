@@ -110,7 +110,12 @@ func TestRunOnceAnnouncesTheEpisodesAddedWhileTheSeriesWasPrivate(t *testing.T) 
 	}
 
 	adminQueries := dbmodels.New(pg.DB)
-	event, err := adminQueries.GetOutboxEventByIdempotencyKey(ctx, outbox.SeriesPublicationIdempotencyKey(added.ID, publishedAt))
+	var eventID uuid.UUID
+	if err := pg.DB.QueryRowContext(ctx, "SELECT id FROM outbox_events WHERE idempotency_key = $1",
+		outbox.SeriesPublicationIdempotencyKey(added.ID, publishedAt)).Scan(&eventID); err != nil {
+		t.Fatalf("find the announcement event of the episode added while private: %v", err)
+	}
+	event, err := adminQueries.GetOutboxEvent(ctx, eventID)
 	if err != nil {
 		t.Fatalf("announcement event of the episode added while private: %v", err)
 	}

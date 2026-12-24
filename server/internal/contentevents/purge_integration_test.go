@@ -230,7 +230,7 @@ func TestChunkQueryHasEligibleIndex(t *testing.T) {
 	if _, err := tx.ExecContext(ctx, "SET LOCAL enable_seqscan = off"); err != nil {
 		t.Fatalf("disable sequential scans: %v", err)
 	}
-	rows, err := tx.QueryContext(ctx, "EXPLAIN (COSTS OFF) "+deleteChunkSQL, uuid.Must(uuid.NewV7()), time.Now().UTC(), 10)
+	rows, err := tx.QueryContext(ctx, "EXPLAIN (COSTS OFF) "+dbmodels.DeleteExpiredContentEvents, uuid.Must(uuid.NewV7()), time.Now().UTC(), 10)
 	if err != nil {
 		t.Fatalf("explain chunk query: %v", err)
 	}

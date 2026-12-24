@@ -47,27 +47,6 @@ SET price = EXCLUDED.price,
     published_at = EXCLUDED.published_at
 RETURNING *;
 
--- name: ListPublishedEpisodesBySeries :many
-SELECT e.id,
-    e.series_id,
-    e.public_id,
-    et.title,
-    e.order_index,
-    e.created_at,
-    el.price,
-    el.reading_period_hours,
-    el.status,
-    el.scheduled_at,
-    el.published_at
-FROM episodes e
-    CROSS JOIN LATERAL episode_translation_for(e.id, '') et
-    JOIN series s ON s.id = e.series_id
-    JOIN episode_listings el ON e.id = el.episode_id
-WHERE s.tenant_id = $1
-    AND e.series_id = $2
-    AND el.status = 'published'
-ORDER BY e.order_index ASC;
-
 -- Reordering has to see every episode under the series, so this stays a list
 -- without pagination. The list on screen uses the keyset scan below.
 -- The order is (order_index, id), the same as ListEpisodes: ReorderEpisodes
@@ -277,43 +256,6 @@ WHERE e.tenant_id = sqlc.arg('tenant_id')
     AND e.public_id = sqlc.arg('public_id')
 FOR KEY SHARE OF el;
 
--- name: GetEpisodeByPublicIDForTenant :one
-SELECT e.id,
-    e.public_id,
-    et.title,
-    e.order_index,
-    el.price,
-    el.reading_period_hours,
-    el.rental_price,
-    el.rental_period_hours,
-    el.preview_page_count,
-    el.status,
-    el.scheduled_at,
-    el.published_at,
-    -- The episode's own layout, NULL where it follows the series, beside the
-    -- series' values it follows. The console form tells the two apart, and the
-    -- resolved pair is derived from them in Go.
-    e.reading_direction,
-    e.spread_start_index,
-    sl.reading_direction AS series_reading_direction,
-    sl.spread_start_index AS series_spread_start_index,
-    -- The episode's own availability, NULL where it follows the series.
-    e.availability,
-    -- Where the episode may be bought: its own value, NULL where it follows
-    -- the series, beside the value resolved through the series and the tenant.
-    e.purchase_availability,
-    epa.purchase_availability AS resolved_purchase_availability,
-    e.series_id
-FROM episodes e
-    CROSS JOIN LATERAL episode_translation_for(e.id, '') et
-    JOIN series s ON s.id = e.series_id
-    JOIN episode_listings el ON el.episode_id = e.id
-    JOIN episode_purchase_availability epa ON epa.episode_id = e.id
-    LEFT JOIN series_listings sl ON sl.series_id = s.id
-WHERE s.tenant_id = $1
-    AND e.public_id = $2
-LIMIT 1;
-
 -- name: GetEpisodeByIDForTenant :one
 SELECT e.id,
     e.public_id,
@@ -375,7 +317,7 @@ SELECT e.id,
     el.status,
     el.scheduled_at,
     el.published_at,
-    -- The same layout columns GetEpisodeByPublicIDForTenant reads.
+    -- The same layout columns GetEpisodeByIDForTenant reads.
     e.reading_direction,
     e.spread_start_index,
     sl.reading_direction AS series_reading_direction,

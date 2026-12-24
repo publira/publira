@@ -246,6 +246,18 @@ FROM tenants
 WHERE id = $1
 FOR UPDATE;
 
+-- Every tenant, for a maintenance job that works through them one at a time.
+-- name: ListTenantIDs :many
+SELECT id
+FROM tenants
+ORDER BY id;
+
+-- ListTenantIDs with the zone each tenant's calendar days are counted in.
+-- name: ListTenantTimeZones :many
+SELECT id, timezone
+FROM tenants
+ORDER BY id;
+
 -- name: CountAllTenants :one
 SELECT COUNT(*)::int
 FROM tenants;
@@ -299,11 +311,6 @@ SELECT *
 FROM tenant_config
 WHERE tenant_id = $1
 LIMIT 1;
-
--- name: CreateTenantConfig :one
-INSERT INTO tenant_config (tenant_id)
-VALUES ($1)
-RETURNING *;
 
 -- name: UpsertTenantAgeVerification :one
 -- An upsert for the reason UpsertTenantCommentSettings gives.

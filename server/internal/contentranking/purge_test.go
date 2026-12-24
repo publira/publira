@@ -49,7 +49,7 @@ func TestFlattenCutoffsPairsKeysWithTheirDates(t *testing.T) {
 	}
 	// The cutoff is a calendar date, so the time of day is dropped rather than
 	// letting the hour a run starts decide which period expires.
-	if want := []string{"2026-06-01", "2026-01-01"}; !slices.Equal(dates, want) {
+	if want := []time.Time{at("2026-06-01"), at("2026-01-01")}; !slices.EqualFunc(dates, want, time.Time.Equal) {
 		t.Fatalf("cutoffs = %v, want %v", dates, want)
 	}
 }

@@ -107,46 +107,6 @@ func (q *Queries) CreateTenant(ctx context.Context, arg CreateTenantParams) (Ten
 	return i, err
 }
 
-const CreateTenantConfig = `-- name: CreateTenantConfig :one
-INSERT INTO tenant_config (tenant_id)
-VALUES ($1)
-RETURNING tenant_id, created_at, updated_at, comment_mode, comment_auto_hide_report_threshold, episode_rating_mode, age_verification, purchase_availability, app_store_url, google_play_url, terms_page_id, privacy_page_id, android_application_id, android_sha256_cert_fingerprints, ios_team_id, ios_bundle_identifier, app_purchase_route, reader_icon_policy, creator_pages_enabled, creator_pages_show_sales, episode_review_required, invoice_legal_name, invoice_registration_number, withholding_rate_bps, tips_enabled, tip_amounts
-`
-
-func (q *Queries) CreateTenantConfig(ctx context.Context, tenantID uuid.UUID) (TenantConfig, error) {
-	row := q.db.QueryRowContext(ctx, CreateTenantConfig, tenantID)
-	var i TenantConfig
-	err := row.Scan(
-		&i.TenantID,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.CommentMode,
-		&i.CommentAutoHideReportThreshold,
-		&i.EpisodeRatingMode,
-		&i.AgeVerification,
-		&i.PurchaseAvailability,
-		&i.AppStoreUrl,
-		&i.GooglePlayUrl,
-		&i.TermsPageID,
-		&i.PrivacyPageID,
-		&i.AndroidApplicationID,
-		pq.Array(&i.AndroidSha256CertFingerprints),
-		&i.IosTeamID,
-		&i.IosBundleIdentifier,
-		&i.AppPurchaseRoute,
-		&i.ReaderIconPolicy,
-		&i.CreatorPagesEnabled,
-		&i.CreatorPagesShowSales,
-		&i.EpisodeReviewRequired,
-		&i.InvoiceLegalName,
-		&i.InvoiceRegistrationNumber,
-		&i.WithholdingRateBps,
-		&i.TipsEnabled,
-		pq.Array(&i.TipAmounts),
-	)
-	return i, err
-}
-
 const DeleteTenantMarkedForDeletion = `-- name: DeleteTenantMarkedForDeletion :execrows
 DELETE FROM tenants
 WHERE id = $1
@@ -605,6 +565,71 @@ func (q *Queries) GetTenantTipAmounts(ctx context.Context, tenantID uuid.UUID) (
 	var tip_amounts []int32
 	err := row.Scan(pq.Array(&tip_amounts))
 	return tip_amounts, err
+}
+
+const ListTenantIDs = `-- name: ListTenantIDs :many
+SELECT id
+FROM tenants
+ORDER BY id
+`
+
+// Every tenant, for a maintenance job that works through them one at a time.
+func (q *Queries) ListTenantIDs(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.QueryContext(ctx, ListTenantIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ListTenantTimeZones = `-- name: ListTenantTimeZones :many
+SELECT id, timezone
+FROM tenants
+ORDER BY id
+`
+
+type ListTenantTimeZonesRow struct {
+	ID       uuid.UUID `json:"id"`
+	Timezone string    `json:"timezone"`
+}
+
+// ListTenantIDs with the zone each tenant's calendar days are counted in.
+func (q *Queries) ListTenantTimeZones(ctx context.Context) ([]ListTenantTimeZonesRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListTenantTimeZones)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListTenantTimeZonesRow
+	for rows.Next() {
+		var i ListTenantTimeZonesRow
+		if err := rows.Scan(&i.ID, &i.Timezone); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const ListTenantsAsc = `-- name: ListTenantsAsc :many

@@ -73,7 +73,7 @@ func SeriesFromGetSeriesByIDForTenantRow(row dbmodels.GetSeriesByIDForTenantRow)
 	return SeriesFromGetSeriesByPublicIDForTenantRow(dbmodels.GetSeriesByPublicIDForTenantRow(row))
 }
 
-func EpisodeFromGetEpisodeByPublicIDForTenantRow(row dbmodels.GetEpisodeByPublicIDForTenantRow) *publirattypesv1.Episode {
+func EpisodeFromGetEpisodeByIDForTenantRow(row dbmodels.GetEpisodeByIDForTenantRow) *publirattypesv1.Episode {
 	episode := &publirattypesv1.Episode{
 		Id:               row.ID.String(),
 		PublicId:         row.PublicID,
@@ -94,12 +94,6 @@ func EpisodeFromGetEpisodeByPublicIDForTenantRow(row dbmodels.GetEpisodeByPublic
 		episode.PublishedAt = row.PublishedAt.Time.UTC().Format(time.RFC3339)
 	}
 	return episode
-}
-
-// EpisodeFromGetEpisodeByIDForTenantRow maps the same columns
-// EpisodeFromGetEpisodeByPublicIDForTenantRow does, read by id.
-func EpisodeFromGetEpisodeByIDForTenantRow(row dbmodels.GetEpisodeByIDForTenantRow) *publirattypesv1.Episode {
-	return EpisodeFromGetEpisodeByPublicIDForTenantRow(dbmodels.GetEpisodeByPublicIDForTenantRow(row))
 }
 
 func EpisodeFromGetEpisodeByPublicIDForTenantAndSeriesRow(row dbmodels.GetEpisodeByPublicIDForTenantAndSeriesRow) *publirattypesv1.Episode {

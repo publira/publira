@@ -669,13 +669,13 @@ func (e *adminDBEnv) assertEpisodeWaitsForItsFirstPage(t *testing.T, tenant admi
 func (e *adminDBEnv) dueEpisodeIDs(t *testing.T) []string {
 	t.Helper()
 
-	ids, err := dbmodels.New(e.PG.DB).ListEpisodesReadyToPublishAcrossTenants(t.Context())
+	rows, err := dbmodels.New(e.PG.DB).ListEpisodesReadyToPublishWithTenantInfoAcrossTenants(t.Context())
 	if err != nil {
-		t.Fatalf("ListEpisodesReadyToPublishAcrossTenants: %v", err)
+		t.Fatalf("ListEpisodesReadyToPublishWithTenantInfoAcrossTenants: %v", err)
 	}
-	due := make([]string, 0, len(ids))
-	for _, id := range ids {
-		due = append(due, id.String())
+	due := make([]string, 0, len(rows))
+	for _, row := range rows {
+		due = append(due, row.EpisodeID.String())
 	}
 	return due
 }

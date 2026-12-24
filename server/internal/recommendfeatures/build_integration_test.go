@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
+	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -314,21 +315,10 @@ func TestSourceQueriesHaveEligibleIndexes(t *testing.T) {
 	// Both content_daily_stats indexes lead with (tenant_id, stat_date), so
 	// either one answers the window scan; which of them the planner picks
 	// depends on how much data the table holds.
-	assertPlanUsesIndex(t, pg.DB, `
-		SELECT *
-		FROM content_daily_stats
-		WHERE tenant_id = $1
-			AND stat_date >= ($2::date - ($3::int - 1))
-			AND stat_date <= $2::date
-	`, tenant.ID, "idx_content_daily_stats_tenant_date", "idx_content_daily_stats_unique")
-	assertPlanUsesIndex(t, pg.DB, `
-		SELECT *
-		FROM content_events
-		WHERE tenant_id = $1
-			AND user_id IS NOT NULL
-			AND occurred_at >= (($2::date - ($3::int - 1))::timestamp AT TIME ZONE 'UTC')
-			AND occurred_at < (($2::date + 1)::timestamp AT TIME ZONE 'UTC')
-	`, tenant.ID, "idx_content_events_tenant_user_occurred_at")
+	assertPlanUsesIndex(t, pg.DB, dbmodels.CountRecommendFeatureSources, tenant.ID,
+		"idx_content_daily_stats_tenant_date", "idx_content_daily_stats_unique")
+	assertPlanUsesIndex(t, pg.DB, dbmodels.CountRecommendFeatureSources, tenant.ID,
+		"idx_content_events_tenant_user_occurred_at")
 }
 
 func buildOptions() Options {
@@ -357,7 +347,7 @@ func assertPlanUsesIndex(t *testing.T, db *sql.DB, query string, tenantID uuid.U
 	if _, err := tx.ExecContext(ctx, "SET LOCAL enable_seqscan = off"); err != nil {
 		t.Fatalf("disable sequential scans: %v", err)
 	}
-	rows, err := tx.QueryContext(ctx, "EXPLAIN (COSTS OFF) "+query, tenantID, referenceDate, windowDays)
+	rows, err := tx.QueryContext(ctx, "EXPLAIN (COSTS OFF) "+query, tenantID, at(referenceDate+"T00:00:00Z"), windowDays, "UTC")
 	if err != nil {
 		t.Fatalf("explain query: %v", err)
 	}

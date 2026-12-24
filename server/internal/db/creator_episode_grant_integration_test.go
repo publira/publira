@@ -14,8 +14,9 @@ import (
 )
 
 // A linked account opens an episode through the credit the episode itself
-// carries. The API reads the grant through UserHasEpisodeContentAccess and
-// image-server through GetEpisodeImageAccessByIDForUser, so both are asked.
+// carries. UserHasEpisodeContentAccess answers the grant alone
+// and GetEpisodeImageAccessByIDForUser what image-server serves by it, so both
+// are asked.
 func TestCreatorGrantFollowsTheEpisodeCredit(t *testing.T) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)

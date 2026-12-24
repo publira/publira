@@ -43,7 +43,8 @@ func tunables() []tunable {
 				job, err := LoadRankingAggregation()
 				return int64(job.ItemLimit), err
 			},
-			fallback: int64(contentranking.DefaultItemLimit),
+			fallback:  int64(contentranking.DefaultItemLimit),
+			bounded32: true,
 		},
 		{
 			name: "PUBLIRA_RECOMMEND_FEATURES_WINDOW_DAYS",
@@ -51,7 +52,8 @@ func tunables() []tunable {
 				job, err := LoadRecommendFeatureBuild()
 				return int64(job.WindowDays), err
 			},
-			fallback: int64(recommendfeatures.DefaultWindowDays),
+			fallback:  int64(recommendfeatures.DefaultWindowDays),
+			bounded32: true,
 		},
 		{
 			name: "PUBLIRA_CONTENT_EVENTS_PURGE_CHUNK_SIZE",

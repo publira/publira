@@ -197,32 +197,6 @@ func (q *Queries) GetOutboxEvent(ctx context.Context, id uuid.UUID) (OutboxEvent
 	return i, err
 }
 
-const GetOutboxEventByIdempotencyKey = `-- name: GetOutboxEventByIdempotencyKey :one
-SELECT id, tenant_id, event_type, payload, idempotency_key, status, attempts, available_at, last_error, created_at, updated_at, progress_cursor
-FROM outbox_events
-WHERE idempotency_key = $1
-`
-
-func (q *Queries) GetOutboxEventByIdempotencyKey(ctx context.Context, idempotencyKey string) (OutboxEvent, error) {
-	row := q.db.QueryRowContext(ctx, GetOutboxEventByIdempotencyKey, idempotencyKey)
-	var i OutboxEvent
-	err := row.Scan(
-		&i.ID,
-		&i.TenantID,
-		&i.EventType,
-		&i.Payload,
-		&i.IdempotencyKey,
-		&i.Status,
-		&i.Attempts,
-		&i.AvailableAt,
-		&i.LastError,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.ProgressCursor,
-	)
-	return i, err
-}
-
 const InsertOutboxEvent = `-- name: InsertOutboxEvent :one
 
 INSERT INTO outbox_events (
@@ -276,8 +250,6 @@ type InsertOutboxEventParams struct {
 //
 //	ClaimPendingOutboxEvents
 //	  -> idx_outbox_events_pending_available_at
-//	GetOutboxEventByIdempotencyKey
-//	  -> outbox_events_idempotency_key_key
 //	RecoverStaleProcessingOutboxEvents
 //	  -> idx_outbox_events_processing_updated_at
 //	DeleteFinishedOutboxEventsAcrossTenants

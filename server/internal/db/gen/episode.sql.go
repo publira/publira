@@ -217,100 +217,6 @@ func (q *Queries) GetEpisodeByIDForTenant(ctx context.Context, arg GetEpisodeByI
 	return i, err
 }
 
-const GetEpisodeByPublicIDForTenant = `-- name: GetEpisodeByPublicIDForTenant :one
-SELECT e.id,
-    e.public_id,
-    et.title,
-    e.order_index,
-    el.price,
-    el.reading_period_hours,
-    el.rental_price,
-    el.rental_period_hours,
-    el.preview_page_count,
-    el.status,
-    el.scheduled_at,
-    el.published_at,
-    -- The episode's own layout, NULL where it follows the series, beside the
-    -- series' values it follows. The console form tells the two apart, and the
-    -- resolved pair is derived from them in Go.
-    e.reading_direction,
-    e.spread_start_index,
-    sl.reading_direction AS series_reading_direction,
-    sl.spread_start_index AS series_spread_start_index,
-    -- The episode's own availability, NULL where it follows the series.
-    e.availability,
-    -- Where the episode may be bought: its own value, NULL where it follows
-    -- the series, beside the value resolved through the series and the tenant.
-    e.purchase_availability,
-    epa.purchase_availability AS resolved_purchase_availability,
-    e.series_id
-FROM episodes e
-    CROSS JOIN LATERAL episode_translation_for(e.id, '') et
-    JOIN series s ON s.id = e.series_id
-    JOIN episode_listings el ON el.episode_id = e.id
-    JOIN episode_purchase_availability epa ON epa.episode_id = e.id
-    LEFT JOIN series_listings sl ON sl.series_id = s.id
-WHERE s.tenant_id = $1
-    AND e.public_id = $2
-LIMIT 1
-`
-
-type GetEpisodeByPublicIDForTenantParams struct {
-	TenantID uuid.UUID `json:"tenant_id"`
-	PublicID string    `json:"public_id"`
-}
-
-type GetEpisodeByPublicIDForTenantRow struct {
-	ID                           uuid.UUID      `json:"id"`
-	PublicID                     string         `json:"public_id"`
-	Title                        string         `json:"title"`
-	OrderIndex                   int32          `json:"order_index"`
-	Price                        int32          `json:"price"`
-	ReadingPeriodHours           sql.NullInt32  `json:"reading_period_hours"`
-	RentalPrice                  sql.NullInt32  `json:"rental_price"`
-	RentalPeriodHours            sql.NullInt32  `json:"rental_period_hours"`
-	PreviewPageCount             int32          `json:"preview_page_count"`
-	Status                       string         `json:"status"`
-	ScheduledAt                  sql.NullTime   `json:"scheduled_at"`
-	PublishedAt                  sql.NullTime   `json:"published_at"`
-	ReadingDirection             sql.NullString `json:"reading_direction"`
-	SpreadStartIndex             sql.NullInt32  `json:"spread_start_index"`
-	SeriesReadingDirection       sql.NullString `json:"series_reading_direction"`
-	SeriesSpreadStartIndex       sql.NullInt32  `json:"series_spread_start_index"`
-	Availability                 sql.NullString `json:"availability"`
-	PurchaseAvailability         sql.NullString `json:"purchase_availability"`
-	ResolvedPurchaseAvailability string         `json:"resolved_purchase_availability"`
-	SeriesID                     uuid.UUID      `json:"series_id"`
-}
-
-func (q *Queries) GetEpisodeByPublicIDForTenant(ctx context.Context, arg GetEpisodeByPublicIDForTenantParams) (GetEpisodeByPublicIDForTenantRow, error) {
-	row := q.db.QueryRowContext(ctx, GetEpisodeByPublicIDForTenant, arg.TenantID, arg.PublicID)
-	var i GetEpisodeByPublicIDForTenantRow
-	err := row.Scan(
-		&i.ID,
-		&i.PublicID,
-		&i.Title,
-		&i.OrderIndex,
-		&i.Price,
-		&i.ReadingPeriodHours,
-		&i.RentalPrice,
-		&i.RentalPeriodHours,
-		&i.PreviewPageCount,
-		&i.Status,
-		&i.ScheduledAt,
-		&i.PublishedAt,
-		&i.ReadingDirection,
-		&i.SpreadStartIndex,
-		&i.SeriesReadingDirection,
-		&i.SeriesSpreadStartIndex,
-		&i.Availability,
-		&i.PurchaseAvailability,
-		&i.ResolvedPurchaseAvailability,
-		&i.SeriesID,
-	)
-	return i, err
-}
-
 const GetEpisodeByPublicIDForTenantAndSeries = `-- name: GetEpisodeByPublicIDForTenantAndSeries :one
 SELECT e.id,
     e.public_id,
@@ -324,7 +230,7 @@ SELECT e.id,
     el.status,
     el.scheduled_at,
     el.published_at,
-    -- The same layout columns GetEpisodeByPublicIDForTenant reads.
+    -- The same layout columns GetEpisodeByIDForTenant reads.
     e.reading_direction,
     e.spread_start_index,
     sl.reading_direction AS series_reading_direction,
@@ -1527,82 +1433,6 @@ func (q *Queries) ListPublishedEpisodeNeighborsForTenant(ctx context.Context, ar
 			&i.PurchaseAvailability,
 			&i.CampaignPrice,
 			&i.CampaignEndsAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const ListPublishedEpisodesBySeries = `-- name: ListPublishedEpisodesBySeries :many
-SELECT e.id,
-    e.series_id,
-    e.public_id,
-    et.title,
-    e.order_index,
-    e.created_at,
-    el.price,
-    el.reading_period_hours,
-    el.status,
-    el.scheduled_at,
-    el.published_at
-FROM episodes e
-    CROSS JOIN LATERAL episode_translation_for(e.id, '') et
-    JOIN series s ON s.id = e.series_id
-    JOIN episode_listings el ON e.id = el.episode_id
-WHERE s.tenant_id = $1
-    AND e.series_id = $2
-    AND el.status = 'published'
-ORDER BY e.order_index ASC
-`
-
-type ListPublishedEpisodesBySeriesParams struct {
-	TenantID uuid.UUID `json:"tenant_id"`
-	SeriesID uuid.UUID `json:"series_id"`
-}
-
-type ListPublishedEpisodesBySeriesRow struct {
-	ID                 uuid.UUID     `json:"id"`
-	SeriesID           uuid.UUID     `json:"series_id"`
-	PublicID           string        `json:"public_id"`
-	Title              string        `json:"title"`
-	OrderIndex         int32         `json:"order_index"`
-	CreatedAt          time.Time     `json:"created_at"`
-	Price              int32         `json:"price"`
-	ReadingPeriodHours sql.NullInt32 `json:"reading_period_hours"`
-	Status             string        `json:"status"`
-	ScheduledAt        sql.NullTime  `json:"scheduled_at"`
-	PublishedAt        sql.NullTime  `json:"published_at"`
-}
-
-func (q *Queries) ListPublishedEpisodesBySeries(ctx context.Context, arg ListPublishedEpisodesBySeriesParams) ([]ListPublishedEpisodesBySeriesRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListPublishedEpisodesBySeries, arg.TenantID, arg.SeriesID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListPublishedEpisodesBySeriesRow
-	for rows.Next() {
-		var i ListPublishedEpisodesBySeriesRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.SeriesID,
-			&i.PublicID,
-			&i.Title,
-			&i.OrderIndex,
-			&i.CreatedAt,
-			&i.Price,
-			&i.ReadingPeriodHours,
-			&i.Status,
-			&i.ScheduledAt,
-			&i.PublishedAt,
 		); err != nil {
 			return nil, err
 		}
