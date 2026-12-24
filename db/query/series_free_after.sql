@@ -34,16 +34,42 @@ RETURNING series_id,
     days_after_publication,
     excluded_latest_count;
 
--- name: ListEnabledSeriesFreeAfterSettingsAcrossTenants :many
--- Every rule that is on, for the worker's pass. The pass reads each one again
+-- name: ListSeriesFreeAfterRulesOutOfLineAcrossTenants :many
+-- The rules that are on whose windows differ from what series_free_after_episodes
+-- says they cover, for the worker's pass: an episode the rule covers without a
+-- window of its own or with one that can be brought forward, or a window on an
+-- episode the rule no longer covers. A series whose windows are in line is left
+-- out, so a pass neither locks nor writes it. The pass reads each rule again
 -- under the series lock before it writes, so a rule turned off after this
 -- listing writes nothing.
 --
 -- This spans every tenant, so the connection must bypass RLS.
-SELECT tenant_id,
-    series_id
-FROM series_free_after_settings
-WHERE enabled
+WITH covered AS (
+    SELECT tenant_id,
+        series_id,
+        rule_window_id,
+        rule_window_starts_at,
+        starts_at
+    FROM series_free_after_episodes
+)
+SELECT c.tenant_id,
+    c.series_id
+FROM covered c
+WHERE c.rule_window_id IS NULL
+    OR c.rule_window_starts_at > c.starts_at
+UNION
+SELECT s.tenant_id,
+    s.series_id
+FROM series_free_after_settings s
+    JOIN episode_free_windows w ON w.tenant_id = s.tenant_id
+    AND w.rule_series_id = s.series_id
+WHERE s.enabled
+    AND NOT EXISTS (
+        SELECT 1
+        FROM covered c
+        WHERE c.series_id = s.series_id
+            AND c.rule_window_id = w.id
+    )
 ORDER BY tenant_id,
     series_id;
 
@@ -62,56 +88,16 @@ WHERE tenant_id = sqlc.arg('tenant_id')
 FOR SHARE;
 
 -- name: ListSeriesFreeAfterEpisodes :many
--- The episodes of one series the rule covers now: published and priced, past
--- days_after_publication since they were published, and not among the
--- excluded_latest_count latest published episodes, counted from the end of
--- the series' order as Free if you wait counts them. rule_window_id and
--- rule_window_starts_at are the window the rule already wrote on the episode,
--- if it has.
---
--- starts_at is where the rule's window on the episode starts: the day the
--- rule reaches, or, when a window scheduled by hand is open then or starts
--- later, the end of the last such window, since two windows of one episode
--- cannot overlap. An episode a window scheduled by hand keeps free to the far
--- end is left out: the rule has nothing left to open.
-WITH published AS (
-    SELECT e.id,
-        el.price,
-        el.published_at + sqlc.arg('days_after_publication')::int4 * INTERVAL '1 day' AS due_at,
-        ROW_NUMBER() OVER (
-            ORDER BY e.order_index DESC,
-                e.id DESC
-        ) AS from_end
-    FROM episodes e
-        JOIN episode_listings el ON el.episode_id = e.id
-    WHERE e.tenant_id = sqlc.arg('tenant_id')
-        AND e.series_id = sqlc.arg('series_id')
-        AND el.status = 'published'
-        AND el.published_at IS NOT NULL
-        AND el.published_at <= NOW()
-)
-SELECT p.id AS episode_id,
-    rw.id AS rule_window_id,
-    rw.starts_at AS rule_window_starts_at,
-    GREATEST(p.due_at, mw.ends_at)::timestamptz AS starts_at
-FROM published p
-    CROSS JOIN LATERAL (
-        SELECT MAX(fw.ends_at) AS ends_at
-        FROM episode_free_windows fw
-        WHERE fw.episode_id = p.id
-            AND fw.rule_series_id IS NULL
-            AND fw.ends_at > p.due_at
-    ) mw
-    LEFT JOIN episode_free_windows rw ON rw.episode_id = p.id
-    AND rw.rule_series_id IS NOT NULL
-WHERE p.from_end > sqlc.arg('excluded_latest_count')::int4
-    AND p.price > 0
-    AND p.due_at <= NOW()
-    AND (
-        mw.ends_at IS NULL
-        OR mw.ends_at < '9999-12-31 00:00:00+00'::timestamptz
-    )
-ORDER BY p.from_end DESC;
+-- The episodes of one series its rule covers now, as series_free_after_episodes
+-- decides them, in the series' order. None when the rule is off.
+SELECT episode_id,
+    rule_window_id,
+    rule_window_starts_at,
+    starts_at
+FROM series_free_after_episodes
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND series_id = sqlc.arg('series_id')
+ORDER BY from_end DESC;
 
 -- name: CreateSeriesFreeAfterWindow :one
 -- A window the rule opens on one episode. It runs to the far end, which the

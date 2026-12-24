@@ -2699,12 +2699,6 @@ type Querier interface {
 	// purge deletes the request once its links have expired. The hashes of the
 	// links the two emails carried are left out as the means to complete it.
 	ListEmailChangesForDataExport(ctx context.Context, arg ListEmailChangesForDataExportParams) ([]ListEmailChangesForDataExportRow, error)
-	// Every rule that is on, for the worker's pass. The pass reads each one again
-	// under the series lock before it writes, so a rule turned off after this
-	// listing writes nothing.
-	//
-	// This spans every tenant, so the connection must bypass RLS.
-	ListEnabledSeriesFreeAfterSettingsAcrossTenants(ctx context.Context) ([]ListEnabledSeriesFreeAfterSettingsAcrossTenantsRow, error)
 	ListEndUsersAscAcrossTenants(ctx context.Context, arg ListEndUsersAscAcrossTenantsParams) ([]ListEndUsersAscAcrossTenantsRow, error)
 	// ListEndUsers lists the end users (the ones that hold no tenant_user_roles
 	// row) in (created_at, id) DESC. Tenant members are left out deliberately:
@@ -3936,19 +3930,19 @@ type Querier interface {
 	// none, and it is still a credit. Those come last, which is where a name with
 	// nothing said about it belongs.
 	ListSeriesCreatorsBySeriesIDs(ctx context.Context, arg ListSeriesCreatorsBySeriesIDsParams) ([]ListSeriesCreatorsBySeriesIDsRow, error)
-	// The episodes of one series the rule covers now: published and priced, past
-	// days_after_publication since they were published, and not among the
-	// excluded_latest_count latest published episodes, counted from the end of
-	// the series' order as Free if you wait counts them. rule_window_id and
-	// rule_window_starts_at are the window the rule already wrote on the episode,
-	// if it has.
-	//
-	// starts_at is where the rule's window on the episode starts: the day the
-	// rule reaches, or, when a window scheduled by hand is open then or starts
-	// later, the end of the last such window, since two windows of one episode
-	// cannot overlap. An episode a window scheduled by hand keeps free to the far
-	// end is left out: the rule has nothing left to open.
+	// The episodes of one series its rule covers now, as series_free_after_episodes
+	// decides them, in the series' order. None when the rule is off.
 	ListSeriesFreeAfterEpisodes(ctx context.Context, arg ListSeriesFreeAfterEpisodesParams) ([]ListSeriesFreeAfterEpisodesRow, error)
+	// The rules that are on whose windows differ from what series_free_after_episodes
+	// says they cover, for the worker's pass: an episode the rule covers without a
+	// window of its own or with one that can be brought forward, or a window on an
+	// episode the rule no longer covers. A series whose windows are in line is left
+	// out, so a pass neither locks nor writes it. The pass reads each rule again
+	// under the series lock before it writes, so a rule turned off after this
+	// listing writes nothing.
+	//
+	// This spans every tenant, so the connection must bypass RLS.
+	ListSeriesFreeAfterRulesOutOfLineAcrossTenants(ctx context.Context) ([]ListSeriesFreeAfterRulesOutOfLineAcrossTenantsRow, error)
 	// Genres read back in the tenant's own genre order rather than the order they
 	// were assigned in, so every series presents them the same way the genre list
 	// does, each named in the tenant default locale as the console's genre list

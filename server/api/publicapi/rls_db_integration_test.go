@@ -206,11 +206,14 @@ func TestDBPublicRoleSeesNothingWithoutTenantSetting(t *testing.T) {
 
 	series := env.PG.SeedSeries(t, first.ID, testutil.SeriesSeed{PublicID: "SERIESA00001", Title: "Tenant A Series", Published: true})
 	env.PG.SeedSeries(t, second.ID, testutil.SeriesSeed{PublicID: "SERIESB00001", Title: "Tenant B Series", Published: true})
+	// Published long enough ago for the free-after-publication rule seeded
+	// below to cover it, so series_free_after_episodes has a row to withhold.
 	episode := env.PG.SeedEpisode(t, first.ID, series.ID, testutil.EpisodeSeed{
-		PublicID: "EPISODEA0001",
-		Title:    "Tenant A Episode",
-		Status:   testutil.EpisodeStatusPublished,
-		Price:    500,
+		PublicID:    "EPISODEA0001",
+		Title:       "Tenant A Episode",
+		Status:      testutil.EpisodeStatusPublished,
+		Price:       500,
+		PublishedAt: time.Now().Add(-40 * 24 * time.Hour),
 	})
 	// A free episode as well as the priced one, so published_free_episodes has
 	// a row of its own to withhold.

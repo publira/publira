@@ -1455,6 +1455,16 @@ type SeriesFollowerCount struct {
 	Count    int64     `json:"count"`
 }
 
+type SeriesFreeAfterEpisode struct {
+	TenantID           uuid.UUID     `json:"tenant_id"`
+	SeriesID           uuid.UUID     `json:"series_id"`
+	EpisodeID          uuid.UUID     `json:"episode_id"`
+	FromEnd            int64         `json:"from_end"`
+	RuleWindowID       uuid.NullUUID `json:"rule_window_id"`
+	RuleWindowStartsAt sql.NullTime  `json:"rule_window_starts_at"`
+	StartsAt           time.Time     `json:"starts_at"`
+}
+
 type SeriesFreeAfterSetting struct {
 	TenantID             uuid.UUID `json:"tenant_id"`
 	SeriesID             uuid.UUID `json:"series_id"`

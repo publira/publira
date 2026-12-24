@@ -136,12 +136,7 @@ func (s *adminServer) UpdateSeriesFreeAfterSettings(
 	// as keeping every window.
 	kept := []uuid.UUID{}
 	if saved.Enabled {
-		covered, err := q.ListSeriesFreeAfterEpisodes(ctx, dbmodels.ListSeriesFreeAfterEpisodesParams{
-			TenantID:             tenant.ID,
-			SeriesID:             series.ID,
-			DaysAfterPublication: saved.DaysAfterPublication,
-			ExcludedLatestCount:  saved.ExcludedLatestCount,
-		})
+		covered, err := q.ListSeriesFreeAfterEpisodes(ctx, dbmodels.ListSeriesFreeAfterEpisodesParams{TenantID: tenant.ID, SeriesID: series.ID})
 		if err != nil {
 			return nil, s.internalDBError(ctx, "failed to list the episodes a free-after rule covers", err, "tenant_id", tenant.ID.String(), "series_id", series.ID.String())
 		}
