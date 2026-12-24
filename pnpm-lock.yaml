@@ -279,7 +279,7 @@ catalogs:
       version: 4.6.7
 
 overrides:
-  minimatch@10: 11.0.19
+  minimatch@10: 11.0.20
 
 patchedDependencies:
   next: c65ab8cca6d5bb9fa9fafceef68b913a800cf4b096638068d49b95219a0d6fe4
