@@ -178,14 +178,20 @@ describe("listCampaignBanners", () => {
 });
 
 describe("getCampaignBanner", () => {
-  it("picks the banner out of the list by its public id", async () => {
-    mockListCampaignBanners.mockResolvedValueOnce({ banners: [rawBanner] });
+  it("picks the banner out of the list by its public id, beside the others", async () => {
+    mockListCampaignBanners.mockResolvedValueOnce({
+      banners: [rawBanner, { ...rawBanner, publicId: "BANNER002" }],
+    });
 
     const { getCampaignBanner } = await import("./campaign-banner");
 
     await expect(
       getCampaignBanner({ publicId: "BANNER001", tenantId: "TENANT001" }, "en")
-    ).resolves.toEqual({ banner: mappedBanner, ok: true });
+    ).resolves.toEqual({
+      banner: mappedBanner,
+      ok: true,
+      others: [{ ...mappedBanner, publicId: "BANNER002" }],
+    });
   });
 
   it("reports a banner the list does not hold as not found", async () => {

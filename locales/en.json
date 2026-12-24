@@ -929,6 +929,8 @@
         "ended": "Ended",
         "unpublished": "Unpublished"
       },
+      "name_missing": "This banner has no alternative text, so screen readers announce it by a general name that does not say where it leads.",
+      "name_repeated": "This banner and the one linking to {$link} have the same alternative text, and their display periods overlap. A reader using a screen reader cannot tell the two apart.",
       "image_alt": "Banner linking to {$link}",
       "reorder_action": "Reorder the banner linking to {$link}",
       "reorder_action_named": "Reorder the banner “{$name}”",

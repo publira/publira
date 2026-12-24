@@ -8,6 +8,8 @@ import type * as ActionForm from "@publira/ui-components/action-form";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { CampaignBannerNameIssue } from "#lib/campaign-banner-name";
+
 import type { CampaignBannerListItem } from "../campaign-banner-types";
 import { CampaignBannerForm } from "./campaign-banner-form";
 
@@ -39,6 +41,15 @@ const banner: CampaignBannerListItem = {
   startsAt: "2099-06-01T00:00:00Z",
 };
 
+const editForm = (nameIssue: CampaignBannerNameIssue | null) =>
+  CampaignBannerForm({
+    nameIssue,
+    action,
+    initialBanner: banner,
+    tenantId: "TENANT001",
+    timeZone: "Asia/Tokyo",
+  });
+
 afterEach(() => {
   cleanup();
 });
@@ -65,6 +76,25 @@ describe("CampaignBannerForm", () => {
     expect(
       screen.getByLabelText<HTMLInputElement>("Alternative text").required
     ).toBe(false);
+  });
+
+  // The region is there before a save brings the warning or clears it, so a
+  // screen reader announces the change.
+  it("warns beside the alternative text of a name another banner has", async () => {
+    const { rerender } = render(
+      await editForm({ kind: "repeated", linkUrl: "/labels/LABEL001" })
+    );
+
+    const warning = screen.getByText(
+      /the one linking to \/labels\/LABEL001 have the same alternative text/u
+    );
+
+    const region = warning.closest("[role=status]");
+
+    rerender(await editForm(null));
+
+    expect(region?.isConnected).toBe(true);
+    expect(region?.textContent).toBe("");
   });
 
   it("enters the window in the tenant's time zone", async () => {

@@ -28,6 +28,7 @@ import {
 } from "#components/tenant-role-gate";
 import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
 import { getCampaignBanner } from "#lib/campaign-banner";
+import { campaignBannerNameIssue } from "#lib/campaign-banner-name";
 import { parseEditTab } from "#lib/edit-tab-search-params";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
@@ -233,6 +234,11 @@ const EditCampaignBannerFormData = async ({
       action={updateCampaignBannerAction}
       initialBanner={result.banner}
       key={result.banner.publicId}
+      nameIssue={campaignBannerNameIssue(
+        result.banner,
+        result.others,
+        Temporal.Now.instant()
+      )}
       tenantId={tenantId}
       timeZone={timeZone}
     />

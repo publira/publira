@@ -90,12 +90,12 @@ const banners: CampaignBannerListItem[] = [
   },
 ];
 
-const renderList = (canEdit: boolean) =>
+const renderList = (canEdit: boolean, listed = banners) =>
   render(
     <AdminLocaleTestProvider locale="en">
       <Toast.Provider>
         <CampaignBannerList
-          banners={banners}
+          banners={listed}
           canEdit={canEdit}
           locale="en"
           now={Temporal.Instant.from("2099-06-15T00:00:00Z")}
@@ -174,6 +174,35 @@ describe("CampaignBannerList", () => {
     // Inside its window, but kept off the site.
     expect(screen.getByText("Unpublished")).toBeTruthy();
   });
+
+  // The unpublished banner is judged too, before a reader can hear its name.
+  it.each([true, false])(
+    "flags a missing and a repeated name in the list (editor: %s)",
+    (canEdit) => {
+      const [unnamed, sale] = banners;
+
+      renderList(canEdit, [
+        unnamed,
+        sale,
+        {
+          ...sale,
+          id: "018f0e6a-6000-7000-8000-000000000003",
+          linkUrl: "/labels/LABEL001",
+          publicId: "BANNER003",
+        },
+      ]);
+
+      expect(
+        screen
+          .getAllByText(/^This banner /u)
+          .map((warning) => warning.textContent)
+      ).toEqual([
+        expect.stringContaining("This banner has no alternative text"),
+        expect.stringContaining("the one linking to /labels/LABEL001 have"),
+        expect.stringContaining("the one linking to https://example.com/sale"),
+      ]);
+    }
+  );
 
   it("offers an auditor only to view each banner", () => {
     renderList(false);

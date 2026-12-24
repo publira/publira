@@ -68,7 +68,12 @@ export type ListCampaignBannersResult =
  * `GetGenreResult` carries none.
  */
 export type GetCampaignBannerResult =
-  | { ok: true; banner: CampaignBannerItem }
+  | {
+      ok: true;
+      banner: CampaignBannerItem;
+      /** The tenant's other banners, which this one's name is told apart from. */
+      others: CampaignBannerItem[];
+    }
   | { notFound: true; ok: false }
   | {
       message: string;
@@ -293,7 +298,13 @@ export const getCampaignBanner = async (
     (candidate) => candidate.publicId === input.publicId
   );
 
-  return banner ? { banner, ok: true } : { notFound: true, ok: false };
+  return banner
+    ? {
+        banner,
+        ok: true,
+        others: result.banners.filter((candidate) => candidate !== banner),
+      }
+    : { notFound: true, ok: false };
 };
 
 /**

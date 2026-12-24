@@ -1,6 +1,7 @@
 import * as ActionForm from "@publira/ui-components/action-form";
 import { Checkbox } from "@publira/ui-components/checkbox";
 import * as Field from "@publira/ui-components/field";
+import { FormMessageRegion } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
@@ -8,6 +9,7 @@ import { Suspense } from "react";
 import { InstantInput } from "#components/instant-input";
 import { Message } from "#components/message";
 import { TimeZoneUnavailableMessage } from "#components/time-zone-unavailable";
+import type { CampaignBannerNameIssue } from "#lib/campaign-banner-name";
 import {
   CAMPAIGN_BANNER_ALT_TEXT_MAX_LENGTH,
   CAMPAIGN_BANNER_LINK_MAX_LENGTH,
@@ -15,6 +17,7 @@ import {
 import { getMessages } from "#lib/get-messages";
 
 import type { CampaignBannerListItem } from "../campaign-banner-types";
+import { CampaignBannerNameIssueMessage } from "./campaign-banner-name-issue";
 
 interface CampaignBannerFormProps {
   action: (
@@ -23,6 +26,8 @@ interface CampaignBannerFormProps {
   ) => Promise<ActionForm.State>;
   /** The banner being edited; absent, the form creates one. */
   initialBanner?: CampaignBannerListItem;
+  /** What is wrong with the name the banner is announced by, as it was saved. */
+  nameIssue?: CampaignBannerNameIssue | null;
   tenantId: string;
   /** The tenant's zone, which the window is entered in; `null` when it could not be read. */
   timeZone: string | null;
@@ -40,6 +45,7 @@ interface CampaignBannerFormProps {
 export const CampaignBannerForm = async ({
   action,
   initialBanner,
+  nameIssue,
   tenantId,
   timeZone,
 }: CampaignBannerFormProps) => {
@@ -101,6 +107,11 @@ export const CampaignBannerForm = async ({
                 <Message message="admin.campaign_banners.form.alt_text_description" />
               </Suspense>
             </Field.Description>
+            <FormMessageRegion className="wrap-anywhere" variant="warning">
+              {nameIssue ? (
+                <CampaignBannerNameIssueMessage issue={nameIssue} />
+              ) : null}
+            </FormMessageRegion>
           </Field.Content>
         </Field.Root>
 

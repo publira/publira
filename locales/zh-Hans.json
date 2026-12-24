@@ -929,6 +929,8 @@
         "ended": "已结束",
         "unpublished": "未发布"
       },
+      "name_missing": "该横幅没有替代文本，屏幕阅读器只会用一个通用名称朗读它，读者无从得知它链接到哪里。",
+      "name_repeated": "该横幅与链接到{$link}的横幅替代文本相同，且展示时段有重叠。使用屏幕阅读器的读者无法区分这两个横幅。",
       "image_alt": "链接到{$link}的横幅",
       "reorder_action": "调整链接到{$link}的横幅的顺序",
       "reorder_action_named": "调整横幅“{$name}”的顺序",

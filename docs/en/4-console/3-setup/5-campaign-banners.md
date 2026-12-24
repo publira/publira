@@ -2,7 +2,7 @@
 title: Campaign banners
 description: Schedule the image banners at the top of the site's top page and the app's catalog, and put them in the order readers see them.
 published: 2026-10-18
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 **Campaign banners**, under **Site**, puts a campaign in front of readers who have not gone looking for it: a discount on a series, a new serialization, a fair on another site. A banner is an image that links somewhere, shown for a window you set. The site shows the banners on air at the top of its top page, and the app at the top of its catalog screen.
@@ -57,6 +57,13 @@ The list shows where each banner stands now:
 | **Unpublished** | Not published, whatever its window                 |
 
 Each row is headed by the banner's alternative text, with its link under it, or by its link alone when it has none.
+
+A row warns when a reader using a screen reader could not tell from the banner's name where it leads:
+
+- The banner has no alternative text.
+- Another banner has the same alternative text but links elsewhere, and their windows overlap. The warning names where the other one links.
+
+Unpublished and scheduled banners are checked too, so a name can be corrected before readers meet it. Ended ones are not. The same warning stands under **Alternative text** on the **Details** tab, and clears once **Update banner** saves a name that tells the banner apart.
 
 ![The Campaign banners list: New banner at the top, and six banners, each with a drag handle, a thumbnail, its alternative text, its link, its window in the tenant's time zone, its status, and Edit and Delete. The first three read Showing, then one Scheduled, one Ended, and one Unpublished.](./campaign-banners-list.png)
 
