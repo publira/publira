@@ -88,7 +88,6 @@ func refusalAnswer(err error) error {
 // providerAccount is the provider account a verified ID token proves.
 type providerAccount struct {
 	provider string
-	nonce    string
 	claims   signin.Claims
 	// field is the request field the token was read from, and empty for a
 	// request that carries no session.
@@ -124,7 +123,7 @@ func (s *platformServer) verifyProviderAccount(ctx context.Context, token *publi
 	case err != nil:
 		return providerAccount{}, refused("invalid_token", connect.NewError(connect.CodeUnauthenticated, "invalid ID token"))
 	}
-	account := providerAccount{provider: provider, nonce: nonce, claims: claims}
+	account := providerAccount{provider: provider, claims: claims}
 	if hasSession {
 		account.field = field
 	}
@@ -132,10 +131,11 @@ func (s *platformServer) verifyProviderAccount(ctx context.Context, token *publi
 }
 
 // spendProviderNonce records the nonce of a verified token as used on q, and
-// refuses one that was used already.
+// refuses one that was used already. It is recorded as the token carries it,
+// since the client may send either that value or the one it is the hash of.
 func (s *platformServer) spendProviderNonce(ctx context.Context, q dbmodels.Querier, account providerAccount) error {
 	spent, err := q.SpendPlatformSignInNonce(ctx, dbmodels.SpendPlatformSignInNonceParams{
-		NonceHash: signin.HashNonce(account.nonce),
+		NonceHash: signin.HashNonce(account.claims.Nonce),
 		ExpiresAt: account.claims.AcceptedUntil,
 	})
 	switch {

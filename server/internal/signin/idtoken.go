@@ -78,7 +78,10 @@ type Claims struct {
 	// DirectoryID is the tid of a Microsoft token, and empty for the other
 	// providers.
 	DirectoryID string
-	Email       string
+	// Nonce is the token's own nonce claim, the same however the client
+	// presented the nonce to [Verifier.Verify].
+	Nonce string
+	Email string
 	// EmailVerified reports whether the provider vouches for Email.
 	EmailVerified bool
 	Name          string
@@ -214,6 +217,7 @@ func (v *Verifier) Verify(ctx context.Context, provider, rawToken string, audien
 		Subject:       account.subject,
 		Audience:      audience,
 		DirectoryID:   account.directoryID,
+		Nonce:         claims.Nonce,
 		Email:         strings.TrimSpace(claims.Email),
 		EmailVerified: account.emailVerified,
 		Name:          strings.TrimSpace(claims.Name),

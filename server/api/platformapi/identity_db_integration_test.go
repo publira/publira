@@ -265,6 +265,10 @@ func TestDBIdTokenSignInRefusesATokenThatIsNotThePlatforms(t *testing.T) {
 	}
 	_, err := env.signIn(token)
 	assertCode(t, "second use of the token", err, connect.CodeUnauthenticated)
+	// The token carries the hash of the nonce, which is accepted as well.
+	token.Nonce = signin.HashNonce(token.Nonce)
+	_, err = env.signIn(token)
+	assertCode(t, "second use of the token with its nonce hashed", err, connect.CodeUnauthenticated)
 
 	env.exec(t, "UPDATE platform_sign_in_config SET google_client_id = NULL")
 	_, err = env.signIn(env.token(t, googleIdentity, "no client"))
@@ -468,6 +472,8 @@ func TestDBReauthenticateTakesTheLinkedAccountAlone(t *testing.T) {
 		t.Fatalf("re-authentication by the linked account: %v", err)
 	}
 	assertCode(t, "re-authentication by a token already used", by(token), connect.CodeInvalidArgument)
+	token.Nonce = signin.HashNonce(token.Nonce)
+	assertCode(t, "re-authentication by a token already used, its nonce hashed", by(token), connect.CodeInvalidArgument)
 	if got := env.auditRows(t, auditActionReauthenticated, auditlog.OutcomeSuccess, signin.ProviderGoogle); got != 1 {
 		t.Fatalf("re-authentication entries = %d, want 1", got)
 	}
