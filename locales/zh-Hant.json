@@ -1001,7 +1001,10 @@
       "empty_title": "該月沒有要發布的章節",
       "empty_description": "該月沒有已預約或已發布的章節。",
       "status_scheduled": "已預約",
-      "status_published": "已發布"
+      "status_published": "已發布",
+      "review_in_review": "審核中",
+      "review_approved": "已核准",
+      "review_returned": "已退回"
     },
     "comments": {
       "title": "留言",

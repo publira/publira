@@ -1001,7 +1001,10 @@
       "empty_title": "Nothing goes out in this month",
       "empty_description": "No episode is scheduled or was published in this month.",
       "status_scheduled": "Scheduled",
-      "status_published": "Published"
+      "status_published": "Published",
+      "review_in_review": "In review",
+      "review_approved": "Approved",
+      "review_returned": "Returned"
     },
     "comments": {
       "title": "Comments",

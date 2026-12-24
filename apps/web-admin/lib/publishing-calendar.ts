@@ -14,6 +14,8 @@ import { verifyAdminPageSession } from "./admin-page-session";
 import { apiClient, withServiceHeaders } from "./api-client";
 import { tenantDashboardCacheTag } from "./dashboard";
 import { episodePublicationCacheTag, episodesCacheTag } from "./episode";
+import type { EpisodeReviewStateValue } from "./episode-review-state";
+import { toEpisodeReviewStateValue } from "./episode-review-state-enum";
 import { getMessagesFor } from "./messages";
 
 export interface EpisodePublicationItem {
@@ -24,6 +26,11 @@ export interface EpisodePublicationItem {
   status: "published" | "scheduled";
   /** RFC 3339: when it was published, or is to be. */
   publishedAt: string;
+  /**
+   * Where its latest round of review left it, empty for one never submitted
+   * and for an answer from a server that does not report the state.
+   */
+  reviewState: "" | EpisodeReviewStateValue;
 }
 
 export type ListEpisodePublicationsResult =
@@ -35,6 +42,7 @@ type RawEpisodePublication = Pick<
   | "episodePublicId"
   | "episodeTitle"
   | "publishedAt"
+  | "reviewState"
   | "seriesPublicId"
   | "seriesTitle"
   | "status"
@@ -46,6 +54,7 @@ const mapEpisodePublication = (
   episodePublicId: item.episodePublicId ?? "",
   episodeTitle: item.episodeTitle ?? "",
   publishedAt: item.publishedAt ?? "",
+  reviewState: toEpisodeReviewStateValue(item.reviewState),
   seriesPublicId: item.seriesPublicId ?? "",
   seriesTitle: item.seriesTitle ?? "",
   status: item.status === "published" ? "published" : "scheduled",

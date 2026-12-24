@@ -17,6 +17,7 @@ const episode = (
 ): EpisodePublicationItem => ({
   episodePublicId,
   publishedAt,
+  reviewState: "",
   episodeTitle: `Episode ${episodePublicId}`,
   seriesPublicId: "SR001",
   seriesTitle: "Series",

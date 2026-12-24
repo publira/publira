@@ -2,7 +2,7 @@
 title: Reports and royalties
 description: Read the Dashboard and the Analytics screens, close a month of royalties into a statement for each Author with the tax and withholding it states, and export it as CSV.
 published: 2026-10-07
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 Several screens in the console turn what happens on the site into numbers. **Dashboard** shows where the catalog's publishing stands. Under **Analytics**, **Revenue** shows what sold, **Audience** how readers followed, read, and reacted to each series, **Episodes** how far members read each episode and the page at which readers leave it, and **Cohorts** how the readers who signed up each week kept coming back and how many of them bought. **Royalties** under **Reports** works out what the tenant owes each Author for a month of sales, then closes that month into a statement that never changes.
@@ -31,7 +31,7 @@ Changing the time zone after a statement has been closed leaves that statement a
 | **Scheduled releases** | Episodes with a release date that has not come yet |
 | **Waiting for review** | Scheduled episodes waiting for a Tenant admin's decision, shown only while the tenant [requires review](./1-catalog/2-episodes.md#review-before-publishing) |
 
-**Publishing queue** lists up to ten of those episodes: the scheduled ones first, soonest release first, then the drafts, newest first. **Scheduled for** is shown in the tenant's time zone, and **Not set** on a draft with no date. While the tenant requires review, a scheduled episode waiting for a decision is marked **In review** beside its status, and one sent back **Returned**. **Open calendar**, beside it, opens the [Calendar](./1-catalog/2-episodes.md#what-goes-out-when), which shows every scheduled and published episode by the day it goes out.
+**Publishing queue** lists up to ten of those episodes: the scheduled ones first, soonest release first, then the drafts, newest first. **Scheduled for** is shown in the tenant's time zone, and **Not set** on a draft with no date. While the tenant requires review, a scheduled episode waiting for a decision is marked **In review** beside its status, and one sent back **Returned**. An episode's title opens its edit screen, where a Tenant admin [approves or returns it](./1-catalog/2-episodes.md#review-before-publishing). **Open calendar**, beside **Publishing queue**, opens the [Calendar](./1-catalog/2-episodes.md#what-goes-out-when), which shows every scheduled and published episode by the day it goes out.
 
 ![The Dashboard: one published series, one draft episode, and one scheduled release, and the Publishing queue, with Open calendar beside its title, listing the scheduled episode with its time first and the draft, Not set, after it.](./reports-and-royalties-dashboard.png)
 
