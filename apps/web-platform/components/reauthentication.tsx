@@ -194,6 +194,20 @@ const ReauthenticationProviders = ({
     return null;
   }
 
+  // One node or null, which is what leaves the region below without its box.
+  let message: ReactNode = null;
+
+  if (failure) {
+    message = <ProviderProblemMessage {...failure} />;
+  } else if (waitingFor) {
+    message = (
+      <ClientMessage
+        message="platform.reauthentication.provider.waiting"
+        values={{ provider: SIGN_IN_PROVIDER_NAMES[waitingFor] }}
+      />
+    );
+  }
+
   return (
     <div className="grid gap-2">
       {providers.map((provider) => (
@@ -212,13 +226,7 @@ const ReauthenticationProviders = ({
         </Button>
       ))}
       <FormMessageRegion variant={failure ? "destructive" : "info"}>
-        {failure ? <ProviderProblemMessage {...failure} /> : null}
-        {waitingFor ? (
-          <ClientMessage
-            message="platform.reauthentication.provider.waiting"
-            values={{ provider: SIGN_IN_PROVIDER_NAMES[waitingFor] }}
-          />
-        ) : null}
+        {message}
       </FormMessageRegion>
     </div>
   );

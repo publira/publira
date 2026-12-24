@@ -9,6 +9,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { createPortal } from "react-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -319,6 +320,20 @@ describe("confirming with a linked provider", () => {
       "Signing in with Google is not available right now."
     );
     expect(popup.close).toHaveBeenCalledOnce();
+  });
+
+  it("shows no message before the operator has signed in to anything", async () => {
+    renderRefusedForm(refusal({ providers: ["google"] }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Confirm it's you",
+    });
+
+    for (const region of within(dialog).getAllByRole("status")) {
+      expect(region.childElementCount).toBe(0);
+    }
   });
 
   it("asks an operator without a password or an authenticator for neither", async () => {

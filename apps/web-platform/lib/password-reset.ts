@@ -4,6 +4,7 @@ import {
   rpcErrorDisposition,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
+import { io } from "next/cache";
 
 import { apiClient, buildClientAddressHeaders } from "./api-client";
 import { getMessagesFor } from "./messages";
@@ -91,11 +92,14 @@ export interface PlatformPasswordResetLink {
 
 /**
  * Read a mailed link without spending it, or `null` when the API could not
- * say, which leaves setting a password to tell.
+ * say, which leaves setting a password to tell. A screen reads it while it
+ * renders, so it is marked as I/O the way `resolveAccessToken` is.
  */
 export const readPlatformPasswordResetLink = async (
   token: string
 ): Promise<PlatformPasswordResetLink | null> => {
+  await io();
+
   try {
     const response = await apiClient.auth.verifyPasswordResetToken(
       { token },
