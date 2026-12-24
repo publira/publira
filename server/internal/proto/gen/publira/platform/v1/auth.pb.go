@@ -2001,9 +2001,11 @@ func (x *PlatformAuthServiceSignInProvider) GetDirectoryId() string {
 type PlatformAuthServiceListSignInProvidersResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The providers the platform has a client for, and no others.
-	Providers     []*PlatformAuthServiceSignInProvider `protobuf:"bytes,1,rep,name=providers,proto3" json:"providers,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Providers []*PlatformAuthServiceSignInProvider `protobuf:"bytes,1,rep,name=providers,proto3" json:"providers,omitempty"`
+	// Whether Login is turned off, so that the providers are the only ways in.
+	PasswordSignInDisabled bool `protobuf:"varint,2,opt,name=password_sign_in_disabled,json=passwordSignInDisabled,proto3" json:"password_sign_in_disabled,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *PlatformAuthServiceListSignInProvidersResponse) Reset() {
@@ -2041,6 +2043,13 @@ func (x *PlatformAuthServiceListSignInProvidersResponse) GetProviders() []*Platf
 		return x.Providers
 	}
 	return nil
+}
+
+func (x *PlatformAuthServiceListSignInProvidersResponse) GetPasswordSignInDisabled() bool {
+	if x != nil {
+		return x.PasswordSignInDisabled
+	}
+	return false
 }
 
 type PlatformAuthServiceLoginWithIdTokenRequest struct {
@@ -2341,7 +2350,8 @@ type PlatformAuthServiceListMyIdentitiesResponse struct {
 	state      protoimpl.MessageState               `protogen:"open.v1"`
 	Identities []*PlatformAuthServiceLinkedIdentity `protobuf:"bytes,1,rep,name=identities,proto3" json:"identities,omitempty"`
 	// False for an operator set up through a provider who has set no password
-	// since. Such an operator keeps one linked provider.
+	// since. Such an operator keeps one linked provider, as every operator with
+	// one does while the password sign-in is turned off.
 	HasPassword   bool `protobuf:"varint,2,opt,name=has_password,json=hasPassword,proto3" json:"has_password,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2511,8 +2521,8 @@ func (x *PlatformAuthServiceLinkIdentityResponse) GetIdentity() *PlatformAuthSer
 type PlatformAuthServiceUnlinkIdentityRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// not_found where the operator has no account of this provider linked, and
-	// failed_precondition where it is the last way an operator without a
-	// password signs in.
+	// failed_precondition where it is the last one linked and the operator has
+	// no password, or the password sign-in is turned off.
 	Provider IdentityProvider `protobuf:"varint,1,opt,name=provider,proto3,enum=publira.platform.v1.IdentityProvider" json:"provider,omitempty"`
 	// Proof, exactly one of the three, as in LinkIdentityRequest. A confirmation
 	// may be of the account being unlinked.
@@ -2803,9 +2813,10 @@ const file_publira_platform_v1_auth_proto_rawDesc = "" +
 	"!PlatformAuthServiceSignInProvider\x12A\n" +
 	"\bprovider\x18\x01 \x01(\x0e2%.publira.platform.v1.IdentityProviderR\bprovider\x12\x1b\n" +
 	"\tclient_id\x18\x02 \x01(\tR\bclientId\x12!\n" +
-	"\fdirectory_id\x18\x03 \x01(\tR\vdirectoryId\"\x86\x01\n" +
+	"\fdirectory_id\x18\x03 \x01(\tR\vdirectoryId\"\xc1\x01\n" +
 	".PlatformAuthServiceListSignInProvidersResponse\x12T\n" +
-	"\tproviders\x18\x01 \x03(\v26.publira.platform.v1.PlatformAuthServiceSignInProviderR\tproviders\"y\n" +
+	"\tproviders\x18\x01 \x03(\v26.publira.platform.v1.PlatformAuthServiceSignInProviderR\tproviders\x129\n" +
+	"\x19password_sign_in_disabled\x18\x02 \x01(\bR\x16passwordSignInDisabled\"y\n" +
 	"*PlatformAuthServiceLoginWithIdTokenRequest\x12K\n" +
 	"\bidentity\x18\x01 \x01(\v2/.publira.platform.v1.PlatformAuthServiceIdTokenR\bidentity\"\x9b\x01\n" +
 	"+PlatformAuthServiceLoginWithIdTokenResponse\x12*\n" +

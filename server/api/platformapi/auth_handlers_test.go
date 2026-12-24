@@ -38,6 +38,12 @@ func platformEmailChangeTokenColumns() []string {
 	return []string{"id", "platform_user_id", "current_email", "new_email", "current_email_token_hash", "new_email_token_hash", "current_email_confirmed_at", "new_email_confirmed_at", "expires_at", "completed_at", "created_at", "matched_target"}
 }
 
+// expectNoSignInSettings answers the read Login begins with as an install that
+// saved nothing, where the password sign-in is on.
+func expectNoSignInSettings(mock sqlmock.Sqlmock) {
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformSignInConfig)).WillReturnError(sql.ErrNoRows)
+}
+
 func TestPlatformAuthLoginSuccess(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	now := time.Now()
@@ -48,6 +54,7 @@ func TestPlatformAuthLoginSuccess(t *testing.T) {
 		t.Fatalf("GenerateFromPassword: %v", err)
 	}
 
+	expectNoSignInSettings(mock)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformUserByEmail)).
 		WithArgs("platform@example.com").
 		WillReturnRows(sqlmock.NewRows(operatorTestUserColumns()).
@@ -85,6 +92,7 @@ func TestPlatformAuthLoginSuccess(t *testing.T) {
 
 func TestPlatformAuthLoginDatabaseErrorIsHidden(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
+	expectNoSignInSettings(mock)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformUserByEmail)).
 		WithArgs("platform@example.com").
 		WillReturnError(errors.New(`pq: relation "platform_users" does not exist`))
@@ -494,6 +502,7 @@ func TestPlatformAuthGetMeUnauthenticated(t *testing.T) {
 func TestPlatformAuthLoginInvalidCredentials(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 
+	expectNoSignInSettings(mock)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformUserByEmail)).
 		WithArgs("platform@example.com").
 		WillReturnError(sql.ErrNoRows)

@@ -258,6 +258,10 @@ var (
 
 // PlatformAuthServiceClient is a client for the publira.platform.v1.PlatformAuthService service.
 type PlatformAuthServiceClient interface {
+	// Signs in with a password. While a Super admin has the password sign-in
+	// turned off it is failed_precondition with the ErrorInfo reason
+	// PASSWORD_SIGN_IN_DISABLED, whatever the address and the password are, and
+	// so is each MFA RPC given the challenge of a sign-in begun before that.
 	Login(context.Context, *v1.PlatformAuthServiceLoginRequest) (*v1.PlatformAuthServiceLoginResponse, error)
 	// Ends the session the request's access token holds: that token is refused
 	// from then on, until it would have expired, while the account's other
@@ -275,6 +279,10 @@ type PlatformAuthServiceClient interface {
 	RegenerateMfaRecoveryCodes(context.Context, *v1.PlatformAuthServiceRegenerateMfaRecoveryCodesRequest) (*v1.PlatformAuthServiceRegenerateMfaRecoveryCodesResponse, error)
 	RequestPasswordReset(context.Context, *v1.PlatformAuthServiceRequestPasswordResetRequest) (*v1.PlatformAuthServiceRequestPasswordResetResponse, error)
 	VerifyPasswordResetToken(context.Context, *v1.PlatformAuthServiceVerifyPasswordResetTokenRequest) (*v1.PlatformAuthServiceVerifyPasswordResetTokenResponse, error)
+	// Sets a password with a mailed link. While the password sign-in is turned
+	// off, a link that SetUpSignInWithIdToken takes is failed_precondition with
+	// the ErrorInfo reason PASSWORD_SIGN_IN_DISABLED, and is not spent: a password
+	// would leave the operator with no way in.
 	ConfirmPasswordReset(context.Context, *v1.PlatformAuthServiceConfirmPasswordResetRequest) (*v1.PlatformAuthServiceConfirmPasswordResetResponse, error)
 	// Sets a new password for the signed-in operator, who proves it with the
 	// current one. Every session the account holds ends, the reset links mailed
@@ -285,7 +293,7 @@ type PlatformAuthServiceClient interface {
 	VerifyEmailChangeToken(context.Context, *v1.PlatformAuthServiceVerifyEmailChangeTokenRequest) (*v1.PlatformAuthServiceVerifyEmailChangeTokenResponse, error)
 	ConfirmEmailChange(context.Context, *v1.PlatformAuthServiceConfirmEmailChangeRequest) (*v1.PlatformAuthServiceConfirmEmailChangeResponse, error)
 	GetMe(context.Context, *v1.PlatformAuthServiceGetMeRequest) (*v1.PlatformAuthServiceGetMeResponse, error)
-	// The providers the sign-in screen offers.
+	// What the sign-in screen offers.
 	ListSignInProviders(context.Context, *v1.PlatformAuthServiceListSignInProvidersRequest) (*v1.PlatformAuthServiceListSignInProvidersResponse, error)
 	// Signs in the operator a provider account is linked to. It asks for no
 	// second factor of the console's own, whatever the operator holds and the
@@ -324,6 +332,10 @@ func NewPlatformAuthServiceClient(client *connect.Client) PlatformAuthServiceCli
 // PlatformAuthServiceHandler is an implementation of the publira.platform.v1.PlatformAuthService
 // service.
 type PlatformAuthServiceHandler interface {
+	// Signs in with a password. While a Super admin has the password sign-in
+	// turned off it is failed_precondition with the ErrorInfo reason
+	// PASSWORD_SIGN_IN_DISABLED, whatever the address and the password are, and
+	// so is each MFA RPC given the challenge of a sign-in begun before that.
 	Login(context.Context, *v1.PlatformAuthServiceLoginRequest) (*v1.PlatformAuthServiceLoginResponse, error)
 	// Ends the session the request's access token holds: that token is refused
 	// from then on, until it would have expired, while the account's other
@@ -341,6 +353,10 @@ type PlatformAuthServiceHandler interface {
 	RegenerateMfaRecoveryCodes(context.Context, *v1.PlatformAuthServiceRegenerateMfaRecoveryCodesRequest) (*v1.PlatformAuthServiceRegenerateMfaRecoveryCodesResponse, error)
 	RequestPasswordReset(context.Context, *v1.PlatformAuthServiceRequestPasswordResetRequest) (*v1.PlatformAuthServiceRequestPasswordResetResponse, error)
 	VerifyPasswordResetToken(context.Context, *v1.PlatformAuthServiceVerifyPasswordResetTokenRequest) (*v1.PlatformAuthServiceVerifyPasswordResetTokenResponse, error)
+	// Sets a password with a mailed link. While the password sign-in is turned
+	// off, a link that SetUpSignInWithIdToken takes is failed_precondition with
+	// the ErrorInfo reason PASSWORD_SIGN_IN_DISABLED, and is not spent: a password
+	// would leave the operator with no way in.
 	ConfirmPasswordReset(context.Context, *v1.PlatformAuthServiceConfirmPasswordResetRequest) (*v1.PlatformAuthServiceConfirmPasswordResetResponse, error)
 	// Sets a new password for the signed-in operator, who proves it with the
 	// current one. Every session the account holds ends, the reset links mailed
@@ -351,7 +367,7 @@ type PlatformAuthServiceHandler interface {
 	VerifyEmailChangeToken(context.Context, *v1.PlatformAuthServiceVerifyEmailChangeTokenRequest) (*v1.PlatformAuthServiceVerifyEmailChangeTokenResponse, error)
 	ConfirmEmailChange(context.Context, *v1.PlatformAuthServiceConfirmEmailChangeRequest) (*v1.PlatformAuthServiceConfirmEmailChangeResponse, error)
 	GetMe(context.Context, *v1.PlatformAuthServiceGetMeRequest) (*v1.PlatformAuthServiceGetMeResponse, error)
-	// The providers the sign-in screen offers.
+	// What the sign-in screen offers.
 	ListSignInProviders(context.Context, *v1.PlatformAuthServiceListSignInProvidersRequest) (*v1.PlatformAuthServiceListSignInProvidersResponse, error)
 	// Signs in the operator a provider account is linked to. It asks for no
 	// second factor of the console's own, whatever the operator holds and the

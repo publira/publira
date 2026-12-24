@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file publira/platform/v1/sign_in.proto.
  */
 export const file_publira_platform_v1_sign_in: GenFile = /*@__PURE__*/
-  fileDesc("CiFwdWJsaXJhL3BsYXRmb3JtL3YxL3NpZ25faW4ucHJvdG8SE3B1YmxpcmEucGxhdGZvcm0udjEiZgoaUGxhdGZvcm1Hb29nbGVTaWduSW5DbGllbnQSEQoJY2xpZW50X2lkGAEgASgJEhkKEWhhc19jbGllbnRfc2VjcmV0GAIgASgIEhoKEmNsaWVudF9zZWNyZXRfaGludBgDIAEoCSJ/Ch1QbGF0Zm9ybU1pY3Jvc29mdFNpZ25JbkNsaWVudBIRCgljbGllbnRfaWQYASABKAkSFAoMZGlyZWN0b3J5X2lkGAIgASgJEhkKEWhhc19jbGllbnRfc2VjcmV0GAMgASgIEhoKEmNsaWVudF9zZWNyZXRfaGludBgEIAEoCSKyAQoWUGxhdGZvcm1TaWduSW5TZXR0aW5ncxI/CgZnb29nbGUYASABKAsyLy5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtR29vZ2xlU2lnbkluQ2xpZW50EkUKCW1pY3Jvc29mdBgCIAEoCzIyLnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1NaWNyb3NvZnRTaWduSW5DbGllbnQSEAoIcmV2aXNpb24YAyABKAMiIgogR2V0UGxhdGZvcm1TaWduSW5TZXR0aW5nc1JlcXVlc3QiYgohR2V0UGxhdGZvcm1TaWduSW5TZXR0aW5nc1Jlc3BvbnNlEj0KCHNldHRpbmdzGAEgASgLMisucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybVNpZ25JblNldHRpbmdzIpYBCiBQbGF0Zm9ybUdvb2dsZVNpZ25JbkNsaWVudFVwZGF0ZRIRCgljbGllbnRfaWQYASABKAkSSAoZY2xpZW50X3NlY3JldF91cGRhdGVfbW9kZRgCIAEoDjIlLnB1YmxpcmEucGxhdGZvcm0udjEuU2VjcmV0VXBkYXRlTW9kZRIVCg1jbGllbnRfc2VjcmV0GAMgASgJIq8BCiNQbGF0Zm9ybU1pY3Jvc29mdFNpZ25JbkNsaWVudFVwZGF0ZRIRCgljbGllbnRfaWQYASABKAkSFAoMZGlyZWN0b3J5X2lkGAIgASgJEkgKGWNsaWVudF9zZWNyZXRfdXBkYXRlX21vZGUYAyABKA4yJS5wdWJsaXJhLnBsYXRmb3JtLnYxLlNlY3JldFVwZGF0ZU1vZGUSFQoNY2xpZW50X3NlY3JldBgEIAEoCSLUAQojVXBkYXRlUGxhdGZvcm1TaWduSW5TZXR0aW5nc1JlcXVlc3QSRQoGZ29vZ2xlGAEgASgLMjUucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUdvb2dsZVNpZ25JbkNsaWVudFVwZGF0ZRJLCgltaWNyb3NvZnQYAiABKAsyOC5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtTWljcm9zb2Z0U2lnbkluQ2xpZW50VXBkYXRlEhkKEWV4cGVjdGVkX3JldmlzaW9uGAMgASgDImUKJFVwZGF0ZVBsYXRmb3JtU2lnbkluU2V0dGluZ3NSZXNwb25zZRI9CghzZXR0aW5ncxgBIAEoCzIrLnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1TaWduSW5TZXR0aW5nczLGAgodUGxhdGZvcm1TaWduSW5TZXR0aW5nc1NlcnZpY2USjAEKGUdldFBsYXRmb3JtU2lnbkluU2V0dGluZ3MSNS5wdWJsaXJhLnBsYXRmb3JtLnYxLkdldFBsYXRmb3JtU2lnbkluU2V0dGluZ3NSZXF1ZXN0GjYucHVibGlyYS5wbGF0Zm9ybS52MS5HZXRQbGF0Zm9ybVNpZ25JblNldHRpbmdzUmVzcG9uc2UiABKVAQocVXBkYXRlUGxhdGZvcm1TaWduSW5TZXR0aW5ncxI4LnB1YmxpcmEucGxhdGZvcm0udjEuVXBkYXRlUGxhdGZvcm1TaWduSW5TZXR0aW5nc1JlcXVlc3QaOS5wdWJsaXJhLnBsYXRmb3JtLnYxLlVwZGF0ZVBsYXRmb3JtU2lnbkluU2V0dGluZ3NSZXNwb25zZSIAQl1aW2dpdGh1Yi5jb20vcHVibGlyYS9wdWJsaXJhL3NlcnZlci9pbnRlcm5hbC9wcm90by9nZW4vcHVibGlyYS9wbGF0Zm9ybS92MTtwdWJsaXJhc3BsYXRmb3JtdjFiBnByb3RvMw", [file_publira_platform_v1_email]);
+  fileDesc("CiFwdWJsaXJhL3BsYXRmb3JtL3YxL3NpZ25faW4ucHJvdG8SE3B1YmxpcmEucGxhdGZvcm0udjEiZgoaUGxhdGZvcm1Hb29nbGVTaWduSW5DbGllbnQSEQoJY2xpZW50X2lkGAEgASgJEhkKEWhhc19jbGllbnRfc2VjcmV0GAIgASgIEhoKEmNsaWVudF9zZWNyZXRfaGludBgDIAEoCSJ/Ch1QbGF0Zm9ybU1pY3Jvc29mdFNpZ25JbkNsaWVudBIRCgljbGllbnRfaWQYASABKAkSFAoMZGlyZWN0b3J5X2lkGAIgASgJEhkKEWhhc19jbGllbnRfc2VjcmV0GAMgASgIEhoKEmNsaWVudF9zZWNyZXRfaGludBgEIAEoCSLVAQoWUGxhdGZvcm1TaWduSW5TZXR0aW5ncxI/CgZnb29nbGUYASABKAsyLy5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtR29vZ2xlU2lnbkluQ2xpZW50EkUKCW1pY3Jvc29mdBgCIAEoCzIyLnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1NaWNyb3NvZnRTaWduSW5DbGllbnQSEAoIcmV2aXNpb24YAyABKAMSIQoZcGFzc3dvcmRfc2lnbl9pbl9kaXNhYmxlZBgEIAEoCCIiCiBHZXRQbGF0Zm9ybVNpZ25JblNldHRpbmdzUmVxdWVzdCJiCiFHZXRQbGF0Zm9ybVNpZ25JblNldHRpbmdzUmVzcG9uc2USPQoIc2V0dGluZ3MYASABKAsyKy5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtU2lnbkluU2V0dGluZ3MilgEKIFBsYXRmb3JtR29vZ2xlU2lnbkluQ2xpZW50VXBkYXRlEhEKCWNsaWVudF9pZBgBIAEoCRJIChljbGllbnRfc2VjcmV0X3VwZGF0ZV9tb2RlGAIgASgOMiUucHVibGlyYS5wbGF0Zm9ybS52MS5TZWNyZXRVcGRhdGVNb2RlEhUKDWNsaWVudF9zZWNyZXQYAyABKAkirwEKI1BsYXRmb3JtTWljcm9zb2Z0U2lnbkluQ2xpZW50VXBkYXRlEhEKCWNsaWVudF9pZBgBIAEoCRIUCgxkaXJlY3RvcnlfaWQYAiABKAkSSAoZY2xpZW50X3NlY3JldF91cGRhdGVfbW9kZRgDIAEoDjIlLnB1YmxpcmEucGxhdGZvcm0udjEuU2VjcmV0VXBkYXRlTW9kZRIVCg1jbGllbnRfc2VjcmV0GAQgASgJIpoCCiNVcGRhdGVQbGF0Zm9ybVNpZ25JblNldHRpbmdzUmVxdWVzdBJFCgZnb29nbGUYASABKAsyNS5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtR29vZ2xlU2lnbkluQ2xpZW50VXBkYXRlEksKCW1pY3Jvc29mdBgCIAEoCzI4LnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1NaWNyb3NvZnRTaWduSW5DbGllbnRVcGRhdGUSGQoRZXhwZWN0ZWRfcmV2aXNpb24YAyABKAMSJgoZcGFzc3dvcmRfc2lnbl9pbl9kaXNhYmxlZBgEIAEoCEgAiAEBQhwKGl9wYXNzd29yZF9zaWduX2luX2Rpc2FibGVkImUKJFVwZGF0ZVBsYXRmb3JtU2lnbkluU2V0dGluZ3NSZXNwb25zZRI9CghzZXR0aW5ncxgBIAEoCzIrLnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1TaWduSW5TZXR0aW5nczLGAgodUGxhdGZvcm1TaWduSW5TZXR0aW5nc1NlcnZpY2USjAEKGUdldFBsYXRmb3JtU2lnbkluU2V0dGluZ3MSNS5wdWJsaXJhLnBsYXRmb3JtLnYxLkdldFBsYXRmb3JtU2lnbkluU2V0dGluZ3NSZXF1ZXN0GjYucHVibGlyYS5wbGF0Zm9ybS52MS5HZXRQbGF0Zm9ybVNpZ25JblNldHRpbmdzUmVzcG9uc2UiABKVAQocVXBkYXRlUGxhdGZvcm1TaWduSW5TZXR0aW5ncxI4LnB1YmxpcmEucGxhdGZvcm0udjEuVXBkYXRlUGxhdGZvcm1TaWduSW5TZXR0aW5nc1JlcXVlc3QaOS5wdWJsaXJhLnBsYXRmb3JtLnYxLlVwZGF0ZVBsYXRmb3JtU2lnbkluU2V0dGluZ3NSZXNwb25zZSIAQl1aW2dpdGh1Yi5jb20vcHVibGlyYS9wdWJsaXJhL3NlcnZlci9pbnRlcm5hbC9wcm90by9nZW4vcHVibGlyYS9wbGF0Zm9ybS92MTtwdWJsaXJhc3BsYXRmb3JtdjFiBnByb3RvMw", [file_publira_platform_v1_email]);
 
 /**
  * The platform's Google client. Whether it admits only the accounts of the
@@ -92,7 +92,7 @@ export const PlatformMicrosoftSignInClientSchema: GenMessage<PlatformMicrosoftSi
   messageDesc(file_publira_platform_v1_sign_in, 1);
 
 /**
- * The clients operators sign in to the Platform Console with.
+ * How operators sign in to the Platform Console.
  *
  * @generated from message publira.platform.v1.PlatformSignInSettings
  */
@@ -114,6 +114,14 @@ export type PlatformSignInSettings = Message<"publira.platform.v1.PlatformSignIn
    * @generated from field: int64 revision = 3;
    */
   revision: bigint;
+
+  /**
+   * Whether PlatformAuthService.Login is turned off, which leaves the clients
+   * above as the only ways in.
+   *
+   * @generated from field: bool password_sign_in_disabled = 4;
+   */
+  passwordSignInDisabled: boolean;
 };
 
 /**
@@ -239,7 +247,9 @@ export type UpdatePlatformSignInSettingsRequest = Message<"publira.platform.v1.U
    * A client left absent is kept as it is stored. Removing one leaves the
    * accounts linked through it linked, and they sign in again once it is
    * registered again; until then an operator without a password sets one
-   * through PlatformAuthService.RequestPasswordReset.
+   * through PlatformAuthService.RequestPasswordReset. Removing the last one
+   * while the password sign-in is turned off is refused, as
+   * password_sign_in_disabled describes.
    *
    * @generated from field: publira.platform.v1.PlatformGoogleSignInClientUpdate google = 1;
    */
@@ -259,6 +269,19 @@ export type UpdatePlatformSignInSettingsRequest = Message<"publira.platform.v1.U
    * @generated from field: int64 expected_revision = 3;
    */
   expectedRevision: bigint;
+
+  /**
+   * True turns the password sign-in off and false turns it on; absent keeps it
+   * as it is stored. A save that would leave it off with neither client
+   * registered is refused with failed_precondition and the ErrorInfo reason
+   * SIGN_IN_CLIENT_REQUIRED. Turning it off ends no session, and an operator
+   * with no provider account linked cannot sign in until it is on again. An
+   * install whose provider signs no one in any more turns it on with
+   * `publiractl operator enable-password-sign-in`.
+   *
+   * @generated from field: optional bool password_sign_in_disabled = 4;
+   */
+  passwordSignInDisabled?: boolean | undefined;
 };
 
 /**
@@ -299,7 +322,8 @@ export const PlatformSignInSettingsService: GenService<{
   },
   /**
    * Requires the platform_super_admin role: whoever holds the client an
-   * operator signs in through is handed ID tokens that sign in as them.
+   * operator signs in through is handed ID tokens that sign in as them, and
+   * turning the password sign-in off decides who can sign in at all.
    * Requires a recent re-authentication.
    *
    * @generated from rpc publira.platform.v1.PlatformSignInSettingsService.UpdatePlatformSignInSettings

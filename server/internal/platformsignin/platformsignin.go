@@ -1,9 +1,11 @@
-// Package platformsignin saves the Google and Microsoft clients operators sign
-// in to the Platform Console with, and checks the ID tokens issued to them.
+// Package platformsignin saves how operators sign in to the Platform Console,
+// the Google and Microsoft clients and whether a password is taken, and checks
+// the ID tokens issued to the clients.
 //
 // A save is refused with a [*fielderr.Invalid] naming the field at fault, with
-// [ErrConflict], or with [signin.ErrSecretManagerUnavailable] on a server
-// started without the secret encryption keys. Any other error of a save is the
+// [ErrConflict], with [ErrClientRequired], or with
+// [signin.ErrSecretManagerUnavailable] on a server started without the secret
+// encryption keys. Any other error of a save is the
 // database's or the encryptor's.
 package platformsignin
 
@@ -25,8 +27,13 @@ import (
 	"github.com/publira/publira/server/internal/signin"
 )
 
-// ActionSettingsUpdated is the audit action of a change to the clients.
-const ActionSettingsUpdated = "platform_sign_in_settings_updated"
+// The audit actions of a save: a change to the clients, and the password
+// sign-in turned off and on.
+const (
+	ActionSettingsUpdated  = "platform_sign_in_settings_updated"
+	ActionPasswordDisabled = "platform_password_sign_in_disabled"
+	ActionPasswordEnabled  = "platform_password_sign_in_enabled"
+)
 
 var (
 	// ErrConflict refuses a save based on a revision the stored row has moved
@@ -34,22 +41,25 @@ var (
 	ErrConflict = errors.New("platform sign-in settings have changed since they were read")
 	// ErrNoClient is a sign-in with a provider the platform has no client for.
 	ErrNoClient = errors.New("the platform has no client for this provider")
+	// ErrClientRequired refuses a save that would leave the password sign-in
+	// off with no client to sign in through.
+	ErrClientRequired = errors.New("the password sign-in can be off only while a Google or Microsoft client is registered")
 
 	errNegativeRevision    = errors.New("expected_revision must not be negative")
 	errInvalidDirectoryID  = errors.New("directory (tenant) ID must be a UUID")
 	errSecretOfAnotherID   = errors.New("the stored client secret belongs to another client ID")
 	errSecretWithoutClient = errors.New("a client secret needs a client ID")
 	errDirectoryWithoutApp = errors.New("a directory ID needs an application (client) ID")
-	errNoClientGiven       = errors.New("google or microsoft is required")
+	errNothingGiven        = errors.New("google, microsoft, or password_sign_in_disabled is required")
 )
 
-// Querier reads the saved clients.
+// Querier reads the saved settings.
 type Querier interface {
 	GetPlatformSignInConfig(ctx context.Context) (dbmodels.PlatformSignInConfig, error)
 }
 
-// Get reads the saved clients, answering the zero row, which has none, when
-// nothing is saved.
+// Get reads the saved settings, answering the zero row, which has no client and
+// the password sign-in on, when nothing is saved.
 func Get(ctx context.Context, q Querier) (dbmodels.PlatformSignInConfig, error) {
 	config, err := q.GetPlatformSignInConfig(ctx)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -109,10 +119,12 @@ type MicrosoftClient struct {
 	ClientSecret     string
 }
 
-// SaveParams replaces the clients it names. A nil one is kept as it is stored.
+// SaveParams replaces the values it names. A nil one is kept as it is stored.
 type SaveParams struct {
 	Google    *GoogleClient
 	Microsoft *MicrosoftClient
+	// PasswordDisabled turns the password sign-in off, or on again.
+	PasswordDisabled *bool
 	// ExpectedRevision is the revision the save was derived from, 0 when
 	// nothing was saved.
 	ExpectedRevision int64
@@ -123,8 +135,8 @@ func (p *SaveParams) Validate() error {
 	if p.ExpectedRevision < 0 {
 		return &fielderr.Invalid{Field: "expected_revision", Err: errNegativeRevision}
 	}
-	if p.Google == nil && p.Microsoft == nil {
-		return &fielderr.Invalid{Field: "google", Err: errNoClientGiven}
+	if p.Google == nil && p.Microsoft == nil && p.PasswordDisabled == nil {
+		return &fielderr.Invalid{Field: "google", Err: errNothingGiven}
 	}
 	if p.Google != nil {
 		client := *p.Google
@@ -172,7 +184,7 @@ func checkSecret(clientID string, mode secretupdate.Mode, secret string) error {
 	return nil
 }
 
-// Save writes p in one transaction on db, with its entry filed under actor. The
+// Save writes p in one transaction on db, with its entries filed under actor. The
 // row is locked first, so a secret the save keeps is the one its revision was
 // compared against. A save that changes no stored value writes nothing and
 // files nothing.
@@ -206,6 +218,9 @@ func Save(
 	if err != nil {
 		return dbmodels.PlatformSignInConfig{}, err
 	}
+	if next.PasswordSignInDisabled && !next.GoogleClientID.Valid && !next.MicrosoftClientID.Valid {
+		return dbmodels.PlatformSignInConfig{}, ErrClientRequired
+	}
 	previous := storedParams(current)
 	if next == previous {
 		return current, nil
@@ -224,14 +239,31 @@ func Save(
 	if err != nil {
 		return dbmodels.PlatformSignInConfig{}, fmt.Errorf("write platform sign-in config: %w", err)
 	}
-	if err := auditlog.WritePlatform(ctx, q, logger, actor.Entry(auditlog.PlatformEntry{
-		Action:     ActionSettingsUpdated,
-		TargetType: "sign_in_config",
-		TargetID:   "platform",
-		Outcome:    auditlog.OutcomeSuccess,
-		Reason:     auditReason(previous, next),
-	})); err != nil {
-		return dbmodels.PlatformSignInConfig{}, fmt.Errorf("audit %s: %w", ActionSettingsUpdated, err)
+	audit := func(action, reason string) error {
+		if err := auditlog.WritePlatform(ctx, q, logger, actor.Entry(auditlog.PlatformEntry{
+			Action:     action,
+			TargetType: "sign_in_config",
+			TargetID:   "platform",
+			Outcome:    auditlog.OutcomeSuccess,
+			Reason:     reason,
+		})); err != nil {
+			return fmt.Errorf("audit %s: %w", action, err)
+		}
+		return nil
+	}
+	if reason := auditReason(previous, next); reason != "" {
+		if err := audit(ActionSettingsUpdated, reason); err != nil {
+			return dbmodels.PlatformSignInConfig{}, err
+		}
+	}
+	if next.PasswordSignInDisabled != previous.PasswordSignInDisabled {
+		action := ActionPasswordEnabled
+		if next.PasswordSignInDisabled {
+			action = ActionPasswordDisabled
+		}
+		if err := audit(action, ""); err != nil {
+			return dbmodels.PlatformSignInConfig{}, err
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return dbmodels.PlatformSignInConfig{}, fmt.Errorf("commit: %w", err)
@@ -248,6 +280,7 @@ func storedParams(config dbmodels.PlatformSignInConfig) dbmodels.UpdatePlatformS
 		MicrosoftDirectoryID:           config.MicrosoftDirectoryID,
 		MicrosoftClientSecretEncrypted: config.MicrosoftClientSecretEncrypted,
 		MicrosoftClientSecretHint:      config.MicrosoftClientSecretHint,
+		PasswordSignInDisabled:         config.PasswordSignInDisabled,
 	}
 }
 
@@ -273,6 +306,9 @@ func configParams(p SaveParams, current dbmodels.PlatformSignInConfig, secrets s
 		params.MicrosoftClientID = nullable(p.Microsoft.ClientID)
 		params.MicrosoftDirectoryID = nullable(p.Microsoft.DirectoryID)
 		params.MicrosoftClientSecretEncrypted, params.MicrosoftClientSecretHint = secret.encrypted, secret.hint
+	}
+	if p.PasswordDisabled != nil {
+		params.PasswordSignInDisabled = *p.PasswordDisabled
 	}
 	return params, nil
 }
@@ -309,7 +345,8 @@ func nextSecret(secrets signin.SecretManager, purpose secretcrypto.Purpose, stor
 	return sealedSecret{encrypted: nullable(encrypted), hint: nullable(secrethint.Mask(replacement))}, nil
 }
 
-// auditReason names what the save did to each client, and never a value.
+// auditReason names what the save did to each client, and never a value. It is
+// empty for a save that changed neither.
 func auditReason(previous, next dbmodels.UpdatePlatformSignInConfigParams) string {
 	var parts []string
 	for _, client := range []struct {

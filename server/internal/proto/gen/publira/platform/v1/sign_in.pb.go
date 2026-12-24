@@ -160,16 +160,19 @@ func (x *PlatformMicrosoftSignInClient) GetClientSecretHint() string {
 	return ""
 }
 
-// The clients operators sign in to the Platform Console with.
+// How operators sign in to the Platform Console.
 type PlatformSignInSettings struct {
 	state     protoimpl.MessageState         `protogen:"open.v1"`
 	Google    *PlatformGoogleSignInClient    `protobuf:"bytes,1,opt,name=google,proto3" json:"google,omitempty"`
 	Microsoft *PlatformMicrosoftSignInClient `protobuf:"bytes,2,opt,name=microsoft,proto3" json:"microsoft,omitempty"`
 	// Version of the settings row these values were read at. It moves with every
 	// write. Zero says nothing is saved yet.
-	Revision      int64 `protobuf:"varint,3,opt,name=revision,proto3" json:"revision,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Revision int64 `protobuf:"varint,3,opt,name=revision,proto3" json:"revision,omitempty"`
+	// Whether PlatformAuthService.Login is turned off, which leaves the clients
+	// above as the only ways in.
+	PasswordSignInDisabled bool `protobuf:"varint,4,opt,name=password_sign_in_disabled,json=passwordSignInDisabled,proto3" json:"password_sign_in_disabled,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *PlatformSignInSettings) Reset() {
@@ -221,6 +224,13 @@ func (x *PlatformSignInSettings) GetRevision() int64 {
 		return x.Revision
 	}
 	return 0
+}
+
+func (x *PlatformSignInSettings) GetPasswordSignInDisabled() bool {
+	if x != nil {
+		return x.PasswordSignInDisabled
+	}
+	return false
 }
 
 type GetPlatformSignInSettingsRequest struct {
@@ -448,7 +458,9 @@ type UpdatePlatformSignInSettingsRequest struct {
 	// A client left absent is kept as it is stored. Removing one leaves the
 	// accounts linked through it linked, and they sign in again once it is
 	// registered again; until then an operator without a password sets one
-	// through PlatformAuthService.RequestPasswordReset.
+	// through PlatformAuthService.RequestPasswordReset. Removing the last one
+	// while the password sign-in is turned off is refused, as
+	// password_sign_in_disabled describes.
 	Google    *PlatformGoogleSignInClientUpdate    `protobuf:"bytes,1,opt,name=google,proto3" json:"google,omitempty"`
 	Microsoft *PlatformMicrosoftSignInClientUpdate `protobuf:"bytes,2,opt,name=microsoft,proto3" json:"microsoft,omitempty"`
 	// Required: the revision the request was derived from, as read from
@@ -456,8 +468,16 @@ type UpdatePlatformSignInSettingsRequest struct {
 	// saved yet. The write is refused with failed_precondition when the stored
 	// row moved on.
 	ExpectedRevision int64 `protobuf:"varint,3,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// True turns the password sign-in off and false turns it on; absent keeps it
+	// as it is stored. A save that would leave it off with neither client
+	// registered is refused with failed_precondition and the ErrorInfo reason
+	// SIGN_IN_CLIENT_REQUIRED. Turning it off ends no session, and an operator
+	// with no provider account linked cannot sign in until it is on again. An
+	// install whose provider signs no one in any more turns it on with
+	// `publiractl operator enable-password-sign-in`.
+	PasswordSignInDisabled *bool `protobuf:"varint,4,opt,name=password_sign_in_disabled,json=passwordSignInDisabled,proto3,oneof" json:"password_sign_in_disabled,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *UpdatePlatformSignInSettingsRequest) Reset() {
@@ -509,6 +529,13 @@ func (x *UpdatePlatformSignInSettingsRequest) GetExpectedRevision() int64 {
 		return x.ExpectedRevision
 	}
 	return 0
+}
+
+func (x *UpdatePlatformSignInSettingsRequest) GetPasswordSignInDisabled() bool {
+	if x != nil && x.PasswordSignInDisabled != nil {
+		return *x.PasswordSignInDisabled
+	}
+	return false
 }
 
 type UpdatePlatformSignInSettingsResponse struct {
@@ -568,11 +595,12 @@ const file_publira_platform_v1_sign_in_proto_rawDesc = "" +
 	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12!\n" +
 	"\fdirectory_id\x18\x02 \x01(\tR\vdirectoryId\x12*\n" +
 	"\x11has_client_secret\x18\x03 \x01(\bR\x0fhasClientSecret\x12,\n" +
-	"\x12client_secret_hint\x18\x04 \x01(\tR\x10clientSecretHint\"\xcf\x01\n" +
+	"\x12client_secret_hint\x18\x04 \x01(\tR\x10clientSecretHint\"\x8a\x02\n" +
 	"\x16PlatformSignInSettings\x12G\n" +
 	"\x06google\x18\x01 \x01(\v2/.publira.platform.v1.PlatformGoogleSignInClientR\x06google\x12P\n" +
 	"\tmicrosoft\x18\x02 \x01(\v22.publira.platform.v1.PlatformMicrosoftSignInClientR\tmicrosoft\x12\x1a\n" +
-	"\brevision\x18\x03 \x01(\x03R\brevision\"\"\n" +
+	"\brevision\x18\x03 \x01(\x03R\brevision\x129\n" +
+	"\x19password_sign_in_disabled\x18\x04 \x01(\bR\x16passwordSignInDisabled\"\"\n" +
 	" GetPlatformSignInSettingsRequest\"l\n" +
 	"!GetPlatformSignInSettingsResponse\x12G\n" +
 	"\bsettings\x18\x01 \x01(\v2+.publira.platform.v1.PlatformSignInSettingsR\bsettings\"\xc6\x01\n" +
@@ -584,11 +612,13 @@ const file_publira_platform_v1_sign_in_proto_rawDesc = "" +
 	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12!\n" +
 	"\fdirectory_id\x18\x02 \x01(\tR\vdirectoryId\x12`\n" +
 	"\x19client_secret_update_mode\x18\x03 \x01(\x0e2%.publira.platform.v1.SecretUpdateModeR\x16clientSecretUpdateMode\x12#\n" +
-	"\rclient_secret\x18\x04 \x01(\tR\fclientSecret\"\xf9\x01\n" +
+	"\rclient_secret\x18\x04 \x01(\tR\fclientSecret\"\xd7\x02\n" +
 	"#UpdatePlatformSignInSettingsRequest\x12M\n" +
 	"\x06google\x18\x01 \x01(\v25.publira.platform.v1.PlatformGoogleSignInClientUpdateR\x06google\x12V\n" +
 	"\tmicrosoft\x18\x02 \x01(\v28.publira.platform.v1.PlatformMicrosoftSignInClientUpdateR\tmicrosoft\x12+\n" +
-	"\x11expected_revision\x18\x03 \x01(\x03R\x10expectedRevision\"o\n" +
+	"\x11expected_revision\x18\x03 \x01(\x03R\x10expectedRevision\x12>\n" +
+	"\x19password_sign_in_disabled\x18\x04 \x01(\bH\x00R\x16passwordSignInDisabled\x88\x01\x01B\x1c\n" +
+	"\x1a_password_sign_in_disabled\"o\n" +
 	"$UpdatePlatformSignInSettingsResponse\x12G\n" +
 	"\bsettings\x18\x01 \x01(\v2+.publira.platform.v1.PlatformSignInSettingsR\bsettings2\xc6\x02\n" +
 	"\x1dPlatformSignInSettingsService\x12\x8c\x01\n" +
@@ -646,6 +676,7 @@ func file_publira_platform_v1_sign_in_proto_init() {
 		return
 	}
 	file_publira_platform_v1_email_proto_init()
+	file_publira_platform_v1_sign_in_proto_msgTypes[7].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

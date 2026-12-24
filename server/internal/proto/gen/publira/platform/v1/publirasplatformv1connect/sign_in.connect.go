@@ -55,7 +55,8 @@ var (
 type PlatformSignInSettingsServiceClient interface {
 	GetPlatformSignInSettings(context.Context, *v1.GetPlatformSignInSettingsRequest) (*v1.GetPlatformSignInSettingsResponse, error)
 	// Requires the platform_super_admin role: whoever holds the client an
-	// operator signs in through is handed ID tokens that sign in as them.
+	// operator signs in through is handed ID tokens that sign in as them, and
+	// turning the password sign-in off decides who can sign in at all.
 	// Requires a recent re-authentication.
 	UpdatePlatformSignInSettings(context.Context, *v1.UpdatePlatformSignInSettingsRequest) (*v1.UpdatePlatformSignInSettingsResponse, error)
 }
@@ -72,7 +73,8 @@ func NewPlatformSignInSettingsServiceClient(client *connect.Client) PlatformSign
 type PlatformSignInSettingsServiceHandler interface {
 	GetPlatformSignInSettings(context.Context, *v1.GetPlatformSignInSettingsRequest) (*v1.GetPlatformSignInSettingsResponse, error)
 	// Requires the platform_super_admin role: whoever holds the client an
-	// operator signs in through is handed ID tokens that sign in as them.
+	// operator signs in through is handed ID tokens that sign in as them, and
+	// turning the password sign-in off decides who can sign in at all.
 	// Requires a recent re-authentication.
 	UpdatePlatformSignInSettings(context.Context, *v1.UpdatePlatformSignInSettingsRequest) (*v1.UpdatePlatformSignInSettingsResponse, error)
 }

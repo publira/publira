@@ -27,7 +27,8 @@ func platformSignInSettingsToProto(config dbmodels.PlatformSignInConfig) *publir
 			HasClientSecret:  config.MicrosoftClientSecretEncrypted.Valid,
 			ClientSecretHint: config.MicrosoftClientSecretHint.String,
 		},
-		Revision: config.Revision,
+		Revision:               config.Revision,
+		PasswordSignInDisabled: config.PasswordSignInDisabled,
 	}
 }
 
@@ -38,6 +39,8 @@ func (s *platformServer) signInSettingsError(ctx context.Context, err error) err
 	switch {
 	case errors.Is(err, platformsignin.ErrConflict):
 		return connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
+	case errors.Is(err, platformsignin.ErrClientRequired):
+		return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, err, rpcerrors.ReasonSignInClientRequired)
 	case errors.Is(err, signin.ErrSecretManagerUnavailable):
 		return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, err, rpcerrors.ReasonSecretEncryptionUnavailable)
 	}
@@ -66,7 +69,7 @@ func (s *platformServer) UpdatePlatformSignInSettings(
 	if err := ensurePlatformSuperAdmin(actor.Role); err != nil {
 		return nil, err
 	}
-	params := platformsignin.SaveParams{ExpectedRevision: req.GetExpectedRevision()}
+	params := platformsignin.SaveParams{ExpectedRevision: req.GetExpectedRevision(), PasswordDisabled: req.PasswordSignInDisabled}
 	if google := req.GetGoogle(); google != nil {
 		params.Google = &platformsignin.GoogleClient{
 			ClientID:         google.GetClientId(),

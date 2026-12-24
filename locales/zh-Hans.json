@@ -8657,6 +8657,8 @@
         "operator_unsuspended": "解除了运营人员暂停",
         "operator_updated": "更新了运营人员",
         "platform_email_settings_updated": "更新了SMTP设置",
+        "platform_password_sign_in_disabled": "停用了密码登录",
+        "platform_password_sign_in_enabled": "启用了密码登录",
         "platform_policy_updated": "更新了平台策略",
         "platform_retention_defaults_updated": "更新了保留期限默认值",
         "platform_search_connection_tested": "测试了搜索连接",

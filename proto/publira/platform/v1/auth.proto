@@ -266,6 +266,8 @@ message PlatformAuthServiceSignInProvider {
 message PlatformAuthServiceListSignInProvidersResponse {
   // The providers the platform has a client for, and no others.
   repeated PlatformAuthServiceSignInProvider providers = 1;
+  // Whether Login is turned off, so that the providers are the only ways in.
+  bool password_sign_in_disabled = 2;
 }
 
 message PlatformAuthServiceLoginWithIdTokenRequest {
@@ -309,7 +311,8 @@ message PlatformAuthServiceListMyIdentitiesRequest {}
 message PlatformAuthServiceListMyIdentitiesResponse {
   repeated PlatformAuthServiceLinkedIdentity identities = 1;
   // False for an operator set up through a provider who has set no password
-  // since. Such an operator keeps one linked provider.
+  // since. Such an operator keeps one linked provider, as every operator with
+  // one does while the password sign-in is turned off.
   bool has_password = 2;
 }
 
@@ -331,8 +334,8 @@ message PlatformAuthServiceLinkIdentityResponse {
 
 message PlatformAuthServiceUnlinkIdentityRequest {
   // not_found where the operator has no account of this provider linked, and
-  // failed_precondition where it is the last way an operator without a
-  // password signs in.
+  // failed_precondition where it is the last one linked and the operator has
+  // no password, or the password sign-in is turned off.
   IdentityProvider provider = 1;
   // Proof, exactly one of the three, as in LinkIdentityRequest. A confirmation
   // may be of the account being unlinked.
@@ -350,6 +353,10 @@ message PlatformAuthServiceGetMeResponse {
 }
 
 service PlatformAuthService {
+  // Signs in with a password. While a Super admin has the password sign-in
+  // turned off it is failed_precondition with the ErrorInfo reason
+  // PASSWORD_SIGN_IN_DISABLED, whatever the address and the password are, and
+  // so is each MFA RPC given the challenge of a sign-in begun before that.
   rpc Login(PlatformAuthServiceLoginRequest) returns (PlatformAuthServiceLoginResponse) {}
   // Ends the session the request's access token holds: that token is refused
   // from then on, until it would have expired, while the account's other
@@ -367,6 +374,10 @@ service PlatformAuthService {
   rpc RegenerateMfaRecoveryCodes(PlatformAuthServiceRegenerateMfaRecoveryCodesRequest) returns (PlatformAuthServiceRegenerateMfaRecoveryCodesResponse) {}
   rpc RequestPasswordReset(PlatformAuthServiceRequestPasswordResetRequest) returns (PlatformAuthServiceRequestPasswordResetResponse) {}
   rpc VerifyPasswordResetToken(PlatformAuthServiceVerifyPasswordResetTokenRequest) returns (PlatformAuthServiceVerifyPasswordResetTokenResponse) {}
+  // Sets a password with a mailed link. While the password sign-in is turned
+  // off, a link that SetUpSignInWithIdToken takes is failed_precondition with
+  // the ErrorInfo reason PASSWORD_SIGN_IN_DISABLED, and is not spent: a password
+  // would leave the operator with no way in.
   rpc ConfirmPasswordReset(PlatformAuthServiceConfirmPasswordResetRequest) returns (PlatformAuthServiceConfirmPasswordResetResponse) {}
   // Sets a new password for the signed-in operator, who proves it with the
   // current one. Every session the account holds ends, the reset links mailed
@@ -377,7 +388,7 @@ service PlatformAuthService {
   rpc VerifyEmailChangeToken(PlatformAuthServiceVerifyEmailChangeTokenRequest) returns (PlatformAuthServiceVerifyEmailChangeTokenResponse) {}
   rpc ConfirmEmailChange(PlatformAuthServiceConfirmEmailChangeRequest) returns (PlatformAuthServiceConfirmEmailChangeResponse) {}
   rpc GetMe(PlatformAuthServiceGetMeRequest) returns (PlatformAuthServiceGetMeResponse) {}
-  // The providers the sign-in screen offers.
+  // What the sign-in screen offers.
   rpc ListSignInProviders(PlatformAuthServiceListSignInProvidersRequest) returns (PlatformAuthServiceListSignInProvidersResponse) {}
   // Signs in the operator a provider account is linked to. It asks for no
   // second factor of the console's own, whatever the operator holds and the

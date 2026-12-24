@@ -165,6 +165,9 @@ const (
 	ReasonPagePublished   = "PAGE_PUBLISHED"
 	ReasonPageIsLegalPage = "PAGE_IS_LEGAL_PAGE"
 	ReasonPageAgreedTo    = "PAGE_AGREED_TO"
+	// ReasonPasswordSignInDisabled refuses a sign-in to the Platform Console
+	// with a password while a Super admin has turned that way in off.
+	ReasonPasswordSignInDisabled = "PASSWORD_SIGN_IN_DISABLED"
 	// ReasonPaymentReconciliationLimit refuses starting a reconciliation of a
 	// period while the tenant already has as many other periods waiting for
 	// the worker as it may.
@@ -217,6 +220,10 @@ const (
 	ReasonSeriesHasVolumes         = "SERIES_HAS_VOLUMES"
 	ReasonSeriesInSubscriptionPlan = "SERIES_IN_SUBSCRIPTION_PLAN"
 	ReasonSeriesInPromotionCode    = "SERIES_IN_PROMOTION_CODE"
+	// ReasonSignInClientRequired refuses turning the Platform Console's password
+	// sign-in off without a Google or Microsoft client, and removing the last
+	// client while it is off.
+	ReasonSignInClientRequired = "SIGN_IN_CLIENT_REQUIRED"
 	// ReasonSignUpClosed refuses a request that would create a reader account
 	// while the tenant does not accept new readers.
 	ReasonSignUpClosed              = "SIGN_UP_CLOSED"

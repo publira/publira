@@ -48,8 +48,28 @@ func (operatorCredentials) QueuePasswordChangedNotice(ctx context.Context, q dbm
 	return enqueuePlatformPasswordChangedNoticeEmail(ctx, q, accountID, credentialsVersion)
 }
 
-// AdmitPasswordReset takes every link: the links are the operators' own.
-func (operatorCredentials) AdmitPasswordReset(context.Context, credentialflow.Account) (string, error) {
+// AdmitPasswordReset takes every link while operators sign in with a password.
+// While they do not, it refuses the link of an operator who has no way in yet:
+// a password would be none, and would close the link to SetUpSignInWithIdToken.
+func (c operatorCredentials) AdmitPasswordReset(ctx context.Context, account credentialflow.Account) (string, error) {
+	if account.PasswordHash.Valid {
+		return "", nil
+	}
+	q := c.s.queriesFor(ctx)
+	disabled, err := c.s.passwordSignInDisabled(ctx, q)
+	if err != nil {
+		return "sign_in_settings_lookup_failed", err
+	}
+	if !disabled {
+		return "", nil
+	}
+	identities, err := q.ListPlatformUserIdentities(ctx, account.ID)
+	if err != nil {
+		return "identity_lookup_failed", c.s.internalDBError(ctx, "failed to list linked identities", err, "platform_user_id", account.ID.String())
+	}
+	if len(identities) == 0 {
+		return "password_sign_in_disabled", passwordSignInDisabledError()
+	}
 	return "", nil
 }
 

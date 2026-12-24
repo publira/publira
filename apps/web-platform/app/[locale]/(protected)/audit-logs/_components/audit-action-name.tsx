@@ -129,6 +129,18 @@ const platformActionName = (action: string) => {
       );
     }
 
+    case "platform_password_sign_in_disabled": {
+      return (
+        <Message message="platform.audit.actions.platform_password_sign_in_disabled" />
+      );
+    }
+
+    case "platform_password_sign_in_enabled": {
+      return (
+        <Message message="platform.audit.actions.platform_password_sign_in_enabled" />
+      );
+    }
+
     case "platform_policy_updated": {
       return (
         <Message message="platform.audit.actions.platform_policy_updated" />

@@ -736,6 +736,7 @@ Operators sign in through clients of the platform's own, which a Super admin reg
 | Setup of a new operator | `CreateOperator` creates an account with neither a password nor a linked provider. The link mailed to it either sets a password (`ConfirmPasswordReset`) or links a provider account (`SetUpSignInWithIdToken`), and `VerifyPasswordResetToken` answers with `accepts_id_token` whether the second is open |
 | Links | `ListMyIdentities`, `LinkIdentity`, and `UnlinkIdentity`, one account of each provider. The last two ask for the operator's password, a code from their authenticator, or a fresh ID token of a linked account. An operator without a password keeps their last link |
 | Re-authentication | `Reauthenticate` takes a fresh ID token of a linked account in place of a password or a code |
+| Password sign-in | On unless a Super admin turns it off with `password_sign_in_disabled` of `UpdatePlatformSignInSettings`, which takes a registered client: turning it off with none, and removing the last one while it is off, are `failed_precondition` with the reason `SIGN_IN_CLIENT_REQUIRED`. While it is off, `Login` and a second-factor challenge it answered before are `failed_precondition` with the reason `PASSWORD_SIGN_IN_DISABLED`, the link mailed to a new operator takes a provider account alone, and an operator keeps their last link. Sessions carry on, and a password still confirms a change on one. `publiractl operator enable-password-sign-in` turns it back on |
 
 ### Passkeys on the storefront
 

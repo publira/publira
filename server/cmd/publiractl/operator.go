@@ -6,14 +6,17 @@ import (
 	"fmt"
 
 	"github.com/publira/publira/server/internal/auditlog"
+	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/fielderr"
 	"github.com/publira/publira/server/internal/platformoperators"
+	"github.com/publira/publira/server/internal/platformsignin"
 )
 
 var operatorGroup = commandGroup{
 	name:    "operator",
-	summary: "Recover a Platform Console operator's account where no operator can sign in",
+	summary: "Recover the sign-in to the Platform Console where no operator can sign in",
 	commands: []command{
+		{name: "enable-password-sign-in", summary: "Turn the password sign-in to the Platform Console back on, for an install whose Google or Microsoft signs no one in", setup: setupOperatorEnablePasswordSignIn},
 		{name: "reset-mfa", summary: "Remove an operator's two-step verification, for one who lost the authenticator and every recovery code", setup: setupOperatorResetMFA},
 		operatorUnlockSignInCommand,
 	},
@@ -28,6 +31,34 @@ func operatorError(err error) error {
 		return fmt.Errorf("--user or --email: %w", err)
 	}
 	return err
+}
+
+func setupOperatorEnablePasswordSignIn(_ *commandFlags) func(context.Context, *commandEnv) error {
+	return func(ctx context.Context, env *commandEnv) error {
+		db, err := env.openPlatformDB()
+		if err != nil {
+			return err
+		}
+		defer db.Close() //nolint:errcheck
+		config, err := platformsignin.Get(ctx, dbmodels.New(db))
+		if err != nil {
+			return err
+		}
+		if !config.PasswordSignInDisabled {
+			_, err = fmt.Fprintln(env.stdout, "The password sign-in to the Platform Console is on already")
+			return err
+		}
+		disabled := false
+		// No secret manager: the save keeps both clients, and seals nothing.
+		if _, err := platformsignin.Save(ctx, db, env.logger, nil, auditlog.SystemPlatformActor, platformsignin.SaveParams{
+			PasswordDisabled: &disabled,
+			ExpectedRevision: config.Revision,
+		}); err != nil {
+			return err
+		}
+		_, err = fmt.Fprintln(env.stdout, "Turned the password sign-in to the Platform Console on")
+		return err
+	}
 }
 
 func setupOperatorResetMFA(f *commandFlags) func(context.Context, *commandEnv) error {
