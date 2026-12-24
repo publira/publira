@@ -8,6 +8,7 @@ import 'package:publira/auth/auth_session.dart';
 import 'package:publira/models/episode_detail.dart';
 import 'package:publira/models/my_purchase.dart';
 import 'package:publira/models/series_item.dart';
+import 'package:publira/purchase/promotion_code.dart';
 import 'package:publira/purchase/purchase_failure.dart';
 import 'package:publira/purchase/purchase_repository.dart';
 import 'package:publira/router.dart';
@@ -463,6 +464,110 @@ void main() {
       expect(purchases.promotionPreviews.single.sales, [saleTwo]);
       expect(said(tester), "This code can't be used on these volumes.");
     });
+
+    testWidgets('leaves a volume the answer has no quote for at its price', (
+      tester,
+    ) async {
+      purchases
+        ..promotionQuotes = {
+          saleOne: const PromotionCodeQuote(listPrice: 350, price: 175),
+          saleTwo: const PromotionCodeQuote(listPrice: 400, price: 200),
+        }
+        ..promotionQuoteLimit = 1;
+      await pumpApp(tester, initialLocation: seriesPath);
+      await applyCode(tester, 'SPRING10');
+
+      expect(purchases.promotionPreviews.single.sales, [saleOne, saleTwo]);
+      expect(said(tester), 'Code SPRING10 applied.');
+      expect(
+        find.descendant(of: buyOne, matching: find.text('Buy for ¥175')),
+        findsOne,
+      );
+      expect(
+        find.descendant(of: buyTwo, matching: find.text('Buy volume')),
+        findsOne,
+      );
+
+      await tester.tap(buyTwo);
+      await tester.pump();
+      await tester.pump();
+
+      expect(purchases.volumeCheckouts, ['volume-2']);
+      expect(purchases.volumePromotionCodes, ['']);
+    });
+
+    testWidgets(
+      'leaves a volume past the most one lookup quotes at its price',
+      (tester) async {
+        final volumes = [
+          for (var number = 1; number <= promotionCodeMaxSales + 1; number++)
+            VolumeItem(
+              id: 'volume-$number',
+              publicId: 'VOLUME${'$number'.padLeft(6, '0')}',
+              title: 'Volume $number',
+              orderIndex: number,
+              price: 350,
+              episodeIds: [fixtureInternalId('${series.id}-ep-$number')],
+            ),
+        ];
+        final sales = [
+          for (final volume in volumes) PromotionCodeSale.volume(volume.id),
+        ];
+        final details = fixtureDetails();
+        final detail = details[series.id]!;
+        details[series.id] = SeriesDetail(
+          series: detail.series,
+          episodes: detail.episodes,
+          volumes: volumes,
+        );
+        catalog = FakeCatalogRepository(
+          series: fixtureSeries,
+          details: details,
+        );
+        purchases.promotionQuotes = {
+          for (final sale in sales)
+            sale: const PromotionCodeQuote(listPrice: 350, price: 175),
+        };
+        await pumpApp(tester, initialLocation: seriesPath);
+        await applyCode(tester, 'SPRING10');
+
+        expect(
+          purchases.promotionPreviews.single.sales,
+          sales.take(promotionCodeMaxSales),
+        );
+
+        Finder buyOf(VolumeItem volume) =>
+            find.byKey(ValueKey('volume-buy-${volume.publicId}'));
+        final last = volumes[promotionCodeMaxSales - 1];
+        final past = volumes[promotionCodeMaxSales];
+        await tester.scrollUntilVisible(
+          buyOf(past),
+          1000,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const ValueKey('series-detail-body')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+
+        expect(
+          find.descendant(of: buyOf(last), matching: find.text('Buy for ¥175')),
+          findsOne,
+        );
+        expect(
+          find.descendant(of: buyOf(past), matching: find.text('Buy volume')),
+          findsOne,
+        );
+
+        await tester.tap(buyOf(past));
+        await tester.pump();
+        await tester.pump();
+
+        expect(purchases.volumeCheckouts, [past.id]);
+        expect(purchases.volumePromotionCodes, ['']);
+      },
+    );
 
     testWidgets('puts the buttons back when a checkout refuses the code', (
       tester,

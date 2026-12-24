@@ -172,6 +172,10 @@ class FakePurchaseRepository implements PurchaseRepository {
   /// it answered as not applying.
   Map<PromotionCodeSale, PromotionCodeQuote> promotionQuotes = const {};
 
+  /// The most quotes [previewPromotionCode] answers, for a test whose answer
+  /// falls short of the sales it asked about.
+  int? promotionQuoteLimit;
+
   /// Thrown by [previewPromotionCode].
   PurchaseFailure? promotionFailure;
 
@@ -226,7 +230,7 @@ class FakePurchaseRepository implements PurchaseRepository {
       throw failure;
     }
     return [
-      for (final sale in sales)
+      for (final sale in sales.take(promotionQuoteLimit ?? sales.length))
         promotionQuotes[sale] ??
             const PromotionCodeQuote(
               listPrice: 0,
