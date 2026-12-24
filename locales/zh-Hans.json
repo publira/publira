@@ -4699,7 +4699,7 @@
         }
       },
       "sign_in": {
-        "description": "让读者除电子邮件地址外，也能用Apple、Google或Microsoft账户登录网站，用Apple或Google账户登录应用。已启用且信息齐全的方式会在保存后不久显示在网站上。Apple密钥和Microsoft客户端密码为只写：再次打开时只显示状态和掩码，不会显示值本身。",
+        "description": "让读者除电子邮件地址外，也能用Apple、Google或Microsoft账户登录网站和应用。已启用且信息齐全的方式会在保存后不久显示在网站上。Apple密钥和Microsoft客户端密码为只写：再次打开时只显示状态和掩码，不会显示值本身。",
         "not_set": "未设置",
         "callback_url": "回调URL",
         "copy_callback_url": "复制回调URL",
@@ -4765,10 +4765,17 @@
           "title": "Microsoft",
           "enabled": "提供通过Microsoft登录",
           "callback_url_description": "请在Microsoft Entra管理中心中，将此地址添加到应用注册的“身份验证”下Web平台的“重定向URI”，并在“隐式授权和混合流”中选中“ID令牌”。Microsoft只会将读者送回其中列出的地址。",
+          "app_redirect_uris": "应用重定向URI",
+          "app_redirect_uris_description": "请在同一应用注册的“身份验证”中，将这些地址添加为“移动和桌面应用程序”的自定义重定向URI。Microsoft只会通过其中列出的地址将读者送回“应用链接”中指定的应用。",
+          "copy_ios_redirect_uri": "复制iOS应用的重定向URI",
+          "copy_android_redirect_uri": "复制Android应用的重定向URI",
           "client_id": "应用程序（客户端）ID",
-          "client_id_description": "Microsoft Entra管理中心中应用注册的“概述”所显示的应用程序（客户端）ID。网站用它登录。",
+          "client_id_description": "Microsoft Entra管理中心中应用注册的“概述”所显示的应用程序（客户端）ID。网站和应用用它登录。",
           "client_secret": "客户端密码",
-          "client_secret_description": "可选：读者登录时不会用到它。请输入密码的值，而不是机密ID。"
+          "client_secret_description": "可选：读者登录时不会用到它。请输入密码的值，而不是机密ID。",
+          "not_offered": {
+            "ios": "未显示。iOS应用只在显示Apple时才一并显示Microsoft，因此iOS应用中要显示通过Apple登录。"
+          }
         },
         "key_text": "或粘贴内容",
         "key_change": "替换",

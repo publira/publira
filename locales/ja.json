@@ -4699,7 +4699,7 @@
         }
       },
       "sign_in": {
-        "description": "読者がメールアドレスに加えて、サイトではApple、Google、Microsoftのアカウントで、アプリではAppleやGoogleのアカウントでログインできるようにします。有効で必要な情報がそろった方法は、保存後まもなくサイトに表示されます。AppleのキーとMicrosoftのクライアントシークレットは書き込み専用です。再表示時は状態とマスクだけが表示され、値そのものは表示されません。",
+        "description": "読者がサイトとアプリに、メールアドレスに加えて、Apple、Google、Microsoftのアカウントでもログインできるようにします。有効で必要な情報がそろった方法は、保存後まもなくサイトに表示されます。AppleのキーとMicrosoftのクライアントシークレットは書き込み専用です。再表示時は状態とマスクだけが表示され、値そのものは表示されません。",
         "not_set": "未設定",
         "callback_url": "コールバックURL",
         "copy_callback_url": "コールバックURLをコピー",
@@ -4765,10 +4765,17 @@
           "title": "Microsoft",
           "enabled": "Microsoftでログインを提供する",
           "callback_url_description": "Microsoft Entra管理センターで、アプリの登録の「認証」にあるWebプラットフォームの「リダイレクトURI」にこのアドレスを追加し、「暗黙的な許可およびハイブリッドフロー」の「IDトークン」を選択してください。Microsoftは登録されたアドレスにしか読者を戻しません。",
+          "app_redirect_uris": "アプリのリダイレクトURI",
+          "app_redirect_uris_description": "同じアプリの登録の「認証」で、「モバイル アプリケーションとデスクトップ アプリケーション」のカスタムのリダイレクトURIとして追加してください。Microsoftは、登録されたアドレスでしか「アプリリンク」で設定したアプリに読者を戻しません。",
+          "copy_ios_redirect_uri": "iOSアプリのリダイレクトURIをコピー",
+          "copy_android_redirect_uri": "AndroidアプリのリダイレクトURIをコピー",
           "client_id": "アプリケーション (クライアント) ID",
-          "client_id_description": "Microsoft Entra管理センターで、アプリの登録の「概要」に表示されるアプリケーション (クライアント) IDです。サイトがこれでログインします。",
+          "client_id_description": "Microsoft Entra管理センターで、アプリの登録の「概要」に表示されるアプリケーション (クライアント) IDです。サイトとアプリがこれでログインします。",
           "client_secret": "クライアントシークレット",
-          "client_secret_description": "任意です。読者のログインには使いません。シークレットIDではなく、シークレットの値を入力してください。"
+          "client_secret_description": "任意です。読者のログインには使いません。シークレットIDではなく、シークレットの値を入力してください。",
+          "not_offered": {
+            "ios": "表示されません。iOSアプリはAppleと一緒にしかMicrosoftを表示しないため、iOSアプリにAppleでサインインが表示されている必要があります。"
+          }
         },
         "key_text": "または内容を貼り付け",
         "key_change": "差し替える",

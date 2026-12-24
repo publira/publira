@@ -24,8 +24,8 @@ export interface SignInOffers {
  * the storefront offers a provider through its Services ID, Web client ID, or
  * application (client) ID (`getTenantSignInClients` in web-storefront), and the
  * app through the clients `offeredProviders` in
- * `mobile/lib/auth/provider_sign_in.dart` picks for its platform. Neither is reachable from here, so a change to one of them changes
- * this as well.
+ * `mobile/lib/auth/provider_sign_in.dart` picks for its platform. Neither is
+ * reachable from here, so a change to one of them changes this as well.
  *
  * `androidApplicationId` is the Android app named under App links, empty where
  * none is named and absent where that read failed. Apple's Android row is left
@@ -56,9 +56,10 @@ export const signInOffers = (
     google: [
       { offered: googleWeb, surface: "site" },
       // The App Store requires Apple beside any other third-party sign-in, so
-      // the iOS app shows Google only where it shows Apple. The app also has
-      // to be built with this client, which the console cannot see, so the
-      // form words this row as conditional on the build.
+      // the iOS app shows Google and Microsoft only where it shows Apple. For
+      // Google the app also has to be built with this client, which the
+      // console cannot see, so the form words this row as conditional on the
+      // build.
       {
         offered: google.ready && google.iosClientId !== "" && appleIos,
         surface: "ios",
@@ -67,6 +68,11 @@ export const signInOffers = (
       // client ID.
       { offered: googleWeb, surface: "android" },
     ],
-    microsoft: [{ offered: microsoft.ready, surface: "site" }],
+    // Every client signs in to Microsoft with the one application (client) ID.
+    microsoft: [
+      { offered: microsoft.ready, surface: "site" },
+      { offered: microsoft.ready && appleIos, surface: "ios" },
+      { offered: microsoft.ready, surface: "android" },
+    ],
   };
 };

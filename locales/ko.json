@@ -4699,7 +4699,7 @@
         }
       },
       "sign_in": {
-        "description": "독자가 이메일 주소뿐 아니라 사이트에서는 Apple, Google, Microsoft 계정으로, 앱에서는 Apple이나 Google 계정으로도 로그인할 수 있게 합니다. 켜져 있고 필요한 정보가 모두 있는 방법은 저장 직후 사이트에 표시됩니다. Apple 키와 Microsoft 클라이언트 암호는 쓰기 전용입니다. 다시 열면 상태와 마스크만 보이며 값 자체는 표시되지 않습니다.",
+        "description": "독자가 사이트와 앱에서 이메일 주소뿐 아니라 Apple, Google, Microsoft 계정으로도 로그인할 수 있게 합니다. 켜져 있고 필요한 정보가 모두 있는 방법은 저장 직후 사이트에 표시됩니다. Apple 키와 Microsoft 클라이언트 암호는 쓰기 전용입니다. 다시 열면 상태와 마스크만 보이며 값 자체는 표시되지 않습니다.",
         "not_set": "미설정",
         "callback_url": "콜백 URL",
         "copy_callback_url": "콜백 URL 복사",
@@ -4765,10 +4765,17 @@
           "title": "Microsoft",
           "enabled": "Microsoft로 로그인 제공",
           "callback_url_description": "Microsoft Entra 관리 센터에서 앱 등록의 인증에 있는 웹 플랫폼의 리디렉션 URI에 이 주소를 추가하고, 암시적 허용 및 하이브리드 흐름에서 ID 토큰을 선택해 주세요. Microsoft는 등록된 주소로만 독자를 돌려보냅니다.",
+          "app_redirect_uris": "앱 리디렉션 URI",
+          "app_redirect_uris_description": "같은 앱 등록의 인증에서 모바일 및 데스크톱 애플리케이션의 사용자 지정 리디렉션 URI로 추가해 주세요. Microsoft는 등록된 주소로만 독자를 '앱 링크'에서 설정한 앱으로 돌려보냅니다.",
+          "copy_ios_redirect_uri": "iOS 앱의 리디렉션 URI 복사",
+          "copy_android_redirect_uri": "Android 앱의 리디렉션 URI 복사",
           "client_id": "애플리케이션(클라이언트) ID",
-          "client_id_description": "Microsoft Entra 관리 센터에서 앱 등록의 개요에 표시되는 애플리케이션(클라이언트) ID입니다. 사이트가 이 값으로 로그인합니다.",
+          "client_id_description": "Microsoft Entra 관리 센터에서 앱 등록의 개요에 표시되는 애플리케이션(클라이언트) ID입니다. 사이트와 앱이 이 값으로 로그인합니다.",
           "client_secret": "클라이언트 암호",
-          "client_secret_description": "선택 사항입니다. 독자의 로그인에는 사용하지 않습니다. 비밀 ID가 아니라 암호의 값을 입력하세요."
+          "client_secret_description": "선택 사항입니다. 독자의 로그인에는 사용하지 않습니다. 비밀 ID가 아니라 암호의 값을 입력하세요.",
+          "not_offered": {
+            "ios": "표시되지 않습니다. iOS 앱은 Microsoft를 Apple과 함께일 때만 표시하므로, iOS 앱에 Apple로 로그인이 표시되어야 합니다."
+          }
         },
         "key_text": "또는 내용 붙여넣기",
         "key_change": "교체",

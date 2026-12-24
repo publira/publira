@@ -258,7 +258,8 @@ describe("TenantSignInSettingsForm", () => {
     expect(screen.getByText("Site")).toBeDefined();
     expect(screen.getByText("iOS app")).toBeDefined();
     expect(screen.getByText("Android app")).toBeDefined();
-    expect(screen.getByText(failure)).toBeDefined();
+    // Apple's Android row, and Microsoft's redirect URIs.
+    expect(screen.getAllByText(failure)).toHaveLength(2);
   });
 
   it("posts a removal until the operator keeps the key again", async () => {
@@ -303,7 +304,7 @@ describe("TenantSignInSettingsForm", () => {
     expect(posted("apple_team_id")).toBe("ABCDE12345");
   });
 
-  it("shows Microsoft's app registration, its secret only as a mask, and the site as its one surface", async () => {
+  it("shows Microsoft's app registration, its secret only as a mask, and where its button shows", async () => {
     await renderForm(
       <TenantSignInSettingsForm
         callbackUrls={{
@@ -325,8 +326,96 @@ describe("TenantSignInSettingsForm", () => {
       screen.getByText("https://comics.example/api/v1/auth/microsoft/callback")
     ).toBeDefined();
     expect(screen.getByText("Site")).toBeDefined();
-    expect(screen.queryByText("iOS app")).toBeNull();
-    expect(screen.queryByText("Android app")).toBeNull();
+    expect(screen.getByText("Android app")).toBeDefined();
+    expect(screen.getAllByText("Shown")).toHaveLength(2);
+    expect(screen.getByText("iOS app")).toBeDefined();
+    expect(
+      screen.getByText(
+        "Not shown. The iOS app shows Microsoft only beside Apple, so it needs Sign in with Apple shown in the iOS app."
+      )
+    ).toBeDefined();
+  });
+
+  it("shows the redirect URI of each app named under App links", async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    await renderForm(
+      <TenantSignInSettingsForm
+        appRedirectUris={{
+          android: "msauth://com.example.comics/auth",
+          ios: "msauth.com.example.reader://auth",
+        }}
+        initialSettings={unsetSettings}
+        tenantId="TENANT001"
+      />
+    );
+
+    expect(screen.getByText("msauth.com.example.reader://auth")).toBeDefined();
+    expect(screen.getByText("msauth://com.example.comics/auth")).toBeDefined();
+    expect(screen.getByText(/Mobile and desktop applications/u)).toBeDefined();
+
+    await act(() => {
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Copy the Android app's redirect URI",
+        })
+      );
+    });
+    expect(writeText).toHaveBeenLastCalledWith(
+      "msauth://com.example.comics/auth"
+    );
+
+    await act(() => {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Copy the iOS app's redirect URI" })
+      );
+    });
+    expect(writeText).toHaveBeenLastCalledWith(
+      "msauth.com.example.reader://auth"
+    );
+  });
+
+  it("shows no redirect URI for an app App links does not name", async () => {
+    await renderForm(
+      <TenantSignInSettingsForm
+        appRedirectUris={{ ios: "msauth.com.example.reader://auth" }}
+        initialSettings={unsetSettings}
+        tenantId="TENANT001"
+      />
+    );
+
+    expect(screen.getByText("App redirect URIs")).toBeDefined();
+    expect(
+      screen.queryByRole("button", {
+        name: "Copy the Android app's redirect URI",
+      })
+    ).toBeNull();
+
+    cleanup();
+    await renderForm(
+      <TenantSignInSettingsForm
+        appRedirectUris={{}}
+        initialSettings={unsetSettings}
+        tenantId="TENANT001"
+      />
+    );
+
+    expect(screen.queryByText("App redirect URIs")).toBeNull();
+  });
+
+  it("says why the redirect URIs are missing when App links could not be read", async () => {
+    await renderForm(
+      <TenantSignInSettingsForm
+        appLinksErrorMessage="Could not load the app links. Please try again later."
+        initialSettings={unsetSettings}
+        tenantId="TENANT001"
+      />
+    );
+
+    expect(screen.getByText("App redirect URIs")).toBeDefined();
+    expect(
+      screen.getByText("Could not load the app links. Please try again later.")
+    ).toBeDefined();
   });
 
   it("replaces, removes, or keeps the stored Microsoft client secret", async () => {

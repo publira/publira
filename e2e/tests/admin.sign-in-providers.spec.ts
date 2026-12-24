@@ -237,6 +237,13 @@ test.describe("sign-in providers", () => {
     await expect(status(page, "Apple", "Offered")).toBeVisible();
     await expect(status(page, "Google", "Offered")).toBeVisible();
     await expect(status(page, "Microsoft", "Offered")).toBeVisible();
+    // App links names an iOS app alone on this tenant.
+    await expect(
+      page.getByText(
+        `msauth.${SIGN_IN_PROVIDERS_TENANT.iosBundleIdentifier}://auth`
+      )
+    ).toBeVisible();
+    await expect(page.getByText("msauth://")).toHaveCount(0);
     expect(storedApple()).toBe(
       `true|${SERVICES_ID}|ABCDE12345|2X9R4HXF34|enc:`
     );
