@@ -57,6 +57,9 @@ void main() {
       ..googleSignIn = pb.TenantGoogleSignIn(
         webClientId: '1-web.apps.googleusercontent.com',
         iosClientId: '1-ios.apps.googleusercontent.com',
+      )
+      ..microsoftSignIn = pb.TenantMicrosoftSignIn(
+        clientId: '11111111-2222-3333-4444-555555555555',
       );
     await server.start();
     auth = HttpAuthRepository(
@@ -112,12 +115,14 @@ void main() {
           webClientId: '1-web.apps.googleusercontent.com',
           iosClientId: '1-ios.apps.googleusercontent.com',
         ),
+        microsoftClientId: '11111111-2222-3333-4444-555555555555',
       ),
     );
 
     server
       ..appleSignIn = null
       ..googleSignIn = null
+      ..microsoftSignIn = null
       ..iosAppBundleIdentifier = null;
     expect(await auth.readSignInProviders(), SignInProviders.none);
   });
@@ -189,6 +194,38 @@ void main() {
     expect(sent.authorizationCode, 'apple-code');
     expect(sent.name, 'Taylor Reader');
     expect(sent.hasRedirectUri(), isFalse);
+  });
+
+  test('a Microsoft account that carries no address links, signs in, and '
+      'unlinks', () async {
+    const microsoft = pb.IdentityProvider.IDENTITY_PROVIDER_MICROSOFT;
+    ProviderCredential issue(String nonce) {
+      server.idTokens['microsoft-$nonce'] = FixtureIdToken(
+        provider: microsoft,
+        subject: 'microsoft-subject',
+        email: '',
+        nonce: nonce,
+      );
+      return ProviderCredential(
+        provider: IdentityProvider.microsoft,
+        idToken: 'microsoft-$nonce',
+        nonce: nonce,
+      );
+    }
+
+    await auth.linkIdentity(member, issue('link'));
+    final linked = (await auth.readLinkedIdentities(member)).identities.single;
+    expect(linked.provider, IdentityProvider.microsoft);
+    expect(linked.email, isEmpty);
+
+    final session = await auth.signInWithProvider(issue('sign-in'));
+    expect(session.userPublicId, ConnectFixtureServer.memberPublicId);
+    final sent = server.requestsOf(pb.LoginWithIdTokenRequest.new).single;
+    expect(sent.provider, microsoft);
+    expect(sent.nonce, 'sign-in');
+
+    await auth.unlinkIdentity(member, IdentityProvider.microsoft, password);
+    expect((await auth.readLinkedIdentities(member)).identities, isEmpty);
   });
 
   test('signInWithProvider holds the icon the account shows', () async {

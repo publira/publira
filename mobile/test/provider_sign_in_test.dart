@@ -160,6 +160,25 @@ void main() {
       );
     });
 
+    test('Android offers Microsoft wherever the tenant does, and iOS only '
+        'beside Apple', () {
+      const microsoft = SignInProviders(microsoftClientId: 'microsoft-client');
+      const besideApple = SignInProviders(
+        apple: true,
+        appleBundleIdentifier: 'com.example.reader',
+        microsoftClientId: 'microsoft-client',
+      );
+
+      expect(offered(microsoft, TargetPlatform.android), [
+        IdentityProvider.microsoft,
+      ]);
+      expect(offered(microsoft, TargetPlatform.iOS), isEmpty);
+      expect(offered(besideApple, TargetPlatform.iOS), [
+        IdentityProvider.apple,
+        IdentityProvider.microsoft,
+      ]);
+    });
+
     test('other platforms offer none', () {
       expect(offered(both, TargetPlatform.linux), isEmpty);
     });
@@ -213,6 +232,25 @@ void main() {
       expect(find.text('Continue with Apple'), findsOneWidget);
       expect(find.text('Continue with Google'), findsOneWidget);
       expect(find.text('or'), findsOneWidget);
+    });
+
+    testWidgets('offers Microsoft in words alone and signs in with it', (
+      tester,
+    ) async {
+      providerSignIn.providers = const [IdentityProvider.microsoft];
+      await pumpApp(tester);
+      final button = find.byKey(const ValueKey('sign-in-with-microsoft'));
+      await pumpUntilFound(tester, button);
+      expect(find.text('Continue with Microsoft'), findsOneWidget);
+      expect(
+        find.descendant(of: button, matching: find.byType(Image)),
+        findsNothing,
+      );
+
+      await tapVisible(tester, button);
+      await pumpUntilTrue(tester, () => auth.isSignedIn);
+
+      expect(providerSignIn.requested, [IdentityProvider.microsoft]);
     });
 
     testWidgets('offers none where this run has no provider sign-in', (
@@ -491,6 +529,29 @@ void main() {
       );
     });
 
+    testWidgets('a linked account that carries no address shows only when it '
+        'was linked', (tester) async {
+      repository.identities = [
+        LinkedIdentity(
+          provider: IdentityProvider.microsoft,
+          email: '',
+          linkedAt: DateTime.utc(2026, 1, 2),
+        ),
+      ];
+      await pumpApp(tester, initialLocation: AppRoutes.accountLinkedAccounts);
+      final row = find.byKey(const ValueKey('linked-account-microsoft'));
+      await pumpUntilFound(tester, row);
+
+      expect(
+        find.descendant(of: row, matching: find.text('Microsoft')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: row, matching: find.textContaining('\n')),
+        findsNothing,
+      );
+    });
+
     testWidgets('an unlink refused for too many attempts says to wait', (
       tester,
     ) async {
@@ -529,7 +590,10 @@ void main() {
         find.byKey(const ValueKey('linked-account-link-apple')),
       );
 
-      expect(find.text('Not linked'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('linked-account-link-microsoft')),
+        findsOneWidget,
+      );
       expect(
         find.byKey(const ValueKey('linked-account-unlink-google')),
         findsOneWidget,

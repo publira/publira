@@ -1101,6 +1101,11 @@ final class AppMessages {
     return _format('mobile.change_email.with_google');
   }
 
+  /// `mobile.change_email.with_microsoft`
+  String get changeEmailWithMicrosoft {
+    return _format('mobile.change_email.with_microsoft');
+  }
+
   /// `mobile.change_email.with_passkey`
   String get changeEmailWithPasskey {
     return _format('mobile.change_email.with_passkey');
@@ -2367,6 +2372,11 @@ final class AppMessages {
   /// `mobile.delete_account.with_google`
   String get deleteAccountWithGoogle {
     return _format('mobile.delete_account.with_google');
+  }
+
+  /// `mobile.delete_account.with_microsoft`
+  String get deleteAccountWithMicrosoft {
+    return _format('mobile.delete_account.with_microsoft');
   }
 
   /// `mobile.delete_account.with_passkey`
@@ -4322,6 +4332,11 @@ final class AppMessages {
     return _format('mobile.sign_in.continue_with_google');
   }
 
+  /// `mobile.sign_in.continue_with_microsoft`
+  String get signInContinueWithMicrosoft {
+    return _format('mobile.sign_in.continue_with_microsoft');
+  }
+
   /// `mobile.sign_in.divider`
   String get signInDivider {
     return _format('mobile.sign_in.divider');
@@ -4480,6 +4495,11 @@ final class AppMessages {
   /// `mobile.step_confirmation.with_google`
   String get stepConfirmationWithGoogle {
     return _format('mobile.step_confirmation.with_google');
+  }
+
+  /// `mobile.step_confirmation.with_microsoft`
+  String get stepConfirmationWithMicrosoft {
+    return _format('mobile.step_confirmation.with_microsoft');
   }
 
   /// `mobile.step_confirmation.with_passkey`
@@ -4700,6 +4720,11 @@ final class AppMessages {
   /// `mobile.two_step_verification.disable_with_google`
   String get twoStepVerificationDisableWithGoogle {
     return _format('mobile.two_step_verification.disable_with_google');
+  }
+
+  /// `mobile.two_step_verification.disable_with_microsoft`
+  String get twoStepVerificationDisableWithMicrosoft {
+    return _format('mobile.two_step_verification.disable_with_microsoft');
   }
 
   /// `mobile.two_step_verification.disable_with_passkey`
@@ -5377,6 +5402,7 @@ const _jaSources = <String, String>{
   'mobile.change_email.title': 'メールアドレス変更',
   'mobile.change_email.with_apple': 'Appleで確認',
   'mobile.change_email.with_google': 'Googleで確認',
+  'mobile.change_email.with_microsoft': 'Microsoftで確認',
   'mobile.change_email.with_passkey': 'パスキーで確認',
   'mobile.change_password.changed': 'パスワードを変更しました。他の端末はログアウトされました。',
   'mobile.change_password.current_label': '現在のパスワード',
@@ -5649,6 +5675,7 @@ const _jaSources = <String, String>{
   'mobile.delete_account.title': 'アカウントを削除',
   'mobile.delete_account.with_apple': 'Appleで確認',
   'mobile.delete_account.with_google': 'Googleで確認',
+  'mobile.delete_account.with_microsoft': 'Microsoftで確認',
   'mobile.delete_account.with_passkey': 'パスキーで確認',
   'mobile.downloads.clear': 'すべて削除',
   'mobile.downloads.clear_confirm': 'すべて削除',
@@ -5723,8 +5750,9 @@ const _jaSources = <String, String>{
   'mobile.library.continue_empty': '読みかけの作品はまだありません。エピソードを読み始めると、ここに表示されます。',
   'mobile.library.continue_sign_in_prompt': 'ログインすると、読みかけの作品を確認できます。',
   'mobile.library.title': '本棚',
-  'mobile.linked_accounts.description': 'ログインに使えるAppleとGoogleのアカウントです。',
-  'mobile.linked_accounts.empty': '連携しているAppleやGoogleのアカウントはありません。',
+  'mobile.linked_accounts.description':
+      'ログインに使えるApple、Google、Microsoftのアカウントです。',
+  'mobile.linked_accounts.empty': '連携しているApple、Google、Microsoftのアカウントはありません。',
   'mobile.linked_accounts.last': 'このアカウントにはパスワードもパスキーもないため、最後の連携アカウントは解除できません。',
   'mobile.linked_accounts.link': '連携する',
   'mobile.linked_accounts.link_already_linked':
@@ -6073,6 +6101,7 @@ const _jaSources = <String, String>{
       'このアカウントは停止されているため、ログインできません。詳しくはこのサイトの運営者にお問い合わせください。',
   'mobile.sign_in.continue_with_apple': 'Appleで続ける',
   'mobile.sign_in.continue_with_google': 'Googleで続ける',
+  'mobile.sign_in.continue_with_microsoft': 'Microsoftで続ける',
   'mobile.sign_in.divider': 'または',
   'mobile.sign_in.email_not_verified': 'メールアドレスの確認が完了していません。確認メールのリンクを開いてください。',
   'mobile.sign_in.failed': 'ログインできませんでした',
@@ -6110,6 +6139,7 @@ const _jaSources = <String, String>{
   'mobile.step_confirmation.unconfirmed': 'ログインを確認できませんでした。もう一度お試しください。',
   'mobile.step_confirmation.with_apple': 'Appleで確認',
   'mobile.step_confirmation.with_google': 'Googleで確認',
+  'mobile.step_confirmation.with_microsoft': 'Microsoftで確認',
   'mobile.step_confirmation.with_passkey': 'パスキーで確認',
   'mobile.step_confirmation.without_password':
       'アカウントにパスワードがありません。パスキーか連携アカウントで確認してください。',
@@ -6151,7 +6181,7 @@ const _jaSources = <String, String>{
       '認証アプリの6桁のコードか、リカバリーコードを1つ入力します。',
   'mobile.two_step_verification.confirm': '2段階認証を有効にする',
   'mobile.two_step_verification.description':
-      'パスワードでのログインや、AppleまたはGoogleでのログインのあとに、認証アプリのコードを求めます。パスキーでのログインではコードを求めません。',
+      'パスワードでのログインや、Apple、Google、Microsoftでのログインのあとに、認証アプリのコードを求めます。パスキーでのログインではコードを求めません。',
   'mobile.two_step_verification.disable': '無効にする',
   'mobile.two_step_verification.disable_description':
       'ログインでコードを求めなくなります。確認のため、認証アプリのコードかリカバリーコードを入力してください。',
@@ -6164,6 +6194,7 @@ const _jaSources = <String, String>{
       'ログインを確認できませんでした。もう一度お試しください。',
   'mobile.two_step_verification.disable_with_apple': 'Appleで無効にする',
   'mobile.two_step_verification.disable_with_google': 'Googleで無効にする',
+  'mobile.two_step_verification.disable_with_microsoft': 'Microsoftで無効にする',
   'mobile.two_step_verification.disable_with_passkey': 'パスキーで無効にする',
   'mobile.two_step_verification.disabled': '2段階認証を無効にしました。',
   'mobile.two_step_verification.done': '完了',
@@ -6553,6 +6584,7 @@ const _enSources = <String, String>{
   'mobile.change_email.title': 'Change email address',
   'mobile.change_email.with_apple': 'Confirm with Apple',
   'mobile.change_email.with_google': 'Confirm with Google',
+  'mobile.change_email.with_microsoft': 'Confirm with Microsoft',
   'mobile.change_email.with_passkey': 'Confirm with a passkey',
   'mobile.change_password.changed':
       'Your password has been changed. Your other devices have been signed out.',
@@ -6871,6 +6903,7 @@ const _enSources = <String, String>{
   'mobile.delete_account.title': 'Delete account',
   'mobile.delete_account.with_apple': 'Confirm with Apple',
   'mobile.delete_account.with_google': 'Confirm with Google',
+  'mobile.delete_account.with_microsoft': 'Confirm with Microsoft',
   'mobile.delete_account.with_passkey': 'Confirm with a passkey',
   'mobile.downloads.clear': 'Clear all',
   'mobile.downloads.clear_confirm': 'Clear all',
@@ -6959,8 +6992,9 @@ const _enSources = <String, String>{
       'Sign in to see the series you are in the middle of.',
   'mobile.library.title': 'Library',
   'mobile.linked_accounts.description':
-      'The Apple and Google accounts you can sign in with.',
-  'mobile.linked_accounts.empty': 'No Apple or Google account is linked.',
+      'The Apple, Google, and Microsoft accounts you can sign in with.',
+  'mobile.linked_accounts.empty':
+      'No Apple, Google, or Microsoft account is linked.',
   'mobile.linked_accounts.last':
       'Your account has no password or passkey, so the last linked account stays linked.',
   'mobile.linked_accounts.link': 'Link',
@@ -7364,6 +7398,7 @@ const _enSources = <String, String>{
       'This account has been suspended and cannot sign in. Contact the people who run this site for details.',
   'mobile.sign_in.continue_with_apple': 'Continue with Apple',
   'mobile.sign_in.continue_with_google': 'Continue with Google',
+  'mobile.sign_in.continue_with_microsoft': 'Continue with Microsoft',
   'mobile.sign_in.divider': 'or',
   'mobile.sign_in.email_not_verified':
       'Your email address has not been confirmed yet. Open the link in the confirmation email.',
@@ -7409,6 +7444,7 @@ const _enSources = <String, String>{
       'Your sign-in could not be confirmed. Try again.',
   'mobile.step_confirmation.with_apple': 'Confirm with Apple',
   'mobile.step_confirmation.with_google': 'Confirm with Google',
+  'mobile.step_confirmation.with_microsoft': 'Confirm with Microsoft',
   'mobile.step_confirmation.with_passkey': 'Confirm with a passkey',
   'mobile.step_confirmation.without_password':
       'Your account has no password. Confirm with a passkey or a linked account.',
@@ -7458,7 +7494,7 @@ const _enSources = <String, String>{
       'Enter the 6-digit code from your authenticator app, or one of your recovery codes.',
   'mobile.two_step_verification.confirm': 'Turn on two-step verification',
   'mobile.two_step_verification.description':
-      'Ask for a code from an authenticator app after your password, or after you sign in with Apple or Google. Signing in with a passkey asks for no code.',
+      'Ask for a code from an authenticator app after your password, or after you sign in with Apple, Google, or Microsoft. Signing in with a passkey asks for no code.',
   'mobile.two_step_verification.disable': 'Turn off',
   'mobile.two_step_verification.disable_description':
       'Signing in will no longer ask for a code. To confirm, enter a code from your authenticator app or one of your recovery codes.',
@@ -7472,6 +7508,8 @@ const _enSources = <String, String>{
       'Your sign-in could not be confirmed. Please try again.',
   'mobile.two_step_verification.disable_with_apple': 'Turn off with Apple',
   'mobile.two_step_verification.disable_with_google': 'Turn off with Google',
+  'mobile.two_step_verification.disable_with_microsoft':
+      'Turn off with Microsoft',
   'mobile.two_step_verification.disable_with_passkey':
       'Turn off with a passkey',
   'mobile.two_step_verification.disabled': 'Two-step verification is now off.',
@@ -7827,6 +7865,7 @@ const _koSources = <String, String>{
   'mobile.change_email.title': '이메일 주소 변경',
   'mobile.change_email.with_apple': 'Apple로 확인',
   'mobile.change_email.with_google': 'Google로 확인',
+  'mobile.change_email.with_microsoft': 'Microsoft로 확인',
   'mobile.change_email.with_passkey': '패스키로 확인',
   'mobile.change_password.changed': '비밀번호를 변경했습니다. 다른 기기는 로그아웃되었습니다.',
   'mobile.change_password.current_label': '현재 비밀번호',
@@ -8105,6 +8144,7 @@ const _koSources = <String, String>{
   'mobile.delete_account.title': '계정 삭제',
   'mobile.delete_account.with_apple': 'Apple로 확인',
   'mobile.delete_account.with_google': 'Google로 확인',
+  'mobile.delete_account.with_microsoft': 'Microsoft로 확인',
   'mobile.delete_account.with_passkey': '패스키로 확인',
   'mobile.downloads.clear': '모두 삭제',
   'mobile.downloads.clear_confirm': '모두 삭제',
@@ -8184,8 +8224,9 @@ const _koSources = <String, String>{
       '아직 읽고 있는 작품이 없습니다. 에피소드를 읽기 시작하면 여기에 표시됩니다.',
   'mobile.library.continue_sign_in_prompt': '로그인하면 읽고 있는 작품을 볼 수 있습니다.',
   'mobile.library.title': '보관함',
-  'mobile.linked_accounts.description': '로그인에 사용할 수 있는 Apple 및 Google 계정입니다.',
-  'mobile.linked_accounts.empty': '연결된 Apple 또는 Google 계정이 없습니다.',
+  'mobile.linked_accounts.description':
+      '로그인에 사용할 수 있는 Apple, Google 및 Microsoft 계정입니다.',
+  'mobile.linked_accounts.empty': '연결된 Apple, Google 또는 Microsoft 계정이 없습니다.',
   'mobile.linked_accounts.last':
       '이 계정에는 비밀번호도 패스키도 없어 마지막으로 연결된 계정은 해제할 수 없습니다.',
   'mobile.linked_accounts.link': '연결',
@@ -8542,6 +8583,7 @@ const _koSources = <String, String>{
       '이 계정은 정지되어 로그인할 수 없습니다. 자세한 내용은 이 사이트 운영자에게 문의해 주세요.',
   'mobile.sign_in.continue_with_apple': 'Apple로 계속하기',
   'mobile.sign_in.continue_with_google': 'Google로 계속하기',
+  'mobile.sign_in.continue_with_microsoft': 'Microsoft로 계속하기',
   'mobile.sign_in.divider': '또는',
   'mobile.sign_in.email_not_verified':
       '이메일 주소 확인이 완료되지 않았습니다. 확인 메일의 링크를 열어 주세요.',
@@ -8579,6 +8621,7 @@ const _koSources = <String, String>{
   'mobile.step_confirmation.unconfirmed': '로그인을 확인하지 못했습니다. 다시 시도해 주세요.',
   'mobile.step_confirmation.with_apple': 'Apple로 확인',
   'mobile.step_confirmation.with_google': 'Google로 확인',
+  'mobile.step_confirmation.with_microsoft': 'Microsoft로 확인',
   'mobile.step_confirmation.with_passkey': '패스키로 확인',
   'mobile.step_confirmation.without_password':
       '계정에 비밀번호가 없습니다. 패스키나 연결된 계정으로 확인해 주세요.',
@@ -8619,7 +8662,7 @@ const _koSources = <String, String>{
       '인증 앱의 6자리 코드나 복구 코드 하나를 입력합니다.',
   'mobile.two_step_verification.confirm': '2단계 인증 켜기',
   'mobile.two_step_verification.description':
-      '비밀번호로 로그인하거나 Apple 또는 Google로 로그인한 뒤 인증 앱의 코드를 요구합니다. 패스키로 로그인할 때는 코드를 요구하지 않습니다.',
+      '비밀번호로 로그인하거나 Apple, Google 또는 Microsoft로 로그인한 뒤 인증 앱의 코드를 요구합니다. 패스키로 로그인할 때는 코드를 요구하지 않습니다.',
   'mobile.two_step_verification.disable': '끄기',
   'mobile.two_step_verification.disable_description':
       '로그인할 때 더 이상 코드를 요구하지 않습니다. 확인을 위해 인증 앱의 코드나 복구 코드를 입력해 주세요.',
@@ -8632,6 +8675,7 @@ const _koSources = <String, String>{
       '로그인을 확인하지 못했습니다. 다시 시도해 주세요.',
   'mobile.two_step_verification.disable_with_apple': 'Apple로 끄기',
   'mobile.two_step_verification.disable_with_google': 'Google로 끄기',
+  'mobile.two_step_verification.disable_with_microsoft': 'Microsoft로 끄기',
   'mobile.two_step_verification.disable_with_passkey': '패스키로 끄기',
   'mobile.two_step_verification.disabled': '2단계 인증을 껐습니다.',
   'mobile.two_step_verification.done': '완료',
@@ -8942,6 +8986,7 @@ const _zhHansSources = <String, String>{
   'mobile.change_email.title': '变更邮箱地址',
   'mobile.change_email.with_apple': '通过Apple确认',
   'mobile.change_email.with_google': '通过Google确认',
+  'mobile.change_email.with_microsoft': '通过Microsoft确认',
   'mobile.change_email.with_passkey': '使用通行密钥确认',
   'mobile.change_password.changed': '您的密码已变更。您其他设备上的登录已退出。',
   'mobile.change_password.current_label': '当前密码',
@@ -9195,6 +9240,7 @@ const _zhHansSources = <String, String>{
   'mobile.delete_account.title': '注销账户',
   'mobile.delete_account.with_apple': '通过Apple确认',
   'mobile.delete_account.with_google': '通过Google确认',
+  'mobile.delete_account.with_microsoft': '通过Microsoft确认',
   'mobile.delete_account.with_passkey': '使用通行密钥确认',
   'mobile.downloads.clear': '全部删除',
   'mobile.downloads.clear_confirm': '全部删除',
@@ -9267,8 +9313,8 @@ const _zhHansSources = <String, String>{
   'mobile.library.continue_empty': '您还没有正在阅读的作品。开始阅读章节后，会显示在这里。',
   'mobile.library.continue_sign_in_prompt': '登录后即可查看您正在阅读的作品。',
   'mobile.library.title': '书架',
-  'mobile.linked_accounts.description': '可用于登录的Apple和Google账户。',
-  'mobile.linked_accounts.empty': '没有关联的Apple或Google账户。',
+  'mobile.linked_accounts.description': '可用于登录的Apple、Google和Microsoft账户。',
+  'mobile.linked_accounts.empty': '没有关联的Apple、Google或Microsoft账户。',
   'mobile.linked_accounts.last': '您的账户没有密码，也没有通行密钥，因此无法解除最后一个关联的账户。',
   'mobile.linked_accounts.link': '关联',
   'mobile.linked_accounts.link_already_linked':
@@ -9584,6 +9630,7 @@ const _zhHansSources = <String, String>{
   'mobile.sign_in.account_suspended': '此账户已被暂停，无法登录。详情请联系本站点的运营者。',
   'mobile.sign_in.continue_with_apple': '通过Apple继续',
   'mobile.sign_in.continue_with_google': '通过Google继续',
+  'mobile.sign_in.continue_with_microsoft': '通过Microsoft继续',
   'mobile.sign_in.divider': '或',
   'mobile.sign_in.email_not_verified': '您的邮箱地址尚未确认。请打开确认邮件中的链接。',
   'mobile.sign_in.failed': '无法登录。',
@@ -9616,6 +9663,7 @@ const _zhHansSources = <String, String>{
   'mobile.step_confirmation.unconfirmed': '无法确认您的登录。请重试。',
   'mobile.step_confirmation.with_apple': '使用Apple确认',
   'mobile.step_confirmation.with_google': '使用Google确认',
+  'mobile.step_confirmation.with_microsoft': '使用Microsoft确认',
   'mobile.step_confirmation.with_passkey': '使用通行密钥确认',
   'mobile.step_confirmation.without_password': '您的账户没有密码。请使用通行密钥或关联账户确认。',
   'mobile.step_confirmation.wrong_password': '密码不正确。',
@@ -9654,7 +9702,7 @@ const _zhHansSources = <String, String>{
       '请输入身份验证器应用显示的6位验证码，或您的某个恢复码。',
   'mobile.two_step_verification.confirm': '开启两步验证',
   'mobile.two_step_verification.description':
-      '使用密码登录，或通过Apple或Google登录之后，要求输入身份验证器应用中的验证码。使用通行密钥登录时不要求验证码。',
+      '使用密码登录，或通过Apple、Google或Microsoft登录之后，要求输入身份验证器应用中的验证码。使用通行密钥登录时不要求验证码。',
   'mobile.two_step_verification.disable': '关闭',
   'mobile.two_step_verification.disable_description':
       '登录时将不再要求输入验证码。请输入身份验证器应用中的验证码或某个恢复码以确认。',
@@ -9665,6 +9713,7 @@ const _zhHansSources = <String, String>{
   'mobile.two_step_verification.disable_unconfirmed': '无法确认您的登录。请重试。',
   'mobile.two_step_verification.disable_with_apple': '通过Apple关闭',
   'mobile.two_step_verification.disable_with_google': '通过Google关闭',
+  'mobile.two_step_verification.disable_with_microsoft': '通过Microsoft关闭',
   'mobile.two_step_verification.disable_with_passkey': '使用通行密钥关闭',
   'mobile.two_step_verification.disabled': '两步验证现已关闭。',
   'mobile.two_step_verification.done': '完成',
@@ -9964,6 +10013,7 @@ const _zhHantSources = <String, String>{
   'mobile.change_email.title': '變更電子郵件地址',
   'mobile.change_email.with_apple': '透過Apple確認',
   'mobile.change_email.with_google': '透過Google確認',
+  'mobile.change_email.with_microsoft': '透過Microsoft確認',
   'mobile.change_email.with_passkey': '使用通行金鑰確認',
   'mobile.change_password.changed': '您的密碼已變更。您其他裝置上的登入已登出。',
   'mobile.change_password.current_label': '目前的密碼',
@@ -10218,6 +10268,7 @@ const _zhHantSources = <String, String>{
   'mobile.delete_account.title': '刪除帳戶',
   'mobile.delete_account.with_apple': '透過Apple確認',
   'mobile.delete_account.with_google': '透過Google確認',
+  'mobile.delete_account.with_microsoft': '透過Microsoft確認',
   'mobile.delete_account.with_passkey': '使用通行金鑰確認',
   'mobile.downloads.clear': '全部刪除',
   'mobile.downloads.clear_confirm': '全部刪除',
@@ -10290,8 +10341,8 @@ const _zhHantSources = <String, String>{
   'mobile.library.continue_empty': '您還沒有正在閱讀的作品。開始閱讀章節後，就會顯示在這裡。',
   'mobile.library.continue_sign_in_prompt': '登入後即可查看您正在閱讀的作品。',
   'mobile.library.title': '書架',
-  'mobile.linked_accounts.description': '可用於登入的Apple和Google帳戶。',
-  'mobile.linked_accounts.empty': '沒有已連結的Apple或Google帳戶。',
+  'mobile.linked_accounts.description': '可用於登入的Apple、Google和Microsoft帳戶。',
+  'mobile.linked_accounts.empty': '沒有已連結的Apple、Google或Microsoft帳戶。',
   'mobile.linked_accounts.last': '您的帳戶沒有密碼，也沒有通行金鑰，因此無法解除最後一個已連結的帳戶。',
   'mobile.linked_accounts.link': '連結',
   'mobile.linked_accounts.link_already_linked':
@@ -10607,6 +10658,7 @@ const _zhHantSources = <String, String>{
   'mobile.sign_in.account_suspended': '此帳戶已被暫停，無法登入。詳情請聯絡本網站的營運者。',
   'mobile.sign_in.continue_with_apple': '透過Apple繼續',
   'mobile.sign_in.continue_with_google': '透過Google繼續',
+  'mobile.sign_in.continue_with_microsoft': '透過Microsoft繼續',
   'mobile.sign_in.divider': '或',
   'mobile.sign_in.email_not_verified': '您的電子郵件地址尚未確認。請開啟確認信中的連結。',
   'mobile.sign_in.failed': '無法登入。',
@@ -10639,6 +10691,7 @@ const _zhHantSources = <String, String>{
   'mobile.step_confirmation.unconfirmed': '無法確認您的登入。請再試一次。',
   'mobile.step_confirmation.with_apple': '使用Apple確認',
   'mobile.step_confirmation.with_google': '使用Google確認',
+  'mobile.step_confirmation.with_microsoft': '使用Microsoft確認',
   'mobile.step_confirmation.with_passkey': '使用通行金鑰確認',
   'mobile.step_confirmation.without_password': '您的帳戶沒有密碼。請使用通行金鑰或已連結的帳戶確認。',
   'mobile.step_confirmation.wrong_password': '密碼不正確。',
@@ -10677,7 +10730,7 @@ const _zhHantSources = <String, String>{
       '請輸入驗證器應用程式顯示的6位數驗證碼，或您的其中一組復原碼。',
   'mobile.two_step_verification.confirm': '開啟兩步驟驗證',
   'mobile.two_step_verification.description':
-      '使用密碼登入，或透過Apple或Google登入之後，要求輸入驗證器應用程式中的驗證碼。使用通行金鑰登入時不要求驗證碼。',
+      '使用密碼登入，或透過Apple、Google或Microsoft登入之後，要求輸入驗證器應用程式中的驗證碼。使用通行金鑰登入時不要求驗證碼。',
   'mobile.two_step_verification.disable': '關閉',
   'mobile.two_step_verification.disable_description':
       '登入時將不再要求輸入驗證碼。請輸入驗證器應用程式中的驗證碼或其中一組復原碼以確認。',
@@ -10688,6 +10741,7 @@ const _zhHantSources = <String, String>{
   'mobile.two_step_verification.disable_unconfirmed': '無法確認您的登入。請重試。',
   'mobile.two_step_verification.disable_with_apple': '透過Apple關閉',
   'mobile.two_step_verification.disable_with_google': '透過Google關閉',
+  'mobile.two_step_verification.disable_with_microsoft': '透過Microsoft關閉',
   'mobile.two_step_verification.disable_with_passkey': '使用通行金鑰關閉',
   'mobile.two_step_verification.disabled': '兩步驟驗證現已關閉。',
   'mobile.two_step_verification.done': '完成',

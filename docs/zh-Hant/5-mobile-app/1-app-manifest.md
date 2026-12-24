@@ -2,8 +2,8 @@
 title: 應用程式資訊清單
 description: 撰寫為租戶應用程式命名、並指定商店用來識別它之識別碼的檔案，並在建置前檢查它。
 published: 2026-11-03
-updated: 2026-12-18
-source_updated: 2026-12-18
+updated: 2026-12-24
+source_updated: 2026-12-24
 ---
 
 應用程式資訊清單是一個簡短的YAML檔案，說明某次建置是誰的應用程式：主畫面上的名稱、它服務的唯一租戶，以及發布時使用的識別碼。租戶應用程式的每次建置都會讀取它，因此請將它與租戶的其他建置輸入放在一起，置於儲存庫之外，並以您自己的版本控制管理。
@@ -37,7 +37,7 @@ ios:
 | `tenant.host` | 租戶公開網站的主機名稱，不含`https://`或路徑。應用程式只服務這個租戶，Android與iOS會對照這個主機檢查它的連結 |
 | `android.applicationId` | Google Play用來識別應用程式的應用程式ID，例如`com.example.reader`：以點分隔的兩個以上部分，每個部分都以字母開頭，且只包含字母、數字與底線 |
 | `ios.bundleIdentifier` | App Store用來識別應用程式的Bundle ID：以點分隔的兩個以上部分，由字母、數字與連字號組成 |
-| `ios.googleSignInClientId` | 選填。租戶Google登入的iOS用戶端，如[應用程式內購買與登入](./5-purchases-and-sign-in.md#使用apple與google登入)所述。若iOS應用程式不提供Google登入，請省略這一行 |
+| `ios.googleSignInClientId` | 選填。租戶Google登入的iOS用戶端，如[應用程式內購買與登入](./5-purchases-and-sign-in.md#使用applegoogle與microsoft登入)所述。若iOS應用程式不提供Google登入，請省略這一行 |
 
 其他所有欄位都是必填，格式中未定義的欄位會被視為錯誤，而不是被忽略。
 

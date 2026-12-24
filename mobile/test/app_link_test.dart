@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:publira/auth/provider_sign_in.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/links/app_link.dart';
 import 'package:publira/router.dart';
@@ -352,6 +353,27 @@ void main() {
       };
 
       expect(claimed, expected);
+    });
+
+    test('takes in the address Microsoft returns a sign-in to', () {
+      final manifest = File(
+        'android/app/src/main/AndroidManifest.xml',
+      ).readAsStringSync();
+
+      final redirect = microsoftRedirectUri(
+        TargetPlatform.android,
+        'com.example.comics',
+      );
+
+      expect(
+        manifest,
+        contains(
+          '<data android:scheme="${redirect.scheme}" '
+          r'android:host="${applicationId}" '
+          'android:path="${redirect.path}"/>',
+        ),
+      );
+      expect(redirect.host, 'com.example.comics');
     });
   });
 

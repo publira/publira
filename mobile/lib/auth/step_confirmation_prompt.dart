@@ -218,6 +218,8 @@ class _StepConfirmationDialogState extends State<_StepConfirmationDialog> {
               child: AutospacedText(switch (provider) {
                 IdentityProvider.apple => messages.stepConfirmationWithApple,
                 IdentityProvider.google => messages.stepConfirmationWithGoogle,
+                IdentityProvider.microsoft =>
+                  messages.stepConfirmationWithMicrosoft,
               }),
             ),
           ],

@@ -2,7 +2,7 @@
 title: Submitting to the stores
 description: List a tenant's app on the App Store and Google Play, and give each store's review what it asks the publisher for.
 published: 2026-10-06
-updated: 2026-12-21
+updated: 2026-12-24
 ---
 
 The app is listed under the publisher's own developer accounts, and each store reviews it before readers can install it. Most of what a review asks for is about the publisher rather than the code: who runs the service, what data it keeps, and an account the reviewer can sign in with. This page lists what to prepare, then the steps in each store.
@@ -13,7 +13,7 @@ The app is listed under the publisher's own developer accounts, and each store r
 
 Both stores' reviewers sign in to an app that has accounts, and neither can create one for themselves when sign-up needs a mail they cannot read. Give them a reader account of the tenant:
 
-1. Sign up on the tenant's site with an address you control and a password, and confirm the address from the mail. An account that signs in only with Apple or Google cannot be handed to a reviewer.
+1. Sign up on the tenant's site with an address you control and a password, and confirm the address from the mail. An account that signs in only with Apple, Google, or Microsoft cannot be handed to a reviewer.
 2. Sign in to the app with it once, to check it works.
 3. Enter the address and password in each store's review information, described below.
 
@@ -30,7 +30,7 @@ Make sure the tenant has published at least one series with an episode the accou
 
 Both stores ask what data the app collects and why, in **App Privacy** on the App Store and **Data safety** on Google Play. The answers are the publisher's, because they depend on how the tenant runs its service, and this is what the app sends to the install:
 
-- the reader's name, email address, and password, their date of birth where the tenant checks ages, the Apple or Google account they sign in with, and the public key and name of each passkey they register;
+- the reader's name, email address, and password, their date of birth where the tenant checks ages, the Apple, Google, or Microsoft account they sign in with, and the public key and name of each passkey they register;
 - the photo they choose from the phone's photo library as their account icon. The system's photo picker hands the app only that photo, not access to the rest of the library;
 - what they buy, and their purchases' store transactions;
 - what they read, where they stopped, and what they follow;
@@ -41,7 +41,7 @@ Both stores ask what data the app collects and why, in **App Privacy** on the Ap
 - the phone's push notification token, when they turn notifications on;
 - a random identifier that counts a signed-out reader's views towards the tenant's rankings.
 
-Everything is sent over HTTPS to the install, at the address the app was built with. The app includes no advertising or analytics library, and does not track readers across other companies' apps or sites. Push notifications go through Firebase Cloud Messaging, and purchases and Apple and Google sign-in through the stores' and the providers' own services.
+Everything is sent over HTTPS to the install, at the address the app was built with. The app includes no advertising or analytics library, and does not track readers across other companies' apps or sites. Push notifications go through Firebase Cloud Messaging, and purchases and Apple, Google, and Microsoft sign-in through the stores' and the providers' own services.
 
 ## App Store
 

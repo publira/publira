@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_appauth_platform_interface/flutter_appauth_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:publira/auth/identity_provider.dart';
@@ -53,6 +55,33 @@ class _FakeSignInWithApple extends SignInWithApplePlatform {
         host: 'callback',
         queryParameters: {...answer, 'state': ?state},
       ),
+    );
+  }
+}
+
+/// Stands in for Microsoft's sign-in page in the system browser.
+class _FakeAppAuth extends FlutterAppAuthPlatform {
+  String? idToken = 'microsoft-id-token';
+  PlatformException? failure;
+  AuthorizationTokenRequest? request;
+
+  @override
+  Future<AuthorizationTokenResponse> authorizeAndExchangeCode(
+    AuthorizationTokenRequest request,
+  ) async {
+    this.request = request;
+    if (failure case final failure?) {
+      throw failure;
+    }
+    return AuthorizationTokenResponse(
+      'access-token',
+      null,
+      null,
+      idToken,
+      'Bearer',
+      null,
+      null,
+      null,
     );
   }
 }
@@ -168,6 +197,86 @@ void main() {
         newSignIn().signIn(IdentityProvider.apple, providers),
         throwsA(isA<ProviderSignInFailure>()),
       );
+    });
+  });
+
+  group('Microsoft', () {
+    const microsoft = SignInProviders(microsoftClientId: 'microsoft-client');
+    late _FakeAppAuth appAuth;
+
+    setUp(() {
+      appAuth = _FakeAppAuth();
+      FlutterAppAuthPlatform.instance = appAuth;
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      runAs('com.example.my_reader.dev');
+    });
+
+    Future<ProviderCredential> signIn() =>
+        newSignIn().signIn(IdentityProvider.microsoft, microsoft);
+
+    test('signs in as the site\'s client and returns to this app', () async {
+      final credential = await signIn();
+
+      final request = appAuth.request!;
+      expect(request.clientId, 'microsoft-client');
+      expect(request.clientSecret, isNull);
+      expect(request.redirectUrl, 'msauth://com.example.my_reader.dev/auth');
+      expect(request.scopes, ['openid', 'email', 'profile']);
+      expect(request.nonce, credential.nonce);
+
+      expect(credential.provider, IdentityProvider.microsoft);
+      expect(credential.idToken, 'microsoft-id-token');
+      expect(credential.authorizationCode, isEmpty);
+      expect(credential.redirectUri, isEmpty);
+    });
+
+    test('returns to the bundle identifier\'s own scheme on iOS', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      runAs('com.example.reader');
+
+      await signIn();
+
+      expect(appAuth.request!.redirectUrl, 'msauth.com.example.reader://auth');
+    });
+
+    test('a reader closing the browser or declining on Microsoft\'s page is '
+        'cancelled', () async {
+      for (final failure in [
+        FlutterAppAuthUserCancelledException(
+          code: 'authorize_and_exchange_code_failed',
+          platformErrorDetails: FlutterAppAuthPlatformErrorDetails(),
+        ),
+        FlutterAppAuthPlatformException(
+          code: 'authorize_and_exchange_code_failed',
+          platformErrorDetails: FlutterAppAuthPlatformErrorDetails(
+            error: 'access_denied',
+          ),
+        ),
+      ]) {
+        appAuth.failure = failure;
+        await expectLater(signIn(), throwsA(isA<ProviderSignInCancelled>()));
+      }
+    });
+
+    test('a refused exchange, a phone with no browser, and an answer without '
+        'a token are failures', () async {
+      for (final failure in [
+        FlutterAppAuthPlatformException(
+          code: 'authorize_and_exchange_code_failed',
+          platformErrorDetails: FlutterAppAuthPlatformErrorDetails(
+            error: 'invalid_grant',
+          ),
+        ),
+        PlatformException(code: 'no_browser_available'),
+      ]) {
+        appAuth.failure = failure;
+        await expectLater(signIn(), throwsA(isA<ProviderSignInFailure>()));
+      }
+
+      appAuth
+        ..failure = null
+        ..idToken = null;
+      await expectLater(signIn(), throwsA(isA<ProviderSignInFailure>()));
     });
   });
 

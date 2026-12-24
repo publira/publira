@@ -8159,6 +8159,7 @@
       "account_suspended": "This account has been suspended and cannot sign in. Contact the people who run this site for details.",
       "continue_with_apple": "Continue with Apple",
       "continue_with_google": "Continue with Google",
+      "continue_with_microsoft": "Continue with Microsoft",
       "divider": "or",
       "email_not_verified": "Your email address has not been confirmed yet. Open the link in the confirmation email.",
       "failed": "Could not sign in.",
@@ -8335,6 +8336,7 @@
       "title": "Change email address",
       "with_apple": "Confirm with Apple",
       "with_google": "Confirm with Google",
+      "with_microsoft": "Confirm with Microsoft",
       "with_passkey": "Confirm with a passkey"
     },
     "change_password": {
@@ -8379,6 +8381,7 @@
       "title": "Delete account",
       "with_apple": "Confirm with Apple",
       "with_google": "Confirm with Google",
+      "with_microsoft": "Confirm with Microsoft",
       "with_passkey": "Confirm with a passkey"
     },
     "confirm_email": {
@@ -8399,8 +8402,8 @@
       "title": "Finish signing up"
     },
     "linked_accounts": {
-      "description": "The Apple and Google accounts you can sign in with.",
-      "empty": "No Apple or Google account is linked.",
+      "description": "The Apple, Google, and Microsoft accounts you can sign in with.",
+      "empty": "No Apple, Google, or Microsoft account is linked.",
       "last": "Your account has no password or passkey, so the last linked account stays linked.",
       "link": "Link",
       "link_already_linked": "Your account already has a {$provider} account linked. Unlink it first to link another one.",
@@ -8461,6 +8464,7 @@
       "unconfirmed": "Your sign-in could not be confirmed. Try again.",
       "with_apple": "Confirm with Apple",
       "with_google": "Confirm with Google",
+      "with_microsoft": "Confirm with Microsoft",
       "with_passkey": "Confirm with a passkey",
       "without_password": "Your account has no password. Confirm with a passkey or a linked account.",
       "wrong_password": "The password is incorrect."
@@ -8483,7 +8487,7 @@
     },
     "two_step_verification": {
       "title": "Two-step verification",
-      "description": "Ask for a code from an authenticator app after your password, or after you sign in with Apple or Google. Signing in with a passkey asks for no code.",
+      "description": "Ask for a code from an authenticator app after your password, or after you sign in with Apple, Google, or Microsoft. Signing in with a passkey asks for no code.",
       "load_failed": "Could not show your two-step verification settings.",
       "status_disabled": "Two-step verification is off.",
       "status_enabled": "Two-step verification has been on since {$date}.",
@@ -8519,6 +8523,7 @@
       "disabled": "Two-step verification is now off.",
       "disable_with_apple": "Turn off with Apple",
       "disable_with_google": "Turn off with Google",
+      "disable_with_microsoft": "Turn off with Microsoft",
       "disable_with_passkey": "Turn off with a passkey",
       "disable_unconfirmed": "Your sign-in could not be confirmed. Please try again.",
       "disable_no_confirmation": "None of the accounts linked to yours can sign in to this app right now. Set a password first to turn off two-step verification."

@@ -398,6 +398,7 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
           child: AutospacedText(switch (provider) {
             IdentityProvider.apple => messages.changeEmailWithApple,
             IdentityProvider.google => messages.changeEmailWithGoogle,
+            IdentityProvider.microsoft => messages.changeEmailWithMicrosoft,
           }),
         ),
       ],

@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Android 13 and later gate notifications on this permission. The app
          asks for it the first time the reader turns new-episode notifications
@@ -117,6 +118,33 @@
                 <data android:path="callback"/>
             </intent-filter>
         </activity>
+        <!-- Where Microsoft's sign-in page returns to: msauth:// with the
+             application ID as the host, so that no other app's sign-in
+             lands here. It takes the place of AppAuth's own receiver, which
+             filters on a scheme alone. -->
+        <activity
+            android:name=".MicrosoftSignInRedirectActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="msauth" android:host="${applicationId}" android:path="/auth"/>
+            </intent-filter>
+        </activity>
+        <activity
+            android:name="net.openid.appauth.RedirectUriReceiverActivity"
+            tools:node="remove"/>
+        <!-- singleTask, which AppAuth declares, would put the answer in a task
+             of its own rather than in the one the sign-in is waiting in; see
+             MicrosoftSignInRedirectActivity. -->
+        <activity
+            android:name="net.openid.appauth.AuthorizationManagementActivity"
+            android:launchMode="singleTop"
+            tools:replace="android:launchMode"/>
         <!-- FCM registers this install by its Firebase Installation ID, and
              register() refuses to run without this flag. -->
         <meta-data

@@ -44,7 +44,7 @@ source_updated: 2026-12-24
 - [エピソードの販売](./4-selling-episodes.md)では、エピソードの価格設定、Stripe、PAY.JP、PayPay、Paidyでの決済、エピソードを販売する場所、アプリ内課金、返金、本番公開前の動作確認を説明します。
 - [サブスクリプションプラン](./5-subscription-plans.md)では、Stripeで期間ごとに課金し、作品全体や一部のレーベル、一部のシリーズを読めるようにするプランの販売を説明します。Stripeに用意するPriceとWebhookイベント、購読者がサイトで行う操作も扱います。
 - [レポートと印税](./6-reports-and-royalties.md)では、ダッシュボードとアナリティクスの画面が集計する内容、著者ごとの印税の計算方法、月を締めて明細にする手順、明細のCSVエクスポートを説明します。
-- [Apple、Google、Microsoftでのログイン](./7-sign-in.md)では、読者がApple、Google、Microsoftのアカウントでサイトに、AppleやGoogleのアカウントでアプリにログインできるようにする方法と、そのために各プロバイダーの管理画面で作成するものを説明します。
+- [Apple、Google、Microsoftでのログイン](./7-sign-in.md)では、読者がApple、Google、Microsoftのアカウントでサイトとアプリにログインできるようにする方法と、そのために各プロバイダーの管理画面で作成するものを説明します。
 - [Googleタグ](./8-google-tag.md)では、Google AnalyticsやGoogle Tag Managerによるサイトの計測、タグの読み込み元にできる3つの場所、ゲートウェイを使うときにGoogle Tag Managerで行う設定を説明します。
 - [コイン](./9-coins.md)では、読者が前払いで購入するコインの名称、コインについて表示する事項、コインを販売するパック、コインの有効化と販売停止、無効化を説明します。
 - [APIキーとWebhook](./10-api-keys-and-webhooks.md)では、テナントの自社システムに管理APIの読み取り専用キーを渡す方法と、販売、返金、会員登録、サブスクリプションの署名付きイベントを送る方法を説明します。署名の検証と、断念された配信の再送も扱います。

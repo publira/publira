@@ -1,11 +1,11 @@
 ---
 title: Sign-in with Apple, Google, and Microsoft
-description: Let readers sign in to the site with an Apple, Google, or Microsoft account, and to the app with an Apple or Google one, and create what each provider needs for it.
+description: Let readers sign in to the site and the app with an Apple, Google, or Microsoft account, and create what each provider needs for it.
 published: 2026-10-06
 updated: 2026-12-24
 ---
 
-Readers sign in to a tenant's site with an email address and a password. **Integrations** › **Sign-in** adds up to three buttons beside that form, **Continue with Apple**, **Continue with Google**, and **Continue with Microsoft**, so a reader can sign up and sign in with an account they already have. This page takes a Tenant admin through each provider for the site, and says what readers see once they are on. You can turn on any of them without the others. The app shares the same setup for Apple and Google; what only the app needs is on [In-app purchase and sign-in](../5-mobile-app/5-purchases-and-sign-in.md#sign-in-with-apple-and-google).
+Readers sign in to a tenant's site with an email address and a password. **Integrations** › **Sign-in** adds up to three buttons beside that form, **Continue with Apple**, **Continue with Google**, and **Continue with Microsoft**, so a reader can sign up and sign in with an account they already have. This page takes a Tenant admin through each provider for the site, and says what readers see once they are on. You can turn on any of them without the others. The app shares the same setup; what only the app needs is on [In-app purchase and sign-in](../5-mobile-app/5-purchases-and-sign-in.md#sign-in-with-apple-google-and-microsoft).
 
 Only a Tenant admin sees **Sign-in**, and every save is recorded in **Audit logs** as **Sign-in providers updated**.
 
@@ -86,7 +86,7 @@ Everything on Microsoft's side is created in the Microsoft Entra admin center, i
 ### What to create in the Microsoft Entra admin center
 
 1. **An app registration.** Choose **New registration** and enter the name readers see when they sign in. Under **Supported account types**, choose who can sign in: **Any Entra ID Tenant + Personal Microsoft accounts** takes any Microsoft account. The site sends every reader to the sign-in page Microsoft keeps for all accounts, which refuses a registration made for a single directory or for personal accounts only. Choose **Register**. The **Application (client) ID** is then on the registration's **Overview**.
-2. **The callback URL.** Under **Authentication**, choose **Add Redirect URI**, then **Web**, and enter the Microsoft **Callback URL** from the console. Then, under **Implicit grant and hybrid flows**, select **ID tokens (used for implicit and hybrid flows)**. Without it, Microsoft answers every sign-in with an error.
+2. **The callback URL.** Under **Authentication**, choose **Add Redirect URI**, then **Web**, and enter the Microsoft **Callback URL** from the console. Then, under **Implicit grant and hybrid flows**, select **ID tokens (used for implicit and hybrid flows)**. Without it, Microsoft answers every sign-in on the site with an error. If the tenant has an app, register the app's own addresses here as well, as [Microsoft on iOS and Android](../5-mobile-app/5-purchases-and-sign-in.md#microsoft-on-ios-and-android) describes.
 3. **The claims that confirm an email address.** Under **Manifest**, name `email` and `xms_edov` in the `idToken` list of `optionalClaims`, and save:
 
    ```json
@@ -127,7 +127,7 @@ An **Offered** provider also lists, under **Where readers see its button**, each
 | iOS app | The iOS app named under **App links** | An **iOS client ID**, and Apple shown in the iOS app, since the app offers Google only beside Apple | — |
 | Android app | A **Services ID**, and the Android app named under **App links** | A **Web client ID** | — |
 
-A provider can therefore be **Offered** and still say the site does not show it: Apple without a **Services ID**, or Google without a **Web client ID**, is set up for the apps alone. **Shown** for an app means the setup covers it; the app itself also has to be built for it, as the [app's page](../5-mobile-app/5-purchases-and-sign-in.md#sign-in-with-apple-and-google) describes. Google in the iOS app depends on the build more than the rest, since the app shows it only when built with the same **iOS client ID**, so that row says **Shown in an iOS app built with this iOS client ID** instead.
+A provider can therefore be **Offered** and still say the site does not show it: Apple without a **Services ID**, or Google without a **Web client ID**, is set up for the apps alone. **Shown** for an app means the setup covers it; the app itself also has to be built for it, as the [app's page](../5-mobile-app/5-purchases-and-sign-in.md#sign-in-with-apple-google-and-microsoft) describes. Google in the iOS app depends on the build more than the rest, since the app shows it only when built with the same **iOS client ID**, so that row says **Shown in an iOS app built with this iOS client ID** instead.
 
 The site picks up a change moments after it is saved. Open the site's sign-in page in a private window, choose the provider's button, and sign in. A provider that sends you back to an error page of its own usually has an address that does not match: compare the address it reports with the **Callback URL**, character for character.
 
@@ -137,7 +137,7 @@ The site's **Sign in** and sign-up pages show **Continue with Apple**, **Continu
 
 The site's **Sign in** page also offers **Sign in with a passkey** beside them, in every browser that can use a passkey, and needs nothing set up under **Sign-in** for it. A reader who holds a passkey for the site signs in with it alone, without typing an email address or a password: they choose the button, or pick the passkey where the browser offers it in the email field's suggestions. A passkey made for the tenant's console is a different one and does not sign in to the site. If the reader closes the prompt, or the site does not accept the passkey, the page says so and the email form stays as it was. A reader whose account is suspended, or whose email address was never confirmed, cannot sign in with a passkey either.
 
-The app shows the same Apple and Google buttons, on each phone where the setup covers it, as the [app's page](../5-mobile-app/5-purchases-and-sign-in.md#sign-in-with-apple-and-google) describes, and **Sign in with a passkey** where the app is the one named under **App links**, as [Sign in with a passkey](../5-mobile-app/5-purchases-and-sign-in.md#sign-in-with-a-passkey) there describes. An account works in both: a reader who signed up on the site with Apple signs in to the app with Apple, one who signed up with Microsoft signs in to the app with a password, a passkey, or an Apple or Google account they add to their account on the site, a passkey added on the site signs in to the app, and the other way round.
+The app shows the same buttons, on each phone where the setup covers it, as the [app's page](../5-mobile-app/5-purchases-and-sign-in.md#sign-in-with-apple-google-and-microsoft) describes, and **Sign in with a passkey** where the app is the one named under **App links**, as [Sign in with a passkey](../5-mobile-app/5-purchases-and-sign-in.md#sign-in-with-a-passkey) there describes. An account works in both: a reader who signed up on the site with Apple signs in to the app with Apple, a passkey added on the site signs in to the app, and the other way round.
 
 ### An existing account and a provider sign-in
 
@@ -156,8 +156,6 @@ The tenant's refused email addresses under **Settings** do not apply to these si
 ### What a reader can manage
 
 Under **Settings** › **Security** on the site, and from the app's account screen, **Linked accounts** lists the provider accounts the reader can sign in with, each with **Unlink**, and offers **Link** for each provider the site or the app offers that the account has none of yet. **Link** sends the reader to sign in with that provider and links the account they sign in to, whatever address it carries, so a **Hide My Email** address links as well as the reader's own. From then on, signing in with it opens the same account, on the site and in the app.
-
-A Microsoft account is linked, unlinked, and used to confirm a change on the site. In the app, a reader who signed up with Microsoft confirms with a password or a passkey instead.
 
 A link is refused, with the reason on the screen, when the provider account already signs in to another account on the site, which has to unlink it first, and when the reader's account already has an account of that provider linked, which they unlink before linking another.
 

@@ -2,8 +2,8 @@
 title: 모바일 앱
 description: 테넌트 자체의 iOS 및 Android 앱을 빌드하고, 서명하고, 게시합니다.
 published: 2026-11-03
-updated: 2026-12-21
-source_updated: 2026-12-21
+updated: 2026-12-24
+source_updated: 2026-12-24
 ---
 
 모든 테넌트는 Publira 독자용 앱을 자체 이름으로 게시할 수 있습니다. 자체 런처 이름과 스토어 등록 정보, 자체 푸시 알림, 그리고 앱에서 열리는 사이트 링크를 갖춘 앱입니다. 이 페이지들은 운영자든 출판사의 스태프든 그 앱을 빌드하고 게시하는 사람을 위한 것이며, 앱의 바탕이 되는 Flutter 코드에 대한 지식을 전제로 하지 않습니다.
@@ -28,6 +28,6 @@ source_updated: 2026-12-21
 - [빌드와 서명](./2-building.md): 매니페스트로부터 서명된 Android App Bundle과 iOS 아카이브를 만듭니다.
 - [푸시 알림](./3-push-notifications.md): Firebase 프로젝트, Apple의 푸시 키, 그리고 테넌트 콘솔이 발송에 사용하는 자격 증명.
 - [앱 링크](./4-app-links.md): 테넌트 사이트로의 링크가 앱에서 열리게 합니다.
-- [인앱 결제와 로그인](./5-purchases-and-sign-in.md): 앱이 스토어를 통해 에피소드를 판매하고 독자를 Apple 및 Google로 로그인시키는 데 필요한 것.
+- [인앱 결제와 로그인](./5-purchases-and-sign-in.md): 앱이 스토어를 통해 에피소드를 판매하고 독자를 Apple, Google 및 Microsoft로 로그인시키는 데 필요한 것.
 - [스토어 제출](./6-store-submission.md): 스토어 등록 정보, 그리고 App Review와 Google Play 심사가 출판사에 요구하는 것.
 - [오프라인 읽기](./7-offline-reading.md): 앱이 네트워크 없이 읽기 위해 저장하는 것, 유료 에피소드를 읽을 수 있는 기간, 그리고 스크린샷 안내.

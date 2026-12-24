@@ -1001,6 +1001,7 @@ class ConnectFixtureServer {
   /// `null` is a provider the tenant has not enabled, which the API omits.
   pb.TenantAppleSignIn? appleSignIn;
   pb.TenantGoogleSignIn? googleSignIn;
+  pb.TenantMicrosoftSignIn? microsoftSignIn;
 
   /// The bundle identifier `GetTenantMobileAppAssociation` names for the
   /// tenant's iOS app. `null` is a tenant with no iOS app, which it omits.
@@ -2545,6 +2546,7 @@ class ConnectFixtureServer {
           acceptsGooglePlayPayments: acceptsGooglePlayPayments ? true : null,
           appleSignIn: appleSignIn,
           googleSignIn: googleSignIn,
+          microsoftSignIn: microsoftSignIn,
           appStoreUrl: appStoreUrl,
           googlePlayUrl: googlePlayUrl,
         ),
@@ -4461,6 +4463,7 @@ class ConnectFixtureServer {
   bool _signsInWith(pb.IdentityProvider provider) => switch (provider) {
     pb.IdentityProvider.IDENTITY_PROVIDER_APPLE => appleSignIn != null,
     pb.IdentityProvider.IDENTITY_PROVIDER_GOOGLE => googleSignIn != null,
+    pb.IdentityProvider.IDENTITY_PROVIDER_MICROSOFT => microsoftSignIn != null,
     _ => false,
   };
 

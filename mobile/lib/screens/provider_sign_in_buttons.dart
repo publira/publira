@@ -261,6 +261,8 @@ class _ProviderSignInButtonsState extends State<ProviderSignInButtons> {
                     IdentityProvider.apple => messages.signInContinueWithApple,
                     IdentityProvider.google =>
                       messages.signInContinueWithGoogle,
+                    IdentityProvider.microsoft =>
+                      messages.signInContinueWithMicrosoft,
                   }),
           ),
         ],

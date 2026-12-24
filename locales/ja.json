@@ -8159,6 +8159,7 @@
       "account_suspended": "このアカウントは停止されているため、ログインできません。詳しくはこのサイトの運営者にお問い合わせください。",
       "continue_with_apple": "Appleで続ける",
       "continue_with_google": "Googleで続ける",
+      "continue_with_microsoft": "Microsoftで続ける",
       "divider": "または",
       "email_not_verified": "メールアドレスの確認が完了していません。確認メールのリンクを開いてください。",
       "failed": "ログインできませんでした",
@@ -8335,6 +8336,7 @@
       "title": "メールアドレス変更",
       "with_apple": "Appleで確認",
       "with_google": "Googleで確認",
+      "with_microsoft": "Microsoftで確認",
       "with_passkey": "パスキーで確認"
     },
     "change_password": {
@@ -8379,6 +8381,7 @@
       "title": "アカウントを削除",
       "with_apple": "Appleで確認",
       "with_google": "Googleで確認",
+      "with_microsoft": "Microsoftで確認",
       "with_passkey": "パスキーで確認"
     },
     "confirm_email": {
@@ -8399,8 +8402,8 @@
       "title": "新規登録を完了"
     },
     "linked_accounts": {
-      "description": "ログインに使えるAppleとGoogleのアカウントです。",
-      "empty": "連携しているAppleやGoogleのアカウントはありません。",
+      "description": "ログインに使えるApple、Google、Microsoftのアカウントです。",
+      "empty": "連携しているApple、Google、Microsoftのアカウントはありません。",
       "last": "このアカウントにはパスワードもパスキーもないため、最後の連携アカウントは解除できません。",
       "link": "連携する",
       "link_already_linked": "このアカウントにはすでに{$provider}のアカウントが連携されています。別のアカウントを連携するには、先に連携を解除してください。",
@@ -8461,6 +8464,7 @@
       "unconfirmed": "ログインを確認できませんでした。もう一度お試しください。",
       "with_apple": "Appleで確認",
       "with_google": "Googleで確認",
+      "with_microsoft": "Microsoftで確認",
       "with_passkey": "パスキーで確認",
       "without_password": "アカウントにパスワードがありません。パスキーか連携アカウントで確認してください。",
       "wrong_password": "パスワードが正しくありません。"
@@ -8483,7 +8487,7 @@
     },
     "two_step_verification": {
       "title": "2段階認証",
-      "description": "パスワードでのログインや、AppleまたはGoogleでのログインのあとに、認証アプリのコードを求めます。パスキーでのログインではコードを求めません。",
+      "description": "パスワードでのログインや、Apple、Google、Microsoftでのログインのあとに、認証アプリのコードを求めます。パスキーでのログインではコードを求めません。",
       "load_failed": "2段階認証の設定を表示できませんでした。",
       "status_disabled": "2段階認証は無効です。",
       "status_enabled": "{$date}から2段階認証が有効です。",
@@ -8519,6 +8523,7 @@
       "disabled": "2段階認証を無効にしました。",
       "disable_with_apple": "Appleで無効にする",
       "disable_with_google": "Googleで無効にする",
+      "disable_with_microsoft": "Microsoftで無効にする",
       "disable_with_passkey": "パスキーで無効にする",
       "disable_unconfirmed": "ログインを確認できませんでした。もう一度お試しください。",
       "disable_no_confirmation": "連携しているアカウントは、いまこのアプリでログインに使えません。2段階認証を無効にするには、先にパスワードを設定してください。"

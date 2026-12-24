@@ -720,6 +720,8 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
                     messages.twoStepVerificationDisableWithApple,
                   IdentityProvider.google =>
                     messages.twoStepVerificationDisableWithGoogle,
+                  IdentityProvider.microsoft =>
+                    messages.twoStepVerificationDisableWithMicrosoft,
                 }),
               ),
             ],
