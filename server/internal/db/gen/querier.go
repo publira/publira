@@ -410,6 +410,8 @@ type Querier interface {
 	//     -> contact_messages_pkey
 	//   GetContactMessageByPublicIDForTenant
 	//     -> contact_messages_tenant_public_id_key
+	//   GetContactMessageByReferenceForTenant
+	//     -> contact_messages_tenant_reference_key
 	//   ListContactMessagesByCreatedAt*
 	//     -> idx_contact_messages_tenant_created_at with no status filter,
 	//        idx_contact_messages_tenant_unhandled_created_at for 'unhandled' and
@@ -419,7 +421,8 @@ type Querier interface {
 	//     -> idx_contact_message_entries_tenant_message_created_at, one index-only
 	//        count per message on the page
 	//   SetContactMessageHandledByIDForTenant, SetContactMessageAssigneeByIDForTenant,
-	//   SetContactMessageStaffNoteByIDForTenant, ReopenContactMessageByIDForTenant
+	//   SetContactMessageStaffNoteByIDForTenant, ReopenContactMessageByIDForTenant,
+	//   EnsureContactMessageReferenceByIDForTenant
 	//     -> contact_messages_pkey
 	//   GetContactMessageAssignableStaffForTenant
 	//     -> users_tenant_id_id_key, then tenant_user_roles_user_id_role_key
@@ -1048,6 +1051,9 @@ type Querier interface {
 	// the second updates nothing. Affecting no row is therefore an enrollment
 	// another request has already confirmed.
 	EnableUserMfaTotp(ctx context.Context, arg EnableUserMfaTotpParams) (int64, error)
+	// Gives a message stored without a reference the one passed, and leaves the
+	// reference of any other alone: a reader may already be quoting it.
+	EnsureContactMessageReferenceByIDForTenant(ctx context.Context, arg EnsureContactMessageReferenceByIDForTenantParams) (ContactMessage, error)
 	// Gives a tenant that has saved nothing its row, with every column at its
 	// default, so the save after it always has a row to lock.
 	EnsureTenantCoinConfig(ctx context.Context, tenantID uuid.UUID) error
@@ -1174,6 +1180,8 @@ type Querier interface {
 	GetContactMessageByIDForTenant(ctx context.Context, arg GetContactMessageByIDForTenantParams) (GetContactMessageByIDForTenantRow, error)
 	// One message as the console reads it, by the identifier its screens carry.
 	GetContactMessageByPublicIDForTenant(ctx context.Context, arg GetContactMessageByPublicIDForTenantParams) (GetContactMessageByPublicIDForTenantRow, error)
+	// One message as the console reads it, by the code its reader quotes.
+	GetContactMessageByReferenceForTenant(ctx context.Context, arg GetContactMessageByReferenceForTenantParams) (GetContactMessageByReferenceForTenantRow, error)
 	// What the outbox worker reads to send a staff entry. The author's address and
 	// status come with it, because the address is where the reader's reply goes.
 	GetContactMessageEntryForTenant(ctx context.Context, arg GetContactMessageEntryForTenantParams) (GetContactMessageEntryForTenantRow, error)
@@ -3642,6 +3650,25 @@ type Querier interface {
 	// within the process that made it, and uploads reach several, while
 	// created_at is read off the database's one clock.
 	ListReaderIconPresetVariants(ctx context.Context, tenantID uuid.UUID) ([]ListReaderIconPresetVariantsRow, error)
+	// The reader's wait-for-free tickets that still open an episode of these
+	// series, soonest to close first. An episode taken down since is kept, unlike in
+	// ListOpenWaitFreeTicketsInSeries: staff answering why it no longer opens need
+	// to see the ticket.
+	ListReaderOpenWaitFreeTicketsBySeriesIDs(ctx context.Context, arg ListReaderOpenWaitFreeTicketsBySeriesIDsParams) ([]ListReaderOpenWaitFreeTicketsBySeriesIDsRow, error)
+	// The previous-page half of ListReaderWaitFreeStatesDesc. The handler reverses
+	// the returned rows to preserve its order.
+	ListReaderWaitFreeStatesAsc(ctx context.Context, arg ListReaderWaitFreeStatesAscParams) ([]ListReaderWaitFreeStatesAscRow, error)
+	// The series one reader has used a wait-for-free ticket on, as staff look them
+	// up: the latest instant a ticket is ready first, which puts the series the
+	// reader is waiting on, or used last, at the top. offered is whether the series
+	// still has the rule on; the state of one that turned it off is kept.
+	//
+	// The primary key narrows the scan to one reader's rows, at most one per series
+	// of the tenant, so sorting them needs no index of its own, which every ticket
+	// used would otherwise have to update.
+	//
+	// cursor rules: proto/README.md.
+	ListReaderWaitFreeStatesDesc(ctx context.Context, arg ListReaderWaitFreeStatesDescParams) ([]ListReaderWaitFreeStatesDescRow, error)
 	// Where the reader stopped in each episode they opened.
 	ListReadingPositionsForDataExport(ctx context.Context, arg ListReadingPositionsForDataExportParams) ([]ListReadingPositionsForDataExportRow, error)
 	// The most recent draft and scheduled episodes, for the publish queue on the

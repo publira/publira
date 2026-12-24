@@ -57,6 +57,16 @@ message ContactMessage {
   // How many entries the message has. Zero until somebody answers it, because
   // the reader can only write back to an answer.
   int32 entry_count = 16;
+  // The code the reader was given to name this message by
+  // (publira.v1.SubmitContactMessageResponse.reference), which the mail of
+  // every answer repeats. Empty for a message stored before references
+  // existed, until it is answered: ReplyToContactMessage gives it one.
+  string reference = 17;
+  // The primary key of the account in sender_public_id, which
+  // ListReaderWaitFreeStates, ListAccessTickets, and the purchase list name a
+  // reader by. Empty for a guest whatever reply_to_email says: an address typed
+  // into the form proves nothing about whose account it is.
+  string sender_user_id = 18;
 }
 
 // One turn of the exchange after a contact message: an answer staff sent, or a
@@ -109,6 +119,18 @@ message GetContactMessageRequest {
 }
 
 message GetContactMessageResponse {
+  ContactMessage message = 1;
+}
+
+message GetContactMessageByReferenceRequest {
+  publira.types.v1.TenantContext tenant = 1;
+  // ContactMessage.reference as the reader quoted it. Case, spaces, and hyphens
+  // do not matter. Anything that is not the shape of a reference is
+  // invalid_argument.
+  string reference = 2;
+}
+
+message GetContactMessageByReferenceResponse {
   ContactMessage message = 1;
 }
 
@@ -183,6 +205,11 @@ service AdminContactService {
   //
   // Minimum role: tenant_admin.
   rpc GetContactMessage(GetContactMessageRequest) returns (GetContactMessageResponse) {}
+  // Reads in full the message a reference quoted by its reader names. not_found
+  // when no message of this tenant has it, another tenant's included.
+  //
+  // Minimum role: tenant_admin.
+  rpc GetContactMessageByReference(GetContactMessageByReferenceRequest) returns (GetContactMessageByReferenceResponse) {}
   // Marks one message dealt with, or puts it back among the ones waiting. A
   // message put back keeps its assignee, so it is in_progress again when it
   // has one and unhandled when it has none.

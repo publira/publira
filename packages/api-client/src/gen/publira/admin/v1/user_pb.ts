@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file publira/admin/v1/user.proto.
  */
 export const file_publira_admin_v1_user: GenFile = /*@__PURE__*/
-  fileDesc("ChtwdWJsaXJhL2FkbWluL3YxL3VzZXIucHJvdG8SEHB1YmxpcmEuYWRtaW4udjEiTAoPQWRtaW5UZW5hbnRVc2VyEhEKCXB1YmxpY19pZBgBIAEoCRIMCgRuYW1lGAIgASgJEgwKBHJvbGUYAyABKAkSCgoCaWQYBCABKAkidgoWTGlzdFRlbmFudFVzZXJzUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSDQoFcXVlcnkYAiABKAkSDQoFbGltaXQYAyABKAUSDQoFdG9rZW4YBCABKAkidwoXTGlzdFRlbmFudFVzZXJzUmVzcG9uc2USMAoFdXNlcnMYASADKAsyIS5wdWJsaXJhLmFkbWluLnYxLkFkbWluVGVuYW50VXNlchIWCg5wcmV2aW91c190b2tlbhgCIAEoCRISCgpuZXh0X3Rva2VuGAMgASgJIpUCCgtBZG1pblJlYWRlchIRCglwdWJsaWNfaWQYASABKAkSDAoEbmFtZRgCIAEoCRINCgVlbWFpbBgDIAEoCRIOCgZzdGF0dXMYBCABKAkSEgoKY3JlYXRlZF9hdBgFIAEoCRIZChFlbWFpbF92ZXJpZmllZF9hdBgGIAEoCRISCgpiaXJ0aF9kYXRlGAggASgJEgoKAmlkGAkgASgJEgwKBHJvbGUYCiABKAkSPgoTaWNvbl9pbWFnZV92YXJpYW50cxgLIAMoCzIhLnB1YmxpcmEudHlwZXMudjEuVXNlckljb25WYXJpYW50EhMKC21mYV9lbmFibGVkGAwgASgISgQIBxAIUg5oYXNfYmlydGhfZGF0ZSKWAQoSTGlzdFJlYWRlcnNSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBINCgVxdWVyeRgCIAEoCRIOCgZzdGF0dXMYAyABKAkSDQoFbGltaXQYBCABKAUSDQoFdG9rZW4YBSABKAkSEgoKcmVhZGVyX2lkcxgGIAMoCSJxChNMaXN0UmVhZGVyc1Jlc3BvbnNlEi4KB3JlYWRlcnMYASADKAsyHS5wdWJsaXJhLmFkbWluLnYxLkFkbWluUmVhZGVyEhYKDnByZXZpb3VzX3Rva2VuGAIgASgJEhIKCm5leHRfdG9rZW4YAyABKAkiVgoQR2V0UmVhZGVyUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSEQoJcHVibGljX2lkGAIgASgJIkIKEUdldFJlYWRlclJlc3BvbnNlEi0KBnJlYWRlchgBIAEoCzIdLnB1YmxpcmEuYWRtaW4udjEuQWRtaW5SZWFkZXIiawoUU3VzcGVuZFJlYWRlclJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EhEKCXJlYWRlcl9pZBgDIAEoCUoECAIQA1IJcHVibGljX2lkIkYKFVN1c3BlbmRSZWFkZXJSZXNwb25zZRItCgZyZWFkZXIYASABKAsyHS5wdWJsaXJhLmFkbWluLnYxLkFkbWluUmVhZGVyIm0KFlVuc3VzcGVuZFJlYWRlclJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EhEKCXJlYWRlcl9pZBgDIAEoCUoECAIQA1IJcHVibGljX2lkIkgKF1Vuc3VzcGVuZFJlYWRlclJlc3BvbnNlEi0KBnJlYWRlchgBIAEoCzIdLnB1YmxpcmEuYWRtaW4udjEuQWRtaW5SZWFkZXIihAEKGVNldFJlYWRlckJpcnRoRGF0ZVJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EhIKCmJpcnRoX2RhdGUYAyABKAkSEQoJcmVhZGVyX2lkGAQgASgJSgQIAhADUglwdWJsaWNfaWQiSwoaU2V0UmVhZGVyQmlydGhEYXRlUmVzcG9uc2USLQoGcmVhZGVyGAEgASgLMh0ucHVibGlyYS5hZG1pbi52MS5BZG1pblJlYWRlciJdChdSZW1vdmVSZWFkZXJJY29uUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSEQoJcmVhZGVyX2lkGAIgASgJIkkKGFJlbW92ZVJlYWRlckljb25SZXNwb25zZRItCgZyZWFkZXIYASABKAsyHS5wdWJsaXJhLmFkbWluLnYxLkFkbWluUmVhZGVyImoKE0RlbGV0ZVJlYWRlclJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EhEKCXJlYWRlcl9pZBgDIAEoCUoECAIQA1IJcHVibGljX2lkIjwKFERlbGV0ZVJlYWRlclJlc3BvbnNlEhEKCXB1YmxpY19pZBgBIAEoCRIRCglyZWFkZXJfaWQYAiABKAkiWwoVUmVzZXRSZWFkZXJNZmFSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBIRCglyZWFkZXJfaWQYAiABKAkiRwoWUmVzZXRSZWFkZXJNZmFSZXNwb25zZRItCgZyZWFkZXIYASABKAsyHS5wdWJsaXJhLmFkbWluLnYxLkFkbWluUmVhZGVyMqgHChBBZG1pblVzZXJTZXJ2aWNlEmgKD0xpc3RUZW5hbnRVc2VycxIoLnB1YmxpcmEuYWRtaW4udjEuTGlzdFRlbmFudFVzZXJzUmVxdWVzdBopLnB1YmxpcmEuYWRtaW4udjEuTGlzdFRlbmFudFVzZXJzUmVzcG9uc2UiABJcCgtMaXN0UmVhZGVycxIkLnB1YmxpcmEuYWRtaW4udjEuTGlzdFJlYWRlcnNSZXF1ZXN0GiUucHVibGlyYS5hZG1pbi52MS5MaXN0UmVhZGVyc1Jlc3BvbnNlIgASVgoJR2V0UmVhZGVyEiIucHVibGlyYS5hZG1pbi52MS5HZXRSZWFkZXJSZXF1ZXN0GiMucHVibGlyYS5hZG1pbi52MS5HZXRSZWFkZXJSZXNwb25zZSIAEmIKDVN1c3BlbmRSZWFkZXISJi5wdWJsaXJhLmFkbWluLnYxLlN1c3BlbmRSZWFkZXJSZXF1ZXN0GicucHVibGlyYS5hZG1pbi52MS5TdXNwZW5kUmVhZGVyUmVzcG9uc2UiABJoCg9VbnN1c3BlbmRSZWFkZXISKC5wdWJsaXJhLmFkbWluLnYxLlVuc3VzcGVuZFJlYWRlclJlcXVlc3QaKS5wdWJsaXJhLmFkbWluLnYxLlVuc3VzcGVuZFJlYWRlclJlc3BvbnNlIgAScQoSU2V0UmVhZGVyQmlydGhEYXRlEisucHVibGlyYS5hZG1pbi52MS5TZXRSZWFkZXJCaXJ0aERhdGVSZXF1ZXN0GiwucHVibGlyYS5hZG1pbi52MS5TZXRSZWFkZXJCaXJ0aERhdGVSZXNwb25zZSIAEmsKEFJlbW92ZVJlYWRlckljb24SKS5wdWJsaXJhLmFkbWluLnYxLlJlbW92ZVJlYWRlckljb25SZXF1ZXN0GioucHVibGlyYS5hZG1pbi52MS5SZW1vdmVSZWFkZXJJY29uUmVzcG9uc2UiABJfCgxEZWxldGVSZWFkZXISJS5wdWJsaXJhLmFkbWluLnYxLkRlbGV0ZVJlYWRlclJlcXVlc3QaJi5wdWJsaXJhLmFkbWluLnYxLkRlbGV0ZVJlYWRlclJlc3BvbnNlIgASZQoOUmVzZXRSZWFkZXJNZmESJy5wdWJsaXJhLmFkbWluLnYxLlJlc2V0UmVhZGVyTWZhUmVxdWVzdBooLnB1YmxpcmEuYWRtaW4udjEuUmVzZXRSZWFkZXJNZmFSZXNwb25zZSIAQlZaVGdpdGh1Yi5jb20vcHVibGlyYS9wdWJsaXJhL3NlcnZlci9pbnRlcm5hbC9wcm90by9nZW4vcHVibGlyYS9hZG1pbi92MTtwdWJsaXJhYWRtaW52MWIGcHJvdG8z", [file_publira_types_v1_types]);
+  fileDesc("ChtwdWJsaXJhL2FkbWluL3YxL3VzZXIucHJvdG8SEHB1YmxpcmEuYWRtaW4udjEiTAoPQWRtaW5UZW5hbnRVc2VyEhEKCXB1YmxpY19pZBgBIAEoCRIMCgRuYW1lGAIgASgJEgwKBHJvbGUYAyABKAkSCgoCaWQYBCABKAkidgoWTGlzdFRlbmFudFVzZXJzUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSDQoFcXVlcnkYAiABKAkSDQoFbGltaXQYAyABKAUSDQoFdG9rZW4YBCABKAkidwoXTGlzdFRlbmFudFVzZXJzUmVzcG9uc2USMAoFdXNlcnMYASADKAsyIS5wdWJsaXJhLmFkbWluLnYxLkFkbWluVGVuYW50VXNlchIWCg5wcmV2aW91c190b2tlbhgCIAEoCRISCgpuZXh0X3Rva2VuGAMgASgJIpUCCgtBZG1pblJlYWRlchIRCglwdWJsaWNfaWQYASABKAkSDAoEbmFtZRgCIAEoCRINCgVlbWFpbBgDIAEoCRIOCgZzdGF0dXMYBCABKAkSEgoKY3JlYXRlZF9hdBgFIAEoCRIZChFlbWFpbF92ZXJpZmllZF9hdBgGIAEoCRISCgpiaXJ0aF9kYXRlGAggASgJEgoKAmlkGAkgASgJEgwKBHJvbGUYCiABKAkSPgoTaWNvbl9pbWFnZV92YXJpYW50cxgLIAMoCzIhLnB1YmxpcmEudHlwZXMudjEuVXNlckljb25WYXJpYW50EhMKC21mYV9lbmFibGVkGAwgASgISgQIBxAIUg5oYXNfYmlydGhfZGF0ZSKWAQoSTGlzdFJlYWRlcnNSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBINCgVxdWVyeRgCIAEoCRIOCgZzdGF0dXMYAyABKAkSDQoFbGltaXQYBCABKAUSDQoFdG9rZW4YBSABKAkSEgoKcmVhZGVyX2lkcxgGIAMoCSJxChNMaXN0UmVhZGVyc1Jlc3BvbnNlEi4KB3JlYWRlcnMYASADKAsyHS5wdWJsaXJhLmFkbWluLnYxLkFkbWluUmVhZGVyEhYKDnByZXZpb3VzX3Rva2VuGAIgASgJEhIKCm5leHRfdG9rZW4YAyABKAkiVgoQR2V0UmVhZGVyUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSEQoJcHVibGljX2lkGAIgASgJIkIKEUdldFJlYWRlclJlc3BvbnNlEi0KBnJlYWRlchgBIAEoCzIdLnB1YmxpcmEuYWRtaW4udjEuQWRtaW5SZWFkZXIiawoUU3VzcGVuZFJlYWRlclJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EhEKCXJlYWRlcl9pZBgDIAEoCUoECAIQA1IJcHVibGljX2lkIkYKFVN1c3BlbmRSZWFkZXJSZXNwb25zZRItCgZyZWFkZXIYASABKAsyHS5wdWJsaXJhLmFkbWluLnYxLkFkbWluUmVhZGVyIm0KFlVuc3VzcGVuZFJlYWRlclJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EhEKCXJlYWRlcl9pZBgDIAEoCUoECAIQA1IJcHVibGljX2lkIkgKF1Vuc3VzcGVuZFJlYWRlclJlc3BvbnNlEi0KBnJlYWRlchgBIAEoCzIdLnB1YmxpcmEuYWRtaW4udjEuQWRtaW5SZWFkZXIihAEKGVNldFJlYWRlckJpcnRoRGF0ZVJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EhIKCmJpcnRoX2RhdGUYAyABKAkSEQoJcmVhZGVyX2lkGAQgASgJSgQIAhADUglwdWJsaWNfaWQiSwoaU2V0UmVhZGVyQmlydGhEYXRlUmVzcG9uc2USLQoGcmVhZGVyGAEgASgLMh0ucHVibGlyYS5hZG1pbi52MS5BZG1pblJlYWRlciJdChdSZW1vdmVSZWFkZXJJY29uUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSEQoJcmVhZGVyX2lkGAIgASgJIkkKGFJlbW92ZVJlYWRlckljb25SZXNwb25zZRItCgZyZWFkZXIYASABKAsyHS5wdWJsaXJhLmFkbWluLnYxLkFkbWluUmVhZGVyImoKE0RlbGV0ZVJlYWRlclJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EhEKCXJlYWRlcl9pZBgDIAEoCUoECAIQA1IJcHVibGljX2lkIjwKFERlbGV0ZVJlYWRlclJlc3BvbnNlEhEKCXB1YmxpY19pZBgBIAEoCRIRCglyZWFkZXJfaWQYAiABKAkiWwoVUmVzZXRSZWFkZXJNZmFSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBIRCglyZWFkZXJfaWQYAiABKAkiRwoWUmVzZXRSZWFkZXJNZmFSZXNwb25zZRItCgZyZWFkZXIYASABKAsyHS5wdWJsaXJhLmFkbWluLnYxLkFkbWluUmVhZGVyIsIBChNSZWFkZXJXYWl0RnJlZVN0YXRlEhEKCXNlcmllc19pZBgBIAEoCRIYChBzZXJpZXNfcHVibGljX2lkGAIgASgJEhQKDHNlcmllc190aXRsZRgDIAEoCRIPCgdvZmZlcmVkGAQgASgIEhkKEW5leHRfYXZhaWxhYmxlX2F0GAUgASgJEjwKDG9wZW5fdGlja2V0cxgGIAMoCzImLnB1YmxpcmEuYWRtaW4udjEuUmVhZGVyV2FpdEZyZWVUaWNrZXQicAoUUmVhZGVyV2FpdEZyZWVUaWNrZXQSEgoKZXBpc29kZV9pZBgBIAEoCRIZChFlcGlzb2RlX3B1YmxpY19pZBgCIAEoCRIVCg1lcGlzb2RlX3RpdGxlGAMgASgJEhIKCmV4cGlyZXNfYXQYBCABKAkigwEKH0xpc3RSZWFkZXJXYWl0RnJlZVN0YXRlc1JlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EhEKCXJlYWRlcl9pZBgCIAEoCRINCgVsaW1pdBgDIAEoBRINCgV0b2tlbhgEIAEoCSKFAQogTGlzdFJlYWRlcldhaXRGcmVlU3RhdGVzUmVzcG9uc2USNQoGc3RhdGVzGAEgAygLMiUucHVibGlyYS5hZG1pbi52MS5SZWFkZXJXYWl0RnJlZVN0YXRlEhYKDnByZXZpb3VzX3Rva2VuGAIgASgJEhIKCm5leHRfdG9rZW4YAyABKAkyrggKEEFkbWluVXNlclNlcnZpY2USaAoPTGlzdFRlbmFudFVzZXJzEigucHVibGlyYS5hZG1pbi52MS5MaXN0VGVuYW50VXNlcnNSZXF1ZXN0GikucHVibGlyYS5hZG1pbi52MS5MaXN0VGVuYW50VXNlcnNSZXNwb25zZSIAElwKC0xpc3RSZWFkZXJzEiQucHVibGlyYS5hZG1pbi52MS5MaXN0UmVhZGVyc1JlcXVlc3QaJS5wdWJsaXJhLmFkbWluLnYxLkxpc3RSZWFkZXJzUmVzcG9uc2UiABJWCglHZXRSZWFkZXISIi5wdWJsaXJhLmFkbWluLnYxLkdldFJlYWRlclJlcXVlc3QaIy5wdWJsaXJhLmFkbWluLnYxLkdldFJlYWRlclJlc3BvbnNlIgASgwEKGExpc3RSZWFkZXJXYWl0RnJlZVN0YXRlcxIxLnB1YmxpcmEuYWRtaW4udjEuTGlzdFJlYWRlcldhaXRGcmVlU3RhdGVzUmVxdWVzdBoyLnB1YmxpcmEuYWRtaW4udjEuTGlzdFJlYWRlcldhaXRGcmVlU3RhdGVzUmVzcG9uc2UiABJiCg1TdXNwZW5kUmVhZGVyEiYucHVibGlyYS5hZG1pbi52MS5TdXNwZW5kUmVhZGVyUmVxdWVzdBonLnB1YmxpcmEuYWRtaW4udjEuU3VzcGVuZFJlYWRlclJlc3BvbnNlIgASaAoPVW5zdXNwZW5kUmVhZGVyEigucHVibGlyYS5hZG1pbi52MS5VbnN1c3BlbmRSZWFkZXJSZXF1ZXN0GikucHVibGlyYS5hZG1pbi52MS5VbnN1c3BlbmRSZWFkZXJSZXNwb25zZSIAEnEKElNldFJlYWRlckJpcnRoRGF0ZRIrLnB1YmxpcmEuYWRtaW4udjEuU2V0UmVhZGVyQmlydGhEYXRlUmVxdWVzdBosLnB1YmxpcmEuYWRtaW4udjEuU2V0UmVhZGVyQmlydGhEYXRlUmVzcG9uc2UiABJrChBSZW1vdmVSZWFkZXJJY29uEikucHVibGlyYS5hZG1pbi52MS5SZW1vdmVSZWFkZXJJY29uUmVxdWVzdBoqLnB1YmxpcmEuYWRtaW4udjEuUmVtb3ZlUmVhZGVySWNvblJlc3BvbnNlIgASXwoMRGVsZXRlUmVhZGVyEiUucHVibGlyYS5hZG1pbi52MS5EZWxldGVSZWFkZXJSZXF1ZXN0GiYucHVibGlyYS5hZG1pbi52MS5EZWxldGVSZWFkZXJSZXNwb25zZSIAEmUKDlJlc2V0UmVhZGVyTWZhEicucHVibGlyYS5hZG1pbi52MS5SZXNldFJlYWRlck1mYVJlcXVlc3QaKC5wdWJsaXJhLmFkbWluLnYxLlJlc2V0UmVhZGVyTWZhUmVzcG9uc2UiAEJWWlRnaXRodWIuY29tL3B1YmxpcmEvcHVibGlyYS9zZXJ2ZXIvaW50ZXJuYWwvcHJvdG8vZ2VuL3B1YmxpcmEvYWRtaW4vdjE7cHVibGlyYWFkbWludjFiBnByb3RvMw", [file_publira_types_v1_types]);
 
 /**
  * @generated from message publira.admin.v1.AdminTenantUser
@@ -584,6 +584,171 @@ export const ResetReaderMfaResponseSchema: GenMessage<ResetReaderMfaResponse> = 
   messageDesc(file_publira_admin_v1_user, 19);
 
 /**
+ * Where one reader stands with the wait-for-free rule of one series.
+ *
+ * @generated from message publira.admin.v1.ReaderWaitFreeState
+ */
+export type ReaderWaitFreeState = Message<"publira.admin.v1.ReaderWaitFreeState"> & {
+  /**
+   * @generated from field: string series_id = 1;
+   */
+  seriesId: string;
+
+  /**
+   * @generated from field: string series_public_id = 2;
+   */
+  seriesPublicId: string;
+
+  /**
+   * @generated from field: string series_title = 3;
+   */
+  seriesTitle: string;
+
+  /**
+   * The series offers wait-for-free now. False once an editor turned it off:
+   * the reader can use no more tickets there, and the ones already used stay
+   * open until they expire.
+   *
+   * @generated from field: bool offered = 4;
+   */
+  offered: boolean;
+
+  /**
+   * When the reader's next ticket on the series is ready, in RFC 3339. Empty
+   * when one is ready.
+   *
+   * @generated from field: string next_available_at = 5;
+   */
+  nextAvailableAt: string;
+
+  /**
+   * The tickets the reader used on the series that still open their episode,
+   * soonest to close first, an episode taken down since included.
+   *
+   * @generated from field: repeated publira.admin.v1.ReaderWaitFreeTicket open_tickets = 6;
+   */
+  openTickets: ReaderWaitFreeTicket[];
+};
+
+/**
+ * Describes the message publira.admin.v1.ReaderWaitFreeState.
+ * Use `create(ReaderWaitFreeStateSchema)` to create a new message.
+ */
+export const ReaderWaitFreeStateSchema: GenMessage<ReaderWaitFreeState> = /*@__PURE__*/
+  messageDesc(file_publira_admin_v1_user, 20);
+
+/**
+ * An episode a reader opened with a wait-for-free ticket of their own. It is
+ * not an AdminAccessTicket, which is one staff issued.
+ *
+ * @generated from message publira.admin.v1.ReaderWaitFreeTicket
+ */
+export type ReaderWaitFreeTicket = Message<"publira.admin.v1.ReaderWaitFreeTicket"> & {
+  /**
+   * @generated from field: string episode_id = 1;
+   */
+  episodeId: string;
+
+  /**
+   * @generated from field: string episode_public_id = 2;
+   */
+  episodePublicId: string;
+
+  /**
+   * @generated from field: string episode_title = 3;
+   */
+  episodeTitle: string;
+
+  /**
+   * When the episode closes again, in RFC 3339.
+   *
+   * @generated from field: string expires_at = 4;
+   */
+  expiresAt: string;
+};
+
+/**
+ * Describes the message publira.admin.v1.ReaderWaitFreeTicket.
+ * Use `create(ReaderWaitFreeTicketSchema)` to create a new message.
+ */
+export const ReaderWaitFreeTicketSchema: GenMessage<ReaderWaitFreeTicket> = /*@__PURE__*/
+  messageDesc(file_publira_admin_v1_user, 21);
+
+/**
+ * Cursor pagination. Field shape and token rules: proto/README.md.
+ *
+ * @generated from message publira.admin.v1.ListReaderWaitFreeStatesRequest
+ */
+export type ListReaderWaitFreeStatesRequest = Message<"publira.admin.v1.ListReaderWaitFreeStatesRequest"> & {
+  /**
+   * @generated from field: publira.types.v1.TenantContext tenant = 1;
+   */
+  tenant?: TenantContext | undefined;
+
+  /**
+   * The reader's primary key (AdminReader.id, ContactMessage.sender_user_id).
+   *
+   * @generated from field: string reader_id = 2;
+   */
+  readerId: string;
+
+  /**
+   * Max items in one page. <= 0 or > 100 falls back to 20.
+   *
+   * @generated from field: int32 limit = 3;
+   */
+  limit: number;
+
+  /**
+   * Opaque token from a previous response. Empty for the first page. A token
+   * issued for another reader is invalid_argument.
+   *
+   * @generated from field: string token = 4;
+   */
+  token: string;
+};
+
+/**
+ * Describes the message publira.admin.v1.ListReaderWaitFreeStatesRequest.
+ * Use `create(ListReaderWaitFreeStatesRequestSchema)` to create a new message.
+ */
+export const ListReaderWaitFreeStatesRequestSchema: GenMessage<ListReaderWaitFreeStatesRequest> = /*@__PURE__*/
+  messageDesc(file_publira_admin_v1_user, 22);
+
+/**
+ * @generated from message publira.admin.v1.ListReaderWaitFreeStatesResponse
+ */
+export type ListReaderWaitFreeStatesResponse = Message<"publira.admin.v1.ListReaderWaitFreeStatesResponse"> & {
+  /**
+   * The series whose next ticket is ready last first.
+   *
+   * @generated from field: repeated publira.admin.v1.ReaderWaitFreeState states = 1;
+   */
+  states: ReaderWaitFreeState[];
+
+  /**
+   * Token for the previous page. Empty on the first page.
+   *
+   * @generated from field: string previous_token = 2;
+   */
+  previousToken: string;
+
+  /**
+   * Token for the next page. Empty on the last page.
+   *
+   * @generated from field: string next_token = 3;
+   */
+  nextToken: string;
+};
+
+/**
+ * Describes the message publira.admin.v1.ListReaderWaitFreeStatesResponse.
+ * Use `create(ListReaderWaitFreeStatesResponseSchema)` to create a new message.
+ */
+export const ListReaderWaitFreeStatesResponseSchema: GenMessage<ListReaderWaitFreeStatesResponse> = /*@__PURE__*/
+  messageDesc(file_publira_admin_v1_user, 23);
+
+/**
  * @generated from service publira.admin.v1.AdminUserService
  */
 export const AdminUserService: GenService<{
@@ -621,6 +786,22 @@ export const AdminUserService: GenService<{
     methodKind: "unary";
     input: typeof GetReaderRequestSchema;
     output: typeof GetReaderResponseSchema;
+  },
+  /**
+   * Lists where a reader stands with wait-for-free on each series they have
+   * used a ticket on, for staff answering a question about one. A series they
+   * never used a ticket on is not listed: their first ticket there is ready
+   * whenever the series offers the rule. It only reads: no RPC spends, returns,
+   * or revokes such a ticket for the reader. not_found as GetReader.
+   *
+   * Minimum role: tenant_admin.
+   *
+   * @generated from rpc publira.admin.v1.AdminUserService.ListReaderWaitFreeStates
+   */
+  listReaderWaitFreeStates: {
+    methodKind: "unary";
+    input: typeof ListReaderWaitFreeStatesRequestSchema;
+    output: typeof ListReaderWaitFreeStatesResponseSchema;
   },
   /**
    * Suspends an account and ends every session it holds. Suspending an account

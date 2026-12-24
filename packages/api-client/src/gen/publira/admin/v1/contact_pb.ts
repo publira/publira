@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file publira/admin/v1/contact.proto.
  */
 export const file_publira_admin_v1_contact: GenFile = /*@__PURE__*/
-  fileDesc("Ch5wdWJsaXJhL2FkbWluL3YxL2NvbnRhY3QucHJvdG8SEHB1YmxpcmEuYWRtaW4udjEi+wIKDkNvbnRhY3RNZXNzYWdlEhEKCXB1YmxpY19pZBgBIAEoCRIWCg5yZXBseV90b19lbWFpbBgCIAEoCRIPCgdzdWJqZWN0GAMgASgJEgwKBGJvZHkYBCABKAkSEgoKY3JlYXRlZF9hdBgFIAEoCRISCgpoYW5kbGVkX2F0GAYgASgJEhgKEHNlbmRlcl9wdWJsaWNfaWQYByABKAkSEwoLc2VuZGVyX25hbWUYCCABKAkSCgoCaWQYCSABKAkSGAoQYXNzaWduZWVfdXNlcl9pZBgKIAEoCRIaChJhc3NpZ25lZV9wdWJsaWNfaWQYCyABKAkSFQoNYXNzaWduZWVfbmFtZRgMIAEoCRISCgpzdGFmZl9ub3RlGA0gASgJEg4KBnN0YXR1cxgOIAEoCRI2CgdlbnRyaWVzGA8gAygLMiUucHVibGlyYS5hZG1pbi52MS5Db250YWN0TWVzc2FnZUVudHJ5EhMKC2VudHJ5X2NvdW50GBAgASgFIrEBChNDb250YWN0TWVzc2FnZUVudHJ5EgoKAmlkGAEgASgJEhEKCWRpcmVjdGlvbhgCIAEoCRIWCg5hdXRob3JfdXNlcl9pZBgDIAEoCRIYChBhdXRob3JfcHVibGljX2lkGAQgASgJEhMKC2F1dGhvcl9uYW1lGAUgASgJEgwKBGJvZHkYBiABKAkSEgoKY3JlYXRlZF9hdBgHIAEoCRISCgpmcm9tX2VtYWlsGAggASgJInsKGkxpc3RDb250YWN0TWVzc2FnZXNSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBIOCgZzdGF0dXMYAiABKAkSDQoFbGltaXQYAyABKAUSDQoFdG9rZW4YBCABKAkifQobTGlzdENvbnRhY3RNZXNzYWdlc1Jlc3BvbnNlEjIKCG1lc3NhZ2VzGAEgAygLMiAucHVibGlyYS5hZG1pbi52MS5Db250YWN0TWVzc2FnZRIWCg5wcmV2aW91c190b2tlbhgCIAEoCRISCgpuZXh0X3Rva2VuGAMgASgJIl4KGEdldENvbnRhY3RNZXNzYWdlUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSEQoJcHVibGljX2lkGAIgASgJIk4KGUdldENvbnRhY3RNZXNzYWdlUmVzcG9uc2USMQoHbWVzc2FnZRgBIAEoCzIgLnB1YmxpcmEuYWRtaW4udjEuQ29udGFjdE1lc3NhZ2UikQEKIE1hcmtDb250YWN0TWVzc2FnZUhhbmRsZWRSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBIPCgdoYW5kbGVkGAMgASgIEhoKEmNvbnRhY3RfbWVzc2FnZV9pZBgEIAEoCUoECAIQA1IJcHVibGljX2lkIlYKIU1hcmtDb250YWN0TWVzc2FnZUhhbmRsZWRSZXNwb25zZRIxCgdtZXNzYWdlGAEgASgLMiAucHVibGlyYS5hZG1pbi52MS5Db250YWN0TWVzc2FnZSKEAQobQXNzaWduQ29udGFjdE1lc3NhZ2VSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBIaChJjb250YWN0X21lc3NhZ2VfaWQYAiABKAkSGAoQYXNzaWduZWVfdXNlcl9pZBgDIAEoCSJRChxBc3NpZ25Db250YWN0TWVzc2FnZVJlc3BvbnNlEjEKB21lc3NhZ2UYASABKAsyIC5wdWJsaXJhLmFkbWluLnYxLkNvbnRhY3RNZXNzYWdlIocBCiRVcGRhdGVDb250YWN0TWVzc2FnZVN0YWZmTm90ZVJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EhoKEmNvbnRhY3RfbWVzc2FnZV9pZBgCIAEoCRISCgpzdGFmZl9ub3RlGAMgASgJIloKJVVwZGF0ZUNvbnRhY3RNZXNzYWdlU3RhZmZOb3RlUmVzcG9uc2USMQoHbWVzc2FnZRgBIAEoCzIgLnB1YmxpcmEuYWRtaW4udjEuQ29udGFjdE1lc3NhZ2UieQocUmVwbHlUb0NvbnRhY3RNZXNzYWdlUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSGgoSY29udGFjdF9tZXNzYWdlX2lkGAIgASgJEgwKBGJvZHkYAyABKAkiUgodUmVwbHlUb0NvbnRhY3RNZXNzYWdlUmVzcG9uc2USMQoHbWVzc2FnZRgBIAEoCzIgLnB1YmxpcmEuYWRtaW4udjEuQ29udGFjdE1lc3NhZ2UyjgYKE0FkbWluQ29udGFjdFNlcnZpY2USdAoTTGlzdENvbnRhY3RNZXNzYWdlcxIsLnB1YmxpcmEuYWRtaW4udjEuTGlzdENvbnRhY3RNZXNzYWdlc1JlcXVlc3QaLS5wdWJsaXJhLmFkbWluLnYxLkxpc3RDb250YWN0TWVzc2FnZXNSZXNwb25zZSIAEm4KEUdldENvbnRhY3RNZXNzYWdlEioucHVibGlyYS5hZG1pbi52MS5HZXRDb250YWN0TWVzc2FnZVJlcXVlc3QaKy5wdWJsaXJhLmFkbWluLnYxLkdldENvbnRhY3RNZXNzYWdlUmVzcG9uc2UiABKGAQoZTWFya0NvbnRhY3RNZXNzYWdlSGFuZGxlZBIyLnB1YmxpcmEuYWRtaW4udjEuTWFya0NvbnRhY3RNZXNzYWdlSGFuZGxlZFJlcXVlc3QaMy5wdWJsaXJhLmFkbWluLnYxLk1hcmtDb250YWN0TWVzc2FnZUhhbmRsZWRSZXNwb25zZSIAEncKFEFzc2lnbkNvbnRhY3RNZXNzYWdlEi0ucHVibGlyYS5hZG1pbi52MS5Bc3NpZ25Db250YWN0TWVzc2FnZVJlcXVlc3QaLi5wdWJsaXJhLmFkbWluLnYxLkFzc2lnbkNvbnRhY3RNZXNzYWdlUmVzcG9uc2UiABKSAQodVXBkYXRlQ29udGFjdE1lc3NhZ2VTdGFmZk5vdGUSNi5wdWJsaXJhLmFkbWluLnYxLlVwZGF0ZUNvbnRhY3RNZXNzYWdlU3RhZmZOb3RlUmVxdWVzdBo3LnB1YmxpcmEuYWRtaW4udjEuVXBkYXRlQ29udGFjdE1lc3NhZ2VTdGFmZk5vdGVSZXNwb25zZSIAEnoKFVJlcGx5VG9Db250YWN0TWVzc2FnZRIuLnB1YmxpcmEuYWRtaW4udjEuUmVwbHlUb0NvbnRhY3RNZXNzYWdlUmVxdWVzdBovLnB1YmxpcmEuYWRtaW4udjEuUmVwbHlUb0NvbnRhY3RNZXNzYWdlUmVzcG9uc2UiAEJWWlRnaXRodWIuY29tL3B1YmxpcmEvcHVibGlyYS9zZXJ2ZXIvaW50ZXJuYWwvcHJvdG8vZ2VuL3B1YmxpcmEvYWRtaW4vdjE7cHVibGlyYWFkbWludjFiBnByb3RvMw", [file_publira_types_v1_types]);
+  fileDesc("Ch5wdWJsaXJhL2FkbWluL3YxL2NvbnRhY3QucHJvdG8SEHB1YmxpcmEuYWRtaW4udjEipgMKDkNvbnRhY3RNZXNzYWdlEhEKCXB1YmxpY19pZBgBIAEoCRIWCg5yZXBseV90b19lbWFpbBgCIAEoCRIPCgdzdWJqZWN0GAMgASgJEgwKBGJvZHkYBCABKAkSEgoKY3JlYXRlZF9hdBgFIAEoCRISCgpoYW5kbGVkX2F0GAYgASgJEhgKEHNlbmRlcl9wdWJsaWNfaWQYByABKAkSEwoLc2VuZGVyX25hbWUYCCABKAkSCgoCaWQYCSABKAkSGAoQYXNzaWduZWVfdXNlcl9pZBgKIAEoCRIaChJhc3NpZ25lZV9wdWJsaWNfaWQYCyABKAkSFQoNYXNzaWduZWVfbmFtZRgMIAEoCRISCgpzdGFmZl9ub3RlGA0gASgJEg4KBnN0YXR1cxgOIAEoCRI2CgdlbnRyaWVzGA8gAygLMiUucHVibGlyYS5hZG1pbi52MS5Db250YWN0TWVzc2FnZUVudHJ5EhMKC2VudHJ5X2NvdW50GBAgASgFEhEKCXJlZmVyZW5jZRgRIAEoCRIWCg5zZW5kZXJfdXNlcl9pZBgSIAEoCSKxAQoTQ29udGFjdE1lc3NhZ2VFbnRyeRIKCgJpZBgBIAEoCRIRCglkaXJlY3Rpb24YAiABKAkSFgoOYXV0aG9yX3VzZXJfaWQYAyABKAkSGAoQYXV0aG9yX3B1YmxpY19pZBgEIAEoCRITCgthdXRob3JfbmFtZRgFIAEoCRIMCgRib2R5GAYgASgJEhIKCmNyZWF0ZWRfYXQYByABKAkSEgoKZnJvbV9lbWFpbBgIIAEoCSJ7ChpMaXN0Q29udGFjdE1lc3NhZ2VzUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSDgoGc3RhdHVzGAIgASgJEg0KBWxpbWl0GAMgASgFEg0KBXRva2VuGAQgASgJIn0KG0xpc3RDb250YWN0TWVzc2FnZXNSZXNwb25zZRIyCghtZXNzYWdlcxgBIAMoCzIgLnB1YmxpcmEuYWRtaW4udjEuQ29udGFjdE1lc3NhZ2USFgoOcHJldmlvdXNfdG9rZW4YAiABKAkSEgoKbmV4dF90b2tlbhgDIAEoCSJeChhHZXRDb250YWN0TWVzc2FnZVJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EhEKCXB1YmxpY19pZBgCIAEoCSJOChlHZXRDb250YWN0TWVzc2FnZVJlc3BvbnNlEjEKB21lc3NhZ2UYASABKAsyIC5wdWJsaXJhLmFkbWluLnYxLkNvbnRhY3RNZXNzYWdlImkKI0dldENvbnRhY3RNZXNzYWdlQnlSZWZlcmVuY2VSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBIRCglyZWZlcmVuY2UYAiABKAkiWQokR2V0Q29udGFjdE1lc3NhZ2VCeVJlZmVyZW5jZVJlc3BvbnNlEjEKB21lc3NhZ2UYASABKAsyIC5wdWJsaXJhLmFkbWluLnYxLkNvbnRhY3RNZXNzYWdlIpEBCiBNYXJrQ29udGFjdE1lc3NhZ2VIYW5kbGVkUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSDwoHaGFuZGxlZBgDIAEoCBIaChJjb250YWN0X21lc3NhZ2VfaWQYBCABKAlKBAgCEANSCXB1YmxpY19pZCJWCiFNYXJrQ29udGFjdE1lc3NhZ2VIYW5kbGVkUmVzcG9uc2USMQoHbWVzc2FnZRgBIAEoCzIgLnB1YmxpcmEuYWRtaW4udjEuQ29udGFjdE1lc3NhZ2UihAEKG0Fzc2lnbkNvbnRhY3RNZXNzYWdlUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSGgoSY29udGFjdF9tZXNzYWdlX2lkGAIgASgJEhgKEGFzc2lnbmVlX3VzZXJfaWQYAyABKAkiUQocQXNzaWduQ29udGFjdE1lc3NhZ2VSZXNwb25zZRIxCgdtZXNzYWdlGAEgASgLMiAucHVibGlyYS5hZG1pbi52MS5Db250YWN0TWVzc2FnZSKHAQokVXBkYXRlQ29udGFjdE1lc3NhZ2VTdGFmZk5vdGVSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBIaChJjb250YWN0X21lc3NhZ2VfaWQYAiABKAkSEgoKc3RhZmZfbm90ZRgDIAEoCSJaCiVVcGRhdGVDb250YWN0TWVzc2FnZVN0YWZmTm90ZVJlc3BvbnNlEjEKB21lc3NhZ2UYASABKAsyIC5wdWJsaXJhLmFkbWluLnYxLkNvbnRhY3RNZXNzYWdlInkKHFJlcGx5VG9Db250YWN0TWVzc2FnZVJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EhoKEmNvbnRhY3RfbWVzc2FnZV9pZBgCIAEoCRIMCgRib2R5GAMgASgJIlIKHVJlcGx5VG9Db250YWN0TWVzc2FnZVJlc3BvbnNlEjEKB21lc3NhZ2UYASABKAsyIC5wdWJsaXJhLmFkbWluLnYxLkNvbnRhY3RNZXNzYWdlMqAHChNBZG1pbkNvbnRhY3RTZXJ2aWNlEnQKE0xpc3RDb250YWN0TWVzc2FnZXMSLC5wdWJsaXJhLmFkbWluLnYxLkxpc3RDb250YWN0TWVzc2FnZXNSZXF1ZXN0Gi0ucHVibGlyYS5hZG1pbi52MS5MaXN0Q29udGFjdE1lc3NhZ2VzUmVzcG9uc2UiABJuChFHZXRDb250YWN0TWVzc2FnZRIqLnB1YmxpcmEuYWRtaW4udjEuR2V0Q29udGFjdE1lc3NhZ2VSZXF1ZXN0GisucHVibGlyYS5hZG1pbi52MS5HZXRDb250YWN0TWVzc2FnZVJlc3BvbnNlIgASjwEKHEdldENvbnRhY3RNZXNzYWdlQnlSZWZlcmVuY2USNS5wdWJsaXJhLmFkbWluLnYxLkdldENvbnRhY3RNZXNzYWdlQnlSZWZlcmVuY2VSZXF1ZXN0GjYucHVibGlyYS5hZG1pbi52MS5HZXRDb250YWN0TWVzc2FnZUJ5UmVmZXJlbmNlUmVzcG9uc2UiABKGAQoZTWFya0NvbnRhY3RNZXNzYWdlSGFuZGxlZBIyLnB1YmxpcmEuYWRtaW4udjEuTWFya0NvbnRhY3RNZXNzYWdlSGFuZGxlZFJlcXVlc3QaMy5wdWJsaXJhLmFkbWluLnYxLk1hcmtDb250YWN0TWVzc2FnZUhhbmRsZWRSZXNwb25zZSIAEncKFEFzc2lnbkNvbnRhY3RNZXNzYWdlEi0ucHVibGlyYS5hZG1pbi52MS5Bc3NpZ25Db250YWN0TWVzc2FnZVJlcXVlc3QaLi5wdWJsaXJhLmFkbWluLnYxLkFzc2lnbkNvbnRhY3RNZXNzYWdlUmVzcG9uc2UiABKSAQodVXBkYXRlQ29udGFjdE1lc3NhZ2VTdGFmZk5vdGUSNi5wdWJsaXJhLmFkbWluLnYxLlVwZGF0ZUNvbnRhY3RNZXNzYWdlU3RhZmZOb3RlUmVxdWVzdBo3LnB1YmxpcmEuYWRtaW4udjEuVXBkYXRlQ29udGFjdE1lc3NhZ2VTdGFmZk5vdGVSZXNwb25zZSIAEnoKFVJlcGx5VG9Db250YWN0TWVzc2FnZRIuLnB1YmxpcmEuYWRtaW4udjEuUmVwbHlUb0NvbnRhY3RNZXNzYWdlUmVxdWVzdBovLnB1YmxpcmEuYWRtaW4udjEuUmVwbHlUb0NvbnRhY3RNZXNzYWdlUmVzcG9uc2UiAEJWWlRnaXRodWIuY29tL3B1YmxpcmEvcHVibGlyYS9zZXJ2ZXIvaW50ZXJuYWwvcHJvdG8vZ2VuL3B1YmxpcmEvYWRtaW4vdjE7cHVibGlyYWFkbWludjFiBnByb3RvMw", [file_publira_types_v1_types]);
 
 /**
  * One message a reader sent the tenant, as staff read it.
@@ -143,6 +143,26 @@ export type ContactMessage = Message<"publira.admin.v1.ContactMessage"> & {
    * @generated from field: int32 entry_count = 16;
    */
   entryCount: number;
+
+  /**
+   * The code the reader was given to name this message by
+   * (publira.v1.SubmitContactMessageResponse.reference), which the mail of
+   * every answer repeats. Empty for a message stored before references
+   * existed, until it is answered: ReplyToContactMessage gives it one.
+   *
+   * @generated from field: string reference = 17;
+   */
+  reference: string;
+
+  /**
+   * The primary key of the account in sender_public_id, which
+   * ListReaderWaitFreeStates, ListAccessTickets, and the purchase list name a
+   * reader by. Empty for a guest whatever reply_to_email says: an address typed
+   * into the form proves nothing about whose account it is.
+   *
+   * @generated from field: string sender_user_id = 18;
+   */
+  senderUserId: string;
 };
 
 /**
@@ -334,6 +354,49 @@ export const GetContactMessageResponseSchema: GenMessage<GetContactMessageRespon
   messageDesc(file_publira_admin_v1_contact, 5);
 
 /**
+ * @generated from message publira.admin.v1.GetContactMessageByReferenceRequest
+ */
+export type GetContactMessageByReferenceRequest = Message<"publira.admin.v1.GetContactMessageByReferenceRequest"> & {
+  /**
+   * @generated from field: publira.types.v1.TenantContext tenant = 1;
+   */
+  tenant?: TenantContext | undefined;
+
+  /**
+   * ContactMessage.reference as the reader quoted it. Case, spaces, and hyphens
+   * do not matter. Anything that is not the shape of a reference is
+   * invalid_argument.
+   *
+   * @generated from field: string reference = 2;
+   */
+  reference: string;
+};
+
+/**
+ * Describes the message publira.admin.v1.GetContactMessageByReferenceRequest.
+ * Use `create(GetContactMessageByReferenceRequestSchema)` to create a new message.
+ */
+export const GetContactMessageByReferenceRequestSchema: GenMessage<GetContactMessageByReferenceRequest> = /*@__PURE__*/
+  messageDesc(file_publira_admin_v1_contact, 6);
+
+/**
+ * @generated from message publira.admin.v1.GetContactMessageByReferenceResponse
+ */
+export type GetContactMessageByReferenceResponse = Message<"publira.admin.v1.GetContactMessageByReferenceResponse"> & {
+  /**
+   * @generated from field: publira.admin.v1.ContactMessage message = 1;
+   */
+  message?: ContactMessage | undefined;
+};
+
+/**
+ * Describes the message publira.admin.v1.GetContactMessageByReferenceResponse.
+ * Use `create(GetContactMessageByReferenceResponseSchema)` to create a new message.
+ */
+export const GetContactMessageByReferenceResponseSchema: GenMessage<GetContactMessageByReferenceResponse> = /*@__PURE__*/
+  messageDesc(file_publira_admin_v1_contact, 7);
+
+/**
  * @generated from message publira.admin.v1.MarkContactMessageHandledRequest
  */
 export type MarkContactMessageHandledRequest = Message<"publira.admin.v1.MarkContactMessageHandledRequest"> & {
@@ -364,7 +427,7 @@ export type MarkContactMessageHandledRequest = Message<"publira.admin.v1.MarkCon
  * Use `create(MarkContactMessageHandledRequestSchema)` to create a new message.
  */
 export const MarkContactMessageHandledRequestSchema: GenMessage<MarkContactMessageHandledRequest> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_contact, 6);
+  messageDesc(file_publira_admin_v1_contact, 8);
 
 /**
  * @generated from message publira.admin.v1.MarkContactMessageHandledResponse
@@ -381,7 +444,7 @@ export type MarkContactMessageHandledResponse = Message<"publira.admin.v1.MarkCo
  * Use `create(MarkContactMessageHandledResponseSchema)` to create a new message.
  */
 export const MarkContactMessageHandledResponseSchema: GenMessage<MarkContactMessageHandledResponse> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_contact, 7);
+  messageDesc(file_publira_admin_v1_contact, 9);
 
 /**
  * @generated from message publira.admin.v1.AssignContactMessageRequest
@@ -414,7 +477,7 @@ export type AssignContactMessageRequest = Message<"publira.admin.v1.AssignContac
  * Use `create(AssignContactMessageRequestSchema)` to create a new message.
  */
 export const AssignContactMessageRequestSchema: GenMessage<AssignContactMessageRequest> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_contact, 8);
+  messageDesc(file_publira_admin_v1_contact, 10);
 
 /**
  * @generated from message publira.admin.v1.AssignContactMessageResponse
@@ -431,7 +494,7 @@ export type AssignContactMessageResponse = Message<"publira.admin.v1.AssignConta
  * Use `create(AssignContactMessageResponseSchema)` to create a new message.
  */
 export const AssignContactMessageResponseSchema: GenMessage<AssignContactMessageResponse> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_contact, 9);
+  messageDesc(file_publira_admin_v1_contact, 11);
 
 /**
  * @generated from message publira.admin.v1.UpdateContactMessageStaffNoteRequest
@@ -463,7 +526,7 @@ export type UpdateContactMessageStaffNoteRequest = Message<"publira.admin.v1.Upd
  * Use `create(UpdateContactMessageStaffNoteRequestSchema)` to create a new message.
  */
 export const UpdateContactMessageStaffNoteRequestSchema: GenMessage<UpdateContactMessageStaffNoteRequest> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_contact, 10);
+  messageDesc(file_publira_admin_v1_contact, 12);
 
 /**
  * @generated from message publira.admin.v1.UpdateContactMessageStaffNoteResponse
@@ -480,7 +543,7 @@ export type UpdateContactMessageStaffNoteResponse = Message<"publira.admin.v1.Up
  * Use `create(UpdateContactMessageStaffNoteResponseSchema)` to create a new message.
  */
 export const UpdateContactMessageStaffNoteResponseSchema: GenMessage<UpdateContactMessageStaffNoteResponse> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_contact, 11);
+  messageDesc(file_publira_admin_v1_contact, 13);
 
 /**
  * @generated from message publira.admin.v1.ReplyToContactMessageRequest
@@ -512,7 +575,7 @@ export type ReplyToContactMessageRequest = Message<"publira.admin.v1.ReplyToCont
  * Use `create(ReplyToContactMessageRequestSchema)` to create a new message.
  */
 export const ReplyToContactMessageRequestSchema: GenMessage<ReplyToContactMessageRequest> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_contact, 12);
+  messageDesc(file_publira_admin_v1_contact, 14);
 
 /**
  * @generated from message publira.admin.v1.ReplyToContactMessageResponse
@@ -531,7 +594,7 @@ export type ReplyToContactMessageResponse = Message<"publira.admin.v1.ReplyToCon
  * Use `create(ReplyToContactMessageResponseSchema)` to create a new message.
  */
 export const ReplyToContactMessageResponseSchema: GenMessage<ReplyToContactMessageResponse> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_contact, 13);
+  messageDesc(file_publira_admin_v1_contact, 15);
 
 /**
  * @generated from service publira.admin.v1.AdminContactService
@@ -565,6 +628,19 @@ export const AdminContactService: GenService<{
     methodKind: "unary";
     input: typeof GetContactMessageRequestSchema;
     output: typeof GetContactMessageResponseSchema;
+  },
+  /**
+   * Reads in full the message a reference quoted by its reader names. not_found
+   * when no message of this tenant has it, another tenant's included.
+   *
+   * Minimum role: tenant_admin.
+   *
+   * @generated from rpc publira.admin.v1.AdminContactService.GetContactMessageByReference
+   */
+  getContactMessageByReference: {
+    methodKind: "unary";
+    input: typeof GetContactMessageByReferenceRequestSchema;
+    output: typeof GetContactMessageByReferenceResponseSchema;
   },
   /**
    * Marks one message dealt with, or puts it back among the ones waiting. A

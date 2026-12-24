@@ -30,6 +30,9 @@ const (
 	// AdminContactServiceGetContactMessageProcedure is the procedure name of the AdminContactService's
 	// GetContactMessage RPC.
 	AdminContactServiceGetContactMessageProcedure = "/publira.admin.v1.AdminContactService/GetContactMessage"
+	// AdminContactServiceGetContactMessageByReferenceProcedure is the procedure name of the
+	// AdminContactService's GetContactMessageByReference RPC.
+	AdminContactServiceGetContactMessageByReferenceProcedure = "/publira.admin.v1.AdminContactService/GetContactMessageByReference"
 	// AdminContactServiceMarkContactMessageHandledProcedure is the procedure name of the
 	// AdminContactService's MarkContactMessageHandled RPC.
 	AdminContactServiceMarkContactMessageHandledProcedure = "/publira.admin.v1.AdminContactService/MarkContactMessageHandled"
@@ -57,6 +60,13 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     v1.File_publira_admin_v1_contact_proto.Services().ByName("AdminContactService").Methods().ByName("GetContactMessage"),
 			Procedure:  AdminContactServiceGetContactMessageProcedure,
+		}
+	})
+	adminContactServiceGetContactMessageByReferenceSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_admin_v1_contact_proto.Services().ByName("AdminContactService").Methods().ByName("GetContactMessageByReference"),
+			Procedure:  AdminContactServiceGetContactMessageByReferenceProcedure,
 		}
 	})
 	adminContactServiceMarkContactMessageHandledSpec = sync.OnceValue(func() connect.Spec {
@@ -104,6 +114,11 @@ type AdminContactServiceClient interface {
 	//
 	// Minimum role: tenant_admin.
 	GetContactMessage(context.Context, *v1.GetContactMessageRequest) (*v1.GetContactMessageResponse, error)
+	// Reads in full the message a reference quoted by its reader names. not_found
+	// when no message of this tenant has it, another tenant's included.
+	//
+	// Minimum role: tenant_admin.
+	GetContactMessageByReference(context.Context, *v1.GetContactMessageByReferenceRequest) (*v1.GetContactMessageByReferenceResponse, error)
 	// Marks one message dealt with, or puts it back among the ones waiting. A
 	// message put back keeps its assignee, so it is in_progress again when it
 	// has one and unhandled when it has none.
@@ -162,6 +177,11 @@ type AdminContactServiceHandler interface {
 	//
 	// Minimum role: tenant_admin.
 	GetContactMessage(context.Context, *v1.GetContactMessageRequest) (*v1.GetContactMessageResponse, error)
+	// Reads in full the message a reference quoted by its reader names. not_found
+	// when no message of this tenant has it, another tenant's included.
+	//
+	// Minimum role: tenant_admin.
+	GetContactMessageByReference(context.Context, *v1.GetContactMessageByReferenceRequest) (*v1.GetContactMessageByReferenceResponse, error)
 	// Marks one message dealt with, or puts it back among the ones waiting. A
 	// message put back keeps its assignee, so it is in_progress again when it
 	// has one and unhandled when it has none.
@@ -205,6 +225,7 @@ func RegisterAdminContactServiceHandler(server *connect.Server, svc AdminContact
 	server.Register(
 		connect.Method{Spec: adminContactServiceListContactMessagesSpec(), Handler: adapter.listContactMessages},
 		connect.Method{Spec: adminContactServiceGetContactMessageSpec(), Handler: adapter.getContactMessage},
+		connect.Method{Spec: adminContactServiceGetContactMessageByReferenceSpec(), Handler: adapter.getContactMessageByReference},
 		connect.Method{Spec: adminContactServiceMarkContactMessageHandledSpec(), Handler: adapter.markContactMessageHandled},
 		connect.Method{Spec: adminContactServiceAssignContactMessageSpec(), Handler: adapter.assignContactMessage},
 		connect.Method{Spec: adminContactServiceUpdateContactMessageStaffNoteSpec(), Handler: adapter.updateContactMessageStaffNote},
@@ -221,6 +242,10 @@ func (UnimplementedAdminContactServiceHandler) ListContactMessages(context.Conte
 
 func (UnimplementedAdminContactServiceHandler) GetContactMessage(context.Context, *v1.GetContactMessageRequest) (*v1.GetContactMessageResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminContactService.GetContactMessage is not implemented")
+}
+
+func (UnimplementedAdminContactServiceHandler) GetContactMessageByReference(context.Context, *v1.GetContactMessageByReferenceRequest) (*v1.GetContactMessageByReferenceResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminContactService.GetContactMessageByReference is not implemented")
 }
 
 func (UnimplementedAdminContactServiceHandler) MarkContactMessageHandled(context.Context, *v1.MarkContactMessageHandledRequest) (*v1.MarkContactMessageHandledResponse, error) {
@@ -254,6 +279,14 @@ func (c *adminContactServiceClient) ListContactMessages(ctx context.Context, req
 func (c *adminContactServiceClient) GetContactMessage(ctx context.Context, req *v1.GetContactMessageRequest) (*v1.GetContactMessageResponse, error) {
 	var res v1.GetContactMessageResponse
 	if err := c.client.CallUnary(ctx, adminContactServiceGetContactMessageSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminContactServiceClient) GetContactMessageByReference(ctx context.Context, req *v1.GetContactMessageByReferenceRequest) (*v1.GetContactMessageByReferenceResponse, error) {
+	var res v1.GetContactMessageByReferenceResponse
+	if err := c.client.CallUnary(ctx, adminContactServiceGetContactMessageByReferenceSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -311,6 +344,18 @@ func (h adminContactServiceHandler) getContactMessage(ctx context.Context, _ con
 		return err
 	}
 	res, err := h.svc.GetContactMessage(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminContactServiceHandler) getContactMessageByReference(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetContactMessageByReferenceRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetContactMessageByReference(ctx, &req)
 	if err != nil {
 		return err
 	}

@@ -24,10 +24,14 @@ message SubmitContactMessageRequest {
   string body = 4;
 }
 
-// Deliberately empty. The reader is told their message was accepted and nothing
-// else: the identifier it was stored under is what staff work from, and a
-// reader who is never answered through Publira has nothing to name it in.
-message SubmitContactMessageResponse {}
+message SubmitContactMessageResponse {
+  // The code the reader quotes to name this message to the tenant's staff, such
+  // as 7K3MA-9QXTB. The mail of every answer to the message carries it too. It
+  // names the message and opens nothing: no public RPC takes it, and it is
+  // neither of the message's identifiers. Empty from a server of a release
+  // before this field.
+  string reference = 1;
+}
 
 // `web-storefront` forwards an inbound email provider's raw request body and
 // headers to this RPC. Verifying the request and reading the mail out of it

@@ -26,6 +26,7 @@ const (
 // Distinct from purchases (payment); issued and revoked by tenant admins.
 // Only the tickets staff issued are AdminAccessTickets: a reader's
 // wait-for-free ticket is theirs, and no RPC here lists or revokes one.
+// AdminUserService.ListReaderWaitFreeStates reads those.
 type AdminAccessTicket struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	PublicId        string                 `protobuf:"bytes,1,opt,name=public_id,json=publicId,proto3" json:"public_id,omitempty"`

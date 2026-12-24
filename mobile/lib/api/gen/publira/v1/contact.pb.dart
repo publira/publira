@@ -132,11 +132,14 @@ class SubmitContactMessageRequest extends $pb.GeneratedMessage {
   void clearBody() => $_clearField(4);
 }
 
-/// Deliberately empty. The reader is told their message was accepted and nothing
-/// else: the identifier it was stored under is what staff work from, and a
-/// reader who is never answered through Publira has nothing to name it in.
 class SubmitContactMessageResponse extends $pb.GeneratedMessage {
-  factory SubmitContactMessageResponse() => SubmitContactMessageResponse._();
+  factory SubmitContactMessageResponse({
+    $core.String? reference,
+  }) {
+    final result = SubmitContactMessageResponse._();
+    if (reference != null) result.reference = reference;
+    return result;
+  }
 
   SubmitContactMessageResponse._();
 
@@ -151,6 +154,7 @@ class SubmitContactMessageResponse extends $pb.GeneratedMessage {
       _omitMessageNames ? '' : 'SubmitContactMessageResponse',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'publira.v1'),
       createEmptyInstance: SubmitContactMessageResponse.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'reference')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -180,6 +184,20 @@ class SubmitContactMessageResponse extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<SubmitContactMessageResponse>(
           SubmitContactMessageResponse.$_createMessage);
   static SubmitContactMessageResponse? _defaultInstance;
+
+  /// The code the reader quotes to name this message to the tenant's staff, such
+  /// as 7K3MA-9QXTB. The mail of every answer to the message carries it too. It
+  /// names the message and opens nothing: no public RPC takes it, and it is
+  /// neither of the message's identifiers. Empty from a server of a release
+  /// before this field.
+  @$pb.TagNumber(1)
+  $core.String get reference => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set reference($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasReference() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearReference() => $_clearField(1);
 }
 
 /// `web-storefront` forwards an inbound email provider's raw request body and

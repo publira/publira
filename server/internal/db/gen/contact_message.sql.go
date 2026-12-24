@@ -22,7 +22,8 @@ INSERT INTO contact_messages (
     user_id,
     reply_to_email,
     subject,
-    body
+    body,
+    reference
 ) VALUES (
     $1,
     $2,
@@ -30,9 +31,10 @@ INSERT INTO contact_messages (
     $4,
     $5,
     $6,
-    $7
+    $7,
+    $8
 )
-RETURNING id, tenant_id, public_id, user_id, reply_to_email, subject, body, created_at, handled_at, handled_by, assigned_to, staff_note
+RETURNING id, tenant_id, public_id, user_id, reply_to_email, subject, body, created_at, handled_at, handled_by, assigned_to, staff_note, reference
 `
 
 type CreateContactMessageParams struct {
@@ -43,6 +45,7 @@ type CreateContactMessageParams struct {
 	ReplyToEmail string         `json:"reply_to_email"`
 	Subject      sql.NullString `json:"subject"`
 	Body         string         `json:"body"`
+	Reference    sql.NullString `json:"reference"`
 }
 
 // Messages readers send the tenant through the contact form, and the staff
@@ -56,6 +59,8 @@ type CreateContactMessageParams struct {
 //	  -> contact_messages_pkey
 //	GetContactMessageByPublicIDForTenant
 //	  -> contact_messages_tenant_public_id_key
+//	GetContactMessageByReferenceForTenant
+//	  -> contact_messages_tenant_reference_key
 //	ListContactMessagesByCreatedAt*
 //	  -> idx_contact_messages_tenant_created_at with no status filter,
 //	     idx_contact_messages_tenant_unhandled_created_at for 'unhandled' and
@@ -65,7 +70,8 @@ type CreateContactMessageParams struct {
 //	  -> idx_contact_message_entries_tenant_message_created_at, one index-only
 //	     count per message on the page
 //	SetContactMessageHandledByIDForTenant, SetContactMessageAssigneeByIDForTenant,
-//	SetContactMessageStaffNoteByIDForTenant, ReopenContactMessageByIDForTenant
+//	SetContactMessageStaffNoteByIDForTenant, ReopenContactMessageByIDForTenant,
+//	EnsureContactMessageReferenceByIDForTenant
 //	  -> contact_messages_pkey
 //	GetContactMessageAssignableStaffForTenant
 //	  -> users_tenant_id_id_key, then tenant_user_roles_user_id_role_key
@@ -83,6 +89,7 @@ func (q *Queries) CreateContactMessage(ctx context.Context, arg CreateContactMes
 		arg.ReplyToEmail,
 		arg.Subject,
 		arg.Body,
+		arg.Reference,
 	)
 	var i ContactMessage
 	err := row.Scan(
@@ -98,6 +105,44 @@ func (q *Queries) CreateContactMessage(ctx context.Context, arg CreateContactMes
 		&i.HandledBy,
 		&i.AssignedTo,
 		&i.StaffNote,
+		&i.Reference,
+	)
+	return i, err
+}
+
+const EnsureContactMessageReferenceByIDForTenant = `-- name: EnsureContactMessageReferenceByIDForTenant :one
+UPDATE contact_messages
+SET reference = COALESCE(reference, $1::text)
+WHERE tenant_id = $2
+    AND id = $3
+RETURNING id, tenant_id, public_id, user_id, reply_to_email, subject, body, created_at, handled_at, handled_by, assigned_to, staff_note, reference
+`
+
+type EnsureContactMessageReferenceByIDForTenantParams struct {
+	Reference string    `json:"reference"`
+	TenantID  uuid.UUID `json:"tenant_id"`
+	ID        uuid.UUID `json:"id"`
+}
+
+// Gives a message stored without a reference the one passed, and leaves the
+// reference of any other alone: a reader may already be quoting it.
+func (q *Queries) EnsureContactMessageReferenceByIDForTenant(ctx context.Context, arg EnsureContactMessageReferenceByIDForTenantParams) (ContactMessage, error) {
+	row := q.db.QueryRowContext(ctx, EnsureContactMessageReferenceByIDForTenant, arg.Reference, arg.TenantID, arg.ID)
+	var i ContactMessage
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.PublicID,
+		&i.UserID,
+		&i.ReplyToEmail,
+		&i.Subject,
+		&i.Body,
+		&i.CreatedAt,
+		&i.HandledAt,
+		&i.HandledBy,
+		&i.AssignedTo,
+		&i.StaffNote,
+		&i.Reference,
 	)
 	return i, err
 }
@@ -133,7 +178,7 @@ func (q *Queries) GetContactMessageAssignableStaffForTenant(ctx context.Context,
 }
 
 const GetContactMessageByIDForTenant = `-- name: GetContactMessageByIDForTenant :one
-SELECT m.id, m.tenant_id, m.public_id, m.user_id, m.reply_to_email, m.subject, m.body, m.created_at, m.handled_at, m.handled_by, m.assigned_to, m.staff_note,
+SELECT m.id, m.tenant_id, m.public_id, m.user_id, m.reply_to_email, m.subject, m.body, m.created_at, m.handled_at, m.handled_by, m.assigned_to, m.staff_note, m.reference,
     u.public_id AS sender_public_id,
     u.name AS sender_name,
     a.public_id AS assignee_public_id,
@@ -171,6 +216,7 @@ type GetContactMessageByIDForTenantRow struct {
 	HandledBy        uuid.NullUUID  `json:"handled_by"`
 	AssignedTo       uuid.NullUUID  `json:"assigned_to"`
 	StaffNote        sql.NullString `json:"staff_note"`
+	Reference        sql.NullString `json:"reference"`
 	SenderPublicID   sql.NullString `json:"sender_public_id"`
 	SenderName       sql.NullString `json:"sender_name"`
 	AssigneePublicID sql.NullString `json:"assignee_public_id"`
@@ -199,6 +245,7 @@ func (q *Queries) GetContactMessageByIDForTenant(ctx context.Context, arg GetCon
 		&i.HandledBy,
 		&i.AssignedTo,
 		&i.StaffNote,
+		&i.Reference,
 		&i.SenderPublicID,
 		&i.SenderName,
 		&i.AssigneePublicID,
@@ -209,7 +256,7 @@ func (q *Queries) GetContactMessageByIDForTenant(ctx context.Context, arg GetCon
 }
 
 const GetContactMessageByPublicIDForTenant = `-- name: GetContactMessageByPublicIDForTenant :one
-SELECT m.id, m.tenant_id, m.public_id, m.user_id, m.reply_to_email, m.subject, m.body, m.created_at, m.handled_at, m.handled_by, m.assigned_to, m.staff_note,
+SELECT m.id, m.tenant_id, m.public_id, m.user_id, m.reply_to_email, m.subject, m.body, m.created_at, m.handled_at, m.handled_by, m.assigned_to, m.staff_note, m.reference,
     u.public_id AS sender_public_id,
     u.name AS sender_name,
     a.public_id AS assignee_public_id,
@@ -247,6 +294,7 @@ type GetContactMessageByPublicIDForTenantRow struct {
 	HandledBy        uuid.NullUUID  `json:"handled_by"`
 	AssignedTo       uuid.NullUUID  `json:"assigned_to"`
 	StaffNote        sql.NullString `json:"staff_note"`
+	Reference        sql.NullString `json:"reference"`
 	SenderPublicID   sql.NullString `json:"sender_public_id"`
 	SenderName       sql.NullString `json:"sender_name"`
 	AssigneePublicID sql.NullString `json:"assignee_public_id"`
@@ -271,6 +319,81 @@ func (q *Queries) GetContactMessageByPublicIDForTenant(ctx context.Context, arg 
 		&i.HandledBy,
 		&i.AssignedTo,
 		&i.StaffNote,
+		&i.Reference,
+		&i.SenderPublicID,
+		&i.SenderName,
+		&i.AssigneePublicID,
+		&i.AssigneeName,
+		&i.EntryCount,
+	)
+	return i, err
+}
+
+const GetContactMessageByReferenceForTenant = `-- name: GetContactMessageByReferenceForTenant :one
+SELECT m.id, m.tenant_id, m.public_id, m.user_id, m.reply_to_email, m.subject, m.body, m.created_at, m.handled_at, m.handled_by, m.assigned_to, m.staff_note, m.reference,
+    u.public_id AS sender_public_id,
+    u.name AS sender_name,
+    a.public_id AS assignee_public_id,
+    a.name AS assignee_name,
+    (
+        SELECT count(*)
+        FROM contact_message_entries e
+        WHERE e.tenant_id = m.tenant_id
+            AND e.contact_message_id = m.id
+    ) AS entry_count
+FROM contact_messages m
+    LEFT JOIN users u ON u.tenant_id = m.tenant_id
+        AND u.id = m.user_id
+    LEFT JOIN users a ON a.tenant_id = m.tenant_id
+        AND a.id = m.assigned_to
+WHERE m.tenant_id = $1
+    AND m.reference = $2::text
+`
+
+type GetContactMessageByReferenceForTenantParams struct {
+	TenantID  uuid.UUID `json:"tenant_id"`
+	Reference string    `json:"reference"`
+}
+
+type GetContactMessageByReferenceForTenantRow struct {
+	ID               uuid.UUID      `json:"id"`
+	TenantID         uuid.UUID      `json:"tenant_id"`
+	PublicID         string         `json:"public_id"`
+	UserID           uuid.NullUUID  `json:"user_id"`
+	ReplyToEmail     string         `json:"reply_to_email"`
+	Subject          sql.NullString `json:"subject"`
+	Body             string         `json:"body"`
+	CreatedAt        time.Time      `json:"created_at"`
+	HandledAt        sql.NullTime   `json:"handled_at"`
+	HandledBy        uuid.NullUUID  `json:"handled_by"`
+	AssignedTo       uuid.NullUUID  `json:"assigned_to"`
+	StaffNote        sql.NullString `json:"staff_note"`
+	Reference        sql.NullString `json:"reference"`
+	SenderPublicID   sql.NullString `json:"sender_public_id"`
+	SenderName       sql.NullString `json:"sender_name"`
+	AssigneePublicID sql.NullString `json:"assignee_public_id"`
+	AssigneeName     sql.NullString `json:"assignee_name"`
+	EntryCount       int64          `json:"entry_count"`
+}
+
+// One message as the console reads it, by the code its reader quotes.
+func (q *Queries) GetContactMessageByReferenceForTenant(ctx context.Context, arg GetContactMessageByReferenceForTenantParams) (GetContactMessageByReferenceForTenantRow, error) {
+	row := q.db.QueryRowContext(ctx, GetContactMessageByReferenceForTenant, arg.TenantID, arg.Reference)
+	var i GetContactMessageByReferenceForTenantRow
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.PublicID,
+		&i.UserID,
+		&i.ReplyToEmail,
+		&i.Subject,
+		&i.Body,
+		&i.CreatedAt,
+		&i.HandledAt,
+		&i.HandledBy,
+		&i.AssignedTo,
+		&i.StaffNote,
+		&i.Reference,
 		&i.SenderPublicID,
 		&i.SenderName,
 		&i.AssigneePublicID,
@@ -281,7 +404,7 @@ func (q *Queries) GetContactMessageByPublicIDForTenant(ctx context.Context, arg 
 }
 
 const ListContactMessagesByCreatedAtAsc = `-- name: ListContactMessagesByCreatedAtAsc :many
-SELECT m.id, m.tenant_id, m.public_id, m.user_id, m.reply_to_email, m.subject, m.body, m.created_at, m.handled_at, m.handled_by, m.assigned_to, m.staff_note,
+SELECT m.id, m.tenant_id, m.public_id, m.user_id, m.reply_to_email, m.subject, m.body, m.created_at, m.handled_at, m.handled_by, m.assigned_to, m.staff_note, m.reference,
     u.public_id AS sender_public_id,
     u.name AS sender_name,
     a.public_id AS assignee_public_id,
@@ -356,6 +479,7 @@ type ListContactMessagesByCreatedAtAscRow struct {
 	HandledBy        uuid.NullUUID  `json:"handled_by"`
 	AssignedTo       uuid.NullUUID  `json:"assigned_to"`
 	StaffNote        sql.NullString `json:"staff_note"`
+	Reference        sql.NullString `json:"reference"`
 	SenderPublicID   sql.NullString `json:"sender_public_id"`
 	SenderName       sql.NullString `json:"sender_name"`
 	AssigneePublicID sql.NullString `json:"assignee_public_id"`
@@ -394,6 +518,7 @@ func (q *Queries) ListContactMessagesByCreatedAtAsc(ctx context.Context, arg Lis
 			&i.HandledBy,
 			&i.AssignedTo,
 			&i.StaffNote,
+			&i.Reference,
 			&i.SenderPublicID,
 			&i.SenderName,
 			&i.AssigneePublicID,
@@ -414,7 +539,7 @@ func (q *Queries) ListContactMessagesByCreatedAtAsc(ctx context.Context, arg Lis
 }
 
 const ListContactMessagesByCreatedAtDesc = `-- name: ListContactMessagesByCreatedAtDesc :many
-SELECT m.id, m.tenant_id, m.public_id, m.user_id, m.reply_to_email, m.subject, m.body, m.created_at, m.handled_at, m.handled_by, m.assigned_to, m.staff_note,
+SELECT m.id, m.tenant_id, m.public_id, m.user_id, m.reply_to_email, m.subject, m.body, m.created_at, m.handled_at, m.handled_by, m.assigned_to, m.staff_note, m.reference,
     u.public_id AS sender_public_id,
     u.name AS sender_name,
     a.public_id AS assignee_public_id,
@@ -489,6 +614,7 @@ type ListContactMessagesByCreatedAtDescRow struct {
 	HandledBy        uuid.NullUUID  `json:"handled_by"`
 	AssignedTo       uuid.NullUUID  `json:"assigned_to"`
 	StaffNote        sql.NullString `json:"staff_note"`
+	Reference        sql.NullString `json:"reference"`
 	SenderPublicID   sql.NullString `json:"sender_public_id"`
 	SenderName       sql.NullString `json:"sender_name"`
 	AssigneePublicID sql.NullString `json:"assignee_public_id"`
@@ -537,6 +663,7 @@ func (q *Queries) ListContactMessagesByCreatedAtDesc(ctx context.Context, arg Li
 			&i.HandledBy,
 			&i.AssignedTo,
 			&i.StaffNote,
+			&i.Reference,
 			&i.SenderPublicID,
 			&i.SenderName,
 			&i.AssigneePublicID,
@@ -650,7 +777,7 @@ UPDATE contact_messages
 SET assigned_to = $1
 WHERE tenant_id = $2
     AND id = $3
-RETURNING id, tenant_id, public_id, user_id, reply_to_email, subject, body, created_at, handled_at, handled_by, assigned_to, staff_note
+RETURNING id, tenant_id, public_id, user_id, reply_to_email, subject, body, created_at, handled_at, handled_by, assigned_to, staff_note, reference
 `
 
 type SetContactMessageAssigneeByIDForTenantParams struct {
@@ -678,6 +805,7 @@ func (q *Queries) SetContactMessageAssigneeByIDForTenant(ctx context.Context, ar
 		&i.HandledBy,
 		&i.AssignedTo,
 		&i.StaffNote,
+		&i.Reference,
 	)
 	return i, err
 }
@@ -696,7 +824,7 @@ SET handled_at = CASE
     END
 WHERE tenant_id = $3
     AND id = $4
-RETURNING id, tenant_id, public_id, user_id, reply_to_email, subject, body, created_at, handled_at, handled_by, assigned_to, staff_note
+RETURNING id, tenant_id, public_id, user_id, reply_to_email, subject, body, created_at, handled_at, handled_by, assigned_to, staff_note, reference
 `
 
 type SetContactMessageHandledByIDForTenantParams struct {
@@ -734,6 +862,7 @@ func (q *Queries) SetContactMessageHandledByIDForTenant(ctx context.Context, arg
 		&i.HandledBy,
 		&i.AssignedTo,
 		&i.StaffNote,
+		&i.Reference,
 	)
 	return i, err
 }
@@ -743,7 +872,7 @@ UPDATE contact_messages
 SET staff_note = $1
 WHERE tenant_id = $2
     AND id = $3
-RETURNING id, tenant_id, public_id, user_id, reply_to_email, subject, body, created_at, handled_at, handled_by, assigned_to, staff_note
+RETURNING id, tenant_id, public_id, user_id, reply_to_email, subject, body, created_at, handled_at, handled_by, assigned_to, staff_note, reference
 `
 
 type SetContactMessageStaffNoteByIDForTenantParams struct {
@@ -769,6 +898,7 @@ func (q *Queries) SetContactMessageStaffNoteByIDForTenant(ctx context.Context, a
 		&i.HandledBy,
 		&i.AssignedTo,
 		&i.StaffNote,
+		&i.Reference,
 	)
 	return i, err
 }

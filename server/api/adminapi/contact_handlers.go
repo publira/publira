@@ -15,6 +15,7 @@ import (
 
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/clientip"
+	"github.com/publira/publira/server/internal/contactreference"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/pagination"
@@ -121,11 +122,13 @@ func contactMessageToProto(row contactMessageRow) *publiraadminv1.ContactMessage
 		CreatedAt:    row.CreatedAt.UTC().Format(time.RFC3339),
 		SenderName:   row.SenderName.String,
 		Status:       contactMessageStatus(row),
+		Reference:    row.Reference.String,
 	}
 	if row.HandledAt.Valid {
 		message.HandledAt = row.HandledAt.Time.UTC().Format(time.RFC3339)
 	}
-	if row.SenderPublicID.Valid {
+	if row.UserID.Valid {
+		message.SenderUserId = row.UserID.UUID.String()
 		message.SenderPublicId = row.SenderPublicID.String
 	}
 	if row.AssignedTo.Valid {
@@ -410,6 +413,37 @@ func (s *adminServer) GetContactMessage(
 	return &publiraadminv1.GetContactMessageResponse{Message: message}, nil
 }
 
+// GetContactMessageByReference returns in full the message a reader's reference
+// names.
+func (s *adminServer) GetContactMessageByReference(
+	ctx context.Context,
+	req *publiraadminv1.GetContactMessageByReferenceRequest,
+) (*publiraadminv1.GetContactMessageByReferenceResponse, error) {
+	if _, err := s.requireTenantAdmin(ctx); err != nil {
+		return nil, err
+	}
+	tenant, err := s.tenantByContext(ctx, req.Tenant)
+	if err != nil {
+		return nil, err
+	}
+	reference, ok := contactreference.Parse(req.Reference)
+	if !ok {
+		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("reference is not a contact message reference"), "reference")
+	}
+	row, err := s.queriesFor(ctx).GetContactMessageByReferenceForTenant(ctx, dbmodels.GetContactMessageByReferenceForTenantParams{
+		TenantID:  tenant.ID,
+		Reference: reference,
+	})
+	if err != nil {
+		return nil, s.contactMessageLookupError(ctx, tenant.ID, err, "contact_message_reference", reference)
+	}
+	message, err := s.contactMessageDetail(ctx, contactMessageRow(row))
+	if err != nil {
+		return nil, err
+	}
+	return &publiraadminv1.GetContactMessageByReferenceResponse{Message: message}, nil
+}
+
 // MarkContactMessageHandled records that staff have dealt with one message, or
 // puts it back among the ones still waiting.
 //
@@ -652,6 +686,21 @@ func (s *adminServer) storeContactMessageReply(
 	})
 	if err != nil {
 		return s.contactMessageUpdateError(ctx, tenant.ID, messageID, err, "mark the answered contact message")
+	}
+	// A message stored before references existed gets its own with its first
+	// answer, whose mail is where the reader learns it.
+	if !answered.Reference.Valid {
+		reference, err := contactreference.New()
+		if err != nil {
+			return s.internalError(ctx, "failed to generate the contact message reference", err)
+		}
+		if _, err := txq.EnsureContactMessageReferenceByIDForTenant(ctx, dbmodels.EnsureContactMessageReferenceByIDForTenantParams{
+			TenantID:  tenant.ID,
+			ID:        messageID,
+			Reference: reference,
+		}); err != nil {
+			return s.contactMessageUpdateError(ctx, tenant.ID, messageID, err, "give the contact message a reference")
+		}
 	}
 	if _, err := txq.CreateContactMessageEntry(ctx, dbmodels.CreateContactMessageEntryParams{
 		ID:               entryID,

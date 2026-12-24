@@ -340,6 +340,7 @@
       "footnote": "直接回复此邮件即可继续沟通。",
       "preview": "{$tenant_name}回复了您的咨询。",
       "quote_intro": "您于{$received_at}写道：",
+      "reference": "咨询编号：{$reference}",
       "subject": "Re: {$subject}",
       "subject_untitled": "Re: 您向{$tenant_name}发送的咨询"
     },

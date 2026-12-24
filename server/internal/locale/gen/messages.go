@@ -1986,6 +1986,13 @@ var Messages = map[string]map[string]string{
 		"zh-Hans": "您于{$received_at}写道：",
 		"zh-Hant": "您於{$received_at}寫道：",
 	},
+	"email.staff_contact_reply.reference": {
+		"ja":      "お問い合わせ番号: {$reference}",
+		"en":      "Reference: {$reference}",
+		"ko":      "문의 번호: {$reference}",
+		"zh-Hans": "咨询编号：{$reference}",
+		"zh-Hant": "諮詢編號：{$reference}",
+	},
 	"email.staff_contact_reply.subject": {
 		"ja":      "Re: {$subject}",
 		"en":      "Re: {$subject}",

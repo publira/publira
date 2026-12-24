@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file publira/v1/contact.proto.
  */
 export const file_publira_v1_contact: GenFile = /*@__PURE__*/
-  fileDesc("ChhwdWJsaXJhL3YxL2NvbnRhY3QucHJvdG8SCnB1YmxpcmEudjEihQEKG1N1Ym1pdENvbnRhY3RNZXNzYWdlUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSFgoOcmVwbHlfdG9fZW1haWwYAiABKAkSDwoHc3ViamVjdBgDIAEoCRIMCgRib2R5GAQgASgJIh4KHFN1Ym1pdENvbnRhY3RNZXNzYWdlUmVzcG9uc2Ui9AEKIVByb2Nlc3NJbmJvdW5kRW1haWxXZWJob29rUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSEAoIcHJvdmlkZXIYAiABKAkSDwoHcGF5bG9hZBgDIAEoDBJLCgdoZWFkZXJzGAQgAygLMjoucHVibGlyYS52MS5Qcm9jZXNzSW5ib3VuZEVtYWlsV2ViaG9va1JlcXVlc3QuSGVhZGVyc0VudHJ5Gi4KDEhlYWRlcnNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIiQKIlByb2Nlc3NJbmJvdW5kRW1haWxXZWJob29rUmVzcG9uc2Uy/AEKDkNvbnRhY3RTZXJ2aWNlEmsKFFN1Ym1pdENvbnRhY3RNZXNzYWdlEicucHVibGlyYS52MS5TdWJtaXRDb250YWN0TWVzc2FnZVJlcXVlc3QaKC5wdWJsaXJhLnYxLlN1Ym1pdENvbnRhY3RNZXNzYWdlUmVzcG9uc2UiABJ9ChpQcm9jZXNzSW5ib3VuZEVtYWlsV2ViaG9vaxItLnB1YmxpcmEudjEuUHJvY2Vzc0luYm91bmRFbWFpbFdlYmhvb2tSZXF1ZXN0Gi4ucHVibGlyYS52MS5Qcm9jZXNzSW5ib3VuZEVtYWlsV2ViaG9va1Jlc3BvbnNlIgBCS1pJZ2l0aHViLmNvbS9wdWJsaXJhL3B1YmxpcmEvc2VydmVyL2ludGVybmFsL3Byb3RvL2dlbi9wdWJsaXJhL3YxO3B1YmxpcmF2MWIGcHJvdG8z", [file_publira_types_v1_types]);
+  fileDesc("ChhwdWJsaXJhL3YxL2NvbnRhY3QucHJvdG8SCnB1YmxpcmEudjEihQEKG1N1Ym1pdENvbnRhY3RNZXNzYWdlUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSFgoOcmVwbHlfdG9fZW1haWwYAiABKAkSDwoHc3ViamVjdBgDIAEoCRIMCgRib2R5GAQgASgJIjEKHFN1Ym1pdENvbnRhY3RNZXNzYWdlUmVzcG9uc2USEQoJcmVmZXJlbmNlGAEgASgJIvQBCiFQcm9jZXNzSW5ib3VuZEVtYWlsV2ViaG9va1JlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EhAKCHByb3ZpZGVyGAIgASgJEg8KB3BheWxvYWQYAyABKAwSSwoHaGVhZGVycxgEIAMoCzI6LnB1YmxpcmEudjEuUHJvY2Vzc0luYm91bmRFbWFpbFdlYmhvb2tSZXF1ZXN0LkhlYWRlcnNFbnRyeRouCgxIZWFkZXJzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASIkCiJQcm9jZXNzSW5ib3VuZEVtYWlsV2ViaG9va1Jlc3BvbnNlMvwBCg5Db250YWN0U2VydmljZRJrChRTdWJtaXRDb250YWN0TWVzc2FnZRInLnB1YmxpcmEudjEuU3VibWl0Q29udGFjdE1lc3NhZ2VSZXF1ZXN0GigucHVibGlyYS52MS5TdWJtaXRDb250YWN0TWVzc2FnZVJlc3BvbnNlIgASfQoaUHJvY2Vzc0luYm91bmRFbWFpbFdlYmhvb2sSLS5wdWJsaXJhLnYxLlByb2Nlc3NJbmJvdW5kRW1haWxXZWJob29rUmVxdWVzdBouLnB1YmxpcmEudjEuUHJvY2Vzc0luYm91bmRFbWFpbFdlYmhvb2tSZXNwb25zZSIAQktaSWdpdGh1Yi5jb20vcHVibGlyYS9wdWJsaXJhL3NlcnZlci9pbnRlcm5hbC9wcm90by9nZW4vcHVibGlyYS92MTtwdWJsaXJhdjFiBnByb3RvMw", [file_publira_types_v1_types]);
 
 /**
  * @generated from message publira.v1.SubmitContactMessageRequest
@@ -61,13 +61,19 @@ export const SubmitContactMessageRequestSchema: GenMessage<SubmitContactMessageR
   messageDesc(file_publira_v1_contact, 0);
 
 /**
- * Deliberately empty. The reader is told their message was accepted and nothing
- * else: the identifier it was stored under is what staff work from, and a
- * reader who is never answered through Publira has nothing to name it in.
- *
  * @generated from message publira.v1.SubmitContactMessageResponse
  */
 export type SubmitContactMessageResponse = Message<"publira.v1.SubmitContactMessageResponse"> & {
+  /**
+   * The code the reader quotes to name this message to the tenant's staff, such
+   * as 7K3MA-9QXTB. The mail of every answer to the message carries it too. It
+   * names the message and opens nothing: no public RPC takes it, and it is
+   * neither of the message's identifiers. Empty from a server of a release
+   * before this field.
+   *
+   * @generated from field: string reference = 1;
+   */
+  reference: string;
 };
 
 /**

@@ -175,6 +175,54 @@ message ResetReaderMfaResponse {
   AdminReader reader = 1;
 }
 
+// Where one reader stands with the wait-for-free rule of one series.
+message ReaderWaitFreeState {
+  string series_id = 1;
+  string series_public_id = 2;
+  string series_title = 3;
+  // The series offers wait-for-free now. False once an editor turned it off:
+  // the reader can use no more tickets there, and the ones already used stay
+  // open until they expire.
+  bool offered = 4;
+  // When the reader's next ticket on the series is ready, in RFC 3339. Empty
+  // when one is ready.
+  string next_available_at = 5;
+  // The tickets the reader used on the series that still open their episode,
+  // soonest to close first, an episode taken down since included.
+  repeated ReaderWaitFreeTicket open_tickets = 6;
+}
+
+// An episode a reader opened with a wait-for-free ticket of their own. It is
+// not an AdminAccessTicket, which is one staff issued.
+message ReaderWaitFreeTicket {
+  string episode_id = 1;
+  string episode_public_id = 2;
+  string episode_title = 3;
+  // When the episode closes again, in RFC 3339.
+  string expires_at = 4;
+}
+
+// Cursor pagination. Field shape and token rules: proto/README.md.
+message ListReaderWaitFreeStatesRequest {
+  publira.types.v1.TenantContext tenant = 1;
+  // The reader's primary key (AdminReader.id, ContactMessage.sender_user_id).
+  string reader_id = 2;
+  // Max items in one page. <= 0 or > 100 falls back to 20.
+  int32 limit = 3;
+  // Opaque token from a previous response. Empty for the first page. A token
+  // issued for another reader is invalid_argument.
+  string token = 4;
+}
+
+message ListReaderWaitFreeStatesResponse {
+  // The series whose next ticket is ready last first.
+  repeated ReaderWaitFreeState states = 1;
+  // Token for the previous page. Empty on the first page.
+  string previous_token = 2;
+  // Token for the next page. Empty on the last page.
+  string next_token = 3;
+}
+
 service AdminUserService {
   // Minimum role: tenant_admin.
   rpc ListTenantUsers(ListTenantUsersRequest) returns (ListTenantUsersResponse) {}
@@ -187,6 +235,14 @@ service AdminUserService {
   //
   // Minimum role: tenant_admin.
   rpc GetReader(GetReaderRequest) returns (GetReaderResponse) {}
+  // Lists where a reader stands with wait-for-free on each series they have
+  // used a ticket on, for staff answering a question about one. A series they
+  // never used a ticket on is not listed: their first ticket there is ready
+  // whenever the series offers the rule. It only reads: no RPC spends, returns,
+  // or revokes such a ticket for the reader. not_found as GetReader.
+  //
+  // Minimum role: tenant_admin.
+  rpc ListReaderWaitFreeStates(ListReaderWaitFreeStatesRequest) returns (ListReaderWaitFreeStatesResponse) {}
   // Suspends an account and ends every session it holds. Suspending an account
   // that is already suspended changes nothing. not_found as GetReader.
   // failed_precondition for the caller's own account, and, with the

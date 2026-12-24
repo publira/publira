@@ -221,6 +221,7 @@ type accessTicketRecord struct {
 
 type contactMessageRecord struct {
 	ID           string               `json:"id"`
+	Reference    *string              `json:"reference"`
 	ReplyToEmail string               `json:"reply_to_email"`
 	Subject      *string              `json:"subject"`
 	Body         string               `json:"body"`

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/lib/pq"
 )
 
 const ClaimWaitFreeTicket = `-- name: ClaimWaitFreeTicket :one
@@ -308,6 +309,269 @@ func (q *Queries) ListOpenWaitFreeTicketsInSeries(ctx context.Context, arg ListO
 	for rows.Next() {
 		var i ListOpenWaitFreeTicketsInSeriesRow
 		if err := rows.Scan(&i.EpisodeID, &i.ExpiresAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ListReaderOpenWaitFreeTicketsBySeriesIDs = `-- name: ListReaderOpenWaitFreeTicketsBySeriesIDs :many
+SELECT e.series_id,
+    at.episode_id,
+    e.public_id AS episode_public_id,
+    et.title AS episode_title,
+    at.expires_at
+FROM access_tickets at
+    JOIN episodes e ON e.tenant_id = at.tenant_id
+        AND e.id = at.episode_id
+    CROSS JOIN LATERAL episode_translation_for(e.id, '') et
+WHERE at.tenant_id = $1
+    AND at.user_id = $2
+    AND e.series_id = ANY($3::uuid[])
+    AND at.source = 'wait_free'
+    AND at.revoked_at IS NULL
+    AND at.expires_at > NOW()
+ORDER BY at.expires_at ASC,
+    at.id ASC
+`
+
+type ListReaderOpenWaitFreeTicketsBySeriesIDsParams struct {
+	TenantID  uuid.UUID   `json:"tenant_id"`
+	UserID    uuid.UUID   `json:"user_id"`
+	SeriesIds []uuid.UUID `json:"series_ids"`
+}
+
+type ListReaderOpenWaitFreeTicketsBySeriesIDsRow struct {
+	SeriesID        uuid.UUID    `json:"series_id"`
+	EpisodeID       uuid.UUID    `json:"episode_id"`
+	EpisodePublicID string       `json:"episode_public_id"`
+	EpisodeTitle    string       `json:"episode_title"`
+	ExpiresAt       sql.NullTime `json:"expires_at"`
+}
+
+// The reader's wait-for-free tickets that still open an episode of these
+// series, soonest to close first. An episode taken down since is kept, unlike in
+// ListOpenWaitFreeTicketsInSeries: staff answering why it no longer opens need
+// to see the ticket.
+func (q *Queries) ListReaderOpenWaitFreeTicketsBySeriesIDs(ctx context.Context, arg ListReaderOpenWaitFreeTicketsBySeriesIDsParams) ([]ListReaderOpenWaitFreeTicketsBySeriesIDsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListReaderOpenWaitFreeTicketsBySeriesIDs, arg.TenantID, arg.UserID, pq.Array(arg.SeriesIds))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListReaderOpenWaitFreeTicketsBySeriesIDsRow
+	for rows.Next() {
+		var i ListReaderOpenWaitFreeTicketsBySeriesIDsRow
+		if err := rows.Scan(
+			&i.SeriesID,
+			&i.EpisodeID,
+			&i.EpisodePublicID,
+			&i.EpisodeTitle,
+			&i.ExpiresAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ListReaderWaitFreeStatesAsc = `-- name: ListReaderWaitFreeStatesAsc :many
+SELECT w.series_id,
+    s.public_id AS series_public_id,
+    str.title AS series_title,
+    w.next_available_at,
+    w.next_available_at > NOW() AS charging,
+    COALESCE(r.enabled, false) AS offered
+FROM wait_free_ticket_states w
+    JOIN series s ON s.tenant_id = w.tenant_id
+        AND s.id = w.series_id
+    CROSS JOIN LATERAL series_translation_for(s.id, '') str
+    LEFT JOIN series_wait_free_settings r ON r.tenant_id = w.tenant_id
+        AND r.series_id = w.series_id
+WHERE w.tenant_id = $1
+    AND w.user_id = $2
+    AND (
+        $3::timestamptz IS NULL
+        OR (
+            $4::boolean
+            AND (w.next_available_at, w.series_id) >= (
+                $3::timestamptz,
+                $5::uuid
+            )
+        )
+        OR (
+            NOT $4::boolean
+            AND (w.next_available_at, w.series_id) > (
+                $3::timestamptz,
+                $5::uuid
+            )
+        )
+    )
+ORDER BY w.next_available_at ASC,
+    w.series_id ASC
+LIMIT $6
+`
+
+type ListReaderWaitFreeStatesAscParams struct {
+	TenantID              uuid.UUID     `json:"tenant_id"`
+	UserID                uuid.UUID     `json:"user_id"`
+	CursorNextAvailableAt sql.NullTime  `json:"cursor_next_available_at"`
+	CursorInclusive       bool          `json:"cursor_inclusive"`
+	CursorSeriesID        uuid.NullUUID `json:"cursor_series_id"`
+	Limit                 int32         `json:"limit"`
+}
+
+type ListReaderWaitFreeStatesAscRow struct {
+	SeriesID        uuid.UUID `json:"series_id"`
+	SeriesPublicID  string    `json:"series_public_id"`
+	SeriesTitle     string    `json:"series_title"`
+	NextAvailableAt time.Time `json:"next_available_at"`
+	Charging        bool      `json:"charging"`
+	Offered         bool      `json:"offered"`
+}
+
+// The previous-page half of ListReaderWaitFreeStatesDesc. The handler reverses
+// the returned rows to preserve its order.
+func (q *Queries) ListReaderWaitFreeStatesAsc(ctx context.Context, arg ListReaderWaitFreeStatesAscParams) ([]ListReaderWaitFreeStatesAscRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListReaderWaitFreeStatesAsc,
+		arg.TenantID,
+		arg.UserID,
+		arg.CursorNextAvailableAt,
+		arg.CursorInclusive,
+		arg.CursorSeriesID,
+		arg.Limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListReaderWaitFreeStatesAscRow
+	for rows.Next() {
+		var i ListReaderWaitFreeStatesAscRow
+		if err := rows.Scan(
+			&i.SeriesID,
+			&i.SeriesPublicID,
+			&i.SeriesTitle,
+			&i.NextAvailableAt,
+			&i.Charging,
+			&i.Offered,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ListReaderWaitFreeStatesDesc = `-- name: ListReaderWaitFreeStatesDesc :many
+SELECT w.series_id,
+    s.public_id AS series_public_id,
+    str.title AS series_title,
+    w.next_available_at,
+    w.next_available_at > NOW() AS charging,
+    COALESCE(r.enabled, false) AS offered
+FROM wait_free_ticket_states w
+    JOIN series s ON s.tenant_id = w.tenant_id
+        AND s.id = w.series_id
+    CROSS JOIN LATERAL series_translation_for(s.id, '') str
+    LEFT JOIN series_wait_free_settings r ON r.tenant_id = w.tenant_id
+        AND r.series_id = w.series_id
+WHERE w.tenant_id = $1
+    AND w.user_id = $2
+    AND (
+        $3::timestamptz IS NULL
+        OR (
+            $4::boolean
+            AND (w.next_available_at, w.series_id) <= (
+                $3::timestamptz,
+                $5::uuid
+            )
+        )
+        OR (
+            NOT $4::boolean
+            AND (w.next_available_at, w.series_id) < (
+                $3::timestamptz,
+                $5::uuid
+            )
+        )
+    )
+ORDER BY w.next_available_at DESC,
+    w.series_id DESC
+LIMIT $6
+`
+
+type ListReaderWaitFreeStatesDescParams struct {
+	TenantID              uuid.UUID     `json:"tenant_id"`
+	UserID                uuid.UUID     `json:"user_id"`
+	CursorNextAvailableAt sql.NullTime  `json:"cursor_next_available_at"`
+	CursorInclusive       bool          `json:"cursor_inclusive"`
+	CursorSeriesID        uuid.NullUUID `json:"cursor_series_id"`
+	Limit                 int32         `json:"limit"`
+}
+
+type ListReaderWaitFreeStatesDescRow struct {
+	SeriesID        uuid.UUID `json:"series_id"`
+	SeriesPublicID  string    `json:"series_public_id"`
+	SeriesTitle     string    `json:"series_title"`
+	NextAvailableAt time.Time `json:"next_available_at"`
+	Charging        bool      `json:"charging"`
+	Offered         bool      `json:"offered"`
+}
+
+// The series one reader has used a wait-for-free ticket on, as staff look them
+// up: the latest instant a ticket is ready first, which puts the series the
+// reader is waiting on, or used last, at the top. offered is whether the series
+// still has the rule on; the state of one that turned it off is kept.
+//
+// The primary key narrows the scan to one reader's rows, at most one per series
+// of the tenant, so sorting them needs no index of its own, which every ticket
+// used would otherwise have to update.
+//
+// cursor rules: proto/README.md.
+func (q *Queries) ListReaderWaitFreeStatesDesc(ctx context.Context, arg ListReaderWaitFreeStatesDescParams) ([]ListReaderWaitFreeStatesDescRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListReaderWaitFreeStatesDesc,
+		arg.TenantID,
+		arg.UserID,
+		arg.CursorNextAvailableAt,
+		arg.CursorInclusive,
+		arg.CursorSeriesID,
+		arg.Limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListReaderWaitFreeStatesDescRow
+	for rows.Next() {
+		var i ListReaderWaitFreeStatesDescRow
+		if err := rows.Scan(
+			&i.SeriesID,
+			&i.SeriesPublicID,
+			&i.SeriesTitle,
+			&i.NextAvailableAt,
+			&i.Charging,
+			&i.Offered,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

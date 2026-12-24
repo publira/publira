@@ -340,6 +340,7 @@
       "footnote": "이 메일에 답장하여 문의를 이어갈 수 있습니다.",
       "preview": "{$tenant_name}에서 문의에 대한 답변을 보냈습니다.",
       "quote_intro": "{$received_at}에 보내신 내용:",
+      "reference": "문의 번호: {$reference}",
       "subject": "Re: {$subject}",
       "subject_untitled": "Re: {$tenant_name}에 보낸 문의"
     },

@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/auth"
+	"github.com/publira/publira/server/internal/contactreference"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/platformpolicy"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
@@ -379,5 +380,33 @@ func TestDBReplyToContactMessageStopsAtTheMailLimit(t *testing.T) {
 	}
 	if events := env.storedReplyEmailEvents(t, tenant); len(events) != 1 {
 		t.Errorf("queued reply mails = %d, want the one the allowance paid for", len(events))
+	}
+}
+
+// A message stored before references existed gets one with its first answer,
+// which later answers keep.
+func TestDBReplyToContactMessageGivesAnOlderMessageItsReference(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "CONTACTRPLR", "aoto-ref.example.test", "Aoto Press", "CONTACTRPLAR", "kei@aoto-ref.example.test")
+	messageID := env.seedContactMessage(t, tenant, "CONTACTRPLMR", sql.NullString{})
+	if got := env.getContactMessage(t, tenant, "CONTACTRPLMR").Reference; got != "" {
+		t.Fatalf("reference before the answer = %q, want none", got)
+	}
+
+	first, err := env.replyToContactMessage(tenant, messageID, "We are looking into it.")
+	if err != nil {
+		t.Fatalf("ReplyToContactMessage: %v", err)
+	}
+	if _, ok := contactreference.Parse(first.Reference); !ok {
+		t.Fatalf("reference after the answer = %q, want one", first.Reference)
+	}
+	second, err := env.replyToContactMessage(tenant, messageID, "We have corrected it.")
+	if err != nil {
+		t.Fatalf("second ReplyToContactMessage: %v", err)
+	}
+	if second.Reference != first.Reference {
+		t.Errorf("reference after the second answer = %q, want %q kept", second.Reference, first.Reference)
 	}
 }

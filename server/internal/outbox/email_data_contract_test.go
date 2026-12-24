@@ -104,15 +104,17 @@ func emailDataContractRequests(t *testing.T) map[string]emailrenderer.Request {
 		Body:         "Hello.\nWhen does volume 2 come out?",
 		CreatedAt:    at,
 		SenderName:   sql.NullString{String: " Mika ", Valid: true},
+		Reference:    sql.NullString{String: "7K3MA-9QXTB", Valid: true},
 	}
 	anonymous := message
+	anonymous.Reference = sql.NullString{}
 	anonymous.Subject = sql.NullString{}
 	anonymous.SenderName = sql.NullString{}
 	requests["staff_contact_message_notice"] = contactMessageStaffEmailRequest(t.Context(), nil, tenant, message, contactMessageWriting{body: message.Body, receivedAt: at}, "en")
 	requests["staff_contact_message_notice with no name or subject"] = contactMessageStaffEmailRequest(t.Context(), nil, tenant, anonymous, contactMessageWriting{body: "?", receivedAt: at}, "en")
 	reply := dbmodels.GetContactMessageEntryForTenantRow{Body: "Thank you.\nI found it."}
 	requests["staff_contact_reply"] = contactMessageReplyEmailRequest(t.Context(), nil, tenant, message, reply, "en")
-	requests["staff_contact_reply to a message with no subject"] = contactMessageReplyEmailRequest(t.Context(), nil, tenant, anonymous, reply, "en")
+	requests["staff_contact_reply to a message with no subject or reference"] = contactMessageReplyEmailRequest(t.Context(), nil, tenant, anonymous, reply, "en")
 
 	notice := dbmodels.GetReturnedEpisodeReviewNoticeRow{
 		Comment:      sql.NullString{String: "Page 3 is upside down.\nPlease upload it again.", Valid: true},

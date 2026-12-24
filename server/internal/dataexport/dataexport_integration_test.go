@@ -74,7 +74,7 @@ func newExportFixture(t *testing.T) *exportFixture {
 	f.exec(t, `INSERT INTO access_tickets (id, tenant_id, public_id, episode_id, user_id, note) VALUES ($1, $2, 'EXPORTTIC001', $3, $4, 'Staff only')`,
 		uuid.Must(uuid.NewV7()), tenant.ID, episode.ID, reader.ID)
 	message := uuid.Must(uuid.NewV7())
-	f.exec(t, `INSERT INTO contact_messages (id, tenant_id, public_id, user_id, reply_to_email, subject, body, staff_note) VALUES ($1, $2, 'EXPORTMSG001', $3, $4, 'Wrong date', 'My date of birth is wrong.', 'Staff only')`,
+	f.exec(t, `INSERT INTO contact_messages (id, tenant_id, public_id, reference, user_id, reply_to_email, subject, body, staff_note) VALUES ($1, $2, 'EXPORTMSG001', '7K3MA-9QXTB', $3, $4, 'Wrong date', 'My date of birth is wrong.', 'Staff only')`,
 		message, tenant.ID, reader.ID, reader.Email)
 	f.exec(t, `INSERT INTO contact_message_entries (id, tenant_id, contact_message_id, direction, body, from_email) VALUES ($1, $2, $3, 'reader', 'Any news?', $4)`,
 		uuid.Must(uuid.NewV7()), tenant.ID, message, reader.Email)

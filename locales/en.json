@@ -340,6 +340,7 @@
       "footnote": "To answer, reply to this email.",
       "preview": "{$tenant_name} answered your message.",
       "quote_intro": "On {$received_at}, you wrote:",
+      "reference": "Reference: {$reference}",
       "subject": "Re: {$subject}",
       "subject_untitled": "Re: Your message to {$tenant_name}"
     },
