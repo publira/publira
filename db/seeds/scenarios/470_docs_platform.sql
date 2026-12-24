@@ -338,8 +338,7 @@ FROM (
 JOIN platform_users pu ON pu.public_id = r.public_id;
 
 -- The tenant's history in the platform's audit log: created and given an
--- administrator from the command line, then worked on by two operators. Each
--- entry's tenant is filled in from its target by the table's trigger.
+-- administrator from the command line, then worked on by two operators.
 INSERT INTO platform_audit_logs (
     id,
     actor_platform_user_id,
@@ -348,6 +347,7 @@ INSERT INTO platform_audit_logs (
     target_type,
     target_id,
     outcome,
+    tenant_id,
     created_at
 )
 SELECT
@@ -358,6 +358,7 @@ SELECT
     a.target_type,
     a.target_id,
     'success',
+    '018f1090-0007-7000-8000-000000000001'::uuid,
     a.created_at
 FROM (
     VALUES

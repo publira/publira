@@ -130,8 +130,8 @@ func (e *PostgresEnv) SeedSubscription(t *testing.T, tenantID, userID, planID uu
 		return id
 	}
 	if _, err := e.DB.ExecContext(ctx, `
-		INSERT INTO subscriptions (id, tenant_id, user_id, plan_id, stripe_customer_id, stripe_subscription_id, stripe_price_id, status, current_period_end)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+		INSERT INTO subscriptions (id, tenant_id, user_id, plan_id, provider, stripe_customer_id, stripe_subscription_id, stripe_price_id, status, current_period_end)
+		VALUES ($1, $2, $3, $4, 'stripe', $5, $6, $7, $8, $9)
 	`, id, tenantID, userID, planID,
 		defaultIfEmpty(seed.StripeCustomerID, "cus_"+id.String()),
 		defaultIfEmpty(seed.StripeSubscriptionID, "sub_"+id.String()),

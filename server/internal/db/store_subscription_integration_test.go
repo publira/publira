@@ -10,50 +10,6 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-// previousReleaseRecordSubscriptionFromStripe is RecordSubscriptionFromStripe
-// as v0.6.0 ships it, which names no provider and none of a store's columns.
-// Its server runs it for every Stripe webhook for as long as an upgrade leaves
-// that server running, and again after one is rolled back.
-const previousReleaseRecordSubscriptionFromStripe = `
-INSERT INTO subscriptions (
-        id,
-        tenant_id,
-        user_id,
-        plan_id,
-        stripe_customer_id,
-        stripe_subscription_id,
-        stripe_price_id,
-        status,
-        current_period_end,
-        cancel_at_period_end
-    )
-VALUES (
-        $1,
-        $2,
-        (
-            SELECT u.id
-            FROM users u
-            WHERE u.tenant_id = $2
-                AND u.id = $3
-        ),
-        $4,
-        $5,
-        $6,
-        $7,
-        $8,
-        $9,
-        $10
-    ) ON CONFLICT (tenant_id, stripe_subscription_id) DO
-UPDATE
-SET plan_id = EXCLUDED.plan_id,
-    stripe_customer_id = EXCLUDED.stripe_customer_id,
-    stripe_price_id = EXCLUDED.stripe_price_id,
-    status = EXCLUDED.status,
-    current_period_end = EXCLUDED.current_period_end,
-    cancel_at_period_end = EXCLUDED.cancel_at_period_end,
-    updated_at = NOW()
-RETURNING id`
-
 // previousReleaseUserHoldsLiveSubscription,
 // previousReleaseListBilledStripeSubscriptionIDsForUser, and
 // previousReleaseGetLatestStripeCustomerIDForUser are the v0.6.0 reads of a
@@ -86,46 +42,6 @@ ORDER BY created_at DESC,
     id DESC
 LIMIT 1`
 )
-
-// The previous release goes on recording Stripe subscriptions on the schema
-// that also holds store ones: its insert, which names no provider, records a
-// Stripe one, and a redelivered notification updates it.
-func TestPreviousReleaseRecordsAStripeSubscriptionBesideStoreOnes(t *testing.T) {
-	pg := testutil.StartIsolatedPostgres(t)
-	t.Parallel()
-
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-
-	tenant := pg.SeedTenant(t, "TENANT001", "tenant.example.com", "Tenant")
-	reader := pg.SeedEndUser(t, tenant.ID, "READER000001", "reader@example.com", "Reader")
-	plan := pg.SeedSubscriptionPlan(t, tenant.ID, testutil.SubscriptionPlanSeed{AppStoreProductID: "com.example.reader.monthly"})
-	pg.SeedSubscription(t, tenant.ID, reader.ID, plan.ID, testutil.SubscriptionSeed{Provider: "app_store", StoreSubscriptionID: "2000000500000001"})
-
-	record := func(status string) uuid.UUID {
-		t.Helper()
-		var id uuid.UUID
-		if err := pg.DB.QueryRowContext(ctx, previousReleaseRecordSubscriptionFromStripe,
-			uuid.Must(uuid.NewV7()), tenant.ID, reader.ID, plan.ID,
-			"cus_previous", "sub_previous", "price_previous", status, time.Now().AddDate(0, 1, 0), false,
-		).Scan(&id); err != nil {
-			t.Fatalf("previous release's insert of a %s subscription: %v", status, err)
-		}
-		return id
-	}
-	first := record("active")
-	if again := record("past_due"); again != first {
-		t.Fatalf("the redelivered notification recorded %s, want the update of %s", again, first)
-	}
-	var provider, status string
-	var isTest bool
-	if err := pg.DB.QueryRowContext(ctx, "SELECT provider, status, is_test FROM subscriptions WHERE id = $1", first).Scan(&provider, &status, &isTest); err != nil {
-		t.Fatalf("read the subscription: %v", err)
-	}
-	if provider != "stripe" || status != "past_due" || isTest {
-		t.Fatalf("previous release's subscription = %s %s test=%v, want a stripe one, past due", provider, status, isTest)
-	}
-}
 
 // The previous release reads a store subscription the way this one does: as a
 // subscription the reader holds, so it refuses them a second one through the
@@ -221,11 +137,11 @@ func TestSubscriptionNamesOnlyTheIDsOfItsProvider(t *testing.T) {
 			INSERT INTO subscriptions (id, tenant_id, user_id, plan_id, provider, store_subscription_id, status)
 			VALUES ($1, $2, $3, $4, 'google_play', 'token', 'active')`,
 		"a Stripe subscription naming a store's subscription": `
-			INSERT INTO subscriptions (id, tenant_id, user_id, plan_id, stripe_customer_id, stripe_subscription_id, stripe_price_id, store_subscription_id, status)
-			VALUES ($1, $2, $3, $4, 'cus_x', 'sub_x', 'price_x', '2000000500000001', 'active')`,
+			INSERT INTO subscriptions (id, tenant_id, user_id, plan_id, provider, stripe_customer_id, stripe_subscription_id, stripe_price_id, store_subscription_id, status)
+			VALUES ($1, $2, $3, $4, 'stripe', 'cus_x', 'sub_x', 'price_x', '2000000500000001', 'active')`,
 		"a test Stripe subscription": `
-			INSERT INTO subscriptions (id, tenant_id, user_id, plan_id, stripe_customer_id, stripe_subscription_id, stripe_price_id, is_test, status)
-			VALUES ($1, $2, $3, $4, 'cus_x', 'sub_x', 'price_x', true, 'active')`,
+			INSERT INTO subscriptions (id, tenant_id, user_id, plan_id, provider, stripe_customer_id, stripe_subscription_id, stripe_price_id, is_test, status)
+			VALUES ($1, $2, $3, $4, 'stripe', 'cus_x', 'sub_x', 'price_x', true, 'active')`,
 		"a provider nobody knows": `
 			INSERT INTO subscriptions (id, tenant_id, user_id, plan_id, provider, store_subscription_id, store_product_id, status)
 			VALUES ($1, $2, $3, $4, 'paypal', 'x', 'y', 'active')`,
@@ -234,5 +150,27 @@ func TestSubscriptionNamesOnlyTheIDsOfItsProvider(t *testing.T) {
 		if !isCheckViolation(err) || checkName(err) != "subscriptions_provider_check" {
 			t.Errorf("%s: error = %v (%s), want subscriptions_provider_check", name, err, checkName(err))
 		}
+	}
+}
+
+// An insert that forgets who bills the subscription is refused rather than
+// recorded as a Stripe one.
+func TestSubscriptionNamingNoProviderIsRefused(t *testing.T) {
+	pg := testutil.StartIsolatedPostgres(t)
+	t.Parallel()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	tenant := pg.SeedTenant(t, "TENANT001", "tenant.example.com", "Tenant")
+	reader := pg.SeedEndUser(t, tenant.ID, "READER000001", "reader@example.com", "Reader")
+	plan := pg.SeedSubscriptionPlan(t, tenant.ID, testutil.SubscriptionPlanSeed{})
+
+	_, err := pg.DB.ExecContext(ctx, `
+		INSERT INTO subscriptions (id, tenant_id, user_id, plan_id, stripe_customer_id, stripe_subscription_id, stripe_price_id, status)
+		VALUES ($1, $2, $3, $4, 'cus_x', 'sub_x', 'price_x', 'active')
+	`, uuid.Must(uuid.NewV7()), tenant.ID, reader.ID, plan.ID)
+	if !isNotNullViolation(err) {
+		t.Fatalf("error = %v, want a not-null violation", err)
 	}
 }

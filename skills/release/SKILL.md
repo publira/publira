@@ -131,6 +131,17 @@ Do not open the release pull request until all of these hold:
 
   Each of these is a candidate, not yet a reason to wait: one holds the release when it meets one of the conditions above, and an Issue that only builds on what landed does not. Report each one that holds and stop until it lands or the user releases without it.
 
+Then look for compatibility measures whose time is up. A migration that keeps something only for the release before it, such as a trigger, a default, or an old column, says in its comment that the release after this one drops it, and nothing else reminds anyone to. List those promises:
+
+```bash
+awk 'FNR == 1 { previous = "" }
+  { line = $0; sub(/^ *-- ?/, "", line) }
+  tolower(previous " " line) ~ /release after this one/ && tolower(previous) !~ /release after this one/ { print FILENAME ":" FNR ": " previous " " line }
+  { previous = line }' db/migrations/*.up.sql
+```
+
+A line stays in the list after its clean-up, because migrations are append-only, so for each one read the migration's comment for what it promises to drop, and look for it in the later migrations with `git grep`. One that is still there is due when the migration that promised it is in `$previous` (`git cat-file -e "$previous:<file>"`), and an open Issue has to carry it: search for one, and file it with the `organize-github-issues` skill when there is none. A clean-up that is due does not hold the release, since leaving the measure in place breaks nothing; report each with its Issue.
+
 ## 4. Make the release commit and open its pull request
 
 The release commit sets `version` in every tracked `package.json` to the bare number, without the `v`, and changes nothing else. Branch from `origin/main`:
