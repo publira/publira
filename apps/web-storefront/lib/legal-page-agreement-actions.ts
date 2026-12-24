@@ -1,9 +1,24 @@
 "use server";
 
-import type { Locale } from "@publira/i18n";
+import { z } from "zod";
 
+import { tenantIdSchema } from "./auth-input";
 import { readLegalPageAgreementExemptPaths } from "./legal-page-agreements";
+import { localeFormSchema } from "./locale-form";
 import { resolveAccessToken } from "./session";
+
+const checkLegalPageAgreementInputSchema = z.object({
+  locale: localeFormSchema,
+  tenantId: tenantIdSchema,
+});
+
+/**
+ * What a call is typed with. The values are still parsed: anything that can
+ * POST to the Action decides what actually arrives.
+ */
+type CheckLegalPageAgreementInput = z.input<
+  typeof checkLegalPageAgreementInputSchema
+>;
 
 /**
  * Whether the signed-in reader owes an agreement now, for the site's gate to
@@ -12,14 +27,28 @@ import { resolveAccessToken } from "./session";
  * `next/root-params` is not available in Server Actions.
  */
 export const checkLegalPageAgreementAction = async (
-  tenantId: string,
-  locale: Locale
+  tenantId: CheckLegalPageAgreementInput["tenantId"],
+  locale: CheckLegalPageAgreementInput["locale"]
 ): Promise<string[] | null> => {
+  // This Server Action only reads; the same-origin check applies to mutations.
+  const parsed = checkLegalPageAgreementInputSchema.safeParse({
+    locale,
+    tenantId,
+  });
+
+  if (!parsed.success) {
+    return null;
+  }
+
   const accessToken = await resolveAccessToken();
 
   if (!accessToken) {
     return null;
   }
 
-  return readLegalPageAgreementExemptPaths(tenantId, locale, accessToken);
+  return readLegalPageAgreementExemptPaths(
+    parsed.data.tenantId,
+    parsed.data.locale,
+    accessToken
+  );
 };
