@@ -8166,6 +8166,7 @@
       "account_suspended": "此账户已被暂停，无法登录。详情请联系本站点的运营者。",
       "continue_with_apple": "通过Apple继续",
       "continue_with_google": "通过Google继续",
+      "continue_with_microsoft": "通过Microsoft继续",
       "divider": "或",
       "email_not_verified": "您的邮箱地址尚未确认。请打开确认邮件中的链接。",
       "failed": "无法登录。",
@@ -8342,6 +8343,7 @@
       "title": "变更邮箱地址",
       "with_apple": "通过Apple确认",
       "with_google": "通过Google确认",
+      "with_microsoft": "通过Microsoft确认",
       "with_passkey": "使用通行密钥确认"
     },
     "change_password": {
@@ -8386,6 +8388,7 @@
       "title": "注销账户",
       "with_apple": "通过Apple确认",
       "with_google": "通过Google确认",
+      "with_microsoft": "通过Microsoft确认",
       "with_passkey": "使用通行密钥确认"
     },
     "confirm_email": {
@@ -8406,8 +8409,8 @@
       "title": "完成注册"
     },
     "linked_accounts": {
-      "description": "可用于登录的Apple和Google账户。",
-      "empty": "没有关联的Apple或Google账户。",
+      "description": "可用于登录的Apple、Google和Microsoft账户。",
+      "empty": "没有关联的Apple、Google或Microsoft账户。",
       "last": "您的账户没有密码，也没有通行密钥，因此无法解除最后一个关联的账户。",
       "link": "关联",
       "link_already_linked": "您的账户已关联了一个{$provider}账户。如需关联其他账户，请先解除现有关联。",
@@ -8468,6 +8471,7 @@
       "unconfirmed": "无法确认您的登录。请重试。",
       "with_apple": "使用Apple确认",
       "with_google": "使用Google确认",
+      "with_microsoft": "使用Microsoft确认",
       "with_passkey": "使用通行密钥确认",
       "without_password": "您的账户没有密码。请使用通行密钥或关联账户确认。",
       "wrong_password": "密码不正确。"
@@ -8490,7 +8494,7 @@
     },
     "two_step_verification": {
       "title": "两步验证",
-      "description": "使用密码登录，或通过Apple或Google登录之后，要求输入身份验证器应用中的验证码。使用通行密钥登录时不要求验证码。",
+      "description": "使用密码登录，或通过Apple、Google或Microsoft登录之后，要求输入身份验证器应用中的验证码。使用通行密钥登录时不要求验证码。",
       "load_failed": "无法显示两步验证设置。",
       "status_disabled": "两步验证已关闭。",
       "status_enabled": "两步验证已于{$date}开启。",
@@ -8526,6 +8530,7 @@
       "disabled": "两步验证现已关闭。",
       "disable_with_apple": "通过Apple关闭",
       "disable_with_google": "通过Google关闭",
+      "disable_with_microsoft": "通过Microsoft关闭",
       "disable_with_passkey": "使用通行密钥关闭",
       "disable_unconfirmed": "无法确认您的登录。请重试。",
       "disable_no_confirmation": "与您关联的账户目前都无法在本应用中登录。如需关闭两步验证，请先设置密码。"

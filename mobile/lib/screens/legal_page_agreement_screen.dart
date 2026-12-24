@@ -13,7 +13,8 @@ import 'package:publira/router.dart';
 import 'package:publira/typography/autospaced_text.dart';
 
 /// Where a signed-in reader is asked to agree to a revised terms of service or
-/// privacy policy, the way **Finish signing up** asks a first Apple or Google
+/// privacy policy, the way **Finish signing up** asks a first Apple, Google, or
+/// Microsoft
 /// sign-in, before the rest of the app.
 ///
 /// The router holds the reader here while [LegalPageAgreements.owed] names a

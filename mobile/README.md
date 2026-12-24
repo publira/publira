@@ -246,7 +246,7 @@ mobile/
 │   ├── router.dart               # go_router definition: every route, and the tab that holds it
 │   ├── config.dart               # --dart-define API / image / tenant configuration
 │   ├── api/                      # Connect client and its generated messages (gen/), tenant lookup, page fetch and decryption
-│   ├── auth/                     # Session, secure storage, AuthController: sign-in with a password, Apple, Google, or a passkey, the two-step verification code, sign-up, password reset, and the account icon
+│   ├── auth/                     # Session, secure storage, AuthController: sign-in with a password, Apple, Google, Microsoft, or a passkey, the two-step verification code, sign-up, password reset, and the account icon
 │   ├── announcements/            # AnnouncementBoard: the tenant's announcements and the pinned banner
 │   ├── catalog/                  # CatalogRepository, the shelves above the catalog list, eye-catch rendition choice and cover widget
 │   ├── coins/                    # CoinRepository: the tenant's coins, the reader's balance and history, paying for an episode with them, and the packs the store sells

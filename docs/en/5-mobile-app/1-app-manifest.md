@@ -2,7 +2,7 @@
 title: The app manifest
 description: Write the file that names a tenant's app and the identifiers the stores know it by, and check it before building.
 published: 2026-10-06
-updated: 2026-12-18
+updated: 2026-12-24
 ---
 
 The app manifest is a short YAML file that says whose app a build is: the name on the home screen, the one tenant it serves, and the identifiers it is published under. Every build of the tenant's app reads it, so keep it with the tenant's other build inputs, outside the repository, and under version control of your own.
@@ -36,7 +36,7 @@ ios:
 | `tenant.host` | The host name of the tenant's public site, without `https://` or a path. The app serves this tenant alone, and Android and iOS check its links against this host |
 | `android.applicationId` | The application ID Google Play will know the app by, such as `com.example.reader`: two or more parts separated by dots, each starting with a letter and holding only letters, digits, and underscores |
 | `ios.bundleIdentifier` | The bundle ID the App Store will know the app by: two or more parts separated by dots, of letters, digits, and hyphens |
-| `ios.googleSignInClientId` | Optional. The iOS client of the tenant's Google sign-in, as [In-app purchase and sign-in](./5-purchases-and-sign-in.md#sign-in-with-apple-and-google) describes. Leave the line out when the iOS app does not offer Google |
+| `ios.googleSignInClientId` | Optional. The iOS client of the tenant's Google sign-in, as [In-app purchase and sign-in](./5-purchases-and-sign-in.md#sign-in-with-apple-google-and-microsoft) describes. Leave the line out when the iOS app does not offer Google |
 
 Every other field is required, and a field the format does not define is an error rather than ignored.
 

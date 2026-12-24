@@ -2,8 +2,8 @@
 title: 行動應用程式
 description: 建置、簽署並發布租戶自己的iOS與Android應用程式。
 published: 2026-11-03
-updated: 2026-12-21
-source_updated: 2026-12-21
+updated: 2026-12-24
+source_updated: 2026-12-24
 ---
 
 每個租戶都可以用自己的名義發布Publira讀者應用程式：有自己的啟動器名稱與商店資訊頁面、自己的推播通知，以及在應用程式中開啟的網站連結。這些頁面寫給建置並發布該應用程式的人，無論是營運人員還是出版社自己的工作人員，且不需要了解建置它的Flutter程式碼。
@@ -28,6 +28,6 @@ source_updated: 2026-12-21
 - [建置與簽署](./2-building.md)：從資訊清單產生已簽署的Android App Bundle與iOS封存檔。
 - [推播通知](./3-push-notifications.md)：Firebase專案、Apple的推播金鑰，以及租戶主控台用來傳送通知的認證資訊。
 - [應用程式連結](./4-app-links.md)：讓租戶網站的連結在應用程式中開啟。
-- [應用程式內購買與登入](./5-purchases-and-sign-in.md)：應用程式透過商店販售章節，以及讓讀者以Apple與Google登入所需的項目。
+- [應用程式內購買與登入](./5-purchases-and-sign-in.md)：應用程式透過商店販售章節，以及讓讀者以Apple、Google與Microsoft登入所需的項目。
 - [提交到商店](./6-store-submission.md)：商店資訊頁面，以及App Review與Google Play的審查要求出版社提供的內容。
 - [離線閱讀](./7-offline-reading.md)：應用程式為了在沒有網路時閱讀而儲存的內容、付費章節可以閱讀多久，以及螢幕截圖提示。

@@ -44,7 +44,7 @@ source_updated: 2026-12-24
 - [销售章节](./4-selling-episodes.md)：为章节定价、通过Stripe、PAY.JP、PayPay或Paidy收款、章节在哪里销售、应用内购买、退款，以及正式上线前测试配置。
 - [订阅方案](./5-subscription-plans.md)：通过Stripe向读者销售按周期计费的方案，开放整个作品目录、部分书系或部分系列，它在Stripe中所需的Price和webhook事件，以及订阅者在网站上的操作。
 - [报表与版税](./6-reports-and-royalties.md)：仪表盘和分析界面统计的内容、每位作者的版税如何计算、将一个月结算为结算单，以及将其导出为CSV。
-- [通过Apple、Google和Microsoft登录](./7-sign-in.md)：让读者用Apple、Google或Microsoft账户登录网站，用Apple或Google账户登录应用，以及为此需要在各服务商的控制台中创建什么。
+- [通过Apple、Google和Microsoft登录](./7-sign-in.md)：让读者用Apple、Google或Microsoft账户登录网站和应用，以及为此需要在各服务商的控制台中创建什么。
 - [Google代码](./8-google-tag.md)：用Google Analytics或Google Tag Manager统计网站数据、可以加载代码的三个位置，以及为网关在Google Tag Manager中需要设置的内容。
 - [代币](./9-coins.md)：为读者预先购买的代币命名、代币附带的说明事项、出售代币的套餐，以及开启、停止销售和关闭代币。
 - [API密钥与Webhook](./10-api-keys-and-webhooks.md)：为租户自己的系统提供只读的管理API密钥，向它们发送关于销售、退款、注册和订阅的签名事件，验证签名，以及重新发送已被放弃的发送。

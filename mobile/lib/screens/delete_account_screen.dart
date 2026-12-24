@@ -491,6 +491,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
             child: AutospacedText(switch (provider) {
               IdentityProvider.apple => messages.deleteAccountWithApple,
               IdentityProvider.google => messages.deleteAccountWithGoogle,
+              IdentityProvider.microsoft => messages.deleteAccountWithMicrosoft,
             }),
           ),
         ],

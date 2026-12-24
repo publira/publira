@@ -13,8 +13,8 @@ import 'package:publira/screens/sign_in_screen.dart';
 import 'package:publira/typography/autospaced_text.dart';
 
 /// The code a sign-in to an account that holds an authenticator asks for
-/// after the password, or after an Apple or Google sign-in, sent with the
-/// [challenge] that sign-in answered to `AuthService/VerifyMfa`.
+/// after the password, or after an Apple, Google, or Microsoft sign-in, sent
+/// with the [challenge] that sign-in answered to `AuthService/VerifyMfa`.
 ///
 /// **Use a recovery code** takes one of the codes handed out when the
 /// authenticator was set up instead. A wrong code and the lock that follows

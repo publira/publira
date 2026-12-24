@@ -19,8 +19,8 @@ class ProviderCredential {
   final IdentityProvider provider;
   final String idToken;
 
-  /// The nonce as generated. The token carries it as it is (Google) or as its
-  /// SHA-256 in hex (Apple), and the API accepts either.
+  /// The nonce as generated. The token carries it as it is (Google and
+  /// Microsoft) or as its SHA-256 in hex (Apple), and the API accepts either.
   final String nonce;
 
   /// Apple only: the code the server exchanges for the refresh token it
@@ -51,7 +51,7 @@ class ProviderSignInFailure implements Exception {
   String toString() => 'ProviderSignInFailure($message)';
 }
 
-/// The platform's Apple and Google sign-in.
+/// The platform's Apple, Google, and Microsoft sign-in.
 abstract class ProviderSignIn {
   /// The providers this device offers for the tenant's [providers], in the
   /// order the buttons are shown.
@@ -84,6 +84,10 @@ abstract class ProviderSignIn {
 /// storefront runs, so a `dev` build offers it against a production one too,
 /// which answers it with an error rather than a token. Android signs in to
 /// Google with the web client as its server client ID.
+///
+/// Microsoft signs in through the system browser with the client the site
+/// uses, on Android wherever the tenant offers it, and on iOS only beside
+/// Apple, as Google does.
 List<IdentityProvider> offeredProviders(
   SignInProviders providers, {
   required TargetPlatform platform,
@@ -91,6 +95,7 @@ List<IdentityProvider> offeredProviders(
   required String googleIosClientId,
 }) {
   final google = providers.google;
+  final microsoft = providers.microsoftClientId.isNotEmpty;
   final iosApple =
       providers.apple &&
       providers.appleBundleIdentifier.isNotEmpty &&
@@ -109,10 +114,12 @@ List<IdentityProvider> offeredProviders(
           google.iosClientId.isNotEmpty &&
           google.iosClientId == googleIosClientId)
         IdentityProvider.google,
+      if (microsoft) IdentityProvider.microsoft,
     ],
     TargetPlatform.android => [
       if (androidApple) IdentityProvider.apple,
       if ((google?.webClientId ?? '').isNotEmpty) IdentityProvider.google,
+      if (microsoft) IdentityProvider.microsoft,
     ],
     _ => const [],
   };
@@ -134,6 +141,24 @@ List<IdentityProvider> offeredProviders(
 /// site's own.
 Uri appleAndroidRedirectUri(String tenantHost) =>
     Uri.parse('https://$tenantHost/api/v1/auth/apple/callback/android');
+
+/// Where Microsoft returns the app with [bundleIdentifier] to, which the
+/// tenant registers on its app registration in Microsoft Entra as a redirect
+/// URI of the **Mobile and desktop applications** platform.
+///
+/// The forms are the ones Microsoft's own library uses: the bundle identifier
+/// is in the scheme on iOS, and is the host on Android, where an application
+/// ID may hold an underscore, which no URI scheme takes. `AndroidManifest.xml`
+/// opens `MicrosoftSignInRedirectActivity` at the Android one.
+///
+/// The identifier is in lower case in both, as [Uri] writes a scheme and a
+/// host, so an identifier with a capital is registered in lower case.
+Uri microsoftRedirectUri(TargetPlatform platform, String bundleIdentifier) =>
+    Uri.parse(
+      platform == TargetPlatform.iOS
+          ? 'msauth.$bundleIdentifier://auth'
+          : 'msauth://$bundleIdentifier/auth',
+    );
 
 /// The [ProviderSignIn] this run offers, absent in a widget test that does
 /// not sign in with a provider.

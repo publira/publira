@@ -2,8 +2,8 @@
 title: 移动应用
 description: 构建、签名并发布租户自己的iOS和Android应用。
 published: 2026-11-03
-updated: 2026-12-21
-source_updated: 2026-12-21
+updated: 2026-12-24
+source_updated: 2026-12-24
 ---
 
 每个租户都可以用自己的名义发布Publira读者应用：使用自己的启动器名称和商店页面、自己的推送通知，以及在应用中打开的网站链接。这些页面面向构建和发布该应用的人，无论是运营人员还是出版社自己的工作人员，并且不要求了解构建它所用的Flutter代码。
@@ -28,6 +28,6 @@ source_updated: 2026-12-21
 - [构建和签名](./2-building.md)：根据清单生成已签名的Android App Bundle和iOS归档。
 - [推送通知](./3-push-notifications.md)：Firebase项目、Apple的推送密钥，以及租户控制台发送通知所用的凭据。
 - [应用链接](./4-app-links.md)：让指向租户网站的链接在应用中打开。
-- [应用内购买和登录](./5-purchases-and-sign-in.md)：应用通过商店销售章节、以及让读者通过Apple和Google登录所需的内容。
+- [应用内购买和登录](./5-purchases-and-sign-in.md)：应用通过商店销售章节、以及让读者通过Apple、Google和Microsoft登录所需的内容。
 - [提交到商店](./6-store-submission.md)：商店页面，以及App Review和Google Play审核需要出版社提供的内容。
 - [离线阅读](./7-offline-reading.md)：应用为无网络阅读保存的内容、付费章节可以保持可读的时长，以及截屏提示。

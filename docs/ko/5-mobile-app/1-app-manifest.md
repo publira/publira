@@ -2,8 +2,8 @@
 title: 앱 매니페스트
 description: 테넌트 앱의 이름과 스토어가 앱을 식별하는 식별자를 정하는 파일을 작성하고, 빌드하기 전에 확인합니다.
 published: 2026-11-03
-updated: 2026-12-18
-source_updated: 2026-12-18
+updated: 2026-12-24
+source_updated: 2026-12-24
 ---
 
 앱 매니페스트는 빌드가 누구의 앱인지를 나타내는 짧은 YAML 파일입니다. 홈 화면의 이름, 앱이 제공하는 단 하나의 테넌트, 그리고 앱을 게시하는 식별자를 담습니다. 테넌트 앱의 모든 빌드가 이 파일을 읽으므로, 테넌트의 다른 빌드 입력과 함께 리포지토리 밖에 두고 직접 버전 관리하세요.
@@ -37,7 +37,7 @@ ios:
 | `tenant.host` | 테넌트 공개 사이트의 호스트 이름으로, `https://`나 경로 없이 입력합니다. 앱은 이 테넌트만 제공하며, Android와 iOS는 앱의 링크를 이 호스트와 대조해 확인합니다 |
 | `android.applicationId` | Google Play가 앱을 식별할 애플리케이션 ID로, `com.example.reader`와 같은 형태입니다. 점으로 구분된 두 개 이상의 부분으로 이루어지며, 각 부분은 영문자로 시작하고 영문자, 숫자, 밑줄만 포함합니다 |
 | `ios.bundleIdentifier` | App Store가 앱을 식별할 번들 ID. 영문자, 숫자, 하이픈으로 된 두 개 이상의 부분을 점으로 구분합니다 |
-| `ios.googleSignInClientId` | 선택 사항. [인앱 결제와 로그인](./5-purchases-and-sign-in.md#apple-및-google로-로그인)에서 설명하는 테넌트 Google 로그인의 iOS 클라이언트입니다. iOS 앱에서 Google을 제공하지 않는다면 이 줄을 빼세요 |
+| `ios.googleSignInClientId` | 선택 사항. [인앱 결제와 로그인](./5-purchases-and-sign-in.md#apple-google-및-microsoft로-로그인)에서 설명하는 테넌트 Google 로그인의 iOS 클라이언트입니다. iOS 앱에서 Google을 제공하지 않는다면 이 줄을 빼세요 |
 
 그 밖의 필드는 모두 필수이며, 형식에 정의되지 않은 필드는 무시되지 않고 오류가 됩니다.
 

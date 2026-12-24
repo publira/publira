@@ -2,8 +2,8 @@
 title: 应用清单
 description: 编写为租户应用命名并指定商店识别它所用标识符的文件，并在构建前检查它。
 published: 2026-11-03
-updated: 2026-12-18
-source_updated: 2026-12-18
+updated: 2026-12-24
+source_updated: 2026-12-24
 ---
 
 应用清单是一个简短的YAML文件，说明一次构建属于谁的应用：主屏幕上的名称、它服务的唯一租户，以及发布它所用的标识符。租户应用的每次构建都会读取它，因此请把它和租户的其他构建输入放在一起，放在代码仓库之外，并纳入您自己的版本控制。
@@ -37,7 +37,7 @@ ios:
 | `tenant.host` | 租户公开网站的主机名，不含`https://`或路径。应用只服务于这个租户，Android和iOS会根据这个主机检查其链接 |
 | `android.applicationId` | Google Play识别应用所用的应用ID，例如`com.example.reader`：由点分隔的两个或更多部分，每部分以字母开头，只包含字母、数字和下划线 |
 | `ios.bundleIdentifier` | App Store识别应用所用的Bundle ID：由点分隔的两个或更多部分，由字母、数字和连字符组成 |
-| `ios.googleSignInClientId` | 可选。租户Google登录的iOS客户端，具体见[应用内购买和登录](./5-purchases-and-sign-in.md#通过apple和google登录)。iOS应用不提供Google登录时，请省略这一行 |
+| `ios.googleSignInClientId` | 可选。租户Google登录的iOS客户端，具体见[应用内购买和登录](./5-purchases-and-sign-in.md#通过applegoogle和microsoft登录)。iOS应用不提供Google登录时，请省略这一行 |
 
 其他字段都是必填的，格式中未定义的字段会被视为错误，而不是被忽略。
 

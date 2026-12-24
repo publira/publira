@@ -15,9 +15,9 @@ import 'package:publira/router.dart';
 import 'package:publira/screens/sign_in_screen.dart';
 import 'package:publira/typography/autospaced_text.dart';
 
-/// Where a first sign-in with Apple or Google asks the consent the tenant
-/// requires, and the birth date where it checks ages, before the account is
-/// created.
+/// Where a first sign-in with Apple, Google, or Microsoft asks the consent the
+/// tenant requires, and the birth date where it checks ages, before the account
+/// is created.
 ///
 /// The API left the token unspent when it asked, so the same [credential] is
 /// sent again with the answers.

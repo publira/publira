@@ -14,8 +14,8 @@ import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/layout/window_width.dart';
 import 'package:publira/typography/autospaced_text.dart';
 
-/// The Apple and Google accounts linked to the signed-in reader, through
-/// `AuthService/ListMyIdentities`, each with a way to unlink it
+/// The Apple, Google, and Microsoft accounts linked to the signed-in reader,
+/// through `AuthService/ListMyIdentities`, each with a way to unlink it
 /// (`AuthService/UnlinkIdentity`), and a way to link each provider this device
 /// offers that the account has none of yet (`AuthService/LinkIdentity`),
 /// through the same sign-in as the sign-in screen's.
@@ -289,7 +289,7 @@ class _LinkedAccountsScreenState extends State<LinkedAccountsScreen> {
           title: AutospacedText(identity.provider.displayName),
           subtitle: AutospacedText(
             [
-              identity.email,
+              if (identity.email.isNotEmpty) identity.email,
               if (identity.linkedAt case final linkedAt?)
                 messages.linkedAccountsLinkedAt(
                   date: messages.formatDateTime(linkedAt),

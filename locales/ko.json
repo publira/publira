@@ -8166,6 +8166,7 @@
       "account_suspended": "이 계정은 정지되어 로그인할 수 없습니다. 자세한 내용은 이 사이트 운영자에게 문의해 주세요.",
       "continue_with_apple": "Apple로 계속하기",
       "continue_with_google": "Google로 계속하기",
+      "continue_with_microsoft": "Microsoft로 계속하기",
       "divider": "또는",
       "email_not_verified": "이메일 주소 확인이 완료되지 않았습니다. 확인 메일의 링크를 열어 주세요.",
       "failed": "로그인할 수 없습니다",
@@ -8342,6 +8343,7 @@
       "title": "이메일 주소 변경",
       "with_apple": "Apple로 확인",
       "with_google": "Google로 확인",
+      "with_microsoft": "Microsoft로 확인",
       "with_passkey": "패스키로 확인"
     },
     "change_password": {
@@ -8386,6 +8388,7 @@
       "title": "계정 삭제",
       "with_apple": "Apple로 확인",
       "with_google": "Google로 확인",
+      "with_microsoft": "Microsoft로 확인",
       "with_passkey": "패스키로 확인"
     },
     "confirm_email": {
@@ -8406,8 +8409,8 @@
       "title": "회원가입 완료"
     },
     "linked_accounts": {
-      "description": "로그인에 사용할 수 있는 Apple 및 Google 계정입니다.",
-      "empty": "연결된 Apple 또는 Google 계정이 없습니다.",
+      "description": "로그인에 사용할 수 있는 Apple, Google 및 Microsoft 계정입니다.",
+      "empty": "연결된 Apple, Google 또는 Microsoft 계정이 없습니다.",
       "last": "이 계정에는 비밀번호도 패스키도 없어 마지막으로 연결된 계정은 해제할 수 없습니다.",
       "link": "연결",
       "link_already_linked": "이 계정에는 이미 {$provider} 계정이 연결되어 있습니다. 다른 계정을 연결하려면 먼저 연결을 해제해 주세요.",
@@ -8468,6 +8471,7 @@
       "unconfirmed": "로그인을 확인하지 못했습니다. 다시 시도해 주세요.",
       "with_apple": "Apple로 확인",
       "with_google": "Google로 확인",
+      "with_microsoft": "Microsoft로 확인",
       "with_passkey": "패스키로 확인",
       "without_password": "계정에 비밀번호가 없습니다. 패스키나 연결된 계정으로 확인해 주세요.",
       "wrong_password": "비밀번호가 올바르지 않습니다."
@@ -8490,7 +8494,7 @@
     },
     "two_step_verification": {
       "title": "2단계 인증",
-      "description": "비밀번호로 로그인하거나 Apple 또는 Google로 로그인한 뒤 인증 앱의 코드를 요구합니다. 패스키로 로그인할 때는 코드를 요구하지 않습니다.",
+      "description": "비밀번호로 로그인하거나 Apple, Google 또는 Microsoft로 로그인한 뒤 인증 앱의 코드를 요구합니다. 패스키로 로그인할 때는 코드를 요구하지 않습니다.",
       "load_failed": "2단계 인증 설정을 표시할 수 없습니다.",
       "status_disabled": "2단계 인증이 꺼져 있습니다.",
       "status_enabled": "{$date}부터 2단계 인증이 켜져 있습니다.",
@@ -8526,6 +8530,7 @@
       "disabled": "2단계 인증을 껐습니다.",
       "disable_with_apple": "Apple로 끄기",
       "disable_with_google": "Google로 끄기",
+      "disable_with_microsoft": "Microsoft로 끄기",
       "disable_with_passkey": "패스키로 끄기",
       "disable_unconfirmed": "로그인을 확인하지 못했습니다. 다시 시도해 주세요.",
       "disable_no_confirmation": "연결된 계정 중 지금 이 앱에서 로그인할 수 있는 계정이 없습니다. 2단계 인증을 끄려면 먼저 비밀번호를 설정해 주세요."

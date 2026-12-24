@@ -8166,6 +8166,7 @@
       "account_suspended": "此帳戶已被暫停，無法登入。詳情請聯絡本網站的營運者。",
       "continue_with_apple": "透過Apple繼續",
       "continue_with_google": "透過Google繼續",
+      "continue_with_microsoft": "透過Microsoft繼續",
       "divider": "或",
       "email_not_verified": "您的電子郵件地址尚未確認。請開啟確認信中的連結。",
       "failed": "無法登入。",
@@ -8342,6 +8343,7 @@
       "title": "變更電子郵件地址",
       "with_apple": "透過Apple確認",
       "with_google": "透過Google確認",
+      "with_microsoft": "透過Microsoft確認",
       "with_passkey": "使用通行金鑰確認"
     },
     "change_password": {
@@ -8386,6 +8388,7 @@
       "title": "刪除帳戶",
       "with_apple": "透過Apple確認",
       "with_google": "透過Google確認",
+      "with_microsoft": "透過Microsoft確認",
       "with_passkey": "使用通行金鑰確認"
     },
     "confirm_email": {
@@ -8406,8 +8409,8 @@
       "title": "完成註冊"
     },
     "linked_accounts": {
-      "description": "可用於登入的Apple和Google帳戶。",
-      "empty": "沒有已連結的Apple或Google帳戶。",
+      "description": "可用於登入的Apple、Google和Microsoft帳戶。",
+      "empty": "沒有已連結的Apple、Google或Microsoft帳戶。",
       "last": "您的帳戶沒有密碼，也沒有通行金鑰，因此無法解除最後一個已連結的帳戶。",
       "link": "連結",
       "link_already_linked": "您的帳戶已連結一個{$provider}帳戶。如需連結其他帳戶，請先解除現有連結。",
@@ -8468,6 +8471,7 @@
       "unconfirmed": "無法確認您的登入。請再試一次。",
       "with_apple": "使用Apple確認",
       "with_google": "使用Google確認",
+      "with_microsoft": "使用Microsoft確認",
       "with_passkey": "使用通行金鑰確認",
       "without_password": "您的帳戶沒有密碼。請使用通行金鑰或已連結的帳戶確認。",
       "wrong_password": "密碼不正確。"
@@ -8490,7 +8494,7 @@
     },
     "two_step_verification": {
       "title": "兩步驟驗證",
-      "description": "使用密碼登入，或透過Apple或Google登入之後，要求輸入驗證器應用程式中的驗證碼。使用通行金鑰登入時不要求驗證碼。",
+      "description": "使用密碼登入，或透過Apple、Google或Microsoft登入之後，要求輸入驗證器應用程式中的驗證碼。使用通行金鑰登入時不要求驗證碼。",
       "load_failed": "無法顯示兩步驟驗證設定。",
       "status_disabled": "兩步驟驗證已關閉。",
       "status_enabled": "兩步驟驗證已於{$date}開啟。",
@@ -8526,6 +8530,7 @@
       "disabled": "兩步驟驗證現已關閉。",
       "disable_with_apple": "透過Apple關閉",
       "disable_with_google": "透過Google關閉",
+      "disable_with_microsoft": "透過Microsoft關閉",
       "disable_with_passkey": "使用通行金鑰關閉",
       "disable_unconfirmed": "無法確認您的登入。請重試。",
       "disable_no_confirmation": "與您連結的帳戶目前都無法在本應用程式中登入。如需關閉兩步驟驗證，請先設定密碼。"

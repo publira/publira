@@ -5,7 +5,8 @@ import 'package:publira/api/gen/publira/v1/auth.pb.dart' as pb;
 /// `publira.v1.IdentityProvider` names it.
 enum IdentityProvider {
   apple(pb.IdentityProvider.IDENTITY_PROVIDER_APPLE, 'Apple'),
-  google(pb.IdentityProvider.IDENTITY_PROVIDER_GOOGLE, 'Google');
+  google(pb.IdentityProvider.IDENTITY_PROVIDER_GOOGLE, 'Google'),
+  microsoft(pb.IdentityProvider.IDENTITY_PROVIDER_MICROSOFT, 'Microsoft');
 
   const IdentityProvider(this.wire, this.displayName);
 
@@ -27,10 +28,11 @@ enum IdentityProvider {
   }
 }
 
-/// How the tenant lets a reader sign in with Apple and Google, as `GetTenant`
-/// answers it in `apple_sign_in` and `google_sign_in`, and the apps it names,
-/// which decide where those and its passkeys sign in. A provider the tenant
-/// has not enabled, or that is not ready, is absent.
+/// How the tenant lets a reader sign in with Apple, Google, and Microsoft, as
+/// `GetTenant` answers it in `apple_sign_in`, `google_sign_in`, and
+/// `microsoft_sign_in`, and the apps it names, which decide where those and
+/// its passkeys sign in. A provider the tenant has not enabled, or that is not
+/// ready, is absent.
 @immutable
 class SignInProviders {
   const SignInProviders({
@@ -39,6 +41,7 @@ class SignInProviders {
     this.appleServicesId = '',
     this.androidApplicationId = '',
     this.google,
+    this.microsoftClientId = '',
   });
 
   static const none = SignInProviders();
@@ -64,6 +67,10 @@ class SignInProviders {
 
   final GoogleSignInClients? google;
 
+  /// The application (client) ID the site and the app sign in to Microsoft
+  /// with, empty where the tenant does not offer it.
+  final String microsoftClientId;
+
   @override
   bool operator ==(Object other) =>
       other is SignInProviders &&
@@ -71,7 +78,8 @@ class SignInProviders {
       other.appleBundleIdentifier == appleBundleIdentifier &&
       other.appleServicesId == appleServicesId &&
       other.androidApplicationId == androidApplicationId &&
-      other.google == google;
+      other.google == google &&
+      other.microsoftClientId == microsoftClientId;
 
   @override
   int get hashCode => Object.hash(
@@ -80,6 +88,7 @@ class SignInProviders {
     appleServicesId,
     androidApplicationId,
     google,
+    microsoftClientId,
   );
 }
 
@@ -116,7 +125,8 @@ class LinkedIdentity {
 
   final IdentityProvider provider;
 
-  /// The address the provider's token carried when the account was linked.
+  /// The address the provider's token carried when the account was linked,
+  /// empty where it carried none, as a Microsoft account may have none.
   final String email;
   final DateTime? linkedAt;
 }

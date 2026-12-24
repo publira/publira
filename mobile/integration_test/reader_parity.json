@@ -862,7 +862,10 @@
         ],
         "rpcs": ["LoginWithIdToken", "LinkIdentity"]
       },
-      "exception": "Not in the app yet: #7793."
+      "mobile": {
+        "routes": ["/sign-in", "/account/linked-accounts"],
+        "rpcs": ["LoginWithIdToken", "LinkIdentity"]
+      }
     },
     {
       "name": "Signing out at the API",

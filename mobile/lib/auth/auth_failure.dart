@@ -63,19 +63,20 @@ enum AuthFailureKind {
   /// asks for a fresh one.
   linkExpired,
 
-  /// A first sign-in with Apple or Google would create an account on a tenant
-  /// that asks consent to its pages, which the reader has not given yet, and
-  /// the API refused it with a field violation on `agreed_page_version_ids`.
-  /// The same token is sent again with the consent.
+  /// A first sign-in with Apple, Google, or Microsoft would create an account
+  /// on a tenant that asks consent to its pages, which the reader has not given
+  /// yet, and the API refused it with a field violation on
+  /// `agreed_page_version_ids`. The same token is sent again with the consent.
   consentRequired,
 
-  /// The API will not sign this Apple or Google account in: the tenant has
-  /// turned the provider off, the provider does not vouch for the address, or
-  /// the account holding it is linked to another account of the provider.
+  /// The API will not sign this Apple, Google, or Microsoft account in: the
+  /// tenant has turned the provider off, the provider does not vouch for the
+  /// address, or the account holding it is linked to another account of the
+  /// provider.
   providerRefused,
 
-  /// The Apple or Google account a link was asked for signs in to another
-  /// reader already, which unlinks it before it links here.
+  /// The Apple, Google, or Microsoft account a link was asked for signs in to
+  /// another reader already, which unlinks it before it links here.
   linkedToAnotherAccount,
 
   /// The account already has an account of the provider a link was asked

@@ -1,5 +1,5 @@
-/// The half-finished sign-in a password, or an Apple or Google sign-in, earns
-/// an account that holds an authenticator.
+/// The half-finished sign-in a password, or an Apple, Google, or Microsoft
+/// sign-in, earns an account that holds an authenticator.
 ///
 /// Only `AuthService/VerifyMfa` takes [token], and it buys one session. The
 /// authenticator is the account's, so one set up on the site or in the

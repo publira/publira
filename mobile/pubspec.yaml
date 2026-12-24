@@ -56,6 +56,9 @@ dependencies:
   google_sign_in_android: 7.2.20
   google_sign_in_ios: 6.4.1
   google_sign_in_platform_interface: 3.1.0
+  # Microsoft's sign-in page in the system browser (see
+  # lib/auth/native_provider_sign_in.dart).
+  flutter_appauth: 13.3.0
   package_info_plus: 10.2.2
   # A passkey the tenant's site registered: Credential Manager on Android,
   # AuthenticationServices on iOS (see lib/auth/platform_passkey_authenticator.dart).
@@ -71,6 +74,8 @@ dev_dependencies:
     sdk: flutter
   integration_test:
     sdk: flutter
+  # The platform a test stands Microsoft's sign-in page in for.
+  flutter_appauth_platform_interface: 13.2.0
 
   flutter_lints: 6.0.0
   # The platform a test stands the photo library picker in for.

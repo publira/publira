@@ -1,11 +1,11 @@
 ---
 title: In-app purchase and sign-in
-description: What a tenant's app needs to sell episodes through the App Store and Google Play, and to sign readers in with Apple, Google, and passkeys.
+description: What a tenant's app needs to sell episodes through the App Store and Google Play, and to sign readers in with Apple, Google, Microsoft, and passkeys.
 published: 2026-10-06
 updated: 2026-12-24
 ---
 
-Selling episodes and signing in with Apple or Google are set up once for the whole tenant, in the tenant console, and the site and the app share that setup. This page covers what is particular to the app: the parts of each store's and each provider's console that only the app needs, and how the app decides what to offer. The app's build needs nothing for either beyond the [manifest](./1-app-manifest.md) and [App links](./4-app-links.md), except the Google client named in the manifest for Google sign-in on iOS.
+Selling episodes and signing in with Apple, Google, or Microsoft are set up once for the whole tenant, in the tenant console, and the site and the app share that setup. This page covers what is particular to the app: the parts of each store's and each provider's console that only the app needs, and how the app decides what to offer. The app's build needs nothing for either beyond the [manifest](./1-app-manifest.md) and [App links](./4-app-links.md), except the Google client named in the manifest for Google sign-in on iOS.
 
 All of them rely on **Integrations** › **App links**: the store sections of in-app purchase sell in the apps named there, Sign in with Apple trusts the apps named there, and the site shares its passkeys with the apps named there. Fill it in first.
 
@@ -81,14 +81,14 @@ The [server reference](https://github.com/publira/publira/blob/main/server/READM
 
 Test in-app purchase with the stores' own test buyers: a sandbox account on an iPhone running a TestFlight build, and a license tester on an Android phone with a build from a testing track. Neither is charged. The install records such a purchase as a test: it opens the episode, and it is left out of royalty statements and the content statistics.
 
-## Sign in with Apple and Google
+## Sign in with Apple, Google, and Microsoft
 
-**Integrations** › **Sign-in** offers Apple and Google to readers of the site and the app at once, and [Sign-in with Apple, Google, and Microsoft](../4-console/7-sign-in.md) covers setting it up for the site. The app offers a provider only when the tenant offers it — **Offer Sign in with Apple** or **Offer Sign in with Google** is on and complete — and only where the setup covers the phone the app runs on:
+**Integrations** › **Sign-in** offers Apple, Google, and Microsoft to readers of the site and the app at once, and [Sign-in with Apple, Google, and Microsoft](../4-console/7-sign-in.md) covers setting it up for the site. The app offers a provider only when the tenant offers it — **Offer Sign in with Apple**, **Offer Sign in with Google**, or **Offer Sign in with Microsoft** is on and complete — and only where the setup covers the phone the app runs on:
 
-|  | Apple | Google |
-| --- | --- | --- |
-| iOS | When the app's bundle ID is the one named under **App links** | When the console's **iOS client ID** is the client the app was built with, and only beside Apple, as the App Store requires |
-| Android | When a **Services ID** is entered and the app's application ID is the one named under **App links** | When a **Web client ID** is entered |
+|  | Apple | Google | Microsoft |
+| --- | --- | --- | --- |
+| iOS | When the app's bundle ID is the one named under **App links** | When the console's **iOS client ID** is the client the app was built with, and only beside Apple, as the App Store requires | Beside Apple, as the App Store requires |
+| Android | When a **Services ID** is entered and the app's application ID is the one named under **App links** | When a **Web client ID** is entered | Whenever the tenant offers it |
 
 The same rule decides which providers **Linked accounts** in the app offers to link to a signed-in reader's account.
 
@@ -109,9 +109,22 @@ Sign in with Apple on Android signs in through Apple's web flow, under the tenan
 
 Google sign-in on Android uses the **Web client ID** the site signs in with. In the same Google Cloud project, also create an OAuth client of type Android, with the manifest's `android.applicationId` and the SHA-1 fingerprint of the app signing key, which Play Console shows beside the SHA-256 one on the app's **App signing** page. Google uses it to recognise the app; nothing in Publira names it. Google matches the client against the exact certificate the installed app is signed with, so the release APK installed for testing, which the upload key signs, needs a second Android client with the upload key's SHA-1, the `SHA1:` line of the `keytool -list -v` command on the [App links](./4-app-links.md#android) page. Without it, test Google sign-in with a build installed from a Play testing track.
 
+### Microsoft on iOS and Android
+
+The app opens Microsoft's sign-in page in the phone's browser, under the **Application (client) ID** the site signs in with. Microsoft hands the reader back to the app only at an address registered for it, so add one for each phone the app is published for. In the Microsoft Entra admin center, open the site's app registration, and under **Authentication** choose **Add Redirect URI**, then **Mobile and desktop applications**. Enter the address as a custom redirect URI, with the identifier from the [manifest](./1-app-manifest.md) in it, all in lower case:
+
+| Phone | Redirect URI | With the identifier `com.example.comics` |
+| --- | --- | --- |
+| iOS | `msauth.`, `ios.bundleIdentifier`, and `://auth` | `msauth.com.example.comics://auth` |
+| Android | `msauth://`, `android.applicationId`, and `/auth` | `msauth://com.example.comics/auth` |
+
+Do this before turning on **Offer Sign in with Microsoft** for a tenant that has an app. Until the address is registered, Microsoft shows an error page instead of returning the reader to the app.
+
+The `email` and `xms_edov` claims named for the site under [What to create in the Microsoft Entra admin center](../4-console/7-sign-in.md#what-to-create-in-the-microsoft-entra-admin-center) cover the app as well. Nothing about Microsoft goes in the manifest, so turning it on takes no new build.
+
 ## Sign in with a passkey
 
-A passkey belongs to the tenant's host rather than to the browser or the app that made it, so a reader who added one on the site signs in to the app with it, and one added in the app signs in to the site. The app offers **Sign in with a passkey** on its sign-in screen, and **Passkeys** under **Account**, where a reader lists, adds, renames, and removes them as they do under **Settings** › **Security** on the site. A reader whose account has no password confirms **Delete account** and **Change email address** with **Confirm with a passkey**, above **Confirm with Apple** and **Confirm with Google**, so an account whose only other way in is a provider the phone does not offer, or that has no provider linked at all, can still do both from the app.
+A passkey belongs to the tenant's host rather than to the browser or the app that made it, so a reader who added one on the site signs in to the app with it, and one added in the app signs in to the site. The app offers **Sign in with a passkey** on its sign-in screen, and **Passkeys** under **Account**, where a reader lists, adds, renames, and removes them as they do under **Settings** › **Security** on the site. A reader whose account has no password confirms **Delete account** and **Change email address** with **Confirm with a passkey**, above **Confirm with Apple**, **Confirm with Google**, and **Confirm with Microsoft**, so an account whose only other way in is a provider the phone does not offer, or that has no provider linked at all, can still do both from the app.
 
 There is nothing to turn on: passkeys need only the apps named under [App links](./4-app-links.md), whose files the site serves vouch for the app's use of its passkeys. The app offers them only where it is the app named there for the phone it runs on, because the phone refuses any other the site's passkeys:
 

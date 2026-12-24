@@ -203,7 +203,8 @@ class HttpAuthRepository implements AuthRepository {
       appleBundleIdentifier = apps.ios.bundleIdentifier.trim();
       androidApplicationId = apps.android.applicationId.trim();
     } on AuthFailure {
-      // Without it no app is known to take Apple's token; Google still is.
+      // Without it no app is known to take Apple's token; the other providers
+      // need none.
     }
     return SignInProviders(
       // The wire format sends an enabled provider with no field set as an
@@ -218,6 +219,7 @@ class HttpAuthRepository implements AuthRepository {
               iosClientId: tenant.googleSignIn.iosClientId.trim(),
             )
           : null,
+      microsoftClientId: tenant.microsoftSignIn.clientId.trim(),
     );
   }
 

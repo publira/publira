@@ -380,7 +380,7 @@ class PubliraApp extends StatefulWidget {
   /// test uses to build the app with a reader who never owes one.
   final LegalPageAgreements? legalPageAgreements;
 
-  /// The platform's Apple and Google sign-in.
+  /// The platform's Apple, Google, and Microsoft sign-in.
   ///
   /// [PubliraApp.fromConfig] always supplies one. It is nullable for the
   /// direct constructor, which a widget test uses to build the app with no
