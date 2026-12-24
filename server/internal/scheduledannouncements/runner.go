@@ -35,27 +35,17 @@ import (
 
 var tracer = otel.Tracer("github.com/publira/publira/server/internal/scheduledannouncements")
 
-// Recorder records Next.js cache tags as owed, on the querier of the
-// transaction that delivers the announcement. *revalidate.Requester satisfies
-// it, and a nil requester of that type records nothing, so a deployment with
-// revalidation turned off still delivers what is due. The job runs inside the
-// worker, so the record is all it does: the drain that sends it is seconds
-// away.
-type Recorder interface {
-	Record(ctx context.Context, q revalidate.OutboxQuerier, tenantID uuid.UUID, tags []string) (revalidate.Owed, error)
-}
-
 // Runner delivers every scheduled announcement whose time has passed.
 type Runner struct {
 	// tickerjobs.New checks db with dbroles.RequireEveryTenant before scheduling
 	// this runner because the listing spans every tenant.
 	db     *sql.DB
-	reval  Recorder
+	reval  revalidate.Recorder
 	logger *slog.Logger
 }
 
 // New constructs a runner over db. reval may be nil.
-func New(db *sql.DB, reval Recorder, logger *slog.Logger) *Runner {
+func New(db *sql.DB, reval revalidate.Recorder, logger *slog.Logger) *Runner {
 	if logger == nil {
 		logger = slog.Default()
 	}

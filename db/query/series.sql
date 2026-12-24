@@ -386,9 +386,10 @@ RETURNING *;
 -- save stores, which names the publication it applies: it differs each time the
 -- series is made public, even with the same instant. continues_publication
 -- answers whether that publication is instead one the series was already
--- public at, which the job had yet to apply and may already have announced
--- under its instant: the save then names it by that instant, which
--- withdrawn_published_at carries, as the job does.
+-- public at, which the job had yet to apply. The job of the previous release
+-- may already have announced it under its instant without marking it: the save
+-- then names it by that instant, which withdrawn_published_at carries, as the
+-- job does.
 --
 -- withdraws_publication answers whether this save takes a public series off
 -- the site, and the two withdrawn_ columns are the publication it ends: its
@@ -450,34 +451,24 @@ WHERE s.is_published
 ORDER BY s.published_at ASC,
     s.id ASC;
 
--- name: LockSeriesPublicationDue :one
--- Holds the row of a series the apply-series-publications job is applying
--- while it owes the publication's webhooks, and answers it only while the
+-- name: MarkSeriesPublicationRevalidated :execrows
+-- The first write of the transaction in which the apply-series-publications
+-- job applies a publication, so it holds the series until everything that
+-- publication owes has committed with it. It marks the series only while the
 -- publication is still the one the job listed: public, at the instant the
 -- listing read, passed, and not applied yet. A save that hides, reschedules,
 -- or applies the series updates the same row, so the two take turns. A save
--- that commits first leaves no row to answer, since a locking read that waited
--- checks its conditions again against the row the save left; one that comes
--- second waits until the events have committed ahead of its own.
-SELECT id
-FROM series
+-- that commits first leaves no row to mark, since an update that waited checks
+-- its conditions again against the row the save left; one that comes second
+-- waits until the publication's events have committed ahead of its own.
+UPDATE series
+SET publication_revalidated_at = NOW()
 WHERE tenant_id = sqlc.arg('tenant_id')
     AND id = sqlc.arg('id')
     AND is_published
     AND published_at = sqlc.arg('published_at')::timestamptz
     AND published_at <= NOW()
-    AND publication_revalidated_at IS NULL
-FOR SHARE;
-
--- name: MarkSeriesPublicationRevalidated :exec
--- The instant is compared again so that a series rescheduled into the future
--- between the listing and this mark keeps its drop owed for the new instant.
-UPDATE series
-SET publication_revalidated_at = NOW()
-WHERE tenant_id = sqlc.arg('tenant_id')
-    AND id = sqlc.arg('id')
-    AND publication_revalidated_at IS NULL
-    AND published_at <= NOW();
+    AND publication_revalidated_at IS NULL;
 
 -- Admin ListSeries is (created_at, id) DESC. Forward uses the DESC query;
 -- backward uses ASC so idx_series_tenant_created_at can be scanned in

@@ -85,7 +85,7 @@ func TestWorkerFilesASuspendedTenantsScheduledWorkInTheInboxes(t *testing.T) {
 	runTickers := func() {
 		publishepisodes.New(pg.DB, dbmodels.New(pg.DB), nil, logger, 0).RunOnce(ctx)
 		scheduledannouncements.New(pg.OpenTickerDB(t), nil, logger).RunOnce(ctx)
-		seriespublications.New(pg.DB, dbmodels.New(pg.DB), nil, logger).RunOnce(ctx)
+		seriespublications.New(pg.DB, nil, logger).RunOnce(ctx)
 	}
 	runTickers()
 

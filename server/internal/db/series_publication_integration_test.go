@@ -45,8 +45,13 @@ func TestListSeriesPublicationsDue(t *testing.T) {
 		t.Fatalf("due series = %v, want only the one whose instant has passed %v", got, want)
 	}
 
-	if err := q.MarkSeriesPublicationRevalidated(ctx, dbmodels.MarkSeriesPublicationRevalidatedParams{TenantID: tenant.ID, ID: passed.ID}); err != nil {
-		t.Fatalf("MarkSeriesPublicationRevalidated: %v", err)
+	due, err := q.ListSeriesPublicationsDueAcrossTenants(ctx)
+	if err != nil {
+		t.Fatalf("ListSeriesPublicationsDueAcrossTenants: %v", err)
+	}
+	marked, err := q.MarkSeriesPublicationRevalidated(ctx, dbmodels.MarkSeriesPublicationRevalidatedParams{TenantID: tenant.ID, ID: passed.ID, PublishedAt: due[0].PublishedAt.Time})
+	if err != nil || marked != 1 {
+		t.Fatalf("MarkSeriesPublicationRevalidated = %d, %v, want the series marked", marked, err)
 	}
 	if got := dueSeriesIDs(t, ctx, q); len(got) != 0 {
 		t.Fatalf("due series after marking = %v, want none until the upcoming one is published", got)
@@ -158,8 +163,9 @@ func TestMarkSeriesPublicationRevalidatedSkipsASeriesRescheduledAhead(t *testing
 	now := time.Now().UTC()
 	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESRES001", Title: "Rescheduled", Published: true, PublishedAt: now.Add(-time.Minute)})
 
-	if got, want := dueSeriesIDs(t, ctx, q), []uuid.UUID{series.ID}; !slices.Equal(got, want) {
-		t.Fatalf("due series = %v, want %v", got, want)
+	due, err := q.ListSeriesPublicationsDueAcrossTenants(ctx)
+	if err != nil || len(due) != 1 || due[0].ID != series.ID {
+		t.Fatalf("ListSeriesPublicationsDueAcrossTenants = %+v, %v, want the series", due, err)
 	}
 	if _, err := q.UpdateSeriesPublication(ctx, dbmodels.UpdateSeriesPublicationParams{
 		TenantID:    tenant.ID,
@@ -168,8 +174,9 @@ func TestMarkSeriesPublicationRevalidatedSkipsASeriesRescheduledAhead(t *testing
 	}); err != nil {
 		t.Fatalf("UpdateSeriesPublication: %v", err)
 	}
-	if err := q.MarkSeriesPublicationRevalidated(ctx, dbmodels.MarkSeriesPublicationRevalidatedParams{TenantID: tenant.ID, ID: series.ID}); err != nil {
-		t.Fatalf("MarkSeriesPublicationRevalidated: %v", err)
+	marked, err := q.MarkSeriesPublicationRevalidated(ctx, dbmodels.MarkSeriesPublicationRevalidatedParams{TenantID: tenant.ID, ID: series.ID, PublishedAt: due[0].PublishedAt.Time})
+	if err != nil || marked != 0 {
+		t.Fatalf("MarkSeriesPublicationRevalidated = %d, %v, want nothing marked", marked, err)
 	}
 
 	var revalidatedAt sql.NullTime

@@ -976,7 +976,8 @@ func (s *adminServer) UpdateSeries(
 	// carry them. The publication is named by when this save applied it,
 	// unless the series was already public at an instant the job had yet to
 	// apply: the save continues that publication, which the job names by its
-	// instant and may have announced already before it failed to mark it.
+	// instant. The job of the previous release may have announced it already
+	// without marking it.
 	if publication.AppliesPublication {
 		if _, err := outbox.QueueSeriesPublicationAnnouncements(txCtx, s.queriesFor(txCtx), tenant.ID, current.ID); err != nil {
 			return nil, s.internalDBError(ctx, "failed to queue the announcements of the series publication", err, "tenant_id", tenant.ID.String(), "series_id", current.ID.String())

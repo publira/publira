@@ -1149,58 +1149,38 @@ func (q *Queries) LockSeriesByIDForTenant(ctx context.Context, arg LockSeriesByI
 	return i, err
 }
 
-const LockSeriesPublicationDue = `-- name: LockSeriesPublicationDue :one
-SELECT id
-FROM series
+const MarkSeriesPublicationRevalidated = `-- name: MarkSeriesPublicationRevalidated :execrows
+UPDATE series
+SET publication_revalidated_at = NOW()
 WHERE tenant_id = $1
     AND id = $2
     AND is_published
     AND published_at = $3::timestamptz
     AND published_at <= NOW()
     AND publication_revalidated_at IS NULL
-FOR SHARE
 `
 
-type LockSeriesPublicationDueParams struct {
+type MarkSeriesPublicationRevalidatedParams struct {
 	TenantID    uuid.UUID `json:"tenant_id"`
 	ID          uuid.UUID `json:"id"`
 	PublishedAt time.Time `json:"published_at"`
 }
 
-// Holds the row of a series the apply-series-publications job is applying
-// while it owes the publication's webhooks, and answers it only while the
+// The first write of the transaction in which the apply-series-publications
+// job applies a publication, so it holds the series until everything that
+// publication owes has committed with it. It marks the series only while the
 // publication is still the one the job listed: public, at the instant the
 // listing read, passed, and not applied yet. A save that hides, reschedules,
 // or applies the series updates the same row, so the two take turns. A save
-// that commits first leaves no row to answer, since a locking read that waited
-// checks its conditions again against the row the save left; one that comes
-// second waits until the events have committed ahead of its own.
-func (q *Queries) LockSeriesPublicationDue(ctx context.Context, arg LockSeriesPublicationDueParams) (uuid.UUID, error) {
-	row := q.db.QueryRowContext(ctx, LockSeriesPublicationDue, arg.TenantID, arg.ID, arg.PublishedAt)
-	var id uuid.UUID
-	err := row.Scan(&id)
-	return id, err
-}
-
-const MarkSeriesPublicationRevalidated = `-- name: MarkSeriesPublicationRevalidated :exec
-UPDATE series
-SET publication_revalidated_at = NOW()
-WHERE tenant_id = $1
-    AND id = $2
-    AND publication_revalidated_at IS NULL
-    AND published_at <= NOW()
-`
-
-type MarkSeriesPublicationRevalidatedParams struct {
-	TenantID uuid.UUID `json:"tenant_id"`
-	ID       uuid.UUID `json:"id"`
-}
-
-// The instant is compared again so that a series rescheduled into the future
-// between the listing and this mark keeps its drop owed for the new instant.
-func (q *Queries) MarkSeriesPublicationRevalidated(ctx context.Context, arg MarkSeriesPublicationRevalidatedParams) error {
-	_, err := q.db.ExecContext(ctx, MarkSeriesPublicationRevalidated, arg.TenantID, arg.ID)
-	return err
+// that commits first leaves no row to mark, since an update that waited checks
+// its conditions again against the row the save left; one that comes second
+// waits until the publication's events have committed ahead of its own.
+func (q *Queries) MarkSeriesPublicationRevalidated(ctx context.Context, arg MarkSeriesPublicationRevalidatedParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, MarkSeriesPublicationRevalidated, arg.TenantID, arg.ID, arg.PublishedAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const UpdateSeriesBase = `-- name: UpdateSeriesBase :one
@@ -1453,9 +1433,10 @@ type UpdateSeriesPublicationRow struct {
 // save stores, which names the publication it applies: it differs each time the
 // series is made public, even with the same instant. continues_publication
 // answers whether that publication is instead one the series was already
-// public at, which the job had yet to apply and may already have announced
-// under its instant: the save then names it by that instant, which
-// withdrawn_published_at carries, as the job does.
+// public at, which the job had yet to apply. The job of the previous release
+// may already have announced it under its instant without marking it: the save
+// then names it by that instant, which withdrawn_published_at carries, as the
+// job does.
 //
 // withdraws_publication answers whether this save takes a public series off
 // the site, and the two withdrawn_ columns are the publication it ends: its

@@ -15,6 +15,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/tenantwebhooks"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -97,8 +98,7 @@ func TestRunOnceAnnouncesTheEpisodesAddedWhileTheSeriesWasPrivate(t *testing.T) 
 	// The job and the handler run as the logins they run as in production, so
 	// a statement either was never granted fails here.
 	tickerDB := pg.OpenTickerDB(t)
-	ticker := dbmodels.New(tickerDB)
-	runner := New(tickerDB, ticker, nil, nil)
+	runner := New(tickerDB, nil, nil)
 	runner.RunOnce(ctx)
 
 	addedPublishedAt := listingPublishedAt(t, ctx, pg, added.ID)
@@ -182,7 +182,7 @@ func TestRunOnceAnnouncesTheEpisodesAddedWhileTheSeriesWasPrivate(t *testing.T) 
 	// The publication is applied, and the episode announced, so neither the
 	// next pass nor another publication of the series announces it again.
 	runner.RunOnce(ctx)
-	again, err := outbox.QueueSeriesPublicationAnnouncements(ctx, ticker, tenant.ID, series.ID)
+	again, err := outbox.QueueSeriesPublicationAnnouncements(ctx, dbmodels.New(tickerDB), tenant.ID, series.ID)
 	if err != nil {
 		t.Fatalf("QueueSeriesPublicationAnnouncements: %v", err)
 	}
@@ -218,9 +218,9 @@ func consolePublicationEvent(t *testing.T, tenantID, episodeID uuid.UUID) dbmode
 // A series made public by its scheduled instant arriving owes episode.published
 // to the endpoints that subscribed to it, once for each episode published in
 // it, saying the series put it back on the site, and neither for a draft nor
-// to an endpoint that did not subscribe. A pass that stopped before marking
-// the publication applied is repeated in full by the next, which owes nothing
-// twice.
+// to an endpoint that did not subscribe. A publication the job of the previous
+// release owed the webhooks of and did not mark applied is applied in full by
+// the next pass, which owes nothing twice.
 func TestRunOnceOwesTheWebhooksEveryEpisodePublishedInTheSeries(t *testing.T) {
 	t.Parallel()
 	pg := testutil.StartIsolatedPostgres(t)
@@ -254,7 +254,7 @@ func TestRunOnceOwesTheWebhooksEveryEpisodePublishedInTheSeries(t *testing.T) {
 	// The job runs as the login it runs as in production, so a statement it
 	// was never granted fails here.
 	ticker := pg.OpenTickerDB(t)
-	runner := New(ticker, dbmodels.New(ticker), nil, nil)
+	runner := New(ticker, nil, nil)
 	runner.RunOnce(ctx)
 	if _, err := pg.DB.ExecContext(ctx, "UPDATE series SET publication_revalidated_at = NULL WHERE id = $1", series.ID); err != nil {
 		t.Fatalf("leave the publication unapplied: %v", err)
@@ -271,10 +271,11 @@ func TestRunOnceOwesTheWebhooksEveryEpisodePublishedInTheSeries(t *testing.T) {
 	}
 }
 
-// A series hidden after the listing read it, before the pass reached it, owes
-// no webhook: the hide took its episodes off the site, and an event saying
-// they came back would follow the hide's own.
-func TestRunOnceOwesNoWebhookForASeriesHiddenSinceTheListing(t *testing.T) {
+// A series deleted, hidden, rescheduled, or applied by a save after the
+// listing read it, before the pass reached it, is passed over: the save owes
+// what it changes, and an event saying the episodes came back would follow it.
+// One rescheduled ahead still owes its publication, for the new instant.
+func TestApplyPassesOverASeriesChangedSinceTheListing(t *testing.T) {
 	t.Parallel()
 	pg := testutil.StartIsolatedPostgres(t)
 
@@ -282,36 +283,187 @@ func TestRunOnceOwesNoWebhookForASeriesHiddenSinceTheListing(t *testing.T) {
 	defer cancel()
 
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	tenant := pg.SeedTenant(t, "TENANTHOOK02", "hooks-hidden.example.com", "Hook Hidden Tenant")
-	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESHOOK02", Title: "Hidden Again"})
-	pg.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{
-		PublicID: "EPISODEHOOK4", Title: "Published", Status: testutil.EpisodeStatusPublished, PublishedAt: now.Add(-24 * time.Hour),
-	})
-	if _, err := pg.DB.ExecContext(ctx, `
-		INSERT INTO tenant_webhook_endpoints (id, tenant_id, url, secret_encrypted, secret_hint, event_types)
-		VALUES ($1, $2, 'https://cms.example.com/publira', 'sealed', 'whsec_••••', ARRAY['episode.published'])
-	`, uuid.Must(uuid.NewV7()), tenant.ID); err != nil {
-		t.Fatalf("insert webhook endpoint: %v", err)
-	}
-	if _, err := pg.DB.ExecContext(ctx, "UPDATE series SET is_published = true, published_at = $2 WHERE id = $1", series.ID, now.Add(-time.Minute)); err != nil {
-		t.Fatalf("publish series: %v", err)
-	}
-
+	tenant := pg.SeedTenant(t, "TENANTHOOK02", "hooks-changed.example.com", "Hook Changed Tenant")
+	seedWebhookEndpoint(t, ctx, pg, tenant.ID)
 	ticker := pg.OpenTickerDB(t)
-	queries := dbmodels.New(ticker)
-	due, err := queries.ListSeriesPublicationsDueAcrossTenants(ctx)
-	if err != nil || len(due) != 1 {
-		t.Fatalf("ListSeriesPublicationsDueAcrossTenants = %+v, %v, want the series", due, err)
-	}
-	if _, err := pg.DB.ExecContext(ctx, "UPDATE series SET is_published = false, published_at = NULL WHERE id = $1", series.ID); err != nil {
-		t.Fatalf("hide series: %v", err)
-	}
 
-	if err := New(ticker, queries, nil, nil).announceEpisodes(ctx, tenant.ID, due[0]); err != nil {
-		t.Fatalf("announceEpisodes: %v", err)
+	for _, tc := range []struct {
+		name     string
+		publicID string
+		change   string
+		stillDue bool
+	}{
+		{name: "deleted", publicID: "SERIESCHG001", change: "DELETE FROM series WHERE id = $1"},
+		{name: "hidden", publicID: "SERIESCHG002", change: "UPDATE series SET is_published = false, published_at = NULL WHERE id = $1"},
+		{name: "rescheduled", publicID: "SERIESCHG003", change: "UPDATE series SET published_at = now() + interval '1 hour' WHERE id = $1", stillDue: true},
+		{name: "applied", publicID: "SERIESCHG004", change: "UPDATE series SET publication_revalidated_at = now() WHERE id = $1"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: tc.publicID, Title: "Changed", Published: true, PublishedAt: now.Add(-time.Minute)})
+			// The deletion of a series takes no episode with it.
+			if tc.name != "deleted" {
+				pg.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{
+					PublicID: "EPISODE" + tc.publicID[7:], Title: "Published", Status: testutil.EpisodeStatusPublished, PublishedAt: now.Add(-24 * time.Hour),
+				})
+			}
+			due, err := dbmodels.New(ticker).ListSeriesPublicationsDueAcrossTenants(ctx)
+			if err != nil || len(due) != 1 {
+				t.Fatalf("ListSeriesPublicationsDueAcrossTenants = %+v, %v, want the series", due, err)
+			}
+			if _, err := pg.DB.ExecContext(ctx, tc.change, series.ID); err != nil {
+				t.Fatalf("change the series: %v", err)
+			}
+
+			applied, err := New(ticker, outboxRecorder{}, nil).apply(ctx, due[0])
+			if err != nil {
+				t.Fatalf("apply: %v", err)
+			}
+			if applied {
+				t.Error("apply reported a series changed since the listing as applied")
+			}
+			if got := queuedEventTypes(t, ctx, pg); len(got) != 0 {
+				t.Errorf("queued %v, want nothing", got)
+			}
+			if got := episodePublishedDeliveries(t, ctx, pg, tenant.ID); len(got) != 0 {
+				t.Errorf("deliveries = %+v, want none", got)
+			}
+			if tc.stillDue && publicationApplied(t, ctx, pg, series.ID) {
+				t.Error("the publication is marked applied, want the new instant still owed")
+			}
+		})
 	}
-	if got := episodePublishedDeliveries(t, ctx, pg, tenant.ID); len(got) != 0 {
-		t.Fatalf("deliveries = %+v, want none for a series hidden since the listing", got)
+}
+
+// Every write a publication owes commits with its mark: the announcement, the
+// webhooks, the search sync, and the drop, which names the series beside the
+// tenant's lists. A second pass finds nothing left to apply.
+func TestRunOnceRecordsOneDropForEachSeriesApplied(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	tenant := pg.SeedTenant(t, "TENANTDROP01", "drops.example.com", "Drop Tenant")
+	first := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESDROP01", Title: "First", Published: true, PublishedAt: now.Add(-2 * time.Minute)})
+	second := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESDROP02", Title: "Second", Published: true, PublishedAt: now.Add(-time.Minute)})
+
+	runner := New(pg.OpenTickerDB(t), outboxRecorder{}, nil)
+	runner.RunOnce(ctx)
+	runner.RunOnce(ctx)
+
+	rows, err := pg.DB.QueryContext(ctx, "SELECT payload FROM outbox_events WHERE event_type = $1 ORDER BY id", outbox.EventTypeNextCacheRevalidation)
+	if err != nil {
+		t.Fatalf("list the drops: %v", err)
+	}
+	defer rows.Close() //nolint:errcheck
+	var drops [][]string
+	for rows.Next() {
+		var raw []byte
+		if err := rows.Scan(&raw); err != nil {
+			t.Fatalf("scan a drop: %v", err)
+		}
+		var payload outbox.NextCacheRevalidationPayload
+		if err := json.Unmarshal(raw, &payload); err != nil {
+			t.Fatalf("decode a drop: %v", err)
+		}
+		drops = append(drops, payload.Tags)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("list the drops: %v", err)
+	}
+	want := [][]string{RevalidateTags(tenant.ID, first.PublicID), RevalidateTags(tenant.ID, second.PublicID)}
+	if !slices.EqualFunc(drops, want, slices.Equal) {
+		t.Errorf("drops = %v, want %v", drops, want)
+	}
+	for _, series := range []testutil.Series{first, second} {
+		if !publicationApplied(t, ctx, pg, series.ID) {
+			t.Errorf("the publication of %s is not marked applied", series.PublicID)
+		}
+	}
+}
+
+// A pass that fails on any one of a publication's writes leaves none of them,
+// so the passes that follow while it keeps failing pile up neither drops nor
+// search syncs, and the publication and its episode's announcement stay owed.
+// The pass that finds the failure gone applies it once.
+func TestRunOnceLeavesNothingOfAPublicationItFailsToApply(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name    string
+		trigger string
+	}{
+		{"mark", "BEFORE UPDATE ON series FOR EACH ROW"},
+		{"search sync", "BEFORE INSERT ON outbox_events FOR EACH ROW WHEN (NEW.event_type = '" + outbox.EventTypeCatalogIndexSync + "')"},
+		{"drop", "BEFORE INSERT ON outbox_events FOR EACH ROW WHEN (NEW.event_type = '" + outbox.EventTypeNextCacheRevalidation + "')"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			pg := testutil.StartIsolatedPostgres(t)
+
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+
+			now := time.Now().UTC().Truncate(time.Microsecond)
+			tenant := pg.SeedTenant(t, "TENANTFAIL01", "fails.example.com", "Failing Tenant")
+			seedWebhookEndpoint(t, ctx, pg, tenant.ID)
+			series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESFAIL01", Title: "Failing", Published: true, PublishedAt: now.Add(-time.Minute)})
+			episode := pg.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{
+				PublicID: "EPISODEFAIL1", Title: "Added While Hidden", Status: testutil.EpisodeStatusPublished, PublishedAt: now.Add(-time.Hour),
+			})
+			if _, err := pg.DB.ExecContext(ctx, "UPDATE episode_listings SET announcement_owed = true WHERE episode_id = $1", episode.ID); err != nil {
+				t.Fatalf("owe the announcement: %v", err)
+			}
+			if _, err := pg.DB.ExecContext(ctx, `
+				CREATE FUNCTION refuse_write() RETURNS trigger LANGUAGE plpgsql AS $$
+				BEGIN RAISE EXCEPTION 'the write failed'; END $$;
+				CREATE TRIGGER refuse_write `+tc.trigger+` EXECUTE FUNCTION refuse_write();
+			`); err != nil {
+				t.Fatalf("create the failing trigger: %v", err)
+			}
+
+			var logs bytes.Buffer
+			runner := New(pg.OpenTickerDB(t), outboxRecorder{}, slog.New(slog.NewTextHandler(&logs, nil)))
+			runner.RunOnce(ctx)
+			runner.RunOnce(ctx)
+
+			if got := strings.Count(logs.String(), "level=ERROR msg=\"failed to apply a series publication\""); got != 2 {
+				t.Errorf("log = %q, want both passes to report the failure", logs.String())
+			}
+			if got := queuedEventTypes(t, ctx, pg); len(got) != 0 {
+				t.Errorf("queued %v after two failed passes, want nothing", got)
+			}
+			if got := episodePublishedDeliveries(t, ctx, pg, tenant.ID); len(got) != 0 {
+				t.Errorf("deliveries = %+v after two failed passes, want none", got)
+			}
+			if publicationApplied(t, ctx, pg, series.ID) {
+				t.Error("the publication is marked applied after two failed passes")
+			}
+			if got, want := listingPublishedAt(t, ctx, pg, episode.ID), now.Add(-time.Hour); !got.Equal(want) {
+				t.Errorf("published_at of the episode = %v after two failed passes, want it left at %v", got, want)
+			}
+
+			if _, err := pg.DB.ExecContext(ctx, "DROP FUNCTION refuse_write CASCADE"); err != nil {
+				t.Fatalf("drop the failing trigger: %v", err)
+			}
+			runner.RunOnce(ctx)
+			want := []string{outbox.EventTypeCatalogIndexSync, outbox.EventTypeEpisodePublishedNotification, outbox.EventTypeNextCacheRevalidation}
+			slices.Sort(want)
+			got := slices.DeleteFunc(queuedEventTypes(t, ctx, pg), func(eventType string) bool {
+				return !slices.Contains(want, eventType)
+			})
+			if !slices.Equal(got, want) {
+				t.Errorf("queued %v once the writes succeed, want %v", got, want)
+			}
+			if got := episodePublishedDeliveries(t, ctx, pg, tenant.ID); len(got) != 1 {
+				t.Errorf("deliveries = %+v once the writes succeed, want one", got)
+			}
+			if !publicationApplied(t, ctx, pg, series.ID) {
+				t.Error("the publication is not marked applied once the writes succeed")
+			}
+		})
 	}
 }
 
@@ -335,12 +487,7 @@ func TestRunOnceOwesNoWebhookForAnEpisodeWithdrawnWhileTheSeriesIsPublished(t *t
 	withdrawn := pg.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{
 		PublicID: "EPISODEHOOK6", Title: "Withdrawn", Status: testutil.EpisodeStatusPublished, PublishedAt: now.Add(-24 * time.Hour),
 	})
-	if _, err := pg.DB.ExecContext(ctx, `
-		INSERT INTO tenant_webhook_endpoints (id, tenant_id, url, secret_encrypted, secret_hint, event_types)
-		VALUES ($1, $2, 'https://cms.example.com/publira', 'sealed', 'whsec_••••', ARRAY['episode.published'])
-	`, uuid.Must(uuid.NewV7()), tenant.ID); err != nil {
-		t.Fatalf("insert webhook endpoint: %v", err)
-	}
+	seedWebhookEndpoint(t, ctx, pg, tenant.ID)
 	if _, err := pg.DB.ExecContext(ctx, "UPDATE series SET is_published = true, published_at = $2 WHERE id = $1", series.ID, now.Add(-time.Minute)); err != nil {
 		t.Fatalf("publish series: %v", err)
 	}
@@ -370,7 +517,8 @@ func TestRunOnceOwesNoWebhookForAnEpisodeWithdrawnWhileTheSeriesIsPublished(t *t
 
 	passed := make(chan error, 1)
 	go func() {
-		passed <- New(ticker, queries, nil, nil).announceEpisodes(ctx, tenant.ID, due[0])
+		_, err := New(ticker, nil, nil).apply(ctx, due[0])
+		passed <- err
 	}()
 	// The pass waits on the listing the save holds before the save commits.
 	testutil.WaitForBlockedCall(t, pg.DB, passed)
@@ -378,7 +526,7 @@ func TestRunOnceOwesNoWebhookForAnEpisodeWithdrawnWhileTheSeriesIsPublished(t *t
 		t.Fatalf("commit the save: %v", err)
 	}
 	if err := <-passed; err != nil {
-		t.Fatalf("announceEpisodes: %v", err)
+		t.Fatalf("apply: %v", err)
 	}
 
 	got := episodePublishedDeliveries(t, ctx, pg, tenant.ID)
@@ -428,61 +576,91 @@ func episodePublishedDeliveries(t *testing.T, ctx context.Context, pg *testutil.
 }
 
 // A tenant deleted after the listing read its publications, before the pass
-// queued their work, is stopped for without a failure in the log: its series
-// went before it, and the sync the pass queues for it next fails on the
-// tenant's foreign key.
-func TestRunOnceLogsNoErrorForATenantDeletedDuringThePass(t *testing.T) {
+// reached them, took its series with it, so the pass finds nothing to apply
+// and reports no failure.
+func TestApplyPassesOverASeriesDeletedWithItsTenant(t *testing.T) {
 	t.Parallel()
 	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	now := time.Now().UTC().Truncate(time.Microsecond)
 	tenant := pg.SeedTenant(t, "TENANTGONE01", "gone.example.com", "Deleted Tenant")
-	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESGONE01", Title: "Deleted With Its Tenant"})
-	pg.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{
-		PublicID: "EPISODEGONE1", Title: "Published", Status: testutil.EpisodeStatusPublished, PublishedAt: now.Add(-24 * time.Hour),
-	})
-	if _, err := pg.DB.ExecContext(ctx, "UPDATE series SET is_published = true, published_at = $2 WHERE id = $1", series.ID, now.Add(-time.Minute)); err != nil {
-		t.Fatalf("publish series: %v", err)
-	}
+	pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESGONE01", Title: "Deleted With Its Tenant", Published: true, PublishedAt: time.Now().Add(-time.Minute)})
 
-	var logs bytes.Buffer
 	ticker := pg.OpenTickerDB(t)
-	runner := New(ticker, dbmodels.New(ticker), nil, slog.New(slog.NewTextHandler(&logs, nil)))
-	runner.queries = deleteTenantAfterListing{Queries: dbmodels.New(ticker), delete: func() {
-		// A series restricts the delete of its tenant, so the catalog goes
-		// first, as the seeds that start a tenant over delete it.
-		for _, statement := range []string{
-			"DELETE FROM episodes WHERE tenant_id = $1",
-			"DELETE FROM series WHERE tenant_id = $1",
-			"DELETE FROM tenants WHERE id = $1",
-		} {
-			if _, err := pg.DB.ExecContext(ctx, statement, tenant.ID); err != nil {
-				t.Fatalf("delete tenant: %v", err)
-			}
+	due, err := dbmodels.New(ticker).ListSeriesPublicationsDueAcrossTenants(ctx)
+	if err != nil || len(due) != 1 {
+		t.Fatalf("ListSeriesPublicationsDueAcrossTenants = %+v, %v, want the series", due, err)
+	}
+	// A series restricts the delete of its tenant, so the catalog goes first,
+	// as the seeds that start a tenant over delete it.
+	for _, statement := range []string{
+		"DELETE FROM series WHERE tenant_id = $1",
+		"DELETE FROM tenants WHERE id = $1",
+	} {
+		if _, err := pg.DB.ExecContext(ctx, statement, tenant.ID); err != nil {
+			t.Fatalf("delete tenant: %v", err)
 		}
-	}}
-	runner.RunOnce(ctx)
-
-	if !strings.Contains(logs.String(), "found series publications to apply") {
-		t.Fatalf("log = %q, want the pass to have listed the series", logs.String())
 	}
-	if strings.Contains(logs.String(), "level=ERROR") {
-		t.Errorf("log = %q, want no error for a tenant deleted during the pass", logs.String())
+
+	applied, err := New(ticker, outboxRecorder{}, nil).apply(ctx, due[0])
+	if err != nil {
+		t.Fatalf("apply: %v", err)
+	}
+	if applied {
+		t.Error("apply reported a series deleted with its tenant as applied")
 	}
 }
 
-// deleteTenantAfterListing deletes a tenant once the pass has listed its
-// publications, as a deletion landing between the listing and the work does.
-type deleteTenantAfterListing struct {
-	*dbmodels.Queries
-	delete func()
+// outboxRecorder records each drop as the worker's requester does, without the
+// client a requester takes to know that revalidation is on.
+type outboxRecorder struct{}
+
+func (outboxRecorder) Record(ctx context.Context, q revalidate.OutboxQuerier, tenantID uuid.UUID, tags []string) (revalidate.Owed, error) {
+	return revalidate.Owed{}, revalidate.RecordDeferred(ctx, q, tenantID, tags, time.Now())
 }
 
-func (q deleteTenantAfterListing) ListSeriesPublicationsDueAcrossTenants(ctx context.Context) ([]dbmodels.ListSeriesPublicationsDueAcrossTenantsRow, error) {
-	rows, err := q.Queries.ListSeriesPublicationsDueAcrossTenants(ctx)
-	q.delete()
-	return rows, err
+// seedWebhookEndpoint gives the tenant the one endpoint
+// episodePublishedDeliveries expects, subscribed to episode.published.
+func seedWebhookEndpoint(t *testing.T, ctx context.Context, pg *testutil.PostgresEnv, tenantID uuid.UUID) {
+	t.Helper()
+	if _, err := pg.DB.ExecContext(ctx, `
+		INSERT INTO tenant_webhook_endpoints (id, tenant_id, url, secret_encrypted, secret_hint, event_types)
+		VALUES ($1, $2, 'https://cms.example.com/publira', 'sealed', 'whsec_••••', ARRAY['episode.published'])
+	`, uuid.Must(uuid.NewV7()), tenantID); err != nil {
+		t.Fatalf("insert webhook endpoint: %v", err)
+	}
+}
+
+// queuedEventTypes answers the type of every outbox event, sorted.
+func queuedEventTypes(t *testing.T, ctx context.Context, pg *testutil.PostgresEnv) []string {
+	t.Helper()
+	rows, err := pg.DB.QueryContext(ctx, "SELECT event_type FROM outbox_events")
+	if err != nil {
+		t.Fatalf("list outbox events: %v", err)
+	}
+	defer rows.Close() //nolint:errcheck
+	var eventTypes []string
+	for rows.Next() {
+		var eventType string
+		if err := rows.Scan(&eventType); err != nil {
+			t.Fatalf("scan an outbox event: %v", err)
+		}
+		eventTypes = append(eventTypes, eventType)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("list outbox events: %v", err)
+	}
+	slices.Sort(eventTypes)
+	return eventTypes
+}
+
+func publicationApplied(t *testing.T, ctx context.Context, pg *testutil.PostgresEnv, seriesID uuid.UUID) bool {
+	t.Helper()
+	var appliedAt sql.NullTime
+	if err := pg.DB.QueryRowContext(ctx, "SELECT publication_revalidated_at FROM series WHERE id = $1", seriesID).Scan(&appliedAt); err != nil {
+		t.Fatalf("read the series publication: %v", err)
+	}
+	return appliedAt.Valid
 }

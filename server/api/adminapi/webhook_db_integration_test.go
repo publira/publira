@@ -551,8 +551,9 @@ func TestDBEpisodePublishedIsOwedOnceWhenASaveTakesOverTheJobsPublication(t *tes
 	seriesID := env.seriesID(t, seriesPublicID)
 	env.createDBEpisodeWithAPage(t, ctx, admin, seriesID, "Published", "2000-01-01T00:00:00Z")
 
-	// The series' scheduled instant has passed, and the job owed the
-	// publication's webhooks under it, then stopped before marking it applied.
+	// The series' scheduled instant has passed, and the job of the previous
+	// release owed the publication's webhooks under it, then stopped before
+	// marking it applied.
 	instant := time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)
 	var seriesRowID uuid.UUID
 	if err := env.PG.DB.QueryRowContext(context.Background(),
