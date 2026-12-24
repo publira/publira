@@ -17,6 +17,7 @@ import { getPlatformMfaStatus } from "#lib/mfa";
 
 import { EmailChangeForm } from "./_components/email-change-form";
 import { MfaSettingsCard } from "./_components/mfa-settings-card";
+import { PasswordChangeForm } from "./_components/password-change-form";
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getMessages();
@@ -84,6 +85,7 @@ const PlatformAccountSettingsPage = () => (
     <ConsolePage.Content>
       <div className="grid gap-6">
         <EmailChangeForm />
+        <PasswordChangeForm />
         <SectionErrorBoundary
           title={
             <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>

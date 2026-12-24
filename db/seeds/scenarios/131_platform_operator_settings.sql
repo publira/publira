@@ -1,10 +1,11 @@
 -- Scenario: a platform operator whose own account the operator-settings E2E may rewrite
 --
--- `platform.operator-settings.spec.ts` moves this operator's email address and
--- saves a field of the shared platform SMTP settings. The development seed
--- super admin and the operators in `030_platform_operators.sql` cannot absorb
--- the address change: other suites sign in as those addresses. The SMTP save
--- is restored below so a leftover Reply-to cannot leak into a later run.
+-- `platform.operator-settings.spec.ts` moves this operator's email address,
+-- changes their password, and saves a field of the shared platform SMTP
+-- settings. The development seed super admin and the operators in
+-- `030_platform_operators.sql` cannot absorb either change to the account:
+-- other suites sign in with those credentials. The SMTP save is restored below
+-- so a leftover Reply-to cannot leak into a later run.
 --
 -- Applying it is also how the suite puts the account and the SMTP field back,
 -- so every statement below either writes the starting value or deletes the

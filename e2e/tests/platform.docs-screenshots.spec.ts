@@ -218,6 +218,23 @@ for (const locale of DOCS_LOCALES) {
         });
       });
 
+      test("changing an operator's own password", async ({
+        consoleSessions,
+        page,
+      }) => {
+        await openScreen(page, consoleSessions, locale, "/account");
+
+        await expectDocsScreenshot(page, {
+          locale,
+          element: docsSection(
+            page,
+            t("platform.settings.password_change_title")
+          ),
+          page: "operations/platform-console",
+          subject: "account-password",
+        });
+      });
+
       test("an operator's own two-step verification", async ({
         consoleSessions,
         page,
