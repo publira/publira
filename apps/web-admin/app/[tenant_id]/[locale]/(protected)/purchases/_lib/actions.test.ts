@@ -1,5 +1,10 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endSessionOnce,
+  expectSignInRedirect,
+} from "#lib/auth-session.testing";
+
 const {
   mockAssertSameOrigin,
   mockGetAccessToken,
@@ -13,6 +18,12 @@ const {
   mockRefundPurchaseInPart: vi.fn(),
   mockUpdateTag: vi.fn(),
 }));
+
+vi.mock("next/headers", async () => {
+  const { requestWithoutSession } = await import("#lib/auth-session.testing");
+
+  return requestWithoutSession;
+});
 
 vi.mock("#lib/action-messages", () => ({
   getActionLocale: () => Promise.resolve("en"),
@@ -94,6 +105,16 @@ describe("refundPurchaseAction", () => {
       message: "The refund was requested.",
       ok: true,
     });
+  });
+
+  it("sends a write without a session to sign-in", async () => {
+    await endSessionOnce(mockGetAccessToken);
+    const { refundPurchaseAction } = await import("./actions");
+
+    await expectSignInRedirect(
+      refundPurchaseAction(null, refundFormData("Bought twice by mistake."))
+    );
+    expect(mockRefundPurchase).not.toHaveBeenCalled();
   });
 
   it("refuses a blank reason without asking the API", async () => {

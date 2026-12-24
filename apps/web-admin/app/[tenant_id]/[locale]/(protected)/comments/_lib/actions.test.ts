@@ -1,16 +1,29 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endSessionOnce,
+  expectSignInRedirect,
+} from "#lib/auth-session.testing";
+
 const {
   mockAssertSameOrigin,
+  mockGetAccessToken,
   mockModerateComment,
   mockRefresh,
   mockResolveCommentReport,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
+  mockGetAccessToken: vi.fn(() => Promise.resolve("session-token")),
   mockModerateComment: vi.fn(),
   mockRefresh: vi.fn(),
   mockResolveCommentReport: vi.fn(),
 }));
+
+vi.mock("next/headers", async () => {
+  const { requestWithoutSession } = await import("#lib/auth-session.testing");
+
+  return requestWithoutSession;
+});
 
 vi.mock("next/cache", () => ({ refresh: mockRefresh }));
 
@@ -28,8 +41,8 @@ vi.mock("#lib/messages", async () => {
   };
 });
 
-vi.mock("#lib/auth-session", () => ({
-  withAdminSessionReauth: <T>(run: () => Promise<T>) => run(),
+vi.mock("#lib/session", () => ({
+  getAccessToken: mockGetAccessToken,
 }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
@@ -347,35 +360,67 @@ describe("resolveCommentReportAction", () => {
   });
 });
 
-describe("a request from another origin", () => {
-  beforeEach(() => {
-    mockAssertSameOrigin.mockRejectedValueOnce(
-      new Error("cross-origin request")
-    );
-  });
-
-  it.each([
+describe("a write the request may not make", () => {
+  const moderations = [
     "approveCommentAction",
     "hideCommentAction",
     "restoreCommentAction",
     "purgeCommentAction",
-  ] as const)("%s is refused before anything is sent", async (name) => {
-    const actions = await import("./actions");
+  ] as const;
 
-    await expect(
-      actions[name](null, moderationFormData({ reason: "Spam." }))
-    ).rejects.toThrow("cross-origin request");
+  it.each(moderations)(
+    "%s is refused for a request from another origin",
+    async (name) => {
+      mockAssertSameOrigin.mockRejectedValueOnce(
+        new Error("cross-origin request")
+      );
+      const actions = await import("./actions");
 
-    expect(mockModerateComment).not.toHaveBeenCalled();
-    expect(mockRefresh).not.toHaveBeenCalled();
-  });
+      await expect(
+        actions[name](null, moderationFormData({ reason: "Spam." }))
+      ).rejects.toThrow("cross-origin request");
 
-  it("resolveCommentReportAction is refused before anything is sent", async () => {
+      expect(mockModerateComment).not.toHaveBeenCalled();
+      expect(mockRefresh).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(moderations)(
+    "%s goes to sign-in for a request without a session",
+    async (name) => {
+      await endSessionOnce(mockGetAccessToken);
+      const actions = await import("./actions");
+
+      await expectSignInRedirect(
+        actions[name](null, moderationFormData({ reason: "Spam." }))
+      );
+
+      expect(mockModerateComment).not.toHaveBeenCalled();
+      expect(mockRefresh).not.toHaveBeenCalled();
+    }
+  );
+
+  it("resolveCommentReportAction is refused for a request from another origin", async () => {
+    mockAssertSameOrigin.mockRejectedValueOnce(
+      new Error("cross-origin request")
+    );
     const { resolveCommentReportAction } = await import("./actions");
 
     await expect(
       resolveCommentReportAction(null, reportFormData())
     ).rejects.toThrow("cross-origin request");
+
+    expect(mockResolveCommentReport).not.toHaveBeenCalled();
+    expect(mockRefresh).not.toHaveBeenCalled();
+  });
+
+  it("resolveCommentReportAction goes to sign-in for a request without a session", async () => {
+    await endSessionOnce(mockGetAccessToken);
+    const { resolveCommentReportAction } = await import("./actions");
+
+    await expectSignInRedirect(
+      resolveCommentReportAction(null, reportFormData())
+    );
 
     expect(mockResolveCommentReport).not.toHaveBeenCalled();
     expect(mockRefresh).not.toHaveBeenCalled();

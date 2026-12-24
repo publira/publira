@@ -1,5 +1,10 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endSessionOnce,
+  expectSignInRedirect,
+} from "#lib/auth-session.testing";
+
 const {
   mockAssertSameOrigin,
   mockCreateApiKey,
@@ -25,6 +30,12 @@ const {
   mockUpdateTag: vi.fn(),
   mockUpdateWebhookEndpoint: vi.fn(),
 }));
+
+vi.mock("next/headers", async () => {
+  const { requestWithoutSession } = await import("#lib/auth-session.testing");
+
+  return requestWithoutSession;
+});
 
 vi.mock("#lib/action-messages", () => ({
   getActionLocale: () => Promise.resolve("en"),
@@ -573,12 +584,20 @@ describe("resendWebhookDeliveryAction", () => {
   });
 });
 
-describe("a request from another origin", () => {
-  beforeEach(() => {
-    mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
-  });
+const expectNothingSent = () => {
+  expect(mockCreateApiKey).not.toHaveBeenCalled();
+  expect(mockRevokeApiKey).not.toHaveBeenCalled();
+  expect(mockCreateWebhookEndpoint).not.toHaveBeenCalled();
+  expect(mockUpdateWebhookEndpoint).not.toHaveBeenCalled();
+  expect(mockRotateWebhookSecret).not.toHaveBeenCalled();
+  expect(mockDeleteWebhookEndpoint).not.toHaveBeenCalled();
+  expect(mockSendTestWebhook).not.toHaveBeenCalled();
+  expect(mockResendWebhookDelivery).not.toHaveBeenCalled();
+  expect(mockUpdateTag).not.toHaveBeenCalled();
+};
 
-  it.each([
+describe("a write the request may not make", () => {
+  const writes = [
     [
       "createApiKeyAction",
       async (actions: typeof import("./actions")) =>
@@ -645,19 +664,31 @@ describe("a request from another origin", () => {
           formDataOf({ delivery_id: [DELIVERY_ID] })
         ),
     ],
-  ])("%s is refused before anything is sent", async (_name, run) => {
-    await expect(run(await import("./actions"))).rejects.toThrow(
-      "cross-origin request"
-    );
+  ] as const;
 
-    expect(mockCreateApiKey).not.toHaveBeenCalled();
-    expect(mockRevokeApiKey).not.toHaveBeenCalled();
-    expect(mockCreateWebhookEndpoint).not.toHaveBeenCalled();
-    expect(mockUpdateWebhookEndpoint).not.toHaveBeenCalled();
-    expect(mockRotateWebhookSecret).not.toHaveBeenCalled();
-    expect(mockDeleteWebhookEndpoint).not.toHaveBeenCalled();
-    expect(mockSendTestWebhook).not.toHaveBeenCalled();
-    expect(mockResendWebhookDelivery).not.toHaveBeenCalled();
-    expect(mockUpdateTag).not.toHaveBeenCalled();
-  });
+  it.each(writes)(
+    "%s is refused for a request from another origin",
+    async (_name, run) => {
+      mockAssertSameOrigin.mockRejectedValueOnce(
+        new Error("cross-origin request")
+      );
+
+      await expect(run(await import("./actions"))).rejects.toThrow(
+        "cross-origin request"
+      );
+
+      expectNothingSent();
+    }
+  );
+
+  it.each(writes)(
+    "%s goes to sign-in for a request without a session",
+    async (_name, run) => {
+      await endSessionOnce(mockGetAccessToken);
+
+      await expectSignInRedirect(run(await import("./actions")));
+
+      expectNothingSent();
+    }
+  );
 });

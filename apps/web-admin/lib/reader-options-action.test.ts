@@ -26,7 +26,6 @@ vi.mock("./messages", () => ({
 
 vi.mock("./auth-session", () => ({
   redirectToLoginIfSessionRejected: () => Promise.resolve(),
-  withAdminSessionReauth: <T>(run: () => Promise<T>) => run(),
 }));
 
 vi.mock("./reader", () => ({

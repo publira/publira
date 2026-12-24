@@ -1,6 +1,10 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as AuthSessionModule from "#lib/auth-session";
+import {
+  endSessionOnce,
+  expectSignInRedirect,
+} from "#lib/auth-session.testing";
 
 const {
   mockAssertSameOrigin,
@@ -35,6 +39,12 @@ const {
   mockUploadSeriesEyeCatchAspectImage: vi.fn(),
   mockVerifyAdminSession: vi.fn(),
 }));
+
+vi.mock("next/headers", async () => {
+  const { requestWithoutSession } = await import("#lib/auth-session.testing");
+
+  return requestWithoutSession;
+});
 
 vi.mock("#lib/auth-session", async (importOriginal) => ({
   ...(await importOriginal<typeof AuthSessionModule>()),
@@ -2034,7 +2044,17 @@ describe("the series cover upload", () => {
   );
 });
 
-describe("a request from another origin", () => {
+const expectNothingSent = () => {
+  expect(mockCreateSeries).not.toHaveBeenCalled();
+  expect(mockUpdateSeries).not.toHaveBeenCalled();
+  expect(mockDeleteSeries).not.toHaveBeenCalled();
+  expect(mockDeleteSeriesTranslation).not.toHaveBeenCalled();
+  expect(mockUpdateSeriesWaitFreeSettings).not.toHaveBeenCalled();
+  expect(mockUpdateSeriesFreeAfterSettings).not.toHaveBeenCalled();
+  expect(mockUpdateTag).not.toHaveBeenCalled();
+};
+
+describe("a write the request may not make", () => {
   const SERIES_ID = "018f0e6a-2000-7000-8000-000000000001";
 
   /** A form carrying every field any of the series Actions reads. */
@@ -2059,6 +2079,7 @@ describe("a request from another origin", () => {
     formData.set("clear_eye_catch_image", "1");
     formData.set("translation_locale", "en");
     formData.set("variant_type", "square");
+    formData.set("aspect_image", imageFile());
     formData.set("enabled", "on");
     formData.set("recharge_hours", "23");
     formData.set("access_hours", "72");
@@ -2073,10 +2094,9 @@ describe("a request from another origin", () => {
     vi.resetModules();
     mockReadTenantTimeZone.mockResolvedValue("Asia/Seoul");
     mockGetAccessToken.mockResolvedValue("session-token");
-    mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
   });
 
-  it.each([
+  const writes = [
     "createSeriesAction",
     "updateSeriesAction",
     "updateSeriesEyeCatchAction",
@@ -2085,21 +2105,35 @@ describe("a request from another origin", () => {
     "uploadSeriesEyeCatchAspectImageAction",
     "updateSeriesWaitFreeSettingsAction",
     "updateSeriesFreeAfterSettingsAction",
-  ] as const)("%s is refused before anything is sent", async (name) => {
-    const actions = await import("./actions");
+  ] as const;
 
-    await expect(actions[name](null, seriesForm())).rejects.toThrow(
-      "cross-origin request"
-    );
+  it.each(writes)(
+    "%s is refused for a request from another origin",
+    async (name) => {
+      mockAssertSameOrigin.mockRejectedValueOnce(
+        new Error("cross-origin request")
+      );
+      const actions = await import("./actions");
 
-    expect(mockGetSeriesForTenant).not.toHaveBeenCalled();
-    expect(mockCreateSeries).not.toHaveBeenCalled();
-    expect(mockUpdateSeries).not.toHaveBeenCalled();
-    expect(mockDeleteSeries).not.toHaveBeenCalled();
-    expect(mockDeleteSeriesTranslation).not.toHaveBeenCalled();
-    expect(mockUpdateSeriesWaitFreeSettings).not.toHaveBeenCalled();
-    expect(mockUpdateSeriesFreeAfterSettings).not.toHaveBeenCalled();
-    expect(mockUpdateTag).not.toHaveBeenCalled();
-    expect(mockRedirect).not.toHaveBeenCalled();
-  });
+      await expect(actions[name](null, seriesForm())).rejects.toThrow(
+        "cross-origin request"
+      );
+
+      expectNothingSent();
+      expect(mockGetSeriesForTenant).not.toHaveBeenCalled();
+      expect(mockRedirect).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(writes)(
+    "%s goes to sign-in for a request without a session",
+    async (name) => {
+      await endSessionOnce(mockGetAccessToken, mockRedirect);
+      const actions = await import("./actions");
+
+      await expectSignInRedirect(actions[name](null, seriesForm()));
+
+      expectNothingSent();
+    }
+  );
 });

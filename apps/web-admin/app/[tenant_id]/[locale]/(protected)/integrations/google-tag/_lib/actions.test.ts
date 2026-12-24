@@ -1,14 +1,27 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endSessionOnce,
+  expectSignInRedirect,
+} from "#lib/auth-session.testing";
+
 const {
   mockAssertSameOrigin,
+  mockGetAccessToken,
   mockUpdateTag,
   mockUpdateTenantAnalyticsSettings,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
+  mockGetAccessToken: vi.fn(() => Promise.resolve("session-token")),
   mockUpdateTag: vi.fn(),
   mockUpdateTenantAnalyticsSettings: vi.fn(),
 }));
+
+vi.mock("next/headers", async () => {
+  const { requestWithoutSession } = await import("#lib/auth-session.testing");
+
+  return requestWithoutSession;
+});
 
 vi.mock("#lib/action-messages", () => ({
   getActionLocale: () => Promise.resolve("en"),
@@ -20,8 +33,8 @@ vi.mock("next/cache", () => ({
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
-vi.mock("#lib/auth-session", () => ({
-  withAdminSessionReauth: <T>(run: () => Promise<T>) => run(),
+vi.mock("#lib/session", () => ({
+  getAccessToken: mockGetAccessToken,
 }));
 
 vi.mock("#lib/tenant-analytics-settings", () => ({
@@ -104,6 +117,19 @@ describe("updateGoogleTagAction", () => {
     expect(mockUpdateTag).toHaveBeenCalledWith(
       "tenant:TENANT001:analytics-settings"
     );
+  });
+
+  it("sends a write without a session to sign-in", async () => {
+    await endSessionOnce(mockGetAccessToken);
+    const { updateGoogleTagAction } = await import("./actions");
+
+    await expectSignInRedirect(
+      updateGoogleTagAction(
+        null,
+        googleTagFormData({ ga4_measurement_id: "G-ABC123DEF4" })
+      )
+    );
+    expect(mockUpdateTenantAnalyticsSettings).not.toHaveBeenCalled();
   });
 
   it("saves Google's own servers with no server container URL, which clears it", async () => {

@@ -2,6 +2,11 @@ import { DEFAULT_TENANT_THEME_COLORS } from "@publira/utils/theme-css-variables"
 import type { TenantThemeColors } from "@publira/utils/theme-css-variables";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endSessionOnce,
+  expectSignInRedirect,
+} from "#lib/auth-session.testing";
+
 import { BRAND_MARK_GUIDELINE_URLS } from "./brand-mark-guidelines";
 
 const {
@@ -35,6 +40,12 @@ const {
   mockUploadTenantLogo: vi.fn(),
   mockUploadTenantSignInImage: vi.fn(),
 }));
+
+vi.mock("next/headers", async () => {
+  const { requestWithoutSession } = await import("#lib/auth-session.testing");
+
+  return requestWithoutSession;
+});
 
 vi.mock("#lib/action-messages", async () => {
   const { bindMessages } = await import("@publira/i18n");
@@ -1133,17 +1144,34 @@ describe("updateTenantBrandMarkAction", () => {
   });
 });
 
-describe("a request from another origin", () => {
+const expectNothingSent = () => {
+  for (const write of [
+    mockUpdateTenantThemeSettings,
+    mockUpdateTenantDarkThemeSettings,
+    mockDeleteTenantDarkThemeSettings,
+    mockUploadTenantIcon,
+    mockDeleteTenantIcon,
+    mockUploadTenantLogo,
+    mockDeleteTenantLogo,
+    mockUploadTenantSignInImage,
+    mockDeleteTenantSignInImage,
+    mockUploadTenantBrandMark,
+    mockDeleteTenantBrandMark,
+  ]) {
+    expect(write).not.toHaveBeenCalled();
+  }
+
+  expect(mockUpdateTag).not.toHaveBeenCalled();
+};
+
+describe("a write the request may not make", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
-    mockAssertSameOrigin.mockRejectedValueOnce(
-      new Error("cross-origin request")
-    );
   });
 
-  it.each([
+  const writes = [
     [
       "updateTenantThemeSettingsAction",
       async (actions: typeof import("./actions")) =>
@@ -1208,27 +1236,31 @@ describe("a request from another origin", () => {
           )
         ),
     ],
-  ])("%s is refused before anything is sent", async (_name, run) => {
-    await expect(run(await import("./actions"))).rejects.toThrow(
-      "cross-origin request"
-    );
+  ] as const;
 
-    for (const write of [
-      mockUpdateTenantThemeSettings,
-      mockUpdateTenantDarkThemeSettings,
-      mockDeleteTenantDarkThemeSettings,
-      mockUploadTenantIcon,
-      mockDeleteTenantIcon,
-      mockUploadTenantLogo,
-      mockDeleteTenantLogo,
-      mockUploadTenantSignInImage,
-      mockDeleteTenantSignInImage,
-      mockUploadTenantBrandMark,
-      mockDeleteTenantBrandMark,
-    ]) {
-      expect(write).not.toHaveBeenCalled();
+  it.each(writes)(
+    "%s is refused for a request from another origin",
+    async (_name, run) => {
+      mockAssertSameOrigin.mockRejectedValueOnce(
+        new Error("cross-origin request")
+      );
+
+      await expect(run(await import("./actions"))).rejects.toThrow(
+        "cross-origin request"
+      );
+
+      expectNothingSent();
     }
+  );
 
-    expect(mockUpdateTag).not.toHaveBeenCalled();
-  });
+  it.each(writes)(
+    "%s goes to sign-in for a request without a session",
+    async (_name, run) => {
+      await endSessionOnce(mockGetAccessToken);
+
+      await expectSignInRedirect(run(await import("./actions")));
+
+      expectNothingSent();
+    }
+  );
 });

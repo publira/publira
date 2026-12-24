@@ -1,9 +1,15 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endSessionOnce,
+  expectSignInRedirect,
+} from "#lib/auth-session.testing";
+
 const {
   mockAssertSameOrigin,
   mockCreateCreatorRole,
   mockDeleteCreatorRole,
+  mockGetAccessToken,
   mockReorderCreatorRoles,
   mockUpdateCreatorRole,
   mockUpdateTag,
@@ -11,10 +17,17 @@ const {
   mockAssertSameOrigin: vi.fn(),
   mockCreateCreatorRole: vi.fn(),
   mockDeleteCreatorRole: vi.fn(),
+  mockGetAccessToken: vi.fn(() => Promise.resolve("session-token")),
   mockReorderCreatorRoles: vi.fn(),
   mockUpdateCreatorRole: vi.fn(),
   mockUpdateTag: vi.fn(),
 }));
+
+vi.mock("next/headers", async () => {
+  const { requestWithoutSession } = await import("#lib/auth-session.testing");
+
+  return requestWithoutSession;
+});
 
 vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));
 
@@ -32,8 +45,8 @@ vi.mock("#lib/messages", async () => {
   };
 });
 
-vi.mock("#lib/auth-session", () => ({
-  withAdminSessionReauth: <T>(run: () => Promise<T>) => run(),
+vi.mock("#lib/session", () => ({
+  getAccessToken: mockGetAccessToken,
 }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
@@ -304,14 +317,16 @@ describe("reorderCreatorRolesAction", () => {
   });
 });
 
-describe("a request from another origin", () => {
-  beforeEach(() => {
-    mockAssertSameOrigin.mockRejectedValueOnce(
-      new Error("cross-origin request")
-    );
-  });
+const expectNothingSent = () => {
+  expect(mockCreateCreatorRole).not.toHaveBeenCalled();
+  expect(mockUpdateCreatorRole).not.toHaveBeenCalled();
+  expect(mockDeleteCreatorRole).not.toHaveBeenCalled();
+  expect(mockReorderCreatorRoles).not.toHaveBeenCalled();
+  expect(mockUpdateTag).not.toHaveBeenCalled();
+};
 
-  it.each([
+describe("a write the request may not make", () => {
+  const writes = [
     [
       "createCreatorRoleAction",
       async (actions: typeof import("./actions")) =>
@@ -343,15 +358,31 @@ describe("a request from another origin", () => {
           reorderFormData([otherRoleId, roleId], [roleId, otherRoleId])
         ),
     ],
-  ])("%s is refused before anything is sent", async (_name, run) => {
-    await expect(run(await import("./actions"))).rejects.toThrow(
-      "cross-origin request"
-    );
+  ] as const;
 
-    expect(mockCreateCreatorRole).not.toHaveBeenCalled();
-    expect(mockUpdateCreatorRole).not.toHaveBeenCalled();
-    expect(mockDeleteCreatorRole).not.toHaveBeenCalled();
-    expect(mockReorderCreatorRoles).not.toHaveBeenCalled();
-    expect(mockUpdateTag).not.toHaveBeenCalled();
-  });
+  it.each(writes)(
+    "%s is refused for a request from another origin",
+    async (_name, run) => {
+      mockAssertSameOrigin.mockRejectedValueOnce(
+        new Error("cross-origin request")
+      );
+
+      await expect(run(await import("./actions"))).rejects.toThrow(
+        "cross-origin request"
+      );
+
+      expectNothingSent();
+    }
+  );
+
+  it.each(writes)(
+    "%s goes to sign-in for a request without a session",
+    async (_name, run) => {
+      await endSessionOnce(mockGetAccessToken);
+
+      await expectSignInRedirect(run(await import("./actions")));
+
+      expectNothingSent();
+    }
+  );
 });

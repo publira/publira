@@ -1,11 +1,27 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockAssertSameOrigin, mockUpdateTag, mockUpdateTenantSignInSettings } =
-  vi.hoisted(() => ({
-    mockAssertSameOrigin: vi.fn(),
-    mockUpdateTag: vi.fn(),
-    mockUpdateTenantSignInSettings: vi.fn(),
-  }));
+import {
+  endSessionOnce,
+  expectSignInRedirect,
+} from "#lib/auth-session.testing";
+
+const {
+  mockAssertSameOrigin,
+  mockGetAccessToken,
+  mockUpdateTag,
+  mockUpdateTenantSignInSettings,
+} = vi.hoisted(() => ({
+  mockAssertSameOrigin: vi.fn(),
+  mockGetAccessToken: vi.fn(() => Promise.resolve("session-token")),
+  mockUpdateTag: vi.fn(),
+  mockUpdateTenantSignInSettings: vi.fn(),
+}));
+
+vi.mock("next/headers", async () => {
+  const { requestWithoutSession } = await import("#lib/auth-session.testing");
+
+  return requestWithoutSession;
+});
 
 vi.mock("#lib/action-messages", async () => {
   const { bindMessages } = await import("@publira/i18n");
@@ -24,8 +40,8 @@ vi.mock("next/cache", () => ({
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
-vi.mock("#lib/auth-session", () => ({
-  withAdminSessionReauth: <T>(run: () => Promise<T>) => run(),
+vi.mock("#lib/session", () => ({
+  getAccessToken: mockGetAccessToken,
 }));
 
 vi.mock("#lib/tenant-sign-in-settings", () => ({
@@ -139,6 +155,19 @@ describe("updateTenantSignInSettingsAction", () => {
     expect(mockUpdateTag).toHaveBeenCalledWith(
       "tenant:TENANT001:sign-in-settings"
     );
+  });
+
+  it("sends a write without a session to sign-in", async () => {
+    await endSessionOnce(mockGetAccessToken);
+    const { updateTenantSignInSettingsAction } = await import("./actions");
+
+    await expectSignInRedirect(
+      updateTenantSignInSettingsAction(
+        null,
+        signInFormData({ google_web_client_id: WEB_CLIENT_ID })
+      )
+    );
+    expect(mockUpdateTenantSignInSettings).not.toHaveBeenCalled();
   });
 
   it("keeps a stored key, and switching a provider off keeps what it had", async () => {

@@ -1,5 +1,9 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endSessionOnce,
+  expectSignInRedirect,
+} from "#lib/auth-session.testing";
 import type { GenreItem } from "#lib/genre";
 
 const {
@@ -23,6 +27,12 @@ const {
   mockUpdateTag: vi.fn(),
   mockUploadGenreEyeCatchAspectImage: vi.fn(),
 }));
+
+vi.mock("next/headers", async () => {
+  const { requestWithoutSession } = await import("#lib/auth-session.testing");
+
+  return requestWithoutSession;
+});
 
 vi.mock("#lib/action-messages", () => ({
   getActionLocale: () => Promise.resolve("en"),
@@ -574,10 +584,19 @@ describe("the genre eye-catch upload", () => {
   );
 });
 
-describe("a request from another origin", () => {
+const expectNothingSent = () => {
+  expect(mockCreateGenre).not.toHaveBeenCalled();
+  expect(mockSaveGenreNames).not.toHaveBeenCalled();
+  expect(mockDeleteGenre).not.toHaveBeenCalled();
+  expect(mockReorderGenres).not.toHaveBeenCalled();
+  expect(mockUpdateGenre).not.toHaveBeenCalled();
+  expect(mockUploadGenreEyeCatchAspectImage).not.toHaveBeenCalled();
+};
+
+describe("a write the request may not make", () => {
   const genreId = "018f0e6a-6000-7000-8000-000000000001";
 
-  it.each([
+  const writes = [
     [
       "createGenreAction",
       async (actions: typeof import("./actions")) =>
@@ -630,21 +649,32 @@ describe("a request from another origin", () => {
           aspectFormData({ aspect_image: imageFile() })
         ),
     ],
-  ])("%s is refused before anything is sent", async (_name, run) => {
-    mockAssertSameOrigin.mockRejectedValueOnce(
-      new Error("cross-origin request")
-    );
+  ] as const;
 
-    await expect(run(await import("./actions"))).rejects.toThrow(
-      "cross-origin request"
-    );
+  it.each(writes)(
+    "%s is refused for a request from another origin",
+    async (_name, run) => {
+      mockAssertSameOrigin.mockRejectedValueOnce(
+        new Error("cross-origin request")
+      );
 
-    expect(mockCreateGenre).not.toHaveBeenCalled();
-    expect(mockSaveGenreNames).not.toHaveBeenCalled();
-    expect(mockDeleteGenre).not.toHaveBeenCalled();
-    expect(mockReorderGenres).not.toHaveBeenCalled();
-    expect(mockUpdateGenre).not.toHaveBeenCalled();
-    expect(mockUploadGenreEyeCatchAspectImage).not.toHaveBeenCalled();
-    expect(mockUpdateTag).not.toHaveBeenCalled();
-  });
+      await expect(run(await import("./actions"))).rejects.toThrow(
+        "cross-origin request"
+      );
+
+      expectNothingSent();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(writes)(
+    "%s goes to sign-in for a request without a session",
+    async (_name, run) => {
+      await endSessionOnce(mockGetAccessToken);
+
+      await expectSignInRedirect(run(await import("./actions")));
+
+      expectNothingSent();
+    }
+  );
 });

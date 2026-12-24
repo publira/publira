@@ -1,6 +1,10 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as AuthSessionModule from "#lib/auth-session";
+import {
+  endSessionOnce,
+  expectSignInRedirect,
+} from "#lib/auth-session.testing";
 
 const {
   mockApproveEpisode,
@@ -63,6 +67,12 @@ const {
   mockUploadEpisodeEyeCatchImage: vi.fn(),
   mockVerifyAdminSession: vi.fn(),
 }));
+
+vi.mock("next/headers", async () => {
+  const { requestWithoutSession } = await import("#lib/auth-session.testing");
+
+  return requestWithoutSession;
+});
 
 vi.mock("#lib/action-messages", async () => {
   const { bindMessages } = await import("@publira/i18n");
@@ -2373,31 +2383,83 @@ describe("deleteEpisodeAction", () => {
   });
 });
 
-/** A form carrying every field any of the episode Actions reads. */
-const everyFieldFormData = () =>
-  campaignFormData({
+/** A form carrying every field any of the episode Actions reads, each valid. */
+const everyFieldFormData = () => {
+  const formData = campaignFormData({
+    availability: "",
     campaign_price_id: "018f0e6a-6000-7000-8000-000000000001",
+    clear_eye_catch_image: "0",
+    creator_credits: "[]",
     decision: "approve",
     free_window_id: "018f0e6a-5000-7000-8000-000000000001",
     image_id: "018f0e6a-7000-7000-8000-000000000001",
-    image_ids: JSON.stringify(["018f0e6a-7000-7000-8000-000000000001"]),
+    ordered_image_ids: JSON.stringify(["018f0e6a-7000-7000-8000-000000000001"]),
+    preview_page_count: "0",
+    publish_at: startsAt(),
+    purchase_availability: "",
+    reading_direction: "",
+    reading_period_hours: "24",
     series_id: "018f0e6a-4000-7000-8000-0000000000aa",
+    spread_start_source: "series",
     title: "Episode title",
     title_confirmation: "Episode title",
     translation_locale: "en",
     variant_type: "square",
   });
 
-describe("a request from another origin", () => {
+  formData.set("aspect_image", image());
+  formData.set("eye_catch_image", image());
+
+  return formData;
+};
+
+const expectNothingSent = () => {
+  for (const write of [
+    mockUpdateEpisodePublishSchedule,
+    mockSubmitEpisodeForReview,
+    mockApproveEpisode,
+    mockReturnEpisode,
+    mockUpdateEpisodeTitle,
+    mockDeleteEpisodeTranslation,
+    mockDeleteEpisode,
+    mockUpdateEpisodePricing,
+    mockUpdateEpisodeAvailability,
+    mockUpdateEpisodePurchaseAvailability,
+    mockUpdateEpisodeLayout,
+    mockReplaceEpisodeCredits,
+    mockUploadEpisodeEyeCatchImage,
+    mockDeleteEpisodeEyeCatchImage,
+    mockUploadEpisodeEyeCatchAspectImage,
+    mockReorderEpisodeImages,
+    mockDeleteEpisodeImage,
+    mockCreateEpisodeFreeWindow,
+    mockDeleteEpisodeFreeWindow,
+    mockCreateEpisodeCampaignPrice,
+    mockDeleteEpisodeCampaignPrice,
+    mockUpdateTag,
+  ]) {
+    expect(write).not.toHaveBeenCalled();
+  }
+};
+
+describe("a write the request may not make", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
     mockReadTenantTimeZone.mockResolvedValue("UTC");
     mockGetAccessToken.mockResolvedValue("session-token");
-    mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
+    // The episode the form's URL names is the one its internal ID addresses.
+    mockGetEpisode.mockResolvedValue({
+      episode: {
+        id: "018f0e6a-4000-7000-8000-000000000001",
+        publicId: "EP001",
+        title: "Episode title",
+      },
+      ok: true,
+    });
   });
 
-  it.each([
+  const writes = [
     "updateEpisodeScheduleAction",
     "submitEpisodeForReviewAction",
     "decideEpisodeReviewAction",
@@ -2417,62 +2479,53 @@ describe("a request from another origin", () => {
     "deleteEpisodeFreeWindowAction",
     "createEpisodeCampaignPriceAction",
     "deleteEpisodeCampaignPriceAction",
-  ] as const)("%s is refused before anything is sent", async (name) => {
+  ] as const;
+
+  const run = async (name: (typeof writes)[number]) => {
     const actions = await import("./actions");
 
-    const run =
-      name === "reorderEpisodeImagesAction"
-        ? actions.reorderEpisodeImagesAction(everyFieldFormData())
-        : actions[name](null, everyFieldFormData());
+    return name === "reorderEpisodeImagesAction"
+      ? await actions.reorderEpisodeImagesAction(everyFieldFormData())
+      : await actions[name](null, everyFieldFormData());
+  };
 
-    await expect(run).rejects.toThrow("cross-origin request");
+  it.each(writes)(
+    "%s is refused for a request from another origin",
+    async (name) => {
+      mockAssertSameOrigin.mockRejectedValueOnce(
+        new Error("cross-origin request")
+      );
 
-    for (const write of [
-      mockGetEpisode,
-      mockUpdateEpisodePublishSchedule,
-      mockSubmitEpisodeForReview,
-      mockApproveEpisode,
-      mockReturnEpisode,
-      mockUpdateEpisodeTitle,
-      mockDeleteEpisodeTranslation,
-      mockDeleteEpisode,
-      mockUpdateEpisodePricing,
-      mockUpdateEpisodeAvailability,
-      mockUpdateEpisodePurchaseAvailability,
-      mockUpdateEpisodeLayout,
-      mockReplaceEpisodeCredits,
-      mockUploadEpisodeEyeCatchImage,
-      mockDeleteEpisodeEyeCatchImage,
-      mockUploadEpisodeEyeCatchAspectImage,
-      mockReorderEpisodeImages,
-      mockDeleteEpisodeImage,
-      mockCreateEpisodeFreeWindow,
-      mockDeleteEpisodeFreeWindow,
-      mockCreateEpisodeCampaignPrice,
-      mockDeleteEpisodeCampaignPrice,
-      mockUpdateTag,
-      mockRedirect,
-    ]) {
-      expect(write).not.toHaveBeenCalled();
+      await expect(run(name)).rejects.toThrow("cross-origin request");
+
+      expectNothingSent();
+      expect(mockGetEpisode).not.toHaveBeenCalled();
+      expect(mockRedirect).not.toHaveBeenCalled();
     }
+  );
+
+  it.each(writes)(
+    "%s goes to sign-in for a request without a session",
+    async (name) => {
+      await endSessionOnce(mockGetAccessToken, mockRedirect);
+
+      await expectSignInRedirect(run(name));
+
+      expectNothingSent();
+    }
+  );
+
+  it("updateEpisodeEyeCatchAction clearing the image goes to sign-in for a request without a session", async () => {
+    await endSessionOnce(mockGetAccessToken, mockRedirect);
+    const { updateEpisodeEyeCatchAction } = await import("./actions");
+    const formData = everyFieldFormData();
+    formData.set("clear_eye_catch_image", "1");
+
+    await expectSignInRedirect(updateEpisodeEyeCatchAction(null, formData));
+
+    expectNothingSent();
   });
 });
-
-/** Every field the tenant-checked episode Actions read, each one valid. */
-const tenantCheckedFormData = () => {
-  const formData = everyFieldFormData();
-
-  formData.set("availability", "");
-  formData.set("creator_credits", "[]");
-  formData.set("preview_page_count", "0");
-  formData.set("publish_at", startsAt());
-  formData.set("purchase_availability", "");
-  formData.set("reading_direction", "");
-  formData.set("reading_period_hours", "24");
-  formData.set("spread_start_source", "series");
-
-  return formData;
-};
 
 describe("an operator the tenant turns away", () => {
   const loginRedirect = new Error("NEXT_REDIRECT");
@@ -2482,8 +2535,6 @@ describe("an operator the tenant turns away", () => {
     vi.resetModules();
     mockReadTenantTimeZone.mockResolvedValue("UTC");
     mockGetAccessToken.mockResolvedValue("session-token");
-    // The describe before this one makes every same-origin check reject.
-    mockAssertSameOrigin.mockResolvedValue(undefined);
     mockVerifyAdminSession.mockRejectedValueOnce(loginRedirect);
   });
 
@@ -2506,7 +2557,7 @@ describe("an operator the tenant turns away", () => {
   ] as const)("%s reads and writes nothing for the tenant", async (name) => {
     const actions = await import("./actions");
 
-    await expect(actions[name](null, tenantCheckedFormData())).rejects.toBe(
+    await expect(actions[name](null, everyFieldFormData())).rejects.toBe(
       loginRedirect
     );
 

@@ -1,7 +1,13 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endSessionOnce,
+  expectSignInRedirect,
+} from "#lib/auth-session.testing";
+
 const {
   mockAssertSameOrigin,
+  mockGetAccessToken,
   mockModerateReader,
   mockRedirect,
   mockRemoveReaderIcon,
@@ -10,6 +16,7 @@ const {
   mockUpdateTag,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
+  mockGetAccessToken: vi.fn(() => Promise.resolve("session-token")),
   mockModerateReader: vi.fn(),
   mockRedirect: vi.fn(),
   mockRemoveReaderIcon: vi.fn(),
@@ -17,6 +24,12 @@ const {
   mockSetReaderBirthDate: vi.fn(),
   mockUpdateTag: vi.fn(),
 }));
+
+vi.mock("next/headers", async () => {
+  const { requestWithoutSession } = await import("#lib/auth-session.testing");
+
+  return requestWithoutSession;
+});
 
 vi.mock("#lib/action-messages", () => ({
   getActionLocale: () => Promise.resolve("en"),
@@ -28,8 +41,8 @@ vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
-vi.mock("#lib/auth-session", () => ({
-  withAdminSessionReauth: <T>(run: () => Promise<T>) => run(),
+vi.mock("#lib/session", () => ({
+  getAccessToken: mockGetAccessToken,
 }));
 
 vi.mock("#lib/reader", () => ({
@@ -294,32 +307,58 @@ describe("setReaderBirthDateAction", () => {
   });
 });
 
-describe("a request from another origin", () => {
-  it.each([
+/** A form carrying every field any of the reader Actions reads. */
+const everyFieldForm = (): FormData => {
+  const data = readerForm();
+  data.set("birth_date", "2001-04-02");
+
+  return data;
+};
+
+const expectNothingSent = () => {
+  expect(mockModerateReader).not.toHaveBeenCalled();
+  expect(mockSetReaderBirthDate).not.toHaveBeenCalled();
+  expect(mockRemoveReaderIcon).not.toHaveBeenCalled();
+  expect(mockResetReaderMfa).not.toHaveBeenCalled();
+  expect(mockUpdateTag).not.toHaveBeenCalled();
+};
+
+describe("a write the request may not make", () => {
+  const writes = [
     "suspendReaderAction",
     "unsuspendReaderAction",
     "setReaderBirthDateAction",
     "removeReaderIconAction",
     "resetReaderMfaAction",
     "deleteReaderAction",
-  ] as const)("%s is refused before anything is sent", async (name) => {
-    mockAssertSameOrigin.mockRejectedValueOnce(
-      new Error("cross-origin request")
-    );
-    const actions = await import("./actions");
-    const data = readerForm();
+  ] as const;
 
-    data.set("birth_date", "2001-04-02");
+  it.each(writes)(
+    "%s is refused for a request from another origin",
+    async (name) => {
+      mockAssertSameOrigin.mockRejectedValueOnce(
+        new Error("cross-origin request")
+      );
+      const actions = await import("./actions");
 
-    await expect(actions[name](null, data)).rejects.toThrow(
-      "cross-origin request"
-    );
+      await expect(actions[name](null, everyFieldForm())).rejects.toThrow(
+        "cross-origin request"
+      );
 
-    expect(mockModerateReader).not.toHaveBeenCalled();
-    expect(mockSetReaderBirthDate).not.toHaveBeenCalled();
-    expect(mockRemoveReaderIcon).not.toHaveBeenCalled();
-    expect(mockResetReaderMfa).not.toHaveBeenCalled();
-    expect(mockUpdateTag).not.toHaveBeenCalled();
-    expect(mockRedirect).not.toHaveBeenCalled();
-  });
+      expectNothingSent();
+      expect(mockRedirect).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(writes)(
+    "%s goes to sign-in for a request without a session",
+    async (name) => {
+      await endSessionOnce(mockGetAccessToken, mockRedirect);
+      const actions = await import("./actions");
+
+      await expectSignInRedirect(actions[name](null, everyFieldForm()));
+
+      expectNothingSent();
+    }
+  );
 });
