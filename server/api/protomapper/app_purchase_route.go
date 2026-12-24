@@ -1,6 +1,8 @@
 package protomapper
 
 import (
+	"fmt"
+
 	"github.com/publira/publira/server/internal/paymentsettings"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
@@ -14,10 +16,14 @@ func AppPurchaseRouteFromStored(stored string) (publirattypesv1.AppPurchaseRoute
 	if err != nil {
 		return publirattypesv1.AppPurchaseRoute_APP_PURCHASE_ROUTE_UNSPECIFIED, err
 	}
-	if route == paymentsettings.RouteStore {
+	switch route {
+	case paymentsettings.RouteExternalCheckout:
+		return publirattypesv1.AppPurchaseRoute_APP_PURCHASE_ROUTE_EXTERNAL_CHECKOUT, nil
+	case paymentsettings.RouteStore:
 		return publirattypesv1.AppPurchaseRoute_APP_PURCHASE_ROUTE_STORE, nil
+	default:
+		return publirattypesv1.AppPurchaseRoute_APP_PURCHASE_ROUTE_UNSPECIFIED, fmt.Errorf("%w: %q", paymentsettings.ErrUnresolvedAppPurchaseRoute, stored)
 	}
-	return publirattypesv1.AppPurchaseRoute_APP_PURCHASE_ROUTE_EXTERNAL_CHECKOUT, nil
 }
 
 // AppPurchaseRouteToStored maps a requested route onto the value to store.

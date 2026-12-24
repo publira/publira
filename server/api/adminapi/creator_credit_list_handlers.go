@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/api/protomapper"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
@@ -186,7 +187,11 @@ func (s *adminServer) ListCreatorCredits(
 
 	credits := make([]*publiraadminv1.CreatorCredit, 0, len(rows))
 	for _, row := range rows {
-		credits = append(credits, creatorCreditFromRow(row))
+		credit, err := creatorCreditFromRow(row)
+		if err != nil {
+			return nil, s.internalError(ctx, "failed to map a creator credit", err, "tenant_id", tenant.ID.String(), "creator_id", creatorID.String(), "episode_id", row.EpisodeID.String())
+		}
+		credits = append(credits, credit)
 	}
 
 	res := &publiraadminv1.ListCreatorCreditsResponse{Credits: credits}
@@ -224,7 +229,7 @@ func creatorCreditKeysOf(row dbmodels.ListCreatorCreditsAscRow) creatorCreditKey
 
 // creatorCreditFromRow answers one credit. kind_rank 0 is the series' own
 // credit, which names no episode and has no source.
-func creatorCreditFromRow(row dbmodels.ListCreatorCreditsAscRow) *publiraadminv1.CreatorCredit {
+func creatorCreditFromRow(row dbmodels.ListCreatorCreditsAscRow) (*publiraadminv1.CreatorCredit, error) {
 	credit := &publiraadminv1.CreatorCredit{
 		Series: &publiraadminv1.CreditedSeries{
 			Id:       row.SeriesID.String(),
@@ -240,18 +245,17 @@ func creatorCreditFromRow(row dbmodels.ListCreatorCreditsAscRow) *publiraadminv1
 		}
 	}
 	if row.KindRank == 0 {
-		return credit
+		return credit, nil
 	}
 	credit.Episode = &publiraadminv1.CreditedEpisode{
 		Id:       row.EpisodeID.String(),
 		PublicId: row.EpisodePublicID,
 		Title:    row.EpisodeTitle,
 	}
-	switch row.Source {
-	case "episode":
-		credit.Source = publirattypesv1.CreatorCreditSource_CREATOR_CREDIT_SOURCE_EPISODE
-	case "series":
-		credit.Source = publirattypesv1.CreatorCreditSource_CREATOR_CREDIT_SOURCE_SERIES
+	source, err := protomapper.CreatorCreditSourceFromStored(row.Source)
+	if err != nil {
+		return nil, err
 	}
-	return credit
+	credit.Source = source
+	return credit, nil
 }

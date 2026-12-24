@@ -26,8 +26,10 @@ func ReaderIconPolicyFromStored(stored string) (publirattypesv1.ReaderIconPolicy
 		return publirattypesv1.ReaderIconPolicy_READER_ICON_POLICY_UPLOAD, nil
 	case usericon.PolicyPreset:
 		return publirattypesv1.ReaderIconPolicy_READER_ICON_POLICY_PRESET, nil
-	default:
+	case usericon.PolicyDisabled:
 		return publirattypesv1.ReaderIconPolicy_READER_ICON_POLICY_DISABLED, nil
+	default:
+		return publirattypesv1.ReaderIconPolicy_READER_ICON_POLICY_UNSPECIFIED, fmt.Errorf("%w: %q", usericon.ErrUnresolvedPolicy, stored)
 	}
 }
 

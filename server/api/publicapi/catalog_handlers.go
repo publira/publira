@@ -1489,5 +1489,9 @@ func (s *apiServer) episodeCreditsByEpisodeIDs(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list episode credits", err, "tenant_id", tenantID.String())
 	}
-	return protomapper.EpisodeCreditsByEpisodeID(images, rows), nil
+	credits, err := protomapper.EpisodeCreditsByEpisodeID(images, rows)
+	if err != nil {
+		return nil, s.internalError(ctx, "failed to map episode credits", err, "tenant_id", tenantID.String())
+	}
+	return credits, nil
 }
