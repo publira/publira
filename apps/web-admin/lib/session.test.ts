@@ -76,6 +76,25 @@ describe("getAccessToken", () => {
     });
   });
 
+  it.each([
+    [
+      "the token without the spaces around it",
+      "  access-token  ",
+      "access-token",
+    ],
+    ["no token for one of nothing but spaces", "   ", ""],
+  ])("answers %s", async (_label, accessToken, expected) => {
+    const sealed = await encryptSessionPayload(
+      { accessToken, expiresAt: "2999-01-01T00:00:00Z" },
+      resolveAuthSecret(),
+      ADMIN_SESSION
+    );
+
+    mockCookies.mockResolvedValueOnce(cookieStore(sealed));
+
+    await expect(getAccessToken()).resolves.toBe(expected);
+  });
+
   it("answers no token without a session cookie", async () => {
     mockCookies.mockResolvedValueOnce(cookieStore());
 

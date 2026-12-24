@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   acceptTenantAdminInvitation,
+  confirmAdminEmailChange,
   confirmAdminPasswordReset,
   getAdminCurrentUser,
   getTenantAdminInvitationState,
@@ -26,6 +27,7 @@ const {
   mockAcceptTenantAdminInvitation,
   mockCacheLife,
   mockCacheTag,
+  mockConfirmEmailChange,
   mockConfirmPasswordReset,
   mockGetMe,
   mockGetAccessToken,
@@ -37,6 +39,7 @@ const {
   mockAcceptTenantAdminInvitation: vi.fn(),
   mockCacheLife: vi.fn(),
   mockCacheTag: vi.fn(),
+  mockConfirmEmailChange: vi.fn(),
   mockConfirmPasswordReset: vi.fn(),
   mockGetAccessToken: vi.fn(),
   mockGetMe: vi.fn(),
@@ -64,6 +67,7 @@ vi.mock("@publira/api-client/admin/client", () => ({
   createAdminApiClient: () => ({
     auth: {
       acceptTenantAdminInvitation: mockAcceptTenantAdminInvitation,
+      confirmEmailChange: mockConfirmEmailChange,
       confirmPasswordReset: mockConfirmPasswordReset,
       createSession: vi.fn(),
       deleteSession: vi.fn(),
@@ -75,6 +79,11 @@ vi.mock("@publira/api-client/admin/client", () => ({
     },
   }),
 }));
+
+/** What a call made for a signed-out operator carries from the request above. */
+const CLIENT_ADDRESS_OPTIONS = {
+  headers: { "X-Forwarded-For": "203.0.113.7" },
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -109,7 +118,7 @@ describe("loginAdmin", () => {
         password: "hunter2",
         tenant: { tenantId: "tenant_001" },
       },
-      expect.anything()
+      CLIENT_ADDRESS_OPTIONS
     );
   });
 
@@ -326,15 +335,6 @@ describe("getAdminCurrentUser", () => {
       revalidate: 0,
       stale: 0,
     });
-  });
-
-  it("asks for a fresh login for a whitespace-only accessToken", async () => {
-    // getAccessToken always returns a trimmed value, so a whitespace-only token
-    // is the same case as an empty one.
-    mockGetAccessToken.mockResolvedValueOnce("");
-    const result = await getAdminCurrentUser("tenant_001");
-    expect(result).toEqual({ ok: false, requiresSignIn: true });
-    expect(mockGetMe).not.toHaveBeenCalled();
   });
 
   it("fails without asking for a fresh login when the API returns no user", async () => {
@@ -704,9 +704,10 @@ describe("admin password reset", () => {
 
     await requestAdminPasswordReset("tenant_001", "admin@example.com", "en");
 
-    expect(mockRequestPasswordReset).toHaveBeenCalledWith(expect.anything(), {
-      headers: { "X-Forwarded-For": "203.0.113.7" },
-    });
+    expect(mockRequestPasswordReset).toHaveBeenCalledWith(
+      expect.anything(),
+      CLIENT_ADDRESS_OPTIONS
+    );
   });
 
   it("translates an input error from sending the password reset mail", async () => {
@@ -728,6 +729,14 @@ describe("admin password reset", () => {
     await expect(
       confirmAdminPasswordReset("tenant_001", "token_001", "password123", "en")
     ).resolves.toEqual({ confirmed: true, ok: true });
+    expect(mockConfirmPasswordReset).toHaveBeenCalledWith(
+      {
+        newPassword: "password123",
+        tenant: { tenantId: "tenant_001" },
+        token: "token_001",
+      },
+      CLIENT_ADDRESS_OPTIONS
+    );
   });
 
   it("sends the new password with the spaces typed around it", async () => {
@@ -873,5 +882,27 @@ describe("requestAdminEmailChange", () => {
       message: "That email address is already in use.",
       ok: false,
     });
+  });
+});
+
+describe("confirmAdminEmailChange", () => {
+  it("confirms the change with the operator's address", async () => {
+    mockConfirmEmailChange.mockResolvedValueOnce({
+      changed: true,
+      confirmed: true,
+      pendingConfirmationFor: "",
+    });
+
+    await expect(
+      confirmAdminEmailChange("tenant_001", "token_001")
+    ).resolves.toEqual({
+      changed: true,
+      confirmed: true,
+      pendingConfirmationFor: "",
+    });
+    expect(mockConfirmEmailChange).toHaveBeenCalledWith(
+      { tenant: { tenantId: "tenant_001" }, token: "token_001" },
+      CLIENT_ADDRESS_OPTIONS
+    );
   });
 });
