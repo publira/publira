@@ -350,9 +350,15 @@ importers:
       oxlint-plugin-react-doctor:
         specifier: 0.9.23
         version: 0.9.23
+      protoc-gen-buffa:
+        specifier: gh-release:anthropics/buffa@0.9.2
+        version: gh-release:anthropics/buffa@0.9.2
       protoc-gen-connect-go:
         specifier: gh-release:connectrpc/connect-go@2.2.0
         version: gh-release:connectrpc/connect-go@2.2.0
+      protoc-gen-connect-rust:
+        specifier: gh-release:connectrpc/connect-rust@0.10.0
+        version: gh-release:connectrpc/connect-rust@0.10.0
       protoc-gen-go:
         specifier: gh-release:protocolbuffers/protobuf-go@1.36.12
         version: gh-release:protocolbuffers/protobuf-go@1.36.12
@@ -5867,6 +5873,69 @@ packages:
   prosemirror-view@1.44.4:
     resolution: {integrity: sha512-en23VTenVnc5O2Mes9akMWcwuzVBSP32RLqRVH9n/aHqiVuz1dkQdDBPuE+S20HLVe7C2n66rrCgFBoHzJ7fOg==}
 
+  protoc-gen-buffa@gh-release:anthropics/buffa@0.9.2:
+    resolution:
+      type: variations
+      variants:
+        - resolution:
+            archive: file
+            bin:
+              protoc-gen-buffa: protoc-gen-buffa
+            integrity: sha256-6Nh7DMNL61Ukg1iI2mlJAd7uzK79g0/VwDMAN1tilog=
+            type: binary
+            url: https://github.com/anthropics/buffa/releases/download/v0.9.2/protoc-gen-buffa-v0.9.2-linux-x86_64
+          targets:
+            - cpu: x64
+              os: linux
+            - cpu: x64
+              os: linux
+              libc: musl
+        - resolution:
+            archive: file
+            bin:
+              protoc-gen-buffa: protoc-gen-buffa
+            integrity: sha256-FPgoXMVY8TaqqKQB6ALw6eemVehtv4Xe14QfNf32K0I=
+            type: binary
+            url: https://github.com/anthropics/buffa/releases/download/v0.9.2/protoc-gen-buffa-v0.9.2-linux-aarch64
+          targets:
+            - cpu: arm64
+              os: linux
+            - cpu: arm64
+              os: linux
+              libc: musl
+        - resolution:
+            archive: file
+            bin:
+              protoc-gen-buffa: protoc-gen-buffa
+            integrity: sha256-PWP0PxpyeX4vXxINCf4z17no3/WZGbZJv+DbtdSpaQM=
+            type: binary
+            url: https://github.com/anthropics/buffa/releases/download/v0.9.2/protoc-gen-buffa-v0.9.2-darwin-x86_64
+          targets:
+            - cpu: x64
+              os: darwin
+        - resolution:
+            archive: file
+            bin:
+              protoc-gen-buffa: protoc-gen-buffa
+            integrity: sha256-ZU9KXVghKvvbPex0ddmda8bLosEIB8N1FlLNOAbPWl0=
+            type: binary
+            url: https://github.com/anthropics/buffa/releases/download/v0.9.2/protoc-gen-buffa-v0.9.2-darwin-aarch64
+          targets:
+            - cpu: arm64
+              os: darwin
+        - resolution:
+            archive: file
+            bin:
+              protoc-gen-buffa: protoc-gen-buffa.exe
+            integrity: sha256-1jRr2hH6CEX0bkOTWiwXvrXc/la5bbkQmk24jqD0eBQ=
+            type: binary
+            url: https://github.com/anthropics/buffa/releases/download/v0.9.2/protoc-gen-buffa-v0.9.2-windows-x86_64.exe
+          targets:
+            - cpu: x64
+              os: win32
+    version: 0.9.2
+    hasBin: true
+
   protoc-gen-connect-go@gh-release:connectrpc/connect-go@2.2.0:
     resolution:
       type: variations
@@ -5918,6 +5987,69 @@ packages:
             - cpu: arm64
               os: darwin
     version: 2.2.0
+    hasBin: true
+
+  protoc-gen-connect-rust@gh-release:connectrpc/connect-rust@0.10.0:
+    resolution:
+      type: variations
+      variants:
+        - resolution:
+            archive: file
+            bin:
+              protoc-gen-connect-rust: protoc-gen-connect-rust
+            integrity: sha256-cXL6mwBWMJo7RfeL2uZb4yhfFoiVwYzHscKRl6zwvtM=
+            type: binary
+            url: https://github.com/connectrpc/connect-rust/releases/download/v0.10.0/protoc-gen-connect-rust-v0.10.0-linux-x86_64
+          targets:
+            - cpu: x64
+              os: linux
+            - cpu: x64
+              os: linux
+              libc: musl
+        - resolution:
+            archive: file
+            bin:
+              protoc-gen-connect-rust: protoc-gen-connect-rust
+            integrity: sha256-rCpOWLmL+qonM2XsipASGKSJooazqMMpbSN+bOblU0I=
+            type: binary
+            url: https://github.com/connectrpc/connect-rust/releases/download/v0.10.0/protoc-gen-connect-rust-v0.10.0-linux-aarch64
+          targets:
+            - cpu: arm64
+              os: linux
+            - cpu: arm64
+              os: linux
+              libc: musl
+        - resolution:
+            archive: file
+            bin:
+              protoc-gen-connect-rust: protoc-gen-connect-rust
+            integrity: sha256-KeMhr/v9AXQERBdctbdc/losmsB0drsoeAEKlHZt5CM=
+            type: binary
+            url: https://github.com/connectrpc/connect-rust/releases/download/v0.10.0/protoc-gen-connect-rust-v0.10.0-darwin-x86_64
+          targets:
+            - cpu: x64
+              os: darwin
+        - resolution:
+            archive: file
+            bin:
+              protoc-gen-connect-rust: protoc-gen-connect-rust
+            integrity: sha256-lt8DGPj+H9RSZJaPFEn/hH9ATIxl38xVlkrVQY1re+c=
+            type: binary
+            url: https://github.com/connectrpc/connect-rust/releases/download/v0.10.0/protoc-gen-connect-rust-v0.10.0-darwin-aarch64
+          targets:
+            - cpu: arm64
+              os: darwin
+        - resolution:
+            archive: file
+            bin:
+              protoc-gen-connect-rust: protoc-gen-connect-rust.exe
+            integrity: sha256-vMGUoPBBL5hm/XAm3XdKCbPsC2s6Yh6ElMuqzE7hBno=
+            type: binary
+            url: https://github.com/connectrpc/connect-rust/releases/download/v0.10.0/protoc-gen-connect-rust-v0.10.0-windows-x86_64.exe
+          targets:
+            - cpu: x64
+              os: win32
+    version: 0.10.0
     hasBin: true
 
   protoc-gen-go@gh-release:protocolbuffers/protobuf-go@1.36.12:
@@ -11100,7 +11232,11 @@ snapshots:
       prosemirror-state: 1.4.4
       prosemirror-transform: 1.13.0
 
+  protoc-gen-buffa@gh-release:anthropics/buffa@0.9.2: {}
+
   protoc-gen-connect-go@gh-release:connectrpc/connect-go@2.2.0: {}
+
+  protoc-gen-connect-rust@gh-release:connectrpc/connect-rust@0.10.0: {}
 
   protoc-gen-go@gh-release:protocolbuffers/protobuf-go@1.36.12: {}
 

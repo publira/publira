@@ -12,7 +12,7 @@ const PREFIX: &str = "PUBLIRA_IMAGE_PROCESSOR_";
 pub struct Config {
     pub address: SocketAddr,
     /// The largest original a request may carry.
-    pub max_body_bytes: NonZeroUsize,
+    pub max_original_bytes: NonZeroUsize,
     /// How many conversions run at once, each on a thread of its own.
     pub concurrency: NonZeroU32,
     /// How many requests may wait beyond those being converted.
@@ -26,7 +26,7 @@ impl Default for Config {
         Self {
             address: (Ipv4Addr::UNSPECIFIED, 8090).into(),
             // The largest upload `server/internal/imageproc` accepts.
-            max_body_bytes: NonZeroUsize::new(20 << 20).expect("not zero"),
+            max_original_bytes: NonZeroUsize::new(20 << 20).expect("not zero"),
             concurrency: thread::available_parallelism()
                 .ok()
                 .and_then(|cpus| cpus.try_into().ok())
@@ -54,8 +54,8 @@ impl Config {
                 "an IP address and a port, such as 0.0.0.0:8090",
             )?
             .unwrap_or(default.address),
-            max_body_bytes: parse(&lookup, "MAX_BODY_BYTES", "a number of bytes above 0")?
-                .unwrap_or(default.max_body_bytes),
+            max_original_bytes: parse(&lookup, "MAX_ORIGINAL_BYTES", "a number of bytes above 0")?
+                .unwrap_or(default.max_original_bytes),
             concurrency: parse(&lookup, "CONCURRENCY", "a number above 0")?
                 .unwrap_or(default.concurrency),
             queue_depth: parse(&lookup, "QUEUE_DEPTH", "a number, 0 or more")?
@@ -128,8 +128,8 @@ mod tests {
     fn each_bound_has_a_variable() {
         let config = read("ADDR", "[::1]:9000").expect("an address");
         assert_eq!(config.address, "[::1]:9000".parse().expect("an address"));
-        let config = read("MAX_BODY_BYTES", "1024").expect("a size");
-        assert_eq!(config.max_body_bytes.get(), 1024);
+        let config = read("MAX_ORIGINAL_BYTES", "1024").expect("a size");
+        assert_eq!(config.max_original_bytes.get(), 1024);
         let config = read("CONCURRENCY", " 3 ").expect("a number");
         assert_eq!(config.concurrency.get(), 3);
         let config = read("QUEUE_DEPTH", "0").expect("a number");
@@ -143,8 +143,8 @@ mod tests {
         for (name, value) in [
             ("ADDR", ":8090"),
             ("ADDR", "localhost"),
-            ("MAX_BODY_BYTES", "0"),
-            ("MAX_BODY_BYTES", "20MiB"),
+            ("MAX_ORIGINAL_BYTES", "0"),
+            ("MAX_ORIGINAL_BYTES", "20MiB"),
             ("CONCURRENCY", "0"),
             ("QUEUE_DEPTH", "-1"),
             ("REQUEST_TIMEOUT_SECONDS", "0"),

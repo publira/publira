@@ -142,6 +142,7 @@ jobs:
               # The generated code the job compares, where the paths above leave
               # it out, so a hand edit to it is caught.
               - 'mobile/lib/api/gen/**'
+              - 'image-server/crates/processor/src/gen/**'
               - 'mobile/lib/l10n/gen/**'
               # The version of the plugin that generates mobile/lib/api/gen/, and
               # the SDK it runs on.
@@ -762,8 +763,8 @@ jobs:
         run: |
           pnpm buf generate
           pnpm buf generate --template packages/api-client/buf.gen.yaml
-          git add -A -- server/internal/proto/gen packages/api-client/src/gen mobile/lib/api/gen
-          if ! git diff --cached --exit-code -- server/internal/proto/gen packages/api-client/src/gen mobile/lib/api/gen; then
+          git add -A -- server/internal/proto/gen packages/api-client/src/gen mobile/lib/api/gen image-server/crates/processor/src/gen
+          if ! git diff --cached --exit-code -- server/internal/proto/gen packages/api-client/src/gen mobile/lib/api/gen image-server/crates/processor/src/gen; then
             echo "::error::Generated protobuf code is out of date. Run \`pnpm generate\` and commit the result."
             exit 1
           fi

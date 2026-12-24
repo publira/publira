@@ -5,7 +5,7 @@ A Cargo workspace that converts images by calling each native codec directly, an
 | Crate | What it is |
 | --- | --- |
 | [`publira-image-codec`](crates/codec) | `convert`: decodes an original, scales it down, and encodes the rendition |
-| [`publira-image-processor`](crates/processor) | [The service](#the-service): answers conversion requests over HTTP |
+| [`publira-image-processor`](crates/processor) | [The service](#the-service): converts images over ConnectRPC |
 | [`publira-image-native-sys`](crates/native-sys) | Builds libjpeg-turbo and libheif and generates their bindings |
 
 ## Conversions
@@ -29,42 +29,20 @@ A Cargo workspace that converts images by calling each native codec directly, an
 
 ## The service
 
-`publira-image-processor` answers one kind of request: here is an image, convert it. It resolves no tenant, holds no credentials, and reaches for nothing but the trace collector, so whatever a conversion needs arrives in the request. It authenticates no caller: keep it on the network of the processes that call it, and never behind the edge.
+`publira-image-processor` serves `publira.image.v1.ImageConverterService/ConvertImage`, defined in [`converter.proto`](../proto/publira/image/v1/converter.proto) with what it takes, what it returns, and the error each failure is answered with. Callers use the Connect protocol in binary Protobuf over HTTP/1.1, as `publira worker` calls `email-renderer`.
+
+It is a process of its own so that neither the native codecs, with the [licenses](#native-libraries) they come under, nor a crash of one of them is part of `publira server`. It resolves no tenant, holds no credentials, and reaches for nothing but the trace collector: whatever a conversion needs arrives in the request. It authenticates no caller, so keep it on the network of the processes that call it, and never behind the edge.
 
 ```bash
-cd image-server && cargo run --package publira-image-processor
-curl --data-binary @photo.jpg -H "Content-Type: image/jpeg" \
-  "http://localhost:8090/v1/convert?format=webp&width=800" -o photo.webp
+(cd image-server && cargo run --package publira-image-processor)
+
+# In another terminal, from the repository root
+echo "{\"original\": \"$(base64 -w 0 image-server/fixtures/originals/photo.jpg)\",
+  \"contentType\": \"image/jpeg\", \"format\": \"OUTPUT_FORMAT_WEBP\", \"width\": 200}" |
+  pnpm --silent buf curl --protocol connect --schema proto --data @- \
+    http://localhost:8090/publira.image.v1.ImageConverterService/ConvertImage |
+  jq -r .image | base64 -d > photo.webp
 ```
-
-### API
-
-`POST /v1/convert` takes the original as its body and the declared type of the original as its `Content-Type`. The path carries the version of the contract: what a release of `publira server` sends to `/v1` keeps its meaning in the next release of the service.
-
-| Query parameter   | Value                                               |
-| ----------------- | --------------------------------------------------- |
-| `format`          | `webp` or `avif`                                    |
-| `width`, `height` | The box to scale down to, each optional and above 0 |
-| `quality`         | 1 to 100, or the default of the format              |
-
-A `200` carries the rendition, with its type as the `Content-Type`. Every other answer is JSON, `{"code": "…", "message": "…"}`, where `code` is the contract and `message` is for a log:
-
-| Status | `code` | Why |
-| --- | --- | --- |
-| `400` | `invalid_request` | A parameter is missing, unknown, or out of range, or the body broke off |
-| `404`, `405` | `not_found`, `method_not_allowed` | No such route, or not with this method |
-| `413` | `limit_exceeded` | The body, the image, or its rendition is past a limit |
-| `415` | `unsupported_format` | The declared type is not converted, or the body is not in it |
-| `415` | `unsupported_conversion` | The output format is not made of this type |
-| `415` | `unsupported_feature` | The image uses a part of its format that is not decoded |
-| `415` | `animated_image` | The image is an animation |
-| `422` | `malformed_image` | The image is damaged or cut short |
-| `500` | `internal` | The conversion failed for a reason that is not the image's |
-| `503` | `overloaded` | Every slot and every place in the queue is taken. Nothing was converted |
-| `503` | `shutting_down` | The service is stopping and could not finish the request |
-| `504` | `deadline_exceeded` | The request took longer than it may |
-
-Both `503`s carry `Retry-After`.
 
 `GET /livez` answers `200 ok`, and `GET /readyz` `200` with `{"status":"ok","checks":{}}`: the service depends on nothing, so it is ready as soon as it listens.
 
@@ -75,7 +53,7 @@ A variable that is unset or blank keeps its default. The service does not start 
 | Variable | Default | What it sets |
 | --- | --- | --- |
 | `PUBLIRA_IMAGE_PROCESSOR_ADDR` | `0.0.0.0:8090` | The IP address and the port to listen on |
-| `PUBLIRA_IMAGE_PROCESSOR_MAX_BODY_BYTES` | `20971520` | The largest original |
+| `PUBLIRA_IMAGE_PROCESSOR_MAX_ORIGINAL_BYTES` | `20971520` | The largest original |
 | `PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY` | The CPUs available | The conversions that run at once, each on a thread of its own |
 | `PUBLIRA_IMAGE_PROCESSOR_QUEUE_DEPTH` | `32` | The requests held beyond those |
 | `PUBLIRA_IMAGE_PROCESSOR_REQUEST_TIMEOUT_SECONDS` | `30` | How long a request may take, from its headers to its rendition, and how long a caller may stop reading its answer |
@@ -89,7 +67,7 @@ Tracing takes the variables [`publira server`](../server/README.md#distributed-t
 A request takes a place before its body is read, and keeps it until its rendition has been sent, so the memory of the service is at most the sum of:
 
 - 1.5 GiB for each of `CONCURRENCY`, which is what the largest image accepted, 40 million pixels, takes as an AVIF of the highest qualities. A page of 6 million pixels takes about a tenth of that.
-- `MAX_BODY_BYTES`, or a rendition of up to 20 MiB, for each of `CONCURRENCY` + `QUEUE_DEPTH`.
+- Twice `MAX_ORIGINAL_BYTES`, or twice a rendition of up to 20 MiB, for each of `CONCURRENCY` + `QUEUE_DEPTH`.
 
 Set `CONCURRENCY` from the memory of the container as well as from its CPUs.
 
@@ -97,7 +75,7 @@ A caller that hangs up and a request past its lifetime stop their conversion. Th
 
 ### When it stops
 
-On SIGTERM or SIGINT the service takes no more connections and finishes the requests it holds, the queued ones included. What is left after 24 seconds is answered `shutting_down`, and the process ends within 30 seconds.
+On SIGTERM or SIGINT the service takes no more connections and finishes the requests it holds, the queued ones included. What is left after 24 seconds is answered `unavailable`, and the process ends within 30 seconds.
 
 A native codec that crashes ends the process. Every request it held, converting or queued, loses its connection without an answer, and the service is ready again once whatever runs it has started it again; nothing has to be recovered. A Rust panic in a conversion is caught, and fails that request alone with `internal`.
 

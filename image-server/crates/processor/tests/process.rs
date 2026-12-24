@@ -12,7 +12,7 @@ use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use client::{convert, get, reply, send_held};
+use client::{ConvertImageRequest, OutputFormat as Format, convert, get, reply, send_held, webp};
 use publira_image_codec::{Cancellation, Limits, OutputFormat, Quality, Transform};
 use serde_json::Value;
 
@@ -129,14 +129,20 @@ fn every_conversion_of_the_codecs_is_reachable() {
                 .map(|value| value.try_into().expect("a u32"))
         };
         let (name, format) = (text("delivered"), text("format"));
-        let mut query = format!("format={}", format.trim_start_matches("image/"));
-        for side in ["width", "height", "quality"] {
-            if let Some::<u32>(value) = number(side) {
-                query += &format!("&{side}={value}");
-            }
-        }
         let original = fixture(&format!("originals/{}", text("original")));
-        let reply = convert(service.address, &query, text("contentType"), &original);
+        let request = ConvertImageRequest {
+            format: match format {
+                "image/webp" => Format::OUTPUT_FORMAT_WEBP,
+                "image/avif" => Format::OUTPUT_FORMAT_AVIF,
+                other => panic!("{other} is not encoded"),
+            }
+            .into(),
+            width: number("width").unwrap_or_default(),
+            height: number("height").unwrap_or_default(),
+            quality: number("quality").unwrap_or_default(),
+            ..webp(text("contentType"), &original)
+        };
+        let converted = convert(service.address, &request).converted();
 
         let quality = number("quality").map(|quality| u8::try_from(quality).expect("a u8"));
         let transform = Transform {
@@ -157,72 +163,51 @@ fn every_conversion_of_the_codecs_is_reachable() {
             &Cancellation::default(),
         )
         .unwrap_or_else(|error| panic!("{name}: {error}"));
-        assert_eq!(reply.status, 200, "{name}");
-        assert_eq!(reply.header("content-type"), Some(format), "{name}");
-        assert!(reply.body == expected.bytes, "{name}: another rendition");
+        assert_eq!(converted.content_type, format, "{name}");
+        assert!(
+            converted.image == expected.bytes,
+            "{name}: another rendition"
+        );
     }
 }
 
 #[test]
 fn an_image_that_cannot_be_converted_is_refused_by_its_class() {
-    let service = Process::start(&[("PUBLIRA_IMAGE_PROCESSOR_MAX_BODY_BYTES", "1000000")]);
+    let service = Process::start(&[("PUBLIRA_IMAGE_PROCESSOR_MAX_ORIGINAL_BYTES", "1000000")]);
     let photo = fixture("originals/photo.jpg");
     let animation = fixture("originals/animation.gif");
     let palette = fixture("originals/palette.png");
     let wide = png(6400);
     let large = vec![0; 1_000_001];
-    for (query, content_type, body, status, code) in [
+    let invalid = "invalid_argument";
+    for (request, code, reason) in [
+        (webp("image/bmp", &photo), invalid, "UNSUPPORTED_FORMAT"),
+        (webp("image/png", &photo), invalid, "UNSUPPORTED_FORMAT"),
         (
-            "format=webp",
-            "image/bmp",
-            &photo[..],
-            415,
-            "unsupported_format",
+            ConvertImageRequest {
+                format: Format::OUTPUT_FORMAT_AVIF.into(),
+                ..webp("image/png", &palette)
+            },
+            invalid,
+            "UNSUPPORTED_CONVERSION",
         ),
+        (webp("image/gif", &animation), invalid, "ANIMATED_IMAGE"),
         (
-            "format=webp",
-            "image/png",
-            &photo[..],
-            415,
-            "unsupported_format",
+            webp("image/jpeg", &photo[..photo.len() / 2]),
+            invalid,
+            "MALFORMED_IMAGE",
         ),
-        (
-            "format=avif",
-            "image/png",
-            &palette[..],
-            415,
-            "unsupported_conversion",
-        ),
-        (
-            "format=webp",
-            "image/gif",
-            &animation[..],
-            415,
-            "animated_image",
-        ),
-        (
-            "format=webp",
-            "image/jpeg",
-            &photo[..photo.len() / 2],
-            422,
-            "malformed_image",
-        ),
-        ("format=webp", "image/png", &wide[..], 413, "limit_exceeded"),
-        (
-            "format=webp",
-            "image/jpeg",
-            &large[..],
-            413,
-            "limit_exceeded",
-        ),
+        (webp("image/png", &wide), "resource_exhausted", ""),
+        (webp("image/jpeg", &large), "resource_exhausted", ""),
     ] {
-        let reply = convert(service.address, query, content_type, body);
-        assert_eq!(reply.error(), (status, code.into()), "{content_type}");
+        let reply = convert(service.address, &request);
+        let error = (code.into(), reason.into());
+        assert_eq!(reply.error(), error, "{}", request.content_type);
     }
 }
 
 /// The bound `README.md` gives an operator: what each running conversion
-/// takes, and an original for each request held.
+/// takes, and twice an original for each request held.
 #[test]
 fn memory_stays_bounded_under_more_requests_than_are_admitted() {
     const CONCURRENCY: u64 = 2;
@@ -237,11 +222,12 @@ fn memory_stays_bounded_under_more_requests_than_are_admitted() {
     // What follows the end of a PNG is not read by its decoder.
     let mut original = png(SIDE);
     original.resize(BODY, 0);
+    let request = webp("image/png", &original);
 
     let address = service.address;
     let statuses: Vec<u16> = thread::scope(|scope| {
         let requests: Vec<_> = (0..40)
-            .map(|_| scope.spawn(|| convert(address, "format=webp", "image/png", &original).status))
+            .map(|_| scope.spawn(|| convert(address, &request).status))
             .collect();
         requests
             .into_iter()
@@ -256,7 +242,7 @@ fn memory_stays_bounded_under_more_requests_than_are_admitted() {
 
     let pixels = u64::from(SIDE) * u64::from(SIDE);
     // A WebP takes about 13 bytes a pixel, for a photograph.
-    let bound = CONCURRENCY * pixels * 16 + (CONCURRENCY + QUEUE) * BODY as u64 + (64 << 20);
+    let bound = CONCURRENCY * pixels * 16 + (CONCURRENCY + QUEUE) * 2 * BODY as u64 + (64 << 20);
     let peak = service.peak_memory();
     println!("peak {} MiB of {} MiB", peak >> 20, bound >> 20);
     assert!(peak < bound, "{peak} bytes held, past {bound}");
@@ -271,7 +257,7 @@ fn a_native_crash_fails_the_requests_in_flight_and_a_restart_serves_again() {
     ]);
     let address = service.address;
     let original = png(6000);
-    let held = [(); 2].map(|()| send_held(address, "format=webp", "image/png", &original));
+    let held = [(); 2].map(|()| send_held(address, &webp("image/png", &original)));
 
     service.signal("ABRT");
     assert!(!service.wait().success());
@@ -282,7 +268,7 @@ fn a_native_crash_fails_the_requests_in_flight_and_a_restart_serves_again() {
     let restarted = Process::start_on(&address.to_string(), &[]);
     assert_eq!(get(restarted.address, "/readyz").status, 200);
     let photo = fixture("originals/photo.jpg");
-    let reply = convert(address, "format=webp&width=100", "image/jpeg", &photo);
+    let reply = convert(address, &webp("image/jpeg", &photo));
     assert_eq!(reply.status, 200);
 }
 
@@ -295,7 +281,7 @@ fn the_health_checks_answer_and_a_termination_lets_a_conversion_finish() {
     let body: Value = serde_json::from_slice(&ready.body).expect("JSON");
     assert_eq!((ready.status, body["status"].as_str()), (200, Some("ok")));
 
-    let request = send_held(service.address, "format=webp", "image/png", &png(2000));
+    let request = send_held(service.address, &webp("image/png", &png(2000)));
     service.signal("TERM");
     assert_eq!(reply(request).expect("an answer").status, 200);
     assert!(service.wait().success());
@@ -363,7 +349,7 @@ fn the_trace_of_the_caller_goes_on_through_the_service() {
         ("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf"),
     ]);
     let photo = fixture("originals/photo.jpg");
-    let reply = convert(service.address, "format=webp", "image/jpeg", &photo);
+    let reply = convert(service.address, &webp("image/jpeg", &photo));
     assert_eq!(reply.status, 200);
     assert_eq!(get(service.address, "/readyz").status, 200);
     service.signal("TERM");
@@ -383,7 +369,7 @@ fn the_trace_of_the_caller_goes_on_through_the_service() {
     assert_eq!(count(&trace), 3, "a request, its wait, and its conversion");
     assert_eq!(count(&parent), 1, "the request alone is the caller's child");
     assert!(count(b"publira-image-processor") > 0);
-    assert!(count(b"POST /v1/convert") > 0);
+    assert!(count(b"POST /publira.image.v1.ImageConverterService/ConvertImage") > 0);
     assert!(count(b"wait for a codec slot") > 0);
     assert_eq!(count(b"/readyz"), 0, "a health check is not traced");
 }

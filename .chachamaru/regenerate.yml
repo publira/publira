@@ -19,3 +19,4 @@ paths:
   - server/internal/db/gen/**
   - packages/api-client/src/gen/**
   - mobile/lib/api/gen/**
+  - image-server/crates/processor/src/gen/**

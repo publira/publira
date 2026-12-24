@@ -7,12 +7,13 @@ version: v2
 # output, so there is nothing else to lose.
 clean: true
 # Every plugin runs locally, at the version the repository's own dependencies pin:
-# the two Go plugins in the root package.json, protoc-gen-es in
+# the Go and Rust plugins in the root package.json, protoc-gen-es in
 # packages/api-client/package.json, and protoc_plugin in mobile/pubspec.yaml. A
 # pin must not be newer than the runtime library the generated code is compiled
-# against, which server/go.mod holds for Go and the same manifest for the others.
+# against, which server/go.mod holds for Go, the Cargo.toml of
+# image-server/crates/processor for Rust, and the same manifest for the others.
 #
-# Run buf through pnpm, which puts the Go plugins on PATH.
+# Run buf through pnpm, which puts the Go and Rust plugins on PATH.
 plugins:
   - local: protoc-gen-go
     out: server/internal/proto/gen
@@ -36,3 +37,15 @@ plugins:
     include_imports: true
     types:
       - publira.v1
+  # The image processing service answers `publira.image.v1` alone. The two
+  # plugins name their files alike, so each writes to a directory of its own.
+  - local: protoc-gen-buffa
+    out: image-server/crates/processor/src/gen/messages
+    opt: [views=true, file_per_package=true]
+    types:
+      - publira.image.v1
+  - local: protoc-gen-connect-rust
+    out: image-server/crates/processor/src/gen/connect
+    opt: [buffa_module=crate::proto, file_per_package]
+    types:
+      - publira.image.v1

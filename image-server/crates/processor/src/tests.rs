@@ -12,6 +12,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle, sleep};
 use std::time::{Duration, Instant};
 
+use connectrpc::ErrorCode;
 use publira_image_codec::{Cancellation, Converted, Error, InputFormat, Limit, OutputFormat};
 use tokio::net::TcpListener;
 use tokio::runtime::Runtime;
@@ -21,10 +22,9 @@ use crate::config::Config;
 use crate::error::Refusal;
 use crate::server::{self, Grace};
 use crate::service::{self, Service};
-use client::{Reply, convert, reply, send, send_held};
-
-const WEBP: &str = "format=webp";
-const JPEG: &str = "image/jpeg";
+use client::{
+    ConvertImageRequest, OutputFormat as Format, Reply, convert, reply, send, send_held, webp,
+};
 
 /// Longer than anything a test waits for takes on a loaded machine.
 const PATIENCE: Duration = Duration::from_secs(20);
@@ -85,17 +85,21 @@ impl Running {
 
     fn request(&self) -> JoinHandle<Reply> {
         let address = self.address;
-        thread::spawn(move || convert(address, WEBP, JPEG, b"original"))
+        thread::spawn(move || convert(address, &request()))
     }
 
     /// Asks again until a place is free.
     fn converts_again(&self) {
         let start = Instant::now();
-        while convert(self.address, WEBP, JPEG, b"original").status != 200 {
+        while convert(self.address, &request()).status != 200 {
             assert!(start.elapsed() < PATIENCE, "the slot was never freed");
             sleep(Duration::from_millis(20));
         }
     }
+}
+
+fn request() -> ConvertImageRequest {
+    webp("image/jpeg", b"original")
 }
 
 fn config(concurrency: u32, queue_depth: u32) -> Config {
@@ -176,24 +180,24 @@ fn requests_wait_up_to_the_queue_depth_and_are_refused_beyond_it() {
     };
 
     let held: Vec<TcpStream> = (0..5)
-        .map(|_| send_held(service.address, WEBP, JPEG, b"original"))
+        .map(|_| send_held(service.address, &request()))
         .collect();
     gate.wait_for_start();
     gate.wait_for_start();
 
     // More than the sockets buffer, so that an answer given before the
     // original was read is not lost.
-    let refused = convert(service.address, WEBP, JPEG, &vec![0; 16 << 20]);
-    assert_eq!(refused.error(), (503, "overloaded".into()));
-    assert_eq!(refused.header("retry-after"), Some("1"));
+    let refused = convert(service.address, &webp("image/jpeg", &vec![0; 16 << 20]));
+    assert_eq!(refused.error(), ("unavailable".into(), "OVERLOADED".into()));
 
     for _ in 0..5 {
         gate.release();
     }
     for request in held {
         let reply = reply(request).expect("an answer");
-        assert_eq!((reply.status, reply.body), (200, vec![1, 2, 3]));
-        assert!(reply.head.contains("content-type: image/webp"));
+        let converted = reply.converted();
+        assert_eq!(converted.image, [1, 2, 3]);
+        assert_eq!(converted.content_type, "image/webp");
     }
     assert_eq!(most.load(Ordering::SeqCst), 2);
 }
@@ -203,7 +207,7 @@ fn a_caller_that_hangs_up_frees_its_slot() {
     let (starting, started) = mpsc::channel();
     let convert = first_until_cancelled(starting);
     let service = Running::start(&config(1, 0), Grace::default(), convert);
-    let request = send(service.address, WEBP, JPEG, b"original");
+    let request = send(service.address, &request());
     started.recv_timeout(PATIENCE).expect("a conversion starts");
     drop(request);
     service.converts_again();
@@ -218,8 +222,8 @@ fn a_request_past_its_lifetime_is_answered_and_frees_its_slot() {
         ..config(1, 0)
     };
     let service = Running::start(&config, Grace::default(), convert);
-    let reply = client::convert(service.address, WEBP, JPEG, b"original");
-    assert_eq!(reply.error(), (504, "deadline_exceeded".into()));
+    let reply = client::convert(service.address, &request());
+    assert_eq!(reply.error(), ("deadline_exceeded".into(), String::new()));
     service.converts_again();
 }
 
@@ -237,12 +241,12 @@ fn a_conversion_that_outlives_its_request_keeps_its_slot() {
         pass();
         Ok(vec![0])
     });
-    let reply = convert(service.address, WEBP, JPEG, b"original");
-    assert_eq!(reply.error(), (504, "deadline_exceeded".into()));
+    let reply = convert(service.address, &request());
+    assert_eq!(reply.error(), ("deadline_exceeded".into(), String::new()));
     gate.wait_for_start();
 
-    let reply = convert(service.address, WEBP, JPEG, b"original");
-    assert_eq!(reply.error(), (503, "overloaded".into()));
+    let reply = convert(service.address, &request());
+    assert_eq!(reply.error(), ("unavailable".into(), "OVERLOADED".into()));
     gate.release();
     gate.release();
     gate.release();
@@ -257,11 +261,11 @@ fn a_caller_that_does_not_read_its_rendition_frees_its_place() {
     };
     // More than the sockets buffer.
     let service = Running::start(&config, Grace::default(), |_, _| Ok(vec![0; 64 << 20]));
-    let unread = send(service.address, WEBP, JPEG, b"original");
+    let unread = send(service.address, &request());
     let mut peeked = [0];
     unread.peek(&mut peeked).expect("the answer begins");
-    let refused = convert(service.address, WEBP, JPEG, b"original");
-    assert_eq!(refused.error(), (503, "overloaded".into()));
+    let refused = convert(service.address, &request());
+    assert_eq!(refused.error(), ("unavailable".into(), "OVERLOADED".into()));
     service.converts_again();
     drop(unread);
 }
@@ -273,102 +277,113 @@ fn a_panic_fails_its_own_request_alone() {
         assert!(count.fetch_add(1, Ordering::Relaxed) > 0, "a defect");
         Ok(vec![0])
     });
-    let reply = convert(service.address, WEBP, JPEG, b"original");
-    assert_eq!(reply.error(), (500, "internal".into()));
+    let reply = convert(service.address, &request());
+    assert_eq!(reply.error(), ("internal".into(), String::new()));
     service.converts_again();
 }
 
 #[test]
 fn an_original_past_the_limit_is_refused() {
     let config = Config {
-        max_body_bytes: 1000.try_into().expect("not zero"),
+        max_original_bytes: 1000.try_into().expect("not zero"),
         ..config(1, 0)
     };
     let service = Running::start(&config, Grace::default(), |original, _| {
         Ok(original.len().to_string().into())
     });
-    let reply = convert(service.address, WEBP, JPEG, &[0; 1000]);
-    assert_eq!((reply.status, reply.body), (200, b"1000".to_vec()));
-    let reply = convert(service.address, WEBP, JPEG, &vec![0; 16 << 20]);
-    assert_eq!(reply.error(), (413, "limit_exceeded".into()));
+    let reply = convert(service.address, &webp("image/jpeg", &[0; 1000]));
+    assert_eq!(reply.converted().image, b"1000");
+    let reply = convert(service.address, &webp("image/jpeg", &vec![0; 16 << 20]));
+    assert_eq!(reply.error(), ("resource_exhausted".into(), String::new()));
 
-    let mut chunked = client::connect(service.address);
-    write!(
-        chunked,
-        "POST /v1/convert?{WEBP} HTTP/1.1\r\nhost: test\r\nconnection: close\r\n\
-         transfer-encoding: chunked\r\n\r\n3e9\r\n{}\r\n0\r\n\r\n",
-        "0".repeat(1001)
-    )
-    .expect("the request is sent");
+    // No length to refuse it by before it is read.
+    let mut chunked = client::send_head(service.address, "transfer-encoding: chunked\r\n");
+    let body = "0".repeat(100_000);
+    write!(chunked, "{:x}\r\n{body}\r\n0\r\n\r\n", body.len()).expect("the body is sent");
     let reply = client::reply(chunked).expect("an answer");
-    assert_eq!(reply.error(), (413, "limit_exceeded".into()));
+    assert_eq!(reply.error(), ("resource_exhausted".into(), String::new()));
 }
 
 #[test]
 fn a_request_that_asks_for_something_unknown_is_refused() {
     let service = Running::start(&config(1, 0), Grace::default(), |_, _| Ok(vec![0]));
-    for query in [
-        "",
-        "format=png",
-        "format=webp&width=0",
-        "format=webp&height=-1",
-        "format=webp&quality=0",
-        "format=webp&quality=101",
-        "format=webp&crop=1",
+    for request in [
+        ConvertImageRequest {
+            format: Format::OUTPUT_FORMAT_UNSPECIFIED.into(),
+            ..request()
+        },
+        ConvertImageRequest {
+            format: 99.into(),
+            ..request()
+        },
+        ConvertImageRequest {
+            quality: 101,
+            ..request()
+        },
+        ConvertImageRequest {
+            quality: 257,
+            ..request()
+        },
     ] {
-        let reply = convert(service.address, query, JPEG, b"original");
-        assert_eq!(reply.error(), (400, "invalid_request".into()), "{query}");
+        let reply = convert(service.address, &request);
+        let error = ("invalid_argument".into(), String::new());
+        assert_eq!(reply.error(), error, "{request:?}");
     }
-    let reply = client::get(service.address, "/v2/convert");
-    assert_eq!(reply.error(), (404, "not_found".into()));
-    let reply = client::get(service.address, "/v1/convert");
-    assert_eq!(reply.error(), (405, "method_not_allowed".into()));
+    let mut unreadable = client::send_head(service.address, "content-length: 3\r\n");
+    unreadable.write_all(b"\x0a\xff\x00").expect("it is sent");
+    let reply = client::reply(unreadable).expect("an answer");
+    assert_eq!(reply.error().0, "invalid_argument");
+    assert_eq!(client::get(service.address, "/v2").status, 404);
 }
 
 #[test]
 fn each_codec_error_has_an_answer_of_its_class() {
     let format = InputFormat::Png;
-    for (error, status, code) in [
+    for (error, code, reason) in [
         (
             Error::UnsupportedFormat {
                 declared: "image/bmp".into(),
                 sniffed: None,
             },
-            415,
-            "unsupported_format",
+            ErrorCode::InvalidArgument,
+            Some("UNSUPPORTED_FORMAT"),
         ),
         (
             Error::UnsupportedConversion {
                 input: format,
                 output: OutputFormat::Avif,
             },
-            415,
-            "unsupported_conversion",
+            ErrorCode::InvalidArgument,
+            Some("UNSUPPORTED_CONVERSION"),
         ),
         (
             Error::UnsupportedFeature {
                 format,
                 feature: "a feature",
             },
-            415,
-            "unsupported_feature",
+            ErrorCode::InvalidArgument,
+            Some("UNSUPPORTED_FEATURE"),
         ),
-        (Error::Animated { format }, 415, "animated_image"),
+        (
+            Error::Animated { format },
+            ErrorCode::InvalidArgument,
+            Some("ANIMATED_IMAGE"),
+        ),
         (
             Error::Malformed {
                 format,
                 reason: "cut short".into(),
             },
-            422,
-            "malformed_image",
+            ErrorCode::InvalidArgument,
+            Some("MALFORMED_IMAGE"),
         ),
         (
             Error::LimitExceeded {
                 limit: Limit::Pixels,
                 maximum: 1,
             },
-            413,
-            "limit_exceeded",
+            ErrorCode::ResourceExhausted,
+            None,
         ),
         (
             Error::UnencodableSize {
@@ -376,20 +391,20 @@ fn each_codec_error_has_an_answer_of_its_class() {
                 width: 1,
                 height: 1,
             },
-            413,
-            "limit_exceeded",
+            ErrorCode::ResourceExhausted,
+            None,
         ),
         (
             Error::Processing {
                 reason: "a defect".into(),
             },
-            500,
-            "internal",
+            ErrorCode::Internal,
+            None,
         ),
     ] {
         let message = error.to_string();
         let refusal = Refusal::from(error);
-        assert_eq!((refusal.status.as_u16(), refusal.code), (status, code));
+        assert_eq!((refusal.code, refusal.reason), (code, reason));
         assert_eq!(refusal.message, message);
     }
 }
@@ -401,7 +416,7 @@ fn a_stopping_service_finishes_what_it_holds() {
         pass();
         Ok(vec![0])
     });
-    let held = [(); 2].map(|()| send_held(service.address, WEBP, JPEG, b"original"));
+    let held = [(); 2].map(|()| send_held(service.address, &request()));
     gate.wait_for_start();
 
     service.stop();
@@ -434,7 +449,10 @@ fn a_stopping_service_refuses_what_it_cannot_finish_in_time() {
     started.recv_timeout(PATIENCE).expect("a conversion starts");
     service.stop();
     let reply = request.join().expect("a reply");
-    assert_eq!(reply.error(), (503, "shutting_down".into()));
+    assert_eq!(
+        reply.error(),
+        ("unavailable".into(), "SHUTTING_DOWN".into())
+    );
     service
         .ended
         .recv_timeout(PATIENCE)
@@ -448,7 +466,7 @@ fn a_stopping_service_leaves_a_connection_that_never_ends() {
         refuse: Duration::from_millis(100),
     };
     let mut service = Running::start(&config(1, 0), grace, |_, _| Ok(vec![0; 64 << 20]));
-    let unread = send(service.address, WEBP, JPEG, b"original");
+    let unread = send(service.address, &request());
     let mut peeked = [0];
     unread.peek(&mut peeked).expect("the answer begins");
     service.stop();

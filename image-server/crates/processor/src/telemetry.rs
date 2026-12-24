@@ -4,10 +4,11 @@
 
 use std::env;
 use std::fmt::Debug;
+use std::sync::OnceLock;
 use std::time::Duration;
 
 use async_trait::async_trait;
-use axum::http::{HeaderMap, Request, Response};
+use axum::http::{HeaderMap, Request, Response, StatusCode};
 use bytes::Bytes;
 use hyper_rustls::HttpsConnectorBuilder;
 use opentelemetry::global::{self, BoxedSpan};
@@ -23,12 +24,13 @@ use opentelemetry_sdk::trace::{Sampler, SdkTracerProvider};
 use tokio::runtime::Handle;
 
 use crate::config::InvalidVariable;
+use crate::connect::publira::image::v1::IMAGE_CONVERTER_SERVICE_CONVERT_IMAGE_SPEC;
 use crate::error::Refusal;
 
 /// `publira server` reports its image routes as `publira-image-server`.
 pub(crate) const SERVICE_NAME: &str = "publira-image-processor";
 
-const ROUTE: &str = "/v1/convert";
+const ROUTE: &str = IMAGE_CONVERTER_SERVICE_CONVERT_IMAGE_SPEC.procedure;
 
 /// The share of root spans sampled outside development, as in
 /// `server/internal/tracing`.
@@ -181,7 +183,10 @@ impl<C: HttpClient + Clone + 'static> HttpClient for OnRuntime<C> {
 
 /// The span of one conversion request, a child of the caller's. It ends when
 /// it is dropped, whether the request was answered or the caller hung up.
-pub(crate) struct RequestSpan(Context);
+pub(crate) struct RequestSpan {
+    context: Context,
+    refused: OnceLock<()>,
+}
 
 impl RequestSpan {
     pub(crate) fn start(headers: &HeaderMap) -> Self {
@@ -198,43 +203,53 @@ impl RequestSpan {
                 KeyValue::new("url.path", ROUTE),
             ])
             .start_with_context(&tracer, &caller);
-        Self(caller.with_span(span))
+        Self {
+            context: caller.with_span(span),
+            refused: OnceLock::new(),
+        }
     }
 
     pub(crate) fn child(&self, name: &'static str) -> BoxedSpan {
-        global::tracer(SERVICE_NAME).start_with_context(name, &self.0)
+        global::tracer(SERVICE_NAME).start_with_context(name, &self.context)
     }
 
-    pub(crate) fn succeeded(&self, bytes: usize) {
-        let span = self.0.span();
-        span.set_attribute(KeyValue::new("http.response.status_code", 200));
-        span.set_attribute(KeyValue::new(
-            "http.response.body.size",
-            i64::try_from(bytes).unwrap_or(i64::MAX),
-        ));
-    }
-
-    /// Records the refusal on the span and in the log. An image that cannot be
-    /// converted is the caller's to report.
-    pub(crate) fn refused(&self, refusal: &Refusal) {
-        let Refusal {
-            status,
-            code,
-            message,
-        } = refusal;
-        let span = self.0.span();
-        span.set_attribute(KeyValue::new(
+    /// Records the status of the answer. One that is an error `refused` has not
+    /// recorded comes from the Connect library: a request past its lifetime, or
+    /// one it could not read.
+    pub(crate) fn answered(&self, status: StatusCode) {
+        self.context.span().set_attribute(KeyValue::new(
             "http.response.status_code",
             i64::from(status.as_u16()),
         ));
-        span.set_attribute(KeyValue::new("error.type", *code));
+        if self.refused.get().is_none() && (status.is_client_error() || status.is_server_error()) {
+            let message = status.canonical_reason().unwrap_or_default();
+            self.record(status.as_str(), message, status.is_server_error());
+        }
+    }
+
+    pub(crate) fn refused(&self, refusal: &Refusal) {
+        let _ = self.refused.set(());
+        let Refusal {
+            code,
+            reason,
+            message,
+        } = refusal;
+        let kind = reason.unwrap_or(code.as_str());
+        self.record(kind, message, code.http_status().is_server_error());
+    }
+
+    /// Records an error on the span and in the log. An image that cannot be
+    /// converted is the caller's to report.
+    fn record(&self, kind: &str, message: &str, failed: bool) {
+        let span = self.context.span();
+        span.set_attribute(KeyValue::new("error.type", kind.to_owned()));
         let trace_id = span.span_context().trace_id();
         let trace_id = (trace_id != TraceId::INVALID).then(|| trace_id.to_string());
-        if status.is_server_error() {
-            span.set_status(Status::error(message.clone()));
-            tracing::warn!(code, trace_id, "request failed: {message}");
+        if failed {
+            span.set_status(Status::error(message.to_owned()));
+            tracing::warn!(error = kind, trace_id, "request failed: {message}");
         } else {
-            tracing::debug!(code, trace_id, "request refused: {message}");
+            tracing::debug!(error = kind, trace_id, "request refused: {message}");
         }
     }
 }

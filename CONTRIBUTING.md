@@ -20,7 +20,7 @@ This page answers three questions for a first-time contributor: what to install,
 │   └── internal/
 │       ├── db/gen/     # sqlc generated code (DB/Go)
 │       └── proto/gen/  # buf generated code (Go)
-├── image-server/       # [Rust] Image conversion through native codecs, and the service that answers it over HTTP
+├── image-server/       # [Rust] Image conversion through native codecs, and the service that answers it over ConnectRPC
 ├── infra/
 │   ├── deploy/         # What an install is made of, and the Compose file that runs one on a single host
 │   ├── docker/         # Production Dockerfiles (per role, built from the repository root)
