@@ -165,7 +165,7 @@ Without `PUBLIRA_DB_URL` both steps are left to the install, which runs `db migr
 
 ## operator
 
-Recovers a Platform Console operator's account where no operator can sign in to do it. The Platform Console has no equivalent: `PlatformAuthService.DisableMfa` removes only the signed-in operator's own factor, and asks for a code from it.
+Recovers the sign-in to the Platform Console where no operator can sign in to do it. The Platform Console has no equivalent of `operator reset-mfa`: `PlatformAuthService.DisableMfa` removes only the signed-in operator's own factor, and asks for a code from it.
 
 ```bash
 eval "$(pnpm --silent export:dev-env)"
@@ -174,10 +174,11 @@ go -C server run ./cmd/publiractl operator reset-mfa --email operator@example.co
 
 | Command | RPC | What it does |
 | --- | --- | --- |
+| `operator enable-password-sign-in` | `UpdatePlatformSignInSettings` | Turns the password sign-in to the Platform Console back on after a Super admin turned it off, for an install whose Google or Microsoft can no longer sign anyone in. The registered clients stay. Where it is on already, it says so and changes nothing |
 | `operator reset-mfa` | — | Removes the authenticator, confirmed or only started, and every recovery code of an operator named by `--user` (public ID) or `--email`, so they sign in with their password alone; refused for an operator with none set up. Any operator may be named, a suspended one too |
 | `operator unlock-sign-in` | — | Lifts the [sign-in limit](#unlocking-a-sign-in) of the address `--email` on the Platform Console |
 
-`operator reset-mfa` files `operator_mfa_reset` in `platform_audit_logs` under the `system` actor. A refused value names its flag on stderr and exits `1` with nothing written.
+`operator enable-password-sign-in` files `platform_password_sign_in_enabled` and `operator reset-mfa` files `operator_mfa_reset` in `platform_audit_logs`, both under the `system` actor. A refused value names its flag on stderr and exits `1` with nothing written.
 
 Environment variables:
 

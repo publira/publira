@@ -8676,6 +8676,8 @@
         "operator_unsuspended": "オペレーターの停止を解除",
         "operator_updated": "オペレーターを更新",
         "platform_email_settings_updated": "SMTP設定を更新",
+        "platform_password_sign_in_disabled": "パスワードでのログインを無効化",
+        "platform_password_sign_in_enabled": "パスワードでのログインを有効化",
         "platform_policy_updated": "プラットフォームのポリシーを更新",
         "platform_retention_defaults_updated": "保持期間の既定値を更新",
         "platform_search_connection_tested": "検索の接続をテスト",

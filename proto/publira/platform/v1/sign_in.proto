@@ -30,13 +30,16 @@ message PlatformMicrosoftSignInClient {
   string client_secret_hint = 4;
 }
 
-// The clients operators sign in to the Platform Console with.
+// How operators sign in to the Platform Console.
 message PlatformSignInSettings {
   PlatformGoogleSignInClient google = 1;
   PlatformMicrosoftSignInClient microsoft = 2;
   // Version of the settings row these values were read at. It moves with every
   // write. Zero says nothing is saved yet.
   int64 revision = 3;
+  // Whether PlatformAuthService.Login is turned off, which leaves the clients
+  // above as the only ways in.
+  bool password_sign_in_disabled = 4;
 }
 
 message GetPlatformSignInSettingsRequest {}
@@ -74,7 +77,9 @@ message UpdatePlatformSignInSettingsRequest {
   // A client left absent is kept as it is stored. Removing one leaves the
   // accounts linked through it linked, and they sign in again once it is
   // registered again; until then an operator without a password sets one
-  // through PlatformAuthService.RequestPasswordReset.
+  // through PlatformAuthService.RequestPasswordReset. Removing the last one
+  // while the password sign-in is turned off is refused, as
+  // password_sign_in_disabled describes.
   PlatformGoogleSignInClientUpdate google = 1;
   PlatformMicrosoftSignInClientUpdate microsoft = 2;
   // Required: the revision the request was derived from, as read from
@@ -82,6 +87,14 @@ message UpdatePlatformSignInSettingsRequest {
   // saved yet. The write is refused with failed_precondition when the stored
   // row moved on.
   int64 expected_revision = 3;
+  // True turns the password sign-in off and false turns it on; absent keeps it
+  // as it is stored. A save that would leave it off with neither client
+  // registered is refused with failed_precondition and the ErrorInfo reason
+  // SIGN_IN_CLIENT_REQUIRED. Turning it off ends no session, and an operator
+  // with no provider account linked cannot sign in until it is on again. An
+  // install whose provider signs no one in any more turns it on with
+  // `publiractl operator enable-password-sign-in`.
+  optional bool password_sign_in_disabled = 4;
 }
 
 message UpdatePlatformSignInSettingsResponse {
@@ -91,7 +104,8 @@ message UpdatePlatformSignInSettingsResponse {
 service PlatformSignInSettingsService {
   rpc GetPlatformSignInSettings(GetPlatformSignInSettingsRequest) returns (GetPlatformSignInSettingsResponse) {}
   // Requires the platform_super_admin role: whoever holds the client an
-  // operator signs in through is handed ID tokens that sign in as them.
+  // operator signs in through is handed ID tokens that sign in as them, and
+  // turning the password sign-in off decides who can sign in at all.
   // Requires a recent re-authentication.
   rpc UpdatePlatformSignInSettings(UpdatePlatformSignInSettingsRequest) returns (UpdatePlatformSignInSettingsResponse) {}
 }

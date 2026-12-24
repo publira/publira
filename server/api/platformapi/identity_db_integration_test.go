@@ -125,6 +125,22 @@ func (e *identityEnv) exec(t *testing.T, query string, args ...any) {
 	}
 }
 
+// setPasswordSignIn turns the password sign-in off, or on again.
+func (e *identityEnv) setPasswordSignIn(t *testing.T, disabled bool) {
+	t.Helper()
+	ctx := context.Background()
+	config, err := platformsignin.Get(ctx, dbmodels.New(e.db))
+	if err != nil {
+		t.Fatalf("read the sign-in settings: %v", err)
+	}
+	if _, err := platformsignin.Save(ctx, e.db, slog.Default(), nil, auditlog.SystemPlatformActor, platformsignin.SaveParams{
+		PasswordDisabled: &disabled,
+		ExpectedRevision: config.Revision,
+	}); err != nil {
+		t.Fatalf("turn the password sign-in off = %t: %v", disabled, err)
+	}
+}
+
 func (e *identityEnv) auditRows(t *testing.T, action, outcome, reason string) int {
 	t.Helper()
 	return countRows(t, e.pg, "SELECT count(*) FROM platform_audit_logs WHERE action = $1 AND outcome = $2 AND reason = $3", action, outcome, reason)
@@ -481,4 +497,107 @@ func TestDBReauthenticateTakesTheLinkedAccountAlone(t *testing.T) {
 		Identity: env.token(t, googleIdentity, "4"), Password: testutil.SeededPassword,
 	})
 	assertCode(t, "re-authentication with two proofs", err, connect.CodeInvalidArgument)
+}
+
+// While the password sign-in is off, a password is refused before anything
+// about the address or the password is looked at, and a linked provider still
+// signs in.
+func TestDBPasswordSignInTurnedOff(t *testing.T) {
+	t.Parallel()
+
+	env := newIdentityEnv(t)
+	env.link(t, googleIdentity)
+	login := func(email, password string) error {
+		_, err := env.auth.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{Email: email, Password: password})
+		return err
+	}
+	env.setPasswordSignIn(t, true)
+
+	// More attempts than the sign-in limit admits, none of which it counts.
+	for range 30 {
+		assertReason(t, "Login with the right password", login("operator@example.com", testutil.SeededPassword), rpcerrors.ReasonPasswordSignInDisabled)
+	}
+	assertReason(t, "Login with a wrong password", login("operator@example.com", "not the password"), rpcerrors.ReasonPasswordSignInDisabled)
+	assertReason(t, "Login with an address no operator has", login("nobody@example.com", testutil.SeededPassword), rpcerrors.ReasonPasswordSignInDisabled)
+
+	providers, err := env.auth.ListSignInProviders(context.Background(), &publirasplatformv1.PlatformAuthServiceListSignInProvidersRequest{})
+	if err != nil || !providers.PasswordSignInDisabled || len(providers.Providers) != 2 {
+		t.Fatalf("ListSignInProviders = %+v, %v, want both providers and the password sign-in off", providers, err)
+	}
+	if _, err := env.signIn(env.token(t, googleIdentity, "while off")); err != nil {
+		t.Fatalf("LoginWithIdToken while the password sign-in is off: %v", err)
+	}
+
+	env.setPasswordSignIn(t, false)
+	if err := login("operator@example.com", testutil.SeededPassword); err != nil {
+		t.Fatalf("Login once the password sign-in is on again: %v", err)
+	}
+}
+
+// A password sign-in that was waiting for its second factor does not finish
+// once the password sign-in is off.
+func TestDBPasswordSignInTurnedOffEndsPendingChallenges(t *testing.T) {
+	t.Parallel()
+
+	env := newIdentityEnv(t)
+	requireOperatorMfa(t, env.pg)
+	enroll := env.login(t, env.operator).MfaChallenge
+	secret, _ := env.enroll(t)
+	verify := env.login(t, env.operator).MfaChallenge
+	if enroll.GetKind() != publirasplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL || verify.GetKind() != publirasplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_VERIFY {
+		t.Fatalf("challenges = %v, %v, want one to enroll and one to verify", enroll.GetKind(), verify.GetKind())
+	}
+	env.setPasswordSignIn(t, true)
+
+	ctx := context.Background()
+	_, err := env.auth.VerifyMfa(ctx, &publirasplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: verify.Token, Code: operatorMfaCode(t, secret, 1)})
+	assertReason(t, "VerifyMfa", err, rpcerrors.ReasonPasswordSignInDisabled)
+	_, err = env.auth.StartMfaEnrollment(ctx, &publirasplatformv1.PlatformAuthServiceStartMfaEnrollmentRequest{ChallengeToken: enroll.Token})
+	assertReason(t, "StartMfaEnrollment", err, rpcerrors.ReasonPasswordSignInDisabled)
+	_, err = env.auth.ConfirmMfaEnrollment(ctx, &publirasplatformv1.PlatformAuthServiceConfirmMfaEnrollmentRequest{ChallengeToken: enroll.Token, Code: operatorMfaCode(t, secret, 1)})
+	assertReason(t, "ConfirmMfaEnrollment", err, rpcerrors.ReasonPasswordSignInDisabled)
+}
+
+// The link mailed to a new operator is not spent on a password that would sign
+// them in to nothing, and still links a provider.
+func TestDBPasswordSignInTurnedOffKeepsANewOperatorsLinkForAProvider(t *testing.T) {
+	t.Parallel()
+
+	env := newIdentityEnv(t)
+	link := env.addOperator(t, "new-operator@example.com")
+	env.setPasswordSignIn(t, true)
+
+	_, err := env.auth.ConfirmPasswordReset(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{Token: link, NewPassword: "new-password-1"})
+	assertReason(t, "ConfirmPasswordReset", err, rpcerrors.ReasonPasswordSignInDisabled)
+	if _, err := env.auth.SetUpSignInWithIdToken(context.Background(), &publirasplatformv1.PlatformAuthServiceSetUpSignInWithIdTokenRequest{
+		Token:    link,
+		Identity: env.token(t, googleIdentity, "set up"),
+	}); err != nil {
+		t.Fatalf("SetUpSignInWithIdToken: %v", err)
+	}
+	if _, err := env.signIn(env.token(t, googleIdentity, "sign in")); err != nil {
+		t.Fatalf("LoginWithIdToken: %v", err)
+	}
+}
+
+func TestDBPasswordSignInTurnedOffKeepsTheLastLink(t *testing.T) {
+	t.Parallel()
+
+	env := newIdentityEnv(t)
+	env.link(t, googleIdentity)
+	env.link(t, microsoftIdentity)
+	env.setPasswordSignIn(t, true)
+	unlink := func(provider publirasplatformv1.IdentityProvider) error {
+		_, err := env.auth.UnlinkIdentity(env.session(), &publirasplatformv1.PlatformAuthServiceUnlinkIdentityRequest{Provider: provider, Password: testutil.SeededPassword})
+		return err
+	}
+
+	if err := unlink(googleIdentity); err != nil {
+		t.Fatalf("UnlinkIdentity with another provider linked: %v", err)
+	}
+	assertCode(t, "UnlinkIdentity of the last one", unlink(microsoftIdentity), connect.CodeFailedPrecondition)
+	env.setPasswordSignIn(t, false)
+	if err := unlink(microsoftIdentity); err != nil {
+		t.Fatalf("UnlinkIdentity of the last one once the password sign-in is on: %v", err)
+	}
 }

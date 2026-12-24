@@ -11,6 +11,7 @@ import (
 	"github.com/publira/publira/server/internal/platformsignin"
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -112,6 +113,61 @@ func TestDBPlatformSignInSettings(t *testing.T) {
 	read, err := client.GetPlatformSignInSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(auditor)), &publirasplatformv1.GetPlatformSignInSettingsRequest{})
 	if err != nil || read.Settings.Microsoft.ClientId != consoleMicrosoftClientID {
 		t.Fatalf("GetPlatformSignInSettings as an auditor = %+v, %v", read, err)
+	}
+}
+
+// The password sign-in is off only beside a client, whichever of the two a save
+// changes, and each turn of it has an entry of its own.
+func TestDBPlatformPasswordSignInSwitch(t *testing.T) {
+	t.Parallel()
+
+	env := newStepUpEnv(t)
+	client := publirasplatformv1connect.NewPlatformSignInSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(env.server.Client(), env.server.URL)))
+	off, on := new(bool), new(bool)
+	*off = true
+	google := &publirasplatformv1.PlatformGoogleSignInClientUpdate{ClientId: consoleGoogleClientID}
+	microsoft := &publirasplatformv1.PlatformMicrosoftSignInClientUpdate{ClientId: consoleMicrosoftClientID, DirectoryId: consoleDirectoryID}
+	noGoogle, noMicrosoft := &publirasplatformv1.PlatformGoogleSignInClientUpdate{}, &publirasplatformv1.PlatformMicrosoftSignInClientUpdate{}
+
+	revision := int64(0)
+	for _, step := range []struct {
+		name    string
+		req     *publirasplatformv1.UpdatePlatformSignInSettingsRequest
+		refused bool
+		wantOff bool
+	}{
+		{name: "turn it off with nothing saved", req: &publirasplatformv1.UpdatePlatformSignInSettingsRequest{PasswordSignInDisabled: off}, refused: true},
+		{name: "register a client and turn it off at once", req: &publirasplatformv1.UpdatePlatformSignInSettingsRequest{Google: google, PasswordSignInDisabled: off}, wantOff: true},
+		{name: "remove the last client", req: &publirasplatformv1.UpdatePlatformSignInSettingsRequest{Google: noGoogle}, refused: true},
+		{name: "replace the last client with the other provider's", req: &publirasplatformv1.UpdatePlatformSignInSettingsRequest{Google: noGoogle, Microsoft: microsoft}, wantOff: true},
+		{name: "remove the last client of the other provider", req: &publirasplatformv1.UpdatePlatformSignInSettingsRequest{Microsoft: noMicrosoft}, refused: true},
+		{name: "turn it on", req: &publirasplatformv1.UpdatePlatformSignInSettingsRequest{PasswordSignInDisabled: on}},
+		{name: "remove the last client while it is on", req: &publirasplatformv1.UpdatePlatformSignInSettingsRequest{Microsoft: noMicrosoft}},
+		{name: "turn it off with both clients removed", req: &publirasplatformv1.UpdatePlatformSignInSettingsRequest{PasswordSignInDisabled: off}, refused: true},
+	} {
+		step.req.ExpectedRevision = revision
+		resp, err := client.UpdatePlatformSignInSettings(env.session(), step.req)
+		if step.refused {
+			assertReason(t, step.name, err, rpcerrors.ReasonSignInClientRequired)
+			continue
+		}
+		if err != nil {
+			t.Fatalf("%s: %v", step.name, err)
+		}
+		if resp.Settings.PasswordSignInDisabled != step.wantOff {
+			t.Fatalf("%s: password_sign_in_disabled = %t, want %t", step.name, resp.Settings.PasswordSignInDisabled, step.wantOff)
+		}
+		revision = resp.Settings.Revision
+	}
+
+	for action, want := range map[string]int{
+		platformsignin.ActionPasswordDisabled: 1,
+		platformsignin.ActionPasswordEnabled:  1,
+		platformsignin.ActionSettingsUpdated:  3,
+	} {
+		if got := countRows(t, env.pg, "SELECT count(*) FROM platform_audit_logs WHERE action = $1 AND actor_platform_user_id = $2", action, env.operator.ID); got != want {
+			t.Errorf("%s entries = %d, want %d", action, got, want)
+		}
 	}
 }
 

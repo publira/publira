@@ -44,7 +44,8 @@ var stepUpProcedures = map[string]string{
 	// A platform role, and what it may do.
 	publirasplatformv1connect.PlatformOperatorServiceCreateOperatorProcedure:     auth.RolePlatformSuperAdmin,
 	publirasplatformv1connect.PlatformOperatorServiceUpdateOperatorRoleProcedure: auth.RolePlatformSuperAdmin,
-	// The clients every operator signs in through.
+	// The clients every operator signs in through, and whether a password
+	// signs them in.
 	publirasplatformv1connect.PlatformSignInSettingsServiceUpdatePlatformSignInSettingsProcedure: auth.RolePlatformSuperAdmin,
 	// A tenant console role, given at once, by invitation, or with a new
 	// tenant, and the hosts its sign-in links point at.

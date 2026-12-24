@@ -215,6 +215,12 @@ func (s *platformServer) Login(
 		auth.AuditEvent(ctx, "platform_login", "failure", "", "", "invalid_credentials")
 		return nil, connect.NewError(connect.CodeUnauthenticated, "invalid credentials")
 	}
+	// Before the allowance is charged: the answer is the same for every
+	// address, so it tells a guesser nothing.
+	if err := s.refusePasswordSignIn(ctx); err != nil {
+		auth.AuditEvent(ctx, "platform_login", "failure", "", "", refusalReason(err))
+		return nil, refusalAnswer(err)
+	}
 	// Charged before the address is looked up, so the refusal is the same
 	// whether or not it holds an account and costs no bcrypt.
 	attempt, err := s.login.Begin(ctx, loginguard.PlatformScope, email, req.DeviceToken)

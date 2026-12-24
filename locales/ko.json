@@ -8676,6 +8676,8 @@
         "operator_unsuspended": "운영자 정지 해제",
         "operator_updated": "운영자 변경",
         "platform_email_settings_updated": "SMTP 설정 변경",
+        "platform_password_sign_in_disabled": "비밀번호 로그인 비활성화",
+        "platform_password_sign_in_enabled": "비밀번호 로그인 활성화",
         "platform_policy_updated": "플랫폼 정책 변경",
         "platform_retention_defaults_updated": "보존 기간 기본값 변경",
         "platform_search_connection_tested": "검색 연결 테스트",

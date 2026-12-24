@@ -8676,6 +8676,8 @@
         "operator_unsuspended": "Lifted an operator's suspension",
         "operator_updated": "Updated an operator",
         "platform_email_settings_updated": "Updated SMTP settings",
+        "platform_password_sign_in_disabled": "Turned off password sign-in to the Platform Console",
+        "platform_password_sign_in_enabled": "Turned on password sign-in to the Platform Console",
         "platform_policy_updated": "Updated the platform policy",
         "platform_retention_defaults_updated": "Updated the retention defaults",
         "platform_search_connection_tested": "Tested the search connection",

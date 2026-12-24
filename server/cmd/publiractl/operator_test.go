@@ -90,3 +90,34 @@ func TestOperatorCommandsNameTheRefusedFlag(t *testing.T) {
 		t.Fatalf("audit actions = %s, want none", got)
 	}
 }
+
+func TestOperatorEnablePasswordSignIn(t *testing.T) {
+	pg := startPlatformDB(t)
+	enable := func(want string) {
+		t.Helper()
+		code, stdout, stderr := operatorCommand(t, "enable-password-sign-in")
+		if code != 0 || stdout != want+"\n" {
+			t.Fatalf("operator enable-password-sign-in = %d, %q, want %q\n%s", code, stdout, want, stderr)
+		}
+	}
+	const already = "The password sign-in to the Platform Console is on already"
+	enable(already)
+
+	if _, err := pg.DB.ExecContext(t.Context(), `
+		INSERT INTO platform_sign_in_config (google_client_id, google_client_secret_encrypted, google_client_secret_hint, password_sign_in_disabled)
+		VALUES ('123-console.apps.googleusercontent.com', 'enc:v1:k1:nonce:ciphertext', '••••••••', true)
+	`); err != nil {
+		t.Fatalf("insert platform_sign_in_config: %v", err)
+	}
+	enable("Turned the password sign-in to the Platform Console on")
+	if got := countPlatformRows(t, pg, `
+		SELECT count(*) FROM platform_sign_in_config
+		WHERE NOT password_sign_in_disabled AND google_client_id IS NOT NULL AND google_client_secret_encrypted = 'enc:v1:k1:nonce:ciphertext'
+	`); got != 1 {
+		t.Fatal("the password sign-in is still off, or the client was not kept")
+	}
+	enable(already)
+	if got := platformActions(t, pg); got != "platform_password_sign_in_enabled" {
+		t.Fatalf("audit actions = %s", got)
+	}
+}

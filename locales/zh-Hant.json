@@ -8676,6 +8676,8 @@
         "operator_unsuspended": "解除了營運人員暫停",
         "operator_updated": "更新了營運人員",
         "platform_email_settings_updated": "更新了SMTP設定",
+        "platform_password_sign_in_disabled": "停用了密碼登入",
+        "platform_password_sign_in_enabled": "啟用了密碼登入",
         "platform_policy_updated": "更新了平台政策",
         "platform_retention_defaults_updated": "更新了保留期限預設值",
         "platform_search_connection_tested": "測試了搜尋連線",

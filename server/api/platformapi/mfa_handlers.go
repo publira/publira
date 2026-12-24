@@ -391,7 +391,8 @@ func (s *platformServer) operatorMfaChallengeFor(
 // repeats every check a session does apart from the audience: the operator
 // still has to be active, hold a platform role, and hold the credentials
 // version the token was signed with, so a suspension, a lost role, or a
-// password change ends a pending challenge.
+// password change ends a pending challenge. So does turning the password
+// sign-in off, since a challenge is a password sign-in that has not finished.
 func (s *platformServer) operatorFromChallenge(
 	ctx context.Context,
 	challengeToken string,
@@ -400,6 +401,9 @@ func (s *platformServer) operatorFromChallenge(
 	challenge, ok := mfaflow.ParseChallenge(s.tokens, challengeToken, audience)
 	if !ok {
 		return operatorMfaActor{}, invalidSessionError()
+	}
+	if err := s.refusePasswordSignIn(ctx); err != nil {
+		return operatorMfaActor{}, refusalAnswer(err)
 	}
 	user, err := s.queriesFor(ctx).GetPlatformUserByPublicID(ctx, challenge.Subject)
 	if err != nil {

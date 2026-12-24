@@ -116,7 +116,7 @@ The Platform Console's session is held to the same rule, and reaches further: wh
 
 | What it does | What is placed there |
 | --- | --- |
-| Gives someone a way into the platform or a tenant that outlasts the session | Creating an operator, changing an operator's role, creating a tenant with its first admins, giving a tenant console role at once or by invitation, changing one, changing the hosts a tenant's sign-in links point at, changing the Google and Microsoft clients operators sign in through |
+| Gives someone a way into the platform or a tenant that outlasts the session | Creating an operator, changing an operator's role, creating a tenant with its first admins, giving a tenant console role at once or by invitation, changing one, changing the hosts a tenant's sign-in links point at, changing the Google and Microsoft clients operators sign in through and turning the password sign-in off or on |
 | Points the install's mail, files, or search somewhere else, or replaces a credential it holds with another service | The SMTP, storage, and search settings |
 | Takes away what protects every account, or what records what was done | The platform policy, the retention defaults |
 | Takes away what cannot be given back | Deleting a tenant, deleting a reader, deactivating an operator |

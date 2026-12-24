@@ -27,6 +27,14 @@ describe("getAuditActionOptions", () => {
     ["operator_identity_signed_in", "Signed in with Google or Microsoft"],
     ["operator_identity_unlinked", "Unlinked a Google or Microsoft account"],
     ["platform_sign_in_settings_updated", "Updated sign-in providers"],
+    [
+      "platform_password_sign_in_disabled",
+      "Turned off password sign-in to the Platform Console",
+    ],
+    [
+      "platform_password_sign_in_enabled",
+      "Turned on password sign-in to the Platform Console",
+    ],
     ["operator_mfa_enrolled", "Set up two-step verification"],
     ["operator_mfa_verified", "Verified a sign-in with two-step verification"],
     ["operator_mfa_recovery_code_used", "Signed in with a recovery code"],

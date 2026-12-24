@@ -230,6 +230,34 @@ func (s *platformServer) awaitsSignInSetup(ctx context.Context, q dbmodels.Queri
 	return len(identities) == 0, nil
 }
 
+// passwordSignInDisabled reports whether a Super admin turned the password
+// sign-in off.
+func (s *platformServer) passwordSignInDisabled(ctx context.Context, q dbmodels.Querier) (bool, error) {
+	config, err := platformsignin.Get(ctx, q)
+	if err != nil {
+		return false, s.internalDBError(ctx, "failed to read the platform sign-in settings", err)
+	}
+	return config.PasswordSignInDisabled, nil
+}
+
+// refusePasswordSignIn refuses every sign-in with a password while the
+// password sign-in is off.
+func (s *platformServer) refusePasswordSignIn(ctx context.Context) error {
+	disabled, err := s.passwordSignInDisabled(ctx, s.queriesFor(ctx))
+	if err != nil {
+		return err
+	}
+	if disabled {
+		return refused("password_sign_in_disabled", passwordSignInDisabledError())
+	}
+	return nil
+}
+
+func passwordSignInDisabledError() error {
+	return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition,
+		errors.New("the password sign-in is turned off"), rpcerrors.ReasonPasswordSignInDisabled)
+}
+
 func (s *platformServer) ListSignInProviders(
 	ctx context.Context,
 	_ *publirasplatformv1.PlatformAuthServiceListSignInProvidersRequest,
@@ -238,7 +266,7 @@ func (s *platformServer) ListSignInProviders(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to read the platform sign-in settings", err)
 	}
-	resp := &publirasplatformv1.PlatformAuthServiceListSignInProvidersResponse{}
+	resp := &publirasplatformv1.PlatformAuthServiceListSignInProvidersResponse{PasswordSignInDisabled: config.PasswordSignInDisabled}
 	if config.GoogleClientID.Valid {
 		resp.Providers = append(resp.Providers, &publirasplatformv1.PlatformAuthServiceSignInProvider{
 			Provider: publirasplatformv1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE,
@@ -508,7 +536,7 @@ func (s *platformServer) LinkIdentity(
 }
 
 // UnlinkIdentity removes the signed-in operator's link to one provider account,
-// unless it is the last way an operator without a password signs in.
+// unless it is the last way they sign in.
 func (s *platformServer) UnlinkIdentity(
 	ctx context.Context,
 	req *publirasplatformv1.PlatformAuthServiceUnlinkIdentityRequest,
@@ -540,8 +568,18 @@ func (s *platformServer) UnlinkIdentity(
 		if identityOf(identities, provider) == nil {
 			return refused("not_linked", connect.NewError(connect.CodeNotFound, "no account of this provider is linked"))
 		}
-		if len(identities) == 1 && !hasPassword(operator) {
+		if len(identities) > 1 {
+			return nil
+		}
+		if !hasPassword(operator) {
 			return refused("last_sign_in_method", connect.NewError(connect.CodeFailedPrecondition, "the operator has no password, so they keep their last linked provider"))
+		}
+		disabled, err := s.passwordSignInDisabled(ctx, q)
+		if err != nil {
+			return err
+		}
+		if disabled {
+			return refused("last_sign_in_method", connect.NewError(connect.CodeFailedPrecondition, "the password sign-in is turned off, so the operator keeps their last linked provider"))
 		}
 		return nil
 	}

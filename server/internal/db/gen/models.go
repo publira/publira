@@ -992,6 +992,7 @@ type PlatformSignInConfig struct {
 	Revision                       int64          `json:"revision"`
 	CreatedAt                      time.Time      `json:"created_at"`
 	UpdatedAt                      time.Time      `json:"updated_at"`
+	PasswordSignInDisabled         bool           `json:"password_sign_in_disabled"`
 }
 
 type PlatformSignInNonce struct {
