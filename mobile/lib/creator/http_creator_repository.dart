@@ -41,9 +41,10 @@ class HttpCreatorRepository implements CreatorRepository {
   @override
   Future<MyCreators> listMyCreators() async {
     try {
+      final accessToken = _client.requireAccessToken();
       final tenantId = await _tenants.resolve();
       final body = await pb.CreatorServiceApi(_client).listMyCreators(
-        ConnectCallContext(tenantId: tenantId),
+        ConnectCallContext(tenantId: tenantId, accessToken: accessToken),
         pb.ListMyCreatorsRequest(
           tenant: pb.TenantContext(tenantId: tenantId),
           surface: appClientSurface,
@@ -83,9 +84,10 @@ class HttpCreatorRepository implements CreatorRepository {
     String token = '',
   }) async {
     try {
+      final accessToken = _client.requireAccessToken();
       final tenantId = await _tenants.resolve();
       final body = await pb.CreatorServiceApi(_client).getMyCreatorStats(
-        ConnectCallContext(tenantId: tenantId),
+        ConnectCallContext(tenantId: tenantId, accessToken: accessToken),
         pb.GetMyCreatorStatsRequest(
           tenant: pb.TenantContext(tenantId: tenantId),
           surface: appClientSurface,
@@ -133,9 +135,10 @@ class HttpCreatorRepository implements CreatorRepository {
     String token = '',
   }) async {
     try {
+      final accessToken = _client.requireAccessToken();
       final tenantId = await _tenants.resolve();
       final body = await pb.CreatorServiceApi(_client).listMyCreatorStatements(
-        ConnectCallContext(tenantId: tenantId),
+        ConnectCallContext(tenantId: tenantId, accessToken: accessToken),
         pb.ListMyCreatorStatementsRequest(
           tenant: pb.TenantContext(tenantId: tenantId),
           surface: appClientSurface,
@@ -160,9 +163,10 @@ class HttpCreatorRepository implements CreatorRepository {
     int? limit,
   }) async {
     try {
+      final accessToken = _client.requireAccessToken();
       final tenantId = await _tenants.resolve();
       final body = await pb.CreatorServiceApi(_client).getMyCreatorStatement(
-        ConnectCallContext(tenantId: tenantId),
+        ConnectCallContext(tenantId: tenantId, accessToken: accessToken),
         pb.GetMyCreatorStatementRequest(
           tenant: pb.TenantContext(tenantId: tenantId),
           surface: appClientSurface,
@@ -216,10 +220,11 @@ class HttpCreatorRepository implements CreatorRepository {
     String token = '',
   }) async {
     try {
+      final accessToken = _client.requireAccessToken();
       final tenantId = await _tenants.resolve();
       final body = await pb.CreatorServiceApi(_client)
           .listMyCreatorEpisodeComments(
-            ConnectCallContext(tenantId: tenantId),
+            ConnectCallContext(tenantId: tenantId, accessToken: accessToken),
             pb.ListMyCreatorEpisodeCommentsRequest(
               tenant: pb.TenantContext(tenantId: tenantId),
               surface: appClientSurface,

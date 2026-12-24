@@ -910,6 +910,34 @@ void main() {
     expect(client.accessToken, 'member-token');
   });
 
+  test('requiring the access token answers the one the client holds', () {
+    final client = ConnectClient(
+      baseUrl: 'https://example.test',
+      accessToken: () => '  member-token  ',
+    );
+
+    expect(client.requireAccessToken(), 'member-token');
+  });
+
+  test('requiring the access token without a session is refused as the API '
+      'would', () {
+    final client = ConnectClient(
+      baseUrl: 'https://example.test',
+      accessToken: () => '',
+    );
+
+    expect(
+      client.requireAccessToken,
+      throwsA(
+        isA<ConnectException>().having(
+          (error) => error.code,
+          'code',
+          'unauthenticated',
+        ),
+      ),
+    );
+  });
+
   test('a call can replace the token the client holds', () async {
     late http.Request sent;
     final client = ConnectClient(

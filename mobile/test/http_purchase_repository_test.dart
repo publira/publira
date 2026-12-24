@@ -594,6 +594,44 @@ void main() {
     expect(call.headers['authorization'], 'Bearer $accessToken');
   });
 
+  test('the access stays with the reader who asked for it', () async {
+    accessToken = ConnectFixtureServer.memberAccessToken;
+
+    final read = repository().seriesEpisodeAccess(
+      ConnectFixtureServer.internalIdOf(seriesId),
+    );
+    // Another reader signs in while the tenant lookup is still in flight.
+    accessToken = 'next-token';
+    await read;
+
+    expect(
+      server
+          .requestsTo('GetSeriesEpisodeAccess')
+          .single
+          .headers['authorization'],
+      'Bearer ${ConnectFixtureServer.memberAccessToken}',
+    );
+  });
+
+  test(
+    'a guest\'s access stays a guest\'s when they sign in meanwhile',
+    () async {
+      final read = repository().seriesEpisodeAccess(
+        ConnectFixtureServer.internalIdOf(seriesId),
+      );
+      accessToken = ConnectFixtureServer.memberAccessToken;
+      await read;
+
+      expect(
+        server
+            .requestsTo('GetSeriesEpisodeAccess')
+            .single
+            .headers['authorization'],
+        isNull,
+      );
+    },
+  );
+
   test('says which grant opens each episode the reader may read', () async {
     accessToken = ConnectFixtureServer.memberAccessToken;
     server.entitledEpisodes = {

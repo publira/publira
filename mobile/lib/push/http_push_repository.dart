@@ -7,8 +7,9 @@ import 'package:publira/push/push_repository.dart';
 /// [PushRepository] backed by `publira.v1.NotificationService` on the public
 /// API.
 ///
-/// The client authorizes every call with whichever session the app holds, so a
-/// registration always names the reader who is signed in at that moment.
+/// Each call is made for the reader who is signed in when it is asked for, so
+/// a device is never registered to one who signs in while the tenant lookup is
+/// in flight. Without a session it fails and sends nothing.
 class HttpPushRepository implements PushRepository {
   const HttpPushRepository({required this._client, required this._tenants});
 
@@ -20,9 +21,10 @@ class HttpPushRepository implements PushRepository {
     required PushToken token,
     required PushPlatform platform,
   }) async {
+    final accessToken = _client.requireAccessToken();
     final tenantId = await _tenants.resolve();
     await pb.NotificationServiceApi(_client).registerPushDevice(
-      ConnectCallContext(tenantId: tenantId),
+      ConnectCallContext(tenantId: tenantId, accessToken: accessToken),
       pb.RegisterPushDeviceRequest(
         tenant: pb.TenantContext(tenantId: tenantId),
         token: token.value,
@@ -45,11 +47,12 @@ class HttpPushRepository implements PushRepository {
 
   @override
   Future<void> unregister(String token, {String? accessToken}) async {
+    final callerToken = accessToken ?? _client.requireAccessToken();
     final tenantId = await _tenants.resolve();
     await pb.NotificationServiceApi(_client).unregisterPushDevice(
       ConnectCallContext(
         tenantId: tenantId,
-        accessToken: accessToken,
+        accessToken: callerToken,
         reportsRefusedToken: accessToken == null,
       ),
       pb.UnregisterPushDeviceRequest(
