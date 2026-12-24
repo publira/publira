@@ -26,6 +26,12 @@ const (
 const (
 	// AdminAuthServiceLoginProcedure is the procedure name of the AdminAuthService's Login RPC.
 	AdminAuthServiceLoginProcedure = "/publira.admin.v1.AdminAuthService/Login"
+	// AdminAuthServiceListSignInProvidersProcedure is the procedure name of the AdminAuthService's
+	// ListSignInProviders RPC.
+	AdminAuthServiceListSignInProvidersProcedure = "/publira.admin.v1.AdminAuthService/ListSignInProviders"
+	// AdminAuthServiceLoginWithIdTokenProcedure is the procedure name of the AdminAuthService's
+	// LoginWithIdToken RPC.
+	AdminAuthServiceLoginWithIdTokenProcedure = "/publira.admin.v1.AdminAuthService/LoginWithIdToken"
 	// AdminAuthServiceLogoutProcedure is the procedure name of the AdminAuthService's Logout RPC.
 	AdminAuthServiceLogoutProcedure = "/publira.admin.v1.AdminAuthService/Logout"
 	// AdminAuthServiceRequestPasswordResetProcedure is the procedure name of the AdminAuthService's
@@ -114,6 +120,20 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     v1.File_publira_admin_v1_auth_proto.Services().ByName("AdminAuthService").Methods().ByName("Login"),
 			Procedure:  AdminAuthServiceLoginProcedure,
+		}
+	})
+	adminAuthServiceListSignInProvidersSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_admin_v1_auth_proto.Services().ByName("AdminAuthService").Methods().ByName("ListSignInProviders"),
+			Procedure:  AdminAuthServiceListSignInProvidersProcedure,
+		}
+	})
+	adminAuthServiceLoginWithIdTokenSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_admin_v1_auth_proto.Services().ByName("AdminAuthService").Methods().ByName("LoginWithIdToken"),
+			Procedure:  AdminAuthServiceLoginWithIdTokenProcedure,
 		}
 	})
 	adminAuthServiceLogoutSpec = sync.OnceValue(func() connect.Spec {
@@ -317,6 +337,15 @@ var (
 // AdminAuthServiceClient is a client for the publira.admin.v1.AdminAuthService service.
 type AdminAuthServiceClient interface {
 	Login(context.Context, *v1.AdminAuthServiceLoginRequest) (*v1.AdminAuthServiceLoginResponse, error)
+	// The providers the sign-in and invitation screens offer.
+	ListSignInProviders(context.Context, *v1.AdminAuthServiceListSignInProvidersRequest) (*v1.AdminAuthServiceListSignInProvidersResponse, error)
+	// Signs in the member of staff a provider account is linked to. It asks for
+	// no second factor of the console's own, whatever the account holds and the
+	// platform policy requires: the provider's own sign-in is where the
+	// organization asks for one. It creates no account and links none, so a
+	// provider account no active account with a console role has linked is
+	// failed_precondition with the ErrorInfo reason IDENTITY_NOT_LINKED.
+	LoginWithIdToken(context.Context, *v1.AdminAuthServiceLoginWithIdTokenRequest) (*v1.AdminAuthServiceLoginWithIdTokenResponse, error)
 	// Ends the session the request's access token holds: that token is refused
 	// from then on, until it would have expired, while the account's other
 	// sessions carry on. A request with no token, or with one that holds no
@@ -379,9 +408,9 @@ type AdminAuthServiceClient interface {
 	// failed_precondition with the MFA_LAST_REQUIRED_FACTOR reason when it is
 	// the account's last second factor and the tenant requires one of its role.
 	DeletePasskey(context.Context, *v1.AdminAuthServiceDeletePasskeyRequest) (*v1.AdminAuthServiceDeletePasskeyResponse, error)
-	// Exchanges the account's password, or proof of one of its second factors,
-	// for the step-up token the RPCs that say "Requires a recent
-	// re-authentication" ask for. Those refuse a request without a valid one
+	// Exchanges the account's password, proof of one of its second factors, or a
+	// fresh sign-in to a provider account linked to it, for the step-up token the
+	// RPCs that say "Requires a recent re-authentication" ask for. Those refuse a request without a valid one
 	// with permission_denied and the ErrorInfo reason REAUTHENTICATION_REQUIRED,
 	// which the console answers by asking its user for this proof and sending
 	// the request again.
@@ -397,6 +426,15 @@ func NewAdminAuthServiceClient(client *connect.Client) AdminAuthServiceClient {
 // AdminAuthServiceHandler is an implementation of the publira.admin.v1.AdminAuthService service.
 type AdminAuthServiceHandler interface {
 	Login(context.Context, *v1.AdminAuthServiceLoginRequest) (*v1.AdminAuthServiceLoginResponse, error)
+	// The providers the sign-in and invitation screens offer.
+	ListSignInProviders(context.Context, *v1.AdminAuthServiceListSignInProvidersRequest) (*v1.AdminAuthServiceListSignInProvidersResponse, error)
+	// Signs in the member of staff a provider account is linked to. It asks for
+	// no second factor of the console's own, whatever the account holds and the
+	// platform policy requires: the provider's own sign-in is where the
+	// organization asks for one. It creates no account and links none, so a
+	// provider account no active account with a console role has linked is
+	// failed_precondition with the ErrorInfo reason IDENTITY_NOT_LINKED.
+	LoginWithIdToken(context.Context, *v1.AdminAuthServiceLoginWithIdTokenRequest) (*v1.AdminAuthServiceLoginWithIdTokenResponse, error)
 	// Ends the session the request's access token holds: that token is refused
 	// from then on, until it would have expired, while the account's other
 	// sessions carry on. A request with no token, or with one that holds no
@@ -459,9 +497,9 @@ type AdminAuthServiceHandler interface {
 	// failed_precondition with the MFA_LAST_REQUIRED_FACTOR reason when it is
 	// the account's last second factor and the tenant requires one of its role.
 	DeletePasskey(context.Context, *v1.AdminAuthServiceDeletePasskeyRequest) (*v1.AdminAuthServiceDeletePasskeyResponse, error)
-	// Exchanges the account's password, or proof of one of its second factors,
-	// for the step-up token the RPCs that say "Requires a recent
-	// re-authentication" ask for. Those refuse a request without a valid one
+	// Exchanges the account's password, proof of one of its second factors, or a
+	// fresh sign-in to a provider account linked to it, for the step-up token the
+	// RPCs that say "Requires a recent re-authentication" ask for. Those refuse a request without a valid one
 	// with permission_denied and the ErrorInfo reason REAUTHENTICATION_REQUIRED,
 	// which the console answers by asking its user for this proof and sending
 	// the request again.
@@ -474,6 +512,8 @@ func RegisterAdminAuthServiceHandler(server *connect.Server, svc AdminAuthServic
 	adapter := adminAuthServiceHandler{svc: svc}
 	server.Register(
 		connect.Method{Spec: adminAuthServiceLoginSpec(), Handler: adapter.login},
+		connect.Method{Spec: adminAuthServiceListSignInProvidersSpec(), Handler: adapter.listSignInProviders},
+		connect.Method{Spec: adminAuthServiceLoginWithIdTokenSpec(), Handler: adapter.loginWithIdToken},
 		connect.Method{Spec: adminAuthServiceLogoutSpec(), Handler: adapter.logout},
 		connect.Method{Spec: adminAuthServiceRequestPasswordResetSpec(), Handler: adapter.requestPasswordReset},
 		connect.Method{Spec: adminAuthServiceConfirmPasswordResetSpec(), Handler: adapter.confirmPasswordReset},
@@ -510,6 +550,14 @@ type UnimplementedAdminAuthServiceHandler struct{}
 
 func (UnimplementedAdminAuthServiceHandler) Login(context.Context, *v1.AdminAuthServiceLoginRequest) (*v1.AdminAuthServiceLoginResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminAuthService.Login is not implemented")
+}
+
+func (UnimplementedAdminAuthServiceHandler) ListSignInProviders(context.Context, *v1.AdminAuthServiceListSignInProvidersRequest) (*v1.AdminAuthServiceListSignInProvidersResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminAuthService.ListSignInProviders is not implemented")
+}
+
+func (UnimplementedAdminAuthServiceHandler) LoginWithIdToken(context.Context, *v1.AdminAuthServiceLoginWithIdTokenRequest) (*v1.AdminAuthServiceLoginWithIdTokenResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminAuthService.LoginWithIdToken is not implemented")
 }
 
 func (UnimplementedAdminAuthServiceHandler) Logout(context.Context, *v1.AdminAuthServiceLogoutRequest) (*v1.AdminAuthServiceLogoutResponse, error) {
@@ -631,6 +679,22 @@ type adminAuthServiceClient struct {
 func (c *adminAuthServiceClient) Login(ctx context.Context, req *v1.AdminAuthServiceLoginRequest) (*v1.AdminAuthServiceLoginResponse, error) {
 	var res v1.AdminAuthServiceLoginResponse
 	if err := c.client.CallUnary(ctx, adminAuthServiceLoginSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminAuthServiceClient) ListSignInProviders(ctx context.Context, req *v1.AdminAuthServiceListSignInProvidersRequest) (*v1.AdminAuthServiceListSignInProvidersResponse, error) {
+	var res v1.AdminAuthServiceListSignInProvidersResponse
+	if err := c.client.CallUnary(ctx, adminAuthServiceListSignInProvidersSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminAuthServiceClient) LoginWithIdToken(ctx context.Context, req *v1.AdminAuthServiceLoginWithIdTokenRequest) (*v1.AdminAuthServiceLoginWithIdTokenResponse, error) {
+	var res v1.AdminAuthServiceLoginWithIdTokenResponse
+	if err := c.client.CallUnary(ctx, adminAuthServiceLoginWithIdTokenSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -868,6 +932,30 @@ func (h adminAuthServiceHandler) login(ctx context.Context, _ connect.Spec, stre
 		return err
 	}
 	res, err := h.svc.Login(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminAuthServiceHandler) listSignInProviders(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.AdminAuthServiceListSignInProvidersRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListSignInProviders(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminAuthServiceHandler) loginWithIdToken(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.AdminAuthServiceLoginWithIdTokenRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.LoginWithIdToken(ctx, &req)
 	if err != nil {
 		return err
 	}

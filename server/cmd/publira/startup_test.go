@@ -178,10 +178,7 @@ func TestServerServesTheAdminRoleAlone(t *testing.T) {
 		"PUBLIRA_PUBLIC_DB_URL":   unreachableDBURL("publira_public"),
 		"PUBLIRA_ADMIN_DB_URL":    pg.AdminURL,
 		"PUBLIRA_PLATFORM_DB_URL": unreachableDBURL("publira_platform"),
-		// The public and the platform API verify a sign-in provider's ID
-		// tokens, so a value they would refuse is not read here.
-		"PUBLIRA_SIGN_IN_APPLE_KEYS_URL": "not a url",
-		"PUBLIRA_PUBLIC_API_ADDR":        anyLoopbackPort,
+		"PUBLIRA_PUBLIC_API_ADDR": anyLoopbackPort,
 	}, revalidationWithoutPlatformConsole()), "server", "--role", "admin")
 	base := listenerURL(t, p, "server")
 	p.WaitReady(t, base+"/readyz")

@@ -402,21 +402,8 @@ func (s *apiServer) linkExistingAccount(ctx context.Context, txq *dbmodels.Queri
 	return txq.TakeOverUnverifiedUserByID(ctx, dbmodels.TakeOverUnverifiedUserByIDParams{
 		TenantID: tenantID,
 		ID:       user.ID,
-		Name:     nameFromClaims(claims),
+		Name:     claims.AccountName(claims.Email, maxAccountNameRunes),
 	})
-}
-
-// nameFromClaims is the name the token carries, else the local part of the
-// address it vouches for, cut to the length an account name may have.
-func nameFromClaims(claims signin.Claims) string {
-	name := claims.Name
-	if name == "" {
-		name, _, _ = strings.Cut(claims.Email, "@")
-	}
-	if runes := []rune(name); len(runes) > maxAccountNameRunes {
-		name = string(runes[:maxAccountNameRunes])
-	}
-	return name
 }
 
 // createAccountForIdentity creates the account a first sign-in stands for,
@@ -434,7 +421,7 @@ func (s *apiServer) createAccountForIdentity(
 		return dbmodels.User{}, signInRefusal{reason: "name_too_long", err: rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("name must be 100 characters or fewer"), "name")}
 	}
 	if name == "" {
-		name = nameFromClaims(claims)
+		name = claims.AccountName(claims.Email, maxAccountNameRunes)
 	}
 
 	var birthDate sql.NullTime

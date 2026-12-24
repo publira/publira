@@ -55,3 +55,8 @@ SET refresh_token_encrypted = sqlc.arg('refresh_token_encrypted'),
 WHERE tenant_id = sqlc.arg('tenant_id')
     AND id = sqlc.arg('id')
     AND refresh_token_encrypted IS NULL;
+
+-- name: DeleteUserIdentitiesForUser :exec
+DELETE FROM user_identities
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id');

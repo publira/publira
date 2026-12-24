@@ -63,8 +63,8 @@ func newIdentityEnv(t *testing.T) *identityEnv {
 	}
 	env.operators = publirasplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(transport))
 	if _, err := platformsignin.Save(context.Background(), db, slog.Default(), newTestEncryptor(t), auditlog.SystemPlatformActor, platformsignin.SaveParams{
-		Google:    &platformsignin.GoogleClient{ClientID: consoleGoogleClientID},
-		Microsoft: &platformsignin.MicrosoftClient{ClientID: consoleMicrosoftClientID, DirectoryID: consoleDirectoryID},
+		Google:    &signin.ConsoleGoogleClient{ClientID: consoleGoogleClientID},
+		Microsoft: &signin.ConsoleMicrosoftClient{ClientID: consoleMicrosoftClientID, DirectoryID: consoleDirectoryID},
 	}); err != nil {
 		t.Fatalf("save the platform's clients: %v", err)
 	}

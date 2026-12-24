@@ -65,6 +65,22 @@ func (q *Queries) CreateUserIdentity(ctx context.Context, arg CreateUserIdentity
 	return i, err
 }
 
+const DeleteUserIdentitiesForUser = `-- name: DeleteUserIdentitiesForUser :exec
+DELETE FROM user_identities
+WHERE tenant_id = $1
+    AND user_id = $2
+`
+
+type DeleteUserIdentitiesForUserParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) DeleteUserIdentitiesForUser(ctx context.Context, arg DeleteUserIdentitiesForUserParams) error {
+	_, err := q.db.ExecContext(ctx, DeleteUserIdentitiesForUser, arg.TenantID, arg.UserID)
+	return err
+}
+
 const DeleteUserIdentityForUser = `-- name: DeleteUserIdentityForUser :one
 DELETE FROM user_identities
 WHERE tenant_id = $1

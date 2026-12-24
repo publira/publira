@@ -192,15 +192,11 @@ func loadServerConfig(roles serverRoles) (serverConfig, error) {
 		return serverConfig{}, failed("failed to load config", err)
 	}
 	var cfg serverConfig
-	// The ID tokens of a sign-in provider are verified by the public API, for a
-	// reader, and by the platform API, for an operator.
-	if roles.storefront || roles.platform {
-		idTokens, err := signin.VerifierConfigFromEnv()
-		if err != nil {
-			return serverConfig{}, failed("failed to load config", err)
-		}
-		cfg.idTokens = idTokens
+	idTokens, err := signin.VerifierConfigFromEnv()
+	if err != nil {
+		return serverConfig{}, failed("failed to load config", err)
 	}
+	cfg.idTokens = idTokens
 	// A purchase in the app is confirmed, and a store's notification read, by
 	// the public API alone.
 	if roles.storefront {
@@ -349,7 +345,7 @@ func assembleServer(deps shared, cfg serverConfig, pools serverPools) (assembled
 			Logger:  logger,
 		}, platformstorage.NewStorage)}
 		adminRecorder := auditlog.NewAsync(dbmodels.New(pools.admin), pools.admin, logger)
-		adminAPI, err := adminapi.NewWithAsyncRecorder(pools.admin, dbmodels.New(pools.admin), storageProvider, logger, encryptor, smtpTester, tokens, deps.revalidate, adminRecorder, serviceTokens.web, cfg.payments, login, mail, cfg.disposableAllowed)
+		adminAPI, err := adminapi.NewWithAsyncRecorder(pools.admin, dbmodels.New(pools.admin), storageProvider, logger, encryptor, smtpTester, tokens, deps.revalidate, adminRecorder, serviceTokens.web, cfg.payments, login, mail, cfg.disposableAllowed, cfg.idTokens)
 		if err != nil {
 			return assembledServer{}, failed("failed to initialize admin api handler", err)
 		}

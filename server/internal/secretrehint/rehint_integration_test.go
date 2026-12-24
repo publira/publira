@@ -135,6 +135,12 @@ func seed(t *testing.T, pg *testutil.PostgresEnv, sealer encrypter) stored {
 		s.tenant.ID, seal(t, sealer, tenant(secretcrypto.PurposeAppleSignInPrivateKey), strings.TrimSpace(s.appleKey)))
 	exec(t, db, `INSERT INTO tenant_microsoft_sign_in_config (tenant_id, client_secret_encrypted, client_secret_hint) VALUES ($1, $2, '••••••••')`,
 		s.tenant.ID, seal(t, sealer, tenant(secretcrypto.PurposeMicrosoftSignInClientSecret), s.microsoftSecret))
+	exec(t, db, `INSERT INTO tenant_console_sign_in_config (tenant_id, google_client_id, google_client_secret_encrypted, google_client_secret_hint,
+			microsoft_client_id, microsoft_directory_id, microsoft_client_secret_encrypted, microsoft_client_secret_hint)
+		VALUES ($1, '123-console.apps.googleusercontent.com', $2, '••••••••',
+			'11111111-2222-3333-4444-555555555555', 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', $3, $4)`,
+		s.tenant.ID, seal(t, sealer, tenant(secretcrypto.PurposeConsoleGoogleClientSecret), s.consoleSecret),
+		seal(t, sealer, tenant(secretcrypto.PurposeConsoleMicrosoftClientSecret), s.microsoftSecret), secrethint.Mask(s.microsoftSecret))
 	exec(t, db, `INSERT INTO tenant_google_play_config (tenant_id, service_account_email, service_account_key_encrypted, service_account_key_hint)
 		VALUES ($1, 'play@example.iam.gserviceaccount.com', $2, '••••••••4567')`,
 		s.tenant.ID, seal(t, sealer, tenant(secretcrypto.PurposeGooglePlayServiceAccountKey), `{"type":"service_account","private_key_id":"0123456789abcdef0123456789abcdef01234567"}`))
@@ -173,6 +179,8 @@ func hints(t *testing.T, db *sql.DB, tenantID uuid.UUID) map[string]string {
 		{"tenant_app_store_config", `SELECT private_key_hint FROM tenant_app_store_config WHERE tenant_id = $1`},
 		{"tenant_apple_sign_in_config", `SELECT private_key_hint FROM tenant_apple_sign_in_config WHERE tenant_id = $1`},
 		{"tenant_microsoft_sign_in_config", `SELECT client_secret_hint FROM tenant_microsoft_sign_in_config WHERE tenant_id = $1`},
+		{"tenant_console_sign_in_config.google", `SELECT google_client_secret_hint FROM tenant_console_sign_in_config WHERE tenant_id = $1`},
+		{"tenant_console_sign_in_config.microsoft", `SELECT microsoft_client_secret_hint FROM tenant_console_sign_in_config WHERE tenant_id = $1`},
 		{"tenant_google_play_config", `SELECT service_account_key_hint FROM tenant_google_play_config WHERE tenant_id = $1`},
 		{"tenant_webhook_endpoints", `SELECT secret_hint FROM tenant_webhook_endpoints WHERE tenant_id = $1`},
 	} {
@@ -206,6 +214,7 @@ func TestRunDerivesEveryHintAgain(t *testing.T) {
 		"tenant_inbound_email_config":     {Rewritten: 1},
 		"tenant_app_store_config":         {Rewritten: 1},
 		"tenant_apple_sign_in_config":     {Rewritten: 1},
+		"tenant_console_sign_in_config":   {Rewritten: 1, Current: 1},
 		"tenant_microsoft_sign_in_config": {Rewritten: 1},
 		"tenant_google_play_config":       {Current: 1},
 		"tenant_webhook_endpoints":        {Current: 1},
@@ -216,20 +225,22 @@ func TestRunDerivesEveryHintAgain(t *testing.T) {
 
 	got := hints(t, pg.DB, s.tenant.ID)
 	wantHints := map[string]string{
-		"platform_sign_in_config.google":       secrethint.Mask(s.consoleSecret),
-		"platform_sign_in_config.microsoft":    secrethint.Mask(s.microsoftSecret),
-		"tenant_payment_config.api_key":        "••••••••abcd",
-		"tenant_payment_config.api_secret":     "••••••••side",
-		"tenant_payment_config.merchant_id":    "123456789",
-		"tenant_payment_providers.api_key":     "••••••••abcd",
-		"tenant_payment_providers.api_secret":  "••••••••side",
-		"tenant_payment_providers.merchant_id": "123456789",
-		"tenant_inbound_email_config.api_key":  "re_••••••••wxyz",
-		"tenant_app_store_config":              secrethint.PrivateKey(s.appStoreKey),
-		"tenant_apple_sign_in_config":          secrethint.PrivateKey(s.appleKey),
-		"tenant_microsoft_sign_in_config":      secrethint.Mask(s.microsoftSecret),
-		"tenant_google_play_config":            "••••••••4567",
-		"tenant_webhook_endpoints":             "whsec_••••••••mnop",
+		"platform_sign_in_config.google":          secrethint.Mask(s.consoleSecret),
+		"platform_sign_in_config.microsoft":       secrethint.Mask(s.microsoftSecret),
+		"tenant_payment_config.api_key":           "••••••••abcd",
+		"tenant_payment_config.api_secret":        "••••••••side",
+		"tenant_payment_config.merchant_id":       "123456789",
+		"tenant_payment_providers.api_key":        "••••••••abcd",
+		"tenant_payment_providers.api_secret":     "••••••••side",
+		"tenant_payment_providers.merchant_id":    "123456789",
+		"tenant_inbound_email_config.api_key":     "re_••••••••wxyz",
+		"tenant_app_store_config":                 secrethint.PrivateKey(s.appStoreKey),
+		"tenant_apple_sign_in_config":             secrethint.PrivateKey(s.appleKey),
+		"tenant_console_sign_in_config.google":    secrethint.Mask(s.consoleSecret),
+		"tenant_console_sign_in_config.microsoft": secrethint.Mask(s.microsoftSecret),
+		"tenant_microsoft_sign_in_config":         secrethint.Mask(s.microsoftSecret),
+		"tenant_google_play_config":               "••••••••4567",
+		"tenant_webhook_endpoints":                "whsec_••••••••mnop",
 	}
 	if !maps.Equal(got, wantHints) {
 		t.Fatalf("hints = %v, want %v", got, wantHints)
@@ -282,8 +293,8 @@ func TestRunLeavesTheHintOfWhatNoKeyOpens(t *testing.T) {
 	if c := report.Tables["tenant_app_store_config"]; c.Rewritten != 1 {
 		t.Fatalf("tenant_app_store_config = %+v, want its hint rewritten", c)
 	}
-	if n := report.Unreadable(); n != 9 {
-		t.Fatalf("unreadable = %d, want the 9 other secrets", n)
+	if n := report.Unreadable(); n != 11 {
+		t.Fatalf("unreadable = %d, want the 11 other secrets", n)
 	}
 	got := hints(t, pg.DB, s.tenant.ID)
 	if got["tenant_payment_providers.api_key"] != "a_0123456789_••••" || got["tenant_apple_sign_in_config"] != "••••••••wIBAQQg" {

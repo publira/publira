@@ -114,7 +114,7 @@ func (s *platformServer) verifyProviderAccount(ctx context.Context, token *publi
 	}
 	claims, err := platformsignin.Verify(ctx, s.idTokens, config, provider, rawToken, nonce)
 	switch {
-	case errors.Is(err, platformsignin.ErrNoClient):
+	case errors.Is(err, signin.ErrNoClient):
 		return providerAccount{}, refused("provider_not_registered", connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err))
 	case errors.Is(err, signin.ErrKeysUnavailable):
 		return providerAccount{}, refused("provider_keys_unavailable", connect.NewError(connect.CodeUnavailable, "the provider cannot be reached"))

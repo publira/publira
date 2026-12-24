@@ -885,13 +885,16 @@ RETURNING *;
 -- set by someone who had not proved the address, to the person who has just
 -- proved it by following a link mailed to it. The name and the password are
 -- replaced with theirs: whoever set the old ones never proved the address was
--- theirs, and could otherwise sign in beside its owner. Confirming the address
--- through a sign-up's own link does not prove the password, so an account in
--- that state is handed over too.
+-- theirs, and could otherwise sign in beside its owner. No password leaves the
+-- account without one, for a person who signs in through a provider.
+-- Confirming the address through a sign-up's own link does not prove the
+-- password, so an account in that state is handed over too.
 UPDATE users
 SET name = sqlc.arg('name'),
-    password_hash = sqlc.arg('password_hash'),
-    password_proven_at = NOW(),
+    password_hash = sqlc.narg('password_hash'),
+    password_proven_at = CASE
+        WHEN sqlc.narg('password_hash')::text IS NOT NULL THEN NOW()
+    END,
     email_verified_at = NOW(),
     email_undeliverable_at = NULL,
     status = CASE

@@ -725,6 +725,18 @@ A Microsoft token may come from a work or school account of any directory or fro
 
 An Apple sign-in or link may carry its authorization code. `publira worker` exchanges it at `https://appleid.apple.com/auth/token` for a refresh token the link keeps, sealed, and revokes that token at `https://appleid.apple.com/auth/revoke` when the link or the account is deleted (`apple_sign_in_code_exchange` / `apple_sign_in_token_revoke` outbox events).
 
+### Sign in to the tenant console with Google and Microsoft
+
+A tenant's staff sign in with the Google and Microsoft clients its readers do, or with clients of the console's own, which an Administrator registers with `TenantSettingsService.UpdateTenantConsoleSignInSettings`: a Google OAuth client ID, and the application (client) ID of a Microsoft app registration with the directory (tenant) ID it belongs to. A console-only client replaces the readers' one of the same provider, whose tokens the console then refuses. Each may carry its client secret, sealed with `PUBLIRA_SECRET_ENCRYPTION_KEYS`, which verifying an ID token does not take. Whether the Google client is **Internal**, and so admits the accounts of one Google Workspace alone, is set at Google.
+
+| Item | Value |
+| --- | --- |
+| Providers | `AdminAuthService.ListSignInProviders` answers the public IDs of the client in use for each provider. Of the readers' Google clients, only the web one is used |
+| Sign-in | `AdminAuthService.LoginWithIdToken` verifies the token as the storefront's does, against the client in use, and signs in the active member of staff whose account the provider account is linked to, from an invitation or on the site. It never looks an account up by address and never creates one: every other account is `failed_precondition` with the reason `IDENTITY_NOT_LINKED`. With a console-only Microsoft client, a token whose `tid` is not the registered directory is `unauthenticated` |
+| Second factor | Not asked for: the provider's own applies. The platform's requirement of two-step verification for Administrators keeps applying to the password sign-in |
+| Invitation | `AcceptTenantAdminInvitation` takes a fresh ID token in place of a name and a password, and links the provider account to the account the invitation lands on. An account created that way has no password. Taking over an account whose credentials nobody had proven also removes the provider accounts and the site passkeys it held |
+| Re-authentication | `Reauthenticate` takes a fresh ID token of a linked account in place of a password or a second factor |
+
 ### Sign in to the Platform Console with Google and Microsoft
 
 Operators sign in through clients of the platform's own, which a Super admin registers with `PlatformSignInSettingsService.UpdatePlatformSignInSettings`: a Google OAuth client ID, and the application (client) ID of a Microsoft app registration with the directory (tenant) ID it belongs to. Each may carry its client secret, sealed with `PUBLIRA_SECRET_ENCRYPTION_KEYS`, which verifying an ID token does not take. A provider is offered while its client is registered, and `PlatformAuthService.ListSignInProviders` answers the public IDs. Whether the Google client is **Internal**, and so admits the accounts of one Google Workspace alone, is set at Google.

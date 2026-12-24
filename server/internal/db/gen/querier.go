@@ -143,9 +143,10 @@ type Querier interface {
 	// set by someone who had not proved the address, to the person who has just
 	// proved it by following a link mailed to it. The name and the password are
 	// replaced with theirs: whoever set the old ones never proved the address was
-	// theirs, and could otherwise sign in beside its owner. Confirming the address
-	// through a sign-up's own link does not prove the password, so an account in
-	// that state is handed over too.
+	// theirs, and could otherwise sign in beside its owner. No password leaves the
+	// account without one, for a person who signs in through a provider.
+	// Confirming the address through a sign-up's own link does not prove the
+	// password, so an account in that state is handed over too.
 	ClaimUnprovenUserByID(ctx context.Context, arg ClaimUnprovenUserByIDParams) (User, error)
 	// Takes up the oldest request no worker is building: one never claimed, or
 	// one whose claim is older than stale_before, which a worker that died
@@ -1004,6 +1005,7 @@ type Querier interface {
 	DeleteUserDataExportsAcrossTenants(ctx context.Context, ids []uuid.UUID) (int64, error)
 	DeleteUserEmailChangeTokensByUserID(ctx context.Context, arg DeleteUserEmailChangeTokensByUserIDParams) error
 	DeleteUserEmailVerificationTokensByUserID(ctx context.Context, arg DeleteUserEmailVerificationTokensByUserIDParams) error
+	DeleteUserIdentitiesForUser(ctx context.Context, arg DeleteUserIdentitiesForUserParams) error
 	DeleteUserIdentityForUser(ctx context.Context, arg DeleteUserIdentityForUserParams) (UserIdentity, error)
 	DeleteUserMfaRecoveryCodesByUserID(ctx context.Context, arg DeleteUserMfaRecoveryCodesByUserIDParams) error
 	DeleteUserMfaTotpByUserID(ctx context.Context, arg DeleteUserMfaTotpByUserIDParams) error
@@ -1906,6 +1908,9 @@ type Querier interface {
 	// The copy a reader in locale is served, picked by
 	// tenant_config_translation_for. No row when the tenant has written none.
 	GetTenantConfigTranslationFor(ctx context.Context, arg GetTenantConfigTranslationForParams) (TenantConfigTranslation, error)
+	// Returns no rows for a tenant that has saved nothing, which reads as no
+	// console-only client registered.
+	GetTenantConsoleSignInConfig(ctx context.Context, tenantID uuid.UUID) (TenantConsoleSignInConfig, error)
 	// Returns no rows for a tenant that has saved nothing, which reads as nothing
 	// excluded.
 	GetTenantCrawlerSettings(ctx context.Context, tenantID uuid.UUID) (TenantCrawlerSetting, error)
@@ -2345,6 +2350,10 @@ type Querier interface {
 	// first close that counts it, and one it shared with no one stays so.
 	InsertRoyaltyStatementSubscriptionPayments(ctx context.Context, arg InsertRoyaltyStatementSubscriptionPaymentsParams) error
 	InsertTenantCommunityLimitOverrides(ctx context.Context, arg InsertTenantCommunityLimitOverridesParams) (TenantCommunityLimitOverride, error)
+	// No ON CONFLICT clause: an absent row leaves LockTenantConsoleSignInConfig
+	// nothing to lock, so a losing racer must fail on the primary key rather than
+	// overwrite the row the winner just created.
+	InsertTenantConsoleSignInConfig(ctx context.Context, arg InsertTenantConsoleSignInConfigParams) (TenantConsoleSignInConfig, error)
 	InsertTenantCrawlerSettings(ctx context.Context, arg InsertTenantCrawlerSettingsParams) (TenantCrawlerSetting, error)
 	// The entries arrive validated, lowercased, and without duplicates.
 	InsertTenantEmailRejectionEntries(ctx context.Context, arg InsertTenantEmailRejectionEntriesParams) error
@@ -4667,6 +4676,9 @@ type Querier interface {
 	// A locale with no row has nothing to lock, and its first save inserts it
 	// through the upsert.
 	LockTenantConfigTranslation(ctx context.Context, arg LockTenantConfigTranslationParams) (TenantConfigTranslation, error)
+	// Reads the row for update, so the revision a save compares against, and the
+	// stored secrets it carries forward, cannot change before the write.
+	LockTenantConsoleSignInConfig(ctx context.Context, tenantID uuid.UUID) (TenantConsoleSignInConfig, error)
 	LockTenantCrawlerSettings(ctx context.Context, tenantID uuid.UUID) (TenantCrawlerSetting, error)
 	// Serializes, for the rest of the caller's transaction, a change of the
 	// currency a tenant sells in against every write of a price checked against
@@ -5962,6 +5974,9 @@ type Querier interface {
 	UpdateTenantAdminInvitationForResend(ctx context.Context, arg UpdateTenantAdminInvitationForResendParams) (TenantAdminInvitation, error)
 	UpdateTenantCoinConfig(ctx context.Context, arg UpdateTenantCoinConfigParams) (TenantCoinConfig, error)
 	UpdateTenantCommunityLimitOverrides(ctx context.Context, arg UpdateTenantCommunityLimitOverridesParams) (TenantCommunityLimitOverride, error)
+	// Writes every value over the existing row. The revision moves with every
+	// write, which is what makes a save based on an earlier read detectable.
+	UpdateTenantConsoleSignInConfig(ctx context.Context, arg UpdateTenantConsoleSignInConfigParams) (TenantConsoleSignInConfig, error)
 	UpdateTenantCrawlerSettings(ctx context.Context, arg UpdateTenantCrawlerSettingsParams) (TenantCrawlerSetting, error)
 	// The default and the set it belongs to are written in one statement, so the
 	// CHECK that the set holds the default sees them together and neither can be

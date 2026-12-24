@@ -551,6 +551,92 @@ message UpdateTenantSignInSettingsResponse {
   TenantSignInSettings settings = 1;
 }
 
+// The Google client only the tenant console signs in with. Whether it admits
+// only the accounts of the tenant's own organization is the consent screen's
+// user type, Internal, chosen at Google.
+message TenantConsoleGoogleSignInClient {
+  // The OAuth client ID, ending in .apps.googleusercontent.com. Empty while
+  // none is registered, and the console signs in with the web client of
+  // TenantGoogleSignInSettings then.
+  string client_id = 1;
+  bool client_secret_configured = 2;
+  // The end of the stored secret, masked. Empty when none is stored.
+  string client_secret_hint = 3;
+}
+
+// The Microsoft Entra app registration only the tenant console signs in with.
+message TenantConsoleMicrosoftSignInClient {
+  // The application (client) ID, a UUID. Empty while none is registered, and
+  // the console signs in with TenantMicrosoftSignInSettings' client then.
+  string client_id = 1;
+  // The directory (tenant) ID, a UUID. Only accounts of this directory sign in.
+  string directory_id = 2;
+  bool client_secret_configured = 3;
+  // As TenantConsoleGoogleSignInClient.client_secret_hint.
+  string client_secret_hint = 4;
+}
+
+// The clients only the tenant console signs its staff in with. Both are
+// optional.
+message TenantConsoleSignInSettings {
+  TenantConsoleGoogleSignInClient google = 1;
+  TenantConsoleMicrosoftSignInClient microsoft = 2;
+  // Version of the settings row these values were read at. It moves with every
+  // write. Zero says nothing is saved yet.
+  int64 revision = 3;
+}
+
+message GetTenantConsoleSignInSettingsRequest {
+  publira.types.v1.TenantContext tenant = 1;
+}
+
+message GetTenantConsoleSignInSettingsResponse {
+  TenantConsoleSignInSettings settings = 1;
+}
+
+message TenantConsoleGoogleSignInClientUpdate {
+  // Empty removes the client, its secret included.
+  string client_id = 1;
+  // SECRET_UPDATE_MODE_UNSPECIFIED and SECRET_UPDATE_MODE_UNCHANGED keep the
+  // stored secret, and only for the client ID it was saved with; a save naming
+  // another one is refused with a violation of client_secret until it states
+  // the secret again or clears it.
+  SecretUpdateMode client_secret_update_mode = 2;
+  // Optional: verifying an ID token does not take it.
+  string client_secret = 3;
+}
+
+message TenantConsoleMicrosoftSignInClientUpdate {
+  // Empty removes the client, its directory and its secret included.
+  string client_id = 1;
+  // Required with a client_id. A Microsoft account is linked under the
+  // directory it belongs to, so none linked under another one signs in to the
+  // console while the client is registered.
+  string directory_id = 2;
+  // As TenantConsoleGoogleSignInClientUpdate.client_secret_update_mode.
+  SecretUpdateMode client_secret_update_mode = 3;
+  // Optional, as TenantConsoleGoogleSignInClientUpdate.client_secret is.
+  string client_secret = 4;
+}
+
+message UpdateTenantConsoleSignInSettingsRequest {
+  publira.types.v1.TenantContext tenant = 1;
+  // A client left absent is kept as it is stored. Removing one leaves the
+  // accounts linked through it linked, and the console goes back to the client
+  // readers sign in with.
+  TenantConsoleGoogleSignInClientUpdate google = 2;
+  TenantConsoleMicrosoftSignInClientUpdate microsoft = 3;
+  // Required: the revision the request was derived from, as read from
+  // TenantConsoleSignInSettings.revision. Zero states that nothing is expected
+  // to be saved yet. The write is refused with failed_precondition when the
+  // stored row moved on.
+  int64 expected_revision = 4;
+}
+
+message UpdateTenantConsoleSignInSettingsResponse {
+  TenantConsoleSignInSettings settings = 1;
+}
+
 // A tenant's own retention periods, in whole days. An absent field follows the
 // platform default; a present one is in the range RetentionPeriods states for
 // its field, and may be longer or shorter than that default.
@@ -946,6 +1032,14 @@ service TenantSettingsService {
   // Requires a recent re-authentication.
   // Minimum role: tenant_admin.
   rpc UpdateTenantSignInSettings(UpdateTenantSignInSettingsRequest) returns (UpdateTenantSignInSettingsResponse) {}
+  // Minimum role: tenant_admin.
+  rpc GetTenantConsoleSignInSettings(GetTenantConsoleSignInSettingsRequest) returns (GetTenantConsoleSignInSettingsResponse) {}
+  // Whoever holds the client a member signs in through is handed ID tokens that
+  // sign in as them.
+  //
+  // Requires a recent re-authentication.
+  // Minimum role: tenant_admin.
+  rpc UpdateTenantConsoleSignInSettings(UpdateTenantConsoleSignInSettingsRequest) returns (UpdateTenantConsoleSignInSettingsResponse) {}
   // Minimum role: tenant_auditor.
   rpc GetTenantRetentionSettings(GetTenantRetentionSettingsRequest) returns (GetTenantRetentionSettingsResponse) {}
   // Minimum role: tenant_admin.

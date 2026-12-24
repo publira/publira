@@ -23,7 +23,6 @@ import (
 	"github.com/publira/publira/server/internal/mailguard"
 	"github.com/publira/publira/server/internal/platformpolicy"
 	"github.com/publira/publira/server/internal/platformsearch"
-	"github.com/publira/publira/server/internal/platformsignin"
 	"github.com/publira/publira/server/internal/platformstorage"
 	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
@@ -59,7 +58,7 @@ type platformServer struct {
 	// login bounds how often a password may be tried at sign-in.
 	login *loginguard.Guard
 	// idTokens checks the ID tokens operators sign in with.
-	idTokens platformsignin.Verifier
+	idTokens signin.TokenVerifier
 	// exportRows is the most entries one export reads: csvexport.MaxRows, or
 	// fewer in a test that reaches the bound.
 	exportRows int

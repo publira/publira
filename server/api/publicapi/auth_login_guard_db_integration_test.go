@@ -20,6 +20,7 @@ import (
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
+	"github.com/publira/publira/server/internal/signin"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -184,7 +185,7 @@ func TestDBLoginSharesTheAccountAllowanceWithTheTenantConsole(t *testing.T) {
 	adminDB := env.PG.OpenAdminDB(t)
 	recorder := auditlog.NewAsync(dbmodels.New(adminDB), adminDB, slog.Default())
 	t.Cleanup(recorder.Close)
-	adminAPI, err := adminapi.NewWithAsyncRecorder(adminDB, dbmodels.New(adminDB), &testStorageProvider{}, slog.Default(), nil, nil, testutil.TokenManager(), nil, recorder, nil, nil, login, openMailGuard(), nil)
+	adminAPI, err := adminapi.NewWithAsyncRecorder(adminDB, dbmodels.New(adminDB), &testStorageProvider{}, slog.Default(), nil, nil, testutil.TokenManager(), nil, recorder, nil, nil, login, openMailGuard(), nil, signin.VerifierConfig{})
 	if err != nil {
 		t.Fatalf("new admin handler: %v", err)
 	}

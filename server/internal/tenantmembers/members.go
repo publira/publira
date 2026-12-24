@@ -19,9 +19,11 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/dberr"
 	"github.com/publira/publira/server/internal/fielderr"
+	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/pagination"
 	"github.com/publira/publira/server/internal/publicid"
 	"github.com/publira/publira/server/internal/tenantlock"
+	"github.com/publira/publira/server/internal/tenantwebauthn"
 )
 
 // The fields a refusal names, spelled as the Connect requests spell them.
@@ -506,7 +508,10 @@ type AccountParams struct {
 	Name     string
 	// Password is hashed as given.
 	Password string
-	Role     string
+	// WithoutPassword creates the account with none, for a caller that links it
+	// to a provider account in the same transaction. Password is not read.
+	WithoutPassword bool
+	Role            string
 }
 
 // Validate refuses p without reading anything.
@@ -517,14 +522,36 @@ func (p AccountParams) Validate() error {
 	if strings.TrimSpace(p.Name) == "" {
 		return invalid(FieldName, ErrNameRequired)
 	}
-	if strings.TrimSpace(p.Password) == "" {
-		return invalid(FieldPassword, ErrPasswordRequired)
-	}
-	if err := auth.CheckNewPassword(p.Password); err != nil {
-		return invalid(FieldPassword, err)
+	if err := checkNewPassword(p.Password, p.WithoutPassword); err != nil {
+		return err
 	}
 	_, err := normalizeRole(p.Role)
 	return err
+}
+
+func checkNewPassword(password string, without bool) error {
+	if without {
+		return nil
+	}
+	if strings.TrimSpace(password) == "" {
+		return invalid(FieldPassword, ErrPasswordRequired)
+	}
+	if err := auth.CheckNewPassword(password); err != nil {
+		return invalid(FieldPassword, err)
+	}
+	return nil
+}
+
+// hashNewPassword is what password_hash holds for password, NULL without one.
+func hashNewPassword(password string, without bool) (sql.NullString, error) {
+	if without {
+		return sql.NullString{}, nil
+	}
+	hash, err := auth.HashPassword(password)
+	if err != nil {
+		return sql.NullString{}, fmt.Errorf("hash password: %w", err)
+	}
+	return sql.NullString{String: hash, Valid: true}, nil
 }
 
 // CreateAccount creates the user inside tx, active and with its email marked
@@ -539,9 +566,9 @@ func CreateAccount(ctx context.Context, tx *sql.Tx, p AccountParams) (Member, er
 	role, _ := NormalizeRole(p.Role)
 	q := dbmodels.New(tx)
 
-	passwordHash, err := auth.HashPassword(p.Password)
+	passwordHash, err := hashNewPassword(p.Password, p.WithoutPassword)
 	if err != nil {
-		return Member{}, fmt.Errorf("hash password: %w", err)
+		return Member{}, err
 	}
 	userID, err := uuid.NewV7()
 	if err != nil {
@@ -553,11 +580,11 @@ func CreateAccount(ctx context.Context, tx *sql.Tx, p AccountParams) (Member, er
 			TenantID:     uuid.NullUUID{UUID: p.TenantID, Valid: true},
 			PublicID:     publicID,
 			Email:        email,
-			PasswordHash: sql.NullString{String: passwordHash, Valid: true},
+			PasswordHash: passwordHash,
 			Name:         strings.TrimSpace(p.Name),
 			// The administrator who chose the password is trusted with the
 			// address, which is what marks it confirmed below.
-			PasswordProvenAt: sql.NullTime{Time: time.Now(), Valid: true},
+			PasswordProvenAt: sql.NullTime{Time: time.Now(), Valid: passwordHash.Valid},
 		})
 	})
 	if err != nil {
@@ -662,6 +689,10 @@ type ClaimParams struct {
 	// does not hold, and are required then. They are not read otherwise.
 	Name     string
 	Password string
+	// WithoutPassword leaves such an account with no password, for a caller that
+	// links it to a provider account in the same transaction. Password is not
+	// read.
+	WithoutPassword bool
 }
 
 // ClaimInvited readies an existing account for the console role an invitation
@@ -669,7 +700,9 @@ type ClaimParams struct {
 // mailed to its address. An account an administrator suspended is refused with
 // [ErrAccountSuspended]. One [CredentialsProven] does not accept is handed
 // over as it requires: Name and Password replace its own, the address and the
-// password are marked proven, and anything signed for it before stops working.
+// password are marked proven, anything signed for it before stops working, and
+// the provider accounts and site passkeys whoever held it could sign in with
+// are taken off it.
 // The role itself is the caller's to grant.
 func ClaimInvited(ctx context.Context, tx *sql.Tx, p ClaimParams) (dbmodels.User, error) {
 	user, err := lockAccount(ctx, tx, p.TenantID, p.UserID)
@@ -696,26 +729,47 @@ func ClaimInvited(ctx context.Context, tx *sql.Tx, p ClaimParams) (dbmodels.User
 	if name == "" {
 		return dbmodels.User{}, invalid(FieldName, ErrNameRequired)
 	}
-	if strings.TrimSpace(p.Password) == "" {
-		return dbmodels.User{}, invalid(FieldPassword, ErrPasswordRequired)
+	if err := checkNewPassword(p.Password, p.WithoutPassword); err != nil {
+		return dbmodels.User{}, err
 	}
-	if err := auth.CheckNewPassword(p.Password); err != nil {
-		return dbmodels.User{}, invalid(FieldPassword, err)
-	}
-	passwordHash, err := auth.HashPassword(p.Password)
+	passwordHash, err := hashNewPassword(p.Password, p.WithoutPassword)
 	if err != nil {
-		return dbmodels.User{}, fmt.Errorf("hash password: %w", err)
+		return dbmodels.User{}, err
 	}
 	user, err = q.ClaimUnprovenUserByID(ctx, dbmodels.ClaimUnprovenUserByIDParams{
 		TenantID:     p.TenantID,
 		ID:           user.ID,
 		Name:         name,
-		PasswordHash: sql.NullString{String: passwordHash, Valid: true},
+		PasswordHash: passwordHash,
 	})
 	if err != nil {
 		return dbmodels.User{}, fmt.Errorf("claim unproven user: %w", err)
 	}
+	if err := dropWaysIn(ctx, q, p.TenantID, user.ID); err != nil {
+		return dbmodels.User{}, err
+	}
 	return user, nil
+}
+
+// dropWaysIn takes every provider account and site passkey off userID. A
+// provider account signs in to the console too, and a passkey to the site,
+// where another provider account can be linked. A console passkey stays: it is
+// no way in without the password.
+func dropWaysIn(ctx context.Context, q *dbmodels.Queries, tenantID, userID uuid.UUID) error {
+	if err := outbox.QueueAppleSignInTokenRevocationsForUser(ctx, q, tenantID, userID); err != nil {
+		return err
+	}
+	if err := q.DeleteUserIdentitiesForUser(ctx, dbmodels.DeleteUserIdentitiesForUserParams{TenantID: tenantID, UserID: userID}); err != nil {
+		return fmt.Errorf("delete linked identities: %w", err)
+	}
+	if _, err := q.DeleteUserWebauthnCredentialsByUserID(ctx, dbmodels.DeleteUserWebauthnCredentialsByUserIDParams{
+		TenantID:     tenantID,
+		UserID:       userID,
+		RelyingParty: tenantwebauthn.KindSite,
+	}); err != nil {
+		return fmt.Errorf("delete site passkeys: %w", err)
+	}
+	return nil
 }
 
 // FindByEmail reads the user of the tenant rawEmail names, with the highest
