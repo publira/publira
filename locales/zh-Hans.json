@@ -8834,7 +8834,8 @@
         "request_again": "发送重设邮件",
         "submit": "设置新密码",
         "title": "设置新密码",
-        "to_login": "前往登录"
+        "to_login": "前往登录",
+        "provider_description": "您也可以不设置密码，直接使用已有的账户登录此控制台。"
       },
       "errors": {
         "new_password_required": "请输入新密码。",
@@ -8869,6 +8870,15 @@
         "setup_done": "管理员账户已创建。请使用该账户登录。",
         "submit": "登录",
         "title": "登录"
+      },
+      "providers": {
+        "continue": "通过{$provider}继续",
+        "divider": "或",
+        "failed": "无法确认您的{$provider}登录。请重试。",
+        "linked_elsewhere": "此{$provider}账户已关联到另一位运营人员。请使用其他账户。",
+        "not_linked": "此{$provider}账户无法登录此控制台。如果您有密码，请使用密码登录，然后在“账户”中关联该账户。",
+        "set_up": "您的账户已准备就绪。请使用{$provider}登录。",
+        "unavailable": "目前无法使用{$provider}登录。"
       },
       "mfa": {
         "title": "两步验证",
@@ -9071,7 +9081,8 @@
       "tenants_list_label": "租户列表",
       "tenants_section": "租户",
       "users_label": "用户",
-      "webpush_label": "Web Push"
+      "webpush_label": "Web Push",
+      "sign_in_label": "登录"
     },
     "not_found": {
       "description": "该对象可能已被删除，或URL已变更。请改从列表中选择。",
@@ -9262,6 +9273,29 @@
         "disable_required": "在该平台要求启用两步验证期间，无法关闭两步验证。",
         "load_failed": "无法读取两步验证的状态。"
       },
+      "linked": {
+        "title": "关联账户",
+        "description": "可用于登录此控制台的Google和Microsoft账户。",
+        "load_failed": "无法读取关联账户。请稍后重试。",
+        "not_linked": "未关联",
+        "linked_at": "关联于{$date}",
+        "link": "关联",
+        "link_aria": "关联{$provider}",
+        "link_title": "关联{$provider}账户",
+        "link_description": "要关联{$email}，请先确认身份。关联后即可使用该账户登录此控制台。",
+        "link_description_no_email": "要关联刚刚登录的{$provider}账户，请先确认身份。关联后即可使用该账户登录此控制台。",
+        "link_expired": "操作超时，未关联任何账户。请重新开始。",
+        "linked": "已关联{$provider}账户。现在也可以使用{$provider}登录。",
+        "already_linked": "您的账户已关联了一个{$provider}账户。如需关联其他账户，请先解除现有关联。",
+        "unlink": "解除关联",
+        "unlink_aria": "解除与{$provider}的关联",
+        "unlink_title": "要解除与{$provider}的关联吗？",
+        "unlink_description": "要解除与{$provider}账户的关联，请先确认身份。解除后将无法再使用该账户登录此控制台。",
+        "unlinked": "已解除与{$provider}账户的关联。",
+        "last_method": "您的账户没有密码，因此无法解除最后一个关联的账户。如需解除，请先设置密码。",
+        "unconfirmed": "无法确认身份。请使用已关联的账户登录。",
+        "failed": "无法更改关联账户。请稍后重试。"
+      },
       "password": "密码",
       "password_change": "变更",
       "password_change_confirm": "确认新密码",
@@ -9303,7 +9337,10 @@
       "username_help": "如果中继服务器不需要凭据，请留空。留空时将不经身份验证发送邮件。",
       "username_required_with_password": "使用密码时需要填写用户名。请输入用户名；如需不经身份验证发送，请删除密码。",
       "username_requires_tls": "要使用用户名进行身份验证，请将加密方式设为TLS或STARTTLS：选择“无”时，密码将以未加密的形式发送。如需不经身份验证发送，请清空用户名。",
-      "wrong_password": "密码不正确。"
+      "wrong_password": "密码不正确。",
+      "password_change_needs_password": "您的账户没有可变更的密码。设置密码后，也可以用密码登录。",
+      "email_change_needs_password": "更改邮箱地址需要输入密码，但您的账户没有密码。请先设置密码。",
+      "set_password_link": "设置密码"
     },
     "help_links": {
       "custom_base_url_help": "绝对HTTP或HTTPS URL（例如https://docs.example.com），或此主机上的路径（例如/help）。不能包含用户名、密码、查询或片段。",
@@ -9807,6 +9844,38 @@
         "subject_invalid": "请输入包含一个电子邮件地址的mailto: URI（例如mailto:push@example.com），或https:// URL（例如https://example.com/contact）。"
       }
     },
+    "sign_in": {
+      "title": "运营人员登录",
+      "description": "让运营人员除密码外，还可以使用Google或Microsoft登录此控制台。登录页面会显示已在此处注册客户端的提供商。",
+      "super_admin_only": "只有超级管理员才能变更此内容。您只有只读权限。",
+      "registered": "已注册",
+      "not_registered": "未注册",
+      "callback_url": "回调URL",
+      "copy_callback_url": "复制回调URL",
+      "saved": "客户端已保存。",
+      "removed": "客户端已移除。",
+      "remove": "移除",
+      "remove_title": "要移除{$provider}客户端吗？",
+      "remove_description": "运营人员将无法再使用{$provider}登录此控制台。没有密码的运营人员需要先在登录页面设置密码。",
+      "load_failed": "无法加载登录设置。请重新加载页面后重试。",
+      "save_failed": "无法保存登录设置。请稍后重试。",
+      "save_conflict": "其他运营人员已更改登录设置，因此未保存。请重新加载页面后重试。",
+      "google": {
+        "callback_url_description": "请在Google Cloud控制台中，将此地址添加到类型为“Web应用”的OAuth客户端的“已获授权的重定向URI”。Google只会将运营人员送回其中列出的地址。",
+        "client_id": "客户端ID",
+        "client_id_description": "该OAuth客户端的客户端ID。",
+        "client_id_invalid": "请输入Google Cloud控制台显示的、以 .apps.googleusercontent.com结尾的客户端ID。"
+      },
+      "microsoft": {
+        "callback_url_description": "请在Microsoft Entra管理中心中，将此地址添加到应用注册的“身份验证”下Web平台的“重定向URI”，并在“隐式授权和混合流”中选中“ID令牌”。Microsoft只会将运营人员送回其中列出的地址。",
+        "client_id": "应用程序（客户端）ID",
+        "client_id_description": "Microsoft Entra管理中心中应用注册的“概述”所显示的应用程序（客户端）ID。",
+        "client_id_invalid": "请输入Microsoft Entra管理中心显示的应用程序（客户端）ID，例如11111111-2222-3333-4444-555555555555。",
+        "directory_id": "目录（租户）ID",
+        "directory_id_description": "同一“概述”中显示的目录（租户）ID。只有此目录中的账户才能登录。更改后，关联了其他目录账户的运营人员需要重新关联。",
+        "directory_id_invalid": "请输入Microsoft Entra管理中心显示的目录（租户）ID，例如66666666-7777-8888-9999-000000000000。"
+      }
+    },
     "configuration": {
       "title": "设置状态",
       "description": "查看平台的哪些功能已可使用，并完成尚缺的设置。",
@@ -9867,7 +9936,7 @@
     },
     "reauthentication": {
       "title": "确认身份",
-      "description": "请输入密码以继续。即使已登录，这类更改也会再次确认，以免他人借用您的会话进行更改。",
+      "description": "即使已登录，这类更改也需要再次确认身份，以免他人借用您的会话进行更改。",
       "required": "此更改需要先确认身份。",
       "password_label": "密码",
       "code_label": "或身份验证器应用中的验证码",
@@ -9878,6 +9947,18 @@
         "password_required": "请输入密码。",
         "invalid_password": "密码不正确。",
         "failed": "无法确认身份。请重试。"
+      },
+      "code_only_label": "身份验证器应用中的验证码",
+      "code_only_description": "也可以使用恢复码。",
+      "no_proof": "您的账户没有密码，平台也不再提供您用来登录的账户，因此无法确认身份。请在登录页面设置密码后重试。",
+      "provider": {
+        "waiting": "请在打开的窗口中完成{$provider}登录。",
+        "blocked": "浏览器阻止了该窗口。请允许此网站弹出窗口，然后重试。",
+        "unconfirmed": "这不是您已关联的{$provider}账户。请使用已关联的账户登录。"
+      },
+      "window": {
+        "confirmed": "身份已确认。请关闭此窗口并返回控制台。",
+        "unconfirmed": "身份未确认。请关闭此窗口，并在控制台中重试。"
       }
     }
   }

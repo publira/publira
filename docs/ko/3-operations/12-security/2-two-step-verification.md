@@ -54,7 +54,7 @@ publiractl policy set --mfa-required-for-tenant-admin
 publiractl policy set --mfa-required-for-platform-operator
 ```
 
-`--mfa-required-for-platform-operator=false`로 요구를 해제합니다. 요구 사항은 운영자가 로그인할 때 확인되므로, 자신의 세션을 포함해 이미 열려 있는 세션이 아니라 각 운영자의 다음 로그인부터 적용됩니다. 인증 앱을 설정하지 않은 운영자에게 무엇이 보이는지는 [플랫폼 기본값과 정책](../9-platform-policies.md#플랫폼-운영자의-2단계-인증)에 있습니다. 로그인이 무엇을 요구하는지 처음 알게 되는 사람이 자신이 되지 않도록, 요구하기 전에 자신의 인증 앱을 먼저 설정하세요.
+`--mfa-required-for-platform-operator=false`로 요구를 해제합니다. 요구 사항은 운영자가 로그인할 때 확인되므로, 자신의 세션을 포함해 이미 열려 있는 세션이 아니라 각 운영자의 다음 로그인부터 적용됩니다. 인증 앱을 설정하지 않은 운영자에게 무엇이 보이는지는 [플랫폼 기본값과 정책](../9-platform-policies.md#플랫폼-운영자의-2단계-인증)에 있습니다. 대상은 비밀번호로 하는 로그인입니다. [Google이나 Microsoft](../1-platform-console.md#google이나-microsoft로-로그인)로 로그인할 때는 코드를 묻지 않으므로, 이 계정들의 2단계 인증은 Google이나 Microsoft에서도 필수로 설정하세요. 로그인이 무엇을 요구하는지 처음 알게 되는 사람이 자신이 되지 않도록, 요구하기 전에 자신의 인증 앱을 먼저 설정하세요.
 
 인증 앱과 모든 복구 코드를 잃은 운영자는 다시 로그인할 수 없으며, 다른 어떤 운영자도 플랫폼 콘솔에서 그 계정의 인증 앱을 제거할 수 없습니다. [잃어버린 2단계 인증](../1-platform-console.md#잃어버린-2단계-인증)에서 설명하듯이 `publiractl operator reset-mfa`로 제거할 수 있습니다. 이 명령에는 계정이 필요 없으므로, 인증 수단을 잃은 운영자가 설치 환경의 유일한 **슈퍼 관리자**일 때도 동작합니다.
 

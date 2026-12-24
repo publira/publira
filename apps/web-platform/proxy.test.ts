@@ -360,6 +360,26 @@ describe("web-platform proxy", () => {
       expect(response.headers.get("x-middleware-next")).toBe("1");
     });
 
+    // The provider posts from its own site, which a browser sends no session
+    // cookie with.
+    it.each(["google", "microsoft"])(
+      "lets an answer from %s through without a session",
+      async (provider) => {
+        const { NextRequest } = await import("next/server");
+        const { proxy } = await import("./proxy");
+
+        const response = await proxy(
+          new NextRequest(
+            `https://platform.example.com/api/v1/auth/${provider}/callback`,
+            { method: "POST" }
+          )
+        );
+
+        expect(rewrittenTo(response)).toBeNull();
+        expect(response.headers.get("location")).toBeNull();
+      }
+    );
+
     it("answers /favicon.ico without letting it reach the locale segment", async () => {
       const { config, proxy } = await import("./proxy");
       const { NextRequest } = await import("next/server");

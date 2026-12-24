@@ -1,6 +1,6 @@
 ---
 title: The Platform Console and publiractl
-description: Choose between publiractl and the Platform Console, create the first operator, manage the operators who sign in, and remove a two-step verification an operator lost.
+description: Choose between publiractl and the Platform Console, create the first operator, manage the operators who sign in, let them sign in with Google or Microsoft, and remove a two-step verification an operator lost.
 published: 2026-10-06
 updated: 2026-12-24
 ---
@@ -57,9 +57,9 @@ Each operator holds one of three roles:
 | --- | --- |
 | **Auditor** | See everything: the dashboard, tenants and their members, users, the audit log, and the platform's settings. It changes nothing but its own account |
 | **Operator** | Everything an Auditor may, and change tenants, their members and invitations, readers' accounts, and the platform's settings and services |
-| **Super admin** | Everything an Operator may, and add operators, change their roles, and suspend or deactivate them |
+| **Super admin** | Everything an Operator may, and add operators, change their roles, suspend or deactivate them, and register the clients they sign in with Google and Microsoft through |
 
-The Platform Console shows an Auditor the same screens as an Operator. The **Storage** screen is read-only for an Auditor and names the roles that can change it; on the other settings screens, a form can be filled in, and the change is refused when it is submitted. The full table is in the [`publira server` reference](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#platform-console-role-permissions).
+The Platform Console shows an Auditor the same screens as an Operator. The **Storage** screen is read-only for an Auditor and names the roles that can change it, and **Sign-in** is read-only for everyone but a Super admin; on the other settings screens, a form can be filled in, and the change is refused when it is submitted. The full table is in the [`publira server` reference](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#platform-console-role-permissions).
 
 ## Managing operators
 
@@ -69,9 +69,9 @@ The Platform Console shows an Auditor the same screens as an Operator. The **Sto
 
 ### Adding an operator
 
-**Add operator** asks for the operator's **Name**, **Email address**, and **Role**, and creates the account at once. The new operator is mailed a link that sets the account's first password, and signs in with that password once it is set. The link is valid for 24 hours; after that, they get a new one by choosing **Forgot your password?** on the sign-in screen. That mail, like every mail the Platform Console sends, is sent by `publira worker`, from the SMTP settings the platform saved, in the platform's default language.
+**Add operator** asks for the operator's **Name**, **Email address**, and **Role**, and creates the account at once. The new operator is mailed a link to a screen that sets the account's first password, and signs in with that password once it is set. If the platform has a client for [Google or Microsoft](#signing-in-with-google-or-microsoft), that screen offers **Continue with Google** or **Continue with Microsoft** as well: the operator who chooses it signs in with that account from then on, and has no password. The link is valid for 24 hours; after that, they get a new one by choosing **Forgot your password?** on the sign-in screen. That mail, like every mail the Platform Console sends, is sent by `publira worker`, from the SMTP settings the platform saved, in the platform's default language.
 
-If the address already has a Platform Console account that holds no role, that account is given the role instead of a new one being created. It keeps the password it has, so its mail carries no password link and only says it can now sign in.
+If the address already has a Platform Console account that holds no role, that account is given the role instead of a new one being created. It keeps the way it signs in, so its mail carries no password link and only says it can now sign in.
 
 ![The Add operator form: Name, Email address, Role, and Add.](./platform-console-add-operator.png)
 
@@ -92,13 +92,47 @@ On the same screen:
 
 Neither can be done to your own account.
 
+## Signing in with Google or Microsoft
+
+Operators can sign in with the Google or Microsoft account they already use at work, as well as with a password. The sign-in screen shows **Continue with Google** and **Continue with Microsoft**, each once a Super admin has registered the platform's client for it under **Sign-in**, in the **Services** group of the sidebar.
+
+![The sign-in screen once both clients are registered: Continue with Google and Continue with Microsoft below Email address, Password, and Sign in.](./platform-console-sign-in-providers.png)
+
+Neither button creates an operator. An account signs in only once an operator has linked it to theirs, from the link they were mailed when they were added or from [Account settings](#linked-accounts). Signing in this way does not ask for the Platform Console's own two-step verification, even where [the platform requires it](./12-security/2-two-step-verification.md#platform-operators): require a second factor of those accounts at Google or Microsoft.
+
+### Registering the clients
+
+![Sign-in: the Google section with its Callback URL and Client ID, and the Microsoft section with its Callback URL, Application (client) ID, and Directory (tenant) ID.](./platform-console-sign-in-clients.png)
+
+Each section shows a **Callback URL**, the address the provider sends an operator back to. It is built from the address you opened the Platform Console on, so open it on the one operators use. Both providers accept only an `https` address there, `localhost` aside.
+
+For Google, in the Google Cloud console, under **Google Auth Platform**:
+
+1. Under **Audience**, choose **Internal** if every operator has an account in your Google Workspace organization. Otherwise choose **External** and publish the app.
+2. Under **Clients**, create an OAuth client of type **Web application**, and add the **Callback URL** under **Authorized redirect URIs**.
+3. Copy the client ID into **Client ID** on **Sign-in**, and choose **Save**.
+
+For Microsoft, in the Microsoft Entra admin center, under **App registrations**:
+
+1. Register an app for the accounts of your own directory only, with a redirect URI of the **Web** platform set to the **Callback URL**.
+2. Under **Authentication**, select **ID tokens** under **Implicit grant and hybrid flows**.
+3. Copy **Application (client) ID** and **Directory (tenant) ID** from the app's **Overview** into the fields of the same names on **Sign-in**, and choose **Save**.
+
+Only accounts of that directory can sign in. Neither client needs a client secret, so **Sign-in** asks for none.
+
+### Replacing and removing a client
+
+Enter the new values and choose **Save** to replace a client. Linked Google accounts stay linked. A Microsoft account of another directory stops signing in when **Directory (tenant) ID** changes, so its operator links an account of the new one.
+
+**Remove** takes the provider off the sign-in screen, and nobody can sign in with it from then on. An operator who has no password sets one first, by choosing **Forgot your password?** on the sign-in screen.
+
 ## Notifications
 
 The bell in the console's header counts the notifications addressed to you that you have not read, and lists the newest of them. **View all** opens **Notifications**, which lists every one, newest first, with a link to the tenant one is about. Every operator is notified when a scheduled episode could not be published, when a tenant was deleted, and when deleting a tenant stopped on an error. **Mark as read** marks one notification, and **Mark all as read** marks every one.
 
 ## An operator's own account
 
-**Account settings**, in the account menu of the console's header, changes your email address. A confirmation link is mailed to both the current and the new address. Each link opens a screen with **Confirm the change**, and the change takes effect once it has been chosen on both.
+**Account settings**, in the account menu of the console's header, changes your email address. A confirmation link is mailed to both the current and the new address. Each link opens a screen with **Confirm the change**, and the change takes effect once it has been chosen on both. An account that has no password shows **Set a password** in place of this form and of **Change password** below it, which mails you a link to set one.
 
 ![The account menu open from the console's header: the operator's name, public ID, and role, Account settings, and Sign out.](./platform-console-account-menu.png)
 
@@ -112,9 +146,20 @@ If you have forgotten the current password, sign out, choose **Forgot your passw
 
 ![The Platform Console's sign-in screen: Email address, Password, Sign in, and Forgot your password?](./platform-console-sign-in.png)
 
+### Linked accounts
+
+**Linked accounts**, on the same page, lists the Google and Microsoft accounts you can sign in with, for each provider the platform has a client for and each one you have linked. You can link one account of each.
+
+![Linked accounts on Account settings: a Google account with its address, the date it was linked, and Unlink, and Microsoft, not linked, with Link.](./platform-console-linked-accounts.png)
+
+- **Link** sends you to the provider to sign in, then asks you to confirm it's you: with your password, with a code from your authenticator app, or with an account you have already linked. The account is linked once you have.
+- **Unlink** asks you to confirm it's you in the same ways. An account without a password keeps its last linked account; set a password first, by choosing **Forgot your password?** on the sign-in screen, to unlink it.
+
+An account that is already linked to another operator cannot be linked to yours.
+
 ### Two-step verification
 
-**Two-step verification**, on the same page, asks for a code from an authenticator app each time you sign in, after your password. **Set up** shows a QR code to scan with the app, and the same key as text for an app that cannot scan; enter the six-digit code the app then shows, and choose **Turn on two-step verification**. The page then shows ten recovery codes, once: keep them somewhere safe, apart from the phone. Each one signs you in a single time while the authenticator is out of reach, wherever the sign-in asks for a code.
+**Two-step verification**, on the same page, asks for a code from an authenticator app each time you sign in, after your password. A sign-in with Google or Microsoft does not ask for it. **Set up** shows a QR code to scan with the app, and the same key as text for an app that cannot scan; enter the six-digit code the app then shows, and choose **Turn on two-step verification**. The page then shows ten recovery codes, once: keep them somewhere safe, apart from the phone. Each one signs you in a single time while the authenticator is out of reach, wherever the sign-in asks for a code.
 
 ![Two-step verification on Account settings while it is off: the status and Set up.](./platform-console-account-two-step-verification.png)
 
@@ -133,13 +178,16 @@ The Platform Console keeps you signed in for a day, so the changes a session som
 - Creating a tenant, changing its name or domains, and deleting it.
 - Adding a member to a tenant, inviting one, and changing a member's role.
 - Deleting a user's account.
-- Saving the email, storage, or search settings.
+- Saving the email, storage, or search settings, and saving or removing a client under **Sign-in**.
 - Saving the security, community, or retention policies.
 
 The first of them you make shows **Confirm it's you**. Answer it in one of these ways:
 
 - Enter your **Password** and choose **Continue**.
 - If you have turned on two-step verification, leave the password empty, enter a code from the authenticator app under **Or a code from your authenticator app**, and choose **Continue**. A recovery code works there too, and is spent.
+- If you have linked a Google or Microsoft account, choose **Continue with Google** or **Continue with Microsoft**, and sign in with that account in the window that opens. The window closes by itself. If your browser blocks it, allow pop-ups for the Platform Console and choose the button again.
+
+An account that has no password is not asked for one.
 
 ![Confirm it's you, opened by Add on the Add operator form: the Password field above Cancel and Continue.](./platform-console-confirm-its-you.png)
 

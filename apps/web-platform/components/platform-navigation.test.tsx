@@ -59,6 +59,7 @@ describe("PlatformNavigation", () => {
       "/services/storage",
       "/services/search",
       "/services/webpush",
+      "/services/sign-in",
     ]);
     expect(sectionHrefs("platform.nav.policies")).toEqual([
       "/policies/security",

@@ -25,7 +25,7 @@ import { WEB_PLATFORM_BASE_URL } from "../src/urls";
 
 /**
  * The Platform Console as the pages under `docs/<locale>/3-operations/` show
- * it apart from its services: signing in, operators, an operator's own
+ * it apart from its services and signing in: operators, an operator's own
  * account, the platform's defaults and policies, notifications, and the
  * audit log.
  *
@@ -54,24 +54,6 @@ for (const locale of DOCS_LOCALES) {
 
   test.describe(`web-platform documentation screenshots in ${locale}`, () => {
     test.describe("the Platform Console and publiractl", () => {
-      test("the sign-in screen", async ({ page }) => {
-        await setDocsLocale(page, WEB_PLATFORM_BASE_URL, locale);
-        await page.goto("/login");
-
-        await expect(
-          page.getByRole("link", {
-            name: t("platform.auth.login.forgot_password"),
-          })
-        ).toBeVisible();
-
-        await expectDocsScreenshot(page, {
-          locale,
-          element: page.getByRole("main"),
-          page: "operations/platform-console",
-          subject: "sign-in",
-        });
-      });
-
       test("a change made from the command line in the audit log", async ({
         consoleSessions,
         page,

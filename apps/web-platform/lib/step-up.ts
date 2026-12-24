@@ -45,7 +45,7 @@ export const hasStepUpToken = async (): Promise<boolean> => {
  * Keep the step-up token a re-authentication earned, replacing the one before,
  * until the expiry the API gave it.
  *
- * **Server Actions only** — writing a cookie needs a response whose headers
+ * **Server Actions and Route Handlers only** — writing a cookie needs a response whose headers
  * are still open.
  */
 export const writeStepUpCookie = async (stepUp: {

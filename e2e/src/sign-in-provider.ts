@@ -1,12 +1,13 @@
-import type { Page, Route } from "@playwright/test";
+import type { BrowserContext, Page, Route } from "@playwright/test";
 
 import { SIGN_IN_PROVIDER_BASE_URL } from "./urls";
 
 const GOOGLE_AUTHORIZATION_ENDPOINT =
   "https://accounts.google.com/o/oauth2/v2/auth";
 
+/** For the accounts of any directory (`common`), or of the one it names. */
 const MICROSOFT_AUTHORIZATION_ENDPOINT =
-  "https://login.microsoftonline.com/common/oauth2/v2.0/authorize";
+  "https://login.microsoftonline.com/*/oauth2/v2.0/authorize";
 
 /** The Google account a stubbed sign-in answers for. */
 export interface GoogleAccount {
@@ -124,6 +125,12 @@ export interface IdTokenOverrides {
   nonce?: string;
 }
 
+/**
+ * What a stub answers for: one page, or every page of a context, for a sign-in
+ * that opens in a window of its own.
+ */
+type Stubbed = BrowserContext | Page;
+
 /** Post `idToken` to the callback the authorization `request` names. */
 const answerSignIn = (route: Route, request: URL, idToken: string) =>
   route.fulfill({
@@ -142,7 +149,7 @@ const answerSignIn = (route: Route, request: URL, idToken: string) =>
  * must refuse.
  */
 export const stubGoogleSignIn = async (
-  page: Page,
+  page: Stubbed,
   account: GoogleAccount,
   { audience, emailVerified = true, nonce }: IdTokenOverrides = {}
 ): Promise<void> => {
@@ -171,7 +178,7 @@ export const stubGoogleSignIn = async (
  * token leaves the claim out.
  */
 export const stubMicrosoftSignIn = async (
-  page: Page,
+  page: Stubbed,
   account: MicrosoftAccount,
   { domainOwnerVerified }: { domainOwnerVerified: boolean }
 ): Promise<void> => {

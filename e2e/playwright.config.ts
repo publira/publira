@@ -72,6 +72,13 @@ const platformStorageSettingsSpecs = /platform\.storage-settings\./u;
 const platformWebPushSettingsSpecs = /platform\.webpush-settings\./u;
 
 /**
+ * The spec that registers the platform's Google and Microsoft clients in
+ * `platform_sign_in_config` and removes them again, which changes the sign-in
+ * screen every other console suite starts from.
+ */
+const platformSignInSpecs = /platform\.sign-in\.spec/u;
+
+/**
  * The spec that empties `platform_storage_config` and the Web Push subject to
  * show the configuration overview an unfinished installation, then saves the
  * store again. It runs after the parallel projects for the same reasons the
@@ -399,6 +406,7 @@ const mainProjects: PlaywrightTestProject[] = [
       platformOperatorManagementSpecs,
       platformStorageSettingsSpecs,
       platformWebPushSettingsSpecs,
+      platformSignInSpecs,
       platformConfigurationStatusSpecs,
       platformTenantDeletionSpecs,
       platformSetupSpecs,
@@ -609,11 +617,24 @@ const exclusiveProjects: PlaywrightTestProject[] = [
       baseURL: WEB_PLATFORM_BASE_URL,
     },
   },
-  // Empties the object store and the Web Push subject once more to show the
-  // configuration overview an unfinished installation, so it follows the
-  // Web Push spec in the platform chain.
+  // Registers the platform's Google and Microsoft clients and removes them
+  // again, so it follows the Web Push spec in the platform chain.
   {
     dependencies: ["platform-webpush-settings"],
+    fullyParallel: false,
+    name: "platform-sign-in",
+    testMatch: [platformSignInSpecs],
+    timeout: 120_000,
+    use: {
+      ...desktopChrome,
+      baseURL: WEB_PLATFORM_BASE_URL,
+    },
+  },
+  // Empties the object store and the Web Push subject once more to show the
+  // configuration overview an unfinished installation, so it follows the
+  // sign-in spec in the platform chain.
+  {
+    dependencies: ["platform-sign-in"],
     fullyParallel: false,
     name: "platform-configuration-status",
     testMatch: [platformConfigurationStatusSpecs],

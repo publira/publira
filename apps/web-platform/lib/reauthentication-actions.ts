@@ -1,39 +1,26 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
+
 import type * as ActionForm from "@publira/ui-components/action-form";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 
 import { platformAuditLogsCacheTag } from "./audit-logs";
-import { mfaCodeFormSchema } from "./auth-input";
-import { withPlatformSessionReauth } from "./auth-session";
+import {
+  requirePlatformSession,
+  withPlatformSessionReauth,
+} from "./auth-session";
 import { assertSameOrigin } from "./csrf";
 import { getPlatformLocale } from "./locale";
 import { getMessagesFor } from "./messages";
 import { PLATFORM_MFA_STATUS_CACHE_TAG } from "./mfa";
+import { missingProofMessage, parseTypedProof } from "./operator-proof";
+import { startProviderSignIn } from "./provider-sign-in";
 import { reauthenticatePlatform } from "./reauthentication";
-import type {
-  ReauthenticatePlatformInput,
-  ReauthenticatePlatformResult,
-} from "./reauthentication";
-
-const passwordFieldSchema = z.string().max(1024).catch("");
-
-/**
- * The one proof the dialog's form carries: the password typed in, or else the
- * code typed in. `null` when it carries neither.
- */
-const parseProof = (formData: FormData): ReauthenticatePlatformInput | null => {
-  const password = passwordFieldSchema.parse(formData.get("password") ?? "");
-
-  if (password !== "") {
-    return { password };
-  }
-
-  const code = mfaCodeFormSchema.safeParse(formData.get("code"));
-
-  return code.success ? { code: code.data } : null;
-};
+import type { ReauthenticatePlatformResult } from "./reauthentication";
+import { SIGN_IN_PROVIDERS } from "./sign-in-provider";
+import type { SignInProvider } from "./sign-in-provider";
 
 /**
  * Prove the operator again and keep the step-up token it earns, so the form
@@ -45,15 +32,11 @@ export const reauthenticateAction = async (
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const locale = await getPlatformLocale();
-  const proof = parseProof(formData);
+  const proof = parseTypedProof(formData);
 
   if (!proof) {
-    const t = await getMessagesFor(locale);
-    const required = t("platform.reauthentication.errors.password_required");
-
     return {
-      fieldErrors: { password: required },
-      message: required,
+      ...missingProofMessage(await getMessagesFor(locale), formData),
       ok: false,
     };
   }
@@ -81,4 +64,31 @@ export const reauthenticateAction = async (
   }
 
   return { message: "", ok: true };
+};
+
+/**
+ * Where the dialog's window goes to confirm the operator with a sign-in, and
+ * the attempt its outcome is reported under. `null` when the provider cannot
+ * be signed in to right now.
+ */
+export const startReauthenticationAction = async (
+  provider: SignInProvider
+): Promise<{ attempt: string; url: string } | null> => {
+  await assertSameOrigin();
+  const parsed = z.enum(SIGN_IN_PROVIDERS).safeParse(provider);
+
+  if (!parsed.success) {
+    return null;
+  }
+
+  const accessToken = await requirePlatformSession();
+  const attempt = randomUUID();
+
+  const url = await startProviderSignIn(parsed.data, {
+    accessToken,
+    attempt,
+    intent: "reauthenticate",
+  });
+
+  return url ? { attempt, url } : null;
 };

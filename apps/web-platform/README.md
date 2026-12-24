@@ -6,11 +6,12 @@ The cross-tenant operations console for platform operators. Its responsibilities
 
 ### Authentication and authorization
 
-- `proxy.ts` protects every path that is not in `PUBLIC_PATHS` (`/.well-known/change-password`, `/login`, `/mfa`, `/livez`, `/readyz`, `/confirm-email`, `/confirm-password`, `/reset-password`, `/reset-password/requested`, `/setup`)
+- `proxy.ts` protects every path that is not in `PUBLIC_PATHS` (`/.well-known/change-password`, `/login`, `/mfa`, `/livez`, `/readyz`, `/confirm-email`, `/confirm-password`, `/reset-password`, `/reset-password/requested`, `/setup`, and the callback route of each sign-in provider, `/api/v1/auth/<provider>/callback`)
 - There is no `/logout` route. Signing out goes through the header's Server Action only
 - Session cookie: `__Host-publira_web_platform_auth`. This and the console's other sign-in cookies are named with `hostCookieName` from `@publira/web-session/cookie-name`, which leaves the prefix off under `next dev`
 - Login device cookie: `__Host-publira_web_platform_login_device` (`lib/login-device-cookie.ts`), the token a right password earns so the next password sign-in from the same browser is rate-limited on its own. Signing out leaves it in place
 - Reset request cookie: `__Host-publira_web_platform_reset_password_email` (`app/[locale]/reset-password/_lib/requested-email-cookie.ts`), the address a password reset was just requested for, which `/reset-password/requested` names. It lasts one minute and is written under the prefixed name alone
+- Provider sign-in cookies: `__Host-publira_web_platform_sign_in` (`lib/provider-sign-in.ts`), the state, the nonce, and the purpose of a sign-in at Google or Microsoft, and `__Host-publira_web_platform_pending_link` (`lib/pending-link.ts`), the ID token of an account waiting for the operator to confirm it's them before it is linked. Both are sealed and expire within minutes. The first is `SameSite=None`, because the provider posts the operator back from its own site
 - Roles: `platform_super_admin`, `platform_operator`, `platform_auditor` (`server/internal/auth/roles.go`; their permissions are in `server/cmd/publira/README.md`)
 - `proxy.ts` checks the session cookie locally: that it decrypts and has not expired. The API checks the session itself, for the console shell (`PlatformUser` in `components/platform-layout.tsx`) and for each read a signed-in screen makes, which either sends the operator's access token or, when it uses the service credential, awaits `verifyPlatformSession()` first. `app/[locale]/(protected)/layout.tsx` draws the shell and guards nothing itself
 
@@ -90,6 +91,19 @@ Required environment variables:
 Optional:
 
 - `PUBLIRA_TENANT_URL_SCHEME` — `http` or `https`, the scheme browsers open the install on, as on the other processes. `https` when unset. Anything else is refused. With `http`, the console writes its cookies without `Secure`, which a browser would drop on a plain HTTP address other than `localhost`. The link to a tenant's console on its Members screen is built on it too
+
+### Signing in with Google and Microsoft
+
+The buttons follow the clients a Super admin registers on `/services/sign-in`. No environment variable configures them, and the callback URL a provider is given is the request host under `PUBLIRA_TENANT_URL_SCHEME`. Each provider answers with an ID token the API verifies, so no client secret is used.
+
+| Part | Where it lives |
+| --- | --- |
+| The providers the platform has a client for | `lib/sign-in-providers.ts` |
+| Leaving for a provider, and the request cookie that ties its answer to this browser | `lib/provider-sign-in.ts` |
+| The callback, which signs in, sets up an account, links, unlinks, or confirms it's the operator, by the purpose in that cookie | `app/api/v1/auth/[provider]/callback/route.ts` |
+| The operator's linked accounts | `lib/identities.ts` and `app/[locale]/(protected)/account/_components/linked-accounts-card.tsx` |
+| Confirm it's you through a provider, in a window of its own that reports back over a `BroadcastChannel` | `components/reauthentication.tsx`, `lib/reauthentication-channel.ts`, and `app/[locale]/reauthenticated/` |
+| The platform's clients | `lib/sign-in-settings.ts` and `app/[locale]/(protected)/services/sign-in/` |
 
 ### Second factor (MFA)
 

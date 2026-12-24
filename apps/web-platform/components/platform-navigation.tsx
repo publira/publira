@@ -6,6 +6,7 @@ import {
   CommentIcon,
   DashboardIcon,
   ImageIcon,
+  KeyRoundIcon,
   LockIcon,
   MailIcon,
   PlusIcon,
@@ -38,6 +39,7 @@ const hrefs = [
   "/services/storage",
   "/services/search",
   "/services/webpush",
+  "/services/sign-in",
   "/policies/security",
   "/policies/rate-limits",
   "/policies/community",
@@ -186,6 +188,20 @@ export const PlatformNavigation = () => (
             <ConsoleSidebar.NavigationItemHeading>
               <ConsoleSidebar.NavigationItemLabel>
                 <Message message="platform.nav.webpush_label" />
+              </ConsoleSidebar.NavigationItemLabel>
+            </ConsoleSidebar.NavigationItemHeading>
+          </ConsoleSidebar.NavigationItem>
+        </Suspense>
+        <Suspense
+          fallback={<ConsoleSidebar.NavigationItemSkeleton className="w-20" />}
+        >
+          <ConsoleSidebar.NavigationItem href="/services/sign-in">
+            <ConsoleSidebar.NavigationItemIcon>
+              <KeyRoundIcon className="size-4" />
+            </ConsoleSidebar.NavigationItemIcon>
+            <ConsoleSidebar.NavigationItemHeading>
+              <ConsoleSidebar.NavigationItemLabel>
+                <Message message="platform.nav.sign_in_label" />
               </ConsoleSidebar.NavigationItemLabel>
             </ConsoleSidebar.NavigationItemHeading>
           </ConsoleSidebar.NavigationItem>

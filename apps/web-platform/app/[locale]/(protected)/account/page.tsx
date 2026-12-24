@@ -11,13 +11,34 @@ import { Suspense } from "react";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
-import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
+import {
+  redirectToLoginIfSessionRejected,
+  requirePlatformSession,
+} from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
+import { getMyIdentities } from "#lib/identities";
 import { getPlatformMfaStatus } from "#lib/mfa";
+import { getOperatorProofOptions } from "#lib/operator-proof";
+import { readPendingLink } from "#lib/pending-link";
+import { SIGN_IN_PROVIDERS } from "#lib/sign-in-provider";
+import { getSignInClients } from "#lib/sign-in-providers";
 
-import { EmailChangeForm } from "./_components/email-change-form";
+import {
+  EmailChangeForm,
+  EmailChangeNeedsPassword,
+} from "./_components/email-change-form";
+import { LinkAccountForm } from "./_components/link-account-form";
+import { LinkedAccountNotice } from "./_components/linked-account-notice";
+import {
+  LinkedAccountRow,
+  LinkedAccountsCard,
+} from "./_components/linked-accounts-card";
 import { MfaSettingsCard } from "./_components/mfa-settings-card";
-import { PasswordChangeForm } from "./_components/password-change-form";
+import {
+  PasswordChangeForm,
+  PasswordChangeNeedsPassword,
+} from "./_components/password-change-form";
+import { parseAccountNotice } from "./_lib/search-params";
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getMessages();
@@ -59,7 +80,114 @@ const MfaSection = async () => {
   return <MfaSettingsCard status={result.status} />;
 };
 
-const PlatformAccountSettingsPage = () => (
+/**
+ * The accounts the operator can sign in with, left out on a platform that has
+ * no client for any provider unless one is still linked.
+ */
+const LinkedAccountsSection = async ({
+  searchParams,
+}: {
+  searchParams: PageProps<"/[locale]/account">["searchParams"];
+}) => {
+  const accessToken = await requirePlatformSession();
+
+  const [result, clients, pending, notice] = await Promise.all([
+    getMyIdentities(),
+    getSignInClients(),
+    readPendingLink(accessToken),
+    searchParams.then(parseAccountNotice),
+  ]);
+
+  if (!result.ok) {
+    await redirectToLoginIfSessionRejected(result);
+
+    return (
+      <SectionError.Root>
+        <SectionError.Heading>
+          <SectionError.Title>
+            <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+              <Message message="platform.settings.linked.title" />
+            </Suspense>
+          </SectionError.Title>
+          <SectionError.Description>
+            <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+              <Message message="platform.settings.linked.load_failed" />
+            </Suspense>
+          </SectionError.Description>
+        </SectionError.Heading>
+      </SectionError.Root>
+    );
+  }
+
+  const { hasPassword, identities } = result;
+  const offered = new Set(clients.map(({ provider }) => provider));
+
+  const rows = SIGN_IN_PROVIDERS.flatMap((provider) => {
+    const identity = identities.find((linked) => linked.provider === provider);
+
+    return identity || offered.has(provider) ? [{ identity, provider }] : [];
+  });
+
+  if (rows.length === 0) {
+    return null;
+  }
+
+  const proof = await getOperatorProofOptions(accessToken);
+
+  return (
+    <LinkedAccountsCard>
+      {notice ? <LinkedAccountNotice {...notice} /> : null}
+      {pending ? (
+        <LinkAccountForm
+          email={pending.email}
+          proof={proof}
+          provider={pending.identity.provider}
+        />
+      ) : null}
+      <ul className="divide-y divide-border">
+        {rows.map(({ identity, provider }) => (
+          <LinkedAccountRow
+            identity={identity}
+            isOnlySignInMethod={!hasPassword && identities.length === 1}
+            key={provider}
+            proof={proof}
+            provider={provider}
+          />
+        ))}
+      </ul>
+    </LinkedAccountsCard>
+  );
+};
+
+/**
+ * Changing the address asks for the password, so an operator without one is
+ * told to set it instead. A read that failed leaves the form, whose Action
+ * says what is wrong.
+ */
+const EmailChange = async () => {
+  const result = await getMyIdentities();
+
+  return result.ok && !result.hasPassword ? (
+    <EmailChangeNeedsPassword />
+  ) : (
+    <EmailChangeForm />
+  );
+};
+
+/** Changing the password asks for the current one, like {@link EmailChange}. */
+const PasswordChange = async () => {
+  const result = await getMyIdentities();
+
+  return result.ok && !result.hasPassword ? (
+    <PasswordChangeNeedsPassword />
+  ) : (
+    <PasswordChangeForm />
+  );
+};
+
+const PlatformAccountSettingsPage = ({
+  searchParams,
+}: PageProps<"/[locale]/account">) => (
   <ConsolePage.Root>
     <ConsolePage.Header>
       <ConsolePage.Heading>
@@ -84,8 +212,39 @@ const PlatformAccountSettingsPage = () => (
     </ConsolePage.Header>
     <ConsolePage.Content>
       <div className="grid gap-6">
-        <EmailChangeForm />
-        <PasswordChangeForm />
+        <SectionErrorBoundary
+          title={
+            <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+              <Message message="platform.settings.email_change_title" />
+            </Suspense>
+          }
+        >
+          <Suspense fallback={<EmailChangeForm />}>
+            <EmailChange />
+          </Suspense>
+        </SectionErrorBoundary>
+        <SectionErrorBoundary
+          title={
+            <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+              <Message message="platform.settings.password_change_title" />
+            </Suspense>
+          }
+        >
+          <Suspense fallback={<PasswordChangeForm />}>
+            <PasswordChange />
+          </Suspense>
+        </SectionErrorBoundary>
+        <SectionErrorBoundary
+          title={
+            <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+              <Message message="platform.settings.linked.title" />
+            </Suspense>
+          }
+        >
+          <Suspense fallback={null}>
+            <LinkedAccountsSection searchParams={searchParams} />
+          </Suspense>
+        </SectionErrorBoundary>
         <SectionErrorBoundary
           title={
             <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>

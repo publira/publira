@@ -10,11 +10,16 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { ConsoleHelpLink } from "#components/console-help-link";
+import { ContinueWithProvider } from "#components/continue-with-provider";
 import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
+import { getSignInClients } from "#lib/sign-in-providers";
 
 import { LoginForm } from "./_components/login-form";
+import { LoginNoticeMessage } from "./_components/login-notice";
+import { startProviderLoginAction } from "./_lib/provider-actions";
 import { parseLoginSearchParams } from "./_lib/search-params";
+import type { LoginSearchParams } from "./_lib/search-params";
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getMessages();
@@ -22,16 +27,16 @@ export const generateMetadata = async (): Promise<Metadata> => {
   return { title: t("platform.auth.login.title") };
 };
 
-/** The notices the query asks for: a revoked session, a finished reset or setup. */
+/**
+ * The notices the query asks for: a revoked session, a finished reset or
+ * setup, or what a sign-in to a provider came to.
+ */
 const LoginFlash = ({
   passwordResetDone,
+  providerNotice,
   sessionRevoked,
   setupDone,
-}: {
-  passwordResetDone: boolean;
-  sessionRevoked: boolean;
-  setupDone: boolean;
-}) => (
+}: Omit<LoginSearchParams, "nextPath">) => (
   <>
     {sessionRevoked ? (
       <FormMessage variant="destructive">
@@ -56,8 +61,46 @@ const LoginFlash = ({
         </Suspense>
       </FormMessage>
     ) : null}
+
+    {providerNotice ? (
+      <FormMessage
+        variant={providerNotice.notice === "set_up" ? "success" : "destructive"}
+      >
+        <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+          <LoginNoticeMessage {...providerNotice} />
+        </Suspense>
+      </FormMessage>
+    ) : null}
   </>
 );
+
+/** A button for each provider the platform has a client for, if any. */
+const ProviderButtons = async ({ nextPath }: { nextPath: string }) => {
+  const clients = await getSignInClients();
+
+  if (clients.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="grid gap-3">
+      <p className="text-center text-sm text-muted-foreground">
+        <Suspense fallback={<SkeletonLine className="inline-block h-4 w-8" />}>
+          <Message message="platform.auth.providers.divider" />
+        </Suspense>
+      </p>
+      {clients.map(({ provider }) => (
+        <ContinueWithProvider
+          action={startProviderLoginAction}
+          key={provider}
+          provider={provider}
+        >
+          <input name="next" type="hidden" value={nextPath} />
+        </ContinueWithProvider>
+      ))}
+    </div>
+  );
+};
 
 /**
  * The form, once the query has resolved.
@@ -73,20 +116,18 @@ const LoginFormContent = async ({
 }: {
   searchParams: PageProps<"/[locale]/login">["searchParams"];
 }) => {
-  const { nextPath, passwordResetDone, sessionRevoked, setupDone } =
-    parseLoginSearchParams(await searchParams);
+  const { nextPath, ...notices } = parseLoginSearchParams(await searchParams);
 
   return (
     <LoginForm
-      flash={
-        <LoginFlash
-          passwordResetDone={passwordResetDone}
-          sessionRevoked={sessionRevoked}
-          setupDone={setupDone}
-        />
-      }
+      flash={<LoginFlash {...notices} />}
       nextField={<input name="next" type="hidden" value={nextPath} />}
-    />
+    >
+      {/* Below the form, so nothing moves when the buttons arrive. */}
+      <Suspense fallback={null}>
+        <ProviderButtons nextPath={nextPath} />
+      </Suspense>
+    </LoginForm>
   );
 };
 

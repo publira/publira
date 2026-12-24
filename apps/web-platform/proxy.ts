@@ -22,6 +22,7 @@ import {
   PLATFORM_SESSION_COOKIE_NAME,
 } from "./lib/auth-shared";
 import { resolveSetupState } from "./lib/setup";
+import { SIGN_IN_PROVIDERS, signInCallbackPath } from "./lib/sign-in-provider";
 
 /**
  * The change-password URL a password manager opens. It only redirects, a
@@ -42,6 +43,9 @@ const PUBLIC_PATHS = new Set([
   "/reset-password",
   "/reset-password/requested",
   "/setup",
+  // A provider posts its answer from its own site, which a browser sends no
+  // session cookie with.
+  ...SIGN_IN_PROVIDERS.map(signInCallbackPath),
 ]);
 
 /**

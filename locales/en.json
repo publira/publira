@@ -8834,7 +8834,8 @@
         "request_again": "Send reset email",
         "submit": "Set new password",
         "title": "Set a new password",
-        "to_login": "Sign in"
+        "to_login": "Sign in",
+        "provider_description": "Or sign in to this console with an account you already have, and set no password."
       },
       "errors": {
         "new_password_required": "Enter a new password.",
@@ -8869,6 +8870,15 @@
         "setup_done": "Your administrator account has been created. Sign in with it.",
         "submit": "Sign in",
         "title": "Sign in"
+      },
+      "providers": {
+        "continue": "Continue with {$provider}",
+        "divider": "or",
+        "failed": "Could not confirm your sign-in with {$provider}. Please try again.",
+        "linked_elsewhere": "This {$provider} account is already linked to another operator. Use a different account.",
+        "not_linked": "This {$provider} account can't sign in to this console. If you have a password, sign in with it and link the account under Account.",
+        "set_up": "Your account is ready. Sign in with {$provider}.",
+        "unavailable": "Signing in with {$provider} is not available right now."
       },
       "mfa": {
         "title": "Two-step verification",
@@ -9071,7 +9081,8 @@
       "tenants_list_label": "Tenants",
       "tenants_section": "Tenants",
       "users_label": "Users",
-      "webpush_label": "Web Push"
+      "webpush_label": "Web Push",
+      "sign_in_label": "Sign-in"
     },
     "not_found": {
       "description": "This item may have been deleted, or the URL may have changed. Choose it from a list instead.",
@@ -9262,6 +9273,29 @@
         "disable_required": "Two-step verification cannot be turned off while this platform requires it.",
         "load_failed": "Could not read the two-step verification status. Please try again later."
       },
+      "linked": {
+        "title": "Linked accounts",
+        "description": "The Google and Microsoft accounts you can sign in to this console with.",
+        "load_failed": "Could not read your linked accounts. Please try again later.",
+        "not_linked": "Not linked",
+        "linked_at": "Linked on {$date}",
+        "link": "Link",
+        "link_aria": "Link {$provider}",
+        "link_title": "Link your {$provider} account",
+        "link_description": "Confirm it's you to link {$email}. You can then sign in to this console with it.",
+        "link_description_no_email": "Confirm it's you to link the {$provider} account you just signed in to. You can then sign in to this console with it.",
+        "link_expired": "Linking took too long, so nothing was linked. Please start again.",
+        "linked": "Your {$provider} account was linked. You can now sign in with it.",
+        "already_linked": "Your account already has a {$provider} account linked. Unlink it first to link another one.",
+        "unlink": "Unlink",
+        "unlink_aria": "Unlink {$provider}",
+        "unlink_title": "Unlink {$provider}?",
+        "unlink_description": "Confirm it's you to unlink your {$provider} account. You can no longer sign in to this console with it afterwards.",
+        "unlinked": "Your {$provider} account was unlinked.",
+        "last_method": "Your account has no password, so its last linked account stays linked. Set a password to unlink it.",
+        "unconfirmed": "It could not be confirmed that it's you. Sign in with an account that is already linked to yours.",
+        "failed": "Could not change your linked accounts. Please try again later."
+      },
       "password": "Password",
       "password_change": "Change",
       "password_change_confirm": "Confirm new password",
@@ -9303,7 +9337,10 @@
       "username_help": "Leave blank for a relay that takes no credentials; email is then sent without authenticating.",
       "username_required_with_password": "A password needs a username. Enter the username, or remove the password to send without authenticating.",
       "username_requires_tls": "To authenticate with a username, choose TLS or STARTTLS: with None, the password would be sent unencrypted. To send without authenticating, clear the username.",
-      "wrong_password": "The password is incorrect. Check it and try again."
+      "wrong_password": "The password is incorrect. Check it and try again.",
+      "password_change_needs_password": "Your account has no password to change. Set one to sign in with a password as well.",
+      "email_change_needs_password": "Changing the email address asks for your password, and your account has none. Set one first.",
+      "set_password_link": "Set a password"
     },
     "help_links": {
       "custom_base_url_help": "An absolute HTTP or HTTPS URL, such as https://docs.example.com, or a path on this host, such as /help. It cannot include a user name, a password, a query, or a fragment.",
@@ -9807,6 +9844,38 @@
         "subject_invalid": "Enter a mailto: URI with one email address, such as mailto:push@example.com, or an https:// URL, such as https://example.com/contact."
       }
     },
+    "sign_in": {
+      "title": "Operator sign-in",
+      "description": "Let operators sign in to this console with Google or Microsoft as well as with a password. The sign-in screen offers each provider whose client is registered here.",
+      "super_admin_only": "Only a Super admin can change this. You have read-only access.",
+      "registered": "Registered",
+      "not_registered": "Not registered",
+      "callback_url": "Callback URL",
+      "copy_callback_url": "Copy the callback URL",
+      "saved": "The client was saved.",
+      "removed": "The client was removed.",
+      "remove": "Remove",
+      "remove_title": "Remove the {$provider} client?",
+      "remove_description": "Operators can no longer sign in to this console with {$provider}. Anyone who has no password has to set one from the sign-in screen first.",
+      "load_failed": "Could not load the sign-in settings. Reload the screen and try again.",
+      "save_failed": "Could not save the sign-in settings. Please try again later.",
+      "save_conflict": "Another operator changed the sign-in settings, so nothing was saved. Reload the screen and try again.",
+      "google": {
+        "callback_url_description": "Add this address to the Authorized redirect URIs of the Web application OAuth client in the Google Cloud console. Google sends an operator back only to an address listed there.",
+        "client_id": "Client ID",
+        "client_id_description": "The client ID of that OAuth client.",
+        "client_id_invalid": "Enter a client ID ending in .apps.googleusercontent.com, as the Google Cloud console shows it."
+      },
+      "microsoft": {
+        "callback_url_description": "Add this address to the Redirect URIs of a Web platform under Authentication of the app registration in the Microsoft Entra admin center, and select ID tokens under Implicit grant and hybrid flows there. Microsoft sends an operator back only to an address listed there.",
+        "client_id": "Application (client) ID",
+        "client_id_description": "The application (client) ID in the Overview of the app registration in the Microsoft Entra admin center.",
+        "client_id_invalid": "Enter the application (client) ID as the Microsoft Entra admin center shows it, such as 11111111-2222-3333-4444-555555555555.",
+        "directory_id": "Directory (tenant) ID",
+        "directory_id_description": "The directory (tenant) ID in the same Overview. Only accounts of this directory can sign in, so an operator whose linked account is in another one has to link again after you change it.",
+        "directory_id_invalid": "Enter the directory (tenant) ID as the Microsoft Entra admin center shows it, such as 66666666-7777-8888-9999-000000000000."
+      }
+    },
     "configuration": {
       "title": "Setup status",
       "description": "See which parts of the platform are ready to use, and set up whatever is still missing.",
@@ -9867,7 +9936,7 @@
     },
     "reauthentication": {
       "title": "Confirm it's you",
-      "description": "Enter your password to continue. A change like this one asks for it again while you are signed in, so that someone else using your session cannot make it.",
+      "description": "A change like this one asks you to confirm it's you while you are signed in, so that someone else using your session cannot make it.",
       "required": "Confirm it's you to make this change.",
       "password_label": "Password",
       "code_label": "Or a code from your authenticator app",
@@ -9878,6 +9947,18 @@
         "password_required": "Enter your password.",
         "invalid_password": "The password is not correct.",
         "failed": "It could not be confirmed that it's you. Try again."
+      },
+      "code_only_label": "Code from your authenticator app",
+      "code_only_description": "A recovery code works too.",
+      "no_proof": "Your account has no password, and the platform no longer offers the account you sign in with, so there is no way to confirm it's you. Set a password from the sign-in screen, then try again.",
+      "provider": {
+        "waiting": "Finish signing in with {$provider} in the window that opened.",
+        "blocked": "Your browser blocked the window. Allow pop-ups for this site, then try again.",
+        "unconfirmed": "That is not the {$provider} account linked to yours. Sign in with the linked account."
+      },
+      "window": {
+        "confirmed": "It is confirmed that it's you. Close this window and go back to the console.",
+        "unconfirmed": "It was not confirmed that it's you. Close this window and try again in the console."
       }
     }
   }
