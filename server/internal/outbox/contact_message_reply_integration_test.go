@@ -85,6 +85,7 @@ func TestContactMessageReplyEmailAnswersTheReaderFromTheTenant(t *testing.T) {
 
 	env := newContactMessageEnv(t, ctx, "OUTBOXRP001", "aoto.example.test", dbmodels.CreateContactMessageParams{
 		PublicID:     "CONTACTRPL01",
+		Reference:    sql.NullString{String: "7K3MA-9QXTB", Valid: true},
 		ReplyToEmail: "reader@example.test",
 		Subject:      sql.NullString{String: "Wrong date of birth", Valid: true},
 		Body:         "The date of birth on my account is wrong.",
@@ -104,7 +105,7 @@ func TestContactMessageReplyEmailAnswersTheReaderFromTheTenant(t *testing.T) {
 	if sent.Subject != "Re: Wrong date of birth" {
 		t.Errorf("subject = %q", sent.Subject)
 	}
-	for _, fragment := range []string{"We have corrected it.", "> The date of birth on my account is wrong."} {
+	for _, fragment := range []string{"We have corrected it.", "> The date of birth on my account is wrong.", "7K3MA-9QXTB"} {
 		if !strings.Contains(sent.Text, fragment) {
 			t.Errorf("the mail does not carry %q:\n%s", fragment, sent.Text)
 		}

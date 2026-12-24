@@ -10,6 +10,7 @@ const data = {
     "The date of birth on my account is wrong.\n\nCould you correct it?",
   original_received_at: "2026-04-01T09:30:00Z",
   original_subject: "Wrong date of birth",
+  reference: "7K3MA-9QXTB",
   tenant_name: "Aoto Press",
 } as const;
 
@@ -22,6 +23,13 @@ describe("staffContactReplyDataSchema", () => {
     const untitled = { ...data, original_subject: "" };
 
     expect(staffContactReplyDataSchema.parse(untitled)).toEqual(untitled);
+  });
+
+  // A worker of the release before the field sends none.
+  it("reads a missing reference as none", () => {
+    const { reference: _, ...older } = data;
+
+    expect(staffContactReplyDataSchema.parse(older).reference).toBe("");
   });
 
   it("rejects an answer with no text", () => {
@@ -99,9 +107,28 @@ describe("StaffContactReplyEmail", () => {
     expect(answer).toBeGreaterThan(-1);
     expect(quoted).toBeGreaterThan(answer);
     expect(result.html).toContain("you wrote:");
+    expect(result.html).toContain("Reference: 7K3MA-9QXTB");
     expect(result.html).toContain("To answer, reply to this email.");
     expect(result.html).toContain(data.tenant_name);
     expect(result.html).not.toContain("Publira");
+  });
+
+  it("leaves the reference line out of the mail of a message that has none", async () => {
+    const result = await renderEmail({
+      data: { ...data, reference: "" },
+      locale: "en",
+      messages: await loadEmailMessages("en"),
+      template: "staff_contact_reply",
+      timeZone: "UTC",
+    });
+
+    expect(result.ok).toBe(true);
+
+    if (!result.ok) {
+      return;
+    }
+
+    expect(result.html).not.toContain("Reference:");
   });
 
   // The reader answers by replying to the mail, so it sends them nowhere.

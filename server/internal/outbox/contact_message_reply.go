@@ -213,7 +213,8 @@ func contactMessageReplyEmailIDs(event dbmodels.OutboxEvent) (uuid.UUID, uuid.UU
 
 // contactMessageReplyEmailRequest fills the mail in. The original subject
 // reaches it as the empty string for a message the reader gave none, which is
-// what the copy picks its other subject line on.
+// what the copy picks its other subject line on, and so does the reference of
+// a message answered by the previous release, which leaves its line out.
 func contactMessageReplyEmailRequest(
 	ctx context.Context,
 	queries *dbmodels.Queries,
@@ -230,6 +231,7 @@ func contactMessageReplyEmailRequest(
 			"original_body":        message.Body,
 			"original_received_at": message.CreatedAt.UTC().Format(time.RFC3339Nano),
 			"original_subject":     contactMessageSubjectLine(message.Subject.String),
+			"reference":            message.Reference.String,
 			"tenant_name":          tenantDisplayName(tenant.Name),
 		},
 		TimeZone: tenanttz.Resolve(tenant.Timezone, platformconfig.DefaultTimeZoneFunc(ctx, queries)),

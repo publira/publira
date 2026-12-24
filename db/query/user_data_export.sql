@@ -480,6 +480,7 @@ ORDER BY a.created_at,
 -- Who on staff handled it, and the note staff keep on it, are the tenant's.
 SELECT id,
     public_id,
+    reference,
     reply_to_email,
     subject,
     body,

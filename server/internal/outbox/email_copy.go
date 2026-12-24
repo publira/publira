@@ -573,6 +573,9 @@ func staffContactReplyCopy(c *emailComposer) {
 	c.text(c.value("body"))
 	c.line("email.staff_contact_reply.quote_intro", map[string]any{"received_at": c.instant("original_received_at")})
 	c.text(quotePlainText(c.value("original_body")))
+	if reference := c.value("reference"); reference != "" {
+		c.line("email.staff_contact_reply.reference", map[string]any{"reference": reference})
+	}
 	c.line("email.staff_contact_reply.footnote", nil)
 }
 

@@ -185,6 +185,7 @@ type ContactMessage struct {
 	HandledBy    uuid.NullUUID  `json:"handled_by"`
 	AssignedTo   uuid.NullUUID  `json:"assigned_to"`
 	StaffNote    sql.NullString `json:"staff_note"`
+	Reference    sql.NullString `json:"reference"`
 }
 
 type ContactMessageEntry struct {

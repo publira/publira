@@ -101,11 +101,14 @@ func (x *SubmitContactMessageRequest) GetBody() string {
 	return ""
 }
 
-// Deliberately empty. The reader is told their message was accepted and nothing
-// else: the identifier it was stored under is what staff work from, and a
-// reader who is never answered through Publira has nothing to name it in.
 type SubmitContactMessageResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The code the reader quotes to name this message to the tenant's staff, such
+	// as 7K3MA-9QXTB. The mail of every answer to the message carries it too. It
+	// names the message and opens nothing: no public RPC takes it, and it is
+	// neither of the message's identifiers. Empty from a server of a release
+	// before this field.
+	Reference     string `protobuf:"bytes,1,opt,name=reference,proto3" json:"reference,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -138,6 +141,13 @@ func (x *SubmitContactMessageResponse) ProtoReflect() protoreflect.Message {
 // Deprecated: Use SubmitContactMessageResponse.ProtoReflect.Descriptor instead.
 func (*SubmitContactMessageResponse) Descriptor() ([]byte, []int) {
 	return file_publira_v1_contact_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *SubmitContactMessageResponse) GetReference() string {
+	if x != nil {
+		return x.Reference
+	}
+	return ""
 }
 
 // `web-storefront` forwards an inbound email provider's raw request body and
@@ -259,8 +269,9 @@ const file_publira_v1_contact_proto_rawDesc = "" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12$\n" +
 	"\x0ereply_to_email\x18\x02 \x01(\tR\freplyToEmail\x12\x18\n" +
 	"\asubject\x18\x03 \x01(\tR\asubject\x12\x12\n" +
-	"\x04body\x18\x04 \x01(\tR\x04body\"\x1e\n" +
-	"\x1cSubmitContactMessageResponse\"\xa4\x02\n" +
+	"\x04body\x18\x04 \x01(\tR\x04body\"<\n" +
+	"\x1cSubmitContactMessageResponse\x12\x1c\n" +
+	"\treference\x18\x01 \x01(\tR\treference\"\xa4\x02\n" +
 	"!ProcessInboundEmailWebhookRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x1a\n" +
 	"\bprovider\x18\x02 \x01(\tR\bprovider\x12\x18\n" +

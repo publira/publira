@@ -571,3 +571,78 @@ func TestDBContactMessageStatusFilterRefusesAnUnknownState(t *testing.T) {
 		t.Fatalf("ListContactMessages(%q) = %v, want invalid_argument", "assigned", err)
 	}
 }
+
+func (c adminContactConsole) byReference(reference string) (*publiraadminv1.ContactMessage, error) {
+	res, err := c.client.GetContactMessageByReference(testutil.WithBearer(context.Background(), c.token), &publiraadminv1.GetContactMessageByReferenceRequest{
+		Tenant:    &publirattypesv1.TenantContext{TenantId: c.tenant.ID.String()},
+		Reference: reference,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return res.Message, nil
+}
+
+// The reference a reader is answered with is what staff find the message by,
+// in the tenant it was sent to and nowhere else.
+func TestDBContactMessageIsFoundByTheReferenceItsReaderWasGiven(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	tenant := env.seedTenant(t, "CONTACTREF1", "contactref1.example.com", "Aoto Press")
+	staff := env.PG.SeedTenantAdmin(t, tenant.ID, "CONTACTRFS1", "staff@contactref1.example.com", "Staff")
+	reader := env.PG.SeedEndUser(t, tenant.ID, "CONTACTRFR1", "mika@contactref1.example.com", "Mika")
+	other := env.seedTenant(t, "CONTACTREF2", "contactref2.example.com", "Other Press")
+	otherStaff := env.PG.SeedTenantAdmin(t, other.ID, "CONTACTRFS2", "staff@contactref2.example.com", "Staff")
+
+	submit := func(ctx context.Context, body string) string {
+		t.Helper()
+		res, err := env.contactClient().SubmitContactMessage(ctx, &publirav1.SubmitContactMessageRequest{
+			Tenant:       tenantContext(tenant),
+			ReplyToEmail: reader.Email,
+			Body:         body,
+		})
+		if err != nil {
+			t.Fatalf("SubmitContactMessage: %v", err)
+		}
+		if res.Reference == "" {
+			t.Fatal("the submission was answered without a reference")
+		}
+		return res.Reference
+	}
+	signedIn := submit(testutil.WithBearer(context.Background(), tokenFor(t, tenant, reader)), "My ticket does not work.")
+	// A guest who gives the reader's address is still a guest.
+	guest := submit(context.Background(), "I cannot sign in.")
+	if signedIn == guest {
+		t.Fatalf("two messages share the reference %q", guest)
+	}
+
+	console := env.openAdminContactConsole(t, tenant, staff)
+	message, err := console.byReference(" " + strings.ToLower(strings.ReplaceAll(signedIn, "-", " ")))
+	if err != nil {
+		t.Fatalf("GetContactMessageByReference: %v", err)
+	}
+	if message.Body != "My ticket does not work." || message.Reference != signedIn || message.SenderUserId != reader.ID.String() {
+		t.Errorf("found (%q, %q, sender %q), want the reader's own message", message.Body, message.Reference, message.SenderUserId)
+	}
+	if message.PublicId == signedIn || message.Id == signedIn {
+		t.Errorf("the reference %q is an identifier of the message", signedIn)
+	}
+	message, err = console.byReference(guest)
+	if err != nil {
+		t.Fatalf("GetContactMessageByReference for a guest: %v", err)
+	}
+	if message.Body != "I cannot sign in." || message.SenderUserId != "" || message.SenderPublicId != "" {
+		t.Errorf("found (%q, sender %q / %q), want the guest's message with no sender", message.Body, message.SenderUserId, message.SenderPublicId)
+	}
+
+	if _, err := env.openAdminContactConsole(t, other, otherStaff).byReference(signedIn); connect.CodeOf(err) != connect.CodeNotFound {
+		t.Errorf("another tenant's lookup: %v, want not_found", err)
+	}
+	if _, err := console.byReference("00000-00000"); connect.CodeOf(err) != connect.CodeNotFound {
+		t.Errorf("an unused reference: %v, want not_found", err)
+	}
+	if _, err := console.byReference(message.PublicId); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Errorf("a public id as the reference: %v, want invalid_argument", err)
+	}
+}

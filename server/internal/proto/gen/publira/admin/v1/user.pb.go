@@ -1214,6 +1214,305 @@ func (x *ResetReaderMfaResponse) GetReader() *AdminReader {
 	return nil
 }
 
+// Where one reader stands with the wait-for-free rule of one series.
+type ReaderWaitFreeState struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	SeriesId       string                 `protobuf:"bytes,1,opt,name=series_id,json=seriesId,proto3" json:"series_id,omitempty"`
+	SeriesPublicId string                 `protobuf:"bytes,2,opt,name=series_public_id,json=seriesPublicId,proto3" json:"series_public_id,omitempty"`
+	SeriesTitle    string                 `protobuf:"bytes,3,opt,name=series_title,json=seriesTitle,proto3" json:"series_title,omitempty"`
+	// The series offers wait-for-free now. False once an editor turned it off:
+	// the reader can use no more tickets there, and the ones already used stay
+	// open until they expire.
+	Offered bool `protobuf:"varint,4,opt,name=offered,proto3" json:"offered,omitempty"`
+	// When the reader's next ticket on the series is ready, in RFC 3339. Empty
+	// when one is ready.
+	NextAvailableAt string `protobuf:"bytes,5,opt,name=next_available_at,json=nextAvailableAt,proto3" json:"next_available_at,omitempty"`
+	// The tickets the reader used on the series that still open their episode,
+	// soonest to close first, an episode taken down since included.
+	OpenTickets   []*ReaderWaitFreeTicket `protobuf:"bytes,6,rep,name=open_tickets,json=openTickets,proto3" json:"open_tickets,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReaderWaitFreeState) Reset() {
+	*x = ReaderWaitFreeState{}
+	mi := &file_publira_admin_v1_user_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReaderWaitFreeState) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReaderWaitFreeState) ProtoMessage() {}
+
+func (x *ReaderWaitFreeState) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_admin_v1_user_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReaderWaitFreeState.ProtoReflect.Descriptor instead.
+func (*ReaderWaitFreeState) Descriptor() ([]byte, []int) {
+	return file_publira_admin_v1_user_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *ReaderWaitFreeState) GetSeriesId() string {
+	if x != nil {
+		return x.SeriesId
+	}
+	return ""
+}
+
+func (x *ReaderWaitFreeState) GetSeriesPublicId() string {
+	if x != nil {
+		return x.SeriesPublicId
+	}
+	return ""
+}
+
+func (x *ReaderWaitFreeState) GetSeriesTitle() string {
+	if x != nil {
+		return x.SeriesTitle
+	}
+	return ""
+}
+
+func (x *ReaderWaitFreeState) GetOffered() bool {
+	if x != nil {
+		return x.Offered
+	}
+	return false
+}
+
+func (x *ReaderWaitFreeState) GetNextAvailableAt() string {
+	if x != nil {
+		return x.NextAvailableAt
+	}
+	return ""
+}
+
+func (x *ReaderWaitFreeState) GetOpenTickets() []*ReaderWaitFreeTicket {
+	if x != nil {
+		return x.OpenTickets
+	}
+	return nil
+}
+
+// An episode a reader opened with a wait-for-free ticket of their own. It is
+// not an AdminAccessTicket, which is one staff issued.
+type ReaderWaitFreeTicket struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	EpisodeId       string                 `protobuf:"bytes,1,opt,name=episode_id,json=episodeId,proto3" json:"episode_id,omitempty"`
+	EpisodePublicId string                 `protobuf:"bytes,2,opt,name=episode_public_id,json=episodePublicId,proto3" json:"episode_public_id,omitempty"`
+	EpisodeTitle    string                 `protobuf:"bytes,3,opt,name=episode_title,json=episodeTitle,proto3" json:"episode_title,omitempty"`
+	// When the episode closes again, in RFC 3339.
+	ExpiresAt     string `protobuf:"bytes,4,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReaderWaitFreeTicket) Reset() {
+	*x = ReaderWaitFreeTicket{}
+	mi := &file_publira_admin_v1_user_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReaderWaitFreeTicket) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReaderWaitFreeTicket) ProtoMessage() {}
+
+func (x *ReaderWaitFreeTicket) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_admin_v1_user_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReaderWaitFreeTicket.ProtoReflect.Descriptor instead.
+func (*ReaderWaitFreeTicket) Descriptor() ([]byte, []int) {
+	return file_publira_admin_v1_user_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *ReaderWaitFreeTicket) GetEpisodeId() string {
+	if x != nil {
+		return x.EpisodeId
+	}
+	return ""
+}
+
+func (x *ReaderWaitFreeTicket) GetEpisodePublicId() string {
+	if x != nil {
+		return x.EpisodePublicId
+	}
+	return ""
+}
+
+func (x *ReaderWaitFreeTicket) GetEpisodeTitle() string {
+	if x != nil {
+		return x.EpisodeTitle
+	}
+	return ""
+}
+
+func (x *ReaderWaitFreeTicket) GetExpiresAt() string {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return ""
+}
+
+// Cursor pagination. Field shape and token rules: proto/README.md.
+type ListReaderWaitFreeStatesRequest struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	// The reader's primary key (AdminReader.id, ContactMessage.sender_user_id).
+	ReaderId string `protobuf:"bytes,2,opt,name=reader_id,json=readerId,proto3" json:"reader_id,omitempty"`
+	// Max items in one page. <= 0 or > 100 falls back to 20.
+	Limit int32 `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"`
+	// Opaque token from a previous response. Empty for the first page. A token
+	// issued for another reader is invalid_argument.
+	Token         string `protobuf:"bytes,4,opt,name=token,proto3" json:"token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListReaderWaitFreeStatesRequest) Reset() {
+	*x = ListReaderWaitFreeStatesRequest{}
+	mi := &file_publira_admin_v1_user_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListReaderWaitFreeStatesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListReaderWaitFreeStatesRequest) ProtoMessage() {}
+
+func (x *ListReaderWaitFreeStatesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_admin_v1_user_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListReaderWaitFreeStatesRequest.ProtoReflect.Descriptor instead.
+func (*ListReaderWaitFreeStatesRequest) Descriptor() ([]byte, []int) {
+	return file_publira_admin_v1_user_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *ListReaderWaitFreeStatesRequest) GetTenant() *v1.TenantContext {
+	if x != nil {
+		return x.Tenant
+	}
+	return nil
+}
+
+func (x *ListReaderWaitFreeStatesRequest) GetReaderId() string {
+	if x != nil {
+		return x.ReaderId
+	}
+	return ""
+}
+
+func (x *ListReaderWaitFreeStatesRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *ListReaderWaitFreeStatesRequest) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+type ListReaderWaitFreeStatesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The series whose next ticket is ready last first.
+	States []*ReaderWaitFreeState `protobuf:"bytes,1,rep,name=states,proto3" json:"states,omitempty"`
+	// Token for the previous page. Empty on the first page.
+	PreviousToken string `protobuf:"bytes,2,opt,name=previous_token,json=previousToken,proto3" json:"previous_token,omitempty"`
+	// Token for the next page. Empty on the last page.
+	NextToken     string `protobuf:"bytes,3,opt,name=next_token,json=nextToken,proto3" json:"next_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListReaderWaitFreeStatesResponse) Reset() {
+	*x = ListReaderWaitFreeStatesResponse{}
+	mi := &file_publira_admin_v1_user_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListReaderWaitFreeStatesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListReaderWaitFreeStatesResponse) ProtoMessage() {}
+
+func (x *ListReaderWaitFreeStatesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_admin_v1_user_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListReaderWaitFreeStatesResponse.ProtoReflect.Descriptor instead.
+func (*ListReaderWaitFreeStatesResponse) Descriptor() ([]byte, []int) {
+	return file_publira_admin_v1_user_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *ListReaderWaitFreeStatesResponse) GetStates() []*ReaderWaitFreeState {
+	if x != nil {
+		return x.States
+	}
+	return nil
+}
+
+func (x *ListReaderWaitFreeStatesResponse) GetPreviousToken() string {
+	if x != nil {
+		return x.PreviousToken
+	}
+	return ""
+}
+
+func (x *ListReaderWaitFreeStatesResponse) GetNextToken() string {
+	if x != nil {
+		return x.NextToken
+	}
+	return ""
+}
+
 var File_publira_admin_v1_user_proto protoreflect.FileDescriptor
 
 const file_publira_admin_v1_user_proto_rawDesc = "" +
@@ -1300,11 +1599,36 @@ const file_publira_admin_v1_user_proto_rawDesc = "" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x1b\n" +
 	"\treader_id\x18\x02 \x01(\tR\breaderId\"O\n" +
 	"\x16ResetReaderMfaResponse\x125\n" +
-	"\x06reader\x18\x01 \x01(\v2\x1d.publira.admin.v1.AdminReaderR\x06reader2\xa8\a\n" +
+	"\x06reader\x18\x01 \x01(\v2\x1d.publira.admin.v1.AdminReaderR\x06reader\"\x90\x02\n" +
+	"\x13ReaderWaitFreeState\x12\x1b\n" +
+	"\tseries_id\x18\x01 \x01(\tR\bseriesId\x12(\n" +
+	"\x10series_public_id\x18\x02 \x01(\tR\x0eseriesPublicId\x12!\n" +
+	"\fseries_title\x18\x03 \x01(\tR\vseriesTitle\x12\x18\n" +
+	"\aoffered\x18\x04 \x01(\bR\aoffered\x12*\n" +
+	"\x11next_available_at\x18\x05 \x01(\tR\x0fnextAvailableAt\x12I\n" +
+	"\fopen_tickets\x18\x06 \x03(\v2&.publira.admin.v1.ReaderWaitFreeTicketR\vopenTickets\"\xa5\x01\n" +
+	"\x14ReaderWaitFreeTicket\x12\x1d\n" +
+	"\n" +
+	"episode_id\x18\x01 \x01(\tR\tepisodeId\x12*\n" +
+	"\x11episode_public_id\x18\x02 \x01(\tR\x0fepisodePublicId\x12#\n" +
+	"\repisode_title\x18\x03 \x01(\tR\fepisodeTitle\x12\x1d\n" +
+	"\n" +
+	"expires_at\x18\x04 \x01(\tR\texpiresAt\"\xa3\x01\n" +
+	"\x1fListReaderWaitFreeStatesRequest\x127\n" +
+	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x1b\n" +
+	"\treader_id\x18\x02 \x01(\tR\breaderId\x12\x14\n" +
+	"\x05limit\x18\x03 \x01(\x05R\x05limit\x12\x14\n" +
+	"\x05token\x18\x04 \x01(\tR\x05token\"\xa7\x01\n" +
+	" ListReaderWaitFreeStatesResponse\x12=\n" +
+	"\x06states\x18\x01 \x03(\v2%.publira.admin.v1.ReaderWaitFreeStateR\x06states\x12%\n" +
+	"\x0eprevious_token\x18\x02 \x01(\tR\rpreviousToken\x12\x1d\n" +
+	"\n" +
+	"next_token\x18\x03 \x01(\tR\tnextToken2\xae\b\n" +
 	"\x10AdminUserService\x12h\n" +
 	"\x0fListTenantUsers\x12(.publira.admin.v1.ListTenantUsersRequest\x1a).publira.admin.v1.ListTenantUsersResponse\"\x00\x12\\\n" +
 	"\vListReaders\x12$.publira.admin.v1.ListReadersRequest\x1a%.publira.admin.v1.ListReadersResponse\"\x00\x12V\n" +
-	"\tGetReader\x12\".publira.admin.v1.GetReaderRequest\x1a#.publira.admin.v1.GetReaderResponse\"\x00\x12b\n" +
+	"\tGetReader\x12\".publira.admin.v1.GetReaderRequest\x1a#.publira.admin.v1.GetReaderResponse\"\x00\x12\x83\x01\n" +
+	"\x18ListReaderWaitFreeStates\x121.publira.admin.v1.ListReaderWaitFreeStatesRequest\x1a2.publira.admin.v1.ListReaderWaitFreeStatesResponse\"\x00\x12b\n" +
 	"\rSuspendReader\x12&.publira.admin.v1.SuspendReaderRequest\x1a'.publira.admin.v1.SuspendReaderResponse\"\x00\x12h\n" +
 	"\x0fUnsuspendReader\x12(.publira.admin.v1.UnsuspendReaderRequest\x1a).publira.admin.v1.UnsuspendReaderResponse\"\x00\x12q\n" +
 	"\x12SetReaderBirthDate\x12+.publira.admin.v1.SetReaderBirthDateRequest\x1a,.publira.admin.v1.SetReaderBirthDateResponse\"\x00\x12k\n" +
@@ -1324,73 +1648,82 @@ func file_publira_admin_v1_user_proto_rawDescGZIP() []byte {
 	return file_publira_admin_v1_user_proto_rawDescData
 }
 
-var file_publira_admin_v1_user_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
+var file_publira_admin_v1_user_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
 var file_publira_admin_v1_user_proto_goTypes = []any{
-	(*AdminTenantUser)(nil),            // 0: publira.admin.v1.AdminTenantUser
-	(*ListTenantUsersRequest)(nil),     // 1: publira.admin.v1.ListTenantUsersRequest
-	(*ListTenantUsersResponse)(nil),    // 2: publira.admin.v1.ListTenantUsersResponse
-	(*AdminReader)(nil),                // 3: publira.admin.v1.AdminReader
-	(*ListReadersRequest)(nil),         // 4: publira.admin.v1.ListReadersRequest
-	(*ListReadersResponse)(nil),        // 5: publira.admin.v1.ListReadersResponse
-	(*GetReaderRequest)(nil),           // 6: publira.admin.v1.GetReaderRequest
-	(*GetReaderResponse)(nil),          // 7: publira.admin.v1.GetReaderResponse
-	(*SuspendReaderRequest)(nil),       // 8: publira.admin.v1.SuspendReaderRequest
-	(*SuspendReaderResponse)(nil),      // 9: publira.admin.v1.SuspendReaderResponse
-	(*UnsuspendReaderRequest)(nil),     // 10: publira.admin.v1.UnsuspendReaderRequest
-	(*UnsuspendReaderResponse)(nil),    // 11: publira.admin.v1.UnsuspendReaderResponse
-	(*SetReaderBirthDateRequest)(nil),  // 12: publira.admin.v1.SetReaderBirthDateRequest
-	(*SetReaderBirthDateResponse)(nil), // 13: publira.admin.v1.SetReaderBirthDateResponse
-	(*RemoveReaderIconRequest)(nil),    // 14: publira.admin.v1.RemoveReaderIconRequest
-	(*RemoveReaderIconResponse)(nil),   // 15: publira.admin.v1.RemoveReaderIconResponse
-	(*DeleteReaderRequest)(nil),        // 16: publira.admin.v1.DeleteReaderRequest
-	(*DeleteReaderResponse)(nil),       // 17: publira.admin.v1.DeleteReaderResponse
-	(*ResetReaderMfaRequest)(nil),      // 18: publira.admin.v1.ResetReaderMfaRequest
-	(*ResetReaderMfaResponse)(nil),     // 19: publira.admin.v1.ResetReaderMfaResponse
-	(*v1.TenantContext)(nil),           // 20: publira.types.v1.TenantContext
-	(*v1.UserIconVariant)(nil),         // 21: publira.types.v1.UserIconVariant
+	(*AdminTenantUser)(nil),                  // 0: publira.admin.v1.AdminTenantUser
+	(*ListTenantUsersRequest)(nil),           // 1: publira.admin.v1.ListTenantUsersRequest
+	(*ListTenantUsersResponse)(nil),          // 2: publira.admin.v1.ListTenantUsersResponse
+	(*AdminReader)(nil),                      // 3: publira.admin.v1.AdminReader
+	(*ListReadersRequest)(nil),               // 4: publira.admin.v1.ListReadersRequest
+	(*ListReadersResponse)(nil),              // 5: publira.admin.v1.ListReadersResponse
+	(*GetReaderRequest)(nil),                 // 6: publira.admin.v1.GetReaderRequest
+	(*GetReaderResponse)(nil),                // 7: publira.admin.v1.GetReaderResponse
+	(*SuspendReaderRequest)(nil),             // 8: publira.admin.v1.SuspendReaderRequest
+	(*SuspendReaderResponse)(nil),            // 9: publira.admin.v1.SuspendReaderResponse
+	(*UnsuspendReaderRequest)(nil),           // 10: publira.admin.v1.UnsuspendReaderRequest
+	(*UnsuspendReaderResponse)(nil),          // 11: publira.admin.v1.UnsuspendReaderResponse
+	(*SetReaderBirthDateRequest)(nil),        // 12: publira.admin.v1.SetReaderBirthDateRequest
+	(*SetReaderBirthDateResponse)(nil),       // 13: publira.admin.v1.SetReaderBirthDateResponse
+	(*RemoveReaderIconRequest)(nil),          // 14: publira.admin.v1.RemoveReaderIconRequest
+	(*RemoveReaderIconResponse)(nil),         // 15: publira.admin.v1.RemoveReaderIconResponse
+	(*DeleteReaderRequest)(nil),              // 16: publira.admin.v1.DeleteReaderRequest
+	(*DeleteReaderResponse)(nil),             // 17: publira.admin.v1.DeleteReaderResponse
+	(*ResetReaderMfaRequest)(nil),            // 18: publira.admin.v1.ResetReaderMfaRequest
+	(*ResetReaderMfaResponse)(nil),           // 19: publira.admin.v1.ResetReaderMfaResponse
+	(*ReaderWaitFreeState)(nil),              // 20: publira.admin.v1.ReaderWaitFreeState
+	(*ReaderWaitFreeTicket)(nil),             // 21: publira.admin.v1.ReaderWaitFreeTicket
+	(*ListReaderWaitFreeStatesRequest)(nil),  // 22: publira.admin.v1.ListReaderWaitFreeStatesRequest
+	(*ListReaderWaitFreeStatesResponse)(nil), // 23: publira.admin.v1.ListReaderWaitFreeStatesResponse
+	(*v1.TenantContext)(nil),                 // 24: publira.types.v1.TenantContext
+	(*v1.UserIconVariant)(nil),               // 25: publira.types.v1.UserIconVariant
 }
 var file_publira_admin_v1_user_proto_depIdxs = []int32{
-	20, // 0: publira.admin.v1.ListTenantUsersRequest.tenant:type_name -> publira.types.v1.TenantContext
+	24, // 0: publira.admin.v1.ListTenantUsersRequest.tenant:type_name -> publira.types.v1.TenantContext
 	0,  // 1: publira.admin.v1.ListTenantUsersResponse.users:type_name -> publira.admin.v1.AdminTenantUser
-	21, // 2: publira.admin.v1.AdminReader.icon_image_variants:type_name -> publira.types.v1.UserIconVariant
-	20, // 3: publira.admin.v1.ListReadersRequest.tenant:type_name -> publira.types.v1.TenantContext
+	25, // 2: publira.admin.v1.AdminReader.icon_image_variants:type_name -> publira.types.v1.UserIconVariant
+	24, // 3: publira.admin.v1.ListReadersRequest.tenant:type_name -> publira.types.v1.TenantContext
 	3,  // 4: publira.admin.v1.ListReadersResponse.readers:type_name -> publira.admin.v1.AdminReader
-	20, // 5: publira.admin.v1.GetReaderRequest.tenant:type_name -> publira.types.v1.TenantContext
+	24, // 5: publira.admin.v1.GetReaderRequest.tenant:type_name -> publira.types.v1.TenantContext
 	3,  // 6: publira.admin.v1.GetReaderResponse.reader:type_name -> publira.admin.v1.AdminReader
-	20, // 7: publira.admin.v1.SuspendReaderRequest.tenant:type_name -> publira.types.v1.TenantContext
+	24, // 7: publira.admin.v1.SuspendReaderRequest.tenant:type_name -> publira.types.v1.TenantContext
 	3,  // 8: publira.admin.v1.SuspendReaderResponse.reader:type_name -> publira.admin.v1.AdminReader
-	20, // 9: publira.admin.v1.UnsuspendReaderRequest.tenant:type_name -> publira.types.v1.TenantContext
+	24, // 9: publira.admin.v1.UnsuspendReaderRequest.tenant:type_name -> publira.types.v1.TenantContext
 	3,  // 10: publira.admin.v1.UnsuspendReaderResponse.reader:type_name -> publira.admin.v1.AdminReader
-	20, // 11: publira.admin.v1.SetReaderBirthDateRequest.tenant:type_name -> publira.types.v1.TenantContext
+	24, // 11: publira.admin.v1.SetReaderBirthDateRequest.tenant:type_name -> publira.types.v1.TenantContext
 	3,  // 12: publira.admin.v1.SetReaderBirthDateResponse.reader:type_name -> publira.admin.v1.AdminReader
-	20, // 13: publira.admin.v1.RemoveReaderIconRequest.tenant:type_name -> publira.types.v1.TenantContext
+	24, // 13: publira.admin.v1.RemoveReaderIconRequest.tenant:type_name -> publira.types.v1.TenantContext
 	3,  // 14: publira.admin.v1.RemoveReaderIconResponse.reader:type_name -> publira.admin.v1.AdminReader
-	20, // 15: publira.admin.v1.DeleteReaderRequest.tenant:type_name -> publira.types.v1.TenantContext
-	20, // 16: publira.admin.v1.ResetReaderMfaRequest.tenant:type_name -> publira.types.v1.TenantContext
+	24, // 15: publira.admin.v1.DeleteReaderRequest.tenant:type_name -> publira.types.v1.TenantContext
+	24, // 16: publira.admin.v1.ResetReaderMfaRequest.tenant:type_name -> publira.types.v1.TenantContext
 	3,  // 17: publira.admin.v1.ResetReaderMfaResponse.reader:type_name -> publira.admin.v1.AdminReader
-	1,  // 18: publira.admin.v1.AdminUserService.ListTenantUsers:input_type -> publira.admin.v1.ListTenantUsersRequest
-	4,  // 19: publira.admin.v1.AdminUserService.ListReaders:input_type -> publira.admin.v1.ListReadersRequest
-	6,  // 20: publira.admin.v1.AdminUserService.GetReader:input_type -> publira.admin.v1.GetReaderRequest
-	8,  // 21: publira.admin.v1.AdminUserService.SuspendReader:input_type -> publira.admin.v1.SuspendReaderRequest
-	10, // 22: publira.admin.v1.AdminUserService.UnsuspendReader:input_type -> publira.admin.v1.UnsuspendReaderRequest
-	12, // 23: publira.admin.v1.AdminUserService.SetReaderBirthDate:input_type -> publira.admin.v1.SetReaderBirthDateRequest
-	14, // 24: publira.admin.v1.AdminUserService.RemoveReaderIcon:input_type -> publira.admin.v1.RemoveReaderIconRequest
-	16, // 25: publira.admin.v1.AdminUserService.DeleteReader:input_type -> publira.admin.v1.DeleteReaderRequest
-	18, // 26: publira.admin.v1.AdminUserService.ResetReaderMfa:input_type -> publira.admin.v1.ResetReaderMfaRequest
-	2,  // 27: publira.admin.v1.AdminUserService.ListTenantUsers:output_type -> publira.admin.v1.ListTenantUsersResponse
-	5,  // 28: publira.admin.v1.AdminUserService.ListReaders:output_type -> publira.admin.v1.ListReadersResponse
-	7,  // 29: publira.admin.v1.AdminUserService.GetReader:output_type -> publira.admin.v1.GetReaderResponse
-	9,  // 30: publira.admin.v1.AdminUserService.SuspendReader:output_type -> publira.admin.v1.SuspendReaderResponse
-	11, // 31: publira.admin.v1.AdminUserService.UnsuspendReader:output_type -> publira.admin.v1.UnsuspendReaderResponse
-	13, // 32: publira.admin.v1.AdminUserService.SetReaderBirthDate:output_type -> publira.admin.v1.SetReaderBirthDateResponse
-	15, // 33: publira.admin.v1.AdminUserService.RemoveReaderIcon:output_type -> publira.admin.v1.RemoveReaderIconResponse
-	17, // 34: publira.admin.v1.AdminUserService.DeleteReader:output_type -> publira.admin.v1.DeleteReaderResponse
-	19, // 35: publira.admin.v1.AdminUserService.ResetReaderMfa:output_type -> publira.admin.v1.ResetReaderMfaResponse
-	27, // [27:36] is the sub-list for method output_type
-	18, // [18:27] is the sub-list for method input_type
-	18, // [18:18] is the sub-list for extension type_name
-	18, // [18:18] is the sub-list for extension extendee
-	0,  // [0:18] is the sub-list for field type_name
+	21, // 18: publira.admin.v1.ReaderWaitFreeState.open_tickets:type_name -> publira.admin.v1.ReaderWaitFreeTicket
+	24, // 19: publira.admin.v1.ListReaderWaitFreeStatesRequest.tenant:type_name -> publira.types.v1.TenantContext
+	20, // 20: publira.admin.v1.ListReaderWaitFreeStatesResponse.states:type_name -> publira.admin.v1.ReaderWaitFreeState
+	1,  // 21: publira.admin.v1.AdminUserService.ListTenantUsers:input_type -> publira.admin.v1.ListTenantUsersRequest
+	4,  // 22: publira.admin.v1.AdminUserService.ListReaders:input_type -> publira.admin.v1.ListReadersRequest
+	6,  // 23: publira.admin.v1.AdminUserService.GetReader:input_type -> publira.admin.v1.GetReaderRequest
+	22, // 24: publira.admin.v1.AdminUserService.ListReaderWaitFreeStates:input_type -> publira.admin.v1.ListReaderWaitFreeStatesRequest
+	8,  // 25: publira.admin.v1.AdminUserService.SuspendReader:input_type -> publira.admin.v1.SuspendReaderRequest
+	10, // 26: publira.admin.v1.AdminUserService.UnsuspendReader:input_type -> publira.admin.v1.UnsuspendReaderRequest
+	12, // 27: publira.admin.v1.AdminUserService.SetReaderBirthDate:input_type -> publira.admin.v1.SetReaderBirthDateRequest
+	14, // 28: publira.admin.v1.AdminUserService.RemoveReaderIcon:input_type -> publira.admin.v1.RemoveReaderIconRequest
+	16, // 29: publira.admin.v1.AdminUserService.DeleteReader:input_type -> publira.admin.v1.DeleteReaderRequest
+	18, // 30: publira.admin.v1.AdminUserService.ResetReaderMfa:input_type -> publira.admin.v1.ResetReaderMfaRequest
+	2,  // 31: publira.admin.v1.AdminUserService.ListTenantUsers:output_type -> publira.admin.v1.ListTenantUsersResponse
+	5,  // 32: publira.admin.v1.AdminUserService.ListReaders:output_type -> publira.admin.v1.ListReadersResponse
+	7,  // 33: publira.admin.v1.AdminUserService.GetReader:output_type -> publira.admin.v1.GetReaderResponse
+	23, // 34: publira.admin.v1.AdminUserService.ListReaderWaitFreeStates:output_type -> publira.admin.v1.ListReaderWaitFreeStatesResponse
+	9,  // 35: publira.admin.v1.AdminUserService.SuspendReader:output_type -> publira.admin.v1.SuspendReaderResponse
+	11, // 36: publira.admin.v1.AdminUserService.UnsuspendReader:output_type -> publira.admin.v1.UnsuspendReaderResponse
+	13, // 37: publira.admin.v1.AdminUserService.SetReaderBirthDate:output_type -> publira.admin.v1.SetReaderBirthDateResponse
+	15, // 38: publira.admin.v1.AdminUserService.RemoveReaderIcon:output_type -> publira.admin.v1.RemoveReaderIconResponse
+	17, // 39: publira.admin.v1.AdminUserService.DeleteReader:output_type -> publira.admin.v1.DeleteReaderResponse
+	19, // 40: publira.admin.v1.AdminUserService.ResetReaderMfa:output_type -> publira.admin.v1.ResetReaderMfaResponse
+	31, // [31:41] is the sub-list for method output_type
+	21, // [21:31] is the sub-list for method input_type
+	21, // [21:21] is the sub-list for extension type_name
+	21, // [21:21] is the sub-list for extension extendee
+	0,  // [0:21] is the sub-list for field type_name
 }
 
 func init() { file_publira_admin_v1_user_proto_init() }
@@ -1404,7 +1737,7 @@ func file_publira_admin_v1_user_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_publira_admin_v1_user_proto_rawDesc), len(file_publira_admin_v1_user_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   20,
+			NumMessages:   24,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

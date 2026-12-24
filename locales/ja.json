@@ -340,6 +340,7 @@
       "footnote": "このメールに返信して、やり取りを続けられます。",
       "preview": "{$tenant_name}からお問い合わせへの回答が届きました。",
       "quote_intro": "{$received_at}にお送りいただいた内容は次のとおりです。",
+      "reference": "お問い合わせ番号: {$reference}",
       "subject": "Re: {$subject}",
       "subject_untitled": "Re: {$tenant_name}へのお問い合わせ"
     },

@@ -607,6 +607,7 @@ func collect(ctx context.Context, q dbmodels.Querier, objects storage.Opener, te
 		for _, message := range messages {
 			record := contactMessageRecord{
 				ID:           message.PublicID,
+				Reference:    nullString(message.Reference),
 				ReplyToEmail: message.ReplyToEmail,
 				Subject:      nullString(message.Subject),
 				Body:         message.Body,

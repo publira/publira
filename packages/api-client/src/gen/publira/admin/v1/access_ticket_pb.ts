@@ -19,6 +19,7 @@ export const file_publira_admin_v1_access_ticket: GenFile = /*@__PURE__*/
  * Distinct from purchases (payment); issued and revoked by tenant admins.
  * Only the tickets staff issued are AdminAccessTickets: a reader's
  * wait-for-free ticket is theirs, and no RPC here lists or revokes one.
+ * AdminUserService.ListReaderWaitFreeStates reads those.
  *
  * @generated from message publira.admin.v1.AdminAccessTicket
  */

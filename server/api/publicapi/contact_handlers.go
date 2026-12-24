@@ -17,6 +17,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/clientip"
+	"github.com/publira/publira/server/internal/contactreference"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
@@ -111,9 +112,10 @@ func contactFieldError(field string, err error) error {
 // told about cannot outlive the request that stored it, and no mail or webhook
 // can announce a message that was never written.
 //
-// Both IDs are generated here rather than by the caller. The public ID's
-// collision is resolved by retrying the insert, and inside a transaction that
-// retry has to roll back to a savepoint, which is what publicid.InsertTx does.
+// The IDs and the reference are generated here rather than by the caller. The
+// public ID's collision is resolved by retrying the insert, and inside a
+// transaction that retry has to roll back to a savepoint, which is what
+// publicid.InsertTx does.
 func (s *apiServer) storeContactMessage(
 	ctx context.Context,
 	params dbmodels.CreateContactMessageParams,
@@ -132,7 +134,12 @@ func (s *apiServer) storeContactMessage(
 	txq := dbmodels.New(tx)
 
 	message, err := publicid.InsertTx(ctx, tx, func(publicID string) (dbmodels.ContactMessage, error) {
+		reference, err := contactreference.New()
+		if err != nil {
+			return dbmodels.ContactMessage{}, err
+		}
 		params.PublicID = publicID
+		params.Reference = sql.NullString{String: reference, Valid: true}
 		return txq.CreateContactMessage(ctx, params)
 	})
 	if err != nil {
@@ -246,13 +253,14 @@ func (s *apiServer) SubmitContactMessage(
 		return nil, err
 	}
 
-	if _, err := s.storeContactMessage(ctx, dbmodels.CreateContactMessageParams{
+	stored, err := s.storeContactMessage(ctx, dbmodels.CreateContactMessageParams{
 		TenantID:     tenant.ID,
 		UserID:       reader,
 		ReplyToEmail: message.replyToEmail,
 		Subject:      message.subject,
 		Body:         message.body,
-	}); err != nil {
+	})
+	if err != nil {
 		// A failure before the commit rolled the transaction back, so nothing was
 		// stored and the reader may send the message again straight away. After a
 		// failed commit the message may be stored, and the claim stands: a reader
@@ -263,5 +271,5 @@ func (s *apiServer) SubmitContactMessage(
 		return nil, s.internalDBError(ctx, "failed to store the contact message", err, "tenant_id", tenant.ID.String())
 	}
 
-	return noStorePrivateResponse(ctx, &publirav1.SubmitContactMessageResponse{}), nil
+	return noStorePrivateResponse(ctx, &publirav1.SubmitContactMessageResponse{Reference: stored.Reference.String}), nil
 }

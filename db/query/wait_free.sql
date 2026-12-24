@@ -168,3 +168,110 @@ WHERE at.tenant_id = sqlc.arg('tenant_id')
     )
 ORDER BY at.expires_at ASC,
     at.id ASC;
+
+-- name: ListReaderWaitFreeStatesDesc :many
+-- The series one reader has used a wait-for-free ticket on, as staff look them
+-- up: the latest instant a ticket is ready first, which puts the series the
+-- reader is waiting on, or used last, at the top. offered is whether the series
+-- still has the rule on; the state of one that turned it off is kept.
+--
+-- The primary key narrows the scan to one reader's rows, at most one per series
+-- of the tenant, so sorting them needs no index of its own, which every ticket
+-- used would otherwise have to update.
+--
+-- cursor rules: proto/README.md.
+SELECT w.series_id,
+    s.public_id AS series_public_id,
+    str.title AS series_title,
+    w.next_available_at,
+    w.next_available_at > NOW() AS charging,
+    COALESCE(r.enabled, false) AS offered
+FROM wait_free_ticket_states w
+    JOIN series s ON s.tenant_id = w.tenant_id
+        AND s.id = w.series_id
+    CROSS JOIN LATERAL series_translation_for(s.id, '') str
+    LEFT JOIN series_wait_free_settings r ON r.tenant_id = w.tenant_id
+        AND r.series_id = w.series_id
+WHERE w.tenant_id = sqlc.arg('tenant_id')
+    AND w.user_id = sqlc.arg('user_id')
+    AND (
+        sqlc.narg('cursor_next_available_at')::timestamptz IS NULL
+        OR (
+            sqlc.arg('cursor_inclusive')::boolean
+            AND (w.next_available_at, w.series_id) <= (
+                sqlc.narg('cursor_next_available_at')::timestamptz,
+                sqlc.narg('cursor_series_id')::uuid
+            )
+        )
+        OR (
+            NOT sqlc.arg('cursor_inclusive')::boolean
+            AND (w.next_available_at, w.series_id) < (
+                sqlc.narg('cursor_next_available_at')::timestamptz,
+                sqlc.narg('cursor_series_id')::uuid
+            )
+        )
+    )
+ORDER BY w.next_available_at DESC,
+    w.series_id DESC
+LIMIT sqlc.arg('limit');
+
+-- name: ListReaderWaitFreeStatesAsc :many
+-- The previous-page half of ListReaderWaitFreeStatesDesc. The handler reverses
+-- the returned rows to preserve its order.
+SELECT w.series_id,
+    s.public_id AS series_public_id,
+    str.title AS series_title,
+    w.next_available_at,
+    w.next_available_at > NOW() AS charging,
+    COALESCE(r.enabled, false) AS offered
+FROM wait_free_ticket_states w
+    JOIN series s ON s.tenant_id = w.tenant_id
+        AND s.id = w.series_id
+    CROSS JOIN LATERAL series_translation_for(s.id, '') str
+    LEFT JOIN series_wait_free_settings r ON r.tenant_id = w.tenant_id
+        AND r.series_id = w.series_id
+WHERE w.tenant_id = sqlc.arg('tenant_id')
+    AND w.user_id = sqlc.arg('user_id')
+    AND (
+        sqlc.narg('cursor_next_available_at')::timestamptz IS NULL
+        OR (
+            sqlc.arg('cursor_inclusive')::boolean
+            AND (w.next_available_at, w.series_id) >= (
+                sqlc.narg('cursor_next_available_at')::timestamptz,
+                sqlc.narg('cursor_series_id')::uuid
+            )
+        )
+        OR (
+            NOT sqlc.arg('cursor_inclusive')::boolean
+            AND (w.next_available_at, w.series_id) > (
+                sqlc.narg('cursor_next_available_at')::timestamptz,
+                sqlc.narg('cursor_series_id')::uuid
+            )
+        )
+    )
+ORDER BY w.next_available_at ASC,
+    w.series_id ASC
+LIMIT sqlc.arg('limit');
+
+-- name: ListReaderOpenWaitFreeTicketsBySeriesIDs :many
+-- The reader's wait-for-free tickets that still open an episode of these
+-- series, soonest to close first. An episode taken down since is kept, unlike in
+-- ListOpenWaitFreeTicketsInSeries: staff answering why it no longer opens need
+-- to see the ticket.
+SELECT e.series_id,
+    at.episode_id,
+    e.public_id AS episode_public_id,
+    et.title AS episode_title,
+    at.expires_at
+FROM access_tickets at
+    JOIN episodes e ON e.tenant_id = at.tenant_id
+        AND e.id = at.episode_id
+    CROSS JOIN LATERAL episode_translation_for(e.id, '') et
+WHERE at.tenant_id = sqlc.arg('tenant_id')
+    AND at.user_id = sqlc.arg('user_id')
+    AND e.series_id = ANY(sqlc.arg('series_ids')::uuid[])
+    AND at.source = 'wait_free'
+    AND at.revoked_at IS NULL
+    AND at.expires_at > NOW()
+ORDER BY at.expires_at ASC,
+    at.id ASC;

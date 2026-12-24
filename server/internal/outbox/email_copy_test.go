@@ -800,6 +800,7 @@ var emailCopyCases = []struct {
 				"original_body":        "The date of birth on my account is wrong.",
 				"original_received_at": copyReceivedAt,
 				"original_subject":     "Wrong date of birth",
+				"reference":            "7K3MA-9QXTB",
 				"tenant_name":          "Aoto Press",
 			},
 		},
@@ -814,6 +815,7 @@ var emailCopyCases = []struct {
 				"original_body":        "Which episodes can I read without an account?",
 				"original_received_at": copyReceivedAt,
 				"original_subject":     "",
+				"reference":            "",
 				"tenant_name":          "Aoto Press",
 			},
 		},
@@ -900,6 +902,7 @@ func TestEmailCopyQuotesTheMessageAStaffReplyAnswers(t *testing.T) {
 			"original_body":        "The date of birth on my account is wrong.\n\nCould you correct it?",
 			"original_received_at": copyReceivedAt,
 			"original_subject":     "Wrong date of birth",
+			"reference":            "7K3MA-9QXTB",
 			"tenant_name":          "Aoto Press",
 		},
 		TimeZone: "UTC",
@@ -910,6 +913,7 @@ func TestEmailCopyQuotesTheMessageAStaffReplyAnswers(t *testing.T) {
 	want := "Aoto Press\n\nWe have corrected it.\nSorry for the trouble.\n\n" +
 		"On Jan 15, 2030, 12:00 PM, you wrote:\n\n" +
 		"> The date of birth on my account is wrong.\n>\n> Could you correct it?\n\n" +
+		"Reference: 7K3MA-9QXTB\n\n" +
 		"To answer, reply to this email.\n\n" +
 		"This email was sent by Aoto Press."
 	if email.Text != want {

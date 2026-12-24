@@ -20,6 +20,7 @@ export const staffContactReplyDataSchema: z.ZodObject<
     original_body: z.ZodString;
     original_received_at: z.ZodString;
     original_subject: z.ZodString;
+    reference: z.ZodDefault<z.ZodString>;
     tenant_name: z.ZodString;
   },
   z.core.$strip
@@ -31,6 +32,11 @@ export const staffContactReplyDataSchema: z.ZodObject<
   original_received_at: instantField("original_received_at"),
   /** Empty for a message the reader gave no subject. */
   original_subject: optionalSingleLineField("original_subject", 200),
+  /**
+   * The code that names the message to staff. Empty for a message that has
+   * none, and absent from a worker of the release before the field.
+   */
+  reference: optionalSingleLineField("reference", 11).default(""),
   tenant_name: displayNameField("tenant_name"),
 });
 
@@ -82,6 +88,13 @@ export const StaffContactReplyEmail = ({
       })}
     </EmailDetail>
     <EmailQuote>{data.original_body}</EmailQuote>
+    {data.reference === "" ? null : (
+      <EmailDetail>
+        {emailMessage(messages, "email.staff_contact_reply.reference", {
+          reference: data.reference,
+        })}
+      </EmailDetail>
+    )}
     <EmailMeta>
       {emailMessage(messages, "email.staff_contact_reply.footnote")}
     </EmailMeta>

@@ -45,11 +45,16 @@ final $typed_data.Uint8List submitContactMessageRequestDescriptor = $convert.bas
 @$core.Deprecated('Use submitContactMessageResponseDescriptor instead')
 const SubmitContactMessageResponse$json = {
   '1': 'SubmitContactMessageResponse',
+  '2': [
+    {'1': 'reference', '3': 1, '4': 1, '5': 9, '10': 'reference'},
+  ],
 };
 
 /// Descriptor for `SubmitContactMessageResponse`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List submitContactMessageResponseDescriptor =
-    $convert.base64Decode('ChxTdWJtaXRDb250YWN0TWVzc2FnZVJlc3BvbnNl');
+    $convert.base64Decode(
+        'ChxTdWJtaXRDb250YWN0TWVzc2FnZVJlc3BvbnNlEhwKCXJlZmVyZW5jZRgBIAEoCVIJcmVmZX'
+        'JlbmNl');
 
 @$core.Deprecated('Use processInboundEmailWebhookRequestDescriptor instead')
 const ProcessInboundEmailWebhookRequest$json = {

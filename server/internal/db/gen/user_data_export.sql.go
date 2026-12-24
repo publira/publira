@@ -785,6 +785,7 @@ func (q *Queries) ListContactMessageEntriesForDataExport(ctx context.Context, ar
 const ListContactMessagesForDataExport = `-- name: ListContactMessagesForDataExport :many
 SELECT id,
     public_id,
+    reference,
     reply_to_email,
     subject,
     body,
@@ -805,6 +806,7 @@ type ListContactMessagesForDataExportParams struct {
 type ListContactMessagesForDataExportRow struct {
 	ID           uuid.UUID      `json:"id"`
 	PublicID     string         `json:"public_id"`
+	Reference    sql.NullString `json:"reference"`
 	ReplyToEmail string         `json:"reply_to_email"`
 	Subject      sql.NullString `json:"subject"`
 	Body         string         `json:"body"`
@@ -826,6 +828,7 @@ func (q *Queries) ListContactMessagesForDataExport(ctx context.Context, arg List
 		if err := rows.Scan(
 			&i.ID,
 			&i.PublicID,
+			&i.Reference,
 			&i.ReplyToEmail,
 			&i.Subject,
 			&i.Body,

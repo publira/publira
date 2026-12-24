@@ -8,6 +8,8 @@
 --     -> contact_messages_pkey
 --   GetContactMessageByPublicIDForTenant
 --     -> contact_messages_tenant_public_id_key
+--   GetContactMessageByReferenceForTenant
+--     -> contact_messages_tenant_reference_key
 --   ListContactMessagesByCreatedAt*
 --     -> idx_contact_messages_tenant_created_at with no status filter,
 --        idx_contact_messages_tenant_unhandled_created_at for 'unhandled' and
@@ -17,7 +19,8 @@
 --     -> idx_contact_message_entries_tenant_message_created_at, one index-only
 --        count per message on the page
 --   SetContactMessageHandledByIDForTenant, SetContactMessageAssigneeByIDForTenant,
---   SetContactMessageStaffNoteByIDForTenant, ReopenContactMessageByIDForTenant
+--   SetContactMessageStaffNoteByIDForTenant, ReopenContactMessageByIDForTenant,
+--   EnsureContactMessageReferenceByIDForTenant
 --     -> contact_messages_pkey
 --   GetContactMessageAssignableStaffForTenant
 --     -> users_tenant_id_id_key, then tenant_user_roles_user_id_role_key
@@ -34,7 +37,8 @@ INSERT INTO contact_messages (
     user_id,
     reply_to_email,
     subject,
-    body
+    body,
+    reference
 ) VALUES (
     sqlc.arg('id'),
     sqlc.arg('tenant_id'),
@@ -42,7 +46,8 @@ INSERT INTO contact_messages (
     sqlc.narg('user_id'),
     sqlc.arg('reply_to_email'),
     sqlc.narg('subject'),
-    sqlc.arg('body')
+    sqlc.arg('body'),
+    sqlc.narg('reference')
 )
 RETURNING *;
 
@@ -91,6 +96,27 @@ FROM contact_messages m
         AND a.id = m.assigned_to
 WHERE m.tenant_id = sqlc.arg('tenant_id')
     AND m.public_id = sqlc.arg('public_id');
+
+-- name: GetContactMessageByReferenceForTenant :one
+-- One message as the console reads it, by the code its reader quotes.
+SELECT m.*,
+    u.public_id AS sender_public_id,
+    u.name AS sender_name,
+    a.public_id AS assignee_public_id,
+    a.name AS assignee_name,
+    (
+        SELECT count(*)
+        FROM contact_message_entries e
+        WHERE e.tenant_id = m.tenant_id
+            AND e.contact_message_id = m.id
+    ) AS entry_count
+FROM contact_messages m
+    LEFT JOIN users u ON u.tenant_id = m.tenant_id
+        AND u.id = m.user_id
+    LEFT JOIN users a ON a.tenant_id = m.tenant_id
+        AND a.id = m.assigned_to
+WHERE m.tenant_id = sqlc.arg('tenant_id')
+    AND m.reference = sqlc.arg('reference')::text;
 
 -- name: ListContactMessagesByCreatedAtDesc :many
 -- The inbox, newest first. The status filter is derived from handled_at and
@@ -273,6 +299,15 @@ RETURNING *;
 -- Replaces the one note staff keep on a message, or clears it with a NULL.
 UPDATE contact_messages
 SET staff_note = sqlc.narg('staff_note')
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id')
+RETURNING *;
+
+-- name: EnsureContactMessageReferenceByIDForTenant :one
+-- Gives a message stored without a reference the one passed, and leaves the
+-- reference of any other alone: a reader may already be quoting it.
+UPDATE contact_messages
+SET reference = COALESCE(reference, sqlc.arg('reference')::text)
 WHERE tenant_id = sqlc.arg('tenant_id')
     AND id = sqlc.arg('id')
 RETURNING *;

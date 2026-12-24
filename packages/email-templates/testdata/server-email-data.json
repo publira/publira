@@ -737,11 +737,12 @@
       "original_body": "Hello.\nWhen does volume 2 come out?",
       "original_received_at": "2030-01-15T12:00:00Z",
       "original_subject": "About volume 2",
+      "reference": "7K3MA-9QXTB",
       "tenant_name": "Aoto Press"
     }
   },
   {
-    "name": "staff_contact_reply to a message with no subject",
+    "name": "staff_contact_reply to a message with no subject or reference",
     "template": "staff_contact_reply",
     "locale": "en",
     "time_zone": "Asia/Tokyo",
@@ -750,6 +751,7 @@
       "original_body": "Hello.\nWhen does volume 2 come out?",
       "original_received_at": "2030-01-15T12:00:00Z",
       "original_subject": "",
+      "reference": "",
       "tenant_name": "Aoto Press"
     }
   },

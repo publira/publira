@@ -10,6 +10,7 @@ option go_package = "github.com/publira/publira/server/internal/proto/gen/publir
 // Distinct from purchases (payment); issued and revoked by tenant admins.
 // Only the tickets staff issued are AdminAccessTickets: a reader's
 // wait-for-free ticket is theirs, and no RPC here lists or revokes one.
+// AdminUserService.ListReaderWaitFreeStates reads those.
 message AdminAccessTicket {
   // Removed when wait-for-free tickets left this service: every ticket it
   // returns is one staff issued.
