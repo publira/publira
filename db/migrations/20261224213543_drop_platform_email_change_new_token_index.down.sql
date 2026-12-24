@@ -1,0 +1,1 @@
+CREATE INDEX CONCURRENTLY idx_platform_user_email_change_tokens_new_token ON platform_user_email_change_tokens USING btree (new_email_token_hash);
