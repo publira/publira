@@ -240,6 +240,7 @@ SELECT el.episode_id AS id,
     s.public_id AS series_public_id,
     str.title AS series_title,
     el.status,
+    el.review_state,
     (CASE WHEN el.status = 'published' THEN el.published_at ELSE el.scheduled_at END)::timestamptz AS published_at
 FROM episode_listings el
     JOIN episodes e ON e.tenant_id = el.tenant_id
@@ -275,6 +276,7 @@ SELECT el.episode_id AS id,
     s.public_id AS series_public_id,
     str.title AS series_title,
     el.status,
+    el.review_state,
     (CASE WHEN el.status = 'published' THEN el.published_at ELSE el.scheduled_at END)::timestamptz AS published_at
 FROM episode_listings el
     JOIN episodes e ON e.tenant_id = el.tenant_id
