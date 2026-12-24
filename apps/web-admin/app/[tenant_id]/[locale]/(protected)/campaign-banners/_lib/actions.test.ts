@@ -1,5 +1,9 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endSessionOnce,
+  expectSignInRedirect,
+} from "#lib/auth-session.testing";
 import type { CampaignBannerItem } from "#lib/campaign-banner";
 
 const {
@@ -28,6 +32,12 @@ const {
   mockUpdateTag: vi.fn(),
   mockUploadCampaignBannerAspectImage: vi.fn(),
 }));
+
+vi.mock("next/headers", async () => {
+  const { requestWithoutSession } = await import("#lib/auth-session.testing");
+
+  return requestWithoutSession;
+});
 
 vi.mock("#lib/action-messages", () => ({
   getActionLocale: () => Promise.resolve("en"),
@@ -704,8 +714,18 @@ const rowFormData = () => {
   return formData;
 };
 
-describe("a request from another origin", () => {
-  it.each([
+const expectNothingSent = () => {
+  expect(mockCreateCampaignBanner).not.toHaveBeenCalled();
+  expect(mockUpdateCampaignBanner).not.toHaveBeenCalled();
+  expect(mockDeleteCampaignBanner).not.toHaveBeenCalled();
+  expect(mockReadCampaignBannerForWrite).not.toHaveBeenCalled();
+  expect(mockReorderCampaignBanners).not.toHaveBeenCalled();
+  expect(mockUploadCampaignBannerAspectImage).not.toHaveBeenCalled();
+  expect(mockUpdateTag).not.toHaveBeenCalled();
+};
+
+describe("a write the request may not make", () => {
+  const writes = [
     [
       "createCampaignBannerAction",
       async (actions: typeof import("./actions")) =>
@@ -755,22 +775,32 @@ describe("a request from another origin", () => {
         );
       },
     ],
-  ])("%s is refused before anything is sent", async (_name, run) => {
-    mockAssertSameOrigin.mockRejectedValueOnce(
-      new Error("cross-origin request")
-    );
+  ] as const;
 
-    await expect(run(await import("./actions"))).rejects.toThrow(
-      "cross-origin request"
-    );
+  it.each(writes)(
+    "%s is refused for a request from another origin",
+    async (_name, run) => {
+      mockAssertSameOrigin.mockRejectedValueOnce(
+        new Error("cross-origin request")
+      );
 
-    expect(mockCreateCampaignBanner).not.toHaveBeenCalled();
-    expect(mockUpdateCampaignBanner).not.toHaveBeenCalled();
-    expect(mockDeleteCampaignBanner).not.toHaveBeenCalled();
-    expect(mockReadCampaignBannerForWrite).not.toHaveBeenCalled();
-    expect(mockReorderCampaignBanners).not.toHaveBeenCalled();
-    expect(mockUploadCampaignBannerAspectImage).not.toHaveBeenCalled();
-    expect(mockUpdateTag).not.toHaveBeenCalled();
-    expect(mockRedirect).not.toHaveBeenCalled();
-  });
+      await expect(run(await import("./actions"))).rejects.toThrow(
+        "cross-origin request"
+      );
+
+      expectNothingSent();
+      expect(mockRedirect).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(writes)(
+    "%s goes to sign-in for a request without a session",
+    async (_name, run) => {
+      await endSessionOnce(mockGetAccessToken, mockRedirect);
+
+      await expectSignInRedirect(run(await import("./actions")));
+
+      expectNothingSent();
+    }
+  );
 });

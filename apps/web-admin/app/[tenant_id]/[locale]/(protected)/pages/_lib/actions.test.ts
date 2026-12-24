@@ -1,5 +1,11 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type * as AuthSessionModule from "#lib/auth-session";
+import {
+  endSessionOnce,
+  expectSignInRedirect,
+} from "#lib/auth-session.testing";
+
 const {
   mockAssertSameOrigin,
   mockCreatePage,
@@ -8,8 +14,9 @@ const {
   mockDeletePage,
   mockDeletePageTranslation,
   mockFindTenantLocales,
-  mockGetPage,
+  mockGetAccessToken,
   mockGetAdminLocale,
+  mockGetPage,
   mockGetPageVersion,
   mockListPageTranslations,
   mockPublishPageVersion,
@@ -27,6 +34,7 @@ const {
   mockDeletePage: vi.fn(),
   mockDeletePageTranslation: vi.fn(),
   mockFindTenantLocales: vi.fn(),
+  mockGetAccessToken: vi.fn(() => Promise.resolve("session-token")),
   mockGetPage: vi.fn(),
   mockGetAdminLocale: vi.fn(() => Promise.resolve("en")),
   mockGetPageVersion: vi.fn(),
@@ -40,6 +48,12 @@ const {
   mockVerifyAdminSession: vi.fn(),
 }));
 
+vi.mock("next/headers", async () => {
+  const { requestWithoutSession } = await import("#lib/auth-session.testing");
+
+  return requestWithoutSession;
+});
+
 vi.mock("#lib/action-messages", () => ({
   getActionLocale: () => Promise.resolve("en"),
 }));
@@ -52,9 +66,13 @@ vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
-vi.mock("#lib/auth-session", () => ({
+vi.mock("#lib/session", () => ({
+  getAccessToken: mockGetAccessToken,
+}));
+
+vi.mock("#lib/auth-session", async (importOriginal) => ({
+  ...(await importOriginal<typeof AuthSessionModule>()),
   verifyAdminSession: mockVerifyAdminSession,
-  withAdminSessionReauth: <T>(run: () => Promise<T>) => run(),
 }));
 
 vi.mock("#lib/page", () => ({
@@ -829,6 +847,14 @@ describe("readPageVersionAction", () => {
     });
   });
 
+  it("sends a read without a session to sign-in", async () => {
+    await endSessionOnce(mockGetAccessToken, mockRedirect);
+    const { readPageVersionAction } = await import("./actions");
+
+    await expectSignInRedirect(readPageVersionAction(input));
+    expect(mockGetPageVersion).not.toHaveBeenCalled();
+  });
+
   it("refuses a request that names no version without reading anything", async () => {
     const { readPageVersionAction } = await import("./actions");
 
@@ -1185,16 +1211,31 @@ describe("deletePageAction", () => {
   });
 });
 
-describe("a request from another origin", () => {
+const expectNothingSent = () => {
+  for (const write of [
+    mockCreatePage,
+    mockUpdatePage,
+    mockCreatePageVersion,
+    mockPublishPageVersion,
+    mockUnpublishPage,
+    mockRollbackPageVersion,
+    mockCreatePageTranslation,
+    mockDeletePageTranslation,
+    mockDeletePage,
+  ]) {
+    expect(write).not.toHaveBeenCalled();
+  }
+
+  expect(mockUpdateTag).not.toHaveBeenCalled();
+};
+
+describe("a write the request may not make", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
-    mockAssertSameOrigin.mockRejectedValueOnce(
-      new Error("cross-origin request")
-    );
   });
 
-  it.each([
+  const writes = [
     [
       "createPageAction",
       async (actions: typeof import("./actions")) => {
@@ -1211,6 +1252,14 @@ describe("a request from another origin", () => {
         await actions.savePageAction(
           null,
           saveForm({ ...unchanged, title: "Privacy notice" })
+        ),
+    ],
+    [
+      "savePageAction with only the body changed",
+      async (actions: typeof import("./actions")) =>
+        await actions.savePageAction(
+          null,
+          saveForm({ ...unchanged, contentMarkdown: "# Privacy notice\n" })
         ),
     ],
     [
@@ -1252,26 +1301,32 @@ describe("a request from another origin", () => {
       async (actions: typeof import("./actions")) =>
         await actions.deletePageAction(null, deleteForm("/about")),
     ],
-  ])("%s is refused before anything is sent", async (_name, run) => {
-    await expect(run(await import("./actions"))).rejects.toThrow(
-      "cross-origin request"
-    );
+  ] as const;
 
-    for (const write of [
-      mockCreatePage,
-      mockUpdatePage,
-      mockCreatePageVersion,
-      mockPublishPageVersion,
-      mockUnpublishPage,
-      mockRollbackPageVersion,
-      mockCreatePageTranslation,
-      mockDeletePageTranslation,
-      mockDeletePage,
-    ]) {
-      expect(write).not.toHaveBeenCalled();
+  it.each(writes)(
+    "%s is refused for a request from another origin",
+    async (_name, run) => {
+      mockAssertSameOrigin.mockRejectedValueOnce(
+        new Error("cross-origin request")
+      );
+
+      await expect(run(await import("./actions"))).rejects.toThrow(
+        "cross-origin request"
+      );
+
+      expectNothingSent();
+      expect(mockRedirect).not.toHaveBeenCalled();
     }
+  );
 
-    expect(mockUpdateTag).not.toHaveBeenCalled();
-    expect(mockRedirect).not.toHaveBeenCalled();
-  });
+  it.each(writes)(
+    "%s goes to sign-in for a request without a session",
+    async (_name, run) => {
+      await endSessionOnce(mockGetAccessToken, mockRedirect);
+
+      await expectSignInRedirect(run(await import("./actions")));
+
+      expectNothingSent();
+    }
+  );
 });

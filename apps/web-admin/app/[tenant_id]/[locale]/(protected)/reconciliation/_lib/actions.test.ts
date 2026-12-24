@@ -1,5 +1,10 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endSessionOnce,
+  expectSignInRedirect,
+} from "#lib/auth-session.testing";
+
 const { mockAssertSameOrigin, mockGetAccessToken, mockRedirect, mockStart } =
   vi.hoisted(() => ({
     mockAssertSameOrigin: vi.fn(),
@@ -9,6 +14,12 @@ const { mockAssertSameOrigin, mockGetAccessToken, mockRedirect, mockStart } =
     }),
     mockStart: vi.fn(),
   }));
+
+vi.mock("next/headers", async () => {
+  const { requestWithoutSession } = await import("#lib/auth-session.testing");
+
+  return requestWithoutSession;
+});
 
 vi.mock("#lib/action-messages", () => ({
   getActionLocale: () => Promise.resolve("en"),
@@ -69,6 +80,19 @@ describe("startPaymentReconciliationAction", () => {
       { endDate: "2026-10-31", startDate: "2026-10-01", tenantId: "TENANT001" },
       "en"
     );
+  });
+
+  it("sends a write without a session to sign-in", async () => {
+    await endSessionOnce(mockGetAccessToken, mockRedirect);
+    const { startPaymentReconciliationAction } = await import("./actions");
+
+    await expectSignInRedirect(
+      startPaymentReconciliationAction(
+        null,
+        formData({ end_date: "2026-10-31", start_date: "2026-10-01" })
+      )
+    );
+    expect(mockStart).not.toHaveBeenCalled();
   });
 
   it.each([

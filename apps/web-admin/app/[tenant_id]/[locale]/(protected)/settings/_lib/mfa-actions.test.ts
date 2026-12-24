@@ -1,6 +1,11 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Mock } from "vitest";
 
+import {
+  endSessionOnce,
+  expectSignInRedirect,
+} from "#lib/auth-session.testing";
+
 const {
   mockAssertSameOrigin,
   mockBeginAdminPasskeyConfirmation,
@@ -28,6 +33,12 @@ const {
   mockStartAdminMfaEnrollment: vi.fn(),
   mockUpdateTag: vi.fn(),
 }));
+
+vi.mock("next/headers", async () => {
+  const { requestWithoutSession } = await import("#lib/auth-session.testing");
+
+  return requestWithoutSession;
+});
 
 vi.mock("#lib/action-messages", () => ({
   getActionLocale: () => Promise.resolve("en"),
@@ -190,6 +201,20 @@ describe("every account two-step verification Action", () => {
         expect(call).not.toHaveBeenCalled();
       }
 
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(ACTIONS)(
+    "$name goes to sign-in for a request without a session",
+    async ({ call, form, run }) => {
+      await endSessionOnce(mockGetAccessToken);
+
+      await expectSignInRedirect(
+        run(await import("./mfa-actions"), formData(form))
+      );
+
+      expect(call).not.toHaveBeenCalled();
       expect(mockUpdateTag).not.toHaveBeenCalled();
     }
   );

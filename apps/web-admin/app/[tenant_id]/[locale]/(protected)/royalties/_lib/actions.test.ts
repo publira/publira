@@ -1,8 +1,15 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type * as AuthSessionModule from "#lib/auth-session";
+import {
+  endSessionOnce,
+  expectSignInRedirect,
+} from "#lib/auth-session.testing";
+
 const {
   mockAssertSameOrigin,
   mockClose,
+  mockGetAccessToken,
   mockPreview,
   mockRedirect,
   mockRedirectToLoginIfSessionRejected,
@@ -10,11 +17,18 @@ const {
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
   mockClose: vi.fn(),
+  mockGetAccessToken: vi.fn(() => Promise.resolve("session-token")),
   mockPreview: vi.fn(),
   mockRedirect: vi.fn(),
   mockRedirectToLoginIfSessionRejected: vi.fn(),
   mockRefresh: vi.fn(),
 }));
+
+vi.mock("next/headers", async () => {
+  const { requestWithoutSession } = await import("#lib/auth-session.testing");
+
+  return requestWithoutSession;
+});
 
 vi.mock("#lib/action-messages", () => ({
   getActionLocale: () => Promise.resolve("en"),
@@ -22,9 +36,13 @@ vi.mock("#lib/action-messages", () => ({
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
-vi.mock("#lib/auth-session", () => ({
+vi.mock("#lib/session", () => ({
+  getAccessToken: mockGetAccessToken,
+}));
+
+vi.mock("#lib/auth-session", async (importOriginal) => ({
+  ...(await importOriginal<typeof AuthSessionModule>()),
   redirectToLoginIfSessionRejected: mockRedirectToLoginIfSessionRejected,
-  withAdminSessionReauth: <T>(run: () => Promise<T>) => run(),
 }));
 
 vi.mock("#lib/royalties", () => ({
@@ -97,6 +115,17 @@ describe("closeRoyaltyStatementAction", () => {
       "/royalties/statements/2026-08?closed=1"
     );
     expect(mockRefresh).not.toHaveBeenCalled();
+  });
+
+  it("sends a write without a session to sign-in", async () => {
+    await endSessionOnce(mockGetAccessToken, mockRedirect);
+    const { closeRoyaltyStatementAction } = await import("./actions");
+
+    await expectSignInRedirect(
+      closeRoyaltyStatementAction(null, formData({ payout: "2500" }))
+    );
+    expect(mockPreview).not.toHaveBeenCalled();
+    expect(mockClose).not.toHaveBeenCalled();
   });
 
   it("leaves the month open and shows it again when its payout moved", async () => {

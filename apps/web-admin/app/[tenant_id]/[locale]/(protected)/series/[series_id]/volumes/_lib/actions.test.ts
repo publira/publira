@@ -1,5 +1,9 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endSessionOnce,
+  expectSignInRedirect,
+} from "#lib/auth-session.testing";
 import type { VolumeItem } from "#lib/volume";
 
 const {
@@ -34,6 +38,12 @@ const {
   mockUpdateVolume: vi.fn(),
   mockUploadVolumeCoverImage: vi.fn(),
 }));
+
+vi.mock("next/headers", async () => {
+  const { requestWithoutSession } = await import("#lib/auth-session.testing");
+
+  return requestWithoutSession;
+});
 
 vi.mock("#lib/action-messages", () => ({
   getActionLocale: () => Promise.resolve("en"),
@@ -817,12 +827,20 @@ describe("the volume cover upload", () => {
   );
 });
 
-describe("a request from another origin", () => {
-  beforeEach(() => {
-    mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
-  });
+const expectNothingSent = () => {
+  expect(mockCreateVolume).not.toHaveBeenCalled();
+  expect(mockUpdateVolume).not.toHaveBeenCalled();
+  expect(mockPublishVolume).not.toHaveBeenCalled();
+  expect(mockSetVolumeEpisodes).not.toHaveBeenCalled();
+  expect(mockSetVolumeBookstoreLinks).not.toHaveBeenCalled();
+  expect(mockReorderVolumes).not.toHaveBeenCalled();
+  expect(mockUploadVolumeCoverImage).not.toHaveBeenCalled();
+  expect(mockDeleteVolumeCoverImage).not.toHaveBeenCalled();
+  expect(mockUpdateTag).not.toHaveBeenCalled();
+};
 
-  it.each([
+describe("a write the request may not make", () => {
+  const writes = [
     [
       "createVolumeAction",
       async (actions: typeof import("./actions")) =>
@@ -885,20 +903,40 @@ describe("a request from another origin", () => {
           })
         ),
     ],
-  ])("%s is refused before anything is sent", async (_name, run) => {
-    await expect(run(await import("./actions"))).rejects.toThrow(
-      "cross-origin request"
-    );
+    [
+      "updateVolumeCoverAction clearing the cover",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateVolumeCoverAction(
+          null,
+          formData({ clear_eye_catch_image: "1", volume_id: VOLUME_ID })
+        ),
+    ],
+  ] as const;
 
-    expect(mockCreateVolume).not.toHaveBeenCalled();
-    expect(mockUpdateVolume).not.toHaveBeenCalled();
-    expect(mockPublishVolume).not.toHaveBeenCalled();
-    expect(mockSetVolumeEpisodes).not.toHaveBeenCalled();
-    expect(mockSetVolumeBookstoreLinks).not.toHaveBeenCalled();
-    expect(mockReorderVolumes).not.toHaveBeenCalled();
-    expect(mockUploadVolumeCoverImage).not.toHaveBeenCalled();
-    expect(mockDeleteVolumeCoverImage).not.toHaveBeenCalled();
-    expect(mockUpdateTag).not.toHaveBeenCalled();
-    expect(mockRedirect).not.toHaveBeenCalled();
-  });
+  it.each(writes)(
+    "%s is refused for a request from another origin",
+    async (_name, run) => {
+      mockAssertSameOrigin.mockRejectedValueOnce(
+        new Error("cross-origin request")
+      );
+
+      await expect(run(await import("./actions"))).rejects.toThrow(
+        "cross-origin request"
+      );
+
+      expectNothingSent();
+      expect(mockRedirect).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(writes)(
+    "%s goes to sign-in for a request without a session",
+    async (_name, run) => {
+      await endSessionOnce(mockGetAccessToken, mockRedirect);
+
+      await expectSignInRedirect(run(await import("./actions")));
+
+      expectNothingSent();
+    }
+  );
 });

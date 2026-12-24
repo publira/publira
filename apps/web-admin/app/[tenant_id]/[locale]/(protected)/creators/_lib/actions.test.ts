@@ -1,9 +1,16 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type * as AuthSessionModule from "#lib/auth-session";
+import {
+  endSessionOnce,
+  expectSignInRedirect,
+} from "#lib/auth-session.testing";
+
 const {
   mockAssertSameOrigin,
   mockCreateCreator,
   mockDeleteCreator,
+  mockGetAccessToken,
   mockGetCreator,
   mockLinkCreatorAccount,
   mockRedirect,
@@ -11,11 +18,11 @@ const {
   mockUpdateCreator,
   mockUpdateTag,
   mockVerifyAdminSession,
-  mockWithAdminSessionReauth,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
   mockCreateCreator: vi.fn(),
   mockDeleteCreator: vi.fn(),
+  mockGetAccessToken: vi.fn(() => Promise.resolve("session-token")),
   mockGetCreator: vi.fn(),
   mockLinkCreatorAccount: vi.fn(),
   mockRedirect: vi.fn(),
@@ -23,8 +30,13 @@ const {
   mockUpdateCreator: vi.fn(),
   mockUpdateTag: vi.fn(),
   mockVerifyAdminSession: vi.fn(),
-  mockWithAdminSessionReauth: vi.fn(<T>(run: () => Promise<T>) => run()),
 }));
+
+vi.mock("next/headers", async () => {
+  const { requestWithoutSession } = await import("#lib/auth-session.testing");
+
+  return requestWithoutSession;
+});
 
 vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));
 
@@ -34,9 +46,13 @@ vi.mock("#lib/action-messages", () => ({
   getActionLocale: () => Promise.resolve("en"),
 }));
 
-vi.mock("#lib/auth-session", () => ({
+vi.mock("#lib/session", () => ({
+  getAccessToken: mockGetAccessToken,
+}));
+
+vi.mock("#lib/auth-session", async (importOriginal) => ({
+  ...(await importOriginal<typeof AuthSessionModule>()),
   verifyAdminSession: mockVerifyAdminSession,
-  withAdminSessionReauth: mockWithAdminSessionReauth,
 }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
@@ -390,14 +406,23 @@ describe("the author icon upload", () => {
 
       expect(arrayBuffer).toHaveBeenCalledOnce();
       expect(arrayBuffer.mock.invocationCallOrder[0]).toBeGreaterThan(
-        mockWithAdminSessionReauth.mock.invocationCallOrder[0] ?? Infinity
+        mockGetAccessToken.mock.invocationCallOrder[0] ?? Infinity
       );
     }
   );
 });
 
-describe("a request from another origin", () => {
-  it.each([
+const expectNothingSent = () => {
+  expect(mockCreateCreator).not.toHaveBeenCalled();
+  expect(mockUpdateCreator).not.toHaveBeenCalled();
+  expect(mockDeleteCreator).not.toHaveBeenCalled();
+  expect(mockLinkCreatorAccount).not.toHaveBeenCalled();
+  expect(mockUnlinkCreatorAccount).not.toHaveBeenCalled();
+  expect(mockUpdateTag).not.toHaveBeenCalled();
+};
+
+describe("a write the request may not make", () => {
+  const writes = [
     [
       "createCreatorAction",
       async (actions: typeof import("./actions")) =>
@@ -435,21 +460,32 @@ describe("a request from another origin", () => {
           formData({ reader_id: readerId })
         ),
     ],
-  ])("%s is refused before anything is sent", async (_name, run) => {
-    mockAssertSameOrigin.mockRejectedValueOnce(
-      new Error("cross-origin request")
-    );
+  ] as const;
 
-    await expect(run(await import("./actions"))).rejects.toThrow(
-      "cross-origin request"
-    );
+  it.each(writes)(
+    "%s is refused for a request from another origin",
+    async (_name, run) => {
+      mockAssertSameOrigin.mockRejectedValueOnce(
+        new Error("cross-origin request")
+      );
 
-    expect(mockCreateCreator).not.toHaveBeenCalled();
-    expect(mockUpdateCreator).not.toHaveBeenCalled();
-    expect(mockDeleteCreator).not.toHaveBeenCalled();
-    expect(mockLinkCreatorAccount).not.toHaveBeenCalled();
-    expect(mockUnlinkCreatorAccount).not.toHaveBeenCalled();
-    expect(mockUpdateTag).not.toHaveBeenCalled();
-    expect(mockRedirect).not.toHaveBeenCalled();
-  });
+      await expect(run(await import("./actions"))).rejects.toThrow(
+        "cross-origin request"
+      );
+
+      expectNothingSent();
+      expect(mockRedirect).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(writes)(
+    "%s goes to sign-in for a request without a session",
+    async (_name, run) => {
+      await endSessionOnce(mockGetAccessToken, mockRedirect);
+
+      await expectSignInRedirect(run(await import("./actions")));
+
+      expectNothingSent();
+    }
+  );
 });

@@ -2,6 +2,10 @@ import type * as NextHeadersModule from "next/headers";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as AuthSessionModule from "#lib/auth-session";
+import {
+  endSessionOnce,
+  expectSignInRedirect,
+} from "#lib/auth-session.testing";
 
 const {
   mockAssertSameOrigin,
@@ -27,10 +31,15 @@ const {
   mockVerifyAdminSession: vi.fn(),
 }));
 
-vi.mock("next/headers", async (importOriginal) => ({
-  ...(await importOriginal<typeof NextHeadersModule>()),
-  cookies: mockCookies,
-}));
+vi.mock("next/headers", async (importOriginal) => {
+  const { requestWithoutSession } = await import("#lib/auth-session.testing");
+
+  return {
+    ...(await importOriginal<typeof NextHeadersModule>()),
+    cookies: mockCookies,
+    headers: requestWithoutSession.headers,
+  };
+});
 
 vi.mock("#lib/auth-session", async (importOriginal) => ({
   ...(await importOriginal<typeof AuthSessionModule>()),
@@ -427,14 +436,20 @@ describe("listEpisodeOptionsAction", () => {
   });
 });
 
-describe("a request from another origin", () => {
+const expectNothingSent = () => {
+  expect(mockIssueAccessTicket).not.toHaveBeenCalled();
+  expect(mockRevokeAccessTicket).not.toHaveBeenCalled();
+  expect(mockUpdateTag).not.toHaveBeenCalled();
+};
+
+describe("a write the request may not make", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
 
-  it.each([
+  const writes = [
     [
       "issueAccessTicketAction",
       async (actions: typeof import("./access-ticket-actions")) =>
@@ -453,18 +468,32 @@ describe("a request from another origin", () => {
           revokeFormData("018f0e6a-5000-7000-8000-000000000003")
         ),
     ],
-  ])("%s is refused before anything is sent", async (_name, run) => {
-    mockAssertSameOrigin.mockRejectedValueOnce(
-      new Error("cross-origin request")
-    );
+  ] as const;
 
-    await expect(run(await import("./access-ticket-actions"))).rejects.toThrow(
-      "cross-origin request"
-    );
+  it.each(writes)(
+    "%s is refused for a request from another origin",
+    async (_name, run) => {
+      mockAssertSameOrigin.mockRejectedValueOnce(
+        new Error("cross-origin request")
+      );
 
-    expect(mockIssueAccessTicket).not.toHaveBeenCalled();
-    expect(mockRevokeAccessTicket).not.toHaveBeenCalled();
-    expect(mockUpdateTag).not.toHaveBeenCalled();
-    expect(mockRedirect).not.toHaveBeenCalled();
-  });
+      await expect(
+        run(await import("./access-ticket-actions"))
+      ).rejects.toThrow("cross-origin request");
+
+      expectNothingSent();
+      expect(mockRedirect).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(writes)(
+    "%s goes to sign-in for a request without a session",
+    async (_name, run) => {
+      await endSessionOnce(mockGetAccessToken, mockRedirect);
+
+      await expectSignInRedirect(run(await import("./access-ticket-actions")));
+
+      expectNothingSent();
+    }
+  );
 });

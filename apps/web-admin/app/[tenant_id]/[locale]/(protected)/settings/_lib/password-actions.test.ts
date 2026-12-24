@@ -1,5 +1,10 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endSessionOnce,
+  expectSignInRedirect,
+} from "#lib/auth-session.testing";
+
 const {
   mockAssertSameOrigin,
   mockChangeAdminPassword,
@@ -13,6 +18,12 @@ const {
   mockGetAccessToken: vi.fn(),
   mockWriteAdminSessionCookie: vi.fn(),
 }));
+
+vi.mock("next/headers", async () => {
+  const { requestWithoutSession } = await import("#lib/auth-session.testing");
+
+  return requestWithoutSession;
+});
 
 vi.mock("#lib/action-messages", () => ({
   getActionLocale: () => Promise.resolve("en"),
@@ -99,6 +110,23 @@ describe("changePasswordAction", () => {
       session
     );
     expect(mockClearStepUpCookie).toHaveBeenCalledOnce();
+  });
+
+  it("sends a write without a session to sign-in", async () => {
+    await endSessionOnce(mockGetAccessToken);
+    const { changePasswordAction } = await import("./password-actions");
+
+    await expectSignInRedirect(
+      changePasswordAction(
+        null,
+        passwordFormData({
+          confirm_password: "new-password",
+          current_password: "current-password",
+          new_password: "new-password",
+        })
+      )
+    );
+    expect(mockChangeAdminPassword).not.toHaveBeenCalled();
   });
 
   it("keeps the session and names the field when the current password is wrong", async () => {

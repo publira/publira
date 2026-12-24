@@ -2,6 +2,10 @@ import type * as NextHeadersModule from "next/headers";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as AuthSessionModule from "#lib/auth-session";
+import {
+  endSessionOnce,
+  expectSignInRedirect,
+} from "#lib/auth-session.testing";
 
 const {
   mockAssertSameOrigin,
@@ -39,10 +43,15 @@ const {
   mockVerifyAdminSession: vi.fn(),
 }));
 
-vi.mock("next/headers", async (importOriginal) => ({
-  ...(await importOriginal<typeof NextHeadersModule>()),
-  cookies: mockCookies,
-}));
+vi.mock("next/headers", async (importOriginal) => {
+  const { requestWithoutSession } = await import("#lib/auth-session.testing");
+
+  return {
+    ...(await importOriginal<typeof NextHeadersModule>()),
+    cookies: mockCookies,
+    headers: requestWithoutSession.headers,
+  };
+});
 
 vi.mock("#lib/action-messages", async () => {
   const { bindMessages } = await import("@publira/i18n");
@@ -1220,37 +1229,47 @@ describe("createSeriesCampaignPricesAction", () => {
   });
 });
 
-describe("a request from another origin", () => {
-  const startsAt = Temporal.Now.instant().add({ hours: 1 }).toString();
-  const endsAt = Temporal.Now.instant().add({ hours: 25 }).toString();
+/** The fields the series-wide free window and campaign price forms post. */
+const campaignFormData = (): FormData => {
+  const now = Temporal.Now.instant();
+  const formData = new FormData();
+  formData.set("tenant_id", "TENANT001");
+  formData.set("series_id", "018f0e6a-2000-7000-8000-000000000001");
+  formData.set("starts_at", now.add({ hours: 1 }).toString());
+  formData.set("ends_at", now.add({ hours: 25 }).toString());
+  formData.set("price", "300");
+  formData.set("price_currency", "JPY");
+  formData.set("target", "selected");
+  formData.set(
+    "episode_ids",
+    JSON.stringify([campaignEpisodeId(1), campaignEpisodeId(2)])
+  );
 
-  /** The fields the series-wide free window and campaign price forms post. */
-  const campaignFormData = (): FormData => {
-    const formData = new FormData();
-    formData.set("tenant_id", "TENANT001");
-    formData.set("series_id", "018f0e6a-2000-7000-8000-000000000001");
-    formData.set("starts_at", startsAt);
-    formData.set("ends_at", endsAt);
-    formData.set("price", "300");
-    formData.set("price_currency", "JPY");
-    formData.set("first_count", "1");
-    formData.set(
-      "episode_ids",
-      JSON.stringify([campaignEpisodeId(1), campaignEpisodeId(2)])
-    );
+  return formData;
+};
 
-    return formData;
-  };
+const expectNothingSent = () => {
+  expect(mockCreateEpisode).not.toHaveBeenCalled();
+  expect(mockReorderEpisodePage).not.toHaveBeenCalled();
+  expect(mockBulkEditEpisodeCredits).not.toHaveBeenCalled();
+  expect(mockCreateSeriesFreeWindows).not.toHaveBeenCalled();
+  expect(mockCreateSeriesCampaignPrices).not.toHaveBeenCalled();
+  expect(mockUpdateTag).not.toHaveBeenCalled();
+};
 
+describe("a write the request may not make", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
     mockReadTenantTimeZone.mockResolvedValue("UTC");
     mockGetAccessToken.mockResolvedValue("session-token");
-    mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
+    mockListAllEpisodes.mockResolvedValue({
+      episodes: fortyEpisodes,
+      ok: true,
+    });
   });
 
-  it.each([
+  const writes = [
     [
       "createEpisodeAction",
       async (actions: typeof import("./actions")) =>
@@ -1279,52 +1298,45 @@ describe("a request from another origin", () => {
           campaignFormData()
         ),
     ],
-  ])("%s is refused before anything is sent", async (_name, run) => {
-    await expect(run(await import("./actions"))).rejects.toThrow(
-      "cross-origin request"
-    );
+  ] as const;
 
-    expect(mockListAllEpisodes).not.toHaveBeenCalled();
-    expect(mockCreateEpisode).not.toHaveBeenCalled();
-    expect(mockReorderEpisodePage).not.toHaveBeenCalled();
-    expect(mockBulkEditEpisodeCredits).not.toHaveBeenCalled();
-    expect(mockCreateSeriesFreeWindows).not.toHaveBeenCalled();
-    expect(mockCreateSeriesCampaignPrices).not.toHaveBeenCalled();
-    expect(mockUpdateTag).not.toHaveBeenCalled();
-    expect(mockRedirect).not.toHaveBeenCalled();
-  });
+  it.each(writes)(
+    "%s is refused for a request from another origin",
+    async (_name, run) => {
+      mockAssertSameOrigin.mockRejectedValueOnce(
+        new Error("cross-origin request")
+      );
+
+      await expect(run(await import("./actions"))).rejects.toThrow(
+        "cross-origin request"
+      );
+
+      expectNothingSent();
+      expect(mockListAllEpisodes).not.toHaveBeenCalled();
+      expect(mockRedirect).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(writes)(
+    "%s goes to sign-in for a request without a session",
+    async (_name, run) => {
+      await endSessionOnce(mockGetAccessToken, mockRedirect);
+
+      await expectSignInRedirect(run(await import("./actions")));
+
+      expectNothingSent();
+    }
+  );
 });
 
 describe("an operator the tenant turns away", () => {
-  const startsAt = Temporal.Now.instant().add({ hours: 1 }).toString();
-  const endsAt = Temporal.Now.instant().add({ hours: 25 }).toString();
   const loginRedirect = new Error("NEXT_REDIRECT");
-
-  /** The fields the series-wide free window and campaign price forms post. */
-  const campaignFormData = (): FormData => {
-    const formData = new FormData();
-    formData.set("tenant_id", "TENANT001");
-    formData.set("series_id", "018f0e6a-2000-7000-8000-000000000001");
-    formData.set("starts_at", startsAt);
-    formData.set("ends_at", endsAt);
-    formData.set("price", "300");
-    formData.set("price_currency", "JPY");
-    formData.set("target", "selected");
-    formData.set(
-      "episode_ids",
-      JSON.stringify([campaignEpisodeId(1), campaignEpisodeId(2)])
-    );
-
-    return formData;
-  };
 
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
     mockReadTenantTimeZone.mockResolvedValue("UTC");
     mockGetAccessToken.mockResolvedValue("session-token");
-    // The describe before this one makes every same-origin check reject.
-    mockAssertSameOrigin.mockResolvedValue(undefined);
     mockVerifyAdminSession.mockRejectedValueOnce(loginRedirect);
   });
 

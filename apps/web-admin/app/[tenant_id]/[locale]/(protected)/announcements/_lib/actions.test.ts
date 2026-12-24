@@ -1,10 +1,16 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endSessionOnce,
+  expectSignInRedirect,
+} from "#lib/auth-session.testing";
+
 const {
   mockAssertSameOrigin,
   mockCountAnnouncementAudience,
   mockCreateAnnouncement,
   mockDeleteAnnouncement,
+  mockGetAccessToken,
   mockRedirect,
   mockUnpinAnnouncement,
   mockUpdateAnnouncement,
@@ -14,11 +20,18 @@ const {
   mockCountAnnouncementAudience: vi.fn(),
   mockCreateAnnouncement: vi.fn(),
   mockDeleteAnnouncement: vi.fn(),
+  mockGetAccessToken: vi.fn(() => Promise.resolve("session-token")),
   mockRedirect: vi.fn(),
   mockUnpinAnnouncement: vi.fn(),
   mockUpdateAnnouncement: vi.fn(),
   mockUpdateTag: vi.fn(),
 }));
+
+vi.mock("next/headers", async () => {
+  const { requestWithoutSession } = await import("#lib/auth-session.testing");
+
+  return requestWithoutSession;
+});
 
 vi.mock("#lib/action-messages", () => ({
   getActionLocale: () => Promise.resolve("en"),
@@ -45,8 +58,8 @@ vi.mock("#lib/announcement", () => ({
 
 vi.mock("#lib/locale", () => ({ getAdminLocale: () => Promise.resolve("en") }));
 
-vi.mock("#lib/auth-session", () => ({
-  withAdminSessionReauth: <T>(run: () => Promise<T>) => run(),
+vi.mock("#lib/session", () => ({
+  getAccessToken: mockGetAccessToken,
 }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
@@ -712,14 +725,22 @@ describe("countAnnouncementAudienceAction", () => {
   });
 });
 
-describe("a request from another origin", () => {
+const expectNothingSent = () => {
+  expect(mockCreateAnnouncement).not.toHaveBeenCalled();
+  expect(mockUpdateAnnouncement).not.toHaveBeenCalled();
+  expect(mockDeleteAnnouncement).not.toHaveBeenCalled();
+  expect(mockUnpinAnnouncement).not.toHaveBeenCalled();
+  expect(mockCountAnnouncementAudience).not.toHaveBeenCalled();
+  expect(mockUpdateTag).not.toHaveBeenCalled();
+};
+
+describe("a write the request may not make", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
-    mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
   });
 
-  it.each([
+  const writes = [
     [
       "createAnnouncementAction",
       async (actions: typeof import("./actions")) =>
@@ -758,17 +779,32 @@ describe("a request from another origin", () => {
           tenantId: "TENANT001",
         }),
     ],
-  ])("%s is refused before anything is sent", async (_name, run) => {
-    await expect(run(await import("./actions"))).rejects.toThrow(
-      "cross-origin request"
-    );
+  ] as const;
 
-    expect(mockCreateAnnouncement).not.toHaveBeenCalled();
-    expect(mockUpdateAnnouncement).not.toHaveBeenCalled();
-    expect(mockDeleteAnnouncement).not.toHaveBeenCalled();
-    expect(mockUnpinAnnouncement).not.toHaveBeenCalled();
-    expect(mockCountAnnouncementAudience).not.toHaveBeenCalled();
-    expect(mockUpdateTag).not.toHaveBeenCalled();
-    expect(mockRedirect).not.toHaveBeenCalled();
-  });
+  it.each(writes)(
+    "%s is refused for a request from another origin",
+    async (_name, run) => {
+      mockAssertSameOrigin.mockRejectedValueOnce(
+        new Error("cross-origin request")
+      );
+
+      await expect(run(await import("./actions"))).rejects.toThrow(
+        "cross-origin request"
+      );
+
+      expectNothingSent();
+      expect(mockRedirect).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(writes)(
+    "%s goes to sign-in for a request without a session",
+    async (_name, run) => {
+      await endSessionOnce(mockGetAccessToken, mockRedirect);
+
+      await expectSignInRedirect(run(await import("./actions")));
+
+      expectNothingSent();
+    }
+  );
 });

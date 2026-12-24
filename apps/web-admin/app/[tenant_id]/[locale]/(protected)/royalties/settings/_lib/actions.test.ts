@@ -1,11 +1,22 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endSessionOnce,
+  expectSignInRedirect,
+} from "#lib/auth-session.testing";
+
 const { mockAssertSameOrigin, mockGetAccessToken, mockUpdatePolicy } =
   vi.hoisted(() => ({
     mockAssertSameOrigin: vi.fn(),
     mockGetAccessToken: vi.fn(),
     mockUpdatePolicy: vi.fn(),
   }));
+
+vi.mock("next/headers", async () => {
+  const { requestWithoutSession } = await import("#lib/auth-session.testing");
+
+  return requestWithoutSession;
+});
 
 vi.mock("#lib/action-messages", () => ({
   getActionLocale: () => Promise.resolve("en"),
@@ -61,6 +72,19 @@ describe("updateRoyaltyCloseSettingsAction", () => {
       message: expect.any(String),
       ok: false,
     });
+    expect(mockUpdatePolicy).not.toHaveBeenCalled();
+  });
+
+  it("sends a write without a session to sign-in", async () => {
+    await endSessionOnce(mockGetAccessToken);
+    const { updateRoyaltyCloseSettingsAction } = await import("./actions");
+
+    await expectSignInRedirect(
+      updateRoyaltyCloseSettingsAction(
+        null,
+        formData({ auto_close_day: "5", close_mode: "automatic" })
+      )
+    );
     expect(mockUpdatePolicy).not.toHaveBeenCalled();
   });
 

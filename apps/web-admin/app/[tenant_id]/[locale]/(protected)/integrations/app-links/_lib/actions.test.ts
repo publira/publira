@@ -1,11 +1,27 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockAssertSameOrigin, mockUpdateAssociation, mockUpdateTag } =
-  vi.hoisted(() => ({
-    mockAssertSameOrigin: vi.fn(),
-    mockUpdateAssociation: vi.fn(),
-    mockUpdateTag: vi.fn(),
-  }));
+import {
+  endSessionOnce,
+  expectSignInRedirect,
+} from "#lib/auth-session.testing";
+
+const {
+  mockAssertSameOrigin,
+  mockGetAccessToken,
+  mockUpdateAssociation,
+  mockUpdateTag,
+} = vi.hoisted(() => ({
+  mockAssertSameOrigin: vi.fn(),
+  mockGetAccessToken: vi.fn(() => Promise.resolve("session-token")),
+  mockUpdateAssociation: vi.fn(),
+  mockUpdateTag: vi.fn(),
+}));
+
+vi.mock("next/headers", async () => {
+  const { requestWithoutSession } = await import("#lib/auth-session.testing");
+
+  return requestWithoutSession;
+});
 
 vi.mock("#lib/action-messages", () => ({
   getActionLocale: () => Promise.resolve("en"),
@@ -17,8 +33,8 @@ vi.mock("next/cache", () => ({
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
-vi.mock("#lib/auth-session", () => ({
-  withAdminSessionReauth: <T>(run: () => Promise<T>) => run(),
+vi.mock("#lib/session", () => ({
+  getAccessToken: mockGetAccessToken,
 }));
 
 vi.mock("#lib/tenant-mobile-app-association", () => ({
@@ -111,6 +127,16 @@ describe("updateAppLinksAction", () => {
     expect(mockUpdateTag).toHaveBeenCalledWith(
       "tenant:TENANT001:sign-in-settings"
     );
+  });
+
+  it("sends a write without a session to sign-in", async () => {
+    await endSessionOnce(mockGetAccessToken);
+    const { updateAppLinksAction } = await import("./actions");
+
+    await expectSignInRedirect(
+      updateAppLinksAction(null, formData({ ...android, ...ios }))
+    );
+    expect(mockUpdateAssociation).not.toHaveBeenCalled();
   });
 
   // A disabled field submits nothing, so an unticked platform arrives as no

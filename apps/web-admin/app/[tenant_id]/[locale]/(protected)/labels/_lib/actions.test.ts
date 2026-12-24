@@ -1,6 +1,10 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as AuthSessionModule from "#lib/auth-session";
+import {
+  endSessionOnce,
+  expectSignInRedirect,
+} from "#lib/auth-session.testing";
 
 const {
   mockAssertSameOrigin,
@@ -27,6 +31,12 @@ const {
   mockUploadLabelEyeCatchAspectImage: vi.fn(),
   mockVerifyAdminSession: vi.fn(),
 }));
+
+vi.mock("next/headers", async () => {
+  const { requestWithoutSession } = await import("#lib/auth-session.testing");
+
+  return requestWithoutSession;
+});
 
 vi.mock("#lib/auth-session", async (importOriginal) => ({
   ...(await importOriginal<typeof AuthSessionModule>()),
@@ -590,7 +600,15 @@ describe("the label eye-catch upload", () => {
   );
 });
 
-describe("a request from another origin", () => {
+const expectNothingSent = () => {
+  expect(mockCreateLabel).not.toHaveBeenCalled();
+  expect(mockUpdateLabel).not.toHaveBeenCalled();
+  expect(mockDeleteLabel).not.toHaveBeenCalled();
+  expect(mockUploadLabelEyeCatchAspectImage).not.toHaveBeenCalled();
+  expect(mockUpdateTag).not.toHaveBeenCalled();
+};
+
+describe("a write the request may not make", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
@@ -605,7 +623,7 @@ describe("a request from another origin", () => {
     });
   });
 
-  it.each([
+  const writes = [
     [
       "createLabelAction",
       async (actions: typeof import("./actions")) => {
@@ -625,7 +643,10 @@ describe("a request from another origin", () => {
     [
       "updateLabelEyeCatchAction",
       async (actions: typeof import("./actions")) =>
-        await actions.updateLabelEyeCatchAction(null, eyeCatchFormData()),
+        await actions.updateLabelEyeCatchAction(
+          null,
+          eyeCatchFormData({ eye_catch_image: imageFile() })
+        ),
     ],
     [
       "deleteLabelAction",
@@ -657,20 +678,32 @@ describe("a request from another origin", () => {
         );
       },
     ],
-  ])("%s is refused before anything is sent", async (_name, run) => {
-    mockAssertSameOrigin.mockRejectedValueOnce(
-      new Error("cross-origin request")
-    );
+  ] as const;
 
-    await expect(run(await import("./actions"))).rejects.toThrow(
-      "cross-origin request"
-    );
+  it.each(writes)(
+    "%s is refused for a request from another origin",
+    async (_name, run) => {
+      mockAssertSameOrigin.mockRejectedValueOnce(
+        new Error("cross-origin request")
+      );
 
-    expect(mockCreateLabel).not.toHaveBeenCalled();
-    expect(mockUpdateLabel).not.toHaveBeenCalled();
-    expect(mockDeleteLabel).not.toHaveBeenCalled();
-    expect(mockUploadLabelEyeCatchAspectImage).not.toHaveBeenCalled();
-    expect(mockUpdateTag).not.toHaveBeenCalled();
-    expect(mockRedirect).not.toHaveBeenCalled();
-  });
+      await expect(run(await import("./actions"))).rejects.toThrow(
+        "cross-origin request"
+      );
+
+      expectNothingSent();
+      expect(mockRedirect).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(writes)(
+    "%s goes to sign-in for a request without a session",
+    async (_name, run) => {
+      await endSessionOnce(mockGetAccessToken, mockRedirect);
+
+      await expectSignInRedirect(run(await import("./actions")));
+
+      expectNothingSent();
+    }
+  );
 });

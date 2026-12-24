@@ -1,5 +1,10 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endSessionOnce,
+  expectSignInRedirect,
+} from "#lib/auth-session.testing";
+
 const {
   mockAssertSameOrigin,
   mockCancelInvitation,
@@ -19,6 +24,12 @@ const {
   mockUpdateRole: vi.fn(),
   mockUpdateTag: vi.fn(),
 }));
+
+vi.mock("next/headers", async () => {
+  const { requestWithoutSession } = await import("#lib/auth-session.testing");
+
+  return requestWithoutSession;
+});
 
 vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));
 
@@ -343,8 +354,17 @@ describe("cancelTenantAdminInvitationAction", () => {
   });
 });
 
-describe("a request from another origin", () => {
-  it.each([
+const expectNothingSent = () => {
+  expect(mockUpdateRole).not.toHaveBeenCalled();
+  expect(mockRemoveMember).not.toHaveBeenCalled();
+  expect(mockCreateInvitation).not.toHaveBeenCalled();
+  expect(mockResendInvitation).not.toHaveBeenCalled();
+  expect(mockCancelInvitation).not.toHaveBeenCalled();
+  expect(mockUpdateTag).not.toHaveBeenCalled();
+};
+
+describe("a write the request may not make", () => {
+  const writes = [
     [
       "updateTenantMemberRoleAction",
       async (actions: typeof import("./actions")) =>
@@ -388,20 +408,31 @@ describe("a request from another origin", () => {
           formData({ invitation_id: invitationId })
         ),
     ],
-  ])("%s is refused before anything is sent", async (_name, run) => {
-    mockAssertSameOrigin.mockRejectedValueOnce(
-      new Error("cross-origin request")
-    );
+  ] as const;
 
-    await expect(run(await import("./actions"))).rejects.toThrow(
-      "cross-origin request"
-    );
+  it.each(writes)(
+    "%s is refused for a request from another origin",
+    async (_name, run) => {
+      mockAssertSameOrigin.mockRejectedValueOnce(
+        new Error("cross-origin request")
+      );
 
-    expect(mockUpdateRole).not.toHaveBeenCalled();
-    expect(mockRemoveMember).not.toHaveBeenCalled();
-    expect(mockCreateInvitation).not.toHaveBeenCalled();
-    expect(mockResendInvitation).not.toHaveBeenCalled();
-    expect(mockCancelInvitation).not.toHaveBeenCalled();
-    expect(mockUpdateTag).not.toHaveBeenCalled();
-  });
+      await expect(run(await import("./actions"))).rejects.toThrow(
+        "cross-origin request"
+      );
+
+      expectNothingSent();
+    }
+  );
+
+  it.each(writes)(
+    "%s goes to sign-in for a request without a session",
+    async (_name, run) => {
+      await endSessionOnce(mockGetAccessToken);
+
+      await expectSignInRedirect(run(await import("./actions")));
+
+      expectNothingSent();
+    }
+  );
 });

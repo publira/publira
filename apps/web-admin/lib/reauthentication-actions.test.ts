@@ -1,14 +1,24 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { endSessionOnce, expectSignInRedirect } from "./auth-session.testing";
+
 const {
   mockAssertSameOrigin,
   mockBeginAdminPasskeyConfirmation,
+  mockGetAccessToken,
   mockReauthenticateAdmin,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
   mockBeginAdminPasskeyConfirmation: vi.fn(),
+  mockGetAccessToken: vi.fn(() => Promise.resolve("session-token")),
   mockReauthenticateAdmin: vi.fn(),
 }));
+
+vi.mock("next/headers", async () => {
+  const { requestWithoutSession } = await import("./auth-session.testing");
+
+  return requestWithoutSession;
+});
 
 vi.mock("./action-messages", () => ({
   getActionLocale: () => Promise.resolve("en"),
@@ -18,8 +28,8 @@ vi.mock("./mfa", () => ({
   beginAdminPasskeyConfirmation: mockBeginAdminPasskeyConfirmation,
 }));
 
-vi.mock("./auth-session", () => ({
-  withAdminSessionReauth: <T>(run: () => Promise<T>) => run(),
+vi.mock("./session", () => ({
+  getAccessToken: mockGetAccessToken,
 }));
 
 vi.mock("./csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
@@ -67,6 +77,19 @@ describe("reauthenticateAction", () => {
       { password: "correct horse battery staple" },
       "en"
     );
+  });
+
+  it("sends a write without a session to sign-in", async () => {
+    await endSessionOnce(mockGetAccessToken);
+    const { reauthenticateAction } = await import("./reauthentication-actions");
+
+    await expectSignInRedirect(
+      reauthenticateAction(
+        null,
+        proofFormData({ password: "correct horse battery staple" })
+      )
+    );
+    expect(mockReauthenticateAdmin).not.toHaveBeenCalled();
   });
 
   it("sends the code in place of a password, and not the passkey beside it", async () => {
@@ -176,6 +199,18 @@ describe("beginReauthenticationPasskeyAction", () => {
       TENANT_ID,
       "en"
     );
+  });
+
+  it("sends a request without a session to sign-in", async () => {
+    await endSessionOnce(mockGetAccessToken);
+
+    const { beginReauthenticationPasskeyAction } =
+      await import("./reauthentication-actions");
+
+    await expectSignInRedirect(
+      beginReauthenticationPasskeyAction(proofFormData())
+    );
+    expect(mockBeginAdminPasskeyConfirmation).not.toHaveBeenCalled();
   });
 
   it("refuses a form that lost its tenant before anything is sent", async () => {

@@ -1,5 +1,10 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endSessionOnce,
+  expectSignInRedirect,
+} from "#lib/auth-session.testing";
+
 const {
   mockAssertSameOrigin,
   mockDeleteReaderIconPreset,
@@ -15,6 +20,12 @@ const {
   mockUpdateTenantReaderIconPolicy: vi.fn(),
   mockUploadReaderIconPreset: vi.fn(),
 }));
+
+vi.mock("next/headers", async () => {
+  const { requestWithoutSession } = await import("#lib/auth-session.testing");
+
+  return requestWithoutSession;
+});
 
 vi.mock("#lib/action-messages", () => ({
   getActionLocale: () => Promise.resolve("en"),
@@ -60,6 +71,13 @@ const imageFile = (type = "image/png", size = 16) =>
 beforeAll(async () => {
   await import("./actions");
 });
+
+const expectNothingSent = () => {
+  expect(mockUpdateTenantReaderIconPolicy).not.toHaveBeenCalled();
+  expect(mockUploadReaderIconPreset).not.toHaveBeenCalled();
+  expect(mockDeleteReaderIconPreset).not.toHaveBeenCalled();
+  expect(mockUpdateTag).not.toHaveBeenCalled();
+};
 
 describe("reader icon settings actions", () => {
   beforeEach(() => {
@@ -245,14 +263,8 @@ describe("reader icon settings actions", () => {
     });
   });
 
-  describe("a request from another origin", () => {
-    beforeEach(() => {
-      mockAssertSameOrigin.mockRejectedValueOnce(
-        new Error("cross-origin request")
-      );
-    });
-
-    it.each([
+  describe("a write the request may not make", () => {
+    const writes = [
       [
         "updateReaderIconPolicyAction",
         async (actions: typeof import("./actions")) =>
@@ -277,15 +289,32 @@ describe("reader icon settings actions", () => {
             formDataOf({ preset_id: PRESET_ID, tenant_id: "T1" })
           ),
       ],
-    ])("%s is refused before anything is sent", async (_name, run) => {
-      await expect(run(await import("./actions"))).rejects.toThrow(
-        "cross-origin request"
-      );
+    ] as const;
 
-      expect(mockUpdateTenantReaderIconPolicy).not.toHaveBeenCalled();
-      expect(mockUploadReaderIconPreset).not.toHaveBeenCalled();
-      expect(mockDeleteReaderIconPreset).not.toHaveBeenCalled();
-      expect(mockUpdateTag).not.toHaveBeenCalled();
-    });
+    it.each(writes)(
+      "%s is refused for a request from another origin",
+      async (_name, run) => {
+        mockAssertSameOrigin.mockRejectedValueOnce(
+          new Error("cross-origin request")
+        );
+
+        await expect(run(await import("./actions"))).rejects.toThrow(
+          "cross-origin request"
+        );
+
+        expectNothingSent();
+      }
+    );
+
+    it.each(writes)(
+      "%s goes to sign-in for a request without a session",
+      async (_name, run) => {
+        await endSessionOnce(mockGetAccessToken);
+
+        await expectSignInRedirect(run(await import("./actions")));
+
+        expectNothingSent();
+      }
+    );
   });
 });
