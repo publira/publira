@@ -1,12 +1,20 @@
 #!/usr/bin/env bash
 # Empties GOTMPDIR of the work directories that `go` runs killed before they
-# could remove them, then removes the inner Docker daemon's images that arrived
-# more than a week ago and that no container uses.
+# could remove them, and CLAUDE_CODE_TMPDIR of what Claude Code sessions from
+# before this start left, then removes the inner Docker daemon's images that
+# arrived more than a week ago and that no container uses.
 #
 # GOTMPDIR is on disk rather than on the tmpfs at /tmp, so nothing else empties
 # it. Every `go` run in it is at most as old as this start, so a directory
 # untouched for an hour is a leftover; a younger one may be a gopls build the
 # editor began as it attached.
+#
+# CLAUDE_CODE_TMPDIR is on disk too. A session's directories are the entries
+# two and three levels down (`claude-<uid>/s/<id>`,
+# `claude-<uid>/<project>/<session>`), and making one changes the directory
+# above it, so an entry last changed before PID 1 started holds nothing of a
+# session that began since. The change time is compared because unpacking an
+# archive sets the modification time to the archive's.
 #
 # Docker Engine never removes an image by itself, and the daemon's storage is
 # a volume on the host's root filesystem that outlives rebuilds, so without
@@ -33,6 +41,15 @@ set -uo pipefail
 if ! mkdir -p "${GOTMPDIR}" ||
   ! command find "${GOTMPDIR}" -mindepth 1 -maxdepth 1 -name 'go-build*' -mmin +60 -exec rm -rf {} +; then
   echo "post-start: could not empty ${GOTMPDIR}; its leftovers stay until the next start" >&2
+fi
+
+# Unset in a container created before compose.yaml set it, and missing until
+# the first session creates it.
+if [[ -d "${CLAUDE_CODE_TMPDIR:-}" ]]; then
+  container_start=$(($(date +%s) - $(ps -o etimes= -p 1)))
+  if ! command find "${CLAUDE_CODE_TMPDIR}" -mindepth 2 -maxdepth 3 ! -newerct "@${container_start}" -prune -exec rm -rf {} +; then
+    echo "post-start: could not empty ${CLAUDE_CODE_TMPDIR}; its leftovers stay until the next start" >&2
+  fi
 fi
 
 # The feature's own start-up gives up after about 30 seconds of retries, so a

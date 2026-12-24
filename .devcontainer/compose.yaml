@@ -89,6 +89,14 @@ services:
       AWS_ACCESS_KEY_ID: publira
       AWS_REGION: us-east-1
       AWS_SECRET_ACCESS_KEY: publirapass
+      # Where Claude Code keeps its sessions' scratch directories, which agents
+      # fill with repository clones and node_modules. Left unset they go to
+      # /tmp and take memory, as GOTMPDIR below explains. It is outside
+      # ~/.claude, a volume that outlives rebuilds and a path Claude Code
+      # guards against writes, and it is short because Claude Code puts its
+      # sockets there too. Claude Code creates the directory itself, and
+      # post-start.sh removes what sessions before a restart left in it.
+      CLAUDE_CODE_TMPDIR: /home/vscode/.cache/claude-tmp
       # .claude.json (OAuth account, project trust) lives outside ~/.claude by
       # default; point it at the persisted volume so rebuilds don't force
       # re-auth. https://code.claude.com/docs/en/devcontainer
