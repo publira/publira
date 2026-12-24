@@ -14,6 +14,7 @@ import {
 } from "#lib/price";
 import type { SurfaceAvailabilityValue } from "#lib/surface-availability";
 
+import { AFTER_CREATE_ANOTHER } from "../episode-types";
 import type { EpisodeActionState } from "../episode-types";
 import { EpisodeAvailabilityField } from "./episode-availability-field";
 import * as EpisodePrice from "./episode-price-fields";
@@ -178,7 +179,7 @@ export const EpisodeForm = async ({
         />
       </ActionForm.Fieldset>
 
-      <div className="mt-2 flex justify-end gap-2">
+      <div className="mt-2 flex flex-wrap justify-end gap-2">
         <Suspense fallback={<SkeletonButton className="w-36" />}>
           <ActionForm.Submit>
             <ActionForm.Idle>
@@ -187,6 +188,15 @@ export const EpisodeForm = async ({
             <ActionForm.Pending>
               <Message message="admin.series.episodes.form.submitting" />
             </ActionForm.Pending>
+          </ActionForm.Submit>
+        </Suspense>
+        <Suspense fallback={<SkeletonButton className="w-48" />}>
+          <ActionForm.Submit
+            name="after_create"
+            value={AFTER_CREATE_ANOTHER}
+            variant="outline"
+          >
+            <Message message="admin.series.episodes.form.create_and_add_another" />
           </ActionForm.Submit>
         </Suspense>
       </div>

@@ -81,7 +81,13 @@ describe("SeriesManager", () => {
       await SeriesManager({
         now,
         canEdit: true,
-        filters: { ageRating: "", labelId: "", status: "", token: "" },
+        filters: {
+          ageRating: "",
+          labelId: "",
+          query: "",
+          status: "",
+          token: "",
+        },
         labels: [],
         locale: "en",
         pageSize: 20,
@@ -96,12 +102,78 @@ describe("SeriesManager", () => {
     expect(screen.queryByLabelText("Series list pagination")).toBeNull();
   });
 
+  it("says nothing matches when a search narrows the list to nothing", async () => {
+    await renderServerComponent(
+      await SeriesManager({
+        now,
+        canEdit: true,
+        filters: {
+          ageRating: "",
+          labelId: "",
+          query: "Moonlit",
+          status: "",
+          token: "",
+        },
+        labels: [],
+        locale: "en",
+        pageSize: 20,
+        series: [],
+        timeZone: "UTC",
+      })
+    );
+
+    expect(screen.getByText("No series match these filters.")).toBeDefined();
+    expect(
+      screen.queryByText("No series have been registered yet.")
+    ).toBeNull();
+    expect(
+      screen.getByRole<HTMLInputElement>("searchbox", { name: "Title or ID" })
+        .value
+    ).toBe("Moonlit");
+  });
+
+  it("tells series of the same title apart by their IDs", async () => {
+    await renderServerComponent(
+      await SeriesManager({
+        now,
+        canEdit: true,
+        filters: {
+          ageRating: "",
+          labelId: "",
+          query: "",
+          status: "",
+          token: "",
+        },
+        labels: [],
+        locale: "en",
+        pageSize: 20,
+        series: [
+          series,
+          { ...series, id: "SERIES002-ID", publicId: "SERIES002" },
+        ],
+        timeZone: "UTC",
+      })
+    );
+
+    expect(
+      within(screen.getByRole("row", { name: /SERIES002/u }))
+        .getByRole("link", { name: "Episodes" })
+        .getAttribute("href")
+    ).toBe("/series/SERIES002/episodes");
+  });
+
   it("does not say the whole list is empty when a later page is empty", async () => {
     await renderServerComponent(
       await SeriesManager({
         now,
         canEdit: true,
-        filters: { ageRating: "", labelId: "", status: "", token: "" },
+        filters: {
+          ageRating: "",
+          labelId: "",
+          query: "",
+          status: "",
+          token: "",
+        },
         labels: [],
         locale: "en",
         pageSize: 20,
@@ -121,7 +193,13 @@ describe("SeriesManager", () => {
       await SeriesManager({
         now,
         canEdit: true,
-        filters: { ageRating: "", labelId: "", status: "", token: "" },
+        filters: {
+          ageRating: "",
+          labelId: "",
+          query: "",
+          status: "",
+          token: "",
+        },
         labels: [],
         listErrorMessage: "Could not load the series.",
         locale: "en",
@@ -154,6 +232,7 @@ describe("SeriesManager", () => {
         filters: {
           ageRating: "r15",
           labelId: "",
+          query: "",
           status: "completed",
           token: "",
         },
@@ -179,7 +258,13 @@ describe("SeriesManager", () => {
       await SeriesManager({
         now,
         canEdit: true,
-        filters: { ageRating: "", labelId: "", status: "", token: "" },
+        filters: {
+          ageRating: "",
+          labelId: "",
+          query: "",
+          status: "",
+          token: "",
+        },
         labels: [],
         locale: "en",
         pageSize: 20,
@@ -199,7 +284,13 @@ describe("SeriesManager", () => {
       await SeriesManager({
         now,
         canEdit: false,
-        filters: { ageRating: "", labelId: "", status: "", token: "" },
+        filters: {
+          ageRating: "",
+          labelId: "",
+          query: "",
+          status: "",
+          token: "",
+        },
         labels: [],
         locale: "en",
         pageSize: 20,
@@ -224,6 +315,7 @@ describe("SeriesManager", () => {
         filters: {
           ageRating: "",
           labelId: "LABEL002-ID",
+          query: "",
           status: "",
           token: "",
         },
@@ -252,6 +344,7 @@ describe("SeriesManager", () => {
         filters: {
           ageRating: "",
           labelId: "",
+          query: "",
           status: "",
           token: "",
         },
@@ -281,6 +374,7 @@ describe("SeriesManager", () => {
         filters: {
           ageRating: "",
           labelId: "LABEL002-ID",
+          query: "",
           status: "",
           token: "",
         },
@@ -310,7 +404,13 @@ describe("SeriesManager", () => {
       await SeriesManager({
         now,
         canEdit: true,
-        filters: { ageRating: "", labelId: "", status: "", token: "" },
+        filters: {
+          ageRating: "",
+          labelId: "",
+          query: "",
+          status: "",
+          token: "",
+        },
         labels: [],
         locale: "en",
         pageSize: 20,
@@ -343,7 +443,13 @@ describe("SeriesManager", () => {
         await SeriesManager({
           now,
           canEdit: true,
-          filters: { ageRating: "", labelId: "", status: "", token: "" },
+          filters: {
+            ageRating: "",
+            labelId: "",
+            query: "",
+            status: "",
+            token: "",
+          },
           labels: [],
           locale: "en",
           pageSize: 20,

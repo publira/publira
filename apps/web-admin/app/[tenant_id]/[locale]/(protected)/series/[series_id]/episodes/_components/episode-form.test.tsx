@@ -400,3 +400,52 @@ it("offers the preview pages once the new episode is priced", async () => {
     )
   ).toBeTruthy();
 });
+
+it("asks for the next episode only through its own submit control", async () => {
+  const submitted: FormData[] = [];
+
+  await renderForm({
+    action: (_prevState, formData) => {
+      submitted.push(formData);
+
+      return Promise.resolve({
+        message: "Could not create the episode. Please try again later.",
+        mode: "create",
+        ok: false,
+      });
+    },
+    currency: "JPY",
+    seriesId: "SERIES001-ID",
+    seriesPublicId: "SERIES001",
+    seriesReadingPeriodHours: 0,
+    seriesRentalPeriodHours: 0,
+    timeZone: "UTC",
+  });
+
+  const title = screen.getByRole<HTMLInputElement>("textbox", {
+    name: /Title/u,
+  });
+
+  fireEvent.change(title, { target: { value: "Episode 2" } });
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "Create and add another" })
+  );
+  await waitFor(() => {
+    expect(
+      screen.getByText("Could not create the episode. Please try again later.")
+    ).toBeTruthy();
+  });
+
+  // A refused save leaves the editor on the episode they were entering.
+  expect(title.value).toBe("Episode 2");
+  expect(submitted.map((formData) => formData.get("after_create"))).toEqual([
+    "another",
+  ]);
+
+  fireEvent.click(screen.getByRole("button", { name: "Create episode" }));
+  await waitFor(() => {
+    expect(submitted).toHaveLength(2);
+  });
+  expect(submitted[1]?.has("after_create")).toBe(false);
+});

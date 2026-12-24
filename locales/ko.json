@@ -2313,6 +2313,8 @@
       "list_error": "시리즈 목록을 표시할 수 없습니다",
       "empty_title": "아직 등록된 시리즈가 없습니다.",
       "empty_description": "신규 등록 화면에서 시리즈를 만들어 주세요.",
+      "empty_filtered_title": "이 조건에 맞는 시리즈가 없습니다.",
+      "empty_filtered_description": "다른 제목이나 전체 시리즈 ID로 검색하거나 조건을 초기화하세요.",
       "new_action": "시리즈 신규 등록",
       "edit_action": "편집",
       "episodes_action": "에피소드",
@@ -2324,6 +2326,7 @@
       "pagination_aria": "시리즈 목록 페이지 이동",
       "pagination_description": "최신순으로 한 페이지에 최대 {$count}건까지 표시합니다.",
       "filter": {
+        "query": "제목 또는 ID",
         "status": "연재 상태",
         "status_all": "모든 연재 상태",
         "age_rating": "연령 등급",
@@ -2510,6 +2513,7 @@
         "select_page": "이 페이지를 모두 선택",
         "select_episode": "{$title} 선택",
         "create_action": "에피소드 신규 등록",
+        "create_another_action": "다음 에피소드 등록",
         "back_to_series": "시리즈로 돌아가기",
         "back_to_list": "목록으로 돌아가기",
         "created": "에피소드를 만들었습니다.",
@@ -2645,6 +2649,7 @@
         },
         "form": {
           "create": "에피소드 등록",
+          "create_and_add_another": "등록하고 다음 에피소드 작성",
           "submitting": "보내는 중...",
           "title": "제목",
           "title_placeholder": "예: 1화 — 시작의 아침",

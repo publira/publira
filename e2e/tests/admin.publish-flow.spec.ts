@@ -180,7 +180,7 @@ test.describe("admin publish flow", () => {
     );
     await page.getByRole("button", { name: "Apply" }).click();
     await page.waitForURL(
-      /\/series\?status=completed&age_rating=r15&label_id=$/u
+      /\/series\?q=&status=completed&age_rating=r15&label_id=$/u
     );
     await expect(page.locator("tr", { hasText: title })).toBeVisible();
 
@@ -259,6 +259,122 @@ test.describe("admin publish flow", () => {
       page.getByRole("heading", { level: 1, name: title })
     ).toBeVisible();
     await expect(page.getByText(synopsis)).toBeVisible();
+  });
+
+  test("finds a series by its title or ID, and opens the right one of two with the same title", async ({
+    page,
+  }) => {
+    const suffix = uniqueSuffix();
+    const title = `E2E Same Title ${suffix}`;
+
+    const firstId = trackSeries(
+      await createSeriesViaUi(page, { synopsis: `First ${suffix}`, title })
+    );
+
+    const secondId = trackSeries(
+      await createSeriesViaUi(page, { synopsis: `Second ${suffix}`, title })
+    );
+
+    await page.goto(adminUrl("/series"));
+    const search = page.getByRole("searchbox", { name: "Title or ID" });
+    await fillField(search, suffix.toUpperCase());
+    await search.press("Enter");
+
+    const rows = page.getByRole("row").filter({ hasText: title });
+    await expect(rows).toHaveCount(2);
+
+    await rows
+      .filter({ hasText: firstId })
+      .getByRole("link", { name: "Episodes" })
+      .click();
+    await page.waitForURL(
+      (url) => url.pathname === `/series/${firstId}/episodes`
+    );
+
+    await page.goto(adminUrl("/series"));
+    await fillField(search, secondId);
+    await search.press("Enter");
+    await expect(rows).toHaveCount(1);
+    await expect(rows).toContainText(secondId);
+
+    await fillField(search, `Missing ${suffix}`);
+    await search.press("Enter");
+    await expect(
+      page.getByText("No series match these filters.")
+    ).toBeVisible();
+  });
+
+  test("enters episodes of one series in a row, each on a form of its own", async ({
+    page,
+  }) => {
+    const suffix = uniqueSuffix();
+
+    const seriesId = trackSeries(
+      await createSeriesViaUi(page, {
+        synopsis: `Consecutive ${suffix}`,
+        title: `E2E Consecutive Parent ${suffix}`,
+      })
+    );
+
+    await page.goto(adminUrl(`/series/${seriesId}/episodes/new`));
+    const fields = episodeFormFields(page);
+
+    const createAndAddAnother = page.getByRole("button", {
+      name: "Create and add another",
+    });
+
+    const expectFreshForm = async () => {
+      await expect(fields.title).toHaveValue("");
+      await expect(fields.price).toHaveValue("0");
+      await expect(fields.publishAt).toHaveValue("");
+    };
+
+    await fillField(fields.title, `Episode 1 ${suffix}`);
+    await fillField(fields.price, "120");
+    await fillPublishAt(page, scheduleAtFiveMinutesFromNow());
+    await createAndAddAnother.click();
+    await expect(page.getByText("Episode created.")).toBeVisible();
+    await expectFreshForm();
+
+    // A refused save leaves the editor on the episode being entered.
+    await fillField(fields.title, `Episode 2 ${suffix}`);
+    await fillField(fields.price, "120");
+    await fillField(fields.rentalPrice, "150");
+    await createAndAddAnother.click();
+    await expect(
+      formMessage(page).filter({
+        hasText: "Rental price must be lower than the price.",
+      })
+    ).toBeVisible();
+    await expect(fields.title).toHaveValue(`Episode 2 ${suffix}`);
+
+    await fillField(fields.rentalPrice, "");
+    await createAndAddAnother.click();
+    await expectFreshForm();
+    await expect(formMessage(page)).toHaveCount(0);
+
+    await fillField(fields.title, `Episode 3 ${suffix}`);
+    await fillField(fields.price, "120");
+    await page.getByRole("button", { name: "Create episode" }).click();
+    await page.waitForURL((url) => !url.pathname.endsWith("/new"));
+
+    // Through the router rather than `page.goto`, which would load the form
+    // anew whatever the router keeps of the one just submitted.
+    await page.getByRole("link", { name: "Create another episode" }).click();
+    await page.waitForURL((url) => url.pathname.endsWith("/episodes/new"));
+    await expectFreshForm();
+
+    await page.getByRole("link", { name: "Back to list" }).click();
+    await page.waitForURL(
+      (url) => url.pathname === `/series/${seriesId}/episodes`
+    );
+    await expect(page.getByRole("button", { name: /^Reorder /u })).toHaveCount(
+      3
+    );
+
+    await page.getByRole("link", { exact: true, name: "Create" }).click();
+    await page.waitForURL((url) => url.pathname.endsWith("/episodes/new"));
+    await expectFreshForm();
   });
 
   test("submits and schedules an episode, and it reaches web-storefront once published", async ({

@@ -344,7 +344,7 @@ const EditEpisodeActions = async ({ params }: EditEpisodeSectionProps) => {
             render={<Link href={`/series/${seriesId}/episodes/new`} />}
             variant="outline"
           >
-            <Message message="admin.series.episodes.new_action" />
+            <Message message="admin.series.episodes.create_another_action" />
           </LinkButton>
         </Suspense>
       </TenantEditorOnly>

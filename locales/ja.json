@@ -2313,6 +2313,8 @@
       "list_error": "シリーズ一覧を表示できませんでした",
       "empty_title": "シリーズがまだ登録されていません。",
       "empty_description": "新規作成ページからシリーズを作成してください。",
+      "empty_filtered_title": "条件に一致するシリーズはありません。",
+      "empty_filtered_description": "タイトルを変えて検索し直すか、条件をリセットしてください。IDで探すときは、IDをすべて入力してください。",
       "new_action": "シリーズを新規作成",
       "edit_action": "編集",
       "episodes_action": "エピソード",
@@ -2324,6 +2326,7 @@
       "pagination_aria": "シリーズ一覧のページ送り",
       "pagination_description": "新しい順に、1ページあたり{$count}件まで表示します。",
       "filter": {
+        "query": "タイトルまたはID",
         "status": "連載状況",
         "status_all": "すべての連載状況",
         "age_rating": "年齢制限",
@@ -2510,6 +2513,7 @@
         "select_page": "このページをすべて選択",
         "select_episode": "{$title}を選択",
         "create_action": "エピソードを作成",
+        "create_another_action": "次のエピソードを作成",
         "back_to_series": "シリーズへ戻る",
         "back_to_list": "一覧へ戻る",
         "created": "エピソードを作成しました。",
@@ -2645,6 +2649,7 @@
         },
         "form": {
           "create": "エピソードを作成",
+          "create_and_add_another": "作成して次のエピソードへ",
           "submitting": "作成中...",
           "title": "タイトル",
           "title_placeholder": "第1話 はじまりの朝",

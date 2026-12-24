@@ -203,6 +203,8 @@ export type ListSeriesOptions = CursorPageOptions & {
   ageRating?: SeriesAgeRatingValue;
   /** The primary key of the label to narrow the list to. */
   labelId?: string;
+  /** Part of a title, or a whole series ID. */
+  query?: string;
   status?: SeriesStatusValue;
 };
 
@@ -571,6 +573,10 @@ const listSeriesForTenant = async (
 
     if (options.labelId) {
       request.labelId = options.labelId;
+    }
+
+    if (options.query) {
+      request.query = options.query;
     }
 
     const response = await apiClient.series.listSeries(

@@ -55,6 +55,7 @@ import { toScheduledPeriod } from "#lib/scheduled-period";
 import { EPISODE_AVAILABILITY_OVERRIDES } from "#lib/surface-availability";
 import { readTenantTimeZone } from "#lib/tenant-timezone";
 
+import { AFTER_CREATE_ANOTHER } from "../episode-types";
 import type {
   BulkEditEpisodeCreditsActionState,
   EpisodeActionState,
@@ -71,6 +72,8 @@ const createEpisodeSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
   return z.object({
+    // Only the second submit control posts it.
+    afterCreate: z.literal(AFTER_CREATE_ANOTHER).optional().catch(undefined),
     // The empty value is the episode following its series.
     availability: z.enum(EPISODE_AVAILABILITY_OVERRIDES, {
       error: t("admin.series.episodes.validation.availability_invalid"),
@@ -185,6 +188,7 @@ export const createEpisodeAction = async (
 
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
+      afterCreate: { kind: "value", name: "after_create" },
       availability: "value",
       previewPageCount: { kind: "value", name: "preview_page_count" },
       price: "value",
@@ -272,8 +276,12 @@ export const createEpisodeAction = async (
   updateTag(episodesCacheTag(parsed.data.tenantId));
   updateTag(tenantDashboardCacheTag(parsed.data.tenantId));
 
+  const episodesPath = `/series/${parsed.data.seriesPublicId}/episodes`;
+
   redirect(
-    `/series/${parsed.data.seriesPublicId}/episodes/${result.episode.publicId}?created=1`
+    parsed.data.afterCreate === AFTER_CREATE_ANOTHER
+      ? `${episodesPath}/new?created=1`
+      : `${episodesPath}/${result.episode.publicId}?created=1`
   );
 };
 

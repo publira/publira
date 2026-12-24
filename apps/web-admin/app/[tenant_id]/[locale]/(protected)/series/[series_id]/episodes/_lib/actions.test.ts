@@ -183,6 +183,44 @@ describe("episode create actions", () => {
     );
   });
 
+  it("goes on to a fresh form in the same series when asked for another", async () => {
+    mockCreateEpisode.mockResolvedValueOnce({
+      episode: { publicId: "EP001" },
+      ok: true,
+    });
+
+    const { createEpisodeAction } = await import("./actions");
+    const formData = createEpisodeFormData();
+    formData.set("after_create", "another");
+
+    await createEpisodeAction(null, formData);
+
+    expect(mockRedirect).toHaveBeenCalledWith(
+      "/series/SERIES001/episodes/new?created=1"
+    );
+  });
+
+  it("stays on the form when the episode asked for another is not saved", async () => {
+    mockCreateEpisode.mockResolvedValueOnce({
+      message: "Could not create the episode. Please try again later.",
+      ok: false,
+    });
+
+    const { createEpisodeAction } = await import("./actions");
+    const formData = createEpisodeFormData();
+    formData.set("after_create", "another");
+
+    const result = await createEpisodeAction(null, formData);
+
+    expect(result).toEqual({
+      message: "Could not create the episode. Please try again later.",
+      mode: "create",
+      ok: false,
+    });
+    expect(mockCreateEpisode).toHaveBeenCalledTimes(1);
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
   // The form was opened while the tenant sold in another currency, so the
   // number in it is an amount of that currency.
   it("refuses a price typed in the currency the tenant sold in before", async () => {
