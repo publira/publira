@@ -447,7 +447,11 @@ message AdminAuthServiceAcceptTenantAdminInvitationRequest {
   // ErrorInfo reason IDENTITY_LINKED_TO_ANOTHER_ACCOUNT where the provider
   // account signs in to another account of the tenant, and with
   // PROVIDER_ALREADY_LINKED where the invited one has another account of this
-  // provider linked.
+  // provider linked. An invited account that holds a second factor, and is not
+  // handed over with a new password, is refused with
+  // LINK_IDENTITY_AFTER_SIGN_IN unless LoginWithIdToken signs in to it with the
+  // provider account already: its owner accepts without an identity, and links
+  // one with LinkIdentity.
   AdminAuthServiceIdToken identity = 5;
 }
 
@@ -510,9 +514,9 @@ message AdminAuthServiceReauthenticateRequest {
   // A code, a recovery code, or a passkey's assertion, for an account that
   // holds a second factor: failed_precondition for one that holds none.
   MfaConfirmation confirmation = 3;
-  // A fresh sign-in to a provider account linked to the account. One that does
-  // not verify, or is of another provider account, is invalid_argument on
-  // identity.id_token, one of a provider with nothing linked on
+  // A fresh sign-in to a provider account LoginWithIdToken signs in to the
+  // account with. One that does not verify, or is of another provider account, is invalid_argument on
+  // identity.id_token, one of a provider with nothing linked for the console on
   // identity.provider, and a nonce used before on identity.nonce, so that the
   // console does not mistake any of them for the end of its session.
   AdminAuthServiceIdToken identity = 4;
@@ -578,17 +582,76 @@ message AdminAuthServiceLoginWithIdTokenResponse {
   publira.types.v1.AccessToken access_token = 2;
 }
 
+// A provider account linked to the signed-in member of staff.
+message AdminAuthServiceLinkedIdentity {
+  IdentityProvider provider = 1;
+  // The address the provider's token carried when the account was linked.
+  // Empty where it carried none, as a Microsoft account may have none.
+  string email = 2;
+  // RFC 3339, from when LoginWithIdToken signs the member in with the account.
+  // Empty for one linked on the site alone, which does not until LinkIdentity
+  // links it here too.
+  string console_linked_at = 3;
+}
+
+message AdminAuthServiceListMyIdentitiesRequest {
+  publira.types.v1.TenantContext tenant = 1;
+}
+
+message AdminAuthServiceListMyIdentitiesResponse {
+  // The Google and Microsoft accounts linked, on the site or here.
+  repeated AdminAuthServiceLinkedIdentity identities = 1;
+  // False for a member who accepted an invitation with a provider account and
+  // has set no password since.
+  bool has_password = 2;
+}
+
+message AdminAuthServiceLinkIdentityRequest {
+  publira.types.v1.TenantContext tenant = 1;
+  // The provider account to link. One that does not verify is invalid_argument
+  // on identity.id_token, and a nonce used before on identity.nonce.
+  AdminAuthServiceIdToken identity = 2;
+  // Proof that the member is the one using the session, which is what signing
+  // in again would take: the password, with the confirmation where the account
+  // holds a second factor, or a linked_identity in place of both. A wrong
+  // password is invalid_argument on this field.
+  string password = 3;
+  // Required beside a password for an account that holds a second factor, and
+  // not read otherwise.
+  MfaConfirmation confirmation = 4;
+  // A fresh sign-in to a provider account LoginWithIdToken signs in to the
+  // account with already. It is refused as ReauthenticateRequest.identity is,
+  // on this field.
+  AdminAuthServiceIdToken linked_identity = 5;
+}
+
+message AdminAuthServiceLinkIdentityResponse {
+  AdminAuthServiceLinkedIdentity identity = 1;
+}
+
 service AdminAuthService {
   rpc Login(AdminAuthServiceLoginRequest) returns (AdminAuthServiceLoginResponse) {}
   // The providers the sign-in and invitation screens offer.
   rpc ListSignInProviders(AdminAuthServiceListSignInProvidersRequest) returns (AdminAuthServiceListSignInProvidersResponse) {}
-  // Signs in the member of staff a provider account is linked to. It asks for
+  // Signs in the member of staff a provider account is linked to for the
+  // console, by LinkIdentity or by accepting an invitation with it. One linked
+  // on the site alone does not sign in here: a session is all the site asks for
+  // to link one, which is less than the console's sign-in does. It asks for
   // no second factor of the console's own, whatever the account holds and the
   // platform policy requires: the provider's own sign-in is where the
   // organization asks for one. It creates no account and links none, so a
-  // provider account no active account with a console role has linked is
+  // provider account no active account with a console role has linked for it is
   // failed_precondition with the ErrorInfo reason IDENTITY_NOT_LINKED.
   rpc LoginWithIdToken(AdminAuthServiceLoginWithIdTokenRequest) returns (AdminAuthServiceLoginWithIdTokenResponse) {}
+  rpc ListMyIdentities(AdminAuthServiceListMyIdentitiesRequest) returns (AdminAuthServiceListMyIdentitiesResponse) {}
+  // Links a provider account to the signed-in member of staff for the console,
+  // one per provider, or lets one linked on the site sign in here as well. The
+  // site signs them in with it too, and unlinks it for both.
+  // failed_precondition with the ErrorInfo reason PROVIDER_ALREADY_LINKED for a
+  // provider another account of which is linked, and
+  // IDENTITY_LINKED_TO_ANOTHER_ACCOUNT for a provider account that signs in to
+  // another account of the tenant.
+  rpc LinkIdentity(AdminAuthServiceLinkIdentityRequest) returns (AdminAuthServiceLinkIdentityResponse) {}
   // Ends the session the request's access token holds: that token is refused
   // from then on, until it would have expired, while the account's other
   // sessions carry on. A request with no token, or with one that holds no
@@ -652,10 +715,10 @@ service AdminAuthService {
   // the account's last second factor and the tenant requires one of its role.
   rpc DeletePasskey(AdminAuthServiceDeletePasskeyRequest) returns (AdminAuthServiceDeletePasskeyResponse) {}
   // Exchanges the account's password, proof of one of its second factors, or a
-  // fresh sign-in to a provider account linked to it, for the step-up token the
-  // RPCs that say "Requires a recent re-authentication" ask for. Those refuse a request without a valid one
-  // with permission_denied and the ErrorInfo reason REAUTHENTICATION_REQUIRED,
-  // which the console answers by asking its user for this proof and sending
-  // the request again.
+  // fresh sign-in to a provider account linked to it for the console, for the
+  // step-up token the RPCs that say "Requires a recent re-authentication" ask
+  // for. Those refuse a request without a valid one with permission_denied and
+  // the ErrorInfo reason REAUTHENTICATION_REQUIRED, which the console answers
+  // by asking its user for this proof and sending the request again.
   rpc Reauthenticate(AdminAuthServiceReauthenticateRequest) returns (AdminAuthServiceReauthenticateResponse) {}
 }

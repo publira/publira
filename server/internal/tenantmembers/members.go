@@ -702,53 +702,52 @@ type ClaimParams struct {
 // over as it requires: Name and Password replace its own, the address and the
 // password are marked proven, anything signed for it before stops working, and
 // the provider accounts and site passkeys whoever held it could sign in with
-// are taken off it.
+// are taken off it. handedOver reports that it was.
+//
 // The role itself is the caller's to grant.
-func ClaimInvited(ctx context.Context, tx *sql.Tx, p ClaimParams) (dbmodels.User, error) {
+func ClaimInvited(ctx context.Context, tx *sql.Tx, p ClaimParams) (handedOver bool, err error) {
 	user, err := lockAccount(ctx, tx, p.TenantID, p.UserID)
 	if err != nil {
-		return dbmodels.User{}, err
+		return false, err
 	}
 	switch err := refuseUngrantable(user); {
 	case err == nil:
-		return user, nil
+		return false, nil
 	case errors.Is(err, ErrAccountSuspended):
-		return dbmodels.User{}, err
+		return false, err
 	}
 
 	q := dbmodels.New(tx)
 	if CredentialsProven(user) {
 		if err := q.ActivateInactiveUserByID(ctx, dbmodels.ActivateInactiveUserByIDParams{TenantID: p.TenantID, ID: user.ID}); err != nil {
-			return dbmodels.User{}, fmt.Errorf("activate user: %w", err)
+			return false, fmt.Errorf("activate user: %w", err)
 		}
-		user.Status = "active"
-		return user, nil
+		return false, nil
 	}
 
 	name := strings.TrimSpace(p.Name)
 	if name == "" {
-		return dbmodels.User{}, invalid(FieldName, ErrNameRequired)
+		return false, invalid(FieldName, ErrNameRequired)
 	}
 	if err := checkNewPassword(p.Password, p.WithoutPassword); err != nil {
-		return dbmodels.User{}, err
+		return false, err
 	}
 	passwordHash, err := hashNewPassword(p.Password, p.WithoutPassword)
 	if err != nil {
-		return dbmodels.User{}, err
+		return false, err
 	}
-	user, err = q.ClaimUnprovenUserByID(ctx, dbmodels.ClaimUnprovenUserByIDParams{
+	if _, err := q.ClaimUnprovenUserByID(ctx, dbmodels.ClaimUnprovenUserByIDParams{
 		TenantID:     p.TenantID,
 		ID:           user.ID,
 		Name:         name,
 		PasswordHash: passwordHash,
-	})
-	if err != nil {
-		return dbmodels.User{}, fmt.Errorf("claim unproven user: %w", err)
+	}); err != nil {
+		return false, fmt.Errorf("claim unproven user: %w", err)
 	}
 	if err := dropWaysIn(ctx, q, p.TenantID, user.ID); err != nil {
-		return dbmodels.User{}, err
+		return false, err
 	}
-	return user, nil
+	return true, nil
 }
 
 // dropWaysIn takes every provider account and site passkey off userID. A

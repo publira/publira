@@ -105,12 +105,24 @@ func (e *identityEnv) accept(token, password string, identity *publiraadminv1.Ad
 	})
 }
 
-// seedIdentity links the provider account subject names to user, as the site
-// does when its owner links it there.
+// seedIdentity links the provider account subject names to user for the console.
 func (e *identityEnv) seedIdentity(t *testing.T, user testutil.TenantUser, provider, subject string) {
+	t.Helper()
+	e.seedSiteIdentity(t, user, provider, subject)
+	e.exec(t, "UPDATE user_identities SET console_linked_at = NOW() WHERE provider = $1 AND subject = $2", provider, subject)
+}
+
+// seedSiteIdentity links the provider account subject names to user, as the
+// site does on a session of theirs.
+func (e *identityEnv) seedSiteIdentity(t *testing.T, user testutil.TenantUser, provider, subject string) {
 	t.Helper()
 	e.exec(t, `INSERT INTO user_identities (id, tenant_id, user_id, provider, subject, email_at_link) VALUES ($1, $2, $3, $4, $5, 'staff@example.com')`,
 		uuid.Must(uuid.NewV7()), e.tenant.Tenant.ID, user.ID, provider, subject)
+}
+
+func (e *identityEnv) link(session string, req *publiraadminv1.AdminAuthServiceLinkIdentityRequest) (*publiraadminv1.AdminAuthServiceLinkIdentityResponse, error) {
+	req.Tenant = e.tenant.tenantContext()
+	return e.authClient().LinkIdentity(testutil.WithBearer(context.Background(), session), req)
 }
 
 func (e *identityEnv) exec(t *testing.T, query string, args ...any) {
@@ -234,7 +246,10 @@ func TestDBIdTokenSignInRefusesAnAccountThatMayNotSignIn(t *testing.T) {
 	// The address of the token is the member's, which links nothing.
 	assertReason(t, "sign-in without a linked identity", signIn("no identity"), rpcerrors.ReasonIdentityNotLinked)
 
-	env.seedIdentity(t, member, signin.ProviderGoogle, testStaffGoogleSubject)
+	env.seedSiteIdentity(t, member, signin.ProviderGoogle, testStaffGoogleSubject)
+	assertReason(t, "sign-in with an identity linked on the site alone", signIn("site"), rpcerrors.ReasonIdentityNotLinked)
+
+	env.exec(t, "UPDATE user_identities SET console_linked_at = NOW()")
 	env.exec(t, "UPDATE users SET status = 'suspended' WHERE id = $1", member.ID)
 	assertReason(t, "sign-in of a suspended member", signIn("suspended"), rpcerrors.ReasonIdentityNotLinked)
 
@@ -369,7 +384,7 @@ func TestDBAcceptingAnInvitationLinksAnExistingAccount(t *testing.T) {
 
 	env.seedIdentity(t, env.tenant.User, signin.ProviderGoogle, "google-admin")
 	assertReason(t, "accept with another member's account", accept("google-admin", "a"), rpcerrors.ReasonIdentityLinkedToAnotherAccount)
-	env.seedIdentity(t, reader, signin.ProviderGoogle, "google-reader")
+	env.seedSiteIdentity(t, reader, signin.ProviderGoogle, "google-reader")
 	assertReason(t, "accept with a second Google account", accept(testStaffGoogleSubject, "b"), rpcerrors.ReasonProviderAlreadyLinked)
 	if role := env.roleOf(t, reader); role != "" {
 		t.Fatalf("roles after refused acceptances = %q, want none", role)
@@ -386,6 +401,152 @@ func TestDBAcceptingAnInvitationLinksAnExistingAccount(t *testing.T) {
 	}
 	if _, err := env.adminLogin(t, env.tenant, reader.Email, testutil.SeededPassword); err != nil {
 		t.Fatalf("Login with the password the reader had: %v", err)
+	}
+	if _, err := env.signIn(env.googleToken(t, testSignInWebClientID, "google-reader", "d")); err != nil {
+		t.Fatalf("sign-in with the account the invitation was accepted with: %v", err)
+	}
+}
+
+// An invitation does not ask for the second factor of the account it lands on,
+// so it links no provider account that would sign in without it. An account
+// handed over with the factor of whoever held it before is not held to that.
+func TestDBAcceptingAnInvitationDoesNotLinkPastASecondFactor(t *testing.T) {
+	t.Parallel()
+
+	env := newIdentityEnv(t)
+	holdFactor := func(user testutil.TenantUser) {
+		t.Helper()
+		env.exec(t, `INSERT INTO user_mfa_totp (user_id, tenant_id, secret_encrypted, enabled_at) VALUES ($1, $2, 'enc:v1:test', NOW())`, user.ID, env.tenant.Tenant.ID)
+	}
+	reader := env.PG.SeedProvenEndUser(t, env.tenant.Tenant.ID, "TAREADER", "reader@tenant-a.example.com", "Reader")
+	holdFactor(reader)
+	env.seedSiteIdentity(t, reader, signin.ProviderGoogle, testStaffGoogleSubject)
+	env.seedAdminInvitation(t, env.tenant, reader.Email, "invitation")
+
+	_, err := env.accept("invitation", "", env.googleToken(t, testSignInWebClientID, testStaffGoogleSubject, "a"))
+	assertReason(t, "accept with an identity for an account with a second factor", err, rpcerrors.ReasonLinkIdentityAfterSignIn)
+	if state := env.invitationStatus(t, env.tenant, "invitation"); state.Status != "pending" {
+		t.Fatalf("invitation status = %q, want pending", state.Status)
+	}
+	if _, err := env.accept("invitation", "", nil); err != nil {
+		t.Fatalf("accept without an identity: %v", err)
+	}
+	_, err = env.signIn(env.googleToken(t, testSignInWebClientID, testStaffGoogleSubject, "b"))
+	assertReason(t, "sign-in with the identity linked on the site", err, rpcerrors.ReasonIdentityNotLinked)
+
+	squatter := env.PG.SeedEndUser(t, env.tenant.Tenant.ID, "TASQUATTER", "invitee@tenant-a.example.com", "Squatter")
+	holdFactor(squatter)
+	env.seedAdminInvitation(t, env.tenant, squatter.Email, "handover")
+	if _, err := env.accept("handover", "", env.googleToken(t, testSignInWebClientID, "google-invitee", "c")); err != nil {
+		t.Fatalf("accept an account that is handed over: %v", err)
+	}
+	if _, err := env.signIn(env.googleToken(t, testSignInWebClientID, "google-invitee", "d")); err != nil {
+		t.Fatalf("sign-in of the invitee: %v", err)
+	}
+}
+
+// A session links a provider account for the console only with what signing in
+// again would take, and a refusal leaves nothing linked.
+func TestDBLinkingAProviderAccountTakesASignInsProof(t *testing.T) {
+	t.Parallel()
+
+	env := newIdentityEnv(t)
+	session := env.tenant.token()
+	identity := func(nonce string) *publiraadminv1.AdminAuthServiceIdToken {
+		return env.googleToken(t, testSignInWebClientID, testStaffGoogleSubject, nonce)
+	}
+	refused := func(req *publiraadminv1.AdminAuthServiceLinkIdentityRequest) error {
+		t.Helper()
+		_, err := env.link(session, req)
+		if got := env.countRows(t, "SELECT count(*) FROM user_identities WHERE console_linked_at IS NOT NULL"); got != 0 {
+			t.Fatalf("links after a refusal = %d, want none", got)
+		}
+		return err
+	}
+
+	assertCode(t, "LinkIdentity on the session alone", refused(&publiraadminv1.AdminAuthServiceLinkIdentityRequest{Identity: identity("a")}), connect.CodeInvalidArgument)
+	testutil.AssertFieldViolation(t, refused(&publiraadminv1.AdminAuthServiceLinkIdentityRequest{Identity: identity("b"), Password: "not the password"}),
+		connect.CodeInvalidArgument, "password", "")
+
+	// What the site linked proves nothing here, for a link or a step-up.
+	env.seedSiteIdentity(t, env.tenant.User, signin.ProviderGoogle, testStaffGoogleSubject)
+	testutil.AssertFieldViolation(t, refused(&publiraadminv1.AdminAuthServiceLinkIdentityRequest{Identity: identity("c"), LinkedIdentity: identity("d")}),
+		connect.CodeInvalidArgument, "linked_identity.provider", "")
+	_, err := reauthenticate(t, env.adminDBEnv, env.tenant, session, &publiraadminv1.AdminAuthServiceReauthenticateRequest{Identity: identity("e")})
+	testutil.AssertFieldViolation(t, err, connect.CodeInvalidArgument, "identity.provider", "")
+
+	// The session enrolls a first factor by itself, so the factor does not
+	// stand in for the password, and the password alone is no longer enough.
+	secret, codes := enrollMfa(t, env.adminDBEnv, env.tenant)
+	assertCode(t, "LinkIdentity with the second factor alone", refused(&publiraadminv1.AdminAuthServiceLinkIdentityRequest{
+		Identity: identity("f"), Confirmation: codeConfirmation(codes[0]),
+	}), connect.CodeInvalidArgument)
+	assertCode(t, "LinkIdentity with the password alone", refused(&publiraadminv1.AdminAuthServiceLinkIdentityRequest{
+		Identity: identity("g"), Password: testutil.SeededPassword,
+	}), connect.CodeInvalidArgument)
+
+	linked, err := env.link(session, &publiraadminv1.AdminAuthServiceLinkIdentityRequest{
+		Identity: identity("h"), Password: testutil.SeededPassword, Confirmation: codeConfirmation(mfaNextCode(t, secret)),
+	})
+	if err != nil {
+		t.Fatalf("LinkIdentity: %v", err)
+	}
+	if linked.Identity.GetProvider() != googleIdentity || linked.Identity.GetConsoleLinkedAt() == "" {
+		t.Fatalf("linked = %+v, want the Google account linked for the console", linked.Identity)
+	}
+	if _, err := env.signIn(identity("i")); err != nil {
+		t.Fatalf("sign-in with the linked account: %v", err)
+	}
+	if got := env.auditRows(t, auditActionIdentityLinked, signin.ProviderGoogle); got != 1 {
+		t.Errorf("link entries = %d, want 1", got)
+	}
+	if got := env.countRows(t, "SELECT count(*) FROM audit_logs WHERE action = $1 AND outcome = 'failure'", auditActionIdentityLinked); got != 5 {
+		t.Errorf("refused link entries = %d, want 5", got)
+	}
+}
+
+// An account linked for the console proves the next one, so a member without a
+// password links another provider, and the list tells the site's links apart.
+func TestDBLinkingAnotherProviderWithALinkedAccount(t *testing.T) {
+	t.Parallel()
+
+	env := newIdentityEnv(t)
+	session := env.tenant.token()
+	env.exec(t, "UPDATE users SET password_hash = NULL, password_proven_at = NULL WHERE id = $1", env.tenant.User.ID)
+	env.seedIdentity(t, env.tenant.User, signin.ProviderGoogle, testStaffGoogleSubject)
+	env.seedSiteIdentity(t, env.tenant.User, signin.ProviderMicrosoft, testConsoleDirectoryID+":"+testStaffObjectID)
+	env.seedSiteIdentity(t, env.tenant.User, signin.ProviderApple, "apple-staff")
+	list := func(microsoftLinked bool) {
+		t.Helper()
+		resp, err := env.authClient().ListMyIdentities(testutil.WithBearer(context.Background(), session), &publiraadminv1.AdminAuthServiceListMyIdentitiesRequest{Tenant: env.tenant.tenantContext()})
+		if err != nil {
+			t.Fatalf("ListMyIdentities: %v", err)
+		}
+		if resp.HasPassword || len(resp.Identities) != 2 {
+			t.Fatalf("ListMyIdentities = %+v, want Google and Microsoft and no password", resp)
+		}
+		for i, want := range []bool{true, microsoftLinked} {
+			if got := resp.Identities[i].GetConsoleLinkedAt() != ""; got != want {
+				t.Fatalf("%s linked for the console = %t, want %t", resp.Identities[i].Provider, got, want)
+			}
+		}
+	}
+	google := func(subject, nonce string) *publiraadminv1.AdminAuthServiceIdToken {
+		return env.googleToken(t, testSignInWebClientID, subject, nonce)
+	}
+	microsoft := func(nonce string) *publiraadminv1.AdminAuthServiceIdToken {
+		return env.microsoftToken(t, testSignInMicrosoftClientID, testConsoleDirectoryID, nonce)
+	}
+
+	list(false)
+	_, err := env.link(session, &publiraadminv1.AdminAuthServiceLinkIdentityRequest{Identity: google("google-second", "a"), LinkedIdentity: google(testStaffGoogleSubject, "b")})
+	assertReason(t, "LinkIdentity with a second Google account", err, rpcerrors.ReasonProviderAlreadyLinked)
+	if _, err := env.link(session, &publiraadminv1.AdminAuthServiceLinkIdentityRequest{Identity: microsoft("c"), LinkedIdentity: google(testStaffGoogleSubject, "d")}); err != nil {
+		t.Fatalf("LinkIdentity: %v", err)
+	}
+	list(true)
+	if _, err := env.signIn(microsoft("e")); err != nil {
+		t.Fatalf("sign-in with the account linked last: %v", err)
 	}
 }
 

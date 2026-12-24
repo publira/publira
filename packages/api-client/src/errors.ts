@@ -56,6 +56,7 @@ export const RPC_ERROR_REASON = {
   labelInSubscriptionPlan: "LABEL_IN_SUBSCRIPTION_PLAN",
   lastTenantAdmin: "LAST_TENANT_ADMIN",
   legalPageAgreementRequired: "LEGAL_PAGE_AGREEMENT_REQUIRED",
+  linkIdentityAfterSignIn: "LINK_IDENTITY_AFTER_SIGN_IN",
   mfaInvalidCode: "MFA_INVALID_CODE",
   mfaLastRequiredFactor: "MFA_LAST_REQUIRED_FACTOR",
   mfaLocked: "MFA_LOCKED",

@@ -95,7 +95,7 @@ func (s *adminServer) AcceptTenantAdminInvitation(
 		if strings.TrimSpace(req.Password) != "" {
 			return nil, connect.NewError(connect.CodeInvalidArgument, "send either password or identity, not both")
 		}
-		verified, err := s.verifyProviderAccount(ctx, tenant.ID, req.GetIdentity(), false)
+		verified, err := s.verifyProviderAccount(ctx, tenant.ID, req.GetIdentity(), "identity", false)
 		if err != nil {
 			return nil, refusalAnswer(err)
 		}
@@ -136,7 +136,7 @@ func (s *adminServer) AcceptTenantAdminInvitation(
 		TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true},
 		Email:    invitation.Email,
 	})
-	accountCreated := false
+	accountCreated, handedOver := false, false
 	name := strings.TrimSpace(req.Name)
 	if name == "" && account != nil {
 		name = account.claims.AccountName(invitation.Email, maxProviderNameRunes)
@@ -169,13 +169,14 @@ func (s *adminServer) AcceptTenantAdminInvitation(
 	case err != nil:
 		return nil, s.internalDBError(ctx, "failed to get invitation user", err, "tenant_id", tenant.ID.String())
 	default:
-		if _, err := tenantmembers.ClaimInvited(ctx, tx, tenantmembers.ClaimParams{
+		handedOver, err = tenantmembers.ClaimInvited(ctx, tx, tenantmembers.ClaimParams{
 			TenantID:        tenant.ID,
 			UserID:          user.ID,
 			Name:            name,
 			Password:        req.Password,
 			WithoutPassword: account != nil,
-		}); err != nil {
+		})
+		if err != nil {
 			if errors.Is(err, tenantmembers.ErrAccountSuspended) {
 				return nil, connect.NewError(connect.CodePermissionDenied, "account is suspended")
 			}
@@ -198,7 +199,16 @@ func (s *adminServer) AcceptTenantAdminInvitation(
 	}
 
 	if account != nil {
-		if err := s.linkInvitedAccount(ctx, txq, mfaActor{Tenant: tenant, User: dbmodels.User{ID: userID, PublicID: userPublicID}, Role: role}, *account); err != nil {
+		member := mfaActor{Tenant: tenant, User: dbmodels.User{ID: userID, PublicID: userPublicID}, Role: role}
+		mayLink := func() error {
+			// Factors of whoever held the account before are not the invitee's
+			// to prove.
+			if handedOver {
+				return nil
+			}
+			return s.refuseHeldSecondFactor(ctx, txq, member)
+		}
+		if _, err := s.linkForConsole(ctx, txq, member, *account, mayLink); err != nil {
 			return nil, refusalAnswer(err)
 		}
 	}

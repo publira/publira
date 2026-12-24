@@ -97,7 +97,7 @@ No lint covers which entry an RPC belongs in; that is a review judgement.
 
 ## A console RPC a stolen session must not reach asks for a re-authentication
 
-A console session lives a day, so a session alone is not proof that the person using it is the one who signed in. An RPC whose effect would outlast the session, or reach past the tenant, therefore asks for a recent re-authentication as well: a step-up token, which `Reauthenticate` answers for the account's password, proof of one of its second factors, or a fresh ID token of a Google or Microsoft account linked to it, sent in the `Publira-Step-Up` header beside the session. The token is bound to the session, the account, the tenant, and the credentials version, and lives `auth.StepUpTokenTTL`.
+A console session lives a day, so a session alone is not proof that the person using it is the one who signed in. An RPC whose effect would outlast the session, or reach past the tenant, therefore asks for a recent re-authentication as well: a step-up token, which `Reauthenticate` answers for the account's password, proof of one of its second factors, or a fresh ID token of a Google or Microsoft account linked to it for the console, sent in the `Publira-Step-Up` header beside the session. The token is bound to the session, the account, the tenant, and the credentials version, and lives `auth.StepUpTokenTTL`.
 
 Place an RPC there by asking whether, made by someone holding nothing but the session, it would do one of these:
 
@@ -108,7 +108,7 @@ Place an RPC there by asking whether, made by someone holding nothing but the se
 | Moves money out | Refunds |
 | Takes a reader's account, or what protects it, away from its owner | Deleting a reader, removing a reader's two-step verification |
 
-A read is never placed there, and neither is a write that only takes something away from the person holding the session — revoking a key, removing an endpoint or a member, cancelling an invitation — since each is undone by the owner, and the owner reaches for them first after a session is lost. A change to the caller's own sign-in — the password, the address, a second factor — asks for its own proof in its own request and is not placed there either.
+A read is never placed there, and neither is a write that only takes something away from the person holding the session — revoking a key, removing an endpoint or a member, cancelling an invitation — since each is undone by the owner, and the owner reaches for them first after a session is lost. A change to the caller's own sign-in — the password, the address, a second factor, a linked provider account — asks for its own proof in its own request and is not placed there either.
 
 The RPC goes in `stepUpProcedures` (`api/adminapi/step_up.go`), which is checked before any handler runs, and its proto comment carries `Requires a recent re-authentication.` on the line above its level. `TestStepUpProceduresMatchTheirProtoComments` fails when the two disagree, when such an RPC is not at `tenant_admin`, and when an API key or the web apps' service credential could call it, since neither has a password to re-authenticate with. Every one being at `tenant_admin` is what lets a weaker role reach the handler's own refusal instead of being asked for a password that would not admit it.
 

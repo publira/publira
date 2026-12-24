@@ -2306,6 +2306,7 @@ type UserIdentity struct {
 	RefreshTokenEncrypted sql.NullString `json:"refresh_token_encrypted"`
 	RefreshTokenClientID  sql.NullString `json:"refresh_token_client_id"`
 	CreatedAt             time.Time      `json:"created_at"`
+	ConsoleLinkedAt       sql.NullTime   `json:"console_linked_at"`
 }
 
 type UserImage struct {

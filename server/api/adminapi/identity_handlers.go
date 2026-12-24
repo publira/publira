@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"strings"
+	"time"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
@@ -14,8 +15,10 @@ import (
 	"github.com/publira/publira/server/internal/consolesignin"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/dberr"
+	"github.com/publira/publira/server/internal/mfaflow"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
+	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/signin"
 	"github.com/publira/publira/server/internal/tenantmembers"
 )
@@ -44,14 +47,14 @@ func identityProviderToProto(provider string) publiraadminv1.IdentityProvider {
 	}
 }
 
-func identityProviderFromProto(provider publiraadminv1.IdentityProvider) (string, error) {
+func identityProviderFromProto(provider publiraadminv1.IdentityProvider, field string) (string, error) {
 	switch provider {
 	case publiraadminv1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE:
 		return signin.ProviderGoogle, nil
 	case publiraadminv1.IdentityProvider_IDENTITY_PROVIDER_MICROSOFT:
 		return signin.ProviderMicrosoft, nil
 	default:
-		return "", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("provider must be google or microsoft"), "identity.provider")
+		return "", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("provider must be google or microsoft"), field+".provider")
 	}
 }
 
@@ -60,6 +63,8 @@ func identityProviderFromProto(provider publiraadminv1.IdentityProvider) (string
 type refusal struct {
 	reason string
 	err    error
+	// recorded says the audit trail has the refusal already.
+	recorded bool
 }
 
 func (r *refusal) Error() string { return r.err.Error() }
@@ -78,6 +83,11 @@ func refusalReason(err error) string {
 	return "internal_error"
 }
 
+func refusalRecorded(err error) bool {
+	var r *refusal
+	return errors.As(err, &r) && r.recorded
+}
+
 // refusalAnswer is what the caller is told of err.
 func refusalAnswer(err error) error {
 	var r *refusal
@@ -91,28 +101,30 @@ func refusalAnswer(err error) error {
 type providerAccount struct {
 	provider string
 	claims   signin.Claims
+	// field is the request's field the token came in.
+	field string
 	// hasSession says the token came on a request that carries a session.
 	hasSession bool
 }
 
-// verifyProviderAccount checks the token of a request's identity field against
-// the client the console signs staff in with, without writing anything. Where
+// verifyProviderAccount checks the token of the request's field against the
+// client the console signs staff in with, without writing anything. Where
 // the request carries a session, a token that does not verify is a violation of
 // the field rather than unauthenticated: the console drops a session it gets
 // unauthenticated for.
-func (s *adminServer) verifyProviderAccount(ctx context.Context, tenantID uuid.UUID, token *publiraadminv1.AdminAuthServiceIdToken, hasSession bool) (providerAccount, error) {
-	provider, err := identityProviderFromProto(token.GetProvider())
+func (s *adminServer) verifyProviderAccount(ctx context.Context, tenantID uuid.UUID, token *publiraadminv1.AdminAuthServiceIdToken, field string, hasSession bool) (providerAccount, error) {
+	provider, err := identityProviderFromProto(token.GetProvider(), field)
 	if err != nil {
 		return providerAccount{}, refused("invalid_provider", err)
 	}
 	rawToken, nonce := strings.TrimSpace(token.GetIdToken()), token.GetNonce()
 	if rawToken == "" || strings.TrimSpace(nonce) == "" {
-		return providerAccount{}, refused("invalid_input", connect.NewError(connect.CodeInvalidArgument, "identity.id_token and identity.nonce are required"))
+		return providerAccount{}, refused("invalid_input", connect.NewError(connect.CodeInvalidArgument, field+".id_token and "+field+".nonce are required"))
 	}
 	claims, err := consolesignin.Verify(ctx, s.queriesFor(ctx), s.idTokens, tenantID, provider, rawToken, nonce)
 	switch {
 	case err == nil:
-		return providerAccount{provider: provider, claims: claims, hasSession: hasSession}, nil
+		return providerAccount{provider: provider, claims: claims, field: field, hasSession: hasSession}, nil
 	case errors.Is(err, signin.ErrNoClient):
 		return providerAccount{}, refused("provider_not_registered", connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err))
 	case errors.Is(err, signin.ErrKeysUnavailable):
@@ -120,7 +132,7 @@ func (s *adminServer) verifyProviderAccount(ctx context.Context, tenantID uuid.U
 	case !errors.Is(err, signin.ErrInvalidToken):
 		return providerAccount{}, s.internalDBError(ctx, "failed to read the clients the console signs in with", err, "tenant_id", tenantID.String())
 	case hasSession:
-		return providerAccount{}, refused("invalid_token", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("invalid ID token"), "identity.id_token"))
+		return providerAccount{}, refused("invalid_token", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("invalid ID token"), field+".id_token"))
 	default:
 		return providerAccount{}, refused("invalid_token", connect.NewError(connect.CodeUnauthenticated, "invalid ID token"))
 	}
@@ -141,7 +153,7 @@ func (s *adminServer) spendProviderNonce(ctx context.Context, q dbmodels.Querier
 		case spent == 1:
 			continue
 		case account.hasSession:
-			return refused("nonce_replayed", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errConsoleNonceReplayed, "identity.nonce"))
+			return refused("nonce_replayed", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errConsoleNonceReplayed, account.field+".nonce"))
 		default:
 			return refused("nonce_replayed", connect.NewError(connect.CodeUnauthenticated, errConsoleNonceReplayed.Error()))
 		}
@@ -189,7 +201,7 @@ func (s *adminServer) LoginWithIdToken(
 		auth.AuditEvent(ctx, action, "failure", tenant.PublicID, userPublicID, refusalReason(err))
 		return nil, refusalAnswer(err)
 	}
-	account, err := s.verifyProviderAccount(ctx, tenant.ID, req.GetIdentity(), false)
+	account, err := s.verifyProviderAccount(ctx, tenant.ID, req.GetIdentity(), "identity", false)
 	if err != nil {
 		return fail(err)
 	}
@@ -235,6 +247,11 @@ func (s *adminServer) LoginWithIdToken(
 	if err != nil {
 		return fail(s.internalDBError(ctx, "failed to read the provider account's link", err, "tenant_id", tenant.ID.String()))
 	}
+	// The site links an account on a session alone, which must not become a
+	// way past the console's password and second factor.
+	if !current.ConsoleLinkedAt.Valid {
+		return fail(notLinked("not_linked_for_console"))
+	}
 	userPublicID = user.PublicID
 	if user.Status != "active" {
 		return fail(notLinked("user_inactive"))
@@ -267,73 +284,215 @@ func (s *adminServer) LoginWithIdToken(
 	return &publiraadminv1.AdminAuthServiceLoginWithIdTokenResponse{User: signedIn, AccessToken: accessToken}, nil
 }
 
-// linkInvitedAccount links account to the member an invitation was accepted
-// for, on the transaction that accepts it, and spends the token's nonce. A
-// provider account linked to that member already stays as it is.
-func (s *adminServer) linkInvitedAccount(ctx context.Context, q dbmodels.Querier, member mfaActor, account providerAccount) error {
-	tenantID, userID := member.Tenant.ID, member.User.ID
-	existing, err := q.GetUserIdentityByProviderSubject(ctx, dbmodels.GetUserIdentityByProviderSubjectParams{
+// linkForConsole links account to actor within q, so that it signs them in to
+// the console from then on, and answers the link. One made on the site already
+// is let into the console as well. The caller holds actor's row and has had
+// them prove more than a session. mayLink, where given, is asked before a link
+// changes.
+func (s *adminServer) linkForConsole(ctx context.Context, q dbmodels.Querier, actor mfaActor, account providerAccount, mayLink func() error) (dbmodels.UserIdentity, error) {
+	tenantID, userID := actor.Tenant.ID, actor.User.ID
+	link, err := q.GetUserIdentityByProviderSubject(ctx, dbmodels.GetUserIdentityByProviderSubjectParams{
 		TenantID: tenantID,
 		Provider: account.provider,
 		Subject:  account.claims.Subject,
 	})
+	linked := err == nil
 	switch {
-	case err == nil && existing.UserID == userID:
-		return s.spendProviderNonce(ctx, q, tenantID, account)
-	case err == nil:
-		return refused("linked_to_another_account", rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition,
+	case linked && link.UserID != userID:
+		return dbmodels.UserIdentity{}, refused("linked_to_another_account", rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition,
 			errors.New("the provider account signs in to another account"), rpcerrors.ReasonIdentityLinkedToAnotherAccount))
-	case !errors.Is(err, sql.ErrNoRows):
-		return s.internalDBError(ctx, "failed to read the provider account's link", err, "tenant_id", tenantID.String())
+	case linked && link.ConsoleLinkedAt.Valid:
+		return link, s.spendProviderNonce(ctx, q, tenantID, account)
+	case err != nil && !errors.Is(err, sql.ErrNoRows):
+		return dbmodels.UserIdentity{}, s.internalDBError(ctx, "failed to read the provider account's link", err, "tenant_id", tenantID.String())
 	}
-	_, err = q.GetUserIdentityForUser(ctx, dbmodels.GetUserIdentityForUserParams{TenantID: tenantID, UserID: userID, Provider: account.provider})
-	if err == nil {
-		return refused("provider_already_linked", rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition,
-			errors.New("another account of this provider is linked already"), rpcerrors.ReasonProviderAlreadyLinked))
+	if !linked {
+		_, err = q.GetUserIdentityForUser(ctx, dbmodels.GetUserIdentityForUserParams{TenantID: tenantID, UserID: userID, Provider: account.provider})
+		if err == nil {
+			return dbmodels.UserIdentity{}, refused("provider_already_linked", rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition,
+				errors.New("another account of this provider is linked already"), rpcerrors.ReasonProviderAlreadyLinked))
+		}
+		if !errors.Is(err, sql.ErrNoRows) {
+			return dbmodels.UserIdentity{}, s.internalDBError(ctx, "failed to read the member's link", err, "user_id", userID.String())
+		}
 	}
-	if !errors.Is(err, sql.ErrNoRows) {
-		return s.internalDBError(ctx, "failed to read the member's link", err, "user_id", userID.String())
+	if mayLink != nil {
+		if err := mayLink(); err != nil {
+			return dbmodels.UserIdentity{}, err
+		}
 	}
 	if err := s.spendProviderNonce(ctx, q, tenantID, account); err != nil {
+		return dbmodels.UserIdentity{}, err
+	}
+	if !linked {
+		id, err := uuid.NewV7()
+		if err != nil {
+			return dbmodels.UserIdentity{}, s.internalError(ctx, "failed to generate an identity id", err)
+		}
+		link, err = q.CreateUserIdentity(ctx, dbmodels.CreateUserIdentityParams{
+			ID:          id,
+			TenantID:    tenantID,
+			UserID:      userID,
+			Provider:    account.provider,
+			Subject:     account.claims.Subject,
+			EmailAtLink: account.claims.Email,
+		})
+		if dberr.IsUniqueViolation(err) {
+			return dbmodels.UserIdentity{}, refused("concurrent_link", connect.NewError(connect.CodeAborted, "another request is linking this provider account"))
+		}
+		if err != nil {
+			return dbmodels.UserIdentity{}, s.internalDBError(ctx, "failed to link the identity", err, "user_id", userID.String())
+		}
+	}
+	link, err = q.LinkUserIdentityToConsole(ctx, dbmodels.LinkUserIdentityToConsoleParams{TenantID: tenantID, ID: link.ID})
+	if errors.Is(err, sql.ErrNoRows) {
+		// Unlinked on the site meanwhile, which does not wait for the row.
+		return dbmodels.UserIdentity{}, refused("concurrent_link", connect.NewError(connect.CodeAborted, "another request is unlinking this provider account"))
+	}
+	if err != nil {
+		return dbmodels.UserIdentity{}, s.internalDBError(ctx, "failed to link the identity to the console", err, "user_id", userID.String())
+	}
+	return link, s.writeChangeAudit(ctx, q, mfaAuditEntry(ctx, actor, auditActionIdentityLinked, auditlog.OutcomeSuccess, account.provider))
+}
+
+// refuseHeldSecondFactor refuses to link a provider account by an invitation to
+// an account that holds a second factor. The invitation proves who reads the
+// mailbox, and the link would sign in without the factor from then on.
+func (s *adminServer) refuseHeldSecondFactor(ctx context.Context, q dbmodels.Querier, member mfaActor) error {
+	factors, err := mfaflow.FactorsOf(ctx, s.mfaAccount(member), q)
+	if err != nil {
 		return err
 	}
-	id, err := uuid.NewV7()
+	if factors.Any() {
+		return refused("second_factor_held", rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition,
+			errors.New("the account holds a second factor: accept without a provider account and link it after signing in"), rpcerrors.ReasonLinkIdentityAfterSignIn))
+	}
+	return nil
+}
+
+func linkedIdentityToProto(identity dbmodels.UserIdentity) *publiraadminv1.AdminAuthServiceLinkedIdentity {
+	linked := &publiraadminv1.AdminAuthServiceLinkedIdentity{
+		Provider: identityProviderToProto(identity.Provider),
+		Email:    identity.EmailAtLink,
+	}
+	if identity.ConsoleLinkedAt.Valid {
+		linked.ConsoleLinkedAt = identity.ConsoleLinkedAt.Time.UTC().Format(time.RFC3339)
+	}
+	return linked
+}
+
+func (s *adminServer) ListMyIdentities(
+	ctx context.Context,
+	req *publiraadminv1.AdminAuthServiceListMyIdentitiesRequest,
+) (*publiraadminv1.AdminAuthServiceListMyIdentitiesResponse, error) {
+	tenant, user, _, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
-		return s.internalError(ctx, "failed to generate an identity id", err)
+		return nil, err
 	}
-	_, err = q.CreateUserIdentity(ctx, dbmodels.CreateUserIdentityParams{
-		ID:          id,
-		TenantID:    tenantID,
-		UserID:      userID,
-		Provider:    account.provider,
-		Subject:     account.claims.Subject,
-		EmailAtLink: account.claims.Email,
-	})
-	if dberr.IsUniqueViolation(err) {
-		return refused("concurrent_link", connect.NewError(connect.CodeAborted, "another request is linking this provider account"))
-	}
+	identities, err := s.queriesFor(ctx).ListUserIdentitiesForUser(ctx, dbmodels.ListUserIdentitiesForUserParams{TenantID: tenant.ID, UserID: user.ID})
 	if err != nil {
-		return s.internalDBError(ctx, "failed to link the identity", err, "user_id", userID.String())
+		return nil, s.internalDBError(ctx, "failed to list linked identities", err, "user_id", user.ID.String())
 	}
-	return s.writeChangeAudit(ctx, q, mfaAuditEntry(ctx, member, auditActionIdentityLinked, auditlog.OutcomeSuccess, account.provider))
+	resp := &publiraadminv1.AdminAuthServiceListMyIdentitiesResponse{HasPassword: user.PasswordHash.Valid}
+	for _, identity := range identities {
+		// The console has no sign-in with the others the site links.
+		if identityProviderToProto(identity.Provider) == publiraadminv1.IdentityProvider_IDENTITY_PROVIDER_UNSPECIFIED {
+			continue
+		}
+		resp.Identities = append(resp.Identities, linkedIdentityToProto(identity))
+	}
+	return resp, nil
+}
+
+// LinkIdentity links a provider account to the signed-in member for what
+// signing in again would take, since the account signs in without either the
+// password or the second factor from then on.
+func (s *adminServer) LinkIdentity(
+	ctx context.Context,
+	req *publiraadminv1.AdminAuthServiceLinkIdentityRequest,
+) (*publiraadminv1.AdminAuthServiceLinkIdentityResponse, error) {
+	actor, err := s.mfaActorFromSession(ctx, req.Tenant)
+	if err != nil {
+		return nil, err
+	}
+	fail := func(err error) (*publiraadminv1.AdminAuthServiceLinkIdentityResponse, error) {
+		if !refusalRecorded(err) {
+			s.recordMfaAudit(ctx, actor, auditActionIdentityLinked, auditlog.OutcomeFailure, refusalReason(err))
+		}
+		return nil, refusalAnswer(err)
+	}
+	account, err := s.verifyProviderAccount(ctx, actor.Tenant.ID, req.GetIdentity(), "identity", true)
+	if err != nil {
+		return fail(err)
+	}
+	if err := s.proveSignIn(ctx, actor, req); err != nil {
+		return fail(err)
+	}
+
+	tx, err := s.beginTenantTx(ctx)
+	if err != nil {
+		return fail(s.internalDBError(ctx, "failed to begin link transaction", err, "user_id", actor.User.ID.String()))
+	}
+	defer tx.Rollback() //nolint:errcheck
+	txq := dbmodels.New(tx)
+
+	// The proof is of the account as the session was read, so one whose
+	// credentials changed since is asked for it again.
+	locked, err := txq.GetUserByIDForUpdate(ctx, dbmodels.GetUserByIDForUpdateParams{TenantID: actor.Tenant.ID, ID: actor.User.ID})
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return fail(s.internalDBError(ctx, "failed to lock the account for a link", err, "user_id", actor.User.ID.String()))
+	}
+	if err != nil || locked.Status != "active" || locked.CredentialsVersion != actor.User.CredentialsVersion {
+		return fail(refused("session_ended", invalidSessionError()))
+	}
+	link, err := s.linkForConsole(ctx, txq, actor, account, nil)
+	if err != nil {
+		return fail(err)
+	}
+	if err := tx.Commit(); err != nil {
+		return fail(s.internalDBError(ctx, "failed to commit link", err, "user_id", actor.User.ID.String()))
+	}
+	return &publiraadminv1.AdminAuthServiceLinkIdentityResponse{Identity: linkedIdentityToProto(link)}, nil
+}
+
+// proveSignIn verifies what req carries of a sign-in to the console: the
+// password, with the second factor the account holds, or a provider account
+// that signs in to it. The factor alone is not enough, since a session enrolls
+// the first one by itself.
+func (s *adminServer) proveSignIn(ctx context.Context, actor mfaActor, req *publiraadminv1.AdminAuthServiceLinkIdentityRequest) error {
+	password := req.GetPassword()
+	if (strings.TrimSpace(password) != "") == (req.GetLinkedIdentity() != nil) {
+		return refused("invalid_input", connect.NewError(connect.CodeInvalidArgument, "exactly one of password and linked_identity is required"))
+	}
+	if req.GetLinkedIdentity() != nil {
+		_, err := s.proveLinkedIdentity(ctx, actor.Tenant.ID, actor.User.ID, req.GetLinkedIdentity(), "linked_identity")
+		return err
+	}
+	if err := s.provePassword(ctx, actor, password); err != nil {
+		return err
+	}
+	if _, _, err := s.confirmFactorChange(ctx, actor, auditActionIdentityLinked, req.GetConfirmation()); err != nil {
+		return &refusal{reason: "second_factor", err: err, recorded: true}
+	}
+	return nil
 }
 
 // proveLinkedIdentity accepts a fresh sign-in to the account of its provider
-// that is linked to userID, and answers the provider.
-func (s *adminServer) proveLinkedIdentity(ctx context.Context, tenantID, userID uuid.UUID, token *publiraadminv1.AdminAuthServiceIdToken) (string, error) {
-	account, err := s.verifyProviderAccount(ctx, tenantID, token, true)
+// that signs userID in to the console, and answers the provider.
+func (s *adminServer) proveLinkedIdentity(ctx context.Context, tenantID, userID uuid.UUID, token *publiraadminv1.AdminAuthServiceIdToken, field string) (string, error) {
+	account, err := s.verifyProviderAccount(ctx, tenantID, token, field, true)
 	if err != nil {
 		return "", err
 	}
 	q := s.queriesFor(ctx)
 	linked, err := q.GetUserIdentityForUser(ctx, dbmodels.GetUserIdentityForUserParams{TenantID: tenantID, UserID: userID, Provider: account.provider})
 	switch {
-	case errors.Is(err, sql.ErrNoRows):
-		return "", refused("identity_not_linked", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("no account of this provider is linked"), "identity.provider"))
+	case errors.Is(err, sql.ErrNoRows), err == nil && !linked.ConsoleLinkedAt.Valid:
+		return "", refused("identity_not_linked", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("no account of this provider is linked for the console"), field+".provider"))
 	case err != nil:
 		return "", s.internalDBError(ctx, "failed to read the member's link", err, "user_id", userID.String())
 	case linked.Subject != account.claims.Subject:
-		return "", refused("identity_mismatch", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("the ID token is not of the linked account"), "identity.id_token"))
+		return "", refused("identity_mismatch", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("the ID token is not of the linked account"), field+".id_token"))
 	}
 	if err := s.spendProviderNonce(ctx, q, tenantID, account); err != nil {
 		return "", err

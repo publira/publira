@@ -125,9 +125,15 @@ const (
 	ReasonIdentityLinkedToAnotherAccount = "IDENTITY_LINKED_TO_ANOTHER_ACCOUNT"
 	// ReasonIdentityNotLinked refuses a console sign-in with a provider account
 	// that no active operator with a role, or no active member of the tenant
-	// with one, has linked. It does not tell the cases apart.
+	// with one, has linked to sign in to the console with. It does not tell the
+	// cases apart.
 	ReasonIdentityNotLinked  = "IDENTITY_NOT_LINKED"
 	ReasonInvitationCanceled = "INVITATION_CANCELED"
+	// ReasonLinkIdentityAfterSignIn refuses linking a provider account by an
+	// invitation to an account that holds a second factor, which the invitation
+	// does not ask for. The member accepts without one, and links it from the
+	// console.
+	ReasonLinkIdentityAfterSignIn = "LINK_IDENTITY_AFTER_SIGN_IN"
 	// The refusals of deleting a label something refers to, one per kind of
 	// reference: a series under it, a subscription plan whose scope names it,
 	// and a promotion code for it that is live or that someone used.

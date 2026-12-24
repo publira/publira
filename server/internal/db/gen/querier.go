@@ -2400,6 +2400,9 @@ type Querier interface {
 	// refund has covered in full since, one whose payment has been disputed, or
 	// one that something else revoked, is left alone.
 	LiftStaffRevocation(ctx context.Context, arg LiftStaffRevocationParams) (uuid.UUID, error)
+	// Lets a linked provider account sign its owner in to the tenant console. The
+	// caller has had the owner prove more than a session on the site.
+	LinkUserIdentityToConsole(ctx context.Context, arg LinkUserIdentityToConsoleParams) (UserIdentity, error)
 	// Every episode staff opened to the reader. The note is staff's to one
 	// another, and is left out like the contact inbox's.
 	ListAccessTicketsForDataExport(ctx context.Context, arg ListAccessTicketsForDataExportParams) ([]ListAccessTicketsForDataExportRow, error)

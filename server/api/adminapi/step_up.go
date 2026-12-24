@@ -131,20 +131,15 @@ func (s *adminServer) Reauthenticate(
 	case given != 1:
 		return nil, refuse("invalid_input", connect.NewError(connect.CodeInvalidArgument, "exactly one of password, confirmation, and identity is required"))
 	case req.GetIdentity() != nil:
-		provider, err := s.proveLinkedIdentity(ctx, session.Tenant.ID, session.User.ID, req.GetIdentity())
+		provider, err := s.proveLinkedIdentity(ctx, session.Tenant.ID, session.User.ID, req.GetIdentity(), "identity")
 		if err != nil {
 			return nil, refuse(refusalReason(err), refusalAnswer(err))
 		}
 		factor = provider
 	case strings.TrimSpace(password) != "":
-		tenantID, userID := session.Tenant.ID.String(), session.User.ID.String()
-		if err := s.login.ChargeStepUp(ctx, tenantID, userID); err != nil {
-			return nil, refuse("password_rate_limited", err)
+		if err := s.provePassword(ctx, actor, password); err != nil {
+			return nil, refuse(refusalReason(err), refusalAnswer(err))
 		}
-		if !auth.VerifyUserPassword(password, session.User.PasswordHash) {
-			return nil, refuse("invalid_password", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("invalid password"), "password"))
-		}
-		s.login.ClearStepUp(ctx, tenantID, userID)
 		factor = "password"
 	default:
 		// confirmFactorChange records its own refusals under the action.
@@ -169,4 +164,18 @@ func (s *adminServer) Reauthenticate(
 			ExpiresAt: auth.FormatExpiresAt(expiresAt),
 		},
 	}, nil
+}
+
+// provePassword checks password against the signed-in account's, under the
+// allowance every proof on top of a session shares.
+func (s *adminServer) provePassword(ctx context.Context, actor mfaActor, password string) error {
+	tenantID, userID := actor.Tenant.ID.String(), actor.User.ID.String()
+	if err := s.login.ChargeStepUp(ctx, tenantID, userID); err != nil {
+		return refused("password_rate_limited", err)
+	}
+	if !auth.VerifyUserPassword(password, actor.User.PasswordHash) {
+		return refused("invalid_password", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("invalid password"), "password"))
+	}
+	s.login.ClearStepUp(ctx, tenantID, userID)
+	return nil
 }
