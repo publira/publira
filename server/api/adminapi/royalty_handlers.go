@@ -178,6 +178,28 @@ func (s *adminServer) royaltyDB(ctx context.Context) (royalties.TxBeginner, erro
 	return nil, errors.New("tenant-scoped connection is required for royalty statements")
 }
 
+// previewRoyaltyMonth computes the requested period of a tenant as closing it
+// now would, for the preview and for its export.
+func (s *adminServer) previewRoyaltyMonth(ctx context.Context, tenant dbmodels.Tenant, rawPeriod string) (royalties.Month, royalties.Computation, error) {
+	month, err := s.royaltyMonth(ctx, tenant, rawPeriod)
+	if err != nil {
+		return royalties.Month{}, royalties.Computation{}, err
+	}
+	db, err := s.royaltyDB(ctx)
+	if err != nil {
+		return royalties.Month{}, royalties.Computation{}, s.internalError(ctx, "failed to preview royalty statement", err, "tenant_id", tenant.ID.String())
+	}
+	computation, err := royalties.PreviewStatement(ctx, db, month, time.Now())
+	switch {
+	case errors.Is(err, royalties.ErrAlreadyClosed), errors.Is(err, royalties.ErrNotStarted):
+		return royalties.Month{}, royalties.Computation{}, connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
+	case err != nil:
+		return royalties.Month{}, royalties.Computation{}, s.internalDBError(ctx, "failed to preview royalty statement", err,
+			"tenant_id", tenant.ID.String(), "period", rawPeriod)
+	}
+	return month, computation, nil
+}
+
 // PreviewRoyaltyStatement computes a month that is not closed yet.
 func (s *adminServer) PreviewRoyaltyStatement(
 	ctx context.Context,
@@ -190,22 +212,9 @@ func (s *adminServer) PreviewRoyaltyStatement(
 	if _, err := s.requireTenantAdmin(ctx); err != nil {
 		return nil, err
 	}
-	month, err := s.royaltyMonth(ctx, tenant, req.Period)
+	month, computation, err := s.previewRoyaltyMonth(ctx, tenant, req.Period)
 	if err != nil {
 		return nil, err
-	}
-	db, err := s.royaltyDB(ctx)
-	if err != nil {
-		return nil, s.internalError(ctx, "failed to preview royalty statement", err, "tenant_id", tenant.ID.String())
-	}
-
-	computation, err := royalties.PreviewStatement(ctx, db, month, time.Now())
-	switch {
-	case errors.Is(err, royalties.ErrAlreadyClosed), errors.Is(err, royalties.ErrNotStarted):
-		return nil, connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
-	case err != nil:
-		return nil, s.internalDBError(ctx, "failed to preview royalty statement", err,
-			"tenant_id", tenant.ID.String(), "period", req.Period)
 	}
 
 	lines := make([]*publiraadminv1.RoyaltyStatementLine, 0, len(computation.Lines)+len(computation.SubscriptionLines)+len(computation.Adjustments))
@@ -621,6 +630,41 @@ func (s *adminServer) ExportRoyaltyStatement(
 		return nil, err
 	}
 	return &publiraadminv1.ExportRoyaltyStatementResponse{Csv: body}, nil
+}
+
+// ExportRoyaltyStatementPreview encodes a month that is not closed as the CSV
+// ExportRoyaltyStatement would answer had it been closed now.
+func (s *adminServer) ExportRoyaltyStatementPreview(
+	ctx context.Context,
+	req *publiraadminv1.ExportRoyaltyStatementPreviewRequest,
+) (*publiraadminv1.ExportRoyaltyStatementPreviewResponse, error) {
+	tenant, err := s.tenantByContext(ctx, req.Tenant)
+	if err != nil {
+		return nil, err
+	}
+	sessionCtx, err := s.requireTenantAdmin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	month, computation, err := s.previewRoyaltyMonth(ctx, tenant, req.Period)
+	if err != nil {
+		return nil, err
+	}
+	lines := computation.ExportLines()
+	if len(lines) > s.exportRows {
+		return nil, csvexport.TooManyRows(s.exportRows)
+	}
+
+	periodKey := royalties.FormatPeriod(month.Period)
+	body := royaltyStatementCSV(periodKey, computation.Currency, computation.WithholdingRate.Valid, lines, computation.ExportSubtotals())
+	if err := s.writeChangeAudit(ctx, s.queriesFor(ctx), auditlog.TenantEntry{
+		TenantID: tenant.ID, ActorUserID: sessionCtx.User.ID, ActorRole: sessionCtx.Role,
+		Action: "royalty_statement_preview_exported", TargetType: "royalty_statement", TargetID: periodKey,
+		Outcome: auditlog.OutcomeSuccess, ClientIP: clientip.FromContext(ctx),
+	}); err != nil {
+		return nil, err
+	}
+	return &publiraadminv1.ExportRoyaltyStatementPreviewResponse{Csv: body}, nil
 }
 
 // royaltyStatementCSV writes the columns ExportRoyaltyStatementResponse

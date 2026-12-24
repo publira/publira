@@ -491,6 +491,12 @@ export const AuditActionSelect = ({ defaultValue }: AuditActionSelectProps) => {
               value: "royalty_statement_exported",
             },
             {
+              label: t(
+                "admin.audit.actions.royalty_statement_preview_exported"
+              ),
+              value: "royalty_statement_preview_exported",
+            },
+            {
               label: t("admin.audit.actions.stats_exported"),
               value: "stats_exported",
             },

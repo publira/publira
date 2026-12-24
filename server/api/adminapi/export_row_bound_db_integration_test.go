@@ -216,3 +216,39 @@ func TestDBAdminExportRoyaltyStatementRefusesAMonthPastTheRowBound(t *testing.T)
 		t.Fatalf("export audit entries = %d, want the one export that was written", count)
 	}
 }
+
+// An open month with as many lines as an export may is written whole, and one
+// with more is refused without being recorded.
+func TestDBAdminExportRoyaltyStatementPreviewRefusesAMonthPastTheRowBound(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnvWithBoundedExports(t)
+	f := env.seedRoyaltyFixture(t, "RPB")
+	credit := func(publicID string) {
+		t.Helper()
+		creator := env.PG.SeedCreator(t, f.admin.Tenant.ID, testutil.CreatorSeed{PublicID: publicID, Name: publicID})
+		env.creditEpisode(t, f.admin.Tenant.ID, f.episode.ID, creator.ID, "Artist", "series", 1000)
+	}
+	export := func() error {
+		t.Helper()
+		_, err := env.royaltyClient().ExportRoyaltyStatementPreview(testutil.WithBearer(context.Background(), f.admin.token()), &publiraadminv1.ExportRoyaltyStatementPreviewRequest{
+			Tenant: f.admin.tenantContext(), Period: "2026-07",
+		})
+		return err
+	}
+
+	credit("RPBCREATOR01")
+	credit("RPBCREATOR02")
+	env.seedSale(t, f, f.episode.ID, royaltySale{price: 500, purchasedAt: inRoyaltyZone(2026, time.July, 3, 9, 0, 0)})
+	if err := export(); err != nil {
+		t.Fatalf("ExportRoyaltyStatementPreview of %d lines: %v", boundedExportRows, err)
+	}
+
+	credit("RPBCREATOR03")
+	assertExportTooLarge(t, export())
+	if count := env.countRows(t, `
+		SELECT count(*) FROM audit_logs WHERE tenant_id = $1 AND action = 'royalty_statement_preview_exported'
+	`, f.admin.Tenant.ID); count != 1 {
+		t.Fatalf("export audit entries = %d, want the one export that was written", count)
+	}
+}

@@ -684,6 +684,7 @@
         "royalty_config_updated": "Royalty closing settings updated",
         "royalty_statement_closed": "Royalty month closed",
         "royalty_statement_exported": "Royalty statement CSV downloaded",
+        "royalty_statement_preview_exported": "Provisional royalty CSV downloaded",
         "stats_exported": "Analytics CSV downloaded",
         "purchases_exported": "Purchases CSV downloaded",
         "audit_log_exported": "Audit log CSV downloaded",
