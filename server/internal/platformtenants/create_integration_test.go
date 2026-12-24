@@ -52,13 +52,14 @@ type auditRow struct {
 	actorRole   string
 	action      string
 	targetID    string
+	tenantID    uuid.NullUUID
 	clientIP    sql.NullString
 }
 
 func platformAuditRows(t *testing.T, pg *testutil.PostgresEnv) []auditRow {
 	t.Helper()
 	rows, err := pg.DB.QueryContext(context.Background(),
-		`SELECT actor_platform_user_id, actor_role, action, target_id, client_ip FROM platform_audit_logs ORDER BY id`)
+		`SELECT actor_platform_user_id, actor_role, action, target_id, tenant_id, client_ip FROM platform_audit_logs ORDER BY id`)
 	if err != nil {
 		t.Fatalf("read platform_audit_logs: %v", err)
 	}
@@ -66,7 +67,7 @@ func platformAuditRows(t *testing.T, pg *testutil.PostgresEnv) []auditRow {
 	var out []auditRow
 	for rows.Next() {
 		var r auditRow
-		if err := rows.Scan(&r.actorUserID, &r.actorRole, &r.action, &r.targetID, &r.clientIP); err != nil {
+		if err := rows.Scan(&r.actorUserID, &r.actorRole, &r.action, &r.targetID, &r.tenantID, &r.clientIP); err != nil {
 			t.Fatalf("scan platform_audit_logs: %v", err)
 		}
 		out = append(out, r)
@@ -155,6 +156,9 @@ func TestCreateWritesTheTenantWithItsRolesAndInvitations(t *testing.T) {
 		}
 		if row.actorUserID.UUID != operator.ID || row.actorRole != operator.Role || row.clientIP.String != "203.0.113.10" {
 			t.Fatalf("audit entry %d = %+v, want it filed under the operator", i, row)
+		}
+		if row.tenantID.UUID != tenant.ID {
+			t.Fatalf("audit entry %d is about tenant %s, want %s", i, row.tenantID.UUID, tenant.ID)
 		}
 	}
 }
