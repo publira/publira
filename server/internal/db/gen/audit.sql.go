@@ -451,6 +451,42 @@ func (q *Queries) ListAuditLogsByTenantDesc(ctx context.Context, arg ListAuditLo
 }
 
 const ListPlatformAuditLogsAscAcrossTenants = `-- name: ListPlatformAuditLogsAscAcrossTenants :many
+WITH page AS (
+    SELECT a.id,
+        a.actor_platform_user_id,
+        a.actor_role,
+        a.action,
+        a.target_type,
+        a.target_id,
+        a.outcome,
+        a.reason,
+        a.client_ip,
+        a.created_at,
+        a.tenant_id,
+        a.tenant_public_id,
+        a.tenant_name,
+        a.tenant_domain,
+        a.tenant_admin_domain
+    FROM platform_audit_logs a
+    WHERE ($1::uuid IS NULL OR a.actor_platform_user_id = $1::uuid)
+        AND ($2::uuid IS NULL OR a.tenant_id = $2::uuid)
+        AND ($3::text[] IS NULL OR a.action = ANY($3::text[]))
+        AND ($4::timestamptz IS NULL OR a.created_at >= $4::timestamptz)
+        AND ($5::timestamptz IS NULL OR a.created_at < $5::timestamptz)
+        AND (
+            $6::uuid IS NULL
+            OR (
+                $7::boolean
+                AND (a.created_at, a.id) >= ($8::timestamptz, $6::uuid)
+            )
+            OR (
+                NOT $7::boolean
+                AND (a.created_at, a.id) > ($8::timestamptz, $6::uuid)
+            )
+        )
+    ORDER BY a.created_at ASC, a.id ASC
+    LIMIT $9
+)
 SELECT a.id,
     a.actor_platform_user_id,
     a.actor_role,
@@ -480,35 +516,14 @@ SELECT a.id,
         WHEN a.target_type = 'tenant_admin_invitation' THEN COALESCE(target_inv.email::text, ''::text)
         ELSE ''::text
     END AS target_name
-FROM platform_audit_logs a
+FROM page a
     LEFT JOIN platform_users actor_pu ON actor_pu.id = a.actor_platform_user_id
-    LEFT JOIN platform_users target_pu ON target_pu.id::text = a.target_id
-    AND a.target_type = 'operator'
-    LEFT JOIN users target_u ON target_u.id::text = a.target_id
-    AND a.target_type = 'user'
-    LEFT JOIN tenants target_t ON target_t.id::text = a.target_id
-    AND a.target_type = 'tenant'
-    LEFT JOIN tenant_admin_invitations target_inv ON target_inv.id::text = a.target_id
-    AND a.target_type = 'tenant_admin_invitation'
+    LEFT JOIN platform_users target_pu ON target_pu.id = CASE WHEN a.target_type = 'operator' THEN a.target_id::uuid END
+    LEFT JOIN users target_u ON target_u.id = CASE WHEN a.target_type = 'user' THEN a.target_id::uuid END
+    LEFT JOIN tenants target_t ON target_t.id = CASE WHEN a.target_type = 'tenant' THEN a.target_id::uuid END
+    LEFT JOIN tenant_admin_invitations target_inv ON target_inv.id = CASE WHEN a.target_type = 'tenant_admin_invitation' THEN a.target_id::uuid END
     LEFT JOIN tenants entry_t ON entry_t.id = a.tenant_id
-WHERE ($1::uuid IS NULL OR a.actor_platform_user_id = $1::uuid)
-    AND ($2::uuid IS NULL OR a.tenant_id = $2::uuid)
-    AND ($3::text[] IS NULL OR a.action = ANY($3::text[]))
-    AND ($4::timestamptz IS NULL OR a.created_at >= $4::timestamptz)
-    AND ($5::timestamptz IS NULL OR a.created_at < $5::timestamptz)
-    AND (
-        $6::uuid IS NULL
-        OR (
-            $7::boolean
-            AND (a.created_at, a.id) >= ($8::timestamptz, $6::uuid)
-        )
-        OR (
-            NOT $7::boolean
-            AND (a.created_at, a.id) > ($8::timestamptz, $6::uuid)
-        )
-    )
 ORDER BY a.created_at ASC, a.id ASC
-LIMIT $9
 `
 
 type ListPlatformAuditLogsAscAcrossTenantsParams struct {
@@ -597,6 +612,42 @@ func (q *Queries) ListPlatformAuditLogsAscAcrossTenants(ctx context.Context, arg
 }
 
 const ListPlatformAuditLogsDescAcrossTenants = `-- name: ListPlatformAuditLogsDescAcrossTenants :many
+WITH page AS (
+    SELECT a.id,
+        a.actor_platform_user_id,
+        a.actor_role,
+        a.action,
+        a.target_type,
+        a.target_id,
+        a.outcome,
+        a.reason,
+        a.client_ip,
+        a.created_at,
+        a.tenant_id,
+        a.tenant_public_id,
+        a.tenant_name,
+        a.tenant_domain,
+        a.tenant_admin_domain
+    FROM platform_audit_logs a
+    WHERE ($1::uuid IS NULL OR a.actor_platform_user_id = $1::uuid)
+        AND ($2::uuid IS NULL OR a.tenant_id = $2::uuid)
+        AND ($3::text[] IS NULL OR a.action = ANY($3::text[]))
+        AND ($4::timestamptz IS NULL OR a.created_at >= $4::timestamptz)
+        AND ($5::timestamptz IS NULL OR a.created_at < $5::timestamptz)
+        AND (
+            $6::uuid IS NULL
+            OR (
+                $7::boolean
+                AND (a.created_at, a.id) <= ($8::timestamptz, $6::uuid)
+            )
+            OR (
+                NOT $7::boolean
+                AND (a.created_at, a.id) < ($8::timestamptz, $6::uuid)
+            )
+        )
+    ORDER BY a.created_at DESC, a.id DESC
+    LIMIT $9
+)
 SELECT a.id,
     a.actor_platform_user_id,
     a.actor_role,
@@ -626,35 +677,14 @@ SELECT a.id,
         WHEN a.target_type = 'tenant_admin_invitation' THEN COALESCE(target_inv.email::text, ''::text)
         ELSE ''::text
     END AS target_name
-FROM platform_audit_logs a
+FROM page a
     LEFT JOIN platform_users actor_pu ON actor_pu.id = a.actor_platform_user_id
-    LEFT JOIN platform_users target_pu ON target_pu.id::text = a.target_id
-    AND a.target_type = 'operator'
-    LEFT JOIN users target_u ON target_u.id::text = a.target_id
-    AND a.target_type = 'user'
-    LEFT JOIN tenants target_t ON target_t.id::text = a.target_id
-    AND a.target_type = 'tenant'
-    LEFT JOIN tenant_admin_invitations target_inv ON target_inv.id::text = a.target_id
-    AND a.target_type = 'tenant_admin_invitation'
+    LEFT JOIN platform_users target_pu ON target_pu.id = CASE WHEN a.target_type = 'operator' THEN a.target_id::uuid END
+    LEFT JOIN users target_u ON target_u.id = CASE WHEN a.target_type = 'user' THEN a.target_id::uuid END
+    LEFT JOIN tenants target_t ON target_t.id = CASE WHEN a.target_type = 'tenant' THEN a.target_id::uuid END
+    LEFT JOIN tenant_admin_invitations target_inv ON target_inv.id = CASE WHEN a.target_type = 'tenant_admin_invitation' THEN a.target_id::uuid END
     LEFT JOIN tenants entry_t ON entry_t.id = a.tenant_id
-WHERE ($1::uuid IS NULL OR a.actor_platform_user_id = $1::uuid)
-    AND ($2::uuid IS NULL OR a.tenant_id = $2::uuid)
-    AND ($3::text[] IS NULL OR a.action = ANY($3::text[]))
-    AND ($4::timestamptz IS NULL OR a.created_at >= $4::timestamptz)
-    AND ($5::timestamptz IS NULL OR a.created_at < $5::timestamptz)
-    AND (
-        $6::uuid IS NULL
-        OR (
-            $7::boolean
-            AND (a.created_at, a.id) <= ($8::timestamptz, $6::uuid)
-        )
-        OR (
-            NOT $7::boolean
-            AND (a.created_at, a.id) < ($8::timestamptz, $6::uuid)
-        )
-    )
 ORDER BY a.created_at DESC, a.id DESC
-LIMIT $9
 `
 
 type ListPlatformAuditLogsDescAcrossTenantsParams struct {
@@ -701,6 +731,10 @@ type ListPlatformAuditLogsDescAcrossTenantsRow struct {
 // read from those alone: every other entry reads the tenant through its row.
 // The action filter takes every name the action has been stored under, so
 // that the entries written before a rename are listed with those after it.
+// The page is chosen before any name is looked up, and target_id is cast to
+// the key it holds rather than the key to text, so that each name is one
+// primary key lookup however many readers the install has. The cast sits in a
+// CASE because the other target types hold values that are not UUIDs.
 // cursor rules: proto/README.md.
 func (q *Queries) ListPlatformAuditLogsDescAcrossTenants(ctx context.Context, arg ListPlatformAuditLogsDescAcrossTenantsParams) ([]ListPlatformAuditLogsDescAcrossTenantsRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListPlatformAuditLogsDescAcrossTenants,

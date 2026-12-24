@@ -3220,6 +3220,10 @@ type Querier interface {
 	// read from those alone: every other entry reads the tenant through its row.
 	// The action filter takes every name the action has been stored under, so
 	// that the entries written before a rename are listed with those after it.
+	// The page is chosen before any name is looked up, and target_id is cast to
+	// the key it holds rather than the key to text, so that each name is one
+	// primary key lookup however many readers the install has. The cast sits in a
+	// CASE because the other target types hold values that are not UUIDs.
 	// cursor rules: proto/README.md.
 	ListPlatformAuditLogsDescAcrossTenants(ctx context.Context, arg ListPlatformAuditLogsDescAcrossTenantsParams) ([]ListPlatformAuditLogsDescAcrossTenantsRow, error)
 	ListPlatformNotificationsForUserAsc(ctx context.Context, arg ListPlatformNotificationsForUserAscParams) ([]ListPlatformNotificationsForUserAscRow, error)
