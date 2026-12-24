@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_pager.dart';
 import 'package:publira/catalog/catalog_repository.dart';
 import 'package:publira/catalog/catalog_states.dart';
@@ -112,7 +113,7 @@ class ClassifiedSeriesView extends StatefulWidget {
 class _ClassifiedSeriesViewState extends State<ClassifiedSeriesView> {
   CatalogRepository? _catalog;
   String? _locale;
-  CatalogPager<SeriesItem, Classification>? _pager;
+  CatalogPager<SeriesItem, Classification, CatalogFailure>? _pager;
   var _filter = const SeriesListFilter();
 
   /// The classification once read, which a changed filter keeps rather than
@@ -221,7 +222,7 @@ class _ClassifiedSeriesViewState extends State<ClassifiedSeriesView> {
   }
 
   Widget _body(
-    CatalogPager<SeriesItem, Classification> pager,
+    CatalogPager<SeriesItem, Classification, CatalogFailure> pager,
     Classification? classification,
   ) {
     final messages = AppMessages.of(context);
@@ -277,7 +278,7 @@ class _ClassifiedSeriesViewState extends State<ClassifiedSeriesView> {
   /// the name and the controls stay where they are.
   List<Widget> _series(
     AppMessages messages,
-    CatalogPager<SeriesItem, Classification> pager,
+    CatalogPager<SeriesItem, Classification, CatalogFailure> pager,
     Object? failure,
   ) {
     final key = widget.sectionKey;

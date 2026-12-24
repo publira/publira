@@ -8,7 +8,9 @@ void main() {
   group('refresh', () {
     test('completes once the first page has answered', () async {
       final answer = Completer<CatalogPageRead<int, Null>?>();
-      final pager = CatalogPager<int, Null>((token) => answer.future);
+      final pager = CatalogPager<int, Null, CatalogFailure>(
+        (token) => answer.future,
+      );
       addTearDown(pager.dispose);
 
       var refreshed = false;
@@ -23,7 +25,7 @@ void main() {
     });
 
     test('completes when the first page fails', () async {
-      final pager = CatalogPager<int, Null>(
+      final pager = CatalogPager<int, Null, CatalogFailure>(
         (token) async => throw const CatalogFailure(CatalogFailureKind.network),
       );
       addTearDown(pager.dispose);
@@ -35,7 +37,9 @@ void main() {
 
     test('completes when the pager is cleared before it answers', () async {
       final answer = Completer<CatalogPageRead<int, Null>?>();
-      final pager = CatalogPager<int, Null>((token) => answer.future);
+      final pager = CatalogPager<int, Null, CatalogFailure>(
+        (token) => answer.future,
+      );
       addTearDown(pager.dispose);
 
       var refreshed = false;
@@ -47,11 +51,95 @@ void main() {
     });
   });
 
+  group('askAgain', () {
+    test('takes the second answer for the page in flight', () async {
+      final answers = <Completer<CatalogPageRead<int, Null>?>>[];
+      final tokens = <String>[];
+      final pager = CatalogPager<int, Null, CatalogFailure>((token) {
+        tokens.add(token);
+        answers.add(Completer());
+        return answers.last.future;
+      });
+      addTearDown(pager.dispose);
+      var refreshed = false;
+      unawaited(pager.refresh().then((_) => refreshed = true));
+
+      pager.askAgain();
+      answers.first.complete(const CatalogPageRead(items: [1]));
+      await pumpEventQueue();
+      expect(pager.items, isNull);
+      expect(refreshed, isFalse);
+
+      answers.last.complete(const CatalogPageRead(items: [2], nextToken: 'b'));
+      await pumpEventQueue();
+      expect(pager.items, [2]);
+      expect(refreshed, isTrue);
+
+      pager
+        ..readMore()
+        ..askAgain();
+      answers.last.complete(const CatalogPageRead(items: [3]));
+      await pumpEventQueue();
+      expect(pager.items, [2, 3]);
+      expect(tokens, ['', '', 'b', 'b']);
+    });
+
+    test('asks nothing while no page is in flight', () async {
+      var reads = 0;
+      final pager = CatalogPager<int, Null, CatalogFailure>((token) async {
+        reads++;
+        return const CatalogPageRead(items: [1], nextToken: 'b');
+      });
+      addTearDown(pager.dispose);
+      await pager.refresh();
+
+      pager.askAgain();
+
+      expect(reads, 1);
+    });
+  });
+
+  test('a press for the next page tells the list it is being read', () async {
+    final more = Completer<CatalogPageRead<int, Null>?>();
+    final pager = CatalogPager<int, Null, CatalogFailure>(
+      (token) async => token.isEmpty
+          ? const CatalogPageRead(items: [1], nextToken: 'b')
+          : await more.future,
+    );
+    addTearDown(pager.dispose);
+    await pager.refresh();
+    final heard = <bool>[];
+    pager.addListener(() => heard.add(pager.isReading));
+
+    pager.retryMore();
+    expect(heard, [true]);
+
+    more.complete(const CatalogPageRead(items: [2]));
+    await pumpEventQueue();
+    expect(heard, [true, false]);
+  });
+
+  test('an error of another type than the failure is not taken for one', () {
+    final errors = <Object>[];
+    runZonedGuarded(() {
+      final pager = CatalogPager<int, Null, CatalogFailure>(
+        (token) async => throw StateError('a bug'),
+      );
+      addTearDown(pager.dispose);
+      pager.restart();
+      addTearDown(() => expect(pager.failure, isNull));
+    }, (error, _) => errors.add(error));
+
+    return pumpEventQueue().then((_) => expect(errors, [isStateError]));
+  });
+
   group('reread', () {
     test('leaves the rows standing until the page answers', () async {
       var answer = Completer<CatalogPageRead<int, Null>?>()
         ..complete(const CatalogPageRead(items: [1]));
-      final pager = CatalogPager<int, Null>((token) => answer.future);
+      final pager = CatalogPager<int, Null, CatalogFailure>(
+        (token) => answer.future,
+      );
       addTearDown(pager.dispose);
       await pager.refresh();
 
@@ -65,7 +153,7 @@ void main() {
     });
 
     test('keeps every page read of a list that has not moved', () async {
-      final pager = CatalogPager<int, Null>(
+      final pager = CatalogPager<int, Null, CatalogFailure>(
         (token) async => token.isEmpty
             ? const CatalogPageRead(items: [3, 2], nextToken: 'next')
             : const CatalogPageRead(items: [1]),
@@ -86,7 +174,7 @@ void main() {
 
     test('keeps the rows when the page fails', () async {
       var fails = false;
-      final pager = CatalogPager<int, Null>(
+      final pager = CatalogPager<int, Null, CatalogFailure>(
         (token) async => fails
             ? throw const CatalogFailure(CatalogFailureKind.network)
             : const CatalogPageRead(items: [1]),
@@ -103,7 +191,7 @@ void main() {
 
     test('reads a list again whose first page failed', () async {
       var fails = true;
-      final pager = CatalogPager<int, Null>(
+      final pager = CatalogPager<int, Null, CatalogFailure>(
         (token) async => fails
             ? throw const CatalogFailure(CatalogFailureKind.network)
             : const CatalogPageRead(items: [1]),
@@ -120,7 +208,7 @@ void main() {
 
     test('lets the page it cut off be asked for again', () async {
       final more = <Completer<CatalogPageRead<int, Null>?>>[];
-      final pager = CatalogPager<int, Null>((token) {
+      final pager = CatalogPager<int, Null, CatalogFailure>((token) {
         if (token.isEmpty) {
           return Future.value(
             const CatalogPageRead(items: [2], nextToken: 'next'),

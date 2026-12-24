@@ -1,19 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_scope.dart';
-import 'package:publira/catalog/age_rated_visibility.dart';
+import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_pager.dart';
 import 'package:publira/catalog/catalog_repository.dart';
 import 'package:publira/catalog/catalog_states.dart';
-import 'package:publira/catalog/episode_cover.dart';
-import 'package:publira/catalog/paged_series_sliver.dart';
+import 'package:publira/catalog/episode_row.dart';
+import 'package:publira/catalog/paged_list.dart';
 import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
-import 'package:publira/layout/window_width.dart';
 import 'package:publira/models/series_item.dart';
 import 'package:publira/navigation/app_tabs.dart';
-import 'package:publira/router.dart';
 import 'package:publira/typography/autospaced_text.dart';
-import 'package:publira/typography/autospaced_tooltip.dart';
 
 /// How many episodes one page of the list asks for, the API's own default.
 const _pageSize = 20;
@@ -45,7 +42,9 @@ class _FollowUpdatesList extends StatefulWidget {
 }
 
 class _FollowUpdatesListState extends State<_FollowUpdatesList> {
-  final _pager = CatalogPager<FollowUpdateItem, Null>(_nothingAsked);
+  late final _pager = CatalogPager<FollowUpdateItem, Null, CatalogFailure>(
+    _readPage,
+  );
 
   CatalogRepository? _catalog;
   String? _readerId;
@@ -71,16 +70,20 @@ class _FollowUpdatesListState extends State<_FollowUpdatesList> {
     _locale = locale;
     if (readerId.isEmpty) {
       _pager.clear();
-      return;
+    } else {
+      _pager.restart();
     }
-    _pager.restart((token) async {
-      final page = await catalog.listFollowUpdates(
-        limit: _pageSize,
-        locale: locale,
-        token: token,
-      );
-      return CatalogPageRead(items: page.updates, nextToken: page.nextToken);
-    });
+  }
+
+  Future<CatalogPageRead<FollowUpdateItem, Null>> _readPage(
+    String token,
+  ) async {
+    final page = await _catalog!.listFollowUpdates(
+      limit: _pageSize,
+      locale: _locale!,
+      token: token,
+    );
+    return CatalogPageRead(items: page.updates, nextToken: page.nextToken);
   }
 
   @override
@@ -89,164 +92,36 @@ class _FollowUpdatesListState extends State<_FollowUpdatesList> {
     super.dispose();
   }
 
-  /// Reads the list again from the top, since the screen stays mounted while
-  /// the reader follows something on another tab.
-  Future<void> _refresh() => _pager.refresh();
-
   @override
   Widget build(BuildContext context) {
     final messages = AppMessages.of(context);
-    if (!AuthScope.of(context).isSignedIn) {
-      return CatalogMessage(
-        key: const ValueKey('follow-updates-signed-out'),
-        message: messages.followUpdatesSignInPrompt,
-        actionKey: const ValueKey('follow-updates-sign-in'),
-        actionLabel: messages.commonSignIn,
-        onAction: () => context.pushInTab(AppRoutes.signIn),
-      );
-    }
-    return ListenableBuilder(
-      listenable: _pager,
-      builder: (context, _) {
-        final failure = _pager.failure;
-        if (failure != null) {
-          return CatalogMessage(
-            key: const ValueKey('follow-updates-error'),
-            message: catalogFailureCopy(
-              messages,
-              failure,
-              messages.followUpdatesFailed,
-            ),
-            actionKey: const ValueKey('follow-updates-retry'),
-            actionLabel: messages.commonRetry,
-            onAction: _pager.restart,
-            failure: failure,
-          );
-        }
-        final read = _pager.items;
-        if (read == null) {
-          return const Center(
-            key: ValueKey('follow-updates-loading'),
-            child: CircularProgressIndicator(),
-          );
-        }
-        final hasFooter = _pager.hasFooter;
-        // A list whose every row was left out is not an empty one, so the
-        // empty message waits for one that holds nothing.
-        if (read.isEmpty && !hasFooter) {
-          return RefreshIndicator(
-            onRefresh: _refresh,
-            // Scrollable so the pull that reads the list again still starts.
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                CatalogMessage(
-                  key: const ValueKey('follow-updates-empty'),
-                  message: messages.followUpdatesEmpty,
-                ),
-              ],
-            ),
-          );
-        }
-        final updates = ageRatedVisible(
-          context,
-          read,
-          (item) => item.series.ageRating,
-        );
-        return RefreshIndicator(
-          onRefresh: _refresh,
-          child: ReadableScrollPadding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            builder: (context, padding) => ListView.separated(
-              key: const ValueKey('follow-updates-list'),
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: padding,
-              itemCount: updates.length + (hasFooter ? 1 : 0),
-              separatorBuilder: (context, index) => const Divider(height: 1),
-              itemBuilder: (context, index) {
-                if (index >= updates.length - readAheadRows) {
-                  _pager.readMore();
-                }
-                if (index == updates.length) {
-                  return PageFooter(
-                    sectionKey: 'follow-updates-more',
-                    message: _pager.moreFailure == null
-                        ? null
-                        : catalogFailureCopy(
-                            messages,
-                            _pager.moreFailure,
-                            messages.followUpdatesFailed,
-                          ),
-                    onRetry: _pager.retryMore,
-                    failure: _pager.moreFailure,
-                  );
-                }
-                return _FollowUpdateRow(update: updates[index]);
-              },
-            ),
+    return PagedList(
+      pager: _pager,
+      sectionKey: 'follow-updates',
+      listKey: const ValueKey('follow-updates-list'),
+      emptyMessage: messages.followUpdatesEmpty,
+      failureCopy: (failure) =>
+          catalogFailureCopy(messages, failure, messages.followUpdatesFailed),
+      readable: true,
+      signInPrompt: messages.followUpdatesSignInPrompt,
+      // The screen stays mounted while the reader follows something on
+      // another tab, so what they followed appears once they ask for it.
+      onRefresh: _pager.refresh,
+      ageRatingOf: (update) => update.series.ageRating,
+      itemBuilder: (update) => EpisodeRow(
+        key: ValueKey('follow-updates-row-${update.episode.id}'),
+        series: update.series,
+        episode: update.episode,
+        detail: switch (update.publishedAt) {
+          final publishedAt? => messages.followUpdatesPublishedAt(
+            date: messages.formatDateTime(publishedAt),
           ),
-        );
-      },
+          null => null,
+        },
+        openSeriesKey: ValueKey('follow-updates-series-${update.episode.id}'),
+        openSeriesLabel: messages.followUpdatesOpenSeries,
+        onOpen: context.pushInTab,
+      ),
     );
   }
 }
-
-class _FollowUpdateRow extends StatelessWidget {
-  const _FollowUpdateRow({required this.update});
-
-  final FollowUpdateItem update;
-
-  @override
-  Widget build(BuildContext context) {
-    final messages = AppMessages.of(context);
-    final series = update.series;
-    final episode = update.episode;
-    final title = [
-      '#${messages.formatInteger(episode.orderIndex)}',
-      if (episode.title.isNotEmpty) episode.title,
-    ].join(' ');
-    return ListTile(
-      key: ValueKey('follow-updates-row-${episode.id}'),
-      isThreeLine: true,
-      leading: EpisodeCover(
-        episodeId: episode.id,
-        variants: episode.eyeCatchVariants,
-        seriesVariants: series.eyeCatchVariants,
-        requestHeaders: series.imageRequestHeaders,
-      ),
-      title: AutospacedText(title, locale: episode.textLocale),
-      // Two lines rather than one joined text: the title is set in the
-      // language it was served in, and the date in the app's.
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (series.title.isNotEmpty)
-            AutospacedText(series.title, locale: series.textLocale),
-          if (update.publishedAt case final publishedAt?)
-            AutospacedText(
-              messages.followUpdatesPublishedAt(
-                date: messages.formatDateTime(publishedAt),
-              ),
-            ),
-        ],
-      ),
-      trailing: AutospacedTooltip(
-        message: messages.followUpdatesOpenSeries,
-        child: IconButton(
-          key: ValueKey('follow-updates-series-${episode.id}'),
-          icon: const Icon(Icons.library_books_outlined),
-          onPressed: () =>
-              context.pushInTab(AppRoutes.seriesDetailPath(series.id)),
-        ),
-      ),
-      onTap: () =>
-          context.pushInTab(AppRoutes.episodeViewerPath(series.id, episode.id)),
-    );
-  }
-}
-
-/// What the list reads before anyone is signed in to read it for.
-Future<CatalogPageRead<FollowUpdateItem, Null>?> _nothingAsked(
-  String token,
-) async => const CatalogPageRead(items: []);

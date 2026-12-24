@@ -544,6 +544,48 @@ void main() {
       expect(last, findsOne);
     });
 
+    testWidgets('offers a retry under the rows when a later page fails', (
+      tester,
+    ) async {
+      coins
+        // Longer than the window, so the page under it waits for a scroll.
+        ..pageSize = 50
+        ..history = [
+          for (var i = 0; i < 60; i++)
+            CoinTransaction(
+              id: 'grant-$i',
+              kind: CoinTransactionKind.grant,
+              coins: 10,
+              createdAt: DateTime.utc(2026, 10, 20).subtract(Duration(days: i)),
+            ),
+        ];
+      await pumpApp(tester, initialLocation: AppRoutes.coinsPath);
+      await pumpUntilFound(
+        tester,
+        find.byKey(
+          const ValueKey('coins-transaction-grant-0'),
+          skipOffstage: false,
+        ),
+      );
+
+      coins.failure = const CoinFailure(CoinFailureKind.network);
+      final retry = find.byKey(const ValueKey('coins-history-more-retry'));
+      await tester.scrollUntilVisible(retry, 200);
+      expect(
+        find.byKey(const ValueKey('coins-transaction-grant-49')),
+        findsOne,
+      );
+
+      coins.failure = null;
+      await tester.ensureVisible(retry);
+      await tester.tap(retry);
+      await tester.pump();
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('coins-transaction-grant-59')),
+        200,
+      );
+    });
+
     testWidgets('reads on after a refresh that overtook a page in flight', (
       tester,
     ) async {

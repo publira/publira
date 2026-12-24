@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_pager.dart';
 import 'package:publira/catalog/catalog_repository.dart';
+import 'package:publira/catalog/catalog_states.dart';
 import 'package:publira/catalog/label_tile.dart';
 import 'package:publira/catalog/paged_list.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
@@ -18,7 +20,7 @@ class LabelsScreen extends StatefulWidget {
 
 class _LabelsScreenState extends State<LabelsScreen> {
   CatalogRepository? _catalog;
-  CatalogPager<PublishedLabel, Null>? _pager;
+  CatalogPager<PublishedLabel, Null, CatalogFailure>? _pager;
 
   /// Reads the list again whenever the repository changes, for the reason the
   /// author screen does.
@@ -53,7 +55,8 @@ class _LabelsScreenState extends State<LabelsScreen> {
         pager: _pager!,
         sectionKey: 'labels',
         emptyMessage: messages.labelsEmpty,
-        failedMessage: messages.labelsLoadFailed,
+        failureCopy: (failure) =>
+            catalogFailureCopy(messages, failure, messages.labelsLoadFailed),
         itemBuilder: (label) => LabelTile(label: label),
       ),
     );

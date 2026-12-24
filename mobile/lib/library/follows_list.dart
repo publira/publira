@@ -1,25 +1,19 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/catalog/catalog_failure.dart';
+import 'package:publira/catalog/catalog_pager.dart';
 import 'package:publira/catalog/catalog_repository.dart';
-import 'package:publira/catalog/catalog_states.dart';
+import 'package:publira/catalog/paged_list.dart';
 import 'package:publira/follow/follow_control.dart';
 import 'package:publira/follow/follow_failure.dart';
 import 'package:publira/follow/follow_repository.dart';
 import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/l10n/locale_negotiation.dart';
-import 'package:publira/layout/window_width.dart';
 import 'package:publira/models/follow.dart';
 import 'package:publira/navigation/app_tabs.dart';
 import 'package:publira/router.dart';
 import 'package:publira/typography/autospaced_text.dart';
-
-/// How many rows before the end of the list the page under it is asked for,
-/// the same read-ahead the catalog and the search results use.
-const _readAheadRows = 5;
 
 /// The series and authors the reader follows, newest follow first, as the
 /// library shows them.
@@ -42,27 +36,9 @@ class FollowsList extends StatefulWidget {
 }
 
 class _FollowsListState extends State<FollowsList> {
-  /// Every page read so far as one list, and `null` while the first is still
-  /// in flight.
-  List<_FollowedTarget>? _targets;
-
-  /// What the API calls the page under [_targets]. Empty at the end of the
-  /// list, which is what takes the footer away.
-  var _nextToken = '';
-
-  /// The first page's failure, which is the whole screen, and a later page's,
-  /// which is the footer under the rows already on screen.
-  FollowFailure? _failure;
-  FollowFailure? _moreFailure;
-
-  /// Whether a page is in flight. The screen is not built from it, so it is
-  /// set without [setState], which is what lets the list ask for a page while
-  /// it builds.
-  var _reading = false;
-
-  /// Counts the reads this screen has started, so an answer meant for the
-  /// reader before this one cannot land on the list.
-  var _reads = 0;
+  late final _pager = CatalogPager<_FollowedTarget, Null, FollowFailure>(
+    _readPage,
+  );
 
   var _accessToken = '';
   var _locale = '';
@@ -83,69 +59,34 @@ class _FollowsListState extends State<FollowsList> {
     _started = true;
     _accessToken = accessToken;
     _locale = locale;
-    _readFirstPage();
-  }
-
-  void _readFirstPage() {
-    setState(() {
-      _targets = null;
-      _nextToken = '';
-      _failure = null;
-      _moreFailure = null;
-      _reading = _accessToken.isNotEmpty;
-    });
-    _reads++;
-    if (_accessToken.isEmpty) {
-      return;
+    if (accessToken.isEmpty) {
+      _pager.clear();
+    } else {
+      _pager.restart();
     }
-    unawaited(_read(_reads, ''));
   }
 
-  /// Asks for the page under the last one, unless it is already on its way,
-  /// the list ended, or the last attempt at it failed and is waiting on the
-  /// footer's retry.
-  void _readMore() {
-    if (_reading || _nextToken.isEmpty || _moreFailure != null) {
-      return;
-    }
-    _reading = true;
-    unawaited(_read(++_reads, _nextToken));
+  @override
+  void dispose() {
+    _pager.dispose();
+    super.dispose();
   }
 
-  /// Reads the page [token] names, resolves what its rows are called, and puts
-  /// them under what is already there.
-  Future<void> _read(int read, String token) async {
+  /// Reads the page [token] names, and resolves what its rows are called.
+  Future<CatalogPageRead<_FollowedTarget, Null>?> _readPage(
+    String token,
+  ) async {
     final follows = FollowScope.maybeOf(context);
     final catalog = CatalogScope.of(context);
+    final locale = _locale;
     if (follows == null) {
-      return;
+      return null;
     }
-    final isFirstPage = token.isEmpty;
-    MyFollowPage? page;
-    FollowFailure? failure;
-    List<_FollowedTarget> targets = const [];
-    try {
-      page = await follows.listMyFollows(token: token);
-      targets = await _resolveNames(catalog, _locale, page.follows);
-    } on FollowFailure catch (error) {
-      failure = error;
-    }
-    if (!mounted || read != _reads) {
-      return;
-    }
-    setState(() {
-      _reading = false;
-      if (page == null) {
-        if (isFirstPage) {
-          _failure = failure;
-        } else {
-          _moreFailure = failure;
-        }
-        return;
-      }
-      _targets = [if (!isFirstPage) ...?_targets, ...targets];
-      _nextToken = page.nextToken;
-    });
+    final page = await follows.listMyFollows(token: token);
+    return CatalogPageRead(
+      items: await _resolveNames(catalog, locale, page.follows),
+      nextToken: page.nextToken,
+    );
   }
 
   /// What each row is called, read from the public catalog.
@@ -211,76 +152,14 @@ class _FollowsListState extends State<FollowsList> {
     if (FollowScope.maybeOf(context) == null) {
       return const SizedBox.shrink();
     }
-    if (!AuthScope.of(context).isSignedIn) {
-      return CatalogMessage(
-        key: const ValueKey('follows-signed-out'),
-        message: messages.followsSignInPrompt,
-        actionKey: const ValueKey('follows-sign-in'),
-        actionLabel: messages.commonSignIn,
-        onAction: () => context.pushInTab(AppRoutes.signIn),
-      );
-    }
-    final failure = _failure;
-    if (failure != null) {
-      return CatalogMessage(
-        key: const ValueKey('follows-error'),
-        message: _failureCopy(messages, failure),
-        failure: failure,
-        actionKey: const ValueKey('follows-retry'),
-        actionLabel: messages.commonRetry,
-        onAction: _readFirstPage,
-      );
-    }
-    final targets = _targets;
-    if (targets == null) {
-      return const Padding(
-        key: ValueKey('follows-loading'),
-        padding: EdgeInsets.all(24),
-        child: Center(child: CircularProgressIndicator()),
-      );
-    }
-    // The footer is the page under the list: a spinner while there is one left
-    // to read, and what went wrong when the last attempt at it failed.
-    final hasFooter = _nextToken.isNotEmpty || _moreFailure != null;
-    if (targets.isEmpty && !hasFooter) {
-      return CatalogMessage(
-        key: const ValueKey('follows-empty'),
-        message: messages.followsEmpty,
-      );
-    }
-    final columns = columnCount(context);
-    final rows = rowCount(targets.length, columns);
-    return ListView.separated(
-      key: const ValueKey('follows-list'),
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      itemCount: rows + (hasFooter ? 1 : 0),
-      separatorBuilder: (context, index) => const Divider(height: 1),
-      itemBuilder: (context, index) {
-        if (index >= rows - _readAheadRows) {
-          _readMore();
-        }
-        if (index == rows) {
-          return PageFooter(
-            sectionKey: 'follows-more',
-            message: _moreFailure == null
-                ? null
-                : _failureCopy(messages, _moreFailure!),
-            failure: _moreFailure,
-            onRetry: () {
-              setState(() {
-                _moreFailure = null;
-              });
-              _readMore();
-            },
-          );
-        }
-        return ColumnRow(
-          row: index,
-          columns: columns,
-          itemCount: targets.length,
-          itemBuilder: (context, index) => _FollowRow(target: targets[index]),
-        );
-      },
+    return PagedList(
+      pager: _pager,
+      sectionKey: 'follows',
+      listKey: const ValueKey('follows-list'),
+      emptyMessage: messages.followsEmpty,
+      failureCopy: (failure) => _failureCopy(messages, failure),
+      signInPrompt: messages.followsSignInPrompt,
+      itemBuilder: (target) => _FollowRow(target: target),
     );
   }
 

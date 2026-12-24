@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_pager.dart';
 import 'package:publira/catalog/catalog_repository.dart';
 import 'package:publira/catalog/catalog_states.dart';
@@ -38,7 +39,7 @@ class CreatorScreen extends StatefulWidget {
 class _CreatorScreenState extends State<CreatorScreen> {
   CatalogRepository? _catalog;
   String? _locale;
-  CatalogPager<SeriesItem, PublishedCreator>? _pager;
+  CatalogPager<SeriesItem, PublishedCreator, CatalogFailure>? _pager;
 
   /// Reads the author again whenever the repository or the locale changes,
   /// the way the search screen does: rows and a token answered by the
@@ -101,7 +102,7 @@ class _CreatorScreenState extends State<CreatorScreen> {
 
   Widget _body(
     AppMessages messages,
-    CatalogPager<SeriesItem, PublishedCreator> pager,
+    CatalogPager<SeriesItem, PublishedCreator, CatalogFailure> pager,
     PublishedCreator? creator,
   ) {
     if (pager.notFound) {

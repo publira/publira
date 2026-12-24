@@ -456,6 +456,46 @@ void main() {
       expect(more, findsNothing);
     });
 
+    testWidgets('reads the episodes on by itself with no statements under '
+        'them', (tester) async {
+      creators
+        ..creators = const MyCreators(creators: [harbor])
+        ..pageSize = 1;
+      await pumpApp(tester, AppRoutes.accountCreatorPages);
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('creator-pages-episode-EPISODE00002')),
+      );
+
+      expect(
+        find.byKey(const ValueKey('creator-pages-episodes-more')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('reads the closed statements on by itself', (tester) async {
+      creators
+        ..statements[harbor.id] = [
+          december,
+          MyCreatorStatement(
+            period: '2025-11',
+            timeZone: 'UTC',
+            closedAt: DateTime.utc(2025, 12, 5, 10),
+            currency: 'JPY',
+            saleCount: 2,
+            grossAmount: 1000,
+            refundedAmount: 0,
+            payoutAmount: 300,
+          ),
+        ]
+        ..pageSize = 1;
+      await pumpApp(tester, AppRoutes.accountCreatorPages);
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('creator-pages-statement-2025-11')),
+      );
+    });
+
     testWidgets('keeps the figures when the statements cannot be read', (
       tester,
     ) async {

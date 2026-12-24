@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_scope.dart';
+import 'package:publira/catalog/catalog_pager.dart';
+import 'package:publira/catalog/paged_rows.dart';
 import 'package:publira/coins/buy_coin_pack_button.dart';
 import 'package:publira/coins/coin_disclosures_view.dart';
 import 'package:publira/coins/coin_failure.dart';
@@ -42,17 +44,9 @@ class _CoinsScreenState extends State<CoinsScreen> {
   CoinBalance? _balance;
   var _balanceFailed = false;
 
-  /// Every page of the history read so far, and `null` while the first is in
-  /// flight.
-  List<CoinTransaction>? _history;
-  var _nextToken = '';
-  var _historyFailed = false;
-  var _moreFailed = false;
-
-  /// The load ([_reads]) the page under the history is being read for, or
-  /// `null` while none is. A page still on its way for an earlier load does
-  /// not hold back the history a refresh has just read.
-  int? _readingMoreFor;
+  late final _history = CatalogPager<CoinTransaction, Null, CoinFailure>(
+    _readHistory,
+  );
 
   /// Counts the reads this screen has started, so an answer meant for the
   /// reader or the locale before this one cannot land on it.
@@ -107,6 +101,7 @@ class _CoinsScreenState extends State<CoinsScreen> {
   @override
   void dispose() {
     unawaited(_packsRecorded?.cancel());
+    _history.dispose();
     super.dispose();
   }
 
@@ -161,20 +156,13 @@ class _CoinsScreenState extends State<CoinsScreen> {
     setState(() {
       _balance = null;
       _balanceFailed = false;
-      _history = null;
-      _nextToken = '';
-      _historyFailed = false;
-      _moreFailed = false;
     });
-    final (balance, page) = await (
+    final (balance, _) = await (
       coins
           .balance(locale: _locale)
           .then<CoinBalance?>((balance) => balance)
           .onError<CoinFailure>((_, _) => null),
-      coins
-          .transactions(locale: _locale)
-          .then<CoinTransactionPage?>((page) => page)
-          .onError<CoinFailure>((_, _) => null),
+      _history.refresh(),
     ).wait;
     if (!mounted || read != _reads) {
       return;
@@ -182,46 +170,18 @@ class _CoinsScreenState extends State<CoinsScreen> {
     setState(() {
       _balance = balance;
       _balanceFailed = balance == null;
-      _history = page?.transactions ?? const [];
-      _nextToken = page?.nextToken ?? '';
-      _historyFailed = page == null;
     });
   }
 
-  /// Asks for the page of the history under the last one, unless it is on its
-  /// way, the history ended, or the last attempt failed and waits on a retry.
-  void _readMore() {
+  Future<CatalogPageRead<CoinTransaction, Null>?> _readHistory(
+    String token,
+  ) async {
     final coins = CoinScope.maybeOf(context);
-    if (coins == null ||
-        _readingMoreFor == _reads ||
-        _nextToken.isEmpty ||
-        _moreFailed) {
-      return;
+    if (coins == null) {
+      return null;
     }
-    final read = _reads;
-    _readingMoreFor = read;
-    unawaited(() async {
-      CoinTransactionPage? page;
-      try {
-        page = await coins.transactions(locale: _locale, token: _nextToken);
-      } on CoinFailure {
-        page = null;
-      }
-      if (_readingMoreFor == read) {
-        _readingMoreFor = null;
-      }
-      if (!mounted || read != _reads) {
-        return;
-      }
-      setState(() {
-        if (page == null) {
-          _moreFailed = true;
-          return;
-        }
-        _history = [...?_history, ...page.transactions];
-        _nextToken = page.nextToken;
-      });
-    }());
+    final page = await coins.transactions(locale: _locale, token: token);
+    return CatalogPageRead(items: page.transactions, nextToken: page.nextToken);
   }
 
   @override
@@ -273,72 +233,72 @@ class _CoinsScreenState extends State<CoinsScreen> {
         ),
       );
     }
-    final history = _history;
     return RefreshIndicator(
       onRefresh: _load,
       child: ReadableScrollPadding(
-        builder: (context, padding) => ListView(
-          key: const ValueKey('coins-list'),
-          padding: padding,
-          children: [
-            _heading(messages.coinsBalanceHeading),
-            _balanceSection(messages, coinName),
-            const Divider(height: 1),
-            _heading(messages.coinsPacksHeading(coinName: coinName)),
-            ..._packsSection(messages, shop),
-            const Divider(height: 1),
-            _heading(messages.coinsHistoryHeading),
-            if (_historyFailed)
-              _message(
-                key: const ValueKey('coins-history-failed'),
-                text: messages.coinsHistoryFailed,
-                action: OutlinedButton(
-                  onPressed: () => unawaited(_load()),
-                  child: AutospacedText(messages.commonRetry),
-                ),
-              )
-            else if (history == null)
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (history.isEmpty)
-              Padding(
-                key: const ValueKey('coins-history-empty'),
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                child: AutospacedText(
-                  messages.coinsHistoryEmpty(coinName: coinName),
-                ),
-              )
-            else ...[
-              for (final transaction in history)
-                _TransactionRow(transaction: transaction, coinName: coinName),
-              if (_moreFailed)
-                _message(
-                  key: const ValueKey('coins-history-more-failed'),
-                  text: messages.coinsMoreHistoryFailed,
-                  action: OutlinedButton(
-                    onPressed: () {
-                      setState(() {
-                        _moreFailed = false;
-                      });
-                      _readMore();
-                    },
-                    child: AutospacedText(messages.commonRetry),
-                  ),
-                )
-              else if (_nextToken.isNotEmpty)
-                // Keyed by the load as well as the page, so every load mounts
-                // a footer of its own, which asks for its own next page.
-                _MoreHistory(
-                  key: ValueKey((_reads, _nextToken)),
-                  onShown: _readMore,
-                ),
-            ],
-          ],
+        builder: (context, padding) => ListenableBuilder(
+          listenable: _history,
+          builder: (context, _) {
+            final sections = [
+              _heading(messages.coinsBalanceHeading),
+              _balanceSection(messages, coinName),
+              const Divider(height: 1),
+              _heading(messages.coinsPacksHeading(coinName: coinName)),
+              ..._packsSection(messages, shop),
+              const Divider(height: 1),
+              _heading(messages.coinsHistoryHeading),
+              ?_historyState(messages, coinName),
+            ];
+            final rows = PagedRows(
+              pager: _history,
+              items: _history.items ?? const <CoinTransaction>[],
+              sectionKey: 'coins-history-more',
+              failureCopy: (_) => messages.coinsMoreHistoryFailed,
+              itemBuilder: (transaction) =>
+                  _TransactionRow(transaction: transaction, coinName: coinName),
+            );
+            return ListView.builder(
+              key: const ValueKey('coins-list'),
+              padding: padding,
+              itemCount: sections.length + rows.count,
+              itemBuilder: (context, index) => index < sections.length
+                  ? sections[index]
+                  : rows.build(context, index - sections.length),
+            );
+          },
         ),
       ),
     );
+  }
+
+  /// What stands in place of the history's rows, and `null` once there are
+  /// some.
+  Widget? _historyState(AppMessages messages, String coinName) {
+    if (_history.failure != null) {
+      return _message(
+        key: const ValueKey('coins-history-failed'),
+        text: messages.coinsHistoryFailed,
+        action: OutlinedButton(
+          onPressed: () => unawaited(_load()),
+          child: AutospacedText(messages.commonRetry),
+        ),
+      );
+    }
+    final history = _history.items;
+    if (history == null) {
+      return const Padding(
+        padding: EdgeInsets.all(24),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (history.isEmpty && !_history.hasFooter) {
+      return Padding(
+        key: const ValueKey('coins-history-empty'),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        child: AutospacedText(messages.coinsHistoryEmpty(coinName: coinName)),
+      );
+    }
+    return null;
   }
 
   Widget _balanceSection(AppMessages messages, String coinName) {
@@ -561,37 +521,6 @@ class _TransactionRow extends StatelessWidget {
               ),
             )
           : null,
-    );
-  }
-}
-
-/// The foot of a history with more under it, which asks for the next page
-/// once the reader has scrolled it into view.
-class _MoreHistory extends StatefulWidget {
-  const _MoreHistory({super.key, required this.onShown});
-
-  final VoidCallback onShown;
-
-  @override
-  State<_MoreHistory> createState() => _MoreHistoryState();
-}
-
-class _MoreHistoryState extends State<_MoreHistory> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        widget.onShown();
-      }
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.all(16),
-      child: Center(child: CircularProgressIndicator()),
     );
   }
 }

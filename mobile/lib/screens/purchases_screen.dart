@@ -4,10 +4,10 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_scope.dart';
-import 'package:publira/catalog/catalog_states.dart';
+import 'package:publira/catalog/catalog_pager.dart';
+import 'package:publira/catalog/paged_list.dart';
 import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
-import 'package:publira/layout/window_width.dart';
 import 'package:publira/links/link_scope.dart';
 import 'package:publira/models/my_purchase.dart';
 import 'package:publira/models/tenant_invoice.dart';
@@ -19,10 +19,6 @@ import 'package:publira/purchase/purchase_repository.dart';
 import 'package:publira/router.dart';
 import 'package:publira/typography/autospaced_text.dart';
 import 'package:publira/typography/autospaced_tooltip.dart';
-
-/// How many rows before the end of the list the page under it is asked for,
-/// the same read-ahead the library's lists use.
-const _readAheadRows = 5;
 
 /// Everything the reader has bought — an episode, a volume, the rest of a
 /// series, or a pack of coins — newest purchase first, read from the API
@@ -46,38 +42,17 @@ class PurchasesScreen extends StatefulWidget {
 }
 
 class _PurchasesScreenState extends State<PurchasesScreen> {
-  /// Every page read so far as one list, and `null` while the first is still
-  /// in flight.
-  List<MyPurchase>? _purchases;
+  late final _pager = CatalogPager<MyPurchase, Null, PurchaseFailure>(
+    _readPage,
+  );
 
   /// Who the tenant's invoices name. Left as it was while it could not be
   /// read: the tax a purchase recorded stands on its own.
   var _invoice = TenantInvoice.none;
 
-  /// What the API calls the page under [_purchases]. Empty at the end of the
-  /// list, which is what takes the footer away.
-  var _nextToken = '';
-
-  /// The first page's failure, which is the whole screen, and a later page's,
-  /// which is the footer under the rows already on screen.
-  PurchaseFailure? _failure;
-  PurchaseFailure? _moreFailure;
-
-  /// Whether a page is in flight. Set without [setState], so the list can ask
-  /// for a page while it builds.
-  var _reading = false;
-
-  /// Counts the reads this screen has started, so an answer meant for the
-  /// reader before this one cannot land on the list.
-  var _reads = 0;
-
   var _accessToken = '';
   var _locale = '';
   var _started = false;
-
-  /// The pull-to-refresh in progress, completed once the first page it asked
-  /// for has answered.
-  Completer<void>? _refreshing;
 
   /// Whether the purchase history is being read for the export, which keeps
   /// a second tap from starting another.
@@ -97,29 +72,18 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     _started = true;
     _accessToken = accessToken;
     _locale = locale;
-    _readFirstPage();
+    if (accessToken.isEmpty) {
+      _pager.clear();
+      return;
+    }
+    _pager.restart();
+    unawaited(_readInvoice());
   }
 
   @override
   void dispose() {
-    _refreshing?.complete();
+    _pager.dispose();
     super.dispose();
-  }
-
-  void _readFirstPage() {
-    setState(() {
-      _purchases = null;
-      _nextToken = '';
-      _failure = null;
-      _moreFailure = null;
-      _reading = _accessToken.isNotEmpty;
-    });
-    _reads++;
-    if (_accessToken.isEmpty) {
-      return;
-    }
-    unawaited(_read(_reads, ''));
-    unawaited(_readInvoice());
   }
 
   Future<void> _readInvoice() async {
@@ -140,22 +104,8 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
   /// reader is on another tab, so a purchase made meanwhile appears only
   /// once they ask for it.
   Future<void> _refresh() {
-    final pending = Completer<void>();
-    _refreshing?.complete();
-    _refreshing = pending;
-    _readFirstPage();
-    return pending.future;
-  }
-
-  /// Asks for the page under the last one, unless it is already on its way,
-  /// the list ended, or the last attempt at it failed and is waiting on the
-  /// footer's retry.
-  void _readMore() {
-    if (_reading || _nextToken.isEmpty || _moreFailure != null) {
-      return;
-    }
-    _reading = true;
-    unawaited(_read(++_reads, _nextToken));
+    unawaited(_readInvoice());
+    return _pager.refresh();
   }
 
   /// Reads every purchase afresh rather than the pages already on screen, so
@@ -220,50 +170,30 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     }
   }
 
-  Future<void> _read(int read, String token) async {
+  Future<CatalogPageRead<MyPurchase, Null>?> _readPage(String token) async {
     final repository = PurchaseScope.repositoryOf(context);
     if (repository == null) {
-      return;
+      return null;
     }
-    final isFirstPage = token.isEmpty;
-    MyPurchasePage? page;
-    PurchaseFailure? failure;
-    try {
-      page = await repository.listMyPurchases(locale: _locale, token: token);
-    } on PurchaseFailure catch (error) {
-      failure = error;
-    }
-    if (!mounted || read != _reads) {
-      return;
-    }
-    if (isFirstPage) {
-      _refreshing?.complete();
-      _refreshing = null;
-    }
-    setState(() {
-      _reading = false;
-      if (page == null) {
-        if (isFirstPage) {
-          _failure = failure;
-        } else {
-          _moreFailure = failure;
-        }
-        return;
-      }
-      _purchases = [if (!isFirstPage) ...?_purchases, ...page.purchases];
-      _nextToken = page.nextToken;
-    });
+    final page = await repository.listMyPurchases(
+      locale: _locale,
+      token: token,
+    );
+    return CatalogPageRead(items: page.purchases, nextToken: page.nextToken);
   }
 
   @override
   Widget build(BuildContext context) {
-    final messages = AppMessages.of(context);
-    final purchases = _purchases;
+    return ListenableBuilder(
+      listenable: _pager,
+      builder: (context, _) => _screen(context, AppMessages.of(context)),
+    );
+  }
+
+  Widget _screen(BuildContext context, AppMessages messages) {
     final canExport =
         LinkScope.maybeOf(context)?.share != null &&
-        _failure == null &&
-        purchases != null &&
-        purchases.isNotEmpty;
+        (_pager.items?.isNotEmpty ?? false);
     return Scaffold(
       appBar: AppBar(
         title: AutospacedText(messages.purchasesTitle),
@@ -287,87 +217,18 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
             ),
         ],
       ),
-      body: SafeArea(child: _buildList(context)),
-    );
-  }
-
-  Widget _buildList(BuildContext context) {
-    final messages = AppMessages.of(context);
-    if (!AuthScope.of(context).isSignedIn) {
-      return CatalogMessage(
-        key: const ValueKey('purchases-signed-out'),
-        message: messages.purchasesSignInPrompt,
-        actionKey: const ValueKey('purchases-sign-in'),
-        actionLabel: messages.commonSignIn,
-        onAction: () => context.pushInTab(AppRoutes.signIn),
-      );
-    }
-    final failure = _failure;
-    if (failure != null) {
-      return CatalogMessage(
-        key: const ValueKey('purchases-error'),
-        message: _failureCopy(messages, failure),
-        failure: failure,
-        actionKey: const ValueKey('purchases-retry'),
-        actionLabel: messages.commonRetry,
-        onAction: _readFirstPage,
-      );
-    }
-    final purchases = _purchases;
-    if (purchases == null) {
-      return const Padding(
-        key: ValueKey('purchases-loading'),
-        padding: EdgeInsets.all(24),
-        child: Center(child: CircularProgressIndicator()),
-      );
-    }
-    final hasFooter = _nextToken.isNotEmpty || _moreFailure != null;
-    if (purchases.isEmpty && !hasFooter) {
-      return RefreshIndicator(
-        onRefresh: _refresh,
-        // Scrollable so the pull that reads the list again still starts.
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          children: [
-            CatalogMessage(
-              key: const ValueKey('purchases-empty'),
-              message: messages.purchasesEmpty,
-            ),
-          ],
-        ),
-      );
-    }
-    return RefreshIndicator(
-      onRefresh: _refresh,
-      child: ReadableScrollPadding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        builder: (context, padding) => ListView.separated(
-          key: const ValueKey('purchases-list'),
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: padding,
-          itemCount: purchases.length + (hasFooter ? 1 : 0),
-          separatorBuilder: (context, index) => const Divider(height: 1),
-          itemBuilder: (context, index) {
-            if (index >= purchases.length - _readAheadRows) {
-              _readMore();
-            }
-            if (index == purchases.length) {
-              return PageFooter(
-                sectionKey: 'purchases-more',
-                message: _moreFailure == null
-                    ? null
-                    : _failureCopy(messages, _moreFailure!),
-                failure: _moreFailure,
-                onRetry: () {
-                  setState(() {
-                    _moreFailure = null;
-                  });
-                  _readMore();
-                },
-              );
-            }
-            return _PurchaseRow(purchase: purchases[index], invoice: _invoice);
-          },
+      body: SafeArea(
+        child: PagedList(
+          pager: _pager,
+          sectionKey: 'purchases',
+          listKey: const ValueKey('purchases-list'),
+          emptyMessage: messages.purchasesEmpty,
+          failureCopy: (failure) => _failureCopy(messages, failure),
+          readable: true,
+          signInPrompt: messages.purchasesSignInPrompt,
+          onRefresh: _refresh,
+          itemBuilder: (purchase) =>
+              _PurchaseRow(purchase: purchase, invoice: _invoice),
         ),
       ),
     );

@@ -243,6 +243,23 @@ void main() {
     });
   });
 
+  testWidgets('recommendations that are all rated do not read as a catalog '
+      'with nothing in it', (tester) async {
+    catalog.recommendedSeries = [r18];
+    await pumpApp(tester, location: AppRoutes.recommendedPath);
+    await pumpUntilFound(
+      tester,
+      find.byKey(const ValueKey('recommended-results')),
+    );
+
+    expect(tileOf(r18), findsNothing);
+    expect(find.byKey(const ValueKey('recommended-empty')), findsNothing);
+
+    await confirm(tester, SeriesAgeRating.r18);
+
+    expect(tileOf(r18), findsOneWidget);
+  });
+
   testWidgets('a label keeps a rated series under its badge, without the '
       'synopsis until it is confirmed', (tester) async {
     await pumpApp(

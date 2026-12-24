@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/catalog/age_rated_visibility.dart';
+import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_pager.dart';
 import 'package:publira/catalog/catalog_repository.dart';
 import 'package:publira/catalog/catalog_states.dart';
@@ -81,9 +82,13 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Timer? _pending;
 
-  final _series = CatalogPager<SeriesItem, Null>(_nothingAsked);
-  final _creators = CatalogPager<PublishedCreator, Null>(_nothingAsked);
-  final _labels = CatalogPager<PublishedLabel, Null>(_nothingAsked);
+  final _series = CatalogPager<SeriesItem, Null, CatalogFailure>(_nothingAsked);
+  final _creators = CatalogPager<PublishedCreator, Null, CatalogFailure>(
+    _nothingAsked,
+  );
+  final _labels = CatalogPager<PublishedLabel, Null, CatalogFailure>(
+    _nothingAsked,
+  );
 
   CatalogRepository? _catalog;
 
@@ -294,7 +299,8 @@ class _SearchScreenState extends State<SearchScreen> {
         pager: _series,
         sectionKey: 'search-series',
         emptyMessage: messages.searchSeriesNoResults(query: _query),
-        failedMessage: messages.searchSeriesFailed,
+        failureCopy: (failure) =>
+            catalogFailureCopy(messages, failure, messages.searchSeriesFailed),
         itemBuilder: (series) => SeriesTile(series: series),
         ageRatingOf: (series) => series.ageRating,
         noticesAgeRatedHidden: true,
@@ -303,14 +309,19 @@ class _SearchScreenState extends State<SearchScreen> {
         pager: _creators,
         sectionKey: 'search-creators',
         emptyMessage: messages.searchCreatorsNoResults(query: _query),
-        failedMessage: messages.searchCreatorsFailed,
+        failureCopy: (failure) => catalogFailureCopy(
+          messages,
+          failure,
+          messages.searchCreatorsFailed,
+        ),
         itemBuilder: (creator) => CreatorTile(creator: creator),
       ),
       _SearchGroup.labels => PagedList(
         pager: _labels,
         sectionKey: 'search-labels',
         emptyMessage: messages.searchLabelsNoResults(query: _query),
-        failedMessage: messages.searchLabelsFailed,
+        failureCopy: (failure) =>
+            catalogFailureCopy(messages, failure, messages.searchLabelsFailed),
         itemBuilder: (label) => LabelTile(label: label),
       ),
     };
@@ -393,7 +404,7 @@ class _OverviewSection<T> extends StatelessWidget {
     this.ageRatingOf,
   });
 
-  final CatalogPager<T, Null> pager;
+  final CatalogPager<T, Null, CatalogFailure> pager;
 
   /// Names the group on screen, as `search-<name>-…`.
   final String name;

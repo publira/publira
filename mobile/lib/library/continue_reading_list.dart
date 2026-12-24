@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/catalog/age_rated_visibility.dart';
+import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_pager.dart';
 import 'package:publira/catalog/catalog_repository.dart';
 import 'package:publira/catalog/catalog_states.dart';
 import 'package:publira/catalog/eye_catch.dart';
 import 'package:publira/catalog/eye_catch_cover.dart';
-import 'package:publira/catalog/paged_series_sliver.dart';
+import 'package:publira/catalog/paged_rows.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/layout/window_width.dart';
 import 'package:publira/models/series_item.dart';
@@ -31,7 +32,9 @@ class ContinueReadingList extends StatefulWidget {
 }
 
 class _ContinueReadingListState extends State<ContinueReadingList> {
-  final _pager = CatalogPager<RecentSeriesItem, Null>(_nothingAsked);
+  final _pager = CatalogPager<RecentSeriesItem, Null, CatalogFailure>(
+    _nothingAsked,
+  );
 
   CatalogRepository? _catalog;
   String? _readerId;
@@ -112,10 +115,9 @@ class _ContinueReadingListState extends State<ContinueReadingList> {
             child: CircularProgressIndicator(),
           );
         }
-        final hasFooter = _pager.hasFooter;
         // A list whose every row was left out is not an empty one, so the
         // empty message waits for one that holds nothing.
-        if (read.isEmpty && !hasFooter) {
+        if (read.isEmpty && !_pager.hasFooter) {
           return CatalogMessage(
             key: const ValueKey('library-continue-empty'),
             message: messages.libraryContinueEmpty,
@@ -126,39 +128,24 @@ class _ContinueReadingListState extends State<ContinueReadingList> {
           read,
           (item) => item.series.ageRating,
         );
-        final columns = columnCount(context);
-        final rows = rowCount(items.length, columns);
+        final rows = PagedRows(
+          pager: _pager,
+          items: items,
+          columns: columnCount(context),
+          sectionKey: 'library-continue-more',
+          failureCopy: (failure) => catalogFailureCopy(
+            messages,
+            failure,
+            messages.commonMoreSeriesFailed,
+          ),
+          itemBuilder: (item) => _ContinueReadingRow(item: item),
+        );
         return ListView.separated(
           key: const ValueKey('library-continue-list'),
           padding: const EdgeInsets.symmetric(vertical: 8),
-          itemCount: rows + (hasFooter ? 1 : 0),
+          itemCount: rows.count,
           separatorBuilder: (context, index) => const Divider(height: 1),
-          itemBuilder: (context, index) {
-            if (index >= rows - readAheadRows) {
-              _pager.readMore();
-            }
-            if (index == rows) {
-              return PageFooter(
-                sectionKey: 'library-continue-more',
-                message: _pager.moreFailure == null
-                    ? null
-                    : catalogFailureCopy(
-                        messages,
-                        _pager.moreFailure,
-                        messages.commonMoreSeriesFailed,
-                      ),
-                onRetry: _pager.retryMore,
-                failure: _pager.moreFailure,
-              );
-            }
-            return ColumnRow(
-              row: index,
-              columns: columns,
-              itemCount: items.length,
-              itemBuilder: (context, index) =>
-                  _ContinueReadingRow(item: items[index]),
-            );
-          },
+          itemBuilder: rows.build,
         );
       },
     );
