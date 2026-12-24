@@ -68,14 +68,14 @@ const form = (fields: Record<string, string> = {}): FormData => {
 const settingsNotice = (notice: string, prefix = ""): string =>
   `NEXT_REDIRECT:${prefix}/settings?${new URLSearchParams({ notice })}`;
 
-describe("requestDataExportAction", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockGetTenantDefaultLocale.mockResolvedValue("en");
-    mockRequirePublicSession.mockResolvedValue("session-token");
-    mockRequestMyDataExport.mockResolvedValue({ ok: true });
-  });
+beforeEach(() => {
+  vi.clearAllMocks();
+  mockGetTenantDefaultLocale.mockResolvedValue("en");
+  mockRequirePublicSession.mockResolvedValue("session-token");
+  mockRequestMyDataExport.mockResolvedValue({ ok: true });
+});
 
+describe("requestDataExportAction", () => {
   it("asks for the archive and returns to the section, which now shows it being prepared", async () => {
     await expect(requestDataExportAction(form())).rejects.toThrow(
       settingsNotice("data_export_requested")
