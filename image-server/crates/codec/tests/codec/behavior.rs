@@ -268,6 +268,49 @@ fn the_decoded_limit_counts_the_copy_cmyk_is_converted_to() {
     assert_eq!(exceeded(refused), Some(Limit::DecodedBytes));
 }
 
+#[test]
+fn the_decoded_limit_counts_the_profile_a_png_holds_compressed() {
+    let png = original("display-p3.png");
+    let converted = to_webp(&png, "image/png", &Limits::default()).expect("a WebP");
+    let profile = decode("image/webp", &converted.bytes)
+        .profile
+        .expect("a profile")
+        .len() as u64;
+    let held = u64::from(converted.width) * u64::from(converted.height) * 3 + profile * 2;
+    let within = Limits {
+        decoded_bytes: held,
+        ..Limits::default()
+    };
+    assert!(to_webp(&png, "image/png", &within).is_ok());
+    let past = Limits {
+        decoded_bytes: held - 1,
+        ..Limits::default()
+    };
+    let refused = to_webp(&png, "image/png", &past);
+    assert_eq!(exceeded(refused), Some(Limit::DecodedBytes));
+}
+
+/// The canvas and the frame drawn on it are held together, and either may be
+/// the larger.
+#[test]
+fn the_decoded_limit_counts_a_gif_frame_larger_than_its_canvas() {
+    let mut gif = original("still.gif");
+    gif[6..10].copy_from_slice(&[60, 0, 40, 0]);
+    let held = (60 * 40 + 120 * 80) * 4;
+    let within = Limits {
+        decoded_bytes: held,
+        ..Limits::default()
+    };
+    let converted = to_webp(&gif, "image/gif", &within).expect("a WebP");
+    assert_eq!((converted.width, converted.height), (60, 40));
+    let past = Limits {
+        decoded_bytes: held - 1,
+        ..Limits::default()
+    };
+    let refused = to_webp(&gif, "image/gif", &past);
+    assert_eq!(exceeded(refused), Some(Limit::DecodedBytes));
+}
+
 /// A header states a size no pixels follow, so an image refused for it is
 /// refused before anything of that size is allocated.
 #[test]

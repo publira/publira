@@ -43,15 +43,20 @@ pub(crate) fn decode(
         .output_buffer_size()
         .ok_or(DecodingError::LimitsExceeded)
         .map_err(error)?;
-    limits.check(Limit::DecodedBytes, size as u64)?;
-    // The gray ones are widened below, which holds both copies at once.
-    let pixels = u64::from(width) * u64::from(height);
     let (color, _) = reader.output_color_type();
-    match color {
-        ColorType::Grayscale => limits.check(Limit::DecodedBytes, pixels * 4)?,
-        ColorType::GrayscaleAlpha => limits.check(Limit::DecodedBytes, pixels * 6)?,
-        ColorType::Rgb | ColorType::Rgba | ColorType::Indexed => {}
-    }
+    let pixels = u64::from(width) * u64::from(height);
+    let widened = match color {
+        ColorType::Grayscale => pixels * 3,
+        ColorType::GrayscaleAlpha => pixels * 4,
+        ColorType::Rgb | ColorType::Rgba | ColorType::Indexed => 0,
+    };
+    // The profile is stored compressed, and held by the reader and as a copy.
+    let profile = reader
+        .info()
+        .icc_profile
+        .as_ref()
+        .map_or(0, |profile| profile.len() as u64 * 2);
+    limits.check(Limit::DecodedBytes, size as u64 + widened + profile)?;
 
     let mut samples = vec![0; size];
     reader.next_frame(&mut samples).map_err(error)?;
