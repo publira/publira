@@ -64,4 +64,21 @@ describe("checkLegalPageAgreementAction", () => {
       checkLegalPageAgreementAction(tenantId, "en")
     ).resolves.toBeNull();
   });
+
+  it.each([
+    ["a tenant ID that is not one", "TENANT001", "en"],
+    ["a locale the site does not serve", tenantId, "xx"],
+  ])(
+    "answers null without a read for %s",
+    async (_label, boundTenantId, boundLocale) => {
+      const { checkLegalPageAgreementAction } =
+        await import("./legal-page-agreement-actions");
+
+      await expect(
+        checkLegalPageAgreementAction(boundTenantId, boundLocale)
+      ).resolves.toBeNull();
+      expect(mockResolveAccessToken).not.toHaveBeenCalled();
+      expect(mockReadLegalPageAgreementExemptPaths).not.toHaveBeenCalled();
+    }
+  );
 });

@@ -50,6 +50,8 @@ vi.mock("./tenant", () => ({
   getTenantDefaultLocale: () => "ja",
 }));
 
+const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+
 describe("logoutAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -60,10 +62,10 @@ describe("logoutAction", () => {
   it("Revoke upstream to clear cookies and redirect to login", async () => {
     const { logoutAction } = await import("./logout-action");
 
-    await logoutAction("TENANT001", "ja");
+    await logoutAction(tenantId, "ja");
 
     expect(mockResolveAccessToken).toHaveBeenCalledOnce();
-    expect(mockLogoutPublic).toHaveBeenCalledWith("tok_abc", "TENANT001");
+    expect(mockLogoutPublic).toHaveBeenCalledWith("tok_abc", tenantId);
     expect(mockDeleteCookie).toHaveBeenCalledWith({
       name: "publira_web_storefront_auth",
       path: "/",
@@ -80,7 +82,7 @@ describe("logoutAction", () => {
 
     const { logoutAction } = await import("./logout-action");
 
-    await logoutAction("TENANT001", "en");
+    await logoutAction(tenantId, "en");
 
     expect(mockDeleteCookie).toHaveBeenCalledWith({
       name: "publira_web_storefront_auth",
@@ -92,6 +94,25 @@ describe("logoutAction", () => {
     );
     expect(mockRedirect).toHaveBeenCalledWith("/en/login");
   });
+
+  it.each([
+    ["a tenant ID that is not one", "TENANT001", "en"],
+    ["a locale the site does not serve", tenantId, "xx"],
+    ["an address in place of the locale", tenantId, "/evil.example"],
+  ])(
+    "neither calls the API nor redirects for %s",
+    async (_label, boundTenantId, boundLocale) => {
+      const { logoutAction } = await import("./logout-action");
+
+      await expect(
+        logoutAction(boundTenantId, boundLocale)
+      ).resolves.toBeUndefined();
+      expect(mockResolveAccessToken).not.toHaveBeenCalled();
+      expect(mockLogoutPublic).not.toHaveBeenCalled();
+      expect(mockDeleteCookie).not.toHaveBeenCalled();
+      expect(mockRedirect).not.toHaveBeenCalled();
+    }
+  );
 });
 
 describe("a request from another origin", () => {
@@ -108,7 +129,7 @@ describe("a request from another origin", () => {
 
     const { logoutAction } = await import("./logout-action");
 
-    await expect(logoutAction("TENANT001", "en")).rejects.toThrow(
+    await expect(logoutAction(tenantId, "en")).rejects.toThrow(
       "cross-origin request"
     );
     expect(mockResolveAccessToken).not.toHaveBeenCalled();
