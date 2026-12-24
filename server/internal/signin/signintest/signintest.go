@@ -1,6 +1,6 @@
-// Package signintest stands in for Apple and Google in tests: a provider that
-// publishes a key set and signs ID tokens with it, and a recorder of the calls
-// the worker makes to Apple's token endpoints.
+// Package signintest stands in for the sign-in providers in tests: a provider
+// that publishes a key set and signs ID tokens with it, and a recorder of the
+// calls the worker makes to Apple's token endpoints.
 package signintest
 
 import (
@@ -13,6 +13,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"encoding/pem"
+	"maps"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
@@ -36,6 +37,13 @@ type Provider struct {
 
 func NewProvider(t testing.TB) *Provider {
 	t.Helper()
+	return NewProviderWithKeyIssuer(t, "")
+}
+
+// NewProviderWithKeyIssuer is a [NewProvider] whose key set names keyIssuer as
+// the issuer of its key, as Microsoft's does.
+func NewProviderWithKeyIssuer(t testing.TB, keyIssuer string) *Provider {
+	t.Helper()
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
 		t.Fatalf("generate the provider key: %v", err)
@@ -43,14 +51,18 @@ func NewProvider(t testing.TB) *Provider {
 	p := &Provider{key: key}
 	p.server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{"keys": []map[string]string{{
+		jwk := map[string]string{
 			"kty": "RSA",
 			"kid": KeyID,
 			"alg": "RS256",
 			"use": "sig",
 			"n":   base64.RawURLEncoding.EncodeToString(key.N.Bytes()),
 			"e":   base64.RawURLEncoding.EncodeToString(big.NewInt(int64(key.E)).Bytes()),
-		}}})
+		}
+		if keyIssuer != "" {
+			jwk["issuer"] = keyIssuer
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"keys": []map[string]string{jwk}})
 	}))
 	t.Cleanup(p.server.Close)
 	return p
@@ -79,6 +91,9 @@ type Token struct {
 	// KeyID replaces the kid the token names, for a token naming a key the
 	// provider does not publish.
 	KeyID string
+	// Claims are written beside the ones above, for those one provider alone
+	// issues.
+	Claims map[string]any
 }
 
 // Sign issues token, signed with the provider's key.
@@ -112,6 +127,7 @@ func (p *Provider) Sign(t testing.TB, token Token) string {
 			claims[name] = value
 		}
 	}
+	maps.Copy(claims, token.Claims)
 	var signingMethod jwt.SigningMethod = jwt.SigningMethodRS256
 	if token.SigningMethod != "" {
 		signingMethod = jwt.GetSigningMethod(token.SigningMethod)
@@ -153,9 +169,33 @@ func PrivateKeyPEM(t testing.TB) string {
 	return string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}))
 }
 
-// Verifier checks tokens against apple's and google's key sets.
-func Verifier(apple, google *Provider) *signin.Verifier {
-	return signin.NewVerifier(signin.VerifierConfig{AppleKeysURL: apple.KeysURL(), GoogleKeysURL: google.KeysURL()})
+// Verifier checks tokens against the key sets of the three providers.
+func Verifier(apple, google, microsoft *Provider) *signin.Verifier {
+	return signin.NewVerifier(signin.VerifierConfig{
+		AppleKeysURL:     apple.KeysURL(),
+		GoogleKeysURL:    google.KeysURL(),
+		MicrosoftKeysURL: microsoft.KeysURL(),
+	})
+}
+
+// MicrosoftToken is what Microsoft says of the account objectID in the
+// directory tenantID to the app registration clientID. Its sub is one the
+// registration alone is given, and it vouches for the address where
+// domainOwnerVerified is set.
+func MicrosoftToken(clientID, tenantID, objectID, email string, domainOwnerVerified bool, nonce string) Token {
+	claims := map[string]any{"tid": tenantID, "oid": objectID, "ver": "2.0"}
+	if domainOwnerVerified {
+		claims["xms_edov"] = true
+	}
+	return Token{
+		Issuer:   "https://login.microsoftonline.com/" + tenantID + "/v2.0",
+		Subject:  "sub-of-" + objectID + "-for-" + clientID,
+		Audience: clientID,
+		Email:    email,
+		Name:     "Microsoft Reader",
+		Nonce:    nonce,
+		Claims:   claims,
+	}
 }
 
 // Exchange is one code the worker traded.

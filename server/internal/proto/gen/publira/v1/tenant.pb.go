@@ -374,8 +374,11 @@ type GetTenantResponse struct {
 	// one of them in its `provider` field, which it may leave empty while there
 	// is only one that can sell what it is for.
 	PaymentProviders []*TenantPaymentProvider `protobuf:"bytes,32,rep,name=payment_providers,json=paymentProviders,proto3" json:"payment_providers,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// Sign in with Microsoft, absent on the terms apple_sign_in and
+	// google_sign_in are.
+	MicrosoftSignIn *TenantMicrosoftSignIn `protobuf:"bytes,33,opt,name=microsoft_sign_in,json=microsoftSignIn,proto3" json:"microsoft_sign_in,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *GetTenantResponse) Reset() {
@@ -618,6 +621,13 @@ func (x *GetTenantResponse) GetPaymentProviders() []*TenantPaymentProvider {
 	return nil
 }
 
+func (x *GetTenantResponse) GetMicrosoftSignIn() *TenantMicrosoftSignIn {
+	if x != nil {
+		return x.MicrosoftSignIn
+	}
+	return nil
+}
+
 // A web payment provider a reader can pay a tenant through.
 type TenantPaymentProvider struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -854,6 +864,53 @@ func (x *TenantGoogleSignIn) GetIosClientId() string {
 	return ""
 }
 
+// How a client signs a reader in with Microsoft.
+type TenantMicrosoftSignIn struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The application (client) ID the storefront and the app sign in with. Never
+	// empty.
+	ClientId      string `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TenantMicrosoftSignIn) Reset() {
+	*x = TenantMicrosoftSignIn{}
+	mi := &file_publira_v1_tenant_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TenantMicrosoftSignIn) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TenantMicrosoftSignIn) ProtoMessage() {}
+
+func (x *TenantMicrosoftSignIn) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_v1_tenant_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TenantMicrosoftSignIn.ProtoReflect.Descriptor instead.
+func (*TenantMicrosoftSignIn) Descriptor() ([]byte, []int) {
+	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *TenantMicrosoftSignIn) GetClientId() string {
+	if x != nil {
+		return x.ClientId
+	}
+	return ""
+}
+
 type GetTenantReaderIconPolicyRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Tenant        *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
@@ -863,7 +920,7 @@ type GetTenantReaderIconPolicyRequest struct {
 
 func (x *GetTenantReaderIconPolicyRequest) Reset() {
 	*x = GetTenantReaderIconPolicyRequest{}
-	mi := &file_publira_v1_tenant_proto_msgTypes[9]
+	mi := &file_publira_v1_tenant_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -875,7 +932,7 @@ func (x *GetTenantReaderIconPolicyRequest) String() string {
 func (*GetTenantReaderIconPolicyRequest) ProtoMessage() {}
 
 func (x *GetTenantReaderIconPolicyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_tenant_proto_msgTypes[9]
+	mi := &file_publira_v1_tenant_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -888,7 +945,7 @@ func (x *GetTenantReaderIconPolicyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTenantReaderIconPolicyRequest.ProtoReflect.Descriptor instead.
 func (*GetTenantReaderIconPolicyRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{9}
+	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetTenantReaderIconPolicyRequest) GetTenant() *v1.TenantContext {
@@ -916,7 +973,7 @@ type GetTenantReaderIconPolicyResponse struct {
 
 func (x *GetTenantReaderIconPolicyResponse) Reset() {
 	*x = GetTenantReaderIconPolicyResponse{}
-	mi := &file_publira_v1_tenant_proto_msgTypes[10]
+	mi := &file_publira_v1_tenant_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -928,7 +985,7 @@ func (x *GetTenantReaderIconPolicyResponse) String() string {
 func (*GetTenantReaderIconPolicyResponse) ProtoMessage() {}
 
 func (x *GetTenantReaderIconPolicyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_tenant_proto_msgTypes[10]
+	mi := &file_publira_v1_tenant_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -941,7 +998,7 @@ func (x *GetTenantReaderIconPolicyResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use GetTenantReaderIconPolicyResponse.ProtoReflect.Descriptor instead.
 func (*GetTenantReaderIconPolicyResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{10}
+	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GetTenantReaderIconPolicyResponse) GetPolicy() v1.ReaderIconPolicy {
@@ -967,7 +1024,7 @@ type GetTenantMobileAppAssociationRequest struct {
 
 func (x *GetTenantMobileAppAssociationRequest) Reset() {
 	*x = GetTenantMobileAppAssociationRequest{}
-	mi := &file_publira_v1_tenant_proto_msgTypes[11]
+	mi := &file_publira_v1_tenant_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -979,7 +1036,7 @@ func (x *GetTenantMobileAppAssociationRequest) String() string {
 func (*GetTenantMobileAppAssociationRequest) ProtoMessage() {}
 
 func (x *GetTenantMobileAppAssociationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_tenant_proto_msgTypes[11]
+	mi := &file_publira_v1_tenant_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -992,7 +1049,7 @@ func (x *GetTenantMobileAppAssociationRequest) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use GetTenantMobileAppAssociationRequest.ProtoReflect.Descriptor instead.
 func (*GetTenantMobileAppAssociationRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{11}
+	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *GetTenantMobileAppAssociationRequest) GetTenant() *v1.TenantContext {
@@ -1015,7 +1072,7 @@ type TenantAndroidAppAssociation struct {
 
 func (x *TenantAndroidAppAssociation) Reset() {
 	*x = TenantAndroidAppAssociation{}
-	mi := &file_publira_v1_tenant_proto_msgTypes[12]
+	mi := &file_publira_v1_tenant_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1027,7 +1084,7 @@ func (x *TenantAndroidAppAssociation) String() string {
 func (*TenantAndroidAppAssociation) ProtoMessage() {}
 
 func (x *TenantAndroidAppAssociation) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_tenant_proto_msgTypes[12]
+	mi := &file_publira_v1_tenant_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1040,7 +1097,7 @@ func (x *TenantAndroidAppAssociation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TenantAndroidAppAssociation.ProtoReflect.Descriptor instead.
 func (*TenantAndroidAppAssociation) Descriptor() ([]byte, []int) {
-	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{12}
+	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *TenantAndroidAppAssociation) GetApplicationId() string {
@@ -1069,7 +1126,7 @@ type TenantIosAppAssociation struct {
 
 func (x *TenantIosAppAssociation) Reset() {
 	*x = TenantIosAppAssociation{}
-	mi := &file_publira_v1_tenant_proto_msgTypes[13]
+	mi := &file_publira_v1_tenant_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1081,7 +1138,7 @@ func (x *TenantIosAppAssociation) String() string {
 func (*TenantIosAppAssociation) ProtoMessage() {}
 
 func (x *TenantIosAppAssociation) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_tenant_proto_msgTypes[13]
+	mi := &file_publira_v1_tenant_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1094,7 +1151,7 @@ func (x *TenantIosAppAssociation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TenantIosAppAssociation.ProtoReflect.Descriptor instead.
 func (*TenantIosAppAssociation) Descriptor() ([]byte, []int) {
-	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{13}
+	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *TenantIosAppAssociation) GetTeamId() string {
@@ -1123,7 +1180,7 @@ type GetTenantMobileAppAssociationResponse struct {
 
 func (x *GetTenantMobileAppAssociationResponse) Reset() {
 	*x = GetTenantMobileAppAssociationResponse{}
-	mi := &file_publira_v1_tenant_proto_msgTypes[14]
+	mi := &file_publira_v1_tenant_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1135,7 +1192,7 @@ func (x *GetTenantMobileAppAssociationResponse) String() string {
 func (*GetTenantMobileAppAssociationResponse) ProtoMessage() {}
 
 func (x *GetTenantMobileAppAssociationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_tenant_proto_msgTypes[14]
+	mi := &file_publira_v1_tenant_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1148,7 +1205,7 @@ func (x *GetTenantMobileAppAssociationResponse) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use GetTenantMobileAppAssociationResponse.ProtoReflect.Descriptor instead.
 func (*GetTenantMobileAppAssociationResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{14}
+	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *GetTenantMobileAppAssociationResponse) GetAndroid() *TenantAndroidAppAssociation {
@@ -1174,7 +1231,7 @@ type GetTenantAnalyticsSettingsRequest struct {
 
 func (x *GetTenantAnalyticsSettingsRequest) Reset() {
 	*x = GetTenantAnalyticsSettingsRequest{}
-	mi := &file_publira_v1_tenant_proto_msgTypes[15]
+	mi := &file_publira_v1_tenant_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1186,7 +1243,7 @@ func (x *GetTenantAnalyticsSettingsRequest) String() string {
 func (*GetTenantAnalyticsSettingsRequest) ProtoMessage() {}
 
 func (x *GetTenantAnalyticsSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_tenant_proto_msgTypes[15]
+	mi := &file_publira_v1_tenant_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1199,7 +1256,7 @@ func (x *GetTenantAnalyticsSettingsRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use GetTenantAnalyticsSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetTenantAnalyticsSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{15}
+	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *GetTenantAnalyticsSettingsRequest) GetTenant() *v1.TenantContext {
@@ -1235,7 +1292,7 @@ type TenantGoogleTag struct {
 
 func (x *TenantGoogleTag) Reset() {
 	*x = TenantGoogleTag{}
-	mi := &file_publira_v1_tenant_proto_msgTypes[16]
+	mi := &file_publira_v1_tenant_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1247,7 +1304,7 @@ func (x *TenantGoogleTag) String() string {
 func (*TenantGoogleTag) ProtoMessage() {}
 
 func (x *TenantGoogleTag) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_tenant_proto_msgTypes[16]
+	mi := &file_publira_v1_tenant_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1260,7 +1317,7 @@ func (x *TenantGoogleTag) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TenantGoogleTag.ProtoReflect.Descriptor instead.
 func (*TenantGoogleTag) Descriptor() ([]byte, []int) {
-	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{16}
+	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *TenantGoogleTag) GetGa4MeasurementId() string {
@@ -1320,7 +1377,7 @@ type TenantSiteVerification struct {
 
 func (x *TenantSiteVerification) Reset() {
 	*x = TenantSiteVerification{}
-	mi := &file_publira_v1_tenant_proto_msgTypes[17]
+	mi := &file_publira_v1_tenant_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1332,7 +1389,7 @@ func (x *TenantSiteVerification) String() string {
 func (*TenantSiteVerification) ProtoMessage() {}
 
 func (x *TenantSiteVerification) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_tenant_proto_msgTypes[17]
+	mi := &file_publira_v1_tenant_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1345,7 +1402,7 @@ func (x *TenantSiteVerification) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TenantSiteVerification.ProtoReflect.Descriptor instead.
 func (*TenantSiteVerification) Descriptor() ([]byte, []int) {
-	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{17}
+	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *TenantSiteVerification) GetGoogleSiteVerification() string {
@@ -1377,7 +1434,7 @@ type GetTenantAnalyticsSettingsResponse struct {
 
 func (x *GetTenantAnalyticsSettingsResponse) Reset() {
 	*x = GetTenantAnalyticsSettingsResponse{}
-	mi := &file_publira_v1_tenant_proto_msgTypes[18]
+	mi := &file_publira_v1_tenant_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1389,7 +1446,7 @@ func (x *GetTenantAnalyticsSettingsResponse) String() string {
 func (*GetTenantAnalyticsSettingsResponse) ProtoMessage() {}
 
 func (x *GetTenantAnalyticsSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_tenant_proto_msgTypes[18]
+	mi := &file_publira_v1_tenant_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1402,7 +1459,7 @@ func (x *GetTenantAnalyticsSettingsResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use GetTenantAnalyticsSettingsResponse.ProtoReflect.Descriptor instead.
 func (*GetTenantAnalyticsSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{18}
+	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *GetTenantAnalyticsSettingsResponse) GetGoogleTag() *TenantGoogleTag {
@@ -1435,7 +1492,7 @@ type GetTenantCrawlerSettingsRequest struct {
 
 func (x *GetTenantCrawlerSettingsRequest) Reset() {
 	*x = GetTenantCrawlerSettingsRequest{}
-	mi := &file_publira_v1_tenant_proto_msgTypes[19]
+	mi := &file_publira_v1_tenant_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1447,7 +1504,7 @@ func (x *GetTenantCrawlerSettingsRequest) String() string {
 func (*GetTenantCrawlerSettingsRequest) ProtoMessage() {}
 
 func (x *GetTenantCrawlerSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_tenant_proto_msgTypes[19]
+	mi := &file_publira_v1_tenant_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1460,7 +1517,7 @@ func (x *GetTenantCrawlerSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTenantCrawlerSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetTenantCrawlerSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{19}
+	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *GetTenantCrawlerSettingsRequest) GetTenant() *v1.TenantContext {
@@ -1490,7 +1547,7 @@ type GetTenantCrawlerSettingsResponse struct {
 
 func (x *GetTenantCrawlerSettingsResponse) Reset() {
 	*x = GetTenantCrawlerSettingsResponse{}
-	mi := &file_publira_v1_tenant_proto_msgTypes[20]
+	mi := &file_publira_v1_tenant_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1502,7 +1559,7 @@ func (x *GetTenantCrawlerSettingsResponse) String() string {
 func (*GetTenantCrawlerSettingsResponse) ProtoMessage() {}
 
 func (x *GetTenantCrawlerSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_tenant_proto_msgTypes[20]
+	mi := &file_publira_v1_tenant_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1515,7 +1572,7 @@ func (x *GetTenantCrawlerSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTenantCrawlerSettingsResponse.ProtoReflect.Descriptor instead.
 func (*GetTenantCrawlerSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{20}
+	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *GetTenantCrawlerSettingsResponse) GetExcludedUserAgents() []string {
@@ -1541,7 +1598,7 @@ type GetTenantAppSupportRequest struct {
 
 func (x *GetTenantAppSupportRequest) Reset() {
 	*x = GetTenantAppSupportRequest{}
-	mi := &file_publira_v1_tenant_proto_msgTypes[21]
+	mi := &file_publira_v1_tenant_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1553,7 +1610,7 @@ func (x *GetTenantAppSupportRequest) String() string {
 func (*GetTenantAppSupportRequest) ProtoMessage() {}
 
 func (x *GetTenantAppSupportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_tenant_proto_msgTypes[21]
+	mi := &file_publira_v1_tenant_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1566,7 +1623,7 @@ func (x *GetTenantAppSupportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTenantAppSupportRequest.ProtoReflect.Descriptor instead.
 func (*GetTenantAppSupportRequest) Descriptor() ([]byte, []int) {
-	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{21}
+	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *GetTenantAppSupportRequest) GetTenant() *v1.TenantContext {
@@ -1605,7 +1662,7 @@ type GetTenantAppSupportResponse struct {
 
 func (x *GetTenantAppSupportResponse) Reset() {
 	*x = GetTenantAppSupportResponse{}
-	mi := &file_publira_v1_tenant_proto_msgTypes[22]
+	mi := &file_publira_v1_tenant_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1617,7 +1674,7 @@ func (x *GetTenantAppSupportResponse) String() string {
 func (*GetTenantAppSupportResponse) ProtoMessage() {}
 
 func (x *GetTenantAppSupportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_v1_tenant_proto_msgTypes[22]
+	mi := &file_publira_v1_tenant_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1630,7 +1687,7 @@ func (x *GetTenantAppSupportResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTenantAppSupportResponse.ProtoReflect.Descriptor instead.
 func (*GetTenantAppSupportResponse) Descriptor() ([]byte, []int) {
-	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{22}
+	return file_publira_v1_tenant_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *GetTenantAppSupportResponse) GetInstallRelease() string {
@@ -1668,7 +1725,7 @@ const file_publira_v1_tenant_proto_rawDesc = "" +
 	"\x1bGetTenantLegalPagesResponse\x12:\n" +
 	"\n" +
 	"terms_page\x18\x01 \x01(\v2\x1b.publira.v1.TenantLegalPageR\ttermsPage\x12>\n" +
-	"\fprivacy_page\x18\x02 \x01(\v2\x1b.publira.v1.TenantLegalPageR\vprivacyPage\"\xd1\f\n" +
+	"\fprivacy_page\x18\x02 \x01(\v2\x1b.publira.v1.TenantLegalPageR\vprivacyPage\"\xa0\r\n" +
 	"\x11GetTenantResponse\x12(\n" +
 	"\x10tenant_public_id\x18\x01 \x01(\tR\x0etenantPublicId\x12\x1f\n" +
 	"\vtenant_name\x18\x02 \x01(\tR\n" +
@@ -1704,7 +1761,8 @@ const file_publira_v1_tenant_proto_rawDesc = "" +
 	"\x15creator_pages_enabled\x18\x1d \x01(\bR\x13creatorPagesEnabled\x12:\n" +
 	"\ainvoice\x18\x1e \x01(\v2 .publira.v1.TenantInvoiceDetailsR\ainvoice\x126\n" +
 	"\x17accepts_promotion_codes\x18\x1f \x01(\bR\x15acceptsPromotionCodes\x12N\n" +
-	"\x11payment_providers\x18  \x03(\v2!.publira.v1.TenantPaymentProviderR\x10paymentProvidersJ\x04\b\x10\x10\x11J\x04\b\x11\x10\x12R\n" +
+	"\x11payment_providers\x18  \x03(\v2!.publira.v1.TenantPaymentProviderR\x10paymentProviders\x12M\n" +
+	"\x11microsoft_sign_in\x18! \x01(\v2!.publira.v1.TenantMicrosoftSignInR\x0fmicrosoftSignInJ\x04\b\x10\x10\x11J\x04\b\x11\x10\x12R\n" +
 	"terms_pageR\fprivacy_page\"p\n" +
 	"\x15TenantPaymentProvider\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
@@ -1722,7 +1780,9 @@ const file_publira_v1_tenant_proto_rawDesc = "" +
 	"servicesId\"\\\n" +
 	"\x12TenantGoogleSignIn\x12\"\n" +
 	"\rweb_client_id\x18\x01 \x01(\tR\vwebClientId\x12\"\n" +
-	"\rios_client_id\x18\x02 \x01(\tR\viosClientId\"[\n" +
+	"\rios_client_id\x18\x02 \x01(\tR\viosClientId\"4\n" +
+	"\x15TenantMicrosoftSignIn\x12\x1b\n" +
+	"\tclient_id\x18\x01 \x01(\tR\bclientId\"[\n" +
 	" GetTenantReaderIconPolicyRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\"\x9d\x01\n" +
 	"!GetTenantReaderIconPolicyResponse\x12:\n" +
@@ -1787,7 +1847,7 @@ func file_publira_v1_tenant_proto_rawDescGZIP() []byte {
 	return file_publira_v1_tenant_proto_rawDescData
 }
 
-var file_publira_v1_tenant_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_publira_v1_tenant_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
 var file_publira_v1_tenant_proto_goTypes = []any{
 	(*GetTenantRequest)(nil),                      // 0: publira.v1.GetTenantRequest
 	(*GetTenantLegalPagesRequest)(nil),            // 1: publira.v1.GetTenantLegalPagesRequest
@@ -1798,79 +1858,81 @@ var file_publira_v1_tenant_proto_goTypes = []any{
 	(*TenantInvoiceDetails)(nil),                  // 6: publira.v1.TenantInvoiceDetails
 	(*TenantAppleSignIn)(nil),                     // 7: publira.v1.TenantAppleSignIn
 	(*TenantGoogleSignIn)(nil),                    // 8: publira.v1.TenantGoogleSignIn
-	(*GetTenantReaderIconPolicyRequest)(nil),      // 9: publira.v1.GetTenantReaderIconPolicyRequest
-	(*GetTenantReaderIconPolicyResponse)(nil),     // 10: publira.v1.GetTenantReaderIconPolicyResponse
-	(*GetTenantMobileAppAssociationRequest)(nil),  // 11: publira.v1.GetTenantMobileAppAssociationRequest
-	(*TenantAndroidAppAssociation)(nil),           // 12: publira.v1.TenantAndroidAppAssociation
-	(*TenantIosAppAssociation)(nil),               // 13: publira.v1.TenantIosAppAssociation
-	(*GetTenantMobileAppAssociationResponse)(nil), // 14: publira.v1.GetTenantMobileAppAssociationResponse
-	(*GetTenantAnalyticsSettingsRequest)(nil),     // 15: publira.v1.GetTenantAnalyticsSettingsRequest
-	(*TenantGoogleTag)(nil),                       // 16: publira.v1.TenantGoogleTag
-	(*TenantSiteVerification)(nil),                // 17: publira.v1.TenantSiteVerification
-	(*GetTenantAnalyticsSettingsResponse)(nil),    // 18: publira.v1.GetTenantAnalyticsSettingsResponse
-	(*GetTenantCrawlerSettingsRequest)(nil),       // 19: publira.v1.GetTenantCrawlerSettingsRequest
-	(*GetTenantCrawlerSettingsResponse)(nil),      // 20: publira.v1.GetTenantCrawlerSettingsResponse
-	(*GetTenantAppSupportRequest)(nil),            // 21: publira.v1.GetTenantAppSupportRequest
-	(*GetTenantAppSupportResponse)(nil),           // 22: publira.v1.GetTenantAppSupportResponse
-	(*v1.TenantContext)(nil),                      // 23: publira.types.v1.TenantContext
-	(*v1.TenantTheme)(nil),                        // 24: publira.types.v1.TenantTheme
-	(v1.CommentMode)(0),                           // 25: publira.types.v1.CommentMode
-	(v1.AgeVerification)(0),                       // 26: publira.types.v1.AgeVerification
-	(v1.AppPurchaseRoute)(0),                      // 27: publira.types.v1.AppPurchaseRoute
-	(*v1.TenantBrandMark)(nil),                    // 28: publira.types.v1.TenantBrandMark
-	(*v1.TenantThemePalette)(nil),                 // 29: publira.types.v1.TenantThemePalette
-	(v1.ReaderIconPolicy)(0),                      // 30: publira.types.v1.ReaderIconPolicy
-	(*v1.ReaderIconPreset)(nil),                   // 31: publira.types.v1.ReaderIconPreset
-	(v1.GoogleTagServingMode)(0),                  // 32: publira.types.v1.GoogleTagServingMode
-	(v1.GoogleTagConsentMode)(0),                  // 33: publira.types.v1.GoogleTagConsentMode
+	(*TenantMicrosoftSignIn)(nil),                 // 9: publira.v1.TenantMicrosoftSignIn
+	(*GetTenantReaderIconPolicyRequest)(nil),      // 10: publira.v1.GetTenantReaderIconPolicyRequest
+	(*GetTenantReaderIconPolicyResponse)(nil),     // 11: publira.v1.GetTenantReaderIconPolicyResponse
+	(*GetTenantMobileAppAssociationRequest)(nil),  // 12: publira.v1.GetTenantMobileAppAssociationRequest
+	(*TenantAndroidAppAssociation)(nil),           // 13: publira.v1.TenantAndroidAppAssociation
+	(*TenantIosAppAssociation)(nil),               // 14: publira.v1.TenantIosAppAssociation
+	(*GetTenantMobileAppAssociationResponse)(nil), // 15: publira.v1.GetTenantMobileAppAssociationResponse
+	(*GetTenantAnalyticsSettingsRequest)(nil),     // 16: publira.v1.GetTenantAnalyticsSettingsRequest
+	(*TenantGoogleTag)(nil),                       // 17: publira.v1.TenantGoogleTag
+	(*TenantSiteVerification)(nil),                // 18: publira.v1.TenantSiteVerification
+	(*GetTenantAnalyticsSettingsResponse)(nil),    // 19: publira.v1.GetTenantAnalyticsSettingsResponse
+	(*GetTenantCrawlerSettingsRequest)(nil),       // 20: publira.v1.GetTenantCrawlerSettingsRequest
+	(*GetTenantCrawlerSettingsResponse)(nil),      // 21: publira.v1.GetTenantCrawlerSettingsResponse
+	(*GetTenantAppSupportRequest)(nil),            // 22: publira.v1.GetTenantAppSupportRequest
+	(*GetTenantAppSupportResponse)(nil),           // 23: publira.v1.GetTenantAppSupportResponse
+	(*v1.TenantContext)(nil),                      // 24: publira.types.v1.TenantContext
+	(*v1.TenantTheme)(nil),                        // 25: publira.types.v1.TenantTheme
+	(v1.CommentMode)(0),                           // 26: publira.types.v1.CommentMode
+	(v1.AgeVerification)(0),                       // 27: publira.types.v1.AgeVerification
+	(v1.AppPurchaseRoute)(0),                      // 28: publira.types.v1.AppPurchaseRoute
+	(*v1.TenantBrandMark)(nil),                    // 29: publira.types.v1.TenantBrandMark
+	(*v1.TenantThemePalette)(nil),                 // 30: publira.types.v1.TenantThemePalette
+	(v1.ReaderIconPolicy)(0),                      // 31: publira.types.v1.ReaderIconPolicy
+	(*v1.ReaderIconPreset)(nil),                   // 32: publira.types.v1.ReaderIconPreset
+	(v1.GoogleTagServingMode)(0),                  // 33: publira.types.v1.GoogleTagServingMode
+	(v1.GoogleTagConsentMode)(0),                  // 34: publira.types.v1.GoogleTagConsentMode
 }
 var file_publira_v1_tenant_proto_depIdxs = []int32{
-	23, // 0: publira.v1.GetTenantRequest.tenant:type_name -> publira.types.v1.TenantContext
-	23, // 1: publira.v1.GetTenantLegalPagesRequest.tenant:type_name -> publira.types.v1.TenantContext
+	24, // 0: publira.v1.GetTenantRequest.tenant:type_name -> publira.types.v1.TenantContext
+	24, // 1: publira.v1.GetTenantLegalPagesRequest.tenant:type_name -> publira.types.v1.TenantContext
 	2,  // 2: publira.v1.GetTenantLegalPagesResponse.terms_page:type_name -> publira.v1.TenantLegalPage
 	2,  // 3: publira.v1.GetTenantLegalPagesResponse.privacy_page:type_name -> publira.v1.TenantLegalPage
-	24, // 4: publira.v1.GetTenantResponse.theme:type_name -> publira.types.v1.TenantTheme
-	25, // 5: publira.v1.GetTenantResponse.comment_mode:type_name -> publira.types.v1.CommentMode
-	26, // 6: publira.v1.GetTenantResponse.age_verification:type_name -> publira.types.v1.AgeVerification
-	27, // 7: publira.v1.GetTenantResponse.app_purchase_route:type_name -> publira.types.v1.AppPurchaseRoute
+	25, // 4: publira.v1.GetTenantResponse.theme:type_name -> publira.types.v1.TenantTheme
+	26, // 5: publira.v1.GetTenantResponse.comment_mode:type_name -> publira.types.v1.CommentMode
+	27, // 6: publira.v1.GetTenantResponse.age_verification:type_name -> publira.types.v1.AgeVerification
+	28, // 7: publira.v1.GetTenantResponse.app_purchase_route:type_name -> publira.types.v1.AppPurchaseRoute
 	7,  // 8: publira.v1.GetTenantResponse.apple_sign_in:type_name -> publira.v1.TenantAppleSignIn
 	8,  // 9: publira.v1.GetTenantResponse.google_sign_in:type_name -> publira.v1.TenantGoogleSignIn
-	28, // 10: publira.v1.GetTenantResponse.brand_marks:type_name -> publira.types.v1.TenantBrandMark
-	29, // 11: publira.v1.GetTenantResponse.dark_theme:type_name -> publira.types.v1.TenantThemePalette
+	29, // 10: publira.v1.GetTenantResponse.brand_marks:type_name -> publira.types.v1.TenantBrandMark
+	30, // 11: publira.v1.GetTenantResponse.dark_theme:type_name -> publira.types.v1.TenantThemePalette
 	6,  // 12: publira.v1.GetTenantResponse.invoice:type_name -> publira.v1.TenantInvoiceDetails
 	5,  // 13: publira.v1.GetTenantResponse.payment_providers:type_name -> publira.v1.TenantPaymentProvider
-	23, // 14: publira.v1.GetTenantReaderIconPolicyRequest.tenant:type_name -> publira.types.v1.TenantContext
-	30, // 15: publira.v1.GetTenantReaderIconPolicyResponse.policy:type_name -> publira.types.v1.ReaderIconPolicy
-	31, // 16: publira.v1.GetTenantReaderIconPolicyResponse.presets:type_name -> publira.types.v1.ReaderIconPreset
-	23, // 17: publira.v1.GetTenantMobileAppAssociationRequest.tenant:type_name -> publira.types.v1.TenantContext
-	12, // 18: publira.v1.GetTenantMobileAppAssociationResponse.android:type_name -> publira.v1.TenantAndroidAppAssociation
-	13, // 19: publira.v1.GetTenantMobileAppAssociationResponse.ios:type_name -> publira.v1.TenantIosAppAssociation
-	23, // 20: publira.v1.GetTenantAnalyticsSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	32, // 21: publira.v1.TenantGoogleTag.serving_mode:type_name -> publira.types.v1.GoogleTagServingMode
-	33, // 22: publira.v1.TenantGoogleTag.consent_mode:type_name -> publira.types.v1.GoogleTagConsentMode
-	16, // 23: publira.v1.GetTenantAnalyticsSettingsResponse.google_tag:type_name -> publira.v1.TenantGoogleTag
-	17, // 24: publira.v1.GetTenantAnalyticsSettingsResponse.site_verification:type_name -> publira.v1.TenantSiteVerification
-	23, // 25: publira.v1.GetTenantCrawlerSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	23, // 26: publira.v1.GetTenantAppSupportRequest.tenant:type_name -> publira.types.v1.TenantContext
-	0,  // 27: publira.v1.TenantService.GetTenant:input_type -> publira.v1.GetTenantRequest
-	1,  // 28: publira.v1.TenantService.GetTenantLegalPages:input_type -> publira.v1.GetTenantLegalPagesRequest
-	11, // 29: publira.v1.TenantService.GetTenantMobileAppAssociation:input_type -> publira.v1.GetTenantMobileAppAssociationRequest
-	9,  // 30: publira.v1.TenantService.GetTenantReaderIconPolicy:input_type -> publira.v1.GetTenantReaderIconPolicyRequest
-	15, // 31: publira.v1.TenantService.GetTenantAnalyticsSettings:input_type -> publira.v1.GetTenantAnalyticsSettingsRequest
-	19, // 32: publira.v1.TenantService.GetTenantCrawlerSettings:input_type -> publira.v1.GetTenantCrawlerSettingsRequest
-	21, // 33: publira.v1.TenantService.GetTenantAppSupport:input_type -> publira.v1.GetTenantAppSupportRequest
-	4,  // 34: publira.v1.TenantService.GetTenant:output_type -> publira.v1.GetTenantResponse
-	3,  // 35: publira.v1.TenantService.GetTenantLegalPages:output_type -> publira.v1.GetTenantLegalPagesResponse
-	14, // 36: publira.v1.TenantService.GetTenantMobileAppAssociation:output_type -> publira.v1.GetTenantMobileAppAssociationResponse
-	10, // 37: publira.v1.TenantService.GetTenantReaderIconPolicy:output_type -> publira.v1.GetTenantReaderIconPolicyResponse
-	18, // 38: publira.v1.TenantService.GetTenantAnalyticsSettings:output_type -> publira.v1.GetTenantAnalyticsSettingsResponse
-	20, // 39: publira.v1.TenantService.GetTenantCrawlerSettings:output_type -> publira.v1.GetTenantCrawlerSettingsResponse
-	22, // 40: publira.v1.TenantService.GetTenantAppSupport:output_type -> publira.v1.GetTenantAppSupportResponse
-	34, // [34:41] is the sub-list for method output_type
-	27, // [27:34] is the sub-list for method input_type
-	27, // [27:27] is the sub-list for extension type_name
-	27, // [27:27] is the sub-list for extension extendee
-	0,  // [0:27] is the sub-list for field type_name
+	9,  // 14: publira.v1.GetTenantResponse.microsoft_sign_in:type_name -> publira.v1.TenantMicrosoftSignIn
+	24, // 15: publira.v1.GetTenantReaderIconPolicyRequest.tenant:type_name -> publira.types.v1.TenantContext
+	31, // 16: publira.v1.GetTenantReaderIconPolicyResponse.policy:type_name -> publira.types.v1.ReaderIconPolicy
+	32, // 17: publira.v1.GetTenantReaderIconPolicyResponse.presets:type_name -> publira.types.v1.ReaderIconPreset
+	24, // 18: publira.v1.GetTenantMobileAppAssociationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	13, // 19: publira.v1.GetTenantMobileAppAssociationResponse.android:type_name -> publira.v1.TenantAndroidAppAssociation
+	14, // 20: publira.v1.GetTenantMobileAppAssociationResponse.ios:type_name -> publira.v1.TenantIosAppAssociation
+	24, // 21: publira.v1.GetTenantAnalyticsSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	33, // 22: publira.v1.TenantGoogleTag.serving_mode:type_name -> publira.types.v1.GoogleTagServingMode
+	34, // 23: publira.v1.TenantGoogleTag.consent_mode:type_name -> publira.types.v1.GoogleTagConsentMode
+	17, // 24: publira.v1.GetTenantAnalyticsSettingsResponse.google_tag:type_name -> publira.v1.TenantGoogleTag
+	18, // 25: publira.v1.GetTenantAnalyticsSettingsResponse.site_verification:type_name -> publira.v1.TenantSiteVerification
+	24, // 26: publira.v1.GetTenantCrawlerSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	24, // 27: publira.v1.GetTenantAppSupportRequest.tenant:type_name -> publira.types.v1.TenantContext
+	0,  // 28: publira.v1.TenantService.GetTenant:input_type -> publira.v1.GetTenantRequest
+	1,  // 29: publira.v1.TenantService.GetTenantLegalPages:input_type -> publira.v1.GetTenantLegalPagesRequest
+	12, // 30: publira.v1.TenantService.GetTenantMobileAppAssociation:input_type -> publira.v1.GetTenantMobileAppAssociationRequest
+	10, // 31: publira.v1.TenantService.GetTenantReaderIconPolicy:input_type -> publira.v1.GetTenantReaderIconPolicyRequest
+	16, // 32: publira.v1.TenantService.GetTenantAnalyticsSettings:input_type -> publira.v1.GetTenantAnalyticsSettingsRequest
+	20, // 33: publira.v1.TenantService.GetTenantCrawlerSettings:input_type -> publira.v1.GetTenantCrawlerSettingsRequest
+	22, // 34: publira.v1.TenantService.GetTenantAppSupport:input_type -> publira.v1.GetTenantAppSupportRequest
+	4,  // 35: publira.v1.TenantService.GetTenant:output_type -> publira.v1.GetTenantResponse
+	3,  // 36: publira.v1.TenantService.GetTenantLegalPages:output_type -> publira.v1.GetTenantLegalPagesResponse
+	15, // 37: publira.v1.TenantService.GetTenantMobileAppAssociation:output_type -> publira.v1.GetTenantMobileAppAssociationResponse
+	11, // 38: publira.v1.TenantService.GetTenantReaderIconPolicy:output_type -> publira.v1.GetTenantReaderIconPolicyResponse
+	19, // 39: publira.v1.TenantService.GetTenantAnalyticsSettings:output_type -> publira.v1.GetTenantAnalyticsSettingsResponse
+	21, // 40: publira.v1.TenantService.GetTenantCrawlerSettings:output_type -> publira.v1.GetTenantCrawlerSettingsResponse
+	23, // 41: publira.v1.TenantService.GetTenantAppSupport:output_type -> publira.v1.GetTenantAppSupportResponse
+	35, // [35:42] is the sub-list for method output_type
+	28, // [28:35] is the sub-list for method input_type
+	28, // [28:28] is the sub-list for extension type_name
+	28, // [28:28] is the sub-list for extension extendee
+	0,  // [0:28] is the sub-list for field type_name
 }
 
 func init() { file_publira_v1_tenant_proto_init() }
@@ -1885,7 +1947,7 @@ func file_publira_v1_tenant_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_publira_v1_tenant_proto_rawDesc), len(file_publira_v1_tenant_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   23,
+			NumMessages:   24,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

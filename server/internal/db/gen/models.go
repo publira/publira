@@ -1974,6 +1974,16 @@ type TenantInboundEmailConfig struct {
 	UpdatedAt            time.Time       `json:"updated_at"`
 }
 
+type TenantMicrosoftSignInConfig struct {
+	TenantID              uuid.UUID      `json:"tenant_id"`
+	Enabled               bool           `json:"enabled"`
+	ClientID              sql.NullString `json:"client_id"`
+	ClientSecretEncrypted sql.NullString `json:"client_secret_encrypted"`
+	ClientSecretHint      sql.NullString `json:"client_secret_hint"`
+	CreatedAt             time.Time      `json:"created_at"`
+	UpdatedAt             time.Time      `json:"updated_at"`
+}
+
 type TenantPaymentConfig struct {
 	TenantID             uuid.UUID       `json:"tenant_id"`
 	Provider             string          `json:"provider"`

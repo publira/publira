@@ -562,6 +562,8 @@ func signInProviderName(provider string) string {
 		return "Apple"
 	case signin.ProviderGoogle:
 		return "Google"
+	case signin.ProviderMicrosoft:
+		return "Microsoft"
 	default:
 		return ""
 	}

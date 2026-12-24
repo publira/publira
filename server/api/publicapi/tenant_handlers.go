@@ -189,6 +189,10 @@ func (s *apiServer) GetTenant(
 			IosClientId: signIn.Google.IOSClientID,
 		}
 	}
+	var microsoftSignIn *publirav1.TenantMicrosoftSignIn
+	if signIn.Microsoft.Ready {
+		microsoftSignIn = &publirav1.TenantMicrosoftSignIn{ClientId: signIn.Microsoft.ClientID}
+	}
 
 	// Failed rather than answered as open, which web-storefront would cache as
 	// a sign-up form the API then refuses.
@@ -239,6 +243,7 @@ func (s *apiServer) GetTenant(
 		AcceptsGooglePlayPayments: acceptsGooglePlayPayments,
 		AppleSignIn:               appleSignIn,
 		GoogleSignIn:              googleSignIn,
+		MicrosoftSignIn:           microsoftSignIn,
 		SignUpOpen:                signUp.Open,
 		SignUpClosedMessage:       signUpClosedMessage,
 		BrandMarks:                brandMarks,

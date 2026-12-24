@@ -1,6 +1,6 @@
-// Package signin signs readers in with Apple and Google: the providers a
-// tenant enables, the ID tokens they issue, and the Apple tokens the server
-// keeps so that it can revoke them.
+// Package signin signs readers in with Apple, Google, and Microsoft: the
+// providers a tenant enables, the ID tokens they issue, and the Apple tokens
+// the server keeps so that it can revoke them.
 //
 // The Sign in with Apple key leaves this package decrypted only through
 // [Settings.LoadAppleCredentials], which the worker uses to exchange and
@@ -27,11 +27,11 @@ import (
 	"github.com/publira/publira/server/internal/secretupdate"
 )
 
-// ProviderApple and ProviderGoogle are the values user_identities.provider
-// takes.
+// The values user_identities.provider takes.
 const (
-	ProviderApple  = "apple"
-	ProviderGoogle = "google"
+	ProviderApple     = "apple"
+	ProviderGoogle    = "google"
+	ProviderMicrosoft = "microsoft"
 )
 
 // ActionSettingsUpdated is the audit action of a change to the settings.
@@ -45,6 +45,12 @@ var (
 	ErrAppleCredentialsRequired = errors.New("team ID, key ID, and private key are required when Apple sign-in is enabled")
 	ErrInvalidGoogleClientID    = errors.New("client ID must end in .apps.googleusercontent.com")
 	ErrGoogleClientRequired     = errors.New("a client ID is required when Google sign-in is enabled")
+	ErrInvalidMicrosoftClientID = errors.New("application (client) ID must be a UUID")
+	ErrMicrosoftClientRequired  = errors.New("an application (client) ID is required when Microsoft sign-in is enabled")
+	ErrClientSecretRequired     = errors.New("client secret is required")
+	// ErrInvalidClientSecretMode tells the Microsoft client secret's update
+	// mode from the Apple key's, which fails with secretupdate.ErrInvalidMode.
+	ErrInvalidClientSecretMode  = errors.New("invalid client secret update mode")
 	ErrSecretManagerUnavailable = errors.New("secret manager is not configured")
 	ErrPrivateKeyRequired       = errors.New("private key is required")
 	ErrEncryptFailed            = errors.New("failed to encrypt a sign-in credential")
@@ -53,12 +59,15 @@ var (
 )
 
 var (
-	servicesIDPattern     = regexp.MustCompile(`^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$`)
-	appleIDPattern        = regexp.MustCompile(`^[A-Z0-9]{10}$`)
+	servicesIDPattern = regexp.MustCompile(`^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$`)
+	appleIDPattern    = regexp.MustCompile(`^[A-Z0-9]{10}$`)
+	// uuidPattern matches an ID of Microsoft's once it is in lower case.
+	uuidPattern           = regexp.MustCompile(`^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`)
 	googleClientIDPattern = regexp.MustCompile(`^[0-9]+-[0-9a-z]+\.apps\.googleusercontent\.com$`)
 )
 
-// SecretManager encrypts the Sign in with Apple key and the refresh tokens.
+// SecretManager encrypts the Sign in with Apple key, the Microsoft client
+// secret, and the refresh tokens.
 type SecretManager interface {
 	EncryptString(b secretcrypto.Binding, plaintext string) (string, error)
 	DecryptString(b secretcrypto.Binding, value string) (string, error)
@@ -70,10 +79,13 @@ type Querier interface {
 	GetTenantConfigByTenantID(ctx context.Context, tenantID uuid.UUID) (dbmodels.TenantConfig, error)
 	GetTenantAppleSignInConfig(ctx context.Context, tenantID uuid.UUID) (dbmodels.TenantAppleSignInConfig, error)
 	GetTenantGoogleSignInConfig(ctx context.Context, tenantID uuid.UUID) (dbmodels.TenantGoogleSignInConfig, error)
+	GetTenantMicrosoftSignInConfig(ctx context.Context, tenantID uuid.UUID) (dbmodels.TenantMicrosoftSignInConfig, error)
 	LockTenantAppleSignInConfig(ctx context.Context, tenantID uuid.UUID) (dbmodels.TenantAppleSignInConfig, error)
 	LockTenantGoogleSignInConfig(ctx context.Context, tenantID uuid.UUID) (dbmodels.TenantGoogleSignInConfig, error)
+	LockTenantMicrosoftSignInConfig(ctx context.Context, tenantID uuid.UUID) (dbmodels.TenantMicrosoftSignInConfig, error)
 	UpsertTenantAppleSignInConfig(ctx context.Context, arg dbmodels.UpsertTenantAppleSignInConfigParams) (dbmodels.TenantAppleSignInConfig, error)
 	UpsertTenantGoogleSignInConfig(ctx context.Context, arg dbmodels.UpsertTenantGoogleSignInConfigParams) (dbmodels.TenantGoogleSignInConfig, error)
+	UpsertTenantMicrosoftSignInConfig(ctx context.Context, arg dbmodels.UpsertTenantMicrosoftSignInConfigParams) (dbmodels.TenantMicrosoftSignInConfig, error)
 }
 
 // AppleConfig is the non-secret view of a tenant's Sign in with Apple
@@ -107,11 +119,27 @@ func (c GoogleConfig) Audiences() []string {
 	return nonEmpty(c.WebClientID, c.IOSClientID)
 }
 
+// MicrosoftConfig is the non-secret view of a tenant's Microsoft sign-in
+// settings.
+type MicrosoftConfig struct {
+	Enabled                bool
+	ClientID               string
+	ClientSecretConfigured bool
+	ClientSecretHint       string
+	Ready                  bool
+}
+
+// Audiences are the client IDs a Microsoft ID token of the tenant is issued to.
+func (c MicrosoftConfig) Audiences() []string {
+	return nonEmpty(c.ClientID)
+}
+
 // Config is how readers of a tenant sign in. It is safe to return from APIs
 // and to log.
 type Config struct {
-	Apple  AppleConfig
-	Google GoogleConfig
+	Apple     AppleConfig
+	Google    GoogleConfig
+	Microsoft MicrosoftConfig
 }
 
 type AppleUpdate struct {
@@ -129,9 +157,19 @@ type GoogleUpdate struct {
 	IOSClientID string
 }
 
+type MicrosoftUpdate struct {
+	Enabled                bool
+	ClientID               string
+	ClientSecret           string
+	ClientSecretUpdateMode secretupdate.Mode
+}
+
 type UpdateInput struct {
 	Apple  AppleUpdate
 	Google GoogleUpdate
+	// Microsoft is nil in a save that says nothing about Microsoft, which
+	// keeps what is stored.
+	Microsoft *MicrosoftUpdate
 }
 
 // AppleCredentials sign the client secret Apple's token endpoints take. They
@@ -152,23 +190,20 @@ func NewSettings(queries Querier, encryptor SecretManager) *Settings {
 	return &Settings{queries: queries, encryptor: encryptor}
 }
 
-// Get returns the non-secret view. A tenant that has saved nothing has both
-// providers disabled.
+// Get returns the non-secret view. A tenant that has saved nothing has every
+// provider disabled.
 func (s *Settings) Get(ctx context.Context, tenantID uuid.UUID) (Config, error) {
 	rows, err := s.load(ctx, tenantID, false)
 	if err != nil {
 		return Config{}, err
 	}
-	return Config{
-		Apple:  appleConfigFromRow(rows.apple, rows.bundleIdentifier),
-		Google: googleConfigFromRow(rows.google),
-	}, nil
+	return rows.config(), nil
 }
 
-// Update writes both providers and reports whether the save changed what was
-// stored. Every field of input is written; the key is kept, replaced, or
-// cleared as its update mode says, and a replaced key is a change even when it
-// is the key already stored, since what is stored is its new sealing.
+// Update writes the providers and reports whether the save changed what was
+// stored. Every field of input is written; a secret is kept, replaced, or
+// cleared as its update mode says, and a replaced one is a change even when it
+// is the one already stored, since what is stored is its new sealing.
 //
 // It is handed the querier of a transaction, whose rows it locks before
 // comparing: a save found to change nothing writes nothing, and without the
@@ -187,24 +222,32 @@ func (s *Settings) Update(ctx context.Context, tenantID uuid.UUID, input UpdateI
 	if err != nil {
 		return Config{}, false, err
 	}
-	if appleUnchanged(rows.apple, appleParams) && googleUnchanged(rows.google, googleParams) {
-		return Config{
-			Apple:  appleConfigFromRow(rows.apple, rows.bundleIdentifier),
-			Google: googleConfigFromRow(rows.google),
-		}, false, nil
+	var microsoftParams dbmodels.UpsertTenantMicrosoftSignInConfigParams
+	if input.Microsoft != nil {
+		microsoftParams, err = s.microsoftParams(tenantID, rows.microsoft, *input.Microsoft)
+		if err != nil {
+			return Config{}, false, err
+		}
 	}
-	appleRow, err := s.queries.UpsertTenantAppleSignInConfig(ctx, appleParams)
+	if appleUnchanged(rows.apple, appleParams) && googleUnchanged(rows.google, googleParams) &&
+		(input.Microsoft == nil || microsoftUnchanged(rows.microsoft, microsoftParams)) {
+		return rows.config(), false, nil
+	}
+	rows.apple, err = s.queries.UpsertTenantAppleSignInConfig(ctx, appleParams)
 	if err != nil {
 		return Config{}, false, err
 	}
-	googleRow, err := s.queries.UpsertTenantGoogleSignInConfig(ctx, googleParams)
+	rows.google, err = s.queries.UpsertTenantGoogleSignInConfig(ctx, googleParams)
 	if err != nil {
 		return Config{}, false, err
 	}
-	return Config{
-		Apple:  appleConfigFromRow(appleRow, rows.bundleIdentifier),
-		Google: googleConfigFromRow(googleRow),
-	}, true, nil
+	if input.Microsoft != nil {
+		rows.microsoft, err = s.queries.UpsertTenantMicrosoftSignInConfig(ctx, microsoftParams)
+		if err != nil {
+			return Config{}, false, err
+		}
+	}
+	return rows.config(), true, nil
 }
 
 // appleUnchanged reports whether writing params would leave row, the zero row
@@ -223,6 +266,14 @@ func googleUnchanged(row dbmodels.TenantGoogleSignInConfig, params dbmodels.Upse
 	return row.Enabled == params.Enabled &&
 		row.WebClientID == params.WebClientID &&
 		row.IosClientID == params.IosClientID
+}
+
+// microsoftUnchanged is appleUnchanged for the Microsoft row.
+func microsoftUnchanged(row dbmodels.TenantMicrosoftSignInConfig, params dbmodels.UpsertTenantMicrosoftSignInConfigParams) bool {
+	return row.Enabled == params.Enabled &&
+		row.ClientID == params.ClientID &&
+		row.ClientSecretEncrypted == params.ClientSecretEncrypted &&
+		row.ClientSecretHint == params.ClientSecretHint
 }
 
 // LoadAppleCredentials decrypts the tenant's Sign in with Apple key. It does
@@ -341,19 +392,65 @@ func googleParams(tenantID uuid.UUID, update GoogleUpdate) (dbmodels.UpsertTenan
 	}, nil
 }
 
+func (s *Settings) microsoftParams(tenantID uuid.UUID, existing dbmodels.TenantMicrosoftSignInConfig, update MicrosoftUpdate) (dbmodels.UpsertTenantMicrosoftSignInConfigParams, error) {
+	clientID := strings.ToLower(strings.TrimSpace(update.ClientID))
+	if clientID != "" && !uuidPattern.MatchString(clientID) {
+		return dbmodels.UpsertTenantMicrosoftSignInConfigParams{}, ErrInvalidMicrosoftClientID
+	}
+	if update.Enabled && clientID == "" {
+		return dbmodels.UpsertTenantMicrosoftSignInConfigParams{}, ErrMicrosoftClientRequired
+	}
+
+	encrypted, hint := existing.ClientSecretEncrypted.String, existing.ClientSecretHint.String
+	mode, err := secretupdate.Resolve(update.ClientSecretUpdateMode, update.ClientSecret, ErrClientSecretRequired)
+	if errors.Is(err, secretupdate.ErrInvalidMode) {
+		return dbmodels.UpsertTenantMicrosoftSignInConfigParams{}, ErrInvalidClientSecretMode
+	}
+	if err != nil {
+		return dbmodels.UpsertTenantMicrosoftSignInConfigParams{}, err
+	}
+	switch mode {
+	case secretupdate.Replace:
+		secret := strings.TrimSpace(update.ClientSecret)
+		encrypted, err = Seal(s.encryptor, secretcrypto.ForTenant(tenantID, secretcrypto.PurposeMicrosoftSignInClientSecret), secret)
+		if err != nil {
+			return dbmodels.UpsertTenantMicrosoftSignInConfigParams{}, err
+		}
+		hint = secrethint.Mask(secret)
+	case secretupdate.Clear:
+		encrypted, hint = "", ""
+	}
+	return dbmodels.UpsertTenantMicrosoftSignInConfigParams{
+		TenantID:              tenantID,
+		Enabled:               update.Enabled,
+		ClientID:              nullable(clientID),
+		ClientSecretEncrypted: nullable(encrypted),
+		ClientSecretHint:      nullable(hint),
+	}, nil
+}
+
 type settingsRows struct {
 	bundleIdentifier string
 	apple            dbmodels.TenantAppleSignInConfig
 	google           dbmodels.TenantGoogleSignInConfig
+	microsoft        dbmodels.TenantMicrosoftSignInConfig
+}
+
+func (r settingsRows) config() Config {
+	return Config{
+		Apple:     appleConfigFromRow(r.apple, r.bundleIdentifier),
+		Google:    googleConfigFromRow(r.google),
+		Microsoft: microsoftConfigFromRow(r.microsoft),
+	}
 }
 
 // load reads the provider rows, locked when lock is set. A tenant with no row
 // has nothing to lock, and its first save inserts the rows, which the upserts
 // do safely on their own.
 func (s *Settings) load(ctx context.Context, tenantID uuid.UUID, lock bool) (settingsRows, error) {
-	getApple, getGoogle := s.queries.GetTenantAppleSignInConfig, s.queries.GetTenantGoogleSignInConfig
+	getApple, getGoogle, getMicrosoft := s.queries.GetTenantAppleSignInConfig, s.queries.GetTenantGoogleSignInConfig, s.queries.GetTenantMicrosoftSignInConfig
 	if lock {
-		getApple, getGoogle = s.queries.LockTenantAppleSignInConfig, s.queries.LockTenantGoogleSignInConfig
+		getApple, getGoogle, getMicrosoft = s.queries.LockTenantAppleSignInConfig, s.queries.LockTenantGoogleSignInConfig, s.queries.LockTenantMicrosoftSignInConfig
 	}
 	var rows settingsRows
 	config, err := s.queries.GetTenantConfigByTenantID(ctx, tenantID)
@@ -366,8 +463,8 @@ func (s *Settings) load(ctx context.Context, tenantID uuid.UUID, lock bool) (set
 	rows.apple, err = getApple(ctx, tenantID)
 	switch {
 	case lock && errors.Is(err, sql.ErrNoRows):
-		// Update writes the two rows together, so a tenant without the Apple
-		// row has no Google row either. Reading it anyway could see the one a
+		// Update never writes another row without the Apple row, so a tenant
+		// without it has none of them. Reading them anyway could see what a
 		// concurrent first save committed after the Apple row was found
 		// missing, and compare against a mix of the two saves.
 		return rows, nil
@@ -375,6 +472,10 @@ func (s *Settings) load(ctx context.Context, tenantID uuid.UUID, lock bool) (set
 		return settingsRows{}, err
 	}
 	rows.google, err = getGoogle(ctx, tenantID)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return settingsRows{}, err
+	}
+	rows.microsoft, err = getMicrosoft(ctx, tenantID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return settingsRows{}, err
 	}
@@ -400,6 +501,17 @@ func googleConfigFromRow(row dbmodels.TenantGoogleSignInConfig) GoogleConfig {
 		Enabled:     row.Enabled,
 		WebClientID: row.WebClientID.String,
 		IOSClientID: row.IosClientID.String,
+	}
+	cfg.Ready = cfg.Enabled && len(cfg.Audiences()) > 0
+	return cfg
+}
+
+func microsoftConfigFromRow(row dbmodels.TenantMicrosoftSignInConfig) MicrosoftConfig {
+	cfg := MicrosoftConfig{
+		Enabled:                row.Enabled,
+		ClientID:               row.ClientID.String,
+		ClientSecretConfigured: row.ClientSecretEncrypted.Valid,
+		ClientSecretHint:       row.ClientSecretHint.String,
 	}
 	cfg.Ready = cfg.Enabled && len(cfg.Audiences()) > 0
 	return cfg

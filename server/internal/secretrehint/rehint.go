@@ -119,6 +119,7 @@ var columns = []column{
 	{table: "tenant_apple_sign_in_config", key: "tenant_id", sealed: "private_key_encrypted", hint: "private_key_hint", purpose: secretcrypto.PurposeAppleSignInPrivateKey, derive: privateKeyHint},
 	{table: "tenant_google_play_config", key: "tenant_id", sealed: "service_account_key_encrypted", hint: "service_account_key_hint", purpose: secretcrypto.PurposeGooglePlayServiceAccountKey, derive: serviceAccountKeyHint},
 	{table: "tenant_inbound_email_config", key: "tenant_id", sealed: "credentials_encrypted", hint: "credential_hints", provider: "provider", purpose: secretcrypto.PurposeInboundEmailCredentials, derive: maskHint, secret: inboundFieldSecret},
+	{table: "tenant_microsoft_sign_in_config", key: "tenant_id", sealed: "client_secret_encrypted", hint: "client_secret_hint", purpose: secretcrypto.PurposeMicrosoftSignInClientSecret, derive: maskHint},
 	{table: "tenant_payment_providers", key: "id", sealed: "credentials_encrypted", hint: "credential_hints", provider: "provider", purpose: secretcrypto.PurposePaymentCredentials, derive: maskHint, secret: paymentFieldSecret},
 	{table: "tenant_webhook_endpoints", key: "id", sealed: "secret_encrypted", hint: "secret_hint", purpose: secretcrypto.PurposeWebhookSecret, derive: maskHint},
 }

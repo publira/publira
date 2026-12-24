@@ -471,9 +471,25 @@ message TenantGoogleSignInSettings {
   bool ready = 4;
 }
 
+// Non-secret view of how readers sign in with Microsoft. The client secret
+// never appears here.
+message TenantMicrosoftSignInSettings {
+  bool enabled = 1;
+  // The application (client) ID of the Microsoft Entra app registration the
+  // storefront and the app sign in with. Not secret, and answered in lower
+  // case.
+  string client_id = 2;
+  bool client_secret_configured = 3;
+  // The end of the stored secret, masked. Empty when none is stored.
+  string client_secret_hint = 4;
+  // True when enabled and a client ID is stored.
+  bool ready = 5;
+}
+
 message TenantSignInSettings {
   TenantAppleSignInSettings apple = 1;
   TenantGoogleSignInSettings google = 2;
+  TenantMicrosoftSignInSettings microsoft = 3;
 }
 
 message GetTenantSignInSettingsRequest {
@@ -506,13 +522,28 @@ message GoogleSignInSettingsUpdate {
   string ios_client_id = 3;
 }
 
+message MicrosoftSignInSettingsUpdate {
+  bool enabled = 1;
+  // The application (client) ID, a UUID. Required while enabled; an empty
+  // value clears it. The registration may accept the accounts of any
+  // organization, with or without personal ones.
+  string client_id = 2;
+  SecretUpdateMode client_secret_update_mode = 3;
+  // The value of a client secret of the registration, not its secret ID.
+  // Optional: verifying an ID token does not need it.
+  string client_secret = 4;
+}
+
 message UpdateTenantSignInSettingsRequest {
   publira.types.v1.TenantContext tenant = 1;
-  // Both providers are written, and an absent one is written disabled with its
-  // key left as it is. A malformed value, and an enabled provider missing what
-  // it needs, is invalid_argument.
+  // Apple and Google are both written, and an absent one is written disabled
+  // with its key left as it is. A malformed value, and an enabled provider
+  // missing what it needs, is invalid_argument.
   AppleSignInSettingsUpdate apple = 2;
   GoogleSignInSettingsUpdate google = 3;
+  // Absent, it leaves the stored Microsoft settings as they are, which is what
+  // a client that does not know them sends.
+  MicrosoftSignInSettingsUpdate microsoft = 4;
 }
 
 message UpdateTenantSignInSettingsResponse {

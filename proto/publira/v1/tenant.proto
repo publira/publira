@@ -159,6 +159,9 @@ message GetTenantResponse {
   // one of them in its `provider` field, which it may leave empty while there
   // is only one that can sell what it is for.
   repeated TenantPaymentProvider payment_providers = 32;
+  // Sign in with Microsoft, absent on the terms apple_sign_in and
+  // google_sign_in are.
+  TenantMicrosoftSignIn microsoft_sign_in = 33;
 }
 
 // A web payment provider a reader can pay a tenant through.
@@ -200,6 +203,13 @@ message TenantGoogleSignIn {
   // Empty where the tenant has no client of that kind.
   string web_client_id = 1;
   string ios_client_id = 2;
+}
+
+// How a client signs a reader in with Microsoft.
+message TenantMicrosoftSignIn {
+  // The application (client) ID the storefront and the app sign in with. Never
+  // empty.
+  string client_id = 1;
 }
 
 message GetTenantReaderIconPolicyRequest {

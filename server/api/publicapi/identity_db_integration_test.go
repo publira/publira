@@ -31,14 +31,14 @@ const (
 	identityBundleID    = "com.example.tenant-a"
 )
 
-// identityDBEnv is a storefront whose readers sign in with the two fake
+// identityDBEnv is a storefront whose readers sign in with the fake
 // providers, and the Apple token endpoints the worker would call.
 type identityDBEnv struct {
 	*publicDBEnv
-	apple, google *signintest.Provider
-	appleTokens   *signintest.AppleTokens
-	encryptor     signin.SecretManager
-	tenant        testutil.Tenant
+	apple, google, microsoft *signintest.Provider
+	appleTokens              *signintest.AppleTokens
+	encryptor                signin.SecretManager
+	tenant                   testutil.Tenant
 }
 
 func newIdentityDBEnv(t *testing.T) *identityDBEnv {
@@ -60,8 +60,9 @@ func newIdentityDBEnvWithGuards(t *testing.T, guards readerGuards, mail *mailgua
 	db := pg.OpenPublicDB(t)
 	encryptor := newPublicTestEncryptor(t)
 	apple, google := signintest.NewProvider(t), signintest.NewProvider(t)
+	microsoft := signintest.NewProviderWithKeyIssuer(t, signin.MicrosoftIssuerTemplate)
 	server := newAPIServer(db, dbmodels.New(db), encryptor, testutil.TokenManager(), nil, slog.Default(), guards, mail, nil)
-	server.idTokens = signintest.Verifier(apple, google)
+	server.idTokens = signintest.Verifier(apple, google, microsoft)
 	allowLoopbackDisposableList(server)
 	httpServer := httptest.NewServer(handlerFromServer(server))
 	t.Cleanup(httpServer.Close)
@@ -70,6 +71,7 @@ func newIdentityDBEnvWithGuards(t *testing.T, guards readerGuards, mail *mailgua
 		publicDBEnv: &publicDBEnv{Server: httpServer, PG: pg},
 		apple:       apple,
 		google:      google,
+		microsoft:   microsoft,
 		appleTokens: &signintest.AppleTokens{RefreshToken: "apple-refresh-token"},
 		encryptor:   encryptor,
 	}
@@ -889,8 +891,8 @@ func TestDBGetTenantAnswersTheProvidersReadersCanSignInWith(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetTenant: %v", err)
 	}
-	if resp.AppleSignIn != nil || resp.GoogleSignIn != nil {
-		t.Fatalf("providers of a tenant that saved none = %v / %v, want none", resp.AppleSignIn, resp.GoogleSignIn)
+	if resp.AppleSignIn != nil || resp.GoogleSignIn != nil || resp.MicrosoftSignIn != nil {
+		t.Fatalf("providers of a tenant that saved none = %v / %v / %v, want none", resp.AppleSignIn, resp.GoogleSignIn, resp.MicrosoftSignIn)
 	}
 
 	env.enableProviders(t)
@@ -900,6 +902,18 @@ func TestDBGetTenantAnswersTheProvidersReadersCanSignInWith(t *testing.T) {
 	}
 	if resp.AppleSignIn.GetServicesId() != identityServicesID || resp.GoogleSignIn.GetWebClientId() != identityWebClientID {
 		t.Fatalf("providers = %v / %v", resp.AppleSignIn, resp.GoogleSignIn)
+	}
+	if resp.MicrosoftSignIn != nil {
+		t.Fatalf("microsoft = %v, want none while the tenant has not enabled it", resp.MicrosoftSignIn)
+	}
+
+	env.enableMicrosoft(t, identityMicrosoftClientID)
+	resp, err = tenantClient.GetTenant(context.Background(), &publirav1.GetTenantRequest{Tenant: tenantContext(env.tenant)})
+	if err != nil {
+		t.Fatalf("GetTenant: %v", err)
+	}
+	if resp.MicrosoftSignIn.GetClientId() != identityMicrosoftClientID {
+		t.Fatalf("microsoft = %v, want its client ID", resp.MicrosoftSignIn)
 	}
 }
 

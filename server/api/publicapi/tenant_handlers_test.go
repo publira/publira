@@ -162,6 +162,9 @@ func expectSignInProvidersUnavailable(mock sqlmock.Sqlmock, tenantID uuid.UUID) 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantGoogleSignInConfig)).
 		WithArgs(tenantID).
 		WillReturnError(sql.ErrNoRows)
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantMicrosoftSignInConfig)).
+		WithArgs(tenantID).
+		WillReturnError(sql.ErrNoRows)
 }
 
 // expectNoSignUpSettings answers the sign-up settings of a tenant that has

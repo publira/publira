@@ -24,14 +24,22 @@ class IdentityProvider extends $pb.ProtobufEnum {
   static const IdentityProvider IDENTITY_PROVIDER_GOOGLE =
       IdentityProvider._(2, _omitEnumNames ? '' : 'IDENTITY_PROVIDER_GOOGLE');
 
+  /// A work, school, or personal account. It is recognized by the tid and oid
+  /// claims of its ID token, never by its sub, which differs from one app
+  /// registration to another.
+  static const IdentityProvider IDENTITY_PROVIDER_MICROSOFT =
+      IdentityProvider._(
+          3, _omitEnumNames ? '' : 'IDENTITY_PROVIDER_MICROSOFT');
+
   static const $core.List<IdentityProvider> values = <IdentityProvider>[
     IDENTITY_PROVIDER_UNSPECIFIED,
     IDENTITY_PROVIDER_APPLE,
     IDENTITY_PROVIDER_GOOGLE,
+    IDENTITY_PROVIDER_MICROSOFT,
   ];
 
   static final $core.List<IdentityProvider?> _byValue =
-      $pb.ProtobufEnum.$_initByValueList(values, 2);
+      $pb.ProtobufEnum.$_initByValueList(values, 3);
   static IdentityProvider? valueOf($core.int value) =>
       value < 0 || value >= _byValue.length ? null : _byValue[value];
 

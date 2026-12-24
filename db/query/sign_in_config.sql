@@ -74,3 +74,40 @@ SET enabled = EXCLUDED.enabled,
     ios_client_id = EXCLUDED.ios_client_id,
     updated_at = NOW()
 RETURNING *;
+
+-- name: GetTenantMicrosoftSignInConfig :one
+-- Returns no rows for a tenant that has saved nothing, which reads as
+-- Microsoft sign-in disabled.
+SELECT *
+FROM tenant_microsoft_sign_in_config
+WHERE tenant_id = sqlc.arg('tenant_id');
+
+-- name: LockTenantMicrosoftSignInConfig :one
+-- Returns no rows for a tenant that has saved nothing.
+SELECT *
+FROM tenant_microsoft_sign_in_config
+WHERE tenant_id = sqlc.arg('tenant_id')
+FOR UPDATE;
+
+-- name: UpsertTenantMicrosoftSignInConfig :one
+INSERT INTO tenant_microsoft_sign_in_config (
+        tenant_id,
+        enabled,
+        client_id,
+        client_secret_encrypted,
+        client_secret_hint
+    )
+VALUES (
+        sqlc.arg('tenant_id'),
+        sqlc.arg('enabled'),
+        sqlc.narg('client_id'),
+        sqlc.narg('client_secret_encrypted'),
+        sqlc.narg('client_secret_hint')
+    ) ON CONFLICT (tenant_id) DO
+UPDATE
+SET enabled = EXCLUDED.enabled,
+    client_id = EXCLUDED.client_id,
+    client_secret_encrypted = EXCLUDED.client_secret_encrypted,
+    client_secret_hint = EXCLUDED.client_secret_hint,
+    updated_at = NOW()
+RETURNING *;

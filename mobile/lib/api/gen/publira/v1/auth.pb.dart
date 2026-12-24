@@ -406,10 +406,15 @@ class LoginWithIdTokenRequest extends $pb.GeneratedMessage {
   void clearProvider() => $_clearField(2);
 
   /// The ID token the provider issued to one of the client IDs GetTenant
-  /// answers for it. A token whose address an account already holds under
-  /// another sub-address tag (john+shop@ for john@, or the other way round) is
-  /// failed_precondition: it neither opens a second account for that inbox nor
-  /// links the one there, which the reader signs in to with its own address.
+  /// answers for it. A token of a provider account no reader has linked is
+  /// matched to an account, or opens one, by its address, so it is
+  /// failed_precondition where the provider does not vouch for that address.
+  /// Microsoft vouches for one through the xms_edov claim alone, an optional
+  /// claim of the app registration.
+  /// A token whose address an account already holds under another sub-address
+  /// tag (john+shop@ for john@, or the other way round) is failed_precondition:
+  /// it neither opens a second account for that inbox nor links the one there,
+  /// which the reader signs in to with its own address.
   /// A token whose address no account holds and the tenant refuses is
   /// invalid_argument on id_token, with the field violation reasons
   /// CreateUserRequest.email gives, and opens no account; a token that matches
@@ -674,6 +679,7 @@ class LinkedIdentity extends $pb.GeneratedMessage {
   void clearProvider() => $_clearField(1);
 
   /// The address the provider's token carried when the account was linked.
+  /// Empty where it carried none, as a Microsoft account may have none.
   @$pb.TagNumber(2)
   $core.String get email => $_getSZ(1);
   @$pb.TagNumber(2)
@@ -8771,7 +8777,7 @@ class AuthServiceApi {
       _client.invoke<LoginResponse>(
           ctx, 'AuthService', 'Login', request, LoginResponse());
 
-  /// Signs in with an Apple or Google ID token. An account an administrator
+  /// Signs in with an Apple, Google, or Microsoft ID token. An account an administrator
   /// suspended is refused with failed_precondition and the ErrorInfo reason
   /// ACCOUNT_SUSPENDED, as Login refuses it.
   $async.Future<LoginWithIdTokenResponse> loginWithIdToken(

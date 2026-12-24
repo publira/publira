@@ -369,9 +369,9 @@ export const isAccountSuspendedRpcError = (cause: unknown): boolean =>
 
 /**
  * The tenant has closed reader sign-up, so the public API refuses to open a new
- * reader account: a password sign-up, and an Apple or Google sign-in that
- * matches no account yet. A reader who already has an account is unaffected,
- * so a caller shows the tenant's notice rather than reporting a failure.
+ * reader account: a password sign-up, and a provider sign-in that matches
+ * no account yet. A reader who already has an account is unaffected, so a
+ * caller shows the tenant's notice rather than reporting a failure.
  */
 export const isSignUpClosedRpcError = (cause: unknown): boolean =>
   isRpcError(cause, Code.FailedPrecondition) &&

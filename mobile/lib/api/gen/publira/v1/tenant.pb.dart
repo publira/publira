@@ -394,6 +394,7 @@ class GetTenantResponse extends $pb.GeneratedMessage {
     TenantInvoiceDetails? invoice,
     $core.bool? acceptsPromotionCodes,
     $core.Iterable<TenantPaymentProvider>? paymentProviders,
+    TenantMicrosoftSignIn? microsoftSignIn,
   }) {
     final result = GetTenantResponse._();
     if (tenantPublicId != null) result.tenantPublicId = tenantPublicId;
@@ -434,6 +435,7 @@ class GetTenantResponse extends $pb.GeneratedMessage {
       result.acceptsPromotionCodes = acceptsPromotionCodes;
     if (paymentProviders != null)
       result.paymentProviders.addAll(paymentProviders);
+    if (microsoftSignIn != null) result.microsoftSignIn = microsoftSignIn;
     return result;
   }
 
@@ -490,6 +492,8 @@ class GetTenantResponse extends $pb.GeneratedMessage {
     ..aOB(31, _omitFieldNames ? '' : 'acceptsPromotionCodes')
     ..pPM<TenantPaymentProvider>(32, _omitFieldNames ? '' : 'paymentProviders',
         subBuilder: TenantPaymentProvider.$_createMessage)
+    ..aOM<TenantMicrosoftSignIn>(33, _omitFieldNames ? '' : 'microsoftSignIn',
+        subBuilder: TenantMicrosoftSignIn.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -851,6 +855,19 @@ class GetTenantResponse extends $pb.GeneratedMessage {
   /// is only one that can sell what it is for.
   @$pb.TagNumber(32)
   $pb.PbList<TenantPaymentProvider> get paymentProviders => $_getList(29);
+
+  /// Sign in with Microsoft, absent on the terms apple_sign_in and
+  /// google_sign_in are.
+  @$pb.TagNumber(33)
+  TenantMicrosoftSignIn get microsoftSignIn => $_getN(30);
+  @$pb.TagNumber(33)
+  set microsoftSignIn(TenantMicrosoftSignIn value) => $_setField(33, value);
+  @$pb.TagNumber(33)
+  $core.bool hasMicrosoftSignIn() => $_has(30);
+  @$pb.TagNumber(33)
+  void clearMicrosoftSignIn() => $_clearField(33);
+  @$pb.TagNumber(33)
+  TenantMicrosoftSignIn ensureMicrosoftSignIn() => $_ensure(30);
 }
 
 /// A web payment provider a reader can pay a tenant through.
@@ -1163,6 +1180,68 @@ class TenantGoogleSignIn extends $pb.GeneratedMessage {
   $core.bool hasIosClientId() => $_has(1);
   @$pb.TagNumber(2)
   void clearIosClientId() => $_clearField(2);
+}
+
+/// How a client signs a reader in with Microsoft.
+class TenantMicrosoftSignIn extends $pb.GeneratedMessage {
+  factory TenantMicrosoftSignIn({
+    $core.String? clientId,
+  }) {
+    final result = TenantMicrosoftSignIn._();
+    if (clientId != null) result.clientId = clientId;
+    return result;
+  }
+
+  TenantMicrosoftSignIn._();
+
+  factory TenantMicrosoftSignIn.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      TenantMicrosoftSignIn()..mergeFromBuffer(data, registry);
+  factory TenantMicrosoftSignIn.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      TenantMicrosoftSignIn()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'TenantMicrosoftSignIn',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'publira.v1'),
+      createEmptyInstance: TenantMicrosoftSignIn.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'clientId')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  TenantMicrosoftSignIn clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  TenantMicrosoftSignIn copyWith(
+          void Function(TenantMicrosoftSignIn) updates) =>
+      super.copyWith((message) => updates(message as TenantMicrosoftSignIn))
+          as TenantMicrosoftSignIn;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use TenantMicrosoftSignIn() / TenantMicrosoftSignIn.new instead')
+  static TenantMicrosoftSignIn create() => TenantMicrosoftSignIn._();
+  static $pb.GeneratedMessage $_createMessage() => TenantMicrosoftSignIn._();
+  @$core.override
+  TenantMicrosoftSignIn createEmptyInstance() => TenantMicrosoftSignIn._();
+  @$core.pragma('dart2js:noInline')
+  static TenantMicrosoftSignIn getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<TenantMicrosoftSignIn>(
+          TenantMicrosoftSignIn.$_createMessage);
+  static TenantMicrosoftSignIn? _defaultInstance;
+
+  /// The application (client) ID the storefront and the app sign in with. Never
+  /// empty.
+  @$pb.TagNumber(1)
+  $core.String get clientId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set clientId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasClientId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearClientId() => $_clearField(1);
 }
 
 class GetTenantReaderIconPolicyRequest extends $pb.GeneratedMessage {

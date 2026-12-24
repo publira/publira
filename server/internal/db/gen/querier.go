@@ -1858,6 +1858,9 @@ type Querier interface {
 	// read in the one page_translation_for picks. No row where the tenant has no
 	// config.
 	GetTenantLegalPages(ctx context.Context, arg GetTenantLegalPagesParams) (GetTenantLegalPagesRow, error)
+	// Returns no rows for a tenant that has saved nothing, which reads as
+	// Microsoft sign-in disabled.
+	GetTenantMicrosoftSignInConfig(ctx context.Context, tenantID uuid.UUID) (TenantMicrosoftSignInConfig, error)
 	GetTenantPaymentConfigByTenantID(ctx context.Context, tenantID uuid.UUID) (TenantPaymentConfig, error)
 	GetTenantPaymentProvider(ctx context.Context, arg GetTenantPaymentProviderParams) (TenantPaymentProvider, error)
 	// GetTenantReaderByPublicID keyed by the primary key. An account of another
@@ -4092,7 +4095,7 @@ type Querier interface {
 	// change's drop has passed: a replaced upload as a URL image-server already
 	// refuses, and a preset the reader left as the icon they no longer show.
 	ListUserIconVariantsByUserIDs(ctx context.Context, arg ListUserIconVariantsByUserIDsParams) ([]ListUserIconVariantsByUserIDsRow, error)
-	// The Apple and Google accounts linked to sign in with. The refresh token is
+	// The provider accounts linked to sign in with. The refresh token is
 	// the install's credential with the provider, not the reader's.
 	ListUserIdentitiesForDataExport(ctx context.Context, arg ListUserIdentitiesForDataExportParams) ([]ListUserIdentitiesForDataExportRow, error)
 	ListUserIdentitiesForUser(ctx context.Context, arg ListUserIdentitiesForUserParams) ([]UserIdentity, error)
@@ -4627,6 +4630,8 @@ type Querier interface {
 	// that each pass
 	// GetTenantHostsTaken would otherwise both commit.
 	LockTenantHosts(ctx context.Context) error
+	// Returns no rows for a tenant that has saved nothing.
+	LockTenantMicrosoftSignInConfig(ctx context.Context, tenantID uuid.UUID) (TenantMicrosoftSignInConfig, error)
 	LockTenantRetentionSettings(ctx context.Context, tenantID uuid.UUID) (TenantRetentionSetting, error)
 	// Reads the row for update, so the revision a save compares against, and the
 	// stored password it carries forward, cannot change before the write.
@@ -5864,6 +5869,7 @@ type Querier interface {
 	// An upsert for the reason UpsertTenantCommentSettings gives. Both pages are
 	// written together because the console offers them as one card.
 	UpsertTenantLegalPages(ctx context.Context, arg UpsertTenantLegalPagesParams) (TenantConfig, error)
+	UpsertTenantMicrosoftSignInConfig(ctx context.Context, arg UpsertTenantMicrosoftSignInConfigParams) (TenantMicrosoftSignInConfig, error)
 	// An upsert for the reason UpsertTenantCommentSettings gives. Both platforms
 	// are written together because the console offers them as one card, and an
 	// unconfigured platform is written as NULL and an empty list.
