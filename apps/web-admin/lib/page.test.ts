@@ -5,6 +5,9 @@ import {
   ErrorInfoSchema,
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Mock } from "vitest";
+
+import type * as PageModule from "./page";
 
 const {
   mockCacheLife,
@@ -20,6 +23,9 @@ const {
   mockListPages,
   mockListPageTranslations,
   mockListVersions,
+  mockPublishVersion,
+  mockRollbackToVersion,
+  mockUnpublishPage,
   mockUpdatePage,
 } = vi.hoisted(() => ({
   mockCacheLife: vi.fn(),
@@ -35,6 +41,9 @@ const {
   mockListPageTranslations: vi.fn(),
   mockListPages: vi.fn(),
   mockListVersions: vi.fn(),
+  mockPublishVersion: vi.fn(),
+  mockRollbackToVersion: vi.fn(),
+  mockUnpublishPage: vi.fn(),
   mockUpdatePage: vi.fn(),
 }));
 
@@ -55,6 +64,9 @@ vi.mock("./api-client", () => ({
       listPageTranslations: mockListPageTranslations,
       listPages: mockListPages,
       listVersions: mockListVersions,
+      publishVersion: mockPublishVersion,
+      rollbackToVersion: mockRollbackToVersion,
+      unpublishPage: mockUnpublishPage,
       updatePage: mockUpdatePage,
     },
   },
@@ -1264,5 +1276,194 @@ describe("deletePage", () => {
       message: "This page has already been deleted. Go back to the page list.",
       ok: false,
     });
+  });
+});
+
+describe("the session a write needs", () => {
+  const writes: [
+    name: string,
+    rpc: Mock,
+    write: (lib: typeof PageModule) => Promise<{ ok: boolean }>,
+  ][] = [
+    [
+      "createPage",
+      mockCreatePage,
+      (lib) =>
+        lib.createPage(
+          { slug: "help", tenantId: "TENANT001", title: "Help" },
+          "en"
+        ),
+    ],
+    [
+      "createPageTranslation",
+      mockCreatePageTranslation,
+      (lib) =>
+        lib.createPageTranslation(
+          {
+            pageId: "PAGE001",
+            tenantId: "TENANT001",
+            title: "Help",
+            translationLocale: "ja",
+          },
+          "en"
+        ),
+    ],
+    [
+      "createPageVersion",
+      mockCreateVersion,
+      (lib) =>
+        lib.createPageVersion(
+          {
+            contentMarkdown: "# Help",
+            pageId: "PAGE001",
+            tenantId: "TENANT001",
+          },
+          "en"
+        ),
+    ],
+    [
+      "deletePage",
+      mockDeletePage,
+      (lib) =>
+        lib.deletePage({ pageId: "PAGE001", tenantId: "TENANT001" }, "en"),
+    ],
+    [
+      "deletePageTranslation",
+      mockDeletePageTranslation,
+      (lib) =>
+        lib.deletePageTranslation(
+          { pageId: "PAGE001", tenantId: "TENANT001", translationLocale: "ja" },
+          "en"
+        ),
+    ],
+    [
+      "publishPageVersion",
+      mockPublishVersion,
+      (lib) =>
+        lib.publishPageVersion(
+          { pageId: "PAGE001", tenantId: "TENANT001", versionId: "VERSION001" },
+          "en"
+        ),
+    ],
+    [
+      "rollbackPageVersion",
+      mockRollbackToVersion,
+      (lib) =>
+        lib.rollbackPageVersion(
+          { pageId: "PAGE001", tenantId: "TENANT001", versionId: "VERSION001" },
+          "en"
+        ),
+    ],
+    [
+      "unpublishPage",
+      mockUnpublishPage,
+      (lib) =>
+        lib.unpublishPage({ pageId: "PAGE001", tenantId: "TENANT001" }, "en"),
+    ],
+    [
+      "updatePage",
+      mockUpdatePage,
+      (lib) =>
+        lib.updatePage(
+          { pageId: "PAGE001", tenantId: "TENANT001", title: "Help" },
+          "en"
+        ),
+    ],
+  ];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it.each(writes)(
+    "%s answers a missing session without calling the API",
+    async (_, rpc, write) => {
+      mockGetAccessToken.mockResolvedValue("");
+
+      const result = await write(await import("./page"));
+
+      expect(result).toMatchObject({
+        message: "Your session is no longer valid. Please sign in again.",
+        ok: false,
+      });
+      expect(rpc).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(writes)(
+    "%s rethrows a session the API rejects",
+    async (_, rpc, write) => {
+      const error = new ConnectError("session expired", Code.Unauthenticated);
+      rpc.mockRejectedValueOnce(error);
+
+      await expect(write(await import("./page"))).rejects.toBe(error);
+    }
+  );
+});
+
+describe("a read whose session the API rejects", () => {
+  const reads: [
+    name: string,
+    rpc: Mock,
+    read: (lib: typeof PageModule) => Promise<{ ok: boolean }>,
+  ][] = [
+    [
+      "getLatestPageVersion",
+      mockListVersions,
+      (lib) =>
+        lib.getLatestPageVersion(
+          { pageId: "PAGE001", tenantId: "TENANT001" },
+          "en"
+        ),
+    ],
+    [
+      "getPage",
+      mockGetPage,
+      (lib) => lib.getPage({ pageId: "PAGE001", tenantId: "TENANT001" }, "en"),
+    ],
+    [
+      "listPageTranslations",
+      mockListPageTranslations,
+      (lib) =>
+        lib.listPageTranslations(
+          { pageId: "PAGE001", tenantId: "TENANT001" },
+          "en"
+        ),
+    ],
+    ["listPages", mockListPages, (lib) => lib.listPages("TENANT001", "en")],
+    [
+      "listPageVersions",
+      mockListVersions,
+      (lib) =>
+        lib.listPageVersions(
+          { pageId: "PAGE001", tenantId: "TENANT001" },
+          "en"
+        ),
+    ],
+    [
+      "listPublishedPages",
+      mockListPages,
+      (lib) => lib.listPublishedPages("TENANT001", "en"),
+    ],
+  ];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it.each(reads)("%s asks for a sign-in", async (_, rpc, read) => {
+    rpc.mockRejectedValueOnce(
+      new ConnectError("session expired", Code.Unauthenticated)
+    );
+
+    await expect(read(await import("./page"))).resolves.toMatchObject({
+      ok: false,
+      requiresSignIn: true,
+    });
+    expect(rpc).toHaveBeenCalledOnce();
   });
 });

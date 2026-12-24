@@ -11,6 +11,9 @@ import {
   ErrorInfoSchema,
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Mock } from "vitest";
+
+import type * as EpisodeModule from "./episode";
 
 const { mockVerifyAdminPageSession, mockVerifyAdminSession } = vi.hoisted(
   () => ({
@@ -45,10 +48,12 @@ const {
   mockListEpisodes,
   mockReorderEpisodeImages,
   mockReorderEpisodes,
+  mockReplaceEpisodeCredits,
   mockReplaceEpisodeImage,
   mockUpdateEpisodeAvailability,
   mockUpdateEpisodeLayout,
   mockUpdateEpisodePricing,
+  mockUpdateEpisodePublishSchedule,
   mockUpdateEpisodePurchaseAvailability,
   mockUpdateEpisodeTitle,
   mockUploadEpisodeEyeCatchAspectImage,
@@ -70,10 +75,12 @@ const {
   mockListEpisodes: vi.fn(),
   mockReorderEpisodeImages: vi.fn(),
   mockReorderEpisodes: vi.fn(),
+  mockReplaceEpisodeCredits: vi.fn(),
   mockReplaceEpisodeImage: vi.fn(),
   mockUpdateEpisodeAvailability: vi.fn(),
   mockUpdateEpisodeLayout: vi.fn(),
   mockUpdateEpisodePricing: vi.fn(),
+  mockUpdateEpisodePublishSchedule: vi.fn(),
   mockUpdateEpisodePurchaseAvailability: vi.fn(),
   mockUpdateEpisodeTitle: vi.fn(),
   mockUploadEpisodeEyeCatchAspectImage: vi.fn(),
@@ -105,10 +112,12 @@ vi.mock("./api-client", () => ({
       listEpisodes: mockListEpisodes,
       reorderEpisodeImages: mockReorderEpisodeImages,
       reorderEpisodes: mockReorderEpisodes,
+      replaceEpisodeCredits: mockReplaceEpisodeCredits,
       replaceEpisodeImage: mockReplaceEpisodeImage,
       updateEpisodeAvailability: mockUpdateEpisodeAvailability,
       updateEpisodeLayout: mockUpdateEpisodeLayout,
       updateEpisodePricing: mockUpdateEpisodePricing,
+      updateEpisodePublishSchedule: mockUpdateEpisodePublishSchedule,
       updateEpisodePurchaseAvailability: mockUpdateEpisodePurchaseAvailability,
       updateEpisodeTitle: mockUpdateEpisodeTitle,
       uploadEpisodeEyeCatchAspectImage: mockUploadEpisodeEyeCatchAspectImage,
@@ -731,6 +740,20 @@ describe("renewEpisodeImageUrls", () => {
     });
   });
 
+  it("answers no URLs without calling the API when there is no session", async () => {
+    mockGetAccessToken.mockResolvedValue("");
+
+    const { renewEpisodeImageUrls } = await import("./episode");
+
+    await expect(
+      renewEpisodeImageUrls({
+        episodeId: "EPISODE001-ID",
+        tenantId: "TENANT001",
+      })
+    ).resolves.toBeUndefined();
+    expect(mockListEpisodeImages).not.toHaveBeenCalled();
+  });
+
   it("answers no URLs when the episode is gone", async () => {
     mockListEpisodeImages.mockRejectedValue(
       new ConnectError("episode not found", Code.NotFound)
@@ -749,6 +772,7 @@ describe("renewEpisodeImageUrls", () => {
   it.each([
     ["an internal error", new ConnectError("boom", Code.Internal)],
     ["an unimplemented method", new ConnectError("no", Code.Unimplemented)],
+    ["a rejected session", new ConnectError("ended", Code.Unauthenticated)],
     ["an error that is not an RPC error", new TypeError("bad response")],
   ])(
     "throws %s instead of answering that no URL needed renewing",
@@ -2520,4 +2544,341 @@ describe("the operator check before a shared read", () => {
       expect(rpc).not.toHaveBeenCalled();
     }
   );
+});
+
+describe("the session a write needs", () => {
+  const writes: [
+    name: string,
+    rpc: Mock,
+    write: (lib: typeof EpisodeModule) => Promise<{ ok: boolean }>,
+  ][] = [
+    [
+      "bulkEditEpisodeCredits",
+      mockBulkEditEpisodeCredits,
+      (lib) =>
+        lib.bulkEditEpisodeCredits(
+          {
+            episodeIds: ["EPISODE001"],
+            operation: {
+              credit: { creatorId: "CREATOR001", roleId: "ROLE001" },
+              type: "add",
+            },
+            seriesId: "SERIES001",
+            tenantId: "TENANT001",
+          },
+          "en"
+        ),
+    ],
+    [
+      "createEpisode",
+      mockCreateEpisode,
+      (lib) =>
+        lib.createEpisode(
+          {
+            currency: "JPY",
+            previewPageCount: 0,
+            price: 0,
+            readingPeriodHours: 0,
+            rentalPeriodHours: 0,
+            rentalPrice: 0,
+            availability: "",
+            publishAt: "",
+            purchaseAvailability: "",
+            seriesId: "SERIES001-ID",
+            tenantId: "TENANT001",
+            title: "Chapter One",
+          },
+          "en"
+        ),
+    ],
+    [
+      "deleteEpisode",
+      mockDeleteEpisode,
+      (lib) =>
+        lib.deleteEpisode(
+          { episodeId: "EPISODE001-ID", tenantId: "TENANT001" },
+          "en"
+        ),
+    ],
+    [
+      "deleteEpisodeEyeCatchImage",
+      mockDeleteEpisodeEyeCatchImage,
+      (lib) =>
+        lib.deleteEpisodeEyeCatchImage(
+          { episodeId: "EPISODE001-ID", tenantId: "TENANT001" },
+          "en"
+        ),
+    ],
+    [
+      "deleteEpisodeImage",
+      mockDeleteEpisodeImage,
+      (lib) =>
+        lib.deleteEpisodeImage(
+          {
+            episodeId: "EPISODE001-ID",
+            tenantId: "TENANT001",
+            imageId: "IMAGE001",
+          },
+          "en"
+        ),
+    ],
+    [
+      "deleteEpisodeTranslation",
+      mockDeleteEpisodeTranslation,
+      (lib) =>
+        lib.deleteEpisodeTranslation(
+          {
+            episodeId: "EPISODE001-ID",
+            tenantId: "TENANT001",
+            translationLocale: "ja",
+          },
+          "en"
+        ),
+    ],
+    [
+      "reorderEpisodeImages",
+      mockReorderEpisodeImages,
+      (lib) =>
+        lib.reorderEpisodeImages(
+          {
+            episodeId: "EPISODE001-ID",
+            tenantId: "TENANT001",
+            imageIds: ["IMAGE001"],
+          },
+          "en"
+        ),
+    ],
+    [
+      "reorderEpisodePage",
+      mockListEpisodes,
+      (lib) =>
+        lib.reorderEpisodePage(
+          {
+            currentEpisodeIds: ["EPISODE001-ID"],
+            episodeIds: ["EPISODE001-ID"],
+            seriesId: "SERIES001-ID",
+            tenantId: "TENANT001",
+          },
+          "en"
+        ),
+    ],
+    [
+      "replaceEpisodeCredits",
+      mockReplaceEpisodeCredits,
+      (lib) =>
+        lib.replaceEpisodeCredits(
+          {
+            episodeId: "EPISODE001-ID",
+            tenantId: "TENANT001",
+            creatorCredits: [],
+          },
+          "en"
+        ),
+    ],
+    [
+      "replaceEpisodeImage",
+      mockReplaceEpisodeImage,
+      (lib) =>
+        lib.replaceEpisodeImage(
+          {
+            episodeId: "EPISODE001-ID",
+            tenantId: "TENANT001",
+            image: new File(["image"], "page.webp", { type: "image/webp" }),
+            imageId: "IMAGE001",
+          },
+          "en"
+        ),
+    ],
+    [
+      "updateEpisodeAvailability",
+      mockUpdateEpisodeAvailability,
+      (lib) =>
+        lib.updateEpisodeAvailability(
+          {
+            episodeId: "EPISODE001-ID",
+            tenantId: "TENANT001",
+            availability: "",
+          },
+          "en"
+        ),
+    ],
+    [
+      "updateEpisodeLayout",
+      mockUpdateEpisodeLayout,
+      (lib) =>
+        lib.updateEpisodeLayout(
+          {
+            episodeId: "EPISODE001-ID",
+            tenantId: "TENANT001",
+            readingDirection: "",
+          },
+          "en"
+        ),
+    ],
+    [
+      "updateEpisodePricing",
+      mockUpdateEpisodePricing,
+      (lib) =>
+        lib.updateEpisodePricing(
+          {
+            episodeId: "EPISODE001-ID",
+            tenantId: "TENANT001",
+            currency: "JPY",
+            previewPageCount: 0,
+            price: 0,
+            readingPeriodHours: 0,
+            rentalPeriodHours: 0,
+            rentalPrice: 0,
+          },
+          "en"
+        ),
+    ],
+    [
+      "updateEpisodePublishSchedule",
+      mockUpdateEpisodePublishSchedule,
+      (lib) =>
+        lib.updateEpisodePublishSchedule(
+          { episodeId: "EPISODE001-ID", tenantId: "TENANT001", publishAt: "" },
+          "en"
+        ),
+    ],
+    [
+      "updateEpisodePurchaseAvailability",
+      mockUpdateEpisodePurchaseAvailability,
+      (lib) =>
+        lib.updateEpisodePurchaseAvailability(
+          {
+            episodeId: "EPISODE001-ID",
+            tenantId: "TENANT001",
+            purchaseAvailability: "",
+          },
+          "en"
+        ),
+    ],
+    [
+      "updateEpisodeTitle",
+      mockUpdateEpisodeTitle,
+      (lib) =>
+        lib.updateEpisodeTitle(
+          {
+            episodeId: "EPISODE001-ID",
+            tenantId: "TENANT001",
+            title: "Chapter One",
+          },
+          "en"
+        ),
+    ],
+    [
+      "uploadEpisodeEyeCatchAspectImage",
+      mockUploadEpisodeEyeCatchAspectImage,
+      (lib) =>
+        lib.uploadEpisodeEyeCatchAspectImage(
+          {
+            episodeId: "EPISODE001-ID",
+            tenantId: "TENANT001",
+            imageData: new Uint8Array([1]),
+            variantType: "square",
+          },
+          "en"
+        ),
+    ],
+    [
+      "uploadEpisodeEyeCatchImage",
+      mockUploadEpisodeEyeCatchImage,
+      (lib) =>
+        lib.uploadEpisodeEyeCatchImage(
+          {
+            episodeId: "EPISODE001-ID",
+            tenantId: "TENANT001",
+            imageData: new Uint8Array([1]),
+          },
+          "en"
+        ),
+    ],
+    [
+      "uploadEpisodePages",
+      mockUploadEpisodeImages,
+      (lib) =>
+        lib.uploadEpisodePages(
+          {
+            episodeId: "EPISODE001-ID",
+            tenantId: "TENANT001",
+            pages: [new File(["image"], "page.webp", { type: "image/webp" })],
+          },
+          "en"
+        ),
+    ],
+  ];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it.each(writes)(
+    "%s answers a missing session without calling the API",
+    async (_, rpc, write) => {
+      mockGetAccessToken.mockResolvedValue("");
+
+      const result = await write(await import("./episode"));
+
+      expect(result).toMatchObject({
+        message: "Your session is no longer valid. Please sign in again.",
+        ok: false,
+      });
+      expect(rpc).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(writes)(
+    "%s rethrows a session the API rejects",
+    async (_, rpc, write) => {
+      const error = new ConnectError("session expired", Code.Unauthenticated);
+      rpc.mockRejectedValueOnce(error);
+
+      await expect(write(await import("./episode"))).rejects.toBe(error);
+    }
+  );
+
+  // Reordering a page reads the series before it writes, and reads the token
+  // again for the write.
+  describe("reorderEpisodePage, once the series has been read", () => {
+    const input = {
+      currentEpisodeIds: ["EPISODE001-ID"],
+      episodeIds: ["EPISODE001-ID"],
+      seriesId: "SERIES001-ID",
+      tenantId: "TENANT001",
+    };
+
+    beforeEach(() => {
+      mockListEpisodes.mockResolvedValue({
+        episodes: [episode("EPISODE001", 0)],
+      });
+    });
+
+    it("answers a session that has gone since without writing", async () => {
+      mockGetAccessToken
+        .mockResolvedValueOnce("session-token")
+        .mockResolvedValueOnce("");
+
+      const { reorderEpisodePage } = await import("./episode");
+
+      await expect(reorderEpisodePage(input, "en")).resolves.toEqual({
+        conflict: false,
+        message: "Your session is no longer valid. Please sign in again.",
+        ok: false,
+      });
+      expect(mockReorderEpisodes).not.toHaveBeenCalled();
+    });
+
+    it("rethrows a session the API rejects on the write", async () => {
+      const error = new ConnectError("session expired", Code.Unauthenticated);
+      mockReorderEpisodes.mockRejectedValueOnce(error);
+
+      const { reorderEpisodePage } = await import("./episode");
+
+      await expect(reorderEpisodePage(input, "en")).rejects.toBe(error);
+    });
+  });
 });

@@ -12,7 +12,9 @@ import {
   ErrorInfoSchema,
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Mock } from "vitest";
 
+import type * as SeriesModule from "./series";
 import type { updateSeries as UpdateSeries } from "./series";
 
 const { mockVerifyAdminPageSession, mockVerifyAdminSession } = vi.hoisted(
@@ -35,6 +37,7 @@ vi.mock("./auth-session", () => ({
 const {
   mockCacheLife,
   mockCacheTag,
+  mockCreateSeries,
   mockDeleteSeries,
   mockDeleteSeriesEyeCatchImage,
   mockDeleteSeriesTranslation,
@@ -42,10 +45,12 @@ const {
   mockGetSeries,
   mockListSeries,
   mockUpdateSeries,
+  mockUploadSeriesEyeCatchAspectImage,
   mockUploadSeriesEyeCatchImage,
 } = vi.hoisted(() => ({
   mockCacheLife: vi.fn(),
   mockCacheTag: vi.fn(),
+  mockCreateSeries: vi.fn(),
   mockDeleteSeries: vi.fn(),
   mockDeleteSeriesEyeCatchImage: vi.fn(),
   mockDeleteSeriesTranslation: vi.fn(),
@@ -53,6 +58,7 @@ const {
   mockGetSeries: vi.fn(),
   mockListSeries: vi.fn(),
   mockUpdateSeries: vi.fn(),
+  mockUploadSeriesEyeCatchAspectImage: vi.fn(),
   mockUploadSeriesEyeCatchImage: vi.fn(),
 }));
 
@@ -68,12 +74,14 @@ vi.mock("./session", () => ({
 vi.mock("./api-client", () => ({
   apiClient: {
     series: {
+      createSeries: mockCreateSeries,
       deleteSeries: mockDeleteSeries,
       deleteSeriesEyeCatchImage: mockDeleteSeriesEyeCatchImage,
       deleteSeriesTranslation: mockDeleteSeriesTranslation,
       getSeries: mockGetSeries,
       listSeries: mockListSeries,
       updateSeries: mockUpdateSeries,
+      uploadSeriesEyeCatchAspectImage: mockUploadSeriesEyeCatchAspectImage,
       uploadSeriesEyeCatchImage: mockUploadSeriesEyeCatchImage,
     },
   },
@@ -1807,5 +1815,161 @@ describe("a series' cover image saved on its own", () => {
       ok: false,
     });
     expect(mockUpdateSeries).not.toHaveBeenCalled();
+  });
+});
+
+describe("the session a write needs", () => {
+  const writes: [
+    name: string,
+    rpc: Mock,
+    write: (lib: typeof SeriesModule) => Promise<{ ok: boolean }>,
+  ][] = [
+    [
+      "createSeries",
+      mockCreateSeries,
+      (lib) =>
+        lib.createSeries(
+          {
+            creatorCredits: [],
+            genreIds: [],
+            isPublished: false,
+            labelId: "LABEL001",
+            tagNames: [],
+            title: "Series title",
+            ageRating: "all",
+            availability: "all",
+            bundleDiscountPercent: 0,
+            commentMode: "",
+            purchaseAvailability: "",
+            readingDirection: "rtl",
+            readingPeriodHours: 0,
+            rentalPeriodHours: 0,
+            scheduleWeekdays: [],
+            spreadStartIndex: 0,
+            status: "ongoing",
+            synopsis: "",
+            tenantId: "TENANT001",
+          },
+          "en"
+        ),
+    ],
+    [
+      "deleteSeries",
+      mockDeleteSeries,
+      (lib) =>
+        lib.deleteSeries({ id: "SERIES001-ID", tenantId: "TENANT001" }, "en"),
+    ],
+    [
+      "deleteSeriesTranslation",
+      mockDeleteSeriesTranslation,
+      (lib) =>
+        lib.deleteSeriesTranslation(
+          {
+            id: "SERIES001-ID",
+            tenantId: "TENANT001",
+            translationLocale: "ja",
+          },
+          "en"
+        ),
+    ],
+    [
+      "saveSeriesEyeCatchImage",
+      mockUploadSeriesEyeCatchImage,
+      (lib) =>
+        lib.saveSeriesEyeCatchImage(
+          {
+            id: "SERIES001-ID",
+            tenantId: "TENANT001",
+            image: { data: new Uint8Array([1]) },
+            publicId: "SERIES001",
+          },
+          "en"
+        ),
+    ],
+    [
+      "updateSeries",
+      mockUpdateSeries,
+      (lib) =>
+        lib.updateSeries(
+          {
+            id: "SERIES001-ID",
+            tenantId: "TENANT001",
+            creatorCredits: [],
+            genreIds: [],
+            isPublished: false,
+            labelId: "LABEL001",
+            tagNames: [],
+            title: "Series title",
+          },
+          "en"
+        ),
+    ],
+    [
+      "uploadSeriesEyeCatchAspectImage",
+      mockUploadSeriesEyeCatchAspectImage,
+      (lib) =>
+        lib.uploadSeriesEyeCatchAspectImage(
+          {
+            id: "SERIES001-ID",
+            tenantId: "TENANT001",
+            imageData: new Uint8Array([1]),
+            variantType: "square",
+          },
+          "en"
+        ),
+    ],
+  ];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it.each(writes)(
+    "%s answers a missing session without calling the API",
+    async (_, rpc, write) => {
+      mockGetAccessToken.mockResolvedValue("");
+
+      const result = await write(await import("./series"));
+
+      expect(result).toMatchObject({
+        message: "Your session is no longer valid. Please sign in again.",
+        ok: false,
+      });
+      expect(rpc).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(writes)(
+    "%s rethrows a session the API rejects",
+    async (_, rpc, write) => {
+      const error = new ConnectError("session expired", Code.Unauthenticated);
+      rpc.mockRejectedValueOnce(error);
+
+      await expect(write(await import("./series"))).rejects.toBe(error);
+    }
+  );
+
+  it("rethrows a session rejected while saving a cover through UpdateSeries", async () => {
+    const error = new ConnectError("session expired", Code.Unauthenticated);
+    mockUploadSeriesEyeCatchImage.mockRejectedValueOnce(
+      new ConnectError("not implemented", Code.Unimplemented)
+    );
+    mockGetSeries.mockRejectedValueOnce(error);
+
+    const { saveSeriesEyeCatchImage } = await import("./series");
+
+    await expect(
+      saveSeriesEyeCatchImage(
+        {
+          id: "SERIES001-ID",
+          image: { data: new Uint8Array([1]) },
+          publicId: "SERIES001",
+          tenantId: "TENANT001",
+        },
+        "en"
+      )
+    ).rejects.toBe(error);
   });
 });

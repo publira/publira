@@ -430,4 +430,30 @@ describe("notification lib", () => {
       ok: false,
     });
   });
+
+  it("rethrows a session the API rejects when marking one notification as read", async () => {
+    const error = new ConnectError("session expired", Code.Unauthenticated);
+    mockMarkNotificationAsReadApi.mockRejectedValue(error);
+
+    const { markNotificationAsRead } = await import("./notification");
+
+    await expect(
+      markNotificationAsRead({
+        locale: "en",
+        notificationId: "11111111-1111-4111-8111-111111111111",
+        tenantId: "TENANT001",
+      })
+    ).rejects.toBe(error);
+  });
+
+  it("rethrows a session the API rejects when marking every notification as read", async () => {
+    const error = new ConnectError("session expired", Code.Unauthenticated);
+    mockMarkAllNotificationsAsReadApi.mockRejectedValue(error);
+
+    const { markAllNotificationsAsRead } = await import("./notification");
+
+    await expect(markAllNotificationsAsRead("TENANT001", "en")).rejects.toBe(
+      error
+    );
+  });
 });
