@@ -90,8 +90,8 @@ func TestStartSubscriptionCheckoutCarriesThePlanOnTheSessionAndTheSubscription(t
 		t.Fatalf("session = %v, want one line of the plan's price in subscription mode", form)
 	}
 	for _, prefix := range []string{"metadata", "subscription_data[metadata]"} {
-		if form.Get(prefix+"["+stripe.MetadataTenantID+"]") != request.TenantID.String() ||
-			form.Get(prefix+"["+stripe.MetadataUserID+"]") != request.ReaderID.String() ||
+		if form.Get(prefix+"["+paymentprovider.MetadataTenantID+"]") != request.TenantID.String() ||
+			form.Get(prefix+"["+paymentprovider.MetadataUserID+"]") != request.ReaderID.String() ||
 			form.Get(prefix+"["+stripe.MetadataPlanID+"]") != request.PlanID.String() ||
 			form.Get(prefix+"["+stripe.MetadataPriceID+"]") != "price_monthly" {
 			t.Fatalf("session = %v, want the tenant, the reader, the plan, and its price in %s", form, prefix)

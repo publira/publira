@@ -68,38 +68,38 @@ func sign(payload []byte, webhookSecret string) ([]byte, http.Header) {
 // carries.
 func PurchaseMetadata(purchase paymentprovider.Purchase) map[string]string {
 	metadata := map[string]string{
-		stripe.MetadataTenantID: purchase.TenantID.String(),
-		stripe.MetadataUserID:   purchase.ReaderID.String(),
-		stripe.MetadataPrice:    strconv.FormatInt(int64(purchase.Price), 10),
+		paymentprovider.MetadataTenantID: purchase.TenantID.String(),
+		paymentprovider.MetadataUserID:   purchase.ReaderID.String(),
+		paymentprovider.MetadataPrice:    strconv.FormatInt(int64(purchase.Price), 10),
 	}
 	// Each of the four is written when it is set, so a purchase naming two
 	// stands for a checkout the provider would have to refuse.
 	if purchase.EpisodeID != uuid.Nil {
-		metadata[stripe.MetadataEpisodeID] = purchase.EpisodeID.String()
+		metadata[paymentprovider.MetadataEpisodeID] = purchase.EpisodeID.String()
 	}
 	if purchase.VolumeID != uuid.Nil {
-		metadata[stripe.MetadataVolumeID] = purchase.VolumeID.String()
+		metadata[paymentprovider.MetadataVolumeID] = purchase.VolumeID.String()
 	}
 	if purchase.SeriesBundleID != uuid.Nil {
-		metadata[stripe.MetadataSeriesBundleID] = purchase.SeriesBundleID.String()
+		metadata[paymentprovider.MetadataSeriesBundleID] = purchase.SeriesBundleID.String()
 	}
 	if purchase.CoinPackID != uuid.Nil {
-		metadata[stripe.MetadataCoinPackID] = purchase.CoinPackID.String()
-		metadata[stripe.MetadataCoins] = strconv.FormatInt(int64(purchase.Coins), 10)
-		metadata[stripe.MetadataBonusCoins] = strconv.FormatInt(int64(purchase.BonusCoins), 10)
-		metadata[stripe.MetadataCoinExpiryDays] = strconv.FormatInt(int64(purchase.CoinExpiryDays), 10)
+		metadata[paymentprovider.MetadataCoinPackID] = purchase.CoinPackID.String()
+		metadata[paymentprovider.MetadataCoins] = strconv.FormatInt(int64(purchase.Coins), 10)
+		metadata[paymentprovider.MetadataBonusCoins] = strconv.FormatInt(int64(purchase.BonusCoins), 10)
+		metadata[paymentprovider.MetadataCoinExpiryDays] = strconv.FormatInt(int64(purchase.CoinExpiryDays), 10)
 	}
 	if purchase.ReadingPeriodHours > 0 {
-		metadata[stripe.MetadataReadingPeriodHours] = strconv.FormatInt(int64(purchase.ReadingPeriodHours), 10)
+		metadata[paymentprovider.MetadataReadingPeriodHours] = strconv.FormatInt(int64(purchase.ReadingPeriodHours), 10)
 	}
 	if purchase.Kind != "" {
-		metadata[stripe.MetadataKind] = string(purchase.Kind)
+		metadata[paymentprovider.MetadataKind] = string(purchase.Kind)
 	}
 	// Written whenever either is set, so a purchase naming one without the
 	// other stands for a checkout the provider would have to refuse.
 	if purchase.PromotionCodeID != uuid.Nil || purchase.ListPrice != 0 {
-		metadata[stripe.MetadataListPrice] = strconv.FormatInt(int64(purchase.ListPrice), 10)
-		metadata[stripe.MetadataPromotionCodeID] = purchase.PromotionCodeID.String()
+		metadata[paymentprovider.MetadataListPrice] = strconv.FormatInt(int64(purchase.ListPrice), 10)
+		metadata[paymentprovider.MetadataPromotionCodeID] = purchase.PromotionCodeID.String()
 	}
 	return metadata
 }
@@ -1219,7 +1219,7 @@ func (f *Fixture) RefundFailed(t testing.TB, credentials paymentprovider.Credent
 	f.API.setCurrency(credentials[stripe.FieldSecretKey], refund.PaymentID, refund.Currency)
 	metadata := map[string]any{}
 	if refund.Key != "" {
-		metadata[stripe.MetadataRefundKey] = refund.Key
+		metadata[paymentprovider.MetadataRefundKey] = refund.Key
 	}
 	return recorded(t, credentials, "refund.failed.json", map[string]any{
 		"currency":       strings.ToLower(refund.Currency),
@@ -1267,10 +1267,10 @@ func (*Fixture) CheckoutExpired(t testing.TB, credentials paymentprovider.Creden
 // priceID, and the subscription it starts, carry.
 func SubscriptionMetadata(tenantID, readerID, planID uuid.UUID, priceID string) map[string]string {
 	return map[string]string{
-		stripe.MetadataTenantID: tenantID.String(),
-		stripe.MetadataUserID:   readerID.String(),
-		stripe.MetadataPlanID:   planID.String(),
-		stripe.MetadataPriceID:  priceID,
+		paymentprovider.MetadataTenantID: tenantID.String(),
+		paymentprovider.MetadataUserID:   readerID.String(),
+		stripe.MetadataPlanID:            planID.String(),
+		stripe.MetadataPriceID:           priceID,
 	}
 }
 

@@ -93,7 +93,7 @@ func (p *payment) refunded() (int64, error) {
 // key, which it writes into the refund's metadata, or nil.
 func (p *payment) refundBy(key string) *refund {
 	for i := range p.Refunds {
-		if value, ok := p.Refunds[i].Metadata[metadataRefundKey].(string); ok && value == key {
+		if value, ok := p.Refunds[i].Metadata[paymentprovider.MetadataRefundKey].(string); ok && value == key {
 			return &p.Refunds[i]
 		}
 	}

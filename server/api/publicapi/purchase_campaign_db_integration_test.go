@@ -180,10 +180,10 @@ func TestDBAPromotionCodeRecordsWhatTheReaderPaid(t *testing.T) {
 
 	env := newUnpaidRefundWebhookEnv(t, "PROMOCODE", "promotion-code.example.com")
 	metadata := map[string]string{
-		stripe.MetadataTenantID:  env.tenant.ID.String(),
-		stripe.MetadataUserID:    env.user.ID.String(),
-		stripe.MetadataEpisodeID: env.episode.ID.String(),
-		stripe.MetadataPrice:     "500",
+		paymentprovider.MetadataTenantID:  env.tenant.ID.String(),
+		paymentprovider.MetadataUserID:    env.user.ID.String(),
+		paymentprovider.MetadataEpisodeID: env.episode.ID.String(),
+		paymentprovider.MetadataPrice:     "500",
 	}
 	session := func(id string, total int, fields map[string]any) map[string]any {
 		object := map[string]any{

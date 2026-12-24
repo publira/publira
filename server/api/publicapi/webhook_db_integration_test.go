@@ -18,8 +18,8 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentprovider/providers"
-	"github.com/publira/publira/server/internal/paymentprovider/stripe"
 	"github.com/publira/publira/server/internal/paymentprovider/stripe/stripetest"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
@@ -104,10 +104,10 @@ func TestDBAPurchaseOwesItsWebhookEndpointOneSignedEvent(t *testing.T) {
 		"payment_status": "paid",
 		"payment_intent": "pi_purchase_hook",
 		"metadata": map[string]string{
-			stripe.MetadataTenantID:  tenant.ID.String(),
-			stripe.MetadataUserID:    user.ID.String(),
-			stripe.MetadataEpisodeID: episode.ID.String(),
-			stripe.MetadataPrice:     "500",
+			paymentprovider.MetadataTenantID:  tenant.ID.String(),
+			paymentprovider.MetadataUserID:    user.ID.String(),
+			paymentprovider.MetadataEpisodeID: episode.ID.String(),
+			paymentprovider.MetadataPrice:     "500",
 		},
 	})
 	for attempt := range 3 {

@@ -122,7 +122,7 @@ func TestParseNotification(t *testing.T) {
 
 	t.Run("a session naming a tenant whose metadata does not read is malformed", func(t *testing.T) {
 		metadata := stripetest.PurchaseMetadata(purchase)
-		delete(metadata, stripe.MetadataUserID)
+		delete(metadata, paymentprovider.MetadataUserID)
 		if _, err := parse(t, "checkout.session.completed", checkoutSession(purchase, map[string]any{"metadata": metadata})); !errors.Is(err, paymentprovider.ErrMalformedNotification) {
 			t.Fatalf("ParseNotification error = %v, want ErrMalformedNotification", err)
 		}

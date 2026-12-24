@@ -102,10 +102,10 @@ func (e refundWebhookEnv) deliverCheckout(t *testing.T, paymentIntentID string) 
 		"payment_status": "paid",
 		"payment_intent": paymentIntentID,
 		"metadata": map[string]string{
-			stripe.MetadataTenantID:  e.tenant.ID.String(),
-			stripe.MetadataUserID:    e.user.ID.String(),
-			stripe.MetadataEpisodeID: e.episode.ID.String(),
-			stripe.MetadataPrice:     "500",
+			paymentprovider.MetadataTenantID:  e.tenant.ID.String(),
+			paymentprovider.MetadataUserID:    e.user.ID.String(),
+			paymentprovider.MetadataEpisodeID: e.episode.ID.String(),
+			paymentprovider.MetadataPrice:     "500",
 		},
 	})
 }

@@ -296,8 +296,8 @@ func TestDBASubscriptionFollowsStripesWebhooks(t *testing.T) {
 		t.Fatalf("session = %v, want the plan's price in subscription mode for a new customer", form)
 	}
 	if form.Get("subscription_data[metadata]["+stripe.MetadataPlanID+"]") != plan.ID.String() ||
-		form.Get("subscription_data[metadata]["+stripe.MetadataUserID+"]") != f.reader.ID.String() ||
-		form.Get("subscription_data[metadata]["+stripe.MetadataTenantID+"]") != f.tenant.ID.String() ||
+		form.Get("subscription_data[metadata]["+paymentprovider.MetadataUserID+"]") != f.reader.ID.String() ||
+		form.Get("subscription_data[metadata]["+paymentprovider.MetadataTenantID+"]") != f.tenant.ID.String() ||
 		form.Get("subscription_data[metadata]["+stripe.MetadataPriceID+"]") != "price_monthly" {
 		t.Fatalf("session = %v, want the subscription to carry the tenant, the reader, the plan, and its price", form)
 	}
