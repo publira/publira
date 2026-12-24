@@ -65,7 +65,7 @@ test.describe("web-storefront contact form", () => {
         name: "Your message has been sent",
       })
     ).toBeVisible();
-    await expect(page.getByText(REFERENCE_RE)).toBeVisible();
+    await expect(page.getByRole("main").getByText(REFERENCE_RE)).toBeVisible();
 
     await signInAsSeedAdmin(page, "/contact-messages");
 
@@ -114,7 +114,7 @@ test.describe("web-storefront contact form", () => {
     await page.getByRole("button", { exact: true, name: "Send" }).click();
 
     await expect(page).toHaveURL(SENT_URL_RE);
-    await expect(page.getByText(REFERENCE_RE)).toBeVisible();
+    await expect(page.getByRole("main").getByText(REFERENCE_RE)).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Copy the reference" })
     ).toBeVisible();
@@ -129,7 +129,7 @@ test.describe("web-storefront contact form", () => {
         url.pathname === localeStorefrontPath("ja", "/contact/sent") &&
         url.search === sent.search
     );
-    await expect(page.getByText(REFERENCE_RE)).toBeVisible();
+    await expect(page.getByRole("main").getByText(REFERENCE_RE)).toBeVisible();
 
     await signInAsSeedAdmin(page, "/contact-messages");
 
