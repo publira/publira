@@ -121,13 +121,19 @@ const (
 	// than one file is read with, with the bound in its max_rows metadata.
 	ReasonExportTooLarge = "EXPORT_TOO_LARGE"
 	// ReasonIdentityLinkedToAnotherAccount refuses linking a provider account
-	// that signs in to another reader of the tenant, or another operator.
+	// that signs in to another account of the tenant, or another operator.
 	ReasonIdentityLinkedToAnotherAccount = "IDENTITY_LINKED_TO_ANOTHER_ACCOUNT"
-	// ReasonIdentityNotLinked refuses a Platform Console sign-in with a
-	// provider account that no active operator with a role has linked. It does
-	// not tell the cases apart.
+	// ReasonIdentityNotLinked refuses a console sign-in with a provider account
+	// that no active operator with a role, or no active member of the tenant
+	// with one, has linked to sign in to the console with. It does not tell the
+	// cases apart.
 	ReasonIdentityNotLinked  = "IDENTITY_NOT_LINKED"
 	ReasonInvitationCanceled = "INVITATION_CANCELED"
+	// ReasonLinkIdentityAfterSignIn refuses linking a provider account by an
+	// invitation to an account that holds a second factor, which the invitation
+	// does not ask for. The member accepts without one, and links it from the
+	// console.
+	ReasonLinkIdentityAfterSignIn = "LINK_IDENTITY_AFTER_SIGN_IN"
 	// The refusals of deleting a label something refers to, one per kind of
 	// reference: a series under it, a subscription plan whose scope names it,
 	// and a promotion code for it that is live or that someone used.
@@ -179,7 +185,8 @@ const (
 	ReasonPaymentWebhookMalformedNotification  = "PAYMENT_WEBHOOK_MALFORMED_NOTIFICATION"
 	ReasonPaymentWebhookCheckoutTenantMismatch = "PAYMENT_WEBHOOK_CHECKOUT_TENANT_MISMATCH"
 	// ReasonProviderAlreadyLinked refuses linking a provider account to a
-	// reader or an operator who has an account of that provider linked already.
+	// reader, an invited member, or an operator who has an account of that
+	// provider linked already.
 	ReasonProviderAlreadyLinked = "PROVIDER_ALREADY_LINKED"
 	// ReasonReaderIconNotAllowed refuses a reader's icon change the tenant's
 	// reader icon policy does not allow: an upload under any policy but

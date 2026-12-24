@@ -957,6 +957,12 @@ const integrationActionName = (action: string) => {
       );
     }
 
+    case "tenant_console_sign_in_settings_updated": {
+      return (
+        <Message message="admin.audit.actions.tenant_console_sign_in_settings_updated" />
+      );
+    }
+
     default: {
       return null;
     }
@@ -1007,6 +1013,14 @@ const apiAccessActionName = (action: string) => {
 /** An action on how a member signs in. */
 const signInActionName = (action: string) => {
   switch (action) {
+    case "admin_identity_signed_in": {
+      return <Message message="admin.audit.actions.admin_identity_signed_in" />;
+    }
+
+    case "admin_identity_linked": {
+      return <Message message="admin.audit.actions.admin_identity_linked" />;
+    }
+
     case "admin_mfa_enrolled": {
       return <Message message="admin.audit.actions.admin_mfa_enrolled" />;
     }
@@ -1187,6 +1201,8 @@ const settingTargetMessages = {
   tenant_comment_settings: "admin.audit.targets.tenant_comment_settings",
   tenant_community_limits: "admin.audit.targets.tenant_community_limits",
   tenant_crawler_settings: "admin.audit.targets.tenant_crawler_settings",
+  tenant_console_sign_in_settings:
+    "admin.audit.targets.tenant_console_sign_in_settings",
   tenant_creator_page_settings:
     "admin.audit.targets.tenant_creator_page_settings",
   tenant_default_locale: "admin.audit.targets.tenant_default_locale",

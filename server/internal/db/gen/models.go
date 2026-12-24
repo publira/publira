@@ -1930,6 +1930,20 @@ type TenantConfigTranslation struct {
 	UpdatedAt       time.Time `json:"updated_at"`
 }
 
+type TenantConsoleSignInConfig struct {
+	TenantID                       uuid.UUID      `json:"tenant_id"`
+	GoogleClientID                 sql.NullString `json:"google_client_id"`
+	GoogleClientSecretEncrypted    sql.NullString `json:"google_client_secret_encrypted"`
+	GoogleClientSecretHint         sql.NullString `json:"google_client_secret_hint"`
+	MicrosoftClientID              sql.NullString `json:"microsoft_client_id"`
+	MicrosoftDirectoryID           sql.NullString `json:"microsoft_directory_id"`
+	MicrosoftClientSecretEncrypted sql.NullString `json:"microsoft_client_secret_encrypted"`
+	MicrosoftClientSecretHint      sql.NullString `json:"microsoft_client_secret_hint"`
+	Revision                       int64          `json:"revision"`
+	CreatedAt                      time.Time      `json:"created_at"`
+	UpdatedAt                      time.Time      `json:"updated_at"`
+}
+
 type TenantCrawlerSetting struct {
 	TenantID           uuid.UUID `json:"tenant_id"`
 	ExcludedUserAgents []string  `json:"excluded_user_agents"`
@@ -2292,6 +2306,7 @@ type UserIdentity struct {
 	RefreshTokenEncrypted sql.NullString `json:"refresh_token_encrypted"`
 	RefreshTokenClientID  sql.NullString `json:"refresh_token_client_id"`
 	CreatedAt             time.Time      `json:"created_at"`
+	ConsoleLinkedAt       sql.NullTime   `json:"console_linked_at"`
 }
 
 type UserImage struct {

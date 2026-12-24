@@ -29,7 +29,7 @@ VALUES (
         $5,
         $6
     )
-RETURNING id, tenant_id, user_id, provider, subject, email_at_link, refresh_token_encrypted, refresh_token_client_id, created_at
+RETURNING id, tenant_id, user_id, provider, subject, email_at_link, refresh_token_encrypted, refresh_token_client_id, created_at, console_linked_at
 `
 
 type CreateUserIdentityParams struct {
@@ -61,8 +61,25 @@ func (q *Queries) CreateUserIdentity(ctx context.Context, arg CreateUserIdentity
 		&i.RefreshTokenEncrypted,
 		&i.RefreshTokenClientID,
 		&i.CreatedAt,
+		&i.ConsoleLinkedAt,
 	)
 	return i, err
+}
+
+const DeleteUserIdentitiesForUser = `-- name: DeleteUserIdentitiesForUser :exec
+DELETE FROM user_identities
+WHERE tenant_id = $1
+    AND user_id = $2
+`
+
+type DeleteUserIdentitiesForUserParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) DeleteUserIdentitiesForUser(ctx context.Context, arg DeleteUserIdentitiesForUserParams) error {
+	_, err := q.db.ExecContext(ctx, DeleteUserIdentitiesForUser, arg.TenantID, arg.UserID)
+	return err
 }
 
 const DeleteUserIdentityForUser = `-- name: DeleteUserIdentityForUser :one
@@ -70,7 +87,7 @@ DELETE FROM user_identities
 WHERE tenant_id = $1
     AND user_id = $2
     AND provider = $3
-RETURNING id, tenant_id, user_id, provider, subject, email_at_link, refresh_token_encrypted, refresh_token_client_id, created_at
+RETURNING id, tenant_id, user_id, provider, subject, email_at_link, refresh_token_encrypted, refresh_token_client_id, created_at, console_linked_at
 `
 
 type DeleteUserIdentityForUserParams struct {
@@ -92,12 +109,13 @@ func (q *Queries) DeleteUserIdentityForUser(ctx context.Context, arg DeleteUserI
 		&i.RefreshTokenEncrypted,
 		&i.RefreshTokenClientID,
 		&i.CreatedAt,
+		&i.ConsoleLinkedAt,
 	)
 	return i, err
 }
 
 const GetUserIdentityByProviderSubject = `-- name: GetUserIdentityByProviderSubject :one
-SELECT id, tenant_id, user_id, provider, subject, email_at_link, refresh_token_encrypted, refresh_token_client_id, created_at
+SELECT id, tenant_id, user_id, provider, subject, email_at_link, refresh_token_encrypted, refresh_token_client_id, created_at, console_linked_at
 FROM user_identities
 WHERE tenant_id = $1
     AND provider = $2
@@ -123,12 +141,13 @@ func (q *Queries) GetUserIdentityByProviderSubject(ctx context.Context, arg GetU
 		&i.RefreshTokenEncrypted,
 		&i.RefreshTokenClientID,
 		&i.CreatedAt,
+		&i.ConsoleLinkedAt,
 	)
 	return i, err
 }
 
 const GetUserIdentityForUser = `-- name: GetUserIdentityForUser :one
-SELECT id, tenant_id, user_id, provider, subject, email_at_link, refresh_token_encrypted, refresh_token_client_id, created_at
+SELECT id, tenant_id, user_id, provider, subject, email_at_link, refresh_token_encrypted, refresh_token_client_id, created_at, console_linked_at
 FROM user_identities
 WHERE tenant_id = $1
     AND user_id = $2
@@ -154,12 +173,46 @@ func (q *Queries) GetUserIdentityForUser(ctx context.Context, arg GetUserIdentit
 		&i.RefreshTokenEncrypted,
 		&i.RefreshTokenClientID,
 		&i.CreatedAt,
+		&i.ConsoleLinkedAt,
+	)
+	return i, err
+}
+
+const LinkUserIdentityToConsole = `-- name: LinkUserIdentityToConsole :one
+UPDATE user_identities
+SET console_linked_at = NOW()
+WHERE tenant_id = $1
+    AND id = $2
+RETURNING id, tenant_id, user_id, provider, subject, email_at_link, refresh_token_encrypted, refresh_token_client_id, created_at, console_linked_at
+`
+
+type LinkUserIdentityToConsoleParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+// Lets a linked provider account sign its owner in to the tenant console. The
+// caller has had the owner prove more than a session on the site.
+func (q *Queries) LinkUserIdentityToConsole(ctx context.Context, arg LinkUserIdentityToConsoleParams) (UserIdentity, error) {
+	row := q.db.QueryRowContext(ctx, LinkUserIdentityToConsole, arg.TenantID, arg.ID)
+	var i UserIdentity
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.UserID,
+		&i.Provider,
+		&i.Subject,
+		&i.EmailAtLink,
+		&i.RefreshTokenEncrypted,
+		&i.RefreshTokenClientID,
+		&i.CreatedAt,
+		&i.ConsoleLinkedAt,
 	)
 	return i, err
 }
 
 const ListUserIdentitiesForUser = `-- name: ListUserIdentitiesForUser :many
-SELECT id, tenant_id, user_id, provider, subject, email_at_link, refresh_token_encrypted, refresh_token_client_id, created_at
+SELECT id, tenant_id, user_id, provider, subject, email_at_link, refresh_token_encrypted, refresh_token_client_id, created_at, console_linked_at
 FROM user_identities
 WHERE tenant_id = $1
     AND user_id = $2
@@ -190,6 +243,7 @@ func (q *Queries) ListUserIdentitiesForUser(ctx context.Context, arg ListUserIde
 			&i.RefreshTokenEncrypted,
 			&i.RefreshTokenClientID,
 			&i.CreatedAt,
+			&i.ConsoleLinkedAt,
 		); err != nil {
 			return nil, err
 		}

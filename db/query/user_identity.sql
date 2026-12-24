@@ -55,3 +55,17 @@ SET refresh_token_encrypted = sqlc.arg('refresh_token_encrypted'),
 WHERE tenant_id = sqlc.arg('tenant_id')
     AND id = sqlc.arg('id')
     AND refresh_token_encrypted IS NULL;
+
+-- name: DeleteUserIdentitiesForUser :exec
+DELETE FROM user_identities
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id');
+
+-- name: LinkUserIdentityToConsole :one
+-- Lets a linked provider account sign its owner in to the tenant console. The
+-- caller has had the owner prove more than a session on the site.
+UPDATE user_identities
+SET console_linked_at = NOW()
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id')
+RETURNING *;

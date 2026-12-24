@@ -25,8 +25,9 @@ const StepUpHeader = "Publira-Step-Up"
 const auditActionReauthenticated = "admin_reauthenticated"
 
 // stepUpProcedures are the RPCs a session alone does not admit: they also take
-// a step-up token, which Reauthenticate answers for the account's password or
-// one of its second factors. The rule for which RPC belongs here is in
+// a step-up token, which Reauthenticate answers for the account's password, one
+// of its second factors, or a provider account linked to it. The rule for which
+// RPC belongs here is in
 // server/AGENTS.md. TestStepUpProceduresMatchTheirProtoComments keeps the
 // list and the "Requires a recent re-authentication." line of each RPC's
 // proto comment in step, and keeps every one at tenant_admin and out of reach
@@ -57,6 +58,8 @@ var stepUpProcedures = map[string]struct{}{
 	"/publira.admin.v1.AdminInboundEmailSettingsService/UpdateTenantInboundEmailSettings": {},
 	"/publira.admin.v1.AdminFcmSettingsService/SaveTenantFcmCredentials":                  {},
 	"/publira.admin.v1.TenantSettingsService/UpdateTenantSignInSettings":                  {},
+	// The clients the tenant's staff sign in to the console through.
+	"/publira.admin.v1.TenantSettingsService/UpdateTenantConsoleSignInSettings": {},
 }
 
 func reauthenticationRequiredError(err error) error {
@@ -90,8 +93,9 @@ func (s *adminServer) authenticateSteppedUpSession(
 	return session, nil
 }
 
-// Reauthenticate exchanges the account's password, or proof of one of its
-// second factors, for a step-up token bound to the session it was sent on.
+// Reauthenticate exchanges the account's password, proof of one of its second
+// factors, or a fresh sign-in to a provider account linked to it, for a step-up
+// token bound to the session it was sent on.
 func (s *adminServer) Reauthenticate(
 	ctx context.Context,
 	req *publiraadminv1.AdminAuthServiceReauthenticateRequest,
@@ -116,21 +120,28 @@ func (s *adminServer) Reauthenticate(
 	password := req.GetPassword()
 	confirmation := req.GetConfirmation()
 	confirming := strings.TrimSpace(confirmation.GetCode()) != "" || strings.TrimSpace(confirmation.GetPasskeyCredentialJson()) != ""
+	given := 0
+	for _, present := range []bool{strings.TrimSpace(password) != "", confirming, req.GetIdentity() != nil} {
+		if present {
+			given++
+		}
+	}
 	var factor string
 	switch {
-	case strings.TrimSpace(password) != "" && confirming:
-		return nil, refuse("invalid_input", connect.NewError(connect.CodeInvalidArgument, "send either password or confirmation, not both"))
+	case given != 1:
+		return nil, refuse("invalid_input", connect.NewError(connect.CodeInvalidArgument, "exactly one of password, confirmation, and identity is required"))
+	case req.GetIdentity() != nil:
+		provider, err := s.proveLinkedIdentity(ctx, session.Tenant.ID, session.User.ID, req.GetIdentity(), "identity")
+		if err != nil {
+			return nil, refuse(refusalReason(err), refusalAnswer(err))
+		}
+		factor = provider
 	case strings.TrimSpace(password) != "":
-		tenantID, userID := session.Tenant.ID.String(), session.User.ID.String()
-		if err := s.login.ChargeStepUp(ctx, tenantID, userID); err != nil {
-			return nil, refuse("password_rate_limited", err)
+		if err := s.provePassword(ctx, actor, password); err != nil {
+			return nil, refuse(refusalReason(err), refusalAnswer(err))
 		}
-		if !auth.VerifyUserPassword(password, session.User.PasswordHash) {
-			return nil, refuse("invalid_password", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("invalid password"), "password"))
-		}
-		s.login.ClearStepUp(ctx, tenantID, userID)
 		factor = "password"
-	case confirming:
+	default:
 		// confirmFactorChange records its own refusals under the action.
 		confirmed, proved, err := s.confirmFactorChange(ctx, actor, auditActionReauthenticated, confirmation)
 		if err != nil {
@@ -140,8 +151,6 @@ func (s *adminServer) Reauthenticate(
 			return nil, refuse("no_second_factor", connect.NewError(connect.CodeFailedPrecondition, "the account holds no second factor"))
 		}
 		factor = proved
-	default:
-		return nil, refuse("invalid_input", connect.NewError(connect.CodeInvalidArgument, "password or confirmation is required"))
 	}
 
 	token, expiresAt, err := s.tokens.IssueStepUpToken(session.User.PublicID, claims.TenantID, sessionID, claims.CredentialsVersion, time.Now())
@@ -155,4 +164,18 @@ func (s *adminServer) Reauthenticate(
 			ExpiresAt: auth.FormatExpiresAt(expiresAt),
 		},
 	}, nil
+}
+
+// provePassword checks password against the signed-in account's, under the
+// allowance every proof on top of a session shares.
+func (s *adminServer) provePassword(ctx context.Context, actor mfaActor, password string) error {
+	tenantID, userID := actor.Tenant.ID.String(), actor.User.ID.String()
+	if err := s.login.ChargeStepUp(ctx, tenantID, userID); err != nil {
+		return refused("password_rate_limited", err)
+	}
+	if !auth.VerifyUserPassword(password, actor.User.PasswordHash) {
+		return refused("invalid_password", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("invalid password"), "password"))
+	}
+	s.login.ClearStepUp(ctx, tenantID, userID)
+	return nil
 }

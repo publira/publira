@@ -38,6 +38,7 @@ import (
 	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
+	"github.com/publira/publira/server/internal/signin"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 	"github.com/publira/publira/server/internal/storage"
 	"github.com/publira/publira/server/internal/tenantconn"
@@ -67,6 +68,8 @@ type adminServer struct {
 	tokens                *auth.TokenManager
 	// serviceToken admits a web app to the reads in [serviceProcedures].
 	serviceToken *auth.ServiceToken
+	// idTokens verifies the ID tokens of the providers staff sign in with.
+	idTokens signin.TokenVerifier
 	// policy answers whether a tenant admin must enroll a second factor. It is
 	// the platform's decision, so a tenant cannot lock itself out of its own
 	// console.
@@ -347,14 +350,16 @@ func New(db *sql.DB, queries Querier, storageProvider storage.Provider, logger *
 // describes; a nil one counts on its own.
 //
 // disposableAllowed is where the disposable-domain list may be read from
-// besides a public address.
-func NewWithAsyncRecorder(db *sql.DB, queries Querier, storageProvider storage.Provider, logger *slog.Logger, encryptor emailsettings.SecretManager, tester internalsmtp.Tester, tokens *auth.TokenManager, reval *revalidate.Client, recorder *auditlog.AsyncRecorder, serviceToken *auth.ServiceToken, payments *paymentprovider.Registry, login *loginguard.Guard, mail *mailguard.Guard, disposableAllowed []netip.Prefix) (*API, error) {
+// besides a public address, and idTokens is where the keys of the providers
+// staff sign in with are read from.
+func NewWithAsyncRecorder(db *sql.DB, queries Querier, storageProvider storage.Provider, logger *slog.Logger, encryptor emailsettings.SecretManager, tester internalsmtp.Tester, tokens *auth.TokenManager, reval *revalidate.Client, recorder *auditlog.AsyncRecorder, serviceToken *auth.ServiceToken, payments *paymentprovider.Registry, login *loginguard.Guard, mail *mailguard.Guard, disposableAllowed []netip.Prefix, idTokens signin.VerifierConfig) (*API, error) {
 	api, err := newAPI(db, queries, storageProvider, logger, encryptor, tester, tokens, reval, recorder, mail)
 	if err != nil {
 		return nil, err
 	}
 	api.server.disposable = disposabledomains.New(api.server.policy, disposableAllowed, api.server.logger)
 	api.server.serviceToken = serviceToken
+	api.server.idTokens = signin.NewVerifier(idTokens)
 	api.server.apiKeyLimiter = ratelimit.NewFromEnv(api.server.logger)
 	if payments != nil {
 		api.server.paymentProviders = payments
@@ -414,6 +419,7 @@ func newAPI(db *sql.DB, queries Querier, storageProvider storage.Provider, logge
 		reval:                 revalidator,
 		tokens:                tokens,
 
+		idTokens:         signin.NewVerifier(signin.VerifierConfig{}),
 		policy:           policy,
 		mail:             mail,
 		login:            loginguard.NewDefault(tokens),

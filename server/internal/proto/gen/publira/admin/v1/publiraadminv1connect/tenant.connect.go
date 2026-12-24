@@ -108,6 +108,12 @@ const (
 	// TenantSettingsServiceUpdateTenantSignInSettingsProcedure is the procedure name of the
 	// TenantSettingsService's UpdateTenantSignInSettings RPC.
 	TenantSettingsServiceUpdateTenantSignInSettingsProcedure = "/publira.admin.v1.TenantSettingsService/UpdateTenantSignInSettings"
+	// TenantSettingsServiceGetTenantConsoleSignInSettingsProcedure is the procedure name of the
+	// TenantSettingsService's GetTenantConsoleSignInSettings RPC.
+	TenantSettingsServiceGetTenantConsoleSignInSettingsProcedure = "/publira.admin.v1.TenantSettingsService/GetTenantConsoleSignInSettings"
+	// TenantSettingsServiceUpdateTenantConsoleSignInSettingsProcedure is the procedure name of the
+	// TenantSettingsService's UpdateTenantConsoleSignInSettings RPC.
+	TenantSettingsServiceUpdateTenantConsoleSignInSettingsProcedure = "/publira.admin.v1.TenantSettingsService/UpdateTenantConsoleSignInSettings"
 	// TenantSettingsServiceGetTenantRetentionSettingsProcedure is the procedure name of the
 	// TenantSettingsService's GetTenantRetentionSettings RPC.
 	TenantSettingsServiceGetTenantRetentionSettingsProcedure = "/publira.admin.v1.TenantSettingsService/GetTenantRetentionSettings"
@@ -349,6 +355,20 @@ var (
 			Procedure:  TenantSettingsServiceUpdateTenantSignInSettingsProcedure,
 		}
 	})
+	tenantSettingsServiceGetTenantConsoleSignInSettingsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_admin_v1_tenant_proto.Services().ByName("TenantSettingsService").Methods().ByName("GetTenantConsoleSignInSettings"),
+			Procedure:  TenantSettingsServiceGetTenantConsoleSignInSettingsProcedure,
+		}
+	})
+	tenantSettingsServiceUpdateTenantConsoleSignInSettingsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_admin_v1_tenant_proto.Services().ByName("TenantSettingsService").Methods().ByName("UpdateTenantConsoleSignInSettings"),
+			Procedure:  TenantSettingsServiceUpdateTenantConsoleSignInSettingsProcedure,
+		}
+	})
 	tenantSettingsServiceGetTenantRetentionSettingsSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -515,6 +535,14 @@ type TenantSettingsServiceClient interface {
 	// Requires a recent re-authentication.
 	// Minimum role: tenant_admin.
 	UpdateTenantSignInSettings(context.Context, *v1.UpdateTenantSignInSettingsRequest) (*v1.UpdateTenantSignInSettingsResponse, error)
+	// Minimum role: tenant_admin.
+	GetTenantConsoleSignInSettings(context.Context, *v1.GetTenantConsoleSignInSettingsRequest) (*v1.GetTenantConsoleSignInSettingsResponse, error)
+	// Whoever holds the client a member signs in through is handed ID tokens that
+	// sign in as them.
+	//
+	// Requires a recent re-authentication.
+	// Minimum role: tenant_admin.
+	UpdateTenantConsoleSignInSettings(context.Context, *v1.UpdateTenantConsoleSignInSettingsRequest) (*v1.UpdateTenantConsoleSignInSettingsResponse, error)
 	// Minimum role: tenant_auditor.
 	GetTenantRetentionSettings(context.Context, *v1.GetTenantRetentionSettingsRequest) (*v1.GetTenantRetentionSettingsResponse, error)
 	// Minimum role: tenant_admin.
@@ -621,6 +649,14 @@ type TenantSettingsServiceHandler interface {
 	// Requires a recent re-authentication.
 	// Minimum role: tenant_admin.
 	UpdateTenantSignInSettings(context.Context, *v1.UpdateTenantSignInSettingsRequest) (*v1.UpdateTenantSignInSettingsResponse, error)
+	// Minimum role: tenant_admin.
+	GetTenantConsoleSignInSettings(context.Context, *v1.GetTenantConsoleSignInSettingsRequest) (*v1.GetTenantConsoleSignInSettingsResponse, error)
+	// Whoever holds the client a member signs in through is handed ID tokens that
+	// sign in as them.
+	//
+	// Requires a recent re-authentication.
+	// Minimum role: tenant_admin.
+	UpdateTenantConsoleSignInSettings(context.Context, *v1.UpdateTenantConsoleSignInSettingsRequest) (*v1.UpdateTenantConsoleSignInSettingsResponse, error)
 	// Minimum role: tenant_auditor.
 	GetTenantRetentionSettings(context.Context, *v1.GetTenantRetentionSettingsRequest) (*v1.GetTenantRetentionSettingsResponse, error)
 	// Minimum role: tenant_admin.
@@ -687,6 +723,8 @@ func RegisterTenantSettingsServiceHandler(server *connect.Server, svc TenantSett
 		connect.Method{Spec: tenantSettingsServiceUpdateTenantMobileAppAssociationSpec(), Handler: adapter.updateTenantMobileAppAssociation},
 		connect.Method{Spec: tenantSettingsServiceGetTenantSignInSettingsSpec(), Handler: adapter.getTenantSignInSettings},
 		connect.Method{Spec: tenantSettingsServiceUpdateTenantSignInSettingsSpec(), Handler: adapter.updateTenantSignInSettings},
+		connect.Method{Spec: tenantSettingsServiceGetTenantConsoleSignInSettingsSpec(), Handler: adapter.getTenantConsoleSignInSettings},
+		connect.Method{Spec: tenantSettingsServiceUpdateTenantConsoleSignInSettingsSpec(), Handler: adapter.updateTenantConsoleSignInSettings},
 		connect.Method{Spec: tenantSettingsServiceGetTenantRetentionSettingsSpec(), Handler: adapter.getTenantRetentionSettings},
 		connect.Method{Spec: tenantSettingsServiceUpdateTenantRetentionSettingsSpec(), Handler: adapter.updateTenantRetentionSettings},
 		connect.Method{Spec: tenantSettingsServiceGetTenantCommunityLimitSettingsSpec(), Handler: adapter.getTenantCommunityLimitSettings},
@@ -817,6 +855,14 @@ func (UnimplementedTenantSettingsServiceHandler) GetTenantSignInSettings(context
 
 func (UnimplementedTenantSettingsServiceHandler) UpdateTenantSignInSettings(context.Context, *v1.UpdateTenantSignInSettingsRequest) (*v1.UpdateTenantSignInSettingsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.TenantSettingsService.UpdateTenantSignInSettings is not implemented")
+}
+
+func (UnimplementedTenantSettingsServiceHandler) GetTenantConsoleSignInSettings(context.Context, *v1.GetTenantConsoleSignInSettingsRequest) (*v1.GetTenantConsoleSignInSettingsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.TenantSettingsService.GetTenantConsoleSignInSettings is not implemented")
+}
+
+func (UnimplementedTenantSettingsServiceHandler) UpdateTenantConsoleSignInSettings(context.Context, *v1.UpdateTenantConsoleSignInSettingsRequest) (*v1.UpdateTenantConsoleSignInSettingsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.TenantSettingsService.UpdateTenantConsoleSignInSettings is not implemented")
 }
 
 func (UnimplementedTenantSettingsServiceHandler) GetTenantRetentionSettings(context.Context, *v1.GetTenantRetentionSettingsRequest) (*v1.GetTenantRetentionSettingsResponse, error) {
@@ -1098,6 +1144,22 @@ func (c *tenantSettingsServiceClient) GetTenantSignInSettings(ctx context.Contex
 func (c *tenantSettingsServiceClient) UpdateTenantSignInSettings(ctx context.Context, req *v1.UpdateTenantSignInSettingsRequest) (*v1.UpdateTenantSignInSettingsResponse, error) {
 	var res v1.UpdateTenantSignInSettingsResponse
 	if err := c.client.CallUnary(ctx, tenantSettingsServiceUpdateTenantSignInSettingsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *tenantSettingsServiceClient) GetTenantConsoleSignInSettings(ctx context.Context, req *v1.GetTenantConsoleSignInSettingsRequest) (*v1.GetTenantConsoleSignInSettingsResponse, error) {
+	var res v1.GetTenantConsoleSignInSettingsResponse
+	if err := c.client.CallUnary(ctx, tenantSettingsServiceGetTenantConsoleSignInSettingsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *tenantSettingsServiceClient) UpdateTenantConsoleSignInSettings(ctx context.Context, req *v1.UpdateTenantConsoleSignInSettingsRequest) (*v1.UpdateTenantConsoleSignInSettingsResponse, error) {
+	var res v1.UpdateTenantConsoleSignInSettingsResponse
+	if err := c.client.CallUnary(ctx, tenantSettingsServiceUpdateTenantConsoleSignInSettingsSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -1547,6 +1609,30 @@ func (h tenantSettingsServiceHandler) updateTenantSignInSettings(ctx context.Con
 		return err
 	}
 	res, err := h.svc.UpdateTenantSignInSettings(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h tenantSettingsServiceHandler) getTenantConsoleSignInSettings(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetTenantConsoleSignInSettingsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetTenantConsoleSignInSettings(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h tenantSettingsServiceHandler) updateTenantConsoleSignInSettings(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.UpdateTenantConsoleSignInSettingsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.UpdateTenantConsoleSignInSettings(ctx, &req)
 	if err != nil {
 		return err
 	}

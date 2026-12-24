@@ -71,14 +71,14 @@ func (s *platformServer) UpdatePlatformSignInSettings(
 	}
 	params := platformsignin.SaveParams{ExpectedRevision: req.GetExpectedRevision(), PasswordDisabled: req.PasswordSignInDisabled}
 	if google := req.GetGoogle(); google != nil {
-		params.Google = &platformsignin.GoogleClient{
+		params.Google = &signin.ConsoleGoogleClient{
 			ClientID:         google.GetClientId(),
 			ClientSecretMode: secretupdate.Mode(google.GetClientSecretUpdateMode()),
 			ClientSecret:     google.GetClientSecret(),
 		}
 	}
 	if microsoft := req.GetMicrosoft(); microsoft != nil {
-		params.Microsoft = &platformsignin.MicrosoftClient{
+		params.Microsoft = &signin.ConsoleMicrosoftClient{
 			ClientID:         microsoft.GetClientId(),
 			DirectoryID:      microsoft.GetDirectoryId(),
 			ClientSecretMode: secretupdate.Mode(microsoft.GetClientSecretUpdateMode()),

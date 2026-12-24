@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -56,6 +57,9 @@ const (
 	keysMaxBytes = 1 << 20
 )
 
+// hashedNoncePattern is what [HashNonce] answers.
+var hashedNoncePattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
 var googleIssuers = []string{GoogleIssuer, "accounts.google.com"}
 
 var (
@@ -88,6 +92,31 @@ type Claims struct {
 	// AcceptedUntil is when the verifier stops accepting the token: its expiry
 	// plus the clock leeway. A spent nonce is kept until then.
 	AcceptedUntil time.Time
+}
+
+// SpentNonceHashes are the values the token's nonce is recorded as once it is
+// spent. A client may send the nonce the token carries or the one that is the
+// hash of, and a site records the one it was sent, so a tenant's console, which
+// may sign in with the site's client, records both.
+func (c Claims) SpentNonceHashes() []string {
+	hashes := []string{HashNonce(c.Nonce)}
+	if hashedNoncePattern.MatchString(c.Nonce) {
+		hashes = append(hashes, c.Nonce)
+	}
+	return hashes
+}
+
+// AccountName is the name for an account of address the token opens: the one it
+// carries, cut to maxRunes, or else the local part of address.
+func (c Claims) AccountName(address string, maxRunes int) string {
+	name := c.Name
+	if name == "" {
+		name, _, _ = strings.Cut(address, "@")
+	}
+	if runes := []rune(name); len(runes) > maxRunes {
+		name = string(runes[:maxRunes])
+	}
+	return name
 }
 
 // VerifierConfig builds a [Verifier]. The zero value reads the keys the

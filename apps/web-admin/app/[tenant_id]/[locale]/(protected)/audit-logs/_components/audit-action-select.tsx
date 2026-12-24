@@ -679,6 +679,12 @@ export const AuditActionSelect = ({ defaultValue }: AuditActionSelectProps) => {
               value: "tenant_sign_in_settings_updated",
             },
             {
+              label: t(
+                "admin.audit.actions.tenant_console_sign_in_settings_updated"
+              ),
+              value: "tenant_console_sign_in_settings_updated",
+            },
+            {
               label: t("admin.audit.actions.api_key_created"),
               value: "api_key_created",
             },
@@ -739,6 +745,14 @@ export const AuditActionSelect = ({ defaultValue }: AuditActionSelectProps) => {
             {
               label: t("admin.audit.actions.tenant_site_verification_updated"),
               value: "tenant_site_verification_updated",
+            },
+            {
+              label: t("admin.audit.actions.admin_identity_signed_in"),
+              value: "admin_identity_signed_in",
+            },
+            {
+              label: t("admin.audit.actions.admin_identity_linked"),
+              value: "admin_identity_linked",
             },
             {
               label: t("admin.audit.actions.admin_mfa_enrolled"),

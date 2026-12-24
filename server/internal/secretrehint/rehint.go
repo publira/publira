@@ -125,6 +125,8 @@ var columns = []column{
 	{table: "platform_sign_in_config", sealed: "microsoft_client_secret_encrypted", hint: "microsoft_client_secret_hint", purpose: secretcrypto.PurposePlatformMicrosoftClientSecret, derive: maskHint},
 	{table: "tenant_app_store_config", key: "tenant_id", sealed: "private_key_encrypted", hint: "private_key_hint", purpose: secretcrypto.PurposeAppStorePrivateKey, derive: privateKeyHint},
 	{table: "tenant_apple_sign_in_config", key: "tenant_id", sealed: "private_key_encrypted", hint: "private_key_hint", purpose: secretcrypto.PurposeAppleSignInPrivateKey, derive: privateKeyHint},
+	{table: "tenant_console_sign_in_config", key: "tenant_id", sealed: "google_client_secret_encrypted", hint: "google_client_secret_hint", purpose: secretcrypto.PurposeConsoleGoogleClientSecret, derive: maskHint},
+	{table: "tenant_console_sign_in_config", key: "tenant_id", sealed: "microsoft_client_secret_encrypted", hint: "microsoft_client_secret_hint", purpose: secretcrypto.PurposeConsoleMicrosoftClientSecret, derive: maskHint},
 	{table: "tenant_google_play_config", key: "tenant_id", sealed: "service_account_key_encrypted", hint: "service_account_key_hint", purpose: secretcrypto.PurposeGooglePlayServiceAccountKey, derive: serviceAccountKeyHint},
 	{table: "tenant_inbound_email_config", key: "tenant_id", sealed: "credentials_encrypted", hint: "credential_hints", provider: "provider", purpose: secretcrypto.PurposeInboundEmailCredentials, derive: maskHint, secret: inboundFieldSecret},
 	{table: "tenant_microsoft_sign_in_config", key: "tenant_id", sealed: "client_secret_encrypted", hint: "client_secret_hint", purpose: secretcrypto.PurposeMicrosoftSignInClientSecret, derive: maskHint},

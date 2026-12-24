@@ -26,6 +26,18 @@ const (
 const (
 	// AdminAuthServiceLoginProcedure is the procedure name of the AdminAuthService's Login RPC.
 	AdminAuthServiceLoginProcedure = "/publira.admin.v1.AdminAuthService/Login"
+	// AdminAuthServiceListSignInProvidersProcedure is the procedure name of the AdminAuthService's
+	// ListSignInProviders RPC.
+	AdminAuthServiceListSignInProvidersProcedure = "/publira.admin.v1.AdminAuthService/ListSignInProviders"
+	// AdminAuthServiceLoginWithIdTokenProcedure is the procedure name of the AdminAuthService's
+	// LoginWithIdToken RPC.
+	AdminAuthServiceLoginWithIdTokenProcedure = "/publira.admin.v1.AdminAuthService/LoginWithIdToken"
+	// AdminAuthServiceListMyIdentitiesProcedure is the procedure name of the AdminAuthService's
+	// ListMyIdentities RPC.
+	AdminAuthServiceListMyIdentitiesProcedure = "/publira.admin.v1.AdminAuthService/ListMyIdentities"
+	// AdminAuthServiceLinkIdentityProcedure is the procedure name of the AdminAuthService's
+	// LinkIdentity RPC.
+	AdminAuthServiceLinkIdentityProcedure = "/publira.admin.v1.AdminAuthService/LinkIdentity"
 	// AdminAuthServiceLogoutProcedure is the procedure name of the AdminAuthService's Logout RPC.
 	AdminAuthServiceLogoutProcedure = "/publira.admin.v1.AdminAuthService/Logout"
 	// AdminAuthServiceRequestPasswordResetProcedure is the procedure name of the AdminAuthService's
@@ -114,6 +126,34 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     v1.File_publira_admin_v1_auth_proto.Services().ByName("AdminAuthService").Methods().ByName("Login"),
 			Procedure:  AdminAuthServiceLoginProcedure,
+		}
+	})
+	adminAuthServiceListSignInProvidersSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_admin_v1_auth_proto.Services().ByName("AdminAuthService").Methods().ByName("ListSignInProviders"),
+			Procedure:  AdminAuthServiceListSignInProvidersProcedure,
+		}
+	})
+	adminAuthServiceLoginWithIdTokenSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_admin_v1_auth_proto.Services().ByName("AdminAuthService").Methods().ByName("LoginWithIdToken"),
+			Procedure:  AdminAuthServiceLoginWithIdTokenProcedure,
+		}
+	})
+	adminAuthServiceListMyIdentitiesSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_admin_v1_auth_proto.Services().ByName("AdminAuthService").Methods().ByName("ListMyIdentities"),
+			Procedure:  AdminAuthServiceListMyIdentitiesProcedure,
+		}
+	})
+	adminAuthServiceLinkIdentitySpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_admin_v1_auth_proto.Services().ByName("AdminAuthService").Methods().ByName("LinkIdentity"),
+			Procedure:  AdminAuthServiceLinkIdentityProcedure,
 		}
 	})
 	adminAuthServiceLogoutSpec = sync.OnceValue(func() connect.Spec {
@@ -317,6 +357,27 @@ var (
 // AdminAuthServiceClient is a client for the publira.admin.v1.AdminAuthService service.
 type AdminAuthServiceClient interface {
 	Login(context.Context, *v1.AdminAuthServiceLoginRequest) (*v1.AdminAuthServiceLoginResponse, error)
+	// The providers the sign-in and invitation screens offer.
+	ListSignInProviders(context.Context, *v1.AdminAuthServiceListSignInProvidersRequest) (*v1.AdminAuthServiceListSignInProvidersResponse, error)
+	// Signs in the member of staff a provider account is linked to for the
+	// console, by LinkIdentity or by accepting an invitation with it. One linked
+	// on the site alone does not sign in here: a session is all the site asks for
+	// to link one, which is less than the console's sign-in does. It asks for
+	// no second factor of the console's own, whatever the account holds and the
+	// platform policy requires: the provider's own sign-in is where the
+	// organization asks for one. It creates no account and links none, so a
+	// provider account no active account with a console role has linked for it is
+	// failed_precondition with the ErrorInfo reason IDENTITY_NOT_LINKED.
+	LoginWithIdToken(context.Context, *v1.AdminAuthServiceLoginWithIdTokenRequest) (*v1.AdminAuthServiceLoginWithIdTokenResponse, error)
+	ListMyIdentities(context.Context, *v1.AdminAuthServiceListMyIdentitiesRequest) (*v1.AdminAuthServiceListMyIdentitiesResponse, error)
+	// Links a provider account to the signed-in member of staff for the console,
+	// one per provider, or lets one linked on the site sign in here as well. The
+	// site signs them in with it too, and unlinks it for both.
+	// failed_precondition with the ErrorInfo reason PROVIDER_ALREADY_LINKED for a
+	// provider another account of which is linked, and
+	// IDENTITY_LINKED_TO_ANOTHER_ACCOUNT for a provider account that signs in to
+	// another account of the tenant.
+	LinkIdentity(context.Context, *v1.AdminAuthServiceLinkIdentityRequest) (*v1.AdminAuthServiceLinkIdentityResponse, error)
 	// Ends the session the request's access token holds: that token is refused
 	// from then on, until it would have expired, while the account's other
 	// sessions carry on. A request with no token, or with one that holds no
@@ -379,12 +440,12 @@ type AdminAuthServiceClient interface {
 	// failed_precondition with the MFA_LAST_REQUIRED_FACTOR reason when it is
 	// the account's last second factor and the tenant requires one of its role.
 	DeletePasskey(context.Context, *v1.AdminAuthServiceDeletePasskeyRequest) (*v1.AdminAuthServiceDeletePasskeyResponse, error)
-	// Exchanges the account's password, or proof of one of its second factors,
-	// for the step-up token the RPCs that say "Requires a recent
-	// re-authentication" ask for. Those refuse a request without a valid one
-	// with permission_denied and the ErrorInfo reason REAUTHENTICATION_REQUIRED,
-	// which the console answers by asking its user for this proof and sending
-	// the request again.
+	// Exchanges the account's password, proof of one of its second factors, or a
+	// fresh sign-in to a provider account linked to it for the console, for the
+	// step-up token the RPCs that say "Requires a recent re-authentication" ask
+	// for. Those refuse a request without a valid one with permission_denied and
+	// the ErrorInfo reason REAUTHENTICATION_REQUIRED, which the console answers
+	// by asking its user for this proof and sending the request again.
 	Reauthenticate(context.Context, *v1.AdminAuthServiceReauthenticateRequest) (*v1.AdminAuthServiceReauthenticateResponse, error)
 }
 
@@ -397,6 +458,27 @@ func NewAdminAuthServiceClient(client *connect.Client) AdminAuthServiceClient {
 // AdminAuthServiceHandler is an implementation of the publira.admin.v1.AdminAuthService service.
 type AdminAuthServiceHandler interface {
 	Login(context.Context, *v1.AdminAuthServiceLoginRequest) (*v1.AdminAuthServiceLoginResponse, error)
+	// The providers the sign-in and invitation screens offer.
+	ListSignInProviders(context.Context, *v1.AdminAuthServiceListSignInProvidersRequest) (*v1.AdminAuthServiceListSignInProvidersResponse, error)
+	// Signs in the member of staff a provider account is linked to for the
+	// console, by LinkIdentity or by accepting an invitation with it. One linked
+	// on the site alone does not sign in here: a session is all the site asks for
+	// to link one, which is less than the console's sign-in does. It asks for
+	// no second factor of the console's own, whatever the account holds and the
+	// platform policy requires: the provider's own sign-in is where the
+	// organization asks for one. It creates no account and links none, so a
+	// provider account no active account with a console role has linked for it is
+	// failed_precondition with the ErrorInfo reason IDENTITY_NOT_LINKED.
+	LoginWithIdToken(context.Context, *v1.AdminAuthServiceLoginWithIdTokenRequest) (*v1.AdminAuthServiceLoginWithIdTokenResponse, error)
+	ListMyIdentities(context.Context, *v1.AdminAuthServiceListMyIdentitiesRequest) (*v1.AdminAuthServiceListMyIdentitiesResponse, error)
+	// Links a provider account to the signed-in member of staff for the console,
+	// one per provider, or lets one linked on the site sign in here as well. The
+	// site signs them in with it too, and unlinks it for both.
+	// failed_precondition with the ErrorInfo reason PROVIDER_ALREADY_LINKED for a
+	// provider another account of which is linked, and
+	// IDENTITY_LINKED_TO_ANOTHER_ACCOUNT for a provider account that signs in to
+	// another account of the tenant.
+	LinkIdentity(context.Context, *v1.AdminAuthServiceLinkIdentityRequest) (*v1.AdminAuthServiceLinkIdentityResponse, error)
 	// Ends the session the request's access token holds: that token is refused
 	// from then on, until it would have expired, while the account's other
 	// sessions carry on. A request with no token, or with one that holds no
@@ -459,12 +541,12 @@ type AdminAuthServiceHandler interface {
 	// failed_precondition with the MFA_LAST_REQUIRED_FACTOR reason when it is
 	// the account's last second factor and the tenant requires one of its role.
 	DeletePasskey(context.Context, *v1.AdminAuthServiceDeletePasskeyRequest) (*v1.AdminAuthServiceDeletePasskeyResponse, error)
-	// Exchanges the account's password, or proof of one of its second factors,
-	// for the step-up token the RPCs that say "Requires a recent
-	// re-authentication" ask for. Those refuse a request without a valid one
-	// with permission_denied and the ErrorInfo reason REAUTHENTICATION_REQUIRED,
-	// which the console answers by asking its user for this proof and sending
-	// the request again.
+	// Exchanges the account's password, proof of one of its second factors, or a
+	// fresh sign-in to a provider account linked to it for the console, for the
+	// step-up token the RPCs that say "Requires a recent re-authentication" ask
+	// for. Those refuse a request without a valid one with permission_denied and
+	// the ErrorInfo reason REAUTHENTICATION_REQUIRED, which the console answers
+	// by asking its user for this proof and sending the request again.
 	Reauthenticate(context.Context, *v1.AdminAuthServiceReauthenticateRequest) (*v1.AdminAuthServiceReauthenticateResponse, error)
 }
 
@@ -474,6 +556,10 @@ func RegisterAdminAuthServiceHandler(server *connect.Server, svc AdminAuthServic
 	adapter := adminAuthServiceHandler{svc: svc}
 	server.Register(
 		connect.Method{Spec: adminAuthServiceLoginSpec(), Handler: adapter.login},
+		connect.Method{Spec: adminAuthServiceListSignInProvidersSpec(), Handler: adapter.listSignInProviders},
+		connect.Method{Spec: adminAuthServiceLoginWithIdTokenSpec(), Handler: adapter.loginWithIdToken},
+		connect.Method{Spec: adminAuthServiceListMyIdentitiesSpec(), Handler: adapter.listMyIdentities},
+		connect.Method{Spec: adminAuthServiceLinkIdentitySpec(), Handler: adapter.linkIdentity},
 		connect.Method{Spec: adminAuthServiceLogoutSpec(), Handler: adapter.logout},
 		connect.Method{Spec: adminAuthServiceRequestPasswordResetSpec(), Handler: adapter.requestPasswordReset},
 		connect.Method{Spec: adminAuthServiceConfirmPasswordResetSpec(), Handler: adapter.confirmPasswordReset},
@@ -510,6 +596,22 @@ type UnimplementedAdminAuthServiceHandler struct{}
 
 func (UnimplementedAdminAuthServiceHandler) Login(context.Context, *v1.AdminAuthServiceLoginRequest) (*v1.AdminAuthServiceLoginResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminAuthService.Login is not implemented")
+}
+
+func (UnimplementedAdminAuthServiceHandler) ListSignInProviders(context.Context, *v1.AdminAuthServiceListSignInProvidersRequest) (*v1.AdminAuthServiceListSignInProvidersResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminAuthService.ListSignInProviders is not implemented")
+}
+
+func (UnimplementedAdminAuthServiceHandler) LoginWithIdToken(context.Context, *v1.AdminAuthServiceLoginWithIdTokenRequest) (*v1.AdminAuthServiceLoginWithIdTokenResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminAuthService.LoginWithIdToken is not implemented")
+}
+
+func (UnimplementedAdminAuthServiceHandler) ListMyIdentities(context.Context, *v1.AdminAuthServiceListMyIdentitiesRequest) (*v1.AdminAuthServiceListMyIdentitiesResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminAuthService.ListMyIdentities is not implemented")
+}
+
+func (UnimplementedAdminAuthServiceHandler) LinkIdentity(context.Context, *v1.AdminAuthServiceLinkIdentityRequest) (*v1.AdminAuthServiceLinkIdentityResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminAuthService.LinkIdentity is not implemented")
 }
 
 func (UnimplementedAdminAuthServiceHandler) Logout(context.Context, *v1.AdminAuthServiceLogoutRequest) (*v1.AdminAuthServiceLogoutResponse, error) {
@@ -631,6 +733,38 @@ type adminAuthServiceClient struct {
 func (c *adminAuthServiceClient) Login(ctx context.Context, req *v1.AdminAuthServiceLoginRequest) (*v1.AdminAuthServiceLoginResponse, error) {
 	var res v1.AdminAuthServiceLoginResponse
 	if err := c.client.CallUnary(ctx, adminAuthServiceLoginSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminAuthServiceClient) ListSignInProviders(ctx context.Context, req *v1.AdminAuthServiceListSignInProvidersRequest) (*v1.AdminAuthServiceListSignInProvidersResponse, error) {
+	var res v1.AdminAuthServiceListSignInProvidersResponse
+	if err := c.client.CallUnary(ctx, adminAuthServiceListSignInProvidersSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminAuthServiceClient) LoginWithIdToken(ctx context.Context, req *v1.AdminAuthServiceLoginWithIdTokenRequest) (*v1.AdminAuthServiceLoginWithIdTokenResponse, error) {
+	var res v1.AdminAuthServiceLoginWithIdTokenResponse
+	if err := c.client.CallUnary(ctx, adminAuthServiceLoginWithIdTokenSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminAuthServiceClient) ListMyIdentities(ctx context.Context, req *v1.AdminAuthServiceListMyIdentitiesRequest) (*v1.AdminAuthServiceListMyIdentitiesResponse, error) {
+	var res v1.AdminAuthServiceListMyIdentitiesResponse
+	if err := c.client.CallUnary(ctx, adminAuthServiceListMyIdentitiesSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminAuthServiceClient) LinkIdentity(ctx context.Context, req *v1.AdminAuthServiceLinkIdentityRequest) (*v1.AdminAuthServiceLinkIdentityResponse, error) {
+	var res v1.AdminAuthServiceLinkIdentityResponse
+	if err := c.client.CallUnary(ctx, adminAuthServiceLinkIdentitySpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -868,6 +1002,54 @@ func (h adminAuthServiceHandler) login(ctx context.Context, _ connect.Spec, stre
 		return err
 	}
 	res, err := h.svc.Login(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminAuthServiceHandler) listSignInProviders(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.AdminAuthServiceListSignInProvidersRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListSignInProviders(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminAuthServiceHandler) loginWithIdToken(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.AdminAuthServiceLoginWithIdTokenRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.LoginWithIdToken(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminAuthServiceHandler) listMyIdentities(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.AdminAuthServiceListMyIdentitiesRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListMyIdentities(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminAuthServiceHandler) linkIdentity(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.AdminAuthServiceLinkIdentityRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.LinkIdentity(ctx, &req)
 	if err != nil {
 		return err
 	}

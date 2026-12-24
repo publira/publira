@@ -132,6 +132,13 @@ func seedEveryColumn(t *testing.T, pg *testutil.PostgresEnv, sealer encrypter) b
 		VALUES ($1, 'play@example.iam.gserviceaccount.com', $2)`, tenant.ID, bs.seal(t, sealer, tenantOf(secretcrypto.PurposeGooglePlayServiceAccountKey), "play-key"))
 	exec(t, db, `INSERT INTO tenant_apple_sign_in_config (tenant_id, private_key_encrypted) VALUES ($1, $2)`,
 		tenant.ID, bs.seal(t, sealer, tenantOf(secretcrypto.PurposeAppleSignInPrivateKey), "apple-key"))
+	exec(t, db, `INSERT INTO tenant_console_sign_in_config (tenant_id, google_client_id, google_client_secret_encrypted,
+			microsoft_client_id, microsoft_directory_id, microsoft_client_secret_encrypted)
+		VALUES ($1, '123-console.apps.googleusercontent.com', $2,
+			'11111111-2222-3333-4444-555555555555', 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', $3)`,
+		tenant.ID,
+		bs.seal(t, sealer, tenantOf(secretcrypto.PurposeConsoleGoogleClientSecret), "console-google-client-secret"),
+		bs.seal(t, sealer, tenantOf(secretcrypto.PurposeConsoleMicrosoftClientSecret), "console-microsoft-client-secret"))
 	exec(t, db, `INSERT INTO tenant_microsoft_sign_in_config (tenant_id, client_secret_encrypted) VALUES ($1, $2)`,
 		tenant.ID, bs.seal(t, sealer, tenantOf(secretcrypto.PurposeMicrosoftSignInClientSecret), "microsoft-client-secret"))
 	exec(t, db, `INSERT INTO tenant_fcm_config (tenant_id, project_id, client_email, service_account_json_encrypted)
