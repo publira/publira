@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/auth/signed_out_notice.dart';
+import 'package:publira/catalog/catalog_pager.dart';
 import 'package:publira/catalog/catalog_states.dart';
+import 'package:publira/catalog/paged_rows.dart';
 import 'package:publira/creator/creator_failure.dart';
 import 'package:publira/creator/creator_figures.dart';
 import 'package:publira/creator/creator_repository.dart';
@@ -211,26 +213,39 @@ class _CreatorPageState extends State<_CreatorPage>
     final creator = widget.creator;
     return ReadableScrollPadding(
       padding: const EdgeInsets.only(bottom: 24),
-      builder: (context, padding) => ListView(
+      builder: (context, padding) => CustomScrollView(
         key: ValueKey('creator-pages-${creator.id}'),
-        padding: padding,
-        children: [
-          CreatorPagesHeader(
-            creator: creator,
-            subtitle: messages.creatorPagesDescription,
+        slivers: [
+          SliverPadding(
+            padding: padding,
+            sliver: SliverMainAxisGroup(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: CreatorPagesHeader(
+                    creator: creator,
+                    subtitle: messages.creatorPagesDescription,
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: ListTile(
+                    key: ValueKey('creator-pages-comments-${creator.id}'),
+                    leading: const Icon(Icons.forum_outlined),
+                    title: AutospacedText(messages.creatorCommentsLink),
+                    subtitle: AutospacedText(
+                      messages.creatorCommentsDescription,
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push(
+                      AppRoutes.accountCreatorCommentsPath(creator.id),
+                    ),
+                  ),
+                ),
+                const SliverToBoxAdapter(child: Divider(height: 1)),
+                _StatsSection(creator: creator, isLast: !widget.salesVisible),
+                if (widget.salesVisible) _StatementsSection(creator: creator),
+              ],
+            ),
           ),
-          ListTile(
-            key: ValueKey('creator-pages-comments-${creator.id}'),
-            leading: const Icon(Icons.forum_outlined),
-            title: AutospacedText(messages.creatorCommentsLink),
-            subtitle: AutospacedText(messages.creatorCommentsDescription),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () =>
-                context.push(AppRoutes.accountCreatorCommentsPath(creator.id)),
-          ),
-          const Divider(height: 1),
-          _StatsSection(creator: creator),
-          if (widget.salesVisible) _StatementsSection(creator: creator),
         ],
       ),
     );
@@ -240,26 +255,27 @@ class _CreatorPageState extends State<_CreatorPage>
 /// The follower count, the window's four figures, and the episodes crediting
 /// the Author, a page at a time.
 class _StatsSection extends StatefulWidget {
-  const _StatsSection({required this.creator});
+  const _StatsSection({required this.creator, required this.isLast});
 
   final MyCreator creator;
+
+  /// Whether nothing stands under the episodes. They read ahead only then:
+  /// with the closed months under them, a button asks for the next page, so
+  /// the months are not a whole history of episodes away.
+  final bool isLast;
 
   @override
   State<_StatsSection> createState() => _StatsSectionState();
 }
 
 class _StatsSectionState extends State<_StatsSection> {
-  /// The first page, which holds the window and its totals.
-  MyCreatorStats? _stats;
+  /// Every page of episodes, under the first page's window and its totals.
+  late final _pager =
+      CatalogPager<MyCreatorEpisodeStats, MyCreatorStats, CreatorFailure>(
+        _readPage,
+      );
 
-  /// Every page of episodes read so far as one list.
-  var _episodes = <MyCreatorEpisodeStats>[];
-  var _nextToken = '';
-  CreatorFailure? _failure;
-  CreatorFailure? _moreFailure;
-  var _readingMore = false;
   var _locale = '';
-  var _reads = 0;
 
   /// Reads the figures again when the language changes, since the titles are
   /// given in it.
@@ -271,194 +287,162 @@ class _StatsSectionState extends State<_StatsSection> {
       return;
     }
     _locale = locale;
-    _readFirstPage();
+    _pager.restart();
   }
 
-  void _readFirstPage() {
-    final repository = CreatorScope.maybeOf(context);
-    if (repository == null) {
-      return;
-    }
-    final read = ++_reads;
-    setState(() {
-      _stats = null;
-      _episodes = [];
-      _nextToken = '';
-      _failure = null;
-      _moreFailure = null;
-      _readingMore = false;
-    });
-    unawaited(
-      _page(repository, '').then((page) {
-        if (!mounted || read != _reads) {
-          return;
-        }
-        setState(() {
-          switch (page) {
-            case (final MyCreatorStats stats, null):
-              _stats = stats;
-              _episodes = stats.episodes;
-              _nextToken = stats.nextToken;
-            case (_, final failure):
-              _failure = failure;
-          }
-        });
-      }),
-    );
+  @override
+  void dispose() {
+    _pager.dispose();
+    super.dispose();
   }
 
-  void _readMore() {
-    final repository = CreatorScope.maybeOf(context);
-    if (repository == null || _readingMore || _nextToken.isEmpty) {
-      return;
-    }
-    final read = _reads;
-    setState(() {
-      _readingMore = true;
-      _moreFailure = null;
-    });
-    unawaited(
-      _page(repository, _nextToken).then((page) {
-        if (!mounted || read != _reads) {
-          return;
-        }
-        setState(() {
-          _readingMore = false;
-          switch (page) {
-            case (final MyCreatorStats stats, null):
-              _episodes = [..._episodes, ...stats.episodes];
-              _nextToken = stats.nextToken;
-            case (_, final failure):
-              _moreFailure = failure;
-          }
-        });
-      }),
-    );
-  }
-
-  Future<(MyCreatorStats?, CreatorFailure?)> _page(
-    CreatorRepository repository,
+  Future<CatalogPageRead<MyCreatorEpisodeStats, MyCreatorStats>?> _readPage(
     String token,
   ) async {
-    try {
-      final stats = await repository.stats(
-        creatorId: widget.creator.id,
-        locale: _locale,
-        token: token,
-      );
-      return (stats, null);
-    } on CreatorFailure catch (failure) {
-      return (null, failure);
+    final repository = CreatorScope.maybeOf(context);
+    if (repository == null) {
+      return null;
     }
+    final stats = await repository.stats(
+      creatorId: widget.creator.id,
+      locale: _locale,
+      token: token,
+    );
+    return CatalogPageRead(
+      items: stats.episodes,
+      nextToken: stats.nextToken,
+      header: stats,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _pager,
+      builder: (context, _) => _section(context),
+    );
+  }
+
+  Widget _section(BuildContext context) {
     final messages = AppMessages.of(context);
-    final failure = _failure;
+    final failure = _pager.failure;
     if (failure != null) {
-      return Padding(
-        padding: const EdgeInsets.only(top: 16),
-        child: RetryRow(
-          sectionKey: 'creator-pages-stats',
-          message: creatorFailureCopy(
-            messages,
-            failure,
-            fallback: messages.creatorPagesStatsFailed,
+      return SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: RetryRow(
+            sectionKey: 'creator-pages-stats',
+            message: creatorFailureCopy(
+              messages,
+              failure,
+              fallback: messages.creatorPagesStatsFailed,
+            ),
+            failure: failure,
+            onRetry: _pager.restart,
           ),
-          failure: failure,
-          onRetry: _readFirstPage,
         ),
       );
     }
-    final stats = _stats;
+    final stats = _pager.header;
     if (stats == null) {
-      return const Padding(
-        key: ValueKey('creator-pages-stats-loading'),
-        padding: EdgeInsets.all(24),
-        child: Center(child: CircularProgressIndicator()),
+      return const SliverToBoxAdapter(
+        child: Padding(
+          key: ValueKey('creator-pages-stats-loading'),
+          padding: EdgeInsets.all(24),
+          child: Center(child: CircularProgressIndicator()),
+        ),
       );
     }
     final theme = Theme.of(context);
     final muted = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
-    return Column(
-      key: const ValueKey('creator-pages-stats'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AutospacedText(
-                messages.creatorPagesPeriod(
-                  start: messages.formatCalendarDate(stats.periodStart),
-                  end: messages.formatCalendarDate(stats.periodEnd),
-                  timeZone: stats.timeZone,
+    final episodes = _pager.items ?? const <MyCreatorEpisodeStats>[];
+    final rows = PagedRows(
+      pager: _pager,
+      items: episodes,
+      sectionKey: 'creator-pages-episodes-more',
+      failureCopy: (failure) => creatorFailureCopy(
+        messages,
+        failure,
+        fallback: messages.creatorPagesMoreFailed,
+      ),
+      showMoreLabel: widget.isLast ? null : messages.creatorPagesShowMore,
+      itemBuilder: (episode) => _DividedRow(
+        child: _EpisodeRow(episode: episode, currency: stats.currency),
+      ),
+    );
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            key: const ValueKey('creator-pages-stats'),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AutospacedText(
+                  messages.creatorPagesPeriod(
+                    start: messages.formatCalendarDate(stats.periodStart),
+                    end: messages.formatCalendarDate(stats.periodEnd),
+                    timeZone: stats.timeZone,
+                  ),
+                  key: const ValueKey('creator-pages-period'),
+                  style: muted,
                 ),
-                key: const ValueKey('creator-pages-period'),
-                style: muted,
-              ),
-              const SizedBox(height: 12),
-              CreatorFigureGrid(
-                children: [
-                  CreatorFigure(
-                    key: const ValueKey('creator-pages-followers'),
-                    label: messages.creatorPagesFollowers,
-                    value: messages.formatInteger(stats.followerCount),
-                  ),
-                  CreatorFigure(
-                    key: const ValueKey('creator-pages-member-views'),
-                    label: messages.creatorPagesMemberViews,
-                    value: messages.formatInteger(stats.totalMemberViewCount),
-                  ),
-                  CreatorFigure(
-                    key: const ValueKey('creator-pages-completions'),
-                    label: messages.creatorPagesCompletions,
-                    value: messages.formatInteger(stats.totalCompleteCount),
-                  ),
-                  CreatorFigure(
-                    key: const ValueKey('creator-pages-read-through-rate'),
-                    label: messages.creatorPagesReadThroughRate,
-                    value: _readThroughRate(
-                      messages,
-                      stats.totalCompleteCount,
-                      stats.totalMemberViewCount,
+                const SizedBox(height: 12),
+                CreatorFigureGrid(
+                  children: [
+                    CreatorFigure(
+                      key: const ValueKey('creator-pages-followers'),
+                      label: messages.creatorPagesFollowers,
+                      value: messages.formatInteger(stats.followerCount),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              AutospacedText(
-                messages.creatorPagesFiguresDefinition,
-                style: muted,
-              ),
-            ],
+                    CreatorFigure(
+                      key: const ValueKey('creator-pages-member-views'),
+                      label: messages.creatorPagesMemberViews,
+                      value: messages.formatInteger(stats.totalMemberViewCount),
+                    ),
+                    CreatorFigure(
+                      key: const ValueKey('creator-pages-completions'),
+                      label: messages.creatorPagesCompletions,
+                      value: messages.formatInteger(stats.totalCompleteCount),
+                    ),
+                    CreatorFigure(
+                      key: const ValueKey('creator-pages-read-through-rate'),
+                      label: messages.creatorPagesReadThroughRate,
+                      value: _readThroughRate(
+                        messages,
+                        stats.totalCompleteCount,
+                        stats.totalMemberViewCount,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                AutospacedText(
+                  messages.creatorPagesFiguresDefinition,
+                  style: muted,
+                ),
+              ],
+            ),
           ),
         ),
-        CreatorSectionHeading(
-          title: messages.creatorPagesEpisodesHeading,
-          description: messages.creatorPagesEpisodesDescription,
-        ),
-        if (_episodes.isEmpty && _nextToken.isEmpty)
-          Padding(
-            key: const ValueKey('creator-pages-episodes-empty'),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: AutospacedText(messages.creatorPagesEpisodesEmpty),
+        SliverToBoxAdapter(
+          child: CreatorSectionHeading(
+            title: messages.creatorPagesEpisodesHeading,
+            description: messages.creatorPagesEpisodesDescription,
           ),
-        for (final episode in _episodes) ...[
-          _EpisodeRow(episode: episode, currency: stats.currency),
-          const Divider(height: 1),
-        ],
-        _MoreFooter(
-          sectionKey: 'creator-pages-episodes-more',
-          hasMore: _nextToken.isNotEmpty,
-          reading: _readingMore,
-          failure: _moreFailure,
-          onMore: _readMore,
         ),
+        if (rows.count == 0)
+          SliverToBoxAdapter(
+            child: Padding(
+              key: const ValueKey('creator-pages-episodes-empty'),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: AutospacedText(messages.creatorPagesEpisodesEmpty),
+            ),
+          ),
+        SliverList.builder(itemCount: rows.count, itemBuilder: rows.build),
       ],
     );
   }
@@ -544,12 +528,10 @@ class _StatementsSection extends StatefulWidget {
 }
 
 class _StatementsSectionState extends State<_StatementsSection> {
-  List<MyCreatorStatement>? _statements;
-  var _nextToken = '';
-  CreatorFailure? _failure;
-  CreatorFailure? _moreFailure;
-  var _readingMore = false;
-  var _reads = 0;
+  late final _pager = CatalogPager<MyCreatorStatement, Null, CreatorFailure>(
+    _readPage,
+  );
+
   var _started = false;
 
   @override
@@ -559,134 +541,113 @@ class _StatementsSectionState extends State<_StatementsSection> {
       return;
     }
     _started = true;
-    _readFirstPage();
+    _pager.restart();
   }
 
-  void _readFirstPage() {
-    final repository = CreatorScope.maybeOf(context);
-    if (repository == null) {
-      return;
-    }
-    final read = ++_reads;
-    setState(() {
-      _statements = null;
-      _nextToken = '';
-      _failure = null;
-      _moreFailure = null;
-      _readingMore = false;
-    });
-    unawaited(
-      _page(repository, '').then((page) {
-        if (!mounted || read != _reads) {
-          return;
-        }
-        setState(() {
-          switch (page) {
-            case (final MyCreatorStatementPage statements, null):
-              _statements = statements.statements;
-              _nextToken = statements.nextToken;
-            case (_, final failure):
-              _failure = failure;
-          }
-        });
-      }),
-    );
+  @override
+  void dispose() {
+    _pager.dispose();
+    super.dispose();
   }
 
-  void _readMore() {
-    final repository = CreatorScope.maybeOf(context);
-    if (repository == null || _readingMore || _nextToken.isEmpty) {
-      return;
-    }
-    final read = _reads;
-    setState(() {
-      _readingMore = true;
-      _moreFailure = null;
-    });
-    unawaited(
-      _page(repository, _nextToken).then((page) {
-        if (!mounted || read != _reads) {
-          return;
-        }
-        setState(() {
-          _readingMore = false;
-          switch (page) {
-            case (final MyCreatorStatementPage statements, null):
-              _statements = [...?_statements, ...statements.statements];
-              _nextToken = statements.nextToken;
-            case (_, final failure):
-              _moreFailure = failure;
-          }
-        });
-      }),
-    );
-  }
-
-  Future<(MyCreatorStatementPage?, CreatorFailure?)> _page(
-    CreatorRepository repository,
+  Future<CatalogPageRead<MyCreatorStatement, Null>?> _readPage(
     String token,
   ) async {
-    try {
-      final page = await repository.listStatements(
-        creatorId: widget.creator.id,
-        token: token,
-      );
-      return (page, null);
-    } on CreatorFailure catch (failure) {
-      return (null, failure);
+    final repository = CreatorScope.maybeOf(context);
+    if (repository == null) {
+      return null;
     }
+    final page = await repository.listStatements(
+      creatorId: widget.creator.id,
+      token: token,
+    );
+    return CatalogPageRead(items: page.statements, nextToken: page.nextToken);
   }
 
   @override
   Widget build(BuildContext context) {
     final messages = AppMessages.of(context);
-    final failure = _failure;
-    final statements = _statements;
-    return Column(
-      key: const ValueKey('creator-pages-statements'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        CreatorSectionHeading(
-          title: messages.creatorPagesStatementsHeading,
-          description: messages.creatorPagesStatementsDescription,
-        ),
-        if (failure != null)
-          RetryRow(
-            sectionKey: 'creator-pages-statements',
-            message: creatorFailureCopy(
-              messages,
-              failure,
-              fallback: messages.creatorPagesStatementsFailed,
-            ),
-            failure: failure,
-            onRetry: _readFirstPage,
-          )
-        else if (statements == null)
-          const Padding(
-            key: ValueKey('creator-pages-statements-loading'),
-            padding: EdgeInsets.all(24),
-            child: Center(child: CircularProgressIndicator()),
-          )
-        else ...[
-          if (statements.isEmpty && _nextToken.isEmpty)
-            Padding(
-              key: const ValueKey('creator-pages-statements-empty'),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: AutospacedText(messages.creatorPagesStatementsEmpty),
-            ),
-          for (final statement in statements) ...[
-            _StatementRow(creator: widget.creator, statement: statement),
-            const Divider(height: 1),
-          ],
-          _MoreFooter(
-            sectionKey: 'creator-pages-statements-more',
-            hasMore: _nextToken.isNotEmpty,
-            reading: _readingMore,
-            failure: _moreFailure,
-            onMore: _readMore,
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: CreatorSectionHeading(
+            key: const ValueKey('creator-pages-statements'),
+            title: messages.creatorPagesStatementsHeading,
+            description: messages.creatorPagesStatementsDescription,
           ),
-        ],
+        ),
+        ListenableBuilder(
+          listenable: _pager,
+          builder: (context, _) => _statements(messages),
+        ),
       ],
+    );
+  }
+
+  Widget _statements(AppMessages messages) {
+    final failure = _pager.failure;
+    if (failure != null) {
+      return SliverToBoxAdapter(
+        child: RetryRow(
+          sectionKey: 'creator-pages-statements',
+          message: creatorFailureCopy(
+            messages,
+            failure,
+            fallback: messages.creatorPagesStatementsFailed,
+          ),
+          failure: failure,
+          onRetry: _pager.restart,
+        ),
+      );
+    }
+    final statements = _pager.items;
+    if (statements == null) {
+      return const SliverToBoxAdapter(
+        child: Padding(
+          key: ValueKey('creator-pages-statements-loading'),
+          padding: EdgeInsets.all(24),
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      );
+    }
+    final rows = PagedRows(
+      pager: _pager,
+      items: statements,
+      sectionKey: 'creator-pages-statements-more',
+      failureCopy: (failure) => creatorFailureCopy(
+        messages,
+        failure,
+        fallback: messages.creatorPagesMoreFailed,
+      ),
+      itemBuilder: (statement) => _DividedRow(
+        child: _StatementRow(creator: widget.creator, statement: statement),
+      ),
+    );
+    if (rows.count == 0) {
+      return SliverToBoxAdapter(
+        child: Padding(
+          key: const ValueKey('creator-pages-statements-empty'),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: AutospacedText(messages.creatorPagesStatementsEmpty),
+        ),
+      );
+    }
+    return SliverList.builder(itemCount: rows.count, itemBuilder: rows.build);
+  }
+}
+
+/// A row with a divider under it, the last one included.
+class _DividedRow extends StatelessWidget {
+  const _DividedRow({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [child, const Divider(height: 1)],
     );
   }
 }
@@ -731,64 +692,6 @@ class _StatementRow extends StatelessWidget {
       trailing: const Icon(Icons.chevron_right),
       onTap: () => context.push(
         AppRoutes.accountCreatorStatementPath(creator.id, statement.period),
-      ),
-    );
-  }
-}
-
-/// The way to the next page of a section: a button while there is one, a
-/// spinner while it is read, and what went wrong when it could not be.
-class _MoreFooter extends StatelessWidget {
-  const _MoreFooter({
-    required this.sectionKey,
-    required this.hasMore,
-    required this.reading,
-    required this.failure,
-    required this.onMore,
-  });
-
-  final String sectionKey;
-  final bool hasMore;
-  final bool reading;
-  final CreatorFailure? failure;
-  final VoidCallback onMore;
-
-  @override
-  Widget build(BuildContext context) {
-    final messages = AppMessages.of(context);
-    final failure = this.failure;
-    if (failure != null) {
-      return Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: RetryRow(
-          sectionKey: sectionKey,
-          message: creatorFailureCopy(
-            messages,
-            failure,
-            fallback: messages.creatorPagesMoreFailed,
-          ),
-          failure: failure,
-          onRetry: onMore,
-        ),
-      );
-    }
-    if (reading) {
-      return const Padding(
-        padding: EdgeInsets.all(16),
-        child: Center(child: CircularProgressIndicator()),
-      );
-    }
-    if (!hasMore) {
-      return const SizedBox.shrink();
-    }
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Center(
-        child: OutlinedButton(
-          key: ValueKey(sectionKey),
-          onPressed: onMore,
-          child: AutospacedText(messages.creatorPagesShowMore),
-        ),
       ),
     );
   }

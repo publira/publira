@@ -4,7 +4,6 @@ library;
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:publira/catalog/catalog_failure.dart';
 
 /// One cursor page as a [CatalogPager] reads it.
 class CatalogPageRead<T, H> {
@@ -35,7 +34,10 @@ typedef CatalogPageReader<T, H> =
 /// A screen builds from it inside a [ListenableBuilder]. [readMore] is called
 /// from the row builder and changes nothing a build reads until its page
 /// arrives, which is what lets the list ask for a page while it builds.
-class CatalogPager<T, H> extends ChangeNotifier {
+///
+/// [F] is what the repository behind the reader throws when a read fails.
+/// Anything else it throws is a bug rather than an answer, and is not caught.
+class CatalogPager<T, H, F extends Object> extends ChangeNotifier {
   CatalogPager(this._reader);
 
   CatalogPageReader<T, H> _reader;
@@ -58,18 +60,25 @@ class CatalogPager<T, H> extends ChangeNotifier {
   var _nextToken = '';
 
   /// The first page's failure, which is the whole list.
-  CatalogFailure? get failure => _failure;
-  CatalogFailure? _failure;
+  F? get failure => _failure;
+  F? _failure;
 
   /// A later page's failure, which is the footer under the rows already read.
-  CatalogFailure? get moreFailure => _moreFailure;
-  CatalogFailure? _moreFailure;
+  F? get moreFailure => _moreFailure;
+  F? _moreFailure;
 
   /// Whether a footer stands under [items]: a page left to read, or the last
   /// attempt at one having failed.
   bool get hasFooter => _nextToken.isNotEmpty || _moreFailure != null;
 
+  /// Whether a page is in flight. [readMore] turns it on without telling the
+  /// listeners, since it is called while they build.
+  bool get isReading => _reading;
   var _reading = false;
+
+  /// The token of the page [_read] was last asked for, which is the one in
+  /// flight while [_reading] is on.
+  var _readingToken = '';
 
   /// Counts the reads started, so an answer to one this pager has stopped
   /// waiting for — a changed keyword, a swapped repository — cannot land.
@@ -90,9 +99,8 @@ class CatalogPager<T, H> extends ChangeNotifier {
     _reset();
     _settleFirstPage();
     _firstPage = Completer<void>();
-    _reading = true;
+    unawaited(_read(''));
     notifyListeners();
-    unawaited(_read(++_reads, ''));
   }
 
   /// Reads the first page again and completes once it has answered, which is
@@ -121,7 +129,7 @@ class CatalogPager<T, H> extends ChangeNotifier {
     CatalogPageRead<T, H>? page;
     try {
       page = await _reader('');
-    } on CatalogFailure {
+    } on F {
       // The rows on screen are a better answer than a notice in their place.
     }
     if (_disposed || read != _reads) {
@@ -155,15 +163,26 @@ class CatalogPager<T, H> extends ChangeNotifier {
     if (_reading || _nextToken.isEmpty || _moreFailure != null) {
       return;
     }
-    _reading = true;
-    unawaited(_read(++_reads, _nextToken));
+    unawaited(_read(_nextToken));
   }
 
-  /// Asks again for the page whose read failed.
+  /// Asks for the page under the last one at the reader's press: again when
+  /// its read failed, or for the first time in a list that waits to be asked.
   void retryMore() {
     _moreFailure = null;
-    notifyListeners();
     readMore();
+    notifyListeners();
+  }
+
+  /// Asks again for the page in flight, whose answer was taken before
+  /// something the reader has done since and would show the rows as they were.
+  ///
+  /// Does nothing while no page is in flight. A [reread] is not one to ask
+  /// again for this way.
+  void askAgain() {
+    if (_reading) {
+      unawaited(_read(_readingToken));
+    }
   }
 
   @override
@@ -188,13 +207,16 @@ class CatalogPager<T, H> extends ChangeNotifier {
     _firstPage = null;
   }
 
-  Future<void> _read(int read, String token) async {
+  Future<void> _read(String token) async {
+    final read = ++_reads;
+    _reading = true;
+    _readingToken = token;
     final isFirstPage = token.isEmpty;
     CatalogPageRead<T, H>? page;
-    CatalogFailure? failure;
+    F? failure;
     try {
       page = await _reader(token);
-    } on CatalogFailure catch (error) {
+    } on F catch (error) {
       failure = error;
     }
     if (_disposed || read != _reads) {

@@ -7,6 +7,7 @@ import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/catalog/age_rated_visibility.dart';
 import 'package:publira/catalog/campaign_banner_band.dart';
 import 'package:publira/catalog/catalog_failure.dart';
+import 'package:publira/catalog/catalog_pager.dart';
 import 'package:publira/catalog/catalog_repository.dart';
 import 'package:publira/catalog/catalog_shelf.dart';
 import 'package:publira/catalog/catalog_states.dart';
@@ -15,6 +16,7 @@ import 'package:publira/catalog/creator_tile.dart';
 import 'package:publira/catalog/eye_catch.dart';
 import 'package:publira/catalog/eye_catch_cover.dart';
 import 'package:publira/catalog/genre_chip.dart';
+import 'package:publira/catalog/paged_rows.dart';
 import 'package:publira/catalog/series_tile.dart';
 import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
@@ -699,11 +701,6 @@ class _GenreRowSkeleton extends StatelessWidget {
   }
 }
 
-/// How many rows before the end of the list the page under it is asked for.
-/// A phone shows about eight tiles at once, so a page started five rows early
-/// is usually on screen before the reader reaches the row that asked for it.
-const _readAheadRows = 5;
-
 /// The whole catalog, by title, under the shelves that are ways into it.
 ///
 /// It is read one page at a time: the first arrives with the screen, and every
@@ -717,8 +714,9 @@ class _AllSeriesSection extends StatefulWidget {
   /// again, dropping the pages the reader had scrolled into.
   final int refreshes;
 
-  /// Called whenever a first-page read finishes, whether it arrived or failed,
-  /// which is what lets the pull to refresh put its spinner away.
+  /// Called once the read a change of [refreshes] asked for has finished,
+  /// whether it arrived or failed, which is what lets the pull to refresh put
+  /// its spinner away.
   final VoidCallback onLoaded;
 
   @override
@@ -726,33 +724,12 @@ class _AllSeriesSection extends StatefulWidget {
 }
 
 class _AllSeriesSectionState extends State<_AllSeriesSection> {
-  /// Every page read so far as one list, and `null` while the first is still
-  /// in flight.
-  List<SeriesItem>? _series;
-
-  /// What the API calls the page under [_series]. Empty at the end of the
-  /// catalog, which is what takes the footer away.
-  var _nextToken = '';
-
-  /// The first page's failure, which is the whole section, and a later page's,
-  /// which is the footer under the rows already on screen.
-  CatalogFailure? _failure;
-  CatalogFailure? _moreFailure;
-
-  /// Whether a page is in flight. The screen is not built from it — the footer
-  /// stands for as long as there is a page left to read — so it is set without
-  /// [setState], which is what lets the list ask for a page while it builds.
-  var _reading = false;
+  late final _pager = CatalogPager<SeriesItem, Null, CatalogFailure>(_readPage);
 
   CatalogRepository? _catalog;
 
   /// The app's locale the list is read in, as a BCP 47 tag.
   String? _locale;
-
-  /// Counts the reads this section has started, so an answer to one it has
-  /// stopped waiting for — a refresh, or a repository swapped under it —
-  /// cannot land on the screen.
-  var _reads = 0;
 
   /// Reads again when the repository or the locale changes, the way every
   /// shelf above does: a screen keeping the previous one's list under the
@@ -767,71 +744,32 @@ class _AllSeriesSectionState extends State<_AllSeriesSection> {
     }
     _catalog = catalog;
     _locale = locale;
-    _loadFirstPage();
+    _pager.restart();
   }
 
   @override
   void didUpdateWidget(covariant _AllSeriesSection oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.refreshes != oldWidget.refreshes) {
-      _loadFirstPage();
+      unawaited(
+        _pager.refresh().then((_) {
+          if (mounted) {
+            widget.onLoaded();
+          }
+        }),
+      );
     }
   }
 
-  void _loadFirstPage() {
-    _series = null;
-    _nextToken = '';
-    _failure = null;
-    _moreFailure = null;
-    _reading = true;
-    unawaited(_read(++_reads, _catalog!, _locale!, ''));
+  @override
+  void dispose() {
+    _pager.dispose();
+    super.dispose();
   }
 
-  /// Asks for the page under the last one, unless it is already on its way,
-  /// the catalog ended, or the last attempt at it failed and is waiting on the
-  /// footer's retry.
-  void _readMore() {
-    if (_reading || _nextToken.isEmpty || _moreFailure != null) {
-      return;
-    }
-    _reading = true;
-    unawaited(_read(++_reads, _catalog!, _locale!, _nextToken));
-  }
-
-  /// Reads the page [token] names and puts it under what is already there.
-  Future<void> _read(
-    int read,
-    CatalogRepository catalog,
-    String locale,
-    String token,
-  ) async {
-    final isFirstPage = token.isEmpty;
-    SeriesPage? page;
-    CatalogFailure? failure;
-    try {
-      page = await catalog.listSeries(locale: locale, token: token);
-    } on CatalogFailure catch (error) {
-      failure = error;
-    }
-    if (!mounted || read != _reads) {
-      return;
-    }
-    setState(() {
-      _reading = false;
-      if (page == null) {
-        if (isFirstPage) {
-          _failure = failure;
-        } else {
-          _moreFailure = failure;
-        }
-        return;
-      }
-      _series = [if (!isFirstPage) ...?_series, ...page.series];
-      _nextToken = page.nextToken;
-    });
-    if (isFirstPage) {
-      widget.onLoaded();
-    }
+  Future<CatalogPageRead<SeriesItem, Null>> _readPage(String token) async {
+    final page = await _catalog!.listSeries(locale: _locale!, token: token);
+    return CatalogPageRead(items: page.series, nextToken: page.nextToken);
   }
 
   @override
@@ -842,13 +780,16 @@ class _AllSeriesSectionState extends State<_AllSeriesSection> {
         SliverToBoxAdapter(
           child: SectionHeading(messages.catalogAllSeriesHeading),
         ),
-        _list(messages),
+        ListenableBuilder(
+          listenable: _pager,
+          builder: (context, _) => _list(context, messages),
+        ),
       ],
     );
   }
 
-  Widget _list(AppMessages messages) {
-    final failure = _failure;
+  Widget _list(BuildContext context, AppMessages messages) {
+    final failure = _pager.failure;
     if (failure != null) {
       return SliverToBoxAdapter(
         child: CatalogMessage(
@@ -860,12 +801,12 @@ class _AllSeriesSectionState extends State<_AllSeriesSection> {
           ),
           actionKey: const ValueKey('catalog-retry'),
           actionLabel: messages.commonRetry,
-          onAction: () => setState(_loadFirstPage),
+          onAction: _pager.restart,
           failure: failure,
         ),
       );
     }
-    final read = _series;
+    final read = _pager.items;
     if (read == null) {
       return const SliverToBoxAdapter(
         child: Padding(
@@ -875,10 +816,9 @@ class _AllSeriesSectionState extends State<_AllSeriesSection> {
         ),
       );
     }
-    final hasFooter = _nextToken.isNotEmpty || _moreFailure != null;
     // A catalog whose every series was left out is not an empty one, so the
     // empty message waits for one that published nothing.
-    if (read.isEmpty && !hasFooter) {
+    if (read.isEmpty && !_pager.hasFooter) {
       return SliverToBoxAdapter(
         child: CatalogMessage(
           key: const ValueKey('catalog-empty'),
@@ -886,83 +826,21 @@ class _AllSeriesSectionState extends State<_AllSeriesSection> {
         ),
       );
     }
-    final series = ageRatedVisible(context, read, (item) => item.ageRating);
-    final columns = columnCount(context);
-    final rows = rowCount(series.length, columns);
+    final rows = PagedRows(
+      pager: _pager,
+      items: ageRatedVisible(context, read, (item) => item.ageRating),
+      columns: columnCount(context),
+      sectionKey: 'catalog-more',
+      failureCopy: (failure) =>
+          catalogFailureCopy(messages, failure, messages.catalogLoadFailed),
+      itemBuilder: (series) => SeriesTile(series: series),
+    );
     return SliverPadding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       sliver: SliverList.separated(
-        itemCount: rows + (hasFooter ? 1 : 0),
+        itemCount: rows.count,
         separatorBuilder: (context, index) => const Divider(height: 1),
-        itemBuilder: (context, index) {
-          if (index >= rows - _readAheadRows) {
-            _readMore();
-          }
-          if (index == rows) {
-            return _CatalogPageFooter(
-              message: _moreFailure == null
-                  ? null
-                  : catalogFailureCopy(
-                      messages,
-                      _moreFailure,
-                      messages.catalogLoadFailed,
-                    ),
-              onRetry: () {
-                setState(() {
-                  _moreFailure = null;
-                });
-                _readMore();
-              },
-              failure: _moreFailure,
-            );
-          }
-          return ColumnRow(
-            row: index,
-            columns: columns,
-            itemCount: series.length,
-            itemBuilder: (context, index) => SeriesTile(series: series[index]),
-          );
-        },
-      ),
-    );
-  }
-}
-
-/// The page under the catalog list, at the bottom of it: a spinner while that
-/// page is being read, and what went wrong when it could not be.
-class _CatalogPageFooter extends StatelessWidget {
-  const _CatalogPageFooter({
-    required this.message,
-    required this.onRetry,
-    required this.failure,
-  });
-
-  /// What went wrong reading the page, and `null` while it is still on its
-  /// way.
-  final String? message;
-
-  final VoidCallback onRetry;
-
-  /// The failure [message] reports, whose rate limit holds [onRetry] back.
-  final Object? failure;
-
-  @override
-  Widget build(BuildContext context) {
-    final message = this.message;
-    if (message == null) {
-      return const Padding(
-        key: ValueKey('catalog-more-loading'),
-        padding: EdgeInsets.all(16),
-        child: Center(child: CircularProgressIndicator()),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: RetryRow(
-        sectionKey: 'catalog-more',
-        message: message,
-        onRetry: onRetry,
-        failure: failure,
+        itemBuilder: rows.build,
       ),
     );
   }

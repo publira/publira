@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_pager.dart';
 import 'package:publira/catalog/catalog_repository.dart';
+import 'package:publira/catalog/catalog_states.dart';
 import 'package:publira/catalog/creator_tile.dart';
 import 'package:publira/catalog/paged_list.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
@@ -18,7 +20,7 @@ class CreatorsScreen extends StatefulWidget {
 
 class _CreatorsScreenState extends State<CreatorsScreen> {
   CatalogRepository? _catalog;
-  CatalogPager<PublishedCreator, Null>? _pager;
+  CatalogPager<PublishedCreator, Null, CatalogFailure>? _pager;
 
   /// Reads the list again whenever the repository changes, for the reason the
   /// author screen does.
@@ -53,7 +55,8 @@ class _CreatorsScreenState extends State<CreatorsScreen> {
         pager: _pager!,
         sectionKey: 'creators',
         emptyMessage: messages.creatorsEmpty,
-        failedMessage: messages.creatorsLoadFailed,
+        failureCopy: (failure) =>
+            catalogFailureCopy(messages, failure, messages.creatorsLoadFailed),
         itemBuilder: (creator) => CreatorTile(creator: creator),
       ),
     );

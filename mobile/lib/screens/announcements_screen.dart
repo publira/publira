@@ -4,10 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:publira/announcements/announcement_board.dart';
 import 'package:publira/announcements/announcement_failure.dart';
 import 'package:publira/auth/auth_scope.dart';
-import 'package:publira/catalog/catalog_states.dart';
+import 'package:publira/catalog/catalog_pager.dart';
+import 'package:publira/catalog/paged_list.dart';
 import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
-import 'package:publira/layout/window_width.dart';
 import 'package:publira/models/announcement.dart';
 import 'package:publira/models/read_marks.dart';
 import 'package:publira/navigation/app_tabs.dart';
@@ -15,10 +15,6 @@ import 'package:publira/router.dart';
 import 'package:publira/screens/announcement_screen.dart';
 import 'package:publira/typography/autospaced_text.dart';
 import 'package:publira/typography/autospaced_tooltip.dart';
-
-/// How many rows before the end of the list the page under it is asked for,
-/// the same read-ahead the other paged lists use.
-const _readAheadRows = 5;
 
 /// The tenant's announcements, newest first, each in the app's language
 /// where it was written in it.
@@ -38,37 +34,12 @@ class AnnouncementsScreen extends StatefulWidget {
 }
 
 class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
-  /// Every page read so far as one list, and `null` while the first is still
-  /// in flight.
-  List<Announcement>? _announcements;
+  late final _pager = CatalogPager<Announcement, Null, AnnouncementFailure>(
+    _readPage,
+  );
 
-  /// What the API calls the page under [_announcements]. Empty at the end of
-  /// the list, which is what takes the footer away.
-  var _nextToken = '';
-
-  /// The first page's failure, which is the whole screen, and a later page's,
-  /// which is the footer under the rows already on screen.
-  AnnouncementFailure? _failure;
-  AnnouncementFailure? _moreFailure;
-
-  /// Whether a page is in flight. The screen is not built from it, so it is
-  /// set without [setState], which is what lets the list ask for a page while
-  /// it builds.
-  var _reading = false;
-
-  /// The token of the page in flight, so a page asked for before a mark-all
-  /// landed can be asked for again.
-  var _readingToken = '';
-
-  /// What this reader marked read here, laid over every page that arrives.
+  /// What this reader marked read here, laid over every row.
   final _marks = ReadMarks<Announcement>();
-
-  /// Counts the reads this screen has started, so an answer meant for the
-  /// reader before this one cannot land on the list.
-  var _reads = 0;
-
-  /// Completes the pull to refresh once the first page is back.
-  Completer<void>? _refreshing;
 
   var _markingAll = false;
   var _accessToken = '';
@@ -90,84 +61,31 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
     _accessToken = accessToken;
     _locale = locale;
     _marks.clear();
-    _readFirstPage();
+    _markingAll = false;
+    _pager.restart();
   }
 
   @override
   void dispose() {
-    _refreshing?.complete();
+    _pager.dispose();
     super.dispose();
   }
 
-  void _readFirstPage() {
-    setState(() {
-      _markingAll = false;
-      _announcements = null;
-      _nextToken = '';
-      _failure = null;
-      _moreFailure = null;
-      _reading = true;
-      _readingToken = '';
-    });
-    unawaited(_read(++_reads, ''));
-  }
-
   Future<void> _refresh() {
-    final pending = Completer<void>();
-    _refreshing?.complete();
-    _refreshing = pending;
-    _readFirstPage();
-    return pending.future;
+    setState(() => _markingAll = false);
+    return _pager.refresh();
   }
 
-  /// Asks for the page under the last one, unless it is already on its way,
-  /// the list ended, or the last attempt at it failed and is waiting on the
-  /// footer's retry.
-  void _readMore() {
-    if (_reading || _nextToken.isEmpty || _moreFailure != null) {
-      return;
-    }
-    _reading = true;
-    _readingToken = _nextToken;
-    unawaited(_read(++_reads, _nextToken));
-  }
-
-  Future<void> _read(int read, String token) async {
+  Future<CatalogPageRead<Announcement, Null>?> _readPage(String token) async {
     final board = AnnouncementScope.maybeOf(context);
     if (board == null) {
-      return;
+      return null;
     }
-    final isFirstPage = token.isEmpty;
-    AnnouncementPage? page;
-    AnnouncementFailure? failure;
-    try {
-      page = await board.list(token: token, locale: _locale);
-    } on AnnouncementFailure catch (error) {
-      failure = error;
-    }
-    if (!mounted || read != _reads) {
-      return;
-    }
-    if (isFirstPage) {
-      _refreshing?.complete();
-      _refreshing = null;
-    }
-    setState(() {
-      _reading = false;
-      if (page == null) {
-        if (isFirstPage) {
-          _failure = failure;
-        } else {
-          _moreFailure = failure;
-        }
-        return;
-      }
-      _announcements = [
-        if (!isFirstPage) ...?_announcements,
-        ..._marks.over(page.announcements),
-      ];
-      _nextToken = page.nextToken;
-    });
+    final page = await board.list(token: token, locale: _locale);
+    return CatalogPageRead(
+      items: page.announcements,
+      nextToken: page.nextToken,
+    );
   }
 
   /// Marks [announcement] read on the API, and on the row once it has been.
@@ -205,9 +123,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
     if (!mounted || accessToken != _accessToken) {
       return;
     }
-    setState(() {
-      _announcements = _marks.markOne(_announcements, announcement.id);
-    });
+    setState(() => _marks.markOne(announcement.id));
   }
 
   Future<void> _markAllRead() async {
@@ -235,13 +151,13 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
     setState(() {
       _markingAll = false;
       if (failure == null) {
-        _announcements = _marks.markAll(_announcements);
+        _marks.markAll(_pager.items ?? const []);
       }
     });
     // A page asked for before the mark landed holds rows it does not cover,
     // unread as they were, so that page is asked for again.
-    if (failure == null && _reading) {
-      unawaited(_read(++_reads, _readingToken));
+    if (failure == null) {
+      _pager.askAgain();
     }
     if (failure != null) {
       messenger.showSnackBar(
@@ -272,10 +188,18 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   Widget build(BuildContext context) {
     final messages = AppMessages.of(context);
     final signedIn = AuthScope.of(context).isSignedIn;
-    final announcements = _announcements;
+    return ListenableBuilder(
+      listenable: _pager,
+      builder: (context, _) => _screen(messages, signedIn),
+    );
+  }
+
+  Widget _screen(AppMessages messages, bool signedIn) {
+    final announcements = _pager.items;
     // Only the rows read so far are counted: the API offers no total, the
     // same reason the site counts the page on screen.
-    final unread = announcements?.where((row) => !row.isRead).length ?? 0;
+    final unread =
+        announcements?.where((row) => !_marks.over(row).isRead).length ?? 0;
     return Scaffold(
       appBar: AppBar(
         title: AutospacedText(messages.announcementsTitle),
@@ -304,105 +228,39 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
     if (AnnouncementScope.maybeOf(context) == null) {
       return const SizedBox.shrink();
     }
-    final failure = _failure;
-    if (failure != null) {
-      return CatalogMessage(
-        key: const ValueKey('announcements-error'),
-        message: announcementFailureCopy(
-          messages,
-          failure,
-          messages.announcementsFailed,
-        ),
-        failure: failure,
-        actionKey: const ValueKey('announcements-retry'),
-        actionLabel: messages.commonRetry,
-        onAction: _readFirstPage,
-      );
-    }
-    final announcements = _announcements;
-    if (announcements == null) {
-      return const Padding(
-        key: ValueKey('announcements-loading'),
-        padding: EdgeInsets.all(24),
-        child: Center(child: CircularProgressIndicator()),
-      );
-    }
-    final hasFooter = _nextToken.isNotEmpty || _moreFailure != null;
-    if (announcements.isEmpty && !hasFooter) {
-      return RefreshIndicator(
-        onRefresh: _refresh,
-        // Scrollable so the pull that reads the list again still starts.
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          children: [
-            CatalogMessage(
-              key: const ValueKey('announcements-empty'),
-              message: messages.announcementsEmpty,
-            ),
-          ],
-        ),
-      );
-    }
-    final header = signedIn ? 1 : 0;
-    return RefreshIndicator(
-      onRefresh: _refresh,
-      child: ReadableScrollPadding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        builder: (context, padding) => ListView.separated(
-          key: const ValueKey('announcements-list'),
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: padding,
-          itemCount: header + announcements.length + (hasFooter ? 1 : 0),
-          separatorBuilder: (context, index) => index < header
-              ? const SizedBox.shrink()
-              : const Divider(height: 1),
-          itemBuilder: (context, index) {
-            if (index < header) {
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                child: AutospacedText(
-                  messages.announcementsUnreadShown(
-                    count: messages.formatInteger(unread),
-                  ),
-                  key: const ValueKey('announcements-unread-count'),
-                  style: Theme.of(context).textTheme.labelLarge,
-                ),
-              );
-            }
-            final row = index - header;
-            if (row >= announcements.length - _readAheadRows) {
-              _readMore();
-            }
-            if (row == announcements.length) {
-              final moreFailure = _moreFailure;
-              return PageFooter(
-                sectionKey: 'announcements-more',
-                message: moreFailure == null
-                    ? null
-                    : announcementFailureCopy(
-                        messages,
-                        moreFailure,
-                        messages.announcementsFailed,
-                      ),
-                failure: moreFailure,
-                onRetry: () {
-                  setState(() {
-                    _moreFailure = null;
-                  });
-                  _readMore();
-                },
-              );
-            }
-            final announcement = announcements[row];
-            return _AnnouncementRow(
-              announcement: announcement,
-              showReadState: signedIn,
-              onOpen: () => _open(announcement),
-              onMarkRead: () => unawaited(_markRead(announcement)),
-            );
-          },
-        ),
+    return PagedList(
+      pager: _pager,
+      sectionKey: 'announcements',
+      listKey: const ValueKey('announcements-list'),
+      emptyMessage: messages.announcementsEmpty,
+      failureCopy: (failure) => announcementFailureCopy(
+        messages,
+        failure,
+        messages.announcementsFailed,
       ),
+      readable: true,
+      onRefresh: _refresh,
+      header: signedIn
+          ? Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: AutospacedText(
+                messages.announcementsUnreadShown(
+                  count: messages.formatInteger(unread),
+                ),
+                key: const ValueKey('announcements-unread-count'),
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+            )
+          : null,
+      itemBuilder: (row) {
+        final announcement = _marks.over(row);
+        return _AnnouncementRow(
+          announcement: announcement,
+          showReadState: signedIn,
+          onOpen: () => _open(announcement),
+          onMarkRead: () => unawaited(_markRead(announcement)),
+        );
+      },
     );
   }
 }

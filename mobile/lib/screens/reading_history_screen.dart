@@ -3,11 +3,12 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/catalog/age_rated_visibility.dart';
+import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_pager.dart';
 import 'package:publira/catalog/catalog_repository.dart';
 import 'package:publira/catalog/catalog_states.dart';
-import 'package:publira/catalog/episode_cover.dart';
-import 'package:publira/catalog/paged_series_sliver.dart';
+import 'package:publira/catalog/episode_row.dart';
+import 'package:publira/catalog/paged_rows.dart';
 import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/layout/window_width.dart';
@@ -15,7 +16,6 @@ import 'package:publira/models/series_item.dart';
 import 'package:publira/navigation/app_tabs.dart';
 import 'package:publira/router.dart';
 import 'package:publira/typography/autospaced_text.dart';
-import 'package:publira/typography/autospaced_tooltip.dart';
 
 /// How many finished episodes one page asks for, the API's own default.
 const _finishedPageSize = 20;
@@ -53,8 +53,12 @@ class _ReadingHistoryList extends StatefulWidget {
 }
 
 class _ReadingHistoryListState extends State<_ReadingHistoryList> {
-  final _inProgress = CatalogPager<_InProgressItem, Null>(_nothingAsked);
-  final _finished = CatalogPager<EpisodeReadItem, Null>(_nothingAsked);
+  final _inProgress = CatalogPager<_InProgressItem, Null, CatalogFailure>(
+    _nothingAsked,
+  );
+  final _finished = CatalogPager<EpisodeReadItem, Null, CatalogFailure>(
+    _nothingAsked,
+  );
 
   late final Listenable _pagers = Listenable.merge([_inProgress, _finished]);
 
@@ -224,11 +228,10 @@ class _ReadingHistoryListState extends State<_ReadingHistoryList> {
         child: CircularProgressIndicator(),
       );
     }
-    final hasFooter = _finished.hasFooter;
     final hasNoRows =
         (inProgressRead?.isEmpty ?? true) &&
         (finishedRead?.isEmpty ?? true) &&
-        !hasFooter;
+        !_finished.hasFooter;
     final failure = finishedFailure ?? inProgressFailure;
     if (hasNoRows && failure != null) {
       return CatalogMessage(
@@ -316,7 +319,7 @@ class _ReadingHistoryListState extends State<_ReadingHistoryList> {
                       ),
                     )
                   else
-                    _finishedRows(messages, finished, hasFooter: hasFooter),
+                    _finishedRows(messages, finished),
                 ],
               ),
             ),
@@ -332,7 +335,8 @@ class _ReadingHistoryListState extends State<_ReadingHistoryList> {
       separatorBuilder: (context, index) => const Divider(height: 1),
       itemBuilder: (context, index) {
         final (:series, :episode, :position) = items[index];
-        return _ReadingHistoryRow(
+        return _row(
+          messages,
           key: ValueKey('reading-history-in-progress-${episode.id}'),
           series: series,
           episode: episode,
@@ -340,52 +344,55 @@ class _ReadingHistoryListState extends State<_ReadingHistoryList> {
             count: position.pageCount,
             page: position.pageIndex + 1,
           ),
-          onOpen: _open,
         );
       },
     );
   }
 
-  Widget _finishedRows(
-    AppMessages messages,
-    List<EpisodeReadItem> reads, {
-    required bool hasFooter,
-  }) {
+  Widget _finishedRows(AppMessages messages, List<EpisodeReadItem> reads) {
+    final rows = PagedRows(
+      pager: _finished,
+      items: reads,
+      sectionKey: 'reading-history-more',
+      failureCopy: (failure) =>
+          catalogFailureCopy(messages, failure, messages.readingHistoryFailed),
+      itemBuilder: (read) => _row(
+        messages,
+        key: ValueKey('reading-history-row-${read.episode.id}'),
+        series: read.series,
+        episode: read.episode,
+        standing: switch (read.readAt) {
+          final readAt? => messages.readingHistoryFinishedAt(
+            date: messages.formatDateTime(readAt),
+          ),
+          null => null,
+        },
+      ),
+    );
     return SliverList.separated(
-      itemCount: reads.length + (hasFooter ? 1 : 0),
+      itemCount: rows.count,
       separatorBuilder: (context, index) => const Divider(height: 1),
-      itemBuilder: (context, index) {
-        if (index >= reads.length - readAheadRows) {
-          _finished.readMore();
-        }
-        if (index == reads.length) {
-          return PageFooter(
-            sectionKey: 'reading-history-more',
-            message: _finished.moreFailure == null
-                ? null
-                : catalogFailureCopy(
-                    messages,
-                    _finished.moreFailure,
-                    messages.readingHistoryFailed,
-                  ),
-            onRetry: _finished.retryMore,
-            failure: _finished.moreFailure,
-          );
-        }
-        final read = reads[index];
-        return _ReadingHistoryRow(
-          key: ValueKey('reading-history-row-${read.episode.id}'),
-          series: read.series,
-          episode: read.episode,
-          standing: switch (read.readAt) {
-            final readAt? => messages.readingHistoryFinishedAt(
-              date: messages.formatDateTime(readAt),
-            ),
-            null => null,
-          },
-          onOpen: _open,
-        );
-      },
+      itemBuilder: rows.build,
+    );
+  }
+
+  /// A row of either list. [standing] is how far the reader got: the page they
+  /// stopped on, or when they finished.
+  Widget _row(
+    AppMessages messages, {
+    required Key key,
+    required SeriesItem series,
+    required EpisodeItem episode,
+    required String? standing,
+  }) {
+    return EpisodeRow(
+      key: key,
+      series: series,
+      episode: episode,
+      detail: standing,
+      openSeriesKey: ValueKey('reading-history-series-${episode.id}'),
+      openSeriesLabel: messages.readingHistoryOpenSeries,
+      onOpen: _open,
     );
   }
 }
@@ -418,64 +425,6 @@ class _SectionHeading extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _ReadingHistoryRow extends StatelessWidget {
-  const _ReadingHistoryRow({
-    super.key,
-    required this.series,
-    required this.episode,
-    required this.standing,
-    required this.onOpen,
-  });
-
-  final SeriesItem series;
-  final EpisodeItem episode;
-
-  /// How far the reader got: the page they stopped on, or when they finished.
-  final String? standing;
-
-  final void Function(String location) onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final messages = AppMessages.of(context);
-    final standing = this.standing;
-    final title = [
-      '#${messages.formatInteger(episode.orderIndex)}',
-      if (episode.title.isNotEmpty) episode.title,
-    ].join(' ');
-    return ListTile(
-      isThreeLine: true,
-      leading: EpisodeCover(
-        episodeId: episode.id,
-        variants: episode.eyeCatchVariants,
-        seriesVariants: series.eyeCatchVariants,
-        requestHeaders: series.imageRequestHeaders,
-      ),
-      title: AutospacedText(title, locale: episode.textLocale),
-      // Two lines rather than one joined text: the title is set in the
-      // language it was served in, and the line under it in the app's.
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (series.title.isNotEmpty)
-            AutospacedText(series.title, locale: series.textLocale),
-          if (standing != null) AutospacedText(standing),
-        ],
-      ),
-      trailing: AutospacedTooltip(
-        message: messages.readingHistoryOpenSeries,
-        child: IconButton(
-          key: ValueKey('reading-history-series-${episode.id}'),
-          icon: const Icon(Icons.library_books_outlined),
-          onPressed: () => onOpen(AppRoutes.seriesDetailPath(series.id)),
-        ),
-      ),
-      onTap: () => onOpen(AppRoutes.episodeViewerPath(series.id, episode.id)),
     );
   }
 }

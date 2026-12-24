@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_pager.dart';
 import 'package:publira/catalog/catalog_repository.dart';
 import 'package:publira/catalog/catalog_states.dart';
@@ -33,7 +34,7 @@ class LabelScreen extends StatefulWidget {
 class _LabelScreenState extends State<LabelScreen> {
   CatalogRepository? _catalog;
   String? _locale;
-  CatalogPager<SeriesItem, PublishedLabel>? _pager;
+  CatalogPager<SeriesItem, PublishedLabel, CatalogFailure>? _pager;
 
   /// Reads the label again whenever the repository or the locale changes, for
   /// the reason the author screen does.
@@ -94,7 +95,7 @@ class _LabelScreenState extends State<LabelScreen> {
 
   Widget _body(
     AppMessages messages,
-    CatalogPager<SeriesItem, PublishedLabel> pager,
+    CatalogPager<SeriesItem, PublishedLabel, CatalogFailure> pager,
     PublishedLabel? label,
   ) {
     if (pager.notFound) {

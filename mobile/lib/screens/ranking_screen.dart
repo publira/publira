@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_pager.dart';
 import 'package:publira/catalog/catalog_repository.dart';
 import 'package:publira/catalog/catalog_states.dart';
@@ -44,7 +45,7 @@ class RankingScreen extends StatefulWidget {
 class _RankingScreenState extends State<RankingScreen> {
   CatalogRepository? _catalog;
   String? _locale;
-  CatalogPager<RankedSeriesItem, PublishedGenre>? _pager;
+  CatalogPager<RankedSeriesItem, PublishedGenre, CatalogFailure>? _pager;
 
   /// The genre the chart is narrowed to once read, which a switch of period
   /// keeps rather than reading again: only the positions under it change.
@@ -219,7 +220,11 @@ class _RankingScreenState extends State<RankingScreen> {
               pager: pager,
               sectionKey: 'ranking',
               emptyMessage: messages.rankingEmpty,
-              failedMessage: messages.rankingLoadFailed,
+              failureCopy: (failure) => catalogFailureCopy(
+                messages,
+                failure,
+                messages.rankingLoadFailed,
+              ),
               onRetryMore: _retryMore,
               itemBuilder: (item) => RankedSeriesTile(item: item),
             ),

@@ -1,15 +1,13 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_pager.dart';
 import 'package:publira/catalog/catalog_states.dart';
+import 'package:publira/catalog/paged_rows.dart';
 import 'package:publira/catalog/series_tile.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/layout/window_width.dart';
 import 'package:publira/models/series_item.dart';
 import 'package:publira/typography/autospaced_text.dart';
-
-/// How many rows before the end of a list the page under them is asked for,
-/// the same read-ahead the catalog list uses.
-const readAheadRows = 5;
 
 /// The series a [pager] has read, as rows of a scroll view, with the page
 /// under them at the bottom. A tablet's window lays them out in columns.
@@ -24,7 +22,7 @@ class PagedSeriesSliver extends StatelessWidget {
     required this.emptyMessage,
   });
 
-  final CatalogPager<SeriesItem, Object?> pager;
+  final CatalogPager<SeriesItem, Object?, CatalogFailure> pager;
 
   /// Names the list on screen: `<sectionKey>-empty`, and the footer as
   /// `<sectionKey>-more`.
@@ -37,8 +35,7 @@ class PagedSeriesSliver extends StatelessWidget {
   Widget build(BuildContext context) {
     final messages = AppMessages.of(context);
     final series = pager.items ?? const <SeriesItem>[];
-    final hasFooter = pager.hasFooter;
-    if (series.isEmpty && !hasFooter) {
+    if (series.isEmpty && !pager.hasFooter) {
       return SliverToBoxAdapter(
         child: Padding(
           key: ValueKey('$sectionKey-empty'),
@@ -47,36 +44,22 @@ class PagedSeriesSliver extends StatelessWidget {
         ),
       );
     }
-    final columns = columnCount(context);
-    final rows = rowCount(series.length, columns);
+    final rows = PagedRows(
+      pager: pager,
+      items: series,
+      columns: columnCount(context),
+      sectionKey: '$sectionKey-more',
+      failureCopy: (failure) => catalogFailureCopy(
+        messages,
+        failure,
+        messages.commonMoreSeriesFailed,
+      ),
+      itemBuilder: (series) => SeriesTile(series: series),
+    );
     return SliverList.separated(
-      itemCount: rows + (hasFooter ? 1 : 0),
+      itemCount: rows.count,
       separatorBuilder: (context, index) => const Divider(height: 1),
-      itemBuilder: (context, index) {
-        if (index >= rows - readAheadRows) {
-          pager.readMore();
-        }
-        if (index == rows) {
-          return PageFooter(
-            sectionKey: '$sectionKey-more',
-            message: pager.moreFailure == null
-                ? null
-                : catalogFailureCopy(
-                    messages,
-                    pager.moreFailure,
-                    messages.commonMoreSeriesFailed,
-                  ),
-            onRetry: pager.retryMore,
-            failure: pager.moreFailure,
-          );
-        }
-        return ColumnRow(
-          row: index,
-          columns: columns,
-          itemCount: series.length,
-          itemBuilder: (context, index) => SeriesTile(series: series[index]),
-        );
-      },
+      itemBuilder: rows.build,
     );
   }
 }

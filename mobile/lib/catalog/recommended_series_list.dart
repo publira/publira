@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_scope.dart';
+import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_pager.dart';
 import 'package:publira/catalog/catalog_repository.dart';
+import 'package:publira/catalog/catalog_states.dart';
 import 'package:publira/catalog/paged_list.dart';
 import 'package:publira/catalog/series_tile.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
@@ -34,7 +36,7 @@ class _RecommendedSeriesListState extends State<RecommendedSeriesList> {
   CatalogRepository? _catalog;
   String? _readerId;
   String? _locale;
-  CatalogPager<SeriesItem, Null>? _pager;
+  CatalogPager<SeriesItem, Null, CatalogFailure>? _pager;
 
   /// Reads the list again whenever the reader, the locale, or the repository
   /// changes: the order is the reader's own, its titles are in the app's
@@ -99,7 +101,8 @@ class _RecommendedSeriesListState extends State<RecommendedSeriesList> {
       pager: _pager!,
       sectionKey: widget.sectionKey,
       emptyMessage: messages.catalogEmpty,
-      failedMessage: messages.recommendedLoadFailed,
+      failureCopy: (failure) =>
+          catalogFailureCopy(messages, failure, messages.recommendedLoadFailed),
       itemBuilder: (series) => SeriesTile(series: series),
       onRetryMore: _retryMore,
       ageRatingOf: (series) => series.ageRating,

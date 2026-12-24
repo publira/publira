@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_scope.dart';
-import 'package:publira/catalog/catalog_states.dart';
+import 'package:publira/catalog/catalog_pager.dart';
+import 'package:publira/catalog/paged_list.dart';
 import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
-import 'package:publira/layout/window_width.dart';
 import 'package:publira/models/inbox_notification.dart';
 import 'package:publira/models/read_marks.dart';
 import 'package:publira/navigation/app_tabs.dart';
@@ -16,10 +16,6 @@ import 'package:publira/notifications/notification_inbox.dart';
 import 'package:publira/router.dart';
 import 'package:publira/typography/autospaced_text.dart';
 import 'package:publira/typography/autospaced_tooltip.dart';
-
-/// How many rows before the end of the list the page under it is asked for,
-/// the same read-ahead the other paged lists use.
-const _readAheadRows = 5;
 
 /// The signed-in reader's notifications, newest first.
 ///
@@ -40,37 +36,11 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
-  /// Every page read so far as one list, and `null` while the first is still
-  /// in flight.
-  List<InboxNotification>? _notifications;
+  late final _pager =
+      CatalogPager<InboxNotification, Null, NotificationFailure>(_readPage);
 
-  /// What the API calls the page under [_notifications]. Empty at the end of
-  /// the list, which is what takes the footer away.
-  var _nextToken = '';
-
-  /// The first page's failure, which is the whole screen, and a later page's,
-  /// which is the footer under the rows already on screen.
-  NotificationFailure? _failure;
-  NotificationFailure? _moreFailure;
-
-  /// Whether a page is in flight. The screen is not built from it, so it is
-  /// set without [setState], which is what lets the list ask for a page while
-  /// it builds.
-  var _reading = false;
-
-  /// The token of the page in flight, so a page asked for before a mark-all
-  /// landed can be asked for again.
-  var _readingToken = '';
-
-  /// What this reader marked read here, laid over every page that arrives.
+  /// What this reader marked read here, laid over every row.
   final _marks = ReadMarks<InboxNotification>();
-
-  /// Counts the reads this screen has started, so an answer meant for the
-  /// reader before this one cannot land on the list.
-  var _reads = 0;
-
-  /// Completes the pull to refresh once the first page is back.
-  Completer<void>? _refreshing;
 
   var _markingAll = false;
   var _accessToken = '';
@@ -88,90 +58,43 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     _started = true;
     _accessToken = accessToken;
     _marks.clear();
-    _readFirstPage();
+    _markingAll = false;
+    if (accessToken.isEmpty) {
+      _pager.clear();
+      return;
+    }
+    _pager.restart();
+    _readBadge();
   }
 
   @override
   void dispose() {
-    _refreshing?.complete();
+    _pager.dispose();
     super.dispose();
   }
 
-  void _readFirstPage() {
-    setState(() {
-      _markingAll = false;
-      _notifications = null;
-      _nextToken = '';
-      _failure = null;
-      _moreFailure = null;
-      _reading = _accessToken.isNotEmpty;
-      _readingToken = '';
-    });
-    _reads++;
-    if (_accessToken.isEmpty) {
-      return;
-    }
-    unawaited(_read(_reads, ''));
-    // The badge is read with the list, so the two agree once it is on screen.
-    unawaited(NotificationScope.maybeOf(context)?.refresh());
-  }
-
   Future<void> _refresh() {
-    final pending = Completer<void>();
-    _refreshing?.complete();
-    _refreshing = pending;
-    _readFirstPage();
-    return pending.future;
+    setState(() => _markingAll = false);
+    final refreshed = _pager.refresh();
+    _readBadge();
+    return refreshed;
   }
 
-  /// Asks for the page under the last one, unless it is already on its way,
-  /// the list ended, or the last attempt at it failed and is waiting on the
-  /// footer's retry.
-  void _readMore() {
-    if (_reading || _nextToken.isEmpty || _moreFailure != null) {
-      return;
-    }
-    _reading = true;
-    _readingToken = _nextToken;
-    unawaited(_read(++_reads, _nextToken));
-  }
+  /// Reads the badge with the list, so the two agree once it is on screen.
+  void _readBadge() => unawaited(NotificationScope.maybeOf(context)?.refresh());
 
-  Future<void> _read(int read, String token) async {
+  Future<CatalogPageRead<InboxNotification, Null>?> _readPage(
+    String token,
+  ) async {
     final inbox = NotificationScope.maybeOf(context);
     if (inbox == null) {
-      return;
+      return null;
     }
-    final isFirstPage = token.isEmpty;
-    InboxNotificationPage? page;
-    NotificationFailure? failure;
-    try {
-      page = await inbox.list(token: token);
-    } on NotificationFailure catch (error) {
-      failure = error;
-    }
-    if (!mounted || read != _reads) {
-      return;
-    }
-    if (isFirstPage) {
-      _refreshing?.complete();
-      _refreshing = null;
-    }
-    setState(() {
-      _reading = false;
-      if (page == null) {
-        if (isFirstPage) {
-          _failure = failure;
-        } else {
-          _moreFailure = failure;
-        }
-        return;
-      }
-      _notifications = [
-        if (!isFirstPage) ...?_notifications,
-        ..._marks.over(page.notifications),
-      ];
-      _nextToken = page.nextToken;
-    });
+    final page = await inbox.list(token: token);
+    return CatalogPageRead(
+      items: page.notifications,
+      nextToken: page.nextToken,
+    );
   }
 
   /// Marks [notification] read on the API, and on the row once it has been.
@@ -209,9 +132,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (!mounted || accessToken != _accessToken) {
       return;
     }
-    setState(() {
-      _notifications = _marks.markOne(_notifications, notification.id);
-    });
+    setState(() => _marks.markOne(notification.id));
   }
 
   Future<void> _markAllRead() async {
@@ -239,13 +160,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     setState(() {
       _markingAll = false;
       if (failure == null) {
-        _notifications = _marks.markAll(_notifications);
+        _marks.markAll(_pager.items ?? const []);
       }
     });
     // A page asked for before the mark landed holds rows it does not cover,
     // unread as they were, so that page is asked for again.
-    if (failure == null && _reading) {
-      unawaited(_read(++_reads, _readingToken));
+    if (failure == null) {
+      _pager.askAgain();
     }
     if (failure != null) {
       messenger.showSnackBar(
@@ -282,10 +203,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     final messages = AppMessages.of(context);
+    return ListenableBuilder(
+      listenable: _pager,
+      builder: (context, _) => _screen(context, messages),
+    );
+  }
+
+  Widget _screen(BuildContext context, AppMessages messages) {
     final inbox = NotificationScope.maybeOf(context);
     final hasUnread =
         (inbox?.unreadCount ?? 0) > 0 ||
-        (_notifications?.any((row) => !row.isRead) ?? false);
+        (_pager.items?.any((row) => !_marks.over(row).isRead) ?? false);
     return Scaffold(
       appBar: AppBar(
         title: AutospacedText(messages.notificationsTitle),
@@ -311,91 +239,26 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (inbox == null) {
       return const SizedBox.shrink();
     }
-    if (!AuthScope.of(context).isSignedIn) {
-      return CatalogMessage(
-        key: const ValueKey('notifications-signed-out'),
-        message: messages.notificationsSignInPrompt,
-        actionKey: const ValueKey('notifications-sign-in'),
-        actionLabel: messages.commonSignIn,
-        // The inbox is the tab's root, so the way back from signing in lands
-        // on it.
-        onAction: () => context.pushInTab(AppRoutes.signIn),
-      );
-    }
-    final failure = _failure;
-    if (failure != null) {
-      return CatalogMessage(
-        key: const ValueKey('notifications-error'),
-        message: _failureCopy(messages, failure, messages.notificationsFailed),
-        failure: failure,
-        actionKey: const ValueKey('notifications-retry'),
-        actionLabel: messages.commonRetry,
-        onAction: _readFirstPage,
-      );
-    }
-    final notifications = _notifications;
-    if (notifications == null) {
-      return const Padding(
-        key: ValueKey('notifications-loading'),
-        padding: EdgeInsets.all(24),
-        child: Center(child: CircularProgressIndicator()),
-      );
-    }
-    final hasFooter = _nextToken.isNotEmpty || _moreFailure != null;
-    return RefreshIndicator(
+    // The inbox is the tab's root, so the way back from signing in lands on
+    // it.
+    return PagedList(
+      pager: _pager,
+      sectionKey: 'notifications',
+      listKey: const ValueKey('notifications-list'),
+      emptyMessage: messages.notificationsEmpty,
+      failureCopy: (failure) =>
+          _failureCopy(messages, failure, messages.notificationsFailed),
+      readable: true,
+      signInPrompt: messages.notificationsSignInPrompt,
       onRefresh: _refresh,
-      child: notifications.isEmpty && !hasFooter
-          // Scrollable so the pull that reads the inbox again still starts.
-          ? ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                CatalogMessage(
-                  key: const ValueKey('notifications-empty'),
-                  message: messages.notificationsEmpty,
-                ),
-              ],
-            )
-          : ReadableScrollPadding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              builder: (context, padding) => ListView.separated(
-                key: const ValueKey('notifications-list'),
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: padding,
-                itemCount: notifications.length + (hasFooter ? 1 : 0),
-                separatorBuilder: (context, index) => const Divider(height: 1),
-                itemBuilder: (context, index) {
-                  if (index >= notifications.length - _readAheadRows) {
-                    _readMore();
-                  }
-                  if (index == notifications.length) {
-                    final moreFailure = _moreFailure;
-                    return PageFooter(
-                      sectionKey: 'notifications-more',
-                      message: moreFailure == null
-                          ? null
-                          : _failureCopy(
-                              messages,
-                              moreFailure,
-                              messages.notificationsFailed,
-                            ),
-                      failure: moreFailure,
-                      onRetry: () {
-                        setState(() {
-                          _moreFailure = null;
-                        });
-                        _readMore();
-                      },
-                    );
-                  }
-                  final notification = notifications[index];
-                  return _NotificationRow(
-                    notification: notification,
-                    onOpen: () => _open(notification),
-                    onMarkRead: () => unawaited(_markRead(notification)),
-                  );
-                },
-              ),
-            ),
+      itemBuilder: (row) {
+        final notification = _marks.over(row);
+        return _NotificationRow(
+          notification: notification,
+          onOpen: () => _open(notification),
+          onMarkRead: () => unawaited(_markRead(notification)),
+        );
+      },
     );
   }
 

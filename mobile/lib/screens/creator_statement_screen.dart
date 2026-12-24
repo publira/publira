@@ -5,7 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/auth/signed_out_notice.dart';
+import 'package:publira/catalog/catalog_pager.dart';
 import 'package:publira/catalog/catalog_states.dart';
+import 'package:publira/catalog/paged_rows.dart';
 import 'package:publira/creator/creator_failure.dart';
 import 'package:publira/creator/creator_figures.dart';
 import 'package:publira/creator/creator_repository.dart';
@@ -17,10 +19,6 @@ import 'package:publira/links/link_scope.dart';
 import 'package:publira/models/my_creator.dart';
 import 'package:publira/typography/autospaced_text.dart';
 import 'package:publira/typography/autospaced_tooltip.dart';
-
-/// How many rows before the end of the list the page under it is asked for,
-/// the same read-ahead the purchase history uses.
-const _readAheadRows = 5;
 
 /// One Author's part of one closed month, [period] (`YYYY-MM`): the totals
 /// and the lines that credit them, adjustments for refunds of earlier months
@@ -42,19 +40,11 @@ class CreatorStatementScreen extends StatefulWidget {
 }
 
 class _CreatorStatementScreenState extends State<CreatorStatementScreen> {
-  /// The Author, read with the first page so the header can name them and
-  /// the CSV carry their public ID.
-  MyCreator? _creator;
-  MyCreatorStatement? _statement;
-  var _lines = <MyCreatorStatementLine>[];
-  var _nextToken = '';
-  CreatorFailure? _failure;
-  CreatorFailure? _moreFailure;
+  late final _pager =
+      CatalogPager<MyCreatorStatementLine, _StatementHeader, CreatorFailure>(
+        _readPage,
+      );
 
-  /// Whether a page is in flight. Set without [setState], so the list can ask
-  /// for a page while it builds.
-  var _reading = false;
-  var _reads = 0;
   var _started = false;
 
   /// Whether the lines are being read for the CSV, which keeps a second tap
@@ -68,103 +58,48 @@ class _CreatorStatementScreenState extends State<CreatorStatementScreen> {
       return;
     }
     _started = true;
-    _readFirstPage();
-  }
-
-  void _readFirstPage() {
-    final repository = CreatorScope.maybeOf(context);
-    if (repository == null || !AuthScope.of(context).isSignedIn) {
-      return;
+    if (CreatorScope.maybeOf(context) != null &&
+        AuthScope.of(context).isSignedIn) {
+      _pager.restart();
     }
-    final read = ++_reads;
-    setState(() {
-      _creator = null;
-      _statement = null;
-      _lines = [];
-      _nextToken = '';
-      _failure = null;
-      _moreFailure = null;
-      _reading = true;
-    });
-    unawaited(_readFirst(repository, read));
   }
 
-  Future<void> _readFirst(CreatorRepository repository, int read) async {
+  @override
+  void dispose() {
+    _pager.dispose();
+    super.dispose();
+  }
+
+  Future<CatalogPageRead<MyCreatorStatementLine, _StatementHeader>?> _readPage(
+    String token,
+  ) async {
+    final repository = CreatorScope.maybeOf(context);
+    if (repository == null) {
+      return null;
+    }
     MyCreator? creator;
-    MyCreatorStatementDetail? detail;
-    CreatorFailure? failure;
-    try {
+    if (token.isEmpty) {
       final creators = await repository.listMyCreators();
       creator = creators.creators
           .where((creator) => creator.id == widget.creatorId)
           .firstOrNull;
       // An Author the account is not linked to has no statement to read.
       if (creator == null) {
-        failure = const CreatorFailure(CreatorFailureKind.unavailable);
-      } else {
-        detail = await repository.statement(
-          creatorId: widget.creatorId,
-          period: widget.period,
-        );
+        throw const CreatorFailure(CreatorFailureKind.unavailable);
       }
-    } on CreatorFailure catch (error) {
-      failure = error;
     }
-    if (!mounted || read != _reads) {
-      return;
-    }
-    setState(() {
-      _reading = false;
-      if (failure != null || creator == null || detail == null) {
-        _failure = failure;
-        return;
-      }
-      _creator = creator;
-      _statement = detail.statement;
-      _lines = detail.lines;
-      _nextToken = detail.nextToken;
-    });
-  }
-
-  /// Asks for the page under the last one, unless it is already on its way,
-  /// the list ended, or the last attempt at it failed and is waiting on the
-  /// footer's retry.
-  void _readMore() {
-    final repository = CreatorScope.maybeOf(context);
-    if (repository == null ||
-        _reading ||
-        _nextToken.isEmpty ||
-        _moreFailure != null) {
-      return;
-    }
-    _reading = true;
-    final read = _reads;
-    final token = _nextToken;
-    unawaited(() async {
-      MyCreatorStatementDetail? detail;
-      CreatorFailure? failure;
-      try {
-        detail = await repository.statement(
-          creatorId: widget.creatorId,
-          period: widget.period,
-          token: token,
-        );
-      } on CreatorFailure catch (error) {
-        failure = error;
-      }
-      if (!mounted || read != _reads) {
-        return;
-      }
-      setState(() {
-        _reading = false;
-        if (detail == null) {
-          _moreFailure = failure;
-          return;
-        }
-        _lines = [..._lines, ...detail.lines];
-        _nextToken = detail.nextToken;
-      });
-    }());
+    final detail = await repository.statement(
+      creatorId: widget.creatorId,
+      period: widget.period,
+      token: token,
+    );
+    return CatalogPageRead(
+      items: detail.lines,
+      nextToken: detail.nextToken,
+      header: creator == null
+          ? null
+          : (creator: creator, statement: detail.statement),
+    );
   }
 
   /// Reads every line afresh rather than the pages already on screen, so the
@@ -172,7 +107,7 @@ class _CreatorStatementScreenState extends State<CreatorStatementScreen> {
   Future<void> _share() async {
     final repository = CreatorScope.maybeOf(context);
     final share = LinkScope.maybeOf(context)?.share;
-    final creator = _creator;
+    final creator = _pager.header?.creator;
     if (repository == null || share == null || creator == null || _sharing) {
       return;
     }
@@ -232,9 +167,16 @@ class _CreatorStatementScreenState extends State<CreatorStatementScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _pager,
+      builder: (context, _) => _screen(context),
+    );
+  }
+
+  Widget _screen(BuildContext context) {
     final messages = AppMessages.of(context);
     final canShare =
-        LinkScope.maybeOf(context)?.share != null && _statement != null;
+        LinkScope.maybeOf(context)?.share != null && _pager.header != null;
     return Scaffold(
       appBar: AppBar(
         title: AutospacedText(
@@ -271,7 +213,7 @@ class _CreatorStatementScreenState extends State<CreatorStatementScreen> {
     if (!AuthScope.of(context).isSignedIn) {
       return const SignedOutNotice();
     }
-    final failure = _failure;
+    final failure = _pager.failure;
     if (failure != null) {
       return CatalogMessage(
         key: const ValueKey('creator-statement-error'),
@@ -283,19 +225,20 @@ class _CreatorStatementScreenState extends State<CreatorStatementScreen> {
         failure: failure,
         actionKey: const ValueKey('creator-statement-retry'),
         actionLabel: messages.commonRetry,
-        onAction: _readFirstPage,
+        onAction: _pager.restart,
       );
     }
-    final creator = _creator;
-    final statement = _statement;
-    if (creator == null || statement == null) {
+    final read = _pager.header;
+    if (read == null) {
       return const Padding(
         key: ValueKey('creator-statement-loading'),
         padding: EdgeInsets.all(24),
         child: Center(child: CircularProgressIndicator()),
       );
     }
+    final (:creator, :statement) = read;
     final currency = statement.currency;
+    final lines = _pager.items ?? const <MyCreatorStatementLine>[];
     final header = <Widget>[
       CreatorPagesHeader(
         creator: creator,
@@ -335,67 +278,48 @@ class _CreatorStatementScreenState extends State<CreatorStatementScreen> {
         title: messages.creatorPagesLinesHeading,
         description: messages.creatorPagesLinesDescription,
       ),
-      if (_lines.isEmpty && _nextToken.isEmpty)
+      if (lines.isEmpty && !_pager.hasFooter)
         Padding(
           key: const ValueKey('creator-statement-lines-empty'),
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: AutospacedText(messages.creatorPagesLinesEmpty),
         ),
     ];
-    final hasFooter = _nextToken.isNotEmpty || _moreFailure != null;
-    final lines = _lines;
+    final rows = PagedRows(
+      pager: _pager,
+      items: lines,
+      sectionKey: 'creator-statement-more',
+      failureCopy: (failure) => creatorFailureCopy(
+        messages,
+        failure,
+        fallback: messages.creatorPagesMoreFailed,
+      ),
+      itemBuilder: (line) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _LineRow(line: line, currency: currency),
+          const Divider(height: 1),
+        ],
+      ),
+    );
     return ReadableScrollPadding(
       padding: const EdgeInsets.only(bottom: 24),
       builder: (context, padding) => ListView.builder(
         key: const ValueKey('creator-statement-list'),
         padding: padding,
-        itemCount: header.length + lines.length + (hasFooter ? 1 : 0),
-        itemBuilder: (context, index) {
-          if (index < header.length) {
-            return header[index];
-          }
-          final row = index - header.length;
-          if (row >= lines.length - _readAheadRows) {
-            _readMore();
-          }
-          if (row == lines.length) {
-            final moreFailure = _moreFailure;
-            return moreFailure == null
-                ? const Padding(
-                    key: ValueKey('creator-statement-more-loading'),
-                    padding: EdgeInsets.all(16),
-                    child: Center(child: CircularProgressIndicator()),
-                  )
-                : Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: RetryRow(
-                      sectionKey: 'creator-statement-more',
-                      message: creatorFailureCopy(
-                        messages,
-                        moreFailure,
-                        fallback: messages.creatorPagesMoreFailed,
-                      ),
-                      failure: moreFailure,
-                      onRetry: () {
-                        setState(() => _moreFailure = null);
-                        _readMore();
-                      },
-                    ),
-                  );
-          }
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _LineRow(line: lines[row], currency: currency),
-              const Divider(height: 1),
-            ],
-          );
-        },
+        itemCount: header.length + rows.count,
+        itemBuilder: (context, index) => index < header.length
+            ? header[index]
+            : rows.build(context, index - header.length),
       ),
     );
   }
 }
+
+/// What stands above the lines of a statement: the Author, who the header
+/// names and whose public ID the CSV carries, and the month's totals.
+typedef _StatementHeader = ({MyCreator creator, MyCreatorStatement statement});
 
 class _LineRow extends StatelessWidget {
   const _LineRow({required this.line, required this.currency});
