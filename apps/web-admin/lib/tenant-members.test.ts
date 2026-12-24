@@ -304,6 +304,84 @@ describe("listTenantAdminInvitations", () => {
 });
 
 describe("updateTenantMemberRole", () => {
+  it("sends the member's new role and returns the member the API answers with", async () => {
+    mockUpdateRole.mockResolvedValueOnce({
+      member: {
+        createdAt: "2026-09-01T00:00:00Z",
+        email: "editor@example.com",
+        name: "Emery Editor",
+        role: "tenant_editor",
+        status: "active",
+        userId: "USER001",
+        userPublicId: "EDITOR00001",
+      },
+    });
+    const { updateTenantMemberRole } = await import("./tenant-members");
+
+    const result = await updateTenantMemberRole(
+      { role: "tenant_editor", tenantId: "TENANT001", userId: "USER001" },
+      "en"
+    );
+
+    expect(result).toEqual({
+      member: {
+        createdAt: "2026-09-01T00:00:00Z",
+        email: "editor@example.com",
+        name: "Emery Editor",
+        publicId: "EDITOR00001",
+        role: "tenant_editor",
+        status: "active",
+        userId: "USER001",
+      },
+      ok: true,
+    });
+    expect(mockUpdateRole).toHaveBeenCalledExactlyOnceWith(
+      {
+        role: "tenant_editor",
+        tenant: { tenantId: "TENANT001" },
+        userId: "USER001",
+      },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+  });
+
+  it.each([
+    ["no member", {}],
+    ["a member with a blank id", { member: { userId: " " } }],
+  ])(
+    "reports a failed change when the API answers with %s",
+    async (_, response) => {
+      mockUpdateRole.mockResolvedValueOnce(response);
+      const { updateTenantMemberRole } = await import("./tenant-members");
+
+      const result = await updateTenantMemberRole(
+        { role: "tenant_editor", tenantId: "TENANT001", userId: "USER001" },
+        "en"
+      );
+
+      expect(result).toEqual({
+        message: "Could not change the role. Please try again later.",
+        ok: false,
+      });
+    }
+  );
+
+  it("asks for a sign-in without calling the API when there is no session", async () => {
+    mockGetAccessToken.mockResolvedValueOnce("");
+    const { updateTenantMemberRole } = await import("./tenant-members");
+
+    const result = await updateTenantMemberRole(
+      { role: "tenant_editor", tenantId: "TENANT001", userId: "USER001" },
+      "en"
+    );
+
+    expect(result).toEqual({
+      message: "Your session is no longer valid. Please sign in again.",
+      ok: false,
+    });
+    expect(mockUpdateRole).not.toHaveBeenCalled();
+  });
+
   it.each(getLocales())(
     "words the last-admin refusal in %s",
     async (locale) => {
@@ -341,6 +419,22 @@ describe("updateTenantMemberRole", () => {
 });
 
 describe("removeTenantMember", () => {
+  it("names the member to remove and returns their id", async () => {
+    mockRemoveMember.mockResolvedValueOnce({ userId: "USER001" });
+    const { removeTenantMember } = await import("./tenant-members");
+
+    const result = await removeTenantMember(
+      { tenantId: "TENANT001", userId: "USER001" },
+      "en"
+    );
+
+    expect(result).toEqual({ ok: true, userId: "USER001" });
+    expect(mockRemoveMember).toHaveBeenCalledExactlyOnceWith(
+      { tenant: { tenantId: "TENANT001" }, userId: "USER001" },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+  });
+
   it.each(getLocales())(
     "words the last-admin refusal in %s",
     async (locale) => {
@@ -448,6 +542,40 @@ describe("createTenantAdminInvitation", () => {
 });
 
 describe("invitation writes", () => {
+  it("names the invitation to resend", async () => {
+    mockResendInvitation.mockResolvedValueOnce({});
+    const { resendTenantAdminInvitation } = await import("./tenant-members");
+
+    const result = await resendTenantAdminInvitation(
+      { invitationId: "INV1", tenantId: "TENANT001" },
+      "en"
+    );
+
+    expect(result).toEqual({ ok: true });
+    expect(mockResendInvitation).toHaveBeenCalledExactlyOnceWith(
+      { invitationId: "INV1", tenant: { tenantId: "TENANT001" } },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+    expect(mockCancelInvitation).not.toHaveBeenCalled();
+  });
+
+  it("names the invitation to cancel", async () => {
+    mockCancelInvitation.mockResolvedValueOnce({});
+    const { cancelTenantAdminInvitation } = await import("./tenant-members");
+
+    const result = await cancelTenantAdminInvitation(
+      { invitationId: "INV1", tenantId: "TENANT001" },
+      "en"
+    );
+
+    expect(result).toEqual({ ok: true });
+    expect(mockCancelInvitation).toHaveBeenCalledExactlyOnceWith(
+      { invitationId: "INV1", tenant: { tenantId: "TENANT001" } },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+    expect(mockResendInvitation).not.toHaveBeenCalled();
+  });
+
   it("says an invitation was already canceled", async () => {
     mockResendInvitation.mockRejectedValueOnce(
       reasonError(Code.FailedPrecondition, "INVITATION_CANCELED")
