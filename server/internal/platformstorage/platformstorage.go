@@ -115,8 +115,11 @@ type Resolver[T any] struct {
 	mu sync.Mutex
 	// read says the row has been read at least once, successfully.
 	read bool
-	// configured is false while the last read found no row.
+	// configured is false while the last read found no row, or one that could
+	// not be built from.
 	configured bool
+	// buildErr is why the last row read could not be built from.
+	buildErr   error
 	key        version
 	value      T
 	bucket     string
@@ -162,13 +165,13 @@ func New[T any](cfg Config, build Build[T]) *Resolver[T] {
 
 // Resolve answers the value built from the current configuration, or
 // [storage.ErrNotConfigured] while nothing is saved.
-// A failed reread keeps the last value built; a saved row that cannot be built
-// from is answered as its error, never with the configuration it replaced.
+// A failed reread keeps the last answer; a saved row that cannot be built
+// from is answered as its error, never with the configuration it replaced, and
+// is built again only once the interval has passed.
 func (r *Resolver[T]) Resolve(ctx context.Context) (Resolved[T], error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	var zero T
 	now := r.now()
 	if !r.read || !now.Before(r.nextReadAt) {
 		row, found, err := r.readRow(ctx)
@@ -178,19 +181,35 @@ func (r *Resolver[T]) Resolve(ctx context.Context) (Resolved[T], error) {
 		case err != nil:
 			r.logger.WarnContext(ctx, "serving the last platform storage configuration read", "error", err)
 		case !found:
-			r.read, r.configured, r.key, r.value, r.bucket = true, false, version{}, zero, ""
+			r.clear(true, nil)
 		default:
 			if buildErr := r.rebuild(ctx, row); buildErr != nil {
-				r.read, r.configured, r.key, r.value, r.bucket = false, false, version{}, zero, ""
-				return Resolved[T]{}, buildErr
+				// A build cut off by its caller says nothing about the row, so
+				// it is not held against the callers that follow.
+				if ctx.Err() != nil {
+					r.clear(false, nil)
+					return Resolved[T]{}, buildErr
+				}
+				r.clear(true, buildErr)
 			}
 		}
 		r.nextReadAt = now.Add(r.interval)
+	}
+	if r.buildErr != nil {
+		return Resolved[T]{}, r.buildErr
 	}
 	if !r.configured {
 		return Resolved[T]{}, storage.ErrNotConfigured
 	}
 	return Resolved[T]{Value: r.value, Bucket: r.bucket, Version: r.key.String()}, nil
+}
+
+// clear drops the value held. read says whether the row was read, and buildErr
+// why nothing could be built from it.
+func (r *Resolver[T]) clear(read bool, buildErr error) {
+	var zero T
+	r.read, r.buildErr = read, buildErr
+	r.configured, r.key, r.value, r.bucket = false, version{}, zero, ""
 }
 
 func (r *Resolver[T]) readRow(ctx context.Context) (dbmodels.PlatformStorageConfig, bool, error) {
@@ -221,7 +240,8 @@ func (r *Resolver[T]) rebuild(ctx context.Context, row dbmodels.PlatformStorageC
 	if err != nil {
 		return fmt.Errorf("build object storage client: %w", err)
 	}
-	r.read, r.configured, r.key, r.value, r.bucket = true, true, key, value, snapshot.Settings.Bucket
+	r.read, r.buildErr = true, nil
+	r.configured, r.key, r.value, r.bucket = true, key, value, snapshot.Settings.Bucket
 	r.logger.InfoContext(ctx, "platform storage configuration loaded",
 		"backend", snapshot.Settings.Backend,
 		"bucket", snapshot.Settings.Bucket,
