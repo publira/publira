@@ -49,6 +49,7 @@ jobs:
   changes:
     name: Detect changes
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     outputs:
       format: ${{ steps.plan.outputs.format }}
       check: ${{ steps.plan.outputs.check }}
@@ -684,6 +685,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.format == 'true'
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
       - name: Setup / Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -707,6 +709,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.check == 'true'
     runs-on: ubuntu-26.04
+    timeout-minutes: 20
     steps:
       - name: Setup / Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -787,6 +790,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.lint_go == 'true'
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - name: Setup / Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -824,6 +828,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.lint_rust == 'true'
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: image-server
@@ -871,6 +876,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.test_go == 'true'
     runs-on: ubuntu-26.04
+    timeout-minutes: 30
     # `go test ./...` keeps all four cores of one runner busy from start to
     # end, so the packages are spread over runners instead:
     # scripts/go-test-share.sh says which package runs in which share, and
@@ -967,6 +973,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.test_rust == 'true'
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -1001,6 +1008,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.test_db_migrations == 'true'
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     # PostgreSQL 18 is the major the Compose stacks run, and 19 the other
     # major a release is tested against. Renovate keeps each pin within its
     # own major (.github/renovate.json5).
@@ -1092,6 +1100,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.test_ts == 'true'
     runs-on: ubuntu-26.04
+    timeout-minutes: 25
     steps:
       - name: Setup / Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1112,6 +1121,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.test_bash == 'true'
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
       - name: Setup / Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1137,6 +1147,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.test_mobile == 'true'
     runs-on: ubuntu-26.04
+    timeout-minutes: 20
     steps:
       - name: Setup / Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1285,6 +1296,7 @@ jobs:
             mobile/.run/artifacts/
             mobile/.run/logs/
           if-no-files-found: ignore
+          retention-days: 7
 
   # The binaries the live group's stack runs, built once from the commit under
   # test.
@@ -1410,6 +1422,7 @@ jobs:
             mobile/.run/artifacts/
             mobile/.run/logs/
           if-no-files-found: ignore
+          retention-days: 7
 
   test-mobile-ios:
     name: Test / Mobile iOS (${{ matrix.part }})
@@ -1684,6 +1697,7 @@ jobs:
             e2e/test-results/
             e2e/.run/logs/
           if-no-files-found: ignore
+          retention-days: 7
 
       # A screen that takes long to settle still passes, and leaves no failure
       # artifact behind. The blob report says which step waited; the apps'
@@ -1741,6 +1755,7 @@ jobs:
         with:
           name: e2e-report
           path: e2e/playwright-report/
+          retention-days: 7
 
   test-e2e-search:
     name: Test / E2E Search
@@ -1838,6 +1853,7 @@ jobs:
             e2e/test-results/
             e2e/.run/logs/
           if-no-files-found: ignore
+          retention-days: 7
 
   test-restore:
     name: Test / Restore (PostgreSQL ${{ matrix.postgres }})
@@ -1944,6 +1960,7 @@ jobs:
             e2e/test-results/
             e2e/.run/logs/
           if-no-files-found: ignore
+          retention-days: 7
 
   test-bootstrap:
     name: Test / Bootstrap (PostgreSQL ${{ matrix.postgres }})
@@ -1996,6 +2013,7 @@ jobs:
           name: bootstrap-artifacts-postgres-${{ matrix.postgres }}
           path: e2e/bootstrap/.run/logs/
           if-no-files-found: ignore
+          retention-days: 7
 
   test-routing:
     name: Test / Routing
@@ -2031,6 +2049,7 @@ jobs:
           # starts there: without this it stops on `.run` and uploads nothing.
           include-hidden-files: true
           if-no-files-found: ignore
+          retention-days: 7
 
   test-deploy:
     name: Test / Deploy
@@ -2146,12 +2165,14 @@ jobs:
             e2e/playwright-report/
             e2e/test-results/
           if-no-files-found: ignore
+          retention-days: 7
 
   build:
     name: Build
     needs: changes
     if: needs.changes.outputs.build == 'true'
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - name: Setup / Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2205,6 +2226,7 @@ jobs:
     if: >-
       !cancelled() && github.ref == 'refs/heads/main' && (needs.build.result == 'success' || needs.test-go.result == 'success')
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     permissions:
       actions: write
     steps:
@@ -2230,6 +2252,7 @@ jobs:
     if: >-
       !cancelled() && github.ref == 'refs/heads/main' && (needs.test-e2e.result == 'success' || needs.test-e2e-search.result == 'success')
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     permissions:
       actions: write
     steps:
@@ -2326,6 +2349,7 @@ jobs:
       - prune-playwright-cache
       - docker
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     steps:
       - name: Aggregate results
         env:
