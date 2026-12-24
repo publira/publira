@@ -1,8 +1,9 @@
-import type { Page, Response } from "@playwright/test";
+import type { Locator, Page, Response } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { applyScenarioSql, querySql, runSql } from "../src/db";
 import { fillField, statusMessage } from "../src/forms";
+import { recordIssuedSessionCookies } from "../src/known-secrets";
 import { clearMessagesTo, tokenFromLink, waitForMessageTo } from "../src/mail";
 import {
   openPlatformUserMenu,
@@ -16,6 +17,7 @@ import {
 import {
   PLATFORM_OPERATOR_SETTINGS_EXPIRED_EMAIL,
   PLATFORM_OPERATOR_SETTINGS_NEW_EMAIL,
+  PLATFORM_OPERATOR_SETTINGS_NEW_PASSWORD,
   PLATFORM_OPERATOR_SETTINGS_OPERATOR,
   PLATFORM_OPERATOR_SETTINGS_REPLY_TO,
   PLATFORM_OPERATOR_SETTINGS_SCENARIO,
@@ -50,6 +52,9 @@ const FAILED_MESSAGE =
 
 const WRONG_PASSWORD_MESSAGE =
   "The password is incorrect. Check it and try again.";
+
+const PASSWORD_CHANGED_MESSAGE =
+  "Your password has been changed. Your other devices have been signed out.";
 
 const SMTP_SAVED_MESSAGE = "Email settings saved.";
 
@@ -117,6 +122,19 @@ const openCurrentEmailSettings = async (page: Page): Promise<void> => {
     .toBe(smtpRevision());
 };
 
+/**
+ * A section of `/account` by its heading. The email address form and the
+ * password form both ask for the current password.
+ */
+const accountSection = (page: Page, heading: string): Locator =>
+  page
+    .locator("section")
+    .filter({
+      has: page.getByRole("heading", { exact: true, level: 2, name: heading }),
+    })
+    // The console's page is a section around every section of the screen.
+    .last();
+
 const emailChangeTokenCount = (newEmail?: string): string => {
   const emailFilter =
     newEmail === undefined ? "" : ` AND t.new_email = '${newEmail}'`;
@@ -137,10 +155,25 @@ const requestEmailChange = async (
 ): Promise<void> => {
   await signIn(page, "/account");
 
-  await fillField(page.getByLabel("Current email address"), currentEmail);
-  await fillField(page.getByLabel("New email address"), newEmail);
-  await fillField(page.getByLabel("Current password"), currentPassword);
-  await page.getByRole("button", { name: "Send confirmation email" }).click();
+  const section = accountSection(page, "Change email address");
+  await fillField(section.getByLabel("Current email address"), currentEmail);
+  await fillField(section.getByLabel("New email address"), newEmail);
+  await fillField(section.getByLabel("Current password"), currentPassword);
+  await section
+    .getByRole("button", { name: "Send confirmation email" })
+    .click();
+};
+
+const submitPasswordChange = async (
+  page: Page,
+  currentPassword: string,
+  newPassword: string
+): Promise<void> => {
+  const section = accountSection(page, "Change password");
+  await fillField(section.getByLabel("Current password"), currentPassword);
+  await fillField(section.getByLabel(/^New password/u), newPassword);
+  await fillField(section.getByLabel("Confirm new password"), newPassword);
+  await section.getByRole("button", { name: "Change password" }).click();
 };
 
 const confirmationTokenFor = async (recipient: string): Promise<string> => {
@@ -187,16 +220,15 @@ const waitForEmailChangeToken = async (newEmail: string): Promise<void> => {
 /**
  * The operator's own account and the platform SMTP settings.
  *
- * `/account` is the email-address change, not a display-name or
- * password form — those controls are not on the console. `/services/email` is
- * the platform default SMTP. Tokens are stored as hashes, so every
- * confirmation below opens a token this suite read out of Mailpit.
+ * `/account` is the email-address change and the password change.
+ * `/services/email` is the platform default SMTP. Tokens are stored as hashes,
+ * so every confirmation below opens a token this suite read out of Mailpit.
  *
  * The suite owns the account it moves — `131_platform_operator_settings.sql`
- * — and re-applies that scenario afterwards to put the original address and
- * Reply-to back. `mode: "serial"` keeps the confirmation of a request in the
- * same order as the request, and keeps the SMTP save last so a leftover
- * Reply-to cannot leak into a later assertion in this file.
+ * — and re-applies that scenario afterwards to put the original address, the
+ * password, and Reply-to back. `mode: "serial"` keeps the confirmation of a
+ * request in the same order as the request, and keeps the password change last
+ * so that every test before it signs in with the seeded one.
  */
 test.describe("web-platform operator settings", () => {
   test.describe.configure({ mode: "serial" });
@@ -423,5 +455,81 @@ test.describe("web-platform operator settings", () => {
 
     await expect(statusMessage(page)).toContainText(SMTP_SAVE_CONFLICT_MESSAGE);
     expect(smtpReplyTo()).toBe(stored);
+  });
+
+  test("the change-password URL opens the form while signed in and the reset screen otherwise", async ({
+    page,
+  }) => {
+    await page.goto(platformUrl("/.well-known/change-password"));
+    await expect(page).toHaveURL(/\/reset-password\/?$/u);
+
+    await signInAsPlatformOperator(
+      page,
+      {
+        email: PLATFORM_OPERATOR_SETTINGS_NEW_EMAIL,
+        password: PLATFORM_OPERATOR_SETTINGS_OPERATOR.password,
+      },
+      "/account"
+    );
+    await page.goto(platformUrl("/.well-known/change-password"));
+
+    await expect(page).toHaveURL(/\/account#change-password$/u);
+    await expect(
+      accountSection(page, "Change password").getByRole("button", {
+        name: "Change password",
+      })
+    ).toBeInViewport();
+  });
+
+  test("the account screen changes the password, keeps this session, and ends the others", async ({
+    browser,
+    page,
+  }) => {
+    const current = {
+      email: PLATFORM_OPERATOR_SETTINGS_NEW_EMAIL,
+      password: PLATFORM_OPERATOR_SETTINGS_OPERATOR.password,
+    };
+
+    const otherDevice = await browser.newContext();
+    const otherPage = await otherDevice.newPage();
+    await signInAsPlatformOperator(otherPage, current, "/account");
+    await signInAsPlatformOperator(page, current, "/account");
+
+    const section = accountSection(page, "Change password");
+    await submitPasswordChange(
+      page,
+      "wrong-password",
+      PLATFORM_OPERATOR_SETTINGS_NEW_PASSWORD
+    );
+    await expect(section.getByText(WRONG_PASSWORD_MESSAGE)).toBeVisible();
+
+    await submitPasswordChange(
+      page,
+      current.password,
+      PLATFORM_OPERATOR_SETTINGS_NEW_PASSWORD
+    );
+    await expect(section.getByText(PASSWORD_CHANGED_MESSAGE)).toBeVisible();
+    await recordIssuedSessionCookies(await page.context().cookies());
+
+    await page.goto(platformUrl("/account"));
+    await expect(page).toHaveURL(/\/account\/?$/u);
+    await openPlatformUserMenu(page);
+    await expect(
+      page.getByText(PLATFORM_OPERATOR_SETTINGS_OPERATOR.publicId)
+    ).toBeVisible();
+
+    await otherPage.goto(platformUrl("/account"));
+    await expectLoginPage(otherPage);
+
+    await fillLoginForm(otherPage, current);
+    await expect(otherPage.getByText(LOGIN_FAILED_MESSAGE)).toBeVisible();
+
+    await signInAsPlatformOperator(
+      otherPage,
+      { ...current, password: PLATFORM_OPERATOR_SETTINGS_NEW_PASSWORD },
+      "/account"
+    );
+    await expect(otherPage).toHaveURL(/\/account\/?$/u);
+    await otherDevice.close();
   });
 });

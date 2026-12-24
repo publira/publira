@@ -24,9 +24,9 @@ import {
 import { resolveSetupState } from "./lib/setup";
 
 /**
- * The change-password URL a password manager opens. It only redirects to
- * `/reset-password`, so it is public too, but only once there is an account to
- * reset.
+ * The change-password URL a password manager opens. It only redirects, a
+ * signed-out operator to `/reset-password`, so it is public too, but only once
+ * there is an account to reset.
  */
 const CHANGE_PASSWORD_PATH = "/.well-known/change-password";
 

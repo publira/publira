@@ -104,6 +104,14 @@ The bell in the console's header counts the notifications addressed to you that 
 
 ![Change email address on Account settings: Current email address, New email address, Current password, and Send confirmation email.](./platform-console-account-settings.png)
 
+**Change password**, below it on the same page, sets a new password: enter the current one, and the new one twice. The change takes effect at once. Every other device you are signed in on is signed out, the reset links mailed to you before it stop working, and a notice of the change is mailed to your address.
+
+![Change password on Account settings: Current password, New password, Confirm new password, and the Change password button.](./platform-console-account-password.png)
+
+If you have forgotten the current password, sign out, choose **Forgot your password?** on the sign-in screen, and set a new one from the link you are mailed; the link is valid for 24 hours.
+
+![The Platform Console's sign-in screen: Email address, Password, Sign in, and Forgot your password?](./platform-console-sign-in.png)
+
 ### Two-step verification
 
 **Two-step verification**, on the same page, asks for a code from an authenticator app each time you sign in, after your password. **Set up** shows a QR code to scan with the app, and the same key as text for an app that cannot scan; enter the six-digit code the app then shows, and choose **Turn on two-step verification**. The page then shows ten recovery codes, once: keep them somewhere safe, apart from the phone. Each one signs you in a single time while the authenticator is out of reach, wherever the sign-in asks for a code.
@@ -116,10 +124,6 @@ From then on, signing in stops after the password at **Two-step verification** a
 - **Turn off two-step verification** takes a code from the authenticator or a recovery code. You can set it up again at any time, with a new authenticator if you have one.
 
 The platform can require it of every operator, as [Security](./12-security/2-two-step-verification.md#platform-operators) describes. You are then asked to set it up the next time you sign in, and signing in finishes once you have. While it is required, it cannot be turned off.
-
-There is no form that changes your password while you are signed in. Sign out, choose **Forgot your password?** on the sign-in screen, and set a new one from the link you are mailed; the link is valid for 24 hours.
-
-![The Platform Console's sign-in screen: Email address, Password, Sign in, and Forgot your password?](./platform-console-sign-in.png)
 
 ### Confirming it's you
 
@@ -139,7 +143,7 @@ The first of them you make shows **Confirm it's you**. Answer it in one of these
 
 ![Confirm it's you, opened by Add on the Add operator form: the Password field above Cancel and Continue.](./platform-console-confirm-its-you.png)
 
-The change then goes ahead as you submitted it. **Cancel** leaves it unmade. For the next fifteen minutes the Platform Console does not ask again, until you sign out. A wrong password counts toward the same limit as the one **Change email address** asks for, and a wrong code toward the same lock as a wrong code at sign-in. Each time you confirm it's you, and each refusal, is recorded in the Platform Console's **Audit logs**.
+The change then goes ahead as you submitted it. **Cancel** leaves it unmade. For the next fifteen minutes the Platform Console does not ask again, until you sign out or change your password. A wrong password counts toward the same limit as the one **Change email address** and **Change password** ask for, and a wrong code toward the same lock as a wrong code at sign-in. Each time you confirm it's you, and each refusal, is recorded in the Platform Console's **Audit logs**.
 
 ### Lost two-step verification
 

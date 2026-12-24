@@ -55,7 +55,7 @@ export const ADMIN_OPERATOR_SETTINGS_FROM_NAME =
  * Platform operator. Password hash is the same as `platformpass`.
  *
  * The suite moves this account to {@link PLATFORM_OPERATOR_SETTINGS_NEW_EMAIL}
- * and signs in with it. It is a plain operator rather than a super admin: the
+ * and {@link PLATFORM_OPERATOR_SETTINGS_NEW_PASSWORD}, and signs in with them. It is a plain operator rather than a super admin: the
  * account and email screens do not require that role, and the SMTP save is
  * allowed for an operator.
  */
@@ -76,6 +76,9 @@ export const PLATFORM_OPERATOR_SETTINGS_NEW_EMAIL =
  */
 export const PLATFORM_OPERATOR_SETTINGS_EXPIRED_EMAIL =
   "aset-platform-expired@example.com";
+
+/** The password the platform account is given, and signs in with afterwards. */
+export const PLATFORM_OPERATOR_SETTINGS_NEW_PASSWORD = "platformpass-changed";
 
 /**
  * Reply-to the platform SMTP save writes. The scenario restores the
