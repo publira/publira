@@ -16,6 +16,7 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/dberr"
 	"github.com/publira/publira/server/internal/locale"
 	"github.com/publira/publira/server/internal/pageslug"
 	"github.com/publira/publira/server/internal/pagination"
@@ -328,7 +329,7 @@ func (s *adminServer) CreatePage(
 		DisplayInFooter: req.DisplayInFooter,
 	})
 	if err != nil {
-		if strings.Contains(err.Error(), "unique") || strings.Contains(err.Error(), "duplicate") {
+		if dberr.UniqueViolationConstraint(err) == "pages_tenant_id_slug_key" {
 			return nil, connect.NewError(connect.CodeAlreadyExists, "a page with this slug already exists")
 		}
 		return nil, s.internalDBError(ctx, "failed to create page", err, "tenant_id", tenant.ID.String())
@@ -1048,7 +1049,7 @@ func (s *adminServer) CreatePageTranslation(
 		Title:    title,
 	})
 	if err != nil {
-		if strings.Contains(err.Error(), "page_translations_page_id_locale_key") {
+		if dberr.UniqueViolationConstraint(err) == "page_translations_page_id_locale_key" {
 			return nil, connect.NewError(connect.CodeAlreadyExists, "the page already has a translation in this locale")
 		}
 		return nil, s.internalDBError(ctx, "failed to create page translation", err, "tenant_id", tenant.ID.String(), "page_id", pageID.String(), "locale", code)

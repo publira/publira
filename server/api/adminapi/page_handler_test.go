@@ -13,6 +13,7 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
@@ -56,6 +57,51 @@ func newPageClient(
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 	return publiraadminv1connect.NewAdminPagesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL))), mock, sessionToken
+}
+
+// Only the constraint on a tenant's slugs means the slug is taken. The message
+// is not evidence of it: every unique violation is worded alike, and PostgreSQL
+// words it in the language of lc_messages.
+func TestCreatePageReportsATakenSlugByConstraint(t *testing.T) {
+	tests := []struct {
+		name string
+		err  *pgconn.PgError
+		want connect.Code
+	}{
+		{
+			name: "slug constraint in another wording",
+			err:  &pgconn.PgError{Code: "23505", ConstraintName: "pages_tenant_id_slug_key", Message: "the key is already present"},
+			want: connect.CodeAlreadyExists,
+		},
+		{
+			name: "primary key",
+			err:  &pgconn.PgError{Code: "23505", ConstraintName: "pages_pkey", Message: `duplicate key value violates unique constraint "pages_pkey"`},
+			want: connect.CodeInternal,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tenantID := uuid.Must(uuid.NewV7())
+			userID := uuid.Must(uuid.NewV7())
+			now := time.Now().UTC().Truncate(time.Microsecond)
+			client, mock, sessionToken := newPageClient(t, tenantID, userID, now)
+			mock.ExpectBegin()
+			mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CreatePage)).
+				WithArgs(sqlmock.AnyArg(), tenantID, "/about", false).
+				WillReturnError(tt.err)
+			mock.ExpectRollback()
+
+			_, err := client.CreatePage(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.CreatePageRequest{
+				Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Slug:   "/about",
+				Title:  "About",
+			})
+			if connect.CodeOf(err) != tt.want {
+				t.Fatalf("CreatePage code = %v, want %v (err=%v)", connect.CodeOf(err), tt.want, err)
+			}
+			assertExpectations(t, mock)
+		})
+	}
 }
 
 func newListPagesRequest(tenantID uuid.UUID) *publiraadminv1.ListPagesRequest {
