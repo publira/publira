@@ -239,7 +239,7 @@ func (s *platformServer) Login(
 	resolvedRole := auth.ResolvePlatformRole(roles)
 	// The password is compared first, so that an account without a role is
 	// refused after the same bcrypt computation as a wrong password.
-	if !auth.VerifyPassword(password, platformUser.PasswordHash) || !auth.IsPlatformRole(resolvedRole) {
+	if !auth.VerifyUserPassword(password, credentialflow.PlatformAccount(platformUser).PasswordHash) || !auth.IsPlatformRole(resolvedRole) {
 		auth.AuditEvent(ctx, "platform_login", "failure", "", platformUser.PublicID, "invalid_credentials")
 		return nil, connect.NewError(connect.CodeUnauthenticated, "invalid credentials")
 	}
@@ -370,8 +370,18 @@ func (s *platformServer) VerifyPasswordResetToken(
 		return nil, s.internalDBError(ctx, "failed to get password reset token", err)
 	}
 
-	valid := !resetToken.CompletedAt.Valid && resetToken.ExpiresAt.After(time.Now())
-	return &publirasplatformv1.PlatformAuthServiceVerifyPasswordResetTokenResponse{Valid: valid}, nil
+	if resetToken.CompletedAt.Valid || !resetToken.ExpiresAt.After(time.Now()) {
+		return &publirasplatformv1.PlatformAuthServiceVerifyPasswordResetTokenResponse{Valid: false}, nil
+	}
+	operator, err := s.queriesFor(ctx).GetPlatformUserByID(ctx, resetToken.PlatformUserID)
+	if err != nil {
+		return nil, s.internalDBError(ctx, "failed to get the operator of a password reset token", err, "platform_user_id", resetToken.PlatformUserID.String())
+	}
+	awaits, err := s.awaitsSignInSetup(ctx, s.queriesFor(ctx), operator)
+	if err != nil {
+		return nil, err
+	}
+	return &publirasplatformv1.PlatformAuthServiceVerifyPasswordResetTokenResponse{Valid: true, AcceptsIdToken: awaits}, nil
 }
 
 func (s *platformServer) ConfirmPasswordReset(

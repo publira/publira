@@ -96,10 +96,16 @@ func TestDBPlatformOpenProceduresWithoutCredentials(t *testing.T) {
 		publirasplatformv1connect.PlatformAuthServiceConfirmMfaEnrollmentProcedure:       connect.CodeUnauthenticated,
 		publirasplatformv1connect.PlatformAuthServiceVerifyMfaProcedure:                  connect.CodeUnauthenticated,
 		publirasplatformv1connect.PlatformAuthServiceReauthenticateProcedure:             connect.CodeUnauthenticated,
+		publirasplatformv1connect.PlatformAuthServiceListMyIdentitiesProcedure:           connect.CodeUnauthenticated,
+		publirasplatformv1connect.PlatformAuthServiceLinkIdentityProcedure:               connect.CodeUnauthenticated,
+		publirasplatformv1connect.PlatformAuthServiceUnlinkIdentityProcedure:             connect.CodeUnauthenticated,
 		publirasplatformv1connect.PlatformSetupServiceCreateInitialUserProcedure:         connect.CodeUnauthenticated,
 
 		// Signing in, the first-run setup, and the links in the mails.
 		publirasplatformv1connect.PlatformAuthServiceLoginProcedure:                    connect.CodeUnauthenticated,
+		publirasplatformv1connect.PlatformAuthServiceListSignInProvidersProcedure:      succeeded,
+		publirasplatformv1connect.PlatformAuthServiceLoginWithIdTokenProcedure:         connect.CodeInvalidArgument,
+		publirasplatformv1connect.PlatformAuthServiceSetUpSignInWithIdTokenProcedure:   connect.CodeInvalidArgument,
 		publirasplatformv1connect.PlatformAuthServiceLogoutProcedure:                   succeeded,
 		publirasplatformv1connect.PlatformAuthServiceRequestPasswordResetProcedure:     connect.CodeInvalidArgument,
 		publirasplatformv1connect.PlatformAuthServiceVerifyPasswordResetTokenProcedure: succeeded,

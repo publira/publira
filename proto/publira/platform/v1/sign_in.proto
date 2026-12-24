@@ -1,0 +1,97 @@
+syntax = "proto3";
+
+package publira.platform.v1;
+
+import "publira/platform/v1/email.proto";
+
+option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1";
+
+// The platform's Google client. Whether it admits only the accounts of the
+// operator's own organization is the consent screen's user type, Internal,
+// chosen at Google.
+message PlatformGoogleSignInClient {
+  // The OAuth client ID, ending in .apps.googleusercontent.com. Empty while
+  // the platform has no client.
+  string client_id = 1;
+  bool has_client_secret = 2;
+  // The secret masked down to its end. The secret itself is never returned.
+  string client_secret_hint = 3;
+}
+
+// The platform's Microsoft Entra app registration.
+message PlatformMicrosoftSignInClient {
+  // The application (client) ID, a UUID. Empty while the platform has no
+  // client.
+  string client_id = 1;
+  // The directory (tenant) ID, a UUID. Only accounts of this directory sign in.
+  string directory_id = 2;
+  bool has_client_secret = 3;
+  // As PlatformGoogleSignInClient.client_secret_hint.
+  string client_secret_hint = 4;
+}
+
+// The clients operators sign in to the Platform Console with.
+message PlatformSignInSettings {
+  PlatformGoogleSignInClient google = 1;
+  PlatformMicrosoftSignInClient microsoft = 2;
+  // Version of the settings row these values were read at. It moves with every
+  // write. Zero says nothing is saved yet.
+  int64 revision = 3;
+}
+
+message GetPlatformSignInSettingsRequest {}
+
+message GetPlatformSignInSettingsResponse {
+  PlatformSignInSettings settings = 1;
+}
+
+message PlatformGoogleSignInClientUpdate {
+  // Empty removes the client, its secret included.
+  string client_id = 1;
+  // SECRET_UPDATE_MODE_UNSPECIFIED and SECRET_UPDATE_MODE_UNCHANGED keep the
+  // stored secret, and only for the client ID it was saved with; a save naming
+  // another one is refused with a violation of client_secret until it states
+  // the secret again or clears it.
+  SecretUpdateMode client_secret_update_mode = 2;
+  // Optional: verifying an ID token does not take it.
+  string client_secret = 3;
+}
+
+message PlatformMicrosoftSignInClientUpdate {
+  // Empty removes the client, its directory and its secret included.
+  string client_id = 1;
+  // Required with a client_id. An operator's Microsoft account is linked under
+  // the directory it belongs to, so none linked under another one signs in
+  // after a change.
+  string directory_id = 2;
+  // As PlatformGoogleSignInClientUpdate.client_secret_update_mode.
+  SecretUpdateMode client_secret_update_mode = 3;
+  // Optional, as PlatformGoogleSignInClientUpdate.client_secret is.
+  string client_secret = 4;
+}
+
+message UpdatePlatformSignInSettingsRequest {
+  // A client left absent is kept as it is stored. Removing one leaves the
+  // accounts linked through it linked, and they sign in again once it is
+  // registered again; until then an operator without a password sets one
+  // through PlatformAuthService.RequestPasswordReset.
+  PlatformGoogleSignInClientUpdate google = 1;
+  PlatformMicrosoftSignInClientUpdate microsoft = 2;
+  // Required: the revision the request was derived from, as read from
+  // PlatformSignInSettings.revision. Zero states that nothing is expected to be
+  // saved yet. The write is refused with failed_precondition when the stored
+  // row moved on.
+  int64 expected_revision = 3;
+}
+
+message UpdatePlatformSignInSettingsResponse {
+  PlatformSignInSettings settings = 1;
+}
+
+service PlatformSignInSettingsService {
+  rpc GetPlatformSignInSettings(GetPlatformSignInSettingsRequest) returns (GetPlatformSignInSettingsResponse) {}
+  // Requires the platform_super_admin role: whoever holds the client an
+  // operator signs in through is handed ID tokens that sign in as them.
+  // Requires a recent re-authentication.
+  rpc UpdatePlatformSignInSettings(UpdatePlatformSignInSettingsRequest) returns (UpdatePlatformSignInSettingsResponse) {}
+}

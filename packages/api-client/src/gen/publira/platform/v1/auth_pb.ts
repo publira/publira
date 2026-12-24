@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file publira/platform/v1/auth.proto.
  */
 export const file_publira_platform_v1_auth: GenFile = /*@__PURE__*/
-  fileDesc("Ch5wdWJsaXJhL3BsYXRmb3JtL3YxL2F1dGgucHJvdG8SE3B1YmxpcmEucGxhdGZvcm0udjEiWAofUGxhdGZvcm1BdXRoU2VydmljZUxvZ2luUmVxdWVzdBINCgVlbWFpbBgBIAEoCRIQCghwYXNzd29yZBgCIAEoCRIUCgxkZXZpY2VfdG9rZW4YAyABKAki+QEKIFBsYXRmb3JtQXV0aFNlcnZpY2VMb2dpblJlc3BvbnNlEiQKBHVzZXIYASABKAsyFi5wdWJsaXJhLnR5cGVzLnYxLlVzZXISMwoMYWNjZXNzX3Rva2VuGAIgASgLMh0ucHVibGlyYS50eXBlcy52MS5BY2Nlc3NUb2tlbhJLCg1tZmFfY2hhbGxlbmdlGAMgASgLMjQucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUF1dGhTZXJ2aWNlTWZhQ2hhbGxlbmdlEi0KBmRldmljZRgEIAEoCzIdLnB1YmxpcmEudHlwZXMudjEuTG9naW5EZXZpY2UieQofUGxhdGZvcm1BdXRoU2VydmljZU1mYUNoYWxsZW5nZRINCgV0b2tlbhgBIAEoCRISCgpleHBpcmVzX2F0GAIgASgJEjMKBGtpbmQYAyABKA4yJS5wdWJsaXJhLnBsYXRmb3JtLnYxLk1mYUNoYWxsZW5nZUtpbmQiTAojUGxhdGZvcm1BdXRoU2VydmljZVZlcmlmeU1mYVJlcXVlc3QSFwoPY2hhbGxlbmdlX3Rva2VuGAEgASgJEgwKBGNvZGUYAiABKAkivwEKJFBsYXRmb3JtQXV0aFNlcnZpY2VWZXJpZnlNZmFSZXNwb25zZRIkCgR1c2VyGAEgASgLMhYucHVibGlyYS50eXBlcy52MS5Vc2VyEjMKDGFjY2Vzc190b2tlbhgCIAEoCzIdLnB1YmxpcmEudHlwZXMudjEuQWNjZXNzVG9rZW4SGgoScmVjb3ZlcnlfY29kZV91c2VkGAMgASgIEiAKGHJlbWFpbmluZ19yZWNvdmVyeV9jb2RlcxgEIAEoBSIoCiZQbGF0Zm9ybUF1dGhTZXJ2aWNlR2V0TWZhU3RhdHVzUmVxdWVzdCKCAQonUGxhdGZvcm1BdXRoU2VydmljZUdldE1mYVN0YXR1c1Jlc3BvbnNlEg8KB2VuYWJsZWQYASABKAgSEgoKZW5hYmxlZF9hdBgCIAEoCRIgChhyZW1haW5pbmdfcmVjb3ZlcnlfY29kZXMYAyABKAUSEAoIcmVxdWlyZWQYBCABKAgiRwosUGxhdGZvcm1BdXRoU2VydmljZVN0YXJ0TWZhRW5yb2xsbWVudFJlcXVlc3QSFwoPY2hhbGxlbmdlX3Rva2VuGAEgASgJIlQKLVBsYXRmb3JtQXV0aFNlcnZpY2VTdGFydE1mYUVucm9sbG1lbnRSZXNwb25zZRIOCgZzZWNyZXQYASABKAkSEwoLb3RwYXV0aF91cmkYAiABKAkiVwouUGxhdGZvcm1BdXRoU2VydmljZUNvbmZpcm1NZmFFbnJvbGxtZW50UmVxdWVzdBIXCg9jaGFsbGVuZ2VfdG9rZW4YASABKAkSDAoEY29kZRgCIAEoCSKkAQovUGxhdGZvcm1BdXRoU2VydmljZUNvbmZpcm1NZmFFbnJvbGxtZW50UmVzcG9uc2USFgoOcmVjb3ZlcnlfY29kZXMYASADKAkSJAoEdXNlchgCIAEoCzIWLnB1YmxpcmEudHlwZXMudjEuVXNlchIzCgxhY2Nlc3NfdG9rZW4YAyABKAsyHS5wdWJsaXJhLnR5cGVzLnYxLkFjY2Vzc1Rva2VuIjQKJFBsYXRmb3JtQXV0aFNlcnZpY2VEaXNhYmxlTWZhUmVxdWVzdBIMCgRjb2RlGAEgASgJIjkKJVBsYXRmb3JtQXV0aFNlcnZpY2VEaXNhYmxlTWZhUmVzcG9uc2USEAoIZGlzYWJsZWQYASABKAgiRAo0UGxhdGZvcm1BdXRoU2VydmljZVJlZ2VuZXJhdGVNZmFSZWNvdmVyeUNvZGVzUmVxdWVzdBIMCgRjb2RlGAEgASgJIk8KNVBsYXRmb3JtQXV0aFNlcnZpY2VSZWdlbmVyYXRlTWZhUmVjb3ZlcnlDb2Rlc1Jlc3BvbnNlEhYKDnJlY292ZXJ5X2NvZGVzGAEgAygJIiIKIFBsYXRmb3JtQXV0aFNlcnZpY2VMb2dvdXRSZXF1ZXN0IiMKIVBsYXRmb3JtQXV0aFNlcnZpY2VMb2dvdXRSZXNwb25zZSI/Ci5QbGF0Zm9ybUF1dGhTZXJ2aWNlUmVxdWVzdFBhc3N3b3JkUmVzZXRSZXF1ZXN0Eg0KBWVtYWlsGAEgASgJIkQKL1BsYXRmb3JtQXV0aFNlcnZpY2VSZXF1ZXN0UGFzc3dvcmRSZXNldFJlc3BvbnNlEhEKCXJlcXVlc3RlZBgBIAEoCCJDCjJQbGF0Zm9ybUF1dGhTZXJ2aWNlVmVyaWZ5UGFzc3dvcmRSZXNldFRva2VuUmVxdWVzdBINCgV0b2tlbhgBIAEoCSJECjNQbGF0Zm9ybUF1dGhTZXJ2aWNlVmVyaWZ5UGFzc3dvcmRSZXNldFRva2VuUmVzcG9uc2USDQoFdmFsaWQYASABKAgiVQouUGxhdGZvcm1BdXRoU2VydmljZUNvbmZpcm1QYXNzd29yZFJlc2V0UmVxdWVzdBINCgV0b2tlbhgBIAEoCRIUCgxuZXdfcGFzc3dvcmQYAiABKAkiRAovUGxhdGZvcm1BdXRoU2VydmljZUNvbmZpcm1QYXNzd29yZFJlc2V0UmVzcG9uc2USEQoJY29uZmlybWVkGAEgASgIIloKKFBsYXRmb3JtQXV0aFNlcnZpY2VDaGFuZ2VQYXNzd29yZFJlcXVlc3QSGAoQY3VycmVudF9wYXNzd29yZBgBIAEoCRIUCgxuZXdfcGFzc3dvcmQYAiABKAkiYAopUGxhdGZvcm1BdXRoU2VydmljZUNoYW5nZVBhc3N3b3JkUmVzcG9uc2USMwoMYWNjZXNzX3Rva2VuGAEgASgLMh0ucHVibGlyYS50eXBlcy52MS5BY2Nlc3NUb2tlbiJyCixQbGF0Zm9ybUF1dGhTZXJ2aWNlUmVxdWVzdEVtYWlsQ2hhbmdlUmVxdWVzdBIVCg1jdXJyZW50X2VtYWlsGAEgASgJEhEKCW5ld19lbWFpbBgCIAEoCRIYChBjdXJyZW50X3Bhc3N3b3JkGAMgASgJIkIKLVBsYXRmb3JtQXV0aFNlcnZpY2VSZXF1ZXN0RW1haWxDaGFuZ2VSZXNwb25zZRIRCglyZXF1ZXN0ZWQYASABKAgiQQowUGxhdGZvcm1BdXRoU2VydmljZVZlcmlmeUVtYWlsQ2hhbmdlVG9rZW5SZXF1ZXN0Eg0KBXRva2VuGAEgASgJIkIKMVBsYXRmb3JtQXV0aFNlcnZpY2VWZXJpZnlFbWFpbENoYW5nZVRva2VuUmVzcG9uc2USDQoFdmFsaWQYASABKAgiPQosUGxhdGZvcm1BdXRoU2VydmljZUNvbmZpcm1FbWFpbENoYW5nZVJlcXVlc3QSDQoFdG9rZW4YASABKAkidQotUGxhdGZvcm1BdXRoU2VydmljZUNvbmZpcm1FbWFpbENoYW5nZVJlc3BvbnNlEhEKCWNvbmZpcm1lZBgBIAEoCBIPCgdjaGFuZ2VkGAIgASgIEiAKGHBlbmRpbmdfY29uZmlybWF0aW9uX2ZvchgDIAEoCSJKCihQbGF0Zm9ybUF1dGhTZXJ2aWNlUmVhdXRoZW50aWNhdGVSZXF1ZXN0EhAKCHBhc3N3b3JkGAEgASgJEgwKBGNvZGUYAiABKAkiYQopUGxhdGZvcm1BdXRoU2VydmljZVJlYXV0aGVudGljYXRlUmVzcG9uc2USNAoNc3RlcF91cF90b2tlbhgBIAEoCzIdLnB1YmxpcmEudHlwZXMudjEuQWNjZXNzVG9rZW4iIQofUGxhdGZvcm1BdXRoU2VydmljZUdldE1lUmVxdWVzdCJICiBQbGF0Zm9ybUF1dGhTZXJ2aWNlR2V0TWVSZXNwb25zZRIkCgR1c2VyGAEgASgLMhYucHVibGlyYS50eXBlcy52MS5Vc2VyKnQKEE1mYUNoYWxsZW5nZUtpbmQSIgoeTUZBX0NIQUxMRU5HRV9LSU5EX1VOU1BFQ0lGSUVEEAASHQoZTUZBX0NIQUxMRU5HRV9LSU5EX1ZFUklGWRABEh0KGU1GQV9DSEFMTEVOR0VfS0lORF9FTlJPTEwQAjKrFAoTUGxhdGZvcm1BdXRoU2VydmljZRJ2CgVMb2dpbhI0LnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZUxvZ2luUmVxdWVzdBo1LnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZUxvZ2luUmVzcG9uc2UiABJ5CgZMb2dvdXQSNS5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VMb2dvdXRSZXF1ZXN0GjYucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUF1dGhTZXJ2aWNlTG9nb3V0UmVzcG9uc2UiABKCAQoJVmVyaWZ5TWZhEjgucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUF1dGhTZXJ2aWNlVmVyaWZ5TWZhUmVxdWVzdBo5LnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZVZlcmlmeU1mYVJlc3BvbnNlIgASiwEKDEdldE1mYVN0YXR1cxI7LnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZUdldE1mYVN0YXR1c1JlcXVlc3QaPC5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VHZXRNZmFTdGF0dXNSZXNwb25zZSIAEp0BChJTdGFydE1mYUVucm9sbG1lbnQSQS5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VTdGFydE1mYUVucm9sbG1lbnRSZXF1ZXN0GkIucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUF1dGhTZXJ2aWNlU3RhcnRNZmFFbnJvbGxtZW50UmVzcG9uc2UiABKjAQoUQ29uZmlybU1mYUVucm9sbG1lbnQSQy5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VDb25maXJtTWZhRW5yb2xsbWVudFJlcXVlc3QaRC5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VDb25maXJtTWZhRW5yb2xsbWVudFJlc3BvbnNlIgAShQEKCkRpc2FibGVNZmESOS5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VEaXNhYmxlTWZhUmVxdWVzdBo6LnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZURpc2FibGVNZmFSZXNwb25zZSIAErUBChpSZWdlbmVyYXRlTWZhUmVjb3ZlcnlDb2RlcxJJLnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZVJlZ2VuZXJhdGVNZmFSZWNvdmVyeUNvZGVzUmVxdWVzdBpKLnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZVJlZ2VuZXJhdGVNZmFSZWNvdmVyeUNvZGVzUmVzcG9uc2UiABKjAQoUUmVxdWVzdFBhc3N3b3JkUmVzZXQSQy5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VSZXF1ZXN0UGFzc3dvcmRSZXNldFJlcXVlc3QaRC5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VSZXF1ZXN0UGFzc3dvcmRSZXNldFJlc3BvbnNlIgASrwEKGFZlcmlmeVBhc3N3b3JkUmVzZXRUb2tlbhJHLnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZVZlcmlmeVBhc3N3b3JkUmVzZXRUb2tlblJlcXVlc3QaSC5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VWZXJpZnlQYXNzd29yZFJlc2V0VG9rZW5SZXNwb25zZSIAEqMBChRDb25maXJtUGFzc3dvcmRSZXNldBJDLnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZUNvbmZpcm1QYXNzd29yZFJlc2V0UmVxdWVzdBpELnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZUNvbmZpcm1QYXNzd29yZFJlc2V0UmVzcG9uc2UiABKRAQoOQ2hhbmdlUGFzc3dvcmQSPS5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VDaGFuZ2VQYXNzd29yZFJlcXVlc3QaPi5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VDaGFuZ2VQYXNzd29yZFJlc3BvbnNlIgASnQEKElJlcXVlc3RFbWFpbENoYW5nZRJBLnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZVJlcXVlc3RFbWFpbENoYW5nZVJlcXVlc3QaQi5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VSZXF1ZXN0RW1haWxDaGFuZ2VSZXNwb25zZSIAEqkBChZWZXJpZnlFbWFpbENoYW5nZVRva2VuEkUucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUF1dGhTZXJ2aWNlVmVyaWZ5RW1haWxDaGFuZ2VUb2tlblJlcXVlc3QaRi5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VWZXJpZnlFbWFpbENoYW5nZVRva2VuUmVzcG9uc2UiABKdAQoSQ29uZmlybUVtYWlsQ2hhbmdlEkEucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUF1dGhTZXJ2aWNlQ29uZmlybUVtYWlsQ2hhbmdlUmVxdWVzdBpCLnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZUNvbmZpcm1FbWFpbENoYW5nZVJlc3BvbnNlIgASdgoFR2V0TWUSNC5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VHZXRNZVJlcXVlc3QaNS5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VHZXRNZVJlc3BvbnNlIgASkQEKDlJlYXV0aGVudGljYXRlEj0ucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUF1dGhTZXJ2aWNlUmVhdXRoZW50aWNhdGVSZXF1ZXN0Gj4ucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUF1dGhTZXJ2aWNlUmVhdXRoZW50aWNhdGVSZXNwb25zZSIAQl1aW2dpdGh1Yi5jb20vcHVibGlyYS9wdWJsaXJhL3NlcnZlci9pbnRlcm5hbC9wcm90by9nZW4vcHVibGlyYS9wbGF0Zm9ybS92MTtwdWJsaXJhc3BsYXRmb3JtdjFiBnByb3RvMw", [file_publira_types_v1_types]);
+  fileDesc("Ch5wdWJsaXJhL3BsYXRmb3JtL3YxL2F1dGgucHJvdG8SE3B1YmxpcmEucGxhdGZvcm0udjEiWAofUGxhdGZvcm1BdXRoU2VydmljZUxvZ2luUmVxdWVzdBINCgVlbWFpbBgBIAEoCRIQCghwYXNzd29yZBgCIAEoCRIUCgxkZXZpY2VfdG9rZW4YAyABKAki+QEKIFBsYXRmb3JtQXV0aFNlcnZpY2VMb2dpblJlc3BvbnNlEiQKBHVzZXIYASABKAsyFi5wdWJsaXJhLnR5cGVzLnYxLlVzZXISMwoMYWNjZXNzX3Rva2VuGAIgASgLMh0ucHVibGlyYS50eXBlcy52MS5BY2Nlc3NUb2tlbhJLCg1tZmFfY2hhbGxlbmdlGAMgASgLMjQucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUF1dGhTZXJ2aWNlTWZhQ2hhbGxlbmdlEi0KBmRldmljZRgEIAEoCzIdLnB1YmxpcmEudHlwZXMudjEuTG9naW5EZXZpY2UieQofUGxhdGZvcm1BdXRoU2VydmljZU1mYUNoYWxsZW5nZRINCgV0b2tlbhgBIAEoCRISCgpleHBpcmVzX2F0GAIgASgJEjMKBGtpbmQYAyABKA4yJS5wdWJsaXJhLnBsYXRmb3JtLnYxLk1mYUNoYWxsZW5nZUtpbmQiTAojUGxhdGZvcm1BdXRoU2VydmljZVZlcmlmeU1mYVJlcXVlc3QSFwoPY2hhbGxlbmdlX3Rva2VuGAEgASgJEgwKBGNvZGUYAiABKAkivwEKJFBsYXRmb3JtQXV0aFNlcnZpY2VWZXJpZnlNZmFSZXNwb25zZRIkCgR1c2VyGAEgASgLMhYucHVibGlyYS50eXBlcy52MS5Vc2VyEjMKDGFjY2Vzc190b2tlbhgCIAEoCzIdLnB1YmxpcmEudHlwZXMudjEuQWNjZXNzVG9rZW4SGgoScmVjb3ZlcnlfY29kZV91c2VkGAMgASgIEiAKGHJlbWFpbmluZ19yZWNvdmVyeV9jb2RlcxgEIAEoBSIoCiZQbGF0Zm9ybUF1dGhTZXJ2aWNlR2V0TWZhU3RhdHVzUmVxdWVzdCKCAQonUGxhdGZvcm1BdXRoU2VydmljZUdldE1mYVN0YXR1c1Jlc3BvbnNlEg8KB2VuYWJsZWQYASABKAgSEgoKZW5hYmxlZF9hdBgCIAEoCRIgChhyZW1haW5pbmdfcmVjb3ZlcnlfY29kZXMYAyABKAUSEAoIcmVxdWlyZWQYBCABKAgiRwosUGxhdGZvcm1BdXRoU2VydmljZVN0YXJ0TWZhRW5yb2xsbWVudFJlcXVlc3QSFwoPY2hhbGxlbmdlX3Rva2VuGAEgASgJIlQKLVBsYXRmb3JtQXV0aFNlcnZpY2VTdGFydE1mYUVucm9sbG1lbnRSZXNwb25zZRIOCgZzZWNyZXQYASABKAkSEwoLb3RwYXV0aF91cmkYAiABKAkiVwouUGxhdGZvcm1BdXRoU2VydmljZUNvbmZpcm1NZmFFbnJvbGxtZW50UmVxdWVzdBIXCg9jaGFsbGVuZ2VfdG9rZW4YASABKAkSDAoEY29kZRgCIAEoCSKkAQovUGxhdGZvcm1BdXRoU2VydmljZUNvbmZpcm1NZmFFbnJvbGxtZW50UmVzcG9uc2USFgoOcmVjb3ZlcnlfY29kZXMYASADKAkSJAoEdXNlchgCIAEoCzIWLnB1YmxpcmEudHlwZXMudjEuVXNlchIzCgxhY2Nlc3NfdG9rZW4YAyABKAsyHS5wdWJsaXJhLnR5cGVzLnYxLkFjY2Vzc1Rva2VuIjQKJFBsYXRmb3JtQXV0aFNlcnZpY2VEaXNhYmxlTWZhUmVxdWVzdBIMCgRjb2RlGAEgASgJIjkKJVBsYXRmb3JtQXV0aFNlcnZpY2VEaXNhYmxlTWZhUmVzcG9uc2USEAoIZGlzYWJsZWQYASABKAgiRAo0UGxhdGZvcm1BdXRoU2VydmljZVJlZ2VuZXJhdGVNZmFSZWNvdmVyeUNvZGVzUmVxdWVzdBIMCgRjb2RlGAEgASgJIk8KNVBsYXRmb3JtQXV0aFNlcnZpY2VSZWdlbmVyYXRlTWZhUmVjb3ZlcnlDb2Rlc1Jlc3BvbnNlEhYKDnJlY292ZXJ5X2NvZGVzGAEgAygJIiIKIFBsYXRmb3JtQXV0aFNlcnZpY2VMb2dvdXRSZXF1ZXN0IiMKIVBsYXRmb3JtQXV0aFNlcnZpY2VMb2dvdXRSZXNwb25zZSI/Ci5QbGF0Zm9ybUF1dGhTZXJ2aWNlUmVxdWVzdFBhc3N3b3JkUmVzZXRSZXF1ZXN0Eg0KBWVtYWlsGAEgASgJIkQKL1BsYXRmb3JtQXV0aFNlcnZpY2VSZXF1ZXN0UGFzc3dvcmRSZXNldFJlc3BvbnNlEhEKCXJlcXVlc3RlZBgBIAEoCCJDCjJQbGF0Zm9ybUF1dGhTZXJ2aWNlVmVyaWZ5UGFzc3dvcmRSZXNldFRva2VuUmVxdWVzdBINCgV0b2tlbhgBIAEoCSJeCjNQbGF0Zm9ybUF1dGhTZXJ2aWNlVmVyaWZ5UGFzc3dvcmRSZXNldFRva2VuUmVzcG9uc2USDQoFdmFsaWQYASABKAgSGAoQYWNjZXB0c19pZF90b2tlbhgCIAEoCCJVCi5QbGF0Zm9ybUF1dGhTZXJ2aWNlQ29uZmlybVBhc3N3b3JkUmVzZXRSZXF1ZXN0Eg0KBXRva2VuGAEgASgJEhQKDG5ld19wYXNzd29yZBgCIAEoCSJECi9QbGF0Zm9ybUF1dGhTZXJ2aWNlQ29uZmlybVBhc3N3b3JkUmVzZXRSZXNwb25zZRIRCgljb25maXJtZWQYASABKAgiWgooUGxhdGZvcm1BdXRoU2VydmljZUNoYW5nZVBhc3N3b3JkUmVxdWVzdBIYChBjdXJyZW50X3Bhc3N3b3JkGAEgASgJEhQKDG5ld19wYXNzd29yZBgCIAEoCSJgCilQbGF0Zm9ybUF1dGhTZXJ2aWNlQ2hhbmdlUGFzc3dvcmRSZXNwb25zZRIzCgxhY2Nlc3NfdG9rZW4YASABKAsyHS5wdWJsaXJhLnR5cGVzLnYxLkFjY2Vzc1Rva2VuInIKLFBsYXRmb3JtQXV0aFNlcnZpY2VSZXF1ZXN0RW1haWxDaGFuZ2VSZXF1ZXN0EhUKDWN1cnJlbnRfZW1haWwYASABKAkSEQoJbmV3X2VtYWlsGAIgASgJEhgKEGN1cnJlbnRfcGFzc3dvcmQYAyABKAkiQgotUGxhdGZvcm1BdXRoU2VydmljZVJlcXVlc3RFbWFpbENoYW5nZVJlc3BvbnNlEhEKCXJlcXVlc3RlZBgBIAEoCCJBCjBQbGF0Zm9ybUF1dGhTZXJ2aWNlVmVyaWZ5RW1haWxDaGFuZ2VUb2tlblJlcXVlc3QSDQoFdG9rZW4YASABKAkiQgoxUGxhdGZvcm1BdXRoU2VydmljZVZlcmlmeUVtYWlsQ2hhbmdlVG9rZW5SZXNwb25zZRINCgV2YWxpZBgBIAEoCCI9CixQbGF0Zm9ybUF1dGhTZXJ2aWNlQ29uZmlybUVtYWlsQ2hhbmdlUmVxdWVzdBINCgV0b2tlbhgBIAEoCSJ1Ci1QbGF0Zm9ybUF1dGhTZXJ2aWNlQ29uZmlybUVtYWlsQ2hhbmdlUmVzcG9uc2USEQoJY29uZmlybWVkGAEgASgIEg8KB2NoYW5nZWQYAiABKAgSIAoYcGVuZGluZ19jb25maXJtYXRpb25fZm9yGAMgASgJIo0BCihQbGF0Zm9ybUF1dGhTZXJ2aWNlUmVhdXRoZW50aWNhdGVSZXF1ZXN0EhAKCHBhc3N3b3JkGAEgASgJEgwKBGNvZGUYAiABKAkSQQoIaWRlbnRpdHkYAyABKAsyLy5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VJZFRva2VuImEKKVBsYXRmb3JtQXV0aFNlcnZpY2VSZWF1dGhlbnRpY2F0ZVJlc3BvbnNlEjQKDXN0ZXBfdXBfdG9rZW4YASABKAsyHS5wdWJsaXJhLnR5cGVzLnYxLkFjY2Vzc1Rva2VuInYKGlBsYXRmb3JtQXV0aFNlcnZpY2VJZFRva2VuEjcKCHByb3ZpZGVyGAEgASgOMiUucHVibGlyYS5wbGF0Zm9ybS52MS5JZGVudGl0eVByb3ZpZGVyEhAKCGlkX3Rva2VuGAIgASgJEg0KBW5vbmNlGAMgASgJIi8KLVBsYXRmb3JtQXV0aFNlcnZpY2VMaXN0U2lnbkluUHJvdmlkZXJzUmVxdWVzdCKFAQohUGxhdGZvcm1BdXRoU2VydmljZVNpZ25JblByb3ZpZGVyEjcKCHByb3ZpZGVyGAEgASgOMiUucHVibGlyYS5wbGF0Zm9ybS52MS5JZGVudGl0eVByb3ZpZGVyEhEKCWNsaWVudF9pZBgCIAEoCRIUCgxkaXJlY3RvcnlfaWQYAyABKAkiewouUGxhdGZvcm1BdXRoU2VydmljZUxpc3RTaWduSW5Qcm92aWRlcnNSZXNwb25zZRJJCglwcm92aWRlcnMYASADKAsyNi5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VTaWduSW5Qcm92aWRlciJvCipQbGF0Zm9ybUF1dGhTZXJ2aWNlTG9naW5XaXRoSWRUb2tlblJlcXVlc3QSQQoIaWRlbnRpdHkYASABKAsyLy5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VJZFRva2VuIogBCitQbGF0Zm9ybUF1dGhTZXJ2aWNlTG9naW5XaXRoSWRUb2tlblJlc3BvbnNlEiQKBHVzZXIYASABKAsyFi5wdWJsaXJhLnR5cGVzLnYxLlVzZXISMwoMYWNjZXNzX3Rva2VuGAIgASgLMh0ucHVibGlyYS50eXBlcy52MS5BY2Nlc3NUb2tlbiKEAQowUGxhdGZvcm1BdXRoU2VydmljZVNldFVwU2lnbkluV2l0aElkVG9rZW5SZXF1ZXN0Eg0KBXRva2VuGAEgASgJEkEKCGlkZW50aXR5GAIgASgLMi8ucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUF1dGhTZXJ2aWNlSWRUb2tlbiIzCjFQbGF0Zm9ybUF1dGhTZXJ2aWNlU2V0VXBTaWduSW5XaXRoSWRUb2tlblJlc3BvbnNlIn4KIVBsYXRmb3JtQXV0aFNlcnZpY2VMaW5rZWRJZGVudGl0eRI3Cghwcm92aWRlchgBIAEoDjIlLnB1YmxpcmEucGxhdGZvcm0udjEuSWRlbnRpdHlQcm92aWRlchINCgVlbWFpbBgCIAEoCRIRCglsaW5rZWRfYXQYAyABKAkiLAoqUGxhdGZvcm1BdXRoU2VydmljZUxpc3RNeUlkZW50aXRpZXNSZXF1ZXN0Io8BCitQbGF0Zm9ybUF1dGhTZXJ2aWNlTGlzdE15SWRlbnRpdGllc1Jlc3BvbnNlEkoKCmlkZW50aXRpZXMYASADKAsyNi5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VMaW5rZWRJZGVudGl0eRIUCgxoYXNfcGFzc3dvcmQYAiABKAgi0gEKJlBsYXRmb3JtQXV0aFNlcnZpY2VMaW5rSWRlbnRpdHlSZXF1ZXN0EkEKCGlkZW50aXR5GAEgASgLMi8ucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUF1dGhTZXJ2aWNlSWRUb2tlbhIQCghwYXNzd29yZBgCIAEoCRIMCgRjb2RlGAMgASgJEkUKDGNvbmZpcm1hdGlvbhgEIAEoCzIvLnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZUlkVG9rZW4icwonUGxhdGZvcm1BdXRoU2VydmljZUxpbmtJZGVudGl0eVJlc3BvbnNlEkgKCGlkZW50aXR5GAEgASgLMjYucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUF1dGhTZXJ2aWNlTGlua2VkSWRlbnRpdHkiygEKKFBsYXRmb3JtQXV0aFNlcnZpY2VVbmxpbmtJZGVudGl0eVJlcXVlc3QSNwoIcHJvdmlkZXIYASABKA4yJS5wdWJsaXJhLnBsYXRmb3JtLnYxLklkZW50aXR5UHJvdmlkZXISEAoIcGFzc3dvcmQYAiABKAkSDAoEY29kZRgDIAEoCRJFCgxjb25maXJtYXRpb24YBCABKAsyLy5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VJZFRva2VuIisKKVBsYXRmb3JtQXV0aFNlcnZpY2VVbmxpbmtJZGVudGl0eVJlc3BvbnNlIiEKH1BsYXRmb3JtQXV0aFNlcnZpY2VHZXRNZVJlcXVlc3QiSAogUGxhdGZvcm1BdXRoU2VydmljZUdldE1lUmVzcG9uc2USJAoEdXNlchgBIAEoCzIWLnB1YmxpcmEudHlwZXMudjEuVXNlcip0ChBNZmFDaGFsbGVuZ2VLaW5kEiIKHk1GQV9DSEFMTEVOR0VfS0lORF9VTlNQRUNJRklFRBAAEh0KGU1GQV9DSEFMTEVOR0VfS0lORF9WRVJJRlkQARIdChlNRkFfQ0hBTExFTkdFX0tJTkRfRU5ST0xMEAIqdAoQSWRlbnRpdHlQcm92aWRlchIhCh1JREVOVElUWV9QUk9WSURFUl9VTlNQRUNJRklFRBAAEhwKGElERU5USVRZX1BST1ZJREVSX0dPT0dMRRABEh8KG0lERU5USVRZX1BST1ZJREVSX01JQ1JPU09GVBACMtAbChNQbGF0Zm9ybUF1dGhTZXJ2aWNlEnYKBUxvZ2luEjQucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUF1dGhTZXJ2aWNlTG9naW5SZXF1ZXN0GjUucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUF1dGhTZXJ2aWNlTG9naW5SZXNwb25zZSIAEnkKBkxvZ291dBI1LnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZUxvZ291dFJlcXVlc3QaNi5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VMb2dvdXRSZXNwb25zZSIAEoIBCglWZXJpZnlNZmESOC5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VWZXJpZnlNZmFSZXF1ZXN0GjkucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUF1dGhTZXJ2aWNlVmVyaWZ5TWZhUmVzcG9uc2UiABKLAQoMR2V0TWZhU3RhdHVzEjsucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUF1dGhTZXJ2aWNlR2V0TWZhU3RhdHVzUmVxdWVzdBo8LnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZUdldE1mYVN0YXR1c1Jlc3BvbnNlIgASnQEKElN0YXJ0TWZhRW5yb2xsbWVudBJBLnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZVN0YXJ0TWZhRW5yb2xsbWVudFJlcXVlc3QaQi5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VTdGFydE1mYUVucm9sbG1lbnRSZXNwb25zZSIAEqMBChRDb25maXJtTWZhRW5yb2xsbWVudBJDLnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZUNvbmZpcm1NZmFFbnJvbGxtZW50UmVxdWVzdBpELnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZUNvbmZpcm1NZmFFbnJvbGxtZW50UmVzcG9uc2UiABKFAQoKRGlzYWJsZU1mYRI5LnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZURpc2FibGVNZmFSZXF1ZXN0GjoucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUF1dGhTZXJ2aWNlRGlzYWJsZU1mYVJlc3BvbnNlIgAStQEKGlJlZ2VuZXJhdGVNZmFSZWNvdmVyeUNvZGVzEkkucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUF1dGhTZXJ2aWNlUmVnZW5lcmF0ZU1mYVJlY292ZXJ5Q29kZXNSZXF1ZXN0GkoucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUF1dGhTZXJ2aWNlUmVnZW5lcmF0ZU1mYVJlY292ZXJ5Q29kZXNSZXNwb25zZSIAEqMBChRSZXF1ZXN0UGFzc3dvcmRSZXNldBJDLnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZVJlcXVlc3RQYXNzd29yZFJlc2V0UmVxdWVzdBpELnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZVJlcXVlc3RQYXNzd29yZFJlc2V0UmVzcG9uc2UiABKvAQoYVmVyaWZ5UGFzc3dvcmRSZXNldFRva2VuEkcucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUF1dGhTZXJ2aWNlVmVyaWZ5UGFzc3dvcmRSZXNldFRva2VuUmVxdWVzdBpILnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZVZlcmlmeVBhc3N3b3JkUmVzZXRUb2tlblJlc3BvbnNlIgASowEKFENvbmZpcm1QYXNzd29yZFJlc2V0EkMucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUF1dGhTZXJ2aWNlQ29uZmlybVBhc3N3b3JkUmVzZXRSZXF1ZXN0GkQucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUF1dGhTZXJ2aWNlQ29uZmlybVBhc3N3b3JkUmVzZXRSZXNwb25zZSIAEpEBCg5DaGFuZ2VQYXNzd29yZBI9LnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZUNoYW5nZVBhc3N3b3JkUmVxdWVzdBo+LnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZUNoYW5nZVBhc3N3b3JkUmVzcG9uc2UiABKdAQoSUmVxdWVzdEVtYWlsQ2hhbmdlEkEucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUF1dGhTZXJ2aWNlUmVxdWVzdEVtYWlsQ2hhbmdlUmVxdWVzdBpCLnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZVJlcXVlc3RFbWFpbENoYW5nZVJlc3BvbnNlIgASqQEKFlZlcmlmeUVtYWlsQ2hhbmdlVG9rZW4SRS5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VWZXJpZnlFbWFpbENoYW5nZVRva2VuUmVxdWVzdBpGLnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZVZlcmlmeUVtYWlsQ2hhbmdlVG9rZW5SZXNwb25zZSIAEp0BChJDb25maXJtRW1haWxDaGFuZ2USQS5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VDb25maXJtRW1haWxDaGFuZ2VSZXF1ZXN0GkIucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUF1dGhTZXJ2aWNlQ29uZmlybUVtYWlsQ2hhbmdlUmVzcG9uc2UiABJ2CgVHZXRNZRI0LnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZUdldE1lUmVxdWVzdBo1LnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZUdldE1lUmVzcG9uc2UiABKgAQoTTGlzdFNpZ25JblByb3ZpZGVycxJCLnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZUxpc3RTaWduSW5Qcm92aWRlcnNSZXF1ZXN0GkMucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUF1dGhTZXJ2aWNlTGlzdFNpZ25JblByb3ZpZGVyc1Jlc3BvbnNlIgASlwEKEExvZ2luV2l0aElkVG9rZW4SPy5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VMb2dpbldpdGhJZFRva2VuUmVxdWVzdBpALnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZUxvZ2luV2l0aElkVG9rZW5SZXNwb25zZSIAEqkBChZTZXRVcFNpZ25JbldpdGhJZFRva2VuEkUucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUF1dGhTZXJ2aWNlU2V0VXBTaWduSW5XaXRoSWRUb2tlblJlcXVlc3QaRi5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VTZXRVcFNpZ25JbldpdGhJZFRva2VuUmVzcG9uc2UiABKXAQoQTGlzdE15SWRlbnRpdGllcxI/LnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZUxpc3RNeUlkZW50aXRpZXNSZXF1ZXN0GkAucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUF1dGhTZXJ2aWNlTGlzdE15SWRlbnRpdGllc1Jlc3BvbnNlIgASiwEKDExpbmtJZGVudGl0eRI7LnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZUxpbmtJZGVudGl0eVJlcXVlc3QaPC5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VMaW5rSWRlbnRpdHlSZXNwb25zZSIAEpEBCg5VbmxpbmtJZGVudGl0eRI9LnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZVVubGlua0lkZW50aXR5UmVxdWVzdBo+LnB1YmxpcmEucGxhdGZvcm0udjEuUGxhdGZvcm1BdXRoU2VydmljZVVubGlua0lkZW50aXR5UmVzcG9uc2UiABKRAQoOUmVhdXRoZW50aWNhdGUSPS5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VSZWF1dGhlbnRpY2F0ZVJlcXVlc3QaPi5wdWJsaXJhLnBsYXRmb3JtLnYxLlBsYXRmb3JtQXV0aFNlcnZpY2VSZWF1dGhlbnRpY2F0ZVJlc3BvbnNlIgBCXVpbZ2l0aHViLmNvbS9wdWJsaXJhL3B1YmxpcmEvc2VydmVyL2ludGVybmFsL3Byb3RvL2dlbi9wdWJsaXJhL3BsYXRmb3JtL3YxO3B1YmxpcmFzcGxhdGZvcm12MWIGcHJvdG8z", [file_publira_types_v1_types]);
 
 /**
  * @generated from message publira.platform.v1.PlatformAuthServiceLoginRequest
@@ -203,8 +203,10 @@ export type PlatformAuthServiceGetMfaStatusResponse = Message<"publira.platform.
   remainingRecoveryCodes: number;
 
   /**
-   * The platform policy requires MFA of every operator. With enabled false,
-   * the console has to send the operator to enrollment before anything else.
+   * The platform policy requires MFA of every operator who signs in with a
+   * password. Login holds an operator with enabled false at enrollment, so a
+   * session without a factor is one a provider sign-in began, or one from
+   * before the requirement.
    *
    * @generated from field: bool required = 4;
    */
@@ -474,6 +476,15 @@ export type PlatformAuthServiceVerifyPasswordResetTokenResponse = Message<"publi
    * @generated from field: bool valid = 1;
    */
   valid: boolean;
+
+  /**
+   * Whether SetUpSignInWithIdToken takes the link in place of
+   * ConfirmPasswordReset: true for a valid link to an account that has never
+   * been given a way to sign in, as an operator just added has not.
+   *
+   * @generated from field: bool accepts_id_token = 2;
+   */
+  acceptsIdToken: boolean;
 };
 
 /**
@@ -533,7 +544,9 @@ export type PlatformAuthServiceChangePasswordRequest = Message<"publira.platform
   /**
    * A wrong one is invalid_argument on this field, and spends the operator's
    * step-up allowance, the one RequestEmailChange spends. Past the allowance
-   * the RPC is resource_exhausted, the right password included.
+   * the RPC is resource_exhausted, the right password included. An operator
+   * without a password has none to send, and sets the first one through
+   * RequestPasswordReset.
    *
    * @generated from field: string current_password = 1;
    */
@@ -593,6 +606,9 @@ export type PlatformAuthServiceRequestEmailChangeRequest = Message<"publira.plat
   newEmail: string;
 
   /**
+   * An operator without a password sets one through RequestPasswordReset
+   * first.
+   *
    * @generated from field: string current_password = 3;
    */
   currentPassword: string;
@@ -702,15 +718,15 @@ export const PlatformAuthServiceConfirmEmailChangeResponseSchema: GenMessage<Pla
 
 /**
  * Proof, on top of the session, that the operator is the one using it.
- * Exactly one of the two is sent.
+ * Exactly one of the three is sent.
  *
  * @generated from message publira.platform.v1.PlatformAuthServiceReauthenticateRequest
  */
 export type PlatformAuthServiceReauthenticateRequest = Message<"publira.platform.v1.PlatformAuthServiceReauthenticateRequest"> & {
   /**
    * The operator's password. A wrong one is invalid_argument on this field,
-   * and spends the operator's step-up allowance, the one ChangePassword and
-   * RequestEmailChange spend.
+   * and spends the operator's step-up allowance, the one ChangePassword,
+   * RequestEmailChange, LinkIdentity, and UnlinkIdentity spend.
    *
    * @generated from field: string password = 1;
    */
@@ -725,6 +741,17 @@ export type PlatformAuthServiceReauthenticateRequest = Message<"publira.platform
    * @generated from field: string code = 2;
    */
   code: string;
+
+  /**
+   * A fresh sign-in to a provider account linked to the operator. One that
+   * does not verify, or is of another account, is invalid_argument on
+   * identity.id_token, one of a provider with nothing linked on
+   * identity.provider, and a nonce used before on identity.nonce, so that the
+   * console does not mistake any of them for the end of its session.
+   *
+   * @generated from field: publira.platform.v1.PlatformAuthServiceIdToken identity = 3;
+   */
+  identity?: PlatformAuthServiceIdToken | undefined;
 };
 
 /**
@@ -756,6 +783,373 @@ export const PlatformAuthServiceReauthenticateResponseSchema: GenMessage<Platfor
   messageDesc(file_publira_platform_v1_auth, 32);
 
 /**
+ * A fresh sign-in to a provider account.
+ *
+ * @generated from message publira.platform.v1.PlatformAuthServiceIdToken
+ */
+export type PlatformAuthServiceIdToken = Message<"publira.platform.v1.PlatformAuthServiceIdToken"> & {
+  /**
+   * @generated from field: publira.platform.v1.IdentityProvider provider = 1;
+   */
+  provider: IdentityProvider;
+
+  /**
+   * The ID token the provider issued to the client ListSignInProviders answers
+   * for it. A Microsoft token of another directory than the registered one is
+   * refused as one that does not verify.
+   *
+   * @generated from field: string id_token = 2;
+   */
+  idToken: string;
+
+  /**
+   * The nonce the console asked the provider to put in the token. Each is
+   * accepted once.
+   *
+   * @generated from field: string nonce = 3;
+   */
+  nonce: string;
+};
+
+/**
+ * Describes the message publira.platform.v1.PlatformAuthServiceIdToken.
+ * Use `create(PlatformAuthServiceIdTokenSchema)` to create a new message.
+ */
+export const PlatformAuthServiceIdTokenSchema: GenMessage<PlatformAuthServiceIdToken> = /*@__PURE__*/
+  messageDesc(file_publira_platform_v1_auth, 33);
+
+/**
+ * @generated from message publira.platform.v1.PlatformAuthServiceListSignInProvidersRequest
+ */
+export type PlatformAuthServiceListSignInProvidersRequest = Message<"publira.platform.v1.PlatformAuthServiceListSignInProvidersRequest"> & {
+};
+
+/**
+ * Describes the message publira.platform.v1.PlatformAuthServiceListSignInProvidersRequest.
+ * Use `create(PlatformAuthServiceListSignInProvidersRequestSchema)` to create a new message.
+ */
+export const PlatformAuthServiceListSignInProvidersRequestSchema: GenMessage<PlatformAuthServiceListSignInProvidersRequest> = /*@__PURE__*/
+  messageDesc(file_publira_platform_v1_auth, 34);
+
+/**
+ * What the console begins a sign-in with, all of it public.
+ *
+ * @generated from message publira.platform.v1.PlatformAuthServiceSignInProvider
+ */
+export type PlatformAuthServiceSignInProvider = Message<"publira.platform.v1.PlatformAuthServiceSignInProvider"> & {
+  /**
+   * @generated from field: publira.platform.v1.IdentityProvider provider = 1;
+   */
+  provider: IdentityProvider;
+
+  /**
+   * @generated from field: string client_id = 2;
+   */
+  clientId: string;
+
+  /**
+   * The Microsoft directory (tenant) ID, whose authorization endpoint the
+   * sign-in goes to. Empty for Google.
+   *
+   * @generated from field: string directory_id = 3;
+   */
+  directoryId: string;
+};
+
+/**
+ * Describes the message publira.platform.v1.PlatformAuthServiceSignInProvider.
+ * Use `create(PlatformAuthServiceSignInProviderSchema)` to create a new message.
+ */
+export const PlatformAuthServiceSignInProviderSchema: GenMessage<PlatformAuthServiceSignInProvider> = /*@__PURE__*/
+  messageDesc(file_publira_platform_v1_auth, 35);
+
+/**
+ * @generated from message publira.platform.v1.PlatformAuthServiceListSignInProvidersResponse
+ */
+export type PlatformAuthServiceListSignInProvidersResponse = Message<"publira.platform.v1.PlatformAuthServiceListSignInProvidersResponse"> & {
+  /**
+   * The providers the platform has a client for, and no others.
+   *
+   * @generated from field: repeated publira.platform.v1.PlatformAuthServiceSignInProvider providers = 1;
+   */
+  providers: PlatformAuthServiceSignInProvider[];
+};
+
+/**
+ * Describes the message publira.platform.v1.PlatformAuthServiceListSignInProvidersResponse.
+ * Use `create(PlatformAuthServiceListSignInProvidersResponseSchema)` to create a new message.
+ */
+export const PlatformAuthServiceListSignInProvidersResponseSchema: GenMessage<PlatformAuthServiceListSignInProvidersResponse> = /*@__PURE__*/
+  messageDesc(file_publira_platform_v1_auth, 36);
+
+/**
+ * @generated from message publira.platform.v1.PlatformAuthServiceLoginWithIdTokenRequest
+ */
+export type PlatformAuthServiceLoginWithIdTokenRequest = Message<"publira.platform.v1.PlatformAuthServiceLoginWithIdTokenRequest"> & {
+  /**
+   * failed_precondition for a provider the platform has no client for, and
+   * unauthenticated for a token that does not verify or a nonce used before.
+   *
+   * @generated from field: publira.platform.v1.PlatformAuthServiceIdToken identity = 1;
+   */
+  identity?: PlatformAuthServiceIdToken | undefined;
+};
+
+/**
+ * Describes the message publira.platform.v1.PlatformAuthServiceLoginWithIdTokenRequest.
+ * Use `create(PlatformAuthServiceLoginWithIdTokenRequestSchema)` to create a new message.
+ */
+export const PlatformAuthServiceLoginWithIdTokenRequestSchema: GenMessage<PlatformAuthServiceLoginWithIdTokenRequest> = /*@__PURE__*/
+  messageDesc(file_publira_platform_v1_auth, 37);
+
+/**
+ * @generated from message publira.platform.v1.PlatformAuthServiceLoginWithIdTokenResponse
+ */
+export type PlatformAuthServiceLoginWithIdTokenResponse = Message<"publira.platform.v1.PlatformAuthServiceLoginWithIdTokenResponse"> & {
+  /**
+   * @generated from field: publira.types.v1.User user = 1;
+   */
+  user?: User | undefined;
+
+  /**
+   * @generated from field: publira.types.v1.AccessToken access_token = 2;
+   */
+  accessToken?: AccessToken | undefined;
+};
+
+/**
+ * Describes the message publira.platform.v1.PlatformAuthServiceLoginWithIdTokenResponse.
+ * Use `create(PlatformAuthServiceLoginWithIdTokenResponseSchema)` to create a new message.
+ */
+export const PlatformAuthServiceLoginWithIdTokenResponseSchema: GenMessage<PlatformAuthServiceLoginWithIdTokenResponse> = /*@__PURE__*/
+  messageDesc(file_publira_platform_v1_auth, 38);
+
+/**
+ * @generated from message publira.platform.v1.PlatformAuthServiceSetUpSignInWithIdTokenRequest
+ */
+export type PlatformAuthServiceSetUpSignInWithIdTokenRequest = Message<"publira.platform.v1.PlatformAuthServiceSetUpSignInWithIdTokenRequest"> & {
+  /**
+   * The token of the link mailed to the operator, as ConfirmPasswordReset
+   * takes it: not_found for one nobody issued, and failed_precondition for one
+   * that has expired or been used, or whose account already has a password or
+   * a linked provider.
+   *
+   * @generated from field: string token = 1;
+   */
+  token: string;
+
+  /**
+   * The provider account to link, refused as LoginWithIdToken refuses it, and
+   * failed_precondition with the reason IDENTITY_LINKED_TO_ANOTHER_ACCOUNT for
+   * one that signs in to another operator. Its address need not be the
+   * operator's.
+   *
+   * @generated from field: publira.platform.v1.PlatformAuthServiceIdToken identity = 2;
+   */
+  identity?: PlatformAuthServiceIdToken | undefined;
+};
+
+/**
+ * Describes the message publira.platform.v1.PlatformAuthServiceSetUpSignInWithIdTokenRequest.
+ * Use `create(PlatformAuthServiceSetUpSignInWithIdTokenRequestSchema)` to create a new message.
+ */
+export const PlatformAuthServiceSetUpSignInWithIdTokenRequestSchema: GenMessage<PlatformAuthServiceSetUpSignInWithIdTokenRequest> = /*@__PURE__*/
+  messageDesc(file_publira_platform_v1_auth, 39);
+
+/**
+ * @generated from message publira.platform.v1.PlatformAuthServiceSetUpSignInWithIdTokenResponse
+ */
+export type PlatformAuthServiceSetUpSignInWithIdTokenResponse = Message<"publira.platform.v1.PlatformAuthServiceSetUpSignInWithIdTokenResponse"> & {
+};
+
+/**
+ * Describes the message publira.platform.v1.PlatformAuthServiceSetUpSignInWithIdTokenResponse.
+ * Use `create(PlatformAuthServiceSetUpSignInWithIdTokenResponseSchema)` to create a new message.
+ */
+export const PlatformAuthServiceSetUpSignInWithIdTokenResponseSchema: GenMessage<PlatformAuthServiceSetUpSignInWithIdTokenResponse> = /*@__PURE__*/
+  messageDesc(file_publira_platform_v1_auth, 40);
+
+/**
+ * A provider account linked to the signed-in operator.
+ *
+ * @generated from message publira.platform.v1.PlatformAuthServiceLinkedIdentity
+ */
+export type PlatformAuthServiceLinkedIdentity = Message<"publira.platform.v1.PlatformAuthServiceLinkedIdentity"> & {
+  /**
+   * @generated from field: publira.platform.v1.IdentityProvider provider = 1;
+   */
+  provider: IdentityProvider;
+
+  /**
+   * The address the provider's token carried when the account was linked.
+   * Empty where it carried none, as a Microsoft account may have none.
+   *
+   * @generated from field: string email = 2;
+   */
+  email: string;
+
+  /**
+   * RFC 3339.
+   *
+   * @generated from field: string linked_at = 3;
+   */
+  linkedAt: string;
+};
+
+/**
+ * Describes the message publira.platform.v1.PlatformAuthServiceLinkedIdentity.
+ * Use `create(PlatformAuthServiceLinkedIdentitySchema)` to create a new message.
+ */
+export const PlatformAuthServiceLinkedIdentitySchema: GenMessage<PlatformAuthServiceLinkedIdentity> = /*@__PURE__*/
+  messageDesc(file_publira_platform_v1_auth, 41);
+
+/**
+ * @generated from message publira.platform.v1.PlatformAuthServiceListMyIdentitiesRequest
+ */
+export type PlatformAuthServiceListMyIdentitiesRequest = Message<"publira.platform.v1.PlatformAuthServiceListMyIdentitiesRequest"> & {
+};
+
+/**
+ * Describes the message publira.platform.v1.PlatformAuthServiceListMyIdentitiesRequest.
+ * Use `create(PlatformAuthServiceListMyIdentitiesRequestSchema)` to create a new message.
+ */
+export const PlatformAuthServiceListMyIdentitiesRequestSchema: GenMessage<PlatformAuthServiceListMyIdentitiesRequest> = /*@__PURE__*/
+  messageDesc(file_publira_platform_v1_auth, 42);
+
+/**
+ * @generated from message publira.platform.v1.PlatformAuthServiceListMyIdentitiesResponse
+ */
+export type PlatformAuthServiceListMyIdentitiesResponse = Message<"publira.platform.v1.PlatformAuthServiceListMyIdentitiesResponse"> & {
+  /**
+   * @generated from field: repeated publira.platform.v1.PlatformAuthServiceLinkedIdentity identities = 1;
+   */
+  identities: PlatformAuthServiceLinkedIdentity[];
+
+  /**
+   * False for an operator set up through a provider who has set no password
+   * since. Such an operator keeps one linked provider.
+   *
+   * @generated from field: bool has_password = 2;
+   */
+  hasPassword: boolean;
+};
+
+/**
+ * Describes the message publira.platform.v1.PlatformAuthServiceListMyIdentitiesResponse.
+ * Use `create(PlatformAuthServiceListMyIdentitiesResponseSchema)` to create a new message.
+ */
+export const PlatformAuthServiceListMyIdentitiesResponseSchema: GenMessage<PlatformAuthServiceListMyIdentitiesResponse> = /*@__PURE__*/
+  messageDesc(file_publira_platform_v1_auth, 43);
+
+/**
+ * @generated from message publira.platform.v1.PlatformAuthServiceLinkIdentityRequest
+ */
+export type PlatformAuthServiceLinkIdentityRequest = Message<"publira.platform.v1.PlatformAuthServiceLinkIdentityRequest"> & {
+  /**
+   * The provider account to link. One that does not verify is invalid_argument
+   * on identity.id_token, and a nonce used before on identity.nonce.
+   *
+   * @generated from field: publira.platform.v1.PlatformAuthServiceIdToken identity = 1;
+   */
+  identity?: PlatformAuthServiceIdToken | undefined;
+
+  /**
+   * Proof that the operator is the one using the session, exactly one of the
+   * three, as ReauthenticateRequest takes them. A confirmation is of a
+   * provider account linked already.
+   *
+   * @generated from field: string password = 2;
+   */
+  password: string;
+
+  /**
+   * @generated from field: string code = 3;
+   */
+  code: string;
+
+  /**
+   * @generated from field: publira.platform.v1.PlatformAuthServiceIdToken confirmation = 4;
+   */
+  confirmation?: PlatformAuthServiceIdToken | undefined;
+};
+
+/**
+ * Describes the message publira.platform.v1.PlatformAuthServiceLinkIdentityRequest.
+ * Use `create(PlatformAuthServiceLinkIdentityRequestSchema)` to create a new message.
+ */
+export const PlatformAuthServiceLinkIdentityRequestSchema: GenMessage<PlatformAuthServiceLinkIdentityRequest> = /*@__PURE__*/
+  messageDesc(file_publira_platform_v1_auth, 44);
+
+/**
+ * @generated from message publira.platform.v1.PlatformAuthServiceLinkIdentityResponse
+ */
+export type PlatformAuthServiceLinkIdentityResponse = Message<"publira.platform.v1.PlatformAuthServiceLinkIdentityResponse"> & {
+  /**
+   * @generated from field: publira.platform.v1.PlatformAuthServiceLinkedIdentity identity = 1;
+   */
+  identity?: PlatformAuthServiceLinkedIdentity | undefined;
+};
+
+/**
+ * Describes the message publira.platform.v1.PlatformAuthServiceLinkIdentityResponse.
+ * Use `create(PlatformAuthServiceLinkIdentityResponseSchema)` to create a new message.
+ */
+export const PlatformAuthServiceLinkIdentityResponseSchema: GenMessage<PlatformAuthServiceLinkIdentityResponse> = /*@__PURE__*/
+  messageDesc(file_publira_platform_v1_auth, 45);
+
+/**
+ * @generated from message publira.platform.v1.PlatformAuthServiceUnlinkIdentityRequest
+ */
+export type PlatformAuthServiceUnlinkIdentityRequest = Message<"publira.platform.v1.PlatformAuthServiceUnlinkIdentityRequest"> & {
+  /**
+   * not_found where the operator has no account of this provider linked, and
+   * failed_precondition where it is the last way an operator without a
+   * password signs in.
+   *
+   * @generated from field: publira.platform.v1.IdentityProvider provider = 1;
+   */
+  provider: IdentityProvider;
+
+  /**
+   * Proof, exactly one of the three, as in LinkIdentityRequest. A confirmation
+   * may be of the account being unlinked.
+   *
+   * @generated from field: string password = 2;
+   */
+  password: string;
+
+  /**
+   * @generated from field: string code = 3;
+   */
+  code: string;
+
+  /**
+   * @generated from field: publira.platform.v1.PlatformAuthServiceIdToken confirmation = 4;
+   */
+  confirmation?: PlatformAuthServiceIdToken | undefined;
+};
+
+/**
+ * Describes the message publira.platform.v1.PlatformAuthServiceUnlinkIdentityRequest.
+ * Use `create(PlatformAuthServiceUnlinkIdentityRequestSchema)` to create a new message.
+ */
+export const PlatformAuthServiceUnlinkIdentityRequestSchema: GenMessage<PlatformAuthServiceUnlinkIdentityRequest> = /*@__PURE__*/
+  messageDesc(file_publira_platform_v1_auth, 46);
+
+/**
+ * @generated from message publira.platform.v1.PlatformAuthServiceUnlinkIdentityResponse
+ */
+export type PlatformAuthServiceUnlinkIdentityResponse = Message<"publira.platform.v1.PlatformAuthServiceUnlinkIdentityResponse"> & {
+};
+
+/**
+ * Describes the message publira.platform.v1.PlatformAuthServiceUnlinkIdentityResponse.
+ * Use `create(PlatformAuthServiceUnlinkIdentityResponseSchema)` to create a new message.
+ */
+export const PlatformAuthServiceUnlinkIdentityResponseSchema: GenMessage<PlatformAuthServiceUnlinkIdentityResponse> = /*@__PURE__*/
+  messageDesc(file_publira_platform_v1_auth, 47);
+
+/**
  * @generated from message publira.platform.v1.PlatformAuthServiceGetMeRequest
  */
 export type PlatformAuthServiceGetMeRequest = Message<"publira.platform.v1.PlatformAuthServiceGetMeRequest"> & {
@@ -766,7 +1160,7 @@ export type PlatformAuthServiceGetMeRequest = Message<"publira.platform.v1.Platf
  * Use `create(PlatformAuthServiceGetMeRequestSchema)` to create a new message.
  */
 export const PlatformAuthServiceGetMeRequestSchema: GenMessage<PlatformAuthServiceGetMeRequest> = /*@__PURE__*/
-  messageDesc(file_publira_platform_v1_auth, 33);
+  messageDesc(file_publira_platform_v1_auth, 48);
 
 /**
  * @generated from message publira.platform.v1.PlatformAuthServiceGetMeResponse
@@ -783,7 +1177,7 @@ export type PlatformAuthServiceGetMeResponse = Message<"publira.platform.v1.Plat
  * Use `create(PlatformAuthServiceGetMeResponseSchema)` to create a new message.
  */
 export const PlatformAuthServiceGetMeResponseSchema: GenMessage<PlatformAuthServiceGetMeResponse> = /*@__PURE__*/
-  messageDesc(file_publira_platform_v1_auth, 34);
+  messageDesc(file_publira_platform_v1_auth, 49);
 
 /**
  * What the operator still owes before the sign-in can finish.
@@ -818,6 +1212,37 @@ export enum MfaChallengeKind {
  */
 export const MfaChallengeKindSchema: GenEnum<MfaChallengeKind> = /*@__PURE__*/
   enumDesc(file_publira_platform_v1_auth, 0);
+
+/**
+ * A provider an operator signs in to the console with.
+ *
+ * @generated from enum publira.platform.v1.IdentityProvider
+ */
+export enum IdentityProvider {
+  /**
+   * @generated from enum value: IDENTITY_PROVIDER_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: IDENTITY_PROVIDER_GOOGLE = 1;
+   */
+  GOOGLE = 1,
+
+  /**
+   * A work or school account of the directory the platform registered,
+   * recognized by the tid and oid claims of its ID token.
+   *
+   * @generated from enum value: IDENTITY_PROVIDER_MICROSOFT = 2;
+   */
+  MICROSOFT = 2,
+}
+
+/**
+ * Describes the enum publira.platform.v1.IdentityProvider.
+ */
+export const IdentityProviderSchema: GenEnum<IdentityProvider> = /*@__PURE__*/
+  enumDesc(file_publira_platform_v1_auth, 1);
 
 /**
  * @generated from service publira.platform.v1.PlatformAuthService
@@ -966,8 +1391,75 @@ export const PlatformAuthService: GenService<{
     output: typeof PlatformAuthServiceGetMeResponseSchema;
   },
   /**
-   * Exchanges the signed-in operator's password, or a code from their
-   * authenticator, for the step-up token the RPCs that say "Requires a recent
+   * The providers the sign-in screen offers.
+   *
+   * @generated from rpc publira.platform.v1.PlatformAuthService.ListSignInProviders
+   */
+  listSignInProviders: {
+    methodKind: "unary";
+    input: typeof PlatformAuthServiceListSignInProvidersRequestSchema;
+    output: typeof PlatformAuthServiceListSignInProvidersResponseSchema;
+  },
+  /**
+   * Signs in the operator a provider account is linked to. It asks for no
+   * second factor of the console's own, whatever the operator holds and the
+   * platform policy requires: the provider's own sign-in is where the
+   * organization asks for one. It creates no account and links none, so a
+   * provider account no active operator with a role has linked is
+   * failed_precondition with the ErrorInfo reason IDENTITY_NOT_LINKED.
+   *
+   * @generated from rpc publira.platform.v1.PlatformAuthService.LoginWithIdToken
+   */
+  loginWithIdToken: {
+    methodKind: "unary";
+    input: typeof PlatformAuthServiceLoginWithIdTokenRequestSchema;
+    output: typeof PlatformAuthServiceLoginWithIdTokenResponseSchema;
+  },
+  /**
+   * Links a provider account to an operator who has just been added, in place
+   * of ConfirmPasswordReset setting a password, and spends the mailed link. The
+   * account is left without a password.
+   *
+   * @generated from rpc publira.platform.v1.PlatformAuthService.SetUpSignInWithIdToken
+   */
+  setUpSignInWithIdToken: {
+    methodKind: "unary";
+    input: typeof PlatformAuthServiceSetUpSignInWithIdTokenRequestSchema;
+    output: typeof PlatformAuthServiceSetUpSignInWithIdTokenResponseSchema;
+  },
+  /**
+   * @generated from rpc publira.platform.v1.PlatformAuthService.ListMyIdentities
+   */
+  listMyIdentities: {
+    methodKind: "unary";
+    input: typeof PlatformAuthServiceListMyIdentitiesRequestSchema;
+    output: typeof PlatformAuthServiceListMyIdentitiesResponseSchema;
+  },
+  /**
+   * Links a provider account to the signed-in operator, one per provider.
+   * failed_precondition with the ErrorInfo reason PROVIDER_ALREADY_LINKED for a
+   * provider linked already, and IDENTITY_LINKED_TO_ANOTHER_ACCOUNT for a
+   * provider account that signs in to another operator.
+   *
+   * @generated from rpc publira.platform.v1.PlatformAuthService.LinkIdentity
+   */
+  linkIdentity: {
+    methodKind: "unary";
+    input: typeof PlatformAuthServiceLinkIdentityRequestSchema;
+    output: typeof PlatformAuthServiceLinkIdentityResponseSchema;
+  },
+  /**
+   * @generated from rpc publira.platform.v1.PlatformAuthService.UnlinkIdentity
+   */
+  unlinkIdentity: {
+    methodKind: "unary";
+    input: typeof PlatformAuthServiceUnlinkIdentityRequestSchema;
+    output: typeof PlatformAuthServiceUnlinkIdentityResponseSchema;
+  },
+  /**
+   * Exchanges the signed-in operator's password, a code from their
+   * authenticator, or a fresh sign-in to a provider account linked to them,
+   * for the step-up token the RPCs that say "Requires a recent
    * re-authentication" ask for. Those refuse a request without a valid one
    * with permission_denied and the ErrorInfo reason REAUTHENTICATION_REQUIRED,
    * which the console answers by asking the operator for this proof and

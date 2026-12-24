@@ -6,6 +6,33 @@ const auditLogActionName = (action: string) =>
     <Message message="platform.audit.actions.audit_log_exported" />
   ) : null;
 
+/** An action on the provider accounts an operator signs in with. */
+const operatorIdentityActionName = (action: string) => {
+  switch (action) {
+    case "operator_identity_linked": {
+      return (
+        <Message message="platform.audit.actions.operator_identity_linked" />
+      );
+    }
+
+    case "operator_identity_signed_in": {
+      return (
+        <Message message="platform.audit.actions.operator_identity_signed_in" />
+      );
+    }
+
+    case "operator_identity_unlinked": {
+      return (
+        <Message message="platform.audit.actions.operator_identity_unlinked" />
+      );
+    }
+
+    default: {
+      return null;
+    }
+  }
+};
+
 /** An action on an operator. */
 const operatorActionName = (action: string) => {
   switch (action) {
@@ -129,6 +156,12 @@ const platformActionName = (action: string) => {
     case "platform_settings_updated": {
       return (
         <Message message="platform.audit.actions.platform_settings_updated" />
+      );
+    }
+
+    case "platform_sign_in_settings_updated": {
+      return (
+        <Message message="platform.audit.actions.platform_sign_in_settings_updated" />
       );
     }
 
@@ -274,6 +307,7 @@ export const AuditActionName = ({ action }: { action: string }) => {
 
   return (
     auditLogActionName(normalized) ??
+    operatorIdentityActionName(normalized) ??
     operatorActionName(normalized) ??
     platformActionName(normalized) ??
     tenantActionName(normalized) ??

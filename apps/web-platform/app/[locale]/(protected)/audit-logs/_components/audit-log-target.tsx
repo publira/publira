@@ -40,6 +40,10 @@ const settingsTargetName = (targetType: string) => {
       return <Message message="platform.audit.targets.search_config" />;
     }
 
+    case "sign_in_config": {
+      return <Message message="platform.audit.targets.sign_in_config" />;
+    }
+
     case "smtp_config": {
       return <Message message="platform.audit.targets.smtp_config" />;
     }

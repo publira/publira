@@ -88,6 +88,7 @@ type stored struct {
 	appleKey        string
 	microsoftSecret string
 	webhookSecret   string
+	consoleSecret   string
 	webhookID       uuid.UUID
 }
 
@@ -103,6 +104,7 @@ func seed(t *testing.T, pg *testutil.PostgresEnv, sealer encrypter) stored {
 		appleKey:        privateKeyPEM(t),
 		microsoftSecret: "abc8Q~defghijklmnopqrstuvwxyz0123456789",
 		webhookSecret:   "whsec_abcdefghijklmnopqrstuvwxyz234567abcdefghijklmnop",
+		consoleSecret:   "GOCSPX-abcdefghijklmnopqrstuvwxyz12",
 		webhookID:       uuid.Must(uuid.NewV7()),
 	}
 	tenant := func(p secretcrypto.Purpose) secretcrypto.Binding { return secretcrypto.ForTenant(s.tenant.ID, p) }
@@ -139,10 +141,17 @@ func seed(t *testing.T, pg *testutil.PostgresEnv, sealer encrypter) stored {
 	exec(t, db, `INSERT INTO tenant_webhook_endpoints (id, tenant_id, url, secret_encrypted, secret_hint, event_types)
 		VALUES ($1, $2, 'https://crm.example.com/publira', $3, $4, ARRAY['purchase.completed'])`,
 		s.webhookID, s.tenant.ID, seal(t, sealer, tenant(secretcrypto.PurposeWebhookSecret), s.webhookSecret), secrethint.Mask(s.webhookSecret))
+	exec(t, db, `INSERT INTO platform_sign_in_config (google_client_id, google_client_secret_encrypted, google_client_secret_hint,
+			microsoft_client_id, microsoft_directory_id, microsoft_client_secret_encrypted, microsoft_client_secret_hint)
+		VALUES ('123-web.apps.googleusercontent.com', $1, '••••••••',
+			'11111111-2222-3333-4444-555555555555', 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', $2, $3)`,
+		seal(t, sealer, secretcrypto.ForPlatform(secretcrypto.PurposePlatformGoogleClientSecret), s.consoleSecret),
+		seal(t, sealer, secretcrypto.ForPlatform(secretcrypto.PurposePlatformMicrosoftClientSecret), s.microsoftSecret), secrethint.Mask(s.microsoftSecret))
 	return s
 }
 
-// hints is every hint the tenant's rows hold, keyed by table and field.
+// hints is every hint the tenant's rows and the platform's hold, keyed by table
+// and field.
 func hints(t *testing.T, db *sql.DB, tenantID uuid.UUID) map[string]string {
 	t.Helper()
 	ctx := context.Background()
@@ -173,6 +182,11 @@ func hints(t *testing.T, db *sql.DB, tenantID uuid.UUID) map[string]string {
 		}
 		out[q.name] = hint
 	}
+	var google, microsoft string
+	if err := db.QueryRowContext(ctx, `SELECT google_client_secret_hint, microsoft_client_secret_hint FROM platform_sign_in_config`).Scan(&google, &microsoft); err != nil {
+		t.Fatalf("read platform_sign_in_config: %v", err)
+	}
+	out["platform_sign_in_config.google"], out["platform_sign_in_config.microsoft"] = google, microsoft
 	return out
 }
 
@@ -187,6 +201,7 @@ func TestRunDerivesEveryHintAgain(t *testing.T) {
 		t.Fatalf("Run: %v", err)
 	}
 	want := map[string]Counts{
+		"platform_sign_in_config":         {Rewritten: 1, Current: 1},
 		"tenant_payment_providers":        {Rewritten: 2},
 		"tenant_inbound_email_config":     {Rewritten: 1},
 		"tenant_app_store_config":         {Rewritten: 1},
@@ -201,6 +216,8 @@ func TestRunDerivesEveryHintAgain(t *testing.T) {
 
 	got := hints(t, pg.DB, s.tenant.ID)
 	wantHints := map[string]string{
+		"platform_sign_in_config.google":       secrethint.Mask(s.consoleSecret),
+		"platform_sign_in_config.microsoft":    secrethint.Mask(s.microsoftSecret),
 		"tenant_payment_config.api_key":        "••••••••abcd",
 		"tenant_payment_config.api_secret":     "••••••••side",
 		"tenant_payment_config.merchant_id":    "123456789",
@@ -265,8 +282,8 @@ func TestRunLeavesTheHintOfWhatNoKeyOpens(t *testing.T) {
 	if c := report.Tables["tenant_app_store_config"]; c.Rewritten != 1 {
 		t.Fatalf("tenant_app_store_config = %+v, want its hint rewritten", c)
 	}
-	if n := report.Unreadable(); n != 7 {
-		t.Fatalf("unreadable = %d, want the 7 other secrets", n)
+	if n := report.Unreadable(); n != 9 {
+		t.Fatalf("unreadable = %d, want the 9 other secrets", n)
 	}
 	got := hints(t, pg.DB, s.tenant.ID)
 	if got["tenant_payment_providers.api_key"] != "a_0123456789_••••" || got["tenant_apple_sign_in_config"] != "••••••••wIBAQQg" {

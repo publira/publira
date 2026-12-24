@@ -75,7 +75,13 @@ type Claims struct {
 	// Microsoft the tid and oid joined by a colon.
 	Subject  string
 	Audience string
-	Email    string
+	// DirectoryID is the tid of a Microsoft token, and empty for the other
+	// providers.
+	DirectoryID string
+	// Nonce is the token's own nonce claim, the same however the client
+	// presented the nonce to [Verifier.Verify].
+	Nonce string
+	Email string
 	// EmailVerified reports whether the provider vouches for Email.
 	EmailVerified bool
 	Name          string
@@ -210,6 +216,8 @@ func (v *Verifier) Verify(ctx context.Context, provider, rawToken string, audien
 	return Claims{
 		Subject:       account.subject,
 		Audience:      audience,
+		DirectoryID:   account.directoryID,
+		Nonce:         claims.Nonce,
 		Email:         strings.TrimSpace(claims.Email),
 		EmailVerified: account.emailVerified,
 		Name:          strings.TrimSpace(claims.Name),
@@ -221,6 +229,7 @@ func (v *Verifier) Verify(ctx context.Context, provider, rawToken string, audien
 // one.
 type tokenAccount struct {
 	subject       string
+	directoryID   string
 	emailVerified bool
 }
 
@@ -262,6 +271,7 @@ func (c idTokenClaims) microsoftAccount(keyIssuer string) (tokenAccount, error) 
 	}
 	return tokenAccount{
 		subject:       tenantID + ":" + objectID,
+		directoryID:   tenantID,
 		emailVerified: bool(c.EmailDomainOwnerVerified),
 	}, nil
 }

@@ -1,6 +1,8 @@
 // Package signin signs readers in with Apple, Google, and Microsoft: the
 // providers a tenant enables, the ID tokens they issue, and the Apple tokens
-// the server keeps so that it can revoke them.
+// the server keeps so that it can revoke them. The clients the Platform
+// Console's operators sign in with are platformsignin's, which verifies their
+// tokens with this package's [Verifier].
 //
 // The Sign in with Apple key leaves this package decrypted only through
 // [Settings.LoadAppleCredentials], which the worker uses to exchange and
@@ -27,7 +29,8 @@ import (
 	"github.com/publira/publira/server/internal/secretupdate"
 )
 
-// The values user_identities.provider takes.
+// The values user_identities.provider takes, and platform_user_identities'
+// except for Apple.
 const (
 	ProviderApple     = "apple"
 	ProviderGoogle    = "google"
@@ -65,6 +68,19 @@ var (
 	uuidPattern           = regexp.MustCompile(`^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`)
 	googleClientIDPattern = regexp.MustCompile(`^[0-9]+-[0-9a-z]+\.apps\.googleusercontent\.com$`)
 )
+
+// ValidGoogleClientID reports whether id has the form of a Google OAuth client
+// ID.
+func ValidGoogleClientID(id string) bool {
+	return googleClientIDPattern.MatchString(id)
+}
+
+// NormalizeMicrosoftID answers an application or directory ID of Microsoft's in
+// the lower case it is stored and compared in, and whether it is a UUID.
+func NormalizeMicrosoftID(id string) (string, bool) {
+	id = strings.ToLower(strings.TrimSpace(id))
+	return id, uuidPattern.MatchString(id)
+}
 
 // SecretManager encrypts the Sign in with Apple key, the Microsoft client
 // secret, and the refresh tokens.
@@ -377,7 +393,7 @@ func googleParams(tenantID uuid.UUID, update GoogleUpdate) (dbmodels.UpsertTenan
 	webClientID := strings.TrimSpace(update.WebClientID)
 	iosClientID := strings.TrimSpace(update.IOSClientID)
 	for _, id := range []string{webClientID, iosClientID} {
-		if id != "" && !googleClientIDPattern.MatchString(id) {
+		if id != "" && !ValidGoogleClientID(id) {
 			return dbmodels.UpsertTenantGoogleSignInConfigParams{}, ErrInvalidGoogleClientID
 		}
 	}
@@ -393,8 +409,8 @@ func googleParams(tenantID uuid.UUID, update GoogleUpdate) (dbmodels.UpsertTenan
 }
 
 func (s *Settings) microsoftParams(tenantID uuid.UUID, existing dbmodels.TenantMicrosoftSignInConfig, update MicrosoftUpdate) (dbmodels.UpsertTenantMicrosoftSignInConfigParams, error) {
-	clientID := strings.ToLower(strings.TrimSpace(update.ClientID))
-	if clientID != "" && !uuidPattern.MatchString(clientID) {
+	clientID, ok := NormalizeMicrosoftID(update.ClientID)
+	if clientID != "" && !ok {
 		return dbmodels.UpsertTenantMicrosoftSignInConfigParams{}, ErrInvalidMicrosoftClientID
 	}
 	if update.Enabled && clientID == "" {

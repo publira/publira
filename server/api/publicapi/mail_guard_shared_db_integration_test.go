@@ -23,6 +23,7 @@ import (
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
+	"github.com/publira/publira/server/internal/signin"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -62,7 +63,7 @@ func startConsolesWith(t *testing.T, env *publicDBEnv, login *loginguard.Guard, 
 	platformDB := env.PG.OpenPlatformDB(t)
 	platformRecorder := auditlog.NewAsync(dbmodels.New(platformDB), nil, slog.Default())
 	t.Cleanup(platformRecorder.Close)
-	platformAPI := platformapi.NewWithAsyncRecorder(platformDB, dbmodels.New(platformDB), slog.Default(), nil, nil, testutil.TokenManager(), platformRecorder, nil, login, mail)
+	platformAPI := platformapi.NewWithAsyncRecorder(platformDB, dbmodels.New(platformDB), slog.Default(), nil, nil, testutil.TokenManager(), platformRecorder, nil, login, mail, signin.VerifierConfig{})
 
 	mux := http.NewServeMux()
 	adminAPI.Register(mux)

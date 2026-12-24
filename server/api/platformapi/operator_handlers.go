@@ -2,9 +2,7 @@ package platformapi
 
 import (
 	"context"
-	"crypto/rand"
 	"database/sql"
-	"encoding/hex"
 	"errors"
 	"strings"
 	"time"
@@ -14,6 +12,7 @@ import (
 
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
+	"github.com/publira/publira/server/internal/credentialflow"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/dberr"
 	"github.com/publira/publira/server/internal/emailaddress"
@@ -149,14 +148,6 @@ func operatorRoleReason(previous, role string) string {
 		return "role=" + role
 	}
 	return "role=" + previous + "->" + role
-}
-
-func createOperatorPassword() (string, error) {
-	raw := make([]byte, 24)
-	if _, err := rand.Read(raw); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(raw), nil
 }
 
 func ensurePlatformSuperAdmin(role string) error {
@@ -376,14 +367,6 @@ func (s *platformServer) CreateOperator(
 	}
 
 	if !existing {
-		password, err := createOperatorPassword()
-		if err != nil {
-			return nil, s.internalError(ctx, "failed to create an initial operator password", err)
-		}
-		passwordHash, err := auth.HashPassword(password)
-		if err != nil {
-			return nil, s.internalError(ctx, "failed to hash an initial operator password", err)
-		}
 		userID, err := uuid.NewV7()
 		if err != nil {
 			return nil, s.internalError(ctx, "failed to generate an operator ID", err)
@@ -393,7 +376,7 @@ func (s *platformServer) CreateOperator(
 				ID:           userID,
 				PublicID:     publicID,
 				Email:        email,
-				PasswordHash: passwordHash,
+				PasswordHash: credentialflow.NoPlatformPassword,
 				Name:         name,
 			})
 		})
@@ -418,9 +401,9 @@ func (s *platformServer) CreateOperator(
 		return nil, s.internalDBError(ctx, "failed to create platform user role", err, "platform_user_id", user.ID.String())
 	}
 
-	// A new account's password is one nobody is told, so its mail carries the
-	// link that sets the first one. An account that already existed keeps the
-	// password it has, and is only told it can now sign in.
+	// A new account has no way to sign in, so its mail carries the link that
+	// sets a password or links a provider account. An account that already
+	// existed keeps the way it signs in, and is only told it can now do so.
 	if existing {
 		err = enqueuePlatformOperatorRoleGrantedEmail(ctx, txq, user.ID, roleID)
 	} else {

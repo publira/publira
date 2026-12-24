@@ -99,6 +99,12 @@ func seedEveryColumn(t *testing.T, pg *testutil.PostgresEnv, sealer encrypter) b
 
 	exec(t, db, `INSERT INTO platform_smtp_config (host, port, username, password_encrypted, encryption, from_address)
 		VALUES ('smtp.example.com', 587, 'mailer', $1, 'starttls', 'noreply@example.com')`, bs.seal(t, sealer, platform(secretcrypto.PurposePlatformSMTPPassword), "smtp-password"))
+	exec(t, db, `INSERT INTO platform_sign_in_config (google_client_id, google_client_secret_encrypted,
+			microsoft_client_id, microsoft_directory_id, microsoft_client_secret_encrypted)
+		VALUES ('123-web.apps.googleusercontent.com', $1,
+			'11111111-2222-3333-4444-555555555555', 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', $2)`,
+		bs.seal(t, sealer, platform(secretcrypto.PurposePlatformGoogleClientSecret), "google-client-secret"),
+		bs.seal(t, sealer, platform(secretcrypto.PurposePlatformMicrosoftClientSecret), "platform-microsoft-client-secret"))
 	exec(t, db, `INSERT INTO platform_storage_config (bucket, region, access_key_id, secret_access_key_encrypted)
 		VALUES ('publira', 'auto', 'access-key', $1)`, bs.seal(t, sealer, platform(secretcrypto.PurposePlatformStorageSecretKey), "storage-secret"))
 	exec(t, db, `INSERT INTO platform_search_config (engine, url, index_alias, username, password_encrypted,

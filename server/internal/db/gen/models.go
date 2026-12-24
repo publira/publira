@@ -979,6 +979,25 @@ type PlatformSearchConfig struct {
 	ServingResyncDue              bool           `json:"serving_resync_due"`
 }
 
+type PlatformSignInConfig struct {
+	Singleton                      bool           `json:"singleton"`
+	GoogleClientID                 sql.NullString `json:"google_client_id"`
+	GoogleClientSecretEncrypted    sql.NullString `json:"google_client_secret_encrypted"`
+	GoogleClientSecretHint         sql.NullString `json:"google_client_secret_hint"`
+	MicrosoftClientID              sql.NullString `json:"microsoft_client_id"`
+	MicrosoftDirectoryID           sql.NullString `json:"microsoft_directory_id"`
+	MicrosoftClientSecretEncrypted sql.NullString `json:"microsoft_client_secret_encrypted"`
+	MicrosoftClientSecretHint      sql.NullString `json:"microsoft_client_secret_hint"`
+	Revision                       int64          `json:"revision"`
+	CreatedAt                      time.Time      `json:"created_at"`
+	UpdatedAt                      time.Time      `json:"updated_at"`
+}
+
+type PlatformSignInNonce struct {
+	NonceHash string    `json:"nonce_hash"`
+	ExpiresAt time.Time `json:"expires_at"`
+}
+
 type PlatformSmtpConfig struct {
 	Singleton         bool           `json:"singleton"`
 	Host              string         `json:"host"`
@@ -1032,6 +1051,15 @@ type PlatformUserEmailChangeToken struct {
 	ExpiresAt               time.Time    `json:"expires_at"`
 	CompletedAt             sql.NullTime `json:"completed_at"`
 	CreatedAt               time.Time    `json:"created_at"`
+}
+
+type PlatformUserIdentity struct {
+	ID             uuid.UUID `json:"id"`
+	PlatformUserID uuid.UUID `json:"platform_user_id"`
+	Provider       string    `json:"provider"`
+	Subject        string    `json:"subject"`
+	EmailAtLink    string    `json:"email_at_link"`
+	CreatedAt      time.Time `json:"created_at"`
 }
 
 type PlatformUserMfaRecoveryCode struct {

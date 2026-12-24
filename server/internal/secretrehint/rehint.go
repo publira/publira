@@ -86,10 +86,11 @@ type Options struct {
 // table whose rows are keyed by a uuid. A text column holds one secret and its
 // hint; a jsonb one holds a document of field names to sealed values, beside
 // a document of the same names to hints, and names the provider whose
-// declaration says which of the fields are secret. Every table here belongs
-// to a tenant, which its tenant_id column names.
+// declaration says which of the fields are secret. A row belongs to the tenant
+// its tenant_id column names, except in a table of the platform's own.
 type column struct {
-	table    string
+	table string
+	// key is empty for a table that holds the platform's one row.
 	key      string
 	sealed   string
 	hint     string
@@ -106,6 +107,11 @@ type column struct {
 	secret func(provider, field string) bool
 }
 
+// platformRowKey is the key the platform's one row is read under, which has no
+// uuid of its own, and the tenant it belongs to: none, as
+// [secretcrypto.ForPlatform] has it.
+const platformRowKey = "'00000000-0000-0000-0000-000000000000'::uuid"
+
 func (c column) isDocument() bool {
 	return c.provider != ""
 }
@@ -115,6 +121,8 @@ func (c column) isDocument() bool {
 // first payment provider, which the trigger on tenant_payment_providers
 // writes again when that row's hints are.
 var columns = []column{
+	{table: "platform_sign_in_config", sealed: "google_client_secret_encrypted", hint: "google_client_secret_hint", purpose: secretcrypto.PurposePlatformGoogleClientSecret, derive: maskHint},
+	{table: "platform_sign_in_config", sealed: "microsoft_client_secret_encrypted", hint: "microsoft_client_secret_hint", purpose: secretcrypto.PurposePlatformMicrosoftClientSecret, derive: maskHint},
 	{table: "tenant_app_store_config", key: "tenant_id", sealed: "private_key_encrypted", hint: "private_key_hint", purpose: secretcrypto.PurposeAppStorePrivateKey, derive: privateKeyHint},
 	{table: "tenant_apple_sign_in_config", key: "tenant_id", sealed: "private_key_encrypted", hint: "private_key_hint", purpose: secretcrypto.PurposeAppleSignInPrivateKey, derive: privateKeyHint},
 	{table: "tenant_google_play_config", key: "tenant_id", sealed: "service_account_key_encrypted", hint: "service_account_key_hint", purpose: secretcrypto.PurposeGooglePlayServiceAccountKey, derive: serviceAccountKeyHint},
@@ -201,7 +209,10 @@ type row struct {
 
 func rehintColumn(ctx context.Context, db *sql.DB, opener Opener, opts Options, c column, report *Report) error {
 	table := pgx.Identifier{c.table}.Sanitize()
-	key := pgx.Identifier{c.key}.Sanitize()
+	key, tenant := platformRowKey, platformRowKey
+	if c.key != "" {
+		key, tenant = pgx.Identifier{c.key}.Sanitize(), "tenant_id"
+	}
 	sealed := pgx.Identifier{c.sealed}.Sanitize()
 	hint := pgx.Identifier{c.hint}.Sanitize()
 	provider := "''"
@@ -209,11 +220,11 @@ func rehintColumn(ctx context.Context, db *sql.DB, opener Opener, opts Options, 
 		provider = pgx.Identifier{c.provider}.Sanitize()
 	}
 	selectBatch := fmt.Sprintf(
-		`SELECT %[2]s::text AS row_key, tenant_id AS row_tenant, %[5]s::text AS row_provider, %[3]s::text AS row_sealed,
+		`SELECT %[2]s::text AS row_key, %[6]s AS row_tenant, %[5]s::text AS row_provider, %[3]s::text AS row_sealed,
 		        coalesce(%[4]s::text, '') AS row_hint FROM %[1]s
 		 WHERE ($1::uuid IS NULL OR %[2]s > $1::uuid) AND %[3]s IS NOT NULL
 		 ORDER BY %[2]s LIMIT $2`,
-		table, key, sealed, hint, provider)
+		table, key, sealed, hint, provider, tenant)
 	if !opts.DryRun {
 		selectBatch += " FOR UPDATE"
 	}

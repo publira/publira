@@ -192,9 +192,9 @@ func loadServerConfig(roles serverRoles) (serverConfig, error) {
 		return serverConfig{}, failed("failed to load config", err)
 	}
 	var cfg serverConfig
-	// The ID tokens of a sign-in provider are verified by the public API
-	// alone.
-	if roles.storefront {
+	// The ID tokens of a sign-in provider are verified by the public API, for a
+	// reader, and by the platform API, for an operator.
+	if roles.storefront || roles.platform {
 		idTokens, err := signin.VerifierConfigFromEnv()
 		if err != nil {
 			return serverConfig{}, failed("failed to load config", err)
@@ -359,7 +359,7 @@ func assembleServer(deps shared, cfg serverConfig, pools serverPools) (assembled
 
 	if pools.platform != nil {
 		platformRecorder := auditlog.NewAsync(dbmodels.New(pools.platform), nil, logger)
-		served.platform = platformapi.NewWithAsyncRecorder(pools.platform, dbmodels.New(pools.platform), logger, encryptor, smtpTester, tokens, platformRecorder, serviceTokens.platform, login, mail)
+		served.platform = platformapi.NewWithAsyncRecorder(pools.platform, dbmodels.New(pools.platform), logger, encryptor, smtpTester, tokens, platformRecorder, serviceTokens.platform, login, mail, cfg.idTokens)
 		drain = append(drain, platformRecorder.Shutdown)
 	}
 

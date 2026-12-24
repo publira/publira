@@ -13,6 +13,7 @@ import { PlatformPolicyService } from "../gen/publira/platform/v1/policy_pb.js";
 import { PlatformSearchSettingsService } from "../gen/publira/platform/v1/search_pb.js";
 import { PlatformSettingsService } from "../gen/publira/platform/v1/settings_pb.js";
 import { PlatformSetupService } from "../gen/publira/platform/v1/setup_pb.js";
+import { PlatformSignInSettingsService } from "../gen/publira/platform/v1/sign_in_pb.js";
 import { PlatformStorageSettingsService } from "../gen/publira/platform/v1/storage_pb.js";
 import { PlatformTenantService } from "../gen/publira/platform/v1/tenant_pb.js";
 import { PlatformUserService } from "../gen/publira/platform/v1/user_pb.js";
@@ -42,6 +43,7 @@ export interface PlatformApiClient {
   searchSettings: Client<typeof PlatformSearchSettingsService>;
   settings: Client<typeof PlatformSettingsService>;
   setup: Client<typeof PlatformSetupService>;
+  signInSettings: Client<typeof PlatformSignInSettingsService>;
   storageSettings: Client<typeof PlatformStorageSettingsService>;
   tenants: Client<typeof PlatformTenantService>;
   users: Client<typeof PlatformUserService>;
@@ -98,6 +100,10 @@ export const createPlatformApiClient = (
     ),
     settings: createClient(PlatformSettingsService, transportInstance),
     setup: createClient(PlatformSetupService, transportInstance),
+    signInSettings: createClient(
+      PlatformSignInSettingsService,
+      transportInstance
+    ),
     storageSettings: createClient(
       PlatformStorageSettingsService,
       transportInstance

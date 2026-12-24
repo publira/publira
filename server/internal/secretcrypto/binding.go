@@ -18,6 +18,8 @@ const (
 	PurposePlatformStorageSecretKey         Purpose = "platform_storage_config.secret_access_key_encrypted"
 	PurposePlatformStorageServiceAccountKey Purpose = "platform_storage_config.service_account_key_encrypted"
 	PurposePlatformWebPushPrivateKey        Purpose = "platform_webpush_config.vapid_private_key_encrypted"
+	PurposePlatformGoogleClientSecret       Purpose = "platform_sign_in_config.google_client_secret_encrypted"
+	PurposePlatformMicrosoftClientSecret    Purpose = "platform_sign_in_config.microsoft_client_secret_encrypted"
 	PurposePlatformOperatorTOTP             Purpose = "platform_user_mfa_totp.secret_encrypted"
 	PurposeTenantSMTPPassword               Purpose = "tenant_smtp_config.password_encrypted"
 	PurposeAppStorePrivateKey               Purpose = "tenant_app_store_config.private_key_encrypted"

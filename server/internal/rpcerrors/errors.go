@@ -121,9 +121,13 @@ const (
 	// than one file is read with, with the bound in its max_rows metadata.
 	ReasonExportTooLarge = "EXPORT_TOO_LARGE"
 	// ReasonIdentityLinkedToAnotherAccount refuses linking a provider account
-	// that signs in to another reader of the tenant.
+	// that signs in to another reader of the tenant, or another operator.
 	ReasonIdentityLinkedToAnotherAccount = "IDENTITY_LINKED_TO_ANOTHER_ACCOUNT"
-	ReasonInvitationCanceled             = "INVITATION_CANCELED"
+	// ReasonIdentityNotLinked refuses a Platform Console sign-in with a
+	// provider account that no active operator with a role has linked. It does
+	// not tell the cases apart.
+	ReasonIdentityNotLinked  = "IDENTITY_NOT_LINKED"
+	ReasonInvitationCanceled = "INVITATION_CANCELED"
 	// The refusals of deleting a label something refers to, one per kind of
 	// reference: a series under it, a subscription plan whose scope names it,
 	// and a promotion code for it that is live or that someone used.
@@ -172,7 +176,7 @@ const (
 	ReasonPaymentWebhookMalformedNotification  = "PAYMENT_WEBHOOK_MALFORMED_NOTIFICATION"
 	ReasonPaymentWebhookCheckoutTenantMismatch = "PAYMENT_WEBHOOK_CHECKOUT_TENANT_MISMATCH"
 	// ReasonProviderAlreadyLinked refuses linking a provider account to a
-	// reader who has an account of that provider linked already.
+	// reader or an operator who has an account of that provider linked already.
 	ReasonProviderAlreadyLinked = "PROVIDER_ALREADY_LINKED"
 	// ReasonReaderIconNotAllowed refuses a reader's icon change the tenant's
 	// reader icon policy does not allow: an upload under any policy but

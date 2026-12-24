@@ -147,10 +147,7 @@ func TestServerServesTheConsoleRoles(t *testing.T) {
 		"PUBLIRA_PUBLIC_DB_URL":   unreachableDBURL("publira_public"),
 		"PUBLIRA_ADMIN_DB_URL":    pg.AdminURL,
 		"PUBLIRA_PLATFORM_DB_URL": pg.PlatformURL,
-		// The public API alone verifies a sign-in provider's ID tokens, so a
-		// value it would refuse is not read here.
-		"PUBLIRA_SIGN_IN_APPLE_KEYS_URL": "not a url",
-		"PUBLIRA_PUBLIC_API_ADDR":        anyLoopbackPort,
+		"PUBLIRA_PUBLIC_API_ADDR": anyLoopbackPort,
 	}, revalidationWithoutPlatformConsole()), "server", "--role", "admin,platform")
 	base := listenerURL(t, p, "server")
 	p.WaitReady(t, base+"/readyz")
@@ -168,6 +165,32 @@ func TestServerServesTheConsoleRoles(t *testing.T) {
 			t.Fatalf("output does not report %q:\n%s", want, out)
 		}
 	}
+	if code := p.Stop(t); code != 0 {
+		t.Fatalf("exit code after SIGTERM = %d, want 0; output:\n%s", code, p.Output())
+	}
+}
+
+func TestServerServesTheAdminRoleAlone(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+
+	p := testutil.StartMain(t, testutil.Env(testutil.DeploymentSecrets(), map[string]string{
+		"PUBLIRA_PUBLIC_DB_URL":   unreachableDBURL("publira_public"),
+		"PUBLIRA_ADMIN_DB_URL":    pg.AdminURL,
+		"PUBLIRA_PLATFORM_DB_URL": unreachableDBURL("publira_platform"),
+		// The public and the platform API verify a sign-in provider's ID
+		// tokens, so a value they would refuse is not read here.
+		"PUBLIRA_SIGN_IN_APPLE_KEYS_URL": "not a url",
+		"PUBLIRA_PUBLIC_API_ADDR":        anyLoopbackPort,
+	}, revalidationWithoutPlatformConsole()), "server", "--role", "admin")
+	base := listenerURL(t, p, "server")
+	p.WaitReady(t, base+"/readyz")
+	assertReadyChecks(t, base+"/readyz", "db.admin")
+
+	assertRouteRegistered(t, base, "/rpc/publira.v1.CatalogService/ListPublishedSeries", false)
+	assertRouteRegistered(t, base, "/rpc/publira.admin.v1.AdminSeriesService/ListSeries", true)
+	assertRouteRegistered(t, base, "/rpc/publira.platform.v1.PlatformTenantService/ListTenants", false)
+
 	if code := p.Stop(t); code != 0 {
 		t.Fatalf("exit code after SIGTERM = %d, want 0; output:\n%s", code, p.Output())
 	}

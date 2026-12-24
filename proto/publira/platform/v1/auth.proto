@@ -65,8 +65,10 @@ message PlatformAuthServiceGetMfaStatusResponse {
   bool enabled = 1;
   string enabled_at = 2;
   int32 remaining_recovery_codes = 3;
-  // The platform policy requires MFA of every operator. With enabled false,
-  // the console has to send the operator to enrollment before anything else.
+  // The platform policy requires MFA of every operator who signs in with a
+  // password. Login holds an operator with enabled false at enrollment, so a
+  // session without a factor is one a provider sign-in began, or one from
+  // before the requirement.
   bool required = 4;
 }
 
@@ -133,6 +135,10 @@ message PlatformAuthServiceVerifyPasswordResetTokenRequest {
 
 message PlatformAuthServiceVerifyPasswordResetTokenResponse {
   bool valid = 1;
+  // Whether SetUpSignInWithIdToken takes the link in place of
+  // ConfirmPasswordReset: true for a valid link to an account that has never
+  // been given a way to sign in, as an operator just added has not.
+  bool accepts_id_token = 2;
 }
 
 message PlatformAuthServiceConfirmPasswordResetRequest {
@@ -150,7 +156,9 @@ message PlatformAuthServiceConfirmPasswordResetResponse {
 message PlatformAuthServiceChangePasswordRequest {
   // A wrong one is invalid_argument on this field, and spends the operator's
   // step-up allowance, the one RequestEmailChange spends. Past the allowance
-  // the RPC is resource_exhausted, the right password included.
+  // the RPC is resource_exhausted, the right password included. An operator
+  // without a password has none to send, and sets the first one through
+  // RequestPasswordReset.
   string current_password = 1;
   // A password of fewer than 8 characters is invalid_argument on this field,
   // with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
@@ -169,6 +177,8 @@ message PlatformAuthServiceChangePasswordResponse {
 message PlatformAuthServiceRequestEmailChangeRequest {
   string current_email = 1;
   string new_email = 2;
+  // An operator without a password sets one through RequestPasswordReset
+  // first.
   string current_password = 3;
 }
 
@@ -195,17 +205,23 @@ message PlatformAuthServiceConfirmEmailChangeResponse {
 }
 
 // Proof, on top of the session, that the operator is the one using it.
-// Exactly one of the two is sent.
+// Exactly one of the three is sent.
 message PlatformAuthServiceReauthenticateRequest {
   // The operator's password. A wrong one is invalid_argument on this field,
-  // and spends the operator's step-up allowance, the one ChangePassword and
-  // RequestEmailChange spend.
+  // and spends the operator's step-up allowance, the one ChangePassword,
+  // RequestEmailChange, LinkIdentity, and UnlinkIdentity spend.
   string password = 1;
   // A code from the authenticator, or one of the recovery codes, as
   // VerifyMfa takes it, for an operator who holds an authenticator:
   // failed_precondition for one who holds none. A recovery code is spent, and
   // a refused code counts toward the same lock a refused sign-in does.
   string code = 2;
+  // A fresh sign-in to a provider account linked to the operator. One that
+  // does not verify, or is of another account, is invalid_argument on
+  // identity.id_token, one of a provider with nothing linked on
+  // identity.provider, and a nonce used before on identity.nonce, so that the
+  // console does not mistake any of them for the end of its session.
+  PlatformAuthServiceIdToken identity = 3;
 }
 
 message PlatformAuthServiceReauthenticateResponse {
@@ -214,6 +230,118 @@ message PlatformAuthServiceReauthenticateResponse {
   // them only beside the session it was issued on, and until its expires_at.
   publira.types.v1.AccessToken step_up_token = 1;
 }
+
+// A provider an operator signs in to the console with.
+enum IdentityProvider {
+  IDENTITY_PROVIDER_UNSPECIFIED = 0;
+  IDENTITY_PROVIDER_GOOGLE = 1;
+  // A work or school account of the directory the platform registered,
+  // recognized by the tid and oid claims of its ID token.
+  IDENTITY_PROVIDER_MICROSOFT = 2;
+}
+
+// A fresh sign-in to a provider account.
+message PlatformAuthServiceIdToken {
+  IdentityProvider provider = 1;
+  // The ID token the provider issued to the client ListSignInProviders answers
+  // for it. A Microsoft token of another directory than the registered one is
+  // refused as one that does not verify.
+  string id_token = 2;
+  // The nonce the console asked the provider to put in the token. Each is
+  // accepted once.
+  string nonce = 3;
+}
+
+message PlatformAuthServiceListSignInProvidersRequest {}
+
+// What the console begins a sign-in with, all of it public.
+message PlatformAuthServiceSignInProvider {
+  IdentityProvider provider = 1;
+  string client_id = 2;
+  // The Microsoft directory (tenant) ID, whose authorization endpoint the
+  // sign-in goes to. Empty for Google.
+  string directory_id = 3;
+}
+
+message PlatformAuthServiceListSignInProvidersResponse {
+  // The providers the platform has a client for, and no others.
+  repeated PlatformAuthServiceSignInProvider providers = 1;
+}
+
+message PlatformAuthServiceLoginWithIdTokenRequest {
+  // failed_precondition for a provider the platform has no client for, and
+  // unauthenticated for a token that does not verify or a nonce used before.
+  PlatformAuthServiceIdToken identity = 1;
+}
+
+message PlatformAuthServiceLoginWithIdTokenResponse {
+  publira.types.v1.User user = 1;
+  publira.types.v1.AccessToken access_token = 2;
+}
+
+message PlatformAuthServiceSetUpSignInWithIdTokenRequest {
+  // The token of the link mailed to the operator, as ConfirmPasswordReset
+  // takes it: not_found for one nobody issued, and failed_precondition for one
+  // that has expired or been used, or whose account already has a password or
+  // a linked provider.
+  string token = 1;
+  // The provider account to link, refused as LoginWithIdToken refuses it, and
+  // failed_precondition with the reason IDENTITY_LINKED_TO_ANOTHER_ACCOUNT for
+  // one that signs in to another operator. Its address need not be the
+  // operator's.
+  PlatformAuthServiceIdToken identity = 2;
+}
+
+message PlatformAuthServiceSetUpSignInWithIdTokenResponse {}
+
+// A provider account linked to the signed-in operator.
+message PlatformAuthServiceLinkedIdentity {
+  IdentityProvider provider = 1;
+  // The address the provider's token carried when the account was linked.
+  // Empty where it carried none, as a Microsoft account may have none.
+  string email = 2;
+  // RFC 3339.
+  string linked_at = 3;
+}
+
+message PlatformAuthServiceListMyIdentitiesRequest {}
+
+message PlatformAuthServiceListMyIdentitiesResponse {
+  repeated PlatformAuthServiceLinkedIdentity identities = 1;
+  // False for an operator set up through a provider who has set no password
+  // since. Such an operator keeps one linked provider.
+  bool has_password = 2;
+}
+
+message PlatformAuthServiceLinkIdentityRequest {
+  // The provider account to link. One that does not verify is invalid_argument
+  // on identity.id_token, and a nonce used before on identity.nonce.
+  PlatformAuthServiceIdToken identity = 1;
+  // Proof that the operator is the one using the session, exactly one of the
+  // three, as ReauthenticateRequest takes them. A confirmation is of a
+  // provider account linked already.
+  string password = 2;
+  string code = 3;
+  PlatformAuthServiceIdToken confirmation = 4;
+}
+
+message PlatformAuthServiceLinkIdentityResponse {
+  PlatformAuthServiceLinkedIdentity identity = 1;
+}
+
+message PlatformAuthServiceUnlinkIdentityRequest {
+  // not_found where the operator has no account of this provider linked, and
+  // failed_precondition where it is the last way an operator without a
+  // password signs in.
+  IdentityProvider provider = 1;
+  // Proof, exactly one of the three, as in LinkIdentityRequest. A confirmation
+  // may be of the account being unlinked.
+  string password = 2;
+  string code = 3;
+  PlatformAuthServiceIdToken confirmation = 4;
+}
+
+message PlatformAuthServiceUnlinkIdentityResponse {}
 
 message PlatformAuthServiceGetMeRequest {}
 
@@ -249,8 +377,29 @@ service PlatformAuthService {
   rpc VerifyEmailChangeToken(PlatformAuthServiceVerifyEmailChangeTokenRequest) returns (PlatformAuthServiceVerifyEmailChangeTokenResponse) {}
   rpc ConfirmEmailChange(PlatformAuthServiceConfirmEmailChangeRequest) returns (PlatformAuthServiceConfirmEmailChangeResponse) {}
   rpc GetMe(PlatformAuthServiceGetMeRequest) returns (PlatformAuthServiceGetMeResponse) {}
-  // Exchanges the signed-in operator's password, or a code from their
-  // authenticator, for the step-up token the RPCs that say "Requires a recent
+  // The providers the sign-in screen offers.
+  rpc ListSignInProviders(PlatformAuthServiceListSignInProvidersRequest) returns (PlatformAuthServiceListSignInProvidersResponse) {}
+  // Signs in the operator a provider account is linked to. It asks for no
+  // second factor of the console's own, whatever the operator holds and the
+  // platform policy requires: the provider's own sign-in is where the
+  // organization asks for one. It creates no account and links none, so a
+  // provider account no active operator with a role has linked is
+  // failed_precondition with the ErrorInfo reason IDENTITY_NOT_LINKED.
+  rpc LoginWithIdToken(PlatformAuthServiceLoginWithIdTokenRequest) returns (PlatformAuthServiceLoginWithIdTokenResponse) {}
+  // Links a provider account to an operator who has just been added, in place
+  // of ConfirmPasswordReset setting a password, and spends the mailed link. The
+  // account is left without a password.
+  rpc SetUpSignInWithIdToken(PlatformAuthServiceSetUpSignInWithIdTokenRequest) returns (PlatformAuthServiceSetUpSignInWithIdTokenResponse) {}
+  rpc ListMyIdentities(PlatformAuthServiceListMyIdentitiesRequest) returns (PlatformAuthServiceListMyIdentitiesResponse) {}
+  // Links a provider account to the signed-in operator, one per provider.
+  // failed_precondition with the ErrorInfo reason PROVIDER_ALREADY_LINKED for a
+  // provider linked already, and IDENTITY_LINKED_TO_ANOTHER_ACCOUNT for a
+  // provider account that signs in to another operator.
+  rpc LinkIdentity(PlatformAuthServiceLinkIdentityRequest) returns (PlatformAuthServiceLinkIdentityResponse) {}
+  rpc UnlinkIdentity(PlatformAuthServiceUnlinkIdentityRequest) returns (PlatformAuthServiceUnlinkIdentityResponse) {}
+  // Exchanges the signed-in operator's password, a code from their
+  // authenticator, or a fresh sign-in to a provider account linked to them,
+  // for the step-up token the RPCs that say "Requires a recent
   // re-authentication" ask for. Those refuse a request without a valid one
   // with permission_denied and the ErrorInfo reason REAUTHENTICATION_REQUIRED,
   // which the console answers by asking the operator for this proof and

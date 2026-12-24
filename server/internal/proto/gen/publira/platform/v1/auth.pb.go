@@ -76,6 +76,58 @@ func (MfaChallengeKind) EnumDescriptor() ([]byte, []int) {
 	return file_publira_platform_v1_auth_proto_rawDescGZIP(), []int{0}
 }
 
+// A provider an operator signs in to the console with.
+type IdentityProvider int32
+
+const (
+	IdentityProvider_IDENTITY_PROVIDER_UNSPECIFIED IdentityProvider = 0
+	IdentityProvider_IDENTITY_PROVIDER_GOOGLE      IdentityProvider = 1
+	// A work or school account of the directory the platform registered,
+	// recognized by the tid and oid claims of its ID token.
+	IdentityProvider_IDENTITY_PROVIDER_MICROSOFT IdentityProvider = 2
+)
+
+// Enum value maps for IdentityProvider.
+var (
+	IdentityProvider_name = map[int32]string{
+		0: "IDENTITY_PROVIDER_UNSPECIFIED",
+		1: "IDENTITY_PROVIDER_GOOGLE",
+		2: "IDENTITY_PROVIDER_MICROSOFT",
+	}
+	IdentityProvider_value = map[string]int32{
+		"IDENTITY_PROVIDER_UNSPECIFIED": 0,
+		"IDENTITY_PROVIDER_GOOGLE":      1,
+		"IDENTITY_PROVIDER_MICROSOFT":   2,
+	}
+)
+
+func (x IdentityProvider) Enum() *IdentityProvider {
+	p := new(IdentityProvider)
+	*p = x
+	return p
+}
+
+func (x IdentityProvider) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (IdentityProvider) Descriptor() protoreflect.EnumDescriptor {
+	return file_publira_platform_v1_auth_proto_enumTypes[1].Descriptor()
+}
+
+func (IdentityProvider) Type() protoreflect.EnumType {
+	return &file_publira_platform_v1_auth_proto_enumTypes[1]
+}
+
+func (x IdentityProvider) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use IdentityProvider.Descriptor instead.
+func (IdentityProvider) EnumDescriptor() ([]byte, []int) {
+	return file_publira_platform_v1_auth_proto_rawDescGZIP(), []int{1}
+}
+
 type PlatformAuthServiceLoginRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Email    string                 `protobuf:"bytes,1,opt,name=email,proto3" json:"email,omitempty"`
@@ -436,8 +488,10 @@ type PlatformAuthServiceGetMfaStatusResponse struct {
 	Enabled                bool                   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
 	EnabledAt              string                 `protobuf:"bytes,2,opt,name=enabled_at,json=enabledAt,proto3" json:"enabled_at,omitempty"`
 	RemainingRecoveryCodes int32                  `protobuf:"varint,3,opt,name=remaining_recovery_codes,json=remainingRecoveryCodes,proto3" json:"remaining_recovery_codes,omitempty"`
-	// The platform policy requires MFA of every operator. With enabled false,
-	// the console has to send the operator to enrollment before anything else.
+	// The platform policy requires MFA of every operator who signs in with a
+	// password. Login holds an operator with enabled false at enrollment, so a
+	// session without a factor is one a provider sign-in began, or one from
+	// before the requirement.
 	Required      bool `protobuf:"varint,4,opt,name=required,proto3" json:"required,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1099,10 +1153,14 @@ func (x *PlatformAuthServiceVerifyPasswordResetTokenRequest) GetToken() string {
 }
 
 type PlatformAuthServiceVerifyPasswordResetTokenResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Valid         bool                   `protobuf:"varint,1,opt,name=valid,proto3" json:"valid,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Valid bool                   `protobuf:"varint,1,opt,name=valid,proto3" json:"valid,omitempty"`
+	// Whether SetUpSignInWithIdToken takes the link in place of
+	// ConfirmPasswordReset: true for a valid link to an account that has never
+	// been given a way to sign in, as an operator just added has not.
+	AcceptsIdToken bool `protobuf:"varint,2,opt,name=accepts_id_token,json=acceptsIdToken,proto3" json:"accepts_id_token,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *PlatformAuthServiceVerifyPasswordResetTokenResponse) Reset() {
@@ -1138,6 +1196,13 @@ func (*PlatformAuthServiceVerifyPasswordResetTokenResponse) Descriptor() ([]byte
 func (x *PlatformAuthServiceVerifyPasswordResetTokenResponse) GetValid() bool {
 	if x != nil {
 		return x.Valid
+	}
+	return false
+}
+
+func (x *PlatformAuthServiceVerifyPasswordResetTokenResponse) GetAcceptsIdToken() bool {
+	if x != nil {
+		return x.AcceptsIdToken
 	}
 	return false
 }
@@ -1245,7 +1310,9 @@ type PlatformAuthServiceChangePasswordRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A wrong one is invalid_argument on this field, and spends the operator's
 	// step-up allowance, the one RequestEmailChange spends. Past the allowance
-	// the RPC is resource_exhausted, the right password included.
+	// the RPC is resource_exhausted, the right password included. An operator
+	// without a password has none to send, and sets the first one through
+	// RequestPasswordReset.
 	CurrentPassword string `protobuf:"bytes,1,opt,name=current_password,json=currentPassword,proto3" json:"current_password,omitempty"`
 	// A password of fewer than 8 characters is invalid_argument on this field,
 	// with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
@@ -1348,10 +1415,12 @@ func (x *PlatformAuthServiceChangePasswordResponse) GetAccessToken() *v1.AccessT
 }
 
 type PlatformAuthServiceRequestEmailChangeRequest struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	CurrentEmail    string                 `protobuf:"bytes,1,opt,name=current_email,json=currentEmail,proto3" json:"current_email,omitempty"`
-	NewEmail        string                 `protobuf:"bytes,2,opt,name=new_email,json=newEmail,proto3" json:"new_email,omitempty"`
-	CurrentPassword string                 `protobuf:"bytes,3,opt,name=current_password,json=currentPassword,proto3" json:"current_password,omitempty"`
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	CurrentEmail string                 `protobuf:"bytes,1,opt,name=current_email,json=currentEmail,proto3" json:"current_email,omitempty"`
+	NewEmail     string                 `protobuf:"bytes,2,opt,name=new_email,json=newEmail,proto3" json:"new_email,omitempty"`
+	// An operator without a password sets one through RequestPasswordReset
+	// first.
+	CurrentPassword string `protobuf:"bytes,3,opt,name=current_password,json=currentPassword,proto3" json:"current_password,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -1644,18 +1713,24 @@ func (x *PlatformAuthServiceConfirmEmailChangeResponse) GetPendingConfirmationFo
 }
 
 // Proof, on top of the session, that the operator is the one using it.
-// Exactly one of the two is sent.
+// Exactly one of the three is sent.
 type PlatformAuthServiceReauthenticateRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The operator's password. A wrong one is invalid_argument on this field,
-	// and spends the operator's step-up allowance, the one ChangePassword and
-	// RequestEmailChange spend.
+	// and spends the operator's step-up allowance, the one ChangePassword,
+	// RequestEmailChange, LinkIdentity, and UnlinkIdentity spend.
 	Password string `protobuf:"bytes,1,opt,name=password,proto3" json:"password,omitempty"`
 	// A code from the authenticator, or one of the recovery codes, as
 	// VerifyMfa takes it, for an operator who holds an authenticator:
 	// failed_precondition for one who holds none. A recovery code is spent, and
 	// a refused code counts toward the same lock a refused sign-in does.
-	Code          string `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
+	Code string `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
+	// A fresh sign-in to a provider account linked to the operator. One that
+	// does not verify, or is of another account, is invalid_argument on
+	// identity.id_token, one of a provider with nothing linked on
+	// identity.provider, and a nonce used before on identity.nonce, so that the
+	// console does not mistake any of them for the end of its session.
+	Identity      *PlatformAuthServiceIdToken `protobuf:"bytes,3,opt,name=identity,proto3" json:"identity,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1702,6 +1777,13 @@ func (x *PlatformAuthServiceReauthenticateRequest) GetCode() string {
 		return x.Code
 	}
 	return ""
+}
+
+func (x *PlatformAuthServiceReauthenticateRequest) GetIdentity() *PlatformAuthServiceIdToken {
+	if x != nil {
+		return x.Identity
+	}
+	return nil
 }
 
 type PlatformAuthServiceReauthenticateResponse struct {
@@ -1751,6 +1833,790 @@ func (x *PlatformAuthServiceReauthenticateResponse) GetStepUpToken() *v1.AccessT
 	return nil
 }
 
+// A fresh sign-in to a provider account.
+type PlatformAuthServiceIdToken struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Provider IdentityProvider       `protobuf:"varint,1,opt,name=provider,proto3,enum=publira.platform.v1.IdentityProvider" json:"provider,omitempty"`
+	// The ID token the provider issued to the client ListSignInProviders answers
+	// for it. A Microsoft token of another directory than the registered one is
+	// refused as one that does not verify.
+	IdToken string `protobuf:"bytes,2,opt,name=id_token,json=idToken,proto3" json:"id_token,omitempty"`
+	// The nonce the console asked the provider to put in the token. Each is
+	// accepted once.
+	Nonce         string `protobuf:"bytes,3,opt,name=nonce,proto3" json:"nonce,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlatformAuthServiceIdToken) Reset() {
+	*x = PlatformAuthServiceIdToken{}
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlatformAuthServiceIdToken) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlatformAuthServiceIdToken) ProtoMessage() {}
+
+func (x *PlatformAuthServiceIdToken) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlatformAuthServiceIdToken.ProtoReflect.Descriptor instead.
+func (*PlatformAuthServiceIdToken) Descriptor() ([]byte, []int) {
+	return file_publira_platform_v1_auth_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *PlatformAuthServiceIdToken) GetProvider() IdentityProvider {
+	if x != nil {
+		return x.Provider
+	}
+	return IdentityProvider_IDENTITY_PROVIDER_UNSPECIFIED
+}
+
+func (x *PlatformAuthServiceIdToken) GetIdToken() string {
+	if x != nil {
+		return x.IdToken
+	}
+	return ""
+}
+
+func (x *PlatformAuthServiceIdToken) GetNonce() string {
+	if x != nil {
+		return x.Nonce
+	}
+	return ""
+}
+
+type PlatformAuthServiceListSignInProvidersRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlatformAuthServiceListSignInProvidersRequest) Reset() {
+	*x = PlatformAuthServiceListSignInProvidersRequest{}
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlatformAuthServiceListSignInProvidersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlatformAuthServiceListSignInProvidersRequest) ProtoMessage() {}
+
+func (x *PlatformAuthServiceListSignInProvidersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlatformAuthServiceListSignInProvidersRequest.ProtoReflect.Descriptor instead.
+func (*PlatformAuthServiceListSignInProvidersRequest) Descriptor() ([]byte, []int) {
+	return file_publira_platform_v1_auth_proto_rawDescGZIP(), []int{34}
+}
+
+// What the console begins a sign-in with, all of it public.
+type PlatformAuthServiceSignInProvider struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Provider IdentityProvider       `protobuf:"varint,1,opt,name=provider,proto3,enum=publira.platform.v1.IdentityProvider" json:"provider,omitempty"`
+	ClientId string                 `protobuf:"bytes,2,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
+	// The Microsoft directory (tenant) ID, whose authorization endpoint the
+	// sign-in goes to. Empty for Google.
+	DirectoryId   string `protobuf:"bytes,3,opt,name=directory_id,json=directoryId,proto3" json:"directory_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlatformAuthServiceSignInProvider) Reset() {
+	*x = PlatformAuthServiceSignInProvider{}
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlatformAuthServiceSignInProvider) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlatformAuthServiceSignInProvider) ProtoMessage() {}
+
+func (x *PlatformAuthServiceSignInProvider) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlatformAuthServiceSignInProvider.ProtoReflect.Descriptor instead.
+func (*PlatformAuthServiceSignInProvider) Descriptor() ([]byte, []int) {
+	return file_publira_platform_v1_auth_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *PlatformAuthServiceSignInProvider) GetProvider() IdentityProvider {
+	if x != nil {
+		return x.Provider
+	}
+	return IdentityProvider_IDENTITY_PROVIDER_UNSPECIFIED
+}
+
+func (x *PlatformAuthServiceSignInProvider) GetClientId() string {
+	if x != nil {
+		return x.ClientId
+	}
+	return ""
+}
+
+func (x *PlatformAuthServiceSignInProvider) GetDirectoryId() string {
+	if x != nil {
+		return x.DirectoryId
+	}
+	return ""
+}
+
+type PlatformAuthServiceListSignInProvidersResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The providers the platform has a client for, and no others.
+	Providers     []*PlatformAuthServiceSignInProvider `protobuf:"bytes,1,rep,name=providers,proto3" json:"providers,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlatformAuthServiceListSignInProvidersResponse) Reset() {
+	*x = PlatformAuthServiceListSignInProvidersResponse{}
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlatformAuthServiceListSignInProvidersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlatformAuthServiceListSignInProvidersResponse) ProtoMessage() {}
+
+func (x *PlatformAuthServiceListSignInProvidersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlatformAuthServiceListSignInProvidersResponse.ProtoReflect.Descriptor instead.
+func (*PlatformAuthServiceListSignInProvidersResponse) Descriptor() ([]byte, []int) {
+	return file_publira_platform_v1_auth_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *PlatformAuthServiceListSignInProvidersResponse) GetProviders() []*PlatformAuthServiceSignInProvider {
+	if x != nil {
+		return x.Providers
+	}
+	return nil
+}
+
+type PlatformAuthServiceLoginWithIdTokenRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// failed_precondition for a provider the platform has no client for, and
+	// unauthenticated for a token that does not verify or a nonce used before.
+	Identity      *PlatformAuthServiceIdToken `protobuf:"bytes,1,opt,name=identity,proto3" json:"identity,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlatformAuthServiceLoginWithIdTokenRequest) Reset() {
+	*x = PlatformAuthServiceLoginWithIdTokenRequest{}
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlatformAuthServiceLoginWithIdTokenRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlatformAuthServiceLoginWithIdTokenRequest) ProtoMessage() {}
+
+func (x *PlatformAuthServiceLoginWithIdTokenRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlatformAuthServiceLoginWithIdTokenRequest.ProtoReflect.Descriptor instead.
+func (*PlatformAuthServiceLoginWithIdTokenRequest) Descriptor() ([]byte, []int) {
+	return file_publira_platform_v1_auth_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *PlatformAuthServiceLoginWithIdTokenRequest) GetIdentity() *PlatformAuthServiceIdToken {
+	if x != nil {
+		return x.Identity
+	}
+	return nil
+}
+
+type PlatformAuthServiceLoginWithIdTokenResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	User          *v1.User               `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
+	AccessToken   *v1.AccessToken        `protobuf:"bytes,2,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlatformAuthServiceLoginWithIdTokenResponse) Reset() {
+	*x = PlatformAuthServiceLoginWithIdTokenResponse{}
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlatformAuthServiceLoginWithIdTokenResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlatformAuthServiceLoginWithIdTokenResponse) ProtoMessage() {}
+
+func (x *PlatformAuthServiceLoginWithIdTokenResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlatformAuthServiceLoginWithIdTokenResponse.ProtoReflect.Descriptor instead.
+func (*PlatformAuthServiceLoginWithIdTokenResponse) Descriptor() ([]byte, []int) {
+	return file_publira_platform_v1_auth_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *PlatformAuthServiceLoginWithIdTokenResponse) GetUser() *v1.User {
+	if x != nil {
+		return x.User
+	}
+	return nil
+}
+
+func (x *PlatformAuthServiceLoginWithIdTokenResponse) GetAccessToken() *v1.AccessToken {
+	if x != nil {
+		return x.AccessToken
+	}
+	return nil
+}
+
+type PlatformAuthServiceSetUpSignInWithIdTokenRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The token of the link mailed to the operator, as ConfirmPasswordReset
+	// takes it: not_found for one nobody issued, and failed_precondition for one
+	// that has expired or been used, or whose account already has a password or
+	// a linked provider.
+	Token string `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	// The provider account to link, refused as LoginWithIdToken refuses it, and
+	// failed_precondition with the reason IDENTITY_LINKED_TO_ANOTHER_ACCOUNT for
+	// one that signs in to another operator. Its address need not be the
+	// operator's.
+	Identity      *PlatformAuthServiceIdToken `protobuf:"bytes,2,opt,name=identity,proto3" json:"identity,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlatformAuthServiceSetUpSignInWithIdTokenRequest) Reset() {
+	*x = PlatformAuthServiceSetUpSignInWithIdTokenRequest{}
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlatformAuthServiceSetUpSignInWithIdTokenRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlatformAuthServiceSetUpSignInWithIdTokenRequest) ProtoMessage() {}
+
+func (x *PlatformAuthServiceSetUpSignInWithIdTokenRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlatformAuthServiceSetUpSignInWithIdTokenRequest.ProtoReflect.Descriptor instead.
+func (*PlatformAuthServiceSetUpSignInWithIdTokenRequest) Descriptor() ([]byte, []int) {
+	return file_publira_platform_v1_auth_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *PlatformAuthServiceSetUpSignInWithIdTokenRequest) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+func (x *PlatformAuthServiceSetUpSignInWithIdTokenRequest) GetIdentity() *PlatformAuthServiceIdToken {
+	if x != nil {
+		return x.Identity
+	}
+	return nil
+}
+
+type PlatformAuthServiceSetUpSignInWithIdTokenResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlatformAuthServiceSetUpSignInWithIdTokenResponse) Reset() {
+	*x = PlatformAuthServiceSetUpSignInWithIdTokenResponse{}
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlatformAuthServiceSetUpSignInWithIdTokenResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlatformAuthServiceSetUpSignInWithIdTokenResponse) ProtoMessage() {}
+
+func (x *PlatformAuthServiceSetUpSignInWithIdTokenResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlatformAuthServiceSetUpSignInWithIdTokenResponse.ProtoReflect.Descriptor instead.
+func (*PlatformAuthServiceSetUpSignInWithIdTokenResponse) Descriptor() ([]byte, []int) {
+	return file_publira_platform_v1_auth_proto_rawDescGZIP(), []int{40}
+}
+
+// A provider account linked to the signed-in operator.
+type PlatformAuthServiceLinkedIdentity struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Provider IdentityProvider       `protobuf:"varint,1,opt,name=provider,proto3,enum=publira.platform.v1.IdentityProvider" json:"provider,omitempty"`
+	// The address the provider's token carried when the account was linked.
+	// Empty where it carried none, as a Microsoft account may have none.
+	Email string `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
+	// RFC 3339.
+	LinkedAt      string `protobuf:"bytes,3,opt,name=linked_at,json=linkedAt,proto3" json:"linked_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlatformAuthServiceLinkedIdentity) Reset() {
+	*x = PlatformAuthServiceLinkedIdentity{}
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlatformAuthServiceLinkedIdentity) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlatformAuthServiceLinkedIdentity) ProtoMessage() {}
+
+func (x *PlatformAuthServiceLinkedIdentity) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlatformAuthServiceLinkedIdentity.ProtoReflect.Descriptor instead.
+func (*PlatformAuthServiceLinkedIdentity) Descriptor() ([]byte, []int) {
+	return file_publira_platform_v1_auth_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *PlatformAuthServiceLinkedIdentity) GetProvider() IdentityProvider {
+	if x != nil {
+		return x.Provider
+	}
+	return IdentityProvider_IDENTITY_PROVIDER_UNSPECIFIED
+}
+
+func (x *PlatformAuthServiceLinkedIdentity) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+func (x *PlatformAuthServiceLinkedIdentity) GetLinkedAt() string {
+	if x != nil {
+		return x.LinkedAt
+	}
+	return ""
+}
+
+type PlatformAuthServiceListMyIdentitiesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlatformAuthServiceListMyIdentitiesRequest) Reset() {
+	*x = PlatformAuthServiceListMyIdentitiesRequest{}
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlatformAuthServiceListMyIdentitiesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlatformAuthServiceListMyIdentitiesRequest) ProtoMessage() {}
+
+func (x *PlatformAuthServiceListMyIdentitiesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlatformAuthServiceListMyIdentitiesRequest.ProtoReflect.Descriptor instead.
+func (*PlatformAuthServiceListMyIdentitiesRequest) Descriptor() ([]byte, []int) {
+	return file_publira_platform_v1_auth_proto_rawDescGZIP(), []int{42}
+}
+
+type PlatformAuthServiceListMyIdentitiesResponse struct {
+	state      protoimpl.MessageState               `protogen:"open.v1"`
+	Identities []*PlatformAuthServiceLinkedIdentity `protobuf:"bytes,1,rep,name=identities,proto3" json:"identities,omitempty"`
+	// False for an operator set up through a provider who has set no password
+	// since. Such an operator keeps one linked provider.
+	HasPassword   bool `protobuf:"varint,2,opt,name=has_password,json=hasPassword,proto3" json:"has_password,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlatformAuthServiceListMyIdentitiesResponse) Reset() {
+	*x = PlatformAuthServiceListMyIdentitiesResponse{}
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlatformAuthServiceListMyIdentitiesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlatformAuthServiceListMyIdentitiesResponse) ProtoMessage() {}
+
+func (x *PlatformAuthServiceListMyIdentitiesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlatformAuthServiceListMyIdentitiesResponse.ProtoReflect.Descriptor instead.
+func (*PlatformAuthServiceListMyIdentitiesResponse) Descriptor() ([]byte, []int) {
+	return file_publira_platform_v1_auth_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *PlatformAuthServiceListMyIdentitiesResponse) GetIdentities() []*PlatformAuthServiceLinkedIdentity {
+	if x != nil {
+		return x.Identities
+	}
+	return nil
+}
+
+func (x *PlatformAuthServiceListMyIdentitiesResponse) GetHasPassword() bool {
+	if x != nil {
+		return x.HasPassword
+	}
+	return false
+}
+
+type PlatformAuthServiceLinkIdentityRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The provider account to link. One that does not verify is invalid_argument
+	// on identity.id_token, and a nonce used before on identity.nonce.
+	Identity *PlatformAuthServiceIdToken `protobuf:"bytes,1,opt,name=identity,proto3" json:"identity,omitempty"`
+	// Proof that the operator is the one using the session, exactly one of the
+	// three, as ReauthenticateRequest takes them. A confirmation is of a
+	// provider account linked already.
+	Password      string                      `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty"`
+	Code          string                      `protobuf:"bytes,3,opt,name=code,proto3" json:"code,omitempty"`
+	Confirmation  *PlatformAuthServiceIdToken `protobuf:"bytes,4,opt,name=confirmation,proto3" json:"confirmation,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlatformAuthServiceLinkIdentityRequest) Reset() {
+	*x = PlatformAuthServiceLinkIdentityRequest{}
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlatformAuthServiceLinkIdentityRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlatformAuthServiceLinkIdentityRequest) ProtoMessage() {}
+
+func (x *PlatformAuthServiceLinkIdentityRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlatformAuthServiceLinkIdentityRequest.ProtoReflect.Descriptor instead.
+func (*PlatformAuthServiceLinkIdentityRequest) Descriptor() ([]byte, []int) {
+	return file_publira_platform_v1_auth_proto_rawDescGZIP(), []int{44}
+}
+
+func (x *PlatformAuthServiceLinkIdentityRequest) GetIdentity() *PlatformAuthServiceIdToken {
+	if x != nil {
+		return x.Identity
+	}
+	return nil
+}
+
+func (x *PlatformAuthServiceLinkIdentityRequest) GetPassword() string {
+	if x != nil {
+		return x.Password
+	}
+	return ""
+}
+
+func (x *PlatformAuthServiceLinkIdentityRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *PlatformAuthServiceLinkIdentityRequest) GetConfirmation() *PlatformAuthServiceIdToken {
+	if x != nil {
+		return x.Confirmation
+	}
+	return nil
+}
+
+type PlatformAuthServiceLinkIdentityResponse struct {
+	state         protoimpl.MessageState             `protogen:"open.v1"`
+	Identity      *PlatformAuthServiceLinkedIdentity `protobuf:"bytes,1,opt,name=identity,proto3" json:"identity,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlatformAuthServiceLinkIdentityResponse) Reset() {
+	*x = PlatformAuthServiceLinkIdentityResponse{}
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlatformAuthServiceLinkIdentityResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlatformAuthServiceLinkIdentityResponse) ProtoMessage() {}
+
+func (x *PlatformAuthServiceLinkIdentityResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlatformAuthServiceLinkIdentityResponse.ProtoReflect.Descriptor instead.
+func (*PlatformAuthServiceLinkIdentityResponse) Descriptor() ([]byte, []int) {
+	return file_publira_platform_v1_auth_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *PlatformAuthServiceLinkIdentityResponse) GetIdentity() *PlatformAuthServiceLinkedIdentity {
+	if x != nil {
+		return x.Identity
+	}
+	return nil
+}
+
+type PlatformAuthServiceUnlinkIdentityRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// not_found where the operator has no account of this provider linked, and
+	// failed_precondition where it is the last way an operator without a
+	// password signs in.
+	Provider IdentityProvider `protobuf:"varint,1,opt,name=provider,proto3,enum=publira.platform.v1.IdentityProvider" json:"provider,omitempty"`
+	// Proof, exactly one of the three, as in LinkIdentityRequest. A confirmation
+	// may be of the account being unlinked.
+	Password      string                      `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty"`
+	Code          string                      `protobuf:"bytes,3,opt,name=code,proto3" json:"code,omitempty"`
+	Confirmation  *PlatformAuthServiceIdToken `protobuf:"bytes,4,opt,name=confirmation,proto3" json:"confirmation,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlatformAuthServiceUnlinkIdentityRequest) Reset() {
+	*x = PlatformAuthServiceUnlinkIdentityRequest{}
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[46]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlatformAuthServiceUnlinkIdentityRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlatformAuthServiceUnlinkIdentityRequest) ProtoMessage() {}
+
+func (x *PlatformAuthServiceUnlinkIdentityRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[46]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlatformAuthServiceUnlinkIdentityRequest.ProtoReflect.Descriptor instead.
+func (*PlatformAuthServiceUnlinkIdentityRequest) Descriptor() ([]byte, []int) {
+	return file_publira_platform_v1_auth_proto_rawDescGZIP(), []int{46}
+}
+
+func (x *PlatformAuthServiceUnlinkIdentityRequest) GetProvider() IdentityProvider {
+	if x != nil {
+		return x.Provider
+	}
+	return IdentityProvider_IDENTITY_PROVIDER_UNSPECIFIED
+}
+
+func (x *PlatformAuthServiceUnlinkIdentityRequest) GetPassword() string {
+	if x != nil {
+		return x.Password
+	}
+	return ""
+}
+
+func (x *PlatformAuthServiceUnlinkIdentityRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *PlatformAuthServiceUnlinkIdentityRequest) GetConfirmation() *PlatformAuthServiceIdToken {
+	if x != nil {
+		return x.Confirmation
+	}
+	return nil
+}
+
+type PlatformAuthServiceUnlinkIdentityResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlatformAuthServiceUnlinkIdentityResponse) Reset() {
+	*x = PlatformAuthServiceUnlinkIdentityResponse{}
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[47]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlatformAuthServiceUnlinkIdentityResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlatformAuthServiceUnlinkIdentityResponse) ProtoMessage() {}
+
+func (x *PlatformAuthServiceUnlinkIdentityResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[47]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlatformAuthServiceUnlinkIdentityResponse.ProtoReflect.Descriptor instead.
+func (*PlatformAuthServiceUnlinkIdentityResponse) Descriptor() ([]byte, []int) {
+	return file_publira_platform_v1_auth_proto_rawDescGZIP(), []int{47}
+}
+
 type PlatformAuthServiceGetMeRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -1759,7 +2625,7 @@ type PlatformAuthServiceGetMeRequest struct {
 
 func (x *PlatformAuthServiceGetMeRequest) Reset() {
 	*x = PlatformAuthServiceGetMeRequest{}
-	mi := &file_publira_platform_v1_auth_proto_msgTypes[33]
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1771,7 +2637,7 @@ func (x *PlatformAuthServiceGetMeRequest) String() string {
 func (*PlatformAuthServiceGetMeRequest) ProtoMessage() {}
 
 func (x *PlatformAuthServiceGetMeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_platform_v1_auth_proto_msgTypes[33]
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1784,7 +2650,7 @@ func (x *PlatformAuthServiceGetMeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlatformAuthServiceGetMeRequest.ProtoReflect.Descriptor instead.
 func (*PlatformAuthServiceGetMeRequest) Descriptor() ([]byte, []int) {
-	return file_publira_platform_v1_auth_proto_rawDescGZIP(), []int{33}
+	return file_publira_platform_v1_auth_proto_rawDescGZIP(), []int{48}
 }
 
 type PlatformAuthServiceGetMeResponse struct {
@@ -1796,7 +2662,7 @@ type PlatformAuthServiceGetMeResponse struct {
 
 func (x *PlatformAuthServiceGetMeResponse) Reset() {
 	*x = PlatformAuthServiceGetMeResponse{}
-	mi := &file_publira_platform_v1_auth_proto_msgTypes[34]
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1808,7 +2674,7 @@ func (x *PlatformAuthServiceGetMeResponse) String() string {
 func (*PlatformAuthServiceGetMeResponse) ProtoMessage() {}
 
 func (x *PlatformAuthServiceGetMeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_platform_v1_auth_proto_msgTypes[34]
+	mi := &file_publira_platform_v1_auth_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1821,7 +2687,7 @@ func (x *PlatformAuthServiceGetMeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlatformAuthServiceGetMeResponse.ProtoReflect.Descriptor instead.
 func (*PlatformAuthServiceGetMeResponse) Descriptor() ([]byte, []int) {
-	return file_publira_platform_v1_auth_proto_rawDescGZIP(), []int{34}
+	return file_publira_platform_v1_auth_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *PlatformAuthServiceGetMeResponse) GetUser() *v1.User {
@@ -1893,9 +2759,10 @@ const file_publira_platform_v1_auth_proto_rawDesc = "" +
 	"/PlatformAuthServiceRequestPasswordResetResponse\x12\x1c\n" +
 	"\trequested\x18\x01 \x01(\bR\trequested\"J\n" +
 	"2PlatformAuthServiceVerifyPasswordResetTokenRequest\x12\x14\n" +
-	"\x05token\x18\x01 \x01(\tR\x05token\"K\n" +
+	"\x05token\x18\x01 \x01(\tR\x05token\"u\n" +
 	"3PlatformAuthServiceVerifyPasswordResetTokenResponse\x12\x14\n" +
-	"\x05valid\x18\x01 \x01(\bR\x05valid\"i\n" +
+	"\x05valid\x18\x01 \x01(\bR\x05valid\x12(\n" +
+	"\x10accepts_id_token\x18\x02 \x01(\bR\x0eacceptsIdToken\"i\n" +
 	".PlatformAuthServiceConfirmPasswordResetRequest\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\x12!\n" +
 	"\fnew_password\x18\x02 \x01(\tR\vnewPassword\"O\n" +
@@ -1921,19 +2788,67 @@ const file_publira_platform_v1_auth_proto_rawDesc = "" +
 	"-PlatformAuthServiceConfirmEmailChangeResponse\x12\x1c\n" +
 	"\tconfirmed\x18\x01 \x01(\bR\tconfirmed\x12\x18\n" +
 	"\achanged\x18\x02 \x01(\bR\achanged\x128\n" +
-	"\x18pending_confirmation_for\x18\x03 \x01(\tR\x16pendingConfirmationFor\"Z\n" +
+	"\x18pending_confirmation_for\x18\x03 \x01(\tR\x16pendingConfirmationFor\"\xa7\x01\n" +
 	"(PlatformAuthServiceReauthenticateRequest\x12\x1a\n" +
 	"\bpassword\x18\x01 \x01(\tR\bpassword\x12\x12\n" +
-	"\x04code\x18\x02 \x01(\tR\x04code\"n\n" +
+	"\x04code\x18\x02 \x01(\tR\x04code\x12K\n" +
+	"\bidentity\x18\x03 \x01(\v2/.publira.platform.v1.PlatformAuthServiceIdTokenR\bidentity\"n\n" +
 	")PlatformAuthServiceReauthenticateResponse\x12A\n" +
-	"\rstep_up_token\x18\x01 \x01(\v2\x1d.publira.types.v1.AccessTokenR\vstepUpToken\"!\n" +
+	"\rstep_up_token\x18\x01 \x01(\v2\x1d.publira.types.v1.AccessTokenR\vstepUpToken\"\x90\x01\n" +
+	"\x1aPlatformAuthServiceIdToken\x12A\n" +
+	"\bprovider\x18\x01 \x01(\x0e2%.publira.platform.v1.IdentityProviderR\bprovider\x12\x19\n" +
+	"\bid_token\x18\x02 \x01(\tR\aidToken\x12\x14\n" +
+	"\x05nonce\x18\x03 \x01(\tR\x05nonce\"/\n" +
+	"-PlatformAuthServiceListSignInProvidersRequest\"\xa6\x01\n" +
+	"!PlatformAuthServiceSignInProvider\x12A\n" +
+	"\bprovider\x18\x01 \x01(\x0e2%.publira.platform.v1.IdentityProviderR\bprovider\x12\x1b\n" +
+	"\tclient_id\x18\x02 \x01(\tR\bclientId\x12!\n" +
+	"\fdirectory_id\x18\x03 \x01(\tR\vdirectoryId\"\x86\x01\n" +
+	".PlatformAuthServiceListSignInProvidersResponse\x12T\n" +
+	"\tproviders\x18\x01 \x03(\v26.publira.platform.v1.PlatformAuthServiceSignInProviderR\tproviders\"y\n" +
+	"*PlatformAuthServiceLoginWithIdTokenRequest\x12K\n" +
+	"\bidentity\x18\x01 \x01(\v2/.publira.platform.v1.PlatformAuthServiceIdTokenR\bidentity\"\x9b\x01\n" +
+	"+PlatformAuthServiceLoginWithIdTokenResponse\x12*\n" +
+	"\x04user\x18\x01 \x01(\v2\x16.publira.types.v1.UserR\x04user\x12@\n" +
+	"\faccess_token\x18\x02 \x01(\v2\x1d.publira.types.v1.AccessTokenR\vaccessToken\"\x95\x01\n" +
+	"0PlatformAuthServiceSetUpSignInWithIdTokenRequest\x12\x14\n" +
+	"\x05token\x18\x01 \x01(\tR\x05token\x12K\n" +
+	"\bidentity\x18\x02 \x01(\v2/.publira.platform.v1.PlatformAuthServiceIdTokenR\bidentity\"3\n" +
+	"1PlatformAuthServiceSetUpSignInWithIdTokenResponse\"\x99\x01\n" +
+	"!PlatformAuthServiceLinkedIdentity\x12A\n" +
+	"\bprovider\x18\x01 \x01(\x0e2%.publira.platform.v1.IdentityProviderR\bprovider\x12\x14\n" +
+	"\x05email\x18\x02 \x01(\tR\x05email\x12\x1b\n" +
+	"\tlinked_at\x18\x03 \x01(\tR\blinkedAt\",\n" +
+	"*PlatformAuthServiceListMyIdentitiesRequest\"\xa8\x01\n" +
+	"+PlatformAuthServiceListMyIdentitiesResponse\x12V\n" +
+	"\n" +
+	"identities\x18\x01 \x03(\v26.publira.platform.v1.PlatformAuthServiceLinkedIdentityR\n" +
+	"identities\x12!\n" +
+	"\fhas_password\x18\x02 \x01(\bR\vhasPassword\"\xfa\x01\n" +
+	"&PlatformAuthServiceLinkIdentityRequest\x12K\n" +
+	"\bidentity\x18\x01 \x01(\v2/.publira.platform.v1.PlatformAuthServiceIdTokenR\bidentity\x12\x1a\n" +
+	"\bpassword\x18\x02 \x01(\tR\bpassword\x12\x12\n" +
+	"\x04code\x18\x03 \x01(\tR\x04code\x12S\n" +
+	"\fconfirmation\x18\x04 \x01(\v2/.publira.platform.v1.PlatformAuthServiceIdTokenR\fconfirmation\"}\n" +
+	"'PlatformAuthServiceLinkIdentityResponse\x12R\n" +
+	"\bidentity\x18\x01 \x01(\v26.publira.platform.v1.PlatformAuthServiceLinkedIdentityR\bidentity\"\xf2\x01\n" +
+	"(PlatformAuthServiceUnlinkIdentityRequest\x12A\n" +
+	"\bprovider\x18\x01 \x01(\x0e2%.publira.platform.v1.IdentityProviderR\bprovider\x12\x1a\n" +
+	"\bpassword\x18\x02 \x01(\tR\bpassword\x12\x12\n" +
+	"\x04code\x18\x03 \x01(\tR\x04code\x12S\n" +
+	"\fconfirmation\x18\x04 \x01(\v2/.publira.platform.v1.PlatformAuthServiceIdTokenR\fconfirmation\"+\n" +
+	")PlatformAuthServiceUnlinkIdentityResponse\"!\n" +
 	"\x1fPlatformAuthServiceGetMeRequest\"N\n" +
 	" PlatformAuthServiceGetMeResponse\x12*\n" +
 	"\x04user\x18\x01 \x01(\v2\x16.publira.types.v1.UserR\x04user*t\n" +
 	"\x10MfaChallengeKind\x12\"\n" +
 	"\x1eMFA_CHALLENGE_KIND_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19MFA_CHALLENGE_KIND_VERIFY\x10\x01\x12\x1d\n" +
-	"\x19MFA_CHALLENGE_KIND_ENROLL\x10\x022\xab\x14\n" +
+	"\x19MFA_CHALLENGE_KIND_ENROLL\x10\x02*t\n" +
+	"\x10IdentityProvider\x12!\n" +
+	"\x1dIDENTITY_PROVIDER_UNSPECIFIED\x10\x00\x12\x1c\n" +
+	"\x18IDENTITY_PROVIDER_GOOGLE\x10\x01\x12\x1f\n" +
+	"\x1bIDENTITY_PROVIDER_MICROSOFT\x10\x022\xd0\x1b\n" +
 	"\x13PlatformAuthService\x12v\n" +
 	"\x05Login\x124.publira.platform.v1.PlatformAuthServiceLoginRequest\x1a5.publira.platform.v1.PlatformAuthServiceLoginResponse\"\x00\x12y\n" +
 	"\x06Logout\x125.publira.platform.v1.PlatformAuthServiceLogoutRequest\x1a6.publira.platform.v1.PlatformAuthServiceLogoutResponse\"\x00\x12\x82\x01\n" +
@@ -1951,7 +2866,13 @@ const file_publira_platform_v1_auth_proto_rawDesc = "" +
 	"\x12RequestEmailChange\x12A.publira.platform.v1.PlatformAuthServiceRequestEmailChangeRequest\x1aB.publira.platform.v1.PlatformAuthServiceRequestEmailChangeResponse\"\x00\x12\xa9\x01\n" +
 	"\x16VerifyEmailChangeToken\x12E.publira.platform.v1.PlatformAuthServiceVerifyEmailChangeTokenRequest\x1aF.publira.platform.v1.PlatformAuthServiceVerifyEmailChangeTokenResponse\"\x00\x12\x9d\x01\n" +
 	"\x12ConfirmEmailChange\x12A.publira.platform.v1.PlatformAuthServiceConfirmEmailChangeRequest\x1aB.publira.platform.v1.PlatformAuthServiceConfirmEmailChangeResponse\"\x00\x12v\n" +
-	"\x05GetMe\x124.publira.platform.v1.PlatformAuthServiceGetMeRequest\x1a5.publira.platform.v1.PlatformAuthServiceGetMeResponse\"\x00\x12\x91\x01\n" +
+	"\x05GetMe\x124.publira.platform.v1.PlatformAuthServiceGetMeRequest\x1a5.publira.platform.v1.PlatformAuthServiceGetMeResponse\"\x00\x12\xa0\x01\n" +
+	"\x13ListSignInProviders\x12B.publira.platform.v1.PlatformAuthServiceListSignInProvidersRequest\x1aC.publira.platform.v1.PlatformAuthServiceListSignInProvidersResponse\"\x00\x12\x97\x01\n" +
+	"\x10LoginWithIdToken\x12?.publira.platform.v1.PlatformAuthServiceLoginWithIdTokenRequest\x1a@.publira.platform.v1.PlatformAuthServiceLoginWithIdTokenResponse\"\x00\x12\xa9\x01\n" +
+	"\x16SetUpSignInWithIdToken\x12E.publira.platform.v1.PlatformAuthServiceSetUpSignInWithIdTokenRequest\x1aF.publira.platform.v1.PlatformAuthServiceSetUpSignInWithIdTokenResponse\"\x00\x12\x97\x01\n" +
+	"\x10ListMyIdentities\x12?.publira.platform.v1.PlatformAuthServiceListMyIdentitiesRequest\x1a@.publira.platform.v1.PlatformAuthServiceListMyIdentitiesResponse\"\x00\x12\x8b\x01\n" +
+	"\fLinkIdentity\x12;.publira.platform.v1.PlatformAuthServiceLinkIdentityRequest\x1a<.publira.platform.v1.PlatformAuthServiceLinkIdentityResponse\"\x00\x12\x91\x01\n" +
+	"\x0eUnlinkIdentity\x12=.publira.platform.v1.PlatformAuthServiceUnlinkIdentityRequest\x1a>.publira.platform.v1.PlatformAuthServiceUnlinkIdentityResponse\"\x00\x12\x91\x01\n" +
 	"\x0eReauthenticate\x12=.publira.platform.v1.PlatformAuthServiceReauthenticateRequest\x1a>.publira.platform.v1.PlatformAuthServiceReauthenticateResponse\"\x00B]Z[github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1b\x06proto3"
 
 var (
@@ -1966,101 +2887,144 @@ func file_publira_platform_v1_auth_proto_rawDescGZIP() []byte {
 	return file_publira_platform_v1_auth_proto_rawDescData
 }
 
-var file_publira_platform_v1_auth_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_publira_platform_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
+var file_publira_platform_v1_auth_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_publira_platform_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 50)
 var file_publira_platform_v1_auth_proto_goTypes = []any{
 	(MfaChallengeKind)(0),                                         // 0: publira.platform.v1.MfaChallengeKind
-	(*PlatformAuthServiceLoginRequest)(nil),                       // 1: publira.platform.v1.PlatformAuthServiceLoginRequest
-	(*PlatformAuthServiceLoginResponse)(nil),                      // 2: publira.platform.v1.PlatformAuthServiceLoginResponse
-	(*PlatformAuthServiceMfaChallenge)(nil),                       // 3: publira.platform.v1.PlatformAuthServiceMfaChallenge
-	(*PlatformAuthServiceVerifyMfaRequest)(nil),                   // 4: publira.platform.v1.PlatformAuthServiceVerifyMfaRequest
-	(*PlatformAuthServiceVerifyMfaResponse)(nil),                  // 5: publira.platform.v1.PlatformAuthServiceVerifyMfaResponse
-	(*PlatformAuthServiceGetMfaStatusRequest)(nil),                // 6: publira.platform.v1.PlatformAuthServiceGetMfaStatusRequest
-	(*PlatformAuthServiceGetMfaStatusResponse)(nil),               // 7: publira.platform.v1.PlatformAuthServiceGetMfaStatusResponse
-	(*PlatformAuthServiceStartMfaEnrollmentRequest)(nil),          // 8: publira.platform.v1.PlatformAuthServiceStartMfaEnrollmentRequest
-	(*PlatformAuthServiceStartMfaEnrollmentResponse)(nil),         // 9: publira.platform.v1.PlatformAuthServiceStartMfaEnrollmentResponse
-	(*PlatformAuthServiceConfirmMfaEnrollmentRequest)(nil),        // 10: publira.platform.v1.PlatformAuthServiceConfirmMfaEnrollmentRequest
-	(*PlatformAuthServiceConfirmMfaEnrollmentResponse)(nil),       // 11: publira.platform.v1.PlatformAuthServiceConfirmMfaEnrollmentResponse
-	(*PlatformAuthServiceDisableMfaRequest)(nil),                  // 12: publira.platform.v1.PlatformAuthServiceDisableMfaRequest
-	(*PlatformAuthServiceDisableMfaResponse)(nil),                 // 13: publira.platform.v1.PlatformAuthServiceDisableMfaResponse
-	(*PlatformAuthServiceRegenerateMfaRecoveryCodesRequest)(nil),  // 14: publira.platform.v1.PlatformAuthServiceRegenerateMfaRecoveryCodesRequest
-	(*PlatformAuthServiceRegenerateMfaRecoveryCodesResponse)(nil), // 15: publira.platform.v1.PlatformAuthServiceRegenerateMfaRecoveryCodesResponse
-	(*PlatformAuthServiceLogoutRequest)(nil),                      // 16: publira.platform.v1.PlatformAuthServiceLogoutRequest
-	(*PlatformAuthServiceLogoutResponse)(nil),                     // 17: publira.platform.v1.PlatformAuthServiceLogoutResponse
-	(*PlatformAuthServiceRequestPasswordResetRequest)(nil),        // 18: publira.platform.v1.PlatformAuthServiceRequestPasswordResetRequest
-	(*PlatformAuthServiceRequestPasswordResetResponse)(nil),       // 19: publira.platform.v1.PlatformAuthServiceRequestPasswordResetResponse
-	(*PlatformAuthServiceVerifyPasswordResetTokenRequest)(nil),    // 20: publira.platform.v1.PlatformAuthServiceVerifyPasswordResetTokenRequest
-	(*PlatformAuthServiceVerifyPasswordResetTokenResponse)(nil),   // 21: publira.platform.v1.PlatformAuthServiceVerifyPasswordResetTokenResponse
-	(*PlatformAuthServiceConfirmPasswordResetRequest)(nil),        // 22: publira.platform.v1.PlatformAuthServiceConfirmPasswordResetRequest
-	(*PlatformAuthServiceConfirmPasswordResetResponse)(nil),       // 23: publira.platform.v1.PlatformAuthServiceConfirmPasswordResetResponse
-	(*PlatformAuthServiceChangePasswordRequest)(nil),              // 24: publira.platform.v1.PlatformAuthServiceChangePasswordRequest
-	(*PlatformAuthServiceChangePasswordResponse)(nil),             // 25: publira.platform.v1.PlatformAuthServiceChangePasswordResponse
-	(*PlatformAuthServiceRequestEmailChangeRequest)(nil),          // 26: publira.platform.v1.PlatformAuthServiceRequestEmailChangeRequest
-	(*PlatformAuthServiceRequestEmailChangeResponse)(nil),         // 27: publira.platform.v1.PlatformAuthServiceRequestEmailChangeResponse
-	(*PlatformAuthServiceVerifyEmailChangeTokenRequest)(nil),      // 28: publira.platform.v1.PlatformAuthServiceVerifyEmailChangeTokenRequest
-	(*PlatformAuthServiceVerifyEmailChangeTokenResponse)(nil),     // 29: publira.platform.v1.PlatformAuthServiceVerifyEmailChangeTokenResponse
-	(*PlatformAuthServiceConfirmEmailChangeRequest)(nil),          // 30: publira.platform.v1.PlatformAuthServiceConfirmEmailChangeRequest
-	(*PlatformAuthServiceConfirmEmailChangeResponse)(nil),         // 31: publira.platform.v1.PlatformAuthServiceConfirmEmailChangeResponse
-	(*PlatformAuthServiceReauthenticateRequest)(nil),              // 32: publira.platform.v1.PlatformAuthServiceReauthenticateRequest
-	(*PlatformAuthServiceReauthenticateResponse)(nil),             // 33: publira.platform.v1.PlatformAuthServiceReauthenticateResponse
-	(*PlatformAuthServiceGetMeRequest)(nil),                       // 34: publira.platform.v1.PlatformAuthServiceGetMeRequest
-	(*PlatformAuthServiceGetMeResponse)(nil),                      // 35: publira.platform.v1.PlatformAuthServiceGetMeResponse
-	(*v1.User)(nil),                                               // 36: publira.types.v1.User
-	(*v1.AccessToken)(nil),                                        // 37: publira.types.v1.AccessToken
-	(*v1.LoginDevice)(nil),                                        // 38: publira.types.v1.LoginDevice
+	(IdentityProvider)(0),                                         // 1: publira.platform.v1.IdentityProvider
+	(*PlatformAuthServiceLoginRequest)(nil),                       // 2: publira.platform.v1.PlatformAuthServiceLoginRequest
+	(*PlatformAuthServiceLoginResponse)(nil),                      // 3: publira.platform.v1.PlatformAuthServiceLoginResponse
+	(*PlatformAuthServiceMfaChallenge)(nil),                       // 4: publira.platform.v1.PlatformAuthServiceMfaChallenge
+	(*PlatformAuthServiceVerifyMfaRequest)(nil),                   // 5: publira.platform.v1.PlatformAuthServiceVerifyMfaRequest
+	(*PlatformAuthServiceVerifyMfaResponse)(nil),                  // 6: publira.platform.v1.PlatformAuthServiceVerifyMfaResponse
+	(*PlatformAuthServiceGetMfaStatusRequest)(nil),                // 7: publira.platform.v1.PlatformAuthServiceGetMfaStatusRequest
+	(*PlatformAuthServiceGetMfaStatusResponse)(nil),               // 8: publira.platform.v1.PlatformAuthServiceGetMfaStatusResponse
+	(*PlatformAuthServiceStartMfaEnrollmentRequest)(nil),          // 9: publira.platform.v1.PlatformAuthServiceStartMfaEnrollmentRequest
+	(*PlatformAuthServiceStartMfaEnrollmentResponse)(nil),         // 10: publira.platform.v1.PlatformAuthServiceStartMfaEnrollmentResponse
+	(*PlatformAuthServiceConfirmMfaEnrollmentRequest)(nil),        // 11: publira.platform.v1.PlatformAuthServiceConfirmMfaEnrollmentRequest
+	(*PlatformAuthServiceConfirmMfaEnrollmentResponse)(nil),       // 12: publira.platform.v1.PlatformAuthServiceConfirmMfaEnrollmentResponse
+	(*PlatformAuthServiceDisableMfaRequest)(nil),                  // 13: publira.platform.v1.PlatformAuthServiceDisableMfaRequest
+	(*PlatformAuthServiceDisableMfaResponse)(nil),                 // 14: publira.platform.v1.PlatformAuthServiceDisableMfaResponse
+	(*PlatformAuthServiceRegenerateMfaRecoveryCodesRequest)(nil),  // 15: publira.platform.v1.PlatformAuthServiceRegenerateMfaRecoveryCodesRequest
+	(*PlatformAuthServiceRegenerateMfaRecoveryCodesResponse)(nil), // 16: publira.platform.v1.PlatformAuthServiceRegenerateMfaRecoveryCodesResponse
+	(*PlatformAuthServiceLogoutRequest)(nil),                      // 17: publira.platform.v1.PlatformAuthServiceLogoutRequest
+	(*PlatformAuthServiceLogoutResponse)(nil),                     // 18: publira.platform.v1.PlatformAuthServiceLogoutResponse
+	(*PlatformAuthServiceRequestPasswordResetRequest)(nil),        // 19: publira.platform.v1.PlatformAuthServiceRequestPasswordResetRequest
+	(*PlatformAuthServiceRequestPasswordResetResponse)(nil),       // 20: publira.platform.v1.PlatformAuthServiceRequestPasswordResetResponse
+	(*PlatformAuthServiceVerifyPasswordResetTokenRequest)(nil),    // 21: publira.platform.v1.PlatformAuthServiceVerifyPasswordResetTokenRequest
+	(*PlatformAuthServiceVerifyPasswordResetTokenResponse)(nil),   // 22: publira.platform.v1.PlatformAuthServiceVerifyPasswordResetTokenResponse
+	(*PlatformAuthServiceConfirmPasswordResetRequest)(nil),        // 23: publira.platform.v1.PlatformAuthServiceConfirmPasswordResetRequest
+	(*PlatformAuthServiceConfirmPasswordResetResponse)(nil),       // 24: publira.platform.v1.PlatformAuthServiceConfirmPasswordResetResponse
+	(*PlatformAuthServiceChangePasswordRequest)(nil),              // 25: publira.platform.v1.PlatformAuthServiceChangePasswordRequest
+	(*PlatformAuthServiceChangePasswordResponse)(nil),             // 26: publira.platform.v1.PlatformAuthServiceChangePasswordResponse
+	(*PlatformAuthServiceRequestEmailChangeRequest)(nil),          // 27: publira.platform.v1.PlatformAuthServiceRequestEmailChangeRequest
+	(*PlatformAuthServiceRequestEmailChangeResponse)(nil),         // 28: publira.platform.v1.PlatformAuthServiceRequestEmailChangeResponse
+	(*PlatformAuthServiceVerifyEmailChangeTokenRequest)(nil),      // 29: publira.platform.v1.PlatformAuthServiceVerifyEmailChangeTokenRequest
+	(*PlatformAuthServiceVerifyEmailChangeTokenResponse)(nil),     // 30: publira.platform.v1.PlatformAuthServiceVerifyEmailChangeTokenResponse
+	(*PlatformAuthServiceConfirmEmailChangeRequest)(nil),          // 31: publira.platform.v1.PlatformAuthServiceConfirmEmailChangeRequest
+	(*PlatformAuthServiceConfirmEmailChangeResponse)(nil),         // 32: publira.platform.v1.PlatformAuthServiceConfirmEmailChangeResponse
+	(*PlatformAuthServiceReauthenticateRequest)(nil),              // 33: publira.platform.v1.PlatformAuthServiceReauthenticateRequest
+	(*PlatformAuthServiceReauthenticateResponse)(nil),             // 34: publira.platform.v1.PlatformAuthServiceReauthenticateResponse
+	(*PlatformAuthServiceIdToken)(nil),                            // 35: publira.platform.v1.PlatformAuthServiceIdToken
+	(*PlatformAuthServiceListSignInProvidersRequest)(nil),         // 36: publira.platform.v1.PlatformAuthServiceListSignInProvidersRequest
+	(*PlatformAuthServiceSignInProvider)(nil),                     // 37: publira.platform.v1.PlatformAuthServiceSignInProvider
+	(*PlatformAuthServiceListSignInProvidersResponse)(nil),        // 38: publira.platform.v1.PlatformAuthServiceListSignInProvidersResponse
+	(*PlatformAuthServiceLoginWithIdTokenRequest)(nil),            // 39: publira.platform.v1.PlatformAuthServiceLoginWithIdTokenRequest
+	(*PlatformAuthServiceLoginWithIdTokenResponse)(nil),           // 40: publira.platform.v1.PlatformAuthServiceLoginWithIdTokenResponse
+	(*PlatformAuthServiceSetUpSignInWithIdTokenRequest)(nil),      // 41: publira.platform.v1.PlatformAuthServiceSetUpSignInWithIdTokenRequest
+	(*PlatformAuthServiceSetUpSignInWithIdTokenResponse)(nil),     // 42: publira.platform.v1.PlatformAuthServiceSetUpSignInWithIdTokenResponse
+	(*PlatformAuthServiceLinkedIdentity)(nil),                     // 43: publira.platform.v1.PlatformAuthServiceLinkedIdentity
+	(*PlatformAuthServiceListMyIdentitiesRequest)(nil),            // 44: publira.platform.v1.PlatformAuthServiceListMyIdentitiesRequest
+	(*PlatformAuthServiceListMyIdentitiesResponse)(nil),           // 45: publira.platform.v1.PlatformAuthServiceListMyIdentitiesResponse
+	(*PlatformAuthServiceLinkIdentityRequest)(nil),                // 46: publira.platform.v1.PlatformAuthServiceLinkIdentityRequest
+	(*PlatformAuthServiceLinkIdentityResponse)(nil),               // 47: publira.platform.v1.PlatformAuthServiceLinkIdentityResponse
+	(*PlatformAuthServiceUnlinkIdentityRequest)(nil),              // 48: publira.platform.v1.PlatformAuthServiceUnlinkIdentityRequest
+	(*PlatformAuthServiceUnlinkIdentityResponse)(nil),             // 49: publira.platform.v1.PlatformAuthServiceUnlinkIdentityResponse
+	(*PlatformAuthServiceGetMeRequest)(nil),                       // 50: publira.platform.v1.PlatformAuthServiceGetMeRequest
+	(*PlatformAuthServiceGetMeResponse)(nil),                      // 51: publira.platform.v1.PlatformAuthServiceGetMeResponse
+	(*v1.User)(nil),                                               // 52: publira.types.v1.User
+	(*v1.AccessToken)(nil),                                        // 53: publira.types.v1.AccessToken
+	(*v1.LoginDevice)(nil),                                        // 54: publira.types.v1.LoginDevice
 }
 var file_publira_platform_v1_auth_proto_depIdxs = []int32{
-	36, // 0: publira.platform.v1.PlatformAuthServiceLoginResponse.user:type_name -> publira.types.v1.User
-	37, // 1: publira.platform.v1.PlatformAuthServiceLoginResponse.access_token:type_name -> publira.types.v1.AccessToken
-	3,  // 2: publira.platform.v1.PlatformAuthServiceLoginResponse.mfa_challenge:type_name -> publira.platform.v1.PlatformAuthServiceMfaChallenge
-	38, // 3: publira.platform.v1.PlatformAuthServiceLoginResponse.device:type_name -> publira.types.v1.LoginDevice
+	52, // 0: publira.platform.v1.PlatformAuthServiceLoginResponse.user:type_name -> publira.types.v1.User
+	53, // 1: publira.platform.v1.PlatformAuthServiceLoginResponse.access_token:type_name -> publira.types.v1.AccessToken
+	4,  // 2: publira.platform.v1.PlatformAuthServiceLoginResponse.mfa_challenge:type_name -> publira.platform.v1.PlatformAuthServiceMfaChallenge
+	54, // 3: publira.platform.v1.PlatformAuthServiceLoginResponse.device:type_name -> publira.types.v1.LoginDevice
 	0,  // 4: publira.platform.v1.PlatformAuthServiceMfaChallenge.kind:type_name -> publira.platform.v1.MfaChallengeKind
-	36, // 5: publira.platform.v1.PlatformAuthServiceVerifyMfaResponse.user:type_name -> publira.types.v1.User
-	37, // 6: publira.platform.v1.PlatformAuthServiceVerifyMfaResponse.access_token:type_name -> publira.types.v1.AccessToken
-	36, // 7: publira.platform.v1.PlatformAuthServiceConfirmMfaEnrollmentResponse.user:type_name -> publira.types.v1.User
-	37, // 8: publira.platform.v1.PlatformAuthServiceConfirmMfaEnrollmentResponse.access_token:type_name -> publira.types.v1.AccessToken
-	37, // 9: publira.platform.v1.PlatformAuthServiceChangePasswordResponse.access_token:type_name -> publira.types.v1.AccessToken
-	37, // 10: publira.platform.v1.PlatformAuthServiceReauthenticateResponse.step_up_token:type_name -> publira.types.v1.AccessToken
-	36, // 11: publira.platform.v1.PlatformAuthServiceGetMeResponse.user:type_name -> publira.types.v1.User
-	1,  // 12: publira.platform.v1.PlatformAuthService.Login:input_type -> publira.platform.v1.PlatformAuthServiceLoginRequest
-	16, // 13: publira.platform.v1.PlatformAuthService.Logout:input_type -> publira.platform.v1.PlatformAuthServiceLogoutRequest
-	4,  // 14: publira.platform.v1.PlatformAuthService.VerifyMfa:input_type -> publira.platform.v1.PlatformAuthServiceVerifyMfaRequest
-	6,  // 15: publira.platform.v1.PlatformAuthService.GetMfaStatus:input_type -> publira.platform.v1.PlatformAuthServiceGetMfaStatusRequest
-	8,  // 16: publira.platform.v1.PlatformAuthService.StartMfaEnrollment:input_type -> publira.platform.v1.PlatformAuthServiceStartMfaEnrollmentRequest
-	10, // 17: publira.platform.v1.PlatformAuthService.ConfirmMfaEnrollment:input_type -> publira.platform.v1.PlatformAuthServiceConfirmMfaEnrollmentRequest
-	12, // 18: publira.platform.v1.PlatformAuthService.DisableMfa:input_type -> publira.platform.v1.PlatformAuthServiceDisableMfaRequest
-	14, // 19: publira.platform.v1.PlatformAuthService.RegenerateMfaRecoveryCodes:input_type -> publira.platform.v1.PlatformAuthServiceRegenerateMfaRecoveryCodesRequest
-	18, // 20: publira.platform.v1.PlatformAuthService.RequestPasswordReset:input_type -> publira.platform.v1.PlatformAuthServiceRequestPasswordResetRequest
-	20, // 21: publira.platform.v1.PlatformAuthService.VerifyPasswordResetToken:input_type -> publira.platform.v1.PlatformAuthServiceVerifyPasswordResetTokenRequest
-	22, // 22: publira.platform.v1.PlatformAuthService.ConfirmPasswordReset:input_type -> publira.platform.v1.PlatformAuthServiceConfirmPasswordResetRequest
-	24, // 23: publira.platform.v1.PlatformAuthService.ChangePassword:input_type -> publira.platform.v1.PlatformAuthServiceChangePasswordRequest
-	26, // 24: publira.platform.v1.PlatformAuthService.RequestEmailChange:input_type -> publira.platform.v1.PlatformAuthServiceRequestEmailChangeRequest
-	28, // 25: publira.platform.v1.PlatformAuthService.VerifyEmailChangeToken:input_type -> publira.platform.v1.PlatformAuthServiceVerifyEmailChangeTokenRequest
-	30, // 26: publira.platform.v1.PlatformAuthService.ConfirmEmailChange:input_type -> publira.platform.v1.PlatformAuthServiceConfirmEmailChangeRequest
-	34, // 27: publira.platform.v1.PlatformAuthService.GetMe:input_type -> publira.platform.v1.PlatformAuthServiceGetMeRequest
-	32, // 28: publira.platform.v1.PlatformAuthService.Reauthenticate:input_type -> publira.platform.v1.PlatformAuthServiceReauthenticateRequest
-	2,  // 29: publira.platform.v1.PlatformAuthService.Login:output_type -> publira.platform.v1.PlatformAuthServiceLoginResponse
-	17, // 30: publira.platform.v1.PlatformAuthService.Logout:output_type -> publira.platform.v1.PlatformAuthServiceLogoutResponse
-	5,  // 31: publira.platform.v1.PlatformAuthService.VerifyMfa:output_type -> publira.platform.v1.PlatformAuthServiceVerifyMfaResponse
-	7,  // 32: publira.platform.v1.PlatformAuthService.GetMfaStatus:output_type -> publira.platform.v1.PlatformAuthServiceGetMfaStatusResponse
-	9,  // 33: publira.platform.v1.PlatformAuthService.StartMfaEnrollment:output_type -> publira.platform.v1.PlatformAuthServiceStartMfaEnrollmentResponse
-	11, // 34: publira.platform.v1.PlatformAuthService.ConfirmMfaEnrollment:output_type -> publira.platform.v1.PlatformAuthServiceConfirmMfaEnrollmentResponse
-	13, // 35: publira.platform.v1.PlatformAuthService.DisableMfa:output_type -> publira.platform.v1.PlatformAuthServiceDisableMfaResponse
-	15, // 36: publira.platform.v1.PlatformAuthService.RegenerateMfaRecoveryCodes:output_type -> publira.platform.v1.PlatformAuthServiceRegenerateMfaRecoveryCodesResponse
-	19, // 37: publira.platform.v1.PlatformAuthService.RequestPasswordReset:output_type -> publira.platform.v1.PlatformAuthServiceRequestPasswordResetResponse
-	21, // 38: publira.platform.v1.PlatformAuthService.VerifyPasswordResetToken:output_type -> publira.platform.v1.PlatformAuthServiceVerifyPasswordResetTokenResponse
-	23, // 39: publira.platform.v1.PlatformAuthService.ConfirmPasswordReset:output_type -> publira.platform.v1.PlatformAuthServiceConfirmPasswordResetResponse
-	25, // 40: publira.platform.v1.PlatformAuthService.ChangePassword:output_type -> publira.platform.v1.PlatformAuthServiceChangePasswordResponse
-	27, // 41: publira.platform.v1.PlatformAuthService.RequestEmailChange:output_type -> publira.platform.v1.PlatformAuthServiceRequestEmailChangeResponse
-	29, // 42: publira.platform.v1.PlatformAuthService.VerifyEmailChangeToken:output_type -> publira.platform.v1.PlatformAuthServiceVerifyEmailChangeTokenResponse
-	31, // 43: publira.platform.v1.PlatformAuthService.ConfirmEmailChange:output_type -> publira.platform.v1.PlatformAuthServiceConfirmEmailChangeResponse
-	35, // 44: publira.platform.v1.PlatformAuthService.GetMe:output_type -> publira.platform.v1.PlatformAuthServiceGetMeResponse
-	33, // 45: publira.platform.v1.PlatformAuthService.Reauthenticate:output_type -> publira.platform.v1.PlatformAuthServiceReauthenticateResponse
-	29, // [29:46] is the sub-list for method output_type
-	12, // [12:29] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	52, // 5: publira.platform.v1.PlatformAuthServiceVerifyMfaResponse.user:type_name -> publira.types.v1.User
+	53, // 6: publira.platform.v1.PlatformAuthServiceVerifyMfaResponse.access_token:type_name -> publira.types.v1.AccessToken
+	52, // 7: publira.platform.v1.PlatformAuthServiceConfirmMfaEnrollmentResponse.user:type_name -> publira.types.v1.User
+	53, // 8: publira.platform.v1.PlatformAuthServiceConfirmMfaEnrollmentResponse.access_token:type_name -> publira.types.v1.AccessToken
+	53, // 9: publira.platform.v1.PlatformAuthServiceChangePasswordResponse.access_token:type_name -> publira.types.v1.AccessToken
+	35, // 10: publira.platform.v1.PlatformAuthServiceReauthenticateRequest.identity:type_name -> publira.platform.v1.PlatformAuthServiceIdToken
+	53, // 11: publira.platform.v1.PlatformAuthServiceReauthenticateResponse.step_up_token:type_name -> publira.types.v1.AccessToken
+	1,  // 12: publira.platform.v1.PlatformAuthServiceIdToken.provider:type_name -> publira.platform.v1.IdentityProvider
+	1,  // 13: publira.platform.v1.PlatformAuthServiceSignInProvider.provider:type_name -> publira.platform.v1.IdentityProvider
+	37, // 14: publira.platform.v1.PlatformAuthServiceListSignInProvidersResponse.providers:type_name -> publira.platform.v1.PlatformAuthServiceSignInProvider
+	35, // 15: publira.platform.v1.PlatformAuthServiceLoginWithIdTokenRequest.identity:type_name -> publira.platform.v1.PlatformAuthServiceIdToken
+	52, // 16: publira.platform.v1.PlatformAuthServiceLoginWithIdTokenResponse.user:type_name -> publira.types.v1.User
+	53, // 17: publira.platform.v1.PlatformAuthServiceLoginWithIdTokenResponse.access_token:type_name -> publira.types.v1.AccessToken
+	35, // 18: publira.platform.v1.PlatformAuthServiceSetUpSignInWithIdTokenRequest.identity:type_name -> publira.platform.v1.PlatformAuthServiceIdToken
+	1,  // 19: publira.platform.v1.PlatformAuthServiceLinkedIdentity.provider:type_name -> publira.platform.v1.IdentityProvider
+	43, // 20: publira.platform.v1.PlatformAuthServiceListMyIdentitiesResponse.identities:type_name -> publira.platform.v1.PlatformAuthServiceLinkedIdentity
+	35, // 21: publira.platform.v1.PlatformAuthServiceLinkIdentityRequest.identity:type_name -> publira.platform.v1.PlatformAuthServiceIdToken
+	35, // 22: publira.platform.v1.PlatformAuthServiceLinkIdentityRequest.confirmation:type_name -> publira.platform.v1.PlatformAuthServiceIdToken
+	43, // 23: publira.platform.v1.PlatformAuthServiceLinkIdentityResponse.identity:type_name -> publira.platform.v1.PlatformAuthServiceLinkedIdentity
+	1,  // 24: publira.platform.v1.PlatformAuthServiceUnlinkIdentityRequest.provider:type_name -> publira.platform.v1.IdentityProvider
+	35, // 25: publira.platform.v1.PlatformAuthServiceUnlinkIdentityRequest.confirmation:type_name -> publira.platform.v1.PlatformAuthServiceIdToken
+	52, // 26: publira.platform.v1.PlatformAuthServiceGetMeResponse.user:type_name -> publira.types.v1.User
+	2,  // 27: publira.platform.v1.PlatformAuthService.Login:input_type -> publira.platform.v1.PlatformAuthServiceLoginRequest
+	17, // 28: publira.platform.v1.PlatformAuthService.Logout:input_type -> publira.platform.v1.PlatformAuthServiceLogoutRequest
+	5,  // 29: publira.platform.v1.PlatformAuthService.VerifyMfa:input_type -> publira.platform.v1.PlatformAuthServiceVerifyMfaRequest
+	7,  // 30: publira.platform.v1.PlatformAuthService.GetMfaStatus:input_type -> publira.platform.v1.PlatformAuthServiceGetMfaStatusRequest
+	9,  // 31: publira.platform.v1.PlatformAuthService.StartMfaEnrollment:input_type -> publira.platform.v1.PlatformAuthServiceStartMfaEnrollmentRequest
+	11, // 32: publira.platform.v1.PlatformAuthService.ConfirmMfaEnrollment:input_type -> publira.platform.v1.PlatformAuthServiceConfirmMfaEnrollmentRequest
+	13, // 33: publira.platform.v1.PlatformAuthService.DisableMfa:input_type -> publira.platform.v1.PlatformAuthServiceDisableMfaRequest
+	15, // 34: publira.platform.v1.PlatformAuthService.RegenerateMfaRecoveryCodes:input_type -> publira.platform.v1.PlatformAuthServiceRegenerateMfaRecoveryCodesRequest
+	19, // 35: publira.platform.v1.PlatformAuthService.RequestPasswordReset:input_type -> publira.platform.v1.PlatformAuthServiceRequestPasswordResetRequest
+	21, // 36: publira.platform.v1.PlatformAuthService.VerifyPasswordResetToken:input_type -> publira.platform.v1.PlatformAuthServiceVerifyPasswordResetTokenRequest
+	23, // 37: publira.platform.v1.PlatformAuthService.ConfirmPasswordReset:input_type -> publira.platform.v1.PlatformAuthServiceConfirmPasswordResetRequest
+	25, // 38: publira.platform.v1.PlatformAuthService.ChangePassword:input_type -> publira.platform.v1.PlatformAuthServiceChangePasswordRequest
+	27, // 39: publira.platform.v1.PlatformAuthService.RequestEmailChange:input_type -> publira.platform.v1.PlatformAuthServiceRequestEmailChangeRequest
+	29, // 40: publira.platform.v1.PlatformAuthService.VerifyEmailChangeToken:input_type -> publira.platform.v1.PlatformAuthServiceVerifyEmailChangeTokenRequest
+	31, // 41: publira.platform.v1.PlatformAuthService.ConfirmEmailChange:input_type -> publira.platform.v1.PlatformAuthServiceConfirmEmailChangeRequest
+	50, // 42: publira.platform.v1.PlatformAuthService.GetMe:input_type -> publira.platform.v1.PlatformAuthServiceGetMeRequest
+	36, // 43: publira.platform.v1.PlatformAuthService.ListSignInProviders:input_type -> publira.platform.v1.PlatformAuthServiceListSignInProvidersRequest
+	39, // 44: publira.platform.v1.PlatformAuthService.LoginWithIdToken:input_type -> publira.platform.v1.PlatformAuthServiceLoginWithIdTokenRequest
+	41, // 45: publira.platform.v1.PlatformAuthService.SetUpSignInWithIdToken:input_type -> publira.platform.v1.PlatformAuthServiceSetUpSignInWithIdTokenRequest
+	44, // 46: publira.platform.v1.PlatformAuthService.ListMyIdentities:input_type -> publira.platform.v1.PlatformAuthServiceListMyIdentitiesRequest
+	46, // 47: publira.platform.v1.PlatformAuthService.LinkIdentity:input_type -> publira.platform.v1.PlatformAuthServiceLinkIdentityRequest
+	48, // 48: publira.platform.v1.PlatformAuthService.UnlinkIdentity:input_type -> publira.platform.v1.PlatformAuthServiceUnlinkIdentityRequest
+	33, // 49: publira.platform.v1.PlatformAuthService.Reauthenticate:input_type -> publira.platform.v1.PlatformAuthServiceReauthenticateRequest
+	3,  // 50: publira.platform.v1.PlatformAuthService.Login:output_type -> publira.platform.v1.PlatformAuthServiceLoginResponse
+	18, // 51: publira.platform.v1.PlatformAuthService.Logout:output_type -> publira.platform.v1.PlatformAuthServiceLogoutResponse
+	6,  // 52: publira.platform.v1.PlatformAuthService.VerifyMfa:output_type -> publira.platform.v1.PlatformAuthServiceVerifyMfaResponse
+	8,  // 53: publira.platform.v1.PlatformAuthService.GetMfaStatus:output_type -> publira.platform.v1.PlatformAuthServiceGetMfaStatusResponse
+	10, // 54: publira.platform.v1.PlatformAuthService.StartMfaEnrollment:output_type -> publira.platform.v1.PlatformAuthServiceStartMfaEnrollmentResponse
+	12, // 55: publira.platform.v1.PlatformAuthService.ConfirmMfaEnrollment:output_type -> publira.platform.v1.PlatformAuthServiceConfirmMfaEnrollmentResponse
+	14, // 56: publira.platform.v1.PlatformAuthService.DisableMfa:output_type -> publira.platform.v1.PlatformAuthServiceDisableMfaResponse
+	16, // 57: publira.platform.v1.PlatformAuthService.RegenerateMfaRecoveryCodes:output_type -> publira.platform.v1.PlatformAuthServiceRegenerateMfaRecoveryCodesResponse
+	20, // 58: publira.platform.v1.PlatformAuthService.RequestPasswordReset:output_type -> publira.platform.v1.PlatformAuthServiceRequestPasswordResetResponse
+	22, // 59: publira.platform.v1.PlatformAuthService.VerifyPasswordResetToken:output_type -> publira.platform.v1.PlatformAuthServiceVerifyPasswordResetTokenResponse
+	24, // 60: publira.platform.v1.PlatformAuthService.ConfirmPasswordReset:output_type -> publira.platform.v1.PlatformAuthServiceConfirmPasswordResetResponse
+	26, // 61: publira.platform.v1.PlatformAuthService.ChangePassword:output_type -> publira.platform.v1.PlatformAuthServiceChangePasswordResponse
+	28, // 62: publira.platform.v1.PlatformAuthService.RequestEmailChange:output_type -> publira.platform.v1.PlatformAuthServiceRequestEmailChangeResponse
+	30, // 63: publira.platform.v1.PlatformAuthService.VerifyEmailChangeToken:output_type -> publira.platform.v1.PlatformAuthServiceVerifyEmailChangeTokenResponse
+	32, // 64: publira.platform.v1.PlatformAuthService.ConfirmEmailChange:output_type -> publira.platform.v1.PlatformAuthServiceConfirmEmailChangeResponse
+	51, // 65: publira.platform.v1.PlatformAuthService.GetMe:output_type -> publira.platform.v1.PlatformAuthServiceGetMeResponse
+	38, // 66: publira.platform.v1.PlatformAuthService.ListSignInProviders:output_type -> publira.platform.v1.PlatformAuthServiceListSignInProvidersResponse
+	40, // 67: publira.platform.v1.PlatformAuthService.LoginWithIdToken:output_type -> publira.platform.v1.PlatformAuthServiceLoginWithIdTokenResponse
+	42, // 68: publira.platform.v1.PlatformAuthService.SetUpSignInWithIdToken:output_type -> publira.platform.v1.PlatformAuthServiceSetUpSignInWithIdTokenResponse
+	45, // 69: publira.platform.v1.PlatformAuthService.ListMyIdentities:output_type -> publira.platform.v1.PlatformAuthServiceListMyIdentitiesResponse
+	47, // 70: publira.platform.v1.PlatformAuthService.LinkIdentity:output_type -> publira.platform.v1.PlatformAuthServiceLinkIdentityResponse
+	49, // 71: publira.platform.v1.PlatformAuthService.UnlinkIdentity:output_type -> publira.platform.v1.PlatformAuthServiceUnlinkIdentityResponse
+	34, // 72: publira.platform.v1.PlatformAuthService.Reauthenticate:output_type -> publira.platform.v1.PlatformAuthServiceReauthenticateResponse
+	50, // [50:73] is the sub-list for method output_type
+	27, // [27:50] is the sub-list for method input_type
+	27, // [27:27] is the sub-list for extension type_name
+	27, // [27:27] is the sub-list for extension extendee
+	0,  // [0:27] is the sub-list for field type_name
 }
 
 func init() { file_publira_platform_v1_auth_proto_init() }
@@ -2073,8 +3037,8 @@ func file_publira_platform_v1_auth_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_publira_platform_v1_auth_proto_rawDesc), len(file_publira_platform_v1_auth_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   35,
+			NumEnums:      2,
+			NumMessages:   50,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
