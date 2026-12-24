@@ -448,7 +448,7 @@ test.describe("web-admin contact-message workflow between staff", () => {
     await expect(staffNote(page)).toHaveValue("");
   });
 
-  test("the public contact API answers with nothing of a message, its staff note included", async ({
+  test("the public contact API answers with a reference and nothing else of a message, its staff note included", async ({
     page,
   }) => {
     // The note is stored on the reader's earlier message, where staff read it.
@@ -461,15 +461,20 @@ test.describe("web-admin contact-message workflow between staff", () => {
       CONTACT_WORKFLOW_IN_PROGRESS.staffNote
     );
 
-    // The same reader writing again is told their message was accepted and
-    // nothing more. One submission only: the public API's allowance per client
-    // is small and shared with every other suite that sends one.
+    // The same reader writing again is given the reference of the new message
+    // and nothing more. One submission only: the public API's allowance per
+    // client is small and shared with every other suite that sends one.
     const response = await submitThroughPublicApi(page, {
       body: "The same typo is on the fourth page as well.",
       replyToEmail: CONTACT_WORKFLOW_IN_PROGRESS.replyToEmail,
       subject: CONTACT_WORKFLOW_IN_PROGRESS.subject,
     });
 
-    expect(response).toEqual({ body: {}, status: 200 });
+    expect(response).toEqual({
+      body: {
+        reference: expect.stringMatching(/^[\dA-Z]{5}-[\dA-Z]{5}$/u),
+      },
+      status: 200,
+    });
   });
 });
