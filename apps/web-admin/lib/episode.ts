@@ -207,11 +207,27 @@ export type ListEpisodeImagesResult =
 
 export type ReorderEpisodesResult =
   | { ok: true; episodes: EpisodeItem[] }
-  | { ok: false; message: string };
+  | {
+      ok: false;
+      message: string;
+      /**
+       * Whether the episodes changed after the screen read them, which is when the
+       * screen has to be drawn again to show what the order is now.
+       */
+      conflict: boolean;
+    };
 
 export type ReorderEpisodeImagesResult =
   | { ok: true; images: EpisodeImageItem[] }
-  | { ok: false; message: string };
+  | {
+      ok: false;
+      message: string;
+      /**
+       * Whether the pages changed after the screen read them, which is when the
+       * screen has to be drawn again to show what the order is now.
+       */
+      conflict: boolean;
+    };
 
 export type DeleteEpisodeImageResult =
   | { ok: true; images: EpisodeImageItem[] }
@@ -1504,6 +1520,7 @@ const reorderEpisodes = async (
 
   if (!sessionId) {
     return {
+      conflict: false,
       message: t("errors.rpc.unauthenticated"),
       ok: false,
     };
@@ -1511,6 +1528,7 @@ const reorderEpisodes = async (
 
   if (input.episodeIds.length === 0) {
     return {
+      conflict: false,
       message: t("admin.series.episodes.validation.no_episodes_to_sort"),
       ok: false,
     };
@@ -1536,6 +1554,7 @@ const reorderEpisodes = async (
     rethrowUnclassifiedRpcError(error);
 
     return {
+      conflict: rpcErrorDisposition(error) === "precondition",
       message: await mapReorderErrorToMessage(error, locale),
       ok: false,
     };
@@ -1687,6 +1706,7 @@ export const reorderEpisodePage = async (
 
   if (!sessionId) {
     return {
+      conflict: false,
       message: t("errors.rpc.unauthenticated"),
       ok: false,
     };
@@ -1694,6 +1714,7 @@ export const reorderEpisodePage = async (
 
   if (input.episodeIds.length === 0) {
     return {
+      conflict: false,
       message: t("admin.series.episodes.validation.no_episodes_to_sort"),
       ok: false,
     };
@@ -1712,6 +1733,7 @@ export const reorderEpisodePage = async (
     rethrowUnclassifiedRpcError(error);
 
     return {
+      conflict: false,
       message: await mapErrorToMessage(
         error,
         t("admin.series.episodes.reorder_failed"),
@@ -1723,6 +1745,7 @@ export const reorderEpisodePage = async (
 
   if (!seriesEpisodeIds) {
     return {
+      conflict: false,
       message: t("admin.series.episodes.reorder_too_many"),
       ok: false,
     };
@@ -1736,6 +1759,7 @@ export const reorderEpisodePage = async (
 
   if (!episodeIds) {
     return {
+      conflict: true,
       message: t("admin.series.episodes.reorder_conflict"),
       ok: false,
     };
@@ -1767,6 +1791,7 @@ export const reorderEpisodeImages = async (
 
   if (!sessionId) {
     return {
+      conflict: false,
       message: t("errors.rpc.unauthenticated"),
       ok: false,
     };
@@ -1774,6 +1799,7 @@ export const reorderEpisodeImages = async (
 
   if (input.imageIds.length === 0) {
     return {
+      conflict: false,
       message: t("admin.series.episodes.validation.no_images_to_sort"),
       ok: false,
     };
@@ -1797,7 +1823,21 @@ export const reorderEpisodeImages = async (
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
+    const disposition = rpcErrorDisposition(error);
+
+    // The API refuses an order that does not name exactly the pages the
+    // episode holds as an invalid argument, and the order sent is the whole
+    // grid, so the grid no longer matches the episode.
+    if (disposition === "invalid-argument" || disposition === "precondition") {
+      return {
+        conflict: true,
+        message: t("admin.series.episodes.image_reorder_conflict"),
+        ok: false,
+      };
+    }
+
     return {
+      conflict: false,
       message: await mapErrorToMessage(
         error,
         t("admin.series.episodes.image_reorder_failed"),

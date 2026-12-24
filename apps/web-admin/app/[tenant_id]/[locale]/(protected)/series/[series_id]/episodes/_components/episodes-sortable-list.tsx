@@ -4,11 +4,10 @@ import type { DragEndEvent } from "@dnd-kit/react";
 import { Badge } from "@publira/ui-components/badge";
 import { LinkButton } from "@publira/ui-components/button";
 import { Checkbox } from "@publira/ui-components/checkbox";
-import * as Toast from "@publira/ui-components/toast";
+import { FormMessageRegion } from "@publira/ui-components/form-message";
 import { cn, formatDateTime } from "@publira/utils";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useCallback, useOptimistic, useTransition } from "react";
+import { useCallback, useOptimistic, useState, useTransition } from "react";
 import type { ReactNode } from "react";
 
 import { useAdminLocale } from "#components/admin-locale-context";
@@ -20,6 +19,7 @@ import { DEFAULT_SURFACE_AVAILABILITY } from "#lib/surface-availability";
 import type { SurfaceAvailabilityValue } from "#lib/surface-availability";
 import { useTenantId } from "#lib/use-tenant-id";
 
+import type { EpisodeReorderResult } from "../episode-types";
 import { EpisodeAvailabilityBadge } from "./episode-availability-badge";
 import {
   selectionCheckboxProps,
@@ -49,9 +49,7 @@ interface EpisodesSortableListProps {
    */
   seriesAvailability?: SurfaceAvailabilityValue;
   episodes: EpisodeItem[];
-  reorderAction: (
-    formData: FormData
-  ) => Promise<{ ok: boolean; message?: string }>;
+  reorderAction: (formData: FormData) => Promise<EpisodeReorderResult>;
   /** Whether the tenant requires review, which is when a row is marked by it. */
   reviewRequired: boolean;
   timeZone: string;
@@ -195,14 +193,14 @@ export const EpisodesSortableList = ({
   const t = useClientMessages();
   const tenantId = useTenantId();
   const { selectedIds, selectMany, toggle } = useEpisodeSelection();
-  const router = useRouter();
-  const { add } = Toast.useManager();
   const [isPending, startTransition] = useTransition();
 
   const [optimisticItems, setOptimisticItems] = useOptimistic(
     episodes,
     (_currentItems, nextItems: EpisodeItem[]) => nextItems
   );
+
+  const [reorderErrorMessage, setReorderErrorMessage] = useState("");
 
   const pageIds = optimisticItems.map(episodeId);
   const selectedOnPage = pageIds.filter((id) => selectedIds.has(id));
@@ -211,51 +209,6 @@ export const EpisodesSortableList = ({
     pageIds.length > 0 && selectedOnPage.length === pageIds.length;
 
   const someOnPageSelected = selectedOnPage.length > 0 && !allOnPageSelected;
-
-  const submitReorder = useCallback(
-    async (currentItems: EpisodeItem[], nextItems: EpisodeItem[]) => {
-      const formData = new FormData();
-      formData.set("tenant_id", tenantId);
-      formData.set("series_id", seriesId);
-      // Both orders go up: the server merges the new one into the series, and
-      // refuses when the series no longer matches the old one.
-      formData.set(
-        "current_episode_ids",
-        JSON.stringify(currentItems.map(episodeId))
-      );
-      formData.set(
-        "ordered_episode_ids",
-        JSON.stringify(nextItems.map(episodeId))
-      );
-
-      try {
-        const result = await reorderAction(formData);
-
-        if (!result.ok) {
-          add({
-            title: result.message ?? t("admin.series.episodes.reorder_error"),
-            type: "error",
-          });
-          router.refresh();
-
-          return;
-        }
-
-        add({
-          title: t("admin.series.episodes.reordered"),
-          type: "success",
-        });
-        router.refresh();
-      } catch {
-        add({
-          title: t("admin.series.episodes.reorder_error"),
-          type: "error",
-        });
-        router.refresh();
-      }
-    },
-    [add, t, reorderAction, router, seriesId, tenantId]
-  );
 
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
@@ -280,12 +233,26 @@ export const EpisodesSortableList = ({
 
       startTransition(async () => {
         setOptimisticItems(nextItems);
-        // The pre-drag order goes up as well, so a stale page is refused
-        // instead of merged.
-        await submitReorder(currentItems, nextItems);
+
+        const formData = new FormData();
+        formData.set("tenant_id", tenantId);
+        formData.set("series_id", seriesId);
+        // Both orders go up: the server merges the new one into the series, and
+        // refuses when the series no longer matches the old one.
+        formData.set(
+          "current_episode_ids",
+          JSON.stringify(currentItems.map(episodeId))
+        );
+        formData.set(
+          "ordered_episode_ids",
+          JSON.stringify(nextItems.map(episodeId))
+        );
+
+        const result = await reorderAction(formData);
+        setReorderErrorMessage(result.ok ? "" : result.message);
       });
     },
-    [optimisticItems, setOptimisticItems, startTransition, submitReorder]
+    [optimisticItems, reorderAction, seriesId, setOptimisticItems, tenantId]
   );
 
   // A row is a draggable only where it can be moved: dnd-kit makes a row with
@@ -332,6 +299,9 @@ export const EpisodesSortableList = ({
           {t("admin.series.episodes.select_page")}
         </label>
       </div>
+      <FormMessageRegion variant="destructive">
+        {reorderErrorMessage}
+      </FormMessageRegion>
       <Sortable.Root
         aria-label={t("admin.series.episodes.list_title")}
         className="grid gap-3"

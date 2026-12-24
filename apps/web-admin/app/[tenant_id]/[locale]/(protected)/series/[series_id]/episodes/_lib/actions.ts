@@ -59,6 +59,7 @@ import { AFTER_CREATE_ANOTHER } from "../episode-types";
 import type {
   BulkEditEpisodeCreditsActionState,
   EpisodeActionState,
+  EpisodeReorderResult,
   ListEpisodeCreditRangeCatalogResult,
 } from "../episode-types";
 import { MAX_BULK_EPISODE_CREDIT_EPISODES } from "./credit-range";
@@ -285,9 +286,9 @@ export const createEpisodeAction = async (
   );
 };
 
-export const reorderEpisodesAction = async (formData: FormData) => {
-  "use server";
-
+export const reorderEpisodesAction = async (
+  formData: FormData
+): Promise<EpisodeReorderResult> => {
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
 
@@ -347,7 +348,11 @@ export const reorderEpisodesAction = async (formData: FormData) => {
   );
 
   if (!reordered.ok) {
-    return reordered;
+    if (reordered.conflict) {
+      updateTag(episodesCacheTag(parsed.data.tenantId));
+    }
+
+    return { message: reordered.message, ok: false };
   }
 
   updateTag(episodesCacheTag(parsed.data.tenantId));

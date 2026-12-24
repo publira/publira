@@ -553,6 +553,10 @@ export const reorderVolumesAction = async (
   );
 
   if (!result.ok) {
+    if (result.conflict) {
+      updateTag(volumesCacheTag(parsed.data.tenantId, parsed.data.seriesId));
+    }
+
     return { message: result.message, ok: false };
   }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import type { DragEndEvent } from "@dnd-kit/react";
-import { FormMessage } from "@publira/ui-components/form-message";
+import { FormMessageRegion } from "@publira/ui-components/form-message";
 import { useCallback, useOptimistic, useState, useTransition } from "react";
 
 import { useClientMessages } from "#components/client-message";
@@ -74,9 +74,9 @@ export const VolumeSortableList = ({
 
   return (
     <div className="grid gap-3">
-      {reorderErrorMessage ? (
-        <FormMessage variant="destructive">{reorderErrorMessage}</FormMessage>
-      ) : null}
+      <FormMessageRegion variant="destructive">
+        {reorderErrorMessage}
+      </FormMessageRegion>
       <Sortable.Root
         aria-label={t("admin.series.volumes.list_title")}
         className="grid gap-3"

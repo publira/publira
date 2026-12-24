@@ -1673,14 +1673,6 @@ const EditEpisodePage = ({ params, searchParams }: EditEpisodePageProps) => (
         keyName="credits_updated"
         message="admin.series.episodes.credits_updated"
       />
-      <FlashToast
-        keyName="images_reordered"
-        message="admin.series.episodes.image_reordered"
-      />
-      <FlashToast
-        keyName="image_reorder_error"
-        message="admin.series.episodes.image_reorder_error"
-      />
 
       <Suspense fallback={<SkeletonLine className="h-9 w-56" />}>
         <EditEpisodeTabNav params={params} searchParams={searchParams} />
