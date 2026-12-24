@@ -21,6 +21,7 @@ const SETTINGS_PAGES = [
     label: "Web Push",
     path: "/services/webpush",
   },
+  { heading: "Operator sign-in", label: "Sign-in", path: "/services/sign-in" },
   { heading: "Security policy", label: "Security", path: "/policies/security" },
   {
     heading: "Rate limits",
@@ -68,6 +69,7 @@ test.describe("web-platform console navigation", () => {
       "Storage",
       "Search",
       "Web Push",
+      "Sign-in",
       "Security",
       "Rate limits",
       "Community",

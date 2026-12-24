@@ -42,30 +42,38 @@ import { WEB_PLATFORM_BASE_URL } from "../src/urls";
 test.use({ baseURL: WEB_PLATFORM_BASE_URL });
 
 /**
- * Open the sign-in screen once it offers the providers it should. Dropping
- * the tag revalidates in the background, so the first load after a change can
- * still show the clients as they were.
+ * Open the sign-in screen once it offers the providers, or no longer does.
+ * Dropping the tag revalidates in the background, so the first load after a
+ * change can still show the clients as they were. The buttons are streamed in
+ * after the form, so their absence is read from the whole response: the page
+ * has none for a moment either way.
  */
 const openSignIn = async (
   page: Page,
   locale: string,
-  providers: number
+  offered: boolean
 ): Promise<void> => {
   await setDocsLocale(page, WEB_PLATFORM_BASE_URL, locale);
 
+  const divider = docsText(locale, "platform.auth.providers.divider");
+
   await expect(async () => {
-    await page.goto("/login");
-    await expect(
-      page.getByRole("link", {
-        name: docsText(locale, "platform.auth.login.forgot_password"),
-      })
-    ).toBeVisible();
-    await expect(
-      page.getByRole("button", {
-        name: docsTextPattern(locale, "platform.auth.providers.continue"),
-      })
-    ).toHaveCount(providers, { timeout: 1000 });
+    const response = await page.goto("/login");
+    const html = await response?.text();
+
+    expect(html?.includes(`>${divider}<`)).toBe(offered);
   }).toPass();
+
+  await expect(
+    page.getByRole("link", {
+      name: docsText(locale, "platform.auth.login.forgot_password"),
+    })
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", {
+      name: docsTextPattern(locale, "platform.auth.providers.continue"),
+    })
+  ).toHaveCount(offered ? 2 : 0);
 };
 
 const removeClients = async (): Promise<void> => {
@@ -111,7 +119,7 @@ test.describe("web-platform sign-in documentation screenshots", () => {
       page,
     }) => {
       await removeClients();
-      await openSignIn(page, locale, 0);
+      await openSignIn(page, locale, false);
 
       await expectDocsScreenshot(page, {
         locale,
@@ -144,7 +152,7 @@ test.describe("web-platform sign-in documentation screenshots", () => {
       page,
     }) => {
       await registerClients();
-      await openSignIn(page, locale, 2);
+      await openSignIn(page, locale, true);
 
       await expectDocsScreenshot(page, {
         locale,

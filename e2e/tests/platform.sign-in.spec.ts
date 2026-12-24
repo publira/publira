@@ -352,13 +352,14 @@ test.describe("web-platform sign-in with Google and Microsoft", () => {
     await removeClient(page, "Microsoft");
 
     const visitor = await browser.newPage({ baseURL: WEB_PLATFORM_BASE_URL });
-    await visitor.goto("/login");
-    await expect(
-      visitor.getByRole("button", { exact: true, name: "Sign in" })
-    ).toBeVisible();
-    await expect(
-      visitor.getByRole("button", { name: /^Continue with/u })
-    ).toHaveCount(0);
+    // From the whole response: the buttons are streamed in after the form, so
+    // the page has none for a moment either way. The copy itself is in the
+    // response whenever a Client Component takes it, hence the brackets.
+    const response = await visitor.goto("/login");
+    const html = await response?.text();
+
+    expect(html).toContain(">Sign in<");
+    expect(html).not.toContain(">Continue with");
     await visitor.close();
   });
 });
