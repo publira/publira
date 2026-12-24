@@ -502,10 +502,10 @@ func (s *apiServer) CreateUser(
 		auth.AuditEvent(ctx, "signup", "failure", tenant.PublicID, "", "password_hash_failed")
 		return nil, s.internalError(ctx, "failed to hash the password for sign-up", err, "tenant_id", tenant.ID.String())
 	}
-	userID, err := uuid.NewV7()
+	userID, err := s.newRowID(ctx, "failed to generate a user ID for sign-up", "tenant_id", tenant.ID.String())
 	if err != nil {
 		auth.AuditEvent(ctx, "signup", "failure", tenant.PublicID, "", "user_id_generation_failed")
-		return nil, s.internalError(ctx, "failed to generate a user ID for sign-up", err, "tenant_id", tenant.ID.String())
+		return nil, err
 	}
 	signup := outbox.ReaderSignupRequestPayload{
 		TenantID:     tenant.ID.String(),

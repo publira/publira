@@ -373,6 +373,8 @@ func TestDBBuyingTheRestOfASeriesOpensEveryEpisodeTheReaderDidNotHold(t *testing
 	`, env.tenant.ID).Scan(&purchaseCount, &seriesBundleID, &price); err != nil {
 		t.Fatalf("read the purchase: %v", err)
 	}
+	requireUUIDv7RowIDs(t, env.pg.DB, "SELECT id FROM purchases WHERE tenant_id = $1 AND provider_checkout_id IS NOT NULL", env.tenant.ID)
+	requireUUIDv7RowIDs(t, env.pg.DB, "SELECT id FROM series_bundles WHERE tenant_id = $1", env.tenant.ID)
 	if purchaseCount != 1 || seriesBundleID.UUID != purchase.SeriesBundleID || price != 450 {
 		t.Fatalf("purchases = %d, bundle %v at %d; want one purchase of the bundle at 450", purchaseCount, seriesBundleID, price)
 	}

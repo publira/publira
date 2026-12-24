@@ -413,8 +413,12 @@ func (s *apiServer) grantPurchaseWithPromotionCode(ctx context.Context, tenantID
 		return dbmodels.Purchase{}, err
 	}
 
+	purchaseID, err := s.newRowID(ctx, "failed to generate a purchase ID for a promotion code grant", "tenant_id", tenantID.String())
+	if err != nil {
+		return dbmodels.Purchase{}, err
+	}
 	purchase, err := txq.CreatePurchaseGrantedByPromotionCode(ctx, dbmodels.CreatePurchaseGrantedByPromotionCodeParams{
-		ID:              uuid.New(),
+		ID:              purchaseID,
 		TenantID:        tenantID,
 		UserID:          userID,
 		EpisodeID:       uuid.NullUUID{UUID: sale.episodeID, Valid: sale.episodeID != uuid.Nil},
@@ -440,8 +444,12 @@ func (s *apiServer) grantPurchaseWithPromotionCode(ctx context.Context, tenantID
 	}
 	// The engagement events are an episode's, and a volume is not one.
 	if purchase.EpisodeID.Valid {
+		eventID, err := s.newRowID(ctx, "failed to generate a content event ID for a promotion code grant", "tenant_id", tenantID.String(), "purchase_id", purchase.ID.String())
+		if err != nil {
+			return dbmodels.Purchase{}, err
+		}
 		if _, err := txq.ProjectPurchaseContentEventByID(ctx, dbmodels.ProjectPurchaseContentEventByIDParams{
-			ID:         uuid.Must(uuid.NewV7()),
+			ID:         eventID,
 			TenantID:   tenantID,
 			PurchaseID: purchase.ID,
 		}); err != nil && !errors.Is(err, sql.ErrNoRows) {
@@ -470,8 +478,12 @@ func recordPromotionCodeRedemption(ctx context.Context, q *dbmodels.Queries, pur
 	if !purchase.PromotionCodeID.Valid {
 		return nil
 	}
+	redemptionID, err := uuid.NewV7()
+	if err != nil {
+		return fmt.Errorf("generate promotion code redemption id: %w", err)
+	}
 	if err := q.CreatePromotionCodeRedemption(ctx, dbmodels.CreatePromotionCodeRedemptionParams{
-		ID:              uuid.Must(uuid.NewV7()),
+		ID:              redemptionID,
 		TenantID:        purchase.TenantID,
 		PromotionCodeID: purchase.PromotionCodeID.UUID,
 		UserID:          purchase.UserID,
@@ -602,7 +614,10 @@ func (s *apiServer) withPromotionCodeLock(ctx context.Context, tenantID, userID 
 func (s *apiServer) holdPromotionCode(ctx context.Context, tenantID, userID uuid.UUID, code string, sale promotionSale, lifetime time.Duration) (heldPromotionCode, error) {
 	episodeID := uuid.NullUUID{UUID: sale.episodeID, Valid: sale.episodeID != uuid.Nil}
 	volumeID := uuid.NullUUID{UUID: sale.volumeID, Valid: sale.volumeID != uuid.Nil}
-	attemptID := uuid.Must(uuid.NewV7())
+	attemptID, err := s.newRowID(ctx, "failed to generate a promotion code hold attempt ID", "tenant_id", tenantID.String())
+	if err != nil {
+		return heldPromotionCode{}, err
+	}
 	var inserted bool
 	applied, err := s.withPromotionCodeLock(ctx, tenantID, userID, code, sale, func(txq *dbmodels.Queries, applied appliedPromotionCode) error {
 		if err := txq.DeleteExpiredPromotionCodeHolds(ctx, dbmodels.DeleteExpiredPromotionCodeHoldsParams{

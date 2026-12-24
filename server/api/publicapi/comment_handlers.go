@@ -628,13 +628,13 @@ func (s *apiServer) PostEpisodeComment(
 		return nil, err
 	}
 
-	commentID, err := uuid.NewV7()
+	commentID, err := s.newRowID(ctx, "failed to allocate comment id", "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	if err != nil {
 		// The claim is given back only here, before anything has been sent to the
 		// database: the write provably did not happen, so the reader may say the
 		// same thing again straight away.
 		s.guards.limiter.Release(ctx, duplicateKey)
-		return nil, s.internalDBError(ctx, "failed to allocate comment id", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
+		return nil, err
 	}
 	comment, err := s.storeComment(ctx, dbmodels.CreateEpisodeCommentParams{
 		ID:          commentID,
@@ -876,9 +876,9 @@ func (s *apiServer) ReportEpisodeComment(
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "cannot report your own comment")
 	}
 
-	reportID, err := uuid.NewV7()
+	reportID, err := s.newRowID(ctx, "failed to allocate comment report id", "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to allocate comment report id", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
+		return nil, err
 	}
 
 	tx, err := s.beginTenantTx(ctx)

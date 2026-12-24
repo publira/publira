@@ -65,9 +65,9 @@ func (s *apiServer) MarkEpisodeAsRead(
 		return nil, err
 	}
 
-	readID, err := uuid.NewV7()
+	readID, err := s.newRowID(ctx, "failed to allocate episode read id", "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to allocate episode read id", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
+		return nil, err
 	}
 
 	read, err := s.queriesFor(ctx).MarkPublishedEpisodeAsRead(ctx, dbmodels.MarkPublishedEpisodeAsReadParams{

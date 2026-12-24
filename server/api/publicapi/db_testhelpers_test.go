@@ -450,3 +450,33 @@ func (e *publicDBEnv) revalidatedTagCount(t *testing.T, tenant testutil.Tenant, 
 	}
 	return count
 }
+
+// requireUUIDv7RowIDs fails unless query, which selects row ids, answers at
+// least one and every one is a UUIDv7: a list breaks a tie of its timestamps on
+// the id, so a random one would put its row anywhere among them.
+func requireUUIDv7RowIDs(t *testing.T, db *sql.DB, query string, args ...any) {
+	t.Helper()
+
+	rows, err := db.QueryContext(context.Background(), query, args...)
+	if err != nil {
+		t.Fatalf("read row ids: %v", err)
+	}
+	defer rows.Close() //nolint:errcheck
+	found := false
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			t.Fatalf("scan a row id: %v", err)
+		}
+		found = true
+		if id.Version() != 7 {
+			t.Errorf("row id %s is a UUIDv%d, want a UUIDv7", id, id.Version())
+		}
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("read row ids: %v", err)
+	}
+	if !found {
+		t.Fatalf("no row to check the id of: %s", query)
+	}
+}

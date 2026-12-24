@@ -243,8 +243,12 @@ func (s *apiServer) StartStoreTip(
 	if err := s.supersedeLapsedStorePurchaseIntent(ctx, queries, tenant.ID, user.ID, uuid.NullUUID{UUID: episode.ID, Valid: true}, uuid.NullUUID{}, productID); err != nil {
 		return nil, err
 	}
+	intentID, err := s.newRowID(ctx, "failed to generate a store tip intent ID", "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
+	if err != nil {
+		return nil, err
+	}
 	intent, err := queries.OpenStoreTipIntent(ctx, dbmodels.OpenStoreTipIntentParams{
-		ID:        uuid.Must(uuid.NewV7()),
+		ID:        intentID,
 		TenantID:  tenant.ID,
 		UserID:    user.ID,
 		EpisodeID: episode.ID,

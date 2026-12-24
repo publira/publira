@@ -832,8 +832,12 @@ func (s *apiServer) recordSubscription(
 		return s.internalDBError(ctx, "failed to read a subscription's status", err, "event_id", event.ID, "subscription_id", subscription.ID)
 	}
 	wasBilled := err == nil && paymentprovider.SubscriptionStatus(before.Status).Billed()
+	subscriptionID, err := s.newRowID(ctx, "failed to generate a subscription ID", "event_id", event.ID, "subscription_id", subscription.ID)
+	if err != nil {
+		return err
+	}
 	recorded, err := queries.RecordSubscriptionFromStripe(ctx, dbmodels.RecordSubscriptionFromStripeParams{
-		ID:                   uuid.Must(uuid.NewV7()),
+		ID:                   subscriptionID,
 		TenantID:             tenantID,
 		UserID:               subscription.ReaderID,
 		PlanID:               planID,
@@ -953,8 +957,12 @@ func (s *apiServer) recordSubscriptionPayment(
 					return s.internalDBError(ctx, "failed to lock a payment", err, logAttrs...)
 				}
 			}
+			subscriptionPaymentID, err := s.newRowID(ctx, "failed to generate a subscription payment ID", logAttrs...)
+			if err != nil {
+				return err
+			}
 			payment, err := queries.RecordSubscriptionPayment(ctx, dbmodels.RecordSubscriptionPaymentParams{
-				ID:                    uuid.Must(uuid.NewV7()),
+				ID:                    subscriptionPaymentID,
 				TenantID:              tenantID,
 				SubscriptionID:        subscription.ID,
 				PlanID:                subscription.PlanID,

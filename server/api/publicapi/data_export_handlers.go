@@ -65,9 +65,9 @@ func (s *apiServer) RequestMyDataExport(
 		return nil, err
 	}
 
-	id, err := uuid.NewV7()
+	id, err := s.newRowID(ctx, "failed to allocate a data export id")
 	if err != nil {
-		return nil, s.internalError(ctx, "failed to allocate a data export id", err)
+		return nil, err
 	}
 	created, err := queries.CreateUserDataExport(ctx, dbmodels.CreateUserDataExportParams{
 		ID:       id,

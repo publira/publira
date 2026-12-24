@@ -245,6 +245,7 @@ func TestDBBuyingAVolumeOpensEveryEpisodeInItAndNoneOutside(t *testing.T) {
 	`, env.tenant.ID).Scan(&purchaseCount, &episodeID, &volumeID); err != nil {
 		t.Fatalf("read the purchase: %v", err)
 	}
+	requireUUIDv7RowIDs(t, env.pg.DB, "SELECT id FROM purchases WHERE tenant_id = $1", env.tenant.ID)
 	if purchaseCount != 1 || episodeID.Valid || volumeID.UUID != env.volume.ID {
 		t.Fatalf("purchases = %d, episode %v, volume %v; want one purchase of the volume and no episode", purchaseCount, episodeID, volumeID)
 	}

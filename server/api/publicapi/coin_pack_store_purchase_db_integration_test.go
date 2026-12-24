@@ -93,6 +93,7 @@ func TestDBBuyingACoinPackThroughTheAppStoreGrantsItsCoins(t *testing.T) {
 	if got := env.balance(t).GetCoins(); got != 1100 {
 		t.Fatalf("balance = %d, want the pack's 1,100 coins once", got)
 	}
+	requireUUIDv7RowIDs(t, env.pg.DB, "SELECT id FROM purchases WHERE tenant_id = $1", env.tenant.ID)
 	if got := env.count(t, `SELECT count(*) FROM coin_grants WHERE tenant_id = $1`, env.tenant.ID); got != 1 {
 		t.Fatalf("grants = %d, want 1", got)
 	}

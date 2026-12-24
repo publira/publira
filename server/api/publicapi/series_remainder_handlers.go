@@ -315,8 +315,12 @@ func seriesRemainderIdempotencyKey(req paymentprovider.CheckoutRequest, seriesID
 // answers its id, or the id of the bundle a request with the same key wrote
 // first.
 func (s *apiServer) writeSeriesBundle(ctx context.Context, queries Querier, tenantID, userID, seriesID uuid.UUID, sale seriesRemainderSale, idempotencyKey string) (uuid.UUID, error) {
+	bundleID, err := uuid.NewV7()
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("generate series bundle id: %w", err)
+	}
 	params := dbmodels.CreateSeriesBundleParams{
-		ID:                 uuid.New(),
+		ID:                 bundleID,
 		TenantID:           tenantID,
 		SeriesID:           seriesID,
 		UserID:             userID,

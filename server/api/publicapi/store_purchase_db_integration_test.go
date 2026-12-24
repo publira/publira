@@ -497,6 +497,7 @@ func TestDBConfirmStorePurchaseRecordsAnAppStoreTransactionOnce(t *testing.T) {
 	).Scan(&store, &transactionID, &isTest); err != nil {
 		t.Fatalf("read purchase: %v", err)
 	}
+	requireUUIDv7RowIDs(t, env.pg.DB, "SELECT id FROM purchases WHERE tenant_id = $1", env.tenant.ID)
 	if store != "app_store" || transactionID != transaction.TransactionID || isTest {
 		t.Fatalf("purchase row = (%s, %s, test %v), want the production App Store transaction", store, transactionID, isTest)
 	}

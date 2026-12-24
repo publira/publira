@@ -197,6 +197,7 @@ func TestDBProcessPaymentWebhookProjectsPurchaseEventIdempotently(t *testing.T) 
 	if err != nil {
 		t.Fatalf("read projected purchase event: %v", err)
 	}
+	requireUUIDv7RowIDs(t, pg.DB, "SELECT id FROM purchases WHERE tenant_id = $1", tenant.ID)
 	if eventType != "purchase" || eventUser != user.ID || eventSeries != series.ID || eventEpisode != episode.ID || sourceTable != "purchases" || sourceID != purchaseID {
 		t.Fatalf("projected event = type=%q user=%s series=%s episode=%s source=%s/%s, want purchase SoT projection", eventType, eventUser, eventSeries, eventEpisode, sourceTable, sourceID)
 	}

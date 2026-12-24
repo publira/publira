@@ -640,13 +640,13 @@ func (s *apiServer) PayEpisodeWithCoins(
 		return nil, s.internalError(ctx, "the coins spent are worth more than a price can hold", errCoinSpendTooValuable, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
 	}
 
-	spendID, err := uuid.NewV7()
+	spendID, err := s.newRowID(ctx, "failed to generate a coin spend ID", "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
 	if err != nil {
-		return nil, s.internalError(ctx, "failed to generate a coin spend ID", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
+		return nil, err
 	}
-	purchaseID, err := uuid.NewV7()
+	purchaseID, err := s.newRowID(ctx, "failed to generate a purchase ID for a coin spend", "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
 	if err != nil {
-		return nil, s.internalError(ctx, "failed to generate a purchase ID for a coin spend", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
+		return nil, err
 	}
 	if _, err := q.CreatePurchasePaidWithCoins(ctx, dbmodels.CreatePurchasePaidWithCoinsParams{
 		ID:        purchaseID,
@@ -685,11 +685,15 @@ func (s *apiServer) PayEpisodeWithCoins(
 			return nil, s.internalDBError(ctx, "failed to record what a coin spend drew on", err, "tenant_id", tenant.ID.String(), "coin_grant_id", draw.grantID.String())
 		}
 	}
+	eventID, err := s.newRowID(ctx, "failed to generate a content event ID for a coin spend", "tenant_id", tenant.ID.String(), "purchase_id", purchaseID.String())
+	if err != nil {
+		return nil, err
+	}
 	// A purchase paid with coins is a purchase of the episode like any other
 	// for the engagement it records. It took no payment, so no receipt is
 	// owed for it: the receipt is the one for the pack the coins came from.
 	if _, err := q.ProjectPurchaseContentEventByID(ctx, dbmodels.ProjectPurchaseContentEventByIDParams{
-		ID:         uuid.Must(uuid.NewV7()),
+		ID:         eventID,
 		TenantID:   tenant.ID,
 		PurchaseID: purchaseID,
 	}); err != nil && !errors.Is(err, sql.ErrNoRows) {
