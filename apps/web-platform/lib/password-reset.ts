@@ -79,25 +79,34 @@ export const requestPlatformPasswordReset = async (
   }
 };
 
-export const verifyPlatformPasswordResetToken = async (
+/** What the link a mail carried can still do. */
+export interface PlatformPasswordResetLink {
+  /**
+   * Whether it can set the account up with a provider account in place of a
+   * password: the account was just added and has never had a way to sign in.
+   */
+  acceptsProvider: boolean;
+  valid: boolean;
+}
+
+/**
+ * Read a mailed link without spending it, or `null` when the API could not
+ * say, which leaves setting a password to tell.
+ */
+export const readPlatformPasswordResetLink = async (
   token: string
-): Promise<boolean> => {
-  const normalizedToken = token.trim();
-
-  if (!normalizedToken) {
-    return false;
-  }
-
+): Promise<PlatformPasswordResetLink | null> => {
   try {
-    const response = await apiClient.auth.verifyPasswordResetToken({
-      token: normalizedToken,
-    });
+    const response = await apiClient.auth.verifyPasswordResetToken(
+      { token },
+      await buildClientAddressHeaders()
+    );
 
-    return response.valid;
+    return { acceptsProvider: response.acceptsIdToken, valid: response.valid };
   } catch (error) {
     rethrowUnclassifiedRpcError(error);
 
-    return false;
+    return null;
   }
 };
 

@@ -7,15 +7,19 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   confirmPlatformPasswordReset,
+  readPlatformPasswordResetLink,
   requestPlatformPasswordReset,
 } from "./password-reset";
 
-const { mockConfirmPasswordReset, mockRequestPasswordReset } = vi.hoisted(
-  () => ({
-    mockConfirmPasswordReset: vi.fn(),
-    mockRequestPasswordReset: vi.fn(),
-  })
-);
+const {
+  mockConfirmPasswordReset,
+  mockRequestPasswordReset,
+  mockVerifyPasswordResetToken,
+} = vi.hoisted(() => ({
+  mockConfirmPasswordReset: vi.fn(),
+  mockRequestPasswordReset: vi.fn(),
+  mockVerifyPasswordResetToken: vi.fn(),
+}));
 
 vi.mock("next/headers", () => ({
   headers: () =>
@@ -27,6 +31,7 @@ vi.mock("@publira/api-client/platform/client", () => ({
     auth: {
       confirmPasswordReset: mockConfirmPasswordReset,
       requestPasswordReset: mockRequestPasswordReset,
+      verifyPasswordResetToken: mockVerifyPasswordResetToken,
     },
     setup: {},
   }),
@@ -182,5 +187,31 @@ describe("confirmPlatformPasswordReset", () => {
     await expect(
       confirmPlatformPasswordReset(TOKEN, "new-password", "en")
     ).rejects.toThrow("boom");
+  });
+});
+
+describe("readPlatformPasswordResetLink", () => {
+  it("says whether the link sets an account up with a provider, for the operator's address", async () => {
+    mockVerifyPasswordResetToken.mockResolvedValueOnce({
+      acceptsIdToken: true,
+      valid: true,
+    });
+
+    await expect(readPlatformPasswordResetLink("token")).resolves.toEqual({
+      acceptsProvider: true,
+      valid: true,
+    });
+    expect(mockVerifyPasswordResetToken).toHaveBeenCalledWith(
+      { token: "token" },
+      { headers: { "X-Forwarded-For": "203.0.113.7" } }
+    );
+  });
+
+  it("does not know while the API is down", async () => {
+    mockVerifyPasswordResetToken.mockRejectedValueOnce(
+      new ConnectError("down", Code.Unavailable)
+    );
+
+    await expect(readPlatformPasswordResetLink("token")).resolves.toBeNull();
   });
 });

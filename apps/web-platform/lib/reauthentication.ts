@@ -17,7 +17,6 @@ import {
   rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
   RPC_ERROR_REASON,
-  rpcErrorHasFieldViolation,
   rpcErrorHasReason,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
@@ -25,22 +24,31 @@ import { parseInstant } from "@publira/utils";
 
 import { apiClient, buildSessionHeaders } from "./api-client";
 import { getPlatformCurrentOperator } from "./auth";
+import { hasIdTokenViolation } from "./identities";
 import { getMessagesFor } from "./messages";
+import { getOperatorProofOptions, proofRefusal } from "./operator-proof";
+import type {
+  OperatorProof,
+  OperatorProofOptions,
+  TypedOperatorProof,
+} from "./operator-proof";
+import type { ReauthenticationOutcome } from "./reauthentication-channel";
 import { normalizePlatformRole } from "./roles";
 import { resolveAccessToken } from "./session";
+import { toIdTokenMessage } from "./sign-in-providers";
+import type { ProviderIdToken } from "./sign-in-providers";
 import { hasStepUpToken, writeStepUpCookie } from "./step-up";
 
 /**
  * The state an Action answers when the API refused it for want of a recent
  * re-authentication. `Reauthentication.Request` in the form reads it and asks
  * the operator, and the form is sent again once they have answered.
- * `authenticator` says whether the dialog offers a code beside the password,
- * which every operator has.
+ * `reauthentication` says what the dialog asks them for.
  */
 export interface ReauthenticationRequiredState {
   ok: false;
   message: string;
-  reauthentication: { authenticator: boolean };
+  reauthentication: OperatorProofOptions;
 }
 
 /**
@@ -63,27 +71,6 @@ export const rethrowReauthenticationRequiredRpcError = (
 ): void => {
   if (rpcErrorHasReason(cause, RPC_ERROR_REASON.reauthenticationRequired)) {
     throw cause;
-  }
-};
-
-/**
- * Whether the operator holds an authenticator, for the dialog to offer a code
- * beside the password. A read that fails leaves the password alone on offer,
- * which every operator can answer with, so the operator is not stopped by it.
- */
-const holdsAuthenticator = async (accessToken: string): Promise<boolean> => {
-  try {
-    const status = await apiClient.auth.getMfaStatus(
-      {},
-      buildSessionHeaders(accessToken)
-    );
-
-    return status.enabled;
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return false;
   }
 };
 
@@ -129,9 +116,7 @@ const reauthenticationRequired = async (
   return {
     message: t("platform.reauthentication.required"),
     ok: false,
-    reauthentication: {
-      authenticator: await holdsAuthenticator(accessToken),
-    },
+    reauthentication: await getOperatorProofOptions(accessToken),
   };
 };
 
@@ -164,13 +149,40 @@ export const withReauthentication = async <T>(
   }
 };
 
-export type ReauthenticatePlatformInput =
-  | { password: string }
-  | { code: string };
-
 export type ReauthenticatePlatformResult =
   | { ok: true }
-  | { ok: false; message: string; fieldErrors?: { password?: string } };
+  | {
+      ok: false;
+      message: string;
+      fieldErrors?: { code?: string; password?: string };
+    };
+
+/**
+ * Send `proof` to the API and keep the step-up token it earns, or answer
+ * `false` when the API returned no usable one. A refusal is thrown.
+ */
+const earnStepUp = async (
+  proof: OperatorProof,
+  accessToken: string
+): Promise<boolean> => {
+  const response = await apiClient.auth.reauthenticate(
+    "identity" in proof
+      ? { identity: toIdTokenMessage(proof.identity) }
+      : proof,
+    buildSessionHeaders(accessToken)
+  );
+
+  const token = response.stepUpToken?.token.trim() ?? "";
+  const expiresAt = parseInstant(response.stepUpToken?.expiresAt ?? "");
+
+  if (!(token && expiresAt)) {
+    return false;
+  }
+
+  await writeStepUpCookie({ expiresAt, token });
+
+  return true;
+};
 
 /**
  * Prove the operator again, with their password or a code from their
@@ -180,7 +192,7 @@ export type ReauthenticatePlatformResult =
  * **Server Actions only**, since it writes the cookie.
  */
 export const reauthenticatePlatform = async (
-  input: ReauthenticatePlatformInput,
+  proof: TypedOperatorProof,
   locale: Locale
 ): Promise<ReauthenticatePlatformResult> => {
   const [t, accessToken] = await Promise.all([
@@ -193,50 +205,21 @@ export const reauthenticatePlatform = async (
   }
 
   try {
-    const response = await apiClient.auth.reauthenticate(
-      {
-        code: "code" in input ? input.code : "",
-        password: "password" in input ? input.password : "",
-      },
-      buildSessionHeaders(accessToken)
-    );
-
-    const token = response.stepUpToken?.token.trim() ?? "";
-    const expiresAt = parseInstant(response.stepUpToken?.expiresAt ?? "");
-
-    if (!(token && expiresAt)) {
-      return {
-        message: t("platform.reauthentication.errors.failed"),
-        ok: false,
-      };
-    }
-
-    await writeStepUpCookie({ expiresAt, token });
-
-    return { ok: true };
+    return (await earnStepUp(proof, accessToken))
+      ? { ok: true }
+      : {
+          message: t("platform.reauthentication.errors.failed"),
+          ok: false,
+        };
   } catch (error) {
-    // A refused code is `unauthenticated`, as a session that is gone is, so
-    // the reason is read before anything signs the operator out.
-    if (rpcErrorHasReason(error, RPC_ERROR_REASON.mfaLocked)) {
-      return { message: t("platform.auth.mfa.errors.locked"), ok: false };
-    }
+    const refusal = proofRefusal(t, error);
 
-    if (rpcErrorHasReason(error, RPC_ERROR_REASON.mfaInvalidCode)) {
-      return { message: t("platform.auth.mfa.errors.invalid_code"), ok: false };
+    if (refusal) {
+      return { ...refusal, ok: false };
     }
 
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
-
-    if (rpcErrorHasFieldViolation(error, "password")) {
-      const invalid = t("platform.reauthentication.errors.invalid_password");
-
-      return {
-        fieldErrors: { password: invalid },
-        message: invalid,
-        ok: false,
-      };
-    }
 
     return {
       message: rpcErrorMessage(
@@ -246,5 +229,29 @@ export const reauthenticatePlatform = async (
       ),
       ok: false,
     };
+  }
+};
+
+/**
+ * Prove the operator again with a fresh sign-in to a provider account linked
+ * to theirs. `accessToken` is their session, which the provider's answer does
+ * not carry.
+ *
+ * **Route Handlers only**, since it writes the cookie for the answer to a
+ * sign-in that left the console.
+ */
+export const reauthenticateWithProvider = async (
+  identity: ProviderIdToken,
+  accessToken: string
+): Promise<ReauthenticationOutcome> => {
+  try {
+    return (await earnStepUp({ identity }, accessToken))
+      ? "confirmed"
+      : "failed";
+  } catch (error) {
+    rethrowUnauthenticatedRpcError(error);
+    rethrowUnclassifiedRpcError(error);
+
+    return hasIdTokenViolation(error, "identity") ? "unconfirmed" : "failed";
   }
 };

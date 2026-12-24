@@ -3,15 +3,31 @@
 import * as ActionForm from "@publira/ui-components/action-form";
 import { Button } from "@publira/ui-components/button";
 import * as Dialog from "@publira/ui-components/dialog";
-import * as Field from "@publira/ui-components/field";
-import { Input } from "@publira/ui-components/input";
-import * as PasswordInput from "@publira/ui-components/password-input";
-import { createContext, use, useCallback, useState } from "react";
+import { FormMessageRegion } from "@publira/ui-components/form-message";
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 import type { ReactNode } from "react";
 
 import { ClientMessage } from "#components/client-message";
+import { OperatorProofFields } from "#components/operator-proof-fields";
 import type { ReauthenticationRequiredState } from "#lib/reauthentication";
-import { reauthenticateAction } from "#lib/reauthentication-actions";
+import {
+  reauthenticateAction,
+  startReauthenticationAction,
+} from "#lib/reauthentication-actions";
+import {
+  REAUTHENTICATION_CHANNEL,
+  reauthenticationReportSchema,
+} from "#lib/reauthentication-channel";
+import { SIGN_IN_PROVIDER_NAMES } from "#lib/sign-in-provider";
+import type { SignInProvider } from "#lib/sign-in-provider";
 
 type ReauthenticationAsked = ReauthenticationRequiredState["reauthentication"];
 
@@ -43,80 +59,220 @@ const ReauthenticationConfirmed = ({
   return null;
 };
 
+/** Why the dialog is still open after a sign-in to a provider. */
+type ProviderProblem = "blocked" | "failed" | "unavailable" | "unconfirmed";
+
+const ProviderProblemMessage = ({
+  problem,
+  provider,
+}: {
+  problem: ProviderProblem;
+  provider: SignInProvider;
+}) => {
+  const values = { provider: SIGN_IN_PROVIDER_NAMES[provider] };
+
+  switch (problem) {
+    case "blocked": {
+      return (
+        <ClientMessage message="platform.reauthentication.provider.blocked" />
+      );
+    }
+
+    case "unavailable": {
+      return (
+        <ClientMessage
+          message="platform.auth.providers.unavailable"
+          values={values}
+        />
+      );
+    }
+
+    case "unconfirmed": {
+      return (
+        <ClientMessage
+          message="platform.reauthentication.provider.unconfirmed"
+          values={values}
+        />
+      );
+    }
+
+    default: {
+      return (
+        <ClientMessage message="platform.reauthentication.errors.failed" />
+      );
+    }
+  }
+};
+
+/**
+ * Confirming with a sign-in to a linked provider. It happens in a window of
+ * its own, so the refused form behind the dialog keeps what was typed into it,
+ * and the window reports back over `REAUTHENTICATION_CHANNEL`.
+ */
+const ReauthenticationProviders = ({
+  onConfirmed,
+  providers,
+}: {
+  onConfirmed: () => void;
+  providers: readonly SignInProvider[];
+}) => {
+  const [waitingFor, setWaitingFor] = useState<SignInProvider | null>(null);
+
+  const [failure, setFailure] = useState<{
+    problem: ProviderProblem;
+    provider: SignInProvider;
+  } | null>(null);
+
+  const attemptRef = useRef<{
+    id: string;
+    provider: SignInProvider;
+  } | null>(null);
+
+  const handleReport = useEffectEvent((event: MessageEvent<unknown>) => {
+    const report = reauthenticationReportSchema.safeParse(event.data);
+    const attempt = attemptRef.current;
+
+    if (!(report.success && attempt?.id === report.data.attempt)) {
+      return;
+    }
+
+    const { outcome } = report.data;
+    attemptRef.current = null;
+    setWaitingFor(null);
+
+    if (outcome === "confirmed") {
+      onConfirmed();
+    } else if (outcome !== "cancelled") {
+      setFailure({ problem: outcome, provider: attempt.provider });
+    }
+  });
+
+  useEffect(() => {
+    const channel = new BroadcastChannel(REAUTHENTICATION_CHANNEL);
+    channel.addEventListener("message", handleReport);
+
+    return () => {
+      channel.close();
+    };
+  }, []);
+
+  const handleContinue = async (provider: SignInProvider) => {
+    setFailure(null);
+
+    // Opened before anything is awaited: a browser lets a page open a window
+    // only while it is handling the click.
+    const popup = window.open("", "_blank", "popup,width=520,height=680");
+
+    if (!popup) {
+      setFailure({ problem: "blocked", provider });
+
+      return;
+    }
+
+    setWaitingFor(provider);
+
+    try {
+      const started = await startReauthenticationAction(provider);
+
+      if (started) {
+        attemptRef.current = { id: started.attempt, provider };
+        popup.location.replace(started.url);
+
+        return;
+      }
+
+      setFailure({ problem: "unavailable", provider });
+    } catch {
+      setFailure({ problem: "failed", provider });
+    }
+
+    popup.close();
+    setWaitingFor(null);
+  };
+
+  if (providers.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="grid gap-2">
+      {providers.map((provider) => (
+        <Button
+          key={provider}
+          onClick={() => {
+            void handleContinue(provider);
+          }}
+          type="button"
+          variant="outline"
+        >
+          <ClientMessage
+            message="platform.auth.providers.continue"
+            values={{ provider: SIGN_IN_PROVIDER_NAMES[provider] }}
+          />
+        </Button>
+      ))}
+      <FormMessageRegion variant={failure ? "destructive" : "info"}>
+        {failure ? <ProviderProblemMessage {...failure} /> : null}
+        {waitingFor ? (
+          <ClientMessage
+            message="platform.reauthentication.provider.waiting"
+            values={{ provider: SIGN_IN_PROVIDER_NAMES[waitingFor] }}
+          />
+        ) : null}
+      </FormMessageRegion>
+    </div>
+  );
+};
+
 const ReauthenticationForm = ({
   onConfirmed,
   request,
 }: {
   onConfirmed: () => void;
   request: ReauthenticationAsked;
-}) => (
-  <ActionForm.Root
-    action={reauthenticateAction}
-    className="mt-4 grid gap-4"
-    showSuccess={false}
-  >
-    <ReauthenticationConfirmed onConfirmed={onConfirmed} />
-    <ActionForm.Fieldset className="grid gap-4">
-      <Field.Root>
-        <Field.Label>
-          <ClientMessage message="platform.reauthentication.password_label" />
-        </Field.Label>
-        <Field.Content>
-          <PasswordInput.Root>
-            <PasswordInput.Control
-              autoComplete="current-password"
-              name="password"
-            />
-            <PasswordInput.Toggle>
-              <ClientMessage message="platform.common.show_password" />
-            </PasswordInput.Toggle>
-          </PasswordInput.Root>
-          <ActionForm.FieldError name="password" />
-        </Field.Content>
-      </Field.Root>
-      {request.authenticator ? (
-        <Field.Root>
-          <Field.Label>
-            <ClientMessage message="platform.reauthentication.code_label" />
-          </Field.Label>
-          <Field.Content>
-            <Input
-              autoComplete="one-time-code"
-              // A recovery code carries letters and a separator, so the
-              // numeric keypad would get in its way here.
-              inputMode="text"
-              name="code"
-              type="text"
-            />
-            <Field.Description>
-              <ClientMessage message="platform.reauthentication.code_description" />
-            </Field.Description>
-          </Field.Content>
-        </Field.Root>
-      ) : null}
-    </ActionForm.Fieldset>
-    <Dialog.Footer>
-      <Dialog.Close render={<Button type="button" variant="outline" />}>
-        <ClientMessage message="platform.common.cancel" />
-      </Dialog.Close>
-      <ActionForm.Submit>
-        <ActionForm.Idle>
-          <ClientMessage message="platform.reauthentication.submit" />
-        </ActionForm.Idle>
-        <ActionForm.Pending>
-          <ClientMessage message="platform.reauthentication.submitting" />
-        </ActionForm.Pending>
-      </ActionForm.Submit>
-    </Dialog.Footer>
-  </ActionForm.Root>
-);
+}) => {
+  const typed = request.password || request.authenticator;
+
+  return (
+    <ActionForm.Root
+      action={reauthenticateAction}
+      className="mt-4 grid gap-4"
+      showSuccess={false}
+    >
+      <ReauthenticationConfirmed onConfirmed={onConfirmed} />
+      <ActionForm.Fieldset className="grid gap-4">
+        <OperatorProofFields {...request} />
+      </ActionForm.Fieldset>
+      <ReauthenticationProviders
+        onConfirmed={onConfirmed}
+        providers={request.providers}
+      />
+      <Dialog.Footer>
+        <Dialog.Close render={<Button type="button" variant="outline" />}>
+          <ClientMessage message="platform.common.cancel" />
+        </Dialog.Close>
+        {typed ? (
+          <ActionForm.Submit>
+            <ActionForm.Idle>
+              <ClientMessage message="platform.reauthentication.submit" />
+            </ActionForm.Idle>
+            <ActionForm.Pending>
+              <ClientMessage message="platform.reauthentication.submitting" />
+            </ActionForm.Pending>
+          </ActionForm.Submit>
+        ) : null}
+      </Dialog.Footer>
+    </ActionForm.Root>
+  );
+};
 
 /**
  * Where a refusal for want of a re-authentication is answered: a dialog that
- * asks the operator for their password or a code, and then sends the refused
- * submission again, as it was sent, with the step-up token the proof earned.
- * It is the submission rather than the form as it now stands, so a field a
- * dialog held is sent even once that dialog has closed.
+ * asks the operator for their password, a code, or a sign-in to a linked
+ * provider, and then sends the refused submission again, as it was sent, with
+ * the step-up token the proof earned. It is the submission rather than the
+ * form as it now stands, so a field a dialog held is sent even once that
+ * dialog has closed.
  *
  * The signed-in layout places it once, around every screen, and each form
  * whose Action calls `withReauthentication` holds a

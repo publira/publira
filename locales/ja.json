@@ -8834,7 +8834,8 @@
         "request_again": "再設定メールを送信",
         "submit": "新しいパスワードを設定",
         "title": "新しいパスワードの設定",
-        "to_login": "ログイン"
+        "to_login": "ログイン",
+        "provider_description": "パスワードを設定せずに、お持ちのアカウントでこのコンソールにログインすることもできます。"
       },
       "errors": {
         "new_password_required": "新しいパスワードを入力してください。",
@@ -8869,6 +8870,15 @@
         "setup_done": "管理ユーザーを作成しました。作成したアカウントでログインしてください。",
         "submit": "ログイン",
         "title": "ログイン"
+      },
+      "providers": {
+        "continue": "{$provider}で続ける",
+        "divider": "または",
+        "failed": "{$provider}でのログインを確認できませんでした。もう一度お試しください。",
+        "linked_elsewhere": "この{$provider}アカウントは、別のオペレーターに連携されています。ほかのアカウントを使ってください。",
+        "not_linked": "この{$provider}アカウントではログインできません。パスワードをお持ちの場合は、パスワードでログインし、「アカウント」で連携してください。",
+        "set_up": "アカウントの準備ができました。{$provider}でログインしてください。",
+        "unavailable": "{$provider}でのログインは現在利用できません。"
       },
       "mfa": {
         "title": "2段階認証",
@@ -9071,7 +9081,8 @@
       "tenants_list_label": "テナント一覧",
       "tenants_section": "テナント",
       "users_label": "ユーザー管理",
-      "webpush_label": "Web Push"
+      "webpush_label": "Web Push",
+      "sign_in_label": "ログイン"
     },
     "not_found": {
       "description": "お探しの項目は削除されたか、URLが変更された可能性があります。一覧から選び直してください。",
@@ -9262,6 +9273,29 @@
         "disable_required": "このプラットフォームが2段階認証を必須にしているあいだは、無効にできません。",
         "load_failed": "2段階認証の状態を取得できませんでした。時間をおいて再試行してください。"
       },
+      "linked": {
+        "title": "連携アカウント",
+        "description": "このコンソールへのログインに使えるGoogleとMicrosoftのアカウントです。",
+        "load_failed": "連携アカウントを読み込めませんでした。しばらくしてからもう一度お試しください。",
+        "not_linked": "未連携",
+        "linked_at": "{$date}に連携",
+        "link": "連携する",
+        "link_aria": "{$provider}と連携",
+        "link_title": "{$provider}アカウントの連携",
+        "link_description": "{$email}を連携するには、本人確認が必要です。連携すると、このアカウントでコンソールにログインできます。",
+        "link_description_no_email": "いまログインした{$provider}アカウントを連携するには、本人確認が必要です。連携すると、このアカウントでコンソールにログインできます。",
+        "link_expired": "時間が経ちすぎたため、連携されませんでした。もう一度最初からやり直してください。",
+        "linked": "{$provider}アカウントを連携しました。今後は{$provider}でもログインできます。",
+        "already_linked": "このアカウントにはすでに{$provider}のアカウントが連携されています。別のアカウントを連携するには、先に連携を解除してください。",
+        "unlink": "連携を解除",
+        "unlink_aria": "{$provider}の連携を解除",
+        "unlink_title": "{$provider}の連携を解除しますか？",
+        "unlink_description": "{$provider}アカウントの連携を解除するには、本人確認が必要です。解除すると、このアカウントではコンソールにログインできなくなります。",
+        "unlinked": "{$provider}アカウントの連携を解除しました。",
+        "last_method": "このアカウントにはパスワードがないため、最後の連携アカウントは解除できません。解除するには、先にパスワードを設定してください。",
+        "unconfirmed": "本人確認ができませんでした。すでに連携しているアカウントでログインしてください。",
+        "failed": "連携アカウントを変更できませんでした。しばらくしてからもう一度お試しください。"
+      },
       "password": "パスワード",
       "password_change": "変更する",
       "password_change_confirm": "新しいパスワード (確認)",
@@ -9303,7 +9337,10 @@
       "username_help": "認証情報を受け付けないリレーでは空欄にします。空欄のときは認証せずにメールを送信します。",
       "username_required_with_password": "パスワードを使うにはユーザー名が必要です。ユーザー名を入力するか、認証せずに送信する場合はパスワードを削除してください。",
       "username_requires_tls": "ユーザー名で認証するには、暗号化方式にTLSかSTARTTLSを選んでください。「なし」ではパスワードが暗号化されずに送られます。認証せずに送信する場合はユーザー名を空欄にしてください。",
-      "wrong_password": "パスワードが正しくありません。入力内容を確認して再試行してください。"
+      "wrong_password": "パスワードが正しくありません。入力内容を確認して再試行してください。",
+      "password_change_needs_password": "このアカウントにはパスワードが設定されていません。設定すると、パスワードでもログインできるようになります。",
+      "email_change_needs_password": "メールアドレスの変更にはパスワードが必要ですが、このアカウントには設定されていません。先にパスワードを設定してください。",
+      "set_password_link": "パスワードを設定"
     },
     "help_links": {
       "custom_base_url_help": "https://docs.example.comのようなHTTPかHTTPSの絶対URLか、/helpのようなこのホスト上のパスです。ユーザー名、パスワード、クエリ、フラグメントは含められません。",
@@ -9807,6 +9844,38 @@
         "subject_invalid": "mailto:push@example.comのようにメールアドレスを1つ含むmailto: URIか、https://example.com/contactのようなhttps:// URLを入力してください。"
       }
     },
+    "sign_in": {
+      "title": "オペレーターのログイン",
+      "description": "オペレーターが、パスワードに加えてGoogleやMicrosoftでもこのコンソールにログインできるようにします。ログイン画面には、ここでクライアントを登録したプロバイダーが表示されます。",
+      "super_admin_only": "スーパー管理者のみ変更できます。現在は閲覧専用です。",
+      "registered": "登録済み",
+      "not_registered": "未登録",
+      "callback_url": "コールバックURL",
+      "copy_callback_url": "コールバックURLをコピー",
+      "saved": "クライアントを保存しました。",
+      "removed": "クライアントを削除しました。",
+      "remove": "削除",
+      "remove_title": "{$provider}のクライアントを削除しますか？",
+      "remove_description": "オペレーターは{$provider}でこのコンソールにログインできなくなります。パスワードのないオペレーターは、ログイン画面からパスワードを設定する必要があります。",
+      "load_failed": "ログイン設定を読み込めませんでした。画面を再読み込みしてもう一度お試しください。",
+      "save_failed": "ログイン設定を保存できませんでした。しばらくしてからもう一度お試しください。",
+      "save_conflict": "別のオペレーターがログイン設定を変更したため保存されませんでした。画面を再読み込みしてもう一度お試しください。",
+      "google": {
+        "callback_url_description": "Google Cloudコンソールで、種類が「ウェブ アプリケーション」のOAuthクライアントの「承認済みのリダイレクトURI」にこのアドレスを追加してください。Googleは登録されたアドレスにしかオペレーターを戻しません。",
+        "client_id": "クライアントID",
+        "client_id_description": "そのOAuthクライアントのクライアントIDです。",
+        "client_id_invalid": "クライアントIDは、Google Cloudコンソールに表示される .apps.googleusercontent.comで終わる値を入力してください。"
+      },
+      "microsoft": {
+        "callback_url_description": "Microsoft Entra管理センターで、アプリの登録の「認証」にあるWebプラットフォームの「リダイレクトURI」にこのアドレスを追加し、「暗黙的な許可およびハイブリッドフロー」の「IDトークン」を選択してください。Microsoftは登録されたアドレスにしかオペレーターを戻しません。",
+        "client_id": "アプリケーション (クライアント) ID",
+        "client_id_description": "Microsoft Entra管理センターで、アプリの登録の「概要」に表示されるアプリケーション (クライアント) IDです。",
+        "client_id_invalid": "アプリケーション (クライアント) IDは、Microsoft Entra管理センターに表示される値を11111111-2222-3333-4444-555555555555のような形式で入力してください。",
+        "directory_id": "ディレクトリ (テナント) ID",
+        "directory_id_description": "同じ「概要」に表示されるディレクトリ (テナント) IDです。ログインできるのはこのディレクトリのアカウントだけです。変更すると、別のディレクトリのアカウントを連携しているオペレーターは、連携し直す必要があります。",
+        "directory_id_invalid": "ディレクトリ (テナント) IDは、Microsoft Entra管理センターに表示される値を66666666-7777-8888-9999-000000000000のような形式で入力してください。"
+      }
+    },
     "configuration": {
       "title": "設定の状況",
       "description": "プラットフォームのどの機能がすぐ使える状態かを確認し、足りない設定を済ませます。",
@@ -9867,7 +9936,7 @@
     },
     "reauthentication": {
       "title": "本人確認",
-      "description": "続けるにはパスワードを入力してください。この種の変更は、ログイン中でもあらためて確認します。ほかの人があなたのセッションを使って変更できないようにするためです。",
+      "description": "この種の変更は、ログイン中でもあらためて本人確認をします。ほかの人があなたのセッションを使って変更できないようにするためです。",
       "required": "この変更には本人確認が必要です。",
       "password_label": "パスワード",
       "code_label": "または認証アプリの確認コード",
@@ -9878,6 +9947,18 @@
         "password_required": "パスワードを入力してください。",
         "invalid_password": "パスワードが正しくありません。",
         "failed": "本人確認ができませんでした。もう一度お試しください。"
+      },
+      "code_only_label": "認証アプリの確認コード",
+      "code_only_description": "リカバリーコードも使えます。",
+      "no_proof": "パスワードが設定されておらず、ログインに使っていたアカウントもこのプラットフォームでは提供されなくなったため、本人確認ができません。ログイン画面からパスワードを設定して、もう一度お試しください。",
+      "provider": {
+        "waiting": "開いたウィンドウで{$provider}へのログインを完了してください。",
+        "blocked": "ブラウザーがウィンドウをブロックしました。このサイトのポップアップを許可して、もう一度お試しください。",
+        "unconfirmed": "連携している{$provider}アカウントではありません。連携しているアカウントでログインしてください。"
+      },
+      "window": {
+        "confirmed": "本人確認ができました。このウィンドウを閉じて、コンソールに戻ってください。",
+        "unconfirmed": "本人確認ができていません。このウィンドウを閉じて、コンソールでもう一度お試しください。"
       }
     }
   }

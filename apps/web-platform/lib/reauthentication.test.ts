@@ -8,14 +8,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   mockGetMfaStatus,
+  mockGetMyIdentities,
   mockGetPlatformCurrentOperator,
+  mockGetSignInClients,
   mockHasStepUpToken,
   mockReauthenticate,
   mockResolveAccessToken,
   mockWriteStepUpCookie,
 } = vi.hoisted(() => ({
   mockGetMfaStatus: vi.fn(),
+  mockGetMyIdentities: vi.fn(),
   mockGetPlatformCurrentOperator: vi.fn(),
+  mockGetSignInClients: vi.fn(),
   mockHasStepUpToken: vi.fn(),
   mockReauthenticate: vi.fn(),
   mockResolveAccessToken: vi.fn(),
@@ -43,6 +47,16 @@ vi.mock("./api-client", () => ({
   }),
 }));
 
+vi.mock("./identities", () => ({
+  getMyIdentities: mockGetMyIdentities,
+  hasIdTokenViolation: vi.fn(),
+}));
+
+vi.mock("./sign-in-providers", () => ({
+  getSignInClients: mockGetSignInClients,
+  toIdTokenMessage: vi.fn(),
+}));
+
 vi.mock("./session", () => ({
   resolveAccessToken: mockResolveAccessToken,
 }));
@@ -63,6 +77,12 @@ beforeEach(() => {
   vi.resetModules();
   mockResolveAccessToken.mockResolvedValue("session-token");
   mockHasStepUpToken.mockResolvedValue(true);
+  mockGetMyIdentities.mockResolvedValue({
+    hasPassword: true,
+    identities: [],
+    ok: true,
+  });
+  mockGetSignInClients.mockResolvedValue([]);
   signedInAs("platform_super_admin");
 });
 
@@ -99,7 +119,7 @@ describe("withReauthentication", () => {
     expect(result).toEqual({
       message: "Confirm it's you to make this change.",
       ok: false,
-      reauthentication: { authenticator: true },
+      reauthentication: { authenticator: true, password: true, providers: [] },
     });
     expect(isReauthenticationRequired(result)).toBe(true);
     expect(mockGetMfaStatus).toHaveBeenCalledWith({}, SESSION_HEADERS);
@@ -120,6 +140,36 @@ describe("withReauthentication", () => {
     ).resolves.toMatchObject({ reauthentication: { authenticator: false } });
   });
 
+  it("offers the linked providers the platform still has a client for, and no password to an operator without one", async () => {
+    mockGetMfaStatus.mockResolvedValueOnce({ enabled: false });
+    mockGetMyIdentities.mockResolvedValue({
+      hasPassword: false,
+      identities: [
+        { email: "op@example.com", linkedAt: "", provider: "google" },
+        { email: "op@example.com", linkedAt: "", provider: "microsoft" },
+      ],
+      ok: true,
+    });
+    mockGetSignInClients.mockResolvedValue([
+      { clientId: "id", directoryId: "", provider: "google" },
+    ]);
+    const { withReauthentication } = await import("./reauthentication");
+
+    await expect(
+      withReauthentication("en", "platform_operator", () =>
+        Promise.reject(
+          refused(Code.PermissionDenied, "REAUTHENTICATION_REQUIRED")
+        )
+      )
+    ).resolves.toMatchObject({
+      reauthentication: {
+        authenticator: false,
+        password: false,
+        providers: ["google"],
+      },
+    });
+  });
+
   it("asks before calling when this browser holds no step-up token", async () => {
     mockHasStepUpToken.mockResolvedValue(false);
     mockGetMfaStatus.mockResolvedValueOnce({ enabled: false });
@@ -132,7 +182,7 @@ describe("withReauthentication", () => {
     ).resolves.toEqual({
       message: "Confirm it's you to make this change.",
       ok: false,
-      reauthentication: { authenticator: false },
+      reauthentication: { authenticator: false, password: true, providers: [] },
     });
     expect(run).not.toHaveBeenCalled();
   });
@@ -175,7 +225,7 @@ describe("reauthenticatePlatform", () => {
       reauthenticatePlatform({ password: "correct horse" }, "en")
     ).resolves.toEqual({ ok: true });
     expect(mockReauthenticate).toHaveBeenCalledWith(
-      { code: "", password: "correct horse" },
+      { password: "correct horse" },
       SESSION_HEADERS
     );
     expect(mockWriteStepUpCookie).toHaveBeenCalledWith({
@@ -191,7 +241,7 @@ describe("reauthenticatePlatform", () => {
     await reauthenticatePlatform({ code: "123456" }, "en");
 
     expect(mockReauthenticate).toHaveBeenCalledWith(
-      { code: "123456", password: "" },
+      { code: "123456" },
       SESSION_HEADERS
     );
   });

@@ -4,14 +4,17 @@ import * as Field from "@publira/ui-components/field";
 import * as PasswordInput from "@publira/ui-components/password-input";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { PASSWORD_MIN_LENGTH } from "@publira/utils/password";
+import Link from "next/link";
 import { Suspense } from "react";
+import type { ReactNode } from "react";
 
 import { Message } from "#components/message";
 import { CHANGE_PASSWORD_SECTION_ID } from "#lib/change-password-path";
 
 import { changePlatformPasswordAction } from "../_lib/password-actions";
 
-export const PasswordChangeForm = () => (
+/** The section and its heading, around the form or what stands in its place. */
+const PasswordChangeSection = ({ children }: { children: ReactNode }) => (
   <ConsoleSection.Root>
     <ConsoleSection.Header>
       <ConsoleSection.Heading>
@@ -27,6 +30,33 @@ export const PasswordChangeForm = () => (
         </ConsoleSection.Description>
       </ConsoleSection.Heading>
     </ConsoleSection.Header>
+    {children}
+  </ConsoleSection.Root>
+);
+
+/** Stands where the form would for an operator who has no password to change. */
+export const PasswordChangeNeedsPassword = () => (
+  <PasswordChangeSection>
+    <p className="text-sm text-muted-foreground">
+      <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+        <Message message="platform.settings.password_change_needs_password" />
+      </Suspense>
+    </p>
+    <p className="text-sm">
+      <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+        <Link
+          className="text-primary underline underline-offset-4"
+          href="/reset-password"
+        >
+          <Message message="platform.settings.set_password_link" />
+        </Link>
+      </Suspense>
+    </p>
+  </PasswordChangeSection>
+);
+
+export const PasswordChangeForm = () => (
+  <PasswordChangeSection>
     <ActionForm.Root
       action={changePlatformPasswordAction}
       className="grid gap-4"
@@ -119,5 +149,5 @@ export const PasswordChangeForm = () => (
         </Suspense>
       </div>
     </ActionForm.Root>
-  </ConsoleSection.Root>
+  </PasswordChangeSection>
 );

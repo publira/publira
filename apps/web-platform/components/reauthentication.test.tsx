@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { bindMessages } from "@publira/i18n";
-import type { MessageKey } from "@publira/i18n";
+import type { MessageKey, MessageValues } from "@publira/i18n";
 import * as ActionForm from "@publira/ui-components/action-form";
 import {
   cleanup,
@@ -14,11 +14,13 @@ import { createPortal } from "react-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ReauthenticationRequiredState } from "#lib/reauthentication";
+import { REAUTHENTICATION_CHANNEL } from "#lib/reauthentication-channel";
+import type { ReauthenticationReport } from "#lib/reauthentication-channel";
 
 import en from "../../../locales/en.json";
 import * as Reauthentication from "./reauthentication";
 
-const { reauthenticate } = vi.hoisted(() => ({
+const { reauthenticate, startReauthentication } = vi.hoisted(() => ({
   reauthenticate:
     vi.fn<
       (
@@ -26,27 +28,46 @@ const { reauthenticate } = vi.hoisted(() => ({
         formData: FormData
       ) => Promise<ActionForm.State>
     >(),
+  startReauthentication:
+    vi.fn<
+      (provider: string) => Promise<{ attempt: string; url: string } | null>
+    >(),
 }));
 
-// The Action is `"use server"`, so the module it lives in cannot be evaluated
-// here at all.
+// The Actions are `"use server"`, so the module they live in cannot be
+// evaluated here at all.
 vi.mock("#lib/reauthentication-actions", () => ({
   reauthenticateAction: reauthenticate,
+  startReauthenticationAction: startReauthentication,
 }));
 
 vi.mock("#components/client-message", () => ({
-  ClientMessage: ({ message }: { message: MessageKey<typeof en> }) =>
-    bindMessages(en, "en")(message),
+  ClientMessage: ({
+    message,
+    values,
+  }: {
+    message: MessageKey<typeof en>;
+    values?: MessageValues;
+  }) => bindMessages(en, "en")(message, values),
 }));
 
 afterEach(() => {
   cleanup();
+  vi.clearAllMocks();
+  vi.unstubAllGlobals();
 });
 
-const refusal = (authenticator = false): ReauthenticationRequiredState => ({
+const refusal = (
+  proof: Partial<ReauthenticationRequiredState["reauthentication"]> = {}
+): ReauthenticationRequiredState => ({
   message: "Confirm it's you to make this change.",
   ok: false,
-  reauthentication: { authenticator },
+  reauthentication: {
+    authenticator: false,
+    password: true,
+    providers: [],
+    ...proof,
+  },
 });
 
 type FormAction = (
@@ -189,7 +210,7 @@ describe("Reauthentication", () => {
 
   it("offers a code to an operator who holds an authenticator", async () => {
     reauthenticate.mockResolvedValueOnce({ message: "", ok: true });
-    const save = renderRefusedForm(refusal(true));
+    const save = renderRefusedForm(refusal({ authenticator: true }));
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByRole("dialog", { name: "Confirm it's you" });
@@ -203,5 +224,121 @@ describe("Reauthentication", () => {
       expect(save).toHaveBeenCalledTimes(2);
     });
     expect(reauthenticate.mock.calls[0]?.[1].get("code")).toBe("123456");
+  });
+});
+
+/** The window `window.open` answers with, `null` when the browser blocks it. */
+const stubPopup = (opened = true) => {
+  const popup = { close: vi.fn(), location: { replace: vi.fn() } };
+  vi.stubGlobal("open", () => (opened ? popup : null));
+
+  return popup;
+};
+
+/** What the window reports once the callback has sent it back. */
+const report = (message: ReauthenticationReport) => {
+  const channel = new BroadcastChannel(REAUTHENTICATION_CHANNEL);
+  // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a BroadcastChannel takes no origin
+  channel.postMessage(message);
+  channel.close();
+};
+
+const openProviderDialog = async () => {
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await screen.findByRole("dialog", { name: "Confirm it's you" });
+  fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+};
+
+describe("confirming with a linked provider", () => {
+  it("signs in in a window of its own, and sends the form again once it reports back", async () => {
+    startReauthentication.mockResolvedValueOnce({
+      attempt: "attempt-1",
+      url: "https://accounts.google.com/authorize",
+    });
+    const popup = stubPopup();
+    const save = renderRefusedForm(refusal({ providers: ["google"] }));
+
+    await openProviderDialog();
+    await waitFor(() => {
+      expect(popup.location.replace).toHaveBeenCalledWith(
+        "https://accounts.google.com/authorize"
+      );
+    });
+
+    // Another tab's dialog, whose change this operator has not agreed to send.
+    report({ attempt: "attempt-of-another-tab", outcome: "confirmed" });
+    report({ attempt: "attempt-1", outcome: "confirmed" });
+
+    await waitFor(() => {
+      expect(save).toHaveBeenCalledTimes(2);
+    });
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(reauthenticate).not.toHaveBeenCalled();
+  });
+
+  it("says a sign-in to another account did not confirm the operator", async () => {
+    startReauthentication.mockResolvedValueOnce({
+      attempt: "attempt-1",
+      url: "https://accounts.google.com/authorize",
+    });
+    const popup = stubPopup();
+    const save = renderRefusedForm(refusal({ providers: ["google"] }));
+
+    await openProviderDialog();
+    await waitFor(() => {
+      expect(popup.location.replace).toHaveBeenCalled();
+    });
+    report({ attempt: "attempt-1", outcome: "unconfirmed" });
+
+    await screen.findByText(
+      "That is not the Google account linked to yours. Sign in with the linked account."
+    );
+    expect(save).toHaveBeenCalledOnce();
+  });
+
+  it("says when the browser blocked the window", async () => {
+    stubPopup(false);
+    renderRefusedForm(refusal({ providers: ["google"] }));
+
+    await openProviderDialog();
+
+    await screen.findByText(
+      "Your browser blocked the window. Allow pop-ups for this site, then try again."
+    );
+    expect(startReauthentication).not.toHaveBeenCalled();
+  });
+
+  it("closes the window again when the provider cannot be signed in to", async () => {
+    startReauthentication.mockResolvedValueOnce(null);
+    const popup = stubPopup();
+    renderRefusedForm(refusal({ providers: ["google"] }));
+
+    await openProviderDialog();
+
+    await screen.findByText(
+      "Signing in with Google is not available right now."
+    );
+    expect(popup.close).toHaveBeenCalledOnce();
+  });
+
+  it("asks an operator without a password or an authenticator for neither", async () => {
+    renderRefusedForm(refusal({ password: false, providers: ["google"] }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByRole("dialog", { name: "Confirm it's you" });
+
+    expect(screen.queryByLabelText("Password")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Continue with Google" })
+    ).toBeTruthy();
+  });
+
+  it("tells an operator with no proof left how to get one", async () => {
+    renderRefusedForm(refusal({ password: false }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await screen.findByText(/there is no way to confirm it's you/u);
   });
 });

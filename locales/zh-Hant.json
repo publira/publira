@@ -8834,7 +8834,8 @@
         "request_again": "寄送重設郵件",
         "submit": "設定新密碼",
         "title": "設定新密碼",
-        "to_login": "前往登入"
+        "to_login": "前往登入",
+        "provider_description": "您也可以不設定密碼，直接使用現有的帳戶登入此主控台。"
       },
       "errors": {
         "new_password_required": "請輸入新密碼。",
@@ -8869,6 +8870,15 @@
         "setup_done": "管理員帳戶已建立。請使用該帳戶登入。",
         "submit": "登入",
         "title": "登入"
+      },
+      "providers": {
+        "continue": "透過{$provider}繼續",
+        "divider": "或",
+        "failed": "無法確認您的{$provider}登入。請再試一次。",
+        "linked_elsewhere": "此{$provider}帳戶已連結到另一位營運人員。請使用其他帳戶。",
+        "not_linked": "此{$provider}帳戶無法登入此主控台。如果您有密碼，請使用密碼登入，然後在「帳戶」中連結該帳戶。",
+        "set_up": "您的帳戶已準備就緒。請使用{$provider}登入。",
+        "unavailable": "目前無法使用{$provider}登入。"
       },
       "mfa": {
         "title": "兩步驟驗證",
@@ -9071,7 +9081,8 @@
       "tenants_list_label": "租戶列表",
       "tenants_section": "租戶",
       "users_label": "使用者",
-      "webpush_label": "Web Push"
+      "webpush_label": "Web Push",
+      "sign_in_label": "登入"
     },
     "not_found": {
       "description": "該對象可能已被刪除，或網址已變更。請改從列表中選擇。",
@@ -9262,6 +9273,29 @@
         "disable_required": "在此平台要求啟用兩步驟驗證期間，無法關閉兩步驟驗證。",
         "load_failed": "無法讀取兩步驟驗證的狀態。"
       },
+      "linked": {
+        "title": "已連結的帳戶",
+        "description": "可用於登入此主控台的Google和Microsoft帳戶。",
+        "load_failed": "無法讀取已連結的帳戶。請稍後再試。",
+        "not_linked": "未連結",
+        "linked_at": "連結於{$date}",
+        "link": "連結",
+        "link_aria": "連結{$provider}",
+        "link_title": "連結{$provider}帳戶",
+        "link_description": "若要連結{$email}，請先確認身分。連結後即可使用該帳戶登入此主控台。",
+        "link_description_no_email": "若要連結剛剛登入的{$provider}帳戶，請先確認身分。連結後即可使用該帳戶登入此主控台。",
+        "link_expired": "操作逾時，未連結任何帳戶。請重新開始。",
+        "linked": "已連結{$provider}帳戶。現在也可以使用{$provider}登入。",
+        "already_linked": "您的帳戶已連結一個{$provider}帳戶。如需連結其他帳戶，請先解除現有連結。",
+        "unlink": "解除連結",
+        "unlink_aria": "解除與{$provider}的連結",
+        "unlink_title": "要解除與{$provider}的連結嗎？",
+        "unlink_description": "若要解除與{$provider}帳戶的連結，請先確認身分。解除後將無法再使用該帳戶登入此主控台。",
+        "unlinked": "已解除與{$provider}帳戶的連結。",
+        "last_method": "您的帳戶沒有密碼，因此無法解除最後一個已連結的帳戶。如需解除，請先設定密碼。",
+        "unconfirmed": "無法確認身分。請使用已連結的帳戶登入。",
+        "failed": "無法變更已連結的帳戶。請稍後再試。"
+      },
       "password": "密碼",
       "password_change": "變更",
       "password_change_confirm": "確認新密碼",
@@ -9303,7 +9337,10 @@
       "username_help": "若中繼伺服器不需要憑證，請留空。留空時將不經驗證寄送郵件。",
       "username_required_with_password": "使用密碼時需要填寫使用者名稱。請輸入使用者名稱；若要不經驗證寄送，請刪除密碼。",
       "username_requires_tls": "若要使用使用者名稱進行驗證，請將加密方式設為TLS或STARTTLS：選擇「無」時，密碼會以未加密的形式傳送。若要不經驗證寄送，請清空使用者名稱。",
-      "wrong_password": "密碼不正確。"
+      "wrong_password": "密碼不正確。",
+      "password_change_needs_password": "您的帳戶沒有可變更的密碼。設定密碼後，也可以用密碼登入。",
+      "email_change_needs_password": "變更電子郵件地址需要輸入密碼，但您的帳戶沒有密碼。請先設定密碼。",
+      "set_password_link": "設定密碼"
     },
     "help_links": {
       "custom_base_url_help": "絕對HTTP或HTTPS URL（例如https://docs.example.com），或此主機上的路徑（例如/help）。不能包含使用者名稱、密碼、查詢或片段。",
@@ -9807,6 +9844,38 @@
         "subject_invalid": "請輸入包含一個電子郵件地址的mailto: URI（例如mailto:push@example.com），或https:// URL（例如https://example.com/contact）。"
       }
     },
+    "sign_in": {
+      "title": "營運人員登入",
+      "description": "讓營運人員除密碼外，還可以使用Google或Microsoft登入此主控台。登入畫面會顯示已在此處註冊用戶端的供應商。",
+      "super_admin_only": "只有超級管理員才能變更此內容。您只有唯讀權限。",
+      "registered": "已註冊",
+      "not_registered": "未註冊",
+      "callback_url": "回呼URL",
+      "copy_callback_url": "複製回呼URL",
+      "saved": "用戶端已儲存。",
+      "removed": "用戶端已移除。",
+      "remove": "移除",
+      "remove_title": "要移除{$provider}用戶端嗎？",
+      "remove_description": "營運人員將無法再使用{$provider}登入此主控台。沒有密碼的營運人員需要先在登入畫面設定密碼。",
+      "load_failed": "無法載入登入設定。請重新載入頁面後再試一次。",
+      "save_failed": "無法儲存登入設定。請稍後再試。",
+      "save_conflict": "其他營運人員已變更登入設定，因此未儲存。請重新載入頁面後再試一次。",
+      "google": {
+        "callback_url_description": "請在Google Cloud主控台中，將此位址加入類型為「網頁應用程式」的OAuth用戶端的「已授權的重新導向URI」。Google只會將營運人員送回其中列出的位址。",
+        "client_id": "用戶端ID",
+        "client_id_description": "該OAuth用戶端的用戶端ID。",
+        "client_id_invalid": "請輸入Google Cloud主控台顯示、以 .apps.googleusercontent.com結尾的用戶端ID。"
+      },
+      "microsoft": {
+        "callback_url_description": "請在Microsoft Entra系統管理中心中，將此位址加入應用程式註冊的「驗證」下Web平台的「重新導向URI」，並在「隱含授與和混合式流程」中選取「識別碼權杖」。Microsoft只會將營運人員送回其中列出的位址。",
+        "client_id": "應用程式（用戶端）識別碼",
+        "client_id_description": "Microsoft Entra系統管理中心中應用程式註冊的「概觀」所顯示的應用程式（用戶端）識別碼。",
+        "client_id_invalid": "請輸入Microsoft Entra系統管理中心顯示的應用程式（用戶端）識別碼，例如11111111-2222-3333-4444-555555555555。",
+        "directory_id": "目錄（租用戶）識別碼",
+        "directory_id_description": "同一「概觀」中顯示的目錄（租用戶）識別碼。只有此目錄中的帳戶才能登入。變更後，連結了其他目錄帳戶的營運人員需要重新連結。",
+        "directory_id_invalid": "請輸入Microsoft Entra系統管理中心顯示的目錄（租用戶）識別碼，例如66666666-7777-8888-9999-000000000000。"
+      }
+    },
     "configuration": {
       "title": "設定狀態",
       "description": "查看平台的哪些功能已可使用，並完成尚缺的設定。",
@@ -9867,7 +9936,7 @@
     },
     "reauthentication": {
       "title": "確認身分",
-      "description": "請輸入密碼以繼續。即使已登入，這類變更也會再次確認，以免他人借用您的工作階段進行變更。",
+      "description": "即使已登入，這類變更也需要再次確認身分，以免他人借用您的工作階段進行變更。",
       "required": "此變更需要先確認身分。",
       "password_label": "密碼",
       "code_label": "或驗證器應用程式中的驗證碼",
@@ -9878,6 +9947,18 @@
         "password_required": "請輸入密碼。",
         "invalid_password": "密碼不正確。",
         "failed": "無法確認身分。請再試一次。"
+      },
+      "code_only_label": "驗證器應用程式中的驗證碼",
+      "code_only_description": "也可以使用復原碼。",
+      "no_proof": "您的帳戶沒有密碼，平台也不再提供您用來登入的帳戶，因此無法確認身分。請在登入畫面設定密碼後再試一次。",
+      "provider": {
+        "waiting": "請在開啟的視窗中完成{$provider}登入。",
+        "blocked": "瀏覽器封鎖了該視窗。請允許此網站的彈出式視窗，然後再試一次。",
+        "unconfirmed": "這不是您已連結的{$provider}帳戶。請使用已連結的帳戶登入。"
+      },
+      "window": {
+        "confirmed": "身分已確認。請關閉此視窗並返回主控台。",
+        "unconfirmed": "身分未確認。請關閉此視窗，並在主控台中再試一次。"
       }
     }
   }

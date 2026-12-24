@@ -15,10 +15,15 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { ConsoleHelpLink } from "#components/console-help-link";
+import { ContinueWithProvider } from "#components/continue-with-provider";
 import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
+import { readPlatformPasswordResetLink } from "#lib/password-reset";
+import { getSignInClients } from "#lib/sign-in-providers";
 
+import { SetUpNoticeMessage } from "./_components/set-up-notice";
 import { confirmPasswordAction } from "./_lib/actions";
+import { startProviderSetUpAction } from "./_lib/provider-actions";
 import { parseConfirmPasswordSearchParams } from "./_lib/search-params";
 
 export const generateMetadata = async (): Promise<Metadata> => {
@@ -73,16 +78,44 @@ const ConfirmPasswordFallback = () => (
   </AuthScreen.Body>
 );
 
-/** The query decides between the form and the two failure states. */
+/**
+ * The provider accounts a new operator can set their account up with instead
+ * of the password above.
+ */
+const ProviderButtons = async ({ token }: { token: string }) => {
+  const clients = await getSignInClients();
+
+  if (clients.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="grid gap-3">
+      <p className="text-sm text-muted-foreground">
+        <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+          <Message message="platform.auth.confirm_password.provider_description" />
+        </Suspense>
+      </p>
+      {clients.map(({ provider }) => (
+        <ContinueWithProvider
+          action={startProviderSetUpAction}
+          key={provider}
+          provider={provider}
+        >
+          <input name="token" type="hidden" value={token} />
+        </ContinueWithProvider>
+      ))}
+    </div>
+  );
+};
+
+/** The query and the link decide between the form and the two failure states. */
 const ConfirmPasswordPageContent = async ({
   searchParams,
 }: {
-  searchParams: Promise<{
-    status?: string | string[];
-    token?: string | string[];
-  }>;
+  searchParams: PageProps<"/[locale]/confirm-password">["searchParams"];
 }) => {
-  const { status, token } = parseConfirmPasswordSearchParams(
+  const { providerNotice, status, token } = parseConfirmPasswordSearchParams(
     await searchParams
   );
 
@@ -94,8 +127,23 @@ const ConfirmPasswordPageContent = async ({
     return <FailureState reason="invalid" />;
   }
 
+  const link = await readPlatformPasswordResetLink(token);
+
+  // A link of the right form that no longer works has run out, been used, or
+  // been replaced by a later one.
+  if (link && !link.valid) {
+    return <FailureState reason="expired" />;
+  }
+
   return (
     <AuthScreen.Body>
+      {providerNotice ? (
+        <FormMessage variant="destructive">
+          <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+            <SetUpNoticeMessage {...providerNotice} />
+          </Suspense>
+        </FormMessage>
+      ) : null}
       <AuthScreen.Note>
         <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
           <Message message="platform.auth.confirm_password.description" />
@@ -165,18 +213,19 @@ const ConfirmPasswordPageContent = async ({
           </ActionForm.Submit>
         </Suspense>
       </ActionForm.Root>
+
+      {link?.acceptsProvider ? (
+        <Suspense fallback={null}>
+          <ProviderButtons token={token} />
+        </Suspense>
+      ) : null}
     </AuthScreen.Body>
   );
 };
 
 const ConfirmPasswordPage = ({
   searchParams,
-}: {
-  searchParams: Promise<{
-    status?: string | string[];
-    token?: string | string[];
-  }>;
-}) => (
+}: PageProps<"/[locale]/confirm-password">) => (
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthScreen.Header>

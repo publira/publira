@@ -11,10 +11,13 @@ import { Message } from "#components/message";
 
 import { loginAction } from "../_lib/actions";
 
+/** The password form, with the other ways to sign in below it as `children`. */
 export const LoginForm = ({
+  children,
   flash,
   nextField,
 }: {
+  children?: ReactNode;
   flash: ReactNode;
   nextField: ReactNode;
 }) => (
@@ -69,5 +72,6 @@ export const LoginForm = ({
         </ActionForm.Submit>
       </Suspense>
     </ActionForm.Root>
+    {children}
   </AuthScreen.Body>
 );
