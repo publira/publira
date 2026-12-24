@@ -238,9 +238,9 @@ The charge goes **as late as it can and still be before the first write**, and n
 
 The exception is the forms that answer a registered address exactly as they answer a free one — `CreateUser`, `RequestEmailVerification`, and `RequestPasswordReset` on all three API surfaces. Their handlers never look the address up: they charge the guard, record the request as an outbox event as their only write, and leave it to the worker to decide which case the address is in, so neither the answer nor the time it takes depends on it.
 
-A caller over either allowance gets `resource_exhausted` with `Retry-After` and nothing else.
+A caller over either allowance gets `resource_exhausted` with `Retry-After` and nothing else. The refused request is charged to neither allowance, since it sends no mail.
 
-An RPC that mails several addresses in one request charges them through `Guard.AllowEach`, which gives back everything the request spent when any one of them is refused.
+An RPC that mails several addresses in one request charges them through `Guard.AllowEach`, which charges nothing at all when any one of them is refused.
 
 Mail a session-bearing RPC sends to the account's own confirmed address — a password-changed notice, an email-changed notice — is not this: there is an account to attribute it to and no arbitrary recipient to aim.
 

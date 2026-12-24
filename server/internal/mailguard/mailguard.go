@@ -82,13 +82,13 @@ func NewDefault() *Guard {
 // The origin is charged first. Its allowance is the one a stranger runs out of,
 // and charging it first is what keeps them from spending the mailbox allowance
 // of every address they name on the way there.
+//
+// A refusal costs neither allowance anything. They bound the mail a request
+// causes and a refused one causes none, so a reader who keeps asking for a link
+// their mailbox is out of allowance for does not use up what everyone else
+// behind the same address has.
 func (g *Guard) Allow(ctx context.Context, scope, address string) error {
-	policy, err := g.resolve(ctx, scope)
-	if err != nil {
-		return err
-	}
-	_, err = g.charge(ctx, policy, scope, address)
-	return err
+	return g.AllowEach(ctx, scope, []string{address})
 }
 
 // AllowEach charges every address as Allow does, for a request that mails all
@@ -118,9 +118,10 @@ type Resolved struct {
 // Resolve reads the limits of scope, and answers what [Guard.AllowEach] does
 // when they cannot be read.
 func (g *Guard) Resolve(ctx context.Context, scope string) (Resolved, error) {
-	policy, err := g.resolve(ctx, scope)
+	policy, err := g.policy.Policy(ctx)
 	if err != nil {
-		return Resolved{}, err
+		g.logger.ErrorContext(ctx, "failed to resolve the mail rate limit", "scope", scope, "error", err)
+		return Resolved{}, connect.NewError(connect.CodeInternal, "internal server error")
 	}
 	return Resolved{guard: g, policy: policy, scope: scope}, nil
 }
@@ -139,15 +140,6 @@ func (r Resolved) AllowEach(ctx context.Context, addresses []string) error {
 		}
 	}
 	return nil
-}
-
-func (g *Guard) resolve(ctx context.Context, scope string) (platformpolicy.Policy, error) {
-	policy, err := g.policy.Policy(ctx)
-	if err != nil {
-		g.logger.ErrorContext(ctx, "failed to resolve the mail rate limit", "scope", scope, "error", err)
-		return platformpolicy.Policy{}, connect.NewError(connect.CodeInternal, "internal server error")
-	}
-	return policy, nil
 }
 
 // charge spends the origin's and then the mailbox's allowance, and returns what
