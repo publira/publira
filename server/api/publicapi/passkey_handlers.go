@@ -579,9 +579,9 @@ func (s *apiServer) FinishPasskeyRegistration(
 	if held >= maxPasskeysPerAccount {
 		return fail("passkey_limit", passkeyLimitError())
 	}
-	id, err := uuid.NewV7()
+	id, err := s.newRowID(ctx, "failed to generate passkey id", "user_id", user.ID.String())
 	if err != nil {
-		return fail("passkey_id_failed", s.internalError(ctx, "failed to generate passkey id", err, "user_id", user.ID.String()))
+		return fail("passkey_id_failed", err)
 	}
 	stored, err := publicid.InsertTx(ctx, tx, func(publicID string) (dbmodels.UserWebauthnCredential, error) {
 		return txq.CreateUserWebauthnCredential(ctx, dbmodels.CreateUserWebauthnCredentialParams{

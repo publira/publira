@@ -566,6 +566,7 @@ func TestDBACodeThatTakesTheWholePriceOffRecordsThePurchaseAtOnce(t *testing.T) 
 	`, env.tenant.ID, env.episode.ID).Scan(&paid, &listPrice, &provider); err != nil {
 		t.Fatalf("read the purchase: %v", err)
 	}
+	requireUUIDv7RowIDs(t, env.pg.DB, "SELECT id FROM purchases WHERE tenant_id = $1 AND episode_id = $2", env.tenant.ID, env.episode.ID)
 	if paid != 0 || listPrice != 500 || provider.Valid {
 		t.Fatalf("purchase = paid %d of %d through %v, want 0 of 500 through no provider", paid, listPrice, provider)
 	}

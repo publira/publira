@@ -234,8 +234,12 @@ func (s *apiServer) startStoreCoinPackPurchase(ctx context.Context, tenantID, us
 	if err := s.supersedeLapsedStorePurchaseIntent(ctx, queries, tenantID, userID, uuid.NullUUID{}, uuid.NullUUID{UUID: pack.ID, Valid: true}, productID); err != nil {
 		return nil, err
 	}
+	intentID, err := s.newRowID(ctx, "failed to generate a store purchase intent ID for a coin pack", "tenant_id", tenantID.String(), "coin_pack_id", pack.ID.String())
+	if err != nil {
+		return nil, err
+	}
 	intent, err := queries.OpenStoreCoinPackPurchaseIntent(ctx, dbmodels.OpenStoreCoinPackPurchaseIntentParams{
-		ID:             uuid.Must(uuid.NewV7()),
+		ID:             intentID,
 		TenantID:       tenantID,
 		UserID:         userID,
 		CoinPackID:     pack.ID,

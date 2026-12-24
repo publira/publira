@@ -95,8 +95,12 @@ func (s *apiServer) StartStoreSubscription(
 			return nil, err
 		}
 	}
+	intentID, err := s.newRowID(ctx, "failed to generate a store subscription intent ID", "tenant_id", tenant.ID.String(), "subscription_plan_id", plan.ID.String())
+	if err != nil {
+		return nil, err
+	}
 	intent, err := queries.OpenStoreSubscriptionIntent(ctx, dbmodels.OpenStoreSubscriptionIntentParams{
-		ID:        uuid.Must(uuid.NewV7()),
+		ID:        intentID,
 		TenantID:  tenant.ID,
 		UserID:    user.ID,
 		PlanID:    plan.ID,
@@ -563,8 +567,12 @@ func (s *apiServer) recordStoreSubscription(
 	if !subscription.state.CurrentPeriodEnd.IsZero() {
 		currentPeriodEnd = sql.NullTime{Time: subscription.state.CurrentPeriodEnd, Valid: true}
 	}
+	newSubscriptionID, err := s.newRowID(ctx, "failed to generate a store subscription ID", "tenant_id", tenantID.String(), "store", subscription.provider)
+	if err != nil {
+		return dbmodels.RecordStoreSubscriptionRow{}, err
+	}
 	row, err := txq.RecordStoreSubscription(ctx, dbmodels.RecordStoreSubscriptionParams{
-		ID:                  uuid.Must(uuid.NewV7()),
+		ID:                  newSubscriptionID,
 		TenantID:            tenantID,
 		UserID:              owner.UUID,
 		PlanID:              planID,

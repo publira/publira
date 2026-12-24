@@ -134,6 +134,19 @@ func (s *apiServer) internalError(ctx context.Context, msg string, err error, ke
 	return connect.NewError(connect.CodeInternal, "internal server error")
 }
 
+// newRowID mints the id of a row a handler inserts, answering msg through
+// internalError when it cannot. The id is a UUIDv7 because the lists page on it
+// as their tiebreaker: a random one would put rows of the same instant in an
+// arbitrary order. A function that returns its errors for its caller to answer
+// calls uuid.NewV7 itself, so that a failure is logged once.
+func (s *apiServer) newRowID(ctx context.Context, msg string, keyvals ...any) (uuid.UUID, error) {
+	id, err := uuid.NewV7()
+	if err != nil {
+		return uuid.Nil, s.internalError(ctx, msg, err, keyvals...)
+	}
+	return id, nil
+}
+
 // noStorePrivateResponse marks a response that depends on who is asking, so a
 // shared cache never serves one member's state to another. The member-scoped
 // public RPCs (follow, rating) return through here.

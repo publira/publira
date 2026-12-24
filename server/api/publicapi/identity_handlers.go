@@ -746,9 +746,9 @@ func (s *apiServer) LinkIdentity(
 		}
 		return fail("nonce_spend_failed", s.internalDBError(ctx, "failed to spend the sign-in nonce", err, "tenant_id", tenant.ID.String()))
 	}
-	identityID, err := uuid.NewV7()
+	identityID, err := s.newRowID(ctx, "failed to generate an identity id")
 	if err != nil {
-		return fail("identity_id_failed", s.internalError(ctx, "failed to generate an identity id", err))
+		return fail("identity_id_failed", err)
 	}
 	identity, err := txq.CreateUserIdentity(ctx, dbmodels.CreateUserIdentityParams{
 		ID:          identityID,

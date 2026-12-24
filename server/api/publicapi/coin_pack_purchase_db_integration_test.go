@@ -290,6 +290,7 @@ func TestDBBuyingACoinPackOnTheWebGrantsItsCoinsOnceThePaymentIsConfirmed(t *tes
 	if err := f.env.PG.DB.QueryRowContext(context.Background(), `SELECT purchased_at FROM purchases WHERE tenant_id = $1 AND coin_pack_id = $2`, f.tenant.ID, f.pack.ID).Scan(&purchasedAt); err != nil {
 		t.Fatalf("read the purchase: %v", err)
 	}
+	requireUUIDv7RowIDs(t, f.env.PG.DB, "SELECT id FROM purchases WHERE tenant_id = $1 AND coin_pack_id = $2", f.tenant.ID, f.pack.ID)
 	expiresAt, err := time.Parse(time.RFC3339, balance.GetNearestExpiryAt())
 	if err != nil {
 		t.Fatalf("parse nearest_expiry_at %q: %v", balance.GetNearestExpiryAt(), err)

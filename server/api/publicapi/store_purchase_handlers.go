@@ -192,11 +192,15 @@ func (s *apiServer) StartStorePurchase(
 		if err := s.supersedeLapsedStorePurchaseIntent(ctx, q, tenant.ID, user.ID, uuid.NullUUID{UUID: episode.ID, Valid: true}, uuid.NullUUID{}, productID); err != nil {
 			return dbmodels.StorePurchaseIntent{}, err
 		}
+		intentID, err := s.newRowID(ctx, "failed to generate a store purchase intent ID", "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
+		if err != nil {
+			return dbmodels.StorePurchaseIntent{}, err
+		}
 		// The intent keeps the price for its lifetime, so a campaign ending
 		// before the store charges the reader does not change what it is
 		// recorded at.
 		intent, err := q.OpenStorePurchaseIntent(ctx, dbmodels.OpenStorePurchaseIntentParams{
-			ID:        uuid.Must(uuid.NewV7()),
+			ID:        intentID,
 			TenantID:  tenant.ID,
 			UserID:    user.ID,
 			EpisodeID: episode.ID,
@@ -608,9 +612,13 @@ func appStoreTime(millis int64) time.Time {
 // the coins of a pack. A pack's coins expire the tenant's expiry_days after the
 // purchase, as the intent keeps them.
 func createStorePurchase(ctx context.Context, txq *dbmodels.Queries, intent dbmodels.StorePurchaseIntent, transaction storeTransaction) (dbmodels.Purchase, error) {
+	purchaseID, err := uuid.NewV7()
+	if err != nil {
+		return dbmodels.Purchase{}, fmt.Errorf("generate purchase id: %w", err)
+	}
 	if intent.CoinPackID.Valid {
 		purchase, err := txq.CreateStoreCoinPackPurchase(ctx, dbmodels.CreateStoreCoinPackPurchaseParams{
-			ID:                 uuid.New(),
+			ID:                 purchaseID,
 			TenantID:           intent.TenantID,
 			UserID:             intent.UserID,
 			CoinPackID:         intent.CoinPackID.UUID,
@@ -636,7 +644,7 @@ func createStorePurchase(ctx context.Context, txq *dbmodels.Queries, intent dbmo
 		expiresAt = sql.NullTime{Time: now.AddDate(0, 0, int(hours/24)).Add(time.Duration(hours%24) * time.Hour), Valid: true}
 	}
 	return txq.CreateStorePurchase(ctx, dbmodels.CreateStorePurchaseParams{
-		ID:                 uuid.New(),
+		ID:                 purchaseID,
 		TenantID:           intent.TenantID,
 		UserID:             intent.UserID,
 		EpisodeID:          intent.EpisodeID.UUID,
@@ -736,8 +744,12 @@ func (s *apiServer) recordStorePurchase(ctx context.Context, tenantID, userID uu
 	// The engagement events are an episode's, and a pack is not one, nor is a
 	// tip a purchase of the episode it names.
 	if purchase.EpisodeID.Valid && purchase.Kind != string(paymentprovider.KindTip) {
+		eventID, err := s.newRowID(ctx, "failed to generate a content event ID for a store purchase", "tenant_id", tenantID.String(), "purchase_id", purchase.ID.String())
+		if err != nil {
+			return nil, err
+		}
 		if _, err := txq.ProjectPurchaseContentEventByID(ctx, dbmodels.ProjectPurchaseContentEventByIDParams{
-			ID:         uuid.Must(uuid.NewV7()),
+			ID:         eventID,
 			TenantID:   tenantID,
 			PurchaseID: purchase.ID,
 		}); err != nil && !errors.Is(err, sql.ErrNoRows) {

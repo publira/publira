@@ -199,9 +199,9 @@ func (s *apiServer) UseTicket(
 			errors.New("the episode is one of the latest the series keeps a ticket off"), rpcerrors.ReasonWaitFreeEpisodeExcluded)
 	}
 
-	ticketID, err := uuid.NewV7()
+	ticketID, err := s.newRowID(ctx, "failed to generate a wait-free ticket ID", "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
 	if err != nil {
-		return nil, s.internalError(ctx, "failed to generate a wait-free ticket ID", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
+		return nil, err
 	}
 	tx, err := s.beginTenantTx(ctx)
 	if err != nil {

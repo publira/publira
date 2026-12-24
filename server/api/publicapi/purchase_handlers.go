@@ -1673,6 +1673,10 @@ func (s *apiServer) createPurchase(
 		promotionCodeID = sql.NullString{String: event.PromotionCodeID, Valid: true}
 	}
 	listPrice, tenantPromotionCodeID := purchaseListPrice(event)
+	purchaseID, err := uuid.NewV7()
+	if err != nil {
+		return fmt.Errorf("generate purchase id: %w", err)
+	}
 	// A reader can pay two checkouts of the same episode: one started before an
 	// editor changed its price or reading period, and one started after. Both
 	// are recorded, because each took a payment. A redelivery of a checkout
@@ -1681,7 +1685,7 @@ func (s *apiServer) createPurchase(
 	switch {
 	case purchase.CoinPackID != uuid.Nil:
 		created, err = queries.CreatePurchaseFromProviderCoinPackCheckout(ctx, dbmodels.CreatePurchaseFromProviderCoinPackCheckoutParams{
-			ID:                 uuid.New(),
+			ID:                 purchaseID,
 			TenantID:           tenantID,
 			UserID:             purchase.ReaderID,
 			CoinPackID:         purchase.CoinPackID,
@@ -1694,7 +1698,7 @@ func (s *apiServer) createPurchase(
 		})
 	case purchase.SeriesBundleID != uuid.Nil:
 		created, err = queries.CreatePurchaseFromProviderSeriesBundleCheckout(ctx, dbmodels.CreatePurchaseFromProviderSeriesBundleCheckoutParams{
-			ID:                      uuid.New(),
+			ID:                      purchaseID,
 			TenantID:                tenantID,
 			UserID:                  purchase.ReaderID,
 			SeriesBundleID:          purchase.SeriesBundleID,
@@ -1709,7 +1713,7 @@ func (s *apiServer) createPurchase(
 		})
 	case purchase.VolumeID != uuid.Nil:
 		created, err = queries.CreatePurchaseFromProviderVolumeCheckout(ctx, dbmodels.CreatePurchaseFromProviderVolumeCheckoutParams{
-			ID:                      uuid.New(),
+			ID:                      purchaseID,
 			TenantID:                tenantID,
 			UserID:                  purchase.ReaderID,
 			VolumeID:                purchase.VolumeID,
@@ -1726,7 +1730,7 @@ func (s *apiServer) createPurchase(
 	default:
 		expiresAt := readingPeriodExpiry(purchase.ReadingPeriodHours, time.Now().UTC())
 		created, err = queries.CreatePurchaseFromProviderCheckout(ctx, dbmodels.CreatePurchaseFromProviderCheckoutParams{
-			ID:                      uuid.New(),
+			ID:                      purchaseID,
 			TenantID:                tenantID,
 			UserID:                  purchase.ReaderID,
 			EpisodeID:               purchase.EpisodeID,
@@ -1800,8 +1804,12 @@ func (s *apiServer) createPurchase(
 	// series is not one, so a purchase of either projects none. A tip is no
 	// purchase of the episode it names, so it projects none either.
 	if purchase.EpisodeID != uuid.Nil && purchase.Kind != paymentprovider.KindTip {
+		eventID, err := uuid.NewV7()
+		if err != nil {
+			return fmt.Errorf("generate purchase content event id: %w", err)
+		}
 		_, err = queries.ProjectPurchaseContentEvent(ctx, dbmodels.ProjectPurchaseContentEventParams{
-			ID:                 uuid.Must(uuid.NewV7()),
+			ID:                 eventID,
 			TenantID:           tenantID,
 			Provider:           providerID,
 			ProviderCheckoutID: event.CheckoutID,
