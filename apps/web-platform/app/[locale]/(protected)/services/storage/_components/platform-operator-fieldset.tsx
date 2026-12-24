@@ -32,7 +32,7 @@ export const PlatformOperatorFieldset = async ({
     <>
       <FormMessage variant="destructive">
         <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-          <Message message="platform.common.operator_only" />
+          <Message message="platform.storage.operator_only" />
         </Suspense>
       </FormMessage>
       <Fieldset className="contents" disabled>
