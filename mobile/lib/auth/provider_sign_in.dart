@@ -150,6 +150,9 @@ Uri appleAndroidRedirectUri(String tenantHost) =>
 /// is in the scheme on iOS, and is the host on Android, where an application
 /// ID may hold an underscore, which no URI scheme takes. `AndroidManifest.xml`
 /// opens `MicrosoftSignInRedirectActivity` at the Android one.
+///
+/// The identifier is in lower case in both, as [Uri] writes a scheme and a
+/// host, so an identifier with a capital is registered in lower case.
 Uri microsoftRedirectUri(TargetPlatform platform, String bundleIdentifier) =>
     Uri.parse(
       platform == TargetPlatform.iOS

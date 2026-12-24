@@ -119,9 +119,9 @@
             </intent-filter>
         </activity>
         <!-- Where Microsoft's sign-in page returns to: msauth:// with the
-             application ID as the host, so that no other app's sign-in
-             lands here. It takes the place of AppAuth's own receiver, which
-             filters on a scheme alone. -->
+             application ID in lower case as the host, so that no other app's
+             sign-in lands here. It takes the place of AppAuth's own receiver,
+             which filters on a scheme alone. -->
         <activity
             android:name=".MicrosoftSignInRedirectActivity"
             android:exported="true"
@@ -132,7 +132,7 @@
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="msauth" android:host="${applicationId}" android:path="/auth"/>
+                <data android:scheme="msauth" android:host="${microsoftRedirectHost}" android:path="/auth"/>
             </intent-filter>
         </activity>
         <activity

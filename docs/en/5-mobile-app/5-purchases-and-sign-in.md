@@ -111,7 +111,7 @@ Google sign-in on Android uses the **Web client ID** the site signs in with. In 
 
 ### Microsoft on iOS and Android
 
-The app opens Microsoft's sign-in page in the phone's browser, under the **Application (client) ID** the site signs in with. Microsoft hands the reader back to the app only at an address registered for it, so add one for each phone the app is published for. In the Microsoft Entra admin center, open the site's app registration, and under **Authentication** choose **Add Redirect URI**, then **Mobile and desktop applications**. Enter the address as a custom redirect URI, with the identifier from the [manifest](./1-app-manifest.md) in it:
+The app opens Microsoft's sign-in page in the phone's browser, under the **Application (client) ID** the site signs in with. Microsoft hands the reader back to the app only at an address registered for it, so add one for each phone the app is published for. In the Microsoft Entra admin center, open the site's app registration, and under **Authentication** choose **Add Redirect URI**, then **Mobile and desktop applications**. Enter the address as a custom redirect URI, with the identifier from the [manifest](./1-app-manifest.md) in it, all in lower case:
 
 | Phone | Redirect URI | With the identifier `com.example.comics` |
 | --- | --- | --- |

@@ -362,18 +362,18 @@ void main() {
 
       final redirect = microsoftRedirectUri(
         TargetPlatform.android,
-        'com.example.comics',
+        'com.Example.reader_app',
       );
 
       expect(
         manifest,
         contains(
           '<data android:scheme="${redirect.scheme}" '
-          r'android:host="${applicationId}" '
+          r'android:host="${microsoftRedirectHost}" '
           'android:path="${redirect.path}"/>',
         ),
       );
-      expect(redirect.host, 'com.example.comics');
+      expect(redirect.host, 'com.example.reader_app');
     });
   });
 

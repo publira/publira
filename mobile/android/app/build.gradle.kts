@@ -160,6 +160,17 @@ android {
     }
 }
 
+// An intent filter matches a host by case, and the app returns from Microsoft at
+// its application ID in lower case, as Dart's Uri writes a host.
+androidComponents {
+    onVariants { variant ->
+        variant.manifestPlaceholders.put(
+            "microsoftRedirectHost",
+            variant.applicationId.map { it.lowercase() },
+        )
+    }
+}
+
 // A production build is checked here as `pnpm build:mobile` checks it, so a
 // direct `flutter build` makes no store binary the task would refuse. The task
 // graph also holds the production packaging an aggregate such as `assemble`
