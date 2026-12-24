@@ -2,6 +2,7 @@ import type { Locale } from "@publira/i18n";
 import * as ConsolePage from "@publira/layouts/admin/console-page";
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import { LinkButton } from "@publira/ui-components/button";
+import { FormMessage } from "@publira/ui-components/form-message";
 import * as SectionError from "@publira/ui-components/section-error";
 import {
   Skeleton,
@@ -14,6 +15,7 @@ import { createPlaceholderStaticParams } from "@publira/utils/next-static-params
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import type { ReactNode } from "react";
 
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
@@ -27,6 +29,10 @@ import {
   isSignedInTenantAdmin,
   redirectToLoginIfSessionRejected,
 } from "#lib/auth-session";
+import {
+  EXPORT_TOO_LARGE_PARAM,
+  parseExportTooLarge,
+} from "#lib/export-too-large";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import {
@@ -92,11 +98,47 @@ const LoadError = ({ message }: { message: string }) => (
   </SectionError.Root>
 );
 
+/** Why the provisional CSV asked for came back here instead of downloading. */
+const ExportNotice = ({
+  tooLarge,
+  unavailable,
+}: {
+  /** The most lines one file holds, or `0` when the month fits in one. */
+  tooLarge: number;
+  unavailable: boolean;
+}) => {
+  if (tooLarge) {
+    return (
+      <FormMessage variant="destructive">
+        <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+          <Message
+            message="admin.royalties.export.provisional_too_large"
+            values={{ max_rows: tooLarge }}
+          />
+        </Suspense>
+      </FormMessage>
+    );
+  }
+
+  if (unavailable) {
+    return (
+      <FormMessage variant="destructive">
+        <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+          <Message message="admin.royalties.export.provisional_unavailable" />
+        </Suspense>
+      </FormMessage>
+    );
+  }
+
+  return null;
+};
+
 /**
  * The preview of `period`, or why there is none: a month that is already closed
  * or not started yet points at the closed statements instead.
  */
 const PreviewContent = ({
+  children,
   locale,
   period,
   policy,
@@ -104,6 +146,7 @@ const PreviewContent = ({
   tenantId,
   timeZone,
 }: {
+  children: ReactNode;
   locale: Locale;
   period: string;
   policy: RoyaltyClosePolicy;
@@ -128,7 +171,9 @@ const PreviewContent = ({
         timeZone={zone}
         totals={preview.totals}
         withholdingRateBps={preview.withholdingRateBps}
-      />
+      >
+        {children}
+      </OpenMonth>
     );
   }
 
@@ -173,7 +218,8 @@ const OpenMonthContent = async ({
     getLocale(),
   ]);
 
-  const requested = parseOpenMonthSearchParams(sp).period;
+  const { export_unavailable: exportUnavailable, period: requested } =
+    parseOpenMonthSearchParams(sp);
 
   const [tenantTimeZone, policyResult, latestResult] = await Promise.all([
     readTenantTimeZone(tenantId),
@@ -219,7 +265,12 @@ const OpenMonthContent = async ({
         preview={preview}
         tenantId={tenantId}
         timeZone={timeZone}
-      />
+      >
+        <ExportNotice
+          tooLarge={parseExportTooLarge(sp[EXPORT_TOO_LARGE_PARAM])}
+          unavailable={exportUnavailable}
+        />
+      </PreviewContent>
     </ConsoleSection.Stack>
   );
 };

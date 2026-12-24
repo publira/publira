@@ -5450,7 +5450,10 @@
       "export": {
         "button": "CSV 다운로드",
         "row_label": "{$period} CSV 다운로드",
-        "open_month_note": "CSV는 월을 마감한 후 다운로드할 수 있습니다.",
+        "provisional_button": "잠정 CSV",
+        "provisional_note": "금액은 월을 마감하기 전까지 바뀔 수 있습니다. 확정된 금액의 CSV는 마감한 명세서에서 다운로드할 수 있습니다.",
+        "provisional_too_large": "이 달의 명세는 {$max_rows :integer}행을 넘어 파일 하나에 담을 수 없으므로 CSV로 다운로드할 수 없습니다. 명세 행은 이 페이지에서 확인하세요.",
+        "provisional_unavailable": "API 서버가 아직 마감 전 월의 CSV를 지원하는 릴리스로 업그레이드되지 않아 다운로드하지 못했습니다. 업그레이드가 끝난 뒤 다시 시도해 주세요.",
         "too_large": "이 명세서는 {$max_rows :integer}행을 넘어 파일 하나에 담을 수 없으므로 CSV로 다운로드할 수 없습니다. 명세 행은 이 페이지에서 확인하세요."
       }
     },

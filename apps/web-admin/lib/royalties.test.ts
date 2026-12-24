@@ -9,6 +9,7 @@ const { mockApi, mockGetSessionId } = vi.hoisted(() => ({
   mockApi: {
     closeRoyaltyStatement: vi.fn(),
     exportRoyaltyStatement: vi.fn(),
+    exportRoyaltyStatementPreview: vi.fn(),
     getRoyaltyConfig: vi.fn(),
     getRoyaltyStatement: vi.fn(),
     listRoyaltyStatements: vi.fn(),
@@ -475,6 +476,54 @@ describe("royalties", () => {
       ok: false,
       reason: "signedOut",
     });
+  });
+
+  it("exports an open month with the operator's session", async () => {
+    const csv = new TextEncoder().encode("period\r\n2026-09\r\n");
+    mockApi.exportRoyaltyStatementPreview.mockResolvedValueOnce({ csv });
+    const { exportRoyaltyStatementPreview } = await import("./royalties");
+
+    const result = await exportRoyaltyStatementPreview("TENANT001", "2026-09");
+
+    expect(result).toEqual({ csv, ok: true });
+    expect(mockApi.exportRoyaltyStatementPreview).toHaveBeenCalledWith(
+      { period: "2026-09", tenant: { tenantId: "TENANT001" } },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+    expect(mockApi.exportRoyaltyStatement).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [Code.FailedPrecondition, "missing"],
+    [Code.PermissionDenied, "missing"],
+    [Code.Unauthenticated, "signedOut"],
+    [Code.Unimplemented, "unavailable"],
+  ])(
+    "tells why an open month was not exported from code %s",
+    async (code, reason) => {
+      mockApi.exportRoyaltyStatementPreview.mockRejectedValueOnce(
+        new ConnectError("refused", code)
+      );
+      const { exportRoyaltyStatementPreview } = await import("./royalties");
+
+      expect(
+        await exportRoyaltyStatementPreview("TENANT001", "2026-09")
+      ).toEqual({
+        ok: false,
+        reason,
+      });
+    }
+  );
+
+  it("lets an outage fail the download of an open month", async () => {
+    mockApi.exportRoyaltyStatementPreview.mockRejectedValueOnce(
+      new ConnectError("down", Code.Unavailable)
+    );
+    const { exportRoyaltyStatementPreview } = await import("./royalties");
+
+    await expect(
+      exportRoyaltyStatementPreview("TENANT001", "2026-09")
+    ).rejects.toThrow("down");
   });
 
   it("exports nothing without a session", async () => {

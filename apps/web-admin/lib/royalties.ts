@@ -135,8 +135,20 @@ export type GetRoyaltyStatementResult =
  */
 export type ExportRoyaltyStatementResult =
   | { ok: true; csv: Uint8Array<ArrayBuffer> }
+  | ExportFailure;
+
+type ExportFailure =
   | { ok: false; reason: "missing" | "signedOut" }
   | { maxRows: number; ok: false; reason: "tooLarge" };
+
+/**
+ * `missing` covers a month that is already closed or has not started, and one
+ * this operator may not see. `unavailable` is a server of the release before
+ * this console, which an install may run beside it while it upgrades.
+ */
+export type ExportRoyaltyStatementPreviewResult =
+  | ExportRoyaltyStatementResult
+  | { ok: false; reason: "unavailable" };
 
 export type UpdateRoyaltyClosePolicyResult =
   | { ok: true; policy: RoyaltyClosePolicy }
@@ -494,10 +506,32 @@ export const getRoyaltyStatement = async (
 };
 
 /**
- * A closed month as the CSV the API encodes, byte for byte. The API's other
- * failed preconditions are a month that is not closed, so a statement with
- * more lines than a file may is told apart before them.
+ * Why an export was refused. The API's other failed preconditions are a month
+ * in the wrong state, so an export with more lines than a file may is told
+ * apart before them.
  */
+const exportFailure = (cause: unknown): ExportFailure => {
+  if (isUnauthenticatedRpcError(cause)) {
+    return { ok: false, reason: "signedOut" };
+  }
+
+  const maxRows = exportTooLargeMaxRows(cause);
+
+  if (maxRows !== null) {
+    return { maxRows, ok: false, reason: "tooLarge" };
+  }
+
+  if (
+    isMissingResourceRpcError(cause) ||
+    isRpcError(cause, Code.FailedPrecondition)
+  ) {
+    return { ok: false, reason: "missing" };
+  }
+
+  throw cause;
+};
+
+/** A closed month as the CSV the API encodes, byte for byte. */
 export const exportRoyaltyStatement = async (
   tenantId: string,
   period: string
@@ -516,24 +550,37 @@ export const exportRoyaltyStatement = async (
 
     return { csv: new Uint8Array(response.csv), ok: true };
   } catch (error) {
-    if (isUnauthenticatedRpcError(error)) {
-      return { ok: false, reason: "signedOut" };
+    return exportFailure(error);
+  }
+};
+
+/**
+ * A month that is not closed as CSV, with the figures it has at this moment.
+ * Nothing in the file says that they are provisional.
+ */
+export const exportRoyaltyStatementPreview = async (
+  tenantId: string,
+  period: string
+): Promise<ExportRoyaltyStatementPreviewResult> => {
+  const sessionId = await getAccessToken();
+
+  if (!sessionId) {
+    return { ok: false, reason: "signedOut" };
+  }
+
+  try {
+    const response = await apiClient.royalties.exportRoyaltyStatementPreview(
+      { period, tenant: { tenantId } },
+      withSessionHeaders(sessionId)
+    );
+
+    return { csv: new Uint8Array(response.csv), ok: true };
+  } catch (error) {
+    if (isRpcError(error, Code.Unimplemented)) {
+      return { ok: false, reason: "unavailable" };
     }
 
-    const maxRows = exportTooLargeMaxRows(error);
-
-    if (maxRows !== null) {
-      return { maxRows, ok: false, reason: "tooLarge" };
-    }
-
-    if (
-      isMissingResourceRpcError(error) ||
-      isRpcError(error, Code.FailedPrecondition)
-    ) {
-      return { ok: false, reason: "missing" };
-    }
-
-    throw error;
+    return exportFailure(error);
   }
 };
 

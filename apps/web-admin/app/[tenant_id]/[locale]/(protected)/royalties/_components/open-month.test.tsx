@@ -196,7 +196,7 @@ describe("OpenMonth", () => {
     ).toBeDefined();
   });
 
-  it("offers no download until the month is closed, and says why", () => {
+  it("offers the month as a provisional CSV, and says its amounts may change", () => {
     render(
       <OpenMonth
         creatorSubtotals={[]}
@@ -215,13 +215,14 @@ describe("OpenMonth", () => {
     );
 
     expect(
-      screen
-        .getByRole("button", { name: "Download CSV" })
-        .hasAttribute("disabled")
-    ).toBe(true);
+      screen.getByRole("link", { name: "Provisional CSV" }).getAttribute("href")
+    ).toBe("/api/v1/royalties/previews/2026-08/csv");
     expect(
-      screen.getByText("The CSV can be downloaded once the month is closed.")
+      screen.getByText(
+        "The amounts may change until the month is closed. The final CSV is on the closed statement."
+      )
     ).toBeDefined();
+    expect(screen.queryByRole("link", { name: "Download CSV" })).toBeNull();
   });
 
   it("groups the lines by author with a subtotal each", () => {

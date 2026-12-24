@@ -38,7 +38,7 @@ The columns, and how the file is encoded so that a spreadsheet opens it as text,
 | Comments | Comments approved, removed, restored, and purged, removals made automatically after reports, and reports upheld or dismissed |
 | Readers | Readers suspended, restored, and deleted, their dates of birth changed or cleared, their icons removed, their two-step verification removed, and access tickets issued and revoked. Contact messages handled, reopened, assigned, unassigned, annotated, and answered |
 | Payments | On **Payment methods**, the payment providers' settings, **Where episodes are sold**, and the tip settings; promotion codes created, changed, paused, resumed, and deleted; subscription plans created, changed, and deleted; the coin settings changed, and coin packs created, changed, and retired; refunds of purchases requested and made, and the purchases downloaded as CSV; and reconciliations started |
-| Royalties | Closing settings changed, months closed, and statements downloaded as CSV |
+| Royalties | Closing settings changed, months closed, and open months and statements downloaded as CSV |
 | Analytics | Reports downloaded as CSV from **Revenue**, **Audience**, and **Drop-off** |
 | Audit log | The log downloaded as CSV, with the period it covered |
 | Staff | Members invited and added, invitations resent, canceled, and accepted, roles changed, and members removed |

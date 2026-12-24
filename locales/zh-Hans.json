@@ -5450,7 +5450,10 @@
       "export": {
         "button": "下载CSV",
         "row_label": "下载{$period}的CSV",
-        "open_month_note": "该月结算后即可下载CSV。",
+        "provisional_button": "暂定CSV",
+        "provisional_note": "金额在该月结算前可能会变化。最终金额的CSV可在已结算明细中下载。",
+        "provisional_too_large": "该月的明细超过{$max_rows :integer}行，无法放入一个文件，因此不能下载为CSV。请在本页查看明细行。",
+        "provisional_unavailable": "API服务器尚未升级到支持导出未结算月份的版本，因此未能下载。请在升级完成后重试。",
         "too_large": "此明细超过{$max_rows :integer}行，无法放入一个文件，因此不能下载为CSV。请在本页查看明细行。"
       }
     },

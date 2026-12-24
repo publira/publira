@@ -1,6 +1,6 @@
 import type { Locale } from "@publira/i18n";
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
-import { Button } from "@publira/ui-components/button";
+import { LinkButton } from "@publira/ui-components/button";
 import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
@@ -10,11 +10,13 @@ import {
   formatPlainYearMonth,
 } from "@publira/utils";
 import { Suspense } from "react";
+import type { ReactNode } from "react";
 
 import { Message } from "#components/message";
 import { formatTenantAmount } from "#lib/price";
 import type { RoyaltyTotals } from "#lib/royalties";
 import type { RoyaltyCreatorSubtotal, RoyaltyLine } from "#lib/royalty-lines";
+import { royaltyPreviewCsvPath } from "#lib/royalty-period";
 import type { RoyaltyCloseState } from "#lib/royalty-period";
 
 import { CloseStatementButton } from "./close-statement-button";
@@ -23,6 +25,8 @@ import { RoyaltyLinesTable } from "./royalty-lines-table";
 import { RoyaltySubtotals } from "./royalty-subtotals";
 
 interface OpenMonthProps {
+  /** Why the provisional CSV last asked for was not downloaded, if it was not. */
+  children?: ReactNode;
   closeState: RoyaltyCloseState;
   /** What each Author would be paid, in the order of their first line. */
   creatorSubtotals: RoyaltyCreatorSubtotal[];
@@ -141,6 +145,7 @@ const CloseStatus = ({
  * does, which is not its own midnight once the tenant's zone has changed.
  */
 export const OpenMonth = ({
+  children,
   closeState,
   creatorSubtotals,
   currency,
@@ -182,16 +187,17 @@ export const OpenMonth = ({
         <ConsoleSection.Actions>
           <p className="text-sm text-muted-foreground">
             <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>
-              <Message message="admin.royalties.export.open_month_note" />
+              <Message message="admin.royalties.export.provisional_note" />
             </Suspense>
           </p>
           <Suspense fallback={<SkeletonButton className="w-32" />}>
-            <Button disabled type="button" variant="outline">
-              <Message message="admin.royalties.export.button" />
-            </Button>
+            <LinkButton href={royaltyPreviewCsvPath(period)} variant="outline">
+              <Message message="admin.royalties.export.provisional_button" />
+            </LinkButton>
           </Suspense>
         </ConsoleSection.Actions>
       </ConsoleSection.Header>
+      {children}
       <RoyaltyFigures currency={currency} locale={locale} totals={totals} />
       <CloseStatus
         closeState={closeState}

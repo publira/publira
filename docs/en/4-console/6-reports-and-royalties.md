@@ -2,7 +2,7 @@
 title: Reports and royalties
 description: Read the Dashboard and the Analytics screens, close a month of royalties into a statement for each Author with the tax and withholding it states, and export it as CSV.
 published: 2026-10-07
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 Several screens in the console turn what happens on the site into numbers. **Dashboard** shows where the catalog's publishing stands. Under **Analytics**, **Revenue** shows what sold, **Audience** how readers followed, read, and reacted to each series, **Episodes** how far members read each episode and the page at which readers leave it, and **Cohorts** how the readers who signed up each week kept coming back and how many of them bought. **Royalties** under **Reports** works out what the tenant owes each Author for a month of sales, then closes that month into a statement that never changes.
@@ -267,7 +267,7 @@ Above the totals the screen says where the month stands:
 - **This month is over and ready to close.** **Close month** closes it.
 - **This month closes automatically on** a date. The month is closed by `publira worker` on that date, and the console offers no way to close it by hand.
 
-![Royalties showing January 2026: Closed statements and Closing settings at the top, the Month field with Show, the open month's Sales, Refunds, Refund adjustments, and Payout to authors, This month is over and ready to close with Close month, and Lines by author, with each Author's line of sales and line marked Subscription share, followed by their Sales subtotal, Subscription subtotal, and Subtotal.](./reports-and-royalties-open-month.png)
+![Royalties showing January 2026: Closed statements and Closing settings at the top, the Month field with Show, the open month with Provisional CSV and the note that the amounts may change, its Sales, Refunds, Refund adjustments, and Payout to authors, This month is over and ready to close with Close month, and Lines by author, with each Author's line of sales and line marked Subscription share, followed by their Sales subtotal, Subscription subtotal, and Subtotal.](./reports-and-royalties-open-month.png)
 
 ### Before you close a month
 
@@ -301,7 +301,7 @@ Once closed, a statement keeps each Author's, series', episode's, and role's nam
 
 ### Exporting a statement as CSV
 
-**Download CSV** downloads a closed statement: on the **Statement** itself, or on its row in **Closed statements**. An open month cannot be downloaded, since its figures are still changing. A statement of more than 100,000 lines cannot be downloaded: **Download CSV** opens its **Statement** with a message saying so, and its lines are read there instead.
+**Download CSV** downloads a closed statement: on the **Statement** itself, or on its row in **Closed statements**. An open month is downloaded as a [provisional CSV](#exporting-an-open-month-as-csv) instead. A statement of more than 100,000 lines cannot be downloaded: **Download CSV** opens its **Statement** with a message saying so, and its lines are read there instead.
 
 The file is named `royalties-<tenant>-<YYYY-MM>.csv`. It is UTF-8, with a byte order mark so that Excel reads it correctly, one row for each line of the statement under a header row, and no total row. A statement that states [tax or withholding](#tax-and-withholding) also has a row for each Author's subtotal after the lines, in the order of **Payouts by author**. Its columns are:
 
@@ -328,6 +328,12 @@ The file is named `royalties-<tenant>-<YYYY-MM>.csv`. It is UTF-8, with a byte o
 The last four columns are there only on a statement with a line that has a tax rate or that withheld anything. Any other statement, every statement closed before the install recorded tax among them, has the columns above them alone.
 
 Names are as they were at the close, and the IDs keep a line tied to its Author and episode across renames. A cell that a spreadsheet would read as a formula is written so that it stays text. A statement downloads the same file every time, and each download is recorded in **Audit logs** as **Royalty statement CSV downloaded**.
+
+### Exporting an open month as CSV
+
+**Provisional CSV**, on the open month, downloads the month as it stands, so that its lines can be checked in a spreadsheet, beside the report **Revenue** [downloads](#downloading-a-report-as-csv), before the month is closed. The amounts may change until then: a later download differs wherever a sale, a refund, a credit, or a setting has changed since. The CSV with the final amounts is the one **Download CSV** gives for the statement once the month is closed.
+
+The file is named `royalties-provisional-<tenant>-<YYYY-MM>.csv`, and only that name marks it as provisional. Its rows and columns are the ones [Exporting a statement as CSV](#exporting-a-statement-as-csv) describes, holding what the statement would hold if the month were closed at that moment. A month of more than 100,000 lines cannot be downloaded: **Provisional CSV** leaves the month on screen with a message saying so. Each download is recorded in **Audit logs** as **Provisional royalty CSV downloaded**.
 
 ### What a linked Author reads of a statement
 
