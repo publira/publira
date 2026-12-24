@@ -5,16 +5,27 @@ import {
 } from "@publira/api-client/public/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { listMyEpisodeReads } from "./reading-history";
+import {
+  listMyEpisodeReads,
+  listMyEpisodesInProgress,
+} from "./reading-history";
 
-const { mockListMyEpisodeReads, mockResolveAccessToken } = vi.hoisted(() => ({
+const {
+  mockListMyEpisodeReads,
+  mockListMyRecentSeries,
+  mockResolveAccessToken,
+} = vi.hoisted(() => ({
   mockListMyEpisodeReads: vi.fn(),
+  mockListMyRecentSeries: vi.fn(),
   mockResolveAccessToken: vi.fn(),
 }));
 
 vi.mock("./api-client", () => ({
   apiClient: {
-    episodeRead: { listMyEpisodeReads: mockListMyEpisodeReads },
+    episodeRead: {
+      listMyEpisodeReads: mockListMyEpisodeReads,
+      listMyRecentSeries: mockListMyRecentSeries,
+    },
   },
   buildSessionHeaders: (accessToken: string) => ({
     Authorization: `Bearer ${accessToken}`,
@@ -195,6 +206,127 @@ describe("listMyEpisodeReads", () => {
 
     await expect(
       listMyEpisodeReads(TENANT_ID, { locale: "en" })
+    ).rejects.toThrow("boom");
+  });
+});
+
+describe("listMyEpisodesInProgress", () => {
+  const { episode, series } = read;
+
+  const position = {
+    episodeId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    pageCount: 12,
+    pageIndex: 3,
+    updatedAt: "2026-09-08T01:02:03Z",
+  };
+
+  beforeEach(() => {
+    mockResolveAccessToken.mockResolvedValue(ACCESS_TOKEN);
+    mockListMyRecentSeries.mockReset();
+    mockListMyRecentSeries.mockResolvedValue({
+      series: [{ episode, position, series }],
+    });
+  });
+
+  it("answers an opened episode with the page it reopens on, counted from 1", async () => {
+    await expect(
+      listMyEpisodesInProgress(TENANT_ID, { locale: "en" })
+    ).resolves.toEqual({
+      episodes: [
+        {
+          episode,
+          series,
+          eyeCatchImageVariants: undefined,
+          pageCount: 12,
+          pageNumber: 4,
+        },
+      ],
+      ok: true,
+    });
+    expect(mockListMyRecentSeries).toHaveBeenCalledWith(
+      {
+        limit: 100,
+        locale: "en",
+        surface: ClientSurface.WEB,
+        tenant: { tenantId: TENANT_ID },
+        token: "",
+      },
+      { Authorization: "Bearer session-token" }
+    );
+  });
+
+  it("counts an episode left on its first page as opened", async () => {
+    mockListMyRecentSeries.mockResolvedValue({
+      series: [{ episode, series, position: { ...position, pageIndex: 0 } }],
+    });
+
+    await expect(
+      listMyEpisodesInProgress(TENANT_ID, { locale: "en" })
+    ).resolves.toMatchObject({ episodes: [{ pageNumber: 1 }] });
+  });
+
+  it("leaves out a next episode the reader has never opened", async () => {
+    mockListMyRecentSeries.mockResolvedValue({
+      series: [{ episode, series }],
+    });
+
+    await expect(
+      listMyEpisodesInProgress(TENANT_ID, { locale: "en" })
+    ).resolves.toEqual({ episodes: [], ok: true });
+  });
+
+  it("carries a rated series' age rating", async () => {
+    mockListMyRecentSeries.mockResolvedValue({
+      series: [
+        {
+          episode,
+          position,
+          series: { ...series, ageRating: SeriesAgeRating.R18 },
+        },
+      ],
+    });
+
+    await expect(
+      listMyEpisodesInProgress(TENANT_ID, { locale: "en" })
+    ).resolves.toMatchObject({ episodes: [{ series: { ageRating: "r18" } }] });
+  });
+
+  it("asks the API nothing for a reader with no session", async () => {
+    mockResolveAccessToken.mockResolvedValue("");
+
+    await expect(
+      listMyEpisodesInProgress(TENANT_ID, { locale: "en" })
+    ).resolves.toEqual({ episodes: [], ok: true });
+    expect(mockListMyRecentSeries).not.toHaveBeenCalled();
+  });
+
+  it("answers an empty list for a session the API rejected", async () => {
+    mockListMyRecentSeries.mockRejectedValue(
+      new ConnectError("invalid session", Code.Unauthenticated)
+    );
+
+    await expect(
+      listMyEpisodesInProgress(TENANT_ID, { locale: "en" })
+    ).resolves.toEqual({ episodes: [], ok: true });
+  });
+
+  it("reports a refused read as a message the section can show", async () => {
+    mockListMyRecentSeries.mockRejectedValue(
+      new ConnectError("nope", Code.PermissionDenied)
+    );
+
+    await expect(
+      listMyEpisodesInProgress(TENANT_ID, { locale: "en" })
+    ).resolves.toMatchObject({ ok: false });
+  });
+
+  it("lets a failure it cannot explain reach the boundary", async () => {
+    mockListMyRecentSeries.mockRejectedValue(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    await expect(
+      listMyEpisodesInProgress(TENANT_ID, { locale: "en" })
     ).rejects.toThrow("boom");
   });
 });
