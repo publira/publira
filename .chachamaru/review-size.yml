@@ -1,0 +1,61 @@
+# yaml-language-server: $schema=https://chachamaru.publira.dev/schemas/review-size/v1.json
+# The first entry that matches a file gives its coefficient, so a more specific
+# kind sits above the kind that would otherwise take it. Any other file weighs 1.
+weights:
+  # Lock files: written by a tool, read by nobody. Generated and vendored files
+  # weigh 0 as well, but the bot reads those from `.gitattributes`.
+  - coefficient: 0
+    paths:
+      - pnpm-lock.yaml
+      - mobile/pubspec.lock
+      - skills-lock.json
+      - .devcontainer/devcontainer-lock.json
+  # The SVG sources of the committed images are worth reading for the picture
+  # `pnpm generate:images` renders from them, not for the markup.
+  # `assets/images.json` is left out: where an image is used is a decision.
+  - coefficient: 0.2
+    paths:
+      - locales/*.json
+      - assets/**/*.svg
+      - "**/fixtures/**"
+      - "**/testdata/**"
+      - "**/__snapshots__/**"
+      - "**/*.snap"
+  - coefficient: 0.3
+    paths:
+      - "**/*.md"
+      - "**/*.mdx"
+      - "**/*.txt"
+      - LICENSE
+  - coefficient: 0.5
+    paths:
+      - "**/*_test.go"
+      - "**/*.test.ts"
+      - "**/*.test.tsx"
+      - "**/*.spec.ts"
+      - "**/*.spec.tsx"
+      - "**/*_test.dart"
+      - e2e/**
+      - mobile/test/**
+      - mobile/integration_test/**
+  - coefficient: 0.7
+    paths:
+      - "**/*.yml"
+      - "**/*.yaml"
+      - "**/*.json"
+      - "**/*.json5"
+      - "**/*.toml"
+      - "**/*.xml"
+      - "**/*.properties"
+      - "**/*.plist"
+      - "**/*.xcconfig"
+  # The formatter puts one attribute per line, so a component's props arrive as
+  # lines cheaper to read than a line of logic.
+  - coefficient: 0.9
+    paths:
+      - "**/*.tsx"
+  - coefficient: 1.5
+    paths:
+      - proto/**
+      - db/migrations/**
+      - db/query/**
