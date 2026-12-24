@@ -39,6 +39,9 @@ export const ADMIN_OPERATOR_SETTINGS_ADMIN = {
 /** The address the admin account is moved to, and signs in with afterwards. */
 export const ADMIN_OPERATOR_SETTINGS_NEW_EMAIL = "aset-admin-new@example.com";
 
+/** The password the admin account is changed to, until the scenario is applied again. */
+export const ADMIN_OPERATOR_SETTINGS_NEW_PASSWORD = "aset-new-password";
+
 /**
  * The address of a request whose token is expired before its link is opened.
  * The expired link is read from the message sent here, so it never has to be

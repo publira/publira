@@ -2,7 +2,7 @@
 title: Platform defaults and policies
 description: Choose the defaults, security settings, rate limits, community limits, and retention periods every tenant inherits, and what a tenant can change for itself.
 published: 2026-10-06
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 An install runs on a handful of settings that no tenant owns: the language, time zone, and currency new tenants start from, the limits that keep one reader or one address from overwhelming the platform, and how long expiring records are kept. This page says what each group protects against, how to change it, and which parts a tenant's administrators can change for their own tenant.
@@ -119,7 +119,7 @@ Each limit is a count per minute or per hour, with a second count per day, and t
 
 | On the Rate limits page | What it guards |
 | --- | --- |
-| **Sign-in and accounts** › **Password verification**, per minute and per day | A reader typing their current password to change it, to change their email address, to delete their account, to add or remove a passkey, or to unlink an Apple or Google account; a reader starting to set up two-step verification on the tenant's site or in its app, or entering a code there to finish setting it up, to sign in, to turn it off, or to regenerate their recovery codes; and a member of staff or an operator typing their password in the tenant console or the Platform Console to change their email address or to answer **Confirm it's you**. Each counts per account, where the tenant's site and its tenant console share one count, and a correct password or code clears the count, so it slows someone guessing the password of a session they hold or the code of an account whose password they know, not a person who mistyped once |
+| **Sign-in and accounts** › **Password verification**, per minute and per day | A reader typing their current password to change it, to change their email address, to delete their account, to add or remove a passkey, or to unlink an Apple or Google account; a reader starting to set up two-step verification on the tenant's site or in its app, or entering a code there to finish setting it up, to sign in, to turn it off, or to regenerate their recovery codes; and a member of staff or an operator typing their password in the tenant console or the Platform Console to change their email address, to change their password in the tenant console, or to answer **Confirm it's you**. Each counts per account, where the tenant's site and its tenant console share one count, and a correct password or code clears the count, so it slows someone guessing the password of a session they hold or the code of an account whose password they know, not a person who mistyped once |
 | **Sign-in and accounts** › **Passkey actions**, per minute and per day | The times one reader begins registering a passkey or confirming a request with one, or renames or removes one |
 | **Sign-in and accounts** › **Account link requests**, per minute and per day | One reader's requests to link an Apple or Google account to their account |
 | **Sign-in and accounts** › **Data download requests**, per hour and per day | The copies of their data one reader asks for, as [Reader accounts](../4-console/2-readers/1-accounts.md#a-readers-download-of-their-data) describes. Each one reads every record the install keeps about the reader |

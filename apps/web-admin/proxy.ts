@@ -33,7 +33,7 @@ const CHANGE_PASSWORD_PATH = "/.well-known/change-password";
 
 const PUBLIC_PATHS = new Set([
   // A password manager opens it signed in or not, and it only redirects to
-  // `/forgot-password`, which is public too.
+  // `/settings/account`, which is where a signed-out member is asked to sign in.
   CHANGE_PASSWORD_PATH,
   "/accept-invite",
   "/confirm-email",

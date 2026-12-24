@@ -4072,6 +4072,19 @@
         "password_incorrect": "비밀번호가 올바르지 않습니다.",
         "failed": "이메일 주소 변경을 요청하지 못했습니다. 잠시 후 다시 시도해 주세요."
       },
+      "password_change": {
+        "title": "비밀번호 변경",
+        "description": "로그인 중인 관리자 계정의 비밀번호를 변경합니다. 이 기기는 로그인 상태로 유지되고 다른 기기는 모두 로그아웃됩니다.",
+        "current_password": "현재 비밀번호",
+        "new_password": "새 비밀번호",
+        "confirm_password": "새 비밀번호 확인",
+        "submitting": "변경하는 중…",
+        "submit": "비밀번호 변경",
+        "changed": "비밀번호를 변경했습니다. 다른 기기는 로그아웃되었습니다.",
+        "password_incorrect": "비밀번호가 올바르지 않습니다.",
+        "password_unchanged": "현재 비밀번호와 다른 비밀번호를 입력해 주세요.",
+        "failed": "비밀번호를 변경하지 못했습니다. 잠시 후 다시 시도해 주세요."
+      },
       "mfa": {
         "title": "2단계 인증",
         "description": "비밀번호에 더해 인증 앱의 코드나 패스키로 확인을 요구합니다.",

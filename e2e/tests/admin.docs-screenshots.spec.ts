@@ -677,6 +677,17 @@ for (const locale of DOCS_LOCALES) {
         });
       });
 
+      test("changing your password", async ({ consoleSessions, page }) => {
+        await openScreen(page, consoleSessions, locale, "/settings/account");
+
+        await expectDocsScreenshot(page, {
+          locale,
+          element: docsSection(page, t("admin.settings.password_change.title")),
+          page: "console/setup/your-account",
+          subject: "password",
+        });
+      });
+
       test("confirming it's you", async ({ consoleSessions, page }) => {
         await openScreen(
           page,
