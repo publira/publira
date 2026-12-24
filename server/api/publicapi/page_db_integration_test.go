@@ -2,11 +2,13 @@ package publicapi
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"connectrpc.com/connect/v2"
+	"github.com/google/uuid"
 	"github.com/lib/pq"
 
 	"github.com/publira/publira/server/internal/pageslug"
@@ -111,21 +113,23 @@ func TestDBListPublishedPageSlugsReturnsEveryPublishedPageOfTheTenant(t *testing
 	}
 }
 
-// Rows past the cap can only have been written before the admin API kept it, so
-// they are inserted directly here.
-func TestDBPublishedPageListsReadNoMoreThanTheCap(t *testing.T) {
-	t.Parallel()
+// seedPagesPastTheCap stores one published page more than a tenant may hold,
+// "/page-00001" onwards, each older than the one before it, so that the oldest
+// page is the last in slug order. The first footerPages of them are in the
+// footer. Only rows written before the admin API kept the cap can go past it,
+// so they are inserted directly.
+func seedPagesPastTheCap(t *testing.T, env *publicDBEnv, tenantID uuid.UUID, footerPages int) {
+	t.Helper()
 
-	env := newPublicDBEnv(t)
-	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	if _, err := env.PG.DB.ExecContext(context.Background(), `
 		WITH seeded AS (
 			SELECT uuidv7() AS page_id, uuidv7() AS translation_id, uuidv7() AS version_id,
-				'/page-' || lpad(n::text, 5, '0') AS slug, NOW() + n * INTERVAL '1 second' AS created_at
+				'/page-' || lpad(n::text, 5, '0') AS slug, NOW() - n * INTERVAL '1 second' AS created_at,
+				n <= $3::int AS display_in_footer
 			FROM generate_series(1, $2::int) AS n
 		), inserted_pages AS (
 			INSERT INTO pages (id, tenant_id, slug, display_in_footer, created_at)
-			SELECT page_id, $1, slug, true, created_at FROM seeded
+			SELECT page_id, $1, slug, display_in_footer, created_at FROM seeded
 		), inserted_translations AS (
 			INSERT INTO page_translations (id, page_id, tenant_id, locale, title, published_version_id)
 			SELECT s.translation_id, s.page_id, t.id, t.default_locale, s.slug, s.version_id
@@ -134,31 +138,73 @@ func TestDBPublishedPageListsReadNoMoreThanTheCap(t *testing.T) {
 		)
 		INSERT INTO page_versions (id, tenant_id, page_id, translation_id, version_number, content_markdown, status, published_at)
 		SELECT version_id, $1, page_id, translation_id, 1, '', 'published', NOW() FROM seeded
-	`, tenant.ID, pageslug.MaxPagesPerTenant+1); err != nil {
+	`, tenantID, pageslug.MaxPagesPerTenant+1, footerPages); err != nil {
 		t.Fatalf("seed published pages past the cap: %v", err)
 	}
+}
 
-	slugs, err := env.pagesClient().ListPublishedPageSlugs(context.Background(), &publirav1.ListPublishedPageSlugsRequest{
-		Tenant: tenantContext(tenant),
-	})
-	if err != nil {
-		t.Fatalf("ListPublishedPageSlugs: %v", err)
-	}
-	if len(slugs.Slugs) != pageslug.MaxPagesPerTenant {
-		t.Fatalf("slugs = %d, want %d", len(slugs.Slugs), pageslug.MaxPagesPerTenant)
-	}
+func TestDBPublishedPageListsReadNoMoreThanTheCap(t *testing.T) {
+	t.Parallel()
 
-	pages, err := env.pagesClient().ListPublishedPages(context.Background(), &publirav1.ListPublishedPagesRequest{
-		Tenant: tenantContext(tenant),
-	})
-	if err != nil {
-		t.Fatalf("ListPublishedPages: %v", err)
-	}
-	if len(pages.Pages) != pageslug.MaxPagesPerTenant {
-		t.Fatalf("pages = %d, want %d", len(pages.Pages), pageslug.MaxPagesPerTenant)
-	}
-	if first := pages.Pages[0].Slug; first != "/page-00001" {
-		t.Fatalf("first page = %q, want the oldest", first)
+	env := newPublicDBEnv(t)
+	for _, tc := range []struct {
+		name            string
+		code            string
+		footerPages     int
+		wantFooterPages int
+		wantFirst       string
+	}{
+		// Cutting the routed pages in slug order would drop the oldest page.
+		{
+			name:            "every page in the footer",
+			code:            "TENANTA",
+			footerPages:     pageslug.MaxPagesPerTenant + 1,
+			wantFooterPages: pageslug.MaxPagesPerTenant,
+			wantFirst:       "/page-01001",
+		},
+		// Cutting them by age alone would drop the newest one.
+		{
+			name:            "only the newest page in the footer",
+			code:            "TENANTB",
+			footerPages:     1,
+			wantFooterPages: 1,
+			wantFirst:       "/page-00001",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			tenant := env.seedTenant(t, tc.code, strings.ToLower(tc.code)+".example.com", tc.code)
+			seedPagesPastTheCap(t, env, tenant.ID, tc.footerPages)
+
+			slugs, err := env.pagesClient().ListPublishedPageSlugs(context.Background(), &publirav1.ListPublishedPageSlugsRequest{
+				Tenant: tenantContext(tenant),
+			})
+			if err != nil {
+				t.Fatalf("ListPublishedPageSlugs: %v", err)
+			}
+			if len(slugs.Slugs) != pageslug.MaxPagesPerTenant {
+				t.Fatalf("slugs = %d, want %d", len(slugs.Slugs), pageslug.MaxPagesPerTenant)
+			}
+
+			pages, err := env.pagesClient().ListPublishedPages(context.Background(), &publirav1.ListPublishedPagesRequest{
+				Tenant: tenantContext(tenant),
+			})
+			if err != nil {
+				t.Fatalf("ListPublishedPages: %v", err)
+			}
+			if len(pages.Pages) != tc.wantFooterPages {
+				t.Fatalf("pages = %d, want %d", len(pages.Pages), tc.wantFooterPages)
+			}
+			if first := pages.Pages[0].Slug; first != tc.wantFirst {
+				t.Fatalf("first page = %q, want %q, the oldest in the footer", first, tc.wantFirst)
+			}
+			for _, page := range pages.Pages {
+				if !slices.Contains(slugs.Slugs, page.Slug) {
+					t.Fatalf("footer page %q is not among the routed slugs", page.Slug)
+				}
+			}
+		})
 	}
 }
 

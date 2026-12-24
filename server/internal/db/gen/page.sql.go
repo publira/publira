@@ -846,13 +846,17 @@ func (q *Queries) ListPagesForTenantDesc(ctx context.Context, arg ListPagesForTe
 }
 
 const ListPublishedPageSlugsForTenant = `-- name: ListPublishedPageSlugsForTenant :many
-SELECT p.slug
-FROM pages p
-	JOIN tenants t ON t.id = p.tenant_id
-WHERE p.tenant_id = $1
-	AND published_page_translation_for(p.id, t.default_locale) IS NOT NULL
-ORDER BY p.slug ASC
-LIMIT $2
+SELECT routed.slug
+FROM (
+	SELECT p.slug
+	FROM pages p
+		JOIN tenants t ON t.id = p.tenant_id
+	WHERE p.tenant_id = $1
+		AND published_page_translation_for(p.id, t.default_locale) IS NOT NULL
+	ORDER BY p.display_in_footer DESC, p.created_at ASC, p.id ASC
+	LIMIT $2
+) routed
+ORDER BY routed.slug ASC
 `
 
 type ListPublishedPageSlugsForTenantParams struct {
@@ -865,6 +869,10 @@ type ListPublishedPageSlugsForTenantParams struct {
 // A page with any published translation in a locale the tenant offers is
 // served in every locale, so the locale handed to published_page_translation_for
 // does not matter here.
+//
+// A tenant that held more pages than the limit before there was one keeps its
+// footer pages first, in the order ListPublishedPagesForTenant cuts them, so
+// that every page the footer links to is one the site routes.
 func (q *Queries) ListPublishedPageSlugsForTenant(ctx context.Context, arg ListPublishedPageSlugsForTenantParams) ([]string, error) {
 	rows, err := q.db.QueryContext(ctx, ListPublishedPageSlugsForTenant, arg.TenantID, arg.Limit)
 	if err != nil {

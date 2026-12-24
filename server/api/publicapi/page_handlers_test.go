@@ -278,7 +278,7 @@ func TestPagesPublishedQueriesHavePublicationGuards(t *testing.T) {
 	if !strings.Contains(dbmodels.ListPublishedPagesForTenant, "p.display_in_footer = true") {
 		t.Fatalf("dbmodels.ListPublishedPagesForTenant must filter display_in_footer")
 	}
-	if strings.Contains(dbmodels.ListPublishedPageSlugsForTenant, "display_in_footer") {
+	if strings.Contains(dbmodels.ListPublishedPageSlugsForTenant, "display_in_footer = true") {
 		t.Fatalf("dbmodels.ListPublishedPageSlugsForTenant must not filter display_in_footer")
 	}
 }
