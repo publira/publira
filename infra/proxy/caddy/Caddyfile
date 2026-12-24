@@ -108,9 +108,11 @@
 
 	# The client address in the form Forwarded takes it, which the
 	# publira_forwarded snippet sends: an IPv6 address has to be quoted and in
-	# brackets, an IPv4 address goes as it is.
+	# brackets, an IPv4 address goes as it is. Caddy expands no placeholder in
+	# the output of a regular expression, only its capture groups, so the
+	# address is taken from the group there.
 	map {client_ip} {publira_forwarded} {
-		~: `for="[{client_ip}]"`
+		~^(.*:.*)$ `for="[$1]"`
 		default "for={client_ip}"
 	}
 

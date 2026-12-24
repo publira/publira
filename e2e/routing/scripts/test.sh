@@ -154,6 +154,14 @@ assert_upload_delivered "icon upload of 15029592 bytes reaches api whole" localh
 assert_upload_delivered "icon Server Action of 11 MiB on a page path reaches web-storefront whole" localhost /en/settings web-storefront 11534336 0
 assert_upload_delivered "image Server Action of 11 MiB on a page path reaches web-admin whole" admin.localhost /branding web-admin 11534336 0
 
+# The import answers a newline at a time while it creates its episodes, which
+# keeps every hop after the edge busy only if the edge passes each one on, and
+# the result comes last, after longer than the 60 seconds nginx waits for the
+# next part of an answer by default. It runs beside the uploads below, which
+# take as long.
+assert_answer_streamed "series import's answer of 75 seconds passes the edge as web-admin sends it" admin.localhost /api/v1/series-import web-admin 75 &
+streamed_pid=$!
+
 # The episode edit screen posts a whole episode's pages in one upload, which
 # web-admin reads up to 129 MiB of, and a whole ZIP to import, up to 256 MiB,
 # and the edge gives either 300 seconds to arrive. Spread over 75 seconds, each
@@ -161,9 +169,7 @@ assert_upload_delivered "image Server Action of 11 MiB on a page path reaches we
 assert_upload_delivered "page upload of 129 MiB over 75 seconds reaches web-admin whole" admin.localhost /api/v1/episode-pages web-admin 135266304 75
 assert_upload_delivered "series import of 256 MiB over 75 seconds reaches web-admin whole" admin.localhost /api/v1/series-import web-admin 268435456 75
 
-# The import answers a newline at a time while it creates its episodes, which
-# keeps every hop after the edge busy only if the edge passes each one on.
-assert_answer_streamed "series import's answer passes the edge as web-admin sends it" admin.localhost /api/v1/series-import 6
+wait "${streamed_pid}"
 
 # Inbound W3C Trace Context is dropped at the edge, before any route runs. The
 # Go servers adopt an inbound `traceparent` as the parent span, so a caller
