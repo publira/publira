@@ -1,6 +1,11 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endedSessionError,
+  runRealSessionReauthOnce,
+} from "#lib/auth-session.testing";
+
 const {
   mockAgreeToLegalPages,
   mockAssertSameOrigin,
@@ -17,17 +22,21 @@ const {
   mockRequirePublicSession: vi.fn(),
 }));
 
+const mockWithPublicSessionReauth = await vi.hoisted(async () => {
+  const { createSessionReauthMock } = await import("#lib/auth-session.testing");
+
+  return createSessionReauthMock();
+});
+
 vi.mock("next/cache", () => ({ refresh: mockRefresh }));
+
+vi.mock("next/headers", () => ({ cookies: () => ({ get: vi.fn() }) }));
 
 vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
 vi.mock("#lib/auth-session", () => ({
   requirePublicSession: mockRequirePublicSession,
-  withPublicSessionReauth: <Result>(
-    _locale: string,
-    _returnTo: string,
-    run: () => Promise<Result>
-  ) => run(),
+  withPublicSessionReauth: mockWithPublicSessionReauth,
 }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
@@ -40,6 +49,8 @@ vi.mock("#lib/tenant-locale-path", () => ({
   tenantLocalePath: (_tenantId: string, locale: string, href: string) =>
     Promise.resolve(`/${locale}${href}`),
 }));
+
+vi.mock("#lib/tenant", () => ({ getTenantDefaultLocale: () => "en" }));
 
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const termsVersionId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -164,5 +175,22 @@ describe("agreeToLegalPagesAction", () => {
       expect(mockRefresh).not.toHaveBeenCalled();
       expect(mockRedirect).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("a session the API turns away", () => {
+  it("sends the reader to sign in and back to the screen", async () => {
+    mockAgreeToLegalPages.mockRejectedValueOnce(endedSessionError());
+    await runRealSessionReauthOnce(mockWithPublicSessionReauth);
+
+    await expect(submit(form())).rejects.toThrow(
+      "redirect to /login?returnTo=%2Fsettings%2Fagreement%3FreturnTo%3D%252Fseries%252Fabc%253Fpage%253D2&reason=session_revoked"
+    );
+    expect(mockWithPublicSessionReauth).toHaveBeenCalledExactlyOnceWith(
+      "en",
+      "/settings/agreement?returnTo=%2Fseries%2Fabc%3Fpage%3D2",
+      expect.any(Function),
+      tenantId
+    );
   });
 });

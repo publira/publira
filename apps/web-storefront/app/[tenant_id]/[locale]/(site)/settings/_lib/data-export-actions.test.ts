@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endedSessionError,
+  runRealSessionReauthOnce,
+} from "#lib/auth-session.testing";
+
 const {
   mockAssertSameOrigin,
   mockGetTenantDefaultLocale,
@@ -16,15 +21,19 @@ const {
   mockRequirePublicSession: vi.fn(),
 }));
 
+const mockWithPublicSessionReauth = await vi.hoisted(async () => {
+  const { createSessionReauthMock } = await import("#lib/auth-session.testing");
+
+  return createSessionReauthMock();
+});
+
+vi.mock("next/headers", () => ({ cookies: () => ({ get: vi.fn() }) }));
+
 vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
 vi.mock("#lib/auth-session", () => ({
   requirePublicSession: mockRequirePublicSession,
-  withPublicSessionReauth: <Result>(
-    _locale: string,
-    _returnTo: string,
-    run: () => Promise<Result>
-  ) => run(),
+  withPublicSessionReauth: mockWithPublicSessionReauth,
 }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
@@ -59,14 +68,14 @@ const form = (fields: Record<string, string> = {}): FormData => {
 const settingsNotice = (notice: string, prefix = ""): string =>
   `NEXT_REDIRECT:${prefix}/settings?${new URLSearchParams({ notice })}`;
 
-describe("requestDataExportAction", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockGetTenantDefaultLocale.mockResolvedValue("en");
-    mockRequirePublicSession.mockResolvedValue("session-token");
-    mockRequestMyDataExport.mockResolvedValue({ ok: true });
-  });
+beforeEach(() => {
+  vi.clearAllMocks();
+  mockGetTenantDefaultLocale.mockResolvedValue("en");
+  mockRequirePublicSession.mockResolvedValue("session-token");
+  mockRequestMyDataExport.mockResolvedValue({ ok: true });
+});
 
+describe("requestDataExportAction", () => {
   it("asks for the archive and returns to the section, which now shows it being prepared", async () => {
     await expect(requestDataExportAction(form())).rejects.toThrow(
       settingsNotice("data_export_requested")
@@ -125,5 +134,22 @@ describe("requestDataExportAction", () => {
       expect(mockRequestMyDataExport).not.toHaveBeenCalled();
       expect(mockRedirect).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("a session the API turns away", () => {
+  it("sends the reader to sign in and back to the screen", async () => {
+    mockRequestMyDataExport.mockRejectedValueOnce(endedSessionError());
+    await runRealSessionReauthOnce(mockWithPublicSessionReauth);
+
+    await expect(requestDataExportAction(form())).rejects.toThrow(
+      "NEXT_REDIRECT:/login?returnTo=%2Fsettings&reason=session_revoked"
+    );
+    expect(mockWithPublicSessionReauth).toHaveBeenCalledExactlyOnceWith(
+      "en",
+      "/settings",
+      expect.any(Function),
+      TENANT_ID
+    );
   });
 });

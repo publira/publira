@@ -5,6 +5,11 @@ import {
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endedSessionError,
+  runRealSessionReauthOnce,
+} from "#lib/auth-session.testing";
+
 const {
   mockAssertSameOrigin,
   mockBeginMyPasskeyRegistration,
@@ -33,7 +38,15 @@ const {
   mockSendToProvider: vi.fn(),
 }));
 
+const mockWithPublicSessionReauth = await vi.hoisted(async () => {
+  const { createSessionReauthMock } = await import("#lib/auth-session.testing");
+
+  return createSessionReauthMock();
+});
+
 vi.mock("next/cache", () => ({ refresh: mockRefresh }));
+
+vi.mock("next/headers", () => ({ cookies: () => ({ get: vi.fn() }) }));
 
 vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
@@ -46,11 +59,7 @@ vi.mock("#lib/auth", () => ({
 
 vi.mock("#lib/auth-session", () => ({
   requirePublicSession: mockRequirePublicSession,
-  withPublicSessionReauth: <Result>(
-    _locale: string,
-    _returnTo: string,
-    run: () => Promise<Result>
-  ) => run(),
+  withPublicSessionReauth: mockWithPublicSessionReauth,
 }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
@@ -574,4 +583,76 @@ describe("a request from another origin", () => {
     expect(mockRefresh).not.toHaveBeenCalled();
     expect(mockRedirect).not.toHaveBeenCalled();
   });
+});
+
+describe("a session the API turns away", () => {
+  it.each([
+    [
+      "beginPasskeyRegistrationAction",
+      (loaded: ActionsModule) =>
+        loaded.beginPasskeyRegistrationAction(form({ password })),
+      mockBeginMyPasskeyRegistration,
+    ],
+    [
+      "beginPendingPasskeyRegistrationAction",
+      (loaded: ActionsModule) =>
+        loaded.beginPendingPasskeyRegistrationAction(form({})),
+      mockBeginMyPasskeyRegistration,
+    ],
+    [
+      "finishPasskeyRegistrationAction",
+      (loaded: ActionsModule) =>
+        loaded.finishPasskeyRegistrationAction(form({ credential })),
+      mockFinishMyPasskeyRegistration,
+    ],
+    [
+      "namePasskeyAction",
+      (loaded: ActionsModule) =>
+        loaded.namePasskeyAction(
+          null,
+          form({ name: "Laptop", passkeyId: "PSKY0001" })
+        ),
+      mockRenameMyPasskey,
+    ],
+    [
+      "deletePasskeyAction",
+      (loaded: ActionsModule) =>
+        loaded.deletePasskeyAction(
+          null,
+          form({ passkeyId: "PSKY0001", password })
+        ),
+      mockDeleteMyPasskey,
+    ],
+    [
+      "deletePasskeyWithPasskeyAction",
+      (loaded: ActionsModule) =>
+        loaded.deletePasskeyWithPasskeyAction(
+          form({ passkeyCredential: credential, passkeyId: "PSKY0001" })
+        ),
+      mockDeleteMyPasskey,
+    ],
+  ])(
+    "%s sends the reader to sign in and back to the screen",
+    async (_name, run, change) => {
+      mockReadPendingPasskeyRegistration.mockResolvedValue({
+        idToken: "header.payload.signature",
+        nonce: "nonce",
+        provider: "google",
+        tenantId,
+      });
+      change.mockRejectedValueOnce(endedSessionError());
+      await runRealSessionReauthOnce(mockWithPublicSessionReauth);
+      const loaded = await importActions();
+
+      await expect(run(loaded)).rejects.toThrow(
+        "NEXT_REDIRECT:/login?returnTo=%2Fsettings%2Fsecurity&reason=session_revoked"
+      );
+      expect(mockWithPublicSessionReauth).toHaveBeenCalledExactlyOnceWith(
+        "en",
+        "/settings/security",
+        expect.any(Function),
+        tenantId
+      );
+    }
+  );
 });
