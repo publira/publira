@@ -4075,6 +4075,19 @@
         "password_incorrect": "密碼不正確。",
         "failed": "無法申請電子郵件地址變更。請稍後再試。"
       },
+      "password_change": {
+        "title": "變更密碼",
+        "description": "變更您目前登入的管理員帳戶的密碼。此裝置會保持登入狀態，其他裝置都會登出。",
+        "current_password": "目前的密碼",
+        "new_password": "新密碼",
+        "confirm_password": "確認新密碼",
+        "submitting": "正在變更…",
+        "submit": "變更密碼",
+        "changed": "您的密碼已變更。您其他裝置上的登入已登出。",
+        "password_incorrect": "密碼不正確。",
+        "password_unchanged": "請輸入與目前密碼不同的新密碼。",
+        "failed": "無法變更您的密碼。請稍後再試。"
+      },
       "mfa": {
         "title": "兩步驟驗證",
         "description": "在密碼之外，再要求輸入驗證器應用程式中的驗證碼或使用通行金鑰確認。",

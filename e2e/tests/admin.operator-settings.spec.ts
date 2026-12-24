@@ -10,6 +10,7 @@ import {
   ADMIN_OPERATOR_SETTINGS_EXPIRED_EMAIL,
   ADMIN_OPERATOR_SETTINGS_FROM_NAME,
   ADMIN_OPERATOR_SETTINGS_NEW_EMAIL,
+  ADMIN_OPERATOR_SETTINGS_NEW_PASSWORD,
   ADMIN_OPERATOR_SETTINGS_SCENARIO,
   ADMIN_OPERATOR_SETTINGS_TENANT,
 } from "../src/scenarios/operator-settings";
@@ -42,6 +43,10 @@ const FAILED_MESSAGE =
   "Could not change your email address. The link may have expired or be invalid. Request a new confirmation email.";
 
 const WRONG_PASSWORD_MESSAGE = "That password is not correct.";
+
+const PASSWORD_CHANGED_MESSAGE =
+  "Your password has been changed. Your other devices have been signed out.";
+
 const SMTP_SAVED_MESSAGE = "The email settings were saved.";
 const SEED_FROM_NAME = "Operator Settings Tenant Mail";
 const INBOUND_SAVED_MESSAGE = "The inbound email settings were saved.";
@@ -131,10 +136,10 @@ const clearInboundEmailSettings = (): void => {
 };
 
 /**
- * The section of the email screen whose heading is `name`: the nearest
+ * The section of a settings screen whose heading is `name`: the nearest
  * `<section>` around it, since the page's own content sits in one too.
  */
-const emailSection = (page: Page, name: string) =>
+const settingsSection = (page: Page, name: string) =>
   page
     .getByRole("heading", { exact: true, level: 2, name })
     .locator("xpath=ancestor::section[1]");
@@ -183,10 +188,11 @@ const requestEmailChange = async (
 ): Promise<void> => {
   await signIn(page, "/settings/account");
 
-  await fillField(page.getByLabel("Current email address"), currentEmail);
-  await fillField(page.getByLabel("New email address"), newEmail);
-  await fillField(page.getByLabel("Current password"), currentPassword);
-  await page
+  const section = settingsSection(page, "Change the email address");
+  await fillField(section.getByLabel("Current email address"), currentEmail);
+  await fillField(section.getByLabel("New email address"), newEmail);
+  await fillField(section.getByLabel("Current password"), currentPassword);
+  await section
     .getByRole("button", { name: "Send the confirmation email" })
     .click();
 };
@@ -213,16 +219,15 @@ const confirmFromLink = async (page: Page, link: string): Promise<void> => {
 /**
  * The administrator's own account and this tenant's SMTP settings.
  *
- * `/settings/account` is the email-address change, not a display-name or
- * password form — those controls are not on the console. `/integrations/email`
- * is the tenant SMTP override and the inbound email settings. Tokens are
- * stored as hashes, so every confirmation below opens a link this suite read
- * out of Mailpit.
+ * `/settings/account` is the email address change and the password change.
+ * `/integrations/email` is the tenant SMTP override and the inbound email
+ * settings. Tokens are stored as hashes, so every confirmation below opens a
+ * link this suite read out of Mailpit.
  *
  * The suite owns the account and the tenant it rewrites —
  * `130_admin_operator_settings.sql` — and re-applies that scenario afterwards
- * to put the original address and SMTP row back, and deletes the inbound
- * email row it saves. `mode: "serial"` keeps the
+ * to put the original address, password, and SMTP row back, and deletes the
+ * inbound email row it saves. `mode: "serial"` keeps the
  * confirmation of a request in the same order as the request, and keeps the
  * SMTP save after the mail-sending tests so an enabled override cannot reroute
  * them.
@@ -268,6 +273,9 @@ test.describe("web-admin operator settings", () => {
       page.getByRole("heading", { level: 1, name: "Account settings" })
     ).toBeVisible();
     await expect(page.getByText("Change the email address")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Change password" })
+    ).toBeVisible();
 
     await openAdminUserMenu(page);
     await expect(
@@ -416,7 +424,7 @@ test.describe("web-admin operator settings", () => {
       WEB_ADMIN_OPERATOR_SETTINGS_BASE_URL
     );
 
-    const smtp = emailSection(page, "Outgoing email");
+    const smtp = settingsSection(page, "Outgoing email");
     await smtp
       .getByRole("checkbox", {
         name: "Use this tenant's own SMTP server",
@@ -451,7 +459,7 @@ test.describe("web-admin operator settings", () => {
       page.getByRole("heading", { exact: true, level: 1, name: "Email" })
     ).toBeVisible();
 
-    const smtp = emailSection(page, "Outgoing email");
+    const smtp = settingsSection(page, "Outgoing email");
     const fromName = smtp.getByLabel("Sender name (optional)");
     await expect(fromName).toHaveValue(SEED_FROM_NAME);
     await expect(fromName).toBeDisabled();
@@ -495,7 +503,7 @@ test.describe("web-admin operator settings", () => {
       WEB_ADMIN_OPERATOR_SETTINGS_BASE_URL
     );
 
-    const inbound = emailSection(page, "Inbound email");
+    const inbound = settingsSection(page, "Inbound email");
     await expect(inbound.getByText("Not set")).toBeVisible();
     await expect(inbound.getByText(INBOUND_UNSET_MESSAGE)).toBeVisible();
     expect(inboundEmailSettings()).toBe("none");
@@ -565,5 +573,77 @@ test.describe("web-admin operator settings", () => {
 
     await expect(inbound.getByText(INBOUND_DISABLED_MESSAGE)).toBeVisible();
     expect(inboundEmailSettings()).toBe(`sendgrid|false|${INBOUND_DOMAIN}`);
+  });
+
+  // Last, since every test above signs in with the seeded password.
+  test("a changed password keeps this browser signed in, ends the others, and signs in from then on", async ({
+    browser,
+    page,
+  }) => {
+    const account = {
+      email: ADMIN_OPERATOR_SETTINGS_NEW_EMAIL,
+      password: ADMIN_OPERATOR_SETTINGS_ADMIN.password,
+    };
+
+    const otherContext = await browser.newContext();
+    const otherPage = await otherContext.newPage();
+
+    await signInAsAdmin(
+      otherPage,
+      account,
+      "/settings/account",
+      WEB_ADMIN_OPERATOR_SETTINGS_BASE_URL
+    );
+    await signInAsAdmin(
+      page,
+      account,
+      "/",
+      WEB_ADMIN_OPERATOR_SETTINGS_BASE_URL
+    );
+
+    // The way a password manager opens the form.
+    await page.goto(adminUrl("/.well-known/change-password"));
+    await expect(page).toHaveURL(/\/settings\/account#password$/u);
+
+    const section = settingsSection(page, "Change password");
+    // Below the fold until the page has scrolled to the card.
+    await expect(
+      section.getByRole("button", { name: "Change password" })
+    ).toBeInViewport();
+
+    const currentPassword = section.getByLabel(/^Current password/u);
+    await fillField(currentPassword, "wrong-password");
+    await fillField(
+      section.getByLabel(/^New password/u),
+      ADMIN_OPERATOR_SETTINGS_NEW_PASSWORD
+    );
+    await fillField(
+      section.getByLabel(/^Confirm new password/u),
+      ADMIN_OPERATOR_SETTINGS_NEW_PASSWORD
+    );
+    await section.getByRole("button", { name: "Change password" }).click();
+    await expect(section.getByText(WRONG_PASSWORD_MESSAGE)).toBeVisible();
+
+    await fillField(currentPassword, account.password);
+    await section.getByRole("button", { name: "Change password" }).click();
+    await expect(section.getByText(PASSWORD_CHANGED_MESSAGE)).toBeVisible();
+
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Account settings" })
+    ).toBeVisible();
+
+    await otherPage.reload();
+    await expectLoginPage(otherPage);
+    await fillLoginForm(otherPage, account);
+    await expect(otherPage.getByText(LOGIN_FAILED_MESSAGE)).toBeVisible();
+
+    await signInAsAdmin(
+      otherPage,
+      { ...account, password: ADMIN_OPERATOR_SETTINGS_NEW_PASSWORD },
+      "/settings/account",
+      WEB_ADMIN_OPERATOR_SETTINGS_BASE_URL
+    );
+    await otherContext.close();
   });
 });

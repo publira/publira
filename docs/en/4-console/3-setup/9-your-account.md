@@ -1,15 +1,13 @@
 ---
 title: Your account
-description: Change the email address you sign in to the console with, protect your account with two-step verification, a passkey, and recovery codes, and read the notifications the console sends you.
+description: Change the email address and the password you sign in to the console with, protect your account with two-step verification, a passkey, and recovery codes, and read the notifications the console sends you.
 published: 2026-10-07
-updated: 2026-12-21
+updated: 2026-12-24
 ---
 
-Every member of staff, whatever their role, manages their own console account from **Account settings**, in the account menu at the top of the console. It has two cards: **Change the email address** and **Two-step verification**.
+Every member of staff, whatever their role, manages their own console account from **Account settings**, in the account menu at the top of the console. It has three cards: **Change the email address**, **Change password**, and **Two-step verification**.
 
 ![The account menu opened from the top of the console: the member's name, public ID, and role, then Account settings and Sign out.](./your-account-menu.png)
-
-The console has no screen for changing your password. Sign out and use **Forgot your password?** on the sign-in screen, which mails you a link to set a new one.
 
 ## Changing your email address
 
@@ -22,6 +20,16 @@ A confirmation mail is sent to both addresses. Each link opens a screen with **C
 The new address must not belong to another account on the tenant, a reader's included, and an address that differs from that account's only by a `+tag` counts as its address. Nor can it be one the tenant refuses under [Refused email addresses](./1-settings.md#refused-email-addresses): the console says the tenant does not accept that address, and you enter another. An account that takes the address before the second link is confirmed stops the change there, and you keep the current address. A second request replaces the first, whose links stop working.
 
 Since your console account is also your account on the site, the change applies to both.
+
+## Changing your password
+
+Under **Change password**, enter your **Current password** and the **New password**, enter the new one again under **Confirm new password**, and choose **Change password**. The new password needs at least eight characters and has to differ from the current one.
+
+![The Change password card: Current password, New password, Confirm new password, and Change password.](./your-account-password.png)
+
+You stay signed in on the device you change it from, and every other device is signed out, of the console and of the site alike, since both use the one account and its one password. A mail to your address says that the password was changed, and a link to reset the password that was mailed to you before stops working.
+
+If you no longer know your current password, sign out and use **Forgot your password?** on the sign-in screen, which mails you a link to set a new one.
 
 ## Two-step verification
 
@@ -123,7 +131,7 @@ The first of them you make shows **Confirm it's you**. Answer it in one of these
 
 ![Confirm it's you, opened by Create API key: the Password field above Cancel and Continue.](./your-account-confirm-its-you.png)
 
-The change then goes ahead as you submitted it. **Cancel** leaves it unmade. For the next fifteen minutes the console does not ask again, until you sign out. A wrong password counts toward the same limit as the one **Change the email address** asks for, and a wrong code or passkey toward the same lock as a wrong code at sign-in. Each time you confirm it's you, and each refusal, is recorded in the tenant's [audit log](./8-audit-log.md).
+The change then goes ahead as you submitted it. **Cancel** leaves it unmade. For the next fifteen minutes the console does not ask again, until you sign out. A wrong password counts toward the same limit as the one **Change the email address** and **Change password** ask for, and a wrong code or passkey toward the same lock as a wrong code at sign-in. Each time you confirm it's you, and each refusal, is recorded in the tenant's [audit log](./8-audit-log.md).
 
 ## Notifications
 

@@ -4075,6 +4075,19 @@
         "password_incorrect": "That password is not correct.",
         "failed": "Could not request the email address change. Please try again later."
       },
+      "password_change": {
+        "title": "Change password",
+        "description": "Set a new password for the administrator account you are signed in as. You stay signed in here, and every other device is signed out.",
+        "current_password": "Current password",
+        "new_password": "New password",
+        "confirm_password": "Confirm new password",
+        "submitting": "Changing…",
+        "submit": "Change password",
+        "changed": "Your password has been changed. Your other devices have been signed out.",
+        "password_incorrect": "That password is not correct.",
+        "password_unchanged": "Enter a new password that is different from your current one.",
+        "failed": "Could not change your password. Please try again later."
+      },
       "mfa": {
         "title": "Two-step verification",
         "description": "Ask for a code from an authenticator app or a passkey in addition to your password.",

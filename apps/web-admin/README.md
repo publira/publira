@@ -85,7 +85,7 @@ Required environment variables:
 
 ### `/.well-known/change-password`
 
-The [change-password URL](https://www.w3.org/TR/change-password-url/) a password manager opens for the console, served by `app/[tenant_id]/.well-known/change-password/route.ts` as a `302` to `/forgot-password` on the same host. It is a public path in `proxy.ts`, so a member is sent there whether signed in or not.
+The [change-password URL](https://www.w3.org/TR/change-password-url/) a password manager opens for the console, served by `app/[tenant_id]/.well-known/change-password/route.ts` as a `302` to the **Change password** card of `/settings/account` on the same host. A member who is signed out signs in there first, as for any other link to that screen.
 
 ### Second factor (MFA)
 

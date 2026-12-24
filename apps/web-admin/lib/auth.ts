@@ -138,6 +138,19 @@ export type AdminEmailChangeRequestResult =
       message: string;
     };
 
+export type AdminPasswordChangeResult =
+  | {
+      ok: true;
+      accessToken: string;
+      expiresAt: Temporal.Instant;
+    }
+  | {
+      ok: false;
+      /** What the API said about one of the two passwords, for that field. */
+      fieldErrors?: { currentPassword?: string; newPassword?: string };
+      message: string;
+    };
+
 export interface AdminEmailChangeConfirmResult {
   confirmed: boolean;
   changed: boolean;
@@ -805,6 +818,81 @@ export const requestAdminEmailChange = async (
           },
         }
       ),
+      ok: false,
+    };
+  }
+};
+
+/**
+ * Which of the two passwords the API refused, and why. The new password sent
+ * back as the current one is refused with an empty reason, so a refusal of
+ * `new_password` that names no length is that one.
+ */
+const passwordChangeFieldErrors = (
+  t: AdminMessageAccessor,
+  cause: unknown
+): { currentPassword?: string; newPassword?: string } | undefined => {
+  if (rpcErrorHasFieldViolation(cause, "current_password")) {
+    return {
+      currentPassword: t("admin.settings.password_change.password_incorrect"),
+    };
+  }
+
+  if (rpcErrorHasFieldViolation(cause, "new_password")) {
+    return {
+      newPassword:
+        passwordRefusalMessage(t, cause, "new_password") ??
+        t("admin.settings.password_change.password_unchanged"),
+    };
+  }
+
+  return undefined;
+};
+
+/**
+ * Change the signed-in member's password, and answer the session that replaces
+ * the one the change ended. The caller has to store it: the token this request
+ * carried is refused from then on.
+ */
+export const changeAdminPassword = async (
+  tenantId: string,
+  currentPassword: string,
+  newPassword: string,
+  locale: Locale
+): Promise<AdminPasswordChangeResult> => {
+  const [t, sessionId] = await Promise.all([
+    getMessagesFor(locale),
+    getAccessToken(),
+  ]);
+
+  const failed = {
+    message: t("admin.settings.password_change.failed"),
+    ok: false,
+  } as const;
+
+  try {
+    const response = await apiClient.auth.changePassword(
+      {
+        currentPassword,
+        newPassword,
+        tenant: { tenantId },
+      },
+      withSessionHeaders(sessionId)
+    );
+
+    const accessToken = response.accessToken?.token?.trim() ?? "";
+    const expiresAt = parseInstant(response.accessToken?.expiresAt ?? "");
+
+    return accessToken && expiresAt
+      ? { accessToken, expiresAt, ok: true }
+      : failed;
+  } catch (error) {
+    rethrowUnauthenticatedRpcError(error);
+    rethrowUnclassifiedRpcError(error);
+
+    return {
+      fieldErrors: passwordChangeFieldErrors(t, error),
+      message: rpcErrorMessage(error, failed.message, { locale }),
       ok: false,
     };
   }

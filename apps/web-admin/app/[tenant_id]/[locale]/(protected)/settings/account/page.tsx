@@ -21,6 +21,7 @@ import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
 
 import { EmailChangeForm } from "../_components/email-change-form";
 import { MfaSettingsCard } from "../_components/mfa-settings-card";
+import { PasswordChangeForm } from "../_components/password-change-form";
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getMessages();
@@ -48,10 +49,26 @@ const EmailChangeFormSkeleton = () => (
   </div>
 );
 
+const PasswordChangeFormSkeleton = () => (
+  <div className="grid gap-4">
+    <SkeletonLine className="h-5 w-40" />
+    <Skeleton className="h-16" />
+    <Skeleton className="h-20" />
+    <Skeleton className="h-16" />
+    <Skeleton className="ml-auto h-10 w-36" />
+  </div>
+);
+
 const EmailChangeSection = async () => {
   const tenantId = await getTenantId();
 
   return <EmailChangeForm tenantId={tenantId} />;
+};
+
+const PasswordChangeSection = async () => {
+  const tenantId = await getTenantId();
+
+  return <PasswordChangeForm tenantId={tenantId} />;
 };
 
 const MfaSection = async () => {
@@ -122,6 +139,13 @@ const AccountSettingsPage = () => (
         <Suspense fallback={<EmailChangeFormSkeleton />}>
           <EmailChangeSection />
         </Suspense>
+        {/* Where `/.well-known/change-password` sends a member, clear of the
+            console's sticky bar. */}
+        <div className="scroll-mt-20" id="password">
+          <Suspense fallback={<PasswordChangeFormSkeleton />}>
+            <PasswordChangeSection />
+          </Suspense>
+        </div>
         <SectionErrorBoundary
           title={
             <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>

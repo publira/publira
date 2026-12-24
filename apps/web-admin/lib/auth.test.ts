@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   acceptTenantAdminInvitation,
+  changeAdminPassword,
   confirmAdminEmailChange,
   confirmAdminPasswordReset,
   getAdminCurrentUser,
@@ -27,6 +28,7 @@ const {
   mockAcceptTenantAdminInvitation,
   mockCacheLife,
   mockCacheTag,
+  mockChangePassword,
   mockConfirmEmailChange,
   mockConfirmPasswordReset,
   mockGetMe,
@@ -39,6 +41,7 @@ const {
   mockAcceptTenantAdminInvitation: vi.fn(),
   mockCacheLife: vi.fn(),
   mockCacheTag: vi.fn(),
+  mockChangePassword: vi.fn(),
   mockConfirmEmailChange: vi.fn(),
   mockConfirmPasswordReset: vi.fn(),
   mockGetAccessToken: vi.fn(),
@@ -67,6 +70,7 @@ vi.mock("@publira/api-client/admin/client", () => ({
   createAdminApiClient: () => ({
     auth: {
       acceptTenantAdminInvitation: mockAcceptTenantAdminInvitation,
+      changePassword: mockChangePassword,
       confirmEmailChange: mockConfirmEmailChange,
       confirmPasswordReset: mockConfirmPasswordReset,
       createSession: vi.fn(),
@@ -882,6 +886,87 @@ describe("requestAdminEmailChange", () => {
       message: "That email address is already in use.",
       ok: false,
     });
+  });
+});
+
+const changePassword = () =>
+  changeAdminPassword("tenant_001", "hunter2", "correct-horse", "en");
+
+describe("changeAdminPassword", () => {
+  it("answers the session that replaces the one the change ended", async () => {
+    mockChangePassword.mockResolvedValueOnce({
+      accessToken: { expiresAt: "2026-09-03T00:00:00Z", token: "replacement" },
+    });
+
+    await expect(changePassword()).resolves.toEqual({
+      accessToken: "replacement",
+      expiresAt: Temporal.Instant.from("2026-09-03T00:00:00Z"),
+      ok: true,
+    });
+    expect(mockChangePassword).toHaveBeenCalledWith(
+      {
+        currentPassword: "hunter2",
+        newPassword: "correct-horse",
+        tenant: { tenantId: "tenant_001" },
+      },
+      { headers: { Authorization: "Bearer valid-token" } }
+    );
+  });
+
+  it.each([
+    [
+      "current_password",
+      "",
+      { currentPassword: "That password is not correct." },
+    ],
+    [
+      "new_password",
+      "PASSWORD_TOO_SHORT",
+      { newPassword: "Enter a password of at least 8 characters." },
+    ],
+    [
+      "new_password",
+      "PASSWORD_TOO_LONG",
+      { newPassword: "This password is too long. Enter a shorter one." },
+    ],
+    [
+      "new_password",
+      "",
+      {
+        newPassword:
+          "Enter a new password that is different from your current one.",
+      },
+    ],
+  ])(
+    "names the field the API refused (%s %s)",
+    async (field, reason, fieldErrors) => {
+      mockChangePassword.mockRejectedValueOnce(
+        fieldViolationError(field, reason)
+      );
+
+      await expect(changePassword()).resolves.toEqual({
+        fieldErrors,
+        message: "The submitted values are invalid. Check them and try again.",
+        ok: false,
+      });
+    }
+  );
+
+  it("blames neither password once the account is out of attempts", async () => {
+    mockChangePassword.mockRejectedValueOnce(
+      new ConnectError("too many attempts", Code.ResourceExhausted)
+    );
+
+    const result = await changePassword();
+
+    expect(result).toMatchObject({ fieldErrors: undefined, ok: false });
+  });
+
+  it("throws a rejected session for the Action to send to sign-in", async () => {
+    const rejected = new ConnectError("no session", Code.Unauthenticated);
+    mockChangePassword.mockRejectedValueOnce(rejected);
+
+    await expect(changePassword()).rejects.toBe(rejected);
   });
 });
 
