@@ -114,6 +114,7 @@ export const auditActions = [
   "royalty_config_updated",
   "royalty_statement_closed",
   "royalty_statement_exported",
+  "royalty_statement_preview_exported",
   "stats_exported",
   "purchases_exported",
   "audit_log_exported",

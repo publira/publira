@@ -684,6 +684,7 @@
         "royalty_config_updated": "更新了版稅結算設定",
         "royalty_statement_closed": "結算了版稅月份",
         "royalty_statement_exported": "下載了版稅明細CSV",
+        "royalty_statement_preview_exported": "下載了未結算月份的版稅CSV",
         "stats_exported": "下載了分析CSV",
         "purchases_exported": "下載了購買CSV",
         "audit_log_exported": "下載了稽核記錄CSV",

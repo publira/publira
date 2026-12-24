@@ -45,6 +45,9 @@ const (
 	// AdminRoyaltyServiceExportRoyaltyStatementProcedure is the procedure name of the
 	// AdminRoyaltyService's ExportRoyaltyStatement RPC.
 	AdminRoyaltyServiceExportRoyaltyStatementProcedure = "/publira.admin.v1.AdminRoyaltyService/ExportRoyaltyStatement"
+	// AdminRoyaltyServiceExportRoyaltyStatementPreviewProcedure is the procedure name of the
+	// AdminRoyaltyService's ExportRoyaltyStatementPreview RPC.
+	AdminRoyaltyServiceExportRoyaltyStatementPreviewProcedure = "/publira.admin.v1.AdminRoyaltyService/ExportRoyaltyStatementPreview"
 )
 
 var (
@@ -97,6 +100,13 @@ var (
 			Procedure:  AdminRoyaltyServiceExportRoyaltyStatementProcedure,
 		}
 	})
+	adminRoyaltyServiceExportRoyaltyStatementPreviewSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_admin_v1_royalty_proto.Services().ByName("AdminRoyaltyService").Methods().ByName("ExportRoyaltyStatementPreview"),
+			Procedure:  AdminRoyaltyServiceExportRoyaltyStatementPreviewProcedure,
+		}
+	})
 )
 
 // AdminRoyaltyServiceClient is a client for the publira.admin.v1.AdminRoyaltyService service.
@@ -140,7 +150,7 @@ type AdminRoyaltyServiceClient interface {
 	GetRoyaltyStatement(context.Context, *v1.GetRoyaltyStatementRequest) (*v1.GetRoyaltyStatementResponse, error)
 	// Exports a closed month as CSV, built from the stored lines alone, so the
 	// same month exports the same bytes every time. failed_precondition for a
-	// month that is not closed; the console previews an open month instead.
+	// month that is not closed, which ExportRoyaltyStatementPreview exports.
 	// A month of more than 100,000 lines is failed_precondition too, with
 	// EXPORT_TOO_LARGE and the bound in the max_rows metadata, recording
 	// nothing; its lines are still read a page at a time through
@@ -148,6 +158,17 @@ type AdminRoyaltyServiceClient interface {
 	//
 	// Minimum role: tenant_admin.
 	ExportRoyaltyStatement(context.Context, *v1.ExportRoyaltyStatementRequest) (*v1.ExportRoyaltyStatementResponse, error)
+	// Exports a month that is not closed as CSV, with the figures
+	// PreviewRoyaltyStatement answers at the same moment. It closes nothing, and
+	// a later export of the same month differs wherever a sale, a refund, a
+	// credit, or a setting has changed since. failed_precondition for a month
+	// already closed, which ExportRoyaltyStatement exports, and for a month that
+	// has not started yet. A month of more than 100,000 lines is
+	// failed_precondition too, with EXPORT_TOO_LARGE and the bound in the
+	// max_rows metadata, recording nothing.
+	//
+	// Minimum role: tenant_admin.
+	ExportRoyaltyStatementPreview(context.Context, *v1.ExportRoyaltyStatementPreviewRequest) (*v1.ExportRoyaltyStatementPreviewResponse, error)
 }
 
 // NewAdminRoyaltyServiceClient constructs a client for the publira.admin.v1.AdminRoyaltyService
@@ -198,7 +219,7 @@ type AdminRoyaltyServiceHandler interface {
 	GetRoyaltyStatement(context.Context, *v1.GetRoyaltyStatementRequest) (*v1.GetRoyaltyStatementResponse, error)
 	// Exports a closed month as CSV, built from the stored lines alone, so the
 	// same month exports the same bytes every time. failed_precondition for a
-	// month that is not closed; the console previews an open month instead.
+	// month that is not closed, which ExportRoyaltyStatementPreview exports.
 	// A month of more than 100,000 lines is failed_precondition too, with
 	// EXPORT_TOO_LARGE and the bound in the max_rows metadata, recording
 	// nothing; its lines are still read a page at a time through
@@ -206,6 +227,17 @@ type AdminRoyaltyServiceHandler interface {
 	//
 	// Minimum role: tenant_admin.
 	ExportRoyaltyStatement(context.Context, *v1.ExportRoyaltyStatementRequest) (*v1.ExportRoyaltyStatementResponse, error)
+	// Exports a month that is not closed as CSV, with the figures
+	// PreviewRoyaltyStatement answers at the same moment. It closes nothing, and
+	// a later export of the same month differs wherever a sale, a refund, a
+	// credit, or a setting has changed since. failed_precondition for a month
+	// already closed, which ExportRoyaltyStatement exports, and for a month that
+	// has not started yet. A month of more than 100,000 lines is
+	// failed_precondition too, with EXPORT_TOO_LARGE and the bound in the
+	// max_rows metadata, recording nothing.
+	//
+	// Minimum role: tenant_admin.
+	ExportRoyaltyStatementPreview(context.Context, *v1.ExportRoyaltyStatementPreviewRequest) (*v1.ExportRoyaltyStatementPreviewResponse, error)
 }
 
 // RegisterAdminRoyaltyServiceHandler registers svc as the publira.admin.v1.AdminRoyaltyService
@@ -220,6 +252,7 @@ func RegisterAdminRoyaltyServiceHandler(server *connect.Server, svc AdminRoyalty
 		connect.Method{Spec: adminRoyaltyServiceListRoyaltyStatementsSpec(), Handler: adapter.listRoyaltyStatements},
 		connect.Method{Spec: adminRoyaltyServiceGetRoyaltyStatementSpec(), Handler: adapter.getRoyaltyStatement},
 		connect.Method{Spec: adminRoyaltyServiceExportRoyaltyStatementSpec(), Handler: adapter.exportRoyaltyStatement},
+		connect.Method{Spec: adminRoyaltyServiceExportRoyaltyStatementPreviewSpec(), Handler: adapter.exportRoyaltyStatementPreview},
 	)
 }
 
@@ -252,6 +285,10 @@ func (UnimplementedAdminRoyaltyServiceHandler) GetRoyaltyStatement(context.Conte
 
 func (UnimplementedAdminRoyaltyServiceHandler) ExportRoyaltyStatement(context.Context, *v1.ExportRoyaltyStatementRequest) (*v1.ExportRoyaltyStatementResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminRoyaltyService.ExportRoyaltyStatement is not implemented")
+}
+
+func (UnimplementedAdminRoyaltyServiceHandler) ExportRoyaltyStatementPreview(context.Context, *v1.ExportRoyaltyStatementPreviewRequest) (*v1.ExportRoyaltyStatementPreviewResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminRoyaltyService.ExportRoyaltyStatementPreview is not implemented")
 }
 
 type adminRoyaltyServiceClient struct {
@@ -309,6 +346,14 @@ func (c *adminRoyaltyServiceClient) GetRoyaltyStatement(ctx context.Context, req
 func (c *adminRoyaltyServiceClient) ExportRoyaltyStatement(ctx context.Context, req *v1.ExportRoyaltyStatementRequest) (*v1.ExportRoyaltyStatementResponse, error) {
 	var res v1.ExportRoyaltyStatementResponse
 	if err := c.client.CallUnary(ctx, adminRoyaltyServiceExportRoyaltyStatementSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminRoyaltyServiceClient) ExportRoyaltyStatementPreview(ctx context.Context, req *v1.ExportRoyaltyStatementPreviewRequest) (*v1.ExportRoyaltyStatementPreviewResponse, error) {
+	var res v1.ExportRoyaltyStatementPreviewResponse
+	if err := c.client.CallUnary(ctx, adminRoyaltyServiceExportRoyaltyStatementPreviewSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -394,6 +439,18 @@ func (h adminRoyaltyServiceHandler) exportRoyaltyStatement(ctx context.Context, 
 		return err
 	}
 	res, err := h.svc.ExportRoyaltyStatement(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminRoyaltyServiceHandler) exportRoyaltyStatementPreview(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ExportRoyaltyStatementPreviewRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ExportRoyaltyStatementPreview(ctx, &req)
 	if err != nil {
 		return err
 	}

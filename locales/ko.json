@@ -684,6 +684,7 @@
         "royalty_config_updated": "인세 마감 설정 변경",
         "royalty_statement_closed": "인세 월 마감",
         "royalty_statement_exported": "인세 명세서 CSV 다운로드",
+        "royalty_statement_preview_exported": "마감 전 월의 인세 CSV 다운로드",
         "stats_exported": "애널리틱스 CSV 다운로드",
         "purchases_exported": "구매 CSV 다운로드",
         "audit_log_exported": "감사 로그 CSV 다운로드",

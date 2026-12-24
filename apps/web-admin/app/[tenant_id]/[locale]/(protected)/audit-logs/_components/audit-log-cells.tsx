@@ -598,6 +598,12 @@ const exportActionName = (action: string) => {
       );
     }
 
+    case "royalty_statement_preview_exported": {
+      return (
+        <Message message="admin.audit.actions.royalty_statement_preview_exported" />
+      );
+    }
+
     case "stats_exported": {
       return <Message message="admin.audit.actions.stats_exported" />;
     }

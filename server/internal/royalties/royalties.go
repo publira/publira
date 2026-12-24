@@ -718,9 +718,12 @@ type statementLine struct {
 	// adjusts, and are set on an adjustment line alone.
 	AdjustedStatementID uuid.NullUUID `json:"adjusted_statement_id"`
 	AdjustedLineNumber  *int32        `json:"adjusted_line_number"`
-	Source              Source        `json:"source"`
-	TaxRateBps          *int32        `json:"tax_rate_bps"`
-	TaxAmount           *int64        `json:"tax_amount"`
+	// AdjustedPeriod is the month of AdjustedStatementID, which the row reads
+	// from that statement instead of storing it.
+	AdjustedPeriod sql.NullTime `json:"-"`
+	Source         Source       `json:"source"`
+	TaxRateBps     *int32       `json:"tax_rate_bps"`
+	TaxAmount      *int64       `json:"tax_amount"`
 }
 
 // withTax sets the line's rate and its tax, and leaves both NULL for a line
@@ -734,10 +737,10 @@ func (line statementLine) withTax(rateBps sql.NullInt32, tax sql.NullInt64) stat
 	return line
 }
 
-// statementLinesJSON numbers the month's own lines of sales first, its lines of
+// statementLines numbers the month's own lines of sales first, its lines of
 // tips and then its subscription lines after them, and its adjustment lines
 // last.
-func statementLinesJSON(computation Computation) (json.RawMessage, error) {
+func statementLines(computation Computation) []statementLine {
 	lines := make([]statementLine, 0, len(computation.Lines)+len(computation.SubscriptionLines)+len(computation.Adjustments))
 	for _, row := range computation.Lines {
 		line := statementLine{
@@ -800,6 +803,7 @@ func statementLinesJSON(computation Computation) (json.RawMessage, error) {
 			PayoutAmount:        row.PayoutAmount,
 			AdjustedStatementID: uuid.NullUUID{UUID: row.AdjustedStatementID, Valid: true},
 			AdjustedLineNumber:  &row.AdjustedLineNumber,
+			AdjustedPeriod:      sql.NullTime{Time: row.AdjustedPeriod, Valid: true},
 			Source:              Source(row.Source),
 		}.withTax(row.TaxRateBps, AdjustmentTax(row.TaxRateBps, row.CountedPayoutAmount, row.PayoutAmount))
 		if row.RoleName.Valid {
@@ -807,9 +811,71 @@ func statementLinesJSON(computation Computation) (json.RawMessage, error) {
 		}
 		lines = append(lines, line)
 	}
-	encoded, err := json.Marshal(lines)
+	return lines
+}
+
+func statementLinesJSON(computation Computation) (json.RawMessage, error) {
+	encoded, err := json.Marshal(statementLines(computation))
 	if err != nil {
 		return nil, fmt.Errorf("encode statement lines: %w", err)
 	}
 	return encoded, nil
+}
+
+// ExportLines answers the lines of a month that is not closed as the export of
+// its statement would read them back had the month been closed instead. They
+// are built from the lines a close writes, so the two exports cannot disagree.
+func (c Computation) ExportLines() []dbmodels.ListRoyaltyStatementLinesForExportRow {
+	lines := statementLines(c)
+	rows := make([]dbmodels.ListRoyaltyStatementLinesForExportRow, 0, len(lines))
+	for _, line := range lines {
+		row := dbmodels.ListRoyaltyStatementLinesForExportRow{
+			LineNumber:          line.LineNumber,
+			CreatorID:           line.CreatorID,
+			CreatorName:         line.CreatorName,
+			SeriesID:            line.SeriesID,
+			SeriesTitle:         line.SeriesTitle,
+			EpisodeID:           line.EpisodeID,
+			EpisodeTitle:        line.EpisodeTitle,
+			RoleID:              line.RoleID,
+			SaleCount:           line.SaleCount,
+			GrossAmount:         line.GrossAmount,
+			RefundedAmount:      line.RefundedAmount,
+			ShareBps:            line.ShareBps,
+			PayoutAmount:        line.PayoutAmount,
+			AdjustedStatementID: line.AdjustedStatementID,
+			Source:              sql.NullString{String: string(line.Source), Valid: true},
+			AdjustedPeriod:      line.AdjustedPeriod,
+		}
+		if line.RoleName != nil {
+			row.RoleName = sql.NullString{String: *line.RoleName, Valid: true}
+		}
+		if line.AdjustedLineNumber != nil {
+			row.AdjustedLineNumber = sql.NullInt32{Int32: *line.AdjustedLineNumber, Valid: true}
+		}
+		if line.TaxRateBps != nil {
+			row.TaxRateBps = sql.NullInt32{Int32: *line.TaxRateBps, Valid: true}
+		}
+		if line.TaxAmount != nil {
+			row.TaxAmount = sql.NullInt64{Int64: *line.TaxAmount, Valid: true}
+		}
+		rows = append(rows, row)
+	}
+	return rows
+}
+
+// ExportSubtotals answers the subtotals the way ExportLines answers the lines.
+func (c Computation) ExportSubtotals() []dbmodels.ListRoyaltyStatementCreatorSubtotalsRow {
+	rows := make([]dbmodels.ListRoyaltyStatementCreatorSubtotalsRow, 0, len(c.Subtotals))
+	for i, subtotal := range c.Subtotals {
+		rows = append(rows, dbmodels.ListRoyaltyStatementCreatorSubtotalsRow{
+			Position:          int32(i + 1),
+			CreatorID:         subtotal.CreatorID,
+			CreatorName:       subtotal.CreatorName,
+			PayoutAmount:      subtotal.Payout,
+			TaxAmount:         subtotal.Tax,
+			WithholdingAmount: subtotal.Withholding,
+		})
+	}
+	return rows
 }

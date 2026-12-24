@@ -684,6 +684,7 @@
         "royalty_config_updated": "印税の締めの設定更新",
         "royalty_statement_closed": "印税の月締め",
         "royalty_statement_exported": "印税明細のCSVダウンロード",
+        "royalty_statement_preview_exported": "未締めの月の印税CSVダウンロード",
         "stats_exported": "アナリティクスのCSVダウンロード",
         "purchases_exported": "購入のCSVダウンロード",
         "audit_log_exported": "監査ログのCSVダウンロード",

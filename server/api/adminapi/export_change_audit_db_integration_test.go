@@ -24,6 +24,9 @@ type exportChangeAuditFixture struct {
 // exportChangeAuditMonth is the royalty month the fixture closes.
 const exportChangeAuditMonth = "2026-01"
 
+// exportChangeAuditOpenMonth is a month the fixture leaves open.
+const exportChangeAuditOpenMonth = "2026-02"
+
 func newExportChangeAuditFixture(t *testing.T) *exportChangeAuditFixture {
 	t.Helper()
 
@@ -50,6 +53,8 @@ func (f *exportChangeAuditFixture) export() (map[string]error, map[string]int) {
 	errs["ExportPurchases"], sizes["ExportPurchases"] = err, len(purchases.GetCsv())
 	royalties, err := f.env.royaltyClient().ExportRoyaltyStatement(ctx, &publiraadminv1.ExportRoyaltyStatementRequest{Tenant: tenant, Period: exportChangeAuditMonth})
 	errs["ExportRoyaltyStatement"], sizes["ExportRoyaltyStatement"] = err, len(royalties.GetCsv())
+	preview, err := f.env.royaltyClient().ExportRoyaltyStatementPreview(ctx, &publiraadminv1.ExportRoyaltyStatementPreviewRequest{Tenant: tenant, Period: exportChangeAuditOpenMonth})
+	errs["ExportRoyaltyStatementPreview"], sizes["ExportRoyaltyStatementPreview"] = err, len(preview.GetCsv())
 	return errs, sizes
 }
 
@@ -69,6 +74,7 @@ func TestDBExportsWriteTheirEntryWithTheChange(t *testing.T) {
 	f.env.wantChangeAuditEntry(t, f.admin, "stats_exported", exportChangeAuditPeriod)
 	f.env.wantChangeAuditEntry(t, f.admin, "purchases_exported", exportChangeAuditPeriod)
 	f.env.wantChangeAuditEntry(t, f.admin, "royalty_statement_exported", exportChangeAuditMonth)
+	f.env.wantChangeAuditEntry(t, f.admin, "royalty_statement_preview_exported", exportChangeAuditOpenMonth)
 }
 
 // An export whose entry cannot be written hands out no file.

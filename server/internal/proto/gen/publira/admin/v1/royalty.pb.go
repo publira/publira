@@ -1617,6 +1617,108 @@ func (x *ExportRoyaltyStatementResponse) GetCsv() []byte {
 	return nil
 }
 
+type ExportRoyaltyStatementPreviewRequest struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	// YYYY-MM. The current month and months already over are both accepted.
+	Period        string `protobuf:"bytes,2,opt,name=period,proto3" json:"period,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExportRoyaltyStatementPreviewRequest) Reset() {
+	*x = ExportRoyaltyStatementPreviewRequest{}
+	mi := &file_publira_admin_v1_royalty_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExportRoyaltyStatementPreviewRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExportRoyaltyStatementPreviewRequest) ProtoMessage() {}
+
+func (x *ExportRoyaltyStatementPreviewRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_admin_v1_royalty_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExportRoyaltyStatementPreviewRequest.ProtoReflect.Descriptor instead.
+func (*ExportRoyaltyStatementPreviewRequest) Descriptor() ([]byte, []int) {
+	return file_publira_admin_v1_royalty_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *ExportRoyaltyStatementPreviewRequest) GetTenant() *v1.TenantContext {
+	if x != nil {
+		return x.Tenant
+	}
+	return nil
+}
+
+func (x *ExportRoyaltyStatementPreviewRequest) GetPeriod() string {
+	if x != nil {
+		return x.Period
+	}
+	return ""
+}
+
+type ExportRoyaltyStatementPreviewResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The preview as CSV, in the format and the columns
+	// ExportRoyaltyStatementResponse documents, the names and IDs as they stand
+	// now rather than as closed. It is what exporting the statement would
+	// answer had the month been closed at the moment of this call, so nothing
+	// in the file says that its figures are provisional.
+	Csv           []byte `protobuf:"bytes,1,opt,name=csv,proto3" json:"csv,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExportRoyaltyStatementPreviewResponse) Reset() {
+	*x = ExportRoyaltyStatementPreviewResponse{}
+	mi := &file_publira_admin_v1_royalty_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExportRoyaltyStatementPreviewResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExportRoyaltyStatementPreviewResponse) ProtoMessage() {}
+
+func (x *ExportRoyaltyStatementPreviewResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_admin_v1_royalty_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExportRoyaltyStatementPreviewResponse.ProtoReflect.Descriptor instead.
+func (*ExportRoyaltyStatementPreviewResponse) Descriptor() ([]byte, []int) {
+	return file_publira_admin_v1_royalty_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *ExportRoyaltyStatementPreviewResponse) GetCsv() []byte {
+	if x != nil {
+		return x.Csv
+	}
+	return nil
+}
+
 var File_publira_admin_v1_royalty_proto protoreflect.FileDescriptor
 
 const file_publira_admin_v1_royalty_proto_rawDesc = "" +
@@ -1742,6 +1844,11 @@ const file_publira_admin_v1_royalty_proto_rawDesc = "" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x16\n" +
 	"\x06period\x18\x02 \x01(\tR\x06period\"2\n" +
 	"\x1eExportRoyaltyStatementResponse\x12\x10\n" +
+	"\x03csv\x18\x01 \x01(\fR\x03csv\"w\n" +
+	"$ExportRoyaltyStatementPreviewRequest\x127\n" +
+	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x16\n" +
+	"\x06period\x18\x02 \x01(\tR\x06period\"9\n" +
+	"%ExportRoyaltyStatementPreviewResponse\x12\x10\n" +
 	"\x03csv\x18\x01 \x01(\fR\x03csv*w\n" +
 	"\x10RoyaltyCloseMode\x12\"\n" +
 	"\x1eROYALTY_CLOSE_MODE_UNSPECIFIED\x10\x00\x12\x1d\n" +
@@ -1751,7 +1858,7 @@ const file_publira_admin_v1_royalty_proto_rawDesc = "" +
 	"\x1fROYALTY_LINE_SOURCE_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18ROYALTY_LINE_SOURCE_SALE\x10\x01\x12$\n" +
 	" ROYALTY_LINE_SOURCE_SUBSCRIPTION\x10\x02\x12\x1b\n" +
-	"\x17ROYALTY_LINE_SOURCE_TIP\x10\x032\xe8\x06\n" +
+	"\x17ROYALTY_LINE_SOURCE_TIP\x10\x032\xfd\a\n" +
 	"\x13AdminRoyaltyService\x12k\n" +
 	"\x10GetRoyaltyConfig\x12).publira.admin.v1.GetRoyaltyConfigRequest\x1a*.publira.admin.v1.GetRoyaltyConfigResponse\"\x00\x12t\n" +
 	"\x13UpdateRoyaltyConfig\x12,.publira.admin.v1.UpdateRoyaltyConfigRequest\x1a-.publira.admin.v1.UpdateRoyaltyConfigResponse\"\x00\x12\x80\x01\n" +
@@ -1759,7 +1866,8 @@ const file_publira_admin_v1_royalty_proto_rawDesc = "" +
 	"\x15CloseRoyaltyStatement\x12..publira.admin.v1.CloseRoyaltyStatementRequest\x1a/.publira.admin.v1.CloseRoyaltyStatementResponse\"\x00\x12z\n" +
 	"\x15ListRoyaltyStatements\x12..publira.admin.v1.ListRoyaltyStatementsRequest\x1a/.publira.admin.v1.ListRoyaltyStatementsResponse\"\x00\x12t\n" +
 	"\x13GetRoyaltyStatement\x12,.publira.admin.v1.GetRoyaltyStatementRequest\x1a-.publira.admin.v1.GetRoyaltyStatementResponse\"\x00\x12}\n" +
-	"\x16ExportRoyaltyStatement\x12/.publira.admin.v1.ExportRoyaltyStatementRequest\x1a0.publira.admin.v1.ExportRoyaltyStatementResponse\"\x00BVZTgithub.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1b\x06proto3"
+	"\x16ExportRoyaltyStatement\x12/.publira.admin.v1.ExportRoyaltyStatementRequest\x1a0.publira.admin.v1.ExportRoyaltyStatementResponse\"\x00\x12\x92\x01\n" +
+	"\x1dExportRoyaltyStatementPreview\x126.publira.admin.v1.ExportRoyaltyStatementPreviewRequest\x1a7.publira.admin.v1.ExportRoyaltyStatementPreviewResponse\"\x00BVZTgithub.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1b\x06proto3"
 
 var (
 	file_publira_admin_v1_royalty_proto_rawDescOnce sync.Once
@@ -1774,72 +1882,77 @@ func file_publira_admin_v1_royalty_proto_rawDescGZIP() []byte {
 }
 
 var file_publira_admin_v1_royalty_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_publira_admin_v1_royalty_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
+var file_publira_admin_v1_royalty_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
 var file_publira_admin_v1_royalty_proto_goTypes = []any{
-	(RoyaltyCloseMode)(0),                   // 0: publira.admin.v1.RoyaltyCloseMode
-	(RoyaltyLineSource)(0),                  // 1: publira.admin.v1.RoyaltyLineSource
-	(*RoyaltyConfig)(nil),                   // 2: publira.admin.v1.RoyaltyConfig
-	(*GetRoyaltyConfigRequest)(nil),         // 3: publira.admin.v1.GetRoyaltyConfigRequest
-	(*GetRoyaltyConfigResponse)(nil),        // 4: publira.admin.v1.GetRoyaltyConfigResponse
-	(*UpdateRoyaltyConfigRequest)(nil),      // 5: publira.admin.v1.UpdateRoyaltyConfigRequest
-	(*UpdateRoyaltyConfigResponse)(nil),     // 6: publira.admin.v1.UpdateRoyaltyConfigResponse
-	(*RoyaltyStatementTotals)(nil),          // 7: publira.admin.v1.RoyaltyStatementTotals
-	(*RoyaltyCreatorSubtotal)(nil),          // 8: publira.admin.v1.RoyaltyCreatorSubtotal
-	(*RoyaltyStatement)(nil),                // 9: publira.admin.v1.RoyaltyStatement
-	(*RoyaltyStatementLine)(nil),            // 10: publira.admin.v1.RoyaltyStatementLine
-	(*PreviewRoyaltyStatementRequest)(nil),  // 11: publira.admin.v1.PreviewRoyaltyStatementRequest
-	(*PreviewRoyaltyStatementResponse)(nil), // 12: publira.admin.v1.PreviewRoyaltyStatementResponse
-	(*CloseRoyaltyStatementRequest)(nil),    // 13: publira.admin.v1.CloseRoyaltyStatementRequest
-	(*CloseRoyaltyStatementResponse)(nil),   // 14: publira.admin.v1.CloseRoyaltyStatementResponse
-	(*ListRoyaltyStatementsRequest)(nil),    // 15: publira.admin.v1.ListRoyaltyStatementsRequest
-	(*ListRoyaltyStatementsResponse)(nil),   // 16: publira.admin.v1.ListRoyaltyStatementsResponse
-	(*GetRoyaltyStatementRequest)(nil),      // 17: publira.admin.v1.GetRoyaltyStatementRequest
-	(*GetRoyaltyStatementResponse)(nil),     // 18: publira.admin.v1.GetRoyaltyStatementResponse
-	(*ExportRoyaltyStatementRequest)(nil),   // 19: publira.admin.v1.ExportRoyaltyStatementRequest
-	(*ExportRoyaltyStatementResponse)(nil),  // 20: publira.admin.v1.ExportRoyaltyStatementResponse
-	(*v1.TenantContext)(nil),                // 21: publira.types.v1.TenantContext
+	(RoyaltyCloseMode)(0),                         // 0: publira.admin.v1.RoyaltyCloseMode
+	(RoyaltyLineSource)(0),                        // 1: publira.admin.v1.RoyaltyLineSource
+	(*RoyaltyConfig)(nil),                         // 2: publira.admin.v1.RoyaltyConfig
+	(*GetRoyaltyConfigRequest)(nil),               // 3: publira.admin.v1.GetRoyaltyConfigRequest
+	(*GetRoyaltyConfigResponse)(nil),              // 4: publira.admin.v1.GetRoyaltyConfigResponse
+	(*UpdateRoyaltyConfigRequest)(nil),            // 5: publira.admin.v1.UpdateRoyaltyConfigRequest
+	(*UpdateRoyaltyConfigResponse)(nil),           // 6: publira.admin.v1.UpdateRoyaltyConfigResponse
+	(*RoyaltyStatementTotals)(nil),                // 7: publira.admin.v1.RoyaltyStatementTotals
+	(*RoyaltyCreatorSubtotal)(nil),                // 8: publira.admin.v1.RoyaltyCreatorSubtotal
+	(*RoyaltyStatement)(nil),                      // 9: publira.admin.v1.RoyaltyStatement
+	(*RoyaltyStatementLine)(nil),                  // 10: publira.admin.v1.RoyaltyStatementLine
+	(*PreviewRoyaltyStatementRequest)(nil),        // 11: publira.admin.v1.PreviewRoyaltyStatementRequest
+	(*PreviewRoyaltyStatementResponse)(nil),       // 12: publira.admin.v1.PreviewRoyaltyStatementResponse
+	(*CloseRoyaltyStatementRequest)(nil),          // 13: publira.admin.v1.CloseRoyaltyStatementRequest
+	(*CloseRoyaltyStatementResponse)(nil),         // 14: publira.admin.v1.CloseRoyaltyStatementResponse
+	(*ListRoyaltyStatementsRequest)(nil),          // 15: publira.admin.v1.ListRoyaltyStatementsRequest
+	(*ListRoyaltyStatementsResponse)(nil),         // 16: publira.admin.v1.ListRoyaltyStatementsResponse
+	(*GetRoyaltyStatementRequest)(nil),            // 17: publira.admin.v1.GetRoyaltyStatementRequest
+	(*GetRoyaltyStatementResponse)(nil),           // 18: publira.admin.v1.GetRoyaltyStatementResponse
+	(*ExportRoyaltyStatementRequest)(nil),         // 19: publira.admin.v1.ExportRoyaltyStatementRequest
+	(*ExportRoyaltyStatementResponse)(nil),        // 20: publira.admin.v1.ExportRoyaltyStatementResponse
+	(*ExportRoyaltyStatementPreviewRequest)(nil),  // 21: publira.admin.v1.ExportRoyaltyStatementPreviewRequest
+	(*ExportRoyaltyStatementPreviewResponse)(nil), // 22: publira.admin.v1.ExportRoyaltyStatementPreviewResponse
+	(*v1.TenantContext)(nil),                      // 23: publira.types.v1.TenantContext
 }
 var file_publira_admin_v1_royalty_proto_depIdxs = []int32{
 	0,  // 0: publira.admin.v1.RoyaltyConfig.close_mode:type_name -> publira.admin.v1.RoyaltyCloseMode
-	21, // 1: publira.admin.v1.GetRoyaltyConfigRequest.tenant:type_name -> publira.types.v1.TenantContext
+	23, // 1: publira.admin.v1.GetRoyaltyConfigRequest.tenant:type_name -> publira.types.v1.TenantContext
 	2,  // 2: publira.admin.v1.GetRoyaltyConfigResponse.config:type_name -> publira.admin.v1.RoyaltyConfig
-	21, // 3: publira.admin.v1.UpdateRoyaltyConfigRequest.tenant:type_name -> publira.types.v1.TenantContext
+	23, // 3: publira.admin.v1.UpdateRoyaltyConfigRequest.tenant:type_name -> publira.types.v1.TenantContext
 	0,  // 4: publira.admin.v1.UpdateRoyaltyConfigRequest.close_mode:type_name -> publira.admin.v1.RoyaltyCloseMode
 	2,  // 5: publira.admin.v1.UpdateRoyaltyConfigResponse.config:type_name -> publira.admin.v1.RoyaltyConfig
 	7,  // 6: publira.admin.v1.RoyaltyStatement.totals:type_name -> publira.admin.v1.RoyaltyStatementTotals
 	1,  // 7: publira.admin.v1.RoyaltyStatementLine.source:type_name -> publira.admin.v1.RoyaltyLineSource
-	21, // 8: publira.admin.v1.PreviewRoyaltyStatementRequest.tenant:type_name -> publira.types.v1.TenantContext
+	23, // 8: publira.admin.v1.PreviewRoyaltyStatementRequest.tenant:type_name -> publira.types.v1.TenantContext
 	7,  // 9: publira.admin.v1.PreviewRoyaltyStatementResponse.totals:type_name -> publira.admin.v1.RoyaltyStatementTotals
 	10, // 10: publira.admin.v1.PreviewRoyaltyStatementResponse.lines:type_name -> publira.admin.v1.RoyaltyStatementLine
 	8,  // 11: publira.admin.v1.PreviewRoyaltyStatementResponse.creator_subtotals:type_name -> publira.admin.v1.RoyaltyCreatorSubtotal
-	21, // 12: publira.admin.v1.CloseRoyaltyStatementRequest.tenant:type_name -> publira.types.v1.TenantContext
+	23, // 12: publira.admin.v1.CloseRoyaltyStatementRequest.tenant:type_name -> publira.types.v1.TenantContext
 	9,  // 13: publira.admin.v1.CloseRoyaltyStatementResponse.statement:type_name -> publira.admin.v1.RoyaltyStatement
-	21, // 14: publira.admin.v1.ListRoyaltyStatementsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	23, // 14: publira.admin.v1.ListRoyaltyStatementsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	9,  // 15: publira.admin.v1.ListRoyaltyStatementsResponse.statements:type_name -> publira.admin.v1.RoyaltyStatement
-	21, // 16: publira.admin.v1.GetRoyaltyStatementRequest.tenant:type_name -> publira.types.v1.TenantContext
+	23, // 16: publira.admin.v1.GetRoyaltyStatementRequest.tenant:type_name -> publira.types.v1.TenantContext
 	9,  // 17: publira.admin.v1.GetRoyaltyStatementResponse.statement:type_name -> publira.admin.v1.RoyaltyStatement
 	10, // 18: publira.admin.v1.GetRoyaltyStatementResponse.lines:type_name -> publira.admin.v1.RoyaltyStatementLine
 	8,  // 19: publira.admin.v1.GetRoyaltyStatementResponse.creator_subtotals:type_name -> publira.admin.v1.RoyaltyCreatorSubtotal
-	21, // 20: publira.admin.v1.ExportRoyaltyStatementRequest.tenant:type_name -> publira.types.v1.TenantContext
-	3,  // 21: publira.admin.v1.AdminRoyaltyService.GetRoyaltyConfig:input_type -> publira.admin.v1.GetRoyaltyConfigRequest
-	5,  // 22: publira.admin.v1.AdminRoyaltyService.UpdateRoyaltyConfig:input_type -> publira.admin.v1.UpdateRoyaltyConfigRequest
-	11, // 23: publira.admin.v1.AdminRoyaltyService.PreviewRoyaltyStatement:input_type -> publira.admin.v1.PreviewRoyaltyStatementRequest
-	13, // 24: publira.admin.v1.AdminRoyaltyService.CloseRoyaltyStatement:input_type -> publira.admin.v1.CloseRoyaltyStatementRequest
-	15, // 25: publira.admin.v1.AdminRoyaltyService.ListRoyaltyStatements:input_type -> publira.admin.v1.ListRoyaltyStatementsRequest
-	17, // 26: publira.admin.v1.AdminRoyaltyService.GetRoyaltyStatement:input_type -> publira.admin.v1.GetRoyaltyStatementRequest
-	19, // 27: publira.admin.v1.AdminRoyaltyService.ExportRoyaltyStatement:input_type -> publira.admin.v1.ExportRoyaltyStatementRequest
-	4,  // 28: publira.admin.v1.AdminRoyaltyService.GetRoyaltyConfig:output_type -> publira.admin.v1.GetRoyaltyConfigResponse
-	6,  // 29: publira.admin.v1.AdminRoyaltyService.UpdateRoyaltyConfig:output_type -> publira.admin.v1.UpdateRoyaltyConfigResponse
-	12, // 30: publira.admin.v1.AdminRoyaltyService.PreviewRoyaltyStatement:output_type -> publira.admin.v1.PreviewRoyaltyStatementResponse
-	14, // 31: publira.admin.v1.AdminRoyaltyService.CloseRoyaltyStatement:output_type -> publira.admin.v1.CloseRoyaltyStatementResponse
-	16, // 32: publira.admin.v1.AdminRoyaltyService.ListRoyaltyStatements:output_type -> publira.admin.v1.ListRoyaltyStatementsResponse
-	18, // 33: publira.admin.v1.AdminRoyaltyService.GetRoyaltyStatement:output_type -> publira.admin.v1.GetRoyaltyStatementResponse
-	20, // 34: publira.admin.v1.AdminRoyaltyService.ExportRoyaltyStatement:output_type -> publira.admin.v1.ExportRoyaltyStatementResponse
-	28, // [28:35] is the sub-list for method output_type
-	21, // [21:28] is the sub-list for method input_type
-	21, // [21:21] is the sub-list for extension type_name
-	21, // [21:21] is the sub-list for extension extendee
-	0,  // [0:21] is the sub-list for field type_name
+	23, // 20: publira.admin.v1.ExportRoyaltyStatementRequest.tenant:type_name -> publira.types.v1.TenantContext
+	23, // 21: publira.admin.v1.ExportRoyaltyStatementPreviewRequest.tenant:type_name -> publira.types.v1.TenantContext
+	3,  // 22: publira.admin.v1.AdminRoyaltyService.GetRoyaltyConfig:input_type -> publira.admin.v1.GetRoyaltyConfigRequest
+	5,  // 23: publira.admin.v1.AdminRoyaltyService.UpdateRoyaltyConfig:input_type -> publira.admin.v1.UpdateRoyaltyConfigRequest
+	11, // 24: publira.admin.v1.AdminRoyaltyService.PreviewRoyaltyStatement:input_type -> publira.admin.v1.PreviewRoyaltyStatementRequest
+	13, // 25: publira.admin.v1.AdminRoyaltyService.CloseRoyaltyStatement:input_type -> publira.admin.v1.CloseRoyaltyStatementRequest
+	15, // 26: publira.admin.v1.AdminRoyaltyService.ListRoyaltyStatements:input_type -> publira.admin.v1.ListRoyaltyStatementsRequest
+	17, // 27: publira.admin.v1.AdminRoyaltyService.GetRoyaltyStatement:input_type -> publira.admin.v1.GetRoyaltyStatementRequest
+	19, // 28: publira.admin.v1.AdminRoyaltyService.ExportRoyaltyStatement:input_type -> publira.admin.v1.ExportRoyaltyStatementRequest
+	21, // 29: publira.admin.v1.AdminRoyaltyService.ExportRoyaltyStatementPreview:input_type -> publira.admin.v1.ExportRoyaltyStatementPreviewRequest
+	4,  // 30: publira.admin.v1.AdminRoyaltyService.GetRoyaltyConfig:output_type -> publira.admin.v1.GetRoyaltyConfigResponse
+	6,  // 31: publira.admin.v1.AdminRoyaltyService.UpdateRoyaltyConfig:output_type -> publira.admin.v1.UpdateRoyaltyConfigResponse
+	12, // 32: publira.admin.v1.AdminRoyaltyService.PreviewRoyaltyStatement:output_type -> publira.admin.v1.PreviewRoyaltyStatementResponse
+	14, // 33: publira.admin.v1.AdminRoyaltyService.CloseRoyaltyStatement:output_type -> publira.admin.v1.CloseRoyaltyStatementResponse
+	16, // 34: publira.admin.v1.AdminRoyaltyService.ListRoyaltyStatements:output_type -> publira.admin.v1.ListRoyaltyStatementsResponse
+	18, // 35: publira.admin.v1.AdminRoyaltyService.GetRoyaltyStatement:output_type -> publira.admin.v1.GetRoyaltyStatementResponse
+	20, // 36: publira.admin.v1.AdminRoyaltyService.ExportRoyaltyStatement:output_type -> publira.admin.v1.ExportRoyaltyStatementResponse
+	22, // 37: publira.admin.v1.AdminRoyaltyService.ExportRoyaltyStatementPreview:output_type -> publira.admin.v1.ExportRoyaltyStatementPreviewResponse
+	30, // [30:38] is the sub-list for method output_type
+	22, // [22:30] is the sub-list for method input_type
+	22, // [22:22] is the sub-list for extension type_name
+	22, // [22:22] is the sub-list for extension extendee
+	0,  // [0:22] is the sub-list for field type_name
 }
 
 func init() { file_publira_admin_v1_royalty_proto_init() }
@@ -1860,7 +1973,7 @@ func file_publira_admin_v1_royalty_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_publira_admin_v1_royalty_proto_rawDesc), len(file_publira_admin_v1_royalty_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   19,
+			NumMessages:   21,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

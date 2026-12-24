@@ -513,6 +513,7 @@ var deadlines = func() rpcmiddleware.Deadlines {
 		publiraadminv1connect.AdminEngagementServiceExportStatsProcedure:                exportDeadline,
 		publiraadminv1connect.AdminPaymentReconciliationServiceExportPurchasesProcedure: exportDeadline,
 		publiraadminv1connect.AdminRoyaltyServiceExportRoyaltyStatementProcedure:        exportDeadline,
+		publiraadminv1connect.AdminRoyaltyServiceExportRoyaltyStatementPreviewProcedure: exportDeadline,
 		publiraadminv1connect.AdminSeriesServiceUploadEpisodeImagesProcedure:            episodeUploadDeadline,
 	}
 	for procedure := range readLimits {
