@@ -3850,6 +3850,10 @@ type Querier interface {
 	//
 	// The console's reads carry the translation in the tenant's default locale;
 	// each translation is read on its own through series_translation.sql.
+	//
+	// query narrows the list in SQL, because matching only the page the handler has
+	// read would miss a series on a later one. query_id is the same text as a UUID,
+	// NULL when it is not one.
 	ListSeriesByTenantDesc(ctx context.Context, arg ListSeriesByTenantDescParams) ([]ListSeriesByTenantDescRow, error)
 	// Credits are presented in role priority first, so the leading role opens the
 	// list on every series without anyone ordering it by hand. display_order sorts

@@ -1297,7 +1297,13 @@ type ListSeriesRequest struct {
 	// Keep only series under this label, by its primary key (Label.id). Empty
 	// keeps every series, those under no label included. An id that is not one
 	// of the tenant's labels keeps none.
-	LabelId       string `protobuf:"bytes,7,opt,name=label_id,json=labelId,proto3" json:"label_id,omitempty"`
+	LabelId string `protobuf:"bytes,7,opt,name=label_id,json=labelId,proto3" json:"label_id,omitempty"`
+	// Keep only series whose title contains this text, ignoring case, or whose
+	// Series.id or Series.public_id it is in full, public_id in its exact case.
+	// The title is the one this list answers, in the tenant's default locale.
+	// Trimmed first; empty keeps every series, and more than 255 characters is
+	// invalid_argument. A token issued for another query is invalid_argument.
+	Query         string `protobuf:"bytes,8,opt,name=query,proto3" json:"query,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1370,6 +1376,13 @@ func (x *ListSeriesRequest) GetAgeRating() v1.SeriesAgeRating {
 func (x *ListSeriesRequest) GetLabelId() string {
 	if x != nil {
 		return x.LabelId
+	}
+	return ""
+}
+
+func (x *ListSeriesRequest) GetQuery() string {
+	if x != nil {
+		return x.Query
 	}
 	return ""
 }
@@ -9409,7 +9422,7 @@ const file_publira_admin_v1_series_proto_rawDesc = "" +
 	"\x13DeleteSeriesRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x1b\n" +
 	"\tseries_id\x18\x02 \x01(\tR\bseriesId\"\x16\n" +
-	"\x14DeleteSeriesResponse\"\x9b\x02\n" +
+	"\x14DeleteSeriesResponse\"\xb1\x02\n" +
 	"\x11ListSeriesRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x14\n" +
 	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x14\n" +
@@ -9417,7 +9430,8 @@ const file_publira_admin_v1_series_proto_rawDesc = "" +
 	"\x06status\x18\x05 \x01(\x0e2\x1e.publira.types.v1.SeriesStatusR\x06status\x12@\n" +
 	"\n" +
 	"age_rating\x18\x06 \x01(\x0e2!.publira.types.v1.SeriesAgeRatingR\tageRating\x12\x19\n" +
-	"\blabel_id\x18\a \x01(\tR\alabelIdJ\x04\b\x03\x10\x04R\x06offset\"\xb0\x01\n" +
+	"\blabel_id\x18\a \x01(\tR\alabelId\x12\x14\n" +
+	"\x05query\x18\b \x01(\tR\x05queryJ\x04\b\x03\x10\x04R\x06offset\"\xb0\x01\n" +
 	"\x12ListSeriesResponse\x120\n" +
 	"\x06series\x18\x01 \x03(\v2\x18.publira.types.v1.SeriesR\x06series\x12%\n" +
 	"\x0eprevious_token\x18\x03 \x01(\tR\rpreviousToken\x12\x1d\n" +
