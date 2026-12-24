@@ -196,6 +196,31 @@ WHERE n.tenant_id = sqlc.arg('tenant_id')
 ORDER BY n.created_at ASC, n.id ASC
 LIMIT sqlc.arg('limit');
 
+-- name: GetAnnouncementByIDForTenant :one
+-- One announcement as the console lists it: the columns of
+-- ListAnnouncementsForTenantDesc, for the row named.
+SELECT
+    n.id,
+    n.tenant_id,
+    n.announcement_type,
+    tr.title,
+    tr.body,
+    n.link_url,
+    n.metadata,
+    n.created_at,
+    n.pinned,
+    n.pinned_until,
+    n.delivery,
+    n.audience,
+    n.deliver_at,
+    n.delivered_at,
+    count_announcement_deliveries(n.id)::bigint AS delivered_count,
+    count_announcement_opens(n.id)::bigint AS opened_count
+FROM announcements n
+    CROSS JOIN LATERAL announcement_translation_for(n.id, '') tr
+WHERE n.id = sqlc.arg('id')
+    AND n.tenant_id = sqlc.arg('tenant_id');
+
 -- The public site's ListAnnouncements is (delivered_at, id) DESC, and lists
 -- only delivered rows: a scheduled announcement is the console's draft until
 -- the ticker job hands it to the outbox, and ordering by delivery is what puts

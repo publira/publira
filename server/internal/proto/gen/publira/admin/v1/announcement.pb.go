@@ -712,6 +712,104 @@ func (x *ListAnnouncementsResponse) GetNextToken() string {
 	return ""
 }
 
+// Reads one announcement of the tenant, scheduled or delivered. An id the
+// tenant has no announcement under is not_found.
+type GetAnnouncementRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Tenant         *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	AnnouncementId string                 `protobuf:"bytes,2,opt,name=announcement_id,json=announcementId,proto3" json:"announcement_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *GetAnnouncementRequest) Reset() {
+	*x = GetAnnouncementRequest{}
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAnnouncementRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAnnouncementRequest) ProtoMessage() {}
+
+func (x *GetAnnouncementRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAnnouncementRequest.ProtoReflect.Descriptor instead.
+func (*GetAnnouncementRequest) Descriptor() ([]byte, []int) {
+	return file_publira_admin_v1_announcement_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *GetAnnouncementRequest) GetTenant() *v1.TenantContext {
+	if x != nil {
+		return x.Tenant
+	}
+	return nil
+}
+
+func (x *GetAnnouncementRequest) GetAnnouncementId() string {
+	if x != nil {
+		return x.AnnouncementId
+	}
+	return ""
+}
+
+type GetAnnouncementResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Announcement  *AdminAnnouncement     `protobuf:"bytes,1,opt,name=announcement,proto3" json:"announcement,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAnnouncementResponse) Reset() {
+	*x = GetAnnouncementResponse{}
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAnnouncementResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAnnouncementResponse) ProtoMessage() {}
+
+func (x *GetAnnouncementResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAnnouncementResponse.ProtoReflect.Descriptor instead.
+func (*GetAnnouncementResponse) Descriptor() ([]byte, []int) {
+	return file_publira_admin_v1_announcement_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *GetAnnouncementResponse) GetAnnouncement() *AdminAnnouncement {
+	if x != nil {
+		return x.Announcement
+	}
+	return nil
+}
+
 type CreateAnnouncementRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
@@ -748,7 +846,7 @@ type CreateAnnouncementRequest struct {
 
 func (x *CreateAnnouncementRequest) Reset() {
 	*x = CreateAnnouncementRequest{}
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[6]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -760,7 +858,7 @@ func (x *CreateAnnouncementRequest) String() string {
 func (*CreateAnnouncementRequest) ProtoMessage() {}
 
 func (x *CreateAnnouncementRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[6]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -773,7 +871,7 @@ func (x *CreateAnnouncementRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateAnnouncementRequest.ProtoReflect.Descriptor instead.
 func (*CreateAnnouncementRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_announcement_proto_rawDescGZIP(), []int{6}
+	return file_publira_admin_v1_announcement_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *CreateAnnouncementRequest) GetTenant() *v1.TenantContext {
@@ -841,7 +939,7 @@ type CreateAnnouncementResponse struct {
 
 func (x *CreateAnnouncementResponse) Reset() {
 	*x = CreateAnnouncementResponse{}
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[7]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -853,7 +951,7 @@ func (x *CreateAnnouncementResponse) String() string {
 func (*CreateAnnouncementResponse) ProtoMessage() {}
 
 func (x *CreateAnnouncementResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[7]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -866,7 +964,7 @@ func (x *CreateAnnouncementResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateAnnouncementResponse.ProtoReflect.Descriptor instead.
 func (*CreateAnnouncementResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_announcement_proto_rawDescGZIP(), []int{7}
+	return file_publira_admin_v1_announcement_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *CreateAnnouncementResponse) GetAnnouncement() *AdminAnnouncement {
@@ -897,7 +995,7 @@ type UpdateAnnouncementRequest struct {
 
 func (x *UpdateAnnouncementRequest) Reset() {
 	*x = UpdateAnnouncementRequest{}
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[8]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -909,7 +1007,7 @@ func (x *UpdateAnnouncementRequest) String() string {
 func (*UpdateAnnouncementRequest) ProtoMessage() {}
 
 func (x *UpdateAnnouncementRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[8]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -922,7 +1020,7 @@ func (x *UpdateAnnouncementRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateAnnouncementRequest.ProtoReflect.Descriptor instead.
 func (*UpdateAnnouncementRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_announcement_proto_rawDescGZIP(), []int{8}
+	return file_publira_admin_v1_announcement_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *UpdateAnnouncementRequest) GetTenant() *v1.TenantContext {
@@ -997,7 +1095,7 @@ type UpdateAnnouncementResponse struct {
 
 func (x *UpdateAnnouncementResponse) Reset() {
 	*x = UpdateAnnouncementResponse{}
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[9]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1009,7 +1107,7 @@ func (x *UpdateAnnouncementResponse) String() string {
 func (*UpdateAnnouncementResponse) ProtoMessage() {}
 
 func (x *UpdateAnnouncementResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[9]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1022,7 +1120,7 @@ func (x *UpdateAnnouncementResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateAnnouncementResponse.ProtoReflect.Descriptor instead.
 func (*UpdateAnnouncementResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_announcement_proto_rawDescGZIP(), []int{9}
+	return file_publira_admin_v1_announcement_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *UpdateAnnouncementResponse) GetAnnouncement() *AdminAnnouncement {
@@ -1044,7 +1142,7 @@ type DeleteAnnouncementRequest struct {
 
 func (x *DeleteAnnouncementRequest) Reset() {
 	*x = DeleteAnnouncementRequest{}
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[10]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1056,7 +1154,7 @@ func (x *DeleteAnnouncementRequest) String() string {
 func (*DeleteAnnouncementRequest) ProtoMessage() {}
 
 func (x *DeleteAnnouncementRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[10]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1069,7 +1167,7 @@ func (x *DeleteAnnouncementRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteAnnouncementRequest.ProtoReflect.Descriptor instead.
 func (*DeleteAnnouncementRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_announcement_proto_rawDescGZIP(), []int{10}
+	return file_publira_admin_v1_announcement_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *DeleteAnnouncementRequest) GetTenant() *v1.TenantContext {
@@ -1094,7 +1192,7 @@ type DeleteAnnouncementResponse struct {
 
 func (x *DeleteAnnouncementResponse) Reset() {
 	*x = DeleteAnnouncementResponse{}
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[11]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1106,7 +1204,7 @@ func (x *DeleteAnnouncementResponse) String() string {
 func (*DeleteAnnouncementResponse) ProtoMessage() {}
 
 func (x *DeleteAnnouncementResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[11]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1119,7 +1217,7 @@ func (x *DeleteAnnouncementResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteAnnouncementResponse.ProtoReflect.Descriptor instead.
 func (*DeleteAnnouncementResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_announcement_proto_rawDescGZIP(), []int{11}
+	return file_publira_admin_v1_announcement_proto_rawDescGZIP(), []int{13}
 }
 
 // Takes the banner down without deleting the announcement, which stays in the
@@ -1134,7 +1232,7 @@ type UnpinAnnouncementRequest struct {
 
 func (x *UnpinAnnouncementRequest) Reset() {
 	*x = UnpinAnnouncementRequest{}
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[12]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1146,7 +1244,7 @@ func (x *UnpinAnnouncementRequest) String() string {
 func (*UnpinAnnouncementRequest) ProtoMessage() {}
 
 func (x *UnpinAnnouncementRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[12]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1159,7 +1257,7 @@ func (x *UnpinAnnouncementRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnpinAnnouncementRequest.ProtoReflect.Descriptor instead.
 func (*UnpinAnnouncementRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_announcement_proto_rawDescGZIP(), []int{12}
+	return file_publira_admin_v1_announcement_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *UnpinAnnouncementRequest) GetTenant() *v1.TenantContext {
@@ -1184,7 +1282,7 @@ type UnpinAnnouncementResponse struct {
 
 func (x *UnpinAnnouncementResponse) Reset() {
 	*x = UnpinAnnouncementResponse{}
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[13]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1196,7 +1294,7 @@ func (x *UnpinAnnouncementResponse) String() string {
 func (*UnpinAnnouncementResponse) ProtoMessage() {}
 
 func (x *UnpinAnnouncementResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[13]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1209,7 +1307,7 @@ func (x *UnpinAnnouncementResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnpinAnnouncementResponse.ProtoReflect.Descriptor instead.
 func (*UnpinAnnouncementResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_announcement_proto_rawDescGZIP(), []int{13}
+	return file_publira_admin_v1_announcement_proto_rawDescGZIP(), []int{15}
 }
 
 // How many readers an audience would reach, for the announcement form to show
@@ -1226,7 +1324,7 @@ type CountAnnouncementAudienceRequest struct {
 
 func (x *CountAnnouncementAudienceRequest) Reset() {
 	*x = CountAnnouncementAudienceRequest{}
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[14]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1238,7 +1336,7 @@ func (x *CountAnnouncementAudienceRequest) String() string {
 func (*CountAnnouncementAudienceRequest) ProtoMessage() {}
 
 func (x *CountAnnouncementAudienceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[14]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1251,7 +1349,7 @@ func (x *CountAnnouncementAudienceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CountAnnouncementAudienceRequest.ProtoReflect.Descriptor instead.
 func (*CountAnnouncementAudienceRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_announcement_proto_rawDescGZIP(), []int{14}
+	return file_publira_admin_v1_announcement_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *CountAnnouncementAudienceRequest) GetTenant() *v1.TenantContext {
@@ -1279,7 +1377,7 @@ type CountAnnouncementAudienceResponse struct {
 
 func (x *CountAnnouncementAudienceResponse) Reset() {
 	*x = CountAnnouncementAudienceResponse{}
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[15]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1291,7 +1389,7 @@ func (x *CountAnnouncementAudienceResponse) String() string {
 func (*CountAnnouncementAudienceResponse) ProtoMessage() {}
 
 func (x *CountAnnouncementAudienceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[15]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1304,7 +1402,7 @@ func (x *CountAnnouncementAudienceResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use CountAnnouncementAudienceResponse.ProtoReflect.Descriptor instead.
 func (*CountAnnouncementAudienceResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_announcement_proto_rawDescGZIP(), []int{15}
+	return file_publira_admin_v1_announcement_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *CountAnnouncementAudienceResponse) GetReaderCount() int64 {
@@ -1325,7 +1423,7 @@ type AnnouncementAudienceCondition_FollowsSeries struct {
 
 func (x *AnnouncementAudienceCondition_FollowsSeries) Reset() {
 	*x = AnnouncementAudienceCondition_FollowsSeries{}
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[16]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1337,7 +1435,7 @@ func (x *AnnouncementAudienceCondition_FollowsSeries) String() string {
 func (*AnnouncementAudienceCondition_FollowsSeries) ProtoMessage() {}
 
 func (x *AnnouncementAudienceCondition_FollowsSeries) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[16]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1372,7 +1470,7 @@ type AnnouncementAudienceCondition_BoughtSeriesEpisode struct {
 
 func (x *AnnouncementAudienceCondition_BoughtSeriesEpisode) Reset() {
 	*x = AnnouncementAudienceCondition_BoughtSeriesEpisode{}
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[17]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1384,7 +1482,7 @@ func (x *AnnouncementAudienceCondition_BoughtSeriesEpisode) String() string {
 func (*AnnouncementAudienceCondition_BoughtSeriesEpisode) ProtoMessage() {}
 
 func (x *AnnouncementAudienceCondition_BoughtSeriesEpisode) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[17]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1420,7 +1518,7 @@ type AnnouncementAudienceCondition_Subscription struct {
 
 func (x *AnnouncementAudienceCondition_Subscription) Reset() {
 	*x = AnnouncementAudienceCondition_Subscription{}
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[18]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1432,7 +1530,7 @@ func (x *AnnouncementAudienceCondition_Subscription) String() string {
 func (*AnnouncementAudienceCondition_Subscription) ProtoMessage() {}
 
 func (x *AnnouncementAudienceCondition_Subscription) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[18]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1471,7 +1569,7 @@ type AnnouncementAudienceCondition_NeverPurchased struct {
 
 func (x *AnnouncementAudienceCondition_NeverPurchased) Reset() {
 	*x = AnnouncementAudienceCondition_NeverPurchased{}
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[19]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1483,7 +1581,7 @@ func (x *AnnouncementAudienceCondition_NeverPurchased) String() string {
 func (*AnnouncementAudienceCondition_NeverPurchased) ProtoMessage() {}
 
 func (x *AnnouncementAudienceCondition_NeverPurchased) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[19]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1511,7 +1609,7 @@ type AnnouncementAudienceCondition_LastReadDaysAgo struct {
 
 func (x *AnnouncementAudienceCondition_LastReadDaysAgo) Reset() {
 	*x = AnnouncementAudienceCondition_LastReadDaysAgo{}
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[20]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1523,7 +1621,7 @@ func (x *AnnouncementAudienceCondition_LastReadDaysAgo) String() string {
 func (*AnnouncementAudienceCondition_LastReadDaysAgo) ProtoMessage() {}
 
 func (x *AnnouncementAudienceCondition_LastReadDaysAgo) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[20]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1557,7 +1655,7 @@ type AnnouncementAudienceCondition_SignedUpWithinDays struct {
 
 func (x *AnnouncementAudienceCondition_SignedUpWithinDays) Reset() {
 	*x = AnnouncementAudienceCondition_SignedUpWithinDays{}
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[21]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1569,7 +1667,7 @@ func (x *AnnouncementAudienceCondition_SignedUpWithinDays) String() string {
 func (*AnnouncementAudienceCondition_SignedUpWithinDays) ProtoMessage() {}
 
 func (x *AnnouncementAudienceCondition_SignedUpWithinDays) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[21]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1605,7 +1703,7 @@ type AnnouncementAudienceCondition_Locale struct {
 
 func (x *AnnouncementAudienceCondition_Locale) Reset() {
 	*x = AnnouncementAudienceCondition_Locale{}
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[22]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1617,7 +1715,7 @@ func (x *AnnouncementAudienceCondition_Locale) String() string {
 func (*AnnouncementAudienceCondition_Locale) ProtoMessage() {}
 
 func (x *AnnouncementAudienceCondition_Locale) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[22]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1650,7 +1748,7 @@ type AnnouncementAudienceCondition_HasMobilePushDevice struct {
 
 func (x *AnnouncementAudienceCondition_HasMobilePushDevice) Reset() {
 	*x = AnnouncementAudienceCondition_HasMobilePushDevice{}
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[23]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1662,7 +1760,7 @@ func (x *AnnouncementAudienceCondition_HasMobilePushDevice) String() string {
 func (*AnnouncementAudienceCondition_HasMobilePushDevice) ProtoMessage() {}
 
 func (x *AnnouncementAudienceCondition_HasMobilePushDevice) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_announcement_proto_msgTypes[23]
+	mi := &file_publira_admin_v1_announcement_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1743,7 +1841,12 @@ const file_publira_admin_v1_announcement_proto_rawDesc = "" +
 	"\rannouncements\x18\x01 \x03(\v2#.publira.admin.v1.AdminAnnouncementR\rannouncements\x12%\n" +
 	"\x0eprevious_token\x18\x02 \x01(\tR\rpreviousToken\x12\x1d\n" +
 	"\n" +
-	"next_token\x18\x03 \x01(\tR\tnextToken\"\xec\x03\n" +
+	"next_token\x18\x03 \x01(\tR\tnextToken\"z\n" +
+	"\x16GetAnnouncementRequest\x127\n" +
+	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12'\n" +
+	"\x0fannouncement_id\x18\x02 \x01(\tR\x0eannouncementId\"b\n" +
+	"\x17GetAnnouncementResponse\x12G\n" +
+	"\fannouncement\x18\x01 \x01(\v2#.publira.admin.v1.AdminAnnouncementR\fannouncement\"\xec\x03\n" +
 	"\x19CreateAnnouncementRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12M\n" +
 	"\ftranslations\x18\t \x03(\v2).publira.admin.v1.AnnouncementTranslationR\ftranslations\x12\x19\n" +
@@ -1790,9 +1893,10 @@ const file_publira_admin_v1_announcement_proto_rawDesc = "" +
 	"\x11SubscriptionState\x12\"\n" +
 	"\x1eSUBSCRIPTION_STATE_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19SUBSCRIPTION_STATE_ACTIVE\x10\x01\x12\x1c\n" +
-	"\x18SUBSCRIPTION_STATE_ENDED\x10\x022\xdc\x05\n" +
+	"\x18SUBSCRIPTION_STATE_ENDED\x10\x022\xc6\x06\n" +
 	"\x18AdminAnnouncementService\x12n\n" +
-	"\x11ListAnnouncements\x12*.publira.admin.v1.ListAnnouncementsRequest\x1a+.publira.admin.v1.ListAnnouncementsResponse\"\x00\x12q\n" +
+	"\x11ListAnnouncements\x12*.publira.admin.v1.ListAnnouncementsRequest\x1a+.publira.admin.v1.ListAnnouncementsResponse\"\x00\x12h\n" +
+	"\x0fGetAnnouncement\x12(.publira.admin.v1.GetAnnouncementRequest\x1a).publira.admin.v1.GetAnnouncementResponse\"\x00\x12q\n" +
 	"\x12CreateAnnouncement\x12+.publira.admin.v1.CreateAnnouncementRequest\x1a,.publira.admin.v1.CreateAnnouncementResponse\"\x00\x12q\n" +
 	"\x12UpdateAnnouncement\x12+.publira.admin.v1.UpdateAnnouncementRequest\x1a,.publira.admin.v1.UpdateAnnouncementResponse\"\x00\x12q\n" +
 	"\x12DeleteAnnouncement\x12+.publira.admin.v1.DeleteAnnouncementRequest\x1a,.publira.admin.v1.DeleteAnnouncementResponse\"\x00\x12n\n" +
@@ -1812,7 +1916,7 @@ func file_publira_admin_v1_announcement_proto_rawDescGZIP() []byte {
 }
 
 var file_publira_admin_v1_announcement_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_publira_admin_v1_announcement_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
+var file_publira_admin_v1_announcement_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
 var file_publira_admin_v1_announcement_proto_goTypes = []any{
 	(AnnouncementDelivery)(0),                                 // 0: publira.admin.v1.AnnouncementDelivery
 	(SubscriptionState)(0),                                    // 1: publira.admin.v1.SubscriptionState
@@ -1822,73 +1926,79 @@ var file_publira_admin_v1_announcement_proto_goTypes = []any{
 	(*AdminAnnouncement)(nil),                                 // 5: publira.admin.v1.AdminAnnouncement
 	(*ListAnnouncementsRequest)(nil),                          // 6: publira.admin.v1.ListAnnouncementsRequest
 	(*ListAnnouncementsResponse)(nil),                         // 7: publira.admin.v1.ListAnnouncementsResponse
-	(*CreateAnnouncementRequest)(nil),                         // 8: publira.admin.v1.CreateAnnouncementRequest
-	(*CreateAnnouncementResponse)(nil),                        // 9: publira.admin.v1.CreateAnnouncementResponse
-	(*UpdateAnnouncementRequest)(nil),                         // 10: publira.admin.v1.UpdateAnnouncementRequest
-	(*UpdateAnnouncementResponse)(nil),                        // 11: publira.admin.v1.UpdateAnnouncementResponse
-	(*DeleteAnnouncementRequest)(nil),                         // 12: publira.admin.v1.DeleteAnnouncementRequest
-	(*DeleteAnnouncementResponse)(nil),                        // 13: publira.admin.v1.DeleteAnnouncementResponse
-	(*UnpinAnnouncementRequest)(nil),                          // 14: publira.admin.v1.UnpinAnnouncementRequest
-	(*UnpinAnnouncementResponse)(nil),                         // 15: publira.admin.v1.UnpinAnnouncementResponse
-	(*CountAnnouncementAudienceRequest)(nil),                  // 16: publira.admin.v1.CountAnnouncementAudienceRequest
-	(*CountAnnouncementAudienceResponse)(nil),                 // 17: publira.admin.v1.CountAnnouncementAudienceResponse
-	(*AnnouncementAudienceCondition_FollowsSeries)(nil),       // 18: publira.admin.v1.AnnouncementAudienceCondition.FollowsSeries
-	(*AnnouncementAudienceCondition_BoughtSeriesEpisode)(nil), // 19: publira.admin.v1.AnnouncementAudienceCondition.BoughtSeriesEpisode
-	(*AnnouncementAudienceCondition_Subscription)(nil),        // 20: publira.admin.v1.AnnouncementAudienceCondition.Subscription
-	(*AnnouncementAudienceCondition_NeverPurchased)(nil),      // 21: publira.admin.v1.AnnouncementAudienceCondition.NeverPurchased
-	(*AnnouncementAudienceCondition_LastReadDaysAgo)(nil),     // 22: publira.admin.v1.AnnouncementAudienceCondition.LastReadDaysAgo
-	(*AnnouncementAudienceCondition_SignedUpWithinDays)(nil),  // 23: publira.admin.v1.AnnouncementAudienceCondition.SignedUpWithinDays
-	(*AnnouncementAudienceCondition_Locale)(nil),              // 24: publira.admin.v1.AnnouncementAudienceCondition.Locale
-	(*AnnouncementAudienceCondition_HasMobilePushDevice)(nil), // 25: publira.admin.v1.AnnouncementAudienceCondition.HasMobilePushDevice
-	(*v1.TenantContext)(nil),                                  // 26: publira.types.v1.TenantContext
+	(*GetAnnouncementRequest)(nil),                            // 8: publira.admin.v1.GetAnnouncementRequest
+	(*GetAnnouncementResponse)(nil),                           // 9: publira.admin.v1.GetAnnouncementResponse
+	(*CreateAnnouncementRequest)(nil),                         // 10: publira.admin.v1.CreateAnnouncementRequest
+	(*CreateAnnouncementResponse)(nil),                        // 11: publira.admin.v1.CreateAnnouncementResponse
+	(*UpdateAnnouncementRequest)(nil),                         // 12: publira.admin.v1.UpdateAnnouncementRequest
+	(*UpdateAnnouncementResponse)(nil),                        // 13: publira.admin.v1.UpdateAnnouncementResponse
+	(*DeleteAnnouncementRequest)(nil),                         // 14: publira.admin.v1.DeleteAnnouncementRequest
+	(*DeleteAnnouncementResponse)(nil),                        // 15: publira.admin.v1.DeleteAnnouncementResponse
+	(*UnpinAnnouncementRequest)(nil),                          // 16: publira.admin.v1.UnpinAnnouncementRequest
+	(*UnpinAnnouncementResponse)(nil),                         // 17: publira.admin.v1.UnpinAnnouncementResponse
+	(*CountAnnouncementAudienceRequest)(nil),                  // 18: publira.admin.v1.CountAnnouncementAudienceRequest
+	(*CountAnnouncementAudienceResponse)(nil),                 // 19: publira.admin.v1.CountAnnouncementAudienceResponse
+	(*AnnouncementAudienceCondition_FollowsSeries)(nil),       // 20: publira.admin.v1.AnnouncementAudienceCondition.FollowsSeries
+	(*AnnouncementAudienceCondition_BoughtSeriesEpisode)(nil), // 21: publira.admin.v1.AnnouncementAudienceCondition.BoughtSeriesEpisode
+	(*AnnouncementAudienceCondition_Subscription)(nil),        // 22: publira.admin.v1.AnnouncementAudienceCondition.Subscription
+	(*AnnouncementAudienceCondition_NeverPurchased)(nil),      // 23: publira.admin.v1.AnnouncementAudienceCondition.NeverPurchased
+	(*AnnouncementAudienceCondition_LastReadDaysAgo)(nil),     // 24: publira.admin.v1.AnnouncementAudienceCondition.LastReadDaysAgo
+	(*AnnouncementAudienceCondition_SignedUpWithinDays)(nil),  // 25: publira.admin.v1.AnnouncementAudienceCondition.SignedUpWithinDays
+	(*AnnouncementAudienceCondition_Locale)(nil),              // 26: publira.admin.v1.AnnouncementAudienceCondition.Locale
+	(*AnnouncementAudienceCondition_HasMobilePushDevice)(nil), // 27: publira.admin.v1.AnnouncementAudienceCondition.HasMobilePushDevice
+	(*v1.TenantContext)(nil),                                  // 28: publira.types.v1.TenantContext
 }
 var file_publira_admin_v1_announcement_proto_depIdxs = []int32{
 	4,  // 0: publira.admin.v1.AnnouncementAudience.conditions:type_name -> publira.admin.v1.AnnouncementAudienceCondition
-	18, // 1: publira.admin.v1.AnnouncementAudienceCondition.follows_series:type_name -> publira.admin.v1.AnnouncementAudienceCondition.FollowsSeries
-	19, // 2: publira.admin.v1.AnnouncementAudienceCondition.bought_series_episode:type_name -> publira.admin.v1.AnnouncementAudienceCondition.BoughtSeriesEpisode
-	20, // 3: publira.admin.v1.AnnouncementAudienceCondition.subscription:type_name -> publira.admin.v1.AnnouncementAudienceCondition.Subscription
-	21, // 4: publira.admin.v1.AnnouncementAudienceCondition.never_purchased:type_name -> publira.admin.v1.AnnouncementAudienceCondition.NeverPurchased
-	22, // 5: publira.admin.v1.AnnouncementAudienceCondition.last_read_days_ago:type_name -> publira.admin.v1.AnnouncementAudienceCondition.LastReadDaysAgo
-	23, // 6: publira.admin.v1.AnnouncementAudienceCondition.signed_up_within_days:type_name -> publira.admin.v1.AnnouncementAudienceCondition.SignedUpWithinDays
-	24, // 7: publira.admin.v1.AnnouncementAudienceCondition.locale:type_name -> publira.admin.v1.AnnouncementAudienceCondition.Locale
-	25, // 8: publira.admin.v1.AnnouncementAudienceCondition.has_mobile_push_device:type_name -> publira.admin.v1.AnnouncementAudienceCondition.HasMobilePushDevice
+	20, // 1: publira.admin.v1.AnnouncementAudienceCondition.follows_series:type_name -> publira.admin.v1.AnnouncementAudienceCondition.FollowsSeries
+	21, // 2: publira.admin.v1.AnnouncementAudienceCondition.bought_series_episode:type_name -> publira.admin.v1.AnnouncementAudienceCondition.BoughtSeriesEpisode
+	22, // 3: publira.admin.v1.AnnouncementAudienceCondition.subscription:type_name -> publira.admin.v1.AnnouncementAudienceCondition.Subscription
+	23, // 4: publira.admin.v1.AnnouncementAudienceCondition.never_purchased:type_name -> publira.admin.v1.AnnouncementAudienceCondition.NeverPurchased
+	24, // 5: publira.admin.v1.AnnouncementAudienceCondition.last_read_days_ago:type_name -> publira.admin.v1.AnnouncementAudienceCondition.LastReadDaysAgo
+	25, // 6: publira.admin.v1.AnnouncementAudienceCondition.signed_up_within_days:type_name -> publira.admin.v1.AnnouncementAudienceCondition.SignedUpWithinDays
+	26, // 7: publira.admin.v1.AnnouncementAudienceCondition.locale:type_name -> publira.admin.v1.AnnouncementAudienceCondition.Locale
+	27, // 8: publira.admin.v1.AnnouncementAudienceCondition.has_mobile_push_device:type_name -> publira.admin.v1.AnnouncementAudienceCondition.HasMobilePushDevice
 	2,  // 9: publira.admin.v1.AdminAnnouncement.translations:type_name -> publira.admin.v1.AnnouncementTranslation
 	0,  // 10: publira.admin.v1.AdminAnnouncement.delivery:type_name -> publira.admin.v1.AnnouncementDelivery
 	3,  // 11: publira.admin.v1.AdminAnnouncement.audience:type_name -> publira.admin.v1.AnnouncementAudience
-	26, // 12: publira.admin.v1.ListAnnouncementsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	28, // 12: publira.admin.v1.ListAnnouncementsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	5,  // 13: publira.admin.v1.ListAnnouncementsResponse.announcements:type_name -> publira.admin.v1.AdminAnnouncement
-	26, // 14: publira.admin.v1.CreateAnnouncementRequest.tenant:type_name -> publira.types.v1.TenantContext
-	2,  // 15: publira.admin.v1.CreateAnnouncementRequest.translations:type_name -> publira.admin.v1.AnnouncementTranslation
-	0,  // 16: publira.admin.v1.CreateAnnouncementRequest.delivery:type_name -> publira.admin.v1.AnnouncementDelivery
-	3,  // 17: publira.admin.v1.CreateAnnouncementRequest.audience:type_name -> publira.admin.v1.AnnouncementAudience
-	5,  // 18: publira.admin.v1.CreateAnnouncementResponse.announcement:type_name -> publira.admin.v1.AdminAnnouncement
-	26, // 19: publira.admin.v1.UpdateAnnouncementRequest.tenant:type_name -> publira.types.v1.TenantContext
-	2,  // 20: publira.admin.v1.UpdateAnnouncementRequest.translations:type_name -> publira.admin.v1.AnnouncementTranslation
-	0,  // 21: publira.admin.v1.UpdateAnnouncementRequest.delivery:type_name -> publira.admin.v1.AnnouncementDelivery
-	3,  // 22: publira.admin.v1.UpdateAnnouncementRequest.audience:type_name -> publira.admin.v1.AnnouncementAudience
-	5,  // 23: publira.admin.v1.UpdateAnnouncementResponse.announcement:type_name -> publira.admin.v1.AdminAnnouncement
-	26, // 24: publira.admin.v1.DeleteAnnouncementRequest.tenant:type_name -> publira.types.v1.TenantContext
-	26, // 25: publira.admin.v1.UnpinAnnouncementRequest.tenant:type_name -> publira.types.v1.TenantContext
-	26, // 26: publira.admin.v1.CountAnnouncementAudienceRequest.tenant:type_name -> publira.types.v1.TenantContext
-	3,  // 27: publira.admin.v1.CountAnnouncementAudienceRequest.audience:type_name -> publira.admin.v1.AnnouncementAudience
-	1,  // 28: publira.admin.v1.AnnouncementAudienceCondition.Subscription.state:type_name -> publira.admin.v1.SubscriptionState
-	6,  // 29: publira.admin.v1.AdminAnnouncementService.ListAnnouncements:input_type -> publira.admin.v1.ListAnnouncementsRequest
-	8,  // 30: publira.admin.v1.AdminAnnouncementService.CreateAnnouncement:input_type -> publira.admin.v1.CreateAnnouncementRequest
-	10, // 31: publira.admin.v1.AdminAnnouncementService.UpdateAnnouncement:input_type -> publira.admin.v1.UpdateAnnouncementRequest
-	12, // 32: publira.admin.v1.AdminAnnouncementService.DeleteAnnouncement:input_type -> publira.admin.v1.DeleteAnnouncementRequest
-	14, // 33: publira.admin.v1.AdminAnnouncementService.UnpinAnnouncement:input_type -> publira.admin.v1.UnpinAnnouncementRequest
-	16, // 34: publira.admin.v1.AdminAnnouncementService.CountAnnouncementAudience:input_type -> publira.admin.v1.CountAnnouncementAudienceRequest
-	7,  // 35: publira.admin.v1.AdminAnnouncementService.ListAnnouncements:output_type -> publira.admin.v1.ListAnnouncementsResponse
-	9,  // 36: publira.admin.v1.AdminAnnouncementService.CreateAnnouncement:output_type -> publira.admin.v1.CreateAnnouncementResponse
-	11, // 37: publira.admin.v1.AdminAnnouncementService.UpdateAnnouncement:output_type -> publira.admin.v1.UpdateAnnouncementResponse
-	13, // 38: publira.admin.v1.AdminAnnouncementService.DeleteAnnouncement:output_type -> publira.admin.v1.DeleteAnnouncementResponse
-	15, // 39: publira.admin.v1.AdminAnnouncementService.UnpinAnnouncement:output_type -> publira.admin.v1.UnpinAnnouncementResponse
-	17, // 40: publira.admin.v1.AdminAnnouncementService.CountAnnouncementAudience:output_type -> publira.admin.v1.CountAnnouncementAudienceResponse
-	35, // [35:41] is the sub-list for method output_type
-	29, // [29:35] is the sub-list for method input_type
-	29, // [29:29] is the sub-list for extension type_name
-	29, // [29:29] is the sub-list for extension extendee
-	0,  // [0:29] is the sub-list for field type_name
+	28, // 14: publira.admin.v1.GetAnnouncementRequest.tenant:type_name -> publira.types.v1.TenantContext
+	5,  // 15: publira.admin.v1.GetAnnouncementResponse.announcement:type_name -> publira.admin.v1.AdminAnnouncement
+	28, // 16: publira.admin.v1.CreateAnnouncementRequest.tenant:type_name -> publira.types.v1.TenantContext
+	2,  // 17: publira.admin.v1.CreateAnnouncementRequest.translations:type_name -> publira.admin.v1.AnnouncementTranslation
+	0,  // 18: publira.admin.v1.CreateAnnouncementRequest.delivery:type_name -> publira.admin.v1.AnnouncementDelivery
+	3,  // 19: publira.admin.v1.CreateAnnouncementRequest.audience:type_name -> publira.admin.v1.AnnouncementAudience
+	5,  // 20: publira.admin.v1.CreateAnnouncementResponse.announcement:type_name -> publira.admin.v1.AdminAnnouncement
+	28, // 21: publira.admin.v1.UpdateAnnouncementRequest.tenant:type_name -> publira.types.v1.TenantContext
+	2,  // 22: publira.admin.v1.UpdateAnnouncementRequest.translations:type_name -> publira.admin.v1.AnnouncementTranslation
+	0,  // 23: publira.admin.v1.UpdateAnnouncementRequest.delivery:type_name -> publira.admin.v1.AnnouncementDelivery
+	3,  // 24: publira.admin.v1.UpdateAnnouncementRequest.audience:type_name -> publira.admin.v1.AnnouncementAudience
+	5,  // 25: publira.admin.v1.UpdateAnnouncementResponse.announcement:type_name -> publira.admin.v1.AdminAnnouncement
+	28, // 26: publira.admin.v1.DeleteAnnouncementRequest.tenant:type_name -> publira.types.v1.TenantContext
+	28, // 27: publira.admin.v1.UnpinAnnouncementRequest.tenant:type_name -> publira.types.v1.TenantContext
+	28, // 28: publira.admin.v1.CountAnnouncementAudienceRequest.tenant:type_name -> publira.types.v1.TenantContext
+	3,  // 29: publira.admin.v1.CountAnnouncementAudienceRequest.audience:type_name -> publira.admin.v1.AnnouncementAudience
+	1,  // 30: publira.admin.v1.AnnouncementAudienceCondition.Subscription.state:type_name -> publira.admin.v1.SubscriptionState
+	6,  // 31: publira.admin.v1.AdminAnnouncementService.ListAnnouncements:input_type -> publira.admin.v1.ListAnnouncementsRequest
+	8,  // 32: publira.admin.v1.AdminAnnouncementService.GetAnnouncement:input_type -> publira.admin.v1.GetAnnouncementRequest
+	10, // 33: publira.admin.v1.AdminAnnouncementService.CreateAnnouncement:input_type -> publira.admin.v1.CreateAnnouncementRequest
+	12, // 34: publira.admin.v1.AdminAnnouncementService.UpdateAnnouncement:input_type -> publira.admin.v1.UpdateAnnouncementRequest
+	14, // 35: publira.admin.v1.AdminAnnouncementService.DeleteAnnouncement:input_type -> publira.admin.v1.DeleteAnnouncementRequest
+	16, // 36: publira.admin.v1.AdminAnnouncementService.UnpinAnnouncement:input_type -> publira.admin.v1.UnpinAnnouncementRequest
+	18, // 37: publira.admin.v1.AdminAnnouncementService.CountAnnouncementAudience:input_type -> publira.admin.v1.CountAnnouncementAudienceRequest
+	7,  // 38: publira.admin.v1.AdminAnnouncementService.ListAnnouncements:output_type -> publira.admin.v1.ListAnnouncementsResponse
+	9,  // 39: publira.admin.v1.AdminAnnouncementService.GetAnnouncement:output_type -> publira.admin.v1.GetAnnouncementResponse
+	11, // 40: publira.admin.v1.AdminAnnouncementService.CreateAnnouncement:output_type -> publira.admin.v1.CreateAnnouncementResponse
+	13, // 41: publira.admin.v1.AdminAnnouncementService.UpdateAnnouncement:output_type -> publira.admin.v1.UpdateAnnouncementResponse
+	15, // 42: publira.admin.v1.AdminAnnouncementService.DeleteAnnouncement:output_type -> publira.admin.v1.DeleteAnnouncementResponse
+	17, // 43: publira.admin.v1.AdminAnnouncementService.UnpinAnnouncement:output_type -> publira.admin.v1.UnpinAnnouncementResponse
+	19, // 44: publira.admin.v1.AdminAnnouncementService.CountAnnouncementAudience:output_type -> publira.admin.v1.CountAnnouncementAudienceResponse
+	38, // [38:45] is the sub-list for method output_type
+	31, // [31:38] is the sub-list for method input_type
+	31, // [31:31] is the sub-list for extension type_name
+	31, // [31:31] is the sub-list for extension extendee
+	0,  // [0:31] is the sub-list for field type_name
 }
 
 func init() { file_publira_admin_v1_announcement_proto_init() }
@@ -1912,7 +2022,7 @@ func file_publira_admin_v1_announcement_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_publira_admin_v1_announcement_proto_rawDesc), len(file_publira_admin_v1_announcement_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   24,
+			NumMessages:   26,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

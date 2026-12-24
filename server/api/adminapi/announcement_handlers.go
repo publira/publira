@@ -283,6 +283,28 @@ func (s *adminServer) announcementTranslationsOf(
 	return byAnnouncement, nil
 }
 
+// adminAnnouncementsOf answers rows as the console reads them, in their order,
+// with every translation and the audience of each.
+func (s *adminServer) adminAnnouncementsOf(
+	ctx context.Context,
+	tenantID uuid.UUID,
+	rows []dbmodels.ListAnnouncementsForTenantDescRow,
+) ([]*publiraadminv1.AdminAnnouncement, error) {
+	translations, err := s.announcementTranslationsOf(ctx, tenantID, rows)
+	if err != nil {
+		return nil, s.internalDBError(ctx, "failed to list announcement translations", err, "tenant_id", tenantID.String())
+	}
+	audiences, err := s.announcementAudiencesOf(ctx, tenantID, rows)
+	if err != nil {
+		return nil, s.internalDBError(ctx, "failed to list announcement audiences", err, "tenant_id", tenantID.String())
+	}
+	items := make([]*publiraadminv1.AdminAnnouncement, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, mapAdminAnnouncement(row, translations[row.ID], audiences[row.ID]))
+	}
+	return items, nil
+}
+
 func (s *adminServer) ListAnnouncements(
 	ctx context.Context,
 	req *publiraadminv1.ListAnnouncementsRequest,
@@ -313,18 +335,9 @@ func (s *adminServer) ListAnnouncements(
 		return nil, s.internalDBError(ctx, "failed to list announcements", err, "tenant_id", tenant.ID.String())
 	}
 	rows, hasMore := pagination.Page(rows, limit, cursor.Direction)
-	translations, err := s.announcementTranslationsOf(ctx, tenant.ID, rows)
+	items, err := s.adminAnnouncementsOf(ctx, tenant.ID, rows)
 	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to list announcement translations", err, "tenant_id", tenant.ID.String())
-	}
-	audiences, err := s.announcementAudiencesOf(ctx, tenant.ID, rows)
-	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to list announcement audiences", err, "tenant_id", tenant.ID.String())
-	}
-
-	items := make([]*publiraadminv1.AdminAnnouncement, 0, len(rows))
-	for _, row := range rows {
-		items = append(items, mapAdminAnnouncement(row, translations[row.ID], audiences[row.ID]))
+		return nil, err
 	}
 
 	res := &publiraadminv1.ListAnnouncementsResponse{Announcements: items}
@@ -347,6 +360,42 @@ func (s *adminServer) ListAnnouncements(
 	}
 
 	return res, nil
+}
+
+// GetAnnouncement answers one announcement as ListAnnouncements lists it.
+func (s *adminServer) GetAnnouncement(
+	ctx context.Context,
+	req *publiraadminv1.GetAnnouncementRequest,
+) (*publiraadminv1.GetAnnouncementResponse, error) {
+	tenant, err := s.tenantByContext(ctx, req.Tenant)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := s.requireTenantAuditor(ctx); err != nil {
+		return nil, err
+	}
+
+	announcementID, parseErr := uuid.Parse(strings.TrimSpace(req.AnnouncementId))
+	if parseErr != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "announcement_id is invalid")
+	}
+	row, err := s.queriesFor(ctx).GetAnnouncementByIDForTenant(ctx, dbmodels.GetAnnouncementByIDForTenantParams{
+		ID:       announcementID,
+		TenantID: tenant.ID,
+	})
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, connect.NewError(connect.CodeNotFound, "announcement not found")
+		}
+		return nil, s.internalDBError(ctx, "failed to read announcement", err, "tenant_id", tenant.ID.String(), "announcement_id", announcementID.String())
+	}
+	items, err := s.adminAnnouncementsOf(ctx, tenant.ID, []dbmodels.ListAnnouncementsForTenantDescRow{
+		dbmodels.ListAnnouncementsForTenantDescRow(row),
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &publiraadminv1.GetAnnouncementResponse{Announcement: items[0]}, nil
 }
 
 func (s *adminServer) CreateAnnouncement(
