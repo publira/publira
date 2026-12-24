@@ -20,7 +20,7 @@ test.describe("a restored install", () => {
     // Newest first, so the first page shows the seed's last series, which the
     // restored rows hold too.
     await expect(
-      page.getByRole("cell", { name: /^Seed Series \d{3}$/u }).first()
+      page.getByRole("cell", { name: /^Seed Series \d{3}\b/u }).first()
     ).toBeVisible();
   });
 
