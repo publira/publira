@@ -1,5 +1,6 @@
 import type { Locale } from "@publira/i18n";
 import { LinkButton } from "@publira/ui-components/button";
+import { FormMessage } from "@publira/ui-components/form-message";
 import {
   Skeleton,
   SkeletonButton,
@@ -12,11 +13,14 @@ import { Suspense } from "react";
 
 import { Message } from "#components/message";
 import * as Sortable from "#components/sortable-list";
+import { campaignBannerNameIssue } from "#lib/campaign-banner-name";
+import type { CampaignBannerNameIssue } from "#lib/campaign-banner-name";
 import { campaignBannerStatus } from "#lib/campaign-banner-schedule";
 import { getMessages } from "#lib/get-messages";
 
 import type { CampaignBannerListItem } from "../campaign-banner-types";
 import { CampaignBannerDeleteButton } from "./campaign-banner-delete-button";
+import { CampaignBannerNameIssueMessage } from "./campaign-banner-name-issue";
 import { CampaignBannerSortableList } from "./campaign-banner-sortable-list";
 import { CampaignBannerStatusChip } from "./campaign-banner-status";
 
@@ -102,24 +106,29 @@ const CampaignBannerThumbnail = ({
  * What a reader sees of the banner, read off the row: the image, what it says
  * and where it links, when it shows in the tenant's zone, and whether it is
  * showing now. A banner nobody has described is headed by its link instead.
+ * Under them, what is wrong with the name a screen reader announces it by.
  */
 const CampaignBannerSummary = ({
   banner,
   locale,
+  nameIssue,
   now,
   timeZone,
 }: {
   banner: CampaignBannerListItem;
   locale: Locale;
+  nameIssue: CampaignBannerNameIssue | null;
   now: Temporal.Instant;
   timeZone: string;
 }) => (
   <div className="flex min-w-0 flex-1 items-start gap-3">
     <CampaignBannerThumbnail banner={banner} />
     <div className="grid min-w-0 gap-1">
-      <p className="truncate text-sm font-medium">
-        {banner.altText || banner.linkUrl}
-      </p>
+      {banner.altText ? (
+        <p className="text-sm font-medium wrap-anywhere">{banner.altText}</p>
+      ) : (
+        <p className="truncate text-sm font-medium">{banner.linkUrl}</p>
+      )}
       {banner.altText ? (
         <p className="truncate text-sm text-muted-foreground">
           {banner.linkUrl}
@@ -140,6 +149,11 @@ const CampaignBannerSummary = ({
       <div>
         <CampaignBannerStatusChip status={campaignBannerStatus(banner, now)} />
       </div>
+      {nameIssue ? (
+        <FormMessage className="wrap-anywhere" variant="warning">
+          <CampaignBannerNameIssueMessage issue={nameIssue} />
+        </FormMessage>
+      ) : null}
     </div>
   </div>
 );
@@ -147,12 +161,14 @@ const CampaignBannerSummary = ({
 const CampaignBannerRow = ({
   banner,
   locale,
+  nameIssue,
   now,
   tenantId,
   timeZone,
 }: {
   banner: CampaignBannerListItem;
   locale: Locale;
+  nameIssue: CampaignBannerNameIssue | null;
   now: Temporal.Instant;
   tenantId: string;
   timeZone: string;
@@ -180,6 +196,7 @@ const CampaignBannerRow = ({
     <CampaignBannerSummary
       banner={banner}
       locale={locale}
+      nameIssue={nameIssue}
       now={now}
       timeZone={timeZone}
     />
@@ -207,11 +224,13 @@ const CampaignBannerRow = ({
 const ReadOnlyCampaignBannerRow = ({
   banner,
   locale,
+  nameIssue,
   now,
   timeZone,
 }: {
   banner: CampaignBannerListItem;
   locale: Locale;
+  nameIssue: CampaignBannerNameIssue | null;
   now: Temporal.Instant;
   timeZone: string;
 }) => (
@@ -219,6 +238,7 @@ const ReadOnlyCampaignBannerRow = ({
     <CampaignBannerSummary
       banner={banner}
       locale={locale}
+      nameIssue={nameIssue}
       now={now}
       timeZone={timeZone}
     />
@@ -253,6 +273,7 @@ export const CampaignBannerList = ({
           <CampaignBannerRow
             banner={banner}
             locale={locale}
+            nameIssue={campaignBannerNameIssue(banner, banners, now)}
             now={now}
             tenantId={tenantId}
             timeZone={timeZone}
@@ -269,6 +290,7 @@ export const CampaignBannerList = ({
           banner={banner}
           key={banner.id}
           locale={locale}
+          nameIssue={campaignBannerNameIssue(banner, banners, now)}
           now={now}
           timeZone={timeZone}
         />

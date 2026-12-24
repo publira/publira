@@ -928,6 +928,8 @@
         "ended": "게재 종료",
         "unpublished": "비공개"
       },
+      "name_missing": "대체 텍스트가 없어 스크린 리더가 이 배너를 어디로 연결되는지 알 수 없는 일반적인 이름으로 읽어 줍니다.",
+      "name_repeated": "{$link}(으)로 연결되는 배너와 대체 텍스트가 같고 게재 기간도 겹칩니다. 스크린 리더를 사용하는 독자는 두 배너를 구별할 수 없습니다.",
       "image_alt": "{$link}(으)로 연결되는 배너",
       "reorder_action": "{$link}(으)로 연결되는 배너 순서 변경",
       "reorder_action_named": "배너 “{$name}” 순서 변경",

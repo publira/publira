@@ -928,6 +928,8 @@
         "ended": "已結束",
         "unpublished": "未發布"
       },
+      "name_missing": "此橫幅沒有替代文字，螢幕閱讀器只會以通用名稱朗讀它，讀者無從得知它連結到哪裡。",
+      "name_repeated": "此橫幅與連結到{$link}的橫幅替代文字相同，且刊登期間重疊。使用螢幕閱讀器的讀者無法區分這兩個橫幅。",
       "image_alt": "連結到{$link}的橫幅",
       "reorder_action": "調整連結到{$link}的橫幅的順序",
       "reorder_action_named": "調整橫幅「{$name}」的順序",
