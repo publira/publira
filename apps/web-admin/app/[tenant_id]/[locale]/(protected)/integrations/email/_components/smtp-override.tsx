@@ -12,11 +12,9 @@ import type { TenantEmailSettingsFormState } from "../email-types";
 type SavedSettingsState = NonNullable<TenantEmailSettingsFormState>;
 
 interface SmtpOverrideContextValue {
-  canEdit: boolean;
-  /** Whether the SMTP fields can be edited: the override is on for an admin. */
-  interactive: boolean;
-  setEnabled: (enabled: boolean) => void;
+  /** Whether the override is on, which is what opens the SMTP fields. */
   enabled: boolean;
+  setEnabled: (enabled: boolean) => void;
 }
 
 const SmtpOverrideContext = createContext<SmtpOverrideContextValue | null>(
@@ -39,25 +37,15 @@ const useSmtpOverrideState = () => {
  * with what the server confirmed.
  */
 const SmtpOverride = ({
-  canEdit,
   children,
   initialEnabled,
 }: {
-  canEdit: boolean;
   children: ReactNode;
   initialEnabled: boolean;
 }) => {
   const [enabled, setEnabled] = useState(initialEnabled);
 
-  const context = useMemo(
-    () => ({
-      canEdit,
-      enabled,
-      setEnabled,
-      interactive: canEdit && enabled,
-    }),
-    [canEdit, enabled]
-  );
+  const context = useMemo(() => ({ enabled, setEnabled }), [enabled]);
 
   ActionForm.useSettled<SavedSettingsState>((settled) => {
     if (settled?.ok) {
@@ -70,13 +58,12 @@ const SmtpOverride = ({
 
 /** The checkbox the form posts as `smtp_override_enabled`, with `children` beside it. */
 const SmtpOverrideCheckbox = ({ children }: { children: ReactNode }) => {
-  const { canEdit, enabled, setEnabled } = useSmtpOverrideState();
+  const { enabled, setEnabled } = useSmtpOverrideState();
 
   return (
     <label className="inline-flex items-center gap-2 text-sm text-foreground">
       <Checkbox
         checked={enabled}
-        disabled={!canEdit}
         name="smtp_override_enabled"
         onCheckedChange={setEnabled}
       />
@@ -93,10 +80,10 @@ const SmtpOverrideFieldset = ({
   children: ReactNode;
   className?: string;
 }) => {
-  const { interactive } = useSmtpOverrideState();
+  const { enabled } = useSmtpOverrideState();
 
   return (
-    <Fieldset className={className} disabled={!interactive}>
+    <Fieldset className={className} disabled={!enabled}>
       {children}
     </Fieldset>
   );
@@ -104,9 +91,9 @@ const SmtpOverrideFieldset = ({
 
 /** An SMTP field's label, marked required while the fields are open. */
 const SmtpOverrideSettingLabel = ({ children }: { children: ReactNode }) => {
-  const { interactive } = useSmtpOverrideState();
+  const { enabled } = useSmtpOverrideState();
 
-  return <Field.Label required={interactive}>{children}</Field.Label>;
+  return <Field.Label required={enabled}>{children}</Field.Label>;
 };
 
 export {

@@ -59,7 +59,6 @@ const renderForm = (
   render(
     <AdminLocaleTestProvider locale="en">
       <TenantTipSettingsForm
-        canEdit
         currency="JPY"
         initialSettings={{ amounts: [100, 300, 1000], enabled: true }}
         tenantId="TENANT001"

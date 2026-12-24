@@ -11,7 +11,7 @@ import { Suspense } from "react";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
-import { getAdminCurrentUser, isTenantAdminRole } from "#lib/admin-auth";
+import { TenantAdminFieldset } from "#components/tenant-role-gate";
 import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
@@ -43,20 +43,14 @@ const AppLinksSkeleton = () => (
 const AppLinksSection = async () => {
   const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
 
-  const [result, currentUserResult] = await Promise.all([
-    getTenantMobileAppAssociation(tenantId, locale),
-    getAdminCurrentUser(tenantId),
-  ]);
+  const result = await getTenantMobileAppAssociation(tenantId, locale);
 
-  await redirectToLoginIfSessionRejected(result, currentUserResult);
+  await redirectToLoginIfSessionRejected(result);
 
   return (
     <AppLinksForm
       action={updateAppLinksAction}
       association={result.ok ? result.association : undefined}
-      canEdit={isTenantAdminRole(
-        currentUserResult.ok ? currentUserResult.user.role : undefined
-      )}
       loadErrorMessage={result.ok ? undefined : result.message}
       tenantId={tenantId}
     />
@@ -95,7 +89,9 @@ const IntegrationsAppLinksPage = () => (
         }
       >
         <Suspense fallback={<AppLinksSkeleton />}>
-          <AppLinksSection />
+          <TenantAdminFieldset>
+            <AppLinksSection />
+          </TenantAdminFieldset>
         </Suspense>
       </SectionErrorBoundary>
     </ConsolePage.Content>

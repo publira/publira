@@ -104,6 +104,18 @@ const expectEditableEpisode = async (page: Page): Promise<void> => {
   await expect(page.getByRole("textbox", { name: "Title" })).toBeEnabled();
 };
 
+/** The app links are read by every role, and changed by an administrator alone. */
+const expectAppLinksReadOnly = async (page: Page): Promise<void> => {
+  await page.goto(adminUrl("/integrations/app-links"));
+  await expect(page.getByText(ADMIN_ONLY_NOTICE)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Save the app links" })
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("checkbox", { name: "Links open in the tenant's iOS app" })
+  ).toBeDisabled();
+};
+
 /**
  * What the console shows each tenant role: an auditor reads what an editor
  * reads and is offered none of its writes, an editor is offered the catalogue
@@ -210,6 +222,8 @@ test.describe("tenant roles in the console", () => {
       0
     );
 
+    await expectAppLinksReadOnly(page);
+
     // Nor is anything only an administrator may read.
     await expectNotFound(page, "/readers");
     await expectNotFound(page, "/integrations/google-tag");
@@ -244,6 +258,8 @@ test.describe("tenant roles in the console", () => {
     await expect(
       page.getByRole("button", { name: "Save the settings" })
     ).toBeDisabled();
+
+    await expectAppLinksReadOnly(page);
 
     await expectNotFound(page, "/audit-logs");
     // Nor a reader's page, where an administrator suspends a reader or removes

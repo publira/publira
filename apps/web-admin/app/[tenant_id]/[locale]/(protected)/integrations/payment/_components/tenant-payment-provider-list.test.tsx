@@ -175,7 +175,6 @@ describe("TenantPaymentProviderList", () => {
 
     render(
       <TenantPaymentProviderList
-        canEdit
         held={holding([])}
         locale="en"
         providers={registered}
@@ -228,7 +227,6 @@ describe("TenantPaymentProviderList", () => {
   it("shows a card per provider the tenant holds, and adds only the others, without deleting anything", () => {
     render(
       <TenantPaymentProviderList
-        canEdit
         held={holding([readyStripe])}
         locale="en"
         providers={registered}
@@ -260,12 +258,11 @@ describe("TenantPaymentProviderList", () => {
     expect(document.body.textContent).not.toContain("deletes the credentials");
   });
 
-  it("copies each provider's webhook URL for someone who is not a tenant admin", async () => {
+  it("copies each provider's webhook URL", async () => {
     const writeText = vi.fn(() => Promise.resolve());
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     render(
       <TenantPaymentProviderList
-        canEdit={false}
         held={holding([readyStripe])}
         locale="en"
         providers={registered}
@@ -290,7 +287,6 @@ describe("TenantPaymentProviderList", () => {
   it("offers no addition once the tenant holds every provider", () => {
     render(
       <TenantPaymentProviderList
-        canEdit
         held={holding([readyStripe, disabledPayjp])}
         locale="en"
         providers={registered}
@@ -305,7 +301,6 @@ describe("TenantPaymentProviderList", () => {
   it("names what each provider sells, plans only through the one that takes recurring payments", () => {
     render(
       <TenantPaymentProviderList
-        canEdit
         held={holding([readyStripe, disabledPayjp])}
         locale="en"
         providers={registered}
@@ -328,7 +323,6 @@ describe("TenantPaymentProviderList", () => {
   it("names the provider the plans go through on a second one that takes recurring payments", () => {
     render(
       <TenantPaymentProviderList
-        canEdit
         held={holding([
           readyStripe,
           {
@@ -357,7 +351,6 @@ describe("TenantPaymentProviderList", () => {
   it("offers only the currencies every provider the tenant sells through charges in", () => {
     render(
       <TenantPaymentProviderList
-        canEdit
         held={holding([readyStripe, disabledPayjp])}
         locale="en"
         providers={registered}
@@ -376,7 +369,6 @@ describe("TenantPaymentProviderList", () => {
   it("says why a provider cannot sell beside the others in the tenant's currency", () => {
     render(
       <TenantPaymentProviderList
-        canEdit
         held={holding([readyStripe], { currency: "USD", currencyLocked: true })}
         locale="en"
         providers={registered}
@@ -399,7 +391,6 @@ describe("TenantPaymentProviderList", () => {
 
     render(
       <TenantPaymentProviderList
-        canEdit
         held={holding([readyStripe, disabledPayjp])}
         locale="en"
         providers={registered}
@@ -437,7 +428,6 @@ describe("TenantPaymentProviderList", () => {
 
     render(
       <TenantPaymentProviderList
-        canEdit
         held={holding([readyStripe, disabledPayjp])}
         locale="en"
         providers={registered}
@@ -475,7 +465,6 @@ describe("TenantPaymentProviderList", () => {
 
     render(
       <TenantPaymentProviderList
-        canEdit
         held={holding([readyStripe, { ...disabledPayjp, retired: true }])}
         locale="en"
         providers={registered}
@@ -509,7 +498,6 @@ describe("TenantPaymentProviderList", () => {
 
     render(
       <TenantPaymentProviderList
-        canEdit
         held={holding([
           {
             enabled: true,
@@ -571,7 +559,6 @@ describe("TenantPaymentProviderList", () => {
 
     render(
       <TenantPaymentProviderList
-        canEdit
         held={holding([
           readyStripe,
           {
@@ -608,34 +595,9 @@ describe("TenantPaymentProviderList", () => {
     expect(formData?.get("retired")).toBe("1");
   });
 
-  it("stays read-only for someone who is not a tenant admin", () => {
-    render(
-      <TenantPaymentProviderList
-        canEdit={false}
-        held={holding([readyStripe])}
-        locale="en"
-        providers={registered}
-        tenantId="TENANT001"
-      />
-    );
-
-    expect(
-      screen.getByText(
-        "Only a tenant administrator can change this setting. You have read-only access."
-      )
-    ).toBeDefined();
-    expect(
-      within(card("Stripe")).queryByRole("button", { name: "Remove" })
-    ).toBeNull();
-    expect(
-      within(card("Stripe")).getByRole("button", { name: "Save" })
-    ).toHaveProperty("disabled", true);
-  });
-
   it("shows why the providers could not be read instead of a form", () => {
     render(
       <TenantPaymentProviderList
-        canEdit
         loadErrorMessage="Could not load the payment settings. Please try again later."
         locale="en"
         providers={registered}

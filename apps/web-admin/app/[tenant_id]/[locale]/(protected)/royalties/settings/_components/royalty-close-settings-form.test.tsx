@@ -76,7 +76,6 @@ describe("RoyaltyCloseSettingsForm", () => {
   it("offers no day while months are closed by hand", async () => {
     await renderCard(
       <RoyaltyCloseSettingsForm
-        canEdit
         initialPolicy={{ automaticSince: "", closeMode: "manual" }}
         tenantId="TENANT001"
       />
@@ -94,7 +93,6 @@ describe("RoyaltyCloseSettingsForm", () => {
   it("asks for the day once automatic closing is chosen", async () => {
     await renderCard(
       <RoyaltyCloseSettingsForm
-        canEdit
         initialPolicy={{ automaticSince: "", closeMode: "manual" }}
         tenantId="TENANT001"
       />
@@ -114,7 +112,6 @@ describe("RoyaltyCloseSettingsForm", () => {
   it("starts from the saved day in automatic mode", async () => {
     await renderCard(
       <RoyaltyCloseSettingsForm
-        canEdit
         initialPolicy={{
           autoCloseDay: 5,
           automaticSince: "2026-08-15T00:00:00Z",
@@ -133,7 +130,6 @@ describe("RoyaltyCloseSettingsForm", () => {
   it("explains what each mode does to the months still open", async () => {
     await renderCard(
       <RoyaltyCloseSettingsForm
-        canEdit
         initialPolicy={{ automaticSince: "", closeMode: "manual" }}
         tenantId="TENANT001"
       />
@@ -163,7 +159,6 @@ describe("RoyaltyCloseSettingsForm", () => {
 
     await renderCard(
       <RoyaltyCloseSettingsForm
-        canEdit
         initialPolicy={{ automaticSince: "", closeMode: "manual" }}
         tenantId="TENANT001"
       />
@@ -182,26 +177,9 @@ describe("RoyaltyCloseSettingsForm", () => {
     expect(save.current).toHaveBeenCalledTimes(1);
   });
 
-  it("stays read-only for someone who is not a tenant admin", async () => {
-    await renderCard(
-      <RoyaltyCloseSettingsForm
-        canEdit={false}
-        initialPolicy={{ automaticSince: "", closeMode: "manual" }}
-        tenantId="TENANT001"
-      />
-    );
-
-    for (const radio of screen.getAllByRole("radio")) {
-      expect(radio.getAttribute("aria-disabled")).toBe("true");
-    }
-
-    expect(submitButton().disabled).toBe(true);
-  });
-
   it("blocks editing and shows the reason when the read fails", async () => {
     await renderCard(
       <RoyaltyCloseSettingsForm
-        canEdit
         loadErrorMessage="Could not load royalties."
         tenantId="TENANT001"
       />

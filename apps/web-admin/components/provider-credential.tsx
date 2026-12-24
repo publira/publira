@@ -55,14 +55,12 @@ const initialMode = (configured: boolean): SecretFormMode =>
 const ProviderCredential = ({
   children,
   configured,
-  disabled,
   hint,
   name,
   required: declaredRequired,
 }: {
   children: ReactNode;
   configured: boolean;
-  disabled: boolean;
   hint: string;
   /** The field's name as the provider declares it. */
   name: string;
@@ -71,7 +69,7 @@ const ProviderCredential = ({
 }) => {
   const { enabled } = ProviderEnabled.useState();
   const [mode, setMode] = useState(() => initialMode(configured));
-  const required = declaredRequired && !disabled && enabled && !configured;
+  const required = declaredRequired && enabled && !configured;
 
   const context = useMemo(
     () => ({ configured, hint, mode, name, required, setMode }),

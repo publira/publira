@@ -15,7 +15,6 @@ import {
   TenantAdminRoute,
   TenantRoleRouteSkeleton,
 } from "#components/tenant-role-gate";
-import { getAdminCurrentUser, isTenantAdminRole } from "#lib/admin-auth";
 import {
   isSignedInTenantAdmin,
   redirectToLoginIfSessionRejected,
@@ -81,12 +80,10 @@ const SettingsPaymentFormSkeleton = () => (
  * provider per tenant.
  */
 const SettingsPaymentSingleProviderForm = async ({
-  canEdit,
   providers,
   providersErrorMessage,
   webhookOrigin,
 }: {
-  canEdit: boolean;
   providers: PaymentProvider[];
   providersErrorMessage?: string;
   webhookOrigin?: string;
@@ -102,7 +99,6 @@ const SettingsPaymentSingleProviderForm = async ({
 
   return (
     <TenantPaymentSettingsForm
-      canEdit={canEdit}
       initialSettings={
         paymentSettingsResult.ok && !providersErrorMessage
           ? paymentSettingsResult.settings
@@ -124,23 +120,16 @@ const SettingsPaymentSingleProviderForm = async ({
 const SettingsPaymentForm = async () => {
   const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
 
-  const [heldResult, providersResult, currentUserResult, tenantResult] =
-    await Promise.all([
-      listTenantPaymentProviders(tenantId, locale),
-      listPaymentProviders(tenantId, locale),
-      getAdminCurrentUser(tenantId),
-      getTenantForSession(tenantId),
-    ]);
+  const [heldResult, providersResult, tenantResult] = await Promise.all([
+    listTenantPaymentProviders(tenantId, locale),
+    listPaymentProviders(tenantId, locale),
+    getTenantForSession(tenantId),
+  ]);
 
   await redirectToLoginIfSessionRejected(
     heldResult,
     providersResult,
-    currentUserResult,
     tenantResult
-  );
-
-  const canEdit = isTenantAdminRole(
-    currentUserResult.ok ? currentUserResult.user.role : undefined
   );
 
   const providers = providersResult.ok ? providersResult.providers : [];
@@ -152,7 +141,6 @@ const SettingsPaymentForm = async () => {
   if (!heldResult.ok && heldResult.unsupported) {
     return (
       <SettingsPaymentSingleProviderForm
-        canEdit={canEdit}
         providers={providers}
         providersErrorMessage={
           providersResult.ok ? undefined : providersResult.message
@@ -172,7 +160,6 @@ const SettingsPaymentForm = async () => {
 
   return (
     <TenantPaymentProviderList
-      canEdit={canEdit}
       held={heldResult.ok && providersResult.ok ? heldResult.held : undefined}
       loadErrorMessage={loadErrorMessage}
       locale={locale}
@@ -197,21 +184,15 @@ const SettingsPurchaseFormSkeleton = () => (
 const SettingsPurchaseForm = async () => {
   const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
 
-  const [purchaseSettingsResult, currentUserResult] = await Promise.all([
-    getTenantPurchaseSettings(tenantId, locale),
-    getAdminCurrentUser(tenantId),
-  ]);
-
-  await redirectToLoginIfSessionRejected(
-    purchaseSettingsResult,
-    currentUserResult
+  const purchaseSettingsResult = await getTenantPurchaseSettings(
+    tenantId,
+    locale
   );
+
+  await redirectToLoginIfSessionRejected(purchaseSettingsResult);
 
   return (
     <TenantPurchaseSettingsForm
-      canEdit={isTenantAdminRole(
-        currentUserResult.ok ? currentUserResult.user.role : undefined
-      )}
       initialSettings={
         purchaseSettingsResult.ok ? purchaseSettingsResult.settings : undefined
       }
@@ -239,24 +220,15 @@ const SettingsStorePaymentFormSkeleton = () => (
 const SettingsStorePaymentForm = async () => {
   const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
 
-  const [storeSettingsResult, currentUserResult, tenantResult] =
-    await Promise.all([
-      getTenantStorePaymentSettings(tenantId, locale),
-      getAdminCurrentUser(tenantId),
-      getTenantForSession(tenantId),
-    ]);
+  const [storeSettingsResult, tenantResult] = await Promise.all([
+    getTenantStorePaymentSettings(tenantId, locale),
+    getTenantForSession(tenantId),
+  ]);
 
-  await redirectToLoginIfSessionRejected(
-    storeSettingsResult,
-    currentUserResult,
-    tenantResult
-  );
+  await redirectToLoginIfSessionRejected(storeSettingsResult, tenantResult);
 
   return (
     <TenantStorePaymentSettingsForm
-      canEdit={isTenantAdminRole(
-        currentUserResult.ok ? currentUserResult.user.role : undefined
-      )}
       googlePlayNotificationUrl={
         tenantResult.ok
           ? tenantWebhookUrl(tenantResult.tenant.domain, "google-play")
@@ -292,18 +264,13 @@ const SettingsTipFormSkeleton = () => (
 const SettingsTipForm = async () => {
   const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
 
-  const [purchaseSettingsResult, currentUserResult, currency, t] =
-    await Promise.all([
-      getTenantPurchaseSettings(tenantId, locale),
-      getAdminCurrentUser(tenantId),
-      getTenantCurrency(tenantId),
-      getMessagesFor(locale),
-    ]);
+  const [purchaseSettingsResult, currency, t] = await Promise.all([
+    getTenantPurchaseSettings(tenantId, locale),
+    getTenantCurrency(tenantId),
+    getMessagesFor(locale),
+  ]);
 
-  await redirectToLoginIfSessionRejected(
-    purchaseSettingsResult,
-    currentUserResult
-  );
+  await redirectToLoginIfSessionRejected(purchaseSettingsResult);
 
   let loadErrorMessage: string | undefined;
 
@@ -315,9 +282,6 @@ const SettingsTipForm = async () => {
 
   return (
     <TenantTipSettingsForm
-      canEdit={isTenantAdminRole(
-        currentUserResult.ok ? currentUserResult.user.role : undefined
-      )}
       currency={currency ?? undefined}
       initialSettings={
         purchaseSettingsResult.ok

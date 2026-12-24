@@ -15,7 +15,6 @@ import {
   TenantAdminRoute,
   TenantRoleRouteSkeleton,
 } from "#components/tenant-role-gate";
-import { getAdminCurrentUser, isTenantAdminRole } from "#lib/admin-auth";
 import {
   isSignedInTenantAdmin,
   redirectToLoginIfSessionRejected,
@@ -68,25 +67,16 @@ const SettingsEmailFormSkeleton = () => (
 const SettingsEmailForm = async () => {
   const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
 
-  const [emailSettingsResult, currentUserResult, tenantResult, t] =
-    await Promise.all([
-      getTenantEmailSettings(tenantId, locale),
-      getAdminCurrentUser(tenantId),
-      getTenantForSession(tenantId),
-      getMessagesFor(locale),
-    ]);
+  const [emailSettingsResult, tenantResult, t] = await Promise.all([
+    getTenantEmailSettings(tenantId, locale),
+    getTenantForSession(tenantId),
+    getMessagesFor(locale),
+  ]);
 
-  await redirectToLoginIfSessionRejected(
-    emailSettingsResult,
-    currentUserResult,
-    tenantResult
-  );
+  await redirectToLoginIfSessionRejected(emailSettingsResult, tenantResult);
 
   return (
     <TenantEmailSettingsForm
-      canEdit={isTenantAdminRole(
-        currentUserResult.ok ? currentUserResult.user.role : undefined
-      )}
       fromNamePlaceholder={
         (tenantResult.ok ? tenantResult.tenant.name : "") ||
         t("admin.settings.email.from_name_fallback")
@@ -113,18 +103,15 @@ const SettingsInboundEmailFormSkeleton = () => (
 const SettingsInboundEmailForm = async () => {
   const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
 
-  const [settingsResult, providersResult, currentUserResult, tenantResult] =
-    await Promise.all([
-      getTenantInboundEmailSettings(tenantId, locale),
-      listInboundEmailProviders(tenantId, locale),
-      getAdminCurrentUser(tenantId),
-      getTenantForSession(tenantId),
-    ]);
+  const [settingsResult, providersResult, tenantResult] = await Promise.all([
+    getTenantInboundEmailSettings(tenantId, locale),
+    listInboundEmailProviders(tenantId, locale),
+    getTenantForSession(tenantId),
+  ]);
 
   await redirectToLoginIfSessionRejected(
     settingsResult,
     providersResult,
-    currentUserResult,
     tenantResult
   );
 
@@ -138,9 +125,6 @@ const SettingsInboundEmailForm = async () => {
 
   return (
     <TenantInboundEmailSettingsForm
-      canEdit={isTenantAdminRole(
-        currentUserResult.ok ? currentUserResult.user.role : undefined
-      )}
       initialSettings={
         settingsResult.ok && providersResult.ok
           ? settingsResult.settings

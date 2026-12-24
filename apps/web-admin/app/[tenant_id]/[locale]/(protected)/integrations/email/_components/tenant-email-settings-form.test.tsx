@@ -90,12 +90,10 @@ const EnglishConsole = ({ children }: { children: ReactNode }) => (
 const renderForm = async (
   settings: TenantSmtpSettings | undefined,
   {
-    canEdit = true,
     loadErrorMessage,
     saveAction = () => Promise.resolve(null),
     testAction = () => Promise.resolve(null),
   }: {
-    canEdit?: boolean;
     loadErrorMessage?: string;
     saveAction?: (
       previousState: TenantEmailSettingsFormState,
@@ -112,7 +110,6 @@ const renderForm = async (
   await act(() => {
     render(
       <TenantEmailSettingsForm
-        canEdit={canEdit}
         fromNamePlaceholder="Tenant"
         initialSettings={settings}
         loadErrorMessage={loadErrorMessage}
@@ -189,26 +186,6 @@ const saveButton = () =>
   screen.getByRole<HTMLButtonElement>("button", { name: "Save" });
 
 describe("TenantEmailSettingsForm", () => {
-  it("shows a member who is not an administrator the stored settings read-only", async () => {
-    await renderForm(storedSettings(), { canEdit: false });
-
-    expect(
-      screen.getByText(
-        "Only a tenant administrator can change this setting. You have read-only access."
-      )
-    ).toBeTruthy();
-    expect(screen.getByRole("textbox", { name: /Host/u })).toHaveProperty(
-      "value",
-      "smtp.tenant.example"
-    );
-
-    for (const control of settingsControls()) {
-      expect(isClosed(control)).toBe(true);
-    }
-
-    expect(saveButton().disabled).toBe(true);
-  });
-
   // A save sends every field, so one made from blank stand-ins would turn the
   // override off, or clear the stored username and password.
   it("closes the save and the connection test while the settings could not be read", async () => {

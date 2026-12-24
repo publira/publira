@@ -200,7 +200,6 @@ describe("TenantPaymentSettingsForm", () => {
       <TenantPaymentSettingsForm
         locale="en"
         providers={[stripe]}
-        canEdit
         tenantId="TENANT001"
         initialSettings={unsetSettings}
       />
@@ -216,7 +215,6 @@ describe("TenantPaymentSettingsForm", () => {
       <TenantPaymentSettingsForm
         locale="en"
         providers={[stripe]}
-        canEdit
         tenantId="TENANT001"
         initialSettings={{ ...readySettings, currency: "USD" }}
       />
@@ -233,7 +231,6 @@ describe("TenantPaymentSettingsForm", () => {
       <TenantPaymentSettingsForm
         locale="en"
         providers={[stripe]}
-        canEdit
         tenantId="TENANT001"
         initialSettings={{ ...readySettings, currencyLocked: true }}
       />
@@ -254,7 +251,6 @@ describe("TenantPaymentSettingsForm", () => {
       <TenantPaymentSettingsForm
         locale="en"
         providers={providers}
-        canEdit
         tenantId="TENANT001"
         initialSettings={{
           currency: "JPY",
@@ -295,7 +291,6 @@ describe("TenantPaymentSettingsForm", () => {
       <TenantPaymentSettingsForm
         locale="en"
         providers={[payjp, stripe]}
-        canEdit
         tenantId="TENANT001"
         initialSettings={{
           ...unsetSettings,
@@ -336,7 +331,6 @@ describe("TenantPaymentSettingsForm", () => {
       <TenantPaymentSettingsForm
         locale="en"
         providers={[paypay, stripe]}
-        canEdit
         tenantId="TENANT001"
         initialSettings={{
           ...unsetSettings,
@@ -386,7 +380,6 @@ describe("TenantPaymentSettingsForm", () => {
       <TenantPaymentSettingsForm
         locale="en"
         providers={[paidy, stripe]}
-        canEdit
         tenantId="TENANT001"
         initialSettings={{
           ...unsetSettings,
@@ -432,7 +425,6 @@ describe("TenantPaymentSettingsForm", () => {
       <TenantPaymentSettingsForm
         locale="en"
         providers={providers}
-        canEdit
         tenantId="TENANT001"
         initialSettings={readySettings}
         webhookOrigin="https://comics.example"
@@ -482,7 +474,6 @@ describe("TenantPaymentSettingsForm", () => {
       <TenantPaymentSettingsForm
         locale="en"
         providers={providers}
-        canEdit
         tenantId="TENANT001"
         initialSettings={{
           currency: "JPY",
@@ -530,7 +521,6 @@ describe("TenantPaymentSettingsForm", () => {
       <TenantPaymentSettingsForm
         locale="en"
         providers={providers}
-        canEdit
         tenantId="TENANT001"
         initialSettings={readySettings}
       />
@@ -545,7 +535,6 @@ describe("TenantPaymentSettingsForm", () => {
       <TenantPaymentSettingsForm
         locale="en"
         providers={providers}
-        canEdit
         tenantId="TENANT001"
         initialSettings={readySettings}
       />
@@ -565,7 +554,6 @@ describe("TenantPaymentSettingsForm", () => {
       <TenantPaymentSettingsForm
         locale="en"
         providers={providers}
-        canEdit
         tenantId="TENANT001"
         initialSettings={incompleteSettings}
       />
@@ -579,7 +567,6 @@ describe("TenantPaymentSettingsForm", () => {
       <TenantPaymentSettingsForm
         locale="en"
         providers={providers}
-        canEdit
         tenantId="TENANT001"
         initialSettings={disabledSettings}
       />
@@ -588,41 +575,13 @@ describe("TenantPaymentSettingsForm", () => {
     expect(screen.getByText("Disabled")).toBeDefined();
   });
 
-  it("stays read-only for someone who is not a tenant admin", () => {
-    render(
-      <TenantPaymentSettingsForm
-        locale="en"
-        providers={providers}
-        canEdit={false}
-        tenantId="TENANT001"
-        initialSettings={readySettings}
-      />
-    );
-
-    expect(isClosed(paymentsCheckbox())).toBe(true);
-    expect(
-      screen.getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled
-    ).toBe(true);
-    expect(
-      screen
-        .getAllByRole<HTMLButtonElement>("button", { name: "Change" })[0]
-        ?.matches(":disabled")
-    ).toBe(true);
-    expect(
-      screen.getByText(
-        "Only a tenant administrator can change this setting. You have read-only access."
-      )
-    ).toBeDefined();
-  });
-
-  it("copies the webhook URL for someone who is not a tenant admin", async () => {
+  it("copies the webhook URL", async () => {
     const writeText = vi.fn(() => Promise.resolve());
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     render(
       <TenantPaymentSettingsForm
         locale="en"
         providers={providers}
-        canEdit={false}
         tenantId="TENANT001"
         initialSettings={readySettings}
         webhookOrigin="https://comics.example"
@@ -644,7 +603,6 @@ describe("TenantPaymentSettingsForm", () => {
       <TenantPaymentSettingsForm
         locale="en"
         providers={[]}
-        canEdit
         tenantId="TENANT001"
         loadErrorMessage="You do not have permission to perform this action. Go back or use an account that does."
       />
@@ -668,7 +626,6 @@ describe("TenantPaymentSettingsForm", () => {
       <TenantPaymentSettingsForm
         locale="en"
         providers={providers}
-        canEdit
         tenantId="TENANT001"
         initialSettings={readySettings}
       />
@@ -697,7 +654,6 @@ describe("TenantPaymentSettingsForm", () => {
       <TenantPaymentSettingsForm
         locale="en"
         providers={providers}
-        canEdit
         tenantId="TENANT001"
         initialSettings={disabledSettings}
       />
@@ -727,7 +683,6 @@ describe("TenantPaymentSettingsForm", () => {
       <TenantPaymentSettingsForm
         locale="en"
         providers={providers}
-        canEdit
         initialSettings={readySettings}
         tenantId="TENANT001"
       />
@@ -751,7 +706,6 @@ describe("TenantPaymentSettingsForm", () => {
       <TenantPaymentSettingsForm
         locale="en"
         providers={providers}
-        canEdit
         initialSettings={savedSettings}
         tenantId="TENANT001"
       />
@@ -773,7 +727,6 @@ describe("TenantPaymentSettingsForm", () => {
       <TenantPaymentSettingsForm
         locale="en"
         providers={providers}
-        canEdit
         tenantId="TENANT001"
         initialSettings={{
           ...incompleteSettings,

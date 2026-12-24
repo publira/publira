@@ -11,7 +11,6 @@ import { updateTenantTipSettingsAction } from "../_lib/actions";
 import { TenantTipSettingsFields } from "./tenant-tip-settings-fields";
 
 interface TenantTipSettingsFormProps {
-  canEdit: boolean;
   /**
    * The currency the amounts are entered in, absent when it could not be
    * read: an amount in no currency is a number nobody can read.
@@ -29,7 +28,6 @@ interface TenantTipSettingsFormProps {
  * what it stored.
  */
 export const TenantTipSettingsForm = ({
-  canEdit,
   currency,
   initialSettings,
   loadErrorMessage,
@@ -37,8 +35,7 @@ export const TenantTipSettingsForm = ({
 }: TenantTipSettingsFormProps) => {
   // A save replaces the whole list, so without the saved one it would empty
   // the tenant's amounts; editing stays closed until both reads succeed.
-  const fieldsDisabled =
-    !canEdit || initialSettings === undefined || currency === undefined;
+  const closed = initialSettings === undefined || currency === undefined;
 
   return (
     <ConsoleSection.Root>
@@ -62,10 +59,9 @@ export const TenantTipSettingsForm = ({
       >
         <input name="tenant_id" type="hidden" value={tenantId} />
 
-        {initialSettings === undefined || currency === undefined ? null : (
+        {closed ? null : (
           <ActionForm.Fieldset
             className="grid gap-4"
-            disabled={fieldsDisabled}
             key={[
               currency,
               initialSettings.enabled,
@@ -79,21 +75,13 @@ export const TenantTipSettingsForm = ({
           </ActionForm.Fieldset>
         )}
 
-        {canEdit ? null : (
-          <FormMessage variant="destructive">
-            <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-              <Message message="admin.settings.admin_only" />
-            </Suspense>
-          </FormMessage>
-        )}
-
         {loadErrorMessage ? (
           <FormMessage variant="destructive">{loadErrorMessage}</FormMessage>
         ) : null}
 
         <div className="mt-2 flex justify-end gap-2">
           <Suspense fallback={<SkeletonButton className="w-40" />}>
-            <ActionForm.Submit disabled={fieldsDisabled}>
+            <ActionForm.Submit disabled={closed}>
               <ActionForm.Idle>
                 <Message message="admin.settings.tips.submit" />
               </ActionForm.Idle>

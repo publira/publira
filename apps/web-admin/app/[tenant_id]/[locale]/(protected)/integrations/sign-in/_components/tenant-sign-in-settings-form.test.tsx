@@ -119,7 +119,6 @@ describe("TenantSignInSettingsForm", () => {
   it("asks for the Apple key as a file or pasted text where none is stored", async () => {
     await renderForm(
       <TenantSignInSettingsForm
-        canEdit
         initialSettings={unsetSettings}
         tenantId="TENANT001"
       />
@@ -142,7 +141,6 @@ describe("TenantSignInSettingsForm", () => {
   it("shows what is saved, the key only as its mask, and each provider's state", async () => {
     await renderForm(
       <TenantSignInSettingsForm
-        canEdit
         initialSettings={savedSettings}
         tenantId="TENANT001"
       />
@@ -165,7 +163,6 @@ describe("TenantSignInSettingsForm", () => {
     await renderForm(
       <TenantSignInSettingsForm
         androidApplicationId="com.example.reader"
-        canEdit
         initialSettings={{
           ...savedSettings,
           apple: { ...savedSettings.apple, servicesId: "" },
@@ -191,7 +188,6 @@ describe("TenantSignInSettingsForm", () => {
     await renderForm(
       <TenantSignInSettingsForm
         androidApplicationId=""
-        canEdit
         initialSettings={{
           ...savedSettings,
           google: {
@@ -227,7 +223,6 @@ describe("TenantSignInSettingsForm", () => {
     await renderForm(
       <TenantSignInSettingsForm
         appLinksErrorMessage={failure}
-        canEdit
         initialSettings={savedSettings}
         tenantId="TENANT001"
       />
@@ -242,7 +237,6 @@ describe("TenantSignInSettingsForm", () => {
   it("posts a removal until the operator keeps the key again", async () => {
     await renderForm(
       <TenantSignInSettingsForm
-        canEdit
         initialSettings={savedSettings}
         tenantId="TENANT001"
       />
@@ -261,7 +255,6 @@ describe("TenantSignInSettingsForm", () => {
   it("posts each provider's switch as the operator leaves it", async () => {
     await renderForm(
       <TenantSignInSettingsForm
-        canEdit
         initialSettings={savedSettings}
         tenantId="TENANT001"
       />
@@ -296,7 +289,6 @@ describe("TenantSignInSettingsForm", () => {
     );
     await renderForm(
       <TenantSignInSettingsForm
-        canEdit
         initialSettings={savedSettings}
         tenantId="TENANT001"
       />
@@ -315,7 +307,7 @@ describe("TenantSignInSettingsForm", () => {
     expect(textbox("iOS client ID").value).toBe("ios.example.com");
   });
 
-  it("shows each provider the callback URL to register, copyable without edit access", async () => {
+  it("shows each provider the callback URL to register", async () => {
     const writeText = vi.fn(() => Promise.resolve());
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     await renderForm(
@@ -324,7 +316,6 @@ describe("TenantSignInSettingsForm", () => {
           apple: "https://comics.example/api/v1/auth/apple/callback",
           google: "https://comics.example/api/v1/auth/google/callback",
         }}
-        canEdit={false}
         initialSettings={savedSettings}
         tenantId="TENANT001"
       />
@@ -361,7 +352,6 @@ describe("TenantSignInSettingsForm", () => {
           appleAndroid:
             "https://comics.example/api/v1/auth/apple/callback/android",
         }}
-        canEdit={false}
         initialSettings={savedSettings}
         tenantId="TENANT001"
       />
@@ -389,7 +379,6 @@ describe("TenantSignInSettingsForm", () => {
   it("leaves the callback URL out while the tenant has no domain", async () => {
     await renderForm(
       <TenantSignInSettingsForm
-        canEdit
         initialSettings={savedSettings}
         tenantId="TENANT001"
       />
@@ -400,12 +389,11 @@ describe("TenantSignInSettingsForm", () => {
     ).toBeNull();
   });
 
-  it("shows the sender to register with Apple's private email relay, copyable without edit access", async () => {
+  it("shows the sender to register with Apple's private email relay", async () => {
     const writeText = vi.fn(() => Promise.resolve());
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     await renderForm(
       <TenantSignInSettingsForm
-        canEdit={false}
         emailSender="noreply@mail.example.com"
         initialSettings={savedSettings}
         tenantId="TENANT001"
@@ -432,7 +420,6 @@ describe("TenantSignInSettingsForm", () => {
   it("says no sender is set where the tenant's mail names none", async () => {
     await renderForm(
       <TenantSignInSettingsForm
-        canEdit
         emailSender=""
         initialSettings={savedSettings}
         tenantId="TENANT001"
@@ -450,7 +437,6 @@ describe("TenantSignInSettingsForm", () => {
   it("says why the sender could not be read and keeps the settings editable", async () => {
     await renderForm(
       <TenantSignInSettingsForm
-        canEdit
         emailSenderErrorMessage="Could not load the email sender. Please try again later."
         initialSettings={savedSettings}
         tenantId="TENANT001"
@@ -472,7 +458,6 @@ describe("TenantSignInSettingsForm", () => {
   it("keeps saving closed when the settings could not be read", async () => {
     await renderForm(
       <TenantSignInSettingsForm
-        canEdit
         loadErrorMessage="Could not load the sign-in providers. Please try again later."
         tenantId="TENANT001"
       />
@@ -484,43 +469,6 @@ describe("TenantSignInSettingsForm", () => {
       )
     ).toBeDefined();
     expect(screen.queryByRole("checkbox")).toBeNull();
-    expect(submitButton().disabled).toBe(true);
-  });
-
-  it("leaves the settings read-only for an operator who is not an admin", async () => {
-    await renderForm(
-      <TenantSignInSettingsForm
-        canEdit={false}
-        initialSettings={savedSettings}
-        tenantId="TENANT001"
-      />
-    );
-
-    expect(textbox("Services ID").matches(":disabled")).toBe(true);
-    expect(
-      screen
-        .getByRole<HTMLButtonElement>("button", { name: "Replace" })
-        .matches(":disabled")
-    ).toBe(true);
-
-    // The provider switches are Base UI checkboxes, which say so with
-    // `aria-disabled` instead.
-    for (const provider of [
-      "Offer Sign in with Apple",
-      "Offer Sign in with Google",
-    ]) {
-      expect(
-        screen
-          .getByRole("checkbox", { name: provider })
-          .getAttribute("aria-disabled")
-      ).toBe("true");
-    }
-
-    expect(
-      screen.getByText(
-        "Only a tenant administrator can change this setting. You have read-only access."
-      )
-    ).toBeDefined();
     expect(submitButton().disabled).toBe(true);
   });
 });

@@ -321,7 +321,6 @@ interface TenantSignInSettingsFormProps {
   appLinksErrorMessage?: string;
   /** The callback URLs to register, absent while the tenant has no domain. */
   callbackUrls?: SignInCallbackUrls;
-  canEdit: boolean;
   /**
    * The address the tenant's mail is sent from, empty where the settings in
    * force name none, and absent where that read failed.
@@ -339,17 +338,12 @@ export const TenantSignInSettingsForm = ({
   androidApplicationId,
   appLinksErrorMessage,
   callbackUrls,
-  canEdit,
   emailSender,
   emailSenderErrorMessage,
   initialSettings: settings,
   loadErrorMessage,
   tenantId,
 }: TenantSignInSettingsFormProps) => {
-  // A failed read leaves nothing to seed the fields with, and a save from that
-  // state would write over what is stored.
-  const fieldsDisabled = !canEdit || settings === undefined;
-
   const offers =
     settings === undefined
       ? undefined
@@ -399,9 +393,8 @@ export const TenantSignInSettingsForm = ({
                   />
                 ) : null}
                 {/* Registered with the provider rather than saved here, so it
-                    sits outside the fieldset an operator without edit access
-                    sees disabled: whoever holds the provider account can still
-                    copy it. */}
+                    sits outside the fieldset, which closes while a save is in
+                    flight. */}
                 {callbackUrls?.apple ? (
                   <Field.Root>
                     <Field.Label>
@@ -458,10 +451,7 @@ export const TenantSignInSettingsForm = ({
                   errorMessage={emailSenderErrorMessage}
                   fromAddress={emailSender}
                 />
-                <ActionForm.Fieldset
-                  className="grid gap-5"
-                  disabled={fieldsDisabled}
-                >
+                <ActionForm.Fieldset className="grid gap-5">
                   <CredentialsEnabled.Checkbox name="apple_enabled">
                     <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
                       <Message message="admin.settings.sign_in.apple.enabled" />
@@ -760,10 +750,7 @@ export const TenantSignInSettingsForm = ({
                     </Field.Content>
                   </Field.Root>
                 ) : null}
-                <ActionForm.Fieldset
-                  className="grid gap-5"
-                  disabled={fieldsDisabled}
-                >
+                <ActionForm.Fieldset className="grid gap-5">
                   <CredentialsEnabled.Checkbox name="google_enabled">
                     <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
                       <Message message="admin.settings.sign_in.google.enabled" />
@@ -831,21 +818,15 @@ export const TenantSignInSettingsForm = ({
           </div>
         )}
 
-        {canEdit ? null : (
-          <FormMessage variant="destructive">
-            <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-              <Message message="admin.settings.admin_only" />
-            </Suspense>
-          </FormMessage>
-        )}
-
         {loadErrorMessage ? (
           <FormMessage variant="destructive">{loadErrorMessage}</FormMessage>
         ) : null}
 
         <div className="flex flex-wrap gap-3">
           <Suspense fallback={<SkeletonButton className="w-56" />}>
-            <ActionForm.Submit disabled={fieldsDisabled}>
+            {/* A failed read leaves nothing to seed the fields with, and a save
+                from that state would write over what is stored. */}
+            <ActionForm.Submit disabled={settings === undefined}>
               <ActionForm.Idle>
                 <Message message="admin.settings.sign_in.submit" />
               </ActionForm.Idle>

@@ -17,7 +17,6 @@ import {
   TenantAdminRoute,
   TenantRoleRouteSkeleton,
 } from "#components/tenant-role-gate";
-import { getAdminCurrentUser, isTenantAdminRole } from "#lib/admin-auth";
 import {
   isSignedInTenantAdmin,
   redirectToLoginIfSessionRejected,
@@ -60,18 +59,12 @@ const RoyaltyCloseSettingsSkeleton = () => (
 const RoyaltyCloseSettingsSection = async () => {
   const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
 
-  const [policyResult, currentUserResult] = await Promise.all([
-    getRoyaltyClosePolicy(tenantId, locale),
-    getAdminCurrentUser(tenantId),
-  ]);
+  const policyResult = await getRoyaltyClosePolicy(tenantId, locale);
 
-  await redirectToLoginIfSessionRejected(policyResult, currentUserResult);
+  await redirectToLoginIfSessionRejected(policyResult);
 
   return (
     <RoyaltyCloseSettingsForm
-      canEdit={isTenantAdminRole(
-        currentUserResult.ok ? currentUserResult.user.role : undefined
-      )}
       initialPolicy={policyResult.ok ? policyResult.policy : undefined}
       loadErrorMessage={policyResult.ok ? undefined : policyResult.message}
       tenantId={tenantId}

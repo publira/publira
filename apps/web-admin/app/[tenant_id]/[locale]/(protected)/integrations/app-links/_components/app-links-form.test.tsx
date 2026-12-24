@@ -38,10 +38,7 @@ const renderForm = (
   props: Partial<Parameters<typeof AppLinksForm>[0]> & {
     association: TenantMobileAppAssociation | undefined;
   }
-) =>
-  render(
-    <AppLinksForm action={action} canEdit tenantId="TENANT001" {...props} />
-  );
+) => render(<AppLinksForm action={action} tenantId="TENANT001" {...props} />);
 
 const platform = (name: string) => within(screen.getByRole("group", { name }));
 
@@ -136,27 +133,6 @@ describe("AppLinksForm", () => {
     ).toBe(true);
     expect(screen.queryByRole("group", { name: "Android" })).toBeNull();
     expect(screen.queryByRole("group", { name: "iOS" })).toBeNull();
-  });
-
-  it("tells an operator without edit rights why the form is read-only", () => {
-    renderForm({
-      association: {
-        ios: { bundleIdentifier: "com.example.reader", teamId: "ABCDE12345" },
-      },
-      canEdit: false,
-    });
-
-    expect(
-      screen.getByText(
-        "Only a tenant administrator can change this setting. You have read-only access."
-      )
-    ).toBeTruthy();
-    expect(isDisabled(control("Apple Team ID"))).toBe(true);
-    expect(
-      screen.getByRole<HTMLButtonElement>("button", {
-        name: "Save the app links",
-      }).disabled
-    ).toBe(true);
   });
 
   // The Action carries what the form held when it was submitted, so an edit

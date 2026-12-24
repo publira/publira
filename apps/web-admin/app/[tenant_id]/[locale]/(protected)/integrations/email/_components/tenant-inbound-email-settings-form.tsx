@@ -420,7 +420,6 @@ const InboundEmailWebhookNote = ({
 };
 
 interface InboundEmailSettingsFieldsProps {
-  canEdit: boolean;
   providers: InboundEmailProvider[];
   settings: TenantInboundEmailSettings;
   /** The storefront origin, when the tenant's domain is known. */
@@ -429,7 +428,6 @@ interface InboundEmailSettingsFieldsProps {
 
 /** Where the stored settings stand, and the fields that open on them. */
 const InboundEmailSettingsFields = ({
-  canEdit,
   providers,
   settings,
   webhookOrigin,
@@ -477,7 +475,6 @@ const InboundEmailSettingsFields = ({
           on what the API stored, behind the new hints. */}
       <ActionForm.Fieldset
         className="grid gap-5"
-        disabled={!canEdit}
         key={[
           settings.provider,
           settings.enabled,
@@ -576,7 +573,6 @@ const InboundEmailSettingsFields = ({
                   return (
                     <ProviderCredential.Root
                       configured={Boolean(state?.configured)}
-                      disabled={!canEdit}
                       hint={state?.hint ?? ""}
                       key={field.name}
                       name={field.name}
@@ -688,7 +684,6 @@ const InboundEmailSettingsFields = ({
 };
 
 interface TenantInboundEmailSettingsFormProps {
-  canEdit: boolean;
   /** The saved settings, absent when they or the providers could not be read. */
   initialSettings?: TenantInboundEmailSettings;
   loadErrorMessage?: string;
@@ -699,7 +694,6 @@ interface TenantInboundEmailSettingsFormProps {
 }
 
 export const TenantInboundEmailSettingsForm = ({
-  canEdit,
   initialSettings,
   loadErrorMessage,
   providers,
@@ -730,20 +724,11 @@ export const TenantInboundEmailSettingsForm = ({
 
       {initialSettings ? (
         <InboundEmailSettingsFields
-          canEdit={canEdit}
           providers={providers}
           settings={initialSettings}
           webhookOrigin={webhookOrigin}
         />
       ) : null}
-
-      {canEdit ? null : (
-        <FormMessage variant="destructive">
-          <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-            <Message message="admin.settings.admin_only" />
-          </Suspense>
-        </FormMessage>
-      )}
 
       {loadErrorMessage ? (
         <FormMessage variant="destructive">{loadErrorMessage}</FormMessage>
@@ -751,9 +736,7 @@ export const TenantInboundEmailSettingsForm = ({
 
       <div className="flex flex-wrap gap-3">
         <Suspense fallback={<SkeletonButton className="w-20" />}>
-          <ActionForm.Submit
-            disabled={!canEdit || initialSettings === undefined}
-          >
+          <ActionForm.Submit disabled={initialSettings === undefined}>
             <ActionForm.Idle>
               <Message message="admin.settings.save" />
             </ActionForm.Idle>

@@ -15,7 +15,6 @@ import {
   TenantAdminRoute,
   TenantRoleRouteSkeleton,
 } from "#components/tenant-role-gate";
-import { getAdminCurrentUser, isTenantAdminRole } from "#lib/admin-auth";
 import {
   isSignedInTenantAdmin,
   redirectToLoginIfSessionRejected,
@@ -65,23 +64,16 @@ const SignInSettingsSkeleton = () => (
 const SignInSettingsSection = async () => {
   const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
 
-  const [
-    result,
-    currentUserResult,
-    tenantResult,
-    associationResult,
-    senderResult,
-  ] = await Promise.all([
-    getTenantSignInSettings(tenantId, locale),
-    getAdminCurrentUser(tenantId),
-    getTenantForSession(tenantId),
-    getTenantMobileAppAssociation(tenantId, locale),
-    getTenantEmailSender(tenantId, locale),
-  ]);
+  const [result, tenantResult, associationResult, senderResult] =
+    await Promise.all([
+      getTenantSignInSettings(tenantId, locale),
+      getTenantForSession(tenantId),
+      getTenantMobileAppAssociation(tenantId, locale),
+      getTenantEmailSender(tenantId, locale),
+    ]);
 
   await redirectToLoginIfSessionRejected(
     result,
-    currentUserResult,
     tenantResult,
     associationResult,
     senderResult
@@ -103,9 +95,6 @@ const SignInSettingsSection = async () => {
         appleAndroid: appleAndroidCallbackUrl(domain),
         google: signInCallbackUrl(domain, "google"),
       }}
-      canEdit={isTenantAdminRole(
-        currentUserResult.ok ? currentUserResult.user.role : undefined
-      )}
       emailSender={senderResult.ok ? senderResult.fromAddress : undefined}
       emailSenderErrorMessage={
         senderResult.ok ? undefined : senderResult.message
