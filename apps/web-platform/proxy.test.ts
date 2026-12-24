@@ -1,4 +1,4 @@
-import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
+import { unstable_doesMiddlewareMatch as doesMiddlewareMatch } from "next/experimental/testing/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockResolveSetupState } = vi.hoisted(() => ({
@@ -364,9 +364,7 @@ describe("web-platform proxy", () => {
       const { config, proxy } = await import("./proxy");
       const { NextRequest } = await import("next/server");
 
-      expect(
-        unstable_doesMiddlewareMatch({ config, url: "/favicon.ico" })
-      ).toBe(true);
+      expect(doesMiddlewareMatch({ config, url: "/favicon.ico" })).toBe(true);
 
       const response = await proxy(
         new NextRequest("https://platform.example.com/favicon.ico")
@@ -380,11 +378,11 @@ describe("web-platform proxy", () => {
   it("excludes revalidation paths from the proxy matcher", async () => {
     const { config } = await import("./proxy");
 
-    expect(
-      unstable_doesMiddlewareMatch({ config, url: "/api/v1/revalidate" })
-    ).toBe(false);
-    expect(
-      unstable_doesMiddlewareMatch({ config, url: "/api/v1/revalidate/" })
-    ).toBe(false);
+    expect(doesMiddlewareMatch({ config, url: "/api/v1/revalidate" })).toBe(
+      false
+    );
+    expect(doesMiddlewareMatch({ config, url: "/api/v1/revalidate/" })).toBe(
+      false
+    );
   });
 });

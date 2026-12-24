@@ -3,7 +3,7 @@ import {
   encryptSessionPayload,
   proveSessionRejection,
 } from "@publira/web-session";
-import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
+import { unstable_doesMiddlewareMatch as doesMiddlewareMatch } from "next/experimental/testing/server";
 import type { NextRequest } from "next/server";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -1132,12 +1132,12 @@ describe("web-storefront proxy matcher", () => {
   it("Exclude revalidation paths from proxy matcher", async () => {
     const { config } = await import("./proxy");
 
-    expect(
-      unstable_doesMiddlewareMatch({ config, url: "/api/v1/revalidate" })
-    ).toBe(false);
-    expect(
-      unstable_doesMiddlewareMatch({ config, url: "/api/v1/revalidate/" })
-    ).toBe(false);
+    expect(doesMiddlewareMatch({ config, url: "/api/v1/revalidate" })).toBe(
+      false
+    );
+    expect(doesMiddlewareMatch({ config, url: "/api/v1/revalidate/" })).toBe(
+      false
+    );
   });
 
   it.each([
@@ -1149,18 +1149,14 @@ describe("web-storefront proxy matcher", () => {
   ])("Exclude the webhook %s from proxy matcher", async (url) => {
     const { config } = await import("./proxy");
 
-    expect(unstable_doesMiddlewareMatch({ config, url })).toBe(false);
+    expect(doesMiddlewareMatch({ config, url })).toBe(false);
   });
 
   it("Keep the paths beside the webhooks in proxy matcher", async () => {
     const { config } = await import("./proxy");
 
-    expect(unstable_doesMiddlewareMatch({ config, url: "/api/v1/views" })).toBe(
-      true
-    );
-    expect(
-      unstable_doesMiddlewareMatch({ config, url: "/api/v1/webhooks" })
-    ).toBe(true);
+    expect(doesMiddlewareMatch({ config, url: "/api/v1/views" })).toBe(true);
+    expect(doesMiddlewareMatch({ config, url: "/api/v1/webhooks" })).toBe(true);
   });
 });
 
