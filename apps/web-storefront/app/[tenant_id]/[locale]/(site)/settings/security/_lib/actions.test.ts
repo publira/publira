@@ -5,6 +5,11 @@ import {
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endedSessionError,
+  runRealSessionReauthOnce,
+} from "#lib/auth-session.testing";
+
 const {
   mockAssertSameOrigin,
   mockChangePublicPassword,
@@ -27,6 +32,14 @@ const {
   mockWritePublicSessionCookie: vi.fn(),
 }));
 
+const mockWithPublicSessionReauth = await vi.hoisted(async () => {
+  const { createSessionReauthMock } = await import("#lib/auth-session.testing");
+
+  return createSessionReauthMock();
+});
+
+vi.mock("next/headers", () => ({ cookies: () => ({ get: vi.fn() }) }));
+
 vi.mock("next/navigation", () => ({
   redirect: mockRedirect,
 }));
@@ -39,11 +52,7 @@ vi.mock("#lib/auth", () => ({
 
 vi.mock("#lib/auth-session", () => ({
   requirePublicSession: mockRequirePublicSession,
-  withPublicSessionReauth: <Result>(
-    _locale: string,
-    _returnTo: string,
-    run: () => Promise<Result>
-  ) => run(),
+  withPublicSessionReauth: mockWithPublicSessionReauth,
   writePublicSessionCookie: mockWritePublicSessionCookie,
 }));
 
@@ -711,4 +720,63 @@ describe("a request from another origin", () => {
     expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
     expect(mockRedirect).not.toHaveBeenCalled();
   });
+});
+
+describe("a session the API turns away", () => {
+  it.each([
+    [
+      "requestEmailChangeAction",
+      (loaded: ActionsModule) =>
+        loaded.requestEmailChangeAction(emailChangeForm({ currentPassword })),
+      mockRequestPublicEmailChange,
+    ],
+    [
+      "requestEmailChangeWithPasskeyAction",
+      (loaded: ActionsModule) =>
+        loaded.requestEmailChangeWithPasskeyAction(
+          emailChangeForm({ passkeyCredential: '{"id":"credential"}' })
+        ),
+      mockRequestPublicEmailChange,
+    ],
+    [
+      "changePasswordAction",
+      (loaded: ActionsModule) =>
+        loaded.changePasswordAction(changePasswordForm()),
+      mockChangePublicPassword,
+    ],
+    [
+      "unlinkIdentityAction",
+      (loaded: ActionsModule) =>
+        loaded.unlinkIdentityAction(
+          null,
+          unlinkForm({ password: currentPassword })
+        ),
+      mockUnlinkMyIdentity,
+    ],
+    [
+      "unlinkIdentityWithPasskeyAction",
+      (loaded: ActionsModule) =>
+        loaded.unlinkIdentityWithPasskeyAction(
+          unlinkForm({ passkeyCredential: '{"id":"credential"}' })
+        ),
+      mockUnlinkMyIdentity,
+    ],
+  ])(
+    "%s sends the reader to sign in and back to the screen",
+    async (_name, run, change) => {
+      change.mockRejectedValueOnce(endedSessionError());
+      await runRealSessionReauthOnce(mockWithPublicSessionReauth);
+      const loaded = await importActions();
+
+      await expect(run(loaded)).rejects.toThrow(
+        "NEXT_REDIRECT:/login?returnTo=%2Fsettings%2Fsecurity&reason=session_revoked"
+      );
+      expect(mockWithPublicSessionReauth).toHaveBeenCalledExactlyOnceWith(
+        "en",
+        "/settings/security",
+        expect.any(Function),
+        tenantId
+      );
+    }
+  );
 });

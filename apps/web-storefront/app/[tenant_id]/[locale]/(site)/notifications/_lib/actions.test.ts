@@ -1,22 +1,41 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endedSessionError,
+  runRealSessionReauthOnce,
+} from "#lib/auth-session.testing";
+
 const {
   mockAssertSameOrigin,
   mockMarkAllNotificationsAsRead,
   mockMarkNotificationAsRead,
+  mockRedirect,
   mockRequirePublicSession,
   mockUpdateTag,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
   mockMarkAllNotificationsAsRead: vi.fn(),
   mockMarkNotificationAsRead: vi.fn(),
+  mockRedirect: vi.fn((path: string) => {
+    throw new Error(`NEXT_REDIRECT:${path}`);
+  }),
   mockRequirePublicSession: vi.fn(),
   mockUpdateTag: vi.fn(),
 }));
 
+const mockWithPublicSessionReauth = await vi.hoisted(async () => {
+  const { createSessionReauthMock } = await import("#lib/auth-session.testing");
+
+  return createSessionReauthMock();
+});
+
 vi.mock("next/cache", () => ({
   updateTag: mockUpdateTag,
 }));
+
+vi.mock("next/headers", () => ({ cookies: () => ({ get: vi.fn() }) }));
+
+vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
 vi.mock("#lib/notification", () => ({
   markAllNotificationsAsRead: mockMarkAllNotificationsAsRead,
@@ -27,14 +46,12 @@ vi.mock("#lib/notification", () => ({
 
 vi.mock("#lib/auth-session", () => ({
   requirePublicSession: mockRequirePublicSession,
-  withPublicSessionReauth: <Result>(
-    _locale: string,
-    _returnTo: string,
-    run: () => Promise<Result>
-  ) => run(),
+  withPublicSessionReauth: mockWithPublicSessionReauth,
 }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
+
+vi.mock("#lib/tenant", () => ({ getTenantDefaultLocale: () => "en" }));
 
 const formData = (values: Record<string, string>): FormData => {
   const data = new FormData();
@@ -48,6 +65,10 @@ const formData = (values: Record<string, string>): FormData => {
 
 const notificationId = "11111111-1111-4111-8111-111111111111";
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+
+const importActions = () => import("./actions");
+
+type ActionsModule = Awaited<ReturnType<typeof importActions>>;
 
 describe("notification actions", () => {
   beforeEach(() => {
@@ -200,4 +221,44 @@ describe("a request from another origin", () => {
     expect(mockMarkAllNotificationsAsRead).not.toHaveBeenCalled();
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
+});
+
+describe("a session the API turns away", () => {
+  it.each([
+    [
+      "markNotificationAsReadAction",
+      (loaded: ActionsModule) =>
+        loaded.markNotificationAsReadAction(
+          null,
+          formData({ locale: "en", notificationId, tenantId })
+        ),
+      mockMarkNotificationAsRead,
+    ],
+    [
+      "markAllNotificationsAsReadAction",
+      (loaded: ActionsModule) =>
+        loaded.markAllNotificationsAsReadAction(
+          null,
+          formData({ locale: "en", tenantId })
+        ),
+      mockMarkAllNotificationsAsRead,
+    ],
+  ])(
+    "%s sends the reader to sign in and back to the screen",
+    async (_name, run, change) => {
+      change.mockRejectedValueOnce(endedSessionError());
+      await runRealSessionReauthOnce(mockWithPublicSessionReauth);
+      const loaded = await importActions();
+
+      await expect(run(loaded)).rejects.toThrow(
+        "NEXT_REDIRECT:/login?returnTo=%2Fnotifications&reason=session_revoked"
+      );
+      expect(mockWithPublicSessionReauth).toHaveBeenCalledExactlyOnceWith(
+        "en",
+        "/notifications",
+        expect.any(Function),
+        tenantId
+      );
+    }
+  );
 });

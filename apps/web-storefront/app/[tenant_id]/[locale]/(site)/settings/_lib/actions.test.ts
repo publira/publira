@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endedSessionError,
+  runRealSessionReauthOnce,
+} from "#lib/auth-session.testing";
+
 const {
   mockAssertSameOrigin,
   mockClearPublicSessionCookie,
@@ -20,7 +25,15 @@ const {
   mockUpdateTag: vi.fn(),
 }));
 
+const mockWithPublicSessionReauth = await vi.hoisted(async () => {
+  const { createSessionReauthMock } = await import("#lib/auth-session.testing");
+
+  return createSessionReauthMock();
+});
+
 vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));
+
+vi.mock("next/headers", () => ({ cookies: () => ({ get: vi.fn() }) }));
 
 vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
@@ -33,11 +46,7 @@ vi.mock("#lib/auth", () => ({
 vi.mock("#lib/auth-session", () => ({
   clearPublicSessionCookie: mockClearPublicSessionCookie,
   requirePublicSession: mockRequirePublicSession,
-  withPublicSessionReauth: <Result>(
-    _locale: string,
-    _returnTo: string,
-    run: () => Promise<Result>
-  ) => run(),
+  withPublicSessionReauth: mockWithPublicSessionReauth,
 }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
@@ -347,6 +356,44 @@ describe("deleteAccountWithPasskeyAction", () => {
       ).resolves.toEqual({ message, ok: false });
       expect(mockClearPublicSessionCookie).not.toHaveBeenCalled();
       expect(mockRedirect).not.toHaveBeenCalled();
+    }
+  );
+});
+
+describe("a session the API turns away", () => {
+  it.each([
+    [
+      "updateProfileAction",
+      (loaded: ActionsModule) => loaded.updateProfileAction(profileForm()),
+      mockUpdateMe,
+    ],
+    [
+      "deleteAccountAction",
+      (loaded: ActionsModule) => loaded.deleteAccountAction(passwordForm()),
+      mockDeleteMe,
+    ],
+    [
+      "deleteAccountWithPasskeyAction",
+      (loaded: ActionsModule) =>
+        loaded.deleteAccountWithPasskeyAction(passkeyForm()),
+      mockDeleteMe,
+    ],
+  ])(
+    "%s sends the reader to sign in and back to the screen",
+    async (_name, run, change) => {
+      change.mockRejectedValueOnce(endedSessionError());
+      await runRealSessionReauthOnce(mockWithPublicSessionReauth);
+      const loaded = await importActions();
+
+      await expect(run(loaded)).rejects.toThrow(
+        "NEXT_REDIRECT:/login?returnTo=%2Fsettings&reason=session_revoked"
+      );
+      expect(mockWithPublicSessionReauth).toHaveBeenCalledExactlyOnceWith(
+        "en",
+        "/settings",
+        expect.any(Function),
+        tenantId
+      );
     }
   );
 });
