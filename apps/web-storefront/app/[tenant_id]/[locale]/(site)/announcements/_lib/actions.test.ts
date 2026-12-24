@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endedSessionError,
+  runRealSessionReauthOnce,
+} from "#lib/auth-session.testing";
+
 const {
   mockAssertSameOrigin,
   mockGetMyAnnouncement,
@@ -20,7 +25,15 @@ const {
   mockUpdateTag: vi.fn(),
 }));
 
+const mockWithPublicSessionReauth = await vi.hoisted(async () => {
+  const { createSessionReauthMock } = await import("#lib/auth-session.testing");
+
+  return createSessionReauthMock();
+});
+
 vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));
+
+vi.mock("next/headers", () => ({ cookies: () => ({ get: vi.fn() }) }));
 
 vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
@@ -34,14 +47,16 @@ vi.mock("#lib/announcements", () => ({
 
 vi.mock("#lib/auth-session", () => ({
   requirePublicSession: mockRequirePublicSession,
-  withPublicSessionReauth: <Result>(
-    _locale: string,
-    _returnTo: string,
-    run: () => Promise<Result>
-  ) => run(),
+  withPublicSessionReauth: mockWithPublicSessionReauth,
 }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
+
+vi.mock("#lib/session", () => ({
+  resolveAccessToken: () => Promise.resolve("access-token"),
+}));
+
+vi.mock("#lib/tenant", () => ({ getTenantDefaultLocale: () => "en" }));
 
 vi.mock("#lib/tenant-locale-path", () => ({
   tenantLocalePath: (_tenantId: string, locale: string, path: string) =>
@@ -80,6 +95,10 @@ const announcement = (linkUrl: string) => ({
   publishedLocales: ["en"],
   title: "Spring issue",
 });
+
+const importActions = () => import("./actions");
+
+type ActionsModule = Awaited<ReturnType<typeof importActions>>;
 
 const signInRedirect = () => {
   mockRequirePublicSession.mockImplementationOnce(
@@ -490,5 +509,72 @@ describe("a request from another origin", () => {
     expect(mockMarkAllAnnouncementsAsRead).not.toHaveBeenCalled();
     expect(mockUpdateTag).not.toHaveBeenCalled();
     expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});
+
+describe("a session the API turns away", () => {
+  const signInPath =
+    "NEXT_REDIRECT:/login?returnTo=%2Fannouncements&reason=session_revoked";
+
+  it.each([
+    [
+      "markAnnouncementAsReadAction",
+      (loaded: ActionsModule) =>
+        loaded.markAnnouncementAsReadAction(null, announcementForm()),
+      mockMarkAnnouncementAsRead,
+    ],
+    [
+      "markAllAnnouncementsAsReadAction",
+      (loaded: ActionsModule) =>
+        loaded.markAllAnnouncementsAsReadAction(null, inboxForm()),
+      mockMarkAllAnnouncementsAsRead,
+    ],
+    [
+      "markAnnouncementAsReadAndNavigateAction, reading the announcement,",
+      (loaded: ActionsModule) =>
+        loaded.markAnnouncementAsReadAndNavigateAction(
+          null,
+          announcementForm()
+        ),
+      mockGetMyAnnouncement,
+    ],
+  ])(
+    "%s sends the reader to sign in and back to the inbox",
+    async (_name, run, call) => {
+      call.mockRejectedValueOnce(endedSessionError());
+      await runRealSessionReauthOnce(mockWithPublicSessionReauth);
+      const loaded = await importActions();
+
+      await expect(run(loaded)).rejects.toThrow(signInPath);
+      expect(mockWithPublicSessionReauth).toHaveBeenCalledExactlyOnceWith(
+        "en",
+        "/announcements",
+        expect.any(Function),
+        tenantId
+      );
+    }
+  );
+
+  it("markAnnouncementAsReadAndNavigateAction, marking the announcement it has read, sends the reader to sign in and back to the inbox", async () => {
+    mockMarkAnnouncementAsRead.mockRejectedValueOnce(endedSessionError());
+    await runRealSessionReauthOnce(mockWithPublicSessionReauth);
+    await runRealSessionReauthOnce(mockWithPublicSessionReauth);
+    const { markAnnouncementAsReadAndNavigateAction } = await importActions();
+
+    await expect(
+      markAnnouncementAsReadAndNavigateAction(null, announcementForm())
+    ).rejects.toThrow(signInPath);
+
+    const wrappedWith = [
+      "en",
+      "/announcements",
+      expect.any(Function),
+      tenantId,
+    ];
+
+    expect(mockWithPublicSessionReauth.mock.calls).toEqual([
+      wrappedWith,
+      wrappedWith,
+    ]);
   });
 });
