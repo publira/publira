@@ -42,6 +42,10 @@ vi.mock("#lib/data-export", () => ({
   requestMyDataExport: mockRequestMyDataExport,
 }));
 
+vi.mock("#lib/session", () => ({
+  resolveAccessToken: () => Promise.resolve("access-token"),
+}));
+
 vi.mock("#lib/tenant", () => ({
   getTenantDefaultLocale: mockGetTenantDefaultLocale,
 }));

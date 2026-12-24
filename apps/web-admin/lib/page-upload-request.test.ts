@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type * as AdminAuthModule from "#lib/admin-auth";
+import type * as AdminAuthModule from "#lib/auth";
 import { handlePageUpload } from "#lib/page-upload-request";
 import type { PageUploadForm } from "#lib/page-upload-request";
 import {
@@ -34,7 +34,7 @@ vi.mock("#lib/tenant", () => ({
 
 vi.mock("#lib/locale", () => ({ getAdminLocale: () => Promise.resolve("en") }));
 
-vi.mock("#lib/admin-auth", async (importOriginal) => ({
+vi.mock("#lib/auth", async (importOriginal) => ({
   ...(await importOriginal<typeof AdminAuthModule>()),
   getAdminCurrentUser: mockGetAdminCurrentUser,
 }));

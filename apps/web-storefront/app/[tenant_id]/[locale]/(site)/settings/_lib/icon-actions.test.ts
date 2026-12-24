@@ -27,7 +27,7 @@ vi.mock("next/headers", () => ({ cookies: () => ({ get: vi.fn() }) }));
 
 vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
-vi.mock("#lib/api-client", () => ({
+vi.mock("#lib/session", () => ({
   resolveAccessToken: mockResolveAccessToken,
 }));
 

@@ -18,7 +18,7 @@ const { mockGetEpisodeViewer, mockResolveAccessToken } = vi.hoisted(() => ({
   mockResolveAccessToken: vi.fn(),
 }));
 
-vi.mock("#lib/api-client", () => ({
+vi.mock("#lib/session", () => ({
   resolveAccessToken: mockResolveAccessToken,
 }));
 

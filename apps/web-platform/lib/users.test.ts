@@ -67,10 +67,13 @@ vi.mock("./api-client", () => ({
   buildSessionHeaders: (sid: string) => ({
     headers: { Authorization: `Bearer ${sid}` },
   }),
-  resolveAccessToken: mockResolveAccessToken,
   withServiceHeaders: () => ({
     headers: { Authorization: "Bearer service-token" },
   }),
+}));
+
+vi.mock("./session", () => ({
+  resolveAccessToken: mockResolveAccessToken,
 }));
 
 const serviceHeaders = {

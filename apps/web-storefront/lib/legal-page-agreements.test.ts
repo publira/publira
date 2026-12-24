@@ -21,6 +21,9 @@ vi.mock("./api-client", () => ({
   buildSessionHeaders: (accessToken: string) => ({
     headers: { authorization: `Bearer ${accessToken}` },
   }),
+}));
+
+vi.mock("./session", () => ({
   resolveAccessToken: mockResolveAccessToken,
 }));
 

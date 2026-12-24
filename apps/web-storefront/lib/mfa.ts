@@ -15,15 +15,12 @@ import {
   rpcErrorHasReason,
 } from "@publira/api-client/errors";
 
-import {
-  apiClient,
-  buildSessionHeaders,
-  resolveAccessToken,
-} from "./api-client";
+import { apiClient, buildSessionHeaders } from "./api-client";
 import { freshConfirmationFields } from "./auth";
 import type { AccountConfirmation } from "./auth";
 import { mfaCodeRefusalOf } from "./mfa-shared";
 import type { MfaCodeRefusal } from "./mfa-shared";
+import { resolveAccessToken } from "./session";
 
 /** Whether the signed-in reader holds an authenticator, and since when. */
 export interface MyMfaStatus {

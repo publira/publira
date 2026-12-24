@@ -19,7 +19,7 @@ vi.mock("./locale", () => ({
   getPlatformLocale: () => Promise.resolve("en"),
 }));
 
-vi.mock("./platform-mfa", () => ({
+vi.mock("./mfa", () => ({
   PLATFORM_MFA_STATUS_CACHE_TAG: "platform-mfa-status",
 }));
 

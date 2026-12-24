@@ -76,10 +76,13 @@ vi.mock("./api-client", () => ({
   buildSessionHeaders: (sessionId: string) => ({
     headers: { Authorization: `Bearer ${sessionId}` },
   }),
-  resolveAccessToken: mockResolveSessionId,
   withServiceHeaders: () => ({
     headers: { Authorization: "Bearer service-token" },
   }),
+}));
+
+vi.mock("./session", () => ({
+  resolveAccessToken: mockResolveSessionId,
 }));
 
 /** OpenSearch saved and answering, the way the API reports it. */

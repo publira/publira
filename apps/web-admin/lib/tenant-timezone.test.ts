@@ -25,7 +25,7 @@ vi.mock("./public-api", () => ({
   getTenantPublicInfo: mockGetTenantPublicInfo,
 }));
 
-vi.mock("./api", () => ({
+vi.mock("./api-client", () => ({
   apiClient: {
     tenantSettings: {
       updateTenantTimezone: mockUpdateTenantTimezoneApi,

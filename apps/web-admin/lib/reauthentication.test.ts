@@ -33,7 +33,7 @@ vi.mock("./step-up", () => ({
   writeStepUpCookie: mockWriteStepUpCookie,
 }));
 
-vi.mock("./api", () => ({
+vi.mock("./api-client", () => ({
   apiClient: {
     auth: {
       getMfaStatus: mockGetMfaStatus,

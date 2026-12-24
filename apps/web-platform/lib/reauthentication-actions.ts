@@ -10,7 +10,7 @@ import { withPlatformSessionReauth } from "./auth-session";
 import { assertSameOrigin } from "./csrf";
 import { getPlatformLocale } from "./locale";
 import { getMessagesFor } from "./messages";
-import { PLATFORM_MFA_STATUS_CACHE_TAG } from "./platform-mfa";
+import { PLATFORM_MFA_STATUS_CACHE_TAG } from "./mfa";
 import { reauthenticatePlatform } from "./reauthentication";
 import type {
   ReauthenticatePlatformInput,

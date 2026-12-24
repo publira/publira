@@ -1,10 +1,7 @@
 import { rethrowUnclassifiedRpcError } from "@publira/api-client/errors";
 
-import {
-  apiClient,
-  buildSessionHeaders,
-  resolveAccessToken,
-} from "./api-client";
+import { apiClient, buildSessionHeaders } from "./api-client";
+import { resolveAccessToken } from "./session";
 
 /** How the reader wants the episode viewer laid out. */
 export interface ViewerPreferences {

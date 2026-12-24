@@ -11,7 +11,7 @@ import { Suspense } from "react";
 import { AuthScreenTenantName } from "#components/auth-screen-tenant-name";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
-import { buildLoginPath } from "#lib/admin-auth-shared";
+import { buildLoginPath } from "#lib/auth-shared";
 import { getMessages } from "#lib/get-messages";
 import { readStoredMfaChallenge } from "#lib/mfa-challenge";
 import { getTenantId } from "#lib/tenant-id";

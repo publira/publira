@@ -24,7 +24,7 @@ vi.mock("#lib/locale", () => ({
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
-vi.mock("#lib/api-client", () => ({
+vi.mock("#lib/session", () => ({
   resolveAccessToken: mockResolveAccessToken,
 }));
 

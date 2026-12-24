@@ -10,7 +10,7 @@ import { z } from "zod";
 
 import { accessTicketsCacheTag } from "#lib/access-ticket";
 import { getActionLocale } from "#lib/action-messages";
-import { requestAdminEmailChange } from "#lib/admin-auth";
+import { requestAdminEmailChange } from "#lib/auth";
 import { tenantIdFormSchema } from "#lib/auth-input";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";

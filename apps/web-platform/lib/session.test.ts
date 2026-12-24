@@ -1,8 +1,8 @@
 import { encryptSessionPayload, resolveAuthSecret } from "@publira/web-session";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { resolveAccessToken } from "./api-client";
 import { PLATFORM_SESSION_COOKIE_NAME } from "./auth-shared";
+import { resolveAccessToken } from "./session";
 
 const { mockCacheLife, mockCookies } = vi.hoisted(() => ({
   mockCacheLife: vi.fn(),

@@ -38,7 +38,7 @@ vi.mock("#lib/session", () => ({
   getAccessToken: () => Promise.resolve("session-token"),
 }));
 
-vi.mock("#lib/api", () => ({
+vi.mock("#lib/api-client", () => ({
   apiClient: { webhooks: { updateWebhookEndpoint: mockUpdateApi } },
   withSessionHeaders: (sessionId: string) => ({
     headers: { Authorization: `Bearer ${sessionId}` },

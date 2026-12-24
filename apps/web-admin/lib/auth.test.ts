@@ -18,8 +18,8 @@ import {
   requestAdminEmailChange,
   requestAdminPasswordReset,
   tenantAdminInvitationCacheTag,
-} from "./admin-auth";
-import { ADMIN_SESSION_CACHE_TAG } from "./admin-auth-shared";
+} from "./auth";
+import { ADMIN_SESSION_CACHE_TAG } from "./auth-shared";
 import { getMessagesFor } from "./messages";
 
 const {

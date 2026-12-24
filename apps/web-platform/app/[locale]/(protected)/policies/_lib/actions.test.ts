@@ -60,7 +60,7 @@ vi.mock("#lib/platform-policy", async (importOriginal) => {
   };
 });
 
-vi.mock("#lib/platform-mfa", () => ({
+vi.mock("#lib/mfa", () => ({
   PLATFORM_MFA_STATUS_CACHE_TAG: "platform-mfa-status",
 }));
 

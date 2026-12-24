@@ -27,7 +27,7 @@ describe("writeAdminSessionCookie", () => {
   });
 
   it("seals the token, expiry, and tenant it is given", async () => {
-    const { writeAdminSessionCookie } = await import("./admin-session-cookie");
+    const { writeAdminSessionCookie } = await import("./session-cookie");
 
     await writeAdminSessionCookie("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", {
       accessToken: "session-token",
@@ -48,7 +48,7 @@ describe("writeAdminSessionCookie", () => {
   });
 
   it("writes the session cookie to expire with the session and clears the session read's tag", async () => {
-    const { writeAdminSessionCookie } = await import("./admin-session-cookie");
+    const { writeAdminSessionCookie } = await import("./session-cookie");
     const expiresAt = Temporal.Instant.from("2026-10-01T00:00:00Z");
 
     await writeAdminSessionCookie("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", {

@@ -13,14 +13,11 @@ import { cache } from "react";
 
 import type { RestrictedAgeRating } from "./age-rating";
 import { withRestrictedAgeRating } from "./age-rating";
-import {
-  apiClient,
-  buildSessionHeaders,
-  resolveAccessToken,
-} from "./api-client";
+import { apiClient, buildSessionHeaders } from "./api-client";
 import { toEyeCatchImageVariants } from "./catalog";
 import type { EyeCatchImageVariant } from "./catalog";
 import { getMessagesFor } from "./messages";
+import { resolveAccessToken } from "./session";
 
 const defaultRecentSeriesLimit = 20;
 

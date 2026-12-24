@@ -1,25 +1,26 @@
 import {
-  rpcErrorDisposition,
+  rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
+  rpcErrorDisposition,
   rpcErrorHasFieldViolation,
 } from "@publira/api-client/errors";
 import { parseLocale } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import { DEFAULT_TIME_ZONE } from "@publira/utils";
-import { dropFailedCacheEntry } from "@publira/utils/cached-read";
+import type { CachedRead } from "@publira/utils/cached-read";
+import {
+  dropFailedCacheEntry,
+  settleCachedRead,
+} from "@publira/utils/cached-read";
 import { cacheLife, cacheTag } from "next/cache";
 
 import {
   SHARED_READ_CACHE_LIFE,
   apiClient,
   buildSessionHeaders,
-  resolveAccessToken,
   withServiceHeaders,
 } from "./api-client";
 import { verifyPlatformSession } from "./auth-session";
-import { rethrowUnauthenticatedRpcError } from "./auth-shared";
-import type { CachedRead } from "./cached-read";
-import { settleCachedRead } from "./cached-read";
 import {
   HELP_LINK_CUSTOM_BASE_URL_VIOLATION,
   toHelpLinkPolicy,
@@ -28,6 +29,7 @@ import {
 import type { HelpLinkPolicy } from "./help-link-policy-shared";
 import { getLocale } from "./locale";
 import { getMessagesFor } from "./messages";
+import { resolveAccessToken } from "./session";
 import { platformSettingsFailureMessage } from "./settings-error";
 
 export type GetPlatformSettingsResult =

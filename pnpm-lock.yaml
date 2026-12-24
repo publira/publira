@@ -1119,6 +1119,9 @@ importers:
       '@publira/web-session':
         specifier: workspace:*
         version: link:../web-session
+      react:
+        specifier: ^19.0.0
+        version: 19.3.1
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -1129,9 +1132,24 @@ importers:
       '@publira/tsdown-config':
         specifier: workspace:*
         version: link:../tsdown-config
+      '@testing-library/dom':
+        specifier: 'catalog:'
+        version: 10.4.2
+      '@testing-library/react':
+        specifier: 'catalog:'
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 19.3.0(@types/react@19.3.4)
+      jsdom:
+        specifier: 'catalog:'
+        version: 31.3.0
       next:
         specifier: 'catalog:'
         version: 16.5.3(patch_hash=c65ab8cca6d5bb9fa9fafceef68b913a800cf4b096638068d49b95219a0d6fe4)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1372,9 +1390,6 @@ importers:
       jose:
         specifier: 'catalog:'
         version: 6.3.1
-      next:
-        specifier: ^16.3.0
-        version: 16.5.3(patch_hash=c65ab8cca6d5bb9fa9fafceef68b913a800cf4b096638068d49b95219a0d6fe4)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
       '@publira/tsconfig':
         specifier: workspace:*
@@ -1385,6 +1400,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      next:
+        specifier: 'catalog:'
+        version: 16.5.3(patch_hash=c65ab8cca6d5bb9fa9fafceef68b913a800cf4b096638068d49b95219a0d6fe4)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       tsdown:
         specifier: 'catalog:'
         version: 0.23.11(typescript@7.1.2)

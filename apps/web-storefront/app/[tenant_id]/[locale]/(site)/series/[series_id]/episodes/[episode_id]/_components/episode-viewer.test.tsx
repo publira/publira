@@ -56,7 +56,7 @@ vi.mock("next/link", () => ({
 
 // A reader with no session: the viewer reads neither a reading position nor
 // viewer preferences of theirs.
-vi.mock("#lib/api-client", () => ({
+vi.mock("#lib/session", () => ({
   resolveAccessToken: () => Promise.resolve(""),
 }));
 

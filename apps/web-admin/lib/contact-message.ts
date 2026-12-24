@@ -6,6 +6,8 @@ import type {
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
   isMissingResourceRpcError,
+  isUnauthenticatedRpcError,
+  rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
 } from "@publira/api-client/errors";
 import { forEachPageWithToken } from "@publira/api-client/pagination";
@@ -22,11 +24,7 @@ import type {
   ListContactMessagesResult,
 } from "../app/[tenant_id]/[locale]/(protected)/contact-messages/contact-message-types";
 import { CONTACT_MESSAGE_STATUSES } from "../app/[tenant_id]/[locale]/(protected)/contact-messages/contact-message-types";
-import {
-  isUnauthenticatedError,
-  rethrowUnauthenticatedRpcError,
-} from "./admin-auth-shared";
-import { apiClient, withSessionHeaders } from "./api";
+import { apiClient, withSessionHeaders } from "./api-client";
 import type { CursorPageOptions } from "./cursor-page";
 import {
   cursorPageRequest,
@@ -192,7 +190,7 @@ export const listContactMessages = async (
       }),
       messages: [],
       ok: false,
-      requiresSignIn: isUnauthenticatedError(error),
+      requiresSignIn: isUnauthenticatedRpcError(error),
     };
   }
 };
@@ -245,7 +243,7 @@ export const getContactMessage = async (
         { locale }
       ),
       ok: false,
-      requiresSignIn: isUnauthenticatedError(error),
+      requiresSignIn: isUnauthenticatedRpcError(error),
     };
   }
 };
@@ -558,7 +556,7 @@ export const listContactMessageAssignees = async (
         { locale }
       ),
       ok: false,
-      requiresSignIn: isUnauthenticatedError(error),
+      requiresSignIn: isUnauthenticatedRpcError(error),
     };
   }
 };

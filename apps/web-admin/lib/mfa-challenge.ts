@@ -18,6 +18,7 @@ import {
   isSessionExpired,
   resolveAuthSecret,
   sessionCookieOptions,
+  toCookieExpires,
 } from "@publira/web-session";
 import {
   hostCookieDeletion,
@@ -27,8 +28,7 @@ import {
 import { cookies } from "next/headers";
 import { z } from "zod";
 
-import { sanitizeRedirectPath } from "./admin-auth-shared";
-import { toCookieExpires } from "./cookie-expiry";
+import { sanitizeRedirectPath } from "./auth-shared";
 import { isTenantIdFormat } from "./tenant-id-format";
 
 export const MFA_CHALLENGE_COOKIE_NAME = hostCookieName(

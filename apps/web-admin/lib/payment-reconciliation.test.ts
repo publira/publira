@@ -31,7 +31,7 @@ vi.mock("./session", () => ({
   getAccessToken: mockGetAccessToken,
 }));
 
-vi.mock("./api", () => ({
+vi.mock("./api-client", () => ({
   apiClient: {
     paymentReconciliations: {
       exportPurchases: mockExportPurchases,

@@ -3,6 +3,7 @@
 import {
   Code,
   isRpcError,
+  isUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
 } from "@publira/api-client/errors";
 import { toFormDataInput } from "@publira/utils/form-data";
@@ -12,7 +13,6 @@ import { z } from "zod";
 import { apiClient, buildSessionHeaders } from "./api-client";
 import { tenantIdSchema } from "./auth-input";
 import { redirectToLogin, requirePublicSession } from "./auth-session";
-import { isUnauthenticatedError } from "./auth-shared";
 import { coinsPagePath, episodeCoinsPath } from "./coins-path";
 import type { CoinPackCheckoutOutcome } from "./coins-path";
 import { assertSameOrigin } from "./csrf";
@@ -113,7 +113,7 @@ export const startCoinPackCheckoutAction = async (
 
     checkoutURL = response.checkoutUrl.trim();
   } catch (error) {
-    if (isUnauthenticatedError(error)) {
+    if (isUnauthenticatedRpcError(error)) {
       await redirectToLogin(locale, fromPath(), tenantId);
     }
 

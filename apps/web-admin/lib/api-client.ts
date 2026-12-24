@@ -6,7 +6,7 @@ import {
 } from "@publira/api-client/forwarded";
 import { headers } from "next/headers";
 
-import { resolveWebServiceToken } from "./web-service-token";
+import { resolveWebServiceToken } from "./service-token";
 
 const readForwardedHeaders = async () => {
   const requestHeaders = await headers();

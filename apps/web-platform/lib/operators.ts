@@ -1,13 +1,18 @@
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
-  rpcErrorDisposition,
   isMissingResourceRpcError,
+  rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
+  rpcErrorDisposition,
 } from "@publira/api-client/errors";
 import { forEachPageWithToken } from "@publira/api-client/pagination";
 import type { PlatformOperator } from "@publira/api-client/platform/types";
 import type { Locale } from "@publira/i18n";
-import { dropFailedCacheEntry } from "@publira/utils/cached-read";
+import type { CachedRead } from "@publira/utils/cached-read";
+import {
+  dropFailedCacheEntry,
+  settleCachedRead,
+} from "@publira/utils/cached-read";
 import { cacheLife, cacheTag } from "next/cache";
 import { z } from "zod";
 
@@ -15,18 +20,15 @@ import {
   SHARED_READ_CACHE_LIFE,
   apiClient,
   buildSessionHeaders,
-  resolveAccessToken,
   withServiceHeaders,
 } from "./api-client";
 import { verifyPlatformSession } from "./auth-session";
-import { rethrowUnauthenticatedRpcError } from "./auth-shared";
-import type { CachedRead } from "./cached-read";
-import { settleCachedRead } from "./cached-read";
 import { getLocale } from "./locale";
 import { getMessagesFor } from "./messages";
 import type { PlatformMessageAccessor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
 import { normalizePlatformRole } from "./roles";
+import { resolveAccessToken } from "./session";
 import { stepUpCallOptions } from "./step-up";
 
 const getPlatformOperatorInputSchema = z.object({

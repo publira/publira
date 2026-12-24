@@ -1,8 +1,8 @@
 import type { SearchParamValue } from "@publira/utils/search-params";
 import { searchParamEnum } from "@publira/utils/search-params";
+import { SESSION_REVOKED_REASON } from "@publira/web-session/session-rejection";
 import { z } from "zod";
 
-import { SESSION_REVOKED_REASON } from "#lib/admin-auth-shared";
 import { nextPathSearchParamSchema } from "#lib/auth-input";
 
 interface ParseLoginSearchParamsInput {

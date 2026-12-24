@@ -1,4 +1,4 @@
-import { sessionCookieOptions } from "@publira/web-session";
+import { sessionCookieOptions, toCookieExpires } from "@publira/web-session";
 import {
   hostCookieDeletion,
   hostCookieName,
@@ -7,7 +7,6 @@ import {
 import { cookies } from "next/headers";
 
 import { buildStepUpHeaders } from "./api-client";
-import { toCookieExpires } from "./cookie-expiry";
 
 export const STEP_UP_COOKIE_NAME = hostCookieName(
   "publira_web_platform_step_up"

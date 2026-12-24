@@ -2,8 +2,8 @@
 
 import type { Locale } from "@publira/i18n";
 
-import { resolveAccessToken } from "./api-client";
 import { readLegalPageAgreementExemptPaths } from "./legal-page-agreements";
+import { resolveAccessToken } from "./session";
 
 /**
  * Whether the signed-in reader owes an agreement now, for the site's gate to

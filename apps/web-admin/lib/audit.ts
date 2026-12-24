@@ -8,13 +8,13 @@ import {
   exportTooLargeMaxRows,
   isMissingResourceRpcError,
   isRpcError,
+  isUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import { endOfDayIsoString, startOfDayIsoString } from "@publira/utils";
 
-import { isUnauthenticatedError } from "./admin-auth-shared";
-import { apiClient, withSessionHeaders } from "./api";
+import { apiClient, withSessionHeaders } from "./api-client";
 import type { CursorPageTokens } from "./cursor-page";
 import {
   cursorPageRequest,
@@ -237,7 +237,7 @@ export const listAuditActorCandidates = async (
       actors: [],
       message: await mapActorCandidatesErrorToMessage(error, locale),
       ok: false,
-      requiresSignIn: isUnauthenticatedError(error),
+      requiresSignIn: isUnauthenticatedRpcError(error),
     };
   }
 };
@@ -378,7 +378,7 @@ export const listAuditLogs = async (
       rejectedToken:
         Boolean(filters.token?.trim()) &&
         isRpcError(error, Code.InvalidArgument),
-      requiresSignIn: isUnauthenticatedError(error),
+      requiresSignIn: isUnauthenticatedRpcError(error),
     };
   }
 };
@@ -458,7 +458,7 @@ export const exportAuditLogs = async (
 
     return { csv: new Uint8Array(response.csv), ok: true };
   } catch (error) {
-    if (isUnauthenticatedError(error)) {
+    if (isUnauthenticatedRpcError(error)) {
       return { ok: false, reason: "signedOut" };
     }
 

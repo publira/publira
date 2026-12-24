@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { getActionLocale } from "#lib/action-messages";
-import { confirmAdminPasswordReset } from "#lib/admin-auth";
+import { confirmAdminPasswordReset } from "#lib/auth";
 import {
   authTokenFormSchema,
   newPasswordFormSchema,

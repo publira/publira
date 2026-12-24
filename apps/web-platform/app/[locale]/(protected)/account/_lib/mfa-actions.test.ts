@@ -36,7 +36,7 @@ vi.mock("#lib/locale", async (importOriginal) => {
   return { ...actual, getPlatformLocale: () => Promise.resolve("en") };
 });
 
-vi.mock("#lib/platform-mfa", () => ({
+vi.mock("#lib/mfa", () => ({
   PLATFORM_MFA_STATUS_CACHE_TAG: "platform-mfa-status",
   confirmPlatformMfaEnrollment: mockConfirmPlatformMfaEnrollment,
   disablePlatformMfa: mockDisablePlatformMfa,

@@ -12,10 +12,7 @@ import {
   unlinkMyIdentity,
 } from "#lib/auth";
 import type { IdTokenSignIn } from "#lib/auth";
-import {
-  buildRejectedSessionLoginPath,
-  sealPublicSessionCookie,
-} from "#lib/auth-session";
+import { buildRejectedSessionLoginPath } from "#lib/auth-session";
 import { PUBLIC_SESSION_COOKIE_NAME } from "#lib/auth-shared";
 import { emailRefusalNotice } from "#lib/email-refusal-message";
 import { NOTICE_PARAM_NAME } from "#lib/login-notice";
@@ -25,6 +22,7 @@ import { MFA_CHALLENGE_PATH, writeMfaChallenge } from "#lib/mfa-challenge";
 import { mfaDisableWithSignInRefusalNotice } from "#lib/mfa-refusal-message";
 import { writePendingPasskeyRegistration } from "#lib/pending-passkey-registration";
 import { rpcNotice } from "#lib/rpc-notice";
+import { sealPublicSessionCookie } from "#lib/session-cookie";
 import { settingsNoticePath } from "#lib/settings-notice";
 import type { SettingsNotice, SettingsScreen } from "#lib/settings-notice";
 import { SIGN_IN_PROVIDERS } from "#lib/sign-in-provider";

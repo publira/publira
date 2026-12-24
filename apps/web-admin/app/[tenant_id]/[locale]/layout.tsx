@@ -1,4 +1,5 @@
 import { LOCALE_LANG_SCRIPT } from "@publira/i18n";
+import { DocumentLocale } from "@publira/locale/document-locale";
 import { generateLocaleStaticParams } from "@publira/locale/static-params";
 import { OfflineNotice } from "@publira/ui-components/offline-notice";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
@@ -9,7 +10,6 @@ import { tenant_id } from "next/root-params";
 import { Suspense } from "react";
 
 import { AdminLocaleProvider } from "#components/admin-locale-provider";
-import { DocumentLocale } from "#components/document-locale";
 import { Message } from "#components/message";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";

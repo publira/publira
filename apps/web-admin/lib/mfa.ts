@@ -13,18 +13,22 @@ import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import type { RpcErrorMessageOverrides } from "@publira/api-client/error-messages";
 import {
   isUnauthenticatedRpcError,
+  rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
   RPC_ERROR_REASON,
   rpcErrorHasReason,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import { parseInstant } from "@publira/utils";
+import type { CachedRead } from "@publira/utils/cached-read";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
 import { cacheTag } from "next/cache";
 
-import { rethrowUnauthenticatedRpcError } from "./admin-auth-shared";
-import { apiClient, withClientAddressHeaders, withSessionHeaders } from "./api";
-import type { CachedRead } from "./cached-read";
+import {
+  apiClient,
+  withClientAddressHeaders,
+  withSessionHeaders,
+} from "./api-client";
 import { getMessagesFor } from "./messages";
 import type { AdminMessageAccessor } from "./messages";
 import { getAccessToken } from "./session";

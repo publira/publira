@@ -6,7 +6,7 @@ const { mockReadLegalPageAgreementExemptPaths, mockResolveAccessToken } =
     mockResolveAccessToken: vi.fn(),
   }));
 
-vi.mock("./api-client", () => ({
+vi.mock("./session", () => ({
   resolveAccessToken: mockResolveAccessToken,
 }));
 

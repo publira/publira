@@ -12,7 +12,7 @@ import { Suspense, useId } from "react";
 
 import { Message } from "#components/message";
 import { SettledToast } from "#components/settled-toast";
-import type { AdminPasskey } from "#lib/admin-mfa";
+import type { AdminPasskey } from "#lib/mfa";
 
 import {
   deleteAccountPasskeyAction,

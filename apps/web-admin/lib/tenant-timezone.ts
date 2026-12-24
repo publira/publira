@@ -1,9 +1,11 @@
-import { rethrowUnclassifiedRpcError } from "@publira/api-client/errors";
+import {
+  rethrowUnauthenticatedRpcError,
+  rethrowUnclassifiedRpcError,
+} from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import { DEFAULT_TIME_ZONE } from "@publira/utils";
 
-import { rethrowUnauthenticatedRpcError } from "./admin-auth-shared";
-import { apiClient, withSessionHeaders } from "./api";
+import { apiClient, withSessionHeaders } from "./api-client";
 import { getMessagesFor } from "./messages";
 import { getTenantPublicInfo } from "./public-api";
 import { getAccessToken } from "./session";

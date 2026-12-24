@@ -53,6 +53,9 @@ vi.mock("#lib/auth", () => ({
 vi.mock("#lib/auth-session", () => ({
   requirePublicSession: mockRequirePublicSession,
   withPublicSessionReauth: mockWithPublicSessionReauth,
+}));
+
+vi.mock("#lib/session-cookie", () => ({
   writePublicSessionCookie: mockWritePublicSessionCookie,
 }));
 
@@ -60,6 +63,10 @@ vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
 vi.mock("#lib/social-sign-in-start", () => ({
   sendToProvider: mockSendToProvider,
+}));
+
+vi.mock("#lib/session", () => ({
+  resolveAccessToken: () => Promise.resolve("access-token"),
 }));
 
 vi.mock("#lib/tenant", () => ({

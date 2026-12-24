@@ -12,7 +12,7 @@ import {
   ADMIN_SESSION_CACHE_TAG,
   ADMIN_SESSION_COOKIE_NAME,
   adminSessionAudience,
-} from "./admin-auth-shared";
+} from "./auth-shared";
 import { resolveTenantRouting, SUSPENDED_TENANT } from "./tenant";
 
 /**

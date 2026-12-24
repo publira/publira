@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 
-import { logoutAdmin } from "./admin-auth";
+import { logoutAdmin } from "./auth";
 import { clearAdminSessionCookie } from "./auth-session";
 import { assertSameOrigin } from "./csrf";
 import { getAccessToken as getSession } from "./session";

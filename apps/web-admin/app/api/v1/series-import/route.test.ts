@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 import type * as NextServerModule from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type * as AdminAuthModule from "#lib/admin-auth";
+import type * as AdminAuthModule from "#lib/auth";
 import { JSON_KEEPALIVE_INTERVAL_MS } from "#lib/json-keepalive-body";
 import { SERIES_IMPORT_MAX_BYTES } from "#lib/series-import-manifest";
 import type { SeriesImportRow } from "#lib/series-import-manifest";
@@ -48,7 +48,7 @@ vi.mock("#lib/tenant", () => ({
 
 vi.mock("#lib/locale", () => ({ getAdminLocale: () => Promise.resolve("en") }));
 
-vi.mock("#lib/admin-auth", async (importOriginal) => ({
+vi.mock("#lib/auth", async (importOriginal) => ({
   ...(await importOriginal<typeof AdminAuthModule>()),
   getAdminCurrentUser: mockGetAdminCurrentUser,
 }));

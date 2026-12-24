@@ -50,6 +50,10 @@ vi.mock("#lib/tenant-locale-path", () => ({
     Promise.resolve(`/${locale}${href}`),
 }));
 
+vi.mock("#lib/session", () => ({
+  resolveAccessToken: () => Promise.resolve("access-token"),
+}));
+
 vi.mock("#lib/tenant", () => ({ getTenantDefaultLocale: () => "en" }));
 
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";

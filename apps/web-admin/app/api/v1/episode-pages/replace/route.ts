@@ -1,10 +1,10 @@
+import { isUnauthenticatedRpcError } from "@publira/api-client/errors";
 import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { revalidateTag } from "next/cache";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 
-import { isUnauthenticatedError } from "#lib/admin-auth-shared";
 import {
   episodeCacheTag,
   episodesCacheTag,
@@ -70,7 +70,7 @@ const replacePage = async (
       locale
     );
   } catch (error) {
-    if (isUnauthenticatedError(error)) {
+    if (isUnauthenticatedRpcError(error)) {
       return signInAgain(request, t);
     }
 

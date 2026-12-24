@@ -8,7 +8,6 @@ import { z } from "zod";
 
 import { verifyMfaPublic } from "#lib/auth";
 import { tenantIdSchema } from "#lib/auth-input";
-import { writePublicSessionCookie } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
 import { NOTICE_PARAM_NAME } from "#lib/login-notice";
@@ -16,6 +15,7 @@ import type { LoginNotice } from "#lib/login-notice";
 import { getMessagesFor } from "#lib/messages";
 import { clearMfaChallenge, readMfaChallenge } from "#lib/mfa-challenge";
 import { mfaRefusalMessage } from "#lib/mfa-refusal-message";
+import { writePublicSessionCookie } from "#lib/session-cookie";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
 
 import { MFA_METHODS } from "./method";

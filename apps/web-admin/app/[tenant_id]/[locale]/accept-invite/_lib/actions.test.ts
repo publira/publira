@@ -22,7 +22,7 @@ vi.mock("#lib/action-messages", () => ({
   getActionLocale: () => Promise.resolve("en"),
 }));
 
-vi.mock("#lib/admin-auth", () => ({
+vi.mock("#lib/auth", () => ({
   acceptTenantAdminInvitation: mockAcceptInvitation,
   tenantAdminInvitationCacheTag: (tenantId: string) =>
     `tenant-admin-invitation-${tenantId}`,

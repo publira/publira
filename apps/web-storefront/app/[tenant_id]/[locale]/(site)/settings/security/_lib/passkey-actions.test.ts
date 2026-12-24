@@ -73,6 +73,10 @@ vi.mock("#lib/social-sign-in-start", () => ({
   sendToProvider: mockSendToProvider,
 }));
 
+vi.mock("#lib/session", () => ({
+  resolveAccessToken: () => Promise.resolve("access-token"),
+}));
+
 vi.mock("#lib/tenant", () => ({
   getTenantDefaultLocale: () => "en",
 }));

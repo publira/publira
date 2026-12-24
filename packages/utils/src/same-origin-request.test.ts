@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { assertSameOrigin, isSameOriginRequest } from "./same-origin-request";
+
 const { forbiddenError, mockForbidden, mockHeaders } = vi.hoisted(() => {
   const error = new Error("forbidden");
 
@@ -32,12 +34,11 @@ describe("assertSameOrigin", () => {
   it("accepts an Origin that matches Host", async () => {
     mockHeaders.mockResolvedValue(
       requestHeaders({
-        Host: "platform.example.com",
-        Origin: "https://platform.example.com",
+        Host: "reader.example.com",
+        Origin: "https://reader.example.com",
       })
     );
 
-    const { assertSameOrigin } = await import("./csrf");
     await assertSameOrigin();
 
     expect(mockForbidden).not.toHaveBeenCalled();
@@ -46,12 +47,11 @@ describe("assertSameOrigin", () => {
   it("uses Referer when Origin is unavailable", async () => {
     mockHeaders.mockResolvedValue(
       requestHeaders({
-        Host: "platform.example.com",
-        Referer: "https://platform.example.com/settings",
+        Host: "reader.example.com",
+        Referer: "https://reader.example.com/ja/settings",
       })
     );
 
-    const { assertSameOrigin } = await import("./csrf");
     await assertSameOrigin();
 
     expect(mockForbidden).not.toHaveBeenCalled();
@@ -60,14 +60,13 @@ describe("assertSameOrigin", () => {
   it("accepts an http Origin on the host an https request was sent to", async () => {
     mockHeaders.mockResolvedValue(
       requestHeaders({
-        Host: "web-platform:4100",
-        Origin: "http://platform.example.com",
-        "X-Forwarded-Host": "platform.example.com",
+        Host: "web-storefront:3000",
+        Origin: "http://reader.example.com",
+        "X-Forwarded-Host": "reader.example.com",
         "X-Forwarded-Proto": "https",
       })
     );
 
-    const { assertSameOrigin } = await import("./csrf");
     await assertSameOrigin();
 
     expect(mockForbidden).not.toHaveBeenCalled();
@@ -76,13 +75,12 @@ describe("assertSameOrigin", () => {
   it("uses X-Forwarded-Host when a reverse proxy supplies the public host", async () => {
     mockHeaders.mockResolvedValue(
       requestHeaders({
-        Host: "web-platform:4100",
-        Origin: "https://platform.example.com",
-        "X-Forwarded-Host": "platform.example.com",
+        Host: "web-storefront:3000",
+        Origin: "https://reader.example.com",
+        "X-Forwarded-Host": "reader.example.com",
       })
     );
 
-    const { assertSameOrigin } = await import("./csrf");
     await assertSameOrigin();
 
     expect(mockForbidden).not.toHaveBeenCalled();
@@ -91,14 +89,13 @@ describe("assertSameOrigin", () => {
   it("uses the host= of Forwarded ahead of X-Forwarded-Host", async () => {
     mockHeaders.mockResolvedValue(
       requestHeaders({
-        Forwarded: "for=192.0.2.1;host=platform.example.com",
-        Host: "web-platform:4100",
-        Origin: "https://platform.example.com",
+        Forwarded: "for=192.0.2.1;host=reader.example.com",
+        Host: "web-storefront:3000",
+        Origin: "https://reader.example.com",
         "X-Forwarded-Host": "evil.example",
       })
     );
 
-    const { assertSameOrigin } = await import("./csrf");
     await assertSameOrigin();
 
     expect(mockForbidden).not.toHaveBeenCalled();
@@ -109,13 +106,11 @@ describe("assertSameOrigin", () => {
     mockHeaders.mockResolvedValue(
       requestHeaders({
         Forwarded: "for=192.0.2.1;host=evil.example",
-        Host: "web-platform:4100",
+        Host: "web-storefront:3000",
         Origin: "https://evil.example",
-        "X-Forwarded-Host": "platform.example.com",
+        "X-Forwarded-Host": "reader.example.com",
       })
     );
-
-    const { assertSameOrigin } = await import("./csrf");
 
     await expect(assertSameOrigin()).rejects.toBe(forbiddenError);
     expect(mockForbidden).toHaveBeenCalledTimes(1);
@@ -124,47 +119,98 @@ describe("assertSameOrigin", () => {
   it.each([
     [
       "a mismatched Origin",
-      { Host: "platform.example.com", Origin: "https://evil.example" },
+      { Host: "reader.example.com", Origin: "https://evil.example" },
     ],
     [
       "a mismatched Origin with a matching Referer",
       {
-        Host: "platform.example.com",
+        Host: "reader.example.com",
         Origin: "https://evil.example",
-        Referer: "https://platform.example.com/settings",
+        Referer: "https://reader.example.com/ja/settings",
       },
     ],
-    ["a null Origin", { Host: "platform.example.com", Origin: "null" }],
+    ["a null Origin", { Host: "reader.example.com", Origin: "null" }],
     [
       "a null Origin with a matching Referer",
       {
-        Host: "platform.example.com",
+        Host: "reader.example.com",
         Origin: "null",
-        Referer: "https://platform.example.com/settings",
+        Referer: "https://reader.example.com/ja/settings",
       },
     ],
-    [
-      "a malformed Origin",
-      { Host: "platform.example.com", Origin: "not a URL" },
-    ],
-    ["no Origin or Referer", { Host: "platform.example.com" }],
+    ["a malformed Origin", { Host: "reader.example.com", Origin: "not a URL" }],
+    ["no Origin or Referer", { Host: "reader.example.com" }],
     [
       "a cross-site Referer",
-      { Host: "platform.example.com", Referer: "https://evil.example/form" },
+      { Host: "reader.example.com", Referer: "https://evil.example/form" },
     ],
     [
       "no host to compare with",
       {
-        Origin: "https://platform.example.com",
-        Referer: "https://platform.example.com/settings",
+        Origin: "https://reader.example.com",
+        Referer: "https://reader.example.com/ja/settings",
       },
     ],
   ])("rejects %s", async (_label, values) => {
     mockHeaders.mockResolvedValue(requestHeaders(values));
 
-    const { assertSameOrigin } = await import("./csrf");
-
     await expect(assertSameOrigin()).rejects.toBe(forbiddenError);
     expect(mockForbidden).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("isSameOriginRequest", () => {
+  it.each([
+    [
+      "an Origin that matches Host",
+      { Host: "reader.example.com", Origin: "https://reader.example.com" },
+    ],
+    [
+      "a matching Referer when Origin is unavailable",
+      {
+        Host: "reader.example.com",
+        Referer: "https://reader.example.com/ja/settings",
+      },
+    ],
+    [
+      "an http Origin on the host an https request was sent to",
+      {
+        Host: "web-storefront:3000",
+        Origin: "http://reader.example.com",
+        "X-Forwarded-Host": "reader.example.com",
+        "X-Forwarded-Proto": "https",
+      },
+    ],
+  ])("accepts %s", (_label, values) => {
+    expect(isSameOriginRequest(requestHeaders(values))).toBe(true);
+  });
+
+  it.each([
+    [
+      "a mismatched Origin with a matching Referer",
+      {
+        Host: "reader.example.com",
+        Origin: "https://evil.example",
+        Referer: "https://reader.example.com/ja/settings",
+      },
+    ],
+    [
+      "a null Origin with a matching Referer",
+      {
+        Host: "reader.example.com",
+        Origin: "null",
+        Referer: "https://reader.example.com/ja/settings",
+      },
+    ],
+    ["no Origin or Referer", { Host: "reader.example.com" }],
+    [
+      "no host to compare with",
+      {
+        Origin: "https://reader.example.com",
+        Referer: "https://reader.example.com/ja/settings",
+      },
+    ],
+  ])("refuses %s", (_label, values) => {
+    expect(isSameOriginRequest(requestHeaders(values))).toBe(false);
   });
 });

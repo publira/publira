@@ -1,3 +1,4 @@
+import { isUnauthenticatedRpcError } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
@@ -5,7 +6,6 @@ import { revalidateTag } from "next/cache";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 
-import { isUnauthenticatedError } from "#lib/admin-auth-shared";
 import {
   episodeCacheTag,
   episodesCacheTag,
@@ -137,7 +137,7 @@ const addPages = async (
   try {
     result = await uploadEpisodePages(input, locale);
   } catch (error) {
-    if (isUnauthenticatedError(error)) {
+    if (isUnauthenticatedRpcError(error)) {
       return signInAgain(request, t);
     }
 

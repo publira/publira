@@ -11,6 +11,11 @@ import { buildLoginPath } from "#lib/auth-shared";
 import { assertSameOrigin } from "#lib/csrf";
 import { getPlatformLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
+import {
+  confirmPlatformMfaEnrollment,
+  startPlatformMfaEnrollment,
+  verifyPlatformMfa,
+} from "#lib/mfa";
 import type {
   MfaEnrollmentConfirmState,
   MfaEnrollmentStartState,
@@ -22,13 +27,8 @@ import {
   readMfaChallenge,
 } from "#lib/mfa-challenge";
 import type { MfaChallenge, MfaChallengeKindName } from "#lib/mfa-challenge";
-import {
-  confirmPlatformMfaEnrollment,
-  startPlatformMfaEnrollment,
-  verifyPlatformMfa,
-} from "#lib/platform-mfa";
-import { writePlatformSessionCookie } from "#lib/platform-session-cookie";
-import type { PlatformSession } from "#lib/platform-session-cookie";
+import { writePlatformSessionCookie } from "#lib/session-cookie";
+import type { PlatformSession } from "#lib/session-cookie";
 
 /**
  * The challenge this Action is spending.

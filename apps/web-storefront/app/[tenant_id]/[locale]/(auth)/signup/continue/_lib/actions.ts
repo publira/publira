@@ -15,11 +15,11 @@ import { z } from "zod";
 
 import { loginWithIdToken } from "#lib/auth";
 import { birthDateFormSchema, tenantIdFormSchema } from "#lib/auth-input";
-import { writePublicSessionCookie } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
 import { getMessagesFor } from "#lib/messages";
 import { MFA_CHALLENGE_PATH, writeMfaChallenge } from "#lib/mfa-challenge";
+import { writePublicSessionCookie } from "#lib/session-cookie";
 import { clearPendingSignUp, readPendingSignUp } from "#lib/social-sign-in";
 import {
   signInFailurePath,

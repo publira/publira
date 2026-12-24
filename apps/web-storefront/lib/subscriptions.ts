@@ -19,16 +19,13 @@ import type { Locale } from "@publira/i18n";
 import type { CachedReadResult } from "@publira/utils/cached-read";
 import { cacheLife, cacheTag } from "next/cache";
 
-import {
-  apiClient,
-  buildSessionHeaders,
-  resolveAccessToken,
-} from "./api-client";
+import { apiClient, buildSessionHeaders } from "./api-client";
 import { labelsCacheTag, toLabelListItem, toSeriesListItem } from "./catalog";
 import type { LabelListItem, SeriesListItem } from "./catalog";
 import { getMessagesFor } from "./messages";
 import { seriesListCacheTag } from "./published-tag-table";
 import { localizedReadFailure } from "./read-failure";
+import { resolveAccessToken } from "./session";
 
 /** The unit a plan bills every `intervalCount` of. */
 export type SubscriptionPlanInterval = "day" | "month" | "week" | "year";

@@ -19,8 +19,8 @@ export const endedSessionError = (): ConnectError =>
 
 /**
  * Hands the next call of `mock` to the real `withPublicSessionReauth`. The test
- * file mocks what that reads: `next/headers`, `next/navigation`, and
- * `#lib/tenant`.
+ * file mocks what that reads: `next/headers`, `next/navigation`,
+ * `#lib/session`, and `#lib/tenant`.
  */
 export const runRealSessionReauthOnce = async (
   mock: Mock<WithPublicSessionReauth>

@@ -47,8 +47,10 @@ vi.mock("#lib/api-client", () => ({
   buildSessionHeaders: (accessToken: string) => ({
     Authorization: `Bearer ${accessToken}`,
   }),
+}));
+
+vi.mock("#lib/session", () => ({
   resolveAccessToken: mockResolveAccessToken,
-  sealSessionCookieValue: vi.fn(),
 }));
 
 vi.mock("#lib/tenant", () => ({

@@ -2,10 +2,10 @@
 
 import { redirect } from "next/navigation";
 
-import { resolveAccessToken as getSession } from "./api-client";
 import { logoutPlatform } from "./auth";
 import { clearPlatformSessionCookie } from "./auth-session";
 import { assertSameOrigin } from "./csrf";
+import { resolveAccessToken as getSession } from "./session";
 
 /**
  * Revoke the upstream session, drop the local cookie, and send the user to

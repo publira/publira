@@ -12,6 +12,8 @@ import type {
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
   isMissingResourceRpcError,
+  isUnauthenticatedRpcError,
+  rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
   RPC_ERROR_REASON,
   rpcErrorDisposition,
@@ -21,17 +23,19 @@ import {
 import type { RpcErrorReason } from "@publira/api-client/errors";
 import { forEachPageWithToken } from "@publira/api-client/pagination";
 import type { Locale } from "@publira/i18n";
-import { dropFailedCacheEntry } from "@publira/utils/cached-read";
+import type { CachedRead } from "@publira/utils/cached-read";
+import {
+  dropFailedCacheEntry,
+  settleCachedRead,
+} from "@publira/utils/cached-read";
 import { cacheTag } from "next/cache";
 
-import {
-  isUnauthenticatedError,
-  rethrowUnauthenticatedRpcError,
-} from "./admin-auth-shared";
 import { verifyAdminPageSession } from "./admin-page-session";
-import { apiClient, withServiceHeaders, withSessionHeaders } from "./api";
-import type { CachedRead } from "./cached-read";
-import { settleCachedRead } from "./cached-read";
+import {
+  apiClient,
+  withServiceHeaders,
+  withSessionHeaders,
+} from "./api-client";
 import { toEpisodeTranslations } from "./catalog-translation";
 import type { EpisodeTranslationItem } from "./catalog-translation";
 import type { CropRect } from "./crop-rect";
@@ -1433,7 +1437,7 @@ const listEpisodeImagesForSession = async (
         locale
       ),
       ok: false,
-      requiresSignIn: isUnauthenticatedError(error),
+      requiresSignIn: isUnauthenticatedRpcError(error),
       unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }

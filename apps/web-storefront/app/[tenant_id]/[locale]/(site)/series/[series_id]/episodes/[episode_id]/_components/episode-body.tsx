@@ -5,7 +5,6 @@ import { Suspense } from "react";
 import type { ReactNode } from "react";
 
 import { Message } from "#components/message";
-import { resolveAccessToken } from "#lib/api-client";
 import { toTenantSales } from "#lib/app-payments";
 import type { TenantAppPayments } from "#lib/app-payments";
 import type {
@@ -22,6 +21,7 @@ import { getCoinSettings, getMyCoinBalance } from "#lib/coins";
 import { getLocale } from "#lib/locale";
 import { sellsSubscriptions } from "#lib/payment-providers";
 import type { PaymentProviderOption } from "#lib/payment-providers";
+import { resolveAccessToken } from "#lib/session";
 import type { TenantImageVariant } from "#lib/tenant";
 import { getMyWaitFreeTicketState } from "#lib/wait-free";
 

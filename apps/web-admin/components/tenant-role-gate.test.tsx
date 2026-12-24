@@ -8,8 +8,8 @@ import { Checkbox } from "@publira/ui-components/checkbox";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getAdminCurrentUser } from "#lib/admin-auth";
-import type * as AdminAuthModule from "#lib/admin-auth";
+import { getAdminCurrentUser } from "#lib/auth";
+import type * as AdminAuthModule from "#lib/auth";
 
 import {
   canWriteCatalogue,
@@ -41,7 +41,7 @@ vi.mock("#lib/tenant-id", () => ({
   getTenantId: () => Promise.resolve("TENANT001"),
 }));
 
-vi.mock("#lib/admin-auth", async (importOriginal) => ({
+vi.mock("#lib/auth", async (importOriginal) => ({
   ...(await importOriginal<typeof AdminAuthModule>()),
   getAdminCurrentUser: vi.fn(),
 }));

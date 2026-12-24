@@ -15,10 +15,7 @@ import {
   getNotificationSettings,
   UNSAVED_NOTIFICATION_PREFERENCE_CELLS,
 } from "#lib/auth";
-import {
-  requirePublicSession,
-  withPublicSessionReauth,
-} from "#lib/auth-session";
+import { withPublicSessionReauth } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { pushSubscriptionOwnerKey } from "#lib/push-subscription-owner";
@@ -40,7 +37,6 @@ const NOTIFICATION_SETTINGS_RETURN_TO = "/settings/notifications";
 
 const NotificationsSection = async () => {
   const [locale, tenantId] = await Promise.all([getLocale(), getTenantId()]);
-  await requirePublicSession(locale, NOTIFICATION_SETTINGS_RETURN_TO, tenantId);
 
   const preferences =
     (await withPublicSessionReauth(

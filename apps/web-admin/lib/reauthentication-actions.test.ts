@@ -14,7 +14,7 @@ vi.mock("./action-messages", () => ({
   getActionLocale: () => Promise.resolve("en"),
 }));
 
-vi.mock("./admin-mfa", () => ({
+vi.mock("./mfa", () => ({
   beginAdminPasskeyConfirmation: mockBeginAdminPasskeyConfirmation,
 }));
 

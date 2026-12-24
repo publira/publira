@@ -1,26 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const {
-  mockAssertSameOrigin,
-  mockRateEpisode,
-  mockRequirePublicSession,
-  mockUpdateTag,
-} = vi.hoisted(() => ({
-  mockAssertSameOrigin: vi.fn(),
-  mockRateEpisode: vi.fn(),
-  mockRequirePublicSession: vi.fn(),
-  mockUpdateTag: vi.fn(),
-}));
+const { mockAssertSameOrigin, mockRateEpisode, mockUpdateTag } = vi.hoisted(
+  () => ({
+    mockAssertSameOrigin: vi.fn(),
+    mockRateEpisode: vi.fn(),
+    mockUpdateTag: vi.fn(),
+  })
+);
+
+const mockWithPublicSessionReauth = await vi.hoisted(async () => {
+  const { createSessionReauthMock } = await import("#lib/auth-session.testing");
+
+  return createSessionReauthMock();
+});
 
 vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));
 
 vi.mock("./auth-session", () => ({
-  requirePublicSession: mockRequirePublicSession,
-  withPublicSessionReauth: <Result>(
-    _locale: string,
-    _returnTo: string,
-    run: () => Promise<Result>
-  ) => run(),
+  withPublicSessionReauth: mockWithPublicSessionReauth,
 }));
 
 vi.mock("./csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
@@ -60,7 +57,6 @@ const form = (values: Record<string, string> = {}): FormData => {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockRequirePublicSession.mockResolvedValue("session-token");
 });
 
 describe("rateEpisodeAction", () => {
@@ -78,9 +74,10 @@ describe("rateEpisodeAction", () => {
       rateEpisodeAction(null, form({ presses: "3" }))
     ).resolves.toEqual({ ok: true, ratingCount: 12n, score: 3 });
 
-    expect(mockRequirePublicSession).toHaveBeenCalledWith(
+    expect(mockWithPublicSessionReauth).toHaveBeenCalledWith(
       "en",
       returnTo,
+      expect.any(Function),
       tenantId
     );
     expect(mockRateEpisode).toHaveBeenCalledWith({
@@ -134,7 +131,7 @@ describe("rateEpisodeAction", () => {
         message: "Please check the information you entered.",
         ok: false,
       });
-      expect(mockRequirePublicSession).not.toHaveBeenCalled();
+      expect(mockWithPublicSessionReauth).not.toHaveBeenCalled();
       expect(mockRateEpisode).not.toHaveBeenCalled();
       expect(mockUpdateTag).not.toHaveBeenCalled();
     }
@@ -150,7 +147,7 @@ describe("rateEpisodeAction", () => {
   });
 
   it("sends a reader without a session to sign in, back to the episode", async () => {
-    mockRequirePublicSession.mockRejectedValueOnce(
+    mockWithPublicSessionReauth.mockRejectedValueOnce(
       new Error(`NEXT_REDIRECT:/en/login?returnTo=${returnTo}`)
     );
 
@@ -196,7 +193,7 @@ describe("a request from another origin", () => {
     await expect(rateEpisodeAction(null, form())).rejects.toThrow(
       "cross-origin request"
     );
-    expect(mockRequirePublicSession).not.toHaveBeenCalled();
+    expect(mockWithPublicSessionReauth).not.toHaveBeenCalled();
     expect(mockRateEpisode).not.toHaveBeenCalled();
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });

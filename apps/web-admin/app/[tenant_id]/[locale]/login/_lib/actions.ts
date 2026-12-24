@@ -8,8 +8,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { getActionLocale } from "#lib/action-messages";
-import { loginAdmin } from "#lib/admin-auth";
-import { writeAdminSessionCookie } from "#lib/admin-session-cookie";
+import { loginAdmin } from "#lib/auth";
 import {
   emailFormSchema,
   nextPathFormSchema,
@@ -23,6 +22,7 @@ import {
 } from "#lib/login-device-cookie";
 import { getMessagesFor } from "#lib/messages";
 import { MFA_PATH, writeMfaChallenge } from "#lib/mfa-challenge";
+import { writeAdminSessionCookie } from "#lib/session-cookie";
 
 const loginFormSchema = async (locale: Locale) =>
   z.object({

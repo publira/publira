@@ -1,5 +1,6 @@
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
   rpcErrorHasFieldViolation,
 } from "@publira/api-client/errors";
@@ -9,10 +10,9 @@ import {
   apiClient,
   buildClientAddressHeaders,
   buildSessionHeaders,
-  resolveAccessToken,
 } from "./api-client";
-import { rethrowUnauthenticatedRpcError } from "./auth-shared";
 import { getMessagesFor } from "./messages";
+import { resolveAccessToken } from "./session";
 
 export type EmailChangeRequestResult =
   | { message: string; ok: false }

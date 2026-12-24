@@ -2,6 +2,7 @@ import {
   encryptSessionPayload,
   resolveAuthSecret,
   sessionCookieOptions,
+  toCookieExpires,
 } from "@publira/web-session";
 import { updateTag } from "next/cache";
 import { cookies } from "next/headers";
@@ -10,8 +11,7 @@ import {
   ADMIN_SESSION_CACHE_TAG,
   ADMIN_SESSION_COOKIE_NAME,
   adminSessionAudience,
-} from "./admin-auth-shared";
-import { toCookieExpires } from "./cookie-expiry";
+} from "./auth-shared";
 
 export interface AdminSession {
   accessToken: string;

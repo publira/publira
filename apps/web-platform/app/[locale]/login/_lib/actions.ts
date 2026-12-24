@@ -21,7 +21,7 @@ import {
 } from "#lib/login-device-cookie";
 import { getMessagesFor } from "#lib/messages";
 import { MFA_PATH, writeMfaChallenge } from "#lib/mfa-challenge";
-import { writePlatformSessionCookie } from "#lib/platform-session-cookie";
+import { writePlatformSessionCookie } from "#lib/session-cookie";
 
 const loginFormSchema = async (locale: Locale) =>
   z.object({

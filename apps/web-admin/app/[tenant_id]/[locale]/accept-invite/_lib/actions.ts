@@ -12,7 +12,7 @@ import { getActionLocale } from "#lib/action-messages";
 import {
   acceptTenantAdminInvitation,
   tenantAdminInvitationCacheTag,
-} from "#lib/admin-auth";
+} from "#lib/auth";
 import {
   inviteTokenFormSchema,
   newPasswordFormSchema,

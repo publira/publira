@@ -9,7 +9,7 @@ const { mockGetEpisodeViewer, mockReaderHasBirthDate, mockResolveAccessToken } =
     mockResolveAccessToken: vi.fn(),
   }));
 
-vi.mock("#lib/api-client", () => ({
+vi.mock("#lib/session", () => ({
   resolveAccessToken: mockResolveAccessToken,
 }));
 

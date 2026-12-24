@@ -7,6 +7,16 @@ import { updateTag } from "next/cache";
 
 import { getActionLocale } from "#lib/action-messages";
 import {
+  mfaCodeFormSchema,
+  passkeyCredentialFormSchema,
+  passkeyNameFormSchema,
+  tenantIdFormSchema,
+} from "#lib/auth-input";
+import { withAdminSessionReauth } from "#lib/auth-session";
+import { assertSameOrigin } from "#lib/csrf";
+import { requiredTrimmedString } from "#lib/form-schemas";
+import { getMessagesFor } from "#lib/messages";
+import {
   adminMfaStatusCacheTag,
   beginAdminPasskeyConfirmation,
   beginAdminPasskeyRegistration,
@@ -17,18 +27,8 @@ import {
   regenerateAdminMfaRecoveryCodes,
   renameAdminPasskey,
   startAdminMfaEnrollment,
-} from "#lib/admin-mfa";
-import type { AdminMfaConfirmation } from "#lib/admin-mfa";
-import {
-  mfaCodeFormSchema,
-  passkeyCredentialFormSchema,
-  passkeyNameFormSchema,
-  tenantIdFormSchema,
-} from "#lib/auth-input";
-import { withAdminSessionReauth } from "#lib/auth-session";
-import { assertSameOrigin } from "#lib/csrf";
-import { requiredTrimmedString } from "#lib/form-schemas";
-import { getMessagesFor } from "#lib/messages";
+} from "#lib/mfa";
+import type { AdminMfaConfirmation } from "#lib/mfa";
 import type {
   MfaEnrollmentConfirmState,
   MfaEnrollmentStartState,
@@ -44,7 +44,7 @@ import type {
  * signed in, and the code it presents proves the authenticator rather than the
  * account. `withAdminSessionReauth` is what turns a session the API has since
  * rejected into the login redirect — a refused *code* never reaches it, because
- * `lib/admin-mfa.ts` classifies that as a form message first.
+ * `lib/mfa.ts` classifies that as a form message first.
  */
 
 /** The tenant a form names, or the message for a form that names none. */

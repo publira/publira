@@ -28,6 +28,9 @@ vi.mock("#lib/api-client", () => ({
     },
   },
   buildSessionHeaders: () => ({}),
+}));
+
+vi.mock("#lib/session", () => ({
   resolveAccessToken: () => Promise.resolve("session-token"),
 }));
 

@@ -47,7 +47,7 @@ vi.mock("#lib/action-messages", async () => {
   };
 });
 
-vi.mock("#lib/admin-mfa", () => ({
+vi.mock("#lib/mfa", () => ({
   beginAdminPasskeyRegistration: mockBeginAdminPasskeyRegistration,
   beginAdminPasskeyVerification: mockBeginAdminPasskeyVerification,
   confirmAdminMfaEnrollment: mockConfirmAdminMfaEnrollment,
@@ -57,7 +57,7 @@ vi.mock("#lib/admin-mfa", () => ({
   verifyAdminMfa: mockVerifyAdminMfa,
 }));
 
-vi.mock("#lib/admin-session-cookie", () => ({
+vi.mock("#lib/session-cookie", () => ({
   writeAdminSessionCookie: mockWriteAdminSessionCookie,
 }));
 
@@ -99,7 +99,7 @@ const formData = (values: Record<string, string>): FormData => {
   return data;
 };
 
-/** What `lib/admin-mfa.ts` hands back on success. */
+/** What `lib/mfa.ts` hands back on success. */
 const session = {
   accessToken: "session-token",
   expiresAt: Temporal.Instant.from("2026-09-03T00:00:00Z"),

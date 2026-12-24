@@ -16,8 +16,8 @@ import {
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getAdminCurrentUser } from "../lib/admin-auth";
-import type * as AdminAuthModule from "../lib/admin-auth";
+import { getAdminCurrentUser } from "../lib/auth";
+import type * as AdminAuthModule from "../lib/auth";
 import { verifyAdminSession } from "../lib/auth-session";
 import { getLocale } from "../lib/locale";
 import { logoutAction } from "../lib/logout-action";
@@ -68,7 +68,7 @@ vi.mock("./message", () => ({
   }) => bindMessages(sharedCatalog("ja"), "ja")(message, values),
 }));
 
-vi.mock("../lib/admin-auth", async (importOriginal) => ({
+vi.mock("../lib/auth", async (importOriginal) => ({
   ...(await importOriginal<typeof AdminAuthModule>()),
   getAdminCurrentUser: vi.fn(),
 }));

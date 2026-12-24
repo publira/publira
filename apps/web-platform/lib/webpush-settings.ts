@@ -1,25 +1,23 @@
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  isUnauthenticatedRpcError,
+  rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
   rpcErrorDisposition,
 } from "@publira/api-client/errors";
 import type { PlatformWebPushSettings as RawPlatformWebPushSettingsMessage } from "@publira/api-client/platform/types";
 import type { Locale } from "@publira/i18n";
-import { dropFailedCacheEntry } from "@publira/utils/cached-read";
+import type { CachedRead } from "@publira/utils/cached-read";
+import {
+  dropFailedCacheEntry,
+  settleCachedRead,
+} from "@publira/utils/cached-read";
 import { cacheLife, cacheTag } from "next/cache";
 
-import {
-  apiClient,
-  buildSessionHeaders,
-  resolveAccessToken,
-} from "./api-client";
-import {
-  isUnauthenticatedError,
-  rethrowUnauthenticatedRpcError,
-} from "./auth-shared";
-import type { CachedRead } from "./cached-read";
-import { OUTSIDE_CHANGE_CACHE_LIFE, settleCachedRead } from "./cached-read";
+import { apiClient, buildSessionHeaders } from "./api-client";
+import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import { getMessagesFor } from "./messages";
+import { resolveAccessToken } from "./session";
 
 /** What the console shows of the Web Push identity; never the private key. */
 export interface PlatformWebPushSettings {
@@ -101,7 +99,7 @@ const getPlatformWebPushSettingsForSession = async (
         },
       }),
       ok: false,
-      requiresSignIn: isUnauthenticatedError(error),
+      requiresSignIn: isUnauthenticatedRpcError(error),
       unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }

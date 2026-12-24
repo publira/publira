@@ -1,10 +1,10 @@
+import { isUnauthenticatedRpcError } from "@publira/api-client/errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { revalidateTag } from "next/cache";
 import { after, NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 
-import { isUnauthenticatedError } from "#lib/admin-auth-shared";
 import { optionalFileFormSchema } from "#lib/form-schemas";
 import { jsonKeepaliveBody } from "#lib/json-keepalive-body";
 import type { PageUploadForm } from "#lib/page-upload-request";
@@ -83,7 +83,7 @@ const importSeries = async (
       zip,
     });
   } catch (error) {
-    if (isUnauthenticatedError(error)) {
+    if (isUnauthenticatedRpcError(error)) {
       return signInAgain(request, t);
     }
 

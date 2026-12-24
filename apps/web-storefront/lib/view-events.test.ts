@@ -24,6 +24,9 @@ vi.mock("./api-client", () => ({
   },
   buildClientAddressHeaders: () =>
     Promise.resolve({ headers: { Forwarded: CLIENT_FORWARDED } }),
+}));
+
+vi.mock("./session", () => ({
   resolveAccessToken: mockResolveAccessToken,
 }));
 

@@ -1,25 +1,11 @@
-import { Code, ConnectError } from "@publira/api-client/errors";
 import type { SessionAudience } from "@publira/web-session";
-import {
-  encryptSessionPayload,
-  proveSessionRejection,
-} from "@publira/web-session";
-import {
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
+import { encryptSessionPayload } from "@publira/web-session";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import {
   buildLoginPath,
   buildLoginUrl,
   hasActivePublicSessionCookie,
-  isSessionRevokedRedirect,
-  isUnauthenticatedError,
   PUBLIC_SESSION_COOKIE_NAME,
   sanitizeRedirectPath,
 } from "./auth-shared";
@@ -85,16 +71,6 @@ describe("web-storefront auth-shared", () => {
     ).toBe("/");
   });
 
-  it("sanitizeRedirectPath refuses a control character a URL parser would drop", () => {
-    expect(sanitizeRedirectPath("/\t/evil.example")).toBe("/");
-    expect(sanitizeRedirectPath("/en/\t/evil.example")).toBe("/");
-    expect(sanitizeRedirectPath("/\n/evil.example")).toBe("/");
-  });
-
-  it("sanitizeRedirectPath keeps a backslash in the query", () => {
-    expect(sanitizeRedirectPath("/en/search?q=a\\b")).toBe("/search?q=a\\b");
-  });
-
   it("buildLoginPath sanitizes returnTo and adds a reason only when it expires", () => {
     expect(buildLoginPath("ja", "ja", "/settings")).toBe(
       "/login?returnTo=%2Fsettings"
@@ -110,31 +86,8 @@ describe("web-storefront auth-shared", () => {
     );
   });
 
-  it("buildLoginPath carries the rejection proof only beside the reason", () => {
-    expect(
-      buildLoginPath("ja", "ja", "/settings", {
-        revoked: true,
-        sessionRejectionProof: "mac",
-      })
-    ).toBe("/login?returnTo=%2Fsettings&reason=session_revoked&proof=mac");
-    expect(
-      buildLoginPath("ja", "ja", "/settings", { sessionRejectionProof: "mac" })
-    ).toBe("/login?returnTo=%2Fsettings");
-  });
-
-  it("isUnauthenticatedError treats only Unauthenticated as re-authentication", () => {
-    expect(
-      isUnauthenticatedError(new ConnectError("nope", Code.Unauthenticated))
-    ).toBe(true);
-    // A wrong password is invalid_argument, so it stays a form error.
-    expect(
-      isUnauthenticatedError(new ConnectError("bad", Code.InvalidArgument))
-    ).toBe(false);
-    expect(isUnauthenticatedError(new Error("boom"))).toBe(false);
-  });
-
   describe("hasActivePublicSessionCookie", () => {
-    it("Only cookies that can be decrypted and have not expired are considered valid.", async () => {
+    it("accepts a session issued on this tenant's site", async () => {
       const active = await sealedCookie(
         Temporal.Now.instant().add({ minutes: 1 }).toString()
       );
@@ -167,88 +120,5 @@ describe("web-storefront auth-shared", () => {
         hasActivePublicSessionCookie(active, TENANT_ID)
       ).resolves.toBe(false);
     });
-
-    it("Considers expired, decryption failed, and empty as invalid.", async () => {
-      const expired = await sealedCookie(
-        Temporal.Now.instant().subtract({ minutes: 1 }).toString()
-      );
-
-      await expect(
-        hasActivePublicSessionCookie(expired, TENANT_ID)
-      ).resolves.toBe(false);
-      await expect(
-        hasActivePublicSessionCookie("garbage", TENANT_ID)
-      ).resolves.toBe(false);
-      await expect(hasActivePublicSessionCookie("  ", TENANT_ID)).resolves.toBe(
-        false
-      );
-      await expect(
-        hasActivePublicSessionCookie(undefined, TENANT_ID)
-      ).resolves.toBe(false);
-    });
-  });
-});
-
-/** A `/login` URL with `query`, as a link or a redirect would spell it. */
-const revokedRedirectUrl = (query: Record<string, string>) =>
-  new URL(`https://example.com/login?${new URLSearchParams(query).toString()}`);
-
-describe("isSessionRevokedRedirect", () => {
-  const COOKIE = "sealed-session-cookie";
-
-  beforeEach(() => {
-    vi.stubEnv("PUBLIRA_AUTH_SECRET", PUBLIRA_AUTH_SECRET);
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
-  it("matches the redirect that proves this cookie was rejected", async () => {
-    const proof = await proveSessionRejection(COOKIE, PUBLIRA_AUTH_SECRET);
-
-    await expect(
-      isSessionRevokedRedirect(
-        revokedRedirectUrl({ proof, reason: "session_revoked" }),
-        COOKIE
-      )
-    ).resolves.toBe(true);
-  });
-
-  it("does not match the reason alone, which anyone can write", async () => {
-    await expect(
-      isSessionRevokedRedirect(
-        revokedRedirectUrl({ reason: "session_revoked" }),
-        COOKIE
-      )
-    ).resolves.toBe(false);
-  });
-
-  it("does not match a proof made for another cookie", async () => {
-    const proof = await proveSessionRejection(
-      "an-earlier-cookie",
-      PUBLIRA_AUTH_SECRET
-    );
-
-    await expect(
-      isSessionRevokedRedirect(
-        revokedRedirectUrl({ proof, reason: "session_revoked" }),
-        COOKIE
-      )
-    ).resolves.toBe(false);
-  });
-
-  it("does not match a proof under another reason", async () => {
-    const proof = await proveSessionRejection(COOKIE, PUBLIRA_AUTH_SECRET);
-
-    await expect(
-      isSessionRevokedRedirect(
-        revokedRedirectUrl({ proof, reason: "other" }),
-        COOKIE
-      )
-    ).resolves.toBe(false);
-    await expect(
-      isSessionRevokedRedirect(revokedRedirectUrl({ proof }), COOKIE)
-    ).resolves.toBe(false);
   });
 });

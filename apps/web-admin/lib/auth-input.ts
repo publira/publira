@@ -20,7 +20,7 @@ import {
 import { searchParamString } from "@publira/utils/search-params";
 import { z } from "zod";
 
-import { sanitizeRedirectPath } from "./admin-auth-shared";
+import { sanitizeRedirectPath } from "./auth-shared";
 import { isFormText } from "./form-schemas";
 import { getMessagesFor } from "./messages";
 import { isTenantIdFormat } from "./tenant-id-format";

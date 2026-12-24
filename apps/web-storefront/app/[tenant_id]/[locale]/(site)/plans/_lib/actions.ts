@@ -3,6 +3,7 @@
 import {
   Code,
   isRpcError,
+  isUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
 } from "@publira/api-client/errors";
 import { toFormDataInput } from "@publira/utils/form-data";
@@ -12,7 +13,6 @@ import { z } from "zod";
 import { apiClient, buildSessionHeaders } from "#lib/api-client";
 import { tenantIdSchema } from "#lib/auth-input";
 import { redirectToLogin, requirePublicSession } from "#lib/auth-session";
-import { isUnauthenticatedError } from "#lib/auth-shared";
 import { assertSameOrigin } from "#lib/csrf";
 import { localeFormSchema } from "#lib/locale-form";
 import { recordIdSchema } from "#lib/record-id";
@@ -70,7 +70,7 @@ export const startSubscriptionCheckoutAction = async (
 
     checkoutURL = response.checkoutUrl.trim();
   } catch (error) {
-    if (isUnauthenticatedError(error)) {
+    if (isUnauthenticatedRpcError(error)) {
       await redirectToLogin(locale, returnTo, tenantId);
     }
 

@@ -6,6 +6,7 @@ import {
   isMissingResourceRpcError,
   isRejectedRequestRpcError,
   isUnauthenticatedRpcError,
+  rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
   RPC_ERROR_REASON,
   RPC_FIELD_VIOLATION_REASON,
@@ -15,27 +16,25 @@ import {
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import { parseInstant } from "@publira/utils";
+import type { CachedRead } from "@publira/utils/cached-read";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
 import { toLoginDevice } from "@publira/web-session";
 import type { LoginDevice } from "@publira/web-session";
 import { cacheLife, cacheTag } from "next/cache";
 
 import {
-  ADMIN_SESSION_CACHE_TAG,
-  rethrowUnauthenticatedRpcError,
-} from "./admin-auth-shared";
-import { apiClient, withClientAddressHeaders, withSessionHeaders } from "./api";
-import type { CachedRead } from "./cached-read";
+  apiClient,
+  withClientAddressHeaders,
+  withSessionHeaders,
+} from "./api-client";
+import { ADMIN_SESSION_CACHE_TAG } from "./auth-shared";
 import { getMessagesFor } from "./messages";
 import type { AdminMessageAccessor } from "./messages";
 import type { MfaChallengeKindName, MfaMethodName } from "./mfa-challenge";
 import { passwordRefusalMessage } from "./password-refusal";
 import { getAccessToken } from "./session";
 
-export {
-  ADMIN_SESSION_COOKIE_NAME,
-  sanitizeRedirectPath,
-} from "./admin-auth-shared";
+export { ADMIN_SESSION_COOKIE_NAME, sanitizeRedirectPath } from "./auth-shared";
 
 /**
  * What a correct password earned.

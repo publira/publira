@@ -1,11 +1,8 @@
 import { rethrowUnclassifiedRpcError } from "@publira/api-client/errors";
 import { ClientSurface } from "@publira/api-client/public/types";
 
-import {
-  apiClient,
-  buildSessionHeaders,
-  resolveAccessToken,
-} from "./api-client";
+import { apiClient, buildSessionHeaders } from "./api-client";
+import { resolveAccessToken } from "./session";
 
 export interface ReadingPositionTarget {
   episodeId: string;

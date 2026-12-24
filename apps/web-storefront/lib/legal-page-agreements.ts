@@ -5,12 +5,9 @@ import {
 import type { GetMyLegalPageAgreementsResponse } from "@publira/api-client/public/auth";
 import type { Locale } from "@publira/i18n";
 
-import {
-  apiClient,
-  buildSessionHeaders,
-  resolveAccessToken,
-} from "./api-client";
+import { apiClient, buildSessionHeaders } from "./api-client";
 import { legalPageAgreementExemptPaths } from "./legal-page-agreement-path";
+import { resolveAccessToken } from "./session";
 import { consentPages, toTenantLegalPage } from "./tenant";
 import type { TenantLegalPage } from "./tenant";
 

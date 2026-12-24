@@ -98,6 +98,14 @@
     "./image-loader": {
       "types": "./dist/image-loader.d.mts",
       "default": "./dist/image-loader.mjs"
+    },
+    "./login-path": {
+      "types": "./dist/login-path.d.mts",
+      "default": "./dist/login-path.mjs"
+    },
+    "./same-origin-request": {
+      "types": "./dist/same-origin-request.d.mts",
+      "default": "./dist/same-origin-request.mjs"
     }
   },
   "scripts": {

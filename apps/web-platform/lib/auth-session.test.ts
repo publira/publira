@@ -31,7 +31,7 @@ vi.mock("next/headers", () => ({
   headers: mockHeaders,
 }));
 
-vi.mock("./api-client", () => ({
+vi.mock("./session", () => ({
   resolveAccessToken: mockResolveAccessToken,
 }));
 
@@ -123,53 +123,6 @@ describe("web-platform auth-session", () => {
     );
   });
 
-  it("redirects only expired reads to login", async () => {
-    const { redirectToLoginIfSessionRejected } = await importAuthSession();
-
-    // Any one of the reads a screen awaits is enough to end the session.
-    await expect(
-      redirectToLoginIfSessionRejected(
-        { ok: true },
-        { ok: false, requiresSignIn: true }
-      )
-    ).rejects.toThrow(/NEXT_REDIRECT/u);
-
-    mockRedirect.mockClear();
-    await redirectToLoginIfSessionRejected(
-      { ok: false, requiresSignIn: false },
-      { ok: true }
-    );
-    expect(mockRedirect).not.toHaveBeenCalled();
-  });
-
-  it("returns the token when requirePlatformSession finds one", async () => {
-    mockResolveAccessToken.mockResolvedValueOnce("session-token");
-    const { requirePlatformSession } = await importAuthSession();
-
-    await expect(requirePlatformSession()).resolves.toBe("session-token");
-    expect(mockRedirect).not.toHaveBeenCalled();
-  });
-
-  it("redirects to login when requirePlatformSession finds no token", async () => {
-    mockResolveAccessToken.mockResolvedValueOnce("");
-    const { requirePlatformSession } = await importAuthSession();
-
-    await expect(requirePlatformSession()).rejects.toThrow(/NEXT_REDIRECT/u);
-    expect(mockRedirect).toHaveBeenCalledWith(
-      "/login?next=%2Ftenants%3Ftoken%3Dabc&reason=session_revoked"
-    );
-  });
-
-  it("returns successful values unchanged", async () => {
-    mockResolveAccessToken.mockResolvedValue("session-token");
-    const { withPlatformSessionReauth } = await importAuthSession();
-
-    await expect(
-      withPlatformSessionReauth(() => Promise.resolve("ok"))
-    ).resolves.toBe("ok");
-    expect(mockRedirect).not.toHaveBeenCalled();
-  });
-
   it("redirects to login only for Unauthenticated errors", async () => {
     mockResolveAccessToken.mockResolvedValue("session-token");
     const { withPlatformSessionReauth } = await importAuthSession();
@@ -182,32 +135,6 @@ describe("web-platform auth-session", () => {
     expect(mockRedirect).toHaveBeenCalledWith(
       "/login?next=%2Ftenants%3Ftoken%3Dabc&reason=session_revoked"
     );
-  });
-
-  it("does not treat business errors as reauthentication errors", async () => {
-    mockResolveAccessToken.mockResolvedValue("session-token");
-    const { withPlatformSessionReauth } = await importAuthSession();
-
-    // A wrong current password reaches the client as invalid_argument;
-    // turning it into a re-login would log the operator out over a typo.
-    await expect(
-      withPlatformSessionReauth(() =>
-        Promise.reject(
-          new ConnectError("invalid current password", Code.InvalidArgument)
-        )
-      )
-    ).rejects.toMatchObject({ code: Code.InvalidArgument });
-    expect(mockRedirect).not.toHaveBeenCalled();
-  });
-
-  it("propagates non-RPC errors", async () => {
-    mockResolveAccessToken.mockResolvedValue("session-token");
-    const { withPlatformSessionReauth } = await importAuthSession();
-
-    await expect(
-      withPlatformSessionReauth(() => Promise.reject(new Error("boom")))
-    ).rejects.toThrow("boom");
-    expect(mockRedirect).not.toHaveBeenCalled();
   });
 
   it("redirects to login without calling RPC when there is no cookie", async () => {

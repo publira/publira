@@ -10,9 +10,9 @@ import { LocaleField } from "#components/locale-field";
 import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import * as SeriesShelf from "#components/series-shelf";
-import { resolveAccessToken } from "#lib/api-client";
 import { getLocale } from "#lib/locale";
 import { sellsSubscriptions } from "#lib/payment-providers";
+import { resolveAccessToken } from "#lib/session";
 import {
   getMySubscription,
   holdsSubscription,

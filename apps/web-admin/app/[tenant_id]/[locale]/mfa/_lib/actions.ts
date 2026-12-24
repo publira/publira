@@ -6,7 +6,14 @@ import { toFormDataInput } from "@publira/utils/form-data";
 import { redirect } from "next/navigation";
 
 import { getActionLocale } from "#lib/action-messages";
-import { buildLoginPath } from "#lib/admin-auth-shared";
+import {
+  mfaCodeFormSchema,
+  passkeyCredentialFormSchema,
+  tenantIdFormSchema,
+} from "#lib/auth-input";
+import { buildLoginPath } from "#lib/auth-shared";
+import { assertSameOrigin } from "#lib/csrf";
+import { getMessagesFor } from "#lib/messages";
 import {
   beginAdminPasskeyRegistration,
   beginAdminPasskeyVerification,
@@ -15,17 +22,8 @@ import {
   finishAdminPasskeyVerification,
   startAdminMfaEnrollment,
   verifyAdminMfa,
-} from "#lib/admin-mfa";
-import type { AdminPasskeyCeremonyStartResult } from "#lib/admin-mfa";
-import { writeAdminSessionCookie } from "#lib/admin-session-cookie";
-import type { AdminSession } from "#lib/admin-session-cookie";
-import {
-  mfaCodeFormSchema,
-  passkeyCredentialFormSchema,
-  tenantIdFormSchema,
-} from "#lib/auth-input";
-import { assertSameOrigin } from "#lib/csrf";
-import { getMessagesFor } from "#lib/messages";
+} from "#lib/mfa";
+import type { AdminPasskeyCeremonyStartResult } from "#lib/mfa";
 import type {
   MfaEnrollmentConfirmState,
   MfaEnrollmentStartState,
@@ -38,6 +36,8 @@ import {
   readMfaChallenge,
 } from "#lib/mfa-challenge";
 import type { MfaChallenge, MfaChallengeKindName } from "#lib/mfa-challenge";
+import { writeAdminSessionCookie } from "#lib/session-cookie";
+import type { AdminSession } from "#lib/session-cookie";
 
 /**
  * The challenge this Action is spending.

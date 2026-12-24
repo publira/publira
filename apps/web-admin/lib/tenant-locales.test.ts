@@ -22,7 +22,7 @@ vi.mock("./public-api", async (importOriginal) => ({
   getTenantPublicInfo: mockGetTenantPublicInfo,
 }));
 
-vi.mock("./api", () => ({
+vi.mock("./api-client", () => ({
   apiClient: {
     tenantSettings: {
       updateTenantDefaultLocale: mockUpdateTenantDefaultLocaleApi,

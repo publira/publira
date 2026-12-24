@@ -51,6 +51,9 @@ vi.mock("./api-client", () => ({
   buildSessionHeaders: (sessionId: string) => ({
     headers: { Authorization: `Bearer ${sessionId}` },
   }),
+}));
+
+vi.mock("./session", () => ({
   resolveAccessToken: mockResolveAccessToken,
 }));
 
@@ -89,7 +92,7 @@ describe("getPlatformMfaStatus", () => {
     });
 
     const { getPlatformMfaStatus, PLATFORM_MFA_STATUS_CACHE_TAG } =
-      await import("./platform-mfa");
+      await import("./mfa");
 
     await expect(getPlatformMfaStatus()).resolves.toEqual({
       ok: true,
@@ -109,7 +112,7 @@ describe("getPlatformMfaStatus", () => {
   it("asks for a fresh sign-in and drops the cache entry when there is no session", async () => {
     mockResolveAccessToken.mockResolvedValue("");
 
-    const { getPlatformMfaStatus } = await import("./platform-mfa");
+    const { getPlatformMfaStatus } = await import("./mfa");
 
     await expect(getPlatformMfaStatus()).resolves.toEqual({
       ok: false,
@@ -128,7 +131,7 @@ describe("getPlatformMfaStatus", () => {
       new ConnectError("invalid token", Code.Unauthenticated)
     );
 
-    const { getPlatformMfaStatus } = await import("./platform-mfa");
+    const { getPlatformMfaStatus } = await import("./mfa");
 
     await expect(getPlatformMfaStatus()).resolves.toEqual({
       ok: false,
@@ -146,7 +149,7 @@ describe("getPlatformMfaStatus", () => {
     const error = new ConnectError("boom", Code.Internal);
     mockGetMfaStatus.mockRejectedValueOnce(error);
 
-    const { getPlatformMfaStatus } = await import("./platform-mfa");
+    const { getPlatformMfaStatus } = await import("./mfa");
 
     await expect(getPlatformMfaStatus()).rejects.toThrow(
       "The second factor's status could not be read."
@@ -171,7 +174,7 @@ describe("verifyPlatformMfa", () => {
       remainingRecoveryCodes: 9,
     });
 
-    const { verifyPlatformMfa } = await import("./platform-mfa");
+    const { verifyPlatformMfa } = await import("./mfa");
 
     await expect(
       verifyPlatformMfa("challenge-token", "123456", "en")
@@ -194,7 +197,7 @@ describe("verifyPlatformMfa", () => {
   // reason says the operator mistyped rather than ran out of time.
   it("tells a wrong code from an expired challenge", async () => {
     const t = await getMessagesFor("en");
-    const { verifyPlatformMfa } = await import("./platform-mfa");
+    const { verifyPlatformMfa } = await import("./mfa");
 
     mockVerifyMfa.mockRejectedValueOnce(
       reasonError(Code.Unauthenticated, RPC_ERROR_REASON.mfaInvalidCode)
@@ -232,7 +235,7 @@ describe("verifyPlatformMfa", () => {
     });
     const t = await getMessagesFor("en");
 
-    const { verifyPlatformMfa } = await import("./platform-mfa");
+    const { verifyPlatformMfa } = await import("./mfa");
 
     await expect(
       verifyPlatformMfa("challenge-token", "123456", "en")
@@ -253,7 +256,7 @@ describe("startPlatformMfaEnrollment", () => {
       secret: " ABC ",
     });
 
-    const { startPlatformMfaEnrollment } = await import("./platform-mfa");
+    const { startPlatformMfaEnrollment } = await import("./mfa");
 
     await expect(
       startPlatformMfaEnrollment("challenge-token", "en")
@@ -275,7 +278,7 @@ describe("startPlatformMfaEnrollment", () => {
       secret: "ABC",
     });
 
-    const { startPlatformMfaEnrollment } = await import("./platform-mfa");
+    const { startPlatformMfaEnrollment } = await import("./mfa");
 
     await expect(startPlatformMfaEnrollment("", "en")).resolves.toEqual({
       ok: true,
@@ -299,7 +302,7 @@ describe("startPlatformMfaEnrollment", () => {
     mockStartMfaEnrollment.mockResolvedValueOnce(response);
     const t = await getMessagesFor("en");
 
-    const { startPlatformMfaEnrollment } = await import("./platform-mfa");
+    const { startPlatformMfaEnrollment } = await import("./mfa");
 
     await expect(startPlatformMfaEnrollment("", "en")).resolves.toEqual({
       challengeExpired: false,
@@ -314,7 +317,7 @@ describe("startPlatformMfaEnrollment", () => {
     );
     const t = await getMessagesFor("en");
 
-    const { startPlatformMfaEnrollment } = await import("./platform-mfa");
+    const { startPlatformMfaEnrollment } = await import("./mfa");
 
     await expect(startPlatformMfaEnrollment("", "en")).resolves.toEqual({
       challengeExpired: false,
@@ -329,7 +332,7 @@ describe("startPlatformMfaEnrollment", () => {
     );
     const t = await getMessagesFor("en");
 
-    const { startPlatformMfaEnrollment } = await import("./platform-mfa");
+    const { startPlatformMfaEnrollment } = await import("./mfa");
 
     await expect(
       startPlatformMfaEnrollment("challenge-token", "en")
@@ -348,7 +351,7 @@ describe("confirmPlatformMfaEnrollment", () => {
       recoveryCodes: ["aaaa-bbbb", "cccc-dddd"],
     });
 
-    const { confirmPlatformMfaEnrollment } = await import("./platform-mfa");
+    const { confirmPlatformMfaEnrollment } = await import("./mfa");
 
     await expect(
       confirmPlatformMfaEnrollment("challenge-token", "123456", "en")
@@ -372,7 +375,7 @@ describe("confirmPlatformMfaEnrollment", () => {
       recoveryCodes: ["aaaa-bbbb"],
     });
 
-    const { confirmPlatformMfaEnrollment } = await import("./platform-mfa");
+    const { confirmPlatformMfaEnrollment } = await import("./mfa");
 
     await expect(
       confirmPlatformMfaEnrollment("", "123456", "en")
@@ -393,7 +396,7 @@ describe("confirmPlatformMfaEnrollment", () => {
     );
     const t = await getMessagesFor("en");
 
-    const { confirmPlatformMfaEnrollment } = await import("./platform-mfa");
+    const { confirmPlatformMfaEnrollment } = await import("./mfa");
 
     await expect(
       confirmPlatformMfaEnrollment("", "000000", "en")
@@ -409,7 +412,7 @@ describe("disablePlatformMfa", () => {
   it("turns the factor off with the session", async () => {
     mockDisableMfa.mockResolvedValueOnce({});
 
-    const { disablePlatformMfa } = await import("./platform-mfa");
+    const { disablePlatformMfa } = await import("./mfa");
 
     await expect(disablePlatformMfa("123456", "en")).resolves.toEqual({
       ok: true,
@@ -426,7 +429,7 @@ describe("disablePlatformMfa", () => {
     );
     const t = await getMessagesFor("en");
 
-    const { disablePlatformMfa } = await import("./platform-mfa");
+    const { disablePlatformMfa } = await import("./mfa");
 
     await expect(disablePlatformMfa("000000", "en")).resolves.toEqual({
       message: t("platform.auth.mfa.errors.invalid_code"),
@@ -440,7 +443,7 @@ describe("disablePlatformMfa", () => {
     const rejected = new ConnectError("invalid token", Code.Unauthenticated);
     mockDisableMfa.mockRejectedValueOnce(rejected);
 
-    const { disablePlatformMfa } = await import("./platform-mfa");
+    const { disablePlatformMfa } = await import("./mfa");
 
     await expect(disablePlatformMfa("123456", "en")).rejects.toBe(rejected);
   });
@@ -454,7 +457,7 @@ describe("disablePlatformMfa", () => {
     );
     const t = await getMessagesFor("en");
 
-    const { disablePlatformMfa } = await import("./platform-mfa");
+    const { disablePlatformMfa } = await import("./mfa");
 
     await expect(disablePlatformMfa("123456", "en")).resolves.toEqual({
       message: t("platform.settings.mfa.disable_required"),
@@ -469,8 +472,7 @@ describe("regeneratePlatformMfaRecoveryCodes", () => {
       recoveryCodes: ["aaaa-bbbb", "cccc-dddd"],
     });
 
-    const { regeneratePlatformMfaRecoveryCodes } =
-      await import("./platform-mfa");
+    const { regeneratePlatformMfaRecoveryCodes } = await import("./mfa");
 
     await expect(
       regeneratePlatformMfaRecoveryCodes("123456", "en")
@@ -490,8 +492,7 @@ describe("regeneratePlatformMfaRecoveryCodes", () => {
     );
     const t = await getMessagesFor("en");
 
-    const { regeneratePlatformMfaRecoveryCodes } =
-      await import("./platform-mfa");
+    const { regeneratePlatformMfaRecoveryCodes } = await import("./mfa");
 
     await expect(
       regeneratePlatformMfaRecoveryCodes("000000", "en")
@@ -509,8 +510,7 @@ describe("regeneratePlatformMfaRecoveryCodes", () => {
     );
     const t = await getMessagesFor("en");
 
-    const { regeneratePlatformMfaRecoveryCodes } =
-      await import("./platform-mfa");
+    const { regeneratePlatformMfaRecoveryCodes } = await import("./mfa");
 
     await expect(
       regeneratePlatformMfaRecoveryCodes("123456", "en")

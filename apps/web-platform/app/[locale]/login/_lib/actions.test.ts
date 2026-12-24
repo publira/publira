@@ -41,7 +41,7 @@ vi.mock("#lib/mfa-challenge", () => ({
   writeMfaChallenge: mockWriteMfaChallenge,
 }));
 
-vi.mock("#lib/platform-session-cookie", () => ({
+vi.mock("#lib/session-cookie", () => ({
   writePlatformSessionCookie: mockWritePlatformSessionCookie,
 }));
 

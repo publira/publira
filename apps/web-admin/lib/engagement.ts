@@ -18,13 +18,13 @@ import {
   exportTooLargeMaxRows,
   isMissingResourceRpcError,
   isRpcError,
+  isUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
 } from "@publira/api-client/errors";
 import { forEachPageWithToken } from "@publira/api-client/pagination";
 import type { Locale } from "@publira/i18n";
 
-import { isUnauthenticatedError } from "./admin-auth-shared";
-import { apiClient, withSessionHeaders } from "./api";
+import { apiClient, withSessionHeaders } from "./api-client";
 import {
   cursorPageRequest,
   cursorPageTokens,
@@ -156,7 +156,7 @@ export const listEpisodeReadThrough = async (
       episodes: [],
       message: await mapErrorToMessage(error, locale),
       ok: false,
-      requiresSignIn: isUnauthenticatedError(error),
+      requiresSignIn: isUnauthenticatedRpcError(error),
     };
   }
 };
@@ -237,7 +237,7 @@ const statsReadFailure = (
 ): StatsReadFailure => ({
   message: rpcErrorMessage(cause, fallback, { locale }),
   ok: false,
-  requiresSignIn: isUnauthenticatedError(cause),
+  requiresSignIn: isUnauthenticatedRpcError(cause),
 });
 
 const signInRequired = async (locale: Locale): Promise<StatsReadFailure> => {
@@ -968,7 +968,7 @@ export const exportStats = async (
 
     return { csv: new Uint8Array(response.csv), ok: true };
   } catch (error) {
-    if (isUnauthenticatedError(error)) {
+    if (isUnauthenticatedRpcError(error)) {
       return { ok: false, reason: "signedOut" };
     }
 

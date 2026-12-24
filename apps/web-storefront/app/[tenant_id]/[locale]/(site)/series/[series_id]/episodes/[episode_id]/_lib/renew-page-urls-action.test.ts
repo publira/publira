@@ -9,7 +9,7 @@ const { mockRenewEpisodeImageUrls, mockResolveAccessToken } = vi.hoisted(
   })
 );
 
-vi.mock("#lib/api-client", () => ({
+vi.mock("#lib/session", () => ({
   resolveAccessToken: mockResolveAccessToken,
 }));
 

@@ -6,9 +6,9 @@ import {
   apiClient,
   buildClientAddressHeaders,
   buildSessionHeaders,
-  resolveAccessToken,
 } from "./api-client";
 import { getMessagesFor } from "./messages";
+import { resolveAccessToken } from "./session";
 
 export interface ContactMessageInput {
   body: string;

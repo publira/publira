@@ -1,12 +1,12 @@
 import "../globals.css";
 import { LOCALE_LANG_SCRIPT } from "@publira/i18n";
+import { DocumentLocale } from "@publira/locale/document-locale";
 import { generateLocaleStaticParams } from "@publira/locale/static-params";
 import { OfflineNotice } from "@publira/ui-components/offline-notice";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { DocumentLocale } from "#components/document-locale";
 import { Message } from "#components/message";
 import { PlatformMessagesProvider } from "#components/platform-messages-provider";
 import { platformIcons } from "#lib/brand-icons";

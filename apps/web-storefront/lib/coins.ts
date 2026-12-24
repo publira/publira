@@ -19,15 +19,12 @@ import type { Locale } from "@publira/i18n";
 import type { CachedReadResult } from "@publira/utils/cached-read";
 import { cacheTag } from "next/cache";
 
-import {
-  apiClient,
-  buildSessionHeaders,
-  resolveAccessToken,
-} from "./api-client";
+import { apiClient, buildSessionHeaders } from "./api-client";
 import { seriesDetailCacheTag } from "./catalog";
 import { getMessagesFor } from "./messages";
 import { localizedReadFailure } from "./read-failure";
 import { servedLocaleFrom } from "./served-locale";
+import { resolveAccessToken } from "./session";
 
 /** A pack of the tenant's coins on sale. */
 export interface CoinPackItem {

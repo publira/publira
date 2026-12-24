@@ -30,11 +30,11 @@ import {
   apiClient,
   buildClientAddressHeaders,
   buildSessionHeaders,
-  resolveAccessToken,
 } from "./api-client";
 import { applyOutsideChangeCacheLife } from "./cached-read";
 import { mfaCodeRefusalOf, toPublicMfaChallenge } from "./mfa-shared";
 import type { MfaCodeRefusal, PublicMfaChallenge } from "./mfa-shared";
+import { resolveAccessToken } from "./session";
 import type { SignInProvider } from "./sign-in-provider";
 
 export {

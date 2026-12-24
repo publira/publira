@@ -11,11 +11,13 @@
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
   isUnauthenticatedRpcError,
+  rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
   RPC_ERROR_REASON,
   rpcErrorHasReason,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
+import type { CachedRead } from "@publira/utils/cached-read";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
 import { cacheLife, cacheTag } from "next/cache";
 
@@ -23,15 +25,13 @@ import {
   apiClient,
   buildClientAddressHeaders,
   buildSessionHeaders,
-  resolveAccessToken,
 } from "./api-client";
-import { rethrowUnauthenticatedRpcError } from "./auth-shared";
-import type { CachedRead } from "./cached-read";
 import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import { getMessagesFor } from "./messages";
 import type { PlatformMessageAccessor } from "./messages";
-import { toPlatformSession } from "./platform-session-cookie";
-import type { PlatformSession } from "./platform-session-cookie";
+import { resolveAccessToken } from "./session";
+import { toPlatformSession } from "./session-cookie";
+import type { PlatformSession } from "./session-cookie";
 
 export interface PlatformMfaStatus {
   enabled: boolean;

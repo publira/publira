@@ -321,6 +321,37 @@ export const buildBearerHeaders = (accessToken: string) => ({
   headers: { Authorization: `Bearer ${accessToken}` },
 });
 
+/**
+ * Whether a session cookie's `value` decrypts for `audience` and has not
+ * reached its local expiry: the checks an app makes before it hands the token
+ * to an RPC, so its proxy never admits a request the page behind it rejects.
+ */
+export const hasActiveSessionCookie = async (
+  value: string | null | undefined,
+  audience: SessionAudience
+): Promise<boolean> => {
+  const raw = value?.trim();
+
+  if (!raw) {
+    return false;
+  }
+
+  const payload = await decryptSessionPayload(
+    raw,
+    resolveAuthSecret(),
+    audience
+  );
+
+  return payload !== null && !isSessionExpired(payload.expiresAt);
+};
+
+/**
+ * An expiry as the `Date` the Next.js cookie API takes, which accepts nothing
+ * else. Every value upstream of it is a `Temporal.Instant`.
+ */
+export const toCookieExpires = (expiresAt: Temporal.Instant): Date =>
+  new Date(expiresAt.epochMilliseconds);
+
 /** The attributes {@link sessionCookieOptions} writes a session cookie with. */
 interface SessionCookieOptions extends HostCookieAttributes {
   expires: Date;
@@ -393,7 +424,7 @@ export const loginDeviceCookie = (
   name: string,
   device: LoginDevice
 ): LoginDeviceCookie => ({
-  ...sessionCookieOptions(new Date(device.expiresAt.epochMilliseconds)),
+  ...sessionCookieOptions(toCookieExpires(device.expiresAt)),
   name,
   value: device.token,
 });

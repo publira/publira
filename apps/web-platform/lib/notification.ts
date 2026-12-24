@@ -1,11 +1,17 @@
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  isUnauthenticatedRpcError,
+  rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
   rpcErrorDisposition,
 } from "@publira/api-client/errors";
 import type { PlatformNotification } from "@publira/api-client/platform/types";
 import type { Locale } from "@publira/i18n";
-import { dropFailedCacheEntry } from "@publira/utils/cached-read";
+import type { CachedRead } from "@publira/utils/cached-read";
+import {
+  dropFailedCacheEntry,
+  settleCachedRead,
+} from "@publira/utils/cached-read";
 import { cacheLife, cacheTag } from "next/cache";
 
 import type {
@@ -13,22 +19,14 @@ import type {
   ListNotificationsResult,
   NotificationItem,
 } from "../app/[locale]/(protected)/notifications/notification-types";
-import {
-  apiClient,
-  buildSessionHeaders,
-  resolveAccessToken,
-} from "./api-client";
-import {
-  isUnauthenticatedError,
-  rethrowUnauthenticatedRpcError,
-} from "./auth-shared";
-import type { CachedRead } from "./cached-read";
-import { OUTSIDE_CHANGE_CACHE_LIFE, settleCachedRead } from "./cached-read";
+import { apiClient, buildSessionHeaders } from "./api-client";
+import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import { getMessagesFor } from "./messages";
 import {
   notificationDisplay,
   parseNotificationPayload,
 } from "./notification-copy";
+import { resolveAccessToken } from "./session";
 
 const defaultPageSize = 20;
 
@@ -138,7 +136,7 @@ const readNotificationList = async (
       notifications: [],
       ok: false,
       previousToken: "",
-      requiresSignIn: isUnauthenticatedError(error),
+      requiresSignIn: isUnauthenticatedRpcError(error),
       unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
@@ -185,7 +183,7 @@ const readUnreadNotificationCount = async (
         locale
       ),
       ok: false,
-      requiresSignIn: isUnauthenticatedError(error),
+      requiresSignIn: isUnauthenticatedRpcError(error),
       unexpected: rpcErrorDisposition(error) === "unexpected",
       unreadCount: 0,
     };

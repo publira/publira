@@ -2,18 +2,20 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   decryptPayload,
   decryptSessionPayload,
   encryptPayload,
   encryptSessionPayload,
+  hasActiveSessionCookie,
   isSessionExpired,
   loginDeviceCookie,
   proveSessionRejection,
   resolveAuthSecret,
   sessionCookieOptions,
+  toCookieExpires,
   toLoginDevice,
   verifySessionRejection,
 } from "./index";
@@ -475,5 +477,60 @@ describe("session rejection proof", () => {
     await expect(
       verifySessionRejection("proof", COOKIE, "short")
     ).rejects.toThrow(/at least 32 bytes/u);
+  });
+});
+
+describe("toCookieExpires", () => {
+  it("keeps the instant", () => {
+    const expiresAt = Temporal.Instant.from("2026-10-01T00:00:00.123Z");
+
+    expect(toCookieExpires(expiresAt).toISOString()).toBe(
+      "2026-10-01T00:00:00.123Z"
+    );
+  });
+});
+
+const sealedForAdmin = (expiresAt: Temporal.Instant): Promise<string> =>
+  encryptSessionPayload(
+    { accessToken: "access-token", expiresAt: expiresAt.toString() },
+    SECRET,
+    ADMIN_A
+  );
+
+describe("hasActiveSessionCookie", () => {
+  beforeEach(() => {
+    vi.stubEnv("PUBLIRA_AUTH_SECRET", SECRET);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("accepts a cookie sealed for the audience that has not expired", async () => {
+    const active = await sealedForAdmin(
+      Temporal.Now.instant().add({ minutes: 5 })
+    );
+
+    await expect(hasActiveSessionCookie(active, ADMIN_A)).resolves.toBe(true);
+    await expect(hasActiveSessionCookie(active, PLATFORM)).resolves.toBe(false);
+    await expect(
+      hasActiveSessionCookie(active, { ...ADMIN_A, tenantId: TENANT_B })
+    ).resolves.toBe(false);
+  });
+
+  it("refuses an expired, unreadable, or missing cookie", async () => {
+    const expired = await sealedForAdmin(
+      Temporal.Now.instant().subtract({ minutes: 1 })
+    );
+
+    await expect(hasActiveSessionCookie(expired, ADMIN_A)).resolves.toBe(false);
+    await expect(hasActiveSessionCookie("garbage", ADMIN_A)).resolves.toBe(
+      false
+    );
+    await expect(hasActiveSessionCookie("  ", ADMIN_A)).resolves.toBe(false);
+    await expect(hasActiveSessionCookie(undefined, ADMIN_A)).resolves.toBe(
+      false
+    );
+    await expect(hasActiveSessionCookie(null, ADMIN_A)).resolves.toBe(false);
   });
 });

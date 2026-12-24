@@ -4,17 +4,21 @@ const {
   mockAssertSameOrigin,
   mockPostEpisodeComment,
   mockReportEpisodeComment,
-  mockRequirePublicSession,
   mockUpdateTag,
   mockWithdrawEpisodeComment,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
   mockPostEpisodeComment: vi.fn(),
   mockReportEpisodeComment: vi.fn(),
-  mockRequirePublicSession: vi.fn(),
   mockUpdateTag: vi.fn(),
   mockWithdrawEpisodeComment: vi.fn(),
 }));
+
+const mockWithPublicSessionReauth = await vi.hoisted(async () => {
+  const { createSessionReauthMock } = await import("#lib/auth-session.testing");
+
+  return createSessionReauthMock();
+});
 
 vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));
 
@@ -28,12 +32,7 @@ vi.mock("#lib/comments", () => ({
 }));
 
 vi.mock("#lib/auth-session", () => ({
-  requirePublicSession: mockRequirePublicSession,
-  withPublicSessionReauth: <Result>(
-    _locale: string,
-    _returnTo: string,
-    run: () => Promise<Result>
-  ) => run(),
+  withPublicSessionReauth: mockWithPublicSessionReauth,
 }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
@@ -89,7 +88,7 @@ const reportForm = (values: Record<string, string> = {}): FormData =>
   });
 
 const signInRedirect = () => {
-  mockRequirePublicSession.mockImplementationOnce(
+  mockWithPublicSessionReauth.mockImplementationOnce(
     (locale: string, path: string) => {
       throw new Error(`NEXT_REDIRECT:/${locale}/login?returnTo=${path}`);
     }
@@ -99,7 +98,6 @@ const signInRedirect = () => {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.resetModules();
-  mockRequirePublicSession.mockResolvedValue("session-token");
   mockPostEpisodeComment.mockResolvedValue({
     awaitingApproval: false,
     ok: true,
@@ -121,9 +119,10 @@ describe("postEpisodeCommentAction", () => {
       message: "Your comment has been posted.",
       ok: true,
     });
-    expect(mockRequirePublicSession).toHaveBeenCalledWith(
+    expect(mockWithPublicSessionReauth).toHaveBeenCalledWith(
       "en",
       returnTo,
+      expect.any(Function),
       tenantId
     );
     expect(mockPostEpisodeComment).toHaveBeenCalledWith({
@@ -177,7 +176,7 @@ describe("postEpisodeCommentAction", () => {
       message: "Write something before posting.",
       ok: false,
     });
-    expect(mockRequirePublicSession).not.toHaveBeenCalled();
+    expect(mockWithPublicSessionReauth).not.toHaveBeenCalled();
     expect(mockPostEpisodeComment).not.toHaveBeenCalled();
   });
 
@@ -259,9 +258,10 @@ describe("withdrawEpisodeCommentAction", () => {
       message: "Your comment has been deleted.",
       ok: true,
     });
-    expect(mockRequirePublicSession).toHaveBeenCalledWith(
+    expect(mockWithPublicSessionReauth).toHaveBeenCalledWith(
       "en",
       returnTo,
+      expect.any(Function),
       tenantId
     );
     expect(mockWithdrawEpisodeComment).toHaveBeenCalledWith({
@@ -345,9 +345,10 @@ describe("reportEpisodeCommentAction", () => {
       message: "Thank you. Your report has been sent to the moderators.",
       ok: true,
     });
-    expect(mockRequirePublicSession).toHaveBeenCalledWith(
+    expect(mockWithPublicSessionReauth).toHaveBeenCalledWith(
       "en",
       returnTo,
+      expect.any(Function),
       tenantId
     );
     expect(mockReportEpisodeComment).toHaveBeenCalledWith({
@@ -469,7 +470,7 @@ describe("a request from another origin", () => {
     );
 
     await expect(run()).rejects.toThrow("cross-origin request");
-    expect(mockRequirePublicSession).not.toHaveBeenCalled();
+    expect(mockWithPublicSessionReauth).not.toHaveBeenCalled();
     expect(mockPostEpisodeComment).not.toHaveBeenCalled();
     expect(mockWithdrawEpisodeComment).not.toHaveBeenCalled();
     expect(mockReportEpisodeComment).not.toHaveBeenCalled();

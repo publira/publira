@@ -7,10 +7,10 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { getActionLocale } from "#lib/action-messages";
-import { confirmAdminEmailChange } from "#lib/admin-auth";
-import type { AdminEmailChangeConfirmResult } from "#lib/admin-auth";
-import { ADMIN_SESSION_CACHE_TAG } from "#lib/admin-auth-shared";
+import { confirmAdminEmailChange } from "#lib/auth";
+import type { AdminEmailChangeConfirmResult } from "#lib/auth";
 import { authTokenFormSchema, tenantIdFormSchema } from "#lib/auth-input";
+import { ADMIN_SESSION_CACHE_TAG } from "#lib/auth-shared";
 import { assertSameOrigin } from "#lib/csrf";
 import { tenantMembersCacheTag } from "#lib/tenant-members";
 

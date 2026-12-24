@@ -2,7 +2,7 @@ import { Code, ConnectError } from "@publira/api-client/errors";
 import { verifySessionRejection } from "@publira/web-session";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type * as AdminAuthModule from "./admin-auth";
+import type * as AdminAuthModule from "./auth";
 
 const {
   mockCookies,
@@ -37,7 +37,7 @@ vi.mock("./session", () => ({
   getAccessToken: mockGetAccessToken,
 }));
 
-vi.mock("./admin-auth", async (importOriginal) => ({
+vi.mock("./auth", async (importOriginal) => ({
   ...(await importOriginal<typeof AdminAuthModule>()),
   getAdminCurrentUser: mockGetAdminCurrentUser,
 }));
@@ -126,25 +126,6 @@ describe("web-admin auth-session", () => {
     );
   });
 
-  it("redirectToLoginIfSessionRejected sends only an expired read to a fresh login", async () => {
-    const { redirectToLoginIfSessionRejected } = await importAuthSession();
-
-    // Any one of the reads a screen awaits is enough to end the session.
-    await expect(
-      redirectToLoginIfSessionRejected(
-        { ok: true },
-        { ok: false, requiresSignIn: true }
-      )
-    ).rejects.toThrow(/NEXT_REDIRECT/u);
-
-    mockRedirect.mockClear();
-    await redirectToLoginIfSessionRejected(
-      { ok: false, requiresSignIn: false },
-      { ok: true }
-    );
-    expect(mockRedirect).not.toHaveBeenCalled();
-  });
-
   it("verifyAdminSession answers the operator the API accepts", async () => {
     const user = { name: "Jane Doe", publicId: "user-001", role: "admin" };
     mockGetAdminCurrentUser.mockResolvedValueOnce({ ok: true, user });
@@ -185,34 +166,6 @@ describe("web-admin auth-session", () => {
     expect(mockRedirect).toHaveBeenCalledWith("/login");
   });
 
-  it("requireAdminSession returns the token when there is one", async () => {
-    mockGetAccessToken.mockResolvedValueOnce("session-token");
-    const { requireAdminSession } = await importAuthSession();
-
-    await expect(requireAdminSession()).resolves.toBe("session-token");
-    expect(mockRedirect).not.toHaveBeenCalled();
-  });
-
-  it("requireAdminSession sends to a fresh login when there is no token", async () => {
-    mockGetAccessToken.mockResolvedValueOnce("");
-    const { requireAdminSession } = await importAuthSession();
-
-    await expect(requireAdminSession()).rejects.toThrow(/NEXT_REDIRECT/u);
-    expect(mockRedirect).toHaveBeenCalledWith(
-      "/login?next=%2Fseries%3Ftoken%3Dabc&reason=session_revoked"
-    );
-  });
-
-  it("withAdminSessionReauth returns the successful value untouched", async () => {
-    mockGetAccessToken.mockResolvedValue("session-token");
-    const { withAdminSessionReauth } = await importAuthSession();
-
-    await expect(
-      withAdminSessionReauth(() => Promise.resolve("ok"))
-    ).resolves.toBe("ok");
-    expect(mockRedirect).not.toHaveBeenCalled();
-  });
-
   it("withAdminSessionReauth sends to a fresh login only on Unauthenticated", async () => {
     mockGetAccessToken.mockResolvedValue("session-token");
     const { withAdminSessionReauth } = await importAuthSession();
@@ -225,32 +178,6 @@ describe("web-admin auth-session", () => {
     expect(mockRedirect).toHaveBeenCalledWith(
       "/login?next=%2Fseries%3Ftoken%3Dabc&reason=session_revoked"
     );
-  });
-
-  it("withAdminSessionReauth does not treat a business error as a reauthentication", async () => {
-    mockGetAccessToken.mockResolvedValue("session-token");
-    const { withAdminSessionReauth } = await importAuthSession();
-
-    // A wrong current password reaches the client as invalid_argument;
-    // turning it into a re-login would log the operator out over a typo.
-    await expect(
-      withAdminSessionReauth(() =>
-        Promise.reject(
-          new ConnectError("invalid current password", Code.InvalidArgument)
-        )
-      )
-    ).rejects.toMatchObject({ code: Code.InvalidArgument });
-    expect(mockRedirect).not.toHaveBeenCalled();
-  });
-
-  it("withAdminSessionReauth propagates a failure that is not an RPC error", async () => {
-    mockGetAccessToken.mockResolvedValue("session-token");
-    const { withAdminSessionReauth } = await importAuthSession();
-
-    await expect(
-      withAdminSessionReauth(() => Promise.reject(new Error("boom")))
-    ).rejects.toThrow("boom");
-    expect(mockRedirect).not.toHaveBeenCalled();
   });
 
   it("withAdminSessionReauth sends to a fresh login without calling the RPC when the cookie is missing", async () => {

@@ -10,7 +10,6 @@ const {
   mockMarkAllNotificationsAsRead,
   mockMarkNotificationAsRead,
   mockRedirect,
-  mockRequirePublicSession,
   mockUpdateTag,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
@@ -19,7 +18,6 @@ const {
   mockRedirect: vi.fn((path: string) => {
     throw new Error(`NEXT_REDIRECT:${path}`);
   }),
-  mockRequirePublicSession: vi.fn(),
   mockUpdateTag: vi.fn(),
 }));
 
@@ -45,11 +43,14 @@ vi.mock("#lib/notification", () => ({
 }));
 
 vi.mock("#lib/auth-session", () => ({
-  requirePublicSession: mockRequirePublicSession,
   withPublicSessionReauth: mockWithPublicSessionReauth,
 }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
+
+vi.mock("#lib/session", () => ({
+  resolveAccessToken: () => Promise.resolve("access-token"),
+}));
 
 vi.mock("#lib/tenant", () => ({ getTenantDefaultLocale: () => "en" }));
 
@@ -74,7 +75,6 @@ describe("notification actions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
-    mockRequirePublicSession.mockResolvedValue("session-token");
   });
 
   it("Update the cache tag when a single item is successfully read", async () => {
@@ -97,9 +97,10 @@ describe("notification actions", () => {
       notificationId,
       tenantId,
     });
-    expect(mockRequirePublicSession).toHaveBeenCalledWith(
+    expect(mockWithPublicSessionReauth).toHaveBeenCalledWith(
       "en",
       "/notifications",
+      expect.any(Function),
       tenantId
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
@@ -142,9 +143,10 @@ describe("notification actions", () => {
 
     expect(result).toEqual({ message: "", ok: true });
     expect(mockMarkAllNotificationsAsRead).toHaveBeenCalledWith(tenantId, "en");
-    expect(mockRequirePublicSession).toHaveBeenCalledWith(
+    expect(mockWithPublicSessionReauth).toHaveBeenCalledWith(
       "en",
       "/notifications",
+      expect.any(Function),
       tenantId
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
@@ -179,7 +181,6 @@ describe("a request from another origin", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
-    mockRequirePublicSession.mockResolvedValue("session-token");
     mockMarkNotificationAsRead.mockResolvedValue({ ok: true });
     mockMarkAllNotificationsAsRead.mockResolvedValue({
       markedCount: 2,
@@ -216,7 +217,7 @@ describe("a request from another origin", () => {
     );
 
     await expect(run()).rejects.toThrow("cross-origin request");
-    expect(mockRequirePublicSession).not.toHaveBeenCalled();
+    expect(mockWithPublicSessionReauth).not.toHaveBeenCalled();
     expect(mockMarkNotificationAsRead).not.toHaveBeenCalled();
     expect(mockMarkAllNotificationsAsRead).not.toHaveBeenCalled();
     expect(mockUpdateTag).not.toHaveBeenCalled();

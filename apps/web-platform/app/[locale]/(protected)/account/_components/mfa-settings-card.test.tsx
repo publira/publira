@@ -17,12 +17,12 @@ import { Activity } from "react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { PlatformMfaStatus } from "#lib/mfa";
 import type {
   MfaEnrollmentConfirmState,
   MfaEnrollmentStartState,
   MfaRecoveryCodesState,
 } from "#lib/mfa-action-state";
-import type { PlatformMfaStatus } from "#lib/platform-mfa";
 
 import { MfaSettingsCard } from "./mfa-settings-card";
 

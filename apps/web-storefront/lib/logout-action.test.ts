@@ -30,7 +30,7 @@ vi.mock("next/navigation", () => ({
   redirect: mockRedirect,
 }));
 
-vi.mock("./api-client", () => ({
+vi.mock("./session", () => ({
   resolveAccessToken: mockResolveAccessToken,
 }));
 

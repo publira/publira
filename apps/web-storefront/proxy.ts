@@ -16,6 +16,7 @@ import {
   hostCookieDeletion,
   readHostCookie,
 } from "@publira/web-session/cookie-name";
+import { isSessionRevokedRedirect } from "@publira/web-session/session-rejection";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
@@ -23,7 +24,6 @@ import { apiClient } from "./lib/api-client";
 import {
   buildLoginUrl,
   hasActivePublicSessionCookie,
-  isSessionRevokedRedirect,
   PUBLIC_SESSION_COOKIE_NAME,
 } from "./lib/auth-shared";
 import { storefrontContentSecurityPolicy } from "./lib/content-security-policy";

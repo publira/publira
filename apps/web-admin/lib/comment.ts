@@ -8,6 +8,8 @@ import {
   Code,
   isMissingResourceRpcError,
   isRpcError,
+  isUnauthenticatedRpcError,
+  rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
@@ -29,11 +31,7 @@ import type {
   ListCommentReportsResult,
   ListCommentsResult,
 } from "../app/[tenant_id]/[locale]/(protected)/comments/comment-types";
-import {
-  isUnauthenticatedError,
-  rethrowUnauthenticatedRpcError,
-} from "./admin-auth-shared";
-import { apiClient, withSessionHeaders } from "./api";
+import { apiClient, withSessionHeaders } from "./api-client";
 import type { CursorPageOptions } from "./cursor-page";
 import {
   cursorPageRequest,
@@ -336,7 +334,7 @@ export const listComments = async (
       ok: false,
       rejectedToken:
         Boolean(filters.token) && isRpcError(error, Code.InvalidArgument),
-      requiresSignIn: isUnauthenticatedError(error),
+      requiresSignIn: isUnauthenticatedRpcError(error),
     };
   }
 };
@@ -398,7 +396,7 @@ export const listCommentReports = async (
       }),
       ok: false,
       reports: [],
-      requiresSignIn: isUnauthenticatedError(error),
+      requiresSignIn: isUnauthenticatedRpcError(error),
     };
   }
 };
@@ -513,7 +511,7 @@ export const countPendingComments = async (
       }),
       ok: false,
       pendingCount: 0,
-      requiresSignIn: isUnauthenticatedError(error),
+      requiresSignIn: isUnauthenticatedRpcError(error),
     };
   }
 };

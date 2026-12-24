@@ -36,7 +36,7 @@ vi.mock("#lib/auth", () => ({
   loginPublic: mockLoginPublic,
 }));
 
-vi.mock("#lib/auth-session", () => ({
+vi.mock("#lib/session-cookie", () => ({
   writePublicSessionCookie: mockWritePublicSessionCookie,
 }));
 

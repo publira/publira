@@ -42,13 +42,13 @@ vi.mock("#lib/locale", async (importOriginal) => {
   return { ...actual, getPlatformLocale: () => Promise.resolve("en") };
 });
 
-vi.mock("#lib/platform-mfa", () => ({
+vi.mock("#lib/mfa", () => ({
   confirmPlatformMfaEnrollment: mockConfirmPlatformMfaEnrollment,
   startPlatformMfaEnrollment: mockStartPlatformMfaEnrollment,
   verifyPlatformMfa: mockVerifyPlatformMfa,
 }));
 
-vi.mock("#lib/platform-session-cookie", () => ({
+vi.mock("#lib/session-cookie", () => ({
   writePlatformSessionCookie: mockWritePlatformSessionCookie,
 }));
 

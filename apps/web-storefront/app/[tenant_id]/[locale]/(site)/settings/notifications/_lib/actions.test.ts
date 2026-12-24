@@ -40,6 +40,10 @@ vi.mock("#lib/auth-session", () => ({
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
+vi.mock("#lib/session", () => ({
+  resolveAccessToken: () => Promise.resolve("access-token"),
+}));
+
 vi.mock("#lib/tenant", () => ({
   getTenantDefaultLocale: () => "en",
 }));

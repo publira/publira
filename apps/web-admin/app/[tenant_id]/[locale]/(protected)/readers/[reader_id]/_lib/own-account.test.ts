@@ -6,7 +6,7 @@ const { mockGetAdminCurrentUser, mockRedirectToLoginIfSessionRejected } =
     mockRedirectToLoginIfSessionRejected: vi.fn(),
   }));
 
-vi.mock("#lib/admin-auth", () => ({
+vi.mock("#lib/auth", () => ({
   getAdminCurrentUser: mockGetAdminCurrentUser,
 }));
 

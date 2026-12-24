@@ -1,6 +1,6 @@
+import { isUnauthenticatedRpcError } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 
-import { isUnauthenticatedError } from "./admin-auth-shared";
 import { tenantDashboardCacheTag } from "./dashboard";
 import {
   createEpisode,
@@ -213,7 +213,7 @@ const importEpisode = async (
       }
     }
   } catch (error) {
-    if (isUnauthenticatedError(error)) {
+    if (isUnauthenticatedRpcError(error)) {
       return { ...row, message: t("errors.rpc.unauthenticated") };
     }
 

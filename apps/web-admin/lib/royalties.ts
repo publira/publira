@@ -15,15 +15,13 @@ import {
   exportTooLargeMaxRows,
   isMissingResourceRpcError,
   isRpcError,
+  isUnauthenticatedRpcError,
+  rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 
-import {
-  isUnauthenticatedError,
-  rethrowUnauthenticatedRpcError,
-} from "./admin-auth-shared";
-import { apiClient, withSessionHeaders } from "./api";
+import { apiClient, withSessionHeaders } from "./api-client";
 import { cursorPageRequest, cursorPageTokens } from "./cursor-page";
 import type { CursorPageOptions, CursorPageTokens } from "./cursor-page";
 import { getMessagesFor } from "./messages";
@@ -306,7 +304,7 @@ const readFailure = async (
       locale,
     }),
     ok: false,
-    requiresSignIn: isUnauthenticatedError(cause),
+    requiresSignIn: isUnauthenticatedRpcError(cause),
   };
 };
 
@@ -518,7 +516,7 @@ export const exportRoyaltyStatement = async (
 
     return { csv: new Uint8Array(response.csv), ok: true };
   } catch (error) {
-    if (isUnauthenticatedError(error)) {
+    if (isUnauthenticatedRpcError(error)) {
       return { ok: false, reason: "signedOut" };
     }
 

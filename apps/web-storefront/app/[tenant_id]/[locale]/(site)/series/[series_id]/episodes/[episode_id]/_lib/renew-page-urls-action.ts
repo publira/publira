@@ -2,10 +2,10 @@
 
 import { z } from "zod";
 
-import { resolveAccessToken } from "#lib/api-client";
 import { tenantIdSchema } from "#lib/auth-input";
 import { renewEpisodeImageUrls } from "#lib/catalog";
 import { localeFormSchema } from "#lib/locale-form";
+import { resolveAccessToken } from "#lib/session";
 
 const publicIdSchema = z.string().trim().min(1).max(64);
 

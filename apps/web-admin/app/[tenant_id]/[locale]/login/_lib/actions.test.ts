@@ -26,9 +26,9 @@ vi.mock("#lib/action-messages", () => ({
   getActionLocale: () => Promise.resolve("en"),
 }));
 
-vi.mock("#lib/admin-auth", () => ({ loginAdmin: mockLoginAdmin }));
+vi.mock("#lib/auth", () => ({ loginAdmin: mockLoginAdmin }));
 
-vi.mock("#lib/admin-session-cookie", () => ({
+vi.mock("#lib/session-cookie", () => ({
   writeAdminSessionCookie: mockWriteAdminSessionCookie,
 }));
 
