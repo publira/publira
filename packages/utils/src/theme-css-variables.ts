@@ -201,7 +201,10 @@ export const isTenantThemeFontFamily = (value: string): boolean => {
 export const tenantThemeFontFamilySchema = (
   errorMessage: string
 ): z.ZodString =>
-  z.string().trim().refine(isTenantThemeFontFamily, { error: errorMessage });
+  z
+    .string({ error: errorMessage })
+    .trim()
+    .refine(isTenantThemeFontFamily, { error: errorMessage });
 
 /**
  * Normalize partial theme input with brand defaults.

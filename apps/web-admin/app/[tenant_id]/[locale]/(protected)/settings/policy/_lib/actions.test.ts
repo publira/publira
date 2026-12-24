@@ -40,6 +40,11 @@ vi.mock("#lib/tenant-retention-settings", () => ({
   updateTenantRetentionSettings: mockUpdateTenantRetentionSettings,
 }));
 
+const TENANT_ID = "018f1010-0001-7000-8000-000000000001";
+
+const tenantMissing =
+  "The tenant ID could not be found. Check the URL and try again.";
+
 const textFormData = (values: Record<string, string>): FormData => {
   const formData = new FormData();
 
@@ -63,6 +68,21 @@ describe("updateTenantCommunityLimitsAction", () => {
     mockGetAccessToken.mockResolvedValue("session-token");
   });
 
+  it("refuses a tenant ID posted as a file", async () => {
+    const formData = textFormData({ revision: "7" });
+    formData.set("tenant_id", new File([TENANT_ID], "tenant.txt"));
+
+    const { updateTenantCommunityLimitsAction } = await import("./actions");
+
+    await expect(
+      updateTenantCommunityLimitsAction(null, formData)
+    ).resolves.toEqual({
+      message: tenantMissing,
+      ok: false,
+    });
+    expect(mockUpdateTenantCommunityLimitSettings).not.toHaveBeenCalled();
+  });
+
   // A group the screen left on the platform default disables its controls, and
   // a disabled control submits nothing — so an absent field is the tenant
   // clearing that override rather than a form that lost a value.
@@ -77,7 +97,7 @@ describe("updateTenantCommunityLimitsAction", () => {
         comment_post_per_day: "40",
         comment_post_per_minute: "2",
         revision: "7",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
@@ -98,12 +118,12 @@ describe("updateTenantCommunityLimitsAction", () => {
           notificationSettings: undefined,
           viewerPreferences: undefined,
         },
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:community-limits"
+      `tenant:${TENANT_ID}:community-limits`
     );
   });
 
@@ -115,7 +135,7 @@ describe("updateTenantCommunityLimitsAction", () => {
       textFormData({
         comment_post_per_minute: "2",
         revision: "7",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
@@ -133,7 +153,7 @@ describe("updateTenantCommunityLimitsAction", () => {
         comment_post_per_day: "1",
         comment_post_per_minute: "2",
         revision: "7",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
@@ -155,7 +175,7 @@ describe("updateTenantCommunityLimitsAction", () => {
         comment_post_per_day: "400",
         comment_post_per_minute: "50",
         revision: "7",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
@@ -174,6 +194,21 @@ describe("updateTenantRetentionSettingsAction", () => {
     mockGetAccessToken.mockResolvedValue("session-token");
   });
 
+  it("refuses a tenant ID posted as a file", async () => {
+    const formData = textFormData({ revision: "7" });
+    formData.set("tenant_id", new File([TENANT_ID], "tenant.txt"));
+
+    const { updateTenantRetentionSettingsAction } = await import("./actions");
+
+    await expect(
+      updateTenantRetentionSettingsAction(null, formData)
+    ).resolves.toEqual({
+      message: tenantMissing,
+      ok: false,
+    });
+    expect(mockUpdateTenantRetentionSettings).not.toHaveBeenCalled();
+  });
+
   it("saves only the periods the form submitted", async () => {
     mockUpdateTenantRetentionSettings.mockResolvedValueOnce({ ok: true });
 
@@ -183,7 +218,7 @@ describe("updateTenantRetentionSettingsAction", () => {
       null,
       textFormData({
         revision: "0",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
         withdrawn_comment_days: "30",
       })
     );
@@ -201,12 +236,12 @@ describe("updateTenantRetentionSettingsAction", () => {
           weeklyRankingSnapshotDays: undefined,
           withdrawnCommentDays: 30,
         },
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:retention-settings"
+      `tenant:${TENANT_ID}:retention-settings`
     );
   });
 
@@ -217,7 +252,7 @@ describe("updateTenantRetentionSettingsAction", () => {
       null,
       textFormData({
         revision: "0",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
         withdrawn_comment_days: "36501",
       })
     );
@@ -236,7 +271,7 @@ describe("updateTenantRetentionSettingsAction", () => {
       textFormData({
         content_event_days: "30",
         revision: "0",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
@@ -257,7 +292,7 @@ describe("updateTenantRetentionSettingsAction", () => {
       textFormData({
         content_event_days: "29",
         revision: "0",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
@@ -276,7 +311,7 @@ describe("updateTenantRetentionSettingsAction", () => {
       null,
       textFormData({
         revision: "",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
         withdrawn_comment_days: "30",
       })
     );
@@ -306,7 +341,7 @@ describe("a request from another origin", () => {
             comment_post_per_day: "40",
             comment_post_per_minute: "2",
             revision: "7",
-            tenant_id: "TENANT001",
+            tenant_id: TENANT_ID,
           })
         ),
     ],
@@ -317,7 +352,7 @@ describe("a request from another origin", () => {
           null,
           textFormData({
             revision: "0",
-            tenant_id: "TENANT001",
+            tenant_id: TENANT_ID,
             withdrawn_comment_days: "30",
           })
         ),

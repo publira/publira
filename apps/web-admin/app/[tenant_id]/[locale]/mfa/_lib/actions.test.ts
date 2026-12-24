@@ -557,6 +557,18 @@ describe("enrollment actions", () => {
     expect(mockWriteAdminSessionCookie).not.toHaveBeenCalled();
     expect(mockFinishMfaChallenge).not.toHaveBeenCalled();
   });
+
+  it("refuses a tenant ID posted as a file", async () => {
+    const data = formData({ code: "123456" });
+    data.set("tenant_id", new File([TENANT_ID], "tenant.txt"));
+
+    const { confirmMfaEnrollmentAction } = await import("./actions");
+    await expect(confirmMfaEnrollmentAction(null, data)).rejects.toThrow(
+      redirectsTo("/login?next=%2Fseries&reason=session_revoked")
+    );
+
+    expect(mockConfirmAdminMfaEnrollment).not.toHaveBeenCalled();
+  });
 });
 
 const CREDENTIAL = JSON.stringify({ id: "credential-id", type: "public-key" });

@@ -12,6 +12,7 @@ import type { DeleteMeOutcome } from "#lib/auth";
 import {
   birthDateFormSchema,
   passkeyCredentialFormSchema,
+  submittedTenantId,
   tenantIdFormSchema,
   tenantIdSchema,
 } from "#lib/auth-input";
@@ -77,7 +78,7 @@ export const updateProfileAction = async (
   if (!parsed.success) {
     const errorPath = await settingsNoticePath(
       submittedLocale,
-      String(formData.get("tenantId") ?? ""),
+      submittedTenantId(formData),
       SETTINGS_RETURN_TO,
       settingsFormNotice(parsed.error, {
         birthDate: () => "birth_date_invalid",
@@ -153,7 +154,7 @@ export const deleteAccountAction = async (
   if (!parsed.success) {
     const errorPath = await settingsNoticePath(
       submittedLocale,
-      String(formData.get("tenantId") ?? ""),
+      submittedTenantId(formData),
       SETTINGS_RETURN_TO,
       settingsFormNotice(parsed.error, {
         password: passwordFieldNotice,

@@ -16,6 +16,7 @@ import {
   passkeyCredentialFormSchema,
   passwordFormSchema,
   returnToFormSchema,
+  submittedTenantId,
   tenantIdFormSchema,
   tenantIdSchema,
 } from "#lib/auth-input";
@@ -56,7 +57,7 @@ const loginFormSchema = async (locale: Locale) => {
 
 const buildLoginErrorPath = async (
   locale: Locale,
-  tenantId: string,
+  tenantId: string | null,
   notice: LoginNotice,
   returnToPath: string
 ): Promise<string> => {
@@ -105,7 +106,7 @@ export const loginAction = async (formData: FormData): Promise<void> => {
 
     const errorPath = await buildLoginErrorPath(
       submittedLocale,
-      String(formData.get("tenantId") ?? ""),
+      submittedTenantId(formData),
       "login_failed",
       returnToPath
     );

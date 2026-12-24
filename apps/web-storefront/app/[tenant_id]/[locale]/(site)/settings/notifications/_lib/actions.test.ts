@@ -127,20 +127,29 @@ describe("updateNotificationSettingsAction", () => {
     expect(mockUpdateNotificationSettings).not.toHaveBeenCalled();
   });
 
+  // A malformed tenant ID names no tenant to read the default locale of, so
+  // the way back keeps the prefix of the form's language.
   it.each([
     [
       "a switch that submits a value other than on",
       { commentsEmailEnabled: "yes" },
+      "/settings/notifications",
     ],
-    ["a malformed tenant ID", { tenantId: "not-a-tenant" }],
+    [
+      "a malformed tenant ID",
+      { tenantId: "not-a-tenant" },
+      "/en/settings/notifications",
+    ],
   ])(
     "returns %s with the reason, before the session is read",
-    async (_case, values) => {
+    async (_case, values, path) => {
       const { updateNotificationSettingsAction } = await importActions();
 
       await expect(
         updateNotificationSettingsAction(form(values))
-      ).rejects.toThrow(notificationsPath("notification_preferences_invalid"));
+      ).rejects.toThrow(
+        `NEXT_REDIRECT:${path}?notice=notification_preferences_invalid`
+      );
       expect(mockRequirePublicSession).not.toHaveBeenCalled();
       expect(mockUpdateNotificationSettings).not.toHaveBeenCalled();
     }

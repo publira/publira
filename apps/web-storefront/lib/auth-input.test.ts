@@ -14,6 +14,7 @@ import {
   passwordFormSchema,
   returnToFormSchema,
   returnToSearchParamSchema,
+  submittedTenantId,
   tenantIdFormSchema,
   tenantIdSchema,
 } from "./auth-input";
@@ -104,6 +105,29 @@ describe("tenantIdSchema", () => {
     expect(tenantIdSchema.parse(VALID_TENANT_ID)).toBe(VALID_TENANT_ID);
     expect(tenantIdSchema.safeParse("favicon.ico").success).toBe(false);
     expect(tenantIdSchema.safeParse("").success).toBe(false);
+  });
+});
+
+describe("submittedTenantId", () => {
+  it("reads the tenant a form names", () => {
+    const formData = new FormData();
+    formData.set("tenantId", ` ${VALID_TENANT_ID} `);
+
+    expect(submittedTenantId(formData)).toBe(VALID_TENANT_ID);
+  });
+
+  it.each([
+    ["no tenant ID", undefined],
+    ["a malformed tenant ID", "not-a-tenant"],
+    ["a file as the tenant ID", new File([VALID_TENANT_ID], "tenant.txt")],
+  ])("answers null for a form with %s", (_case, value) => {
+    const formData = new FormData();
+
+    if (value !== undefined) {
+      formData.set("tenantId", value);
+    }
+
+    expect(submittedTenantId(formData)).toBeNull();
   });
 });
 

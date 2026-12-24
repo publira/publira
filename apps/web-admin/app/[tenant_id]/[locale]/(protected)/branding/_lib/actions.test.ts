@@ -86,6 +86,11 @@ vi.mock("#lib/theme-settings", () => ({
   uploadTenantSignInImage: mockUploadTenantSignInImage,
 }));
 
+const TENANT_ID = "018f1010-0001-7000-8000-000000000001";
+
+const tenantMissing =
+  "The tenant ID could not be found. Check the URL and try again.";
+
 const textFormData = (values: Record<string, string>): FormData => {
   const formData = new FormData();
 
@@ -101,7 +106,7 @@ const themeFormData = (
   fontFamilies?: { sansFontFamily: string; serifFontFamily: string }
 ): FormData =>
   textFormData({
-    tenant_id: "TENANT001",
+    tenant_id: TENANT_ID,
     ...Object.fromEntries(
       Object.entries(colors).map(([key, value]) => [
         key.replaceAll(/[A-Z]/gu, (character) => `_${character.toLowerCase()}`),
@@ -204,14 +209,40 @@ describe("updateTenantThemeSettingsAction", () => {
         ...DEFAULT_TENANT_THEME_COLORS,
         sansFontFamily: "",
         serifFontFamily: "",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:site");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:site`);
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:theme-settings"
+      `tenant:${TENANT_ID}:theme-settings`
     );
+  });
+
+  it("refuses a color posted as a file beside its own field", async () => {
+    const formData = themeFormData();
+    formData.set("primary_color", new File(["#000000"], "color.txt"));
+
+    const { updateTenantThemeSettingsAction } = await import("./actions");
+    const result = await updateTenantThemeSettingsAction(null, formData);
+
+    expect(result).toEqual({
+      fieldErrors: { primaryColor: "Enter a color in #RRGGBB form." },
+      message: "Please check the information you entered.",
+      ok: false,
+    });
+    expect(mockUpdateTenantThemeSettings).not.toHaveBeenCalled();
+  });
+
+  it("refuses a tenant ID posted as a file", async () => {
+    const formData = themeFormData();
+    formData.set("tenant_id", new File([TENANT_ID], "tenant.txt"));
+
+    const { updateTenantThemeSettingsAction } = await import("./actions");
+    const result = await updateTenantThemeSettingsAction(null, formData);
+
+    expect(result).toEqual({ message: tenantMissing, ok: false });
+    expect(mockUpdateTenantThemeSettings).not.toHaveBeenCalled();
   });
 
   it("keeps an unsafe font family out of the API", async () => {
@@ -296,12 +327,12 @@ describe("updateTenantDarkThemeAction", () => {
     });
     // The dark palette has no typefaces, so the posted stacks are not sent.
     expect(mockUpdateTenantDarkThemeSettings).toHaveBeenCalledWith(
-      { ...DARK_COLORS, tenantId: "TENANT001" },
+      { ...DARK_COLORS, tenantId: TENANT_ID },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:site");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:site`);
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:theme-settings"
+      `tenant:${TENANT_ID}:theme-settings`
     );
   });
 
@@ -366,14 +397,14 @@ describe("updateTenantDarkThemeAction", () => {
 
   it("refuses a tenant ID posted as a file", async () => {
     const formData = themeFormData(DARK_COLORS);
-    formData.set("tenant_id", new File(["TENANT001"], "tenant.txt"));
+    formData.set("tenant_id", new File([TENANT_ID], "tenant.txt"));
 
     const { updateTenantDarkThemeAction } = await import("./actions");
 
     const result = await updateTenantDarkThemeAction(null, formData);
 
     expect(result).toEqual({
-      message: "The tenant ID is missing.",
+      message: tenantMissing,
       ok: false,
     });
     expect(mockUpdateTenantDarkThemeSettings).not.toHaveBeenCalled();
@@ -397,7 +428,7 @@ describe("deleteTenantDarkThemeAction", () => {
 
     const result = await deleteTenantDarkThemeAction(
       null,
-      textFormData({ tenant_id: "TENANT001" })
+      textFormData({ tenant_id: TENANT_ID })
     );
 
     expect(result).toEqual({
@@ -406,12 +437,12 @@ describe("deleteTenantDarkThemeAction", () => {
       ok: true,
     });
     expect(mockDeleteTenantDarkThemeSettings).toHaveBeenCalledWith(
-      "TENANT001",
+      TENANT_ID,
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:site");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:site`);
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:theme-settings"
+      `tenant:${TENANT_ID}:theme-settings`
     );
   });
 
@@ -421,7 +452,7 @@ describe("deleteTenantDarkThemeAction", () => {
     const result = await deleteTenantDarkThemeAction(null, textFormData({}));
 
     expect(result).toEqual({
-      message: "The tenant ID is missing.",
+      message: tenantMissing,
       ok: false,
     });
     expect(mockDeleteTenantDarkThemeSettings).not.toHaveBeenCalled();
@@ -429,14 +460,14 @@ describe("deleteTenantDarkThemeAction", () => {
 
   it("refuses a tenant ID posted as a file", async () => {
     const formData = new FormData();
-    formData.set("tenant_id", new File(["TENANT001"], "tenant.txt"));
+    formData.set("tenant_id", new File([TENANT_ID], "tenant.txt"));
 
     const { deleteTenantDarkThemeAction } = await import("./actions");
 
     const result = await deleteTenantDarkThemeAction(null, formData);
 
     expect(result).toEqual({
-      message: "The tenant ID is missing.",
+      message: tenantMissing,
       ok: false,
     });
     expect(mockDeleteTenantDarkThemeSettings).not.toHaveBeenCalled();
@@ -505,7 +536,7 @@ describe("updateTenantIconAction", () => {
 
     const result = await updateTenantIconAction(
       null,
-      iconFormData({ intent: "upload", tenant_id: "TENANT001" }, pngFile())
+      iconFormData({ intent: "upload", tenant_id: TENANT_ID }, pngFile())
     );
 
     expect(result).toEqual({
@@ -516,13 +547,13 @@ describe("updateTenantIconAction", () => {
       {
         iconContentType: "image/png",
         iconData: new Uint8Array([0x89, 0x50, 0x4e, 0x47]),
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:site");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:site`);
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:theme-settings"
+      `tenant:${TENANT_ID}:theme-settings`
     );
   });
 
@@ -533,14 +564,14 @@ describe("updateTenantIconAction", () => {
 
     const result = await updateTenantIconAction(
       null,
-      iconFormData({ intent: "delete", tenant_id: "TENANT001" })
+      iconFormData({ intent: "delete", tenant_id: TENANT_ID })
     );
 
     expect(result).toEqual({
       message: "The icon was deleted.",
       ok: true,
     });
-    expect(mockDeleteTenantIcon).toHaveBeenCalledWith("TENANT001", "en");
+    expect(mockDeleteTenantIcon).toHaveBeenCalledWith(TENANT_ID, "en");
     expect(mockUploadTenantIcon).not.toHaveBeenCalled();
   });
 
@@ -549,7 +580,7 @@ describe("updateTenantIconAction", () => {
 
     const result = await updateTenantIconAction(
       null,
-      iconFormData({ intent: "upload", tenant_id: "TENANT001" })
+      iconFormData({ intent: "upload", tenant_id: TENANT_ID })
     );
 
     expect(result).toEqual({
@@ -568,7 +599,7 @@ describe("updateTenantIconAction", () => {
 
     const result = await updateTenantIconAction(
       null,
-      iconFormData({ intent: "upload", tenant_id: "TENANT001" }, file)
+      iconFormData({ intent: "upload", tenant_id: TENANT_ID }, file)
     );
 
     expect(result).toEqual({
@@ -588,7 +619,7 @@ describe("updateTenantIconAction", () => {
 
     const result = await updateTenantIconAction(
       null,
-      iconFormData({ intent: "upload", tenant_id: "TENANT001" }, file)
+      iconFormData({ intent: "upload", tenant_id: TENANT_ID }, file)
     );
 
     expect(result).toEqual({
@@ -608,7 +639,7 @@ describe("updateTenantIconAction", () => {
 
     const result = await updateTenantIconAction(
       null,
-      iconFormData({ intent: "upload", tenant_id: "TENANT001" }, pngFile())
+      iconFormData({ intent: "upload", tenant_id: TENANT_ID }, pngFile())
     );
 
     expect(result).toEqual({
@@ -653,7 +684,7 @@ describe("updateTenantLogoAction", () => {
 
     const result = await updateTenantLogoAction(
       null,
-      logoFormData({ intent: "upload", tenant_id: "TENANT001" }, pngFile())
+      logoFormData({ intent: "upload", tenant_id: TENANT_ID }, pngFile())
     );
 
     expect(result).toEqual({
@@ -664,13 +695,13 @@ describe("updateTenantLogoAction", () => {
       {
         logoContentType: "image/png",
         logoData: new Uint8Array([0x89, 0x50, 0x4e, 0x47]),
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:site");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:site`);
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:theme-settings"
+      `tenant:${TENANT_ID}:theme-settings`
     );
   });
 
@@ -681,14 +712,14 @@ describe("updateTenantLogoAction", () => {
 
     const result = await updateTenantLogoAction(
       null,
-      logoFormData({ intent: "delete", tenant_id: "TENANT001" })
+      logoFormData({ intent: "delete", tenant_id: TENANT_ID })
     );
 
     expect(result).toEqual({
       message: "The logo was deleted.",
       ok: true,
     });
-    expect(mockDeleteTenantLogo).toHaveBeenCalledWith("TENANT001", "en");
+    expect(mockDeleteTenantLogo).toHaveBeenCalledWith(TENANT_ID, "en");
     expect(mockUploadTenantLogo).not.toHaveBeenCalled();
   });
 
@@ -697,7 +728,7 @@ describe("updateTenantLogoAction", () => {
 
     const result = await updateTenantLogoAction(
       null,
-      logoFormData({ intent: "upload", tenant_id: "TENANT001" })
+      logoFormData({ intent: "upload", tenant_id: TENANT_ID })
     );
 
     expect(result).toEqual({
@@ -716,7 +747,7 @@ describe("updateTenantLogoAction", () => {
 
     const result = await updateTenantLogoAction(
       null,
-      logoFormData({ intent: "upload", tenant_id: "TENANT001" }, file)
+      logoFormData({ intent: "upload", tenant_id: TENANT_ID }, file)
     );
 
     expect(result).toEqual({
@@ -736,7 +767,7 @@ describe("updateTenantLogoAction", () => {
 
     const result = await updateTenantLogoAction(
       null,
-      logoFormData({ intent: "upload", tenant_id: "TENANT001" }, file)
+      logoFormData({ intent: "upload", tenant_id: TENANT_ID }, file)
     );
 
     expect(result).toEqual({
@@ -756,7 +787,7 @@ describe("updateTenantLogoAction", () => {
 
     const result = await updateTenantLogoAction(
       null,
-      logoFormData({ intent: "upload", tenant_id: "TENANT001" }, pngFile())
+      logoFormData({ intent: "upload", tenant_id: TENANT_ID }, pngFile())
     );
 
     expect(result).toEqual({
@@ -801,10 +832,7 @@ describe("updateTenantSignInImageAction", () => {
 
     const result = await updateTenantSignInImageAction(
       null,
-      signInImageFormData(
-        { intent: "upload", tenant_id: "TENANT001" },
-        pngFile()
-      )
+      signInImageFormData({ intent: "upload", tenant_id: TENANT_ID }, pngFile())
     );
 
     expect(result).toEqual({
@@ -815,13 +843,13 @@ describe("updateTenantSignInImageAction", () => {
       {
         imageContentType: "image/png",
         imageData: new Uint8Array([0x89, 0x50, 0x4e, 0x47]),
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:site");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:site`);
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:theme-settings"
+      `tenant:${TENANT_ID}:theme-settings`
     );
   });
 
@@ -835,14 +863,14 @@ describe("updateTenantSignInImageAction", () => {
 
     const result = await updateTenantSignInImageAction(
       null,
-      signInImageFormData({ intent: "delete", tenant_id: "TENANT001" })
+      signInImageFormData({ intent: "delete", tenant_id: TENANT_ID })
     );
 
     expect(result).toEqual({
       message: "The sign-in image was deleted.",
       ok: true,
     });
-    expect(mockDeleteTenantSignInImage).toHaveBeenCalledWith("TENANT001", "en");
+    expect(mockDeleteTenantSignInImage).toHaveBeenCalledWith(TENANT_ID, "en");
     expect(mockUploadTenantSignInImage).not.toHaveBeenCalled();
   });
 
@@ -851,7 +879,7 @@ describe("updateTenantSignInImageAction", () => {
 
     const result = await updateTenantSignInImageAction(
       null,
-      signInImageFormData({ intent: "upload", tenant_id: "TENANT001" })
+      signInImageFormData({ intent: "upload", tenant_id: TENANT_ID })
     );
 
     expect(result).toEqual({
@@ -870,7 +898,7 @@ describe("updateTenantSignInImageAction", () => {
 
     const result = await updateTenantSignInImageAction(
       null,
-      signInImageFormData({ intent: "upload", tenant_id: "TENANT001" }, file)
+      signInImageFormData({ intent: "upload", tenant_id: TENANT_ID }, file)
     );
 
     expect(result).toEqual({
@@ -890,7 +918,7 @@ describe("updateTenantSignInImageAction", () => {
 
     const result = await updateTenantSignInImageAction(
       null,
-      signInImageFormData({ intent: "upload", tenant_id: "TENANT001" }, file)
+      signInImageFormData({ intent: "upload", tenant_id: TENANT_ID }, file)
     );
 
     expect(result).toEqual({
@@ -910,10 +938,7 @@ describe("updateTenantSignInImageAction", () => {
 
     const result = await updateTenantSignInImageAction(
       null,
-      signInImageFormData(
-        { intent: "upload", tenant_id: "TENANT001" },
-        pngFile()
-      )
+      signInImageFormData({ intent: "upload", tenant_id: TENANT_ID }, pngFile())
     );
 
     expect(result).toEqual({
@@ -959,7 +984,7 @@ describe("updateTenantBrandMarkAction", () => {
         {
           intent: "upload",
           kind: "line_share",
-          tenant_id: "TENANT001",
+          tenant_id: TENANT_ID,
           terms_accepted: "true",
         },
         pngFile()
@@ -972,13 +997,15 @@ describe("updateTenantBrandMarkAction", () => {
         imageContentType: "image/png",
         imageData: new Uint8Array([0x89, 0x50, 0x4e, 0x47]),
         kind: "line_share",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
         termsUrl: BRAND_MARK_GUIDELINE_URLS.line_share,
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:site");
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:brand-marks");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:site`);
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:brand-marks`
+    );
   });
 
   it("does not read or send the image until the guidelines are accepted", async () => {
@@ -993,7 +1020,7 @@ describe("updateTenantBrandMarkAction", () => {
         {
           intent: "upload",
           kind: "x_share",
-          tenant_id: "TENANT001",
+          tenant_id: TENANT_ID,
         },
         file
       )
@@ -1018,7 +1045,7 @@ describe("updateTenantBrandMarkAction", () => {
         {
           intent: "upload",
           kind: "x_share",
-          tenant_id: "TENANT001",
+          tenant_id: TENANT_ID,
           terms_accepted: "true",
           terms_url: "https://example.com/brand/guidelines",
         },
@@ -1040,7 +1067,7 @@ describe("updateTenantBrandMarkAction", () => {
       brandMarkFormData({
         intent: "delete",
         kind: "facebook_share",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
@@ -1061,18 +1088,20 @@ describe("updateTenantBrandMarkAction", () => {
       brandMarkFormData({
         intent: "delete",
         kind: "apple_sign_in",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
     expect(result).toEqual({ message: "The mark was deleted.", ok: true });
     expect(mockDeleteTenantBrandMark).toHaveBeenCalledWith(
-      "TENANT001",
+      TENANT_ID,
       "apple_sign_in",
       "en"
     );
     expect(mockUploadTenantBrandMark).not.toHaveBeenCalled();
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:brand-marks");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:brand-marks`
+    );
   });
 
   it("leaves the cache alone when the upload fails", async () => {
@@ -1089,7 +1118,7 @@ describe("updateTenantBrandMarkAction", () => {
         {
           intent: "upload",
           kind: "google_play_badge",
-          tenant_id: "TENANT001",
+          tenant_id: TENANT_ID,
           terms_accepted: "true",
         },
         pngFile()
@@ -1133,7 +1162,7 @@ describe("a request from another origin", () => {
       async (actions: typeof import("./actions")) =>
         await actions.deleteTenantDarkThemeAction(
           null,
-          textFormData({ tenant_id: "TENANT001" })
+          textFormData({ tenant_id: TENANT_ID })
         ),
     ],
     [
@@ -1141,7 +1170,7 @@ describe("a request from another origin", () => {
       async (actions: typeof import("./actions")) =>
         await actions.updateTenantIconAction(
           null,
-          iconFormData({ intent: "upload", tenant_id: "TENANT001" }, pngFile())
+          iconFormData({ intent: "upload", tenant_id: TENANT_ID }, pngFile())
         ),
     ],
     [
@@ -1149,7 +1178,7 @@ describe("a request from another origin", () => {
       async (actions: typeof import("./actions")) =>
         await actions.updateTenantLogoAction(
           null,
-          logoFormData({ intent: "upload", tenant_id: "TENANT001" }, pngFile())
+          logoFormData({ intent: "upload", tenant_id: TENANT_ID }, pngFile())
         ),
     ],
     [
@@ -1158,7 +1187,7 @@ describe("a request from another origin", () => {
         await actions.updateTenantSignInImageAction(
           null,
           signInImageFormData(
-            { intent: "upload", tenant_id: "TENANT001" },
+            { intent: "upload", tenant_id: TENANT_ID },
             pngFile()
           )
         ),
@@ -1172,7 +1201,7 @@ describe("a request from another origin", () => {
             {
               intent: "upload",
               kind: "line_share",
-              tenant_id: "TENANT001",
+              tenant_id: TENANT_ID,
               terms_accepted: "true",
             },
             pngFile()

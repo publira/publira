@@ -1,7 +1,7 @@
 "use server";
 
 import type { Locale } from "@publira/i18n";
-import { toFormErrorMessage } from "@publira/utils/field-errors";
+import { toFieldErrors, toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import {
   findThemeTextContrastIssues,
@@ -13,6 +13,7 @@ import { updateTag } from "next/cache";
 import { z } from "zod";
 
 import { getActionLocale } from "#lib/action-messages";
+import { tenantIdFormSchema } from "#lib/auth-input";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import {
   BRAND_MARK_KINDS,
@@ -23,7 +24,7 @@ import {
 import { assertSameOrigin } from "#lib/csrf";
 import { requiredTrimmedString } from "#lib/form-schemas";
 import { imageUploadFileSchema } from "#lib/image-upload";
-import type { AdminMessageAccessor, AdminMessageKey } from "#lib/messages";
+import type { AdminMessageKey } from "#lib/messages";
 import { getMessagesFor } from "#lib/messages";
 import {
   deleteTenantDarkThemeSettings,
@@ -51,18 +52,23 @@ import { BRAND_MARK_GUIDELINE_URLS } from "./brand-mark-guidelines";
 
 const hexColorCodeSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
+  const invalid = t("admin.settings.theme.validation.hex_color");
 
   return z
-    .string()
+    .string({ error: invalid })
     .trim()
-    .regex(/^#[0-9a-fA-F]{6}$/u, t("admin.settings.theme.validation.hex_color"))
+    .regex(/^#[0-9a-fA-F]{6}$/u, invalid)
     .transform((value) => value.toLowerCase());
 };
 
 const tenantThemeColorsSchema = async (locale: Locale) => {
-  const hexColorCode = await hexColorCodeSchema(locale);
+  const [hexColorCode, tenantId] = await Promise.all([
+    hexColorCodeSchema(locale),
+    tenantIdFormSchema(locale),
+  ]);
 
   return z.object({
+    tenantId,
     accentColor: hexColorCode,
     accentForegroundColor: hexColorCode,
     backgroundColor: hexColorCode,
@@ -243,76 +249,55 @@ const tenantBrandMarkSchema = async (locale: Locale) => {
   ]);
 };
 
-const tenantThemeColorsFormFieldMap = [
-  ["accentColor", "accent_color"],
-  ["accentForegroundColor", "accent_foreground_color"],
-  ["backgroundColor", "background_color"],
-  ["borderColor", "border_color"],
-  ["cardColor", "card_color"],
-  ["cardForegroundColor", "card_foreground_color"],
-  ["destructiveColor", "destructive_color"],
-  ["destructiveForegroundColor", "destructive_foreground_color"],
-  ["foregroundColor", "foreground_color"],
-  ["infoColor", "info_color"],
-  ["infoForegroundColor", "info_foreground_color"],
-  ["inputColor", "input_color"],
-  ["mutedColor", "muted_color"],
-  ["mutedForegroundColor", "muted_foreground_color"],
-  ["popoverColor", "popover_color"],
-  ["popoverForegroundColor", "popover_foreground_color"],
-  ["primaryColor", "primary_color"],
-  ["primaryForegroundColor", "primary_foreground_color"],
-  ["ringColor", "ring_color"],
-  ["secondaryColor", "secondary_color"],
-  ["secondaryForegroundColor", "secondary_foreground_color"],
-  ["successColor", "success_color"],
-  ["successForegroundColor", "success_foreground_color"],
-  ["surfaceColor", "surface_color"],
-  ["surfaceForegroundColor", "surface_foreground_color"],
-  ["warningColor", "warning_color"],
-  ["warningForegroundColor", "warning_foreground_color"],
-] as const;
-
-const tenantThemeFormFieldMap = [
-  ...tenantThemeColorsFormFieldMap,
-  ["sansFontFamily", "sans_font_family"],
-  ["serifFontFamily", "serif_font_family"],
-] as const;
-
 const tenantIdFormFields = {
   tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
-const tenantIdInputSchema = (t: AdminMessageAccessor) =>
-  z.object({
-    tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
-  });
+const tenantThemeColorsFormFields = {
+  ...tenantIdFormFields,
+  accentColor: { kind: "value", name: "accent_color" },
+  accentForegroundColor: { kind: "value", name: "accent_foreground_color" },
+  backgroundColor: { kind: "value", name: "background_color" },
+  borderColor: { kind: "value", name: "border_color" },
+  cardColor: { kind: "value", name: "card_color" },
+  cardForegroundColor: { kind: "value", name: "card_foreground_color" },
+  destructiveColor: { kind: "value", name: "destructive_color" },
+  destructiveForegroundColor: {
+    kind: "value",
+    name: "destructive_foreground_color",
+  },
+  foregroundColor: { kind: "value", name: "foreground_color" },
+  infoColor: { kind: "value", name: "info_color" },
+  infoForegroundColor: { kind: "value", name: "info_foreground_color" },
+  inputColor: { kind: "value", name: "input_color" },
+  mutedColor: { kind: "value", name: "muted_color" },
+  mutedForegroundColor: { kind: "value", name: "muted_foreground_color" },
+  popoverColor: { kind: "value", name: "popover_color" },
+  popoverForegroundColor: { kind: "value", name: "popover_foreground_color" },
+  primaryColor: { kind: "value", name: "primary_color" },
+  primaryForegroundColor: { kind: "value", name: "primary_foreground_color" },
+  ringColor: { kind: "value", name: "ring_color" },
+  secondaryColor: { kind: "value", name: "secondary_color" },
+  secondaryForegroundColor: {
+    kind: "value",
+    name: "secondary_foreground_color",
+  },
+  successColor: { kind: "value", name: "success_color" },
+  successForegroundColor: { kind: "value", name: "success_foreground_color" },
+  surfaceColor: { kind: "value", name: "surface_color" },
+  surfaceForegroundColor: { kind: "value", name: "surface_foreground_color" },
+  warningColor: { kind: "value", name: "warning_color" },
+  warningForegroundColor: { kind: "value", name: "warning_foreground_color" },
+} as const;
 
-type TenantThemeSchemaInput = z.input<
-  Awaited<ReturnType<typeof tenantThemeSchema>>
->;
+const tenantThemeFormFields = {
+  ...tenantThemeColorsFormFields,
+  sansFontFamily: { kind: "value", name: "sans_font_family" },
+  serifFontFamily: { kind: "value", name: "serif_font_family" },
+} as const;
 
-/** The fields a form names in `fieldMap`, read out of what it posted. */
-const parseThemeFormData = <TInput>(
-  formData: FormData,
-  fieldMap: readonly (readonly [string, string])[]
-): TInput =>
-  // SAFETY: every caller's `fieldMap` names each field of `TInput`, and every
-  // field of a theme schema's input is the string a color or font field posts.
-  Object.fromEntries(
-    fieldMap.map(([field, formName]) => [
-      field,
-      String(formData.get(formName) ?? ""),
-    ])
-  ) as TInput;
-
-const mapThemeFieldErrors = (
-  fieldErrors: Partial<Record<string, string[]>>,
-  fieldMap: readonly (readonly [string, string])[]
-): ThemeSettingsFieldErrors =>
-  Object.fromEntries(
-    fieldMap.map(([field]) => [field, fieldErrors[field]?.[0]])
-  );
+const tenantIdInputSchema = async (locale: Locale) =>
+  z.object({ tenantId: await tenantIdFormSchema(locale) });
 
 const mapThemeContrastFieldErrors = async (
   issues: ReturnType<typeof findThemeTextContrastIssues>,
@@ -346,35 +331,34 @@ export const updateTenantThemeSettingsAction = async (
 ): Promise<ThemeSettingsActionState> => {
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
-  const t = await getMessagesFor(locale);
-  const tenantId = String(formData.get("tenant_id") ?? "").trim();
 
-  if (!tenantId) {
-    return {
-      message: t("admin.settings.tenant_missing"),
-      ok: false,
-    };
-  }
-
-  const schema = await tenantThemeSchema(locale);
+  const [t, schema] = await Promise.all([
+    getMessagesFor(locale),
+    tenantThemeSchema(locale),
+  ]);
 
   const parsed = schema.safeParse(
-    parseThemeFormData<TenantThemeSchemaInput>(
-      formData,
-      tenantThemeFormFieldMap
-    )
+    toFormDataInput(formData, tenantThemeFormFields)
   );
 
   if (!parsed.success) {
+    const fieldErrors = toFieldErrors(parsed.error);
+
+    if (fieldErrors.tenantId) {
+      return {
+        message: fieldErrors.tenantId,
+        ok: false,
+      };
+    }
+
     return {
-      fieldErrors: mapThemeFieldErrors(
-        parsed.error.flatten().fieldErrors,
-        tenantThemeFormFieldMap
-      ),
+      fieldErrors,
       message: t("errors.validation"),
       ok: false,
     };
   }
+
+  const { tenantId } = parsed.data;
 
   const contrastIssues = findThemeTextContrastIssues(parsed.data);
 
@@ -387,13 +371,7 @@ export const updateTenantThemeSettingsAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    updateTenantThemeSettings(
-      {
-        ...parsed.data,
-        tenantId,
-      },
-      locale
-    )
+    updateTenantThemeSettings(parsed.data, locale)
   );
 
   if (!result.ok) {
@@ -421,36 +399,27 @@ export const updateTenantDarkThemeAction = async (
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
 
-  const [t, colorsSchema] = await Promise.all([
+  const [t, schema] = await Promise.all([
     getMessagesFor(locale),
     tenantThemeColorsSchema(locale),
   ]);
 
-  const schema = colorsSchema.extend(tenantIdInputSchema(t).shape);
-
-  const parsed = schema.safeParse({
-    ...parseThemeFormData<z.input<typeof schema>>(
-      formData,
-      tenantThemeColorsFormFieldMap
-    ),
-    ...toFormDataInput(formData, tenantIdFormFields),
-  });
+  const parsed = schema.safeParse(
+    toFormDataInput(formData, tenantThemeColorsFormFields)
+  );
 
   if (!parsed.success) {
-    const { fieldErrors } = parsed.error.flatten();
+    const fieldErrors = toFieldErrors(parsed.error);
 
     if (fieldErrors.tenantId) {
       return {
-        message: t("admin.settings.tenant_missing"),
+        message: fieldErrors.tenantId,
         ok: false,
       };
     }
 
     return {
-      fieldErrors: mapThemeFieldErrors(
-        fieldErrors,
-        tenantThemeColorsFormFieldMap
-      ),
+      fieldErrors,
       message: t("errors.validation"),
       ok: false,
     };
@@ -496,15 +465,19 @@ export const deleteTenantDarkThemeAction = async (
 ): Promise<DarkThemeSettingsActionState> => {
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
-  const t = await getMessagesFor(locale);
 
-  const parsed = tenantIdInputSchema(t).safeParse(
+  const [t, schema] = await Promise.all([
+    getMessagesFor(locale),
+    tenantIdInputSchema(locale),
+  ]);
+
+  const parsed = schema.safeParse(
     toFormDataInput(formData, tenantIdFormFields)
   );
 
   if (!parsed.success) {
     return {
-      message: t("admin.settings.tenant_missing"),
+      message: toFormErrorMessage(parsed.error, { locale }),
       ok: false,
     };
   }

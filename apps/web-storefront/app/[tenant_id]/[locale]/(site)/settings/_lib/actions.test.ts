@@ -188,7 +188,6 @@ describe("updateProfileAction", () => {
       { birthDate: "2999-01-01" },
       "birth_date_invalid",
     ],
-    ["a malformed tenant ID", { tenantId: "not-a-tenant" }, "invalid"],
   ])(
     "returns %s to settings with the reason, before the session is read",
     async (_case, values, notice) => {
@@ -200,6 +199,15 @@ describe("updateProfileAction", () => {
       expectNothingSent();
     }
   );
+
+  it("returns a malformed tenant ID to settings in the form's language, before the session is read", async () => {
+    const { updateProfileAction } = await importActions();
+
+    await expect(
+      updateProfileAction(profileForm({ tenantId: "not-a-tenant" }))
+    ).rejects.toThrow(noticePath("/en/settings", "invalid"));
+    expectNothingSent();
+  });
 
   it("returns a profile the API refused to settings without clearing the account read", async () => {
     mockUpdateMe.mockResolvedValueOnce(null);
@@ -244,10 +252,7 @@ describe("deleteAccountAction", () => {
     expect(mockClearPublicSessionCookie).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ["a missing password", { password: "" }, "password_required"],
-    ["a malformed tenant ID", { tenantId: "not-a-tenant" }, "invalid"],
-  ])(
+  it.each([["a missing password", { password: "" }, "password_required"]])(
     "returns %s to settings with the reason, before the session is read",
     async (_case, values, notice) => {
       const { deleteAccountAction } = await importActions();
@@ -258,6 +263,15 @@ describe("deleteAccountAction", () => {
       expectNothingSent();
     }
   );
+
+  it("returns a malformed tenant ID to settings in the form's language, before the session is read", async () => {
+    const { deleteAccountAction } = await importActions();
+
+    await expect(
+      deleteAccountAction(passwordForm({ tenantId: "not-a-tenant" }))
+    ).rejects.toThrow(noticePath("/en/settings", "invalid"));
+    expectNothingSent();
+  });
 
   it("refuses a password longer than any the API accepts before the session is read", async () => {
     const { deleteAccountAction } = await importActions();

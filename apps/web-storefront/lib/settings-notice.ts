@@ -169,11 +169,12 @@ export type SettingsScreen =
  * A settings screen with a notice.
  *
  * The locale is a parameter because Actions cannot read `next/root-params`;
- * it comes from the form's hidden field.
+ * it comes from the form's hidden field. `tenantId` is `null` for a refused form
+ * that named no tenant ({@link tenantLocalePath}).
  */
 export const settingsNoticePath = async (
   locale: Locale,
-  tenantId: string,
+  tenantId: string | null,
   screen: SettingsScreen,
   notice: SettingsNotice,
   provider?: SignInProvider

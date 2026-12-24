@@ -140,15 +140,30 @@ export default function Example() {
 "use server";
 
 import type * as ActionForm from "@publira/ui-components/action-form";
+import { toFormErrorMessage } from "@publira/utils/field-errors";
+import { toFormDataInput } from "@publira/utils/form-data";
+import { z } from "zod";
+
+const required = "Enter an email address.";
+
+const formSchema = z.object({
+  email: z.string({ error: required }).trim().min(1, required),
+});
 
 export const myAction = async (
   _prevState: ActionForm.State,
   formData: FormData
 ): Promise<ActionForm.State> => {
-  const email = String(formData.get("email") ?? "").trim();
-  if (!email) {
-    return { ok: false, message: "Enter an email address." };
+  const parsed = formSchema.safeParse(
+    toFormDataInput(formData, { email: "value" })
+  );
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: toFormErrorMessage(parsed.error, { locale: "en" }),
+    };
   }
+  await save(parsed.data); // only validated values cross into application code
   // On success, either redirect() or return { ok: true, message: "..." }
   return { ok: true, message: "Saved." };
 };

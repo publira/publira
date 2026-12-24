@@ -167,6 +167,11 @@ vi.mock("#lib/tenant-timezone", () => ({
   updateTenantTimezone: mockUpdateTenantTimezone,
 }));
 
+const TENANT_ID = "018f1010-0001-7000-8000-000000000001";
+
+const tenantMissing =
+  "The tenant ID could not be found. Check the URL and try again.";
+
 const textFormData = (values: Record<string, string>): FormData => {
   const formData = new FormData();
 
@@ -203,7 +208,7 @@ describe("updateTenantTimezoneAction", () => {
     const result = await updateTenantTimezoneAction(
       null,
       textFormData({
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
         timezone: "America/Los_Angeles",
       })
     );
@@ -214,12 +219,12 @@ describe("updateTenantTimezoneAction", () => {
     });
     expect(mockUpdateTenantTimezone).toHaveBeenCalledWith(
       {
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
         timezone: "America/Los_Angeles",
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:site");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:site`);
   });
 
   it("saves an alias that is not enumerated just as the server does", async () => {
@@ -232,7 +237,7 @@ describe("updateTenantTimezoneAction", () => {
 
     const result = await updateTenantTimezoneAction(
       null,
-      textFormData({ tenant_id: "TENANT001", timezone: "Asia/Calcutta" })
+      textFormData({ tenant_id: TENANT_ID, timezone: "Asia/Calcutta" })
     );
 
     expect(result).toEqual({
@@ -241,7 +246,7 @@ describe("updateTenantTimezoneAction", () => {
     });
     expect(mockUpdateTenantTimezone).toHaveBeenCalledWith(
       {
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
         timezone: "Asia/Calcutta",
       },
       "en"
@@ -263,7 +268,7 @@ describe("updateTenantTimezoneAction", () => {
 
     const result = await updateTenantTimezoneAction(
       null,
-      textFormData({ tenant_id: "TENANT001", timezone })
+      textFormData({ tenant_id: TENANT_ID, timezone })
     );
 
     expect(result).toEqual({
@@ -279,7 +284,7 @@ describe("updateTenantTimezoneAction", () => {
 
     const result = await updateTenantTimezoneAction(
       null,
-      textFormData({ tenant_id: "TENANT001", timezone: "  " })
+      textFormData({ tenant_id: TENANT_ID, timezone: "  " })
     );
 
     expect(result).toEqual({
@@ -298,7 +303,7 @@ describe("updateTenantTimezoneAction", () => {
     );
 
     expect(result).toEqual({
-      message: "The tenant ID is missing.",
+      message: tenantMissing,
       ok: false,
     });
     expect(mockUpdateTenantTimezone).not.toHaveBeenCalled();
@@ -314,7 +319,7 @@ describe("updateTenantTimezoneAction", () => {
 
     const result = await updateTenantTimezoneAction(
       null,
-      textFormData({ tenant_id: "TENANT001", timezone: "UTC" })
+      textFormData({ tenant_id: TENANT_ID, timezone: "UTC" })
     );
 
     expect(result).toEqual({
@@ -369,7 +374,7 @@ describe("updateTenantLocalesAction", () => {
       localesFormData({
         defaultLocale: "en",
         supportedLocales: ["ja", "en"],
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       })
     );
 
@@ -381,21 +386,19 @@ describe("updateTenantLocalesAction", () => {
       {
         defaultLocale: "en",
         supportedLocales: ["ja", "en"],
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag.mock.calls.map(([tag]) => tag).toSorted()).toEqual([
-      "access-tickets-TENANT001",
-      "episodes-TENANT001",
-      "genres-TENANT001",
-      "purchases-TENANT001",
-      "series-list-TENANT001",
-      "tenant:TENANT001:site",
+      `access-tickets-${TENANT_ID}`,
+      `episodes-${TENANT_ID}`,
+      `genres-${TENANT_ID}`,
+      `purchases-${TENANT_ID}`,
+      `series-list-${TENANT_ID}`,
+      `tenant:${TENANT_ID}:site`,
     ]);
-    expect(mockForgetTenantRouting).toHaveBeenCalledExactlyOnceWith(
-      "TENANT001"
-    );
+    expect(mockForgetTenantRouting).toHaveBeenCalledExactlyOnceWith(TENANT_ID);
   });
 
   it.each([
@@ -413,7 +416,7 @@ describe("updateTenantLocalesAction", () => {
         localesFormData({
           defaultLocale: locale,
           supportedLocales: [locale],
-          tenantId: "TENANT001",
+          tenantId: TENANT_ID,
         })
       );
 
@@ -435,7 +438,7 @@ describe("updateTenantLocalesAction", () => {
       localesFormData({
         defaultLocale: "en",
         supportedLocales: ["en", "fr"],
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       })
     );
 
@@ -460,7 +463,7 @@ describe("updateTenantLocalesAction", () => {
       localesFormData({
         supportedLocales,
         defaultLocale: "en",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       })
     );
 
@@ -482,7 +485,7 @@ describe("updateTenantLocalesAction", () => {
     );
 
     expect(result).toEqual({
-      message: "The tenant ID is missing.",
+      message: tenantMissing,
       ok: false,
     });
     expect(mockUpdateTenantLocales).not.toHaveBeenCalled();
@@ -502,7 +505,7 @@ describe("updateTenantLocalesAction", () => {
       localesFormData({
         defaultLocale: "en",
         supportedLocales: ["en"],
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       })
     );
 
@@ -514,6 +517,16 @@ describe("updateTenantLocalesAction", () => {
     expect(mockForgetTenantRouting).not.toHaveBeenCalled();
   });
 });
+
+/** The card's form, which posts all three texts, empty ones included. */
+const siteSettingsFormData = (values: Record<string, string> = {}): FormData =>
+  textFormData({
+    copyright_text: "",
+    site_description: "",
+    site_tagline: "",
+    tenant_id: TENANT_ID,
+    ...values,
+  });
 
 describe("updateSiteSettingsAction", () => {
   beforeEach(() => {
@@ -540,7 +553,7 @@ describe("updateSiteSettingsAction", () => {
         copyright_text: "Copyright 2026 Acme Inc.",
         site_description: "A description",
         site_tagline: "A tagline",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
@@ -549,7 +562,7 @@ describe("updateSiteSettingsAction", () => {
       ok: true,
     });
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:site-settings"
+      `tenant:${TENANT_ID}:site-settings`
     );
   });
 
@@ -571,7 +584,7 @@ describe("updateSiteSettingsAction", () => {
         copyright_text: "",
         site_description: "",
         site_tagline: "Read in English",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
         translation_locale: "en",
       })
     );
@@ -581,7 +594,7 @@ describe("updateSiteSettingsAction", () => {
         copyrightText: "",
         siteDescription: "",
         siteTagline: "Read in English",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
         translationLocale: "en",
       },
       "en"
@@ -598,7 +611,7 @@ describe("updateSiteSettingsAction", () => {
 
     await updateSiteSettingsAction(
       null,
-      textFormData({ tenant_id: "TENANT001", translation_locale: "" })
+      siteSettingsFormData({ translation_locale: "" })
     );
 
     expect(mockUpdateTenantSiteSettings).toHaveBeenCalledWith(
@@ -612,7 +625,7 @@ describe("updateSiteSettingsAction", () => {
 
     const result = await updateSiteSettingsAction(
       null,
-      textFormData({ tenant_id: "TENANT001", translation_locale: "fr" })
+      siteSettingsFormData({ translation_locale: "fr" })
     );
 
     expect(result).toEqual({
@@ -633,10 +646,24 @@ describe("updateSiteSettingsAction", () => {
 
     await updateSiteSettingsAction(
       null,
-      textFormData({ site_tagline: "A tagline", tenant_id: "TENANT001" })
+      siteSettingsFormData({ site_tagline: "A tagline" })
     );
 
     expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("refuses a text posted as a file instead of saving over the copy", async () => {
+    const formData = siteSettingsFormData();
+    formData.set("site_tagline", new File(["A tagline"], "tagline.txt"));
+
+    const { updateSiteSettingsAction } = await import("./actions");
+    const result = await updateSiteSettingsAction(null, formData);
+
+    expect(result).toEqual({
+      message: "Please check the information you entered.",
+      ok: false,
+    });
+    expect(mockUpdateTenantSiteSettings).not.toHaveBeenCalled();
   });
 });
 
@@ -661,7 +688,7 @@ describe("updateTenantLegalPagesAction", () => {
       null,
       textFormData({
         privacy_page_id: "",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
         terms_page_id: termsPageId,
       })
     );
@@ -671,10 +698,12 @@ describe("updateTenantLegalPagesAction", () => {
       ok: true,
     });
     expect(mockUpdateTenantLegalPages).toHaveBeenCalledWith(
-      { privacyPageId: "", tenantId: "TENANT001", termsPageId },
+      { privacyPageId: "", tenantId: TENANT_ID, termsPageId },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:legal-pages");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:legal-pages`
+    );
   });
 
   it("refuses a value that is not a page id without calling the API", async () => {
@@ -684,7 +713,7 @@ describe("updateTenantLegalPagesAction", () => {
       null,
       textFormData({
         privacy_page_id: "privacy",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
         terms_page_id: termsPageId,
       })
     );
@@ -710,7 +739,7 @@ describe("updateTenantLegalPagesAction", () => {
       null,
       textFormData({
         privacy_page_id: "",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
         terms_page_id: termsPageId,
       })
     );
@@ -1136,7 +1165,7 @@ describe("updateTenantSignUpSettingsAction", () => {
       null,
       textFormData({
         closed_message: "  We open again in spring.  ",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
@@ -1149,12 +1178,12 @@ describe("updateTenantSignUpSettingsAction", () => {
       {
         closedMessage: "We open again in spring.",
         signUpOpen: false,
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:sign-up-settings"
+      `tenant:${TENANT_ID}:sign-up-settings`
     );
   });
 
@@ -1172,7 +1201,7 @@ describe("updateTenantSignUpSettingsAction", () => {
       textFormData({
         closed_message: "Kept.",
         sign_up_open: "on",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
@@ -1181,7 +1210,7 @@ describe("updateTenantSignUpSettingsAction", () => {
       ok: true,
     });
     expect(mockUpdateTenantSignUpSettings).toHaveBeenCalledWith(
-      { closedMessage: "Kept.", signUpOpen: true, tenantId: "TENANT001" },
+      { closedMessage: "Kept.", signUpOpen: true, tenantId: TENANT_ID },
       "en"
     );
   });
@@ -1200,7 +1229,7 @@ describe("updateTenantSignUpSettingsAction", () => {
       null,
       textFormData({
         closed_message: "🌸".repeat(1000),
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
@@ -1212,7 +1241,7 @@ describe("updateTenantSignUpSettingsAction", () => {
 
     const result = await updateTenantSignUpSettingsAction(
       null,
-      textFormData({ closed_message: "a".repeat(1001), tenant_id: "TENANT001" })
+      textFormData({ closed_message: "a".repeat(1001), tenant_id: TENANT_ID })
     );
 
     expect(result).toEqual({
@@ -1237,7 +1266,7 @@ describe("updateTenantSignUpSettingsAction", () => {
 
     const result = await updateTenantSignUpSettingsAction(
       null,
-      textFormData({ closed_message: "Closed.", tenant_id: "TENANT001" })
+      textFormData({ closed_message: "Closed.", tenant_id: TENANT_ID })
     );
 
     expect(result).toEqual({
@@ -1481,8 +1510,7 @@ describe("updateTenantCreatorPageSettingsAction", () => {
       );
 
       expect(result).toEqual({
-        message:
-          "The tenant ID could not be found. Check the URL and try again.",
+        message: tenantMissing,
         ok: false,
       });
       expect(mockUpdateTenantCreatorPageSettings).not.toHaveBeenCalled();
@@ -1582,7 +1610,7 @@ describe("updateTenantEpisodeReviewSettingsAction", () => {
     );
 
     expect(result).toEqual({
-      message: "The tenant ID could not be found. Check the URL and try again.",
+      message: tenantMissing,
       ok: false,
     });
     expect(mockUpdateTenantEpisodeReviewSettings).not.toHaveBeenCalled();
@@ -1740,6 +1768,128 @@ describe("updateTenantTaxSettingsAction", () => {
   });
 });
 
+const emailChangeFormData = (values: Record<string, string> = {}): FormData =>
+  textFormData({
+    current_email: "owner@example.com",
+    current_password: "current-password",
+    new_email: "new-owner@example.com",
+    tenant_id: TENANT_ID,
+    ...values,
+  });
+
+describe("requestEmailChangeAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it("asks for the change with the addresses trimmed and the password as typed", async () => {
+    mockRequestAdminEmailChange.mockResolvedValueOnce({ ok: true });
+
+    const { requestEmailChangeAction } = await import("./actions");
+
+    const result = await requestEmailChangeAction(
+      null,
+      emailChangeFormData({
+        current_email: " owner@example.com ",
+        current_password: " current-password ",
+        new_email: " new-owner@example.com ",
+      })
+    );
+
+    expect(result?.ok).toBe(true);
+    expect(mockRequestAdminEmailChange).toHaveBeenCalledWith(
+      TENANT_ID,
+      "owner@example.com",
+      "new-owner@example.com",
+      " current-password ",
+      "en"
+    );
+  });
+
+  it.each(["current_email", "current_password", "new_email"])(
+    "refuses a form with %s left blank",
+    async (name) => {
+      const { requestEmailChangeAction } = await import("./actions");
+
+      const result = await requestEmailChangeAction(
+        null,
+        emailChangeFormData({ [name]: "" })
+      );
+
+      expect(result).toEqual({ message: "Fill in every field.", ok: false });
+      expect(mockRequestAdminEmailChange).not.toHaveBeenCalled();
+    }
+  );
+});
+
+describe.each([
+  ["a malformed tenant ID", "not-a-tenant"],
+  ["a tenant ID posted as a file", new File([TENANT_ID], "tenant.txt")],
+])("%s", (_case, tenantId) => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it.each([
+    [
+      "updateSiteSettingsAction",
+      mockUpdateTenantSiteSettings,
+      siteSettingsFormData(),
+    ],
+    [
+      "updateTenantTimezoneAction",
+      mockUpdateTenantTimezone,
+      textFormData({ timezone: "UTC" }),
+    ],
+    [
+      "updateTenantLocalesAction",
+      mockUpdateTenantLocales,
+      localesFormData({ defaultLocale: "en", supportedLocales: ["en"] }),
+    ],
+    [
+      "updateTenantCommentSettingsAction",
+      mockUpdateTenantCommentSettings,
+      textFormData({
+        auto_hide_report_threshold: "3",
+        comment_mode: "immediate",
+      }),
+    ],
+    [
+      "updateTenantAgeVerificationAction",
+      mockUpdateTenantAgeVerification,
+      textFormData({ age_verification: "r18" }),
+    ],
+    [
+      "updateTenantLegalPagesAction",
+      mockUpdateTenantLegalPages,
+      textFormData({ privacy_page_id: "", terms_page_id: "" }),
+    ],
+    [
+      "requestEmailChangeAction",
+      mockRequestAdminEmailChange,
+      emailChangeFormData(),
+    ],
+  ] as const)(
+    "is refused by %s before anything is sent",
+    async (name, write, formData) => {
+      const actions = await import("./actions");
+
+      formData.set("tenant_id", tenantId);
+
+      await expect(actions[name](null, formData)).resolves.toEqual({
+        message: tenantMissing,
+        ok: false,
+      });
+      expect(write).not.toHaveBeenCalled();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+    }
+  );
+});
+
 describe("a request from another origin", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -1760,7 +1910,7 @@ describe("a request from another origin", () => {
             copyright_text: "Copyright 2026 Acme Inc.",
             site_description: "A description",
             site_tagline: "A tagline",
-            tenant_id: "TENANT001",
+            tenant_id: TENANT_ID,
           })
         ),
     ],
@@ -1770,7 +1920,7 @@ describe("a request from another origin", () => {
         await actions.updateTenantTimezoneAction(
           null,
           textFormData({
-            tenant_id: "TENANT001",
+            tenant_id: TENANT_ID,
             timezone: "America/Los_Angeles",
           })
         ),
@@ -1783,7 +1933,7 @@ describe("a request from another origin", () => {
           localesFormData({
             defaultLocale: "en",
             supportedLocales: ["ja", "en"],
-            tenantId: "TENANT001",
+            tenantId: TENANT_ID,
           })
         ),
     ],
@@ -1795,7 +1945,7 @@ describe("a request from another origin", () => {
           textFormData({
             auto_hide_report_threshold: "3",
             comment_mode: "immediate",
-            tenant_id: "TENANT001",
+            tenant_id: TENANT_ID,
           })
         ),
     ],
@@ -1820,7 +1970,7 @@ describe("a request from another origin", () => {
       async (actions: typeof import("./actions")) =>
         await actions.updateTenantAgeVerificationAction(
           null,
-          textFormData({ age_verification: "r18", tenant_id: "TENANT001" })
+          textFormData({ age_verification: "r18", tenant_id: TENANT_ID })
         ),
     ],
     [
@@ -1830,7 +1980,7 @@ describe("a request from another origin", () => {
           null,
           textFormData({
             privacy_page_id: "",
-            tenant_id: "TENANT001",
+            tenant_id: TENANT_ID,
             terms_page_id: "0194d3c6-6c3e-7a4a-8d2e-2f6a1b0c9d01",
           })
         ),
@@ -1866,7 +2016,7 @@ describe("a request from another origin", () => {
           null,
           textFormData({
             closed_message: "We open again in spring.",
-            tenant_id: "TENANT001",
+            tenant_id: TENANT_ID,
           })
         ),
     ],
@@ -1887,7 +2037,7 @@ describe("a request from another origin", () => {
             current_email: "owner@example.com",
             current_password: "current-password",
             new_email: "new-owner@example.com",
-            tenant_id: "TENANT001",
+            tenant_id: TENANT_ID,
           })
         ),
     ],
