@@ -195,14 +195,14 @@ func TestSeriesFollowerCountsAreReadOnlyToTheAPIRoles(t *testing.T) {
 			t.Fatalf("follower count = %d, want 1", count)
 		}
 		for name, statement := range map[string]string{
-			"update the tally":  "UPDATE series_follower_counts SET count = 9999 WHERE series_id = $1",
-			"delete the tally":  "DELETE FROM series_follower_counts WHERE series_id = $1",
+			"update the tally":  "UPDATE series_follower_counts SET count = 9999 WHERE series_id = $1 AND tenant_id = $2",
+			"delete the tally":  "DELETE FROM series_follower_counts WHERE series_id = $1 AND tenant_id = $2",
 			"insert a tally":    "INSERT INTO series_follower_counts (tenant_id, series_id, count) SELECT $2, $1, 9999",
 			"insert a change":   "INSERT INTO series_follow_changes (tenant_id, series_id, change) SELECT $2, $1, 1",
-			"delete the change": "DELETE FROM series_follow_changes WHERE series_id = $1",
+			"delete the change": "DELETE FROM series_follow_changes WHERE series_id = $1 AND tenant_id = $2",
 		} {
-			if _, err := conn.ExecContext(ctx, statement, f.seriesID, f.tenantID); err == nil {
-				t.Fatalf("%s succeeded, want it refused", name)
+			if _, err := conn.ExecContext(ctx, statement, f.seriesID, f.tenantID); !isInsufficientPrivilege(err) {
+				t.Fatalf("%s: err = %v, want permission denied", name, err)
 			}
 		}
 	})

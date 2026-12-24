@@ -76,10 +76,11 @@ func TestTenantConfigTranslationsRefuseARowWithNoCopy(t *testing.T) {
 	defer cancel()
 
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
-	if _, err := pg.DB.ExecContext(ctx, `
+	_, err := pg.DB.ExecContext(ctx, `
 		INSERT INTO tenant_config_translations (id, tenant_id, locale, site_tagline)
 		VALUES (uuidv7(), $1, 'ja', '  ')
-	`, tenant.ID); err == nil {
-		t.Fatal("a row with no copy was stored, want tenant_config_translations_copy_not_blank_check to refuse it")
+	`, tenant.ID)
+	if !isCheckViolation(err) || checkName(err) != "tenant_config_translations_copy_not_blank_check" {
+		t.Fatalf("insert of a row with no copy error = %v (%s), want tenant_config_translations_copy_not_blank_check", err, checkName(err))
 	}
 }

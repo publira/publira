@@ -67,8 +67,8 @@ func TestEpisodeRatingsEnforceTenantAndMemberIsolation(t *testing.T) {
 		if _, err := conn.ExecContext(ctx, `
 			INSERT INTO episode_ratings (tenant_id, user_id, episode_id, score)
 			VALUES ($1, $2, $3, 1)
-		`, tenantID, member, episodeID); err == nil {
-			t.Fatal("inserted a rating in another member's name")
+		`, tenantID, member, episodeID); !isInsufficientPrivilege(err) {
+			t.Fatalf("insert a rating in another member's name: err = %v, want a row-level security refusal", err)
 		}
 		raised, err := conn.ExecContext(ctx,
 			"UPDATE episode_ratings SET score = 5 WHERE tenant_id = $1 AND user_id = $2 AND episode_id = $3",
@@ -201,8 +201,8 @@ func TestEpisodeRatingCountsRefuseWritesFromTheAPIRoles(t *testing.T) {
 			if name == "insert" {
 				args = append(args, tenantID)
 			}
-			if _, err := conn.ExecContext(ctx, statement, args...); err == nil {
-				t.Fatalf("%s on the tally succeeded, want permission denied", name)
+			if _, err := conn.ExecContext(ctx, statement, args...); !isInsufficientPrivilege(err) {
+				t.Fatalf("%s on the tally: err = %v, want permission denied", name, err)
 			}
 		}
 	})

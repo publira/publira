@@ -49,8 +49,8 @@ func TestEpisodeFreeWindowsCannotOverlapOnOneEpisode(t *testing.T) {
 	}
 
 	overlapping := insertFreeWindow(ctx, pg, tenant.ID, first.ID, "FREEWINDOW02", base.Add(time.Hour), base.Add(3*time.Hour))
-	if !dberr.IsExclusionViolation(overlapping) {
-		t.Fatalf("insert of an overlapping window = %v, want an exclusion violation", overlapping)
+	if !dberr.IsExclusionViolation(overlapping) || checkName(overlapping) != "episode_free_windows_no_overlap" {
+		t.Fatalf("insert of an overlapping window = %v (%s), want episode_free_windows_no_overlap", overlapping, checkName(overlapping))
 	}
 
 	// The period is half-open, so a window may start where another ends.
@@ -65,8 +65,8 @@ func TestEpisodeFreeWindowsCannotOverlapOnOneEpisode(t *testing.T) {
 	}
 
 	empty := insertFreeWindow(ctx, pg, tenant.ID, second.ID, "FREEWINDOW05", base.Add(5*time.Hour), base.Add(5*time.Hour))
-	if empty == nil {
-		t.Fatal("insert of a window that ends when it starts succeeded, want a check violation")
+	if !isCheckViolation(empty) || checkName(empty) != "episode_free_windows_period_check" {
+		t.Fatalf("insert of a window that ends when it starts = %v (%s), want episode_free_windows_period_check", empty, checkName(empty))
 	}
 }
 

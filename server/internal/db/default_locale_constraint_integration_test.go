@@ -33,15 +33,15 @@ func TestDefaultLocaleColumnsHaveNoDefault(t *testing.T) {
 		INSERT INTO tenants (id, public_id, domain, admin_domain, name, status)
 		VALUES ($1, 'NoLocaleAAA1', 'no-locale.example.com', 'admin-no-locale.example.com', 'No Locale', 'active')
 	`, tenantID)
-	if !isNotNullViolation(err) {
-		t.Fatalf("tenants insert without default_locale error = %v, want not_null_violation", err)
+	if !isNotNullViolation(err) || columnName(err) != "default_locale" {
+		t.Fatalf("tenants insert without default_locale error = %v (%s), want not_null_violation of default_locale", err, columnName(err))
 	}
 
 	_, err = pg.DB.ExecContext(ctx, `
 		INSERT INTO platform_config (singleton, default_timezone) VALUES (TRUE, 'UTC')
 	`)
-	if !isNotNullViolation(err) {
-		t.Fatalf("platform_config insert without default_locale error = %v, want not_null_violation", err)
+	if !isNotNullViolation(err) || columnName(err) != "default_locale" {
+		t.Fatalf("platform_config insert without default_locale error = %v (%s), want not_null_violation of default_locale", err, columnName(err))
 	}
 }
 
@@ -77,8 +77,8 @@ func TestDefaultLocaleColumnsRejectBlankValues(t *testing.T) {
 
 			for _, blank := range []string{"", "   "} {
 				err := tt.write(ctx, pg.DB, blank)
-				if !isCheckViolation(err) {
-					t.Fatalf("%s write with blank locale %q error = %v, want check_violation", tt.name, blank, err)
+				if want := tt.name + "_default_locale_not_blank_check"; !isCheckViolation(err) || checkName(err) != want {
+					t.Fatalf("%s write with blank locale %q error = %v (%s), want %s", tt.name, blank, err, checkName(err), want)
 				}
 			}
 		})
@@ -121,4 +121,14 @@ func isNotNullViolation(err error) bool {
 	}
 	// Drivers may wrap; fall back to message inspection.
 	return err != nil && strings.Contains(err.Error(), "violates not-null constraint")
+}
+
+// columnName is checkName for a NOT NULL refusal, which PostgreSQL reports by
+// its column rather than by a constraint name.
+func columnName(err error) string {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) {
+		return pgErr.ColumnName
+	}
+	return ""
 }

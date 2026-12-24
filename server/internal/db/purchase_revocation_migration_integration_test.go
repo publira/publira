@@ -139,12 +139,13 @@ func TestPurchaseRevocationMigrationRevokesRefundedPurchases(t *testing.T) {
 
 	// A write that records a full refund and leaves the purchase open is what
 	// the constraint is there to refuse.
-	if _, err := pg.DB.ExecContext(ctx, `
+	_, err = pg.DB.ExecContext(ctx, `
 		UPDATE purchases
 		SET refunded_amount = 500,
 			refunded_at = NOW()
 		WHERE id = $1
-	`, paidID); err == nil {
-		t.Fatal("a full refund that leaves the purchase open was accepted")
+	`, paidID)
+	if !isCheckViolation(err) || checkName(err) != "purchases_refund_revokes_check" {
+		t.Fatalf("a full refund that leaves the purchase open error = %v (%s), want purchases_refund_revokes_check", err, checkName(err))
 	}
 }

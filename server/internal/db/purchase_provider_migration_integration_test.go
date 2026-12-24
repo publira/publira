@@ -146,8 +146,8 @@ func TestPurchaseProviderMigrationKeepsStripePurchases(t *testing.T) {
 		INSERT INTO purchases (id, tenant_id, user_id, episode_id, price_at_purchase, provider, provider_checkout_id)
 		VALUES ($1, $2, $3, $4, 500, 'stripe', 'cs_test_migrated')
 	`, uuid.Must(uuid.NewV7()), tenant.ID, readerID, granted.ID)
-	if !isUniqueViolation(err) {
-		t.Fatalf("second purchase of the same checkout: err = %v, want a unique violation", err)
+	if !isUniqueViolation(err) || checkName(err) != "purchases_provider_checkout_id_key" {
+		t.Fatalf("second purchase of the same checkout: err = %v (%s), want purchases_provider_checkout_id_key", err, checkName(err))
 	}
 
 	// And the way back puts the ids where the Stripe-named schema reads them.

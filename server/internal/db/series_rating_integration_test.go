@@ -409,12 +409,12 @@ func TestSeriesRatingCountsAreReadOnlyToTheAPIRoles(t *testing.T) {
 			t.Fatalf("series rating count = %d, want 1", count)
 		}
 		for name, statement := range map[string]string{
-			"update": "UPDATE series_rating_counts SET count = 9999 WHERE series_id = $1",
-			"delete": "DELETE FROM series_rating_counts WHERE series_id = $1",
+			"update": "UPDATE series_rating_counts SET count = 9999 WHERE series_id = $1 AND tenant_id = $2",
+			"delete": "DELETE FROM series_rating_counts WHERE series_id = $1 AND tenant_id = $2",
 			"insert": "INSERT INTO series_rating_counts (tenant_id, series_id, count) SELECT $2, $1, 9999",
 		} {
-			if _, err := conn.ExecContext(ctx, statement, seriesID, tenantID); err == nil {
-				t.Fatalf("%s on series_rating_counts succeeded, want it refused", name)
+			if _, err := conn.ExecContext(ctx, statement, seriesID, tenantID); !isInsufficientPrivilege(err) {
+				t.Fatalf("%s on series_rating_counts: err = %v, want permission denied", name, err)
 			}
 		}
 	})

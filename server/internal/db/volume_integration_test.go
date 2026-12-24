@@ -77,8 +77,8 @@ func TestAnEpisodeIsInAtMostOneVolume(t *testing.T) {
 		INSERT INTO volume_episodes (tenant_id, volume_id, episode_id, "position")
 		VALUES ($1, $2, $3, 0)
 	`, tenant.ID, other.ID, episode.ID)
-	if !isUniqueViolation(err) {
-		t.Fatalf("an episode put in a second volume = %v, want a unique violation", err)
+	if !isUniqueViolation(err) || checkName(err) != "volume_episodes_tenant_episode_id_key" {
+		t.Fatalf("an episode put in a second volume = %v (%s), want volume_episodes_tenant_episode_id_key", err, checkName(err))
 	}
 }
 

@@ -230,8 +230,9 @@ func TestSubscriptionNamesOnlyTheIDsOfItsProvider(t *testing.T) {
 			INSERT INTO subscriptions (id, tenant_id, user_id, plan_id, provider, store_subscription_id, store_product_id, status)
 			VALUES ($1, $2, $3, $4, 'paypal', 'x', 'y', 'active')`,
 	} {
-		if _, err := pg.DB.ExecContext(ctx, insert, uuid.Must(uuid.NewV7()), tenant.ID, reader.ID, plan.ID); err == nil {
-			t.Errorf("%s was stored", name)
+		_, err := pg.DB.ExecContext(ctx, insert, uuid.Must(uuid.NewV7()), tenant.ID, reader.ID, plan.ID)
+		if !isCheckViolation(err) || checkName(err) != "subscriptions_provider_check" {
+			t.Errorf("%s: error = %v (%s), want subscriptions_provider_check", name, err, checkName(err))
 		}
 	}
 }

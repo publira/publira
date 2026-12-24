@@ -39,18 +39,18 @@ func TestCreatorAccountsStayInsideOneTenant(t *testing.T) {
 		return n
 	}
 
-	if err := link(tenant.ID, creator.ID, outsider.ID); !isForeignKeyViolation(err) {
-		t.Fatalf("link an account of another tenant error = %v, want foreign_key_violation (23503)", err)
+	if err := link(tenant.ID, creator.ID, outsider.ID); !isForeignKeyViolation(err) || checkName(err) != "creator_accounts_tenant_user_id_fkey" {
+		t.Fatalf("link an account of another tenant error = %v (%s), want creator_accounts_tenant_user_id_fkey", err, checkName(err))
 	}
-	if err := link(other.ID, creator.ID, outsider.ID); !isForeignKeyViolation(err) {
-		t.Fatalf("link a creator of another tenant error = %v, want foreign_key_violation (23503)", err)
+	if err := link(other.ID, creator.ID, outsider.ID); !isForeignKeyViolation(err) || checkName(err) != "creator_accounts_tenant_creator_id_fkey" {
+		t.Fatalf("link a creator of another tenant error = %v (%s), want creator_accounts_tenant_creator_id_fkey", err, checkName(err))
 	}
 
 	if err := link(tenant.ID, creator.ID, reader.ID); err != nil {
 		t.Fatalf("link: %v", err)
 	}
-	if err := link(tenant.ID, creator.ID, reader.ID); !isUniqueViolation(err) {
-		t.Fatalf("link the same pair twice error = %v, want unique_violation (23505)", err)
+	if err := link(tenant.ID, creator.ID, reader.ID); !isUniqueViolation(err) || checkName(err) != "creator_accounts_pkey" {
+		t.Fatalf("link the same pair twice error = %v (%s), want creator_accounts_pkey", err, checkName(err))
 	}
 	if err := link(tenant.ID, secondCreator.ID, reader.ID); err != nil {
 		t.Fatalf("link the account to a second creator: %v", err)

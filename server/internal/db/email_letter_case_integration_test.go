@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgconn"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailaddress"
@@ -545,9 +544,8 @@ func TestEmailLetterCaseCollisionsMigrationLeavesAnOperatorHeldByAConfirmation(t
 	}()
 
 	pg.MigrateTo(t, emailLetterCaseCollisionsVersion)
-	var pgErr *pgconn.PgError
-	if err := <-committed; !errors.As(err, &pgErr) || pgErr.Code != "23505" {
-		t.Fatalf("confirmation: err = %v, want a unique violation", err)
+	if err := <-committed; !isUniqueViolation(err) || checkName(err) != "platform_users_email_key" {
+		t.Fatalf("confirmation: err = %v (%s), want platform_users_email_key", err, checkName(err))
 	}
 
 	for _, tc := range []struct {

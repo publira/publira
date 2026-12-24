@@ -181,8 +181,10 @@ func TestNoAppRoleCanAttachTheDeletedActorTrigger(t *testing.T) {
 			t.Fatalf("%q as the owner: %v", statement, err)
 		}
 	}
-	if _, err := conn.ExecContext(ctx, "DELETE FROM forged_users"); err == nil {
-		t.Fatal("the trigger function ran for a delete from another table, want it refused")
+	_, err = conn.ExecContext(ctx, "DELETE FROM forged_users")
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) || pgErr.Code != raiseExceptionCode {
+		t.Fatalf("fire the trigger function for a delete from another table: error = %v, want its guard to raise SQLSTATE %s", err, raiseExceptionCode)
 	}
 }
 

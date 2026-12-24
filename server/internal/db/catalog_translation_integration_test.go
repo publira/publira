@@ -90,14 +90,16 @@ func TestCatalogTranslationsStayWithinTheirTenant(t *testing.T) {
 	series := pg.SeedSeries(t, theirs.ID, testutil.SeriesSeed{PublicID: "SERIESB00001", Title: "Theirs"})
 	episode := pg.SeedEpisode(t, theirs.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODEB0001", Title: "Theirs"})
 
-	if _, err := pg.DB.ExecContext(ctx, `
+	_, err := pg.DB.ExecContext(ctx, `
 		INSERT INTO series_translations (id, series_id, tenant_id, locale, title) VALUES ($1, $2, $3, 'en', 'Planted')
-	`, uuid.Must(uuid.NewV7()), series.ID, mine.ID); err == nil {
-		t.Fatal("a series translation stamped with another tenant was stored")
+	`, uuid.Must(uuid.NewV7()), series.ID, mine.ID)
+	if !isForeignKeyViolation(err) || checkName(err) != "series_translations_tenant_series_id_fkey" {
+		t.Fatalf("series translation stamped with another tenant error = %v (%s), want series_translations_tenant_series_id_fkey", err, checkName(err))
 	}
-	if _, err := pg.DB.ExecContext(ctx, `
+	_, err = pg.DB.ExecContext(ctx, `
 		INSERT INTO episode_translations (id, episode_id, tenant_id, locale, title) VALUES ($1, $2, $3, 'en', 'Planted')
-	`, uuid.Must(uuid.NewV7()), episode.ID, mine.ID); err == nil {
-		t.Fatal("an episode translation stamped with another tenant was stored")
+	`, uuid.Must(uuid.NewV7()), episode.ID, mine.ID)
+	if !isForeignKeyViolation(err) || checkName(err) != "episode_translations_tenant_episode_id_fkey" {
+		t.Fatalf("episode translation stamped with another tenant error = %v (%s), want episode_translations_tenant_episode_id_fkey", err, checkName(err))
 	}
 }
