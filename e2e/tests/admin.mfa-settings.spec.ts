@@ -19,7 +19,8 @@ import { addVirtualAuthenticator } from "../src/webauthn";
  * sign-in with it, and removes it. Once the passkey is a factor, setting up
  * the authenticator app beside it and removing it are each confirmed by the
  * passkey. With that passkey as their only factor, they replace their
- * recovery codes with it, and an assertion the console refuses replaces none.
+ * recovery codes with it, after which the earlier ones no longer sign in, and
+ * an assertion the console refuses replaces none.
  *
  * Both use the one account the scenario keeps for this screen, since the
  * documentation photographs the member and reader lists with it in them, so
@@ -199,13 +200,23 @@ test.describe("admin passkey account settings", () => {
     await expect(recoveryCodes).toHaveText(secondBatch);
 
     // The batch on screen is still the one the account holds: one of its
-    // codes answers the next sign-in.
+    // codes answers the next sign-in, and one from the batch it replaced does
+    // not.
     await page.context().clearCookies();
     await signInAsAdmin(page, ADMIN_MFA_SETTINGS_ADMIN, ACCOUNT_SETTINGS_PATH);
     await expect(page).toHaveURL(/\/mfa$/u);
     await page
       .getByRole("button", { name: "Enter a recovery code instead" })
       .click();
+    await fillField(page.getByLabel("Recovery code"), firstBatch[0] ?? "");
+    await page.getByRole("button", { name: "Verify" }).click();
+    await expect(
+      page.getByText(
+        "The code is incorrect. Check your authenticator app and try again."
+      )
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/mfa$/u);
+
     await fillField(page.getByLabel("Recovery code"), secondBatch[0] ?? "");
     await page.getByRole("button", { name: "Verify" }).click();
     await expect(
