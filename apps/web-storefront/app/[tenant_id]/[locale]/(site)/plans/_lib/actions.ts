@@ -13,8 +13,10 @@ import { z } from "zod";
 import { apiClient, buildSessionHeaders } from "#lib/api-client";
 import { tenantIdSchema } from "#lib/auth-input";
 import { redirectToLogin, requirePublicSession } from "#lib/auth-session";
+import { requireCheckoutAvailable } from "#lib/checkout-availability";
 import { assertSameOrigin } from "#lib/csrf";
 import { localeFormSchema } from "#lib/locale-form";
+import { sellsSubscriptions } from "#lib/payment-providers";
 import { recordIdSchema } from "#lib/record-id";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
 
@@ -32,9 +34,10 @@ const subscribeFormSchema = z.object({
  * they leave.
  *
  * A reader who already holds a subscription goes to `/my`, where their plan
- * and the way to change it are. A plan taken off the site, or a site that can
- * no longer sell plans, is `subscription=unavailable` on the plan page, which
- * reads the plans again; anything else is `subscription=error`.
+ * and the way to change it are. A site that sells no plans leads back to the
+ * plan page, which says so. A plan taken off the site, or a site the API finds
+ * can no longer sell plans, is `subscription=unavailable` there, which reads
+ * the plans again; anything else is `subscription=error`.
  */
 export const startSubscriptionCheckoutAction = async (
   formData: FormData
@@ -57,6 +60,13 @@ export const startSubscriptionCheckoutAction = async (
   // `returnTo` stays locale-less, the shape `sanitizeRedirectPath` stores;
   // only the `redirect()` targets below take a prefix.
   const returnTo = plansPath();
+  await requireCheckoutAvailable(
+    locale,
+    returnTo,
+    tenantId,
+    sellsSubscriptions
+  );
+
   const sessionId = await requirePublicSession(locale, returnTo, tenantId);
 
   let checkoutURL = "";

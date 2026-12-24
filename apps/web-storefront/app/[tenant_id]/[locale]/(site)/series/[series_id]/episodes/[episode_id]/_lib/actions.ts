@@ -19,6 +19,7 @@ import { apiClient, buildSessionHeaders } from "#lib/api-client";
 import { tenantIdSchema } from "#lib/auth-input";
 import { redirectToLogin, requirePublicSession } from "#lib/auth-session";
 import { readerAccessCacheTag, seriesCacheTag } from "#lib/catalog";
+import { requireCheckoutAvailable } from "#lib/checkout-availability";
 import { episodeCoinsPath } from "#lib/coins-path";
 import type { EpisodeCoinsOutcome } from "#lib/coins-path";
 import { assertSameOrigin } from "#lib/csrf";
@@ -32,7 +33,6 @@ import {
 import { quoteEpisodePromotionCode } from "#lib/promotion-code-quote";
 import { purchasesCacheTag } from "#lib/purchases";
 import { recordIdSchema } from "#lib/record-id";
-import { getTenantSiteInfo } from "#lib/tenant";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
 
 const publicIDFormSchema = z.string().trim().min(1).max(64);
@@ -110,14 +110,7 @@ export const startEpisodeCheckoutAction = async (
   // locale-less, the shape `sanitizeRedirectPath` stores; only the `redirect()`
   // targets below take a prefix.
   const returnTo = episodePath(seriesPublicId, episodePublicId);
-  // Guard crafted form posts as well as the hidden CTA. A failed availability
-  // read is not permission to attempt Checkout.
-  const tenant = await getTenantSiteInfo(tenantId);
-
-  if (!tenant?.acceptsPayments) {
-    const returnPath = await tenantLocalePath(tenantId, locale, returnTo);
-    redirect(returnPath);
-  }
+  await requireCheckoutAvailable(locale, returnTo, tenantId);
 
   const sessionId = await requirePublicSession(locale, returnTo, tenantId);
 
@@ -317,11 +310,7 @@ export const startTipCheckoutAction = async (
   } = parsed.data;
 
   const returnTo = episodePath(seriesPublicId, episodePublicId);
-  const tenant = await getTenantSiteInfo(tenantId);
-
-  if (!tenant?.acceptsPayments) {
-    redirect(await tenantLocalePath(tenantId, locale, returnTo));
-  }
+  await requireCheckoutAvailable(locale, returnTo, tenantId);
 
   const sessionId = await requirePublicSession(locale, returnTo, tenantId);
 

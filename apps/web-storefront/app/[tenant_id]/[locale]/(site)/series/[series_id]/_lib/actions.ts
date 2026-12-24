@@ -17,6 +17,7 @@ import { apiClient, buildSessionHeaders } from "#lib/api-client";
 import { tenantIdSchema } from "#lib/auth-input";
 import { redirectToLogin, requirePublicSession } from "#lib/auth-session";
 import { readerAccessCacheTag } from "#lib/catalog";
+import { requireCheckoutAvailable } from "#lib/checkout-availability";
 import { assertSameOrigin } from "#lib/csrf";
 import { localeFormSchema } from "#lib/locale-form";
 import { paymentProviderFormSchema } from "#lib/payment-providers";
@@ -29,7 +30,6 @@ import {
 import { quoteVolumePromotionCode } from "#lib/promotion-code-quote";
 import { purchasesCacheTag } from "#lib/purchases";
 import { recordIdSchema } from "#lib/record-id";
-import { getTenantSiteInfo } from "#lib/tenant";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
 
 const seriesFormSchema = z.object({
@@ -86,13 +86,7 @@ const startCheckout = async (
   // `returnTo` stays locale-less, the shape `sanitizeRedirectPath` stores;
   // only the `redirect()` targets below take a prefix.
   const returnTo = seriesPath(seriesPublicId);
-  // Guard crafted form posts as well as the hidden controls. A failed
-  // availability read is not permission to attempt Checkout.
-  const tenant = await getTenantSiteInfo(tenantId);
-
-  if (!tenant?.acceptsPayments) {
-    redirect(await tenantLocalePath(tenantId, locale, returnTo));
-  }
+  await requireCheckoutAvailable(locale, returnTo, tenantId);
 
   const sessionId = await requirePublicSession(locale, returnTo, tenantId);
 

@@ -13,6 +13,7 @@ import { z } from "zod";
 import { apiClient, buildSessionHeaders } from "./api-client";
 import { tenantIdSchema } from "./auth-input";
 import { redirectToLogin, requirePublicSession } from "./auth-session";
+import { requireCheckoutAvailable } from "./checkout-availability";
 import { coinsPagePath, episodeCoinsPath } from "./coins-path";
 import type { CoinPackCheckoutOutcome } from "./coins-path";
 import { assertSameOrigin } from "./csrf";
@@ -51,8 +52,9 @@ const coinPackCheckoutFormSchema = z.union([
  * tenant's coins, and have it send them back to the episode they were short
  * of coins for, or to `/my/coins`.
  *
- * A pack taken off sale, or a tenant that stopped selling packs or taking
- * payments, is `unavailable` on the page the reader came from, which reads the
+ * A site that takes no payments leads back to that page as it is, which offers
+ * no pack then. A pack taken off sale, or a tenant the API finds no longer
+ * selling packs or taking payments, is `unavailable` there, which reads the
  * packs again; anything else is `error`.
  */
 export const startCoinPackCheckoutAction = async (
@@ -93,6 +95,8 @@ export const startCoinPackCheckoutAction = async (
       outcome && (outcome === "error" ? "pack_error" : "pack_unavailable")
     );
   };
+
+  await requireCheckoutAvailable(locale, fromPath(), tenantId);
 
   const sessionId = await requirePublicSession(locale, fromPath(), tenantId);
 

@@ -178,6 +178,24 @@ describe("startEpisodeCheckoutAction", () => {
     expect(mockStartEpisodeCheckout).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["takes no payments", { acceptsPayments: false }],
+    ["could not be read", null],
+  ])(
+    "Return the reader to the episode before asking them to sign in when the site %s",
+    async (_, tenant) => {
+      mockGetTenantSiteInfo.mockResolvedValueOnce(tenant);
+
+      const { startEpisodeCheckoutAction } = await import("./actions");
+
+      await expect(startEpisodeCheckoutAction(checkoutForm())).rejects.toThrow(
+        new Error("NEXT_REDIRECT:/en/series/SERIES_001/episodes/EP_001")
+      );
+      expect(mockRequirePublicSession).not.toHaveBeenCalled();
+      expect(mockStartEpisodeCheckout).not.toHaveBeenCalled();
+    }
+  );
+
   it("Return the reader to the episode when they still hold the rental", async () => {
     mockStartEpisodeCheckout.mockRejectedValueOnce(
       new ConnectError("rental is still active", Code.AlreadyExists)
@@ -322,17 +340,23 @@ describe("startTipCheckoutAction", () => {
     }
   );
 
-  it("Attempt no checkout on a site that takes no payments", async () => {
-    mockGetTenantSiteInfo.mockResolvedValueOnce({ acceptsPayments: false });
+  it.each([
+    ["takes no payments", { acceptsPayments: false }],
+    ["could not be read", null],
+  ])(
+    "Return the reader to the episode before asking them to sign in when the site %s",
+    async (_, tenant) => {
+      mockGetTenantSiteInfo.mockResolvedValueOnce(tenant);
 
-    const { startTipCheckoutAction } = await import("./actions");
+      const { startTipCheckoutAction } = await import("./actions");
 
-    await expect(startTipCheckoutAction(tipForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/series/SERIES_001/episodes/EP_001"
-    );
-    expect(mockRequirePublicSession).not.toHaveBeenCalled();
-    expect(mockStartTipCheckout).not.toHaveBeenCalled();
-  });
+      await expect(startTipCheckoutAction(tipForm())).rejects.toThrow(
+        new Error("NEXT_REDIRECT:/en/series/SERIES_001/episodes/EP_001")
+      );
+      expect(mockRequirePublicSession).not.toHaveBeenCalled();
+      expect(mockStartTipCheckout).not.toHaveBeenCalled();
+    }
+  );
 
   it("Send a reader whose session was rejected to sign in and back", async () => {
     mockStartTipCheckout.mockRejectedValueOnce(
