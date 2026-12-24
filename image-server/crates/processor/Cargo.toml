@@ -22,7 +22,7 @@ connectrpc = { version = "=0.10.0", default-features = false, features = [
   "axum",
 ] }
 connectrpc-types = { version = "=0.10.0", default-features = false }
-http-body = "=1.0.1"
+http-body = "=1.1.0"
 http-body-util = "=0.1.5"
 rustls = { version = "=0.23.49", default-features = false, features = ["ring"] }
 hyper-rustls = { version = "=0.27.11", default-features = false, features = [
