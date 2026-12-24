@@ -1,0 +1,61 @@
+use crate::{Error, Limit};
+
+/// What an image may take, each checked before the memory it bounds is
+/// allocated.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Limits {
+    /// The size of the original as it is stored.
+    pub input_bytes: u64,
+    /// The original's width as it is stored, before its orientation.
+    pub width: u32,
+    /// The original's height as it is stored, before its orientation.
+    pub height: u32,
+    pub pixels: u64,
+    /// The pixels as they are decoded, with the coefficients a progressive
+    /// JPEG is held in until its last scan.
+    pub decoded_bytes: u64,
+    /// The size of the rendition. libheif hands over an AVIF only once it is
+    /// complete, so this keeps a larger one from being copied and returned,
+    /// and `pixels` is what bounds the encoder.
+    pub output_bytes: u64,
+}
+
+impl Default for Limits {
+    /// The upload limits of `server/internal/imageproc` for the original, and
+    /// the largest rendition `server/internal/imageserver` keeps.
+    fn default() -> Self {
+        Self {
+            input_bytes: 20 << 20,
+            // The most a JPEG or a GIF can state.
+            width: 65_535,
+            height: 65_535,
+            pixels: 40_000_000,
+            // A progressive CMYK JPEG of 40 million pixels takes 480 MB.
+            decoded_bytes: 512 << 20,
+            output_bytes: 20 << 20,
+        }
+    }
+}
+
+impl Limits {
+    pub(crate) fn check(&self, limit: Limit, actual: u64) -> Result<(), Error> {
+        let maximum = match limit {
+            Limit::InputBytes => self.input_bytes,
+            Limit::Width => self.width.into(),
+            Limit::Height => self.height.into(),
+            Limit::Pixels => self.pixels,
+            Limit::DecodedBytes => self.decoded_bytes,
+            Limit::OutputBytes => self.output_bytes,
+        };
+        if actual > maximum {
+            return Err(Error::LimitExceeded { limit, maximum });
+        }
+        Ok(())
+    }
+
+    pub(crate) fn check_size(&self, width: u32, height: u32) -> Result<(), Error> {
+        self.check(Limit::Width, width.into())?;
+        self.check(Limit::Height, height.into())?;
+        self.check(Limit::Pixels, u64::from(width) * u64::from(height))
+    }
+}

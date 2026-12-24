@@ -1,7 +1,8 @@
-# The advisories `Scan / Dependencies` accepts in pnpm-lock.yaml and
-# mobile/pubspec.lock, each until a date. scripts/check-dependency-vulns.sh
-# reads this file; .github/workflows/README.md says when to add an entry and
-# what to do when one expires. Each entry takes these three keys and no other:
+# The advisories `Scan / Dependencies` accepts in pnpm-lock.yaml,
+# mobile/pubspec.lock, and image-server/Cargo.lock, each until a date.
+# scripts/check-dependency-vulns.sh reads this file;
+# .github/workflows/README.md says when to add an entry and what to do when
+# one expires. Each entry takes these three keys and no other:
 #
 #   [[IgnoredVulns]]
 #   id = "GHSA-xxxx-xxxx-xxxx"

@@ -1,0 +1,26 @@
+[package]
+name = "publira-image-codec"
+description = "Decodes, transforms, and encodes the images Publira delivers"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+fast_image_resize = { version = "=6.2.0", default-features = false, features = [
+  "std",
+] }
+gif = "=0.14.2"
+kamadak-exif = "=0.6.2"
+lcms2 = { version = "=6.3.0", default-features = false, features = ["static"] }
+libwebp-sys = "=0.14.5"
+png = "=0.18.1"
+publira-image-native-sys = { path = "../native-sys" }
+
+[dev-dependencies]
+publira-image-native-sys = { path = "../native-sys", features = ["decode"] }
+serde_json = "=1.0.157"

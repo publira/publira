@@ -1,0 +1,7 @@
+# The version ghcr.io/publira/base-images/publira-dev installs. The Dev
+# Container has no rustup, so there this file selects nothing; CI installs the
+# toolchain it names.
+[toolchain]
+channel = "1.100.1"
+components = ["clippy", "rustfmt"]
+profile = "minimal"

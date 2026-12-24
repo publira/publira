@@ -20,5 +20,9 @@ sudo chown vscode:vscode \
 
 mkdir -p "${GOTMPDIR}"
 
+# The assembler the native codecs of image-server/ are built with.
+sudo apt-get update
+sudo apt-get install -y --no-install-recommends nasm
+
 pnpm install --frozen-lockfile
 pnpm run setup

@@ -20,6 +20,7 @@ This page answers three questions for a first-time contributor: what to install,
 │   └── internal/
 │       ├── db/gen/     # sqlc generated code (DB/Go)
 │       └── proto/gen/  # buf generated code (Go)
+├── image-server/       # [Rust] Image decoding, transforms, and encoding through native codecs
 ├── infra/
 │   ├── deploy/         # What an install is made of, and the Compose file that runs one on a single host
 │   ├── docker/         # Production Dockerfiles (per role, built from the repository root)
@@ -95,6 +96,8 @@ Outside the Dev Container you install the toolchain yourself. Install the versio
 | Node.js | `devEngines.runtime` in [`package.json`](package.json) | Downloaded by pnpm on demand (`onFail: download`); nothing to install by hand |
 | Go | `go-version` in [`.github/workflows/ci.yml`](.github/workflows/ci.yml); [`server/go.mod`](server/go.mod) states the minimum the module accepts | The Go backend |
 | libvips (`libvips-dev` and `pkg-config`) | Not pinned; installed by the Go jobs in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Building and testing the Go backend, whose image delivery in `publira server` links libvips through Manael |
+| Rust | [`image-server/rust-toolchain.toml`](image-server/rust-toolchain.toml), which rustup reads | `image-server/` |
+| `cmake`, `curl`, libclang, and, on x86-64, `nasm` | Not pinned | Building the native codecs of `image-server/`, whose releases are pinned in [its README](image-server/README.md#native-libraries) |
 | PostgreSQL client (`psql`) | Not pinned | `pnpm setup:db` (the seeds) and `pnpm console:db` |
 | AWS CLI | Not pinned | `pnpm init:storage`, `pnpm seed:storage` |
 | [Flutter](https://docs.flutter.dev/get-started/install) | `FLUTTER_VERSION`, and `FLUTTER_COMMIT` beside it, in [`.github/workflows/ci.yml`](.github/workflows/ci.yml); [`mobile/pubspec.yaml`](mobile/pubspec.yaml) states the Dart SDK constraint | The mobile app; [`scripts/setup-flutter.sh`](scripts/setup-flutter.sh) installs the pinned SDK on a workstation as it does in CI |
@@ -205,6 +208,7 @@ Run the commands that match the area you changed, from the repository root. They
 | --- | --- |
 | `apps/`, `packages/`, `locales/`, `scripts/*.ts` | `pnpm preflight` (locale catalog, `proto:lint`, `docs:check`, `typecheck`, `check`, `reader-parity:check`, `test`, `test:scripts`), and `pnpm build --filter <app>` for every Next.js app the change reaches before you open the pull request for review: `pnpm preflight` never runs `next build` |
 | `server/` | `pnpm lint:server`, `pnpm test:server:short`, and `go test` in `server/` on the packages that can see the change (database tests need Docker for Testcontainers), with the full `pnpm test:server` when the change crosses packages widely; `pnpm build:server` when `cmd/` changes |
+| `image-server/` | `pnpm lint:image-server` and `pnpm test:image-server`; the first run compiles the native codecs, which takes a few minutes. A change to `image-server/fixtures/` also reaches `go test ./internal/imageserver/` in `server/`, and one to `Cargo.lock` `pnpm scan:cargo-licenses` |
 | `proto/`, `db/migrations/`, `db/query/`, `sqlc.yaml`, `buf.gen.yaml` | `pnpm proto:lint` for `proto/`, `pnpm generate`, then `pnpm sqlc diff` must be clean, then the `server/` commands again; commit the regenerated output |
 | `db/migrations/` | `pnpm reset:db`; the history is append-only once merged, so fix a mistake in a migration already on `main` with a new migration rather than by editing it |
 | `mobile/` | `pnpm check:mobile` |

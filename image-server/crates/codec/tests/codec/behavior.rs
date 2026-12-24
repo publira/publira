@@ -1,0 +1,313 @@
+//! What holds whatever image delivery does today: the refusals, the limits,
+//! and the places the two differ.
+
+use std::num::NonZeroU32;
+
+use crate::support::{decode, fixture};
+use publira_image_codec::{
+    Converted, Error, InputFormat, Limit, Limits, OutputFormat, Transform, convert,
+};
+
+const ORIGINALS: [(&str, &str); 6] = [
+    ("photo.jpg", "image/jpeg"),
+    ("photo-progressive.jpg", "image/jpeg"),
+    ("cmyk-profile.jpg", "image/jpeg"),
+    ("transparent.png", "image/png"),
+    ("palette.png", "image/png"),
+    ("still.gif", "image/gif"),
+];
+
+fn original(name: &str) -> Vec<u8> {
+    fixture(&format!("originals/{name}"))
+}
+
+fn to_webp(bytes: &[u8], content_type: &str, limits: &Limits) -> Result<Converted, Error> {
+    convert(
+        bytes,
+        content_type,
+        &Transform::new(OutputFormat::WebP),
+        limits,
+    )
+}
+
+fn exceeded<T>(result: Result<T, Error>) -> Option<Limit> {
+    match result {
+        Err(Error::LimitExceeded { limit, .. }) => Some(limit),
+        _ => None,
+    }
+}
+
+/// Image delivery applies the orientation to the pixels of an AVIF and records
+/// it again in the container, which turns the image twice.
+#[test]
+fn an_avif_of_a_rotated_original_is_upright() {
+    let stored = original("orientation-6.jpg");
+    let limits = Limits::default();
+    let avif = convert(
+        &stored,
+        "image/jpeg",
+        &Transform::new(OutputFormat::Avif),
+        &limits,
+    )
+    .expect("an AVIF");
+    let webp = to_webp(&stored, "image/jpeg", &limits).expect("a WebP");
+
+    assert_eq!((avif.width, avif.height), (80, 120));
+    let avif = decode("image/avif", &avif.bytes);
+    let webp = decode("image/webp", &webp.bytes);
+    assert_eq!((avif.width, avif.height), (webp.width, webp.height));
+    assert!(avif.difference(&webp) < 3.0);
+}
+
+#[test]
+fn an_animation_is_refused() {
+    for (name, content_type, format) in [
+        ("animation.gif", "image/gif", InputFormat::Gif),
+        ("animation.png", "image/png", InputFormat::Png),
+    ] {
+        assert_eq!(
+            to_webp(&original(name), content_type, &Limits::default()),
+            Err(Error::Animated { format }),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn transparency_survives() {
+    for (name, content_type) in [
+        ("transparent.png", "image/png"),
+        ("transparent.gif", "image/gif"),
+    ] {
+        let converted = to_webp(&original(name), content_type, &Limits::default()).expect("a WebP");
+        let pixels = decode("image/webp", &converted.bytes);
+        assert!(pixels.rgba.iter().any(|pixel| pixel[3] == 0), "{name}");
+        assert!(pixels.rgba.iter().any(|pixel| pixel[3] == 255), "{name}");
+    }
+}
+
+#[test]
+fn a_type_that_is_not_what_the_bytes_hold_is_refused() {
+    let jpeg = original("photo.jpg");
+    for (bytes, content_type, sniffed) in [
+        (&jpeg[..], "image/png", Some(InputFormat::Jpeg)),
+        (&jpeg[..], "image/webp", Some(InputFormat::Jpeg)),
+        (&jpeg[..], "", Some(InputFormat::Jpeg)),
+        (
+            b"<svg xmlns=\"http://www.w3.org/2000/svg\"/>",
+            "image/svg+xml",
+            None,
+        ),
+        (b"RIFF\x00\x00\x00\x00WEBPVP8 ", "image/jpeg", None),
+        (b"", "image/jpeg", None),
+    ] {
+        let refused = to_webp(bytes, content_type, &Limits::default());
+        assert_eq!(
+            refused,
+            Err(Error::UnsupportedFormat {
+                declared: content_type.to_owned(),
+                sniffed,
+            })
+        );
+    }
+    assert!(to_webp(&jpeg, "Image/JPEG; foo=bar", &Limits::default()).is_ok());
+}
+
+#[test]
+fn avif_is_made_of_a_jpeg_only() {
+    for (name, content_type, input) in [
+        ("transparent.png", "image/png", InputFormat::Png),
+        ("still.gif", "image/gif", InputFormat::Gif),
+    ] {
+        let refused = convert(
+            &original(name),
+            content_type,
+            &Transform::new(OutputFormat::Avif),
+            &Limits::default(),
+        );
+        assert_eq!(
+            refused,
+            Err(Error::UnsupportedConversion {
+                input,
+                output: OutputFormat::Avif,
+            })
+        );
+    }
+}
+
+#[test]
+fn a_truncated_image_is_malformed() {
+    for (name, content_type) in ORIGINALS {
+        let bytes = original(name);
+        let whole = bytes.len();
+        for length in [16, whole / 4, whole / 2, whole * 9 / 10] {
+            let result = to_webp(&bytes[..length], content_type, &Limits::default());
+            assert!(
+                matches!(result, Err(Error::Malformed { .. })),
+                "{name} cut to {length}: {result:?}"
+            );
+        }
+    }
+}
+
+/// A damaged image is refused or decoded to something, and never takes the
+/// process with it.
+#[test]
+fn a_damaged_image_returns() {
+    let transform = Transform {
+        width: NonZeroU32::new(40),
+        ..Transform::new(OutputFormat::WebP)
+    };
+    // A fixed sequence, so that a failure can be repeated.
+    let mut state = 0x2545_f491_4f6c_dd1d_u64;
+    let mut random = |below: usize| {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        usize::try_from(state % below as u64).expect("below a usize")
+    };
+    let mut refused = 0;
+    for (name, content_type) in ORIGINALS {
+        let bytes = original(name);
+        for _ in 0..200 {
+            let mut damaged = bytes.clone();
+            for _ in 0..=random(4) {
+                // Half of the damage goes to the headers.
+                let within = if random(2) == 0 { 700 } else { bytes.len() };
+                let index = random(within.min(bytes.len()));
+                damaged[index] ^= 1 << random(8);
+            }
+            refused += usize::from(
+                convert(&damaged, content_type, &transform, &Limits::default()).is_err(),
+            );
+        }
+    }
+    assert!(refused > 0);
+}
+
+#[test]
+fn an_original_past_a_limit_is_refused() {
+    let default = Limits::default();
+    for (name, content_type) in ORIGINALS {
+        let bytes = original(name);
+        for (limits, limit) in [
+            (
+                Limits {
+                    input_bytes: 100,
+                    ..default
+                },
+                Limit::InputBytes,
+            ),
+            (
+                Limits {
+                    width: 100,
+                    ..default
+                },
+                Limit::Width,
+            ),
+            (
+                Limits {
+                    height: 60,
+                    ..default
+                },
+                Limit::Height,
+            ),
+            (
+                Limits {
+                    pixels: 1000,
+                    ..default
+                },
+                Limit::Pixels,
+            ),
+            (
+                Limits {
+                    decoded_bytes: 4000,
+                    ..default
+                },
+                Limit::DecodedBytes,
+            ),
+            (
+                Limits {
+                    output_bytes: 20,
+                    ..default
+                },
+                Limit::OutputBytes,
+            ),
+        ] {
+            assert_eq!(
+                exceeded(to_webp(&bytes, content_type, &limits)),
+                Some(limit),
+                "{name}"
+            );
+        }
+    }
+
+    let limits = Limits {
+        output_bytes: 100,
+        ..default
+    };
+    let avif = Transform::new(OutputFormat::Avif);
+    let refused = convert(&original("photo.jpg"), "image/jpeg", &avif, &limits);
+    assert_eq!(exceeded(refused), Some(Limit::OutputBytes));
+}
+
+/// A header states a size no pixels follow, so an image refused for it is
+/// refused before anything of that size is allocated.
+#[test]
+fn a_small_file_that_states_a_large_size_is_refused() {
+    let mut jpeg = original("photo.jpg");
+    let frame = jpeg
+        .windows(2)
+        .position(|marker| marker == b"\xff\xc0")
+        .expect("a baseline frame header");
+    // The most libjpeg-turbo takes is 65500.
+    jpeg[frame + 5..frame + 9].fill(0xf0);
+    let refused = to_webp(&jpeg, "image/jpeg", &Limits::default());
+    assert_eq!(exceeded(refused), Some(Limit::Pixels));
+
+    let mut gif = original("still.gif");
+    gif[6..10].fill(0xff);
+    let refused = to_webp(&gif, "image/gif", &Limits::default());
+    assert_eq!(exceeded(refused), Some(Limit::Pixels));
+
+    // Its header chunk, with the checksum that goes with 60000x60000.
+    let mut png = original("transparent.png");
+    png[16..20].copy_from_slice(&60_000_u32.to_be_bytes());
+    png[20..24].copy_from_slice(&60_000_u32.to_be_bytes());
+    let checksum = crc32(&png[12..29]);
+    png[29..33].copy_from_slice(&checksum.to_be_bytes());
+    let refused = to_webp(&png, "image/png", &Limits::default());
+    assert_eq!(exceeded(refused), Some(Limit::Pixels));
+}
+
+fn crc32(bytes: &[u8]) -> u32 {
+    !bytes.iter().fold(u32::MAX, |sum, &byte| {
+        (0..8).fold(sum ^ u32::from(byte), |sum, _| {
+            (sum >> 1) ^ (0xedb8_8320 * (sum & 1))
+        })
+    })
+}
+
+#[test]
+fn an_image_too_wide_for_webp_is_refused() {
+    let wide = original("wide.jpg");
+    assert_eq!(
+        to_webp(&wide, "image/jpeg", &Limits::default()),
+        Err(Error::UnencodableSize {
+            format: OutputFormat::WebP,
+            width: 20_000,
+            height: 8,
+        })
+    );
+
+    let scaled = Transform {
+        width: NonZeroU32::new(10_000),
+        ..Transform::new(OutputFormat::WebP)
+    };
+    let scaled = convert(&wide, "image/jpeg", &scaled, &Limits::default()).expect("a WebP");
+    assert_eq!((scaled.width, scaled.height), (10_000, 4));
+
+    let avif = Transform::new(OutputFormat::Avif);
+    let avif = convert(&wide, "image/jpeg", &avif, &Limits::default()).expect("an AVIF");
+    assert_eq!((avif.width, avif.height), (20_000, 8));
+}

@@ -1,0 +1,287 @@
+[
+  {
+    "original": "photo.jpg",
+    "contentType": "image/jpeg",
+    "format": "image/webp",
+    "delivered": "photo-jpg.webp",
+    "size": [480, 320]
+  },
+  {
+    "original": "photo.jpg",
+    "contentType": "image/jpeg",
+    "format": "image/webp",
+    "width": 200,
+    "delivered": "photo-jpg-w200.webp",
+    "size": [200, 133]
+  },
+  {
+    "original": "photo.jpg",
+    "contentType": "image/jpeg",
+    "format": "image/webp",
+    "height": 100,
+    "delivered": "photo-jpg-h100.webp",
+    "size": [150, 100]
+  },
+  {
+    "original": "photo.jpg",
+    "contentType": "image/jpeg",
+    "format": "image/webp",
+    "width": 100,
+    "height": 40,
+    "delivered": "photo-jpg-w100-h40.webp",
+    "size": [60, 40]
+  },
+  {
+    "original": "photo.jpg",
+    "contentType": "image/jpeg",
+    "format": "image/webp",
+    "width": 4000,
+    "height": 4000,
+    "delivered": "photo-jpg-w4000-h4000.webp",
+    "size": [480, 320]
+  },
+  {
+    "original": "photo.jpg",
+    "contentType": "image/jpeg",
+    "format": "image/webp",
+    "width": 200,
+    "quality": 30,
+    "delivered": "photo-jpg-w200-q30.webp",
+    "size": [200, 133]
+  },
+  {
+    "original": "photo.jpg",
+    "contentType": "image/jpeg",
+    "format": "image/avif",
+    "delivered": "photo-jpg.avif",
+    "size": [480, 320]
+  },
+  {
+    "original": "photo.jpg",
+    "contentType": "image/jpeg",
+    "format": "image/avif",
+    "width": 200,
+    "delivered": "photo-jpg-w200.avif",
+    "size": [200, 133]
+  },
+  {
+    "original": "photo.jpg",
+    "contentType": "image/jpeg",
+    "format": "image/avif",
+    "width": 200,
+    "quality": 95,
+    "delivered": "photo-jpg-w200-q95.avif",
+    "size": [200, 133]
+  },
+  {
+    "original": "photo-display-p3.jpg",
+    "contentType": "image/jpeg",
+    "format": "image/webp",
+    "width": 200,
+    "delivered": "photo-display-p3-jpg-w200.webp",
+    "size": [200, 133]
+  },
+  {
+    "original": "photo-display-p3.jpg",
+    "contentType": "image/jpeg",
+    "format": "image/avif",
+    "width": 200,
+    "delivered": "photo-display-p3-jpg-w200.avif",
+    "size": [200, 133]
+  },
+  {
+    "original": "photo-progressive.jpg",
+    "contentType": "image/jpeg",
+    "format": "image/webp",
+    "width": 160,
+    "delivered": "photo-progressive-jpg-w160.webp",
+    "size": [160, 107]
+  },
+  {
+    "original": "gray.jpg",
+    "contentType": "image/jpeg",
+    "format": "image/webp",
+    "width": 200,
+    "delivered": "gray-jpg-w200.webp",
+    "size": [200, 133]
+  },
+  {
+    "original": "gray-profile.jpg",
+    "contentType": "image/jpeg",
+    "format": "image/webp",
+    "width": 200,
+    "delivered": "gray-profile-jpg-w200.webp",
+    "size": [200, 133]
+  },
+  {
+    "original": "gray.jpg",
+    "contentType": "image/jpeg",
+    "format": "image/avif",
+    "width": 200,
+    "delivered": "gray-jpg-w200.avif",
+    "size": [200, 133]
+  },
+  {
+    "original": "cmyk.jpg",
+    "contentType": "image/jpeg",
+    "format": "image/webp",
+    "delivered": "cmyk-jpg.webp",
+    "size": [240, 160]
+  },
+  {
+    "original": "cmyk-profile.jpg",
+    "contentType": "image/jpeg",
+    "format": "image/webp",
+    "delivered": "cmyk-profile-jpg.webp",
+    "size": [240, 160]
+  },
+  {
+    "original": "cmyk-profile.jpg",
+    "contentType": "image/jpeg",
+    "format": "image/avif",
+    "delivered": "cmyk-profile-jpg.avif",
+    "size": [240, 160]
+  },
+  {
+    "original": "orientation-2.jpg",
+    "contentType": "image/jpeg",
+    "format": "image/webp",
+    "delivered": "orientation-2-jpg.webp",
+    "size": [120, 80]
+  },
+  {
+    "original": "orientation-3.jpg",
+    "contentType": "image/jpeg",
+    "format": "image/webp",
+    "delivered": "orientation-3-jpg.webp",
+    "size": [120, 80]
+  },
+  {
+    "original": "orientation-4.jpg",
+    "contentType": "image/jpeg",
+    "format": "image/webp",
+    "delivered": "orientation-4-jpg.webp",
+    "size": [120, 80]
+  },
+  {
+    "original": "orientation-5.jpg",
+    "contentType": "image/jpeg",
+    "format": "image/webp",
+    "delivered": "orientation-5-jpg.webp",
+    "size": [80, 120]
+  },
+  {
+    "original": "orientation-6.jpg",
+    "contentType": "image/jpeg",
+    "format": "image/webp",
+    "delivered": "orientation-6-jpg.webp",
+    "size": [80, 120]
+  },
+  {
+    "original": "orientation-7.jpg",
+    "contentType": "image/jpeg",
+    "format": "image/webp",
+    "delivered": "orientation-7-jpg.webp",
+    "size": [80, 120]
+  },
+  {
+    "original": "orientation-8.jpg",
+    "contentType": "image/jpeg",
+    "format": "image/webp",
+    "delivered": "orientation-8-jpg.webp",
+    "size": [80, 120]
+  },
+  {
+    "original": "orientation-6.jpg",
+    "contentType": "image/jpeg",
+    "format": "image/webp",
+    "width": 50,
+    "delivered": "orientation-6-jpg-w50.webp",
+    "size": [50, 75]
+  },
+  {
+    "original": "orientation-3.jpg",
+    "contentType": "image/jpeg",
+    "format": "image/webp",
+    "height": 40,
+    "delivered": "orientation-3-jpg-h40.webp",
+    "size": [60, 40]
+  },
+  {
+    "original": "transparent.png",
+    "contentType": "image/png",
+    "format": "image/webp",
+    "delivered": "transparent-png.webp",
+    "size": [240, 160]
+  },
+  {
+    "original": "transparent.png",
+    "contentType": "image/png",
+    "format": "image/webp",
+    "width": 100,
+    "delivered": "transparent-png-w100.webp",
+    "size": [100, 67]
+  },
+  {
+    "original": "palette.png",
+    "contentType": "image/png",
+    "format": "image/webp",
+    "width": 100,
+    "delivered": "palette-png-w100.webp",
+    "size": [100, 67]
+  },
+  {
+    "original": "gray.png",
+    "contentType": "image/png",
+    "format": "image/webp",
+    "width": 100,
+    "delivered": "gray-png-w100.webp",
+    "size": [100, 67]
+  },
+  {
+    "original": "gray16.png",
+    "contentType": "image/png",
+    "format": "image/webp",
+    "width": 100,
+    "delivered": "gray16-png-w100.webp",
+    "size": [100, 67]
+  },
+  {
+    "original": "display-p3.png",
+    "contentType": "image/png",
+    "format": "image/webp",
+    "width": 100,
+    "delivered": "display-p3-png-w100.webp",
+    "size": [100, 67]
+  },
+  {
+    "original": "orientation-6.png",
+    "contentType": "image/png",
+    "format": "image/webp",
+    "width": 50,
+    "delivered": "orientation-6-png-w50.webp",
+    "size": [50, 75]
+  },
+  {
+    "original": "still.gif",
+    "contentType": "image/gif",
+    "format": "image/webp",
+    "delivered": "still-gif.webp",
+    "size": [120, 80]
+  },
+  {
+    "original": "still.gif",
+    "contentType": "image/gif",
+    "format": "image/webp",
+    "width": 60,
+    "delivered": "still-gif-w60.webp",
+    "size": [60, 40]
+  },
+  {
+    "original": "transparent.gif",
+    "contentType": "image/gif",
+    "format": "image/webp",
+    "delivered": "transparent-gif.webp",
+    "size": [120, 80]
+  }
+]

@@ -120,6 +120,10 @@ jobs:
           echo "${status}" > "${REPORT_DIR}/status"
           exit "${status}"
 
+      - name: Validate / Cargo licenses
+        if: ${{ !cancelled() }}
+        run: pnpm scan:cargo-licenses
+
       - name: Report / Upload
         if: always() && inputs.report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -1,0 +1,26 @@
+[package]
+name = "publira-image-native-sys"
+description = "FFI bindings to the pinned releases of libjpeg-turbo and libheif"
+links = "publira_image_native"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+version.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# AV1 decoding, for tests that read back what was encoded.
+decode = ["libaom-sys/av1_decoder"]
+
+[dependencies]
+libaom-sys = { version = "=0.18.1", default-features = false, features = [
+  "av1_encoder",
+] }
+
+[build-dependencies]
+bindgen = "=0.73.2"
+cmake = "=0.1.58"
+sha2 = "=0.11.0"
