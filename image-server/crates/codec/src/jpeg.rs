@@ -197,13 +197,19 @@ pub(crate) fn decode(
     } else {
         shrink_on_load(plan.factor)
     };
-    let mut decoded =
-        u64::from(width.div_ceil(shrink)) * u64::from(height.div_ceil(shrink)) * samples as u64;
-    if decoder.get(native::TJPARAM_PROGRESSIVE) == 1 {
-        // Every coefficient of the full-size image, two bytes each.
-        decoded += u64::from(width) * u64::from(height) * samples as u64 * 2;
-    }
-    limits.check(Limit::DecodedBytes, decoded)?;
+    let pixels = u64::from(width.div_ceil(shrink)) * u64::from(height.div_ceil(shrink));
+    // Every coefficient of the full-size image, two bytes each, which are gone
+    // by the time CMYK is converted into an RGB copy.
+    let coefficients = if decoder.get(native::TJPARAM_PROGRESSIVE) == 1 {
+        u64::from(width) * u64::from(height) * samples as u64 * 2
+    } else {
+        0
+    };
+    let converted = if is_cmyk { pixels * 3 } else { 0 };
+    limits.check(
+        Limit::DecodedBytes,
+        pixels * samples as u64 + coefficients.max(converted),
+    )?;
 
     let profile = decoder.profile();
     let (width, height, pixels) =

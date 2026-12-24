@@ -251,6 +251,23 @@ fn an_original_past_a_limit_is_refused() {
     assert_eq!(exceeded(refused), Some(Limit::OutputBytes));
 }
 
+/// CMYK is held beside the RGB it is converted to, seven bytes a pixel.
+#[test]
+fn the_decoded_limit_counts_the_copy_cmyk_is_converted_to() {
+    let cmyk = original("cmyk.jpg");
+    let within = Limits {
+        decoded_bytes: 240 * 160 * 7,
+        ..Limits::default()
+    };
+    assert!(to_webp(&cmyk, "image/jpeg", &within).is_ok());
+    let past = Limits {
+        decoded_bytes: 240 * 160 * 7 - 1,
+        ..Limits::default()
+    };
+    let refused = to_webp(&cmyk, "image/jpeg", &past);
+    assert_eq!(exceeded(refused), Some(Limit::DecodedBytes));
+}
+
 /// A header states a size no pixels follow, so an image refused for it is
 /// refused before anything of that size is allocated.
 #[test]

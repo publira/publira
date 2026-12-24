@@ -21,7 +21,8 @@ pub(crate) fn rgb_profile(profile: Option<Vec<u8>>) -> Option<Vec<u8>> {
     })
 }
 
-/// Converts the CMYK samples of a JPEG, which stores ink inverted, to sRGB.
+/// Converts the CMYK samples of a JPEG to sRGB. They are read as inverted ink
+/// whether or not an Adobe marker says so, as libvips reads them.
 pub(crate) fn cmyk_to_srgb(samples: &[u8], profile: Option<&[u8]>) -> Result<Vec<u8>, Error> {
     let embedded = profile
         .and_then(|profile| Profile::new_icc(profile).ok())

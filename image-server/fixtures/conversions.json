@@ -129,6 +129,13 @@
     "size": [240, 160]
   },
   {
+    "original": "cmyk-no-adobe.jpg",
+    "contentType": "image/jpeg",
+    "format": "image/webp",
+    "delivered": "cmyk-no-adobe-jpg.webp",
+    "size": [240, 160]
+  },
+  {
     "original": "cmyk-profile.jpg",
     "contentType": "image/jpeg",
     "format": "image/webp",

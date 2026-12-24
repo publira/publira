@@ -11,8 +11,10 @@ pub struct Limits {
     /// The original's height as it is stored, before its orientation.
     pub height: u32,
     pub pixels: u64,
-    /// The pixels as they are decoded, with the coefficients a progressive
-    /// JPEG is held in until its last scan.
+    /// What decoding holds at once: the pixels, the copy a conversion to RGB
+    /// makes of them, and the coefficients a progressive JPEG is held in until
+    /// its last scan. The resize and the rotation that follow each hold one
+    /// more copy, no larger than the pixels.
     pub decoded_bytes: u64,
     /// The size of the rendition. libheif hands over an AVIF only once it is
     /// complete, so this keeps a larger one from being copied and returned,
