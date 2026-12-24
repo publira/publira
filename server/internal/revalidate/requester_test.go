@@ -49,19 +49,25 @@ func quietLogger() *slog.Logger {
 	return slog.New(slog.NewTextHandler(io.Discard, nil))
 }
 
-// newRecordingApps starts a server for each of the named apps, points that
-// app's URL at it and leaves every other app's unset, and collects the tags
-// each one is asked to drop. Every app answers as answer says.
-func newRecordingApps(t *testing.T, answer func(w http.ResponseWriter), apps ...string) *revalidationLog {
+// everyTarget names an address for each web app, for a test whose client never
+// reaches the network.
+var everyTarget = Targets{
+	WebStorefrontURL: "http://web-storefront:3000",
+	WebAdminURL:      "http://web-admin:4000",
+	WebPlatformURL:   "http://web-platform:4100",
+}
+
+// newRecordingApps starts a server for each of the named apps, answers the
+// targets that name those apps and leave every other one unset, and collects
+// the tags each one is asked to drop. Every app answers as answer says.
+func newRecordingApps(t *testing.T, answer func(w http.ResponseWriter), apps ...string) (*revalidationLog, Targets) {
 	t.Helper()
 	log := &revalidationLog{}
-	envs := map[string]string{
-		"web-storefront": webStorefrontInternalURLEnv,
-		"web-admin":      webAdminInternalURLEnv,
-		"web-platform":   webPlatformInternalURLEnv,
-	}
-	for _, env := range envs {
-		t.Setenv(env, "")
+	var targets Targets
+	urls := map[string]*string{
+		"web-storefront": &targets.WebStorefrontURL,
+		"web-admin":      &targets.WebAdminURL,
+		"web-platform":   &targets.WebPlatformURL,
 	}
 	for _, app := range apps {
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -75,9 +81,9 @@ func newRecordingApps(t *testing.T, answer func(w http.ResponseWriter), apps ...
 			answer(w)
 		}))
 		t.Cleanup(server.Close)
-		t.Setenv(envs[app], server.URL)
+		*urls[app] = server.URL
 	}
-	return log
+	return log, targets
 }
 
 type revalidationLog struct {
@@ -122,19 +128,20 @@ func (l *revalidationLog) waitForCalls(t *testing.T, want int) {
 	t.Fatalf("revalidate requests = %d, want %d", l.calls(), want)
 }
 
-func newTestClient(t *testing.T) *Client {
+func newTestClient(t *testing.T, targets Targets) *Client {
 	t.Helper()
-	client, err := NewClient(testToken, quietLogger())
+	client, err := NewClientWithTargets(testToken, targets, quietLogger())
 	if err != nil {
-		t.Fatalf("NewClient() error = %v", err)
+		t.Fatalf("NewClientWithTargets() error = %v", err)
 	}
 	return client
 }
 
 func TestRecordWritesTheInvalidationAsATenantOutboxEvent(t *testing.T) {
-	setInternalURLs(t, "http://web-storefront:3000", "http://web-admin:3100", "http://web-platform:4100")
+	t.Parallel()
+
 	queries := &recordingQuerier{}
-	requester := NewRequester(RequesterConfig{Client: newTestClient(t), Queries: queries, Logger: quietLogger()})
+	requester := NewRequester(RequesterConfig{Client: newTestClient(t, everyTarget), Queries: queries, Logger: quietLogger()})
 	tenantID := uuid.Must(uuid.NewV7())
 
 	owed, err := requester.Record(context.Background(), nil, tenantID, []string{" tenant:t:site ", "tenant:t:site", "tenant:t:pages"})
@@ -175,9 +182,10 @@ func TestRecordWritesTheInvalidationAsATenantOutboxEvent(t *testing.T) {
 // Two writes leaving the same tags stale are two debts, and the second must not
 // be dropped as a duplicate of the first.
 func TestRecordGivesEveryInvalidationItsOwnKey(t *testing.T) {
-	setInternalURLs(t, "http://web-storefront:3000", "http://web-admin:3100", "http://web-platform:4100")
+	t.Parallel()
+
 	queries := &recordingQuerier{}
-	requester := NewRequester(RequesterConfig{Client: newTestClient(t), Queries: queries, Logger: quietLogger()})
+	requester := NewRequester(RequesterConfig{Client: newTestClient(t, everyTarget), Queries: queries, Logger: quietLogger()})
 	tenantID := uuid.Must(uuid.NewV7())
 
 	for range 2 {
@@ -196,9 +204,10 @@ func TestRecordGivesEveryInvalidationItsOwnKey(t *testing.T) {
 }
 
 func TestRecordRefusesAnInvalidationWithNoTenant(t *testing.T) {
-	setInternalURLs(t, "http://web-storefront:3000", "http://web-admin:3100", "http://web-platform:4100")
+	t.Parallel()
+
 	queries := &recordingQuerier{}
-	requester := NewRequester(RequesterConfig{Client: newTestClient(t), Queries: queries, Logger: quietLogger()})
+	requester := NewRequester(RequesterConfig{Client: newTestClient(t, everyTarget), Queries: queries, Logger: quietLogger()})
 
 	if _, err := requester.Record(context.Background(), nil, uuid.Nil, []string{"tenant:t:site"}); err == nil {
 		t.Fatal("Record() error = nil, want the missing tenant reported")
@@ -270,6 +279,8 @@ func TestRecordDeferredRefusesAnInvalidationWithNoTenant(t *testing.T) {
 // send. An app without a URL is not one of them, so a deployment that runs no
 // Platform Console completes its drops all the same.
 func TestSendMarksTheInvalidationDoneOnceEveryAppAnswered(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name string
 		apps []string
@@ -280,7 +291,9 @@ func TestSendMarksTheInvalidationDoneOnceEveryAppAnswered(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			apps := newRecordingApps(t, func(http.ResponseWriter) {}, tc.apps...)
+			t.Parallel()
+
+			apps, targets := newRecordingApps(t, func(http.ResponseWriter) {}, tc.apps...)
 			db, mock, err := sqlmock.New()
 			if err != nil {
 				t.Fatalf("sqlmock.New: %v", err)
@@ -303,7 +316,7 @@ func TestSendMarksTheInvalidationDoneOnceEveryAppAnswered(t *testing.T) {
 			mock.ExpectExec("app.current_user_id").WillReturnResult(sqlmock.NewResult(0, 1))
 			mock.ExpectExec("app.current_tenant_id").WillReturnResult(sqlmock.NewResult(0, 1))
 
-			requester := NewRequester(RequesterConfig{Client: newTestClient(t), DB: db, Logger: quietLogger()})
+			requester := NewRequester(RequesterConfig{Client: newTestClient(t, targets), DB: db, Logger: quietLogger()})
 			requester.Send(context.Background(), Owed{eventID: eventID, tenantID: tenantID, tags: []string{"tenant:t:site"}})
 
 			apps.waitForCalls(t, len(tc.apps))
@@ -334,8 +347,9 @@ func (f roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) { re
 // A console save must not wait on an app that never answers, and the row it
 // recorded is what makes the drop happen anyway.
 func TestSendReturnsWhileAnAppHangs(t *testing.T) {
-	setInternalURLs(t, "http://web-storefront:3000", "http://web-admin:3000", "http://web-platform:3000")
-	client := newTestClient(t)
+	t.Parallel()
+
+	client := newTestClient(t, everyTarget)
 
 	synctest.Test(t, func(t *testing.T) {
 		var asked atomic.Int32
@@ -381,8 +395,9 @@ func TestSendReturnsWhileAnAppHangs(t *testing.T) {
 // A requester with no database cannot complete what it sends, so it does not
 // send: the drain the record is waiting on is the one that drops the tags.
 func TestSendLeavesEverythingToTheWorkerWithoutADatabase(t *testing.T) {
-	setInternalURLs(t, "http://web-storefront:3000", "http://web-admin:3000", "http://web-platform:3000")
-	client := newTestClient(t)
+	t.Parallel()
+
+	client := newTestClient(t, everyTarget)
 
 	synctest.Test(t, func(t *testing.T) {
 		var asked atomic.Int32

@@ -96,8 +96,8 @@ func TestReplaceEpisodeCreditsLocksTheEpisodeBeforeReadingItsCredits(t *testing.
 // database refuses therefore takes the write with it rather than leaving an
 // episode whose cached credits nothing will invalidate.
 func TestReplaceEpisodeCreditsRollsBackWhenTheCacheInvalidationCannotBeRecorded(t *testing.T) {
-	newRevalidateRecorder(t)
-	testServer, mock := newTestAdminServer(t)
+	revalidations := newRevalidateRecorder(t)
+	testServer, mock := newTestAdminServer(t, revalidations.attach)
 
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())

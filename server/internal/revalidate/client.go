@@ -46,6 +46,14 @@ type Client struct {
 	logger     *slog.Logger
 }
 
+// Targets is where each web app answers on the private network. An app left
+// empty is not sent anything.
+type Targets struct {
+	WebStorefrontURL string
+	WebAdminURL      string
+	WebPlatformURL   string
+}
+
 type target struct {
 	name    string
 	env     string
@@ -70,12 +78,23 @@ const (
 // writes.
 const MinTokenBytes = 32
 
-// NewClient returns nil when token is empty, which turns revalidation off. With
-// a token it sends to every web app whose PUBLIRA_WEB_*_INTERNAL_URL is set,
-// and reports an error when the token is under [MinTokenBytes], when no URL is
-// set, or when one does not parse, so the process refuses to start on a
-// configuration that can only be a mistake.
+// NewClient is [NewClientWithTargets] for a process: it sends to every web app
+// whose PUBLIRA_WEB_*_INTERNAL_URL is set.
 func NewClient(token string, logger *slog.Logger) (*Client, error) {
+	return NewClientWithTargets(token, Targets{
+		WebStorefrontURL: os.Getenv(webStorefrontInternalURLEnv),
+		WebAdminURL:      os.Getenv(webAdminInternalURLEnv),
+		WebPlatformURL:   os.Getenv(webPlatformInternalURLEnv),
+	}, logger)
+}
+
+// NewClientWithTargets returns nil when token is empty, which turns
+// revalidation off. With a token it sends to every web app targets has a URL
+// for, and reports an error when the token is under [MinTokenBytes], when no
+// URL is set, or when one does not parse, so the process refuses to start on a
+// configuration that can only be a mistake. The errors name the environment
+// variables [NewClient] reads, which is where a process's values come from.
+func NewClientWithTargets(token string, targets Targets, logger *slog.Logger) (*Client, error) {
 	normalizedToken := strings.TrimSpace(token)
 	if normalizedToken == "" {
 		return nil, nil
@@ -84,7 +103,7 @@ func NewClient(token string, logger *slog.Logger) (*Client, error) {
 	if len(normalizedToken) < MinTokenBytes {
 		return nil, fmt.Errorf("PUBLIRA_REVALIDATE_TOKEN must be at least %d bytes", MinTokenBytes)
 	}
-	targets, err := targetsFromEnvironment()
+	destinations, err := targets.destinations()
 	if err != nil {
 		return nil, err
 	}
@@ -92,7 +111,7 @@ func NewClient(token string, logger *slog.Logger) (*Client, error) {
 		logger = slog.Default()
 	}
 	return &Client{
-		targets: targets,
+		targets: destinations,
 		token:   normalizedToken,
 		httpClient: &http.Client{
 			Timeout: 5 * time.Second,
@@ -163,30 +182,30 @@ func (c *Client) Destinations() []string {
 	return names
 }
 
-func targetsFromEnvironment() ([]target, error) {
+func (t Targets) destinations() ([]target, error) {
 	candidates := []target{
-		{name: "web-storefront", env: webStorefrontInternalURLEnv},
-		{name: "web-admin", env: webAdminInternalURLEnv},
-		{name: "web-platform", env: webPlatformInternalURLEnv},
+		{name: "web-storefront", env: webStorefrontInternalURLEnv, baseURL: t.WebStorefrontURL},
+		{name: "web-admin", env: webAdminInternalURLEnv, baseURL: t.WebAdminURL},
+		{name: "web-platform", env: webPlatformInternalURLEnv, baseURL: t.WebPlatformURL},
 	}
-	var targets []target
+	var destinations []target
 	for _, candidate := range candidates {
-		candidate.baseURL = strings.TrimSpace(os.Getenv(candidate.env))
+		candidate.baseURL = strings.TrimSpace(candidate.baseURL)
 		if candidate.baseURL == "" {
 			continue
 		}
 		if _, err := buildEndpoint(candidate.baseURL); err != nil {
 			return nil, fmt.Errorf("%s: %w", candidate.env, err)
 		}
-		targets = append(targets, candidate)
+		destinations = append(destinations, candidate)
 	}
-	if len(targets) == 0 {
+	if len(destinations) == 0 {
 		return nil, fmt.Errorf(
 			"PUBLIRA_REVALIDATE_TOKEN is set but none of %s, %s, or %s is",
 			webStorefrontInternalURLEnv, webAdminInternalURLEnv, webPlatformInternalURLEnv,
 		)
 	}
-	return targets, nil
+	return destinations, nil
 }
 
 func buildEndpoint(baseURL string) (string, error) {

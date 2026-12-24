@@ -171,6 +171,8 @@ func TestDBTenantSiteVerificationRequiresTenantAdmin(t *testing.T) {
 // codes, and saving what the tenant already has changes nothing and drops
 // nothing.
 func TestDBTenantSiteVerificationRevalidatesTheStorefrontTag(t *testing.T) {
+	t.Parallel()
+
 	env := newReaderIconDBEnv(t)
 	tenant := env.seedTenantWithAdmin(t, "TSVTENANT01", "site-verification.example.com", "Revalidate", "TSVADMIN001", "admin@site-verification.example.com")
 	tag := "tenant:" + tenant.Tenant.ID.String() + ":analytics-settings"

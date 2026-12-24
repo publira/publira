@@ -67,6 +67,8 @@ func (f *creatorDeletionFixture) delete(as adminDBTenant, creator testutil.Creat
 // creator pages owing a refresh, and is named in the audit log by their name.
 // Another creator stays as they were.
 func TestDBDeleteCreatorTakesWhatIsTheirOwn(t *testing.T) {
+	t.Parallel()
+
 	f := newCreatorDeletionFixture(t, newReaderIconDBEnv(t))
 	tenantID := f.admin.Tenant.ID
 	creator := f.creator(t, "Author with a typo")

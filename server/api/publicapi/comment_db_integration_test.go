@@ -587,10 +587,9 @@ func TestDBWithdrawEpisodeCommentIsTheAuthorsOwn(t *testing.T) {
 // the storefront's own actions drop the tag, and the mobile app calls this API
 // directly. A post held for approval and the withdrawal of a comment that was
 // not on the list leave the list as it was, and owe nothing.
-//
-// Not parallel: recording invalidations reads a web app's URL from the
-// environment.
 func TestDBCommentWritesOweTheCommentListDropOnlyWhenTheListChanges(t *testing.T) {
+	t.Parallel()
+
 	env := newPublicDBEnvConfigured(t, openReaderGuards(), openMailGuard(), func(api *apiServer, db *sql.DB) {
 		api.reval = recordingRequester(t, db)
 	})

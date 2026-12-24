@@ -108,6 +108,8 @@ func TestDBReaderIconPolicyDefaultsToUploadAndReadsBackWhatWasSaved(t *testing.T
 // Narrowing the policy clears exactly the icons it no longer allows, and owes
 // a drop of the comment lists that showed them; widening it clears nothing.
 func TestDBReaderIconPolicyChangeClearsTheIconsItNoLongerAllows(t *testing.T) {
+	t.Parallel()
+
 	env := newReaderIconDBEnv(t)
 	fixture := newCommentModerationFixture(t, env, "RPC", "reader-icon-policy-clear.example.com")
 	tenant := fixture.admin
@@ -176,6 +178,8 @@ func (e *adminDBEnv) takeRevalidatedTags(t *testing.T, tenant testutil.Tenant) [
 // the site settings it reads them under, and saving the policy the tenant
 // already has changes nothing and drops nothing.
 func TestDBReaderIconSettingsRevalidateTheSiteSettings(t *testing.T) {
+	t.Parallel()
+
 	env := newReaderIconDBEnv(t)
 	tenant := env.seedTenantWithAdmin(t, "RIVTENANT01", "reader-icon-revalidate.example.com", "Revalidate", "RIVADMIN001", "admin@reader-icon-revalidate.example.com")
 	siteTag := "tenant:" + tenant.Tenant.ID.String() + ":site"
@@ -207,6 +211,8 @@ func TestDBReaderIconSettingsRevalidateTheSiteSettings(t *testing.T) {
 // A preset is stored the way a reader's upload is, listed with its variants,
 // and deleting it leaves every reader who picked it with no icon.
 func TestDBReaderIconPresetUploadListAndDelete(t *testing.T) {
+	t.Parallel()
+
 	env := newReaderIconDBEnv(t)
 	fixture := newCommentModerationFixture(t, env, "RIS", "reader-icon-preset.example.com")
 	tenant := fixture.admin

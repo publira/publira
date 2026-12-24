@@ -1297,7 +1297,7 @@ func wantLabelRevalidateTags(tenantID uuid.UUID) []string {
 
 func TestCreateLabelRevalidatesTheLabelAndSeriesCaches(t *testing.T) {
 	revalidations := newRevalidateRecorder(t)
-	testServer, mock := newTestAdminServer(t)
+	testServer, mock := newTestAdminServer(t, revalidations.attach)
 
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
@@ -1337,7 +1337,7 @@ func TestCreateLabelRevalidatesTheLabelAndSeriesCaches(t *testing.T) {
 
 func TestUpdateLabelRevalidatesTheLabelAndSeriesCaches(t *testing.T) {
 	revalidations := newRevalidateRecorder(t)
-	testServer, mock := newTestAdminServer(t)
+	testServer, mock := newTestAdminServer(t, revalidations.attach)
 
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
@@ -1402,7 +1402,7 @@ func wantCreatorRevalidateTags(tenantID uuid.UUID) []string {
 
 func TestCreateCreatorRevalidatesTheCreatorAndSeriesCaches(t *testing.T) {
 	revalidations := newRevalidateRecorder(t)
-	testServer, mock := newTestAdminServer(t)
+	testServer, mock := newTestAdminServer(t, revalidations.attach)
 
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
@@ -1442,7 +1442,7 @@ func TestCreateCreatorRevalidatesTheCreatorAndSeriesCaches(t *testing.T) {
 
 func TestUpdateCreatorRevalidatesTheCreatorAndSeriesCaches(t *testing.T) {
 	revalidations := newRevalidateRecorder(t)
-	testServer, mock := newTestAdminServer(t)
+	testServer, mock := newTestAdminServer(t, revalidations.attach)
 
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())

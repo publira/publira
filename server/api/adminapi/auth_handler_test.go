@@ -159,7 +159,7 @@ func expectSiteCopyUpsert(mock sqlmock.Sqlmock, tenantID uuid.UUID, locale strin
 // no locale writes the tenant's default locale's copy.
 func TestUpdateTenantConfigRecordsItsInvalidationBeforeCommitting(t *testing.T) {
 	revalidations := newRevalidateRecorder(t)
-	ts, mock := newTestAdminServer(t)
+	ts, mock := newTestAdminServer(t, revalidations.attach)
 	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
@@ -191,7 +191,7 @@ func TestUpdateTenantConfigRecordsItsInvalidationBeforeCommitting(t *testing.T) 
 // readers are served the copy the others fall back to.
 func TestUpdateTenantConfigDeletesTheCopyOfALocaleItClears(t *testing.T) {
 	revalidations := newRevalidateRecorder(t)
-	ts, mock := newTestAdminServer(t)
+	ts, mock := newTestAdminServer(t, revalidations.attach)
 	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
@@ -228,8 +228,8 @@ func TestUpdateTenantConfigDeletesTheCopyOfALocaleItClears(t *testing.T) {
 // A save of what the locale already holds writes nothing, so it records no
 // audit entry and drops no cache.
 func TestUpdateTenantConfigWritesNothingWhenTheCopyIsUnchanged(t *testing.T) {
-	newRevalidateRecorder(t)
-	ts, mock := newTestAdminServer(t)
+	revalidations := newRevalidateRecorder(t)
+	ts, mock := newTestAdminServer(t, revalidations.attach)
 	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
@@ -322,8 +322,8 @@ func TestGetTenantConfigReadsOnlyTheLocaleAsked(t *testing.T) {
 // A save whose cache drop cannot be recorded is rolled back rather than
 // committed with nothing owing the drop.
 func TestUpdateTenantConfigRollsBackWhenItsInvalidationCannotBeRecorded(t *testing.T) {
-	newRevalidateRecorder(t)
-	ts, mock := newTestAdminServer(t)
+	revalidations := newRevalidateRecorder(t)
+	ts, mock := newTestAdminServer(t, revalidations.attach)
 	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())

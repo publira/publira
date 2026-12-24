@@ -87,7 +87,7 @@ func TestCredentialIsCheckedBeforeTheRequestIsRead(t *testing.T) {
 				t.Fatalf("sqlmock.New: %v", err)
 			}
 			t.Cleanup(func() { _ = db.Close() })
-			api, err := newTestAPI(db, nil, dbmodels.New(db), &testStorageProvider{}, slog.New(slog.DiscardHandler), nil, nil)
+			api, err := newTestAPI(db, dbmodels.New(db), &testStorageProvider{}, slog.New(slog.DiscardHandler), nil, nil)
 			if err != nil {
 				t.Fatalf("new admin API: %v", err)
 			}

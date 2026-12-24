@@ -80,7 +80,7 @@ func TestReorderEpisodesRevalidatesTheSeriesDetail(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	ids := []uuid.UUID{episodeTestID(1), episodeTestID(2)}
-	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now)
+	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now, revalidations.attach)
 
 	mock.ExpectBegin()
 	expectLockSeriesByID(mock, tenantID, testSeriesID)
@@ -121,7 +121,7 @@ func TestUploadEpisodeImagesRevalidatesTheSeriesDetail(t *testing.T) {
 	episodeID := testEpisodeID
 	imageID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now)
+	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now, revalidations.attach)
 
 	expectEpisodeSeriesLookup(mock, tenantID, episodeID, testSeriesID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetMaxEpisodeImageDisplayOrderByEpisodeID)).
@@ -165,7 +165,7 @@ func TestUploadEpisodeImagesRevalidatesThePagesStoredBeforeAFailure(t *testing.T
 	episodeID := testEpisodeID
 	imageID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now)
+	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now, revalidations.attach)
 
 	expectEpisodeSeriesLookup(mock, tenantID, episodeID, testSeriesID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetMaxEpisodeImageDisplayOrderByEpisodeID)).
@@ -210,7 +210,7 @@ func TestReorderEpisodeImagesRevalidatesTheSeriesDetail(t *testing.T) {
 	image1ID := uuid.Must(uuid.NewV7())
 	image2ID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now)
+	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now, revalidations.attach)
 
 	imageColumns := []string{"id", "tenant_id", "episode_id", "display_order", "created_at", "content_type", "file_size_bytes", "width", "height"}
 	mock.ExpectBegin()
@@ -257,7 +257,7 @@ func TestUpdateEpisodePublishScheduleRevalidatesTheSeriesDetailAndLists(t *testi
 	userID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	scheduledAt := now.Add(24 * time.Hour).Truncate(time.Second)
-	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now)
+	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now, revalidations.attach)
 
 	mock.ExpectBegin()
 	expectEpisodeReviewNotRequired(mock, tenantID)
@@ -293,7 +293,7 @@ func TestUpdateEpisodeAvailabilityRevalidatesTheSeriesDetailAndLists(t *testing.
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now)
+	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now, revalidations.attach)
 
 	expectPublishedEpisodeLookup(mock, tenantID, nil)
 	mock.ExpectBegin()
@@ -328,7 +328,7 @@ func TestUpdateEpisodeTitleRevalidatesTheSeriesDetail(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now)
+	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now, revalidations.attach)
 
 	mock.ExpectBegin()
 	expectEpisodeLock(mock, tenantID)
@@ -388,7 +388,7 @@ func TestUpdateEpisodePricingRevalidatesTheSeriesDetailAndLists(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now)
+	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now, revalidations.attach)
 
 	mock.ExpectBegin()
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateEpisodePricingByIDForTenant)).
@@ -423,7 +423,7 @@ func TestUpdateEpisodePricingWritesTheRental(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now)
+	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now, revalidations.attach)
 
 	mock.ExpectBegin()
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.UpdateEpisodePricingByIDForTenant)).
@@ -530,7 +530,7 @@ func TestDeleteEpisodeImageRevalidatesTheSeriesDetail(t *testing.T) {
 	keptID := uuid.Must(uuid.NewV7())
 	deletedID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now)
+	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now, revalidations.attach)
 
 	imageColumns := []string{"id", "tenant_id", "episode_id", "display_order", "created_at", "content_type", "file_size_bytes", "width", "height"}
 	expectPublishedEpisodeLookup(mock, tenantID, nil)
