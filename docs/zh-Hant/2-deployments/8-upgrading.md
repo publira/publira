@@ -153,11 +153,13 @@ ORDER BY c.host, c.public_id;
 
    `--admin-domain`與`--image-domain`以同樣的方式取代主控台主機與圖片主機，而位於`admin.<domain>`的主控台主機會隨網域一起搬移。若同一租戶的另一個主機仍被重複占用，這個指令會被拒絕，並指出對應的旗標：請在同一個指令中也為那個主機指定另一個主機。
 
-2. 再次列出它們。`also_claimed_by`已經變成空白的主機，現在可以由其租戶以改動後的形式使用，這麼做也會把該租戶的其他主機改成這種形式：
+2. 再次列出它們。`also_claimed_by`已經變成空白的主機，現在可以由其租戶以改動後的形式使用。請用與`field`對應的旗標，也就是`--domain`、`--admin-domain`或`--image-domain`，把它指定給該租戶：
 
    ```bash
    publiractl tenant update --tenant <public_id> --domain <host>
    ```
+
+   這個指令也會把該租戶的其他主機改成這種形式，因此同一個租戶即使出現多列，也只需執行一次。若其中有`domain`這一列，請使用`--domain`，因為位於`admin.<domain>`的主控台主機會隨網域一起改動。
 
 3. 重複以上步驟，直到清單為空。
 

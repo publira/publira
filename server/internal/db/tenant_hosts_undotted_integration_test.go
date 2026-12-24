@@ -232,6 +232,9 @@ func TestTenantHostsClaimedTwiceAreSettledByTenantUpdate(t *testing.T) {
 	seedTenantHosts(t, ctx, pg, "SETTLEB", tenantHosts{domain: "twin.example.com.", image: "Images.Twin.example.com."})
 	// One tenant whose site and images would answer on one host.
 	seedTenantHosts(t, ctx, pg, "SETTLEC", tenantHosts{domain: "own.example.com", image: "own.example.com."})
+	// Two tenants on one image host, whose other hosts are in form.
+	seedTenantHosts(t, ctx, pg, "SETTLEE", tenantHosts{domain: "e.example.com", image: "shared.example.com"})
+	seedTenantHosts(t, ctx, pg, "SETTLEF", tenantHosts{domain: "f.example.com", image: "Shared.example.com."})
 	seedTenantHosts(t, ctx, pg, "SETTLED", tenantHosts{domain: "Free.example.com.:8443"})
 	pg.MigrateUp(t)
 	pg.ApplyRoles(t)
@@ -288,6 +291,7 @@ func TestTenantHostsClaimedTwiceAreSettledByTenantUpdate(t *testing.T) {
 		{"SETTLEA", "admin domain", "admin.Twin.example.com", "admin.twin.example.com", "SETTLEB (admin domain)"},
 		{"SETTLEB", "admin domain", "admin.twin.example.com.", "admin.twin.example.com", "SETTLEA (admin domain)"},
 		{"SETTLEC", "image domain", "own.example.com.", "own.example.com", "SETTLEC (domain)"},
+		{"SETTLEF", "image domain", "Shared.example.com.", "shared.example.com", "SETTLEE (image domain)"},
 		{"SETTLEA", "domain", "Twin.example.com", "twin.example.com", "SETTLEB (domain)"},
 		{"SETTLEB", "domain", "twin.example.com.", "twin.example.com", "SETTLEA (domain)"},
 	}
@@ -297,8 +301,10 @@ func TestTenantHostsClaimedTwiceAreSettledByTenantUpdate(t *testing.T) {
 
 	update("SETTLEA", platformtenants.UpdateParams{Domain: host("moved.example.com")})
 	update("SETTLEC", platformtenants.UpdateParams{ImageDomain: host("images.own.example.com")})
+	update("SETTLEE", platformtenants.UpdateParams{ImageDomain: host("images.e.example.com")})
 	want = []row{
 		{"SETTLEB", "admin domain", "admin.twin.example.com.", "admin.twin.example.com", ""},
+		{"SETTLEF", "image domain", "Shared.example.com.", "shared.example.com", ""},
 		{"SETTLEB", "domain", "twin.example.com.", "twin.example.com", ""},
 	}
 	if got := list(); !slices.Equal(got, want) {
@@ -306,6 +312,7 @@ func TestTenantHostsClaimedTwiceAreSettledByTenantUpdate(t *testing.T) {
 	}
 
 	update("SETTLEB", platformtenants.UpdateParams{Domain: host("twin.example.com")})
+	update("SETTLEF", platformtenants.UpdateParams{ImageDomain: host("shared.example.com")})
 	if got := list(); len(got) != 0 {
 		t.Fatalf("listed %+v at the end, want none", got)
 	}
@@ -314,6 +321,8 @@ func TestTenantHostsClaimedTwiceAreSettledByTenantUpdate(t *testing.T) {
 		"SETTLEB": {domain: "twin.example.com", image: "images.twin.example.com"},
 		"SETTLEC": {domain: "own.example.com", image: "images.own.example.com"},
 		"SETTLED": {domain: "free.example.com:8443"},
+		"SETTLEE": {domain: "e.example.com", image: "images.e.example.com"},
+		"SETTLEF": {domain: "f.example.com", image: "shared.example.com"},
 	} {
 		if got := readTenantHosts(t, ctx, pg.DB, publicID); got != want {
 			t.Errorf("hosts of %s = %+v, want %+v", publicID, got, want)

@@ -152,11 +152,13 @@ Each row is a host that is not in its form yet: `stored` is the host as it is, `
 
    `--admin-domain` and `--image-domain` replace a console host and an image host the same way, and a console host on `admin.<domain>` moves with the domain. The command is refused, naming the flag, while another host of the same tenant is still claimed twice: give that one another host in the same command.
 
-2. List them again. A host whose `also_claimed_by` is now empty is free for its tenant to take in its form, which brings the tenant's other hosts into theirs as well:
+2. List them again. A host whose `also_claimed_by` is now empty is free for its tenant to take in its form. Give it to the tenant with the flag its `field` names, `--domain`, `--admin-domain`, or `--image-domain`:
 
    ```bash
    publiractl tenant update --tenant <public_id> --domain <host>
    ```
+
+   The command brings the tenant's other hosts into their form as well, so a tenant listed more than once needs it once. Use `--domain` when its `domain` is among them, since a console host on `admin.<domain>` follows from it.
 
 3. Repeat until the list is empty.
 
