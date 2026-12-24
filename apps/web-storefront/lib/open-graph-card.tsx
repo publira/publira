@@ -225,8 +225,16 @@ export const getOpenGraphCard = async (
     getTenantPublicOrigin(tenantId),
   ]);
 
-  if (!(text.ok && text.value)) {
-    return text.ok ? { ok: true, value: null } : text;
+  if (!text.ok) {
+    // The tag lookup reports a failure without dropping an entry, and the
+    // vocabulary it could not finish reading is itself stored.
+    dropFailedCacheEntry();
+
+    return text;
+  }
+
+  if (!text.value) {
+    return { ok: true, value: null };
   }
 
   const variant = resolveTenantLogoVariant(tenant);

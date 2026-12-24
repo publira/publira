@@ -1,3 +1,4 @@
+import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
   Code,
   ConnectError,
@@ -52,6 +53,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import type { NamedAgeRating, RestrictedAgeRating } from "./age-rating";
 import { withRestrictedAgeRating } from "./age-rating";
 import { apiClient, buildSessionHeaders } from "./api-client";
+import { getMessagesFor } from "./messages";
 import {
   readPublishedTagTable,
   seriesListCacheTag,
@@ -1271,20 +1273,32 @@ export const listPublishedGenres = async (
  * that never existed, and the tag page answers both with `notFound()`: a tag
  * exists because a series carries it, so one no published series carries has
  * no page to keep working.
+ *
+ * A failure is returned without dropping a cache entry, because the tag page
+ * calls this outside every cache scope. A `"use cache"` caller drops its own
+ * entry: a partial vocabulary is stored, so nothing here does it for them.
  */
 export const findPublishedTagBySlug = async (
   tenantId: string,
   slug: string,
   locale: Locale
 ): Promise<CachedReadResult<PublishedTagItem | null>> => {
-  const table = await readPublishedTagTable(tenantId);
+  const [table, t] = await Promise.all([
+    readPublishedTagTable(tenantId),
+    getMessagesFor(locale),
+  ]);
+
+  const fallback = t("storefront.tags.detail_failed");
 
   if (!table.ok) {
-    return localizedReadFailure(
-      table.code === null ? undefined : new ConnectError("", table.code),
-      locale,
-      "storefront.tags.detail_failed"
-    );
+    return {
+      message: rpcErrorMessage(
+        table.code === null ? undefined : new ConnectError("", table.code),
+        fallback,
+        { locale }
+      ),
+      ok: false,
+    };
   }
 
   const tag = table.tags.get(slug.trim());
@@ -1297,7 +1311,7 @@ export const findPublishedTagBySlug = async (
   // `null`, which would send the tag page to `notFound()` for a tag that is
   // only further down the list than the walk got.
   if (!table.complete) {
-    return localizedReadUnavailable(locale, "storefront.tags.detail_failed");
+    return { message: fallback, ok: false };
   }
 
   return { ok: true, value: null };

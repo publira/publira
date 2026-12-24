@@ -9,7 +9,7 @@ const { mockCacheTag, mockGetPublishedLabelDetail } = vi.hoisted(() => ({
   mockGetPublishedLabelDetail: vi.fn(),
 }));
 
-vi.mock("next/cache", () => ({ cacheTag: mockCacheTag }));
+vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: mockCacheTag }));
 
 vi.mock("./api-client", () => ({
   apiClient: {

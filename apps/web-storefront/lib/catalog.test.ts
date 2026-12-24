@@ -2277,6 +2277,7 @@ describe("catalog.listPublishedGenres", () => {
 
 describe("catalog.findPublishedTagBySlug", () => {
   beforeEach(() => {
+    mockCacheLife.mockReset();
     mockListPublishedTags.mockReset();
     tagTableEntries.clear();
   });
@@ -2383,6 +2384,8 @@ describe("catalog.findPublishedTagBySlug", () => {
     });
 
     const walked = mockListPublishedTags.mock.calls.length;
+    // The tag page asks outside every cache scope, where `cacheLife()` throws.
+    expect(mockCacheLife).not.toHaveBeenCalled();
 
     await expect(
       findPublishedTagBySlug("TENANT_001", "school", "en")
