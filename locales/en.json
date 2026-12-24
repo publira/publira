@@ -9463,6 +9463,7 @@
       "title": "Object storage",
       "description": "Every tenant's uploaded images are stored in this one bucket, on an S3-compatible store or on Google Cloud Storage. A saved change reaches every server within a minute, without a restart.",
       "unconfigured": "Object storage isn't configured yet. Until it is saved here, image uploads fail and images can't be shown. Enter the bucket your provider gave you, test the connection, and save.",
+      "operator_only": "Only an Operator or a Super admin can change this. You have read-only access.",
       "load_failed": "Could not load the storage settings. Reload the screen and try again.",
       "save": "Save storage settings",
       "saved": "Storage settings saved.",

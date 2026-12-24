@@ -23,7 +23,7 @@ import {
   isReauthenticationRequired,
   withReauthentication,
 } from "#lib/reauthentication";
-import { canManageEndUsers } from "#lib/roles";
+import { hasPlatformWriteRole } from "#lib/roles";
 import {
   deletePlatformEndUser,
   platformEndUsersCacheTag,
@@ -43,7 +43,7 @@ const canCurrentOperatorManageEndUsers = async (): Promise<boolean> => {
   const result = await getPlatformCurrentOperator();
   await redirectToLoginIfSessionRejected(result);
 
-  return result.ok && canManageEndUsers(result.operator.role);
+  return result.ok && hasPlatformWriteRole(result.operator.role);
 };
 
 /**

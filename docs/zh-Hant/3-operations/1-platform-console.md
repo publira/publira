@@ -2,8 +2,8 @@
 title: 平台主控台與publiractl
 description: 在publiractl與平台主控台之間選擇、建立第一位營運人員、管理登入的營運人員，以及移除營運人員已遺失的兩步驟驗證。
 published: 2026-11-03
-updated: 2026-12-21
-source_updated: 2026-12-21
+updated: 2026-12-24
+source_updated: 2026-12-24
 ---
 
 安裝實例可以從兩個地方之一管理，大多數工作在兩邊都能進行。本頁說明兩者的差異、平台主控台如何取得第一位營運人員，以及之後如何新增營運人員並指派角色。
@@ -60,7 +60,7 @@ source_updated: 2026-12-21
 | **營運人員** | 稽核員可以做的所有事，以及變更租戶、其成員與邀請、讀者的帳戶，以及平台的設定與服務 |
 | **超級管理員** | 營運人員可以做的所有事，以及新增營運人員、變更他們的角色，以及暫停或永久停用他們 |
 
-平台主控台會向稽核員顯示與營運人員相同的畫面與表單，並在送出時拒絕變更。完整的表格見[`publira server`參考文件](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#platform-console-role-permissions)。
+平台主控台會向稽核員顯示與營運人員相同的畫面。**儲存**畫面對稽核員是唯讀的，並註明哪些角色可以變更；在其他設定畫面上，稽核員可以填寫表單，但送出時變更會被拒絕。完整的表格見[`publira server`參考文件](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#platform-console-role-permissions)。
 
 ## 管理營運人員
 

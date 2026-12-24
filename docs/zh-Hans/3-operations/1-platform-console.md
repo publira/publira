@@ -2,8 +2,8 @@
 title: 平台控制台与publiractl
 description: 在publiractl和平台控制台之间进行选择、创建第一个运营人员、管理登录的运营人员，以及移除运营人员丢失的两步验证。
 published: 2026-11-03
-updated: 2026-12-21
-source_updated: 2026-12-21
+updated: 2026-12-24
+source_updated: 2026-12-24
 ---
 
 安装实例可以从两个地方之一进行管理，大多数任务两者都能完成。本页说明两者的区别、平台控制台如何获得第一个运营人员，以及之后如何添加运营人员并为其分配角色。
@@ -60,7 +60,7 @@ source_updated: 2026-12-21
 | **运营人员** | 审计员可以做的一切，以及更改租户、其成员和邀请、读者的账户，以及平台的设置和服务 |
 | **超级管理员** | 运营人员可以做的一切，以及添加运营人员、更改他们的角色、暂停或永久停用他们 |
 
-平台控制台向审计员显示与运营人员相同的页面和表单，并在提交时拒绝更改。完整的表格见[`publira server`参考](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#platform-console-role-permissions)。
+平台控制台向审计员显示与运营人员相同的页面。**存储**页面对审计员是只读的，并注明哪些角色可以更改；在其他设置页面上，审计员可以填写表单，但提交时更改会被拒绝。完整的表格见[`publira server`参考](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#platform-console-role-permissions)。
 
 ## 管理运营人员
 

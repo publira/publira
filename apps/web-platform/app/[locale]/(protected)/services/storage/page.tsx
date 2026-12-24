@@ -17,6 +17,7 @@ import {
   toPlatformStorageSettings,
 } from "#lib/storage-settings";
 
+import { PlatformOperatorFieldset } from "./_components/platform-operator-fieldset";
 import { StorageSettingsForm } from "./_components/storage-settings-form";
 
 export const generateMetadata = async (): Promise<Metadata> => {
@@ -39,10 +40,12 @@ const StorageSettingsSection = async () => {
   const result = await getPlatformStorageSettings();
 
   return (
-    <StorageSettingsForm
-      loadErrorMessage={result.ok ? undefined : result.message}
-      settings={result.ok ? result.settings : toPlatformStorageSettings()}
-    />
+    <PlatformOperatorFieldset>
+      <StorageSettingsForm
+        loadErrorMessage={result.ok ? undefined : result.message}
+        settings={result.ok ? result.settings : toPlatformStorageSettings()}
+      />
+    </PlatformOperatorFieldset>
   );
 };
 

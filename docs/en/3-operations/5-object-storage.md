@@ -2,7 +2,7 @@
 title: Object storage
 description: Choose the bucket every uploaded image is kept in, how Publira signs in to it, and how images are delivered and cached.
 published: 2026-10-06
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 Every image the install keeps — covers, episode pages, author photos, each tenant's logo — is stored in one bucket shared by every tenant: an S3-compatible one, or a Google Cloud Storage bucket reached through Cloud Storage's own API. `publiractl setup` saved that bucket. This page explains each of its settings, how to test them, and how to change them later, and how the stored images reach readers.
@@ -96,7 +96,7 @@ Choose **Storage** under **Services** in the sidebar. The screen shows the saved
 
 Choosing the other store under **Storage service** and saving replaces the whole configuration: a save keeps only the values the chosen store uses, and drops the other store's saved key or secret.
 
-An Operator or a Super admin can save. An Auditor sees the screen and cannot.
+An Operator or a Super admin can test the connection and save. An Auditor sees the saved settings read-only, under a notice naming the roles that can change them.
 
 ### From publiractl
 

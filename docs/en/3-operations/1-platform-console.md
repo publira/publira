@@ -2,7 +2,7 @@
 title: The Platform Console and publiractl
 description: Choose between publiractl and the Platform Console, create the first operator, manage the operators who sign in, and remove a two-step verification an operator lost.
 published: 2026-10-06
-updated: 2026-12-21
+updated: 2026-12-24
 ---
 
 An install is managed from one of two places, and most tasks can be done from either. This page says how they differ, how the Platform Console gets its first operator, and how operators are added and given roles after that.
@@ -59,7 +59,7 @@ Each operator holds one of three roles:
 | **Operator** | Everything an Auditor may, and change tenants, their members and invitations, readers' accounts, and the platform's settings and services |
 | **Super admin** | Everything an Operator may, and add operators, change their roles, and suspend or deactivate them |
 
-The Platform Console shows an Auditor the same screens and forms as an Operator, and refuses the change when it is submitted. The full table is in the [`publira server` reference](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#platform-console-role-permissions).
+The Platform Console shows an Auditor the same screens as an Operator. The **Storage** screen is read-only for an Auditor and names the roles that can change it; on the other settings screens, a form can be filled in, and the change is refused when it is submitted. The full table is in the [`publira server` reference](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#platform-console-role-permissions).
 
 ## Managing operators
 
