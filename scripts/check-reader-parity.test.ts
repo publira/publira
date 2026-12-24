@@ -140,6 +140,27 @@ describe("findProblems", () => {
     );
   });
 
+  it("reports an exception whose web call the app already makes", () => {
+    const caughtUp: Capability = {
+      exception: "Not in the app yet.",
+      name: "Caught up",
+      web: { rpcs: ["GetSeriesDetail", "ListPublishedGenres"] },
+    };
+
+    const problems = findProblems(
+      [seriesDetail, caughtUp],
+      inventory({
+        webRpcs: new Set(["GetSeriesDetail", "ListPublishedGenres"]),
+      })
+    );
+
+    assert.equal(problems.length, 1);
+    assert.match(
+      problems[0] ?? "",
+      /"Caught up" has an exception, .* web call GetSeriesDetail:/u
+    );
+  });
+
   it("requires a mobile path or an exception, not both and not neither", () => {
     const neither: Capability = { name: "Neither", web: {} };
 

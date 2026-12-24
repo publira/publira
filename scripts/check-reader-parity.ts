@@ -15,11 +15,15 @@
  *
  * The matrix is also held to what it claims: a web route or call it names must
  * still exist, an app call it names must be one the app makes, and a test it
- * names must be one under `mobile/integration_test/`. A capability whose record
- * the server keeps for both surfaces (`sharedRecord`) has to name a test, since
- * that record is what a reader carries from one surface to the other. The app
- * routes an entry names are resolved against the router by
- * `mobile/test/reader_parity_test.dart`, because only go_router can match them.
+ * names must be one under `mobile/integration_test/`. An exception names no web
+ * call the app makes too, so the change that brings a feature to the app fails
+ * here until its entry says so. Where the app makes the call on another screen
+ * and only this one is missing, the entry names the web route alone. A
+ * capability whose record the server keeps for both surfaces (`sharedRecord`)
+ * has to name a test, since that record is what a reader carries from one
+ * surface to the other. The app routes an entry names are resolved against the
+ * router by `mobile/test/reader_parity_test.dart`, because only go_router can
+ * match them.
  */
 
 import { readdir, readFile } from "node:fs/promises";
@@ -171,10 +175,17 @@ const mobileProblems = (
     ];
   }
 
+  if (!mobile && !exception?.trim()) {
+    return [`"${name}" has neither a mobile path nor an exception.`];
+  }
+
   if (!mobile) {
-    return exception?.trim()
-      ? []
-      : [`"${name}" has neither a mobile path nor an exception.`];
+    return (capability.web.rpcs ?? [])
+      .filter((rpc) => inventory.mobileRpcs.has(rpc))
+      .map(
+        (rpc) =>
+          `"${name}" has an exception, but the app makes its web call ${rpc}: name the app's path to it, or drop the call from the entry if the app makes it for something else.`
+      );
   }
 
   const rpcs = mobile.rpcs ?? [];
