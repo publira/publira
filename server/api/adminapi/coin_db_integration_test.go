@@ -352,19 +352,43 @@ func TestDBCoinSettingsAreReadByEveryRoleAndWrittenByAnAdmin(t *testing.T) {
 	t.Parallel()
 
 	f := newCoinFixture(t)
-	editor := f.admin.as(f.env.PG.SeedTenantUser(t, f.admin.Tenant.ID, "TAEDITOR01", "editor@tenant-a.example.com", "Tenant A Editor", auth.RoleTenantEditor))
-	ctx := testutil.WithBearer(context.Background(), editor.token())
+	editor := f.env.PG.SeedTenantUser(t, f.admin.Tenant.ID, "TAEDITOR01", "editor@tenant-a.example.com", "Tenant A Editor", auth.RoleTenantEditor)
+	auditor := f.env.PG.SeedTenantUser(t, f.admin.Tenant.ID, "TAAUDIT01", "auditor@tenant-a.example.com", "Tenant A Auditor", auth.RoleTenantAuditor)
 
-	if _, err := f.env.coinClient().GetTenantCoinSettings(ctx, &publiraadminv1.GetTenantCoinSettingsRequest{Tenant: editor.tenantContext()}); err != nil {
-		t.Fatalf("an editor reads the settings: %v", err)
+	for _, tc := range []struct {
+		name   string
+		member adminDBTenant
+		writes bool
+	}{
+		{name: "an admin", member: f.admin, writes: true},
+		{name: "an editor", member: f.admin.as(editor)},
+		{name: "an auditor", member: f.admin.as(auditor)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := testutil.WithBearer(context.Background(), tc.member.token())
+
+			if _, err := f.env.coinClient().GetTenantCoinSettings(ctx, &publiraadminv1.GetTenantCoinSettingsRequest{Tenant: tc.member.tenantContext()}); err != nil {
+				t.Fatalf("read the settings: %v", err)
+			}
+			if _, err := f.env.coinClient().ListCoinPacks(ctx, &publiraadminv1.ListCoinPacksRequest{Tenant: tc.member.tenantContext()}); err != nil {
+				t.Fatalf("list the packs: %v", err)
+			}
+
+			_, saveErr := f.env.coinClient().UpdateTenantCoinSettings(ctx, &publiraadminv1.UpdateTenantCoinSettingsRequest{Tenant: tc.member.tenantContext(), Settings: &publiraadminv1.TenantCoinSettings{}})
+			_, createErr := f.env.coinClient().CreateCoinPack(ctx, &publiraadminv1.CreateCoinPackRequest{Tenant: tc.member.tenantContext(), Pack: &publiraadminv1.CoinPackInput{Coins: 100, Price: 100}})
+			if tc.writes {
+				if saveErr != nil {
+					t.Fatalf("save the settings: %v", saveErr)
+				}
+				if createErr != nil {
+					t.Fatalf("create a pack: %v", createErr)
+				}
+				return
+			}
+			assertConnectCode(t, "saving the settings", saveErr, connect.CodePermissionDenied)
+			assertConnectCode(t, "creating a pack", createErr, connect.CodePermissionDenied)
+		})
 	}
-	if _, err := f.env.coinClient().ListCoinPacks(ctx, &publiraadminv1.ListCoinPacksRequest{Tenant: editor.tenantContext()}); err != nil {
-		t.Fatalf("an editor lists the packs: %v", err)
-	}
-	_, err := f.env.coinClient().UpdateTenantCoinSettings(ctx, &publiraadminv1.UpdateTenantCoinSettingsRequest{Tenant: editor.tenantContext(), Settings: &publiraadminv1.TenantCoinSettings{}})
-	assertConnectCode(t, "an editor saving the settings", err, connect.CodePermissionDenied)
-	_, err = f.env.coinClient().CreateCoinPack(ctx, &publiraadminv1.CreateCoinPackRequest{Tenant: editor.tenantContext(), Pack: &publiraadminv1.CoinPackInput{Coins: 100, Price: 100}})
-	assertConnectCode(t, "an editor creating a pack", err, connect.CodePermissionDenied)
 }
 
 func (f *coinFixture) createPack(t *testing.T, pack *publiraadminv1.CoinPackInput) *publiraadminv1.CoinPack {
