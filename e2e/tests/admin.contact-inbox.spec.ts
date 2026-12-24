@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import { selectOption, signInAsSeedAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
@@ -12,9 +13,18 @@ import {
   CONTACT_INBOX_SCENARIO,
 } from "../src/scenarios/contact-inbox";
 
+/** Search the inbox for `reference`, spelled as staff typed it. */
+const findByReference = async (page: Page, reference: string) => {
+  await fillField(
+    page.getByRole("searchbox", { exact: true, name: "Reference" }),
+    reference
+  );
+  await page.getByRole("button", { exact: true, name: "Find" }).click();
+};
+
 /**
- * Reading the messages readers sent the tenant, marking one dealt with, and
- * answering one from its page.
+ * Reading the messages readers sent the tenant, finding one by the reference
+ * its reader quotes, marking one dealt with, and answering one from its page.
  *
  * The messages are seeded rather than sent, so the states and senders the
  * inbox tells apart are the same on every run. Sending one from the public
@@ -105,6 +115,99 @@ test.describe("web-admin contact inbox", () => {
 
     await page.getByRole("link", { name: "Reset" }).click();
     await expect(page).toHaveURL(/\/contact-messages$/u);
+  });
+
+  test("staff find a message by its reference however it is spelled, and are told when none has it", async ({
+    page,
+  }) => {
+    await signInAsSeedAdmin(page, "/contact-messages");
+
+    const fromReader = page.getByRole("link", {
+      exact: true,
+      name: CONTACT_INBOX_FROM_READER.subject,
+    });
+
+    const handled = page.getByRole("link", {
+      exact: true,
+      name: CONTACT_INBOX_HANDLED.subject,
+    });
+
+    await expect(handled).toBeVisible();
+
+    await findByReference(
+      page,
+      CONTACT_INBOX_FROM_READER.reference.toLowerCase().replace("-", " ")
+    );
+
+    await expect(page).toHaveURL(/[?&]reference=/u);
+    await expect(fromReader).toBeVisible();
+    await expect(handled).toHaveCount(0);
+
+    await findByReference(page, "ZZZZZ-ZZZZZ");
+
+    await expect(
+      page.getByText(
+        "No message has this reference. Check it against the one the reader was given."
+      )
+    ).toBeVisible();
+    await expect(fromReader).toHaveCount(0);
+  });
+
+  test("a signed-in sender's message leads to what they bought and what opens for them, and a guest's to no account", async ({
+    page,
+  }) => {
+    await signInAsSeedAdmin(
+      page,
+      `/contact-messages/${CONTACT_INBOX_FROM_READER.publicId}`
+    );
+
+    await expect(
+      page
+        .getByRole("definition")
+        .getByText(CONTACT_INBOX_FROM_READER.reference, { exact: true })
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        `The mail includes the reference ${CONTACT_INBOX_FROM_READER.reference}, so the answer does not have to repeat it.`
+      )
+    ).toBeVisible();
+
+    const draft = "Let me look at your purchases.";
+    const field = page.getByRole("textbox", { name: "Answer" });
+    await fillField(field, draft);
+
+    const [reader] = await Promise.all([
+      page.waitForEvent("popup"),
+      page
+        .getByRole("link", { exact: true, name: "Open the reader's page" })
+        .click(),
+    ]);
+
+    await expect(reader).toHaveURL(
+      new RegExp(`/readers/${CONTACT_INBOX_FROM_READER.senderPublicId}$`, "u")
+    );
+    await Promise.all(
+      ["Purchases", "Access tickets", "Free if you wait"].map((name) =>
+        expect(
+          reader.getByRole("heading", { exact: true, level: 2, name })
+        ).toBeVisible()
+      )
+    );
+    await reader.close();
+
+    // Looking the reader up costs staff nothing they had written.
+    await expect(field).toHaveValue(draft);
+
+    await page.goto(`/contact-messages/${CONTACT_INBOX_FROM_GUEST.publicId}`);
+
+    await expect(
+      page.getByText("A reader with the same reply-to address", {
+        exact: false,
+      })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("main").locator('a[href^="/readers/"]')
+    ).toHaveCount(0);
   });
 
   test("staff open a message, see the address to answer at, and mark it handled", async ({
@@ -242,9 +345,14 @@ test.describe("web-admin contact inbox", () => {
     ).toHaveCount(0);
     await expect(field).toHaveValue("");
 
+    // Stored without a reference, the message is given one by its first answer.
+    const reference = message.getByText(/^[0-9A-Z]{5}-[0-9A-Z]{5}$/u);
+    await expect(reference).toBeVisible();
+
     const mail = await waitForMessageTo(CONTACT_INBOX_FROM_GUEST.replyToEmail);
     expect(mail.subject).toMatch(/^Re: /u);
     expect(mail.text).toContain(answer);
+    expect(mail.text).toContain(await reference.textContent());
 
     // The inbox marks the message answered.
     await page

@@ -9,7 +9,11 @@ describe("parseContactMessageFilters", () => {
         status: "unhandled",
         token: "cursor-token",
       })
-    ).toEqual({ status: "unhandled", token: "cursor-token" });
+    ).toEqual({
+      reference: "",
+      status: "unhandled",
+      token: "cursor-token",
+    });
   });
 
   it.each(["unhandled", "in_progress", "handled"])(
@@ -20,7 +24,11 @@ describe("parseContactMessageFilters", () => {
   );
 
   it("falls back to the whole inbox when the query string carries nothing", () => {
-    expect(parseContactMessageFilters({})).toEqual({ status: "", token: "" });
+    expect(parseContactMessageFilters({})).toEqual({
+      reference: "",
+      status: "",
+      token: "",
+    });
   });
 
   it("drops a state the API does not accept rather than passing it on", () => {
@@ -33,6 +41,12 @@ describe("parseContactMessageFilters", () => {
         status: ["handled", "unhandled"],
         token: "cursor-token",
       })
-    ).toEqual({ status: "", token: "cursor-token" });
+    ).toEqual({ reference: "", status: "", token: "cursor-token" });
+  });
+
+  it("keeps a reference as staff typed it, for the API to read", () => {
+    expect(
+      parseContactMessageFilters({ reference: " 7k3ma 9qxtb " }).reference
+    ).toBe("7k3ma 9qxtb");
   });
 });

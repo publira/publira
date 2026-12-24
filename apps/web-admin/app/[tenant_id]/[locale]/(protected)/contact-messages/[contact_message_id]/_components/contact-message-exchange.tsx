@@ -16,7 +16,7 @@ import { ContactMessageReplyForm } from "./contact-message-reply-form";
 interface ContactMessageExchangeProps {
   contactMessage: Pick<
     ContactMessageItem,
-    "entries" | "entryCount" | "id" | "publicId" | "replyToEmail"
+    "entries" | "entryCount" | "id" | "publicId" | "reference" | "replyToEmail"
   >;
   locale: Locale;
   /** Passed to {@link ContactMessageReplyForm} for its hint. */

@@ -95,6 +95,11 @@ export interface ContactMessageItem {
   id: string;
   /** The identifier the message's URL carries. */
   publicId: string;
+  /**
+   * The code the reader was given to name this message by. Empty for a message
+   * older than references, until it is answered.
+   */
+  reference: string;
   /** The address an answer goes to, as the reader typed it. */
   replyToEmail: string;
   /** Empty for a guest, and for a reader whose account has been deleted. */
@@ -149,6 +154,16 @@ export type ListContactMessagesResult = CursorPageTokens &
         requiresSignIn: boolean;
       }
   );
+
+/** `contactMessage` is null when no message of the tenant has the reference. */
+export type FindContactMessageResult =
+  | { contactMessage: ContactMessageItem | null; ok: true }
+  | {
+      message: string;
+      ok: false;
+      /** The API rejected the session — the page raises the login redirect. */
+      requiresSignIn: boolean;
+    };
 
 /**
  * `notFound` covers a message that never existed and another tenant's alike:

@@ -1,12 +1,14 @@
 import type { Locale } from "@publira/i18n";
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import { StatusChip } from "@publira/ui-components/badge";
+import * as Identifier from "@publira/ui-components/identifier";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { cn, formatDateTime } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { getMessagesFor } from "#lib/messages";
 
 import { ContactMessageAssignee } from "../../_components/contact-message-assignee";
 import {
@@ -28,13 +30,14 @@ interface ContactMessageDetailProps {
 const labelClassName = cn("text-sm text-muted-foreground");
 const valueClassName = cn("min-w-0 text-sm");
 
-export const ContactMessageDetail = ({
+export const ContactMessageDetail = async ({
   contactMessage,
   locale,
   tenantId,
   timeZone,
 }: ContactMessageDetailProps) => {
-  const { status } = contactMessage;
+  const t = await getMessagesFor(locale);
+  const { reference, status } = contactMessage;
 
   return (
     <ConsoleSection.Root>
@@ -63,6 +66,29 @@ export const ContactMessageDetail = ({
         </ConsoleSection.Actions>
       </ConsoleSection.Header>
       <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-[12rem_minmax(0,1fr)]">
+        <dt className={labelClassName}>
+          <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+            <Message message="admin.contact_messages.reference" />
+          </Suspense>
+        </dt>
+        <dd className={valueClassName}>
+          {reference ? (
+            <Identifier.Root>
+              <Identifier.Value>{reference}</Identifier.Value>
+              <Identifier.Copy
+                aria-label={t("admin.contact_messages.reference_copy")}
+                value={reference}
+              />
+            </Identifier.Root>
+          ) : (
+            <span className="text-muted-foreground">
+              <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>
+                <Message message="admin.contact_messages.reference_none" />
+              </Suspense>
+            </span>
+          )}
+        </dd>
+
         <dt className={labelClassName}>
           <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
             <Message message="admin.contact_messages.columns.status" />

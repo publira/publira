@@ -14,7 +14,10 @@ import {
 import type React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ContactMessageFilterForm } from "./contact-message-filter-form";
+import {
+  ContactMessageFilterForm,
+  ContactMessageReferenceForm,
+} from "./contact-message-filter-form";
 
 vi.mock("#lib/messages", () => ({
   getMessagesFor: () =>
@@ -45,7 +48,7 @@ describe("ContactMessageFilterForm", () => {
   it("filters by each of the three states, with every state first", async () => {
     render(
       await ContactMessageFilterForm({
-        filters: { status: "", token: "" },
+        filters: { reference: "", status: "", token: "" },
         locale: "en",
       })
     );
@@ -67,7 +70,7 @@ describe("ContactMessageFilterForm", () => {
   it("submits the state the inbox is filtered by", async () => {
     const { container } = render(
       await ContactMessageFilterForm({
-        filters: { status: "in_progress", token: "" },
+        filters: { reference: "", status: "in_progress", token: "" },
         locale: "en",
       })
     );
@@ -77,5 +80,25 @@ describe("ContactMessageFilterForm", () => {
     expect(screen.getByRole("combobox", { name: "Status" }).textContent).toBe(
       "In progress"
     );
+  });
+});
+
+describe("ContactMessageReferenceForm", () => {
+  it("submits the reference alone, so no state narrows the search", async () => {
+    const { container } = render(
+      await ContactMessageReferenceForm({
+        filters: { reference: "7k3ma 9qxtb", status: "handled", token: "" },
+        locale: "en",
+      })
+    );
+
+    expect(
+      screen.getByRole<HTMLInputElement>("searchbox", { name: "Reference" })
+        .value
+    ).toBe("7k3ma 9qxtb");
+    const form = container.querySelector("form");
+    expect(form ? Object.fromEntries(new FormData(form)) : null).toEqual({
+      reference: "7k3ma 9qxtb",
+    });
   });
 });

@@ -19,6 +19,7 @@
 --   admin   DeskADMNAAA2 — the colleague the messages are handed to
 --   editor  DeskEDTRAAA1 — staff who cannot open the inbox, never offered
 --   message DeskMSGAAAA1 — unhandled and unassigned; the suite walks this one
+--   reader  DeskMMBRAAA1 — was signed in when they sent DeskMSGAAAA2
 --   message DeskMSGAAAA2 — in progress with the colleague, with a staff note
 --   message DeskMSGAAAA3 — handled by the colleague, still assigned to the admin
 --
@@ -96,6 +97,12 @@ FROM (
             'DeskEDTRAAA1',
             'desk-editor@example.com',
             'Desk E2E Editor'
+        ),
+        (
+            '018f1070-0001-7000-8000-000000000014'::uuid,
+            'DeskMMBRAAA1',
+            'desk-reader-two@example.com',
+            'Desk E2E Reader'
         )
 ) AS seed (id, public_id, email, name)
 JOIN tenants t ON t.public_id = 'DeskTNNTAAA1';
@@ -130,6 +137,8 @@ JOIN users u ON u.public_id = seed.public_id;
 WITH contact_message_seed (
     id,
     public_id,
+    reference,
+    sender_public_id,
     reply_to_email,
     subject,
     body,
@@ -143,6 +152,8 @@ WITH contact_message_seed (
         (
             '018f1070-0001-7000-8000-000000000031'::uuid,
             'DeskMSGAAAA1',
+            'D4T8K-2WXN6',
+            NULL,
             'desk-reader-one@example.com',
             'The second episode will not open',
             'The second episode stops loading halfway through.',
@@ -155,6 +166,8 @@ WITH contact_message_seed (
         (
             '018f1070-0001-7000-8000-000000000032'::uuid,
             'DeskMSGAAAA2',
+            'H9C3P-7RVQ5',
+            'DeskMMBRAAA1',
             'desk-reader-two@example.com',
             'A typo on the third page',
             'The third page spells the hero''s name two different ways.',
@@ -167,6 +180,8 @@ WITH contact_message_seed (
         (
             '018f1070-0001-7000-8000-000000000033'::uuid,
             'DeskMSGAAAA3',
+            'M6Y2F-8JGB3',
+            NULL,
             'desk-reader-three@example.com',
             'Thank you for the new series',
             'I read it in one sitting. Please keep it coming.',
@@ -181,6 +196,8 @@ INSERT INTO contact_messages (
     id,
     tenant_id,
     public_id,
+    reference,
+    user_id,
     reply_to_email,
     subject,
     body,
@@ -194,6 +211,8 @@ SELECT
     cms.id,
     t.id,
     cms.public_id,
+    cms.reference,
+    sender.id,
     cms.reply_to_email,
     cms.subject,
     cms.body,
@@ -204,5 +223,6 @@ SELECT
     cms.staff_note
 FROM contact_message_seed cms
 JOIN tenants t ON t.public_id = 'DeskTNNTAAA1'
+LEFT JOIN users sender ON sender.public_id = cms.sender_public_id
 LEFT JOIN users handler ON handler.public_id = cms.handled_by_public_id
 LEFT JOIN users assignee ON assignee.public_id = cms.assigned_to_public_id;

@@ -5,6 +5,7 @@ const {
   mockAssignContactMessage,
   mockGetAccessToken,
   mockGetContactMessage,
+  mockGetContactMessageByReference,
   mockListContactMessages,
   mockListTenantMembers,
   mockMarkContactMessageHandled,
@@ -14,6 +15,7 @@ const {
   mockAssignContactMessage: vi.fn(),
   mockGetAccessToken: vi.fn(),
   mockGetContactMessage: vi.fn(),
+  mockGetContactMessageByReference: vi.fn(),
   mockListContactMessages: vi.fn(),
   mockListTenantMembers: vi.fn(),
   mockMarkContactMessageHandled: vi.fn(),
@@ -30,6 +32,7 @@ vi.mock("./api-client", () => ({
     contact: {
       assignContactMessage: mockAssignContactMessage,
       getContactMessage: mockGetContactMessage,
+      getContactMessageByReference: mockGetContactMessageByReference,
       listContactMessages: mockListContactMessages,
       markContactMessageHandled: mockMarkContactMessageHandled,
       replyToContactMessage: mockReplyToContactMessage,
@@ -53,6 +56,7 @@ const adminContactMessage = {
   handledAt: "",
   id: "018f0f80-0003-7000-8000-000000000001",
   publicId: "CONTACT0001",
+  reference: "7K3MA-9QXTB",
   replyToEmail: "reader@example.com",
   senderName: "Reader One",
   senderPublicId: "READER00001",
@@ -146,6 +150,7 @@ describe("contact message lib", () => {
       handledAt: "",
       id: "018f0f80-0003-7000-8000-000000000002",
       publicId: "CONTACT0002",
+      reference: "",
       replyToEmail: "guest@example.com",
       senderName: "",
       senderPublicId: "",
@@ -381,6 +386,73 @@ describe("contact message lib", () => {
       ok: false,
       requiresSignIn: false,
     });
+  });
+
+  it("finds the message a reference names", async () => {
+    mockGetContactMessageByReference.mockResolvedValue({
+      message: adminContactMessage,
+    });
+
+    const { findContactMessageByReference } = await import("./contact-message");
+
+    const result = await findContactMessageByReference(
+      "TENANT001",
+      "en",
+      "7k3ma 9qxtb"
+    );
+
+    expect(mockGetContactMessageByReference).toHaveBeenCalledWith(
+      { reference: "7k3ma 9qxtb", tenant: { tenantId: "TENANT001" } },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+    expect(result).toEqual({ contactMessage: contactMessageItem, ok: true });
+  });
+
+  it.each([Code.NotFound, Code.InvalidArgument])(
+    "finds nothing for a reference the API answers %s for",
+    async (code) => {
+      mockGetContactMessageByReference.mockRejectedValue(
+        new ConnectError("refused", code)
+      );
+
+      const { findContactMessageByReference } =
+        await import("./contact-message");
+
+      expect(
+        await findContactMessageByReference("TENANT001", "en", "nonsense")
+      ).toEqual({ contactMessage: null, ok: true });
+    }
+  );
+
+  it.each([Code.Unavailable, Code.Unimplemented])(
+    "reports a search the API could not run (%s) as a message, not as nothing found",
+    async (code) => {
+      mockGetContactMessageByReference.mockRejectedValue(
+        new ConnectError("failed", code)
+      );
+
+      const { findContactMessageByReference } =
+        await import("./contact-message");
+
+      expect(
+        await findContactMessageByReference("TENANT001", "en", "7K3MA-9QXTB")
+      ).toEqual({
+        message: expect.stringMatching(/./u),
+        ok: false,
+        requiresSignIn: false,
+      });
+    }
+  );
+
+  it("asks for a sign-in instead of searching without a session", async () => {
+    mockGetAccessToken.mockResolvedValue("");
+
+    const { findContactMessageByReference } = await import("./contact-message");
+
+    expect(
+      await findContactMessageByReference("TENANT001", "en", "7K3MA-9QXTB")
+    ).toMatchObject({ ok: false, requiresSignIn: true });
+    expect(mockGetContactMessageByReference).not.toHaveBeenCalled();
   });
 
   it.each([true, false])("states the handled flag as %s", async (handled) => {

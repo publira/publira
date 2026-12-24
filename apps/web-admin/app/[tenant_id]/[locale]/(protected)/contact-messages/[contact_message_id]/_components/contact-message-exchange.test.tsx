@@ -50,6 +50,7 @@ const renderExchange = (entries: ContactMessageEntryItem[]) =>
       contactMessage={{
         entries,
         entryCount: entries.length,
+        reference: "7K3MA-9QXTB",
         id: "018f0f80-0003-7000-8000-000000000001",
         publicId: "CONTACT0001",
         replyToEmail: "reader@example.com",
