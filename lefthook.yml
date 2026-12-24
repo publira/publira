@@ -21,6 +21,8 @@ pre-commit:
 
     - name: rustfmt
       glob: "*.rs"
+      exclude:
+        - "**/gen/**"
       run: rustfmt --check --edition 2024 {staged_files}
 
 commit-msg:

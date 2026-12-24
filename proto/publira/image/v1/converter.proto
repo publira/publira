@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+package publira.image.v1;
+
+option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/image/v1;publiraimagev1";
+
+// A format an image is converted into.
+enum OutputFormat {
+  OUTPUT_FORMAT_UNSPECIFIED = 0;
+  OUTPUT_FORMAT_WEBP = 1;
+  OUTPUT_FORMAT_AVIF = 2;
+}
+
+message ConvertImageRequest {
+  // The original as it is stored.
+  bytes original = 1;
+  // The media type the original is stored with, such as "image/jpeg". An
+  // original in another format is refused rather than converted.
+  string content_type = 2;
+  OutputFormat format = 3;
+  // The box to scale the original down to, in pixels, with its proportions
+  // kept. Zero leaves that side unbounded, and an original that fits the box
+  // keeps its size.
+  uint32 width = 4;
+  uint32 height = 5;
+  // From 1 to 100. Zero is the default of the format.
+  uint32 quality = 6;
+}
+
+message ConvertImageResponse {
+  bytes image = 1;
+  // The media type of `image`, such as "image/webp".
+  string content_type = 2;
+}
+
+// Converts images for `publira server`, in a process of its own that holds the
+// native codecs. It resolves no tenant and reaches for nothing: whatever a
+// conversion needs arrives in the request.
+service ImageConverterService {
+  // An image that cannot be converted is invalid_argument with an ErrorInfo
+  // reason:
+  //
+  // - UNSUPPORTED_FORMAT: the declared type is not converted, or the original
+  //   is not in it
+  // - UNSUPPORTED_CONVERSION: the output format is not made of this type
+  // - UNSUPPORTED_FEATURE: the original uses a part of its format that is not
+  //   decoded
+  // - ANIMATED_IMAGE: the original is an animation
+  // - MALFORMED_IMAGE: the original is damaged or cut short
+  //
+  // invalid_argument without a reason is a request that asks for no conversion
+  // there is, such as a quality of 101. resource_exhausted is a request, an
+  // image, or a rendition past a limit.
+  //
+  // Nothing was converted when the answer is unavailable, and the same request
+  // may succeed later: with the reason OVERLOADED every slot and every place in
+  // the queue is taken, and with SHUTTING_DOWN the service is stopping.
+  // deadline_exceeded is a request that took longer than it may, and internal a
+  // conversion that failed for a reason that is not the image's.
+  rpc ConvertImage(ConvertImageRequest) returns (ConvertImageResponse) {}
+}

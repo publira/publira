@@ -58,6 +58,21 @@
       matchUpdateTypes: ["patch", "minor", "major"],
       minimumReleaseAge: "3 days",
     },
+    // The Rust plugins and their runtime crates, for the same reason. buffa
+    // rides along because connectrpc is built on one release line of it.
+    {
+      groupName: "connect-rust",
+      matchDatasources: ["github-releases", "crate"],
+      matchPackageNames: [
+        "anthropics/buffa",
+        "buffa",
+        "connectrpc",
+        "connectrpc-types",
+        "connectrpc/connect-rust",
+      ],
+      matchUpdateTypes: ["patch", "minor", "major"],
+      minimumReleaseAge: "3 days",
+    },
   ],
   // `customManagers` is a mergeable array, so these append to the org preset's
   // managers rather than replacing them. Each entry carries the `depName` of the
