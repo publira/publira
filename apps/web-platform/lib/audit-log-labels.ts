@@ -24,6 +24,18 @@ export const getAuditActionOptions = async (
       value: "operator_deactivated",
     },
     {
+      label: t("platform.audit.actions.operator_identity_linked"),
+      value: "operator_identity_linked",
+    },
+    {
+      label: t("platform.audit.actions.operator_identity_signed_in"),
+      value: "operator_identity_signed_in",
+    },
+    {
+      label: t("platform.audit.actions.operator_identity_unlinked"),
+      value: "operator_identity_unlinked",
+    },
+    {
       label: t("platform.audit.actions.operator_mfa_disabled"),
       value: "operator_mfa_disabled",
     },
@@ -100,6 +112,10 @@ export const getAuditActionOptions = async (
     {
       label: t("platform.audit.actions.platform_settings_updated"),
       value: "platform_settings_updated",
+    },
+    {
+      label: t("platform.audit.actions.platform_sign_in_settings_updated"),
+      value: "platform_sign_in_settings_updated",
     },
     {
       label: t("platform.audit.actions.platform_smtp_test_email_sent"),

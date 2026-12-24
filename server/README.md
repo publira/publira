@@ -723,6 +723,18 @@ A Microsoft token may come from a work or school account of any directory or fro
 
 An Apple sign-in or link may carry its authorization code. `publira worker` exchanges it at `https://appleid.apple.com/auth/token` for a refresh token the link keeps, sealed, and revokes that token at `https://appleid.apple.com/auth/revoke` when the link or the account is deleted (`apple_sign_in_code_exchange` / `apple_sign_in_token_revoke` outbox events).
 
+### Sign in to the Platform Console with Google and Microsoft
+
+Operators sign in through clients of the platform's own, which a Super admin registers with `PlatformSignInSettingsService.UpdatePlatformSignInSettings`: a Google OAuth client ID, and the application (client) ID of a Microsoft app registration with the directory (tenant) ID it belongs to. Each may carry its client secret, sealed with `PUBLIRA_SECRET_ENCRYPTION_KEYS`, which verifying an ID token does not take. A provider is offered while its client is registered, and `PlatformAuthService.ListSignInProviders` answers the public IDs. Whether the Google client is **Internal**, and so admits the accounts of one Google Workspace alone, is set at Google.
+
+| Item | Value |
+| --- | --- |
+| Sign-in | `PlatformAuthService.LoginWithIdToken` verifies the token as the storefront's does, against the platform's client, and signs in the active operator with a role whose account the provider account is linked to. It never looks an operator up by address and never creates one: every other account is `failed_precondition` with the reason `IDENTITY_NOT_LINKED`. A Microsoft token whose `tid` is not the registered directory is `unauthenticated` |
+| Second factor | Not asked for: the provider's own applies. The platform's requirement of two-step verification keeps applying to the password sign-in |
+| Setup of a new operator | `CreateOperator` creates an account with neither a password nor a linked provider. The link mailed to it either sets a password (`ConfirmPasswordReset`) or links a provider account (`SetUpSignInWithIdToken`), and `VerifyPasswordResetToken` answers with `accepts_id_token` whether the second is open |
+| Links | `ListMyIdentities`, `LinkIdentity`, and `UnlinkIdentity`, one account of each provider. The last two ask for the operator's password, a code from their authenticator, or a fresh ID token of a linked account. An operator without a password keeps their last link |
+| Re-authentication | `Reauthenticate` takes a fresh ID token of a linked account in place of a password or a code |
+
 ### Passkeys on the storefront
 
 A signed-in reader registers passkeys (WebAuthn) with `BeginPasskeyRegistration` / `FinishPasskeyRegistration` and manages them with `ListMyPasskeys` / `RenamePasskey` / `DeletePasskey`; `ListMyIdentities` reports `has_passkey`. The library (`internal/tenantwebauthn`), the ceremony storage (`user_webauthn_ceremonies`), and the stored credential (`user_webauthn_credentials`) are the console's.

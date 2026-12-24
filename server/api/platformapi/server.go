@@ -23,9 +23,11 @@ import (
 	"github.com/publira/publira/server/internal/mailguard"
 	"github.com/publira/publira/server/internal/platformpolicy"
 	"github.com/publira/publira/server/internal/platformsearch"
+	"github.com/publira/publira/server/internal/platformsignin"
 	"github.com/publira/publira/server/internal/platformstorage"
 	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
+	"github.com/publira/publira/server/internal/signin"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 	"github.com/publira/publira/server/internal/storagesettings"
 	"github.com/publira/publira/server/internal/tracing"
@@ -56,6 +58,8 @@ type platformServer struct {
 	mail *mailguard.Guard
 	// login bounds how often a password may be tried at sign-in.
 	login *loginguard.Guard
+	// idTokens checks the ID tokens operators sign in with.
+	idTokens platformsignin.Verifier
 	// exportRows is the most entries one export reads: csvexport.MaxRows, or
 	// fewer in a test that reaches the bound.
 	exportRows int
@@ -130,9 +134,11 @@ func New(db *sql.DB, queries Querier, logger *slog.Logger, encryptor emailsettin
 //
 // login and mail are the sign-in limit and the mail limit the process hands
 // every namespace it serves, as publicapi.New describes; a nil one counts on
-// its own.
-func NewWithAsyncRecorder(db *sql.DB, queries Querier, logger *slog.Logger, encryptor emailsettings.SecretManager, tester internalsmtp.Tester, tokens *auth.TokenManager, recorder *auditlog.AsyncRecorder, serviceToken *auth.ServiceToken, login *loginguard.Guard, mail *mailguard.Guard) *API {
+// its own. idTokens says where the ID tokens an operator signs in with are
+// checked against.
+func NewWithAsyncRecorder(db *sql.DB, queries Querier, logger *slog.Logger, encryptor emailsettings.SecretManager, tester internalsmtp.Tester, tokens *auth.TokenManager, recorder *auditlog.AsyncRecorder, serviceToken *auth.ServiceToken, login *loginguard.Guard, mail *mailguard.Guard, idTokens signin.VerifierConfig) *API {
 	api := newAPI(db, queries, logger, encryptor, tester, tokens, recorder, mail, nil)
+	api.server.idTokens = signin.NewVerifier(idTokens)
 	api.server.serviceToken = serviceToken
 	if login == nil {
 		api.server.shareLoginGuard()
@@ -187,6 +193,7 @@ func newAPI(db *sql.DB, queries Querier, logger *slog.Logger, encryptor emailset
 		logger:        logger,
 		mail:          mail,
 		login:         loginguard.NewDefault(tokens),
+		idTokens:      signin.NewVerifier(signin.VerifierConfig{}),
 		storageTester: storageTester,
 		exportRows:    csvexport.MaxRows,
 	}
@@ -254,6 +261,7 @@ func registerPlatformRoutes(mux *http.ServeMux, server *platformServer) {
 	publirasplatformv1connect.RegisterPlatformTenantServiceHandler(services, server)
 	publirasplatformv1connect.RegisterPlatformEmailSettingsServiceHandler(services, server)
 	publirasplatformv1connect.RegisterPlatformSettingsServiceHandler(services, server)
+	publirasplatformv1connect.RegisterPlatformSignInSettingsServiceHandler(services, server)
 	publirasplatformv1connect.RegisterPlatformStorageSettingsServiceHandler(services, server)
 	publirasplatformv1connect.RegisterPlatformSearchSettingsServiceHandler(services, server)
 	publirasplatformv1connect.RegisterPlatformWebPushSettingsServiceHandler(services, server)

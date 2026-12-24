@@ -29,6 +29,7 @@ import (
 type superAdminFixture struct {
 	operators publirasplatformv1connect.PlatformOperatorServiceClient
 	tenants   publirasplatformv1connect.PlatformTenantServiceClient
+	signIn    publirasplatformv1connect.PlatformSignInSettingsServiceClient
 
 	superAdmin testutil.PlatformOperator
 	operator   testutil.PlatformOperator
@@ -89,6 +90,12 @@ var superAdminRPCs = map[string]func(ctx context.Context, f superAdminFixture) e
 		})
 		return err
 	},
+	"UpdatePlatformSignInSettings": func(ctx context.Context, f superAdminFixture) error {
+		_, err := f.signIn.UpdatePlatformSignInSettings(ctx, &publirasplatformv1.UpdatePlatformSignInSettingsRequest{
+			Google: &publirasplatformv1.PlatformGoogleSignInClientUpdate{ClientId: consoleGoogleClientID},
+		})
+		return err
+	},
 }
 
 // TestDBSuperAdminRPCsRefuseEveryOtherRole calls each super admin RPC as a
@@ -141,6 +148,7 @@ func newSuperAdminFixture(t *testing.T) (superAdminFixture, *testutil.PostgresEn
 	f := superAdminFixture{
 		operators:       publirasplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(transport)),
 		tenants:         publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(transport)),
+		signIn:          publirasplatformv1connect.NewPlatformSignInSettingsServiceClient(connect.NewClient(transport)),
 		superAdmin:      pg.SeedPlatformSuperAdmin(t, "PLATADMIN001", "superadmin@example.com", "Platform Super Admin"),
 		operator:        pg.SeedPlatformOperator(t, "PLATOPER001", "operator@example.com", "Platform Operator"),
 		auditor:         pg.SeedPlatformAuditor(t, "PLATAUDIT001", "auditor@example.com", "Platform Auditor"),
@@ -162,8 +170,8 @@ func newSuperAdminFixture(t *testing.T) (superAdminFixture, *testutil.PostgresEn
 }
 
 // platformStateSnapshot renders every operator's status, credentials version,
-// and roles, and every tenant's status and deletion request: everything a
-// super admin RPC changes.
+// and roles, every tenant's status and deletion request, and the revision of
+// the sign-in clients: everything a super admin RPC changes.
 func platformStateSnapshot(t *testing.T, pg *testutil.PostgresEnv) string {
 	t.Helper()
 
@@ -181,6 +189,8 @@ func platformStateSnapshot(t *testing.T, pg *testutil.PostgresEnv) string {
 			(SELECT string_agg(
 				public_id || ' ' || status || CASE WHEN deletion_requested_at IS NULL THEN '' ELSE ' deletion requested' END,
 				', ' ORDER BY public_id) FROM tenants)
+			|| ' | sign-in r' ||
+			COALESCE((SELECT revision FROM platform_sign_in_config), 0)
 	`).Scan(&snapshot); err != nil {
 		t.Fatalf("snapshot the operators and tenants: %v", err)
 	}

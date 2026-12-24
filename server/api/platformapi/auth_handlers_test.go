@@ -134,6 +134,10 @@ func TestPlatformAuthVerifyPasswordResetTokenValid(t *testing.T) {
 		WithArgs(auth.HashToken("valid-token")).
 		WillReturnRows(sqlmock.NewRows(platformPasswordResetTokenColumns()).
 			AddRow(uuid.Must(uuid.NewV7()), userID, auth.HashToken("valid-token"), now.Add(time.Hour), nil, now))
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformUserByID)).
+		WithArgs(userID).
+		WillReturnRows(sqlmock.NewRows(operatorTestUserColumns()).
+			AddRow(userID, "PLATUSER001", "platform@example.com", "hash", "Platform Operator", "active", now, 1))
 
 	resp, err := server.VerifyPasswordResetToken(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyPasswordResetTokenRequest{
 		Token: "valid-token",
@@ -141,8 +145,8 @@ func TestPlatformAuthVerifyPasswordResetTokenValid(t *testing.T) {
 	if err != nil {
 		t.Fatalf("VerifyPasswordResetToken: %v", err)
 	}
-	if !resp.Valid {
-		t.Fatal("valid = false, want true")
+	if !resp.Valid || resp.AcceptsIdToken {
+		t.Fatalf("response = %+v, want a valid link that takes a password alone", resp)
 	}
 	assertOperatorHandlerExpectations(t, mock)
 }

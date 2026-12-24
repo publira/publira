@@ -69,6 +69,24 @@ const (
 	PlatformAuthServiceConfirmEmailChangeProcedure = "/publira.platform.v1.PlatformAuthService/ConfirmEmailChange"
 	// PlatformAuthServiceGetMeProcedure is the procedure name of the PlatformAuthService's GetMe RPC.
 	PlatformAuthServiceGetMeProcedure = "/publira.platform.v1.PlatformAuthService/GetMe"
+	// PlatformAuthServiceListSignInProvidersProcedure is the procedure name of the
+	// PlatformAuthService's ListSignInProviders RPC.
+	PlatformAuthServiceListSignInProvidersProcedure = "/publira.platform.v1.PlatformAuthService/ListSignInProviders"
+	// PlatformAuthServiceLoginWithIdTokenProcedure is the procedure name of the PlatformAuthService's
+	// LoginWithIdToken RPC.
+	PlatformAuthServiceLoginWithIdTokenProcedure = "/publira.platform.v1.PlatformAuthService/LoginWithIdToken"
+	// PlatformAuthServiceSetUpSignInWithIdTokenProcedure is the procedure name of the
+	// PlatformAuthService's SetUpSignInWithIdToken RPC.
+	PlatformAuthServiceSetUpSignInWithIdTokenProcedure = "/publira.platform.v1.PlatformAuthService/SetUpSignInWithIdToken"
+	// PlatformAuthServiceListMyIdentitiesProcedure is the procedure name of the PlatformAuthService's
+	// ListMyIdentities RPC.
+	PlatformAuthServiceListMyIdentitiesProcedure = "/publira.platform.v1.PlatformAuthService/ListMyIdentities"
+	// PlatformAuthServiceLinkIdentityProcedure is the procedure name of the PlatformAuthService's
+	// LinkIdentity RPC.
+	PlatformAuthServiceLinkIdentityProcedure = "/publira.platform.v1.PlatformAuthService/LinkIdentity"
+	// PlatformAuthServiceUnlinkIdentityProcedure is the procedure name of the PlatformAuthService's
+	// UnlinkIdentity RPC.
+	PlatformAuthServiceUnlinkIdentityProcedure = "/publira.platform.v1.PlatformAuthService/UnlinkIdentity"
 	// PlatformAuthServiceReauthenticateProcedure is the procedure name of the PlatformAuthService's
 	// Reauthenticate RPC.
 	PlatformAuthServiceReauthenticateProcedure = "/publira.platform.v1.PlatformAuthService/Reauthenticate"
@@ -187,6 +205,48 @@ var (
 			Procedure:  PlatformAuthServiceGetMeProcedure,
 		}
 	})
+	platformAuthServiceListSignInProvidersSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_platform_v1_auth_proto.Services().ByName("PlatformAuthService").Methods().ByName("ListSignInProviders"),
+			Procedure:  PlatformAuthServiceListSignInProvidersProcedure,
+		}
+	})
+	platformAuthServiceLoginWithIdTokenSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_platform_v1_auth_proto.Services().ByName("PlatformAuthService").Methods().ByName("LoginWithIdToken"),
+			Procedure:  PlatformAuthServiceLoginWithIdTokenProcedure,
+		}
+	})
+	platformAuthServiceSetUpSignInWithIdTokenSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_platform_v1_auth_proto.Services().ByName("PlatformAuthService").Methods().ByName("SetUpSignInWithIdToken"),
+			Procedure:  PlatformAuthServiceSetUpSignInWithIdTokenProcedure,
+		}
+	})
+	platformAuthServiceListMyIdentitiesSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_platform_v1_auth_proto.Services().ByName("PlatformAuthService").Methods().ByName("ListMyIdentities"),
+			Procedure:  PlatformAuthServiceListMyIdentitiesProcedure,
+		}
+	})
+	platformAuthServiceLinkIdentitySpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_platform_v1_auth_proto.Services().ByName("PlatformAuthService").Methods().ByName("LinkIdentity"),
+			Procedure:  PlatformAuthServiceLinkIdentityProcedure,
+		}
+	})
+	platformAuthServiceUnlinkIdentitySpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_platform_v1_auth_proto.Services().ByName("PlatformAuthService").Methods().ByName("UnlinkIdentity"),
+			Procedure:  PlatformAuthServiceUnlinkIdentityProcedure,
+		}
+	})
 	platformAuthServiceReauthenticateSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -225,8 +285,29 @@ type PlatformAuthServiceClient interface {
 	VerifyEmailChangeToken(context.Context, *v1.PlatformAuthServiceVerifyEmailChangeTokenRequest) (*v1.PlatformAuthServiceVerifyEmailChangeTokenResponse, error)
 	ConfirmEmailChange(context.Context, *v1.PlatformAuthServiceConfirmEmailChangeRequest) (*v1.PlatformAuthServiceConfirmEmailChangeResponse, error)
 	GetMe(context.Context, *v1.PlatformAuthServiceGetMeRequest) (*v1.PlatformAuthServiceGetMeResponse, error)
-	// Exchanges the signed-in operator's password, or a code from their
-	// authenticator, for the step-up token the RPCs that say "Requires a recent
+	// The providers the sign-in screen offers.
+	ListSignInProviders(context.Context, *v1.PlatformAuthServiceListSignInProvidersRequest) (*v1.PlatformAuthServiceListSignInProvidersResponse, error)
+	// Signs in the operator a provider account is linked to. It asks for no
+	// second factor of the console's own, whatever the operator holds and the
+	// platform policy requires: the provider's own sign-in is where the
+	// organization asks for one. It creates no account and links none, so a
+	// provider account no active operator with a role has linked is
+	// failed_precondition with the ErrorInfo reason IDENTITY_NOT_LINKED.
+	LoginWithIdToken(context.Context, *v1.PlatformAuthServiceLoginWithIdTokenRequest) (*v1.PlatformAuthServiceLoginWithIdTokenResponse, error)
+	// Links a provider account to an operator who has just been added, in place
+	// of ConfirmPasswordReset setting a password, and spends the mailed link. The
+	// account is left without a password.
+	SetUpSignInWithIdToken(context.Context, *v1.PlatformAuthServiceSetUpSignInWithIdTokenRequest) (*v1.PlatformAuthServiceSetUpSignInWithIdTokenResponse, error)
+	ListMyIdentities(context.Context, *v1.PlatformAuthServiceListMyIdentitiesRequest) (*v1.PlatformAuthServiceListMyIdentitiesResponse, error)
+	// Links a provider account to the signed-in operator, one per provider.
+	// failed_precondition with the ErrorInfo reason PROVIDER_ALREADY_LINKED for a
+	// provider linked already, and IDENTITY_LINKED_TO_ANOTHER_ACCOUNT for a
+	// provider account that signs in to another operator.
+	LinkIdentity(context.Context, *v1.PlatformAuthServiceLinkIdentityRequest) (*v1.PlatformAuthServiceLinkIdentityResponse, error)
+	UnlinkIdentity(context.Context, *v1.PlatformAuthServiceUnlinkIdentityRequest) (*v1.PlatformAuthServiceUnlinkIdentityResponse, error)
+	// Exchanges the signed-in operator's password, a code from their
+	// authenticator, or a fresh sign-in to a provider account linked to them,
+	// for the step-up token the RPCs that say "Requires a recent
 	// re-authentication" ask for. Those refuse a request without a valid one
 	// with permission_denied and the ErrorInfo reason REAUTHENTICATION_REQUIRED,
 	// which the console answers by asking the operator for this proof and
@@ -270,8 +351,29 @@ type PlatformAuthServiceHandler interface {
 	VerifyEmailChangeToken(context.Context, *v1.PlatformAuthServiceVerifyEmailChangeTokenRequest) (*v1.PlatformAuthServiceVerifyEmailChangeTokenResponse, error)
 	ConfirmEmailChange(context.Context, *v1.PlatformAuthServiceConfirmEmailChangeRequest) (*v1.PlatformAuthServiceConfirmEmailChangeResponse, error)
 	GetMe(context.Context, *v1.PlatformAuthServiceGetMeRequest) (*v1.PlatformAuthServiceGetMeResponse, error)
-	// Exchanges the signed-in operator's password, or a code from their
-	// authenticator, for the step-up token the RPCs that say "Requires a recent
+	// The providers the sign-in screen offers.
+	ListSignInProviders(context.Context, *v1.PlatformAuthServiceListSignInProvidersRequest) (*v1.PlatformAuthServiceListSignInProvidersResponse, error)
+	// Signs in the operator a provider account is linked to. It asks for no
+	// second factor of the console's own, whatever the operator holds and the
+	// platform policy requires: the provider's own sign-in is where the
+	// organization asks for one. It creates no account and links none, so a
+	// provider account no active operator with a role has linked is
+	// failed_precondition with the ErrorInfo reason IDENTITY_NOT_LINKED.
+	LoginWithIdToken(context.Context, *v1.PlatformAuthServiceLoginWithIdTokenRequest) (*v1.PlatformAuthServiceLoginWithIdTokenResponse, error)
+	// Links a provider account to an operator who has just been added, in place
+	// of ConfirmPasswordReset setting a password, and spends the mailed link. The
+	// account is left without a password.
+	SetUpSignInWithIdToken(context.Context, *v1.PlatformAuthServiceSetUpSignInWithIdTokenRequest) (*v1.PlatformAuthServiceSetUpSignInWithIdTokenResponse, error)
+	ListMyIdentities(context.Context, *v1.PlatformAuthServiceListMyIdentitiesRequest) (*v1.PlatformAuthServiceListMyIdentitiesResponse, error)
+	// Links a provider account to the signed-in operator, one per provider.
+	// failed_precondition with the ErrorInfo reason PROVIDER_ALREADY_LINKED for a
+	// provider linked already, and IDENTITY_LINKED_TO_ANOTHER_ACCOUNT for a
+	// provider account that signs in to another operator.
+	LinkIdentity(context.Context, *v1.PlatformAuthServiceLinkIdentityRequest) (*v1.PlatformAuthServiceLinkIdentityResponse, error)
+	UnlinkIdentity(context.Context, *v1.PlatformAuthServiceUnlinkIdentityRequest) (*v1.PlatformAuthServiceUnlinkIdentityResponse, error)
+	// Exchanges the signed-in operator's password, a code from their
+	// authenticator, or a fresh sign-in to a provider account linked to them,
+	// for the step-up token the RPCs that say "Requires a recent
 	// re-authentication" ask for. Those refuse a request without a valid one
 	// with permission_denied and the ErrorInfo reason REAUTHENTICATION_REQUIRED,
 	// which the console answers by asking the operator for this proof and
@@ -300,6 +402,12 @@ func RegisterPlatformAuthServiceHandler(server *connect.Server, svc PlatformAuth
 		connect.Method{Spec: platformAuthServiceVerifyEmailChangeTokenSpec(), Handler: adapter.verifyEmailChangeToken},
 		connect.Method{Spec: platformAuthServiceConfirmEmailChangeSpec(), Handler: adapter.confirmEmailChange},
 		connect.Method{Spec: platformAuthServiceGetMeSpec(), Handler: adapter.getMe},
+		connect.Method{Spec: platformAuthServiceListSignInProvidersSpec(), Handler: adapter.listSignInProviders},
+		connect.Method{Spec: platformAuthServiceLoginWithIdTokenSpec(), Handler: adapter.loginWithIdToken},
+		connect.Method{Spec: platformAuthServiceSetUpSignInWithIdTokenSpec(), Handler: adapter.setUpSignInWithIdToken},
+		connect.Method{Spec: platformAuthServiceListMyIdentitiesSpec(), Handler: adapter.listMyIdentities},
+		connect.Method{Spec: platformAuthServiceLinkIdentitySpec(), Handler: adapter.linkIdentity},
+		connect.Method{Spec: platformAuthServiceUnlinkIdentitySpec(), Handler: adapter.unlinkIdentity},
 		connect.Method{Spec: platformAuthServiceReauthenticateSpec(), Handler: adapter.reauthenticate},
 	)
 }
@@ -369,6 +477,30 @@ func (UnimplementedPlatformAuthServiceHandler) ConfirmEmailChange(context.Contex
 
 func (UnimplementedPlatformAuthServiceHandler) GetMe(context.Context, *v1.PlatformAuthServiceGetMeRequest) (*v1.PlatformAuthServiceGetMeResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.platform.v1.PlatformAuthService.GetMe is not implemented")
+}
+
+func (UnimplementedPlatformAuthServiceHandler) ListSignInProviders(context.Context, *v1.PlatformAuthServiceListSignInProvidersRequest) (*v1.PlatformAuthServiceListSignInProvidersResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.platform.v1.PlatformAuthService.ListSignInProviders is not implemented")
+}
+
+func (UnimplementedPlatformAuthServiceHandler) LoginWithIdToken(context.Context, *v1.PlatformAuthServiceLoginWithIdTokenRequest) (*v1.PlatformAuthServiceLoginWithIdTokenResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.platform.v1.PlatformAuthService.LoginWithIdToken is not implemented")
+}
+
+func (UnimplementedPlatformAuthServiceHandler) SetUpSignInWithIdToken(context.Context, *v1.PlatformAuthServiceSetUpSignInWithIdTokenRequest) (*v1.PlatformAuthServiceSetUpSignInWithIdTokenResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.platform.v1.PlatformAuthService.SetUpSignInWithIdToken is not implemented")
+}
+
+func (UnimplementedPlatformAuthServiceHandler) ListMyIdentities(context.Context, *v1.PlatformAuthServiceListMyIdentitiesRequest) (*v1.PlatformAuthServiceListMyIdentitiesResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.platform.v1.PlatformAuthService.ListMyIdentities is not implemented")
+}
+
+func (UnimplementedPlatformAuthServiceHandler) LinkIdentity(context.Context, *v1.PlatformAuthServiceLinkIdentityRequest) (*v1.PlatformAuthServiceLinkIdentityResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.platform.v1.PlatformAuthService.LinkIdentity is not implemented")
+}
+
+func (UnimplementedPlatformAuthServiceHandler) UnlinkIdentity(context.Context, *v1.PlatformAuthServiceUnlinkIdentityRequest) (*v1.PlatformAuthServiceUnlinkIdentityResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.platform.v1.PlatformAuthService.UnlinkIdentity is not implemented")
 }
 
 func (UnimplementedPlatformAuthServiceHandler) Reauthenticate(context.Context, *v1.PlatformAuthServiceReauthenticateRequest) (*v1.PlatformAuthServiceReauthenticateResponse, error) {
@@ -502,6 +634,54 @@ func (c *platformAuthServiceClient) ConfirmEmailChange(ctx context.Context, req 
 func (c *platformAuthServiceClient) GetMe(ctx context.Context, req *v1.PlatformAuthServiceGetMeRequest) (*v1.PlatformAuthServiceGetMeResponse, error) {
 	var res v1.PlatformAuthServiceGetMeResponse
 	if err := c.client.CallUnary(ctx, platformAuthServiceGetMeSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *platformAuthServiceClient) ListSignInProviders(ctx context.Context, req *v1.PlatformAuthServiceListSignInProvidersRequest) (*v1.PlatformAuthServiceListSignInProvidersResponse, error) {
+	var res v1.PlatformAuthServiceListSignInProvidersResponse
+	if err := c.client.CallUnary(ctx, platformAuthServiceListSignInProvidersSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *platformAuthServiceClient) LoginWithIdToken(ctx context.Context, req *v1.PlatformAuthServiceLoginWithIdTokenRequest) (*v1.PlatformAuthServiceLoginWithIdTokenResponse, error) {
+	var res v1.PlatformAuthServiceLoginWithIdTokenResponse
+	if err := c.client.CallUnary(ctx, platformAuthServiceLoginWithIdTokenSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *platformAuthServiceClient) SetUpSignInWithIdToken(ctx context.Context, req *v1.PlatformAuthServiceSetUpSignInWithIdTokenRequest) (*v1.PlatformAuthServiceSetUpSignInWithIdTokenResponse, error) {
+	var res v1.PlatformAuthServiceSetUpSignInWithIdTokenResponse
+	if err := c.client.CallUnary(ctx, platformAuthServiceSetUpSignInWithIdTokenSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *platformAuthServiceClient) ListMyIdentities(ctx context.Context, req *v1.PlatformAuthServiceListMyIdentitiesRequest) (*v1.PlatformAuthServiceListMyIdentitiesResponse, error) {
+	var res v1.PlatformAuthServiceListMyIdentitiesResponse
+	if err := c.client.CallUnary(ctx, platformAuthServiceListMyIdentitiesSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *platformAuthServiceClient) LinkIdentity(ctx context.Context, req *v1.PlatformAuthServiceLinkIdentityRequest) (*v1.PlatformAuthServiceLinkIdentityResponse, error) {
+	var res v1.PlatformAuthServiceLinkIdentityResponse
+	if err := c.client.CallUnary(ctx, platformAuthServiceLinkIdentitySpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *platformAuthServiceClient) UnlinkIdentity(ctx context.Context, req *v1.PlatformAuthServiceUnlinkIdentityRequest) (*v1.PlatformAuthServiceUnlinkIdentityResponse, error) {
+	var res v1.PlatformAuthServiceUnlinkIdentityResponse
+	if err := c.client.CallUnary(ctx, platformAuthServiceUnlinkIdentitySpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -703,6 +883,78 @@ func (h platformAuthServiceHandler) getMe(ctx context.Context, _ connect.Spec, s
 		return err
 	}
 	res, err := h.svc.GetMe(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h platformAuthServiceHandler) listSignInProviders(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PlatformAuthServiceListSignInProvidersRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListSignInProviders(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h platformAuthServiceHandler) loginWithIdToken(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PlatformAuthServiceLoginWithIdTokenRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.LoginWithIdToken(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h platformAuthServiceHandler) setUpSignInWithIdToken(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PlatformAuthServiceSetUpSignInWithIdTokenRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.SetUpSignInWithIdToken(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h platformAuthServiceHandler) listMyIdentities(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PlatformAuthServiceListMyIdentitiesRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListMyIdentities(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h platformAuthServiceHandler) linkIdentity(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PlatformAuthServiceLinkIdentityRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.LinkIdentity(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h platformAuthServiceHandler) unlinkIdentity(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PlatformAuthServiceUnlinkIdentityRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.UnlinkIdentity(ctx, &req)
 	if err != nil {
 		return err
 	}

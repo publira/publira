@@ -475,6 +475,7 @@ type Querier interface {
 	CreatePlatformNotification(ctx context.Context, arg CreatePlatformNotificationParams) (PlatformNotification, error)
 	CreatePlatformUser(ctx context.Context, arg CreatePlatformUserParams) (PlatformUser, error)
 	CreatePlatformUserEmailChangeToken(ctx context.Context, arg CreatePlatformUserEmailChangeTokenParams) (PlatformUserEmailChangeToken, error)
+	CreatePlatformUserIdentity(ctx context.Context, arg CreatePlatformUserIdentityParams) (PlatformUserIdentity, error)
 	CreatePlatformUserMfaRecoveryCode(ctx context.Context, arg CreatePlatformUserMfaRecoveryCodeParams) error
 	CreatePlatformUserPasswordResetToken(ctx context.Context, arg CreatePlatformUserPasswordResetTokenParams) (PlatformUserPasswordResetToken, error)
 	CreatePlatformUserRole(ctx context.Context, arg CreatePlatformUserRoleParams) (PlatformUserRole, error)
@@ -798,6 +799,7 @@ type Querier interface {
 	// The translation's versions go with it (page_versions_tenant_page_translation_id_fkey).
 	DeletePageTranslation(ctx context.Context, arg DeletePageTranslationParams) (PageTranslation, error)
 	DeletePlatformUserEmailChangeTokensByUserID(ctx context.Context, platformUserID uuid.UUID) error
+	DeletePlatformUserIdentity(ctx context.Context, arg DeletePlatformUserIdentityParams) (int64, error)
 	DeletePlatformUserMfaRecoveryCodes(ctx context.Context, platformUserID uuid.UUID) error
 	DeletePlatformUserMfaTotp(ctx context.Context, platformUserID uuid.UUID) error
 	DeletePlatformUserPasswordResetTokensByUserID(ctx context.Context, platformUserID uuid.UUID) error
@@ -1441,6 +1443,8 @@ type Querier interface {
 	// Returns no rows when the platform has never saved a search engine, which is
 	// the SQL engine every process searches with until one is.
 	GetPlatformSearchConfig(ctx context.Context) (PlatformSearchConfig, error)
+	// Returns no rows while nothing is saved, which reads as no client registered.
+	GetPlatformSignInConfig(ctx context.Context) (PlatformSignInConfig, error)
 	// Returns no rows when the platform has never saved an object store, which is
 	// the "not configured" state the console shows.
 	GetPlatformStorageConfig(ctx context.Context) (PlatformStorageConfig, error)
@@ -1454,6 +1458,7 @@ type Querier interface {
 	GetPlatformUserByPublicID(ctx context.Context, publicID string) (PlatformUser, error)
 	GetPlatformUserEmailChangeTokenByHash(ctx context.Context, currentEmailTokenHash string) (GetPlatformUserEmailChangeTokenByHashRow, error)
 	GetPlatformUserEmailChangeTokenByID(ctx context.Context, id uuid.UUID) (PlatformUserEmailChangeToken, error)
+	GetPlatformUserIdentityByProviderSubject(ctx context.Context, arg GetPlatformUserIdentityByProviderSubjectParams) (PlatformUserIdentity, error)
 	// Platform operator MFA. The statements mirror the tenant staff's in mfa.sql,
 	// keyed by platform_user_id instead of a tenant's user_id.
 	GetPlatformUserMfaTotp(ctx context.Context, platformUserID uuid.UUID) (PlatformUserMfaTotp, error)
@@ -2191,6 +2196,10 @@ type Querier interface {
 	// absent, so a losing racer must fail on the primary key rather than overwrite
 	// the row the winner just created.
 	InsertPlatformSettings(ctx context.Context, arg InsertPlatformSettingsParams) (PlatformConfig, error)
+	// No ON CONFLICT clause: an absent row leaves LockPlatformSignInConfig nothing
+	// to lock, so a losing racer must fail on the primary key rather than
+	// overwrite the row the winner just created.
+	InsertPlatformSignInConfig(ctx context.Context, arg InsertPlatformSignInConfigParams) (PlatformSignInConfig, error)
 	// No ON CONFLICT clause: an absent row leaves LockPlatformStorageConfig
 	// nothing to lock, so a losing racer must fail on the primary key rather than
 	// overwrite the row the winner just created.
@@ -3232,6 +3241,7 @@ type Querier interface {
 	// handler flips ASC rows back into display order.
 	// cursor rules: proto/README.md.
 	ListPlatformOperatorsDesc(ctx context.Context, arg ListPlatformOperatorsDescParams) ([]ListPlatformOperatorsDescRow, error)
+	ListPlatformUserIdentities(ctx context.Context, platformUserID uuid.UUID) ([]PlatformUserIdentity, error)
 	ListPlatformUserRoles(ctx context.Context, platformUserID uuid.UUID) ([]string, error)
 	// ListPromotionCodeIDsDesc read backwards, for the page before a token.
 	ListPromotionCodeIDsAsc(ctx context.Context, arg ListPromotionCodeIDsAscParams) ([]ListPromotionCodeIDsAscRow, error)
@@ -4394,6 +4404,9 @@ type Querier interface {
 	// Reads the row for update, so the revision a save compares against cannot
 	// change between the comparison and the write.
 	LockPlatformSearchConfig(ctx context.Context) (PlatformSearchConfig, error)
+	// Reads the row for update, so the revision a save compares against, and the
+	// stored secrets it carries forward, cannot change before the write.
+	LockPlatformSignInConfig(ctx context.Context) (PlatformSignInConfig, error)
 	// Reads the row for update, so the revision a save compares against cannot
 	// change between the comparison and the write.
 	LockPlatformStorageConfig(ctx context.Context) (PlatformStorageConfig, error)
@@ -5494,6 +5507,11 @@ type Querier interface {
 	// can be refused before anything is charged for the request.
 	SignInNonceIsSpent(ctx context.Context, arg SignInNonceIsSpentParams) (bool, error)
 	// Records a nonce as spent until the verifier stops accepting the token it
+	// came with. No row is inserted when the nonce was spent already, which is a
+	// replay. The expired nonces are dropped in the same statement, so the table
+	// holds only what can still be replayed.
+	SpendPlatformSignInNonce(ctx context.Context, arg SpendPlatformSignInNonceParams) (int64, error)
+	// Records a nonce as spent until the verifier stops accepting the token it
 	// came with. No row is
 	// inserted when the nonce was spent already, which is a replay. The tenant's
 	// expired nonces are dropped in the same statement, so the table holds only
@@ -5690,6 +5708,9 @@ type Querier interface {
 	// link policy, over the existing row. The revision moves with every write,
 	// which is what makes a save based on an earlier read detectable.
 	UpdatePlatformSettings(ctx context.Context, arg UpdatePlatformSettingsParams) (PlatformConfig, error)
+	// Writes every value over the existing row. The revision moves with every
+	// write, which is what makes a save based on an earlier read detectable.
+	UpdatePlatformSignInConfig(ctx context.Context, arg UpdatePlatformSignInConfigParams) (PlatformSignInConfig, error)
 	// Writes every value over the existing row. The revision moves with every
 	// write, which is what makes a save based on an earlier read detectable.
 	UpdatePlatformStorageConfig(ctx context.Context, arg UpdatePlatformStorageConfigParams) (PlatformStorageConfig, error)

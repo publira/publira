@@ -150,13 +150,16 @@ describe("AuditLogTarget", () => {
     expect(screen.queryByRole("link")).toBeNull();
   });
 
-  it("names a platform-wide setting", async () => {
+  it.each([
+    ["sign_in_config", "Sign-in providers"],
+    ["smtp_config", "SMTP settings"],
+  ])("names the platform-wide setting %s", async (targetType, name) => {
     const { container } = await renderTarget({
       targetId: "platform",
-      targetType: "smtp_config",
+      targetType,
     });
 
-    expect(container.textContent).toBe("SMTP settings");
+    expect(container.textContent).toBe(name);
   });
 
   it("falls back to the recorded type and ID for a target it has no name for", async () => {

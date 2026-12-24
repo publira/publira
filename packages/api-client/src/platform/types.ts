@@ -32,6 +32,12 @@ export type {
 } from "../gen/publira/platform/v1/settings_pb.js";
 
 export type {
+  PlatformGoogleSignInClient,
+  PlatformMicrosoftSignInClient,
+  PlatformSignInSettings,
+} from "../gen/publira/platform/v1/sign_in_pb.js";
+
+export type {
   PlatformStorageCheck,
   PlatformStorageSettings,
 } from "../gen/publira/platform/v1/storage_pb.js";

@@ -231,13 +231,18 @@ var _ Accounts = PlatformAccounts{}
 
 func (PlatformAccounts) AccountLogKey() string { return "platform_user_id" }
 
+// NoPlatformPassword is the platform_users.password_hash of an operator without
+// a password: one who was just added, or who signs in through a provider alone.
+// The column takes no NULL, which the release before this one could not read.
+const NoPlatformPassword = ""
+
 // PlatformAccount is what the flows read of a platform_users row.
 func PlatformAccount(user dbmodels.PlatformUser) Account {
 	return Account{
 		ID:                 user.ID,
 		PublicID:           user.PublicID,
 		Email:              user.Email,
-		PasswordHash:       sql.NullString{String: user.PasswordHash, Valid: true},
+		PasswordHash:       sql.NullString{String: user.PasswordHash, Valid: user.PasswordHash != NoPlatformPassword},
 		CredentialsVersion: user.CredentialsVersion,
 	}
 }

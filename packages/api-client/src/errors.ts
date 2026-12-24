@@ -49,6 +49,7 @@ export const RPC_ERROR_REASON = {
   exportTooLarge: "EXPORT_TOO_LARGE",
   googlePlaySubscriptionsOutstanding: "GOOGLE_PLAY_SUBSCRIPTIONS_OUTSTANDING",
   identityLinkedToAnotherAccount: "IDENTITY_LINKED_TO_ANOTHER_ACCOUNT",
+  identityNotLinked: "IDENTITY_NOT_LINKED",
   invitationCanceled: "INVITATION_CANCELED",
   labelHasSeries: "LABEL_HAS_SERIES",
   labelInPromotionCode: "LABEL_IN_PROMOTION_CODE",
