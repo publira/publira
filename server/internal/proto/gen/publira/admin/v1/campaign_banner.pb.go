@@ -359,7 +359,7 @@ type CreateCampaignBannerRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	// Required. A path that starts with a single "/", or an absolute http:// or
-	// https:// URL, of at most 2048 characters.
+	// https:// URL without user info, of at most 2048 characters.
 	LinkUrl string `protobuf:"bytes,2,opt,name=link_url,json=linkUrl,proto3" json:"link_url,omitempty"`
 	// Required, RFC 3339 both. ends_at must be after starts_at and in the
 	// future; starts_at may be in the past, which shows the banner at once.

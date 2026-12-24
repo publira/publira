@@ -428,8 +428,10 @@ type AdminAnnouncement struct {
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// The title and body of the translation in the tenant's default locale, else
 	// the oldest.
-	Title     string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
-	Body      string `protobuf:"bytes,3,opt,name=body,proto3" json:"body,omitempty"`
+	Title string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Body  string `protobuf:"bytes,3,opt,name=body,proto3" json:"body,omitempty"`
+	// A path on the tenant's own site ("/series/…") or an absolute http(s) URL,
+	// or empty where the announcement links nowhere.
 	LinkUrl   string `protobuf:"bytes,4,opt,name=link_url,json=linkUrl,proto3" json:"link_url,omitempty"`
 	CreatedAt string `protobuf:"bytes,8,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	// Whether the site shows this announcement as a banner above every page.
@@ -821,8 +823,11 @@ type CreateAnnouncementRequest struct {
 	// the translation their last locale picks, so translations are sent together
 	// here rather than added afterwards.
 	Translations []*AnnouncementTranslation `protobuf:"bytes,9,rep,name=translations,proto3" json:"translations,omitempty"`
-	LinkUrl      string                     `protobuf:"bytes,4,opt,name=link_url,json=linkUrl,proto3" json:"link_url,omitempty"`
-	Pinned       bool                       `protobuf:"varint,7,opt,name=pinned,proto3" json:"pinned,omitempty"`
+	// Optional. A path that starts with a single "/", or an absolute http:// or
+	// https:// URL without user info, of at most 2048 characters. Anything else
+	// is invalid_argument on the field.
+	LinkUrl string `protobuf:"bytes,4,opt,name=link_url,json=linkUrl,proto3" json:"link_url,omitempty"`
+	Pinned  bool   `protobuf:"varint,7,opt,name=pinned,proto3" json:"pinned,omitempty"`
 	// RFC 3339 instant the banner stops at. Empty pins it until the console takes
 	// it down, and it is ignored when pinned is false.
 	PinnedUntil string `protobuf:"bytes,8,opt,name=pinned_until,json=pinnedUntil,proto3" json:"pinned_until,omitempty"`

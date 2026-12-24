@@ -4187,7 +4187,7 @@ type BookstoreLink struct {
 	// What the link's button says, which the tenant writes itself, such as the
 	// bookstore's name. 1 to 50 characters.
 	Label string `protobuf:"bytes,1,opt,name=label,proto3" json:"label,omitempty"`
-	// An https URL of at most 2048 characters.
+	// An https URL without user info, of at most 2048 characters.
 	Url           string `protobuf:"bytes,2,opt,name=url,proto3" json:"url,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

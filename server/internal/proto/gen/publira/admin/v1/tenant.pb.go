@@ -1791,7 +1791,8 @@ type TenantPurchaseSettings struct {
 	// Never SURFACE_AVAILABILITY_UNSPECIFIED on a read: a tenant that has chosen
 	// nothing sells on both surfaces.
 	PurchaseAvailability v1.SurfaceAvailability `protobuf:"varint,1,opt,name=purchase_availability,json=purchaseAvailability,proto3,enum=publira.types.v1.SurfaceAvailability" json:"purchase_availability,omitempty"`
-	// An https:// URL, or empty where the app has no listing in that store.
+	// An https:// URL without user info, of at most 2048 characters, or empty
+	// where the app has no listing in that store.
 	AppStoreUrl   string `protobuf:"bytes,2,opt,name=app_store_url,json=appStoreUrl,proto3" json:"app_store_url,omitempty"`
 	GooglePlayUrl string `protobuf:"bytes,3,opt,name=google_play_url,json=googlePlayUrl,proto3" json:"google_play_url,omitempty"`
 	// Always set on a read. On an update, unset leaves the tenant's tips as

@@ -298,7 +298,9 @@ export type UrlScheme = "http" | "https";
  * Whether `value` is an absolute URL in one of `schemes` with a host. It reads
  * the text as written, as the API does: `URL` alone would accept `https:/host`
  * by repairing it into an address the API then refuses. Whitespace and control
- * characters are refused, because a browser drops or rewrites them.
+ * characters are refused, because a browser drops or rewrites them, and so is
+ * user info: `https://shop.example@evil.example/` reads as one host and opens
+ * another.
  */
 const isAbsoluteUrl = (
   value: string,
@@ -308,22 +310,25 @@ const isAbsoluteUrl = (
     return false;
   }
 
-  const lower = value.toLowerCase();
-
-  if (!schemes.some((scheme) => lower.startsWith(`${scheme}://`))) {
+  if (!schemes.some((scheme) => value.startsWith(`${scheme}://`))) {
     return false;
   }
 
-  return URL.canParse(value) && new URL(value).host !== "";
+  if (!URL.canParse(value)) {
+    return false;
+  }
+
+  const { host, password, username } = new URL(value);
+
+  return host !== "" && username === "" && password === "";
 };
 
 /**
  * Whether `value` is a link the tenant's site can open: a path on that site,
  * or an absolute http(s) URL. A path has to stay on the site once a browser
  * reads it, so `//host`, `/\host`, and a path holding a tab or a line break
- * are refused, as the API refuses them for an announcement and a campaign
- * banner alike. A backslash anywhere before the query is refused too, as the
- * API's announcement check does, so one rule holds for both forms.
+ * are refused, and so is a backslash anywhere before the query, as the API
+ * refuses them.
  */
 export const isSiteLink = (value: string): boolean =>
   isSameOriginPath(value) || isAbsoluteUrl(value, ["https", "http"]);

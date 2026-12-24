@@ -65,7 +65,7 @@ message GetCampaignBannerResponse {
 message CreateCampaignBannerRequest {
   publira.types.v1.TenantContext tenant = 1;
   // Required. A path that starts with a single "/", or an absolute http:// or
-  // https:// URL, of at most 2048 characters.
+  // https:// URL without user info, of at most 2048 characters.
   string link_url = 2;
   // Required, RFC 3339 both. ends_at must be after starts_at and in the
   // future; starts_at may be in the past, which shows the banner at once.

@@ -323,6 +323,9 @@ export type AdminAnnouncement = Message<"publira.admin.v1.AdminAnnouncement"> & 
   body: string;
 
   /**
+   * A path on the tenant's own site ("/series/…") or an absolute http(s) URL,
+   * or empty where the announcement links nowhere.
+   *
    * @generated from field: string link_url = 4;
    */
   linkUrl: string;
@@ -537,6 +540,10 @@ export type CreateAnnouncementRequest = Message<"publira.admin.v1.CreateAnnounce
   translations: AnnouncementTranslation[];
 
   /**
+   * Optional. A path that starts with a single "/", or an absolute http:// or
+   * https:// URL without user info, of at most 2048 characters. Anything else
+   * is invalid_argument on the field.
+   *
    * @generated from field: string link_url = 4;
    */
   linkUrl: string;

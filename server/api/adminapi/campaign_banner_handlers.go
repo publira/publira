@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -19,6 +18,7 @@ import (
 	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/imageproc"
+	"github.com/publira/publira/server/internal/linkurl"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/publicid"
 	"github.com/publira/publira/server/internal/revalidate"
@@ -31,10 +31,6 @@ const (
 	// included. The console orders all of them on one screen, which is why no
 	// list of them is paged, and a reorder request carries the whole list.
 	maxCampaignBanners = 50
-
-	// maxCampaignBannerLinkRunes is what a browser keeps in its address bar,
-	// and what campaign_banners_link_url_check holds the column to.
-	maxCampaignBannerLinkRunes = 2048
 
 	// maxCampaignBannerAltTextRunes is what campaign_banners_alt_text_check
 	// holds the column to. A screen reader reads the whole of it every time
@@ -54,32 +50,15 @@ const (
 
 var errCampaignBannerLimit = errors.New("the tenant holds as many campaign banners as it may")
 
-// normalizeCampaignBannerLink reads the address a banner opens. A path stays a
-// path, so a banner keeps working on every host name the tenant's site is
-// served from; anything else has to be an absolute http(s) URL. A path that
-// starts with "//" or "/\" is refused, because a browser reads either as
-// another site.
+// normalizeCampaignBannerLink reads the address a banner opens, which every
+// banner has.
 func normalizeCampaignBannerLink(raw string) (string, error) {
 	link := strings.TrimSpace(raw)
 	if link == "" {
 		return "", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("link_url is required"), "link_url")
 	}
-	if utf8.RuneCountInString(link) > maxCampaignBannerLinkRunes {
-		return "", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, fmt.Errorf("link_url must be at most %d characters", maxCampaignBannerLinkRunes), "link_url")
-	}
-	invalid := rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("link_url must be a path starting with / or an http(s) URL"), "link_url")
-	parsed, err := url.Parse(link)
-	if err != nil {
-		return "", invalid
-	}
-	if strings.HasPrefix(link, "/") {
-		if strings.HasPrefix(link, "//") || strings.HasPrefix(link, `/\`) {
-			return "", invalid
-		}
-		return link, nil
-	}
-	if (parsed.Scheme != "https" && parsed.Scheme != "http") || parsed.Host == "" {
-		return "", invalid
+	if err := linkurl.CheckSite(link); err != nil {
+		return "", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, fmt.Errorf("link_url %w", err), "link_url")
 	}
 	return link, nil
 }

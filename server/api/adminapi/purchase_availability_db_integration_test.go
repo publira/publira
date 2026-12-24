@@ -2,10 +2,12 @@ package adminapi
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"connectrpc.com/connect/v2"
 
+	"github.com/publira/publira/server/internal/linkurl"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
@@ -72,6 +74,7 @@ func TestDBTenantPurchaseSettingsAreStoredAndReadBack(t *testing.T) {
 		{PurchaseAvailability: purchaseWeb, AppStoreUrl: "http://apps.apple.com/app/id123456789"},
 		{PurchaseAvailability: purchaseWeb, GooglePlayUrl: "play.google.com/store/apps/details?id=com.example.reader"},
 		{PurchaseAvailability: purchaseWeb, AppStoreUrl: "https://apps.apple.com/app/my app"},
+		{PurchaseAvailability: purchaseWeb, GooglePlayUrl: "https://play.google.com/" + strings.Repeat("a", linkurl.MaxRunes)},
 		{PurchaseAvailability: publirattypesv1.SurfaceAvailability(99)},
 	} {
 		_, err := client.UpdateTenantPurchaseSettings(testutil.WithBearer(ctx, tenant.token()), &publiraadminv1.UpdateTenantPurchaseSettingsRequest{

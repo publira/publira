@@ -335,8 +335,8 @@ func (x *GetTenantCoinSettingsResponse) GetCurrency() string {
 // the tenant offers, each locale named once. coin_unit_amount and expiry_days
 // are zero or positive, expiry_days at most 36500. issuer_name is at most 200
 // code points, contact 500, notice 2000, and terms_url an absolute http or
-// https URL of at most 2048 bytes. Anything else is invalid_argument on the
-// field.
+// https URL without user info, of at most 2048 characters. Anything else is
+// invalid_argument on the field.
 //
 // While enabled is true, a name in the tenant's default locale,
 // coin_unit_amount, expiry_days, and every disclosure are required, and a

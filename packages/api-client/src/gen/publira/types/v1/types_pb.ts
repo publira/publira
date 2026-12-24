@@ -1875,7 +1875,7 @@ export type BookstoreLink = Message<"publira.types.v1.BookstoreLink"> & {
   label: string;
 
   /**
-   * An https URL of at most 2048 characters.
+   * An https URL without user info, of at most 2048 characters.
    *
    * @generated from field: string url = 2;
    */
