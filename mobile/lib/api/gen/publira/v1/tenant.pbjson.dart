@@ -253,6 +253,14 @@ const GetTenantResponse$json = {
       '6': '.publira.v1.TenantPaymentProvider',
       '10': 'paymentProviders'
     },
+    {
+      '1': 'microsoft_sign_in',
+      '3': 33,
+      '4': 1,
+      '5': 11,
+      '6': '.publira.v1.TenantMicrosoftSignIn',
+      '10': 'microsoftSignIn'
+    },
   ],
   '9': [
     {'1': 16, '2': 17},
@@ -291,8 +299,9 @@ final $typed_data.Uint8List getTenantResponseDescriptor = $convert.base64Decode(
     'ludm9pY2UYHiABKAsyIC5wdWJsaXJhLnYxLlRlbmFudEludm9pY2VEZXRhaWxzUgdpbnZvaWNl'
     'EjYKF2FjY2VwdHNfcHJvbW90aW9uX2NvZGVzGB8gASgIUhVhY2NlcHRzUHJvbW90aW9uQ29kZX'
     'MSTgoRcGF5bWVudF9wcm92aWRlcnMYICADKAsyIS5wdWJsaXJhLnYxLlRlbmFudFBheW1lbnRQ'
-    'cm92aWRlclIQcGF5bWVudFByb3ZpZGVyc0oECBAQEUoECBEQElIKdGVybXNfcGFnZVIMcHJpdm'
-    'FjeV9wYWdl');
+    'cm92aWRlclIQcGF5bWVudFByb3ZpZGVycxJNChFtaWNyb3NvZnRfc2lnbl9pbhghIAEoCzIhLn'
+    'B1YmxpcmEudjEuVGVuYW50TWljcm9zb2Z0U2lnbkluUg9taWNyb3NvZnRTaWduSW5KBAgQEBFK'
+    'BAgREBJSCnRlcm1zX3BhZ2VSDHByaXZhY3lfcGFnZQ==');
 
 @$core.Deprecated('Use tenantPaymentProviderDescriptor instead')
 const TenantPaymentProvider$json = {
@@ -368,6 +377,18 @@ const TenantGoogleSignIn$json = {
 final $typed_data.Uint8List tenantGoogleSignInDescriptor = $convert.base64Decode(
     'ChJUZW5hbnRHb29nbGVTaWduSW4SIgoNd2ViX2NsaWVudF9pZBgBIAEoCVILd2ViQ2xpZW50SW'
     'QSIgoNaW9zX2NsaWVudF9pZBgCIAEoCVILaW9zQ2xpZW50SWQ=');
+
+@$core.Deprecated('Use tenantMicrosoftSignInDescriptor instead')
+const TenantMicrosoftSignIn$json = {
+  '1': 'TenantMicrosoftSignIn',
+  '2': [
+    {'1': 'client_id', '3': 1, '4': 1, '5': 9, '10': 'clientId'},
+  ],
+};
+
+/// Descriptor for `TenantMicrosoftSignIn`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List tenantMicrosoftSignInDescriptor = $convert.base64Decode(
+    'ChVUZW5hbnRNaWNyb3NvZnRTaWduSW4SGwoJY2xpZW50X2lkGAEgASgJUghjbGllbnRJZA==');
 
 @$core.Deprecated('Use getTenantReaderIconPolicyRequestDescriptor instead')
 const GetTenantReaderIconPolicyRequest$json = {
@@ -791,6 +812,7 @@ const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>>
   '.publira.types.v1.TenantThemePalette': $0.TenantThemePalette$json,
   '.publira.v1.TenantInvoiceDetails': TenantInvoiceDetails$json,
   '.publira.v1.TenantPaymentProvider': TenantPaymentProvider$json,
+  '.publira.v1.TenantMicrosoftSignIn': TenantMicrosoftSignIn$json,
   '.publira.v1.GetTenantLegalPagesRequest': GetTenantLegalPagesRequest$json,
   '.publira.v1.GetTenantLegalPagesResponse': GetTenantLegalPagesResponse$json,
   '.publira.v1.TenantLegalPage': TenantLegalPage$json,

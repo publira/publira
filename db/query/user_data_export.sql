@@ -160,7 +160,7 @@ WHERE u.tenant_id = sqlc.arg('tenant_id')
     AND u.id = sqlc.arg('user_id');
 
 -- name: ListUserIdentitiesForDataExport :many
--- The Apple and Google accounts linked to sign in with. The refresh token is
+-- The provider accounts linked to sign in with. The refresh token is
 -- the install's credential with the provider, not the reader's.
 SELECT provider,
     email_at_link,

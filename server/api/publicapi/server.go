@@ -78,7 +78,7 @@ type apiServer struct {
 	stores storeClients
 	// search finds the hits of the catalog searches.
 	search catalogsearch.Backend
-	// idTokens verifies the ID tokens readers sign in with Apple and Google.
+	// idTokens verifies the ID tokens readers sign in with.
 	idTokens idTokenVerifier
 	// disposable answers whether an address's domain is on the disposable list
 	// the platform policy names, for a tenant that refuses those.

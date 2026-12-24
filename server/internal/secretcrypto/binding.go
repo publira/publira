@@ -22,6 +22,7 @@ const (
 	PurposeTenantSMTPPassword               Purpose = "tenant_smtp_config.password_encrypted"
 	PurposeAppStorePrivateKey               Purpose = "tenant_app_store_config.private_key_encrypted"
 	PurposeAppleSignInPrivateKey            Purpose = "tenant_apple_sign_in_config.private_key_encrypted"
+	PurposeMicrosoftSignInClientSecret      Purpose = "tenant_microsoft_sign_in_config.client_secret_encrypted"
 	PurposeFCMServiceAccount                Purpose = "tenant_fcm_config.service_account_json_encrypted"
 	PurposeGooglePlayServiceAccountKey      Purpose = "tenant_google_play_config.service_account_key_encrypted"
 	PurposeWebhookSecret                    Purpose = "tenant_webhook_endpoints.secret_encrypted"

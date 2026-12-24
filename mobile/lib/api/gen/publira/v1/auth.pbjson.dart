@@ -25,6 +25,7 @@ const IdentityProvider$json = {
     {'1': 'IDENTITY_PROVIDER_UNSPECIFIED', '2': 0},
     {'1': 'IDENTITY_PROVIDER_APPLE', '2': 1},
     {'1': 'IDENTITY_PROVIDER_GOOGLE', '2': 2},
+    {'1': 'IDENTITY_PROVIDER_MICROSOFT', '2': 3},
   ],
 };
 
@@ -32,7 +33,7 @@ const IdentityProvider$json = {
 final $typed_data.Uint8List identityProviderDescriptor = $convert.base64Decode(
     'ChBJZGVudGl0eVByb3ZpZGVyEiEKHUlERU5USVRZX1BST1ZJREVSX1VOU1BFQ0lGSUVEEAASGw'
     'oXSURFTlRJVFlfUFJPVklERVJfQVBQTEUQARIcChhJREVOVElUWV9QUk9WSURFUl9HT09HTEUQ'
-    'Ag==');
+    'AhIfChtJREVOVElUWV9QUk9WSURFUl9NSUNST1NPRlQQAw==');
 
 @$core.Deprecated('Use dataExportStateDescriptor instead')
 const DataExportState$json = {

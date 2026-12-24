@@ -26,13 +26,22 @@ import (
 const (
 	// AppleIssuer and GoogleIssuer are the iss of the ID tokens each provider
 	// issues. Google also issues tokens without the scheme.
-	AppleIssuer   = "https://appleid.apple.com"
-	GoogleIssuer  = "https://accounts.google.com"
+	AppleIssuer  = "https://appleid.apple.com"
+	GoogleIssuer = "https://accounts.google.com"
+	// MicrosoftIssuerTemplate is the iss of a Microsoft ID token once
+	// microsoftTenantPlaceholder is replaced with the token's tid. The keys
+	// Microsoft publishes for every directory name it as their issuer as it is.
+	MicrosoftIssuerTemplate    = "https://login.microsoftonline.com/" + microsoftTenantPlaceholder + "/v2.0"
+	microsoftTenantPlaceholder = "{tenantid}"
+
 	appleKeysURL  = "https://appleid.apple.com/auth/keys"
 	googleKeysURL = "https://www.googleapis.com/oauth2/v3/certs"
+	// microsoftKeysURL holds the keys of organizations' directories and of
+	// personal accounts alike.
+	microsoftKeysURL = "https://login.microsoftonline.com/common/discovery/v2.0/keys"
 
 	// keysLifetime is how long a fetched key set answers before it is fetched
-	// again. Both providers rotate keys over days and publish the next one
+	// again. The providers rotate keys over days and publish the next one
 	// ahead of using it.
 	keysLifetime = time.Hour
 	// keysRefetchInterval bounds how often the set is fetched, counted from
@@ -62,9 +71,12 @@ var (
 
 // Claims are what a verified ID token says about the account.
 type Claims struct {
-	Subject       string
-	Audience      string
-	Email         string
+	// Subject is the provider's stable id for the account: sub, and for
+	// Microsoft the tid and oid joined by a colon.
+	Subject  string
+	Audience string
+	Email    string
+	// EmailVerified reports whether the provider vouches for Email.
 	EmailVerified bool
 	Name          string
 	// AcceptedUntil is when the verifier stops accepting the token: its expiry
@@ -72,20 +84,22 @@ type Claims struct {
 	AcceptedUntil time.Time
 }
 
-// VerifierConfig builds a [Verifier]. The zero value reads Apple's and
-// Google's published keys.
+// VerifierConfig builds a [Verifier]. The zero value reads the keys the
+// providers publish.
 type VerifierConfig struct {
-	// AppleKeysURL and GoogleKeysURL replace the providers' key set URLs,
-	// which is how the tests serve their own keys.
-	AppleKeysURL  string
-	GoogleKeysURL string
-	HTTPClient    *http.Client
-	Now           func() time.Time
+	// The key set URLs replace the providers' own, which is how the tests
+	// serve their own keys.
+	AppleKeysURL     string
+	GoogleKeysURL    string
+	MicrosoftKeysURL string
+	HTTPClient       *http.Client
+	Now              func() time.Time
 }
 
-// VerifierConfigFromEnv reads PUBLIRA_SIGN_IN_APPLE_KEYS_URL and
-// PUBLIRA_SIGN_IN_GOOGLE_KEYS_URL, which the E2E stack points at a key set it
-// signs its own tokens with. An unset variable keeps the provider's.
+// VerifierConfigFromEnv reads PUBLIRA_SIGN_IN_APPLE_KEYS_URL,
+// PUBLIRA_SIGN_IN_GOOGLE_KEYS_URL, and PUBLIRA_SIGN_IN_MICROSOFT_KEYS_URL,
+// which point at a key set a test stack signs its own tokens with. An unset
+// variable keeps the provider's.
 func VerifierConfigFromEnv() (VerifierConfig, error) {
 	apple, err := keysURLFromEnv("PUBLIRA_SIGN_IN_APPLE_KEYS_URL")
 	if err != nil {
@@ -95,7 +109,11 @@ func VerifierConfigFromEnv() (VerifierConfig, error) {
 	if err != nil {
 		return VerifierConfig{}, err
 	}
-	return VerifierConfig{AppleKeysURL: apple, GoogleKeysURL: google}, nil
+	microsoft, err := keysURLFromEnv("PUBLIRA_SIGN_IN_MICROSOFT_KEYS_URL")
+	if err != nil {
+		return VerifierConfig{}, err
+	}
+	return VerifierConfig{AppleKeysURL: apple, GoogleKeysURL: google, MicrosoftKeysURL: microsoft}, nil
 }
 
 func keysURLFromEnv(name string) (string, error) {
@@ -127,8 +145,9 @@ func NewVerifier(cfg VerifierConfig) *Verifier {
 	}
 	return &Verifier{
 		sets: map[string]*keySet{
-			ProviderApple:  {url: stringOr(cfg.AppleKeysURL, appleKeysURL), http: httpClient, now: now},
-			ProviderGoogle: {url: stringOr(cfg.GoogleKeysURL, googleKeysURL), http: httpClient, now: now},
+			ProviderApple:     {url: stringOr(cfg.AppleKeysURL, appleKeysURL), http: httpClient, now: now},
+			ProviderGoogle:    {url: stringOr(cfg.GoogleKeysURL, googleKeysURL), http: httpClient, now: now},
+			ProviderMicrosoft: {url: stringOr(cfg.MicrosoftKeysURL, microsoftKeysURL), http: httpClient, now: now},
 		},
 		now: now,
 	}
@@ -146,14 +165,17 @@ func (v *Verifier) Verify(ctx context.Context, provider, rawToken string, audien
 	}
 
 	var claims idTokenClaims
+	var keyIssuer string
 	var keysErr error
 	_, err := jwt.ParseWithClaims(rawToken, &claims, func(token *jwt.Token) (any, error) {
 		kid, _ := token.Header["kid"].(string)
 		key, err := set.key(ctx, kid)
 		if err != nil {
 			keysErr = err
+			return nil, err
 		}
-		return key, err
+		keyIssuer = key.issuer
+		return key.public, nil
 	},
 		jwt.WithValidMethods([]string{jwt.SigningMethodRS256.Alg()}),
 		jwt.WithExpirationRequired(),
@@ -168,12 +190,9 @@ func (v *Verifier) Verify(ctx context.Context, provider, rawToken string, audien
 		return Claims{}, fmt.Errorf("%w: %w", ErrInvalidToken, err)
 	}
 
-	issuers := googleIssuers
-	if provider == ProviderApple {
-		issuers = []string{AppleIssuer}
-	}
-	if !slices.Contains(issuers, claims.Issuer) {
-		return Claims{}, fmt.Errorf("%w: issuer %q", ErrInvalidToken, claims.Issuer)
+	account, err := claims.account(provider, keyIssuer)
+	if err != nil {
+		return Claims{}, err
 	}
 	audience := ""
 	for _, aud := range claims.Audience {
@@ -185,19 +204,65 @@ func (v *Verifier) Verify(ctx context.Context, provider, rawToken string, audien
 	if audience == "" {
 		return Claims{}, fmt.Errorf("%w: audience %v", ErrInvalidToken, []string(claims.Audience))
 	}
-	if strings.TrimSpace(claims.Subject) == "" {
-		return Claims{}, fmt.Errorf("%w: no subject", ErrInvalidToken)
-	}
 	if !nonceMatches(claims.Nonce, nonce) {
 		return Claims{}, fmt.Errorf("%w: nonce", ErrInvalidToken)
 	}
 	return Claims{
-		Subject:       claims.Subject,
+		Subject:       account.subject,
 		Audience:      audience,
 		Email:         strings.TrimSpace(claims.Email),
-		EmailVerified: bool(claims.EmailVerified),
+		EmailVerified: account.emailVerified,
 		Name:          strings.TrimSpace(claims.Name),
 		AcceptedUntil: claims.ExpiresAt.Add(clockLeeway),
+	}, nil
+}
+
+// tokenAccount is the account a token names, read the way its provider names
+// one.
+type tokenAccount struct {
+	subject       string
+	emailVerified bool
+}
+
+// account checks that provider issued the token and reads whose it is.
+// keyIssuer is the issuer the key that signed it is published for, which only
+// Microsoft states.
+func (c idTokenClaims) account(provider, keyIssuer string) (tokenAccount, error) {
+	if provider == ProviderMicrosoft {
+		return c.microsoftAccount(keyIssuer)
+	}
+	issuers := googleIssuers
+	if provider == ProviderApple {
+		issuers = []string{AppleIssuer}
+	}
+	if !slices.Contains(issuers, c.Issuer) {
+		return tokenAccount{}, fmt.Errorf("%w: issuer %q", ErrInvalidToken, c.Issuer)
+	}
+	if strings.TrimSpace(c.Subject) == "" {
+		return tokenAccount{}, fmt.Errorf("%w: no subject", ErrInvalidToken)
+	}
+	return tokenAccount{subject: c.Subject, emailVerified: bool(c.EmailVerified)}, nil
+}
+
+// microsoftAccount reads a token of any Microsoft directory. The directory is
+// the token's own claim, so its issuer has to be that directory's, and the key
+// that signed it has to be published for that issuer: some keys are for one
+// directory alone. The account is the tid and oid rather than the sub, which
+// is another one for each app registration.
+func (c idTokenClaims) microsoftAccount(keyIssuer string) (tokenAccount, error) {
+	tenantID, objectID := strings.ToLower(c.TenantID), strings.ToLower(c.ObjectID)
+	if !uuidPattern.MatchString(tenantID) || !uuidPattern.MatchString(objectID) {
+		return tokenAccount{}, fmt.Errorf("%w: tid %q and oid %q", ErrInvalidToken, c.TenantID, c.ObjectID)
+	}
+	if c.Issuer != strings.ReplaceAll(MicrosoftIssuerTemplate, microsoftTenantPlaceholder, c.TenantID) {
+		return tokenAccount{}, fmt.Errorf("%w: issuer %q for tid %q", ErrInvalidToken, c.Issuer, c.TenantID)
+	}
+	if strings.ReplaceAll(keyIssuer, microsoftTenantPlaceholder, c.TenantID) != c.Issuer {
+		return tokenAccount{}, fmt.Errorf("%w: issuer %q signed with a key of %q", ErrInvalidToken, c.Issuer, keyIssuer)
+	}
+	return tokenAccount{
+		subject:       tenantID + ":" + objectID,
+		emailVerified: bool(c.EmailDomainOwnerVerified),
 	}, nil
 }
 
@@ -224,10 +289,17 @@ type idTokenClaims struct {
 	Email         string       `json:"email"`
 	EmailVerified flexibleBool `json:"email_verified"`
 	Name          string       `json:"name"`
+	// TenantID, ObjectID, and EmailDomainOwnerVerified are Microsoft's. The
+	// last is the only claim that says Microsoft vouches for the email: a
+	// directory's administrator can write any address into an account.
+	TenantID                 string       `json:"tid"`
+	ObjectID                 string       `json:"oid"`
+	EmailDomainOwnerVerified flexibleBool `json:"xms_edov"`
 }
 
 // flexibleBool reads a claim Google sends as a boolean and Apple as the string
-// "true" or "false".
+// "true" or "false". Microsoft documents xms_edov as a boolean, and "1" and 1
+// are read as true as well.
 type flexibleBool bool
 
 func (b *flexibleBool) UnmarshalJSON(data []byte) error {
@@ -239,7 +311,9 @@ func (b *flexibleBool) UnmarshalJSON(data []byte) error {
 	case bool:
 		*b = flexibleBool(v)
 	case string:
-		*b = flexibleBool(v == "true")
+		*b = flexibleBool(v == "true" || v == "1")
+	case float64:
+		*b = flexibleBool(v == 1)
 	default:
 		*b = false
 	}
@@ -254,7 +328,7 @@ type keySet struct {
 	now  func() time.Time
 
 	mu        sync.Mutex
-	keys      map[string]*rsa.PublicKey
+	keys      map[string]*signingKey
 	fetchedAt time.Time
 	// attemptedAt is when the last fetch started, whether or not it
 	// succeeded, so that an endpoint that keeps failing is still asked at
@@ -265,6 +339,13 @@ type keySet struct {
 	inFlight *keyFetch
 }
 
+// signingKey is a published key with the issuer it is published for, empty
+// where the provider states none.
+type signingKey struct {
+	public *rsa.PublicKey
+	issuer string
+}
+
 // keyFetch is a fetch of the key set that every caller needing its result
 // waits for, instead of each making a request of its own.
 type keyFetch struct {
@@ -272,7 +353,7 @@ type keyFetch struct {
 	err  error
 }
 
-func (s *keySet) key(ctx context.Context, kid string) (*rsa.PublicKey, error) {
+func (s *keySet) key(ctx context.Context, kid string) (*signingKey, error) {
 	s.mu.Lock()
 	now := s.now()
 	key, known := s.keys[kid]
@@ -316,7 +397,7 @@ func (s *keySet) key(ctx context.Context, kid string) (*rsa.PublicKey, error) {
 	return keyOrError(kid, key, known, flight.err)
 }
 
-func keyOrError(kid string, key *rsa.PublicKey, known bool, fetchErr error) (*rsa.PublicKey, error) {
+func keyOrError(kid string, key *signingKey, known bool, fetchErr error) (*signingKey, error) {
 	if known {
 		return key, nil
 	}
@@ -337,7 +418,7 @@ func (s *keySet) refresh(ctx context.Context, flight *keyFetch) {
 	close(flight.done)
 }
 
-func (s *keySet) fetch(ctx context.Context) (map[string]*rsa.PublicKey, error) {
+func (s *keySet) fetch(ctx context.Context) (map[string]*signingKey, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.url, nil)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrKeysUnavailable, err)
@@ -352,16 +433,17 @@ func (s *keySet) fetch(ctx context.Context) (map[string]*rsa.PublicKey, error) {
 	}
 	var body struct {
 		Keys []struct {
-			Kty string `json:"kty"`
-			Kid string `json:"kid"`
-			N   string `json:"n"`
-			E   string `json:"e"`
+			Kty    string `json:"kty"`
+			Kid    string `json:"kid"`
+			N      string `json:"n"`
+			E      string `json:"e"`
+			Issuer string `json:"issuer"`
 		} `json:"keys"`
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, keysMaxBytes)).Decode(&body); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrKeysUnavailable, err)
 	}
-	keys := make(map[string]*rsa.PublicKey, len(body.Keys))
+	keys := make(map[string]*signingKey, len(body.Keys))
 	for _, jwk := range body.Keys {
 		if jwk.Kty != "RSA" {
 			continue
@@ -371,9 +453,12 @@ func (s *keySet) fetch(ctx context.Context) (map[string]*rsa.PublicKey, error) {
 		if errN != nil || errE != nil || len(e) == 0 || len(e) > 4 {
 			continue
 		}
-		keys[jwk.Kid] = &rsa.PublicKey{
-			N: new(big.Int).SetBytes(n),
-			E: int(new(big.Int).SetBytes(e).Int64()),
+		keys[jwk.Kid] = &signingKey{
+			public: &rsa.PublicKey{
+				N: new(big.Int).SetBytes(n),
+				E: int(new(big.Int).SetBytes(e).Int64()),
+			},
+			issuer: jwk.Issuer,
 		}
 	}
 	if len(keys) == 0 {

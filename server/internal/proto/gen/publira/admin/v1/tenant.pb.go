@@ -3434,17 +3434,101 @@ func (x *TenantGoogleSignInSettings) GetReady() bool {
 	return false
 }
 
+// Non-secret view of how readers sign in with Microsoft. The client secret
+// never appears here.
+type TenantMicrosoftSignInSettings struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Enabled bool                   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	// The application (client) ID of the Microsoft Entra app registration the
+	// storefront and the app sign in with. Not secret, and answered in lower
+	// case.
+	ClientId               string `protobuf:"bytes,2,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
+	ClientSecretConfigured bool   `protobuf:"varint,3,opt,name=client_secret_configured,json=clientSecretConfigured,proto3" json:"client_secret_configured,omitempty"`
+	// The end of the stored secret, masked. Empty when none is stored.
+	ClientSecretHint string `protobuf:"bytes,4,opt,name=client_secret_hint,json=clientSecretHint,proto3" json:"client_secret_hint,omitempty"`
+	// True when enabled and a client ID is stored.
+	Ready         bool `protobuf:"varint,5,opt,name=ready,proto3" json:"ready,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TenantMicrosoftSignInSettings) Reset() {
+	*x = TenantMicrosoftSignInSettings{}
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[63]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TenantMicrosoftSignInSettings) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TenantMicrosoftSignInSettings) ProtoMessage() {}
+
+func (x *TenantMicrosoftSignInSettings) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[63]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TenantMicrosoftSignInSettings.ProtoReflect.Descriptor instead.
+func (*TenantMicrosoftSignInSettings) Descriptor() ([]byte, []int) {
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{63}
+}
+
+func (x *TenantMicrosoftSignInSettings) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *TenantMicrosoftSignInSettings) GetClientId() string {
+	if x != nil {
+		return x.ClientId
+	}
+	return ""
+}
+
+func (x *TenantMicrosoftSignInSettings) GetClientSecretConfigured() bool {
+	if x != nil {
+		return x.ClientSecretConfigured
+	}
+	return false
+}
+
+func (x *TenantMicrosoftSignInSettings) GetClientSecretHint() string {
+	if x != nil {
+		return x.ClientSecretHint
+	}
+	return ""
+}
+
+func (x *TenantMicrosoftSignInSettings) GetReady() bool {
+	if x != nil {
+		return x.Ready
+	}
+	return false
+}
+
 type TenantSignInSettings struct {
-	state         protoimpl.MessageState      `protogen:"open.v1"`
-	Apple         *TenantAppleSignInSettings  `protobuf:"bytes,1,opt,name=apple,proto3" json:"apple,omitempty"`
-	Google        *TenantGoogleSignInSettings `protobuf:"bytes,2,opt,name=google,proto3" json:"google,omitempty"`
+	state         protoimpl.MessageState         `protogen:"open.v1"`
+	Apple         *TenantAppleSignInSettings     `protobuf:"bytes,1,opt,name=apple,proto3" json:"apple,omitempty"`
+	Google        *TenantGoogleSignInSettings    `protobuf:"bytes,2,opt,name=google,proto3" json:"google,omitempty"`
+	Microsoft     *TenantMicrosoftSignInSettings `protobuf:"bytes,3,opt,name=microsoft,proto3" json:"microsoft,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *TenantSignInSettings) Reset() {
 	*x = TenantSignInSettings{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[63]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3456,7 +3540,7 @@ func (x *TenantSignInSettings) String() string {
 func (*TenantSignInSettings) ProtoMessage() {}
 
 func (x *TenantSignInSettings) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[63]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3469,7 +3553,7 @@ func (x *TenantSignInSettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TenantSignInSettings.ProtoReflect.Descriptor instead.
 func (*TenantSignInSettings) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{63}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *TenantSignInSettings) GetApple() *TenantAppleSignInSettings {
@@ -3486,6 +3570,13 @@ func (x *TenantSignInSettings) GetGoogle() *TenantGoogleSignInSettings {
 	return nil
 }
 
+func (x *TenantSignInSettings) GetMicrosoft() *TenantMicrosoftSignInSettings {
+	if x != nil {
+		return x.Microsoft
+	}
+	return nil
+}
+
 type GetTenantSignInSettingsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Tenant        *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
@@ -3495,7 +3586,7 @@ type GetTenantSignInSettingsRequest struct {
 
 func (x *GetTenantSignInSettingsRequest) Reset() {
 	*x = GetTenantSignInSettingsRequest{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[64]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3507,7 +3598,7 @@ func (x *GetTenantSignInSettingsRequest) String() string {
 func (*GetTenantSignInSettingsRequest) ProtoMessage() {}
 
 func (x *GetTenantSignInSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[64]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3520,7 +3611,7 @@ func (x *GetTenantSignInSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTenantSignInSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetTenantSignInSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{64}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *GetTenantSignInSettingsRequest) GetTenant() *v1.TenantContext {
@@ -3539,7 +3630,7 @@ type GetTenantSignInSettingsResponse struct {
 
 func (x *GetTenantSignInSettingsResponse) Reset() {
 	*x = GetTenantSignInSettingsResponse{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[65]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3551,7 +3642,7 @@ func (x *GetTenantSignInSettingsResponse) String() string {
 func (*GetTenantSignInSettingsResponse) ProtoMessage() {}
 
 func (x *GetTenantSignInSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[65]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3564,7 +3655,7 @@ func (x *GetTenantSignInSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTenantSignInSettingsResponse.ProtoReflect.Descriptor instead.
 func (*GetTenantSignInSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{65}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *GetTenantSignInSettingsResponse) GetSettings() *TenantSignInSettings {
@@ -3593,7 +3684,7 @@ type AppleSignInSettingsUpdate struct {
 
 func (x *AppleSignInSettingsUpdate) Reset() {
 	*x = AppleSignInSettingsUpdate{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[66]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3605,7 +3696,7 @@ func (x *AppleSignInSettingsUpdate) String() string {
 func (*AppleSignInSettingsUpdate) ProtoMessage() {}
 
 func (x *AppleSignInSettingsUpdate) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[66]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3618,7 +3709,7 @@ func (x *AppleSignInSettingsUpdate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AppleSignInSettingsUpdate.ProtoReflect.Descriptor instead.
 func (*AppleSignInSettingsUpdate) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{66}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *AppleSignInSettingsUpdate) GetEnabled() bool {
@@ -3676,7 +3767,7 @@ type GoogleSignInSettingsUpdate struct {
 
 func (x *GoogleSignInSettingsUpdate) Reset() {
 	*x = GoogleSignInSettingsUpdate{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[67]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3688,7 +3779,7 @@ func (x *GoogleSignInSettingsUpdate) String() string {
 func (*GoogleSignInSettingsUpdate) ProtoMessage() {}
 
 func (x *GoogleSignInSettingsUpdate) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[67]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3701,7 +3792,7 @@ func (x *GoogleSignInSettingsUpdate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GoogleSignInSettingsUpdate.ProtoReflect.Descriptor instead.
 func (*GoogleSignInSettingsUpdate) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{67}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *GoogleSignInSettingsUpdate) GetEnabled() bool {
@@ -3725,21 +3816,97 @@ func (x *GoogleSignInSettingsUpdate) GetIosClientId() string {
 	return ""
 }
 
+type MicrosoftSignInSettingsUpdate struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Enabled bool                   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	// The application (client) ID, a UUID. Required while enabled; an empty
+	// value clears it. The registration may accept the accounts of any
+	// organization, with or without personal ones.
+	ClientId               string           `protobuf:"bytes,2,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
+	ClientSecretUpdateMode SecretUpdateMode `protobuf:"varint,3,opt,name=client_secret_update_mode,json=clientSecretUpdateMode,proto3,enum=publira.admin.v1.SecretUpdateMode" json:"client_secret_update_mode,omitempty"`
+	// The value of a client secret of the registration, not its secret ID.
+	// Optional: verifying an ID token does not need it.
+	ClientSecret  string `protobuf:"bytes,4,opt,name=client_secret,json=clientSecret,proto3" json:"client_secret,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MicrosoftSignInSettingsUpdate) Reset() {
+	*x = MicrosoftSignInSettingsUpdate{}
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[69]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MicrosoftSignInSettingsUpdate) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MicrosoftSignInSettingsUpdate) ProtoMessage() {}
+
+func (x *MicrosoftSignInSettingsUpdate) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[69]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MicrosoftSignInSettingsUpdate.ProtoReflect.Descriptor instead.
+func (*MicrosoftSignInSettingsUpdate) Descriptor() ([]byte, []int) {
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{69}
+}
+
+func (x *MicrosoftSignInSettingsUpdate) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *MicrosoftSignInSettingsUpdate) GetClientId() string {
+	if x != nil {
+		return x.ClientId
+	}
+	return ""
+}
+
+func (x *MicrosoftSignInSettingsUpdate) GetClientSecretUpdateMode() SecretUpdateMode {
+	if x != nil {
+		return x.ClientSecretUpdateMode
+	}
+	return SecretUpdateMode_SECRET_UPDATE_MODE_UNSPECIFIED
+}
+
+func (x *MicrosoftSignInSettingsUpdate) GetClientSecret() string {
+	if x != nil {
+		return x.ClientSecret
+	}
+	return ""
+}
+
 type UpdateTenantSignInSettingsRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
-	// Both providers are written, and an absent one is written disabled with its
-	// key left as it is. A malformed value, and an enabled provider missing what
-	// it needs, is invalid_argument.
-	Apple         *AppleSignInSettingsUpdate  `protobuf:"bytes,2,opt,name=apple,proto3" json:"apple,omitempty"`
-	Google        *GoogleSignInSettingsUpdate `protobuf:"bytes,3,opt,name=google,proto3" json:"google,omitempty"`
+	// Apple and Google are both written, and an absent one is written disabled
+	// with its key left as it is. A malformed value, and an enabled provider
+	// missing what it needs, is invalid_argument.
+	Apple  *AppleSignInSettingsUpdate  `protobuf:"bytes,2,opt,name=apple,proto3" json:"apple,omitempty"`
+	Google *GoogleSignInSettingsUpdate `protobuf:"bytes,3,opt,name=google,proto3" json:"google,omitempty"`
+	// Absent, it leaves the stored Microsoft settings as they are, which is what
+	// a client that does not know them sends.
+	Microsoft     *MicrosoftSignInSettingsUpdate `protobuf:"bytes,4,opt,name=microsoft,proto3" json:"microsoft,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UpdateTenantSignInSettingsRequest) Reset() {
 	*x = UpdateTenantSignInSettingsRequest{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[68]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3751,7 +3918,7 @@ func (x *UpdateTenantSignInSettingsRequest) String() string {
 func (*UpdateTenantSignInSettingsRequest) ProtoMessage() {}
 
 func (x *UpdateTenantSignInSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[68]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3764,7 +3931,7 @@ func (x *UpdateTenantSignInSettingsRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use UpdateTenantSignInSettingsRequest.ProtoReflect.Descriptor instead.
 func (*UpdateTenantSignInSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{68}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *UpdateTenantSignInSettingsRequest) GetTenant() *v1.TenantContext {
@@ -3788,6 +3955,13 @@ func (x *UpdateTenantSignInSettingsRequest) GetGoogle() *GoogleSignInSettingsUpd
 	return nil
 }
 
+func (x *UpdateTenantSignInSettingsRequest) GetMicrosoft() *MicrosoftSignInSettingsUpdate {
+	if x != nil {
+		return x.Microsoft
+	}
+	return nil
+}
+
 type UpdateTenantSignInSettingsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Settings      *TenantSignInSettings  `protobuf:"bytes,1,opt,name=settings,proto3" json:"settings,omitempty"`
@@ -3797,7 +3971,7 @@ type UpdateTenantSignInSettingsResponse struct {
 
 func (x *UpdateTenantSignInSettingsResponse) Reset() {
 	*x = UpdateTenantSignInSettingsResponse{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[69]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3809,7 +3983,7 @@ func (x *UpdateTenantSignInSettingsResponse) String() string {
 func (*UpdateTenantSignInSettingsResponse) ProtoMessage() {}
 
 func (x *UpdateTenantSignInSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[69]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3822,7 +3996,7 @@ func (x *UpdateTenantSignInSettingsResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use UpdateTenantSignInSettingsResponse.ProtoReflect.Descriptor instead.
 func (*UpdateTenantSignInSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{69}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *UpdateTenantSignInSettingsResponse) GetSettings() *TenantSignInSettings {
@@ -3847,7 +4021,7 @@ type TenantRetentionOverrides struct {
 
 func (x *TenantRetentionOverrides) Reset() {
 	*x = TenantRetentionOverrides{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[70]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3859,7 +4033,7 @@ func (x *TenantRetentionOverrides) String() string {
 func (*TenantRetentionOverrides) ProtoMessage() {}
 
 func (x *TenantRetentionOverrides) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[70]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3872,7 +4046,7 @@ func (x *TenantRetentionOverrides) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TenantRetentionOverrides.ProtoReflect.Descriptor instead.
 func (*TenantRetentionOverrides) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{70}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *TenantRetentionOverrides) GetWithdrawnCommentDays() int32 {
@@ -3912,7 +4086,7 @@ type GetTenantRetentionSettingsRequest struct {
 
 func (x *GetTenantRetentionSettingsRequest) Reset() {
 	*x = GetTenantRetentionSettingsRequest{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[71]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3924,7 +4098,7 @@ func (x *GetTenantRetentionSettingsRequest) String() string {
 func (*GetTenantRetentionSettingsRequest) ProtoMessage() {}
 
 func (x *GetTenantRetentionSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[71]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3937,7 +4111,7 @@ func (x *GetTenantRetentionSettingsRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use GetTenantRetentionSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetTenantRetentionSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{71}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *GetTenantRetentionSettingsRequest) GetTenant() *v1.TenantContext {
@@ -3965,7 +4139,7 @@ type GetTenantRetentionSettingsResponse struct {
 
 func (x *GetTenantRetentionSettingsResponse) Reset() {
 	*x = GetTenantRetentionSettingsResponse{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[72]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3977,7 +4151,7 @@ func (x *GetTenantRetentionSettingsResponse) String() string {
 func (*GetTenantRetentionSettingsResponse) ProtoMessage() {}
 
 func (x *GetTenantRetentionSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[72]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3990,7 +4164,7 @@ func (x *GetTenantRetentionSettingsResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use GetTenantRetentionSettingsResponse.ProtoReflect.Descriptor instead.
 func (*GetTenantRetentionSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{72}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *GetTenantRetentionSettingsResponse) GetOverrides() *TenantRetentionOverrides {
@@ -4039,7 +4213,7 @@ type UpdateTenantRetentionSettingsRequest struct {
 
 func (x *UpdateTenantRetentionSettingsRequest) Reset() {
 	*x = UpdateTenantRetentionSettingsRequest{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[73]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4051,7 +4225,7 @@ func (x *UpdateTenantRetentionSettingsRequest) String() string {
 func (*UpdateTenantRetentionSettingsRequest) ProtoMessage() {}
 
 func (x *UpdateTenantRetentionSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[73]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4064,7 +4238,7 @@ func (x *UpdateTenantRetentionSettingsRequest) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use UpdateTenantRetentionSettingsRequest.ProtoReflect.Descriptor instead.
 func (*UpdateTenantRetentionSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{73}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *UpdateTenantRetentionSettingsRequest) GetTenant() *v1.TenantContext {
@@ -4100,7 +4274,7 @@ type UpdateTenantRetentionSettingsResponse struct {
 
 func (x *UpdateTenantRetentionSettingsResponse) Reset() {
 	*x = UpdateTenantRetentionSettingsResponse{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[74]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4112,7 +4286,7 @@ func (x *UpdateTenantRetentionSettingsResponse) String() string {
 func (*UpdateTenantRetentionSettingsResponse) ProtoMessage() {}
 
 func (x *UpdateTenantRetentionSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[74]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4125,7 +4299,7 @@ func (x *UpdateTenantRetentionSettingsResponse) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use UpdateTenantRetentionSettingsResponse.ProtoReflect.Descriptor instead.
 func (*UpdateTenantRetentionSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{74}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *UpdateTenantRetentionSettingsResponse) GetOverrides() *TenantRetentionOverrides {
@@ -4172,7 +4346,7 @@ type TenantCommunityLimitOverrides struct {
 
 func (x *TenantCommunityLimitOverrides) Reset() {
 	*x = TenantCommunityLimitOverrides{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[75]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4184,7 +4358,7 @@ func (x *TenantCommunityLimitOverrides) String() string {
 func (*TenantCommunityLimitOverrides) ProtoMessage() {}
 
 func (x *TenantCommunityLimitOverrides) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[75]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4197,7 +4371,7 @@ func (x *TenantCommunityLimitOverrides) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TenantCommunityLimitOverrides.ProtoReflect.Descriptor instead.
 func (*TenantCommunityLimitOverrides) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{75}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *TenantCommunityLimitOverrides) GetCommentPost() *v11.MinuteDayLimit {
@@ -4265,7 +4439,7 @@ type GetTenantCommunityLimitSettingsRequest struct {
 
 func (x *GetTenantCommunityLimitSettingsRequest) Reset() {
 	*x = GetTenantCommunityLimitSettingsRequest{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[76]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4277,7 +4451,7 @@ func (x *GetTenantCommunityLimitSettingsRequest) String() string {
 func (*GetTenantCommunityLimitSettingsRequest) ProtoMessage() {}
 
 func (x *GetTenantCommunityLimitSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[76]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4290,7 +4464,7 @@ func (x *GetTenantCommunityLimitSettingsRequest) ProtoReflect() protoreflect.Mes
 
 // Deprecated: Use GetTenantCommunityLimitSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetTenantCommunityLimitSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{76}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *GetTenantCommunityLimitSettingsRequest) GetTenant() *v1.TenantContext {
@@ -4312,7 +4486,7 @@ type GetTenantCommunityLimitSettingsResponse struct {
 
 func (x *GetTenantCommunityLimitSettingsResponse) Reset() {
 	*x = GetTenantCommunityLimitSettingsResponse{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[77]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4324,7 +4498,7 @@ func (x *GetTenantCommunityLimitSettingsResponse) String() string {
 func (*GetTenantCommunityLimitSettingsResponse) ProtoMessage() {}
 
 func (x *GetTenantCommunityLimitSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[77]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4337,7 +4511,7 @@ func (x *GetTenantCommunityLimitSettingsResponse) ProtoReflect() protoreflect.Me
 
 // Deprecated: Use GetTenantCommunityLimitSettingsResponse.ProtoReflect.Descriptor instead.
 func (*GetTenantCommunityLimitSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{77}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *GetTenantCommunityLimitSettingsResponse) GetOverrides() *TenantCommunityLimitOverrides {
@@ -4379,7 +4553,7 @@ type UpdateTenantCommunityLimitSettingsRequest struct {
 
 func (x *UpdateTenantCommunityLimitSettingsRequest) Reset() {
 	*x = UpdateTenantCommunityLimitSettingsRequest{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[78]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4391,7 +4565,7 @@ func (x *UpdateTenantCommunityLimitSettingsRequest) String() string {
 func (*UpdateTenantCommunityLimitSettingsRequest) ProtoMessage() {}
 
 func (x *UpdateTenantCommunityLimitSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[78]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4404,7 +4578,7 @@ func (x *UpdateTenantCommunityLimitSettingsRequest) ProtoReflect() protoreflect.
 
 // Deprecated: Use UpdateTenantCommunityLimitSettingsRequest.ProtoReflect.Descriptor instead.
 func (*UpdateTenantCommunityLimitSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{78}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *UpdateTenantCommunityLimitSettingsRequest) GetTenant() *v1.TenantContext {
@@ -4440,7 +4614,7 @@ type UpdateTenantCommunityLimitSettingsResponse struct {
 
 func (x *UpdateTenantCommunityLimitSettingsResponse) Reset() {
 	*x = UpdateTenantCommunityLimitSettingsResponse{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[79]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4452,7 +4626,7 @@ func (x *UpdateTenantCommunityLimitSettingsResponse) String() string {
 func (*UpdateTenantCommunityLimitSettingsResponse) ProtoMessage() {}
 
 func (x *UpdateTenantCommunityLimitSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[79]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4465,7 +4639,7 @@ func (x *UpdateTenantCommunityLimitSettingsResponse) ProtoReflect() protoreflect
 
 // Deprecated: Use UpdateTenantCommunityLimitSettingsResponse.ProtoReflect.Descriptor instead.
 func (*UpdateTenantCommunityLimitSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{79}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *UpdateTenantCommunityLimitSettingsResponse) GetOverrides() *TenantCommunityLimitOverrides {
@@ -4514,7 +4688,7 @@ type TenantEmailRejectionSettings struct {
 
 func (x *TenantEmailRejectionSettings) Reset() {
 	*x = TenantEmailRejectionSettings{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[80]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4526,7 +4700,7 @@ func (x *TenantEmailRejectionSettings) String() string {
 func (*TenantEmailRejectionSettings) ProtoMessage() {}
 
 func (x *TenantEmailRejectionSettings) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[80]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4539,7 +4713,7 @@ func (x *TenantEmailRejectionSettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TenantEmailRejectionSettings.ProtoReflect.Descriptor instead.
 func (*TenantEmailRejectionSettings) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{80}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *TenantEmailRejectionSettings) GetRejectDisposableDomains() bool {
@@ -4565,7 +4739,7 @@ type GetTenantEmailRejectionSettingsRequest struct {
 
 func (x *GetTenantEmailRejectionSettingsRequest) Reset() {
 	*x = GetTenantEmailRejectionSettingsRequest{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[81]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4577,7 +4751,7 @@ func (x *GetTenantEmailRejectionSettingsRequest) String() string {
 func (*GetTenantEmailRejectionSettingsRequest) ProtoMessage() {}
 
 func (x *GetTenantEmailRejectionSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[81]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4590,7 +4764,7 @@ func (x *GetTenantEmailRejectionSettingsRequest) ProtoReflect() protoreflect.Mes
 
 // Deprecated: Use GetTenantEmailRejectionSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetTenantEmailRejectionSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{81}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *GetTenantEmailRejectionSettingsRequest) GetTenant() *v1.TenantContext {
@@ -4615,7 +4789,7 @@ type GetTenantEmailRejectionSettingsResponse struct {
 
 func (x *GetTenantEmailRejectionSettingsResponse) Reset() {
 	*x = GetTenantEmailRejectionSettingsResponse{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[82]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4627,7 +4801,7 @@ func (x *GetTenantEmailRejectionSettingsResponse) String() string {
 func (*GetTenantEmailRejectionSettingsResponse) ProtoMessage() {}
 
 func (x *GetTenantEmailRejectionSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[82]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4640,7 +4814,7 @@ func (x *GetTenantEmailRejectionSettingsResponse) ProtoReflect() protoreflect.Me
 
 // Deprecated: Use GetTenantEmailRejectionSettingsResponse.ProtoReflect.Descriptor instead.
 func (*GetTenantEmailRejectionSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{82}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *GetTenantEmailRejectionSettingsResponse) GetSettings() *TenantEmailRejectionSettings {
@@ -4684,7 +4858,7 @@ type UpdateTenantEmailRejectionSettingsRequest struct {
 
 func (x *UpdateTenantEmailRejectionSettingsRequest) Reset() {
 	*x = UpdateTenantEmailRejectionSettingsRequest{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[83]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4696,7 +4870,7 @@ func (x *UpdateTenantEmailRejectionSettingsRequest) String() string {
 func (*UpdateTenantEmailRejectionSettingsRequest) ProtoMessage() {}
 
 func (x *UpdateTenantEmailRejectionSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[83]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4709,7 +4883,7 @@ func (x *UpdateTenantEmailRejectionSettingsRequest) ProtoReflect() protoreflect.
 
 // Deprecated: Use UpdateTenantEmailRejectionSettingsRequest.ProtoReflect.Descriptor instead.
 func (*UpdateTenantEmailRejectionSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{83}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *UpdateTenantEmailRejectionSettingsRequest) GetTenant() *v1.TenantContext {
@@ -4744,7 +4918,7 @@ type UpdateTenantEmailRejectionSettingsResponse struct {
 
 func (x *UpdateTenantEmailRejectionSettingsResponse) Reset() {
 	*x = UpdateTenantEmailRejectionSettingsResponse{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[84]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4756,7 +4930,7 @@ func (x *UpdateTenantEmailRejectionSettingsResponse) String() string {
 func (*UpdateTenantEmailRejectionSettingsResponse) ProtoMessage() {}
 
 func (x *UpdateTenantEmailRejectionSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[84]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4769,7 +4943,7 @@ func (x *UpdateTenantEmailRejectionSettingsResponse) ProtoReflect() protoreflect
 
 // Deprecated: Use UpdateTenantEmailRejectionSettingsResponse.ProtoReflect.Descriptor instead.
 func (*UpdateTenantEmailRejectionSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{84}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *UpdateTenantEmailRejectionSettingsResponse) GetSettings() *TenantEmailRejectionSettings {
@@ -4832,7 +5006,7 @@ type TenantAnalyticsSettings struct {
 
 func (x *TenantAnalyticsSettings) Reset() {
 	*x = TenantAnalyticsSettings{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[85]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4844,7 +5018,7 @@ func (x *TenantAnalyticsSettings) String() string {
 func (*TenantAnalyticsSettings) ProtoMessage() {}
 
 func (x *TenantAnalyticsSettings) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[85]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4857,7 +5031,7 @@ func (x *TenantAnalyticsSettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TenantAnalyticsSettings.ProtoReflect.Descriptor instead.
 func (*TenantAnalyticsSettings) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{85}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *TenantAnalyticsSettings) GetGa4MeasurementId() string {
@@ -4918,7 +5092,7 @@ type GetTenantAnalyticsSettingsRequest struct {
 
 func (x *GetTenantAnalyticsSettingsRequest) Reset() {
 	*x = GetTenantAnalyticsSettingsRequest{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[86]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4930,7 +5104,7 @@ func (x *GetTenantAnalyticsSettingsRequest) String() string {
 func (*GetTenantAnalyticsSettingsRequest) ProtoMessage() {}
 
 func (x *GetTenantAnalyticsSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[86]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4943,7 +5117,7 @@ func (x *GetTenantAnalyticsSettingsRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use GetTenantAnalyticsSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetTenantAnalyticsSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{86}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{88}
 }
 
 func (x *GetTenantAnalyticsSettingsRequest) GetTenant() *v1.TenantContext {
@@ -4962,7 +5136,7 @@ type GetTenantAnalyticsSettingsResponse struct {
 
 func (x *GetTenantAnalyticsSettingsResponse) Reset() {
 	*x = GetTenantAnalyticsSettingsResponse{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[87]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4974,7 +5148,7 @@ func (x *GetTenantAnalyticsSettingsResponse) String() string {
 func (*GetTenantAnalyticsSettingsResponse) ProtoMessage() {}
 
 func (x *GetTenantAnalyticsSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[87]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4987,7 +5161,7 @@ func (x *GetTenantAnalyticsSettingsResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use GetTenantAnalyticsSettingsResponse.ProtoReflect.Descriptor instead.
 func (*GetTenantAnalyticsSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{87}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{89}
 }
 
 func (x *GetTenantAnalyticsSettingsResponse) GetSettings() *TenantAnalyticsSettings {
@@ -5017,7 +5191,7 @@ type UpdateTenantAnalyticsSettingsRequest struct {
 
 func (x *UpdateTenantAnalyticsSettingsRequest) Reset() {
 	*x = UpdateTenantAnalyticsSettingsRequest{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[88]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5029,7 +5203,7 @@ func (x *UpdateTenantAnalyticsSettingsRequest) String() string {
 func (*UpdateTenantAnalyticsSettingsRequest) ProtoMessage() {}
 
 func (x *UpdateTenantAnalyticsSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[88]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5042,7 +5216,7 @@ func (x *UpdateTenantAnalyticsSettingsRequest) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use UpdateTenantAnalyticsSettingsRequest.ProtoReflect.Descriptor instead.
 func (*UpdateTenantAnalyticsSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{88}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{90}
 }
 
 func (x *UpdateTenantAnalyticsSettingsRequest) GetTenant() *v1.TenantContext {
@@ -5075,7 +5249,7 @@ type UpdateTenantAnalyticsSettingsResponse struct {
 
 func (x *UpdateTenantAnalyticsSettingsResponse) Reset() {
 	*x = UpdateTenantAnalyticsSettingsResponse{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[89]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[91]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5087,7 +5261,7 @@ func (x *UpdateTenantAnalyticsSettingsResponse) String() string {
 func (*UpdateTenantAnalyticsSettingsResponse) ProtoMessage() {}
 
 func (x *UpdateTenantAnalyticsSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[89]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[91]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5100,7 +5274,7 @@ func (x *UpdateTenantAnalyticsSettingsResponse) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use UpdateTenantAnalyticsSettingsResponse.ProtoReflect.Descriptor instead.
 func (*UpdateTenantAnalyticsSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{89}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{91}
 }
 
 func (x *UpdateTenantAnalyticsSettingsResponse) GetSettings() *TenantAnalyticsSettings {
@@ -5126,7 +5300,7 @@ type TenantSiteVerification struct {
 
 func (x *TenantSiteVerification) Reset() {
 	*x = TenantSiteVerification{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[90]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[92]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5138,7 +5312,7 @@ func (x *TenantSiteVerification) String() string {
 func (*TenantSiteVerification) ProtoMessage() {}
 
 func (x *TenantSiteVerification) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[90]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[92]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5151,7 +5325,7 @@ func (x *TenantSiteVerification) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TenantSiteVerification.ProtoReflect.Descriptor instead.
 func (*TenantSiteVerification) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{90}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{92}
 }
 
 func (x *TenantSiteVerification) GetGoogleSiteVerification() string {
@@ -5177,7 +5351,7 @@ type GetTenantSiteVerificationRequest struct {
 
 func (x *GetTenantSiteVerificationRequest) Reset() {
 	*x = GetTenantSiteVerificationRequest{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[91]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[93]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5189,7 +5363,7 @@ func (x *GetTenantSiteVerificationRequest) String() string {
 func (*GetTenantSiteVerificationRequest) ProtoMessage() {}
 
 func (x *GetTenantSiteVerificationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[91]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[93]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5202,7 +5376,7 @@ func (x *GetTenantSiteVerificationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTenantSiteVerificationRequest.ProtoReflect.Descriptor instead.
 func (*GetTenantSiteVerificationRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{91}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{93}
 }
 
 func (x *GetTenantSiteVerificationRequest) GetTenant() *v1.TenantContext {
@@ -5221,7 +5395,7 @@ type GetTenantSiteVerificationResponse struct {
 
 func (x *GetTenantSiteVerificationResponse) Reset() {
 	*x = GetTenantSiteVerificationResponse{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[92]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[94]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5233,7 +5407,7 @@ func (x *GetTenantSiteVerificationResponse) String() string {
 func (*GetTenantSiteVerificationResponse) ProtoMessage() {}
 
 func (x *GetTenantSiteVerificationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[92]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[94]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5246,7 +5420,7 @@ func (x *GetTenantSiteVerificationResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use GetTenantSiteVerificationResponse.ProtoReflect.Descriptor instead.
 func (*GetTenantSiteVerificationResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{92}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{94}
 }
 
 func (x *GetTenantSiteVerificationResponse) GetSiteVerification() *TenantSiteVerification {
@@ -5270,7 +5444,7 @@ type UpdateTenantSiteVerificationRequest struct {
 
 func (x *UpdateTenantSiteVerificationRequest) Reset() {
 	*x = UpdateTenantSiteVerificationRequest{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[93]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[95]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5282,7 +5456,7 @@ func (x *UpdateTenantSiteVerificationRequest) String() string {
 func (*UpdateTenantSiteVerificationRequest) ProtoMessage() {}
 
 func (x *UpdateTenantSiteVerificationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[93]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[95]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5295,7 +5469,7 @@ func (x *UpdateTenantSiteVerificationRequest) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use UpdateTenantSiteVerificationRequest.ProtoReflect.Descriptor instead.
 func (*UpdateTenantSiteVerificationRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{93}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{95}
 }
 
 func (x *UpdateTenantSiteVerificationRequest) GetTenant() *v1.TenantContext {
@@ -5321,7 +5495,7 @@ type UpdateTenantSiteVerificationResponse struct {
 
 func (x *UpdateTenantSiteVerificationResponse) Reset() {
 	*x = UpdateTenantSiteVerificationResponse{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[94]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[96]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5333,7 +5507,7 @@ func (x *UpdateTenantSiteVerificationResponse) String() string {
 func (*UpdateTenantSiteVerificationResponse) ProtoMessage() {}
 
 func (x *UpdateTenantSiteVerificationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[94]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[96]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5346,7 +5520,7 @@ func (x *UpdateTenantSiteVerificationResponse) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use UpdateTenantSiteVerificationResponse.ProtoReflect.Descriptor instead.
 func (*UpdateTenantSiteVerificationResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{94}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{96}
 }
 
 func (x *UpdateTenantSiteVerificationResponse) GetSiteVerification() *TenantSiteVerification {
@@ -5374,7 +5548,7 @@ type KnownCrawler struct {
 
 func (x *KnownCrawler) Reset() {
 	*x = KnownCrawler{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[95]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[97]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5386,7 +5560,7 @@ func (x *KnownCrawler) String() string {
 func (*KnownCrawler) ProtoMessage() {}
 
 func (x *KnownCrawler) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[95]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[97]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5399,7 +5573,7 @@ func (x *KnownCrawler) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KnownCrawler.ProtoReflect.Descriptor instead.
 func (*KnownCrawler) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{95}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{97}
 }
 
 func (x *KnownCrawler) GetUserAgent() string {
@@ -5440,7 +5614,7 @@ type TenantCrawlerSettings struct {
 
 func (x *TenantCrawlerSettings) Reset() {
 	*x = TenantCrawlerSettings{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[96]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[98]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5452,7 +5626,7 @@ func (x *TenantCrawlerSettings) String() string {
 func (*TenantCrawlerSettings) ProtoMessage() {}
 
 func (x *TenantCrawlerSettings) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[96]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[98]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5465,7 +5639,7 @@ func (x *TenantCrawlerSettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TenantCrawlerSettings.ProtoReflect.Descriptor instead.
 func (*TenantCrawlerSettings) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{96}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{98}
 }
 
 func (x *TenantCrawlerSettings) GetExcludedUserAgents() []string {
@@ -5491,7 +5665,7 @@ type GetTenantCrawlerSettingsRequest struct {
 
 func (x *GetTenantCrawlerSettingsRequest) Reset() {
 	*x = GetTenantCrawlerSettingsRequest{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[97]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[99]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5503,7 +5677,7 @@ func (x *GetTenantCrawlerSettingsRequest) String() string {
 func (*GetTenantCrawlerSettingsRequest) ProtoMessage() {}
 
 func (x *GetTenantCrawlerSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[97]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[99]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5516,7 +5690,7 @@ func (x *GetTenantCrawlerSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTenantCrawlerSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetTenantCrawlerSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{97}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{99}
 }
 
 func (x *GetTenantCrawlerSettingsRequest) GetTenant() *v1.TenantContext {
@@ -5540,7 +5714,7 @@ type GetTenantCrawlerSettingsResponse struct {
 
 func (x *GetTenantCrawlerSettingsResponse) Reset() {
 	*x = GetTenantCrawlerSettingsResponse{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[98]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[100]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5552,7 +5726,7 @@ func (x *GetTenantCrawlerSettingsResponse) String() string {
 func (*GetTenantCrawlerSettingsResponse) ProtoMessage() {}
 
 func (x *GetTenantCrawlerSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[98]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[100]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5565,7 +5739,7 @@ func (x *GetTenantCrawlerSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTenantCrawlerSettingsResponse.ProtoReflect.Descriptor instead.
 func (*GetTenantCrawlerSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{98}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{100}
 }
 
 func (x *GetTenantCrawlerSettingsResponse) GetSettings() *TenantCrawlerSettings {
@@ -5614,7 +5788,7 @@ type UpdateTenantCrawlerSettingsRequest struct {
 
 func (x *UpdateTenantCrawlerSettingsRequest) Reset() {
 	*x = UpdateTenantCrawlerSettingsRequest{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[99]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[101]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5626,7 +5800,7 @@ func (x *UpdateTenantCrawlerSettingsRequest) String() string {
 func (*UpdateTenantCrawlerSettingsRequest) ProtoMessage() {}
 
 func (x *UpdateTenantCrawlerSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[99]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[101]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5639,7 +5813,7 @@ func (x *UpdateTenantCrawlerSettingsRequest) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use UpdateTenantCrawlerSettingsRequest.ProtoReflect.Descriptor instead.
 func (*UpdateTenantCrawlerSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{99}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{101}
 }
 
 func (x *UpdateTenantCrawlerSettingsRequest) GetTenant() *v1.TenantContext {
@@ -5673,7 +5847,7 @@ type UpdateTenantCrawlerSettingsResponse struct {
 
 func (x *UpdateTenantCrawlerSettingsResponse) Reset() {
 	*x = UpdateTenantCrawlerSettingsResponse{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[100]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[102]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5685,7 +5859,7 @@ func (x *UpdateTenantCrawlerSettingsResponse) String() string {
 func (*UpdateTenantCrawlerSettingsResponse) ProtoMessage() {}
 
 func (x *UpdateTenantCrawlerSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[100]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[102]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5698,7 +5872,7 @@ func (x *UpdateTenantCrawlerSettingsResponse) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use UpdateTenantCrawlerSettingsResponse.ProtoReflect.Descriptor instead.
 func (*UpdateTenantCrawlerSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{100}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{102}
 }
 
 func (x *UpdateTenantCrawlerSettingsResponse) GetSettings() *TenantCrawlerSettings {
@@ -5735,7 +5909,7 @@ type TenantSignUpSettings struct {
 
 func (x *TenantSignUpSettings) Reset() {
 	*x = TenantSignUpSettings{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[101]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[103]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5747,7 +5921,7 @@ func (x *TenantSignUpSettings) String() string {
 func (*TenantSignUpSettings) ProtoMessage() {}
 
 func (x *TenantSignUpSettings) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[101]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[103]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5760,7 +5934,7 @@ func (x *TenantSignUpSettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TenantSignUpSettings.ProtoReflect.Descriptor instead.
 func (*TenantSignUpSettings) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{101}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{103}
 }
 
 func (x *TenantSignUpSettings) GetSignUpOpen() bool {
@@ -5786,7 +5960,7 @@ type GetTenantSignUpSettingsRequest struct {
 
 func (x *GetTenantSignUpSettingsRequest) Reset() {
 	*x = GetTenantSignUpSettingsRequest{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[102]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[104]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5798,7 +5972,7 @@ func (x *GetTenantSignUpSettingsRequest) String() string {
 func (*GetTenantSignUpSettingsRequest) ProtoMessage() {}
 
 func (x *GetTenantSignUpSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[102]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[104]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5811,7 +5985,7 @@ func (x *GetTenantSignUpSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTenantSignUpSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetTenantSignUpSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{102}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{104}
 }
 
 func (x *GetTenantSignUpSettingsRequest) GetTenant() *v1.TenantContext {
@@ -5830,7 +6004,7 @@ type GetTenantSignUpSettingsResponse struct {
 
 func (x *GetTenantSignUpSettingsResponse) Reset() {
 	*x = GetTenantSignUpSettingsResponse{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[103]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[105]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5842,7 +6016,7 @@ func (x *GetTenantSignUpSettingsResponse) String() string {
 func (*GetTenantSignUpSettingsResponse) ProtoMessage() {}
 
 func (x *GetTenantSignUpSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[103]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[105]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5855,7 +6029,7 @@ func (x *GetTenantSignUpSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTenantSignUpSettingsResponse.ProtoReflect.Descriptor instead.
 func (*GetTenantSignUpSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{103}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{105}
 }
 
 func (x *GetTenantSignUpSettingsResponse) GetSettings() *TenantSignUpSettings {
@@ -5878,7 +6052,7 @@ type UpdateTenantSignUpSettingsRequest struct {
 
 func (x *UpdateTenantSignUpSettingsRequest) Reset() {
 	*x = UpdateTenantSignUpSettingsRequest{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[104]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[106]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5890,7 +6064,7 @@ func (x *UpdateTenantSignUpSettingsRequest) String() string {
 func (*UpdateTenantSignUpSettingsRequest) ProtoMessage() {}
 
 func (x *UpdateTenantSignUpSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[104]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[106]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5903,7 +6077,7 @@ func (x *UpdateTenantSignUpSettingsRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use UpdateTenantSignUpSettingsRequest.ProtoReflect.Descriptor instead.
 func (*UpdateTenantSignUpSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{104}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{106}
 }
 
 func (x *UpdateTenantSignUpSettingsRequest) GetTenant() *v1.TenantContext {
@@ -5929,7 +6103,7 @@ type UpdateTenantSignUpSettingsResponse struct {
 
 func (x *UpdateTenantSignUpSettingsResponse) Reset() {
 	*x = UpdateTenantSignUpSettingsResponse{}
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[105]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[107]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5941,7 +6115,7 @@ func (x *UpdateTenantSignUpSettingsResponse) String() string {
 func (*UpdateTenantSignUpSettingsResponse) ProtoMessage() {}
 
 func (x *UpdateTenantSignUpSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_admin_v1_tenant_proto_msgTypes[105]
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[107]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5954,7 +6128,7 @@ func (x *UpdateTenantSignUpSettingsResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use UpdateTenantSignUpSettingsResponse.ProtoReflect.Descriptor instead.
 func (*UpdateTenantSignUpSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{105}
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{107}
 }
 
 func (x *UpdateTenantSignUpSettingsResponse) GetSettings() *TenantSignUpSettings {
@@ -6154,10 +6328,17 @@ const file_publira_admin_v1_tenant_proto_rawDesc = "" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x12\"\n" +
 	"\rweb_client_id\x18\x02 \x01(\tR\vwebClientId\x12\"\n" +
 	"\rios_client_id\x18\x03 \x01(\tR\viosClientId\x12\x14\n" +
-	"\x05ready\x18\x04 \x01(\bR\x05ready\"\x9f\x01\n" +
+	"\x05ready\x18\x04 \x01(\bR\x05ready\"\xd4\x01\n" +
+	"\x1dTenantMicrosoftSignInSettings\x12\x18\n" +
+	"\aenabled\x18\x01 \x01(\bR\aenabled\x12\x1b\n" +
+	"\tclient_id\x18\x02 \x01(\tR\bclientId\x128\n" +
+	"\x18client_secret_configured\x18\x03 \x01(\bR\x16clientSecretConfigured\x12,\n" +
+	"\x12client_secret_hint\x18\x04 \x01(\tR\x10clientSecretHint\x12\x14\n" +
+	"\x05ready\x18\x05 \x01(\bR\x05ready\"\xee\x01\n" +
 	"\x14TenantSignInSettings\x12A\n" +
 	"\x05apple\x18\x01 \x01(\v2+.publira.admin.v1.TenantAppleSignInSettingsR\x05apple\x12D\n" +
-	"\x06google\x18\x02 \x01(\v2,.publira.admin.v1.TenantGoogleSignInSettingsR\x06google\"Y\n" +
+	"\x06google\x18\x02 \x01(\v2,.publira.admin.v1.TenantGoogleSignInSettingsR\x06google\x12M\n" +
+	"\tmicrosoft\x18\x03 \x01(\v2/.publira.admin.v1.TenantMicrosoftSignInSettingsR\tmicrosoft\"Y\n" +
 	"\x1eGetTenantSignInSettingsRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\"e\n" +
 	"\x1fGetTenantSignInSettingsResponse\x12B\n" +
@@ -6174,11 +6355,17 @@ const file_publira_admin_v1_tenant_proto_rawDesc = "" +
 	"\x1aGoogleSignInSettingsUpdate\x12\x18\n" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x12\"\n" +
 	"\rweb_client_id\x18\x02 \x01(\tR\vwebClientId\x12\"\n" +
-	"\rios_client_id\x18\x03 \x01(\tR\viosClientId\"\xe5\x01\n" +
+	"\rios_client_id\x18\x03 \x01(\tR\viosClientId\"\xda\x01\n" +
+	"\x1dMicrosoftSignInSettingsUpdate\x12\x18\n" +
+	"\aenabled\x18\x01 \x01(\bR\aenabled\x12\x1b\n" +
+	"\tclient_id\x18\x02 \x01(\tR\bclientId\x12]\n" +
+	"\x19client_secret_update_mode\x18\x03 \x01(\x0e2\".publira.admin.v1.SecretUpdateModeR\x16clientSecretUpdateMode\x12#\n" +
+	"\rclient_secret\x18\x04 \x01(\tR\fclientSecret\"\xb4\x02\n" +
 	"!UpdateTenantSignInSettingsRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12A\n" +
 	"\x05apple\x18\x02 \x01(\v2+.publira.admin.v1.AppleSignInSettingsUpdateR\x05apple\x12D\n" +
-	"\x06google\x18\x03 \x01(\v2,.publira.admin.v1.GoogleSignInSettingsUpdateR\x06google\"h\n" +
+	"\x06google\x18\x03 \x01(\v2,.publira.admin.v1.GoogleSignInSettingsUpdateR\x06google\x12M\n" +
+	"\tmicrosoft\x18\x04 \x01(\v2/.publira.admin.v1.MicrosoftSignInSettingsUpdateR\tmicrosoft\"h\n" +
 	"\"UpdateTenantSignInSettingsResponse\x12B\n" +
 	"\bsettings\x18\x01 \x01(\v2&.publira.admin.v1.TenantSignInSettingsR\bsettings\"\x85\x03\n" +
 	"\x18TenantRetentionOverrides\x129\n" +
@@ -6378,7 +6565,7 @@ func file_publira_admin_v1_tenant_proto_rawDescGZIP() []byte {
 }
 
 var file_publira_admin_v1_tenant_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_publira_admin_v1_tenant_proto_msgTypes = make([]protoimpl.MessageInfo, 106)
+var file_publira_admin_v1_tenant_proto_msgTypes = make([]protoimpl.MessageInfo, 108)
 var file_publira_admin_v1_tenant_proto_goTypes = []any{
 	(CrawlerPurpose)(0),                                // 0: publira.admin.v1.CrawlerPurpose
 	(*GetTenantTimezoneRequest)(nil),                   // 1: publira.admin.v1.GetTenantTimezoneRequest
@@ -6444,274 +6631,279 @@ var file_publira_admin_v1_tenant_proto_goTypes = []any{
 	(*UpdateTenantMobileAppAssociationResponse)(nil),   // 61: publira.admin.v1.UpdateTenantMobileAppAssociationResponse
 	(*TenantAppleSignInSettings)(nil),                  // 62: publira.admin.v1.TenantAppleSignInSettings
 	(*TenantGoogleSignInSettings)(nil),                 // 63: publira.admin.v1.TenantGoogleSignInSettings
-	(*TenantSignInSettings)(nil),                       // 64: publira.admin.v1.TenantSignInSettings
-	(*GetTenantSignInSettingsRequest)(nil),             // 65: publira.admin.v1.GetTenantSignInSettingsRequest
-	(*GetTenantSignInSettingsResponse)(nil),            // 66: publira.admin.v1.GetTenantSignInSettingsResponse
-	(*AppleSignInSettingsUpdate)(nil),                  // 67: publira.admin.v1.AppleSignInSettingsUpdate
-	(*GoogleSignInSettingsUpdate)(nil),                 // 68: publira.admin.v1.GoogleSignInSettingsUpdate
-	(*UpdateTenantSignInSettingsRequest)(nil),          // 69: publira.admin.v1.UpdateTenantSignInSettingsRequest
-	(*UpdateTenantSignInSettingsResponse)(nil),         // 70: publira.admin.v1.UpdateTenantSignInSettingsResponse
-	(*TenantRetentionOverrides)(nil),                   // 71: publira.admin.v1.TenantRetentionOverrides
-	(*GetTenantRetentionSettingsRequest)(nil),          // 72: publira.admin.v1.GetTenantRetentionSettingsRequest
-	(*GetTenantRetentionSettingsResponse)(nil),         // 73: publira.admin.v1.GetTenantRetentionSettingsResponse
-	(*UpdateTenantRetentionSettingsRequest)(nil),       // 74: publira.admin.v1.UpdateTenantRetentionSettingsRequest
-	(*UpdateTenantRetentionSettingsResponse)(nil),      // 75: publira.admin.v1.UpdateTenantRetentionSettingsResponse
-	(*TenantCommunityLimitOverrides)(nil),              // 76: publira.admin.v1.TenantCommunityLimitOverrides
-	(*GetTenantCommunityLimitSettingsRequest)(nil),     // 77: publira.admin.v1.GetTenantCommunityLimitSettingsRequest
-	(*GetTenantCommunityLimitSettingsResponse)(nil),    // 78: publira.admin.v1.GetTenantCommunityLimitSettingsResponse
-	(*UpdateTenantCommunityLimitSettingsRequest)(nil),  // 79: publira.admin.v1.UpdateTenantCommunityLimitSettingsRequest
-	(*UpdateTenantCommunityLimitSettingsResponse)(nil), // 80: publira.admin.v1.UpdateTenantCommunityLimitSettingsResponse
-	(*TenantEmailRejectionSettings)(nil),               // 81: publira.admin.v1.TenantEmailRejectionSettings
-	(*GetTenantEmailRejectionSettingsRequest)(nil),     // 82: publira.admin.v1.GetTenantEmailRejectionSettingsRequest
-	(*GetTenantEmailRejectionSettingsResponse)(nil),    // 83: publira.admin.v1.GetTenantEmailRejectionSettingsResponse
-	(*UpdateTenantEmailRejectionSettingsRequest)(nil),  // 84: publira.admin.v1.UpdateTenantEmailRejectionSettingsRequest
-	(*UpdateTenantEmailRejectionSettingsResponse)(nil), // 85: publira.admin.v1.UpdateTenantEmailRejectionSettingsResponse
-	(*TenantAnalyticsSettings)(nil),                    // 86: publira.admin.v1.TenantAnalyticsSettings
-	(*GetTenantAnalyticsSettingsRequest)(nil),          // 87: publira.admin.v1.GetTenantAnalyticsSettingsRequest
-	(*GetTenantAnalyticsSettingsResponse)(nil),         // 88: publira.admin.v1.GetTenantAnalyticsSettingsResponse
-	(*UpdateTenantAnalyticsSettingsRequest)(nil),       // 89: publira.admin.v1.UpdateTenantAnalyticsSettingsRequest
-	(*UpdateTenantAnalyticsSettingsResponse)(nil),      // 90: publira.admin.v1.UpdateTenantAnalyticsSettingsResponse
-	(*TenantSiteVerification)(nil),                     // 91: publira.admin.v1.TenantSiteVerification
-	(*GetTenantSiteVerificationRequest)(nil),           // 92: publira.admin.v1.GetTenantSiteVerificationRequest
-	(*GetTenantSiteVerificationResponse)(nil),          // 93: publira.admin.v1.GetTenantSiteVerificationResponse
-	(*UpdateTenantSiteVerificationRequest)(nil),        // 94: publira.admin.v1.UpdateTenantSiteVerificationRequest
-	(*UpdateTenantSiteVerificationResponse)(nil),       // 95: publira.admin.v1.UpdateTenantSiteVerificationResponse
-	(*KnownCrawler)(nil),                               // 96: publira.admin.v1.KnownCrawler
-	(*TenantCrawlerSettings)(nil),                      // 97: publira.admin.v1.TenantCrawlerSettings
-	(*GetTenantCrawlerSettingsRequest)(nil),            // 98: publira.admin.v1.GetTenantCrawlerSettingsRequest
-	(*GetTenantCrawlerSettingsResponse)(nil),           // 99: publira.admin.v1.GetTenantCrawlerSettingsResponse
-	(*UpdateTenantCrawlerSettingsRequest)(nil),         // 100: publira.admin.v1.UpdateTenantCrawlerSettingsRequest
-	(*UpdateTenantCrawlerSettingsResponse)(nil),        // 101: publira.admin.v1.UpdateTenantCrawlerSettingsResponse
-	(*TenantSignUpSettings)(nil),                       // 102: publira.admin.v1.TenantSignUpSettings
-	(*GetTenantSignUpSettingsRequest)(nil),             // 103: publira.admin.v1.GetTenantSignUpSettingsRequest
-	(*GetTenantSignUpSettingsResponse)(nil),            // 104: publira.admin.v1.GetTenantSignUpSettingsResponse
-	(*UpdateTenantSignUpSettingsRequest)(nil),          // 105: publira.admin.v1.UpdateTenantSignUpSettingsRequest
-	(*UpdateTenantSignUpSettingsResponse)(nil),         // 106: publira.admin.v1.UpdateTenantSignUpSettingsResponse
-	(*v1.TenantContext)(nil),                           // 107: publira.types.v1.TenantContext
-	(v1.CommentMode)(0),                                // 108: publira.types.v1.CommentMode
-	(v1.ReaderIconPolicy)(0),                           // 109: publira.types.v1.ReaderIconPolicy
-	(*v1.ReaderIconPreset)(nil),                        // 110: publira.types.v1.ReaderIconPreset
-	(*v1.ImageCropRect)(nil),                           // 111: publira.types.v1.ImageCropRect
-	(v1.AgeVerification)(0),                            // 112: publira.types.v1.AgeVerification
-	(v1.SurfaceAvailability)(0),                        // 113: publira.types.v1.SurfaceAvailability
-	(SecretUpdateMode)(0),                              // 114: publira.admin.v1.SecretUpdateMode
-	(*v1.RetentionPeriods)(nil),                        // 115: publira.types.v1.RetentionPeriods
-	(*v11.MinuteDayLimit)(nil),                         // 116: publira.platform.v1.MinuteDayLimit
-	(*v11.HourDayLimit)(nil),                           // 117: publira.platform.v1.HourDayLimit
-	(*v11.CommunityLimitDefaults)(nil),                 // 118: publira.platform.v1.CommunityLimitDefaults
-	(v1.GoogleTagServingMode)(0),                       // 119: publira.types.v1.GoogleTagServingMode
-	(v1.GoogleTagConsentMode)(0),                       // 120: publira.types.v1.GoogleTagConsentMode
+	(*TenantMicrosoftSignInSettings)(nil),              // 64: publira.admin.v1.TenantMicrosoftSignInSettings
+	(*TenantSignInSettings)(nil),                       // 65: publira.admin.v1.TenantSignInSettings
+	(*GetTenantSignInSettingsRequest)(nil),             // 66: publira.admin.v1.GetTenantSignInSettingsRequest
+	(*GetTenantSignInSettingsResponse)(nil),            // 67: publira.admin.v1.GetTenantSignInSettingsResponse
+	(*AppleSignInSettingsUpdate)(nil),                  // 68: publira.admin.v1.AppleSignInSettingsUpdate
+	(*GoogleSignInSettingsUpdate)(nil),                 // 69: publira.admin.v1.GoogleSignInSettingsUpdate
+	(*MicrosoftSignInSettingsUpdate)(nil),              // 70: publira.admin.v1.MicrosoftSignInSettingsUpdate
+	(*UpdateTenantSignInSettingsRequest)(nil),          // 71: publira.admin.v1.UpdateTenantSignInSettingsRequest
+	(*UpdateTenantSignInSettingsResponse)(nil),         // 72: publira.admin.v1.UpdateTenantSignInSettingsResponse
+	(*TenantRetentionOverrides)(nil),                   // 73: publira.admin.v1.TenantRetentionOverrides
+	(*GetTenantRetentionSettingsRequest)(nil),          // 74: publira.admin.v1.GetTenantRetentionSettingsRequest
+	(*GetTenantRetentionSettingsResponse)(nil),         // 75: publira.admin.v1.GetTenantRetentionSettingsResponse
+	(*UpdateTenantRetentionSettingsRequest)(nil),       // 76: publira.admin.v1.UpdateTenantRetentionSettingsRequest
+	(*UpdateTenantRetentionSettingsResponse)(nil),      // 77: publira.admin.v1.UpdateTenantRetentionSettingsResponse
+	(*TenantCommunityLimitOverrides)(nil),              // 78: publira.admin.v1.TenantCommunityLimitOverrides
+	(*GetTenantCommunityLimitSettingsRequest)(nil),     // 79: publira.admin.v1.GetTenantCommunityLimitSettingsRequest
+	(*GetTenantCommunityLimitSettingsResponse)(nil),    // 80: publira.admin.v1.GetTenantCommunityLimitSettingsResponse
+	(*UpdateTenantCommunityLimitSettingsRequest)(nil),  // 81: publira.admin.v1.UpdateTenantCommunityLimitSettingsRequest
+	(*UpdateTenantCommunityLimitSettingsResponse)(nil), // 82: publira.admin.v1.UpdateTenantCommunityLimitSettingsResponse
+	(*TenantEmailRejectionSettings)(nil),               // 83: publira.admin.v1.TenantEmailRejectionSettings
+	(*GetTenantEmailRejectionSettingsRequest)(nil),     // 84: publira.admin.v1.GetTenantEmailRejectionSettingsRequest
+	(*GetTenantEmailRejectionSettingsResponse)(nil),    // 85: publira.admin.v1.GetTenantEmailRejectionSettingsResponse
+	(*UpdateTenantEmailRejectionSettingsRequest)(nil),  // 86: publira.admin.v1.UpdateTenantEmailRejectionSettingsRequest
+	(*UpdateTenantEmailRejectionSettingsResponse)(nil), // 87: publira.admin.v1.UpdateTenantEmailRejectionSettingsResponse
+	(*TenantAnalyticsSettings)(nil),                    // 88: publira.admin.v1.TenantAnalyticsSettings
+	(*GetTenantAnalyticsSettingsRequest)(nil),          // 89: publira.admin.v1.GetTenantAnalyticsSettingsRequest
+	(*GetTenantAnalyticsSettingsResponse)(nil),         // 90: publira.admin.v1.GetTenantAnalyticsSettingsResponse
+	(*UpdateTenantAnalyticsSettingsRequest)(nil),       // 91: publira.admin.v1.UpdateTenantAnalyticsSettingsRequest
+	(*UpdateTenantAnalyticsSettingsResponse)(nil),      // 92: publira.admin.v1.UpdateTenantAnalyticsSettingsResponse
+	(*TenantSiteVerification)(nil),                     // 93: publira.admin.v1.TenantSiteVerification
+	(*GetTenantSiteVerificationRequest)(nil),           // 94: publira.admin.v1.GetTenantSiteVerificationRequest
+	(*GetTenantSiteVerificationResponse)(nil),          // 95: publira.admin.v1.GetTenantSiteVerificationResponse
+	(*UpdateTenantSiteVerificationRequest)(nil),        // 96: publira.admin.v1.UpdateTenantSiteVerificationRequest
+	(*UpdateTenantSiteVerificationResponse)(nil),       // 97: publira.admin.v1.UpdateTenantSiteVerificationResponse
+	(*KnownCrawler)(nil),                               // 98: publira.admin.v1.KnownCrawler
+	(*TenantCrawlerSettings)(nil),                      // 99: publira.admin.v1.TenantCrawlerSettings
+	(*GetTenantCrawlerSettingsRequest)(nil),            // 100: publira.admin.v1.GetTenantCrawlerSettingsRequest
+	(*GetTenantCrawlerSettingsResponse)(nil),           // 101: publira.admin.v1.GetTenantCrawlerSettingsResponse
+	(*UpdateTenantCrawlerSettingsRequest)(nil),         // 102: publira.admin.v1.UpdateTenantCrawlerSettingsRequest
+	(*UpdateTenantCrawlerSettingsResponse)(nil),        // 103: publira.admin.v1.UpdateTenantCrawlerSettingsResponse
+	(*TenantSignUpSettings)(nil),                       // 104: publira.admin.v1.TenantSignUpSettings
+	(*GetTenantSignUpSettingsRequest)(nil),             // 105: publira.admin.v1.GetTenantSignUpSettingsRequest
+	(*GetTenantSignUpSettingsResponse)(nil),            // 106: publira.admin.v1.GetTenantSignUpSettingsResponse
+	(*UpdateTenantSignUpSettingsRequest)(nil),          // 107: publira.admin.v1.UpdateTenantSignUpSettingsRequest
+	(*UpdateTenantSignUpSettingsResponse)(nil),         // 108: publira.admin.v1.UpdateTenantSignUpSettingsResponse
+	(*v1.TenantContext)(nil),                           // 109: publira.types.v1.TenantContext
+	(v1.CommentMode)(0),                                // 110: publira.types.v1.CommentMode
+	(v1.ReaderIconPolicy)(0),                           // 111: publira.types.v1.ReaderIconPolicy
+	(*v1.ReaderIconPreset)(nil),                        // 112: publira.types.v1.ReaderIconPreset
+	(*v1.ImageCropRect)(nil),                           // 113: publira.types.v1.ImageCropRect
+	(v1.AgeVerification)(0),                            // 114: publira.types.v1.AgeVerification
+	(v1.SurfaceAvailability)(0),                        // 115: publira.types.v1.SurfaceAvailability
+	(SecretUpdateMode)(0),                              // 116: publira.admin.v1.SecretUpdateMode
+	(*v1.RetentionPeriods)(nil),                        // 117: publira.types.v1.RetentionPeriods
+	(*v11.MinuteDayLimit)(nil),                         // 118: publira.platform.v1.MinuteDayLimit
+	(*v11.HourDayLimit)(nil),                           // 119: publira.platform.v1.HourDayLimit
+	(*v11.CommunityLimitDefaults)(nil),                 // 120: publira.platform.v1.CommunityLimitDefaults
+	(v1.GoogleTagServingMode)(0),                       // 121: publira.types.v1.GoogleTagServingMode
+	(v1.GoogleTagConsentMode)(0),                       // 122: publira.types.v1.GoogleTagConsentMode
 }
 var file_publira_admin_v1_tenant_proto_depIdxs = []int32{
-	107, // 0: publira.admin.v1.GetTenantTimezoneRequest.tenant:type_name -> publira.types.v1.TenantContext
-	107, // 1: publira.admin.v1.UpdateTenantTimezoneRequest.tenant:type_name -> publira.types.v1.TenantContext
-	107, // 2: publira.admin.v1.GetTenantDefaultLocaleRequest.tenant:type_name -> publira.types.v1.TenantContext
-	107, // 3: publira.admin.v1.UpdateTenantDefaultLocaleRequest.tenant:type_name -> publira.types.v1.TenantContext
-	107, // 4: publira.admin.v1.GetTenantCommentSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	108, // 5: publira.admin.v1.GetTenantCommentSettingsResponse.comment_mode:type_name -> publira.types.v1.CommentMode
-	107, // 6: publira.admin.v1.UpdateTenantCommentSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	108, // 7: publira.admin.v1.UpdateTenantCommentSettingsRequest.comment_mode:type_name -> publira.types.v1.CommentMode
-	108, // 8: publira.admin.v1.UpdateTenantCommentSettingsResponse.comment_mode:type_name -> publira.types.v1.CommentMode
-	107, // 9: publira.admin.v1.GetTenantCreatorPageSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	107, // 10: publira.admin.v1.UpdateTenantCreatorPageSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	107, // 11: publira.admin.v1.GetTenantReaderIconPolicyRequest.tenant:type_name -> publira.types.v1.TenantContext
-	109, // 12: publira.admin.v1.GetTenantReaderIconPolicyResponse.policy:type_name -> publira.types.v1.ReaderIconPolicy
-	107, // 13: publira.admin.v1.UpdateTenantReaderIconPolicyRequest.tenant:type_name -> publira.types.v1.TenantContext
-	109, // 14: publira.admin.v1.UpdateTenantReaderIconPolicyRequest.policy:type_name -> publira.types.v1.ReaderIconPolicy
-	109, // 15: publira.admin.v1.UpdateTenantReaderIconPolicyResponse.policy:type_name -> publira.types.v1.ReaderIconPolicy
-	107, // 16: publira.admin.v1.ListReaderIconPresetsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	110, // 17: publira.admin.v1.ListReaderIconPresetsResponse.presets:type_name -> publira.types.v1.ReaderIconPreset
-	107, // 18: publira.admin.v1.UploadReaderIconPresetRequest.tenant:type_name -> publira.types.v1.TenantContext
-	111, // 19: publira.admin.v1.UploadReaderIconPresetRequest.icon_crop:type_name -> publira.types.v1.ImageCropRect
-	110, // 20: publira.admin.v1.UploadReaderIconPresetResponse.preset:type_name -> publira.types.v1.ReaderIconPreset
-	107, // 21: publira.admin.v1.DeleteReaderIconPresetRequest.tenant:type_name -> publira.types.v1.TenantContext
-	107, // 22: publira.admin.v1.GetTenantAgeVerificationRequest.tenant:type_name -> publira.types.v1.TenantContext
-	112, // 23: publira.admin.v1.GetTenantAgeVerificationResponse.age_verification:type_name -> publira.types.v1.AgeVerification
-	107, // 24: publira.admin.v1.UpdateTenantAgeVerificationRequest.tenant:type_name -> publira.types.v1.TenantContext
-	112, // 25: publira.admin.v1.UpdateTenantAgeVerificationRequest.age_verification:type_name -> publira.types.v1.AgeVerification
-	112, // 26: publira.admin.v1.UpdateTenantAgeVerificationResponse.age_verification:type_name -> publira.types.v1.AgeVerification
-	107, // 27: publira.admin.v1.GetTenantEpisodeReviewSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	107, // 28: publira.admin.v1.UpdateTenantEpisodeReviewSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	113, // 29: publira.admin.v1.TenantPurchaseSettings.purchase_availability:type_name -> publira.types.v1.SurfaceAvailability
+	109, // 0: publira.admin.v1.GetTenantTimezoneRequest.tenant:type_name -> publira.types.v1.TenantContext
+	109, // 1: publira.admin.v1.UpdateTenantTimezoneRequest.tenant:type_name -> publira.types.v1.TenantContext
+	109, // 2: publira.admin.v1.GetTenantDefaultLocaleRequest.tenant:type_name -> publira.types.v1.TenantContext
+	109, // 3: publira.admin.v1.UpdateTenantDefaultLocaleRequest.tenant:type_name -> publira.types.v1.TenantContext
+	109, // 4: publira.admin.v1.GetTenantCommentSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	110, // 5: publira.admin.v1.GetTenantCommentSettingsResponse.comment_mode:type_name -> publira.types.v1.CommentMode
+	109, // 6: publira.admin.v1.UpdateTenantCommentSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	110, // 7: publira.admin.v1.UpdateTenantCommentSettingsRequest.comment_mode:type_name -> publira.types.v1.CommentMode
+	110, // 8: publira.admin.v1.UpdateTenantCommentSettingsResponse.comment_mode:type_name -> publira.types.v1.CommentMode
+	109, // 9: publira.admin.v1.GetTenantCreatorPageSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	109, // 10: publira.admin.v1.UpdateTenantCreatorPageSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	109, // 11: publira.admin.v1.GetTenantReaderIconPolicyRequest.tenant:type_name -> publira.types.v1.TenantContext
+	111, // 12: publira.admin.v1.GetTenantReaderIconPolicyResponse.policy:type_name -> publira.types.v1.ReaderIconPolicy
+	109, // 13: publira.admin.v1.UpdateTenantReaderIconPolicyRequest.tenant:type_name -> publira.types.v1.TenantContext
+	111, // 14: publira.admin.v1.UpdateTenantReaderIconPolicyRequest.policy:type_name -> publira.types.v1.ReaderIconPolicy
+	111, // 15: publira.admin.v1.UpdateTenantReaderIconPolicyResponse.policy:type_name -> publira.types.v1.ReaderIconPolicy
+	109, // 16: publira.admin.v1.ListReaderIconPresetsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	112, // 17: publira.admin.v1.ListReaderIconPresetsResponse.presets:type_name -> publira.types.v1.ReaderIconPreset
+	109, // 18: publira.admin.v1.UploadReaderIconPresetRequest.tenant:type_name -> publira.types.v1.TenantContext
+	113, // 19: publira.admin.v1.UploadReaderIconPresetRequest.icon_crop:type_name -> publira.types.v1.ImageCropRect
+	112, // 20: publira.admin.v1.UploadReaderIconPresetResponse.preset:type_name -> publira.types.v1.ReaderIconPreset
+	109, // 21: publira.admin.v1.DeleteReaderIconPresetRequest.tenant:type_name -> publira.types.v1.TenantContext
+	109, // 22: publira.admin.v1.GetTenantAgeVerificationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	114, // 23: publira.admin.v1.GetTenantAgeVerificationResponse.age_verification:type_name -> publira.types.v1.AgeVerification
+	109, // 24: publira.admin.v1.UpdateTenantAgeVerificationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	114, // 25: publira.admin.v1.UpdateTenantAgeVerificationRequest.age_verification:type_name -> publira.types.v1.AgeVerification
+	114, // 26: publira.admin.v1.UpdateTenantAgeVerificationResponse.age_verification:type_name -> publira.types.v1.AgeVerification
+	109, // 27: publira.admin.v1.GetTenantEpisodeReviewSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	109, // 28: publira.admin.v1.UpdateTenantEpisodeReviewSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	115, // 29: publira.admin.v1.TenantPurchaseSettings.purchase_availability:type_name -> publira.types.v1.SurfaceAvailability
 	36,  // 30: publira.admin.v1.TenantPurchaseSettings.tips:type_name -> publira.admin.v1.TenantTipSettings
-	107, // 31: publira.admin.v1.GetTenantPurchaseSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	109, // 31: publira.admin.v1.GetTenantPurchaseSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	35,  // 32: publira.admin.v1.GetTenantPurchaseSettingsResponse.settings:type_name -> publira.admin.v1.TenantPurchaseSettings
-	107, // 33: publira.admin.v1.UpdateTenantPurchaseSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	109, // 33: publira.admin.v1.UpdateTenantPurchaseSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	35,  // 34: publira.admin.v1.UpdateTenantPurchaseSettingsRequest.settings:type_name -> publira.admin.v1.TenantPurchaseSettings
 	35,  // 35: publira.admin.v1.UpdateTenantPurchaseSettingsResponse.settings:type_name -> publira.admin.v1.TenantPurchaseSettings
-	107, // 36: publira.admin.v1.UpdateTenantTipSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	109, // 36: publira.admin.v1.UpdateTenantTipSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	36,  // 37: publira.admin.v1.UpdateTenantTipSettingsRequest.tips:type_name -> publira.admin.v1.TenantTipSettings
 	35,  // 38: publira.admin.v1.UpdateTenantTipSettingsResponse.settings:type_name -> publira.admin.v1.TenantPurchaseSettings
 	43,  // 39: publira.admin.v1.TenantTaxSettings.tax_rate:type_name -> publira.admin.v1.TenantTaxRate
-	107, // 40: publira.admin.v1.GetTenantTaxSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	109, // 40: publira.admin.v1.GetTenantTaxSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	44,  // 41: publira.admin.v1.GetTenantTaxSettingsResponse.settings:type_name -> publira.admin.v1.TenantTaxSettings
-	107, // 42: publira.admin.v1.UpdateTenantTaxSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	109, // 42: publira.admin.v1.UpdateTenantTaxSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	44,  // 43: publira.admin.v1.UpdateTenantTaxSettingsResponse.settings:type_name -> publira.admin.v1.TenantTaxSettings
 	49,  // 44: publira.admin.v1.TenantLegalPages.terms_page:type_name -> publira.admin.v1.TenantLegalPage
 	49,  // 45: publira.admin.v1.TenantLegalPages.privacy_page:type_name -> publira.admin.v1.TenantLegalPage
-	107, // 46: publira.admin.v1.GetTenantLegalPagesRequest.tenant:type_name -> publira.types.v1.TenantContext
+	109, // 46: publira.admin.v1.GetTenantLegalPagesRequest.tenant:type_name -> publira.types.v1.TenantContext
 	50,  // 47: publira.admin.v1.GetTenantLegalPagesResponse.pages:type_name -> publira.admin.v1.TenantLegalPages
-	107, // 48: publira.admin.v1.UpdateTenantLegalPagesRequest.tenant:type_name -> publira.types.v1.TenantContext
+	109, // 48: publira.admin.v1.UpdateTenantLegalPagesRequest.tenant:type_name -> publira.types.v1.TenantContext
 	50,  // 49: publira.admin.v1.UpdateTenantLegalPagesResponse.pages:type_name -> publira.admin.v1.TenantLegalPages
 	55,  // 50: publira.admin.v1.TenantMobileAppAssociation.android:type_name -> publira.admin.v1.TenantAndroidAppAssociation
 	56,  // 51: publira.admin.v1.TenantMobileAppAssociation.ios:type_name -> publira.admin.v1.TenantIosAppAssociation
-	107, // 52: publira.admin.v1.GetTenantMobileAppAssociationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	109, // 52: publira.admin.v1.GetTenantMobileAppAssociationRequest.tenant:type_name -> publira.types.v1.TenantContext
 	57,  // 53: publira.admin.v1.GetTenantMobileAppAssociationResponse.association:type_name -> publira.admin.v1.TenantMobileAppAssociation
-	107, // 54: publira.admin.v1.UpdateTenantMobileAppAssociationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	109, // 54: publira.admin.v1.UpdateTenantMobileAppAssociationRequest.tenant:type_name -> publira.types.v1.TenantContext
 	57,  // 55: publira.admin.v1.UpdateTenantMobileAppAssociationRequest.association:type_name -> publira.admin.v1.TenantMobileAppAssociation
 	57,  // 56: publira.admin.v1.UpdateTenantMobileAppAssociationResponse.association:type_name -> publira.admin.v1.TenantMobileAppAssociation
 	62,  // 57: publira.admin.v1.TenantSignInSettings.apple:type_name -> publira.admin.v1.TenantAppleSignInSettings
 	63,  // 58: publira.admin.v1.TenantSignInSettings.google:type_name -> publira.admin.v1.TenantGoogleSignInSettings
-	107, // 59: publira.admin.v1.GetTenantSignInSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	64,  // 60: publira.admin.v1.GetTenantSignInSettingsResponse.settings:type_name -> publira.admin.v1.TenantSignInSettings
-	114, // 61: publira.admin.v1.AppleSignInSettingsUpdate.private_key_update_mode:type_name -> publira.admin.v1.SecretUpdateMode
-	107, // 62: publira.admin.v1.UpdateTenantSignInSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	67,  // 63: publira.admin.v1.UpdateTenantSignInSettingsRequest.apple:type_name -> publira.admin.v1.AppleSignInSettingsUpdate
-	68,  // 64: publira.admin.v1.UpdateTenantSignInSettingsRequest.google:type_name -> publira.admin.v1.GoogleSignInSettingsUpdate
-	64,  // 65: publira.admin.v1.UpdateTenantSignInSettingsResponse.settings:type_name -> publira.admin.v1.TenantSignInSettings
-	107, // 66: publira.admin.v1.GetTenantRetentionSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	71,  // 67: publira.admin.v1.GetTenantRetentionSettingsResponse.overrides:type_name -> publira.admin.v1.TenantRetentionOverrides
-	115, // 68: publira.admin.v1.GetTenantRetentionSettingsResponse.platform_defaults:type_name -> publira.types.v1.RetentionPeriods
-	115, // 69: publira.admin.v1.GetTenantRetentionSettingsResponse.effective:type_name -> publira.types.v1.RetentionPeriods
-	107, // 70: publira.admin.v1.UpdateTenantRetentionSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	71,  // 71: publira.admin.v1.UpdateTenantRetentionSettingsRequest.overrides:type_name -> publira.admin.v1.TenantRetentionOverrides
-	71,  // 72: publira.admin.v1.UpdateTenantRetentionSettingsResponse.overrides:type_name -> publira.admin.v1.TenantRetentionOverrides
-	115, // 73: publira.admin.v1.UpdateTenantRetentionSettingsResponse.platform_defaults:type_name -> publira.types.v1.RetentionPeriods
-	115, // 74: publira.admin.v1.UpdateTenantRetentionSettingsResponse.effective:type_name -> publira.types.v1.RetentionPeriods
-	116, // 75: publira.admin.v1.TenantCommunityLimitOverrides.comment_post:type_name -> publira.platform.v1.MinuteDayLimit
-	116, // 76: publira.admin.v1.TenantCommunityLimitOverrides.comment_report:type_name -> publira.platform.v1.MinuteDayLimit
-	116, // 77: publira.admin.v1.TenantCommunityLimitOverrides.episode_rating:type_name -> publira.platform.v1.MinuteDayLimit
-	117, // 78: publira.admin.v1.TenantCommunityLimitOverrides.contact_message_per_account:type_name -> publira.platform.v1.HourDayLimit
-	117, // 79: publira.admin.v1.TenantCommunityLimitOverrides.contact_message_per_client:type_name -> publira.platform.v1.HourDayLimit
-	116, // 80: publira.admin.v1.TenantCommunityLimitOverrides.viewer_preferences:type_name -> publira.platform.v1.MinuteDayLimit
-	116, // 81: publira.admin.v1.TenantCommunityLimitOverrides.notification_settings:type_name -> publira.platform.v1.MinuteDayLimit
-	107, // 82: publira.admin.v1.GetTenantCommunityLimitSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	76,  // 83: publira.admin.v1.GetTenantCommunityLimitSettingsResponse.overrides:type_name -> publira.admin.v1.TenantCommunityLimitOverrides
-	118, // 84: publira.admin.v1.GetTenantCommunityLimitSettingsResponse.platform_defaults:type_name -> publira.platform.v1.CommunityLimitDefaults
-	118, // 85: publira.admin.v1.GetTenantCommunityLimitSettingsResponse.effective:type_name -> publira.platform.v1.CommunityLimitDefaults
-	107, // 86: publira.admin.v1.UpdateTenantCommunityLimitSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	76,  // 87: publira.admin.v1.UpdateTenantCommunityLimitSettingsRequest.overrides:type_name -> publira.admin.v1.TenantCommunityLimitOverrides
-	76,  // 88: publira.admin.v1.UpdateTenantCommunityLimitSettingsResponse.overrides:type_name -> publira.admin.v1.TenantCommunityLimitOverrides
-	118, // 89: publira.admin.v1.UpdateTenantCommunityLimitSettingsResponse.platform_defaults:type_name -> publira.platform.v1.CommunityLimitDefaults
-	118, // 90: publira.admin.v1.UpdateTenantCommunityLimitSettingsResponse.effective:type_name -> publira.platform.v1.CommunityLimitDefaults
-	107, // 91: publira.admin.v1.GetTenantEmailRejectionSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	81,  // 92: publira.admin.v1.GetTenantEmailRejectionSettingsResponse.settings:type_name -> publira.admin.v1.TenantEmailRejectionSettings
-	107, // 93: publira.admin.v1.UpdateTenantEmailRejectionSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	81,  // 94: publira.admin.v1.UpdateTenantEmailRejectionSettingsRequest.settings:type_name -> publira.admin.v1.TenantEmailRejectionSettings
-	81,  // 95: publira.admin.v1.UpdateTenantEmailRejectionSettingsResponse.settings:type_name -> publira.admin.v1.TenantEmailRejectionSettings
-	119, // 96: publira.admin.v1.TenantAnalyticsSettings.serving_mode:type_name -> publira.types.v1.GoogleTagServingMode
-	120, // 97: publira.admin.v1.TenantAnalyticsSettings.consent_mode:type_name -> publira.types.v1.GoogleTagConsentMode
-	107, // 98: publira.admin.v1.GetTenantAnalyticsSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	86,  // 99: publira.admin.v1.GetTenantAnalyticsSettingsResponse.settings:type_name -> publira.admin.v1.TenantAnalyticsSettings
-	107, // 100: publira.admin.v1.UpdateTenantAnalyticsSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	86,  // 101: publira.admin.v1.UpdateTenantAnalyticsSettingsRequest.settings:type_name -> publira.admin.v1.TenantAnalyticsSettings
-	86,  // 102: publira.admin.v1.UpdateTenantAnalyticsSettingsResponse.settings:type_name -> publira.admin.v1.TenantAnalyticsSettings
-	107, // 103: publira.admin.v1.GetTenantSiteVerificationRequest.tenant:type_name -> publira.types.v1.TenantContext
-	91,  // 104: publira.admin.v1.GetTenantSiteVerificationResponse.site_verification:type_name -> publira.admin.v1.TenantSiteVerification
-	107, // 105: publira.admin.v1.UpdateTenantSiteVerificationRequest.tenant:type_name -> publira.types.v1.TenantContext
-	91,  // 106: publira.admin.v1.UpdateTenantSiteVerificationRequest.site_verification:type_name -> publira.admin.v1.TenantSiteVerification
-	91,  // 107: publira.admin.v1.UpdateTenantSiteVerificationResponse.site_verification:type_name -> publira.admin.v1.TenantSiteVerification
-	0,   // 108: publira.admin.v1.KnownCrawler.purpose:type_name -> publira.admin.v1.CrawlerPurpose
-	107, // 109: publira.admin.v1.GetTenantCrawlerSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	97,  // 110: publira.admin.v1.GetTenantCrawlerSettingsResponse.settings:type_name -> publira.admin.v1.TenantCrawlerSettings
-	96,  // 111: publira.admin.v1.GetTenantCrawlerSettingsResponse.known_crawlers:type_name -> publira.admin.v1.KnownCrawler
-	107, // 112: publira.admin.v1.UpdateTenantCrawlerSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	97,  // 113: publira.admin.v1.UpdateTenantCrawlerSettingsRequest.settings:type_name -> publira.admin.v1.TenantCrawlerSettings
-	97,  // 114: publira.admin.v1.UpdateTenantCrawlerSettingsResponse.settings:type_name -> publira.admin.v1.TenantCrawlerSettings
-	107, // 115: publira.admin.v1.GetTenantSignUpSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	102, // 116: publira.admin.v1.GetTenantSignUpSettingsResponse.settings:type_name -> publira.admin.v1.TenantSignUpSettings
-	107, // 117: publira.admin.v1.UpdateTenantSignUpSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	102, // 118: publira.admin.v1.UpdateTenantSignUpSettingsRequest.settings:type_name -> publira.admin.v1.TenantSignUpSettings
-	102, // 119: publira.admin.v1.UpdateTenantSignUpSettingsResponse.settings:type_name -> publira.admin.v1.TenantSignUpSettings
-	1,   // 120: publira.admin.v1.TenantSettingsService.GetTenantTimezone:input_type -> publira.admin.v1.GetTenantTimezoneRequest
-	3,   // 121: publira.admin.v1.TenantSettingsService.UpdateTenantTimezone:input_type -> publira.admin.v1.UpdateTenantTimezoneRequest
-	5,   // 122: publira.admin.v1.TenantSettingsService.GetTenantDefaultLocale:input_type -> publira.admin.v1.GetTenantDefaultLocaleRequest
-	7,   // 123: publira.admin.v1.TenantSettingsService.UpdateTenantDefaultLocale:input_type -> publira.admin.v1.UpdateTenantDefaultLocaleRequest
-	9,   // 124: publira.admin.v1.TenantSettingsService.GetTenantCommentSettings:input_type -> publira.admin.v1.GetTenantCommentSettingsRequest
-	11,  // 125: publira.admin.v1.TenantSettingsService.UpdateTenantCommentSettings:input_type -> publira.admin.v1.UpdateTenantCommentSettingsRequest
-	13,  // 126: publira.admin.v1.TenantSettingsService.GetTenantCreatorPageSettings:input_type -> publira.admin.v1.GetTenantCreatorPageSettingsRequest
-	15,  // 127: publira.admin.v1.TenantSettingsService.UpdateTenantCreatorPageSettings:input_type -> publira.admin.v1.UpdateTenantCreatorPageSettingsRequest
-	17,  // 128: publira.admin.v1.TenantSettingsService.GetTenantReaderIconPolicy:input_type -> publira.admin.v1.GetTenantReaderIconPolicyRequest
-	19,  // 129: publira.admin.v1.TenantSettingsService.UpdateTenantReaderIconPolicy:input_type -> publira.admin.v1.UpdateTenantReaderIconPolicyRequest
-	21,  // 130: publira.admin.v1.TenantSettingsService.ListReaderIconPresets:input_type -> publira.admin.v1.ListReaderIconPresetsRequest
-	23,  // 131: publira.admin.v1.TenantSettingsService.UploadReaderIconPreset:input_type -> publira.admin.v1.UploadReaderIconPresetRequest
-	25,  // 132: publira.admin.v1.TenantSettingsService.DeleteReaderIconPreset:input_type -> publira.admin.v1.DeleteReaderIconPresetRequest
-	27,  // 133: publira.admin.v1.TenantSettingsService.GetTenantAgeVerification:input_type -> publira.admin.v1.GetTenantAgeVerificationRequest
-	29,  // 134: publira.admin.v1.TenantSettingsService.UpdateTenantAgeVerification:input_type -> publira.admin.v1.UpdateTenantAgeVerificationRequest
-	31,  // 135: publira.admin.v1.TenantSettingsService.GetTenantEpisodeReviewSettings:input_type -> publira.admin.v1.GetTenantEpisodeReviewSettingsRequest
-	33,  // 136: publira.admin.v1.TenantSettingsService.UpdateTenantEpisodeReviewSettings:input_type -> publira.admin.v1.UpdateTenantEpisodeReviewSettingsRequest
-	37,  // 137: publira.admin.v1.TenantSettingsService.GetTenantPurchaseSettings:input_type -> publira.admin.v1.GetTenantPurchaseSettingsRequest
-	39,  // 138: publira.admin.v1.TenantSettingsService.UpdateTenantPurchaseSettings:input_type -> publira.admin.v1.UpdateTenantPurchaseSettingsRequest
-	41,  // 139: publira.admin.v1.TenantSettingsService.UpdateTenantTipSettings:input_type -> publira.admin.v1.UpdateTenantTipSettingsRequest
-	45,  // 140: publira.admin.v1.TenantSettingsService.GetTenantTaxSettings:input_type -> publira.admin.v1.GetTenantTaxSettingsRequest
-	47,  // 141: publira.admin.v1.TenantSettingsService.UpdateTenantTaxSettings:input_type -> publira.admin.v1.UpdateTenantTaxSettingsRequest
-	51,  // 142: publira.admin.v1.TenantSettingsService.GetTenantLegalPages:input_type -> publira.admin.v1.GetTenantLegalPagesRequest
-	53,  // 143: publira.admin.v1.TenantSettingsService.UpdateTenantLegalPages:input_type -> publira.admin.v1.UpdateTenantLegalPagesRequest
-	58,  // 144: publira.admin.v1.TenantSettingsService.GetTenantMobileAppAssociation:input_type -> publira.admin.v1.GetTenantMobileAppAssociationRequest
-	60,  // 145: publira.admin.v1.TenantSettingsService.UpdateTenantMobileAppAssociation:input_type -> publira.admin.v1.UpdateTenantMobileAppAssociationRequest
-	65,  // 146: publira.admin.v1.TenantSettingsService.GetTenantSignInSettings:input_type -> publira.admin.v1.GetTenantSignInSettingsRequest
-	69,  // 147: publira.admin.v1.TenantSettingsService.UpdateTenantSignInSettings:input_type -> publira.admin.v1.UpdateTenantSignInSettingsRequest
-	72,  // 148: publira.admin.v1.TenantSettingsService.GetTenantRetentionSettings:input_type -> publira.admin.v1.GetTenantRetentionSettingsRequest
-	74,  // 149: publira.admin.v1.TenantSettingsService.UpdateTenantRetentionSettings:input_type -> publira.admin.v1.UpdateTenantRetentionSettingsRequest
-	77,  // 150: publira.admin.v1.TenantSettingsService.GetTenantCommunityLimitSettings:input_type -> publira.admin.v1.GetTenantCommunityLimitSettingsRequest
-	79,  // 151: publira.admin.v1.TenantSettingsService.UpdateTenantCommunityLimitSettings:input_type -> publira.admin.v1.UpdateTenantCommunityLimitSettingsRequest
-	82,  // 152: publira.admin.v1.TenantSettingsService.GetTenantEmailRejectionSettings:input_type -> publira.admin.v1.GetTenantEmailRejectionSettingsRequest
-	84,  // 153: publira.admin.v1.TenantSettingsService.UpdateTenantEmailRejectionSettings:input_type -> publira.admin.v1.UpdateTenantEmailRejectionSettingsRequest
-	87,  // 154: publira.admin.v1.TenantSettingsService.GetTenantAnalyticsSettings:input_type -> publira.admin.v1.GetTenantAnalyticsSettingsRequest
-	89,  // 155: publira.admin.v1.TenantSettingsService.UpdateTenantAnalyticsSettings:input_type -> publira.admin.v1.UpdateTenantAnalyticsSettingsRequest
-	92,  // 156: publira.admin.v1.TenantSettingsService.GetTenantSiteVerification:input_type -> publira.admin.v1.GetTenantSiteVerificationRequest
-	94,  // 157: publira.admin.v1.TenantSettingsService.UpdateTenantSiteVerification:input_type -> publira.admin.v1.UpdateTenantSiteVerificationRequest
-	98,  // 158: publira.admin.v1.TenantSettingsService.GetTenantCrawlerSettings:input_type -> publira.admin.v1.GetTenantCrawlerSettingsRequest
-	100, // 159: publira.admin.v1.TenantSettingsService.UpdateTenantCrawlerSettings:input_type -> publira.admin.v1.UpdateTenantCrawlerSettingsRequest
-	103, // 160: publira.admin.v1.TenantSettingsService.GetTenantSignUpSettings:input_type -> publira.admin.v1.GetTenantSignUpSettingsRequest
-	105, // 161: publira.admin.v1.TenantSettingsService.UpdateTenantSignUpSettings:input_type -> publira.admin.v1.UpdateTenantSignUpSettingsRequest
-	2,   // 162: publira.admin.v1.TenantSettingsService.GetTenantTimezone:output_type -> publira.admin.v1.GetTenantTimezoneResponse
-	4,   // 163: publira.admin.v1.TenantSettingsService.UpdateTenantTimezone:output_type -> publira.admin.v1.UpdateTenantTimezoneResponse
-	6,   // 164: publira.admin.v1.TenantSettingsService.GetTenantDefaultLocale:output_type -> publira.admin.v1.GetTenantDefaultLocaleResponse
-	8,   // 165: publira.admin.v1.TenantSettingsService.UpdateTenantDefaultLocale:output_type -> publira.admin.v1.UpdateTenantDefaultLocaleResponse
-	10,  // 166: publira.admin.v1.TenantSettingsService.GetTenantCommentSettings:output_type -> publira.admin.v1.GetTenantCommentSettingsResponse
-	12,  // 167: publira.admin.v1.TenantSettingsService.UpdateTenantCommentSettings:output_type -> publira.admin.v1.UpdateTenantCommentSettingsResponse
-	14,  // 168: publira.admin.v1.TenantSettingsService.GetTenantCreatorPageSettings:output_type -> publira.admin.v1.GetTenantCreatorPageSettingsResponse
-	16,  // 169: publira.admin.v1.TenantSettingsService.UpdateTenantCreatorPageSettings:output_type -> publira.admin.v1.UpdateTenantCreatorPageSettingsResponse
-	18,  // 170: publira.admin.v1.TenantSettingsService.GetTenantReaderIconPolicy:output_type -> publira.admin.v1.GetTenantReaderIconPolicyResponse
-	20,  // 171: publira.admin.v1.TenantSettingsService.UpdateTenantReaderIconPolicy:output_type -> publira.admin.v1.UpdateTenantReaderIconPolicyResponse
-	22,  // 172: publira.admin.v1.TenantSettingsService.ListReaderIconPresets:output_type -> publira.admin.v1.ListReaderIconPresetsResponse
-	24,  // 173: publira.admin.v1.TenantSettingsService.UploadReaderIconPreset:output_type -> publira.admin.v1.UploadReaderIconPresetResponse
-	26,  // 174: publira.admin.v1.TenantSettingsService.DeleteReaderIconPreset:output_type -> publira.admin.v1.DeleteReaderIconPresetResponse
-	28,  // 175: publira.admin.v1.TenantSettingsService.GetTenantAgeVerification:output_type -> publira.admin.v1.GetTenantAgeVerificationResponse
-	30,  // 176: publira.admin.v1.TenantSettingsService.UpdateTenantAgeVerification:output_type -> publira.admin.v1.UpdateTenantAgeVerificationResponse
-	32,  // 177: publira.admin.v1.TenantSettingsService.GetTenantEpisodeReviewSettings:output_type -> publira.admin.v1.GetTenantEpisodeReviewSettingsResponse
-	34,  // 178: publira.admin.v1.TenantSettingsService.UpdateTenantEpisodeReviewSettings:output_type -> publira.admin.v1.UpdateTenantEpisodeReviewSettingsResponse
-	38,  // 179: publira.admin.v1.TenantSettingsService.GetTenantPurchaseSettings:output_type -> publira.admin.v1.GetTenantPurchaseSettingsResponse
-	40,  // 180: publira.admin.v1.TenantSettingsService.UpdateTenantPurchaseSettings:output_type -> publira.admin.v1.UpdateTenantPurchaseSettingsResponse
-	42,  // 181: publira.admin.v1.TenantSettingsService.UpdateTenantTipSettings:output_type -> publira.admin.v1.UpdateTenantTipSettingsResponse
-	46,  // 182: publira.admin.v1.TenantSettingsService.GetTenantTaxSettings:output_type -> publira.admin.v1.GetTenantTaxSettingsResponse
-	48,  // 183: publira.admin.v1.TenantSettingsService.UpdateTenantTaxSettings:output_type -> publira.admin.v1.UpdateTenantTaxSettingsResponse
-	52,  // 184: publira.admin.v1.TenantSettingsService.GetTenantLegalPages:output_type -> publira.admin.v1.GetTenantLegalPagesResponse
-	54,  // 185: publira.admin.v1.TenantSettingsService.UpdateTenantLegalPages:output_type -> publira.admin.v1.UpdateTenantLegalPagesResponse
-	59,  // 186: publira.admin.v1.TenantSettingsService.GetTenantMobileAppAssociation:output_type -> publira.admin.v1.GetTenantMobileAppAssociationResponse
-	61,  // 187: publira.admin.v1.TenantSettingsService.UpdateTenantMobileAppAssociation:output_type -> publira.admin.v1.UpdateTenantMobileAppAssociationResponse
-	66,  // 188: publira.admin.v1.TenantSettingsService.GetTenantSignInSettings:output_type -> publira.admin.v1.GetTenantSignInSettingsResponse
-	70,  // 189: publira.admin.v1.TenantSettingsService.UpdateTenantSignInSettings:output_type -> publira.admin.v1.UpdateTenantSignInSettingsResponse
-	73,  // 190: publira.admin.v1.TenantSettingsService.GetTenantRetentionSettings:output_type -> publira.admin.v1.GetTenantRetentionSettingsResponse
-	75,  // 191: publira.admin.v1.TenantSettingsService.UpdateTenantRetentionSettings:output_type -> publira.admin.v1.UpdateTenantRetentionSettingsResponse
-	78,  // 192: publira.admin.v1.TenantSettingsService.GetTenantCommunityLimitSettings:output_type -> publira.admin.v1.GetTenantCommunityLimitSettingsResponse
-	80,  // 193: publira.admin.v1.TenantSettingsService.UpdateTenantCommunityLimitSettings:output_type -> publira.admin.v1.UpdateTenantCommunityLimitSettingsResponse
-	83,  // 194: publira.admin.v1.TenantSettingsService.GetTenantEmailRejectionSettings:output_type -> publira.admin.v1.GetTenantEmailRejectionSettingsResponse
-	85,  // 195: publira.admin.v1.TenantSettingsService.UpdateTenantEmailRejectionSettings:output_type -> publira.admin.v1.UpdateTenantEmailRejectionSettingsResponse
-	88,  // 196: publira.admin.v1.TenantSettingsService.GetTenantAnalyticsSettings:output_type -> publira.admin.v1.GetTenantAnalyticsSettingsResponse
-	90,  // 197: publira.admin.v1.TenantSettingsService.UpdateTenantAnalyticsSettings:output_type -> publira.admin.v1.UpdateTenantAnalyticsSettingsResponse
-	93,  // 198: publira.admin.v1.TenantSettingsService.GetTenantSiteVerification:output_type -> publira.admin.v1.GetTenantSiteVerificationResponse
-	95,  // 199: publira.admin.v1.TenantSettingsService.UpdateTenantSiteVerification:output_type -> publira.admin.v1.UpdateTenantSiteVerificationResponse
-	99,  // 200: publira.admin.v1.TenantSettingsService.GetTenantCrawlerSettings:output_type -> publira.admin.v1.GetTenantCrawlerSettingsResponse
-	101, // 201: publira.admin.v1.TenantSettingsService.UpdateTenantCrawlerSettings:output_type -> publira.admin.v1.UpdateTenantCrawlerSettingsResponse
-	104, // 202: publira.admin.v1.TenantSettingsService.GetTenantSignUpSettings:output_type -> publira.admin.v1.GetTenantSignUpSettingsResponse
-	106, // 203: publira.admin.v1.TenantSettingsService.UpdateTenantSignUpSettings:output_type -> publira.admin.v1.UpdateTenantSignUpSettingsResponse
-	162, // [162:204] is the sub-list for method output_type
-	120, // [120:162] is the sub-list for method input_type
-	120, // [120:120] is the sub-list for extension type_name
-	120, // [120:120] is the sub-list for extension extendee
-	0,   // [0:120] is the sub-list for field type_name
+	64,  // 59: publira.admin.v1.TenantSignInSettings.microsoft:type_name -> publira.admin.v1.TenantMicrosoftSignInSettings
+	109, // 60: publira.admin.v1.GetTenantSignInSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	65,  // 61: publira.admin.v1.GetTenantSignInSettingsResponse.settings:type_name -> publira.admin.v1.TenantSignInSettings
+	116, // 62: publira.admin.v1.AppleSignInSettingsUpdate.private_key_update_mode:type_name -> publira.admin.v1.SecretUpdateMode
+	116, // 63: publira.admin.v1.MicrosoftSignInSettingsUpdate.client_secret_update_mode:type_name -> publira.admin.v1.SecretUpdateMode
+	109, // 64: publira.admin.v1.UpdateTenantSignInSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	68,  // 65: publira.admin.v1.UpdateTenantSignInSettingsRequest.apple:type_name -> publira.admin.v1.AppleSignInSettingsUpdate
+	69,  // 66: publira.admin.v1.UpdateTenantSignInSettingsRequest.google:type_name -> publira.admin.v1.GoogleSignInSettingsUpdate
+	70,  // 67: publira.admin.v1.UpdateTenantSignInSettingsRequest.microsoft:type_name -> publira.admin.v1.MicrosoftSignInSettingsUpdate
+	65,  // 68: publira.admin.v1.UpdateTenantSignInSettingsResponse.settings:type_name -> publira.admin.v1.TenantSignInSettings
+	109, // 69: publira.admin.v1.GetTenantRetentionSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	73,  // 70: publira.admin.v1.GetTenantRetentionSettingsResponse.overrides:type_name -> publira.admin.v1.TenantRetentionOverrides
+	117, // 71: publira.admin.v1.GetTenantRetentionSettingsResponse.platform_defaults:type_name -> publira.types.v1.RetentionPeriods
+	117, // 72: publira.admin.v1.GetTenantRetentionSettingsResponse.effective:type_name -> publira.types.v1.RetentionPeriods
+	109, // 73: publira.admin.v1.UpdateTenantRetentionSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	73,  // 74: publira.admin.v1.UpdateTenantRetentionSettingsRequest.overrides:type_name -> publira.admin.v1.TenantRetentionOverrides
+	73,  // 75: publira.admin.v1.UpdateTenantRetentionSettingsResponse.overrides:type_name -> publira.admin.v1.TenantRetentionOverrides
+	117, // 76: publira.admin.v1.UpdateTenantRetentionSettingsResponse.platform_defaults:type_name -> publira.types.v1.RetentionPeriods
+	117, // 77: publira.admin.v1.UpdateTenantRetentionSettingsResponse.effective:type_name -> publira.types.v1.RetentionPeriods
+	118, // 78: publira.admin.v1.TenantCommunityLimitOverrides.comment_post:type_name -> publira.platform.v1.MinuteDayLimit
+	118, // 79: publira.admin.v1.TenantCommunityLimitOverrides.comment_report:type_name -> publira.platform.v1.MinuteDayLimit
+	118, // 80: publira.admin.v1.TenantCommunityLimitOverrides.episode_rating:type_name -> publira.platform.v1.MinuteDayLimit
+	119, // 81: publira.admin.v1.TenantCommunityLimitOverrides.contact_message_per_account:type_name -> publira.platform.v1.HourDayLimit
+	119, // 82: publira.admin.v1.TenantCommunityLimitOverrides.contact_message_per_client:type_name -> publira.platform.v1.HourDayLimit
+	118, // 83: publira.admin.v1.TenantCommunityLimitOverrides.viewer_preferences:type_name -> publira.platform.v1.MinuteDayLimit
+	118, // 84: publira.admin.v1.TenantCommunityLimitOverrides.notification_settings:type_name -> publira.platform.v1.MinuteDayLimit
+	109, // 85: publira.admin.v1.GetTenantCommunityLimitSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	78,  // 86: publira.admin.v1.GetTenantCommunityLimitSettingsResponse.overrides:type_name -> publira.admin.v1.TenantCommunityLimitOverrides
+	120, // 87: publira.admin.v1.GetTenantCommunityLimitSettingsResponse.platform_defaults:type_name -> publira.platform.v1.CommunityLimitDefaults
+	120, // 88: publira.admin.v1.GetTenantCommunityLimitSettingsResponse.effective:type_name -> publira.platform.v1.CommunityLimitDefaults
+	109, // 89: publira.admin.v1.UpdateTenantCommunityLimitSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	78,  // 90: publira.admin.v1.UpdateTenantCommunityLimitSettingsRequest.overrides:type_name -> publira.admin.v1.TenantCommunityLimitOverrides
+	78,  // 91: publira.admin.v1.UpdateTenantCommunityLimitSettingsResponse.overrides:type_name -> publira.admin.v1.TenantCommunityLimitOverrides
+	120, // 92: publira.admin.v1.UpdateTenantCommunityLimitSettingsResponse.platform_defaults:type_name -> publira.platform.v1.CommunityLimitDefaults
+	120, // 93: publira.admin.v1.UpdateTenantCommunityLimitSettingsResponse.effective:type_name -> publira.platform.v1.CommunityLimitDefaults
+	109, // 94: publira.admin.v1.GetTenantEmailRejectionSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	83,  // 95: publira.admin.v1.GetTenantEmailRejectionSettingsResponse.settings:type_name -> publira.admin.v1.TenantEmailRejectionSettings
+	109, // 96: publira.admin.v1.UpdateTenantEmailRejectionSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	83,  // 97: publira.admin.v1.UpdateTenantEmailRejectionSettingsRequest.settings:type_name -> publira.admin.v1.TenantEmailRejectionSettings
+	83,  // 98: publira.admin.v1.UpdateTenantEmailRejectionSettingsResponse.settings:type_name -> publira.admin.v1.TenantEmailRejectionSettings
+	121, // 99: publira.admin.v1.TenantAnalyticsSettings.serving_mode:type_name -> publira.types.v1.GoogleTagServingMode
+	122, // 100: publira.admin.v1.TenantAnalyticsSettings.consent_mode:type_name -> publira.types.v1.GoogleTagConsentMode
+	109, // 101: publira.admin.v1.GetTenantAnalyticsSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	88,  // 102: publira.admin.v1.GetTenantAnalyticsSettingsResponse.settings:type_name -> publira.admin.v1.TenantAnalyticsSettings
+	109, // 103: publira.admin.v1.UpdateTenantAnalyticsSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	88,  // 104: publira.admin.v1.UpdateTenantAnalyticsSettingsRequest.settings:type_name -> publira.admin.v1.TenantAnalyticsSettings
+	88,  // 105: publira.admin.v1.UpdateTenantAnalyticsSettingsResponse.settings:type_name -> publira.admin.v1.TenantAnalyticsSettings
+	109, // 106: publira.admin.v1.GetTenantSiteVerificationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	93,  // 107: publira.admin.v1.GetTenantSiteVerificationResponse.site_verification:type_name -> publira.admin.v1.TenantSiteVerification
+	109, // 108: publira.admin.v1.UpdateTenantSiteVerificationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	93,  // 109: publira.admin.v1.UpdateTenantSiteVerificationRequest.site_verification:type_name -> publira.admin.v1.TenantSiteVerification
+	93,  // 110: publira.admin.v1.UpdateTenantSiteVerificationResponse.site_verification:type_name -> publira.admin.v1.TenantSiteVerification
+	0,   // 111: publira.admin.v1.KnownCrawler.purpose:type_name -> publira.admin.v1.CrawlerPurpose
+	109, // 112: publira.admin.v1.GetTenantCrawlerSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	99,  // 113: publira.admin.v1.GetTenantCrawlerSettingsResponse.settings:type_name -> publira.admin.v1.TenantCrawlerSettings
+	98,  // 114: publira.admin.v1.GetTenantCrawlerSettingsResponse.known_crawlers:type_name -> publira.admin.v1.KnownCrawler
+	109, // 115: publira.admin.v1.UpdateTenantCrawlerSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	99,  // 116: publira.admin.v1.UpdateTenantCrawlerSettingsRequest.settings:type_name -> publira.admin.v1.TenantCrawlerSettings
+	99,  // 117: publira.admin.v1.UpdateTenantCrawlerSettingsResponse.settings:type_name -> publira.admin.v1.TenantCrawlerSettings
+	109, // 118: publira.admin.v1.GetTenantSignUpSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	104, // 119: publira.admin.v1.GetTenantSignUpSettingsResponse.settings:type_name -> publira.admin.v1.TenantSignUpSettings
+	109, // 120: publira.admin.v1.UpdateTenantSignUpSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	104, // 121: publira.admin.v1.UpdateTenantSignUpSettingsRequest.settings:type_name -> publira.admin.v1.TenantSignUpSettings
+	104, // 122: publira.admin.v1.UpdateTenantSignUpSettingsResponse.settings:type_name -> publira.admin.v1.TenantSignUpSettings
+	1,   // 123: publira.admin.v1.TenantSettingsService.GetTenantTimezone:input_type -> publira.admin.v1.GetTenantTimezoneRequest
+	3,   // 124: publira.admin.v1.TenantSettingsService.UpdateTenantTimezone:input_type -> publira.admin.v1.UpdateTenantTimezoneRequest
+	5,   // 125: publira.admin.v1.TenantSettingsService.GetTenantDefaultLocale:input_type -> publira.admin.v1.GetTenantDefaultLocaleRequest
+	7,   // 126: publira.admin.v1.TenantSettingsService.UpdateTenantDefaultLocale:input_type -> publira.admin.v1.UpdateTenantDefaultLocaleRequest
+	9,   // 127: publira.admin.v1.TenantSettingsService.GetTenantCommentSettings:input_type -> publira.admin.v1.GetTenantCommentSettingsRequest
+	11,  // 128: publira.admin.v1.TenantSettingsService.UpdateTenantCommentSettings:input_type -> publira.admin.v1.UpdateTenantCommentSettingsRequest
+	13,  // 129: publira.admin.v1.TenantSettingsService.GetTenantCreatorPageSettings:input_type -> publira.admin.v1.GetTenantCreatorPageSettingsRequest
+	15,  // 130: publira.admin.v1.TenantSettingsService.UpdateTenantCreatorPageSettings:input_type -> publira.admin.v1.UpdateTenantCreatorPageSettingsRequest
+	17,  // 131: publira.admin.v1.TenantSettingsService.GetTenantReaderIconPolicy:input_type -> publira.admin.v1.GetTenantReaderIconPolicyRequest
+	19,  // 132: publira.admin.v1.TenantSettingsService.UpdateTenantReaderIconPolicy:input_type -> publira.admin.v1.UpdateTenantReaderIconPolicyRequest
+	21,  // 133: publira.admin.v1.TenantSettingsService.ListReaderIconPresets:input_type -> publira.admin.v1.ListReaderIconPresetsRequest
+	23,  // 134: publira.admin.v1.TenantSettingsService.UploadReaderIconPreset:input_type -> publira.admin.v1.UploadReaderIconPresetRequest
+	25,  // 135: publira.admin.v1.TenantSettingsService.DeleteReaderIconPreset:input_type -> publira.admin.v1.DeleteReaderIconPresetRequest
+	27,  // 136: publira.admin.v1.TenantSettingsService.GetTenantAgeVerification:input_type -> publira.admin.v1.GetTenantAgeVerificationRequest
+	29,  // 137: publira.admin.v1.TenantSettingsService.UpdateTenantAgeVerification:input_type -> publira.admin.v1.UpdateTenantAgeVerificationRequest
+	31,  // 138: publira.admin.v1.TenantSettingsService.GetTenantEpisodeReviewSettings:input_type -> publira.admin.v1.GetTenantEpisodeReviewSettingsRequest
+	33,  // 139: publira.admin.v1.TenantSettingsService.UpdateTenantEpisodeReviewSettings:input_type -> publira.admin.v1.UpdateTenantEpisodeReviewSettingsRequest
+	37,  // 140: publira.admin.v1.TenantSettingsService.GetTenantPurchaseSettings:input_type -> publira.admin.v1.GetTenantPurchaseSettingsRequest
+	39,  // 141: publira.admin.v1.TenantSettingsService.UpdateTenantPurchaseSettings:input_type -> publira.admin.v1.UpdateTenantPurchaseSettingsRequest
+	41,  // 142: publira.admin.v1.TenantSettingsService.UpdateTenantTipSettings:input_type -> publira.admin.v1.UpdateTenantTipSettingsRequest
+	45,  // 143: publira.admin.v1.TenantSettingsService.GetTenantTaxSettings:input_type -> publira.admin.v1.GetTenantTaxSettingsRequest
+	47,  // 144: publira.admin.v1.TenantSettingsService.UpdateTenantTaxSettings:input_type -> publira.admin.v1.UpdateTenantTaxSettingsRequest
+	51,  // 145: publira.admin.v1.TenantSettingsService.GetTenantLegalPages:input_type -> publira.admin.v1.GetTenantLegalPagesRequest
+	53,  // 146: publira.admin.v1.TenantSettingsService.UpdateTenantLegalPages:input_type -> publira.admin.v1.UpdateTenantLegalPagesRequest
+	58,  // 147: publira.admin.v1.TenantSettingsService.GetTenantMobileAppAssociation:input_type -> publira.admin.v1.GetTenantMobileAppAssociationRequest
+	60,  // 148: publira.admin.v1.TenantSettingsService.UpdateTenantMobileAppAssociation:input_type -> publira.admin.v1.UpdateTenantMobileAppAssociationRequest
+	66,  // 149: publira.admin.v1.TenantSettingsService.GetTenantSignInSettings:input_type -> publira.admin.v1.GetTenantSignInSettingsRequest
+	71,  // 150: publira.admin.v1.TenantSettingsService.UpdateTenantSignInSettings:input_type -> publira.admin.v1.UpdateTenantSignInSettingsRequest
+	74,  // 151: publira.admin.v1.TenantSettingsService.GetTenantRetentionSettings:input_type -> publira.admin.v1.GetTenantRetentionSettingsRequest
+	76,  // 152: publira.admin.v1.TenantSettingsService.UpdateTenantRetentionSettings:input_type -> publira.admin.v1.UpdateTenantRetentionSettingsRequest
+	79,  // 153: publira.admin.v1.TenantSettingsService.GetTenantCommunityLimitSettings:input_type -> publira.admin.v1.GetTenantCommunityLimitSettingsRequest
+	81,  // 154: publira.admin.v1.TenantSettingsService.UpdateTenantCommunityLimitSettings:input_type -> publira.admin.v1.UpdateTenantCommunityLimitSettingsRequest
+	84,  // 155: publira.admin.v1.TenantSettingsService.GetTenantEmailRejectionSettings:input_type -> publira.admin.v1.GetTenantEmailRejectionSettingsRequest
+	86,  // 156: publira.admin.v1.TenantSettingsService.UpdateTenantEmailRejectionSettings:input_type -> publira.admin.v1.UpdateTenantEmailRejectionSettingsRequest
+	89,  // 157: publira.admin.v1.TenantSettingsService.GetTenantAnalyticsSettings:input_type -> publira.admin.v1.GetTenantAnalyticsSettingsRequest
+	91,  // 158: publira.admin.v1.TenantSettingsService.UpdateTenantAnalyticsSettings:input_type -> publira.admin.v1.UpdateTenantAnalyticsSettingsRequest
+	94,  // 159: publira.admin.v1.TenantSettingsService.GetTenantSiteVerification:input_type -> publira.admin.v1.GetTenantSiteVerificationRequest
+	96,  // 160: publira.admin.v1.TenantSettingsService.UpdateTenantSiteVerification:input_type -> publira.admin.v1.UpdateTenantSiteVerificationRequest
+	100, // 161: publira.admin.v1.TenantSettingsService.GetTenantCrawlerSettings:input_type -> publira.admin.v1.GetTenantCrawlerSettingsRequest
+	102, // 162: publira.admin.v1.TenantSettingsService.UpdateTenantCrawlerSettings:input_type -> publira.admin.v1.UpdateTenantCrawlerSettingsRequest
+	105, // 163: publira.admin.v1.TenantSettingsService.GetTenantSignUpSettings:input_type -> publira.admin.v1.GetTenantSignUpSettingsRequest
+	107, // 164: publira.admin.v1.TenantSettingsService.UpdateTenantSignUpSettings:input_type -> publira.admin.v1.UpdateTenantSignUpSettingsRequest
+	2,   // 165: publira.admin.v1.TenantSettingsService.GetTenantTimezone:output_type -> publira.admin.v1.GetTenantTimezoneResponse
+	4,   // 166: publira.admin.v1.TenantSettingsService.UpdateTenantTimezone:output_type -> publira.admin.v1.UpdateTenantTimezoneResponse
+	6,   // 167: publira.admin.v1.TenantSettingsService.GetTenantDefaultLocale:output_type -> publira.admin.v1.GetTenantDefaultLocaleResponse
+	8,   // 168: publira.admin.v1.TenantSettingsService.UpdateTenantDefaultLocale:output_type -> publira.admin.v1.UpdateTenantDefaultLocaleResponse
+	10,  // 169: publira.admin.v1.TenantSettingsService.GetTenantCommentSettings:output_type -> publira.admin.v1.GetTenantCommentSettingsResponse
+	12,  // 170: publira.admin.v1.TenantSettingsService.UpdateTenantCommentSettings:output_type -> publira.admin.v1.UpdateTenantCommentSettingsResponse
+	14,  // 171: publira.admin.v1.TenantSettingsService.GetTenantCreatorPageSettings:output_type -> publira.admin.v1.GetTenantCreatorPageSettingsResponse
+	16,  // 172: publira.admin.v1.TenantSettingsService.UpdateTenantCreatorPageSettings:output_type -> publira.admin.v1.UpdateTenantCreatorPageSettingsResponse
+	18,  // 173: publira.admin.v1.TenantSettingsService.GetTenantReaderIconPolicy:output_type -> publira.admin.v1.GetTenantReaderIconPolicyResponse
+	20,  // 174: publira.admin.v1.TenantSettingsService.UpdateTenantReaderIconPolicy:output_type -> publira.admin.v1.UpdateTenantReaderIconPolicyResponse
+	22,  // 175: publira.admin.v1.TenantSettingsService.ListReaderIconPresets:output_type -> publira.admin.v1.ListReaderIconPresetsResponse
+	24,  // 176: publira.admin.v1.TenantSettingsService.UploadReaderIconPreset:output_type -> publira.admin.v1.UploadReaderIconPresetResponse
+	26,  // 177: publira.admin.v1.TenantSettingsService.DeleteReaderIconPreset:output_type -> publira.admin.v1.DeleteReaderIconPresetResponse
+	28,  // 178: publira.admin.v1.TenantSettingsService.GetTenantAgeVerification:output_type -> publira.admin.v1.GetTenantAgeVerificationResponse
+	30,  // 179: publira.admin.v1.TenantSettingsService.UpdateTenantAgeVerification:output_type -> publira.admin.v1.UpdateTenantAgeVerificationResponse
+	32,  // 180: publira.admin.v1.TenantSettingsService.GetTenantEpisodeReviewSettings:output_type -> publira.admin.v1.GetTenantEpisodeReviewSettingsResponse
+	34,  // 181: publira.admin.v1.TenantSettingsService.UpdateTenantEpisodeReviewSettings:output_type -> publira.admin.v1.UpdateTenantEpisodeReviewSettingsResponse
+	38,  // 182: publira.admin.v1.TenantSettingsService.GetTenantPurchaseSettings:output_type -> publira.admin.v1.GetTenantPurchaseSettingsResponse
+	40,  // 183: publira.admin.v1.TenantSettingsService.UpdateTenantPurchaseSettings:output_type -> publira.admin.v1.UpdateTenantPurchaseSettingsResponse
+	42,  // 184: publira.admin.v1.TenantSettingsService.UpdateTenantTipSettings:output_type -> publira.admin.v1.UpdateTenantTipSettingsResponse
+	46,  // 185: publira.admin.v1.TenantSettingsService.GetTenantTaxSettings:output_type -> publira.admin.v1.GetTenantTaxSettingsResponse
+	48,  // 186: publira.admin.v1.TenantSettingsService.UpdateTenantTaxSettings:output_type -> publira.admin.v1.UpdateTenantTaxSettingsResponse
+	52,  // 187: publira.admin.v1.TenantSettingsService.GetTenantLegalPages:output_type -> publira.admin.v1.GetTenantLegalPagesResponse
+	54,  // 188: publira.admin.v1.TenantSettingsService.UpdateTenantLegalPages:output_type -> publira.admin.v1.UpdateTenantLegalPagesResponse
+	59,  // 189: publira.admin.v1.TenantSettingsService.GetTenantMobileAppAssociation:output_type -> publira.admin.v1.GetTenantMobileAppAssociationResponse
+	61,  // 190: publira.admin.v1.TenantSettingsService.UpdateTenantMobileAppAssociation:output_type -> publira.admin.v1.UpdateTenantMobileAppAssociationResponse
+	67,  // 191: publira.admin.v1.TenantSettingsService.GetTenantSignInSettings:output_type -> publira.admin.v1.GetTenantSignInSettingsResponse
+	72,  // 192: publira.admin.v1.TenantSettingsService.UpdateTenantSignInSettings:output_type -> publira.admin.v1.UpdateTenantSignInSettingsResponse
+	75,  // 193: publira.admin.v1.TenantSettingsService.GetTenantRetentionSettings:output_type -> publira.admin.v1.GetTenantRetentionSettingsResponse
+	77,  // 194: publira.admin.v1.TenantSettingsService.UpdateTenantRetentionSettings:output_type -> publira.admin.v1.UpdateTenantRetentionSettingsResponse
+	80,  // 195: publira.admin.v1.TenantSettingsService.GetTenantCommunityLimitSettings:output_type -> publira.admin.v1.GetTenantCommunityLimitSettingsResponse
+	82,  // 196: publira.admin.v1.TenantSettingsService.UpdateTenantCommunityLimitSettings:output_type -> publira.admin.v1.UpdateTenantCommunityLimitSettingsResponse
+	85,  // 197: publira.admin.v1.TenantSettingsService.GetTenantEmailRejectionSettings:output_type -> publira.admin.v1.GetTenantEmailRejectionSettingsResponse
+	87,  // 198: publira.admin.v1.TenantSettingsService.UpdateTenantEmailRejectionSettings:output_type -> publira.admin.v1.UpdateTenantEmailRejectionSettingsResponse
+	90,  // 199: publira.admin.v1.TenantSettingsService.GetTenantAnalyticsSettings:output_type -> publira.admin.v1.GetTenantAnalyticsSettingsResponse
+	92,  // 200: publira.admin.v1.TenantSettingsService.UpdateTenantAnalyticsSettings:output_type -> publira.admin.v1.UpdateTenantAnalyticsSettingsResponse
+	95,  // 201: publira.admin.v1.TenantSettingsService.GetTenantSiteVerification:output_type -> publira.admin.v1.GetTenantSiteVerificationResponse
+	97,  // 202: publira.admin.v1.TenantSettingsService.UpdateTenantSiteVerification:output_type -> publira.admin.v1.UpdateTenantSiteVerificationResponse
+	101, // 203: publira.admin.v1.TenantSettingsService.GetTenantCrawlerSettings:output_type -> publira.admin.v1.GetTenantCrawlerSettingsResponse
+	103, // 204: publira.admin.v1.TenantSettingsService.UpdateTenantCrawlerSettings:output_type -> publira.admin.v1.UpdateTenantCrawlerSettingsResponse
+	106, // 205: publira.admin.v1.TenantSettingsService.GetTenantSignUpSettings:output_type -> publira.admin.v1.GetTenantSignUpSettingsResponse
+	108, // 206: publira.admin.v1.TenantSettingsService.UpdateTenantSignUpSettings:output_type -> publira.admin.v1.UpdateTenantSignUpSettingsResponse
+	165, // [165:207] is the sub-list for method output_type
+	123, // [123:165] is the sub-list for method input_type
+	123, // [123:123] is the sub-list for extension type_name
+	123, // [123:123] is the sub-list for extension extendee
+	0,   // [0:123] is the sub-list for field type_name
 }
 
 func init() { file_publira_admin_v1_tenant_proto_init() }
@@ -6723,18 +6915,18 @@ func file_publira_admin_v1_tenant_proto_init() {
 	file_publira_admin_v1_tenant_proto_msgTypes[42].OneofWrappers = []any{}
 	file_publira_admin_v1_tenant_proto_msgTypes[43].OneofWrappers = []any{}
 	file_publira_admin_v1_tenant_proto_msgTypes[46].OneofWrappers = []any{}
-	file_publira_admin_v1_tenant_proto_msgTypes[70].OneofWrappers = []any{}
-	file_publira_admin_v1_tenant_proto_msgTypes[75].OneofWrappers = []any{}
-	file_publira_admin_v1_tenant_proto_msgTypes[83].OneofWrappers = []any{}
+	file_publira_admin_v1_tenant_proto_msgTypes[72].OneofWrappers = []any{}
+	file_publira_admin_v1_tenant_proto_msgTypes[77].OneofWrappers = []any{}
 	file_publira_admin_v1_tenant_proto_msgTypes[85].OneofWrappers = []any{}
-	file_publira_admin_v1_tenant_proto_msgTypes[99].OneofWrappers = []any{}
+	file_publira_admin_v1_tenant_proto_msgTypes[87].OneofWrappers = []any{}
+	file_publira_admin_v1_tenant_proto_msgTypes[101].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_publira_admin_v1_tenant_proto_rawDesc), len(file_publira_admin_v1_tenant_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   106,
+			NumMessages:   108,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

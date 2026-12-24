@@ -29,10 +29,11 @@ import (
 // memoryQueries keeps one tenant's rows the way the upserts would, and counts
 // the upserts.
 type memoryQueries struct {
-	config  dbmodels.TenantConfig
-	apple   *dbmodels.TenantAppleSignInConfig
-	google  *dbmodels.TenantGoogleSignInConfig
-	upserts int
+	config    dbmodels.TenantConfig
+	apple     *dbmodels.TenantAppleSignInConfig
+	google    *dbmodels.TenantGoogleSignInConfig
+	microsoft *dbmodels.TenantMicrosoftSignInConfig
+	upserts   int
 }
 
 func (m *memoryQueries) GetTenantConfigByTenantID(context.Context, uuid.UUID) (dbmodels.TenantConfig, error) {
@@ -84,6 +85,29 @@ func (m *memoryQueries) UpsertTenantGoogleSignInConfig(_ context.Context, arg db
 		IosClientID: arg.IosClientID,
 	}
 	return *m.google, nil
+}
+
+func (m *memoryQueries) GetTenantMicrosoftSignInConfig(context.Context, uuid.UUID) (dbmodels.TenantMicrosoftSignInConfig, error) {
+	if m.microsoft == nil {
+		return dbmodels.TenantMicrosoftSignInConfig{}, sql.ErrNoRows
+	}
+	return *m.microsoft, nil
+}
+
+func (m *memoryQueries) LockTenantMicrosoftSignInConfig(ctx context.Context, tenantID uuid.UUID) (dbmodels.TenantMicrosoftSignInConfig, error) {
+	return m.GetTenantMicrosoftSignInConfig(ctx, tenantID)
+}
+
+func (m *memoryQueries) UpsertTenantMicrosoftSignInConfig(_ context.Context, arg dbmodels.UpsertTenantMicrosoftSignInConfigParams) (dbmodels.TenantMicrosoftSignInConfig, error) {
+	m.upserts++
+	m.microsoft = &dbmodels.TenantMicrosoftSignInConfig{
+		TenantID:              arg.TenantID,
+		Enabled:               arg.Enabled,
+		ClientID:              arg.ClientID,
+		ClientSecretEncrypted: arg.ClientSecretEncrypted,
+		ClientSecretHint:      arg.ClientSecretHint,
+	}
+	return *m.microsoft, nil
 }
 
 func newManager(t *testing.T) *secretcrypto.Manager {
@@ -205,9 +229,9 @@ func TestSettingsUpdateReportsWhetherItChangedAnything(t *testing.T) {
 	}
 }
 
-// Update writes the Apple and Google rows together, so a tenant whose Apple row
-// the lock did not find is compared as having no Google row either, even when
-// a concurrent first save committed one before it was read.
+// Update never writes another row without the Apple row, so a tenant whose Apple
+// row the lock did not find is compared as having no Google row either, even
+// when a concurrent first save committed one before it was read.
 func TestSettingsUpdateWithoutAnAppleRowComparesAgainstNoGoogleRow(t *testing.T) {
 	queries := &memoryQueries{google: &dbmodels.TenantGoogleSignInConfig{
 		Enabled:     true,
@@ -286,6 +310,26 @@ func TestSettingsRefuseWhatCannotSignIn(t *testing.T) {
 			name:  "a client ID of something other than Google",
 			input: signin.UpdateInput{Google: signin.GoogleUpdate{WebClientID: "client.example.com"}},
 			want:  signin.ErrInvalidGoogleClientID,
+		},
+		{
+			name:  "microsoft enabled without a client",
+			input: signin.UpdateInput{Microsoft: &signin.MicrosoftUpdate{Enabled: true}},
+			want:  signin.ErrMicrosoftClientRequired,
+		},
+		{
+			name:  "a Microsoft client ID that is not a UUID",
+			input: signin.UpdateInput{Microsoft: &signin.MicrosoftUpdate{ClientID: "publira-reader"}},
+			want:  signin.ErrInvalidMicrosoftClientID,
+		},
+		{
+			name:  "a blank client secret",
+			input: signin.UpdateInput{Microsoft: &signin.MicrosoftUpdate{ClientSecret: " ", ClientSecretUpdateMode: secretupdate.Replace}},
+			want:  signin.ErrClientSecretRequired,
+		},
+		{
+			name:  "an unknown client secret update mode",
+			input: signin.UpdateInput{Microsoft: &signin.MicrosoftUpdate{ClientSecretUpdateMode: 9}},
+			want:  signin.ErrInvalidClientSecretMode,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

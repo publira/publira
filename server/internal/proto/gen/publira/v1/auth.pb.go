@@ -29,6 +29,10 @@ const (
 	IdentityProvider_IDENTITY_PROVIDER_UNSPECIFIED IdentityProvider = 0
 	IdentityProvider_IDENTITY_PROVIDER_APPLE       IdentityProvider = 1
 	IdentityProvider_IDENTITY_PROVIDER_GOOGLE      IdentityProvider = 2
+	// A work, school, or personal account. It is recognized by the tid and oid
+	// claims of its ID token, never by its sub, which differs from one app
+	// registration to another.
+	IdentityProvider_IDENTITY_PROVIDER_MICROSOFT IdentityProvider = 3
 )
 
 // Enum value maps for IdentityProvider.
@@ -37,11 +41,13 @@ var (
 		0: "IDENTITY_PROVIDER_UNSPECIFIED",
 		1: "IDENTITY_PROVIDER_APPLE",
 		2: "IDENTITY_PROVIDER_GOOGLE",
+		3: "IDENTITY_PROVIDER_MICROSOFT",
 	}
 	IdentityProvider_value = map[string]int32{
 		"IDENTITY_PROVIDER_UNSPECIFIED": 0,
 		"IDENTITY_PROVIDER_APPLE":       1,
 		"IDENTITY_PROVIDER_GOOGLE":      2,
+		"IDENTITY_PROVIDER_MICROSOFT":   3,
 	}
 )
 
@@ -338,10 +344,15 @@ type LoginWithIdTokenRequest struct {
 	Tenant   *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	Provider IdentityProvider       `protobuf:"varint,2,opt,name=provider,proto3,enum=publira.v1.IdentityProvider" json:"provider,omitempty"`
 	// The ID token the provider issued to one of the client IDs GetTenant
-	// answers for it. A token whose address an account already holds under
-	// another sub-address tag (john+shop@ for john@, or the other way round) is
-	// failed_precondition: it neither opens a second account for that inbox nor
-	// links the one there, which the reader signs in to with its own address.
+	// answers for it. A token of a provider account no reader has linked is
+	// matched to an account, or opens one, by its address, so it is
+	// failed_precondition where the provider does not vouch for that address.
+	// Microsoft vouches for one through the xms_edov claim alone, an optional
+	// claim of the app registration.
+	// A token whose address an account already holds under another sub-address
+	// tag (john+shop@ for john@, or the other way round) is failed_precondition:
+	// it neither opens a second account for that inbox nor links the one there,
+	// which the reader signs in to with its own address.
 	// A token whose address no account holds and the tenant refuses is
 	// invalid_argument on id_token, with the field violation reasons
 	// CreateUserRequest.email gives, and opens no account; a token that matches
@@ -555,6 +566,7 @@ type LinkedIdentity struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Provider IdentityProvider       `protobuf:"varint,1,opt,name=provider,proto3,enum=publira.v1.IdentityProvider" json:"provider,omitempty"`
 	// The address the provider's token carried when the account was linked.
+	// Empty where it carried none, as a Microsoft account may have none.
 	Email string `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
 	// RFC 3339.
 	LinkedAt      string `protobuf:"bytes,3,opt,name=linked_at,json=linkedAt,proto3" json:"linked_at,omitempty"`
@@ -6727,11 +6739,12 @@ const file_publira_v1_auth_proto_rawDesc = "" +
 	"\x1bDownloadMyDataExportRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\"2\n" +
 	"\x1cDownloadMyDataExportResponse\x12\x12\n" +
-	"\x04data\x18\x01 \x01(\fR\x04data*p\n" +
+	"\x04data\x18\x01 \x01(\fR\x04data*\x91\x01\n" +
 	"\x10IdentityProvider\x12!\n" +
 	"\x1dIDENTITY_PROVIDER_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17IDENTITY_PROVIDER_APPLE\x10\x01\x12\x1c\n" +
-	"\x18IDENTITY_PROVIDER_GOOGLE\x10\x02*\x8e\x01\n" +
+	"\x18IDENTITY_PROVIDER_GOOGLE\x10\x02\x12\x1f\n" +
+	"\x1bIDENTITY_PROVIDER_MICROSOFT\x10\x03*\x8e\x01\n" +
 	"\x0fDataExportState\x12!\n" +
 	"\x1dDATA_EXPORT_STATE_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19DATA_EXPORT_STATE_PENDING\x10\x01\x12\x1b\n" +

@@ -499,7 +499,7 @@ type AuthServiceClient interface {
 	// whose address has not been confirmed: only the latter is lifted by the
 	// mail RequestEmailVerification sends.
 	Login(context.Context, *v1.LoginRequest) (*v1.LoginResponse, error)
-	// Signs in with an Apple or Google ID token. An account an administrator
+	// Signs in with an Apple, Google, or Microsoft ID token. An account an administrator
 	// suspended is refused with failed_precondition and the ErrorInfo reason
 	// ACCOUNT_SUSPENDED, as Login refuses it.
 	LoginWithIdToken(context.Context, *v1.LoginWithIdTokenRequest) (*v1.LoginWithIdTokenResponse, error)
@@ -652,7 +652,7 @@ type AuthServiceHandler interface {
 	// whose address has not been confirmed: only the latter is lifted by the
 	// mail RequestEmailVerification sends.
 	Login(context.Context, *v1.LoginRequest) (*v1.LoginResponse, error)
-	// Signs in with an Apple or Google ID token. An account an administrator
+	// Signs in with an Apple, Google, or Microsoft ID token. An account an administrator
 	// suspended is refused with failed_precondition and the ErrorInfo reason
 	// ACCOUNT_SUSPENDED, as Login refuses it.
 	LoginWithIdToken(context.Context, *v1.LoginWithIdTokenRequest) (*v1.LoginWithIdTokenResponse, error)

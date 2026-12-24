@@ -8,18 +8,21 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/publira/publira/server/internal/outbox"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
+	"github.com/publira/publira/server/internal/secrethint"
 	"github.com/publira/publira/server/internal/signin"
 	"github.com/publira/publira/server/internal/signin/signintest"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
 const (
-	testSignInServicesID  = "com.example.reader.web"
-	testSignInWebClientID = "123-web.apps.googleusercontent.com"
-	testSignInIOSClientID = "123-ios.apps.googleusercontent.com"
+	testSignInServicesID        = "com.example.reader.web"
+	testSignInWebClientID       = "123-web.apps.googleusercontent.com"
+	testSignInIOSClientID       = "123-ios.apps.googleusercontent.com"
+	testSignInMicrosoftClientID = "11111111-2222-3333-4444-555555555555"
 )
 
 func updateDBSignInSettings(env *adminDBEnv, tenant adminDBTenant, req *publiraadminv1.UpdateTenantSignInSettingsRequest) (*publiraadminv1.TenantSignInSettings, error) {
@@ -117,6 +120,77 @@ func TestDBSignInSettingsSaveThatSendsTheKeyIsAudited(t *testing.T) {
 	}
 	if got := tenantSettingAuditCount(t, env, tenant, signin.ActionSettingsUpdated, "tenant_sign_in_settings"); got != 2 {
 		t.Fatalf("audit entries = %d, want one per save that sent the key", got)
+	}
+}
+
+// The Microsoft settings are read back with the secret as a hint only, and a
+// save from a console that does not know them leaves them as they are.
+func TestDBMicrosoftSignInSettingsAreStoredAndKept(t *testing.T) {
+	t.Parallel()
+
+	const secret = "abc8Q~defghijklmnopqrstuvwxyz0123456789"
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+
+	saved, err := updateDBSignInSettings(env, tenant, &publiraadminv1.UpdateTenantSignInSettingsRequest{
+		Microsoft: &publiraadminv1.MicrosoftSignInSettingsUpdate{
+			Enabled:                true,
+			ClientId:               testSignInMicrosoftClientID,
+			ClientSecretUpdateMode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+			ClientSecret:           secret,
+		},
+	})
+	if err != nil {
+		t.Fatalf("UpdateTenantSignInSettings: %v", err)
+	}
+	if got := saved.Microsoft; !got.Ready || got.ClientId != testSignInMicrosoftClientID || !got.ClientSecretConfigured || got.ClientSecretHint != secrethint.Mask(secret) {
+		t.Fatalf("saved microsoft = %v, want it ready with the secret's hint", got)
+	}
+	if stored := env.countRows(t, "SELECT count(*) FROM tenant_microsoft_sign_in_config WHERE tenant_id = $1 AND client_secret_encrypted LIKE 'enc:%'", tenant.Tenant.ID); stored != 1 {
+		t.Fatalf("sealed client secrets = %d, want 1", stored)
+	}
+	if audited := env.countRows(t, "SELECT count(*) FROM audit_logs WHERE tenant_id = $1 AND action = $2 AND reason LIKE '%microsoft.enabled=true, microsoft.client_secret=replaced'", tenant.Tenant.ID, signin.ActionSettingsUpdated); audited != 1 {
+		t.Fatalf("audit entries naming the change = %d, want 1", audited)
+	}
+
+	if _, err := updateDBSignInSettings(env, tenant, &publiraadminv1.UpdateTenantSignInSettingsRequest{
+		Google: &publiraadminv1.GoogleSignInSettingsUpdate{Enabled: true, WebClientId: testSignInWebClientID},
+	}); err != nil {
+		t.Fatalf("UpdateTenantSignInSettings without microsoft: %v", err)
+	}
+	got, err := env.tenantSettingsClient().GetTenantSignInSettings(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.GetTenantSignInSettingsRequest{
+		Tenant: tenant.tenantContext(),
+	})
+	if err != nil {
+		t.Fatalf("GetTenantSignInSettings: %v", err)
+	}
+	if !got.Settings.Google.Ready || !proto.Equal(got.Settings.Microsoft, saved.Microsoft) {
+		t.Fatalf("settings = %v, want microsoft as it was saved", got.Settings)
+	}
+}
+
+func TestDBMicrosoftSignInSettingsNameTheRefusedField(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	for _, tc := range []struct {
+		name   string
+		update *publiraadminv1.MicrosoftSignInSettingsUpdate
+		field  string
+	}{
+		{name: "enabled without a client", update: &publiraadminv1.MicrosoftSignInSettingsUpdate{Enabled: true}, field: "microsoft.client_id"},
+		{name: "a client that is not a UUID", update: &publiraadminv1.MicrosoftSignInSettingsUpdate{ClientId: "publira"}, field: "microsoft.client_id"},
+		{name: "a blank secret", update: &publiraadminv1.MicrosoftSignInSettingsUpdate{ClientSecretUpdateMode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE}, field: "microsoft.client_secret"},
+		{name: "an unknown update mode", update: &publiraadminv1.MicrosoftSignInSettingsUpdate{ClientSecretUpdateMode: 9}, field: "microsoft.client_secret_update_mode"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := updateDBSignInSettings(env, tenant, &publiraadminv1.UpdateTenantSignInSettingsRequest{Microsoft: tc.update})
+			if connect.CodeOf(err) != connect.CodeInvalidArgument {
+				t.Fatalf("UpdateTenantSignInSettings code = %v, want invalid_argument (err=%v)", connect.CodeOf(err), err)
+			}
+			assertBadRequestField(t, err, tc.field)
+		})
 	}
 }
 

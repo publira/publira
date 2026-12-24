@@ -41,6 +41,13 @@ func tenantSignInSettingsToProto(cfg signin.Config) *publiraadminv1.TenantSignIn
 			IosClientId: cfg.Google.IOSClientID,
 			Ready:       cfg.Google.Ready,
 		},
+		Microsoft: &publiraadminv1.TenantMicrosoftSignInSettings{
+			Enabled:                cfg.Microsoft.Enabled,
+			ClientId:               cfg.Microsoft.ClientID,
+			ClientSecretConfigured: cfg.Microsoft.ClientSecretConfigured,
+			ClientSecretHint:       cfg.Microsoft.ClientSecretHint,
+			Ready:                  cfg.Microsoft.Ready,
+		},
 	}
 }
 
@@ -58,6 +65,12 @@ func mapSignInSettingsUpdateError(err error) error {
 		return rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "apple.private_key_update_mode")
 	case errors.Is(err, signin.ErrInvalidGoogleClientID):
 		return rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "google")
+	case errors.Is(err, signin.ErrInvalidMicrosoftClientID), errors.Is(err, signin.ErrMicrosoftClientRequired):
+		return rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "microsoft.client_id")
+	case errors.Is(err, signin.ErrClientSecretRequired):
+		return rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "microsoft.client_secret")
+	case errors.Is(err, signin.ErrInvalidClientSecretMode):
+		return rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "microsoft.client_secret_update_mode")
 	case errors.Is(err, signin.ErrAppleCredentialsRequired),
 		errors.Is(err, signin.ErrGoogleClientRequired):
 		return connect.NewError(connect.CodeInvalidArgument, err.Error()).WithCause(err)
@@ -114,6 +127,14 @@ func (s *adminServer) UpdateTenantSignInSettings(
 			IOSClientID: google.GetIosClientId(),
 		},
 	}
+	if microsoft := req.GetMicrosoft(); microsoft != nil {
+		input.Microsoft = &signin.MicrosoftUpdate{
+			Enabled:                microsoft.GetEnabled(),
+			ClientID:               microsoft.GetClientId(),
+			ClientSecret:           microsoft.GetClientSecret(),
+			ClientSecretUpdateMode: secretupdate.Mode(microsoft.GetClientSecretUpdateMode()),
+		}
+	}
 
 	tx, err := s.beginTenantTx(ctx)
 	if err != nil {
@@ -157,7 +178,7 @@ func (s *adminServer) UpdateTenantSignInSettings(
 }
 
 // signInSettingsAuditReason names what the update left enabled and what it did
-// to the key, and never a value.
+// to each secret, and never a value.
 func signInSettingsAuditReason(input signin.UpdateInput) string {
 	parts := []string{
 		fmt.Sprintf("apple.enabled=%t", input.Apple.Enabled),
@@ -168,6 +189,15 @@ func signInSettingsAuditReason(input signin.UpdateInput) string {
 		parts = append(parts, "apple.private_key=replaced")
 	case secretupdate.Clear:
 		parts = append(parts, "apple.private_key=cleared")
+	}
+	if input.Microsoft != nil {
+		parts = append(parts, fmt.Sprintf("microsoft.enabled=%t", input.Microsoft.Enabled))
+		switch input.Microsoft.ClientSecretUpdateMode {
+		case secretupdate.Replace:
+			parts = append(parts, "microsoft.client_secret=replaced")
+		case secretupdate.Clear:
+			parts = append(parts, "microsoft.client_secret=cleared")
+		}
 	}
 	return strings.Join(parts, ", ")
 }

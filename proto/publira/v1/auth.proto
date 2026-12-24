@@ -46,16 +46,25 @@ enum IdentityProvider {
   IDENTITY_PROVIDER_UNSPECIFIED = 0;
   IDENTITY_PROVIDER_APPLE = 1;
   IDENTITY_PROVIDER_GOOGLE = 2;
+  // A work, school, or personal account. It is recognized by the tid and oid
+  // claims of its ID token, never by its sub, which differs from one app
+  // registration to another.
+  IDENTITY_PROVIDER_MICROSOFT = 3;
 }
 
 message LoginWithIdTokenRequest {
   publira.types.v1.TenantContext tenant = 1;
   IdentityProvider provider = 2;
   // The ID token the provider issued to one of the client IDs GetTenant
-  // answers for it. A token whose address an account already holds under
-  // another sub-address tag (john+shop@ for john@, or the other way round) is
-  // failed_precondition: it neither opens a second account for that inbox nor
-  // links the one there, which the reader signs in to with its own address.
+  // answers for it. A token of a provider account no reader has linked is
+  // matched to an account, or opens one, by its address, so it is
+  // failed_precondition where the provider does not vouch for that address.
+  // Microsoft vouches for one through the xms_edov claim alone, an optional
+  // claim of the app registration.
+  // A token whose address an account already holds under another sub-address
+  // tag (john+shop@ for john@, or the other way round) is failed_precondition:
+  // it neither opens a second account for that inbox nor links the one there,
+  // which the reader signs in to with its own address.
   // A token whose address no account holds and the tenant refuses is
   // invalid_argument on id_token, with the field violation reasons
   // CreateUserRequest.email gives, and opens no account; a token that matches
@@ -112,6 +121,7 @@ message LoginWithIdTokenResponse {
 message LinkedIdentity {
   IdentityProvider provider = 1;
   // The address the provider's token carried when the account was linked.
+  // Empty where it carried none, as a Microsoft account may have none.
   string email = 2;
   // RFC 3339.
   string linked_at = 3;
@@ -998,7 +1008,7 @@ service AuthService {
   // whose address has not been confirmed: only the latter is lifted by the
   // mail RequestEmailVerification sends.
   rpc Login(LoginRequest) returns (LoginResponse) {}
-  // Signs in with an Apple or Google ID token. An account an administrator
+  // Signs in with an Apple, Google, or Microsoft ID token. An account an administrator
   // suspended is refused with failed_precondition and the ErrorInfo reason
   // ACCOUNT_SUSPENDED, as Login refuses it.
   rpc LoginWithIdToken(LoginWithIdTokenRequest) returns (LoginWithIdTokenResponse) {}

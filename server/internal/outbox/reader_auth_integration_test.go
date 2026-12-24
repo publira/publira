@@ -736,6 +736,7 @@ func TestReaderSignInMethodChangedNoticeEmailGoesToTheAccountOwner(t *testing.T)
 		{change: outbox.SignInMethodPasskeyAdded},
 		{change: outbox.SignInMethodPasskeyRemoved},
 		{change: outbox.SignInMethodIdentityUnlinked, provider: "apple", wantProviderName: "Apple"},
+		{change: outbox.SignInMethodIdentityUnlinked, provider: "microsoft", wantProviderName: "Microsoft"},
 	} {
 		t.Run(testCase.change, func(t *testing.T) {
 			renderer := &recordingReaderRenderer{}

@@ -1917,7 +1917,7 @@ type ListUserIdentitiesForDataExportRow struct {
 	CreatedAt   time.Time `json:"created_at"`
 }
 
-// The Apple and Google accounts linked to sign in with. The refresh token is
+// The provider accounts linked to sign in with. The refresh token is
 // the install's credential with the provider, not the reader's.
 func (q *Queries) ListUserIdentitiesForDataExport(ctx context.Context, arg ListUserIdentitiesForDataExportParams) ([]ListUserIdentitiesForDataExportRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListUserIdentitiesForDataExport, arg.TenantID, arg.UserID)

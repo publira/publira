@@ -405,6 +405,7 @@ func TestDBPublicRoleSeesNothingWithoutTenantSetting(t *testing.T) {
 	seed("page consent", "INSERT INTO user_page_consents (tenant_id, user_id, page_version_id) VALUES ($1, $2, $3)", first.ID, member.ID, privacy.VersionID)
 	seed("apple sign-in", "INSERT INTO tenant_apple_sign_in_config (tenant_id, services_id) VALUES ($1, 'com.example.tenant-a.web')", first.ID)
 	seed("google sign-in", "INSERT INTO tenant_google_sign_in_config (tenant_id, web_client_id) VALUES ($1, '123-abc.apps.googleusercontent.com')", first.ID)
+	seed("microsoft sign-in", "INSERT INTO tenant_microsoft_sign_in_config (tenant_id, client_id) VALUES ($1, '11111111-2222-3333-4444-555555555555')", first.ID)
 	seed("email rejection settings", "INSERT INTO tenant_email_rejection_settings (tenant_id, reject_disposable_domains) VALUES ($1, true)", first.ID)
 	seed("email rejection entry", "INSERT INTO tenant_email_rejection_entries (tenant_id, entry) VALUES ($1, 'blocked.example')", first.ID)
 	seed("analytics settings", "INSERT INTO tenant_analytics_settings (tenant_id, gtm_container_id) VALUES ($1, 'GTM-TENANTA')", first.ID)

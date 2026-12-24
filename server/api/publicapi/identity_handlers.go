@@ -39,8 +39,10 @@ func identityProviderFromProto(provider publirav1.IdentityProvider) (string, err
 		return signin.ProviderApple, nil
 	case publirav1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE:
 		return signin.ProviderGoogle, nil
+	case publirav1.IdentityProvider_IDENTITY_PROVIDER_MICROSOFT:
+		return signin.ProviderMicrosoft, nil
 	default:
-		return "", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("provider must be apple or google"), "provider")
+		return "", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("provider must be apple, google, or microsoft"), "provider")
 	}
 }
 
@@ -50,6 +52,8 @@ func identityProviderToProto(provider string) publirav1.IdentityProvider {
 		return publirav1.IdentityProvider_IDENTITY_PROVIDER_APPLE
 	case signin.ProviderGoogle:
 		return publirav1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE
+	case signin.ProviderMicrosoft:
+		return publirav1.IdentityProvider_IDENTITY_PROVIDER_MICROSOFT
 	default:
 		return publirav1.IdentityProvider_IDENTITY_PROVIDER_UNSPECIFIED
 	}
@@ -70,6 +74,11 @@ func signInAudiences(cfg signin.Config, provider string, enabledOnly bool) []str
 			return nil
 		}
 		return cfg.Google.Audiences()
+	case signin.ProviderMicrosoft:
+		if enabledOnly && !cfg.Microsoft.Ready {
+			return nil
+		}
+		return cfg.Microsoft.Audiences()
 	default:
 		return nil
 	}

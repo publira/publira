@@ -59,6 +59,29 @@ func (q *Queries) GetTenantGoogleSignInConfig(ctx context.Context, tenantID uuid
 	return i, err
 }
 
+const GetTenantMicrosoftSignInConfig = `-- name: GetTenantMicrosoftSignInConfig :one
+SELECT tenant_id, enabled, client_id, client_secret_encrypted, client_secret_hint, created_at, updated_at
+FROM tenant_microsoft_sign_in_config
+WHERE tenant_id = $1
+`
+
+// Returns no rows for a tenant that has saved nothing, which reads as
+// Microsoft sign-in disabled.
+func (q *Queries) GetTenantMicrosoftSignInConfig(ctx context.Context, tenantID uuid.UUID) (TenantMicrosoftSignInConfig, error) {
+	row := q.db.QueryRowContext(ctx, GetTenantMicrosoftSignInConfig, tenantID)
+	var i TenantMicrosoftSignInConfig
+	err := row.Scan(
+		&i.TenantID,
+		&i.Enabled,
+		&i.ClientID,
+		&i.ClientSecretEncrypted,
+		&i.ClientSecretHint,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const LockTenantAppleSignInConfig = `-- name: LockTenantAppleSignInConfig :one
 SELECT tenant_id, enabled, services_id, team_id, key_id, private_key_encrypted, private_key_hint, created_at, updated_at
 FROM tenant_apple_sign_in_config
@@ -100,6 +123,29 @@ func (q *Queries) LockTenantGoogleSignInConfig(ctx context.Context, tenantID uui
 		&i.Enabled,
 		&i.WebClientID,
 		&i.IosClientID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const LockTenantMicrosoftSignInConfig = `-- name: LockTenantMicrosoftSignInConfig :one
+SELECT tenant_id, enabled, client_id, client_secret_encrypted, client_secret_hint, created_at, updated_at
+FROM tenant_microsoft_sign_in_config
+WHERE tenant_id = $1
+FOR UPDATE
+`
+
+// Returns no rows for a tenant that has saved nothing.
+func (q *Queries) LockTenantMicrosoftSignInConfig(ctx context.Context, tenantID uuid.UUID) (TenantMicrosoftSignInConfig, error) {
+	row := q.db.QueryRowContext(ctx, LockTenantMicrosoftSignInConfig, tenantID)
+	var i TenantMicrosoftSignInConfig
+	err := row.Scan(
+		&i.TenantID,
+		&i.Enabled,
+		&i.ClientID,
+		&i.ClientSecretEncrypted,
+		&i.ClientSecretHint,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -212,6 +258,59 @@ func (q *Queries) UpsertTenantGoogleSignInConfig(ctx context.Context, arg Upsert
 		&i.Enabled,
 		&i.WebClientID,
 		&i.IosClientID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const UpsertTenantMicrosoftSignInConfig = `-- name: UpsertTenantMicrosoftSignInConfig :one
+INSERT INTO tenant_microsoft_sign_in_config (
+        tenant_id,
+        enabled,
+        client_id,
+        client_secret_encrypted,
+        client_secret_hint
+    )
+VALUES (
+        $1,
+        $2,
+        $3,
+        $4,
+        $5
+    ) ON CONFLICT (tenant_id) DO
+UPDATE
+SET enabled = EXCLUDED.enabled,
+    client_id = EXCLUDED.client_id,
+    client_secret_encrypted = EXCLUDED.client_secret_encrypted,
+    client_secret_hint = EXCLUDED.client_secret_hint,
+    updated_at = NOW()
+RETURNING tenant_id, enabled, client_id, client_secret_encrypted, client_secret_hint, created_at, updated_at
+`
+
+type UpsertTenantMicrosoftSignInConfigParams struct {
+	TenantID              uuid.UUID      `json:"tenant_id"`
+	Enabled               bool           `json:"enabled"`
+	ClientID              sql.NullString `json:"client_id"`
+	ClientSecretEncrypted sql.NullString `json:"client_secret_encrypted"`
+	ClientSecretHint      sql.NullString `json:"client_secret_hint"`
+}
+
+func (q *Queries) UpsertTenantMicrosoftSignInConfig(ctx context.Context, arg UpsertTenantMicrosoftSignInConfigParams) (TenantMicrosoftSignInConfig, error) {
+	row := q.db.QueryRowContext(ctx, UpsertTenantMicrosoftSignInConfig,
+		arg.TenantID,
+		arg.Enabled,
+		arg.ClientID,
+		arg.ClientSecretEncrypted,
+		arg.ClientSecretHint,
+	)
+	var i TenantMicrosoftSignInConfig
+	err := row.Scan(
+		&i.TenantID,
+		&i.Enabled,
+		&i.ClientID,
+		&i.ClientSecretEncrypted,
+		&i.ClientSecretHint,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)

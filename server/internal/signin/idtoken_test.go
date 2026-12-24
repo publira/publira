@@ -26,7 +26,7 @@ const (
 
 func TestVerifyAcceptsATokenIssuedToOneOfTheTenantsClients(t *testing.T) {
 	apple, google := signintest.NewProvider(t), signintest.NewProvider(t)
-	verifier := signintest.Verifier(apple, google)
+	verifier := signintest.Verifier(apple, google, signintest.NewProvider(t))
 	raw := google.Sign(t, signintest.Token{
 		Issuer:   signin.GoogleIssuer,
 		Subject:  "google-subject",
@@ -49,7 +49,7 @@ func TestVerifyAcceptsATokenIssuedToOneOfTheTenantsClients(t *testing.T) {
 // SHA-256 of its nonce rather than the nonce.
 func TestVerifyReadsApplesStringClaimAndHashedNonce(t *testing.T) {
 	apple, google := signintest.NewProvider(t), signintest.NewProvider(t)
-	verifier := signintest.Verifier(apple, google)
+	verifier := signintest.Verifier(apple, google, signintest.NewProvider(t))
 
 	for _, tc := range []struct {
 		name          string
@@ -81,7 +81,7 @@ func TestVerifyReadsApplesStringClaimAndHashedNonce(t *testing.T) {
 
 func TestVerifyRefusesATokenThatIsNotForThisSignIn(t *testing.T) {
 	apple, google := signintest.NewProvider(t), signintest.NewProvider(t)
-	verifier := signintest.Verifier(apple, google)
+	verifier := signintest.Verifier(apple, google, signintest.NewProvider(t))
 	valid := signintest.Token{Issuer: signin.GoogleIssuer, Subject: "google-subject", Audience: webClientID, Email: "reader@example.com", Nonce: nonce}
 
 	for _, tc := range []struct {
@@ -361,11 +361,12 @@ func TestVerifierConfigFromEnvReadsTheKeySetURLs(t *testing.T) {
 	t.Run("unset keeps the providers' key sets", func(t *testing.T) {
 		t.Setenv("PUBLIRA_SIGN_IN_APPLE_KEYS_URL", "")
 		t.Setenv("PUBLIRA_SIGN_IN_GOOGLE_KEYS_URL", "")
+		t.Setenv("PUBLIRA_SIGN_IN_MICROSOFT_KEYS_URL", "")
 		cfg, err := signin.VerifierConfigFromEnv()
 		if err != nil {
 			t.Fatalf("VerifierConfigFromEnv: %v", err)
 		}
-		if cfg.AppleKeysURL != "" || cfg.GoogleKeysURL != "" {
+		if cfg.AppleKeysURL != "" || cfg.GoogleKeysURL != "" || cfg.MicrosoftKeysURL != "" {
 			t.Fatalf("cfg = %+v", cfg)
 		}
 	})
@@ -373,22 +374,27 @@ func TestVerifierConfigFromEnvReadsTheKeySetURLs(t *testing.T) {
 	t.Run("set replaces them", func(t *testing.T) {
 		t.Setenv("PUBLIRA_SIGN_IN_APPLE_KEYS_URL", "http://127.0.0.1:8400/keys")
 		t.Setenv("PUBLIRA_SIGN_IN_GOOGLE_KEYS_URL", " https://keys.example/google ")
+		t.Setenv("PUBLIRA_SIGN_IN_MICROSOFT_KEYS_URL", "https://keys.example/microsoft")
 		cfg, err := signin.VerifierConfigFromEnv()
 		if err != nil {
 			t.Fatalf("VerifierConfigFromEnv: %v", err)
 		}
-		if cfg.AppleKeysURL != "http://127.0.0.1:8400/keys" || cfg.GoogleKeysURL != "https://keys.example/google" {
+		if cfg.AppleKeysURL != "http://127.0.0.1:8400/keys" || cfg.GoogleKeysURL != "https://keys.example/google" || cfg.MicrosoftKeysURL != "https://keys.example/microsoft" {
 			t.Fatalf("cfg = %+v", cfg)
 		}
 	})
 
 	for _, value := range []string{"keys.example/google", "file:///tmp/keys.json", "http://"} {
-		t.Run("refuses "+value, func(t *testing.T) {
-			t.Setenv("PUBLIRA_SIGN_IN_APPLE_KEYS_URL", "")
-			t.Setenv("PUBLIRA_SIGN_IN_GOOGLE_KEYS_URL", value)
-			if _, err := signin.VerifierConfigFromEnv(); err == nil {
-				t.Fatal("VerifierConfigFromEnv accepted the URL")
-			}
-		})
+		for _, name := range []string{"PUBLIRA_SIGN_IN_GOOGLE_KEYS_URL", "PUBLIRA_SIGN_IN_MICROSOFT_KEYS_URL"} {
+			t.Run("refuses "+value+" in "+name, func(t *testing.T) {
+				t.Setenv("PUBLIRA_SIGN_IN_APPLE_KEYS_URL", "")
+				t.Setenv("PUBLIRA_SIGN_IN_GOOGLE_KEYS_URL", "")
+				t.Setenv("PUBLIRA_SIGN_IN_MICROSOFT_KEYS_URL", "")
+				t.Setenv(name, value)
+				if _, err := signin.VerifierConfigFromEnv(); err == nil {
+					t.Fatal("VerifierConfigFromEnv accepted the URL")
+				}
+			})
+		}
 	}
 }
