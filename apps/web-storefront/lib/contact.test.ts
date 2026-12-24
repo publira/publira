@@ -41,13 +41,16 @@ describe("submitContactMessage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockBuildClientAddressHeaders.mockResolvedValue({});
-    mockSubmitContactMessage.mockResolvedValue({});
+    mockSubmitContactMessage.mockResolvedValue({ reference: "7K3MA-9QXTB" });
   });
 
   it("sends the reader's session along when there is one", async () => {
     mockResolveAccessToken.mockResolvedValueOnce("sid_001");
 
-    await expect(submitContactMessage(input)).resolves.toEqual({ ok: true });
+    await expect(submitContactMessage(input)).resolves.toEqual({
+      ok: true,
+      reference: "7K3MA-9QXTB",
+    });
     expect(mockSubmitContactMessage).toHaveBeenCalledWith(
       {
         body: "My date of birth is wrong.",
@@ -75,7 +78,10 @@ describe("submitContactMessage", () => {
   it("sends a guest's message without a session", async () => {
     mockResolveAccessToken.mockResolvedValueOnce("");
 
-    await expect(submitContactMessage(input)).resolves.toEqual({ ok: true });
+    await expect(submitContactMessage(input)).resolves.toEqual({
+      ok: true,
+      reference: "7K3MA-9QXTB",
+    });
     expect(mockSubmitContactMessage).toHaveBeenCalledWith(
       expect.objectContaining({ replyToEmail: "reader@example.com" }),
       {}

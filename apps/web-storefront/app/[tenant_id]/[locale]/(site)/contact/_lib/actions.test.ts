@@ -47,7 +47,10 @@ describe("submitContactMessageAction", () => {
   });
 
   it("sends the trimmed message and shows the confirmation", async () => {
-    mockSubmitContactMessage.mockResolvedValueOnce({ ok: true });
+    mockSubmitContactMessage.mockResolvedValueOnce({
+      ok: true,
+      reference: "7K3MA-9QXTB",
+    });
 
     const { submitContactMessageAction } = await import("./actions");
     await submitContactMessageAction(
@@ -62,16 +65,32 @@ describe("submitContactMessageAction", () => {
       subject: "DOB",
       tenantId,
     });
-    expect(mockRedirect).toHaveBeenCalledWith("/contact/sent");
+    expect(mockRedirect).toHaveBeenCalledWith(
+      "/contact/sent?reference=7K3MA-9QXTB"
+    );
   });
 
   it("confirms in the locale the form was sent from", async () => {
-    mockSubmitContactMessage.mockResolvedValueOnce({ ok: true });
+    mockSubmitContactMessage.mockResolvedValueOnce({
+      ok: true,
+      reference: "7K3MA-9QXTB",
+    });
 
     const { submitContactMessageAction } = await import("./actions");
     await submitContactMessageAction(null, formData({ locale: "ja" }));
 
-    expect(mockRedirect).toHaveBeenCalledWith("/ja/contact/sent");
+    expect(mockRedirect).toHaveBeenCalledWith(
+      "/ja/contact/sent?reference=7K3MA-9QXTB"
+    );
+  });
+
+  it("confirms without a reference when the server gives none", async () => {
+    mockSubmitContactMessage.mockResolvedValueOnce({ ok: true, reference: "" });
+
+    const { submitContactMessageAction } = await import("./actions");
+    await submitContactMessageAction(null, formData({}));
+
+    expect(mockRedirect).toHaveBeenCalledWith("/contact/sent");
   });
 
   it("refuses an empty message without sending it", async () => {
@@ -87,7 +106,10 @@ describe("submitContactMessageAction", () => {
   });
 
   it("refuses a message longer than the API accepts, counting code points", async () => {
-    mockSubmitContactMessage.mockResolvedValueOnce({ ok: true });
+    mockSubmitContactMessage.mockResolvedValueOnce({
+      ok: true,
+      reference: "7K3MA-9QXTB",
+    });
     const { submitContactMessageAction } = await import("./actions");
 
     // 4000 emoji are 8000 UTF-16 code units and still within the limit.
@@ -147,7 +169,10 @@ describe("a request from another origin", () => {
     mockAssertSameOrigin.mockRejectedValueOnce(
       new Error("cross-origin request")
     );
-    mockSubmitContactMessage.mockResolvedValueOnce({ ok: true });
+    mockSubmitContactMessage.mockResolvedValueOnce({
+      ok: true,
+      reference: "7K3MA-9QXTB",
+    });
 
     const { submitContactMessageAction } = await import("./actions");
 

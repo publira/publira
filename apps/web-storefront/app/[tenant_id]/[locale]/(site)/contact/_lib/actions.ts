@@ -109,5 +109,12 @@ export const submitContactMessageAction = async (
     return { message: result.message, ok: false };
   }
 
-  redirect(await tenantLocalePath(tenantId, locale, "/contact/sent"));
+  const path = await tenantLocalePath(tenantId, locale, "/contact/sent");
+  const { reference } = result;
+
+  redirect(
+    reference
+      ? `${path}?${new URLSearchParams({ reference }).toString()}`
+      : path
+  );
 };

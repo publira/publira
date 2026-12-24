@@ -10,6 +10,10 @@ import {
 import { signInAsMember } from "../src/storefront";
 import { storefrontPath, WEB_STOREFRONT_BASE_URL } from "../src/urls";
 
+/** A contact reference, such as 7K3MA-9QXTB. */
+const REFERENCE_RE = /^[0-9A-Z]{5}-[0-9A-Z]{5}$/u;
+const SENT_URL_RE = /\/contact\/sent\?reference=[0-9A-Z]{5}-[0-9A-Z]{5}$/u;
+
 /**
  * A reader told to get in touch reaches the contact form from where they were
  * told, and the tenant's staff find what they sent in the console.
@@ -49,13 +53,14 @@ test.describe("web-storefront contact form", () => {
       .fill("The date of birth on my account is a year off.");
     await page.getByRole("button", { exact: true, name: "Send" }).click();
 
-    await expect(page).toHaveURL(/\/contact\/sent$/u);
+    await expect(page).toHaveURL(SENT_URL_RE);
     await expect(
       page.getByRole("heading", {
         level: 1,
         name: "Your message has been sent",
       })
     ).toBeVisible();
+    await expect(page.getByText(REFERENCE_RE)).toBeVisible();
 
     await signInAsSeedAdmin(page, "/contact-messages");
 
@@ -103,7 +108,11 @@ test.describe("web-storefront contact form", () => {
     await message.fill("Do you have an app for phones?");
     await page.getByRole("button", { exact: true, name: "Send" }).click();
 
-    await expect(page).toHaveURL(/\/contact\/sent$/u);
+    await expect(page).toHaveURL(SENT_URL_RE);
+    await expect(page.getByText(REFERENCE_RE)).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Copy the reference" })
+    ).toBeVisible();
 
     await signInAsSeedAdmin(page, "/contact-messages");
 

@@ -5,7 +5,7 @@ published: 2026-10-21
 updated: 2026-12-24
 ---
 
-Readers write to the site from **Contact**, linked at the foot of every page of the site and in the app, signed in or not. They give the email address an answer should go to, an optional subject of up to 200 characters, and a message of up to 4000. A signed-in reader's address is filled in for them and can be changed.
+Readers write to the site from **Contact**, linked at the foot of every page of the site and in the app, signed in or not. They give the email address an answer should go to, an optional subject of up to 200 characters, and a message of up to 4000. A signed-in reader's address is filled in for them and can be changed. When the message is sent from the site, the page that confirms it shows the message's **Reference**, a short code such as 7K3MA-9QXTB that the reader can copy and quote if they get in touch about it again.
 
 A new message is mailed to every active Tenant admin at their account's address, with the reader's address, the subject, and the whole message. Editors and Auditors are not mailed, since they cannot open **Contact messages**, and neither is a suspended account. A tenant with no active Tenant admin sends the mail to nobody; the message still waits in **Contact messages**. The console itself shows no count or notification for a new message, so check **Contact messages** or keep an eye on that mail.
 
@@ -32,7 +32,7 @@ The answer is saved under **Answers and replies**, the message becomes **Handled
 - through the mail server set up under [Email](../3-setup/7-email.md), from its address, or through the platform's until the tenant has one of its own;
 - with the subject "Re:" and the reader's subject, or "Re: Your message to" the site when they gave none;
 - with the reader's message quoted under the answer;
-- with the message's reference, a short code such as 7K3MA-9QXTB that the reader can quote to say which message they mean;
+- with the message's reference, the code the site showed when the message was sent, which the reader can quote to say which message they mean;
 - in the tenant's default language, whatever language the reader wrote in.
 
 The console does not show whether the mail was delivered. If the mail settings are wrong, the answer stays saved and the message **Handled** while the mail is never sent, so when the tenant sends through its own server, check it with **Test the connection** under **Outgoing email** before answering readers. Answers to one address are limited in number per hour and per day, like all mail the console sends.

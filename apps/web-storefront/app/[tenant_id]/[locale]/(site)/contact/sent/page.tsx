@@ -1,4 +1,5 @@
-import { SkeletonLine } from "@publira/ui-components/skeleton";
+import * as Identifier from "@publira/ui-components/identifier";
+import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -11,6 +12,9 @@ import { getPageAlternates } from "#lib/page-alternates";
 import { getSiteOpenGraphCard } from "#lib/site-open-graph-card";
 import { getTenantSiteLabel } from "#lib/tenant";
 import { getTenantId } from "#lib/tenant-id";
+
+import { parseContactSentSearchParams } from "./_lib/search-params";
+import type { ContactSentPageSearchParams } from "./_lib/search-params";
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const [t, alternates, site] = await Promise.all([
@@ -49,8 +53,45 @@ const ContactSentDescription = async () => {
   );
 };
 
+/**
+ * The reference the reader quotes to say which message they mean, which a
+ * server of a release before references gives none of.
+ */
+const ContactReference = async ({
+  searchParams,
+}: {
+  searchParams: Promise<ContactSentPageSearchParams>;
+}) => {
+  const [t, { reference }] = await Promise.all([
+    getMessages(),
+    searchParams.then(parseContactSentSearchParams),
+  ]);
+
+  return reference ? (
+    <section className="grid gap-1 rounded-control border border-border bg-muted/40 px-4 py-3">
+      <h2 className="text-sm font-medium">
+        <Message message="storefront.contact.sent_reference_label" />
+      </h2>
+      <Identifier.Root>
+        <Identifier.Value>{reference}</Identifier.Value>
+        <Identifier.Copy
+          aria-label={t("storefront.contact.sent_reference_copy")}
+          value={reference}
+        />
+      </Identifier.Root>
+      <p className="text-xs text-muted-foreground">
+        <Message message="storefront.contact.sent_reference_help" />
+      </p>
+    </section>
+  ) : null;
+};
+
 /** Where the contact form lands once the API has accepted the message. */
-const ContactSentPage = () => (
+const ContactSentPage = ({
+  searchParams,
+}: {
+  searchParams: Promise<ContactSentPageSearchParams>;
+}) => (
   <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-6 py-10">
     <header className="space-y-2 border-b border-border/50 pb-6">
       <h1 className="text-2xl font-semibold">
@@ -64,6 +105,9 @@ const ContactSentPage = () => (
         <ContactSentDescription />
       </Suspense>
     </p>
+    <Suspense fallback={<Skeleton className="h-24 w-full" />}>
+      <ContactReference searchParams={searchParams} />
+    </Suspense>
     <p className="text-sm">
       <Suspense fallback={<SkeletonLine className="inline-block h-4 w-32" />}>
         <LocaleLink
