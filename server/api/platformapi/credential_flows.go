@@ -53,6 +53,22 @@ func (operatorCredentials) AdmitPasswordReset(context.Context, credentialflow.Ac
 	return "", nil
 }
 
+// operatorChangeActions names each change in the platform's audit log.
+var operatorChangeActions = map[credentialflow.Action]string{
+	credentialflow.ActionEmailChangeConfirm:   "operator_email_changed",
+	credentialflow.ActionPasswordResetConfirm: "operator_password_reset",
+	credentialflow.ActionPasswordChange:       "operator_password_changed",
+}
+
+func (c operatorCredentials) RecordChange(ctx context.Context, q dbmodels.Querier, action credentialflow.Action, account credentialflow.Account) error {
+	roles, err := c.s.platformRoles(ctx, q, account.ID)
+	if err != nil {
+		return err
+	}
+	actor := platformActor{UserID: account.ID, Role: auth.ResolvePlatformRole(roles)}
+	return c.s.writeOperatorEntry(ctx, q, actor, operatorChangeActions[action], account.ID, "")
+}
+
 var operatorCredentialActions = map[credentialflow.Action]string{
 	credentialflow.ActionEmailChangeRequest:   "platform_email_change_request",
 	credentialflow.ActionEmailChangeConfirm:   "platform_email_change_confirm",

@@ -466,7 +466,7 @@ func (s *adminServer) actorFromChallenge(
 	if user.Status != "active" || !tenantmembers.AddressConfirmed(user) || user.CredentialsVersion != challenge.CredentialsVersion {
 		return mfaActor{}, invalidSessionError()
 	}
-	role, err := s.tenantRole(ctx, tenant.ID, user.ID)
+	role, err := s.tenantRole(ctx, s.queriesFor(ctx), tenant.ID, user.ID)
 	if err != nil {
 		return mfaActor{}, err
 	}

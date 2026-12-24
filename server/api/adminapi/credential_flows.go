@@ -6,7 +6,9 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
+	"github.com/publira/publira/server/internal/clientip"
 	"github.com/publira/publira/server/internal/credentialflow"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 )
@@ -59,7 +61,7 @@ func (c staffCredentials) QueuePasswordChangedNotice(ctx context.Context, q dbmo
 // links, so one sent by the site would work here too, and the console answers
 // any other as it answers an unknown link.
 func (c staffCredentials) AdmitPasswordReset(ctx context.Context, account credentialflow.Account) (string, error) {
-	role, err := c.s.tenantRole(ctx, c.tenant.ID, account.ID)
+	role, err := c.s.tenantRole(ctx, c.s.queriesFor(ctx), c.tenant.ID, account.ID)
 	if err != nil {
 		return "role_lookup_failed", err
 	}
@@ -67,6 +69,33 @@ func (c staffCredentials) AdmitPasswordReset(ctx context.Context, account creden
 		return "no_tenant_role", credentialflow.PasswordResetNotFoundError()
 	}
 	return "", nil
+}
+
+// staffChangeActions names each change in the tenant's audit log.
+var staffChangeActions = map[credentialflow.Action]string{
+	credentialflow.ActionEmailChangeConfirm:   "admin_email_changed",
+	credentialflow.ActionPasswordResetConfirm: "admin_password_reset",
+	credentialflow.ActionPasswordChange:       "admin_password_changed",
+}
+
+// RecordChange writes nothing for an account with no staff role. Readers share
+// the email change links, so one the site mailed works here too, and the
+// tenant's audit log is the record of what its staff do.
+func (c staffCredentials) RecordChange(ctx context.Context, q dbmodels.Querier, action credentialflow.Action, account credentialflow.Account) error {
+	role, err := c.s.tenantRole(ctx, q, c.tenant.ID, account.ID)
+	if err != nil || role == "" {
+		return err
+	}
+	return c.s.writeChangeAudit(ctx, q, auditlog.TenantEntry{
+		TenantID:    c.tenant.ID,
+		ActorUserID: account.ID,
+		ActorRole:   role,
+		Action:      staffChangeActions[action],
+		TargetType:  "user",
+		TargetID:    account.PublicID,
+		Outcome:     auditlog.OutcomeSuccess,
+		ClientIP:    clientip.FromContext(ctx),
+	})
 }
 
 var staffCredentialActions = map[credentialflow.Action]string{

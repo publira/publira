@@ -21,10 +21,6 @@ type PasswordChange struct {
 	// IssueSession signs the session that replaces the caller's, for the
 	// account on credentialsVersion. Its error is answered as it is.
 	IssueSession func(ctx context.Context, credentialsVersion int32) (*publirattypesv1.AccessToken, error)
-	// RecordChange writes, on q, the entry of the change in the audit log the
-	// console shows, so that the two commit together. Its error is answered as
-	// it is, and nil is for an API that keeps no such log of its accounts.
-	RecordChange func(ctx context.Context, q dbmodels.Querier) error
 }
 
 // ChangePassword replaces the password of account, the session's as read when
@@ -110,10 +106,8 @@ func ChangePassword(ctx context.Context, store Store, account Account, change Pa
 	if err := store.QueuePasswordChangedNotice(ctx, txq, account.ID, credentialsVersion); err != nil {
 		return nil, internal("password_changed_notice_enqueue_failed", "failed to enqueue password changed notice email", err)
 	}
-	if change.RecordChange != nil {
-		if err := change.RecordChange(ctx, txq); err != nil {
-			return nil, fail("audit_entry_failed", err)
-		}
+	if err := store.RecordChange(ctx, txq, ActionPasswordChange, account); err != nil {
+		return nil, fail("audit_entry_failed", err)
 	}
 
 	// Signed before the commit, so a caller is never left with a change that

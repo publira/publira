@@ -2,7 +2,7 @@
 title: Audit log
 description: Find out who on the staff changed what in the tenant, and when, from the record the console keeps of its staff's actions.
 published: 2026-10-07
-updated: 2026-12-19
+updated: 2026-12-24
 ---
 
 **Audit logs**, under **Administration**, is the tenant's record of what its staff did in the console: who changed what, when, and whether it worked. It answers questions such as who suspended a reader, who changed the payment settings, or when a member was given a role. Only a Tenant admin sees it.
@@ -46,8 +46,8 @@ The columns, and how the file is encoded so that a spreadsheet opens it as text,
 | Settings | On the **General** tab, the public site display, the time zone, the languages, reader comments, review before publishing, Author pages, age verification, the terms of service and privacy policy, reader sign-up, refused email addresses, crawler exclusions, search engine verification, and tax and invoices; on **Limits and retention**, community limits and retention periods; and on **Reader icons**, what readers may show as an icon, with the preset icons added and deleted |
 | Integrations | The mail settings and their tests, receiving readers' replies by email, the mobile push credentials, the apps named under **App links**, the sign-in providers, and the Google tag |
 | API keys and webhooks | API keys created and revoked, webhook endpoints created, changed, and deleted, their signing secrets rotated, and their deliveries resent |
-| Your account | Staff setting up two-step verification and turning it off, adding, renaming, and removing passkeys, regenerating recovery codes, signing in with a code, a passkey, or a recovery code, and confirming it's them before a change |
+| Your account | Staff resetting their password from the link mailed to them, changing their email address, setting up two-step verification and turning it off, adding, renaming, and removing passkeys, regenerating recovery codes, signing in with a code, a passkey, or a recovery code, and confirming it's them before a change |
 
-A member changing their own email address leaves no entry, and neither does anything readers do on the site.
+Nothing readers do on the site leaves an entry. Neither does a member of staff resetting their password or changing their email address on the site instead of in the console, although the console uses the same account.
 
 What the operator changes for the tenant from the Platform Console or `publiractl`, such as its domain or an administrator's role, is recorded in the Platform Console's own log, not this one.

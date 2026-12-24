@@ -54,6 +54,14 @@ export const getAuditActionOptions = async (
       value: "operator_password_changed",
     },
     {
+      label: t("platform.audit.actions.operator_password_reset"),
+      value: "operator_password_reset",
+    },
+    {
+      label: t("platform.audit.actions.operator_email_changed"),
+      value: "operator_email_changed",
+    },
+    {
       label: t("platform.audit.actions.operator_reauthenticated"),
       value: "operator_reauthenticated",
     },

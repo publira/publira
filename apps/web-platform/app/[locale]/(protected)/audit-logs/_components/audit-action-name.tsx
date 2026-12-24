@@ -20,6 +20,12 @@ const operatorActionName = (action: string) => {
       return <Message message="platform.audit.actions.operator_deactivated" />;
     }
 
+    case "operator_email_changed": {
+      return (
+        <Message message="platform.audit.actions.operator_email_changed" />
+      );
+    }
+
     case "operator_mfa_disabled": {
       return <Message message="platform.audit.actions.operator_mfa_disabled" />;
     }
@@ -51,6 +57,12 @@ const operatorActionName = (action: string) => {
     case "operator_password_changed": {
       return (
         <Message message="platform.audit.actions.operator_password_changed" />
+      );
+    }
+
+    case "operator_password_reset": {
+      return (
+        <Message message="platform.audit.actions.operator_password_reset" />
       );
     }
 

@@ -62,6 +62,12 @@ func (readerCredentials) AdmitPasswordReset(context.Context, credentialflow.Acco
 	return "", nil
 }
 
+// RecordChange writes nothing: the site keeps no audit log of the changes an
+// account makes to itself.
+func (readerCredentials) RecordChange(context.Context, dbmodels.Querier, credentialflow.Action, credentialflow.Account) error {
+	return nil
+}
+
 var readerCredentialActions = map[credentialflow.Action]string{
 	credentialflow.ActionEmailChangeRequest:   "email_change_request",
 	credentialflow.ActionEmailChangeConfirm:   "email_change_confirm",

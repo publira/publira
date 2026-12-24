@@ -50,9 +50,17 @@
 // held and queues the same notice a reset does, in one transaction, and
 // withdraws the reset links mailed before it. The session the request was made
 // on ends with the others, so the answer carries one that replaces it: whoever
-// made the change stays signed in, and every other device signs in again. An
-// API whose console shows an audit log writes its entry in that transaction
-// too, so a change that cannot be recorded does not happen.
+// made the change stays signed in, and every other device signs in again.
+//
+// # The audit log
+//
+// A new password, set from a link or while signed in, and a moved address are
+// written to the audit log of the console whose API made the change, in the
+// same transaction, so a change that cannot be recorded does not happen. No
+// session stands behind a link, so the entry names the changed account as the
+// actor, under the role that account holds then. The first of the two links
+// of an email change moves nothing and writes no entry. The site keeps no
+// audit log of its accounts.
 //
 // # The answers
 //
