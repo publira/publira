@@ -222,17 +222,23 @@ describe("startVolumeCheckoutAction", () => {
     expect(mockStartVolumeCheckout).not.toHaveBeenCalled();
   });
 
-  it("Leave the reader on the series page while the site takes no payments", async () => {
-    mockGetTenantSiteInfo.mockResolvedValueOnce({ acceptsPayments: false });
+  it.each([
+    ["takes no payments", { acceptsPayments: false }],
+    ["could not be read", null],
+  ])(
+    "Return the reader to the series page before asking them to sign in when the site %s",
+    async (_, tenant) => {
+      mockGetTenantSiteInfo.mockResolvedValueOnce(tenant);
 
-    const { startVolumeCheckoutAction } = await import("./actions");
+      const { startVolumeCheckoutAction } = await import("./actions");
 
-    await expect(startVolumeCheckoutAction(volumeForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/series/SERIES_001"
-    );
-    expect(mockRequirePublicSession).not.toHaveBeenCalled();
-    expect(mockStartVolumeCheckout).not.toHaveBeenCalled();
-  });
+      await expect(startVolumeCheckoutAction(volumeForm())).rejects.toThrow(
+        new Error("NEXT_REDIRECT:/en/series/SERIES_001")
+      );
+      expect(mockRequirePublicSession).not.toHaveBeenCalled();
+      expect(mockStartVolumeCheckout).not.toHaveBeenCalled();
+    }
+  );
 
   it.each([
     ["a volume already bought", Code.AlreadyExists],
@@ -342,6 +348,24 @@ describe("startSeriesRemainderCheckoutAction", () => {
       provider: "payjp",
     });
   });
+
+  it.each([
+    ["takes no payments", { acceptsPayments: false }],
+    ["could not be read", null],
+  ])(
+    "Return the reader to the series page before asking them to sign in when the site %s",
+    async (_, tenant) => {
+      mockGetTenantSiteInfo.mockResolvedValueOnce(tenant);
+
+      const { startSeriesRemainderCheckoutAction } = await import("./actions");
+
+      await expect(
+        startSeriesRemainderCheckoutAction(remainderForm())
+      ).rejects.toThrow(new Error("NEXT_REDIRECT:/ja/series/SERIES_001"));
+      expect(mockRequirePublicSession).not.toHaveBeenCalled();
+      expect(mockStartSeriesRemainderCheckout).not.toHaveBeenCalled();
+    }
+  );
 
   it.each([
     ["every episode already held", Code.AlreadyExists],

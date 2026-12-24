@@ -3,12 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   mockAssertSameOrigin,
+  mockGetTenantSiteInfo,
   mockRedirect,
   mockRedirectToLogin,
   mockRequirePublicSession,
   mockStartSubscriptionCheckout,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
+  mockGetTenantSiteInfo: vi.fn(),
   mockRedirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`);
   }),
@@ -37,6 +39,8 @@ vi.mock("#lib/auth-session", () => ({
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
+vi.mock("#lib/tenant", () => ({ getTenantSiteInfo: mockGetTenantSiteInfo }));
+
 vi.mock("#lib/tenant-locale-path", () => ({
   tenantLocalePath: (_tenantId: string, locale: string, path: string) =>
     Promise.resolve(`/${locale}${path}`),
@@ -56,6 +60,12 @@ const subscribeForm = (): FormData => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockGetTenantSiteInfo.mockResolvedValue({
+    acceptsPayments: true,
+    paymentProviders: [
+      { displayName: "Stripe", id: "stripe", subscriptions: true },
+    ],
+  });
   mockRequirePublicSession.mockResolvedValue("session-token");
 });
 
@@ -92,6 +102,32 @@ describe("startSubscriptionCheckoutAction", () => {
     );
     expect(mockStartSubscriptionCheckout).not.toHaveBeenCalled();
   });
+
+  it.each([
+    [
+      "sells no plan through its providers",
+      {
+        acceptsPayments: true,
+        paymentProviders: [
+          { displayName: "PAY.JP", id: "payjp", subscriptions: false },
+        ],
+      },
+    ],
+    ["could not be read", null],
+  ])(
+    "returns the reader to the plans before asking them to sign in when the site %s",
+    async (_, tenant) => {
+      mockGetTenantSiteInfo.mockResolvedValueOnce(tenant);
+
+      const { startSubscriptionCheckoutAction } = await import("./actions");
+
+      await expect(
+        startSubscriptionCheckoutAction(subscribeForm())
+      ).rejects.toThrow(new Error("NEXT_REDIRECT:/en/plans"));
+      expect(mockRequirePublicSession).not.toHaveBeenCalled();
+      expect(mockStartSubscriptionCheckout).not.toHaveBeenCalled();
+    }
+  );
 
   it("sends a reader who already holds a plan to My Page", async () => {
     mockStartSubscriptionCheckout.mockRejectedValueOnce(
@@ -171,6 +207,7 @@ describe("a request from another origin", () => {
     await expect(
       startSubscriptionCheckoutAction(subscribeForm())
     ).rejects.toThrow("cross-origin request");
+    expect(mockGetTenantSiteInfo).not.toHaveBeenCalled();
     expect(mockRequirePublicSession).not.toHaveBeenCalled();
     expect(mockStartSubscriptionCheckout).not.toHaveBeenCalled();
     expect(mockRedirect).not.toHaveBeenCalled();

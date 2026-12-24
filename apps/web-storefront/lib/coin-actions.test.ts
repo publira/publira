@@ -3,12 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   mockAssertSameOrigin,
+  mockGetTenantSiteInfo,
   mockRedirect,
   mockRedirectToLogin,
   mockRequirePublicSession,
   mockStartCoinPackCheckout,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
+  mockGetTenantSiteInfo: vi.fn(),
   mockRedirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`);
   }),
@@ -34,6 +36,8 @@ vi.mock("./auth-session", () => ({
 }));
 
 vi.mock("./csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
+
+vi.mock("./tenant", () => ({ getTenantSiteInfo: mockGetTenantSiteInfo }));
 
 vi.mock("./tenant-locale-path", () => ({
   tenantLocalePath: (_tenantId: string, locale: string, path: string) =>
@@ -65,6 +69,7 @@ const gatePackForm = (): FormData => {
 describe("startCoinPackCheckoutAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockGetTenantSiteInfo.mockResolvedValue({ acceptsPayments: true });
     mockRequirePublicSession.mockResolvedValue("session-token");
   });
 
@@ -139,6 +144,36 @@ describe("startCoinPackCheckoutAction", () => {
     expect(mockStartCoinPackCheckout).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["my coins", packForm, "/en/my/coins"],
+    ["the gate", gatePackForm, "/en/series/SERIES_001/episodes/EP_001"],
+  ])(
+    "Return a reader to %s before asking them to sign in on a site that takes no payments",
+    async (_, form, path) => {
+      mockGetTenantSiteInfo.mockResolvedValueOnce({ acceptsPayments: false });
+
+      const { startCoinPackCheckoutAction } = await import("./coin-actions");
+
+      await expect(startCoinPackCheckoutAction(form())).rejects.toThrow(
+        new Error(`NEXT_REDIRECT:${path}`)
+      );
+      expect(mockRequirePublicSession).not.toHaveBeenCalled();
+      expect(mockStartCoinPackCheckout).not.toHaveBeenCalled();
+    }
+  );
+
+  it("Return a reader to their coins when the site could not be read", async () => {
+    mockGetTenantSiteInfo.mockResolvedValueOnce(null);
+
+    const { startCoinPackCheckoutAction } = await import("./coin-actions");
+
+    await expect(startCoinPackCheckoutAction(packForm())).rejects.toThrow(
+      new Error("NEXT_REDIRECT:/en/my/coins")
+    );
+    expect(mockRequirePublicSession).not.toHaveBeenCalled();
+    expect(mockStartCoinPackCheckout).not.toHaveBeenCalled();
+  });
+
   it("Tell a reader on their coins that the pack is no longer on sale", async () => {
     mockStartCoinPackCheckout.mockRejectedValueOnce(
       new ConnectError("pack not found", Code.NotFound)
@@ -179,6 +214,7 @@ describe("startCoinPackCheckoutAction", () => {
 describe("a request from another origin", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockGetTenantSiteInfo.mockResolvedValue({ acceptsPayments: true });
     mockRequirePublicSession.mockResolvedValue("session-token");
   });
 
