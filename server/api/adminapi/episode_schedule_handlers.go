@@ -80,14 +80,21 @@ func (s *adminServer) ListEpisodesByPublicationDate(
 
 	episodes := make([]*publiraadminv1.EpisodePublication, 0, len(rows))
 	for _, row := range rows {
-		episodes = append(episodes, &publiraadminv1.EpisodePublication{
+		episode := &publiraadminv1.EpisodePublication{
 			SeriesPublicId:  row.SeriesPublicID,
 			SeriesTitle:     row.SeriesTitle,
 			EpisodePublicId: row.EpisodePublicID,
 			EpisodeTitle:    row.EpisodeTitle,
 			Status:          row.Status,
 			PublishedAt:     row.PublishedAt.UTC().Format(time.RFC3339),
-		})
+		}
+		if row.ReviewState.Valid {
+			episode.ReviewState, err = episodeReviewStateFromStored(row.ReviewState.String)
+			if err != nil {
+				return nil, s.internalError(ctx, "episode holds a review state this build does not know", err, "tenant_id", tenant.ID.String(), "episode_public_id", row.EpisodePublicID)
+			}
+		}
+		episodes = append(episodes, episode)
 	}
 
 	res := &publiraadminv1.ListEpisodesByPublicationDateResponse{Episodes: episodes}

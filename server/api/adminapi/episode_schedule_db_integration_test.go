@@ -10,6 +10,7 @@ import (
 
 	"github.com/publira/publira/server/internal/auth"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
+	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -151,6 +152,90 @@ func TestDBAdminListEpisodesByPublicationDatePagesThePeriod(t *testing.T) {
 
 	if _, err := list(first.NextToken, "2026-04-29"); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("a token presented with another period: error = %v, want invalid_argument", err)
+	}
+}
+
+// Each entry names where its episode stands in review, whichever direction its
+// page is read in, and an episode no round was opened for names no state.
+func TestDBAdminListEpisodesByPublicationDateAnswersTheReviewState(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "PUBREV", "pubrev.example.com", "Publication Review", "PUBREVADMIN1", "admin@pubrev.example.com")
+	series := env.PG.SeedSeries(t, tenant.Tenant.ID, testutil.SeriesSeed{PublicID: "PUBREVSER001", Title: "Series", Published: true})
+	at := time.Date(2026, 4, 10, 3, 0, 0, 0, time.UTC)
+
+	episodes := []struct {
+		publicID string
+		status   string
+		stored   string
+		want     publirattypesv1.EpisodeReviewState
+	}{
+		{"PUBREVEP0001", testutil.EpisodeStatusPublished, "", publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_UNSPECIFIED},
+		{"PUBREVEP0002", testutil.EpisodeStatusPublished, episodeReviewApproved, publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_APPROVED},
+		{"PUBREVEP0003", testutil.EpisodeStatusScheduled, "", publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_UNSPECIFIED},
+		{"PUBREVEP0004", testutil.EpisodeStatusScheduled, episodeReviewInReview, publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_IN_REVIEW},
+		{"PUBREVEP0005", testutil.EpisodeStatusScheduled, episodeReviewReturned, publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_RETURNED},
+		{"PUBREVEP0006", testutil.EpisodeStatusScheduled, episodeReviewApproved, publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_APPROVED},
+		{"PUBREVEP0007", testutil.EpisodeStatusScheduled, "", publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_UNSPECIFIED},
+	}
+	for i, episode := range episodes {
+		publication := at.Add(time.Duration(i) * time.Hour)
+		seed := testutil.EpisodeSeed{PublicID: episode.publicID, Status: episode.status}
+		if episode.status == testutil.EpisodeStatusPublished {
+			seed.PublishedAt = publication
+		} else {
+			seed.ScheduledAt = publication
+		}
+		seeded := env.PG.SeedEpisode(t, tenant.Tenant.ID, series.ID, seed)
+		if episode.stored == "" {
+			continue
+		}
+		if _, err := env.PG.DB.ExecContext(context.Background(), `
+			UPDATE episode_listings
+			SET review_state = $2::text,
+				review_approved_at = CASE WHEN $2::text = 'approved' THEN NOW() END
+			WHERE episode_id = $1`, seeded.ID, episode.stored); err != nil {
+			t.Fatalf("set the review state of %s: %v", episode.publicID, err)
+		}
+	}
+
+	page := func(token string) *publiraadminv1.ListEpisodesByPublicationDateResponse {
+		t.Helper()
+		res, err := env.seriesClient().ListEpisodesByPublicationDate(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.ListEpisodesByPublicationDateRequest{
+			Tenant:    tenant.tenantContext(),
+			StartDate: "2026-04-01",
+			EndDate:   "2026-04-30",
+			Limit:     6,
+			Token:     token,
+		})
+		if err != nil {
+			t.Fatalf("ListEpisodesByPublicationDate: %v", err)
+		}
+		return res
+	}
+	first := page("")
+	second := page(first.NextToken)
+	back := page(second.PreviousToken)
+	for _, read := range []struct {
+		name string
+		got  []*publiraadminv1.EpisodePublication
+		from int
+		to   int
+	}{
+		{"first page", first.Episodes, 0, 6},
+		{"second page", second.Episodes, 6, 7},
+		{"back to the first page", back.Episodes, 0, 6},
+	} {
+		want := episodes[read.from:read.to]
+		if len(read.got) != len(want) {
+			t.Fatalf("%s = %v, want %d episodes", read.name, read.got, len(want))
+		}
+		for i, episode := range want {
+			if got := read.got[i]; got.EpisodePublicId != episode.publicID || got.Status != episode.status || got.ReviewState != episode.want {
+				t.Fatalf("%s: episodes[%d] = %v, want %s, %s, with review state %v", read.name, i, got, episode.publicID, episode.status, episode.want)
+			}
+		}
 	}
 }
 

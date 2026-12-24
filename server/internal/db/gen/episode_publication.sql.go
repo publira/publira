@@ -85,6 +85,7 @@ SELECT el.episode_id AS id,
     s.public_id AS series_public_id,
     str.title AS series_title,
     el.status,
+    el.review_state,
     (CASE WHEN el.status = 'published' THEN el.published_at ELSE el.scheduled_at END)::timestamptz AS published_at
 FROM episode_listings el
     JOIN episodes e ON e.tenant_id = el.tenant_id
@@ -124,13 +125,14 @@ type ListEpisodesByPublicationTimeForTenantAscParams struct {
 }
 
 type ListEpisodesByPublicationTimeForTenantAscRow struct {
-	ID              uuid.UUID `json:"id"`
-	EpisodePublicID string    `json:"episode_public_id"`
-	EpisodeTitle    string    `json:"episode_title"`
-	SeriesPublicID  string    `json:"series_public_id"`
-	SeriesTitle     string    `json:"series_title"`
-	Status          string    `json:"status"`
-	PublishedAt     time.Time `json:"published_at"`
+	ID              uuid.UUID      `json:"id"`
+	EpisodePublicID string         `json:"episode_public_id"`
+	EpisodeTitle    string         `json:"episode_title"`
+	SeriesPublicID  string         `json:"series_public_id"`
+	SeriesTitle     string         `json:"series_title"`
+	Status          string         `json:"status"`
+	ReviewState     sql.NullString `json:"review_state"`
+	PublishedAt     time.Time      `json:"published_at"`
 }
 
 // The console's publishing schedule: every episode of the tenant, across its
@@ -171,6 +173,7 @@ func (q *Queries) ListEpisodesByPublicationTimeForTenantAsc(ctx context.Context,
 			&i.SeriesPublicID,
 			&i.SeriesTitle,
 			&i.Status,
+			&i.ReviewState,
 			&i.PublishedAt,
 		); err != nil {
 			return nil, err
@@ -193,6 +196,7 @@ SELECT el.episode_id AS id,
     s.public_id AS series_public_id,
     str.title AS series_title,
     el.status,
+    el.review_state,
     (CASE WHEN el.status = 'published' THEN el.published_at ELSE el.scheduled_at END)::timestamptz AS published_at
 FROM episode_listings el
     JOIN episodes e ON e.tenant_id = el.tenant_id
@@ -232,13 +236,14 @@ type ListEpisodesByPublicationTimeForTenantDescParams struct {
 }
 
 type ListEpisodesByPublicationTimeForTenantDescRow struct {
-	ID              uuid.UUID `json:"id"`
-	EpisodePublicID string    `json:"episode_public_id"`
-	EpisodeTitle    string    `json:"episode_title"`
-	SeriesPublicID  string    `json:"series_public_id"`
-	SeriesTitle     string    `json:"series_title"`
-	Status          string    `json:"status"`
-	PublishedAt     time.Time `json:"published_at"`
+	ID              uuid.UUID      `json:"id"`
+	EpisodePublicID string         `json:"episode_public_id"`
+	EpisodeTitle    string         `json:"episode_title"`
+	SeriesPublicID  string         `json:"series_public_id"`
+	SeriesTitle     string         `json:"series_title"`
+	Status          string         `json:"status"`
+	ReviewState     sql.NullString `json:"review_state"`
+	PublishedAt     time.Time      `json:"published_at"`
 }
 
 // ListEpisodesByPublicationTimeForTenantAsc read backwards from a token.
@@ -266,6 +271,7 @@ func (q *Queries) ListEpisodesByPublicationTimeForTenantDesc(ctx context.Context
 			&i.SeriesPublicID,
 			&i.SeriesTitle,
 			&i.Status,
+			&i.ReviewState,
 			&i.PublishedAt,
 		); err != nil {
 			return nil, err

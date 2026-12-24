@@ -447,6 +447,11 @@ message EpisodePublication {
   // The RFC 3339 instant a published episode was published, or a scheduled
   // one is to be.
   string published_at = 6;
+  // Where the episode stands in review, which its status does not say: a
+  // scheduled episode may still be waiting for a decision.
+  // EPISODE_REVIEW_STATE_UNSPECIFIED for an episode no review round was
+  // opened for.
+  publira.types.v1.EpisodeReviewState review_state = 7;
 }
 
 message ListEpisodesByPublicationDateResponse {
