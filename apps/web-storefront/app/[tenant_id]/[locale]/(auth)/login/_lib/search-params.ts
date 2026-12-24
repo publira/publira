@@ -21,7 +21,7 @@ export interface LoginSearchParams {
   resetDone: boolean;
   returnToPath: string;
   sessionRevoked: boolean;
-  /** A first sign-in with Apple or Google was refused: sign-up is closed. */
+  /** A first sign-in with a provider was refused: sign-up is closed. */
   signUpClosed: boolean;
 }
 

@@ -116,6 +116,25 @@ describe("SocialSignInButtons", () => {
     });
   });
 
+  it("offers Microsoft as its label alone", async () => {
+    mockGetTenantSignInClients.mockResolvedValueOnce({
+      microsoft: "microsoft-client",
+    });
+    mockGetTenantSiteInfo.mockResolvedValueOnce(null);
+
+    render(await SocialSignInButtons({ returnTo: "/series" }));
+
+    const button = screen.getByRole("button", {
+      name: "Continue with Microsoft",
+    });
+
+    expect(button.querySelector("img")).toBeNull();
+    expect(
+      Object.fromEntries(new FormData(button.closest("form") ?? undefined))
+    ).toMatchObject({ provider: "microsoft", returnTo: "/series" });
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+  });
+
   it.each([
     {
       kind: "apple_sign_in",

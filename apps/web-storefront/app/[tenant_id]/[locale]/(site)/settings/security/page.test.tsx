@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resolveServerTree } from "#components/resolve-server-tree.testing";
+import type * as Messages from "#lib/messages";
+import { renderWithClientMessages } from "#lib/render-with-client-messages";
 
 import SecuritySettingsPage from "./page";
 
@@ -54,7 +56,8 @@ vi.mock("#lib/tenant", () => ({
   getTenantSignInClients: mockGetTenantSignInClients,
 }));
 
-vi.mock("#lib/messages", () => ({
+vi.mock("#lib/messages", async (importOriginal) => ({
+  ...(await importOriginal<typeof Messages>()),
   getMessagesFor: () => Promise.resolve((key: string) => key),
 }));
 
@@ -131,7 +134,7 @@ beforeEach(() => {
 });
 
 const renderPage = async () => {
-  render(
+  await renderWithClientMessages(
     await resolveServerTree(
       SecuritySettingsPage({
         params: Promise.resolve({
@@ -160,6 +163,32 @@ describe("SecuritySettingsPage", () => {
       "storefront.settings.passkeys_error",
       "storefront.settings.linked_accounts_error",
     ]);
+  });
+
+  it("confirms with Microsoft for an account that has no password", async () => {
+    mockGetTenantSignInClients.mockResolvedValue({
+      microsoft: "microsoft-client",
+    });
+    mockListMyIdentities.mockResolvedValue({
+      hasPasskey: false,
+      hasPassword: false,
+      identities: [
+        {
+          email: "",
+          linkedAt: "2026-12-01T00:00:00Z",
+          provider: "microsoft",
+        },
+      ],
+    });
+
+    await renderPage();
+
+    expect(
+      screen.getByRole("button", {
+        name: "storefront.settings.email_change_with_microsoft",
+      })
+    ).toBeTruthy();
+    expect(screen.getByText("Microsoft")).toBeTruthy();
   });
 
   it("keeps the other sections when only the passkeys could not be read", async () => {

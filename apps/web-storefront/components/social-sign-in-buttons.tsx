@@ -58,8 +58,8 @@ const SignInFields = ({
  * because such a control appears only once the page has hydrated, and below
  * the providers it moves none of their buttons as it does.
  *
- * A provider's button carries the mark the tenant uploaded for it, and its
- * label alone where it uploaded none.
+ * An Apple or Google button carries the mark the tenant uploaded for it, and
+ * its label alone where it uploaded none.
  */
 export const SocialSignInButtons = async ({
   children,
@@ -75,7 +75,7 @@ export const SocialSignInButtons = async ({
     getTenantSiteInfo(tenantId),
   ]);
 
-  if (!clients.apple && !clients.google && !children) {
+  if (!clients.apple && !clients.google && !clients.microsoft && !children) {
     return null;
   }
 
@@ -107,6 +107,16 @@ export const SocialSignInButtons = async ({
             <Button className="w-full" type="submit" variant="outline">
               {googleMark ? <SignInMark variant={googleMark} /> : null}
               <Message message="storefront.auth.social.continue_with_google" />
+            </Button>
+          </Suspense>
+        </form>
+      ) : null}
+      {clients.microsoft ? (
+        <form action={startSocialSignInAction}>
+          <SignInFields provider="microsoft" returnTo={returnTo} />
+          <Suspense fallback={<SkeletonButton className="w-full" />}>
+            <Button className="w-full" type="submit" variant="outline">
+              <Message message="storefront.auth.social.continue_with_microsoft" />
             </Button>
           </Suspense>
         </form>

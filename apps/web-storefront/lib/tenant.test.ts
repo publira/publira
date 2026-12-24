@@ -238,10 +238,12 @@ describe("tenant", () => {
       ...tenantResponse,
       appleSignIn: { servicesId: "" },
       googleSignIn: { iosClientId: "ios-client", webClientId: " web-client " },
+      microsoftSignIn: { clientId: " microsoft-client " },
     });
 
     await expect(getTenantSignInClients("TENANT_001")).resolves.toEqual({
       google: "web-client",
+      microsoft: "microsoft-client",
     });
   });
 

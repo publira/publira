@@ -256,9 +256,18 @@ const MfaDisableWithoutPasswordForm = async ({
   const linked = new Set(mine.identities.map((identity) => identity.provider));
   const canConfirmWithApple = linked.has("apple") && Boolean(clients.apple);
   const canConfirmWithGoogle = linked.has("google") && Boolean(clients.google);
+
+  const canConfirmWithMicrosoft =
+    linked.has("microsoft") && Boolean(clients.microsoft);
+
   const canConfirmWithPasskey = mine.hasPasskey;
 
-  if (!(canConfirmWithApple || canConfirmWithGoogle || canConfirmWithPasskey)) {
+  if (!(
+    canConfirmWithApple ||
+    canConfirmWithGoogle ||
+    canConfirmWithMicrosoft ||
+    canConfirmWithPasskey
+  )) {
     return (
       <div className="grid gap-3">
         <MfaDisableHeading />
@@ -320,6 +329,18 @@ const MfaDisableWithoutPasswordForm = async ({
               </Button>
             </Suspense>
           ) : null}
+          {canConfirmWithMicrosoft ? (
+            <Suspense fallback={<SkeletonButton className="w-24" />}>
+              <Button
+                name="provider"
+                type="submit"
+                value="microsoft"
+                variant="outline"
+              >
+                <Message message="storefront.settings.mfa_disable_with_microsoft" />
+              </Button>
+            </Suspense>
+          ) : null}
         </div>
         <PasskeyConfirmation.Message />
       </PasskeyConfirmation.Root>
@@ -373,7 +394,7 @@ const MfaEnabled = async ({
 
 /**
  * **Two-step verification**: the authenticator app the reader is asked for a
- * code from after their password, or after signing in with Apple or Google.
+ * code from after their password, or after signing in with a provider.
  * One authenticator serves the site, the app, and the tenant's console.
  *
  * `readMyIdentities` is the page's read of whether the account has a password

@@ -232,11 +232,13 @@ export PUBLIRA_WEB_PLATFORM_INTERNAL_URL="http://127.0.0.1:${PUBLIRA_E2E_WEB_PLA
 # have this stack's worker render through a process it neither starts nor stops.
 export PUBLIRA_EMAIL_RENDERER_URL="http://127.0.0.1:${PUBLIRA_E2E_EMAIL_RENDERER_PORT}"
 
-# Where publira server reads Apple's and Google's signing keys. Both name the
+# Where publira server reads the sign-in providers' signing keys. All name the
 # stand-in scripts/sign-in-provider.ts serves, so a spec can sign the ID token a
-# provider would have issued.
+# provider would have issued. Microsoft's keys name their issuer, so they have a
+# path of their own.
 export PUBLIRA_SIGN_IN_APPLE_KEYS_URL="http://127.0.0.1:${PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT}/keys"
 export PUBLIRA_SIGN_IN_GOOGLE_KEYS_URL="${PUBLIRA_SIGN_IN_APPLE_KEYS_URL}"
+export PUBLIRA_SIGN_IN_MICROSOFT_KEYS_URL="${PUBLIRA_SIGN_IN_APPLE_KEYS_URL}/microsoft"
 
 # Where publira server and publira worker call Stripe's API: the stand-in
 # scripts/stripe.ts serves, so a checkout is paid on its page and reported by

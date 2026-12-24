@@ -268,13 +268,14 @@ const postAnswer = async (
 /** The handler forwards the session to the cookie writer without reading it. */
 const session = { accessToken: "access-token" };
 
-describe("Apple and Google sign-in round trip", () => {
+describe("provider sign-in round trip", () => {
   beforeEach(() => {
     cookieJar.clear();
     vi.stubEnv("PUBLIRA_AUTH_SECRET", "a".repeat(32));
     mockGetTenantSignInClients.mockResolvedValue({
       apple: "com.example.web",
       google: "web-client",
+      microsoft: "microsoft-client",
     });
     mockRequirePublicSession.mockResolvedValue("access-token");
   });
@@ -307,6 +308,27 @@ describe("Apple and Google sign-in round trip", () => {
     });
     expect(mockSealPublicSessionCookie).toHaveBeenCalledWith(session, tenantId);
     expect(response.status).toBe(303);
+    expect(response.headers.get("Location")).toBe("/en/series");
+  });
+
+  it("signs a reader in with Microsoft through its own callback", async () => {
+    const authorization = await startSignIn({ provider: "microsoft" });
+    mockLoginWithIdToken.mockResolvedValueOnce({ kind: "signed_in", session });
+
+    const response = await postAnswer("microsoft", {
+      id_token: "header.payload.signature",
+      state: authorization.searchParams.get("state") ?? "",
+    });
+
+    expect(authorization.origin).toBe("https://login.microsoftonline.com");
+    expect(mockLoginWithIdToken).toHaveBeenCalledWith(
+      tenantId,
+      expect.objectContaining({
+        idToken: "header.payload.signature",
+        provider: "microsoft",
+        redirectUri: "https://reader.example/api/v1/auth/microsoft/callback",
+      })
+    );
     expect(response.headers.get("Location")).toBe("/en/series");
   });
 

@@ -217,6 +217,9 @@ const DeleteAccountControl = async () => {
     <DeleteAccountModal
       canConfirmWithApple={linked.has("apple") && Boolean(clients.apple)}
       canConfirmWithGoogle={linked.has("google") && Boolean(clients.google)}
+      canConfirmWithMicrosoft={
+        linked.has("microsoft") && Boolean(clients.microsoft)
+      }
       canConfirmWithPasskey={mine?.hasPasskey ?? false}
       deleteAction={deleteAccountAction}
       hasPassword={mine?.hasPassword ?? true}

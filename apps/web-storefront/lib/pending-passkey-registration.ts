@@ -1,5 +1,5 @@
 /**
- * A fresh sign-in to Apple or Google that confirmed adding a passkey, waiting
+ * A fresh sign-in to a provider that confirmed adding a passkey, waiting
  * for the reader to create it. The provider answers the sign-in with a POST to
  * the callback, but only the page can ask the browser for a passkey, and only
  * once the reader presses a button there. So the sign-in waits in a cookie

@@ -3682,7 +3682,7 @@
       },
       "email_rejection": {
         "title": "不接受的电子邮件地址",
-        "description": "读者无法用于注册或更改为的电子邮件地址。工作人员也无法将电子邮件地址更改为这些地址。首次使用Apple或Google登录而创建账户时，同样会被拒绝。",
+        "description": "读者无法用于注册或更改为的电子邮件地址。工作人员也无法将电子邮件地址更改为这些地址。首次使用Apple、Google或Microsoft登录而创建账户时，同样会被拒绝。",
         "disposable_label": "不接受一次性邮箱域名",
         "disposable_description": "根据平台维护的列表，不接受一次性邮箱服务域名下的地址。",
         "disposable_unavailable": "平台尚未配置一次性域名列表，因此在配置之前此开关不起作用。",
@@ -3706,7 +3706,7 @@
       "sign_up": {
         "title": "读者注册",
         "description": "访客能否在网站上新建读者账户。无论如何选择，已有账户的读者都可以照常登录、购买和阅读。",
-        "closed_notice": "注册已暂停。在重新开放之前，任何人都无法通过电子邮件地址或Apple、Google在网站上新建读者账户。",
+        "closed_notice": "注册已暂停。在重新开放之前，任何人都无法通过电子邮件地址或Apple、Google、Microsoft在网站上新建读者账户。",
         "open_label": "接受新读者",
         "open_description": "关闭后将暂停注册。网站的注册页面会显示下方的消息，而不是注册表单。",
         "message_label": "暂停注册期间显示的消息",
@@ -4672,7 +4672,7 @@
         }
       },
       "sign_in": {
-        "description": "让读者除电子邮件地址外，也能用Apple或Google账户登录网站和应用。已启用且信息齐全的方式会在保存后不久显示在网站上。Apple密钥为只写：再次打开时只显示状态和掩码，不会显示值本身。",
+        "description": "让读者除电子邮件地址外，也能用Apple、Google或Microsoft账户登录网站，用Apple或Google账户登录应用。已启用且信息齐全的方式会在保存后不久显示在网站上。Apple密钥和Microsoft客户端密码为只写：再次打开时只显示状态和掩码，不会显示值本身。",
         "not_set": "未设置",
         "callback_url": "回调URL",
         "copy_callback_url": "复制回调URL",
@@ -4734,6 +4734,15 @@
             "android": "未显示。要在Android应用中显示，请填写Web客户端ID。"
           }
         },
+        "microsoft": {
+          "title": "Microsoft",
+          "enabled": "提供通过Microsoft登录",
+          "callback_url_description": "请在Microsoft Entra管理中心中，将此地址添加到应用注册的“身份验证”下Web平台的“重定向URI”，并在“隐式授权和混合流”中选中“ID令牌”。Microsoft只会将读者送回其中列出的地址。",
+          "client_id": "应用程序（客户端）ID",
+          "client_id_description": "Microsoft Entra管理中心中应用注册的“概述”所显示的应用程序（客户端）ID。网站用它登录。",
+          "client_secret": "客户端密码",
+          "client_secret_description": "可选：读者登录时不会用到它。请输入密码的值，而不是机密ID。"
+        },
         "key_text": "或粘贴内容",
         "key_change": "替换",
         "key_change_cancel": "取消更改",
@@ -4754,7 +4763,10 @@
           "private_key_invalid": "该密钥未被接受。请选择Apple Developer账户为通过Apple登录签发的 .p8文件。",
           "key_too_large": "内容过大，不可能是密钥。",
           "client_id_invalid": "请输入Google Cloud控制台显示的、以 .apps.googleusercontent.com结尾的客户端ID。",
-          "client_id_required": "要提供通过Google登录，请至少输入一个客户端ID。"
+          "client_id_required": "要提供通过Google登录，请至少输入一个客户端ID。",
+          "microsoft_client_id_invalid": "请输入Microsoft Entra管理中心显示的应用程序（客户端）ID，例如11111111-2222-3333-4444-555555555555。",
+          "microsoft_client_id_required": "要提供通过Microsoft登录，请输入应用程序（客户端）ID。",
+          "client_secret_too_large": "内容过大，不可能是客户端密码。"
         }
       },
       "google_tag": {
@@ -5024,7 +5036,7 @@
       "app_links_description": "管理该租户的链接所打开的Android和iOS应用。",
       "app_links_error": "无法显示应用链接设置",
       "sign_in_title": "登录",
-      "sign_in_description": "管理该租户的读者可用于登录的Apple和Google账户。",
+      "sign_in_description": "管理该租户的读者可用于登录的Apple、Google和Microsoft账户。",
       "sign_in_error": "无法显示登录方式设置",
       "google_tag_title": "Google代码",
       "google_tag_description": "管理该租户的网站加载的Google Analytics和Google跟踪代码管理器代码。",
@@ -6231,6 +6243,7 @@
         },
         "continue_with_apple": "通过Apple继续",
         "continue_with_google": "通过Google继续",
+        "continue_with_microsoft": "通过Microsoft继续",
         "divider": "或",
         "errors": {
           "expired": "登录已超时。请重新开始。",
@@ -7099,6 +7112,7 @@
       "delete_submit": "注销我的账户",
       "delete_with_apple": "通过Apple确认",
       "delete_with_google": "通过Google确认",
+      "delete_with_microsoft": "通过Microsoft确认",
       "delete_with_passkey": "使用通行密钥确认",
       "deleted": "您的账户已注销。感谢您的使用。",
       "description": "管理您的个人资料、关注、通知、安全与账户信息。",
@@ -7112,6 +7126,7 @@
       "email_change_submit": "发送确认邮件",
       "email_change_with_apple": "通过Apple确认",
       "email_change_with_google": "通过Google确认",
+      "email_change_with_microsoft": "通过Microsoft确认",
       "email_change_with_passkey": "使用通行密钥确认",
       "email_current_label": "当前邮箱地址",
       "email_new_label": "新的邮箱地址",
@@ -7170,14 +7185,14 @@
       "linked_account_unlink_confirm_title": "要解除与{$provider}的关联吗？",
       "linked_account_unlink_failed": "无法解除关联。请稍后重试。",
       "linked_account_unlinked": "已解除关联。",
-      "linked_accounts_description": "可用于登录的Apple和Google账户。",
+      "linked_accounts_description": "可用于登录的Apple、Google和Microsoft账户。",
       "linked_accounts_error": "无法显示关联账户",
       "linked_accounts_heading": "关联账户",
       "mfa_code_help": "请输入身份验证器应用显示的6位验证码。",
       "mfa_code_or_recovery_help": "请输入身份验证器应用显示的6位验证码，或您的某个恢复码。",
       "mfa_confirm": "开启两步验证",
       "mfa_confirming": "正在开启…",
-      "mfa_description": "使用密码登录，或通过Apple或Google登录之后，要求输入身份验证器应用中的验证码。使用通行密钥登录时不要求验证码。",
+      "mfa_description": "使用密码登录，或通过Apple、Google或Microsoft登录之后，要求输入身份验证器应用中的验证码。使用通行密钥登录时不要求验证码。",
       "mfa_disable": "关闭",
       "mfa_disable_description": "登录时将不再要求输入验证码。请输入身份验证器应用中的验证码或某个恢复码以确认。",
       "mfa_disable_failed": "无法关闭两步验证。请稍后再试。",
@@ -7186,6 +7201,7 @@
       "mfa_disable_unconfirmed": "无法确认您的登录。请重试。",
       "mfa_disable_with_apple": "通过Apple关闭",
       "mfa_disable_with_google": "通过Google关闭",
+      "mfa_disable_with_microsoft": "通过Microsoft关闭",
       "mfa_disable_with_passkey": "使用通行密钥关闭",
       "mfa_disable_wrong_password": "密码不正确。",
       "mfa_disabled": "两步验证现已关闭。",

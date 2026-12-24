@@ -8,7 +8,7 @@ import { getTenantSignUp } from "#lib/tenant";
 import { getTenantId } from "#lib/tenant-id";
 
 /**
- * The tenant's notice for a first sign-in with Apple or Google that the API
+ * The tenant's notice for a first sign-in with a provider that the API
  * refused because sign-up is closed. It is shown on the refusal rather than on
  * the setting, which the cached site read may not have caught up with yet.
  */

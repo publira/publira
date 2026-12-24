@@ -2,7 +2,7 @@
 title: In-app purchase and sign-in
 description: What a tenant's app needs to sell episodes through the App Store and Google Play, and to sign readers in with Apple, Google, and passkeys.
 published: 2026-10-06
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 Selling episodes and signing in with Apple or Google are set up once for the whole tenant, in the tenant console, and the site and the app share that setup. This page covers what is particular to the app: the parts of each store's and each provider's console that only the app needs, and how the app decides what to offer. The app's build needs nothing for either beyond the [manifest](./1-app-manifest.md) and [App links](./4-app-links.md), except the Google client named in the manifest for Google sign-in on iOS.
@@ -83,7 +83,7 @@ Test in-app purchase with the stores' own test buyers: a sandbox account on an i
 
 ## Sign in with Apple and Google
 
-**Integrations** › **Sign-in** offers Apple and Google to readers of the site and the app at once, and [Sign-in with Apple and Google](../4-console/7-sign-in.md) covers setting it up for the site. The app offers a provider only when the tenant offers it — **Offer Sign in with Apple** or **Offer Sign in with Google** is on and complete — and only where the setup covers the phone the app runs on:
+**Integrations** › **Sign-in** offers Apple and Google to readers of the site and the app at once, and [Sign-in with Apple, Google, and Microsoft](../4-console/7-sign-in.md) covers setting it up for the site. The app offers a provider only when the tenant offers it — **Offer Sign in with Apple** or **Offer Sign in with Google** is on and complete — and only where the setup covers the phone the app runs on:
 
 |  | Apple | Google |
 | --- | --- | --- |

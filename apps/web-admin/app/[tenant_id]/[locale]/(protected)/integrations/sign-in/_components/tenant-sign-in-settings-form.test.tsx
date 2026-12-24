@@ -43,6 +43,8 @@ vi.mock("#components/message", () => ({
 
 const WEB_CLIENT_ID = "123456789012-abc123.apps.googleusercontent.com";
 
+const MICROSOFT_CLIENT_ID = "11111111-2222-3333-4444-555555555555";
+
 const unsetSettings: TenantSignInSettings = {
   apple: {
     bundleIdentifier: "",
@@ -59,6 +61,13 @@ const unsetSettings: TenantSignInSettings = {
     iosClientId: "",
     ready: false,
     webClientId: "",
+  },
+  microsoft: {
+    clientId: "",
+    clientSecretConfigured: false,
+    clientSecretHint: "",
+    enabled: false,
+    ready: false,
   },
 };
 
@@ -78,6 +87,24 @@ const savedSettings: TenantSignInSettings = {
     iosClientId: "",
     ready: false,
     webClientId: WEB_CLIENT_ID,
+  },
+  microsoft: {
+    clientId: "",
+    clientSecretConfigured: false,
+    clientSecretHint: "",
+    enabled: false,
+    ready: false,
+  },
+};
+
+const microsoftSettings: TenantSignInSettings = {
+  ...unsetSettings,
+  microsoft: {
+    clientId: MICROSOFT_CLIENT_ID,
+    clientSecretConfigured: true,
+    clientSecretHint: "••••••••t9Qz",
+    enabled: true,
+    ready: true,
   },
 };
 
@@ -274,6 +301,59 @@ describe("TenantSignInSettingsForm", () => {
     expect(posted("google_enabled")).toBe("on");
     // Switched off, a provider still posts its fields, so the save keeps them.
     expect(posted("apple_team_id")).toBe("ABCDE12345");
+  });
+
+  it("shows Microsoft's app registration, its secret only as a mask, and the site as its one surface", async () => {
+    await renderForm(
+      <TenantSignInSettingsForm
+        callbackUrls={{
+          microsoft: "https://comics.example/api/v1/auth/microsoft/callback",
+        }}
+        initialSettings={microsoftSettings}
+        tenantId="TENANT001"
+      />
+    );
+
+    expect(textbox(/^Application \(client\) ID/u).value).toBe(
+      MICROSOFT_CLIENT_ID
+    );
+    expect(textbox("Client secret").value).toBe("••••••••t9Qz");
+    expect(posted("microsoft_enabled")).toBe("on");
+    expect(posted("microsoft_client_secret_mode")).toBe("keep");
+    expect(posted("microsoft_client_secret")).toBeNull();
+    expect(
+      screen.getByText("https://comics.example/api/v1/auth/microsoft/callback")
+    ).toBeDefined();
+    expect(screen.getByText("Site")).toBeDefined();
+    expect(screen.queryByText("iOS app")).toBeNull();
+    expect(screen.queryByText("Android app")).toBeNull();
+  });
+
+  it("replaces, removes, or keeps the stored Microsoft client secret", async () => {
+    await renderForm(
+      <TenantSignInSettingsForm
+        initialSettings={microsoftSettings}
+        tenantId="TENANT001"
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    expect(posted("microsoft_client_secret_mode")).toBe("replace");
+
+    const secret = screen.getByLabelText<HTMLInputElement>("Client secret");
+    expect(secret.type).toBe("password");
+    fireEvent.change(secret, { target: { value: "new-secret" } });
+    expect(posted("microsoft_client_secret")).toBe("new-secret");
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel the change" }));
+    expect(posted("microsoft_client_secret_mode")).toBe("keep");
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    expect(posted("microsoft_client_secret_mode")).toBe("clear");
+    expect(screen.getByText("Removed when you save.")).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "Keep it" }));
+    expect(posted("microsoft_client_secret_mode")).toBe("keep");
   });
 
   it("keeps the value typed and names the refused field beside it", async () => {

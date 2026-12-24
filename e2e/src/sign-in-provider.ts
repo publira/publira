@@ -1,9 +1,12 @@
-import type { Page } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 
 import { SIGN_IN_PROVIDER_BASE_URL } from "./urls";
 
 const GOOGLE_AUTHORIZATION_ENDPOINT =
   "https://accounts.google.com/o/oauth2/v2/auth";
+
+const MICROSOFT_AUTHORIZATION_ENDPOINT =
+  "https://login.microsoftonline.com/common/oauth2/v2.0/authorize";
 
 /** The Google account a stubbed sign-in answers for. */
 export interface GoogleAccount {
@@ -13,8 +16,19 @@ export interface GoogleAccount {
   subject: string;
 }
 
+/** The Microsoft account a stubbed sign-in answers for. */
+export interface MicrosoftAccount {
+  /** The directory the account is in, its `tid`. */
+  directoryId: string;
+  /** Absent for an account whose token carries no address. */
+  email?: string;
+  name: string;
+  /** The account's id in its directory, its `oid`. */
+  objectId: string;
+}
+
 /** The claims of an ID token Google issues, as a site's callback reads them. */
-export interface IdTokenClaims {
+export interface GoogleIdTokenClaims {
   aud: string | null;
   email: string;
   email_verified: boolean;
@@ -24,11 +38,27 @@ export interface IdTokenClaims {
   sub: string;
 }
 
+/** The claims of an ID token Microsoft issues, as a site's callback reads them. */
+export interface MicrosoftIdTokenClaims {
+  aud: string | null;
+  email?: string;
+  iss: string;
+  name: string;
+  nonce: string | null;
+  oid: string;
+  sub: string;
+  tid: string;
+  /** Whether the owner of the address's domain is verified. */
+  xms_edov?: boolean;
+}
+
 /**
  * Sign the ID token a provider would have issued, with the key the E2E stack's
  * server trusts in place of the provider's.
  */
-export const signIdToken = async (claims: IdTokenClaims): Promise<string> => {
+export const signIdToken = async (
+  claims: GoogleIdTokenClaims | MicrosoftIdTokenClaims
+): Promise<string> => {
   const response = await fetch(`${SIGN_IN_PROVIDER_BASE_URL}/id-tokens`, {
     body: JSON.stringify(claims),
     method: "POST",
@@ -94,6 +124,16 @@ export interface IdTokenOverrides {
   nonce?: string;
 }
 
+/** Post `idToken` to the callback the authorization `request` names. */
+const answerSignIn = (route: Route, request: URL, idToken: string) =>
+  route.fulfill({
+    body: formPostPage(request.searchParams.get("redirect_uri") ?? "", {
+      id_token: idToken,
+      state: request.searchParams.get("state") ?? "",
+    }),
+    contentType: "text/html",
+  });
+
 /**
  * Stand in for Google's authorization endpoint: the reader is signed in as
  * `account` at once, and the answer is posted to the site's callback with an
@@ -120,12 +160,37 @@ export const stubGoogleSignIn = async (
       sub: account.subject,
     });
 
-    await route.fulfill({
-      body: formPostPage(request.searchParams.get("redirect_uri") ?? "", {
-        id_token: idToken,
-        state: request.searchParams.get("state") ?? "",
-      }),
-      contentType: "text/html",
+    await answerSignIn(route, request, idToken);
+  });
+};
+
+/**
+ * Stand in for Microsoft's authorization endpoint, as {@link stubGoogleSignIn}
+ * does for Google's. With `domainOwnerVerified`, the token says so in
+ * `xms_edov`, the claim an app registration has to ask for; without it, the
+ * token leaves the claim out.
+ */
+export const stubMicrosoftSignIn = async (
+  page: Page,
+  account: MicrosoftAccount,
+  { domainOwnerVerified }: { domainOwnerVerified: boolean }
+): Promise<void> => {
+  await page.unroute(`${MICROSOFT_AUTHORIZATION_ENDPOINT}**`);
+  await page.route(`${MICROSOFT_AUTHORIZATION_ENDPOINT}**`, async (route) => {
+    const request = new URL(route.request().url());
+
+    const idToken = await signIdToken({
+      aud: request.searchParams.get("client_id"),
+      email: account.email,
+      iss: `https://login.microsoftonline.com/${account.directoryId}/v2.0`,
+      name: account.name,
+      nonce: request.searchParams.get("nonce"),
+      oid: account.objectId,
+      sub: `pairwise-${account.objectId}`,
+      tid: account.directoryId,
+      xms_edov: domainOwnerVerified || undefined,
     });
+
+    await answerSignIn(route, request, idToken);
   });
 };

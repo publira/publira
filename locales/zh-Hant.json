@@ -3682,7 +3682,7 @@
       },
       "email_rejection": {
         "title": "不接受的電子郵件地址",
-        "description": "讀者無法用於註冊或變更為的電子郵件地址。工作人員也無法將電子郵件地址變更為這些地址。首次透過Apple或Google登入而建立帳戶時，同樣會被拒絕。",
+        "description": "讀者無法用於註冊或變更為的電子郵件地址。工作人員也無法將電子郵件地址變更為這些地址。首次透過Apple、Google或Microsoft登入而建立帳戶時，同樣會被拒絕。",
         "disposable_label": "不接受拋棄式信箱網域",
         "disposable_description": "根據平台維護的清單，不接受拋棄式信箱服務網域下的地址。",
         "disposable_unavailable": "平台尚未設定拋棄式網域清單，因此在設定之前此開關不會生效。",
@@ -3706,7 +3706,7 @@
       "sign_up": {
         "title": "讀者註冊",
         "description": "訪客能否在網站上建立新的讀者帳戶。無論如何選擇，已有帳戶的讀者都能照常登入、購買和閱讀。",
-        "closed_notice": "註冊已暫停。在重新開放之前，任何人都無法透過電子郵件地址或Apple、Google在網站上建立新的讀者帳戶。",
+        "closed_notice": "註冊已暫停。在重新開放之前，任何人都無法透過電子郵件地址或Apple、Google、Microsoft在網站上建立新的讀者帳戶。",
         "open_label": "接受新讀者",
         "open_description": "關閉後將暫停註冊。網站的註冊頁面會顯示下方的訊息，而不是註冊表單。",
         "message_label": "暫停註冊期間顯示的訊息",
@@ -4672,7 +4672,7 @@
         }
       },
       "sign_in": {
-        "description": "讓讀者除電子郵件地址外，也能用Apple或Google帳戶登入網站與應用程式。已啟用且資訊齊全的方式會在儲存後不久顯示於網站上。Apple金鑰為唯寫：再次開啟時只顯示狀態與遮罩，不會顯示值本身。",
+        "description": "讓讀者除電子郵件地址外，也能用Apple、Google或Microsoft帳戶登入網站，用Apple或Google帳戶登入應用程式。已啟用且資訊齊全的方式會在儲存後不久顯示於網站上。Apple金鑰與Microsoft用戶端密碼為唯寫：再次開啟時只顯示狀態與遮罩，不會顯示值本身。",
         "not_set": "未設定",
         "callback_url": "回呼URL",
         "copy_callback_url": "複製回呼URL",
@@ -4734,6 +4734,15 @@
             "android": "未顯示。若要在Android應用程式中顯示，請填寫網頁用戶端ID。"
           }
         },
+        "microsoft": {
+          "title": "Microsoft",
+          "enabled": "提供使用Microsoft登入",
+          "callback_url_description": "請在Microsoft Entra系統管理中心中，將此位址加入應用程式註冊的「驗證」下Web平台的「重新導向URI」，並在「隱含授與和混合式流程」中選取「識別碼權杖」。Microsoft只會將讀者送回其中列出的位址。",
+          "client_id": "應用程式（用戶端）識別碼",
+          "client_id_description": "Microsoft Entra系統管理中心中應用程式註冊的「概觀」所顯示的應用程式（用戶端）識別碼。網站以它登入。",
+          "client_secret": "用戶端密碼",
+          "client_secret_description": "選填：讀者登入時不會用到它。請輸入密碼的值，而不是祕密識別碼。"
+        },
         "key_text": "或貼上內容",
         "key_change": "替換",
         "key_change_cancel": "取消變更",
@@ -4754,7 +4763,10 @@
           "private_key_invalid": "此金鑰未被接受。請選擇Apple Developer帳戶為使用Apple登入核發的 .p8檔案。",
           "key_too_large": "內容過大，不可能是金鑰。",
           "client_id_invalid": "請輸入Google Cloud主控台顯示、以 .apps.googleusercontent.com結尾的用戶端ID。",
-          "client_id_required": "若要提供使用Google登入，請至少輸入一個用戶端ID。"
+          "client_id_required": "若要提供使用Google登入，請至少輸入一個用戶端ID。",
+          "microsoft_client_id_invalid": "請輸入Microsoft Entra系統管理中心顯示的應用程式（用戶端）識別碼，例如11111111-2222-3333-4444-555555555555。",
+          "microsoft_client_id_required": "若要提供使用Microsoft登入，請輸入應用程式（用戶端）識別碼。",
+          "client_secret_too_large": "內容過大，不可能是用戶端密碼。"
         }
       },
       "google_tag": {
@@ -5024,7 +5036,7 @@
       "app_links_description": "管理該租戶的連結所開啟的Android與iOS應用程式。",
       "app_links_error": "無法顯示應用程式連結設定",
       "sign_in_title": "登入",
-      "sign_in_description": "管理該租戶的讀者可用於登入的Apple與Google帳戶。",
+      "sign_in_description": "管理該租戶的讀者可用於登入的Apple、Google與Microsoft帳戶。",
       "sign_in_error": "無法顯示登入方式設定",
       "google_tag_title": "Google代碼",
       "google_tag_description": "管理該租戶的網站載入的Google Analytics與Google代碼管理工具代碼。",
@@ -6231,6 +6243,7 @@
         },
         "continue_with_apple": "透過Apple繼續",
         "continue_with_google": "透過Google繼續",
+        "continue_with_microsoft": "透過Microsoft繼續",
         "divider": "或",
         "errors": {
           "expired": "登入已逾時。請重新開始。",
@@ -7099,6 +7112,7 @@
       "delete_submit": "刪除我的帳戶",
       "delete_with_apple": "透過Apple確認",
       "delete_with_google": "透過Google確認",
+      "delete_with_microsoft": "透過Microsoft確認",
       "delete_with_passkey": "使用通行金鑰確認",
       "deleted": "您的帳戶已刪除。感謝您的使用。",
       "description": "管理您的個人資料、追蹤、通知、安全性與帳戶資訊。",
@@ -7112,6 +7126,7 @@
       "email_change_submit": "寄送確認郵件",
       "email_change_with_apple": "透過Apple確認",
       "email_change_with_google": "透過Google確認",
+      "email_change_with_microsoft": "透過Microsoft確認",
       "email_change_with_passkey": "使用通行金鑰確認",
       "email_current_label": "目前的電子郵件地址",
       "email_new_label": "新的電子郵件地址",
@@ -7170,14 +7185,14 @@
       "linked_account_unlink_confirm_title": "要解除與{$provider}的連結嗎？",
       "linked_account_unlink_failed": "無法解除連結。請稍後再試。",
       "linked_account_unlinked": "已解除連結。",
-      "linked_accounts_description": "可用於登入的Apple和Google帳戶。",
+      "linked_accounts_description": "可用於登入的Apple、Google和Microsoft帳戶。",
       "linked_accounts_error": "無法顯示已連結的帳戶",
       "linked_accounts_heading": "已連結的帳戶",
       "mfa_code_help": "請輸入驗證器應用程式顯示的6位數驗證碼。",
       "mfa_code_or_recovery_help": "請輸入驗證器應用程式顯示的6位數驗證碼，或您的其中一組復原碼。",
       "mfa_confirm": "開啟兩步驟驗證",
       "mfa_confirming": "正在開啟…",
-      "mfa_description": "使用密碼登入，或透過Apple或Google登入之後，要求輸入驗證器應用程式中的驗證碼。使用通行金鑰登入時不要求驗證碼。",
+      "mfa_description": "使用密碼登入，或透過Apple、Google或Microsoft登入之後，要求輸入驗證器應用程式中的驗證碼。使用通行金鑰登入時不要求驗證碼。",
       "mfa_disable": "關閉",
       "mfa_disable_description": "登入時將不再要求輸入驗證碼。請輸入驗證器應用程式中的驗證碼或其中一組復原碼以確認。",
       "mfa_disable_failed": "無法關閉兩步驟驗證。請稍後再試。",
@@ -7186,6 +7201,7 @@
       "mfa_disable_unconfirmed": "無法確認您的登入。請重試。",
       "mfa_disable_with_apple": "透過Apple關閉",
       "mfa_disable_with_google": "透過Google關閉",
+      "mfa_disable_with_microsoft": "透過Microsoft關閉",
       "mfa_disable_with_passkey": "使用通行金鑰關閉",
       "mfa_disable_wrong_password": "密碼不正確。",
       "mfa_disabled": "兩步驟驗證現已關閉。",

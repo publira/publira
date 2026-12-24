@@ -504,7 +504,7 @@ const finishIdentityUnlink = async (
 };
 
 /**
- * Where Apple and Google post a reader back to, from their own site. The state
+ * Where a provider posts a reader back to, from its own site. The state
  * it echoes and the nonce in its token tie it to the request this browser made.
  */
 export const POST = async (

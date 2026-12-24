@@ -253,6 +253,11 @@ export interface TenantSiteInfo {
    */
   logoImageUpdatedAt?: string;
   logoImageVariants?: TenantImageVariant[];
+  /**
+   * The application (client) ID the site signs a reader in with Microsoft
+   * through. Absent where the tenant does not offer Microsoft.
+   */
+  microsoftClientId?: string;
   name: string;
   /**
    * The web payment providers a reader can pay through, in the order the
@@ -477,6 +482,7 @@ export const getTenantSiteInfo = async (
       logoImageVariants: toTenantImageVariants(
         response.theme?.logoImageVariants
       ),
+      microsoftClientId: nonEmpty(response.microsoftSignIn?.clientId),
       paymentProviders: toPaymentProviderOptions(
         response.paymentProviders ?? []
       ),
@@ -906,6 +912,10 @@ export const getTenantSignInClients = async (
 
   if (tenant?.googleWebClientId) {
     clients.google = tenant.googleWebClientId;
+  }
+
+  if (tenant?.microsoftClientId) {
+    clients.microsoft = tenant.microsoftClientId;
   }
 
   return clients;

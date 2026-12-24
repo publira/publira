@@ -9,7 +9,8 @@ const IOS_CLIENT_ID = "123456789012-def456.apps.googleusercontent.com";
 
 const settings = (
   apple: Partial<TenantSignInSettings["apple"]>,
-  google: Partial<TenantSignInSettings["google"]>
+  google: Partial<TenantSignInSettings["google"]>,
+  microsoft: Partial<TenantSignInSettings["microsoft"]> = {}
 ): TenantSignInSettings => ({
   apple: {
     bundleIdentifier: "",
@@ -29,13 +30,21 @@ const settings = (
     webClientId: "",
     ...google,
   },
+  microsoft: {
+    clientId: "11111111-2222-3333-4444-555555555555",
+    clientSecretConfigured: false,
+    clientSecretHint: "",
+    enabled: true,
+    ready: true,
+    ...microsoft,
+  },
 });
 
 const offered = (offers: { surface: string; offered: boolean }[]) =>
   Object.fromEntries(offers.map(({ offered: on, surface }) => [surface, on]));
 
 describe("signInOffers", () => {
-  it("offers each provider everywhere when every client is saved", () => {
+  it("offers Apple and Google everywhere when every client is saved", () => {
     const offers = signInOffers(
       settings(
         {
@@ -128,6 +137,15 @@ describe("signInOffers", () => {
     });
   });
 
+  it("offers Microsoft on the site alone", () => {
+    const offers = signInOffers(
+      settings({ ready: false }, { ready: false }),
+      "com.example.reader"
+    );
+
+    expect(offered(offers.microsoft)).toStrictEqual({ site: true });
+  });
+
   it("offers nothing anywhere for a provider that is not ready", () => {
     const offers = signInOffers(
       settings(
@@ -137,12 +155,14 @@ describe("signInOffers", () => {
           ready: false,
           servicesId: "com.example.web",
         },
-        { enabled: false, ready: false, webClientId: WEB_CLIENT_ID }
+        { enabled: false, ready: false, webClientId: WEB_CLIENT_ID },
+        { enabled: false, ready: false }
       ),
       "com.example.reader"
     );
 
     expect(offers.apple.some(({ offered: on }) => on)).toBe(false);
     expect(offers.google.some(({ offered: on }) => on)).toBe(false);
+    expect(offers.microsoft.some(({ offered: on }) => on)).toBe(false);
   });
 });

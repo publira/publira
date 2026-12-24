@@ -44,6 +44,7 @@ const renderModal = (
     <DeleteAccountModal
       canConfirmWithApple={false}
       canConfirmWithGoogle={false}
+      canConfirmWithMicrosoft={false}
       canConfirmWithPasskey={false}
       deleteAction={vi.fn()}
       hasPassword
@@ -113,6 +114,7 @@ describe("DeleteAccountModal", () => {
     await renderModal({
       canConfirmWithApple: true,
       canConfirmWithGoogle: true,
+      canConfirmWithMicrosoft: true,
       canConfirmWithPasskey: true,
       hasPassword: false,
     });
@@ -127,6 +129,7 @@ describe("DeleteAccountModal", () => {
       "Confirm with a passkey",
       "Confirm with Apple",
       "Confirm with Google",
+      "Confirm with Microsoft",
     ]);
   });
 });

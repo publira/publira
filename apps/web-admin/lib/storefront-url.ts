@@ -15,7 +15,7 @@ export const tenantWebhookUrl = (
 };
 
 /** A provider a reader signs in to the storefront with. */
-export type SignInProvider = "apple" | "google";
+export type SignInProvider = "apple" | "google" | "microsoft";
 
 /**
  * Where the provider posts its answer once a reader has signed in, on the

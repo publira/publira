@@ -2,7 +2,7 @@
 title: API keys and webhooks
 description: Give the tenant's own systems a key that reads the admin API or puts series and episodes in through it, send them signed events for sales, refunds, sign-ups, subscriptions, episodes published or taken off the site, readers' comments, and contact messages, verify the signature, and resend a delivery that was given up.
 published: 2026-11-04
-updated: 2026-12-17
+updated: 2026-12-24
 ---
 
 **Integrations** › **API keys and webhooks** connects the tenant to systems the publisher runs itself, such as a CRM, a data warehouse, or an accounting system. A system reads the tenant's catalog and purchases, or puts series and episodes into the catalog, with an **API key**, and learns of a sale, a refund, a new reader, a subscription, an episode published or taken off the site, a reader's comment, or a reader's contact message as it happens from a **webhook endpoint**, a URL of its own that each event is sent to. **Deliveries** lists what was sent to each endpoint and what was given up.
@@ -105,7 +105,7 @@ A delivery is not sent to a host that resolves to an address that is not public,
 | --- | --- | --- |
 | **Purchase completed** (`purchase.completed`) | A reader's purchase is recorded, whatever paid for it: a payment provider, an app store, the tenant's coins, or a promotion code that took the whole price off | The purchase |
 | **Purchase refunded** (`purchase.refunded`) | A refund of a purchase is recorded, in part or in full. Each refund in part is an event of its own | The purchase as it stands after the refund |
-| **Reader signed up** (`reader.signed_up`) | A reader's account is opened, with an address and a password or by signing in with Apple or Google | The reader |
+| **Reader signed up** (`reader.signed_up`) | A reader's account is opened, with an address and a password or by signing in with Apple, Google, or Microsoft | The reader |
 | **Subscription started** (`subscription.started`) | A subscription starts to be billed | The subscription |
 | **Subscription ended** (`subscription.ended`) | A subscription stops being billed | The subscription |
 | **Episode published** (`episode.published`) | An episode is published: when its scheduled time passes, or at once when it is created, scheduled, or approved with a time that has already passed, each of which sends one event whether or not its series is public yet; or its series is made public, when its **Publication date and time** is saved with a time that has already passed or a time saved ahead arrives, which sends one for each episode published in it. Each publication is an event of its own, so an episode taken back to a draft and published again is sent again, and so is every episode of a series taken off the site and made public again | The episode |

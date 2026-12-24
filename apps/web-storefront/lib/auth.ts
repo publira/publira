@@ -413,6 +413,7 @@ export const finishPasskeyLoginPublic = async (
 const IDENTITY_PROVIDERS: Record<SignInProvider, IdentityProvider> = {
   apple: IdentityProvider.APPLE,
   google: IdentityProvider.GOOGLE,
+  microsoft: IdentityProvider.MICROSOFT,
 };
 
 const toSignInProvider = (
@@ -427,6 +428,10 @@ const toSignInProvider = (
       return "google";
     }
 
+    case IdentityProvider.MICROSOFT: {
+      return "microsoft";
+    }
+
     default: {
       return null;
     }
@@ -435,7 +440,7 @@ const toSignInProvider = (
 
 /** An ID token a provider issued, and what the API needs beside it. */
 export interface IdTokenSignIn {
-  /** Apple's authorization code, and empty from Google. */
+  /** Apple's authorization code, and empty from the other providers. */
   authorizationCode: string;
   idToken: string;
   nonce: string;
@@ -530,7 +535,10 @@ type RawLinkedIdentity = Pick<
 >;
 
 export interface MyIdentity {
-  /** The address the provider's account carried when it was linked. */
+  /**
+   * The address the provider's account carried when it was linked. Empty where
+   * it carried none, as a Microsoft account may.
+   */
   email: string;
   /** RFC 3339. */
   linkedAt: string;

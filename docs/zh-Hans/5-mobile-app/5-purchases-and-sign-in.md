@@ -2,8 +2,8 @@
 title: 应用内购买和登录
 description: 租户的应用通过App Store和Google Play销售章节，以及让读者通过Apple、Google和通行密钥登录所需的内容。
 published: 2026-11-03
-updated: 2026-12-22
-source_updated: 2026-12-22
+updated: 2026-12-24
+source_updated: 2026-12-24
 ---
 
 销售章节以及通过Apple或Google登录，都是在租户控制台中为整个租户设置一次，网站和应用共用这些设置。本页面介绍应用特有的内容：各商店和各服务商的控制台中只有应用才需要的部分，以及应用如何决定提供哪些选项。对于这两者，应用的构建除了[清单](./1-app-manifest.md)和[应用链接](./4-app-links.md)之外不需要其他任何内容，只有iOS上的Google登录还需要清单中指定的Google客户端。
@@ -84,7 +84,7 @@ App Store和Google Play各自都有关于应用如何销售数字内容的规则
 
 ## 通过Apple和Google登录
 
-**集成** › **登录**同时向网站和应用的读者提供Apple和Google登录，[通过Apple和Google登录](../4-console/7-sign-in.md)介绍了如何为网站进行设置。只有当租户提供某种登录方式（**提供通过Apple登录**或**提供通过Google登录**已开启且信息齐全），并且只有在设置涵盖应用所运行的手机时，应用才会提供该方式：
+**集成** › **登录**同时向网站和应用的读者提供Apple和Google登录，[通过Apple、Google和Microsoft登录](../4-console/7-sign-in.md)介绍了如何为网站进行设置。只有当租户提供某种登录方式（**提供通过Apple登录**或**提供通过Google登录**已开启且信息齐全），并且只有在设置涵盖应用所运行的手机时，应用才会提供该方式：
 
 |  | Apple | Google |
 | --- | --- | --- |

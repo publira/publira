@@ -2,8 +2,8 @@
 title: 應用程式內購買與登入
 description: 租戶的應用程式透過App Store與Google Play販售章節，以及讓讀者以Apple、Google與通行金鑰登入所需的項目。
 published: 2026-11-03
-updated: 2026-12-22
-source_updated: 2026-12-22
+updated: 2026-12-24
+source_updated: 2026-12-24
 ---
 
 銷售章節以及使用Apple或Google登入，都是在租戶主控台中為整個租戶設定一次，網站與應用程式共用這套設定。本頁說明應用程式特有的部分：各商店與各服務商的主控台中只有應用程式需要的部分，以及應用程式如何決定要提供什麼。除了[資訊清單](./1-app-manifest.md)與[應用程式連結](./4-app-links.md)之外，應用程式的建置在這兩方面都不需要其他項目，唯一的例外是iOS上的Google登入需要在資訊清單中指定的Google用戶端。
@@ -84,7 +84,7 @@ App Store與Google Play各自對應用程式如何販售數位內容訂有規則
 
 ## 使用Apple與Google登入
 
-**整合** › **登入**會同時向網站與應用程式的讀者提供Apple與Google登入，為網站進行設定的方式請見[使用Apple與Google登入](../4-console/7-sign-in.md)。應用程式只有在租戶提供某種登入方式時（**提供使用Apple登入**或**提供使用Google登入**已開啟且資訊齊全）才會提供它，並且只在設定涵蓋應用程式所執行的手機時提供：
+**整合** › **登入**會同時向網站與應用程式的讀者提供Apple與Google登入，為網站進行設定的方式請見[使用Apple、Google與Microsoft登入](../4-console/7-sign-in.md)。應用程式只有在租戶提供某種登入方式時（**提供使用Apple登入**或**提供使用Google登入**已開啟且資訊齊全）才會提供它，並且只在設定涵蓋應用程式所執行的手機時提供：
 
 |  | Apple | Google |
 | --- | --- | --- |

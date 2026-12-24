@@ -1,9 +1,10 @@
 /**
- * Stands in for Apple's and Google's signing keys during an E2E run, and for
+ * Stands in for the sign-in providers' signing keys during an E2E run, and for
  * the maintained disposable-domain list a platform operator names.
  *
  * publira server reads its key set from `GET /keys` through
- * `PUBLIRA_SIGN_IN_APPLE_KEYS_URL` and `PUBLIRA_SIGN_IN_GOOGLE_KEYS_URL`, and a
+ * `PUBLIRA_SIGN_IN_APPLE_KEYS_URL` and `PUBLIRA_SIGN_IN_GOOGLE_KEYS_URL`, and
+ * from `GET /keys/microsoft` through `PUBLIRA_SIGN_IN_MICROSOFT_KEYS_URL`, and a
  * spec signs the ID token a provider would have issued with `POST /id-tokens`.
  * The key pair is written to the file
  * `PUBLIRA_E2E_SIGN_IN_PROVIDER_KEY_FILE` names in the run directory and read
@@ -72,13 +73,21 @@ const keyId = createHash("sha256")
   .update(publicKey.export({ format: "der", type: "spki" }))
   .digest("base64url");
 
-const keySet = JSON.stringify({
+const signingKey = {
+  ...publicKey.export({ format: "jwk" }),
+  alg: "RS256",
+  kid: keyId,
+  use: "sig",
+};
+
+const keySet = JSON.stringify({ keys: [signingKey] });
+
+/** Microsoft names on each key whose tokens it signs, here any directory's. */
+const microsoftKeySet = JSON.stringify({
   keys: [
     {
-      ...publicKey.export({ format: "jwk" }),
-      alg: "RS256",
-      kid: keyId,
-      use: "sig",
+      ...signingKey,
+      issuer: "https://login.microsoftonline.com/{tenantid}/v2.0",
     },
   ],
 });
@@ -154,6 +163,12 @@ const handle = async (
 
   if (request.method === "GET" && request.url === "/keys") {
     answer(response, 200, "application/json", keySet);
+
+    return;
+  }
+
+  if (request.method === "GET" && request.url === "/keys/microsoft") {
+    answer(response, 200, "application/json", microsoftKeySet);
 
     return;
   }

@@ -2,8 +2,8 @@
 title: 备份与恢复
 description: 安装实例保存了什么、哪些必须备份、如何进行可以恢复的备份，以及如何在空的服务上恢复安装实例。
 published: 2026-11-03
-updated: 2026-12-19
-source_updated: 2026-12-19
+updated: 2026-12-24
+source_updated: 2026-12-24
 ---
 
 安装实例把状态保存在三个地方：PostgreSQL数据库、对象存储的存储桶，以及只有您持有的密钥加密密钥。缺少其他两者时，单独恢复其中任何一个都是不完整的：数据行指向存储桶中没有的图片，存储桶中保存着没有任何数据行指向的图片，而数据库中的凭据是用没有人持有的密钥封装的。本页说明要备份什么以及原因、如何进行能恢复成可正常工作的安装实例的备份，以及如何在空的服务上用它恢复安装实例。
@@ -41,7 +41,7 @@ source_updated: 2026-12-19
 `PUBLIRA_SECRET_ENCRYPTION_KEYS`和`PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID`不保存在安装实例的任何地方。数据库保存的是用它们封装的所有值，也就是轮换密钥时[`db reseal`](../3-operations/12-security/1-rotating-secrets.md#3-重新加密已保存的值)重新加密的那些值：
 
 - 平台的SMTP密码、对象存储的私有密钥、搜索引擎的密码，以及Web Push私钥。
-- 每个租户自己的SMTP密码，以及其支付服务商、App Store、Google Play、Firebase、Sign in with Apple和入站邮件的凭据。
+- 每个租户自己的SMTP密码，以及其支付服务商、App Store、Google Play、Firebase、Sign in with Apple、Microsoft登录和入站邮件的凭据。
 - 租户设置的每个Webhook端点的签名密钥。
 - 用身份验证器应用开启了两步验证的每个人的身份验证器密钥：租户工作人员、读者和平台运营人员。
 - 每个“通过Apple登录”关联所持有的令牌。读者删除账户或解除关联时，安装实例会用它向Apple撤销该关联。

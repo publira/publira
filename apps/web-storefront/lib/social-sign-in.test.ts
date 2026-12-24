@@ -97,6 +97,35 @@ describe("social sign-in", () => {
     });
   });
 
+  it("sends any Microsoft account an ID token request answered by a form post", async () => {
+    const { buildAuthorizationUrl } = await import("./social-sign-in");
+
+    const redirectUri = "https://reader.example/api/v1/auth/microsoft/callback";
+
+    const url = new URL(
+      buildAuthorizationUrl({
+        redirectUri,
+        clientId: "microsoft-client",
+        nonce: "nonce-value",
+        provider: "microsoft",
+        state: "state-value",
+      })
+    );
+
+    expect(url.origin + url.pathname).toBe(
+      "https://login.microsoftonline.com/common/oauth2/v2.0/authorize"
+    );
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      client_id: "microsoft-client",
+      nonce: "nonce-value",
+      redirect_uri: redirectUri,
+      response_mode: "form_post",
+      response_type: "id_token",
+      scope: "openid email profile",
+      state: "state-value",
+    });
+  });
+
   it("asks Apple for a code beside the ID token, and for the name", async () => {
     const { buildAuthorizationUrl } = await import("./social-sign-in");
 

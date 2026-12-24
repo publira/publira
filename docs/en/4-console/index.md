@@ -2,7 +2,7 @@
 title: Tenant console
 description: The console a publisher's staff run their site from, who may use which part of it, and how to sign in.
 published: 2026-10-06
-updated: 2026-12-21
+updated: 2026-12-24
 ---
 
 Every tenant has a console of its own, where the publisher's staff manage the works on its site, its readers, and the site's settings. These pages are for those staff. They assume the tenant already exists and that you have been given access to it, as [A tenant's staff](../3-operations/3-tenant-staff.md) describes from the operator's side.
@@ -43,7 +43,7 @@ A Tenant admin gives the other staff their roles under **Members**. [A tenant's 
 - [Selling episodes](./4-selling-episodes.md): pricing an episode, taking payment through Stripe, PAY.JP, PayPay, or Paidy, where episodes are sold, in-app purchase, refunds, and testing a setup before going live.
 - [Subscription plans](./5-subscription-plans.md): selling readers a plan billed every period through Stripe that opens the whole catalog, some labels, or some series, the Price and the webhook events it needs in Stripe, and what a subscriber does on the site.
 - [Reports and royalties](./6-reports-and-royalties.md): what the Dashboard and the Analytics screens count, how each Author's royalties are worked out, closing a month into a statement, and exporting it as CSV.
-- [Sign-in with Apple and Google](./7-sign-in.md): letting readers sign in to the site and the app with an Apple or Google account, and what to create in Apple's and Google's consoles for it.
+- [Sign-in with Apple, Google, and Microsoft](./7-sign-in.md): letting readers sign in to the site with an Apple, Google, or Microsoft account, and to the app with an Apple or Google one, and what to create in each provider's console for it.
 - [Google tag](./8-google-tag.md): measuring the site with Google Analytics or Google Tag Manager, the three places the tag can be loaded from, and what to set up in Google Tag Manager for the gateway.
 - [Coins](./9-coins.md): naming the coins readers buy in advance, the disclosures they carry, the packs they are sold in, and turning them on, stopping sales, and turning them off.
 - [API keys and webhooks](./10-api-keys-and-webhooks.md): giving the tenant's own systems a read-only key for the admin API, sending them signed events for sales, refunds, sign-ups, and subscriptions, verifying the signature, and resending a delivery that was given up.

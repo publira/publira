@@ -19,6 +19,7 @@ interface DeleteAccountModalProps {
   /** Whether the site can send the reader to Apple to confirm. */
   canConfirmWithApple: boolean;
   canConfirmWithGoogle: boolean;
+  canConfirmWithMicrosoft: boolean;
   /** Whether the account holds a passkey to confirm with. */
   canConfirmWithPasskey: boolean;
   /** What deleting the account takes from the reader, shown under the title. */
@@ -56,6 +57,7 @@ const ProviderConfirmFields = ({
 export const DeleteAccountModal = ({
   canConfirmWithApple,
   canConfirmWithGoogle,
+  canConfirmWithMicrosoft,
   canConfirmWithPasskey,
   children,
   deleteAction,
@@ -166,8 +168,20 @@ export const DeleteAccountModal = ({
                     </Button>
                   </form>
                 ) : null}
+                {canConfirmWithMicrosoft ? (
+                  <form action={startSocialSignInAction}>
+                    <ProviderConfirmFields
+                      provider="microsoft"
+                      tenantId={tenantId}
+                    />
+                    <Button className="w-full" type="submit" variant="outline">
+                      <ClientMessage message="storefront.settings.delete_with_microsoft" />
+                    </Button>
+                  </form>
+                ) : null}
                 {canConfirmWithApple ||
                 canConfirmWithGoogle ||
+                canConfirmWithMicrosoft ||
                 canConfirmWithPasskey ? null : (
                   <p className="text-sm text-muted-foreground">
                     <ClientMessage message="storefront.settings.delete_no_provider" />

@@ -854,6 +854,17 @@
       }
     },
     {
+      "name": "Signing in with Microsoft, and linking a Microsoft account to the reader's account",
+      "web": {
+        "routes": [
+          "[locale]/(site)/settings/security",
+          "api/v1/auth/[provider]/callback"
+        ],
+        "rpcs": ["LoginWithIdToken", "LinkIdentity"]
+      },
+      "exception": "Not in the app yet: #7793."
+    },
+    {
       "name": "Signing out at the API",
       "web": { "rpcs": ["Logout"] },
       "exception": "The app drops its session without telling the API, which only audits the sign-out: #2830."

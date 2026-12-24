@@ -2,7 +2,7 @@
 title: Tenants
 description: Create a tenant, choose its domain, console host, and image host, change them later, and suspend or delete a tenant.
 published: 2026-10-06
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 Each publisher an install serves is a tenant, with a public site on its own domain and a console on a second host name. `publiractl setup` created the first one. This page adds the next, and covers what can be changed about a tenant afterwards.
@@ -126,7 +126,7 @@ Moving the domain also moves everything built on it:
 - Readers and staff are signed in on one host name, so they sign in again on the new one.
 - Staff passkeys belong to the console's host, so a move that changes it — a new admin domain, or a new domain for a tenant whose console is on `admin.<domain>` — leaves them unusable, as [Two-step verification](./12-security/2-two-step-verification.md#tenant-staff) describes.
 - The tenant's mobile app is built for one host, and opens links only on that host. Build and submit it again with the new host in its [app manifest](../5-mobile-app/1-app-manifest.md).
-- The **Webhook URL** the tenant console shows for payments, and the return URLs it shows for sign-in with Apple and Google, are on the domain. Register the new ones with each provider.
+- The **Webhook URL** the tenant console shows for payments, and the return URLs it shows for sign-in with Apple, Google, and Microsoft, are on the domain. Register the new ones with each provider.
 - Mail sent before the change links to the old host.
 
 ## Suspending a tenant

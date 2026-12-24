@@ -46,7 +46,7 @@ const ContinueSignUpHeader = async () => {
 };
 
 /**
- * Where a first sign-in with Apple or Google asks for the consent the tenant
+ * Where a first sign-in with a provider asks for the consent the tenant
  * requires before the account is created.
  */
 const ContinueSignUpPage = () => (
