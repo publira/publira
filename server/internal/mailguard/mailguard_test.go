@@ -280,6 +280,92 @@ func TestGuardAllowEachGivesBackWhatARefusedBatchSpent(t *testing.T) {
 	}
 }
 
+// guardEntries are the two ways to charge one address, which have to agree on
+// what they answer and on what a refusal costs.
+var guardEntries = []struct {
+	name  string
+	allow func(guard *Guard, ctx context.Context, address string) error
+}{
+	{"Allow", func(guard *Guard, ctx context.Context, address string) error {
+		return guard.Allow(ctx, testScope, address)
+	}},
+	{"AllowEach", func(guard *Guard, ctx context.Context, address string) error {
+		return guard.AllowEach(ctx, testScope, []string{address})
+	}},
+}
+
+// The origin's allowance bounds the mail one origin causes, and a request
+// refused on the mailbox's causes none.
+func TestGuardDoesNotSpendTheOriginAllowanceOnARefusedMailbox(t *testing.T) {
+	for _, entry := range guardEntries {
+		t.Run(entry.name, func(t *testing.T) {
+			guard, _ := newTestGuard(t, platformpolicy.HourDay{PerHour: 1, PerDay: 100}, platformpolicy.HourDay{PerHour: 3, PerDay: 3})
+
+			if err := entry.allow(guard, callFrom(t, testSource), testAddress); err != nil {
+				t.Fatalf("the first request = %v, want it allowed", err)
+			}
+			for attempt := 1; attempt <= 5; attempt++ {
+				if err := entry.allow(guard, callFrom(t, testSource), testAddress); connect.CodeOf(err) != connect.CodeResourceExhausted {
+					t.Fatalf("repeat %d code = %v, want resource_exhausted from the mailbox's allowance (err=%v)", attempt, connect.CodeOf(err), err)
+				}
+			}
+
+			// One of the origin's three went to the mail that was sent, so two
+			// are left, and no more than two.
+			for _, address := range []string{"second@example.com", "third@example.com"} {
+				if err := entry.allow(guard, callFrom(t, testSource), address); err != nil {
+					t.Fatalf("%s = %v, want the origin's allowance intact after the refusals", address, err)
+				}
+			}
+			if err := entry.allow(guard, callFrom(t, testSource), "fourth@example.com"); connect.CodeOf(err) != connect.CodeResourceExhausted {
+				t.Fatalf("a fourth mail from the origin code = %v, want resource_exhausted (err=%v)", connect.CodeOf(err), err)
+			}
+		})
+	}
+}
+
+// failingStore counts in memory until failAfter charges have been made, and
+// answers every later one with an error.
+type failingStore struct {
+	*ratelimit.MemoryStore
+	failAfter int
+}
+
+func (s *failingStore) Incr(ctx context.Context, key string, ttl time.Duration) (int64, error) {
+	if s.failAfter == 0 {
+		return 0, errors.New("counters unreachable")
+	}
+	s.failAfter--
+	return s.MemoryStore.Incr(ctx, key, ttl)
+}
+
+// A limiter that cannot count sends no mail, whichever of the two allowances it
+// failed on.
+func TestGuardRefusesWhenTheLimiterFails(t *testing.T) {
+	for _, entry := range guardEntries {
+		for _, failure := range []struct {
+			name      string
+			failAfter int
+		}{
+			{"on the origin's allowance", 0},
+			// The origin is charged against an hourly and a daily rule first.
+			{"on the mailbox's allowance", 2},
+		} {
+			t.Run(entry.name+" "+failure.name, func(t *testing.T) {
+				store := &failingStore{MemoryStore: ratelimit.NewMemoryStore(), failAfter: failure.failAfter}
+				guard := New(ratelimit.New(store), platformpolicy.Fixed(platformpolicy.Defaults()), slog.Default())
+
+				if err := entry.allow(guard, callFrom(t, testSource), testAddress); connect.CodeOf(err) != connect.CodeInternal {
+					t.Fatalf("code = %v, want internal (err=%v)", connect.CodeOf(err), err)
+				}
+				if store.failAfter != 0 {
+					t.Fatalf("%d charges left before the failure, want it reached", store.failAfter)
+				}
+			})
+		}
+	}
+}
+
 // countingPolicy answers policy and counts the reads.
 type countingPolicy struct {
 	policy platformpolicy.Policy
