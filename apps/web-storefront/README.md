@@ -81,7 +81,7 @@ The rest are in the [package README](https://www.npmjs.com/package/@publira/next
 
 ### Internal cache revalidation
 
-`POST /api/v1/revalidate` is the revalidation entry point reserved for the Go server. It checks `PUBLIRA_REVALIDATE_TOKEN`, the same value as the server's, against the `X-Revalidate-Token` header and revalidates the tags it receives (`@publira/utils/revalidate`), without restricting them by tenant ID. This path bypasses the Host-based tenant resolution in `proxy.ts`. The destination is `PUBLIRA_WEB_STOREFRONT_INTERNAL_URL` on the private network, and the tags themselves are built by `lib/cache-tags.ts`.
+`POST /api/v1/revalidate` is the revalidation entry point reserved for the Go server. It checks `PUBLIRA_REVALIDATE_TOKEN`, the same value as the server's, against the `X-Revalidate-Token` header and revalidates the tags it receives (`@publira/utils/revalidate`), without restricting them by tenant ID. This path bypasses the Host-based tenant resolution in `proxy.ts`. The destination is `PUBLIRA_WEB_STOREFRONT_INTERNAL_URL` on the private network, and each tag is exported as `*CacheTag` beside the read in `lib/` that carries it.
 
 ### Distributed tracing
 
@@ -91,7 +91,7 @@ For the environment variables and how `NEXT_OTEL_VERBOSE` is handled, see [`pack
 
 ### `/theme.css`
 
-The per-tenant stylesheet, served by `app/[tenant_id]/theme.css/route.ts` over the `getTenantTheme()` read in `lib/tenant.ts` and its own cache tag from `lib/cache-tags.ts`. The document shell links it, so every page picks up the tenant's colors. A tenant with a dark palette gets it under `prefers-color-scheme: dark` unless `<html>` carries `data-theme="light"`, and under `data-theme="dark"`; the header's theme switch (`app/[tenant_id]/[locale]/(site)/_components/theme-switch.tsx`) stores the reader's choice as `publira.theme` in `localStorage`, and `THEME_PREFERENCE_SCRIPT` in `lib/theme-preference.ts` puts it on `<html>` before the first paint.
+The per-tenant stylesheet, served by `app/[tenant_id]/theme.css/route.ts` over the `getTenantTheme()` read in `lib/tenant.ts` and its own cache tag, `tenantThemeCacheTag`. The document shell links it, so every page picks up the tenant's colors. A tenant with a dark palette gets it under `prefers-color-scheme: dark` unless `<html>` carries `data-theme="light"`, and under `data-theme="dark"`; the header's theme switch (`app/[tenant_id]/[locale]/(site)/_components/theme-switch.tsx`) stores the reader's choice as `publira.theme` in `localStorage`, and `THEME_PREFERENCE_SCRIPT` in `lib/theme-preference.ts` puts it on `<html>` before the first paint.
 
 ### `/og/…`
 

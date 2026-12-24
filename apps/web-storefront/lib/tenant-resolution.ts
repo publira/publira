@@ -8,7 +8,6 @@ import type { Locale } from "@publira/i18n";
 import { readTagRevalidatedAt } from "@publira/next-cache-handlers/tags";
 import { LRUCache } from "lru-cache";
 
-import { tenantSiteTag } from "./cache-tags";
 import { toSupportedLocales } from "./supported-locales";
 
 /**
@@ -69,6 +68,14 @@ interface TenantLookupClient {
 }
 
 /**
+ * The tenant's site settings, read here for the proxy and in `lib/tenant.ts`
+ * for the pages. It is exported from this side so that the proxy does not
+ * import the cached reads.
+ */
+export const tenantSiteCacheTag = (tenantId: string): string =>
+  `tenant:${tenantId.trim()}:site`;
+
+/**
  * The tenant each set of Host candidates resolves to, held per instance for
  * the proxy, where no `"use cache"` runs.
  *
@@ -106,7 +113,7 @@ export const createTenantResolver = (
     }
 
     const revalidatedAt = await readRevalidatedAt(
-      tenantSiteTag(tenant.tenantId)
+      tenantSiteCacheTag(tenant.tenantId)
     );
 
     // `undefined` is a Redis that cannot be read; the entry's TTL covers it.

@@ -5,10 +5,10 @@ import {
 } from "@publira/api-client/public/types";
 import type { TenantGoogleTag } from "@publira/api-client/public/types";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 
 import { apiClient } from "./api-client";
-import { applyCacheTag, tenantAnalyticsSettingsTag } from "./cache-tags";
+import { tenantAnalyticsSettingsCacheTag } from "./google-tag-gateway";
 import type { GoogleTagServing, GoogleTagSettings } from "./google-tag-scripts";
 
 type RawTenantGoogleTag = Pick<
@@ -125,7 +125,7 @@ const readTenantGoogleTag = async (
     return null;
   }
 
-  applyCacheTag(tenantAnalyticsSettingsTag(normalizedTenantId));
+  cacheTag(tenantAnalyticsSettingsCacheTag(normalizedTenantId));
 
   try {
     const response = await apiClient.tenant.getTenantAnalyticsSettings({

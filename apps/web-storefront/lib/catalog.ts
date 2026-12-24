@@ -47,21 +47,15 @@ import type {
 import type { Locale } from "@publira/i18n";
 import { WEEKDAY_NUMBERS } from "@publira/utils";
 import type { CachedReadResult } from "@publira/utils/cached-read";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 
 import type { NamedAgeRating, RestrictedAgeRating } from "./age-rating";
 import { withRestrictedAgeRating } from "./age-rating";
 import { apiClient, buildSessionHeaders } from "./api-client";
 import {
-  applyCacheTag,
-  tenantCreatorsTag,
-  tenantLabelsTag,
-  tenantReaderAccessTag,
-  tenantSeriesDetailTag,
-  tenantSeriesListTag,
-  tenantSeriesTag,
-} from "./cache-tags";
-import { readPublishedTagTable } from "./published-tag-table";
+  readPublishedTagTable,
+  seriesListCacheTag,
+} from "./published-tag-table";
 import type { PublishedTagItem } from "./published-tag-table";
 import { localizedReadFailure, localizedReadUnavailable } from "./read-failure";
 import { publishedLocalesFrom, servedLocaleFrom } from "./served-locale";
@@ -1033,6 +1027,9 @@ export interface SeriesListFilters {
   weekday?: number;
 }
 
+export const creatorsCacheTag = (tenantId: string): string =>
+  `tenant:${tenantId.trim()}:creators`;
+
 /**
  * A `genrePublicId` or `tagSlug` naming nothing of this tenant is `not_found`
  * on the RPC rather than an empty page, and arrives here as the read failure
@@ -1062,8 +1059,8 @@ export const listPublishedSeries = async (
   "use cache";
 
   const normalizedTenantId = tenantId.trim();
-  applyCacheTag(tenantSeriesListTag(normalizedTenantId));
-  applyCacheTag(tenantCreatorsTag(normalizedTenantId));
+  cacheTag(seriesListCacheTag(normalizedTenantId));
+  cacheTag(creatorsCacheTag(normalizedTenantId));
 
   let response: Awaited<
     ReturnType<typeof apiClient.catalog.listPublishedSeries>
@@ -1212,14 +1209,14 @@ export const listPublishedGenres = async (
     // day left idle.
     cacheLife({ expire: 86_400, revalidate: 900 });
   } catch {
-    // Unit tests run without the Next.js cache runtime, same as applyCacheTag.
+    // Unit tests run without the Next.js cache runtime.
   }
 
   const normalizedTenantId = tenantId.trim();
   // The tag the admin console drops when a genre is created, renamed,
   // reordered, or given or cleared of its eye-catch, and when a series changes
   // the genres it carries, its cover, or whether it is published.
-  applyCacheTag(tenantSeriesListTag(normalizedTenantId));
+  cacheTag(seriesListCacheTag(normalizedTenantId));
 
   const genres: PublishedGenreItem[] = [];
   let stop: CursorWalkStop;
@@ -1333,8 +1330,8 @@ export const listRecommendedSeries = async (
   // exist and are published. The ranking snapshot itself is replaced by a batch
   // that never calls back here, so a new snapshot arrives with the cache
   // profile's own revalidation rather than with a tag.
-  applyCacheTag(tenantSeriesListTag(normalizedTenantId));
-  applyCacheTag(tenantCreatorsTag(normalizedTenantId));
+  cacheTag(seriesListCacheTag(normalizedTenantId));
+  cacheTag(creatorsCacheTag(normalizedTenantId));
 
   let response: ListRecommendedSeriesResponse;
 
@@ -1403,7 +1400,7 @@ export const listMyRecommendedSeries = async (
   try {
     cacheLife({ stale: 30 });
   } catch {
-    // Unit tests run without the Next.js cache runtime, same as applyCacheTag.
+    // Unit tests run without the Next.js cache runtime.
   }
 
   const normalizedTenantId = tenantId.trim();
@@ -1411,8 +1408,8 @@ export const listMyRecommendedSeries = async (
   // which series exist and are published. The features are rebuilt by a batch
   // that never calls back here, so they arrive with the cache profile's own
   // revalidation.
-  applyCacheTag(tenantSeriesListTag(normalizedTenantId));
-  applyCacheTag(tenantCreatorsTag(normalizedTenantId));
+  cacheTag(seriesListCacheTag(normalizedTenantId));
+  cacheTag(creatorsCacheTag(normalizedTenantId));
 
   const sessionId = accessToken.trim();
 
@@ -1458,6 +1455,11 @@ export const listMyRecommendedSeries = async (
   };
 };
 
+export const seriesCacheTag = (
+  tenantId: string,
+  seriesPublicId: string
+): string => `tenant:${tenantId.trim()}:series:${seriesPublicId.trim()}`;
+
 /**
  * The tenant's other published series, the most related to `seriesId` first.
  *
@@ -1501,9 +1503,9 @@ export const listRelatedSeries = async (
   // to either is what this entry has to follow. The ranking that breaks the
   // ties is replaced by a batch that never calls back here, so a new snapshot
   // arrives with the cache profile's own revalidation rather than with a tag.
-  applyCacheTag(tenantSeriesListTag(normalizedTenantId));
-  applyCacheTag(tenantCreatorsTag(normalizedTenantId));
-  applyCacheTag(tenantSeriesTag(normalizedTenantId, normalizedSeriesPublicId));
+  cacheTag(seriesListCacheTag(normalizedTenantId));
+  cacheTag(creatorsCacheTag(normalizedTenantId));
+  cacheTag(seriesCacheTag(normalizedTenantId, normalizedSeriesPublicId));
 
   let response: ListRelatedSeriesResponse;
 
@@ -1662,8 +1664,8 @@ export const listRankedSeries = async (
   // cover which series exist and are published, while the snapshot itself is
   // replaced by a batch that never calls back here and therefore arrives with
   // the cache profile's own revalidation.
-  applyCacheTag(tenantSeriesListTag(normalizedTenantId));
-  applyCacheTag(tenantCreatorsTag(normalizedTenantId));
+  cacheTag(seriesListCacheTag(normalizedTenantId));
+  cacheTag(creatorsCacheTag(normalizedTenantId));
 
   let response: ListRankedSeriesResponse;
 
@@ -1715,12 +1717,12 @@ export const listReaderRankedSeries = async (
   try {
     cacheLife({ stale: 30 });
   } catch {
-    // Unit tests run without the Next.js cache runtime, same as applyCacheTag.
+    // Unit tests run without the Next.js cache runtime.
   }
 
   const normalizedTenantId = tenantId.trim();
-  applyCacheTag(tenantSeriesListTag(normalizedTenantId));
-  applyCacheTag(tenantCreatorsTag(normalizedTenantId));
+  cacheTag(seriesListCacheTag(normalizedTenantId));
+  cacheTag(creatorsCacheTag(normalizedTenantId));
 
   const sessionId = accessToken.trim();
 
@@ -1801,8 +1803,8 @@ export const searchPublishedSeries = async (
   "use cache";
 
   const normalizedTenantId = tenantId.trim();
-  applyCacheTag(tenantSeriesListTag(normalizedTenantId));
-  applyCacheTag(tenantCreatorsTag(normalizedTenantId));
+  cacheTag(seriesListCacheTag(normalizedTenantId));
+  cacheTag(creatorsCacheTag(normalizedTenantId));
 
   let response: Awaited<
     ReturnType<typeof apiClient.catalog.searchPublishedSeries>
@@ -1841,6 +1843,9 @@ export const searchPublishedSeries = async (
   };
 };
 
+export const labelsCacheTag = (tenantId: string): string =>
+  `tenant:${tenantId.trim()}:labels`;
+
 /**
  * The tenant's labels, newest first. Every label is listed, one with no
  * published series included, so the label list keeps reaching a label whose
@@ -1865,10 +1870,10 @@ export const listPublishedLabels = async (
   "use cache";
 
   const normalizedTenantId = tenantId.trim();
-  applyCacheTag(tenantLabelsTag(normalizedTenantId));
+  cacheTag(labelsCacheTag(normalizedTenantId));
   // Which labels the list holds, and the series count on each, depend on
   // where their series are published.
-  applyCacheTag(tenantSeriesListTag(normalizedTenantId));
+  cacheTag(seriesListCacheTag(normalizedTenantId));
 
   let response: Awaited<
     ReturnType<typeof apiClient.catalog.listPublishedLabels>
@@ -1917,8 +1922,8 @@ export const searchPublishedLabels = async (
   "use cache";
 
   const normalizedTenantId = tenantId.trim();
-  applyCacheTag(tenantLabelsTag(normalizedTenantId));
-  applyCacheTag(tenantSeriesListTag(normalizedTenantId));
+  cacheTag(labelsCacheTag(normalizedTenantId));
+  cacheTag(seriesListCacheTag(normalizedTenantId));
 
   let response: Awaited<
     ReturnType<typeof apiClient.catalog.searchPublishedLabels>
@@ -2001,6 +2006,9 @@ const toSeriesDetail = (
   );
 };
 
+export const seriesDetailCacheTag = (tenantId: string): string =>
+  `tenant:${tenantId.trim()}:series:detail`;
+
 /**
  * `ok: true` with a `null` value when the series does not exist, is
  * unpublished, or belongs to another tenant — the server returns `not_found`
@@ -2023,8 +2031,8 @@ export const getSeriesDetail = async (
 
   const normalizedTenantId = tenantId.trim();
   const normalizedSeriesPublicId = seriesPublicId.trim();
-  applyCacheTag(tenantSeriesDetailTag(normalizedTenantId));
-  applyCacheTag(tenantSeriesTag(normalizedTenantId, normalizedSeriesPublicId));
+  cacheTag(seriesDetailCacheTag(normalizedTenantId));
+  cacheTag(seriesCacheTag(normalizedTenantId, normalizedSeriesPublicId));
 
   let response;
 
@@ -2129,14 +2137,14 @@ export const getEpisodeDetail = async (
     // that has already rotated away.
     cacheLife({ expire: 3600, revalidate: 900 });
   } catch {
-    // Unit tests run without the Next.js cache runtime, same as applyCacheTag.
+    // Unit tests run without the Next.js cache runtime.
   }
 
   const normalizedTenantId = tenantId.trim();
   const normalizedSeriesPublicId = seriesPublicId.trim();
   const normalizedEpisodePublicId = episodePublicId.trim();
-  applyCacheTag(tenantSeriesDetailTag(normalizedTenantId));
-  applyCacheTag(tenantSeriesTag(normalizedTenantId, normalizedSeriesPublicId));
+  cacheTag(seriesDetailCacheTag(normalizedTenantId));
+  cacheTag(seriesCacheTag(normalizedTenantId, normalizedSeriesPublicId));
 
   let response;
 
@@ -2206,6 +2214,15 @@ export const getEpisodeDetail = async (
 };
 
 /**
+ * The private reads of what the signed-in reader may open: an episode's body
+ * and the wait-for-free ticket they hold on its series. Using a ticket changes
+ * both, for that reader alone, so the Action drops this one tag rather than
+ * the series tags every shared catalog read carries.
+ */
+export const readerAccessCacheTag = (tenantId: string): string =>
+  `tenant:${tenantId.trim()}:reader-access`;
+
+/**
  * Session-aware body for a paid episode. Shared `getEpisodeDetail` is
  * anonymous, so a ticket or purchase never appears there — this private read
  * sends the bearer and returns entitled images or a locked gate.
@@ -2245,15 +2262,15 @@ export const getEpisodeViewer = async (
   try {
     cacheLife({ stale: 30 });
   } catch {
-    // Unit tests run without the Next.js cache runtime, same as applyCacheTag.
+    // Unit tests run without the Next.js cache runtime.
   }
 
   const normalizedTenantId = tenantId.trim();
   const normalizedSeriesPublicId = seriesPublicId.trim();
   const normalizedEpisodePublicId = episodePublicId.trim();
-  applyCacheTag(tenantSeriesDetailTag(normalizedTenantId));
-  applyCacheTag(tenantSeriesTag(normalizedTenantId, normalizedSeriesPublicId));
-  applyCacheTag(tenantReaderAccessTag(normalizedTenantId));
+  cacheTag(seriesDetailCacheTag(normalizedTenantId));
+  cacheTag(seriesCacheTag(normalizedTenantId, normalizedSeriesPublicId));
+  cacheTag(readerAccessCacheTag(normalizedTenantId));
 
   const sessionId = accessToken.trim();
   // The return URL carries an opaque value naming the provider's checkout.

@@ -5,8 +5,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { searchPublishedSeries } from "./catalog";
 
-const { mockSearchPublishedSeries } = vi.hoisted(() => ({
+const { mockCacheTag, mockSearchPublishedSeries } = vi.hoisted(() => ({
+  mockCacheTag: vi.fn(),
   mockSearchPublishedSeries: vi.fn(),
+}));
+
+vi.mock("next/cache", () => ({
+  cacheLife: vi.fn(),
+  cacheTag: mockCacheTag,
 }));
 
 vi.mock("./api-client", () => ({
@@ -62,6 +68,10 @@ describe("searchPublishedSeries", () => {
       tenant: { tenantId: "TENANT_1" },
       token: "abc",
     });
+    expect(mockCacheTag.mock.calls).toEqual([
+      ["tenant:TENANT_1:series:list"],
+      ["tenant:TENANT_1:creators"],
+    ]);
     expect(result).toEqual({
       ok: true,
       value: {

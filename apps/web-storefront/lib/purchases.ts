@@ -13,13 +13,13 @@ import {
 import type { MyPurchase } from "@publira/api-client/public/types";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
+import { cacheTag } from "next/cache";
 
 import {
   apiClient,
   buildSessionHeaders,
   resolveAccessToken,
 } from "./api-client";
-import { applyCacheTag, tenantPurchasesTag } from "./cache-tags";
 import { applyOutsideChangeCacheLife } from "./cached-read";
 import { getMessagesFor } from "./messages";
 
@@ -279,12 +279,20 @@ const mapPurchase = (purchase: RawPurchase): PurchaseItem => ({
 });
 
 /**
+ * The private read of the signed-in reader's purchases, which the library
+ * lists. An Action that records a purchase itself clears it;
+ * `readPurchaseList` says which purchases those are, and when the others show.
+ */
+export const purchasesCacheTag = (tenantId: string): string =>
+  `tenant:${tenantId.trim()}:purchases`;
+
+/**
  * A private, paged list of the signed-in reader's purchases.
  *
  * The purchases this app records itself are an episode paid with coins, a
  * checkout whose promotion code takes the whole price off, and a payment a
  * provider's script took on the payment page, and the Actions that record
- * them clear {@link tenantPurchasesTag}. Every other checkout Action only
+ * them clear {@link purchasesCacheTag}. Every other checkout Action only
  * hands the reader to the payment provider, and the purchase is recorded when
  * the provider's notification reaches the API, so such a purchase shows in the
  * library once the private entry is a minute old
@@ -297,7 +305,7 @@ const readPurchaseList = async (
 ): Promise<CachedListPurchasesResult> => {
   "use cache: private";
 
-  applyCacheTag(tenantPurchasesTag(tenantId));
+  cacheTag(purchasesCacheTag(tenantId));
   applyOutsideChangeCacheLife();
 
   const { locale } = input;

@@ -20,6 +20,8 @@ vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));
 
 vi.mock("#lib/comments", () => ({
   EPISODE_COMMENT_REPORT_REASONS: ["spam", "abuse", "spoiler", "other"],
+  episodeCommentsCacheTag: (tenantId: string, episodePublicId: string) =>
+    `tenant:${tenantId}:episode:${episodePublicId}:comments`,
   postEpisodeComment: mockPostEpisodeComment,
   reportEpisodeComment: mockReportEpisodeComment,
   withdrawEpisodeComment: mockWithdrawEpisodeComment,

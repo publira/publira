@@ -3,15 +3,12 @@ import { ClientSurface } from "@publira/api-client/public/types";
 import type { PublishedCreator } from "@publira/api-client/public/types";
 import type { Locale } from "@publira/i18n";
 import type { CachedReadResult } from "@publira/utils/cached-read";
+import { cacheTag } from "next/cache";
 
 import { apiClient } from "./api-client";
-import {
-  applyCacheTag,
-  tenantCreatorsTag,
-  tenantSeriesListTag,
-} from "./cache-tags";
-import { toSeriesListItem } from "./catalog";
+import { creatorsCacheTag, toSeriesListItem } from "./catalog";
 import type { SeriesListItem } from "./catalog";
+import { seriesListCacheTag } from "./published-tag-table";
 import { localizedReadFailure } from "./read-failure";
 
 export interface PublishedCreatorListItem {
@@ -84,7 +81,7 @@ export const listPublishedCreators = async (
   "use cache";
 
   const normalizedTenantId = tenantId.trim();
-  applyCacheTag(tenantCreatorsTag(normalizedTenantId));
+  cacheTag(creatorsCacheTag(normalizedTenantId));
 
   let response: Awaited<
     ReturnType<typeof apiClient.catalog.listPublishedCreators>
@@ -147,8 +144,8 @@ export const searchPublishedCreators = async (
   "use cache";
 
   const normalizedTenantId = tenantId.trim();
-  applyCacheTag(tenantCreatorsTag(normalizedTenantId));
-  applyCacheTag(tenantSeriesListTag(normalizedTenantId));
+  cacheTag(creatorsCacheTag(normalizedTenantId));
+  cacheTag(seriesListCacheTag(normalizedTenantId));
 
   let response: Awaited<
     ReturnType<typeof apiClient.catalog.searchPublishedCreators>
@@ -213,7 +210,7 @@ export const getPublishedCreatorDetail = async (
 
   const normalizedTenantId = tenantId.trim();
   const normalizedCreatorId = creatorId.trim();
-  applyCacheTag(tenantCreatorsTag(normalizedTenantId));
+  cacheTag(creatorsCacheTag(normalizedTenantId));
 
   let response: Awaited<
     ReturnType<typeof apiClient.catalog.getPublishedCreatorDetail>

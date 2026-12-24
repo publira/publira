@@ -2,12 +2,12 @@ import { isExpectedNullableRpcError } from "@publira/api-client/errors";
 import { ReaderIconPolicy } from "@publira/api-client/public/types";
 import type { ReaderIconPreset } from "@publira/api-client/public/types";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 
 import { toAccountIcon } from "./account-icon";
 import { apiClient } from "./api-client";
 import type { AccountIcon } from "./auth";
-import { applyCacheTag, tenantSiteTag } from "./cache-tags";
+import { tenantSiteCacheTag } from "./tenant-resolution";
 
 /** An icon the tenant offers its readers to pick. */
 export interface ReaderIconPresetOption {
@@ -58,7 +58,7 @@ export const getTenantReaderIconChoice = async (
     return { kind: "disabled" };
   }
 
-  applyCacheTag(tenantSiteTag(normalizedTenantId));
+  cacheTag(tenantSiteCacheTag(normalizedTenantId));
 
   try {
     const response = await apiClient.tenant.getTenantReaderIconPolicy({

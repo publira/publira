@@ -3,10 +3,11 @@ import type { Page, PageVersion } from "@publira/api-client/public/types";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
 import type { CachedReadResult } from "@publira/utils/cached-read";
+import { cacheTag } from "next/cache";
 
 import { apiClient } from "./api-client";
-import { applyCacheTag, tenantPageTag, tenantPagesTag } from "./cache-tags";
 import { getMessagesFor } from "./messages";
+import { pagesCacheTag } from "./published-page-slugs";
 import { localizedReadFailure } from "./read-failure";
 import { publishedLocalesFrom, servedLocaleFrom } from "./served-locale";
 
@@ -125,7 +126,7 @@ const listPublishedPageLinksCached = async (
   // names every one of them.
   "use cache: remote";
 
-  applyCacheTag(tenantPagesTag(tenantId));
+  cacheTag(pagesCacheTag(tenantId));
 
   let response: Awaited<ReturnType<typeof apiClient.pages.listPublishedPages>>;
 
@@ -202,6 +203,16 @@ const toPublishedPage = (
 });
 
 /**
+ * One published page, in every locale.
+ *
+ * Same boundary as {@link pagesCacheTag}: the entry is per locale, the tag is
+ * not, and publishing any translation of the page drops
+ * `tenant:{id}:pages:{pageId}` once.
+ */
+export const pageCacheTag = (tenantId: string, pageId: string): string =>
+  `tenant:${tenantId.trim()}:pages:${pageId.trim()}`;
+
+/**
  * `ok: true` with a `null` value when the page does not exist, is unpublished,
  * or belongs to another tenant — the server returns `not_found` or
  * `permission_denied` for those and the public site must not tell them apart.
@@ -232,7 +243,7 @@ export const getPublishedPage = async (
     return { ok: true, value: null };
   }
 
-  applyCacheTag(tenantPagesTag(normalizedTenantId));
+  cacheTag(pagesCacheTag(normalizedTenantId));
 
   // Prefer storage form `/privacy`. Fall back to bare `privacy` for legacy rows.
   const primary = await fetchPublishedPageBySlug(
@@ -279,7 +290,7 @@ export const getPublishedPage = async (
     return { ok: true, value: null };
   }
 
-  applyCacheTag(tenantPageTag(normalizedTenantId, page.id));
+  cacheTag(pageCacheTag(normalizedTenantId, page.id));
 
   const t = await getMessagesFor(locale);
   const servedLocale = servedLocaleFrom(page.locale, locale);

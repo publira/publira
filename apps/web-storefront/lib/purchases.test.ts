@@ -6,8 +6,11 @@ import {
 } from "@publira/api-client/public/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { tenantPurchasesTag } from "./cache-tags";
-import { findMyEpisodePurchase, listMyPurchases } from "./purchases";
+import {
+  findMyEpisodePurchase,
+  listMyPurchases,
+  purchasesCacheTag,
+} from "./purchases";
 
 const {
   mockCacheLife,
@@ -69,7 +72,7 @@ describe("listMyPurchases", () => {
   it("files the library under the reader's purchases tag", async () => {
     await listMyPurchases(TENANT_ID, { locale: "en" });
 
-    expect(mockCacheTag).toHaveBeenCalledWith(tenantPurchasesTag(TENANT_ID));
+    expect(mockCacheTag).toHaveBeenCalledWith(purchasesCacheTag(TENANT_ID));
     // A payment provider's notification records a purchase without this
     // storefront, so a browser asks again once its copy is a minute old.
     expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });

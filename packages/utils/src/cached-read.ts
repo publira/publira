@@ -32,8 +32,7 @@ export const dropFailedCacheEntry = (): void => {
   try {
     cacheLife({ expire: 0, revalidate: 0, stale: 0 });
   } catch {
-    // Unit tests call these reads without the Next.js cache runtime, the same
-    // way `applyCacheTag` tolerates a missing `cacheTag` scope.
+    // Unit tests call these reads without the Next.js cache runtime.
   }
 };
 

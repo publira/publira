@@ -26,12 +26,12 @@ vi.mock("./auth-session", () => ({
 vi.mock("./csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
 vi.mock("./episode-rating", async () => {
-  const { tenantEpisodeRatingsTag } = await import("./cache-tags");
   const { MAX_EPISODE_REACTION_SCORE } = await import("./episode-rating-state");
 
   return {
     MAX_EPISODE_REACTION_SCORE,
-    episodeRatingsCacheTag: tenantEpisodeRatingsTag,
+    episodeRatingsCacheTag: (tenantId: string) =>
+      `tenant:${tenantId}:episode-ratings`,
     rateEpisode: mockRateEpisode,
   };
 });

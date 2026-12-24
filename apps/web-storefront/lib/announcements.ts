@@ -12,6 +12,7 @@ import type { AnnouncementItem } from "@publira/api-client/public/types";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
 import type { CachedReadResult } from "@publira/utils/cached-read";
+import { cacheTag } from "next/cache";
 import { z } from "zod";
 
 import {
@@ -20,11 +21,6 @@ import {
   resolveAccessToken,
 } from "./api-client";
 import { tenantIdSchema } from "./auth-input";
-import {
-  applyCacheTag,
-  tenantAnnouncementsTag,
-  tenantPinnedAnnouncementTag,
-} from "./cache-tags";
 import { applyOutsideChangeCacheLife } from "./cached-read";
 import { getMessagesFor } from "./messages";
 import { toSafeOperatorLinkUrl } from "./operator-link";
@@ -57,7 +53,8 @@ export interface MemberAnnouncementItem {
  * publishes announcements without this storefront, so both reads also declare
  * `OUTSIDE_CHANGE_CACHE_LIFE`.
  */
-export const announcementsCacheTag = tenantAnnouncementsTag;
+export const announcementsCacheTag = (tenantId: string): string =>
+  `tenant:${tenantId.trim()}:announcements`;
 
 /**
  * `locale` reaches the read as an argument rather than being resolved inside
@@ -163,7 +160,7 @@ const readAnnouncementList = async (
   options: ListMyAnnouncementsOptions
 ): Promise<CachedListMyAnnouncementsResult> => {
   "use cache: private";
-  applyCacheTag(announcementsCacheTag(tenantId));
+  cacheTag(announcementsCacheTag(tenantId));
   applyOutsideChangeCacheLife();
 
   try {
@@ -276,7 +273,7 @@ const readMyAnnouncement = async (
   sid: string
 ): Promise<CachedGetMyAnnouncementResult> => {
   "use cache: private";
-  applyCacheTag(announcementsCacheTag(tenantId));
+  cacheTag(announcementsCacheTag(tenantId));
   applyOutsideChangeCacheLife();
 
   if (!sid) {
@@ -434,7 +431,7 @@ export const getAnnouncement = async (
     return { ok: true, value: null };
   }
 
-  applyCacheTag(announcementsCacheTag(parsed.data.tenantId));
+  cacheTag(announcementsCacheTag(parsed.data.tenantId));
 
   try {
     const response = await apiClient.auth.getAnnouncement({
@@ -606,6 +603,21 @@ export interface PinnedAnnouncement {
 }
 
 /**
+ * The banner above every page, which is the same announcement for every reader
+ * and is therefore cached once per tenant rather than per session.
+ *
+ * It is a tag of its own because it goes stale on its own schedule: the console
+ * drops it when an operator pins or unpins one, the
+ * `ticker.expire_pinned_announcements` job when a pinned window closes, and the
+ * `ticker.deliver_announcements` job when a scheduled pinned announcement goes
+ * out (`server/cmd/publira/README.md`). Aiming the first two at the
+ * announcements tag would rebuild every reader's inbox for a band that has
+ * nothing to do with it.
+ */
+export const pinnedAnnouncementCacheTag = (tenantId: string): string =>
+  `tenant:${tenantId.trim()}:announcements:pinned`;
+
+/**
  * The announcement the tenant has pinned right now, in `locale` or the
  * translation it falls back to, or null when it has none.
  *
@@ -613,7 +625,7 @@ export interface PinnedAnnouncement {
  * a session — so one entry per language serves every visitor of a tenant and
  * the band above the page costs no round trip per request. What makes the
  * entry stale is a pin, an unpin, or the window closing, and each of those drops
- * {@link tenantPinnedAnnouncementTag} from the side that knows it happened.
+ * {@link pinnedAnnouncementCacheTag} from the side that knows it happened.
  *
  * A read that fails answers null: the banner is an addition to the page rather
  * than part of it, and a site that cannot say what is pinned should show the
@@ -638,7 +650,7 @@ export const getPinnedAnnouncement = async (
     return null;
   }
 
-  applyCacheTag(tenantPinnedAnnouncementTag(normalizedTenantId));
+  cacheTag(pinnedAnnouncementCacheTag(normalizedTenantId));
 
   try {
     const response = await apiClient.auth.getPinnedAnnouncement({

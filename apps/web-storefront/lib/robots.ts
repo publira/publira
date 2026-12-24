@@ -6,14 +6,11 @@ import {
   routeParamString,
 } from "@publira/utils/route-params";
 import type { RouteParams } from "@publira/utils/route-params";
+import { cacheTag } from "next/cache";
 import { z } from "zod";
 
 import { apiClient } from "./api-client";
-import {
-  applyCacheTag,
-  tenantCrawlerSettingsTag,
-  tenantPagesTag,
-} from "./cache-tags";
+import { pagesCacheTag } from "./published-page-slugs";
 import {
   ACCOUNT_FLOW_PATHS,
   GUEST_ONLY_PATHS,
@@ -181,7 +178,7 @@ export const getPublishedPageSlugs = async (
   "use cache: remote";
 
   const normalizedTenantId = tenantId.trim();
-  applyCacheTag(tenantPagesTag(normalizedTenantId));
+  cacheTag(pagesCacheTag(normalizedTenantId));
 
   try {
     const response = await apiClient.pages.listPublishedPageSlugs({
@@ -198,6 +195,14 @@ export const getPublishedPageSlugs = async (
 };
 
 /**
+ * The crawlers and paths the tenant's `robots.txt` excludes, which nothing but
+ * that file reads. The console's save drops it, so an exclusion reaches the
+ * file without waiting for a page to be published.
+ */
+export const tenantCrawlerSettingsCacheTag = (tenantId: string): string =>
+  `tenant:${tenantId.trim()}:crawler-settings`;
+
+/**
  * What the tenant's `robots.txt` excludes, under a tag of its own that the
  * console's save drops. `ok: false` where the API could not be asked: "nothing
  * excluded" in its place would lift every exclusion in a file crawlers keep.
@@ -209,7 +214,7 @@ export const getCrawlerExclusions = async (
   "use cache: remote";
 
   const normalizedTenantId = tenantId.trim();
-  applyCacheTag(tenantCrawlerSettingsTag(normalizedTenantId));
+  cacheTag(tenantCrawlerSettingsCacheTag(normalizedTenantId));
 
   try {
     const response = await apiClient.tenant.getTenantCrawlerSettings({

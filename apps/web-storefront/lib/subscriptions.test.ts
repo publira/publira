@@ -17,13 +17,20 @@ import {
 import type { SubscriptionItem, SubscriptionPlanItem } from "./subscriptions";
 
 const {
+  mockCacheTag,
   mockGetMySubscription,
   mockListSubscriptionPlans,
   mockResolveAccessToken,
 } = vi.hoisted(() => ({
+  mockCacheTag: vi.fn(),
   mockGetMySubscription: vi.fn(),
   mockListSubscriptionPlans: vi.fn(),
   mockResolveAccessToken: vi.fn(),
+}));
+
+vi.mock("next/cache", () => ({
+  cacheLife: vi.fn(),
+  cacheTag: mockCacheTag,
 }));
 
 vi.mock("./api-client", () => ({
@@ -164,6 +171,10 @@ describe("listSubscriptionPlans", () => {
       surface: ClientSurface.WEB,
       tenant: { tenantId: TENANT_ID },
     });
+    expect(mockCacheTag.mock.calls).toEqual([
+      [`tenant:${TENANT_ID}:series:list`],
+      [`tenant:${TENANT_ID}:labels`],
+    ]);
   });
 
   it("drops a plan whose billing unit or scope this build has no name for", async () => {

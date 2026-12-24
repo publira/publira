@@ -2,24 +2,20 @@ import type { Locale } from "@publira/i18n";
 import { currentWeekday, parseInstant, WEEKDAY_NUMBERS } from "@publira/utils";
 import { cachedReadFailure } from "@publira/utils/cached-read";
 import type { CachedReadResult } from "@publira/utils/cached-read";
+import { cacheTag } from "next/cache";
 
 import type { RestrictedAgeRating } from "./age-rating";
 import { resolveAccessToken } from "./api-client";
 import {
-  applyCacheTag,
-  tenantCreatorsTag,
-  tenantLabelsTag,
-  tenantSeriesDetailTag,
-  tenantSeriesListTag,
-  tenantTodayTag,
-} from "./cache-tags";
-import {
+  creatorsCacheTag,
   getSeriesDetail,
+  labelsCacheTag,
   listMyRecommendedSeries,
   listPublishedLabels,
   listPublishedSeries,
   listRankedSeries,
   listRecommendedSeries,
+  seriesDetailCacheTag,
 } from "./catalog";
 import type {
   CreatorCredit,
@@ -30,6 +26,7 @@ import type {
   SeriesListItem,
 } from "./catalog";
 import { listPublishedCreators } from "./creators";
+import { seriesListCacheTag } from "./published-tag-table";
 
 export interface CatalogTopEpisodeItem {
   ageRating?: RestrictedAgeRating;
@@ -247,8 +244,8 @@ export const getCatalogTopRecommendedSeries = async (
   // the one around it, so these add nothing at runtime today. Every loader in
   // this file states them anyway: they are what drops its entry, and stating
   // them here keeps that true after a change that reads past the tagged read.
-  applyCacheTag(tenantSeriesListTag(tenantId));
-  applyCacheTag(tenantCreatorsTag(tenantId));
+  cacheTag(seriesListCacheTag(tenantId));
+  cacheTag(creatorsCacheTag(tenantId));
 
   const page = await listRecommendedSeries(tenantId, {
     limit: maxRecommended,
@@ -316,8 +313,8 @@ export const getCatalogTopFreeSeries = async (
 ): Promise<CachedReadResult<SeriesListItem[]>> => {
   "use cache";
 
-  applyCacheTag(tenantSeriesListTag(tenantId));
-  applyCacheTag(tenantCreatorsTag(tenantId));
+  cacheTag(seriesListCacheTag(tenantId));
+  cacheTag(creatorsCacheTag(tenantId));
 
   const page = await listPublishedSeries(tenantId, {
     hasFreeEpisodes: true,
@@ -348,6 +345,21 @@ export interface CatalogTopWeeklySchedule {
 }
 
 /**
+ * What a cached read carries when its answer depends on what day it is where
+ * the tenant publishes — the weekday the storefront's schedule module opens
+ * on, and nothing else so far.
+ *
+ * Such an answer goes stale at the tenant's own midnight rather than on an
+ * edit, so the `ticker.roll_tenant_day` job drops this tag when that tenant's
+ * calendar day turns (`server/cmd/publira/README.md`). It is a tag of its own
+ * for exactly that reason: a daily drop aimed at the catalog's tags would take
+ * every series list and every series page with it, for a value that is one
+ * number on one module.
+ */
+export const tenantTodayCacheTag = (tenantId: string): string =>
+  `tenant:${tenantId.trim()}:today`;
+
+/**
  * The weekly schedule module: the whole week at once, each day holding the
  * series that expect an episode on it, the most recently updated first.
  *
@@ -362,8 +374,8 @@ export interface CatalogTopWeeklySchedule {
  * served. That is the whole point: resolving it per request would make the
  * home page dynamic, and the page is prerendered so that every module on it
  * arrives without a round trip. What keeps the number true is the tag — the
- * `ticker.roll_tenant_day` job drops {@link tenantTodayTag} when the tenant's
- * calendar day turns, which is the only moment this answer changes.
+ * `ticker.roll_tenant_day` job drops {@link tenantTodayCacheTag} when the
+ * tenant's calendar day turns, which is the only moment this answer changes.
  *
  * `timeZone` is the tenant's, and it is an argument rather than a read so it
  * is part of the cache key: a tenant that moves zones gets its own entry
@@ -375,9 +387,9 @@ export const getCatalogTopWeeklySchedule = async (
 ): Promise<CachedReadResult<CatalogTopWeeklySchedule>> => {
   "use cache";
 
-  applyCacheTag(tenantSeriesListTag(tenantId));
-  applyCacheTag(tenantCreatorsTag(tenantId));
-  applyCacheTag(tenantTodayTag(tenantId));
+  cacheTag(seriesListCacheTag(tenantId));
+  cacheTag(creatorsCacheTag(tenantId));
+  cacheTag(tenantTodayCacheTag(tenantId));
 
   const pages = await Promise.all(
     WEEKDAY_NUMBERS.map(async (weekday) => ({
@@ -477,9 +489,9 @@ export const getCatalogTopFeaturedWork = async (
 ): Promise<CachedReadResult<CatalogTopFeaturedWork | null>> => {
   "use cache";
 
-  applyCacheTag(tenantSeriesListTag(tenantId));
-  applyCacheTag(tenantSeriesDetailTag(tenantId));
-  applyCacheTag(tenantCreatorsTag(tenantId));
+  cacheTag(seriesListCacheTag(tenantId));
+  cacheTag(seriesDetailCacheTag(tenantId));
+  cacheTag(creatorsCacheTag(tenantId));
 
   const recommended = await getCatalogTopRecommendedSeries(tenantId, {
     locale,
@@ -534,9 +546,9 @@ export const getCatalogTopNewEpisodes = async (
 ): Promise<CachedReadResult<CatalogTopEpisodeItem[]>> => {
   "use cache";
 
-  applyCacheTag(tenantSeriesListTag(tenantId));
-  applyCacheTag(tenantSeriesDetailTag(tenantId));
-  applyCacheTag(tenantCreatorsTag(tenantId));
+  cacheTag(seriesListCacheTag(tenantId));
+  cacheTag(seriesDetailCacheTag(tenantId));
+  cacheTag(creatorsCacheTag(tenantId));
 
   const detailRows = await loadSeriesDetailRows(
     tenantId,
@@ -589,9 +601,9 @@ export const getCatalogTopUpdatedSeries = async (
 ): Promise<CachedReadResult<CatalogTopUpdatedSeriesItem[]>> => {
   "use cache";
 
-  applyCacheTag(tenantSeriesListTag(tenantId));
-  applyCacheTag(tenantSeriesDetailTag(tenantId));
-  applyCacheTag(tenantCreatorsTag(tenantId));
+  cacheTag(seriesListCacheTag(tenantId));
+  cacheTag(seriesDetailCacheTag(tenantId));
+  cacheTag(creatorsCacheTag(tenantId));
 
   const detailRows = await loadSeriesDetailRows(
     tenantId,
@@ -651,8 +663,8 @@ export const getCatalogTopFeaturedLabels = async (
 ): Promise<CachedReadResult<LabelListItem[]>> => {
   "use cache";
 
-  applyCacheTag(tenantLabelsTag(tenantId));
-  applyCacheTag(tenantSeriesListTag(tenantId));
+  cacheTag(labelsCacheTag(tenantId));
+  cacheTag(seriesListCacheTag(tenantId));
 
   const labels = await listPublishedLabels(tenantId, {
     hasPublishedSeries: true,
@@ -675,7 +687,7 @@ export const getCatalogTopFeaturedCreators = async (
 ): Promise<CachedReadResult<CatalogTopFeaturedCreator[]>> => {
   "use cache";
 
-  applyCacheTag(tenantCreatorsTag(tenantId));
+  cacheTag(creatorsCacheTag(tenantId));
 
   const creatorsResult = await listPublishedCreators(tenantId, {
     limit: maxCreators,

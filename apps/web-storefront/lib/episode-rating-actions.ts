@@ -7,7 +7,7 @@ import { z } from "zod";
 
 import { returnToFormSchema, tenantIdSchema } from "./auth-input";
 import { requirePublicSession, withPublicSessionReauth } from "./auth-session";
-import { tenantSeriesTag } from "./cache-tags";
+import { seriesCacheTag } from "./catalog";
 import { assertSameOrigin } from "./csrf";
 import {
   episodeRatingsCacheTag,
@@ -79,7 +79,7 @@ export const rateEpisodeAction = async (
   }
 
   updateTag(episodeRatingsCacheTag(tenantId));
-  updateTag(tenantSeriesTag(tenantId, seriesPublicId));
+  updateTag(seriesCacheTag(tenantId, seriesPublicId));
 
   return {
     ok: true,

@@ -16,7 +16,6 @@ import { z } from "zod";
 import { loginWithIdToken } from "#lib/auth";
 import { birthDateFormSchema, tenantIdFormSchema } from "#lib/auth-input";
 import { writePublicSessionCookie } from "#lib/auth-session";
-import { tenantSiteTag } from "#lib/cache-tags";
 import { assertSameOrigin } from "#lib/csrf";
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
 import { getMessagesFor } from "#lib/messages";
@@ -28,6 +27,7 @@ import {
   signUpClosedPath,
 } from "#lib/social-sign-in-paths";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
+import { tenantSiteCacheTag } from "#lib/tenant-resolution";
 
 import { checkConsentVersions } from "../../_lib/consent";
 
@@ -121,7 +121,7 @@ export const continueSignUpAction = async (
   if (consent.kind === "changed") {
     // The form's cached pages are the stale ones, so dropping them is what
     // re-renders it with the current pages to agree to.
-    updateTag(tenantSiteTag(tenantId));
+    updateTag(tenantSiteCacheTag(tenantId));
 
     return { message: t("storefront.auth.errors.consent_changed"), ok: false };
   }
@@ -133,7 +133,7 @@ export const continueSignUpAction = async (
   });
 
   if (outcome.kind === "consent_required") {
-    updateTag(tenantSiteTag(tenantId));
+    updateTag(tenantSiteCacheTag(tenantId));
 
     return { message: t("storefront.auth.errors.consent_changed"), ok: false };
   }

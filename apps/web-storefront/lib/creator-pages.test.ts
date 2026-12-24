@@ -9,14 +9,15 @@ import {
 } from "@publira/api-client/public/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { tenantCreatorCommentsTag, tenantCreatorPagesTag } from "./cache-tags";
 import {
+  creatorCommentsCacheTag,
+  creatorPagesCacheTag,
   getMyCreatorStatement,
   getMyCreatorStatementExport,
   getMyCreatorStats,
   listMyCreatorComments,
-  listMyCreators,
   listMyCreatorStatements,
+  listMyCreators,
 } from "./creator-pages";
 
 const {
@@ -122,7 +123,7 @@ describe("listMyCreators", () => {
       { surface: ClientSurface.WEB, tenant: { tenantId: TENANT_ID } },
       SESSION
     );
-    expect(mockCacheTag).toHaveBeenCalledWith(tenantCreatorPagesTag(TENANT_ID));
+    expect(mockCacheTag).toHaveBeenCalledWith(creatorPagesCacheTag(TENANT_ID));
     // The tenant console links an account to an Author without this
     // storefront, so a browser asks again once its copy is a minute old.
     expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
@@ -319,9 +320,9 @@ describe("listMyCreatorComments", () => {
       },
       SESSION
     );
-    expect(mockCacheTag).toHaveBeenCalledWith(tenantCreatorPagesTag(TENANT_ID));
+    expect(mockCacheTag).toHaveBeenCalledWith(creatorPagesCacheTag(TENANT_ID));
     expect(mockCacheTag).toHaveBeenCalledWith(
-      tenantCreatorCommentsTag(TENANT_ID)
+      creatorCommentsCacheTag(TENANT_ID)
     );
     expect(result).toEqual({
       ok: true,
@@ -429,7 +430,7 @@ describe("listMyCreatorStatements", () => {
       ok: true,
       value: { nextToken: "NEXT", previousToken: "", statements: [statement] },
     });
-    expect(mockCacheTag).toHaveBeenCalledWith(tenantCreatorPagesTag(TENANT_ID));
+    expect(mockCacheTag).toHaveBeenCalledWith(creatorPagesCacheTag(TENANT_ID));
     // A job closes each month without this storefront, so a browser asks
     // again once its copy is a minute old.
     expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });

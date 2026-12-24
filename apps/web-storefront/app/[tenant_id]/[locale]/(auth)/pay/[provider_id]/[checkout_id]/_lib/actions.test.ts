@@ -1,7 +1,8 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { tenantPurchasesTag, tenantReaderAccessTag } from "#lib/cache-tags";
+import { readerAccessCacheTag } from "#lib/catalog";
+import { purchasesCacheTag } from "#lib/purchases";
 
 const { mockAssertSameOrigin, mockCompleteBrowserCheckout, mockUpdateTag } =
   vi.hoisted(() => ({
@@ -64,8 +65,8 @@ describe("completeBrowserCheckoutAction", () => {
       { headers: { "X-Forwarded-For": "203.0.113.7" } }
     );
     expect(result).toStrictEqual({ message: "", ok: true });
-    expect(mockUpdateTag).toHaveBeenCalledWith(tenantReaderAccessTag(tenantId));
-    expect(mockUpdateTag).toHaveBeenCalledWith(tenantPurchasesTag(tenantId));
+    expect(mockUpdateTag).toHaveBeenCalledWith(readerAccessCacheTag(tenantId));
+    expect(mockUpdateTag).toHaveBeenCalledWith(purchasesCacheTag(tenantId));
   });
 
   it.each([

@@ -15,6 +15,7 @@ import {
 } from "./comments";
 
 const {
+  mockCacheTag,
   mockListEpisodeComments,
   mockListMyEpisodeComments,
   mockPostEpisodeComment,
@@ -22,6 +23,7 @@ const {
   mockResolveAccessToken,
   mockWithdrawEpisodeComment,
 } = vi.hoisted(() => ({
+  mockCacheTag: vi.fn(),
   mockListEpisodeComments: vi.fn(),
   mockListMyEpisodeComments: vi.fn(),
   mockPostEpisodeComment: vi.fn(),
@@ -29,6 +31,8 @@ const {
   mockResolveAccessToken: vi.fn(),
   mockWithdrawEpisodeComment: vi.fn(),
 }));
+
+vi.mock("next/cache", () => ({ cacheTag: mockCacheTag }));
 
 vi.mock("./api-client", () => ({
   apiClient: {
@@ -116,6 +120,9 @@ describe("listEpisodeComments", () => {
       episodeId,
       surface: ClientSurface.WEB,
     });
+    expect(mockCacheTag.mock.calls).toEqual([
+      [`tenant:${tenantId}:episode:${episodePublicId}:comments`],
+    ]);
     expect(result).toEqual({
       ok: true,
       value: {

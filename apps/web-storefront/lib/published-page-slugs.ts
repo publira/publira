@@ -1,8 +1,6 @@
 import { readTagRevalidatedAt } from "@publira/next-cache-handlers/tags";
 import { LRUCache } from "lru-cache";
 
-import { tenantPagesTag } from "./cache-tags";
-
 interface PublishedPageSlugsEntry {
   /** When the read that produced `slugs` started (ms since the epoch). */
   readAt: number;
@@ -19,8 +17,22 @@ interface PageSlugsClient {
 }
 
 /**
+ * Every published page of a tenant, the footer links included.
+ *
+ * The locale stays out of the tag. Each locale is already its own cache entry,
+ * because the read takes the locale as an argument, and a publish drops this
+ * one tag — not a per-locale one — so every locale of the list is cleared
+ * together.
+ *
+ * It is exported here rather than from `lib/pages.ts` so that the proxy does
+ * not import the cached reads.
+ */
+export const pagesCacheTag = (tenantId: string): string =>
+  `tenant:${tenantId.trim()}:pages`;
+
+/**
  * A tenant's published page slugs (`/privacy`), held per instance for the
- * proxy, where no `"use cache"` runs. A revalidation of `tenantPagesTag`, read
+ * proxy, where no `"use cache"` runs. A revalidation of `pagesCacheTag`, read
  * back from the shared Redis on every call, makes the next call read them
  * again; when Redis cannot be read, `ttl` bounds how stale they get.
  */
@@ -87,7 +99,7 @@ export const createPublishedPageSlugResolver = (
     tenantId: string
   ): Promise<ReadonlySet<string> | null> {
     const cached = cache.get(tenantId);
-    const revalidatedAt = await readRevalidatedAt(tenantPagesTag(tenantId));
+    const revalidatedAt = await readRevalidatedAt(pagesCacheTag(tenantId));
 
     // `undefined` is a Redis that cannot be read; the entry's TTL covers it.
     if (

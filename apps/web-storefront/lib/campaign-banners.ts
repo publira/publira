@@ -1,9 +1,9 @@
 import { isExpectedNullableRpcError } from "@publira/api-client/errors";
 import type { CampaignBanner } from "@publira/api-client/public/types";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
+import { cacheTag } from "next/cache";
 
 import { apiClient } from "./api-client";
-import { applyCacheTag, tenantCampaignBannersTag } from "./cache-tags";
 import { toEyeCatchImageVariants } from "./catalog";
 import type { EyeCatchImageVariant } from "./catalog";
 import { toSafeOperatorLinkUrl } from "./operator-link";
@@ -48,12 +48,25 @@ const toCampaignBannerItem = (
 };
 
 /**
+ * The band of campaign banners at the top of the top page, which is the same
+ * for every reader and is therefore cached once per tenant.
+ *
+ * It goes stale on a schedule of its own: the console drops it when an operator
+ * changes a banner a reader may see, and the `ticker.apply_campaign_banners`
+ * job drops it at both ends of a published banner's window
+ * (`server/cmd/publira/README.md`). Neither of those says anything about the
+ * catalog sections around the band, so it shares no tag with them.
+ */
+export const campaignBannersCacheTag = (tenantId: string): string =>
+  `tenant:${tenantId.trim()}:campaign-banners`;
+
+/**
  * The banners showing on the tenant's site now, in the operator's order, or an
  * empty list when there are none.
  *
  * The read names no reader, so one entry serves every visitor of a tenant. What
  * makes it stale is a change in the console or a window opening or closing, and
- * each of those drops {@link tenantCampaignBannersTag} from the side that knows
+ * each of those drops {@link campaignBannersCacheTag} from the side that knows
  * it happened.
  *
  * A read that fails answers an empty list, the way the pinned announcement
@@ -74,7 +87,7 @@ export const listCampaignBanners = async (
     return [];
   }
 
-  applyCacheTag(tenantCampaignBannersTag(normalizedTenantId));
+  cacheTag(campaignBannersCacheTag(normalizedTenantId));
 
   try {
     const response = await apiClient.catalog.listCampaignBanners({

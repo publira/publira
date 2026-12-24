@@ -2,15 +2,16 @@ import { isMissingResourceRpcError } from "@publira/api-client/errors";
 import { ClientSurface } from "@publira/api-client/public/types";
 import type { Locale } from "@publira/i18n";
 import type { CachedReadResult } from "@publira/utils/cached-read";
+import { cacheTag } from "next/cache";
 
 import { apiClient } from "./api-client";
 import {
-  applyCacheTag,
-  tenantLabelsTag,
-  tenantSeriesListTag,
-} from "./cache-tags";
-import { toEyeCatchImageVariants, toSeriesListItem } from "./catalog";
+  labelsCacheTag,
+  toEyeCatchImageVariants,
+  toSeriesListItem,
+} from "./catalog";
 import type { EyeCatchImageVariant, SeriesListItem } from "./catalog";
+import { seriesListCacheTag } from "./published-tag-table";
 import { localizedReadFailure } from "./read-failure";
 
 /**
@@ -57,8 +58,8 @@ export const getPublishedLabelDetail = async (
 
   const normalizedTenantId = tenantId.trim();
   const normalizedLabelId = labelId.trim();
-  applyCacheTag(tenantLabelsTag(normalizedTenantId));
-  applyCacheTag(tenantSeriesListTag(normalizedTenantId));
+  cacheTag(labelsCacheTag(normalizedTenantId));
+  cacheTag(seriesListCacheTag(normalizedTenantId));
 
   let response: Awaited<
     ReturnType<typeof apiClient.catalog.getPublishedLabelDetail>

@@ -1,7 +1,7 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { tenantSiteTag } from "#lib/cache-tags";
+import { tenantSiteCacheTag } from "#lib/tenant-resolution";
 
 const {
   mockAssertSameOrigin,
@@ -249,7 +249,7 @@ describe("continueSignUpAction", () => {
         "The pages to agree to have been updated. Read them and agree again.",
       ok: false,
     });
-    expect(mockUpdateTag).toHaveBeenCalledWith(tenantSiteTag(tenantId));
+    expect(mockUpdateTag).toHaveBeenCalledWith(tenantSiteCacheTag(tenantId));
     expect(mockClearPendingSignUp).not.toHaveBeenCalled();
     expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
   });
