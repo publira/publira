@@ -89,7 +89,7 @@ type HelpLinkPolicy struct {
 	// mode: an absolute http or https URL, or a path on the console's own host
 	// such as /help. A protocol-relative URL, a URL that carries credentials, a
 	// query, or a fragment, and a value with whitespace or a backslash are
-	// INVALID_ARGUMENT on help_link_policy.custom_base_url, and so is a base sent
+	// invalid_argument on help_link_policy.custom_base_url, and so is a base sent
 	// with any other mode, or none sent with this one.
 	CustomBaseUrl string `protobuf:"bytes,2,opt,name=custom_base_url,json=customBaseUrl,proto3" json:"custom_base_url,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -335,20 +335,20 @@ type UpdatePlatformSettingsRequest struct {
 	DefaultLocale string `protobuf:"bytes,2,opt,name=default_locale,json=defaultLocale,proto3" json:"default_locale,omitempty"`
 	// Required: the revision the values in this request were derived from, as
 	// read from PlatformSettings.revision. Zero states that no settings row is
-	// expected to exist yet. The write is refused with FAILED_PRECONDITION when
+	// expected to exist yet. The write is refused with failed_precondition when
 	// the stored row moved on, so a save that read one field before another
 	// session changed it cannot roll that change back.
 	ExpectedRevision int64 `protobuf:"varint,3,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
 	// An ISO 4217 currency code; three letters that name no currency, and the
 	// ISO 4217 codes that are not a currency a price can be charged in (XXX,
 	// XTS, the precious metals, the units of account such as XDR, and the
-	// funds), are INVALID_ARGUMENT. Empty keeps the stored currency, so a screen
-	// that does not show it saves nothing over it. A change is FAILED_PRECONDITION while
-	// PlatformSettings.default_currency_locked is true.
+	// funds), are invalid_argument. Empty keeps the stored currency, so a screen
+	// that does not show it saves nothing over it. A change is
+	// failed_precondition while PlatformSettings.default_currency_locked is true.
 	DefaultCurrency string `protobuf:"bytes,4,opt,name=default_currency,json=defaultCurrency,proto3" json:"default_currency,omitempty"`
 	// Absent, or a mode of HELP_LINK_MODE_UNSPECIFIED, keeps the saved policy,
 	// so a screen that does not show it saves nothing over it. A policy the
-	// server refuses is INVALID_ARGUMENT, naming the field below
+	// server refuses is invalid_argument, naming the field below
 	// help_link_policy, and saves nothing.
 	HelpLinkPolicy *HelpLinkPolicy `protobuf:"bytes,5,opt,name=help_link_policy,json=helpLinkPolicy,proto3" json:"help_link_policy,omitempty"`
 	unknownFields  protoimpl.UnknownFields

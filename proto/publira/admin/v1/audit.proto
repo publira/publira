@@ -2,9 +2,9 @@ syntax = "proto3";
 
 package publira.admin.v1;
 
-option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1";
-
 import "publira/types/v1/types.proto";
+
+option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1";
 
 // An entry's actor is a member, named by actor_user_id, actor_user_public_id,
 // and actor_name under the role they held; one of the tenant's API keys, under the role

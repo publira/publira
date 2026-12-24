@@ -36,7 +36,7 @@ type TenantFcmSettings struct {
 	// The service account's address, the client_email of the stored key. Empty
 	// while configured is false.
 	ClientEmail string `protobuf:"bytes,3,opt,name=client_email,json=clientEmail,proto3" json:"client_email,omitempty"`
-	// When the stored credentials were last saved, RFC3339. Empty while
+	// When the stored credentials were last saved, RFC 3339. Empty while
 	// configured is false.
 	UpdatedAt     string `protobuf:"bytes,4,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -190,7 +190,7 @@ func (x *GetTenantFcmSettingsResponse) GetSettings() *TenantFcmSettings {
 }
 
 // Saves credentials, replacing any already stored. Both fields are required,
-// and the request is refused with INVALID_ARGUMENT when the key is not a
+// and the request is refused with invalid_argument when the key is not a
 // service account key or names a project other than project_id.
 type SaveTenantFcmCredentialsRequest struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`

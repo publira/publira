@@ -51,7 +51,7 @@ export type TenantMember = Message<"publira.admin.v1.TenantMember"> & {
   status: string;
 
   /**
-   * RFC3339
+   * RFC 3339
    *
    * @generated from field: string created_at = 6;
    */
@@ -136,7 +136,7 @@ export const ListTenantMembersResponseSchema: GenMessage<ListTenantMembersRespon
 
 /**
  * Demoting the tenant's last active tenant_admin is refused with
- * FAILED_PRECONDITION and the ErrorInfo reason LAST_TENANT_ADMIN.
+ * failed_precondition and the ErrorInfo reason LAST_TENANT_ADMIN.
  *
  * @generated from message publira.admin.v1.UpdateTenantMemberRoleRequest
  */
@@ -186,7 +186,7 @@ export const UpdateTenantMemberRoleResponseSchema: GenMessage<UpdateTenantMember
 /**
  * Takes every console role away from the user, who stays a reader of the
  * tenant. Removing the tenant's last active tenant_admin is refused with
- * FAILED_PRECONDITION and the ErrorInfo reason LAST_TENANT_ADMIN.
+ * failed_precondition and the ErrorInfo reason LAST_TENANT_ADMIN.
  *
  * @generated from message publira.admin.v1.RemoveTenantMemberRequest
  */
@@ -256,28 +256,28 @@ export type TenantAdminInvitation = Message<"publira.admin.v1.TenantAdminInvitat
   status: string;
 
   /**
-   * RFC3339
+   * RFC 3339
    *
    * @generated from field: string created_at = 4;
    */
   createdAt: string;
 
   /**
-   * RFC3339
+   * RFC 3339
    *
    * @generated from field: string expires_at = 5;
    */
   expiresAt: string;
 
   /**
-   * RFC3339; empty until accepted.
+   * RFC 3339; empty until accepted.
    *
    * @generated from field: string accepted_at = 6;
    */
   acceptedAt: string;
 
   /**
-   * RFC3339; empty unless canceled.
+   * RFC 3339; empty unless canceled.
    *
    * @generated from field: string canceled_at = 7;
    */
@@ -366,7 +366,7 @@ export const ListTenantAdminInvitationsResponseSchema: GenMessage<ListTenantAdmi
 /**
  * An address that already belongs to a user of the tenant is given the role at
  * once. For tenant_admin any role the user held is replaced; any other role is
- * refused with ALREADY_EXISTS when the user already holds one, since changing
+ * refused with already_exists when the user already holds one, since changing
  * it is UpdateTenantMemberRole's. Inviting an address that has a pending
  * invitation sends it again, granting the role this request names.
  *
@@ -431,9 +431,9 @@ export const CreateTenantAdminInvitationResponseSchema: GenMessage<CreateTenantA
 
 /**
  * Gives a user the tenant already has a console role. An address with no
- * account in the tenant is refused with NOT_FOUND, and one whose user already
- * holds a role with ALREADY_EXISTS: changing it is UpdateTenantMemberRole's.
- * An account that is suspended is refused with FAILED_PRECONDITION and the
+ * account in the tenant is refused with not_found, and one whose user already
+ * holds a role with already_exists: changing it is UpdateTenantMemberRole's.
+ * An account that is suspended is refused with failed_precondition and the
  * ErrorInfo reason ACCOUNT_SUSPENDED, and one that is not active yet, whose
  * address was never confirmed, or whose password was not set by someone who
  * had proved the address, such as one chosen on a sign-up form, with

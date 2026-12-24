@@ -468,7 +468,7 @@ type CoinBalance struct {
 	Coins int64 `protobuf:"varint,1,opt,name=coins,proto3" json:"coins,omitempty"`
 	// The tenant's word for its coins, as CoinSettings.coin_name gives it.
 	CoinName string `protobuf:"bytes,2,opt,name=coin_name,json=coinName,proto3" json:"coin_name,omitempty"`
-	// RFC3339: when the coins that expire first expire, and how many of the
+	// RFC 3339: when the coins that expire first expire, and how many of the
 	// balance expire then. Empty and 0 while the balance is 0.
 	NearestExpiryAt    string `protobuf:"bytes,3,opt,name=nearest_expiry_at,json=nearestExpiryAt,proto3" json:"nearest_expiry_at,omitempty"`
 	NearestExpiryCoins int64  `protobuf:"varint,4,opt,name=nearest_expiry_coins,json=nearestExpiryCoins,proto3" json:"nearest_expiry_coins,omitempty"`
@@ -652,7 +652,7 @@ type CoinTransaction struct {
 	Kind  CoinTransactionKind    `protobuf:"varint,2,opt,name=kind,proto3,enum=publira.v1.CoinTransactionKind" json:"kind,omitempty"`
 	// How many coins moved, always positive: kind says which way.
 	Coins int32 `protobuf:"varint,3,opt,name=coins,proto3" json:"coins,omitempty"`
-	// RFC3339. An expiry is dated when its grant expired.
+	// RFC 3339. An expiry is dated when its grant expired.
 	CreatedAt string `protobuf:"bytes,4,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	// On a grant: when the coins it added expire.
 	ExpiresAt string `protobuf:"bytes,5,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`

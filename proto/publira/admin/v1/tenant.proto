@@ -2,11 +2,11 @@ syntax = "proto3";
 
 package publira.admin.v1;
 
-option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1";
-
 import "publira/admin/v1/email.proto";
-import "publira/types/v1/types.proto";
 import "publira/platform/v1/policy.proto";
+import "publira/types/v1/types.proto";
+
+option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1";
 
 message GetTenantTimezoneRequest {
   publira.types.v1.TenantContext tenant = 1;
@@ -586,7 +586,7 @@ message UpdateTenantRetentionSettingsRequest {
   // Required: the revision the values in this request were derived from, as
   // read from GetTenantRetentionSettingsResponse.revision. Zero states that
   // nothing is expected to be saved yet. The write is refused with
-  // FAILED_PRECONDITION when the stored row moved on.
+  // failed_precondition when the stored row moved on.
   int64 expected_revision = 3;
 }
 
@@ -607,7 +607,9 @@ message TenantCommunityLimitOverrides {
   publira.platform.v1.MinuteDayLimit viewer_preferences = 7;
   publira.platform.v1.MinuteDayLimit notification_settings = 8;
 }
-message GetTenantCommunityLimitSettingsRequest { publira.types.v1.TenantContext tenant = 1; }
+message GetTenantCommunityLimitSettingsRequest {
+  publira.types.v1.TenantContext tenant = 1;
+}
 message GetTenantCommunityLimitSettingsResponse {
   TenantCommunityLimitOverrides overrides = 1;
   publira.platform.v1.CommunityLimitDefaults platform_defaults = 2;
@@ -663,7 +665,7 @@ message UpdateTenantEmailRejectionSettingsRequest {
   // Optional for compatibility with the previous release's console. When
   // present, the revision the settings were derived from, as read from
   // GetTenantEmailRejectionSettingsResponse.revision. Zero states that no row
-  // is expected to be saved yet. The write is refused with FAILED_PRECONDITION
+  // is expected to be saved yet. The write is refused with failed_precondition
   // when the stored row moved on.
   optional int64 expected_revision = 3;
 }
@@ -831,7 +833,7 @@ message UpdateTenantCrawlerSettingsRequest {
   // Optional for compatibility with the previous release's console. When
   // present, the revision the settings were derived from, as read from
   // GetTenantCrawlerSettingsResponse.revision. Zero states that no row is
-  // expected to be saved yet. The write is refused with FAILED_PRECONDITION
+  // expected to be saved yet. The write is refused with failed_precondition
   // when the stored row moved on.
   optional int64 expected_revision = 3;
 }

@@ -836,7 +836,7 @@ export type GetEpisodeDetailResponse = Message<"publira.v1.GetEpisodeDetailRespo
   access: EpisodeAccess;
 
   /**
-   * RFC3339 end of the free window open on this episode, empty when none is.
+   * RFC 3339 end of the free window open on this episode, empty when none is.
    * A priced episode reads as free until this instant and is locked again
    * afterwards, which is what a countdown on the reader's screen counts down
    * to. An episode whose price is 0 carries no value here: it is not free
@@ -942,7 +942,7 @@ export type GetEpisodeDetailResponse = Message<"publira.v1.GetEpisodeDetailRespo
   tipAmounts: number[];
 
   /**
-   * RFC3339 instant at which the reader stops being entitled to the episode,
+   * RFC 3339 instant at which the reader stops being entitled to the episode,
    * so a client that keeps the body for reading offline knows when to stop
    * opening it: the end of a rental (MyPurchase.expires_at), of a wait-for-free
    * or other access ticket, of a bundle's reading period, or of the period a
@@ -4376,7 +4376,7 @@ export type MyPurchase = Message<"publira.v1.MyPurchase"> & {
   refundedAmount: number;
 
   /**
-   * RFC3339; set once refunded_amount reaches price_at_purchase. A purchase
+   * RFC 3339; set once refunded_amount reaches price_at_purchase. A purchase
    * refunded in full is never active.
    *
    * @generated from field: string refunded_at = 10;
@@ -4384,7 +4384,7 @@ export type MyPurchase = Message<"publira.v1.MyPurchase"> & {
   refundedAt: string;
 
   /**
-   * RFC3339; set once the purchase stops opening its episode before its
+   * RFC 3339; set once the purchase stops opening its episode before its
    * reading period runs out: refunded in full, disputed with the reader's
    * bank, or refunded by staff, which revokes it before the provider reports
    * the refund. A purchase revoked here is never active.
@@ -5630,7 +5630,7 @@ export type WaitFreeTicket = Message<"publira.v1.WaitFreeTicket"> & {
   episodeId: string;
 
   /**
-   * RFC3339 instant the episode locks again.
+   * RFC 3339 instant the episode locks again.
    *
    * @generated from field: string expires_at = 2;
    */
@@ -5649,7 +5649,7 @@ export const WaitFreeTicketSchema: GenMessage<WaitFreeTicket> = /*@__PURE__*/
  */
 export type GetMyTicketStateResponse = Message<"publira.v1.GetMyTicketStateResponse"> & {
   /**
-   * RFC3339 instant the reader's next ticket on the series is ready, and empty
+   * RFC 3339 instant the reader's next ticket on the series is ready, and empty
    * when one is ready now.
    *
    * @generated from field: string next_available_at = 1;
@@ -5713,7 +5713,7 @@ export type UseTicketResponse = Message<"publira.v1.UseTicketResponse"> & {
   ticket?: WaitFreeTicket | undefined;
 
   /**
-   * RFC3339 instant the reader's next ticket on the series is ready.
+   * RFC 3339 instant the reader's next ticket on the series is ready.
    *
    * @generated from field: string next_available_at = 2;
    */
@@ -6193,7 +6193,7 @@ export const CatalogService: GenService<{
    * read stays the same for every reader. Optional authentication: a guest and
    * a bearer this server cannot verify are answered as a guest. Unpublished,
    * cross-tenant, and missing series, and a series the calling surface may not
-   * show, are all surfaced as NotFound.
+   * show, are all surfaced as not_found.
    *
    * @generated from rpc publira.v1.CatalogService.GetSeriesEpisodeAccess
    */
@@ -6205,7 +6205,7 @@ export const CatalogService: GenService<{
   /**
    * Returns only currently published episodes in the requested tenant.
    * Unpublished, cross-tenant, and missing episodes, and an episode the calling
-   * surface may not show, are all surfaced as NotFound to prevent content
+   * surface may not show, are all surfaced as not_found to prevent content
    * existence leakage.
    *
    * @generated from rpc publira.v1.CatalogService.GetEpisodeDetail
@@ -6226,7 +6226,7 @@ export const CatalogService: GenService<{
   /**
    * Returns a creator only when they have at least one currently published
    * series in the requested tenant that the calling surface may show. Cross-tenant, unpublished, and missing
-   * creators are all surfaced as NotFound so an unpublished creator cannot be
+   * creators are all surfaced as not_found so an unpublished creator cannot be
    * distinguished from one that does not exist.
    *
    * @generated from rpc publira.v1.CatalogService.GetPublishedCreatorDetail
@@ -6238,9 +6238,9 @@ export const CatalogService: GenService<{
   },
   /**
    * Returns a label that belongs to the requested tenant. Cross-tenant and
-   * missing labels are surfaced as NotFound so a foreign label cannot be
+   * missing labels are surfaced as not_found so a foreign label cannot be
    * distinguished from one that does not exist. A label ListPublishedLabels
-   * leaves out for the calling surface is NotFound there too.
+   * leaves out for the calling surface is not_found there too.
    *
    * @generated from rpc publira.v1.CatalogService.GetPublishedLabelDetail
    */
@@ -6446,7 +6446,7 @@ export const EpisodeReadService: GenService<{
   /**
    * Idempotently records that the authenticated member finished a currently
    * published episode they may read. Unpublished, foreign, missing, and
-   * inaccessible episodes are all surfaced as NotFound. resource_exhausted once
+   * inaccessible episodes are all surfaced as not_found. resource_exhausted once
    * the reader has spent the allowance PlatformPolicy.reading_progress sets,
    * which SaveReadingPosition spends as well.
    *
@@ -6461,7 +6461,7 @@ export const EpisodeReadService: GenService<{
    * Stores where the authenticated member stopped in an episode they may read.
    * Saving the same page again changes nothing, and a page they went back to
    * is accepted like any other. Unpublished, foreign, missing, and
-   * inaccessible episodes are all surfaced as NotFound. resource_exhausted once
+   * inaccessible episodes are all surfaced as not_found. resource_exhausted once
    * the reader has spent the allowance MarkEpisodeAsRead spends.
    *
    * @generated from rpc publira.v1.EpisodeReadService.SaveReadingPosition
@@ -6612,7 +6612,7 @@ export const RatingService: GenService<{
    * the server reads rather than taking from the request.
    *
    * Body access is required here and not on GetMyEpisodeRating, because a
-   * rating is given to something read. A locked episode is NotFound rather than
+   * rating is given to something read. A locked episode is not_found rather than
    * permission_denied, matching MarkEpisodeAsRead: publication, tenant, and
    * entitlement failures share one answer so this RPC cannot be used to probe
    * for content the reader may not have. A reader the tenant's age rule stops
@@ -6698,10 +6698,10 @@ export const ContentViewService: GenService<{
    *
    * Every call spends the calling client's allowance, PlatformPolicy's
    * content_view_per_client, signed in or not, and one past it is refused with
-   * RESOURCE_EXHAUSTED and records nothing.
+   * resource_exhausted and records nothing.
    *
    * Cross-tenant, unpublished, and missing targets are all surfaced as
-   * NotFound, matching FollowService and RatingService, so a view cannot be
+   * not_found, matching FollowService and RatingService, so a view cannot be
    * used to probe for hidden content.
    *
    * @generated from rpc publira.v1.ContentViewService.RecordContentView
@@ -6868,7 +6868,7 @@ export const WaitFreeService: GenService<{
    *   one of WaitFreeRule.excluded_episode_ids.
    * - failed_precondition with ErrorInfo reason WAIT_FREE_NOT_RECHARGED while
    *   the next ticket is not ready; its metadata next_available_at is the
-   *   RFC3339 instant it will be.
+   *   RFC 3339 instant it will be.
    * - permission_denied with ErrorInfo reason AGE_RESTRICTED when the
    *   tenant's age rule stops this reader from opening the series.
    *

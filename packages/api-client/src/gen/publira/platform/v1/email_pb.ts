@@ -117,7 +117,7 @@ export type UpdatePlatformEmailSettingsRequest = Message<"publira.platform.v1.Up
   /**
    * Optional: empty names a relay that takes no credentials, which the worker
    * sends through without authenticating. A password is refused without one
-   * with INVALID_ARGUMENT naming this field, and a username is refused without
+   * with invalid_argument naming this field, and a username is refused without
    * a password, stored or given here.
    *
    * @generated from field: string username = 3;
@@ -141,7 +141,7 @@ export type UpdatePlatformEmailSettingsRequest = Message<"publira.platform.v1.Up
 
   /**
    * One of the values publira.admin.v1.TenantEmailSettings.encryption lists.
-   * none is refused beside a username with INVALID_ARGUMENT naming this
+   * none is refused beside a username with invalid_argument naming this
    * field, since the password would cross the network in clear; a relay that
    * takes no credentials may use it.
    *
@@ -162,7 +162,7 @@ export type UpdatePlatformEmailSettingsRequest = Message<"publira.platform.v1.Up
   /**
    * Required: the revision the values in this request were derived from, as
    * read from PlatformEmailSettings.revision. Zero states that no settings are
-   * expected to exist yet. The write is refused with FAILED_PRECONDITION when
+   * expected to exist yet. The write is refused with failed_precondition when
    * the stored row moved on, so a save that read the row before another
    * session changed it cannot roll that change back, the password included.
    *
@@ -244,7 +244,7 @@ export type SendPlatformSmtpTestEmailRequest = Message<"publira.platform.v1.Send
 
   /**
    * One of the values publira.admin.v1.TenantEmailSettings.encryption lists.
-   * As in the save: none is refused beside a username with INVALID_ARGUMENT
+   * As in the save: none is refused beside a username with invalid_argument
    * naming this field.
    *
    * @generated from field: string encryption = 8;

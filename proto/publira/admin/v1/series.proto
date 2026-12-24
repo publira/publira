@@ -2,10 +2,10 @@ syntax = "proto3";
 
 package publira.admin.v1;
 
-option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1";
-
 import "google/protobuf/field_mask.proto";
 import "publira/types/v1/types.proto";
+
+option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1";
 
 // One credit line on a series: who, and in what role. The same creator may
 // appear twice under two roles — an original author who also draws it — and
@@ -874,7 +874,7 @@ message ListEpisodeReviewsRequest {
 // One round of an episode's review.
 message EpisodeReviewRound {
   string id = 1;
-  // RFC3339.
+  // RFC 3339.
   string submitted_at = 2;
   // Who submitted the round, and who decided it. Both are empty for an account
   // deleted since, and the decider while the round is in review.
@@ -883,7 +883,7 @@ message EpisodeReviewRound {
   // EPISODE_REVIEW_STATE_IN_REVIEW while the round waits for a decision, else
   // the decision: approved or returned.
   publira.types.v1.EpisodeReviewState state = 5;
-  // RFC3339, and empty while the round is in review.
+  // RFC 3339, and empty while the round is in review.
   string decided_at = 6;
   string decided_by_user_public_id = 7;
   string decided_by_name = 8;
@@ -1140,7 +1140,7 @@ message AdminEpisodeFreeWindow {
   string episode_public_id = 2;
   string episode_title = 3;
   string series_public_id = 4;
-  // RFC3339. The window covers starts_at up to but not including ends_at, so
+  // RFC 3339. The window covers starts_at up to but not including ends_at, so
   // one window may begin at the instant another ends.
   string starts_at = 5;
   string ends_at = 6;
@@ -1159,7 +1159,7 @@ message CreateEpisodeFreeWindowRequest {
   reserved 2;
   reserved "episode_public_id";
   publira.types.v1.TenantContext tenant = 1;
-  // RFC3339 both. ends_at must be after starts_at, and the period must not
+  // RFC 3339 both. ends_at must be after starts_at, and the period must not
   // overlap a window the episode already has: an overlap is failed_precondition
   // rather than a silently merged period.
   string starts_at = 3;
@@ -1250,7 +1250,7 @@ message AdminEpisodeCampaignPrice {
   string series_public_id = 7;
   // In the minor unit of the tenant currency, as Episode.price is.
   int32 price = 8;
-  // RFC3339 both. The campaign covers starts_at up to but not including
+  // RFC 3339 both. The campaign covers starts_at up to but not including
   // ends_at, so one campaign may begin at the instant another ends.
   string starts_at = 9;
   string ends_at = 10;
@@ -1269,7 +1269,7 @@ message CreateEpisodeCampaignPriceRequest {
   // The ISO 4217 code price was entered in, checked as
   // UpdateEpisodePricingRequest.currency is. Empty states none.
   string currency = 4;
-  // RFC3339 both, as CreateEpisodeFreeWindowRequest takes them: ends_at must
+  // RFC 3339 both, as CreateEpisodeFreeWindowRequest takes them: ends_at must
   // be after starts_at and in the future, and the period must not overlap a
   // campaign the episode already has, which is failed_precondition.
   string starts_at = 5;

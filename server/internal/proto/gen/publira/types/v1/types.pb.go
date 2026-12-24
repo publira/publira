@@ -2485,7 +2485,7 @@ type Episode struct {
 	// surface, because StartEpisodeCheckout refuses it anywhere else.
 	PurchaseAvailability SurfaceAvailability `protobuf:"varint,14,opt,name=purchase_availability,json=purchaseAvailability,proto3,enum=publira.types.v1.SurfaceAvailability" json:"purchase_availability,omitempty"`
 	Id                   string              `protobuf:"bytes,15,opt,name=id,proto3" json:"id,omitempty"`
-	// RFC3339 end of the free window open on this episode, and empty when none
+	// RFC 3339 end of the free window open on this episode, and empty when none
 	// is. It is what GetEpisodeDetailResponse.free_until reports for the same
 	// episode, so a row in a list can say how long a priced episode stays free
 	// without the episode being opened. `price` stays the stored price meanwhile,
@@ -2523,7 +2523,7 @@ type Episode struct {
 	// console's reads leave it empty.
 	Locale string `protobuf:"bytes,21,opt,name=locale,proto3" json:"locale,omitempty"`
 	// The campaign price open on the episode: what its permanent copy sells for
-	// until `campaign_ends_at` (RFC3339), in the minor unit `price` is in, and
+	// until `campaign_ends_at` (RFC 3339), in the minor unit `price` is in, and
 	// what StartEpisodeCheckout charges for it meanwhile. `price` stays the
 	// stored price, because that is what the permanent copy costs again once the
 	// campaign ends, and the rental keeps `rental_price`. A campaign price is
@@ -2819,9 +2819,9 @@ func (x *Episode) GetStoreProductId() string {
 type EpisodeReview struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	State EpisodeReviewState     `protobuf:"varint,1,opt,name=state,proto3,enum=publira.types.v1.EpisodeReviewState" json:"state,omitempty"`
-	// RFC3339 instant the round was submitted.
+	// RFC 3339 instant the round was submitted.
 	SubmittedAt string `protobuf:"bytes,2,opt,name=submitted_at,json=submittedAt,proto3" json:"submitted_at,omitempty"`
-	// RFC3339 instant the round was decided, and empty while it is in review.
+	// RFC 3339 instant the round was decided, and empty while it is in review.
 	DecidedAt string `protobuf:"bytes,3,opt,name=decided_at,json=decidedAt,proto3" json:"decided_at,omitempty"`
 	// What the Tenant admin wrote with the decision: what to fix, on a return,
 	// which always carries one. Empty when the decision came without one.

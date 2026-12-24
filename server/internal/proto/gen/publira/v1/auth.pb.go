@@ -1208,7 +1208,7 @@ type FinishPasskeyLoginRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	// The PublicKeyCredential the authenticator asserted with, as its toJSON()
-	// serializes it. Unauthenticated, as a wrong password is, when the
+	// serializes it. unauthenticated, as a wrong password is, when the
 	// assertion was made neither on the storefront's origin nor by the tenant's
 	// Android app under a signing certificate the tenant saved, when it was not
 	// made over a challenge BeginPasskeyLogin issued and no finish has spent,
@@ -2000,7 +2000,7 @@ type VerifyMfaRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	// The token of the MfaChallenge Login or LoginWithIdToken answered.
-	// Unauthenticated when it is not one, has expired, has bought a session
+	// unauthenticated when it is not one, has expired, has bought a session
 	// already, or names an account that is no longer active or has changed its
 	// password since.
 	ChallengeToken string `protobuf:"bytes,2,opt,name=challenge_token,json=challengeToken,proto3" json:"challenge_token,omitempty"`

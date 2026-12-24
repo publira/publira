@@ -203,9 +203,9 @@ Run the commands that match the area you changed, from the repository root. They
 
 | Area | Commands |
 | --- | --- |
-| `apps/`, `packages/`, `locales/`, `scripts/*.ts` | `pnpm preflight` (locale catalog, `docs:check`, `typecheck`, `check`, `reader-parity:check`, `test`, `test:scripts`), and `pnpm build --filter <app>` for every Next.js app the change reaches before you open the pull request for review: `pnpm preflight` never runs `next build` |
+| `apps/`, `packages/`, `locales/`, `scripts/*.ts` | `pnpm preflight` (locale catalog, `proto:lint`, `docs:check`, `typecheck`, `check`, `reader-parity:check`, `test`, `test:scripts`), and `pnpm build --filter <app>` for every Next.js app the change reaches before you open the pull request for review: `pnpm preflight` never runs `next build` |
 | `server/` | `pnpm lint:server`, `pnpm test:server:short`, and `go test` in `server/` on the packages that can see the change (database tests need Docker for Testcontainers), with the full `pnpm test:server` when the change crosses packages widely; `pnpm build:server` when `cmd/` changes |
-| `proto/`, `db/migrations/`, `db/query/`, `sqlc.yaml`, `buf.gen.yaml` | `pnpm generate`, then `pnpm sqlc diff` must be clean, then the `server/` commands again; commit the regenerated output |
+| `proto/`, `db/migrations/`, `db/query/`, `sqlc.yaml`, `buf.gen.yaml` | `pnpm proto:lint` for `proto/`, `pnpm generate`, then `pnpm sqlc diff` must be clean, then the `server/` commands again; commit the regenerated output |
 | `db/migrations/` | `pnpm reset:db`; the history is append-only once merged, so fix a mistake in a migration already on `main` with a new migration rather than by editing it |
 | `mobile/` | `pnpm check:mobile` |
 | Behaviour that spans the web apps and the API | The affected specs and projects, through `pnpm e2e <spec>` |

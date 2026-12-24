@@ -281,7 +281,7 @@ type PaymentReconciliation struct {
 	Status    PaymentReconciliationStatus `protobuf:"varint,6,opt,name=status,proto3,enum=publira.admin.v1.PaymentReconciliationStatus" json:"status,omitempty"`
 	// Set on a failed run.
 	Failure PaymentReconciliationFailure `protobuf:"varint,7,opt,name=failure,proto3,enum=publira.admin.v1.PaymentReconciliationFailure" json:"failure,omitempty"`
-	// RFC3339: when the run was started, and when it finished, which is empty
+	// RFC 3339: when the run was started, and when it finished, which is empty
 	// until it has.
 	StartedAt  string `protobuf:"bytes,8,opt,name=started_at,json=startedAt,proto3" json:"started_at,omitempty"`
 	FinishedAt string `protobuf:"bytes,9,opt,name=finished_at,json=finishedAt,proto3" json:"finished_at,omitempty"`
@@ -450,7 +450,7 @@ type PaymentReconciliationFinding struct {
 	RecordAmount           int64  `protobuf:"varint,9,opt,name=record_amount,json=recordAmount,proto3" json:"record_amount,omitempty"`
 	RecordRefundedAmount   int64  `protobuf:"varint,10,opt,name=record_refunded_amount,json=recordRefundedAmount,proto3" json:"record_refunded_amount,omitempty"`
 	RecordCurrency         string `protobuf:"bytes,11,opt,name=record_currency,json=recordCurrency,proto3" json:"record_currency,omitempty"`
-	// RFC3339: when the purchase was made, the source took the payment, or the
+	// RFC 3339: when the purchase was made, the source took the payment, or the
 	// hold arrived.
 	OccurredAt    string `protobuf:"bytes,12,opt,name=occurred_at,json=occurredAt,proto3" json:"occurred_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1042,7 +1042,7 @@ type ExportPurchasesResponse struct {
 	// `series_bundle`, or `coin_pack`, and item_id its UUID. The provider and
 	// store columns are the IDs the purchase carries, which find it in the
 	// provider's or the store's records. test is `true` for a payment of the
-	// source's test mode or sandbox. Times are RFC3339 in the tenant's time
+	// source's test mode or sandbox. Times are RFC 3339 in the tenant's time
 	// zone.
 	//
 	// A purchase paid with coins or granted without a payment charged the

@@ -2085,7 +2085,7 @@ type GetEpisodeDetailResponse struct {
 	// and preview_pages for as many of them as the episode opens as a preview.
 	Images []*v1.EpisodeImage `protobuf:"bytes,3,rep,name=images,proto3" json:"images,omitempty"`
 	Access EpisodeAccess      `protobuf:"varint,4,opt,name=access,proto3,enum=publira.v1.EpisodeAccess" json:"access,omitempty"`
-	// RFC3339 end of the free window open on this episode, empty when none is.
+	// RFC 3339 end of the free window open on this episode, empty when none is.
 	// A priced episode reads as free until this instant and is locked again
 	// afterwards, which is what a countdown on the reader's screen counts down
 	// to. An episode whose price is 0 carries no value here: it is not free
@@ -2147,7 +2147,7 @@ type GetEpisodeDetailResponse struct {
 	// site through StartTipCheckout, and in an app that sells through the stores
 	// as the product `tip_` followed by the amount, through StartStoreTip.
 	TipAmounts []int32 `protobuf:"varint,13,rep,packed,name=tip_amounts,json=tipAmounts,proto3" json:"tip_amounts,omitempty"`
-	// RFC3339 instant at which the reader stops being entitled to the episode,
+	// RFC 3339 instant at which the reader stops being entitled to the episode,
 	// so a client that keeps the body for reading offline knows when to stop
 	// opening it: the end of a rental (MyPurchase.expires_at), of a wait-for-free
 	// or other access ticket, of a bundle's reading period, or of the period a
@@ -8278,10 +8278,10 @@ type MyPurchase struct {
 	// far, in the same minor unit as price_at_purchase. Zero while no refund
 	// has been reported.
 	RefundedAmount int32 `protobuf:"varint,9,opt,name=refunded_amount,json=refundedAmount,proto3" json:"refunded_amount,omitempty"`
-	// RFC3339; set once refunded_amount reaches price_at_purchase. A purchase
+	// RFC 3339; set once refunded_amount reaches price_at_purchase. A purchase
 	// refunded in full is never active.
 	RefundedAt string `protobuf:"bytes,10,opt,name=refunded_at,json=refundedAt,proto3" json:"refunded_at,omitempty"`
-	// RFC3339; set once the purchase stops opening its episode before its
+	// RFC 3339; set once the purchase stops opening its episode before its
 	// reading period runs out: refunded in full, disputed with the reader's
 	// bank, or refunded by staff, which revokes it before the provider reports
 	// the refund. A purchase revoked here is never active.
@@ -10350,7 +10350,7 @@ func (x *GetMyTicketStateRequest) GetSurface() v1.ClientSurface {
 type WaitFreeTicket struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	EpisodeId string                 `protobuf:"bytes,1,opt,name=episode_id,json=episodeId,proto3" json:"episode_id,omitempty"`
-	// RFC3339 instant the episode locks again.
+	// RFC 3339 instant the episode locks again.
 	ExpiresAt     string `protobuf:"bytes,2,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -10402,7 +10402,7 @@ func (x *WaitFreeTicket) GetExpiresAt() string {
 
 type GetMyTicketStateResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// RFC3339 instant the reader's next ticket on the series is ready, and empty
+	// RFC 3339 instant the reader's next ticket on the series is ready, and empty
 	// when one is ready now.
 	NextAvailableAt string `protobuf:"bytes,1,opt,name=next_available_at,json=nextAvailableAt,proto3" json:"next_available_at,omitempty"`
 	// The reader's tickets on this series that still open their episode,
@@ -10522,7 +10522,7 @@ func (x *UseTicketRequest) GetSurface() v1.ClientSurface {
 type UseTicketResponse struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Ticket *WaitFreeTicket        `protobuf:"bytes,1,opt,name=ticket,proto3" json:"ticket,omitempty"`
-	// RFC3339 instant the reader's next ticket on the series is ready.
+	// RFC 3339 instant the reader's next ticket on the series is ready.
 	NextAvailableAt string `protobuf:"bytes,2,opt,name=next_available_at,json=nextAvailableAt,proto3" json:"next_available_at,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache

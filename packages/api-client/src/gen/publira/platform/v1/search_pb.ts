@@ -346,7 +346,7 @@ export type UpdatePlatformSearchSettingsRequest = Message<"publira.platform.v1.U
    * Required: the revision the values in this request were derived from, as
    * read from PlatformSearchSettings.revision. Zero states that no
    * configuration is expected to exist yet. The write is refused with
-   * FAILED_PRECONDITION when the stored row moved on.
+   * failed_precondition when the stored row moved on.
    *
    * @generated from field: int64 expected_revision = 7;
    */
@@ -363,11 +363,12 @@ export type UpdatePlatformSearchSettingsRequest = Message<"publira.platform.v1.U
   /**
    * The settings.analysis to build the catalog index with, as a JSON object
    * of at most 64 KiB defining the analyzers written_form and alternate_form
-   * and the normalizer exact_match. It is refused with INVALID_ARGUMENT, on
+   * and the normalizer exact_match. It is refused with invalid_argument, on
    * the field analysis, when it does not define every one of them or when the
    * engine refuses to create an index with it, with the engine's reason; the
    * check creates an empty index beside the alias and drops it again. An
-   * engine the check cannot reach is UNAVAILABLE. Either way nothing is saved.
+   * engine the check cannot reach answers unavailable. Either way nothing is
+   * saved.
    *
    * @generated from field: string analysis = 9;
    */

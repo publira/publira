@@ -2435,7 +2435,7 @@ export type EpisodeReviewRound = Message<"publira.admin.v1.EpisodeReviewRound"> 
   id: string;
 
   /**
-   * RFC3339.
+   * RFC 3339.
    *
    * @generated from field: string submitted_at = 2;
    */
@@ -2463,7 +2463,7 @@ export type EpisodeReviewRound = Message<"publira.admin.v1.EpisodeReviewRound"> 
   state: EpisodeReviewState;
 
   /**
-   * RFC3339, and empty while the round is in review.
+   * RFC 3339, and empty while the round is in review.
    *
    * @generated from field: string decided_at = 6;
    */
@@ -3231,7 +3231,7 @@ export type AdminEpisodeFreeWindow = Message<"publira.admin.v1.AdminEpisodeFreeW
   seriesPublicId: string;
 
   /**
-   * RFC3339. The window covers starts_at up to but not including ends_at, so
+   * RFC 3339. The window covers starts_at up to but not including ends_at, so
    * one window may begin at the instant another ends.
    *
    * @generated from field: string starts_at = 5;
@@ -3291,7 +3291,7 @@ export type CreateEpisodeFreeWindowRequest = Message<"publira.admin.v1.CreateEpi
   tenant?: TenantContext | undefined;
 
   /**
-   * RFC3339 both. ends_at must be after starts_at, and the period must not
+   * RFC 3339 both. ends_at must be after starts_at, and the period must not
    * overlap a window the episode already has: an overlap is failed_precondition
    * rather than a silently merged period.
    *
@@ -3583,7 +3583,7 @@ export type AdminEpisodeCampaignPrice = Message<"publira.admin.v1.AdminEpisodeCa
   price: number;
 
   /**
-   * RFC3339 both. The campaign covers starts_at up to but not including
+   * RFC 3339 both. The campaign covers starts_at up to but not including
    * ends_at, so one campaign may begin at the instant another ends.
    *
    * @generated from field: string starts_at = 9;
@@ -3642,7 +3642,7 @@ export type CreateEpisodeCampaignPriceRequest = Message<"publira.admin.v1.Create
   currency: string;
 
   /**
-   * RFC3339 both, as CreateEpisodeFreeWindowRequest takes them: ends_at must
+   * RFC 3339 both, as CreateEpisodeFreeWindowRequest takes them: ends_at must
    * be after starts_at and in the future, and the period must not overlap a
    * campaign the episode already has, which is failed_precondition.
    *

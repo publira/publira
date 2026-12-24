@@ -36,9 +36,9 @@ type AdminAccessTicket struct {
 	UserPublicId    string                 `protobuf:"bytes,6,opt,name=user_public_id,json=userPublicId,proto3" json:"user_public_id,omitempty"`
 	UserName        string                 `protobuf:"bytes,7,opt,name=user_name,json=userName,proto3" json:"user_name,omitempty"`
 	UserEmail       string                 `protobuf:"bytes,8,opt,name=user_email,json=userEmail,proto3" json:"user_email,omitempty"`
-	// RFC3339; empty when the ticket does not expire.
+	// RFC 3339; empty when the ticket does not expire.
 	ExpiresAt string `protobuf:"bytes,9,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
-	// RFC3339; empty while the ticket is active.
+	// RFC 3339; empty while the ticket is active.
 	RevokedAt string `protobuf:"bytes,10,opt,name=revoked_at,json=revokedAt,proto3" json:"revoked_at,omitempty"`
 	Note      string `protobuf:"bytes,11,opt,name=note,proto3" json:"note,omitempty"`
 	CreatedAt string `protobuf:"bytes,12,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
@@ -333,7 +333,7 @@ func (x *ListAccessTicketsResponse) GetNextToken() string {
 type IssueAccessTicketRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
-	// RFC3339; empty for no expiry.
+	// RFC 3339; empty for no expiry.
 	ExpiresAt string `protobuf:"bytes,4,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
 	// At most 1,000 characters once trimmed.
 	Note string `protobuf:"bytes,5,opt,name=note,proto3" json:"note,omitempty"`

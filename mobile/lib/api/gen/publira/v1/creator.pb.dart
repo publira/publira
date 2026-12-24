@@ -832,7 +832,7 @@ class MyCreatorStatement extends $pb.GeneratedMessage {
   @$pb.TagNumber(2)
   void clearTimeZone() => $_clearField(2);
 
-  /// RFC3339.
+  /// RFC 3339.
   @$pb.TagNumber(3)
   $core.String get closedAt => $_getSZ(2);
   @$pb.TagNumber(3)

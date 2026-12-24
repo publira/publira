@@ -604,7 +604,7 @@ class CoinBalance extends $pb.GeneratedMessage {
   @$pb.TagNumber(2)
   void clearCoinName() => $_clearField(2);
 
-  /// RFC3339: when the coins that expire first expire, and how many of the
+  /// RFC 3339: when the coins that expire first expire, and how many of the
   /// balance expire then. Empty and 0 while the balance is 0.
   @$pb.TagNumber(3)
   $core.String get nearestExpiryAt => $_getSZ(2);
@@ -877,7 +877,7 @@ class CoinTransaction extends $pb.GeneratedMessage {
   @$pb.TagNumber(3)
   void clearCoins() => $_clearField(3);
 
-  /// RFC3339. An expiry is dated when its grant expired.
+  /// RFC 3339. An expiry is dated when its grant expired.
   @$pb.TagNumber(4)
   $core.String get createdAt => $_getSZ(3);
   @$pb.TagNumber(4)

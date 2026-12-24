@@ -150,7 +150,7 @@ export type UpdateTenantEmailSettingsRequest = Message<"publira.admin.v1.UpdateT
   /**
    * Optional: empty names a relay that takes no credentials, which the worker
    * sends through without authenticating. While smtp_override_enabled is set, a
-   * password is refused without one with INVALID_ARGUMENT naming this field,
+   * password is refused without one with invalid_argument naming this field,
    * and a username is refused without a password, stored or given here.
    *
    * @generated from field: string username = 5;
@@ -168,7 +168,7 @@ export type UpdateTenantEmailSettingsRequest = Message<"publira.admin.v1.UpdateT
   passwordUpdateMode: SecretUpdateMode;
 
   /**
-   * Stored encrypted. A replacement is refused with FAILED_PRECONDITION by a
+   * Stored encrypted. A replacement is refused with failed_precondition by a
    * server started without the secret encryption keys.
    *
    * @generated from field: string password = 7;
@@ -177,7 +177,7 @@ export type UpdateTenantEmailSettingsRequest = Message<"publira.admin.v1.UpdateT
 
   /**
    * One of the values TenantEmailSettings.encryption lists. none is refused
-   * beside a username with INVALID_ARGUMENT naming this field, since the
+   * beside a username with invalid_argument naming this field, since the
    * password would cross the network in clear; a relay that takes no
    * credentials may use it.
    *
@@ -204,7 +204,7 @@ export type UpdateTenantEmailSettingsRequest = Message<"publira.admin.v1.UpdateT
    * Optional for compatibility with the previous release's console. When
    * present, the revision the values in this request were derived from, as
    * read from TenantEmailSettings.revision. Zero states that no settings are
-   * expected to be saved yet. The write is refused with FAILED_PRECONDITION
+   * expected to be saved yet. The write is refused with failed_precondition
    * when the stored row moved on, so a save that read the row before another
    * session changed it cannot roll that change back, the password included.
    *
@@ -334,7 +334,7 @@ export type SendTenantSmtpTestEmailRequest = Message<"publira.admin.v1.SendTenan
 
   /**
    * One of the values TenantEmailSettings.encryption lists. As in the save:
-   * none is refused beside a username with INVALID_ARGUMENT naming this field.
+   * none is refused beside a username with invalid_argument naming this field.
    *
    * @generated from field: string encryption = 10;
    */

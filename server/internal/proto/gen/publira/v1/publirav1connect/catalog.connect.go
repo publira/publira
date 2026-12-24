@@ -359,23 +359,23 @@ type CatalogServiceClient interface {
 	// read stays the same for every reader. Optional authentication: a guest and
 	// a bearer this server cannot verify are answered as a guest. Unpublished,
 	// cross-tenant, and missing series, and a series the calling surface may not
-	// show, are all surfaced as NotFound.
+	// show, are all surfaced as not_found.
 	GetSeriesEpisodeAccess(context.Context, *v1.GetSeriesEpisodeAccessRequest) (*v1.GetSeriesEpisodeAccessResponse, error)
 	// Returns only currently published episodes in the requested tenant.
 	// Unpublished, cross-tenant, and missing episodes, and an episode the calling
-	// surface may not show, are all surfaced as NotFound to prevent content
+	// surface may not show, are all surfaced as not_found to prevent content
 	// existence leakage.
 	GetEpisodeDetail(context.Context, *v1.GetEpisodeDetailRequest) (*v1.GetEpisodeDetailResponse, error)
 	ListPublishedCreators(context.Context, *v1.ListPublishedCreatorsRequest) (*v1.ListPublishedCreatorsResponse, error)
 	// Returns a creator only when they have at least one currently published
 	// series in the requested tenant that the calling surface may show. Cross-tenant, unpublished, and missing
-	// creators are all surfaced as NotFound so an unpublished creator cannot be
+	// creators are all surfaced as not_found so an unpublished creator cannot be
 	// distinguished from one that does not exist.
 	GetPublishedCreatorDetail(context.Context, *v1.GetPublishedCreatorDetailRequest) (*v1.GetPublishedCreatorDetailResponse, error)
 	// Returns a label that belongs to the requested tenant. Cross-tenant and
-	// missing labels are surfaced as NotFound so a foreign label cannot be
+	// missing labels are surfaced as not_found so a foreign label cannot be
 	// distinguished from one that does not exist. A label ListPublishedLabels
-	// leaves out for the calling surface is NotFound there too.
+	// leaves out for the calling surface is not_found there too.
 	GetPublishedLabelDetail(context.Context, *v1.GetPublishedLabelDetailRequest) (*v1.GetPublishedLabelDetailResponse, error)
 	// The tenant's genres, in the order the console put them in, each with how
 	// many of its series are published right now.
@@ -495,23 +495,23 @@ type CatalogServiceHandler interface {
 	// read stays the same for every reader. Optional authentication: a guest and
 	// a bearer this server cannot verify are answered as a guest. Unpublished,
 	// cross-tenant, and missing series, and a series the calling surface may not
-	// show, are all surfaced as NotFound.
+	// show, are all surfaced as not_found.
 	GetSeriesEpisodeAccess(context.Context, *v1.GetSeriesEpisodeAccessRequest) (*v1.GetSeriesEpisodeAccessResponse, error)
 	// Returns only currently published episodes in the requested tenant.
 	// Unpublished, cross-tenant, and missing episodes, and an episode the calling
-	// surface may not show, are all surfaced as NotFound to prevent content
+	// surface may not show, are all surfaced as not_found to prevent content
 	// existence leakage.
 	GetEpisodeDetail(context.Context, *v1.GetEpisodeDetailRequest) (*v1.GetEpisodeDetailResponse, error)
 	ListPublishedCreators(context.Context, *v1.ListPublishedCreatorsRequest) (*v1.ListPublishedCreatorsResponse, error)
 	// Returns a creator only when they have at least one currently published
 	// series in the requested tenant that the calling surface may show. Cross-tenant, unpublished, and missing
-	// creators are all surfaced as NotFound so an unpublished creator cannot be
+	// creators are all surfaced as not_found so an unpublished creator cannot be
 	// distinguished from one that does not exist.
 	GetPublishedCreatorDetail(context.Context, *v1.GetPublishedCreatorDetailRequest) (*v1.GetPublishedCreatorDetailResponse, error)
 	// Returns a label that belongs to the requested tenant. Cross-tenant and
-	// missing labels are surfaced as NotFound so a foreign label cannot be
+	// missing labels are surfaced as not_found so a foreign label cannot be
 	// distinguished from one that does not exist. A label ListPublishedLabels
-	// leaves out for the calling surface is NotFound there too.
+	// leaves out for the calling surface is not_found there too.
 	GetPublishedLabelDetail(context.Context, *v1.GetPublishedLabelDetailRequest) (*v1.GetPublishedLabelDetailResponse, error)
 	// The tenant's genres, in the order the console put them in, each with how
 	// many of its series are published right now.
@@ -1197,14 +1197,14 @@ var (
 type EpisodeReadServiceClient interface {
 	// Idempotently records that the authenticated member finished a currently
 	// published episode they may read. Unpublished, foreign, missing, and
-	// inaccessible episodes are all surfaced as NotFound. resource_exhausted once
+	// inaccessible episodes are all surfaced as not_found. resource_exhausted once
 	// the reader has spent the allowance PlatformPolicy.reading_progress sets,
 	// which SaveReadingPosition spends as well.
 	MarkEpisodeAsRead(context.Context, *v1.MarkEpisodeAsReadRequest) (*v1.MarkEpisodeAsReadResponse, error)
 	// Stores where the authenticated member stopped in an episode they may read.
 	// Saving the same page again changes nothing, and a page they went back to
 	// is accepted like any other. Unpublished, foreign, missing, and
-	// inaccessible episodes are all surfaced as NotFound. resource_exhausted once
+	// inaccessible episodes are all surfaced as not_found. resource_exhausted once
 	// the reader has spent the allowance MarkEpisodeAsRead spends.
 	SaveReadingPosition(context.Context, *v1.SaveReadingPositionRequest) (*v1.SaveReadingPositionResponse, error)
 	// Returns where the authenticated member stopped in an episode. An episode
@@ -1240,14 +1240,14 @@ func NewEpisodeReadServiceClient(client *connect.Client) EpisodeReadServiceClien
 type EpisodeReadServiceHandler interface {
 	// Idempotently records that the authenticated member finished a currently
 	// published episode they may read. Unpublished, foreign, missing, and
-	// inaccessible episodes are all surfaced as NotFound. resource_exhausted once
+	// inaccessible episodes are all surfaced as not_found. resource_exhausted once
 	// the reader has spent the allowance PlatformPolicy.reading_progress sets,
 	// which SaveReadingPosition spends as well.
 	MarkEpisodeAsRead(context.Context, *v1.MarkEpisodeAsReadRequest) (*v1.MarkEpisodeAsReadResponse, error)
 	// Stores where the authenticated member stopped in an episode they may read.
 	// Saving the same page again changes nothing, and a page they went back to
 	// is accepted like any other. Unpublished, foreign, missing, and
-	// inaccessible episodes are all surfaced as NotFound. resource_exhausted once
+	// inaccessible episodes are all surfaced as not_found. resource_exhausted once
 	// the reader has spent the allowance MarkEpisodeAsRead spends.
 	SaveReadingPosition(context.Context, *v1.SaveReadingPositionRequest) (*v1.SaveReadingPositionResponse, error)
 	// Returns where the authenticated member stopped in an episode. An episode
@@ -1718,7 +1718,7 @@ type RatingServiceClient interface {
 	// the server reads rather than taking from the request.
 	//
 	// Body access is required here and not on GetMyEpisodeRating, because a
-	// rating is given to something read. A locked episode is NotFound rather than
+	// rating is given to something read. A locked episode is not_found rather than
 	// permission_denied, matching MarkEpisodeAsRead: publication, tenant, and
 	// entitlement failures share one answer so this RPC cannot be used to probe
 	// for content the reader may not have. A reader the tenant's age rule stops
@@ -1770,7 +1770,7 @@ type RatingServiceHandler interface {
 	// the server reads rather than taking from the request.
 	//
 	// Body access is required here and not on GetMyEpisodeRating, because a
-	// rating is given to something read. A locked episode is NotFound rather than
+	// rating is given to something read. A locked episode is not_found rather than
 	// permission_denied, matching MarkEpisodeAsRead: publication, tenant, and
 	// entitlement failures share one answer so this RPC cannot be used to probe
 	// for content the reader may not have. A reader the tenant's age rule stops
@@ -1931,10 +1931,10 @@ type ContentViewServiceClient interface {
 	//
 	// Every call spends the calling client's allowance, PlatformPolicy's
 	// content_view_per_client, signed in or not, and one past it is refused with
-	// RESOURCE_EXHAUSTED and records nothing.
+	// resource_exhausted and records nothing.
 	//
 	// Cross-tenant, unpublished, and missing targets are all surfaced as
-	// NotFound, matching FollowService and RatingService, so a view cannot be
+	// not_found, matching FollowService and RatingService, so a view cannot be
 	// used to probe for hidden content.
 	RecordContentView(context.Context, *v1.RecordContentViewRequest) (*v1.RecordContentViewResponse, error)
 }
@@ -1968,10 +1968,10 @@ type ContentViewServiceHandler interface {
 	//
 	// Every call spends the calling client's allowance, PlatformPolicy's
 	// content_view_per_client, signed in or not, and one past it is refused with
-	// RESOURCE_EXHAUSTED and records nothing.
+	// resource_exhausted and records nothing.
 	//
 	// Cross-tenant, unpublished, and missing targets are all surfaced as
-	// NotFound, matching FollowService and RatingService, so a view cannot be
+	// not_found, matching FollowService and RatingService, so a view cannot be
 	// used to probe for hidden content.
 	RecordContentView(context.Context, *v1.RecordContentViewRequest) (*v1.RecordContentViewResponse, error)
 }
@@ -2564,7 +2564,7 @@ type WaitFreeServiceClient interface {
 	//   one of WaitFreeRule.excluded_episode_ids.
 	// - failed_precondition with ErrorInfo reason WAIT_FREE_NOT_RECHARGED while
 	//   the next ticket is not ready; its metadata next_available_at is the
-	//   RFC3339 instant it will be.
+	//   RFC 3339 instant it will be.
 	// - permission_denied with ErrorInfo reason AGE_RESTRICTED when the
 	//   tenant's age rule stops this reader from opening the series.
 	//
@@ -2597,7 +2597,7 @@ type WaitFreeServiceHandler interface {
 	//   one of WaitFreeRule.excluded_episode_ids.
 	// - failed_precondition with ErrorInfo reason WAIT_FREE_NOT_RECHARGED while
 	//   the next ticket is not ready; its metadata next_available_at is the
-	//   RFC3339 instant it will be.
+	//   RFC 3339 instant it will be.
 	// - permission_denied with ErrorInfo reason AGE_RESTRICTED when the
 	//   tenant's age rule stops this reader from opening the series.
 	//

@@ -241,7 +241,7 @@ export type CoinBalance = Message<"publira.v1.CoinBalance"> & {
   coinName: string;
 
   /**
-   * RFC3339: when the coins that expire first expire, and how many of the
+   * RFC 3339: when the coins that expire first expire, and how many of the
    * balance expire then. Empty and 0 while the balance is 0.
    *
    * @generated from field: string nearest_expiry_at = 3;
@@ -339,7 +339,7 @@ export type CoinTransaction = Message<"publira.v1.CoinTransaction"> & {
   coins: number;
 
   /**
-   * RFC3339. An expiry is dated when its grant expired.
+   * RFC 3339. An expiry is dated when its grant expired.
    *
    * @generated from field: string created_at = 4;
    */

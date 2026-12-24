@@ -2090,7 +2090,7 @@ class Episode extends $pb.GeneratedMessage {
   @$pb.TagNumber(15)
   void clearId() => $_clearField(15);
 
-  /// RFC3339 end of the free window open on this episode, and empty when none
+  /// RFC 3339 end of the free window open on this episode, and empty when none
   /// is. It is what GetEpisodeDetailResponse.free_until reports for the same
   /// episode, so a row in a list can say how long a priced episode stays free
   /// without the episode being opened. `price` stays the stored price meanwhile,
@@ -2170,7 +2170,7 @@ class Episode extends $pb.GeneratedMessage {
   void clearLocale() => $_clearField(21);
 
   /// The campaign price open on the episode: what its permanent copy sells for
-  /// until `campaign_ends_at` (RFC3339), in the minor unit `price` is in, and
+  /// until `campaign_ends_at` (RFC 3339), in the minor unit `price` is in, and
   /// what StartEpisodeCheckout charges for it meanwhile. `price` stays the
   /// stored price, because that is what the permanent copy costs again once the
   /// campaign ends, and the rental keeps `rental_price`. A campaign price is
@@ -2360,7 +2360,7 @@ class EpisodeReview extends $pb.GeneratedMessage {
   @$pb.TagNumber(1)
   void clearState() => $_clearField(1);
 
-  /// RFC3339 instant the round was submitted.
+  /// RFC 3339 instant the round was submitted.
   @$pb.TagNumber(2)
   $core.String get submittedAt => $_getSZ(1);
   @$pb.TagNumber(2)
@@ -2370,7 +2370,7 @@ class EpisodeReview extends $pb.GeneratedMessage {
   @$pb.TagNumber(2)
   void clearSubmittedAt() => $_clearField(2);
 
-  /// RFC3339 instant the round was decided, and empty while it is in review.
+  /// RFC 3339 instant the round was decided, and empty while it is in review.
   @$pb.TagNumber(3)
   $core.String get decidedAt => $_getSZ(2);
   @$pb.TagNumber(3)

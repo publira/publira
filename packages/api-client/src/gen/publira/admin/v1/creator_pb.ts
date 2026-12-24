@@ -142,7 +142,7 @@ export type CreatorAccount = Message<"publira.admin.v1.CreatorAccount"> & {
   reader?: AdminReader | undefined;
 
   /**
-   * When the link was made, RFC3339.
+   * When the link was made, RFC 3339.
    *
    * @generated from field: string linked_at = 2;
    */

@@ -2,10 +2,10 @@ syntax = "proto3";
 
 package publira.admin.v1;
 
-option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1";
-
 import "publira/admin/v1/user.proto";
 import "publira/types/v1/types.proto";
+
+option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1";
 
 // Cursor pagination. Field shape and token rules: proto/README.md.
 message ListCreatorsRequest {
@@ -45,7 +45,7 @@ message GetCreatorResponse {
 message CreatorAccount {
   // birth_date is always empty here, as it is in ListReaders.
   AdminReader reader = 1;
-  // When the link was made, RFC3339.
+  // When the link was made, RFC 3339.
   string linked_at = 2;
 }
 
