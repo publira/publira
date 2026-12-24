@@ -20,7 +20,14 @@ export interface ContactMessageInput {
 }
 
 export type SubmitContactMessageResult =
-  | { ok: true }
+  | {
+      ok: true;
+      /**
+       * The code the reader quotes to name the message. Empty from a server of
+       * a release that gives none.
+       */
+      reference: string;
+    }
   | { message: string; ok: false };
 
 /**
@@ -45,7 +52,7 @@ export const submitContactMessage = async (
     : await buildClientAddressHeaders();
 
   try {
-    await apiClient.contact.submitContactMessage(
+    const { reference } = await apiClient.contact.submitContactMessage(
       {
         body: input.body,
         replyToEmail: input.replyToEmail,
@@ -55,7 +62,7 @@ export const submitContactMessage = async (
       callOptions
     );
 
-    return { ok: true };
+    return { ok: true, reference };
   } catch (error) {
     rethrowUnclassifiedRpcError(error);
 

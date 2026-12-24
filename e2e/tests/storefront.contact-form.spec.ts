@@ -2,13 +2,22 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsSeedAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
+import { switchStorefrontLocale } from "../src/locale";
 import {
   CONTACT_FORM_GUEST_EMAIL,
   CONTACT_FORM_MEMBER,
   CONTACT_FORM_SCENARIO,
 } from "../src/scenarios/contact-form";
 import { signInAsMember } from "../src/storefront";
-import { storefrontPath, WEB_STOREFRONT_BASE_URL } from "../src/urls";
+import {
+  localeStorefrontPath,
+  storefrontPath,
+  WEB_STOREFRONT_BASE_URL,
+} from "../src/urls";
+
+/** A contact reference, such as 7K3MA-9QXTB. */
+const REFERENCE_RE = /^[0-9A-Z]{5}-[0-9A-Z]{5}$/u;
+const SENT_URL_RE = /\/contact\/sent\?reference=[0-9A-Z]{5}-[0-9A-Z]{5}$/u;
 
 /**
  * A reader told to get in touch reaches the contact form from where they were
@@ -49,13 +58,14 @@ test.describe("web-storefront contact form", () => {
       .fill("The date of birth on my account is a year off.");
     await page.getByRole("button", { exact: true, name: "Send" }).click();
 
-    await expect(page).toHaveURL(/\/contact\/sent$/u);
+    await expect(page).toHaveURL(SENT_URL_RE);
     await expect(
       page.getByRole("heading", {
         level: 1,
         name: "Your message has been sent",
       })
     ).toBeVisible();
+    await expect(page.getByRole("main").getByText(REFERENCE_RE)).toBeVisible();
 
     await signInAsSeedAdmin(page, "/contact-messages");
 
@@ -103,7 +113,23 @@ test.describe("web-storefront contact form", () => {
     await message.fill("Do you have an app for phones?");
     await page.getByRole("button", { exact: true, name: "Send" }).click();
 
-    await expect(page).toHaveURL(/\/contact\/sent$/u);
+    await expect(page).toHaveURL(SENT_URL_RE);
+    await expect(page.getByRole("main").getByText(REFERENCE_RE)).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Copy the reference" })
+    ).toBeVisible();
+
+    const sent = new URL(page.url());
+    await switchStorefrontLocale(page, "English", "日本語");
+    await expect(
+      page.getByRole("heading", { level: 2, name: "お問い合わせ番号" })
+    ).toBeVisible();
+    await expect(page).toHaveURL(
+      (url) =>
+        url.pathname === localeStorefrontPath("ja", "/contact/sent") &&
+        url.search === sent.search
+    );
+    await expect(page.getByRole("main").getByText(REFERENCE_RE)).toBeVisible();
 
     await signInAsSeedAdmin(page, "/contact-messages");
 

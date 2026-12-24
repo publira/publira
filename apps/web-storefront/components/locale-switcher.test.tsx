@@ -45,9 +45,12 @@ vi.mock("@publira/layouts/site-layout", () => ({
   ),
 }));
 
+const navigation = vi.hoisted(() => ({ pathname: "", search: "" }));
+
 vi.mock("next/navigation", () => ({
   usePathname: () =>
-    "/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/en/series/series_01",
+    `/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/en${navigation.pathname}`,
+  useSearchParams: () => new URLSearchParams(navigation.search),
 }));
 
 vi.mock("./client-message", () => ({
@@ -67,6 +70,8 @@ vi.mock("./locale-context", () => ({
 }));
 
 beforeEach(() => {
+  navigation.pathname = "/series/series_01";
+  navigation.search = "?token=page_2";
   mockUseTenantSupportedLocales.mockReturnValue(getLocales());
 });
 
@@ -97,6 +102,21 @@ describe("LocaleSwitcher", () => {
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(trigger);
+  });
+
+  it("keeps the reference of a sent contact message", () => {
+    navigation.pathname = "/contact/sent";
+    navigation.search = "?reference=7K3MA-9QXTB&utm_source=mail";
+
+    render(<LocaleSwitcher.Root />);
+    fireEvent.click(screen.getByRole("button", { name: "Language" }));
+
+    expect(
+      screen.getByRole("link", { name: "日本語" }).getAttribute("href")
+    ).toBe("/contact/sent?reference=7K3MA-9QXTB");
+    expect(
+      screen.getByRole("link", { name: "English" }).getAttribute("href")
+    ).toBe("/en/contact/sent?reference=7K3MA-9QXTB");
   });
 
   it("renders nothing for a tenant that offers one locale", () => {
@@ -134,6 +154,17 @@ describe("LocaleSwitcher.Disclosure", () => {
     expect(
       screen.getByRole("link", { name: "한국어" }).getAttribute("hreflang")
     ).toBe("ko");
+  });
+
+  it("keeps the reference of a sent contact message", () => {
+    navigation.pathname = "/contact/sent";
+    navigation.search = "?reference=7K3MA-9QXTB";
+
+    render(<LocaleSwitcher.Disclosure />);
+
+    expect(
+      screen.getByRole("link", { name: "日本語" }).getAttribute("href")
+    ).toBe("/contact/sent?reference=7K3MA-9QXTB");
   });
 
   it("offers only the locales the tenant offers", () => {
