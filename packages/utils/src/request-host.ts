@@ -2,6 +2,7 @@ import {
   forwardedParameters,
   isForwardedHeaderEnabled,
 } from "./forwarded-header";
+import { normalizeHost } from "./normalize-host";
 
 export { FORWARDED_HEADER_ENABLED_ENV } from "./forwarded-header";
 
@@ -64,23 +65,6 @@ export const getRequestScheme = (headers: HeadersLike): string | null =>
     forwardedProtoHeader(headers)
   )?.toLowerCase() ?? null;
 
-const normalizeRequestHost = (value: string): string => {
-  let host = value.trim().toLowerCase();
-  const scheme = host.indexOf("://");
-
-  if (scheme !== -1) {
-    host = host.slice(scheme + 3);
-  }
-
-  const slash = host.indexOf("/");
-
-  if (slash !== -1) {
-    host = host.slice(0, slash);
-  }
-
-  return host;
-};
-
 /**
  * The host without the trailing dot of a fully qualified name, keeping its
  * port, or `null` when it has no such dot or nothing is left without it.
@@ -117,7 +101,7 @@ export const getTenantDomainCandidates = (headers: HeadersLike): string[] => {
     return [];
   }
 
-  const normalized = normalizeRequestHost(host);
+  const normalized = normalizeHost(host);
 
   if (normalized.length === 0) {
     return [];

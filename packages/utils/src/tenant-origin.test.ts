@@ -1,6 +1,7 @@
 import { TENANT_URL_SCHEME_ENV } from "@publira/web-session/tenant-url-scheme";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { getTenantDomainCandidates } from "./request-host";
 import { tenantOrigin } from "./tenant-origin";
 
 afterEach(() => {
@@ -21,6 +22,13 @@ describe("tenantOrigin", () => {
       " https://store.example/ ",
       "https://store.example",
     ],
+    [
+      "drops a saved scheme in any letter case",
+      "",
+      "HTTPS://Store.example",
+      "https://store.example",
+    ],
+    ["drops a saved path", "", "store.example/path", "https://store.example"],
     [
       "takes the scheme from the environment",
       "http",
@@ -48,6 +56,23 @@ describe("tenantOrigin", () => {
   ])("%s", (_name, scheme, domain, want) => {
     vi.stubEnv(TENANT_URL_SCHEME_ENV, scheme);
     expect(tenantOrigin(domain)).toBe(want);
+  });
+
+  it.each([
+    "store.example",
+    "Store.Example:8443",
+    " https://store.example/ ",
+    "HTTPS://Store.example",
+    "store.example/path",
+    "http://store.example:3180/path/",
+    "store.example.",
+    "[::1]:3000",
+  ])("names the host a request for %j is matched on", (domain) => {
+    vi.stubEnv(TENANT_URL_SCHEME_ENV, "");
+
+    const [host] = getTenantDomainCandidates(new Headers({ Host: domain }));
+
+    expect(tenantOrigin(domain)).toBe(`https://${host}`);
   });
 
   it("treats an unset scheme the same as an empty one", () => {
