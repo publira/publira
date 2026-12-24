@@ -7978,12 +7978,15 @@
       "title": "추천 작품"
     },
     "reading_history": {
-      "account_description": "어디에서 읽었든 다 읽은 에피소드를 확인할 수 있습니다.",
-      "empty": "아직 다 읽은 에피소드가 없습니다. 끝까지 읽은 에피소드는 로그인한 모든 기기에서 여기에 표시됩니다.",
+      "account_description": "어디에서 읽었든 읽고 있는 에피소드와 다 읽은 에피소드를 확인할 수 있습니다.",
+      "empty": "아직 읽은 기록이 없습니다. 읽기 시작했거나 다 읽은 에피소드는 로그인한 모든 기기에서 여기에 표시됩니다.",
       "failed": "읽은 기록을 표시할 수 없습니다. 다시 시도해 주세요.",
       "finished_at": "{$date}에 완독",
+      "finished_heading": "완독",
+      "in_progress_heading": "읽는 중",
+      "in_progress_page": "전체 {$count :integer}페이지 중 {$page :integer}페이지",
       "open_series": "시리즈 열기",
-      "sign_in_prompt": "로그인하면 다 읽은 에피소드를 볼 수 있습니다.",
+      "sign_in_prompt": "로그인하면 읽고 있는 에피소드와 다 읽은 에피소드를 볼 수 있습니다.",
       "title": "읽은 기록"
     },
     "push": {

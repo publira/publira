@@ -3555,6 +3555,34 @@ void main() {
       );
     });
 
+    test(
+      'listRecentSeries tells an opened episode from the next one',
+      () async {
+        final recent = server.recentSeries.single;
+        server.recentSeries = [
+          // The first page is index 0, which the wire format omits: opened all
+          // the same.
+          recent.deepCopy()..position = pb.ReadingPosition(pageCount: 12),
+          recent.deepCopy()
+            ..position = pb.ReadingPosition(pageIndex: 3, pageCount: 12),
+          recent.deepCopy()..clearPosition(),
+        ];
+
+        final items = (await signedIn.listRecentSeries(
+          limit: 6,
+          locale: 'en',
+        )).series;
+
+        expect(
+          [
+            for (final item in items)
+              (item.position?.pageIndex, item.position?.pageCount),
+          ],
+          [(0, 12), (3, 12), (null, null)],
+        );
+      },
+    );
+
     test('listRecentSeries asks for the page the token names', () async {
       final recent = server.recentSeries.single;
       server.recentSeries = [

@@ -1211,6 +1211,12 @@ class HttpCatalogRepository implements CatalogRepository {
           (item) => RecentSeriesItem(
             series: _series(item.series, 'series[].series'),
             episode: _episode(item.episode, 'series[].episode'),
+            position: item.hasPosition()
+                ? SavedPosition(
+                    pageIndex: item.position.pageIndex,
+                    pageCount: item.position.pageCount,
+                  )
+                : null,
           ),
         )
         .toList();

@@ -102,6 +102,43 @@ class CatalogPager<T, H> extends ChangeNotifier {
     return _firstPage!.future;
   }
 
+  /// Reads the first page again with the rows on screen left standing, for a
+  /// list that may have moved while the reader was elsewhere.
+  ///
+  /// The page takes the place of every row read before, unless [isUnchanged]
+  /// says it still starts the way they do, which keeps the pages under it and
+  /// the reader's place among them. A failure keeps them too. With no rows to
+  /// keep, this is [refresh].
+  Future<void> reread({
+    bool Function(List<T> items, List<T> page)? isUnchanged,
+  }) async {
+    final items = _items;
+    if (items == null) {
+      return refresh();
+    }
+    final read = ++_reads;
+    _reading = true;
+    CatalogPageRead<T, H>? page;
+    try {
+      page = await _reader('');
+    } on CatalogFailure {
+      // The rows on screen are a better answer than a notice in their place.
+    }
+    if (_disposed || read != _reads) {
+      return;
+    }
+    _reading = false;
+    if (page != null && !(isUnchanged?.call(items, page.items) ?? false)) {
+      _header = page.header;
+      _items = page.items;
+      _nextToken = page.nextToken;
+      _moreFailure = null;
+    }
+    // Tells the list even when nothing changed: a page under the rows that
+    // this read cut off is asked for again as they are built.
+    notifyListeners();
+  }
+
   /// Drops every row and stops waiting for the page in flight, which leaves
   /// the pager holding nothing until it is restarted.
   void clear() {
