@@ -4,12 +4,12 @@
 | --- | --- | --- |
 | `CI` | [`ci.yml`](./ci.yml) | Validation jobs described below. |
 | `Organize issues` | [`organize-issues.yml`](./organize-issues.yml) | Issue-maintenance automation. |
-| `Review` | [`review.yml`](./review.yml) | The moments a pull request asks for review. |
-| `Review labels` | [`review-labels.yml`](./review-labels.yml) | Review-support automation that writes to the pull request, run when `Review` completes. |
 | `Release notes` | [`release-notes.yml`](./release-notes.yml) | The Upgrade notes of every pull request, checked, and collected into the release a tag publishes. |
 | `Release images` | [`release-images.yml`](./release-images.yml) | The images of the release a tag publishes, pushed to `ghcr.io/publira`; called by `Release notes`. |
 | `Scan` | [`scan.yml`](./scan.yml) | The vulnerability scans of the Go modules and the dependencies; called by `CI` and `Weekly scan`. |
 | `Weekly scan` | [`weekly-scan.yml`](./weekly-scan.yml) | The vulnerability scans run on `main` every week, and the Issue that holds what they find. |
+
+No workflow here labels a pull request with its review size: the maintenance bot in publira/agents applies the `size/*` label, from the weights in [`.chachamaru/review-size.yml`](../../.chachamaru/review-size.yml).
 
 ## Organize issues
 
@@ -44,67 +44,6 @@ The scans hold `contents: read` and `Report` `issues: write`, through `GITHUB_TO
 ### Handling the Issue
 
 Handle each finding the Issue lists in a pull request of its own, as [Handling a finding](#handling-a-finding) and [Handling a dependency finding](#handling-a-dependency-finding) describe: move to a fixed version, or accept the finding with an ignore entry and file the Issue that lifts it. An expired entry is listed as well, and is renewed or removed the same way. The next run closes the Issue once nothing is left; start `Weekly scan` by hand to close it without waiting for Monday.
-
-## Review
-
-Review support is two workflows. [`review.yml`](./review.yml), named `Review`, runs on `pull_request` (`opened` and `ready_for_review`) with no permissions, and its one job, `Review requested`, only succeeds: the token a fork's pull request runs with is read-only, so nothing that writes to the pull request can run there. [`review-labels.yml`](./review-labels.yml), named `Review labels`, is the home for the jobs that do, and runs on `workflow_run` when a `Review` run that a pull request started succeeds. Add work by job.
-
-| Workflow | Displayed job | Purpose |
-| --- | --- | --- |
-| `Review labels` | `Label review size` | Give a pull request one `size/*` label computed from its diff. |
-
-A `workflow_run` run executes the workflow from the default branch with this repository's token, whichever repository the pull request comes from. It finds the pull request through `GET /repos/{owner}/{repo}/pulls`, filtered by the head repository's owner and the branch the `Review` run was for, rather than through the event's `pull_requests` list, which is empty for a fork; a branch that heads no open pull request, or more than one, is left alone. Nothing the `Review` run produced is read, since that run executes the workflow file as the pull request proposes it.
-
-### Review size
-
-A diff's line count says little about how much review a pull request needs: a lock-file refresh and a rewrite of the session cookie handling can both read as `+400 −120`. The label states the expected review load, so the queue can be sorted by cost and an outlier is visible as a candidate to split. It describes a pull request; it does not gate anything, and it is not recomputed on `synchronize` — the label is a snapshot from the moment review was requested.
-
-#### The score
-
-[`scripts/pr-size.ts`](../../scripts/pr-size.ts) reads a unified diff on standard input and prints the score and the bucket, so a local run and the workflow agree on the number by construction:
-
-```bash
-git diff origin/main...HEAD | node scripts/pr-size.ts
-```
-
-```
-score = Σ over changed files ( coefficient(path) × significant_lines(file) )
-```
-
-`significant_lines` counts added and removed lines together, skipping the lines that carry no information: blank lines, lines whose trimmed content is only delimiters (`{`, `}`, `(`, `)`, `[`, `]`, `,`, `;`, and combinations such as `});`), and lines that hold only a JSX tag (`</Card>`, `<Separator />`, `<CardHeader>`, `<>`, `</>`, and the `>` / `/>` that closes a tag the formatter broke across lines). A closing tag is the JSX brace, and dropping it here is truer than discounting a whole language for it.
-
-`coefficient(path)` weights a line by what it costs to read. Generated and vendored output is already excluded from review by `.gitattributes` and `.coderabbit.yaml`, so it weighs nothing; the scorer reads those paths from `.gitattributes` rather than listing them a second time. The first matching row wins, so a more specific kind sits above the kind that would otherwise swallow it.
-
-| Path or kind | Coefficient |
-| --- | --- |
-| Generated and vendored (`linguist-generated` / `linguist-vendored` in `.gitattributes`), `pnpm-lock.yaml`, `mobile/pubspec.lock`, `skills-lock.json`, `.devcontainer/devcontainer-lock.json` | 0 |
-| Fixtures, test data, snapshots, `locales/*.json`, the vector sources of the committed images (`assets/**/*.svg`) | 0.2 |
-| Markdown and other documentation | 0.3 |
-| Tests (`*_test.go`, `*.test.ts`, `*.test.tsx`, `*.spec.ts`, `*.spec.tsx`, `*_test.dart`, `e2e/**`, `mobile/test/**`, `mobile/integration_test/**`) | 0.5 |
-| Workflows and configuration (YAML, JSON, TOML, XML, and the mobile platform property files) | 0.7 |
-| React components (`*.tsx`) | 0.9 |
-| Application and package source (Go, TypeScript, Dart), and every path the table does not name | 1.0 |
-| Contracts (`proto/**`, `db/migrations/**`, `db/query/**`) | 1.5 |
-
-`*.tsx` is discounted for what the tag filter cannot reach: the formatter puts one attribute per line, so a component's props arrive as attribute-only and opening-tag lines, each cheaper to read than a line of logic. It is not discounted for being React — the hazards that make a component hard to review (a props-to-state Effect, the Server/Client boundary, `use cache` placement) sit in a handful of lines and do not grow with the size of the tree, which is what the one-bucket raise allowed under **The review-size label** in `AGENTS.md` is for.
-
-| Bucket    | Score      |
-| --------- | ---------- |
-| `size/xs` | ≤ 60       |
-| `size/s`  | ≤ 200      |
-| `size/m`  | ≤ 600      |
-| `size/l`  | ≤ 1600     |
-| `size/xl` | above 1600 |
-
-Coefficients and thresholds live in `scripts/pr-size.ts`; its classification and bucket assignment are covered by `scripts/pr-size.test.ts`. `scripts/` sits outside the pnpm workspace, so Vitest does not reach it: the tests run under `node --test` through `pnpm test:scripts`, which `pnpm preflight` and the `Test / TypeScript` job both call.
-
-#### The job
-
-`Review requested` skips an `opened` event for a draft, so a pull request opened as a draft is labelled when it is marked ready and one opened ready is labelled immediately. A push (`synchronize`) does not trigger it, which is what makes the label a snapshot rather than a running score. A pull request turned back into a draft by the time `Label review size` runs is left alone.
-
-The job holds `contents: read` and `pull-requests: write`, and it never checks out the head branch — `workflow_run` resolves to the default branch, so the scorer that runs is the one that was reviewed and merged. A job's `permissions` block replaces the workflow's `permissions: {}` rather than adding to it, so the read the checkout needs has to be spelled out in the job. It reads per-file patches from `GET /repos/{owner}/{repo}/pulls/{number}/files` and pipes them to that scorer; where the API omits a patch (a binary or oversized file), it stands in one significant line for each addition and deletion the API counted.
-
-A pull request that already carries a `size/*` label is left alone and the run log says so. A label the author set — an agent following `AGENTS.md`, or a human who has judged the review load — wins over the mechanical score. The job asks `GET /repos/{owner}/{repo}/pulls/{number}` for the pull request's current labels rather than reading the list the event payload carries: `gh pr create --label` applies its label in a request of its own once the pull request exists, so the payload can still describe it as unlabelled and the label would be scored over.
 
 ## Release notes
 
